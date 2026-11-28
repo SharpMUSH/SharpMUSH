@@ -25,7 +25,7 @@
 `secscalc(<timestring>[, <modifier>, ... ])`
 
 
-Takes a time and returns the resulting time after applying any modifiers. timecalc() returns a time is the same format as time(), and secscalc() as the seconds since the epoch. These functions can deal with a much broader range of times than the other time functions.
+These functions take a time, apply each modifier to it in turn, and return the result. timecalc() returns it in the same format as time(), and secscalc() as seconds since the epoch. They handle a much wider range of times than the other time functions.
 
 `<timestring>` can be in the following formats:
 
@@ -57,7 +57,7 @@ unixepoch<br>
 localtime (Converts a UTC time to local time)<br>
 utc (Converts a local time to UTC)
 
-The modifier vocabulary resembles SQLite date functions, but SharpMUSH parses numeric input as Unix seconds unconditionally; `unixepoch` therefore leaves an already parsed instant unchanged. Do not assume SQLite's Julian-day numeric-input semantics.
+The modifiers are like those of SQLite's date functions, but a number is always read as Unix seconds, never as a Julian day. So `unixepoch` changes nothing.
 
 Examples:
 ```sharp
