@@ -14,7 +14,7 @@
 
 SharpMUSH Events are hardcoded events that may or may not be caused by players. An object designated as the event handler (via the "event_handler" config option) has attributes triggered on it, with arguments, on specified events.
 
-Unlike PennMUSH, **SharpMUSH pre-populates the event handler**: a new database is seeded with an **Event Handler object (#9)**, and the "event_handler" config option already points at it. You do not create one or set the config; you simply add attributes named after the events you care about:
+Unlike PennMUSH, SharpMUSH starts with an event handler. A new database has an Event Handler object, #9, and the "event_handler" config option already points at it. To handle an event, add an attribute named after it to #9:
 
 ```sharp
 > &<event name> #9=<action list>
@@ -27,9 +27,9 @@ If you would rather use a different object, point the config at it with `@config
 
 ## How handler code runs
 
-- Event attributes run with the handler object's **own permissions** (it executes as itself, like the HTTP handler and any normal attribute). The seeded Event Handler **#9 is a WIZARD object**, so out of the box it can `@set`, `@power`, `@lock`, and see-all as an admin handler needs. If you point event_handler at your own object, flag it wizard (`@set <obj>=wizard`) to grant it those powers.
-- An event is **queued**, as in PennMUSH: the attribute becomes a queue entry of its own, run by the handler and counted against the handler's queue. The command that caused the event does not wait for it, and the event gets its own "queue_entry_cpu_time" limit rather than sharing the causer's. A connecting player's auto-look, for instance, is shown before PLAYER\`CONNECT runs.
-- The enactor (%#) is the executor that caused the event. For a **system event with no executor** (a scheduled check, a connection at the connect screen), %# is **#1 (God)**, not #-1. If the causer has been destroyed since, %# is #1 as well. Because %# is a real dbref either way, use an event's own arguments (not %#) to distinguish system- from player-caused triggers.
+- Event attributes run as the handler object, with its own permissions, as the HTTP handler and any other attribute do. The seeded #9 is a WIZARD object, so it can `@set`, `@power`, `@lock` and see everything, as an admin handler needs. If you point event_handler at your own object, flag it wizard (`@set <obj>=wizard`) to grant it those powers.
+- An event is queued, as in PennMUSH: the attribute becomes a queue entry of its own, run by the handler and counted against the handler's queue. The command that caused the event does not wait for it, and the event gets its own "queue_entry_cpu_time" limit rather than sharing the causer's. A connecting player's auto-look, for instance, is shown before PLAYER\`CONNECT runs.
+- The enactor (%#) is the executor that caused the event. For a system event with no executor (a scheduled check, a connection at the connect screen), %# is #1 (God), not #-1. If the causer has been destroyed since, %# is #1 as well. Because %# is a real dbref either way, use an event's own arguments (not %#) to distinguish system- from player-caused triggers.
 
 ## Several attributes on one event
 

@@ -59,6 +59,7 @@ Two version numbers matter:
 
 ### Changed
 
+- The help for dialect switches, the world map functions, `rendermarkdowncustom()`, `timecalc()`, the HTTP examples, the event handler and `@command/add` is reworded in plain sentences, with less bold and no filler.
 - The help for preferences, `@oob` and `oob()`, gallery moderation and portrait approval, `@config oauth`, package-added commands in `@command`, `@message` speech, `@search` classes and the portrait events is reworded in plain sentences.
 - The help for the graph functions, `json_walk()`, the JSON graph functions, mail replies and threads, `+compose` and `#lambda` escapes is rewritten in plain sentences. Each function page opens by saying what the function returns, the faction data the examples use is listed in `help graph functions keeping a graph`, and `help anonymous attributes` lists the graph functions that take a `#lambda`.
 - A lexed token takes 48 bytes instead of 64: it keeps no line, column or channel, and works out its line and column from where it starts when asked, so a long argument costs less to lex and a cached parse tree less to keep.

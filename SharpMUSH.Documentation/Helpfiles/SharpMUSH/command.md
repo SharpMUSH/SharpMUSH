@@ -85,7 +85,7 @@ Everything these switches change lasts until the server restarts. To make a chan
 
 ## Adding commands
 
-`@command/add` is a powerful tool that lets you create new commands which are matched before normal $-commands, and which can be set not to parse their arguments, but (via @hook) can still execute softcode like an $-command.
+`@command/add` creates new commands which are matched before normal $-commands, and which can be set not to parse their arguments, but (via @hook) can still execute softcode like an $-command.
 
 You can use these additional switches, along with `@command/add`, to control how the new command parses its arguments:
 
