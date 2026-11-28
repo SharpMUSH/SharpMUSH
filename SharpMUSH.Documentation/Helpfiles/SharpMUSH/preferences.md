@@ -62,7 +62,7 @@ The usual attribute permissions apply: a player reads their own account's attrib
 
 ## JSON preferences and their version
 
-A `json` value is stored with the version of its shape: `{"version":<n>,"value":<the JSON>}`. The package declares the version on the key (`version:`, 1 unless given). When a new version of the package changes what a JSON value holds, it raises the version, and its code moves a value of an older version to the new shape when it reads one. A JSON value stored without a version, such as one softcode wrote directly, counts as version 1.
+A `json` value is stored with the version of its shape: `{"version":<n>,"value":<the JSON>}`. The package declares the version on the key (`version:`, 1 unless given). When a new release of the package changes what a JSON value holds, the package raises the version. Its code then converts a value of an older version to the new shape when it reads one. A JSON value stored without a version, such as one softcode wrote directly, counts as version 1.
 
 Example:
 ```sharp
@@ -78,7 +78,7 @@ Output: "2" for a value saved while the key was at version 2.
 
 ## Play's settings
 
-The portal declares one group of its own, `portal.play`, kept on the account. It holds the Play page's settings that follow the player: echo (`echo`), keeping pages and channel lines out of the main output (`hide_pages`, `hide_channels`), the channel groups (`commgroups`), and the input shortcuts' keys, channel leads and escape character (`shortcuts`, `channel_leads`, `escape`). The JSON lists are stored with their version. Changing one on Play changes it on every computer and every character of the account; a tab that was open elsewhere shows it when it comes back into view. Settings that only suit one screen, such as the width and the input box's height, stay in that browser.
+The portal declares one group of its own, `portal.play`, kept on the account. It holds the Play page settings that follow the player from computer to computer: echo (`echo`), keeping pages and channel lines out of the main output (`hide_pages`, `hide_channels`), the channel groups (`commgroups`), and the input shortcuts' keys, channel leads and escape character (`shortcuts`, `channel_leads`, `escape`). The JSON lists are stored with their version. Changing one on Play changes it for every computer and every character on the account. A tab open elsewhere shows the change when it comes back into view. Settings that only suit one screen, such as the width and the input box's height, stay in that browser.
 
 No package may use the id `portal`.
 

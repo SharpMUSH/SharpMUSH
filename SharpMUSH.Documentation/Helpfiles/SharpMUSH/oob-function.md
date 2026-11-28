@@ -34,15 +34,14 @@
 
 ## Sending only supported packages
 
-  With the fourth argument `supported`, a telnet client is sent the package only when it listed the package, or a module it belongs to, in GMCP Core.Supports, or listed nothing at all: Blightmud, TinTin++ and MUSHclient never send Core.Supports, so an empty list means the client never said. `Room` covers `Room.Info`. A WebSocket (portal) connection always gets the package. Any other fourth argument is an error. Without it every client that agreed to GMCP gets the package, which suits packages Mudlet uses without listing. See [gmcpsupports()].
+  With the fourth argument `supported`, a telnet client is sent the package only if it listed the package, or a module it belongs to, in GMCP Core.Supports, or listed nothing at all. Blightmud, TinTin++ and MUSHclient never send Core.Supports, so an empty list only means the client never said. `Room` covers `Room.Info`. A WebSocket (portal) connection always gets the package. Any other fourth argument is an error. Without it, every client that agreed to GMCP gets the package. That suits packages Mudlet uses without listing them. See [gmcpsupports()].
 
 ## The server's own packages
 
-  Packages whose names start with `sharp.` are the server's own, such as `sharp.play`, which tells the portal who is playing and in which room. Sending one needs the `oob.engine` permission, which the wizard role has; anyone else gets `#-1 PERMISSION DENIED: NEEDS OOB.ENGINE`. The portal believes these packages as it believes the server, so they are for staff code that corrects what the server sent.
+  Packages whose names start with `sharp.` are the server's own, such as `sharp.play`, which tells the portal who is playing and in which room. Sending one needs the `oob.engine` permission, which the wizard role has; anyone else gets `#-1 PERMISSION DENIED: NEEDS OOB.ENGINE`. The portal trusts these packages as much as it trusts the server, so they are meant for staff code that corrects what the server sent.
 
 ## Examples
 
-Examples:
 ```sharp
 > think oob(me, Room.Info, json(object, num, json(number, 1234)), supported)
 1
