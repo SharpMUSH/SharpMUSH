@@ -104,18 +104,18 @@
 
 `rendermarkdowncustom(<markdown>, <object>[, <width>])`
 
-Renders CommonMark/Markdown text with customizable rendering controlled by attributes on the specified object. This allows you to define custom ANSI styles, colors, and formatting for each markdown element type.
+rendermarkdowncustom() renders Markdown text as [rendermarkdown()] does, but lets attributes on `<object>` draw each kind of element. Use it to give headings, lists, links and tables a look of your own.
 
 ## Arguments
 
-- `<markdown>` - The markdown/CommonMark text to render
-- `<object>` - Object reference (dbref) containing rendering template attributes
-- `<width>` - Optional. Maximum width for rendered output (default: 78). Must be between 10-1000.
+- `<markdown>` - the Markdown text to render
+- `<object>` - the object that holds the template attributes
+- `<width>` - the most columns the output may use, from 10 to 1000. 78 by default
 
-Without a ``RENDERMARKUP`TABLE`` template, a table with headings spans the whole `<width>`, its last column taking the room its cells leave, so its heading rule is as wide as a screen drawn around it. `rendermarkdown()` keeps a table as wide as its cells.
+Without a ``RENDERMARKUP`TABLE`` template, a table with headings spans the whole `<width>`, and its last column takes the room its cells leave, so its heading rule matches a screen drawn around it. `rendermarkdown()` keeps a table as wide as its cells.
 
 ## Custom Template System
-The function looks for attributes on `<object>` with specific names that define how to render each markdown element. These attributes contain softcode that is evaluated with markdown content passed as arguments. If a template attribute is not found, the default rendering is used.
+Each kind of element has a template attribute, named below. When `<object>` has it, the attribute is evaluated with the element's parts as arguments, and its result is drawn in the element's place. When it does not, the element is drawn as `rendermarkdown()` draws it.
 
 Each argument is passed by position and by the name shown in the list below (see [named arguments]): a link template can read its URL as %1 or as `%<url>`. A name means the same thing in every template: `%<text>` is always the element's text.
 
@@ -213,23 +213,23 @@ There is no column count: `align` and `widths` already have exactly one entry pe
 
 ## Template arguments
 
- An argument is plain wherever the built-in rendering of that element is: `BOLD`, `ITALIC` and `UNDERLINE` style the flattened text, so nested markup is discarded before you see it, and the same is true of `LINK`'s `%0` and `IMAGE`'s `%0`. The elements that legitimately work from already-rendered content pass it through and are marked as such above: the headings, `LISTITEM`, `QUOTE` and `CONTAINER`. The distinction is worth knowing because there is no way to test for it from softcode - an argument that carried ANSI for some inputs and not others could not be handled correctly at all.
+An argument is plain text wherever the built-in rendering of that element uses plain text. `BOLD`, `ITALIC` and `UNDERLINE` get the text with any nested markup removed, and so do `LINK`'s `%0` and `IMAGE`'s `%0`. The headings, `LISTITEM`, `QUOTE` and `CONTAINER` get content that is already rendered, as the list above says. Softcode cannot tell the two apart, so each argument is always one or the other.
 
 ### Empty elements
 
- A template is never consulted where the built-in rendering would have produced nothing, or would not have treated the element as that kind of element at all: a link with no URL, a wiki link with no display text, an autolink with no URL, a table with no rows. Setting a template can change how something is drawn; it cannot make something appear where nothing was.
+A template is not called where the built-in rendering draws nothing, or does not treat the element as that kind of element: a link with no URL, a wiki link with no display text, an autolink with no URL, or a table with no rows. A template changes how an element is drawn. It cannot make one appear.
 
 ## Table cells
 
- They are markdown *source*, not rendered text - a cell reading `**loud**` arrives with its asterisks. Call `rendermarkdown()` on a cell when you want it formatted; the choice of whether and how stays with you. A literal pipe is written `\|` in table source and is handed over as written, because `rendermarkdown()` is what resolves it.
+Table cells are Markdown source, not rendered text: a cell reading `**loud**` arrives with its asterisks. Call `rendermarkdown()` on a cell to format it. A literal pipe is written `\|` in a table and arrives as written, because `rendermarkdown()` is what turns it into `|`.
 
-Reach for `json_map()` rather than picking the JSON apart with string functions: it walks `rows`, and then each row's own cells, so a per-row and a per-cell helper compose. Two things about it are worth knowing before you write one. It passes the callee `%0` type, `%1` the element's value, and `%2` its index; a string element arrives as its text, an array or object as its JSON. And the element lands in `%1`, not `%0`, which is why the example below needs a one-token `ROWJ` adapter to hand a row on to `u()`.
+Use `json_map()` to walk the JSON, not string functions. It can walk `rows` and then each row's cells, so one helper handles a row and another a cell. It passes the helper the element's type as `%0`, its value as `%1` and its index as `%2`. A string arrives as its text, and an array or object as its JSON. Because the value is in `%1`, not `%0`, the example below needs a small `ROWJ` helper to pass a row on to `u()`.
 
 Templates are evaluated with the *caller* as executor, so `me` inside one is the player, not the object the templates live on. Address helper attributes by dbref.
 
 ## Command links
 
- SharpMUSH help text writes a bare `[topic]` for a help-topic shortcut, and the renderer turns that into a link whose `%1` is the command `help <topic>` rather than a URL. `%2` is how a template tells the two apart - wrap `%2`-true links so the client runs them, and `%2`-false links so the client opens them.
+SharpMUSH help writes a bare `[topic]` for a link to a help topic. The renderer turns it into a command link, whose `%1` is the command `help <topic>` rather than a URL. `%2` tells the two apart: when it is 1, draw the link so the client runs it; when it is 0, draw it so the client opens it.
 
 ## Example Usage
 Colour headings with the reader's theme. `tone()` takes a theme colour's name, so each reader sees their own theme's colour, on a light theme as well as a dark one:
@@ -287,7 +287,7 @@ Output:
 
 ## Combined example
 
-Complete example with multiple custom elements:
+Several templates together:
 ```sharp
 &RENDERMARKUP`H1 #123=[ansi(h,tone(primary,%0))]
 &RENDERMARKUP`LISTITEM #123=[tone(success,->)] %2
@@ -317,7 +317,7 @@ Output:
 ```markdown
 See Markdown Guide (@wiki help:markdown_guide) first.
 ```
-`%1` arrives fully qualified, so the command it builds resolves whatever namespace the link was written in. Under `@wiki` itself a wiki link is already a clickable command link and needs no template; this hook is for the games that want a different presentation of their own. (`%[`, `%]`, `%(` and `%)` are how you get literal brackets and parentheses past the parser.)
+`%1` always includes the namespace, so the command it builds finds the page whichever namespace the link was written in. Under `@wiki` a wiki link is already a command link and needs no template; this one is for games that want to draw it differently. `%[`, `%]`, `%(` and `%)` pass literal brackets and parentheses through the parser.
 
 ## Table example
 
@@ -349,7 +349,7 @@ Command          Effect     Cost
 
 Three registers are computed once from the payload: `%q<wd>` keeps `widths` as JSON for indexed lookup, `%q<spec>` zips `align` with `widths` into an `align()` width spec, and `%q<tw>` is the table's own width. `jiter()` then fans the payload across the three bands, each receiving it as `%0`.
 
-`json_map()` supplies the element value as `%1` and its index as `%2` - the index is how `SPEC` and `CELL` find their own column's width, and ``FUN`TABLE`ROWJ`` exists only to move that value into `%0` for `u()`. ``FUN`TABLE`ROW`` and ``FUN`TABLE`CELL`` read `%q<spec>` and `%q<wd>` from the enclosing call, so a `ulocal()` in this chain would break them. The `max(10,...)` is `rendermarkdown()`'s own minimum width, which a narrow column can fall under.
+`json_map()` passes the element's value as `%1` and its index as `%2`. `SPEC` and `CELL` use the index to find their column's width, and ``FUN`TABLE`ROWJ`` only moves the value into `%0` for `u()`. ``FUN`TABLE`ROW`` and ``FUN`TABLE`CELL`` read `%q<spec>` and `%q<wd>` from the enclosing call, so a `ulocal()` in this chain would break them. The `max(10,...)` is `rendermarkdown()`'s own minimum width, which a narrow column can fall under.
 
 ## Notes and errors
 
@@ -358,18 +358,14 @@ Three registers are computed once from the payload: `%q<wd>` keeps `widths` as J
 Every element the renderer can be asked to style is in the list above. What is left renders with fixed behaviour and has no hook: plain text, paragraphs, line breaks, horizontal rules, raw HTML, and the individual rows and cells of a table, which arrive as part of `TABLE` rather than as hooks of their own.
 
 ### Notes
-- If a template attribute is not found on the object, the default rendering is used
-- Templates are evaluated as softcode with the element content passed as arguments
-- Custom templates receive already-rendered content for some elements (headings, quotes)
-- List items receive metadata (%0 for ordered/unordered, %1 for index)
-- All error handling follows standard MUSH patterns
-- Falls back gracefully to default rendering if template evaluation fails
+- An element with no template on the object is drawn the default way.
+- Headings, list items, quotes and containers get already-rendered content.
+- If a template fails, the element is drawn the default way.
 
 ### Error Handling
-- Returns `#-1 INVALID WIDTH (must be 10-1000)` if width parameter is out of range
-- Returns `#-1 <locate error>` if template object cannot be found
-- Returns `#-1 ERROR RENDERING MARKDOWN: <error>` if markdown parsing fails
-- Falls back to default rendering if template attribute evaluation fails
+- `#-1 INVALID WIDTH (must be 10-1000)` when `<width>` is out of range.
+- `#-1 <locate error>` when `<object>` cannot be found.
+- `#-1 ERROR RENDERING MARKDOWN: <error>` when the Markdown cannot be parsed.
 
 ::: seealso
 - [rendermarkdown()]
