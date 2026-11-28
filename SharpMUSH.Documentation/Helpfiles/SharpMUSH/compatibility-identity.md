@@ -51,7 +51,7 @@ SharpMUSH and PennMUSH differ in object identity and numeric representation. Obj
 
 SharpMUSH stores object creation and modification times to the millisecond. PennMUSH stores whole seconds. Every function that reports one of those times answers whole seconds by default (see [compatibility arguments]), so a PennMUSH call gets a PennMUSH answer.
 
-The consequence worth knowing: an objid carries the millisecond value, so `[num(<obj>)]:[csecs(<obj>)]` does **not** reconstruct one here, where in PennMUSH it does. Ask for the field the objid actually holds:
+Because an objid carries the millisecond value, `[num(<obj>)]:[csecs(<obj>)]` does not rebuild one here, as it does in PennMUSH. Ask for the field the objid holds:
 
 ```sharp unchecked
 > think [num(me)]:[csecs(me,ms)]
@@ -139,8 +139,8 @@ PennMUSH answers `-0` to the first line:
 
 **A choice.**
 
-**PennMUSH** answers the *simplest* fraction within one part in 10^10: `frac()` walks the convergents of a continued fraction and stops at the first one inside that tolerance, which its own help states: "dividing the numerator by the denominator of the results will not always return the original `<number>`, but something close to it".<br>
-**SharpMUSH** answers the **exact** rational of its argument, reduced. Where no simpler fraction is within PennMUSH's tolerance the two agree, which covers every number of six decimal places or fewer; where one is, SharpMUSH stays exact and PennMUSH does not.<br>
+**PennMUSH** answers the simplest fraction within one part in 10^10. `frac()` walks the convergents of a continued fraction and stops at the first one inside that tolerance. Its own help says so: "dividing the numerator by the denominator of the results will not always return the original `<number>`, but something close to it".<br>
+**SharpMUSH** answers the exact fraction of its argument, reduced. When no simpler fraction is within PennMUSH's tolerance, the two agree, which covers every number of six decimal places or fewer. When one is, SharpMUSH stays exact and PennMUSH does not.<br>
 **Why.** Every number softcode can hand it is a decimal, so an exact rational always exists, and dividing the result out gives back exactly the number that went in.<br>
 **Workaround.** `round()` the number first if you want a simpler fraction than the one it names.
 
