@@ -15,15 +15,15 @@
 
 `@oob[/supported][/noeval][/silent|/noisy] <players>=<package>[,<message>]`
 
-Sends an out-of-band message to GMCP and WebSocket (portal) connections. It is the command form of [oob()], so code does not need `think oob(...)`: the same arguments, permission and delivery, with `/supported` for oob()'s fourth argument.
+Sends an out-of-band message to GMCP and WebSocket (portal) connections. It is the command form of [oob()], with the same arguments, permission and delivery. `/supported` takes the place of oob()'s fourth argument.
 
 `<players>` is a space-separated list of player names, dbrefs and descriptor numbers. Put a name with spaces in "quotes". A player gets the message on every connection that can take it: a telnet client that agreed to GMCP, or a portal connection. A descriptor number sends to that one connection, even before anyone has logged in on it.
 
-`<package>` is the package name, such as `Char.Vitals`. `<message>`, if given, must be JSON. Build it with [json()]: the arguments are evaluated, which removes one pair of braces typed in them. To type JSON as it is, use `/noeval` or wrap it in a second pair of braces.
+`<package>` is the package name, such as `Char.Vitals`. `<message>`, if given, must be JSON. The arguments are evaluated, and evaluation strips one pair of braces, so build the JSON with [json()]. To type JSON as it is, use `/noeval` or wrap it in a second pair of braces.
 
 You must be a wizard or have the Send_OOB power to send to anyone but yourself, or to a descriptor other than your own.
 
-Like @pemit, @oob tells you how many connections the message went to, unless `/silent` is given or the game sets `silent_pemit` (then `/noisy` asks for it). Its output is that number, as oob() returns. See [command output].
+Like @pemit, @oob tells you how many connections the message went to, unless you give `/silent` or the game sets `silent_pemit` (see [@oob switches]). The command's output is that number, which oob() also returns. See [command output].
 
 - [@oob switches]: sending only supported packages, typed JSON, and quiet sends
 - [@oob errors]: what @oob says when it refuses
@@ -36,18 +36,18 @@ Like @pemit, @oob tells you how many connections the message went to, unless `/s
 `@oob/silent <players>=<package>[,<message>]`<br>
 `@oob/noisy <players>=<package>[,<message>]`
 
-`/supported` sends a telnet client the package only when it listed the package, or a module it belongs to, in GMCP Core.Supports, or listed nothing at all. A portal connection always gets it. See [oob supported].
+`/supported` sends the package to a telnet client only if the client listed the package, or a module it belongs to, in GMCP Core.Supports, or listed nothing at all. A portal connection always gets it. See [oob supported].
 
 `/noeval` sends `<package>` and `<message>` as typed, without evaluating them, so JSON with braces can be written out. The players are still evaluated.
 
-`/silent` leaves out the confirmation, as for @pemit; `/noisy` shows it when the game sets `silent_pemit`.
+`/silent` leaves out the confirmation, as for @pemit. `/noisy` shows it when the game sets `silent_pemit`.
 
 ## Errors
 
 - `Usage: @oob[/supported][/noeval] <players>=<package>[,<message>]` when the players or the package are missing.
 - `@oob: the message is not valid JSON.` when `<message>` is not JSON. Nothing is sent.
 - `Permission denied. You need the oob.engine permission.` when `<package>` starts with `sharp.`, the server's own packages (see [oob engine]), and you do not hold `oob.engine`. Nothing is sent.
-- `Permission denied. You need one of these permissions: game.wizard, game.send_oob.` when you send to someone else without the Send_OOB power. Players listed before them have already been sent the message; the rest are not.
+- `Permission denied. You need one of these permissions: game.wizard, game.send_oob.` when you send to someone else without the Send_OOB power. Players listed before that one have already been sent the message, and the rest are not sent it.
 
 A name that matches no one is reported, as for any command, and the others still get the message.
 
