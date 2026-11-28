@@ -95,7 +95,7 @@ Example: telling connected wizards about every report.
 Options in [@config gallery] let staff moderate galleries. Each is off by default. Staff here are those who hold `media.admin`: moderators, royalty and wizards unless the game changes the roles.
 
 - Terms: with "gallery_consent_text" set, every upload first shows the terms and asks the uploader to accept them. The image keeps who accepted, when, and the words they read; staff see that record under Edit in the image viewer. An upload sent without accepting, or after the terms changed, is refused.
-- Space: "max_gallery_megabytes" limits how much a character's images take together, beside the count in "max_gallery_images". With "gallery_limit_skips_official" on, official art counts toward neither.
+- Space: "max_gallery_megabytes" limits the total size of a character's images, in addition to the count in "max_gallery_images". With "gallery_limit_skips_official" on, official art counts toward neither.
 - Portraits: "gallery_portrait_approval" makes a new portrait wait for staff (see [gallery portraits]).
 - Lock: with "gallery_staff_only" on, only staff add, change or remove images, on any character. Players still view and report them.
 
@@ -105,7 +105,7 @@ While any of these is on, ``PROFILE`GALLERY`` carries the `wizard` attribute fla
 
 ## Portrait approval
 
-With "gallery_portrait_approval" on, a player's new avatar waits for staff, and the current one stays until they approve it. The portal's button reads Ask to set as profile icon, and the owner can withdraw the request (Withdraw request). Only the latest request waits.
+With "gallery_portrait_approval" on, a player's new avatar waits for staff, and the current one stays until they approve it. The portal's button reads Ask to set as profile icon, and the owner can take the request back with Withdraw request. Only the latest request waits.
 
 Staff approve or decline requests at `/admin/portraits`, or in the image viewer. An approved image becomes the portrait and is marked official art. A declined one stays in the gallery. Staff can also clear a portrait: the profile shows the default until they approve another.
 

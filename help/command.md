@@ -81,7 +81,7 @@ The `/quiet` switch can be used to suppress output from @command.
 
 ## Making changes permanent
 
-Everything these switches change lasts until the server restarts. A permanent alias belongs in the `command_aliases` configuration option, a permanent restriction in `command_restrictions`, and a permanent added command, hooked to a $-command, in a package's `commands:` list, which the server adds again on every start. Changing `command_restrictions` takes effect at once, and puts every command it names, before or after the change, back to the restriction it was made with before applying the new setting, so a live `@command/restrict` on one of those commands lasts only until the next restart or change to `command_restrictions`. HUH_COMMAND, @CHAT and GOTO are run by the game itself and cannot be disabled, and @command is always enabled.
+Everything these switches change lasts until the server restarts. To make a change permanent, put an alias in the `command_aliases` configuration option and a restriction in `command_restrictions`. A permanent added command, hooked to a $-command, goes in a package's `commands:` list, which the server adds again on every start. Changing `command_restrictions` takes effect at once. It first puts every command it names, before or after the change, back to its original restriction, then applies the new setting. A live `@command/restrict` on one of those commands lasts only until the next restart or the next change to `command_restrictions`. HUH_COMMAND, @CHAT and GOTO are run by the game itself and cannot be disabled, and @command is always enabled.
 
 ## Adding commands
 
