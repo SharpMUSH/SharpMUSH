@@ -81,7 +81,9 @@ public class WebSocketInputConsumer(ILogger<WebSocketInputConsumer> logger, ITas
 
 /// <summary>
 /// Consumes the GMCP packages a client sends: marks the connection as speaking GMCP, records who the
-/// client says it is (<c>Core.Hello</c>), and hands every package to softcode as SOCKET`GMCP.
+/// client says it is (<c>Core.Hello</c>), and hands every package to softcode as SOCKET`GMCP. A WebSocket
+/// (portal) connection's <c>oob</c> frames arrive here too; it is not marked as speaking GMCP, since what it is
+/// sent goes in the WebSocket envelope instead.
 /// </summary>
 public class GMCPSignalConsumer(ILogger<GMCPSignalConsumer> logger, IConnectionService connectionService, IEventService eventService)
 	: IMessageConsumer<GMCPSignalMessage>
@@ -94,7 +96,11 @@ public class GMCPSignalConsumer(ILogger<GMCPSignalConsumer> logger, IConnectionS
 		logger.LogDebug("[NATS-RECV] GMCPSignalMessage received - Handle: {Handle}, Package: {Package}",
 			message.Handle, message.Package);
 
-		connectionService.Update(message.Handle, "GMCP", "1");
+		var connection = connectionService.Get(message.Handle);
+		if (connection?.Metadata.GetValueOrDefault("ConnectionType") != "websocket")
+		{
+			connectionService.Update(message.Handle, "GMCP", "1");
+		}
 
 		if (message.Package == "Core.Hello")
 		{
@@ -106,7 +112,7 @@ public class GMCPSignalConsumer(ILogger<GMCPSignalConsumer> logger, IConnectionS
 			return;
 		}
 
-		var player = connectionService.Get(message.Handle)?.Ref;
+		var player = connection?.Ref;
 		await eventService.TriggerEventAsync(SharpEvents.SocketGmcp, player,
 			message.Handle.ToString(CultureInfo.InvariantCulture),
 			message.Package,
