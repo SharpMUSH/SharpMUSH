@@ -952,6 +952,29 @@ public class GmcpIntegrationTests
 			await Assert.That(Single(changed[beip.Handle], "Beip.Stats")["Character"]!["values"]!["00_Hp"]!["range"]!["value"]!
 				.GetValue<int>()).IsEqualTo(20).Because("the pane follows gmcp's watched vitals");
 
+			// A tree attribute's maximum sits in its branch, and rows the settings dropped are emptied first.
+			await God("+config gmcp/vitals=STATS`HP STATS`MAXHP");
+			await God($"&STATS`HP {beip.Number}=7");
+			await God($"&STATS`MAXHP {beip.Number}=9");
+			var tree = await watch.SentWhile(
+				() => Events.TriggerEventAsync(SharpEvents.PlayerConnect, beip.DbRef, beip.Number, "1", beip.Handle.ToString()).AsTask(),
+				beip.Handle);
+			var panes = Frames(tree[beip.Handle], "Beip.Stats");
+			await Assert.That(panes.Count).IsEqualTo(2);
+			await Assert.That(panes[0]!["Character"]!.AsObject().ContainsKey("values")).IsTrue();
+			await Assert.That(panes[0]!["Character"]!["values"]).IsNull().Because("the rows changed, so the pane is emptied first");
+			var rows = panes[1]!["Character"]!["values"]!.AsObject();
+			await Assert.That(rows.Select(row => row.Key)).IsEquivalentTo(["00_Hp"]);
+			await Assert.That(rows["00_Hp"]!["range"]!["max"]!.GetValue<int>()).IsEqualTo(9);
+			var again = await watch.SentWhile(() => God($"&STATS`HP {beip.Number}=8"), beip.Handle);
+			await Assert.That(Frames(again[beip.Handle], "Beip.Stats").Count).IsEqualTo(1).Because("the same rows are not emptied again");
+
+			await Events.TriggerEventAsync(SharpEvents.PlayerDisconnect, beip.DbRef, beip.Number, "0", "0", "quit",
+				"127.0.0.1", beip.Handle.ToString(), "1", "0", "0/0/0");
+			await WebAppFactoryArg.QueueBarrierAsync();
+			await Assert.That(await Think($"lattr({beip.Number}/BEIP`ROWS`*)")).IsEmpty()
+				.Because("what a connection was sent goes when it closes");
+
 			var objid = await Think($"objid({speaker.Number})");
 			var asked = await watch.SentWhile(
 				() => Events.TriggerEventAsync(SharpEvents.SocketGmcp, beip.DbRef, beip.Handle.ToString(), "beip.id.request",
@@ -1047,6 +1070,34 @@ public class GmcpIntegrationTests
 				writer.Handle.ToString(), "IRE.Composer.SetBuffer", "\"Mine now\"", writer.Number).AsTask());
 			await Assert.That(refused).Contains("Not saved");
 			await Assert.That(await Think($"get({other.Number}/SECRET)")).IsEqualTo("Not yours");
+
+			// One editor at a time on a connection: a second +edit leaves the first where it is.
+			await As(writer, "+edit me/notes");
+			await Assert.That(await As(writer, "+edit me/desc")).Contains($"{writer.Name}/NOTES is still open in Mudlet's editor");
+			await Assert.That(await Think($"get({writer.Number}/MUDLET`EDIT`{writer.Handle})")).EndsWith("/NOTES");
+
+			// Closing the editor without saving lets go of what it opened, and +edit opens again.
+			await Events.TriggerEventAsync(SharpEvents.SocketEditor, writer.DbRef, writer.Handle.ToString(), "cancelled", writer.Number);
+			await WebAppFactoryArg.QueueBarrierAsync();
+			await WebAppFactoryArg.QueueBarrierAsync();
+			await Assert.That(await Think($"lattr({writer.Number}/MUDLET`EDIT`*)")).IsEmpty();
+			await Assert.That(await As(writer, "+edit me/notes")).Contains("is open in Mudlet's editor");
+
+			// An empty save stores an empty value; it never stores an error.
+			await Events.TriggerEventAsync(SharpEvents.SocketGmcp, writer.DbRef, writer.Handle.ToString(), "IRE.Composer.SetBuffer",
+				string.Empty, writer.Number);
+			await WebAppFactoryArg.QueueBarrierAsync();
+			await WebAppFactoryArg.QueueBarrierAsync();
+			await WebAppFactoryArg.QueueBarrierAsync();
+			await Assert.That(await Think($"strlen(get({writer.Number}/NOTES))")).IsEqualTo("0");
+
+			// A connection that closes takes what +edit had open on it.
+			await As(writer, "+edit me/notes");
+			await Events.TriggerEventAsync(SharpEvents.PlayerDisconnect, writer.DbRef, writer.Number, "0", "0", "quit",
+				"127.0.0.1", writer.Handle.ToString(), "1", "0", "0/0/0");
+			await WebAppFactoryArg.QueueBarrierAsync();
+			await WebAppFactoryArg.QueueBarrierAsync();
+			await Assert.That(await Think($"lattr({writer.Number}/MUDLET`EDIT`*)")).IsEmpty();
 		}
 		finally
 		{

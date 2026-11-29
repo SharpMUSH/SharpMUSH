@@ -164,7 +164,7 @@ public class NotifyService(
 		if (!Nullable.Equals(reference, current?.Ref)
 			|| !string.Equals(session, current?.Metadata.GetValueOrDefault("SessionId"), StringComparison.Ordinal)) return;
 		if (prompt) await PublishMarkupPrompt(handle, outgoing, session);
-		else await PublishMarkup(handle, outgoing, session, speaker: Speaker(sender, type, CommOutput.None));
+		else await PublishMarkup(handle, outgoing, session, speaker: await SpeakerAsync(sender, type, CommOutput.None));
 	}
 
 	private static bool IsEmpty(SharpMessage what)
@@ -185,11 +185,18 @@ public class NotifyService(
 		outgoing = ForConnection(handle, outgoing);
 		if (!outgoing.Emptied)
 		{
-			var wrapped = ApplyOutputPrefixSuffix(handle, outgoing.Text);
+			var package = speaker is null ? null : connections.Get(handle)?.Metadata.GetValueOrDefault(SpeakerGmcpMetadata);
+			// The speaker's frame belongs to the line it was said in, so an OUTPUTPREFIX goes out on its own before it.
+			if (package is not null && OutputPrefix(handle) is { } prefix)
+				await Publish(handle, new MarkupOutputMessage(handle, MarkupTextSerializer.Serialize(MarkupText.Plain(prefix)))
+				{
+					SessionId = sessionId,
+					Comm = comm
+				}, sessionId);
+			var wrapped = ApplyOutputPrefixSuffix(handle, outgoing.Text, withPrefix: package is null);
 			var serialized = ReferenceEquals(wrapped, outgoing.Text)
 				? outgoing.Serialized
 				: MarkupTextSerializer.Serialize(wrapped);
-			var package = speaker is null ? null : connections.Get(handle)?.Metadata.GetValueOrDefault(SpeakerGmcpMetadata);
 			await Publish(handle, new MarkupOutputMessage(handle, serialized)
 			{
 				SessionId = sessionId,
@@ -231,7 +238,7 @@ public class NotifyService(
 	/// after. Line-ending normalization is the ConnectionServer's responsibility at render time.
 	/// Returns <paramref name="text"/> itself when the connection wraps nothing.
 	/// </summary>
-	private MString ApplyOutputPrefixSuffix(long handle, MString text)
+	private MString ApplyOutputPrefixSuffix(long handle, MString text, bool withPrefix = true)
 	{
 		var conn = connections.Get(handle);
 		if (conn is null)
@@ -239,7 +246,8 @@ public class NotifyService(
 			return text;
 		}
 
-		var hasPrefix = conn.Metadata.TryGetValue("OutputPrefix", out var prefix) && !string.IsNullOrEmpty(prefix);
+		var prefix = withPrefix ? OutputPrefix(handle) : null;
+		var hasPrefix = prefix is not null;
 		var hasSuffix = conn.Metadata.TryGetValue("OutputSuffix", out var suffix) && !string.IsNullOrEmpty(suffix);
 
 		if (!hasPrefix && !hasSuffix)
@@ -261,6 +269,12 @@ public class NotifyService(
 		}
 		return MarkupText.Concat(parts);
 	}
+
+	/// <summary>The connection's OUTPUTPREFIX, or null when it has none.</summary>
+	private string? OutputPrefix(long handle)
+		=> connections.Get(handle)?.Metadata.TryGetValue("OutputPrefix", out var prefix) == true && !string.IsNullOrEmpty(prefix)
+			? prefix
+			: null;
 
 	private async ValueTask<bool> PrepareObjectNotification(DBRef who, SharpMessage what, AnySharpObject? sender,
 		INotifyService.NotificationType type, bool prompt, NotificationContext? context = null)
@@ -368,23 +382,29 @@ public class NotifyService(
 			if (!await CanReceiveBound(conn.Handle, who, sender, perceptions)) continue;
 			if (prompt) await PublishMarkupPrompt(conn.Handle, outgoing);
 			else await PublishMarkup(conn.Handle, outgoing, comm: context?.Comm ?? CommOutput.None,
-				speaker: Speaker(sender, type, context?.Comm ?? CommOutput.None));
+				speaker: await SpeakerAsync(sender, type, context?.Comm ?? CommOutput.None));
 		}
 		while (await bound.MoveNextAsync());
 	}
 
 	/// <summary>
 	/// Who spoke a line, for <see cref="SpeakerGmcpMetadata"/>: the sender of something said, posed or emitted, or of a
-	/// channel line or page. A command's own answers, announcements and private emits have no speaker.
+	/// channel line or page. A command's own answers, announcements and private emits have no speaker, and neither has a
+	/// line whose text hides its sender: a no-spoof line, or one from a dark speaker under <c>full_invis</c>.
 	/// </summary>
-	private static DBRef? Speaker(AnySharpObject? sender, INotifyService.NotificationType type, CommOutput comm) =>
-		sender is null ? null
-		: comm != CommOutput.None || type is INotifyService.NotificationType.Say or INotifyService.NotificationType.Pose
-			or INotifyService.NotificationType.SemiPose or INotifyService.NotificationType.Emit
-			or INotifyService.NotificationType.NSSay or INotifyService.NotificationType.NSPose
-			or INotifyService.NotificationType.NSSemiPose or INotifyService.NotificationType.NSEmit
-			? sender.Object().DBRef
-			: null;
+	private async ValueTask<DBRef?> SpeakerAsync(AnySharpObject? sender, INotifyService.NotificationType type, CommOutput comm)
+	{
+		if (sender is null
+			|| type is INotifyService.NotificationType.NSSay or INotifyService.NotificationType.NSPose
+				or INotifyService.NotificationType.NSSemiPose or INotifyService.NotificationType.NSEmit
+				or INotifyService.NotificationType.NSAnnounce or INotifyService.NotificationType.NSPrivateEmit
+			|| comm == CommOutput.None && type is not (INotifyService.NotificationType.Say or INotifyService.NotificationType.Pose
+				or INotifyService.NotificationType.SemiPose or INotifyService.NotificationType.Emit))
+			return null;
+		if (configuration?.CurrentValue.Command.FullInvisibility == true && await sender.IsDarkLegal(ExecutionBudget.CurrentToken))
+			return null;
+		return sender.Object().DBRef;
+	}
 
 	/// <summary><paramref name="who"/>'s connections, less any a login in progress keeps its output from (<see cref="LoginOutput"/>).</summary>
 	private IAsyncEnumerable<IConnectionService.ConnectionData> ConnectionsOf(DBRef who) =>

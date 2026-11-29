@@ -54,7 +54,7 @@ Output: the number of your connections that took Room.Info. A Mudlet that listed
 
 ## Mudlet's editor
 
-  `IRE.Composer.Edit` opens Mudlet's editor with a title and a text, both required. When the player saves, Mudlet sends `IRE.Composer.SetBuffer` with the text as a JSON string, which reaches the event handler as [event socket] socket\`gmcp, and then types the line `*s`. Cancelling types `*q` and then `no`. Once a connection was sent `IRE.Composer.Edit`, the server takes those lines as the editor's: they run no command.
+  `IRE.Composer.Edit` opens Mudlet's editor with a title and a text, both required. When the player saves, Mudlet sends `IRE.Composer.SetBuffer` with the text as a JSON string, which reaches the event handler as [event socket] socket\`gmcp, and then types the line `*s`. Cancelling types `*q` and then `no`. Once a connection was sent `IRE.Composer.Edit`, the server takes those lines as the editor's: they run no command. When the editor closes, the event handler hears [socket events editor] socket\`editor, with *action* `saved` or `cancelled`.
 
 ```sharp
 > think oob(me, IRE.Composer.Edit, json(object, title, json(string, Notes), text, json(string, v(notes))), supported)

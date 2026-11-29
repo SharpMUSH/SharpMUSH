@@ -284,6 +284,8 @@ public class MarkupTagFunctionTests
 	{
 		await Assert.That((await Eval("cmdmenu(Click,look|look%r@destroy me)")).ToPlainText())
 			.IsEqualTo(ErrorMessages.Returns.InvalidArgument);
+		await Assert.That((await Eval("cmdmenu(Click,look%r)")).ToPlainText())
+			.IsEqualTo(ErrorMessages.Returns.InvalidArgument);
 		await Assert.That((await Eval("cmdmenu(Click,[iter(lnum(21),look,%b,|)])")).ToPlainText())
 			.IsEqualTo(ErrorMessages.Returns.TooManyChoices);
 	}

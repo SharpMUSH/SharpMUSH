@@ -401,7 +401,10 @@ public partial class Functions
 	}
 }
 
-/// <summary>The choices <c>cmdmenu()</c> makes: one a non-empty command, each with the label at its place.</summary>
+/// <summary>
+/// The choices <c>cmdmenu()</c> makes: one a non-empty command, each with the label at its place. Only spaces are
+/// trimmed from a command, so a control character in one is still there for <c>cmdmenu()</c> to refuse.
+/// </summary>
 internal static class MenuChoices
 {
 	/// <summary>The most choices a menu carries; a client's popup is no place for more.</summary>
@@ -409,7 +412,7 @@ internal static class MenuChoices
 
 	public static CommandChoice[] From(string[] commands, string[] labels) =>
 		commands
-			.Select((command, index) => (Command: command.Trim(), Label: index < labels.Length ? labels[index].Trim() : string.Empty))
+			.Select((command, index) => (Command: command.Trim(' '), Label: index < labels.Length ? labels[index].Trim() : string.Empty))
 			.Where(choice => choice.Command.Length > 0)
 			.Select(choice => new CommandChoice(choice.Label.Length > 0 ? choice.Label : choice.Command, choice.Command))
 			.ToArray();

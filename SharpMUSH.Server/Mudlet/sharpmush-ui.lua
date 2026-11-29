@@ -69,10 +69,15 @@ local panelStyle = [[
   border-left: 1px solid %s;
 ]]
 
+-- Raised whenever build() adds, moves or removes a window, so a reinstall over an older copy of
+-- this interface builds the new layout instead of keeping the old one.
+ui.layout = 2
+
 function ui.build()
-  if ui.dock then
+  if ui.dock and ui.builtLayout == ui.layout then
     return
   end
+  ui.builtLayout = ui.layout
 
   ui.dock = Geyser.Container:new({
     name = "sharpmush.dock", x = "-30%", y = 0, width = "30%", height = "100%",
@@ -106,7 +111,11 @@ function ui.build()
     name = "sharpmush.map", x = 8, y = "70%", width = "100%-16", height = "30%-8",
   }, ui.dock)
 
+  for _, gauge in pairs(ui.gaugeList or {}) do
+    gauge:hide()
+  end
   ui.gaugeList = {}
+  ui.gaugeKeys = nil
   ui.resize()
   ui.drawRoom()
   ui.drawVitals()
@@ -313,15 +322,19 @@ end
 ui.words = {}
 
 -- Char.Commands.Words replaces the words this interface added to Tab completion; others' stay.
+-- Mudlet completes the letters and digits before the cursor, so +join is added as join: Tab after
+-- +jo leaves the + that was typed and finishes the word.
 function ui.onWords()
   for _, word in ipairs(ui.words) do
     removeCmdLineSuggestion(word)
   end
   ui.words = {}
   for _, word in ipairs((gmcp.Char.Commands and gmcp.Char.Commands.Words) or {}) do
-    word = tostring(word)
-    addCmdLineSuggestion(word)
-    ui.words[#ui.words + 1] = word
+    word = tostring(word):match("^[^%w]*(.*)$")
+    if word ~= "" then
+      addCmdLineSuggestion(word)
+      ui.words[#ui.words + 1] = word
+    end
   end
 end
 

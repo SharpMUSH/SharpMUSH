@@ -14,7 +14,8 @@ namespace SharpMUSH.Server.Consumers;
 /// <summary>
 /// Consumes telnet input messages from NATS JetStream and processes them
 /// </summary>
-public class TelnetInputConsumer(ILogger<TelnetInputConsumer> logger, ITaskScheduler scheduler, IConnectionService? connectionService = null, IInputSessionService? inputSessions = null)
+public class TelnetInputConsumer(ILogger<TelnetInputConsumer> logger, ITaskScheduler scheduler, IConnectionService? connectionService = null, IInputSessionService? inputSessions = null,
+	IEventService? eventService = null)
 	: IMessageConsumer<TelnetInputMessage>
 {
 	public async Task HandleAsync(TelnetInputMessage message, CancellationToken cancellationToken = default)
@@ -27,7 +28,14 @@ public class TelnetInputConsumer(ILogger<TelnetInputConsumer> logger, ITaskSched
 			if (!await ConnectionIncarnation.WaitForRegistrationAsync(connectionService, message.Handle, message.SessionId, cancellationToken)) return;
 
 			// Mudlet's editor types *s, *q and the answer after *q; they are its own, not commands.
-			if (MudletComposer.Swallows(connectionService?.Get(message.Handle), message.Input)) return;
+			var connection = connectionService?.Get(message.Handle);
+			var editor = MudletComposer.Read(connection, message.Input);
+			if (editor is MudletComposer.Line.Saved or MudletComposer.Line.Cancelled && eventService is not null)
+				await eventService.TriggerEventAsync(SharpEvents.SocketEditor, connection?.Ref,
+					message.Handle.ToString(CultureInfo.InvariantCulture),
+					editor == MudletComposer.Line.Saved ? "saved" : "cancelled",
+					connection?.Ref is { } dbref ? $"#{dbref.Number}" : string.Empty);
+			if (editor != MudletComposer.Line.Command) return;
 
 			if (string.IsNullOrWhiteSpace(message.Input) && inputSessions is null)
 			{

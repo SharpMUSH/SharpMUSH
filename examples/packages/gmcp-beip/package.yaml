@@ -32,7 +32,10 @@ requires_server: ">=0.1"
 # Stats: gmcp calls HOOK`GMCP`CHAR`BEIP whenever it sends Char, on connect and whenever a vitals or status
 # attribute changes (gmcp's own @attribute/watch handlers). One pane, named by the pane setting: each vitals
 # attribute with a MAX<attribute> beside it is a bar, every other one, and each status attribute, a line of text.
-# An attribute the player does not have is sent as {}, which empties its row.
+# An attribute the player does not have is sent as {}, which empties its row. A tree attribute's maximum is beside it
+# in the same branch: STATS`HP with STATS`MAXHP. The rows a connection was last sent are kept on the player
+# (BEIP`ROWS`<descriptor>, cleared when it closes): when the settings change them, that pane is emptied first, so a
+# row the settings dropped does not stay.
 #
 # Dock: when the dock-url setting names a page, a client that listed WebView is asked on connect to open it docked
 # on the dock-side setting's side. BeipMU asks the player first, unless they told it to always allow the game.
@@ -46,6 +49,11 @@ depends:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/gmcp/
       branch: main
+
+# The rows each connection was last sent, one leaf a connection: only wizards write the tree, and it is never a command.
+attributes:
+  BEIP`ROWS:
+    flags: [wizard, no_command]
 
 objects:
   - ref: handler
@@ -72,25 +80,36 @@ objects:
         if(cand(strlen(setr(beip_id,edit(trim(%1),",))),strmatch(objid(%q<beip_id>),%q<beip_id>)),null(oob(%0,beip.ids,json(object,%q<beip_id>,u(me/FUN`BEIP`ENTRY,%q<beip_id>)))))
 
       # ── Stats ────────────────────────────────────────────────────────────
-      # The attributes the pane shows, in order: the vitals less each MAX<attribute>, then the status.
+      # The attributes the pane shows, in order: the vitals less each maximum, then the status.
       FUN`BEIP`STAT`NAMES: |-
-        trim(squish(iter(u(me/FUN`GMCP`SETTING,VITALS),if(strmatch(%i0,MAX*),,%i0)) [u(me/FUN`GMCP`SETTING,STATUS)]))
+        trim(squish(iter(u(me/FUN`GMCP`SETTING,VITALS),if(strmatch(last(%i0,`),MAX*),,%i0)) [u(me/FUN`GMCP`SETTING,STATUS)]))
+      # %0 an attribute: the one that holds its maximum, MAX before its leaf (HP: MAXHP, STATS`HP: STATS`MAXHP).
+      FUN`BEIP`STAT`MAX: |-
+        [setq(beip_leaf,last(%0,`))][left(%0,sub(strlen(%0),strlen(%q<beip_leaf>)))]MAX%q<beip_leaf>
+      # The rows a connection is sent, and the pane they are in: the row names, a |, then the pane's title.
+      FUN`BEIP`STAT`ROWS: |-
+        [iter(u(me/FUN`BEIP`STAT`NAMES),u(me/FUN`BEIP`STAT`KEY,%i0,dec(inum(0))))]|[u(me/FUN`BEIP`SETTING,PANE)]
       # %0 an attribute, %1 its place from 0: its row's name. The two digits keep BeipMU's alphabetical order the
       # settings' order, and prefix-length 3 hides them.
       FUN`BEIP`STAT`KEY: |-
         [rjust(%1,2,0)]_[capstr(lcstr(last(%0,`)))]
-      # %0 a player, %1 an attribute: its row. A bar when MAX<attribute> is beside it and both are numbers.
+      # %0 a player, %1 an attribute: its row. A bar when its maximum is beside it and both are numbers.
       FUN`BEIP`STAT`VALUE: |-
-        if(not(hasattr(%0,%1)),json(object),if(cand(isnum(get(%0/%1)),isnum(get(%0/MAX%1))),json(object,prefix-length,json(number,3),range,json(object,value,json(number,round(get(%0/%1),0)),max,json(number,round(get(%0/MAX%1),0)))),json(object,prefix-length,json(number,3),string,json(string,get(%0/%1)))))
+        if(not(hasattr(%0,%1)),json(object),if(cand(isnum(get(%0/%1)),isnum(setr(beip_max,get(%0/[u(me/FUN`BEIP`STAT`MAX,%1)])))),json(object,prefix-length,json(number,3),range,json(object,value,json(number,round(get(%0/%1),0)),max,json(number,round(%q<beip_max>,0)))),json(object,prefix-length,json(number,3),string,json(string,get(%0/%1)))))
       # fold(): %0 the rows so far, %1 player|attribute|place.
       FUN`BEIP`STAT`ADD: |-
         json_mod(%0,patch,json(object,u(me/FUN`BEIP`STAT`KEY,elements(%1,2,|),elements(%1,3,|)),u(me/FUN`BEIP`STAT`VALUE,elements(%1,1,|),elements(%1,2,|))))
       # %0 a player: Beip.Stats, one pane.
       FUN`BEIP`STATS: |-
         json(object,u(me/FUN`BEIP`SETTING,PANE),json(object,values,fold(me/FUN`BEIP`STAT`ADD,iter(u(me/FUN`BEIP`STAT`NAMES),[num(%0)]|%i0|[dec(inum(0))]),json(object))))
-      # gmcp calls this whenever it sends Char: %0 where to send, %1 the player, %2 which of name, vitals and status.
+      # %0 a descriptor, %1 its player: the pane, when the client listed Beip.Stats. When the rows differ from those
+      # the connection was last sent, the pane they were in is emptied first.
+      FUN`BEIP`STAT`SEND: |-
+        if(gmcpsupports(%0,Beip.Stats),[if(comp(setr(beip_was,get(%1/BEIP`ROWS`%0)),setr(beip_rows,u(me/FUN`BEIP`STAT`ROWS))),[if(strlen(%q<beip_was>),oob(%0,Beip.Stats,json(object,after(%q<beip_was>,|),json(object,values,null))))][attrib_set(%1/BEIP`ROWS`%0,%q<beip_rows>)])][oob(%0,Beip.Stats,u(me/FUN`BEIP`STATS,%1))])
+      # gmcp calls this whenever it sends Char: %0 where to send (a player or a descriptor), %1 the player, %2 which of
+      # name, vitals and status.
       HOOK`GMCP`CHAR`BEIP: |-
-        if(cand(u(me/FUN`BEIP`SETTING,STATS),words(u(me/FUN`BEIP`STAT`NAMES)),cor(member(%2,vitals),member(%2,status))),null(oob(%0,Beip.Stats,u(me/FUN`BEIP`STATS,%1),supported)))
+        if(cand(u(me/FUN`BEIP`SETTING,STATS),words(u(me/FUN`BEIP`STAT`NAMES)),cor(member(%2,vitals),member(%2,status))),null(iter(if(isint(%0),%0,ports(%1)),u(me/FUN`BEIP`STAT`SEND,%i0,%1))))
 
       # ── Dock ─────────────────────────────────────────────────────────────
       # %0 a descriptor: the page the dock-url setting names opened docked, when it names one.
@@ -101,6 +120,9 @@ objects:
       # A new connection from a client that listed Beip.Id is sent each speaker's id before their lines.
       PLAYER`CONNECT`GMCPBEIP: |-
         @if cand(u(me/FUN`BEIP`SETTING,AVATARS),gmcpsupports(%<descriptor>,Beip.Id))={@sockset %<descriptor>=speakergmcp,beip.line.id}; think u(me/FUN`BEIP`DOCK,%<descriptor>)
+      # A connection closed: the rows it was sent go with it.
+      PLAYER`DISCONNECT`GMCPBEIP: |-
+        think attrib_set(%<objid>/BEIP`ROWS`%<descriptor>)
       # The client asks who an id is.
       SOCKET`GMCP`GMCPBEIP: |-
         @assert strmatch(%<package>,beip.id.request); think u(me/FUN`BEIP`IDS,%<descriptor>,%<message>)

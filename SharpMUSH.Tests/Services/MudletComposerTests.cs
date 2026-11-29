@@ -1,5 +1,10 @@
 using System.Collections.Concurrent;
 using System.Text;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+using SharpMUSH.Library.ParserInterfaces;
+using SharpMUSH.Messaging.Messages;
+using SharpMUSH.Server.Consumers;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Library.Utilities;
@@ -46,5 +51,26 @@ public class MudletComposerTests
 		await Assert.That(MudletComposer.Swallows(connection, "*q")).IsTrue();
 		await Assert.That(MudletComposer.Swallows(connection, "look")).IsFalse().Because("a line that is no answer is a command");
 		await Assert.That(connection.Metadata.ContainsKey(MudletComposer.MetadataKey)).IsFalse();
+	}
+
+	[Test]
+	public async Task ClosingTheEditorRaisesSocketEditor_AndRunsNothing()
+	{
+		var connection = Connection();
+		var connections = Substitute.For<IConnectionService>();
+		connections.Get(31).Returns(connection);
+		var scheduler = Substitute.For<ITaskScheduler>();
+		var events = Substitute.For<IEventService>();
+		var consumer = new TelnetInputConsumer(NullLogger<TelnetInputConsumer>.Instance, scheduler, connections, null, events);
+
+		MudletComposer.Sent(connection, MudletComposer.EditPackage);
+		await consumer.HandleAsync(new TelnetInputMessage(31, "*q"));
+		await consumer.HandleAsync(new TelnetInputMessage(31, "no"));
+		MudletComposer.Sent(connection, MudletComposer.EditPackage);
+		await consumer.HandleAsync(new TelnetInputMessage(31, "*s"));
+
+		await events.Received(1).TriggerEventAsync("SOCKET`EDITOR", connection.Ref, "31", "cancelled", "#7201");
+		await events.Received(1).TriggerEventAsync("SOCKET`EDITOR", connection.Ref, "31", "saved", "#7201");
+		await Assert.That(scheduler.ReceivedCalls().Any()).IsFalse();
 	}
 }

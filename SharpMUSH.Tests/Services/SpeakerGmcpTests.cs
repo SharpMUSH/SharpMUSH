@@ -21,17 +21,23 @@ public class SpeakerGmcpTests
 	private const long Beip = 21;
 	private const long Plain = 22;
 
-	private static (NotifyService Service, IMessageBus Bus) BuildService()
+	private static (NotifyService Service, IMessageBus Bus) BuildService(bool fullInvisibility = false,
+		Dictionary<string, string>? beipMetadata = null)
 	{
 		var connections = Substitute.For<IConnectionService>();
-		var beip = Connection(Beip, new() { [NotifyService.SpeakerGmcpMetadata] = "Beip.Line.Id" });
+		var metadata = beipMetadata ?? new();
+		metadata[NotifyService.SpeakerGmcpMetadata] = "Beip.Line.Id";
+		var beip = Connection(Beip, metadata);
 		var plain = Connection(Plain, new());
 		connections.Get(Beip).Returns(beip);
 		connections.Get(Plain).Returns(plain);
 		connections.Get(Listener).Returns(_ => new[] { beip, plain }.ToAsyncEnumerable());
 		var bus = Substitute.For<IMessageBus>();
+		var options = Substitute.For<IOptionsWrapper<SharpMUSH.Configuration.Options.SharpMUSHOptions>>();
+		var defaults = SharpMUSH.Configuration.Options.SharpMUSHOptions.Default();
+		options.CurrentValue.Returns(defaults with { Command = defaults.Command with { FullInvisibility = fullInvisibility } });
 		return (new NotifyService(bus, connections, Substitute.For<ILocalizationService>(), DisabledRealityPolicy.Instance,
-			null, null, null), bus);
+			null, null, null, options), bus);
 	}
 
 	private static IConnectionService.ConnectionData Connection(long handle, Dictionary<string, string> metadata)
@@ -42,8 +48,13 @@ public class SpeakerGmcpTests
 			new ConcurrentDictionary<string, string>(metadata));
 	}
 
-	private static MarkupOutputMessage Line(IMessageBus bus, long handle) =>
-		bus.ReceivedCalls().SelectMany(call => call.GetArguments()).OfType<MarkupOutputMessage>().Single(m => m.Handle == handle);
+	private static MarkupOutputMessage[] Lines(IMessageBus bus, long handle) =>
+		bus.ReceivedCalls().SelectMany(call => call.GetArguments()).OfType<MarkupOutputMessage>().Where(m => m.Handle == handle).ToArray();
+
+	private static MarkupOutputMessage Line(IMessageBus bus, long handle) => Lines(bus, handle).Single();
+
+	private static string Text(MarkupOutputMessage message) =>
+		MarkupString.MarkupTextSerializer.Deserialize(message.Markup).ToPlainText();
 
 	[Test]
 	public async Task ASaidLineCarriesItsSpeaker_OnlyWhereTheOptionIsSet()
@@ -68,6 +79,52 @@ public class SpeakerGmcpTests
 		await service.Notify(Listener, MString.Plain("Set."), sender, INotifyService.NotificationType.Announce);
 
 		await Assert.That(Line(bus, Beip).LineGmcpPackage).IsNull();
+	}
+
+	[Test]
+	public async Task ANoSpoofLineHasNoSpeaker()
+	{
+		var (service, bus) = BuildService();
+		var sender = new TestObjectFactory().CreatePlayer(7104, "Hidden");
+
+		await service.Notify(Listener, MString.Plain("A voice says, \"Hi.\""), sender, INotifyService.NotificationType.NSEmit);
+
+		await Assert.That(Line(bus, Beip).LineGmcpPackage).IsNull();
+	}
+
+	[Test]
+	public async Task ADarkSpeakerUnderFullInvisibilityHasNoSpeaker()
+	{
+		var (service, bus) = BuildService(fullInvisibility: true);
+		var sender = new TestObjectFactory().CreateThing(7105, "Lurker");
+		sender.Object().Flags = new(() => new[]
+		{
+			new SharpObjectFlag
+			{
+				Name = "DARK", Aliases = [], Symbol = "D", SetPermissions = [], UnsetPermissions = [], System = false,
+				TypeRestrictions = ["Player", "Thing", "Room", "Exit"]
+			}
+		}.ToAsyncEnumerable());
+
+		await service.Notify(Listener, MString.Plain("Something says, \"Hi.\""), sender, INotifyService.NotificationType.Say);
+
+		await Assert.That(Line(bus, Beip).LineGmcpPackage).IsNull();
+	}
+
+	[Test]
+	public async Task AnOutputPrefixGoesOutBeforeTheSpeakersLine()
+	{
+		var (service, bus) = BuildService(beipMetadata: new() { ["OutputPrefix"] = "BEGIN", ["OutputSuffix"] = "END" });
+		var speaker = new TestObjectFactory().CreatePlayer(7106, "Speaker");
+
+		await service.Notify(Listener, MString.Plain("Speaker says, \"Hi.\""), speaker, INotifyService.NotificationType.Say);
+
+		var lines = Lines(bus, Beip);
+		await Assert.That(lines.Length).IsEqualTo(2);
+		await Assert.That(Text(lines[0])).IsEqualTo("BEGIN");
+		await Assert.That(lines[0].LineGmcpPackage).IsNull();
+		await Assert.That(Text(lines[1])).IsEqualTo("Speaker says, \"Hi.\"\nEND");
+		await Assert.That(lines[1].LineGmcpPackage).IsEqualTo("Beip.Line.Id");
 	}
 }
 

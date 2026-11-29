@@ -222,6 +222,10 @@ public static class EventCatalogue
 		new(SharpEvents.SocketTimeZone, Args(("descriptor", N), ("zone", T), ("player", O)),
 			"Whoever is logged in on the descriptor, or God (#1) before login",
 			"A client reported its time zone.", EventPrivacy.Private, false, Sharp),
+		new(SharpEvents.SocketEditor, Args(("descriptor", N), ("action", W), ("player", O)),
+			"Whoever is logged in on the descriptor, or God (#1) before login",
+			"Mudlet's editor, opened on the descriptor with IRE.Composer.Edit, closed: saved or cancelled.",
+			EventPrivacy.Private, false, Sharp),
 
 		new("HTTP`BLOCKED", Args(("descriptor", N), ("ip", Ip), ("method", W), ("path", T), ("reason", T)), Nobody,
 			"A sitelock refused an HTTP request.", EventPrivacy.Private, false, Penn),

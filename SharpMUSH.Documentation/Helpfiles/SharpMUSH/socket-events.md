@@ -5,7 +5,8 @@
   "lookup": "Socket Events",
   "aliases": ["Event Socket"],
   "sections": [
-    {"id": "client-reports", "heading": "Client reports", "lookup": "socket events client reports"}
+    {"id": "client-reports", "heading": "Client reports", "lookup": "socket events client reports"},
+    {"id": "editor", "heading": "Editor", "lookup": "socket events editor"}
   ]
 }
 -->
@@ -30,3 +31,8 @@
 
 - **socket\`timezone** (*descriptor*, *zone*, *player*)
 - Triggered when a client reports its time zone, such as Europe/Paris: the web portal reports the browser's, and a telnet client its TZ through NEW-ENVIRON. *<zone>* is always a zone the server knows; anything else a client sends is dropped. It is raised once per zone a connection reports, usually before login, when *<player>* is empty and %# is #1; afterwards *<player>* and %# are whoever is logged in on the descriptor. clientzone() reads the zone at any time, so a handler that acts at login reads it from player\`connect's *<descriptor>* instead. The zone is only what the client said, and says roughly where someone is.
+
+## Editor
+
+- **socket\`editor** (*descriptor*, *action*, *player*)
+- Triggered when Mudlet's editor, opened on the descriptor with oob()'s IRE.Composer.Edit, closes. *<action>* is `saved` when the player pressed Save (the text came first, as socket\`gmcp's IRE.Composer.SetBuffer) or `cancelled` when they closed it without saving. *<player>* and %# are whoever is logged in on the descriptor. A handler that kept something while the editor was open lets it go here. See [oob editor].

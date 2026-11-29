@@ -1195,6 +1195,8 @@ pre.ms-preformatted:has(> [style*="background-color"]) {
     position: fixed;
     z-index: 1400;
     min-width: 12ch;
+    max-height: 100vh;
+    overflow-y: auto;
     margin: 0;
     padding: var(--space-2) 0;
     font: inherit;

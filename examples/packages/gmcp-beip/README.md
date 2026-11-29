@@ -14,12 +14,15 @@ An add-on to [`gmcp`](../gmcp/) for [BeipMU](https://github.com/BeipDev/BeipMU),
   sends the speaker's objid just before each line they spoke. A portrait is the character's visual `IMAGE`,
   the one the profile gallery sets; an address the gallery stores gets `mud_url` in front of it.
 - The stat pane follows gmcp's `vitals` and `status` settings through gmcp's `` HOOK`GMCP`CHAR`<NAME> `` hook,
-  so it needs no watches of its own. A vitals attribute with a `MAX<attribute>` beside it is a bar.
+  so it needs no watches of its own. A vitals attribute with a `MAX<attribute>` beside it is a bar; for a tree
+  attribute the maximum is in the same branch (`` STATS`HP `` and `` STATS`MAXHP ``). The rows each connection
+  was last sent are kept on the player as `` BEIP`ROWS`<descriptor> `` (wizard-only, cleared when the connection
+  closes); when the settings change them, the pane is emptied before the new rows are sent.
 - BeipMU asks the player before it opens a docked page, unless they told it to always allow the game.
 
 ## Objects
 
-- The event handler (`{{$event_handler}}`) carries `` PLAYER`CONNECT`GMCPBEIP ``, `` SOCKET`GMCP`GMCPBEIP ``,
+- The event handler (`{{$event_handler}}`) carries `` PLAYER`CONNECT`GMCPBEIP ``, `` PLAYER`DISCONNECT`GMCPBEIP ``, `` SOCKET`GMCP`GMCPBEIP ``,
   `` HOOK`GMCP`CHAR`BEIP `` and the `` FUN`BEIP`* `` functions. It is a wizard, so `@sockset` may set a
   connection that is not its own.
 - **BeipMU Client** carries the settings and the `+help beipmu` topics.

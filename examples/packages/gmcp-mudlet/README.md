@@ -74,12 +74,14 @@ Turning it off is kept on the Mudlet Client object as `` DATA`GUI-OFF`<key> ``, 
 
 `+edit <object>/<attribute>` opens the attribute in Mudlet's own editor (`IRE.Composer.Edit`) on the
 player's most recent connection whose client listed `IRE.Composer`. Saving there sends the text back
-(`IRE.Composer.SetBuffer`), and it is stored as written, never evaluated. Closing without saving changes
-nothing.
+(`IRE.Composer.SetBuffer`), and it is stored as written, never evaluated; an empty save stores an
+empty value. Closing without saving changes nothing. One attribute is open at a time on a connection: a
+second `+edit` there names the one still open.
 
 Every read and write is `objeval()` as the player, so `+edit` opens only what they could read with `get()`
 and saves only what they could set; a refused save says why. What is open is kept on the player as
-`` MUDLET`EDIT`<descriptor> ``, a tree only wizards write, and a save clears it.
+`` MUDLET`EDIT`<descriptor> ``, a tree only wizards write. A save clears it, and so do the editor closing
+without saving (`` SOCKET`EDITOR ``) and the connection closing.
 
 ## Objects and events
 
@@ -88,8 +90,8 @@ builds and sends a package. It holds the `Send_OOB` power, which lets `oob()` re
 not its own, and nothing more. The **Mudlet Editor** beside it carries `+edit`. It is `WIZARD`, so it can
 read and write as the player who typed `+edit`, and `QUIET`. The event handler carries
 `` SOCKET`GMCP`GMCPMUDLET `` (Core.Hello, External.Discord.Hello and External.Discord.Get),
-`` SOCKET`GMCP`GMCPMUDLETEDIT `` (IRE.Composer.SetBuffer) and `` PLAYER`CONNECT`GMCPMUDLET ``, each one line
-calling them.
+`` SOCKET`GMCP`GMCPMUDLETEDIT `` (IRE.Composer.SetBuffer), `` SOCKET`EDITOR`GMCPMUDLETEDIT ``,
+`` PLAYER`CONNECT`GMCPMUDLET `` and `` PLAYER`DISCONNECT`GMCPMUDLETEDIT ``, each one line calling them.
 
 ## Settings: `+config gmcp-mudlet`
 

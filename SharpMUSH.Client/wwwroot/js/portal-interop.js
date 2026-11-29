@@ -817,8 +817,8 @@
             function openMenu(menu, x, y) {
                 var choices = choicesOf(menu);
                 if (choices.length === 0) return;
-                if (choices.length === 1) { runCommand(choices[0].command); return; }
                 closeMenu();
+                if (choices.length === 1) { runCommand(choices[0].command); return; }
                 popup = document.createElement('div');
                 popup.className = 'ms-menu-popup';
                 popup.setAttribute('role', 'menu');

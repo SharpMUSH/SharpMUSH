@@ -65,6 +65,12 @@ objects:
       # Mudlet's editor saved: the text, as a JSON string, for the +edit that opened it on that connection.
       SOCKET`GMCP`GMCPMUDLETEDIT: |-
         @assert cand(strmatch(%<package>,IRE.Composer.SetBuffer),strlen(%<player>)); @trigger/quiet {{editor}}/TRIG`SAVE=[setq(edit_message,%<message>)]%<descriptor>,%<player>
+      # Mudlet's editor closed without saving: what +edit opened on that connection is let go.
+      SOCKET`EDITOR`GMCPMUDLETEDIT: |-
+        @assert cand(strmatch(%<action>,cancelled),strlen(%<player>)); @trigger/quiet {{editor}}/TRIG`CLOSE=%<descriptor>,%<player>
+      # A connection closed: anything +edit had open there is let go with it.
+      PLAYER`DISCONNECT`GMCPMUDLETEDIT: |-
+        @trigger/quiet {{editor}}/TRIG`CLOSE=%<descriptor>,%<objid>
 
   - ref: client
     type: thing
@@ -306,7 +312,9 @@ objects:
 
         Output, after Save: `Wren/NOTES - Set.`
 
-        +edit reads and writes as you, so it opens only what you could read with `get()` and saves only what you could set with `&`. A save you may not make is refused with the reason. Closing the editor without saving changes nothing.
+        +edit reads and writes as you, so it opens only what you could read with `get()` and saves only what you could set with `&`. A save you may not make is refused with the reason. Saving an empty text leaves the attribute empty. Closing the editor without saving changes nothing.
+
+        One attribute is open at a time on a connection. While one is, `+edit` there says which: save it or close it first.
 
         It works from a Mudlet connection; Mudlet tells the game it has the editor when it connects.
       LOCK`GUI`SETUP: |-
@@ -345,11 +353,14 @@ objects:
         notice(Edit,+edit <object>/<attribute> opens it in Mudlet's editor.,warn)
       # %0 the object as typed, %1 the attribute.
       INC`EDIT`OPEN: |-
-        @assert setr(edit_descriptor,u(%!/FUN`EDIT`DESCRIPTOR,%#))=@pemit %#=notice(Edit,None of your connections has Mudlet's editor. +edit works from Mudlet.,warn);@assert setr(edit_object,objeval(%#,objid(%0)))=@pemit %#=notice(Edit,I can't see %0 here.,warn);@assert not(strmatch(setr(edit_text,objeval(%#,get(%q<edit_object>/%1))),#-1 *))=@pemit %#=notice(Edit,Permission denied. You can't read %0/%1.,warn);&MUDLET`EDIT`%q<edit_descriptor> %#=%q<edit_object>/[ucstr(%1)];think null(oob(%q<edit_descriptor>,IRE.Composer.Edit,u(%!/FUN`EDIT`PAYLOAD,[name(%q<edit_object>)]/[ucstr(%1)],%q<edit_text>)));@pemit %#=notice(Edit,[name(%q<edit_object>)]/[ucstr(%1)] is open in Mudlet's editor. Save there to keep it.,ok)
+        @assert setr(edit_descriptor,u(%!/FUN`EDIT`DESCRIPTOR,%#))=@pemit %#=notice(Edit,None of your connections has Mudlet's editor. +edit works from Mudlet.,warn);@assert not(strlen(setr(edit_open,get(%#/MUDLET`EDIT`%q<edit_descriptor>))))=@pemit %#=notice(Edit,[name(before(%q<edit_open>,/))]/[after(%q<edit_open>,/)] is still open in Mudlet's editor. Save or close it first.,warn);@assert setr(edit_object,objeval(%#,objid(%0)))=@pemit %#=notice(Edit,I can't see %0 here.,warn);@assert not(strmatch(setr(edit_text,objeval(%#,get(%q<edit_object>/%1))),#-1 *))=@pemit %#=notice(Edit,Permission denied. You can't read %0/%1.,warn);&MUDLET`EDIT`%q<edit_descriptor> %#=%q<edit_object>/[ucstr(%1)];think null(oob(%q<edit_descriptor>,IRE.Composer.Edit,u(%!/FUN`EDIT`PAYLOAD,[name(%q<edit_object>)]/[ucstr(%1)],%q<edit_text>)));@pemit %#=notice(Edit,[name(%q<edit_object>)]/[ucstr(%1)] is open in Mudlet's editor. Save there to keep it.,ok)
       # %0 the descriptor, %1 the player; the saved text, a JSON string, in edit_message. The attribute is set as
       # the player, so a write they may not make is refused as it would be if they typed it.
       TRIG`SAVE: |-
-        @assert cand(strlen(%1),setr(edit_target,get(%1/MUDLET`EDIT`%0)));think null(attrib_set(%1/MUDLET`EDIT`%0));@assert strlen(setr(edit_result,objeval(%1,attrib_set(%q<edit_target>,json_query(%q<edit_message>,unescape)))));@pemit %1=notice(Edit,Not saved: %q<edit_result>,warn)
+        @assert cand(strlen(%1),setr(edit_target,get(%1/MUDLET`EDIT`%0)));think null(attrib_set(%1/MUDLET`EDIT`%0));@assert strlen(setr(edit_result,objeval(%1,attrib_set(%q<edit_target>,if(strlen(%q<edit_message>),json_query(%q<edit_message>,unescape))))));@pemit %1=notice(Edit,Not saved: %q<edit_result>,warn)
+      # %0 the descriptor, %1 the player: lets go of what +edit opened there.
+      TRIG`CLOSE: |-
+        @assert strlen(%1);think null(attrib_set(%1/MUDLET`EDIT`%0))
       # %0 a player: their most recent connection whose client listed Mudlet's editor (IRE.Composer).
       FUN`EDIT`DESCRIPTOR: |-
         first(iter(ports(%0),if(gmcpsupports(%i0,IRE.Composer),%i0)))

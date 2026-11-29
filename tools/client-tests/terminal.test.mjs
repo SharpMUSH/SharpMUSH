@@ -248,6 +248,11 @@ test('a command menu opens its choices, and a menu of one choice runs it', () =>
     listeners.get('keydown')({ key: 'Enter', target: target(one), preventDefault: () => prevented++ });
     assert.deepEqual(calls[1], ['RunCommandLinkAsync', 'look']);
     assert.equal(appended.length, 1, 'no popup for one choice');
+    listeners.get('click')({ button: 0, clientX: 1, clientY: 2, target: target(two), preventDefault: () => prevented++ });
+    const open = appended[1];
+    listeners.get('keydown')({ key: 'Enter', target: target(one), preventDefault: () => prevented++ });
+    assert.equal(open.removed, true, 'a menu of one choice closes the one that was open');
+    assert.deepEqual(calls[2], ['RunCommandLinkAsync', 'look']);
 });
 
 test('Page Up and Page Down in the input line page the output as the reader', () => {

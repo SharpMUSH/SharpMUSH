@@ -41,7 +41,7 @@ These are the events a SharpMUSH game raises. To see the help for a type, type `
 ## Player and communication events
 
 - [event player] - player\`create, player\`connect, player\`disconnect, player\`inactivity, player\`channels, player\`context, player\`warn, player\`link, player\`unlink, role\`assign, role\`unassign
-- [event socket] - socket\`connect, socket\`disconnect, socket\`loginfail, socket\`createfail, socket\`gmcp, socket\`timezone
+- [event socket] - socket\`connect, socket\`disconnect, socket\`loginfail, socket\`createfail, socket\`gmcp, socket\`timezone, socket\`editor
 - [event http] - http\`blocked, http\`fail, http\`command
 - [event room] - room\`contents
 - [event channel] - channel\`message, channel\`who
