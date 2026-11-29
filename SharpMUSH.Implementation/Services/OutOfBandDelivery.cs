@@ -143,6 +143,7 @@ public sealed class OutOfBandDelivery(ILocateService locateService, IConnectionS
 		}
 
 		await messageBus.Publish(new GMCPOutputMessage(connection.Handle, package, message));
+		MudletComposer.Sent(connection, package);
 		return true;
 	}
 }

@@ -26,6 +26,9 @@ public class TelnetInputConsumer(ILogger<TelnetInputConsumer> logger, ITaskSched
 		{
 			if (!await ConnectionIncarnation.WaitForRegistrationAsync(connectionService, message.Handle, message.SessionId, cancellationToken)) return;
 
+			// Mudlet's editor types *s, *q and the answer after *q; they are its own, not commands.
+			if (MudletComposer.Swallows(connectionService?.Get(message.Handle), message.Input)) return;
+
 			if (string.IsNullOrWhiteSpace(message.Input) && inputSessions is null)
 			{
 				logger.LogDebug("[NATS-RECV] TelnetInputMessage ignored - empty input for Handle: {Handle}", message.Handle);

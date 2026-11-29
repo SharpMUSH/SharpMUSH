@@ -7,7 +7,8 @@
   "sections": [
     {"id": "supported", "heading": "Sending only supported packages", "lookup": "oob supported"},
     {"id": "engine", "heading": "The server's own packages", "lookup": "oob engine"},
-    {"id": "examples", "heading": "Examples", "lookup": "oob examples"}
+    {"id": "examples", "heading": "Examples", "lookup": "oob examples"},
+    {"id": "editor", "heading": "Mudlet's editor", "lookup": "oob editor"}
   ]
 }
 -->
@@ -31,6 +32,7 @@
 - [oob supported]: the supported argument and GMCP Core.Supports
 - [oob engine]: sending the server's own `sharp.` packages
 - [oob examples]: sending Room.Info only to clients that listed it
+- [oob editor]: opening Mudlet's editor with IRE.Composer.Edit
 
 ## Sending only supported packages
 
@@ -49,6 +51,18 @@
 
 Output: the number of your connections that took Room.Info. A Mudlet that listed `Room 1` counts; a client that listed modules without Room does not.
 
+
+## Mudlet's editor
+
+  `IRE.Composer.Edit` opens Mudlet's editor with a title and a text, both required. When the player saves, Mudlet sends `IRE.Composer.SetBuffer` with the text as a JSON string, which reaches the event handler as [event socket] socket\`gmcp, and then types the line `*s`. Cancelling types `*q` and then `no`. Once a connection was sent `IRE.Composer.Edit`, the server takes those lines as the editor's: they run no command.
+
+```sharp
+> think oob(me, IRE.Composer.Edit, json(object, title, json(string, Notes), text, json(string, v(notes))), supported)
+1
+> &SOCKET`GMCP`NOTES #9=@assert strmatch(%<package>,IRE.Composer.SetBuffer); &NOTES %<player>=[json_query(%<message>,unescape)]
+```
+
+Output: `1`, and Mudlet opens its editor holding your NOTES. Saving puts the text back in NOTES.
 
 ::: seealso
 - [@oob]

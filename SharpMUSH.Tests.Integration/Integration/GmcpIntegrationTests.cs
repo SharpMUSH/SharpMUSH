@@ -976,5 +976,32 @@ public class GmcpIntegrationTests
 		}
 	}
 
+	/// <summary>The oob() help's editor example: opening Mudlet's editor marks the connection, and saving sets NOTES.</summary>
+	[Test]
+	public async Task MudletEditor_OpeningMarksTheConnection_AndSavingSetsTheAttribute()
+	{
+		var room = await Dig("EdRoom");
+		var player = await ClientAsync("EdPlayer", room, "IRE.Composer 1 Char 1");
+		await God($"&NOTES {player.Number}=Old notes");
+		await God($"&SOCKET`GMCP`NOTES #9=@assert strmatch(%<package>,IRE.Composer.SetBuffer); &NOTES %<player>=[json_query(%<message>,unescape)]");
+		try
+		{
+			await using var watch = await GmcpWatch.OpenAsync(this);
+			var opened = await watch.SentWhile(() => God($"think oob({player.Number}, IRE.Composer.Edit, json(object, title, json(string, Notes), text, json(string, v(notes))), supported)"), player.Handle);
+			await Assert.That(Single(opened[player.Handle], "IRE.Composer.Edit")["title"]!.GetValue<string>()).IsEqualTo("Notes");
+			await Assert.That(ConnectionService.Get(player.Handle)!.Metadata.GetValueOrDefault(MudletComposer.MetadataKey)).IsEqualTo("open");
+
+			await Events.TriggerEventAsync(SharpEvents.SocketGmcp, player.DbRef, player.Handle.ToString(), "IRE.Composer.SetBuffer",
+				"\"New [notes], 100%\"", player.Number);
+			await WebAppFactoryArg.QueueBarrierAsync();
+			await Assert.That(await Think($"get({player.Number}/NOTES)")).IsEqualTo("New [notes], 100%")
+				.Because("the saved text is stored as it was typed, never evaluated");
+		}
+		finally
+		{
+			await God("&SOCKET`GMCP`NOTES #9");
+		}
+	}
+
 	#endregion
 }
