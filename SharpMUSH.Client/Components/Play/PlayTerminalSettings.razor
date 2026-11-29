@@ -1,6 +1,6 @@
 @inject IStringLocalizer<SharedResource> Loc
 
-@* Play's terminal settings menu: the width in columns with a button for whether lines wrap there, how tall the input box grows, buttons that leave pages and channels out of the output, the export, Alerts, the input shortcuts, a link to Game preferences (echo, screen reader mode and the saved log; a guest gets echo and screen reader mode here instead), Clear, and focus mode. The page
+@* Play's terminal settings menu: the width in columns with a button for whether lines wrap there, how tall the input box grows, icons for pages and channels, lit while the output shows them, the export, Alerts, the input shortcuts, a link to Game preferences (echo, screen reader mode and the saved log; a guest gets echo and screen reader mode here instead), Clear, and focus mode. The page
    keeps which menu is open, since several can be on it at once (PlaySettingsMenu). *@
 <PopoverMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight"
              Open="Open" OpenChanged="OpenChanged">
@@ -33,12 +33,9 @@
                them, the main output keeps them. *@
             @if (CommsFiled)
             {
-                <div class="play-cfg-row">
-                    <span class="play-cfg-name">@Loc["NavHideInOutput"]</span>
-                    <span class="play-cfg-controls">
-                        @Toggle("hide-pages", Loc["NavHidePages"], Loc["NavHidePagesTooltip"], Icons.Material.Outlined.Chat, HidePagesOn, HidePagesChanged)
-                        @Toggle("hide-channels", Loc["NavHideChannels"], Loc["NavHideChannelsTooltip"], Icons.Material.Outlined.Tag, HideChannelsOn, HideChannelsChanged)
-                    </span>
+                <div class="play-cfg-icons">
+                    @Shown("hide-pages", Loc["NavHidePages"], Loc["NavShowPages"], Loc["NavHidePagesTooltip"], Icons.Material.Outlined.Chat, HidePagesOn, HidePagesChanged)
+                    @Shown("hide-channels", Loc["NavHideChannels"], Loc["NavShowChannels"], Loc["NavHideChannelsTooltip"], Icons.Material.Outlined.Tag, HideChannelsOn, HideChannelsChanged)
                 </div>
             }
             @* A signed-in player sets echo, screen reader mode and the saved log in Game preferences, which this links to.
@@ -49,47 +46,50 @@
                 @Check("echo", Loc["NavEchoCommands"], Loc["NavEchoCommandsTooltip"], EchoOn, EchoChanged)
                 @Check("screen-reader", Loc["NavScreenReaderMode"], Loc["NavScreenReaderModeTooltip"], ScreenReaderOn, ScreenReaderChanged)
             }
-            @* Save a stretch of the output as a file (PlayLogExportDialog). With no saved log to read (it is off, or no
-               character is playing) it has only what the terminal holds now, which the warning mark says before the
-               player opens it. *@
-            <button type="button" class="play-cfg-item" @onclick="OnExportLog" title="@ExportHint">
-                <MudIcon Icon="@Icons.Material.Outlined.Download" Style="font-size:var(--text-md);" />
-                <span>@Loc["PlayLogExportOpen"]</span>
-                @if (ExportHint is { } hint)
-                {
-                    <MudIcon Icon="@Icons.Material.Outlined.WarningAmber" Class="play-cfg-warn" Style="font-size:var(--text-md);" />
-                    <span class="visually-hidden">@hint</span>
-                }
-            </button>
-            @* On the account, so it is offered only to a signed-in player (HighlightRules). *@
-            @if (OnHighlights.HasDelegate)
-            {
-                <button type="button" class="play-cfg-item play-cfg-highlights" @onclick="OnHighlights">
-                    <MudIcon Icon="@Icons.Material.Outlined.NotificationsActive" Style="font-size:var(--text-md);" />
-                    <span>@Loc["TermHlMenu"]</span>
+            @* The actions, left aligned, in as many columns as the menu has room for. *@
+            <div class="play-cfg-actions">
+                @* Save a stretch of the output as a file (PlayLogExportDialog). With no saved log to read (it is off, or no
+                   character is playing) it has only what the terminal holds now, which the warning mark says before the
+                   player opens it. *@
+                <button type="button" class="play-cfg-item" @onclick="OnExportLog" title="@ExportHint">
+                    <MudIcon Icon="@Icons.Material.Outlined.Download" Style="font-size:var(--text-md);" />
+                    <span>@Loc["PlayLogExportOpen"]</span>
+                    @if (ExportHint is { } hint)
+                    {
+                        <MudIcon Icon="@Icons.Material.Outlined.WarningAmber" Class="play-cfg-warn" Style="font-size:var(--text-md);" />
+                        <span class="visually-hidden">@hint</span>
+                    }
                 </button>
-            }
-            @* Keys, channel leads and the escape character, in a dialog of their own (PlayInputShortcutsDialog). *@
-            <button type="button" class="play-cfg-item play-cfg-shortcuts" @onclick="OnShortcuts">
-                <MudIcon Icon="@Icons.Material.Outlined.Keyboard" Style="font-size:var(--text-md);" />
-                <span>@Loc["NavInputShortcuts"]</span>
-            </button>
-            @if (SignedIn)
-            {
-                <a class="play-cfg-item play-cfg-prefs" href="@PreferencesPath">
-                    <MudIcon Icon="@Icons.Material.Outlined.ManageAccounts" Style="font-size:var(--text-md);" />
-                    <span>@Loc["NavPreferences"]</span>
-                </a>
-            }
-            <button type="button" class="play-cfg-item" @onclick="OnClear">
-                <MudIcon Icon="@Icons.Material.Outlined.ClearAll" Style="font-size:var(--text-md);" />
-                <span>@Loc["TermClearTerminal"]</span>
-            </button>
-            @* The header's focus button, for a phone where Play.razor.css folds it into this menu. *@
-            <button type="button" class="play-cfg-item play-cfg-focus" @onclick="() => FocusChanged.InvokeAsync(!Focus)">
-                <MudIcon Icon="@(Focus ? Icons.Material.Outlined.FullscreenExit : Icons.Material.Outlined.Fullscreen)" Style="font-size:var(--text-md);" />
-                <span>@(Focus ? Loc["NavExitFocusMode"] : Loc["NavFocusMode"])</span>
-            </button>
+                @* On the account, so it is offered only to a signed-in player (HighlightRules). *@
+                @if (OnHighlights.HasDelegate)
+                {
+                    <button type="button" class="play-cfg-item play-cfg-highlights" @onclick="OnHighlights">
+                        <MudIcon Icon="@Icons.Material.Outlined.NotificationsActive" Style="font-size:var(--text-md);" />
+                        <span>@Loc["TermHlMenu"]</span>
+                    </button>
+                }
+                @* Keys, channel leads and the escape character, in a dialog of their own (PlayInputShortcutsDialog). *@
+                <button type="button" class="play-cfg-item play-cfg-shortcuts" @onclick="OnShortcuts">
+                    <MudIcon Icon="@Icons.Material.Outlined.Keyboard" Style="font-size:var(--text-md);" />
+                    <span>@Loc["NavInputShortcuts"]</span>
+                </button>
+                @if (SignedIn)
+                {
+                    <a class="play-cfg-item play-cfg-prefs" href="@PreferencesPath">
+                        <MudIcon Icon="@Icons.Material.Outlined.ManageAccounts" Style="font-size:var(--text-md);" />
+                        <span>@Loc["NavPreferences"]</span>
+                    </a>
+                }
+                <button type="button" class="play-cfg-item" @onclick="OnClear">
+                    <MudIcon Icon="@Icons.Material.Outlined.ClearAll" Style="font-size:var(--text-md);" />
+                    <span>@Loc["TermClearTerminal"]</span>
+                </button>
+                @* The header's focus button, for a phone where Play.razor.css folds it into this menu. *@
+                <button type="button" class="play-cfg-item play-cfg-focus" @onclick="() => FocusChanged.InvokeAsync(!Focus)">
+                    <MudIcon Icon="@(Focus ? Icons.Material.Outlined.FullscreenExit : Icons.Material.Outlined.Fullscreen)" Style="font-size:var(--text-md);" />
+                    <span>@(Focus ? Loc["NavExitFocusMode"] : Loc["NavFocusMode"])</span>
+                </button>
+            </div>
         </div>
     </ChildContent>
 </PopoverMenu>
@@ -226,6 +226,36 @@
             </ChildContent>
             <TooltipContent>
                 <div class="play-cfg-tip"><strong>@label</strong><br />@details</div>
+            </TooltipContent>
+        </MudTooltip>
+    };
+
+    /// <summary>
+    /// What the output shows, as an icon lit while it shows it; pressed, the icon is struck through and the output
+    /// leaves it out. The button is the hide option (<paramref name="hideLabel"/>, pressed while hidden); its tooltip
+    /// says what a press does now, with the option's details while it is off.
+    /// </summary>
+    private RenderFragment Shown(string name, string hideLabel, string showLabel, string details, string icon, bool hidden, EventCallback<bool> changed) => __builder =>
+    {
+        <span class="visually-hidden" id="@What(name)">@details</span>
+        <MudTooltip Placement="Placement.Bottom" ShowOnHover="true" ShowOnFocus="true">
+            <ChildContent>
+                <button type="button" id="@Id(name)" name="@name" class="play-cfg-shown" aria-pressed="@(hidden ? "true" : "false")"
+                        aria-label="@hideLabel" aria-describedby="@What(name)" @onclick="() => changed.InvokeAsync(!hidden)">
+                    <MudIcon Icon="@icon" Style="font-size:var(--text-md);" />
+                </button>
+            </ChildContent>
+            <TooltipContent>
+                <div class="play-cfg-tip">
+                    @if (hidden)
+                    {
+                        <strong>@showLabel</strong>
+                    }
+                    else
+                    {
+                        <strong>@hideLabel</strong><br />@details
+                    }
+                </div>
             </TooltipContent>
         </MudTooltip>
     };
