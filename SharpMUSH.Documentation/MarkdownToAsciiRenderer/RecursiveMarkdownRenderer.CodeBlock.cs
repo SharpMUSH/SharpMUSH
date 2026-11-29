@@ -67,7 +67,7 @@ public partial class RecursiveMarkdownRenderer
 	/// A fenced line from the fence's own column on. Inside a list item, Markdig leaves the item's
 	/// indentation at the start of each line.
 	/// </summary>
-	private static string FencedLine(FencedCodeBlock fenced, StringLine line)
+	internal static string FencedLine(FencedCodeBlock fenced, StringLine line)
 	{
 		var text = line.Slice.ToString();
 		var indent = 0;
@@ -242,46 +242,16 @@ public partial class RecursiveMarkdownRenderer
 	/// Applies MUSH semantic token colours to a single source line and returns the colourised
 	/// <see cref="MString"/> without any layout/alignment applied.
 	/// Alignment and background styling are applied per-line by <see cref="RenderSharpCodeBlock"/>.
+	/// The line is split and tokenised by <see cref="SharpCodeLine.Parse"/>, which the portal's
+	/// help renderer shares.
 	/// </summary>
-	/// <remarks>
-	/// Parse type is auto-detected: lines whose first non-whitespace character is
-	/// <c>&amp;</c> (attribute), <c>@</c> (command), or <c>$</c> (trigger pattern) are
-	/// command-list lines and are passed to the parser as <see cref="ParseType.CommandList"/>;
-	/// everything else is treated as a function expression (<see cref="ParseType.Function"/>).
-	/// </remarks>
 	private MString BuildSharpLineContent(string line)
 	{
-		var trimmed = line.TrimStart();
-
-		// Strip "> " prompt prefix commonly used in helpfile code examples so
-		// the parse-type detection and tokeniser see the actual MUSH code.
-		var promptPrefix = string.Empty;
-		if (trimmed.StartsWith("> "))
-		{
-			var leadingSpaces = line.Length - trimmed.Length;
-			promptPrefix = line[..(leadingSpaces + 2)]; // leading whitespace + "> "
-			line = line[promptPrefix.Length..];
-			trimmed = trimmed[2..];
-		}
-
-		var parseType = trimmed.Length > 0 && (trimmed[0] == '&' || trimmed[0] == '@' || trimmed[0] == '$')
-			? ParseType.CommandList
-			: ParseType.Function;
-		var source = MarkupText.Plain(line);
-		var tokens = _mushParser!.GetSemanticTokens(source, parseType);
-		var sortedTokens = tokens
-			.OrderBy(t => t.Range.Start.Line)
-			.ThenBy(t => t.Range.Start.Character)
-			.ToList();
-
-		if (sortedTokens.Count == 0)
-			return promptPrefix.Length > 0
-				? MarkupText.Concat(MarkupText.Plain(promptPrefix), source)
-				: source;
-
-		var styled = SemanticTokenRenderer.Render(source, sortedTokens);
-		return promptPrefix.Length > 0
-			? MarkupText.Concat(MarkupText.Plain(promptPrefix), styled)
+		var parsed = SharpCodeLine.Parse(_mushParser!, line);
+		var source = MarkupText.Plain(parsed.Code);
+		var styled = parsed.Tokens.Count == 0 ? source : SemanticTokenRenderer.Render(source, parsed.Tokens);
+		return parsed.Prompt.Length > 0
+			? MarkupText.Concat(MarkupText.Plain(parsed.Prompt), styled)
 			: styled;
 	}
 }
