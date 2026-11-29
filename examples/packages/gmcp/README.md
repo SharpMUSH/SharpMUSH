@@ -2,7 +2,8 @@
 
 Sends MUD clients the standard GMCP modules, in the Iron Realms shapes Mudlet reads and
 TelnetNegotiationCore's types write: **Room** for a mapper and who is here, **Comm** for a chat window,
-**Char.Items** for an inventory window and **Char** for a name, gauges and status. One install, one
+**Char.Items** for an inventory window, **Char** for a name, gauges and status, and **Char.Commands** for the
+commands a player's context offers and the words their client completes. One install, one
 settings table, one `+help gmcp`.
 
 What a single client adds of its own is an add-on on top of this package:
@@ -23,11 +24,15 @@ What a single client adds of its own is an add-on on top of this package:
 | Char | `Char.Name` | `{"name":"Wren","fullname":"Wren of the Marsh"}` | On connect and rename |
 | Char | `Char.Vitals` | `{"hp":25,"maxhp":40,"mp":10,"maxmp":12}` | On connect, and when one of its attributes changes |
 | Char | `Char.Status` | `{"name":"Wren","fullname":"Wren of the Marsh","level":3}` | On connect, on rename, and when one of its attributes changes |
+| Commands | `Char.Commands.List` | `[{"label":"Join the scene here","line":"+join 12","ready":true,"urgent":false,"system":"scenes","info":"Scene 12 is running in this room."}]` | On connect, when the client sends `Char.Commands.Get`, and whenever the player's context stack changes (`` PLAYER`CONTEXT ``) |
+| Commands | `Char.Commands.Words` | `["+join","look","page","say"]` | On connect, and when the client sends `Char.Commands.Get` |
 
 - `num`, each exit's room and each item's `id` are dbref numbers: stable while the object exists.
 - `hash` is the place a room stands for on a stored map (its `` MAP`PLACE ``), or else its objid, so a mapper that keys rooms by it, as Carto does, keeps one room per place.
 - `exits` is `exitmap(<room>, <player>)`: the exits the player sees, as `look` shows them, plus the ways a world map's zone lends the room (`` ZONE`EXITS ``).
 - `Room.Players` lists the connected players the viewer sees, the viewer included. A DARK player or thing is seen only by itself and by someone who may see everything.
+- `Char.Commands.List` is `context(<player>, 20)`: the commands the player's context stack puts first, in the command palette's order. An entry with `ready` false still has a slot to fill, so a client puts its `line` on the command line instead of sending it.
+- `Char.Commands.Words` is `listcommands(2)` run as the player, plus the first word of each `$`-command in the master room, for a client's Tab completion.
 - `Comm.Channel.Text`'s `text` is the line in ANSI colour, or plain for a client that says it is a screen reader.
 
 Every send is `oob(..., supported)`: a client that listed GMCP modules in `Core.Supports` is sent only
@@ -46,7 +51,7 @@ event handler. An attribute already watched with another pattern is left alone, 
 
 - The event handler (`{{$event_handler}}`, `#9` by default) carries the handlers, one level below each
   event: `` OBJECT`MOVE`GMCP ``, `` PLAYER`CONNECT`GMCP ``, `` PLAYER`DISCONNECT`GMCP ``,
-  `` CHANNEL`MESSAGE`GMCP ``, `` PAGE`MESSAGE`GMCP ``, `` PLAYER`CHANNELS`GMCP ``, `` SOCKET`GMCP`GMCP ``,
+  `` CHANNEL`MESSAGE`GMCP ``, `` PAGE`MESSAGE`GMCP ``, `` PLAYER`CHANNELS`GMCP ``, `` PLAYER`CONTEXT`GMCP ``, `` SOCKET`GMCP`GMCP ``,
   `` OBJECT`RENAME`GMCP `` and the `` WATCH`<attribute>`GMCP `` copies. The payloads are built by
   `` FUN`GMCP`* ``, shared helpers first and then one section per module, running as the event handler so
   `exitmap()` may map a room as the player standing in it.
@@ -57,7 +62,7 @@ event handler. An attribute already watched with another pattern is left alone, 
 
 | Setting | Default | What |
 |---|---|---|
-| `modules` | `Room Comm Items Char` | The modules the game sends at all |
+| `modules` | `Room Comm Items Char Commands` | The modules the game sends at all |
 | `fullname` | `FULLNAME` | The player attribute holding the name shown in full, in Room.Players and Char.Name |
 | `area` | `AREA` | The room attribute naming its area; a room without it is in its zone's area |
 | `environment` | `ENVIRONMENT` | The room attribute holding its terrain |

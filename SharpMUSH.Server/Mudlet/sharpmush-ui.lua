@@ -5,6 +5,8 @@
 --   Char.Vitals                                the gauges                      (Char)
 --   Char.Items.List, Add, Remove               things here and things carried  (Items)
 --   Comm.Channel.Text                          the chat window                 (Comm)
+--   Char.Commands.List                         the commands your context offers (Commands)
+--   Char.Commands.Words                        words Tab completes             (Commands)
 --
 -- A game that wants its own interface can start from this one: download it from the game's
 -- /mudlet/sharpmush-ui.mpackage, change it in Mudlet, export it under a new name, and set gui-url.
@@ -90,8 +92,13 @@ function ui.build()
     name = "sharpmush.gauges", x = 8, y = "28%", width = "100%-16", height = "10%",
   }, ui.dock)
 
+  ui.commands = Geyser.MiniConsole:new({
+    name = "sharpmush.commands", x = 8, y = "38%+6", width = "100%-16", height = "12%-6",
+    autoWrap = true, color = ui.colors.panel, fontSize = 10,
+  }, ui.dock)
+
   ui.chat = Geyser.MiniConsole:new({
-    name = "sharpmush.chat", x = 8, y = "38%+6", width = "100%-16", height = "32%-12",
+    name = "sharpmush.chat", x = 8, y = "50%+6", width = "100%-16", height = "20%-12",
     autoWrap = true, color = ui.colors.panel, fontSize = 10, scrollBar = true,
   }, ui.dock)
 
@@ -103,6 +110,7 @@ function ui.build()
   ui.resize()
   ui.drawRoom()
   ui.drawVitals()
+  ui.drawCommands()
   ui.chat:decho(rgb(ui.colors.muted) .. "Channel lines and pages appear here.\n")
 end
 
@@ -273,6 +281,50 @@ function ui.drawVitals()
   end
 end
 
+-- ── Commands: what the context stack puts first, and words for Tab ───────
+
+-- A ready entry is sent when clicked. One that still needs something, such as a name, goes on the command
+-- line for the player to finish.
+function ui.drawCommands()
+  if not ui.commands then
+    return
+  end
+  ui.commands:clear()
+  local list = (gmcp.Char and gmcp.Char.Commands and gmcp.Char.Commands.List) or {}
+  if #list == 0 then
+    ui.commands:decho(rgb(ui.colors.muted) .. "Commands for what you are doing appear here.\n")
+    return
+  end
+  for _, entry in ipairs(list) do
+    local line = tostring(entry.line or "")
+    local color = entry.urgent and ui.colors.heading or ui.colors.accent
+    local hint = plain(entry.info ~= "" and entry.info or line)
+    local run
+    if entry.ready then
+      run = function() send(line) end
+    else
+      run = function() printCmdLine(line) end
+    end
+    ui.commands:dechoLink(rgb(color) .. (entry.urgent and "! " or "") .. plain(entry.label), run, hint, true)
+    ui.commands:decho(rgb(ui.colors.muted) .. "  " .. plain(line) .. "\n")
+  end
+end
+
+ui.words = {}
+
+-- Char.Commands.Words replaces the words this interface added to Tab completion; others' stay.
+function ui.onWords()
+  for _, word in ipairs(ui.words) do
+    removeCmdLineSuggestion(word)
+  end
+  ui.words = {}
+  for _, word in ipairs((gmcp.Char.Commands and gmcp.Char.Commands.Words) or {}) do
+    word = tostring(word)
+    addCmdLineSuggestion(word)
+    ui.words[#ui.words + 1] = word
+  end
+end
+
 -- ── Chat ──────────────────────────────────────────────────────────────────
 
 function ui.onChannelText()
@@ -388,7 +440,7 @@ function ui.command(word)
     ui.resize()
     cecho("<cyan>The game's interface is shown.\n")
   else
-    cecho("<cyan>The game's interface shows the room, gauges, chat and a map from what the game sends.\n")
+    cecho("<cyan>The game's interface shows the room, gauges, commands, chat and a map from what the game sends.\n")
     cecho("<white>interface hide<cyan> takes it away, <white>interface show<cyan> brings it back.\n")
   end
 end
@@ -401,6 +453,7 @@ function ui.announce()
   sendGMCP([[Core.Supports.Add ["Comm.Channel 1"] ]])
   sendGMCP("Char.Items.Inv")
   sendGMCP("Char.Items.Room")
+  sendGMCP("Char.Commands.Get")
 end
 
 function ui.unregister()
@@ -428,6 +481,8 @@ function ui.register()
   on("gmcp.Char.Items.Add", ui.onItemsAdd)
   on("gmcp.Char.Items.Remove", ui.onItemsRemove)
   on("gmcp.Comm.Channel.Text", ui.onChannelText)
+  on("gmcp.Char.Commands.List", ui.drawCommands)
+  on("gmcp.Char.Commands.Words", ui.onWords)
   on("sysWindowResizeEvent", ui.resize)
   on("sysProtocolEnabled", function(_, protocol)
     if protocol == "GMCP" then
@@ -446,6 +501,10 @@ end
 
 function ui.remove()
   ui.unregister()
+  for _, word in ipairs(ui.words) do
+    removeCmdLineSuggestion(word)
+  end
+  ui.words = {}
   if ui.dock then
     ui.dock:hide()
   end

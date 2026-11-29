@@ -582,8 +582,8 @@ packages:
   - path: gmcp/
     name: GMCP
     package: gmcp
-    version: 1.0.1
-    description: The standard GMCP modules MUD clients read — Room (a mapper and who is here), Comm (channel lines and pages), Char.Items (an inventory window) and Char (name, gauges and status, sent as their attributes change), each module on or off in +config
+    version: 1.1.0
+    description: The standard GMCP modules MUD clients read — Room (a mapper and who is here), Comm (channel lines and pages), Char.Items (an inventory window), Char (name, gauges and status, sent as their attributes change) and Char.Commands (the commands a player's context offers, and words for tab completion), each module on or off in +config
   - path: gmcp-help/
     name: GMCP help
     package: gmcp-help
@@ -597,7 +597,7 @@ packages:
   - path: gmcp-mudlet/
     name: GMCP for Mudlet
     package: gmcp-mudlet
-    version: 1.0.1
+    version: 1.1.0
     description: A gmcp add-on for Mudlet — +gui, and Client.GUI (the game's own interface, or the one the server ships), Client.Map and Mudlet's Discord rich presence (External.Discord.Info and Status) from its settings
   - path: gmcp-mudlet-help/
     name: GMCP for Mudlet help

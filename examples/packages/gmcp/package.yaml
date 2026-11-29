@@ -1,9 +1,9 @@
 format: "1.16"
 package: gmcp
 title: "GMCP"
-version: 1.0.1
+version: 1.1.0
 authors: [SharpMUSH]
-description: "Sends MUD clients such as Mudlet the standard GMCP modules: Room (a mapper and who is here), Comm (channel lines and pages for a chat window), Char.Items (an inventory window) and Char (name, gauges and status). Client-specific add-ons, such as gmcp-mudlet, build on it."
+description: "Sends MUD clients such as Mudlet the standard GMCP modules: Room (a mapper and who is here), Comm (channel lines and pages for a chat window), Char.Items (an inventory window), Char (name, gauges and status) and Char.Commands (the commands a player's context offers, and words for tab completion). Client-specific add-ons, such as gmcp-mudlet, build on it."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [gmcp, mudlet, mapper, inventory, vitals]
@@ -29,6 +29,10 @@ requires_server: ">=0.1"
 #   Char.Name          {"name":"Wren","fullname":"Wren of the Marsh"}
 #   Char.Vitals        {"hp":25,"maxhp":40,"mp":10,"maxmp":12}
 #   Char.Status        {"name":"Wren","fullname":"Wren of the Marsh","level":3}
+#   Char.Commands.List [{"label":"Join the scene here","line":"+join 12","ready":true,"urgent":false,
+#                        "system":"scenes","info":"Scene 12 is running in this room."}]
+#   Char.Commands.Words ["+join","look","page","say"]
+#   Char.Commands.Get  client to server, no body: asks for both again
 #
 # Room: num, each exit's room and each item's id are dbref numbers, which never change while the object
 # exists. hash names the place for a mapper that keys rooms by it (Mudlet's Carto): a room standing in for a
@@ -62,6 +66,13 @@ requires_server: ">=0.1"
 # made at run time because their names come from the settings; uninstalling runs no softcode, so each handler
 # checks that the package is still there when it runs, and if not removes itself and stops the watch as above.
 #
+# Commands: Char.Commands.List is context(): the commands the player's context stack puts first, in the order the
+# command palette shows them, sent when they connect and whenever the stack changes (PLAYER`CONTEXT). A client
+# shows them as buttons; an entry that is not ready has a slot the player still fills, so a client puts its line on
+# the command line instead of sending it. Char.Commands.Words is what a client completes a typed word from: the
+# commands the player may run (listcommands(2), as the player) and the first words of the $-commands in the master
+# room, sent on connect. Both go under Char, which Mudlet lists.
+#
 # The modules setting turns a module off for the whole game. Every send is also oob(..., supported): a client
 # that listed GMCP modules in Core.Supports is sent only those it listed, and one that listed nothing (TinTin++,
 # MUSHclient) is sent all of them. Mudlet lists Room and Char but not Comm; a Mudlet script that wants channel
@@ -80,7 +91,7 @@ objects:
       # %0 a setting's name: its value, from the GMCP object.
       FUN`GMCP`SETTING: |-
         get({{gmcp}}/DATA`CONFIG`%0)
-      # %0 a module (Room, Comm, Items or Char): whether the modules setting sends it.
+      # %0 a module (Room, Comm, Items, Char or Commands): whether the modules setting sends it.
       FUN`GMCP`ON: |-
         t(match(u(me/FUN`GMCP`SETTING,MODULES),%0))
       # %0 an object: a connected player, the only thing anything is sent to.
@@ -267,6 +278,27 @@ objects:
       FUN`GMCP`CHAR`CHANGED: |-
         trim(if(match(u(me/FUN`GMCP`SETTING,VITALS),%0),vitals) [if(match(u(me/FUN`GMCP`SETTING,STATUS),%0),status)])
 
+      # ── Commands ─────────────────────────────────────────────────────────
+      DATA`TEMPLATE`GMCP`COMMANDS`ENTRY: |-
+        {"label":"","line":"","ready":false,"urgent":false,"system":"","info":""}
+      # One entry of context(), with its named arguments (help context() attribute): as a JSON object.
+      FUN`GMCP`COMMANDS`ENTRY: |-
+        json_fill(v(DATA`TEMPLATE`GMCP`COMMANDS`ENTRY),/label,%<label>,/line,%<line>,/ready,%<ready>,/urgent,%<urgent>,/system,%<system>,/info,%<info>)
+      # Char.Commands.List: %0 the player. Up to 20 entries; a JSON string never holds a raw control character,
+      # so chr(30) cannot fall inside one.
+      FUN`GMCP`COMMANDS`LIST: |-
+        json_array(context(%0,20,chr(30),me/FUN`GMCP`COMMANDS`ENTRY),chr(30))
+      # The first word of each $-command on the master room's contents, when it is a plain word a player types:
+      # a pattern starting with a wildcard, or a regular expression, has none.
+      FUN`GMCP`COMMANDS`GLOBAL: |-
+        iter(lcon(config(master_room)),iter(lcmds(%i0/**,|),if(regmatch(setr(gmcp_word,first(%i0)),^\[+@&a-z0-9_/.-\]+$),%q<gmcp_word>),|,%b),%b,%b)
+      # Char.Commands.Words: %0 the player. The commands they may run and the master room's, sorted, once each.
+      FUN`GMCP`COMMANDS`WORDS: |-
+        json_array(iter(setunion(objeval(%0,listcommands(2)),u(me/FUN`GMCP`COMMANDS`GLOBAL)),json(string,%i0)))
+      # %0 where to send it, %1 the player, %2 which: list, words or both.
+      FUN`GMCP`COMMANDS`SEND: |-
+        if(u(me/FUN`GMCP`ON,Commands),if(member(%2,list),null(oob(%0,Char.Commands.List,u(me/FUN`GMCP`COMMANDS`LIST,%1),supported)))[if(member(%2,words),null(oob(%0,Char.Commands.Words,u(me/FUN`GMCP`COMMANDS`WORDS,%1),supported)))])
+
       # ── The handlers ─────────────────────────────────────────────────────
       # Each reads the event's arguments by name (help event list). A connected player who moved is sent the
       # room and the things in it, and the rooms they left and reached are told; a thing that moved is taken out
@@ -275,7 +307,7 @@ objects:
         think switch(type(%<objid>),PLAYER,if(u(me/FUN`GMCP`VIEWER,%<objid>),u(me/FUN`GMCP`ROOM`MOVE,%<objid>,%<origin>,%<destination>)[u(me/FUN`GMCP`ITEMS`SENDLIST,%<objid>,%<objid>,room)]),THING,u(me/FUN`GMCP`ITEMS`MOVED,Remove,%<origin>,%<objid>)[u(me/FUN`GMCP`ITEMS`MOVED,Add,%<destination>,%<objid>)])
       # A new connection is sent everything on its own descriptor; the first one also tells the room.
       PLAYER`CONNECT`GMCP: |-
-        think u(me/FUN`GMCP`ROOM`CONNECT,%<descriptor>,%<objid>,%<connections>)[u(me/FUN`GMCP`ITEMS`SENDLIST,%<descriptor>,%<objid>,inv)][u(me/FUN`GMCP`ITEMS`SENDLIST,%<descriptor>,%<objid>,room)][u(me/FUN`GMCP`CHAR`SEND,%<descriptor>,%<objid>,name vitals status)]
+        think u(me/FUN`GMCP`ROOM`CONNECT,%<descriptor>,%<objid>,%<connections>)[u(me/FUN`GMCP`ITEMS`SENDLIST,%<descriptor>,%<objid>,inv)][u(me/FUN`GMCP`ITEMS`SENDLIST,%<descriptor>,%<objid>,room)][u(me/FUN`GMCP`CHAR`SEND,%<descriptor>,%<objid>,name vitals status)][u(me/FUN`GMCP`COMMANDS`SEND,%<descriptor>,%<objid>,list words)]
       # connections is how many the player still has: the last one closing takes them out of the room.
       PLAYER`DISCONNECT`GMCP: |-
         @assert eq(%<connections>,0); think u(me/FUN`GMCP`ROOM`DISCONNECT,%<objid>)
@@ -289,10 +321,13 @@ objects:
       # objid is the player; cause is connect, resume, join, leave, status, rename or delete.
       PLAYER`CHANNELS`GMCP: |-
         @assert cand(u(me/FUN`GMCP`ON,Comm),u(me/FUN`GMCP`VIEWER,%<objid>)); think null(oob(%<objid>,Comm.Channel.List,u(me/FUN`GMCP`COMM`LIST,%<objid>),supported))
-      # The client asks: Char.Items.Inv or Char.Items.Room, from a logged-in connection. The answer goes to the
-      # descriptor that asked.
+      # objid is the player; cause is use (a typed $-command), push or drop. contexts is what changed.
+      PLAYER`CONTEXT`GMCP: |-
+        @assert u(me/FUN`GMCP`VIEWER,%<objid>); think u(me/FUN`GMCP`COMMANDS`SEND,%<objid>,%<objid>,list)
+      # The client asks: Char.Items.Inv, Char.Items.Room or Char.Commands.Get, from a logged-in connection. The
+      # answer goes to the descriptor that asked.
       SOCKET`GMCP`GMCP: |-
-        @assert cand(strlen(%<player>),match(Char.Items.Inv Char.Items.Room,%<package>)); think u(me/FUN`GMCP`ITEMS`SENDLIST,%<descriptor>,%<player>,switch(%<package>,Char.Items.Inv,inv,room))
+        @assert cand(strlen(%<player>),match(Char.Items.Inv Char.Items.Room Char.Commands.Get,%<package>)); think switch(%<package>,Char.Commands.Get,u(me/FUN`GMCP`COMMANDS`SEND,%<descriptor>,%<player>,list words),u(me/FUN`GMCP`ITEMS`SENDLIST,%<descriptor>,%<player>,switch(%<package>,Char.Items.Inv,inv,room)))
       # A new name is a new Char.Name, and Char.Status carries it too.
       OBJECT`RENAME`GMCP: |-
         @assert u(me/FUN`GMCP`VIEWER,%<objid>); think u(me/FUN`GMCP`CHAR`SEND,%<objid>,%<objid>,name status)
@@ -319,15 +354,15 @@ objects:
       DATA`CONFIG`LABEL: |-
         GMCP
       DATA`CONFIG`MODULES: |-
-        Room Comm Items Char
+        Room Comm Items Char Commands
       DATA`CONFIG`MODULES`TYPE: |-
         list
       DATA`CONFIG`MODULES`DEFAULT: |-
-        Room Comm Items Char
+        Room Comm Items Char Commands
       DATA`CONFIG`MODULES`CHOICES: |-
-        Room Comm Items Char
+        Room Comm Items Char Commands
       DATA`CONFIG`MODULES`DESCRIPTION: |-
-        The GMCP modules the game sends: Room for a mapper and who is here, Comm for channel lines and pages, Items for what a player carries and what lies about, Char for their name, gauges and status.
+        The GMCP modules the game sends: Room for a mapper and who is here, Comm for channel lines and pages, Items for what a player carries and what lies about, Char for their name, gauges and status, Commands for the commands their context offers and the words their client completes.
       DATA`CONFIG`MODULES`LABEL: |-
         Modules
       DATA`CONFIG`MODULES`EXAMPLE: |-
@@ -513,7 +548,9 @@ objects:
       SEE`GMCP`ITEMS: |-
         gmcp room|gmcp char
       SEE`GMCP`CHAR: |-
-        gmcp room|gmcp items|gmcp comm
+        gmcp room|gmcp items|gmcp comm|gmcp commands
+      SEE`GMCP`COMMANDS: |-
+        gmcp char
       HELP`GMCP: |-
         **GMCP** is how a MUD client such as **Mudlet** is told things apart from the game's text, so it can draw a map, gauges, an inventory window or a chat window. Your client asks for it when it connects; you do nothing.
 
@@ -523,6 +560,7 @@ objects:
         - **Comm**: channel lines and pages, for a chat window. `+help gmcp comm`
         - **Char.Items**: what you carry and what lies about. `+help gmcp items`
         - **Char**: your name, gauges and status. `+help gmcp char`
+        - **Char.Commands**: the commands your context offers, and the words your client completes. `+help gmcp commands`
 
         A client that lists the GMCP modules it wants when it connects is sent only those. One that lists none, such as TinTin++ or MUSHclient, is sent everything.
 
@@ -565,6 +603,19 @@ objects:
         Players are not items: your client lists them from the Room package. See `+help gmcp room`.
 
         Staff: `+config gmcp`.
+      HELP`GMCP`COMMANDS: |-
+        A MUD client such as **Mudlet** can show the commands you are likely to want next as buttons, and complete what you type, from the GMCP **Char.Commands** package. When you connect, your client is sent:
+
+        - **Char.Commands.List**: the commands your context puts first, as the command palette and `context%(me%)` show them. Each has a label, the command line, whether it is ready to send and whether it is urgent. It is sent again whenever your context changes: you use a system's command, or code pushes or drops a context.
+        - **Char.Commands.Words**: the commands you may run, and the first words of the game's own commands, such as `+join`, for your client to complete a word from.
+
+        A command that is not ready still needs something from you, such as a name: your client puts it on your command line instead of sending it.
+
+        Your client can ask for both again by sending `Char.Commands.Get`.
+
+        A client that lists GMCP modules when it connects is sent these only when it listed `Char`. Mudlet does.
+
+        Staff turn the module off with `+config gmcp/modules`.
       HELP`GMCP`CHAR: |-
         A MUD client such as **Mudlet** can draw gauges for your health and other stats from the GMCP **Char** package. When you connect, your client is sent:
 

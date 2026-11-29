@@ -1,7 +1,7 @@
 format: "1.16"
 package: gmcp-mudlet
 title: "GMCP for Mudlet"
-version: 1.0.1
+version: 1.1.0
 authors: [SharpMUSH]
 description: "A gmcp add-on for Mudlet: offers Mudlet an interface and the game's map over GMCP (Client.GUI and Client.Map), answers its Discord rich presence (External.Discord.Info and Status), and gives players +gui on and +gui off."
 license: MIT
@@ -204,7 +204,7 @@ objects:
         if(regmatchi(%0,^https?://.),[regedit(%0,/+$,)]/mudlet/sharpmush-ui.mpackage)
       # The version in SharpMUSH.Server/Mudlet/config.lua; a test holds the two together.
       FUN`GUI`SHIPPED`VERSION: |-
-        1.0.0
+        1.1.0
       # %0 a player: whether they want Client.GUI, and there is one to offer.
       FUN`GUI`WANTED: |-
         cand(strlen(u(%!/FUN`GUI`URL)),not(hasattr(%!,DATA`GUI-OFF`[u(%!/FUN`DATA`KEY,%0)])))
@@ -280,7 +280,7 @@ objects:
 
         Mudlet installs the package when the game offers it, and again when its version changes, unless its preference *Allow server to install script packages* is off.
 
-        SharpMUSH's own interface puts a panel on the right of the game's text: the room with its exits, who is here and what you carry; a gauge for each value the game sends with a maximum, such as hp; a chat window for channel lines and pages; and a map drawn as you walk. `interface hide` and `interface show`, typed in Mudlet, take the panel away and bring it back.
+        SharpMUSH's own interface puts a panel on the right of the game's text: the room with its exits, who is here and what you carry; a gauge for each value the game sends with a maximum, such as hp; the commands for what you are doing, which you click to send; a chat window for channel lines and pages; and a map drawn as you walk. Tab completes the commands you may run. `interface hide` and `interface show`, typed in Mudlet, take the panel away and bring it back.
 
         The game can also send Mudlet its **map**, and fill in your **Discord** status with the game's name and the character you play: staff choose with `+config gmcp-mudlet`.
       LOCK`GUI`SETUP: |-

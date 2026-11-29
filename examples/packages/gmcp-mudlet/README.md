@@ -20,6 +20,8 @@ what `gmcp` sends:
 |---|---|
 | The room: name, area, exits, who is here, things here, things carried | `Room.Info`, `Room.Players`, `Char.Items.*` |
 | A gauge for each value sent with a maximum (`hp` and `maxhp`) | `Char.Vitals` |
+| The commands for what the player is doing: click to send, or finish one that needs a name on the command line | `Char.Commands.List` |
+| Tab completion of the commands the player may run | `Char.Commands.Words` |
 | A chat window for channel lines and pages | `Comm.Channel.Text` |
 | A map, drawn as the player walks: rooms placed by compass exit, or at `coords` when the game sends them | `Room.Info` |
 

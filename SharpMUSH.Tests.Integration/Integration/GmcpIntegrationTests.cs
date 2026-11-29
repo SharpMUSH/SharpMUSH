@@ -8,6 +8,7 @@ using SharpMUSH.Configuration.Options;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.Commands.Database;
 using SharpMUSH.Library.Definitions;
+using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services.Interfaces;
@@ -810,6 +811,94 @@ public class GmcpIntegrationTests
 			await UninstallAsync("gmcp-mudlet");
 			await UninstallGmcpAsync();
 		}
+	}
+
+	#endregion
+
+	#region Commands
+
+	/// <summary>
+	/// Char.Commands: the list is context(), sent on connect and whenever the stack changes (a typed $-command, a
+	/// push, a drop); the words are listcommands(2) as the player plus the master room's $-command words.
+	/// </summary>
+	[Test]
+	public async Task GmcpCommands_TheListFollowsTheContextStack_AndConnectingSendsTheWords()
+	{
+		var masterWord = "+" + TestIsolationHelpers.GenerateUniqueName("gkword").ToLowerInvariant();
+		var typed = "+" + TestIsolationHelpers.GenerateUniqueName("gktyped").ToLowerInvariant();
+		var global = string.Empty;
+		try
+		{
+			await ApplyAsync("gmcp");
+			var room = await Dig("GkRoom");
+			global = await Think($"create({TestIsolationHelpers.GenerateUniqueName("GkGlobal")})");
+			await God($"@set {global}=!NO_COMMAND");
+			await God($"&CMD`WORD {global}=${masterWord} *:think");
+			await God($"@tel {global}=[config(master_room)]");
+			var thing = await Think($"create({TestIsolationHelpers.GenerateUniqueName("GkThing")})");
+			await God($"@set {thing}=!NO_COMMAND");
+			await God($"@tel {thing}={room}");
+			await SetAsync(thing, "CMD`TYPED", $"${typed}:@pemit %#=ran");
+			await SetAsync(thing, "PALETTE`RUN", $$"""{"label":"Run it again","line":"{{typed}}"}""");
+			await SetAsync(thing, "PALETTE`DUEL", """{"label":"Duel","line":"+duel <target>","when":["duel"]}""");
+			var player = await ClientAsync("GkPlayer", room, "Char 1");
+
+			await using var watch = await GmcpWatch.OpenAsync(this);
+			var connected = await watch.SentWhile(
+				() => Events.TriggerEventAsync(SharpEvents.PlayerConnect, player.DbRef, player.Number, "1", player.Handle.ToString()).AsTask(),
+				player.Handle);
+			await Assert.That(Frames(connected[player.Handle], "Char.Commands.List").Single()).IsTypeOf<JsonArray>();
+			var words = (Frames(connected[player.Handle], "Char.Commands.Words").Single() as JsonArray)!
+				.Select(word => word!.GetValue<string>()).ToList();
+			await Assert.That(words).Contains("look").And.Contains("think").And.Contains(masterWord)
+				.And.DoesNotContain("@shutdown").Because("the words are what the player may run, and the master room's commands");
+
+			var used = await watch.SentWhile(() => Run(player, typed), player.Handle);
+			var afterUse = Frames(used[player.Handle], "Char.Commands.List").Single() as JsonArray;
+			await Assert.That(afterUse!.Select(entry => entry!["line"]!.GetValue<string>())).Contains(typed)
+				.Because("typing a $-command pushes its object, whose entries then come first");
+			var again = await watch.SentWhile(() => Run(player, typed), player.Handle);
+			await Assert.That(Frames(again[player.Handle], "Char.Commands.List")).IsEmpty()
+				.Because("the same command again changes nothing on the stack");
+
+			var pushed = await watch.SentWhile(
+				() => Run(player, "@context/push me=duel,[json(object,target,json(string,Bob))],,Your rival waits."), player.Handle);
+			var duel = (Frames(pushed[player.Handle], "Char.Commands.List").Single() as JsonArray)!
+				.Single(entry => entry!["label"]!.GetValue<string>() == "Duel")!;
+			await Assert.That(duel["line"]!.GetValue<string>()).IsEqualTo("+duel Bob");
+			await Assert.That(duel["ready"]!.GetValue<bool>()).IsTrue();
+			await Assert.That(duel["urgent"]!.GetValue<bool>()).IsFalse();
+			await Assert.That(duel["info"]!.GetValue<string>()).IsEqualTo("Your rival waits.");
+
+			var dropped = await watch.SentWhile(() => Run(player, "@context/drop me=duel"), player.Handle);
+			await Assert.That((Frames(dropped[player.Handle], "Char.Commands.List").Single() as JsonArray)!
+				.Select(entry => entry!["label"]!.GetValue<string>())).DoesNotContain("Duel");
+
+			var asked = await watch.SentWhile(
+				() => Events.TriggerEventAsync(SharpEvents.SocketGmcp, player.DbRef, player.Handle.ToString(), "Char.Commands.Get",
+					string.Empty, player.Number).AsTask(),
+				player.Handle);
+			await Assert.That(Kit(asked[player.Handle]).Select(f => f.Module))
+				.IsEquivalentTo(new[] { "Char.Commands.List", "Char.Commands.Words" });
+
+			await God("+config gmcp/modules=Room Comm Items Char");
+			var off = await watch.SentWhile(() => Run(player, "@context/push me=duel"), player.Handle);
+			await Assert.That(Frames(off[player.Handle], "Char.Commands.List")).IsEmpty()
+				.Because("the modules setting turned Commands off");
+		}
+		finally
+		{
+			if (global.Length > 0) await God($"@nuke {global}");
+			await UninstallGmcpAsync();
+		}
+	}
+
+	private async Task SetAsync(string target, string attribute, string value)
+	{
+		var god = (await Mediator.Send(new SharpMUSH.Library.Queries.Database.GetObjectNodeQuery(new DBRef(1)))).Expect<AnySharpObject>();
+		var obj = (await Mediator.Send(new SharpMUSH.Library.Queries.Database.GetObjectNodeQuery(DBRef.Parse(target)))).Expect<AnySharpObject>();
+		var attributes = WebAppFactoryArg.Services.GetRequiredService<IAttributeService>();
+		(await attributes.SetAttributeAsync(god, obj, attribute, MString.Plain(value))).Expect<Success>();
 	}
 
 	#endregion
