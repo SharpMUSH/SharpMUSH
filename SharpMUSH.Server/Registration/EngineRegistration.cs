@@ -443,9 +443,11 @@ internal static class EngineRegistration
 																 | System.Net.DecompressionMethods.Deflate
 																 | System.Net.DecompressionMethods.Brotli
 			});
-		// Web push: no redirects, so a push goes only to the push service host the subscription was checked against.
+		// Web push: a subscription may name any https endpoint, so pushes go through a client that reaches only public
+		// addresses (and the operator's WebPush:PrivateHosts), with no redirects.
 		services.AddHttpClient(Services.WebPushService.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(30))
-			.ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+			.ConfigurePrimaryHttpMessageHandler(sp => Services.ClientMetadataFetcher.Handler(
+				sp.GetRequiredService<IOptions<Services.WebPushOptions>>().Value.PrivateHosts));
 		services.AddMediator();
 
 		return services;
