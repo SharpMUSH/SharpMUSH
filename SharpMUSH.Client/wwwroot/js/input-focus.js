@@ -57,8 +57,9 @@
 			return field.getClientRects().length > 0;
 		},
 
+		// One on a page kept behind the front (inert, on /client) is out of reach and does not count.
 		overlayOpen: function () {
-			return !!document.querySelector(overlay);
+			return Array.from(document.querySelectorAll(overlay)).some(el => !el.closest('[inert]'));
 		},
 
 		// Whether focus is on something of its own: a field, an editor, a control, or inside a dialog.

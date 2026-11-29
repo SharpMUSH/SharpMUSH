@@ -25,11 +25,26 @@ namespace SharpMUSH.Client.Pages;
 public partial class Play
 {
 	/// <summary>
-	/// The character session this page plays: the tab's focused one when the page was built. Kept, not read again,
-	/// so the page and everything under it go on showing that character while a switch brings another to the front;
-	/// PlayRoute keys the page by its session, so the next one is built for the new session.
+	/// The character session this page plays: <see cref="For"/>, else the tab's focused one when the page was built.
+	/// Kept, not read again, so the page and everything under it go on showing that character while a switch brings
+	/// another to the front.
 	/// </summary>
-	private CharacterSession Session => _session ??= Sessions.Focused;
+	private CharacterSession Session => _session ??= For ?? Sessions.Focused;
+
+	/// <summary>
+	/// The session to play. On <c>/client</c> PlayRoute keeps a page for each of the tab's characters, so switching
+	/// finds the one it left as it was; on <c>/play</c> none is given and the page plays the one in front.
+	/// </summary>
+	[Parameter] public CharacterSession? For { get; set; }
+
+	/// <summary>
+	/// Whether this page is the one on screen. A page kept behind (on <c>/client</c>) goes on hearing its character's
+	/// game, but leaves the keys, the screen watchers, the palette and the address's <c>page=</c> to the one in front.
+	/// </summary>
+	[Parameter] public bool InFront { get; set; } = true;
+
+	/// <summary>Whether this page holds the keys, the screen watchers and the palette now; it takes them on coming to the front.</summary>
+	private bool _holdsFront;
 
 	private CharacterSession? _session;
 
@@ -314,7 +329,6 @@ public partial class Play
 			InSheet: true);
 		Layouts.OnLayoutChanged += OnLayoutChanged;
 		ServerInfo.Changed += OnServerInfoChanged;
-		_paletteInserts = ServiceProvider.GetService<PaletteContext>()?.ListenForInsert(line => InvokeAsync(() => InsertLineAsync(line)));
 	}
 
 	private IDisposable? _paletteInserts;
@@ -414,20 +428,52 @@ public partial class Play
 			_pageLineOnMount = null;
 			await _playTerm.SetInputAsync(line);
 		}
-		if (_layoutRead) RememberLayout();
-		if (!firstRender) return;
+		if (_layoutRead && InFront) RememberLayout();
+		if (firstRender)
+		{
+			var stored = await LoadStoredChoicesAsync();
+			_self = DotNetObjectReference.Create(this);
+			var touchChrome = await IsTouchChromeAsync();
+			stored |= touchChrome != _touchChrome;
+			_touchChrome = touchChrome;
+			_layoutRead = true;
+			if (stored) StateHasChanged();
+		}
+		if (InFront == _holdsFront || _self is null) return;
+		if (InFront) await TakeFrontAsync(arriving: !firstRender);
+		else LeaveFront();
+	}
+
+	/// <summary>
+	/// This page came to the front: it takes the shortcut keys, the screen watchers and the palette's line, and, when
+	/// it was kept behind, the caret, as a page that just opened does.
+	/// </summary>
+	private async Task TakeFrontAsync(bool arriving)
+	{
+		_holdsFront = true;
+		_paletteInserts = ServiceProvider.GetService<PaletteContext>()?.ListenForInsert(line => InvokeAsync(() => InsertLineAsync(line)));
 		// A line the palette chose before this page was open to take it.
 		if (ServiceProvider.GetService<PaletteContext>()?.TakePendingInsert() is { } pending) await InsertLineAsync(pending);
-		var changed = await LoadStoredChoicesAsync();
-		_self = DotNetObjectReference.Create(this);
-		changed |= await WatchScreenAsync();
-		await BindShortcutKeysAsync();
+		var changed = await WatchScreenAsync();
+		// The screen may have changed shape while this page was behind: a phone width wants the menu in its header.
 		var touchChrome = await IsTouchChromeAsync();
 		changed |= touchChrome != _touchChrome;
 		_touchChrome = touchChrome;
-		_layoutRead = true;
+		await BindShortcutKeysAsync();
 		RememberLayout();
+		if (arriving) await RunFocusAsync("sharpmushInputFocus.focusUnlessTouch");
 		if (changed) StateHasChanged();
+		// Its terminal logged in on its own (ConnectsOnOpen) only if it opened in front; one that opened behind, or
+		// dropped while there, logs in now as the character the tab just switched to, as a page that opened does.
+		if (arriving && !PlayTerminal.IsConnected && _playTerm is { } term) await term.ConnectAsync();
+	}
+
+	/// <summary>Another page came to the front: it takes the keys and the watchers, which replace this one's.</summary>
+	private void LeaveFront()
+	{
+		_holdsFront = false;
+		_paletteInserts?.Dispose();
+		_paletteInserts = null;
 	}
 
 	/// <summary>The stored choices and the screen have been read, so the fields hold the layout to remember.</summary>
@@ -509,10 +555,10 @@ public partial class Play
 	/// <summary>Hands play-keys.js the keys the player bound, so it takes those and no others.</summary>
 	private async Task BindShortcutKeysAsync()
 	{
-		if (_self is null || _disposed) return;
+		if (_self is null || _disposed || !_holdsFront) return;
 		await Shortcuts.LoadAsync();
-		// Removed while the settings loaded: binding now would leave keys running a page that is gone.
-		if (_disposed) return;
+		// Removed, or sent behind, while the settings loaded: binding now would leave keys running a page not in front.
+		if (_disposed || !_holdsFront) return;
 		try
 		{
 			await JS.InvokeVoidAsync("SharpMUSH.PlayKeys.bind", _self, Shortcuts.Current.Keys.Select(k => k.Key).ToArray());
@@ -989,7 +1035,8 @@ public partial class Play
 
 	protected override async Task OnParametersSetAsync()
 	{
-		if (string.Equals(PageTo, _pageToTaken, StringComparison.Ordinal)) return;
+		// The address's page= is for the character on screen; a page kept behind leaves it for that one.
+		if (!InFront || string.Equals(PageTo, _pageToTaken, StringComparison.Ordinal)) return;
 		_pageToTaken = PageTo;
 		_pendingPage = PageTo is { Length: > 0 } name ? name : null;
 		await OpenPendingPageAsync();
@@ -1127,8 +1174,12 @@ public partial class Play
 		try
 		{
 			await JS.InvokeVoidAsync("SharpMUSH.PlayKeys.unbind", _self);
-			await JS.InvokeVoidAsync("sharpmushLayout.unwatchCompactScreen");
-			await JS.InvokeVoidAsync("sharpmushLayout.unwatchShortScreen");
+			// The watchers are the front page's: a page kept behind leaves the one in front watching.
+			if (_holdsFront)
+			{
+				await JS.InvokeVoidAsync("sharpmushLayout.unwatchCompactScreen");
+				await JS.InvokeVoidAsync("sharpmushLayout.unwatchShortScreen");
+			}
 		}
 		catch (Exception e) when (e is JSException or JSDisconnectedException)
 		{

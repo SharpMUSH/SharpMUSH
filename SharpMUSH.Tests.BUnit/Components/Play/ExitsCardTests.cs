@@ -178,6 +178,27 @@ public class ExitsCardTests : BunitContext
 		await Assert.That(cut.FindAll("[role='alertdialog']").Count).IsEqualTo(1);
 	}
 
+	/// <summary>
+	/// In /client only the page in front takes the exit keys: a card whose page goes behind lets go of its own hold,
+	/// and takes the keys again when its page comes back, though its exits are the same.
+	/// </summary>
+	[Test]
+	public async Task AliasKeys_FollowThePageInFront()
+	{
+		var cut = RenderExits([Row, Customs]);
+		var owner = (string)JSInterop.Invocations["sharpmushLayout.registerExitKeys"][^1].Arguments[2]!;
+
+		cut.Render(p => p.Add(x => x.AliasKeys, false));
+		var released = JSInterop.Invocations["sharpmushLayout.unregisterExitKeys"];
+		await Assert.That(released.Count).IsEqualTo(1);
+		await Assert.That((string)released[0].Arguments[0]!).IsEqualTo(owner);
+
+		cut.Render(p => p.Add(x => x.AliasKeys, true));
+		var registered = JSInterop.Invocations["sharpmushLayout.registerExitKeys"];
+		await Assert.That(registered.Count).IsEqualTo(2);
+		await Assert.That((string[])registered[^1].Arguments[1]!).IsEquivalentTo(new[] { "n", "w" });
+	}
+
 	[Test]
 	public async Task ScreenReaderMode_TurnsTheAliasKeysOff()
 	{

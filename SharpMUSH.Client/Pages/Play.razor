@@ -54,7 +54,7 @@ else
        card header is the one bar, its menu button opens Play's sidebar from the left (with the site menu at
        its top), and below the narrow tier its people button opens the Room panel (the aside) from the right. The terminal stays mounted in both views, so
        switching never drops its output or its connection. *@
-    <SectionShell Key="play" NavLabel="@Loc["Play"]" PadBody="false" Hidden="@_focus" Nav="SidebarNav">
+    <SectionShell Key="play" NavLabel="@Loc["Play"]" PadBody="false" Hidden="@(_focus || !InFront)" Nav="SidebarNav">
         <div class="play full-height @(_focus ? "play--focus" : null) @(_shortScreen ? "play--short" : null) @(Room.Info is null ? null : "play--room") @(_asideCollapsed ? "play--aside-collapsed" : null)">
             <div class="play-main" tabindex="-1" data-guide-anchor="play">
                 @* The open banner's room name is the page's h1; otherwise this one, for the reader alone, so the page
@@ -66,7 +66,7 @@ else
                 @if (_commKey is { } commKey)
                 {
                     <div class="play-comm">
-                        <CommView Key="@commKey" OnSend="SendAsync" OnClose="CloseComm" OnOpen="OpenComm" InputLines="_inputLines">
+                        <CommView Key="@commKey" InFront="InFront" OnSend="SendAsync" OnClose="CloseComm" OnOpen="OpenComm" InputLines="_inputLines">
                             <Lead>
                                 <PlayHeaderLead Menu="@_touchChrome" Unread="@UnreadComms" OnMenu="OpenSideSheetAsync" />
                             </Lead>
@@ -152,7 +152,7 @@ else
                                     {
                                         <PlayGuestNotice />
                                     }
-                                    <GlobalTerminal @ref="_playTerm" Terminal="PlayTerminal" ShowDiagnostics="false"
+                                    <GlobalTerminal @ref="_playTerm" Terminal="PlayTerminal" ShowDiagnostics="false" ConnectsOnOpen="InFront"
                                                     TargetColumns="_targetCols" WrapAtTargetColumns="_wrapAtCols" InputMaxLines="_inputLines" EchoCommands="EchoShown" Shortcuts="Shortcuts.Current"
                                                     HidePages="@(PagesHidden && CommsFiled)" HideChannels="@(ChannelsHidden && CommsFiled)" ShowClearButton="false" ShowConnectionBar="false" AllowGuest="true" KeepsLog="true"
                                                     ReportsTyping="@(View == PlayView.Terminal)" ReservesTypingLine="_seesTyping" TypingText="@TypingLine(Session.Typing.Local)" />
@@ -175,6 +175,7 @@ else
                        panels registered for the Play scope that the layout does not already place. The same entries
                        as the Room sheet, so the role and zone rules hold in both. *@
                     <CascadingValue Value="_pageContext" IsFixed="true">
+                    <CascadingValue Name="PlayInFront" Value="InFront">
                         @foreach (var entry in _asideEntries.Where(e => e.Placed))
                         {
                             <WidgetErrorBoundary WidgetName="@entry.Name">
@@ -187,6 +188,7 @@ else
                                 <SchemaWidget WidgetName="@app.Slug" Zone="@nameof(WidgetZone.RightSidebar)" />
                             </KitCard>
                         }
+                    </CascadingValue>
                     </CascadingValue>
                 </div>
             </aside>

@@ -210,6 +210,14 @@
     /// <summary>Back to the scene or the terminal.</summary>
     [Parameter] public EventCallback OnClose { get; set; }
 
+    /// <summary>
+    /// Whether the page this view is on is the one in front. A view kept behind another character's page in /client
+    /// stays open but reads nothing as seen and leaves Escape to the page in front.
+    /// </summary>
+    [Parameter] public bool InFront { get; set; } = true;
+
+    private bool _inFront = true;
+
     /// <summary>Leads the header: Play's menu button on touch chrome, where this header is the only bar.</summary>
     [Parameter] public RenderFragment? Lead { get; set; }
 
@@ -351,8 +359,13 @@
 
     protected override void OnParametersSet()
     {
+        var moved = InFront != _inFront;
+        _inFront = InFront;
         if (string.Equals(_openedKey, Key, StringComparison.Ordinal))
         {
+            // Back in front: what came in meanwhile is unread until now, so it opens again over it.
+            if (moved && InFront) Open();
+            else if (moved) LeaveFront();
             return;
         }
 
@@ -388,8 +401,11 @@
         }
         _firstUnread = _lines.FirstOrDefault(unread.Contains);
         _newAt = FirstUnreadIndex();
-        Feed.Viewed = keys;
-        foreach (var key in keys) Feed.MarkRead(key);
+        if (InFront)
+        {
+            Feed.Viewed = keys;
+            foreach (var key in keys) Feed.MarkRead(key);
+        }
         // Each key's recent lines from the server; they arrive through Changed, filed with the live ones.
         _ = ReadHistoryAsync(++_opening, keys);
     }
@@ -438,22 +454,44 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_arrived) return;
-        _arrived = true;
-        try
+        if (!_arrived)
         {
-            await JS.InvokeVoidAsync("sharpmushInputFocus.arrive", _input);
-            _self = DotNetObjectReference.Create(this);
-            _escape = await JS.InvokeAsync<IJSObjectReference>("sharpmushInputFocus.onEscape", _self);
-            await JS.InvokeVoidAsync("sharpmushLayout.composerEnter", _input, _self);
-            await JS.InvokeVoidAsync("SharpMUSH.Terminal.fitInput", _input);
+            _arrived = true;
+            try
+            {
+                if (InFront) await JS.InvokeVoidAsync("sharpmushInputFocus.arrive", _input);
+                _self = DotNetObjectReference.Create(this);
+                await JS.InvokeVoidAsync("sharpmushLayout.composerEnter", _input, _self);
+                await JS.InvokeVoidAsync("SharpMUSH.Terminal.fitInput", _input);
+            }
+            catch (JSException)
+            {
+                // No focus script: the line is still there to click, and the view closes with its back button.
+            }
         }
-        catch (JSException)
+        // Escape belongs to the page in front: the view takes it when its page is there.
+        if (InFront && _escape is null && _self is { } self && !_disposed)
         {
-            // No focus script: the line is still there to click, and the view closes with its back button.
+            try
+            {
+                _escape = await JS.InvokeAsync<IJSObjectReference>("sharpmushInputFocus.onEscape", self);
+            }
+            catch (JSException)
+            {
+                // No focus script: the view closes with its back button.
+            }
+            // Sent behind while that call was out: let go of the listener now.
+            if (!InFront) await DropEscapeAsync();
         }
-        // Closed while that call was out: let go of the listener now.
+        // Closed while a call was out: let go of the listener now.
         if (_disposed) await ReleaseEscapeAsync();
+    }
+
+    /// <summary>Another character's page came to the front: nothing here is being read, and Escape is its.</summary>
+    private void LeaveFront()
+    {
+        if (Feed.Viewed.SequenceEqual(_viewKeys, StringComparer.OrdinalIgnoreCase)) Feed.Viewed = [];
+        _ = DropEscapeAsync();
     }
 
     /// <summary>Escape on the page (input-focus.js onEscape): back to the game, as the back button does.</summary>
@@ -461,6 +499,14 @@
     public Task Escape() => InvokeAsync(() => OnClose.InvokeAsync());
 
     private async Task ReleaseEscapeAsync()
+    {
+        await DropEscapeAsync();
+        _self?.Dispose();
+        _self = null;
+    }
+
+    /// <summary>Lets go of the Escape listener, keeping the view's own handle for its Enter key.</summary>
+    private async Task DropEscapeAsync()
     {
         if (_escape is { } escape)
         {
@@ -472,8 +518,6 @@
             }
             catch (Exception e) when (e is JSException or JSDisconnectedException or ObjectDisposedException) { }
         }
-        _self?.Dispose();
-        _self = null;
     }
 
     private int FirstUnreadIndex() => _firstUnread is null ? -1 : IndexOf(_lines, _firstUnread);
@@ -506,7 +550,7 @@
             return;
         }
         // A reconnect clears the feed, and with it Viewing; this view is still open.
-        if (_openedKey is not null && Feed.Viewed.Count == 0) Feed.Viewed = _viewKeys;
+        if (InFront && _openedKey is not null && Feed.Viewed.Count == 0) Feed.Viewed = _viewKeys;
         var before = _lines;
         _lines = MergedLines(_viewKeys);
         AnnounceArrivals(before, _lines);

@@ -390,8 +390,11 @@ window.sharpmushLayout = {
 	// typing (the composer, the terminal input, any field), never with a modifier or a held key, and never
 	// under a dialog (the character sheet, the palette): the page behind it is not what they are using.
 	// Shift counts as a modifier: a capital letter is someone typing.
-	registerExitKeys: function (dotnetRef, keys) {
+	// One card holds the keys at a time, named by `owner`: in /client each character's page has its own, and only
+	// the page in front registers.
+	registerExitKeys: function (dotnetRef, keys, owner) {
 		this._exitRef = dotnetRef;
+		this._exitOwner = owner;
 		this._exitKeys = new Set((keys || []).map(k => String(k).toLowerCase()));
 		if (this._exitListening) return;
 		this._exitListening = true;
@@ -405,7 +408,9 @@ window.sharpmushLayout = {
 			// Every field keeps the key, the Play composer and the terminal's line included: there the letter is
 			// part of what the player is typing.
 			if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (target && target.isContentEditable)) return;
-			if (document.querySelector && document.querySelector('[aria-modal="true"]')) return;
+			// A dialog open over the page keeps the key; one on a page kept behind the front (inert, on /client) does not.
+			const dialogs = document.querySelectorAll ? Array.from(document.querySelectorAll('[aria-modal="true"]')) : [];
+			if (dialogs.some(dialog => !dialog.closest || !dialog.closest('[inert]'))) return;
 			event.preventDefault();
 			const pending = this._exitRef.invokeMethodAsync('GoByKey', key);
 			if (pending && typeof pending.catch === 'function') {
@@ -414,8 +419,12 @@ window.sharpmushLayout = {
 		});
 	},
 
-	unregisterExitKeys: function () {
+	// Lets go of the keys if `owner` still holds them: a page that went behind, or closed, after another page
+	// took them leaves that page's keys alone. No owner lets go of them whoever holds them.
+	unregisterExitKeys: function (owner) {
+		if (owner !== undefined && owner !== this._exitOwner) return;
 		this._exitRef = null;
+		this._exitOwner = undefined;
 		this._exitKeys = null;
 	},
 

@@ -26,9 +26,11 @@
         return !!target.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]');
     }
 
-    // A dialog, or a menu or list open over the page (Play's settings, a select), has the keys while it is open.
+    // A dialog, or a menu or list open over the page (Play's settings, a select), has the keys while it is open. One on
+    // a page kept behind the front (inert, on /client) is out of reach, so it does not.
     function overlayOpen(doc) {
-        return !!doc.querySelector('[role="dialog"][aria-modal="true"], .mud-dialog-container, .mud-popover-open');
+        var open = doc.querySelectorAll('[role="dialog"][aria-modal="true"], .mud-dialog-container, .mud-popover-open');
+        return Array.prototype.some.call(open, function (el) { return !el.closest('[inert]'); });
     }
 
     var state = { chords: new Set(), dotNet: null, listening: false };

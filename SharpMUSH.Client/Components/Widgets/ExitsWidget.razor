@@ -10,7 +10,7 @@
    keys. Commands go through the Play page when it is the host, else straight down the play connection. *@
 @* Keys only on Play itself, and only once: placed on another page an exit shortcut would fire there. *@
 <ExitsCard Exits="@_exits" InRoom="@_inRoom" OnCommand="SendAsync" Rows="@(Page?.InSheet == true)" Bare="@(Page?.InSheet == true)"
-           AliasKeys="@(Page is { InSheet: false })" />
+           AliasKeys="@(Page is { InSheet: false } && PlayInFront)" />
 
 @code {
     [Parameter] public JsonElement? Config { get; set; }
@@ -19,6 +19,9 @@
     [Parameter] public string Zone { get; set; } = string.Empty;
 
     [CascadingParameter] private PlayPageContext? Page { get; set; }
+
+    /// <summary>Whether the Play page this sits on is the one in front: in /client only that page's exits take keys.</summary>
+    [CascadingParameter(Name = "PlayInFront")] private bool PlayInFront { get; set; }
 
     private IReadOnlyList<RoomExit> _exits = [];
     private bool _inRoom;

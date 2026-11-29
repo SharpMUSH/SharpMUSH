@@ -69,6 +69,7 @@ Two version numbers matter:
 
 ### Changed
 
+- `/client` keeps a Play page for each character in the tab, with the ones not in front hidden: switching shows a character's page as it was left (output and where it was scrolled, the unsent line, open panels and sheets), and a character behind goes on telling the room it is typing until its line is sent, cleared or left for 10 seconds. Only the page in front takes the shortcut keys, the sidebar and the palette.
 - The MarkupString packages move to 2.31.8, which writes `cmdmenu()` for MXP and Pueblo clients.
 - The compatibility help (`help compatibility parser`, `commands`, `names`, `mail`, `arguments` and `identity`) splits its longest sentences and drops bold and italics used for emphasis. The **PennMUSH**/**SharpMUSH**/**Why.** labels stay.
 - The help for dialect switches, the world map functions, `rendermarkdowncustom()`, `timecalc()`, the HTTP examples, the event handler and `@command/add` is reworded in plain sentences, with less bold and no filler.

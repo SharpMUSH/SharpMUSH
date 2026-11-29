@@ -164,7 +164,8 @@ else
     private ElementReference _confirmGo;
     private bool _focusConfirm;
     private DotNetObjectReference<ExitsCard>? _self;
-    private string _registered = string.Empty;
+    // The keys this card last registered for the tab, or null while it holds none.
+    private string? _registered;
 
     /// <summary>A keycap key pressed on the page (layout.js ignores it while typing or under a dialog).</summary>
     [JSInvokable]
@@ -239,15 +240,20 @@ else
             }
         }
 
-        if (!AliasKeys) return;
+        if (!AliasKeys)
+        {
+            // Its page went behind another in /client: the keys go to the page in front.
+            if (_registered is not null) await UnregisterKeysAsync();
+            return;
+        }
         var keys = KeysOn ? Exits.Select(KeyOf).Where(IsSingleKey).Select(k => k!.ToLowerInvariant()).Distinct().ToArray() : [];
         var signature = string.Join('\u0001', keys);
-        if (signature == _registered && !firstRender) return;
+        if (signature == _registered) return;
         _registered = signature;
         _self ??= DotNetObjectReference.Create(this);
         try
         {
-            await JS.InvokeVoidAsync("sharpmushLayout.registerExitKeys", _self, keys);
+            await JS.InvokeVoidAsync("sharpmushLayout.registerExitKeys", _self, keys, _owner);
         }
         catch (JSException)
         {
@@ -301,20 +307,26 @@ else
         }
     };
 
+    /// <summary>Names this card's hold on the tab's exit keys, so letting go never drops another card's.</summary>
+    private readonly string _owner = Guid.NewGuid().ToString("N");
+
+    private async Task UnregisterKeysAsync()
+    {
+        _registered = null;
+        try
+        {
+            await JS.InvokeVoidAsync("sharpmushLayout.unregisterExitKeys", _owner);
+        }
+        catch (Exception e) when (e is JSException or JSDisconnectedException)
+        {
+            // The page is going away; so is the listener's reason to act.
+        }
+    }
+
     public async ValueTask DisposeAsync()
     {
         ScreenReader.Changed -= OnScreenReaderChanged;
-        if (AliasKeys && _self is not null)
-        {
-            try
-            {
-                await JS.InvokeVoidAsync("sharpmushLayout.unregisterExitKeys");
-            }
-            catch (Exception e) when (e is JSException or JSDisconnectedException)
-            {
-                // The page is going away; so is the listener's reason to act.
-            }
-        }
+        if (_registered is not null) await UnregisterKeysAsync();
         _self?.Dispose();
     }
 }

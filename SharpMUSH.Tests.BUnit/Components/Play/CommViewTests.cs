@@ -391,6 +391,41 @@ public class CommViewTests : TrackingBunitContext
 		await Assert.That(order.IndexOf("NEW")).IsEqualTo(order.IndexOf("two") - 1);
 	}
 
+	/// <summary>
+	/// In /client a character's page stays open behind another's: its conversation sees nothing while there, and
+	/// Escape belongs to the page in front.
+	/// </summary>
+	[Test]
+	public async Task AViewBehindAnotherPage_ReadsNothing_AndTakesNoEscape_UntilItComesToTheFront()
+	{
+		_feed.ChannelList = [new CommChannel("Public", 0)];
+		var cut = RenderView("Public");
+		await Assert.That(_feed.Viewing).IsEqualTo("Public");
+
+		cut.Render(p => p.Add(x => x.InFront, false));
+		_feed.MarkedRead.Clear();
+		await Assert.That(_feed.Viewing).IsNull();
+		var escapes = JSInterop.Invocations.Count(i => i.Identifier == "sharpmushInputFocus.onEscape");
+		_feed.Viewing = null; // a reconnect, or a line arriving, does not make it seen
+		_feed.Raise();
+		await Assert.That(_feed.Viewing).IsNull();
+		await Assert.That(_feed.MarkedRead).IsEmpty();
+
+		cut.Render(p => p.Add(x => x.InFront, true));
+		await Assert.That(_feed.Viewing).IsEqualTo("Public");
+		await Assert.That(_feed.MarkedRead).Contains("Public");
+		await Assert.That(JSInterop.Invocations.Count(i => i.Identifier == "sharpmushInputFocus.onEscape")).IsEqualTo(escapes + 1);
+	}
+
+	[Test]
+	public async Task AViewOpenedBehind_TakesNoEscape()
+	{
+		_feed.ChannelList = [new CommChannel("Public", 0)];
+		Render<CommView>(p => p.Add(x => x.Key, "Public").Add(x => x.InFront, false));
+		await Assert.That(_feed.Viewing).IsNull();
+		await Assert.That(JSInterop.Invocations.Any(i => i.Identifier == "sharpmushInputFocus.onEscape")).IsFalse();
+	}
+
 	[Test]
 	public async Task AFeedClearedUnderTheView_IsToldAgainWhatIsBeingViewed()
 	{

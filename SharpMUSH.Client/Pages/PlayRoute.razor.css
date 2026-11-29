@@ -8,3 +8,8 @@
     --card-enter: none;
     --nav-enter: none;
 }
+
+/* A /client page kept behind: mounted, not shown (display: contents would otherwise outrank the hidden attribute). */
+.play-route[hidden] {
+    display: none;
+}

@@ -18,11 +18,17 @@ function boot({ width, height }) {
         style: { fontSize: '' },
         clientWidth: width,
         clientHeight: height,
+        shown: true,
+        getClientRects() { return this.shown ? [{}] : []; },
         appendChild: () => { },
         removeChild: () => { }
     };
+    const observers = [];
     const context = vm.createContext({
         window: {},
+        ResizeObserver: class { constructor(callback) { this.callback = callback; observers.push(this); } observe() { } disconnect() { } },
+        setTimeout: (fn) => { fn(); return 1; },
+        clearTimeout: () => { },
         document: {
             getElementById: id => id === 'output' ? output : null,
             createElement: () => {
@@ -48,7 +54,7 @@ function boot({ width, height }) {
     vm.runInContext(readFileSync(new URL(src, root), 'utf8'), context, { filename: src });
     const metrics = context.window.SharpMUSH.Metrics;
     metrics._targets.output = 78;
-    return { metrics, output };
+    return { metrics, output, observers };
 }
 
 const fontOf = output => parseFloat(output.style.fontSize);
@@ -117,4 +123,24 @@ test('setTarget turns wrapping at the target on and off', () => {
     assert.equal(metrics.measure('output').cols, 100);
     metrics.setTarget('output', 100, false);
     assert.ok(metrics.measure('output').cols > 100);
+});
+
+test('a terminal that is not on screen reports no size, and reports its own once it is shown', async () => {
+    // A /client page kept behind is display: none, where every size is 0; reporting that would tell the game the
+    // character's screen is one column wide.
+    const { metrics, output, observers } = boot({ width: 1200, height: 800 });
+    const sizes = [];
+    output.shown = false;
+    output.clientWidth = 0;
+    output.clientHeight = 0;
+    metrics.observe('output', { invokeMethodAsync: (_, cols, rows) => sizes.push([cols, rows]) }, 78, false);
+    observers[0].callback();
+    assert.deepEqual(sizes, [], 'nothing while hidden');
+
+    output.shown = true;
+    output.clientWidth = 1200;
+    output.clientHeight = 800;
+    observers[0].callback();
+    assert.equal(sizes.length, 1);
+    assert.ok(sizes[0][0] >= 78, `the width it shows, got ${sizes[0]}`);
 });

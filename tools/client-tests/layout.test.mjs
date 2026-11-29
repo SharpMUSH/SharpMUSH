@@ -180,14 +180,16 @@ test('a plain click on a mention opens the character, a new-tab click follows th
 });
 
 // Play's exit keys (README §5.6): the keycap's letter takes the exit, except while the reader is typing
-// or a dialog (the character sheet, the palette) is open.
+// or a dialog (the character sheet, the palette) is open. open: true puts one on the page in front; 'behind' puts one
+// on a page kept behind it (inside [inert]).
 function bootWithDialog(open) {
     const listeners = new Map();
     const context = vm.createContext({
         window: { matchMedia: () => ({ matches: false }) },
         document: {
             addEventListener: (name, handler) => listeners.set(name, handler),
-            querySelector: selector => (open && selector.includes('aria-modal') ? {} : null)
+            querySelectorAll: selector => (open && selector.includes('aria-modal')
+                ? [{ closest: s => (open === 'behind' && s === '[inert]' ? {} : null) }] : [])
         },
         HTMLElement: class {}
     });
@@ -235,6 +237,12 @@ test('exit keys are ignored while typing, with a modifier, held down, unlisted, 
     dialog.layout.registerExitKeys({ invokeMethodAsync: name => { underDialog.push(name); return Promise.resolve(); } }, ['n']);
     dialog.listeners.get('keydown')(press('n').event);
     assert.deepEqual(underDialog, []);
+
+    const behind = bootWithDialog('behind');
+    const pastHidden = [];
+    behind.layout.registerExitKeys({ invokeMethodAsync: name => { pastHidden.push(name); return Promise.resolve(); } }, ['n']);
+    behind.listeners.get('keydown')(press('n').event);
+    assert.deepEqual(pastHidden, ['GoByKey'], 'a dialog on a page kept behind the front does not hold the key');
 });
 
 test('re-registering replaces the keys, and unregistering stops them', () => {
@@ -248,6 +256,20 @@ test('re-registering replaces the keys, and unregistering stops them', () => {
     layout.unregisterExitKeys();
     listeners.get('keydown')(press('s').event);
     assert.deepEqual(calls, ['s']);
+});
+
+test('a page letting go of the exit keys leaves them with the page that took them since', () => {
+    const { layout, listeners } = bootWithDialog(false);
+    const calls = [];
+    const behind = { invokeMethodAsync: (name, arg) => { calls.push(['behind', arg]); return Promise.resolve(); } };
+    const front = { invokeMethodAsync: (name, arg) => { calls.push(['front', arg]); return Promise.resolve(); } };
+    layout.registerExitKeys(behind, ['n'], 'wren');
+    layout.registerExitKeys(front, ['n'], 'linnet');
+    layout.unregisterExitKeys('wren');
+    listeners.get('keydown')(press('n').event);
+    layout.unregisterExitKeys('linnet');
+    listeners.get('keydown')(press('n').event);
+    assert.deepEqual(calls, [['front', 'n']]);
 });
 
 // Play's composer: Enter sends, Shift+Enter (and IME composition) keep the textarea's own behaviour.

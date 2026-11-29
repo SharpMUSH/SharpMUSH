@@ -87,4 +87,20 @@ public class GlobalTerminalGuestTests : BunitContext
 
 		await terminal.DidNotReceive().ConnectAsGuestAsync(Arg.Any<string>());
 	}
+
+	[Test]
+	public async Task A_terminal_told_not_to_connects_on_open_stays_disconnected()
+	{
+		Services.AddSingleton<ServerInfoService>(new StubServerInfoService(true));
+		var terminal = AnonymousTerminal();
+
+		Render<GlobalTerminal>(p => p
+			.Add(g => g.Terminal, terminal)
+			.Add(g => g.AllowGuest, true)
+			.Add(g => g.ConnectsOnOpen, false));
+
+		// The same terminal connects within this time when it may (the test above waits for it).
+		await Task.Delay(TimeSpan.FromSeconds(1));
+		await terminal.DidNotReceive().ConnectAsGuestAsync(Arg.Any<string>());
+	}
 }
