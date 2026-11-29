@@ -92,7 +92,7 @@ packages:
     description: Registers the chargen-jobs topic with +help (requires chargen-jobs and plus-help)
   - path: scene/
     package: scene
-    version: 1.29.1
+    version: 1.29.2
     description: Scene Logger — pose/say/semipose capture + the +scene/* player verbs (bundled default)
   - path: plus-help/
     name: "+help"
@@ -602,8 +602,8 @@ packages:
   - path: gmcp/
     name: GMCP
     package: gmcp
-    version: 1.0.1
-    description: The standard GMCP modules MUD clients read — Room (a mapper and who is here), Comm (channel lines and pages), Char.Items (an inventory window) and Char (name, gauges and status, sent as their attributes change), each module on or off in +config
+    version: 1.1.0
+    description: The standard GMCP modules MUD clients read — Room (a mapper and who is here), Comm (channel lines and pages), Char.Items (an inventory window), Char (name, gauges and status, sent as their attributes change) and Char.Commands (the commands a player's context offers, and words for tab completion), each module on or off in +config
   - path: gmcp-help/
     name: GMCP help
     package: gmcp-help
@@ -617,8 +617,8 @@ packages:
   - path: gmcp-mudlet/
     name: GMCP for Mudlet
     package: gmcp-mudlet
-    version: 1.0.1
-    description: A gmcp add-on for Mudlet — +gui, and Client.GUI (the game's own interface, or the one the server ships), Client.Map and Mudlet's Discord rich presence (External.Discord.Info and Status) from its settings
+    version: 1.2.0
+    description: A gmcp add-on for Mudlet — +gui, +edit (an attribute in Mudlet's own editor), and Client.GUI (the game's own interface, or the one the server ships), Client.Map and Mudlet's Discord rich presence (External.Discord.Info and Status) from its settings
   - path: gmcp-mudlet-help/
     name: GMCP for Mudlet help
     package: gmcp-mudlet-help
@@ -629,6 +629,21 @@ packages:
     package: gmcp-mudlet-config
     version: 1.0.1
     description: Registers the gmcp-mudlet settings with +config (requires gmcp-mudlet and plus-config)
+  - path: gmcp-beip/
+    name: GMCP for BeipMU
+    package: gmcp-beip
+    version: 1.0.0
+    description: A gmcp add-on for BeipMU — the speaker's portrait beside each line they speak (Beip.Line.Id and Beip.Ids), gmcp's vitals and status as a stat pane (Beip.Stats), and a portal page docked in the client (WebView.Open)
+  - path: gmcp-beip-help/
+    name: GMCP for BeipMU help
+    package: gmcp-beip-help
+    version: 1.0.0
+    description: Registers the gmcp-beip topics with +help (requires gmcp-beip and plus-help)
+  - path: gmcp-beip-config/
+    name: GMCP for BeipMU settings
+    package: gmcp-beip-config
+    version: 1.0.0
+    description: Registers the gmcp-beip settings with +config (requires gmcp-beip and plus-config)
   - path: alts/
     name: Alts
     package: alts

@@ -1,0 +1,233 @@
+format: "1.16"
+package: gmcp-beip
+title: "GMCP for BeipMU"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "A gmcp add-on for BeipMU: the speaker's portrait beside each line they say, pose or emit (Beip.Line.Id and Beip.Ids), the vitals and status gmcp sends as a BeipMU stat pane (Beip.Stats), and a portal page docked in the client (WebView.Open)."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [gmcp, beipmu, avatars, stats, webview]
+category: MUD clients
+requires_server: ">=0.1"
+
+# An add-on to gmcp, which sends the standard modules every MUD client reads. This package adds only what is
+# BeipMU's own, so a game whose players use other clients leaves it out. BeipMU lists these in Core.Supports:
+# "WebView 1", "Beip.Stats 1", "Beip.Tilemap 1", "Beip.Id 1", "Client.Media 1". Its package names match without
+# regard to case. The shapes are BeipMU's (its Documentation/GMCP.md and WebViews.md):
+#
+#   beip.line.id    "#12:1761800000"                        sent just before a line someone spoke
+#   beip.id.request "#12:1761800000"                        client to server: who is that?
+#   beip.ids        {"#12:1761800000":{"url":"https://example.org/api/wiki-assets/7/wren.png","hover-text":"Wren"}}
+#   beip.stats      {"Character":{"values":{"00_Hp":{"prefix-length":3,"range":{"value":25,"max":40}},
+#                                           "01_Level":{"prefix-length":3,"string":"3"}}}}
+#   webview.open    {"id":"Coast of Ash","dock":"right","url":"https://example.org/wiki"}
+#
+# Portraits: when a player connects from a client that listed Beip.Id, the event handler sets the connection's
+# speakergmcp option to beip.line.id (help @sockset connection options), so the engine sends the speaker's objid
+# just before each line someone said, posed or emitted, and each channel line and page. BeipMU asks once for each
+# id it has not seen, with beip.id.request, and is answered with beip.ids: the speaker's name, and their portrait
+# when they have one, the IMAGE attribute the profile gallery keeps, when it is visual. A portrait the gallery
+# stores is an address on this server, so mud_url goes in front of it. Nothing else of theirs is sent.
+#
+# Stats: gmcp calls HOOK`GMCP`CHAR`BEIP whenever it sends Char, on connect and whenever a vitals or status
+# attribute changes (gmcp's own @attribute/watch handlers). One pane, named by the pane setting: each vitals
+# attribute with a MAX<attribute> beside it is a bar, every other one, and each status attribute, a line of text.
+# An attribute the player does not have is sent as {}, which empties its row. A tree attribute's maximum is beside it
+# in the same branch: STATS`HP with STATS`MAXHP. The rows a connection was last sent are kept on the player
+# (BEIP`ROWS`<descriptor>, cleared when it closes): when the settings change them, that pane is emptied first, so a
+# row the settings dropped does not stay.
+#
+# Dock: when the dock-url setting names a page, a client that listed WebView is asked on connect to open it docked
+# on the dock-side setting's side. BeipMU asks the player first, unless they told it to always allow the game.
+#
+# Two objects. The event handler carries the handlers and the FUN`BEIP`* functions, running as the event handler, a
+# wizard, so @sockset may set a connection that is not its own. BeipMU Client carries the settings and the help.
+depends:
+  - package: gmcp
+    version: ">=1.1"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/gmcp/
+      branch: main
+
+# The rows each connection was last sent, one leaf a connection: only wizards write the tree, and it is never a command.
+attributes:
+  BEIP`ROWS:
+    flags: [wizard, no_command]
+
+objects:
+  - ref: handler
+    target: "{{$event_handler}}"
+    attributes:
+      # %0 a setting's name: its value, from BeipMU Client.
+      FUN`BEIP`SETTING: |-
+        get({{client}}/DATA`CONFIG`%0)
+
+      # ── Portraits ────────────────────────────────────────────────────────
+      # %0 an address: as a client fetches it. One the gallery stores starts with / and is this server's; any other
+      # that is not a web address is none.
+      FUN`BEIP`ADDRESS: |-
+        if(regmatchi(setr(beip_url,if(strmatch(%0,/*),[regedit(config(mud_url),/+$,)]%0,%0)),^https?://.),%q<beip_url>)
+      # %0 an object: its portrait's address, or nothing. Only a visual IMAGE, which anyone may read anyway.
+      FUN`BEIP`PORTRAIT: |-
+        if(cand(hasattrval(%0,IMAGE),hasflag(%0/IMAGE,visual)),u(me/FUN`BEIP`ADDRESS,get(%0/IMAGE)))
+      # %0 an object: its beip.ids entry. hover-text is its name; url is left out when it has no portrait.
+      FUN`BEIP`ENTRY: |-
+        json_mod(json(object,hover-text,json(string,name(%0))),patch,json(object,url,if(strlen(setr(beip_portrait,u(me/FUN`BEIP`PORTRAIT,%0))),json(string,%q<beip_portrait>),null)))
+      # %0 the descriptor that asked, %1 what it sent: an objid, as a JSON string. One that names nothing is
+      # not answered.
+      FUN`BEIP`IDS: |-
+        if(cand(strlen(setr(beip_id,edit(trim(%1),",))),strmatch(objid(%q<beip_id>),%q<beip_id>)),null(oob(%0,beip.ids,json(object,%q<beip_id>,u(me/FUN`BEIP`ENTRY,%q<beip_id>)))))
+
+      # ── Stats ────────────────────────────────────────────────────────────
+      # The attributes the pane shows, in order: the vitals less each maximum, then the status.
+      FUN`BEIP`STAT`NAMES: |-
+        trim(squish(iter(u(me/FUN`GMCP`SETTING,VITALS),if(strmatch(last(%i0,`),MAX*),,%i0)) [u(me/FUN`GMCP`SETTING,STATUS)]))
+      # %0 an attribute: the one that holds its maximum, MAX before its leaf (HP: MAXHP, STATS`HP: STATS`MAXHP).
+      FUN`BEIP`STAT`MAX: |-
+        [setq(beip_leaf,last(%0,`))][left(%0,sub(strlen(%0),strlen(%q<beip_leaf>)))]MAX%q<beip_leaf>
+      # The rows a connection is sent, and the pane they are in: the row names, a |, then the pane's title.
+      FUN`BEIP`STAT`ROWS: |-
+        [iter(u(me/FUN`BEIP`STAT`NAMES),u(me/FUN`BEIP`STAT`KEY,%i0,dec(inum(0))))]|[u(me/FUN`BEIP`SETTING,PANE)]
+      # %0 an attribute, %1 its place from 0: its row's name. The two digits keep BeipMU's alphabetical order the
+      # settings' order, and prefix-length 3 hides them.
+      FUN`BEIP`STAT`KEY: |-
+        [rjust(%1,2,0)]_[capstr(lcstr(last(%0,`)))]
+      # %0 a player, %1 an attribute: its row. A bar when its maximum is beside it and both are numbers.
+      FUN`BEIP`STAT`VALUE: |-
+        if(not(hasattr(%0,%1)),json(object),if(cand(isnum(get(%0/%1)),isnum(setr(beip_max,get(%0/[u(me/FUN`BEIP`STAT`MAX,%1)])))),json(object,prefix-length,json(number,3),range,json(object,value,json(number,round(get(%0/%1),0)),max,json(number,round(%q<beip_max>,0)))),json(object,prefix-length,json(number,3),string,json(string,get(%0/%1)))))
+      # fold(): %0 the rows so far, %1 player|attribute|place.
+      FUN`BEIP`STAT`ADD: |-
+        json_mod(%0,patch,json(object,u(me/FUN`BEIP`STAT`KEY,elements(%1,2,|),elements(%1,3,|)),u(me/FUN`BEIP`STAT`VALUE,elements(%1,1,|),elements(%1,2,|))))
+      # %0 a player: Beip.Stats, one pane.
+      FUN`BEIP`STATS: |-
+        json(object,u(me/FUN`BEIP`SETTING,PANE),json(object,values,fold(me/FUN`BEIP`STAT`ADD,iter(u(me/FUN`BEIP`STAT`NAMES),[num(%0)]|%i0|[dec(inum(0))]),json(object))))
+      # %0 a descriptor, %1 its player: the pane, when the client listed Beip.Stats and there are rows to show. When
+      # the rows differ from those the connection was last sent, the pane they were in is emptied first.
+      FUN`BEIP`STAT`SEND: |-
+        if(gmcpsupports(%0,Beip.Stats),[if(comp(setr(beip_was,get(%1/BEIP`ROWS`%0)),setr(beip_rows,if(words(u(me/FUN`BEIP`STAT`NAMES)),u(me/FUN`BEIP`STAT`ROWS)))),[if(strlen(%q<beip_was>),oob(%0,Beip.Stats,json(object,after(%q<beip_was>,|),json(object,values,null))))][if(strlen(%q<beip_rows>),attrib_set(%1/BEIP`ROWS`%0,%q<beip_rows>),attrib_set(%1/BEIP`ROWS`%0))])][if(strlen(%q<beip_rows>),oob(%0,Beip.Stats,u(me/FUN`BEIP`STATS,%1)))])
+      # gmcp calls this whenever it sends Char: %0 where to send (a player or a descriptor), %1 the player, %2 which of
+      # name, vitals and status.
+      HOOK`GMCP`CHAR`BEIP: |-
+        if(cand(u(me/FUN`BEIP`SETTING,STATS),cor(member(%2,vitals),member(%2,status))),null(iter(if(isint(%0),%0,ports(%1)),u(me/FUN`BEIP`STAT`SEND,%i0,%1))))
+
+      # ── Dock ─────────────────────────────────────────────────────────────
+      # %0 a descriptor: the page the dock-url setting names opened docked, when it names one.
+      FUN`BEIP`DOCK: |-
+        if(strlen(setr(beip_dock,u(me/FUN`BEIP`ADDRESS,u(me/FUN`BEIP`SETTING,DOCK-URL)))),null(oob(%0,WebView.Open,json(object,id,json(string,mudname()),dock,json(string,u(me/FUN`BEIP`SETTING,DOCK-SIDE)),url,json(string,%q<beip_dock>)),supported)))
+
+      # ── The handlers ─────────────────────────────────────────────────────
+      # A new connection from a client that listed Beip.Id is sent each speaker's id before their lines.
+      PLAYER`CONNECT`GMCPBEIP: |-
+        @if cand(u(me/FUN`BEIP`SETTING,AVATARS),gmcpsupports(%<descriptor>,Beip.Id))={@sockset %<descriptor>=speakergmcp,beip.line.id}; think u(me/FUN`BEIP`DOCK,%<descriptor>)
+      # A connection closed: the rows it was sent go with it.
+      PLAYER`DISCONNECT`GMCPBEIP: |-
+        think attrib_set(%<objid>/BEIP`ROWS`%<descriptor>)
+      # The client asks who an id is.
+      SOCKET`GMCP`GMCPBEIP: |-
+        @assert strmatch(%<package>,beip.id.request); think u(me/FUN`BEIP`IDS,%<descriptor>,%<message>)
+
+  - ref: client
+    type: thing
+    name: BeipMU Client
+    flags: [no_command]
+    attributes:
+      # ── Settings: +config gmcp-beip ─────────────────────────────────────
+      DATA`CONFIG:
+        value: |-
+          What the game sends BeipMU: portraits beside lines, a stat pane, and a docked page.
+        flags: [no_command]
+      DATA`CONFIG`LABEL: |-
+        BeipMU client
+      DATA`CONFIG`AVATARS: |-
+        1
+      DATA`CONFIG`AVATARS`TYPE: |-
+        boolean
+      DATA`CONFIG`AVATARS`DEFAULT: |-
+        1
+      DATA`CONFIG`AVATARS`DESCRIPTION: |-
+        Whether BeipMU shows each speaker's portrait beside the lines they say, pose or emit, and their channel lines and pages. It takes effect when a player next connects.
+      DATA`CONFIG`AVATARS`LABEL: |-
+        Portraits
+      DATA`CONFIG`AVATARS`EXAMPLE: |-
+        off
+      DATA`CONFIG`STATS: |-
+        1
+      DATA`CONFIG`STATS`TYPE: |-
+        boolean
+      DATA`CONFIG`STATS`DEFAULT: |-
+        1
+      DATA`CONFIG`STATS`DESCRIPTION: |-
+        Whether BeipMU is sent the vitals and status gmcp sends (+config gmcp) as a stat pane, a bar for each value with a maximum.
+      DATA`CONFIG`STATS`LABEL: |-
+        Stat pane
+      DATA`CONFIG`STATS`EXAMPLE: |-
+        off
+      DATA`CONFIG`PANE: |-
+        Character
+      DATA`CONFIG`PANE`TYPE: |-
+        text
+      DATA`CONFIG`PANE`DEFAULT: |-
+        Character
+      DATA`CONFIG`PANE`MIN: |-
+        1
+      DATA`CONFIG`PANE`MAX: |-
+        30
+      DATA`CONFIG`PANE`DESCRIPTION: |-
+        The title of the stat pane.
+      DATA`CONFIG`PANE`LABEL: |-
+        Pane title
+      DATA`CONFIG`PANE`EXAMPLE: |-
+        Wren
+      DATA`CONFIG`DOCK-URL: ""
+      DATA`CONFIG`DOCK-URL`TYPE: |-
+        text
+      DATA`CONFIG`DOCK-URL`DEFAULT: ""
+      DATA`CONFIG`DOCK-URL`PATTERN: |-
+        ^((https?://|/)\S*)?$
+      DATA`CONFIG`DOCK-URL`DESCRIPTION: |-
+        A page BeipMU opens docked beside the game's text when a player connects: a web address, or a portal path such as /wiki, which goes after mud_url. Empty opens none.
+      DATA`CONFIG`DOCK-URL`LABEL: |-
+        Docked page
+      DATA`CONFIG`DOCK-URL`EXAMPLE: |-
+        /wiki
+      DATA`CONFIG`DOCK-SIDE: |-
+        right
+      DATA`CONFIG`DOCK-SIDE`TYPE: |-
+        text
+      DATA`CONFIG`DOCK-SIDE`DEFAULT: |-
+        right
+      DATA`CONFIG`DOCK-SIDE`PATTERN: |-
+        ^(left|right|top|bottom)$
+      DATA`CONFIG`DOCK-SIDE`DESCRIPTION: |-
+        The side the docked page opens on: left, right, top or bottom.
+      DATA`CONFIG`DOCK-SIDE`LABEL: |-
+        Dock side
+      DATA`CONFIG`DOCK-SIDE`EXAMPLE: |-
+        left
+
+      # ---- help -----------------------------------------------------------
+      HELP: |-
+        BeipMU: portraits beside lines, a stat pane and a docked page.
+      SEE: |-
+        Cross-references. One leaf per topic; subtopics come from the tree, not from here.
+      SEE`BEIPMU: |-
+        gmcp|gmcp char
+      HELP`BEIPMU: |-
+        **BeipMU** shows more of the game when it connects here. You do nothing; it asks when it connects.
+
+        - **Portraits**: the portrait of whoever speaks, beside each line they say, pose or emit, and beside their channel lines and pages. Hover over one for their name. Your own is the portrait in your profile gallery.
+        - **Stats**: a pane with your gauges and status, the same values a client such as Mudlet draws as gauges (`+help gmcp char`). Each value with a maximum is a bar.
+        - **Docked page**: a page of the game's website, opened beside the text. BeipMU asks you first, unless you told it to always allow this game.
+
+        Staff choose which of these the game sends: `+config gmcp-beip`.
+      LOCK`BEIPMU`SETUP: |-
+        perm^config.admin
+      HELP`BEIPMU`SETUP: |-
+        Portraits come from each character's **IMAGE** attribute, which the profile gallery sets when they choose a portrait. An image the gallery stores is an address on this game, so `mud_url` (`@config mud_url`) must be the game's web address, which setup fills in. A portrait set by hand must be a web address, and visual (`@set me/IMAGE=visual`).
+
+        Portraits start with a player's next connection after `+config gmcp-beip/avatars=on`. They use the connection option `speakergmcp` (`help @sockset connection options`).
+
+        The stat pane shows what `+config gmcp/vitals` and `+config gmcp/status` name, as gmcp's Char.Vitals and Char.Status do, and changes when they change. `+config gmcp-beip/pane=<title>` names it.
+
+        `+config gmcp-beip/dock-url=/wiki` opens the wiki beside the text when a player connects; `+config gmcp-beip/dock-side=left` moves it. Empty opens nothing.

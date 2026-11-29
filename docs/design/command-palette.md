@@ -21,6 +21,9 @@ the player and builder reference; this document is the model behind them.
   and a line an `@input` session takes pushes its route target's system (`InputSessionService`). An
   object's system is the package that installed it (`sys_package_objects`), else its objid
   (`ISystemNames`).
+- **Changes are an event.** A push or drop by `@context`, and a typed push that puts a system on top
+  or on the stack for the first time, raise ``PLAYER`CONTEXT`` for a connected player, so a package can send
+  their client the new `context()` list. Ageing raises nothing.
 - **Names are global.** No package owns a name; an add-on raises its entries on a name another package
   pushes without depending on it. The names in use are a convention listed in the Guide's softcode
   skill.

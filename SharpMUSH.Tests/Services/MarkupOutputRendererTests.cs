@@ -817,4 +817,24 @@ public partial class MarkupOutputRendererTests
 	public async Task ThePortal_KeepsANoticesBracketsFromItsScreenReader()
 		=> await Assert.That(TagwrapPolicy.Portal.TryCreate("span", "aria-hidden=\"true\"", out var tag) ? tag.Attributes : null)
 			.IsEqualTo("aria-hidden=\"true\"");
+
+	[Test]
+	public async Task ThePortal_KeepsACommandMenusChoices()
+	{
+		var portal = MarkupRegistry.Empty.WithAnsi().WithHtml(TagwrapPolicy.Portal);
+		var menu = MarkupText.Wrap(
+			new CommandMenuMarkup([new("Look at Wren", "look Wren"), new("Page Wren", "page Wren=Evening!")]),
+			MarkupText.Plain("Wren"));
+
+		var html = menu.Render(MarkupFormat.Html, portal);
+
+		await Assert.That(html).Contains("class=\"ms-menu\"");
+		await Assert.That(html).Contains("data-commands=");
+		await Assert.That(html).Contains("look Wren");
+		await Assert.That(html).Contains("tabindex=\"0\"");
+	}
+
+	[Test]
+	public async Task Tagwrap_StillRefusesTheMenusAttributes()
+		=> await Assert.That(TagwrapPolicy.Wrap("span", "data-commands=\"[]\"")?.Attributes).IsNull();
 }

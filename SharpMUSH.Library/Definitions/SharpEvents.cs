@@ -35,6 +35,7 @@ public static class SharpEvents
 	public const string SocketCreateFail = "SOCKET`CREATEFAIL";
 	public const string SocketGmcp = "SOCKET`GMCP";
 	public const string SocketTimeZone = "SOCKET`TIMEZONE";
+	public const string SocketEditor = "SOCKET`EDITOR";
 	public const string HttpBlocked = "HTTP`BLOCKED";
 	public const string HttpCommand = "HTTP`COMMAND";
 
@@ -89,6 +90,15 @@ public static class SharpEvents
 	/// <c>join</c>, <c>leave</c>, <c>status</c>, <c>rename</c> or <c>delete</c>.
 	/// </summary>
 	public const string PlayerChannels = "PLAYER`CHANNELS";
+
+	/// <summary>
+	/// Fired when a connected player's context stack changes, so a handler can send the commands the stack now puts
+	/// first (<c>context()</c>) to that player's client. Args: (player objid, cause, context names). Cause is
+	/// <c>push</c> or <c>drop</c> (<c>@context</c>), or <c>use</c> (a typed line ran a <c>$</c>-command, or an
+	/// <c>@input</c> session took it, and that system was not already on top). Contexts that fade with age raise
+	/// nothing.
+	/// </summary>
+	public const string PlayerContext = "PLAYER`CONTEXT";
 
 	/// <summary>
 	/// Fired when a member comes onto or goes off a channel's member list, as <c>@channel/who</c> lists it

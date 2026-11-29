@@ -8,8 +8,10 @@ using SharpMUSH.Configuration.Options;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.Commands.Database;
 using SharpMUSH.Library.Definitions;
+using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
+using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Library.Utilities;
 using SharpMUSH.Messaging.Messages;
@@ -810,6 +812,328 @@ public class GmcpIntegrationTests
 			await UninstallAsync("gmcp-mudlet");
 			await UninstallGmcpAsync();
 		}
+	}
+
+	#endregion
+
+	#region Commands
+
+	/// <summary>
+	/// Char.Commands: the list is context(), sent on connect and whenever the stack changes (a typed $-command, a
+	/// push, a drop); the words are listcommands(2) as the player plus the master room's $-command words.
+	/// </summary>
+	[Test]
+	public async Task GmcpCommands_TheListFollowsTheContextStack_AndConnectingSendsTheWords()
+	{
+		var masterWord = "+" + TestIsolationHelpers.GenerateUniqueName("gkword").ToLowerInvariant();
+		var typed = "+" + TestIsolationHelpers.GenerateUniqueName("gktyped").ToLowerInvariant();
+		var global = string.Empty;
+		try
+		{
+			await ApplyAsync("gmcp");
+			var room = await Dig("GkRoom");
+			global = await Think($"create({TestIsolationHelpers.GenerateUniqueName("GkGlobal")})");
+			await God($"@set {global}=!NO_COMMAND");
+			await God($"&CMD`WORD {global}=${masterWord} *:think");
+			await God($"@tel {global}=[config(master_room)]");
+			var thing = await Think($"create({TestIsolationHelpers.GenerateUniqueName("GkThing")})");
+			await God($"@set {thing}=!NO_COMMAND");
+			await God($"@tel {thing}={room}");
+			await SetAsync(thing, "CMD`TYPED", $"${typed}:@pemit %#=ran");
+			await SetAsync(thing, "PALETTE`RUN", $$"""{"label":"Run it again","line":"{{typed}}"}""");
+			await SetAsync(thing, "PALETTE`DUEL", """{"label":"Duel","line":"+duel <target>","when":["duel"]}""");
+			var player = await ClientAsync("GkPlayer", room, "Char 1");
+
+			await using var watch = await GmcpWatch.OpenAsync(this);
+			var connected = await watch.SentWhile(
+				() => Events.TriggerEventAsync(SharpEvents.PlayerConnect, player.DbRef, player.Number, "1", player.Handle.ToString()).AsTask(),
+				player.Handle);
+			await Assert.That(Frames(connected[player.Handle], "Char.Commands.List").Single()).IsTypeOf<JsonArray>();
+			var words = (Frames(connected[player.Handle], "Char.Commands.Words").Single() as JsonArray)!
+				.Select(word => word!.GetValue<string>()).ToList();
+			await Assert.That(words).Contains("look").And.Contains("think").And.Contains(masterWord)
+				.And.DoesNotContain("@shutdown").Because("the words are what the player may run, and the master room's commands");
+
+			var used = await watch.SentWhile(() => Run(player, typed), player.Handle);
+			var afterUse = Frames(used[player.Handle], "Char.Commands.List").Single() as JsonArray;
+			await Assert.That(afterUse!.Select(entry => entry!["line"]!.GetValue<string>())).Contains(typed)
+				.Because("typing a $-command pushes its object, whose entries then come first");
+			var again = await watch.SentWhile(() => Run(player, typed), player.Handle);
+			await Assert.That(Frames(again[player.Handle], "Char.Commands.List")).IsEmpty()
+				.Because("the same command again changes nothing on the stack");
+
+			var pushed = await watch.SentWhile(
+				() => Run(player, "@context/push me=duel,[json(object,target,json(string,Bob))],,Your rival waits."), player.Handle);
+			var duel = (Frames(pushed[player.Handle], "Char.Commands.List").Single() as JsonArray)!
+				.Single(entry => entry!["label"]!.GetValue<string>() == "Duel")!;
+			await Assert.That(duel["line"]!.GetValue<string>()).IsEqualTo("+duel Bob");
+			await Assert.That(duel["ready"]!.GetValue<bool>()).IsTrue();
+			await Assert.That(duel["urgent"]!.GetValue<bool>()).IsFalse();
+			await Assert.That(duel["info"]!.GetValue<string>()).IsEqualTo("Your rival waits.");
+
+			var dropped = await watch.SentWhile(() => Run(player, "@context/drop me=duel"), player.Handle);
+			await Assert.That((Frames(dropped[player.Handle], "Char.Commands.List").Single() as JsonArray)!
+				.Select(entry => entry!["label"]!.GetValue<string>())).DoesNotContain("Duel");
+
+			var asked = await watch.SentWhile(
+				() => Events.TriggerEventAsync(SharpEvents.SocketGmcp, player.DbRef, player.Handle.ToString(), "Char.Commands.Get",
+					string.Empty, player.Number).AsTask(),
+				player.Handle);
+			await Assert.That(Kit(asked[player.Handle]).Select(f => f.Module))
+				.IsEquivalentTo(new[] { "Char.Commands.List", "Char.Commands.Words" });
+
+			await God("+config gmcp/modules=Room Comm Items Char");
+			var off = await watch.SentWhile(() => Run(player, "@context/push me=duel"), player.Handle);
+			await Assert.That(Frames(off[player.Handle], "Char.Commands.List")).IsEmpty()
+				.Because("the modules setting turned Commands off");
+		}
+		finally
+		{
+			if (global.Length > 0) await God($"@nuke {global}");
+			await UninstallGmcpAsync();
+		}
+	}
+
+	private async Task SetAsync(string target, string attribute, string value)
+	{
+		var god = (await Mediator.Send(new SharpMUSH.Library.Queries.Database.GetObjectNodeQuery(new DBRef(1)))).Expect<AnySharpObject>();
+		var obj = (await Mediator.Send(new SharpMUSH.Library.Queries.Database.GetObjectNodeQuery(DBRef.Parse(target)))).Expect<AnySharpObject>();
+		var attributes = WebAppFactoryArg.Services.GetRequiredService<IAttributeService>();
+		(await attributes.SetAttributeAsync(god, obj, attribute, MString.Plain(value))).Expect<Success>();
+	}
+
+	#endregion
+
+	#region BeipMU
+
+	/// <summary>
+	/// gmcp-beip: a BeipMU connection gets each speaker's id riding on their lines and is told who an id is when it
+	/// asks; gmcp's vitals reach it as a stat pane; and dock-url opens a page docked on connect.
+	/// </summary>
+	[Test]
+	public async Task BeipClient_PortraitsStatsAndADockedPage()
+	{
+		try
+		{
+			await ApplyAsync("gmcp");
+			await ApplyAsync("gmcp-beip");
+			await God("+config gmcp-beip/dock-url=https://example.org/wiki");
+			var room = await Dig("BpRoom");
+			var beip = await ClientAsync("BpBeip", room, "WebView 1 Beip.Stats 1 Beip.Tilemap 1 Beip.Id 1 Client.Media 1");
+			var other = await ClientAsync("BpOther", room, "Room 1 Char 1");
+			var speaker = await ClientAsync("BpSpeaker", room);
+			await God($"&HP {beip.Number}=25");
+			await God($"&MAXHP {beip.Number}=40");
+			await God($"&IMAGE {speaker.Number}=https://example.org/wren.png");
+			await God($"@set {speaker.Number}/IMAGE=visual");
+
+			await using var watch = await GmcpWatch.OpenAsync(this);
+			var connected = await watch.SentWhile(async () =>
+			{
+				await Events.TriggerEventAsync(SharpEvents.PlayerConnect, beip.DbRef, beip.Number, "1", beip.Handle.ToString());
+				await Events.TriggerEventAsync(SharpEvents.PlayerConnect, other.DbRef, other.Number, "1", other.Handle.ToString());
+			}, beip.Handle, other.Handle);
+
+			await Assert.That(ConnectionService.Get(beip.Handle)!.Metadata.GetValueOrDefault(NotifyService.SpeakerGmcpMetadata))
+				.IsEqualTo("beip.line.id");
+			await Assert.That(ConnectionService.Get(other.Handle)!.Metadata.ContainsKey(NotifyService.SpeakerGmcpMetadata)).IsFalse()
+				.Because("a client that did not list Beip.Id is sent no ids");
+			var hp = Single(connected[beip.Handle], "Beip.Stats")["Character"]!["values"]!["00_Hp"]!;
+			await Assert.That(hp["prefix-length"]!.GetValue<int>()).IsEqualTo(3);
+			await Assert.That(hp["range"]!["value"]!.GetValue<int>()).IsEqualTo(25);
+			await Assert.That(hp["range"]!["max"]!.GetValue<int>()).IsEqualTo(40);
+			var dock = Single(connected[beip.Handle], "WebView.Open");
+			await Assert.That(dock["url"]!.GetValue<string>()).IsEqualTo("https://example.org/wiki");
+			await Assert.That(dock["dock"]!.GetValue<string>()).IsEqualTo("right");
+			await Assert.That(Frames(connected[other.Handle], "Beip.Stats")).IsEmpty();
+			await Assert.That(Frames(connected[other.Handle], "WebView.Open")).IsEmpty();
+
+			var changed = await watch.SentWhile(() => God($"&HP {beip.Number}=20"), beip.Handle);
+			await Assert.That(Single(changed[beip.Handle], "Beip.Stats")["Character"]!["values"]!["00_Hp"]!["range"]!["value"]!
+				.GetValue<int>()).IsEqualTo(20).Because("the pane follows gmcp's watched vitals");
+
+			// A tree attribute's maximum sits in its branch, and rows the settings dropped are emptied first.
+			await God("+config gmcp/vitals=STATS`HP STATS`MAXHP");
+			await God($"&STATS`HP {beip.Number}=7");
+			await God($"&STATS`MAXHP {beip.Number}=9");
+			var tree = await watch.SentWhile(
+				() => Events.TriggerEventAsync(SharpEvents.PlayerConnect, beip.DbRef, beip.Number, "1", beip.Handle.ToString()).AsTask(),
+				beip.Handle);
+			var panes = Frames(tree[beip.Handle], "Beip.Stats");
+			await Assert.That(panes.Count).IsEqualTo(2);
+			await Assert.That(panes[0]!["Character"]!.AsObject().ContainsKey("values")).IsTrue();
+			await Assert.That(panes[0]!["Character"]!["values"]).IsNull().Because("the rows changed, so the pane is emptied first");
+			var rows = panes[1]!["Character"]!["values"]!.AsObject();
+			await Assert.That(rows.Select(row => row.Key)).IsEquivalentTo(["00_Hp"]);
+			await Assert.That(rows["00_Hp"]!["range"]!["max"]!.GetValue<int>()).IsEqualTo(9);
+			var again = await watch.SentWhile(() => God($"&STATS`HP {beip.Number}=8"), beip.Handle);
+			await Assert.That(Frames(again[beip.Handle], "Beip.Stats").Count).IsEqualTo(1).Because("the same rows are not emptied again");
+
+			await God("+config gmcp/vitals=STATS`MAXHP");
+			var none = await watch.SentWhile(
+				() => Events.TriggerEventAsync(SharpEvents.PlayerConnect, beip.DbRef, beip.Number, "1", beip.Handle.ToString()).AsTask(),
+				beip.Handle);
+			var emptied = Frames(none[beip.Handle], "Beip.Stats");
+			await Assert.That(emptied.Count).IsEqualTo(1).Because("with no rows left, the pane is only emptied");
+			await Assert.That(emptied[0]!["Character"]!["values"]).IsNull();
+			await Assert.That(await Think($"lattr({beip.Number}/BEIP`ROWS`*)")).IsEmpty();
+			await God("+config gmcp/vitals=STATS`HP STATS`MAXHP");
+			await watch.SentWhile(
+				() => Events.TriggerEventAsync(SharpEvents.PlayerConnect, beip.DbRef, beip.Number, "1", beip.Handle.ToString()).AsTask(),
+				beip.Handle);
+
+			await Events.TriggerEventAsync(SharpEvents.PlayerDisconnect, beip.DbRef, beip.Number, "0", "0", "quit",
+				"127.0.0.1", beip.Handle.ToString(), "1", "0", "0/0/0");
+			await WebAppFactoryArg.QueueBarrierAsync();
+			await Assert.That(await Think($"lattr({beip.Number}/BEIP`ROWS`*)")).IsEmpty()
+				.Because("what a connection was sent goes when it closes");
+
+			var objid = await Think($"objid({speaker.Number})");
+			var asked = await watch.SentWhile(
+				() => Events.TriggerEventAsync(SharpEvents.SocketGmcp, beip.DbRef, beip.Handle.ToString(), "beip.id.request",
+					$"\"{objid}\"", beip.Number).AsTask(),
+				beip.Handle);
+			var entry = Single(asked[beip.Handle], "beip.ids")[objid]!;
+			await Assert.That(entry["url"]!.GetValue<string>()).IsEqualTo("https://example.org/wren.png");
+			await Assert.That(entry["hover-text"]!.GetValue<string>()).IsEqualTo(speaker.Name);
+
+			await God($"&IMAGE {speaker.Number}");
+			var bare = await watch.SentWhile(
+				() => Events.TriggerEventAsync(SharpEvents.SocketGmcp, beip.DbRef, beip.Handle.ToString(), "beip.id.request",
+					$"\"{objid}\"", beip.Number).AsTask(),
+				beip.Handle);
+			await Assert.That(Single(bare[beip.Handle], "beip.ids")[objid]!.AsObject().ContainsKey("url")).IsFalse()
+				.Because("someone without a portrait is sent their name alone");
+		}
+		finally
+		{
+			await God("+config gmcp/vitals=HP MAXHP MP MAXMP");
+			await UninstallAsync("gmcp-beip");
+			await UninstallGmcpAsync();
+		}
+	}
+
+	/// <summary>The oob() help's editor example: opening Mudlet's editor marks the connection, and saving sets NOTES.</summary>
+	[Test]
+	public async Task MudletEditor_OpeningMarksTheConnection_AndSavingSetsTheAttribute()
+	{
+		var room = await Dig("EdRoom");
+		var player = await ClientAsync("EdPlayer", room, "IRE.Composer 1 Char 1");
+		await God($"&NOTES {player.Number}=Old notes");
+		await God($"&SOCKET`GMCP`NOTES #9=@assert strmatch(%<package>,IRE.Composer.SetBuffer); &NOTES %<player>=[json_query(%<message>,unescape)]");
+		try
+		{
+			await using var watch = await GmcpWatch.OpenAsync(this);
+			var opened = await watch.SentWhile(() => God($"think oob({player.Number}, IRE.Composer.Edit, json(object, title, json(string, Notes), text, json(string, v(notes))), supported)"), player.Handle);
+			await Assert.That(Single(opened[player.Handle], "IRE.Composer.Edit")["title"]!.GetValue<string>()).IsEqualTo("Notes");
+			await Assert.That(ConnectionService.Get(player.Handle)!.Metadata.GetValueOrDefault(MudletComposer.MetadataKey)).IsEqualTo("open");
+
+			await Events.TriggerEventAsync(SharpEvents.SocketGmcp, player.DbRef, player.Handle.ToString(), "IRE.Composer.SetBuffer",
+				"\"New [notes], 100%\"", player.Number);
+			await WebAppFactoryArg.QueueBarrierAsync();
+			await Assert.That(await Think($"get({player.Number}/NOTES)")).IsEqualTo("New [notes], 100%")
+				.Because("the saved text is stored as it was typed, never evaluated");
+		}
+		finally
+		{
+			await God("&SOCKET`GMCP`NOTES #9");
+		}
+	}
+
+	/// <summary>+edit: Mudlet's editor on an attribute, read and written with the player's own rights.</summary>
+	[Test]
+	public async Task PlusEdit_OpensAsThePlayer_AndSavesWhatTheyWroteWithTheirOwnRights()
+	{
+		try
+		{
+			await ApplyAsync("gmcp");
+			await ApplyAsync("gmcp-mudlet");
+			var room = await Dig("PeRoom");
+			var writer = await ClientAsync("PeWriter", room, "IRE.Composer 1 Char 1");
+			var plain = await ClientAsync("PePlain", room, "Char 1");
+			var other = await ClientAsync("PeOther", room);
+			await God($"&NOTES {writer.Number}=Old notes");
+			await God($"&SECRET {other.Number}=Not yours");
+
+			await using var watch = await GmcpWatch.OpenAsync(this);
+			var told = string.Empty;
+			var opened = await watch.SentWhile(async () => told = await As(writer, "+edit me/notes"), writer.Handle);
+			var edit = Single(opened[writer.Handle], "IRE.Composer.Edit");
+			await Assert.That(edit["title"]!.GetValue<string>()).IsEqualTo($"{writer.Name}/NOTES");
+			await Assert.That(edit["text"]!.GetValue<string>()).IsEqualTo("Old notes");
+			await Assert.That(told).Contains("is open in Mudlet's editor");
+
+			await Events.TriggerEventAsync(SharpEvents.SocketGmcp, writer.DbRef, writer.Handle.ToString(), "IRE.Composer.SetBuffer",
+				"\"New [notes], 100%\"", writer.Number);
+			// The handler queues the save on the editor, so the queue settles twice.
+			await WebAppFactoryArg.QueueBarrierAsync();
+			await WebAppFactoryArg.QueueBarrierAsync();
+			await WebAppFactoryArg.QueueBarrierAsync();
+			await Assert.That(await Think($"get({writer.Number}/NOTES)")).IsEqualTo("New [notes], 100%")
+				.Because("the saved text is stored as it was typed, never evaluated");
+			await Assert.That(await Think($"lattr({writer.Number}/MUDLET`EDIT`*)")).IsEmpty()
+				.Because("a save closes what +edit opened");
+
+			await Assert.That(await As(writer, $"+edit {other.Number}/secret")).Contains("Permission denied")
+				.Because("+edit reads as the player, who cannot read another player's attribute");
+			await Assert.That(await As(plain, "+edit me/notes")).Contains("None of your connections has Mudlet's editor");
+
+			// A save is written as the player too: one aimed at something they may not set changes nothing.
+			await God($"&MUDLET`EDIT`{writer.Handle} {writer.Number}={other.Number}/SECRET");
+			var refused = await AsWhile(writer, () => Events.TriggerEventAsync(SharpEvents.SocketGmcp, writer.DbRef,
+				writer.Handle.ToString(), "IRE.Composer.SetBuffer", "\"Mine now\"", writer.Number).AsTask());
+			await Assert.That(refused).Contains("Not saved");
+			await Assert.That(await Think($"get({other.Number}/SECRET)")).IsEqualTo("Not yours");
+
+			// One editor at a time on a connection: a second +edit leaves the first where it is.
+			await As(writer, "+edit me/notes");
+			await Assert.That(await As(writer, "+edit me/desc")).Contains($"{writer.Name}/NOTES is still open in Mudlet's editor");
+			await Assert.That(await Think($"get({writer.Number}/MUDLET`EDIT`{writer.Handle})")).EndsWith("/NOTES");
+
+			// Closing the editor without saving lets go of what it opened, and +edit opens again.
+			await Events.TriggerEventAsync(SharpEvents.SocketEditor, writer.DbRef, writer.Handle.ToString(), "cancelled", writer.Number);
+			await WebAppFactoryArg.QueueBarrierAsync();
+			await WebAppFactoryArg.QueueBarrierAsync();
+			await Assert.That(await Think($"lattr({writer.Number}/MUDLET`EDIT`*)")).IsEmpty();
+			await Assert.That(await As(writer, "+edit me/notes")).Contains("is open in Mudlet's editor");
+
+			// An empty save stores an empty value; it never stores an error.
+			await Events.TriggerEventAsync(SharpEvents.SocketGmcp, writer.DbRef, writer.Handle.ToString(), "IRE.Composer.SetBuffer",
+				string.Empty, writer.Number);
+			await WebAppFactoryArg.QueueBarrierAsync();
+			await WebAppFactoryArg.QueueBarrierAsync();
+			await WebAppFactoryArg.QueueBarrierAsync();
+			await Assert.That(await Think($"strlen(get({writer.Number}/NOTES))")).IsEqualTo("0");
+
+			// +edit/cancel lets go of an editor closed from its title bar, which tells the game nothing.
+			await As(writer, "+edit me/notes");
+			await Assert.That(await As(writer, "+edit/cancel")).Contains($"{writer.Name}/NOTES is no longer open");
+			await Assert.That(await Think($"lattr({writer.Number}/MUDLET`EDIT`*)")).IsEmpty();
+			await Assert.That(await As(writer, "+edit/cancel")).Contains("Nothing is open in Mudlet's editor");
+
+			// A connection that closes takes what +edit had open on it.
+			await As(writer, "+edit me/notes");
+			await Events.TriggerEventAsync(SharpEvents.PlayerDisconnect, writer.DbRef, writer.Number, "0", "0", "quit",
+				"127.0.0.1", writer.Handle.ToString(), "1", "0", "0/0/0");
+			await WebAppFactoryArg.QueueBarrierAsync();
+			await WebAppFactoryArg.QueueBarrierAsync();
+			await Assert.That(await Think($"lattr({writer.Number}/MUDLET`EDIT`*)")).IsEmpty();
+		}
+		finally
+		{
+			await UninstallAsync("gmcp-mudlet");
+			await UninstallGmcpAsync();
+		}
+	}
+
+	/// <summary>What <paramref name="who"/> was told while <paramref name="action"/> ran and the queue settled.</summary>
+	private async Task<string> AsWhile(Client who, Func<Task> action)
+	{
+		var before = Notifications.CountFor(who.DbRef);
+		await action();
+		await WebAppFactoryArg.QueueBarrierAsync();
+		await WebAppFactoryArg.QueueBarrierAsync();
+		return string.Join("\n", Notifications.For(who.DbRef).Skip(before));
 	}
 
 	#endregion

@@ -72,6 +72,8 @@ public static partial class ErrorMessages
 		public const string AttrValueTooLong = "#-1 ATTRIBUTE VALUE TOO LONG";
 		/// <summary>A new attribute that would take its object past <c>max_attrs_per_obj</c>.</summary>
 		public const string TooManyAttributes = "#-1 TOO MANY ATTRIBUTES";
+		/// <summary><c>cmdmenu()</c> given more choices than a menu carries.</summary>
+		public const string TooManyChoices = "#-1 TOO MANY CHOICES";
 
 		public const string InvalidArgument = "#-1 INVALID ARGUMENT";
 		public const string Integer = "#-1 ARGUMENT MUST BE INTEGER";
@@ -832,6 +834,8 @@ public static partial class ErrorMessages
 		public const string OutputPrefixSet = "OUTPUTPREFIX set.";
 		public const string OutputSuffixSet = "OUTPUTSUFFIX set.";
 		public const string OutputPrefixCleared = "OUTPUTPREFIX cleared.";
+		public const string SpeakerGmcpSet = "SPEAKERGMCP set.";
+		public const string SpeakerGmcpCleared = "SPEAKERGMCP cleared.";
 		public const string OutputSuffixCleared = "OUTPUTSUFFIX cleared.";
 
 		// --- Movement messages aligned with PennMUSH src/move.c ---

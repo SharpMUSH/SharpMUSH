@@ -718,6 +718,11 @@ public static class SocketOptions
 			Row("OUTPUTSUFFIX", suffix);
 		}
 
+		if (connection.Metadata.TryGetValue(NotifyService.SpeakerGmcpMetadata, out var speakerGmcp))
+		{
+			Row("Speaker GMCP", speakerGmcp);
+		}
+
 		Row("Pueblo", YesNo(connection.Metadata.GetValueOrDefault(PuebloKey) == "1"));
 		// Whether the client answered telnet negotiation, not which port it arrived on — the same
 		// CONN_TELNET terminfo() reports, so the two cannot disagree about a raw socket.
@@ -821,6 +826,12 @@ public static class SocketOptions
 				return SetOrClear("OutputPrefix", value,
 					nameof(ErrorMessages.Notifications.OutputPrefixSet),
 					nameof(ErrorMessages.Notifications.OutputPrefixCleared));
+
+			// Not a PennMUSH option: the GMCP package sent before each line someone spoke (NotifyService.SpeakerGmcpMetadata).
+			case "SPEAKERGMCP":
+				return SetOrClear(NotifyService.SpeakerGmcpMetadata, value.Trim(),
+					nameof(ErrorMessages.Notifications.SpeakerGmcpSet),
+					nameof(ErrorMessages.Notifications.SpeakerGmcpCleared));
 
 			case "OUTPUTSUFFIX":
 				return SetOrClear("OutputSuffix", value,

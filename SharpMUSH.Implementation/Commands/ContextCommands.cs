@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
 using SharpMUSH.Implementation.Common;
 using SharpMUSH.Library.Attributes;
+using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Extensions;
@@ -51,15 +52,24 @@ public partial class Commands
 		SharpPlayer player, string text)
 		=> ContextPush.Parse(text) switch
 		{
-			ContextPush push => Pushed(parser, player, push),
+			ContextPush push => await PushedAsync(parser, player, push),
 			Error<string> error => await ContextError(executor, error.Value)
 		};
 
-	private static Option<CallState> Pushed(IMUSHCodeParser parser, SharpPlayer player, ContextPush push)
+	private async ValueTask<Option<CallState>> PushedAsync(IMUSHCodeParser parser, SharpPlayer player, ContextPush push)
 	{
 		parser.ServiceProvider.GetRequiredService<IContextStack>()
 			.Push(player.Object.DBRef, push.Name, push.Values, push.Lifetime, push.Info);
+		await ContextChangedAsync(player, "push", push.Name);
 		return CallState.Empty;
+	}
+
+	/// <summary>Raises <c>PLAYER`CONTEXT</c> for a connected player, so their client can be sent the new list.</summary>
+	private async ValueTask ContextChangedAsync(SharpPlayer player, string cause, string name)
+	{
+		if (!await ConnectionService.IsConnected(player)) return;
+		await EventService.TriggerEventAsync(SharpEvents.PlayerContext, player.Object.DBRef,
+			player.Object.DBRef.ToString(), cause, name.Trim());
 	}
 
 	private async ValueTask<Option<CallState>> ContextDropAsync(IMUSHCodeParser parser, AnySharpObject executor,
@@ -67,6 +77,7 @@ public partial class Commands
 	{
 		if (!ContextPush.IsValidName(name.Trim())) return await ContextError(executor, ContextPush.InvalidName);
 		var dropped = parser.ServiceProvider.GetRequiredService<IContextStack>().Drop(player.Object.DBRef, name);
+		if (dropped) await ContextChangedAsync(player, "drop", name);
 		return new CallState(dropped ? "1" : "0");
 	}
 

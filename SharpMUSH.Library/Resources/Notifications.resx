@@ -614,6 +614,12 @@
   <data name="OutputSuffixSet" xml:space="preserve">
     <value>OUTPUTSUFFIX set.</value>
   </data>
+  <data name="SpeakerGmcpSet" xml:space="preserve">
+    <value>SPEAKERGMCP set.</value>
+  </data>
+  <data name="SpeakerGmcpCleared" xml:space="preserve">
+    <value>SPEAKERGMCP cleared.</value>
+  </data>
   <data name="OutputPrefixCleared" xml:space="preserve">
     <value>OUTPUTPREFIX cleared.</value>
   </data>

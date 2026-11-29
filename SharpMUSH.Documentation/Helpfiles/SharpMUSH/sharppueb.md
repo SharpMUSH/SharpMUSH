@@ -43,8 +43,9 @@ HTML Functions are used to output HTML tags to HTML capable users: Pueblo and MX
 
 |                    |                    |                    |                    |
 |--------------------|--------------------|--------------------|--------------------|
-| [CMDLINK()]        | [ENDTAG()]         | [HTML()]           | [TAG()]            |
-| [TAGWRAP()]        | [WSHTML()]         | [WSJSON()]         |                    |
+| [CMDLINK()]        | [CMDMENU()]        | [ENDTAG()]         | [HTML()]           |
+| [LCMDMENU()]       | [TAG()]            | [TAGWRAP()]        | [WSHTML()]         |
+| [WSJSON()]         |                    |                    |                    |
 
 Things a client may have that are not tags (a sound, a picture, a pane, a screen to clear) are written once and rendered by each client in its own way. See [MEDIA FUNCTIONS].
 
@@ -117,7 +118,54 @@ All of *<string>* is the link, spaces included. To line a link up in a column, p
 ```
 
 ::: seealso
+- [CMDMENU()]
 - [TAGWRAP()]
+- [HTML FUNCTIONS]
+:::
+
+# cmdmenu()
+
+`cmdmenu(<string>, <command>[, <label>, <command>, <label>...])`
+
+Outputs *<string>* as a menu of commands, each command followed by its label. A command with an empty label, or none at the end, is shown as itself. The web portal shows each choice's command as its tooltip. [lcmdmenu()] takes the commands and labels as two lists instead.
+
+MXP clients such as Mudlet and MUSHclient run the first command on a click and list them all on a right-click. The web portal lists them all on a click, and runs a menu of one command at once. Pueblo clients, which have no menus, get a link to the first command, as [cmdlink()] makes. Every other client gets *<string>* alone.
+
+cmdmenu() is open to everyone, as cmdlink() is: a choice runs as whoever clicks it, as if they typed it. Empty commands are left out, and with none left cmdmenu() returns *<string>*. A command containing a control character is `#-1 INVALID ARGUMENT`, and more than 20 commands is `#-1 TOO MANY CHOICES`.
+
+### Example
+```sharp
+> think cmdmenu(Wren,look Wren,Look,+finger Wren,Finger)
+Wren
+```
+
+Output: `Wren`. A Mudlet player clicks it to look at Wren, or right-clicks it to choose Look or Finger.
+
+::: seealso
+- [LCMDMENU()]
+- [CMDLINK()]
+- [HTML FUNCTIONS]
+:::
+
+# lcmdmenu()
+
+`lcmdmenu(<string>, <commands>[, <labels>[, <hint>]])`
+
+Outputs *<string>* as a menu, as [cmdmenu()] does, from two lists separated by `|`: *<labels>* has one label at each command's place. A command with no label is shown as itself. *<hint>*, when given, is shown as a tooltip.
+
+A command cannot contain `|`, since that separates them. Empty commands are left out, a control character is `#-1 INVALID ARGUMENT`, and more than 20 commands is `#-1 TOO MANY CHOICES`.
+
+### Example
+```sharp
+> think lcmdmenu(Wren,look Wren|+finger Wren,Look|Finger,Wren of the Marsh)
+Wren
+```
+
+Output: `Wren`, with the tooltip "Wren of the Marsh". A Mudlet player right-clicks it to choose Look or Finger.
+
+::: seealso
+- [CMDMENU()]
+- [CMDLINK()]
 - [HTML FUNCTIONS]
 :::
 

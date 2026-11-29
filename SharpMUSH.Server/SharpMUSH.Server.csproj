@@ -346,6 +346,10 @@
       <Link>BundledPackages\gmcp-mudlet.README.md</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.gmcp-mudlet.README.md</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\gmcp-beip\README.md">
+      <Link>BundledPackages\gmcp-beip.README.md</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.gmcp-beip.README.md</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="..\examples\packages\alts\README.md">
       <Link>BundledPackages\alts.README.md</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.alts.README.md</LogicalName>
@@ -881,6 +885,18 @@
     <EmbeddedResource Include="..\examples\packages\gmcp-mudlet-config\package.yaml">
       <Link>BundledPackages\gmcp-mudlet-config.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.gmcp-mudlet-config.package.yaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\gmcp-beip\package.yaml">
+      <Link>BundledPackages\gmcp-beip.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.gmcp-beip.package.yaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\gmcp-beip-help\package.yaml">
+      <Link>BundledPackages\gmcp-beip-help.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.gmcp-beip-help.package.yaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\gmcp-beip-config\package.yaml">
+      <Link>BundledPackages\gmcp-beip-config.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.gmcp-beip-config.package.yaml</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="..\examples\packages\alts\package.yaml">
       <Link>BundledPackages\alts.package.yaml</Link>

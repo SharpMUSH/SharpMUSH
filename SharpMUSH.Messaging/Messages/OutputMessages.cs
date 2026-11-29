@@ -69,6 +69,16 @@ public record MarkupOutputMessage(long Handle, string Markup) : IHandleMessage
 	/// those in a view of their own can keep it out of the main output. <see cref="CommOutput.None"/> for any other line.
 	/// </summary>
 	public CommOutput Comm { get; init; }
+
+	/// <summary>
+	/// A GMCP package to send the connection just before the line, with <see cref="LineGmcpJson"/> as its body, so a
+	/// client reads it as being about this line (BeipMU's <c>Beip.Line.Id</c>, the speaker for an avatar). Null for
+	/// none; a connection that does not speak GMCP is sent only the line.
+	/// </summary>
+	public string? LineGmcpPackage { get; init; }
+
+	/// <summary>The body of <see cref="LineGmcpPackage"/>, as JSON.</summary>
+	public string? LineGmcpJson { get; init; }
 }
 
 /// <summary>What kind of conversation a line of output belongs to, for a client that files them apart.</summary>
