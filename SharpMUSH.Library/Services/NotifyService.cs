@@ -376,14 +376,14 @@ public class NotifyService(
 		if (!await bound.MoveNextAsync()) return;
 		var outgoing = await PrepareRecipient(Prepare(delivered), who, sender, type);
 		var perceptions = new Dictionary<DBRef, bool> { [who] = true };
+		var speaker = prompt ? null : await SpeakerAsync(sender, type, context?.Comm ?? CommOutput.None);
 		await using var batch = OutputBatch.Begin();
 		do
 		{
 			var conn = bound.Current;
 			if (!await CanReceiveBound(conn.Handle, who, sender, perceptions)) continue;
 			if (prompt) await PublishMarkupPrompt(conn.Handle, outgoing);
-			else await PublishMarkup(conn.Handle, outgoing, comm: context?.Comm ?? CommOutput.None,
-				speaker: await SpeakerAsync(sender, type, context?.Comm ?? CommOutput.None));
+			else await PublishMarkup(conn.Handle, outgoing, comm: context?.Comm ?? CommOutput.None, speaker: speaker);
 		}
 		while (await bound.MoveNextAsync());
 	}
