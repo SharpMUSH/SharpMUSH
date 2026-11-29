@@ -1029,7 +1029,7 @@
     box-sizing: content-box;
     height: 1.25em;
     line-height: 1.25em;
-    padding: 2px var(--space-5) 0;
+    padding: var(--space-1) var(--space-5) 0;
     color: var(--text-dim);
     font-size: var(--text-xs);
     overflow: hidden;
