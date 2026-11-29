@@ -175,12 +175,10 @@ objects:
         Who in the room is typing.
       SEE: |-
         Cross-references. One leaf per topic; subtopics come from the tree, not from here.
-      SEE`TYPING: |-
-        typing clients
       SEE`TYPING`CLIENTS: |-
         typing|gmcp
       HELP`TYPING: |-
-        While you type a line on the portal's Play page, the others in your room see that you are typing, and you see when they are. It stops when you send the line, clear it, or stop typing for a few seconds.
+        While you type a line on the portal's Play page, the others in your room see that you are typing, and you see when they are. It stops when you send the line, clear it, or stop typing for 10 seconds. In a scene, the others writing in it see you typing even when you are in another room.
 
         You choose for yourself, on the portal's **Game preferences** page:
 
@@ -195,13 +193,13 @@ objects:
       HELP`TYPING`CLIENTS: |-
         A MUD client takes part over GMCP. While its player types, it sends
 
-        `Client.Typing {"is":true,"since":1764371000000}`
+        `Client.Typing %{"is":true,"since":1764371000000%}`
 
-        when typing starts, and again every 10 seconds while it goes on. `since` is when typing started, in milliseconds since 1970 UTC. It sends `Client.Typing {"is":false}` when the line is sent, when the input is cleared, and after about 10 seconds without a keystroke.
+        when typing starts, and again every 10 seconds while it goes on. `since` is when typing started, in milliseconds since 1970 UTC. It sends `Client.Typing %{"is":false%}` when the line is sent, when the input is cleared, and after about 10 seconds without a keystroke.
 
         It is sent `Client.Typing.Local`, a list with one entry for each connection that started or stopped:
 
-        `[{"name":"Wren","id":"#12:1764000000","session":"3f9c0a1e7b2d4c55","is":true,"since":1764371000000,"ttl":30}]`
+        `%[%{"name":"Wren","id":"#12:1764000000","session":"3f9c0a1e7b2d4c55","is":true,"since":1764371000000,"ttl":30%}%]`
 
         - `session` stands for one connection. Show a player while any of their sessions is typing.
         - `ttl` is how many seconds to keep showing them without hearing again.
