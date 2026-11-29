@@ -1,6 +1,7 @@
 using System.Text.Json;
 using SharpMUSH.Client.Services;
 using SharpMUSH.Client.Services.Typing;
+using SharpMUSH.Library.API;
 
 namespace SharpMUSH.Tests.BUnit.Services;
 
@@ -321,5 +322,23 @@ public class TypingRosterTests
 		Local(store, Entry("#12:1", "Wren", "a", true));
 		roster.Clear();
 		await Assert.That(roster.Local).IsEmpty();
+	}
+}
+
+public class TypingPreferencesTests
+{
+	private static PreferenceGroupResponse Group(JsonElement? show) =>
+		new(TypingPreferences.Group, "typing", "account", "Typing indicator", string.Empty, null,
+			show is null ? [] : [new PreferenceResponse(TypingPreferences.Show, "boolean", "See when others are typing", string.Empty, show,
+				JsonSerializer.SerializeToElement(true), true, [], null, null, null)], null);
+
+	[Test]
+	public async Task SeeingTypingIsOnUnlessSetOff()
+	{
+		await Assert.That(TypingPreferences.Shown(Group(null))).IsTrue();
+		await Assert.That(TypingPreferences.Shown(Group(JsonSerializer.SerializeToElement(true)))).IsTrue();
+		await Assert.That(TypingPreferences.Shown(Group(JsonSerializer.SerializeToElement(false)))).IsFalse();
+		await Assert.That(TypingPreferences.Shown(Group(JsonSerializer.SerializeToElement(0)))).IsFalse();
+		await Assert.That(TypingPreferences.Shown(Group(JsonSerializer.SerializeToElement("0")))).IsFalse();
 	}
 }

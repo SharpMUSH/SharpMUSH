@@ -13,6 +13,7 @@ using SharpMUSH.Client.Models.Widgets;
 using SharpMUSH.Client.Services;
 using SharpMUSH.Client.Services.Typing;
 using SharpMUSH.Client.Widgets;
+using SharpMUSH.Library.API;
 using SharpMUSH.Library.Authorization;
 using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Models.Portal.Applications;
@@ -352,6 +353,7 @@ public partial class Play
 		await Shortcuts.LoadAsync();
 		_scenesOn = await ServerInfo.HasFeatureAsync(GameFeatures.Scenes);
 		_ = CheckRoomCopiesAsync();
+		_ = CheckTypingShownAsync();
 		await ResolveRosterAsync();
 		await LoadAsideAsync();
 	}
@@ -367,6 +369,26 @@ public partial class Play
 		if (!_scenesOn || !AccountAuth.IsLoggedIn || ServiceProvider.GetService<GameCommandService>() is not { } commands) return;
 		if (await commands.TakesCommandAsync("+scene/create/copy x", "CMD`ROOMS`CREATE") != true) return;
 		_canCopyRoom = true;
+		await InvokeAsync(StateHasChanged);
+	}
+
+	/// <summary>
+	/// Whether the player sees others typing, so the inputs keep an empty line for it. Assumed until the account's
+	/// "See when others are typing" is read; a guest keeps it, and an account on a game without the typing package's
+	/// preferences does not.
+	/// </summary>
+	private bool _seesTyping = true;
+
+	private async Task CheckTypingShownAsync()
+	{
+		if (!AccountAuth.IsLoggedIn || ServiceProvider.GetService<PreferencesService>() is not { } preferences) return;
+		var shown = await preferences.GroupAsync(TypingPreferences.Group) switch
+		{
+			PreferenceGroupResponse group => TypingPreferences.Shown(group),
+			_ => false
+		};
+		if (shown == _seesTyping) return;
+		_seesTyping = shown;
 		await InvokeAsync(StateHasChanged);
 	}
 

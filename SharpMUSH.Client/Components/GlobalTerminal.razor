@@ -116,7 +116,8 @@
         </div>
         @* The input box's height limit is set on its row, not the box: Blazor rewrites the box's style attribute
            whole, which would drop the height fitInput gave it. *@
-        @if (!string.IsNullOrEmpty(TypingText))
+        @* Kept empty while the player sees typing, so a typer coming and going never moves the input or the scroll. *@
+        @if (ReservesTypingLine || !string.IsNullOrEmpty(TypingText))
         {
             <div class="sharp-terminal-typing">@TypingText</div>
         }
@@ -189,6 +190,9 @@
 
     /// <summary>Who else is typing, as one line over the input box, such as "Wren is typing…"; nothing shows when empty.</summary>
     [Parameter] public string? TypingText { get; set; }
+
+    /// <summary>Keeps the line's height while it is empty, so <see cref="TypingText"/> coming and going moves nothing.</summary>
+    [Parameter] public bool ReservesTypingLine { get; set; }
 
     /// <summary>Whether the status, character and Connect/Disconnect row shows. The /play terminal sets
     /// this false because its card header carries them, through <see cref="ConnectAsync"/> and

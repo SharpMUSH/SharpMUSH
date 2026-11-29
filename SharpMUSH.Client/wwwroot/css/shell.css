@@ -1023,8 +1023,12 @@
     border-top: 1px solid var(--border-soft);
 }
 
-/* Who else is typing: one quiet line over the input box, on the input's own surface. */
+/* Who else is typing: one quiet line over the input box, on the input's own surface. Its height is fixed, so the
+   line appearing or going never moves the input or the scroll. */
 .sharp-terminal-typing {
+    box-sizing: content-box;
+    height: 1.5em;
+    line-height: 1.5em;
     padding: var(--space-1) var(--space-5) 0;
     background: var(--surface);
     border-top: 1px solid var(--border-soft);

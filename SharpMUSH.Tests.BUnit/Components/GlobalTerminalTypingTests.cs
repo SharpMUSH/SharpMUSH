@@ -65,6 +65,21 @@ public class GlobalTerminalTypingTests : BunitContext
 		cut.WaitForAssertion(() => Typing(terminal).SequenceEqual([true, false]).ShouldBeTrue());
 	}
 
+	[Test]
+	public async Task The_typing_line_keeps_its_place_only_for_a_player_who_sees_typing()
+	{
+		var terminal = Substitute.For<ITerminalService>();
+		terminal.IsConnected.Returns(true);
+		terminal.Lines.Returns([]);
+
+		var sees = Render<GlobalTerminal>(p => p.Add(g => g.Terminal, terminal).Add(g => g.ReservesTypingLine, true));
+		await Assert.That(sees.FindAll(".sharp-terminal-typing")).Count().IsEqualTo(1)
+			.Because("an empty line is kept, so a typer showing up moves nothing");
+
+		var doesNot = Render<GlobalTerminal>(p => p.Add(g => g.Terminal, terminal).Add(g => g.ReservesTypingLine, false));
+		await Assert.That(doesNot.FindAll(".sharp-terminal-typing")).IsEmpty();
+	}
+
 	private static List<bool> Typing(ITerminalService terminal) =>
 	[
 		.. terminal.ReceivedCalls()
