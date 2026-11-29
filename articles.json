@@ -7130,6 +7130,12 @@
         "lookup": "oob examples",
         "heading": "Examples",
         "aliases": []
+      },
+      {
+        "id": "editor",
+        "lookup": "oob editor",
+        "heading": "Mudlet\u0027s editor",
+        "aliases": []
       }
     ],
     "file": "oob-function.md"
@@ -7541,6 +7547,12 @@
         "id": "roles",
         "lookup": "player events roles",
         "heading": "Roles",
+        "aliases": []
+      },
+      {
+        "id": "context",
+        "lookup": "player events context",
+        "heading": "Context",
         "aliases": []
       }
     ],
@@ -15857,6 +15869,22 @@
     "file": "sharppueb.md"
   },
   {
+    "id": "legacy:cmdmenu()",
+    "lookup": "cmdmenu()",
+    "title": "cmdmenu()",
+    "aliases": [],
+    "sections": [],
+    "file": "sharppueb.md"
+  },
+  {
+    "id": "legacy:lcmdmenu()",
+    "lookup": "lcmdmenu()",
+    "title": "lcmdmenu()",
+    "aliases": [],
+    "sections": [],
+    "file": "sharppueb.md"
+  },
+  {
     "id": "legacy:Media Functions",
     "lookup": "Media Functions",
     "title": "Media Functions",
@@ -16559,6 +16587,12 @@
         "id": "client-reports",
         "lookup": "socket events client reports",
         "heading": "Client reports",
+        "aliases": []
+      },
+      {
+        "id": "editor",
+        "lookup": "socket events editor",
+        "heading": "Editor",
         "aliases": []
       }
     ],
