@@ -834,6 +834,8 @@ public static partial class ErrorMessages
 		public const string OutputPrefixSet = "OUTPUTPREFIX set.";
 		public const string OutputSuffixSet = "OUTPUTSUFFIX set.";
 		public const string OutputPrefixCleared = "OUTPUTPREFIX cleared.";
+		public const string SpeakerGmcpSet = "SPEAKERGMCP set.";
+		public const string SpeakerGmcpCleared = "SPEAKERGMCP cleared.";
 		public const string OutputSuffixCleared = "OUTPUTSUFFIX cleared.";
 
 		// --- Movement messages aligned with PennMUSH src/move.c ---

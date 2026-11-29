@@ -66,6 +66,9 @@ requires_server: ">=0.1"
 # made at run time because their names come from the settings; uninstalling runs no softcode, so each handler
 # checks that the package is still there when it runs, and if not removes itself and stops the watch as above.
 #
+# Char add-ons: FUN`GMCP`CHAR`SEND also calls each HOOK`GMCP`CHAR`<NAME> on the event handler with where, who and
+# which (name, vitals, status), so a client's own stats package follows the same settings and watches.
+#
 # Commands: Char.Commands.List is context(): the commands the player's context stack puts first, in the order the
 # command palette shows them, sent when they connect and whenever the stack changes (PLAYER`CONTEXT). A client
 # shows them as buttons; an entry that is not ready has a slot the player still fills, so a client puts its line on
@@ -272,8 +275,11 @@ objects:
       FUN`GMCP`CHAR`STATUS: |-
         u(me/FUN`GMCP`CHAR`FIELDS,%0,u(me/FUN`GMCP`SETTING,STATUS),u(me/FUN`GMCP`NAMES,%0))
       # %0 where to send (a player or a descriptor), %1 the player, %2 which: any of name, vitals and status.
+      # An add-on that sends a client's own shape of the same stats (gmcp-beip's Beip.Stats) puts a HOOK`GMCP`CHAR`<NAME>
+      # on the event handler: each is called with the same %0, %1 and %2 whenever Char is sent, on connect and on
+      # every change, so it needs no watches of its own.
       FUN`GMCP`CHAR`SEND: |-
-        if(u(me/FUN`GMCP`ON,Char),if(member(%2,name),null(oob(%0,Char.Name,u(me/FUN`GMCP`NAMES,%1),supported)))[if(member(%2,vitals),null(oob(%0,Char.Vitals,u(me/FUN`GMCP`CHAR`VITALS,%1),supported)))][if(member(%2,status),null(oob(%0,Char.Status,u(me/FUN`GMCP`CHAR`STATUS,%1),supported)))])
+        if(u(me/FUN`GMCP`ON,Char),if(member(%2,name),null(oob(%0,Char.Name,u(me/FUN`GMCP`NAMES,%1),supported)))[if(member(%2,vitals),null(oob(%0,Char.Vitals,u(me/FUN`GMCP`CHAR`VITALS,%1),supported)))][if(member(%2,status),null(oob(%0,Char.Status,u(me/FUN`GMCP`CHAR`STATUS,%1),supported)))][null(iter(lattr(me/HOOK`GMCP`CHAR`*),u(me/%i0,%0,%1,%2)))])
       # %0 an attribute: which packages it is in, as FUN`GMCP`CHAR`SEND takes them.
       FUN`GMCP`CHAR`CHANGED: |-
         trim(if(match(u(me/FUN`GMCP`SETTING,VITALS),%0),vitals) [if(match(u(me/FUN`GMCP`SETTING,STATUS),%0),status)])

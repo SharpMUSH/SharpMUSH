@@ -609,6 +609,21 @@ packages:
     package: gmcp-mudlet-config
     version: 1.0.1
     description: Registers the gmcp-mudlet settings with +config (requires gmcp-mudlet and plus-config)
+  - path: gmcp-beip/
+    name: GMCP for BeipMU
+    package: gmcp-beip
+    version: 1.0.0
+    description: A gmcp add-on for BeipMU — the speaker's portrait beside each line they speak (Beip.Line.Id and Beip.Ids), gmcp's vitals and status as a stat pane (Beip.Stats), and a portal page docked in the client (WebView.Open)
+  - path: gmcp-beip-help/
+    name: GMCP for BeipMU help
+    package: gmcp-beip-help
+    version: 1.0.0
+    description: Registers the gmcp-beip topics with +help (requires gmcp-beip and plus-help)
+  - path: gmcp-beip-config/
+    name: GMCP for BeipMU settings
+    package: gmcp-beip-config
+    version: 1.0.0
+    description: Registers the gmcp-beip settings with +config (requires gmcp-beip and plus-config)
   - path: alts/
     name: Alts
     package: alts

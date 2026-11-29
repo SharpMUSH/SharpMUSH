@@ -11,6 +11,7 @@ using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
+using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Library.Utilities;
 using SharpMUSH.Messaging.Messages;
@@ -899,6 +900,80 @@ public class GmcpIntegrationTests
 		var obj = (await Mediator.Send(new SharpMUSH.Library.Queries.Database.GetObjectNodeQuery(DBRef.Parse(target)))).Expect<AnySharpObject>();
 		var attributes = WebAppFactoryArg.Services.GetRequiredService<IAttributeService>();
 		(await attributes.SetAttributeAsync(god, obj, attribute, MString.Plain(value))).Expect<Success>();
+	}
+
+	#endregion
+
+	#region BeipMU
+
+	/// <summary>
+	/// gmcp-beip: a BeipMU connection gets each speaker's id riding on their lines and is told who an id is when it
+	/// asks; gmcp's vitals reach it as a stat pane; and dock-url opens a page docked on connect.
+	/// </summary>
+	[Test]
+	public async Task BeipClient_PortraitsStatsAndADockedPage()
+	{
+		try
+		{
+			await ApplyAsync("gmcp");
+			await ApplyAsync("gmcp-beip");
+			await God("+config gmcp-beip/dock-url=https://example.org/wiki");
+			var room = await Dig("BpRoom");
+			var beip = await ClientAsync("BpBeip", room, "WebView 1 Beip.Stats 1 Beip.Tilemap 1 Beip.Id 1 Client.Media 1");
+			var other = await ClientAsync("BpOther", room, "Room 1 Char 1");
+			var speaker = await ClientAsync("BpSpeaker", room);
+			await God($"&HP {beip.Number}=25");
+			await God($"&MAXHP {beip.Number}=40");
+			await God($"&IMAGE {speaker.Number}=https://example.org/wren.png");
+			await God($"@set {speaker.Number}/IMAGE=visual");
+
+			await using var watch = await GmcpWatch.OpenAsync(this);
+			var connected = await watch.SentWhile(async () =>
+			{
+				await Events.TriggerEventAsync(SharpEvents.PlayerConnect, beip.DbRef, beip.Number, "1", beip.Handle.ToString());
+				await Events.TriggerEventAsync(SharpEvents.PlayerConnect, other.DbRef, other.Number, "1", other.Handle.ToString());
+			}, beip.Handle, other.Handle);
+
+			await Assert.That(ConnectionService.Get(beip.Handle)!.Metadata.GetValueOrDefault(NotifyService.SpeakerGmcpMetadata))
+				.IsEqualTo("beip.line.id");
+			await Assert.That(ConnectionService.Get(other.Handle)!.Metadata.ContainsKey(NotifyService.SpeakerGmcpMetadata)).IsFalse()
+				.Because("a client that did not list Beip.Id is sent no ids");
+			var hp = Single(connected[beip.Handle], "Beip.Stats")["Character"]!["values"]!["00_Hp"]!;
+			await Assert.That(hp["prefix-length"]!.GetValue<int>()).IsEqualTo(3);
+			await Assert.That(hp["range"]!["value"]!.GetValue<int>()).IsEqualTo(25);
+			await Assert.That(hp["range"]!["max"]!.GetValue<int>()).IsEqualTo(40);
+			var dock = Single(connected[beip.Handle], "WebView.Open");
+			await Assert.That(dock["url"]!.GetValue<string>()).IsEqualTo("https://example.org/wiki");
+			await Assert.That(dock["dock"]!.GetValue<string>()).IsEqualTo("right");
+			await Assert.That(Frames(connected[other.Handle], "Beip.Stats")).IsEmpty();
+			await Assert.That(Frames(connected[other.Handle], "WebView.Open")).IsEmpty();
+
+			var changed = await watch.SentWhile(() => God($"&HP {beip.Number}=20"), beip.Handle);
+			await Assert.That(Single(changed[beip.Handle], "Beip.Stats")["Character"]!["values"]!["00_Hp"]!["range"]!["value"]!
+				.GetValue<int>()).IsEqualTo(20).Because("the pane follows gmcp's watched vitals");
+
+			var objid = await Think($"objid({speaker.Number})");
+			var asked = await watch.SentWhile(
+				() => Events.TriggerEventAsync(SharpEvents.SocketGmcp, beip.DbRef, beip.Handle.ToString(), "beip.id.request",
+					$"\"{objid}\"", beip.Number).AsTask(),
+				beip.Handle);
+			var entry = Single(asked[beip.Handle], "beip.ids")[objid]!;
+			await Assert.That(entry["url"]!.GetValue<string>()).IsEqualTo("https://example.org/wren.png");
+			await Assert.That(entry["hover-text"]!.GetValue<string>()).IsEqualTo(speaker.Name);
+
+			await God($"&IMAGE {speaker.Number}");
+			var bare = await watch.SentWhile(
+				() => Events.TriggerEventAsync(SharpEvents.SocketGmcp, beip.DbRef, beip.Handle.ToString(), "beip.id.request",
+					$"\"{objid}\"", beip.Number).AsTask(),
+				beip.Handle);
+			await Assert.That(Single(bare[beip.Handle], "beip.ids")[objid]!.AsObject().ContainsKey("url")).IsFalse()
+				.Because("someone without a portrait is sent their name alone");
+		}
+		finally
+		{
+			await UninstallAsync("gmcp-beip");
+			await UninstallGmcpAsync();
+		}
 	}
 
 	#endregion

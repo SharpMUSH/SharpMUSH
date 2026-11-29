@@ -55,6 +55,8 @@ public class MarkupOutputConsumer(
 				: rendered.Data;
 
 			if (message.SessionId is { } sessionId && connectionService.Get(message.Handle)?.SessionId != sessionId) return;
+			if (message is { LineGmcpPackage: { } package, LineGmcpJson: { } json } && connection.GMCPFunction is { } gmcp)
+				await gmcp(package, json);
 			await RenderedGmcp.SendAsync(connection, rendered);
 			if (message.Prompt) await connection.PromptOutputFunction(data);
 			else await connection.OutputFunction(data);

@@ -279,6 +279,11 @@ public static class BundledPackages
 		new("gmcp-mudlet", BundledPackageHandler.Event, InstallAtFirstBoot: false),
 		new("gmcp-mudlet-help", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		new("gmcp-mudlet-config", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
+		// Available, not installed: gmcp-beip adds what is BeipMU's own: portraits beside spoken lines, a stat pane and
+		// a docked page.
+		new("gmcp-beip", BundledPackageHandler.Event, InstallAtFirstBoot: false),
+		new("gmcp-beip-help", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
+		new("gmcp-beip-config", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		// Available, not installed: +alts is a name a game may already use for its own code. It hears PLAYER`UNLINK
 		// on the event handler, so an account forgets a hidden character that leaves it.
 		new("alts", BundledPackageHandler.Event, InstallAtFirstBoot: false),

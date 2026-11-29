@@ -31,6 +31,13 @@ public class NotifyService(
 	/// <summary>Connection metadata naming a socket owner that takes prompts in order with output ("1").</summary>
 	public const string OrderedPromptsMetadata = ConnectionEstablishedMessage.OrderedPromptsMetadata;
 
+	/// <summary>
+	/// Connection metadata naming the GMCP package a line spoken by someone is preceded by, its body the speaker's
+	/// objid as a JSON string (<c>Beip.Line.Id "#12:1761800000"</c>, for an avatar beside the line). Set with
+	/// <c>@sockset &lt;descriptor&gt;=speakergmcp,&lt;package&gt;</c>; unset sends nothing.
+	/// </summary>
+	public const string SpeakerGmcpMetadata = "SpeakerGmcp";
+
 	/// <summary>Every markup publication to a handle, in the order it was reserved.</summary>
 	public HandlePublicationLane Lane { get; } = new();
 
@@ -157,7 +164,7 @@ public class NotifyService(
 		if (!Nullable.Equals(reference, current?.Ref)
 			|| !string.Equals(session, current?.Metadata.GetValueOrDefault("SessionId"), StringComparison.Ordinal)) return;
 		if (prompt) await PublishMarkupPrompt(handle, outgoing, session);
-		else await PublishMarkup(handle, outgoing, session);
+		else await PublishMarkup(handle, outgoing, session, speaker: Speaker(sender, type, CommOutput.None));
 	}
 
 	private static bool IsEmpty(SharpMessage what)
@@ -172,7 +179,8 @@ public class NotifyService(
 	/// wire format (ANSI/Pueblo/MXP for terminals, a markup envelope for portal/WebSocket clients),
 	/// so the markup is kept as an <see cref="MString"/> here and only serialized for transport.
 	/// </summary>
-	private async ValueTask PublishMarkup(long handle, Outgoing outgoing, string? sessionId = null, CommOutput comm = CommOutput.None)
+	private async ValueTask PublishMarkup(long handle, Outgoing outgoing, string? sessionId = null, CommOutput comm = CommOutput.None,
+		DBRef? speaker = null)
 	{
 		outgoing = ForConnection(handle, outgoing);
 		if (!outgoing.Emptied)
@@ -181,7 +189,14 @@ public class NotifyService(
 			var serialized = ReferenceEquals(wrapped, outgoing.Text)
 				? outgoing.Serialized
 				: MarkupTextSerializer.Serialize(wrapped);
-			await Publish(handle, new MarkupOutputMessage(handle, serialized) { SessionId = sessionId, Comm = comm }, sessionId);
+			var package = speaker is null ? null : connections.Get(handle)?.Metadata.GetValueOrDefault(SpeakerGmcpMetadata);
+			await Publish(handle, new MarkupOutputMessage(handle, serialized)
+			{
+				SessionId = sessionId,
+				Comm = comm,
+				LineGmcpPackage = package,
+				LineGmcpJson = package is null ? null : $"\"{speaker}\""
+			}, sessionId);
 		}
 		await PublishJson(handle, outgoing, sessionId);
 	}
@@ -352,10 +367,24 @@ public class NotifyService(
 			var conn = bound.Current;
 			if (!await CanReceiveBound(conn.Handle, who, sender, perceptions)) continue;
 			if (prompt) await PublishMarkupPrompt(conn.Handle, outgoing);
-			else await PublishMarkup(conn.Handle, outgoing, comm: context?.Comm ?? CommOutput.None);
+			else await PublishMarkup(conn.Handle, outgoing, comm: context?.Comm ?? CommOutput.None,
+				speaker: Speaker(sender, type, context?.Comm ?? CommOutput.None));
 		}
 		while (await bound.MoveNextAsync());
 	}
+
+	/// <summary>
+	/// Who spoke a line, for <see cref="SpeakerGmcpMetadata"/>: the sender of something said, posed or emitted, or of a
+	/// channel line or page. A command's own answers, announcements and private emits have no speaker.
+	/// </summary>
+	private static DBRef? Speaker(AnySharpObject? sender, INotifyService.NotificationType type, CommOutput comm) =>
+		sender is null ? null
+		: comm != CommOutput.None || type is INotifyService.NotificationType.Say or INotifyService.NotificationType.Pose
+			or INotifyService.NotificationType.SemiPose or INotifyService.NotificationType.Emit
+			or INotifyService.NotificationType.NSSay or INotifyService.NotificationType.NSPose
+			or INotifyService.NotificationType.NSSemiPose or INotifyService.NotificationType.NSEmit
+			? sender.Object().DBRef
+			: null;
 
 	/// <summary><paramref name="who"/>'s connections, less any a login in progress keeps its output from (<see cref="LoginOutput"/>).</summary>
 	private IAsyncEnumerable<IConnectionService.ConnectionData> ConnectionsOf(DBRef who) =>
