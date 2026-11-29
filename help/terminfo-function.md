@@ -33,7 +33,7 @@ The other elements describe what the client can do. These are about its protocol
 | --- | --- |
 | `pueblo` | the client is in Pueblo mode |
 | `mxp` | the client is in MXP mode |
-| `screenreader` | a screen reader reads this connection: MTTS says so, or the player turned on Screen reader mode in the web portal's Terminal settings, on Play |
+| `screenreader` | a screen reader reads this connection: MTTS says so, or the player turned on Screen reader mode in the web portal (Game preferences, or a guest's Terminal settings on Play) |
 | `telnet` | the client understands the telnet protocol |
 | `gmcp` | GMCP was agreed over telnet; see [oob()] |
 | `ssl` | the client is using an SSL/TLS connection |
