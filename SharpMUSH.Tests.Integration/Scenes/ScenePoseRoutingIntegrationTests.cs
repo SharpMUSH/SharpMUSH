@@ -145,4 +145,67 @@ public class ScenePoseRoutingIntegrationTests
 				.Any(line => line.Contains($"+scene/join {busyScene}") && line.Contains("more recently")))
 			.IsTrue();
 	}
+
+	/// <summary>
+	/// A typed line goes to the room as the speech it is, from the speaker, whether a scene records it or not:
+	/// that is what tells a client (BeipMU's portrait beside a line) who spoke it.
+	/// </summary>
+	[Test]
+	[Arguments(true)]
+	[Arguments(false)]
+	public async Task Typed_lines_reach_the_room_as_speech_from_the_speaker(bool inScene)
+	{
+		await PutLoggerInMasterRoomAsync();
+		var room = await DigAsync("SpeechRoom");
+		var speaker = await CreatePlayerAsync("SpP");
+		var (witness, _, _) = await CreatePlayerAsync("SpW");
+		await God1($"@tel {speaker.Dbref}={room}");
+		await God1($"@tel {witness}={room}");
+		if (inScene) await CreateSceneAsync(speaker, "Speech scene");
+		var speakerNumber = DBRef.Parse(speaker.Dbref).Number;
+
+		foreach (var (typed, kind) in new[]
+						 {
+							 ("say", INotifyService.NotificationType.Say),
+							 ("pose", INotifyService.NotificationType.Pose),
+							 ("semipose", INotifyService.NotificationType.SemiPose),
+							 ("@emit", INotifyService.NotificationType.Emit)
+						 })
+		{
+			var marker = TestIsolationHelpers.GenerateUniqueName("spoken");
+			await RunAs(speaker.Handle, $"{typed} {marker}");
+
+			var heard = Notifications.DeliveriesFor(DBRef.Parse(witness)).Single(d => d.Message.Contains(marker));
+			await Assert.That(heard.Type).IsEqualTo(kind);
+			await Assert.That(heard.Sender?.Number).IsEqualTo(speakerNumber);
+		}
+
+		var said = TestIsolationHelpers.GenerateUniqueName("own");
+		await RunAs(speaker.Handle, $"say {said}");
+		var own = Notifications.DeliveriesFor(DBRef.Parse(speaker.Dbref)).Single(d => d.Message.Contains(said));
+		await Assert.That(own.Message).Contains($"You say, \"{said}\"");
+		await Assert.That(own.Type).IsEqualTo(INotifyService.NotificationType.Say);
+	}
+
+	/// <summary>A room whose Speech lock refuses the speaker hears nothing of a say, and the scene records nothing.</summary>
+	[Test]
+	public async Task A_say_refused_by_the_speech_lock_is_neither_heard_nor_recorded()
+	{
+		await PutLoggerInMasterRoomAsync();
+		var room = await DigAsync("HushRoom");
+		var speaker = await CreatePlayerAsync("HsP");
+		var (witness, _, _) = await CreatePlayerAsync("HsW");
+		await God1($"@tel {speaker.Dbref}={room}");
+		await God1($"@tel {witness}={room}");
+		var sceneId = await CreateSceneAsync(speaker, "Hush scene");
+		await God1($"@lock/speech {room}=#1");
+		var poses = await PoseCountAsync(sceneId);
+		var marker = TestIsolationHelpers.GenerateUniqueName("hush");
+
+		await RunAs(speaker.Handle, $"say {marker}");
+
+		await Assert.That(await PoseCountAsync(sceneId)).IsEqualTo(poses);
+		await Assert.That(Notifications.For(DBRef.Parse(witness)).Any(line => line.Contains(marker))).IsFalse();
+		await Assert.That(Notifications.For(DBRef.Parse(speaker.Dbref)).Any(line => line.Contains(marker))).IsFalse();
+	}
 }
