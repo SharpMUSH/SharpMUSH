@@ -133,6 +133,8 @@ window.SharpMUSH.Metrics = {
             // fonts.ready below cannot be cancelled: on a first load it can settle after a terminal that
             // mounted and went at once (/register redirecting to /login) has let go of dotNetRef.
             if (disposed) return;
+            // A terminal not on screen (a /client page kept behind) has no size to report; it measures again when shown.
+            if (el.getClientRects().length === 0) return;
             var g = self.measure(elementId);
             if (g.cols === last.cols && g.rows === last.rows) return;
             last = g;

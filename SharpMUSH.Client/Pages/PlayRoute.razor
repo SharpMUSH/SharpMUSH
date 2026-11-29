@@ -8,15 +8,22 @@
 @inject ThemeService Themes
 @implements IDisposable
 
-@* Play, for the character the tab acts as. Keyed by its session, so a switch that brings another character's
-   session to the front mounts Play afresh over it, every part of the page reading that character; the session
-   left behind keeps its connection, its output and its unsent line. /client is the same page with the account's
-   characters in the rail (MainLayout), each connected; there a switch keeps every character connected. *@
+@* Play, for the character the tab acts as. On /play it is keyed by its session, so a switch that brings another
+   character's session to the front mounts Play afresh over it; the session left behind keeps its connection, its
+   output and its unsent line. /client is the same page with the account's characters in the rail (MainLayout), each
+   connected, and a page kept for each: the ones behind stay mounted, out of sight and out of reach (hidden, inert),
+   so a switch shows the page as it was left, its panels, sheets and drafts with it. *@
 @if (Sessions.KeepsSessions)
 {
     @* The page keeps one theme; the character in front has its own on Play's card and widget column. *@
     <SharpMUSH.Client.Components.Theme.CharacterThemeArea Session="Sessions.Focused">
-        @PlayPage
+        @foreach (var session in Sessions.Sessions)
+        {
+            var front = ReferenceEquals(session, Sessions.Focused);
+            <div @key="session" class="play-route @(_switched ? "play-route--switched" : null)" hidden="@(!front)" inert="@(!front)">
+                <Play For="session" InFront="front" Client="_client" />
+            </div>
+        }
     </SharpMUSH.Client.Components.Theme.CharacterThemeArea>
 }
 else
@@ -32,8 +39,8 @@ else
     private bool _switched;
 
     /// <summary>
-    /// Play for the session in front. Inside the character's theme, so that once a switch has brought another session
-    /// forward its cards show at once instead of rising in again: the theme's entrance is for opening the page.
+    /// Play for the session in front, on /play. A switch brings another session forward with its cards shown at once
+    /// instead of rising in again: the theme's entrance is for opening the page.
     /// </summary>
     private RenderFragment PlayPage => __builder =>
     {
@@ -45,6 +52,8 @@ else
     protected override void OnInitialized()
     {
         Sessions.FocusChanged += OnFocusChanged;
+        // A character the tab opens or closes gains or loses its page.
+        Sessions.Changed += OnSessionsChanged;
         // /play and /client are one page: going from one to the other keeps it and sets no parameter, so the route is
         // read again here rather than in OnParametersSet.
         Navigation.LocationChanged += OnLocationChanged;
@@ -78,9 +87,12 @@ else
         StateHasChanged();
     });
 
+    private void OnSessionsChanged() => InvokeAsync(StateHasChanged);
+
     public void Dispose()
     {
         Sessions.FocusChanged -= OnFocusChanged;
+        Sessions.Changed -= OnSessionsChanged;
         Navigation.LocationChanged -= OnLocationChanged;
     }
 }

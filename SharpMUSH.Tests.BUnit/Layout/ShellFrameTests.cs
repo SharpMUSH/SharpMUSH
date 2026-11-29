@@ -19,7 +19,7 @@ public class ShellFrameTests
 	/// </summary>
 	private static string PlayChain(string play) =>
 		$".phosphor-shell:has(> .phosphor-content-col > .phosphor-main > .phosphor-page > .play-route > .kit-section-body > {play},\n\t" +
-		$"> .phosphor-content-col > .phosphor-main > .phosphor-page > .character-theme-area > .play-route > .kit-section-body > {play})";
+		$"> .phosphor-content-col > .phosphor-main > .phosphor-page > .character-theme-area > .play-route:not([hidden]) > .kit-section-body > {play})";
 
 	/// <summary>The body of the first <c>@media</c> block whose condition starts with <paramref name="condition"/>.</summary>
 	private static string MediaBlock(string css, string condition)
@@ -153,10 +153,12 @@ public class ShellFrameTests
 	public async Task PlaysShellChain_NamesTheRootsPlayRouteRenders()
 	{
 		// The shell's Play rules match a child chain, so it has to name the elements PlayRoute actually puts between
-		// the page and SectionShell: .play-route around Play, and on /client the character theme area around that.
+		// the page and SectionShell: .play-route around Play, and on /client the character theme area around a
+		// .play-route for each character, hidden but for the one in front.
 		var route = File.ReadAllText(Path.Join(ClientSource.RazorRoot, "Pages", "PlayRoute.razor"));
 		await Assert.That(Regex.IsMatch(route, @"<div class=""play-route\b[^>]*>\s*<Play\b")).IsTrue();
-		await Assert.That(Regex.IsMatch(route, @"<SharpMUSH\.Client\.Components\.Theme\.CharacterThemeArea\b[^>]*>\s*@PlayPage")).IsTrue();
+		await Assert.That(Regex.IsMatch(route,
+			@"<SharpMUSH\.Client\.Components\.Theme\.CharacterThemeArea\b[^>]*>\s*@foreach[^\n]*\n(?:[^<]*\n)*\s*<div @key=""session"" class=""play-route\b[^>]*hidden=[^>]*>\s*<Play\b")).IsTrue();
 		var area = File.ReadAllText(Path.Join(ClientSource.RazorRoot, "Components", "Theme", "CharacterThemeArea.razor"));
 		await Assert.That(area).Contains("<div class=\"character-theme-area ");
 		var play = File.ReadAllText(Path.Join(ClientSource.RazorRoot, "Pages", "Play.razor"));

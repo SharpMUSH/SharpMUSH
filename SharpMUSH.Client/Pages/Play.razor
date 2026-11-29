@@ -54,7 +54,7 @@ else
        card header is the one bar, its menu button opens Play's sidebar from the left (with the site menu at
        its top), and below the narrow tier its people button opens the Room panel (the aside) from the right. The terminal stays mounted in both views, so
        switching never drops its output or its connection. *@
-    <SectionShell Key="play" NavLabel="@Loc["Play"]" PadBody="false" Hidden="@_focus" Nav="SidebarNav">
+    <SectionShell Key="play" NavLabel="@Loc["Play"]" PadBody="false" Hidden="@(_focus || !InFront)" Nav="SidebarNav">
         <div class="play full-height @(_focus ? "play--focus" : null) @(_shortScreen ? "play--short" : null) @(Room.Info is null ? null : "play--room") @(_asideCollapsed ? "play--aside-collapsed" : null)">
             <div class="play-main" tabindex="-1" data-guide-anchor="play">
                 @* The open banner's room name is the page's h1; otherwise this one, for the reader alone, so the page

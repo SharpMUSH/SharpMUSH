@@ -83,6 +83,9 @@ public class PlayPageD1Tests : TrackingBunitContext
 		/// <summary>MainLayout's drawer handle, cascaded to the page when set.</summary>
 		[Parameter] public ShellNavigation? Shell { get; set; }
 
+		/// <summary>Whether the page is the one on screen, as PlayRoute says on /client.</summary>
+		[Parameter] public bool InFront { get; set; } = true;
+
 		protected override void BuildRenderTree(RenderTreeBuilder builder)
 		{
 			builder.OpenComponent<MudPopoverProvider>(0);
@@ -95,6 +98,7 @@ public class PlayPageD1Tests : TrackingBunitContext
 				if (Shell is null)
 				{
 					b.OpenComponent<PlayPage>(0);
+					b.AddAttribute(1, nameof(PlayPage.InFront), InFront);
 					b.CloseComponent();
 					return;
 				}
@@ -104,6 +108,7 @@ public class PlayPageD1Tests : TrackingBunitContext
 				b.AddAttribute(4, "ChildContent", (RenderFragment)(c =>
 				{
 					c.OpenComponent<PlayPage>(0);
+					c.AddAttribute(1, nameof(PlayPage.InFront), InFront);
 					c.CloseComponent();
 				}));
 				b.CloseComponent();
@@ -112,9 +117,9 @@ public class PlayPageD1Tests : TrackingBunitContext
 		}
 	}
 
-	private IRenderedComponent<Host> RenderPlay(ShellNavigation? shell = null)
+	private IRenderedComponent<Host> RenderPlay(ShellNavigation? shell = null, bool inFront = true)
 	{
-		var cut = Render<Host>(p => p.Add(h => h.Shell, shell));
+		var cut = Render<Host>(p => p.Add(h => h.Shell, shell).Add(h => h.InFront, inFront));
 		cut.WaitForAssertion(() => cut.Find(".play"), TimeSpan.FromSeconds(5));
 		return cut;
 	}
@@ -139,6 +144,31 @@ public class PlayPageD1Tests : TrackingBunitContext
 	{
 		cut.WaitForAssertion(() => cut.Find("button.play-scene-hint-open"), TimeSpan.FromSeconds(5));
 		await cut.Find("button.play-scene-hint-open").ClickAsync();
+	}
+
+	/// <summary>
+	/// On /client a page is kept for each character, the ones behind out of sight. Only the one in front holds the
+	/// shortcut keys and the shell's sidebar, or a key would run as a character not on screen and the sidebar would
+	/// name the wrong one; a page brought to the front takes both.
+	/// </summary>
+	[Test]
+	public async Task A_page_kept_behind_takes_the_keys_and_the_sidebar_only_once_it_comes_to_the_front()
+	{
+		var cut = RenderPlay(inFront: false);
+		PushRoom(scene: false);
+		cut.WaitForAssertion(() => cut.Find(".play"), TimeSpan.FromSeconds(5));
+
+		await Assert.That(JSInterop.Invocations.Any(i => i.Identifier == "SharpMUSH.PlayKeys.bind")).IsFalse();
+		await Assert.That(cut.FindAll(".kit-pagebar")).IsEmpty();
+
+		cut.Render(p => p.Add(h => h.InFront, true));
+
+		cut.WaitForAssertion(() =>
+		{
+			if (!JSInterop.Invocations.Any(i => i.Identifier == "SharpMUSH.PlayKeys.bind"))
+				throw new InvalidOperationException("not bound yet");
+		}, TimeSpan.FromSeconds(5));
+		cut.WaitForAssertion(() => cut.Find(".kit-pagebar"), TimeSpan.FromSeconds(5));
 	}
 
 	[Test]
