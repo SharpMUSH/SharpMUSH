@@ -48,10 +48,25 @@ An example of a puppet:
   Punch> You say, "Hello."
 ```
 
-To have an object relay things it hears to players other than its owner, use `@forwardlist`.
+To send what an object hears to other players or objects, set it AUDIBLE and list them in its `@forwardlist`. Each one must be controlled by the object, or the object must have the pemit_all power or pass its `@lock/forward`. Forwarded lines start with `From <name>, ` unless the object has an `@prefix`. Keep PUPPET set if the owner should hear it too; `@force` only needs control, not PUPPET. A forward list delivers even when the object is in the same room as the listener.
+
+```sharp
+  > @set punch=audible
+  > @forwardlist punch=#25
+  > @prefix punch=[name(me)]>
+```
+
+#25 has run `@lock/forward me=#18` to accept it. When Tom says "Hello." in Punch's room, #25 sees:
+
+```text
+Punch> Tom says, "Hello."
+```
 
 ::: seealso
 - [PUPPET]
 - [@force]
+- [@forwardlist]
+- [@prefix]
+- [AUDIBLE]
 - [database]
 :::
