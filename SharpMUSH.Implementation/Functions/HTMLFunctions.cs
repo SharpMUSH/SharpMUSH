@@ -103,29 +103,46 @@ public partial class Functions
 	}
 
 	/// <summary>
-	/// <c>cmdmenu(&lt;string&gt;, &lt;commands&gt;[, &lt;labels&gt;[, &lt;hint&gt;]])</c> — SharpMUSH's own: &lt;string&gt;
-	/// as a menu of commands, <c>|</c>-separated. A click runs the first; a client with menus (MXP's right-click,
-	/// the web portal) offers each by its label, the command when there is none. Pueblo, which has no menus, gets
-	/// a link to the first. Open to everyone, as <c>cmdlink()</c> is: a choice only sends what the reader could type.
+	/// <c>cmdmenu(&lt;string&gt;, &lt;command&gt;, &lt;label&gt;[, &lt;command&gt;, &lt;label&gt;...])</c> — SharpMUSH's own:
+	/// &lt;string&gt; as a menu of commands, each followed by its label. A click runs the first; a client with menus
+	/// (MXP's right-click, the web portal) offers each by its label, the command when there is none. Pueblo, which has
+	/// no menus, gets a link to the first. Open to everyone, as <c>cmdlink()</c> is: a choice only sends what the
+	/// reader could type.
 	/// </summary>
-	[SharpFunction(Name = "cmdmenu", MinArgs = 2, MaxArgs = 4, Flags = FunctionFlags.Regular,
-		ParameterNames = ["string", "commands", "labels", "hint"])]
+	[SharpFunction(Name = "cmdmenu", MinArgs = 2, MaxArgs = int.MaxValue, Flags = FunctionFlags.Regular,
+		ParameterNames = ["string", "command...|label..."])]
 	public ValueTask<CallState> CmdMenu(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var args = parser.CurrentState.ArgumentsOrdered;
-		var text = args["0"].Message;
+		var pairs = args.Values.Skip(1).Select(arg => arg.Message.ToPlainText()).ToArray();
+		var commands = pairs.Where((_, index) => index % 2 == 0).ToArray();
+		var labels = pairs.Where((_, index) => index % 2 == 1).ToArray();
+		return ValueTask.FromResult(Menu(args["0"].Message, commands, labels, string.Empty));
+	}
+
+	/// <summary>
+	/// <c>lcmdmenu(&lt;string&gt;, &lt;commands&gt;[, &lt;labels&gt;[, &lt;hint&gt;]])</c> — <c>cmdmenu()</c> from two
+	/// lists, <c>|</c>-separated, a label at each command's place, and a tooltip.
+	/// </summary>
+	[SharpFunction(Name = "lcmdmenu", MinArgs = 2, MaxArgs = 4, Flags = FunctionFlags.Regular,
+		ParameterNames = ["string", "commands", "labels", "hint"])]
+	public ValueTask<CallState> LCmdMenu(IMUSHCodeParser parser, SharpFunctionAttribute _2)
+	{
+		var args = parser.CurrentState.ArgumentsOrdered;
 		var commands = args["1"].Message.ToPlainText().Split('|');
 		var labels = ArgHelpers.NoParseDefaultNoParseArgument(args, 2, string.Empty).ToPlainText().Split('|');
 		var hint = ArgHelpers.NoParseDefaultNoParseArgument(args, 3, string.Empty).ToPlainText();
+		return ValueTask.FromResult(Menu(args["0"].Message, commands, labels, hint));
+	}
 
-		return ValueTask.FromResult(MenuChoices.From(commands, labels) switch
+	private static CallState Menu(MString text, string[] commands, string[] labels, string hint) =>
+		MenuChoices.From(commands, labels) switch
 		{
 			[] => new CallState(text),
 			{ Length: > MenuChoices.Limit } => new CallState(ErrorMessages.Returns.TooManyChoices),
 			var choices when choices.Any(choice => choice.Command.Any(char.IsControl)) => new CallState(ErrorMessages.Returns.InvalidArgument),
 			var choices => new CallState(MarkupText.Wrap(new CommandMenuMarkup(choices, hint.Length > 0 ? hint : null), text))
-		});
-	}
+		};
 
 	/// <summary>
 	/// The Send_OOB power's permission. The functions that only send markup a client acts on declare it with
@@ -402,7 +419,7 @@ public partial class Functions
 }
 
 /// <summary>
-/// The choices <c>cmdmenu()</c> makes: one a non-empty command, each with the label at its place. Only spaces are
+/// The choices <c>cmdmenu()</c> and <c>lcmdmenu()</c> make: one a non-empty command, each with the label at its place. Only spaces are
 /// trimmed from a command, so a control character in one is still there for <c>cmdmenu()</c> to refuse.
 /// </summary>
 internal static class MenuChoices

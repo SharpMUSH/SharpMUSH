@@ -250,7 +250,7 @@ public class MarkupTagFunctionTests
 	[Test]
 	public async Task Cmdmenu_CarriesEveryChoiceWithItsLabel()
 	{
-		var menu = await Eval("cmdmenu(Wren,look Wren|+finger Wren|  |inventory,Look|Finger)");
+		var menu = await Eval("cmdmenu(Wren,look Wren,Look,+finger Wren,Finger,  ,Nothing,inventory)");
 
 		var html = menu.Render(MarkupFormat.Html);
 		await Assert.That(html).Contains("ms-menu");
@@ -264,9 +264,15 @@ public class MarkupTagFunctionTests
 	}
 
 	[Test]
-	public async Task Cmdmenu_TakesAHint()
+	public async Task Lcmdmenu_TakesListsAndAHint()
 	{
-		var menu = await Eval("cmdmenu(Wren,look Wren|+finger Wren,Look|Finger,Wren of the Marsh)");
+		var menu = await Eval("lcmdmenu(Wren,look Wren|+finger Wren|  |inventory,Look|Finger,Wren of the Marsh)");
+
+		var html = menu.Render(MarkupFormat.Html);
+		await Assert.That(html).Contains(
+			"[{&quot;label&quot;:&quot;Look&quot;,&quot;command&quot;:&quot;look Wren&quot;},"
+			+ "{&quot;label&quot;:&quot;Finger&quot;,&quot;command&quot;:&quot;\\u002Bfinger Wren&quot;},"
+			+ "{&quot;label&quot;:&quot;inventory&quot;,&quot;command&quot;:&quot;inventory&quot;}]");
 
 		await Assert.That(menu.Render(MarkupFormat.Html)).Contains("title=\"Wren of the Marsh\"");
 	}
@@ -274,7 +280,7 @@ public class MarkupTagFunctionTests
 	[Test]
 	public async Task Cmdmenu_WithNoCommand_IsTheText()
 	{
-		var menu = await Eval("cmdmenu(Wren,|)");
+		var menu = await Eval("cmdmenu(Wren,)");
 
 		await Assert.That(menu.Render(MarkupFormat.Html)).IsEqualTo("Wren");
 	}
@@ -282,11 +288,15 @@ public class MarkupTagFunctionTests
 	[Test]
 	public async Task Cmdmenu_RefusesAControlCharacterAndTooManyChoices()
 	{
-		await Assert.That((await Eval("cmdmenu(Click,look|look%r@destroy me)")).ToPlainText())
+		await Assert.That((await Eval("cmdmenu(Click,look,Look,look%r@destroy me,Oops)")).ToPlainText())
 			.IsEqualTo(ErrorMessages.Returns.InvalidArgument);
 		await Assert.That((await Eval("cmdmenu(Click,look%r)")).ToPlainText())
 			.IsEqualTo(ErrorMessages.Returns.InvalidArgument);
-		await Assert.That((await Eval("cmdmenu(Click,[iter(lnum(21),look,%b,|)])")).ToPlainText())
+		await Assert.That((await Eval("lcmdmenu(Click,look|look%r@destroy me)")).ToPlainText())
+			.IsEqualTo(ErrorMessages.Returns.InvalidArgument);
+		await Assert.That((await Eval("lcmdmenu(Click,[iter(lnum(21),look,%b,|)])")).ToPlainText())
+			.IsEqualTo(ErrorMessages.Returns.TooManyChoices);
+		await Assert.That((await Eval($"cmdmenu(Click,{string.Join(",", Enumerable.Repeat("look,Look", 21))})")).ToPlainText())
 			.IsEqualTo(ErrorMessages.Returns.TooManyChoices);
 	}
 
@@ -296,7 +306,7 @@ public class MarkupTagFunctionTests
 		var mortal = await MortalAsync("CmdmenuMortal");
 		var marker = Marker();
 
-		var said = await ThinkAs(mortal, $"cmdmenu({marker},look|inventory)");
+		var said = await ThinkAs(mortal, $"cmdmenu({marker},look,Look,inventory,Inventory)");
 
 		await Assert.That(said.Render(MarkupFormat.Html)).Contains("ms-menu");
 		await Assert.That(said.ToPlainText()).IsEqualTo(marker);
