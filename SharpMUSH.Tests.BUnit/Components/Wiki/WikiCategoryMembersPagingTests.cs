@@ -27,7 +27,7 @@ public class WikiCategoryMembersPagingTests : TrackingBunitContext
 	{
 		WikiApiFake.Install(this);
 		var client = Track(new HttpClient(_api) { BaseAddress = new Uri("http://localhost/") });
-		Services.AddSingleton<WikiMarkdigPipeline>()
+		Services.AddSingleton<WikiMarkdigPipeline>().AddSingleton<SharpMUSH.Client.Services.SharpCodeHighlighter>()
 			.AddSingleton(sp => new CharacterDirectoryService(sp.GetRequiredService<IHttpClientFactory>(), NullLogger<CharacterDirectoryService>.Instance));
 		Services.GetRequiredService<IHttpClientFactory>().CreateClient("api").Returns(client);
 		_nav = Services.GetRequiredService<NavigationManager>();

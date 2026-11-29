@@ -249,9 +249,20 @@ public partial class RecursiveMarkdownRenderer
 	{
 		var parsed = SharpCodeLine.Parse(_mushParser!, line);
 		var source = MarkupText.Plain(parsed.Code);
-		var styled = parsed.Tokens.Count == 0 ? source : SemanticTokenRenderer.Render(source, parsed.Tokens);
+		var styled = SemanticTokenRenderer.Render(source, parsed.Tokens, BracketStyles(parsed.Brackets));
 		return parsed.Prompt.Length > 0
 			? MarkupText.Concat(MarkupText.Plain(parsed.Prompt), styled)
 			: styled;
+	}
+
+	/// <summary>Each matched delimiter's depth colour, as <c>@examine</c> paints it; <see langword="null"/> when there are none.</summary>
+	private static Func<int, Ansi?>? BracketStyles(IReadOnlyList<SoftcodeDelimiter> brackets)
+	{
+		if (brackets.Count == 0)
+		{
+			return null;
+		}
+		var styles = brackets.ToDictionary(b => b.Offset, b => SemanticTokenAnsiPalette.GetBracketDepthStyle(b.Depth));
+		return offset => styles.GetValueOrDefault(offset);
 	}
 }

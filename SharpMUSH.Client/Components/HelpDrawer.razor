@@ -6,6 +6,7 @@
 @using SharpMUSH.Client.Services
 @inject HelpService Help
 @inject IJSRuntime JS
+@inject SharpCodeHighlighter SharpCode
 @inject ILogger<HelpDrawer> Logger
 @inject IStringLocalizer<SharedResource> Loc
 @implements IAsyncDisposable
@@ -118,6 +119,11 @@
                 // help: links in the content then stay inert instead of opening in the drawer.
                 Logger.LogWarning(ex, "Help link interception unavailable");
             }
+        }
+
+        if (_current is not null)
+        {
+            await SharpCode.ApplyAsync(_mdRef);
         }
     }
 

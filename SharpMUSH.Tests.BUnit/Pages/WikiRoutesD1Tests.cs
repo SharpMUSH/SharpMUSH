@@ -24,7 +24,7 @@ public class WikiRoutesD1Tests : TrackingBunitContext
 	{
 		(_fake, _) = WikiApiFake.Install(this);
 		// WikiDisplay, which shows a category page, also reads the character directory and the Markdown pipeline.
-		Services.AddSingleton<SharpMUSH.Library.Services.WikiMarkdigPipeline>();
+		Services.AddSingleton<SharpMUSH.Library.Services.WikiMarkdigPipeline>().AddSingleton<SharpMUSH.Client.Services.SharpCodeHighlighter>();
 		Services.AddSingleton(sp => new CharacterDirectoryService(sp.GetRequiredService<IHttpClientFactory>(), NullLogger<CharacterDirectoryService>.Instance));
 		_nav = Services.GetRequiredService<BunitNavigationManager>();
 	}

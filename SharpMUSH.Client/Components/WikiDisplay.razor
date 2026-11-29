@@ -13,6 +13,7 @@
 @inject WikiService Wiki
 @inject IStringLocalizer<SharedResource> Loc
 @inject IJSRuntime JS
+@inject SharpCodeHighlighter SharpCode
 @inject ILogger<WikiDisplay> Logger
 @inject NavigationManager Nav
 @inject CharacterDirectoryService Characters
@@ -705,7 +706,8 @@ else
     /// <summary>
     /// After the article HTML is in the DOM, hand off to the client post-render pass
     /// (js/wiki-render.js): initialise mermaid once, then on every render turn any
-    /// <c>```mermaid</c> blocks into SVG and honour a deep-link URL fragment.
+    /// <c>```mermaid</c> blocks into SVG and honour a deep-link URL fragment, then colour its
+    /// <c>```sharp</c> blocks (<see cref="SharpCodeHighlighter"/>).
     /// </summary>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -720,6 +722,7 @@ else
             if (Article is not null)
             {
                 await JS.InvokeVoidAsync("SharpMUSH.WikiRender.render");
+                await SharpCode.ApplyAsync(".WikiContent");
             }
         }
         catch (JSException ex)

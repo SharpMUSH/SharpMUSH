@@ -94,6 +94,7 @@ public class SoftcodeEditorConsoleTests : BunitContext
 			.AddSingleton(factory)
 			.AddSingleton<ObjectApiService>()
 			.AddSingleton<GameCommandService>()
+			.AddSingleton<SharpCodeHighlighter>()
 			.AddSingleton(sp => new HelpService(sp.GetRequiredService<IHttpClientFactory>().CreateClient("api")))
 			.AddSingleton(sp => new MushQueryService(sp.GetRequiredService<ITerminalService>()))
 			.AddEchoLocalizer();

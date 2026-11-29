@@ -92,7 +92,7 @@ public class WikiHistoryLocaleTests : TrackingBunitContext
 		Services.AddSingleton(sp => new WikiService(
 			sp.GetRequiredService<IHttpClientFactory>(), NullLogger<WikiService>.Instance));
 		Services.AddSingleton<IStringLocalizer<SharedResource>, EchoLocalizer<SharedResource>>();
-		Services.AddSingleton<WikiMarkdigPipeline>();
+		Services.AddSingleton<WikiMarkdigPipeline>().AddSingleton<SharpMUSH.Client.Services.SharpCodeHighlighter>();
 		AddAuthorization().SetAuthorized("reader");
 		JSInterop.Mode = JSRuntimeMode.Loose;
 	}

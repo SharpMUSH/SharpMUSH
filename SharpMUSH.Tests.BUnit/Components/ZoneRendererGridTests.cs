@@ -21,7 +21,9 @@ public class ZoneRendererGridTests : BunitContext
 	{
 		var registry = new WidgetRegistry();
 		registry.Register(BuiltInWidgets.Named("WelcomeText"));
-		Services.AddSingleton<IWidgetRegistry>(registry);
+		Services.AddSingleton<IWidgetRegistry>(registry)
+			.AddSingleton(NSubstitute.Substitute.For<System.Net.Http.IHttpClientFactory>())
+			.AddSingleton<SharpMUSH.Client.Services.SharpCodeHighlighter>();
 		Services.AddSingleton<IStringLocalizer<SharedResource>, EchoLocalizer<SharedResource>>();
 		JSInterop.Mode = JSRuntimeMode.Loose;
 	}

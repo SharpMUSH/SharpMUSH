@@ -39,6 +39,8 @@ public class ScopedZoneTests : BunitContext
 		Services
 			.AddMudServices()
 			.AddSingleton<IWidgetRegistry>(registry)
+			.AddSingleton(NSubstitute.Substitute.For<System.Net.Http.IHttpClientFactory>())
+			.AddSingleton<SharpMUSH.Client.Services.SharpCodeHighlighter>()
 			.AddSingleton(new ApplicationCatalog([]))
 			.AddSingleton(layoutService)
 			.AddSingleton<IStringLocalizer<SharedResource>, EchoLocalizer<SharedResource>>();

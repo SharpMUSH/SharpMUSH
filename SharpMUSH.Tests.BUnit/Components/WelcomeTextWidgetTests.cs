@@ -1,7 +1,10 @@
 using System.Text.Json;
 using Bunit;
 using Bunit.TestDoubles;
+using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 using SharpMUSH.Client.Components.Widgets;
+using SharpMUSH.Client.Services;
 
 namespace SharpMUSH.Tests.BUnit.Components;
 
@@ -17,6 +20,7 @@ public abstract class WelcomeTextWidgetTestBase : BunitContext
 	{
 		Auth = AddAuthorization();
 		JSInterop.Mode = JSRuntimeMode.Loose;
+		Services.AddSingleton(Substitute.For<IHttpClientFactory>()).AddSingleton<SharpCodeHighlighter>();
 	}
 
 	protected static JsonElement BuildConfig(object obj)
