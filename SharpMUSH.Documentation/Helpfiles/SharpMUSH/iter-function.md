@@ -54,7 +54,7 @@ With the `innermost_tokens` option on, ## and #@ name the innermost iter() or @d
 
 Examples:
 ```sharp
-say iter(This is a test string., strlen(%i0))
+> say iter(This is a test string., strlen(%i0))
 You say, "4 2 1 4 7"
 ```
 
