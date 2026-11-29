@@ -81,4 +81,64 @@ public class WebSocketControlFrameTests
 	{
 		await Assert.That(WebSocketControlFrame.TryParseTimeZone(message, out _)).IsFalse();
 	}
+
+	[Test]
+	public async Task OobFrameParsesPackageAndData()
+	{
+		var ok = WebSocketControlFrame.TryParseOob("{\"type\":\"oob\",\"package\":\"Client.Typing\",\"data\":{\"typing\":true}}",
+			out var package, out var data);
+
+		await Assert.That(ok).IsTrue();
+		await Assert.That(package).IsEqualTo("Client.Typing");
+		await Assert.That(data).IsEqualTo("{\"typing\":true}");
+	}
+
+	[Test]
+	[Arguments("{\"type\":\"oob\",\"package\":\"Char.Items.Inv\"}")]
+	[Arguments("{\"type\":\"oob\",\"package\":\"Char.Items.Inv\",\"data\":null}")]
+	public async Task OobFrameWithoutDataHasNone(string message)
+	{
+		await Assert.That(WebSocketControlFrame.TryParseOob(message, out var package, out var data)).IsTrue();
+		await Assert.That(package).IsEqualTo("Char.Items.Inv");
+		await Assert.That(data).IsEmpty();
+	}
+
+	[Test]
+	[Arguments("look north")]
+	[Arguments("{\"type\":\"oob\"}")]
+	[Arguments("{\"type\":\"oob\",\"package\":\"\"}")]
+	[Arguments("{\"type\":\"oob\",\"package\":5}")]
+	[Arguments("{\"type\":\"oob\",\"package\":\"Client Typing\"}")]
+	[Arguments("{\"type\":\"oob\",\"package\":\"Client..Typing\"}")]
+	[Arguments("{\"type\":\"oob\",\"package\":\".Client\"}")]
+	[Arguments("{\"type\":\"naws\",\"package\":\"Client.Typing\"}")]
+	public async Task NonOobFrameReturnsFalse(string message)
+	{
+		await Assert.That(WebSocketControlFrame.TryParseOob(message, out _, out _)).IsFalse();
+	}
+
+	[Test]
+	public async Task OobPackageNameOverTheLimitReturnsFalse()
+	{
+		var name = new string('A', WebSocketControlFrame.MaxOobPackageLength + 1);
+		await Assert.That(WebSocketControlFrame.TryParseOob($"{{\"type\":\"oob\",\"package\":\"{name}\"}}", out _, out _)).IsFalse();
+	}
+
+	[Test]
+	[Arguments("{\"type\":\"oob\"}")]
+	[Arguments("{\"type\":\"oob\",\"package\":\"bad name\"}")]
+	[Arguments("{\"type\":\"environ\",\"vars\":{}}")]
+	public async Task AnInvalidOobOrEnvironFrameIsStillReserved(string message)
+	{
+		await Assert.That(WebSocketControlFrame.IsReservedFrame(message)).IsTrue()
+			.Because("a malformed control frame is dropped, never run as a command");
+	}
+
+	[Test]
+	[Arguments("say {\"type\":\"oob\"}")]
+	[Arguments("{\"type\":\"chat\"}")]
+	public async Task OtherJsonIsNotReserved(string message)
+	{
+		await Assert.That(WebSocketControlFrame.IsReservedFrame(message)).IsFalse();
+	}
 }

@@ -218,7 +218,7 @@ public static class EventCatalogue
 			"An attempt to create an account or a character at the connect screen failed.", EventPrivacy.Private, false, Penn),
 		new("SOCKET`GMCP", Args(("descriptor", N), ("package", T), ("message", J), ("player", O)),
 			"Whoever is logged in on the descriptor, or God (#1) before login",
-			"A client sent a GMCP package.", EventPrivacy.Private, true, Sharp),
+			"A client sent a GMCP package, or the portal sent an out-of-band one over its WebSocket.", EventPrivacy.Private, true, Sharp),
 		new(SharpEvents.SocketTimeZone, Args(("descriptor", N), ("zone", T), ("player", O)),
 			"Whoever is logged in on the descriptor, or God (#1) before login",
 			"A client reported its time zone.", EventPrivacy.Private, false, Sharp),

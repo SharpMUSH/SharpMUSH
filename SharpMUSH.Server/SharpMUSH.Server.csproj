@@ -486,6 +486,22 @@
       <Link>BundledPackages\scene-here.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.scene-here.package.yaml</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\typing\package.yaml">
+      <Link>BundledPackages\typing.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.typing.package.yaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\typing-help\package.yaml">
+      <Link>BundledPackages\typing-help.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.typing-help.package.yaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\typing-config\package.yaml">
+      <Link>BundledPackages\typing-config.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.typing-config.package.yaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\typing-scene\package.yaml">
+      <Link>BundledPackages\typing-scene.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.typing-scene.package.yaml</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="..\examples\packages\scene-safety\package.yaml">
       <Link>BundledPackages\scene-safety.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.scene-safety.package.yaml</LogicalName>

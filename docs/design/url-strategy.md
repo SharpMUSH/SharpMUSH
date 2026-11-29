@@ -46,6 +46,7 @@ non-API routes (standard WASM hosting pattern).
 /settings/theme             Color/theme preference
 /settings/notifications     Browser notifications for this device
 /settings/preferences       Game preferences packages declare (account or character)
+/settings/preferences/{package}/{group}  One group of those preferences
 ```
 
 ### Build & manage (staff and builders)

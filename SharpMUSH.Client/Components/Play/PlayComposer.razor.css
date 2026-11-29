@@ -157,3 +157,17 @@
 	grid-area: send;
 	justify-self: end;
 }
+
+/* Who else is typing: one quiet line over the field. Its height is fixed, so the line appearing or going never
+   moves the field. */
+.composer-typing {
+    box-sizing: content-box;
+    height: 1.25em;
+    line-height: 1.25em;
+    padding: 0 var(--space-2) var(--space-1);
+    color: var(--text-dim);
+    font-size: var(--text-xs);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

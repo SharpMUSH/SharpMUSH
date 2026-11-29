@@ -95,6 +95,12 @@ public static class BundledPackages
 		// The scene in the room, for the command palette: pushes scene_here as players move. Apart from scene
 		// because it needs the event handler and scene does not.
 		new("scene-here", BundledPackageHandler.Event, InstallAtFirstBoot: true),
+		// Who in the room is typing, for the Play page and any client that sends Client.Typing over GMCP; each
+		// player chooses for themselves, on by default. typing-scene passes it on to a scene's members as well.
+		new("typing", BundledPackageHandler.Event, InstallAtFirstBoot: true),
+		new("typing-help", BundledPackageHandler.None, InstallAtFirstBoot: true, Bridge: true),
+		new("typing-config", BundledPackageHandler.None, InstallAtFirstBoot: true, Bridge: true),
+		new("typing-scene", BundledPackageHandler.Event, InstallAtFirstBoot: true, Bridge: true),
 		// The getting-started checklist at login and in +welcome, and its bridges to +help and +config. onboarding
 		// depends on nothing; each bridge installs only where both of its halves are.
 		new("onboarding", BundledPackageHandler.Event, InstallAtFirstBoot: true),

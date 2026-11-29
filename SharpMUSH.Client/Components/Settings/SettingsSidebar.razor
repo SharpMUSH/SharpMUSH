@@ -46,7 +46,7 @@
         <SidebarRow Lead="SidebarRow.SidebarLead.Icon" Icon="@Icons.Material.Outlined.Notifications" Label="@Loc["NavNotifications"]"
                     Href="/settings/notifications" IsCurrent="@(_path == "/settings/notifications")" Collapsed="@Collapsed" />
         <SidebarRow Lead="SidebarRow.SidebarLead.Icon" Icon="@Icons.Material.Outlined.Tune" Label="@Loc["NavPreferences"]"
-                    Href="/settings/preferences" IsCurrent="@(_path == "/settings/preferences")" Collapsed="@Collapsed" />
+                    Href="/settings/preferences" IsCurrent="@(_path == "/settings/preferences" || _path.StartsWith("/settings/preferences/", StringComparison.Ordinal))" Collapsed="@Collapsed" />
     </SidebarGroup>
 </SidebarPanel>
 

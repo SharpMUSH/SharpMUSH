@@ -149,6 +149,26 @@ packages:
     package: scene-here
     version: 1.0.3
     description: Pushes the scene_here context as players move, so the command palette offers the scene in their room (requires scene and the event handler)
+  - path: typing/
+    name: Typing indicators
+    package: typing
+    version: 1.0.0
+    description: Who in the room is typing, passed on from each client's Client.Typing to the room as Client.Typing.Local, for the portal Play page and GMCP clients (bundled default)
+  - path: typing-help/
+    name: Typing indicators help
+    package: typing-help
+    version: 1.0.0
+    description: Registers the typing topics with +help (requires typing and plus-help)
+  - path: typing-config/
+    name: Typing indicators settings
+    package: typing-config
+    version: 1.0.0
+    description: Registers the typing settings with +config (requires typing and plus-config)
+  - path: typing-scene/
+    name: Typing indicators in scenes
+    package: typing-scene
+    version: 1.0.0
+    description: Passes each Client.Typing on to the members focused on the typer's scene as Client.Typing.CurrentScene (requires typing and scene)
   - path: scene-safety/
     name: Scene safety
     package: scene-safety

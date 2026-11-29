@@ -13,6 +13,7 @@
 @inject CommandHistory History
 @inject ScreenReaderMode ScreenReader
 @inject TerminalLog Log
+@inject IServiceProvider Services
 @implements IAsyncDisposable
 
 <div class="sharp-terminal-container" style="background:var(--surface-3);color:var(--text);font-family:var(--font-mono);font-size:var(--text-terminal);">
@@ -115,6 +116,11 @@
         </div>
         @* The input box's height limit is set on its row, not the box: Blazor rewrites the box's style attribute
            whole, which would drop the height fitInput gave it. *@
+        @* Kept empty while the player sees typing, so a typer coming and going never moves the input or the scroll. *@
+        @if (ReservesTypingLine || !string.IsNullOrEmpty(TypingText))
+        {
+            <div class="sharp-terminal-typing">@TypingText</div>
+        }
         <div class="sharp-terminal-input" style="--term-input-lines:@InputMaxLines">
             <span class="term-prompt" aria-hidden="true">›</span>
             @* The page's main text box (input-focus.js): focused once the connection is up, and where typing on the
@@ -175,6 +181,18 @@
     /// <summary>Whether the inline Clear button shows in the input row. The /play terminal sets
     /// this false because Clear lives in its settings menu instead.</summary>
     [Parameter] public bool ShowClearButton { get; set; } = true;
+
+    /// <summary>
+    /// Whether the game is told when the player starts and stops typing here (<see cref="TypingReporter"/>), so the
+    /// others in the room see it. The /play terminal sets it; nothing else does.
+    /// </summary>
+    [Parameter] public bool ReportsTyping { get; set; }
+
+    /// <summary>Who else is typing, as one line over the input box, such as "Wren is typing…"; nothing shows when empty.</summary>
+    [Parameter] public string? TypingText { get; set; }
+
+    /// <summary>Keeps the line's height while it is empty, so <see cref="TypingText"/> coming and going moves nothing.</summary>
+    [Parameter] public bool ReservesTypingLine { get; set; }
 
     /// <summary>Whether the status, character and Connect/Disconnect row shows. The /play terminal sets
     /// this false because its card header carries them, through <see cref="ConnectAsync"/> and
@@ -310,6 +328,9 @@
     // observer so it refits the font and reports the new column count over NAWS.
     protected override async Task OnParametersSetAsync()
     {
+        // Hidden behind another input (Play's Story): whatever was typed here stops now, before its idle stop could
+        // clear what the other input reports.
+        if (!ReportsTyping && _typingSignal is not null) await _typingSignal.StopAsync();
         if (_metricsHandle is not null && (TargetColumns != _observedTarget || WrapAtTargetColumns != _observedWrap))
         {
             _observedTarget = TargetColumns;
@@ -623,6 +644,8 @@
         var identity = Terminal.Identity;
         var text = _input;
         var keeper = _draftKeeper;
+        // After the snapshot: a key pressed while the stop goes out belongs to the next line, not this one.
+        if (_typingSignal is not null) await _typingSignal.StopAsync();
         foreach (var line in lines)
         {
             // A character switch mid-paste: the rest was written for the character that was playing.
@@ -645,11 +668,18 @@
     }
 
     private readonly HistoryWalk _historyWalk = new();
+    private TypingSignal? _typingSignal;
 
-    private void OnInput(ChangeEventArgs e)
+    /// <summary>Tells the game when the player types here; made on first use, when <see cref="ReportsTyping"/> is on.</summary>
+    private TypingSignal Typing => _typingSignal ??= new TypingSignal(Terminal.SendControlAsync, () => Terminal.IsConnected,
+        // Optional so a host that registers no clock (a test) still renders: the system's then.
+        Services.GetService<TimeProvider>() ?? TimeProvider.System, InvokeAsync);
+
+    private async Task OnInput(ChangeEventArgs e)
     {
         _input = e.Value?.ToString() ?? string.Empty;
         _historyWalk.Reset();
+        if (ReportsTyping) await Typing.ChangedAsync(_input);
     }
 
     /// <summary>Clears the terminal's display buffer. Public so a host page (e.g. /play, which
@@ -795,7 +825,11 @@
     private void OnConnectionChanged(bool connected)
     {
         _connected = connected;
-        if (!connected) SetPlayerName(null);
+        if (!connected)
+        {
+            SetPlayerName(null);
+            _typingSignal?.Reset();
+        }
         // Report the grid for this connection now that it's up — covers the case where the initial
         // measurement happened before connect and the user never resizes afterward.
         else
@@ -937,6 +971,13 @@
         AccountAuth.ActiveCharacterChanged -= OnActiveCharacterChanged;
         if (Terminal is ITerminalFacade facade) facade.Recreated -= OnRecreated;
         if (Interactive) _draftKeeper?.KeepDraft(_input);
+        // Leaving the page is leaving the line, whatever is kept of it.
+        if (_typingSignal is not null)
+        {
+            try { await _typingSignal.StopAsync(); }
+            catch (Exception ex) when (ex is InvalidOperationException or ObjectDisposedException) { /* the connection is going too */ }
+            _typingSignal.Dispose();
+        }
 
         await ReleaseAsync(_cmdLinkHandle);
         await ReleaseAsync(_promptLinkHandle);

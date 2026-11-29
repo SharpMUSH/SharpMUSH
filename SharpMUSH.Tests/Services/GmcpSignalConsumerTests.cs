@@ -47,6 +47,23 @@ public class GmcpSignalConsumerTests
 	}
 
 	[Test]
+	public async Task APortalPackage_IsHandedToSoftcode_WithoutMarkingTheConnectionAsGmcp()
+	{
+		var service = new ConnectionService(Substitute.For<IPublisher>());
+		await service.Register(Handle, "127.0.0.1", "localhost", "websocket",
+			_ => ValueTask.CompletedTask, _ => ValueTask.CompletedTask, () => Encoding.UTF8,
+			new ConcurrentDictionary<string, string> { ["ConnectionType"] = "websocket" });
+		var events = Substitute.For<IEventService>();
+
+		await Receive(service, events, "Client.Typing", """{"typing":true}""");
+
+		await events.Received(1).TriggerEventAsync("SOCKET`GMCP", null,
+			Arg.Is<string[]>(args => args.SequenceEqual(new[] { Handle.ToString(), "Client.Typing", """{"typing":true}""", "" })));
+		await Assert.That(service.Get(Handle)!.Metadata.GetValueOrDefault("GMCP", "0")).IsEqualTo("0")
+			.Because("what a portal connection is sent goes in the WebSocket envelope, so terminfo() does not list gmcp");
+	}
+
+	[Test]
 	public async Task APackageFromALoggedInPlayer_NamesThePlayer()
 	{
 		var service = await RegisteredAsync();

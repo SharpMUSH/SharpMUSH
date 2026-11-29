@@ -1,0 +1,59 @@
+format: "1.20"
+package: typing-scene
+title: "Typing indicators: scenes"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "Shows who in your scene is typing: each Client.Typing a client sends is also passed, as Client.Typing.CurrentScene, to the scene's members who are focused on the same scene as the typer, wherever they stand."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [typing, scene, gmcp, bridge]
+category: Scenes
+bridge: true
+requires_server: ">=1.0"
+
+# scenefocus() and scenemembers() are the Scene plugin's: the package installs only while that plugin is running.
+plugins: [scene]
+
+# A bridge: typing passes on what a client says about its player's typing, to the room, and the Scene System
+# keeps who is focused on which scene. Neither knows the other. This package hears the same SOCKET`GMCP message
+# beside typing's handler and sends each member focused on the typer's scene
+#
+#   Client.Typing.CurrentScene  [{"name":"Wren","id":"#12:1764000000","session":"3f9c0a1e7b2d4c55","is":true,
+#                                 "since":1764371000000,"ttl":30,"scene":"42"}]
+#
+# the entry typing builds, with the scene's id, so a client can tell it from a scene its player has since left.
+# Nothing is stored. A disconnect tells the scene that connection stopped.
+depends:
+  - package: typing
+    version: ">=1.0"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/typing/
+      branch: main
+  - package: scene
+    version: ">=1.0"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/scene/
+      branch: main
+
+objects:
+  - ref: handler
+    target: "{{$event_handler}}"
+    attributes:
+      # %0 the typer: the scene they are focused on, or nothing.
+      FUN`TYPINGSCENE`SCENE: |-
+        if(not(strmatch(setr(typing_scene,scenefocus(%0)),#-1*)),%q<typing_scene>)
+      # %0 a player, %1 the scene: whether they are focused on it.
+      FUN`TYPINGSCENE`FOCUSED: |-
+        strmatch(scenefocus(%0),%1)
+      # %0 the scene, %1 the typer: its members told about the typer, each focused on it.
+      FUN`TYPINGSCENE`AUDIENCE: |-
+        filterbool(me/FUN`TYPINGSCENE`FOCUSED,u(me/FUN`TYPING`AUDIENCE,scenemembers(%0),%1),,,%0)
+      # %0 the scene, %1 the typer, %2 an entry typing built: the scene's id added, sent to its audience.
+      FUN`TYPINGSCENE`TELL: |-
+        u(me/FUN`TYPING`TELL,u(me/FUN`TYPINGSCENE`AUDIENCE,%0,%1),Client.Typing.CurrentScene,json_mod(%2,patch,json(object,scene,json(string,%0))))
+      SOCKET`GMCP`TYPINGSCENE: |-
+        @assert cand(strlen(%<player>),strmatch(%<package>,Client.Typing),u(me/FUN`TYPING`PASSES,%<player>,%<message>),strlen(setr(typing_in,u(me/FUN`TYPINGSCENE`SCENE,%<player>)))); think u(me/FUN`TYPINGSCENE`TELL,%q<typing_in>,%<player>,u(me/FUN`TYPING`HEARD,%<player>,%<descriptor>,%<message>))
+      PLAYER`DISCONNECT`TYPINGSCENE: |-
+        @assert strlen(setr(typing_in,u(me/FUN`TYPINGSCENE`SCENE,%<objid>))); think u(me/FUN`TYPINGSCENE`TELL,%q<typing_in>,%<objid>,u(me/FUN`TYPING`ENTRY,%<objid>,%<descriptor>,0))

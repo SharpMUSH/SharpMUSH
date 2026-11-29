@@ -1023,6 +1023,20 @@
     border-top: 1px solid var(--border-soft);
 }
 
+/* Who else is typing: one quiet line over the input box. No border or background of its own, so with nobody typing
+   it is empty space; its height is fixed, so the line appearing or going never moves the input or the scroll. */
+.sharp-terminal-typing {
+    box-sizing: content-box;
+    height: 1.25em;
+    line-height: 1.25em;
+    padding: var(--space-1) var(--space-5) 0;
+    color: var(--text-dim);
+    font-size: var(--text-xs);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 /* A box grown to several lines keeps Send beside its last line and the prompt beside its first. */
 .sharp-terminal-input {
     display: flex;
