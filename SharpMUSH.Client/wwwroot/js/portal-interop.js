@@ -778,36 +778,122 @@
         // Registers delegated handlers on the terminal output container. Clicking — or
         // pressing Enter/Space on — a command link (<a xch_cmd="...">) runs the command via
         // .NET (RunCommandLinkAsync) instead of navigating. Command links carry
-        // role="button" tabindex="0" so they are keyboard-focusable. Plain <a href> links are
-        // left untouched so they open normally. Returns a disposable for cleanup.
+        // role="button" tabindex="0" so they are keyboard-focusable. A command menu
+        // (cmdmenu(), a .ms-menu whose data-commands holds its choices) opens a menu of them
+        // on a click, Enter, Space or the menu key; a menu of one choice runs it at once.
+        // Plain <a href> links are left untouched so they open normally. Returns a disposable
+        // for cleanup.
         attachCommandLinks: function (outputId, dotNetRef) {
             var el = document.getElementById(outputId);
             if (!el) return { dispose: function () { } };
+            var popup = null;
 
-            function run(a) {
-                var cmd = a.getAttribute('xch_cmd');
+            function runCommand(cmd) {
                 if (cmd) dotNetRef.invokeMethodAsync('RunCommandLinkAsync', cmd);
             }
 
+            function choicesOf(menu) {
+                try {
+                    var parsed = JSON.parse(menu.getAttribute('data-commands') || '[]');
+                    return Array.isArray(parsed) ? parsed.filter(function (c) { return c && c.command; }) : [];
+                } catch (_) {
+                    return [];
+                }
+            }
+
+            function closeMenu() {
+                if (!popup) return;
+                var opener = popup._opener;
+                popup.remove();
+                popup = null;
+                document.removeEventListener('mousedown', onOutside, true);
+                if (opener && opener.isConnected) opener.focus();
+            }
+
+            function onOutside(e) {
+                if (popup && !popup.contains(e.target)) closeMenu();
+            }
+
+            function openMenu(menu, x, y) {
+                var choices = choicesOf(menu);
+                if (choices.length === 0) return;
+                if (choices.length === 1) { runCommand(choices[0].command); return; }
+                closeMenu();
+                popup = document.createElement('div');
+                popup.className = 'ms-menu-popup';
+                popup.setAttribute('role', 'menu');
+                popup._opener = menu;
+                choices.forEach(function (choice) {
+                    var item = document.createElement('button');
+                    item.type = 'button';
+                    item.setAttribute('role', 'menuitem');
+                    item.textContent = choice.label || choice.command;
+                    item.title = choice.command;
+                    item.addEventListener('click', function (e) {
+                        e.preventDefault();
+                        closeMenu();
+                        runCommand(choice.command);
+                    });
+                    popup.appendChild(item);
+                });
+                popup.addEventListener('keydown', function (e) {
+                    var items = Array.prototype.slice.call(popup.querySelectorAll('button'));
+                    var at = items.indexOf(document.activeElement);
+                    if (e.key === 'Escape') {
+                        e.preventDefault();
+                        closeMenu();
+                    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        var step = e.key === 'ArrowDown' ? 1 : -1;
+                        items[(at + step + items.length) % items.length].focus();
+                    }
+                });
+                document.body.appendChild(popup);
+                var box = popup.getBoundingClientRect();
+                popup.style.left = Math.max(0, Math.min(x, window.innerWidth - box.width)) + 'px';
+                popup.style.top = Math.max(0, Math.min(y, window.innerHeight - box.height)) + 'px';
+                document.addEventListener('mousedown', onOutside, true);
+                var first = popup.querySelector('button');
+                if (first) first.focus();
+            }
+
             function onClick(e) {
+                if (e.button > 0) return;
+                var menu = e.target.closest('.ms-menu');
+                if (menu && el.contains(menu) && !menu.classList.contains('ms-expired')) {
+                    e.preventDefault();
+                    openMenu(menu, e.clientX, e.clientY);
+                    return;
+                }
                 var a = e.target.closest('a[xch_cmd]');
                 if (!a || !el.contains(a)) return;
                 e.preventDefault();
-                run(a);
+                runCommand(a.getAttribute('xch_cmd'));
             }
 
             function onKeyDown(e) {
-                if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+                var activate = e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar';
+                var menuKey = e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey);
+                if (!activate && !menuKey) return;
+                var menu = e.target.closest('.ms-menu');
+                if (menu && el.contains(menu)) {
+                    e.preventDefault();
+                    var box = menu.getBoundingClientRect();
+                    openMenu(menu, box.left, box.bottom);
+                    return;
+                }
+                if (!activate) return;
                 var a = e.target.closest('a[xch_cmd]');
                 if (!a || !el.contains(a)) return;
                 e.preventDefault();
-                run(a);
+                runCommand(a.getAttribute('xch_cmd'));
             }
 
             el.addEventListener('click', onClick);
             el.addEventListener('keydown', onKeyDown);
             return {
                 dispose: function () {
+                    closeMenu();
                     el.removeEventListener('click', onClick);
                     el.removeEventListener('keydown', onKeyDown);
                 },

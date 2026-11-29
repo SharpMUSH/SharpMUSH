@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const root = new URL('../../SharpMUSH.Client/wwwroot/', import.meta.url);
-function boot(extra = {}) {
+function boot({ documentExtra = {}, ...extra } = {}) {
     const listeners = new Map();
     const classes = new Set();
     const box = {
@@ -30,7 +30,8 @@ function boot(extra = {}) {
         disconnect() { this.disconnected = true; }
     }
     const context = vm.createContext({ ResizeObserver, getComputedStyle: () => ({ lineHeight: '20px' }), ...extra, window: { addEventListener: (name) => windowListeners.push(name) }, document: {
-        getElementById: id => id === 'output' ? output : null
+        getElementById: id => id === 'output' ? output : null,
+        ...documentExtra
     }});
     const html = readFileSync(new URL('index.html', root), 'utf8');
     for (const [, reference] of html.matchAll(/<script src="(js\/[^"]+)"/g)) {
@@ -184,7 +185,7 @@ test('fresh Play page command links support clicks, keyboard, and disposal', () 
     });
     const anchor = { command: 'help newbie', getAttribute: () => 'help newbie' };
     let prevented = 0;
-    const event = { target: { closest: () => anchor }, preventDefault: () => prevented++ };
+    const event = { target: { closest: s => s === 'a[xch_cmd]' ? anchor : null }, preventDefault: () => prevented++ };
     listeners.get('click')(event);
     listeners.get('keydown')({ ...event, key: 'Enter' });
     listeners.get('keydown')({ ...event, key: ' ' });
@@ -194,6 +195,59 @@ test('fresh Play page command links support clicks, keyboard, and disposal', () 
     assert.equal(prevented, 3, 'ordinary URL links retain browser navigation');
     handle.dispose();
     assert.equal(listeners.size, 0);
+});
+
+test('a command menu opens its choices, and a menu of one choice runs it', () => {
+    const appended = [];
+    const docListeners = new Map();
+    function element(tag) {
+        const children = [];
+        const own = new Map();
+        return {
+            tag, children, style: {}, attributes: {},
+            setAttribute(name, value) { this.attributes[name] = value; },
+            appendChild(child) { children.push(child); },
+            addEventListener(name, handler) { own.set(name, handler); },
+            fire(name, e) { own.get(name)?.(e); },
+            querySelector: () => children[0] ?? null,
+            querySelectorAll: () => children,
+            getBoundingClientRect: () => ({ width: 80, height: 40 }),
+            contains: () => false,
+            remove() { this.removed = true; },
+            focus() {},
+        };
+    }
+    const { terminal, listeners } = boot({
+        documentExtra: {
+            createElement: element,
+            body: { appendChild: child => appended.push(child) },
+            addEventListener: (name, h) => docListeners.set(name, h),
+            removeEventListener: name => docListeners.delete(name),
+        },
+    });
+    const calls = [];
+    terminal.attachCommandLinks('output', { invokeMethodAsync: (...args) => calls.push(args) });
+    const menu = (commands) => ({
+        command: '', classList: { contains: () => false },
+        getAttribute: name => name === 'data-commands' ? JSON.stringify(commands) : null,
+        getBoundingClientRect: () => ({ left: 5, bottom: 9 }),
+    });
+    const target = m => ({ closest: s => s === '.ms-menu' ? m : null });
+    const two = menu([{ label: 'Look', command: 'look Wren' }, { label: 'Page', command: 'page Wren=' }]);
+    let prevented = 0;
+    listeners.get('click')({ button: 0, clientX: 1, clientY: 2, target: target(two), preventDefault: () => prevented++ });
+    assert.equal(prevented, 1);
+    assert.deepEqual(calls, [], 'a menu of several choices runs nothing until one is chosen');
+    assert.equal(appended.length, 1);
+    const popup = appended[0];
+    assert.deepEqual(popup.children.map(b => b.textContent), ['Look', 'Page']);
+    popup.children[1].fire('click', { preventDefault() {} });
+    assert.deepEqual(calls, [['RunCommandLinkAsync', 'page Wren=']]);
+    assert.equal(popup.removed, true, 'choosing closes the menu');
+    const one = menu([{ label: 'Look', command: 'look' }]);
+    listeners.get('keydown')({ key: 'Enter', target: target(one), preventDefault: () => prevented++ });
+    assert.deepEqual(calls[1], ['RunCommandLinkAsync', 'look']);
+    assert.equal(appended.length, 1, 'no popup for one choice');
 });
 
 test('Page Up and Page Down in the input line page the output as the reader', () => {

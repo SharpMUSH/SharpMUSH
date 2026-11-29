@@ -6,7 +6,8 @@
   "aliases": ["Event Player", "Event Role"],
   "sections": [
     {"id": "channels-accounts", "heading": "Channels, warnings and accounts", "lookup": "player events channels and accounts"},
-    {"id": "roles", "heading": "Roles", "lookup": "player events roles"}
+    {"id": "roles", "heading": "Roles", "lookup": "player events roles"},
+    {"id": "context", "heading": "Context", "lookup": "player events context"}
   ]
 }
 -->
@@ -51,3 +52,8 @@ Approving a character gives it the `approved` role, so role\`assign with *<role>
 ```sharp
 > &ROLE`ASSIGN #9=@assert strmatch(%<role>,approved); @cemit Staff=[name(%<objid>)] was approved.
 ```
+
+## Context
+
+- **player\`context** (*objid*, *cause*, *contexts*)
+- Triggered for a connected player when their context stack changes, so a handler can send their client the commands the stack now puts first (see [context()]). *<cause>* is push or drop (@context/push or @context/drop, *<contexts>* the name), or use: a line the player typed ran a $-command, or an @input session took it, and that system was not already on top of the stack or was not on it at all. *<contexts>* is then the systems pushed, space-separated, the newest last. A context that fades with age, or is pushed again while it is on top, triggers nothing. %# is the player.

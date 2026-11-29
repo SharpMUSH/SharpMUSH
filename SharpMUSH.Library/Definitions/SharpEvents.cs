@@ -91,6 +91,15 @@ public static class SharpEvents
 	public const string PlayerChannels = "PLAYER`CHANNELS";
 
 	/// <summary>
+	/// Fired when a connected player's context stack changes, so a handler can send the commands the stack now puts
+	/// first (<c>context()</c>) to that player's client. Args: (player objid, cause, context names). Cause is
+	/// <c>push</c> or <c>drop</c> (<c>@context</c>), or <c>use</c> (a typed line ran a <c>$</c>-command, or an
+	/// <c>@input</c> session took it, and that system was not already on top). Contexts that fade with age raise
+	/// nothing.
+	/// </summary>
+	public const string PlayerContext = "PLAYER`CONTEXT";
+
+	/// <summary>
 	/// Fired when a member comes onto or goes off a channel's member list, as <c>@channel/who</c> lists it
 	/// (a thing always, a player while connected, a member hiding on the channel only to a viewer with
 	/// <c>Priv_Who</c>), naming exactly the connected player members whose view of the list changed. Args:
