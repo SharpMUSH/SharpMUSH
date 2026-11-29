@@ -105,12 +105,15 @@ public class SettingsPreferencesTests : BunitContext
 
 		await Assert.That(cut.FindAll(".settings-prefs-item[data-key=filters] textarea")).IsEmpty();
 		await Assert.That(cut.Find(".settings-prefs-item[data-key=filters]").TextContent).Contains("PrefJsonAdvancedOnly");
+		await Assert.That(cut.Find(".settings-prefs-item[data-key=filters]").TextContent).DoesNotContain("PrefDefault")
+			.Because("the default is JSON too");
 		await Assert.That(cut.Markup).DoesNotContain("PrefResetAll").Because("resetting the group would reset the hidden JSON too");
 
 		await cut.Find("input[name=advanced]").ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = true });
 
 		cut.WaitForElement(".settings-prefs-item[data-key=filters] textarea");
 		await Assert.That(cut.Markup).Contains("PrefResetAll");
+		await Assert.That(cut.Find(".settings-prefs-item[data-key=filters]").TextContent).Contains("PrefDefault");
 	}
 
 	[Test]

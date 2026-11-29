@@ -301,6 +301,15 @@ public sealed class PlaySettings(PreferencesService preferences, AccountAuthServ
 		foreach (var spec in PlayPreferences.Group.Keys) await js.RemoveItemAsync(BrowserStore.Local, LocalPrefix + spec.Key);
 	}
 
+	/// <summary>
+	/// Takes Play's group as another editor read or wrote it (Game preferences' advanced editing), so the plain
+	/// controls and Play show it. Ignored for any other group, and when the settings were read for no account or another.
+	/// </summary>
+	public void Accept(PreferenceGroupResponse group)
+	{
+		if (group.Id == GroupId && _loadedFor is { Length: > 0 } owner) Took(group, owner);
+	}
+
 	/// <summary>A write's answer, applied unless the account signed in changed while it was under way.</summary>
 	private bool Took(PreferenceGroupResponse group, string? owner)
 	{

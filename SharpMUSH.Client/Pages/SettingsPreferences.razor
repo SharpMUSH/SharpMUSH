@@ -7,6 +7,7 @@
 @using SharpMUSH.Client.Components.Settings
 @inject IStringLocalizer<SharedResource> Loc
 @inject PreferencesService Preferences
+@inject PlaySettings PlaySettings
 @inject IAccountAuthState AccountAuth
 @implements IDisposable
 
@@ -237,7 +238,7 @@
         StateHasChanged();
     });
 
-    private async Task LoadAsync(bool keepAccountEdits = false)
+    private async Task LoadAsync(bool keepAccountEdits = false, bool keepEveryEdit = false)
     {
         var ticket = ++_ticket;
         _error = null;
@@ -251,7 +252,8 @@
                 _groups = [.. groups.Select(g => _replacedDuringLoad.Contains(g.Id) && current.TryGetValue(g.Id, out var newer) ? newer : g)];
                 foreach (var group in groups.Where(g => !_replacedDuringLoad.Contains(g.Id)))
                 {
-                    var keep = keepAccountEdits && group.Scope == "account" ? _edits.GetValueOrDefault(group.Id) : null;
+                    PlaySettings.Accept(group);
+                    var keep = keepEveryEdit || keepAccountEdits && group.Scope == "account" ? _edits.GetValueOrDefault(group.Id) : null;
                     _groupErrors.Remove(group.Id);
                     _saved.Remove(group.Id);
                     _edits[group.Id] = new GroupEdit(group, keep);
@@ -274,18 +276,20 @@
         if (_groups is null || ticket != _ticket) return;
         var index = _groups.FindIndex(g => g.Id == group.Id);
         if (index >= 0) _groups[index] = group;
+        PlaySettings.Accept(group);
         _edits[group.Id] = new GroupEdit(group, wholeGroup ? null : _edits.GetValueOrDefault(group.Id), reset);
         _replacedDuringLoad.Add(group.Id);
     }
 
     /// <summary>
-    /// Turns advanced editing on or off. Turned on, the groups are read again, so Play's raw values include what its
-    /// plain controls saved meanwhile.
+    /// Turns advanced editing on or off. Turned on, the groups are read again, keeping every unsaved edit, so Play's raw
+    /// values include what its plain controls saved meanwhile. What advanced editing saves for Play reaches its plain
+    /// controls through <see cref="PlaySettings.Accept"/>.
     /// </summary>
     private async Task SetAdvancedAsync(bool on)
     {
         _advanced = on;
-        if (on) await LoadAsync(keepAccountEdits: true);
+        if (on) await LoadAsync(keepEveryEdit: true);
     }
 
     private string Hint(PreferenceResponse pref)
@@ -296,10 +300,10 @@
             "number" or "integer" when pref.Min is { } min => Loc["PrefAtLeast", min].Value,
             "number" or "integer" when pref.Max is { } max => Loc["PrefAtMost", max].Value,
             "integer" => Loc["PrefWholeNumber"].Value,
-            "json" => Loc["PrefJson"].Value,
+            "json" when _advanced => Loc["PrefJson"].Value,
             _ => null
         };
-        var fallback = pref.Default is { } value
+        var fallback = pref.Default is { } value && (pref.Type != "json" || _advanced)
             ? Loc["PrefDefault", pref.Type == "boolean" ? Loc[value.ValueKind == JsonValueKind.True ? "PrefOn" : "PrefOff"].Value : GroupEdit.Text(value, pref.Type)].Value
             : null;
         return string.Join(" · ", new[] { pref.Description, allows, fallback }.Where(s => !string.IsNullOrEmpty(s)));
