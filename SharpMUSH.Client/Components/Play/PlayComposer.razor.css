@@ -162,8 +162,8 @@
    moves the field. */
 .composer-typing {
     box-sizing: content-box;
-    height: 1.5em;
-    line-height: 1.5em;
+    height: 1.25em;
+    line-height: 1.25em;
     padding: 0 var(--space-2) var(--space-1);
     color: var(--text-dim);
     font-size: var(--text-xs);
