@@ -1196,7 +1196,7 @@ pre.ms-preformatted:has(> [style*="background-color"]) {
     z-index: 1400;
     min-width: 12ch;
     margin: 0;
-    padding: 4px 0;
+    padding: var(--space-2) 0;
     font: inherit;
     color: var(--text);
     background: var(--surface-2);
@@ -1208,7 +1208,7 @@ pre.ms-preformatted:has(> [style*="background-color"]) {
     display: block;
     width: 100%;
     margin: 0;
-    padding: 4px 12px;
+    padding: var(--space-2) var(--space-4);
     border: 0;
     font: inherit;
     color: inherit;
