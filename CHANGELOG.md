@@ -12,6 +12,7 @@ Two version numbers matter:
 ### Changed
 
 - `help puppets` shows how to send what an object hears to other players with AUDIBLE, `@forwardlist` and `@prefix`.
+- `@forwardlist`, `@debugforwardlist` and `@mailforwardlist` accept `me`, `here` and names as well as dbrefs, and store the objid each one finds (`help compatibility commands`).
 
 ### Added
 

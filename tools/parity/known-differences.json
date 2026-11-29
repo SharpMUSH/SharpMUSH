@@ -74,6 +74,28 @@
       "command": "@mail Bob=Listed/Does this arrive?"
     },
     {
+      "id": "KD-0058",
+      "scenario": "40-compat-choices",
+      "case": "choice.forwardlist-me",
+      "step": 0,
+      "reason": "PennMUSH refuses a forward-list word that is not an objid; SharpMUSH stores the objid `me` names.",
+      "tracking": "#1134",
+      "profile": "Forward lists accept `me` and names",
+      "command": "&DEBUGFORWARDLIST me=me"
+    },
+    {
+      "id": "KD-0059",
+      "scenario": "40-compat-choices",
+      "case": "choice.forwardlist-me",
+      "step": 1,
+      "reason": "The list PennMUSH refused was never stored, so hasattr() answers 0 there and 1 here.",
+      "tracking": "#1134",
+      "profile": "Forward lists accept `me` and names",
+      "command": "think [hasattr(me,DEBUGFORWARDLIST)]",
+      "sharp": "1",
+      "penn": "0"
+    },
+    {
       "id": "KD-0008",
       "scenario": "40-compat-choices",
       "case": "choice.restrictions-reapply",
