@@ -64,7 +64,7 @@ You say, "2 6 10 14 18"
 ```
 
 ```sharp
-> say iter(lexits(here), name(%i0) (owned by [name(owner(%i0))]))
+> say iter(lexits(here), name(%i0) \(owned by [name(owner(%i0))]\))
 You say, "South (owned by Claudia) North (owned by Roy)"
 ```
 
