@@ -21,12 +21,10 @@ using System.Text;
 namespace SharpMUSH.Tests.Services;
 
 /// <summary>
-/// A puppet relay is the one notification path that did not go through <see cref="NotifyService"/>:
-/// it rendered ANSI itself and pushed the bytes out as a <c>TelnetOutputMessage</c>, which skips
-/// <see cref="MarkupOutputRenderer"/> entirely. On a Pueblo or MXP connection that arrived neither
-/// entity-encoded nor line-mode prefixed, so a <c>&lt;</c> or <c>&amp;</c> in whatever the puppet
-/// heard reached the client's parser raw — and an unprefixed line sits in MXP's default open mode,
-/// where <c>&lt;b&gt;</c>, <c>&lt;color&gt;</c> and <c>&lt;font&gt;</c> are honoured.
+/// <see cref="PuppetRelay"/> publishes markup, never rendered bytes, so the ConnectionServer applies the
+/// owner's negotiated format: on a Pueblo or MXP connection a <c>&lt;</c> or <c>&amp;</c> in what the
+/// puppet heard is entity-encoded and the line is line-mode prefixed, never left in MXP's open mode.
+/// It checks each binding again after its snapshot and honours the current cancellation.
 /// </summary>
 public class PuppetRelayOutputTests
 {
@@ -105,30 +103,29 @@ public class PuppetRelayOutputTests
 			Preferences: null,
 			ConnectionType: "telnet");
 
-	private static (IListenerRoutingService Service, IMessageBus Bus) BuildRelay(string? change = null, Action<SharpPlayer, AnySharpObject>? configure = null, IRealityPolicy? policy = null)
+	/// <summary>Runs <see cref="PuppetRelay"/> as <see cref="NotifyService"/> does once it has chosen the receiver.</summary>
+	private sealed class Relay(IPuppetRelay relay)
+	{
+		private readonly HandlePublicationLane _lane = new();
+
+		public ValueTask ProcessNotificationAsync(NotificationContext context, MString message, AnySharpObject? sender,
+			INotifyService.NotificationType type) => relay.RelayAsync(context, message, sender, type, _lane);
+	}
+
+	private static (Relay Service, IMessageBus Bus) BuildRelay(string? change = null, Action<SharpPlayer, AnySharpObject>? configure = null, IRealityPolicy? policy = null)
 	{
 		var owner = OwnerPlayer();
 		var puppet = Puppet(owner);
 		configure?.Invoke(owner, puppet);
 
 		var mediator = Substitute.For<IMediator>();
-		mediator.Send(Arg.Any<GetObjectNodeQuery>())
+		mediator.Send(Arg.Any<GetObjectNodeQuery>(), Arg.Any<CancellationToken>())
 			.Returns(new AnyOptionalSharpObject(puppet));
 
 		var permissions = Substitute.For<IPermissionService>();
 		permissions.CanInteract(
 			Arg.Any<AnySharpObject>(), Arg.Any<AnySharpObject>(), Arg.Any<IPermissionService.InteractType>())
 			.Returns(true);
-
-		// No LISTEN: the LISTEN pass returns early, and the relay prefixes "<name>> ".
-		var attributes = Substitute.For<IAttributeService>();
-		attributes.GetAttributeAsync(
-			Arg.Any<AnySharpObject>(), Arg.Any<AnySharpObject>(), Arg.Any<string>(),
-			Arg.Any<IAttributeService.AttributeMode>(), Arg.Any<bool>())
-			.Returns(new OptionalSharpAttributeOrError(new None()));
-
-		var services = Substitute.For<IServiceProvider>();
-		services.GetService(typeof(IAttributeService)).Returns(attributes);
 
 		// The binding changes once the relay has snapshotted the owner's connections, so the publish
 		// has to look at the handle again.
@@ -149,18 +146,12 @@ public class PuppetRelayOutputTests
 
 		var connections = Substitute.For<IConnectionService>();
 		connections.Get(OwnerRef).Returns(_ => SnapshotThenChange());
+		connections.Get(PuppetRef).Returns(_ => AsyncEnumerable.Empty<IConnectionService.ConnectionData>());
 		connections.Get(OwnerHandle).Returns(_ => current);
 
 		var bus = Substitute.For<IMessageBus>();
 
-		var service = new ListenerRoutingService(
-			mediator,
-			Substitute.For<IListenPatternMatcher>(),
-			permissions,
-			Substitute.For<ILockService>(),
-			connections,
-			services,
-			bus, policy ?? DisabledRealityPolicy.Instance);
+		var service = new Relay(new PuppetRelay(mediator, permissions, connections, bus, policy ?? DisabledRealityPolicy.Instance));
 
 		return (service, bus);
 	}
@@ -187,8 +178,7 @@ public class PuppetRelayOutputTests
 	}
 
 	[Test]
-	// One flag read answers PUPPET and VERBOSE (and the listen-pattern flags) for the relay, so
-	// "puppet-flag" covers the read VERBOSE was once given separately.
+	// One flag read answers PUPPET and VERBOSE for the relay, so "puppet-flag" covers both.
 	[Arguments("puppet-flag")]
 	[Arguments("owner")]
 	[Arguments("owner-location")]
@@ -219,7 +209,7 @@ public class PuppetRelayOutputTests
 		async IAsyncEnumerable<SharpObjectFlag> Flags([EnumeratorCancellation] CancellationToken token = default)
 		{
 			var scan = Interlocked.Increment(ref flagScans);
-			if (stage == "puppet-flag" && scan == 2) await Block(token);
+			if (stage == "puppet-flag" && scan == 1) await Block(token);
 			yield return new SharpObjectFlag { Name = "PUPPET", Symbol = "p", System = false, SetPermissions = [], UnsetPermissions = [], TypeRestrictions = [] };
 		}
 		var (service, bus) = BuildRelay(configure: (owner, puppet) =>

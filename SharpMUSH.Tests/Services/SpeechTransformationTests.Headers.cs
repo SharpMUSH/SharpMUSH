@@ -33,7 +33,9 @@ public partial class SpeechTransformationTests
 			_ => ValueTask.CompletedTask, () => Encoding.UTF8, new ConcurrentDictionary<string, string>(
 				new Dictionary<string, string> { ["SessionId"] = "speech-session" }));
 		await connections.Bind(902, recipient);
-		return (new NotifyService(bus, connections, new LocalizationService(), DisabledRealityPolicy.Instance, routing, Mediator, capture), bus, connections);
+		return (new NotifyService(bus, connections, new LocalizationService(), DisabledRealityPolicy.Instance, routing, Mediator, capture,
+			puppetRelay: new PuppetRelay(Mediator, Factory.Services.GetRequiredService<IPermissionService>(), connections, bus,
+				DisabledRealityPolicy.Instance)), bus, connections);
 	}
 	private static string[] Output(IMessageBus bus) => bus.ReceivedCalls()
 		.SelectMany(call => call.GetArguments().OfType<MarkupOutputMessage>())
