@@ -155,7 +155,7 @@ else
                                     <GlobalTerminal @ref="_playTerm" Terminal="PlayTerminal" ShowDiagnostics="false"
                                                     TargetColumns="_targetCols" WrapAtTargetColumns="_wrapAtCols" InputMaxLines="_inputLines" EchoCommands="EchoShown" Shortcuts="Shortcuts.Current"
                                                     HidePages="@(PagesHidden && CommsFiled)" HideChannels="@(ChannelsHidden && CommsFiled)" ShowClearButton="false" ShowConnectionBar="false" AllowGuest="true" KeepsLog="true"
-                                                    ReportsTyping="true" TypingText="@TypingLine(Session.Typing.Local)" />
+                                                    ReportsTyping="@(View == PlayView.Terminal)" TypingText="@TypingLine(Session.Typing.Local)" />
                                 </div>
                             </div>
                         </ChildContent>

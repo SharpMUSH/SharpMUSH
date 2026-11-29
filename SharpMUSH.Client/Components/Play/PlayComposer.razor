@@ -83,6 +83,15 @@
     private TypingSignal? Typing => SendControl is null ? null : _typing ??= new TypingSignal(frame => SendControl(frame),
         () => Connected, Services.GetService<TimeProvider>() ?? TimeProvider.System, InvokeAsync);
 
+    private bool _wasConnected;
+
+    protected override void OnParametersSet()
+    {
+        // The connection closed and the server told the room; after it comes back the next key reports at once.
+        if (_wasConnected && !Connected) _typing?.Reset();
+        _wasConnected = Connected;
+    }
+
     private const string Emit = "emit";
     private const string Ooc = "ooc";
     private const string Pose = "pose";

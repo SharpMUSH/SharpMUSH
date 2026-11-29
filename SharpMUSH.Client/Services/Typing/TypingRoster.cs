@@ -143,10 +143,10 @@ public sealed class TypingRoster : IDisposable
 						continue;
 					}
 
-					var ttl = item.TryGetProperty("ttl", out var ttlEl) && ttlEl.TryGetInt32(out var seconds) && seconds > 0
+					var ttl = Number(item, "ttl") is { } seconds && seconds is > 0 and <= int.MaxValue
 						? TimeSpan.FromSeconds(seconds)
 						: TimeSpan.FromSeconds(30);
-					var since = item.TryGetProperty("since", out var sinceEl) && sinceEl.TryGetInt64(out var ms)
+					var since = Number(item, "since") is { } ms && ms >= MinUnixMs && ms <= MaxUnixMs
 						? DateTimeOffset.FromUnixTimeMilliseconds(ms)
 						: now;
 					_entries[key] = new Entry(id, Text(item, "name") ?? id, since, now + ttl, scene ? Text(item, "scene") ?? string.Empty : null);
@@ -156,6 +156,15 @@ public sealed class TypingRoster : IDisposable
 			return true;
 		}
 	}
+
+	private static readonly long MinUnixMs = DateTimeOffset.MinValue.ToUnixTimeMilliseconds();
+	private static readonly long MaxUnixMs = DateTimeOffset.MaxValue.ToUnixTimeMilliseconds();
+
+	/// <summary>A whole number, or nothing when the field is absent, not a number, or out of range.</summary>
+	private static long? Number(JsonElement item, string name) =>
+		item.TryGetProperty(name, out var el) && el.ValueKind == JsonValueKind.Number && el.TryGetInt64(out var value)
+			? value
+			: null;
 
 	private static string? Text(JsonElement item, string name) =>
 		item.TryGetProperty(name, out var el) && el.ValueKind == JsonValueKind.String && el.GetString() is { Length: > 0 } text

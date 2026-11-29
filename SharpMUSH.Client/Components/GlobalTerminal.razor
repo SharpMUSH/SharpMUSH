@@ -324,6 +324,9 @@
     // observer so it refits the font and reports the new column count over NAWS.
     protected override async Task OnParametersSetAsync()
     {
+        // Hidden behind another input (Play's Story): whatever was typed here stops now, before its idle stop could
+        // clear what the other input reports.
+        if (!ReportsTyping && _typingSignal is not null) await _typingSignal.StopAsync();
         if (_metricsHandle is not null && (TargetColumns != _observedTarget || WrapAtTargetColumns != _observedWrap))
         {
             _observedTarget = TargetColumns;
@@ -630,7 +633,6 @@
     private async Task SendAsync()
     {
         if (string.IsNullOrWhiteSpace(_input) || !_connected) return;
-        if (_typingSignal is not null) await _typingSignal.StopAsync();
 
         // Track player name when a manual 'connect <name> ...' is typed
         // Several lines are several commands, in order, as a MUD client sends a paste; the history keeps them together.
@@ -638,6 +640,8 @@
         var identity = Terminal.Identity;
         var text = _input;
         var keeper = _draftKeeper;
+        // After the snapshot: a key pressed while the stop goes out belongs to the next line, not this one.
+        if (_typingSignal is not null) await _typingSignal.StopAsync();
         foreach (var line in lines)
         {
             // A character switch mid-paste: the rest was written for the character that was playing.

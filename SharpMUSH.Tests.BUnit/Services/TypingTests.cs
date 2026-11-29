@@ -218,6 +218,25 @@ public class TypingRosterTests
 	}
 
 	[Test]
+	public async Task ATtlOrSinceThatIsNotAUsableNumber_FallsBackToTheDefaults()
+	{
+		var store = new OobChannelStore();
+		var clock = new SteppedClock(Start);
+		using var roster = new TypingRoster(store, clock);
+
+		Local(store,
+			"""{"name":"Wren","id":"#12:1","session":"a","is":true,"since":"soon","ttl":"long"}""",
+			"""{"name":"Ash","id":"#13:1","session":"c","is":true,"since":99999999999999999,"ttl":1e3}""");
+
+		await Assert.That(roster.Local.Select(t => t.Name)).IsEquivalentTo(["Wren", "Ash"]);
+		await Assert.That(roster.Local.Select(t => t.Since)).IsEquivalentTo([Start, Start])
+			.Because("a since that is text or past the calendar's end is taken as now");
+
+		clock.Advance(TimeSpan.FromSeconds(31));
+		await Assert.That(roster.Local).IsEmpty().Because("a ttl that is not a whole number is taken as 30 seconds");
+	}
+
+	[Test]
 	public async Task TypersAreListedEarliestFirst()
 	{
 		var store = new OobChannelStore();
