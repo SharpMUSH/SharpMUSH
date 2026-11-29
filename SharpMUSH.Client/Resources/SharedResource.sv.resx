@@ -6284,6 +6284,12 @@
   <data name="NavEchoCommandsTooltip" xml:space="preserve">
     <value>Visar varje kommando du skickar i utdata. Av döljer dem, även de som redan står där. Sparas i den här webbläsaren.</value>
   </data>
+  <data name="NavShowPages" xml:space="preserve">
+    <value>Visa privata meddelanden</value>
+  </data>
+  <data name="NavShowChannels" xml:space="preserve">
+    <value>Visa kanalmeddelanden</value>
+  </data>
   <data name="NavHidePages" xml:space="preserve">
     <value>Dölj privata meddelanden</value>
   </data>

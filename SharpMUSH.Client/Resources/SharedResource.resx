@@ -8584,6 +8584,12 @@
   <data name="NavEchoCommandsTooltip" xml:space="preserve">
     <value>Shows each command you send in the output. Off hides them, the ones already there included. Kept in this browser.</value>
   </data>
+  <data name="NavShowPages" xml:space="preserve">
+    <value>Show pages</value>
+  </data>
+  <data name="NavShowChannels" xml:space="preserve">
+    <value>Show channel messages</value>
+  </data>
   <data name="NavHidePages" xml:space="preserve">
     <value>Hide pages</value>
   </data>
@@ -14894,5 +14900,56 @@
   </data>
   <data name="PrefGroupMissing" xml:space="preserve">
     <value>This game has no such group of preferences.</value>
+  </data>
+  <data name="PrefPlayOutput" xml:space="preserve">
+    <value>The output</value>
+  </data>
+  <data name="PrefPlayEchoNote" xml:space="preserve">
+    <value>Shows each command you send in the output. Off hides them, the ones already there included.</value>
+  </data>
+  <data name="PrefPlayHidePagesNote" xml:space="preserve">
+    <value>Leaves pages out of the main output; they stay in the Pages list. Only while the game files pages in Play's sidebar.</value>
+  </data>
+  <data name="PrefPlayHideChannelsNote" xml:space="preserve">
+    <value>Leaves channel messages out of the main output; each stays in its channel's view. Only while the game files channels in Play's sidebar.</value>
+  </data>
+  <data name="PrefPlayTools" xml:space="preserve">
+    <value>Alerts, shortcuts and channel groups</value>
+  </data>
+  <data name="PrefPlayAlertsNote" xml:space="preserve">
+    <value>Colour, hide or rewrite lines from the game, or play a sound or raise a notification when one matches.</value>
+  </data>
+  <data name="PrefPlayAlertsCount" xml:space="preserve">
+    <value>{count, plural, =0 {No alerts yet} one {# alert} other {# alerts}}</value>
+  </data>
+  <data name="PrefPlayEdit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="PrefPlayShortcutsNote" xml:space="preserve">
+    <value>Keys that run a command, short leads that send a line to a channel, and the character that sends a line as typed.</value>
+  </data>
+  <data name="PrefPlayShortcutsCount" xml:space="preserve">
+    <value>{keys, plural, one {# key} other {# keys}} · {leads, plural, one {# channel lead} other {# channel leads}} · escape character {escape}</value>
+  </data>
+  <data name="PrefPlayGroupsNote" xml:space="preserve">
+    <value>Sets of channels shown together as one view in Play's sidebar.</value>
+  </data>
+  <data name="PrefPlayGroupsNone" xml:space="preserve">
+    <value>No channel groups yet.</value>
+  </data>
+  <data name="PrefPlayBrowser" xml:space="preserve">
+    <value>This browser</value>
+  </data>
+  <data name="PrefPlayBrowserNote" xml:space="preserve">
+    <value>Kept in this browser only. Another computer or browser keeps its own.</value>
+  </data>
+  <data name="PrefJsonAdvancedOnly" xml:space="preserve">
+    <value>Kept as JSON. Turn on advanced editing below to change it as text.</value>
+  </data>
+  <data name="PrefAdvanced" xml:space="preserve">
+    <value>Advanced editing</value>
+  </data>
+  <data name="PrefAdvancedNote" xml:space="preserve">
+    <value>Shows every value as it is stored, JSON included. For people who know JSON: a mistake can stop a setting from working until it is reset.</value>
   </data>
 </root>

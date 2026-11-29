@@ -4,14 +4,17 @@
 @attribute [Authorize]
 @using System.Text.Json
 @using SharpMUSH.Library.API
+@using SharpMUSH.Client.Components.Settings
 @inject IStringLocalizer<SharedResource> Loc
 @inject PreferencesService Preferences
+@inject PlaySettings PlaySettings
 @inject IAccountAuthState AccountAuth
 @implements IDisposable
 
 @* The player's own preferences: the groups the installed packages declare, kept on the account (every computer and
    character) or on the character this session plays. The same attributes softcode reads with get(). The page lists the
-   groups; each opens on a page of its own, /settings/preferences/<package>/<group>. *@
+   groups; each opens on a page of its own, /settings/preferences/<package>/<group>. A value kept as JSON is offered as
+   text only under advanced editing; Play's own group shows plain controls instead (PlayPreferencesForm). *@
 
 <PageTitle>@Loc["NavPreferences"] — @Loc["Settings"] — <GameName /></PageTitle>
 
@@ -67,7 +70,11 @@
     }
     else
     {
-        @foreach (var group in _groups.Where(g => g.Id == Shown.Id))
+        @if (Shown.Id == PlayGroupId && !_advanced)
+        {
+            <PlayPreferencesForm />
+        }
+        @foreach (var group in _groups.Where(g => g.Id == Shown.Id && (g.Id != PlayGroupId || _advanced)))
         {
             var edit = _edits[group.Id];
             <KitCard>
@@ -104,6 +111,10 @@
                                                     }
                                                 </MudSelect>
                                                 break;
+                                            case "json" when !_advanced:
+                                                <span class="settings-prefs-name">@pref.Label</span>
+                                                <span class="settings-prefs-note" data-state="advanced-only">@Loc["PrefJsonAdvancedOnly"]</span>
+                                                break;
                                             case "json":
                                                 <MudTextField T="string" Value="@edit.Get(pref.Key)" ValueChanged="@(v => edit.Set(pref.Key, v))"
                                                               Label="@pref.Label" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="4"
@@ -118,7 +129,7 @@
                                         }
                                         <span class="settings-prefs-note">@Hint(pref)</span>
                                     </div>
-                                    @if (pref.IsSet)
+                                    @if (pref.IsSet && (pref.Type != "json" || _advanced))
                                     {
                                         <MudIconButton Icon="@Icons.Material.Outlined.SettingsBackupRestore" Size="Size.Small"
                                                        aria-label="@Loc["PrefResetKey", pref.Label]" title="@Loc["PrefResetKey", pref.Label]"
@@ -140,13 +151,25 @@
                         <div class="settings-prefs-actions">
                             <CapsuleButton Primary="true" Icon="@Icons.Material.Outlined.Save" Disabled="@(_busy || !edit.Changed)"
                                            OnClick="() => SaveAsync(group)">@Loc["Save"]</CapsuleButton>
-                            <CapsuleButton Icon="@Icons.Material.Outlined.SettingsBackupRestore"
-                                           Disabled="@(_busy || !group.Preferences.Any(p => p.IsSet))"
-                                           OnClick="() => ResetAsync(group, null)">@Loc["PrefResetAll"]</CapsuleButton>
+                            @* Resetting the whole group resets its JSON values too, so it is offered only where they can be seen. *@
+                            @if (_advanced || !group.Preferences.Any(p => p.Type == "json"))
+                            {
+                                <CapsuleButton Icon="@Icons.Material.Outlined.SettingsBackupRestore"
+                                               Disabled="@(_busy || !group.Preferences.Any(p => p.IsSet))"
+                                               OnClick="() => ResetAsync(group, null)">@Loc["PrefResetAll"]</CapsuleButton>
+                            }
                         </div>
                     }
                 </div>
             </KitCard>
+        }
+        @if (Shown.Id == PlayGroupId || Shown.Preferences.Any(p => p.Type == "json"))
+        {
+            <div class="settings-prefs-advanced">
+                <MudSwitch T="bool" Value="_advanced" ValueChanged="SetAdvancedAsync" Color="Color.Primary" Label="@Loc["PrefAdvanced"]"
+                           UserAttributes="@(new Dictionary<string, object?> { ["name"] = "advanced" })" />
+                <span class="settings-prefs-note">@Loc["PrefAdvancedNote"]</span>
+            </div>
         }
     }
 </div>
@@ -164,6 +187,15 @@
 
     /// <summary>A group's own page. A group's id is its package and its name, joined by a dot neither contains.</summary>
     private static string PathOf(PreferenceGroupResponse group) => $"/settings/preferences/{group.Id.Replace('.', '/')}";
+
+    /// <summary>Play's own group, which the page shows in Play's plain controls (PlayPreferencesForm) until advanced editing is on.</summary>
+    private const string PlayGroupId = "portal.play";
+
+    /// <summary>
+    /// The group's raw values are offered: JSON as text, and Play's group as the list every other group is. Off, a
+    /// player who does not know JSON is never handed it.
+    /// </summary>
+    private bool _advanced;
 
     private List<PreferenceGroupResponse>? _groups;
     private readonly Dictionary<string, GroupEdit> _edits = new(StringComparer.Ordinal);
@@ -206,7 +238,7 @@
         StateHasChanged();
     });
 
-    private async Task LoadAsync(bool keepAccountEdits = false)
+    private async Task LoadAsync(bool keepAccountEdits = false, bool keepEveryEdit = false)
     {
         var ticket = ++_ticket;
         _error = null;
@@ -220,7 +252,8 @@
                 _groups = [.. groups.Select(g => _replacedDuringLoad.Contains(g.Id) && current.TryGetValue(g.Id, out var newer) ? newer : g)];
                 foreach (var group in groups.Where(g => !_replacedDuringLoad.Contains(g.Id)))
                 {
-                    var keep = keepAccountEdits && group.Scope == "account" ? _edits.GetValueOrDefault(group.Id) : null;
+                    PlaySettings.Accept(group);
+                    var keep = keepEveryEdit || keepAccountEdits && group.Scope == "account" ? _edits.GetValueOrDefault(group.Id) : null;
                     _groupErrors.Remove(group.Id);
                     _saved.Remove(group.Id);
                     _edits[group.Id] = new GroupEdit(group, keep);
@@ -243,8 +276,20 @@
         if (_groups is null || ticket != _ticket) return;
         var index = _groups.FindIndex(g => g.Id == group.Id);
         if (index >= 0) _groups[index] = group;
+        PlaySettings.Accept(group);
         _edits[group.Id] = new GroupEdit(group, wholeGroup ? null : _edits.GetValueOrDefault(group.Id), reset);
         _replacedDuringLoad.Add(group.Id);
+    }
+
+    /// <summary>
+    /// Turns advanced editing on or off. Turned on, the groups are read again, keeping every unsaved edit, so Play's raw
+    /// values include what its plain controls saved meanwhile. What advanced editing saves for Play reaches its plain
+    /// controls through <see cref="PlaySettings.Accept"/>.
+    /// </summary>
+    private async Task SetAdvancedAsync(bool on)
+    {
+        _advanced = on;
+        if (on) await LoadAsync(keepEveryEdit: true);
     }
 
     private string Hint(PreferenceResponse pref)
@@ -255,10 +300,10 @@
             "number" or "integer" when pref.Min is { } min => Loc["PrefAtLeast", min].Value,
             "number" or "integer" when pref.Max is { } max => Loc["PrefAtMost", max].Value,
             "integer" => Loc["PrefWholeNumber"].Value,
-            "json" => Loc["PrefJson"].Value,
+            "json" when _advanced => Loc["PrefJson"].Value,
             _ => null
         };
-        var fallback = pref.Default is { } value
+        var fallback = pref.Default is { } value && (pref.Type != "json" || _advanced)
             ? Loc["PrefDefault", pref.Type == "boolean" ? Loc[value.ValueKind == JsonValueKind.True ? "PrefOn" : "PrefOff"].Value : GroupEdit.Text(value, pref.Type)].Value
             : null;
         return string.Join(" · ", new[] { pref.Description, allows, fallback }.Where(s => !string.IsNullOrEmpty(s)));

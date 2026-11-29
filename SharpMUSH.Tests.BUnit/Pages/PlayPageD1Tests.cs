@@ -821,26 +821,26 @@ public class PlayPageD1Tests : TrackingBunitContext
 	}
 
 	[Test]
-	public async Task TheEchoSetting_TurnsEchoOffAndOnAndKeepsTheChoice()
+	public async Task TheEchoSetting_StartsOffTurnsOnAndOffAndKeepsTheChoice()
 	{
 		var cut = RenderPlay();
 		PushRoom();
-		cut.WaitForAssertion(() => cut.Find(".sharp-terminal-output"), TimeSpan.FromSeconds(5));
-		await Assert.That(cut.FindAll(".sharp-terminal-no-echo")).IsEmpty();
+		cut.WaitForState(() => cut.FindAll(".sharp-terminal-output.sharp-terminal-no-echo").Count == 1, TimeSpan.FromSeconds(5));
 
 		await cut.Find("button.play-settings-btn").ClickAsync();
 		cut.WaitForAssertion(() => cut.Find("input[name=echo]"), TimeSpan.FromSeconds(5));
-		await cut.Find("input[name=echo]").ChangeAsync(new ChangeEventArgs { Value = false });
-		cut.WaitForState(() => cut.FindAll(".sharp-terminal-output.sharp-terminal-no-echo").Count == 1, TimeSpan.FromSeconds(5));
-		var stored = await cut.InvokeAsync(() => JSInterop.Invocations.Where(i => i.Identifier == "localStorage.setItem")
-			.Select(i => i.Arguments).Where(a => (string?)a[0] == "play.pref.echo").Select(a => (string?)a[1]).ToList());
-		await Assert.That(stored).IsEquivalentTo(new[] { "false" }).Because("signed out, the browser keeps Play's settings");
-
+		await Assert.That(cut.Find("input[name=echo]").HasAttribute("checked")).IsFalse().Because("echo starts off");
 		await cut.Find("input[name=echo]").ChangeAsync(new ChangeEventArgs { Value = true });
 		cut.WaitForState(() => cut.FindAll(".sharp-terminal-no-echo").Count == 0, TimeSpan.FromSeconds(5));
+		var stored = await cut.InvokeAsync(() => JSInterop.Invocations.Where(i => i.Identifier == "localStorage.setItem")
+			.Select(i => i.Arguments).Where(a => (string?)a[0] == "play.pref.echo").Select(a => (string?)a[1]).ToList());
+		await Assert.That(stored).IsEquivalentTo(new[] { "true" }).Because("signed out, the browser keeps Play's settings");
+
+		await cut.Find("input[name=echo]").ChangeAsync(new ChangeEventArgs { Value = false });
+		cut.WaitForState(() => cut.FindAll(".sharp-terminal-output.sharp-terminal-no-echo").Count == 1, TimeSpan.FromSeconds(5));
 		var kept = await cut.InvokeAsync(() => JSInterop.Invocations.Where(i => i.Identifier == "localStorage.setItem")
 			.Select(i => i.Arguments).Where(a => (string?)a[0] == "play.pref.echo").Select(a => (string?)a[1]).ToList());
-		await Assert.That(kept).IsEquivalentTo(new[] { "false", "true" });
+		await Assert.That(kept).IsEquivalentTo(new[] { "true", "false" });
 	}
 
 	[Test]
@@ -853,17 +853,18 @@ public class PlayPageD1Tests : TrackingBunitContext
 			&& cut.Find(".sharp-terminal-track").GetAttribute("style") == "min-width:90ch;", TimeSpan.FromSeconds(5));
 
 		await cut.Find("button.play-settings-btn").ClickAsync();
-		cut.WaitForAssertion(() => cut.Find("input[name=wrap-at-width]"), TimeSpan.FromSeconds(5));
-		await Assert.That(cut.Find("input[name=wrap-at-width]").HasAttribute("checked")).IsFalse();
+		cut.WaitForAssertion(() => cut.Find("button[name=wrap-at-width]"), TimeSpan.FromSeconds(5));
+		await Assert.That(cut.Find("button[name=wrap-at-width]").GetAttribute("aria-pressed")).IsEqualTo("false");
 
-		await cut.Find("input[name=wrap-at-width]").ChangeAsync(new ChangeEventArgs { Value = true });
+		await cut.Find("button[name=wrap-at-width]").ClickAsync();
 		cut.WaitForState(() => cut.Find(".sharp-terminal-track").GetAttribute("style") == "min-width:90ch;max-width:90ch;",
 			TimeSpan.FromSeconds(5));
+		await Assert.That(cut.Find("button[name=wrap-at-width]").GetAttribute("aria-pressed")).IsEqualTo("true");
 		var stored = await cut.InvokeAsync(() => JSInterop.Invocations.Where(i => i.Identifier == "localStorage.setItem")
 			.Select(i => i.Arguments).Where(a => (string?)a[0] == "play.wrap").Select(a => (string?)a[1]).ToList());
 		await Assert.That(stored).IsEquivalentTo(new[] { "on" });
 
-		await cut.Find("input[name=wrap-at-width]").ChangeAsync(new ChangeEventArgs { Value = false });
+		await cut.Find("button[name=wrap-at-width]").ClickAsync();
 		cut.WaitForState(() => cut.Find(".sharp-terminal-track").GetAttribute("style") == "min-width:90ch;", TimeSpan.FromSeconds(5));
 		var removed = await cut.InvokeAsync(() => JSInterop.Invocations.Count(i => i.Identifier == "localStorage.removeItem" && (string?)i.Arguments[0] == "play.wrap"));
 		await Assert.That(removed).IsEqualTo(1);
@@ -924,12 +925,12 @@ public class PlayPageD1Tests : TrackingBunitContext
 		await Assert.That(cut.FindAll(".sharp-terminal-no-channels")).IsEmpty();
 
 		await cut.Find("button.play-settings-btn").ClickAsync();
-		cut.WaitForAssertion(() => cut.Find("input[name=hide-pages]"), TimeSpan.FromSeconds(5));
-		await Assert.That(cut.Find("input[name=hide-pages]").HasAttribute("checked")).IsFalse();
-		await Assert.That(cut.Find("input[name=hide-channels]").HasAttribute("checked")).IsFalse();
+		cut.WaitForAssertion(() => cut.Find("button[name=hide-pages]"), TimeSpan.FromSeconds(5));
+		await Assert.That(cut.Find("button[name=hide-pages]").GetAttribute("aria-pressed")).IsEqualTo("false");
+		await Assert.That(cut.Find("button[name=hide-channels]").GetAttribute("aria-pressed")).IsEqualTo("false");
 
-		await cut.Find("input[name=hide-pages]").ChangeAsync(new ChangeEventArgs { Value = true });
-		await cut.Find("input[name=hide-channels]").ChangeAsync(new ChangeEventArgs { Value = true });
+		await cut.Find("button[name=hide-pages]").ClickAsync();
+		await cut.Find("button[name=hide-channels]").ClickAsync();
 		cut.WaitForState(() => cut.FindAll(".sharp-terminal-output.sharp-terminal-no-pages.sharp-terminal-no-channels").Count == 1,
 			TimeSpan.FromSeconds(5));
 		var stored = await cut.InvokeAsync(() => JSInterop.Invocations.Where(i => i.Identifier == "localStorage.setItem")
@@ -937,7 +938,7 @@ public class PlayPageD1Tests : TrackingBunitContext
 			.Select(a => $"{a[0]}={a[1]}").ToList());
 		await Assert.That(stored).IsEquivalentTo(new[] { "play.pref.hide_pages=true", "play.pref.hide_channels=true" });
 
-		await cut.Find("input[name=hide-pages]").ChangeAsync(new ChangeEventArgs { Value = false });
+		await cut.Find("button[name=hide-pages]").ClickAsync();
 		cut.WaitForState(() => cut.FindAll(".sharp-terminal-no-pages").Count == 0, TimeSpan.FromSeconds(5));
 		var kept = await cut.InvokeAsync(() => JSInterop.Invocations.Count(i => i.Identifier == "localStorage.setItem"
 			&& (string?)i.Arguments[0] == "play.pref.hide_pages" && (string?)i.Arguments[1] == "false"));
@@ -956,7 +957,7 @@ public class PlayPageD1Tests : TrackingBunitContext
 		await cut.Find("button.play-settings-btn").ClickAsync();
 		cut.WaitForAssertion(() => cut.Find("input[name=echo]"), TimeSpan.FromSeconds(5));
 
-		await Assert.That(cut.FindAll("input[name=hide-pages]")).IsEmpty();
+		await Assert.That(cut.FindAll("button[name=hide-pages]")).IsEmpty();
 		await Assert.That(cut.FindAll(".sharp-terminal-no-pages")).IsEmpty();
 		await Assert.That(cut.FindAll(".sharp-terminal-no-channels")).IsEmpty();
 	}

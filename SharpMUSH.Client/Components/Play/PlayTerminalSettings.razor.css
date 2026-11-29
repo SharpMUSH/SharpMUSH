@@ -38,7 +38,13 @@
     flex-direction: column;
     gap: var(--space-1);
     padding: var(--space-3);
+    box-sizing: border-box;
     min-width: 12rem;
+}
+/* The card header's menu, at the right edge of a wide card: room for two columns of actions. The banner's and the
+   phone sheet's menus open beside the room's buttons and keep their own width, one action per row. */
+.play-cfg-wide {
+    width: min(26rem, calc(100vw - 2rem));
 }
 .play-cfg-kicker {
     font-family: var(--font-kicker);
@@ -61,6 +67,7 @@
 .play-cfg-item {
     display: flex;
     align-items: center;
+    justify-content: flex-start;
     gap: var(--space-4);
     width: 100%;
     padding: var(--space-3);
@@ -74,13 +81,17 @@
     cursor: pointer;
     min-height: 36px;
 }
+/* The link to Game preferences reads as the menu's other items, not as a link. */
+a.play-cfg-item {
+    box-sizing: border-box;
+    text-decoration: none;
+}
 .play-cfg-item:hover {
     background: var(--surface-2);
     color: var(--text);
 }
 /* The saved log is off: the export has only what the terminal holds now. */
 .play-cfg-item ::deep .play-cfg-warn {
-    margin-left: auto;
     color: var(--warn);
 }
 .play-cols-input {
@@ -128,6 +139,94 @@
     color: var(--text);
 }
 .play-cfg-info:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+/* A width and its wrap button, or the hide buttons, side by side at the row's end. */
+.play-cfg-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+/* An option as an icon: pressed while it is on. */
+.play-cfg-toggle {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+}
+.play-cfg-toggle:hover {
+    background: var(--surface-2);
+    color: var(--text);
+}
+.play-cfg-toggle[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-on);
+}
+.play-cfg-toggle:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+/* The actions: one per row, or as many columns as the header's menu has room for. */
+.play-cfg-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-1);
+}
+.play-cfg-wide .play-cfg-actions {
+    grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+}
+/* Pages and channels in the output: lit while shown, struck through while hidden. */
+.play-cfg-icons {
+    display: flex;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+}
+.play-cfg-shown {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    background: var(--accent);
+    color: var(--accent-on);
+    cursor: pointer;
+}
+.play-cfg-shown[aria-pressed="true"] {
+    border-color: var(--border-soft);
+    background: transparent;
+    color: var(--text-faint);
+}
+.play-cfg-shown[aria-pressed="true"]::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 1.5rem;
+    height: 2px;
+    border-radius: 1px;
+    background: currentColor;
+    transform: translate(-50%, -50%) rotate(-45deg);
+}
+.play-cfg-shown:hover {
+    filter: brightness(1.08);
+}
+.play-cfg-shown[aria-pressed="true"]:hover {
+    background: var(--surface-2);
+    color: var(--text);
+    filter: none;
+}
+.play-cfg-shown:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
 }

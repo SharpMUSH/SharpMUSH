@@ -6284,6 +6284,12 @@
   <data name="NavEchoCommandsTooltip" xml:space="preserve">
     <value>Показывает каждую отправленную команду в выводе. Выключено скрывает их, включая уже показанные. Сохраняется в этом браузере.</value>
   </data>
+  <data name="NavShowPages" xml:space="preserve">
+    <value>Показывать личные сообщения</value>
+  </data>
+  <data name="NavShowChannels" xml:space="preserve">
+    <value>Показывать сообщения каналов</value>
+  </data>
   <data name="NavHidePages" xml:space="preserve">
     <value>Скрывать личные сообщения</value>
   </data>

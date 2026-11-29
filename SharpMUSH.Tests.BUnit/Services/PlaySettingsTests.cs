@@ -72,7 +72,7 @@ public class PlaySettingsTests : TrackingBunitContext
 			return new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(answer) };
 		}
 
-		private PreferenceGroupResponse Group()
+		public PreferenceGroupResponse Group()
 		{
 			var items = PlayPreferences.Group.Keys.Select(spec =>
 			{
@@ -169,7 +169,7 @@ public class PlaySettingsTests : TrackingBunitContext
 
 		await Assert.That(settings.OnAccount).IsTrue();
 		await Assert.That(settings.Get(PlayPreferences.HideChannels, false)).IsTrue();
-		await Assert.That(settings.Get(PlayPreferences.Echo, false)).IsTrue().Because("echo's default is on");
+		await Assert.That(settings.Get(PlayPreferences.Echo, true)).IsFalse().Because("echo's default is off");
 	}
 
 	[Test]
@@ -346,12 +346,38 @@ public class PlaySettingsTests : TrackingBunitContext
 	[Test]
 	public async Task AResetOnTheAccountShowsTheDefault()
 	{
-		_server.Stored[PlayPreferences.Echo] = JsonSerializer.SerializeToElement(false);
+		_server.Stored[PlayPreferences.Echo] = JsonSerializer.SerializeToElement(true);
 		var settings = await Settings(signedIn: true);
 
 		await Assert.That(await settings.ResetAsync(PlayPreferences.Echo)).IsTrue();
 
-		await Assert.That(settings.Get(PlayPreferences.Echo, false)).IsTrue().Because("echo's default is on");
+		await Assert.That(settings.Get(PlayPreferences.Echo, true)).IsFalse().Because("echo's default is off");
+	}
+
+	[Test]
+	public async Task PlaysGroupAsAnotherEditorSavedIt_IsShownAtOnce()
+	{
+		var settings = await Settings(signedIn: true);
+		var changed = new List<string>();
+		settings.Changed += changed.Add;
+		_server.Stored[PlayPreferences.Echo] = JsonSerializer.SerializeToElement(true);
+
+		settings.Accept(_server.Group());
+
+		await Assert.That(settings.Get(PlayPreferences.Echo, false)).IsTrue()
+			.Because("Game preferences' advanced editing saved it, and the plain controls read it from here");
+		await Assert.That(changed).Contains(PlayPreferences.Echo);
+	}
+
+	[Test]
+	public async Task PlaysGroupFromTheAccount_IsNotTakenWithoutOne()
+	{
+		var settings = await Settings(signedIn: false);
+		_server.Stored[PlayPreferences.Echo] = JsonSerializer.SerializeToElement(true);
+
+		settings.Accept(_server.Group());
+
+		await Assert.That(settings.Get(PlayPreferences.Echo, false)).IsFalse().Because("this browser's settings are not the account's");
 	}
 
 	[Test]

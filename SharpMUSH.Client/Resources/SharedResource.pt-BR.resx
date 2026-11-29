@@ -6284,6 +6284,12 @@
   <data name="NavEchoCommandsTooltip" xml:space="preserve">
     <value>Mostra na saída cada comando que você envia. Desligado os oculta, inclusive os que já aparecem. Fica salvo neste navegador.</value>
   </data>
+  <data name="NavShowPages" xml:space="preserve">
+    <value>Mostrar mensagens privadas</value>
+  </data>
+  <data name="NavShowChannels" xml:space="preserve">
+    <value>Mostrar mensagens dos canais</value>
+  </data>
   <data name="NavHidePages" xml:space="preserve">
     <value>Ocultar mensagens privadas</value>
   </data>

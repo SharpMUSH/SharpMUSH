@@ -1,6 +1,6 @@
 @inject IStringLocalizer<SharedResource> Loc
 
-@* Play's terminal settings menu: the width in columns and whether lines wrap there, how tall the input box grows, echo, pages and channels in the output, screen reader mode, the saved log, the export, Alerts, the input shortcuts, Clear, and focus mode. The page
+@* Play's terminal settings menu: the width in columns with a button for whether lines wrap there, how tall the input box grows, icons for pages and channels, lit while the output shows them, the export, Alerts, the input shortcuts, a link to Game preferences (echo, screen reader mode and the saved log; a guest gets echo and screen reader mode here instead), Clear, and focus mode. The page
    keeps which menu is open, since several can be on it at once (PlaySettingsMenu). *@
 <PopoverMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight"
              Open="Open" OpenChanged="OpenChanged">
@@ -11,70 +11,85 @@
         </button>
     </Activator>
     <ChildContent>
-        <div class="play-cfg" role="group" aria-label="@Loc["NavTerminalSettings"]" @onclick:stopPropagation="true">
+        <div class="@(Menu == PlaySettingsMenu.Header ? "play-cfg play-cfg-wide" : "play-cfg")" role="group" aria-label="@Loc["NavTerminalSettings"]" @onclick:stopPropagation="true">
             <div class="play-cfg-kicker">@Loc["Terminal"]</div>
             @* Each option is its name, with an (i) beside it whose details show on hover, focus or a tap (Info below). *@
             <div class="play-cfg-row">
                 <span class="play-cfg-name"><label for="@Id("columns")">@Loc["NavTerminalWidthCols"]</label>@Info("columns", Loc["NavTerminalWidthTooltip"])</span>
-                <input id="@Id("columns")" name="columns" class="play-cols-input" type="number" min="78" max="240" step="1"
-                       aria-describedby="@What("columns")" value="@Columns" @onchange="e => ColumnsChanged.InvokeAsync(e.Value?.ToString())" />
+                <span class="play-cfg-controls">
+                    <input id="@Id("columns")" name="columns" class="play-cols-input" type="number" min="78" max="240" step="1"
+                           aria-describedby="@What("columns")" value="@Columns" @onchange="e => ColumnsChanged.InvokeAsync(e.Value?.ToString())" />
+                    @* Per browser, as the width is: lines stop at the width on a window wider than the font's largest size fills. *@
+                    @Toggle("wrap-at-width", Loc["NavWrapAtWidth"], Loc["NavWrapAtWidthTooltip"], Icons.Material.Outlined.WrapText, WrapAtColumnsOn, WrapAtColumnsChanged)
+                </span>
             </div>
-            @* Per browser, as the width is: lines stop at the width on a window wider than the font's largest size fills. *@
-            @Check("wrap-at-width", Loc["NavWrapAtWidth"], Loc["NavWrapAtWidthTooltip"], WrapAtColumnsOn, WrapAtColumnsChanged)
             @* Per browser, as the width is: how tall the input box grows before it scrolls. *@
             <div class="play-cfg-row">
                 <span class="play-cfg-name"><label for="@Id("input-lines")">@Loc["NavInputMaxLines"]</label>@Info("input-lines", Loc["NavInputMaxLinesTooltip"])</span>
                 <input id="@Id("input-lines")" name="input-lines" class="play-cols-input" type="number" min="@MinInputLines" max="@MaxInputLines" step="1"
                        aria-describedby="@What("input-lines")" value="@InputLines" @onchange="e => InputLinesChanged.InvokeAsync(e.Value?.ToString())" />
             </div>
-            @* Per browser, as the width is. Off hides the sent commands already in the output too. *@
-            @Check("echo", Loc["NavEchoCommands"], Loc["NavEchoCommandsTooltip"], EchoOn, EchoChanged)
-            @* Per browser, and only while the game files channels and pages in the sidebar: with nowhere else to read them,
-               the main output keeps them. *@
+            @* Where pages and channel lines go, only while the game files them in the sidebar: with nowhere else to read
+               them, the main output keeps them. *@
             @if (CommsFiled)
             {
-                @Check("hide-pages", Loc["NavHidePages"], Loc["NavHidePagesTooltip"], HidePagesOn, HidePagesChanged)
-                @Check("hide-channels", Loc["NavHideChannels"], Loc["NavHideChannelsTooltip"], HideChannelsOn, HideChannelsChanged)
+                <div class="play-cfg-icons">
+                    @Shown("hide-pages", Loc["NavHidePages"], Loc["NavShowPages"], Loc["NavHidePagesTooltip"], Icons.Material.Outlined.Chat, HidePagesOn, HidePagesChanged)
+                    @Shown("hide-channels", Loc["NavHideChannels"], Loc["NavShowChannels"], Loc["NavHideChannelsTooltip"], Icons.Material.Outlined.Tag, HideChannelsOn, HideChannelsChanged)
+                </div>
             }
-            @* Per browser, and here rather than in Settings so a guest can turn it on too. *@
-            @Check("screen-reader", Loc["NavScreenReaderMode"], Loc["NavScreenReaderModeTooltip"], ScreenReaderOn, ScreenReaderChanged)
-            @* On until the player turns it off, with what it keeps and where said beside it (TerminalLog). *@
-            @Check("keep-logs", Loc["NavKeepLongerLogs"],
-                Loc["NavKeepLongerLogsTooltip", TerminalLog.MaxLines.ToString("N0"), (int)TerminalLog.MaxAge.TotalDays], KeepLogsOn, KeepLogsChanged)
-            @* Save a stretch of the output as a file (PlayLogExportDialog). With no saved log to read (it is off, or no
-               character is playing) it has only what the terminal holds now, which the warning mark says before the
-               player opens it. *@
-            <button type="button" class="play-cfg-item" @onclick="OnExportLog" title="@ExportHint">
-                <MudIcon Icon="@Icons.Material.Outlined.Download" Style="font-size:var(--text-md);" />
-                <span>@Loc["PlayLogExportOpen"]</span>
-                @if (ExportHint is { } hint)
-                {
-                    <MudIcon Icon="@Icons.Material.Outlined.WarningAmber" Class="play-cfg-warn" Style="font-size:var(--text-md);" />
-                    <span class="visually-hidden">@hint</span>
-                }
-            </button>
-            @* On the account, so it is offered only to a signed-in player (HighlightRules). *@
-            @if (OnHighlights.HasDelegate)
+            @* A signed-in player sets echo, screen reader mode and the saved log in Game preferences, which this links to.
+               A guest or a visitor cannot open that page, so the menu keeps echo and screen reader mode; it has no
+               character whose log could be saved. *@
+            @if (!SignedIn)
             {
-                <button type="button" class="play-cfg-item play-cfg-highlights" @onclick="OnHighlights">
-                    <MudIcon Icon="@Icons.Material.Outlined.NotificationsActive" Style="font-size:var(--text-md);" />
-                    <span>@Loc["TermHlMenu"]</span>
-                </button>
+                @Check("echo", Loc["NavEchoCommands"], Loc["NavEchoCommandsTooltip"], EchoOn, EchoChanged)
+                @Check("screen-reader", Loc["NavScreenReaderMode"], Loc["NavScreenReaderModeTooltip"], ScreenReaderOn, ScreenReaderChanged)
             }
-            @* Keys, channel leads and the escape character, in a dialog of their own (PlayInputShortcutsDialog). *@
-            <button type="button" class="play-cfg-item play-cfg-shortcuts" @onclick="OnShortcuts">
-                <MudIcon Icon="@Icons.Material.Outlined.Keyboard" Style="font-size:var(--text-md);" />
-                <span>@Loc["NavInputShortcuts"]</span>
-            </button>
-            <button type="button" class="play-cfg-item" @onclick="OnClear">
-                <MudIcon Icon="@Icons.Material.Outlined.ClearAll" Style="font-size:var(--text-md);" />
-                <span>@Loc["TermClearTerminal"]</span>
-            </button>
-            @* The header's focus button, for a phone where Play.razor.css folds it into this menu. *@
-            <button type="button" class="play-cfg-item play-cfg-focus" @onclick="() => FocusChanged.InvokeAsync(!Focus)">
-                <MudIcon Icon="@(Focus ? Icons.Material.Outlined.FullscreenExit : Icons.Material.Outlined.Fullscreen)" Style="font-size:var(--text-md);" />
-                <span>@(Focus ? Loc["NavExitFocusMode"] : Loc["NavFocusMode"])</span>
-            </button>
+            @* The actions, left aligned, in as many columns as the menu has room for. *@
+            <div class="play-cfg-actions">
+                @* Save a stretch of the output as a file (PlayLogExportDialog). With no saved log to read (it is off, or no
+                   character is playing) it has only what the terminal holds now, which the warning mark says before the
+                   player opens it. *@
+                <button type="button" class="play-cfg-item" @onclick="OnExportLog" title="@ExportHint">
+                    <MudIcon Icon="@Icons.Material.Outlined.Download" Style="font-size:var(--text-md);" />
+                    <span>@Loc["PlayLogExportOpen"]</span>
+                    @if (ExportHint is { } hint)
+                    {
+                        <MudIcon Icon="@Icons.Material.Outlined.WarningAmber" Class="play-cfg-warn" Style="font-size:var(--text-md);" />
+                        <span class="visually-hidden">@hint</span>
+                    }
+                </button>
+                @* On the account, so it is offered only to a signed-in player (HighlightRules). *@
+                @if (OnHighlights.HasDelegate)
+                {
+                    <button type="button" class="play-cfg-item play-cfg-highlights" @onclick="OnHighlights">
+                        <MudIcon Icon="@Icons.Material.Outlined.NotificationsActive" Style="font-size:var(--text-md);" />
+                        <span>@Loc["TermHlMenu"]</span>
+                    </button>
+                }
+                @* Keys, channel leads and the escape character, in a dialog of their own (PlayInputShortcutsDialog). *@
+                <button type="button" class="play-cfg-item play-cfg-shortcuts" @onclick="OnShortcuts">
+                    <MudIcon Icon="@Icons.Material.Outlined.Keyboard" Style="font-size:var(--text-md);" />
+                    <span>@Loc["NavInputShortcuts"]</span>
+                </button>
+                @if (SignedIn)
+                {
+                    <a class="play-cfg-item play-cfg-prefs" href="@PreferencesPath">
+                        <MudIcon Icon="@Icons.Material.Outlined.ManageAccounts" Style="font-size:var(--text-md);" />
+                        <span>@Loc["NavPreferences"]</span>
+                    </a>
+                }
+                <button type="button" class="play-cfg-item" @onclick="OnClear">
+                    <MudIcon Icon="@Icons.Material.Outlined.ClearAll" Style="font-size:var(--text-md);" />
+                    <span>@Loc["TermClearTerminal"]</span>
+                </button>
+                @* The header's focus button, for a phone where Play.razor.css folds it into this menu. *@
+                <button type="button" class="play-cfg-item play-cfg-focus" @onclick="() => FocusChanged.InvokeAsync(!Focus)">
+                    <MudIcon Icon="@(Focus ? Icons.Material.Outlined.FullscreenExit : Icons.Material.Outlined.Fullscreen)" Style="font-size:var(--text-md);" />
+                    <span>@(Focus ? Loc["NavExitFocusMode"] : Loc["NavFocusMode"])</span>
+                </button>
+            </div>
         </div>
     </ChildContent>
 </PopoverMenu>
@@ -108,8 +123,17 @@
     /// <summary>The fewest and most lines the input box may be set to grow to.</summary>
     public const int MinInputLines = 1, MaxInputLines = 20;
 
+    /// <summary>
+    /// A player signed in to an account: echo, screen reader mode and the saved log are in Game preferences, and the
+    /// menu links there instead of offering them.
+    /// </summary>
+    [Parameter] public bool SignedIn { get; set; }
+
+    /// <summary>Game preferences, opened on Play's group.</summary>
+    public const string PreferencesPath = "/settings/preferences/portal/play";
+
     /// <summary>The terminal shows the commands the player sends.</summary>
-    [Parameter] public bool EchoOn { get; set; } = true;
+    [Parameter] public bool EchoOn { get; set; }
     [Parameter] public EventCallback<bool> EchoChanged { get; set; }
 
     /// <summary>The game files channels and pages in Play's sidebar, so the main output may leave them out.</summary>
@@ -128,7 +152,6 @@
 
     /// <summary>The play terminal's saved log is on in this browser.</summary>
     [Parameter] public bool KeepLogsOn { get; set; }
-    [Parameter] public EventCallback<bool> KeepLogsChanged { get; set; }
 
     /// <summary>A character is playing, so its log can be saved; a visitor or a guest has none.</summary>
     [Parameter] public bool PlayingCharacter { get; set; } = true;
@@ -185,6 +208,56 @@
             <input id="@Id(name)" name="@name" class="play-cfg-check" type="checkbox" checked="@on"
                    aria-describedby="@What(name)" @onchange="e => changed.InvokeAsync(e.Value is true)" />
         </div>
+    };
+
+    /// <summary>
+    /// An option shown as an icon button that stays pressed while it is on: its name and details in a tooltip on hover or
+    /// focus, to its left so it never covers the option below; its name is the button's label and its details its description.
+    /// </summary>
+    private RenderFragment Toggle(string name, string label, string details, string icon, bool on, EventCallback<bool> changed) => __builder =>
+    {
+        <span class="visually-hidden" id="@What(name)">@details</span>
+        <MudTooltip Placement="Placement.Left" ShowOnHover="true" ShowOnFocus="true">
+            <ChildContent>
+                <button type="button" id="@Id(name)" name="@name" class="play-cfg-toggle" aria-pressed="@(on ? "true" : "false")"
+                        aria-label="@label" aria-describedby="@What(name)" @onclick="() => changed.InvokeAsync(!on)">
+                    <MudIcon Icon="@icon" Style="font-size:var(--text-md);" />
+                </button>
+            </ChildContent>
+            <TooltipContent>
+                <div class="play-cfg-tip"><strong>@label</strong><br />@details</div>
+            </TooltipContent>
+        </MudTooltip>
+    };
+
+    /// <summary>
+    /// What the output shows, as an icon lit while it shows it; pressed, the icon is struck through and the output
+    /// leaves it out. The button is the hide option (<paramref name="hideLabel"/>, pressed while hidden); its tooltip
+    /// says what a press does now, with the option's details while it is off.
+    /// </summary>
+    private RenderFragment Shown(string name, string hideLabel, string showLabel, string details, string icon, bool hidden, EventCallback<bool> changed) => __builder =>
+    {
+        <span class="visually-hidden" id="@What(name)">@details</span>
+        <MudTooltip Placement="Placement.Bottom" ShowOnHover="true" ShowOnFocus="true">
+            <ChildContent>
+                <button type="button" id="@Id(name)" name="@name" class="play-cfg-shown" aria-pressed="@(hidden ? "true" : "false")"
+                        aria-label="@hideLabel" aria-describedby="@What(name)" @onclick="() => changed.InvokeAsync(!hidden)">
+                    <MudIcon Icon="@icon" Style="font-size:var(--text-md);" />
+                </button>
+            </ChildContent>
+            <TooltipContent>
+                <div class="play-cfg-tip">
+                    @if (hidden)
+                    {
+                        <strong>@showLabel</strong>
+                    }
+                    else
+                    {
+                        <strong>@hideLabel</strong><br />@details
+                    }
+                </div>
+            </TooltipContent>
+        </MudTooltip>
     };
 
     private Task CloseOnEscape(KeyboardEventArgs e) => e.Key == "Escape" ? OnEscape.InvokeAsync() : Task.CompletedTask;

@@ -1,0 +1,160 @@
+@using SharpMUSH.Client.Components.Play
+@using SharpMUSH.Client.Models
+@using SharpMUSH.Client.Services
+@using SharpMUSH.Client.Resources
+@using SharpMUSH.Library.Models.Packages
+@inject IStringLocalizer<SharedResource> Loc
+@inject PlaySettings Settings
+@inject HighlightRules Rules
+@inject PlayInputShortcutStore Shortcuts
+@inject CommGroups Groups
+@inject ScreenReaderMode ScreenReader
+@inject TerminalLog Log
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@implements IDisposable
+
+@* Play's group of Game preferences, in plain controls: switches that save as they change, and the editors Play opens
+   for the alerts, the input shortcuts and the channel groups, each with what it holds now. Then what belongs to this
+   browser alone: screen reader mode and the saved log. The page offers the group's raw values, JSON included, under
+   its advanced editing instead. *@
+<div class="play-prefs" data-group="portal.play">
+    <KitCard Title="@Loc["PrefPlayOutput"]" Sub="@Loc["PrefOnAccountNote"]">
+        <ul class="play-prefs-list">
+            @Switch("echo", Loc["NavEchoCommands"], Loc["PrefPlayEchoNote"], Settings.Get(PlayPreferences.Echo, false),
+                on => SaveAsync(PlayPreferences.Echo, on))
+            @Switch("hide-pages", Loc["NavHidePages"], Loc["PrefPlayHidePagesNote"], Settings.Get(PlayPreferences.HidePages, false),
+                on => SaveAsync(PlayPreferences.HidePages, on))
+            @Switch("hide-channels", Loc["NavHideChannels"], Loc["PrefPlayHideChannelsNote"], Settings.Get(PlayPreferences.HideChannels, false),
+                on => SaveAsync(PlayPreferences.HideChannels, on))
+        </ul>
+    </KitCard>
+
+    <KitCard Title="@Loc["PrefPlayTools"]" Sub="@Loc["PrefOnAccountNote"]">
+        <ul class="play-prefs-list">
+            <li class="play-prefs-item" data-key="highlights">
+                <div class="play-prefs-text">
+                    <span class="play-prefs-name">@Loc["TermHlTitle"]</span>
+                    <span class="play-prefs-note">@Loc["PrefPlayAlertsNote"]</span>
+                    <span class="play-prefs-now">@Loc.Plural("PrefPlayAlertsCount", "count", Rules.Rules.Count)</span>
+                </div>
+                <CapsuleButton Icon="@Icons.Material.Outlined.Edit" OnClick="OpenAlertsAsync">@Loc["PrefPlayEdit"]</CapsuleButton>
+            </li>
+            <li class="play-prefs-item" data-key="shortcuts">
+                <div class="play-prefs-text">
+                    <span class="play-prefs-name">@Loc["NavInputShortcuts"]</span>
+                    <span class="play-prefs-note">@Loc["PrefPlayShortcutsNote"]</span>
+                    <span class="play-prefs-now">@Loc.Plural("PrefPlayShortcutsCount", new Dictionary<string, object?>
+                    {
+                        ["keys"] = Shortcuts.Current.Keys.Count,
+                        ["leads"] = Shortcuts.Current.Leads.Count,
+                        ["escape"] = Shortcuts.Current.Escape.ToString()
+                    })</span>
+                </div>
+                <CapsuleButton Icon="@Icons.Material.Outlined.Edit" OnClick="() => _shortcutsOpen = true">@Loc["PrefPlayEdit"]</CapsuleButton>
+            </li>
+            <li class="play-prefs-item play-prefs-item--groups" data-key="commgroups">
+                <div class="play-prefs-text">
+                    <span class="play-prefs-name">@Loc["NavPlayGroups"]</span>
+                    <span class="play-prefs-note">@Loc["PrefPlayGroupsNote"]</span>
+                    @if (Groups.Groups.Count == 0)
+                    {
+                        <span class="play-prefs-now">@Loc["PrefPlayGroupsNone"]</span>
+                    }
+                    else
+                    {
+                        <ul class="play-prefs-groups">
+                            @foreach (var group in Groups.Groups)
+                            {
+                                <li class="play-prefs-group">
+                                    <span class="play-prefs-group-name">@group.Name</span>
+                                    <span class="play-prefs-group-channels">@string.Join(", ", group.Channels.Select(c => $"#{c}"))</span>
+                                    <MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small"
+                                                   aria-label="@Loc["NavPlayGroupEdit", group.Name]" title="@Loc["NavPlayGroupEdit", group.Name]"
+                                                   OnClick="() => OpenGroup(group)" />
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+                <CapsuleButton Icon="@Icons.Material.Outlined.Add" OnClick="() => OpenGroup(null)">@Loc["NavPlayGroupNew"]</CapsuleButton>
+            </li>
+        </ul>
+    </KitCard>
+
+    <KitCard Title="@Loc["PrefPlayBrowser"]" Sub="@Loc["PrefPlayBrowserNote"]">
+        <ul class="play-prefs-list">
+            @Switch("screen-reader", Loc["NavScreenReaderMode"], Loc["NavScreenReaderModeTooltip"], ScreenReader.On, ScreenReader.SetAsync)
+            @Switch("keep-logs", Loc["NavKeepLongerLogs"],
+                Loc["NavKeepLongerLogsTooltip", TerminalLog.MaxLines.ToString("N0"), (int)TerminalLog.MaxAge.TotalDays], Log.On, Log.SetAsync)
+        </ul>
+    </KitCard>
+</div>
+
+<PlayInputShortcutsDialog @bind-Visible="_shortcutsOpen" />
+<CommGroupEditor @bind-Visible="_groupOpen" Editing="_group" />
+
+@code {
+    private bool _shortcutsOpen;
+    private bool _groupOpen;
+    private CommGroup? _group;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Settings.Changed += OnSettingChanged;
+        Rules.Changed += Refresh;
+        Shortcuts.Changed += Refresh;
+        Groups.Changed += Refresh;
+        ScreenReader.Changed += Refresh;
+        Log.Changed += Refresh;
+        await Task.WhenAll(Settings.LoadAsync(), ScreenReader.LoadAsync(), Log.LoadAsync());
+        await Task.WhenAll(Shortcuts.LoadAsync(), Groups.LoadAsync());
+    }
+
+    public void Dispose()
+    {
+        Settings.Changed -= OnSettingChanged;
+        Rules.Changed -= Refresh;
+        Shortcuts.Changed -= Refresh;
+        Groups.Changed -= Refresh;
+        ScreenReader.Changed -= Refresh;
+        Log.Changed -= Refresh;
+    }
+
+    private void OnSettingChanged(string _) => Refresh();
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    /// <summary>A switch that saves as it changes: its name, what it does, and the switch.</summary>
+    private RenderFragment Switch(string name, string label, string note, bool on, Func<bool, Task> changed) => __builder =>
+    {
+        <li class="play-prefs-item" data-key="@name">
+            <div class="play-prefs-text">
+                <MudSwitch T="bool" Value="on" ValueChanged="@(v => changed(v))" Color="Color.Primary" Label="@label"
+                           UserAttributes="@(new Dictionary<string, object?> { ["name"] = name })" />
+                <span class="play-prefs-note">@note</span>
+            </div>
+        </li>
+    };
+
+    /// <summary>Saves a setting on the account, saying so when it was not saved, with a way to try again.</summary>
+    private async Task SaveAsync(string key, bool on)
+    {
+        if (await Settings.SetAsync(key, on)) return;
+        Snackbar.Add(Loc["ResSaveFailedShort"], MudBlazor.Severity.Error, options =>
+        {
+            options.Action = Loc["Retry"];
+            options.OnClick = _ => SaveAsync(key, on);
+        });
+    }
+
+    private async Task OpenAlertsAsync() =>
+        await DialogService.ShowAsync<HighlightRulesDialog>(Loc["TermHlTitle"],
+            new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium, CloseOnEscapeKey = true });
+
+    private void OpenGroup(CommGroup? group)
+    {
+        _group = group;
+        _groupOpen = true;
+    }
+}

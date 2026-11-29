@@ -138,7 +138,10 @@ public class PluralFormatTests
 		["signed"] = "+2",
 		["label"] = "OOC",
 		["bot"] = "Sharpie",
-		["servers"] = 2
+		["servers"] = 2,
+		["keys"] = 2,
+		["leads"] = 2,
+		["escape"] = "/"
 	};
 
 	/// <summary>The ICU-bearing keys, read from the neutral resource rather than restated here.</summary>

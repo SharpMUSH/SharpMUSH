@@ -301,11 +301,11 @@ else
                               OnEscape="CloseSettings" Columns="_targetCols" ColumnsChanged="OnColsChanged"
                               WrapAtColumnsOn="_wrapAtCols" WrapAtColumnsChanged="OnWrapAtColsChanged"
                               InputLines="_inputLines" InputLinesChanged="OnInputLinesChanged"
-                              EchoOn="EchoShown" EchoChanged="OnEchoChanged" CommsFiled="CommsFiled"
+                              SignedIn="@AccountAuth.IsLoggedIn" EchoOn="EchoShown" EchoChanged="OnEchoChanged" CommsFiled="CommsFiled"
                               HidePagesOn="PagesHidden" HidePagesChanged="OnHidePagesChanged"
                               HideChannelsOn="ChannelsHidden" HideChannelsChanged="OnHideChannelsChanged"
                               ScreenReaderOn="@ScreenReader.On" ScreenReaderChanged="ScreenReader.SetAsync"
-                              KeepLogsOn="@TerminalLog.On" KeepLogsChanged="TerminalLog.SetAsync" PlayingCharacter="@(PlayTerminal.Identity is not null)" OnExportLog="ExportLogAsync" OnClear="ClearTerminal"
+                              KeepLogsOn="@TerminalLog.On" PlayingCharacter="@(PlayTerminal.Identity is not null)" OnExportLog="ExportLogAsync" OnClear="ClearTerminal"
                               OnHighlights="@(AccountAuth.IsLoggedIn ? EventCallback.Factory.Create(this, OpenHighlightsAsync) : default)"
                               OnShortcuts="OpenShortcuts"
                               Focus="_focus" FocusChanged="OnFocusChanged" />

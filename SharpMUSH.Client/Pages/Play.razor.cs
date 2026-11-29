@@ -188,7 +188,7 @@ public partial class Play
 	// Echo and where pages and channel lines go follow the player: they are kept on the account (PlaySettings).
 
 	/// <summary>Whether the play terminal shows the commands the player sends.</summary>
-	private bool EchoShown => PlaySettings.Get(PlayPreferences.Echo, true);
+	private bool EchoShown => PlaySettings.Get(PlayPreferences.Echo, false);
 
 	/// <summary>Whether the player keeps pages to the Pages list, out of the main output.</summary>
 	private bool PagesHidden => PlaySettings.Get(PlayPreferences.HidePages, false);
