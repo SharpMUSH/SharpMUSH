@@ -459,6 +459,9 @@ public partial class Play
 		RememberLayout();
 		if (arriving) await RunFocusAsync("sharpmushInputFocus.focusUnlessTouch");
 		if (changed) StateHasChanged();
+		// Its terminal logged in on its own (ConnectsOnOpen) only if it opened in front; one that opened behind, or
+		// dropped while there, logs in now as the character the tab just switched to, as a page that opened does.
+		if (arriving && !PlayTerminal.IsConnected && _playTerm is { } term) await term.ConnectAsync();
 	}
 
 	/// <summary>Another page came to the front: it takes the keys and the watchers, which replace this one's.</summary>

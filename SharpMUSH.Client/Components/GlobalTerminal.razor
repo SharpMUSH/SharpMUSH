@@ -178,6 +178,13 @@
     /// </summary>
     [Parameter] public bool AllowGuest { get; set; }
 
+    /// <summary>
+    /// Whether a terminal that is not connected when this view opens logs in on its own, as the tab's active
+    /// character. Off for a page kept behind another in /client: its character is not the active one, and its
+    /// session connects itself.
+    /// </summary>
+    [Parameter] public bool ConnectsOnOpen { get; set; } = true;
+
     /// <summary>Whether the inline Clear button shows in the input row. The /play terminal sets
     /// this false because Clear lives in its settings menu instead.</summary>
     [Parameter] public bool ShowClearButton { get; set; } = true;
@@ -384,7 +391,7 @@
         // proportion: this component mounts from MainLayout, so one refused socket replaces every page
         // in the app with Blazor's "unhandled error" bar. Report it the way the manual Connect button
         // already does and leave the terminal disconnected but usable.
-        if (!_connected)
+        if (!_connected && ConnectsOnOpen)
         {
             try
             {
