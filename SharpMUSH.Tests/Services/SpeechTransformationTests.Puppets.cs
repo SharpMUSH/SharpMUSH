@@ -26,10 +26,9 @@ public partial class SpeechTransformationTests
 		await Flag(flagged, "NOSPOOF");
 		if (paranoid) await Flag(flagged, "PARANOID");
 		var pipeline = await NotificationPipeline(owner.DbRef);
-		var routing = ActivatorUtilities.CreateInstance<ListenerRoutingService>(Factory.Services, pipeline.Connections, pipeline.Bus);
 		var node = await Node(puppet);
-		await routing.ProcessNotificationAsync(new NotificationContext(puppet, (await node.Where()).Object().DBRef, []),
-			"hello", await Node(speaker.DbRef), noSpoof ? INotifyService.NotificationType.NSPrivateEmit : INotifyService.NotificationType.PrivateEmit);
+		await pipeline.Notify.NotifyWithContextAsync(new NotificationContext(puppet, (await node.Where()).Object().DBRef, []),
+			MarkupText.Plain("hello"), await Node(speaker.DbRef), noSpoof ? INotifyService.NotificationType.NSPrivateEmit : INotifyService.NotificationType.PrivateEmit);
 		var header = noSpoof || self && !paranoid ? "" : paranoid ? $"[{speaker.Name}(#{speaker.DbRef.Number})] " : $"[{speaker.Name}:] ";
 		await Assert.That(string.Join("|", Output(pipeline.Bus))).IsEqualTo($"{node.Object().Name}> {header}hello");
 	}
@@ -48,10 +47,9 @@ public partial class SpeechTransformationTests
 		await Flag(puppet, "PUPPET");
 		await Admin($"@prefix {puppet}=Ears:");
 		var pipeline = await NotificationPipeline(owner.DbRef);
-		var routing = ActivatorUtilities.CreateInstance<ListenerRoutingService>(Factory.Services, pipeline.Connections, pipeline.Bus);
 		var node = await Node(puppet);
-		await routing.ProcessNotificationAsync(new NotificationContext(puppet, (await node.Where()).Object().DBRef, []),
-			"hello", await Node(speaker.DbRef), INotifyService.NotificationType.PrivateEmit);
+		await pipeline.Notify.NotifyWithContextAsync(new NotificationContext(puppet, (await node.Where()).Object().DBRef, []),
+			MarkupText.Plain("hello"), await Node(speaker.DbRef), INotifyService.NotificationType.PrivateEmit);
 		await Assert.That(string.Join("|", Output(pipeline.Bus))).IsEqualTo($"{node.Object().Name}> hello");
 	}
 
@@ -68,5 +66,53 @@ public partial class SpeechTransformationTests
 		var pipeline = await NotificationPipeline(recipient.DbRef);
 		await pipeline.Notify.Notify(recipient.DbRef, "hello", node, INotifyService.NotificationType.Emit);
 		await Assert.That(string.Join("|", Output(pipeline.Bus))).IsEqualTo($"[{owner.Name}(#{owner.DbRef.Number})'s {node.Object().Name}(#{speaker.Number})] hello");
+	}
+
+	/// <summary>
+	/// What the server tells a puppet directly (command output, Huh?, a refusal) reaches its owner as
+	/// "Name> ...", as PennMUSH's notify() does (<c>notify.c:1405-1440</c>), unless the two share a room.
+	/// </summary>
+	[Test]
+	[Arguments(false, false, true)]
+	[Arguments(true, false, false)]
+	[Arguments(true, true, true)]
+	public async Task PuppetRelaysWhatTheServerTellsIt(bool sameRoom, bool verbose, bool relayed)
+	{
+		var owner = await Player();
+		var puppet = await TestIsolationHelpers.CreateTestThingAsync(Factory.CommandParser, Connections, "AnnouncePuppet");
+		await Admin($"@chown {puppet}={owner.DbRef}");
+		await Flag(puppet, "PUPPET");
+		if (verbose) await Flag(puppet, "VERBOSE");
+		var ownerRoom = await Room(owner);
+		await Admin($"@tel {puppet}={(sameRoom ? ownerRoom : await Room())}");
+		var pipeline = await NotificationPipeline(owner.DbRef);
+		var node = await Node(puppet);
+		var message = TestIsolationHelpers.GenerateUniqueName("Huh");
+		await pipeline.Notify.NotifyWithContextAsync(new NotificationContext(puppet, (await node.Where()).Object().DBRef, []),
+			MarkupText.Plain(message), node, INotifyService.NotificationType.Announce);
+		await Assert.That(string.Join("|", Output(pipeline.Bus))).IsEqualTo(relayed ? $"{node.Object().Name}> {message}" : "");
+	}
+
+	/// <summary>
+	/// A whisper reaches the owner even when the puppet is in the owner's room (PennMUSH's
+	/// <c>notify_must_puppet</c>, <c>speech.c:454</c>); a plain say there does not.
+	/// </summary>
+	[Test]
+	[Arguments(true, true)]
+	[Arguments(false, false)]
+	public async Task MustPuppetRelaysInTheOwnersRoom(bool mustPuppet, bool relayed)
+	{
+		var owner = await Player();
+		var puppet = await TestIsolationHelpers.CreateTestThingAsync(Factory.CommandParser, Connections, "WhisperPuppet");
+		await Admin($"@chown {puppet}={owner.DbRef}");
+		await Flag(puppet, "PUPPET");
+		var room = await Room(owner);
+		await Admin($"@tel {puppet}={room}");
+		var pipeline = await NotificationPipeline(owner.DbRef);
+		var node = await Node(puppet);
+		var message = TestIsolationHelpers.GenerateUniqueName("Whisper");
+		await pipeline.Notify.NotifyWithContextAsync(new NotificationContext(puppet, room, []) { MustPuppet = mustPuppet },
+			MarkupText.Plain(message), await Node(owner.DbRef), INotifyService.NotificationType.Say);
+		await Assert.That(string.Join("|", Output(pipeline.Bus))).IsEqualTo(relayed ? $"{node.Object().Name}> {message}" : "");
 	}
 }

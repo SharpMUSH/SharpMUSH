@@ -863,7 +863,8 @@ public partial class Commands
 			var sensed = $"{executor.Object().Name}{gap}{body}";
 			foreach (var target in successfulTargets)
 			{
-				await NotifyService.Notify(target, $"You sense: {sensed}", executor, INotifyService.NotificationType.Say);
+				await NotifyService.NotifyWithContextAsync(new NotificationContext(target.Object().DBRef, null, []) { MustPuppet = true },
+					MString.Plain($"You sense: {sensed}"), executor, INotifyService.NotificationType.Say, target: target);
 			}
 
 			var verb = successfulTargets.Count > 1 ? "sense" : "senses";
@@ -876,7 +877,8 @@ public partial class Commands
 				: $"{executor.Object().Name} whispers";
 			foreach (var target in successfulTargets)
 			{
-				await NotifyService.Notify(target, $"{heading}: {body}", executor, INotifyService.NotificationType.Say);
+				await NotifyService.NotifyWithContextAsync(new NotificationContext(target.Object().DBRef, null, []) { MustPuppet = true },
+					MString.Plain($"{heading}: {body}"), executor, INotifyService.NotificationType.Say, target: target);
 			}
 
 			await NotifyService.Notify(executor, $"You whisper, \"{body}\" to {targetList}.", executor);
