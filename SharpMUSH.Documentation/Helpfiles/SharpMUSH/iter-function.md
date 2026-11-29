@@ -54,7 +54,7 @@ With the `innermost_tokens` option on, ## and #@ name the innermost iter() or @d
 
 Examples:
 ```sharp
-say iter(This is a test string., strlen(%i0))
+> say iter(This is a test string., strlen(%i0))
 You say, "4 2 1 4 7"
 ```
 
@@ -64,7 +64,7 @@ You say, "2 6 10 14 18"
 ```
 
 ```sharp
-> say iter(lexits(here), name(%i0) (owned by [name(owner(%i0))]))
+> say iter(lexits(here), name(%i0) \(owned by [name(owner(%i0))]\))
 You say, "South (owned by Claudia) North (owned by Roy)"
 ```
 

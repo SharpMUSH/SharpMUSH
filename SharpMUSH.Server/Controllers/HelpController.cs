@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Markdig.Syntax;
 using SharpMUSH.Documentation.MarkdownToAsciiRenderer;
 using SharpMUSH.Library.Definitions;
+using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Server.Authentication;
 using System.Text;
@@ -38,12 +39,14 @@ namespace SharpMUSH.Server.Controllers;
 /// "This command is for administrators only." to a mortal, so these routes answer 403.
 /// </para>
 /// </remarks>
+/// <param name="resolver">Finds topics in the help corpora.</param>
+/// <param name="parser">Colours the entry's <c>sharp</c> code blocks as the terminal does; a host without one sends them plain.</param>
 [ApiController]
 [Route("api/help")]
 // Not on the "public-api" limiter: that is the login throttle, and reading help — a click per topic —
 // spent the same per-client budget as signing in. These are in-memory reads, like the wiki's.
 [Produces("application/json")]
-public sealed class HelpController(IHelpTopicResolver resolver) : ControllerBase
+public sealed class HelpController(IHelpTopicResolver resolver, IMUSHCodeParser? parser = null) : ControllerBase
 {
 	/// <summary>A corpus index: its own front-page entry, plus every topic name it holds.</summary>
 	public record HelpIndexDto(string Corpus, string? Topic, string? Html, IReadOnlyList<string> Topics);
@@ -228,7 +231,7 @@ public sealed class HelpController(IHelpTopicResolver resolver) : ControllerBase
 				topic,
 				entry.Topic,
 				markdown,
-				HelpHtmlRenderer.RenderToHtml(markdown, target => links.GetValueOrDefault(target, href(target)), entry.Article),
+				HelpHtmlRenderer.RenderToHtml(markdown, target => links.GetValueOrDefault(target, href(target)), entry.Article, parser),
 				[])
 			{
 				ArticleId = entry.Article?.Id,

@@ -19,3 +19,21 @@
 .mush-ref { color: var(--syntax-reference); font-style: italic; }
 .mush-atcmd { color: var(--syntax-at-command); }
 .mush-danger { background: color-mix(in srgb, var(--syntax-danger) 25%, transparent); border-bottom: 2px solid var(--syntax-danger); }
+
+/* ── Help: sharp code blocks (HelpHtmlRenderer.HighlightSharpCode) ─────────
+   The same semantic tokens the terminal colours (SemanticTokenAnsiPalette), each in the theme's
+   syntax colour nearest the terminal's, so every theme keeps them readable on --code-bg. */
+.sx-function { color: var(--syntax-emphasis); }
+.sx-builtin { font-weight: 600; }
+.sx-user-function { color: var(--syntax-link); }
+.sx-object-reference,
+.sx-register { color: var(--syntax-heading); }
+.sx-substitution { color: var(--syntax-dbref); }
+.sx-command { color: var(--syntax-command); }
+.sx-bracket-substitution,
+.sx-keyword { color: var(--syntax-function); }
+.sx-brace-group,
+.sx-escape-sequence { color: var(--syntax-at-command); }
+.sx-number { color: var(--syntax-reference); }
+.sx-string { color: var(--syntax-string); }
+.sx-comment { color: var(--syntax-reference); font-style: italic; }

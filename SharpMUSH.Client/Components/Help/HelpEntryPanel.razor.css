@@ -22,11 +22,22 @@
     font-size: var(--text-sm);
 }
 
+/* Inline code in the colour the terminal gives it (tone info); a link keeps the link's colour. */
+.help-entry ::deep :not(pre) > code {
+    color: var(--info);
+}
+
+.help-entry ::deep a code {
+    color: inherit;
+}
+
+/* The code ground the theme's syntax colours are chosen to read on (mush-syntax.css .sx-*). */
 .help-entry ::deep pre {
     overflow-x: auto;
     padding: var(--space-4);
     border-radius: var(--radius);
-    background: color-mix(in srgb, var(--text) 8%, transparent);
+    background: var(--code-bg);
+    color: var(--code-text);
 }
 
 /* A blank line in a helpfile is a blank line in the terminal. The portal's reset takes every margin

@@ -5,6 +5,8 @@ using Markdig.Renderers;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 using Markdig.Renderers.Html;
+using SharpMUSH.Library.Models;
+using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services.Interfaces;
 using System.Net;
 using System.Text;
@@ -65,8 +67,14 @@ public static class HelpHtmlRenderer
 	/// Maps a topic name to the URL a reader should be sent to. Called for every <c>[topic]</c>
 	/// reference in the body; return <see langword="null"/> to leave the reference as plain text.
 	/// </param>
-	public static string RenderToHtml(string markdown, Func<string, string?> topicHref, HelpArticle? article = null) =>
-		Render(markdown, topicHref, article, cards: false);
+	/// <param name="article">The article the entry belongs to, whose sections get ids and a table of contents.</param>
+	/// <param name="parser">
+	/// Colours <c>sharp</c> code blocks with the semantic tokens the terminal colours them by
+	/// (<see cref="SharpCodeLine"/>); without one they stay plain.
+	/// </param>
+	public static string RenderToHtml(string markdown, Func<string, string?> topicHref, HelpArticle? article = null,
+		IMUSHCodeParser? parser = null) =>
+		Render(markdown, topicHref, article, cards: false, parser);
 
 	/// <summary>
 	/// Renders a corpus's index entry to HTML, as <see cref="RenderToHtml"/> does, except that each list table of
@@ -75,15 +83,20 @@ public static class HelpHtmlRenderer
 	/// below it, the whole card a link when the row links a topic.
 	/// </summary>
 	public static string RenderIndexToHtml(string markdown, Func<string, string?> topicHref) =>
-		Render(markdown, topicHref, null, cards: true);
+		Render(markdown, topicHref, null, cards: true, parser: null);
 
-	private static string Render(string markdown, Func<string, string?> topicHref, HelpArticle? article, bool cards)
+	private static string Render(string markdown, Func<string, string?> topicHref, HelpArticle? article, bool cards,
+		IMUSHCodeParser? parser)
 	{
 		ArgumentNullException.ThrowIfNull(markdown);
 		ArgumentNullException.ThrowIfNull(topicHref);
 
 		var document = Markdown.Parse(markdown, Pipeline);
 		KeepTagsAsText(document);
+		if (parser is not null)
+		{
+			HighlightSharpCode(document, parser);
+		}
 		var sectionLabels = new Dictionary<string, string>(StringComparer.Ordinal);
 		if (article is not null)
 		{
@@ -161,6 +174,100 @@ public static class HelpHtmlRenderer
 		writer.Flush();
 		return writer.ToString();
 	}
+
+	/// <summary>The class prefix of a coloured softcode token: <c>sx-function</c>, <c>sx-number</c>, ...</summary>
+	public const string TokenClassPrefix = "sx-";
+
+	/// <summary>The class a built-in function's name gets as well, which the terminal sets bold.</summary>
+	public const string BuiltinClass = "sx-builtin";
+
+	/// <summary>
+	/// Replaces each <c>sharp</c> fenced code block with the HTML Markdig writes for it, its tokens wrapped
+	/// in <see cref="TokenClassPrefix"/> spans. The portal colours those classes from the theme's syntax tokens.
+	/// </summary>
+	private static void HighlightSharpCode(MarkdownDocument document, IMUSHCodeParser parser)
+	{
+		foreach (var fenced in document.Descendants<FencedCodeBlock>()
+			.Where(block => string.Equals(block.Info, "sharp", StringComparison.OrdinalIgnoreCase) && block.Parent is not null)
+			.ToList())
+		{
+			var html = new StringBuilder("<pre><code class=\"language-sharp\">");
+			foreach (var line in fenced.Lines.Lines?.Take(fenced.Lines.Count).Where(line => line.Slice.Text != null) ?? [])
+			{
+				AppendSharpLine(html, SharpCodeLine.Parse(parser, RecursiveMarkdownRenderer.FencedLine(fenced, line)));
+				html.Append('\n');
+			}
+			html.Append("</code></pre>");
+
+			var parent = fenced.Parent!;
+			var at = parent.IndexOf(fenced);
+			parent.RemoveAt(at);
+			parent.Insert(at, new HtmlBlock(null)
+			{
+				Type = HtmlBlockType.NonInterruptingBlock,
+				Lines = new StringLineGroup(html.ToString())
+			});
+		}
+	}
+
+	/// <summary>
+	/// Writes one code line: the prompt plain, each token in its class's span, and any text no token
+	/// covers plain, so a token list that does not tile the line loses no characters. Plain text tokens
+	/// stay unwrapped, as the terminal leaves them uncoloured, and neighbouring tokens of one class share a span.
+	/// </summary>
+	private static void AppendSharpLine(StringBuilder html, SharpCodeLine line)
+	{
+		html.Append(WebUtility.HtmlEncode(line.Prompt));
+		var code = line.Code;
+		var runs = new List<(int Start, int End, string? Class)>();
+		var cursor = 0;
+		foreach (var token in line.Tokens.Where(token => token.Range.Start.Line == 0))
+		{
+			var start = Math.Clamp(token.Range.Start.Character, cursor, code.Length);
+			var end = token.Range.End.Line == 0 ? Math.Clamp(token.Range.End.Character, start, code.Length) : code.Length;
+			if (end <= cursor)
+			{
+				continue;
+			}
+			AddRun(runs, cursor, start, null);
+			AddRun(runs, start, end, TokenClasses(token));
+			cursor = end;
+		}
+		AddRun(runs, cursor, code.Length, null);
+
+		foreach (var (start, end, classes) in runs)
+		{
+			var text = WebUtility.HtmlEncode(code[start..end]);
+			html.Append(classes is null ? text : $"<span class=\"{classes}\">{text}</span>");
+		}
+	}
+
+	private static void AddRun(List<(int Start, int End, string? Class)> runs, int start, int end, string? classes)
+	{
+		if (end <= start)
+		{
+			return;
+		}
+		if (runs.Count > 0 && runs[^1].End == start && runs[^1].Class == classes)
+		{
+			runs[^1] = (runs[^1].Start, end, classes);
+			return;
+		}
+		runs.Add((start, end, classes));
+	}
+
+	/// <summary>The classes of a token's span, or <see langword="null"/> for text the terminal leaves uncoloured.</summary>
+	private static string? TokenClasses(SemanticToken token) => token.TokenType switch
+	{
+		SemanticTokenType.Text => null,
+		SemanticTokenType.Function when token.Modifiers.HasFlag(SemanticTokenModifier.DefaultLibrary) =>
+			$"{TokenClassPrefix}{TokenClass(token.TokenType)} {BuiltinClass}",
+		_ => TokenClassPrefix + TokenClass(token.TokenType)
+	};
+
+	/// <summary>A token type as a class name: <c>UserFunction</c> is <c>user-function</c>.</summary>
+	private static string TokenClass(SemanticTokenType type) =>
+		Regex.Replace(type.ToString(), "(?<=[a-z])(?=[A-Z])", "-").ToLowerInvariant();
 
 	/// <summary>A headerless list table (<see cref="MarkHeaderlessList"/>) whose every row is two cells.</summary>
 	private static bool IsCardList(Table table) =>

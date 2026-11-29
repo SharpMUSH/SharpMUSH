@@ -950,6 +950,36 @@ public class RecursiveMarkdownRendererWithParserTests
 		await Assert.That(AnsiStream.SetsForeground(ansi, 0x4F, 0xC1, 0xFF)).IsTrue();
 	}
 
+	/// <summary>
+	/// The portal colours a help entry's <c>sharp</c> block by the tokens the terminal colours: each token a
+	/// class the theme gives a colour, the prompt and untokenised text plain, every character kept.
+	/// </summary>
+	[Test]
+	public async Task HelpHtml_SharpCodeBlock_MarksTheTerminalsTokens()
+	{
+		var markdown = "```sharp\n> think add(12,%#)\nadd(1,2)\n```";
+
+		var html = SharpMUSH.Documentation.MarkdownToAsciiRenderer.HelpHtmlRenderer
+			.RenderToHtml(markdown, _ => null, parser: SyntaxOnlyParser.Instance);
+
+		await Assert.That(html).StartsWith("<pre><code class=\"language-sharp\">&gt; ");
+		await Assert.That(html).Contains("\n<span class=\"sx-function sx-builtin\">add(</span>");
+		await Assert.That(html).Contains("<span class=\"sx-number\">12</span>");
+		await Assert.That(html).Contains("<span class=\"sx-substitution\">%#</span>");
+		await Assert.That(html).DoesNotContain("sx-text");
+		await Assert.That(System.Net.WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Replace(html, "<[^>]+>", "")).TrimEnd())
+			.IsEqualTo("> think add(12,%#)\nadd(1,2)");
+	}
+
+	[Test]
+	public async Task HelpHtml_SharpCodeBlock_IsPlainWithoutAParser()
+	{
+		var html = SharpMUSH.Documentation.MarkdownToAsciiRenderer.HelpHtmlRenderer
+			.RenderToHtml("```sharp\n> think add(1,2)\n```", _ => null);
+
+		await Assert.That(html).DoesNotContain("sx-");
+	}
+
 	[Test]
 	public async Task RenderSharpCodeBlock_WithRealParser_ShouldApplyObjectReferenceColour()
 	{
