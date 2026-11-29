@@ -16,7 +16,7 @@
 
 A package can let each player choose settings of their own: keyboard shortcuts, a client's sounds, how a sheet is shown. It declares them as preference groups. Each group has an id, `<package>.<group>`, and a set of keys, each with a type, a default and the values it allows.
 
-Players change them on the portal's Game preferences page, and a portal application reads and writes its own group through `api/preferences`. Both check each value against the declaration. The values are ordinary attributes, so softcode reads and writes them with the attribute functions and commands.
+Players change them on the portal's Game preferences page, which lists each group and opens it on a page of its own, and a portal application reads and writes its own group through `api/preferences`. Both check each value against the declaration. The values are ordinary attributes, so softcode reads and writes them with the attribute functions and commands.
 
 - [preferences storage]: account and character groups, and the attributes that hold them
 - [preferences softcode]: reading and writing a preference in softcode
