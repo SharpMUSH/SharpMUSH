@@ -9,6 +9,10 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Changed
+
+- `help puppets` shows how to send what an object hears to other players with AUDIBLE, `@forwardlist` and `@prefix`.
+
 ### Added
 
 - `cmdmenu(<string>, <command>[, <label>, <command>, <label>...])` makes a menu of commands, each followed by its label (`help cmdmenu()`); `lcmdmenu(<string>, <commands>[, <labels>[, <hint>]])` takes them as two `|`-separated lists, with a tooltip. Mudlet and MUSHclient run the first on a click and list them all on a right-click; the portal lists them all on a click; Pueblo gets a link to the first, and BeipMU also lists them all on a right-click. It is open to everyone, as `cmdlink()` is. MXP and Pueblo output comes from MarkupString 2.31.9.
