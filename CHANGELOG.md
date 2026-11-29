@@ -11,7 +11,7 @@ Two version numbers matter:
 
 ### Added
 
-- `cmdmenu(<string>, <command>[, <label>, <command>, <label>...])` makes a menu of commands, each followed by its label (`help cmdmenu()`); `lcmdmenu(<string>, <commands>[, <labels>[, <hint>]])` takes them as two `|`-separated lists, with a tooltip. Mudlet and MUSHclient run the first on a click and list them all on a right-click; the portal lists them all on a click; Pueblo gets a link to the first. It is open to everyone, as `cmdlink()` is. MXP and Pueblo write it once MarkupString writes `CommandMenuMarkup` for them (MarkupString#116).
+- `cmdmenu(<string>, <command>[, <label>, <command>, <label>...])` makes a menu of commands, each followed by its label (`help cmdmenu()`); `lcmdmenu(<string>, <commands>[, <labels>[, <hint>]])` takes them as two `|`-separated lists, with a tooltip. Mudlet and MUSHclient run the first on a click and list them all on a right-click; the portal lists them all on a click; Pueblo gets a link to the first. It is open to everyone, as `cmdlink()` is. MXP and Pueblo output comes from MarkupString 2.31.8.
 - ``PLAYER`CONTEXT`` (*objid*, *cause*, *contexts*) is raised when a connected player's context stack changes: `@context/push` or `/drop`, or a typed `$`-command or `@input` line that put a system on top. A handler can send the player's client what `context()` now puts first (`help player events context`).
 - The gmcp package (1.1.0) has a Commands module: `Char.Commands.List` is what `context()` puts first (label, line, ready, urgent, system, info), sent on connect and on ``PLAYER`CONTEXT``; `Char.Commands.Words` is the commands the player may run plus the master room's `$`-command words, for Tab completion; a client asks for both again with `Char.Commands.Get` (`+help gmcp commands`).
 - The Mudlet interface the server ships (1.1.0, offered by gmcp-mudlet 1.1.0) shows those commands in its panel, sends a ready one on a click, puts one that still needs a slot filled on the command line, and adds the words to Mudlet's Tab completion.
@@ -69,6 +69,7 @@ Two version numbers matter:
 
 ### Changed
 
+- The MarkupString packages move to 2.31.8, which writes `cmdmenu()` for MXP and Pueblo clients.
 - The compatibility help (`help compatibility parser`, `commands`, `names`, `mail`, `arguments` and `identity`) splits its longest sentences and drops bold and italics used for emphasis. The **PennMUSH**/**SharpMUSH**/**Why.** labels stay.
 - The help for dialect switches, the world map functions, `rendermarkdowncustom()`, `timecalc()`, the HTTP examples, the event handler and `@command/add` is reworded in plain sentences, with less bold and no filler.
 - The help for preferences, `@oob` and `oob()`, gallery moderation and portrait approval, `@config oauth`, package-added commands in `@command`, `@message` speech, `@search` classes and the portrait events is reworded in plain sentences.
