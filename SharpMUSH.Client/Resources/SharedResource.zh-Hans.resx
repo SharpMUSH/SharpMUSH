@@ -10369,4 +10369,120 @@
   <data name="PrefGroupMissing" xml:space="preserve">
     <value>此游戏没有这一组偏好设置。</value>
   </data>
+  <data name="PkgDebugTitle" xml:space="preserve">
+    <value>捕获调试输出</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugMenu" xml:space="preserve">
+    <value>捕获调试输出</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugDescription" xml:space="preserve">
+    <value>为 {0} 的对象开启调试输出，运行出错的命令，查看它们做了什么。之后一切都会恢复原样。</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugStep1" xml:space="preserve">
+    <value>1. 选择要捕获的内容</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugKindDebug" xml:space="preserve">
+    <value>每个表达式及其结果（DEBUG）</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugKindVerbose" xml:space="preserve">
+    <value>它运行的每条命令（VERBOSE）</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugKindHearing" xml:space="preserve">
+    <value>它听到的内容（仅限物品）</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugNoObjects" xml:space="preserve">
+    <value>此软件包没有对象。</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugInUse" xml:space="preserve">
+    <value>在 {0} 的捕获中</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugPutBackHint" xml:space="preserve">
+    <value>输出会发送给你正在扮演的角色。完成、离开此页面、15 分钟后或服务器重启时，所有标志和属性都会恢复。</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugStart" xml:space="preserve">
+    <value>开始捕获</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugStep2" xml:space="preserve">
+    <value>2. 运行出错的命令</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugTimeLeft" xml:space="preserve">
+    <value>剩余 {0}</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugRunHint" xml:space="preserve">
+    <value>在这里或任意终端运行，或请玩家再试一次。期间你的角色收到的所有内容都会保留。</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugCommand" xml:space="preserve">
+    <value>命令</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugRun" xml:space="preserve">
+    <value>运行</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugWaiting" xml:space="preserve">
+    <value>还没有内容。请运行命令。</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugChanged" xml:space="preserve">
+    <value>已更改：{0}</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugFinish" xml:space="preserve">
+    <value>完成并恢复</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugStep3" xml:space="preserve">
+    <value>3. 查看输出</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugLineCount" xml:space="preserve">
+    <value>行数：{0}</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugAllBack" xml:space="preserve">
+    <value>一切已恢复原样：{0}</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugNotBack" xml:space="preserve">
+    <value>部分内容未能恢复：</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugTruncated" xml:space="preserve">
+    <value>捕获已达到大小上限，后面的行缺失。</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugNothing" xml:space="preserve">
+    <value>没有捕获到任何内容。</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugCopy" xml:space="preserve">
+    <value>复制</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugAgain" xml:space="preserve">
+    <value>重新捕获</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugStopped" xml:space="preserve">
+    <value>捕获已达到时间上限，一切已恢复。</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugCopyFailed" xml:space="preserve">
+    <value>无法复制输出。请选中后自行复制。</value>
+    <comment>MT</comment>
+  </data>
 </root>

@@ -10369,4 +10369,120 @@
   <data name="PrefGroupMissing" xml:space="preserve">
     <value>Dette spillet har ingen slik gruppe innstillinger.</value>
   </data>
+  <data name="PkgDebugTitle" xml:space="preserve">
+    <value>Ta opp feilsøkingsutdata</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugMenu" xml:space="preserve">
+    <value>Ta opp feilsøkingsutdata</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugDescription" xml:space="preserve">
+    <value>Slå på feilsøkingsutdata for objektene til {0}, kjør kommandoen som feiler, og les hva de gjorde. Etterpå settes alt tilbake.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugStep1" xml:space="preserve">
+    <value>1. Velg hva som tas opp</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugKindDebug" xml:space="preserve">
+    <value>Hvert uttrykk og resultatet (DEBUG)</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugKindVerbose" xml:space="preserve">
+    <value>Hver kommando den kjører (VERBOSE)</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugKindHearing" xml:space="preserve">
+    <value>Hva den hører (bare ting)</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugNoObjects" xml:space="preserve">
+    <value>Denne pakken har ingen objekter.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugInUse" xml:space="preserve">
+    <value>I opptaket til {0}</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugPutBackHint" xml:space="preserve">
+    <value>Utdataene går til karakteren du spiller. Hvert flagg og attributt settes tilbake når du er ferdig, forlater siden, etter 15 minutter eller hvis serveren starter på nytt.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugStart" xml:space="preserve">
+    <value>Start opptak</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugStep2" xml:space="preserve">
+    <value>2. Kjør kommandoen som feiler</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugTimeLeft" xml:space="preserve">
+    <value>{0} igjen</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugRunHint" xml:space="preserve">
+    <value>Kjør den her, i en terminal, eller be en spiller prøve igjen. Alt karakteren din får høre i mellomtiden, tas vare på.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugCommand" xml:space="preserve">
+    <value>Kommando</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugRun" xml:space="preserve">
+    <value>Kjør</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugWaiting" xml:space="preserve">
+    <value>Ingenting ennå. Kjør kommandoen.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugChanged" xml:space="preserve">
+    <value>Endret: {0}</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugFinish" xml:space="preserve">
+    <value>Avslutt og sett tilbake</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugStep3" xml:space="preserve">
+    <value>3. Les utdataene</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugLineCount" xml:space="preserve">
+    <value>Linjer: {0}</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugAllBack" xml:space="preserve">
+    <value>Alt er som før: {0}</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugNotBack" xml:space="preserve">
+    <value>Noe kunne ikke settes tilbake:</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugTruncated" xml:space="preserve">
+    <value>Opptaket nådde størrelsesgrensen, så senere linjer mangler.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugNothing" xml:space="preserve">
+    <value>Ingenting ble tatt opp.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugCopy" xml:space="preserve">
+    <value>Kopier</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugAgain" xml:space="preserve">
+    <value>Ta opp igjen</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugStopped" xml:space="preserve">
+    <value>Opptaket nådde tidsgrensen, og alt ble satt tilbake.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugCopyFailed" xml:space="preserve">
+    <value>Utdataene kunne ikke kopieres. Merk dem og kopier dem selv.</value>
+    <comment>MT</comment>
+  </data>
 </root>

@@ -1,3 +1,4 @@
+using SharpMUSH.Library.Services.DebugCapture;
 using Mediator;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
@@ -285,7 +286,11 @@ internal static class EngineRegistration
 		services.AddSingleton<IHttpOutputCapture, HttpOutputCapture>();
 		services.AddSingleton<IHttpHandlerCommandDispatcher, HttpHandlerCommandService>();
 		// Portal commands (POST api/commands): run as the session's character, its output copied back.
-		services.AddSingleton<ICommandOutputCapture, CommandOutputCapture>();
+		services.AddSingleton<CommandOutputCapture>();
+		services.AddSingleton<ICommandOutputCapture>(sp => sp.GetRequiredService<CommandOutputCapture>());
+		// The portal's debug capture guide copies a staff character's output for as long as a capture runs.
+		services.AddSingleton<ICharacterOutputWatch>(sp => sp.GetRequiredService<CommandOutputCapture>());
+		services.AddDebugCapture();
 		services.AddSingleton<IPipeOutputCapture, PipeOutputCapture>();
 		services.Configure<PortalCommandOptions>(configuration.GetSection(PortalCommandOptions.Section));
 		services.AddSingleton<IPortalCommandService, PortalCommandService>();

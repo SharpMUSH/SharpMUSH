@@ -61,6 +61,7 @@
         <RowMenu Label="@Loc["NavRowMore", Package.Title ?? Package.Package.Id]" Disabled="@Busy">
             <RowMenuItem Icon="@Icons.Material.Outlined.Description" OnClick="@OnReadme">@Loc["PkgShowReadme", Package.Title ?? Package.Package.Id]</RowMenuItem>
             <RowMenuItem Icon="@Icons.Material.Outlined.History" OnClick="@OnHistory">@Loc["PkgRevisionHistory"]</RowMenuItem>
+            <RowMenuItem Icon="@Icons.Material.Outlined.BugReport" OnClick="@OnDebug">@Loc["PkgDebugMenu"]</RowMenuItem>
             <RowMenuItem Danger="true" Icon="@Icons.Material.Outlined.Delete" OnClick="@OnUninstall">@Loc["PkgUninstall"]</RowMenuItem>
         </RowMenu>
     </Actions>
@@ -77,6 +78,7 @@
     [Parameter] public EventCallback OnCheck { get; set; }
     [Parameter] public EventCallback OnReadme { get; set; }
     [Parameter] public EventCallback OnHistory { get; set; }
+    [Parameter] public EventCallback OnDebug { get; set; }
     [Parameter] public EventCallback OnUninstall { get; set; }
 
     private PackageContents Contents => PackageKinds.Of(Package.Package.Kind, Package.ObjectCount, Package.ManagedAttributeCount, Package.WikiPageCount);

@@ -10369,4 +10369,120 @@
   <data name="PrefGroupMissing" xml:space="preserve">
     <value>Este jogo não tem esse grupo de preferências.</value>
   </data>
+  <data name="PkgDebugTitle" xml:space="preserve">
+    <value>Capturar saída de depuração</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugMenu" xml:space="preserve">
+    <value>Capturar saída de depuração</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugDescription" xml:space="preserve">
+    <value>Ative a saída de depuração dos objetos de {0}, execute o comando que falha e leia o que eles fizeram. Depois tudo é restaurado.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugStep1" xml:space="preserve">
+    <value>1. Escolha o que capturar</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugKindDebug" xml:space="preserve">
+    <value>Cada expressão e seu resultado (DEBUG)</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugKindVerbose" xml:space="preserve">
+    <value>Cada comando que executa (VERBOSE)</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugKindHearing" xml:space="preserve">
+    <value>O que ele ouve (somente coisas)</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugNoObjects" xml:space="preserve">
+    <value>Este pacote não tem objetos.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugInUse" xml:space="preserve">
+    <value>Na captura de {0}</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugPutBackHint" xml:space="preserve">
+    <value>A saída vai para o personagem que você joga. Cada flag e atributo é restaurado quando você termina, sai desta página, após 15 minutos ou se o servidor reiniciar.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugStart" xml:space="preserve">
+    <value>Iniciar captura</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugStep2" xml:space="preserve">
+    <value>2. Execute o comando que falha</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugTimeLeft" xml:space="preserve">
+    <value>Restam {0}</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugRunHint" xml:space="preserve">
+    <value>Execute aqui, em qualquer terminal, ou peça a um jogador para tentar de novo. Tudo o que seu personagem recebe enquanto isso é guardado.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugCommand" xml:space="preserve">
+    <value>Comando</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugRun" xml:space="preserve">
+    <value>Executar</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugWaiting" xml:space="preserve">
+    <value>Nada ainda. Execute o comando.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugChanged" xml:space="preserve">
+    <value>Alterado: {0}</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugFinish" xml:space="preserve">
+    <value>Terminar e restaurar</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugStep3" xml:space="preserve">
+    <value>3. Leia a saída</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugLineCount" xml:space="preserve">
+    <value>Linhas: {0}</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugAllBack" xml:space="preserve">
+    <value>Tudo voltou ao que era: {0}</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugNotBack" xml:space="preserve">
+    <value>Algumas coisas não puderam ser restauradas:</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugTruncated" xml:space="preserve">
+    <value>A captura atingiu o limite de tamanho; as linhas seguintes estão faltando.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugNothing" xml:space="preserve">
+    <value>Nada foi capturado.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugCopy" xml:space="preserve">
+    <value>Copiar</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugAgain" xml:space="preserve">
+    <value>Capturar novamente</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugStopped" xml:space="preserve">
+    <value>A captura atingiu o limite de tempo e tudo foi restaurado.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugCopyFailed" xml:space="preserve">
+    <value>Não foi possível copiar a saída. Selecione e copie você mesmo.</value>
+    <comment>MT</comment>
+  </data>
 </root>

@@ -121,6 +121,7 @@
                                              OnCheck="@(() => CheckUpdateAsync(p.Package.Id))"
                                              OnReadme="@(() => ShowReadmeAsync(p.Title ?? p.Package.Id, p.Package.Id))"
                                              OnHistory="@(() => OpenHistoryAsync(p.Package.Id))"
+                                             OnDebug="@(() => Nav.NavigateTo($"/admin/packages/{Uri.EscapeDataString(p.Package.Id)}/debug"))"
                                              OnUninstall="@(() => OpenUninstall(p))" />
                     }
                 </div>

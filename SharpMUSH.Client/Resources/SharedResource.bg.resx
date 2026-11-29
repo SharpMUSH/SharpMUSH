@@ -10369,4 +10369,120 @@
   <data name="PrefGroupMissing" xml:space="preserve">
     <value>Тази игра няма такава група предпочитания.</value>
   </data>
+  <data name="PkgDebugTitle" xml:space="preserve">
+    <value>Записване на изхода за отстраняване на грешки</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugMenu" xml:space="preserve">
+    <value>Записване на изхода за отстраняване на грешки</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugDescription" xml:space="preserve">
+    <value>Включете изхода за отстраняване на грешки за обектите на {0}, изпълнете командата, която се проваля, и прочетете какво са направили. След това всичко се връща.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugStep1" xml:space="preserve">
+    <value>1. Изберете какво да се записва</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugKindDebug" xml:space="preserve">
+    <value>Всеки израз и резултатът му (DEBUG)</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugKindVerbose" xml:space="preserve">
+    <value>Всяка команда, която изпълнява (VERBOSE)</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugKindHearing" xml:space="preserve">
+    <value>Какво чува (само предмети)</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugNoObjects" xml:space="preserve">
+    <value>Този пакет няма обекти.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugInUse" xml:space="preserve">
+    <value>В записа на {0}</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugPutBackHint" xml:space="preserve">
+    <value>Изходът отива при героя, когото играете. Всеки флаг и атрибут се връща, когато приключите, напуснете страницата, след 15 минути или ако сървърът се рестартира.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugStart" xml:space="preserve">
+    <value>Начало на записа</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugStep2" xml:space="preserve">
+    <value>2. Изпълнете командата, която се проваля</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugTimeLeft" xml:space="preserve">
+    <value>Остават {0}</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugRunHint" xml:space="preserve">
+    <value>Изпълнете я тук, във всеки терминал, или помолете играч да опита отново. Всичко, което героят ви чува междувременно, се запазва.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugCommand" xml:space="preserve">
+    <value>Команда</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugRun" xml:space="preserve">
+    <value>Изпълни</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugWaiting" xml:space="preserve">
+    <value>Още нищо. Изпълнете командата.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugChanged" xml:space="preserve">
+    <value>Променено: {0}</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugFinish" xml:space="preserve">
+    <value>Приключи и върни</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugStep3" xml:space="preserve">
+    <value>3. Прочетете изхода</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugLineCount" xml:space="preserve">
+    <value>Редове: {0}</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugAllBack" xml:space="preserve">
+    <value>Всичко е както преди: {0}</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugNotBack" xml:space="preserve">
+    <value>Някои неща не можаха да бъдат върнати:</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugTruncated" xml:space="preserve">
+    <value>Записът достигна ограничението за размер, затова по-късните редове липсват.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugNothing" xml:space="preserve">
+    <value>Нищо не беше записано.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugCopy" xml:space="preserve">
+    <value>Копирай</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugAgain" xml:space="preserve">
+    <value>Запиши отново</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugStopped" xml:space="preserve">
+    <value>Записът достигна ограничението за време и всичко беше върнато.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugCopyFailed" xml:space="preserve">
+    <value>Изходът не можа да бъде копиран. Маркирайте го и го копирайте сами.</value>
+    <comment>MT</comment>
+  </data>
 </root>

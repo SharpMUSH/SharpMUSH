@@ -1,0 +1,327 @@
+@page "/admin/packages/{Id}/debug"
+@attribute [Authorize(Policy = "packages.admin")]
+@implements IAsyncDisposable
+@using SharpMUSH.Client.Services
+@using SharpMUSH.Library.API
+@inject PackagesAdminService Packages
+@inject GameCommandService Commands
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> Loc
+
+<AdminPageTitle Page="@Loc["PkgDebugTitle"]" />
+
+@* Three steps in one page: choose what to turn on, run the command that fails while every line the character is
+   told is kept, then read it with everything put back. The server puts things back by itself when this page stops
+   asking (a closed tab), at the time limit, and after a restart. *@
+<div class="pkg-debug">
+    <PageHeader Kicker="@Loc["AdmGroupPortal"]" Title="@Loc["PkgDebugTitle"]" Description="@Loc["PkgDebugDescription", Id]" />
+
+    @if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="pkg-debug-error">@_error</MudAlert>
+    }
+
+    @if (_capture is null)
+    {
+        <KitCard Title="@Loc["PkgDebugStep1"]">
+            @if (_objects is null)
+            {
+                <SkeletonRows Count="4" Height="44" Gap="8" />
+            }
+            else if (_objects.Count == 0)
+            {
+                <EmptyState Compact="true" Icon="@Icons.Material.Outlined.BugReport">@Loc["PkgDebugNoObjects"]</EmptyState>
+            }
+            else
+            {
+                <div class="pkg-debug-kinds">
+                    <MudSwitch T="bool" @bind-Value="_debug" Color="Color.Primary" Label="@Loc["PkgDebugKindDebug"]" />
+                    <MudSwitch T="bool" @bind-Value="_verbose" Color="Color.Primary" Label="@Loc["PkgDebugKindVerbose"]" />
+                    <MudSwitch T="bool" @bind-Value="_hearing" Color="Color.Primary" Label="@Loc["PkgDebugKindHearing"]" />
+                </div>
+                <ul class="pkg-debug-objects">
+                    @foreach (var obj in _objects)
+                    {
+                        <li class="pkg-debug-object">
+                            <MudCheckBox T="bool" Value="@_chosen.Contains(obj.Objid)" ValueChanged="@(on => Choose(obj.Objid, on))"
+                                         Disabled="@(obj.CapturedBy is not null)" Color="Color.Primary" Dense="true"
+                                         aria-label="@obj.Name" />
+                            <div class="pkg-debug-object-text">
+                                <span class="pkg-debug-object-head">
+                                    <span class="pkg-debug-object-name">@obj.Name</span>
+                                    <code>@obj.Objid</code>
+                                    <Pill Tag="true">@obj.Type.ToLowerInvariant()</Pill>
+                                    @if (obj.Debug) { <Pill Tag="true">DEBUG</Pill> }
+                                    @if (obj.Verbose) { <Pill Tag="true">VERBOSE</Pill> }
+                                    @if (obj.CapturedBy is { } who) { <Pill Tag="true" Warn="true">@Loc["PkgDebugInUse", who]</Pill> }
+                                </span>
+                                @if (_hearing && obj.HearingNote is { } note)
+                                {
+                                    <span class="pkg-debug-object-note">@note</span>
+                                }
+                            </div>
+                        </li>
+                    }
+                </ul>
+                <div class="pkg-debug-actions">
+                    <span class="pkg-debug-hint">@Loc["PkgDebugPutBackHint"]</span>
+                    <CapsuleButton Primary="true" Icon="@Icons.Material.Outlined.PlayArrow"
+                                   Disabled="@(_busy || _chosen.Count == 0 || !(_debug || _verbose || _hearing))"
+                                   OnClick="StartAsync">@Loc["PkgDebugStart"]</CapsuleButton>
+                </div>
+            }
+        </KitCard>
+    }
+    else if (!_capture.Finished)
+    {
+        <KitCard Title="@Loc["PkgDebugStep2"]">
+            <Controls>
+                <Pill Tag="true">@Loc["PkgDebugTimeLeft", TimeLeft]</Pill>
+            </Controls>
+            <ChildContent>
+                <p class="pkg-debug-hint pkg-debug-pad">@Loc["PkgDebugRunHint"]</p>
+                <div class="pkg-debug-run">
+                    <MudTextField T="string" @bind-Value="_command" Label="@Loc["PkgDebugCommand"]" Placeholder="+welcome"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" Class="pkg-debug-command"
+                                  OnKeyDown="@(e => e.Key == "Enter" ? RunAsync() : Task.CompletedTask)" />
+                    <CapsuleButton Icon="@Icons.Material.Outlined.Send" Disabled="@(_busy || string.IsNullOrWhiteSpace(_command))"
+                                   OnClick="RunAsync">@Loc["PkgDebugRun"]</CapsuleButton>
+                </div>
+                @if (_lines.Count == 0)
+                {
+                    <p class="pkg-debug-empty">@Loc["PkgDebugWaiting"]</p>
+                }
+                else
+                {
+                    <pre class="pkg-debug-output" aria-live="polite">@string.Join('\n', _lines)</pre>
+                }
+                <div class="pkg-debug-actions">
+                    <span class="pkg-debug-hint">@Loc["PkgDebugChanged", Changed]</span>
+                    <CapsuleButton Primary="true" Icon="@Icons.Material.Outlined.Stop" Disabled="@_busy"
+                                   OnClick="FinishAsync">@Loc["PkgDebugFinish"]</CapsuleButton>
+                </div>
+            </ChildContent>
+        </KitCard>
+    }
+    else
+    {
+        <KitCard Title="@Loc["PkgDebugStep3"]">
+            <Controls>
+                <Pill Tag="true">@Loc["PkgDebugLineCount", _lines.Count]</Pill>
+            </Controls>
+            <ChildContent>
+                @if (_capture.Problems.Count == 0)
+                {
+                    <MudAlert Severity="Severity.Success" Dense="true" Class="pkg-debug-pad">@Loc["PkgDebugAllBack", Changed]</MudAlert>
+                }
+                else
+                {
+                    <MudAlert Severity="Severity.Warning" Dense="true" Class="pkg-debug-pad">
+                        @Loc["PkgDebugNotBack"]
+                        <ul>@foreach (var problem in _capture.Problems) { <li>@problem</li> }</ul>
+                    </MudAlert>
+                }
+                @if (_capture.Truncated)
+                {
+                    <p class="pkg-debug-hint pkg-debug-pad">@Loc["PkgDebugTruncated"]</p>
+                }
+                @if (_lines.Count == 0)
+                {
+                    <p class="pkg-debug-empty">@Loc["PkgDebugNothing"]</p>
+                }
+                else
+                {
+                    <pre class="pkg-debug-output" aria-live="polite">@string.Join('\n', _lines)</pre>
+                }
+                <div class="pkg-debug-actions">
+                    <CapsuleButton Icon="@Icons.Material.Outlined.ContentCopy" Disabled="@(_lines.Count == 0)"
+                                   OnClick="CopyAsync">@Loc["PkgDebugCopy"]</CapsuleButton>
+                    <CapsuleButton Primary="true" Icon="@Icons.Material.Outlined.Replay" OnClick="AgainAsync">@Loc["PkgDebugAgain"]</CapsuleButton>
+                </div>
+            </ChildContent>
+        </KitCard>
+    }
+</div>
+
+@code {
+    [Parameter] public string Id { get; set; } = "";
+
+    private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(2);
+
+    private IReadOnlyList<DebugCaptureObjectDto>? _objects;
+    private readonly HashSet<string> _chosen = new(StringComparer.Ordinal);
+    private bool _debug = true;
+    private bool _verbose = true;
+    private bool _hearing;
+    private DebugCaptureDto? _capture;
+    private readonly List<string> _lines = [];
+    private string _command = "";
+    private string? _error;
+    private bool _busy;
+    private PeriodicTimer? _timer;
+    private CancellationTokenSource? _polling;
+
+    private string TimeLeft
+    {
+        get
+        {
+            var left = _capture is null ? TimeSpan.Zero : _capture.ExpiresAt - DateTimeOffset.UtcNow;
+            return left <= TimeSpan.Zero ? "0:00" : $"{(int)left.TotalMinutes}:{left.Seconds:00}";
+        }
+    }
+
+    private string Changed => _capture is null ? "" : string.Join(", ",
+        _capture.Objects.Where(o => o.Changes.Count > 0).Select(o => $"{o.Name} ({string.Join(" ", o.Changes)})"));
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _objects = null;
+        _error = null;
+        switch (await Packages.GetDebugObjectsAsync(Id))
+        {
+            case IReadOnlyList<DebugCaptureObjectDto> objects:
+                _objects = objects;
+                _chosen.Clear();
+                foreach (var obj in objects.Where(o => o.CapturedBy is null)) _chosen.Add(obj.Objid);
+                break;
+            case ApiFailure failure:
+                _objects = [];
+                _error = failure.Message;
+                break;
+        }
+    }
+
+    private void Choose(string objid, bool on)
+    {
+        if (on) _chosen.Add(objid);
+        else _chosen.Remove(objid);
+    }
+
+    private async Task StartAsync()
+    {
+        _busy = true;
+        _error = null;
+        var request = new StartDebugCaptureRequest(Id, [.. _chosen], _debug, _verbose, _hearing);
+        switch (await Packages.StartDebugCaptureAsync(request))
+        {
+            case DebugCaptureDto capture:
+                _capture = capture;
+                _lines.Clear();
+                _lines.AddRange(capture.Lines);
+                StartPolling();
+                break;
+            case ApiFailure failure:
+                _error = failure.Message;
+                break;
+        }
+
+        _busy = false;
+    }
+
+    private void StartPolling()
+    {
+        _polling = new CancellationTokenSource();
+        _timer = new PeriodicTimer(PollInterval);
+        _ = PollAsync(_timer, _polling.Token);
+    }
+
+    private async Task PollAsync(PeriodicTimer timer, CancellationToken token)
+    {
+        try
+        {
+            while (await timer.WaitForNextTickAsync(token))
+            {
+                if (_capture is not { Finished: false } running) return;
+                switch (await Packages.GetDebugCaptureAsync(running.Id, _lines.Count))
+                {
+                    case DebugCaptureDto update:
+                        _capture = update;
+                        _lines.AddRange(update.Lines);
+                        break;
+                    case ApiFailure { Status: System.Net.HttpStatusCode.NotFound }:
+                        // The server stopped it (its time limit) and has put everything back.
+                        _error = Loc["PkgDebugStopped"];
+                        _capture = running with { Finished = true };
+                        break;
+                }
+
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The page finished the capture or went away.
+        }
+    }
+
+    private async Task RunAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_command) || _capture is null) return;
+        _busy = true;
+        if (await Commands.RunAsync(_command.Trim(), character: _capture.Character) is ApiFailure failure)
+        {
+            _error = failure.Message;
+        }
+
+        _busy = false;
+    }
+
+    private async Task FinishAsync()
+    {
+        if (_capture is null) return;
+        _busy = true;
+        StopPolling();
+        switch (await Packages.FinishDebugCaptureAsync(_capture.Id))
+        {
+            case DebugCaptureDto finished:
+                _capture = finished;
+                _lines.Clear();
+                _lines.AddRange(finished.Lines);
+                break;
+            case ApiFailure failure:
+                _error = failure.Message;
+                break;
+        }
+
+        _busy = false;
+    }
+
+    private async Task CopyAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", string.Join('\n', _lines));
+        }
+        catch (JSException)
+        {
+            // Rejected outside a secure context, or when the browser withholds clipboard permission.
+            _error = Loc["PkgDebugCopyFailed"];
+        }
+    }
+
+    private async Task AgainAsync()
+    {
+        _capture = null;
+        _lines.Clear();
+        await LoadAsync();
+    }
+
+    private void StopPolling()
+    {
+        _polling?.Cancel();
+        _timer?.Dispose();
+        _timer = null;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        StopPolling();
+        // Leaving the page puts everything back now, rather than when the server notices nobody is watching.
+        if (_capture is { Finished: false } running)
+        {
+            await Packages.FinishDebugCaptureAsync(running.Id);
+        }
+    }
+}

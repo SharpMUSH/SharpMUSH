@@ -9,6 +9,11 @@
       "id": "debugging-example",
       "heading": "Debugging example",
       "lookup": "debug debugging example"
+    },
+    {
+      "id": "debugging-a-package-from-the-portal",
+      "heading": "Debugging a package from the portal",
+      "lookup": "debug debugging a package from the portal"
     }
   ],
   "redirects": {
@@ -61,3 +66,15 @@ String This is my test string has 22 letters and 5 words.
 
 Test says, "String This is my test string has 22 letters and 5 words."
 ```
+
+## Debugging a package from the portal
+
+Staff who manage packages can capture a package's output without setting anything by hand. In the portal, open **Admin**, then **Packages**, open the menu on an installed package, and choose **Capture debug output**.
+
+1. Choose the package's objects and what to capture: each expression and its result (DEBUG), each command it runs (VERBOSE), and what a thing hears (AUDIBLE with `@forwardlist`).
+2. Run the command that fails, on the page, in any terminal, or by asking a player to try it again. Everything your character is told while the capture runs is kept on the page.
+3. Choose **Finish and put back**, then read or copy the output.
+
+The output goes to the character you play, through each object's `@debugforwardlist` and `@forwardlist`. Every flag and attribute the capture set goes back to what it was when you finish, when you leave the page, when the page stops checking in for a minute, after 15 minutes, or when the server next starts after a restart.
+
+Rooms and exits never get AUDIBLE, because that would carry their sound into other rooms. A thing forwards what it hears only if it may forward to you: it controls you, is a wizard or has pemit_all, or passes your `@lock/forward`.
