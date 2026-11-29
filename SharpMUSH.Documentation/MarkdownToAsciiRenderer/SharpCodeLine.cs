@@ -70,6 +70,12 @@ public sealed record SharpCodeLine(string Prompt, string Code, IReadOnlyList<Sem
 				? start + 1
 				: WordEnd(start, end);
 			var word = code[start..wordEnd];
+			if (word == "@@")
+			{
+				// A comment: nothing after it is read.
+				Add(start, code[start..end], SemanticTokenType.Comment, SemanticTokenModifier.None);
+				return;
+			}
 			Add(start, word, SemanticTokenType.Command, SemanticTokenModifier.None);
 
 			var equals = TopLevel('=', wordEnd, end);
@@ -97,13 +103,13 @@ public sealed record SharpCodeLine(string Prompt, string Code, IReadOnlyList<Sem
 		}
 
 		/// <summary>
-		/// A <c>$</c>-command or <c>^</c>-listen attribute: the pattern up to the first top-level
-		/// <c>:</c>, then the action list.
+		/// A <c>$</c>-command or <c>^</c>-listen attribute: the pattern up to the first unescaped
+		/// <c>:</c> (as the engine splits it, brackets or not), then the action list.
 		/// </summary>
 		public void PatternAndActions(int start, int end)
 		{
 			start = SkipSpaces(start, end);
-			var colon = TopLevel(':', start + 1, end);
+			var colon = UnescapedColon(start + 1, end);
 			if (colon < 0)
 			{
 				Expression(start, end);
@@ -185,6 +191,23 @@ public sealed record SharpCodeLine(string Prompt, string Code, IReadOnlyList<Sem
 				at++;
 			}
 			return at;
+		}
+
+		/// <summary>The first <c>:</c> not escaped by a backslash, or -1.</summary>
+		private int UnescapedColon(int start, int end)
+		{
+			for (var at = start; at < end; at++)
+			{
+				if (code[at] == '\\')
+				{
+					at++;
+				}
+				else if (code[at] == ':')
+				{
+					return at;
+				}
+			}
+			return -1;
 		}
 
 		/// <summary>

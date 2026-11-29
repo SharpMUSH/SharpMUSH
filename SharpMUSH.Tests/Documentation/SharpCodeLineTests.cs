@@ -70,6 +70,34 @@ public class SharpCodeLineTests
 	public async Task CommandWord_IsTheFirstWordOrTheOneCharacterShortcut(string line, string command) =>
 		await Assert.That(Tokens(line)[0]).IsEqualTo((command, SemanticTokenType.Command));
 
+	/// <summary>The engine splits a <c>$</c>-pattern at its first unescaped colon, brackets or not.</summary>
+	[Test]
+	public async Task CommandPattern_EndsAtTheFirstUnescapedColon()
+	{
+		var tokens = Tokens("&CMD me=$hello (\\: x:think done");
+
+		await Assert.That(tokens).Contains(("$hello (\\: x", SemanticTokenType.String));
+		await Assert.That(tokens).Contains(("think", SemanticTokenType.Command));
+	}
+
+	[Test]
+	public async Task Comment_TakesTheRestOfItsCommand()
+	{
+		var tokens = Tokens("&CMD me=$hi:@@ add(1,2) %q0;think done");
+
+		await Assert.That(tokens).Contains(("@@ add(1,2) %q0", SemanticTokenType.Comment));
+		await Assert.That(tokens).DoesNotContain(("add(", SemanticTokenType.Function));
+		await Assert.That(tokens).Contains(("think", SemanticTokenType.Command));
+	}
+
+	/// <summary>The portal swaps a block's text for this HTML, so every line of the block comes back, blank ones too.</summary>
+	[Test]
+	[Arguments("> think hi\n", 1)]
+	[Arguments("> think hi\n\n", 2)]
+	[Arguments("> think hi", 1)]
+	public async Task HighlightSharp_KeepsEveryLine(string code, int newlines) =>
+		await Assert.That(HelpHtmlRenderer.HighlightSharp(code, SyntaxOnlyParser.Instance).Count(c => c == '\n')).IsEqualTo(newlines);
+
 	/// <summary>A line with no prompt that is not a command is output or an expression, never a command.</summary>
 	[Test]
 	[Arguments("You say, \"4 2 1 4 7\"")]

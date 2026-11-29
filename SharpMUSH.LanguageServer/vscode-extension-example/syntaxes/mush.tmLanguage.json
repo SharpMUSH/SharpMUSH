@@ -38,6 +38,12 @@
       "end": "$",
       "patterns": [
         {
+          "include": "#comment-command"
+        },
+        {
+          "include": "#attribute-command"
+        },
+        {
           "include": "#command"
         }
       ]
@@ -47,6 +53,12 @@
       "begin": "^(?=\\s*[&@])",
       "end": "$",
       "patterns": [
+        {
+          "include": "#comment-command"
+        },
+        {
+          "include": "#attribute-command"
+        },
         {
           "include": "#command"
         }
@@ -70,14 +82,16 @@
         }
       ]
     },
-    "command": {
-      "comment": "The first word of a command (or the one-character say, pose, semipose and emit), then its arguments to the end of the line.",
-      "begin": "\\G\\s*(@@)(?=\\s|$)|\\G\\s*([\":;\\\\]|[^\\s=]+)",
+    "comment-command": {
+      "comment": "@@ and everything after it on the line.",
+      "name": "comment.line.mush",
+      "match": "\\G\\s*@@(?=\\s|$).*$"
+    },
+    "attribute-command": {
+      "comment": "An attribute set, &NAME object=value: the value may be a $-command or ^-listen pattern and its action list, or an action list of @-commands.",
+      "begin": "\\G\\s*(&[^\\s=]+)",
       "beginCaptures": {
         "1": {
-          "name": "comment.line.mush"
-        },
-        "2": {
           "name": "keyword.control.command.mush"
         }
       },
@@ -86,6 +100,21 @@
         {
           "include": "#attribute-value"
         },
+        {
+          "include": "#expression"
+        }
+      ]
+    },
+    "command": {
+      "comment": "The first word of a command (or the one-character say, pose, semipose and emit), then its arguments to the end of the line.",
+      "begin": "\\G\\s*([\":;\\\\]|[^\\s=]+)",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.command.mush"
+        }
+      },
+      "end": "$",
+      "patterns": [
         {
           "include": "#expression"
         }
@@ -116,15 +145,9 @@
       "comment": "An action list: commands separated by ;, each starting with its command word.",
       "patterns": [
         {
-          "match": "(?:\\G|(?<=;))\\s*(@@)(?=\\s|$)(.*)$",
-          "captures": {
-            "1": {
-              "name": "comment.line.mush"
-            },
-            "2": {
-              "name": "comment.line.mush"
-            }
-          }
+          "comment": "@@ and the rest of its command, up to the next ;.",
+          "match": "(?:\\G|(?<=;))\\s*@@(?=\\s|;|$)[^;]*",
+          "name": "comment.line.mush"
         },
         {
           "match": "(?:\\G|(?<=;))\\s*([\":\\\\]|[^\\s=;\\[\\]{}()]+)",
@@ -133,6 +156,9 @@
               "name": "keyword.control.command.mush"
             }
           }
+        },
+        {
+          "include": "#groups"
         },
         {
           "match": ";",
@@ -226,6 +252,61 @@
         {
           "name": "meta.bracket.mush",
           "match": "[\\[\\]\\{\\}\\(\\)]"
+        }
+      ]
+    },
+    "groups": {
+      "comment": "A {...} or [...] group in an action list, whose ; does not end the command.",
+      "patterns": [
+        {
+          "begin": "\\{",
+          "end": "\\}",
+          "beginCaptures": {
+            "0": {
+              "name": "meta.bracket.mush"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "meta.bracket.mush"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#escapes"
+            },
+            {
+              "include": "#groups"
+            },
+            {
+              "include": "#expression"
+            }
+          ]
+        },
+        {
+          "begin": "\\[",
+          "end": "\\]",
+          "beginCaptures": {
+            "0": {
+              "name": "meta.bracket.mush"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "meta.bracket.mush"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#escapes"
+            },
+            {
+              "include": "#groups"
+            },
+            {
+              "include": "#expression"
+            }
+          ]
         }
       ]
     }

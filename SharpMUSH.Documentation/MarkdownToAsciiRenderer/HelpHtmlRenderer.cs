@@ -218,7 +218,8 @@ public static class HelpHtmlRenderer
 		ArgumentNullException.ThrowIfNull(code);
 		ArgumentNullException.ThrowIfNull(parser);
 		var html = new StringBuilder();
-		AppendSharpLines(html, parser, code.TrimEnd('\n').Split('\n').Select(line => line.TrimEnd('\r')));
+		var text = code.EndsWith('\n') ? code[..^1] : code;
+		AppendSharpLines(html, parser, text.Split('\n').Select(line => line.TrimEnd('\r')));
 		return html.ToString();
 	}
 

@@ -14,6 +14,9 @@ public sealed class SharpCodeHighlighter(IHttpClientFactory httpClientFactory, I
 	/// <summary>The blocks the server colours in one request (<c>HelpController.HighlightBlockLimit</c>).</summary>
 	private const int BlocksPerRequest = 64;
 
+	/// <summary>The longest block the server colours (<c>HelpController.HighlightBlockLength</c>); a longer one stays plain.</summary>
+	private const int LongestBlock = 16 * 1024;
+
 	private record HighlightRequest(IReadOnlyList<string> Blocks);
 
 	private record HighlightResponse(IReadOnlyList<string?> Html);
@@ -40,10 +43,16 @@ public sealed class SharpCodeHighlighter(IHttpClientFactory httpClientFactory, I
 				return;
 			}
 
-			var html = new List<string?>(blocks.Length);
-			foreach (var chunk in blocks.Chunk(BlocksPerRequest))
+			// A block too long to send keeps its place with no answer, so the others still line up.
+			var html = new string?[blocks.Length];
+			var sent = Enumerable.Range(0, blocks.Length).Where(i => blocks[i].Length <= LongestBlock).ToArray();
+			foreach (var chunk in sent.Chunk(BlocksPerRequest))
 			{
-				html.AddRange(await HighlightAsync(chunk));
+				var answers = await HighlightAsync([.. chunk.Select(i => blocks[i])]);
+				for (var n = 0; n < chunk.Length; n++)
+				{
+					html[chunk[n]] = answers[n];
+				}
 			}
 			await js.InvokeVoidAsync("SharpMUSH.SharpCode.apply", root, batch, html);
 		}
