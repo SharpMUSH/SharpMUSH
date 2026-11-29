@@ -8,4 +8,4 @@ The general help as the game serves it, exported from SharpMUSH main by
 - `articles.json`: every article in them, with its id, lookup, title, aliases, sections, the file it is
   in, and the plugin it came from.
 
-Exported from c739a9637540eeefdb485a4752dca613771f933c.
+Exported from 6ff2219fe44ff4c914b5485350701de703833063.

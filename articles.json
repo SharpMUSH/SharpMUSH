@@ -7889,6 +7889,12 @@
         "lookup": "puppets puppet example",
         "heading": "Puppet example",
         "aliases": []
+      },
+      {
+        "id": "forwarding-to-others",
+        "lookup": "puppets forwarding to others",
+        "heading": "Forwarding to others",
+        "aliases": []
       }
     ],
     "file": "puppets.md"
