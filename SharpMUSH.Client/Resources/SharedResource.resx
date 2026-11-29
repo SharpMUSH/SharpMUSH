@@ -5312,6 +5312,12 @@
   <data name="AdmSetupStaffRhostDesc" xml:space="preserve">
     <value>Guildmaster, Architect, Councilor and Immortal, each ranked just above the built-in role whose permissions it has. RhostMUSH's Royalty is the Wizard role here. A RhostMUSH import uses these.</value>
   </data>
+  <data name="AdmSetupStaffRecommended" xml:space="preserve">
+    <value>Recommended</value>
+  </data>
+  <data name="AdmSetupStaffRhostNote" xml:space="preserve">
+    <value>For administrators who already know RhostMUSH's levels and how they rank.</value>
+  </data>
   <data name="AdmSetupStaffKept" xml:space="preserve">
     <value>Kept because someone holds them: {0}.</value>
   </data>

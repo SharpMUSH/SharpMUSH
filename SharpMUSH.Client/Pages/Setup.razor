@@ -99,13 +99,13 @@
                         <input id="setup-staff-sharpmush" type="radio" name="staff-levels" value="@StaffLevelSets.SharpMUSH"
                                checked="@(_staffSet == StaffLevelSets.SharpMUSH)" disabled="@_busy"
                                @onchange="() => _staffSet = StaffLevelSets.SharpMUSH" />
-                        <span><strong>@Loc["AdmSetupStaffSharp"]</strong> @Loc["AdmSetupStaffSharpDesc"]</span>
+                        <span><strong>@Loc["AdmSetupStaffSharp"] <span class="setup-staff-tag">@Loc["AdmSetupStaffRecommended"]</span></strong> @Loc["AdmSetupStaffSharpDesc"]</span>
                     </label>
                     <label class="setup-choice setup-staff-choice">
                         <input id="setup-staff-rhostmush" type="radio" name="staff-levels" value="@StaffLevelSets.RhostMUSH"
                                checked="@(_staffSet == StaffLevelSets.RhostMUSH)" disabled="@_busy"
                                @onchange="() => _staffSet = StaffLevelSets.RhostMUSH" />
-                        <span><strong>@Loc["AdmSetupStaffRhost"]</strong> @Loc["AdmSetupStaffRhostDesc"]</span>
+                        <span><strong>@Loc["AdmSetupStaffRhost"]</strong> @Loc["AdmSetupStaffRhostDesc"] <em class="setup-staff-note">@Loc["AdmSetupStaffRhostNote"]</em></span>
                     </label>
                 </div>
 

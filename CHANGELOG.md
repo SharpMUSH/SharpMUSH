@@ -11,6 +11,7 @@ Two version numbers matter:
 
 ### Added
 
+- The setup wizard's staff roles step labels SharpMUSH's roles Recommended and notes that RhostMUSH's levels are for administrators who already know them.
 - `cmdmenu(<string>, <command>[, <label>, <command>, <label>...])` makes a menu of commands, each followed by its label (`help cmdmenu()`); `lcmdmenu(<string>, <commands>[, <labels>[, <hint>]])` takes them as two `|`-separated lists, with a tooltip. Mudlet and MUSHclient run the first on a click and list them all on a right-click; the portal lists them all on a click; Pueblo gets a link to the first, and BeipMU also lists them all on a right-click. It is open to everyone, as `cmdlink()` is. MXP and Pueblo output comes from MarkupString 2.31.9.
 - ``PLAYER`CONTEXT`` (*objid*, *cause*, *contexts*) is raised when a connected player's context stack changes: `@context/push` or `/drop`, or a typed `$`-command or `@input` line that put a system on top. A handler can send the player's client what `context()` now puts first (`help player events context`).
 - The gmcp package (1.1.0) has a Commands module: `Char.Commands.List` is what `context()` puts first (label, line, ready, urgent, system, info), sent on connect and on ``PLAYER`CONTEXT``; `Char.Commands.Words` is the commands the player may run plus the master room's `$`-command words, for Tab completion; a client asks for both again with `Char.Commands.Get` (`+help gmcp commands`).
