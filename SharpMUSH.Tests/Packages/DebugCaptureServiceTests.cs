@@ -245,6 +245,61 @@ public class DebugCaptureServiceTests
 	}
 
 	[Test]
+	public async Task AStartBeforeTheRestartRestore_KeepsTheRecordOfTheCaptureCutShort()
+	{
+		var staff = await TestIsolationHelpers.CreateTestPlayerWithHandleAsync(Services, Mediator, ConnectionService, "DcRace");
+		var other = await TestIsolationHelpers.CreateTestPlayerWithHandleAsync(Services, Mediator, ConnectionService, "DcRaceB");
+		var (packageId, objid, _) = await PackageAsync("DcRace");
+		var (otherPackage, otherObjid, _) = await PackageAsync("DcRaceO");
+		await Service(new ManualClock(DateTimeOffset.UnixEpoch))
+			.StartAsync(await PlayerAsync(staff.DbRef), Request(packageId, objid));
+
+		// After the restart, a capture starts and finishes before the leftovers are put back.
+		var restarted = Service(new ManualClock(DateTimeOffset.UnixEpoch));
+		var otherPlayer = await PlayerAsync(other.DbRef);
+		var started = (await restarted.StartAsync(otherPlayer, Request(otherPackage, otherObjid))).Expect<DebugCaptureDto>();
+		await restarted.FinishAsync(otherPlayer, started.Id);
+		await restarted.RestoreLeftoversAsync();
+
+		await Assert.That(await God($"[hasflag({objid},DEBUG)][hasflag({objid},VERBOSE)][hasattr({objid},DEBUGFORWARDLIST)]"))
+			.IsEqualTo("000");
+	}
+
+	[Test]
+	public async Task AListChangedDuringTheCapture_IsLeftAsItIs()
+	{
+		var staff = await TestIsolationHelpers.CreateTestPlayerWithHandleAsync(Services, Mediator, ConnectionService, "DcEdit");
+		var (packageId, objid, author) = await PackageAsync("DcEdit");
+		var service = Service(new ManualClock(DateTimeOffset.UnixEpoch));
+		var player = await PlayerAsync(staff.DbRef);
+		var started = (await service.StartAsync(player, Request(packageId, objid))).Expect<DebugCaptureDto>();
+		var authorObjid = await Objid(author.DbRef);
+		await WebAppFactoryArg.CommandParserFor(author.DbRef, author.Handle)
+			.CommandParse(author.Handle, ConnectionService, MarkupText.Plain("@lock/forward me=$me"));
+		await GodRuns($"&DEBUGFORWARDLIST {objid}={authorObjid}");
+
+		var finished = (await service.FinishAsync(player, started.Id)).Expect<DebugCaptureDto>();
+
+		await Assert.That(finished.Problems.Single()).Contains("was changed during the capture");
+		await Assert.That(await God($"[get({objid}/DEBUGFORWARDLIST)]")).IsEqualTo(authorObjid);
+		await Assert.That(await God($"[hasflag({objid},DEBUG)][hasflag({objid},VERBOSE)]")).IsEqualTo("00");
+	}
+
+	[Test]
+	public async Task TheOwner_GetsNoForwardList_SinceDebugOutputReachesThemAlready()
+	{
+		var (packageId, objid, author) = await PackageAsync("DcOwn");
+		var service = Service(new ManualClock(DateTimeOffset.UnixEpoch));
+		var player = await PlayerAsync(author.DbRef);
+
+		var started = (await service.StartAsync(player, Request(packageId, objid))).Expect<DebugCaptureDto>();
+
+		await Assert.That(started.Objects.Single().Changes).IsEquivalentTo(["DEBUG", "VERBOSE"]);
+		await Assert.That(await God($"[hasattr({objid},DEBUGFORWARDLIST)]")).IsEqualTo("0");
+		await service.FinishAsync(player, started.Id);
+	}
+
+	[Test]
 	public async Task AnObjectInSomeoneElsesCapture_IsRefused()
 	{
 		var first = await TestIsolationHelpers.CreateTestPlayerWithHandleAsync(Services, Mediator, ConnectionService, "DcBusyA");

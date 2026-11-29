@@ -183,6 +183,12 @@ internal sealed class AttributeWriter(
 
 				if (!resolved.Equals(plain, StringComparison.Ordinal))
 				{
+					// An objid can be longer than the name it replaced.
+					if (Encoding.UTF8.GetByteCount(resolved) > limits.MaxAttributeValueLength)
+					{
+						return new Error<string>(ErrorMessages.Returns.AttrValueTooLong);
+					}
+
 					plain = resolved;
 					value = MarkupText.Plain(resolved);
 				}

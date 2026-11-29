@@ -8,6 +8,7 @@ using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.Services.Interfaces;
 using System.Collections.Concurrent;
+using System.Collections.Immutable;
 using System.Text.Json.Serialization;
 
 namespace SharpMUSH.Library.Services.DebugCapture;
@@ -31,6 +32,10 @@ internal sealed class DebugCaptureService(
 
 	// Starting, finishing and the record of what to put back after a restart change together, one at a time.
 	private readonly SemaphoreSlim _gate = new(1, 1);
+
+	// Captures a restart cut short that are not put back yet: kept in every save until they are, so a start that
+	// comes before the restore, or a restore that fails, does not drop them. Null until read from the world.
+	private List<LeftoverCapture>? _unrestored;
 
 	public async ValueTask<Found<IReadOnlyList<DebugCaptureObjectDto>>> ListObjectsAsync(SharpPlayer staff,
 		string packageId, CancellationToken ct = default)
@@ -128,9 +133,10 @@ internal sealed class DebugCaptureService(
 		var capture = new Capture(Guid.NewGuid().ToString("N"), request.PackageId, staffObjid, staff.Object.Name,
 			staff.Object.DBRef.Number, now, now + DebugCaptureLimits.Longest);
 
+		var others = _captures.Values.Where(c => !c.Finished).Select(c => c.StaffObjid).ToList();
 		foreach (var obj in objects)
 		{
-			capture.Targets.Add(await PlanAsync(obj, staff, request));
+			capture.Targets.Add(await PlanAsync(obj, staff, request, others));
 		}
 
 		// Copying starts before anything changes, so the first line the change causes is kept.
@@ -171,7 +177,7 @@ internal sealed class DebugCaptureService(
 			return new NotFound();
 		}
 
-		await StopAsync(capture, staff, "finished", ct);
+		await StopAsync(capture, staff, "finished");
 		return capture.ToDto(0);
 	}
 
@@ -190,9 +196,19 @@ internal sealed class DebugCaptureService(
 			var reason = now >= capture.ExpiresAt ? "stopped at its time limit"
 				: now - capture.LastSeen > DebugCaptureLimits.Idle ? "stopped because the portal stopped watching it"
 				: null;
-			if (reason is not null)
+			if (reason is null)
 			{
-				await StopAsync(capture, await ObjectAsync(capture.StaffObjid, ct), reason, ct);
+				continue;
+			}
+
+			try
+			{
+				await StopAsync(capture, await ObjectAsync(capture.StaffObjid, ct), reason);
+			}
+			catch (Exception ex) when (ex is not OperationCanceledException)
+			{
+				// One capture that cannot be stopped must not keep the others running past their limit.
+				logger.LogError(ex, "Debug capture {Id} could not be stopped", capture.Id);
 			}
 		}
 	}
@@ -202,28 +218,34 @@ internal sealed class DebugCaptureService(
 		await _gate.WaitAsync(ct);
 		try
 		{
-			var leftovers = await serverData.GetExpandedServerDataAsync<DebugCaptureLeftovers>();
-			if (leftovers is not { Captures.Count: > 0 })
+			var unrestored = await UnrestoredAsync();
+			if (unrestored.Count == 0)
 			{
 				return;
 			}
 
-			foreach (var left in leftovers.Captures)
+			foreach (var left in unrestored.ToList())
 			{
+				var problems = new List<string>();
 				foreach (var target in left.Targets)
 				{
-					foreach (var problem in await RestoreAsync(target, ct))
-					{
-						logger.LogWarning("Debug capture {Id}: {Problem}", left.Id, problem);
-					}
+					problems.AddRange(await RestoreGuardedAsync(target));
 				}
 
+				foreach (var problem in problems)
+				{
+					logger.LogWarning("Debug capture {Id}: {Problem}", left.Id, problem);
+				}
+
+				unrestored.Remove(left);
 				await audit.RecordSystemAsync(AuditActions.PackageDebugCapture,
 					AuditTargets.Of(AuditTargetKinds.Package, left.PackageId),
-					$"put back after a restart: {string.Join(", ", left.Targets.Select(t => t.Name))}", ct);
+					problems.Count == 0
+						? $"put back after a restart: {string.Join(", ", left.Targets.Select(t => t.Name))}"
+						: $"put back after a restart; not put back: {string.Join("; ", problems)}", CancellationToken.None);
 			}
 
-			await serverData.SetExpandedServerDataAsync(new DebugCaptureLeftovers());
+			await SaveLeftoversAsync();
 		}
 		finally
 		{
@@ -231,8 +253,13 @@ internal sealed class DebugCaptureService(
 		}
 	}
 
-	private async ValueTask StopAsync(Capture capture, AnySharpObject? actor, string how, CancellationToken ct)
+	/// <summary>
+	/// Puts everything back. It runs to the end whatever the caller does: a browser that gives up waiting must not
+	/// leave half the objects changed.
+	/// </summary>
+	private async ValueTask StopAsync(Capture capture, AnySharpObject? actor, string how)
 	{
+		var ct = CancellationToken.None;
 		await _gate.WaitAsync(ct);
 		try
 		{
@@ -241,12 +268,14 @@ internal sealed class DebugCaptureService(
 				return;
 			}
 
+			var problems = new List<string>();
 			foreach (var target in capture.Targets)
 			{
-				capture.Problems.AddRange(await RestoreAsync(target, ct));
+				problems.AddRange(await RestoreGuardedAsync(target));
 			}
 
 			capture.Watch?.Dispose();
+			capture.Problems = [.. problems];
 			capture.Finished = true;
 			capture.LastSeen = clock.GetUtcNow();
 			await SaveLeftoversAsync();
@@ -265,23 +294,34 @@ internal sealed class DebugCaptureService(
 	}
 
 	/// <summary>What the capture will change on <paramref name="obj"/>, and what it was before.</summary>
-	private async ValueTask<CaptureTarget> PlanAsync(AnySharpObject obj, SharpPlayer staff, StartDebugCaptureRequest request)
+	private async ValueTask<CaptureTarget> PlanAsync(AnySharpObject obj, SharpPlayer staff,
+		StartDebugCaptureRequest request, IReadOnlyList<string> others)
 	{
 		var target = new CaptureTarget { Objid = obj.Object().DBRef.ToString(), Name = obj.Object().Name };
 		if (request.Debug && !await obj.HasFlag("DEBUG")) target.Flags.Add("DEBUG");
 		if (request.Verbose && !await obj.HasFlag("VERBOSE")) target.Flags.Add("VERBOSE");
-		if (request.Debug || request.Verbose) target.Attributes.Add(await AttributeBeforeAsync(obj, DebugForwardList));
+
+		// Debug output already goes to the object's owner; listing the owner too would show every line twice.
+		var owner = await obj.Object().Owner.WithCancellation(CancellationToken.None);
+		var ownsIt = owner.Object.DBRef.SameObjectAs(staff.Object.DBRef);
+		if ((request.Debug || request.Verbose) && !ownsIt)
+		{
+			target.Attributes.Add(await AttributeBeforeAsync(obj, DebugForwardList, others));
+		}
 
 		if (request.Hearing && await HearingRefusalAsync(obj, staff) is null)
 		{
 			if (!await obj.HasFlag("AUDIBLE")) target.Flags.Add("AUDIBLE");
-			target.Attributes.Add(await AttributeBeforeAsync(obj, ForwardList));
+			target.Attributes.Add(await AttributeBeforeAsync(obj, ForwardList, others));
 		}
 
 		return target;
 	}
 
-	private async ValueTask<AttributeBefore> AttributeBeforeAsync(AnySharpObject obj, string name)
+	/// <param name="others">The staff of the other running captures: an inherited list a parent's capture added them
+	/// to is copied without them, so they stop hearing this object when their own capture ends.</param>
+	private async ValueTask<AttributeBefore> AttributeBeforeAsync(AnySharpObject obj, string name,
+		IReadOnlyList<string> others)
 	{
 		var own = await attributes.GetAttributeAsync(obj, obj, name, IAttributeService.AttributeMode.SystemSet, parent: false);
 		if (own is SharpAttribute[] { Length: > 0 } chain)
@@ -303,7 +343,10 @@ internal sealed class DebugCaptureService(
 		{
 			Name = name,
 			Existed = false,
-			Inherited = inherited is SharpAttribute[] { Length: > 0 } parentChain ? parentChain[^1].Value.ToPlainText() : null
+			Inherited = inherited is SharpAttribute[] { Length: > 0 } parentChain
+				? string.Join(' ', parentChain[^1].Value.ToPlainText().Split(' ', StringSplitOptions.RemoveEmptyEntries)
+					.Where(word => !others.Any(other => SameObject(word, other))))
+				: null
 		};
 	}
 
@@ -322,15 +365,31 @@ internal sealed class DebugCaptureService(
 		{
 			var current = before.Existed ? MarkupTextSerializer.Deserialize(before.Value!).ToPlainText() : before.Inherited ?? "";
 			var words = current.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-			if (words.Contains(staffObjid, StringComparer.Ordinal))
+			if (words.Any(word => SameObject(word, staffObjid)))
 			{
 				before.Unchanged = true;
 				continue;
 			}
 
 			var owner = await OwnerAsync(before.Owner, ct) ?? objectOwner;
+			before.Written = string.Join(' ', [.. words, staffObjid]);
 			await mediator.Send(new SetAttributeCommand(obj.Object().DBRef, [before.Name],
-				MarkupText.Plain(string.Join(' ', [.. words, staffObjid])), owner), ct);
+				MarkupText.Plain(before.Written), owner), ct);
+		}
+	}
+
+	/// <summary><see cref="RestoreAsync"/>, with a failure reported rather than thrown, so the other objects are still
+	/// put back.</summary>
+	private async ValueTask<List<string>> RestoreGuardedAsync(CaptureTarget target)
+	{
+		try
+		{
+			return await RestoreAsync(target, CancellationToken.None);
+		}
+		catch (Exception ex)
+		{
+			logger.LogError(ex, "Debug capture could not put back {Objid}", target.Objid);
+			return [$"{target.Name} ({target.Objid}) could not be put back."];
 		}
 	}
 
@@ -357,6 +416,13 @@ internal sealed class DebugCaptureService(
 		{
 			try
 			{
+				// Someone else changed the list while the capture ran: their change stays.
+				if (before.Written is not null && await OwnValueAsync(obj, before.Name) != before.Written)
+				{
+					problems.Add($"{before.Name} on {target.Name} was changed during the capture, so it was left as it is.");
+					continue;
+				}
+
 				if (!before.Existed)
 				{
 					await mediator.Send(new ClearAttributeCommand(obj.Object().DBRef, [before.Name]), ct);
@@ -403,15 +469,33 @@ internal sealed class DebugCaptureService(
 				? obj
 				: null;
 
+	/// <summary>The plain text of the object's own copy of <paramref name="name"/>, or null when it has none.</summary>
+	private async ValueTask<string?> OwnValueAsync(AnySharpObject obj, string name)
+		=> await attributes.GetAttributeAsync(obj, obj, name, IAttributeService.AttributeMode.SystemSet, parent: false)
+			is SharpAttribute[] { Length: > 0 } chain
+			? chain[^1].Value.ToPlainText()
+			: null;
+
+	/// <summary>Whether a forward-list word names the object <paramref name="objid"/> names.</summary>
+	private static bool SameObject(string word, string objid)
+		=> DBRef.TryParse(word, out var a) && a is { } left && DBRef.TryParse(objid, out var b) && b is { } right
+			&& left.SameObjectAs(right);
+
 	/// <summary>The attribute's recorded owner, when that player still exists.</summary>
 	private async ValueTask<SharpPlayer?> OwnerAsync(string? objid, CancellationToken ct)
 		=> objid is not null && await ObjectAsync(objid, ct) is SharpPlayer player ? player : null;
 
+	private async ValueTask<List<LeftoverCapture>> UnrestoredAsync()
+		=> _unrestored ??= (await serverData.GetExpandedServerDataAsync<DebugCaptureLeftovers>())?.Captures ?? [];
+
 	private async ValueTask SaveLeftoversAsync()
-		=> await serverData.SetExpandedServerDataAsync(new DebugCaptureLeftovers
+	{
+		var unrestored = await UnrestoredAsync();
+		await serverData.SetExpandedServerDataAsync(new DebugCaptureLeftovers
 		{
 			Captures =
 			[
+				.. unrestored,
 				.. _captures.Values.Where(c => !c.Finished).Select(c => new LeftoverCapture
 				{
 					Id = c.Id,
@@ -420,6 +504,7 @@ internal sealed class DebugCaptureService(
 				})
 			]
 		});
+	}
 
 	private sealed class Capture(string id, string packageId, string staffObjid, string staffName, int staffNumber,
 		DateTimeOffset startedAt, DateTimeOffset expiresAt)
@@ -435,7 +520,7 @@ internal sealed class DebugCaptureService(
 		public CommandTranscript Transcript { get; } = new(DebugCaptureLimits.MaxLength);
 		public IDisposable? Watch { get; set; }
 		public List<CaptureTarget> Targets { get; } = [];
-		public List<string> Problems { get; } = [];
+		public ImmutableList<string> Problems { get; set; } = [];
 		public bool Finished { get; set; }
 
 		public DebugCaptureDto ToDto(int from)
@@ -498,6 +583,9 @@ internal sealed class AttributeBefore
 
 	/// <summary>The value inherited from a parent, which the object's own copy started from.</summary>
 	public string? Inherited { get; set; }
+
+	/// <summary>The value the capture wrote; it is put back only while the object still holds exactly this.</summary>
+	public string? Written { get; set; }
 
 	/// <summary>The staff member was already on the list, so nothing was written.</summary>
 	public bool Unchanged { get; set; }

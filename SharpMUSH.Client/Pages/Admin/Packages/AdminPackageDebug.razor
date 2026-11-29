@@ -160,6 +160,7 @@
     private bool _busy;
     private PeriodicTimer? _timer;
     private CancellationTokenSource? _polling;
+    private bool _disposed;
 
     private string TimeLeft
     {
@@ -206,6 +207,10 @@
         var request = new StartDebugCaptureRequest(Id, [.. _chosen], _debug, _verbose, _hearing);
         switch (await Packages.StartDebugCaptureAsync(request))
         {
+            case DebugCaptureDto capture when _disposed:
+                // The page was left while the start was on its way: put everything back straight away.
+                await Packages.FinishDebugCaptureAsync(capture.Id);
+                break;
             case DebugCaptureDto capture:
                 _capture = capture;
                 _lines.Clear();
@@ -234,7 +239,10 @@
             while (await timer.WaitForNextTickAsync(token))
             {
                 if (_capture is not { Finished: false } running) return;
-                switch (await Packages.GetDebugCaptureAsync(running.Id, _lines.Count))
+                var answer = await Packages.GetDebugCaptureAsync(running.Id, _lines.Count);
+                // Finish may have run while this was on its way; its answer is the one that counts.
+                if (token.IsCancellationRequested || !ReferenceEquals(_capture, running)) return;
+                switch (answer)
                 {
                     case DebugCaptureDto update:
                         _capture = update;
@@ -317,6 +325,7 @@
 
     public async ValueTask DisposeAsync()
     {
+        _disposed = true;
         StopPolling();
         // Leaving the page puts everything back now, rather than when the server notices nobody is watching.
         if (_capture is { Finished: false } running)
