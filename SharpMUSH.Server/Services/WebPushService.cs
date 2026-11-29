@@ -248,7 +248,9 @@ public sealed class WebPushService(
 		HttpResponseMessage response;
 		try
 		{
-			response = await httpClients.CreateClient(HttpClientName).SendAsync(request, cancellationToken);
+			response = await httpClients.CreateClient(HttpClientName).SendAsync(request,
+				// Only the status and headers are read; an endpoint's body is never buffered.
+				HttpCompletionOption.ResponseHeadersRead, cancellationToken);
 		}
 		catch (Exception exception) when (exception is HttpRequestException
 			|| (exception is TaskCanceledException && !cancellationToken.IsCancellationRequested))
