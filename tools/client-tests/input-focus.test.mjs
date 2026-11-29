@@ -147,6 +147,16 @@ test('controls, fields, dialogs and claimed keys keep their keys', () => {
     assert.equal(document.activeElement, field);
 });
 
+test('a dialog left open on a page kept behind the front does not keep the field from the key', () => {
+    const { listeners, document, main, add } = boot();
+    const field = add(['textarea'], main, { 'data-primary-input': 'end' });
+    const behind = add(['div'], main, { inert: '' });
+    add(['[aria-modal="true"]'], behind);
+    document.activeElement = document.body;
+    listeners.window.keydown(keydown(document.body).event);
+    assert.equal(document.activeElement, field);
+});
+
 test('the field used last wins, and a hidden, inert or disabled one is passed over', () => {
     const { api, document, main, add } = boot();
     const story = add(['div'], main);

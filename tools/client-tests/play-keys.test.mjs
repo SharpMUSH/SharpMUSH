@@ -10,11 +10,12 @@ function el(selectors = []) {
     return { closest: s => s.split(',').map(x => x.trim()).some(x => selectors.includes(x)) ? {} : null };
 }
 
+// dialog: true opens one on the page in front; 'behind' opens one on a page kept behind it (inside [inert]).
 function boot({ dialog = false } = {}) {
     let handler = null;
     const document = {
         addEventListener: (name, h, capture) => { if (name === 'keydown' && capture) handler = h; },
-        querySelector: () => (dialog ? {} : null),
+        querySelectorAll: () => (dialog ? [el(dialog === 'behind' ? ['[inert]'] : [])] : []),
     };
     const window = {};
     vm.runInNewContext(source, { window, document, Set });
@@ -112,4 +113,11 @@ test('an open menu over the page has the keys, and an older page unbinding leave
     fresh.api.unbind(older);
     fresh.press('F2');
     assert.deepEqual(fresh.calls, [['RunShortcutAsync', 'F2']]);
+});
+
+test('a dialog left open on a page kept behind the front does not take the keys', () => {
+    const { api, dotNet, calls, press } = boot({ dialog: 'behind' });
+    api.bind(dotNet, ['F2']);
+    assert.equal(press('F2').prevented, true);
+    assert.deepEqual(calls, [['RunShortcutAsync', 'F2']]);
 });

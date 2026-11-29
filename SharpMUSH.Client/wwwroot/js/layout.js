@@ -408,7 +408,9 @@ window.sharpmushLayout = {
 			// Every field keeps the key, the Play composer and the terminal's line included: there the letter is
 			// part of what the player is typing.
 			if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (target && target.isContentEditable)) return;
-			if (document.querySelector && document.querySelector('[aria-modal="true"]')) return;
+			// A dialog open over the page keeps the key; one on a page kept behind the front (inert, on /client) does not.
+			const dialogs = document.querySelectorAll ? Array.from(document.querySelectorAll('[aria-modal="true"]')) : [];
+			if (dialogs.some(dialog => !dialog.closest || !dialog.closest('[inert]'))) return;
 			event.preventDefault();
 			const pending = this._exitRef.invokeMethodAsync('GoByKey', key);
 			if (pending && typeof pending.catch === 'function') {
