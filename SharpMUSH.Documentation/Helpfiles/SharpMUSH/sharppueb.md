@@ -127,7 +127,7 @@ All of *<string>* is the link, spaces included. To line a link up in a column, p
 
 `cmdmenu(<string>, <command>[, <label>, <command>, <label>...])`
 
-Outputs *<string>* as a menu of commands, each command followed by its label. A command with an empty label, or none at the end, is shown as itself. [lcmdmenu()] takes the commands and labels as two lists instead.
+Outputs *<string>* as a menu of commands, each command followed by its label. A command with an empty label, or none at the end, is shown as itself. The web portal shows each choice's command as its tooltip. [lcmdmenu()] takes the commands and labels as two lists instead.
 
 MXP clients such as Mudlet and MUSHclient run the first command on a click and list them all on a right-click. The web portal lists them all on a click, and runs a menu of one command at once. Pueblo clients, which have no menus, get a link to the first command, as [cmdlink()] makes. Every other client gets *<string>* alone.
 
