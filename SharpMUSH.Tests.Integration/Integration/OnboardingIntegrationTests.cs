@@ -129,7 +129,7 @@ public class OnboardingIntegrationTests
 		await God($"@set #{number}/ONBOARDING`DONE=safe");
 
 		var told = await As(dee, "+welcome/done 1");
-		await Assert.That(told).Contains("Your checklist could not be saved.")
+		await Assert.That(told).Contains("Your checklist could not be saved:")
 			.And.DoesNotContain("Done: Learn the basics.");
 		await Assert.That(await Think($"hasattr(#{number},ONBOARDING`DONE`BASICS)")).IsEqualTo("0");
 	}
