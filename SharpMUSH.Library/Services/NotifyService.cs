@@ -188,6 +188,8 @@ public class NotifyService(
 		{
 			var package = speaker is null ? null : connections.Get(handle)?.Metadata.GetValueOrDefault(SpeakerGmcpMetadata);
 			// The speaker's frame belongs to the line it was said in, so an OUTPUTPREFIX goes out on its own before it.
+			// In one batch, the line takes its place behind the prefix without waiting for it.
+			await using var batch = OutputBatch.Begin();
 			if (package is not null && OutputPrefix(handle) is { } prefix)
 				await Publish(handle, new MarkupOutputMessage(handle, MarkupTextSerializer.Serialize(MarkupText.Plain(prefix)))
 				{
