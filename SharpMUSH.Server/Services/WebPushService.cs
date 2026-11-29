@@ -31,10 +31,10 @@ public sealed class WebPushOptions
 	public string? Subject { get; set; }
 
 	/// <summary>
-	/// Hosts besides the browsers' own push services that a subscription may name, for a browser
-	/// <see cref="PushEndpoints.KnownHosts"/> does not list. <c>*.example.com</c> takes every host under it.
+	/// Push service hosts the server may reach on a private address, such as one run on the game's own network.
+	/// Every other push goes only to a public address.
 	/// </summary>
-	public List<string> AdditionalHosts { get; set; } = [];
+	public List<string> PrivateHosts { get; set; } = [];
 
 	/// <summary>How many pushes may wait to be sent; past it <c>@push</c> outputs <c>limited</c>.</summary>
 	public int QueueCapacity { get; set; } = 10_000;
@@ -226,7 +226,7 @@ public sealed class WebPushService(
 	{
 		var keys = await KeysAsync(cancellationToken);
 		var subscription = job.Subscription;
-		if (!PushEndpoints.IsAllowed(subscription.Endpoint, options.Value.AdditionalHosts))
+		if (!PushEndpoints.IsAllowed(subscription.Endpoint))
 		{
 			return await FailedAsync(subscription, "endpoint not allowed", cancellationToken);
 		}
@@ -394,7 +394,7 @@ public sealed class WebPushService(
 
 	private (byte[] Key, byte[] Secret)? Validate(string endpoint, string p256dh, string auth)
 	{
-		if (!PushEndpoints.IsAllowed(endpoint, options.Value.AdditionalHosts))
+		if (!PushEndpoints.IsAllowed(endpoint))
 		{
 			return null;
 		}
@@ -417,10 +417,10 @@ public sealed class WebPushService(
 		}
 	}
 
-	private string Refusal(string endpoint)
-		=> PushEndpoints.IsAllowed(endpoint, options.Value.AdditionalHosts)
+	private static string Refusal(string endpoint)
+		=> PushEndpoints.IsAllowed(endpoint)
 			? "The subscription's keys are not valid."
-			: "This browser's push service is not one the game sends to.";
+			: "This browser's push service address is not an https URL.";
 
 	/// <summary>
 	/// The JSON the service worker reads: title, body, the page to open and the character to open it as. Cut to

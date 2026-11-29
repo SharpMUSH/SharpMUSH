@@ -103,17 +103,16 @@ public class WebPushCryptoTests
 	[Arguments("https://fcm.googleapis.com/fcm/send/abc", true)]
 	[Arguments("https://updates.push.services.mozilla.com/wpush/v2/abc", true)]
 	[Arguments("https://web.push.apple.com/abc", true)]
-	[Arguments("https://api.push.apple.com/abc", true)]
 	[Arguments("https://db5p.notify.windows.com/w/?token=abc", true)]
+	[Arguments("https://push.example.org/abc", true)]
 	[Arguments("http://fcm.googleapis.com/fcm/send/abc", false)]
 	[Arguments("https://user:pass@fcm.googleapis.com/fcm/send/abc", false)]
-	[Arguments("https://fcm.googleapis.com.example.com/abc", false)]
-	[Arguments("https://169.254.169.254/latest/meta-data", false)]
-	[Arguments("https://push.example.org/abc", false)]
-	public async Task OnlyKnownPushServicesAreAllowed(string endpoint, bool allowed)
-		=> await Assert.That(PushEndpoints.IsAllowed(endpoint, [])).IsEqualTo(allowed);
+	[Arguments("ftp://fcm.googleapis.com/abc", false)]
+	[Arguments("/fcm/send/abc", false)]
+	public async Task AnyHttpsPushServiceIsAllowed(string endpoint, bool allowed)
+		=> await Assert.That(PushEndpoints.IsAllowed(endpoint)).IsEqualTo(allowed);
 
 	[Test]
-	public async Task AnOperatorCanAllowAnotherPushService()
-		=> await Assert.That(PushEndpoints.IsAllowed("https://push.example.org/abc", ["push.example.org"])).IsTrue();
+	public async Task AnOverlongEndpointIsRefused()
+		=> await Assert.That(PushEndpoints.IsAllowed("https://push.example.org/" + new string('a', 2048))).IsFalse();
 }
