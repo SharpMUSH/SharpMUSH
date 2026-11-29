@@ -374,8 +374,8 @@ public partial class Play
 
 	/// <summary>
 	/// Whether the player sees others typing, so the inputs keep an empty line for it. Assumed until the account's
-	/// "See when others are typing" is read; a guest keeps it, and an account on a game without the typing package's
-	/// preferences does not.
+	/// "See when others are typing" is read; a guest keeps it, as does a read that failed (the space stays rather than
+	/// the input moving), and an account on a game without the typing package's preferences does not.
 	/// </summary>
 	private bool _seesTyping = true;
 
@@ -385,7 +385,8 @@ public partial class Play
 		var shown = await preferences.GroupAsync(TypingPreferences.Group) switch
 		{
 			PreferenceGroupResponse group => TypingPreferences.Shown(group),
-			_ => false
+			ApiFailure { Kind: ApiFailureKind.NotFound } => false,
+			_ => _seesTyping
 		};
 		if (shown == _seesTyping) return;
 		_seesTyping = shown;
