@@ -1,6 +1,6 @@
 @inject IStringLocalizer<SharedResource> Loc
 
-@* Play's terminal settings menu: the width in columns and whether lines wrap there, how tall the input box grows, pages and channels in the output, the export, Alerts, the input shortcuts, a link to Game preferences (echo, screen reader mode and the saved log; a guest gets echo and screen reader mode here instead), Clear, and focus mode. The page
+@* Play's terminal settings menu: the width in columns with a button for whether lines wrap there, how tall the input box grows, buttons that leave pages and channels out of the output, the export, Alerts, the input shortcuts, a link to Game preferences (echo, screen reader mode and the saved log; a guest gets echo and screen reader mode here instead), Clear, and focus mode. The page
    keeps which menu is open, since several can be on it at once (PlaySettingsMenu). *@
 <PopoverMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight"
              Open="Open" OpenChanged="OpenChanged">
@@ -16,11 +16,13 @@
             @* Each option is its name, with an (i) beside it whose details show on hover, focus or a tap (Info below). *@
             <div class="play-cfg-row">
                 <span class="play-cfg-name"><label for="@Id("columns")">@Loc["NavTerminalWidthCols"]</label>@Info("columns", Loc["NavTerminalWidthTooltip"])</span>
-                <input id="@Id("columns")" name="columns" class="play-cols-input" type="number" min="78" max="240" step="1"
-                       aria-describedby="@What("columns")" value="@Columns" @onchange="e => ColumnsChanged.InvokeAsync(e.Value?.ToString())" />
+                <span class="play-cfg-controls">
+                    <input id="@Id("columns")" name="columns" class="play-cols-input" type="number" min="78" max="240" step="1"
+                           aria-describedby="@What("columns")" value="@Columns" @onchange="e => ColumnsChanged.InvokeAsync(e.Value?.ToString())" />
+                    @* Per browser, as the width is: lines stop at the width on a window wider than the font's largest size fills. *@
+                    @Toggle("wrap-at-width", Loc["NavWrapAtWidth"], Loc["NavWrapAtWidthTooltip"], Icons.Material.Outlined.WrapText, WrapAtColumnsOn, WrapAtColumnsChanged)
+                </span>
             </div>
-            @* Per browser, as the width is: lines stop at the width on a window wider than the font's largest size fills. *@
-            @Check("wrap-at-width", Loc["NavWrapAtWidth"], Loc["NavWrapAtWidthTooltip"], WrapAtColumnsOn, WrapAtColumnsChanged)
             @* Per browser, as the width is: how tall the input box grows before it scrolls. *@
             <div class="play-cfg-row">
                 <span class="play-cfg-name"><label for="@Id("input-lines")">@Loc["NavInputMaxLines"]</label>@Info("input-lines", Loc["NavInputMaxLinesTooltip"])</span>
@@ -31,8 +33,13 @@
                them, the main output keeps them. *@
             @if (CommsFiled)
             {
-                @Check("hide-pages", Loc["NavHidePages"], Loc["NavHidePagesTooltip"], HidePagesOn, HidePagesChanged)
-                @Check("hide-channels", Loc["NavHideChannels"], Loc["NavHideChannelsTooltip"], HideChannelsOn, HideChannelsChanged)
+                <div class="play-cfg-row">
+                    <span class="play-cfg-name">@Loc["NavHideInOutput"]</span>
+                    <span class="play-cfg-controls">
+                        @Toggle("hide-pages", Loc["NavHidePages"], Loc["NavHidePagesTooltip"], Icons.Material.Outlined.Chat, HidePagesOn, HidePagesChanged)
+                        @Toggle("hide-channels", Loc["NavHideChannels"], Loc["NavHideChannelsTooltip"], Icons.Material.Outlined.Tag, HideChannelsOn, HideChannelsChanged)
+                    </span>
+                </div>
             }
             @* A signed-in player sets echo, screen reader mode and the saved log in Game preferences, which this links to.
                A guest or a visitor cannot open that page, so the menu keeps echo and screen reader mode; it has no
@@ -201,6 +208,26 @@
             <input id="@Id(name)" name="@name" class="play-cfg-check" type="checkbox" checked="@on"
                    aria-describedby="@What(name)" @onchange="e => changed.InvokeAsync(e.Value is true)" />
         </div>
+    };
+
+    /// <summary>
+    /// An option shown as an icon button that stays pressed while it is on: its name and details in a tooltip on hover or
+    /// focus, to its left so it never covers the option below; its name is the button's label and its details its description.
+    /// </summary>
+    private RenderFragment Toggle(string name, string label, string details, string icon, bool on, EventCallback<bool> changed) => __builder =>
+    {
+        <span class="visually-hidden" id="@What(name)">@details</span>
+        <MudTooltip Placement="Placement.Left" ShowOnHover="true" ShowOnFocus="true">
+            <ChildContent>
+                <button type="button" id="@Id(name)" name="@name" class="play-cfg-toggle" aria-pressed="@(on ? "true" : "false")"
+                        aria-label="@label" aria-describedby="@What(name)" @onclick="() => changed.InvokeAsync(!on)">
+                    <MudIcon Icon="@icon" Style="font-size:var(--text-md);" />
+                </button>
+            </ChildContent>
+            <TooltipContent>
+                <div class="play-cfg-tip"><strong>@label</strong><br />@details</div>
+            </TooltipContent>
+        </MudTooltip>
     };
 
     private Task CloseOnEscape(KeyboardEventArgs e) => e.Key == "Escape" ? OnEscape.InvokeAsync() : Task.CompletedTask;

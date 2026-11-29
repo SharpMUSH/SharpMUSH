@@ -8584,6 +8584,9 @@
   <data name="NavEchoCommandsTooltip" xml:space="preserve">
     <value>Shows each command you send in the output. Off hides them, the ones already there included. Kept in this browser.</value>
   </data>
+  <data name="NavHideInOutput" xml:space="preserve">
+    <value>Hide in the output</value>
+  </data>
   <data name="NavHidePages" xml:space="preserve">
     <value>Hide pages</value>
   </data>
