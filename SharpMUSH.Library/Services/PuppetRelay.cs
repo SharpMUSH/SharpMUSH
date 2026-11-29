@@ -44,8 +44,10 @@ public class PuppetRelay(
 			return;
 
 		if (await mediator.Send(new GetObjectNodeQuery(context.Target), ExecutionBudget.CurrentToken) is not AnySharpObject puppet
-				|| puppet.IsPlayer
-				|| !(await puppet.ReadFlagsAsync()).Has("PUPPET"))
+				|| puppet.IsPlayer)
+			return;
+		var flags = await puppet.ReadFlagsAsync();
+		if (!flags.Has("PUPPET"))
 			return;
 
 		// Speech reaches an object only past its interact locks (NA_INTER_HEAR); what the server tells it
@@ -59,7 +61,7 @@ public class PuppetRelay(
 			MString markupString => markupString,
 			string str => MarkupText.Plain(str)
 		});
-		await PublishAsync(puppet, await puppet.ReadFlagsAsync(), heard, sender ?? puppet, type, context.MustPuppet, lane);
+		await PublishAsync(puppet, flags, heard, sender ?? puppet, type, context.MustPuppet, lane);
 	}
 
 	private async ValueTask PublishAsync(AnySharpObject puppet, ObjectFlagSet flags, MString heard,
