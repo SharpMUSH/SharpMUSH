@@ -180,11 +180,35 @@ public class WebPushServiceTests
 	}
 
 	[Test]
-	public async Task AnUnknownPushServiceIsRefused()
+	public async Task AnyHttpsPushServiceIsTaken()
 	{
 		using var rig = Build(_ => new HttpResponseMessage(HttpStatusCode.Created));
 
-		var refused = await rig.Service.SubscribeAsync("node_accounts/7", "https://push.example.org/abc",
+		var taken = await rig.Service.SubscribeAsync("node_accounts/7", "https://push.example.org/abc",
+			VapidKeys.Base64Url(rig.BrowserPublic), VapidKeys.Base64Url(rig.Auth), null);
+
+		await Assert.That(taken.Expect<PushSubscription>().Endpoint).IsEqualTo("https://push.example.org/abc");
+	}
+
+	[Test]
+	[Arguments("127.0.0.1")]
+	[Arguments("169.254.169.254")]
+	[Arguments("10.0.0.5")]
+	[Arguments("localhost")]
+	public async Task PushesNeverReachAPrivateAddress(string host)
+	{
+		using var client = new HttpClient(ClientMetadataFetcher.Handler([]));
+
+		await Assert.That(async () => await client.PostAsync($"https://{host}/push/abc", new ByteArrayContent([1])))
+			.Throws<HttpRequestException>().WithMessageContaining("not on the public internet");
+	}
+
+	[Test]
+	public async Task APlainHttpPushServiceIsRefused()
+	{
+		using var rig = Build(_ => new HttpResponseMessage(HttpStatusCode.Created));
+
+		var refused = await rig.Service.SubscribeAsync("node_accounts/7", "http://push.example.org/abc",
 			VapidKeys.Base64Url(rig.BrowserPublic), VapidKeys.Base64Url(rig.Auth), null);
 
 		await Assert.That(refused.Value).IsTypeOf<Error<string>>();
@@ -268,7 +292,7 @@ public class WebPushServiceTests
 		using var rig = Build(_ => new HttpResponseMessage(HttpStatusCode.Created));
 		var old = await SubscribeAsync(rig);
 
-		var refused = await rig.Service.RenewAsync(old.Endpoint, "https://push.example.org/abc",
+		var refused = await rig.Service.RenewAsync(old.Endpoint, "http://push.example.org/abc",
 			VapidKeys.Base64Url(rig.BrowserPublic), VapidKeys.Base64Url(rig.Auth));
 
 		await Assert.That(refused.Value).IsTypeOf<Error<string>>();

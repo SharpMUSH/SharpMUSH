@@ -74,8 +74,8 @@ public sealed class ClientMetadataFetcher(IHttpClientFactory factory, ILogger<Cl
 	}
 
 	/// <summary>
-	/// The handler behind <see cref="HttpClientName"/>: no redirects or cookies, and a connection only to a public
-	/// address, except for a host named in <paramref name="privateHosts"/>.
+	/// The handler behind <see cref="HttpClientName"/> and <see cref="WebPushService.HttpClientName"/>: no redirects or
+	/// cookies, and a connection only to a public address, except for a host named in <paramref name="privateHosts"/>.
 	/// </summary>
 	public static SocketsHttpHandler Handler(IReadOnlyCollection<string> privateHosts) => new()
 	{
