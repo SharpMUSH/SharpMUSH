@@ -10351,4 +10351,16 @@
   <data name="NavClientSwitchFailed" xml:space="preserve">
     <value>Não foi possível jogar com {0}. Tente de novo em instantes.</value>
   </data>
+  <data name="NavPlayTypingName" xml:space="preserve">
+    <value>{0} está digitando…</value>
+  </data>
+  <data name="NavPlayTypingPair" xml:space="preserve">
+    <value>{0} e {1} estão digitando…</value>
+  </data>
+  <data name="NavPlayTypingSeveral" xml:space="preserve">
+    <value>Várias pessoas estão digitando…</value>
+  </data>
+  <data name="PrefGroupMissing" xml:space="preserve">
+    <value>Este jogo não tem esse grupo de preferências.</value>
+  </data>
 </root>

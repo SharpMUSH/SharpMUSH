@@ -10351,4 +10351,16 @@
   <data name="NavClientSwitchFailed" xml:space="preserve">
     <value>{0} konnte nicht gespielt werden. Versuche es gleich noch einmal.</value>
   </data>
+  <data name="NavPlayTypingName" xml:space="preserve">
+    <value>{0} tippt …</value>
+  </data>
+  <data name="NavPlayTypingPair" xml:space="preserve">
+    <value>{0} und {1} tippen …</value>
+  </data>
+  <data name="NavPlayTypingSeveral" xml:space="preserve">
+    <value>Mehrere Personen tippen …</value>
+  </data>
+  <data name="PrefGroupMissing" xml:space="preserve">
+    <value>Dieses Spiel hat keine solche Gruppe von Einstellungen.</value>
+  </data>
 </root>

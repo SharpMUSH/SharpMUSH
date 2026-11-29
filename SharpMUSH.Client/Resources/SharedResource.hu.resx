@@ -10351,4 +10351,16 @@
   <data name="NavClientSwitchFailed" xml:space="preserve">
     <value>{0} nem játszható. Próbáld újra egy pillanat múlva.</value>
   </data>
+  <data name="NavPlayTypingName" xml:space="preserve">
+    <value>{0} éppen ír…</value>
+  </data>
+  <data name="NavPlayTypingPair" xml:space="preserve">
+    <value>{0} és {1} éppen ír…</value>
+  </data>
+  <data name="NavPlayTypingSeveral" xml:space="preserve">
+    <value>Többen is éppen írnak…</value>
+  </data>
+  <data name="PrefGroupMissing" xml:space="preserve">
+    <value>Ebben a játékban nincs ilyen beállításcsoport.</value>
+  </data>
 </root>

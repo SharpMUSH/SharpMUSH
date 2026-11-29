@@ -39,6 +39,7 @@ public class SettingsSidebarTests : TrackingBunitContext
 	[Arguments("/settings", "/settings")]
 	[Arguments("/account", "/account")]
 	[Arguments("/settings/theme", "/settings/theme")]
+	[Arguments("/settings/preferences/typing/indicator", "/settings/preferences")]
 	public async Task MarksTheCurrentPage(string path, string current)
 	{
 		var cut = await RenderAtAsync(path);

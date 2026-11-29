@@ -1,4 +1,5 @@
 @page "/settings/preferences"
+@page "/settings/preferences/{Package}/{Name}"
 @layout SettingsLayout
 @attribute [Authorize]
 @using System.Text.Json
@@ -8,13 +9,25 @@
 @inject IAccountAuthState AccountAuth
 @implements IDisposable
 
-@* The player's own preferences: every group the installed packages declare, kept on the account (every computer and
-   character) or on the character this session plays. The same attributes softcode reads with get(). *@
+@* The player's own preferences: the groups the installed packages declare, kept on the account (every computer and
+   character) or on the character this session plays. The same attributes softcode reads with get(). The page lists the
+   groups; each opens on a page of its own, /settings/preferences/<package>/<group>. *@
 
 <PageTitle>@Loc["NavPreferences"] — @Loc["Settings"] — <GameName /></PageTitle>
 
 <div class="settings-prefs-page">
-    <PageHeader Kicker="@Loc["Settings"]" Title="@Loc["NavPreferences"]" Description="@Loc["PrefIntro"]" />
+    @if (Shown is { } open)
+    {
+        <a class="settings-prefs-back" href="/settings/preferences">
+            <MudIcon Icon="@Icons.Material.Outlined.ChevronLeft" Size="Size.Small" aria-hidden="true" />
+            <span>@Loc["NavPreferences"]</span>
+        </a>
+        <PageHeader Kicker="@Loc["NavPreferences"]" Title="@open.Label" Description="@open.Description" />
+    }
+    else
+    {
+        <PageHeader Kicker="@Loc["Settings"]" Title="@Loc["NavPreferences"]" Description="@Loc["PrefIntro"]" />
+    }
 
     @if (_error is not null)
     {
@@ -29,12 +42,35 @@
     {
         <EmptyState Icon="@Icons.Material.Outlined.Tune">@Loc["PrefNone"]</EmptyState>
     }
+    else if (Package is null)
+    {
+        <nav class="settings-prefs-menu" aria-label="@Loc["NavPreferences"]">
+            @foreach (var group in _groups)
+            {
+                <a class="settings-prefs-entry" href="@PathOf(group)" data-group="@group.Id">
+                    <span class="settings-prefs-entry-text">
+                        <span class="settings-prefs-entry-title">@group.Label</span>
+                        @if (!string.IsNullOrEmpty(group.Description))
+                        {
+                            <span class="settings-prefs-entry-sub">@group.Description</span>
+                        }
+                    </span>
+                    <Pill Tag="true">@(group.Scope == "account" ? Loc["PrefOnAccount"] : Loc["PrefOnCharacter"])</Pill>
+                    <MudIcon Icon="@Icons.Material.Outlined.ChevronRight" Size="Size.Small" aria-hidden="true" />
+                </a>
+            }
+        </nav>
+    }
+    else if (Shown is null)
+    {
+        <EmptyState Icon="@Icons.Material.Outlined.Tune">@Loc["PrefGroupMissing"]</EmptyState>
+    }
     else
     {
-        @foreach (var group in _groups)
+        @foreach (var group in _groups.Where(g => g.Id == Shown.Id))
         {
             var edit = _edits[group.Id];
-            <KitCard Title="@group.Label" Sub="@group.Description">
+            <KitCard>
                 <div class="settings-prefs-body" data-group="@group.Id">
                     <div class="settings-prefs-where">
                         <Pill Tag="true">@(group.Scope == "account" ? Loc["PrefOnAccount"] : Loc["PrefOnCharacter"])</Pill>
@@ -116,6 +152,19 @@
 </div>
 
 @code {
+    /// <summary>The package of the group the page opens on; with <see cref="Name"/>, null for the list of groups.</summary>
+    [Parameter] public string? Package { get; set; }
+
+    /// <summary>The name of the group the page opens on, within <see cref="Package"/>.</summary>
+    [Parameter] public string? Name { get; set; }
+
+    /// <summary>The group the page is open on, once the groups are read; null on the list, or for a group there is not.</summary>
+    private PreferenceGroupResponse? Shown =>
+        Package is null ? null : _groups?.FirstOrDefault(g => g.Id == $"{Package}.{Name}");
+
+    /// <summary>A group's own page. A group's id is its package and its name, joined by a dot neither contains.</summary>
+    private static string PathOf(PreferenceGroupResponse group) => $"/settings/preferences/{group.Id.Replace('.', '/')}";
+
     private List<PreferenceGroupResponse>? _groups;
     private readonly Dictionary<string, GroupEdit> _edits = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _groupErrors = new(StringComparer.Ordinal);

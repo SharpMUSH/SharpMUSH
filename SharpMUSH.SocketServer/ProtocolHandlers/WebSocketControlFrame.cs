@@ -75,12 +75,71 @@ public static class WebSocketControlFrame
 		return true;
 	}
 
+	/// <summary>The longest package name an <c>oob</c> frame may carry.</summary>
+	public const int MaxOobPackageLength = 128;
+
 	/// <summary>
-	/// Reserves environment frames even when their payload is invalid. Read the discriminator before
+	/// A browser client's out-of-band package, <c>{"type":"oob","package":"Client.Typing","data":{"typing":true}}</c>: what a
+	/// telnet client sends as GMCP, in the envelope the server writes its own packages in. <paramref name="data"/> is
+	/// the JSON of <c>data</c> as sent, empty when there is none or it is null. A package name is one to
+	/// <see cref="MaxOobPackageLength"/> letters, digits, <c>_</c> and <c>-</c>, in parts joined by dots.
+	/// </summary>
+	public static bool TryParseOob(string message, out string package, out string data)
+	{
+		package = string.Empty;
+		data = string.Empty;
+
+		var trimmed = message.AsSpan().TrimStart();
+		if (trimmed.Length == 0 || trimmed[0] != '{')
+			return false;
+
+		try
+		{
+			using var doc = JsonDocument.Parse(message);
+			var root = doc.RootElement;
+			if (root.ValueKind != JsonValueKind.Object
+				|| !root.TryGetProperty("type", out var typeEl)
+				|| typeEl.ValueKind != JsonValueKind.String
+				|| typeEl.GetString() != "oob"
+				|| !root.TryGetProperty("package", out var packageEl)
+				|| packageEl.ValueKind != JsonValueKind.String
+				|| packageEl.GetString() is not { } name
+				|| !IsPackageName(name))
+				return false;
+
+			package = name;
+			data = root.TryGetProperty("data", out var dataEl) && dataEl.ValueKind != JsonValueKind.Null
+				? dataEl.GetRawText()
+				: string.Empty;
+			return true;
+		}
+		catch (JsonException)
+		{
+			return false;
+		}
+	}
+
+	private static bool IsPackageName(string name)
+	{
+		if (name.Length is 0 or > MaxOobPackageLength || name[0] == '.' || name[^1] == '.')
+			return false;
+
+		for (var i = 0; i < name.Length; i++)
+		{
+			var c = name[i];
+			var ok = char.IsAsciiLetterOrDigit(c) || c is '_' or '-' || (c == '.' && name[i - 1] != '.');
+			if (!ok) return false;
+		}
+
+		return true;
+	}
+
+	/// <summary>
+	/// Reserves environment and <c>oob</c> frames even when their payload is invalid. Read the discriminator before
 	/// validating the rest so a truncated control frame cannot fall through to MUSH command parsing.
 	/// JSON with another type, and commands containing JSON, remain ordinary game input.
 	/// </summary>
-	public static bool IsEnvironmentFrame(string message)
+	public static bool IsReservedFrame(string message)
 	{
 		var trimmed = message.AsSpan().TrimStart();
 		if (trimmed.Length == 0 || trimmed[0] != '{') return false;
@@ -93,7 +152,8 @@ public static class WebSocketControlFrame
 			{
 				if (reader.CurrentDepth == 1 && reader.TokenType == JsonTokenType.PropertyName
 					&& reader.ValueTextEquals("type") && reader.Read()
-					&& reader.TokenType == JsonTokenType.String && reader.ValueTextEquals("environ"))
+					&& reader.TokenType == JsonTokenType.String
+					&& (reader.ValueTextEquals("environ") || reader.ValueTextEquals("oob")))
 					return true;
 			}
 		}

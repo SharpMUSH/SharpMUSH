@@ -435,7 +435,10 @@ public sealed class ConnectionPump(
 		else if (WebSocketControlFrame.TryParseTimeZone(message, out var zone))
 			await ConnectionInputPublisher.PublishAsync(publishEndpoint, connectionService, logger,
 				handle, new ClientTimeZoneMessage(handle, zone), ct);
-		else if (!WebSocketControlFrame.IsEnvironmentFrame(message))
+		else if (WebSocketControlFrame.TryParseOob(message, out var package, out var data))
+			await ConnectionInputPublisher.PublishAsync(publishEndpoint, connectionService, logger,
+				handle, new GMCPSignalMessage(handle, package, data), ct);
+		else if (!WebSocketControlFrame.IsReservedFrame(message))
 			await ConnectionInputPublisher.PublishAsync(publishEndpoint, connectionService, logger,
 				handle, new WebSocketInputMessage(handle, message, connectionService.Get(handle)?.SessionId), ct);
 	}
