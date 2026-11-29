@@ -38,6 +38,15 @@ public static class TagwrapPolicy
 		"face", "height", "href", "lang", "rows", "rowspan", "size", "span", "src", "start", "title", "type",
 		"valign", "value", "width", "xch_hint");
 
+	/// <summary>
+	/// What the portal also keeps, beyond <see cref="Attributes"/>, for the elements the game writes itself: a
+	/// command menu (<c>cmdmenu()</c>) is a focusable button whose choices the terminal reads from
+	/// <c>data-commands</c>. A choice runs as whoever clicks it, as if they typed it, so a menu is no more than
+	/// anyone may already write; tagwrap() still keeps to <see cref="Attributes"/>.
+	/// </summary>
+	public static readonly FrozenSet<string> PortalElementAttributes = FrozenSet.Create(StringComparer.OrdinalIgnoreCase,
+		"aria-haspopup", "data-commands", "role", "tabindex");
+
 	/// <summary>The attributes above whose value a client loads or navigates to.</summary>
 	public static readonly FrozenSet<string> AddressAttributes = FrozenSet.Create(StringComparer.OrdinalIgnoreCase,
 		"href", "src");
@@ -73,7 +82,7 @@ public static class TagwrapPolicy
 	public static readonly HtmlTagPolicy Portal = HtmlTagPolicy.WellFormed with
 	{
 		AllowedTags = Tags,
-		AllowedAttributes = Attributes,
+		AllowedAttributes = Attributes.Union(PortalElementAttributes).ToFrozenSet(StringComparer.OrdinalIgnoreCase),
 		UrlAttributes = AddressAttributes,
 		OnViolation = HtmlAttributeViolation.DropAllAttributes,
 	};
