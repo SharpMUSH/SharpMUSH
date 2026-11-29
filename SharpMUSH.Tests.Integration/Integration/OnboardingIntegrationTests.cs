@@ -118,6 +118,23 @@ public class OnboardingIntegrationTests
 	}
 
 	[Test]
+	public async Task ATickThatCannotBeSavedIsNotReportedDone()
+	{
+		var dee = await Player("ObDee");
+		var number = dee.DbRef.Number;
+
+		// A SAFE level refuses every write beneath it but God's, so the Onboarding object's & on this player fails.
+		await God($"&ONBOARDING #{number}=");
+		await God($"&ONBOARDING`DONE #{number}=");
+		await God($"@set #{number}/ONBOARDING`DONE=safe");
+
+		var told = await As(dee, "+welcome/done 1");
+		await Assert.That(told).Contains("Your checklist could not be saved.")
+			.And.DoesNotContain("Done: Learn the basics.");
+		await Assert.That(await Think($"hasattr(#{number},ONBOARDING`DONE`BASICS)")).IsEqualTo("0");
+	}
+
+	[Test]
 	public async Task AStepByNumberShowsItsDetail()
 	{
 		var cal = await Player("ObCal");
