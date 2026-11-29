@@ -1,5 +1,6 @@
 using System.Text;
 using SharpMUSH.Client.Services;
+using SharpMUSH.SocketServer.ProtocolHandlers;
 using SharpMUSH.SocketServer.Services;
 
 namespace SharpMUSH.Tests.ClientState;
@@ -25,6 +26,22 @@ public class ResumeFrameParserTests
 		var ok = ResumeFrameParser.TryReadResumeToken(frame, out var token);
 		await Assert.That(ok).IsTrue();
 		await Assert.That(token).IsEqualTo("TOK123");
+	}
+
+	[Test]
+	public async Task Server_resumeToken_frame_tells_the_client_every_frame_type_it_reads()
+	{
+		var frame = Encoding.UTF8.GetString(SeqEnvelope.ResumeToken("TOK123"));
+		await Assert.That(ResumeFrameParser.Read(frame) is ResumeTokenFrame { Reads: { } reads }
+			&& reads.SetEquals(WebSocketControlFrame.Reads)).IsTrue()
+			.Because($"got {frame}");
+	}
+
+	[Test]
+	public async Task A_resumeToken_frame_without_reads_lists_none()
+	{
+		await Assert.That(ResumeFrameParser.Read("{\"type\":\"resumeToken\",\"token\":\"A\"}") is ResumeTokenFrame { Reads: null })
+			.IsTrue();
 	}
 
 	[Test]

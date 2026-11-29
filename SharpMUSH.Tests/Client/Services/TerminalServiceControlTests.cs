@@ -15,7 +15,8 @@ public class TerminalServiceControlTests
 
 		await svc.SendControlAsync("{\"type\":\"naws\",\"cols\":80,\"rows\":24}");
 
-		await ws.Received(1).SendAsync("{\"type\":\"naws\",\"cols\":80,\"rows\":24}");
+		await ws.Received(1).SendControlAsync("{\"type\":\"naws\",\"cols\":80,\"rows\":24}");
+		await ws.DidNotReceive().SendAsync(Arg.Any<string>());
 		await Assert.That(svc.Lines.Count).IsEqualTo(0);
 	}
 

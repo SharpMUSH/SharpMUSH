@@ -426,7 +426,10 @@ public sealed class ConnectionPump(
 	private async Task PublishInputAsync(long handle, string message, CancellationToken ct)
 	{
 		_traffic.For(handle).Received(Encoding.UTF8.GetByteCount(message));
-		if (WebSocketControlFrame.TryParseNaws(message, out var cols, out var rows))
+		if (WebSocketControlFrame.TryParseLine(message, out var line))
+			await ConnectionInputPublisher.PublishAsync(publishEndpoint, connectionService, logger,
+				handle, new WebSocketInputMessage(handle, line, connectionService.Get(handle)?.SessionId), ct);
+		else if (WebSocketControlFrame.TryParseNaws(message, out var cols, out var rows))
 			await ConnectionInputPublisher.PublishAsync(publishEndpoint, connectionService, logger,
 				handle, new NAWSUpdateMessage(handle, rows, cols), ct);
 		else if (WebSocketControlFrame.TryParseTerminalTypes(message, out var types))
@@ -438,7 +441,9 @@ public sealed class ConnectionPump(
 		else if (WebSocketControlFrame.TryParseOob(message, out var package, out var data))
 			await ConnectionInputPublisher.PublishAsync(publishEndpoint, connectionService, logger,
 				handle, new GMCPSignalMessage(handle, package, data), ct);
-		else if (!WebSocketControlFrame.IsReservedFrame(message))
+		else if (WebSocketControlFrame.IsReservedFrame(message))
+			logger.LogDebug("Dropped a control frame this socket server does not read on handle {Handle}", handle);
+		else
 			await ConnectionInputPublisher.PublishAsync(publishEndpoint, connectionService, logger,
 				handle, new WebSocketInputMessage(handle, message, connectionService.Get(handle)?.SessionId), ct);
 	}

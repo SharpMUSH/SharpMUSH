@@ -212,13 +212,16 @@ public class ConnectionPumpTests
 		await browserSocket.SendAsync(Encoding.UTF8.GetBytes("ron\",\"vars\":{\"TZ\":\"America/Chicago\"}}"), WebSocketMessageType.Text, true, timeout.Token);
 		await browserSocket.SendAsync(Encoding.UTF8.GetBytes("say {\"type\":\"environ\"}"), WebSocketMessageType.Text, true, timeout.Token);
 		await browserSocket.SendAsync(Encoding.UTF8.GetBytes("{\"type\":\"chat\",\"text\":\"hello\"}"), WebSocketMessageType.Text, true, timeout.Token);
+		await browserSocket.SendAsync(Encoding.UTF8.GetBytes("{\"type\":\"line\",\"text\":\"{\\\"type\\\":\\\"chat\\\"}\"}"), WebSocketMessageType.Text, true, timeout.Token);
 		await browserSocket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, null, timeout.Token);
 		await running.WaitAsync(timeout.Token);
 
 		await bus.Received(1).Publish(Arg.Is<ClientTimeZoneMessage>(m => m.Zone == "America/Chicago"), Arg.Any<CancellationToken>());
 		await bus.Received(2).Publish(Arg.Any<WebSocketInputMessage>(), Arg.Any<CancellationToken>());
 		await bus.Received(1).Publish(Arg.Is<WebSocketInputMessage>(m => m.Input == "say {\"type\":\"environ\"}"), Arg.Any<CancellationToken>());
-		await bus.Received(1).Publish(Arg.Is<WebSocketInputMessage>(m => m.Input == "{\"type\":\"chat\",\"text\":\"hello\"}"), Arg.Any<CancellationToken>());
+		// A frame of a type this server does not read (a newer portal's) is dropped; a line frame carries JSON as text.
+		await bus.DidNotReceive().Publish(Arg.Is<WebSocketInputMessage>(m => m.Input == "{\"type\":\"chat\",\"text\":\"hello\"}"), Arg.Any<CancellationToken>());
+		await bus.Received(1).Publish(Arg.Is<WebSocketInputMessage>(m => m.Input == "{\"type\":\"chat\"}"), Arg.Any<CancellationToken>());
 	}
 
 	[Test]

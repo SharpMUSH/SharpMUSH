@@ -71,7 +71,10 @@ public class WebSocketClientService : IWebSocketClientService
 	private const int MaxBufferedMessages = 500;
 
 	/// <summary>Messages queued for sending while disconnected.</summary>
-	private readonly ConcurrentQueue<string> _sendBuffer = new();
+	private readonly ConcurrentQueue<Outgoing> _sendBuffer = new();
+
+	/// <summary>A frame waiting for the socket: a typed line, or a control frame sent as it is.</summary>
+	private readonly record struct Outgoing(string Text, bool Control);
 
 	/// <summary>Initial delay between reconnection attempts.</summary>
 	private static readonly TimeSpan InitialReconnectDelay = TimeSpan.FromSeconds(1);
@@ -146,6 +149,13 @@ public class WebSocketClientService : IWebSocketClientService
 
 	/// <inheritdoc/>
 	public long FrameSeq { get; private set; }
+
+	// What the socket server of this connection says it reads; null until its resume token frame comes, and from
+	// a socket server that lists nothing.
+	private IReadOnlySet<string>? _reads;
+
+	/// <inheritdoc/>
+	public bool ReadsControl(string type) => (_reads ?? ControlFrames.ReadByEveryRelease).Contains(type);
 
 	/// <summary>
 	/// The presence class declared on this connection's first frame: "play" for a real interactive game
@@ -287,6 +297,7 @@ public class WebSocketClientService : IWebSocketClientService
 			// A reconnect logs in only after it knows the session is fresh, and may find no token to log in
 			// with: the server keeps the connect screen for it, so a failed login leaves one to read.
 			var signIn = _signIn && !reconnect;
+			_reads = null;
 			var firstFrame = _resumeToken is not null
 				? ResumeFrameParser.Resume(_resumeToken, _lastSeq, PresenceClass, signIn, terminalTypes)
 				: ResumeFrameParser.Hello(PresenceClass, signIn, terminalTypes);
@@ -390,14 +401,7 @@ public class WebSocketClientService : IWebSocketClientService
 				}
 			}
 
-			if (_sendBuffer.Count < MaxBufferedMessages)
-			{
-				_sendBuffer.Enqueue(message);
-			}
-			else
-			{
-				_logger.LogWarning("Send buffer full ({Max} messages), dropping message", MaxBufferedMessages);
-			}
+			Buffer(new Outgoing(message, Control: false));
 		}
 		finally
 		{
@@ -405,7 +409,58 @@ public class WebSocketClientService : IWebSocketClientService
 		}
 	}
 
-	private Task WriteAsync(ClientWebSocket socket, string message) =>
+	/// <inheritdoc/>
+	public async Task SendControlAsync(string frame)
+	{
+		if (ControlFrames.TypeOf(frame) is null) return;
+		await _sendLock.WaitAsync();
+		try
+		{
+			if (_webSocket is { State: WebSocketState.Open } socket && ReferenceEquals(socket, _ready))
+			{
+				if (!ReadsControl(ControlFrames.TypeOf(frame)!)) return;
+				try
+				{
+					await WriteFrameAsync(socket, frame);
+					return;
+				}
+				catch (WebSocketException ex)
+				{
+					_logger.LogWarning(ex, "Failed to send a control frame, buffering for retry");
+				}
+			}
+
+			// Whether the next socket server reads it is known only once it says so: decided when it goes out.
+			Buffer(new Outgoing(frame, Control: true));
+		}
+		finally
+		{
+			_sendLock.Release();
+		}
+	}
+
+	private void Buffer(Outgoing outgoing)
+	{
+		if (_sendBuffer.Count < MaxBufferedMessages)
+			_sendBuffer.Enqueue(outgoing);
+		else
+			_logger.LogWarning("Send buffer full ({Max} messages), dropping message", MaxBufferedMessages);
+	}
+
+	/// <summary>
+	/// The frame a buffered message goes out as: a line as <see cref="LineFrame"/> writes it, a control frame as it
+	/// is, or null for a control frame this socket server does not read.
+	/// </summary>
+	private string? Wire(Outgoing outgoing) => outgoing.Control
+		? ReadsControl(ControlFrames.TypeOf(outgoing.Text)!) ? outgoing.Text : null
+		: LineFrame(outgoing.Text);
+
+	/// <summary>A typed line as this connection's socket server reads one: a <c>line</c> frame, or the bare text.</summary>
+	private string LineFrame(string line) => ReadsControl("line") ? ControlFrames.Line(line) : line;
+
+	private Task WriteAsync(ClientWebSocket socket, string message) => WriteFrameAsync(socket, LineFrame(message));
+
+	private Task WriteFrameAsync(ClientWebSocket socket, string message) =>
 		socket.SendAsync(
 			new ArraySegment<byte>(Encoding.UTF8.GetBytes(message)),
 			WebSocketMessageType.Text,
@@ -540,6 +595,7 @@ public class WebSocketClientService : IWebSocketClientService
 				Replaying = false;
 				await SettleAsFreshIfUnansweredAsync();
 				_resumeToken = resume.Token;
+				_reads = resume.Reads;
 				if (_slot is { } slot) await slot.SaveAsync(new TerminalResumePoint(resume.Token, _lastSeq));
 				return;
 
@@ -719,9 +775,10 @@ public class WebSocketClientService : IWebSocketClientService
 		{
 			if (_webSocket?.State != WebSocketState.Open) break;
 
+			if (Wire(message) is not { } wire) continue;
 			try
 			{
-				var bytes = Encoding.UTF8.GetBytes(message);
+				var bytes = Encoding.UTF8.GetBytes(wire);
 				await _webSocket.SendAsync(
 					new ArraySegment<byte>(bytes),
 					WebSocketMessageType.Text,

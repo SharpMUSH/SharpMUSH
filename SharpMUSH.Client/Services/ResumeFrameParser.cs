@@ -45,7 +45,7 @@ public static class ResumeFrameParser
 	/// </summary>
 	public static bool IsBye(string frame) => Read(frame) is ByeFrame;
 
-	/// <summary>True if the frame is a <c>{"type":"resumeToken","token":"..."}</c> control frame.</summary>
+	/// <summary>True if the frame is a <c>{"type":"resumeToken","token":"...","reads":[...]}</c> control frame.</summary>
 	public static bool TryReadResumeToken(string frame, out string? token)
 	{
 		token = Read(frame) is ResumeTokenFrame resume ? resume.Token : null;
@@ -81,7 +81,7 @@ public static class ResumeFrameParser
 				"bye" => new ByeFrame(),
 				"reattached" => new ReattachedFrame(),
 				"resumeToken" when root.TryGetProperty("token", out var token) && token.ValueKind == JsonValueKind.String
-					=> new ResumeTokenFrame(token.GetString()!),
+					=> new ResumeTokenFrame(token.GetString()!, Reads(root)),
 				"seq" when root.TryGetProperty("seq", out var seq) && seq.ValueKind == JsonValueKind.Number
 					&& seq.TryGetInt64(out var sequence)
 					&& root.TryGetProperty("data", out var data) && Payload(data) is { } payload
@@ -94,6 +94,13 @@ public static class ResumeFrameParser
 			return new OtherFrame();
 		}
 	}
+
+	/// <summary>The control frame types a resume token frame lists under <c>reads</c>; null when it lists none.</summary>
+	private static IReadOnlySet<string>? Reads(JsonElement root) =>
+		root.TryGetProperty("reads", out var reads) && reads.ValueKind == JsonValueKind.Array
+			? reads.EnumerateArray().Where(r => r.ValueKind == JsonValueKind.String).Select(r => r.GetString()!)
+				.ToHashSet(StringComparer.Ordinal)
+			: null;
 
 	private static string? Payload(JsonElement data) => data.ValueKind switch
 	{
@@ -122,8 +129,11 @@ public readonly record struct ByeFrame;
 /// <summary><c>{"type":"reattached"}</c>: the resume was accepted.</summary>
 public readonly record struct ReattachedFrame;
 
-/// <summary><c>{"type":"resumeToken","token":"..."}</c>: the token a reconnect resumes with.</summary>
-public readonly record struct ResumeTokenFrame(string Token);
+/// <summary>
+/// <c>{"type":"resumeToken","token":"...","reads":["naws",...]}</c>: the token a reconnect resumes with, and the control
+/// frames the socket server acts on (null from a socket server that lists none).
+/// </summary>
+public readonly record struct ResumeTokenFrame(string Token, IReadOnlySet<string>? Reads = null);
 
 /// <summary><c>{"type":"seq","seq":n,"data":...}</c>: a frame of output and its place in the session.</summary>
 public readonly record struct SequencedFrame(long Seq, string Data);

@@ -66,7 +66,8 @@ public interface ITerminalService : IAsyncDisposable
 
 	/// <summary>
 	/// Send a raw control frame (JSON envelope) to the server without echoing it as a terminal
-	/// line. Used for client→server control messages such as NAWS window-size reports.
+	/// line. Used for client→server control messages such as NAWS window-size reports. A frame the socket server
+	/// does not read (<see cref="IWebSocketClientService.ReadsControl"/>) is not sent.
 	/// </summary>
 	Task SendControlAsync(string controlJson);
 
