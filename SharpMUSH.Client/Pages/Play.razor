@@ -175,6 +175,7 @@ else
                        panels registered for the Play scope that the layout does not already place. The same entries
                        as the Room sheet, so the role and zone rules hold in both. *@
                     <CascadingValue Value="_pageContext" IsFixed="true">
+                    <CascadingValue Name="PlayInFront" Value="InFront">
                         @foreach (var entry in _asideEntries.Where(e => e.Placed))
                         {
                             <WidgetErrorBoundary WidgetName="@entry.Name">
@@ -187,6 +188,7 @@ else
                                 <SchemaWidget WidgetName="@app.Slug" Zone="@nameof(WidgetZone.RightSidebar)" />
                             </KitCard>
                         }
+                    </CascadingValue>
                     </CascadingValue>
                 </div>
             </aside>

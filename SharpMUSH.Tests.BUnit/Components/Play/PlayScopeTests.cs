@@ -61,8 +61,10 @@ public class PlayScopeTests : TrackingBunitContext
 		_store.Set(OobEntryParser.RoomExitsPackage, """{"v":2,"exits":[{"dbref":"#1210","name":"Harbour Row","aliases":["n"],"cmd":"goto #1210"}]}""");
 	}
 
-	private IRenderedComponent<CascadingValue<PlayPageContext>> InPlay<T>(PlayPageContext context) where T : IComponent =>
-		Render<CascadingValue<PlayPageContext>>(p => p.Add(x => x.Value, context).AddChildContent<T>());
+	/// <summary>Renders <typeparamref name="T"/> on a Play page, as Play's aside does: in front unless told otherwise.</summary>
+	private IRenderedComponent<CascadingValue<PlayPageContext>> InPlay<T>(PlayPageContext context, bool inFront = true) where T : IComponent =>
+		Render<CascadingValue<PlayPageContext>>(p => p.Add(x => x.Value, context).AddChildContent<CascadingValue<bool>>(front => front
+			.Add(x => x.Name, "PlayInFront").Add(x => x.Value, inFront).AddChildContent<T>()));
 
 	/// <summary>
 	/// On /client a switch connects the next character before its page replaces this one: a widget on the page reads
@@ -119,6 +121,15 @@ public class PlayScopeTests : TrackingBunitContext
 		await Assert.That(JSInterop.Invocations.Any(i => i.Identifier == "sharpmushLayout.registerExitKeys")).IsFalse();
 		InPlay<ExitsWidget>(new PlayPageContext(_ => Task.CompletedTask, _ => Task.CompletedTask));
 		JSInterop.VerifyInvoke("sharpmushLayout.registerExitKeys");
+	}
+
+	[Test]
+	public async Task OnAPlayPageBehindAnother_TheExitsWidget_TakesNoKeys()
+	{
+		// In /client a letter must move the character in front, not one whose page is hidden.
+		PushRoom();
+		InPlay<ExitsWidget>(new PlayPageContext(_ => Task.CompletedTask, _ => Task.CompletedTask), inFront: false);
+		await Assert.That(JSInterop.Invocations.Any(i => i.Identifier == "sharpmushLayout.registerExitKeys")).IsFalse();
 	}
 
 	[Test]

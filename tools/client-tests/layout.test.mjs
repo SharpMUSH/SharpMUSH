@@ -250,6 +250,20 @@ test('re-registering replaces the keys, and unregistering stops them', () => {
     assert.deepEqual(calls, ['s']);
 });
 
+test('a page letting go of the exit keys leaves them with the page that took them since', () => {
+    const { layout, listeners } = bootWithDialog(false);
+    const calls = [];
+    const behind = { invokeMethodAsync: (name, arg) => { calls.push(['behind', arg]); return Promise.resolve(); } };
+    const front = { invokeMethodAsync: (name, arg) => { calls.push(['front', arg]); return Promise.resolve(); } };
+    layout.registerExitKeys(behind, ['n'], 'wren');
+    layout.registerExitKeys(front, ['n'], 'linnet');
+    layout.unregisterExitKeys('wren');
+    listeners.get('keydown')(press('n').event);
+    layout.unregisterExitKeys('linnet');
+    listeners.get('keydown')(press('n').event);
+    assert.deepEqual(calls, [['front', 'n']]);
+});
+
 // Play's composer: Enter sends, Shift+Enter (and IME composition) keep the textarea's own behaviour.
 test('Enter sends from the composer, Shift+Enter and composition keep the newline', () => {
     const { layout } = boot();

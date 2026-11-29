@@ -455,6 +455,10 @@ public partial class Play
 		// A line the palette chose before this page was open to take it.
 		if (ServiceProvider.GetService<PaletteContext>()?.TakePendingInsert() is { } pending) await InsertLineAsync(pending);
 		var changed = await WatchScreenAsync();
+		// The screen may have changed shape while this page was behind: a phone width wants the menu in its header.
+		var touchChrome = await IsTouchChromeAsync();
+		changed |= touchChrome != _touchChrome;
+		_touchChrome = touchChrome;
 		await BindShortcutKeysAsync();
 		RememberLayout();
 		if (arriving) await RunFocusAsync("sharpmushInputFocus.focusUnlessTouch");
@@ -553,8 +557,8 @@ public partial class Play
 	{
 		if (_self is null || _disposed || !_holdsFront) return;
 		await Shortcuts.LoadAsync();
-		// Removed while the settings loaded: binding now would leave keys running a page that is gone.
-		if (_disposed) return;
+		// Removed, or sent behind, while the settings loaded: binding now would leave keys running a page not in front.
+		if (_disposed || !_holdsFront) return;
 		try
 		{
 			await JS.InvokeVoidAsync("SharpMUSH.PlayKeys.bind", _self, Shortcuts.Current.Keys.Select(k => k.Key).ToArray());
