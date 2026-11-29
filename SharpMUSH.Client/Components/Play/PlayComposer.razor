@@ -3,6 +3,7 @@
 @inject IStringLocalizer<SharedResource> Loc
 @inject IJSRuntime JS
 @inject CommandHistory History
+@inject IServiceProvider Services
 @implements IAsyncDisposable
 
 @* D1 §5.8 / §4.11 the Play composer in the bottom bar: Emit · OOC · Pose · Command, the field and Send.
@@ -21,6 +22,10 @@
    the page's main text box (FormattedInput.Primary): it is focused when the Story opens, typing anywhere on the
    page lands in it, and a click on the bar around it focuses it; Send hands focus back to it. *@
 <BottomBar Class="@($"composer {(_expanded ? "composer--expanded" : null)}")">
+    @if (!string.IsNullOrEmpty(TypingText))
+    {
+        <div class="composer-typing">@TypingText</div>
+    }
     <div class="composer-scope" data-input-region>
         <div class="composer-grid">
             <div class="composer-chips">
@@ -64,6 +69,20 @@
     /// </summary>
     [Parameter] public string? DraftKey { get; set; }
 
+    /// <summary>
+    /// Sends a control frame on the play connection. Set, the game is told when the player starts and stops writing
+    /// an Emit, OOC or Pose (<see cref="TypingSignal"/>); a Command is not writing to anyone.
+    /// </summary>
+    [Parameter] public Func<string, Task>? SendControl { get; set; }
+
+    /// <summary>Who else is typing, as one line over the field; nothing shows when empty.</summary>
+    [Parameter] public string? TypingText { get; set; }
+
+    private TypingSignal? _typing;
+
+    private TypingSignal? Typing => SendControl is null ? null : _typing ??= new TypingSignal(frame => SendControl(frame),
+        () => Connected, Services.GetService<TimeProvider>() ?? TimeProvider.System, InvokeAsync);
+
     private const string Emit = "emit";
     private const string Ooc = "ooc";
     private const string Pose = "pose";
@@ -105,6 +124,7 @@
     {
         if (!_walking) _historyWalk.Reset();
         if (!_reading) _ = SaveDraftAsync();
+        if (!_reading && !_walking && Typing is { } typing) _ = typing.ChangedAsync(_type == Command ? string.Empty : _draft.Value);
         // Send's state follows the draft, which the field changes without this component rendering.
         _ = InvokeAsync(StateHasChanged);
     }
@@ -128,6 +148,7 @@
     private Task OnTypeChanged(string type)
     {
         _type = type;
+        if (type == Command && _typing is not null) _ = _typing.StopAsync();
         _historyWalk.Reset();
         _draft.SetRaw(Raw);
         return SaveDraftAsync();
@@ -417,6 +438,11 @@
     public async ValueTask DisposeAsync()
     {
         _draft.Changed -= OnDraftChanged;
+        if (_typing is not null)
+        {
+            await _typing.StopAsync();
+            _typing.Dispose();
+        }
         if (_self is null || _field is null) return;
         try
         {

@@ -10351,4 +10351,13 @@
   <data name="NavClientSwitchFailed" xml:space="preserve">
     <value>无法以 {0} 进行游戏。请稍后再试。</value>
   </data>
+  <data name="NavPlayTypingName" xml:space="preserve">
+    <value>{0} 正在输入…</value>
+  </data>
+  <data name="NavPlayTypingPair" xml:space="preserve">
+    <value>{0} 和 {1} 正在输入…</value>
+  </data>
+  <data name="NavPlayTypingSeveral" xml:space="preserve">
+    <value>多人正在输入…</value>
+  </data>
 </root>

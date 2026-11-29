@@ -1,0 +1,211 @@
+format: "1.21"
+package: typing
+title: "Typing indicators"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "Shows who in the room is typing. A client says over GMCP (Client.Typing) when its player starts and stops typing, and each player in the room who can see them is sent Client.Typing.Local, so their client can show who is typing."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [gmcp, oob, typing, portal, play]
+category: Web portal
+requires_server: ">=1.0"
+
+# The client speaks first and the server keeps nothing. While its player types, a client sends
+#
+#   Client.Typing  {"is":true,"since":1764371000000}
+#
+# when typing starts and again every 10 seconds while it goes on, with since the moment it started, in
+# milliseconds since 1970 UTC. It sends {"is":false} when the line is sent, when the input is cleared, and after
+# about 10 seconds without a keystroke. The portal's Play page does this; a Mudlet script can too.
+#
+# Each message is passed straight on, to each connected player in the typer's room who can see them, as
+#
+#   Client.Typing.Local  [{"name":"Wren","id":"#12:1764000000","session":"3f9c0a1e7b2d4c55","is":true,
+#                          "since":1764371000000,"ttl":30}]
+#
+# A list, so one message can carry several, as a move or a disconnect does: is false for every connection that
+# left. session stands for one connection of the typer, the same for as long as it stays connected and saying
+# nothing about which one it is, so a client with someone typing on two connections shows them once and stops
+# when both have stopped. ttl is how many seconds the client keeps showing them without hearing again: a typer's
+# client repeats itself well inside it, so a typer who drops without a word disappears on their own.
+#
+# since is the typer's own client's clock: it is kept only when it is no later than the server's and no more
+# than an hour before it, and is the moment the message arrived otherwise. Nothing is stored about who is typing:
+# a player who walks in sees a typer at their client's next repeat.
+#
+# The handler sits one level below the event, as SOCKET`GMCP`TYPING, so another package hears the same message
+# beside it as SOCKET`GMCP`<its own name> and can pass it on elsewhere. typing-scene sends it to the players
+# focused on the typer's scene. The FUN`TYPING`* functions on the event handler are for them to share.
+#
+# Two preferences, on the player's account: share (others are told when you type) and show (you are told when
+# others type), both on unless a player turns them off.
+
+preferences:
+  indicator:
+    scope: account
+    label: Typing indicator
+    description: Whether others see when you are typing, and whether you see when they are.
+    keys:
+      share:
+        type: boolean
+        default: "on"
+        label: Show others when I am typing
+        description: Off, nobody is told when you type, wherever you are.
+      show:
+        type: boolean
+        default: "on"
+        label: Show me who is typing
+        description: Off, your client is not told when others type.
+
+objects:
+  - ref: handler
+    target: "{{$event_handler}}"
+    attributes:
+      # ── Reading the client ───────────────────────────────────────────────
+      # %0 a setting's name: its value, from the Typing object.
+      FUN`TYPING`SETTING: |-
+        get({{typing}}/DATA`CONFIG`%0)
+      # The time now, in milliseconds since 1970 UTC. secs(utc,3) is read to the millisecond; the digits are
+      # joined rather than multiplied, so a large number is never written in exponent form.
+      FUN`TYPING`NOW: |-
+        [before(setr(typing_secs,secs(utc,3)),.)][ljust(left(after(%q<typing_secs>,.),3),3,0)]
+      # %0 a client's message: 1 when it says its player is typing, with is true.
+      FUN`TYPING`READIS: |-
+        cand(strmatch(json_query(%0,type),object),strmatch(json_query(%0,extract,$.is),true))
+      # %0 the since a client sent, %1 the time now: it, when it is a whole number no later than now and no more
+      # than an hour before it; else now.
+      FUN`TYPING`SINCE: |-
+        if(cand(isint(%0),lte(%0,%1),gte(%0,sub(%1,3600000))),%0,%1)
+      # %0 a player, %1 the key (SHARE or SHOW): their typing indicator preference, on unless they turned it off. A
+      # character on no account has none, so it is on.
+      FUN`TYPING`PREF: |-
+        if(strlen(setr(typing_account,account(%0))),t(default(%q<typing_account>/PREF`TYPING`INDICATOR`%1,1)),1)
+      # %0 a player, %1 a client's message: 1 when the message says they are typing and they let others see it.
+      FUN`TYPING`IS: |-
+        cand(u(me/FUN`TYPING`READIS,%1),u(me/FUN`TYPING`PREF,%0,SHARE))
+      # %0 a player, %1 a client's message: whether it is passed on. A start is not while they keep their typing to
+      # themselves, so nothing shows when they type; a stop always is.
+      FUN`TYPING`PASSES: |-
+        cor(not(u(me/FUN`TYPING`READIS,%1)),u(me/FUN`TYPING`PREF,%0,SHARE))
+      # %0 a descriptor: the id that stands for it, which names neither it nor the player.
+      FUN`TYPING`SESSION: |-
+        left(digest(sha256,get({{typing}}/DATA`SALT):%0),16)
+
+      # ── Who is told ──────────────────────────────────────────────────────
+      # %0 an object, %1 the viewer: whether the viewer sees it where it stands. A DARK one is seen only by a viewer
+      # who may see everything.
+      FUN`TYPING`SEEN: |-
+        cor(not(hasflag(%0,DARK)),orflags(%1,Wr),haspower(%1,See_All))
+      # %0 a player, %1 the typer: whether they are told about the typer. Someone else, connected, who sees the
+      # typer and has not turned the indicator off.
+      FUN`TYPING`HEARS: |-
+        cand(not(strmatch(num(%0),num(%1))),hastype(%0,player),hasflag(%0,CONNECTED),u(me/FUN`TYPING`SEEN,%1,%0),u(me/FUN`TYPING`PREF,%0,SHOW))
+      # %0 players, %1 the typer: those of them told about the typer.
+      FUN`TYPING`AUDIENCE: |-
+        filterbool(me/FUN`TYPING`HEARS,%0,,,%1)
+      # %0 the typer: the players in their room told about them.
+      FUN`TYPING`ROOM: |-
+        u(me/FUN`TYPING`AUDIENCE,lplayers(loc(%0)),%0)
+
+      # ── What they are sent ───────────────────────────────────────────────
+      # One entry: %0 the typer, %1 the descriptor, %2 1 while typing, %3 since in milliseconds. A stopped entry
+      # carries no since or ttl.
+      FUN`TYPING`ENTRY: |-
+        json_mod(json(object,name,json(string,name(%0)),id,json(string,objid(%0)),session,json(string,u(me/FUN`TYPING`SESSION,%1)),is,if(%2,true,false)),patch,if(%2,json(object,since,json(number,%3),ttl,json(number,u(me/FUN`TYPING`SETTING,TTL))),json(object)))
+      # The entry a client's message makes: %0 the typer, %1 the descriptor, %2 the message.
+      FUN`TYPING`HEARD: |-
+        u(me/FUN`TYPING`ENTRY,%0,%1,u(me/FUN`TYPING`IS,%0,%2),u(me/FUN`TYPING`SINCE,json_query(%2,extract,$.since),u(me/FUN`TYPING`NOW)))
+      # %0 a typer: an entry that stopped, for each of their connections.
+      FUN`TYPING`STOPPED: |-
+        iter(ports(%0),u(me/FUN`TYPING`ENTRY,%0,%i0,0),,%r)
+      # %0 the players, %1 the package, %2 entries, one a line: the list, to each of them.
+      FUN`TYPING`TELL: |-
+        if(words(%0),null(iter(%0,oob(%i0,%1,json_array(%2,%r),supported))))
+
+      # ── The handlers ─────────────────────────────────────────────────────
+      # A client said its player started or stopped typing: the room is told, now. Anything another package does
+      # with the same message is its own SOCKET`GMCP`<name>.
+      SOCKET`GMCP`TYPING: |-
+        @assert cand(strlen(%<player>),strmatch(%<package>,Client.Typing),u(me/FUN`TYPING`PASSES,%<player>,%<message>)); think u(me/FUN`TYPING`TELL,u(me/FUN`TYPING`ROOM,%<player>),Client.Typing.Local,u(me/FUN`TYPING`HEARD,%<player>,%<descriptor>,%<message>))
+      # A player who moved stopped typing where they were; their client says so again where they are now.
+      OBJECT`MOVE`TYPING: |-
+        @assert cand(hastype(%<objid>,PLAYER),hasflag(%<objid>,CONNECTED)); think u(me/FUN`TYPING`TELL,u(me/FUN`TYPING`AUDIENCE,lplayers(%<origin>),%<objid>),Client.Typing.Local,u(me/FUN`TYPING`STOPPED,%<objid>))
+      # A connection that closed stopped typing.
+      PLAYER`DISCONNECT`TYPING: |-
+        think u(me/FUN`TYPING`TELL,u(me/FUN`TYPING`ROOM,%<objid>),Client.Typing.Local,u(me/FUN`TYPING`ENTRY,%<objid>,%<descriptor>,0))
+
+  # ---- settings ---------------------------------------------------------------
+  # DATA`SALT is made once, at install, so a session id cannot be worked back to the connection it stands for.
+  - ref: typing
+    type: thing
+    name: Typing
+    flags: [no_command]
+    attributes:
+      DATA`CONFIG:
+        value: |-
+          Who is shown as typing, and for how long.
+        flags: [no_command]
+      DATA`CONFIG`LABEL: |-
+        Typing indicators
+      DATA`CONFIG`TTL: |-
+        30
+      DATA`CONFIG`TTL`TYPE: |-
+        integer
+      DATA`CONFIG`TTL`DEFAULT: |-
+        30
+      DATA`CONFIG`TTL`MIN: |-
+        20
+      DATA`CONFIG`TTL`MAX: |-
+        300
+      DATA`CONFIG`TTL`DESCRIPTION: |-
+        How many seconds a client keeps showing someone as typing without hearing from their client again. A typer's client repeats itself every 10 seconds, so this is how long someone who drops without a word stays shown.
+      DATA`CONFIG`TTL`LABEL: |-
+        Shown for (seconds)
+      DATA`CONFIG`TTL`EXAMPLE: |-
+        60
+      AINSTALL: |-
+        @assert not(hasattr(me,DATA`SALT)); &DATA`SALT me=[digest(sha256,secs(utc,3) [rand(1000000000)] [rand(1000000000)] [rand(1000000000)])]
+
+  - ref: typing_help
+    type: thing
+    name: Typing Help
+    location: "{{typing}}"
+    attributes:
+      HELP: |-
+        Who in the room is typing.
+      SEE: |-
+        Cross-references. One leaf per topic; subtopics come from the tree, not from here.
+      SEE`TYPING: |-
+        typing clients
+      SEE`TYPING`CLIENTS: |-
+        typing|gmcp
+      HELP`TYPING: |-
+        While you type a line on the portal's Play page, the others in your room see that you are typing, and you see when they are. It stops when you send the line, clear it, or stop typing for a few seconds.
+
+        You choose for yourself, on the portal's **Game preferences** page:
+
+        - **Show others when I am typing**: off, nobody is told when you type.
+        - **Show me who is typing**: off, you are not told when others type.
+
+        Both are on unless you turn them off, and they follow you to every character on your account.
+
+        Someone who is DARK is not shown typing to those who cannot see them. A MUD client other than the portal shows typing only if it is set up to: `+help typing clients`.
+
+        Staff choose how long someone stays shown after their client goes quiet: `+config typing`.
+      HELP`TYPING`CLIENTS: |-
+        A MUD client takes part over GMCP. While its player types, it sends
+
+        `Client.Typing {"is":true,"since":1764371000000}`
+
+        when typing starts, and again every 10 seconds while it goes on. `since` is when typing started, in milliseconds since 1970 UTC. It sends `Client.Typing {"is":false}` when the line is sent, when the input is cleared, and after about 10 seconds without a keystroke.
+
+        It is sent `Client.Typing.Local`, a list with one entry for each connection that started or stopped:
+
+        `[{"name":"Wren","id":"#12:1764000000","session":"3f9c0a1e7b2d4c55","is":true,"since":1764371000000,"ttl":30}]`
+
+        - `session` stands for one connection. Show a player while any of their sessions is typing.
+        - `ttl` is how many seconds to keep showing them without hearing again.
+        - A stopped entry has `is` false, and no `since` or `ttl`.
+
+        A client that lists GMCP modules in `Core.Supports` is sent this only when it lists `Client`. A Mudlet script adds it with
+        `sendGMCP%(%[%[Core.Supports.Add %["Client.Typing 1"%] %]%]%)`.

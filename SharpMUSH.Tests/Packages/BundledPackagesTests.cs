@@ -100,7 +100,7 @@ public class BundledPackagesTests
 		await Assert.That(installed).IsEquivalentTo(new[]
 		{
 			"http-handler", "profile-handler", "room-contents", "comm-feed", "plus-help", "plus-config", "scene", "scene-help", "scene-config", "scene-here",
-			"onboarding", "onboarding-help", "onboarding-config", "messages"
+			"typing", "typing-help", "typing-config", "typing-scene", "onboarding", "onboarding-help", "onboarding-config", "messages"
 		});
 	}
 

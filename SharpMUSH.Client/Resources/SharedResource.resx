@@ -14883,4 +14883,13 @@
   <data name="NavClientSwitchFailed" xml:space="preserve">
     <value>Could not play {0}. Try again in a moment.</value>
   </data>
+  <data name="NavPlayTypingName" xml:space="preserve">
+    <value>{0} is typing…</value>
+  </data>
+  <data name="NavPlayTypingPair" xml:space="preserve">
+    <value>{0} and {1} are typing…</value>
+  </data>
+  <data name="NavPlayTypingSeveral" xml:space="preserve">
+    <value>Several people are typing…</value>
+  </data>
 </root>

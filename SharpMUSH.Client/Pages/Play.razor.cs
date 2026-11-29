@@ -11,6 +11,7 @@ using SharpMUSH.Client.Models;
 using SharpMUSH.Client.Models.Applications;
 using SharpMUSH.Client.Models.Widgets;
 using SharpMUSH.Client.Services;
+using SharpMUSH.Client.Services.Typing;
 using SharpMUSH.Client.Widgets;
 using SharpMUSH.Library.Authorization;
 using SharpMUSH.Library.Models.Packages;
@@ -300,6 +301,7 @@ public partial class Play
 		PlayTerminal.ConnectionStateChanged += OnConnectionChanged;
 		PlayTerminal.OobChannels.RoomChanged += OnRoomChanged;
 		Comms.Changed += OnCommsChanged;
+		Session.Typing.Changed += OnTypingChanged;
 		PlaySettings.Changed += OnPlaySettingChanged;
 		Room = PlayTerminal.OobChannels.Room;
 		_pageContext = new PlayPageContext(
@@ -315,6 +317,17 @@ public partial class Play
 	}
 
 	private IDisposable? _paletteInserts;
+
+	private void OnTypingChanged() => InvokeAsync(StateHasChanged);
+
+	/// <summary>The line over the input saying who else is typing: one or two by name, more as several; null for none.</summary>
+	private string? TypingLine(IReadOnlyList<Typer> typers) => typers.Count switch
+	{
+		0 => null,
+		1 => Loc["NavPlayTypingName", typers[0].Name].Value,
+		2 => Loc["NavPlayTypingPair", typers[0].Name, typers[1].Name].Value,
+		_ => Loc["NavPlayTypingSeveral"].Value,
+	};
 
 	/// <summary>A line from the command palette, to finish and send: the composer in Story, the terminal's own line otherwise.</summary>
 	private async Task InsertLineAsync(string line)
@@ -1084,6 +1097,7 @@ public partial class Play
 		PlayTerminal.ConnectionStateChanged -= OnConnectionChanged;
 		PlayTerminal.OobChannels.RoomChanged -= OnRoomChanged;
 		Comms.Changed -= OnCommsChanged;
+		Session.Typing.Changed -= OnTypingChanged;
 		PlaySettings.Changed -= OnPlaySettingChanged;
 		Shortcuts.Changed -= OnShortcutsChanged;
 		if (_self is null) return;

@@ -157,3 +157,13 @@
 	grid-area: send;
 	justify-self: end;
 }
+
+/* Who else is typing: one quiet line over the field. */
+.composer-typing {
+    padding: 0 var(--space-2) var(--space-1);
+    color: var(--text-dim);
+    font-size: var(--text-xs);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

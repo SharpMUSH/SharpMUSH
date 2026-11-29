@@ -10351,4 +10351,13 @@
   <data name="NavClientSwitchFailed" xml:space="preserve">
     <value>Nie udało się grać jako {0}. Spróbuj ponownie za chwilę.</value>
   </data>
+  <data name="NavPlayTypingName" xml:space="preserve">
+    <value>{0} pisze…</value>
+  </data>
+  <data name="NavPlayTypingPair" xml:space="preserve">
+    <value>{0} i {1} piszą…</value>
+  </data>
+  <data name="NavPlayTypingSeveral" xml:space="preserve">
+    <value>Kilka osób pisze…</value>
+  </data>
 </root>

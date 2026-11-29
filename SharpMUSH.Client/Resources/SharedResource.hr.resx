@@ -10351,4 +10351,13 @@
   <data name="NavClientSwitchFailed" xml:space="preserve">
     <value>Nije moguće igrati kao {0}. Pokušajte ponovno za trenutak.</value>
   </data>
+  <data name="NavPlayTypingName" xml:space="preserve">
+    <value>{0} piše…</value>
+  </data>
+  <data name="NavPlayTypingPair" xml:space="preserve">
+    <value>{0} i {1} pišu…</value>
+  </data>
+  <data name="NavPlayTypingSeveral" xml:space="preserve">
+    <value>Nekoliko osoba piše…</value>
+  </data>
 </root>

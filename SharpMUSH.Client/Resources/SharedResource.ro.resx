@@ -10351,4 +10351,13 @@
   <data name="NavClientSwitchFailed" xml:space="preserve">
     <value>Nu s-a putut juca {0}. Încearcă din nou peste puțin timp.</value>
   </data>
+  <data name="NavPlayTypingName" xml:space="preserve">
+    <value>{0} scrie…</value>
+  </data>
+  <data name="NavPlayTypingPair" xml:space="preserve">
+    <value>{0} și {1} scriu…</value>
+  </data>
+  <data name="NavPlayTypingSeveral" xml:space="preserve">
+    <value>Mai multe persoane scriu…</value>
+  </data>
 </root>

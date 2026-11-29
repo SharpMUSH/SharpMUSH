@@ -1,3 +1,5 @@
+using SharpMUSH.Client.Services.Typing;
+
 namespace SharpMUSH.Client.Services;
 
 /// <summary>
@@ -13,7 +15,8 @@ namespace SharpMUSH.Client.Services;
 /// <para>The longer log (<see cref="TerminalLog"/>) and resume points (<see cref="TerminalResumeStore"/>) stay
 /// shared services: both are kept per <see cref="Identity"/> already.</para>
 /// </remarks>
-public sealed class CharacterSession(PlayTerminalServiceHost terminal, ICommFeed comms, IChannelWho channelWho) : IAsyncDisposable
+public sealed class CharacterSession(PlayTerminalServiceHost terminal, ICommFeed comms, IChannelWho channelWho,
+	TypingRoster? typing = null) : IAsyncDisposable
 {
 	/// <summary>The character's play connection.</summary>
 	public PlayTerminalServiceHost Terminal { get; } = terminal;
@@ -23,6 +26,9 @@ public sealed class CharacterSession(PlayTerminalServiceHost terminal, ICommFeed
 
 	/// <summary>Channel member lists, from the same store.</summary>
 	public IChannelWho ChannelWho { get; } = channelWho;
+
+	/// <summary>Who in the room, and in the character's scene, is typing, from the same store.</summary>
+	public TypingRoster Typing { get; } = typing ?? new TypingRoster(terminal.OobChannels, TimeProvider.System);
 
 	/// <summary>The latest out-of-band payloads on <see cref="Terminal"/>, the room's among them.</summary>
 	public IOobChannelStore Oob => Terminal.OobChannels;
@@ -77,13 +83,20 @@ public sealed class CharacterSession(PlayTerminalServiceHost terminal, ICommFeed
 		// it from the server.
 		var comms = new OobCommFeed(terminal.OobChannels, history: history, connection: terminal);
 		var who = new ChannelWhoFeed(terminal.OobChannels, history);
-		return new CharacterSession(terminal, comms, who);
+		var typing = new TypingRoster(terminal.OobChannels, services.GetService<TimeProvider>() ?? TimeProvider.System);
+		// A closed connection is told nothing more, so whoever it showed typing is gone with it.
+		terminal.ConnectionStateChanged += connected =>
+		{
+			if (!connected) typing.Clear();
+		};
+		return new CharacterSession(terminal, comms, who, typing);
 	}
 
 	public async ValueTask DisposeAsync()
 	{
 		(Comms as IDisposable)?.Dispose();
 		(ChannelWho as IDisposable)?.Dispose();
+		Typing.Dispose();
 		await Terminal.DisposeAsync();
 	}
 }

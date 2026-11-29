@@ -10351,4 +10351,13 @@
   <data name="NavClientSwitchFailed" xml:space="preserve">
     <value>Kunne ikke spille {0}. Prøv igen om lidt.</value>
   </data>
+  <data name="NavPlayTypingName" xml:space="preserve">
+    <value>{0} skriver…</value>
+  </data>
+  <data name="NavPlayTypingPair" xml:space="preserve">
+    <value>{0} og {1} skriver…</value>
+  </data>
+  <data name="NavPlayTypingSeveral" xml:space="preserve">
+    <value>Flere skriver…</value>
+  </data>
 </root>
