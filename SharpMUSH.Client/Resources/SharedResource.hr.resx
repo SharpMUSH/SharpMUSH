@@ -6284,6 +6284,9 @@
   <data name="NavEchoCommandsTooltip" xml:space="preserve">
     <value>Prikazuje svaku poslanu naredbu u izlazu. Isključeno ih skriva, uključujući one već prikazane. Pamti se u ovom pregledniku.</value>
   </data>
+  <data name="NavHideInOutput" xml:space="preserve">
+    <value>Sakrij u ispisu</value>
+  </data>
   <data name="NavHidePages" xml:space="preserve">
     <value>Sakrij privatne poruke</value>
   </data>

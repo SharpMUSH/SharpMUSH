@@ -6284,6 +6284,9 @@
   <data name="NavEchoCommandsTooltip" xml:space="preserve">
     <value>Viser hver kommando, du sender, i outputtet. Slået fra skjuler dem, også dem der allerede står der. Gemmes i denne browser.</value>
   </data>
+  <data name="NavHideInOutput" xml:space="preserve">
+    <value>Skjul i output</value>
+  </data>
   <data name="NavHidePages" xml:space="preserve">
     <value>Skjul private beskeder</value>
   </data>

@@ -6284,6 +6284,9 @@
   <data name="NavEchoCommandsTooltip" xml:space="preserve">
     <value>在输出中显示你发送的每条命令。关闭后会隐藏它们，包括已显示的。保存在此浏览器中。</value>
   </data>
+  <data name="NavHideInOutput" xml:space="preserve">
+    <value>在输出中隐藏</value>
+  </data>
   <data name="NavHidePages" xml:space="preserve">
     <value>隐藏私信</value>
   </data>

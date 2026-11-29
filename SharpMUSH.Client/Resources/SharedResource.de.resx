@@ -6284,6 +6284,9 @@
   <data name="NavEchoCommandsTooltip" xml:space="preserve">
     <value>Zeigt jeden gesendeten Befehl in der Ausgabe. Ausgeschaltet blendet sie aus, auch die bereits angezeigten. Wird in diesem Browser gespeichert.</value>
   </data>
+  <data name="NavHideInOutput" xml:space="preserve">
+    <value>In der Ausgabe ausblenden</value>
+  </data>
   <data name="NavHidePages" xml:space="preserve">
     <value>Pages ausblenden</value>
   </data>
