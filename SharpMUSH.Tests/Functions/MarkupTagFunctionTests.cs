@@ -216,7 +216,7 @@ public class MarkupTagFunctionTests
 	{
 		var link = await Eval("cmdlink(Read it,+help scene)");
 
-		await Assert.That(link.Render(MarkupFormat.Pueblo)).IsEqualTo("<A XCH_CMD=\"+help scene\" XCH_HINT=\"+help scene\">Read it</A>");
+		await Assert.That(link.Render(MarkupFormat.Pueblo)).IsEqualTo("<A XCH_CMD=\"+help scene\" XCH_HINT=\"+help scene\"><SEND HREF=\"+help scene\" HINT=\"+help scene\">Read it</SEND></A>");
 		await Assert.That(link.Render(MarkupFormat.Mxp)).IsEqualTo("<SEND HREF=\"+help scene\" HINT=\"+help scene\">Read it</SEND>");
 		await Assert.That(link.Render(MarkupFormat.Html)).Contains("xch_cmd=\"+help scene\"")
 			.Because("the portal's terminal runs an anchor carrying xch_cmd");
@@ -235,7 +235,7 @@ public class MarkupTagFunctionTests
 
 		await Assert.That(padded.ToPlainText()).IsEqualTo("Look                |Next field");
 		await Assert.That(padded.Render(MarkupFormat.Pueblo))
-			.IsEqualTo("<A XCH_CMD=\"look\" XCH_HINT=\"look\">Look</A>                |Next field");
+			.IsEqualTo("<A XCH_CMD=\"look\" XCH_HINT=\"look\"><SEND HREF=\"look\" HINT=\"look\">Look</SEND></A>                |Next field");
 	}
 
 	[Test]
@@ -244,7 +244,7 @@ public class MarkupTagFunctionTests
 		var link = await Eval("cmdlink(Say it,say \"hi\" & bye,A \"quoted\" hint)");
 
 		await Assert.That(link.Render(MarkupFormat.Pueblo))
-			.IsEqualTo("<A XCH_CMD=\"say &quot;hi&quot; &amp; bye\" XCH_HINT=\"A &quot;quoted&quot; hint\">Say it</A>");
+			.IsEqualTo("<A XCH_CMD=\"say &quot;hi&quot; &amp; bye\" XCH_HINT=\"A &quot;quoted&quot; hint\"><SEND HREF=\"say &quot;hi&quot; &amp; bye\" HINT=\"A &quot;quoted&quot; hint\">Say it</SEND></A>");
 	}
 
 	[Test]
@@ -458,7 +458,7 @@ public class MarkupTagFunctionTests
 		var result = await Eval("cmdlink(image(map.png,A map),look map)");
 
 		await Assert.That(result.Render(MarkupFormat.Pueblo))
-			.IsEqualTo("<A XCH_CMD=\"look map\" XCH_HINT=\"look map\"><img src=\"map.png\" alt=\"A map\"></A>");
+			.IsEqualTo("<A XCH_CMD=\"look map\" XCH_HINT=\"look map\"><SEND HREF=\"look map\" HINT=\"look map\"><img src=\"map.png\" alt=\"A map\"></SEND></A>");
 	}
 
 	[Test]
