@@ -82,3 +82,15 @@ test('a selector root looks in every container it names', () => {
     assert.deepEqual([...sharpCode.collect('.WikiContent', 1)], ['think 1\n']);
     assert.equal(asked, '.WikiContent pre > code.language-sharp:not([data-sx])');
 });
+
+test('a block removed while the answer was on its way does not shift the others', () => {
+    const sharpCode = load();
+    const blocks = [new Code('think a\n'), new Code('think b\n')];
+    const page = container(blocks);
+
+    sharpCode.collect(page, 1);
+    blocks.shift();
+    sharpCode.apply(page, 1, ['A', 'B']);
+
+    assert.equal(blocks[0].innerHTML, 'B');
+});

@@ -5,7 +5,8 @@
 // root is an element, or a CSS selector naming the containers to look in (".WikiContent").
 // collect(root, batch) marks each block under root that has not been coloured with the batch and returns
 // their text, in order. apply(root, batch, html) puts each answer in the block it marked, if the block still
-// holds the text it was read with: a page that re-rendered in between keeps its new content.
+// holds the text it was read with: a page that re-rendered in between keeps its new content. Each block
+// keeps its place in the batch, so a block removed meanwhile does not shift the answers of the rest.
 (function () {
     "use strict";
 
@@ -23,17 +24,18 @@
     window.SharpMUSH.SharpCode = {
         collect: function (root, batch) {
             const blocks = find(root, "pre > code.language-sharp:not([data-sx])");
-            blocks.forEach(function (code) {
+            blocks.forEach(function (code, i) {
                 code.setAttribute("data-sx", String(batch));
                 code.sxSource = code.textContent;
+                code.sxIndex = i;
             });
             return blocks.map(function (code) { return code.sxSource; });
         },
 
         apply: function (root, batch, html) {
             const blocks = find(root, 'pre > code.language-sharp[data-sx="' + String(batch) + '"]');
-            blocks.forEach(function (code, i) {
-                const answer = html && html[i];
+            blocks.forEach(function (code) {
+                const answer = html && html[code.sxIndex];
                 if (typeof answer === "string" && code.textContent === code.sxSource) {
                     code.innerHTML = answer;
                 }
