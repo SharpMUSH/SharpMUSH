@@ -11,7 +11,7 @@
         </button>
     </Activator>
     <ChildContent>
-        <div class="play-cfg" role="group" aria-label="@Loc["NavTerminalSettings"]" @onclick:stopPropagation="true">
+        <div class="@(Menu == PlaySettingsMenu.Header ? "play-cfg play-cfg-wide" : "play-cfg")" role="group" aria-label="@Loc["NavTerminalSettings"]" @onclick:stopPropagation="true">
             <div class="play-cfg-kicker">@Loc["Terminal"]</div>
             @* Each option is its name, with an (i) beside it whose details show on hover, focus or a tap (Info below). *@
             <div class="play-cfg-row">
