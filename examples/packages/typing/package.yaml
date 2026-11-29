@@ -54,7 +54,7 @@ preferences:
       show:
         type: boolean
         default: "on"
-        label: Show me who is typing
+        label: See when others are typing
         description: Off, your client is not told when others type.
 
 objects:
@@ -180,10 +180,10 @@ objects:
       HELP`TYPING: |-
         While you type a line on the portal's Play page, the others in your room see that you are typing, and you see when they are. It stops when you send the line, clear it, or stop typing for 10 seconds. In a scene, the others writing in it see you typing even when you are in another room.
 
-        You choose for yourself, on the portal's **Game preferences** page:
+        You choose for yourself, on the portal under **Settings**, **Game preferences**, **Typing indicator**:
 
         - **Show others when I am typing**: off, nobody is told when you type.
-        - **Show me who is typing**: off, you are not told when others type.
+        - **See when others are typing**: off, you are not told when others type.
 
         Both are on unless you turn them off, and they follow you to every character on your account.
 

@@ -10360,4 +10360,7 @@
   <data name="NavPlayTypingSeveral" xml:space="preserve">
     <value>Flera personer skriver …</value>
   </data>
+  <data name="PrefGroupMissing" xml:space="preserve">
+    <value>Det här spelet har ingen sådan grupp inställningar.</value>
+  </data>
 </root>

@@ -10360,4 +10360,7 @@
   <data name="NavPlayTypingSeveral" xml:space="preserve">
     <value>Несколько человек печатают…</value>
   </data>
+  <data name="PrefGroupMissing" xml:space="preserve">
+    <value>В этой игре нет такой группы настроек.</value>
+  </data>
 </root>

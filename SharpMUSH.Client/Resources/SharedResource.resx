@@ -14892,4 +14892,7 @@
   <data name="NavPlayTypingSeveral" xml:space="preserve">
     <value>Several people are typing…</value>
   </data>
+  <data name="PrefGroupMissing" xml:space="preserve">
+    <value>This game has no such group of preferences.</value>
+  </data>
 </root>
