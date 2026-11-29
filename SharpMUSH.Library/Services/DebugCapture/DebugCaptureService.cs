@@ -226,18 +226,19 @@ internal sealed class DebugCaptureService(
 
 			foreach (var left in unrestored.ToList())
 			{
-				var problems = new List<string>();
-				foreach (var target in left.Targets)
-				{
-					problems.AddRange(await RestoreGuardedAsync(target));
-				}
-
+				var (problems, again) = await RestoreAllAsync(left.Targets);
 				foreach (var problem in problems)
 				{
 					logger.LogWarning("Debug capture {Id}: {Problem}", left.Id, problem);
 				}
 
+				// What failed to write stays on the record, so the next start tries it again.
 				unrestored.Remove(left);
+				if (again.Count > 0)
+				{
+					unrestored.Add(new LeftoverCapture { Id = left.Id, PackageId = left.PackageId, Targets = again });
+				}
+
 				await audit.RecordSystemAsync(AuditActions.PackageDebugCapture,
 					AuditTargets.Of(AuditTargetKinds.Package, left.PackageId),
 					problems.Count == 0
@@ -268,10 +269,11 @@ internal sealed class DebugCaptureService(
 				return;
 			}
 
-			var problems = new List<string>();
-			foreach (var target in capture.Targets)
+			var (problems, again) = await RestoreAllAsync(capture.Targets);
+			if (again.Count > 0)
 			{
-				problems.AddRange(await RestoreGuardedAsync(target));
+				// Tried again when the server next starts.
+				(await UnrestoredAsync()).Add(new LeftoverCapture { Id = capture.Id, PackageId = capture.PackageId, Targets = again });
 			}
 
 			capture.Watch?.Dispose();
@@ -378,29 +380,46 @@ internal sealed class DebugCaptureService(
 		}
 	}
 
-	/// <summary><see cref="RestoreAsync"/>, with a failure reported rather than thrown, so the other objects are still
-	/// put back.</summary>
-	private async ValueTask<List<string>> RestoreGuardedAsync(CaptureTarget target)
-	{
-		try
-		{
-			return await RestoreAsync(target, CancellationToken.None);
-		}
-		catch (Exception ex)
-		{
-			logger.LogError(ex, "Debug capture could not put back {Objid}", target.Objid);
-			return [$"{target.Name} ({target.Objid}) could not be put back."];
-		}
-	}
-
-	/// <summary>Puts <paramref name="target"/> back; answers with what could not be.</summary>
-	private async ValueTask<List<string>> RestoreAsync(CaptureTarget target, CancellationToken ct)
+	/// <summary>
+	/// Puts every target back, one failure not stopping the rest. Answers with what could not be put back, and the
+	/// targets whose writes failed, which a later attempt may still put back.
+	/// </summary>
+	private async ValueTask<(List<string> Problems, List<CaptureTarget> Again)> RestoreAllAsync(
+		IEnumerable<CaptureTarget> targets)
 	{
 		var problems = new List<string>();
+		var again = new List<CaptureTarget>();
+		foreach (var target in targets)
+		{
+			try
+			{
+				if (await RestoreAsync(target, problems, CancellationToken.None))
+				{
+					again.Add(target);
+				}
+			}
+			catch (Exception ex) when (ex is not OperationCanceledException)
+			{
+				logger.LogError(ex, "Debug capture could not put back {Objid}", target.Objid);
+				problems.Add($"{target.Name} ({target.Objid}) could not be put back.");
+				again.Add(target);
+			}
+		}
+
+		return (problems, again);
+	}
+
+	/// <summary>
+	/// Puts <paramref name="target"/> back, adding what could not be to <paramref name="problems"/>. True when a write
+	/// failed, so trying again may still put it back.
+	/// </summary>
+	private async ValueTask<bool> RestoreAsync(CaptureTarget target, List<string> problems, CancellationToken ct)
+	{
+		var failed = false;
 		if (await ObjectAsync(target.Objid, ct) is not { } obj)
 		{
 			problems.Add($"{target.Name} ({target.Objid}) no longer exists.");
-			return problems;
+			return false;
 		}
 
 		foreach (var name in target.Flags)
@@ -409,6 +428,7 @@ internal sealed class DebugCaptureService(
 					|| !await mediator.Send(new UnsetObjectFlagCommand(obj, flag), ct) && await obj.HasFlag(name))
 			{
 				problems.Add($"{name} could not be cleared on {target.Name}.");
+				failed = true;
 			}
 		}
 
@@ -437,10 +457,11 @@ internal sealed class DebugCaptureService(
 			{
 				logger.LogError(ex, "Debug capture could not put back {Attribute} on {Objid}", before.Name, target.Objid);
 				problems.Add($"{before.Name} on {target.Name} could not be put back.");
+				failed = true;
 			}
 		}
 
-		return problems;
+		return failed;
 	}
 
 	/// <summary>
