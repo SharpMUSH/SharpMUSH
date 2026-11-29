@@ -166,8 +166,8 @@ public class LookServiceTests
 		var pueblo = exitLine.Render(MarkupFormat.Pueblo);
 		var mxp = exitLine.Render(MarkupFormat.Mxp);
 
-		await Assert.That(pueblo).Contains($"<A XCH_CMD=\"{exitName}\" XCH_HINT=\"Go {exitName}\">{exitName}</A>");
-		await Assert.That(pueblo).DoesNotContain("<SEND");
+		await Assert.That(pueblo).Contains($"<A XCH_CMD=\"{exitName}\" XCH_HINT=\"Go {exitName}\"><SEND HREF=\"{exitName}\" HINT=\"Go {exitName}\">{exitName}</SEND></A>");
+		await Assert.That(pueblo.Split("<SEND").Length - 1).IsEqualTo(1); // only the one BeipMU reads, inside the link
 		await Assert.That(mxp).Contains($"<SEND HREF=\"{exitName}\" HINT=\"Go {exitName}\">{exitName}</SEND>");
 		await Assert.That(mxp).DoesNotContain("XCH_CMD");
 	}

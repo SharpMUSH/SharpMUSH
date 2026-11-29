@@ -418,7 +418,7 @@ public class PlusHelpIntegrationTests
 		await PutLibrarianInMasterRoomAsync();
 		var shown = await ShownAsync(await ReaderAsync(), "+help scene");
 
-		await Assert.That(shown.Render(MarkupFormat.Pueblo)).Contains("<A XCH_CMD=\"+help scene/scene join\" XCH_HINT=\"+help scene/scene join\">join</A>")
+		await Assert.That(shown.Render(MarkupFormat.Pueblo)).Contains("<A XCH_CMD=\"+help scene/scene join\" XCH_HINT=\"+help scene/scene join\"><SEND HREF=\"+help scene/scene join\" HINT=\"+help scene/scene join\">join</SEND></A>")
 			.Because("a subtopic is labelled by its short name but runs the QUALIFIED full name");
 		await Assert.That(shown.Render(MarkupFormat.Mxp)).Contains("<SEND HREF=\"+help scene/scene join\" HINT=\"+help scene/scene join\">join</SEND>")
 			.Because("an MXP client gets MXP's own command link, not Pueblo's");
