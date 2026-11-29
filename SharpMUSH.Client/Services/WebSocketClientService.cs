@@ -154,8 +154,21 @@ public class WebSocketClientService : IWebSocketClientService
 	// a socket server that lists nothing.
 	private IReadOnlySet<string>? _reads;
 
+	// Whether this connection's socket server has sent its resume token frame, which says what it reads. Until then
+	// a frame that depends on the answer waits (Waits).
+	private bool _negotiated;
+
 	/// <inheritdoc/>
 	public bool ReadsControl(string type) => (_reads ?? ControlFrames.ReadByEveryRelease).Contains(type);
+
+	/// <summary>
+	/// Whether <paramref name="outgoing"/> waits for the socket server to say what it reads: a control frame not every
+	/// release reads, which this one may, or a line that is a JSON object, which goes as bare text only to a socket
+	/// server that reads no <c>line</c> frame and would otherwise be taken for a control frame.
+	/// </summary>
+	private bool Waits(Outgoing outgoing) => !_negotiated && (outgoing.Control
+		? !ControlFrames.ReadByEveryRelease.Contains(ControlFrames.TypeOf(outgoing.Text)!)
+		: ControlFrames.LooksTyped(outgoing.Text));
 
 	/// <summary>
 	/// The presence class declared on this connection's first frame: "play" for a real interactive game
@@ -298,6 +311,7 @@ public class WebSocketClientService : IWebSocketClientService
 			// with: the server keeps the connect screen for it, so a failed login leaves one to read.
 			var signIn = _signIn && !reconnect;
 			_reads = null;
+			_negotiated = false;
 			var firstFrame = _resumeToken is not null
 				? ResumeFrameParser.Resume(_resumeToken, _lastSeq, PresenceClass, signIn, terminalTypes)
 				: ResumeFrameParser.Hello(PresenceClass, signIn, terminalTypes);
@@ -384,7 +398,8 @@ public class WebSocketClientService : IWebSocketClientService
 
 			// One read of the socket: the one checked for readiness is the one written to, even if a reconnect
 			// replaces it meanwhile.
-			if (_webSocket is { State: WebSocketState.Open } socket && ReferenceEquals(socket, _ready))
+			if (_webSocket is { State: WebSocketState.Open } socket && ReferenceEquals(socket, _ready)
+				&& !Waits(new Outgoing(message, Control: false)) && (_negotiated || _sendBuffer.IsEmpty))
 			{
 				try
 				{
@@ -416,7 +431,8 @@ public class WebSocketClientService : IWebSocketClientService
 		await _sendLock.WaitAsync();
 		try
 		{
-			if (_webSocket is { State: WebSocketState.Open } socket && ReferenceEquals(socket, _ready))
+			if (_webSocket is { State: WebSocketState.Open } socket && ReferenceEquals(socket, _ready)
+				&& !Waits(new Outgoing(frame, Control: true)) && (_negotiated || _sendBuffer.IsEmpty))
 			{
 				if (!ReadsControl(ControlFrames.TypeOf(frame)!)) return;
 				try
@@ -448,6 +464,23 @@ public class WebSocketClientService : IWebSocketClientService
 	}
 
 	/// <summary>
+	/// The socket server said what it reads: what waited for that goes out, in order, if the socket is ready for it.
+	/// </summary>
+	private async Task FlushWaitingAsync()
+	{
+		await _sendLock.WaitAsync();
+		try
+		{
+			if (_webSocket is { State: WebSocketState.Open } socket && ReferenceEquals(socket, _ready))
+				await FlushSendBufferAsync();
+		}
+		finally
+		{
+			_sendLock.Release();
+		}
+	}
+
+	/// <summary>
 	/// The frame a buffered message goes out as: a line as <see cref="LineFrame"/> writes it, a control frame as it
 	/// is, or null for a control frame this socket server does not read.
 	/// </summary>
@@ -455,8 +488,17 @@ public class WebSocketClientService : IWebSocketClientService
 		? ReadsControl(ControlFrames.TypeOf(outgoing.Text)!) ? outgoing.Text : null
 		: LineFrame(outgoing.Text);
 
-	/// <summary>A typed line as this connection's socket server reads one: a <c>line</c> frame, or the bare text.</summary>
-	private string LineFrame(string line) => ReadsControl("line") ? ControlFrames.Line(line) : line;
+	/// <summary>
+	/// A typed line as this connection's socket server reads one: a <c>line</c> frame, or the bare text. A line whose
+	/// frame would pass the socket server's size limit while the text alone would not goes bare, as before frames, unless
+	/// it is a JSON object, which only a frame keeps from being read as a control frame.
+	/// </summary>
+	private string LineFrame(string line)
+	{
+		if (!ReadsControl("line")) return line;
+		var frame = ControlFrames.Line(line);
+		return Encoding.UTF8.GetByteCount(frame) > ControlFrames.MaxFrameBytes && !ControlFrames.LooksTyped(line) ? line : frame;
+	}
 
 	private Task WriteAsync(ClientWebSocket socket, string message) => WriteFrameAsync(socket, LineFrame(message));
 
@@ -596,6 +638,11 @@ public class WebSocketClientService : IWebSocketClientService
 				await SettleAsFreshIfUnansweredAsync();
 				_resumeToken = resume.Token;
 				_reads = resume.Reads;
+				if (!_negotiated)
+				{
+					_negotiated = true;
+					await FlushWaitingAsync();
+				}
 				if (_slot is { } slot) await slot.SaveAsync(new TerminalResumePoint(resume.Token, _lastSeq));
 				return;
 
@@ -771,10 +818,35 @@ public class WebSocketClientService : IWebSocketClientService
 
 	private async Task FlushSendBufferAsync()
 	{
+		var waiting = new List<Outgoing>();
+		try
+		{
+			await FlushSendBufferAsync(waiting);
+		}
+		finally
+		{
+			// What waits goes back first, ahead of anything left behind it, so nothing overtakes it.
+			if (waiting.Count > 0)
+			{
+				var rest = new List<Outgoing>();
+				while (_sendBuffer.TryDequeue(out var left)) rest.Add(left);
+				foreach (var outgoing in waiting.Concat(rest)) _sendBuffer.Enqueue(outgoing);
+			}
+		}
+	}
+
+	private async Task FlushSendBufferAsync(List<Outgoing> waiting)
+	{
 		while (_sendBuffer.TryDequeue(out var message))
 		{
 			if (_webSocket?.State != WebSocketState.Open) break;
 
+			// Kept, in order, until the socket server says what it reads; everything after it waits too.
+			if (waiting.Count > 0 || Waits(message))
+			{
+				waiting.Add(message);
+				continue;
+			}
 			if (Wire(message) is not { } wire) continue;
 			try
 			{

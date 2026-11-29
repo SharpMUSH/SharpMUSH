@@ -80,6 +80,36 @@ public class WebSocketClientControlFrameTests
 	}
 
 	[Test]
+	public async Task What_depends_on_the_socket_servers_answer_waits_for_it_and_keeps_its_order()
+	{
+		using var answer = new ManualResetEventSlim();
+		var server = await ScriptedTerminalServer.StartAsync(_ =>
+		{
+			answer.Wait(TimeSpan.FromSeconds(5));
+			return [Token("t", "line", "naws", "ttype", "environ", "oob")];
+		});
+		await using var _ = server;
+		var client = new WebSocketClientService(NullLogger<WebSocketClientService>.Instance, new TerminalResumeStore(new FakeResumeJs()));
+		await client.ConnectAsync(server.Uri);
+		await server.FirstFrameAsync();
+
+		await client.SendControlAsync(Naws);
+		await client.SendControlAsync(Typing);
+		await client.SendAsync("look");
+		await client.SendAsync("{\"type\":\"oob\"}");
+		answer.Set();
+
+		// Sent before the answer, the typing frame would have been dropped and the lines sent bare.
+		await Assert.That(await Eventually.TrueAsync(() => server.LaterFrames.Count == 4)).IsTrue();
+		var frames = server.LaterFrames.ToArray();
+		await Assert.That(frames[0]).IsEqualTo(Naws);
+		await Assert.That(frames[1]).IsEqualTo(Typing);
+		await Assert.That(frames[2]).IsEqualTo(ControlFrames.Line("look"));
+		await Assert.That(frames[3]).IsEqualTo(ControlFrames.Line("{\"type\":\"oob\"}"));
+		await client.DisposeAsync();
+	}
+
+	[Test]
 	public async Task Text_that_is_not_a_control_frame_is_never_sent_as_one()
 	{
 		var (client, server) = await ConnectAsync(Token("t", "line", "oob"));

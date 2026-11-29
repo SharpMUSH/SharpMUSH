@@ -45,6 +45,53 @@ public class ResumeFrameParserTests
 	}
 
 	[Test]
+	public async Task A_resumeToken_frame_with_an_empty_reads_list_lists_none()
+	{
+		await Assert.That(ResumeFrameParser.Read("{\"type\":\"resumeToken\",\"token\":\"A\",\"reads\":[]}") is ResumeTokenFrame { Reads: null })
+			.IsTrue()
+			.Because("a socket server that names nothing it reads is treated as one that reads what every release reads");
+	}
+
+	// --- Control frames: the portal and the socket server agree on what one is. ---
+
+	[Test]
+	[Arguments("{\"type\":\"oob\",\"package\":\"Client.Typing\"}")]
+	[Arguments("  {\"type\":\"chat\"}")]
+	[Arguments("{\"type\":\"chat\",\"text\":\"cut off")]
+	[Arguments("{\"type\":\"\"}")]
+	public async Task Text_the_socket_server_takes_for_a_control_frame_looks_typed(string text)
+	{
+		await Assert.That(ControlFrames.LooksTyped(text)).IsTrue();
+		await Assert.That(WebSocketControlFrame.IsReservedFrame(text)).IsTrue();
+	}
+
+	[Test]
+	[Arguments("look")]
+	[Arguments("{look}")]
+	[Arguments("{\"package\":\"x\"}")]
+	[Arguments("{\"type\":3}")]
+	[Arguments("{\"data\":{\"type\":\"oob\"}}")]
+	[Arguments("\"type\":\"oob\"")]
+	public async Task Text_the_socket_server_takes_for_input_does_not_look_typed(string text)
+	{
+		await Assert.That(ControlFrames.LooksTyped(text)).IsFalse();
+		await Assert.That(WebSocketControlFrame.IsReservedFrame(text)).IsFalse();
+	}
+
+	[Test]
+	public async Task A_control_frame_with_leading_whitespace_keeps_its_type()
+	{
+		await Assert.That(ControlFrames.TypeOf(" \n{\"type\":\"naws\",\"cols\":80,\"rows\":24}")).IsEqualTo("naws");
+	}
+
+	[Test]
+	public async Task The_portal_and_the_socket_server_share_one_frame_size_limit()
+	{
+		var portal = ControlFrames.MaxFrameBytes;
+		await Assert.That(portal).IsEqualTo(WebSocketTransport.MaxMessageBytes);
+	}
+
+	[Test]
 	public async Task Server_reattached_frame_is_recognised_by_the_client()
 	{
 		var frame = Encoding.UTF8.GetString(SeqEnvelope.Reattached());

@@ -98,8 +98,9 @@ public static class ResumeFrameParser
 	/// <summary>The control frame types a resume token frame lists under <c>reads</c>; null when it lists none.</summary>
 	private static IReadOnlySet<string>? Reads(JsonElement root) =>
 		root.TryGetProperty("reads", out var reads) && reads.ValueKind == JsonValueKind.Array
-			? reads.EnumerateArray().Where(r => r.ValueKind == JsonValueKind.String).Select(r => r.GetString()!)
-				.ToHashSet(StringComparer.Ordinal)
+			&& reads.EnumerateArray().Where(r => r.ValueKind == JsonValueKind.String).Select(r => r.GetString()!)
+				.ToHashSet(StringComparer.Ordinal) is { Count: > 0 } listed
+			? listed
 			: null;
 
 	private static string? Payload(JsonElement data) => data.ValueKind switch
