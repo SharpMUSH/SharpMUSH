@@ -76,6 +76,14 @@ public interface IWebSocketClientService : IAsyncDisposable
 	long FrameSeq => 0;
 
 	/// <summary>
+	/// Whether the socket server acts on a control frame of this <c>type</c>: one its resume token frame lists, or,
+	/// from a socket server that lists none, one every released socket server reads
+	/// (<see cref="ControlFrames.ReadByEveryRelease"/>). A frame it does not read is never sent, since an older socket
+	/// server runs it as a command.
+	/// </summary>
+	bool ReadsControl(string type) => ControlFrames.ReadByEveryRelease.Contains(type);
+
+	/// <summary>
 	/// Connect to the WebSocket server. With an <paramref name="identity"/>, the session's resume point is
 	/// kept in sessionStorage under it, and a reloaded page connecting as the same identity resumes the
 	/// session; the call then returns once the server has answered the resume (see <see cref="Resumed"/>).
@@ -87,10 +95,17 @@ public interface IWebSocketClientService : IAsyncDisposable
 	Task ConnectAsync(string serverUri, TerminalIdentity? identity = null, bool signIn = false);
 
 	/// <summary>
-	/// Send a message to the server
+	/// Send a line the player typed, buffering it while disconnected. It goes as a <c>line</c> frame to a socket
+	/// server that reads one (<see cref="ReadsControl"/>), else as bare text.
 	/// </summary>
 	/// <param name="message">Message to send</param>
 	Task SendAsync(string message);
+
+	/// <summary>
+	/// Send a control frame, <c>{"type":"&lt;kind&gt;",...}</c>, as it is: only to a socket server that reads its type
+	/// (<see cref="ReadsControl"/>), and only while connected, since one that does not would run it as a command.
+	/// </summary>
+	Task SendControlAsync(string frame) => SendAsync(frame);
 
 	/// <summary>
 	/// Disconnect from the server

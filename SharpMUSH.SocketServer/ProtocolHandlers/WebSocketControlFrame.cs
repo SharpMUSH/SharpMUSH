@@ -5,10 +5,17 @@ namespace SharpMUSH.SocketServer.ProtocolHandlers;
 
 /// <summary>
 /// Discriminates browser-sent JSON control frames from ordinary command text on the WebSocket.
-/// Environment frames are reserved even when invalid; other unrecognized JSON is ordinary command text.
+/// A frame that is one JSON object with a string <c>type</c> is a control frame, even an invalid or unknown one,
+/// and is never run as a command.
 /// </summary>
 public static class WebSocketControlFrame
 {
+	/// <summary>
+	/// The control frames this socket server acts on, as the <c>type</c> each carries. The resume token frame
+	/// lists them, so a portal sends only these.
+	/// </summary>
+	public static readonly IReadOnlyList<string> Reads = ["line", "naws", "ttype", "environ", "oob"];
+
 	private static int Clamp(int v) => v < 1 ? 1 : v > 1000 ? 1000 : v;
 
 	/// <summary>The most terminal types a frame may report, and the longest each may be.</summary>
@@ -75,6 +82,39 @@ public static class WebSocketControlFrame
 		return true;
 	}
 
+	/// <summary>
+	/// A line the player typed, <c>{"type":"line","text":"say Hello"}</c>: game input, in the envelope every other
+	/// browser frame uses, so a line is never mistaken for a control frame or one for a line. A browser that does not
+	/// know this server reads it sends the bare text instead.
+	/// </summary>
+	public static bool TryParseLine(string message, out string text)
+	{
+		text = string.Empty;
+		var trimmed = message.AsSpan().TrimStart();
+		if (trimmed.Length == 0 || trimmed[0] != '{')
+			return false;
+
+		try
+		{
+			using var doc = JsonDocument.Parse(message);
+			var root = doc.RootElement;
+			if (root.ValueKind != JsonValueKind.Object
+				|| !root.TryGetProperty("type", out var typeEl)
+				|| typeEl.ValueKind != JsonValueKind.String
+				|| typeEl.GetString() != "line"
+				|| !root.TryGetProperty("text", out var textEl)
+				|| textEl.ValueKind != JsonValueKind.String)
+				return false;
+
+			text = textEl.GetString() ?? string.Empty;
+			return true;
+		}
+		catch (JsonException)
+		{
+			return false;
+		}
+	}
+
 	/// <summary>The longest package name an <c>oob</c> frame may carry.</summary>
 	public const int MaxOobPackageLength = 128;
 
@@ -135,9 +175,10 @@ public static class WebSocketControlFrame
 	}
 
 	/// <summary>
-	/// Reserves environment and <c>oob</c> frames even when their payload is invalid. Read the discriminator before
-	/// validating the rest so a truncated control frame cannot fall through to MUSH command parsing.
-	/// JSON with another type, and commands containing JSON, remain ordinary game input.
+	/// True when the message is a JSON object with a string <c>type</c>: a control frame, even one with an invalid
+	/// payload or a type this server does not read (a newer portal's), which is dropped rather than run as a command.
+	/// The type is read before the rest, so a truncated control frame is dropped too. A command that only contains
+	/// JSON (<c>say {"type":"oob"}</c>) is still game input.
 	/// </summary>
 	public static bool IsReservedFrame(string message)
 	{
@@ -152,8 +193,7 @@ public static class WebSocketControlFrame
 			{
 				if (reader.CurrentDepth == 1 && reader.TokenType == JsonTokenType.PropertyName
 					&& reader.ValueTextEquals("type") && reader.Read()
-					&& reader.TokenType == JsonTokenType.String
-					&& (reader.ValueTextEquals("environ") || reader.ValueTextEquals("oob")))
+					&& reader.TokenType == JsonTokenType.String)
 					return true;
 			}
 		}

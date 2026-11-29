@@ -8,19 +8,11 @@ Each image name always means one process, so a Compose file never pulls a differ
 
 ## Changes to browser control frames
 
-A portal release that adds an inbound WebSocket control type also requires a SocketServer release
-that recognizes it. Publish and update the socket owner during an announced window before exposing
-the new portal sender. Engine and renderer updates alone cannot add input protocol support to the
-running socket owner. Compare the running containers' `org.opencontainers.image.revision` labels
-with the commit that added the control handler; a floating `dev` tag does not prove compatibility.
+Every frame the portal sends is a JSON object with a `type`: `line` (a typed line, `{"type":"line","text":"say Hello"}`), `naws`, `ttype`, `environ` and `oob`. The socket server's resume token frame lists the types it reads, `{"type":"resumeToken","token":"...","reads":["line","naws",...]}`, and the portal sends a frame only when that list has its type. A socket server that lists nothing gets `naws`, `ttype` and `environ`, which every release reads, and typed lines as bare text.
 
-For example, the browser's `{"type":"environ","vars":{"TZ":"America/Chicago"}}` timezone report
-needs a SocketServer that handles `environ`. A socket owner without that handler forwards this
-JSON as a command. It can then enter softcode evaluation
-and game command dispatch, instead of remaining connection metadata. JSON escaping in the portal
-cannot repair that missing gateway handler. Updating the owner closes its
-physical sockets, so use the SocketServer update procedure below and verify a fresh browser login
-and resume: `clientzone()` should report the browser's zone without any room speech.
+A portal newer than the socket server therefore sends nothing the socket server would misread, and a feature that needs a new frame, such as the typing indicator's `oob`, waits until the socket server is updated. The socket server drops a JSON object with a string `type` it does not read rather than running it as a command. Bare text, from another WebSocket client, is still game input.
+
+A new inbound frame type goes into the socket server's list (`WebSocketControlFrame.Reads`) and is sent by the portal only through `SendControlAsync`, which checks the list. Updating the socket server closes its physical sockets, so use the SocketServer update procedure below.
 
 ## What players see
 

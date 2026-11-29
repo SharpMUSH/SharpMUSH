@@ -1,5 +1,6 @@
 using System.Text;
 using SharpMUSH.Client.Services;
+using SharpMUSH.SocketServer.ProtocolHandlers;
 using SharpMUSH.SocketServer.Services;
 
 namespace SharpMUSH.Tests.ClientState;
@@ -25,6 +26,69 @@ public class ResumeFrameParserTests
 		var ok = ResumeFrameParser.TryReadResumeToken(frame, out var token);
 		await Assert.That(ok).IsTrue();
 		await Assert.That(token).IsEqualTo("TOK123");
+	}
+
+	[Test]
+	public async Task Server_resumeToken_frame_tells_the_client_every_frame_type_it_reads()
+	{
+		var frame = Encoding.UTF8.GetString(SeqEnvelope.ResumeToken("TOK123"));
+		await Assert.That(ResumeFrameParser.Read(frame) is ResumeTokenFrame { Reads: { } reads }
+			&& reads.SetEquals(WebSocketControlFrame.Reads)).IsTrue()
+			.Because($"got {frame}");
+	}
+
+	[Test]
+	public async Task A_resumeToken_frame_without_reads_lists_none()
+	{
+		await Assert.That(ResumeFrameParser.Read("{\"type\":\"resumeToken\",\"token\":\"A\"}") is ResumeTokenFrame { Reads: null })
+			.IsTrue();
+	}
+
+	[Test]
+	public async Task A_resumeToken_frame_with_an_empty_reads_list_lists_none()
+	{
+		await Assert.That(ResumeFrameParser.Read("{\"type\":\"resumeToken\",\"token\":\"A\",\"reads\":[]}") is ResumeTokenFrame { Reads: null })
+			.IsTrue()
+			.Because("a socket server that names nothing it reads is treated as one that reads what every release reads");
+	}
+
+	// --- Control frames: the portal and the socket server agree on what one is. ---
+
+	[Test]
+	[Arguments("{\"type\":\"oob\",\"package\":\"Client.Typing\"}")]
+	[Arguments("  {\"type\":\"chat\"}")]
+	[Arguments("{\"type\":\"chat\",\"text\":\"cut off")]
+	[Arguments("{\"type\":\"\"}")]
+	public async Task Text_the_socket_server_takes_for_a_control_frame_looks_typed(string text)
+	{
+		await Assert.That(ControlFrames.LooksTyped(text)).IsTrue();
+		await Assert.That(WebSocketControlFrame.IsReservedFrame(text)).IsTrue();
+	}
+
+	[Test]
+	[Arguments("look")]
+	[Arguments("{look}")]
+	[Arguments("{\"package\":\"x\"}")]
+	[Arguments("{\"type\":3}")]
+	[Arguments("{\"data\":{\"type\":\"oob\"}}")]
+	[Arguments("\"type\":\"oob\"")]
+	public async Task Text_the_socket_server_takes_for_input_does_not_look_typed(string text)
+	{
+		await Assert.That(ControlFrames.LooksTyped(text)).IsFalse();
+		await Assert.That(WebSocketControlFrame.IsReservedFrame(text)).IsFalse();
+	}
+
+	[Test]
+	public async Task A_control_frame_with_leading_whitespace_keeps_its_type()
+	{
+		await Assert.That(ControlFrames.TypeOf(" \n{\"type\":\"naws\",\"cols\":80,\"rows\":24}")).IsEqualTo("naws");
+	}
+
+	[Test]
+	public async Task The_portal_and_the_socket_server_share_one_frame_size_limit()
+	{
+		var portal = ControlFrames.MaxFrameBytes;
+		await Assert.That(portal).IsEqualTo(WebSocketTransport.MaxMessageBytes);
 	}
 
 	[Test]

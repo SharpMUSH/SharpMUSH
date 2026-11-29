@@ -89,6 +89,8 @@ Two version numbers matter:
 
 ### Fixed
 
+- A portal newer than its socket server no longer has its control frames run as commands (the typing indicator showed as "You say, ..." on one built before typing). The socket server lists the browser frames it reads (`reads` on its resume token frame), and the portal sends a frame only when the list has its type; from a socket server that lists none, only `naws`, `ttype` and `environ`. Typed lines go as `{"type":"line","text":"..."}` to a socket server that reads them, so a line is never taken for a control frame, and a socket server drops any JSON object with a string `type` it does not read instead of running it. Bare text stays game input for other WebSocket clients.
+
 - The `#lambda` help (`help anonymous attributes`) and `help lockfilter()` show code that runs with `paren_groups` off: the call inside the lambda escapes its parentheses and commas, as `map(#lambda/name\(\%0\), #3 #12)`. Written unescaped, the lambda's first `)` closed the outer function.
 - Hovering the open channel, page or scene in a sidebar keeps its highlight. The plain hover fill replaced it, so on themes that mark the current line with a solid block (Isekai, Real Robot and others) its name turned the colour of the row behind it.
 - The Claude Code Stop hook's test runs turn TUnit's HTML report off, as CI does, so a full `SharpMUSH.Tests` run no longer builds a 776 MB JSON report after the last test, which got it OOM-killed in a 10 GB container though every test passed.

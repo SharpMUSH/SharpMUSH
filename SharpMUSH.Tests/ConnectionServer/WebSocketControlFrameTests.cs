@@ -135,10 +135,50 @@ public class WebSocketControlFrameTests
 	}
 
 	[Test]
-	[Arguments("say {\"type\":\"oob\"}")]
 	[Arguments("{\"type\":\"chat\"}")]
-	public async Task OtherJsonIsNotReserved(string message)
+	[Arguments("{\"type\":\"somethingNewer\",\"data\":{\"a\":1}}")]
+	[Arguments("  {\"cols\":80,\"type\":\"naws2\"}")]
+	[Arguments("{\"type\":\"oob\",\"package\":")]
+	public async Task A_frame_of_a_type_this_server_does_not_read_is_reserved(string message)
+	{
+		await Assert.That(WebSocketControlFrame.IsReservedFrame(message)).IsTrue()
+			.Because("a newer portal's frame is dropped, never run as a command");
+	}
+
+	[Test]
+	[Arguments("say {\"type\":\"oob\"}")]
+	[Arguments("{\"package\":\"Client.Typing\"}")]
+	[Arguments("{\"type\":1}")]
+	[Arguments("{\"data\":{\"type\":\"oob\"}}")]
+	[Arguments("{look}")]
+	public async Task Text_that_is_not_a_typed_frame_is_not_reserved(string message)
 	{
 		await Assert.That(WebSocketControlFrame.IsReservedFrame(message)).IsFalse();
+	}
+
+	[Test]
+	[Arguments("{\"type\":\"line\",\"text\":\"say Hello\"}", "say Hello")]
+	[Arguments("{\"type\":\"line\",\"text\":\"{\\\"type\\\":\\\"oob\\\"}\"}", "{\"type\":\"oob\"}")]
+	[Arguments("{\"type\":\"line\",\"text\":\"\"}", "")]
+	public async Task A_line_frame_is_read_as_the_line_it_carries(string message, string expected)
+	{
+		await Assert.That(WebSocketControlFrame.TryParseLine(message, out var text)).IsTrue();
+		await Assert.That(text).IsEqualTo(expected);
+	}
+
+	[Test]
+	[Arguments("say Hello")]
+	[Arguments("{\"type\":\"line\"}")]
+	[Arguments("{\"type\":\"line\",\"text\":5}")]
+	[Arguments("{\"type\":\"oob\",\"text\":\"x\"}")]
+	public async Task Anything_else_is_not_a_line_frame(string message)
+	{
+		await Assert.That(WebSocketControlFrame.TryParseLine(message, out _)).IsFalse();
+	}
+
+	[Test]
+	public async Task Every_frame_this_server_reads_is_listed()
+	{
+		await Assert.That(WebSocketControlFrame.Reads).IsEquivalentTo(["line", "naws", "ttype", "environ", "oob"]);
 	}
 }

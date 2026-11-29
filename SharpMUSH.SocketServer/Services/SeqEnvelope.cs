@@ -60,9 +60,14 @@ public static partial class SeqEnvelope
 		}
 	}
 
-	/// <summary>Serializes the <c>{"type":"resumeToken","token":"..."}</c> control frame.</summary>
+	/// <summary>
+	/// Serializes the <c>{"type":"resumeToken","token":"...","reads":["naws",...]}</c> control frame. <c>reads</c> names
+	/// the browser control frames this socket server acts on (<see cref="WebSocketControlFrame.Reads"/>), so a portal
+	/// newer than it sends none it would drop.
+	/// </summary>
 	public static byte[] ResumeToken(string token)
-		=> JsonSerializer.SerializeToUtf8Bytes(new ResumeTokenFrame("resumeToken", token), FrameJson.Default.ResumeTokenFrame);
+		=> JsonSerializer.SerializeToUtf8Bytes(new ResumeTokenFrame("resumeToken", token, WebSocketControlFrame.Reads),
+			FrameJson.Default.ResumeTokenFrame);
 
 	/// <summary>Serializes the <c>{"type":"reattached"}</c> rebind acknowledgement.</summary>
 	public static byte[] Reattached()
@@ -200,7 +205,7 @@ public static partial class SeqEnvelope
 
 	private sealed record ResumeFrame(string Type, string? Token, long LastSeq, string? Class, bool? SignIn = null);
 
-	private sealed record ResumeTokenFrame(string Type, string Token);
+	private sealed record ResumeTokenFrame(string Type, string Token, IReadOnlyList<string> Reads);
 
 	private sealed record ReattachedFrame(string Type);
 
