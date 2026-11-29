@@ -597,8 +597,8 @@ packages:
   - path: gmcp-mudlet/
     name: GMCP for Mudlet
     package: gmcp-mudlet
-    version: 1.1.0
-    description: A gmcp add-on for Mudlet — +gui, and Client.GUI (the game's own interface, or the one the server ships), Client.Map and Mudlet's Discord rich presence (External.Discord.Info and Status) from its settings
+    version: 1.2.0
+    description: A gmcp add-on for Mudlet — +gui, +edit (an attribute in Mudlet's own editor), and Client.GUI (the game's own interface, or the one the server ships), Client.Map and Mudlet's Discord rich presence (External.Discord.Info and Status) from its settings
   - path: gmcp-mudlet-help/
     name: GMCP for Mudlet help
     package: gmcp-mudlet-help

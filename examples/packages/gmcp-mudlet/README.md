@@ -1,7 +1,7 @@
 # gmcp-mudlet
 
 Mudlet's own GMCP packages: an interface package (`Client.GUI`), the game's map (`Client.Map`), and
-Mudlet's Discord rich presence (`External.Discord.Info` and `Status`), plus a `+gui` command. An add-on to
+Mudlet's Discord rich presence (`External.Discord.Info` and `Status`), plus the `+gui` and `+edit` commands. An add-on to
 [`gmcp`](../gmcp/), which sends the standard modules every client reads; this package adds only what
 is Mudlet's own.
 
@@ -70,12 +70,26 @@ that does not know `Client.*` ignores it.
 A screen reader (`terminfo()` lists `screenreader`) is told in two plain sentences instead of a box.
 Turning it off is kept on the Mudlet Client object as `` DATA`GUI-OFF`<key> ``, the objid with `#` dropped and `:` as `-`.
 
+## +edit
+
+`+edit <object>/<attribute>` opens the attribute in Mudlet's own editor (`IRE.Composer.Edit`) on the
+player's most recent connection whose client listed `IRE.Composer`. Saving there sends the text back
+(`IRE.Composer.SetBuffer`), and it is stored as written, never evaluated. Closing without saving changes
+nothing.
+
+Every read and write is `objeval()` as the player, so `+edit` opens only what they could read with `get()`
+and saves only what they could set; a refused save says why. What is open is kept on the player as
+`` MUDLET`EDIT`<descriptor> ``, a tree only wizards write, and a save clears it.
+
 ## Objects and events
 
 The **Mudlet Client** in the master room carries `+gui`, the settings, the help and every function that
 builds and sends a package. It holds the `Send_OOB` power, which lets `oob()` reach connections that are
-not its own, and nothing more. The event handler carries `` SOCKET`GMCP`GMCPMUDLET `` (Core.Hello,
-External.Discord.Hello and External.Discord.Get) and `` PLAYER`CONNECT`GMCPMUDLET ``, each one line calling it.
+not its own, and nothing more. The **Mudlet Editor** beside it carries `+edit`. It is `WIZARD`, so it can
+read and write as the player who typed `+edit`, and `QUIET`. The event handler carries
+`` SOCKET`GMCP`GMCPMUDLET `` (Core.Hello, External.Discord.Hello and External.Discord.Get),
+`` SOCKET`GMCP`GMCPMUDLETEDIT `` (IRE.Composer.SetBuffer) and `` PLAYER`CONNECT`GMCPMUDLET ``, each one line
+calling them.
 
 ## Settings: `+config gmcp-mudlet`
 

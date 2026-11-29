@@ -1,12 +1,12 @@
 format: "1.16"
 package: gmcp-mudlet
 title: "GMCP for Mudlet"
-version: 1.1.0
+version: 1.2.0
 authors: [SharpMUSH]
-description: "A gmcp add-on for Mudlet: offers Mudlet an interface and the game's map over GMCP (Client.GUI and Client.Map), answers its Discord rich presence (External.Discord.Info and Status), and gives players +gui on and +gui off."
+description: "A gmcp add-on for Mudlet: offers Mudlet an interface and the game's map over GMCP (Client.GUI and Client.Map), answers its Discord rich presence (External.Discord.Info and Status), gives players +gui on and +gui off, and +edit, which opens an attribute in Mudlet's own editor."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
-keywords: [gmcp, mudlet, gui, discord]
+keywords: [gmcp, mudlet, gui, discord, editor]
 category: MUD clients
 requires_server: ">=0.1"
 
@@ -19,6 +19,12 @@ depends:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/gmcp/
       branch: main
+
+# +edit keeps what it opened on the player, one leaf a connection (MUDLET`EDIT`<descriptor>): only wizards write
+# the tree, and it is never a command.
+attributes:
+  MUDLET`EDIT:
+    flags: [wizard, no_command]
 
 # The shapes are Mudlet's, as TelnetNegotiationCore's ClientGui, ClientMap, DiscordInfo and
 # DiscordStatus types write them:
@@ -44,7 +50,9 @@ depends:
 #
 # Two objects: the Mudlet Client, in the master room, carries +gui, the settings, the help and the
 # functions that build and send each package. It holds Send_OOB, which lets oob() reach a connection
-# that is not its own, and nothing more. The event handler carries two thin handlers that call it.
+# that is not its own, and nothing more. The Mudlet Editor, beside it, carries +edit. It is WIZARD so it can
+# read and write attributes as the player who typed +edit (objeval()), with that player's own rights and no
+# more, and QUIET so its own bookkeeping on the player is not reported to them. The event handler carries thin handlers that call them.
 objects:
   - ref: handler
     target: "{{$event_handler}}"
@@ -54,6 +62,9 @@ objects:
         @assert match(Core.Hello External.Discord.Hello External.Discord.Get,%<package>); think u({{client}}/FUN`HEARD`[ucstr(edit(%<package>,.,`))],%<descriptor>,%<player>)
       PLAYER`CONNECT`GMCPMUDLET: |-
         think u({{client}}/FUN`CONNECTED,%<descriptor>,%<objid>)
+      # Mudlet's editor saved: the text, as a JSON string, for the +edit that opened it on that connection.
+      SOCKET`GMCP`GMCPMUDLETEDIT: |-
+        @assert cand(strmatch(%<package>,IRE.Composer.SetBuffer),strlen(%<player>)); @trigger/quiet {{editor}}/TRIG`SAVE=[setq(edit_message,%<message>)]%<descriptor>,%<player>
 
   - ref: client
     type: thing
@@ -283,6 +294,21 @@ objects:
         SharpMUSH's own interface puts a panel on the right of the game's text: the room with its exits, who is here and what you carry; a gauge for each value the game sends with a maximum, such as hp; the commands for what you are doing, which you click to send; a chat window for channel lines and pages; and a map drawn as you walk. Tab completes the commands you may run. `interface hide` and `interface show`, typed in Mudlet, take the panel away and bring it back.
 
         The game can also send Mudlet its **map**, and fill in your **Discord** status with the game's name and the character you play: staff choose with `+config gmcp-mudlet`.
+      SEE`EDIT: |-
+        gui|oob editor
+      HELP`EDIT: |-
+        `+edit <object>/<attribute>` opens an attribute in **Mudlet**'s own editor, a window with line numbers where you change the text and press Save. What you save is stored as you wrote it: nothing in it is run or evaluated.
+
+        ```
+        > +edit me/notes
+        Edit: Wren/NOTES is open in Mudlet's editor. Save there to keep it.
+        ```
+
+        Output, after Save: `Wren/NOTES - Set.`
+
+        +edit reads and writes as you, so it opens only what you could read with `get()` and saves only what you could set with `&`. A save you may not make is refused with the reason. Closing the editor without saving changes nothing.
+
+        It works from a Mudlet connection; Mudlet tells the game it has the editor when it connects.
       LOCK`GUI`SETUP: |-
         perm^config.admin
       HELP`GUI`SETUP: |-
@@ -299,3 +325,36 @@ objects:
         `+config gmcp-mudlet/gui=off` offers no interface. `+config gmcp-mudlet` lists every setting, the map and Discord ones too.
 
         The Discord settings work whether or not an interface is offered: Mudlet asks for them when it connects, and does so only while Discord is running on the player's computer.
+
+  - ref: editor
+    type: thing
+    name: Mudlet Editor
+    location: "{{$master_room}}"
+    flags: [WIZARD, QUIET]
+    powers: [Send_OOB]
+    attributes:
+      # +edit <object>/<attribute>: opens the attribute in Mudlet's editor on the player's connection that has it.
+      # Every read and write is objeval() as the player, so +edit reaches only what they could reach by typing.
+      CMD`EDIT: |-
+        $+edit */*:@include %!/INC`EDIT`OPEN=%0,%1
+      CMD`EDIT`BARE: |-
+        $+edit:@pemit %#=u(%!/FUN`EDIT`USAGE)
+      CMD`EDIT`NOSLASH: |-
+        $+edit *:@break strmatch(%0,*/*);@pemit %#=u(%!/FUN`EDIT`USAGE)
+      FUN`EDIT`USAGE: |-
+        notice(Edit,+edit <object>/<attribute> opens it in Mudlet's editor.,warn)
+      # %0 the object as typed, %1 the attribute.
+      INC`EDIT`OPEN: |-
+        @assert setr(edit_descriptor,u(%!/FUN`EDIT`DESCRIPTOR,%#))=@pemit %#=notice(Edit,None of your connections has Mudlet's editor. +edit works from Mudlet.,warn);@assert setr(edit_object,objeval(%#,objid(%0)))=@pemit %#=notice(Edit,I can't see %0 here.,warn);@assert not(strmatch(setr(edit_text,objeval(%#,get(%q<edit_object>/%1))),#-1 *))=@pemit %#=notice(Edit,Permission denied. You can't read %0/%1.,warn);&MUDLET`EDIT`%q<edit_descriptor> %#=%q<edit_object>/[ucstr(%1)];think null(oob(%q<edit_descriptor>,IRE.Composer.Edit,u(%!/FUN`EDIT`PAYLOAD,[name(%q<edit_object>)]/[ucstr(%1)],%q<edit_text>)));@pemit %#=notice(Edit,[name(%q<edit_object>)]/[ucstr(%1)] is open in Mudlet's editor. Save there to keep it.,ok)
+      # %0 the descriptor, %1 the player; the saved text, a JSON string, in edit_message. The attribute is set as
+      # the player, so a write they may not make is refused as it would be if they typed it.
+      TRIG`SAVE: |-
+        @assert cand(strlen(%1),setr(edit_target,get(%1/MUDLET`EDIT`%0)));think null(attrib_set(%1/MUDLET`EDIT`%0));@assert strlen(setr(edit_result,objeval(%1,attrib_set(%q<edit_target>,json_query(%q<edit_message>,unescape)))));@pemit %1=notice(Edit,Not saved: %q<edit_result>,warn)
+      # %0 a player: their most recent connection whose client listed Mudlet's editor (IRE.Composer).
+      FUN`EDIT`DESCRIPTOR: |-
+        first(iter(ports(%0),if(gmcpsupports(%i0,IRE.Composer),%i0)))
+      DATA`TEMPLATE`EDIT: |-
+        {"title":"","text":""}
+      # %0 the title, %1 the text. Mudlet's editor needs both.
+      FUN`EDIT`PAYLOAD: |-
+        json_fill(v(DATA`TEMPLATE`EDIT),/title,%0,/text,%1)

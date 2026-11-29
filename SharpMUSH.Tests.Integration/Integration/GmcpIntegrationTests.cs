@@ -1003,5 +1003,67 @@ public class GmcpIntegrationTests
 		}
 	}
 
+	/// <summary>+edit: Mudlet's editor on an attribute, read and written with the player's own rights.</summary>
+	[Test]
+	public async Task PlusEdit_OpensAsThePlayer_AndSavesWhatTheyWroteWithTheirOwnRights()
+	{
+		try
+		{
+			await ApplyAsync("gmcp");
+			await ApplyAsync("gmcp-mudlet");
+			var room = await Dig("PeRoom");
+			var writer = await ClientAsync("PeWriter", room, "IRE.Composer 1 Char 1");
+			var plain = await ClientAsync("PePlain", room, "Char 1");
+			var other = await ClientAsync("PeOther", room);
+			await God($"&NOTES {writer.Number}=Old notes");
+			await God($"&SECRET {other.Number}=Not yours");
+
+			await using var watch = await GmcpWatch.OpenAsync(this);
+			var told = string.Empty;
+			var opened = await watch.SentWhile(async () => told = await As(writer, "+edit me/notes"), writer.Handle);
+			var edit = Single(opened[writer.Handle], "IRE.Composer.Edit");
+			await Assert.That(edit["title"]!.GetValue<string>()).IsEqualTo($"{writer.Name}/NOTES");
+			await Assert.That(edit["text"]!.GetValue<string>()).IsEqualTo("Old notes");
+			await Assert.That(told).Contains("is open in Mudlet's editor");
+
+			await Events.TriggerEventAsync(SharpEvents.SocketGmcp, writer.DbRef, writer.Handle.ToString(), "IRE.Composer.SetBuffer",
+				"\"New [notes], 100%\"", writer.Number);
+			// The handler queues the save on the editor, so the queue settles twice.
+			await WebAppFactoryArg.QueueBarrierAsync();
+			await WebAppFactoryArg.QueueBarrierAsync();
+			await WebAppFactoryArg.QueueBarrierAsync();
+			await Assert.That(await Think($"get({writer.Number}/NOTES)")).IsEqualTo("New [notes], 100%")
+				.Because("the saved text is stored as it was typed, never evaluated");
+			await Assert.That(await Think($"lattr({writer.Number}/MUDLET`EDIT`*)")).IsEmpty()
+				.Because("a save closes what +edit opened");
+
+			await Assert.That(await As(writer, $"+edit {other.Number}/secret")).Contains("Permission denied")
+				.Because("+edit reads as the player, who cannot read another player's attribute");
+			await Assert.That(await As(plain, "+edit me/notes")).Contains("None of your connections has Mudlet's editor");
+
+			// A save is written as the player too: one aimed at something they may not set changes nothing.
+			await God($"&MUDLET`EDIT`{writer.Handle} {writer.Number}={other.Number}/SECRET");
+			var refused = await AsWhile(writer, () => Events.TriggerEventAsync(SharpEvents.SocketGmcp, writer.DbRef,
+				writer.Handle.ToString(), "IRE.Composer.SetBuffer", "\"Mine now\"", writer.Number).AsTask());
+			await Assert.That(refused).Contains("Not saved");
+			await Assert.That(await Think($"get({other.Number}/SECRET)")).IsEqualTo("Not yours");
+		}
+		finally
+		{
+			await UninstallAsync("gmcp-mudlet");
+			await UninstallGmcpAsync();
+		}
+	}
+
+	/// <summary>What <paramref name="who"/> was told while <paramref name="action"/> ran and the queue settled.</summary>
+	private async Task<string> AsWhile(Client who, Func<Task> action)
+	{
+		var before = Notifications.CountFor(who.DbRef);
+		await action();
+		await WebAppFactoryArg.QueueBarrierAsync();
+		await WebAppFactoryArg.QueueBarrierAsync();
+		return string.Join("\n", Notifications.For(who.DbRef).Skip(before));
+	}
+
 	#endregion
 }
