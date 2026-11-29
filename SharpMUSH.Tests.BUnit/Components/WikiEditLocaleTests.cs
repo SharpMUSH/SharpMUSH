@@ -23,7 +23,7 @@ public class WikiEditLocaleTests : BunitContext
 	public WikiEditLocaleTests()
 	{
 		Services.AddMudServices();
-		Services.AddSingleton<WikiMarkdigPipeline>();
+		Services.AddSingleton<WikiMarkdigPipeline>().AddSingleton<SharpMUSH.Client.Services.SharpCodeHighlighter>();
 		Services.AddSingleton<IStringLocalizer<SharedResource>, EchoLocalizer<SharedResource>>();
 		AddAuthorization();
 		JSInterop.Mode = JSRuntimeMode.Loose;

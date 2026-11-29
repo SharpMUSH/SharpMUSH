@@ -110,6 +110,39 @@ public sealed class HelpController(IHelpTopicResolver resolver, IMUSHCodeParser?
 		return Ok(new HelpRelatedDto(HelpCorpora.Help, topic, related.Topic, related.Linked, related.Nearby));
 	}
 
+	/// <summary>The <c>sharp</c> blocks of a page the portal rendered itself, as their text.</summary>
+	public record HighlightRequest(IReadOnlyList<string> Blocks);
+
+	/// <summary>
+	/// Each block's inside as HTML, its tokens in <c>sx-</c> spans (<see cref="HelpHtmlRenderer.HighlightSharp"/>),
+	/// in the order asked; <see langword="null"/> for every block when this host has no parser.
+	/// </summary>
+	public record HighlightResponse(IReadOnlyList<string?> Html);
+
+	/// <summary>How many blocks one request may colour.</summary>
+	public const int HighlightBlockLimit = 64;
+
+	/// <summary>How long one block may be, in characters.</summary>
+	public const int HighlightBlockLength = 16 * 1024;
+
+	/// <summary>
+	/// Colours <c>sharp</c> code blocks the way the help pages colour them, for the Markdown the portal renders in
+	/// the browser (wiki pages, the help drawer, the welcome text). It reads the code; nothing is run.
+	/// </summary>
+	[HttpPost("highlight")]
+	[AllowAnonymous]
+	public ActionResult<HighlightResponse> Highlight([FromBody] HighlightRequest request)
+	{
+		if (request.Blocks is not { } blocks || blocks.Count > HighlightBlockLimit
+			|| blocks.Any(block => block is null || block.Length > HighlightBlockLength))
+		{
+			return BadRequest($"Send at most {HighlightBlockLimit} blocks of at most {HighlightBlockLength} characters.");
+		}
+
+		return Ok(new HighlightResponse(
+			[.. blocks.Select(block => parser is null ? null : HelpHtmlRenderer.HighlightSharp(block, parser))]));
+	}
+
 	/// <summary>Shared article manifest for documentation exporters. No separate content source.</summary>
 	[HttpGet("articles")]
 	[AllowAnonymous]

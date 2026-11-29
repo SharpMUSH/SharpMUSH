@@ -540,7 +540,7 @@ public class WikiJourneyNavigationTests : TrackingBunitContext
 		context.Services.AddMudServices()
 			.AddSingleton(factory)
 			.AddSingleton(sp => new WikiService(sp.GetRequiredService<IHttpClientFactory>(), NullLogger<WikiService>.Instance))
-			.AddSingleton<WikiMarkdigPipeline>()
+			.AddSingleton<WikiMarkdigPipeline>().AddSingleton<SharpMUSH.Client.Services.SharpCodeHighlighter>()
 			.AddSingleton(sp => new CharacterDirectoryService(sp.GetRequiredService<IHttpClientFactory>(), NullLogger<CharacterDirectoryService>.Instance))
 			.AddSingleton<IStringLocalizer<SharedResource>, EchoLocalizer<SharedResource>>();
 		context.AddAuthorization().SetAuthorized("reader");

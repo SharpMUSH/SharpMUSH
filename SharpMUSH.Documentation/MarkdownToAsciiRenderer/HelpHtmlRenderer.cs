@@ -191,12 +191,10 @@ public static class HelpHtmlRenderer
 			.Where(block => string.Equals(block.Info, "sharp", StringComparison.OrdinalIgnoreCase) && block.Parent is not null)
 			.ToList())
 		{
+			var lines = fenced.Lines.Lines?.Take(fenced.Lines.Count).Where(line => line.Slice.Text != null)
+				.Select(line => RecursiveMarkdownRenderer.FencedLine(fenced, line)) ?? [];
 			var html = new StringBuilder("<pre><code class=\"language-sharp\">");
-			foreach (var line in fenced.Lines.Lines?.Take(fenced.Lines.Count).Where(line => line.Slice.Text != null) ?? [])
-			{
-				AppendSharpLine(html, SharpCodeLine.Parse(parser, RecursiveMarkdownRenderer.FencedLine(fenced, line)));
-				html.Append('\n');
-			}
+			AppendSharpLines(html, parser, lines);
 			html.Append("</code></pre>");
 
 			var parent = fenced.Parent!;
@@ -207,6 +205,29 @@ public static class HelpHtmlRenderer
 				Type = HtmlBlockType.NonInterruptingBlock,
 				Lines = new StringLineGroup(html.ToString())
 			});
+		}
+	}
+
+	/// <summary>
+	/// The inside of a <c>&lt;code&gt;</c> element for <paramref name="code"/>, a <c>sharp</c> block's text:
+	/// every character HTML-encoded, each token in its <see cref="TokenClassPrefix"/> span. The portal
+	/// colours a <c>sharp</c> block it rendered itself (a wiki page, the help drawer) with this.
+	/// </summary>
+	public static string HighlightSharp(string code, IMUSHCodeParser parser)
+	{
+		ArgumentNullException.ThrowIfNull(code);
+		ArgumentNullException.ThrowIfNull(parser);
+		var html = new StringBuilder();
+		AppendSharpLines(html, parser, code.TrimEnd('\n').Split('\n').Select(line => line.TrimEnd('\r')));
+		return html.ToString();
+	}
+
+	private static void AppendSharpLines(StringBuilder html, IMUSHCodeParser parser, IEnumerable<string> lines)
+	{
+		foreach (var line in lines)
+		{
+			AppendSharpLine(html, SharpCodeLine.Parse(parser, line));
+			html.Append('\n');
 		}
 	}
 

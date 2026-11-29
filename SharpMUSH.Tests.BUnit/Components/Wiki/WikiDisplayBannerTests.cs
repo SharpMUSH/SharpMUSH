@@ -64,7 +64,7 @@ public class WikiDisplayBannerTests : TrackingBunitContext
 		Services.AddMudServices();
 		Services.AddSingleton(factory);
 		Services.AddSingleton(sp => new WikiService(sp.GetRequiredService<IHttpClientFactory>(), NullLogger<WikiService>.Instance));
-		Services.AddSingleton<WikiMarkdigPipeline>();
+		Services.AddSingleton<WikiMarkdigPipeline>().AddSingleton<SharpMUSH.Client.Services.SharpCodeHighlighter>();
 		Services.AddSingleton(sp => new CharacterDirectoryService(sp.GetRequiredService<IHttpClientFactory>(), NullLogger<CharacterDirectoryService>.Instance));
 		Services.AddLocalization();
 		_auth = AddAuthorization();

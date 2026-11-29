@@ -149,6 +149,13 @@ get(#1/ATTR)          -- object reference
 %q<myvar>             -- register read
 ```
 
+A line after a `> ` prompt, or one that starts with `&` or `@`, is a command: its first word is coloured as a command and its arguments as softcode. An attribute's `$`-pattern and each command of its action list are coloured too.
+
+```sharp
+> think add(1, 2)
+> &CMD me=$+hi *:@pemit %#=Hi, %0.;think done
+```
+
 ## Other languages
 
 Standard programming languages are also supported, and render in a dark-background colour scheme:
