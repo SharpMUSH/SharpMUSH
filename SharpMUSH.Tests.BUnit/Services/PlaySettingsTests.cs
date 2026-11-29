@@ -169,7 +169,7 @@ public class PlaySettingsTests : TrackingBunitContext
 
 		await Assert.That(settings.OnAccount).IsTrue();
 		await Assert.That(settings.Get(PlayPreferences.HideChannels, false)).IsTrue();
-		await Assert.That(settings.Get(PlayPreferences.Echo, false)).IsTrue().Because("echo's default is on");
+		await Assert.That(settings.Get(PlayPreferences.Echo, true)).IsFalse().Because("echo's default is off");
 	}
 
 	[Test]
@@ -351,7 +351,7 @@ public class PlaySettingsTests : TrackingBunitContext
 
 		await Assert.That(await settings.ResetAsync(PlayPreferences.Echo)).IsTrue();
 
-		await Assert.That(settings.Get(PlayPreferences.Echo, false)).IsTrue().Because("echo's default is on");
+		await Assert.That(settings.Get(PlayPreferences.Echo, true)).IsFalse().Because("echo's default is off");
 	}
 
 	[Test]

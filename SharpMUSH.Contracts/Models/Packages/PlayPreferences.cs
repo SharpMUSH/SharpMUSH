@@ -61,7 +61,7 @@ public static class PlayPreferences
 		"Play",
 		"How the Play page shows the game, on every computer and every character of the account.",
 		[
-			Boolean(Echo, true, "Echo commands", "Show the commands you send in the output."),
+			Boolean(Echo, false, "Echo commands", "Show the commands you send in the output."),
 			Boolean(HidePages, false, "Hide pages", "Keep pages in the Pages list, out of the main output."),
 			Boolean(HideChannels, false, "Hide channel messages", "Keep channel lines in their channel's view, out of the main output."),
 			Json(Highlights, "[]", HighlightsMaxLength, "Alerts",

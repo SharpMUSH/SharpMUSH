@@ -366,7 +366,7 @@ public class PreferenceTests : ServerTestBase
 		const string play = "portal.play";
 		var get = Body<PreferenceGroupResponse>(await (await Controller(null)).Get(play, CancellationToken.None));
 		await Assert.That(get.Scope).IsEqualTo("account");
-		await Assert.That(get.Values![PlayPreferences.Echo].GetBoolean()).IsTrue().Because("echo is on until the player turns it off");
+		await Assert.That(get.Values![PlayPreferences.Echo].GetBoolean()).IsFalse().Because("echo is off until the player turns it on");
 		await Assert.That(get.Values[PlayPreferences.HidePages].GetBoolean()).IsFalse();
 
 		var put = await (await Controller(null)).Put(play, new PreferenceUpdateRequest(Values("""{"hide_pages": true}""")), CancellationToken.None);

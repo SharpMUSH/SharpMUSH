@@ -69,6 +69,7 @@ Two version numbers matter:
 
 ### Changed
 
+- Play's Terminal settings menu links to Game preferences, where a signed-in player sets echo, screen reader mode and saving the log in this browser; a guest still finds them in the menu. Echo starts off. The Play page of Game preferences uses switches and the Alerts, Input shortcuts and Channel groups editors instead of JSON; advanced editing shows every package's stored values, JSON included.
 - `/client` keeps a Play page for each character in the tab, with the ones not in front hidden: switching shows a character's page as it was left (output and where it was scrolled, the unsent line, open panels and sheets), and a character behind goes on telling the room it is typing until its line is sent, cleared or left for 10 seconds. Only the page in front takes the shortcut keys, the sidebar and the palette.
 - The MarkupString packages move to 2.31.9, which writes `cmdmenu()` for MXP and Pueblo clients, gives BeipMU its right-click menu, and makes command links with a tooltip clickable in BeipMU.
 - The compatibility help (`help compatibility parser`, `commands`, `names`, `mail`, `arguments` and `identity`) splits its longest sentences and drops bold and italics used for emphasis. The **PennMUSH**/**SharpMUSH**/**Why.** labels stay.

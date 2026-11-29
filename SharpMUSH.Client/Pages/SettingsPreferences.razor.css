@@ -126,3 +126,14 @@
 	font-size: var(--text-sm);
 	color: var(--text-dim);
 }
+
+.settings-prefs-name {
+	font-weight: 600;
+}
+
+.settings-prefs-advanced {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-1);
+	padding: 0 var(--space-2);
+}

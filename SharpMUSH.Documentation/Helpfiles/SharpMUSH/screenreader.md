@@ -61,7 +61,7 @@ With it on, the game sends your connection plain text, with the layout in readin
 
 ## In the web portal
 
-The portal works with NVDA, JAWS, VoiceOver and TalkBack. Browsers do not tell a page that a screen reader is running, so the portal asks once: open Play, open Terminal settings (the button above the terminal on the right), and tick Screen reader mode. The choice is kept in that browser, for every character you play in it.
+The portal works with NVDA, JAWS, VoiceOver and TalkBack. Browsers do not tell a page that a screen reader is running, so the portal asks once: signed in, open Settings, then Game preferences, then Play, and turn on Screen reader mode under This browser. Play's Terminal settings (the button above the terminal on the right) links there as Game preferences. A guest ticks Screen reader mode in Terminal settings itself. The choice is kept in that browser, for every character you play in it.
 
 With it on:
 

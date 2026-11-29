@@ -301,7 +301,7 @@ else
                               OnEscape="CloseSettings" Columns="_targetCols" ColumnsChanged="OnColsChanged"
                               WrapAtColumnsOn="_wrapAtCols" WrapAtColumnsChanged="OnWrapAtColsChanged"
                               InputLines="_inputLines" InputLinesChanged="OnInputLinesChanged"
-                              EchoOn="EchoShown" EchoChanged="OnEchoChanged" CommsFiled="CommsFiled"
+                              SignedIn="@AccountAuth.IsLoggedIn" EchoOn="EchoShown" EchoChanged="OnEchoChanged" CommsFiled="CommsFiled"
                               HidePagesOn="PagesHidden" HidePagesChanged="OnHidePagesChanged"
                               HideChannelsOn="ChannelsHidden" HideChannelsChanged="OnHideChannelsChanged"
                               ScreenReaderOn="@ScreenReader.On" ScreenReaderChanged="ScreenReader.SetAsync"

@@ -1,6 +1,6 @@
 @inject IStringLocalizer<SharedResource> Loc
 
-@* Play's terminal settings menu: the width in columns and whether lines wrap there, how tall the input box grows, echo, pages and channels in the output, screen reader mode, the saved log, the export, Alerts, the input shortcuts, Clear, and focus mode. The page
+@* Play's terminal settings menu: the width in columns and whether lines wrap there, how tall the input box grows, pages and channels in the output, the export, Alerts, the input shortcuts, a link to Game preferences (echo, screen reader mode and the saved log; a guest gets them here instead), Clear, and focus mode. The page
    keeps which menu is open, since several can be on it at once (PlaySettingsMenu). *@
 <PopoverMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight"
              Open="Open" OpenChanged="OpenChanged">
@@ -27,20 +27,22 @@
                 <input id="@Id("input-lines")" name="input-lines" class="play-cols-input" type="number" min="@MinInputLines" max="@MaxInputLines" step="1"
                        aria-describedby="@What("input-lines")" value="@InputLines" @onchange="e => InputLinesChanged.InvokeAsync(e.Value?.ToString())" />
             </div>
-            @* Per browser, as the width is. Off hides the sent commands already in the output too. *@
-            @Check("echo", Loc["NavEchoCommands"], Loc["NavEchoCommandsTooltip"], EchoOn, EchoChanged)
-            @* Per browser, and only while the game files channels and pages in the sidebar: with nowhere else to read them,
-               the main output keeps them. *@
+            @* Where pages and channel lines go, only while the game files them in the sidebar: with nowhere else to read
+               them, the main output keeps them. *@
             @if (CommsFiled)
             {
                 @Check("hide-pages", Loc["NavHidePages"], Loc["NavHidePagesTooltip"], HidePagesOn, HidePagesChanged)
                 @Check("hide-channels", Loc["NavHideChannels"], Loc["NavHideChannelsTooltip"], HideChannelsOn, HideChannelsChanged)
             }
-            @* Per browser, and here rather than in Settings so a guest can turn it on too. *@
-            @Check("screen-reader", Loc["NavScreenReaderMode"], Loc["NavScreenReaderModeTooltip"], ScreenReaderOn, ScreenReaderChanged)
-            @* On until the player turns it off, with what it keeps and where said beside it (TerminalLog). *@
-            @Check("keep-logs", Loc["NavKeepLongerLogs"],
-                Loc["NavKeepLongerLogsTooltip", TerminalLog.MaxLines.ToString("N0"), (int)TerminalLog.MaxAge.TotalDays], KeepLogsOn, KeepLogsChanged)
+            @* A signed-in player sets echo, screen reader mode and the saved log in Game preferences, which this links to.
+               A guest or a visitor cannot open that page, so the menu keeps them. *@
+            @if (!SignedIn)
+            {
+                @Check("echo", Loc["NavEchoCommands"], Loc["NavEchoCommandsTooltip"], EchoOn, EchoChanged)
+                @Check("screen-reader", Loc["NavScreenReaderMode"], Loc["NavScreenReaderModeTooltip"], ScreenReaderOn, ScreenReaderChanged)
+                @Check("keep-logs", Loc["NavKeepLongerLogs"],
+                    Loc["NavKeepLongerLogsTooltip", TerminalLog.MaxLines.ToString("N0"), (int)TerminalLog.MaxAge.TotalDays], KeepLogsOn, KeepLogsChanged)
+            }
             @* Save a stretch of the output as a file (PlayLogExportDialog). With no saved log to read (it is off, or no
                character is playing) it has only what the terminal holds now, which the warning mark says before the
                player opens it. *@
@@ -66,6 +68,13 @@
                 <MudIcon Icon="@Icons.Material.Outlined.Keyboard" Style="font-size:var(--text-md);" />
                 <span>@Loc["NavInputShortcuts"]</span>
             </button>
+            @if (SignedIn)
+            {
+                <a class="play-cfg-item play-cfg-prefs" href="@PreferencesPath">
+                    <MudIcon Icon="@Icons.Material.Outlined.ManageAccounts" Style="font-size:var(--text-md);" />
+                    <span>@Loc["NavPreferences"]</span>
+                </a>
+            }
             <button type="button" class="play-cfg-item" @onclick="OnClear">
                 <MudIcon Icon="@Icons.Material.Outlined.ClearAll" Style="font-size:var(--text-md);" />
                 <span>@Loc["TermClearTerminal"]</span>
@@ -108,8 +117,17 @@
     /// <summary>The fewest and most lines the input box may be set to grow to.</summary>
     public const int MinInputLines = 1, MaxInputLines = 20;
 
+    /// <summary>
+    /// A player signed in to an account: echo, screen reader mode and the saved log are in Game preferences, and the
+    /// menu links there instead of offering them.
+    /// </summary>
+    [Parameter] public bool SignedIn { get; set; }
+
+    /// <summary>Game preferences, opened on Play's group.</summary>
+    public const string PreferencesPath = "/settings/preferences/portal/play";
+
     /// <summary>The terminal shows the commands the player sends.</summary>
-    [Parameter] public bool EchoOn { get; set; } = true;
+    [Parameter] public bool EchoOn { get; set; }
     [Parameter] public EventCallback<bool> EchoChanged { get; set; }
 
     /// <summary>The game files channels and pages in Play's sidebar, so the main output may leave them out.</summary>

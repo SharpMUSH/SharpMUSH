@@ -74,6 +74,11 @@
     cursor: pointer;
     min-height: 36px;
 }
+/* The link to Game preferences reads as the menu's other items, not as a link. */
+a.play-cfg-item {
+    box-sizing: border-box;
+    text-decoration: none;
+}
 .play-cfg-item:hover {
     background: var(--surface-2);
     color: var(--text);

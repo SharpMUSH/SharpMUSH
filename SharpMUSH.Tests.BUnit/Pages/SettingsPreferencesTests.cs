@@ -4,6 +4,8 @@ using System.Text.Json;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.JSInterop;
 using MudBlazor.Services;
 using NSubstitute;
 using SharpMUSH.Client.Pages;
@@ -16,7 +18,8 @@ namespace SharpMUSH.Tests.BUnit.Pages;
 
 /// <summary>
 /// Game preferences lists the groups the game's packages declare, each a link to a page of its own that shows that
-/// group alone.
+/// group alone. A value kept as JSON is offered as text only under advanced editing, and Play's own group shows plain
+/// controls instead of its stored values.
 /// </summary>
 public class SettingsPreferencesTests : BunitContext
 {
@@ -32,7 +35,11 @@ public class SettingsPreferencesTests : BunitContext
 			new("portal.play", "portal", "account", "Play", "How Play looks.", null,
 				[Switch("echo", "Echo what I send")], null),
 			new("typing.indicator", "typing", "account", "Typing indicator", "Whether others see when you type.", null,
-				[Switch("share", "Show others when I am typing"), Switch("show", "See when others are typing")], null)
+				[Switch("share", "Show others when I am typing"), Switch("show", "See when others are typing")], null),
+			new("board.reading", "board", "account", "Boards", "How boards read.", null,
+				[Switch("unread_first", "Unread first"),
+					new PreferenceResponse("filters", "json", "Filters", string.Empty, JsonSerializer.SerializeToElement(Array.Empty<string>()),
+						JsonSerializer.SerializeToElement(Array.Empty<string>()), false, [], null, null, 4096)], null)
 		];
 
 		protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
@@ -52,6 +59,17 @@ public class SettingsPreferencesTests : BunitContext
 		Services.AddHttpClient("api", client => client.BaseAddress = new Uri("https://game.example/"))
 			.ConfigurePrimaryHttpMessageHandler(() => new Groups());
 		Services.AddSingleton<PreferencesService>();
+		Services.AddSingleton(sp => new AccountAuthService(sp.GetRequiredService<IHttpClientFactory>(),
+			sp.GetRequiredService<IJSRuntime>(), NullLogger<AccountAuthService>.Instance, []));
+		Services.AddSingleton<PlaySettings>();
+		Services.AddSingleton<HighlightRules>();
+		Services.AddSingleton<TerminalAlerts>();
+		Services.AddSingleton<PlayInputShortcutStore>();
+		Services.AddSingleton<ICommGroupStore, PlayCommGroupStore>();
+		Services.AddSingleton<CommGroups>();
+		Services.AddSingleton<ScreenReaderMode>();
+		Services.AddSingleton<TerminalLog>();
+		Services.AddSingleton<ICommFeed>(new TestCommFeed());
 		JSInterop.Mode = JSRuntimeMode.Loose;
 	}
 
@@ -62,7 +80,7 @@ public class SettingsPreferencesTests : BunitContext
 		cut.WaitForElement(".settings-prefs-entry");
 
 		await Assert.That(cut.FindAll("a.settings-prefs-entry").Select(a => a.GetAttribute("href")).ToList())
-			.IsEquivalentTo(["/settings/preferences/portal/play", "/settings/preferences/typing/indicator"]);
+			.IsEquivalentTo(["/settings/preferences/portal/play", "/settings/preferences/typing/indicator", "/settings/preferences/board/reading"]);
 		await Assert.That(cut.FindAll(".settings-prefs-item")).IsEmpty();
 	}
 
@@ -77,6 +95,40 @@ public class SettingsPreferencesTests : BunitContext
 		await Assert.That(cut.Find(".kit-page-title").TextContent.Trim()).IsEqualTo("Typing indicator");
 		await Assert.That(cut.Find("a.settings-prefs-back").GetAttribute("href")).IsEqualTo("/settings/preferences");
 		await Assert.That(cut.FindAll(".settings-prefs-entry")).IsEmpty();
+	}
+
+	[Test]
+	public async Task AJsonValue_IsOfferedAsTextOnlyUnderAdvancedEditing()
+	{
+		var cut = Render<SettingsPreferences>(p => p.Add(x => x.Package, "board").Add(x => x.Name, "reading"));
+		cut.WaitForElement(".settings-prefs-item[data-key=filters]");
+
+		await Assert.That(cut.FindAll(".settings-prefs-item[data-key=filters] textarea")).IsEmpty();
+		await Assert.That(cut.Find(".settings-prefs-item[data-key=filters]").TextContent).Contains("PrefJsonAdvancedOnly");
+		await Assert.That(cut.Markup).DoesNotContain("PrefResetAll").Because("resetting the group would reset the hidden JSON too");
+
+		await cut.Find("input[name=advanced]").ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = true });
+
+		cut.WaitForElement(".settings-prefs-item[data-key=filters] textarea");
+		await Assert.That(cut.Markup).Contains("PrefResetAll");
+	}
+
+	[Test]
+	public async Task PlaysGroup_ShowsPlainControls_AndItsStoredValuesOnlyUnderAdvancedEditing()
+	{
+		var cut = Render<SettingsPreferences>(p => p.Add(x => x.Package, "portal").Add(x => x.Name, "play"));
+		cut.WaitForElement(".play-prefs");
+
+		await Assert.That(cut.FindAll(".play-prefs-item").Select(li => li.GetAttribute("data-key")).ToList())
+			.IsEquivalentTo(["echo", "hide-pages", "hide-channels", "highlights", "shortcuts", "commgroups", "screen-reader", "keep-logs"]);
+		await Assert.That(cut.Find("input[name=echo]").HasAttribute("checked")).IsFalse().Because("echo starts off");
+		await Assert.That(cut.FindAll("textarea")).IsEmpty();
+		await Assert.That(cut.FindAll(".settings-prefs-item")).IsEmpty();
+
+		await cut.Find("input[name=advanced]").ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = true });
+
+		cut.WaitForElement(".settings-prefs-item[data-key=echo]");
+		await Assert.That(cut.FindAll(".play-prefs")).IsEmpty();
 	}
 
 	[Test]

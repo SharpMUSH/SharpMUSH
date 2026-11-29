@@ -821,26 +821,26 @@ public class PlayPageD1Tests : TrackingBunitContext
 	}
 
 	[Test]
-	public async Task TheEchoSetting_TurnsEchoOffAndOnAndKeepsTheChoice()
+	public async Task TheEchoSetting_StartsOffTurnsOnAndOffAndKeepsTheChoice()
 	{
 		var cut = RenderPlay();
 		PushRoom();
-		cut.WaitForAssertion(() => cut.Find(".sharp-terminal-output"), TimeSpan.FromSeconds(5));
-		await Assert.That(cut.FindAll(".sharp-terminal-no-echo")).IsEmpty();
+		cut.WaitForState(() => cut.FindAll(".sharp-terminal-output.sharp-terminal-no-echo").Count == 1, TimeSpan.FromSeconds(5));
 
 		await cut.Find("button.play-settings-btn").ClickAsync();
 		cut.WaitForAssertion(() => cut.Find("input[name=echo]"), TimeSpan.FromSeconds(5));
-		await cut.Find("input[name=echo]").ChangeAsync(new ChangeEventArgs { Value = false });
-		cut.WaitForState(() => cut.FindAll(".sharp-terminal-output.sharp-terminal-no-echo").Count == 1, TimeSpan.FromSeconds(5));
-		var stored = await cut.InvokeAsync(() => JSInterop.Invocations.Where(i => i.Identifier == "localStorage.setItem")
-			.Select(i => i.Arguments).Where(a => (string?)a[0] == "play.pref.echo").Select(a => (string?)a[1]).ToList());
-		await Assert.That(stored).IsEquivalentTo(new[] { "false" }).Because("signed out, the browser keeps Play's settings");
-
+		await Assert.That(cut.Find("input[name=echo]").HasAttribute("checked")).IsFalse().Because("echo starts off");
 		await cut.Find("input[name=echo]").ChangeAsync(new ChangeEventArgs { Value = true });
 		cut.WaitForState(() => cut.FindAll(".sharp-terminal-no-echo").Count == 0, TimeSpan.FromSeconds(5));
+		var stored = await cut.InvokeAsync(() => JSInterop.Invocations.Where(i => i.Identifier == "localStorage.setItem")
+			.Select(i => i.Arguments).Where(a => (string?)a[0] == "play.pref.echo").Select(a => (string?)a[1]).ToList());
+		await Assert.That(stored).IsEquivalentTo(new[] { "true" }).Because("signed out, the browser keeps Play's settings");
+
+		await cut.Find("input[name=echo]").ChangeAsync(new ChangeEventArgs { Value = false });
+		cut.WaitForState(() => cut.FindAll(".sharp-terminal-output.sharp-terminal-no-echo").Count == 1, TimeSpan.FromSeconds(5));
 		var kept = await cut.InvokeAsync(() => JSInterop.Invocations.Where(i => i.Identifier == "localStorage.setItem")
 			.Select(i => i.Arguments).Where(a => (string?)a[0] == "play.pref.echo").Select(a => (string?)a[1]).ToList());
-		await Assert.That(kept).IsEquivalentTo(new[] { "false", "true" });
+		await Assert.That(kept).IsEquivalentTo(new[] { "true", "false" });
 	}
 
 	[Test]
