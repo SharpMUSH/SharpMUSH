@@ -10,7 +10,7 @@ namespace SharpMUSH.Tests.BUnit.Components.Play;
 
 /// <summary>
 /// Play's settings menu links a signed-in player to Game preferences, where echo, screen reader mode and the saved
-/// log are set. A guest or a visitor cannot open that page, so the menu offers those three itself.
+/// log are set. A guest or a visitor cannot open that page, so the menu offers echo and screen reader mode itself.
 /// </summary>
 public class PlayTerminalSettingsPreferencesTests : BunitContext
 {
@@ -56,6 +56,7 @@ public class PlayTerminalSettingsPreferencesTests : BunitContext
 		await Assert.That(cut.FindAll("a.play-cfg-prefs")).IsEmpty();
 		await Assert.That(cut.FindAll("input[name=echo]")).Count().IsEqualTo(1);
 		await Assert.That(cut.FindAll("input[name=screen-reader]")).Count().IsEqualTo(1);
+		await Assert.That(cut.FindAll("input[name=keep-logs]")).IsEmpty().Because("a guest has no character whose log could be saved");
 		await Assert.That(cut.Find("input[name=echo]").HasAttribute("checked")).IsFalse().Because("echo starts off");
 	}
 }

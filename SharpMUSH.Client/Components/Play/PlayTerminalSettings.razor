@@ -1,6 +1,6 @@
 @inject IStringLocalizer<SharedResource> Loc
 
-@* Play's terminal settings menu: the width in columns and whether lines wrap there, how tall the input box grows, pages and channels in the output, the export, Alerts, the input shortcuts, a link to Game preferences (echo, screen reader mode and the saved log; a guest gets them here instead), Clear, and focus mode. The page
+@* Play's terminal settings menu: the width in columns and whether lines wrap there, how tall the input box grows, pages and channels in the output, the export, Alerts, the input shortcuts, a link to Game preferences (echo, screen reader mode and the saved log; a guest gets echo and screen reader mode here instead), Clear, and focus mode. The page
    keeps which menu is open, since several can be on it at once (PlaySettingsMenu). *@
 <PopoverMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight"
              Open="Open" OpenChanged="OpenChanged">
@@ -35,13 +35,12 @@
                 @Check("hide-channels", Loc["NavHideChannels"], Loc["NavHideChannelsTooltip"], HideChannelsOn, HideChannelsChanged)
             }
             @* A signed-in player sets echo, screen reader mode and the saved log in Game preferences, which this links to.
-               A guest or a visitor cannot open that page, so the menu keeps them. *@
+               A guest or a visitor cannot open that page, so the menu keeps echo and screen reader mode; it has no
+               character whose log could be saved. *@
             @if (!SignedIn)
             {
                 @Check("echo", Loc["NavEchoCommands"], Loc["NavEchoCommandsTooltip"], EchoOn, EchoChanged)
                 @Check("screen-reader", Loc["NavScreenReaderMode"], Loc["NavScreenReaderModeTooltip"], ScreenReaderOn, ScreenReaderChanged)
-                @Check("keep-logs", Loc["NavKeepLongerLogs"],
-                    Loc["NavKeepLongerLogsTooltip", TerminalLog.MaxLines.ToString("N0"), (int)TerminalLog.MaxAge.TotalDays], KeepLogsOn, KeepLogsChanged)
             }
             @* Save a stretch of the output as a file (PlayLogExportDialog). With no saved log to read (it is off, or no
                character is playing) it has only what the terminal holds now, which the warning mark says before the
@@ -146,7 +145,6 @@
 
     /// <summary>The play terminal's saved log is on in this browser.</summary>
     [Parameter] public bool KeepLogsOn { get; set; }
-    [Parameter] public EventCallback<bool> KeepLogsChanged { get; set; }
 
     /// <summary>A character is playing, so its log can be saved; a visitor or a guest has none.</summary>
     [Parameter] public bool PlayingCharacter { get; set; } = true;
