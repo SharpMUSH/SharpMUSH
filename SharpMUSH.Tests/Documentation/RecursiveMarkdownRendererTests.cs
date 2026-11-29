@@ -963,7 +963,7 @@ public class RecursiveMarkdownRendererWithParserTests
 			.RenderToHtml(markdown, _ => null, parser: SyntaxOnlyParser.Instance);
 
 		await Assert.That(html).StartsWith("<pre><code class=\"language-sharp\">&gt; ");
-		await Assert.That(html).Contains("\n<span class=\"sx-function sx-builtin\">add(</span>");
+		await Assert.That(html).Contains("\n<span class=\"sx-function sx-builtin\">add</span><span class=\"sx-depth-0\">(</span>");
 		await Assert.That(html).Contains("<span class=\"sx-number\">12</span>");
 		await Assert.That(html).Contains("<span class=\"sx-substitution\">%#</span>");
 		await Assert.That(html).DoesNotContain("sx-text");

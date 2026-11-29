@@ -1,5 +1,6 @@
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
+using SharpMUSH.Library.Softcode;
 using Range = SharpMUSH.Library.Models.Range;
 
 namespace SharpMUSH.Documentation.MarkdownToAsciiRenderer;
@@ -8,12 +9,21 @@ namespace SharpMUSH.Documentation.MarkdownToAsciiRenderer;
 /// One line of a <c>sharp</c> fenced code block, split into the <c>&gt; </c> prompt a helpfile example
 /// starts with and the softcode after it, with the softcode's semantic tokens. The terminal
 /// (<see cref="RecursiveMarkdownRenderer"/>) and the portal (<see cref="HelpHtmlRenderer"/>) colour the
-/// same tokens.
+/// same tokens, and paint each matched <c>(</c>/<c>)</c>, <c>[</c>/<c>]</c> and <c>{</c>/<c>}</c> pair in
+/// the colour of its nesting depth.
 /// </summary>
 /// <param name="Prompt">The leading spaces and <c>&gt; </c>, or empty.</param>
 /// <param name="Code">The rest of the line.</param>
 /// <param name="Tokens">The tokens of <paramref name="Code"/>, in order, on line 0.</param>
-public sealed record SharpCodeLine(string Prompt, string Code, IReadOnlyList<SemanticToken> Tokens)
+/// <param name="Brackets">
+/// The matched delimiters of <paramref name="Code"/>, by offset, as <c>@examine</c> finds them
+/// (<see cref="SoftcodeLayout.ComputeDelimiterDepths"/>): an opener and its closer share a depth.
+/// </param>
+public sealed record SharpCodeLine(
+	string Prompt,
+	string Code,
+	IReadOnlyList<SemanticToken> Tokens,
+	IReadOnlyList<SoftcodeDelimiter> Brackets)
 {
 	/// <summary>
 	/// Tokenises <paramref name="line"/>. A line after a <c>&gt; </c> prompt, or one whose code starts
@@ -29,7 +39,8 @@ public sealed record SharpCodeLine(string Prompt, string Code, IReadOnlyList<Sem
 		var code = line[prompt.Length..];
 		var first = code.TrimStart() is { Length: > 0 } rest ? rest[0] : '\0';
 		var tokens = new List<SemanticToken>();
-		var reader = new Reader(parser, code, tokens);
+		var brackets = new List<SoftcodeDelimiter>();
+		var reader = new Reader(parser, code, tokens, brackets);
 		switch (first)
 		{
 			case '$' or '^':
@@ -48,12 +59,14 @@ public sealed record SharpCodeLine(string Prompt, string Code, IReadOnlyList<Sem
 		return new SharpCodeLine(prompt, code, tokens
 			.OrderBy(t => t.Range.Start.Line)
 			.ThenBy(t => t.Range.Start.Character)
-			.ToList());
+			.ToList(), brackets.OrderBy(b => b.Offset).ToList());
 	}
 
 	/// <summary>Reads the parts of one line, adding each part's tokens at its place in the line.</summary>
-	private sealed class Reader(IMUSHCodeParser parser, string code, List<SemanticToken> tokens)
+	private sealed class Reader(IMUSHCodeParser parser, string code, List<SemanticToken> tokens, List<SoftcodeDelimiter> brackets)
 	{
+		private Func<string, SoftcodeCallKind>? classifier;
+
 		/// <summary>
 		/// One command: the command word (through its switches), then its arguments. <c>"</c>, <c>:</c>,
 		/// <c>;</c> and <c>\</c> are commands of one character (say, pose, semipose, emit).
@@ -147,7 +160,14 @@ public sealed record SharpCodeLine(string Prompt, string Code, IReadOnlyList<Sem
 				return;
 			}
 
-			foreach (var token in parser.GetSemanticTokens(MarkupText.Plain(code[start..end]), ParseType.Function))
+			var text = MarkupText.Plain(code[start..end]);
+			classifier ??= SoftcodeLayout.ClassifierFor(parser);
+			foreach (var bracket in SoftcodeLayout.ComputeDelimiterDepths(parser.Tokenize(text), classifier))
+			{
+				brackets.Add(bracket with { Offset = start + bracket.Offset });
+			}
+
+			foreach (var token in parser.GetSemanticTokens(text, ParseType.Function))
 			{
 				if (token.Range.Start.Line != 0 || token.Range.End.Line != 0)
 				{

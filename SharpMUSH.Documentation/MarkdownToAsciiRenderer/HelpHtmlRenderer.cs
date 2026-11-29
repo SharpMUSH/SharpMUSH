@@ -7,6 +7,7 @@ using Markdig.Syntax.Inlines;
 using Markdig.Renderers.Html;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
+using SharpMUSH.Library.Softcode;
 using SharpMUSH.Library.Services.Interfaces;
 using System.Net;
 using System.Text;
@@ -182,6 +183,12 @@ public static class HelpHtmlRenderer
 	public const string BuiltinClass = "sx-builtin";
 
 	/// <summary>
+	/// How many depth classes a matched delimiter cycles through (<c>sx-depth-0</c> to <c>sx-depth-2</c>),
+	/// as many as the terminal's depth colours (<see cref="SemanticTokenAnsiPalette.BracketDepthColorCount"/>).
+	/// </summary>
+	private static readonly int BracketDepthClasses = SemanticTokenAnsiPalette.BracketDepthColorCount;
+
+	/// <summary>
 	/// Replaces each <c>sharp</c> fenced code block with the HTML Markdig writes for it, its tokens wrapped
 	/// in <see cref="TokenClassPrefix"/> spans. The portal colours those classes from the theme's syntax tokens.
 	/// </summary>
@@ -242,6 +249,7 @@ public static class HelpHtmlRenderer
 		html.Append(WebUtility.HtmlEncode(line.Prompt));
 		var code = line.Code;
 		var runs = new List<(int Start, int End, string? Class)>();
+		var depths = line.Brackets.ToDictionary(bracket => bracket.Offset, bracket => bracket.Depth);
 		var cursor = 0;
 		foreach (var token in line.Tokens.Where(token => token.Range.Start.Line == 0))
 		{
@@ -251,17 +259,38 @@ public static class HelpHtmlRenderer
 			{
 				continue;
 			}
-			AddRun(runs, cursor, start, null);
-			AddRun(runs, start, end, TokenClasses(token));
+			AddRuns(runs, cursor, start, null, depths);
+			AddRuns(runs, start, end, TokenClasses(token), depths);
 			cursor = end;
 		}
-		AddRun(runs, cursor, code.Length, null);
+		AddRuns(runs, cursor, code.Length, null, depths);
 
 		foreach (var (start, end, classes) in runs)
 		{
 			var text = WebUtility.HtmlEncode(code[start..end]);
 			html.Append(classes is null ? text : $"<span class=\"{classes}\">{text}</span>");
 		}
+	}
+
+	/// <summary>
+	/// Adds <paramref name="start"/>..<paramref name="end"/> in <paramref name="classes"/>, except that each
+	/// matched delimiter in it takes its depth's class, as <c>@examine</c> colours it in a terminal.
+	/// </summary>
+	private static void AddRuns(List<(int Start, int End, string? Class)> runs, int start, int end, string? classes,
+		Dictionary<int, int> depths)
+	{
+		var from = start;
+		for (var at = start; at < end; at++)
+		{
+			if (!depths.TryGetValue(at, out var depth))
+			{
+				continue;
+			}
+			AddRun(runs, from, at, classes);
+			AddRun(runs, at, at + 1, $"{TokenClassPrefix}depth-{depth % BracketDepthClasses}");
+			from = at + 1;
+		}
+		AddRun(runs, from, end, classes);
 	}
 
 	private static void AddRun(List<(int Start, int End, string? Class)> runs, int start, int end, string? classes)

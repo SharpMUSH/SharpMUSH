@@ -37,3 +37,8 @@
 .sx-number { color: var(--syntax-reference); }
 .sx-string { color: var(--syntax-string); }
 .sx-comment { color: var(--syntax-reference); font-style: italic; }
+/* A matched (), [] or {} pair shares its nesting depth's colour, cycling as the terminal's gold, orchid
+   and azure do (SemanticTokenAnsiPalette.GetBracketDepthStyle). */
+.sx-depth-0 { color: var(--syntax-at-command); font-weight: 600; }
+.sx-depth-1 { color: var(--syntax-command); font-weight: 600; }
+.sx-depth-2 { color: var(--syntax-function); font-weight: 600; }

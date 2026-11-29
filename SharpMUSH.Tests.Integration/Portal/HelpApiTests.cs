@@ -58,7 +58,7 @@ public class HelpApiTests(ServerWebAppFactory factory)
 
 		await Assert.That(highlighted!.Html.Count).IsEqualTo(2);
 		await Assert.That(highlighted.Html[0]).StartsWith("&gt; <span class=\"sx-command\">say</span> ");
-		await Assert.That(highlighted.Html[0]).Contains("<span class=\"sx-function sx-builtin\">iter(");
+		await Assert.That(highlighted.Html[0]).Contains("<span class=\"sx-function sx-builtin\">iter</span><span class=\"sx-depth-0\">(</span>");
 		await Assert.That(highlighted.Html[0]).Contains("<span class=\"sx-substitution\">##</span>");
 		await Assert.That(highlighted.Html[1]).IsEqualTo("&lt;b&gt;\n");
 	}

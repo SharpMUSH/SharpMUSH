@@ -42,6 +42,34 @@ public class SharpCodeLineTests
 	}
 
 	[Test]
+	public async Task EachParenthesisPairSharesItsDepth()
+	{
+		const string line = "> think add(1,mul(2,3))";
+		var parsed = SharpCodeLine.Parse(SyntaxOnlyParser.Instance, line);
+		var pairs = parsed.Brackets.Select(b => (parsed.Code[b.Offset], b.Depth)).ToList();
+
+		await Assert.That(pairs).IsEquivalentTo(new[] { ('(', 0), ('(', 1), (')', 1), (')', 0) });
+	}
+
+	[Test]
+	public async Task BracketsAndBracesShareTheDepthCount()
+	{
+		var parsed = SharpCodeLine.Parse(SyntaxOnlyParser.Instance, "&fn me=@pemit %#=[u(me/x,{a;b})]");
+		var pairs = parsed.Brackets.Select(b => (parsed.Code[b.Offset], b.Depth)).ToList();
+
+		await Assert.That(pairs).IsEquivalentTo(new[] { ('[', 0), ('(', 1), ('{', 2), ('}', 2), (')', 1), (']', 0) });
+	}
+
+	[Test]
+	public async Task HighlightSharp_GivesAPairOneDepthClass()
+	{
+		var html = HelpHtmlRenderer.HighlightSharp("> think add(1,2)", SyntaxOnlyParser.Instance);
+
+		await Assert.That(html).Contains("<span class=\"sx-depth-0\">(</span>");
+		await Assert.That(html).Contains("<span class=\"sx-depth-0\">)</span>");
+	}
+
+	[Test]
 	public async Task AttributeWithCommandPattern_ColoursThePatternAndEachAction()
 	{
 		var tokens = Tokens("&cmd me=$+foo *:@pemit %#=[u(me/fn,%0)];think hi");
