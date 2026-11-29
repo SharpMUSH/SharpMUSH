@@ -160,11 +160,12 @@ public class NotifyService(
 		}
 		else outgoing = await PrepareRecipient(raw, reference, sender, type);
 		if (!await CanReceiveHandle(handle, sender)) return;
+		var speaker = prompt ? null : await SpeakerAsync(sender, type, CommOutput.None);
 		var current = connections.Get(handle);
 		if (!Nullable.Equals(reference, current?.Ref)
 			|| !string.Equals(session, current?.Metadata.GetValueOrDefault("SessionId"), StringComparison.Ordinal)) return;
 		if (prompt) await PublishMarkupPrompt(handle, outgoing, session);
-		else await PublishMarkup(handle, outgoing, session, speaker: await SpeakerAsync(sender, type, CommOutput.None));
+		else await PublishMarkup(handle, outgoing, session, speaker: speaker);
 	}
 
 	private static bool IsEmpty(SharpMessage what)
@@ -523,11 +524,12 @@ public class NotifyService(
 
 		var outgoing = await PrepareRecipient(Prepare(what), who, sender, type);
 		var perceptions = new Dictionary<DBRef, bool> { [who] = true };
+		var speaker = await SpeakerAsync(sender, type, CommOutput.None);
 		await using var batch = OutputBatch.Begin();
 		await foreach (var conn in ConnectionsOf(who))
 		{
 			if (!excludeHandles.Contains(conn.Handle) && await CanReceiveBound(conn.Handle, who, sender, perceptions))
-				await PublishMarkup(conn.Handle, outgoing);
+				await PublishMarkup(conn.Handle, outgoing, speaker: speaker);
 		}
 	}
 

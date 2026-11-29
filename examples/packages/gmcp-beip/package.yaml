@@ -102,14 +102,14 @@ objects:
       # %0 a player: Beip.Stats, one pane.
       FUN`BEIP`STATS: |-
         json(object,u(me/FUN`BEIP`SETTING,PANE),json(object,values,fold(me/FUN`BEIP`STAT`ADD,iter(u(me/FUN`BEIP`STAT`NAMES),[num(%0)]|%i0|[dec(inum(0))]),json(object))))
-      # %0 a descriptor, %1 its player: the pane, when the client listed Beip.Stats. When the rows differ from those
-      # the connection was last sent, the pane they were in is emptied first.
+      # %0 a descriptor, %1 its player: the pane, when the client listed Beip.Stats and there are rows to show. When
+      # the rows differ from those the connection was last sent, the pane they were in is emptied first.
       FUN`BEIP`STAT`SEND: |-
-        if(gmcpsupports(%0,Beip.Stats),[if(comp(setr(beip_was,get(%1/BEIP`ROWS`%0)),setr(beip_rows,u(me/FUN`BEIP`STAT`ROWS))),[if(strlen(%q<beip_was>),oob(%0,Beip.Stats,json(object,after(%q<beip_was>,|),json(object,values,null))))][attrib_set(%1/BEIP`ROWS`%0,%q<beip_rows>)])][oob(%0,Beip.Stats,u(me/FUN`BEIP`STATS,%1))])
+        if(gmcpsupports(%0,Beip.Stats),[if(comp(setr(beip_was,get(%1/BEIP`ROWS`%0)),setr(beip_rows,if(words(u(me/FUN`BEIP`STAT`NAMES)),u(me/FUN`BEIP`STAT`ROWS)))),[if(strlen(%q<beip_was>),oob(%0,Beip.Stats,json(object,after(%q<beip_was>,|),json(object,values,null))))][if(strlen(%q<beip_rows>),attrib_set(%1/BEIP`ROWS`%0,%q<beip_rows>),attrib_set(%1/BEIP`ROWS`%0))])][if(strlen(%q<beip_rows>),oob(%0,Beip.Stats,u(me/FUN`BEIP`STATS,%1)))])
       # gmcp calls this whenever it sends Char: %0 where to send (a player or a descriptor), %1 the player, %2 which of
       # name, vitals and status.
       HOOK`GMCP`CHAR`BEIP: |-
-        if(cand(u(me/FUN`BEIP`SETTING,STATS),words(u(me/FUN`BEIP`STAT`NAMES)),cor(member(%2,vitals),member(%2,status))),null(iter(if(isint(%0),%0,ports(%1)),u(me/FUN`BEIP`STAT`SEND,%i0,%1))))
+        if(cand(u(me/FUN`BEIP`SETTING,STATS),cor(member(%2,vitals),member(%2,status))),null(iter(if(isint(%0),%0,ports(%1)),u(me/FUN`BEIP`STAT`SEND,%i0,%1))))
 
       # ── Dock ─────────────────────────────────────────────────────────────
       # %0 a descriptor: the page the dock-url setting names opened docked, when it names one.

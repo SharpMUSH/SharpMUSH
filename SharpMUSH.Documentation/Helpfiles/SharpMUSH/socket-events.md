@@ -35,4 +35,4 @@
 ## Editor
 
 - **socket\`editor** (*descriptor*, *action*, *player*)
-- Triggered when Mudlet's editor, opened on the descriptor with oob()'s IRE.Composer.Edit, closes. *<action>* is `saved` when the player pressed Save (the text came first, as socket\`gmcp's IRE.Composer.SetBuffer) or `cancelled` when they closed it without saving. *<player>* and %# are whoever is logged in on the descriptor. A handler that kept something while the editor was open lets it go here. See [oob editor].
+- Triggered when Mudlet's editor, opened on the descriptor with oob()'s IRE.Composer.Edit, closes. *<action>* is `saved` when the player pressed Save (the text came first, as socket\`gmcp's IRE.Composer.SetBuffer) or `cancelled` when they pressed Cancel. Closing the editor from its title bar sends the server nothing, so it raises no event: a handler that keeps something open also lets it go on player\`disconnect, or gives the player a way to. *<player>* and %# are whoever is logged in on the descriptor. A handler that kept something while the editor was open lets it go here. See [oob editor].

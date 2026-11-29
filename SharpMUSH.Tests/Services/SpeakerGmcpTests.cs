@@ -112,6 +112,17 @@ public class SpeakerGmcpTests
 	}
 
 	[Test]
+	public async Task ALineToAllButSomeCarriesItsSpeaker()
+	{
+		var (service, bus) = BuildService();
+		var speaker = new TestObjectFactory().CreatePlayer(7107, "Speaker");
+
+		await service.NotifyExcept(Listener, MString.Plain("Speaker says, \"Hi.\""), [], speaker, INotifyService.NotificationType.Say);
+
+		await Assert.That(Line(bus, Beip).LineGmcpJson).IsEqualTo($"\"{speaker.Object().DBRef}\"");
+	}
+
+	[Test]
 	public async Task AnOutputPrefixGoesOutBeforeTheSpeakersLine()
 	{
 		var (service, bus) = BuildService(beipMetadata: new() { ["OutputPrefix"] = "BEGIN", ["OutputSuffix"] = "END" });

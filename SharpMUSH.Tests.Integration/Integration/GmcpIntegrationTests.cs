@@ -969,6 +969,19 @@ public class GmcpIntegrationTests
 			var again = await watch.SentWhile(() => God($"&STATS`HP {beip.Number}=8"), beip.Handle);
 			await Assert.That(Frames(again[beip.Handle], "Beip.Stats").Count).IsEqualTo(1).Because("the same rows are not emptied again");
 
+			await God("+config gmcp/vitals=STATS`MAXHP");
+			var none = await watch.SentWhile(
+				() => Events.TriggerEventAsync(SharpEvents.PlayerConnect, beip.DbRef, beip.Number, "1", beip.Handle.ToString()).AsTask(),
+				beip.Handle);
+			var emptied = Frames(none[beip.Handle], "Beip.Stats");
+			await Assert.That(emptied.Count).IsEqualTo(1).Because("with no rows left, the pane is only emptied");
+			await Assert.That(emptied[0]!["Character"]!["values"]).IsNull();
+			await Assert.That(await Think($"lattr({beip.Number}/BEIP`ROWS`*)")).IsEmpty();
+			await God("+config gmcp/vitals=STATS`HP STATS`MAXHP");
+			await watch.SentWhile(
+				() => Events.TriggerEventAsync(SharpEvents.PlayerConnect, beip.DbRef, beip.Number, "1", beip.Handle.ToString()).AsTask(),
+				beip.Handle);
+
 			await Events.TriggerEventAsync(SharpEvents.PlayerDisconnect, beip.DbRef, beip.Number, "0", "0", "quit",
 				"127.0.0.1", beip.Handle.ToString(), "1", "0", "0/0/0");
 			await WebAppFactoryArg.QueueBarrierAsync();
@@ -994,6 +1007,7 @@ public class GmcpIntegrationTests
 		}
 		finally
 		{
+			await God("+config gmcp/vitals=HP MAXHP MP MAXMP");
 			await UninstallAsync("gmcp-beip");
 			await UninstallGmcpAsync();
 		}
@@ -1090,6 +1104,12 @@ public class GmcpIntegrationTests
 			await WebAppFactoryArg.QueueBarrierAsync();
 			await WebAppFactoryArg.QueueBarrierAsync();
 			await Assert.That(await Think($"strlen(get({writer.Number}/NOTES))")).IsEqualTo("0");
+
+			// +edit/cancel lets go of an editor closed from its title bar, which tells the game nothing.
+			await As(writer, "+edit me/notes");
+			await Assert.That(await As(writer, "+edit/cancel")).Contains($"{writer.Name}/NOTES is no longer open");
+			await Assert.That(await Think($"lattr({writer.Number}/MUDLET`EDIT`*)")).IsEmpty();
+			await Assert.That(await As(writer, "+edit/cancel")).Contains("Nothing is open in Mudlet's editor");
 
 			// A connection that closes takes what +edit had open on it.
 			await As(writer, "+edit me/notes");

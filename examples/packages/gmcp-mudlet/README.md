@@ -76,12 +76,13 @@ Turning it off is kept on the Mudlet Client object as `` DATA`GUI-OFF`<key> ``, 
 player's most recent connection whose client listed `IRE.Composer`. Saving there sends the text back
 (`IRE.Composer.SetBuffer`), and it is stored as written, never evaluated; an empty save stores an
 empty value. Closing without saving changes nothing. One attribute is open at a time on a connection: a
-second `+edit` there names the one still open.
+second `+edit` there names the one still open. Closing the editor from its title bar tells the game
+nothing, so `+edit/cancel` lets the attribute go.
 
 Every read and write is `objeval()` as the player, so `+edit` opens only what they could read with `get()`
 and saves only what they could set; a refused save says why. What is open is kept on the player as
 `` MUDLET`EDIT`<descriptor> ``, a tree only wizards write. A save clears it, and so do the editor closing
-without saving (`` SOCKET`EDITOR ``) and the connection closing.
+without saving (`` SOCKET`EDITOR ``), `+edit/cancel` and the connection closing.
 
 ## Objects and events
 

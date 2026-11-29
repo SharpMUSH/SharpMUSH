@@ -314,7 +314,12 @@ objects:
 
         +edit reads and writes as you, so it opens only what you could read with `get()` and saves only what you could set with `&`. A save you may not make is refused with the reason. Saving an empty text leaves the attribute empty. Closing the editor without saving changes nothing.
 
-        One attribute is open at a time on a connection. While one is, `+edit` there says which: save it or close it first.
+        One attribute is open at a time on a connection. While one is, `+edit` there says which: save it or close it first. Closing Mudlet's editor from its title bar tells the game nothing, so the attribute stays open; `+edit/cancel` lets it go.
+
+        ```
+        > +edit/cancel
+        Edit: Wren/NOTES is no longer open. A save from that editor now changes nothing.
+        ```
 
         It works from a Mudlet connection; Mudlet tells the game it has the editor when it connects.
       LOCK`GUI`SETUP: |-
@@ -345,6 +350,10 @@ objects:
       # Every read and write is objeval() as the player, so +edit reaches only what they could reach by typing.
       CMD`EDIT: |-
         $+edit */*:@include %!/INC`EDIT`OPEN=%0,%1
+      # +edit/cancel: lets go of what +edit opened on the player's Mudlet connection, for an editor closed from its
+      # title bar, which tells the game nothing.
+      CMD`EDIT`CANCEL: |-
+        $+edit/cancel:@assert setr(edit_descriptor,u(%!/FUN`EDIT`DESCRIPTOR,%#))=@pemit %#=notice(Edit,None of your connections has Mudlet's editor. +edit works from Mudlet.,warn);@assert strlen(setr(edit_open,get(%#/MUDLET`EDIT`%q<edit_descriptor>)))=@pemit %#=notice(Edit,Nothing is open in Mudlet's editor.,warn);think null(attrib_set(%#/MUDLET`EDIT`%q<edit_descriptor>));@pemit %#=notice(Edit,[name(before(%q<edit_open>,/))]/[after(%q<edit_open>,/)] is no longer open. A save from that editor now changes nothing.,ok)
       CMD`EDIT`BARE: |-
         $+edit:@pemit %#=u(%!/FUN`EDIT`USAGE)
       CMD`EDIT`NOSLASH: |-
