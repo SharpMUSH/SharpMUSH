@@ -98,7 +98,7 @@ internal static class DebugTraceText
 		SemanticTokenType.Function => ThemeRole.Primary,
 		SemanticTokenType.UserFunction => ThemeRole.Tertiary,
 		SemanticTokenType.Command or SemanticTokenType.Keyword => ThemeRole.Secondary,
-		SemanticTokenType.Substitution or SemanticTokenType.Register => ThemeRole.Info,
+		SemanticTokenType.Substitution or SemanticTokenType.Register => ThemeRole.Green,
 		SemanticTokenType.ObjectReference => ThemeRole.Link,
 		SemanticTokenType.EscapeSequence => ThemeRole.Warning,
 		SemanticTokenType.Comment or SemanticTokenType.Operator or SemanticTokenType.AnsiCode => ThemeRole.Muted,

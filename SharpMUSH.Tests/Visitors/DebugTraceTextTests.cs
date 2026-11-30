@@ -53,7 +53,7 @@ public class DebugTraceTextTests
 
 		await Assert.That(html).Contains("tone-muted\" color=\"8\">#17!</span>");
 		await Assert.That(html).Contains("tone-primary\" color=\"12\">add</span>");
-		await Assert.That(html).Contains("tone-info\" color=\"14\">%0</span>");
+		await Assert.That(html).Contains("tone-green\" color=\"10\">%0</span>");
 		await Assert.That(html).Contains("tone-muted\" color=\"8\"> =&gt;</span>");
 	}
 
