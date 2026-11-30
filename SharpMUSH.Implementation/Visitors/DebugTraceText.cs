@@ -64,15 +64,13 @@ internal static class DebugTraceText
 
 		var roles = new ThemeRole?[code.Length];
 		var bold = new bool[code.Length];
-		foreach (var token in line.Tokens)
+		foreach (var (token, role) in line.Tokens.Select(token => (token, RoleOf(token.TokenType))).Where(pair => pair.Item2 is not null))
 		{
-			if (RoleOf(token.TokenType) is not { } role) continue;
 			var end = Math.Min(token.Range.End.Character, code.Length);
 			for (var at = Math.Max(token.Range.Start.Character, 0); at < end; at++) roles[at] = role;
 		}
-		foreach (var bracket in line.Brackets)
+		foreach (var bracket in line.Brackets.Where(bracket => bracket.Offset >= 0 && bracket.Offset < code.Length))
 		{
-			if (bracket.Offset < 0 || bracket.Offset >= code.Length) continue;
 			roles[bracket.Offset] = BracketDepthRoles[Math.Max(bracket.Depth, 0) % BracketDepthRoles.Length];
 			bold[bracket.Offset] = true;
 		}

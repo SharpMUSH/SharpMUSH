@@ -9,6 +9,11 @@
       "id": "debugging-example",
       "heading": "Debugging example",
       "lookup": "debug debugging example"
+    },
+    {
+      "id": "colours",
+      "heading": "Colours",
+      "lookup": "debug colours"
     }
   ],
   "redirects": {
@@ -28,9 +33,7 @@ The DEBUG flag is used for debugging MUSHcode. When an object is set DEBUG, all 
 #dbref! <string to evaluate> => <evaluated string>
 ```
 
-A client that shows colour gets these lines in the reader's theme colours: the `#dbref!` marker, `:` and `=>` dimmed, function names, commands and substitutions coloured as in a code example, each matching pair of brackets in the colour of its depth, and the result in bold, or in the error colour when it is an error. The text is the same with or without colour.
-
-Because the parser does recursive evaluations, you will see successive messages evaluating specific parts of an expression. This enables you to pinpoint exactly which evaluation is going wrong.
+Because the parser does recursive evaluations, you will see successive messages evaluating specific parts of an expression. This enables you to pinpoint exactly which evaluation is going wrong. For the colours these lines come in, see [debug colours].
 
 Objects run under this flag are computationally expensive, and can generate large amounts of spam, so this flag should only be set when needed, and cleared afterwards.
 
@@ -63,3 +66,14 @@ String This is my test string has 22 letters and 5 words.
 
 Test says, "String This is my test string has 22 letters and 5 words."
 ```
+
+## Colours
+
+A client that shows colour gets DEBUG and VERBOSE lines in the reader's theme colours:
+
+- the `#dbref!` or `#dbref]` marker, `:` and `=>` dimmed
+- function names, commands and substitutions coloured as in a code example
+- each matching pair of brackets in the colour of its depth, in bold
+- the result in bold, or in the error colour when it is an error
+
+The text is the same with or without colour.
