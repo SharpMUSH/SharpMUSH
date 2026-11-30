@@ -1,14 +1,14 @@
 format: "1.25"
 package: autoset
 title: "Roles on game events"
-version: 1.2.1
+version: 1.2.2
 authors: [SharpMUSH]
 description: "Gives characters roles, and takes roles away, when something happens to them: when they are created, log in for the first time or every time, are linked to an account, or gain or lose a role, such as approved. The game keeps its rules as a table; +autoset lists them and runs one on a character now."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [autoset, roles, approval, new players, automation]
 category: Characters
-requires_server: ">=1.0"
+requires_server: ">1.1.1"
 
 # Depends on nothing. The events it hears come from the engine: PLAYER`CREATE, PLAYER`CONNECT and PLAYER`LINK, and
 # ROLE`ASSIGN / ROLE`UNASSIGN, which every role change raises (an approval through an application, @role/assign, the

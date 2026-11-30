@@ -1,14 +1,14 @@
 format: "1.25"
 package: scene-safety
 title: "Scene safety tools"
-version: 1.7.1
+version: 1.7.2
 authors: [SharpMUSH]
 description: "Scene safety: a content warning detail on scenes, told to whoever joins; lines and veils kept on your account, never shown to anyone, a scene owner's anonymous count of where they touch the scene's content warnings, and +safety/pause or /skip, which reaches only the scene's owner."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [scene, safety, consent, content-warning, rp]
 category: Scenes
-requires_server: ">=0.1"
+requires_server: ">1.1.1"
 
 # The summary and the signal call the Scene plugin's scene functions and @scene/notice, so it installs only
 # while the plugin runs.
