@@ -1,4 +1,9 @@
 name: Update agent
+
+# Tests the update agent on every change to it, and publishes sharpmush/sharpmush-update-agent under
+# the same tags as the other SharpMUSH images: :dev from main, and for a release vX.Y.Z the tags
+# release_images.py gives it (:X.Y.Z, plus :X.Y, :X and :latest while it is the newest under each).
+# A manual run on main with `release` set publishes that release's agent again, built from its tag.
 on:
   pull_request:
     paths:
@@ -9,20 +14,144 @@ on:
     paths:
       - 'deploy/update-agent/**'
       - '.github/workflows/update-agent.yml'
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Version of a published release (such as 1.1.2) to publish the agent for; empty publishes main as :dev
+        type: string
+        default: ''
 permissions:
   contents: read
 jobs:
+  source:
+    if: github.event_name != 'release' || startsWith(github.event.release.tag_name, 'v')
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ref.outputs.version }}
+    steps:
+      - name: Choose the source
+        id: ref
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_INPUT: ${{ inputs.release }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == release ]]; then
+            version=${RELEASE_TAG#v}
+          elif [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && -n "$RELEASE_INPUT" ]]; then
+            version=${RELEASE_INPUT#v}
+          else
+            exit 0
+          fi
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::'$version' is not a release version like 1.2.3 or 1.2.3-rc.1."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
   test:
+    needs: [source]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      # A release's agent comes from its own tag, read from this repository; otherwise this commit.
+      - name: Check out the agent's source
+        env:
+          VERSION: ${{ needs.source.outputs.version }}
+        run: |
+          if [[ -n "$VERSION" ]]; then
+            git fetch --depth=1 origin "refs/tags/v$VERSION:refs/tags/v$VERSION"
+            git worktree add --detach source "v$VERSION"
+          else
+            git worktree add --detach source HEAD
+          fi
       - name: Unit tests
-        working-directory: deploy/update-agent
+        working-directory: source/deploy/update-agent
         run: python3 -m unittest test_agent -v
-      # The image install.sh builds on every one-click box: its packages must still exist.
       - name: Build the image
         run: |
-          docker build -t sharpmush-update-agent:ci deploy/update-agent
+          docker build -t sharpmush-update-agent:ci source/deploy/update-agent
           docker run --rm --entrypoint sh sharpmush-update-agent:ci -c 'docker --version && docker compose version && python3 -c "import ast,sys; ast.parse(open(\"/opt/update-agent/agent.py\").read())"'
+
+  publish:
+    needs: [source, test]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    # One publication at a time, so the moving tags end on the newest.
+    concurrency:
+      group: update-agent-publish
+      cancel-in-progress: false
+    steps:
+      # The workflow's own checkout holds release_images.py; the agent is built from source/.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      # A release's agent comes from its own tag, read from this repository; otherwise this commit.
+      - name: Check out the agent's source
+        env:
+          VERSION: ${{ needs.source.outputs.version }}
+        run: |
+          if [[ -n "$VERSION" ]]; then
+            git fetch --depth=1 origin "refs/tags/v$VERSION:refs/tags/v$VERSION"
+            git worktree add --detach source "v$VERSION"
+          else
+            git worktree add --detach source HEAD
+          fi
+
+      - name: Choose the tags
+        id: meta
+        env:
+          VERSION: ${{ needs.source.outputs.version }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          if [[ -z "$VERSION" ]]; then
+            {
+              echo "version=dev"
+              echo "updateagent<<EOF"
+              echo "sharpmush/sharpmush-update-agent:dev"
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
+          else
+            python3 .github/scripts/release_images.py tags "$VERSION"
+          fi
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v4
+        with:
+          platforms: arm64
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to DockerHub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push the update agent
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7
+        with:
+          context: source/deploy/update-agent
+          platforms: linux/amd64,linux/arm64
+          push: true
+          pull: true
+          tags: ${{ steps.meta.outputs.updateagent }}
+          labels: |
+            org.opencontainers.image.title=SharpMUSH update agent
+            org.opencontainers.image.description=Carries out the updates an administrator asks for in the SharpMUSH portal
+            org.opencontainers.image.version=${{ steps.meta.outputs.version }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+
+      - name: Summary
+        env:
+          TAGS: ${{ steps.meta.outputs.updateagent }}
+        run: |
+          {
+            echo "## Update agent published"
+            echo ""
+            for tag in $TAGS; do echo "- \`$tag\`"; done
+          } >> "$GITHUB_STEP_SUMMARY"
