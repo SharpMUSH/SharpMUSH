@@ -1,14 +1,14 @@
 format: "1.25"
 package: notifications
 title: "Push notifications"
-version: 1.3.3
+version: 1.3.4
 authors: [SharpMUSH]
 description: "Notifications: a page or @mail sends a push notification to the player's phone or browser while they are away, as each player chooses with +notify."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [notifications, push, page, mail, portal]
 category: Community
-requires_server: ">1.1.1"
+requires_server: ">=1.1.2"
 
 # Its portal routes are children of http-handler's GET and POST verbs. notifications-help puts its topics into +help.
 depends:

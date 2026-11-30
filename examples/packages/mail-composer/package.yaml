@@ -1,13 +1,13 @@
 format: "1.25"
 package: mail-composer
 title: "Mail composer"
-version: 1.0.2
+version: 1.0.3
 authors: [SharpMUSH]
 description: "+compose: write a mail message a line at a time from any client, prompted for who it is to and the subject, with commands to proofread, edit a line, and send or stop."
 license: MIT
 keywords: [mail, compose, input, telnet]
 category: Essentials
-requires_server: ">1.1.1"
+requires_server: ">=1.1.2"
 
 # The command the package adds, hooked with /override/inline/localize/clearregs to an attribute on its object, so
 # what a player types is evaluated as that player, as a built-in command's is. The server adds it again on every start.

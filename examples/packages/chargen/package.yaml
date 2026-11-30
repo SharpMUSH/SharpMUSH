@@ -1,14 +1,14 @@
 format: "1.25"
 package: chargen
 title: "Character applications"
-version: 2.11.2
+version: 2.11.3
 authors: [SharpMUSH]
 description: "Character applications: +app keeps a character's application as a draft until it is submitted, staff comment on each section and return it or approve it, every submission is kept so a reviewer sees what changed, applicants see their place in the queue and the typical wait, and an optional cap on active characters keeps a waitlist. The routes chargen-app shows in the portal."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [chargen, applications, approval, review, waitlist]
 category: Characters
-requires_server: ">1.1.1"
+requires_server: ">=1.1.2"
 
 # http-handler owns the GET/POST verb routers the portal routes hang off. chargen-help and chargen-config put the
 # topics into +help and the settings into +config.

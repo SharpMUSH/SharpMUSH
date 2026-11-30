@@ -1,14 +1,14 @@
 format: "1.25"
 package: casefiles
 title: "Case files"
-version: 1.1.2
+version: 1.1.3
 authors: [SharpMUSH]
 description: "+casefile: a private wiki page per plot, in the Case Files category. Its lead lets characters and roles in as readers, contributors or leads, and contributors post developments to it."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [wiki, plot, casefile, private, roleplay]
 category: Roleplay
-requires_server: ">1.1.1"
+requires_server: ">=1.1.2"
 
 
 # The commands the package adds, each hooked with /override/inline/localize/clearregs to an attribute on its

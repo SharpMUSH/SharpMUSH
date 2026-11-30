@@ -1,14 +1,14 @@
 format: "1.25"
 package: gmcp-mudlet
 title: "GMCP for Mudlet"
-version: 1.2.2
+version: 1.2.3
 authors: [SharpMUSH]
 description: "A gmcp add-on for Mudlet: offers Mudlet an interface and the game's map over GMCP (Client.GUI and Client.Map), answers its Discord rich presence (External.Discord.Info and Status), gives players +gui on and +gui off, and +edit, which opens an attribute in Mudlet's own editor."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [gmcp, mudlet, gui, discord, editor]
 category: MUD clients
-requires_server: ">1.1.1"
+requires_server: ">=1.1.2"
 
 # An add-on to gmcp, which sends the standard modules every MUD client reads (Room, Comm, Char.Items, Char).
 # This package adds only what is Mudlet's own, so a game whose players use other clients leaves it out.

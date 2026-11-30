@@ -1,14 +1,14 @@
 format: "1.25"
 package: discord-channels
 title: "Discord channel bridge"
-version: 1.4.5
+version: 1.4.6
 authors: [SharpMUSH]
 description: "Joins a game channel to a Discord channel, both ways: what is said on the game channel is posted in Discord, and what Discord members post comes back onto the game channel. +discord/channel joins one and links the Discord channel when it is not linked yet, +discord/channels lists them, and +discord/channel/unrestricted lets members without a game account speak there."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [discord, chat, channels, bridge, feed]
 category: Community
-requires_server: ">1.1.1"
+requires_server: ">=1.1.2"
 
 # Neither side knows about the other. The discord package's feed kind carries a Discord channel's lines (the
 # feed discord/<channel id>), and the Discord plugin posts them; the game's channels carry their own. This
