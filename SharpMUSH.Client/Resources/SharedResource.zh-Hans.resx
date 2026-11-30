@@ -10378,15 +10378,11 @@
     <comment>MT</comment>
   </data>
   <data name="PkgDebugDescription" xml:space="preserve">
-    <value>为 {0} 的对象开启调试输出，运行出错的命令，查看它们做了什么。之后一切都会恢复原样。</value>
+    <value>运行一条命令，并读取它所触及的、你控制的每个对象的调试输出，包括 {0} 的对象。不会更改任何标志。</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugStep1" xml:space="preserve">
     <value>要捕获的内容</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugKindDebug" xml:space="preserve">
-    <value>每个表达式及其结果（DEBUG）</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugKindVerbose" xml:space="preserve">
@@ -10397,16 +10393,8 @@
     <value>它听到的内容（仅限物品）</value>
     <comment>MT</comment>
   </data>
-  <data name="PkgDebugNoObjects" xml:space="preserve">
-    <value>此软件包没有对象。</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugInUse" xml:space="preserve">
-    <value>在 {0} 的捕获中</value>
-    <comment>MT</comment>
-  </data>
   <data name="PkgDebugRunHint" xml:space="preserve">
-    <value>输出发送给你正在扮演的角色。命令的输出停止后，每个标志和属性都会恢复原样。离开此页面或服务器重启也会恢复它们。</value>
+    <value>它在门户的后台终端中运行，因此你的游戏终端中不会显示任何内容。命令排入队列的所有内容运行完毕后，输出即完整。</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugCommand" xml:space="preserve">
@@ -10417,24 +10405,24 @@
     <value>运行</value>
     <comment>MT</comment>
   </data>
+  <data name="PkgDebugStop" xml:space="preserve">
+    <value>停止</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugNoCharacter" xml:space="preserve">
+    <value>请先选择一个要扮演的角色。命令以该角色身份运行。</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugInGame" xml:space="preserve">
+    <value>要在游戏中执行相同操作，请输入：</value>
+    <comment>MT</comment>
+  </data>
   <data name="PkgDebugStep3" xml:space="preserve">
     <value>输出</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugLineCount" xml:space="preserve">
     <value>行数：{0}</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugAllBack" xml:space="preserve">
-    <value>一切已恢复原样：{0}</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugNotBack" xml:space="preserve">
-    <value>部分内容未能恢复：</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugTruncated" xml:space="preserve">
-    <value>捕获已达到大小上限，后面的行缺失。</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugNothing" xml:space="preserve">

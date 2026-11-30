@@ -123,6 +123,8 @@ public partial class Commands : ILibraryProvider<CommandDefinition>, IConfigured
 
 	private IPipeOutputCapture PipeOutputCapture { get; }
 
+	private DebugTraces DebugTraces { get; }
+
 	private Implementation.Services.IOutOfBandDelivery OutOfBand { get; }
 
 	private LibraryService<string, CommandDefinition> CommandLibrary { get; }
@@ -200,8 +202,10 @@ public partial class Commands : ILibraryProvider<CommandDefinition>, IConfigured
 		ILoginFailureTracker loginFailures,
 		IPipeOutputCapture pipeOutputCapture,
 		Lazy<ICommandPermission> commandPermission,
-		Implementation.Services.IOutOfBandDelivery outOfBand)
+		Implementation.Services.IOutOfBandDelivery outOfBand,
+		DebugTraces debugTraces)
 	{
+		DebugTraces = debugTraces;
 		Mediator = mediator;
 		OutOfBand = outOfBand;
 		RelationshipCycles = relationshipCycles;

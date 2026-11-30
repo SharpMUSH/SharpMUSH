@@ -10378,15 +10378,11 @@
     <comment>MT</comment>
   </data>
   <data name="PkgDebugDescription" xml:space="preserve">
-    <value>Uključi izlaz za otklanjanje pogrešaka za objekte paketa {0}, pokreni naredbu koja ne radi i pročitaj što su učinili. Nakon toga sve se vraća.</value>
+    <value>Pokrenite naredbu i pročitajte izlaz za otklanjanje pogrešaka svakog objekta koji kontrolirate i do kojeg ona dođe, uključujući objekte paketa {0}. Nijedna zastavica se ne mijenja.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugStep1" xml:space="preserve">
     <value>Što zabilježiti</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugKindDebug" xml:space="preserve">
-    <value>Svaki izraz i njegov rezultat (DEBUG)</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugKindVerbose" xml:space="preserve">
@@ -10397,16 +10393,8 @@
     <value>Što čuje (samo stvari)</value>
     <comment>MT</comment>
   </data>
-  <data name="PkgDebugNoObjects" xml:space="preserve">
-    <value>Ovaj paket nema objekata.</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugInUse" xml:space="preserve">
-    <value>U snimanju korisnika {0}</value>
-    <comment>MT</comment>
-  </data>
   <data name="PkgDebugRunHint" xml:space="preserve">
-    <value>Izlaz ide liku kojeg igrate. Kad izlaz naredbe stane, svaka zastavica i atribut vraćaju se. Napuštanje stranice ili ponovno pokretanje poslužitelja također ih vraća.</value>
+    <value>Pokreće se u pozadinskom terminalu portala, pa se ništa ne prikazuje u vašem terminalu za igru. Izlaz je potpun kada se izvrši sve što je naredba stavila u red.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugCommand" xml:space="preserve">
@@ -10417,24 +10405,24 @@
     <value>Pokreni</value>
     <comment>MT</comment>
   </data>
+  <data name="PkgDebugStop" xml:space="preserve">
+    <value>Zaustavi</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugNoCharacter" xml:space="preserve">
+    <value>Najprije odaberite lik za igranje. Naredba se izvršava kao taj lik.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugInGame" xml:space="preserve">
+    <value>Da biste isto učinili u igri, upišite:</value>
+    <comment>MT</comment>
+  </data>
   <data name="PkgDebugStep3" xml:space="preserve">
     <value>Izlaz</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugLineCount" xml:space="preserve">
     <value>Redaka: {0}</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugAllBack" xml:space="preserve">
-    <value>Sve je kao prije: {0}</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugNotBack" xml:space="preserve">
-    <value>Neke stvari nije bilo moguće vratiti:</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugTruncated" xml:space="preserve">
-    <value>Snimanje je doseglo ograničenje veličine pa nedostaju kasniji redci.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugNothing" xml:space="preserve">

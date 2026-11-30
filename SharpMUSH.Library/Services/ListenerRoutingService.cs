@@ -124,6 +124,8 @@ public class ListenerRoutingService(
 		if (context.Relay != NotificationRelay.NoRelay || context.PuppetOk || IsPrivate(type))
 			await ProcessPuppetRelayAsync(listener, flags ?? await listener.ReadFlagsAsync(), matchingText, actualSender, type);
 
+		await ProcessTraceRelayAsync(listener, flags ?? await listener.ReadFlagsAsync(), matchingText);
+
 		// notify.c:1549-1554: inside the same listening branch as @listen, an AUDIBLE object passes on
 		// what it heard to its @forwardlist.
 		if ((context.Relay != NotificationRelay.NoRelay || context.PuppetOk)
@@ -341,6 +343,21 @@ public class ListenerRoutingService(
 				Dialect = SoftcodeDialects.Of(match.Attribute)
 			}, ExecutionBudget.CurrentToken);
 		}
+	}
+
+	/// <summary>
+	/// <c>dbg/puppet</c>: what an object the trace's watcher controls hears while the traced work runs goes to the
+	/// watcher, as "Name> " and the line, the way a puppet's does. A PUPPET the watcher owns relays it already.
+	/// </summary>
+	private async ValueTask ProcessTraceRelayAsync(AnySharpObject listener, ObjectFlagSet flags, MString heard)
+	{
+		if (DebugTrace.Current is not { Puppet: true, Active: true } trace || listener.IsPlayer || trace.IsWatcher(listener)
+			|| !await trace.ShowsAsync(permissionService, listener))
+			return;
+		if (flags.Has("PUPPET")
+			&& trace.IsWatcher(await listener.Object().Owner.WithCancellation(ExecutionBudget.CurrentToken)))
+			return;
+		await notifier.Value.Notify(trace.Watcher, MString.Concat(MString.Plain($"{listener.Object().Name}> "), heard), listener);
 	}
 
 	private async ValueTask ProcessPuppetRelayAsync(

@@ -176,10 +176,12 @@ internal sealed class CommandInvocationPipeline(EvaluationServices services)
 		var outputBefore = commandText?.Output;
 		try
 		{
-			if (run.Executor is AnySharpObject verboseExecutor && await verboseExecutor.HasFlag("VERBOSE"))
+			if (run.Executor is AnySharpObject verboseExecutor
+				&& (await verboseExecutor.HasFlag("VERBOSE")
+					|| DebugTrace.Current is { Verbose: true } && await services.Diagnostics.TraceShowing(verboseExecutor) is not null))
 			{
 				var verboseOutput = $"#{verboseExecutor.Object().DBRef.Number}] {run.CommandWithSwitches.ToPlainText()}";
-				await services.Diagnostics.SendDebugOrVerboseOutput(visitor.Parser, verboseExecutor, verboseOutput);
+				await services.Diagnostics.SendDebugOrVerboseOutput(visitor.Parser, verboseExecutor, verboseOutput, "VERBOSE");
 			}
 
 			// Track command history for @retry support (shared mutable reference, persists across With() copies).

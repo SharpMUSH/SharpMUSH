@@ -10378,15 +10378,11 @@
     <comment>MT</comment>
   </data>
   <data name="PkgDebugDescription" xml:space="preserve">
-    <value>Activa la salida de depuración de los objetos de {0}, ejecuta el comando que falla y lee lo que hicieron. Después todo se restablece.</value>
+    <value>Ejecuta un comando y lee la salida de depuración de cada objeto que controlas al que llega, incluidos los objetos de {0}. No se cambia ninguna bandera.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugStep1" xml:space="preserve">
     <value>Qué capturar</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugKindDebug" xml:space="preserve">
-    <value>Cada expresión y su resultado (DEBUG)</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugKindVerbose" xml:space="preserve">
@@ -10397,16 +10393,8 @@
     <value>Lo que oye (solo cosas)</value>
     <comment>MT</comment>
   </data>
-  <data name="PkgDebugNoObjects" xml:space="preserve">
-    <value>Este paquete no tiene objetos.</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugInUse" xml:space="preserve">
-    <value>En la captura de {0}</value>
-    <comment>MT</comment>
-  </data>
   <data name="PkgDebugRunHint" xml:space="preserve">
-    <value>La salida va al personaje que juegas. Cuando la salida del comando se detiene, cada flag y atributo vuelve a como estaba. Salir de esta página o reiniciar el servidor también los restaura.</value>
+    <value>Se ejecuta en el terminal en segundo plano del portal, así que no aparece nada en tu terminal de juego. La salida está completa cuando se ha ejecutado todo lo que el comando puso en cola.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugCommand" xml:space="preserve">
@@ -10417,24 +10405,24 @@
     <value>Ejecutar</value>
     <comment>MT</comment>
   </data>
+  <data name="PkgDebugStop" xml:space="preserve">
+    <value>Detener</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugNoCharacter" xml:space="preserve">
+    <value>Elige primero un personaje para jugar. El comando se ejecuta como ese personaje.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugInGame" xml:space="preserve">
+    <value>Para hacer lo mismo en el juego, escribe:</value>
+    <comment>MT</comment>
+  </data>
   <data name="PkgDebugStep3" xml:space="preserve">
     <value>Salida</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugLineCount" xml:space="preserve">
     <value>Líneas: {0}</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugAllBack" xml:space="preserve">
-    <value>Todo volvió a como estaba: {0}</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugNotBack" xml:space="preserve">
-    <value>Algunas cosas no se pudieron restablecer:</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugTruncated" xml:space="preserve">
-    <value>La captura alcanzó su límite de tamaño; faltan las líneas posteriores.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugNothing" xml:space="preserve">

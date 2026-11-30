@@ -10378,15 +10378,11 @@
     <comment>MT</comment>
   </data>
   <data name="PkgDebugDescription" xml:space="preserve">
-    <value>Slå på felsökningsutdata för {0}s objekt, kör kommandot som misslyckas och läs vad de gjorde. Efteråt återställs allt.</value>
+    <value>Kör ett kommando och läs felsökningsutdata från varje objekt du kontrollerar som det når, inklusive objekten i {0}. Inga flaggor ändras.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugStep1" xml:space="preserve">
     <value>Vad som ska fångas</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugKindDebug" xml:space="preserve">
-    <value>Varje uttryck och dess resultat (DEBUG)</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugKindVerbose" xml:space="preserve">
@@ -10397,16 +10393,8 @@
     <value>Vad den hör (bara saker)</value>
     <comment>MT</comment>
   </data>
-  <data name="PkgDebugNoObjects" xml:space="preserve">
-    <value>Det här paketet har inga objekt.</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugInUse" xml:space="preserve">
-    <value>I {0}s inspelning</value>
-    <comment>MT</comment>
-  </data>
   <data name="PkgDebugRunHint" xml:space="preserve">
-    <value>Utdatan går till karaktären du spelar. När kommandots utdata slutar återställs varje flagga och attribut. Att lämna sidan eller en omstart av servern återställer dem också.</value>
+    <value>Det körs i portalens bakgrundsterminal, så inget visas i din spelterminal. Utdata är komplett när allt som kommandot lade i kö har körts.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugCommand" xml:space="preserve">
@@ -10417,24 +10405,24 @@
     <value>Kör</value>
     <comment>MT</comment>
   </data>
+  <data name="PkgDebugStop" xml:space="preserve">
+    <value>Stoppa</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugNoCharacter" xml:space="preserve">
+    <value>Välj först en karaktär att spela. Kommandot körs som den karaktären.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugInGame" xml:space="preserve">
+    <value>För att göra samma sak i spelet, skriv:</value>
+    <comment>MT</comment>
+  </data>
   <data name="PkgDebugStep3" xml:space="preserve">
     <value>Utdata</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugLineCount" xml:space="preserve">
     <value>Rader: {0}</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugAllBack" xml:space="preserve">
-    <value>Allt är som förut: {0}</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugNotBack" xml:space="preserve">
-    <value>Vissa saker kunde inte återställas:</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugTruncated" xml:space="preserve">
-    <value>Inspelningen nådde sin storleksgräns, så senare rader saknas.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugNothing" xml:space="preserve">

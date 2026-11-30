@@ -10378,15 +10378,11 @@
     <comment>MT</comment>
   </data>
   <data name="PkgDebugDescription" xml:space="preserve">
-    <value>Włącz wyjście debugowania dla obiektów {0}, uruchom polecenie, które zawodzi, i przeczytaj, co zrobiły. Potem wszystko wraca do poprzedniego stanu.</value>
+    <value>Uruchom polecenie i przeczytaj dane debugowania każdego kontrolowanego przez ciebie obiektu, do którego ono dotrze, w tym obiektów {0}. Żadne flagi nie są zmieniane.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugStep1" xml:space="preserve">
     <value>Co przechwycić</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugKindDebug" xml:space="preserve">
-    <value>Każde wyrażenie i jego wynik (DEBUG)</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugKindVerbose" xml:space="preserve">
@@ -10397,16 +10393,8 @@
     <value>To, co słyszy (tylko przedmioty)</value>
     <comment>MT</comment>
   </data>
-  <data name="PkgDebugNoObjects" xml:space="preserve">
-    <value>Ten pakiet nie ma obiektów.</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugInUse" xml:space="preserve">
-    <value>W przechwytywaniu {0}</value>
-    <comment>MT</comment>
-  </data>
   <data name="PkgDebugRunHint" xml:space="preserve">
-    <value>Wyjście trafia do postaci, którą grasz. Gdy wyjście polecenia ustanie, każda flaga i atrybut wracają do poprzedniego stanu. Opuszczenie strony lub restart serwera też je przywraca.</value>
+    <value>Działa w terminalu w tle portalu, więc nic nie pojawia się w twoim terminalu gry. Wynik jest pełny, gdy wykona się wszystko, co polecenie dodało do kolejki.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugCommand" xml:space="preserve">
@@ -10417,24 +10405,24 @@
     <value>Uruchom</value>
     <comment>MT</comment>
   </data>
+  <data name="PkgDebugStop" xml:space="preserve">
+    <value>Zatrzymaj</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugNoCharacter" xml:space="preserve">
+    <value>Najpierw wybierz postać do gry. Polecenie działa jako ta postać.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugInGame" xml:space="preserve">
+    <value>Aby zrobić to samo w grze, wpisz:</value>
+    <comment>MT</comment>
+  </data>
   <data name="PkgDebugStep3" xml:space="preserve">
     <value>Wyjście</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugLineCount" xml:space="preserve">
     <value>Wiersze: {0}</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugAllBack" xml:space="preserve">
-    <value>Wszystko jest jak wcześniej: {0}</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugNotBack" xml:space="preserve">
-    <value>Niektórych rzeczy nie udało się przywrócić:</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugTruncated" xml:space="preserve">
-    <value>Przechwytywanie osiągnęło limit rozmiaru, więc brakuje późniejszych wierszy.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugNothing" xml:space="preserve">

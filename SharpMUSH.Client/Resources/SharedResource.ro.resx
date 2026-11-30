@@ -10378,15 +10378,11 @@
     <comment>MT</comment>
   </data>
   <data name="PkgDebugDescription" xml:space="preserve">
-    <value>Pornește ieșirea de depanare pentru obiectele lui {0}, rulează comanda care eșuează și citește ce au făcut. Apoi totul este pus la loc.</value>
+    <value>Rulează o comandă și citește ieșirea de depanare a fiecărui obiect pe care îl controlezi și la care ajunge, inclusiv obiectele lui {0}. Niciun indicator nu este schimbat.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugStep1" xml:space="preserve">
     <value>Ce se capturează</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugKindDebug" xml:space="preserve">
-    <value>Fiecare expresie și rezultatul ei (DEBUG)</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugKindVerbose" xml:space="preserve">
@@ -10397,16 +10393,8 @@
     <value>Ce aude (doar lucruri)</value>
     <comment>MT</comment>
   </data>
-  <data name="PkgDebugNoObjects" xml:space="preserve">
-    <value>Acest pachet nu are obiecte.</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugInUse" xml:space="preserve">
-    <value>În captura lui {0}</value>
-    <comment>MT</comment>
-  </data>
   <data name="PkgDebugRunHint" xml:space="preserve">
-    <value>Ieșirea merge la personajul pe care îl joci. Când ieșirea comenzii se oprește, fiecare flag și atribut revine. Părăsirea paginii sau o repornire a serverului le readuce și ea.</value>
+    <value>Rulează în terminalul de fundal al portalului, așa că nimic nu apare în terminalul tău de joc. Ieșirea este completă după ce a rulat tot ce a pus comanda în coadă.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugCommand" xml:space="preserve">
@@ -10417,24 +10405,24 @@
     <value>Rulează</value>
     <comment>MT</comment>
   </data>
+  <data name="PkgDebugStop" xml:space="preserve">
+    <value>Oprește</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugNoCharacter" xml:space="preserve">
+    <value>Alege mai întâi un personaj cu care să joci. Comanda rulează ca acel personaj.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugInGame" xml:space="preserve">
+    <value>Pentru a face același lucru în joc, tastează:</value>
+    <comment>MT</comment>
+  </data>
   <data name="PkgDebugStep3" xml:space="preserve">
     <value>Ieșire</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugLineCount" xml:space="preserve">
     <value>Linii: {0}</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugAllBack" xml:space="preserve">
-    <value>Totul este ca înainte: {0}</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugNotBack" xml:space="preserve">
-    <value>Unele lucruri nu au putut fi puse la loc:</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugTruncated" xml:space="preserve">
-    <value>Captura a atins limita de dimensiune, deci liniile ulterioare lipsesc.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugNothing" xml:space="preserve">

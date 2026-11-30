@@ -156,9 +156,6 @@ public static class AuditActions
 	public const string PluginUpload = "plugin.upload";
 	public const string PluginInstall = "plugin.install";
 	public const string PackagePastMaximum = "package.past-maximum";
-
-	/// <summary>A package's objects set to send their debug output to a staff member, or put back afterwards.</summary>
-	public const string PackageDebugCapture = "package.debug-capture";
 	public const string ServerRestart = "server.restart";
 
 	/// <summary>An update of the game's components queued from the portal for the update agent.</summary>
@@ -205,7 +202,7 @@ public static class AuditActions
 		RoleSave, RoleDelete, RoleAssign, RoleUnassign, RoleOverride, PermissionDefine, PermissionRemove,
 		CategorySave, CategoryRename, CategoryDelete, SitelockAdd, SitelockRemove,
 		BannedNameAdd, BannedNameRemove, ConfigSet, ConfigImport, RestrictionSet, RestrictionClear,
-		PluginEnable, PluginDisable, PluginUpload, PluginInstall, PackagePastMaximum, PackageDebugCapture, ServerRestart, ServerUpdate, SecretSet, SecretClear, SecretHosts,
+		PluginEnable, PluginDisable, PluginUpload, PluginInstall, PackagePastMaximum, ServerRestart, ServerUpdate, SecretSet, SecretClear, SecretHosts,
 		AppSave, AppDelete, FeedLineDelete, NavigationSave, NavigationReset, ObjectDestroy, ObjectRecover, RecoverKeep,
 		RecoverUnkeep, RecoverPurge
 	];

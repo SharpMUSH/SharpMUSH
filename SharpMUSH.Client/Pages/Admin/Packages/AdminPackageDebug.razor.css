@@ -12,49 +12,6 @@
 	padding: var(--space-4) var(--space-5) var(--space-2);
 }
 
-.pkg-debug-objects {
-	list-style: none;
-	margin: 0;
-	padding: 0 var(--space-3);
-}
-
-.pkg-debug-object {
-	display: flex;
-	align-items: flex-start;
-	gap: var(--space-2);
-	padding: var(--space-2) 0;
-	border-top: 1px solid var(--border-soft);
-	min-width: 0;
-}
-
-.pkg-debug-object-text {
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-1);
-	min-width: 0;
-	padding-top: var(--space-4);
-}
-
-.pkg-debug-object-head {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: var(--space-2);
-	min-width: 0;
-}
-
-.pkg-debug-object-name {
-	font-weight: 600;
-	overflow-wrap: anywhere;
-}
-
-.pkg-debug-object-head code {
-	font-family: var(--font-mono);
-	color: var(--text-dim);
-	font-size: 0.85em;
-}
-
-.pkg-debug-object-note,
 .pkg-debug-hint,
 .pkg-debug-empty {
 	color: var(--text-dim);
@@ -117,7 +74,7 @@
 	margin: var(--space-4) var(--space-5) 0;
 }
 
-.pkg-debug-run + .pkg-debug-hint {
+.pkg-debug-run + .pkg-debug-hint + .pkg-debug-hint {
 	margin-bottom: var(--space-5);
 }
 

@@ -409,9 +409,19 @@ public class NotifyService(
 		return sender.Object().DBRef;
 	}
 
-	/// <summary><paramref name="who"/>'s connections, less any a login in progress keeps its output from (<see cref="LoginOutput"/>).</summary>
-	private IAsyncEnumerable<IConnectionService.ConnectionData> ConnectionsOf(DBRef who) =>
-		connections.Get(who).Where(conn => !LoginOutput.Skips(who, conn.Handle));
+	/// <summary>
+	/// <paramref name="who"/>'s connections, less any a login in progress keeps its output from (<see cref="LoginOutput"/>).
+	/// While a <c>dbg</c> trace runs, its watcher's output goes only to the connection that started it.
+	/// </summary>
+	private IAsyncEnumerable<IConnectionService.ConnectionData> ConnectionsOf(DBRef who)
+	{
+		var traced = DebugTrace.Current is { Active: true, Handle: { } handle } trace
+			&& trace.Watcher.Object().DBRef.Number == who.Number
+				? handle
+				: (long?)null;
+		return connections.Get(who).Where(conn => !LoginOutput.Skips(who, conn.Handle)
+			&& (traced is null || conn.Handle == traced));
+	}
 
 	public ValueTask Notify(AnySharpObject who, SharpMessage what, AnySharpObject? sender, INotifyService.NotificationType type = INotifyService.NotificationType.Announce)
 		=> Notify(who.Object().DBRef, what, sender, type);

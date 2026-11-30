@@ -10378,15 +10378,11 @@
     <comment>MT</comment>
   </data>
   <data name="PkgDebugDescription" xml:space="preserve">
-    <value>Slå fejlsøgningsoutput til for {0}s objekter, kør kommandoen der fejler, og læs hvad de gjorde. Bagefter sættes alt tilbage.</value>
+    <value>Kør en kommando og læs fejlsøgningsoutputtet fra alle objekter, du kontrollerer, som den når, inklusive {0}s objekter. Ingen flag ændres.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugStep1" xml:space="preserve">
     <value>Hvad der skal opfanges</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugKindDebug" xml:space="preserve">
-    <value>Hvert udtryk og dets resultat (DEBUG)</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugKindVerbose" xml:space="preserve">
@@ -10397,16 +10393,8 @@
     <value>Hvad den hører (kun ting)</value>
     <comment>MT</comment>
   </data>
-  <data name="PkgDebugNoObjects" xml:space="preserve">
-    <value>Denne pakke har ingen objekter.</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugInUse" xml:space="preserve">
-    <value>I {0}s optagelse</value>
-    <comment>MT</comment>
-  </data>
   <data name="PkgDebugRunHint" xml:space="preserve">
-    <value>Outputtet går til den karakter, du spiller. Når kommandoens output stopper, sættes hvert flag og attribut tilbage. At forlade siden eller en servergenstart sætter dem også tilbage.</value>
+    <value>Den kører i portalens baggrundsterminal, så intet vises i din spilterminal. Outputtet er komplet, når alt, hvad kommandoen satte i kø, er kørt.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugCommand" xml:space="preserve">
@@ -10417,24 +10405,24 @@
     <value>Kør</value>
     <comment>MT</comment>
   </data>
+  <data name="PkgDebugStop" xml:space="preserve">
+    <value>Stop</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugNoCharacter" xml:space="preserve">
+    <value>Vælg først en karakter at spille. Kommandoen kører som den karakter.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugInGame" xml:space="preserve">
+    <value>For at gøre det samme i spillet, skriv:</value>
+    <comment>MT</comment>
+  </data>
   <data name="PkgDebugStep3" xml:space="preserve">
     <value>Output</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugLineCount" xml:space="preserve">
     <value>Linjer: {0}</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugAllBack" xml:space="preserve">
-    <value>Alt er som før: {0}</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugNotBack" xml:space="preserve">
-    <value>Noget kunne ikke sættes tilbage:</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugTruncated" xml:space="preserve">
-    <value>Optagelsen nåede sin størrelsesgrænse, så senere linjer mangler.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugNothing" xml:space="preserve">

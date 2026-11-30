@@ -10378,15 +10378,11 @@
     <comment>MT</comment>
   </data>
   <data name="PkgDebugDescription" xml:space="preserve">
-    <value>Zet debuguitvoer aan voor de objecten van {0}, voer het mislukte commando uit en lees wat ze deden. Daarna wordt alles teruggezet.</value>
+    <value>Voer een opdracht uit en lees de debuguitvoer van elk object dat je beheert en dat ze bereikt, inclusief de objecten van {0}. Er worden geen vlaggen gewijzigd.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugStep1" xml:space="preserve">
     <value>Wat vastleggen</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugKindDebug" xml:space="preserve">
-    <value>Elke expressie en de uitkomst (DEBUG)</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugKindVerbose" xml:space="preserve">
@@ -10397,16 +10393,8 @@
     <value>Wat het hoort (alleen dingen)</value>
     <comment>MT</comment>
   </data>
-  <data name="PkgDebugNoObjects" xml:space="preserve">
-    <value>Dit pakket heeft geen objecten.</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugInUse" xml:space="preserve">
-    <value>In de vastlegging van {0}</value>
-    <comment>MT</comment>
-  </data>
   <data name="PkgDebugRunHint" xml:space="preserve">
-    <value>De uitvoer gaat naar het personage dat je speelt. Zodra de uitvoer van de opdracht stopt, wordt elke vlag en elk attribuut teruggezet. Deze pagina verlaten of een herstart van de server zet ze ook terug.</value>
+    <value>Ze draait in de achtergrondterminal van het portaal, dus er verschijnt niets in je speelterminal. De uitvoer is compleet zodra alles wat de opdracht in de wachtrij zette, is uitgevoerd.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugCommand" xml:space="preserve">
@@ -10417,24 +10405,24 @@
     <value>Uitvoeren</value>
     <comment>MT</comment>
   </data>
+  <data name="PkgDebugStop" xml:space="preserve">
+    <value>Stoppen</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugNoCharacter" xml:space="preserve">
+    <value>Kies eerst een personage om te spelen. De opdracht draait als dat personage.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugInGame" xml:space="preserve">
+    <value>Om hetzelfde in het spel te doen, typ:</value>
+    <comment>MT</comment>
+  </data>
   <data name="PkgDebugStep3" xml:space="preserve">
     <value>Uitvoer</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugLineCount" xml:space="preserve">
     <value>Regels: {0}</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugAllBack" xml:space="preserve">
-    <value>Alles is weer zoals het was: {0}</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugNotBack" xml:space="preserve">
-    <value>Sommige dingen konden niet worden teruggezet:</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugTruncated" xml:space="preserve">
-    <value>De vastlegging bereikte de maximale grootte; latere regels ontbreken.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugNothing" xml:space="preserve">

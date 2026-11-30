@@ -14959,13 +14959,10 @@
     <value>Capture debug output</value>
   </data>
   <data name="PkgDebugDescription" xml:space="preserve">
-    <value>Turn on debug output for {0}'s objects, run the command that fails, and read what they did. Everything is put back afterwards.</value>
+    <value>Run a command and read the debug output of every object you control that it reaches, {0}'s objects included. No flags are changed.</value>
   </data>
   <data name="PkgDebugStep1" xml:space="preserve">
     <value>What to capture</value>
-  </data>
-  <data name="PkgDebugKindDebug" xml:space="preserve">
-    <value>Each expression and its result (DEBUG)</value>
   </data>
   <data name="PkgDebugKindVerbose" xml:space="preserve">
     <value>Each command it runs (VERBOSE)</value>
@@ -14973,14 +14970,8 @@
   <data name="PkgDebugKindHearing" xml:space="preserve">
     <value>What it hears (things only)</value>
   </data>
-  <data name="PkgDebugNoObjects" xml:space="preserve">
-    <value>This package has no objects.</value>
-  </data>
-  <data name="PkgDebugInUse" xml:space="preserve">
-    <value>In {0}'s capture</value>
-  </data>
   <data name="PkgDebugRunHint" xml:space="preserve">
-    <value>The output goes to the character you play. When the command's output stops, every flag and attribute is put back. Leaving this page or a server restart puts them back too.</value>
+    <value>It runs in the portal's background terminal, so nothing shows in your play terminal. The output is complete once everything the command queued has run.</value>
   </data>
   <data name="PkgDebugCommand" xml:space="preserve">
     <value>Command</value>
@@ -14988,20 +14979,20 @@
   <data name="PkgDebugRun" xml:space="preserve">
     <value>Run</value>
   </data>
+  <data name="PkgDebugStop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="PkgDebugNoCharacter" xml:space="preserve">
+    <value>Choose a character to play first. The command runs as that character.</value>
+  </data>
+  <data name="PkgDebugInGame" xml:space="preserve">
+    <value>To do the same in the game, type:</value>
+  </data>
   <data name="PkgDebugStep3" xml:space="preserve">
     <value>Output</value>
   </data>
   <data name="PkgDebugLineCount" xml:space="preserve">
     <value>Lines: {0}</value>
-  </data>
-  <data name="PkgDebugAllBack" xml:space="preserve">
-    <value>Everything is back as it was: {0}</value>
-  </data>
-  <data name="PkgDebugNotBack" xml:space="preserve">
-    <value>Some things could not be put back:</value>
-  </data>
-  <data name="PkgDebugTruncated" xml:space="preserve">
-    <value>The capture reached its size limit, so later lines are missing.</value>
   </data>
   <data name="PkgDebugNothing" xml:space="preserve">
     <value>Nothing was captured.</value>

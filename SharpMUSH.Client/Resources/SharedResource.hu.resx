@@ -10378,15 +10378,11 @@
     <comment>MT</comment>
   </data>
   <data name="PkgDebugDescription" xml:space="preserve">
-    <value>Kapcsold be a hibakeresési kimenetet a(z) {0} objektumainál, futtasd a hibás parancsot, és olvasd el, mit csináltak. Utána minden visszaáll.</value>
+    <value>Futtasson egy parancsot, és olvassa el minden olyan, Ön által irányított objektum hibakeresési kimenetét, amelyet elér, beleértve a(z) {0} objektumait is. Egyetlen jelző sem változik.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugStep1" xml:space="preserve">
     <value>Mit rögzítsen</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugKindDebug" xml:space="preserve">
-    <value>Minden kifejezés és eredménye (DEBUG)</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugKindVerbose" xml:space="preserve">
@@ -10397,16 +10393,8 @@
     <value>Amit hall (csak tárgyak)</value>
     <comment>MT</comment>
   </data>
-  <data name="PkgDebugNoObjects" xml:space="preserve">
-    <value>Ennek a csomagnak nincsenek objektumai.</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugInUse" xml:space="preserve">
-    <value>{0} rögzítésében</value>
-    <comment>MT</comment>
-  </data>
   <data name="PkgDebugRunHint" xml:space="preserve">
-    <value>A kimenet a játszott karakterhez kerül. Amikor a parancs kimenete leáll, minden jelző és attribútum visszaáll. Az oldal elhagyása vagy a szerver újraindítása is visszaállítja őket.</value>
+    <value>A portál háttérterminálján fut, így semmi sem jelenik meg a játékterminálján. A kimenet akkor teljes, amikor minden lefutott, amit a parancs sorba állított.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugCommand" xml:space="preserve">
@@ -10417,24 +10405,24 @@
     <value>Futtatás</value>
     <comment>MT</comment>
   </data>
+  <data name="PkgDebugStop" xml:space="preserve">
+    <value>Leállítás</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugNoCharacter" xml:space="preserve">
+    <value>Először válasszon egy karaktert a játékhoz. A parancs ennek a karakternek a nevében fut.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugInGame" xml:space="preserve">
+    <value>Ha ugyanezt a játékban szeretné, írja be:</value>
+    <comment>MT</comment>
+  </data>
   <data name="PkgDebugStep3" xml:space="preserve">
     <value>Kimenet</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugLineCount" xml:space="preserve">
     <value>Sorok: {0}</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugAllBack" xml:space="preserve">
-    <value>Minden olyan, mint előtte: {0}</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugNotBack" xml:space="preserve">
-    <value>Néhány dolgot nem sikerült visszaállítani:</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugTruncated" xml:space="preserve">
-    <value>A rögzítés elérte a méretkorlátot, ezért a későbbi sorok hiányoznak.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugNothing" xml:space="preserve">

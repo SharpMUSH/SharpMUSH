@@ -170,26 +170,6 @@ public class PackagesAdminService(IHttpClientFactory httpClientFactory, ServerIn
 			$"api/packages/remotes/{Uri.EscapeDataString(remote)}/readme{suffix}", "That package has no readme.");
 	}
 
-	/// <summary>An installed package's objects, for the debug capture guide.</summary>
-	public Task<ApiResult<IReadOnlyList<DebugCaptureObjectDto>>> GetDebugObjectsAsync(string id) =>
-		Client.GetApiAsync<IReadOnlyList<DebugCaptureObjectDto>>(
-			$"api/packages/{Uri.EscapeDataString(id)}/debug-objects", "The server returned no object list.");
-
-	/// <summary>Turns on what <paramref name="request"/> asks for; the output goes to the character this tab plays.</summary>
-	public Task<ApiResult<DebugCaptureDto>> StartDebugCaptureAsync(StartDebugCaptureRequest request) =>
-		Client.PostApiAsync<StartDebugCaptureRequest, DebugCaptureDto>(
-			"api/packages/debug-captures", request, "The capture started but the server described nothing.");
-
-	/// <summary>The capture's lines from <paramref name="from"/> on. Asking keeps it running.</summary>
-	public Task<ApiResult<DebugCaptureDto>> GetDebugCaptureAsync(string id, int from) =>
-		Client.GetApiAsync<DebugCaptureDto>(
-			$"api/packages/debug-captures/{Uri.EscapeDataString(id)}?from={from}", "The server returned no capture.");
-
-	/// <summary>Puts everything back and answers with every line the capture kept.</summary>
-	public Task<ApiResult<DebugCaptureDto>> FinishDebugCaptureAsync(string id) =>
-		Client.PostApiAsync<object?, DebugCaptureDto>(
-			$"api/packages/debug-captures/{Uri.EscapeDataString(id)}/finish", null, "The server returned no capture.");
-
 	/// <summary>The README an installed package was applied with.</summary>
 	public Task<ApiResult<ReadmeResponse>> GetInstalledReadmeAsync(string id) =>
 		Client.GetApiAsync<ReadmeResponse>(

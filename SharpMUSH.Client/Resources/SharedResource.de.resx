@@ -10378,15 +10378,11 @@
     <comment>MT</comment>
   </data>
   <data name="PkgDebugDescription" xml:space="preserve">
-    <value>Schalte die Debug-Ausgabe für die Objekte von {0} ein, führe den fehlerhaften Befehl aus und lies, was sie getan haben. Danach wird alles zurückgesetzt.</value>
+    <value>Führe einen Befehl aus und lies die Debug-Ausgabe aller Objekte, die du kontrollierst und die er erreicht, einschließlich der Objekte von {0}. Es werden keine Flags geändert.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugStep1" xml:space="preserve">
     <value>Was aufgezeichnet wird</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugKindDebug" xml:space="preserve">
-    <value>Jeder Ausdruck und sein Ergebnis (DEBUG)</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugKindVerbose" xml:space="preserve">
@@ -10397,16 +10393,8 @@
     <value>Was es hört (nur Dinge)</value>
     <comment>MT</comment>
   </data>
-  <data name="PkgDebugNoObjects" xml:space="preserve">
-    <value>Dieses Paket hat keine Objekte.</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugInUse" xml:space="preserve">
-    <value>In der Aufzeichnung von {0}</value>
-    <comment>MT</comment>
-  </data>
   <data name="PkgDebugRunHint" xml:space="preserve">
-    <value>Die Ausgabe geht an den Charakter, den du spielst. Sobald die Ausgabe des Befehls endet, wird jedes Flag und Attribut zurückgesetzt. Auch das Verlassen der Seite oder ein Serverneustart setzt sie zurück.</value>
+    <value>Er läuft im Hintergrundterminal des Portals, daher erscheint nichts in deinem Spielterminal. Die Ausgabe ist vollständig, sobald alles gelaufen ist, was der Befehl in die Warteschlange gestellt hat.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugCommand" xml:space="preserve">
@@ -10417,24 +10405,24 @@
     <value>Ausführen</value>
     <comment>MT</comment>
   </data>
+  <data name="PkgDebugStop" xml:space="preserve">
+    <value>Stopp</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugNoCharacter" xml:space="preserve">
+    <value>Wähle zuerst einen Charakter zum Spielen. Der Befehl läuft als dieser Charakter.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugInGame" xml:space="preserve">
+    <value>Um dasselbe im Spiel zu tun, gib ein:</value>
+    <comment>MT</comment>
+  </data>
   <data name="PkgDebugStep3" xml:space="preserve">
     <value>Ausgabe</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugLineCount" xml:space="preserve">
     <value>Zeilen: {0}</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugAllBack" xml:space="preserve">
-    <value>Alles ist wieder wie vorher: {0}</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugNotBack" xml:space="preserve">
-    <value>Einiges konnte nicht zurückgesetzt werden:</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugTruncated" xml:space="preserve">
-    <value>Die Aufzeichnung hat ihre Größengrenze erreicht, spätere Zeilen fehlen.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugNothing" xml:space="preserve">
