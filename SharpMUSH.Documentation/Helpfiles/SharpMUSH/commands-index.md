@@ -17,16 +17,16 @@ Help is available for the following MUSH commands:
 
 |             |             |             |             |             |
 |-------------|-------------|-------------|-------------|-------------|
-| [ahelp]     | [anews]     | [brief]     | [buy]       | [desert]    |
-| [dismiss]   | [DOING]     | [drop]      | [empty]     | [enter]     |
-| [events]    | [examine]   | [follow]    | [get]       | [give]      |
-| [go]        | [help]      | [home]      | [inventory] | [leave]     |
-| [LOGOUT]    | [look]      | [lpage]     | [move]      | [mrpage]    |
-| [news]      | [page]      | [pose]      | [QUIT]      | [read]      |
-| [say]       | [score]     | [teach]     | [think]     | [unfollow]  |
-| [use]       | [walk]      | [whisper]   | [WHO]       | [with]      |
-| ["]         | [:]         | [;]         | [+]         | [&]         |
-| [~]         | [}]         |             |             |             |
+| [ahelp]     | [anews]     | [brief]     | [buy]       | [dbg]       |
+| [desert]    | [dismiss]   | [DOING]     | [drop]      | [empty]     |
+| [enter]     | [events]    | [examine]   | [follow]    | [get]       |
+| [give]      | [go]        | [help]      | [home]      | [inventory] |
+| [leave]     | [LOGOUT]    | [look]      | [lpage]     | [move]      |
+| [mrpage]    | [news]      | [page]      | [pose]      | [QUIT]      |
+| [read]      | [say]       | [score]     | [teach]     | [think]     |
+| [unfollow]  | [use]       | [walk]      | [whisper]   | [WHO]       |
+| [with]      | ["]         | [:]         | [;]         | [+]         |
+| [&]         | [~]         | [}]         |             |             |
 
 The `]` prefix runs a command without evaluating its arguments; see [literal command].
 

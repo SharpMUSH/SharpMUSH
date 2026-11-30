@@ -10369,4 +10369,80 @@
   <data name="PrefGroupMissing" xml:space="preserve">
     <value>Dieses Spiel hat keine solche Gruppe von Einstellungen.</value>
   </data>
+  <data name="PkgDebugTitle" xml:space="preserve">
+    <value>Debug-Ausgabe aufzeichnen</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugMenu" xml:space="preserve">
+    <value>Debug-Ausgabe aufzeichnen</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugDescription" xml:space="preserve">
+    <value>Führe einen Befehl aus und lies die Debug-Ausgabe aller Objekte, die du kontrollierst und die er erreicht, einschließlich der Objekte von {0}. Es werden keine Flags geändert.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugStep1" xml:space="preserve">
+    <value>Was aufgezeichnet wird</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugKindVerbose" xml:space="preserve">
+    <value>Jeder Befehl, den es ausführt (VERBOSE)</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugKindHearing" xml:space="preserve">
+    <value>Was es hört (nur Dinge)</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugRunHint" xml:space="preserve">
+    <value>Er läuft im Hintergrundterminal des Portals, daher erscheint nichts in deinem Spielterminal. Die Ausgabe ist vollständig, sobald alles gelaufen ist, was der Befehl in die Warteschlange gestellt hat.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugCommand" xml:space="preserve">
+    <value>Befehl</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugRun" xml:space="preserve">
+    <value>Ausführen</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugStop" xml:space="preserve">
+    <value>Stopp</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugNoCharacter" xml:space="preserve">
+    <value>Wähle zuerst einen Charakter zum Spielen. Der Befehl läuft als dieser Charakter.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugInGame" xml:space="preserve">
+    <value>Um dasselbe im Spiel zu tun, gib ein:</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugStep3" xml:space="preserve">
+    <value>Ausgabe</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugLineCount" xml:space="preserve">
+    <value>Zeilen: {0}</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugNothing" xml:space="preserve">
+    <value>Es wurde nichts aufgezeichnet.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugRunning" xml:space="preserve">
+    <value>Läuft…</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugCopied" xml:space="preserve">
+    <value>Kopiert. Füge es ein, wo du es brauchst.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugCopy" xml:space="preserve">
+    <value>Kopieren</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugCopyFailed" xml:space="preserve">
+    <value>Die Ausgabe konnte nicht kopiert werden. Markiere sie und kopiere sie selbst.</value>
+    <comment>MT</comment>
+  </data>
 </root>

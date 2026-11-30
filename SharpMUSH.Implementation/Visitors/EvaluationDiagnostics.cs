@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Mediator;
 using SharpMUSH.Implementation.Common;
 using SharpMUSH.Library;
@@ -32,16 +33,38 @@ internal sealed class EvaluationDiagnostics(EvaluationServices services)
 	}
 
 	/// <summary>
-	/// Sends debug or verbose output to owner and DEBUGFORWARDLIST recipients.
+	/// The <c>dbg</c> trace that shows <paramref name="executor"/>'s output to its watcher, or null.
+	/// </summary>
+	public ValueTask<DebugTrace?> TraceShowing(AnySharpObject executor)
+		=> TraceShowing(services.Provider.GetRequiredService<IPermissionService>(), executor);
+
+	/// <inheritdoc cref="TraceShowing(AnySharpObject)"/>
+	public static async ValueTask<DebugTrace?> TraceShowing(IPermissionService permissions, AnySharpObject executor)
+		=> DebugTrace.Current is { Active: true } trace && await trace.ShowsAsync(permissions, executor) ? trace : null;
+
+	/// <summary>
+	/// Sends debug or verbose output to the watcher of a <c>dbg</c> trace that shows <paramref name="executor"/>,
+	/// and, when <paramref name="flag"/> is set on it, to its owner and DEBUGFORWARDLIST recipients.
 	/// </summary>
 	/// <param name="parser">The parser whose evaluation is being traced.</param>
 	/// <param name="executor">The executor object</param>
 	/// <param name="message">The message to send</param>
-	public async ValueTask SendDebugOrVerboseOutput(IMUSHCodeParser parser, AnySharpObject executor, string message)
+	/// <param name="flag">The flag that asks for this output: DEBUG (or the attribute's debug override), or VERBOSE.</param>
+	public async ValueTask SendDebugOrVerboseOutput(IMUSHCodeParser parser, AnySharpObject executor, string message,
+		string flag = "DEBUG")
 	{
 		if (EvaluationRestrictions.Current is not null || parser.CurrentState.Restrictions is not null)
 			return;
 		var owner = await executor.Object().Owner.WithCancellation(ExecutionBudget.CurrentToken);
+		var trace = await TraceShowing(executor);
+		var ownOutput = flag == "DEBUG"
+			? DebugOverride(parser.CurrentState.Flags) ?? await executor.HasFlag("DEBUG")
+			: await executor.HasFlag(flag);
+		// The watcher of a dbg trace hears the line once, even when they own the object as well.
+		if (trace is not null && !(ownOutput && trace.IsWatcher(owner)))
+			await services.NotifyService.Notify(trace.Watcher, MarkupText.Plain(message), executor);
+		if (!ownOutput)
+			return;
 		await services.NotifyService.Notify(owner, MarkupText.Plain(message), executor);
 
 		var debugForwardAttr = await services.AttributeService.GetAttributeAsync(
@@ -95,7 +118,8 @@ internal sealed class EvaluationDiagnostics(EvaluationServices services)
 		ParserState callerState,
 		string rawText,
 		MString? resultMessage,
-		bool suppressSubstitutionDebug)
+		bool suppressSubstitutionDebug,
+		IPermissionService? permissions = null)
 	{
 		if (EvaluationRestrictions.Current is not null || callerState.Restrictions is not null
 			|| suppressSubstitutionDebug || resultMessage is null)
@@ -114,13 +138,25 @@ internal sealed class EvaluationDiagnostics(EvaluationServices services)
 			return;
 		}
 
-		var shouldDebug = DebugOverride(callerState.Flags) ?? await executorObj.HasFlag("DEBUG");
-
-		if (shouldDebug)
+		var ownDebug = DebugOverride(callerState.Flags) ?? await executorObj.HasFlag("DEBUG");
+		var trace = DebugOverride(callerState.Flags) is false || permissions is null
+			? null
+			: await TraceShowing(permissions, executorObj);
+		if (!ownDebug && trace is null)
 		{
-			var dbrefNumber = executorObj.Object().DBRef.Number;
-			var owner = await executorObj.Object().Owner.WithCancellation(ExecutionBudget.CurrentToken);
-			await notifyService.Notify(owner, MarkupText.Plain($"#{dbrefNumber}! {rawText} => {evaluatedText}"), executorObj);
+			return;
+		}
+
+		var line = MarkupText.Plain($"#{executorObj.Object().DBRef.Number}! {rawText} => {evaluatedText}");
+		var owner = await executorObj.Object().Owner.WithCancellation(ExecutionBudget.CurrentToken);
+		if (trace is not null && !(ownDebug && trace.IsWatcher(owner)))
+		{
+			await notifyService.Notify(trace.Watcher, line, executorObj);
+		}
+
+		if (ownDebug)
+		{
+			await notifyService.Notify(owner, line, executorObj);
 		}
 	}
 

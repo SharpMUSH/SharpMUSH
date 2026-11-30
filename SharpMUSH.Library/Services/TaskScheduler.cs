@@ -80,6 +80,9 @@ public partial class TaskScheduler(
 		/// <summary>The app whose command queued this entry, made current again when it runs.</summary>
 		public DelegatedApp? App { get; init; } = DelegatedApp.Current;
 
+		/// <summary>The <c>dbg</c> trace whose work queued this entry, made current again when it runs.</summary>
+		public DebugTrace? Trace { get; init; } = DebugTrace.Current;
+
 		/// <summary>
 		/// The entry's enactor, who hears "CPU usage exceeded." when it runs out of time
 		/// (<c>src/parse.c:2083-2084</c>). Its executor when the work has no other enactor.
@@ -168,6 +171,7 @@ public partial class TaskScheduler(
 		if (!_pendingEntries.TryRemove(pid, out var entry)) return null;
 		_orderedPids.Remove(pid);
 		Uncount(entry);
+		entry.Trace?.Untrack(pid);
 		return entry;
 	}
 
@@ -180,6 +184,7 @@ public partial class TaskScheduler(
 		if (_pendingEntries.TryGetValue(entry.Pid, out var previous)) Uncount(previous);
 		_pendingEntries[entry.Pid] = entry;
 		Count(entry);
+		entry.Trace?.Track(entry.Pid);
 	}
 
 	/// <summary>
@@ -850,6 +855,7 @@ public partial class TaskScheduler(
 					using var scope = budget.Enter();
 					using var observation = entry.Observation?.Enter();
 					using var sender = DelegatedApp.Begin(entry.App);
+					using var traced = DebugTrace.Begin(entry.Trace);
 					using var running = RunningQueueEntry.Enter(new(entry.Pid, entry.Executor,
 						DBRef.TryParse(entry.Owner, out var runningOwner) ? runningOwner : null, entry.Deferred?.Command));
 					try

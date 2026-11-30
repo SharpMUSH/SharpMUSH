@@ -18,6 +18,9 @@ public static class WebSocketOobEnvelope
 	/// <summary>The engine's own package: the character a connection plays and the room it is in.</summary>
 	public const string PlayPackage = "sharp.play";
 
+	/// <summary>The engine's own package that tells the connection a <c>dbg</c> trace it started has ended: <c>{"ended":…}</c>.</summary>
+	public const string DebugPackage = "sharp.debug";
+
 	/// <summary>The prefix of the engine's own packages, which softcode sends only with <c>oob.engine</c>.</summary>
 	public const string ReservedPrefix = "sharp.";
 

@@ -47,7 +47,8 @@ public class PuppetRelay(
 				|| puppet.IsPlayer)
 			return;
 		var flags = await puppet.ReadFlagsAsync();
-		if (!flags.Has("PUPPET"))
+		var trace = await TraceShowingAsync(puppet);
+		if (!flags.Has("PUPPET") && trace is null)
 			return;
 
 		// Speech reaches an object only past its interact locks (NA_INTER_HEAR); what the server tells it
@@ -61,7 +62,41 @@ public class PuppetRelay(
 			MString markupString => markupString,
 			string str => MarkupText.Plain(str)
 		});
-		await PublishAsync(puppet, flags, heard, sender ?? puppet, type, context.MustPuppet, lane);
+		var owner = await puppet.Object().Owner.WithCancellation(ExecutionBudget.CurrentToken);
+		if (flags.Has("PUPPET"))
+			await PublishAsync(puppet, flags, heard, sender ?? puppet, type, context.MustPuppet, lane);
+		// A PUPPET the watcher owns has just relayed it to them.
+		if (trace is not null && !(flags.Has("PUPPET") && owner is not null && trace.IsWatcher(owner)))
+			await PublishTracedAsync(trace, puppet, heard, lane);
+	}
+
+	/// <summary>The <c>dbg/puppet</c> trace that shows what <paramref name="obj"/> is told, or null.</summary>
+	private async ValueTask<DebugTrace?> TraceShowingAsync(AnySharpObject obj)
+		=> DebugTrace.Current is { Puppet: true, Active: true } trace && !trace.IsWatcher(obj)
+			&& await trace.ShowsAsync(permissionService, obj)
+				? trace
+				: null;
+
+	/// <summary>
+	/// <c>dbg/puppet</c>: what an object the watcher controls is told while the traced work runs goes to the watcher, as
+	/// "Name> " and the line, on the connection that started the trace, as a puppet's relay goes to its owner.
+	/// </summary>
+	private async ValueTask PublishTracedAsync(DebugTrace trace, AnySharpObject obj, MString heard, HandlePublicationLane lane)
+	{
+		var body = WebSocketData.ForTerminal(heard);
+		if (body.Length == 0) return;
+		var watcher = trace.Watcher.Object().DBRef;
+		var bindings = await connectionService.Get(watcher)
+			.Where(connection => trace.Handle is not { } handle || connection.Handle == handle)
+			.Select(connection => (connection.Handle, Session: connection.Metadata.GetValueOrDefault("SessionId")))
+			.ToArrayAsync(ExecutionBudget.CurrentToken);
+		var serialized = MarkupTextSerializer.Serialize(MarkupText.Concat([MarkupText.Plain($"{obj.Object().Name}> "), body]));
+		foreach (var binding in bindings)
+		{
+			var output = new MarkupOutputMessage(binding.Handle, serialized) { SessionId = binding.Session };
+			await lane.PublishAsync(binding.Handle, binding.Session, token => publishEndpoint.HandlePublish(output, token),
+				ExecutionBudget.CurrentToken);
+		}
 	}
 
 	private async ValueTask PublishAsync(AnySharpObject puppet, ObjectFlagSet flags, MString heard,

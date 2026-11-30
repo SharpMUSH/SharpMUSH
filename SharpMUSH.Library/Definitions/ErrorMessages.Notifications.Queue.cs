@@ -85,6 +85,12 @@ public static partial class ErrorMessages
 		public const string NotifyInvalidNumber = "Invalid number specified.";
 		public const string NotifyNoTaskWaitingOnSemaphore = "No task is waiting on that semaphore.";
 
+		public const string DebugTraceNothingToRun = "What do you want to trace?";
+		public const string DebugTraceNoneRunning = "You have no debug trace running.";
+		public const string DebugTraceFinished = "Debug trace finished.";
+		public const string DebugTraceStopped = "Debug trace stopped.";
+		public const string DebugTraceTimedOutFormat = "Debug trace stopped after {0} minutes. Still queued, no longer traced: {1}";
+
 		public const string WaitCommandListMissing = "Command list missing";
 		public const string WaitPermissionDenied = "Permission Denied.";
 		public const string WaitInvalidTimeArgumentFormat = "Invalid time argument format";
