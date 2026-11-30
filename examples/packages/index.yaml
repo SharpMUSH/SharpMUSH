@@ -4,12 +4,12 @@ packages:
   - path: softcode-editor/
     name: Softcode Editor
     package: softcode-editor
-    version: 1.3.0
+    version: 1.3.1
     description: "@editor — an @input-driven line editor for function and command softcode"
   - path: mail-composer/
     name: Mail composer
     package: mail-composer
-    version: 1.0.0
+    version: 1.0.1
     description: "+compose — write mail a line at a time from any client, prompted for To, Cc, Bcc and Subject"
   - path: builder-graph/
     name: Builder Graph
@@ -49,7 +49,7 @@ packages:
     description: comm.channels/comm.message/comm.who/mail.new OOB v2 pushes — channels, pages only to who received them, live channel member lists, and new @mail — for the portal Play sidebar and new-mail notice (bundled default)
   - path: chargen/
     package: chargen
-    version: 2.11.0
+    version: 2.11.1
     description: Character applications reviewed as drafts, with comments per section, rounds, a public queue and an optional cap (requires http-handler)
   - path: chargen-help/
     name: Character applications help
@@ -64,7 +64,7 @@ packages:
   - path: autoset/
     name: Autoset
     package: autoset
-    version: 1.2.0
+    version: 1.2.1
     description: +autoset gives and takes roles when a character is created, logs in, is linked to an account, or gains or loses a role such as approved; rules kept as a +config table
   - path: autoset-help/
     name: Autoset help
@@ -83,7 +83,7 @@ packages:
   - path: chargen-jobs/
     name: Character applications in the job queue
     package: chargen-jobs
-    version: 1.0.0
+    version: 1.0.1
     description: Each +app submission files or reopens a job in the Applications bucket, and each decision is written on it (requires chargen and jobs)
   - path: chargen-jobs-help/
     name: Character applications in the job queue help
@@ -92,7 +92,7 @@ packages:
     description: Registers the chargen-jobs topic with +help (requires chargen-jobs and plus-help)
   - path: scene/
     package: scene
-    version: 1.29.2
+    version: 1.29.3
     description: Scene Logger — pose/say/semipose capture + the +scene/* player verbs (bundled default)
   - path: plus-help/
     name: "+help"
@@ -102,7 +102,7 @@ packages:
   - path: plus-config/
     name: "+config"
     package: plus-config
-    version: 1.5.0
+    version: 1.5.1
     description: "+config — one command for the settings softcode systems keep for themselves, checked against the type and limits each declares (bundled default)"
   - path: wiki-reader/
     name: Wiki Reader
@@ -112,7 +112,7 @@ packages:
   - path: jobs/
     name: Jobs
     package: jobs
-    version: 1.21.0
+    version: 1.21.1
     description: +job, +request and their kin — a request queue with role-worked buckets, due dates and bucket hooks (requires http-handler)
   - path: jobs-help/
     name: Jobs help
@@ -172,7 +172,7 @@ packages:
   - path: scene-safety/
     name: Scene safety
     package: scene-safety
-    version: 1.7.0
+    version: 1.7.1
     description: A content warning on scenes, told to whoever joins; lines and veils on the account, a scene owner's anonymous count of where they touch its content warnings, and +safety/pause and /skip for the owner alone (requires scene)
   - path: scene-safety-help/
     name: Scene safety tools help
@@ -187,7 +187,7 @@ packages:
   - path: scene-rooms/
     name: Scene room copies
     package: scene-rooms
-    version: 1.0.0
+    version: 1.0.1
     description: +scene/create/copy and +scene/start/copy run a scene in a temporary copy of the room you stand in, with the room's look and none of its map data, removed when the scene ends (requires scene and an event handler)
   - path: scene-rooms-config/
     name: Scene room copies settings
@@ -212,7 +212,7 @@ packages:
   - path: bboards/
     name: BBoards
     package: bboards
-    version: 1.11.0
+    version: 1.11.1
     description: +bbread/+bbpost bulletin boards that nest, with comments and replies, pinned posts, locks and per-reader unread tracking (requires http-handler)
   - path: bboards-help/
     name: Bulletin boards help
@@ -232,7 +232,7 @@ packages:
   - path: status/
     name: Status
     package: status
-    version: 1.7.0
+    version: 1.7.1
     description: +status — LFRP or RP_OK, from a list the game keeps, shown in +who (requires who-where)
   - path: status-help/
     name: Roleplay status help
@@ -247,7 +247,7 @@ packages:
   - path: watch/
     name: Watch
     package: watch
-    version: 1.7.0
+    version: 1.7.1
     description: +watch and +friend — hearing when the people you watch connect and leave (requires who-where)
   - path: watch-help/
     name: Watch list help
@@ -262,7 +262,7 @@ packages:
   - path: finger/
     name: Finger
     package: finger
-    version: 1.8.0
+    version: 1.8.1
     description: +finger and +oocfinger — a character's IC and OOC profile, from a field list the game edits with +config
   - path: finger-help/
     name: Finger profiles help
@@ -277,7 +277,7 @@ packages:
   - path: summary/
     name: Summary
     package: summary
-    version: 1.4.0
+    version: 1.4.1
     description: +summary — a line summing up your last pose, told to your room only and never recorded by a scene
   - path: summary-help/
     name: Pose summaries help
@@ -292,7 +292,7 @@ packages:
   - path: casefiles/
     name: Case files
     package: casefiles
-    version: 1.1.0
+    version: 1.1.1
     description: +casefile — private wiki pages for plots, with members by character or role, and developments
   - path: casefiles-help/
     name: Case files help
@@ -312,7 +312,7 @@ packages:
   - path: multidescer/
     name: Multi-descer
     package: multidescer
-    version: 1.2.0
+    version: 1.2.1
     description: +desc, +wear and +remove — saved descriptions, pieces worn by slot, outfits, and +shortdesc
   - path: multidescer-help/
     name: Multi-descer help
@@ -332,7 +332,7 @@ packages:
   - path: achievements/
     name: Achievements
     package: achievements
-    version: 1.1.0
+    version: 1.1.1
     description: "+achievements — plaques staff award to characters, each with a name, a description and its own colour, border and theme, and the ones a character features"
   - path: achievements-help/
     name: Achievements help
@@ -362,7 +362,7 @@ packages:
   - path: staff/
     name: Staff list
     package: staff
-    version: 1.0.2
+    version: 1.0.3
     description: +staff and +stafflist — the characters holding a staff role, the duties each one holds, set as a +config table, and who is on duty
   - path: staff-help/
     name: Staff list help
@@ -382,7 +382,7 @@ packages:
   - path: census/
     name: Census
     package: census
-    version: 1.0.3
+    version: 1.0.4
     description: +census — counts and lists the characters by dimensions staff set in a +config table (attributes, roles, last on, created, account size), with filters and breakdowns that combine
   - path: census-help/
     name: Census help
@@ -407,7 +407,7 @@ packages:
   - path: time/
     name: Time
     package: time
-    version: 1.9.0
+    version: 1.9.1
     description: +time and +timezone — the game's time and each player's own, a time converted between zones, and an IC date and clock the game sets
   - path: time-help/
     name: Time and time zones help
@@ -422,7 +422,7 @@ packages:
   - path: info/
     name: Info Files
     package: info
-    version: 1.6.0
+    version: 1.6.1
     description: +info, +pinfo and +journal — public and private files on a character, and a journal shared entry by entry
   - path: info-help/
     name: Info files and journals help
@@ -437,7 +437,7 @@ packages:
   - path: health/
     name: Health
     package: health
-    version: 1.5.0
+    version: 1.5.1
     description: +health — staff numbers counted from poses and scenes — who posed, who is drifting away, how each month's approvals stayed, rooms used and dead, and when people play
   - path: health-help/
     name: Game health help
@@ -452,12 +452,12 @@ packages:
   - path: health-jobs/
     name: Health Staff Load
     package: health-jobs
-    version: 1.0.5
+    version: 1.0.6
     description: +health/staff — open jobs and the oldest waiting on staff, per staffer (requires health and jobs)
   - path: relationships/
     name: Relationships
     package: relationships
-    version: 1.6.0
+    version: 1.6.1
     description: +rel — typed relationships both players confirm, a card for any character with your private note, and the routes the portal draws the web and the name card from
   - path: relationships-help/
     name: Relationships help
@@ -487,7 +487,7 @@ packages:
   - path: timeline/
     name: Timeline
     package: timeline
-    version: 1.2.0
+    version: 1.2.1
     description: IC dates on scenes and a timeline per character — a scene is dated in the IC calendar when it starts, +scene/date dates a flashback, +timeline lists a character's scenes in IC order
   - path: timeline-help/
     name: IC timeline help
@@ -502,12 +502,12 @@ packages:
   - path: discord/
     name: Discord
     package: discord
-    version: 1.2.1
+    version: 1.2.2
     description: The discord feed kind, the discord.admin permission and the Discord Admin role, for the Discord plugin's linked channels (@discord/link)
   - path: discord-channels/
     name: Discord Channels
     package: discord-channels
-    version: 1.4.3
+    version: 1.4.4
     description: Joins a game channel to a Discord channel both ways, linking it when needed (+discord/channel)
   - path: discord-channels-help/
     name: Discord channel bridge help
@@ -517,7 +517,7 @@ packages:
   - path: discord-scenes/
     name: Discord Scenes
     package: discord-scenes
-    version: 1.2.3
+    version: 1.2.4
     description: Scheduled scenes in the Discord server's Events tab, kept in step as they are moved, started, finished or cancelled (requires the Scene and Discord plugins)
   - path: discord-scenes-help/
     name: Discord scheduled scenes help
@@ -532,7 +532,7 @@ packages:
   - path: notifications/
     name: Notifications
     package: notifications
-    version: 1.3.1
+    version: 1.3.2
     description: +notify — a page or @mail sends a push notification to the player's phone or browser while they are away, as each player chooses (requires http-handler)
   - path: notifications-help/
     name: Push notifications help
@@ -547,7 +547,7 @@ packages:
   - path: roster/
     name: Roster
     package: roster
-    version: 1.7.0
+    version: 1.7.1
     description: +roster — characters that can be played, given to accounts and returned, with their history; no approval process of its own
   - path: roster-help/
     name: Roster help
@@ -562,7 +562,7 @@ packages:
   - path: roster-jobs/
     name: Roster applications in jobs
     package: roster-jobs
-    version: 1.4.1
+    version: 1.4.2
     description: +roster/apply files a job in a Roster bucket; approving it gives the character to the applicant's account (requires roster and jobs)
   - path: roster-jobs-help/
     name: Roster applications through jobs help
@@ -577,7 +577,7 @@ packages:
   - path: availability/
     name: Availability
     package: availability
-    version: 1.8.0
+    version: 1.8.1
     description: +avail — when each character is busy or free, as dates and repeating patterns, and the times a group are all free
   - path: availability-help/
     name: Availability help
@@ -602,7 +602,7 @@ packages:
   - path: gmcp/
     name: GMCP
     package: gmcp
-    version: 1.1.0
+    version: 1.1.1
     description: The standard GMCP modules MUD clients read — Room (a mapper and who is here), Comm (channel lines and pages), Char.Items (an inventory window), Char (name, gauges and status, sent as their attributes change) and Char.Commands (the commands a player's context offers, and words for tab completion), each module on or off in +config
   - path: gmcp-help/
     name: GMCP help
@@ -617,7 +617,7 @@ packages:
   - path: gmcp-mudlet/
     name: GMCP for Mudlet
     package: gmcp-mudlet
-    version: 1.2.0
+    version: 1.2.1
     description: A gmcp add-on for Mudlet — +gui, +edit (an attribute in Mudlet's own editor), and Client.GUI (the game's own interface, or the one the server ships), Client.Map and Mudlet's Discord rich presence (External.Discord.Info and Status) from its settings
   - path: gmcp-mudlet-help/
     name: GMCP for Mudlet help
@@ -647,7 +647,7 @@ packages:
   - path: alts/
     name: Alts
     package: alts
-    version: 1.6.0
+    version: 1.6.1
     description: +alts — the characters on your account, private until you make the list public, with any one kept off it
   - path: alts-help/
     name: Alts help
@@ -657,7 +657,7 @@ packages:
   - path: onboarding/
     name: Onboarding
     package: onboarding
-    version: 1.4.0
+    version: 1.4.1
     description: +welcome — a getting-started checklist shown at login while a step is open; the game chooses the steps, and other packages add their own
   - path: onboarding-help/
     package: onboarding-help
@@ -674,7 +674,7 @@ packages:
   - path: world-map/
     name: World map
     package: world-map
-    version: 1.4.1
+    version: 1.4.2
     description: The World map, in the portal and in the game with +map — maps marked with MAP`KIND, each drawn from the rooms zoned to it, as a coordinate grid, by compass exits, or as a free graph
   - path: world-map-help/
     name: World map help
@@ -684,7 +684,7 @@ packages:
   - path: world-grid/
     name: World grid
     package: world-grid
-    version: 1.6.2
+    version: 1.6.3
     description: Walking a world map the World plugin keeps — direction exits lead between the rooms it lends its places, and a parent describes them from the legend
   - path: world-grid-help/
     name: World grid help

@@ -1,7 +1,7 @@
-format: "1.20"
+format: "1.25"
 package: discord-scenes
 title: "Discord scheduled scenes"
-version: 1.2.3
+version: 1.2.4
 authors: [SharpMUSH]
 description: "Scheduled scenes in the Discord server's Events tab: a scene with a time still to come is published as a Discord event, moved when it is rescheduled, shown as happening when it starts, and ended when it finishes or is cancelled."
 license: MIT
@@ -45,7 +45,7 @@ objects:
     type: thing
     name: Discord Scenes
     location: "{{$master_room}}"
-    flags: [WIZARD]
+    privilege: admin
     attributes:
       AINSTALL: |-
         @role/assign me=discord-admin

@@ -6,12 +6,6 @@ using SharpMUSH.Library.Services.Interfaces;
 
 namespace SharpMUSH.Server.Services;
 
-/// <summary>The staff roles the administrator chose in the setup wizard (expanded server data).</summary>
-public sealed class StaffLevelChoice
-{
-	public string Set { get; set; } = StaffLevelSets.SharpMUSH;
-}
-
 /// <summary>
 /// The setup wizard's choice of staff roles: SharpMUSH's starter roles (helper, moderator) or RhostMUSH's levels
 /// (guildmaster, architect, councilor, immortal), beside the system roles both share. Choosing one set makes the roles
@@ -21,13 +15,14 @@ public sealed class StaffLevelChoice
 public sealed class StaffLevelService(
 	IRoleRegistryService registry,
 	IRoleManagementService management,
-	IExpandedObjectDataService serverData)
+	IExpandedObjectDataService serverData,
+	IPackagePrivilegeService privileges)
 {
 	public async Task<StaffLevelsState> StateAsync(CancellationToken ct)
 	{
 		var roles = await RoleSlugsAsync(ct);
 		var set = (await serverData.GetExpandedServerDataAsync<StaffLevelChoice>())?.Set
-			?? (BuiltInRoles.RhostLevels.Any(level => roles.Contains(level.Slug)) ? StaffLevelSets.RhostMUSH : StaffLevelSets.SharpMUSH);
+			?? StaffLevels.Infer(roles);
 		return new StaffLevelsState(set, [.. Other(set).Select(role => role.Slug).Where(roles.Contains)]);
 	}
 
@@ -49,6 +44,11 @@ public sealed class StaffLevelService(
 				failures.Add($"{role.Name}: {refusal.Message}");
 		}
 
+		await serverData.SetExpandedServerDataAsync(new StaffLevelChoice { Set = set });
+		// A package object's privilege: is a role of the set just chosen. Moving them off the other set's
+		// roles first leaves those roles free to delete.
+		await privileges.ReconcilePrivilegesAsync(ct);
+
 		foreach (var role in Other(set).Where(role => roles.Contains(role.Slug)))
 		{
 			if (await HeldAsync(role.Slug, ct)) continue;
@@ -56,7 +56,6 @@ public sealed class StaffLevelService(
 				failures.Add($"{role.Name}: {refusal.Message}");
 		}
 
-		await serverData.SetExpandedServerDataAsync(new StaffLevelChoice { Set = set });
 		return failures.Count == 0 ? new Success() : new Error<string>(string.Join(" ", failures));
 	}
 

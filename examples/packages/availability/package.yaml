@@ -1,7 +1,7 @@
-format: "1.24"
+format: "1.25"
 package: availability
 title: "Availability"
-version: 1.8.0
+version: 1.8.1
 authors: [SharpMUSH]
 description: "+avail: when each character is busy or free, as dates, ranges and repeating patterns like an office calendar, and the times a group of players are all free."
 license: MIT
@@ -53,7 +53,7 @@ objects:
     type: thing
     name: Availability
     location: "{{$master_room}}"
-    flags: [WIZARD]
+    privilege: admin
     attributes:
       # The settings +config shows and changes (plus-config): the value in DATA`CONFIG`<NAME>, and beside it what
       # it means, its type, its default, its bounds, a label and an example. Durations are in seconds.

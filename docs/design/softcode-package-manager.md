@@ -172,6 +172,16 @@ permissions) and `roles:`. The reference is
   package's command. The installer moves the table after an apply or a rollback commits and empties
   it on uninstall; `PackageCommandBootstrapService` adds every installed package's commands at
   boot, after plugins load and before the configured command restrictions apply.
+- **Staff level (format 1.25).** An object's `privilege:` (`admin`, `staff`, `builder`;
+  `PackagePrivilege`) resolves to a role by the game's staff roles (`PackagePrivileges.RoleFor`,
+  `StaffLevels.CurrentSetAsync`): wizard/royalty/builder, or immortal/wizard/architect under
+  RhostMUSH's levels. Roles are a structure kind of their own (`PackageStructureKind.ObjectRole`,
+  `PackageStructureBaseline.Roles`); a WIZARD or ROYALTY flag is folded into the roles on every side
+  (`PackageStructureRoles`), so moving from `flags: [WIZARD]` to `privilege: admin` is no change. The
+  baseline keeps the `Privilege`, which `IPackagePrivilegeService.ReconcilePrivilegesAsync` reads to
+  move each object's role when `StaffLevelService.ApplyAsync` switches sets and at boot
+  (`PackagePrivilegeBootstrapService`). A rollback resolves the revision's privilege against the
+  current set.
 - **Theme packages (format 1.22).** `kind: theme` ships `themes:`, each an id, name, mode, the
   editor's tokens and optionally a stylesheet file and the pictures it names. `PackageThemeFiles`
   reads and checks the files where wiki bodies are read (the resolver, else the apply), so the

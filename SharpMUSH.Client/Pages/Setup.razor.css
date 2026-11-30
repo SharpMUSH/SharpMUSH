@@ -315,6 +315,25 @@
 	margin-bottom: 0.125rem;
 }
 
+.setup-staff-tag {
+	display: inline-block;
+	margin-left: var(--space-2);
+	padding: 0 var(--space-3);
+	border-radius: 999px;
+	background: var(--accent);
+	color: var(--accent-on);
+	font-size: var(--text-sm);
+	font-weight: 600;
+	vertical-align: middle;
+}
+
+.setup-staff-note {
+	display: block;
+	margin-top: var(--space-2);
+	color: var(--text-dim);
+	font-size: var(--text-sm);
+}
+
 .setup-dbref {
 	width: 6rem;
 	padding: var(--space-2) var(--space-3);

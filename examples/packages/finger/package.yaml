@@ -1,7 +1,7 @@
-format: "1.24"
+format: "1.25"
 package: finger
 title: "Finger profiles"
-version: 1.8.0
+version: 1.8.1
 authors: [SharpMUSH]
 description: "+finger and +oocfinger: a character's IC and OOC profile, from a field list the game edits with +config."
 license: MIT
@@ -54,7 +54,7 @@ objects:
     type: thing
     name: Finger
     location: "{{$master_room}}"
-    flags: [WIZARD]
+    privilege: admin
     attributes:
       # no_command, as +config asks of a table's branch, so nothing kept there runs as a command.
       FIELD:

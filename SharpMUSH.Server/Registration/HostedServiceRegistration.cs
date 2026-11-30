@@ -31,6 +31,8 @@ internal static class HostedServiceRegistration
 		services.AddSingleton<Services.DefaultPackagesBootstrapService>();
 		services.AddSingleton<IBundledPackageBootstrap>(sp => sp.GetRequiredService<Services.DefaultPackagesBootstrapService>());
 		services.AddHostedService(sp => sp.GetRequiredService<Services.DefaultPackagesBootstrapService>());
+		// Each package object's privilege: on the role it is under the game's staff roles, once the bundled packages are in.
+		services.AddHostedService<Services.PackagePrivilegeBootstrapService>();
 		services.AddHostedService<Services.DefaultApplicationsBootstrapService>();
 		// The game's own layout themes, before softcode can name one.
 		services.AddHostedService<Services.LayoutThemeBootstrapService>();

@@ -1,7 +1,7 @@
-format: "1.24"
+format: "1.25"
 package: health
 title: "Game health"
-version: 1.5.0
+version: 1.5.1
 authors: [SharpMUSH]
 description: "+health: staff numbers on how the game is doing, counted from poses and scenes: who posed, who is drifting away, how each month's new players stayed, which rooms are used, and when people play."
 license: MIT
@@ -40,7 +40,7 @@ objects:
     type: thing
     name: Health
     location: "{{$master_room}}"
-    flags: [WIZARD]
+    privilege: admin
     attributes:
       # The settings +config shows and changes (plus-config). Code reads each with get(%!/DATA`CONFIG`<NAME>).
       DATA`CONFIG:

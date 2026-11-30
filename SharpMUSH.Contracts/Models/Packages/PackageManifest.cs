@@ -286,7 +286,7 @@ public enum PackageApplicationDisplay
 public sealed record PackageFormatVersion(int Major, int Minor)
 {
 	/// <summary>The format version this parser implements.</summary>
-	public static PackageFormatVersion Supported { get; } = new(1, 24);
+	public static PackageFormatVersion Supported { get; } = new(1, 25);
 
 	public override string ToString() => Minor == 0 ? $"{Major}" : $"{Major}.{Minor}";
 }
@@ -371,6 +371,66 @@ public sealed record PackageObjectSpec(
 {
 	/// <summary>True when this entry manages attributes on an existing object rather than creating one.</summary>
 	public bool IsAttach => Target is not null;
+
+	/// <summary>
+	/// The staff level the object works at (<c>privilege:</c>, format 1.25), or null for none. The installer gives it the
+	/// role that level is on this game (<see cref="PackagePrivileges.RoleFor"/>), and gives it again when the game
+	/// changes its staff roles.
+	/// </summary>
+	public PackagePrivilege? Privilege { get; init; }
+}
+
+/// <summary>
+/// The staff level a package object needs, named by its job so one manifest works whichever staff roles a game uses
+/// (<see cref="Authorization.StaffLevelSets"/>).
+/// </summary>
+[System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<PackagePrivilege>))]
+public enum PackagePrivilege
+{
+	/// <summary>Runs the game: the level just below God. Wizard, or Immortal under RhostMUSH's levels.</summary>
+	Admin,
+
+	/// <summary>Staff below the administrators. Royalty, or Wizard (RhostMUSH's Royalty) under RhostMUSH's levels.</summary>
+	Staff,
+
+	/// <summary>Builds the grid. Builder, or Architect under RhostMUSH's levels.</summary>
+	Builder
+}
+
+/// <summary>Which role each <see cref="PackagePrivilege"/> is on a game, by its set of staff roles.</summary>
+public static class PackagePrivileges
+{
+	/// <summary>The manifest spelling of each level.</summary>
+	public static string Name(PackagePrivilege privilege) => privilege switch
+	{
+		PackagePrivilege.Admin => "admin",
+		PackagePrivilege.Staff => "staff",
+		_ => "builder"
+	};
+
+	/// <summary>The level a manifest names, or null for none of them.</summary>
+	public static PackagePrivilege? Parse(string? name) => name?.Trim().ToLowerInvariant() switch
+	{
+		"admin" => PackagePrivilege.Admin,
+		"staff" => PackagePrivilege.Staff,
+		"builder" => PackagePrivilege.Builder,
+		_ => null
+	};
+
+	/// <summary>The role <paramref name="privilege"/> is on a game using the staff roles <paramref name="set"/>.</summary>
+	public static string RoleFor(PackagePrivilege privilege, string set) => (privilege, set == Authorization.StaffLevelSets.RhostMUSH) switch
+	{
+		(PackagePrivilege.Admin, false) => Authorization.BuiltInRoles.WizardSlug,
+		(PackagePrivilege.Admin, true) => Authorization.BuiltInRoles.ImmortalSlug,
+		(PackagePrivilege.Staff, false) => Authorization.BuiltInRoles.RoyaltySlug,
+		(PackagePrivilege.Staff, true) => Authorization.BuiltInRoles.WizardSlug,
+		(_, false) => Authorization.BuiltInRoles.BuilderSlug,
+		(_, true) => Authorization.BuiltInRoles.ArchitectSlug
+	};
+
+	/// <summary>Every role <paramref name="privilege"/> can be, across the sets of staff roles.</summary>
+	public static IReadOnlyList<string> RolesOf(PackagePrivilege privilege)
+		=> [RoleFor(privilege, Authorization.StaffLevelSets.SharpMUSH), RoleFor(privilege, Authorization.StaffLevelSets.RhostMUSH)];
 }
 
 /// <summary>Game object types a package may create.</summary>

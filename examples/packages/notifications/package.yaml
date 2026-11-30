@@ -1,7 +1,7 @@
-format: "1.16"
+format: "1.25"
 package: notifications
 title: "Push notifications"
-version: 1.3.1
+version: 1.3.2
 authors: [SharpMUSH]
 description: "Notifications: a page or @mail sends a push notification to the player's phone or browser while they are away, as each player chooses with +notify."
 license: MIT
@@ -33,7 +33,7 @@ objects:
     type: thing
     name: Notifications
     location: "{{$master_room}}"
-    flags: [WIZARD]
+    privilege: admin
     attributes:
       DATA:
         value: |-

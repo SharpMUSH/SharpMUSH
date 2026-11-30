@@ -1,3 +1,4 @@
+using SharpMUSH.Library.Authorization;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Models.Packages;
@@ -12,7 +13,8 @@ public partial class PackageInstallService
 	private static string LockDecisionAttribute(string lockType) => $"@LOCK`{lockType}";
 
 	/// <summary>The resolved structure a package declares on one object — the baseline it writes on apply.</summary>
-	private static PackageStructureBaseline? BuildResolvedStructure(PackageObjectSpec spec, Func<PackageRef, string?> resolve)
+	private static PackageStructureBaseline? BuildResolvedStructure(PackageObjectSpec spec, Func<PackageRef, string?> resolve,
+		string staffLevelSet)
 	{
 		// Canonical keys, matching the plan and the live object — see PackagePlanService.
 		var locks = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -27,12 +29,14 @@ public partial class PackageInstallService
 			attributeFlags[attrName] = attrSpec.Flags;
 		}
 
-		if (spec.Flags.Count == 0 && spec.Powers.Count == 0 && locks.Count == 0 && attributeFlags.Count == 0)
+		var objectFlags = PackageStructureRoles.Split(spec.Flags).Flags;
+		var roles = PackageStructureRoles.Declared(spec, staffLevelSet);
+		if (objectFlags.Count == 0 && roles.Count == 0 && spec.Powers.Count == 0 && locks.Count == 0 && attributeFlags.Count == 0)
 		{
 			return null;
 		}
 
-		return new PackageStructureBaseline(spec.Flags, spec.Powers, locks, attributeFlags);
+		return new PackageStructureBaseline(objectFlags, spec.Powers, locks, attributeFlags) { Roles = roles, Privilege = spec.Privilege };
 	}
 
 	private async Task<string?> ApplyStructureChangeAsync(
@@ -115,9 +119,71 @@ public partial class PackageInstallService
 
 				return null;
 
+			case PackageStructureKind.ObjectRole:
+				return await ApplyRoleChangeAsync(writes, node, change, add, notes, cancellationToken);
+
 			default:
 				return null;
 		}
+	}
+
+	/// <summary>
+	/// <paramref name="resolved"/> without the roles the game lacks, which applying skipped: kept out of the baseline, a
+	/// later apply sees such a role as new and gives it once the game has it.
+	/// </summary>
+	private async Task<PackageStructureBaseline> WithRolesTheGameHasAsync(PackageStructureBaseline resolved,
+		CancellationToken cancellationToken)
+	{
+		if (resolved.Roles.All(role => RoleFlags.ForRole(role) is not null))
+		{
+			return resolved;
+		}
+
+		var known = (await Roles.GetRolesAsync(cancellationToken)).Select(role => role.Slug).ToHashSet(StringComparer.OrdinalIgnoreCase);
+		return resolved with { Roles = [.. resolved.Roles.Where(role => RoleFlags.ForRole(role) is not null || known.Contains(role))] };
+	}
+
+	/// <summary>
+	/// Gives or takes a role. WIZARD and ROYALTY are written as their flags, as <c>@set</c> writes them; any other role
+	/// the game lacks (a RhostMUSH level on a game that has not made it) is skipped with a note.
+	/// </summary>
+	private async Task<string?> ApplyRoleChangeAsync(PackageWriteTransaction writes, AnySharpObject node,
+		PackageStructureChange change, bool add, List<string> notes, CancellationToken cancellationToken)
+	{
+		if (RoleFlags.ForRole(change.Element) is { } roleFlag)
+		{
+			if (await flags.GetObjectFlagAsync(roleFlag.Name, cancellationToken) is not { } flag)
+			{
+				notes.Add($"{change.TargetRef}: unknown flag '{roleFlag.Name}' skipped.");
+			}
+			else if (add)
+			{
+				await writes.SetFlagAsync(node, flag, cancellationToken);
+			}
+			else
+			{
+				await writes.UnsetFlagAsync(node, flag, cancellationToken);
+			}
+
+			return null;
+		}
+
+		if (add && !(await Roles.GetRolesAsync(cancellationToken)).Any(role => string.Equals(role.Slug, change.Element, StringComparison.OrdinalIgnoreCase)))
+		{
+			notes.Add($"{change.TargetRef}: role '{change.Element}' skipped (the game has no such role).");
+			return null;
+		}
+
+		if (add)
+		{
+			await writes.SetRoleAsync(node, change.Element, cancellationToken);
+		}
+		else
+		{
+			await writes.UnsetRoleAsync(node, change.Element, cancellationToken);
+		}
+
+		return null;
 	}
 
 	private async Task<string?> ApplyLockChangeAsync(

@@ -1,7 +1,7 @@
-format: "1.16"
+format: "1.25"
 package: timeline
 title: "IC timeline"
-version: 1.2.0
+version: 1.2.1
 authors: [SharpMUSH]
 description: "IC dates on scenes and a timeline for each character: a scene is dated in the game's IC calendar when it starts, +scene/date dates a flashback, and +timeline lists a character's finished scenes in IC order."
 license: MIT
@@ -45,7 +45,7 @@ objects:
     type: thing
     name: Timeline
     location: "{{$master_room}}"
-    flags: [WIZARD]
+    privilege: admin
     attributes:
       # Settings, one leaf each, with what +config needs to describe and check them.
       DATA: |-

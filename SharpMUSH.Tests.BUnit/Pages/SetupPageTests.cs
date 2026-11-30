@@ -450,6 +450,9 @@ public class SetupPageTests : TrackingBunitContext, IAsyncDisposable
 
 		// A new game starts with SharpMUSH's staff roles; saving the step records the choice.
 		await Assert.That(cut.Find("#setup-staff-sharpmush").HasAttribute("checked")).IsTrue();
+		// SharpMUSH's roles are labelled recommended; RhostMUSH's levels say who they are for.
+		await Assert.That(cut.Find(".setup-staff-tag").TextContent).IsEqualTo("AdmSetupStaffRecommended");
+		await Assert.That(cut.Find(".setup-staff-note").TextContent).IsEqualTo("AdmSetupStaffRhostNote");
 		await cut.Find("button.setup-save-staff").ClickAsync();
 		cut.WaitForAssertion(() =>
 		{

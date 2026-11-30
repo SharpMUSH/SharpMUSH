@@ -1,7 +1,7 @@
-format: "1.16"
+format: "1.25"
 package: roster-jobs
 title: "Roster applications through jobs"
-version: 1.4.1
+version: 1.4.2
 authors: [SharpMUSH]
 description: "Roster applications through the job queue: +roster/apply files a job in a Roster bucket, and approving the job gives the character to the applicant's account."
 license: MIT
@@ -57,7 +57,8 @@ objects:
     type: thing
     name: Roster Applications
     location: "{{roster/roster}}"
-    flags: [no_command, WIZARD]
+    flags: [no_command]
+    privilege: admin
     attributes:
       APP: |-
         Open roster applications, one branch per job number.
@@ -124,7 +125,8 @@ objects:
     name: Roster
     location: "{{jobs/buckets}}"
     parent: "{{jobs/buckets}}"
-    flags: [NO_COMMAND, WIZARD]
+    flags: [NO_COMMAND]
+    privilege: admin
     locks:
       work: "perm^softcode.jobs.admin|perm^softcode.jobs.roster"
       file: "#FALSE"

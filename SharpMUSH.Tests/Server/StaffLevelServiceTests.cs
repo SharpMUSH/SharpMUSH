@@ -17,7 +17,8 @@ public class StaffLevelServiceTests
 {
 	private static readonly CapabilityActor Owner = new("owner");
 
-	private sealed record World(StaffLevelService Service, InMemoryRoleRegistry Registry, IExpandedObjectDataService ServerData);
+	private sealed record World(StaffLevelService Service, InMemoryRoleRegistry Registry, IExpandedObjectDataService ServerData,
+		IPackagePrivilegeService Privileges);
 
 	private static World Build()
 	{
@@ -31,7 +32,8 @@ public class StaffLevelServiceTests
 		var management = new RoleManagementService(registry, accounts, new AdministrativeCapabilityService(accounts, registry, resolver),
 			resolver, Substitute.For<IAccountClaimsInvalidator>(), Substitute.For<IMediator>());
 		var serverData = Substitute.For<IExpandedObjectDataService>();
-		return new World(new StaffLevelService(registry, management, serverData), registry, serverData);
+		var privileges = Substitute.For<IPackagePrivilegeService>();
+		return new World(new StaffLevelService(registry, management, serverData, privileges), registry, serverData, privileges);
 	}
 
 	private static async Task<HashSet<string>> SlugsAsync(InMemoryRoleRegistry registry)
@@ -72,6 +74,7 @@ public class StaffLevelServiceTests
 		await Assert.That(slugs).Contains(BuiltInRoles.WizardSlug).And.Contains(BuiltInRoles.RoyaltySlug);
 		await world.ServerData.Received(1).SetExpandedServerDataAsync(
 			Arg.Is<StaffLevelChoice>(choice => choice.Set == StaffLevelSets.RhostMUSH), Arg.Any<bool>());
+		await world.Privileges.Received(1).ReconcilePrivilegesAsync(Arg.Any<CancellationToken>());
 
 		var immortal = (await world.Registry.GetRoleAsync("immortal")).Expect<SharpRole>();
 		var wizard = BuiltInRoles.All.Single(role => role.Slug == BuiltInRoles.WizardSlug);

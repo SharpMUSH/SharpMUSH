@@ -1,5 +1,6 @@
 using System.Text.Json;
 using SharpMUSH.Configuration.Options;
+using SharpMUSH.Library.Authorization;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Models.Packages;
@@ -145,8 +146,17 @@ public partial class PackageInstallService
 
 		return new PackagePlanInputs(
 			manifest, installed, installedObjects, baselines, allInstalled, otherManaged, live,
-			wellKnown, configureAnswers, crossPackageObjids, structureBaselines, RunningPlugins(manifest));
+			wellKnown, configureAnswers, crossPackageObjids, structureBaselines, RunningPlugins(manifest))
+		{
+			StaffLevelSet = await StaffLevelSetAsync(manifest, cancellationToken)
+		};
 	}
+
+	/// <summary>The game's set of staff roles, which a <c>privilege:</c> resolves against; read only when the manifest has one.</summary>
+	private async Task<string> StaffLevelSetAsync(PackageManifest manifest, CancellationToken cancellationToken)
+		=> manifest.Objects.Any(spec => spec.Privilege is not null)
+			? await StaffLevels.CurrentSetAsync(mediator, Roles, cancellationToken)
+			: StaffLevelSets.SharpMUSH;
 
 	/// <summary>
 	/// Deserializes persisted structure baselines into the plan engine's input
@@ -312,7 +322,15 @@ public partial class PackageInstallService
 		var locks = sharpObject.Locks.ToDictionary(
 			kv => kv.Key, kv => kv.Value.LockString, StringComparer.OrdinalIgnoreCase);
 
-		return new LiveObjectState(objid, true, sharpObject.Name, values, hasContents, flags, powers, locks, attributeFlags);
+		var roles = (await sharpObject.Grants.WithCancellation(cancellationToken)).Roles
+			.Where(held => held.Source == RoleSource.Object)
+			.Select(held => held.Role.Slug)
+			.ToList();
+
+		return new LiveObjectState(objid, true, sharpObject.Name, values, hasContents, flags, powers, locks, attributeFlags)
+		{
+			Roles = roles
+		};
 	}
 
 	private async Task<IReadOnlyDictionary<string, string>> BuildWellKnownMapAsync(CancellationToken cancellationToken)

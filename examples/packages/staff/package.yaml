@@ -1,7 +1,7 @@
-format: "1.16"
+format: "1.25"
 package: staff
 title: "Staff list"
-version: 1.0.2
+version: 1.0.3
 authors: [SharpMUSH]
 description: "+staff and +stafflist: the game's staff and the duties each one holds, such as Head Director or Builder. Characters with a staff role are listed on their own; duties are a +config table."
 license: MIT
@@ -26,7 +26,7 @@ objects:
     type: thing
     name: Staff List
     location: "{{$master_room}}"
-    flags: [WIZARD]
+    privilege: admin
     attributes:
       # ---- Settings: +config staff ---------------------------------------------
       # Each DATA`CONFIG`<NAME> is the value; the leaves under it tell +config what it accepts. The code

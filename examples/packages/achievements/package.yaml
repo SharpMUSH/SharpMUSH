@@ -1,7 +1,7 @@
-format: "1.24"
+format: "1.25"
 package: achievements
 title: "Achievements"
-version: 1.1.0
+version: 1.1.1
 authors: [SharpMUSH]
 description: "+achievements: plaques staff award to characters, each a name and a description on a pill of its own colours, style and typeface. A character holds as many as they are given, and picks the ones they feature."
 license: MIT
@@ -73,7 +73,7 @@ objects:
     type: thing
     name: Achievements
     location: "{{$master_room}}"
-    flags: [WIZARD]
+    privilege: admin
     attributes:
       DATA: |-
         Settings and constants.

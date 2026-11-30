@@ -1,7 +1,7 @@
-format: "1.24"
+format: "1.25"
 package: chargen
 title: "Character applications"
-version: 2.11.0
+version: 2.11.1
 authors: [SharpMUSH]
 description: "Character applications: +app keeps a character's application as a draft until it is submitted, staff comment on each section and return it or approve it, every submission is kept so a reviewer sees what changed, applicants see their place in the queue and the typical wait, and an optional cap on active characters keeps a waitlist. The routes chargen-app shows in the portal."
 license: MIT
@@ -72,7 +72,7 @@ objects:
     type: thing
     name: Chargen
     location: "{{$master_room}}"
-    flags: [WIZARD]
+    privilege: admin
     attributes:
       # ---- settings: +config chargen ---------------------------------------------
       # Each DATA`CONFIG`<NAME> is the value; the leaves under it tell +config what it accepts. The code reads

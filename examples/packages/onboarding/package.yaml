@@ -1,7 +1,7 @@
-format: "1.24"
+format: "1.25"
 package: onboarding
 title: "Getting-started checklist"
-version: 1.4.0
+version: 1.4.1
 authors: [SharpMUSH]
 description: "A getting-started checklist for new characters: shown at login while a step is open and any time with +welcome, each step with more to read under +welcome <number>. The game chooses the steps."
 license: MIT
@@ -45,7 +45,7 @@ objects:
     type: thing
     name: Onboarding
     location: "{{$master_room}}"
-    flags: [WIZARD]
+    privilege: admin
     attributes:
       DATA: |-
         Settings and routes. One leaf each.
@@ -220,11 +220,11 @@ objects:
         flags: [cmdsyntax]
       INC`WELCOME`DONE:
         value: |-
-          @include/args %!/INC`WELCOME`FIND=word,done; @assert u(%!/FUN`STEP`TICKABLE,%q<step_key>)=@pemit %#=notice(WELCOME,u(%!/FUN`STEP`LABEL,%q<step_key>) ticks itself off once it is done.,warn); @assert not(hasattr(%#,ONBOARDING`DONE`%q<step_key>))=@pemit %#=notice(WELCOME,You already ticked off [u(%!/FUN`STEP`LABEL,%q<step_key>)].,warn); &ONBOARDING`DONE`%q<step_key> %#=secs(); @pemit %#=notice(WELCOME,u(%!/FUN`STEP`LABEL,%q<step_key>). [u(%!/FUN`DISPLAY`LEFT,%#)],ok)
+          @include/args %!/INC`WELCOME`FIND=word,done; @assert u(%!/FUN`STEP`TICKABLE,%q<step_key>)=@pemit %#=notice(WELCOME,u(%!/FUN`STEP`LABEL,%q<step_key>) ticks itself off once it is done.,warn); @assert not(hasattr(%#,ONBOARDING`DONE`%q<step_key>))=@pemit %#=notice(WELCOME,You already ticked off [u(%!/FUN`STEP`LABEL,%q<step_key>)].,warn); &ONBOARDING`DONE`%q<step_key> %#=secs(); @assert hasattr(%#,ONBOARDING`DONE`%q<step_key>)=@pemit %#=notice(WELCOME,Your checklist could not be saved: the Onboarding object cannot change your character.,error); @pemit %#=notice(WELCOME,u(%!/FUN`STEP`LABEL,%q<step_key>). [u(%!/FUN`DISPLAY`LEFT,%#)],ok)
         flags: [cmdsyntax]
       INC`WELCOME`UNDO:
         value: |-
-          @include/args %!/INC`WELCOME`FIND=word,undo; @assert hasattr(%#,ONBOARDING`DONE`%q<step_key>)=@pemit %#=notice(WELCOME,You have not ticked off [u(%!/FUN`STEP`LABEL,%q<step_key>)].,warn); &ONBOARDING`DONE`%q<step_key> %#; @pemit %#=notice(WELCOME,[u(%!/FUN`STEP`LABEL,%q<step_key>)] is open again.,ok)
+          @include/args %!/INC`WELCOME`FIND=word,undo; @assert hasattr(%#,ONBOARDING`DONE`%q<step_key>)=@pemit %#=notice(WELCOME,You have not ticked off [u(%!/FUN`STEP`LABEL,%q<step_key>)].,warn); &ONBOARDING`DONE`%q<step_key> %#; @assert not(hasattr(%#,ONBOARDING`DONE`%q<step_key>))=@pemit %#=notice(WELCOME,Your checklist could not be saved: the Onboarding object cannot change your character.,error); @pemit %#=notice(WELCOME,[u(%!/FUN`STEP`LABEL,%q<step_key>)] is open again.,ok)
         flags: [cmdsyntax]
       # Sets step_key to the step %<argument> names on the player's list, by number or name, or stops with why. %<word>
       # the switch, for the messages.
@@ -234,11 +234,11 @@ objects:
         flags: [cmdsyntax]
       INC`WELCOME`HIDE:
         value: |-
-          @assert not(strlen(%<argument>))=@pemit %#=notice(WELCOME,+welcome/hide takes nothing after it.,warn); @assert not(get(%#/ONBOARDING`HIDE))=@pemit %#=notice(WELCOME,Your checklist is already hidden. +welcome/show brings it back.,warn); &ONBOARDING`HIDE %#=1; @pemit %#=notice(WELCOME,Your checklist no longer shows at login. +welcome still shows it%, and +welcome/show brings it back.,ok)
+          @assert not(strlen(%<argument>))=@pemit %#=notice(WELCOME,+welcome/hide takes nothing after it.,warn); @assert not(get(%#/ONBOARDING`HIDE))=@pemit %#=notice(WELCOME,Your checklist is already hidden. +welcome/show brings it back.,warn); &ONBOARDING`HIDE %#=1; @assert get(%#/ONBOARDING`HIDE)=@pemit %#=notice(WELCOME,Your checklist could not be saved: the Onboarding object cannot change your character.,error); @pemit %#=notice(WELCOME,Your checklist no longer shows at login. +welcome still shows it%, and +welcome/show brings it back.,ok)
         flags: [cmdsyntax]
       INC`WELCOME`SHOW:
         value: |-
-          @assert not(strlen(%<argument>))=@pemit %#=notice(WELCOME,+welcome/show takes nothing after it.,warn); @assert get(%#/ONBOARDING`HIDE)=@pemit %#=notice(WELCOME,Your checklist is not hidden.,warn); &ONBOARDING`HIDE %#; @pemit %#=notice(WELCOME,Your checklist shows again while a step is open.,ok)
+          @assert not(strlen(%<argument>))=@pemit %#=notice(WELCOME,+welcome/show takes nothing after it.,warn); @assert get(%#/ONBOARDING`HIDE)=@pemit %#=notice(WELCOME,Your checklist is not hidden.,warn); &ONBOARDING`HIDE %#; @assert not(get(%#/ONBOARDING`HIDE))=@pemit %#=notice(WELCOME,Your checklist could not be saved: the Onboarding object cannot change your character.,error); @pemit %#=notice(WELCOME,Your checklist shows again while a step is open.,ok)
         flags: [cmdsyntax]
 
       # ---- login ----------------------------------------------------------------

@@ -54,6 +54,11 @@ public partial class PackageInstallService(
 	/// Opens the undo log one package operation reads and writes through, retained in this world until it
 	/// closes; see <see cref="PackageWriteTransaction"/>. Only this world's own factory is accepted.
 	/// </summary>
+	/// <summary>This world's role store, read through its transaction factory.</summary>
+	private IRoleRegistryService Roles => transactions is PackageWriteTransactionFactory origin
+		? origin.Roles
+		: throw new InvalidOperationException("Package writes need the world's own transaction factory.");
+
 	private ValueTask<PackageWriteTransaction> BeginWritesAsync(CancellationToken cancellationToken)
 	{
 		if (transactions is not PackageWriteTransactionFactory origin)

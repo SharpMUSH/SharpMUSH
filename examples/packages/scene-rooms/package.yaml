@@ -1,7 +1,7 @@
-format: "1.20"
+format: "1.25"
 package: scene-rooms
 title: "Scene System: room copies"
-version: 1.0.0
+version: 1.0.1
 authors: [SharpMUSH]
 description: "Runs a scene in a temporary copy of the room you stand in: +scene/create/copy and +scene/start/copy make the copy, bind the scene to it and take you there. The copy takes the room's look, never its map data, and is removed when the scene ends."
 license: MIT
@@ -41,7 +41,8 @@ objects:
     type: thing
     name: Scene Rooms
     location: "{{scene/logger}}"
-    flags: [WIZARD, no_command]
+    flags: [no_command]
+    privilege: admin
     attributes:
       DATA: |-
         Settings and templates. One leaf each.

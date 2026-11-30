@@ -553,6 +553,48 @@ public sealed class PackageWriteTransaction : IAsyncDisposable
 		}
 	}
 
+	// ── Roles ───────────────────────────────────────────────────────────────
+
+	/// <summary>Gives <paramref name="node"/> the role <paramref name="slug"/> itself, as <c>@role/assign</c> does.</summary>
+	public Task SetRoleAsync(AnySharpObject node, string slug, CancellationToken cancellationToken) =>
+		WriteRoleAsync(node.Object().Key, slug, true, cancellationToken);
+
+	/// <summary>Takes the role <paramref name="slug"/> off <paramref name="node"/>.</summary>
+	public Task UnsetRoleAsync(AnySharpObject node, string slug, CancellationToken cancellationToken) =>
+		WriteRoleAsync(node.Object().Key, slug, false, cancellationToken);
+
+	private async Task WriteRoleAsync(int number, string slug, bool set, CancellationToken cancellationToken)
+	{
+		using var forward = AdmitWrite();
+		var roles = Origin.Roles;
+		if ((await roles.GetObjectRolesAsync(number, cancellationToken)).Contains(slug, StringComparer.OrdinalIgnoreCase) == set)
+		{
+			return;
+		}
+
+		// The inverse is registered once the role is written, before the cache is told, so a cancelled or failed
+		// invalidation still reverts it.
+		await SendRoleAsync(roles, number, slug, set);
+		OnRevert($"#{number} role {slug}", async () =>
+		{
+			await SendRoleAsync(roles, number, slug, !set);
+			await mediator.Send(new InvalidateGrantsCommand(number), CancellationToken.None);
+		});
+		await mediator.Send(new InvalidateGrantsCommand(number), cancellationToken);
+	}
+
+	private static async Task SendRoleAsync(IRoleRegistryService roles, int number, string slug, bool set)
+	{
+		if (set)
+		{
+			await roles.AssignRoleToObjectAsync(number, slug);
+		}
+		else
+		{
+			await roles.RemoveRoleFromObjectAsync(number, slug);
+		}
+	}
+
 	// ── Locks ───────────────────────────────────────────────────────────────
 
 	public Task<Result<Success>> SetLockAsync(AnySharpObject target, string name, string value, CancellationToken cancellationToken) =>

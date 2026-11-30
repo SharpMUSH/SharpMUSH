@@ -1,7 +1,7 @@
-format: "1.24"
+format: "1.25"
 package: casefiles
 title: "Case files"
-version: 1.1.0
+version: 1.1.1
 authors: [SharpMUSH]
 description: "+casefile: a private wiki page per plot, in the Case Files category. Its lead lets characters and roles in as readers, contributors or leads, and contributors post developments to it."
 license: MIT
@@ -37,7 +37,7 @@ objects:
     type: thing
     name: Case Files
     location: "{{$master_room}}"
-    flags: [WIZARD]
+    privilege: admin
     attributes:
       DATA: |-
         Settings and constants.

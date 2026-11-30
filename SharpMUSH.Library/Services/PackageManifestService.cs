@@ -53,12 +53,12 @@ public partial class PackageManifestService : IPackageManifestService
 	private static readonly IReadOnlySet<string> KnownObjectKeys = new HashSet<string>(StringComparer.Ordinal)
 	{
 		"ref", "type", "name", "target", "parent", "location", "destination", "previous_refs",
-		"flags", "powers", "locks", "attributes", FunctionInvocationLimitKey
+		"flags", "powers", "locks", "attributes", "privilege", FunctionInvocationLimitKey
 	};
 
 	private static readonly IReadOnlySet<string> AttachForbiddenKeys = new HashSet<string>(StringComparer.Ordinal)
 	{
-		"type", "name", "parent", "location", "destination", "previous_refs", "flags", "powers", "locks"
+		"type", "name", "parent", "location", "destination", "previous_refs", "flags", "powers", "locks", "privilege"
 	};
 
 	private const int MaxPackageIdLength = 64;
@@ -1452,10 +1452,51 @@ public partial class PackageManifestService : IPackageManifestService
 
 			objects.Add(new PackageObjectSpec(
 				refName, type, objectName.Trim(), null, parent, location, destination, previousRefs,
-				flags, powers, locks, attributes));
+				flags, powers, locks, attributes)
+			{
+				Privilege = ReadPrivilege(obj, path, format, issues)
+			});
 		}
 
 		return objects;
+	}
+
+	/// <summary>The first format with an object's <c>privilege:</c>; below it the key is ignored.</summary>
+	public static PackageFormatVersion PrivilegeFormat { get; } = new(1, 25);
+
+	/// <summary>
+	/// An object's <c>privilege:</c>: the staff level it works at, named by its job (<c>admin</c>, <c>staff</c> or
+	/// <c>builder</c>), which the installer resolves to the role that level is on the game (<see cref="PackagePrivileges"/>).
+	/// </summary>
+	private static PackagePrivilege? ReadPrivilege(Dictionary<string, object?> obj, string path, PackageFormatVersion format,
+		List<PackageManifestIssue> issues)
+	{
+		if (!obj.TryGetValue("privilege", out var node) || node is null)
+		{
+			return null;
+		}
+
+		if (format.Major == PrivilegeFormat.Major && format.Minor < PrivilegeFormat.Minor)
+		{
+			issues.Add(PackageManifestIssue.Warning($"{path}.privilege",
+				$"'privilege' needs format {PrivilegeFormat} or later and is ignored; set format: \"{PrivilegeFormat}\"."));
+			return null;
+		}
+
+		if (PackagePrivileges.Parse(node as string) is not { } privilege)
+		{
+			issues.Add(PackageManifestIssue.Error($"{path}.privilege",
+				$"'{node}' is not a privilege; use admin, staff or builder."));
+			return null;
+		}
+
+		foreach (var flag in ReadStringList(obj, "flags", []).Where(flag => RoleFlags.Find(flag) is not null))
+		{
+			issues.Add(PackageManifestIssue.Error($"{path}.flags",
+				$"'{flag}' and 'privilege' both give the object a staff role; keep only 'privilege'."));
+		}
+
+		return privilege;
 	}
 
 	/// <summary>
@@ -1468,7 +1509,14 @@ public partial class PackageManifestService : IPackageManifestService
 		Dictionary<string, object?> obj, string refName, string path, PackageFormatVersion format,
 		List<PackageManifestIssue> issues)
 	{
-		foreach (var key in obj.Keys.Where(AttachForbiddenKeys.Contains))
+		// Below the format that brought it, 'privilege' is ignored with ReadPrivilege's warning, as any unknown key was.
+		var privilegeKnown = format.Major != PrivilegeFormat.Major || format.Minor >= PrivilegeFormat.Minor;
+		if (!privilegeKnown)
+		{
+			ReadPrivilege(obj, path, format, issues);
+		}
+
+		foreach (var key in obj.Keys.Where(AttachForbiddenKeys.Contains).Where(key => privilegeKnown || key != "privilege"))
 		{
 			issues.Add(PackageManifestIssue.Error($"{path}.{key}",
 				$"'{key}' is not allowed on a 'target' (attach) object — attach objects manage only attributes."));

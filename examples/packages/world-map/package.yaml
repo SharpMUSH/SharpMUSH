@@ -1,7 +1,7 @@
-format: "1.16"
+format: "1.25"
 package: world-map
 title: "World map"
-version: 1.4.1
+version: 1.4.2
 authors: [SharpMUSH]
 description: "The World map: every map in the game, drawn from its rooms and exits, in the portal and in the game with +map. A map is an object whose MAP`KIND says how it is drawn (coordinates, compass or graph); a room is on the map that is its zone."
 license: MIT
@@ -29,7 +29,7 @@ objects:
     type: thing
     name: World Map
     location: "{{$master_room}}"
-    flags: [WIZARD]
+    privilege: admin
     attributes:
       DATA: |-
         Settings. One leaf per setting.

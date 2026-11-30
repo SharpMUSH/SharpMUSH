@@ -27,6 +27,7 @@ public class HandlerSetupService(
 	IBundledPackageBootstrap bundled,
 	IPackageManifestService manifests,
 	IConfigOptionWriter config,
+	IPackagePrivilegeService privileges,
 	ILogger<HandlerSetupService> logger)
 {
 	private static readonly string[] Kinds = [HandlerKinds.Http, HandlerKinds.Event];
@@ -120,7 +121,7 @@ public class HandlerSetupService(
 			return new Error<string>($"Unknown handler: {kind}.");
 		}
 
-		return request.Mode switch
+		var result = request.Mode switch
 		{
 			HandlerModes.Use when request.Dbref is { } number => await UseAsync(kind, number, cancellationToken),
 			HandlerModes.Use => new Error<string>("Name the object to use."),
@@ -128,6 +129,15 @@ public class HandlerSetupService(
 			HandlerModes.None => await MoveToAsync(kind, null, cancellationToken),
 			_ => new Error<string>($"Unknown mode: {request.Mode}.")
 		};
+
+		// A WIZARD handler is an admin object, on the top staff role of the game's staff levels like the package
+		// objects it @forces.
+		if (result is Success && request.Mode is HandlerModes.Use or HandlerModes.Create)
+		{
+			await privileges.ReconcilePrivilegesAsync(cancellationToken);
+		}
+
+		return result;
 	}
 
 	private async Task<Result<Success>> UseAsync(string kind, int number, CancellationToken cancellationToken)

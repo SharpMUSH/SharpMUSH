@@ -1,7 +1,7 @@
-format: "1.24"
+format: "1.25"
 package: scene-safety
 title: "Scene safety tools"
-version: 1.7.0
+version: 1.7.1
 authors: [SharpMUSH]
 description: "Scene safety: a content warning detail on scenes, told to whoever joins; lines and veils kept on your account, never shown to anyone, a scene owner's anonymous count of where they touch the scene's content warnings, and +safety/pause or /skip, which reaches only the scene's owner."
 license: MIT
@@ -47,7 +47,7 @@ objects:
     type: thing
     name: Scene Safety
     location: "{{$master_room}}"
-    flags: [WIZARD]
+    privilege: admin
     attributes:
       DATA: |-
         Settings and routes. One leaf each.

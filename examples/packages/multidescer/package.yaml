@@ -1,7 +1,7 @@
-format: "1.24"
+format: "1.25"
 package: multidescer
 title: "Multi-descer"
-version: 1.2.0
+version: 1.2.1
 authors: [SharpMUSH]
 description: "+desc, +wear and +remove: save whole descriptions and pieces of one, wear them alone or layered by slot, keep outfits, and set a +shortdesc."
 license: MIT
@@ -65,7 +65,7 @@ objects:
     type: thing
     name: Multi-descer
     location: "{{$master_room}}"
-    flags: [WIZARD]
+    privilege: admin
     attributes:
       DATA: |-
         Settings and constants.
