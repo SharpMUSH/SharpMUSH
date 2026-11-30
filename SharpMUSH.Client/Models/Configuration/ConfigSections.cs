@@ -32,6 +32,7 @@ public static class ConfigSections
 			new(ConfigurationOptionRoutes.ForCategory("Net"), "Net", Icons.Material.Outlined.NetworkCheck, "Network"),
 			new(ConfigurationOptionRoutes.ForCategory("Database"), "Database", Icons.Material.Outlined.Storage, "Database"),
 			new(ConfigurationOptionRoutes.ForCategory("Mssp"), "Mssp", Icons.Material.Outlined.Radar, "AdmMssp"),
+			new(ConfigurationOptionRoutes.ForCategory("Listings"), "Listings", Icons.Material.Outlined.TravelExplore, "AdmListings"),
 		]),
 		new("Performance", "Performance", "PerformanceCategoryDescription", Icons.Material.Outlined.Speed, false,
 		[

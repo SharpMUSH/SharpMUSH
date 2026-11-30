@@ -14,4 +14,11 @@ public sealed record SecretDefinition(string Name, string Description, string? M
 
 	/// <summary>The SMTP server's password, for <c>@email</c>.</summary>
 	public static readonly SecretDefinition EmailPassword = new("email.password", "The password of email_username on the SMTP server.");
+
+	/// <summary>
+	/// The password an Intermud-3 router issued this game on its first connect. Losing it leaves the game's
+	/// name registered to a password nobody has, so it belongs in the same backup as the world.
+	/// </summary>
+	public static readonly SecretDefinition IntermudPassword = new("intermud.password",
+		"The password the Intermud-3 router issued this game. Set by the server when it first joins.");
 }
