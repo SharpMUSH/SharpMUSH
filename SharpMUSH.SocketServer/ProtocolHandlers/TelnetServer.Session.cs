@@ -68,7 +68,10 @@ public partial class TelnetServer
 			{
 				OnSupportsChangedAsync = OnGmcpSupportsChangedAsync
 			};
-			var builder = AddMxp(AddPueblo(AddNegotiationPlugins(server._telnetFactory.CreateBuilder(), terminalTypeProtocol, gmcp)))
+			// MXP's offer goes out before the Pueblo hello: MUSHclient answers the hello the moment it reads the line
+			// and accepts MXP when it reads the offer, so this order puts its DO MXP ahead of its PUEBLOCLIENT, and the
+			// handshake is declined while MXP is on (AddPueblo).
+			var builder = AddPueblo(AddMxp(AddNegotiationPlugins(server._telnetFactory.CreateBuilder(), terminalTypeProtocol, gmcp)))
 				.WithKeepAlive(KeepAliveCheckInterval, SendKeepAliveAsync)
 				.OnReceived(bytes =>
 				{

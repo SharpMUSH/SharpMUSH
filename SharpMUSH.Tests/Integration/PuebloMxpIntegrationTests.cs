@@ -85,6 +85,24 @@ public class PuebloMxpIntegrationTests
 		await Assert.That(bytes.AsSpan().IndexOf(new byte[] { 0xFF, 0xFB, 0x5B }) >= 0).IsTrue();
 	}
 
+	/// <summary>
+	/// MUSHclient reads what arrives in order: it answers the Pueblo hello as soon as the line is complete, and
+	/// accepts MXP when the offer reaches it. The offer goes first, so its DO MXP reaches the server before its
+	/// PUEBLOCLIENT and the handshake is declined while MXP is on.
+	/// </summary>
+	[Test]
+	[Timeout(60_000)]
+	public async Task MxpOffer_GoesOutBeforeThePuebloHello(CancellationToken cancellationToken)
+	{
+		await using var client = await ConnectAsync(cancellationToken);
+		var hello = Encoding.ASCII.GetBytes("This world is Pueblo");
+		var bytes = await client.ReadRawUntilAsync(data => data.AsSpan().IndexOf(hello) >= 0, cancellationToken);
+
+		var offer = bytes.AsSpan().IndexOf(new byte[] { 0xFF, 0xFB, 0x5B });
+		await Assert.That(offer).IsGreaterThanOrEqualTo(0);
+		await Assert.That(offer).IsLessThan(bytes.AsSpan().IndexOf(hello));
+	}
+
 	[Test]
 	[Timeout(60_000)]
 	public async Task MxpNegotiation_ClientAccepts_OutputIncludesMxpTags(CancellationToken cancellationToken)
