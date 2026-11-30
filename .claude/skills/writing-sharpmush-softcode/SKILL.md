@@ -261,6 +261,8 @@ Who may do what is the game's job, not a staff list in an attribute. Roles are n
 
 A package declares the roles, permissions and categories it needs in `package.yaml` (format 1.2: `categories:`, `permissions:`, `roles:`) instead of creating them from `AINSTALL`; `help roles packages`. On `/http` routes, `%<viewer>` is the portal visitor's character (empty when anonymous), so a route asks `permission(%<viewer>, …)`.
 
+A package object that needs staff reach names its level, not a flag: `privilege: admin` on the object in `package.yaml` (format 1.25), or `staff` or `builder` when it needs less. `admin` is the level below God, for an object that must control every player; most system objects use it. The game turns the level into its own staff role (wizard, royalty or builder; immortal, wizard or architect under RhostMUSH's levels) and moves the object when staff switch sets, so the same manifest works on both. `flags: [WIZARD]` pins the object to the wizard role, which under RhostMUSH's levels cannot control an immortal. Don't write WIZARD or ROYALTY beside `privilege:` (the manifest is refused), and an attach entry can't take it. Declare `format: "1.25"` or later and `requires_server: ">1.1.1"`: a lower format, or v1.1.1 and older, ignores the key and the object gets no staff role.
+
 
 ## Message streams: feeds
 
@@ -504,6 +506,7 @@ Push and drop from the commands and events that change the state (`` OBJECT`MOVE
 | Making a player-owned tool wizard "so it can work" | Control rule 8 — an object controls its owner already |
 | Evaluating stored player text to interpret `%r` | Store literal; formatting comes from the player's own `@desc`. `decompose()` to round-trip |
 | Flagging the event handler wizard "so it can act" | Seeded `#9` already is; only custom handlers need it |
+| `flags: [WIZARD]` on a package object | `privilege: admin` (or `staff`, `builder`) with `format: "1.25"` or later and `requires_server: ">1.1.1"` |
 | A positional `%0`–`%9` in an event, feed tie-in or route | Its name, such as `%<how>` in `` player`create ``, `%<speaker>` in a feed formatter, `%<body>` in a route |
 | `%q<viewer>`, `%q<hdr.host>` in an `/http` route | `%<viewer>`, `%<hdr.host>`: named arguments, not registers |
 | ``think setq(who,…); @include me/INC`STEP`` | ``@include/args me/INC`STEP=who,…``, read as `%<who>` |
