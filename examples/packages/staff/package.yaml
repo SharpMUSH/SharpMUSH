@@ -1,14 +1,14 @@
 format: "1.25"
 package: staff
 title: "Staff list"
-version: 1.0.3
+version: 1.0.4
 authors: [SharpMUSH]
 description: "+staff and +stafflist: the game's staff and the duties each one holds, such as Head Director or Builder. Characters with a staff role are listed on their own; duties are a +config table."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [staff, stafflist, duties, roles]
 category: Community
-requires_server: ">=0.1"
+requires_server: ">1.1.1"
 
 
 objects:

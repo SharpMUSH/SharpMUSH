@@ -1,14 +1,14 @@
 format: "1.25"
 package: census
 title: "Census"
-version: 1.0.4
+version: 1.0.5
 authors: [SharpMUSH]
 description: "+census: counts and lists the game's characters by what staff choose to count, such as theme, gender, role or how long since they were last on, with filters and breakdowns that combine."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [census, demographics, characters, theme, statistics]
 category: Community
-requires_server: ">=0.1"
+requires_server: ">1.1.1"
 
 
 # One permission, for staff: see the dimensions only staff see, and count every character with /all. Wizards and

@@ -1,14 +1,14 @@
 format: "1.25"
 package: finger
 title: "Finger profiles"
-version: 1.8.1
+version: 1.8.2
 authors: [SharpMUSH]
 description: "+finger and +oocfinger: a character's IC and OOC profile, from a field list the game edits with +config."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [finger, profile, character, ooc]
 category: Characters
-requires_server: ">=0.1"
+requires_server: ">1.1.1"
 
 
 # One permission, for staff who keep profiles: set anyone's fields, and the fields only staff set. Hand it to one

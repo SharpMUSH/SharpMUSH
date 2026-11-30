@@ -1,7 +1,7 @@
 format: "1.25"
 package: health-jobs
 title: "Game health: job load"
-version: 1.0.6
+version: 1.0.7
 authors: [SharpMUSH]
 description: "Staff load in +health: how many open jobs each staffer handles, how many wait on staff, and the oldest one waiting. Joins the health and jobs packages."
 license: MIT
@@ -9,7 +9,7 @@ homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [health, jobs, staff, load]
 category: Staff
 bridge: true
-requires_server: ">=0.1"
+requires_server: ">1.1.1"
 
 # Neither package knows about the other. Jobs keeps the jobs; health draws the numbers. This one reads the
 # jobs through jobs' API (jobs() and job(), 1.11 for the turned field) and adds a section to the +health

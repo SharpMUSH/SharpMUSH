@@ -1,14 +1,14 @@
 format: "1.25"
 package: time
 title: "Time and time zones"
-version: 1.9.1
+version: 1.9.2
 authors: [SharpMUSH]
 description: "+time and +timezone: the game's time and each player's own, a time converted between zones, and an IC date and clock the game sets."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [time, timezone, clock, calendar, ic]
 category: Community
-requires_server: ">=1.1.1"
+requires_server: ">1.1.1"
 
 
 # The commands the package adds, each hooked with /override/inline/localize/clearregs to an attribute on its

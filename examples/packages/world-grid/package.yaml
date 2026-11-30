@@ -1,14 +1,14 @@
 format: "1.25"
 package: world-grid
 title: "World grid"
-version: 1.6.3
+version: 1.6.4
 authors: [SharpMUSH]
 description: "Walking a world map the World plugin keeps: direction exits on the map lead from place to place through the rooms it lends them, and a parent describes those rooms from the map's legend. +map, from world-map, draws the places around you."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [map, world, grid, wilderness, building]
 category: Building
-requires_server: ">=0.1"
+requires_server: ">1.1.1"
 
 # worldroom(), worldway(), worldplace(), worlddraw(), worldmap() and @world come from the World plugin.
 plugins: [world]

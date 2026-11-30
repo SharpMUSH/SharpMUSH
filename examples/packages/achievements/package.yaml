@@ -1,14 +1,14 @@
 format: "1.25"
 package: achievements
 title: "Achievements"
-version: 1.1.1
+version: 1.1.2
 authors: [SharpMUSH]
 description: "+achievements: plaques staff award to characters, each a name and a description on a pill of its own colours, style and typeface. A character holds as many as they are given, and picks the ones they feature."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [achievements, plaques, awards, characters, staff]
 category: Characters
-requires_server: ">=1.0"
+requires_server: ">1.1.1"
 
 # The portal's pages and the profile widget read the routes this package puts on the HTTP handler.
 depends:

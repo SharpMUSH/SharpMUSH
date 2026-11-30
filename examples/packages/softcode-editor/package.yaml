@@ -1,13 +1,13 @@
 format: "1.25"
 package: softcode-editor
 title: "Softcode line editor"
-version: 1.3.1
+version: 1.3.2
 authors: [SharpMUSH]
 description: "@editor — an @input-driven line editor for function and command softcode."
 license: MIT
 keywords: [editor, softcode, input]
 category: Essentials
-requires_server: ">=0.1"
+requires_server: ">1.1.1"
 
 # Active editors call these attributes by name. Finish them before upgrading,
 # rolling back or uninstalling this package.

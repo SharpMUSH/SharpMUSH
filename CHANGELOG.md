@@ -11,6 +11,7 @@ Two version numbers matter:
 
 ### Changed
 
+- The engine version is 1.1.2. The bundled packages that name a staff level with `privilege:` require a server newer than 1.1.1 (`requires_server: ">1.1.1"`), since 1.1.1 installs them without the level's role.
 - The bundled packages' portal routes (achievements, bboards, casefiles, chargen, highlights, jobs, multidescer and notifications) run their package's routines with `@trigger/inline/quiet` in place of `@force`. Their answers are unchanged.
 - `help puppets` shows how to send what an object hears to other players with AUDIBLE, `@forwardlist` and `@prefix`.
 - `@forwardlist`, `@debugforwardlist` and `@mailforwardlist` accept `me`, `here` and names as well as dbrefs, and store the objid each one finds (`help compatibility commands`).
