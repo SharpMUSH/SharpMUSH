@@ -114,6 +114,19 @@ public class DiscordLineTextTests
 		await Assert.That(line.Text).IsEqualTo("look https://i.imgur.com/s56FEDy.gif");
 	}
 
+	/// <summary>Text or another picture touching an address would become part of it.</summary>
+	[Test]
+	public async Task APictureTouchingText_IsSetApartFromIt()
+	{
+		var text = MarkupText.Concat([MarkupText.Plain("a"), MarkupText.Image("https://example.org/map.png"),
+			MarkupText.Image("https://example.org/key.png"), MarkupText.Plain("next "),
+			DiscordInboundText.Parse("<:blobwave:123>", DiscordMentionNames.None), MarkupText.Plain("!")]);
+
+		var line = DiscordLineText.From(Message("say", text));
+
+		await Assert.That(line.Text).IsEqualTo("a https://example.org/map.png https://example.org/key.png next <:blobwave:123>!");
+	}
+
 	[Test]
 	public async Task APictureWithNoWebAddress_GoesOutAsItsWords()
 	{

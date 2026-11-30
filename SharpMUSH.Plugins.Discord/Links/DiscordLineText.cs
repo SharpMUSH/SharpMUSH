@@ -51,7 +51,18 @@ public static partial class DiscordLineText
 		return speaker.Length == 0 ? FallbackSpeaker : speaker;
 	}
 
-	private static string Markdown(MarkupText text) => text.Render(MarkupFormat.Markdown, Registry()).Trim();
+	private static string Markdown(MarkupText text)
+		=> Bounded(text.Render(MarkupFormat.Markdown, Registry())).Trim();
+
+	/// <summary>
+	/// Marks each side of a picture's address while it renders, since the emitter cannot see the text beside it. Where
+	/// text touches the address, the mark becomes a space, so Discord reads the address alone; elsewhere it goes.
+	/// </summary>
+	private const char AddressEdge = '\uE000';
+
+	private static string Bounded(string markdown)
+		=> Boundary().Replace(markdown.Replace($"{AddressEdge}{AddressEdge}", " ", StringComparison.Ordinal), " ")
+			.Replace(AddressEdge.ToString(), "", StringComparison.Ordinal);
 
 	/// <summary>The registry the game renders with, and the one built from it for Discord.</summary>
 	private sealed record Registries(MarkupRegistry Game, MarkupRegistry Discord);
@@ -93,7 +104,16 @@ public static partial class DiscordLineText
 			}
 			else if (image.StartsPicture(context))
 			{
-				output.Write(written);
+				if (written.StartsWith('<'))
+				{
+					output.Write(written);
+				}
+				else
+				{
+					output.Write([AddressEdge]);
+					output.Write(written);
+					output.Write([AddressEdge]);
+				}
 			}
 		}
 
@@ -106,6 +126,10 @@ public static partial class DiscordLineText
 
 	/// <summary>Markdown italics need no space just inside the asterisks, which <see cref="Markdown"/> has trimmed.</summary>
 	private static string Italic(string text) => text.Length == 0 ? text : $"*{text}*";
+
+	/// <summary>An address edge with text on both sides.</summary>
+	[GeneratedRegex(@"(?<=\S)\uE000(?=\S)")]
+	private static partial Regex Boundary();
 
 	[GeneratedRegex(@"\s+")]
 	private static partial Regex Whitespace();
