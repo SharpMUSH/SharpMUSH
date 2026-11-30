@@ -1,7 +1,7 @@
 format: "1.24"
 package: bboards
 title: "Bulletin boards"
-version: 1.11.0
+version: 1.11.1
 authors: [SharpMUSH]
 description: "BBoards: bulletin boards that nest, with posts, comments and replies, pinned posts and per-reader unread tracking, using the +bbread/+bbpost commands Myrddin's board players know."
 license: MIT
@@ -2759,10 +2759,9 @@ objects:
   # set to the address after /apps/boards/ (and ?page=, ?edit=1, ?board= as the page asks), reads its
   # sidebar from /http/boards/nav, and posts its buttons to /http/boards/act. %<viewer> is the
   # character the portal signed in as, and %<body> what was posted. The handler must be WIZARD (the
-  # seeded one is) to @force the BBoards object, which does the work so its "Set." lines never land in
-  # the response; the forced code is handed the viewer by name, in braces so the posted text is never
-  # evaluated. The body is not passed again: forced code keeps the route's own %<body>, whole, where an
-  # @include/args value that is all one {...} would lose its outer braces.
+  # seeded one is) to @trigger the BBoards object's routines, which run as that object so its "Set."
+  # lines never land in the response; /inline hands %q<out> back and /quiet leaves out "Triggered.".
+  # The routine is handed the viewer and the body by name.
   - ref: routes
     target: "{{$http_handler}}"
     attributes:
@@ -2771,9 +2770,9 @@ objects:
       GET`BOARDS`NAV: |-
         @respond/type application/json; think u({{bboards}}/WEB`NAV,%<viewer>)
       GET`BOARDS`DATA: |-
-        @force {{bboards}}={@include/nobreak/args {{bboards}}/WEB`DATA=viewer,%<viewer>}; @respond/type application/json; think %q<out>
+        @trigger/inline/quiet/nobreak/args {{bboards}}/WEB`DATA=viewer,%<viewer>,body,%<body>; @respond/type application/json; think %q<out>
       POST`BOARDS`ACT: |-
-        @force {{bboards}}={@include/nobreak/args {{bboards}}/WEB`ACT=viewer,%<viewer>}; @respond/type application/json; think %q<out>
+        @trigger/inline/quiet/nobreak/args {{bboards}}/WEB`ACT=viewer,%<viewer>,body,%<body>; @respond/type application/json; think %q<out>
 
   # ---- help storage -------------------------------------------------------------------
   # A plain thing, not the WIZARD BBoards object: the librarian cannot u() a privileged object's

@@ -11,6 +11,7 @@ Two version numbers matter:
 
 ### Changed
 
+- The bundled packages' portal routes (achievements, bboards, casefiles, chargen, highlights, jobs, multidescer and notifications) run their package's routines with `@trigger/inline/quiet` in place of `@force`. Their answers are unchanged.
 - `help puppets` shows how to send what an object hears to other players with AUDIBLE, `@forwardlist` and `@prefix`.
 
 ### Fixed

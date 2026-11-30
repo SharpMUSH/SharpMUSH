@@ -1,7 +1,7 @@
 format: "1.24"
 package: multidescer
 title: "Multi-descer"
-version: 1.2.0
+version: 1.2.1
 authors: [SharpMUSH]
 description: "+desc, +wear and +remove: save whole descriptions and pieces of one, wear them alone or layered by slot, keep outfits, and set a +shortdesc."
 license: MIT
@@ -915,7 +915,7 @@ objects:
 
       # ---- portal -----------------------------------------------------------------
       # The multidescer-app package shows these at /apps/descs. The routes on the HTTP handler (the routes object
-      # below) run WEB`SCHEMA, WEB`DATA, WEB`ACT and WEB`ANSWER here with @force, so they run as this object, with
+      # below) run WEB`SCHEMA, WEB`DATA, WEB`ACT and WEB`ANSWER here with @trigger, so they run as this object, with
       # %<viewer> the character the portal signed in as. They set %q<md_who> to the viewer and %q<md_tell> to this
       # object, so a change from the portal runs the very routines the commands do, and what those routines tell the
       # player comes back in %q<md_said> for the answer. Each leaves its JSON in %q<web_answer>.
@@ -1603,17 +1603,17 @@ objects:
         0
 
   # The portal's routes, on the HTTP handler: GET /http/descs/schema and /http/descs/data, each with ?at=<sub-path>,
-  # and POST /http/descs/act. They run the Multi-descer's WEB` routines with @force, so its writes run as it and its
+  # and POST /http/descs/act. They run the Multi-descer's WEB` routines with @trigger, so its writes run as it and its
   # "Set." lines never reach the response. %<viewer> is the character the portal signed in as.
   - ref: routes
     target: "{{$http_handler}}"
     attributes:
       GET`DESCS`SCHEMA: |-
-        @force {{multidescer}}=@include/args/nobreak {{multidescer}}/WEB`SCHEMA=viewer,%<viewer>; @respond/type application/json; think %q<web_answer>
+        @trigger/inline/quiet/nobreak/args {{multidescer}}/WEB`SCHEMA=viewer,%<viewer>; @respond/type application/json; think %q<web_answer>
       GET`DESCS`DATA: |-
-        @force {{multidescer}}=@include/args/nobreak {{multidescer}}/WEB`DATA=viewer,%<viewer>; @respond/type application/json; think %q<web_answer>
+        @trigger/inline/quiet/nobreak/args {{multidescer}}/WEB`DATA=viewer,%<viewer>; @respond/type application/json; think %q<web_answer>
       POST`DESCS`ACT: |-
-        think setq(web_body,%<body>); @force {{multidescer}}=@include/args/nobreak {{multidescer}}/WEB`ACT=viewer,%<viewer>; @force {{multidescer}}=@include/args/nobreak {{multidescer}}/WEB`ANSWER=viewer,%<viewer>; @respond/type application/json; think %q<web_answer>
+        think setq(web_body,%<body>); @trigger/inline/quiet/nobreak/args {{multidescer}}/WEB`ACT=viewer,%<viewer>; @trigger/inline/quiet/nobreak/args {{multidescer}}/WEB`ANSWER=viewer,%<viewer>; @respond/type application/json; think %q<web_answer>
 
   # The +help topics, on a plain thing: the librarian cannot u() a privileged object's attributes. Bodies
   # are evaluated, so brackets, parentheses and percent signs are escaped.

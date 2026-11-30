@@ -48,7 +48,7 @@ public class ChargenSchemaTests
 		await Assert.That(routes.Select(r => r.Key)).IsEquivalentTo(["GET`CHARGEN`SCHEMA", "GET`CHARGEN`DATA", "GET`CHARGEN`NAV", "POST`CHARGEN`ACT"]);
 		foreach (var (key, body) in routes)
 		{
-			await Assert.That(body).StartsWith("@respond/type application/json;").Or.Contains("@force {{chargen}}=").Because(key);
+			await Assert.That(body).StartsWith("@respond/type application/json;").Or.Contains("@trigger/inline/quiet/nobreak/args {{chargen}}/WEB`ACT=").Because(key);
 			await Assert.That(body).Contains("{{chargen}}/WEB`").Because(key);
 		}
 	}

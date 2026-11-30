@@ -1,7 +1,7 @@
 format: "1.24"
 package: casefiles
 title: "Case files"
-version: 1.1.0
+version: 1.1.1
 authors: [SharpMUSH]
 description: "+casefile: a private wiki page per plot, in the Case Files category. Its lead lets characters and roles in as readers, contributors or leads, and contributors post developments to it."
 license: MIT
@@ -393,7 +393,7 @@ objects:
         {"ok":true,"message":"","schema":null,"data":null}
       DATA`TEMPLATE`WEB`OPENED: |-
         {"ok":true,"message":"","redirect":""}
-      # A button press, run as this object by the route's @force: %<viewer> and %q<web_body>. Leaves the answer in
+      # A button press, run as this object by the route's @trigger: %<viewer> and %q<web_body>. Leaves the answer in
       # web_answer: the page again with a message, or the refusal.
       WEB`ACT:
         value: |-
@@ -417,9 +417,9 @@ objects:
         flags: [cmdsyntax]
 
   # The routes the portal page reads (the casefiles-app package registers it). The handler must be WIZARD, as the
-  # seeded one is, to @force the Case Files object, which does the work so its output never lands in the response.
-  # The posted JSON is read all through an action, so POST`CASEFILES`ACT puts %<body> in %q<web_body>: a forced
-  # command's arguments lose a value's outer braces.
+  # seeded one is, to @trigger the Case Files object's WEB`ACT, which runs as that object so its output never lands in
+  # the response. The posted JSON is read all through an action, so POST`CASEFILES`ACT puts %<body> in %q<web_body>,
+  # which the triggered routine shares.
   - ref: routes
     target: "{{$http_handler}}"
     attributes:
@@ -428,7 +428,7 @@ objects:
       GET`CASEFILES`DATA: |-
         @respond/type application/json; think uargs({{casefiles}}/WEB`DATA,viewer,%<viewer>,at,%q<form.at>)
       POST`CASEFILES`ACT: |-
-        think setq(web_body,%<body>); @force {{casefiles}}=@include/args/nobreak {{casefiles}}/WEB`ACT=viewer,%<viewer>; @respond/type application/json; think %q<web_answer>
+        think setq(web_body,%<body>); @trigger/inline/quiet/nobreak/args {{casefiles}}/WEB`ACT=viewer,%<viewer>; @respond/type application/json; think %q<web_answer>
 
   # The +help topics, on a plain thing: the librarian cannot u() a privileged object's attributes. Bodies
   # are evaluated, so brackets, parentheses and percent signs are escaped.

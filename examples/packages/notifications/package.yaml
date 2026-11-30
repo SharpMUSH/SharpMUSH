@@ -1,7 +1,7 @@
 format: "1.16"
 package: notifications
 title: "Push notifications"
-version: 1.3.1
+version: 1.3.2
 authors: [SharpMUSH]
 description: "Notifications: a page or @mail sends a push notification to the player's phone or browser while they are away, as each player chooses with +notify."
 license: MIT
@@ -177,4 +177,4 @@ objects:
         @respond/type application/json; think u({{notifier}}/WEB`FORM`SCHEMA,%<viewer>)
       POST`NOTIFICATIONS`SAVE: |-
         @respond/type application/json; @assert isdbref(%<viewer>)={think u({{notifier}}/WEB`FORM`NOVIEWER)}; think setqm(notify_viewer,%<viewer>,
-          notify_choices,iter(u({{notifier}}/FUN`SETTING`LIST),if(json_query(%<body>,exists,lcstr(%i0)),%i0:[t(match(1 true,json_query(%<body>,extract,$.[lcstr(%i0)])))]))); @force {{notifier}}=@include me/INC`WEB`SAVE; think lit({"ok":true,"message":"Saved."})
+          notify_choices,iter(u({{notifier}}/FUN`SETTING`LIST),if(json_query(%<body>,exists,lcstr(%i0)),%i0:[t(match(1 true,json_query(%<body>,extract,$.[lcstr(%i0)])))]))); @trigger/inline/quiet/nobreak {{notifier}}/INC`WEB`SAVE; think lit({"ok":true,"message":"Saved."})

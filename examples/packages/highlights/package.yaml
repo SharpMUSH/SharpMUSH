@@ -1,7 +1,7 @@
 format: "1.16"
 package: highlights
 title: "Favourite poses and highlights"
-version: 1.4.3
+version: 1.4.4
 authors: [SharpMUSH]
 description: "Favourite poses and the highlights they make: +scene/fav marks a pose you liked, and +scene/highlights shows the poses players favourited most, each credited to the character who wrote it. There is no leaderboard and no counts."
 license: MIT
@@ -270,14 +270,14 @@ objects:
         json_fill(v(DATA`TEMPLATE`WEB`HIGHLIGHT`ERROR),/errors/_global,%0)
       DATA`TEMPLATE`WEB`ACT`HIGHLIGHTS: |-
         {"ok":true,"message":"","data":null}
-      # A button press: favourite pose %<body>'s pose for %<viewer>, or take it back. Run by the route through @force,
+      # A button press: favourite pose %<body>'s pose for %<viewer>, or take it back. Run by the route through @trigger,
       # so the "Set." lines go to the Scene Logger and not into the response. It leaves the answer in act_result: the page's
       # poses again, so the buttons and tags follow, or the refusal.
       WEB`ACT`HIGHLIGHTS: |-
         think setq(pose_id,u(%!/WEB`HIGHLIGHT`FIELD,pose,%<body>))[setq(act_add,strmatch(json_query(%<body>,get,favourite),true))][setq(act_at,u(%!/WEB`HIGHLIGHT`FIELD,at,%<body>))][setq(act_result,u(%!/WEB`HIGHLIGHT`ERROR,Sign in with a character holding scene.join to favourite poses.))]; @assert u(%!/FUN`MAY,%<viewer>,scene.join); think setq(act_result,u(%!/WEB`HIGHLIGHT`ERROR,setr(refusal,u(%!/FUN`[if(%q<act_add>,FAVOURITE,UNFAVOURITE)]`REFUSAL,%<viewer>,%q<pose_id>)))); @assert not(strlen(%q<refusal>)); @include/args %!/INC`FAVOURITE`[if(%q<act_add>,ADD,REMOVE)]=who,%<viewer>,pose,%q<pose_id>; think setq(act_result,json_fill(v(DATA`TEMPLATE`WEB`ACT`HIGHLIGHTS),/message,if(%q<act_add>,Pose %q<pose_id> is one of your favourites now.,Pose %q<pose_id> is no longer one of your favourites.),/data,u(%!/WEB`HIGHLIGHT`DATA,%<viewer>,%q<act_at>)))
 
   # The routes the portal page reads (the highlights-app package registers it). The handler must be WIZARD, as the
-  # seeded one is, to @force the Scene Logger for a button press.
+  # seeded one is, to @trigger the Scene Logger's WEB`ACT`HIGHLIGHTS for a button press.
   - ref: routes
     target: "{{$http_handler}}"
     attributes:
@@ -286,7 +286,7 @@ objects:
       GET`HIGHLIGHTS`DATA: |-
         @respond/type application/json; think uargs({{scene/logger}}/WEB`DATA`HIGHLIGHTS,viewer,%<viewer>,at,%q<form.at>)
       POST`HIGHLIGHTS`ACT: |-
-        @force {{scene/logger}}={@include/nobreak/args {{scene/logger}}/WEB`ACT`HIGHLIGHTS=viewer,%<viewer>}; @respond/type application/json; think %q<act_result>
+        @trigger/inline/quiet/nobreak/args {{scene/logger}}/WEB`ACT`HIGHLIGHTS=viewer,%<viewer>,body,%<body>; @respond/type application/json; think %q<act_result>
 
   # +help scene highlights, a subtopic of +help scene. Bodies are evaluated, so brackets, parentheses and percent
   # signs are escaped.

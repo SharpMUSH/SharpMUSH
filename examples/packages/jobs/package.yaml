@@ -1,7 +1,7 @@
 format: "1.24"
 package: jobs
 title: "Jobs"
-version: 1.21.0
+version: 1.21.1
 authors: [SharpMUSH]
 description: "Jobs: requests from players to staff, worked in buckets, with the +job/+request commands players of AnomalyJobs and Volund's job system know, and the routes the jobs-app portal application reads."
 license: MIT
@@ -1508,7 +1508,7 @@ objects:
       # ---- portal -----------------------------------------------------------------
       # The jobs-app package shows these at /apps/jobs. The routes on the HTTP handler (below) hand
       # over %<viewer>, the character the portal signed in as, and run WEB`DATA`ROUTE and WEB`ACT`ROUTE here with
-      # @force, so writes run as this object and their "Set." lines never reach the response. The
+      # @trigger/inline, so writes run as this object and their "Set." lines never reach the response. The
       # routes and what they @include read %<viewer>; a u() function gets the viewer as an argument.
       # Schemas and data are JSON built with json(), or lit() where the shape is fixed; lists of JSON values go
       # to WEB`JSON`ARRAY %r-separated, since a row holds spaces and commas but never a line break.
@@ -2410,10 +2410,10 @@ objects:
   # application (the jobs-app package) reads /http/jobs/schema and /http/jobs/data with ?at= set to
   # the address after /apps/jobs/, reads its sidebar from /http/jobs/nav, and posts its buttons to
   # /http/jobs/act. %<viewer> is the character the portal signed in as. The handler must be WIZARD (the
-  # seeded one is) to @force the Jobs object, which does the work so its "Set." lines never land in the
-  # response; the forced @include names the viewer itself rather than counting on the forced command
-  # seeing the route's own arguments. The posted JSON is read all through an action (WEB`POSTED`FIELD), so
-  # POST`JOBS`ACT puts %<body> in %q<web_body>: a forced command's arguments lose a value's outer braces.
+  # seeded one is) to @trigger the Jobs object's routines, which run as that object so their "Set." lines
+  # never land in the response; /inline hands %q<web_answer> back and /quiet leaves out "Triggered.". The
+  # posted JSON is read all through an action (WEB`POSTED`FIELD), so POST`JOBS`ACT puts %<body> in
+  # %q<web_body>, which the triggered routine shares.
   - ref: routes
     target: "{{$http_handler}}"
     attributes:
@@ -2422,9 +2422,9 @@ objects:
       GET`JOBS`NAV: |-
         @respond/type application/json; think u({{jobs}}/WEB`NAV`ROUTE,%<viewer>)
       GET`JOBS`DATA: |-
-        @force {{jobs}}=@include/args/nobreak {{jobs}}/WEB`DATA`ROUTE=viewer,%<viewer>; @respond/type application/json; think %q<web_answer>
+        @trigger/inline/quiet/nobreak/args {{jobs}}/WEB`DATA`ROUTE=viewer,%<viewer>; @respond/type application/json; think %q<web_answer>
       POST`JOBS`ACT: |-
-        think setq(web_body,%<body>); @force {{jobs}}=@include/args/nobreak {{jobs}}/WEB`ACT`ROUTE=viewer,%<viewer>; @respond/type application/json; think %q<web_answer>
+        think setq(web_body,%<body>); @trigger/inline/quiet/nobreak/args {{jobs}}/WEB`ACT`ROUTE=viewer,%<viewer>; @respond/type application/json; think %q<web_answer>
 
   # Each login, handed to the Jobs object to tell the player what waits (TRIG`CONNECT there).
   - ref: login_events
