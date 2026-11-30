@@ -1,7 +1,7 @@
-format: "1.24"
+format: "1.25"
 package: autoset
 title: "Roles on game events"
-version: 1.2.0
+version: 1.2.1
 authors: [SharpMUSH]
 description: "Gives characters roles, and takes roles away, when something happens to them: when they are created, log in for the first time or every time, are linked to an account, or gain or lose a role, such as approved. The game keeps its rules as a table; +autoset lists them and runs one on a character now."
 license: MIT
@@ -42,7 +42,7 @@ objects:
     type: thing
     name: Autoset
     location: "{{$master_room}}"
-    flags: [WIZARD]
+    privilege: admin
     attributes:
       DATA: |-
         Settings and routes. One leaf each.

@@ -1,7 +1,7 @@
-format: "1.24"
+format: "1.25"
 package: time
 title: "Time and time zones"
-version: 1.9.0
+version: 1.9.1
 authors: [SharpMUSH]
 description: "+time and +timezone: the game's time and each player's own, a time converted between zones, and an IC date and clock the game sets."
 license: MIT
@@ -42,7 +42,7 @@ objects:
     type: thing
     name: Time
     location: "{{$master_room}}"
-    flags: [WIZARD]
+    privilege: admin
     attributes:
       # Which INC` routine each command runs: DATA`ROUTE`<table>`<switch>. BARE is the command alone, ARG the
       # command with something after it and no switch.

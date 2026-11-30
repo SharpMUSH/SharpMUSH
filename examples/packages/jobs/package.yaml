@@ -1,7 +1,7 @@
-format: "1.24"
+format: "1.25"
 package: jobs
 title: "Jobs"
-version: 1.21.0
+version: 1.21.1
 authors: [SharpMUSH]
 description: "Jobs: requests from players to staff, worked in buckets, with the +job/+request commands players of AnomalyJobs and Volund's job system know, and the routes the jobs-app portal application reads."
 license: MIT
@@ -186,7 +186,7 @@ objects:
   - ref: jobs
     type: thing
     name: Jobs
-    flags: [WIZARD]
+    privilege: admin
     locks:
       # Whoever works a bucket: the jobs package's staff help topics are locked to this.
       staff: "FUN`LOCK`STAFF/1"

@@ -499,17 +499,25 @@ public class PackagePlanService : IPackagePlanService
 			}
 
 			var live = objid is not null ? inputs.Live.Objects.GetValueOrDefault(objid) : null;
-			var baseline = objid is not null ? baselines.GetValueOrDefault(objid) : null;
+			var baseline = objid is not null && baselines.GetValueOrDefault(objid) is { } stored ? PackageStructureRoles.Fold(stored) : null;
 			var existing = live is { Exists: true };
 
-			var liveFlags = (existing ? live!.Flags : null) ?? Array.Empty<string>();
+			// A WIZARD or ROYALTY flag is a role, compared with the object's roles (PackageStructureRoles).
+			var liveFlags = PackageStructureRoles.Split((existing ? live!.Flags : null) ?? Array.Empty<string>()).Flags;
 			var livePowers = (existing ? live!.Powers : null) ?? Array.Empty<string>();
+			var liveRoles = (existing ? live!.Roles : null) ?? Array.Empty<string>();
 
-			// Object-level flags and powers (attach objects declare none).
+			// Object-level flags, powers and roles (attach objects declare none).
 			ClassifySet(obj.Ref, objid, PackageStructureKind.ObjectFlag, attribute: null,
-				baseline?.Flags ?? Array.Empty<string>(), liveFlags, obj.Flags, changes);
+				baseline?.Flags ?? Array.Empty<string>(), liveFlags, PackageStructureRoles.Split(obj.Flags).Flags, changes);
 			ClassifySet(obj.Ref, objid, PackageStructureKind.ObjectPower, attribute: null,
 				baseline?.Powers ?? Array.Empty<string>(), livePowers, obj.Powers, changes);
+			var roleChanges = new List<PackageStructureChange>();
+			ClassifySet(obj.Ref, objid, PackageStructureKind.ObjectRole, attribute: null,
+				baseline?.Roles ?? Array.Empty<string>(), liveRoles, PackageStructureRoles.Declared(obj, inputs.StaffLevelSet), roleChanges);
+			var privilegeRole = obj.Privilege is { } privilege ? PackagePrivileges.RoleFor(privilege, inputs.StaffLevelSet) : null;
+			changes.AddRange(roleChanges.Select(change =>
+				string.Equals(change.Element, privilegeRole, StringComparison.OrdinalIgnoreCase) ? change with { Privilege = obj.Privilege } : change));
 
 			// Per-attribute flags (created objects, attach objects, and existing objects alike).
 			var baseAttrFlags = baseline?.AttributeFlags

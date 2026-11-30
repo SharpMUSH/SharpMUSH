@@ -1,7 +1,7 @@
-format: "1.24"
+format: "1.25"
 package: status
 title: "Roleplay status"
-version: 1.7.0
+version: 1.7.1
 authors: [SharpMUSH]
 description: "Status: +status says whether you are looking for roleplay (LFRP) or glad to be asked (RP_OK), shown in +who. The game keeps the list of statuses."
 license: MIT
@@ -64,7 +64,7 @@ objects:
     type: thing
     name: Status
     location: "{{$master_room}}"
-    flags: [WIZARD]
+    privilege: admin
     attributes:
       DATA: |-
         Settings. One leaf per setting.

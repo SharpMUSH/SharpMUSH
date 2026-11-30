@@ -1,7 +1,7 @@
-format: "1.24"
+format: "1.25"
 package: summary
 title: "Pose summaries"
-version: 1.4.0
+version: 1.4.1
 authors: [SharpMUSH]
 description: "+summary: a line that sums up your last pose, told to the room you are in and kept nowhere."
 license: MIT
@@ -37,7 +37,7 @@ objects:
     type: thing
     name: Summary
     location: "{{$master_room}}"
-    flags: [WIZARD]
+    privilege: admin
     attributes:
       # ---- Settings: +config summary ------------------------------------------
       # Each DATA`CONFIG`<NAME> is the value; the leaves under it tell +config what it accepts. The code

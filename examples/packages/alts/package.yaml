@@ -1,7 +1,7 @@
-format: "1.24"
+format: "1.25"
 package: alts
 title: "Alts"
-version: 1.6.0
+version: 1.6.1
 authors: [SharpMUSH]
 description: "+alts: list the characters on your account, and choose whether anyone else may. Private until you make the list public; hide one alt and the rest stay listed."
 license: MIT
@@ -42,7 +42,7 @@ objects:
     type: thing
     name: Alts
     location: "{{$master_room}}"
-    flags: [WIZARD]
+    privilege: admin
     attributes:
       DATA: |-
         Settings. One leaf per setting.

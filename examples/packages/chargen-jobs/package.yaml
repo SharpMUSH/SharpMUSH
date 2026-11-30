@@ -1,7 +1,7 @@
-format: "1.20"
+format: "1.25"
 package: chargen-jobs
 title: "Character applications in the job queue"
-version: 1.0.0
+version: 1.0.1
 authors: [SharpMUSH]
 description: "Joins character applications to the job queue: each +app submission files a job in the Applications bucket, or writes on the one it filed before, and each decision in +app or the portal is written on the job, which approval closes. Reviewers still decide in +app."
 license: MIT
@@ -43,7 +43,8 @@ objects:
     type: thing
     name: Application Jobs
     location: "{{chargen/chargen}}"
-    flags: [no_command, WIZARD]
+    flags: [no_command]
+    privilege: admin
     attributes:
       JOB: |-
         The job following each application, by application key.

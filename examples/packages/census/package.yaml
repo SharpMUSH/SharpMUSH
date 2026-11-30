@@ -1,7 +1,7 @@
-format: "1.16"
+format: "1.25"
 package: census
 title: "Census"
-version: 1.0.3
+version: 1.0.4
 authors: [SharpMUSH]
 description: "+census: counts and lists the game's characters by what staff choose to count, such as theme, gender, role or how long since they were last on, with filters and breakdowns that combine."
 license: MIT
@@ -49,7 +49,7 @@ objects:
     type: thing
     name: Census
     location: "{{$master_room}}"
-    flags: [WIZARD]
+    privilege: admin
     attributes:
       # ---- Settings: +config census ----------------------------------------------
       # Each DATA`CONFIG`<NAME> is the value; the leaves under it tell +config what it accepts. The code

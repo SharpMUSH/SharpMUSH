@@ -155,4 +155,11 @@ public sealed record PackageRevisionSnapshotStructure(
 	IReadOnlyList<string> Flags,
 	IReadOnlyList<string> Powers,
 	IReadOnlyDictionary<string, string> Locks,
-	IReadOnlyDictionary<string, IReadOnlyList<string>> AttributeFlags);
+	IReadOnlyDictionary<string, IReadOnlyList<string>> AttributeFlags)
+{
+	/// <summary>Role slugs the package gave the object (<see cref="PackageStructureBaseline.Roles"/>).</summary>
+	public IReadOnlyList<string> Roles { get; init; } = [];
+
+	/// <summary>The <c>privilege:</c> the object was installed with, or null.</summary>
+	public PackagePrivilege? Privilege { get; init; }
+}

@@ -1,3 +1,4 @@
+using SharpMUSH.Library.Authorization;
 using System.Text.Json;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
@@ -546,9 +547,16 @@ public partial class PackageInstallService
 		// names were canonical spells a lock the way that world did. Left raw, its `Teleport` add and
 		// the folded baseline's `tport` removal both canonicalise to Teleport in the provider, the
 		// removal is applied last, and the rollback deletes the lock the revision asked it to keep.
+		// A WIZARD or ROYALTY flag is compared as its role on both sides (PackageStructureRoles), and a privilege role is
+		// the one it is under the staff roles the game uses now, not when the revision was written.
+		var staffLevelSet = (snapshot.Structure ?? []).Any(s => s.Privilege is not null)
+			? await StaffLevels.CurrentSetAsync(mediator, Roles, cancellationToken)
+			: StaffLevelSets.SharpMUSH;
 		var target = (snapshot.Structure ?? [])
-			.ToDictionary(s => s.Objid, s => s with { Locks = LockNames.Fold(s.Locks) }, StringComparer.Ordinal);
-		var current = DeserializeStructureBaselines(await registry.GetManagedStructuresAsync(packageId));
+			.ToDictionary(s => s.Objid, s => ResolvePrivilege(PackageStructureRoles.Fold(s with { Locks = LockNames.Fold(s.Locks) }), staffLevelSet),
+				StringComparer.Ordinal);
+		var current = DeserializeStructureBaselines(await registry.GetManagedStructuresAsync(packageId))
+			.ToDictionary(kv => kv.Key, kv => PackageStructureRoles.Fold(kv.Value), StringComparer.Ordinal);
 
 		foreach (var objid in target.Keys.Union(current.Keys, StringComparer.Ordinal))
 		{
@@ -578,12 +586,29 @@ public partial class PackageInstallService
 			}
 			else
 			{
-				var baseline = new PackageStructureBaseline(want.Flags, want.Powers, want.Locks, want.AttributeFlags);
+				var baseline = new PackageStructureBaseline(want.Flags, want.Powers, want.Locks, want.AttributeFlags)
+				{
+					Roles = want.Roles,
+					Privilege = want.Privilege
+				};
 				await writes.UpsertManagedStructureAsync(new ManagedStructureRecord(
 					packageId, objid, JsonSerializer.Serialize(baseline, SnapshotJson), snapshot.Version));
 			}
 		}
 	}
+
+	/// <summary><paramref name="structure"/> with its privilege role the one it is under <paramref name="staffLevelSet"/>.</summary>
+	private static PackageRevisionSnapshotStructure ResolvePrivilege(PackageRevisionSnapshotStructure structure, string staffLevelSet)
+		=> structure.Privilege is not { } privilege
+			? structure
+			: structure with
+			{
+				Roles =
+				[
+					.. structure.Roles.Where(role => !PackagePrivileges.RolesOf(privilege).Contains(role, StringComparer.OrdinalIgnoreCase)),
+					PackagePrivileges.RoleFor(privilege, staffLevelSet)
+				]
+			};
 
 	/// <summary>Synthesizes the add/remove structure changes that move <paramref name="have"/> to <paramref name="want"/>.</summary>
 	private static IEnumerable<PackageStructureChange> StructureRollbackChanges(
@@ -615,6 +640,11 @@ public partial class PackageInstallService
 		}
 
 		foreach (var change in Set(PackageStructureKind.ObjectPower, null, have.Powers, wantPowers))
+		{
+			yield return change;
+		}
+
+		foreach (var change in Set(PackageStructureKind.ObjectRole, null, have.Roles, want?.Roles ?? Array.Empty<string>()))
 		{
 			yield return change;
 		}

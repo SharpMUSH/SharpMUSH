@@ -81,6 +81,57 @@ public class PackageManifestServiceTests
 			.IsEqualTo("plain string shorthand");
 	}
 
+	private static string PrivilegeManifest(string format, string objectLines) =>
+		$"""
+		format: "{format}"
+		package: probe
+		title: Probe
+		version: "1.0"
+		objects:
+		  - ref: a
+		    type: thing
+		    name: Thing A
+		{objectLines}
+		""";
+
+	[Test]
+	[Arguments("admin", PackagePrivilege.Admin)]
+	[Arguments("Staff", PackagePrivilege.Staff)]
+	[Arguments("builder", PackagePrivilege.Builder)]
+	public async Task Privilege_Parses(string text, PackagePrivilege expected)
+	{
+		var parsed = _service.ParseManifest(PrivilegeManifest("1.25", $"    privilege: {text}")).Expect<ParsedPackageManifest>();
+
+		await Assert.That(parsed.Manifest.Objects[0].Privilege).IsEqualTo(expected);
+		await Assert.That(parsed.Warnings.Count).IsEqualTo(0);
+	}
+
+	[Test]
+	public async Task Privilege_BeforeItsFormat_IsIgnoredWithAWarning()
+	{
+		var parsed = _service.ParseManifest(PrivilegeManifest("1.24", "    privilege: admin")).Expect<ParsedPackageManifest>();
+
+		await Assert.That(parsed.Manifest.Objects[0].Privilege).IsNull();
+		await Assert.That(parsed.Warnings.Any(w => w.Path == "objects[0].privilege")).IsTrue();
+	}
+
+	[Test]
+	public async Task Privilege_UnknownLevel_IsRefused()
+	{
+		var failure = _service.ParseManifest(PrivilegeManifest("1.25", "    privilege: wizard")).Expect<PackageManifestFailure>();
+
+		await Assert.That(failure.Errors.Any(e => e.Path == "objects[0].privilege" && e.Message.Contains("admin, staff or builder"))).IsTrue();
+	}
+
+	[Test]
+	public async Task Privilege_WithAWizardFlag_IsRefused()
+	{
+		var failure = _service.ParseManifest(PrivilegeManifest("1.25", "    privilege: admin\n    flags: [WIZARD]"))
+			.Expect<PackageManifestFailure>();
+
+		await Assert.That(failure.Errors.Any(e => e.Path == "objects[0].flags")).IsTrue();
+	}
+
 	[Test]
 	public async Task MissingFormat_DefaultsTo1()
 	{

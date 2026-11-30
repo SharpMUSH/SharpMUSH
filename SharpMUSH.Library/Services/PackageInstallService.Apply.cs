@@ -565,7 +565,7 @@ public partial class PackageInstallService
 		foreach (var spec in manifest.Objects)
 		{
 			var structObjid = run.ObjidByRef[spec.Ref];
-			if (BuildResolvedStructure(spec, run.Resolve) is not { } resolved)
+			if (BuildResolvedStructure(spec, run.Resolve, run.Inputs.StaffLevelSet) is not { } resolved)
 			{
 				await writes.RemoveManagedStructureAsync(manifest.Name, structObjid);
 				continue;
@@ -574,7 +574,11 @@ public partial class PackageInstallService
 			await writes.UpsertManagedStructureAsync(new ManagedStructureRecord(
 				manifest.Name, structObjid, JsonSerializer.Serialize(resolved, SnapshotJson), manifest.Version.ToString()));
 			structureSnapshot.Add(new PackageRevisionSnapshotStructure(
-				structObjid, resolved.Flags, resolved.Powers, resolved.Locks, resolved.AttributeFlags));
+				structObjid, resolved.Flags, resolved.Powers, resolved.Locks, resolved.AttributeFlags)
+			{
+				Roles = resolved.Roles,
+				Privilege = resolved.Privilege
+			});
 		}
 
 		// The package record must exist BEFORE its dependency edges: graph

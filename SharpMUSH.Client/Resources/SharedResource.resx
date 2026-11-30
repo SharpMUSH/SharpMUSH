@@ -1870,6 +1870,12 @@
   <data name="PkgStructPower" xml:space="preserve">
     <value>power {0}</value>
   </data>
+  <data name="PkgStructRole" xml:space="preserve">
+    <value>role {0}</value>
+  </data>
+  <data name="PkgStructPrivilege" xml:space="preserve">
+    <value>Staff level: {0} ({1} role)</value>
+  </data>
   <data name="PkgStructAttrFlag" xml:space="preserve">
     <value>{0} flag on {1}</value>
   </data>

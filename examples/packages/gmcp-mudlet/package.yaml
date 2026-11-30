@@ -1,7 +1,7 @@
-format: "1.16"
+format: "1.25"
 package: gmcp-mudlet
 title: "GMCP for Mudlet"
-version: 1.2.0
+version: 1.2.1
 authors: [SharpMUSH]
 description: "A gmcp add-on for Mudlet: offers Mudlet an interface and the game's map over GMCP (Client.GUI and Client.Map), answers its Discord rich presence (External.Discord.Info and Status), gives players +gui on and +gui off, and +edit, which opens an attribute in Mudlet's own editor."
 license: MIT
@@ -343,7 +343,8 @@ objects:
     type: thing
     name: Mudlet Editor
     location: "{{$master_room}}"
-    flags: [WIZARD, QUIET]
+    flags: [QUIET]
+    privilege: admin
     powers: [Send_OOB]
     attributes:
       # +edit <object>/<attribute>: opens the attribute in Mudlet's editor on the player's connection that has it.

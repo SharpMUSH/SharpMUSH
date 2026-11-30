@@ -1,7 +1,7 @@
-format: "1.24"
+format: "1.25"
 package: softcode-editor
 title: "Softcode line editor"
-version: 1.3.0
+version: 1.3.1
 authors: [SharpMUSH]
 description: "@editor — an @input-driven line editor for function and command softcode."
 license: MIT
@@ -23,7 +23,7 @@ objects:
   - ref: editor
     type: thing
     name: Softcode Editor
-    flags: [WIZARD]
+    privilege: admin
     attributes:
       # One branch per connection, DATA`<descriptor>: OBJECT and ATTRIBUTE being edited, MODE
       # (function or command), DRAFT, APPENDED (lines added since the last save, so a first blank

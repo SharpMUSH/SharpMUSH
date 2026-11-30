@@ -1,4 +1,4 @@
-format: "1.24"
+format: "1.25"
 package: onboarding
 title: "Getting-started checklist"
 version: 1.4.1
@@ -45,7 +45,7 @@ objects:
     type: thing
     name: Onboarding
     location: "{{$master_room}}"
-    flags: [WIZARD]
+    privilege: admin
     attributes:
       DATA: |-
         Settings and routes. One leaf each.

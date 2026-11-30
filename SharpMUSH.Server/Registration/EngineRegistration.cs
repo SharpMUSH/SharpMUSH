@@ -237,6 +237,7 @@ internal static class EngineRegistration
 		services.AddSingleton(EngineVersion.Parse(Implementation.Generated.VersionInfo.SharpMUSHVersion));
 		// Wrapped so every portal tab reads its permissions again after a package changes roles or grants.
 		services.AddSingleton<PackageInstallService>();
+		services.AddSingleton<IPackagePrivilegeService>(sp => sp.GetRequiredService<PackageInstallService>());
 		// Theme packages (kind: theme) install their themes beside the game's; every other kind goes on to the installer.
 		services.AddSingleton<IPackageInstallService>(sp => new PermissionNoticePackageInstallService(
 			new Implementation.Services.ThemePackageInstallService(

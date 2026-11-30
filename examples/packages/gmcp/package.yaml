@@ -1,7 +1,7 @@
-format: "1.16"
+format: "1.25"
 package: gmcp
 title: "GMCP"
-version: 1.1.0
+version: 1.1.1
 authors: [SharpMUSH]
 description: "Sends MUD clients such as Mudlet the standard GMCP modules: Room (a mapper and who is here), Comm (channel lines and pages for a chat window), Char.Items (an inventory window), Char (name, gauges and status) and Char.Commands (the commands a player's context offers, and words for tab completion). Client-specific add-ons, such as gmcp-mudlet, build on it."
 license: MIT
@@ -351,7 +351,8 @@ objects:
   - ref: gmcp
     type: thing
     name: GMCP
-    flags: [WIZARD, no_command]
+    flags: [no_command]
+    privilege: admin
     attributes:
       DATA`CONFIG:
         value: |-

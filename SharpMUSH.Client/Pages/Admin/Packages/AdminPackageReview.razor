@@ -216,6 +216,10 @@ else
                         {
                             <MudText Typo="Typo.caption">@diff</MudText>
                         }
+                        @foreach (var role in _plan.Changeset.Structure.Where(s => s.TargetRef == context.Ref && s.Privilege is not null))
+                        {
+                            <MudText Typo="Typo.caption" Class="pkg-object-privilege">@StructureLabel(role)</MudText>
+                        }
                         @if (context.Action == PackageObjectAction.Delete)
                         {
                             <MudText Typo="Typo.caption" Color="Color.Error">@Loc["PkgWillBeMarkedGoing", context.Objid ?? string.Empty]</MudText>
@@ -923,6 +927,9 @@ else
         PackageStructureKind.ObjectFlag => Loc["PkgStructFlag", change.Element],
         PackageStructureKind.ObjectPower => Loc["PkgStructPower", change.Element],
         PackageStructureKind.AttributeFlag => Loc["PkgStructAttrFlag", change.Element, change.Attribute ?? string.Empty],
+        PackageStructureKind.ObjectRole when change.Privilege is { } privilege =>
+            Loc["PkgStructPrivilege", PackagePrivileges.Name(privilege), change.Element],
+        PackageStructureKind.ObjectRole => Loc["PkgStructRole", change.Element],
         _ => Loc["PkgStructLock", change.Element]
     };
 

@@ -1,7 +1,7 @@
-format: "1.24"
+format: "1.25"
 package: mail-composer
 title: "Mail composer"
-version: 1.0.0
+version: 1.0.1
 authors: [SharpMUSH]
 description: "+compose: write a mail message a line at a time from any client, prompted for who it is to and the subject, with commands to proofread, edit a line, and send or stop."
 license: MIT
@@ -32,7 +32,7 @@ objects:
   - ref: composer
     type: thing
     name: Mail Composer
-    flags: [WIZARD]
+    privilege: admin
     attributes:
       DATA`ROOT:
         value: |-

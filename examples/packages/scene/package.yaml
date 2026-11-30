@@ -1,7 +1,7 @@
-format: "1.16"
+format: "1.25"
 package: scene
 title: "Scene System"
-version: 1.29.2
+version: 1.29.3
 authors: [SharpMUSH]
 description: "Scene Logger: pose/say/semipose capture into the Scene System, plus the +scene/* player verbs. Ships the game policy the C# engine deliberately omits, including who may be associated with a scene."
 license: MIT
@@ -91,7 +91,7 @@ objects:
   - ref: logger
     type: thing
     name: Scene Logger
-    flags: [WIZARD]
+    privilege: admin
     attributes:
       # ---- settings, as +config declares them; the verbs read each with get(%!/DATA`CONFIG`<NAME>). Staff change
       # them with +config scene when scene-config is installed, or by setting the attribute ----

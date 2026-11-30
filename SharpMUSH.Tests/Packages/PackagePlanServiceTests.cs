@@ -1,3 +1,4 @@
+using SharpMUSH.Library.Authorization;
 using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Services;
 
@@ -980,13 +981,74 @@ public class PackagePlanServiceTests
 		var baseline = new PackageStructureBaseline(
 			["no_command", "royalty"], [], new Dictionary<string, string>(),
 			new Dictionary<string, IReadOnlyList<string>>());
-		var live = LiveStructured(flags: ["no_command", "royalty"]);
+		var live = LiveStructured(flags: ["no_command", "royalty"]) with { Roles = ["royalty"] };
 
 		var changeset = _service.ComputeChangeset(StructureInputs(FlaggedManifest, live, baseline));
 
 		await Assert.That(Flag(changeset, "no_command").Action).IsEqualTo(PackageStructureAction.NoChange);
 		await Assert.That(Flag(changeset, "dark").Action).IsEqualTo(PackageStructureAction.Add);
-		await Assert.That(Flag(changeset, "royalty").Action).IsEqualTo(PackageStructureAction.Remove);
+		// ROYALTY is the royalty role, so it is compared with the object's roles.
+		await Assert.That(Role(changeset, "royalty").Action).IsEqualTo(PackageStructureAction.Remove);
+		await Assert.That(changeset.Structure.Any(s => s.Kind == PackageStructureKind.ObjectFlag && s.Element == "royalty")).IsFalse();
+	}
+
+	private static PackageStructureChange Role(PackageChangeset cs, string slug) =>
+		cs.Structure.Single(s => s.Kind == PackageStructureKind.ObjectRole && s.Element == slug);
+
+	private const string PrivilegedManifest =
+		"""
+		format: "1.25"
+		package: probe
+		title: Probe
+		version: "1.1"
+		objects:
+		  - ref: a
+		    type: thing
+		    name: Thing A
+		    privilege: admin
+		    attributes:
+		      FN_X: "value-new"
+		""";
+
+	[Test]
+	[Arguments(StaffLevelSets.SharpMUSH, BuiltInRoles.WizardSlug)]
+	[Arguments(StaffLevelSets.RhostMUSH, BuiltInRoles.ImmortalSlug)]
+	public async Task Privilege_InstallsTheRoleOfTheGamesStaffLevels(string set, string role)
+	{
+		var changeset = _service.ComputeChangeset(Inputs(Parse(PrivilegedManifest)) with { StaffLevelSet = set });
+
+		var change = Role(changeset, role);
+		await Assert.That(change.Action).IsEqualTo(PackageStructureAction.Add);
+		await Assert.That(change.Privilege).IsEqualTo(PackagePrivilege.Admin);
+		await Assert.That(changeset.Structure.Count(s => s.Kind == PackageStructureKind.ObjectRole)).IsEqualTo(1);
+	}
+
+	[Test]
+	public async Task WizardFlagMovedToPrivilegeAdmin_IsTheSameRole()
+	{
+		// A package that set flags: [WIZARD] and now says privilege: admin changes nothing on a SharpMUSH game.
+		var baseline = new PackageStructureBaseline(["WIZARD"], [], new Dictionary<string, string>(),
+			new Dictionary<string, IReadOnlyList<string>>());
+		var live = LiveStructured(flags: ["WIZARD"]) with { Roles = [BuiltInRoles.WizardSlug] };
+
+		var changeset = _service.ComputeChangeset(StructureInputs(PrivilegedManifest, live, baseline));
+
+		await Assert.That(Role(changeset, BuiltInRoles.WizardSlug).Action).IsEqualTo(PackageStructureAction.NoChange);
+		await Assert.That(changeset.Structure.Any(s => s.Kind == PackageStructureKind.ObjectFlag)).IsFalse();
+	}
+
+	[Test]
+	public async Task WizardFlagMovedToPrivilegeAdmin_UnderRhostLevels_BecomesImmortal()
+	{
+		var baseline = new PackageStructureBaseline(["WIZARD"], [], new Dictionary<string, string>(),
+			new Dictionary<string, IReadOnlyList<string>>());
+		var live = LiveStructured(flags: ["WIZARD"]) with { Roles = [BuiltInRoles.WizardSlug] };
+
+		var changeset = _service.ComputeChangeset(
+			StructureInputs(PrivilegedManifest, live, baseline) with { StaffLevelSet = StaffLevelSets.RhostMUSH });
+
+		await Assert.That(Role(changeset, BuiltInRoles.WizardSlug).Action).IsEqualTo(PackageStructureAction.Remove);
+		await Assert.That(Role(changeset, BuiltInRoles.ImmortalSlug).Action).IsEqualTo(PackageStructureAction.Add);
 	}
 
 	[Test]

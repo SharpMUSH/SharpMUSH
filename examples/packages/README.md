@@ -77,7 +77,7 @@ lines, and crucially **no dbrefs**. Object identity is expressed through
 `{{ref}}` tokens that the install engine resolves to real dbrefs at apply time.
 
 ```yaml
-format: 1                       # manifest format version (omit = 1; 1.2 adds roles, 1.3 settings, 1.4 wiki pages, 1.5 attribute entries, 1.6 the engine range, 1.7 plugins, 1.8 attribute indexes, 1.9 attribute watches, 1.10 category, 1.15 grants, 1.16 title, 1.17 wiki properties, 1.18 text, decimal and date wiki properties, 1.19 function invocation limits, 1.20 subcategory and bridge, 1.21 preferences, 1.22 theme packages, 1.23 a json preference's version, 1.24 commands)
+format: 1                       # manifest format version (omit = 1; 1.2 adds roles, 1.3 settings, 1.4 wiki pages, 1.5 attribute entries, 1.6 the engine range, 1.7 plugins, 1.8 attribute indexes, 1.9 attribute watches, 1.10 category, 1.15 grants, 1.16 title, 1.17 wiki properties, 1.18 text, decimal and date wiki properties, 1.19 function invocation limits, 1.20 subcategory and bridge, 1.21 preferences, 1.22 theme packages, 1.23 a json preference's version, 1.24 commands, 1.25 an object's privilege)
 package: myrddins-bbs           # required — id slug: lowercase, digits, hyphens, ≤64 chars
 title: "Bulletin Boards"        # required from format "1.16" — the name people choose the package by; ≤60 chars
 version: 2.4.1                  # required — semantic version
@@ -127,6 +127,7 @@ objects:                        # required — at least one object (optional whe
     location: "{{?bbs_storage}}"  # optional for things; required for exits
     previous_refs: [bbs_main]   # optional — retired names of this object (renames)
     flags: [no_command]         # optional — object flags
+    privilege: admin            # optional (format "1.25") — admin, staff or builder; see Staff level
     function_invocation_limit: 100000  # optional (format "1.19") — its own function call budget
     locks:                      # optional — lock values by lock type
       use: "{{bbs_parent}}"
@@ -846,6 +847,25 @@ preferences:
         type: boolean
         default: off
 ```
+
+## Staff level (format 1.25)
+
+`privilege:` gives an object the staff level it works at, named by its job, so
+one manifest works whichever staff roles the game chose in setup:
+
+| `privilege:` | SharpMUSH staff roles | RhostMUSH levels |
+|---|---|---|
+| `admin` | Wizard | Immortal |
+| `staff` | Royalty | Wizard |
+| `builder` | Builder | Architect |
+
+`admin` is the level just below God, for an object that must control every
+player. The installer gives the object that role, the review screen shows it in
+the object's details, and switching the game's staff roles in setup moves every
+installed object to its level's role under the new set (the server checks again
+at each start). Don't write a WIZARD or ROYALTY flag beside `privilege:`; the
+manifest is refused. Every bundled package that needs a staff object uses
+`privilege: admin`. Below 1.25 the key is ignored with a warning.
 
 ## Commands (format 1.24)
 

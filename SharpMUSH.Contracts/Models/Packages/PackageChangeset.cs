@@ -241,7 +241,13 @@ public enum PackageStructureKind
 	AttributeFlag,
 
 	/// <summary>A lock (value-typed: a lock-type name mapped to a lock string; uses the full attribute conflict model).</summary>
-	Lock
+	Lock,
+
+	/// <summary>
+	/// A role on the object (set-valued, binary presence): one its <c>privilege:</c> resolves to, or the role a WIZARD or
+	/// ROYALTY flag stands for (<see cref="Authorization.RoleFlags"/>).
+	/// </summary>
+	ObjectRole
 }
 
 /// <summary>
@@ -306,6 +312,9 @@ public sealed record PackageStructureChange(
 {
 	/// <summary>True when the game changed this flag, power or lock away from what the package last installed.</summary>
 	public bool IsLocalEdit => Action is PackageStructureAction.KeepLocal or PackageStructureAction.Conflict;
+
+	/// <summary>For an <see cref="PackageStructureKind.ObjectRole"/>, the <c>privilege:</c> it is the role for, or null.</summary>
+	public PackagePrivilege? Privilege { get; init; }
 }
 
 /// <summary>
@@ -324,6 +333,16 @@ public sealed record PackageStructureBaseline(
 	IReadOnlyDictionary<string, string> Locks,
 	IReadOnlyDictionary<string, IReadOnlyList<string>> AttributeFlags)
 {
+	/// <summary>
+	/// Role slugs the package gave the object: its <c>privilege:</c> role, and the role of each WIZARD or ROYALTY flag it
+	/// declares (<see cref="Authorization.RoleFlags"/>), which <see cref="Flags"/> then leaves out. A baseline written
+	/// before roles were tracked holds those flags in <see cref="Flags"/> instead; the readers fold them in.
+	/// </summary>
+	public IReadOnlyList<string> Roles { get; init; } = [];
+
+	/// <summary>The <c>privilege:</c> the object was installed with, or null.</summary>
+	public PackagePrivilege? Privilege { get; init; }
+
 	public static PackageStructureBaseline Empty { get; } = new(
 		[], [], new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase),
 		new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase));
@@ -388,7 +407,11 @@ public sealed record LiveObjectState(
 	IReadOnlyList<string>? Flags = null,
 	IReadOnlyList<string>? Powers = null,
 	IReadOnlyDictionary<string, string>? Locks = null,
-	IReadOnlyDictionary<string, IReadOnlyList<string>>? AttributeFlags = null);
+	IReadOnlyDictionary<string, IReadOnlyList<string>>? AttributeFlags = null)
+{
+	/// <summary>Role slugs the object holds itself, or null when not gathered (treated as empty).</summary>
+	public IReadOnlyList<string>? Roles { get; init; }
+}
 
 /// <summary>
 /// Everything the pure plan computation needs (decision 20.7). The caller —
@@ -419,4 +442,8 @@ public sealed record PackagePlanInputs(
 	IReadOnlyDictionary<string, string> ConfigureAnswers,
 	IReadOnlyDictionary<string, string> CrossPackageObjids,
 	IReadOnlyDictionary<string, PackageStructureBaseline>? StructureBaselines = null,
-	IReadOnlySet<string>? RunningPlugins = null);
+	IReadOnlySet<string>? RunningPlugins = null)
+{
+	/// <summary>The game's set of staff roles (<see cref="Authorization.StaffLevelSets"/>), which each <c>privilege:</c> resolves against.</summary>
+	public string StaffLevelSet { get; init; } = Authorization.StaffLevelSets.SharpMUSH;
+}

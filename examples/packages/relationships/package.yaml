@@ -1,7 +1,7 @@
-format: "1.24"
+format: "1.25"
 package: relationships
 title: "Relationships"
-version: 1.6.0
+version: 1.6.1
 authors: [SharpMUSH]
 description: "+rel: relationships that both players confirm, a card for any character with your private note about them, and the routes the portal draws the web and the name card from."
 license: MIT
@@ -65,7 +65,7 @@ objects:
     type: thing
     name: Relationships
     location: "{{$master_room}}"
-    flags: [WIZARD]
+    privilege: admin
     attributes:
       DATA: |-
         Settings and the type table. One leaf per setting or type.

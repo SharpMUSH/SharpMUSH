@@ -49,6 +49,9 @@ internal sealed class PackageWriteTransactionFactory(
 {
 	private readonly Lazy<PackageWriteHelpers> _helpers = new(helpers);
 
+	/// <summary>This world's role store, for the roles a package's <c>privilege:</c> gives its objects.</summary>
+	internal IRoleRegistryService Roles => _helpers.Value.Roles;
+
 	/// <summary>A provider with no package-operation lifetime: its writes need no retention.</summary>
 	internal static readonly IPackageWriteTransactionLifetime Unretained = new CompletedLifetime();
 
