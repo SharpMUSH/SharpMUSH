@@ -874,7 +874,7 @@ objects:
           json_fill(v(DATA`TEMPLATE`WEB`GOTO),/message,%0,/redirect,%1)
         flags: [funsyntax]
 
-      # A button press, run by the route through @force, so what the writes print goes to this object and not into the
+      # A button press, run by the route through @trigger, so what the writes print goes to this object and not into the
       # response. It leaves the answer in act_result. Each op runs the same checks and writes the command does.
       WEB`ACT:
         value: |-
@@ -969,8 +969,8 @@ objects:
   # The routes the portal reads: GET /http/achievements/schema and /data (?at=<what follows the slug>), POST
   # /http/achievements/act, and GET /http/achievements/profile/schema and /profile/data (?objid=<character>) for the
   # profile widget. The reads are evaluated in place with uargs(); a press is run on the Achievements object with
-  # @force, so the writes' "Set." lines stay out of the response. The handler must be WIZARD, as the seeded one is. The
-  # press's body goes in %q<body>, because a forced command's arguments lose a value's outer braces.
+  # @trigger/inline/quiet, so the writes' "Set." lines stay out of the response. The handler must be WIZARD, as the
+  # seeded one is. The press's body goes in %q<body>, which the triggered routine shares.
   - ref: routes
     target: "{{$http_handler}}"
     attributes:
@@ -979,7 +979,7 @@ objects:
       GET`ACHIEVEMENTS`DATA: |-
         @respond/type application/json; think uargs({{achievements}}/WEB`DATA,viewer,%<viewer>,at,%q<form.at>)
       POST`ACHIEVEMENTS`ACT: |-
-        think setq(body,%<body>); @force {{achievements}}=@include/args/nobreak {{achievements}}/WEB`ACT=viewer,%<viewer>; @respond/type application/json; think %q<act_result>
+        think setq(body,%<body>); @trigger/inline/quiet/nobreak/args {{achievements}}/WEB`ACT=viewer,%<viewer>; @respond/type application/json; think %q<act_result>
       GET`ACHIEVEMENTS`PROFILE`SCHEMA: |-
         think setq(achievements_target,u({{achievements}}/WEB`TARGET,%q<form.objid>)); @assert strlen(%q<achievements_target>)={@respond 404 NO SUCH CHARACTER}; @respond/type application/json; think uargs({{achievements}}/WEB`PROFILE`SCHEMA,target,%q<achievements_target>)
       GET`ACHIEVEMENTS`PROFILE`DATA: |-

@@ -197,7 +197,7 @@ packages:
   - path: highlights/
     name: Highlights
     package: highlights
-    version: 1.4.3
+    version: 1.4.4
     description: +scene/fav and +scene/highlights — players favourite poses, and the poses favourited most make a highlights list credited to their writers, with no counts (requires scene and http-handler)
   - path: highlights-config/
     name: Favourite poses and highlights settings

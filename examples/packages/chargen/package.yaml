@@ -1169,7 +1169,7 @@ objects:
 
       # ---- portal -----------------------------------------------------------------
       # The chargen-app package shows these at /apps/chargen. The routes on the HTTP handler (at the end) read
-      # the schema, data and sidebar through u(), and run WEB`ACT here with @force, so writes run as this
+      # the schema, data and sidebar through u(), and run WEB`ACT here with @trigger, so writes run as this
       # object and their "Set." lines never reach the response. %<viewer> is the character the portal signed
       # in as; a u() function gets it as an argument. Schemas and data are JSON built with json(); lists of
       # JSON values go to WEB`JSON`ARRAY, and an object's members to WEB`JSON`OBJECT, %r-separated, since json() never
@@ -1529,7 +1529,7 @@ objects:
           if(strlen(%3),json_fill(v(DATA`TEMPLATE`WEB`NAV`LINK),/label,%0,/path,%1,/icon,%2,/count,%3),json_fill(v(DATA`TEMPLATE`WEB`NAV`LINK`2),/label,%0,/path,%1,/icon,%2))
         flags: [funsyntax]
 
-      # actions: POST /http/chargen/act, run with @force so the writes are this object's. %q<body> is the posted
+      # actions: POST /http/chargen/act, run with @trigger so the writes are this object's. %q<body> is the posted
       # JSON: op (save, submit, withdraw, comment, return, approve, retire, settings or form; nothing is submit, the portal's own
       # Submit button), key (the application, empty for the viewer's own) and the inputs. Each op leaves the
       # answer in %q<web_response>.
@@ -2186,9 +2186,9 @@ objects:
   # Routes on the HTTP handler, as children of http-handler's GET and POST verbs. The chargen-app package reads
   # /http/chargen/schema and /http/chargen/data with ?at= set to the address after /apps/chargen/, its sidebar
   # from /http/chargen/nav, and posts its buttons to /http/chargen/act. %<viewer> is the character the portal
-  # signed in as. The handler must be WIZARD (the seeded one is) to @force the Chargen object, which does the
-  # work so its "Set." lines never land in the response. POST`CHARGEN`ACT puts %<body> in %q<body>: a forced
-  # command's arguments lose a value's outer braces.
+  # signed in as. The handler must be WIZARD (the seeded one is) to @trigger the Chargen object's WEB`ACT, which
+  # runs as that object so its "Set." lines never land in the response. POST`CHARGEN`ACT puts %<body> in
+  # %q<body>, which the triggered routine shares.
   - ref: routes
     target: "{{$http_handler}}"
     attributes:
@@ -2199,4 +2199,4 @@ objects:
       GET`CHARGEN`NAV: |-
         @respond/type application/json; think u({{chargen}}/WEB`NAV,%<viewer>)
       POST`CHARGEN`ACT: |-
-        think setq(body,%<body>); @force {{chargen}}=@include/args/nobreak {{chargen}}/WEB`ACT=viewer,%<viewer>; @respond/type application/json; think %q<web_response>
+        think setq(body,%<body>); @trigger/inline/quiet/nobreak/args {{chargen}}/WEB`ACT=viewer,%<viewer>; @respond/type application/json; think %q<web_response>
