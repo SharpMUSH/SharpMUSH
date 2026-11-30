@@ -394,8 +394,9 @@ public class ConnectionEstablishedConsumer(
 
 /// <summary>
 /// Consumes Pueblo negotiated messages: PUEBLO=1, which is what <c>pueblo()</c> and <c>terminfo()</c>
-/// report, and OUTPUT_FORMAT=pueblo unless the client already negotiated MXP. A client that speaks
-/// both keeps MXP, the same rule the socket server applies to the format it renders in.
+/// report, and OUTPUT_FORMAT=pueblo. A client that speaks both is Pueblo, since the start sequence it was
+/// answered with tells it to start a line only at <c>&lt;BR&gt;</c>; the socket server applies the same rule
+/// to the format it renders in.
 /// <para>
 /// The connect screen is not shown again. The start sequence ends with <c>&lt;xch_page clear=text&gt;</c>, and
 /// PennMUSH shows the screen again after it (<c>src/bsd.c</c>), but MUSHclient, BeipMU and SharpMUTerm ignore the
@@ -443,18 +444,15 @@ public class PuebloNegotiatedConsumer(
 			return;
 		}
 
-		// One atomic step, not a read and a write: the MXP consumer writes the same key, and the two run
-		// concurrently, so a client answering both could otherwise have its MXP overwritten here.
-		connectionService.Update(message.Handle, "OUTPUT_FORMAT",
-			current => current == "mxp" ? "mxp" : "pueblo");
+		connectionService.Update(message.Handle, "OUTPUT_FORMAT", "pueblo");
 
 		connectionService.Update(message.Handle, "PUEBLO", "1");
 	}
 }
 
 /// <summary>
-/// Consumes MXP negotiated messages — sets OUTPUT_FORMAT to "mxp" on the connection, over any prior
-/// Pueblo negotiation. PUEBLO is left alone: MXP writes a command link as &lt;SEND&gt;, not Pueblo's
+/// Consumes MXP negotiated messages — sets OUTPUT_FORMAT to "mxp" on the connection, unless the client
+/// already answered the Pueblo handshake. PUEBLO is left alone: MXP writes a command link as &lt;SEND&gt;, not Pueblo's
 /// &lt;A XCH_CMD&gt;, so an MXP client is not a Pueblo client and <c>pueblo()</c> must not say it is.
 /// </summary>
 public class MxpNegotiatedConsumer(ILogger<MxpNegotiatedConsumer> logger, IConnectionService connectionService)
@@ -470,7 +468,10 @@ public class MxpNegotiatedConsumer(ILogger<MxpNegotiatedConsumer> logger, IConne
 			return;
 		}
 
-		connectionService.Update(message.Handle, "OUTPUT_FORMAT", "mxp");
+		// One atomic step, not a read and a write: the Pueblo consumer writes the same key, and the two run
+		// concurrently, so a client answering both could otherwise have its Pueblo overwritten here.
+		connectionService.Update(message.Handle, "OUTPUT_FORMAT",
+			current => current == "pueblo" ? "pueblo" : "mxp");
 	}
 }
 

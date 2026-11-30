@@ -106,13 +106,12 @@ public class PuebloMxpIntegrationTests
 	}
 
 	/// <summary>
-	/// A client that answers both keeps MXP, and the socket server and the engine agree about it: the
-	/// Pueblo handshake arriving second must not flip the renderer to Pueblo while the engine still
-	/// reports MXP.
+	/// A client that answers both is Pueblo, as MUSHclient does by default: the start sequence it is sent puts it
+	/// in Pueblo's HTML mode, where a line ends only at &lt;BR&gt;. The socket server and the engine agree about it.
 	/// </summary>
 	[Test]
 	[Timeout(60_000)]
-	public async Task MxpThenPuebloHandshake_StaysMxp(CancellationToken cancellationToken)
+	public async Task MxpThenPuebloHandshake_IsPueblo(CancellationToken cancellationToken)
 	{
 		await using var client = await ConnectAsync(cancellationToken);
 		await client.ReadRawUntilAsync(data => data.AsSpan().IndexOf(new byte[] { 0xFF, 0xFB, 0x5B }) >= 0,
@@ -132,9 +131,11 @@ public class PuebloMxpIntegrationTests
 			}
 		}
 
-		await WaitForFormatAsync(client.Handle, OutputFormat.Mxp, cancellationToken);
+		await WaitForFormatAsync(client.Handle, OutputFormat.Pueblo, cancellationToken);
+		await Assert.That(engine.Get(client.Handle)?.Metadata.GetValueOrDefault("OUTPUT_FORMAT")).IsEqualTo("pueblo");
 		var output = await PublishKnownMarkupAsync(client, cancellationToken);
-		await Assert.That(output).Contains("<SEND HREF=\"look\">");
+		await Assert.That(output).Contains("<A XCH_CMD=\"look\">");
+		await Assert.That(output).Contains("<BR>");
 	}
 
 	/// <summary>IAC SB MXP IAC SE -- the marker that starts MXP mode.</summary>

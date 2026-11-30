@@ -96,17 +96,31 @@ public class MarkupNegotiationConsumerTests
 			.Because("an MXP client cannot read <A XCH_CMD>, so pueblo() must not report it as a Pueblo client");
 	}
 
+	/// <summary>
+	/// MUSHclient answers both by default, and the Pueblo start sequence it is sent makes it start a line only at
+	/// <c>&lt;BR&gt;</c>, whichever it answered first.
+	/// </summary>
 	[Test]
-	public async Task Pueblo_AfterMxp_KeepsMxpAndReportsPueblo()
+	[Arguments(false)]
+	[Arguments(true)]
+	public async Task MxpAndPueblo_IsPueblo(bool puebloFirst)
 	{
 		var service = await RegisteredAsync();
 
-		await Mxp(service);
-		await Pueblo(service);
+		if (puebloFirst)
+		{
+			await Pueblo(service);
+			await Mxp(service);
+		}
+		else
+		{
+			await Mxp(service);
+			await Pueblo(service);
+		}
 
 		var metadata = service.Get(Handle)!.Metadata;
-		await Assert.That(metadata["OUTPUT_FORMAT"]).IsEqualTo("mxp")
-			.Because("the socket server keeps rendering MXP for a client that answers both");
+		await Assert.That(metadata["OUTPUT_FORMAT"]).IsEqualTo("pueblo")
+			.Because("the socket server renders Pueblo for a client that answers both");
 		await Assert.That(metadata["PUEBLO"]).IsEqualTo("1")
 			.Because("the client did send the Pueblo handshake");
 	}
@@ -141,8 +155,8 @@ public class MarkupNegotiationConsumerTests
 	[Test]
 	[Arguments(OutputFormat.Ansi, OutputFormat.Pueblo, OutputFormat.Pueblo)]
 	[Arguments(OutputFormat.Ansi, OutputFormat.Mxp, OutputFormat.Mxp)]
-	[Arguments(OutputFormat.Pueblo, OutputFormat.Mxp, OutputFormat.Mxp)]
-	[Arguments(OutputFormat.Mxp, OutputFormat.Pueblo, OutputFormat.Mxp)]
+	[Arguments(OutputFormat.Pueblo, OutputFormat.Mxp, OutputFormat.Pueblo)]
+	[Arguments(OutputFormat.Mxp, OutputFormat.Pueblo, OutputFormat.Pueblo)]
 	public async Task SocketServerFormat_AgreesWithTheEngine(OutputFormat current, OutputFormat offered, OutputFormat expected)
 	{
 		await Assert.That(current.Negotiate(offered)).IsEqualTo(expected);
