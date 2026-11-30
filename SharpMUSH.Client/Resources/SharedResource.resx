@@ -15021,4 +15021,190 @@
   <data name="PkgDebugCopyFailed" xml:space="preserve">
     <value>The output could not be copied. Select it and copy it yourself.</value>
   </data>
+  <data name="AdmListings" xml:space="preserve">
+    <value>Listings</value>
+  </data>
+  <data name="AdmListingsDescription" xml:space="preserve">
+    <value>List the game on mu*index and on the Intermud-3 network, and see where each listing stands.</value>
+  </data>
+  <data name="AdmListingsLoadFailed" xml:space="preserve">
+    <value>The listings could not be loaded: {0}</value>
+  </data>
+  <data name="AdmListingsActionFailed" xml:space="preserve">
+    <value>That did not work: {0}</value>
+  </data>
+  <data name="AdmListingsAddress" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="AdmListingsAddressName" xml:space="preserve">
+    <value>Players connect to</value>
+  </data>
+  <data name="AdmListingsAddressFromMssp" xml:space="preserve">
+    <value>From MSSP HOSTNAME and the telnet port. This is the address mu*index is given.</value>
+  </data>
+  <data name="AdmListingsAddressFromWebsite" xml:space="preserve">
+    <value>Taken from the game's website address because MSSP HOSTNAME is empty. Set HOSTNAME if players connect somewhere else.</value>
+  </data>
+  <data name="AdmListingsAddressMissing" xml:space="preserve">
+    <value>Set MSSP HOSTNAME to the address players connect to. mu*index needs it before the game can be submitted.</value>
+  </data>
+  <data name="AdmListingsSetHostname" xml:space="preserve">
+    <value>Set HOSTNAME</value>
+  </data>
+  <data name="AdmListingsAsideTitle" xml:space="preserve">
+    <value>How listing works</value>
+  </data>
+  <data name="AdmListingsAsideMuIndex" xml:space="preserve">
+    <value>mu*index connects to the game, reads its MSSP report, and counts who is on. Its page shows what it measured beside what the game says about itself.</value>
+  </data>
+  <data name="AdmListingsAsideIntermud" xml:space="preserve">
+    <value>On Intermud-3 the game joins the network itself. Other games see its name and can ask who is on.</value>
+  </data>
+  <data name="AdmListingsAsideMssp" xml:space="preserve">
+    <value>Edit the MSSP report</value>
+  </data>
+  <data name="AdmListingsChecked" xml:space="preserve">
+    <value>Checked {0}</value>
+  </data>
+  <data name="AdmListingsStateNotSubmitted" xml:space="preserve">
+    <value>Not submitted</value>
+  </data>
+  <data name="AdmListingsStateQueued" xml:space="preserve">
+    <value>Waiting for a crawl</value>
+  </data>
+  <data name="AdmListingsStateAwaitingProbe" xml:space="preserve">
+    <value>Waiting for a check</value>
+  </data>
+  <data name="AdmListingsStateListed" xml:space="preserve">
+    <value>Listed</value>
+  </data>
+  <data name="AdmListingsStateClaimed" xml:space="preserve">
+    <value>Listed and claimed</value>
+  </data>
+  <data name="AdmListingsStateRefused" xml:space="preserve">
+    <value>Not accepted</value>
+  </data>
+  <data name="AdmListingsStateHelpNotSubmitted" xml:space="preserve">
+    <value>mu*index has not been given this game's address. Submit it and mu*index will connect on its next crawl.</value>
+  </data>
+  <data name="AdmListingsStateHelpQueued" xml:space="preserve">
+    <value>mu*index has the address and will connect to the game on its next crawl. The server asks mu*index again every hour; press Check now to see the latest.</value>
+  </data>
+  <data name="AdmListingsStateHelpAwaitingProbe" xml:space="preserve">
+    <value>mu*index has a page for the game and will list it once a crawl finds a game answering at this address.</value>
+  </data>
+  <data name="AdmListingsStateHelpListed" xml:space="preserve">
+    <value>The game is on mu*index. Claim it there to manage its page.</value>
+  </data>
+  <data name="AdmListingsStateHelpClaimed" xml:space="preserve">
+    <value>The game is on mu*index and someone has claimed its page.</value>
+  </data>
+  <data name="AdmListingsStateHelpRefused" xml:space="preserve">
+    <value>mu*index did not take the address. Fix what it said below, then submit again.</value>
+  </data>
+  <data name="AdmListingsListedAs" xml:space="preserve">
+    <value>Listed as</value>
+  </data>
+  <data name="AdmListingsPlayers" xml:space="preserve">
+    <value>Players now</value>
+  </data>
+  <data name="AdmListingsPlayersMeasured" xml:space="preserve">
+    <value>counted by mu*index</value>
+  </data>
+  <data name="AdmListingsPlayersDeclared" xml:space="preserve">
+    <value>from the game's MSSP report</value>
+  </data>
+  <data name="AdmListingsLastReached" xml:space="preserve">
+    <value>Last reached</value>
+  </data>
+  <data name="AdmListingsSubmit" xml:space="preserve">
+    <value>Submit to mu*index</value>
+  </data>
+  <data name="AdmListingsCheckNow" xml:space="preserve">
+    <value>Check now</value>
+  </data>
+  <data name="AdmListingsClaim" xml:space="preserve">
+    <value>Claim on mu*index</value>
+  </data>
+  <data name="AdmListingsClaimHelp" xml:space="preserve">
+    <value>Claiming proves you run the game. It happens on mu*index, which explains the steps.</value>
+  </data>
+  <data name="AdmListingsOptOut" xml:space="preserve">
+    <value>Ask mu*index not to crawl</value>
+  </data>
+  <data name="AdmListingsOptOutHelp" xml:space="preserve">
+    <value>Adds MUINDEX OPT-OUT 1 to the MSSP report. mu*index stops connecting after its next crawl. The game's page stays up.</value>
+  </data>
+  <data name="AdmListingsOptedOut" xml:space="preserve">
+    <value>MSSP now asks mu*index not to crawl the game.</value>
+  </data>
+  <data name="AdmListingsOptedIn" xml:space="preserve">
+    <value>MSSP no longer asks mu*index to stay away.</value>
+  </data>
+  <data name="AdmListingsI3StateOff" xml:space="preserve">
+    <value>Not joined</value>
+  </data>
+  <data name="AdmListingsI3StateConnecting" xml:space="preserve">
+    <value>Connecting</value>
+  </data>
+  <data name="AdmListingsI3StateConnected" xml:space="preserve">
+    <value>On the network</value>
+  </data>
+  <data name="AdmListingsI3StateRefused" xml:space="preserve">
+    <value>Refused by the router</value>
+  </data>
+  <data name="AdmListingsI3StateRouterDown" xml:space="preserve">
+    <value>Router unreachable</value>
+  </data>
+  <data name="AdmListingsI3StateHelpOff" xml:space="preserve">
+    <value>The game is not on Intermud-3.</value>
+  </data>
+  <data name="AdmListingsI3StateHelpConnecting" xml:space="preserve">
+    <value>The game is introducing itself to the router.</value>
+  </data>
+  <data name="AdmListingsI3StateHelpConnected" xml:space="preserve">
+    <value>Other games on the network can see this game and ask who is on.</value>
+  </data>
+  <data name="AdmListingsI3StateHelpRefused" xml:space="preserve">
+    <value>The router turned the game away, usually because another game already has this name. Change the game's name and join again.</value>
+  </data>
+  <data name="AdmListingsI3StateHelpRouterDown" xml:space="preserve">
+    <value>The router did not answer. The game keeps trying, waiting longer each time, up to an hour.</value>
+  </data>
+  <data name="AdmListingsI3Since" xml:space="preserve">
+    <value>Since {0}</value>
+  </data>
+  <data name="AdmListingsI3Muds" xml:space="preserve">
+    <value>Games online</value>
+  </data>
+  <data name="AdmListingsI3Who" xml:space="preserve">
+    <value>Who requests answered</value>
+  </data>
+  <data name="AdmListingsI3JoinHelp" xml:space="preserve">
+    <value>Joining lists the game on the *i4 router under its name, for good. The router is told the name, telnet port, SharpMUSH version and MSSP CONTACT address, and other games can ask who is on. No channels.</value>
+  </data>
+  <data name="AdmListingsI3ConfirmTitle" xml:space="preserve">
+    <value>Register this name?</value>
+  </data>
+  <data name="AdmListingsI3Confirm" xml:space="preserve">
+    <value>The router will keep "{0}" for this game for good. No other game can use it, this game cannot give it back, and the game stays on the network.</value>
+  </data>
+  <data name="AdmListingsI3ConfirmJoin" xml:space="preserve">
+    <value>Register and join</value>
+  </data>
+  <data name="AdmListingsI3Joining" xml:space="preserve">
+    <value>Joining Intermud-3.</value>
+  </data>
+  <data name="AdmListingsI3JoinAs" xml:space="preserve">
+    <value>Join as {0}</value>
+  </data>
+  <data name="AdmListingsI3DefaultName" xml:space="preserve">
+    <value>The game is still called "{0}", the name every new game starts with. Give it its own name before joining; the network keeps it for good.</value>
+  </data>
+  <data name="AdmListingsI3Renamed" xml:space="preserve">
+    <value>The game is now called "{0}". Joining again registers that name; "{1}" stays taken on the network.</value>
+  </data>
+  <data name="AdmListingsSetName" xml:space="preserve">
+    <value>Set the game's name</value>
+  </data>
 </root>

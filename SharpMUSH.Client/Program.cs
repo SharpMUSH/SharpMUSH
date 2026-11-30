@@ -87,6 +87,7 @@ builder.Services.AddSingleton<SetupWizardService>();
 builder.Services.AddSingleton<PackagesAdminService>();
 builder.Services.AddSingleton<BannedNamesService>();
 builder.Services.AddSingleton<MsspService>();
+builder.Services.AddSingleton<ListingsService>();
 builder.Services.AddSingleton<SitelockService>();
 builder.Services.AddSingleton<AsciiTranslationsService>();
 builder.Services.AddSingleton<SecretsService>();

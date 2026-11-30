@@ -185,6 +185,21 @@ internal static class EngineRegistration
 		services.AddSingleton(_ => SecretStoreOptions.FromEnvironment());
 		services.AddSingleton(SecretDefinition.SqlPassword);
 		services.AddSingleton(SecretDefinition.EmailPassword);
+		services.AddSingleton(SecretDefinition.IntermudPassword);
+		// Directory listings: mu*index (SHARPMUSH_MUINDEX_URL, else mu-index.com) and Intermud-3.
+		services.AddHttpClient(Services.Listings.MuIndexClient.HttpClientName, client =>
+		{
+			client.BaseAddress = new Uri(Environment.GetEnvironmentVariable("SHARPMUSH_MUINDEX_URL") is { Length: > 0 } muIndexUrl
+				? muIndexUrl.TrimEnd('/') + "/"
+				: Services.Listings.MuIndexClient.DefaultBaseAddress);
+			client.Timeout = TimeSpan.FromSeconds(15);
+			client.DefaultRequestHeaders.UserAgent.ParseAdd($"SharpMUSH/{SharpMUSH.Implementation.Generated.VersionInfo.SharpMUSHVersion}");
+		});
+		services.AddSingleton<Services.Listings.MuIndexClient>();
+		services.AddSingleton<Services.Listings.Intermud.IntermudService>();
+		services.AddHostedService(sp => sp.GetRequiredService<Services.Listings.Intermud.IntermudService>());
+		services.AddSingleton<Services.Listings.DirectoryListingService>();
+		services.AddHostedService<Services.Listings.DirectoryListingRefreshService>();
 		services.AddSingleton<SharpMUSH.Library.Email.IEmailService, Services.SmtpEmailService>();
 		services.AddSingleton<ISecretStore, SecretStore>();
 		// Web push: the VAPID key (a secret made on first use), the sender, and which portal tabs are in view.

@@ -1,0 +1,318 @@
+@page "/admin/config/listings"
+@attribute [Authorize(Policy = "config.admin")]
+@inject ListingsService ListingsApi
+@inject ISnackbar Snackbar
+@inject IDialogService Dialogs
+@inject IStringLocalizer<SharedResource> Loc
+
+<AdminPageTitle Page="@Loc["AdmListings"]" />
+
+@* Where the game is listed: mu*index, which crawls the game once told its address, and Intermud-3,
+   which the game joins itself. The address line comes first, since both depend on it. *@
+<div class="config-section">
+    <div class="config-section-main">
+        <PageHeader Kicker="@Loc["ResConfigSectionKicker"]" Title="@Loc["AdmListings"]" Description="@Loc["AdmListingsDescription"]" />
+
+        <div class="config-section-content">
+            @if (_status is null && _loadError is null)
+            {
+                <SkeletonRows Count="5" Height="56" Gap="8" />
+            }
+            else if (_status is null)
+            {
+                <KitCard>
+                    <MudAlert Severity="Severity.Error">@string.Format(Loc["AdmListingsLoadFailed"], _loadError)</MudAlert>
+                </KitCard>
+            }
+            else
+            {
+                @AddressCard(_status)
+                @MuIndexCard(_status.MuIndex)
+                @IntermudCard(_status.Intermud)
+            }
+        </div>
+    </div>
+
+    @if (_status is not null)
+    {
+        <aside class="config-section-aside">
+            <KitCard Aside="true" Title="@Loc["AdmListingsAsideTitle"]">
+                <div class="listing-aside">
+                    <p>@Loc["AdmListingsAsideMuIndex"]</p>
+                    <p>@Loc["AdmListingsAsideIntermud"]</p>
+                    <a href="/admin/config/mssp">@Loc["AdmListingsAsideMssp"]</a>
+                </div>
+            </KitCard>
+        </aside>
+    }
+</div>
+
+@code {
+    private ListingsResponse? _status;
+    private string? _loadError;
+    private bool _busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        switch (await ListingsApi.GetAsync())
+        {
+            case ListingsResponse response:
+                Show(response);
+                break;
+            case ApiFailure failure:
+                _loadError = failure.Message;
+                break;
+        }
+    }
+
+    private void Show(ListingsResponse response) => _status = response;
+
+    private static readonly string NameSettingRoute = SharpMUSH.Library.Models.Portal.Applications.ConfigurationOptionRoutes.ForCategory("Net");
+
+    private async Task RunAsync(Func<Task<ApiResult<ListingsResponse>>> action, string? done = null)
+    {
+        _busy = true;
+        try
+        {
+            switch (await action())
+            {
+                case ListingsResponse response:
+                    Show(response);
+                    if (done is not null)
+                    {
+                        Snackbar.Add(done, Severity.Success);
+                    }
+
+                    break;
+                case ApiFailure failure:
+                    Snackbar.Add(string.Format(Loc["AdmListingsActionFailed"], failure.Message), Severity.Error);
+                    break;
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private Task SubmitAsync() => RunAsync(ListingsApi.SubmitAsync);
+
+    private Task RefreshAsync() => RunAsync(ListingsApi.RefreshAsync);
+
+    private Task OptOutAsync(bool optedOut) => RunAsync(() => ListingsApi.SetOptOutAsync(optedOut),
+        optedOut ? Loc["AdmListingsOptedOut"] : Loc["AdmListingsOptedIn"]);
+
+    private async Task JoinIntermudAsync(string name)
+    {
+        // The router keeps the name for this game for good, so joining asks first.
+        if (await Dialogs.ConfirmAsync(Loc, Loc["AdmListingsI3ConfirmTitle"],
+                string.Format(Loc["AdmListingsI3Confirm"], name), Loc["AdmListingsI3ConfirmJoin"]))
+        {
+            await RunAsync(ListingsApi.JoinIntermudAsync, Loc["AdmListingsI3Joining"]);
+        }
+    }
+
+    private RenderFragment AddressCard(ListingsResponse status) => __builder =>
+    {
+        <div class="cfg-group">
+            <SectionLabel>@Loc["AdmListingsAddress"]</SectionLabel>
+            <KitCard>
+                <div class="cfg-row cfg-row--inline">
+                    <div class="cfg-row-text">
+                        <div class="cfg-row-name"><span>@Loc["AdmListingsAddressName"]</span></div>
+                        <div class="cfg-row-help">
+                            @(status.Host is null ? Loc["AdmListingsAddressMissing"]
+                                : status.HostFromWebsite ? Loc["AdmListingsAddressFromWebsite"] : Loc["AdmListingsAddressFromMssp"])
+                        </div>
+                    </div>
+                    <div class="cfg-row-control">
+                        @if (status.Host is null)
+                        {
+                            <CapsuleButton Href="/admin/config/mssp#mssp-generic" Icon="@Icons.Material.Outlined.Edit">@Loc["AdmListingsSetHostname"]</CapsuleButton>
+                        }
+                        else
+                        {
+                            <code class="listing-address">@status.Host @status.Port</code>
+                        }
+                    </div>
+                </div>
+            </KitCard>
+        </div>
+    };
+
+    private RenderFragment MuIndexCard(MuIndexListingStatus muIndex) => __builder =>
+    {
+        var submitted = muIndex.State is not (MuIndexListingState.NotSubmitted or MuIndexListingState.Refused);
+        <div class="cfg-group" id="muindex">
+            <SectionLabel>mu*index</SectionLabel>
+            <KitCard>
+                <div class="listing-head">
+                    @StatePill(Loc[$"AdmListingsState{muIndex.State}"], MuIndexColour(muIndex.State))
+                    @if (muIndex.CheckedAt is { } checkedAt)
+                    {
+                        <span class="listing-meta">@string.Format(Loc["AdmListingsChecked"], Loc.Format(checkedAt))</span>
+                    }
+                </div>
+                <p class="listing-explain">@Loc[$"AdmListingsStateHelp{muIndex.State}"]</p>
+
+                @if (muIndex.Problem is { } problem)
+                {
+                    <MudAlert Severity="@(muIndex.State is MuIndexListingState.Refused ? Severity.Error : Severity.Warning)" Dense="true" Class="listing-alert">@problem</MudAlert>
+                }
+
+                @if (muIndex.GameName is { } name)
+                {
+                    <dl class="listing-facts">
+                        <dt>@Loc["AdmListingsListedAs"]</dt>
+                        <dd>
+                            @if (muIndex.PageUrl is { } pageUrl)
+                            {
+                                <a href="@pageUrl" target="_blank" rel="noopener">@name <MudIcon Icon="@Icons.Material.Outlined.OpenInNew" Size="Size.Small" Class="listing-out" /></a>
+                            }
+                            else
+                            {
+                                @name
+                            }
+                        </dd>
+                        @if (muIndex.PlayersNow is { } players)
+                        {
+                            <dt>@Loc["AdmListingsPlayers"]</dt>
+                            <dd>@players <span class="listing-meta">@(muIndex.PlayersMeasured ? Loc["AdmListingsPlayersMeasured"] : Loc["AdmListingsPlayersDeclared"])</span></dd>
+                        }
+                        @if (muIndex.LastReachableAt is { } reached)
+                        {
+                            <dt>@Loc["AdmListingsLastReached"]</dt>
+                            <dd>@Loc.Format(reached)</dd>
+                        }
+                    </dl>
+                }
+
+                <div class="listing-actions">
+                    @if (!submitted)
+                    {
+                        <CapsuleButton Primary="true" Icon="@Icons.Material.Outlined.Send" OnClick="SubmitAsync"
+                                       Disabled="@(_busy || _status?.Host is null || muIndex.OptedOut)">@Loc["AdmListingsSubmit"]</CapsuleButton>
+                    }
+                    else
+                    {
+                        <CapsuleButton Icon="@Icons.Material.Outlined.Refresh" OnClick="RefreshAsync" Disabled="_busy">@Loc["AdmListingsCheckNow"]</CapsuleButton>
+                    }
+                    @if (muIndex.ClaimUrl is { } claim && muIndex.State is not MuIndexListingState.Claimed)
+                    {
+                        <CapsuleButton Href="@claim" Icon="@Icons.Material.Outlined.VerifiedUser">@Loc["AdmListingsClaim"]</CapsuleButton>
+                    }
+                </div>
+                @if (muIndex.ClaimUrl is not null && muIndex.State is not MuIndexListingState.Claimed)
+                {
+                    <p class="listing-meta listing-claim-help">@Loc["AdmListingsClaimHelp"]</p>
+                }
+
+                <div class="cfg-row cfg-row--inline listing-optout">
+                    <div class="cfg-row-text">
+                        <div class="cfg-row-name"><span>@Loc["AdmListingsOptOut"]</span><code class="cfg-row-key">MUINDEX OPT-OUT</code></div>
+                        <div class="cfg-row-help" id="listing-optout-help">@Loc["AdmListingsOptOutHelp"]</div>
+                    </div>
+                    <div class="cfg-row-control">
+                        @Switch(muIndex.OptedOut, Loc["AdmListingsOptOut"], "listing-optout-help", () => OptOutAsync(!muIndex.OptedOut))
+                    </div>
+                </div>
+            </KitCard>
+        </div>
+    };
+
+    private RenderFragment IntermudCard(IntermudStatus i3) => __builder =>
+    {
+        <div class="cfg-group" id="intermud">
+            <SectionLabel>Intermud-3</SectionLabel>
+            <KitCard>
+                <div class="listing-head">
+                    @StatePill(Loc[$"AdmListingsI3State{i3.State}"], IntermudColour(i3.State))
+                    @if (i3.Since is { } since && i3.State is IntermudConnectionState.Connected)
+                    {
+                        <span class="listing-meta">@string.Format(Loc["AdmListingsI3Since"], Loc.Format(since))</span>
+                    }
+                </div>
+                <p class="listing-explain">@Loc[$"AdmListingsI3StateHelp{i3.State}"]</p>
+
+                @if (i3.Problem is { } problem)
+                {
+                    <MudAlert Severity="@(i3.State is IntermudConnectionState.Refused ? Severity.Error : Severity.Warning)" Dense="true" Class="listing-alert">@problem</MudAlert>
+                }
+
+                @if (i3.State is IntermudConnectionState.Connected)
+                {
+                    <dl class="listing-facts">
+                        <dt>@Loc["AdmListingsListedAs"]</dt>
+                        <dd>@i3.MudName</dd>
+                        @if (i3.MudsOnNetwork is { } muds)
+                        {
+                            <dt>@Loc["AdmListingsI3Muds"]</dt>
+                            <dd>@muds</dd>
+                        }
+                        <dt>@Loc["AdmListingsI3Who"]</dt>
+                        <dd>@i3.WhoRequestsAnswered</dd>
+                    </dl>
+                }
+                else if (!i3.Enabled)
+                {
+                    <p class="listing-explain">@Loc["AdmListingsI3JoinHelp"]</p>
+                }
+
+                @if (i3.NameIsDefault)
+                {
+                    <MudAlert Severity="Severity.Info" Dense="true" Class="listing-alert">@string.Format(Loc["AdmListingsI3DefaultName"], i3.GameName)</MudAlert>
+                }
+                else if (i3.Enabled && i3.GameName != i3.MudName)
+                {
+                    <MudAlert Severity="Severity.Info" Dense="true" Class="listing-alert">@string.Format(Loc["AdmListingsI3Renamed"], i3.GameName, i3.MudName)</MudAlert>
+                }
+
+                <div class="listing-actions">
+                    @if (i3.NameIsDefault)
+                    {
+                        <CapsuleButton Href="@NameSettingRoute" Icon="@Icons.Material.Outlined.Edit">@Loc["AdmListingsSetName"]</CapsuleButton>
+                    }
+                    else if (!i3.Enabled || i3.GameName != i3.MudName)
+                    {
+                        <CapsuleButton Primary="true" Icon="@Icons.Material.Outlined.Hub" OnClick="@(() => JoinIntermudAsync(i3.GameName))" Disabled="_busy">
+                            @string.Format(Loc["AdmListingsI3JoinAs"], i3.GameName)
+                        </CapsuleButton>
+                    }
+                </div>
+            </KitCard>
+        </div>
+    };
+
+    private RenderFragment StatePill(string label, string colour) => __builder =>
+    {
+        <span class="listing-state" style="@($"--state:{colour};")">
+            <span class="listing-state-dot" aria-hidden="true"></span>
+            @label
+        </span>
+    };
+
+    private RenderFragment Switch(bool on, string label, string describedBy, Func<Task> toggle) => __builder =>
+    {
+        <button type="button" role="switch" aria-checked="@(on ? "true" : "false")" aria-label="@label" aria-describedby="@describedBy"
+                class="cfg-switch @(on ? "cfg-switch--on" : "")" disabled="@_busy" @onclick="toggle">
+            <span class="cfg-switch-knob"></span>
+        </button>
+    };
+
+    private static string MuIndexColour(MuIndexListingState state) => state switch
+    {
+        MuIndexListingState.Listed or MuIndexListingState.Claimed => "var(--success)",
+        MuIndexListingState.Queued or MuIndexListingState.AwaitingProbe => "var(--info)",
+        MuIndexListingState.Refused => "var(--danger)",
+        _ => "var(--text-dim)"
+    };
+
+    private static string IntermudColour(IntermudConnectionState state) => state switch
+    {
+        IntermudConnectionState.Connected => "var(--success)",
+        IntermudConnectionState.Connecting => "var(--info)",
+        IntermudConnectionState.RouterDown => "var(--warn)",
+        IntermudConnectionState.Refused => "var(--danger)",
+        _ => "var(--text-dim)"
+    };
+}
