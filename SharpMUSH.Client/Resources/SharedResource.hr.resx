@@ -10369,4 +10369,80 @@
   <data name="PrefGroupMissing" xml:space="preserve">
     <value>Ova igra nema takvu skupinu postavki.</value>
   </data>
+  <data name="PkgDebugTitle" xml:space="preserve">
+    <value>Snimi izlaz za otklanjanje pogrešaka</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugMenu" xml:space="preserve">
+    <value>Snimi izlaz za otklanjanje pogrešaka</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugDescription" xml:space="preserve">
+    <value>Pokrenite naredbu i pročitajte izlaz za otklanjanje pogrešaka svakog objekta koji kontrolirate i do kojeg ona dođe, uključujući objekte paketa {0}. Nijedna zastavica se ne mijenja.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugStep1" xml:space="preserve">
+    <value>Što zabilježiti</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugKindVerbose" xml:space="preserve">
+    <value>Svaka naredba koju pokrene (VERBOSE)</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugKindHearing" xml:space="preserve">
+    <value>Što čuje (samo stvari)</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugRunHint" xml:space="preserve">
+    <value>Pokreće se u pozadinskom terminalu portala, pa se ništa ne prikazuje u vašem terminalu za igru. Izlaz je potpun kada se izvrši sve što je naredba stavila u red.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugCommand" xml:space="preserve">
+    <value>Naredba</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugRun" xml:space="preserve">
+    <value>Pokreni</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugStop" xml:space="preserve">
+    <value>Zaustavi</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugNoCharacter" xml:space="preserve">
+    <value>Najprije odaberite lik za igranje. Naredba se izvršava kao taj lik.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugInGame" xml:space="preserve">
+    <value>Da biste isto učinili u igri, upišite:</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugStep3" xml:space="preserve">
+    <value>Izlaz</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugLineCount" xml:space="preserve">
+    <value>Redaka: {0}</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugNothing" xml:space="preserve">
+    <value>Ništa nije snimljeno.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugRunning" xml:space="preserve">
+    <value>Izvodi se…</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugCopied" xml:space="preserve">
+    <value>Kopirano. Zalijepite ga gdje vam treba.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugCopy" xml:space="preserve">
+    <value>Kopiraj</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugCopyFailed" xml:space="preserve">
+    <value>Izlaz nije bilo moguće kopirati. Označi ga i kopiraj sam.</value>
+    <comment>MT</comment>
+  </data>
 </root>

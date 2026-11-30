@@ -10369,4 +10369,80 @@
   <data name="PrefGroupMissing" xml:space="preserve">
     <value>Det här spelet har ingen sådan grupp inställningar.</value>
   </data>
+  <data name="PkgDebugTitle" xml:space="preserve">
+    <value>Spela in felsökningsutdata</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugMenu" xml:space="preserve">
+    <value>Spela in felsökningsutdata</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugDescription" xml:space="preserve">
+    <value>Kör ett kommando och läs felsökningsutdata från varje objekt du kontrollerar som det når, inklusive objekten i {0}. Inga flaggor ändras.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugStep1" xml:space="preserve">
+    <value>Vad som ska fångas</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugKindVerbose" xml:space="preserve">
+    <value>Varje kommando den kör (VERBOSE)</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugKindHearing" xml:space="preserve">
+    <value>Vad den hör (bara saker)</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugRunHint" xml:space="preserve">
+    <value>Det körs i portalens bakgrundsterminal, så inget visas i din spelterminal. Utdata är komplett när allt som kommandot lade i kö har körts.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugCommand" xml:space="preserve">
+    <value>Kommando</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugRun" xml:space="preserve">
+    <value>Kör</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugStop" xml:space="preserve">
+    <value>Stoppa</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugNoCharacter" xml:space="preserve">
+    <value>Välj först en karaktär att spela. Kommandot körs som den karaktären.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugInGame" xml:space="preserve">
+    <value>För att göra samma sak i spelet, skriv:</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugStep3" xml:space="preserve">
+    <value>Utdata</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugLineCount" xml:space="preserve">
+    <value>Rader: {0}</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugNothing" xml:space="preserve">
+    <value>Inget spelades in.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugRunning" xml:space="preserve">
+    <value>Kör…</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugCopied" xml:space="preserve">
+    <value>Kopierat. Klistra in det där du behöver det.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugCopy" xml:space="preserve">
+    <value>Kopiera</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugCopyFailed" xml:space="preserve">
+    <value>Utdata kunde inte kopieras. Markera och kopiera det själv.</value>
+    <comment>MT</comment>
+  </data>
 </root>

@@ -10369,4 +10369,80 @@
   <data name="PrefGroupMissing" xml:space="preserve">
     <value>Dit spel heeft zo’n groep voorkeuren niet.</value>
   </data>
+  <data name="PkgDebugTitle" xml:space="preserve">
+    <value>Debuguitvoer vastleggen</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugMenu" xml:space="preserve">
+    <value>Debuguitvoer vastleggen</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugDescription" xml:space="preserve">
+    <value>Voer een opdracht uit en lees de debuguitvoer van elk object dat je beheert en dat ze bereikt, inclusief de objecten van {0}. Er worden geen vlaggen gewijzigd.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugStep1" xml:space="preserve">
+    <value>Wat vastleggen</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugKindVerbose" xml:space="preserve">
+    <value>Elk commando dat het uitvoert (VERBOSE)</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugKindHearing" xml:space="preserve">
+    <value>Wat het hoort (alleen dingen)</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugRunHint" xml:space="preserve">
+    <value>Ze draait in de achtergrondterminal van het portaal, dus er verschijnt niets in je speelterminal. De uitvoer is compleet zodra alles wat de opdracht in de wachtrij zette, is uitgevoerd.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugCommand" xml:space="preserve">
+    <value>Commando</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugRun" xml:space="preserve">
+    <value>Uitvoeren</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugStop" xml:space="preserve">
+    <value>Stoppen</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugNoCharacter" xml:space="preserve">
+    <value>Kies eerst een personage om te spelen. De opdracht draait als dat personage.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugInGame" xml:space="preserve">
+    <value>Om hetzelfde in het spel te doen, typ:</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugStep3" xml:space="preserve">
+    <value>Uitvoer</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugLineCount" xml:space="preserve">
+    <value>Regels: {0}</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugNothing" xml:space="preserve">
+    <value>Er is niets vastgelegd.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugRunning" xml:space="preserve">
+    <value>Bezig…</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugCopied" xml:space="preserve">
+    <value>Gekopieerd. Plak het waar je het nodig hebt.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugCopy" xml:space="preserve">
+    <value>Kopiëren</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugCopyFailed" xml:space="preserve">
+    <value>De uitvoer kon niet worden gekopieerd. Selecteer en kopieer hem zelf.</value>
+    <comment>MT</comment>
+  </data>
 </root>

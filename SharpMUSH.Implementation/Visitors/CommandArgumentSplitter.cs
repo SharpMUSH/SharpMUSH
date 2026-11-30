@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.ParserInterfaces;
@@ -406,7 +408,8 @@ internal sealed class CommandArgumentSplitter(EvaluationServices services)
 		{
 			var rawText = argument.ToPlainText();
 			await EvaluationDiagnostics.EmitSubstitutionOnlyDebugTraceAsync(
-				services.Mediator, services.NotifyService, prs.CurrentState, rawText, result?.Message, subVisitor.SuppressSubstitutionOnlyDebugTrace);
+				services.Mediator, services.NotifyService, prs.CurrentState, rawText, result?.Message, subVisitor.SuppressSubstitutionOnlyDebugTrace,
+				DebugTrace.Current is null ? null : services.Provider.GetRequiredService<IPermissionService>());
 		}
 
 		return result;

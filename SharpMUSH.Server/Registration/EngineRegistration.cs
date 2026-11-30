@@ -289,6 +289,8 @@ internal static class EngineRegistration
 		// Portal commands (POST api/commands): run as the session's character, its output copied back.
 		services.AddSingleton<ICommandOutputCapture, CommandOutputCapture>();
 		services.AddSingleton<IPipeOutputCapture, PipeOutputCapture>();
+		// dbg: each player's running trace, so dbg/stop finds it.
+		services.AddSingleton<DebugTraces>();
 		services.Configure<PortalCommandOptions>(configuration.GetSection(PortalCommandOptions.Section));
 		services.AddSingleton<IPortalCommandService, PortalCommandService>();
 		services.AddSingleton<IWarningService, WarningService>();

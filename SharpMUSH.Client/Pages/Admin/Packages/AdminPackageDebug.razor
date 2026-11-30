@@ -1,0 +1,181 @@
+@page "/admin/packages/{Id}/debug"
+@attribute [Authorize(Policy = "packages.admin")]
+@implements IDisposable
+@using System.Text.Json
+@using SharpMUSH.Client.Models
+@using SharpMUSH.Client.Services
+@inject ITerminalService Terminal
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> Loc
+
+<AdminPageTitle Page="@Loc["PkgDebugTitle"]" />
+
+@* Runs the command as dbg on the portal's background terminal, never the play terminal, and shows every line that
+   terminal is told until the server says the trace is over (sharp.debug). dbg shows the output of the objects the
+   character controls, through whatever the command queues. *@
+<div class="pkg-debug">
+    <PageHeader Kicker="@Loc["AdmGroupPortal"]" Title="@Loc["PkgDebugTitle"]" Description="@Loc["PkgDebugDescription", Id]" />
+
+    @if (!Terminal.IsConnected)
+    {
+        <MudAlert Severity="Severity.Info" Class="pkg-debug-error">@Loc["PkgDebugNoCharacter"]</MudAlert>
+    }
+    @if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="pkg-debug-error">@_error</MudAlert>
+    }
+
+    <KitCard Title="@Loc["PkgDebugStep1"]">
+        <div class="pkg-debug-kinds">
+            <MudSwitch T="bool" @bind-Value="_verbose" Color="Color.Primary" Label="@Loc["PkgDebugKindVerbose"]" Disabled="@_running" />
+            <MudSwitch T="bool" @bind-Value="_puppet" Color="Color.Primary" Label="@Loc["PkgDebugKindHearing"]" Disabled="@_running" />
+        </div>
+        <div class="pkg-debug-run">
+            <MudTextField T="string" @bind-Value="_command" Label="@Loc["PkgDebugCommand"]" Placeholder="+welcome"
+                          Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" Class="pkg-debug-command"
+                          Disabled="@_running" OnKeyDown="@(e => e.Key == "Enter" && CanRun ? RunAsync() : Task.CompletedTask)" />
+            @if (_running)
+            {
+                <CapsuleButton Icon="@Icons.Material.Outlined.Stop" OnClick="StopAsync">@Loc["PkgDebugStop"]</CapsuleButton>
+            }
+            else
+            {
+                <CapsuleButton Primary="true" Icon="@Icons.Material.Outlined.PlayArrow" Disabled="@(!CanRun)"
+                               OnClick="RunAsync">@Loc["PkgDebugRun"]</CapsuleButton>
+            }
+        </div>
+        <p class="pkg-debug-hint pkg-debug-pad">@Loc["PkgDebugRunHint"]</p>
+        <p class="pkg-debug-hint pkg-debug-pad">@Loc["PkgDebugInGame"] <code>@Line</code></p>
+    </KitCard>
+
+    @if (_started)
+    {
+        <KitCard Title="@Loc["PkgDebugStep3"]">
+            <Controls>
+                <Pill Tag="true">@Loc["PkgDebugLineCount", _lines.Count]</Pill>
+            </Controls>
+            <ChildContent>
+                @if (_lines.Count == 0)
+                {
+                    <p class="pkg-debug-empty">@(_running ? Loc["PkgDebugRunning"] : Loc["PkgDebugNothing"])</p>
+                }
+                else
+                {
+                    <pre class="pkg-debug-output" aria-live="polite">@foreach (var line in _lines){<span class="pkg-debug-line">@((MarkupString)line.ShownHtml)</span>@("\n")}</pre>
+                }
+                <div class="pkg-debug-actions">
+                    @if (_running)
+                    {
+                        <span class="pkg-debug-hint" role="status">@Loc["PkgDebugRunning"]</span>
+                    }
+                    else if (_copied)
+                    {
+                        <span class="pkg-debug-hint" role="status">@Loc["PkgDebugCopied"]</span>
+                    }
+                    <CapsuleButton Primary="true" Icon="@Icons.Material.Outlined.ContentCopy" Disabled="@(_running || _lines.Count == 0)"
+                                   OnClick="CopyAsync">@Loc["PkgDebugCopy"]</CapsuleButton>
+                </div>
+            </ChildContent>
+        </KitCard>
+    }
+</div>
+
+@code {
+    /// <summary>The engine's package that says a dbg trace this connection started has ended.</summary>
+    private const string DebugPackage = "sharp.debug";
+
+    [Parameter] public string Id { get; set; } = "";
+
+    private bool _verbose = true;
+    private bool _puppet;
+    private string _command = "";
+    private readonly List<TerminalLine> _lines = [];
+    private bool _started;
+    private bool _running;
+    private bool _copied;
+    private string? _error;
+
+    private bool CanRun => !_running && Terminal.IsConnected && !string.IsNullOrWhiteSpace(_command);
+
+    /// <summary>The line the page sends, which a player can also type in the game.</summary>
+    private string Line => "dbg" + (_verbose ? "/verbose" : "") + (_puppet ? "/puppet" : "") + " "
+        + (string.IsNullOrWhiteSpace(_command) ? "+welcome" : _command.Trim());
+
+    protected override void OnInitialized()
+    {
+        Terminal.LineReceived += OnLine;
+        Terminal.OobChannels.FrameReceived += OnFrame;
+        Terminal.ConnectionStateChanged += OnConnection;
+    }
+
+    private async Task RunAsync()
+    {
+        if (!CanRun) return;
+        _lines.Clear();
+        _copied = false;
+        _error = null;
+        _started = true;
+        _running = true;
+        await Terminal.SendAsync(Line);
+    }
+
+    private Task StopAsync() => Terminal.SendAsync("dbg/stop");
+
+    private void OnLine(TerminalLine line)
+    {
+        // The page's own command, echoed, is not output.
+        if (!_running || line.Source != TerminalLineSource.Server) return;
+        _lines.Add(line);
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void OnFrame(OobFrame frame)
+    {
+        if (!_running || frame.CatchUp || frame.Package != DebugPackage || !Ended(frame.DataJson)) return;
+        _running = false;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void OnConnection(bool connected)
+    {
+        // The trace's connection is gone, and with it anything more it would show.
+        if (!connected) _running = false;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private static bool Ended(string json)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            return document.RootElement.ValueKind == JsonValueKind.Object && document.RootElement.TryGetProperty("ended", out _);
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
+    private async Task CopyAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", string.Join('\n', _lines.Select(l => l.Text)));
+            _copied = true;
+        }
+        catch (JSException)
+        {
+            // Rejected outside a secure context, or when the browser withholds clipboard permission.
+            _error = Loc["PkgDebugCopyFailed"];
+        }
+    }
+
+    public void Dispose()
+    {
+        Terminal.LineReceived -= OnLine;
+        Terminal.OobChannels.FrameReceived -= OnFrame;
+        Terminal.ConnectionStateChanged -= OnConnection;
+        // A trace still running stops: nobody is reading it.
+        if (_running) _ = Terminal.SendAsync("dbg/stop");
+    }
+}

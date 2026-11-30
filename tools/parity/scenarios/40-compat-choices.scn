@@ -60,6 +60,15 @@ think [hasattr(me,MAILFORWARDLIST)]
 ::as bob
 &MAILFORWARDLIST me
 
+::case choice.forwardlist-me  a forward list accepts me and stores the objid
+# PennMUSH refuses any word that is not an objid (attrib.c:2331); SharpMUSH stores the objid `me` finds.
+::as bob
+&DEBUGFORWARDLIST me=me
+think [hasattr(me,DEBUGFORWARDLIST)]
+# Bob is #5 on both servers; a dbref is stored as typed on each, so the list is cleared from the same state.
+&DEBUGFORWARDLIST me=#5
+&DEBUGFORWARDLIST me
+
 ::case choice.no-restrictions  a new game restricts no commands
 # PennMUSH's shipped restrict.cnf makes @destroy noplayer (restrictcnf.dst:86), checked before the
 # command looks for its target, so Alice is told to use @recycle. SharpMUSH ships command_restrictions

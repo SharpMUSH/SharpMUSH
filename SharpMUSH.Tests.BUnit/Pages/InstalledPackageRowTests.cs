@@ -44,7 +44,7 @@ public class InstalledPackageRowTests : BunitContext
 	}
 
 	[Test]
-	public async Task ReadmeHistoryAndUninstallAreInTheRowMenu()
+	public async Task ReadmeHistoryDebugAndUninstallAreInTheRowMenu()
 	{
 		var cut = Render<MudHarness>(p => p.AddChildContent<InstalledPackageRow>(r => r.Add(x => x.Package, Package(null))));
 		await Assert.That(cut.FindAll(".pkg-row-actions .mud-icon-button[aria-label^='PkgShowReadme']")).IsEmpty();
@@ -53,6 +53,6 @@ public class InstalledPackageRowTests : BunitContext
 
 		cut.WaitForAssertion(() => cut.Find(".kit-rowmenu-item--danger"), TimeSpan.FromSeconds(5));
 		await Assert.That(cut.FindAll(".kit-rowmenu-item").Select(i => i.TextContent.Trim()))
-			.IsEquivalentTo(["PkgShowReadme(Plus help)", "PkgRevisionHistory", "PkgUninstall"]);
+			.IsEquivalentTo(["PkgShowReadme(Plus help)", "PkgRevisionHistory", "PkgDebugMenu", "PkgUninstall"]);
 	}
 }

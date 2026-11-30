@@ -2,6 +2,7 @@
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
+using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.Services.Interfaces;
 
@@ -41,6 +42,44 @@ internal static class ForwardListRestriction
 	/// <summary>Whether <paramref name="attributeName"/> is one of the three lists Penn validates.</summary>
 	public static bool Applies(string attributeName)
 		=> attributeName is "FORWARDLIST" or "DEBUGFORWARDLIST" or "MAILFORWARDLIST";
+
+	/// <summary>
+	/// The list as it is stored: each word that is not already a dbref or objid (<c>me</c>, <c>here</c>, a name,
+	/// <c>*player</c>) is matched as <paramref name="setter"/> would match it, whole names only, and replaced by that object's objid.
+	/// A word that matches nothing, or more than one thing, is left as typed, so <see cref="CheckAsync"/> refuses
+	/// it with PennMUSH's message.
+	/// </summary>
+	/// <remarks>
+	/// PennMUSH accepts only objids here and refuses every other word (<c>src/attrib.c:2331</c>), so a list that
+	/// is valid there is stored unchanged here: only words Penn would refuse are given a meaning.
+	/// </remarks>
+	public static async ValueTask<string> ResolveAsync(ILocateService locateService, IMUSHCodeParser parser,
+		AnySharpObject setter, string value)
+	{
+		if (string.IsNullOrWhiteSpace(value))
+		{
+			return value;
+		}
+
+		var words = value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+		var changed = false;
+		for (var i = 0; i < words.Length; i++)
+		{
+			if (DBRef.TryParse(words[i], out _))
+			{
+				continue;
+			}
+
+			if (await locateService.Locate(parser, setter, setter, words[i],
+					LocateFlags.All | LocateFlags.NoPartialMatches) is AnySharpObject found)
+			{
+				words[i] = found.Object().DBRef.ToString();
+				changed = true;
+			}
+		}
+
+		return changed ? string.Join(' ', words) : value;
+	}
 
 	/// <summary>
 	/// <see cref="Success"/> if every entry of <paramref name="value"/> is acceptable, or the message
