@@ -17,7 +17,7 @@ separate, optional overlay for either stack:
 | `docker-compose.prod.yml` | The stack: nats, socketserver, sharpmush-server, backup, and **Caddy** for TLS. Use this if the box faces the internet directly. |
 | `docker-compose.cloudflare.yml` | Same stack but fronted by a **Cloudflare Tunnel** instead of Caddy (no open web ports). Native clients still connect directly. See the Cloudflare section below. |
 | `docker-compose.update-agent.yml` | Opt-in update agent, so an administrator can update the renderer, server and socket server from the portal. See [Updating from the portal](#updating-from-the-portal). |
-| `update-agent/` | The update agent the overlay above (and every one-click install) builds |
+| `update-agent/` | The update agent's source, published as `sharpmush/sharpmush-update-agent` |
 | `docker-compose.telnet-tls.yml` | Opt-in native-client TLS on 4203 with an operator-supplied certificate. See [Native-client TLS](native-client-tls.md). |
 | `Caddyfile` | Automatic-HTTPS reverse proxy config used by `docker-compose.prod.yml` |
 | `grafana/sharpmush-invocations.json` | Optional Grafana dashboard for function and command timings (see [Function and command timings](#function-and-command-timings)) |
@@ -856,8 +856,11 @@ SHARPMUSH_DEPLOY_DIR=/opt/SharpMUSH/deploy             # this folder's absolute 
 and include the overlay every time you run Compose:
 
 ```bash
-docker compose -f docker-compose.cloudflare.yml -f docker-compose.update-agent.yml up -d --build
+docker compose -f docker-compose.cloudflare.yml -f docker-compose.update-agent.yml up -d
 ```
+
+The agent's image, `sharpmush/sharpmush-update-agent`, follows `SHARPMUSH_IMAGE_TAG` like the other
+SharpMUSH images (`latest` when it is unset), and watchtower replaces it when that tag moves.
 
 The agent mounts this folder at its own path, because Compose hands `./` paths to the Docker daemon
 as they are written. Anything that can use the agent's token can ask for these updates, so keep

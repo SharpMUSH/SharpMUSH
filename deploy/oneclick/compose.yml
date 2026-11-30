@@ -197,12 +197,12 @@ services:
   # Carries out updates an administrator asks for on the portal's Server page, so the game server never
   # holds the Docker socket. It polls sharpmush-server with SHARPMUSH_UPDATE_AGENT_TOKEN and replaces
   # only the renderer, sharpmush-server and socketserver (`docker compose pull` + `up -d --no-deps`).
-  # Built here from update-agent/; watchtower leaves it alone (no label).
+  # Follows the same tag as the other SharpMUSH images; watchtower replaces it when that tag moves.
   update-agent:
-    image: sharpmush-update-agent:local
-    pull_policy: build
-    build: ./update-agent
+    image: sharpmush/sharpmush-update-agent:${SHARPMUSH_IMAGE_TAG:-latest}
     container_name: sharpmush-update-agent
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
     environment:
       SHARPMUSH_UPDATE_AGENT_URL: http://sharpmush-server:8080
       SHARPMUSH_UPDATE_AGENT_TOKEN: ${SHARPMUSH_UPDATE_AGENT_TOKEN:-}

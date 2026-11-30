@@ -27,6 +27,7 @@ IMAGES = {
     'socketserver': 'sharpmush/sharpmush-socketserver',
     'edge': 'sharpmush/sharpmush-edge',
     'allinone': 'sharpmush/sharpmush-allinone',
+    'updateagent': 'sharpmush/sharpmush-update-agent',
 }
 
 STABLE = re.compile(r'^(\d+)\.(\d+)\.(\d+)$')
@@ -37,10 +38,10 @@ SEMVER = re.compile(r'^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$')
 # purpose so watchtower deploys every merge to main.
 TAG = r'([0-9A-Za-z._-]+)'
 # Any image named outright in one of those files, however it is written, must also name the tag.
-LITERAL = re.compile(r'sharpmush/sharpmush-[a-z]+:([0-9A-Za-z._-]+)')
+LITERAL = re.compile(r'sharpmush/sharpmush-[a-z-]+:([0-9A-Za-z._-]+)')
 PINS = {
-    'deploy/docker-compose.prod.yml': [rf'image: sharpmush/sharpmush-[a-z]+:\$\{{SHARPMUSH_IMAGE_TAG:-{TAG}\}}'],
-    'deploy/oneclick/compose.yml': [rf'sharpmush/sharpmush-[a-z]+:\$\{{SHARPMUSH_IMAGE_TAG:-{TAG}\}}'],
+    'deploy/docker-compose.prod.yml': [rf'image: sharpmush/sharpmush-[a-z-]+:\$\{{SHARPMUSH_IMAGE_TAG:-{TAG}\}}'],
+    'deploy/oneclick/compose.yml': [rf'sharpmush/sharpmush-[a-z-]+:\$\{{SHARPMUSH_IMAGE_TAG:-{TAG}\}}'],
     'deploy/oneclick/install.sh': [rf'^DEFAULT_IMAGE_TAG={TAG}\b'],
     'deploy/oneclick/digitalocean/sharpmush.pkr.hcl': [rf'variable "image_tag" \{{[^}}]*default\s*=\s*"{TAG}"'],
     'deploy/fly/Dockerfile': [rf'^ARG SHARPMUSH_IMAGE_TAG={TAG}\b'],
@@ -48,7 +49,7 @@ PINS = {
     'deploy/fly/edge.fly.toml': [rf'image = "sharpmush/sharpmush-edge:{TAG}"'],
     'deploy/fly/server.fly.toml': [rf'image = "sharpmush/sharpmush-server:{TAG}"'],
     'deploy/fly/renderer.fly.toml': [rf'image = "sharpmush/sharpmush-renderer:{TAG}"'],
-    'deploy/railway/README.md': [rf'`sharpmush/sharpmush-[a-z]+:{TAG}`'],
+    'deploy/railway/README.md': [rf'`sharpmush/sharpmush-[a-z-]+:{TAG}`'],
 }
 # What a deploy file may name: the newest release, or the build of main.
 DEPLOY_TAGS = {'dev', 'latest'}

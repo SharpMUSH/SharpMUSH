@@ -1,7 +1,7 @@
 # Opt-in overlay for either production stack: lets an administrator update the renderer, the server
 # and the socket server from the portal (Admin > Server > Updates).
 #
-#   docker compose -f docker-compose.cloudflare.yml -f docker-compose.update-agent.yml up -d --build
+#   docker compose -f docker-compose.cloudflare.yml -f docker-compose.update-agent.yml up -d
 #
 # .env beside this file needs:
 #   SHARPMUSH_UPDATE_AGENT_TOKEN  a random token of at least 32 characters (openssl rand -hex 32)
@@ -16,11 +16,11 @@ services:
     environment:
       SHARPMUSH_UPDATE_AGENT_TOKEN: ${SHARPMUSH_UPDATE_AGENT_TOKEN:?Set a random token of at least 32 characters}
   update-agent:
-    image: sharpmush-update-agent:local
-    pull_policy: build
-    build:
-      context: ./update-agent
+    # The tag the stack's other SharpMUSH images follow; watchtower replaces it when that tag moves.
+    image: sharpmush/sharpmush-update-agent:${SHARPMUSH_IMAGE_TAG:-latest}
     container_name: sharpmush-update-agent
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
     environment:
       SHARPMUSH_UPDATE_AGENT_URL: http://sharpmush-server:8080
       SHARPMUSH_UPDATE_AGENT_TOKEN: ${SHARPMUSH_UPDATE_AGENT_TOKEN:?Set a random token of at least 32 characters}
