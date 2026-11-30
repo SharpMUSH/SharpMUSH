@@ -30,6 +30,8 @@ public class HomePageTests : BunitContext
 		Services
 			.AddMudServices()
 			.AddSingleton<IWidgetRegistry>(registry)
+			.AddSingleton(NSubstitute.Substitute.For<System.Net.Http.IHttpClientFactory>())
+			.AddSingleton<SharpMUSH.Client.Services.SharpCodeHighlighter>()
 			.AddSingleton(new ApplicationCatalog([]))
 			.AddSingleton(layouts)
 			.AddSingleton<ServerInfoService>(_serverInfo)

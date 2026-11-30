@@ -9,6 +9,14 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Changed
+
+- `help puppets` shows how to send what an object hears to other players with AUDIBLE, `@forwardlist` and `@prefix`.
+
+### Fixed
+
+- A PUPPET relays what the server tells it, such as command output, `Huh?` and refusals, to its owner as `Name> ...`, as PennMUSH does, unless the two share a room and the puppet is not VERBOSE. A whisper to a puppet always reaches its owner, even in the same room.
+
 ### Added
 
 - Package objects can say the staff level they work at with `privilege: admin`, `staff` or `builder` (package format 1.25). The installer gives the object the role that level is on the game (Wizard, Royalty or Builder, or Immortal, Wizard or Architect under RhostMUSH's levels), the review screen shows it, and switching staff roles in setup moves every installed object to its new role. The bundled packages use `privilege: admin` in place of the WIZARD flag, so their objects keep working for immortals.
@@ -95,6 +103,7 @@ Two version numbers matter:
 ### Fixed
 
 - `+welcome/done`, `/undo`, `/hide` and `/show` (onboarding 1.4.1) check that the change was saved on the character, and say so when it was not (as for an immortal, whom a wizard object does not control), instead of reporting it done.
+- `sharp` code examples colour the command, not only the functions inside it: after a `> ` prompt, or on a line starting with `&` or `@`, the first word is a command and the functions in its arguments are coloured as functions (`> think discordlink(123)`), as are each command of an attribute's action list and the pattern of a `$`-command. The same reading colours the game's help, news and ahelp, the portal's help pages, and now also the `sharp` blocks of wiki pages, the help drawer and the welcome text. The syntax grammar the documentation site and the VS Code extension use reads a line the same way and colours `##`, `#@`, `#$`, `%i0`, `%q<name>` and `$1`. Each matched `()`, `[]` and `{}` pair takes the colour of its nesting depth, as `@examine` shows it, so a call's closing `)` is coloured like its `(`.
 - The portal's help pages colour code as the game's help does: inline code in the info colour, and `sharp` examples highlighted token by token (functions, numbers, substitutions and the rest) in the theme's syntax colours, on the theme's code background.
 - Turning on portal notifications no longer fails in a browser whose push service the server did not list (Vivaldi): a device may name any https push service, and the server sends pushes only to public addresses. `WebPush:PrivateHosts` names a push service the server may reach on a private address; it replaces `WebPush:AdditionalHosts`.
 - A portal newer than its socket server no longer has its control frames run as commands (the typing indicator showed as "You say, ..." on one built before typing). The socket server lists the browser frames it reads (`reads` on its resume token frame), and the portal sends a frame only when the list has its type; from a socket server that lists none, only `naws`, `ttype` and `environ`. Typed lines go as `{"type":"line","text":"..."}` to a socket server that reads them, so a line is never taken for a control frame, and a socket server drops any JSON object with a string `type` it does not read instead of running it. Bare text stays game input for other WebSocket clients.

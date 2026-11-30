@@ -4,51 +4,201 @@
   "scopeName": "source.mush",
   "patterns": [
     {
-      "include": "#comments"
+      "include": "#session"
     },
     {
-      "include": "#strings"
+      "include": "#command-line"
     },
     {
-      "include": "#numbers"
+      "include": "#pattern-line"
     },
     {
-      "include": "#functions"
-    },
-    {
-      "include": "#commands"
-    },
-    {
-      "include": "#substitutions"
-    },
-    {
-      "include": "#objects"
-    },
-    {
-      "include": "#brackets"
+      "include": "#expression"
     }
   ],
   "repository": {
-    "comments": {
+    "session": {
+      "comment": "From the first line typed at a > prompt to the end: a help example's transcript. Its prompt lines are commands; the lines between are the game's output, left plain.",
+      "begin": "^(?=\\s*>\\s)",
+      "end": "(?!x)x",
       "patterns": [
         {
-          "name": "comment.line.double-slash.mush",
-          "match": "//.*$"
+          "include": "#prompt-line"
         }
       ]
     },
-    "strings": {
+    "prompt-line": {
+      "comment": "A line typed at the game in a help example: the > prompt, then a command and its arguments.",
+      "begin": "^\\s*(>)\\s(?=\\s*\\S)",
+      "beginCaptures": {
+        "1": {
+          "name": "punctuation.definition.prompt.mush"
+        }
+      },
+      "end": "$",
       "patterns": [
         {
-          "name": "string.quoted.double.mush",
-          "begin": "\"",
-          "end": "\"",
-          "patterns": [
-            {
-              "name": "constant.character.escape.mush",
-              "match": "\\\\."
+          "include": "#comment-command"
+        },
+        {
+          "include": "#attribute-command"
+        },
+        {
+          "include": "#command"
+        }
+      ]
+    },
+    "command-line": {
+      "comment": "A line that is a command: an attribute set with & or an @-command.",
+      "begin": "^(?=\\s*[&@])",
+      "end": "$",
+      "patterns": [
+        {
+          "include": "#comment-command"
+        },
+        {
+          "include": "#attribute-command"
+        },
+        {
+          "include": "#command"
+        }
+      ]
+    },
+    "pattern-line": {
+      "comment": "An attribute value on its own: a $-command or ^-listen pattern, then its action list.",
+      "begin": "^\\s*([$^](?:\\\\.|[^:\\\\])*)(:)",
+      "beginCaptures": {
+        "1": {
+          "name": "string.unquoted.pattern.mush"
+        },
+        "2": {
+          "name": "punctuation.separator.pattern.mush"
+        }
+      },
+      "end": "$",
+      "patterns": [
+        {
+          "include": "#actions"
+        }
+      ]
+    },
+    "comment-command": {
+      "comment": "@@ and everything after it on the line.",
+      "name": "comment.line.mush",
+      "match": "\\G\\s*@@(?=\\s|$).*$"
+    },
+    "attribute-command": {
+      "comment": "An attribute set, &NAME object=value: the value may be a $-command or ^-listen pattern and its action list, or an action list of @-commands.",
+      "begin": "\\G\\s*(&[^\\s=]+)",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.command.mush"
+        }
+      },
+      "end": "$",
+      "patterns": [
+        {
+          "include": "#attribute-value"
+        },
+        {
+          "include": "#expression"
+        }
+      ]
+    },
+    "command": {
+      "comment": "The first word of a command (or the one-character say, pose, semipose and emit), then its arguments to the end of the line.",
+      "begin": "\\G\\s*([\":;\\\\]|[^\\s=]+)",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.command.mush"
+        }
+      },
+      "end": "$",
+      "patterns": [
+        {
+          "include": "#expression"
+        }
+      ]
+    },
+    "attribute-value": {
+      "comment": "After the = of an attribute set: a $-command or ^-listen pattern and its action list, or an action list of @-commands.",
+      "begin": "(=)\\s*(?:([$^](?:\\\\.|[^:\\\\])*)(:)|(?=@))",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.operator.assignment.mush"
+        },
+        "2": {
+          "name": "string.unquoted.pattern.mush"
+        },
+        "3": {
+          "name": "punctuation.separator.pattern.mush"
+        }
+      },
+      "end": "$",
+      "patterns": [
+        {
+          "include": "#actions"
+        }
+      ]
+    },
+    "actions": {
+      "comment": "An action list: commands separated by ;, each starting with its command word.",
+      "patterns": [
+        {
+          "comment": "@@ and the rest of its command, up to the next ;.",
+          "match": "(?:\\G|(?<=;))\\s*@@(?=\\s|;|$)[^;]*",
+          "name": "comment.line.mush"
+        },
+        {
+          "match": "(?:\\G|(?<=;))\\s*([\":\\\\]|[^\\s=;\\[\\]{}()]+)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.command.mush"
             }
-          ]
+          }
+        },
+        {
+          "include": "#groups"
+        },
+        {
+          "match": ";",
+          "name": "punctuation.separator.command.mush"
+        },
+        {
+          "include": "#expression"
+        }
+      ]
+    },
+    "expression": {
+      "patterns": [
+        {
+          "include": "#escapes"
+        },
+        {
+          "include": "#functions"
+        },
+        {
+          "include": "#substitutions"
+        },
+        {
+          "include": "#iteration"
+        },
+        {
+          "include": "#objects"
+        },
+        {
+          "include": "#numbers"
+        },
+        {
+          "include": "#brackets"
+        }
+      ]
+    },
+    "escapes": {
+      "patterns": [
+        {
+          "name": "constant.character.escape.mush",
+          "match": "\\\\."
         }
       ]
     },
@@ -56,7 +206,7 @@
       "patterns": [
         {
           "name": "constant.numeric.mush",
-          "match": "\\b\\d+(\\.\\d+)?\\b"
+          "match": "(?<![\\w#%])-?\\d+(\\.\\d+)?\\b"
         }
       ]
     },
@@ -64,23 +214,28 @@
       "patterns": [
         {
           "name": "entity.name.function.mush",
-          "match": "\\b[a-zA-Z_][a-zA-Z0-9_]*(?=\\()"
-        }
-      ]
-    },
-    "commands": {
-      "patterns": [
-        {
-          "name": "keyword.control.mush",
-          "match": "^\\s*@[a-zA-Z][a-zA-Z0-9_-]*"
+          "match": "!?[a-zA-Z_~@`][a-zA-Z0-9_~@`]*(?=\\()"
         }
       ]
     },
     "substitutions": {
       "patterns": [
         {
-          "name": "variable.other.mush",
-          "match": "%[0-9#@!nNlLvVqQrR]|%q[a-zA-Z]|%v[a-zA-Z]"
+          "name": "variable.language.substitution.mush",
+          "match": "%(?:[qQ]<[^>]*>|[qQ][0-9a-zA-Z]|[iI][0-9]|[vVwW][a-zA-Z]|<[^>]*>|[0-9#@!:~+?=nNsSoOpPaArRtTbBlLkK])"
+        },
+        {
+          "name": "variable.language.capture.mush",
+          "match": "\\$(?:[0-9]|<[^>]*>)"
+        }
+      ]
+    },
+    "iteration": {
+      "patterns": [
+        {
+          "comment": "## and #@ read the loop's element and position, #$ the switch's subject.",
+          "name": "variable.language.iteration.mush",
+          "match": "##|#@|#\\$"
         }
       ]
     },
@@ -97,6 +252,61 @@
         {
           "name": "meta.bracket.mush",
           "match": "[\\[\\]\\{\\}\\(\\)]"
+        }
+      ]
+    },
+    "groups": {
+      "comment": "A {...} or [...] group in an action list, whose ; does not end the command.",
+      "patterns": [
+        {
+          "begin": "\\{",
+          "end": "\\}",
+          "beginCaptures": {
+            "0": {
+              "name": "meta.bracket.mush"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "meta.bracket.mush"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#escapes"
+            },
+            {
+              "include": "#groups"
+            },
+            {
+              "include": "#expression"
+            }
+          ]
+        },
+        {
+          "begin": "\\[",
+          "end": "\\]",
+          "beginCaptures": {
+            "0": {
+              "name": "meta.bracket.mush"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "meta.bracket.mush"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#escapes"
+            },
+            {
+              "include": "#groups"
+            },
+            {
+              "include": "#expression"
+            }
+          ]
         }
       ]
     }

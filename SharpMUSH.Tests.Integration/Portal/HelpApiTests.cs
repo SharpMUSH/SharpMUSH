@@ -42,6 +42,38 @@ public class HelpApiTests(ServerWebAppFactory factory)
 			.IsEqualTo(HttpStatusCode.Unauthorized);
 	}
 
+	/// <summary>
+	/// A wiki page or the help drawer is rendered in the browser, so its <c>sharp</c> blocks are coloured
+	/// by asking the server, which reads them as a help page's are read: the command word, the functions in
+	/// its arguments and the iteration tokens each get their class, every character encoded.
+	/// </summary>
+	[Test]
+	public async Task HighlightColoursSharpBlocksAsAHelpPageDoes()
+	{
+		var http = CreateClient();
+
+		var response = await http.PostAsJsonAsync("api/help/highlight",
+			new { Blocks = new[] { "> say iter(lnum(3), ##)\nYou say, \"1 2 3\"", "<b>" } });
+		var highlighted = await response.Content.ReadFromJsonAsync<HighlightDto>();
+
+		await Assert.That(highlighted!.Html.Count).IsEqualTo(2);
+		await Assert.That(highlighted.Html[0]).StartsWith("&gt; <span class=\"sx-command\">say</span> ");
+		await Assert.That(highlighted.Html[0]).Contains("<span class=\"sx-function sx-builtin\">iter</span><span class=\"sx-depth-0\">(</span>");
+		await Assert.That(highlighted.Html[0]).Contains("<span class=\"sx-substitution\">##</span>");
+		await Assert.That(highlighted.Html[1]).IsEqualTo("&lt;b&gt;\n");
+	}
+
+	[Test]
+	public async Task HighlightRefusesMoreBlocksThanItColours()
+	{
+		var response = await CreateClient().PostAsJsonAsync("api/help/highlight",
+			new { Blocks = Enumerable.Repeat("think 1", 65).ToArray() });
+
+		await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+	}
+
+	private record HighlightDto(IReadOnlyList<string?> Html);
+
 	private record HelpIndexDto(string Corpus, string? Topic, string? Html, IReadOnlyList<string> Topics);
 
 	private record HelpEntryDto(

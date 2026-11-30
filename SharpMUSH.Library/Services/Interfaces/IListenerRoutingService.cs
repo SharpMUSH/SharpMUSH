@@ -47,6 +47,11 @@ public record NotificationContext(
 	public DBRef? Executor { get; init; }
 	public NotificationRelay Relay { get; init; }
 	public bool PuppetOk { get; init; }
+
+	/// <summary>
+	/// A puppet relays this even in its owner's room (PennMUSH's <c>NA_MUST_PUPPET</c>), as for a whisper.
+	/// </summary>
+	public bool MustPuppet { get; init; }
 	public MString Prefix { get; init; } = MString.Empty;
 
 	/// <summary>

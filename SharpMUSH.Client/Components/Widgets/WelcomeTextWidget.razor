@@ -2,13 +2,14 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @using SharpMUSH.Client.Models.Widgets
 @using Markdig
+@inject SharpCodeHighlighter SharpCode
 
 @* D1 §6.5: the admin's markdown as a card in the page's main column. *@
 @if (_visible && !string.IsNullOrWhiteSpace(_html))
 {
     <div class="welcome-text-widget">
         <KitCard>
-            <div class="welcome-text-body">@((MarkupString)_html)</div>
+            <div class="welcome-text-body" @ref="_body">@((MarkupString)_html)</div>
         </KitCard>
     </div>
 }
@@ -26,6 +27,10 @@
 
     private string _html = string.Empty;
     private bool _visible = true;
+    private ElementReference _body;
+
+    protected override Task OnAfterRenderAsync(bool firstRender) =>
+        _visible && !string.IsNullOrWhiteSpace(_html) ? SharpCode.ApplyAsync(_body) : Task.CompletedTask;
 
     protected override async Task OnParametersSetAsync()
     {

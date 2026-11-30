@@ -21,7 +21,7 @@ public class WikiTableDisplayTests
 		ctx.Services.AddMudServices();
 		ctx.Services.AddLocalization();
 		ctx.Services.AddSingleton(Substitute.For<IAccountAuthState>());
-		ctx.Services.AddSingleton<WikiMarkdigPipeline>();
+		ctx.Services.AddSingleton<WikiMarkdigPipeline>().AddSingleton<SharpCodeHighlighter>();
 		ctx.Services.AddSingleton(Substitute.For<IHttpClientFactory>());
 		ctx.Services.AddSingleton(sp => new CharacterDirectoryService(sp.GetRequiredService<IHttpClientFactory>(), NullLogger<CharacterDirectoryService>.Instance));
 		ctx.Services.AddSingleton(sp => new WikiService(sp.GetRequiredService<IHttpClientFactory>(), NullLogger<WikiService>.Instance));

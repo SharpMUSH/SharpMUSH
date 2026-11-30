@@ -145,7 +145,7 @@ file static class WikiServiceSetup
 				// Register the client so the DI container owns and disposes it at teardown.
 				.AddSingleton(apiClient)
 				.AddMudServices()
-				.AddSingleton<WikiMarkdigPipeline>()
+				.AddSingleton<WikiMarkdigPipeline>().AddSingleton<SharpMUSH.Client.Services.SharpCodeHighlighter>()
 				.AddSingleton<ServerInfoService>(new StubServerInfoService(guestsEnabled: true))
 				.AddSingleton<IWikiService>(wikiSvc)
 				.AddSingleton(factory)

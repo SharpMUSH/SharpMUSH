@@ -28,7 +28,7 @@ public class WikiDisplayTests
 		// invoked for redlink checks when the rendered HTML contains /wiki/ links (none in
 		// these fixtures), so a never-called substitute IHttpClientFactory suffices.
 		ctx.Services.AddSingleton(Substitute.For<IAccountAuthState>());
-		ctx.Services.AddSingleton<WikiMarkdigPipeline>();
+		ctx.Services.AddSingleton<WikiMarkdigPipeline>().AddSingleton<SharpCodeHighlighter>();
 		ctx.Services.AddSingleton(sp => new CharacterDirectoryService(sp.GetRequiredService<IHttpClientFactory>(), NullLogger<CharacterDirectoryService>.Instance));
 		ctx.Services.AddSingleton(Substitute.For<IHttpClientFactory>());
 		ctx.Services.AddSingleton(sp => new WikiService(
@@ -58,7 +58,7 @@ public class WikiDisplayTests
 		// invoked for redlink checks when the rendered HTML contains /wiki/ links (none in
 		// these fixtures), so a never-called substitute IHttpClientFactory suffices.
 		ctx.Services.AddSingleton(Substitute.For<IAccountAuthState>());
-		ctx.Services.AddSingleton<WikiMarkdigPipeline>();
+		ctx.Services.AddSingleton<WikiMarkdigPipeline>().AddSingleton<SharpCodeHighlighter>();
 		ctx.Services.AddSingleton(sp => new CharacterDirectoryService(sp.GetRequiredService<IHttpClientFactory>(), NullLogger<CharacterDirectoryService>.Instance));
 		ctx.Services.AddSingleton(Substitute.For<IHttpClientFactory>());
 		ctx.Services.AddSingleton(sp => new WikiService(
@@ -88,7 +88,7 @@ public class WikiDisplayTests
 		// invoked for redlink checks when the rendered HTML contains /wiki/ links (none in
 		// these fixtures), so a never-called substitute IHttpClientFactory suffices.
 		ctx.Services.AddSingleton(Substitute.For<IAccountAuthState>());
-		ctx.Services.AddSingleton<WikiMarkdigPipeline>();
+		ctx.Services.AddSingleton<WikiMarkdigPipeline>().AddSingleton<SharpCodeHighlighter>();
 		ctx.Services.AddSingleton(sp => new CharacterDirectoryService(sp.GetRequiredService<IHttpClientFactory>(), NullLogger<CharacterDirectoryService>.Instance));
 		ctx.Services.AddSingleton(Substitute.For<IHttpClientFactory>());
 		ctx.Services.AddSingleton(sp => new WikiService(
@@ -118,7 +118,7 @@ public class WikiDisplayTests
 		// invoked for redlink checks when the rendered HTML contains /wiki/ links (none in
 		// these fixtures), so a never-called substitute IHttpClientFactory suffices.
 		ctx.Services.AddSingleton(Substitute.For<IAccountAuthState>());
-		ctx.Services.AddSingleton<WikiMarkdigPipeline>();
+		ctx.Services.AddSingleton<WikiMarkdigPipeline>().AddSingleton<SharpCodeHighlighter>();
 		ctx.Services.AddSingleton(sp => new CharacterDirectoryService(sp.GetRequiredService<IHttpClientFactory>(), NullLogger<CharacterDirectoryService>.Instance));
 		ctx.Services.AddSingleton(Substitute.For<IHttpClientFactory>());
 		ctx.Services.AddSingleton(sp => new WikiService(
@@ -149,7 +149,7 @@ public class WikiDisplayTests
 		// invoked for redlink checks when the rendered HTML contains /wiki/ links (none in
 		// these fixtures), so a never-called substitute IHttpClientFactory suffices.
 		ctx.Services.AddSingleton(Substitute.For<IAccountAuthState>());
-		ctx.Services.AddSingleton<WikiMarkdigPipeline>();
+		ctx.Services.AddSingleton<WikiMarkdigPipeline>().AddSingleton<SharpCodeHighlighter>();
 		ctx.Services.AddSingleton(sp => new CharacterDirectoryService(sp.GetRequiredService<IHttpClientFactory>(), NullLogger<CharacterDirectoryService>.Instance));
 		ctx.Services.AddSingleton(Substitute.For<IHttpClientFactory>());
 		ctx.Services.AddSingleton(sp => new WikiService(
@@ -183,7 +183,7 @@ public class WikiDisplayTests
 		// invoked for redlink checks when the rendered HTML contains /wiki/ links (none in
 		// these fixtures), so a never-called substitute IHttpClientFactory suffices.
 		ctx.Services.AddSingleton(Substitute.For<IAccountAuthState>());
-		ctx.Services.AddSingleton<WikiMarkdigPipeline>();
+		ctx.Services.AddSingleton<WikiMarkdigPipeline>().AddSingleton<SharpCodeHighlighter>();
 		ctx.Services.AddSingleton(sp => new CharacterDirectoryService(sp.GetRequiredService<IHttpClientFactory>(), NullLogger<CharacterDirectoryService>.Instance));
 		ctx.Services.AddSingleton(Substitute.For<IHttpClientFactory>());
 		ctx.Services.AddSingleton(sp => new WikiService(
@@ -213,7 +213,7 @@ public class WikiDisplayTests
 		// invoked for redlink checks when the rendered HTML contains /wiki/ links (none in
 		// these fixtures), so a never-called substitute IHttpClientFactory suffices.
 		ctx.Services.AddSingleton(Substitute.For<IAccountAuthState>());
-		ctx.Services.AddSingleton<WikiMarkdigPipeline>();
+		ctx.Services.AddSingleton<WikiMarkdigPipeline>().AddSingleton<SharpCodeHighlighter>();
 		ctx.Services.AddSingleton(sp => new CharacterDirectoryService(sp.GetRequiredService<IHttpClientFactory>(), NullLogger<CharacterDirectoryService>.Instance));
 		ctx.Services.AddSingleton(Substitute.For<IHttpClientFactory>());
 		ctx.Services.AddSingleton(sp => new WikiService(
