@@ -117,6 +117,10 @@
 	margin: var(--space-4) var(--space-5) 0;
 }
 
+.pkg-debug-run + .pkg-debug-hint {
+	margin-bottom: var(--space-5);
+}
+
 /* a phone: the hint goes above the buttons, and the buttons share the row */
 @container page (max-width: 48rem) {
 	.pkg-debug-actions {

@@ -9696,7 +9696,7 @@
     <comment>MT</comment>
   </data>
   <data name="PkgDebugStep1" xml:space="preserve">
-    <value>1. Choisissez ce qu'il faut capturer</value>
+    <value>Que capturer</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugKindDebug" xml:space="preserve">
@@ -9719,24 +9719,8 @@
     <value>Dans la capture de {0}</value>
     <comment>MT</comment>
   </data>
-  <data name="PkgDebugPutBackHint" xml:space="preserve">
-    <value>La sortie va au personnage que vous jouez. Chaque drapeau et attribut est remis en place quand vous terminez, quittez cette page, après 15 minutes ou si le serveur redémarre.</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugStart" xml:space="preserve">
-    <value>Lancer la capture</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugStep2" xml:space="preserve">
-    <value>2. Lancez la commande qui échoue</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugTimeLeft" xml:space="preserve">
-    <value>{0} restantes</value>
-    <comment>MT</comment>
-  </data>
   <data name="PkgDebugRunHint" xml:space="preserve">
-    <value>Lancez-la ici, dans n'importe quel terminal, ou demandez à un joueur de réessayer. Tout ce que votre personnage reçoit pendant ce temps est conservé.</value>
+    <value>La sortie va au personnage que vous jouez. Quand la sortie de la commande s’arrête, chaque flag et attribut est remis en place. Quitter cette page ou redémarrer le serveur les remet aussi en place.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugCommand" xml:space="preserve">
@@ -9747,20 +9731,8 @@
     <value>Lancer</value>
     <comment>MT</comment>
   </data>
-  <data name="PkgDebugWaiting" xml:space="preserve">
-    <value>Rien pour l'instant. Lancez la commande.</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugChanged" xml:space="preserve">
-    <value>Modifié : {0}</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugFinish" xml:space="preserve">
-    <value>Terminer et remettre en place</value>
-    <comment>MT</comment>
-  </data>
   <data name="PkgDebugStep3" xml:space="preserve">
-    <value>3. Lisez la sortie</value>
+    <value>Sortie</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugLineCount" xml:space="preserve">
@@ -9783,16 +9755,16 @@
     <value>Rien n'a été capturé.</value>
     <comment>MT</comment>
   </data>
+  <data name="PkgDebugRunning" xml:space="preserve">
+    <value>Exécution…</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugCopied" xml:space="preserve">
+    <value>Copié. Collez-le où vous en avez besoin.</value>
+    <comment>MT</comment>
+  </data>
   <data name="PkgDebugCopy" xml:space="preserve">
     <value>Copier</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugAgain" xml:space="preserve">
-    <value>Capturer à nouveau</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugStopped" xml:space="preserve">
-    <value>La capture a atteint sa limite de temps et tout a été remis en place.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugCopyFailed" xml:space="preserve">

@@ -14962,7 +14962,7 @@
     <value>Turn on debug output for {0}'s objects, run the command that fails, and read what they did. Everything is put back afterwards.</value>
   </data>
   <data name="PkgDebugStep1" xml:space="preserve">
-    <value>1. Choose what to capture</value>
+    <value>What to capture</value>
   </data>
   <data name="PkgDebugKindDebug" xml:space="preserve">
     <value>Each expression and its result (DEBUG)</value>
@@ -14979,20 +14979,8 @@
   <data name="PkgDebugInUse" xml:space="preserve">
     <value>In {0}'s capture</value>
   </data>
-  <data name="PkgDebugPutBackHint" xml:space="preserve">
-    <value>The output goes to the character you play. Every flag and attribute is put back when you finish, leave this page, after 15 minutes, or if the server restarts.</value>
-  </data>
-  <data name="PkgDebugStart" xml:space="preserve">
-    <value>Start capture</value>
-  </data>
-  <data name="PkgDebugStep2" xml:space="preserve">
-    <value>2. Run the command that fails</value>
-  </data>
-  <data name="PkgDebugTimeLeft" xml:space="preserve">
-    <value>{0} left</value>
-  </data>
   <data name="PkgDebugRunHint" xml:space="preserve">
-    <value>Run it here, in any terminal, or ask a player to try it again. Everything your character is told while this runs is kept.</value>
+    <value>The output goes to the character you play. When the command's output stops, every flag and attribute is put back. Leaving this page or a server restart puts them back too.</value>
   </data>
   <data name="PkgDebugCommand" xml:space="preserve">
     <value>Command</value>
@@ -15000,17 +14988,8 @@
   <data name="PkgDebugRun" xml:space="preserve">
     <value>Run</value>
   </data>
-  <data name="PkgDebugWaiting" xml:space="preserve">
-    <value>Nothing yet. Run the command.</value>
-  </data>
-  <data name="PkgDebugChanged" xml:space="preserve">
-    <value>Changed: {0}</value>
-  </data>
-  <data name="PkgDebugFinish" xml:space="preserve">
-    <value>Finish and put back</value>
-  </data>
   <data name="PkgDebugStep3" xml:space="preserve">
-    <value>3. Read the output</value>
+    <value>Output</value>
   </data>
   <data name="PkgDebugLineCount" xml:space="preserve">
     <value>Lines: {0}</value>
@@ -15027,14 +15006,14 @@
   <data name="PkgDebugNothing" xml:space="preserve">
     <value>Nothing was captured.</value>
   </data>
+  <data name="PkgDebugRunning" xml:space="preserve">
+    <value>Running…</value>
+  </data>
+  <data name="PkgDebugCopied" xml:space="preserve">
+    <value>Copied. Paste it wherever you need it.</value>
+  </data>
   <data name="PkgDebugCopy" xml:space="preserve">
     <value>Copy</value>
-  </data>
-  <data name="PkgDebugAgain" xml:space="preserve">
-    <value>Capture again</value>
-  </data>
-  <data name="PkgDebugStopped" xml:space="preserve">
-    <value>The capture reached its time limit and everything was put back.</value>
   </data>
   <data name="PkgDebugCopyFailed" xml:space="preserve">
     <value>The output could not be copied. Select it and copy it yourself.</value>

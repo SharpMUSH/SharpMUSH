@@ -10382,7 +10382,7 @@
     <comment>MT</comment>
   </data>
   <data name="PkgDebugStep1" xml:space="preserve">
-    <value>1. Изберете какво да се записва</value>
+    <value>Какво да се записва</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugKindDebug" xml:space="preserve">
@@ -10405,24 +10405,8 @@
     <value>В записа на {0}</value>
     <comment>MT</comment>
   </data>
-  <data name="PkgDebugPutBackHint" xml:space="preserve">
-    <value>Изходът отива при героя, когото играете. Всеки флаг и атрибут се връща, когато приключите, напуснете страницата, след 15 минути или ако сървърът се рестартира.</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugStart" xml:space="preserve">
-    <value>Начало на записа</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugStep2" xml:space="preserve">
-    <value>2. Изпълнете командата, която се проваля</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugTimeLeft" xml:space="preserve">
-    <value>Остават {0}</value>
-    <comment>MT</comment>
-  </data>
   <data name="PkgDebugRunHint" xml:space="preserve">
-    <value>Изпълнете я тук, във всеки терминал, или помолете играч да опита отново. Всичко, което героят ви чува междувременно, се запазва.</value>
+    <value>Изходът отива при героя, когото играете. Когато изходът на командата спре, всеки флаг и атрибут се връща. Напускането на страницата или рестарт на сървъра също ги връща.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugCommand" xml:space="preserve">
@@ -10433,20 +10417,8 @@
     <value>Изпълни</value>
     <comment>MT</comment>
   </data>
-  <data name="PkgDebugWaiting" xml:space="preserve">
-    <value>Още нищо. Изпълнете командата.</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugChanged" xml:space="preserve">
-    <value>Променено: {0}</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugFinish" xml:space="preserve">
-    <value>Приключи и върни</value>
-    <comment>MT</comment>
-  </data>
   <data name="PkgDebugStep3" xml:space="preserve">
-    <value>3. Прочетете изхода</value>
+    <value>Изход</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugLineCount" xml:space="preserve">
@@ -10469,16 +10441,16 @@
     <value>Нищо не беше записано.</value>
     <comment>MT</comment>
   </data>
+  <data name="PkgDebugRunning" xml:space="preserve">
+    <value>Изпълнява се…</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugCopied" xml:space="preserve">
+    <value>Копирано. Поставете го където ви трябва.</value>
+    <comment>MT</comment>
+  </data>
   <data name="PkgDebugCopy" xml:space="preserve">
     <value>Копирай</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugAgain" xml:space="preserve">
-    <value>Запиши отново</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugStopped" xml:space="preserve">
-    <value>Записът достигна ограничението за време и всичко беше върнато.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugCopyFailed" xml:space="preserve">

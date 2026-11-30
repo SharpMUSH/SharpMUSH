@@ -7,6 +7,8 @@ using NSubstitute;
 using SharpMUSH.Client.Pages.Admin.Packages;
 using SharpMUSH.Client.Services;
 using SharpMUSH.Library.API;
+using SharpMUSH.Library.Models.Portal;
+using Microsoft.AspNetCore.Components;
 using SharpMUSH.Tests.BUnit.Components;
 using SharpMUSH.Tests.BUnit.Resources;
 
@@ -31,10 +33,18 @@ public class AdminPackageDebugTests : BunitContext
 
 	private IRenderedComponent<AdminPackageDebug> RenderPage()
 	{
-		var host = Render<MudHarness>(p => p.AddChildContent<AdminPackageDebug>(c => c.Add(x => x.Id, "welcome")));
+		var host = Render<MudHarness>(p => p.AddChildContent<AdminPackageDebug>(c => c
+			.Add(x => x.Id, "welcome")
+			.Add(x => x.PollInterval, TimeSpan.FromMilliseconds(5))));
 		var cut = host.FindComponent<AdminPackageDebug>();
 		cut.WaitForAssertion(() => cut.Find(".pkg-debug-object"));
 		return cut;
+	}
+
+	private static async Task TypeAndRunAsync(IRenderedComponent<AdminPackageDebug> cut)
+	{
+		await cut.Find(".pkg-debug-command input").InputAsync(new ChangeEventArgs { Value = "+welcome" });
+		await cut.FindAll("button").Single(b => b.TextContent.Contains("PkgDebugRun")).ClickAsync();
 	}
 
 	[Test]
@@ -49,29 +59,42 @@ public class AdminPackageDebugTests : BunitContext
 	}
 
 	[Test]
-	public async Task Start_then_finish_shows_the_output_and_what_was_put_back()
+	public async Task Run_captures_the_command_puts_everything_back_and_shows_the_output()
 	{
 		var cut = RenderPage();
 
-		await cut.FindAll("button").Single(b => b.TextContent.Contains("PkgDebugStart")).ClickAsync();
-		cut.WaitForAssertion(() => cut.Find(".pkg-debug-command"));
+		await TypeAndRunAsync(cut);
+		cut.WaitForAssertion(() => cut.Markup.Contains("PkgDebugAllBack"), TimeSpan.FromSeconds(5));
+
 		await Assert.That(api.Started?.Objids).IsEquivalentTo(["#10:1"]);
-		await Assert.That(cut.Markup).Contains("PkgDebugChanged(Welcome Bot (DEBUG VERBOSE DEBUGFORWARDLIST))");
-
-		await cut.FindAll("button").Single(b => b.TextContent.Contains("PkgDebugFinish")).ClickAsync();
-		cut.WaitForAssertion(() => cut.Find(".pkg-debug-output"));
-
+		await Assert.That(api.Ran).IsEqualTo("+welcome");
 		await Assert.That(api.Finished).IsTrue();
 		await Assert.That(cut.Find(".pkg-debug-output").TextContent).Contains("#10! [u(me/greet)] => Hello");
 		await Assert.That(cut.Markup).Contains("PkgDebugAllBack(Welcome Bot (DEBUG VERBOSE DEBUGFORWARDLIST))");
 	}
 
 	[Test]
-	public async Task Leaving_the_page_finishes_a_running_capture()
+	public async Task Copy_puts_the_output_on_the_clipboard()
 	{
 		var cut = RenderPage();
-		await cut.FindAll("button").Single(b => b.TextContent.Contains("PkgDebugStart")).ClickAsync();
-		cut.WaitForAssertion(() => cut.Find(".pkg-debug-command"));
+		await TypeAndRunAsync(cut);
+		cut.WaitForAssertion(() => cut.Find(".pkg-debug-output"), TimeSpan.FromSeconds(5));
+		cut.WaitForAssertion(() => cut.Markup.Contains("PkgDebugAllBack"), TimeSpan.FromSeconds(5));
+
+		await cut.FindAll("button").Single(b => b.TextContent.Contains("PkgDebugCopy")).ClickAsync();
+
+		var copied = JSInterop.Invocations["navigator.clipboard.writeText"].Single();
+		await Assert.That(copied.Arguments[0]).IsEqualTo("#10] +welcome\n#10! [u(me/greet)] => Hello");
+		await Assert.That(cut.Markup).Contains("PkgDebugCopied");
+	}
+
+	[Test]
+	public async Task Leaving_the_page_while_the_command_runs_puts_everything_back()
+	{
+		api.HoldCommand = true;
+		var cut = RenderPage();
+		await TypeAndRunAsync(cut);
+		cut.WaitForAssertion(() => cut.Markup.Contains("PkgDebugRunning"));
 
 		await DisposeComponentsAsync();
 
@@ -81,7 +104,11 @@ public class AdminPackageDebugTests : BunitContext
 	private sealed class CaptureApiHandler : HttpMessageHandler
 	{
 		public StartDebugCaptureRequest? Started { get; private set; }
+		public string? Ran { get; private set; }
 		public bool Finished { get; private set; }
+
+		/// <summary>The command never answers, as one still running when the page is left.</summary>
+		public bool HoldCommand { get; set; }
 
 		private static readonly DebugCaptureTargetDto Changed = new("#10:1", "Welcome Bot", ["DEBUG", "VERBOSE", "DEBUGFORWARDLIST"]);
 
@@ -107,6 +134,10 @@ public class AdminPackageDebugTests : BunitContext
 					return Json(Capture(true, ["#10] +welcome", "#10! [u(me/greet)] => Hello"]));
 				case "/api/packages/debug-captures/c1":
 					return Json(Capture(false, []));
+				case "/api/commands":
+					Ran = (await request.Content!.ReadFromJsonAsync<PortalCommandRequest>(cancellationToken))?.Command;
+					if (HoldCommand) await Task.Delay(Timeout.Infinite, cancellationToken);
+					return Json(new PortalCommandResponse([], null, false));
 				default:
 					return new HttpResponseMessage(HttpStatusCode.NotFound);
 			}

@@ -10382,7 +10382,7 @@
     <comment>MT</comment>
   </data>
   <data name="PkgDebugStep1" xml:space="preserve">
-    <value>1. Velg hva som tas opp</value>
+    <value>Hva som skal fanges</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugKindDebug" xml:space="preserve">
@@ -10405,24 +10405,8 @@
     <value>I opptaket til {0}</value>
     <comment>MT</comment>
   </data>
-  <data name="PkgDebugPutBackHint" xml:space="preserve">
-    <value>Utdataene går til karakteren du spiller. Hvert flagg og attributt settes tilbake når du er ferdig, forlater siden, etter 15 minutter eller hvis serveren starter på nytt.</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugStart" xml:space="preserve">
-    <value>Start opptak</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugStep2" xml:space="preserve">
-    <value>2. Kjør kommandoen som feiler</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugTimeLeft" xml:space="preserve">
-    <value>{0} igjen</value>
-    <comment>MT</comment>
-  </data>
   <data name="PkgDebugRunHint" xml:space="preserve">
-    <value>Kjør den her, i en terminal, eller be en spiller prøve igjen. Alt karakteren din får høre i mellomtiden, tas vare på.</value>
+    <value>Utdataene går til karakteren du spiller. Når kommandoens utdata stopper, settes hvert flagg og attributt tilbake. Å forlate siden eller en omstart av serveren setter dem også tilbake.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugCommand" xml:space="preserve">
@@ -10433,20 +10417,8 @@
     <value>Kjør</value>
     <comment>MT</comment>
   </data>
-  <data name="PkgDebugWaiting" xml:space="preserve">
-    <value>Ingenting ennå. Kjør kommandoen.</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugChanged" xml:space="preserve">
-    <value>Endret: {0}</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugFinish" xml:space="preserve">
-    <value>Avslutt og sett tilbake</value>
-    <comment>MT</comment>
-  </data>
   <data name="PkgDebugStep3" xml:space="preserve">
-    <value>3. Les utdataene</value>
+    <value>Utdata</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugLineCount" xml:space="preserve">
@@ -10469,16 +10441,16 @@
     <value>Ingenting ble tatt opp.</value>
     <comment>MT</comment>
   </data>
+  <data name="PkgDebugRunning" xml:space="preserve">
+    <value>Kjører…</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugCopied" xml:space="preserve">
+    <value>Kopiert. Lim det inn der du trenger det.</value>
+    <comment>MT</comment>
+  </data>
   <data name="PkgDebugCopy" xml:space="preserve">
     <value>Kopier</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugAgain" xml:space="preserve">
-    <value>Ta opp igjen</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugStopped" xml:space="preserve">
-    <value>Opptaket nådde tidsgrensen, og alt ble satt tilbake.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugCopyFailed" xml:space="preserve">

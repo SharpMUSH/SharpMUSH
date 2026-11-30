@@ -10382,7 +10382,7 @@
     <comment>MT</comment>
   </data>
   <data name="PkgDebugStep1" xml:space="preserve">
-    <value>1. Välj vad som spelas in</value>
+    <value>Vad som ska fångas</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugKindDebug" xml:space="preserve">
@@ -10405,24 +10405,8 @@
     <value>I {0}s inspelning</value>
     <comment>MT</comment>
   </data>
-  <data name="PkgDebugPutBackHint" xml:space="preserve">
-    <value>Utdata går till karaktären du spelar. Varje flagga och attribut återställs när du är klar, lämnar sidan, efter 15 minuter eller om servern startar om.</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugStart" xml:space="preserve">
-    <value>Starta inspelning</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugStep2" xml:space="preserve">
-    <value>2. Kör kommandot som misslyckas</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugTimeLeft" xml:space="preserve">
-    <value>{0} kvar</value>
-    <comment>MT</comment>
-  </data>
   <data name="PkgDebugRunHint" xml:space="preserve">
-    <value>Kör det här, i en terminal, eller be en spelare försöka igen. Allt din karaktär får höra under tiden sparas.</value>
+    <value>Utdatan går till karaktären du spelar. När kommandots utdata slutar återställs varje flagga och attribut. Att lämna sidan eller en omstart av servern återställer dem också.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugCommand" xml:space="preserve">
@@ -10433,20 +10417,8 @@
     <value>Kör</value>
     <comment>MT</comment>
   </data>
-  <data name="PkgDebugWaiting" xml:space="preserve">
-    <value>Inget än. Kör kommandot.</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugChanged" xml:space="preserve">
-    <value>Ändrat: {0}</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugFinish" xml:space="preserve">
-    <value>Avsluta och återställ</value>
-    <comment>MT</comment>
-  </data>
   <data name="PkgDebugStep3" xml:space="preserve">
-    <value>3. Läs utdata</value>
+    <value>Utdata</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugLineCount" xml:space="preserve">
@@ -10469,16 +10441,16 @@
     <value>Inget spelades in.</value>
     <comment>MT</comment>
   </data>
+  <data name="PkgDebugRunning" xml:space="preserve">
+    <value>Kör…</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugCopied" xml:space="preserve">
+    <value>Kopierat. Klistra in det där du behöver det.</value>
+    <comment>MT</comment>
+  </data>
   <data name="PkgDebugCopy" xml:space="preserve">
     <value>Kopiera</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugAgain" xml:space="preserve">
-    <value>Spela in igen</value>
-    <comment>MT</comment>
-  </data>
-  <data name="PkgDebugStopped" xml:space="preserve">
-    <value>Inspelningen nådde sin tidsgräns och allt återställdes.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugCopyFailed" xml:space="preserve">
