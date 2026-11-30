@@ -10369,4 +10369,80 @@
   <data name="PrefGroupMissing" xml:space="preserve">
     <value>Este juego no tiene ese grupo de preferencias.</value>
   </data>
+  <data name="PkgDebugTitle" xml:space="preserve">
+    <value>Capturar salida de depuración</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugMenu" xml:space="preserve">
+    <value>Capturar salida de depuración</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugDescription" xml:space="preserve">
+    <value>Ejecuta un comando y lee la salida de depuración de cada objeto que controlas al que llega, incluidos los objetos de {0}. No se cambia ninguna bandera.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugStep1" xml:space="preserve">
+    <value>Qué capturar</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugKindVerbose" xml:space="preserve">
+    <value>Cada comando que ejecuta (VERBOSE)</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugKindHearing" xml:space="preserve">
+    <value>Lo que oye (solo cosas)</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugRunHint" xml:space="preserve">
+    <value>Se ejecuta en el terminal en segundo plano del portal, así que no aparece nada en tu terminal de juego. La salida está completa cuando se ha ejecutado todo lo que el comando puso en cola.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugCommand" xml:space="preserve">
+    <value>Comando</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugRun" xml:space="preserve">
+    <value>Ejecutar</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugStop" xml:space="preserve">
+    <value>Detener</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugNoCharacter" xml:space="preserve">
+    <value>Elige primero un personaje para jugar. El comando se ejecuta como ese personaje.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugInGame" xml:space="preserve">
+    <value>Para hacer lo mismo en el juego, escribe:</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugStep3" xml:space="preserve">
+    <value>Salida</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugLineCount" xml:space="preserve">
+    <value>Líneas: {0}</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugNothing" xml:space="preserve">
+    <value>No se capturó nada.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugRunning" xml:space="preserve">
+    <value>Ejecutando…</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugCopied" xml:space="preserve">
+    <value>Copiado. Pégalo donde lo necesites.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugCopy" xml:space="preserve">
+    <value>Copiar</value>
+    <comment>MT</comment>
+  </data>
+  <data name="PkgDebugCopyFailed" xml:space="preserve">
+    <value>No se pudo copiar la salida. Selecciónala y cópiala tú.</value>
+    <comment>MT</comment>
+  </data>
 </root>

@@ -1,4 +1,5 @@
-﻿using Antlr4.Runtime;
+using Microsoft.Extensions.DependencyInjection;
+using Antlr4.Runtime;
 using Antlr4.Runtime.Atn;
 using Antlr4.Runtime.Misc;
 using Microsoft.Extensions.Logging;
@@ -478,7 +479,8 @@ public record MUSHCodeParser(ILogger<MUSHCodeParser> Logger,
 			budget.ThrowIfExceeded();
 
 			await EvaluationDiagnostics.EmitSubstitutionOnlyDebugTraceAsync(parser, _services.Value.Mediator, _services.Value.NotifyService, State.IsEmpty ? parser.CurrentState : CurrentState,
-				rawText, result?.Message, suppressSubstitutionDebug);
+				rawText, result?.Message, suppressSubstitutionDebug,
+				DebugTrace.Current is null ? null : _services.Value.Provider.GetRequiredService<IPermissionService>());
 			budget.ThrowIfExceeded();
 			return result;
 		}

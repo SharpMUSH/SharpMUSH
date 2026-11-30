@@ -14952,4 +14952,61 @@
   <data name="PrefAdvancedNote" xml:space="preserve">
     <value>Shows every value as it is stored, JSON included. For people who know JSON: a mistake can stop a setting from working until it is reset.</value>
   </data>
+  <data name="PkgDebugTitle" xml:space="preserve">
+    <value>Capture debug output</value>
+  </data>
+  <data name="PkgDebugMenu" xml:space="preserve">
+    <value>Capture debug output</value>
+  </data>
+  <data name="PkgDebugDescription" xml:space="preserve">
+    <value>Run a command and read the debug output of every object you control that it reaches, {0}'s objects included. No flags are changed.</value>
+  </data>
+  <data name="PkgDebugStep1" xml:space="preserve">
+    <value>What to capture</value>
+  </data>
+  <data name="PkgDebugKindVerbose" xml:space="preserve">
+    <value>Each command it runs (VERBOSE)</value>
+  </data>
+  <data name="PkgDebugKindHearing" xml:space="preserve">
+    <value>What it hears (things only)</value>
+  </data>
+  <data name="PkgDebugRunHint" xml:space="preserve">
+    <value>It runs in the portal's background terminal, so nothing shows in your play terminal. The output is complete once everything the command queued has run.</value>
+  </data>
+  <data name="PkgDebugCommand" xml:space="preserve">
+    <value>Command</value>
+  </data>
+  <data name="PkgDebugRun" xml:space="preserve">
+    <value>Run</value>
+  </data>
+  <data name="PkgDebugStop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="PkgDebugNoCharacter" xml:space="preserve">
+    <value>Choose a character to play first. The command runs as that character.</value>
+  </data>
+  <data name="PkgDebugInGame" xml:space="preserve">
+    <value>To do the same in the game, type:</value>
+  </data>
+  <data name="PkgDebugStep3" xml:space="preserve">
+    <value>Output</value>
+  </data>
+  <data name="PkgDebugLineCount" xml:space="preserve">
+    <value>Lines: {0}</value>
+  </data>
+  <data name="PkgDebugNothing" xml:space="preserve">
+    <value>Nothing was captured.</value>
+  </data>
+  <data name="PkgDebugRunning" xml:space="preserve">
+    <value>Running…</value>
+  </data>
+  <data name="PkgDebugCopied" xml:space="preserve">
+    <value>Copied. Paste it wherever you need it.</value>
+  </data>
+  <data name="PkgDebugCopy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="PkgDebugCopyFailed" xml:space="preserve">
+    <value>The output could not be copied. Select it and copy it yourself.</value>
+  </data>
 </root>

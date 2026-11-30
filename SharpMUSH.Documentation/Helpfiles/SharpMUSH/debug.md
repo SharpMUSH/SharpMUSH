@@ -11,6 +11,11 @@
       "lookup": "debug debugging example"
     },
     {
+      "id": "debugging-a-package-from-the-portal",
+      "heading": "Debugging a package from the portal",
+      "lookup": "debug debugging a package from the portal"
+    },
+    {
       "id": "colours",
       "heading": "Colours",
       "lookup": "debug colours"
@@ -37,12 +42,13 @@ Because the parser does recursive evaluations, you will see successive messages 
 
 Objects run under this flag are computationally expensive, and can generate large amounts of spam, so this flag should only be set when needed, and cleared afterwards.
 
-There's also a DEBUG attribute flag, which only affects a single attribute; see [attribute flags] for more information. You can also use the "}" command prefix to run a command with DEBUG output just once.
+There's also a DEBUG attribute flag, which only affects a single attribute; see [attribute flags] for more information. You can also use the "}" command prefix to run a command with DEBUG output just once, or [dbg] to see the DEBUG output of everything a command reaches, queued work included, without setting the flag.
 
 
 ::: seealso
 - [VERBOSE]
 - [PUPPET]
+- [dbg]
 - [}]
 :::
 
@@ -66,6 +72,16 @@ String This is my test string has 22 letters and 5 words.
 
 Test says, "String This is my test string has 22 letters and 5 words."
 ```
+
+## Debugging a package from the portal
+
+Staff who manage packages can read a command's debug output in the portal. Open **Admin**, then **Packages**, open the menu on an installed package, and choose **Capture debug output**.
+
+1. Choose what else to show: each command the objects run, and what they hear.
+2. Type the command that fails and choose **Run**.
+3. Read the output, or choose **Copy** to copy it to the clipboard.
+
+The page runs the command with `dbg` on the portal's background terminal, so none of it shows in your play terminal. The output is complete once everything the command queued has run; **Stop** ends it early. See [dbg].
 
 ## Colours
 

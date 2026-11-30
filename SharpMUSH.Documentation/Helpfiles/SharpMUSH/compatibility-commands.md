@@ -54,13 +54,18 @@
       "id": "stats-counts-sharpmush-s-own-objects",
       "heading": "`@stats` counts SharpMUSH's own objects",
       "lookup": "compatibility commands stats counts sharpmush s own objects"
+    },
+    {
+      "id": "forward-lists-accept-me-and-names",
+      "heading": "Forward lists accept `me` and names",
+      "lookup": "compatibility commands forward lists accept me and names"
     }
   ]
 }
 -->
 # Compatibility Commands
 
-Deliberate differences in the command table, the configuration and the objects the game starts with.
+Deliberate differences in the command table, the configuration, the objects the game starts with and the words a forward list accepts.
 
 ## Added commands do not run `UNIMPLEMENTED_COMMAND`
 
@@ -178,3 +183,13 @@ PennMUSH answers `#-1 NO SUCH CONFIG OPTION`:
 **Why.** Those are real objects in the world, and `@stats` counts objects.<br>
 **Workaround.** Don't compare `@stats` totals across the two servers. Count the objects you care about with `lsearch()`.<br>
 **Example.** The parity case `admin.search` in `tools/parity/scenarios/20-admin-commands.scn` runs it on both servers.
+
+## Forward lists accept `me` and names
+
+**A choice.**
+
+**PennMUSH** refuses any word in `FORWARDLIST`, `DEBUGFORWARDLIST` or `MAILFORWARDLIST` that is not a dbref or objid, with "DEBUGFORWARDLIST should contain only dbrefs." (`attrib.c:2331`), so `@debugforwardlist Bot=me` is refused and code writes `%#` instead.<br>
+**SharpMUSH** finds each other word as the setter would (`me`, `here`, a name, `*player`) and stores that object's objid. A word that finds nothing, or more than one object, is refused with PennMUSH's message. Every list PennMUSH accepts is stored unchanged.<br>
+**Why.** `me` is what people type first, and an objid keeps naming the same object after a rename.<br>
+**Workaround.** Write dbrefs or `%#`, for code that has to run on both.<br>
+**Example.** The parity case `choice.forwardlist-me` in `tools/parity/scenarios/40-compat-choices.scn` runs it on both servers.

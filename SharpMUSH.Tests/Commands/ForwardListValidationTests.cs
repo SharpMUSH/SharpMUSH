@@ -57,6 +57,7 @@ public class ForwardListValidationTests
 	/// <summary>
 	/// <c>is_objid(curr)</c> is the first test of each word (<c>src/attrib.c:2331</c>). Captured:
 	/// <c>&amp;MAILFORWARDLIST me=LB309 garbage</c> -&gt; <c>MAILFORWARDLIST should contain only dbrefs.</c>
+	/// SharpMUSH first tries to find each such word, so the word here is one that finds nothing.
 	/// </summary>
 	[Test]
 	public async ValueTask AnEntryThatIsNotADbref_IsRefused()
@@ -64,7 +65,7 @@ public class ForwardListValidationTests
 		var owner = await Player("FlNotDbref");
 		var other = await Player("FlNotDbrefTo");
 
-		var heard = await Heard(owner, () => Run(owner, $"&MAILFORWARDLIST me={other.Name} garbage"));
+		var heard = await Heard(owner, () => Run(owner, $"&MAILFORWARDLIST me={other.Name}garbage"));
 
 		await Assert.That(heard).Contains(m => m.Contains(
 			string.Format(ErrorMessages.Notifications.ForwardListRequiresDbrefsFormat, "MAILFORWARDLIST")));
@@ -238,5 +239,50 @@ public class ForwardListValidationTests
 			.Because("the clone has to be a different object for the assertion below to mean anything");
 		await Assert.That(await Get(clone, "FORWARDLIST")).IsEqualTo($"#{target.DbRef.Number}")
 			.Because("a copy is not a set - the clone carries the list across even though it could not have written it");
+	}
+
+	/// <summary>
+	/// PennMUSH refuses every word that is not an objid. SharpMUSH matches such a word as the setter would
+	/// and stores the objid it names, so <c>me</c> works where Penn wanted <c>%#</c>.
+	/// </summary>
+	[Test]
+	public async ValueTask Me_IsStoredAsTheSettersObjid()
+	{
+		var owner = await Player("FlMe");
+		var objid = (await Run(owner, "think [objid(me)]")).Message.ToPlainText();
+
+		await Run(owner, "@create FlMeThing");
+		// A thing does not control its owner, so the owner lets their own objects forward to them, as help @forwardlist says.
+		await Run(owner, "@lock/forward me=$me");
+		await Run(owner, "&DEBUGFORWARDLIST FlMeThing=me");
+
+		await Assert.That(await Get(await Num(owner, "FlMeThing"), "DEBUGFORWARDLIST")).IsEqualTo(objid);
+	}
+
+	/// <summary>A player named with <c>*</c> is matched anywhere, as <c>page</c> matches one.</summary>
+	[Test]
+	public async ValueTask APlayerName_IsStoredAsThatPlayersObjid()
+	{
+		var owner = await Player("FlName");
+		var target = await Player("FlNameTo");
+		await Run(target, $"@lock/mailforward me=#{owner.DbRef.Number}");
+		var objid = (await GodParser.EvaluateAsync(MarkupText.Plain($"[objid(#{target.DbRef.Number})]"))).ToPlainText();
+
+		await Run(owner, $"&MAILFORWARDLIST me=*{target.Name}");
+
+		await Assert.That(await Get(owner.DbRef, "MAILFORWARDLIST")).IsEqualTo(objid);
+	}
+
+	/// <summary>A word that matches nothing is refused with PennMUSH's message, and nothing is stored.</summary>
+	[Test]
+	public async ValueTask AWordThatMatchesNothing_IsRefused()
+	{
+		var owner = await Player("FlNoMatch");
+
+		var heard = await Heard(owner, () => Run(owner, "&DEBUGFORWARDLIST me=me FlNoSuchThing"));
+
+		await Assert.That(heard).Contains(m => m.Contains(
+			string.Format(ErrorMessages.Notifications.ForwardListRequiresDbrefsFormat, "DEBUGFORWARDLIST")));
+		await Assert.That(await Get(owner.DbRef, "DEBUGFORWARDLIST")).IsEqualTo(string.Empty);
 	}
 }

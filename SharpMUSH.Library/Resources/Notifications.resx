@@ -1807,6 +1807,23 @@
     <value>Invalid regexp: {0}: {1}</value>
   </data>
 
+  <!-- dbg command -->
+  <data name="DebugTraceNothingToRun" xml:space="preserve">
+    <value>What do you want to trace?</value>
+  </data>
+  <data name="DebugTraceNoneRunning" xml:space="preserve">
+    <value>You have no debug trace running.</value>
+  </data>
+  <data name="DebugTraceFinished" xml:space="preserve">
+    <value>Debug trace finished.</value>
+  </data>
+  <data name="DebugTraceStopped" xml:space="preserve">
+    <value>Debug trace stopped.</value>
+  </data>
+  <data name="DebugTraceTimedOutFormat" xml:space="preserve">
+    <value>Debug trace stopped after {0} minutes. Still queued, no longer traced: {1}</value>
+  </data>
+
   <!-- @wait command -->
   <data name="WaitCommandListMissing" xml:space="preserve">
     <value>Command list missing</value>

@@ -1,0 +1,94 @@
+.pkg-debug {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-5);
+	min-width: 0;
+}
+
+.pkg-debug-kinds {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-2) var(--space-5);
+	padding: var(--space-4) var(--space-5) var(--space-2);
+}
+
+.pkg-debug-hint,
+.pkg-debug-empty {
+	color: var(--text-dim);
+	font-size: 0.9em;
+}
+
+.pkg-debug-pad {
+	margin: var(--space-4) var(--space-5) 0;
+}
+
+.pkg-debug-actions {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	flex-wrap: wrap;
+	gap: var(--space-3);
+	padding: var(--space-4) var(--space-5) var(--space-5);
+}
+
+.pkg-debug-actions .pkg-debug-hint {
+	margin-right: auto;
+	flex: 1 1 240px;
+}
+
+.pkg-debug-run {
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
+	padding: var(--space-3) var(--space-5) 0;
+	flex-wrap: wrap;
+}
+
+.pkg-debug-run ::deep .pkg-debug-command {
+	flex: 1 1 240px;
+	min-width: 0;
+	margin: 0;
+}
+
+.pkg-debug-run ::deep .pkg-debug-command .mud-input-slot {
+	font-family: var(--font-mono);
+}
+
+.pkg-debug-output {
+	margin: var(--space-4) var(--space-5) 0;
+	padding: var(--space-3) var(--space-4);
+	max-height: 420px;
+	overflow: auto;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	font-family: var(--font-mono);
+	font-size: 0.85em;
+	line-height: 1.45;
+	background: var(--code-bg);
+	color: var(--code-text);
+	border: 1px solid var(--border-soft);
+	border-radius: 10px;
+}
+
+.pkg-debug-empty {
+	margin: var(--space-4) var(--space-5) 0;
+}
+
+.pkg-debug-run + .pkg-debug-hint + .pkg-debug-hint {
+	margin-bottom: var(--space-5);
+}
+
+/* a phone: the hint goes above the buttons, and the buttons share the row */
+@container page (max-width: 48rem) {
+	.pkg-debug-actions {
+		justify-content: stretch;
+	}
+
+	.pkg-debug-actions .pkg-debug-hint {
+		flex: 1 1 100%;
+	}
+
+	.pkg-debug-actions ::deep .kit-capsule {
+		flex: 1 1 auto;
+	}
+}

@@ -12,6 +12,7 @@ Two version numbers matter:
 ### Changed
 
 - `help puppets` shows how to send what an object hears to other players with AUDIBLE, `@forwardlist` and `@prefix`.
+- `@forwardlist`, `@debugforwardlist` and `@mailforwardlist` accept `me`, `here` and names as well as dbrefs, and store the objid each one finds (`help compatibility commands`).
 
 ### Fixed
 
@@ -19,6 +20,7 @@ Two version numbers matter:
 
 ### Added
 
+- `dbg[/verbose][/puppet] <command>` runs a command and shows the player the DEBUG output of every object they control that it reaches, through `@dolist`, `@wait`, `@trigger` and `$`-commands, with no flag set; `/verbose` adds each command they run, `/puppet` what they hear. The trace ends when nothing it queued is left, after 5 minutes, or at `dbg/stop`, and its output goes only to the connection that typed it (`help dbg`). Staff who manage packages can run it from the portal with **Capture debug output** on an installed package, which runs it on the background terminal and shows the output to copy (`help debug`).
 - DEBUG and VERBOSE lines come in the reader's theme colours: the `#dbref!` or `#dbref]` marker and `:`/`=>` dimmed, function names, commands and substitutions coloured as in a `sharp` code example, matching brackets coloured by depth and in bold, and the result in bold, or in the error colour when it is an error. The text is unchanged, so a reader without colour sees PennMUSH's lines (`help debug colours`).
 - `cmdmenu(<string>, <command>[, <label>, <command>, <label>...])` makes a menu of commands, each followed by its label (`help cmdmenu()`); `lcmdmenu(<string>, <commands>[, <labels>[, <hint>]])` takes them as two `|`-separated lists, with a tooltip. Mudlet and MUSHclient run the first on a click and list them all on a right-click; the portal lists them all on a click; Pueblo gets a link to the first, and BeipMU also lists them all on a right-click. It is open to everyone, as `cmdlink()` is. MXP and Pueblo output comes from MarkupString 2.31.9.
 - ``PLAYER`CONTEXT`` (*objid*, *cause*, *contexts*) is raised when a connected player's context stack changes: `@context/push` or `/drop`, or a typed `$`-command or `@input` line that put a system on top. A handler can send the player's client what `context()` now puts first (`help player events context`).

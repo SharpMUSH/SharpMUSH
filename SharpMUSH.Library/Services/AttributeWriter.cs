@@ -171,10 +171,27 @@ internal sealed class AttributeWriter(
 				return new Error<string>(ErrorMessages.Returns.TooManyAttributes);
 			}
 
-			if (ForwardListRestriction.Applies(fullName)
-					&& await ForwardListRestriction.CheckAsync(mediator, permissionService, obj, fullName, plain) is Error<string> badList)
+			if (ForwardListRestriction.Applies(fullName))
 			{
-				return badList;
+				// Resolved here rather than injected: the parser's constructor resolves IAttributeService.
+				var resolved = await ForwardListRestriction.ResolveAsync(serviceProvider.GetRequiredService<ILocateService>(),
+					serviceProvider.GetRequiredService<IMUSHCodeParser>(), executor, plain);
+				if (await ForwardListRestriction.CheckAsync(mediator, permissionService, obj, fullName, resolved) is Error<string> badList)
+				{
+					return badList;
+				}
+
+				if (!resolved.Equals(plain, StringComparison.Ordinal))
+				{
+					// An objid can be longer than the name it replaced.
+					if (Encoding.UTF8.GetByteCount(resolved) > limits.MaxAttributeValueLength)
+					{
+						return new Error<string>(ErrorMessages.Returns.AttrValueTooLong);
+					}
+
+					plain = resolved;
+					value = MarkupText.Plain(resolved);
+				}
 			}
 		}
 

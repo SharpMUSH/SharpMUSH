@@ -597,10 +597,12 @@ public class SharpMUSHParserVisitor : SharpMUSHParserRuleVisitor<ValueTask<CallS
 			executorObj = knownExecutor;
 
 			// QUEUE_NODEBUG / QUEUE_DEBUG on the attribute decide; with neither, the executor's DEBUG flag does.
+			// A dbg trace shows the object's evaluation to its watcher without the flag.
 			shouldDebug = EvaluationDiagnostics.DebugOverride(parser.CurrentState.Flags)
-				?? (_services.DebugFlags is { } debugFlags
+				?? ((_services.DebugFlags is { } debugFlags
 					? await debugFlags.IsDebugging(executorObj)
-					: await executorObj.HasFlag("DEBUG"));
+					: await executorObj.HasFlag("DEBUG"))
+					|| await _services.Diagnostics.TraceShowing(executorObj) is not null);
 
 			if (shouldDebug)
 			{
