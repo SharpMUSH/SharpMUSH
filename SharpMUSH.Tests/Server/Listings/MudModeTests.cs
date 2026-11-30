@@ -80,4 +80,14 @@ public class MudModeTests
 		await Assert.That(async () => await MudMode.ReadPacketAsync(stream, CancellationToken.None))
 			.Throws<InvalidDataException>();
 	}
+
+	[Test]
+	public async Task RefusesNestingDeeperThanTheLimit()
+	{
+		var within = string.Concat(Enumerable.Repeat("({", MudMode.MaxDepth)) + string.Concat(Enumerable.Repeat("})", MudMode.MaxDepth));
+		var beyond = string.Concat(Enumerable.Repeat("({", 100_000)) + string.Concat(Enumerable.Repeat("})", 100_000));
+
+		await Assert.That(MudMode.Read(within)).IsNotNull();
+		await Assert.That(MudMode.Read(beyond)).IsNull();
+	}
 }

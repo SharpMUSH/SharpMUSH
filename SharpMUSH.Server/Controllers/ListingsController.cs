@@ -55,10 +55,10 @@ public class ListingsController(
 		return Ok(await listings.StatusAsync());
 	}
 
-	/// <summary>Joins or leaves Intermud-3, or changes the name or router.</summary>
-	[HttpPut("intermud")]
-	public async Task<ActionResult<ListingsResponse>> Intermud([FromBody] IntermudSettingsRequest request) =>
-		await intermud.ApplyAsync(request) switch
+	/// <summary>Joins Intermud-3 under the game's <c>mud_name</c>, for good.</summary>
+	[HttpPost("intermud/join")]
+	public async Task<ActionResult<ListingsResponse>> JoinIntermud() =>
+		await intermud.JoinAsync() switch
 		{
 			IntermudStatus status => await AppliedAsync(status),
 			Error<string> error => BadRequest(new { error = error.Value })
@@ -67,7 +67,7 @@ public class ListingsController(
 	private async Task<ActionResult<ListingsResponse>> AppliedAsync(IntermudStatus status)
 	{
 		await audit.RecordPortalAsync(User, AuditActions.ConfigSet, AuditTargets.Of(AuditTargetKinds.Setting, "listings.intermud"),
-			JsonSerializer.Serialize(new { enabled = status.Enabled, name = status.MudName, router = status.Router }));
+			JsonSerializer.Serialize(new { joined = status.MudName }));
 		return Ok(await listings.StatusAsync());
 	}
 }

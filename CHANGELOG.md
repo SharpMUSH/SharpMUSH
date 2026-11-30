@@ -11,7 +11,7 @@ Two version numbers matter:
 
 ### Added
 
-- Admin › Config › Listings lists the game on mu*index and on the Intermud-3 network. It submits the game's address to mu*index, follows the listing from queued to listed, links to mu*index's claim page, and can ask mu*index not to crawl. Joining Intermud-3 registers the game's name with a router (`*i4` by default) and answers `who` from other games; the router's password is kept as the secret `intermud.password`. `SHARPMUSH_MUINDEX_URL` points the server at another mu*index.
+- Admin › Config › Listings lists the game on mu*index and on the Intermud-3 network. It submits the game's address to mu*index, follows the listing from queued to listed, links to mu*index's claim page, and can ask mu*index not to crawl. Joining Intermud-3 registers the game's `mud_name` with the `*i4` router for good (a game still under the default name is not joined) and answers `who` from other games; the router's password is kept as the secret `intermud.password`. `SHARPMUSH_MUINDEX_URL` points the server at another mu*index.
 - The Discord bridge brings stickers into the game as pictures (`Sticker: <name>` for a client that shows none), shows a member's custom server emoji as the emoji's picture (`:name:` for a client that shows none), and shows an attached image as that picture, linked to the file.
 
 ### Changed

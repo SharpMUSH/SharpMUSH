@@ -27,6 +27,7 @@ public sealed class DirectoryListingRefreshService(
 		}
 		catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
 		{
+			// Shutting down.
 		}
 	}
 

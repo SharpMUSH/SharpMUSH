@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using SharpMUSH.Library.DiscriminatedUnions;
 
 namespace SharpMUSH.Server.Services.Listings;
@@ -29,12 +28,7 @@ public sealed record MuIndexAnswer(string Result, string? Host, int? Port, MuInd
 /// <param name="PlayersNow">Its player count, when it has one.</param>
 /// <param name="PlayersMeasured">True when mu*index counted the players itself, false when it read MSSP.</param>
 /// <param name="LastReachableAt">When mu*index last reached the game.</param>
-/// <param name="Disagreements">Protocols the game declares that mu*index could not see.</param>
-public sealed record MuIndexMeasurements(
-	int? PlayersNow,
-	bool PlayersMeasured,
-	DateTimeOffset? LastReachableAt,
-	IReadOnlyList<string> Disagreements);
+public sealed record MuIndexMeasurements(int? PlayersNow, bool PlayersMeasured, DateTimeOffset? LastReachableAt);
 
 /// <summary>
 /// mu*index's submission door for programs (<c>/submit.json</c>) and its public read API. Every
@@ -49,6 +43,12 @@ public sealed class MuIndexClient(IHttpClientFactory clients)
 	public const string DefaultBaseAddress = "https://mu-index.com/";
 
 	private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+	private static readonly HashSet<string> ResultWords =
+	[
+		"accepted", "already-listed", "already-queued", "listed", "queued", "unknown", "malformed", "undialable",
+		"too-many"
+	];
 
 	private HttpClient Client => clients.CreateClient(HttpClientName);
 
@@ -87,19 +87,8 @@ public sealed class MuIndexClient(IHttpClientFactory clients)
 		}
 	}
 
-	/// <summary>
-	/// A capability counts as a disagreement when the game declares it and mu*index's probe did not see
-	/// it. A protocol the probe saw that the game does not declare is not one: MSSP lists what a game
-	/// chooses to say.
-	/// </summary>
-	public static MuIndexMeasurements Measurements(GameRecord record) => new(
-		record.PlayersNow,
-		record.PlayersNowState == "measured",
-		record.LastReachableAt,
-		(record.Capabilities ?? [])
-			.Where(capability => capability is { Declared: "present", Measured: not "present" })
-			.Select(capability => capability.Protocol)
-			.ToList());
+	public static MuIndexMeasurements Measurements(GameRecord record) =>
+		new(record.PlayersNow, record.PlayersNowState == "measured", record.LastReachableAt);
 
 	private static async Task<Result<MuIndexAnswer>> AnswerAsync(
 		Func<Task<HttpResponseMessage>> send, CancellationToken cancellationToken)
@@ -117,10 +106,11 @@ public sealed class MuIndexClient(IHttpClientFactory clients)
 					: $"mu*index answered {(int)response.StatusCode} without a result.");
 			}
 
+			// A JSON body that carries none of the door's result words is an error page, not an answer.
 			var answer = await response.Content.ReadFromJsonAsync<MuIndexAnswer>(Json, cancellationToken);
-			return answer is null
-				? new Error<string>("mu*index sent an empty answer.")
-				: answer;
+			return answer is { Result: { } result } && ResultWords.Contains(result)
+				? answer
+				: new Error<string>($"mu*index answered {(int)response.StatusCode} without a result.");
 		}
 		catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
 		{
@@ -129,15 +119,5 @@ public sealed class MuIndexClient(IHttpClientFactory clients)
 	}
 
 	/// <summary>The fields of mu*index's game record this server reads.</summary>
-	public sealed record GameRecord(
-		int? PlayersNow,
-		string? PlayersNowState,
-		DateTimeOffset? LastReachableAt,
-		IReadOnlyList<Capability>? Capabilities);
-
-	/// <summary>One protocol as mu*index saw it (<c>measured</c>) and as the game declared it.</summary>
-	public sealed record Capability(
-		string Protocol,
-		[property: JsonPropertyName("measured")] string? Measured,
-		[property: JsonPropertyName("declared")] string? Declared);
+	public sealed record GameRecord(int? PlayersNow, string? PlayersNowState, DateTimeOffset? LastReachableAt);
 }

@@ -27,10 +27,13 @@ public class IntermudPacketsTests
 	{
 		var packet = MudMode.Read("({\"startup-reply\",5,\"*i4\",0,\"Example MUSH\",0,({({\"*i4\",\"204.209.44.3 8080\",}),}),12345,})");
 
-		var reply = IntermudPackets.Parse(packet) as IntermudPacket.StartupReply;
+		if (IntermudPackets.Parse(packet) is not IntermudPacket.StartupReply reply)
+		{
+			Assert.Fail("Not read as a startup-reply.");
+			return;
+		}
 
-		await Assert.That(reply).IsNotNull();
-		await Assert.That(reply!.Password).IsEqualTo(12345L);
+		await Assert.That(reply.Password).IsEqualTo(12345L);
 		await Assert.That(reply.Routers.Single()).IsEqualTo(IntermudRouter.Default);
 	}
 
@@ -40,10 +43,13 @@ public class IntermudPacketsTests
 		var packet = MudMode.Read(
 			"({\"mudlist\",5,\"*i4\",0,\"Example MUSH\",0,7,([\"Up\":({-1,\"1.2.3.4\",}),\"Down\":({0,}),\"Gone\":0,]),})");
 
-		var list = IntermudPackets.Parse(packet) as IntermudPacket.Mudlist;
+		if (IntermudPackets.Parse(packet) is not IntermudPacket.Mudlist list)
+		{
+			Assert.Fail("Not read as a mudlist.");
+			return;
+		}
 
-		await Assert.That(list).IsNotNull();
-		await Assert.That(list!.Id).IsEqualTo(7L);
+		await Assert.That(list.Id).IsEqualTo(7L);
 		await Assert.That(list.Muds["up"]).IsTrue();
 		await Assert.That(list.Muds["Down"]).IsFalse();
 		await Assert.That(list.Muds["Gone"]).IsFalse();

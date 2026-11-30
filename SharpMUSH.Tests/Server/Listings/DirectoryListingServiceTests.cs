@@ -105,10 +105,7 @@ public class DirectoryListingServiceTests
 		var harness = Create();
 		harness.MuIndex.Answer = request => request.RequestUri!.AbsolutePath.StartsWith("/api/games/")
 			? FakeMuIndex.Json(HttpStatusCode.OK, """
-				{"playersNow":12,"playersNowState":"measured","lastReachableAt":"2026-11-30T11:00:00Z",
-				 "capabilities":[{"protocol":"GMCP","measured":"absent","declared":"present"},
-				                 {"protocol":"MXP","measured":"present","declared":"present"},
-				                 {"protocol":"MCCP","measured":"present","declared":"absent"}]}
+				{"playersNow":12,"playersNowState":"measured","lastReachableAt":"2026-11-30T11:00:00Z"}
 				""")
 			: FakeMuIndex.Json(HttpStatusCode.OK, $$"""{"result":"listed","host":"play.example.org","port":4201,"game":{{Game}}}""");
 
@@ -120,7 +117,6 @@ public class DirectoryListingServiceTests
 		await Assert.That(status.ClaimUrl).IsEqualTo("https://mu-index.test/g/example-mush/claim");
 		await Assert.That(status.PlayersNow).IsEqualTo(12);
 		await Assert.That(status.PlayersMeasured).IsTrue();
-		await Assert.That(status.Disagreements).IsEquivalentTo(["GMCP"]);
 		await Assert.That(harness.MuIndex.Requests[0].Path).IsEqualTo("/submit.json?host=play.example.org&port=4201");
 	}
 
@@ -164,6 +160,18 @@ public class DirectoryListingServiceTests
 
 		await Assert.That(status.State).IsEqualTo(MuIndexListingState.Refused);
 		await Assert.That(status.Problem).Contains("will not dial");
+	}
+
+	[Test]
+	public async Task AJsonErrorPageIsNotAnAnswer()
+	{
+		var harness = Create();
+		harness.MuIndex.Answer = _ => FakeMuIndex.Json(HttpStatusCode.InternalServerError, """{"title":"Server error"}""");
+
+		var status = await harness.Service.SubmitAsync();
+
+		await Assert.That(status.State).IsEqualTo(MuIndexListingState.NotSubmitted);
+		await Assert.That(status.Problem).IsEqualTo("mu*index answered 500 without a result.");
 	}
 
 	[Test]

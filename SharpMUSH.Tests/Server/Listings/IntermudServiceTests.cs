@@ -20,25 +20,32 @@ public class IntermudServiceTests
 		public readonly MemorySecrets Secrets = new();
 		public readonly IExpandedObjectDataService ServerData = MemoryServerData.Create();
 		public readonly IntermudService Service;
+		public SharpMUSHOptions Options;
 
-		public Harness()
+		public Harness(string mudName = "Example MUSH")
 		{
 			Router.Start();
-			var options = SharpMUSHOptions.Default();
-			options = options with
+			Options = SharpMUSHOptions.Default();
+			Options = Options with
 			{
+				Net = Options.Net with { MudName = mudName },
 				Mssp = new MsspOptions(new Dictionary<string, string[]> { ["CONTACT"] = ["admin@example.org"] })
 			};
 			var wrapper = Substitute.For<IOptionsWrapper<SharpMUSHOptions>>();
-			wrapper.CurrentValue.Returns(options);
+			wrapper.CurrentValue.Returns(_ => Options);
 			var connections = Substitute.For<IConnectionService>();
 			connections.GetAll().Returns(_ => AsyncEnumerable.Empty<IConnectionService.ConnectionData>());
 
 			Service = new IntermudService(ServerData, Secrets, wrapper, connections, Substitute.For<Mediator.IMediator>(),
-				TimeProvider.System, NullLogger<IntermudService>.Instance);
+				TimeProvider.System, NullLogger<IntermudService>.Instance)
+			{
+				Router = new IntermudRouter("*test", "127.0.0.1", ((IPEndPoint)Router.LocalEndpoint).Port)
+			};
 		}
 
-		public string RouterText => $"*test 127.0.0.1 {((IPEndPoint)Router.LocalEndpoint).Port}";
+		public string RouterText => Service.Router.ToString();
+
+		public void Rename(string mudName) => Options = Options with { Net = Options.Net with { MudName = mudName } };
 
 		public async ValueTask DisposeAsync()
 		{
@@ -74,7 +81,7 @@ public class IntermudServiceTests
 		await using var harness = new Harness();
 		await harness.Service.StartAsync(CancellationToken.None);
 
-		var applied = await harness.Service.ApplyAsync(new IntermudSettingsRequest(true, "Example MUSH", harness.RouterText));
+		var applied = await harness.Service.JoinAsync();
 		await Assert.That(applied is IntermudStatus).IsTrue();
 
 		using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
@@ -110,9 +117,9 @@ public class IntermudServiceTests
 	[Test]
 	public async Task ARefusedStartupStopsAndShowsTheRoutersReason()
 	{
-		await using var harness = new Harness();
+		await using var harness = new Harness("Taken Name");
 		await harness.Service.StartAsync(CancellationToken.None);
-		await harness.Service.ApplyAsync(new IntermudSettingsRequest(true, "Taken Name", harness.RouterText));
+		await harness.Service.JoinAsync();
 
 		using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
 		using var client = await harness.Router.AcceptTcpClientAsync(timeout.Token);
@@ -130,27 +137,68 @@ public class IntermudServiceTests
 	[Test]
 	public async Task ANewNameClearsTheOldPassword()
 	{
-		await using var harness = new Harness();
+		await using var harness = new Harness("Old Name");
 		harness.Secrets.Values[SecretDefinition.IntermudPassword.Name] = "111";
-		await harness.ServerData.SetExpandedServerDataAsync(new IntermudListingData(false, "Old Name", harness.RouterText, 9));
+		await harness.ServerData.SetExpandedServerDataAsync(new IntermudListingData(true, "Old Name", harness.RouterText, 9));
+		harness.Rename("New Name");
 
-		await harness.Service.ApplyAsync(new IntermudSettingsRequest(false, "New Name", null));
+		var status = await harness.Service.StatusAsync();
+		await Assert.That(status.MudName).IsEqualTo("Old Name");
+		await Assert.That(status.GameName).IsEqualTo("New Name");
+
+		await harness.Service.JoinAsync();
 
 		await Assert.That(harness.Secrets.Values.ContainsKey(SecretDefinition.IntermudPassword.Name)).IsFalse();
 		var saved = await harness.ServerData.GetExpandedServerDataAsync<IntermudListingData>();
-		await Assert.That(saved).IsEqualTo(new IntermudListingData(false, "New Name", harness.RouterText, 0));
+		await Assert.That(saved).IsEqualTo(new IntermudListingData(true, "New Name", harness.RouterText, 0));
 	}
 
 	[Test]
-	[Arguments("", "*i4 204.209.44.3 8080", "1 to 64")]
-	[Arguments("Example", "not a router", "name, host and port")]
-	public async Task RefusesABadNameOrRouter(string name, string router, string expected)
+	public async Task ANewRouterClearsTheOldPassword()
 	{
 		await using var harness = new Harness();
-		await harness.ServerData.SetExpandedServerDataAsync(new IntermudListingData(false, "", "*i4 204.209.44.3 8080", 0));
+		harness.Secrets.Values[SecretDefinition.IntermudPassword.Name] = "111";
+		await harness.ServerData.SetExpandedServerDataAsync(new IntermudListingData(true, "Example MUSH", "*dalet 97.107.133.86 8787", 9));
 
-		var result = await harness.Service.ApplyAsync(new IntermudSettingsRequest(true, name, router));
+		await harness.Service.JoinAsync();
 
+		await Assert.That(harness.Secrets.Values.ContainsKey(SecretDefinition.IntermudPassword.Name)).IsFalse();
+		var saved = await harness.ServerData.GetExpandedServerDataAsync<IntermudListingData>();
+		await Assert.That(saved).IsEqualTo(new IntermudListingData(true, "Example MUSH", harness.RouterText, 0));
+	}
+
+	[Test]
+	public async Task AStartupReplyWithoutAPasswordIsNotAJoin()
+	{
+		await using var harness = new Harness();
+		await harness.Service.StartAsync(CancellationToken.None);
+		await harness.Service.JoinAsync();
+
+		using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+		using var client = await harness.Router.AcceptTcpClientAsync(timeout.Token);
+		var stream = client.GetStream();
+		await MudMode.ReadPacketAsync(stream, timeout.Token);
+		await SendAsync(stream, "({\"startup-reply\",5,\"*test\",0,\"Example MUSH\",0,({}),\"oops\",})");
+
+		var status = await WaitForAsync(harness.Service, s => s.State is IntermudConnectionState.RouterDown);
+
+		await Assert.That(status.Problem).IsEqualTo("The router accepted the game but sent no password.");
+		await Assert.That(status.Registered).IsFalse();
+	}
+
+	[Test]
+	[Arguments("SharpMUSH", "Set mud_name")]
+	[Arguments("pennmush emulation by sharpmush", "Set mud_name")]
+	[Arguments("A name that runs on for far longer than any router will take as the name of one game", "up to 64")]
+	public async Task RefusesADefaultOrUnusableName(string name, string expected)
+	{
+		await using var harness = new Harness(name);
+
+		var status = await harness.Service.StatusAsync();
+		var result = await harness.Service.JoinAsync();
+
+		await Assert.That(status.NameIsDefault).IsEqualTo(expected == "Set mud_name");
 		await Assert.That(result is SharpMUSH.Library.DiscriminatedUnions.Error<string> error && error.Value.Contains(expected)).IsTrue();
+		await Assert.That(await harness.ServerData.GetExpandedServerDataAsync<IntermudListingData>()).IsNull();
 	}
 }

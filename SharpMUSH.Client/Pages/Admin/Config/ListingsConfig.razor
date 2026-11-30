@@ -52,11 +52,6 @@
     private string? _loadError;
     private bool _busy;
 
-    private bool _i3Enabled;
-    private string _i3Name = string.Empty;
-    private string _i3Router = string.Empty;
-    private string? _i3Error;
-
     protected override async Task OnInitializedAsync()
     {
         switch (await ListingsApi.GetAsync())
@@ -70,17 +65,9 @@
         }
     }
 
-    private void Show(ListingsResponse response)
-    {
-        _status = response;
-        _i3Enabled = response.Intermud.Enabled;
-        _i3Name = response.Intermud.MudName;
-        _i3Router = response.Intermud.Router;
-        _i3Error = null;
-    }
+    private void Show(ListingsResponse response) => _status = response;
 
-    private bool IntermudChanged => _status is { Intermud: var saved }
-                                    && (_i3Enabled != saved.Enabled || _i3Name.Trim() != saved.MudName || _i3Router.Trim() != saved.Router);
+    private static readonly string NameSettingRoute = SharpMUSH.Library.Models.Portal.Applications.ConfigurationOptionRoutes.ForCategory("Net");
 
     private async Task RunAsync(Func<Task<ApiResult<ListingsResponse>>> action, string? done = null)
     {
@@ -115,41 +102,13 @@
     private Task OptOutAsync(bool optedOut) => RunAsync(() => ListingsApi.SetOptOutAsync(optedOut),
         optedOut ? Loc["AdmListingsOptedOut"] : Loc["AdmListingsOptedIn"]);
 
-    private async Task SaveIntermudAsync()
+    private async Task JoinIntermudAsync(string name)
     {
-        // A name is the game's on the network for good once registered, so the first join asks first.
-        var registering = _i3Enabled && (_status?.Intermud is not { Registered: true } saved || saved.MudName != _i3Name.Trim());
-        if (registering && !await Dialogs.ConfirmAsync(Loc, Loc["AdmListingsI3ConfirmTitle"],
-                string.Format(Loc["AdmListingsI3Confirm"], _i3Name.Trim()), Loc["AdmListingsI3ConfirmJoin"]))
+        // The router keeps the name for this game for good, so joining asks first.
+        if (await Dialogs.ConfirmAsync(Loc, Loc["AdmListingsI3ConfirmTitle"],
+                string.Format(Loc["AdmListingsI3Confirm"], name), Loc["AdmListingsI3ConfirmJoin"]))
         {
-            return;
-        }
-
-        _busy = true;
-        try
-        {
-            switch (await ListingsApi.SetIntermudAsync(_i3Enabled, _i3Name, _i3Router))
-            {
-                case ListingsResponse response:
-                    Show(response);
-                    Snackbar.Add(response.Intermud.Enabled ? Loc["AdmListingsI3Joining"] : Loc["AdmListingsI3Left"], Severity.Success);
-                    break;
-                case ApiFailure failure:
-                    _i3Error = failure.Message;
-                    break;
-            }
-        }
-        finally
-        {
-            _busy = false;
-        }
-    }
-
-    private void ResetIntermud()
-    {
-        if (_status is not null)
-        {
-            Show(_status);
+            await RunAsync(ListingsApi.JoinIntermudAsync, Loc["AdmListingsI3Joining"]);
         }
     }
 
@@ -225,14 +184,6 @@
                             <dt>@Loc["AdmListingsLastReached"]</dt>
                             <dd>@Loc.Format(reached)</dd>
                         }
-                        @if (muIndex.Disagreements.Count > 0)
-                        {
-                            <dt>@Loc["AdmListingsDisagreements"]</dt>
-                            <dd>
-                                @string.Join(", ", muIndex.Disagreements)
-                                <div class="listing-meta">@Loc["AdmListingsDisagreementsHelp"]</div>
-                            </dd>
-                        }
                     </dl>
                 }
 
@@ -288,66 +239,49 @@
                     <MudAlert Severity="@(i3.State is IntermudConnectionState.Refused ? Severity.Error : Severity.Warning)" Dense="true" Class="listing-alert">@problem</MudAlert>
                 }
 
-                @if (i3.State is IntermudConnectionState.Connected)
+                @if (i3.Enabled)
                 {
                     <dl class="listing-facts">
-                        @if (i3.MudsOnNetwork is { } muds)
+                        <dt>@Loc["AdmListingsListedAs"]</dt>
+                        <dd>@i3.MudName</dd>
+                        @if (i3.State is IntermudConnectionState.Connected)
                         {
-                            <dt>@Loc["AdmListingsI3Muds"]</dt>
-                            <dd>@muds</dd>
+                            @if (i3.MudsOnNetwork is { } muds)
+                            {
+                                <dt>@Loc["AdmListingsI3Muds"]</dt>
+                                <dd>@muds</dd>
+                            }
+                            <dt>@Loc["AdmListingsI3Who"]</dt>
+                            <dd>@i3.WhoRequestsAnswered</dd>
                         }
-                        <dt>@Loc["AdmListingsI3Who"]</dt>
-                        <dd>@i3.WhoRequestsAnswered</dd>
                     </dl>
                 }
+                else
+                {
+                    <p class="listing-meta">@Loc["AdmListingsI3JoinHelp"]</p>
+                }
 
-                <div class="cfg-row cfg-row--inline">
-                    <div class="cfg-row-text">
-                        <div class="cfg-row-name"><span>@Loc["AdmListingsI3Join"]</span></div>
-                        <div class="cfg-row-help" id="listing-i3-help">@Loc["AdmListingsI3JoinHelp"]</div>
-                    </div>
-                    <div class="cfg-row-control">
-                        @Switch(_i3Enabled, Loc["AdmListingsI3Join"], "listing-i3-help", () => { _i3Enabled = !_i3Enabled; return Task.CompletedTask; })
-                    </div>
-                </div>
-                <div class="cfg-row cfg-row--inline">
-                    <div class="cfg-row-text">
-                        <div class="cfg-row-name"><span>@Loc["AdmListingsI3Name"]</span></div>
-                        <div class="cfg-row-help" id="listing-i3-name-help">
-                            @(i3.Registered ? Loc["AdmListingsI3NameRegistered"] : Loc["AdmListingsI3NameHelp"])
-                        </div>
-                    </div>
-                    <div class="cfg-row-control">
-                        <input name="mud-name" class="cfg-text" placeholder="Example MUSH" aria-label="@Loc["AdmListingsI3Name"]"
-                               aria-describedby="listing-i3-name-help" value="@_i3Name" maxlength="64"
-                               @oninput="@(e => _i3Name = e.Value?.ToString() ?? string.Empty)" />
-                    </div>
-                </div>
-                <div class="cfg-row cfg-row--inline">
-                    <div class="cfg-row-text">
-                        <div class="cfg-row-name"><span>@Loc["AdmListingsI3Router"]</span></div>
-                        <div class="cfg-row-help" id="listing-i3-router-help">@Loc["AdmListingsI3RouterHelp"]</div>
-                    </div>
-                    <div class="cfg-row-control">
-                        <input name="router" class="cfg-text" placeholder="*i4 204.209.44.3 8080" aria-label="@Loc["AdmListingsI3Router"]"
-                               aria-describedby="listing-i3-router-help" value="@_i3Router"
-                               @oninput="@(e => _i3Router = e.Value?.ToString() ?? string.Empty)" />
-                    </div>
-                </div>
-                @if (_i3Error is not null)
+                @if (i3.NameIsDefault)
                 {
-                    <div class="cfg-row-error listing-i3-error">@_i3Error</div>
+                    <MudAlert Severity="Severity.Info" Dense="true" Class="listing-alert">@string.Format(Loc["AdmListingsI3DefaultName"], i3.GameName)</MudAlert>
                 }
-                @if (IntermudChanged)
+                else if (i3.Enabled && i3.GameName != i3.MudName)
                 {
-                    <div class="listing-actions">
-                        <CapsuleButton OnClick="ResetIntermud" Disabled="_busy">@Loc["ResetChanges"]</CapsuleButton>
-                        @{ var joining = _i3Enabled && !(_status?.Intermud.Enabled ?? false); }
-                        <CapsuleButton Primary="true" Icon="@(joining ? Icons.Material.Outlined.Hub : Icons.Material.Outlined.Save)" OnClick="SaveIntermudAsync" Disabled="_busy">
-                            @(joining ? Loc["AdmListingsI3JoinButton"] : Loc["AdmListingsI3Save"])
+                    <MudAlert Severity="Severity.Info" Dense="true" Class="listing-alert">@string.Format(Loc["AdmListingsI3Renamed"], i3.GameName, i3.MudName)</MudAlert>
+                }
+
+                <div class="listing-actions">
+                    @if (i3.NameIsDefault)
+                    {
+                        <CapsuleButton Href="@NameSettingRoute" Icon="@Icons.Material.Outlined.Edit">@Loc["AdmListingsSetName"]</CapsuleButton>
+                    }
+                    else if (!i3.Enabled || i3.GameName != i3.MudName || i3.State is IntermudConnectionState.Refused)
+                    {
+                        <CapsuleButton Primary="true" Icon="@Icons.Material.Outlined.Hub" OnClick="@(() => JoinIntermudAsync(i3.GameName))" Disabled="_busy">
+                            @string.Format(Loc["AdmListingsI3JoinAs"], i3.GameName)
                         </CapsuleButton>
-                    </div>
-                }
+                    }
+                </div>
             </KitCard>
         </div>
     };

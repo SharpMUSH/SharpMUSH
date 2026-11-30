@@ -22,7 +22,6 @@ public class ListingsService(IHttpClientFactory httpClientFactory)
 		Client.PutApiAsync<MuIndexOptOutRequest, ListingsResponse>("api/listings/muindex/opt-out",
 			new MuIndexOptOutRequest(optedOut), NoStatus);
 
-	public Task<ApiResult<ListingsResponse>> SetIntermudAsync(bool enabled, string? mudName, string? router) =>
-		Client.PutApiAsync<IntermudSettingsRequest, ListingsResponse>("api/listings/intermud",
-			new IntermudSettingsRequest(enabled, mudName, router), NoStatus);
+	public Task<ApiResult<ListingsResponse>> JoinIntermudAsync() =>
+		Client.PostApiAsync<object?, ListingsResponse>("api/listings/intermud/join", null, NoStatus);
 }

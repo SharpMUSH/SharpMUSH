@@ -31,7 +31,6 @@ public enum MuIndexListingState
 /// <param name="PlayersNow">The player count mu*index shows, when it has one.</param>
 /// <param name="PlayersMeasured">Whether mu*index counted <paramref name="PlayersNow"/> itself rather than reading the game's MSSP.</param>
 /// <param name="LastReachableAt">When mu*index last reached the game.</param>
-/// <param name="Disagreements">Protocols the game declares in MSSP that mu*index could not see on the socket.</param>
 /// <param name="CheckedAt">When the server last asked mu*index.</param>
 /// <param name="Problem">Why the last request to mu*index failed, when it did.</param>
 /// <param name="OptedOut">Whether MSSP asks mu*index to stop crawling (<c>MUINDEX OPT-OUT 1</c>).</param>
@@ -44,7 +43,6 @@ public sealed record MuIndexListingStatus(
 	int? PlayersNow,
 	bool PlayersMeasured,
 	DateTimeOffset? LastReachableAt,
-	IReadOnlyList<string> Disagreements,
 	DateTimeOffset? CheckedAt,
 	string? Problem,
 	bool OptedOut);
@@ -69,10 +67,11 @@ public enum IntermudConnectionState
 }
 
 /// <summary>The game's Intermud-3 listing.</summary>
-/// <param name="Enabled">Whether the admin has joined the network.</param>
+/// <param name="Enabled">Whether the admin has joined the network. Joining is for good.</param>
 /// <param name="State">The connection's state.</param>
-/// <param name="MudName">The name the game is listed under. Permanent once registered.</param>
-/// <param name="Router">The router, as <c>*name host port</c>.</param>
+/// <param name="MudName">The name the game joined under, or would join under: its <c>mud_name</c> at the time.</param>
+/// <param name="GameName">The game's <c>mud_name</c> now. When it differs from <paramref name="MudName"/>, joining again registers it.</param>
+/// <param name="NameIsDefault">Whether <paramref name="GameName"/> is still a name every new game starts with, which is not joined.</param>
 /// <param name="Registered">Whether the router has issued this game a password.</param>
 /// <param name="Since">When <paramref name="State"/> began.</param>
 /// <param name="LastMudlistAt">When the router last sent a mud list.</param>
@@ -83,7 +82,8 @@ public sealed record IntermudStatus(
 	bool Enabled,
 	IntermudConnectionState State,
 	string MudName,
-	string Router,
+	string GameName,
+	bool NameIsDefault,
 	bool Registered,
 	DateTimeOffset? Since,
 	DateTimeOffset? LastMudlistAt,
@@ -106,9 +106,3 @@ public sealed record ListingsResponse(
 
 /// <summary><c>PUT api/listings/muindex/opt-out</c>.</summary>
 public sealed record MuIndexOptOutRequest(bool OptedOut);
-
-/// <summary><c>PUT api/listings/intermud</c>: join or leave, under a name and through a router.</summary>
-/// <param name="Enabled">Join (true) or leave (false).</param>
-/// <param name="MudName">The name to register; empty uses the game's name.</param>
-/// <param name="Router">The router as <c>*name host port</c>; empty uses the default.</param>
-public sealed record IntermudSettingsRequest(bool Enabled, string? MudName, string? Router);

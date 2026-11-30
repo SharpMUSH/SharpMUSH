@@ -15088,7 +15088,7 @@
     <value>mu*index has not been given this game's address. Submit it and mu*index will connect on its next crawl.</value>
   </data>
   <data name="AdmListingsStateHelpQueued" xml:space="preserve">
-    <value>mu*index has the address and will connect to the game on its next crawl. This page checks again every hour.</value>
+    <value>mu*index has the address and will connect to the game on its next crawl. The server asks mu*index again every hour; press Check now to see the latest.</value>
   </data>
   <data name="AdmListingsStateHelpAwaitingProbe" xml:space="preserve">
     <value>mu*index has a page for the game and will list it once a crawl finds a game answering at this address.</value>
@@ -15116,12 +15116,6 @@
   </data>
   <data name="AdmListingsLastReached" xml:space="preserve">
     <value>Last reached</value>
-  </data>
-  <data name="AdmListingsDisagreements" xml:space="preserve">
-    <value>Not seen</value>
-  </data>
-  <data name="AdmListingsDisagreementsHelp" xml:space="preserve">
-    <value>The game's MSSP report says it offers these, but mu*index did not see them when it connected.</value>
   </data>
   <data name="AdmListingsSubmit" xml:space="preserve">
     <value>Submit to mu*index</value>
@@ -15163,7 +15157,7 @@
     <value>Router unreachable</value>
   </data>
   <data name="AdmListingsI3StateHelpOff" xml:space="preserve">
-    <value>The game is not on Intermud-3. Turn on Join and save to list it.</value>
+    <value>The game is not on Intermud-3.</value>
   </data>
   <data name="AdmListingsI3StateHelpConnecting" xml:space="preserve">
     <value>The game is introducing itself to the router.</value>
@@ -15172,7 +15166,7 @@
     <value>Other games on the network can see this game and ask who is on.</value>
   </data>
   <data name="AdmListingsI3StateHelpRefused" xml:space="preserve">
-    <value>The router turned the game away. Change the name or router and save to try again.</value>
+    <value>The router turned the game away, usually because another game already has this name. Change the game's name and join again.</value>
   </data>
   <data name="AdmListingsI3StateHelpRouterDown" xml:space="preserve">
     <value>The router did not answer. The game keeps trying, waiting longer each time, up to an hour.</value>
@@ -15186,38 +15180,14 @@
   <data name="AdmListingsI3Who" xml:space="preserve">
     <value>Who requests answered</value>
   </data>
-  <data name="AdmListingsI3Join" xml:space="preserve">
-    <value>Join Intermud-3</value>
-  </data>
   <data name="AdmListingsI3JoinHelp" xml:space="preserve">
-    <value>Lists the game on the network. Only the game's name and who is on are shared. No channels.</value>
-  </data>
-  <data name="AdmListingsI3Name" xml:space="preserve">
-    <value>Name on the network</value>
-  </data>
-  <data name="AdmListingsI3NameHelp" xml:space="preserve">
-    <value>The router keeps this name for this game for good once it joins. Choose it carefully.</value>
-  </data>
-  <data name="AdmListingsI3NameRegistered" xml:space="preserve">
-    <value>Registered with the router. A new name registers again and the old one stays taken.</value>
-  </data>
-  <data name="AdmListingsI3Router" xml:space="preserve">
-    <value>Router</value>
-  </data>
-  <data name="AdmListingsI3RouterHelp" xml:space="preserve">
-    <value>Name, address and port. *i4 also reaches mu*index. The other public router is *dalet 97.107.133.86 8787.</value>
-  </data>
-  <data name="AdmListingsI3JoinButton" xml:space="preserve">
-    <value>Join</value>
-  </data>
-  <data name="AdmListingsI3Save" xml:space="preserve">
-    <value>Save</value>
+    <value>Joining lists the game on the *i4 router under its name, for good. The router is told the name, telnet port, SharpMUSH version and MSSP CONTACT address, and other games can ask who is on. No channels.</value>
   </data>
   <data name="AdmListingsI3ConfirmTitle" xml:space="preserve">
     <value>Register this name?</value>
   </data>
   <data name="AdmListingsI3Confirm" xml:space="preserve">
-    <value>The router will keep "{0}" for this game for good. No other game can use it, and this game cannot give it back.</value>
+    <value>The router will keep "{0}" for this game for good. No other game can use it, this game cannot give it back, and the game stays on the network.</value>
   </data>
   <data name="AdmListingsI3ConfirmJoin" xml:space="preserve">
     <value>Register and join</value>
@@ -15225,7 +15195,16 @@
   <data name="AdmListingsI3Joining" xml:space="preserve">
     <value>Joining Intermud-3.</value>
   </data>
-  <data name="AdmListingsI3Left" xml:space="preserve">
-    <value>Intermud-3 settings saved.</value>
+  <data name="AdmListingsI3JoinAs" xml:space="preserve">
+    <value>Join as {0}</value>
+  </data>
+  <data name="AdmListingsI3DefaultName" xml:space="preserve">
+    <value>The game is still called "{0}", the name every new game starts with. Give it its own name before joining; the network keeps it for good.</value>
+  </data>
+  <data name="AdmListingsI3Renamed" xml:space="preserve">
+    <value>The game is now called "{0}". Joining again registers that name; "{1}" stays taken on the network.</value>
+  </data>
+  <data name="AdmListingsSetName" xml:space="preserve">
+    <value>Set the game's name</value>
   </data>
 </root>

@@ -5,6 +5,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SharpMUSH.Configuration.Mssp;
 using SharpMUSH.Configuration.Options;
+using SharpMUSH.Library;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.ExpandedObjectData;
@@ -15,8 +16,8 @@ using SharpMUSH.Library.Services.Interfaces;
 namespace SharpMUSH.Server.Services.Listings.Intermud;
 
 /// <summary>
-/// The game's place on Intermud-3: one TCP connection to a router, held open while the admin has
-/// joined. The game says who it is (<c>startup-req-3</c>), keeps the password the router issues, reads
+/// The game's place on Intermud-3: one TCP connection to <c>*i4</c>, held open once the admin has
+/// joined, under the game's <c>mud_name</c>. The game says who it is (<c>startup-req-3</c>), keeps the password the router issues, reads
 /// the mud list, and answers <c>who</c>. Nothing else: no channels, tells or finger.
 /// </summary>
 /// <remarks>
@@ -28,7 +29,7 @@ namespace SharpMUSH.Server.Services.Listings.Intermud;
 /// <para>
 /// <b>A refusal waits for the admin.</b> When the router answers the startup with an error (the name
 /// belongs to another password, usually) the service stops and shows the reason rather than knocking
-/// again; a change of settings tries again. A router that cannot be reached is retried, 30 seconds
+/// again; joining again tries once more. A router that cannot be reached is retried, 30 seconds
 /// first and doubling to an hour.
 /// </para>
 /// </remarks>
@@ -58,55 +59,72 @@ public sealed class IntermudService(
 	private string? _problem;
 	private IntermudListingData? _refusedFor;
 
-	/// <summary>The settings when nothing has been saved: off, under the game's name, through <c>*i4</c>.</summary>
+	/// <summary>
+	/// <c>mud_name</c> values a game starts with. A game still called one of these is not joined: the
+	/// router would keep that name for it for good.
+	/// </summary>
+	public static readonly IReadOnlyList<string> DefaultNames =
+		[SharpMUSHOptions.Default().Net.MudName, "PennMUSH Emulation by SharpMUSH"];
+
+	/// <summary>The router the game joins: <c>*i4</c>, which mu*index also reads.</summary>
+	public IntermudRouter Router { get; init; } = IntermudRouter.Default;
+
+	/// <summary>The settings when nothing has been saved: not joined.</summary>
 	public IntermudListingData Defaults() =>
-		new(false, options.CurrentValue.Net.MudName, IntermudRouter.Default.ToString(), 0);
+		new(false, GameName(), Router.ToString(), 0);
 
 	public async ValueTask<IntermudListingData> SettingsAsync() =>
 		await serverData.GetExpandedServerDataAsync<IntermudListingData>() ?? Defaults();
+
+	/// <summary>The game's <c>mud_name</c>, which is its name on the network.</summary>
+	public string GameName() => options.CurrentValue.Net.MudName.Trim();
+
+	public static bool IsDefaultName(string name) =>
+		DefaultNames.Any(defaultName => string.Equals(defaultName, name, StringComparison.OrdinalIgnoreCase));
 
 	public async ValueTask<IntermudStatus> StatusAsync()
 	{
 		var settings = await SettingsAsync();
 		var registered = await secrets.GetAsync(SecretDefinition.IntermudPassword.Name) is string;
+		var gameName = GameName();
 
 		lock (_gate)
 		{
 			return new IntermudStatus(settings.Enabled, settings.Enabled ? _state : IntermudConnectionState.Off,
-				settings.MudName, settings.Router, registered, _since, _lastMudlistAt,
-				_lastMudlistAt is null ? null : _muds.Count(mud => mud.Value), _whoAnswered, _problem);
+				settings.Enabled ? settings.MudName : gameName, gameName, IsDefaultName(gameName), registered, _since,
+				_lastMudlistAt, _lastMudlistAt is null ? null : _muds.Count(mud => mud.Value), _whoAnswered, _problem);
 		}
 	}
 
 	/// <summary>
-	/// Joins, leaves, or changes the name or router, and reconnects with the new settings. A new name is
-	/// a new registration, so the old name's password is cleared.
+	/// Joins the network under the game's <c>mud_name</c> through <c>*i4</c>, and stays joined. Joining
+	/// again after <c>mud_name</c> changed registers the new name; the old name's password is cleared and
+	/// the old name stays taken. A refused game tries again.
 	/// </summary>
-	public async ValueTask<Result<IntermudStatus>> ApplyAsync(IntermudSettingsRequest request)
+	public async ValueTask<Result<IntermudStatus>> JoinAsync()
 	{
+		var name = GameName();
+		if (IsDefaultName(name))
+		{
+			return new Error<string>($"The game is still called \"{name}\". Set mud_name to the game's own name before joining.");
+		}
+
+		if (name.Length > 64 || name.Any(char.IsControl))
+		{
+			return new Error<string>("Intermud-3 takes a mud_name of up to 64 printable characters.");
+		}
+
 		var current = await SettingsAsync();
-		var name = string.IsNullOrWhiteSpace(request.MudName) ? current.MudName : request.MudName.Trim();
-		if (name.Length is 0 or > 64 || name.Any(char.IsControl))
-		{
-			return new Error<string>("A mud name is 1 to 64 printable characters.");
-		}
-
-		var router = string.IsNullOrWhiteSpace(request.Router)
-			? IntermudRouter.Parse(current.Router) ?? IntermudRouter.Default
-			: IntermudRouter.Parse(request.Router);
-		if (router is null)
-		{
-			return new Error<string>("Write the router as its name, host and port, such as *i4 204.209.44.3 8080.");
-		}
-
-		if (!string.Equals(name, current.MudName, StringComparison.Ordinal))
+		var router = Router.ToString();
+		var sameRegistration = string.Equals(name, current.MudName, StringComparison.Ordinal)
+			&& string.Equals(router, current.Router, StringComparison.Ordinal);
+		if (!sameRegistration)
 		{
 			await secrets.ClearAsync(SecretDefinition.IntermudPassword.Name);
 		}
 
-		var next = new IntermudListingData(request.Enabled, name, router.ToString(),
-			string.Equals(name, current.MudName, StringComparison.Ordinal) ? current.MudlistId : 0);
-		await serverData.SetExpandedServerDataAsync(next);
+		await serverData.SetExpandedServerDataAsync(
+			new IntermudListingData(true, name, router, sameRegistration ? current.MudlistId : 0));
 
 		lock (_gate)
 		{
@@ -193,6 +211,7 @@ public sealed class IntermudService(
 		}
 		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
 		{
+			// Stopping, or the settings changed: the loop decides what comes next.
 		}
 		catch (Exception ex) when (ex is SocketException or IOException or InvalidDataException or OperationCanceledException)
 		{
@@ -241,7 +260,16 @@ public sealed class IntermudService(
 			switch (IntermudPackets.Parse(value))
 			{
 				case IntermudPacket.StartupReply reply:
-					await KeepPasswordAsync(reply.Password);
+					if (await KeepPasswordAsync(reply.Password) is Error<string> kept)
+					{
+						lock (_gate)
+						{
+							_problem = kept.Value;
+						}
+
+						return;
+					}
+
 					connected = true;
 					lock (_gate)
 					{
@@ -264,8 +292,14 @@ public sealed class IntermudService(
 						_lastMudlistAt = clock.GetUtcNow();
 					}
 
-					settings = settings with { MudlistId = list.Id };
-					await serverData.SetExpandedServerDataAsync(settings);
+					// Only the list's id, and only while the saved settings are still the ones this session
+					// connected with: an admin's change in the meantime is not overwritten.
+					if (await SettingsAsync() == settings)
+					{
+						settings = settings with { MudlistId = list.Id };
+						await serverData.SetExpandedServerDataAsync(settings);
+					}
+
 					break;
 
 				case IntermudPacket.WhoRequest request:
@@ -314,25 +348,39 @@ public sealed class IntermudService(
 			(int)current.Net.Port, $"SharpMUSH {Implementation.Generated.VersionInfo.SharpMUSHVersion}", "open", contact);
 	}
 
-	private async ValueTask KeepPasswordAsync(long password)
+	private async ValueTask<Result<long>> KeepPasswordAsync(long password)
 	{
+		if (password == 0)
+		{
+			return new Error<string>("The router accepted the game but sent no password.");
+		}
+
 		var text = password.ToString(CultureInfo.InvariantCulture);
 		if (await secrets.GetAsync(SecretDefinition.IntermudPassword.Name) is string stored && stored == text)
 		{
-			return;
+			return password;
 		}
 
-		await secrets.SetAsync(SecretDefinition.IntermudPassword.Name, text, new SecretAuthor("intermud", "Intermud-3 router"));
+		return await secrets.SetAsync(SecretDefinition.IntermudPassword.Name, text,
+				new SecretAuthor("intermud", "Intermud-3 router")) switch
+		{
+			Error<string> error => new Error<string>($"The router's password could not be kept: {error.Value}"),
+			_ => password
+		};
 	}
 
-	/// <summary>Who is on, as <c>WHO</c> shows it to someone at the login screen: hidden players left out.</summary>
+	/// <summary>
+	/// Who is on, as <c>WHO</c> shows it to someone at the login screen: connections not yet logged in,
+	/// hidden connections and DARK players left out.
+	/// </summary>
 	private async ValueTask<List<(string Name, long IdleSeconds)>> PlayersAsync()
 	{
 		var players = new List<(string Name, long IdleSeconds)>();
 		await foreach (var connection in connections.GetAll())
 		{
-			if (connection.IsHidden || connection.Ref is not { } reference
-					|| await mediator.Send(new GetObjectNodeQuery(reference)) is not AnySharpObject player)
+			if (!connection.IsPresent || connection.IsHidden || connection.Ref is not { } reference
+					|| await mediator.Send(new GetObjectNodeQuery(reference)) is not AnySharpObject player
+					|| await player.HasFlag("DARK"))
 			{
 				continue;
 			}
@@ -360,6 +408,7 @@ public sealed class IntermudService(
 		}
 		catch (OperationCanceledException)
 		{
+			// Woken early by a change of settings or by shutdown.
 		}
 	}
 }

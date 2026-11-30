@@ -20,6 +20,9 @@ public static class MudMode
 	/// <summary>The largest packet read; the router's mud list runs to about 64 KiB.</summary>
 	public const int MaxPacketBytes = 4 * 1024 * 1024;
 
+	/// <summary>The deepest nesting read; Intermud-3 packets nest three or four levels.</summary>
+	public const int MaxDepth = 32;
+
 	/// <summary>One value as the bytes written on the socket, length prefix included.</summary>
 	public static byte[] Frame(object? value)
 	{
@@ -164,6 +167,7 @@ public static class MudMode
 	private sealed class Reader(string text)
 	{
 		private int _at;
+		private int _depth;
 
 		public bool AtEnd => _at >= text.Length;
 
@@ -228,8 +232,17 @@ public static class MudMode
 			return builder.ToString();
 		}
 
+		private void Enter()
+		{
+			if (++_depth > MaxDepth)
+			{
+				throw new FormatException("Nested too deeply.");
+			}
+		}
+
 		private List<object?> Array()
 		{
+			Enter();
 			_at += 2;
 			var items = new List<object?>();
 			while (true)
@@ -238,6 +251,7 @@ public static class MudMode
 				if (Peek(0) == '}' && Peek(1) == ')')
 				{
 					_at += 2;
+					_depth--;
 					return items;
 				}
 
@@ -256,6 +270,7 @@ public static class MudMode
 
 		private Dictionary<object, object?> Mapping()
 		{
+			Enter();
 			_at += 2;
 			var map = new Dictionary<object, object?>();
 			while (true)
@@ -264,6 +279,7 @@ public static class MudMode
 				if (Peek(0) == ']' && Peek(1) == ')')
 				{
 					_at += 2;
+					_depth--;
 					return map;
 				}
 

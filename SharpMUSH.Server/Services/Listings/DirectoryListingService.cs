@@ -87,17 +87,20 @@ public sealed class DirectoryListingService(
 	/// <summary>Sets or clears <c>MUINDEX OPT-OUT 1</c> in MSSP. mu*index honours it within one crawl.</summary>
 	public async ValueTask<MuIndexListingStatus> SetOptOutAsync(bool optedOut)
 	{
-		var settings = MsspCatalog.Normalize(options.CurrentValue.Mssp.Variables, out _);
-		if (optedOut)
+		await config.UpdateAsync(current =>
 		{
-			settings[OptOutVariable] = ["1"];
-		}
-		else
-		{
-			settings.Remove(OptOutVariable);
-		}
+			var settings = MsspCatalog.Normalize(current.Mssp.Variables, out _);
+			if (optedOut)
+			{
+				settings[OptOutVariable] = ["1"];
+			}
+			else
+			{
+				settings.Remove(OptOutVariable);
+			}
 
-		await config.UpdateAsync(current => current with { Mssp = new MsspOptions(settings) });
+			return current with { Mssp = new MsspOptions(settings) };
+		});
 		return await MuIndexStatusAsync();
 	}
 
@@ -105,7 +108,7 @@ public sealed class DirectoryListingService(
 	{
 		var stored = await serverData.GetExpandedServerDataAsync<MuIndexListingData>();
 		var status = stored?.Status ?? new MuIndexListingStatus(MuIndexListingState.NotSubmitted, null, null, null,
-			null, null, false, null, [], null, null, false);
+			null, null, false, null, null, null, false);
 		return status with { OptedOut = OptedOut() };
 	}
 
@@ -141,7 +144,7 @@ public sealed class DirectoryListingService(
 
 		var measurements = await muIndex.MeasurementsAsync(game.ApiUrl, cancellationToken);
 		var status = new MuIndexListingStatus(state, address, game.Name,
-			Absolute(game.Url), Absolute(game.ClaimUrl), null, false, null, [], now, null, OptedOut());
+			Absolute(game.Url), Absolute(game.ClaimUrl), null, false, null, now, null, OptedOut());
 
 		return await SaveAsync(measurements switch
 		{
@@ -149,8 +152,7 @@ public sealed class DirectoryListingService(
 			{
 				PlayersNow = found.PlayersNow,
 				PlayersMeasured = found.PlayersMeasured,
-				LastReachableAt = found.LastReachableAt,
-				Disagreements = found.Disagreements
+				LastReachableAt = found.LastReachableAt
 			},
 			Error<string> error => status with { Problem = error.Value }
 		}, game.ApiUrl);
@@ -159,7 +161,7 @@ public sealed class DirectoryListingService(
 	private static MuIndexListingStatus Unlisted(MuIndexListingStatus last, string address, string result, DateTimeOffset now)
 	{
 		var unlisted = new MuIndexListingStatus(MuIndexListingState.NotSubmitted, address, null, null, null, null,
-			false, null, [], now, null, last.OptedOut);
+			false, null, now, null, last.OptedOut);
 
 		return result switch
 		{
