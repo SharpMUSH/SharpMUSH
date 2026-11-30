@@ -9,6 +9,10 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+[Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.2...HEAD
+
+## [1.1.2] - 2026-11-30
+
 ### Changed
 
 - The engine version is 1.1.2. The bundled packages that name a staff level with `privilege:` require a server newer than 1.1.1 (`requires_server: ">1.1.1"`), since 1.1.1 installs them without the level's role.
@@ -143,7 +147,7 @@ Two version numbers matter:
 - Play's focus mode takes the shell's rail, header and side zones away again, and on a phone Play's card header is the one bar again, on `/play` and in the client (`/client`).
 - In the client (`/client`), a character theme whose background drifts (Jovian) stays inside the play area, so the page no longer scrolls sideways and down when that character is in front.
 
-[Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.1...HEAD
+[1.1.2]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.1...v1.1.2
 
 ## [1.1.1] - 2026-11-23
 
