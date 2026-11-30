@@ -23,6 +23,7 @@ Two version numbers matter:
 
 ### Fixed
 
+- The wiki category decoder's allocation tests no longer fail now and then in CI: each measures several decodes and keeps the least, since the runtime sometimes charges a thread an extra 8 KB block while other threads allocate.
 - A PUPPET relays what the server tells it, such as command output, `Huh?` and refusals, to its owner as `Name> ...`, as PennMUSH does, unless the two share a room and the puppet is not VERBOSE. A whisper to a puppet always reaches its owner, even in the same room.
 
 ### Added
