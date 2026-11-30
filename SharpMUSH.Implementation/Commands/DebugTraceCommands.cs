@@ -68,7 +68,13 @@ public partial class Commands
 			return new CallState(admission.Error);
 		}
 
-		_ = ReportEndAsync(trace);
+		// The report outlives this queue entry, so it must not carry the entry's flow: its execution budget is
+		// cancelled once the entry ends, and would cancel the report with it.
+		using (ExecutionContext.SuppressFlow())
+		{
+			_ = Task.Run(() => ReportEndAsync(trace));
+		}
+
 		return CallState.Empty;
 	}
 
