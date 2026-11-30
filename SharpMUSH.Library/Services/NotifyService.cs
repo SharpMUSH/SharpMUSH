@@ -26,8 +26,17 @@ public class NotifyService(
 	IHttpOutputCapture? httpOutputCapture = null,
 	IOptionsWrapper<SharpMUSHOptions>? configuration = null,
 	ICommandOutputCapture? commandOutputCapture = null,
-	IPipeOutputCapture? pipeOutputCapture = null) : INotifyService, IContextualNotifyService, IOrderedHandlePublisher
+	IPipeOutputCapture? pipeOutputCapture = null,
+	IPuppetRelay? puppetRelay = null) : INotifyService, IContextualNotifyService, IOrderedHandlePublisher
 {
+	public NotifyService(IMessageBus publishEndpoint, IConnectionService connections, ILocalizationService localizationService,
+		IRealityPolicy reality, IListenerRoutingService? listenerRoutingService, IMediator? mediator,
+		IHttpOutputCapture? httpOutputCapture, IOptionsWrapper<SharpMUSHOptions>? configuration,
+		ICommandOutputCapture? commandOutputCapture, IPipeOutputCapture? pipeOutputCapture)
+		: this(publishEndpoint, connections, localizationService, reality, listenerRoutingService, mediator, httpOutputCapture,
+			configuration, commandOutputCapture, pipeOutputCapture, null)
+	{ }
+
 	/// <summary>Connection metadata naming a socket owner that takes prompts in order with output ("1").</summary>
 	public const string OrderedPromptsMetadata = ConnectionEstablishedMessage.OrderedPromptsMetadata;
 
@@ -346,6 +355,18 @@ public class NotifyService(
 				// which is why this is swallowed at all. A cancellation is not that: it means the caller
 				// is gone, and reading it as "routing failed, carry on delivering" hides a shutdown or an
 				// abandoned request behind a message nobody is waiting for.
+			}
+		}
+
+		if (puppetRelay is not null)
+		{
+			try
+			{
+				await puppetRelay.RelayAsync(context ?? new NotificationContext(who, null, []), what, sender, type, Lane);
+			}
+			catch (Exception ex) when (ex is not OperationCanceledException)
+			{
+				// As for a listener: a relay that fails must not stop the message reaching its addressee.
 			}
 		}
 

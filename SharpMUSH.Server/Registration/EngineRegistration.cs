@@ -90,6 +90,7 @@ internal static class EngineRegistration
 		});
 
 		services.AddSingleton<ILocalizationService, LocalizationService>();
+		services.AddSingleton<IPuppetRelay, PuppetRelay>();
 		services.AddSingleton<INotifyService, NotifyService>();
 		services.AddSingleton<ILocateService, LocateService>();
 		services.AddSingleton<IMoveService, MoveService>();

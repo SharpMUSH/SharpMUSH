@@ -20,25 +20,29 @@ using SharpMUSH.Configuration.Options;
 namespace SharpMUSH.Library.Services;
 
 /// <summary>
-/// Service for routing notifications to listening objects.
-/// Handles @listen attributes, ^-listen patterns, and puppet relaying.
+/// Service for routing notifications to listening objects: @listen attributes, ^-listen patterns and
+/// @forwardlist. A puppet's relay is delivery, not listening (<see cref="IPuppetRelay"/>).
 /// </summary>
 public class ListenerRoutingService(
 	IMediator mediator,
 	IListenPatternMatcher patternMatcher,
 	IPermissionService permissionService,
 	ILockService lockService,
-	IConnectionService connectionService,
 	IServiceProvider serviceProvider,
-	IMessageBus publishEndpoint,
-	IRealityPolicy reality,
 	Lazy<INotifyService> notifier) : IListenerRoutingService
 {
 	public ListenerRoutingService(IMediator mediator, IListenPatternMatcher patternMatcher,
 		IPermissionService permissionService, ILockService lockService, IConnectionService connectionService,
+		IServiceProvider serviceProvider, IMessageBus publishEndpoint, IRealityPolicy reality,
+		Lazy<INotifyService> notifier)
+		: this(mediator, patternMatcher, permissionService, lockService, serviceProvider, notifier)
+	{ }
+
+	public ListenerRoutingService(IMediator mediator, IListenPatternMatcher patternMatcher,
+		IPermissionService permissionService, ILockService lockService, IConnectionService connectionService,
 		IServiceProvider serviceProvider, IMessageBus publishEndpoint, IRealityPolicy reality)
-		: this(mediator, patternMatcher, permissionService, lockService, connectionService, serviceProvider,
-			publishEndpoint, reality, new Lazy<INotifyService>(() => serviceProvider.GetRequiredService<INotifyService>()))
+		: this(mediator, patternMatcher, permissionService, lockService, serviceProvider,
+			new Lazy<INotifyService>(() => serviceProvider.GetRequiredService<INotifyService>()))
 	{ }
 
 	private IAttributeService? _attributeService;
@@ -120,11 +124,6 @@ public class ListenerRoutingService(
 			flags = await listener.ReadFlagsAsync();
 			await ProcessListenPatternsAsync(listener, flags, matchingText, actualSender);
 		}
-
-		if (context.Relay != NotificationRelay.NoRelay || context.PuppetOk || IsPrivate(type))
-			await ProcessPuppetRelayAsync(listener, flags ?? await listener.ReadFlagsAsync(), matchingText, actualSender, type);
-
-		await ProcessTraceRelayAsync(listener, flags ?? await listener.ReadFlagsAsync(), matchingText);
 
 		// notify.c:1549-1554: inside the same listening branch as @listen, an AUDIBLE object passes on
 		// what it heard to its @forwardlist.
@@ -342,97 +341,6 @@ public class ListenerRoutingService(
 				Action = match.Attribute.Value.Substring(prefix.Length),
 				Dialect = SoftcodeDialects.Of(match.Attribute)
 			}, ExecutionBudget.CurrentToken);
-		}
-	}
-
-	/// <summary>
-	/// <c>dbg/puppet</c>: what an object the trace's watcher controls hears while the traced work runs goes to the
-	/// watcher, as "Name> " and the line, the way a puppet's does. A PUPPET the watcher owns relays it already.
-	/// </summary>
-	private async ValueTask ProcessTraceRelayAsync(AnySharpObject listener, ObjectFlagSet flags, MString heard)
-	{
-		if (DebugTrace.Current is not { Puppet: true, Active: true } trace || listener.IsPlayer || trace.IsWatcher(listener)
-			|| !await trace.ShowsAsync(permissionService, listener))
-			return;
-		if (flags.Has("PUPPET")
-			&& trace.IsWatcher(await listener.Object().Owner.WithCancellation(ExecutionBudget.CurrentToken)))
-			return;
-		await notifier.Value.Notify(trace.Watcher, MString.Concat(MString.Plain($"{listener.Object().Name}> "), heard), listener);
-	}
-
-	private async ValueTask ProcessPuppetRelayAsync(
-		AnySharpObject puppet,
-		ObjectFlagSet flags,
-		SharpMessage message,
-		AnySharpObject speaker,
-		NotificationType type)
-	{
-		if (!flags.Has("PUPPET"))
-			return;
-
-		var owner = await puppet.Object().Owner.WithCancellation(ExecutionBudget.CurrentToken);
-		if (owner is null) return;
-		if (!await reality.CanPerceiveAsync(owner.Object.DBRef, speaker.Object().DBRef, ExecutionBudget.CurrentToken)
-			|| !await reality.CanPerceiveAsync(owner.Object.DBRef, puppet.Object().DBRef, ExecutionBudget.CurrentToken)) return;
-
-		// Snapshot immutable binding values before the remaining awaited relay reads. Metadata is
-		// mutable, so retaining ConnectionData itself would not retain its original session.
-		var bindings = await connectionService.Get(owner.Object.DBRef)
-			.Select(connection => (connection.Handle, connection.Ref,
-				Session: connection.Metadata.GetValueOrDefault("SessionId")))
-			.ToArrayAsync(ExecutionBudget.CurrentToken);
-		if (bindings.Length == 0) return;
-
-		// Check if puppet and owner are in same location (unless VERBOSE)
-		if (!flags.Has("VERBOSE") && !IsPrivate(type))
-		{
-			var puppetLocation = await LocateService.FriendlyWhereIs(puppet, ExecutionBudget.CurrentToken);
-			var ownerLocation = await owner.Location.WithCancellation(ExecutionBudget.CurrentToken);
-
-			if (puppetLocation.Object().DBRef == ownerLocation.Object().DBRef)
-				return;
-		}
-
-		// Always "Name> " (notify.c:1405-1420). @prefix belongs to AUDIBLE propagation only
-		// (make_prefix_str, notify.c:604-625), never to a puppet's relay.
-		var prefix = $"{puppet.Object().Name}> ";
-
-		// The relay stays an MString all the way to the ConnectionServer, which owns the wire format
-		// — the same contract NotifyService publishes under. This used to render ANSI here and push
-		// the bytes out as a TelnetOutputMessage, which skipped MarkupOutputRenderer entirely: on a
-		// Pueblo or MXP connection the relayed text arrived neither entity-encoded nor line-mode
-		// prefixed, so a '<' or '&' in what the puppet heard reached the client's parser raw. An
-		// unprefixed line sits in MXP's default open mode, where <b>, <color> and <font> are honoured
-		// — which made a puppet a route for one player's text to format another player's screen.
-		var heard = message switch
-		{
-			MString markupString => markupString,
-			string str => MarkupText.Plain(str)
-		};
-		// A puppet hears what a listener hears: wsjson()'s <default>, never its JSON. A line that was only
-		// JSON is nothing to relay.
-		var body = WebSocketData.ForTerminal(heard);
-		if (body.Length == 0 && heard.Length > 0) return;
-		var header = body.Length == 0 ? MarkupText.Empty : await NameFormatter.HeaderAsync(owner, speaker, type,
-			serviceProvider.GetService<IOptionsWrapper<SharpMUSHOptions>>()?.CurrentValue.Command.FullInvisibility ?? false, puppet);
-		var relayed = MarkupText.Concat([MarkupText.Plain(prefix), header, body]);
-
-		var serialized = MarkupTextSerializer.Serialize(relayed);
-		foreach (var binding in bindings)
-		{
-			var current = connectionService.Get(binding.Handle);
-			if (current is null || current.State != IConnectionService.ConnectionState.LoggedIn
-				|| !Nullable.Equals(binding.Ref, owner.Object.DBRef)
-				|| !Nullable.Equals(current.Ref, binding.Ref)
-				|| !string.Equals(binding.Session, current.Metadata.GetValueOrDefault("SessionId"), StringComparison.Ordinal))
-				continue;
-			var output = new MarkupOutputMessage(binding.Handle, serialized) { SessionId = binding.Session };
-			// Relayed text takes its place among the notifier's other output to this handle. Looked up
-			// rather than forced, since the published constructors allow a provider with no notifier.
-			if (serviceProvider.GetService<INotifyService>() is IOrderedHandlePublisher ordered)
-				await ordered.Lane.PublishAsync(binding.Handle, binding.Session, token => publishEndpoint.HandlePublish(output, token), ExecutionBudget.CurrentToken);
-			else
-				await publishEndpoint.HandlePublish(output, ExecutionBudget.CurrentToken);
 		}
 	}
 

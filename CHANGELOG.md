@@ -14,6 +14,10 @@ Two version numbers matter:
 - `help puppets` shows how to send what an object hears to other players with AUDIBLE, `@forwardlist` and `@prefix`.
 - `@forwardlist`, `@debugforwardlist` and `@mailforwardlist` accept `me`, `here` and names as well as dbrefs, and store the objid each one finds (`help compatibility commands`).
 
+### Fixed
+
+- A PUPPET relays what the server tells it, such as command output, `Huh?` and refusals, to its owner as `Name> ...`, as PennMUSH does, unless the two share a room and the puppet is not VERBOSE. A whisper to a puppet always reaches its owner, even in the same room.
+
 ### Added
 
 - `dbg[/verbose][/puppet] <command>` runs a command and shows the player the DEBUG output of every object they control that it reaches, through `@dolist`, `@wait`, `@trigger` and `$`-commands, with no flag set; `/verbose` adds each command they run, `/puppet` what they hear. The trace ends when nothing it queued is left, after 5 minutes, or at `dbg/stop`, and its output goes only to the connection that typed it (`help dbg`). Staff who manage packages can run it from the portal with **Capture debug output** on an installed package, which runs it on the background terminal and shows the output to copy (`help debug`).
