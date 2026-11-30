@@ -50,7 +50,7 @@ internal sealed class EvaluationDiagnostics(EvaluationServices services)
 	/// <param name="executor">The executor object</param>
 	/// <param name="message">The message to send</param>
 	/// <param name="flag">The flag that asks for this output: DEBUG (or the attribute's debug override), or VERBOSE.</param>
-	public async ValueTask SendDebugOrVerboseOutput(IMUSHCodeParser parser, AnySharpObject executor, string message,
+	public async ValueTask SendDebugOrVerboseOutput(IMUSHCodeParser parser, AnySharpObject executor, MString message,
 		string flag = "DEBUG")
 	{
 		if (EvaluationRestrictions.Current is not null || parser.CurrentState.Restrictions is not null)
@@ -62,10 +62,10 @@ internal sealed class EvaluationDiagnostics(EvaluationServices services)
 			: await executor.HasFlag(flag);
 		// The watcher of a dbg trace hears the line once, even when they own the object as well.
 		if (trace is not null && !(ownOutput && trace.IsWatcher(owner)))
-			await services.NotifyService.Notify(trace.Watcher, MarkupText.Plain(message), executor);
+			await services.NotifyService.Notify(trace.Watcher, message, executor);
 		if (!ownOutput)
 			return;
-		await services.NotifyService.Notify(owner, MarkupText.Plain(message), executor);
+		await services.NotifyService.Notify(owner, message, executor);
 
 		var debugForwardAttr = await services.AttributeService.GetAttributeAsync(
 			executor, executor, "DEBUGFORWARDLIST",
@@ -90,7 +90,7 @@ internal sealed class EvaluationDiagnostics(EvaluationServices services)
 				LocateFlags.AbsoluteMatch | LocateFlags.MatchForPage);
 			if (locateResult is AnySharpObject forwardTarget)
 			{
-				await services.NotifyService.Notify(forwardTarget, MarkupText.Plain(message), executor);
+				await services.NotifyService.Notify(forwardTarget, message, executor);
 			}
 		}
 	}
@@ -113,6 +113,7 @@ internal sealed class EvaluationDiagnostics(EvaluationServices services)
 	/// <see cref="IMUSHCodeParser.ForTrackedEvaluation"/> for the evaluation itself.
 	/// </param>
 	public static async ValueTask EmitSubstitutionOnlyDebugTraceAsync(
+		IMUSHCodeParser parser,
 		IMediator mediator,
 		INotifyService notifyService,
 		ParserState callerState,
@@ -147,7 +148,7 @@ internal sealed class EvaluationDiagnostics(EvaluationServices services)
 			return;
 		}
 
-		var line = MarkupText.Plain($"#{executorObj.Object().DBRef.Number}! {rawText} => {evaluatedText}");
+		var line = DebugTraceText.Returned(parser, executorObj.Object().DBRef.Number, string.Empty, rawText, evaluatedText);
 		var owner = await executorObj.Object().Owner.WithCancellation(ExecutionBudget.CurrentToken);
 		if (trace is not null && !(ownDebug && trace.IsWatcher(owner)))
 		{

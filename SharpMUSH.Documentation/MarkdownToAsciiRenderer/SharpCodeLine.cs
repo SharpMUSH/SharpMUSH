@@ -56,11 +56,32 @@ public sealed record SharpCodeLine(
 				reader.Expression(0, code.Length);
 				break;
 		}
-		return new SharpCodeLine(prompt, code, tokens
+		return Line(prompt, code, tokens, brackets);
+	}
+
+	/// <summary><paramref name="code"/> read as a function expression, as DEBUG traces one.</summary>
+	public static SharpCodeLine ParseExpression(IMUSHCodeParser parser, string code)
+	{
+		var tokens = new List<SemanticToken>();
+		var brackets = new List<SoftcodeDelimiter>();
+		new Reader(parser, code, tokens, brackets).Expression(0, code.Length);
+		return Line(string.Empty, code, tokens, brackets);
+	}
+
+	/// <summary><paramref name="code"/> read as one command as typed, as VERBOSE traces one.</summary>
+	public static SharpCodeLine ParseCommand(IMUSHCodeParser parser, string code)
+	{
+		var tokens = new List<SemanticToken>();
+		var brackets = new List<SoftcodeDelimiter>();
+		new Reader(parser, code, tokens, brackets).Command(0, code.Length);
+		return Line(string.Empty, code, tokens, brackets);
+	}
+
+	private static SharpCodeLine Line(string prompt, string code, List<SemanticToken> tokens, List<SoftcodeDelimiter> brackets) =>
+		new(prompt, code, tokens
 			.OrderBy(t => t.Range.Start.Line)
 			.ThenBy(t => t.Range.Start.Character)
 			.ToList(), brackets.OrderBy(b => b.Offset).ToList());
-	}
 
 	/// <summary>Reads the parts of one line, adding each part's tokens at its place in the line.</summary>
 	private sealed class Reader(IMUSHCodeParser parser, string code, List<SemanticToken> tokens, List<SoftcodeDelimiter> brackets)
