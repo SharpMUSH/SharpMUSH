@@ -17,6 +17,7 @@ services:
       SHARPMUSH_UPDATE_AGENT_TOKEN: ${SHARPMUSH_UPDATE_AGENT_TOKEN:?Set a random token of at least 32 characters}
   update-agent:
     image: sharpmush-update-agent:local
+    pull_policy: build
     build:
       context: ./update-agent
     container_name: sharpmush-update-agent

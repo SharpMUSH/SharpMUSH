@@ -200,6 +200,7 @@ services:
   # Built here from update-agent/; watchtower leaves it alone (no label).
   update-agent:
     image: sharpmush-update-agent:local
+    pull_policy: build
     build: ./update-agent
     container_name: sharpmush-update-agent
     environment:

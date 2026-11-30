@@ -9,6 +9,10 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Fixed
+
+- A plain `docker compose pull` no longer tries to fetch the update agent from Docker Hub, where it does not exist. Both Compose files that run it set `pull_policy: build`, so Compose always builds it locally.
+
 [Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.2...HEAD
 
 ## [1.1.2] - 2026-11-30
