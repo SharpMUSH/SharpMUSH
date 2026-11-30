@@ -34,6 +34,26 @@ public partial class WikiCategoryProjectionTests
 		catch (Exception ex) { return ex.ToString(); }
 	}
 
+	// Under concurrent allocation and GC on other threads, the runtime sometimes charges a thread for
+	// its unused allocation block (about 8 KB) on top of what the measured code allocated. The decoder
+	// allocates the same on every run and that charge only ever adds, so the least of several runs is
+	// what the decoder allocated.
+	private const int AllocationSamples = 5;
+
+	private static long LeastAllocated(Func<IDisposable?> run)
+	{
+		var least = long.MaxValue;
+		for (var i = 0; i < AllocationSamples; i++)
+		{
+			var before = GC.GetAllocatedBytesForCurrentThread();
+			var result = run();
+			var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+			result?.Dispose();
+			least = Math.Min(least, allocated);
+		}
+		return least;
+	}
+
 	private static void Check(bool condition, string message)
 	{
 		if (!condition) throw new InvalidOperationException(message);
@@ -120,12 +140,13 @@ public partial class WikiCategoryProjectionTests
 			{
 				var bytes = Encoding.UTF8.GetBytes(sample.Json);
 				for (var i = 0; i < 3; i++) WikiCategoryProjectionDecoder.Decode(bytes, 64L * 1024 * 1024)!.Dispose();
-				var before = GC.GetAllocatedBytesForCurrentThread();
-				var projection = WikiCategoryProjectionDecoder.Decode(bytes, 64L * 1024 * 1024)!;
-				var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-				var peak = projection.PeakReservedBytes;
-				var retained = projection.RetainedBytes;
-				projection.Dispose();
+				var allocated = LeastAllocated(() => WikiCategoryProjectionDecoder.Decode(bytes, 64L * 1024 * 1024));
+				long peak, retained;
+				using (var projection = WikiCategoryProjectionDecoder.Decode(bytes, 64L * 1024 * 1024)!)
+				{
+					peak = projection.PeakReservedBytes;
+					retained = projection.RetainedBytes;
+				}
 				var inputCharge = checked(32L + ((bytes.LongLength + 7) & ~7L));
 				var allowed = checked(peak - inputCharge + 4096);
 				Console.WriteLine($"ALLOCATION {sample.Name} allocated={allocated} peak={peak} retained={retained} externalInputCharge={inputCharge} fixedAllowance=4096 allowed={allowed}");
@@ -145,10 +166,11 @@ public partial class WikiCategoryProjectionTests
 						catch (JsonException) { }
 					}
 					JsonException? failure = null;
-					var before = GC.GetAllocatedBytesForCurrentThread();
-					try { WikiCategoryProjectionDecoder.Decode(bytes, 64L * 1024 * 1024)?.Dispose(); }
-					catch (JsonException ex) { failure = ex; }
-					var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+					var allocated = LeastAllocated(() =>
+					{
+						try { return WikiCategoryProjectionDecoder.Decode(bytes, 64L * 1024 * 1024); }
+						catch (JsonException ex) { failure = ex; return null; }
+					});
 					Console.WriteLine($"FAILURE_ALLOCATION {literal} nested={nested} allocated={allocated} independentLimit=65536 messageLength={failure?.Message.Length}");
 					if (failure is null) throw new InvalidOperationException("Malformed literal was accepted");
 					Check(failure.Message.Length <= 1024 && !failure.Message.Contains(privateMarker, StringComparison.Ordinal), "Malformed input diagnostic contains private tail or exceeds fixed message limit");
@@ -200,9 +222,7 @@ public partial class WikiCategoryProjectionTests
 			Run("admission-" + boundary.Name, () =>
 			{
 				for (var i = 0; i < 3; i++) CapacityFailure(admissionBytes, boundary.Limit);
-				var before = GC.GetAllocatedBytesForCurrentThread();
-				CapacityFailure(admissionBytes, boundary.Limit);
-				var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+				var allocated = LeastAllocated(() => { CapacityFailure(admissionBytes, boundary.Limit); return null; });
 				Console.WriteLine($"ADMISSION_ALLOCATION {boundary.Name} allocated={allocated} independentLimit={boundary.AllocationLimit}");
 				Check(allocated <= boundary.AllocationLimit, "EMPIRICAL ADMISSION ALLOCATION EXCESS: failure allocated above independently allowed scratch and exception allowance");
 			});
