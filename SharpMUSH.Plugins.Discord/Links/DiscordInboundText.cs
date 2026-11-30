@@ -21,7 +21,7 @@ public sealed record DiscordMentionNames(
 
 /// <summary>
 /// How a Discord message reads in the game: its Markdown as markup, its mentions as names, and its custom emoji as
-/// <c>:name:</c>. Nothing in it is evaluated; it arrives as typed text does.
+/// their pictures, standing in <c>:name:</c> for a client that shows none. Nothing in it is evaluated; it arrives as typed text does.
 /// </summary>
 /// <remarks>
 /// Bold, italic, underline and strikethrough become the game's styles; masked links become links. Code keeps its
@@ -77,6 +77,12 @@ public static partial class DiscordInboundText
 				Add(MarkupText.Plain(code));
 				i = afterCode;
 			}
+			else if (c == '<' && CustomEmoji().Match(text, i) is { Success: true } emoji
+				&& ulong.TryParse(emoji.Groups["id"].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out var emojiId))
+			{
+				Add(DiscordPictures.Emoji(emoji.Groups["name"].Value, emojiId, emoji.Groups["animated"].Success));
+				i += emoji.Length;
+			}
 			else if (c == '<' && Entity(text, i, names) is (var entity, var afterEntity))
 			{
 				plain.Append(entity);
@@ -129,7 +135,7 @@ public static partial class DiscordInboundText
 		return end > at + ticks.Length ? (text[(at + ticks.Length)..end], end + ticks.Length) : null;
 	}
 
-	/// <summary>A mention, custom emoji, timestamp, slash command or bracketed address, as the game reads it.</summary>
+	/// <summary>A mention, timestamp, slash command or bracketed address, as the game reads it.</summary>
 	private static (string Text, int After)? Entity(string text, int at, DiscordMentionNames names)
 	{
 		var match = Entities().Match(text, at);
@@ -144,7 +150,6 @@ public static partial class DiscordInboundText
 			_ when groups["user"].Success => "@" + Name(names.Users, groups["user"].Value, "unknown-user"),
 			_ when groups["role"].Success => "@" + Name(names.Roles, groups["role"].Value, "deleted-role"),
 			_ when groups["channel"].Success => "#" + Name(names.Channels, groups["channel"].Value, "unknown-channel"),
-			_ when groups["emoji"].Success => $":{groups["emoji"].Value}:",
 			_ when groups["command"].Success => "/" + groups["command"].Value,
 			_ when groups["time"].Success => Time(groups["time"].Value),
 			_ => groups["url"].Value,
@@ -221,8 +226,11 @@ public static partial class DiscordInboundText
 		return null;
 	}
 
-	[GeneratedRegex(@"\G<(?:@!?(?<user>\d+)|@&(?<role>\d+)|#(?<channel>\d+)|a?:(?<emoji>\w+):\d+|/(?<command>[\w -]+):\d+|t:(?<time>-?\d+)(?::[tTdDfFR])?|(?<url>https?://[^\s>]+))>")]
+	[GeneratedRegex(@"\G<(?:@!?(?<user>\d+)|@&(?<role>\d+)|#(?<channel>\d+)|/(?<command>[\w -]+):\d+|t:(?<time>-?\d+)(?::[tTdDfFR])?|(?<url>https?://[^\s>]+))>")]
 	private static partial Regex Entities();
+
+	[GeneratedRegex(@"\G<(?<animated>a)?:(?<name>\w+):(?<id>\d+)>")]
+	private static partial Regex CustomEmoji();
 
 	[GeneratedRegex(@"\G\[(?<text>[^\]\n]+)\]\(<?(?<url>https?://[^\s)>]+)>?\)")]
 	private static partial Regex MaskedLink();

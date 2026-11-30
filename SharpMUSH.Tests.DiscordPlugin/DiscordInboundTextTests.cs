@@ -69,4 +69,13 @@ public class DiscordInboundTextTests
 	{
 		await Assert.That(Parse(content).ToPlainText()).IsEqualTo(plain);
 	}
+
+	[Test]
+	public async Task CustomEmoji_ArePictures_StandingInTheirNames()
+	{
+		var html = Parse("nice <:blobwave:123> <a:party:456>").Render(MarkupFormat.Html);
+
+		await Assert.That(html).Contains("src=\"https://cdn.discordapp.com/emojis/123.png\" alt=\":blobwave:\" width=\"22\"");
+		await Assert.That(html).Contains("src=\"https://cdn.discordapp.com/emojis/456.gif\" alt=\":party:\"");
+	}
 }

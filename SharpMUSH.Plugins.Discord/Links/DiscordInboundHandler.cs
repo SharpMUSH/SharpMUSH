@@ -54,13 +54,15 @@ public sealed class DiscordInboundHandler(DiscordInbound inbound, ILogger<Discor
 			DisplayName(posted.Author),
 			posted.Author.IsBot || posted.Author.IsWebhook,
 			posted.Content,
-			[.. posted.Attachments.Select(attachment => new DiscordAttachment(attachment.Filename, attachment.Url))],
+			[.. posted.Attachments.Select(attachment => new DiscordAttachment(attachment.Filename, attachment.Url, attachment.ContentType))],
 			replied is null ? null : DisplayName(replied.Author),
 			replied?.Author.Id,
 			posted.MentionedUsers.DistinctBy(user => user.Id).ToDictionary(user => user.Id, user => DisplayName(user)),
 			posted.MentionedChannels.DistinctBy(mentioned => mentioned.Id).ToDictionary(mentioned => mentioned.Id, mentioned => mentioned.Name),
 			posted.MentionedRoles.DistinctBy(role => role.Id).ToDictionary(role => role.Id, role => role.Name),
-			posted.Author.GetDisplayAvatarUrl());
+			posted.Author.GetDisplayAvatarUrl(),
+			[.. posted.Stickers.Select(sticker => new DiscordSticker(sticker.Name,
+				sticker.Format is StickerFormatType.Lottie ? null : CDN.GetStickerUrl(sticker.Id, sticker.Format)))]);
 	}
 
 	/// <summary>The name Discord shows for the user in the server: nickname, then display name, then username.</summary>

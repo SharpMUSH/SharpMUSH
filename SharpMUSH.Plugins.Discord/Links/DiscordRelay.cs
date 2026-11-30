@@ -143,7 +143,8 @@ public sealed class DiscordRelay(
 	/// <summary>
 	/// Hands a line on a linked channel's feed to that channel's sender, unless it was meant for only some members:
 	/// named with <c>@feed/send/to</c>, or marked by its system (a channel's <c>seeall</c> line). A line that came in
-	/// from this channel replaces the member's message it came in as, so the channel shows what the game made of it.
+	/// from this channel replaces the member's message it came in as, so the channel shows what the game made of it,
+	/// unless the message had files attached: Discord deletes those with it, so it stays, paired with the line.
 	/// The post carries the speaker's picture as its avatar (<see cref="IDiscordAvatars"/>).
 	/// </summary>
 	public async ValueTask LineSentAsync(FeedLine line, CancellationToken cancellationToken)
@@ -155,6 +156,17 @@ public sealed class DiscordRelay(
 			&& ulong.TryParse(message.Key, NumberStyles.None, CultureInfo.InvariantCulture, out var channelId)
 			&& _links.TryGetValue(channelId, out var runner))
 		{
+			if (Kept(line.Origin) is { } kept)
+			{
+				// The member's message stays, so it is what the line's post would have been.
+				if (line.Stored)
+				{
+					await pairs.SaveAsync(new DiscordMessagePair(kept, channelId, [message.Id]), cancellationToken);
+				}
+
+				return;
+			}
+
 			// Discord's webhook takes no avatar as null.
 			var avatar = avatars is not null && await avatars.AvatarAsync(message, cancellationToken) is string found ? found : null;
 			runner.Sender.Send(DiscordLineText.From(message) with
@@ -173,6 +185,12 @@ public sealed class DiscordRelay(
 				out var messageId)
 				? messageId
 				: null;
+
+	/// <summary>The member's message a line came in as, when it stays: <c>discord/&lt;message id&gt;/kept</c>.</summary>
+	private static ulong? Kept(string origin)
+		=> origin.EndsWith(DiscordInbound.KeptSuffix, StringComparison.Ordinal)
+			? CameFrom(origin[..^DiscordInbound.KeptSuffix.Length])
+			: null;
 
 	/// <summary>
 	/// Starts every stored link; a link that was faulted stays stopped until an admin resumes it. Once a day, pairs older

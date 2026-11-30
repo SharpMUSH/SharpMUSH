@@ -316,6 +316,24 @@ public class DiscordRelayTests
 		await Assert.That(harness.Pairs.Get(1)?.LineIds).IsEquivalentTo(new long[] { 1 });
 	}
 
+	/// <summary>Discord deletes a message's files with it, so a message that brought files stays, paired with its line.</summary>
+	[Test, Timeout(30_000)]
+	public async Task ALineFromAMessageWithFiles_KeepsTheMembersMessage_AndPairsItWithTheLine(CancellationToken cancellationToken)
+	{
+		var harness = new Harness();
+		var relay = harness.Relay(Webhook(1, "token-1"));
+		await relay.StartAsync(cancellationToken);
+		await relay.LinkAsync(Channel, "#1:1", Admin, cancellationToken);
+
+		await relay.LineSentAsync(Line("discord", "4242", "map.png", origin: "discord/777/kept"), cancellationToken);
+		await relay.StopAsync(cancellationToken);
+
+		await Assert.That(harness.Posters.Single().Posted.Task.IsCompleted).IsFalse();
+		await Assert.That(harness.Messages.Deleted.Task.IsCompleted).IsFalse();
+		await Assert.That(harness.Pairs.Get(777)?.ChannelId).IsEqualTo(Channel);
+		await Assert.That(harness.Pairs.Get(777)?.LineIds).IsEquivalentTo(new long[] { 1 });
+	}
+
 	[Test, Timeout(30_000)]
 	public async Task OtherLines_AreNotPosted(CancellationToken cancellationToken)
 	{
