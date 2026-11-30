@@ -19,9 +19,11 @@ Two version numbers matter:
 - The bundled packages' portal routes (achievements, bboards, casefiles, chargen, highlights, jobs, multidescer and notifications) run their package's routines with `@trigger/inline/quiet` in place of `@force`. Their answers are unchanged.
 - `help puppets` shows how to send what an object hears to other players with AUDIBLE, `@forwardlist` and `@prefix`.
 - `@forwardlist`, `@debugforwardlist` and `@mailforwardlist` accept `me`, `here` and names as well as dbrefs, and store the objid each one finds (`help compatibility commands`).
+- The softcode skill tells package authors to give an object that needs staff reach `privilege: admin` (or `staff`, `builder`) in place of `flags: [WIZARD]`.
 
 ### Fixed
 
+- The wiki category decoder's allocation tests no longer fail now and then in CI: each measures several decodes and keeps the least, since the runtime sometimes charges a thread an extra 8 KB block while other threads allocate.
 - A PUPPET relays what the server tells it, such as command output, `Huh?` and refusals, to its owner as `Name> ...`, as PennMUSH does, unless the two share a room and the puppet is not VERBOSE. A whisper to a puppet always reaches its owner, even in the same room.
 
 ### Added
