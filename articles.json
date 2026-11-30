@@ -1698,6 +1698,12 @@
         "lookup": "compatibility commands stats counts sharpmush s own objects",
         "heading": "\u0060@stats\u0060 counts SharpMUSH\u0027s own objects",
         "aliases": []
+      },
+      {
+        "id": "forward-lists-accept-me-and-names",
+        "lookup": "compatibility commands forward lists accept me and names",
+        "heading": "Forward lists accept \u0060me\u0060 and names",
+        "aliases": []
       }
     ],
     "file": "compatibility-commands.md"
@@ -2970,6 +2976,21 @@
     "file": "dateparse-function.md"
   },
   {
+    "id": "dbg-command",
+    "lookup": "dbg",
+    "title": "dbg",
+    "aliases": [],
+    "sections": [
+      {
+        "id": "dbg-examples",
+        "lookup": "dbg examples",
+        "heading": "dbg examples",
+        "aliases": []
+      }
+    ],
+    "file": "dbg-command.md"
+  },
+  {
     "id": "debug",
     "lookup": "debug",
     "title": "DEBUG",
@@ -2979,6 +3000,12 @@
         "id": "debugging-example",
         "lookup": "debug debugging example",
         "heading": "Debugging example",
+        "aliases": []
+      },
+      {
+        "id": "debugging-a-package-from-the-portal",
+        "lookup": "debug debugging a package from the portal",
+        "heading": "Debugging a package from the portal",
         "aliases": []
       }
     ],
