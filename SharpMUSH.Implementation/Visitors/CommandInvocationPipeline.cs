@@ -180,7 +180,7 @@ internal sealed class CommandInvocationPipeline(EvaluationServices services)
 				&& (await verboseExecutor.HasFlag("VERBOSE")
 					|| DebugTrace.Current is { Verbose: true } && await services.Diagnostics.TraceShowing(verboseExecutor) is not null))
 			{
-				var verboseOutput = $"#{verboseExecutor.Object().DBRef.Number}] {run.CommandWithSwitches.ToPlainText()}";
+				var verboseOutput = DebugTraceText.Command(visitor.Parser, verboseExecutor.Object().DBRef.Number, run.CommandWithSwitches.ToPlainText());
 				await services.Diagnostics.SendDebugOrVerboseOutput(visitor.Parser, verboseExecutor, verboseOutput, "VERBOSE");
 			}
 

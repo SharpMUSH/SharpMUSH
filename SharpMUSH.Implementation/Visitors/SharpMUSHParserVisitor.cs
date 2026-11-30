@@ -258,7 +258,7 @@ public class SharpMUSHParserVisitor : SharpMUSHParserRuleVisitor<ValueTask<CallS
 	/// <summary>
 	/// Sends debug or verbose output to owner and DEBUGFORWARDLIST recipients.
 	/// </summary>
-	private ValueTask SendDebugOrVerboseOutput(AnySharpObject executor, string message)
+	private ValueTask SendDebugOrVerboseOutput(AnySharpObject executor, MString message)
 		=> _services.Diagnostics.SendDebugOrVerboseOutput(parser, executor, message);
 
 	public override async ValueTask<CallState?> VisitChildren(IRuleNode? node)
@@ -626,7 +626,7 @@ public class SharpMUSHParserVisitor : SharpMUSHParserRuleVisitor<ValueTask<CallS
 			// within function arguments (e.g. iter(a b, strlen(##)) — strlen is bare).
 			var isBracketed = context.Parent?.Parent is IBracketPatternContext;
 			var debugExpr = isBracketed ? $"[{context.GetText()}]" : context.GetText();
-			await SendDebugOrVerboseOutput(executorObj, $"#{dbrefNumber}! {indent}{debugExpr} :");
+			await SendDebugOrVerboseOutput(executorObj, DebugTraceText.Entered(parser, dbrefNumber, indent, debugExpr));
 			_didEmitFunctionDebug = true;
 		}
 
@@ -648,7 +648,7 @@ public class SharpMUSHParserVisitor : SharpMUSHParserRuleVisitor<ValueTask<CallS
 		var isBracketedPost = context.Parent?.Parent is IBracketPatternContext;
 		var debugExprPost = isBracketedPost ? $"[{context.GetText()}]" : context.GetText();
 		await SendDebugOrVerboseOutput(executorObj,
-			$"#{dbrefNumber}! {indent}{debugExprPost} => {result.Message.ToPlainText()}");
+			DebugTraceText.Returned(parser, dbrefNumber, indent, debugExprPost, result.Message.ToPlainText()));
 
 		return result;
 	}
