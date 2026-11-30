@@ -3007,6 +3007,12 @@
         "lookup": "debug debugging a package from the portal",
         "heading": "Debugging a package from the portal",
         "aliases": []
+      },
+      {
+        "id": "colours",
+        "lookup": "debug colours",
+        "heading": "Colours",
+        "aliases": []
       }
     ],
     "file": "debug.md"
