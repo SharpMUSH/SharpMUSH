@@ -43,14 +43,12 @@ You see output only from objects you control, the same objects whose DEBUG outpu
 ## dbg examples
 
 ```sharp
-> &cmd Test=$wc *: @dolist %0=@pemit %#=[strlen(##)]
+> &cmd Test=$wc *:@dolist %0=@pemit %#=[strlen(##)]
 > dbg wc one three
 #14! [strlen(##)] :
-#14!  ## => one
 #14! [strlen(##)] => 3
 3
 #14! [strlen(##)] :
-#14!  ## => three
 #14! [strlen(##)] => 5
 5
 Debug trace finished.
@@ -59,12 +57,11 @@ Debug trace finished.
 Output: the DEBUG lines of both `@dolist` entries, then the trace's end.
 
 ```sharp
-> dbg/verbose @wait 1=think [add(1,2)]
-#5] think [add(1,2)]
-#5! [add(1,2)] :
-#5! [add(1,2)] => 3
-3
+> dbg/verbose @wait 1=@pemit me=Done
+#5] @wait 1=@pemit me=Done
+#5] @pemit me=Done
+Done
 Debug trace finished.
 ```
 
-Output: the queued command, its evaluation, and the end a second later.
+Output: the command typed, the queued command a second later, its output, then the trace's end.
