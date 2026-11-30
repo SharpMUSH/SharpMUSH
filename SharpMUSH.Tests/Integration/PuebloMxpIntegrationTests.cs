@@ -106,9 +106,9 @@ public class PuebloMxpIntegrationTests
 	}
 
 	/// <summary>
-	/// A client that answers both keeps MXP, and the socket server and the engine agree about it: the
-	/// Pueblo handshake arriving second must not flip the renderer to Pueblo while the engine still
-	/// reports MXP.
+	/// A client that answers both keeps MXP, as MUSHclient does by default: its PUEBLOCLIENT line is consumed and
+	/// answered with nothing, since the start sequence's xch_mode=purehtml would make MUSHclient start a line only at
+	/// &lt;BR&gt;. The engine does not report it as Pueblo.
 	/// </summary>
 	[Test]
 	[Timeout(60_000)]
@@ -122,16 +122,14 @@ public class PuebloMxpIntegrationTests
 		await WaitForFormatAsync(client.Handle, OutputFormat.Mxp, cancellationToken);
 
 		await client.SendLineAsync("PUEBLOCLIENT 2.01", cancellationToken);
-		var engine = Fixture.ServerServices.GetRequiredService<IConnectionService>();
-		using (var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
-		{
-			deadline.CancelAfter(ReceiveTimeoutMs);
-			while (engine.Get(client.Handle)?.Metadata.GetValueOrDefault("PUEBLO", "0") != "1")
-			{
-				await Task.Delay(20, deadline.Token);
-			}
-		}
+		// Lines are read in order, so the answer to WHO comes after anything sent for the handshake.
+		await client.SendLineAsync("WHO", cancellationToken);
+		var received = await client.ReadUntilAsync(s => s.Contains("Player Name"), cancellationToken);
 
+		await Assert.That(received).DoesNotContain("xch_mode")
+			.Because("the Pueblo start sequence would put MUSHclient in Pueblo's purehtml mode");
+		var engine = Fixture.ServerServices.GetRequiredService<IConnectionService>();
+		await Assert.That(engine.Get(client.Handle)?.Metadata.GetValueOrDefault("PUEBLO", "0")).IsEqualTo("0");
 		await WaitForFormatAsync(client.Handle, OutputFormat.Mxp, cancellationToken);
 		var output = await PublishKnownMarkupAsync(client, cancellationToken);
 		await Assert.That(output).Contains("<SEND HREF=\"look\">");

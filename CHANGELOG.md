@@ -20,6 +20,10 @@ Two version numbers matter:
 
 - The update agent is published on Docker Hub as `sharpmush/sharpmush-update-agent`, under the same tags as the other images (`dev` from main; the version, `latest` and its minor and major tags from a release). One-click installs and `docker-compose.update-agent.yml` pull it instead of building it, so `docker compose pull` no longer fails on it, and watchtower keeps it up to date.
 
+### Fixed
+
+- MUSHclient keeps its line breaks. It accepts MXP and answers the Pueblo hello by default; a client already in MXP is no longer sent the Pueblo start sequence, whose `xch_mode=purehtml` made MUSHclient start a line only at `<BR>` and ran every MXP line into one. It stays in MXP (TelnetNegotiationCore 4.13.9).
+
 [Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.2...HEAD
 
 ## [1.1.2] - 2026-11-30

@@ -160,11 +160,14 @@ public partial class TelnetServer
 		// The handshake itself — the hello, consuming PUEBLOCLIENT, and the start sequence that moves the
 		// client into HTML mode — is TelnetNegotiationCore's. What is left here is the part that is this
 		// server's: the render format for the connection, and telling the main process. The game's `pueblo` option
-		// decides whether the hello goes out.
+		// decides whether the hello goes out. A client already in MXP is sent no start sequence: MXP wins, and the
+		// start's xch_mode=purehtml would make MUSHclient, which answers both by default, start a line only at <BR>.
 		private TelnetInterpreterBuilder AddPueblo(TelnetInterpreterBuilder builder) =>
 			server._settings?.Pueblo is not true
 				? builder
-				: builder.AddPlugin<PuebloProtocol>().OnPuebloEnabled(client => OnPuebloEnabledAsync(client.Version));
+				: builder.AddPlugin<PuebloProtocol>()
+					.DeclineHandshakeWhen(_ => _negotiatedFormat == OutputFormat.Mxp)
+					.OnPuebloEnabled(client => OnPuebloEnabledAsync(client.Version));
 
 		private TelnetInterpreterBuilder AddMxp(TelnetInterpreterBuilder builder) =>
 			!server._options.MxpEnabled
