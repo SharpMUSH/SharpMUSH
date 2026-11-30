@@ -28,8 +28,8 @@ public static partial class DiscordLineText
 			? Markdown(line)
 			: message.Style switch
 			{
-				FeedStyles.Pose => Italic($"{Markdown(MarkupText.Plain(name))} {Markdown(message.Text)}"),
-				FeedStyles.SemiPose => Italic($"{Markdown(MarkupText.Plain(name))}{Markdown(message.Text)}"),
+				FeedStyles.Pose => Italic(Markdown(MarkupText.Concat([MarkupText.Plain($"{name} "), message.Text]))),
+				FeedStyles.SemiPose => Italic(Markdown(MarkupText.Concat([MarkupText.Plain(name), message.Text]))),
 				_ => Markdown(message.Text),
 			};
 		return new OutboundLine(Speaker(name), null, text, message.At);

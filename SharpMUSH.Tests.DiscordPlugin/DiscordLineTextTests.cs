@@ -114,6 +114,15 @@ public class DiscordLineTextTests
 		await Assert.That(line.Text).IsEqualTo("look https://i.imgur.com/s56FEDy.gif");
 	}
 
+	/// <summary>A semi-pose's name runs straight into its text, so a picture there would take the name into its address.</summary>
+	[Test]
+	public async Task ASemiPoseStartingWithAPicture_KeepsTheNameApart()
+	{
+		var line = DiscordLineText.From(Message("semipose", MarkupText.Image("https://example.org/map.png")));
+
+		await Assert.That(line.Text).IsEqualTo("*Alice https://example.org/map.png*");
+	}
+
 	/// <summary>Text or another picture touching an address would become part of it.</summary>
 	[Test]
 	public async Task APictureTouchingText_IsSetApartFromIt()
