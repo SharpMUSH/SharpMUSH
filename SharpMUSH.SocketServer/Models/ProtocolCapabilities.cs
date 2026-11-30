@@ -29,14 +29,11 @@ public static class OutputFormatNegotiation
 	/// <summary>
 	/// The format a connection renders in after a client offers <paramref name="offered"/> on top of
 	/// <paramref name="current"/>. A client that answers both the MXP telnet option and the Pueblo
-	/// handshake is Pueblo, whichever arrives first: the handshake is answered with the start sequence,
-	/// <c>&lt;img xch_mode=purehtml&gt;</c>, after which the client starts a line only at <c>&lt;BR&gt;</c>
-	/// (MUSHclient, which does both by default, reads it in MXP mode too). The engine's negotiation
-	/// consumers apply the same rule, so the renderer and <c>terminfo()</c> cannot disagree about which
-	/// dialect is on the wire.
+	/// handshake keeps MXP whichever arrives first — the engine's negotiation consumers apply the same
+	/// rule, so the renderer and <c>terminfo()</c> cannot disagree about which dialect is on the wire.
 	/// </summary>
 	public static OutputFormat Negotiate(this OutputFormat current, OutputFormat offered)
-		=> current == OutputFormat.Pueblo || offered == OutputFormat.Pueblo ? OutputFormat.Pueblo : offered;
+		=> current == OutputFormat.Mxp && offered == OutputFormat.Pueblo ? OutputFormat.Mxp : offered;
 }
 
 /// <summary>

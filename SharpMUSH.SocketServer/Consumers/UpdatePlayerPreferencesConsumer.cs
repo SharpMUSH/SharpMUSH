@@ -135,10 +135,9 @@ public class UpdatePlayerPreferencesConsumer(
 			await connection.OutputFunction(Encoding.ASCII.GetBytes(PuebloProtocol.Start.TrimEnd('\n')));
 		}
 
-		// An MXP connection was sent no start sequence, so it stays MXP.
 		connectionService.UpdateCapabilities(message.Handle, current => current with
 		{
-			Format = current.Format == OutputFormat.Mxp ? OutputFormat.Mxp : OutputFormat.Pueblo
+			Format = current.Format.Negotiate(OutputFormat.Pueblo)
 		});
 	}
 

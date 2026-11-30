@@ -22,7 +22,7 @@ Two version numbers matter:
 
 ### Fixed
 
-- MUSHclient keeps its line breaks after the Pueblo handshake. It accepts MXP and answers the Pueblo hello by default, and the Pueblo start sequence it is sent makes it start a line only at `<BR>`; a client that answers both is now written Pueblo, with `<BR>` at the end of each line, instead of MXP with bare line endings that ran every line into one.
+- MUSHclient keeps its line breaks. It accepts MXP and answers the Pueblo hello by default; a client already in MXP is no longer sent the Pueblo start sequence, whose `xch_mode=purehtml` made MUSHclient start a line only at `<BR>` and ran every MXP line into one. It stays in MXP.
 
 [Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.2...HEAD
 
