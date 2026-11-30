@@ -1,14 +1,14 @@
 format: "1.25"
 package: plus-config
 title: "+config"
-version: 1.5.2
+version: 1.5.3
 authors: [SharpMUSH]
 description: "+config — one command for the settings softcode systems keep for themselves, each checked against the type and limits the system declares."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [config, settings, admin, softcode]
 category: Essentials
-requires_server: ">1.1.1"
+requires_server: ">=1.1.2"
 
 # +config is to a system's settings what +help is to its topics. A system keeps each setting on its own
 # object, as DATA`CONFIG`<NAME>, with leaves under it saying what the setting is and what it accepts. It

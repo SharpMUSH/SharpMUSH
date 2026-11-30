@@ -1,7 +1,7 @@
 format: "1.25"
 package: chargen-jobs
 title: "Character applications in the job queue"
-version: 1.0.2
+version: 1.0.3
 authors: [SharpMUSH]
 description: "Joins character applications to the job queue: each +app submission files a job in the Applications bucket, or writes on the one it filed before, and each decision in +app or the portal is written on the job, which approval closes. Reviewers still decide in +app."
 license: MIT
@@ -9,7 +9,7 @@ homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [chargen, jobs, applications, bridge]
 category: Characters
 bridge: true
-requires_server: ">1.1.1"
+requires_server: ">=1.1.2"
 
 # A bridge: chargen keeps the applications and decides them, jobs keeps the queue. This package follows each
 # application with one job in jobs' Applications bucket, through chargen's bridge hooks (ON`<hook>`JOBS, 2.9)

@@ -1,14 +1,14 @@
 format: "1.25"
 package: scene-rooms
 title: "Scene System: room copies"
-version: 1.0.2
+version: 1.0.3
 authors: [SharpMUSH]
 description: "Runs a scene in a temporary copy of the room you stand in: +scene/create/copy and +scene/start/copy make the copy, bind the scene to it and take you there. The copy takes the room's look, never its map data, and is removed when the scene ends."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [scene, rp, rooms, temporary]
 category: Scenes
-requires_server: ">1.1.1"
+requires_server: ">=1.1.2"
 
 # +scene/create/copy and +scene/start/copy include the scene package's own create and start, and the copy is bound
 # with @scene/set, so it installs only while the Scene plugin runs.

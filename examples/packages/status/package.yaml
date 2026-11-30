@@ -1,14 +1,14 @@
 format: "1.25"
 package: status
 title: "Roleplay status"
-version: 1.7.2
+version: 1.7.3
 authors: [SharpMUSH]
 description: "Status: +status says whether you are looking for roleplay (LFRP) or glad to be asked (RP_OK), shown in +who. The game keeps the list of statuses."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [status, lfrp, roleplay, who]
 category: Community
-requires_server: ">1.1.1"
+requires_server: ">=1.1.2"
 
 depends:
   - package: who-where

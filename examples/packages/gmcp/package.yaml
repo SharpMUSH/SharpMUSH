@@ -1,14 +1,14 @@
 format: "1.25"
 package: gmcp
 title: "GMCP"
-version: 1.1.2
+version: 1.1.3
 authors: [SharpMUSH]
 description: "Sends MUD clients such as Mudlet the standard GMCP modules: Room (a mapper and who is here), Comm (channel lines and pages for a chat window), Char.Items (an inventory window), Char (name, gauges and status) and Char.Commands (the commands a player's context offers, and words for tab completion). Client-specific add-ons, such as gmcp-mudlet, build on it."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [gmcp, mudlet, mapper, inventory, vitals]
 category: MUD clients
-requires_server: ">1.1.1"
+requires_server: ">=1.1.2"
 
 # One package for every GMCP module a MUD client reads in Iron Realms' (IRE) shapes, which Mudlet's scripts
 # read and TelnetNegotiationCore's types write. A client's own packages (Mudlet's Client.GUI, Client.Map and

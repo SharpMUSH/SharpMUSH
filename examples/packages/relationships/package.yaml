@@ -1,14 +1,14 @@
 format: "1.25"
 package: relationships
 title: "Relationships"
-version: 1.6.2
+version: 1.6.3
 authors: [SharpMUSH]
 description: "+rel: relationships that both players confirm, a card for any character with your private note about them, and the routes the portal draws the web and the name card from."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [relationships, roleplay, character, card, web]
 category: Characters
-requires_server: ">1.1.1"
+requires_server: ">=1.1.2"
 
 # http-handler carries the verb routers the portal routes hang off, and finger the profile fields the in-game card
 # shows at its top. relationships-help and relationships-config put the topics into +help and the settings into +config.

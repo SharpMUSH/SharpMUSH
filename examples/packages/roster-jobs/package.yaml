@@ -1,14 +1,14 @@
 format: "1.25"
 package: roster-jobs
 title: "Roster applications through jobs"
-version: 1.4.3
+version: 1.4.4
 authors: [SharpMUSH]
 description: "Roster applications through the job queue: +roster/apply files a job in a Roster bucket, and approving the job gives the character to the applicant's account."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [roster, jobs, applications, characters]
 category: Characters
-requires_server: ">1.1.1"
+requires_server: ">=1.1.2"
 
 # The roster defines no way to apply. Installing this package is how a game chooses the job queue for it;
 # without it, the roster works as it did.
