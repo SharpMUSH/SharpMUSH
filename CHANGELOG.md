@@ -20,6 +20,7 @@ Two version numbers matter:
 - `help puppets` shows how to send what an object hears to other players with AUDIBLE, `@forwardlist` and `@prefix`.
 - `@forwardlist`, `@debugforwardlist` and `@mailforwardlist` accept `me`, `here` and names as well as dbrefs, and store the objid each one finds (`help compatibility commands`).
 - The softcode skill tells package authors to give an object that needs staff reach `privilege: admin` (or `staff`, `builder`) in place of `flags: [WIZARD]`.
+- The softcode skill gives `requires_server: ">=1.1.2"` as the server floor for a package that uses `privilege:`.
 
 ### Fixed
 
