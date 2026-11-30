@@ -258,6 +258,22 @@
 	overflow-wrap: anywhere;
 }
 
+/* A web link in a line reads as one: the accent, underlined. */
+.comm-text ::deep a[href] {
+	color: var(--accent);
+	text-decoration: underline;
+	text-underline-offset: .2em;
+}
+
+/* A picture in a line (image(), a Discord image, sticker or emoji) fits the column and keeps its shape; a tall one
+   stops at a modest height. One given a width, as an emoji is, sits in the line of text. */
+.comm-text ::deep img.ms-image {
+	max-width: 100%;
+	max-height: 20rem;
+	height: auto;
+	vertical-align: middle;
+}
+
 .comm-compose {
 	flex-shrink: 0;
 	padding: 0 var(--space-4) var(--space-4);

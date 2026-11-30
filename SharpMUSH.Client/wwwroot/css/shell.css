@@ -935,6 +935,14 @@
     height: auto;
 }
 
+/* A web link in game output reads as one: the accent, underlined. */
+.terminal-line a[href],
+.sharp-terminal-prompt a[href] {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: .2em;
+}
+
 /* A terminal renders its lines in chunks of a hundred (TerminalChunkView). The browser skips laying out and
    painting a chunk off screen; it stays in the page for find, selection and a screen reader. The size is a
    stand-in until the chunk is first laid out, then its real height ("auto") is remembered. */

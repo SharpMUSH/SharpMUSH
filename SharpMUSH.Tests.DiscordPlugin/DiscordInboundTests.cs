@@ -190,6 +190,41 @@ public class DiscordInboundTests
 	}
 
 	[Test]
+	public async Task AStickerAlone_ReachesTheGame_AsItsPicture()
+	{
+		var bridge = new Bridge();
+		bridge.Linked(Ann);
+		await bridge.Speakers.SetAsync(Ann, Channel, "#5:1");
+
+		await bridge.Inbound.ReceivedAsync(Message("") with
+		{
+			Stickers = [new DiscordSticker("Wave", "https://media.discordapp.net/stickers/55.png"), new DiscordSticker("Dance", null)],
+		}, CancellationToken.None);
+
+		var text = bridge.Game.Spoken.Single().Text;
+		await Assert.That(text.ToPlainText()).IsEqualTo("Sticker: Wave Sticker: Dance");
+		await Assert.That(text.Render(MarkupString.MarkupFormat.Html)).Contains("src=\"https://media.discordapp.net/stickers/55.png\"");
+	}
+
+	/// <summary>An attached image is shown as a picture, and its message stays in Discord, which deletes files with it.</summary>
+	[Test]
+	public async Task AnAttachedImage_IsAPicture_AndItsMessageStays()
+	{
+		var bridge = new Bridge();
+		bridge.Linked(Ann);
+		await bridge.Speakers.SetAsync(Ann, Channel, "#5:1");
+
+		await bridge.Inbound.ReceivedAsync(Message("", id: 778,
+			attachments: [new DiscordAttachment("map.png", "https://cdn.example/map.png", "image/png")]), CancellationToken.None);
+		await bridge.Inbound.ReceivedAsync(Message("plain", id: 779), CancellationToken.None);
+
+		var spoken = bridge.Game.Spoken;
+		await Assert.That(spoken[0].Text.Render(MarkupString.MarkupFormat.Html)).Contains("<img class=\"ms-image\" src=\"https://cdn.example/map.png\" alt=\"map.png\"");
+		await Assert.That(spoken[0].Origin).IsEqualTo("discord/778/kept");
+		await Assert.That(spoken[1].Origin).IsEqualTo("discord/779");
+	}
+
+	[Test]
 	public async Task AnUnlinkedMember_IsRemoved_AndToldOnce()
 	{
 		var bridge = new Bridge();

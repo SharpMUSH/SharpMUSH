@@ -10,7 +10,16 @@ using SharpMUSH.Plugins.Discord.Members;
 namespace SharpMUSH.Plugins.Discord.Links;
 
 /// <summary>A file attached to a Discord message.</summary>
-public sealed record DiscordAttachment(string FileName, string Url);
+/// <param name="ContentType">Its media type, as Discord gives it, or null when Discord gives none.</param>
+public sealed record DiscordAttachment(string FileName, string Url, string? ContentType = null)
+{
+	/// <summary>A picture, which the game shows as one.</summary>
+	public bool IsImage => ContentType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) == true;
+}
+
+/// <summary>A sticker sent with a Discord message.</summary>
+/// <param name="ImageUrl">Its picture, or null for a sticker Discord draws as an animation.</param>
+public sealed record DiscordSticker(string Name, string? ImageUrl);
 
 /// <summary>A message posted in a Discord channel, as the bridge needs it.</summary>
 /// <param name="Automated">Posted by a bot or a webhook, the bot's own among them; never relayed, so nothing loops.</param>
@@ -18,6 +27,7 @@ public sealed record DiscordAttachment(string FileName, string Url);
 /// <param name="ReplyingToId">That author's Discord id, so a linked author reads as their speaking identity.</param>
 /// <param name="Users">The display name of each user it mentions.</param>
 /// <param name="Picture">The author's avatar as Discord shows it in the server, as an image URL.</param>
+/// <param name="Stickers">The stickers sent with it; null for none.</param>
 public sealed record DiscordIncoming(
 	ulong MessageId,
 	ulong ChannelId,
@@ -31,12 +41,15 @@ public sealed record DiscordIncoming(
 	IReadOnlyDictionary<ulong, string> Users,
 	IReadOnlyDictionary<ulong, string> Channels,
 	IReadOnlyDictionary<ulong, string> Roles,
-	string Picture = "");
+	string Picture = "",
+	IReadOnlyList<DiscordSticker>? Stickers = null);
 
 /// <summary>A line to speak into a linked channel's feed, as a member's speaking identity.</summary>
 /// <param name="AccountId">The game account the Discord author is linked to.</param>
 /// <param name="Character">The speaking identity, by objid.</param>
-/// <param name="Origin"><c>discord/&lt;message id&gt;</c>, so the line's way back out replaces the message.</param>
+/// <param name="Origin"><c>discord/&lt;message id&gt;</c>, so the line's way back out replaces the message; or
+/// <c>discord/&lt;message id&gt;/kept</c> for a message with files attached, which stays, since Discord deletes a
+/// message's files with it.</param>
 /// <param name="Picture">The author's Discord avatar, as an image URL, for the game to show when the character has no
 /// picture of its own; empty for none.</param>
 public sealed record DiscordSpeech(DiscordChannelLink Link, string AccountId, string Character, string Style, MString Text,
@@ -117,8 +130,7 @@ public sealed class DiscordInbound(
 			return;
 		}
 
-		var speech = new DiscordSpeech(link, account?.AccountId ?? "", character ?? "", style, text,
-			$"{DiscordChannelLink.FeedKind}/{message.MessageId.ToString(CultureInfo.InvariantCulture)}",
+		var speech = new DiscordSpeech(link, account?.AccountId ?? "", character ?? "", style, text, Origin(message),
 			character is null ? new ExternalFeedIdentity("discord", message.AuthorId.ToString(CultureInfo.InvariantCulture), SafeName(message.AuthorName), message.Picture) : null, message.AuthorId,
 			character is null ? "" : message.Picture);
 		if (await game.SpeakAsync(speech, cancellationToken) is Refused refused)
@@ -127,6 +139,14 @@ public sealed class DiscordInbound(
 				cancellationToken);
 		}
 	}
+
+	/// <summary>Where a line came from: the member's message, and whether it stays (<see cref="DiscordSpeech.Origin"/>).</summary>
+	public static string Origin(DiscordIncoming message)
+		=> $"{DiscordChannelLink.FeedKind}/{message.MessageId.ToString(CultureInfo.InvariantCulture)}"
+			+ (message.Attachments.Count > 0 ? KeptSuffix : "");
+
+	/// <summary>Ends the origin of a line whose member's message stays in Discord.</summary>
+	public const string KeptSuffix = "/kept";
 
 	public static string SafeName(string name)
 	{
@@ -181,10 +201,16 @@ public sealed class DiscordInbound(
 			pieces.Add(DiscordInboundText.Parse(message.Content.Trim(), new DiscordMentionNames(users, message.Channels, message.Roles)));
 		}
 
+		foreach (var sticker in message.Stickers ?? [])
+		{
+			pieces.Add(MarkupText.Plain(pieces.Count == 0 ? "" : " "));
+			pieces.Add(DiscordPictures.Sticker(sticker.Name, sticker.ImageUrl));
+		}
+
 		foreach (var attachment in message.Attachments)
 		{
 			pieces.Add(MarkupText.Plain(pieces.Count == 0 ? "" : " "));
-			pieces.Add(MarkupText.Wrap(AnsiMarkup.Create(linkUrl: attachment.Url, linkKind: LinkKind.Url), attachment.FileName));
+			pieces.Add(DiscordPictures.Attachment(attachment));
 		}
 
 		return MarkupText.Concat(pieces.ToArray());

@@ -91,4 +91,34 @@ public class DiscordLineTextTests
 	[Test]
 	public async Task Speaker_IsCutTo80Characters()
 		=> await Assert.That(DiscordLineText.Speaker(new string('a', 100)).Length).IsEqualTo(DiscordLineText.MaxSpeaker);
+
+	/// <summary>A member's custom emoji comes back to Discord as the emoji, not its name.</summary>
+	[Test]
+	public async Task CustomEmojiFromDiscord_GoBackAsTheEmoji()
+	{
+		var text = DiscordInboundText.Parse("nice <:blobwave:123> <a:party:456>", DiscordMentionNames.None);
+
+		var line = DiscordLineText.From(Message("say", text));
+
+		await Assert.That(line.Text).IsEqualTo("nice <:blobwave:123> <a:party:456>");
+	}
+
+	/// <summary>Discord draws no Markdown image; a bare address it embeds.</summary>
+	[Test]
+	public async Task APicture_GoesOutAsItsAddress()
+	{
+		var text = MarkupText.Concat(MarkupText.Plain("look "), MarkupText.Image("https://i.imgur.com/s56FEDy.gif"));
+
+		var line = DiscordLineText.From(Message("say", text));
+
+		await Assert.That(line.Text).IsEqualTo("look https://i.imgur.com/s56FEDy.gif");
+	}
+
+	[Test]
+	public async Task APictureWithNoWebAddress_GoesOutAsItsWords()
+	{
+		var line = DiscordLineText.From(Message("say", MarkupText.Image("logo.png", "the logo")));
+
+		await Assert.That(line.Text).IsEqualTo("the logo");
+	}
 }
