@@ -208,7 +208,7 @@
                         <dd>
                             @if (muIndex.PageUrl is { } pageUrl)
                             {
-                                <a href="@pageUrl" target="_blank" rel="noopener">@name</a>
+                                <a href="@pageUrl" target="_blank" rel="noopener">@name <MudIcon Icon="@Icons.Material.Outlined.OpenInNew" Size="Size.Small" Class="listing-out" /></a>
                             }
                             else
                             {
@@ -342,8 +342,9 @@
                 {
                     <div class="listing-actions">
                         <CapsuleButton OnClick="ResetIntermud" Disabled="_busy">@Loc["ResetChanges"]</CapsuleButton>
-                        <CapsuleButton Primary="true" Icon="@Icons.Material.Outlined.Save" OnClick="SaveIntermudAsync" Disabled="_busy">
-                            @(_i3Enabled && !(_status?.Intermud.Enabled ?? false) ? Loc["AdmListingsI3JoinButton"] : Loc["AdmListingsI3Save"])
+                        @{ var joining = _i3Enabled && !(_status?.Intermud.Enabled ?? false); }
+                        <CapsuleButton Primary="true" Icon="@(joining ? Icons.Material.Outlined.Hub : Icons.Material.Outlined.Save)" OnClick="SaveIntermudAsync" Disabled="_busy">
+                            @(joining ? Loc["AdmListingsI3JoinButton"] : Loc["AdmListingsI3Save"])
                         </CapsuleButton>
                     </div>
                 }
