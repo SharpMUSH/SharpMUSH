@@ -477,7 +477,7 @@ public record MUSHCodeParser(ILogger<MUSHCodeParser> Logger,
 			var (result, suppressSubstitutionDebug) = await ParseInternalCore(text, p => p.StartPlainString(), nameof(FunctionParse), parser);
 			budget.ThrowIfExceeded();
 
-			await EvaluationDiagnostics.EmitSubstitutionOnlyDebugTraceAsync(_services.Value.Mediator, _services.Value.NotifyService, State.IsEmpty ? parser.CurrentState : CurrentState,
+			await EvaluationDiagnostics.EmitSubstitutionOnlyDebugTraceAsync(parser, _services.Value.Mediator, _services.Value.NotifyService, State.IsEmpty ? parser.CurrentState : CurrentState,
 				rawText, result?.Message, suppressSubstitutionDebug);
 			budget.ThrowIfExceeded();
 			return result;

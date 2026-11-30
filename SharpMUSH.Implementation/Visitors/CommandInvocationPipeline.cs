@@ -178,7 +178,7 @@ internal sealed class CommandInvocationPipeline(EvaluationServices services)
 		{
 			if (run.Executor is AnySharpObject verboseExecutor && await verboseExecutor.HasFlag("VERBOSE"))
 			{
-				var verboseOutput = $"#{verboseExecutor.Object().DBRef.Number}] {run.CommandWithSwitches.ToPlainText()}";
+				var verboseOutput = DebugTraceText.Command(visitor.Parser, verboseExecutor.Object().DBRef.Number, run.CommandWithSwitches.ToPlainText());
 				await services.Diagnostics.SendDebugOrVerboseOutput(visitor.Parser, verboseExecutor, verboseOutput);
 			}
 

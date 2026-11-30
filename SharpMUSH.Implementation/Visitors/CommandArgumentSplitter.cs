@@ -406,7 +406,7 @@ internal sealed class CommandArgumentSplitter(EvaluationServices services)
 		{
 			var rawText = argument.ToPlainText();
 			await EvaluationDiagnostics.EmitSubstitutionOnlyDebugTraceAsync(
-				services.Mediator, services.NotifyService, prs.CurrentState, rawText, result?.Message, subVisitor.SuppressSubstitutionOnlyDebugTrace);
+				prs, services.Mediator, services.NotifyService, prs.CurrentState, rawText, result?.Message, subVisitor.SuppressSubstitutionOnlyDebugTrace);
 		}
 
 		return result;

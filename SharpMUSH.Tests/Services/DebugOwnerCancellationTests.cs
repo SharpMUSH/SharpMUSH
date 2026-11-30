@@ -42,7 +42,7 @@ public class DebugOwnerCancellationTests
 		ValueTask pending;
 		if (substitution)
 		{
-			pending = EvaluationDiagnostics.EmitSubstitutionOnlyDebugTraceAsync(mediator, notify, state, "%#", MarkupText.Plain("#15"), false);
+			pending = EvaluationDiagnostics.EmitSubstitutionOnlyDebugTraceAsync(parser, mediator, notify, state, "%#", MarkupText.Plain("#15"), false);
 		}
 		else
 		{
@@ -51,7 +51,7 @@ public class DebugOwnerCancellationTests
 				Substitute.For<ICommandDiscoveryService>(), Substitute.For<IAttributeService>(), Substitute.For<IHookService>(),
 				Substitute.For<ILockService>(), MarkupText.Empty);
 			var method = typeof(SharpMUSHParserVisitor).GetMethod("SendDebugOrVerboseOutput", BindingFlags.Instance | BindingFlags.NonPublic)!;
-			pending = (ValueTask)method.Invoke(visitor, [executor, "private trace"])!;
+			pending = (ValueTask)method.Invoke(visitor, [executor, MarkupText.Plain("private trace")])!;
 		}
 		var task = pending.AsTask();
 		try

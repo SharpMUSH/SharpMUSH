@@ -37,12 +37,12 @@ internal sealed class EvaluationDiagnostics(EvaluationServices services)
 	/// <param name="parser">The parser whose evaluation is being traced.</param>
 	/// <param name="executor">The executor object</param>
 	/// <param name="message">The message to send</param>
-	public async ValueTask SendDebugOrVerboseOutput(IMUSHCodeParser parser, AnySharpObject executor, string message)
+	public async ValueTask SendDebugOrVerboseOutput(IMUSHCodeParser parser, AnySharpObject executor, MString message)
 	{
 		if (EvaluationRestrictions.Current is not null || parser.CurrentState.Restrictions is not null)
 			return;
 		var owner = await executor.Object().Owner.WithCancellation(ExecutionBudget.CurrentToken);
-		await services.NotifyService.Notify(owner, MarkupText.Plain(message), executor);
+		await services.NotifyService.Notify(owner, message, executor);
 
 		var debugForwardAttr = await services.AttributeService.GetAttributeAsync(
 			executor, executor, "DEBUGFORWARDLIST",
@@ -67,7 +67,7 @@ internal sealed class EvaluationDiagnostics(EvaluationServices services)
 				LocateFlags.AbsoluteMatch | LocateFlags.MatchForPage);
 			if (locateResult is AnySharpObject forwardTarget)
 			{
-				await services.NotifyService.Notify(forwardTarget, MarkupText.Plain(message), executor);
+				await services.NotifyService.Notify(forwardTarget, message, executor);
 			}
 		}
 	}
@@ -90,6 +90,7 @@ internal sealed class EvaluationDiagnostics(EvaluationServices services)
 	/// <see cref="IMUSHCodeParser.ForTrackedEvaluation"/> for the evaluation itself.
 	/// </param>
 	public static async ValueTask EmitSubstitutionOnlyDebugTraceAsync(
+		IMUSHCodeParser parser,
 		IMediator mediator,
 		INotifyService notifyService,
 		ParserState callerState,
@@ -120,7 +121,7 @@ internal sealed class EvaluationDiagnostics(EvaluationServices services)
 		{
 			var dbrefNumber = executorObj.Object().DBRef.Number;
 			var owner = await executorObj.Object().Owner.WithCancellation(ExecutionBudget.CurrentToken);
-			await notifyService.Notify(owner, MarkupText.Plain($"#{dbrefNumber}! {rawText} => {evaluatedText}"), executorObj);
+			await notifyService.Notify(owner, DebugTraceText.Returned(parser, dbrefNumber, string.Empty, rawText, evaluatedText), executorObj);
 		}
 	}
 
