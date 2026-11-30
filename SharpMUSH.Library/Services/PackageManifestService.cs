@@ -1509,7 +1509,14 @@ public partial class PackageManifestService : IPackageManifestService
 		Dictionary<string, object?> obj, string refName, string path, PackageFormatVersion format,
 		List<PackageManifestIssue> issues)
 	{
-		foreach (var key in obj.Keys.Where(AttachForbiddenKeys.Contains))
+		// Below the format that brought it, 'privilege' is ignored with ReadPrivilege's warning, as any unknown key was.
+		var privilegeKnown = format.Major != PrivilegeFormat.Major || format.Minor >= PrivilegeFormat.Minor;
+		if (!privilegeKnown)
+		{
+			ReadPrivilege(obj, path, format, issues);
+		}
+
+		foreach (var key in obj.Keys.Where(AttachForbiddenKeys.Contains).Where(key => privilegeKnown || key != "privilege"))
 		{
 			issues.Add(PackageManifestIssue.Error($"{path}.{key}",
 				$"'{key}' is not allowed on a 'target' (attach) object — attach objects manage only attributes."));

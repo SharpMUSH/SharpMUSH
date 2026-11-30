@@ -128,6 +128,22 @@ public partial class PackageInstallService
 	}
 
 	/// <summary>
+	/// <paramref name="resolved"/> without the roles the game lacks, which applying skipped: kept out of the baseline, a
+	/// later apply sees such a role as new and gives it once the game has it.
+	/// </summary>
+	private async Task<PackageStructureBaseline> WithRolesTheGameHasAsync(PackageStructureBaseline resolved,
+		CancellationToken cancellationToken)
+	{
+		if (resolved.Roles.All(role => RoleFlags.ForRole(role) is not null))
+		{
+			return resolved;
+		}
+
+		var known = (await Roles.GetRolesAsync(cancellationToken)).Select(role => role.Slug).ToHashSet(StringComparer.OrdinalIgnoreCase);
+		return resolved with { Roles = [.. resolved.Roles.Where(role => RoleFlags.ForRole(role) is not null || known.Contains(role))] };
+	}
+
+	/// <summary>
 	/// Gives or takes a role. WIZARD and ROYALTY are written as their flags, as <c>@set</c> writes them; any other role
 	/// the game lacks (a RhostMUSH level on a game that has not made it) is skipped with a note.
 	/// </summary>

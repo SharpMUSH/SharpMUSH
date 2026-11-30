@@ -326,7 +326,7 @@ public partial class PackageInstallService
 		}
 
 		await RetireRemovedObjectsAsync(run, cancellationToken);
-		return await RecordApplyAsync(run, application);
+		return await RecordApplyAsync(run, application, cancellationToken);
 	}
 
 	/// <summary>Pass 1: creates objects, so every internal ref has an objid.</summary>
@@ -538,7 +538,8 @@ public partial class PackageInstallService
 	/// Pass 6: the registry — objects, structure baselines, the package row, dependencies and the
 	/// application registration — and then the revision record, which commits the apply.
 	/// </summary>
-	private async Task<PackageApplyResult> RecordApplyAsync(ApplyRun run, RegisteredApplication? application)
+	private async Task<PackageApplyResult> RecordApplyAsync(ApplyRun run, RegisteredApplication? application,
+		CancellationToken cancellationToken)
 	{
 		var manifest = run.Manifest;
 		var writes = run.Writes;
@@ -565,11 +566,13 @@ public partial class PackageInstallService
 		foreach (var spec in manifest.Objects)
 		{
 			var structObjid = run.ObjidByRef[spec.Ref];
-			if (BuildResolvedStructure(spec, run.Resolve, run.Inputs.StaffLevelSet) is not { } resolved)
+			if (BuildResolvedStructure(spec, run.Resolve, run.Inputs.StaffLevelSet) is not { } declared)
 			{
 				await writes.RemoveManagedStructureAsync(manifest.Name, structObjid);
 				continue;
 			}
+
+			var resolved = await WithRolesTheGameHasAsync(declared, cancellationToken);
 
 			await writes.UpsertManagedStructureAsync(new ManagedStructureRecord(
 				manifest.Name, structObjid, JsonSerializer.Serialize(resolved, SnapshotJson), manifest.Version.ToString()));

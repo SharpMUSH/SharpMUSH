@@ -863,7 +863,8 @@ one manifest works whichever staff roles the game chose in setup:
 player. The installer gives the object that role, the review screen shows it in
 the object's details, and switching the game's staff roles in setup moves every
 installed object to its level's role under the new set (the server checks again
-at each start). Don't write a WIZARD or ROYALTY flag beside `privilege:`; the
+at each start). A WIZARD HTTP or event handler is at `admin` too and moves with
+them, so a route on it can still `@force` the package's objects. Don't write a WIZARD or ROYALTY flag beside `privilege:`; the
 manifest is refused. Every bundled package that needs a staff object uses
 `privilege: admin`. Below 1.25 the key is ignored with a warning.
 

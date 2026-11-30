@@ -44,6 +44,11 @@ public sealed class StaffLevelService(
 				failures.Add($"{role.Name}: {refusal.Message}");
 		}
 
+		await serverData.SetExpandedServerDataAsync(new StaffLevelChoice { Set = set });
+		// A package object's privilege: is a role of the set just chosen. Moving them off the other set's
+		// roles first leaves those roles free to delete.
+		await privileges.ReconcilePrivilegesAsync(ct);
+
 		foreach (var role in Other(set).Where(role => roles.Contains(role.Slug)))
 		{
 			if (await HeldAsync(role.Slug, ct)) continue;
@@ -51,9 +56,6 @@ public sealed class StaffLevelService(
 				failures.Add($"{role.Name}: {refusal.Message}");
 		}
 
-		await serverData.SetExpandedServerDataAsync(new StaffLevelChoice { Set = set });
-		// A package object's privilege: is a role of the set just chosen.
-		await privileges.ReconcilePrivilegesAsync(ct);
 		return failures.Count == 0 ? new Success() : new Error<string>(string.Join(" ", failures));
 	}
 

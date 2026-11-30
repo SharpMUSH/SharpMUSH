@@ -572,11 +572,18 @@ public sealed class PackageWriteTransaction : IAsyncDisposable
 			return;
 		}
 
-		await SendRoleAsync(roles, number, slug, set, cancellationToken);
-		OnRevert($"#{number} role {slug}", () => SendRoleAsync(roles, number, slug, !set, CancellationToken.None));
+		// The inverse is registered once the role is written, before the cache is told, so a cancelled or failed
+		// invalidation still reverts it.
+		await SendRoleAsync(roles, number, slug, set);
+		OnRevert($"#{number} role {slug}", async () =>
+		{
+			await SendRoleAsync(roles, number, slug, !set);
+			await mediator.Send(new InvalidateGrantsCommand(number), CancellationToken.None);
+		});
+		await mediator.Send(new InvalidateGrantsCommand(number), cancellationToken);
 	}
 
-	private async Task SendRoleAsync(IRoleRegistryService roles, int number, string slug, bool set, CancellationToken cancellationToken)
+	private static async Task SendRoleAsync(IRoleRegistryService roles, int number, string slug, bool set)
 	{
 		if (set)
 		{
@@ -586,8 +593,6 @@ public sealed class PackageWriteTransaction : IAsyncDisposable
 		{
 			await roles.RemoveRoleFromObjectAsync(number, slug);
 		}
-
-		await mediator.Send(new InvalidateGrantsCommand(number), cancellationToken);
 	}
 
 	// ── Locks ───────────────────────────────────────────────────────────────

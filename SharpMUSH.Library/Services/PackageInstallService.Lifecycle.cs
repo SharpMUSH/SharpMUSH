@@ -586,11 +586,11 @@ public partial class PackageInstallService
 			}
 			else
 			{
-				var baseline = new PackageStructureBaseline(want.Flags, want.Powers, want.Locks, want.AttributeFlags)
+				var baseline = await WithRolesTheGameHasAsync(new PackageStructureBaseline(want.Flags, want.Powers, want.Locks, want.AttributeFlags)
 				{
 					Roles = want.Roles,
 					Privilege = want.Privilege
-				};
+				}, cancellationToken);
 				await writes.UpsertManagedStructureAsync(new ManagedStructureRecord(
 					packageId, objid, JsonSerializer.Serialize(baseline, SnapshotJson), snapshot.Version));
 			}

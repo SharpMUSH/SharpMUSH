@@ -115,6 +115,36 @@ public class PackageManifestServiceTests
 		await Assert.That(parsed.Warnings.Any(w => w.Path == "objects[0].privilege")).IsTrue();
 	}
 
+	private static string AttachPrivilegeManifest(string format) =>
+		$$$"""
+		format: "{{{format}}}"
+		package: probe
+		title: Probe
+		version: "1.0"
+		objects:
+		  - ref: handler
+		    target: "{{$http_handler}}"
+		    privilege: admin
+		    attributes:
+		      NOTE: "probe"
+		""";
+
+	[Test]
+	public async Task Privilege_OnAnAttachObjectBeforeItsFormat_IsIgnoredWithAWarning()
+	{
+		var parsed = _service.ParseManifest(AttachPrivilegeManifest("1.24")).Expect<ParsedPackageManifest>();
+
+		await Assert.That(parsed.Warnings.Any(w => w.Path == "objects[0].privilege")).IsTrue();
+	}
+
+	[Test]
+	public async Task Privilege_OnAnAttachObject_IsRefused()
+	{
+		var failure = _service.ParseManifest(AttachPrivilegeManifest("1.25")).Expect<PackageManifestFailure>();
+
+		await Assert.That(failure.Errors.Any(e => e.Path == "objects[0].privilege")).IsTrue();
+	}
+
 	[Test]
 	public async Task Privilege_UnknownLevel_IsRefused()
 	{
