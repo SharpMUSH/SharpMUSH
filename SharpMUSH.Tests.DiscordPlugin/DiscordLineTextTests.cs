@@ -91,4 +91,56 @@ public class DiscordLineTextTests
 	[Test]
 	public async Task Speaker_IsCutTo80Characters()
 		=> await Assert.That(DiscordLineText.Speaker(new string('a', 100)).Length).IsEqualTo(DiscordLineText.MaxSpeaker);
+
+	/// <summary>A member's custom emoji comes back to Discord as the emoji, not its name.</summary>
+	[Test]
+	public async Task CustomEmojiFromDiscord_GoBackAsTheEmoji()
+	{
+		var text = DiscordInboundText.Parse("nice <:blobwave:123> <a:party:456>", DiscordMentionNames.None);
+
+		var line = DiscordLineText.From(Message("say", text));
+
+		await Assert.That(line.Text).IsEqualTo("nice <:blobwave:123> <a:party:456>");
+	}
+
+	/// <summary>Discord draws no Markdown image; a bare address it embeds.</summary>
+	[Test]
+	public async Task APicture_GoesOutAsItsAddress()
+	{
+		var text = MarkupText.Concat(MarkupText.Plain("look "), MarkupText.Image("https://i.imgur.com/s56FEDy.gif"));
+
+		var line = DiscordLineText.From(Message("say", text));
+
+		await Assert.That(line.Text).IsEqualTo("look https://i.imgur.com/s56FEDy.gif");
+	}
+
+	/// <summary>A semi-pose's name runs straight into its text, so a picture there would take the name into its address.</summary>
+	[Test]
+	public async Task ASemiPoseStartingWithAPicture_KeepsTheNameApart()
+	{
+		var line = DiscordLineText.From(Message("semipose", MarkupText.Image("https://example.org/map.png")));
+
+		await Assert.That(line.Text).IsEqualTo("*Alice https://example.org/map.png*");
+	}
+
+	/// <summary>Text or another picture touching an address would become part of it.</summary>
+	[Test]
+	public async Task APictureTouchingText_IsSetApartFromIt()
+	{
+		var text = MarkupText.Concat([MarkupText.Plain("a"), MarkupText.Image("https://example.org/map.png"),
+			MarkupText.Image("https://example.org/key.png"), MarkupText.Plain("next "),
+			DiscordInboundText.Parse("<:blobwave:123>", DiscordMentionNames.None), MarkupText.Plain("!")]);
+
+		var line = DiscordLineText.From(Message("say", text));
+
+		await Assert.That(line.Text).IsEqualTo("a https://example.org/map.png https://example.org/key.png next <:blobwave:123>!");
+	}
+
+	[Test]
+	public async Task APictureWithNoWebAddress_GoesOutAsItsWords()
+	{
+		var line = DiscordLineText.From(Message("say", MarkupText.Image("logo.png", "the logo")));
+
+		await Assert.That(line.Text).IsEqualTo("the logo");
+	}
 }

@@ -9,7 +9,14 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Added
+
+- The Discord bridge brings stickers into the game as pictures (`Sticker: <name>` for a client that shows none), shows a member's custom server emoji as the emoji's picture (`:name:` for a client that shows none), and shows an attached image as that picture, linked to the file.
+
 ### Changed
+
+- A line from Discord keeps a member's custom server emoji when it replaces their message, and a picture from the game (`image()`) reaches Discord as its address, which Discord shows, instead of Markdown it does not draw. A message with files attached stays in the channel instead of being replaced, since Discord deletes a message's files with it.
+- Web links in the portal's terminal and channel lines are underlined in the accent colour, and a picture in a channel line fits the column.
 
 - The update agent is published on Docker Hub as `sharpmush/sharpmush-update-agent`, under the same tags as the other images (`dev` from main; the version, `latest` and its minor and major tags from a release). One-click installs and `docker-compose.update-agent.yml` pull it instead of building it, so `docker compose pull` no longer fails on it, and watchtower keeps it up to date.
 
