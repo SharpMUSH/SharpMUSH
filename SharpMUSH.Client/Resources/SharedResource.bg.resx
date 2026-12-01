@@ -6281,6 +6281,12 @@
   <data name="NavInputMaxLinesTooltip" xml:space="preserve">
     <value>До колко реда расте полето за въвеждане, докато пишеш, преди да започне да превърта. Shift+Enter започва нов ред; всеки ред се изпраща като отделна команда. Запазва се в този браузър.</value>
   </data>
+  <data name="NavPictureSize" xml:space="preserve">
+    <value>Размер на изображенията</value>
+  </data>
+  <data name="NavPictureSizeTooltip" xml:space="preserve">
+    <value>Колко голямо може да е изображение в изхода: никоя страна не е по-дълга от толкова пъти размера на шрифта. Изображението никога не е по-широко от изхода. Пази се в този браузър.</value>
+  </data>
   <data name="NavEchoCommandsTooltip" xml:space="preserve">
     <value>Показва всяка изпратена команда в изхода. Изключено ги скрива, включително вече показаните. Пази се в този браузър.</value>
   </data>

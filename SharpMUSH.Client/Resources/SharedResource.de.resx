@@ -6281,6 +6281,12 @@
   <data name="NavInputMaxLinesTooltip" xml:space="preserve">
     <value>Wie viele Zeilen das Eingabefeld beim Tippen wächst, bevor es scrollt. Umschalt+Eingabe beginnt eine neue Zeile; jede Zeile wird als eigener Befehl gesendet. Wird in diesem Browser gespeichert.</value>
   </data>
+  <data name="NavPictureSize" xml:space="preserve">
+    <value>Bildgröße</value>
+  </data>
+  <data name="NavPictureSizeTooltip" xml:space="preserve">
+    <value>Wie groß ein Bild in der Ausgabe angezeigt wird: keine Seite länger als so viele Schriftgrößen. Ein Bild ist nie breiter als die Ausgabe. Wird in diesem Browser gespeichert.</value>
+  </data>
   <data name="NavEchoCommandsTooltip" xml:space="preserve">
     <value>Zeigt jeden gesendeten Befehl in der Ausgabe. Ausgeschaltet blendet sie aus, auch die bereits angezeigten. Wird in diesem Browser gespeichert.</value>
   </data>

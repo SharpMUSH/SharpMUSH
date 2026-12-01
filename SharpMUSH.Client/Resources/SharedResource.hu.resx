@@ -6281,6 +6281,12 @@
   <data name="NavInputMaxLinesTooltip" xml:space="preserve">
     <value>Hány sorig nő a beviteli mező gépelés közben, mielőtt görgetni kezd. A Shift+Enter új sort kezd; minden sor külön parancsként megy el. Ebben a böngészőben marad meg.</value>
   </data>
+  <data name="NavPictureSize" xml:space="preserve">
+    <value>Képméret</value>
+  </data>
+  <data name="NavPictureSizeTooltip" xml:space="preserve">
+    <value>Mekkora lehet egy kép a kimenetben: egyik oldala sem hosszabb a betűméret ennyiszeresénél. A kép sosem szélesebb a kimenetnél. Ebben a böngészőben tárolódik.</value>
+  </data>
   <data name="NavEchoCommandsTooltip" xml:space="preserve">
     <value>Megjeleníti a kimenetben minden elküldött parancsodat. Kikapcsolva elrejti őket, a már megjelenteket is. Ebben a böngészőben marad meg.</value>
   </data>

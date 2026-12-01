@@ -5595,6 +5595,12 @@
   <data name="NavInputMaxLinesTooltip" xml:space="preserve">
     <value>Le nombre de lignes jusqu’auquel la zone de saisie s’agrandit pendant la frappe avant de défiler. Maj+Entrée commence une nouvelle ligne ; chaque ligne est envoyée comme une commande distincte. Conservé dans ce navigateur.</value>
   </data>
+  <data name="NavPictureSize" xml:space="preserve">
+    <value>Taille des images</value>
+  </data>
+  <data name="NavPictureSizeTooltip" xml:space="preserve">
+    <value>Taille maximale d’une image dans la sortie : aucun côté plus long que ce nombre de fois la taille de police. Une image n’est jamais plus large que la sortie. Enregistré dans ce navigateur.</value>
+  </data>
   <data name="NavEchoCommandsTooltip" xml:space="preserve">
     <value>Affiche dans la sortie chaque commande envoyée. Désactivé, les masque, y compris celles déjà affichées. Conservé dans ce navigateur.</value>
   </data>

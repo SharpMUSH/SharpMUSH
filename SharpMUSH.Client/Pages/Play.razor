@@ -55,7 +55,7 @@ else
        its top), and below the narrow tier its people button opens the Room panel (the aside) from the right. The terminal stays mounted in both views, so
        switching never drops its output or its connection. *@
     <SectionShell Key="play" NavLabel="@Loc["Play"]" PadBody="false" Hidden="@(_focus || !InFront)" Nav="SidebarNav">
-        <div class="play full-height @(_focus ? "play--focus" : null) @(_shortScreen ? "play--short" : null) @(Room.Info is null ? null : "play--room") @(_asideCollapsed ? "play--aside-collapsed" : null)">
+        <div class="play full-height @(_focus ? "play--focus" : null) @(_shortScreen ? "play--short" : null) @(Room.Info is null ? null : "play--room") @(_asideCollapsed ? "play--aside-collapsed" : null)" style="@PictureSizeStyle">
             <div class="play-main" tabindex="-1" data-guide-anchor="play">
                 @* The open banner's room name is the page's h1; otherwise this one, for the reader alone, so the page
                    has a heading to land on (FocusOnNavigate) and to jump back to. *@
@@ -301,6 +301,7 @@ else
                               OnEscape="CloseSettings" Columns="_targetCols" ColumnsChanged="OnColsChanged"
                               WrapAtColumnsOn="_wrapAtCols" WrapAtColumnsChanged="OnWrapAtColsChanged"
                               InputLines="_inputLines" InputLinesChanged="OnInputLinesChanged"
+                              PictureSize="_pictureSize" PictureSizeChanged="OnPictureSizeChanged"
                               SignedIn="@AccountAuth.IsLoggedIn" EchoOn="EchoShown" EchoChanged="OnEchoChanged" CommsFiled="CommsFiled"
                               HidePagesOn="PagesHidden" HidePagesChanged="OnHidePagesChanged"
                               HideChannelsOn="ChannelsHidden" HideChannelsChanged="OnHideChannelsChanged"

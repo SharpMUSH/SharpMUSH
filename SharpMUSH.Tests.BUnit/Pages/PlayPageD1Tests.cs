@@ -729,7 +729,7 @@ public class PlayPageD1Tests : TrackingBunitContext
 	{
 		Services.AddSingleton(new PlayLayoutMemory
 		{
-			Last = new PlayLayout(Cols: 80, BannerOpen: false, AsideCollapsed: true, WrapAtCols: false, InputLines: 5,
+			Last = new PlayLayout(Cols: 80, BannerOpen: false, AsideCollapsed: true, WrapAtCols: false, InputLines: 5, PictureSize: 20,
 				CompactScreen: false, ShortScreen: false, TouchChrome: false),
 		});
 		// Storage not answered yet: what shows is the remembered layout alone.
@@ -746,7 +746,7 @@ public class PlayPageD1Tests : TrackingBunitContext
 	{
 		var memory = new PlayLayoutMemory
 		{
-			Last = new PlayLayout(Cols: 120, BannerOpen: true, AsideCollapsed: true, WrapAtCols: true, InputLines: 9,
+			Last = new PlayLayout(Cols: 120, BannerOpen: true, AsideCollapsed: true, WrapAtCols: true, InputLines: 9, PictureSize: 40,
 				CompactScreen: false, ShortScreen: false, TouchChrome: false),
 		};
 		Services.AddSingleton(memory);
@@ -757,7 +757,7 @@ public class PlayPageD1Tests : TrackingBunitContext
 		cut.WaitForState(() => !cut.Find(".play").ClassList.Contains("play--aside-collapsed"), TimeSpan.FromSeconds(5));
 		// Nothing else is stored, so the rest go back to their defaults.
 		await Assert.That(memory.Last).IsEqualTo(new PlayLayout(Cols: 78, BannerOpen: false, AsideCollapsed: false,
-			WrapAtCols: false, InputLines: 5, CompactScreen: false, ShortScreen: false, TouchChrome: false));
+			WrapAtCols: false, InputLines: 5, PictureSize: 20, CompactScreen: false, ShortScreen: false, TouchChrome: false));
 	}
 
 	/// <summary>Once Play has read the stored choices, the tab remembers the layout for the next Play.</summary>
@@ -892,6 +892,38 @@ public class PlayPageD1Tests : TrackingBunitContext
 		cut.WaitForState(() => cut.Find(".sharp-terminal-input").GetAttribute("style") == "--term-input-lines:5", TimeSpan.FromSeconds(5));
 		var removed = await cut.InvokeAsync(() => JSInterop.Invocations.Count(i => i.Identifier == "localStorage.removeItem" && (string?)i.Arguments[0] == "play.inputlines"));
 		await Assert.That(removed).IsEqualTo(1).Because("the default keeps nothing");
+	}
+
+	[Test]
+	public async Task ThePictureSizeSetting_SizesTheOutputsPicturesAndKeepsTheChoice()
+	{
+		var cut = RenderPlay();
+		PushRoom();
+		cut.WaitForState(() => cut.Find(".play").GetAttribute("style") == "--picture-size:20em", TimeSpan.FromSeconds(5));
+
+		await cut.Find("button.play-settings-btn").ClickAsync();
+		cut.WaitForAssertion(() => cut.Find("input[name=picture-size]"), TimeSpan.FromSeconds(5));
+		await Assert.That(cut.Find("input[name=picture-size]").GetAttribute("value")).IsEqualTo("20");
+
+		await cut.Find("input[name=picture-size]").ChangeAsync(new ChangeEventArgs { Value = "500" });
+		cut.WaitForState(() => cut.Find(".play").GetAttribute("style") == "--picture-size:100em", TimeSpan.FromSeconds(5));
+		var stored = await cut.InvokeAsync(() => JSInterop.Invocations.Where(i => i.Identifier == "localStorage.setItem")
+			.Select(i => i.Arguments).Where(a => (string?)a[0] == "play.picturesize").Select(a => (string?)a[1]).ToList());
+		await Assert.That(stored).IsEquivalentTo(new[] { "100" }).Because("clamped to the most it may be");
+
+		await cut.Find("input[name=picture-size]").ChangeAsync(new ChangeEventArgs { Value = "20" });
+		cut.WaitForState(() => cut.Find(".play").GetAttribute("style") == "--picture-size:20em", TimeSpan.FromSeconds(5));
+		var removed = await cut.InvokeAsync(() => JSInterop.Invocations.Count(i => i.Identifier == "localStorage.removeItem" && (string?)i.Arguments[0] == "play.picturesize"));
+		await Assert.That(removed).IsEqualTo(1).Because("the default keeps nothing");
+	}
+
+	[Test]
+	public async Task ARememberedPictureSize_SizesTheOutputsPictures()
+	{
+		JSInterop.Setup<string?>("localStorage.getItem", "play.picturesize").SetResult("8");
+		var cut = RenderPlay();
+		PushRoom();
+		cut.WaitForState(() => cut.Find(".play").GetAttribute("style") == "--picture-size:8em", TimeSpan.FromSeconds(5));
 	}
 
 	[Test]

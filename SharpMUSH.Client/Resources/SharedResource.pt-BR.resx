@@ -6281,6 +6281,12 @@
   <data name="NavInputMaxLinesTooltip" xml:space="preserve">
     <value>Até quantas linhas a caixa de entrada cresce enquanto você digita antes de rolar. Shift+Enter começa uma nova linha; cada linha é enviada como um comando separado. Salvo neste navegador.</value>
   </data>
+  <data name="NavPictureSize" xml:space="preserve">
+    <value>Tamanho das imagens</value>
+  </data>
+  <data name="NavPictureSizeTooltip" xml:space="preserve">
+    <value>O tamanho máximo de uma imagem na saída: nenhum lado maior que esse número de vezes o tamanho da fonte. Uma imagem nunca fica mais larga que a saída. Salvo neste navegador.</value>
+  </data>
   <data name="NavEchoCommandsTooltip" xml:space="preserve">
     <value>Mostra na saída cada comando que você envia. Desligado os oculta, inclusive os que já aparecem. Fica salvo neste navegador.</value>
   </data>

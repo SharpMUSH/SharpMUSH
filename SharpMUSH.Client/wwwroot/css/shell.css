@@ -928,11 +928,15 @@
     padding: var(--space-1) 0;
 }
 
-/* A picture a game sends (image(), an MXP <IMAGE>, a Pueblo <img>) shrinks to the terminal's width and keeps its shape. */
+/* A picture a game sends (image(), an MXP <IMAGE>, a Pueblo <img>) shrinks to the terminal's width and keeps its shape.
+   Play sets --picture-size (its terminal settings, in the output's font size): no side of a picture is longer. A picture
+   sits on its line of text like a letter, standing up from the baseline. */
 .terminal-line img,
 .sharp-terminal-prompt img {
-    max-width: 100%;
+    max-width: min(100%, var(--picture-size, 100%));
+    max-height: var(--picture-size, none);
     height: auto;
+    object-fit: contain;
 }
 
 /* A web link in game output reads as one: the accent, underlined. */

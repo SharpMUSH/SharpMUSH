@@ -6281,6 +6281,12 @@
   <data name="NavInputMaxLinesTooltip" xml:space="preserve">
     <value>Do ilu wierszy rośnie pole wpisywania podczas pisania, zanim zacznie się przewijać. Shift+Enter zaczyna nowy wiersz; każdy wiersz jest wysyłany jako osobne polecenie. Zapisywane w tej przeglądarce.</value>
   </data>
+  <data name="NavPictureSize" xml:space="preserve">
+    <value>Rozmiar obrazów</value>
+  </data>
+  <data name="NavPictureSizeTooltip" xml:space="preserve">
+    <value>Jak duży może być obraz w wyjściu: żaden bok nie dłuższy niż tyle razy rozmiar czcionki. Obraz nigdy nie jest szerszy niż wyjście. Zapisywane w tej przeglądarce.</value>
+  </data>
   <data name="NavEchoCommandsTooltip" xml:space="preserve">
     <value>Pokazuje w wyjściu każde wysłane polecenie. Wyłączone ukrywa je, także te już widoczne. Zapisywane w tej przeglądarce.</value>
   </data>

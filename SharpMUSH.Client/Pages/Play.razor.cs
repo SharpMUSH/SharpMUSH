@@ -183,6 +183,15 @@ public partial class Play
 	/// <summary>The most lines the terminal's input box grows to before it scrolls.</summary>
 	private int _inputLines = GlobalTerminal.DefaultInputMaxLines;
 
+	/// <summary>Kept while the player has set how large pictures show; the default keeps nothing.</summary>
+	private const string PictureSizeKey = "play.picturesize";
+
+	/// <summary>The longest side a picture in the output and the channel views may have, in the output's font size.</summary>
+	private int _pictureSize = PlayTerminalSettings.DefaultPictureSize;
+
+	/// <summary>The picture size for the output's and the channel views' pictures (shell.css, CommView.razor.css).</summary>
+	private string PictureSizeStyle => $"--picture-size:{_pictureSize.ToString(CultureInfo.InvariantCulture)}em";
+
 	private int _targetCols = MinCols;
 
 	// Echo and where pages and channel lines go follow the player: they are kept on the account (PlaySettings).
@@ -488,6 +497,7 @@ public partial class Play
 		_asideCollapsed = last.AsideCollapsed;
 		_wrapAtCols = last.WrapAtCols;
 		_inputLines = last.InputLines;
+		_pictureSize = last.PictureSize;
 		_compactScreen = last.CompactScreen;
 		_shortScreen = last.ShortScreen;
 		_touchChrome = last.TouchChrome;
@@ -496,7 +506,7 @@ public partial class Play
 	private void RememberLayout()
 	{
 		if (ServiceProvider.GetService<PlayLayoutMemory>() is not { } memory) return;
-		memory.Last = new PlayLayout(_targetCols, _bannerOpen, _asideCollapsed, _wrapAtCols, _inputLines,
+		memory.Last = new PlayLayout(_targetCols, _bannerOpen, _asideCollapsed, _wrapAtCols, _inputLines, _pictureSize,
 			_compactScreen, _shortScreen, _touchChrome);
 	}
 
@@ -517,11 +527,12 @@ public partial class Play
 		var inputLines = int.TryParse(await JS.GetItemAsync(BrowserStore.Local, InputLinesKey), out var lines)
 			? Math.Clamp(lines, PlayTerminalSettings.MinInputLines, PlayTerminalSettings.MaxInputLines)
 			: GlobalTerminal.DefaultInputMaxLines;
+		var pictureSize = PictureSizeOf(await JS.GetItemAsync(BrowserStore.Local, PictureSizeKey));
 
 		var changed = cols != _targetCols || bannerOpen != _bannerOpen || asideCollapsed != _asideCollapsed
-			|| wrapAtCols != _wrapAtCols || inputLines != _inputLines;
-		(_targetCols, _bannerOpen, _asideCollapsed, _wrapAtCols, _inputLines) =
-			(cols, bannerOpen, asideCollapsed, wrapAtCols, inputLines);
+			|| wrapAtCols != _wrapAtCols || inputLines != _inputLines || pictureSize != _pictureSize;
+		(_targetCols, _bannerOpen, _asideCollapsed, _wrapAtCols, _inputLines, _pictureSize) =
+			(cols, bannerOpen, asideCollapsed, wrapAtCols, inputLines, pictureSize);
 		return changed;
 	}
 
@@ -748,6 +759,18 @@ public partial class Play
 			: GlobalTerminal.DefaultInputMaxLines;
 		if (_inputLines == GlobalTerminal.DefaultInputMaxLines) await JS.RemoveItemAsync(BrowserStore.Local, InputLinesKey);
 		else await JS.SetItemAsync(BrowserStore.Local, InputLinesKey, _inputLines.ToString(CultureInfo.InvariantCulture));
+	}
+
+	/// <summary>A picture size as stored or typed, clamped; anything else is the default.</summary>
+	private static int PictureSizeOf(string? value) => int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n)
+		? Math.Clamp(n, PlayTerminalSettings.MinPictureSize, PlayTerminalSettings.MaxPictureSize)
+		: PlayTerminalSettings.DefaultPictureSize;
+
+	private async Task OnPictureSizeChanged(string? value)
+	{
+		_pictureSize = PictureSizeOf(value);
+		if (_pictureSize == PlayTerminalSettings.DefaultPictureSize) await JS.RemoveItemAsync(BrowserStore.Local, PictureSizeKey);
+		else await JS.SetItemAsync(BrowserStore.Local, PictureSizeKey, _pictureSize.ToString(CultureInfo.InvariantCulture));
 	}
 
 	private Task ConnectAsync() => _playTerm?.ConnectAsync() ?? Task.CompletedTask;

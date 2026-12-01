@@ -6281,6 +6281,12 @@
   <data name="NavInputMaxLinesTooltip" xml:space="preserve">
     <value>Tot hoeveel regels het invoervak groeit terwijl je typt voordat het gaat scrollen. Shift+Enter begint een nieuwe regel; elke regel wordt als eigen opdracht verstuurd. Bewaard in deze browser.</value>
   </data>
+  <data name="NavPictureSize" xml:space="preserve">
+    <value>Afbeeldingsgrootte</value>
+  </data>
+  <data name="NavPictureSizeTooltip" xml:space="preserve">
+    <value>Hoe groot een afbeelding in de uitvoer mag zijn: geen zijde langer dan zoveel keer de lettergrootte. Een afbeelding is nooit breder dan de uitvoer. Bewaard in deze browser.</value>
+  </data>
   <data name="NavEchoCommandsTooltip" xml:space="preserve">
     <value>Toont elk verzonden commando in de uitvoer. Uit verbergt ze, ook die er al staan. Wordt in deze browser bewaard.</value>
   </data>

@@ -12,6 +12,7 @@ Two version numbers matter:
 ### Added
 
 - Admin › Config › Listings lists the game on mu*index and on the Intermud-3 network. It submits the game's address to mu*index, follows the listing from queued to listed, links to mu*index's claim page, and can ask mu*index not to crawl. Joining Intermud-3 registers the game's `mud_name` with the `*i4` router for good (a game still under the default name is not joined) and answers `who` from other games; the router's password is kept as the secret `intermud.password`. `SHARPMUSH_MUINDEX_URL` points the server at another mu*index.
+- Play's terminal settings have a Picture size: no side of a picture in the game output or a channel view is longer than that many times the output's font size (20 unless changed, up to 100), and none is wider than the output. Kept in the browser. A picture sits on its line of text, standing up from the baseline, in channel views as in the game output.
 - The Discord bridge brings stickers into the game as pictures (`Sticker: <name>` for a client that shows none), shows a member's custom server emoji as the emoji's picture (`:name:` for a client that shows none), and shows an attached image as that picture, linked to the file.
 
 ### Changed

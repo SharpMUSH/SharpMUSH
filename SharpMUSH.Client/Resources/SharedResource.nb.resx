@@ -6281,6 +6281,12 @@
   <data name="NavInputMaxLinesTooltip" xml:space="preserve">
     <value>Hvor mange linjer inndatafeltet vokser til mens du skriver før det ruller. Shift+Enter starter en ny linje; hver linje sendes som en egen kommando. Lagres i denne nettleseren.</value>
   </data>
+  <data name="NavPictureSize" xml:space="preserve">
+    <value>Bildestørrelse</value>
+  </data>
+  <data name="NavPictureSizeTooltip" xml:space="preserve">
+    <value>Hvor stort et bilde i utdataene kan vises: ingen side lengre enn så mange ganger skriftstørrelsen. Et bilde blir aldri bredere enn utdataene. Lagres i denne nettleseren.</value>
+  </data>
   <data name="NavEchoCommandsTooltip" xml:space="preserve">
     <value>Viser hver kommando du sender i utdataene. Av skjuler dem, også de som allerede står der. Lagres i denne nettleseren.</value>
   </data>
