@@ -6698,6 +6698,12 @@
   <data name="AdmMsspServer" xml:space="preserve">
     <value>Reported by SharpMUSH</value>
   </data>
+  <data name="AdmMsspFillUntilSet" xml:space="preserve">
+    <value>Left empty, the server reports {0}.</value>
+  </data>
+  <data name="AdmMsspFillAdded" xml:space="preserve">
+    <value>The server adds {0}.</value>
+  </data>
   <data name="AdmMsspEditIn" xml:space="preserve">
     <value>Edit in {0}</value>
   </data>

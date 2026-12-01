@@ -3,6 +3,9 @@ using Mediator;
 using SharpMUSH.Configuration.Mssp;
 using SharpMUSH.Configuration.Options;
 using SharpMUSH.Library.API;
+using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Models;
+using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.ExpandedObjectData;
 using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
@@ -13,7 +16,9 @@ namespace SharpMUSH.Implementation.Services;
 /// <remarks>
 /// The server's own variables are PennMUSH <c>report_mssp()</c>'s (<c>src/bsd.c</c>) — NAME, PLAYERS,
 /// UPTIME, PORT, SSL, PUEBLO, CODEBASE, FAMILY, WEBSITE — plus mudstandards.org's WEBSOCKET and the character sets and protocols the
-/// connection server negotiates on every telnet connection.
+/// connection server negotiates on every telnet connection. CREATED, WIKI and INTERMUD are the
+/// administrator's to set, and the server fills them in where it knows them
+/// (<see cref="MsspVariable.ServerFill"/>).
 /// </remarks>
 public sealed class MsspReportService(
 	IOptionsWrapper<SharpMUSHOptions> options,
@@ -69,18 +74,58 @@ public sealed class MsspReportService(
 			server[name] = ["1"];
 		}
 
+		var filled = await FilledAsync(net.MudUrl);
 		var settings = MsspCatalog.Normalize(current.Mssp.Variables, out _);
 
 		var catalogued = MsspCatalog.All
-			.Select(variable => (variable.Name, Source: variable.ReportedByServer ? server : settings))
-			.Where(entry => entry.Source.ContainsKey(entry.Name))
-			.Select(entry => new MsspReportedVariable(entry.Name, entry.Source[entry.Name]));
+			.Select(variable => (variable.Name, Values: variable.ReportedByServer
+				? server.GetValueOrDefault(variable.Name)
+				: Combine(variable, settings.GetValueOrDefault(variable.Name), filled.GetValueOrDefault(variable.Name))))
+			.Where(entry => entry.Values is { Length: > 0 })
+			.Select(entry => new MsspReportedVariable(entry.Name, entry.Values!));
 		var others = settings
 			.Where(entry => MsspCatalog.Find(entry.Key) is null)
 			.Select(entry => new MsspReportedVariable(entry.Key, entry.Value));
 
 		return [.. catalogued, .. others];
 	}
+
+	/// <summary>
+	/// The values the server knows for variables the administrator can also set: the year Room Zero was
+	/// created (the world's own creation, which a PennMUSH import carries over from the source), the
+	/// portal's wiki, and I3 once the game has joined Intermud-3.
+	/// </summary>
+	private async ValueTask<Dictionary<string, string[]>> FilledAsync(string? website)
+	{
+		var filled = new Dictionary<string, string[]>(StringComparer.Ordinal);
+
+		if (await mediator.Send(new GetObjectNodeQuery(new DBRef(0))) is AnySharpObject roomZero)
+		{
+			var year = DateTimeOffset.FromUnixTimeMilliseconds(roomZero.Object().CreationTime).UtcDateTime.Year;
+			filled["CREATED"] = [Number(year)];
+		}
+
+		if (Uri.TryCreate(website, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https")
+		{
+			filled["WIKI"] = [$"{uri.Scheme}://{uri.Authority}/wiki"];
+		}
+
+		if (await serverData.GetExpandedServerDataAsync<IntermudListingData>() is { Enabled: true })
+		{
+			filled["INTERMUD"] = ["I3"];
+		}
+
+		return filled;
+	}
+
+	/// <summary>The administrator's values and the server's, as <see cref="MsspVariable.ServerFill"/> says to put them together.</summary>
+	private static string[]? Combine(MsspVariable variable, string[]? set, string[]? known) => variable.ServerFill switch
+	{
+		MsspServerFill.UntilSet => set ?? known,
+		MsspServerFill.Added when known is not null =>
+			[.. set ?? [], .. known.Where(value => !(set ?? []).Contains(value, StringComparer.OrdinalIgnoreCase))],
+		_ => set
+	};
 
 	/// <summary>
 	/// The mudstandards.org WEBSOCKET variable: telnet over WebSocket, which every deployment's proxy serves at
