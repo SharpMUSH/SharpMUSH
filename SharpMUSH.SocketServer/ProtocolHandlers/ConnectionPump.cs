@@ -433,7 +433,7 @@ public sealed class ConnectionPump(
 	{
 		if (sinkRegistry.Get(handle) is { } sink)
 		{
-			sink.Gmcp ??= CreateGmcpSession(handle, ct);
+			sink.Gmcp ??= CreateGmcpSession(handle);
 			await sink.Gmcp.HandleAsync(package, data);
 		}
 
@@ -444,8 +444,10 @@ public sealed class ConnectionPump(
 	/// <summary>
 	/// A WebSocket connection's GMCP Core session. What it sends (a <c>Core.Ping</c> answer) goes out in the envelope
 	/// the browser reads its packages in; a change to the modules listed reaches the game as a telnet client's does.
+	/// The session outlives the socket that made it (a resumed socket keeps the list), so it holds no socket's
+	/// cancellation token: a resumed socket's change must not be published with the closed one's.
 	/// </summary>
-	private GmcpServerSession CreateGmcpSession(long handle, CancellationToken ct) =>
+	private GmcpServerSession CreateGmcpSession(long handle) =>
 		new((package, data) => connectionService.Get(handle) is { } connection
 			? connection.OutputFunction(WebSocketControlFrame.OobEnvelope(package, data))
 			: ValueTask.CompletedTask)
@@ -456,7 +458,7 @@ public sealed class ConnectionPump(
 					[.. modules.Select(module => new GmcpModule(module.Key, module.Value).ToString())];
 				connectionService.UpdateCapabilities(handle, current => current with { GmcpModules = GmcpSupports.Format(listed) });
 				await ConnectionInputPublisher.PublishAsync(publishEndpoint, connectionService, logger,
-					handle, new GMCPSupportsMessage(handle, listed), ct);
+					handle, new GMCPSupportsMessage(handle, listed), CancellationToken.None);
 			}
 		};
 
