@@ -6281,6 +6281,12 @@
   <data name="NavInputMaxLinesTooltip" xml:space="preserve">
     <value>Hur många rader inmatningsrutan växer till medan du skriver innan den rullar. Skift+Retur börjar en ny rad; varje rad skickas som ett eget kommando. Sparas i den här webbläsaren.</value>
   </data>
+  <data name="NavPictureSize" xml:space="preserve">
+    <value>Största bildstorlek</value>
+  </data>
+  <data name="NavPictureSizeTooltip" xml:space="preserve">
+    <value>Hur stor en bild som spelet skickar utan storlek får visas: ingen sida längre än så många gånger teckenstorleken, och aldrig bredare än utdata. En bild med storlek behåller den. Sparas i den här webbläsaren.</value>
+  </data>
   <data name="NavEchoCommandsTooltip" xml:space="preserve">
     <value>Visar varje kommando du skickar i utdata. Av döljer dem, även de som redan står där. Sparas i den här webbläsaren.</value>
   </data>

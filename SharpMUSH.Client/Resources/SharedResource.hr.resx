@@ -6281,6 +6281,12 @@
   <data name="NavInputMaxLinesTooltip" xml:space="preserve">
     <value>Do koliko redaka polje za unos raste dok pišeš prije nego što se počne pomicati. Shift+Enter započinje novi redak; svaki redak šalje se kao zasebna naredba. Sprema se u ovom pregledniku.</value>
   </data>
+  <data name="NavPictureSize" xml:space="preserve">
+    <value>Najveća veličina slika</value>
+  </data>
+  <data name="NavPictureSizeTooltip" xml:space="preserve">
+    <value>Koliko velika smije biti slika koju igra pošalje bez veličine: nijedna stranica dulja od toliko puta veličine fonta i nikad šira od ispisa. Slika s veličinom zadržava je. Sprema se u ovom pregledniku.</value>
+  </data>
   <data name="NavEchoCommandsTooltip" xml:space="preserve">
     <value>Prikazuje svaku poslanu naredbu u izlazu. Isključeno ih skriva, uključujući one već prikazane. Pamti se u ovom pregledniku.</value>
   </data>

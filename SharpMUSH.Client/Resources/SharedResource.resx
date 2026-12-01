@@ -8593,6 +8593,12 @@
   <data name="NavInputMaxLinesTooltip" xml:space="preserve">
     <value>How many lines the input box grows to as you type before it scrolls. Shift+Enter starts a new line; each line is sent as its own command. Kept in this browser.</value>
   </data>
+  <data name="NavPictureSize" xml:space="preserve">
+    <value>Max picture size</value>
+  </data>
+  <data name="NavPictureSizeTooltip" xml:space="preserve">
+    <value>The most a picture the game sends without a size may show: no side longer than this many times the output's font size, and never wider than the output. A picture given a size keeps it. Kept in this browser.</value>
+  </data>
   <data name="NavEchoCommandsTooltip" xml:space="preserve">
     <value>Shows each command you send in the output. Off hides them, the ones already there included. Kept in this browser.</value>
   </data>

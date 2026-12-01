@@ -18,6 +18,7 @@ public sealed record PlayLayout(
 	bool AsideCollapsed,
 	bool WrapAtCols,
 	int InputLines,
+	int PictureSize,
 	bool CompactScreen,
 	bool ShortScreen,
 	bool TouchChrome);
