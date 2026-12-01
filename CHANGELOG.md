@@ -16,6 +16,7 @@ Two version numbers matter:
 ### Fixed
 
 - The portal's mail list and message page open and delete a message by its id. When an earlier message was deleted since the list was read (in another tab, or with `@mail` in the game), the message's number names another message, and opening or deleting it says the message has moved instead of acting on that other message. `GET` and `DELETE api/mail/{folder}/{number}` take the id as `?message=`; `DELETE` requires it.
+- The all-in-one image (Fly.io, Railway) runs the game's processes with the `app` user's own home directory instead of root's, so browsing a Git package remote such as SharpMUSH Official no longer fails with `failed to stat '/root/.gitconfig'`.
 
 [Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.3...HEAD
 
