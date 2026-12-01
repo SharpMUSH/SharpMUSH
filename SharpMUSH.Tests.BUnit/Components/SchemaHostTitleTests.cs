@@ -17,12 +17,12 @@ namespace SharpMUSH.Tests.BUnit.Components;
 /// renderers leave out the document's title, and keep every heading below it. Without the host's title, the page keeps
 /// the document's title.
 /// </summary>
-public class SchemaHostTitleTests : BunitContext
+public class SchemaHostTitleTests : TrackingBunitContext
 {
 	public SchemaHostTitleTests()
 	{
 		var factory = Substitute.For<IHttpClientFactory>();
-		factory.CreateClient("api").Returns(new HttpClient { BaseAddress = new Uri("https://localhost:8081/") });
+		factory.CreateClient("api").Returns(Track(new HttpClient { BaseAddress = new Uri("https://localhost:8081/") }));
 		Services.AddMudServices()
 			.AddSingleton(factory)
 			.AddSingleton(sp => new SchemaAppService(sp.GetRequiredService<IHttpClientFactory>(), NullLogger<SchemaAppService>.Instance))
