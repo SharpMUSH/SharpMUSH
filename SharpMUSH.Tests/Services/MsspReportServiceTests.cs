@@ -1,8 +1,12 @@
+using SharpMUSH.Library.Authorization;
 using Mediator;
 using NSubstitute;
 using SharpMUSH.Configuration.Options;
 using SharpMUSH.Implementation.Services;
 using SharpMUSH.Library.API;
+using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Models;
+using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.ExpandedObjectData;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Tests.Server;
@@ -16,7 +20,8 @@ namespace SharpMUSH.Tests.Services;
 public class MsspReportServiceTests
 {
 	private static async Task<IReadOnlyList<MsspReportedVariable>> BuildAsync(
-		Func<SharpMUSHOptions, SharpMUSHOptions> configure, DateTimeOffset? started = null)
+		Func<SharpMUSHOptions, SharpMUSHOptions> configure, DateTimeOffset? started = null,
+		DateTimeOffset? worldCreated = null, bool onIntermud = false)
 	{
 		var options = new TestSharpMushOptions.FixedWrapper(configure(TestSharpMushOptions.Create()));
 		var connections = Substitute.For<IConnectionService>();
@@ -26,7 +31,42 @@ public class MsspReportServiceTests
 			? new UptimeData(at, at, 0, at, at)
 			: null);
 
-		return await new MsspReportService(options, connections, Substitute.For<IMediator>(), serverData).BuildAsync();
+		serverData.GetExpandedServerDataAsync<IntermudListingData>().Returns(onIntermud
+			? new IntermudListingData(true, "Test Game", "*i4", 0)
+			: null);
+		var mediator = Substitute.For<IMediator>();
+		if (worldCreated is { } created)
+		{
+			var roomZero = new SharpRoom
+			{
+				Id = "0",
+				Aliases = [],
+				Object = new SharpObject
+				{
+					Key = 0,
+					Name = "Room Zero",
+					Type = "Room",
+					CreationTime = created.ToUnixTimeMilliseconds(),
+					Locks = System.Collections.Immutable.ImmutableDictionary<string, SharpLockData>.Empty,
+					Owner = new(async _ => { await Task.CompletedTask; return null!; }),
+					Grants = new(_ => Task.FromResult(ObjectGrants.None)),
+					Powers = new(() => AsyncEnumerable.Empty<SharpPower>()),
+					Attributes = new(() => AsyncEnumerable.Empty<SharpAttribute>()),
+					LazyAttributes = new(() => AsyncEnumerable.Empty<LazySharpAttribute>()),
+					AllAttributes = new(() => AsyncEnumerable.Empty<SharpAttribute>()),
+					LazyAllAttributes = new(() => AsyncEnumerable.Empty<LazySharpAttribute>()),
+					Flags = new(() => AsyncEnumerable.Empty<SharpObjectFlag>()),
+					Parent = new(async _ => { await Task.CompletedTask; return new None(); }),
+					Zone = new(async _ => { await Task.CompletedTask; return new None(); }),
+					Children = new(() => AsyncEnumerable.Empty<SharpObject>())
+				},
+				Location = new(async _ => { await Task.CompletedTask; return new None(); })
+			};
+			mediator.Send(Arg.Is<GetObjectNodeQuery>(query => query.DBRef.Number == 0), Arg.Any<CancellationToken>())
+				.Returns(new AnyOptionalSharpObject(new AnySharpObject(roomZero)));
+		}
+
+		return await new MsspReportService(options, connections, mediator, serverData).BuildAsync();
 	}
 
 	private static IReadOnlyList<string>? Values(IReadOnlyList<MsspReportedVariable> report, string name)
@@ -97,5 +137,56 @@ public class MsspReportServiceTests
 		await Assert.That(names.Count(name => name == "NAME")).IsEqualTo(1);
 		await Assert.That(names.IndexOf("CONTACT")).IsLessThan(names.IndexOf("GENRE"));
 		await Assert.That(names[^1]).IsEqualTo("CUSTOM THING");
+	}
+
+	[Test]
+	public async Task CreatedIsTheYearTheWorldWasCreatedUntilOneIsSet()
+	{
+		var created = new DateTimeOffset(1997, 6, 1, 0, 0, 0, TimeSpan.Zero);
+
+		var report = await BuildAsync(o => o, worldCreated: created);
+		await Assert.That(Values(report, "CREATED")).IsEquivalentTo(new[] { "1997" });
+
+		var set = await BuildAsync(o => o with { Mssp = new MsspOptions(new() { ["CREATED"] = ["1992"] }) }, worldCreated: created);
+		await Assert.That(Values(set, "CREATED")).IsEquivalentTo(new[] { "1992" });
+	}
+
+	[Test]
+	public async Task WikiIsThePortalsWikiUntilOneIsSet()
+	{
+		var report = await BuildAsync(o => o with { Net = o.Net with { MudUrl = "https://mush.example.com/" } });
+		await Assert.That(Values(report, "WIKI")).IsEquivalentTo(new[] { "https://mush.example.com/wiki" });
+
+		var set = await BuildAsync(o => o with
+		{
+			Net = o.Net with { MudUrl = "https://mush.example.com/" },
+			Mssp = new MsspOptions(new() { ["WIKI"] = ["https://wiki.example.org/"] })
+		});
+		await Assert.That(Values(set, "WIKI")).IsEquivalentTo(new[] { "https://wiki.example.org/" });
+
+		var none = await BuildAsync(o => o with { Net = o.Net with { MudUrl = null } });
+		await Assert.That(Values(none, "WIKI")).IsNull();
+	}
+
+	[Test]
+	public async Task IntermudAddsI3OnceTheGameHasJoined()
+	{
+		await Assert.That(Values(await BuildAsync(o => o), "INTERMUD")).IsNull();
+		await Assert.That(Values(await BuildAsync(o => o, onIntermud: true), "INTERMUD")).IsEquivalentTo(new[] { "I3" });
+
+		var withOthers = await BuildAsync(o => o with { Mssp = new MsspOptions(new() { ["INTERMUD"] = ["IMC2", "i3"] }) }, onIntermud: true);
+		await Assert.That(Values(withOthers, "INTERMUD")).IsEquivalentTo(new[] { "IMC2", "i3" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+
+		var imc = await BuildAsync(o => o with { Mssp = new MsspOptions(new() { ["INTERMUD"] = ["IMC2"] }) }, onIntermud: true);
+		await Assert.That(Values(imc, "INTERMUD")).IsEquivalentTo(new[] { "IMC2", "I3" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+	}
+
+	[Test]
+	public async Task DescriptionIsReportedWhenSet()
+	{
+		await Assert.That(Values(await BuildAsync(o => o), "DESCRIPTION")).IsNull();
+
+		var report = await BuildAsync(o => o with { Mssp = new MsspOptions(new() { ["description"] = ["A gothic horror MUSH."] }) });
+		await Assert.That(Values(report, "DESCRIPTION")).IsEquivalentTo(new[] { "A gothic horror MUSH." });
 	}
 }

@@ -61,7 +61,23 @@ public enum MsspValueFormat
 	/// A telnet address as the specification writes REFERRAL: host, one space, port. Not a colon,
 	/// because an IPv6 address holds colons.
 	/// </summary>
-	HostPort
+	HostPort,
+
+	/// <summary>A four-digit year, as the specification writes CREATED.</summary>
+	Year
+}
+
+/// <summary>What the server reports for a variable the administrator can also set.</summary>
+public enum MsspServerFill
+{
+	/// <summary>Nothing: the variable is reported only when the administrator sets it.</summary>
+	None,
+
+	/// <summary>The server's own value, until the administrator sets one; theirs is reported instead.</summary>
+	UntilSet,
+
+	/// <summary>The server's values, after the administrator's ones and without repeating any.</summary>
+	Added
 }
 
 /// <summary>One MSSP variable as the specification defines it, and where SharpMUSH takes its value from.</summary>
@@ -86,6 +102,15 @@ public sealed record MsspVariable(
 	string? Example = null)
 {
 	public IReadOnlyList<string> Choices { get; init; } = Choices ?? [];
+
+	/// <summary>
+	/// What the server reports for a variable the administrator sets: nothing, its own value until one is
+	/// set, or its own values beside theirs. Only for <see cref="MsspSource.Setting"/>.
+	/// </summary>
+	public MsspServerFill ServerFill { get; init; } = MsspServerFill.None;
+
+	/// <summary>Where the server's value comes from, for a variable with a <see cref="ServerFill"/>.</summary>
+	public string? ServerFillDescription { get; init; }
 
 	/// <summary>True when the server supplies the value and an administrator cannot set it.</summary>
 	public bool ReportedByServer => Source != MsspSource.Setting;
@@ -158,7 +183,18 @@ public static class MsspCatalog
 		new("CONTACT", MsspGroup.Generic, MsspValueKind.Text, "Email address for contacting the game."),
 		new("DISCORD", MsspGroup.Generic, MsspValueKind.Text, "Invite link to the game's Discord server, with https://."),
 		new("ICON", MsspGroup.Generic, MsspValueKind.Text, "Link to a square image (bmp, png, jpg or gif), at least 64x64 pixels and at most 256KB."),
-		new("CREATED", MsspGroup.Generic, MsspValueKind.Number, "Year the game was created."),
+		new("CREATED", MsspGroup.Generic, MsspValueKind.Number, "Year the game was created.", Format: MsspValueFormat.Year, Example: "1997")
+		{
+			ServerFill = MsspServerFill.UntilSet,
+			ServerFillDescription = "the year this world was created, which an imported PennMUSH database keeps"
+		},
+		new("DESCRIPTION", MsspGroup.Generic, MsspValueKind.Text, "A sentence or two about the game, shown in directory listings.",
+			Example: "A gothic horror MUSH set in 1890s London, where every player runs a secret society."),
+		new("WIKI", MsspGroup.Generic, MsspValueKind.Text, "The game's wiki, with https://.", Example: "https://mush.example.com/wiki")
+		{
+			ServerFill = MsspServerFill.UntilSet,
+			ServerFillDescription = "the portal's wiki, at /wiki on the website's address"
+		},
 		new("LANGUAGE", MsspGroup.Generic, MsspValueKind.Text, "English name of the language played in, such as English or German."),
 		new("LOCATION", MsspGroup.Generic, MsspValueKind.Text, "English name of the country the server is in."),
 		new("MINIMUM AGE", MsspGroup.Generic, MsspValueKind.Number, "Minimum age to play. Leave it out if there is none."),
@@ -175,7 +211,11 @@ public static class MsspCatalog
 		new("GAMEPLAY", MsspGroup.Categorization, MsspValueKind.Choices, "How the game is played.", Choices: Gameplay),
 		new("STATUS", MsspGroup.Categorization, MsspValueKind.Choice, "How far along the game is.", Choices: Statuses),
 		new("GAMESYSTEM", MsspGroup.Categorization, MsspValueKind.Text, "The rules system, such as World of Darkness; Custom for your own, None if there is none.", Choices: GameSystems, OpenEnded: true),
-		new("INTERMUD", MsspGroup.Categorization, MsspValueKind.List, "Intermud protocols the game is on, the most important last.", Choices: Intermud, OpenEnded: true),
+		new("INTERMUD", MsspGroup.Categorization, MsspValueKind.List, "Intermud protocols the game is on, the most important last.", Choices: Intermud, OpenEnded: true)
+		{
+			ServerFill = MsspServerFill.Added,
+			ServerFillDescription = "I3 while the game is on Intermud-3"
+		},
 
 		new("AREAS", MsspGroup.World, MsspValueKind.Number, "Number of areas; -1 if not available."),
 		new("HELPFILES", MsspGroup.World, MsspValueKind.Number, "Number of help files; -1 if not available."),
@@ -340,6 +380,11 @@ public static class MsspCatalog
 					return $"{canonical} is 1 or 0, not \"{value}\".";
 			}
 
+			if (Find(canonical) is { Format: MsspValueFormat.Year } && !IsYear(value))
+			{
+				return $"{canonical} is a four-digit year, such as 1997, not \"{value}\".";
+			}
+
 			if (Find(canonical) is { Format: MsspValueFormat.HostPort } address && !IsHostPort(value))
 			{
 				return $"{canonical}: \"{value}\" is not a host and port with a space between, such as \"{address.Example}\".";
@@ -354,6 +399,13 @@ public static class MsspCatalog
 
 		return null;
 	}
+
+	/// <summary>The earliest year accepted for <see cref="MsspValueFormat.Year"/>, the year directories such as mu*index start from.</summary>
+	public const int EarliestYear = 1975;
+
+	/// <summary>True for four ASCII digits from <see cref="EarliestYear"/> to 2100.</summary>
+	public static bool IsYear(string value) =>
+		value.Length == 4 && value.All(char.IsAsciiDigit) && int.Parse(value) is >= EarliestYear and <= 2100;
 
 	/// <summary>
 	/// True for <c>host port</c>: a DNS name or IP address, one space, and a port from 1 to 65535.

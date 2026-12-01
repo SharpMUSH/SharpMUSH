@@ -266,7 +266,7 @@
         var name = variable.Name;
         var title = MsspNaming.Title(name);
         <div class="cfg-row @(stacked ? "cfg-row--stacked" : "cfg-row--inline")" data-mssp="@name">
-            @RowText(variable, _draft.IsChanged(name))
+            @RowText(variable, _draft.IsChanged(name), Fill(variable))
             <div class="cfg-row-control @(stacked ? "cfg-row-control--full" : "")">
                 @switch (variable.Kind)
                 {
@@ -307,14 +307,14 @@
                         @Suggestions(variable)
                         break;
                     case MsspValueKind.Number:
-                        <input name="@variable.Name" class="cfg-num" type="number" inputmode="numeric" aria-label="@title" aria-describedby="@HelpId(variable)"
+                        <input name="@variable.Name" class="cfg-num" type="number" inputmode="numeric" placeholder="@Placeholder(variable)" aria-label="@title" aria-describedby="@HelpId(variable)"
                                list="@(variable.Choices.Count > 0 ? ListId(name) : null)"
                                value="@_draft.Single(name)"
                                @onchange="@(e => Edit(() => _draft.SetSingle(name, e.Value?.ToString())))" />
                         @Suggestions(variable)
                         break;
                     default:
-                        <input name="@variable.Name" class="cfg-text" type="text" aria-label="@title" aria-describedby="@HelpId(variable)"
+                        <input name="@variable.Name" class="cfg-text" type="text" placeholder="@Placeholder(variable)" aria-label="@title" aria-describedby="@HelpId(variable)"
                                list="@(variable.Choices.Count > 0 ? ListId(name) : null)"
                                value="@_draft.Single(name)"
                                @onchange="@(e => Edit(() => _draft.SetSingle(name, e.Value?.ToString())))" />
@@ -322,6 +322,32 @@
                         break;
                 }
             </div>
+        </div>
+    };
+
+    /// <summary>
+    /// The grey text an empty field shows: what the server reports while nothing is set, for a variable
+    /// it fills in, else an example of the right shape.
+    /// </summary>
+    private string? Placeholder(MsspVariable variable) =>
+        variable.ServerFill == MsspServerFill.UntilSet && !_savedSettings.ContainsKey(variable.Name)
+            && _report.FirstOrDefault(v => v.Name == variable.Name) is { Values.Count: > 0 } reported
+            ? string.Join(", ", reported.Values)
+            : variable.Example;
+
+    /// <summary>The line under a setting the server fills in, saying what it reports.</summary>
+    private RenderFragment? Fill(MsspVariable variable) => variable.ServerFill switch
+    {
+        MsspServerFill.UntilSet => FillNote(string.Format(Loc["AdmMsspFillUntilSet"], variable.ServerFillDescription)),
+        MsspServerFill.Added => FillNote(string.Format(Loc["AdmMsspFillAdded"], variable.ServerFillDescription)),
+        _ => null
+    };
+
+    private RenderFragment FillNote(string text) => __builder =>
+    {
+        <div class="mssp-source mssp-source--fill">
+            <MudIcon Icon="@Icons.Material.Outlined.AutoMode" Size="Size.Small" />
+            <span>@text</span>
         </div>
     };
 
