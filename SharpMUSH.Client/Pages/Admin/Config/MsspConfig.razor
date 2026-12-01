@@ -262,7 +262,9 @@
     /// <summary>A variable the administrator sets, with the control its kind takes.</summary>
     private RenderFragment SettingRow(MsspVariable variable) => __builder =>
     {
-        var stacked = variable.Kind is MsspValueKind.Choice or MsspValueKind.Choices or MsspValueKind.List;
+        // A field whose example runs to a sentence (DESCRIPTION) takes the row's full width.
+        var stacked = variable.Kind is MsspValueKind.Choice or MsspValueKind.Choices or MsspValueKind.List
+            || variable is { Kind: MsspValueKind.Text, Example.Length: > 48 };
         var name = variable.Name;
         var title = MsspNaming.Title(name);
         <div class="cfg-row @(stacked ? "cfg-row--stacked" : "cfg-row--inline")" data-mssp="@name">
