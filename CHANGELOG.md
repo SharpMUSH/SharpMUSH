@@ -9,6 +9,10 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+[Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.3...HEAD
+
+## [1.1.3] - 2026-12-01
+
 ### Added
 
 - Admin › Config › Listings lists the game on mu*index and on the Intermud-3 network. It submits the game's address to mu*index, follows the listing from queued to listed, links to mu*index's claim page, and can ask mu*index not to crawl. Joining Intermud-3 registers the game's `mud_name` with the `*i4` router for good (a game still under the default name is not joined) and answers `who` from other games; the router's password is kept as the secret `intermud.password`. `SHARPMUSH_MUINDEX_URL` points the server at another mu*index.
@@ -19,10 +23,10 @@ Two version numbers matter:
 
 ### Changed
 
+- The engine version is 1.1.3.
 - The web portal's out-of-band packages are GMCP: a portal connection that sends one shows `gmcp` in `terminfo()`, can list modules with `Core.Supports.Set`/`Add`/`Remove` (read by `gmcpsupports()` and honoured by `oob(…,supported)` and `@oob/supported`), and has its `Core.Ping` answered, as a telnet client does.
 - A line from Discord keeps a member's custom server emoji when it replaces their message, and a picture from the game (`image()`) reaches Discord as its address, which Discord shows, instead of Markdown it does not draw. A message with files attached stays in the channel instead of being replaced, since Discord deletes a message's files with it.
 - Web links in the portal's terminal and channel lines are underlined in the accent colour, and a picture in a channel line fits the column.
-
 - The update agent is published on Docker Hub as `sharpmush/sharpmush-update-agent`, under the same tags as the other images (`dev` from main; the version, `latest` and its minor and major tags from a release). One-click installs and `docker-compose.update-agent.yml` pull it instead of building it, so `docker compose pull` no longer fails on it, and watchtower keeps it up to date.
 
 ### Fixed
@@ -30,7 +34,7 @@ Two version numbers matter:
 - MUSHclient keeps its line breaks. It accepts MXP and answers the Pueblo hello by default; the MXP offer now goes out before the hello, so MUSHclient accepts MXP first, and a client already in MXP is not sent the Pueblo start sequence, whose `xch_mode=purehtml` made MUSHclient start a line only at `<BR>` and ran every MXP line into one. It stays in MXP (TelnetNegotiationCore 4.13.9).
 - A theme chosen for the character being played shows on every page after the tab has been on `/client`. Only Play, once it has shown several characters, keeps the page in one character's theme; every other page follows the character being played, including one opened straight from the address bar.
 
-[Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.2...HEAD
+[1.1.3]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.2...v1.1.3
 
 ## [1.1.2] - 2026-11-30
 
