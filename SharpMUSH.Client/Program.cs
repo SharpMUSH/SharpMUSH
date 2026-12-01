@@ -287,7 +287,14 @@ _ = serverInfo.GameNameAsync();
 // The last theme applied in this browser, read before the first render so ThemeProvider renders it once
 // instead of rendering the default and then re-rendering the whole tree in the stored one. The game's
 // themes and the character's own accent follow in the background.
-await app.Services.GetRequiredService<ThemeService>().InitializeAsync();
+var themeService = app.Services.GetRequiredService<ThemeService>();
+await themeService.InitializeAsync();
+// Leaving Play lets go of the theme it held for the page (ThemeService.HoldPage); a load straight onto another page
+// in the same tab, typed or bookmarked, never left Play, so it lets go here.
+if (!SharpMUSH.Client.Layout.ShellRouting.IsPlayRoute(app.Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri))
+{
+	themeService.ReleasePage();
+}
 
 // index.html is served with a static lang="en", so without this the document keeps
 // claiming English whichever locale was picked: custom.css selects the CJK mono stack on

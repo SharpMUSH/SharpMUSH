@@ -108,6 +108,29 @@ public class ThemeServiceTests : TrackingTestContext
 	}
 
 	[Test]
+	public async Task LeavingTheClientPaintsThePageInThePlayedCharactersThemeAndTheirNextChoice()
+	{
+		SignIn(Ash, Ash, Brin);
+		var service = Build();
+		await service.InitializeAsync();
+		await service.ReloadAsync();
+		service.HoldPage();
+		_account.ActiveCharacter = Brin;
+		_account.Fire();
+
+		service.ReleasePage();
+
+		await Assert.That(service.Current.ThemeId).IsEqualTo("daylight");
+		await Assert.That(_storage.ContainsKey(ThemeService.PageCharacterKey)).IsFalse();
+
+		_account.ActiveCharacter = Brin with { ThemeId = "romance" };
+		_account.Characters = [Ash, _account.ActiveCharacter];
+		_account.FireAppearance();
+
+		await Assert.That(service.Current.ThemeId).IsEqualTo("romance");
+	}
+
+	[Test]
 	public async Task AReloadedClientTabKeepsThePageInTheThemeItHeld()
 	{
 		_storage[ThemeService.PageCharacterKey] = "#7:1";
