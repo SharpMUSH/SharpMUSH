@@ -5147,6 +5147,12 @@
   <data name="NavPlayNewLines" xml:space="preserve">
     <value>New</value>
   </data>
+  <data name="NavShowInputExamples" xml:space="preserve">
+    <value>Show input examples</value>
+  </data>
+  <data name="NavShowInputExamplesTooltip" xml:space="preserve">
+    <value>Show an example in an empty input box: commands to try in the main box, who the message goes to in a channel or conversation. Turned off, the boxes stay blank. Kept for your account.</value>
+  </data>
   <data name="NavPlayMessageTo" xml:space="preserve">
     <value>Message {0}</value>
   </data>

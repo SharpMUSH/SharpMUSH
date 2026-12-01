@@ -844,6 +844,25 @@ public class PlayPageD1Tests : TrackingBunitContext
 	}
 
 	[Test]
+	public async Task TheInputExamplesSetting_StartsOnTurnsOffAndKeepsTheChoice()
+	{
+		var cut = RenderPlay();
+		PushRoom();
+		cut.WaitForAssertion(() => cut.Find("textarea[name=command]"), TimeSpan.FromSeconds(5));
+		await Assert.That(cut.Find("textarea[name=command]").GetAttribute("placeholder")).IsEqualTo("say hello   ·   pose waves   ·   look   ·   who");
+
+		await cut.Find("button.play-settings-btn").ClickAsync();
+		cut.WaitForAssertion(() => cut.Find("input[name=input-examples]"), TimeSpan.FromSeconds(5));
+		await Assert.That(cut.Find("input[name=input-examples]").HasAttribute("checked")).IsTrue().Because("the examples show until the player turns them off");
+		await cut.Find("input[name=input-examples]").ChangeAsync(new ChangeEventArgs { Value = false });
+		cut.WaitForState(() => !cut.Find("textarea[name=command]").HasAttribute("placeholder"), TimeSpan.FromSeconds(5));
+		await Assert.That(cut.Find("textarea[name=command]").GetAttribute("aria-label")).IsEqualTo("Game command").Because("the label stays");
+		var stored = await cut.InvokeAsync(() => JSInterop.Invocations.Where(i => i.Identifier == "localStorage.setItem")
+			.Select(i => i.Arguments).Where(a => (string?)a[0] == "play.pref.input_examples").Select(a => (string?)a[1]).ToList());
+		await Assert.That(stored).IsEquivalentTo(new[] { "false" });
+	}
+
+	[Test]
 	public async Task TheWrapAtWidthSetting_CapsTheOutputAtTheWidthAndKeepsTheChoice()
 	{
 		JSInterop.Setup<string?>("localStorage.getItem", "play.cols").SetResult("90");

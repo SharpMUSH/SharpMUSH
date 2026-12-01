@@ -5545,6 +5545,12 @@
   <data name="NavPlayNewLines" xml:space="preserve">
     <value>Nye</value>
   </data>
+  <data name="NavShowInputExamples" xml:space="preserve">
+    <value>Vis inputeksempler</value>
+  </data>
+  <data name="NavShowInputExamplesTooltip" xml:space="preserve">
+    <value>Viser et eksempel i et tomt inputfelt: kommandoer at prøve i hovedfeltet, hvem beskeden går til i en kanal eller samtale. Slået fra forbliver felterne tomme. Gemmes på din konto.</value>
+  </data>
   <data name="NavPlayMessageTo" xml:space="preserve">
     <value>Skriv til {0}</value>
   </data>

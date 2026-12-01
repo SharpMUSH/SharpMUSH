@@ -5545,6 +5545,12 @@
   <data name="NavPlayNewLines" xml:space="preserve">
     <value>Новые</value>
   </data>
+  <data name="NavShowInputExamples" xml:space="preserve">
+    <value>Показывать примеры ввода</value>
+  </data>
+  <data name="NavShowInputExamplesTooltip" xml:space="preserve">
+    <value>Показывает пример в пустом поле ввода: команды, которые можно попробовать, в основном поле, и кому уходит сообщение в канале или разговоре. Если выключено, поля остаются пустыми. Сохраняется для вашей учётной записи.</value>
+  </data>
   <data name="NavPlayMessageTo" xml:space="preserve">
     <value>Сообщение: {0}</value>
   </data>

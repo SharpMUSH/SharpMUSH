@@ -5545,6 +5545,12 @@
   <data name="NavPlayNewLines" xml:space="preserve">
     <value>Nytt</value>
   </data>
+  <data name="NavShowInputExamples" xml:space="preserve">
+    <value>Visa inmatningsexempel</value>
+  </data>
+  <data name="NavShowInputExamplesTooltip" xml:space="preserve">
+    <value>Visar ett exempel i en tom inmatningsruta: kommandon att prova i huvudrutan, vem meddelandet går till i en kanal eller konversation. Avstängt förblir rutorna tomma. Sparas för ditt konto.</value>
+  </data>
   <data name="NavPlayMessageTo" xml:space="preserve">
     <value>Meddelande till {0}</value>
   </data>

@@ -5545,6 +5545,12 @@
   <data name="NavPlayNewLines" xml:space="preserve">
     <value>新消息</value>
   </data>
+  <data name="NavShowInputExamples" xml:space="preserve">
+    <value>显示输入示例</value>
+  </data>
+  <data name="NavShowInputExamplesTooltip" xml:space="preserve">
+    <value>在空的输入框中显示示例：主输入框中显示可尝试的命令，频道或对话中显示消息的接收者。关闭后，输入框保持空白。保存在你的账户中。</value>
+  </data>
   <data name="NavPlayMessageTo" xml:space="preserve">
     <value>发送给 {0}</value>
   </data>

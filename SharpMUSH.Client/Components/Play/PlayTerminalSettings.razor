@@ -1,6 +1,6 @@
 @inject IStringLocalizer<SharedResource> Loc
 
-@* Play's terminal settings menu: the width in columns with a button for whether lines wrap there, how tall the input box grows, how large unsized pictures show, icons for pages and channels, lit while the output shows them, the export, Alerts, the input shortcuts, a link to Game preferences (echo, screen reader mode and the saved log; a guest gets echo and screen reader mode here instead), Clear, and focus mode. The page
+@* Play's terminal settings menu: the width in columns with a button for whether lines wrap there, how tall the input box grows, whether the empty input boxes show examples, how large unsized pictures show, icons for pages and channels, lit while the output shows them, the export, Alerts, the input shortcuts, a link to Game preferences (echo, screen reader mode and the saved log; a guest gets echo and screen reader mode here instead), Clear, and focus mode. The page
    keeps which menu is open, since several can be on it at once (PlaySettingsMenu). *@
 <PopoverMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight"
              Open="Open" OpenChanged="OpenChanged">
@@ -29,6 +29,8 @@
                 <input id="@Id("input-lines")" name="input-lines" class="play-cols-input" type="number" min="@MinInputLines" max="@MaxInputLines" step="1"
                        aria-describedby="@What("input-lines")" value="@InputLines" @onchange="e => InputLinesChanged.InvokeAsync(e.Value?.ToString())" />
             </div>
+            @* On the account, as echo is, and offered here to everyone: whether the empty input boxes show an example. *@
+            @Check("input-examples", Loc["NavShowInputExamples"], Loc["NavShowInputExamplesTooltip"], InputExamplesOn, InputExamplesChanged)
             @* Per browser, as the width is: the longest side of a picture the game sends without a size, in the output
                and the channel views, in the output's font size, and never wider than the output. *@
             <div class="play-cfg-row">
@@ -126,6 +128,10 @@
 
     /// <summary>The lines as typed, for the page to clamp and keep.</summary>
     [Parameter] public EventCallback<string?> InputLinesChanged { get; set; }
+
+    /// <summary>The empty input boxes show an example of what to type: commands in the main box, who a message goes to in a channel view.</summary>
+    [Parameter] public bool InputExamplesOn { get; set; } = true;
+    [Parameter] public EventCallback<bool> InputExamplesChanged { get; set; }
 
     /// <summary>The fewest and most lines the input box may be set to grow to.</summary>
     public const int MinInputLines = 1, MaxInputLines = 20;

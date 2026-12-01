@@ -5545,6 +5545,12 @@
   <data name="NavPlayNewLines" xml:space="preserve">
     <value>Nou</value>
   </data>
+  <data name="NavShowInputExamples" xml:space="preserve">
+    <value>Afișează exemple de introducere</value>
+  </data>
+  <data name="NavShowInputExamplesTooltip" xml:space="preserve">
+    <value>Afișează un exemplu într-o casetă de introducere goală: comenzi de încercat în caseta principală, cui îi este trimis mesajul într-un canal sau o conversație. Dezactivat, casetele rămân goale. Se păstrează pentru contul tău.</value>
+  </data>
   <data name="NavPlayMessageTo" xml:space="preserve">
     <value>Mesaj către {0}</value>
   </data>

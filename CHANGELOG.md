@@ -9,6 +9,10 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Added
+
+- Play's terminal settings have Show input examples, on unless turned off. Off, the empty main input box shows no example commands and a channel's or conversation's box no "Message …" hint; the boxes keep their labels for screen readers. Kept on the account (Game preferences › Play), or in the browser for a guest.
+
 ### Changed
 
 - The C# plugin template builds against the 4.1.0 plugin contract packages, now on nuget.org. The Scene, World and Discord plugin interface packages carry the AGPL licence and the repository link (1.0.1).
