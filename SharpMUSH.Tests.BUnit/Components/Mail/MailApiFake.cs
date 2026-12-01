@@ -1,9 +1,11 @@
 using System.Net;
+using System.Text.Json;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor.Services;
 using NSubstitute;
 using SharpMUSH.Client.Services;
+using SharpMUSH.Library.API;
 using SharpMUSH.Tests.BUnit.Resources;
 
 namespace SharpMUSH.Tests.BUnit.Components.Mail;
@@ -53,6 +55,9 @@ public sealed class MailApiFake : HttpMessageHandler
 	/// only once this completes: a read still in flight across a character switch.
 	/// </summary>
 	public TaskCompletionSource? HoldReads { get; set; }
+
+	/// <summary>The account's Notices preference: whether new-mail pop-ups close by themselves.</summary>
+	public bool MailFades { get; set; }
 
 	/// <summary>When set, a folder list is answered only once this completes.</summary>
 	public TaskCompletionSource? HoldLists { get; set; }
@@ -123,6 +128,9 @@ public sealed class MailApiFake : HttpMessageHandler
 
 		if (request.Method == HttpMethod.Get && path is "api/mail/folders" or "api/mail") ListRequests++;
 		if (request.Method == HttpMethod.Get && path == "api/mail/folders") return (Json(_folders), false);
+		if (request.Method == HttpMethod.Get && path == "api/preferences/portal.notices")
+			return (Json(new PreferenceGroupResponse("portal.notices", "portal", "account", "Notices", string.Empty,
+				new Dictionary<string, JsonElement> { ["mail_fades"] = JsonSerializer.SerializeToElement(MailFades) }, [], null)), false);
 		if (request.Method == HttpMethod.Get && path == "api/mail") return (Json(query.Contains("folder=SENT") ? _sent : _inbox), false);
 		if (request.Method == HttpMethod.Get && path == "api/mail/sent") return (Json(_sentMail), false);
 		if (request.Method == HttpMethod.Get && path.StartsWith("api/mail/sent/", StringComparison.Ordinal)

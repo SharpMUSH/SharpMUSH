@@ -9,6 +9,10 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Added
+
+- New-mail pop-ups in the portal can close by themselves after 10 seconds: Game preferences, Notices, "New mail pop-ups close by themselves" (`portal.notices`, off by default). The unread count on the Mail icon stays (#3004).
+
 ### Changed
 
 - The C# plugin template builds against the 4.1.0 plugin contract packages, now on nuget.org. The Scene, World and Discord plugin interface packages carry the AGPL licence and the repository link (1.0.1).

@@ -1,19 +1,27 @@
 @using SharpMUSH.Client.Services
+@using SharpMUSH.Library.API
+@using SharpMUSH.Library.Models.Packages
 @implements IDisposable
 @inject MailWatch Watch
+@inject PreferencesService PreferenceStore
 @inject NavigationManager Nav
 @inject ISnackbar Snackbar
 @inject IStringLocalizer<SharedResource> Loc
 
 @* Renders nothing. Each new @mail the acting character receives, wherever they are in the portal,
-   shows a notice naming the sender and the subject, with Read to open the message. The game's
-   notifications package is what notifies a device while the player is away. *@
+   shows a notice naming the sender and the subject, with Read to open the message. It stays until closed, or closes by
+   itself when the player turned on Notices' mail_fades in Game preferences; the unread count on the Mail icon stays
+   either way. The game's notifications package is what notifies a device while the player is away. *@
 
 @code {
+    /// <summary>The portal's Notices group, which holds whether these pop-ups close by themselves.</summary>
+    private static readonly string NoticesGroup = Preferences.GroupId("portal", NoticePreferences.GroupName);
+
     protected override void OnInitialized() => Watch.Arrived += OnArrived;
 
-    private void OnArrived(MailWatch.NewMail mail) => _ = InvokeAsync(() =>
+    private void OnArrived(MailWatch.NewMail mail) => _ = InvokeAsync(async () =>
     {
+        var fades = await FadesAsync();
         var text = string.IsNullOrWhiteSpace(mail.Subject)
             ? Loc["MailNewFrom", mail.From]
             : Loc["MailNewFromSubject", mail.From, mail.Subject];
@@ -22,6 +30,9 @@
             config.Icon = Icons.Material.Outlined.Mail;
             config.Action = Loc["MailNewRead"];
             config.ActionColor = Color.Primary;
+            // A notice with an action stays until closed unless told otherwise.
+            config.RequireInteraction = !fades;
+            config.VisibleStateDuration = (int)NoticePreferences.MailFadeAfter.TotalMilliseconds;
             config.OnClick = _ =>
             {
                 // Filed elsewhere, or its number taken: the inbox, not someone else's message marked read.
@@ -30,6 +41,15 @@
             };
         }, key: $"mail-new-{mail.Number}");
     });
+
+    /// <summary>
+    /// Whether the player chose to have new-mail pop-ups close by themselves. Read as each one arrives, so a change in
+    /// Game preferences applies to the next; no when the account's preferences cannot be read.
+    /// </summary>
+    private async Task<bool> FadesAsync()
+        => await PreferenceStore.GroupAsync(NoticesGroup) is PreferenceGroupResponse { Values: { } values }
+           && values.TryGetValue(NoticePreferences.MailFades, out var value)
+           && value.ValueKind == System.Text.Json.JsonValueKind.True;
 
     public void Dispose() => Watch.Arrived -= OnArrived;
 }

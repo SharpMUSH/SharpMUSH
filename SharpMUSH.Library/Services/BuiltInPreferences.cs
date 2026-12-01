@@ -16,6 +16,7 @@ public static class BuiltInPreferences
 	/// <summary>Every built-in group, ordered by id.</summary>
 	public static IReadOnlyList<PreferenceGroup> Groups { get; } =
 	[
+		new(PackageId, NoticePreferences.Group),
 		new(PackageId, PlayPreferences.Group)
 	];
 
