@@ -382,7 +382,7 @@ public static class MsspCatalog
 
 			if (Find(canonical) is { Format: MsspValueFormat.Year } && !IsYear(value))
 			{
-				return $"{canonical} is a four-digit year, such as 1997, not \"{value}\".";
+				return $"{canonical} is a year from {EarliestYear} to 2100, such as 1997, not \"{value}\".";
 			}
 
 			if (Find(canonical) is { Format: MsspValueFormat.HostPort } address && !IsHostPort(value))
