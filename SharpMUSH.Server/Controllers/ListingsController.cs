@@ -55,6 +55,22 @@ public class ListingsController(
 		return Ok(await listings.StatusAsync());
 	}
 
+	/// <summary>Publishes the mu*index claim token in MSSP, or takes it out.</summary>
+	[HttpPut("muindex/claim-token")]
+	public async Task<ActionResult<ListingsResponse>> ClaimToken([FromBody] MuIndexClaimTokenRequest request) =>
+		await listings.SetClaimTokenAsync(request.Token) switch
+		{
+			MuIndexListingStatus status => await ClaimTokenSetAsync(status),
+			Error<string> error => BadRequest(new { error = error.Value })
+		};
+
+	private async Task<ActionResult<ListingsResponse>> ClaimTokenSetAsync(MuIndexListingStatus status)
+	{
+		await audit.RecordPortalAsync(User, AuditActions.ConfigSet, AuditTargets.Of(AuditTargetKinds.Setting, "mssp"),
+			JsonSerializer.Serialize(new { variable = DirectoryListingService.ClaimVariable, set = status.ClaimToken is not null }));
+		return Ok(await listings.StatusAsync());
+	}
+
 	/// <summary>Joins Intermud-3 under the game's <c>mud_name</c>, for good.</summary>
 	[HttpPost("intermud/join")]
 	public async Task<ActionResult<ListingsResponse>> JoinIntermud() =>

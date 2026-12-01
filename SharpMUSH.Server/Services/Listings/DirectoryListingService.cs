@@ -30,6 +30,13 @@ public sealed class DirectoryListingService(
 	/// <summary>The MSSP variable mu*index reads as "stop crawling this port".</summary>
 	public const string OptOutVariable = "MUINDEX OPT-OUT";
 
+	/// <summary>The MSSP variable mu*index reads a claim token from.</summary>
+	public const string ClaimVariable = "MUINDEX CLAIM";
+
+	/// <summary>What mu*index mints: <c>muidx-</c> and 20 characters with the look-alikes left out.</summary>
+	private static readonly System.Text.RegularExpressions.Regex ClaimTokenShape =
+		new("^muidx-[23456789abcdefghjkmnpqrstwxyz]{20}$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
 	public ListingAddress Address()
 	{
 		var current = options.CurrentValue;
@@ -50,6 +57,20 @@ public sealed class DirectoryListingService(
 	public bool OptedOut() =>
 		MsspCatalog.Normalize(options.CurrentValue.Mssp.Variables, out _).TryGetValue(OptOutVariable, out var values)
 		&& values is [.., "1"];
+
+	/// <summary>The claim token MSSP publishes, or null.</summary>
+	public string? ClaimToken() =>
+		MsspCatalog.Normalize(options.CurrentValue.Mssp.Variables, out _).TryGetValue(ClaimVariable, out var values)
+		&& values is [.., var token] && !string.IsNullOrWhiteSpace(token)
+			? token.Trim()
+			: null;
+
+	/// <summary>
+	/// A pasted token in the form mu*index mints it, or null. Surrounding space and upper case are
+	/// forgiven, since the token is copied from a web page.
+	/// </summary>
+	public static string? ReadClaimToken(string? text) =>
+		text?.Trim().ToLowerInvariant() is { } token && ClaimTokenShape.IsMatch(token) ? token : null;
 
 	public async ValueTask<ListingsResponse> StatusAsync()
 	{
@@ -87,29 +108,54 @@ public sealed class DirectoryListingService(
 	/// <summary>Sets or clears <c>MUINDEX OPT-OUT 1</c> in MSSP. mu*index honours it within one crawl.</summary>
 	public async ValueTask<MuIndexListingStatus> SetOptOutAsync(bool optedOut)
 	{
+		await SetMsspAsync(OptOutVariable, optedOut ? "1" : null);
+		return await MuIndexStatusAsync();
+	}
+
+	/// <summary>
+	/// Publishes the claim token from mu*index's claim page as <c>MUINDEX CLAIM</c> in MSSP, where
+	/// mu*index looks for it on its next visit; an empty token takes it out.
+	/// </summary>
+	public async ValueTask<Result<MuIndexListingStatus>> SetClaimTokenAsync(string? token)
+	{
+		if (string.IsNullOrWhiteSpace(token))
+		{
+			await SetMsspAsync(ClaimVariable, null);
+			return await MuIndexStatusAsync();
+		}
+
+		if (ReadClaimToken(token) is not { } claimToken)
+		{
+			return new Error<string>("That is not a mu*index claim token. Copy the token from the claim page: it starts with muidx- and has 20 letters and digits after it.");
+		}
+
+		await SetMsspAsync(ClaimVariable, claimToken);
+		return await MuIndexStatusAsync();
+	}
+
+	/// <summary>Sets or removes one MSSP variable, reading the stored options inside the update.</summary>
+	private async ValueTask SetMsspAsync(string variable, string? value) =>
 		await config.UpdateAsync(current =>
 		{
 			var settings = MsspCatalog.Normalize(current.Mssp.Variables, out _);
-			if (optedOut)
+			if (value is null)
 			{
-				settings[OptOutVariable] = ["1"];
+				settings.Remove(variable);
 			}
 			else
 			{
-				settings.Remove(OptOutVariable);
+				settings[variable] = [value];
 			}
 
 			return current with { Mssp = new MsspOptions(settings) };
 		});
-		return await MuIndexStatusAsync();
-	}
 
 	public async ValueTask<MuIndexListingStatus> MuIndexStatusAsync()
 	{
 		var stored = await serverData.GetExpandedServerDataAsync<MuIndexListingData>();
 		var status = stored?.Status ?? new MuIndexListingStatus(MuIndexListingState.NotSubmitted, null, null, null,
 			null, null, false, null, null, null, false);
-		return status with { OptedOut = OptedOut() };
+		return status with { OptedOut = OptedOut(), ClaimToken = ClaimToken() };
 	}
 
 	/// <summary>
@@ -193,6 +239,6 @@ public sealed class DirectoryListingService(
 	private async ValueTask<MuIndexListingStatus> SaveAsync(MuIndexListingStatus status, string? apiUrl)
 	{
 		await serverData.SetExpandedServerDataAsync(new MuIndexListingData(status, apiUrl));
-		return status with { OptedOut = OptedOut() };
+		return status with { OptedOut = OptedOut(), ClaimToken = ClaimToken() };
 	}
 }

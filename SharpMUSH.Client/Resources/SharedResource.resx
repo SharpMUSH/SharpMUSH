@@ -15207,4 +15207,28 @@
   <data name="AdmListingsSetName" xml:space="preserve">
     <value>Set the game's name</value>
   </data>
+  <data name="AdmListingsClaimToken" xml:space="preserve">
+    <value>Claim token</value>
+  </data>
+  <data name="AdmListingsClaimTokenHelp" xml:space="preserve">
+    <value>Start the claim on mu*index, then paste the token it gives you here. The game publishes it in MSSP, where mu*index looks for it.</value>
+  </data>
+  <data name="AdmListingsClaimTokenPublish" xml:space="preserve">
+    <value>Publish in MSSP</value>
+  </data>
+  <data name="AdmListingsClaimTokenWaiting" xml:space="preserve">
+    <value>Published in MSSP. mu*index sees it on its next visit; press Look sooner on the claim page to bring that forward.</value>
+  </data>
+  <data name="AdmListingsClaimTokenDone" xml:space="preserve">
+    <value>The game is claimed. The token has done its job and can come out of MSSP.</value>
+  </data>
+  <data name="AdmListingsClaimTokenRemove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="AdmListingsClaimTokenPublished" xml:space="preserve">
+    <value>The claim token is in MSSP.</value>
+  </data>
+  <data name="AdmListingsClaimTokenRemoved" xml:space="preserve">
+    <value>The claim token is out of MSSP.</value>
+  </data>
 </root>

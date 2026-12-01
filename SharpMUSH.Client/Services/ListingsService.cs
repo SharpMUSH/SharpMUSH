@@ -22,6 +22,10 @@ public class ListingsService(IHttpClientFactory httpClientFactory)
 		Client.PutApiAsync<MuIndexOptOutRequest, ListingsResponse>("api/listings/muindex/opt-out",
 			new MuIndexOptOutRequest(optedOut), NoStatus);
 
+	public Task<ApiResult<ListingsResponse>> SetClaimTokenAsync(string? token) =>
+		Client.PutApiAsync<MuIndexClaimTokenRequest, ListingsResponse>("api/listings/muindex/claim-token",
+			new MuIndexClaimTokenRequest(token), NoStatus);
+
 	public Task<ApiResult<ListingsResponse>> JoinIntermudAsync() =>
 		Client.PostApiAsync<object?, ListingsResponse>("api/listings/intermud/join", null, NoStatus);
 }
