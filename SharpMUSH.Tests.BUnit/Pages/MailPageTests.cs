@@ -492,6 +492,74 @@ public class MailPageD1Tests : TrackingBunitContext
 		await Assert.That(nav.Uri).EndsWith("/mail?folder=SENT").Because("deleting from Sent used to land on the inbox");
 	}
 
+	/// <summary>
+	/// A row is read with the id the list showed for it, so a number that has since moved to another message is refused
+	/// rather than opening that other message, and the full-message link carries the same id.
+	/// </summary>
+	[Test]
+	public async Task SelectingARow_ReadsItByTheIdTheListShowed()
+	{
+		var cut = RenderAt("/mail");
+		await Select(cut, 1);
+
+		var message = SharpMUSH.Tests.BUnit.Components.Mail.MailApiFake.Message;
+		await Assert.That(_mail.Requests).Contains($"GET api/mail/INBOX/2?message={message}");
+		await Assert.That(cut.Find("a.mail-open").GetAttribute("href")).IsEqualTo($"/mail/2?folder=INBOX&message={message}");
+	}
+
+	/// <summary>
+	/// A row whose number has moved to another message since the list was read says so, and the list is read again,
+	/// with the row on screen still marked by its message rather than its old number.
+	/// </summary>
+	[Test]
+	public async Task SelectingARowThatHasMoved_SaysSo_AndReadsTheListAgain()
+	{
+		var cut = RenderAt("/mail");
+		_mail.DeleteFirstElsewhere();
+
+		await cut.FindAll(".mail-row")[1].ClickAsync();
+		cut.WaitForAssertion(() =>
+		{
+			if (cut.FindAll(".mail-row").Count != 2) throw new InvalidOperationException("list not read again yet");
+		}, TimeSpan.FromSeconds(5));
+
+		await Assert.That(cut.Find(".mail-reading-missing").TextContent).Contains("That message has moved.");
+		var selected = cut.Find(".mail-row--selected");
+		await Assert.That(selected.TextContent).Contains("Calendar of Feasts");
+	}
+
+	/// <summary>The message page reads by the id its address carries.</summary>
+	[Test]
+	public async Task Detail_ReadsByTheIdInTheAddress()
+	{
+		var fake = SharpMUSH.Tests.BUnit.Components.Mail.MailApiFake.Install(this);
+		var message = SharpMUSH.Tests.BUnit.Components.Mail.MailApiFake.Message;
+		Services.GetRequiredService<BunitNavigationManager>().NavigateTo($"/mail/2?folder=INBOX&message={message}");
+		var cut = Render<SharpMUSH.Client.Pages.MailDetail>(p => p.Add(x => x.Id, 2));
+		cut.WaitForAssertion(() => cut.Find(".md-body"), TimeSpan.FromSeconds(5));
+
+		await Assert.That(fake.Requests).Contains($"GET api/mail/INBOX/2?message={message}");
+	}
+
+	/// <summary>Delete names the message on screen by its id, so a number that has moved on deletes nothing else.</summary>
+	[Test]
+	public async Task Detail_Delete_NamesTheMessageThatWasRead()
+	{
+		var fake = SharpMUSH.Tests.BUnit.Components.Mail.MailApiFake.Install(this);
+		var nav = Services.GetRequiredService<BunitNavigationManager>();
+		nav.NavigateTo("/mail/2");
+		var cut = Render<SharpMUSH.Client.Pages.MailDetail>(p => p.Add(x => x.Id, 2));
+		cut.WaitForAssertion(() => cut.Find("button.md-delete"), TimeSpan.FromSeconds(5));
+
+		await cut.Find("button.md-delete").ClickAsync();
+		cut.WaitForAssertion(() =>
+		{
+			if (!nav.Uri.EndsWith("/mail?folder=INBOX", StringComparison.Ordinal)) throw new InvalidOperationException($"still at {nav.Uri}");
+		}, TimeSpan.FromSeconds(5));
+
+		await Assert.That(fake.Requests).Contains($"DELETE api/mail/INBOX/2?message={SharpMUSH.Tests.BUnit.Components.Mail.MailApiFake.Message}");
+	}
+
 	[Test]
 	public async Task Compose_UsesThePlainHeader_AndTakesToAndSubjectFromTheAddress()
 	{

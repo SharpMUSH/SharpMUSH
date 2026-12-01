@@ -13,6 +13,10 @@ Two version numbers matter:
 
 - The C# plugin template builds against the 4.1.0 plugin contract packages, now on nuget.org. The Scene, World and Discord plugin interface packages carry the AGPL licence and the repository link (1.0.1).
 
+### Fixed
+
+- The portal's mail list and message page open and delete a message by its id. When an earlier message was deleted since the list was read (in another tab, or with `@mail` in the game), the message's number names another message, and opening or deleting it says the message has moved instead of acting on that other message. `GET` and `DELETE api/mail/{folder}/{number}` take the id as `?message=`; `DELETE` requires it.
+
 [Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.3...HEAD
 
 ## [1.1.3] - 2026-12-01

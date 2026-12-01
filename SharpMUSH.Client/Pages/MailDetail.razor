@@ -77,7 +77,7 @@
                                 style="--md-thread-depth: @Math.Min(entry.Depth, MaxDepth)">
                                 @if (entry.Number is { } number && entry.Folder is { } folder && !current)
                                 {
-                                    <a class="md-thread-subject" href="@DetailHref(folder, number)">@entry.Subject</a>
+                                    <a class="md-thread-subject" href="@DetailHref(folder, number, entry.Message)">@entry.Subject</a>
                                 }
                                 else
                                 {
@@ -109,6 +109,10 @@
 
     [SupplyParameterFromQuery(Name = "folder")]
     public string? Folder { get; set; }
+
+    /// <summary>The id of the message the link was made for; the read is refused if <see cref="Id"/> now names another.</summary>
+    [SupplyParameterFromQuery(Name = "message")]
+    public Guid? MessageQuery { get; set; }
 
     private MailService.MailMessage? _message;
     private IReadOnlyList<MailService.MailThreadEntry>? _thread;
@@ -147,7 +151,7 @@
         var ticket = _reload.Begin();
         _loading = true;
         _thread = null;
-        var result = await Mail.ReadAsync(FolderName, Id);
+        var result = await Mail.ReadAsync(FolderName, Id, message: MessageQuery);
         if (!_reload.IsCurrent(ticket)) return;
 
         _message = result is MailService.MailMessage message ? message : null;
@@ -166,14 +170,15 @@
         }
     }
 
-    private static string DetailHref(string folder, int number) =>
-        $"/mail/{number}?folder={Uri.EscapeDataString(folder)}";
+    private static string DetailHref(string folder, int number, Guid? message) =>
+        $"/mail/{number}?folder={Uri.EscapeDataString(folder)}{(message is { } id ? $"&message={id}" : "")}";
 
 
     private async Task DeleteAsync()
     {
         if (_message is null) return;
-        switch (await Mail.DeleteAsync(FolderName, Id))
+        // The message on screen, by its id: if its number has moved on, the delete is refused rather than taking another.
+        switch (await Mail.DeleteAsync(FolderName, Id, _message.Message))
         {
             case Success:
                 Snackbar.Add(Loc["MailDeleted"], Severity.Success);

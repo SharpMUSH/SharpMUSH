@@ -17,7 +17,7 @@ public sealed class MailApiFake : HttpMessageHandler
 	private List<MailService.MailSummary> _inbox =
 	[
 		new(1, "Tomas Reyes", "The ledger", DateTimeOffset.UnixEpoch, Read: false, Urgent: false, "INBOX"),
-		new(2, "Wren Halloway", "Calendar of Feasts", DateTimeOffset.UnixEpoch, Read: false, Urgent: true, "INBOX"),
+		new(2, "Wren Halloway", "Calendar of Feasts", DateTimeOffset.UnixEpoch, Read: false, Urgent: true, "INBOX", Message: Message),
 		new(3, "Ilsa Varn", "Lanterns", DateTimeOffset.UnixEpoch, Read: true, Urgent: false, "INBOX"),
 	];
 
@@ -59,6 +59,12 @@ public sealed class MailApiFake : HttpMessageHandler
 
 	public MailApiFake() => Auth.ActiveCharacter.Returns(First);
 
+	/// <summary>
+	/// The first inbox message is deleted somewhere else (another tab, <c>@mail</c> in the game): every message after it
+	/// moves up a number, and the page's list does not know yet.
+	/// </summary>
+	public void DeleteFirstElsewhere() => _inbox = [.. _inbox.Skip(1).Select((row, i) => row with { Number = i + 1 })];
+
 	/// <summary>Empties the inbox, before the page first reads it.</summary>
 	public void EmptyInbox() => _inbox = [];
 
@@ -85,6 +91,9 @@ public sealed class MailApiFake : HttpMessageHandler
 	/// <summary>The id of message 2 of the first character's inbox, which a reply to it carries.</summary>
 	public static readonly Guid Message = Guid.Parse("019ac4f2-6b1e-7c3d-9a8f-000000000002");
 	public static readonly Guid FirstMessage = Guid.Parse("019ac4f2-6b1e-7c3d-9a8f-000000000001");
+
+	/// <summary>Every request answered, as its method and its path with the query, without the leading slash.</summary>
+	public List<string> Requests { get; } = [];
 
 	/// <summary>Every reply posted, as its path and body.</summary>
 	public List<(string Path, string Body)> Replies { get; } = [];
@@ -120,6 +129,7 @@ public sealed class MailApiFake : HttpMessageHandler
 	{
 		var path = request.RequestUri!.AbsolutePath.TrimStart('/');
 		var query = request.RequestUri.Query;
+		lock (Requests) Requests.Add($"{request.Method} {request.RequestUri.PathAndQuery.TrimStart('/')}");
 
 		if (request.Method == HttpMethod.Get && path is "api/mail/folders" or "api/mail") ListRequests++;
 		if (request.Method == HttpMethod.Get && path == "api/mail/folders") return (Json(_folders), false);
@@ -152,6 +162,10 @@ public sealed class MailApiFake : HttpMessageHandler
 			if (folder is not null && index >= 0)
 			{
 				var row = folder[index];
+				// As the server does: a message named by id is refused when its number now holds another. A row given no id
+				// reads as FirstMessage, as the read below answers.
+				if (System.Web.HttpUtility.ParseQueryString(query)["message"] is { } named && Guid.Parse(named) != (row.Message ?? FirstMessage))
+					return (new HttpResponseMessage(HttpStatusCode.Conflict) { Content = JsonContent.Create(new { error = "That message has moved." }) }, false);
 				if (request.Method == HttpMethod.Delete)
 				{
 					folder.RemoveAt(index);

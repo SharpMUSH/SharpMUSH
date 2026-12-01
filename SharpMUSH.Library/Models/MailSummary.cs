@@ -17,4 +17,7 @@ public sealed record MailSummary(
 {
 	/// <summary>Sent anonymously (<see cref="SharpMail.Anonymous"/>).</summary>
 	public bool Anonymous { get; init; }
+
+	/// <summary>The send this copy belongs to (<see cref="SharpMail.Message"/>), which stays with the message when its number changes.</summary>
+	public Guid? Message { get; init; }
 }
