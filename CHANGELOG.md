@@ -15,7 +15,7 @@ Two version numbers matter:
 
 ### Fixed
 
-- A schema application in Play's sidebar shows its title once, in the card's header. Its section headings keep their usual padding inside the sidebar card.
+- A schema application in Play's sidebar, or in its tab of the phone Room sheet, shows its title once. Its section headings keep their usual padding inside the sidebar card.
 
 [Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.3...HEAD
 
