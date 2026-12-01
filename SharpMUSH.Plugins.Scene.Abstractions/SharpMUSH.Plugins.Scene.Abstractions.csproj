@@ -14,8 +14,13 @@
 		<IsPackable>true</IsPackable>
 		<PackageId>SharpMUSH.Plugins.Scene.Abstractions</PackageId>
 		<!-- Its own version, not the plugin contract's: it moves with the Scene System's surface. -->
-		<Version>1.0.0</Version>
+		<Version>1.0.1</Version>
 		<Description>Interfaces and models of the SharpMUSH Scene System, for plugins that build on the Scene plugin.</Description>
+		<Authors>SharpMUSH Contributors</Authors>
+		<PackageLicenseExpression>AGPL-3.0-or-later</PackageLicenseExpression>
+		<RepositoryUrl>https://github.com/SharpMUSH/SharpMUSH</RepositoryUrl>
+		<RepositoryType>git</RepositoryType>
+		<PackageProjectUrl>https://github.com/SharpMUSH/SharpMUSH</PackageProjectUrl>
 	</PropertyGroup>
 
 	<ItemGroup>
