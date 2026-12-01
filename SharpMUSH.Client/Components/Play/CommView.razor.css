@@ -265,14 +265,18 @@
 	text-underline-offset: .2em;
 }
 
-/* A picture in a line (image(), a Discord image, sticker or emoji) fits the column and keeps its shape, no side longer
-   than Play's picture size (--picture-size, in the line's font size). It sits on its line of text like a letter, standing
-   up from the baseline, so the text beside it stays on the line. */
+/* A picture in a line (image(), a Discord image, sticker or emoji) fits the column and keeps its shape. It sits on its
+   line of text like a letter, standing up from the baseline, so the text beside it stays on the line. */
 .comm-text ::deep img.ms-image {
+	max-width: 100%;
+	height: auto;
+}
+
+/* One the game gives no size, as a Discord image has none, stops at Play's max picture size (--picture-size, in the
+   line's font size). A sized one, as an emoji or a sticker is, keeps its size. */
+.comm-text ::deep img.ms-image:not([width]):not([height]) {
 	max-width: min(100%, var(--picture-size, 20em));
 	max-height: var(--picture-size, 20em);
-	height: auto;
-	object-fit: contain;
 }
 
 .comm-compose {

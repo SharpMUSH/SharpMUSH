@@ -6282,10 +6282,10 @@
     <value>Până la câte rânduri crește caseta de introducere cât scrii, înainte să deruleze. Shift+Enter începe un rând nou; fiecare rând se trimite ca o comandă separată. Se păstrează în acest browser.</value>
   </data>
   <data name="NavPictureSize" xml:space="preserve">
-    <value>Mărimea imaginilor</value>
+    <value>Mărimea maximă a imaginilor</value>
   </data>
   <data name="NavPictureSizeTooltip" xml:space="preserve">
-    <value>Cât de mare poate apărea o imagine în ieșire: nicio latură mai lungă decât de atâtea ori mărimea fontului. O imagine nu este niciodată mai lată decât ieșirea. Păstrat în acest browser.</value>
+    <value>Cât de mare poate apărea o imagine trimisă de joc fără mărime: nicio latură mai lungă decât de atâtea ori mărimea fontului și niciodată mai lată decât ieșirea. O imagine cu mărime și-o păstrează. Păstrat în acest browser.</value>
   </data>
   <data name="NavEchoCommandsTooltip" xml:space="preserve">
     <value>Afișează în ieșire fiecare comandă trimisă. Dezactivat le ascunde, inclusiv pe cele deja afișate. Se păstrează în acest browser.</value>

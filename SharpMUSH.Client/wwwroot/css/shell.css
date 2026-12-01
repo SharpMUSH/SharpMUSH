@@ -929,14 +929,19 @@
 }
 
 /* A picture a game sends (image(), an MXP <IMAGE>, a Pueblo <img>) shrinks to the terminal's width and keeps its shape.
-   Play sets --picture-size (its terminal settings, in the output's font size): no side of a picture is longer. A picture
-   sits on its line of text like a letter, standing up from the baseline. */
+   It sits on its line of text like a letter, standing up from the baseline. */
 .terminal-line img,
 .sharp-terminal-prompt img {
+    max-width: 100%;
+    height: auto;
+}
+
+/* One the game gives no size, as a Discord image has none, stops at Play's max picture size (--picture-size, in the
+   output's font size). A sized picture keeps its size, and a box's picture (.ms-figure-image) its place in the box. */
+.terminal-line img.ms-image:not([width]):not([height]),
+.sharp-terminal-prompt img.ms-image:not([width]):not([height]) {
     max-width: min(100%, var(--picture-size, 100%));
     max-height: var(--picture-size, none);
-    height: auto;
-    object-fit: contain;
 }
 
 /* A web link in game output reads as one: the accent, underlined. */

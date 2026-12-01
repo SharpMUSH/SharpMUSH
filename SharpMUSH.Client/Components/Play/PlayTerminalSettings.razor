@@ -1,6 +1,6 @@
 @inject IStringLocalizer<SharedResource> Loc
 
-@* Play's terminal settings menu: the width in columns with a button for whether lines wrap there, how tall the input box grows, how large pictures show, icons for pages and channels, lit while the output shows them, the export, Alerts, the input shortcuts, a link to Game preferences (echo, screen reader mode and the saved log; a guest gets echo and screen reader mode here instead), Clear, and focus mode. The page
+@* Play's terminal settings menu: the width in columns with a button for whether lines wrap there, how tall the input box grows, how large unsized pictures show, icons for pages and channels, lit while the output shows them, the export, Alerts, the input shortcuts, a link to Game preferences (echo, screen reader mode and the saved log; a guest gets echo and screen reader mode here instead), Clear, and focus mode. The page
    keeps which menu is open, since several can be on it at once (PlaySettingsMenu). *@
 <PopoverMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight"
              Open="Open" OpenChanged="OpenChanged">
@@ -29,8 +29,8 @@
                 <input id="@Id("input-lines")" name="input-lines" class="play-cols-input" type="number" min="@MinInputLines" max="@MaxInputLines" step="1"
                        aria-describedby="@What("input-lines")" value="@InputLines" @onchange="e => InputLinesChanged.InvokeAsync(e.Value?.ToString())" />
             </div>
-            @* Per browser, as the width is: the longest side of a picture in the output and the channel views, in the
-               output's font size, and never wider than the output. *@
+            @* Per browser, as the width is: the longest side of a picture the game sends without a size, in the output
+               and the channel views, in the output's font size, and never wider than the output. *@
             <div class="play-cfg-row">
                 <span class="play-cfg-name"><label for="@Id("picture-size")">@Loc["NavPictureSize"]</label>@Info("picture-size", Loc["NavPictureSizeTooltip"])</span>
                 <input id="@Id("picture-size")" name="picture-size" class="play-cols-input" type="number" min="@MinPictureSize" max="@MaxPictureSize" step="1"
@@ -130,7 +130,7 @@
     /// <summary>The fewest and most lines the input box may be set to grow to.</summary>
     public const int MinInputLines = 1, MaxInputLines = 20;
 
-    /// <summary>The longest side a picture in the output may have, in the output's font size.</summary>
+    /// <summary>The longest side a picture the game sends without a size may have, in the output's font size.</summary>
     [Parameter] public int PictureSize { get; set; } = DefaultPictureSize;
 
     /// <summary>The size as typed, for the page to clamp and keep.</summary>

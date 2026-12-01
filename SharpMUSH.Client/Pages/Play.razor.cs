@@ -186,7 +186,7 @@ public partial class Play
 	/// <summary>Kept while the player has set how large pictures show; the default keeps nothing.</summary>
 	private const string PictureSizeKey = "play.picturesize";
 
-	/// <summary>The longest side a picture in the output and the channel views may have, in the output's font size.</summary>
+	/// <summary>The longest side a picture the game sends without a size may have, in the output and the channel views, in the output's font size.</summary>
 	private int _pictureSize = PlayTerminalSettings.DefaultPictureSize;
 
 	/// <summary>The picture size for the output's and the channel views' pictures (shell.css, CommView.razor.css).</summary>

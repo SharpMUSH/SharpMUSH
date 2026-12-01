@@ -6282,10 +6282,10 @@
     <value>输入框随输入增高的最大行数，超过后滚动。Shift+Enter 换行；每一行作为单独的命令发送。保存在此浏览器中。</value>
   </data>
   <data name="NavPictureSize" xml:space="preserve">
-    <value>图片大小</value>
+    <value>图片最大尺寸</value>
   </data>
   <data name="NavPictureSizeTooltip" xml:space="preserve">
-    <value>输出中图片的最大尺寸：任何一边都不超过字号的这么多倍。图片永远不会比输出区域更宽。保存在此浏览器中。</value>
+    <value>游戏发送的未指定尺寸的图片最大可显示多大：任何一边都不超过字号的这么多倍，且不会比输出区域更宽。指定了尺寸的图片保持原尺寸。保存在此浏览器中。</value>
   </data>
   <data name="NavEchoCommandsTooltip" xml:space="preserve">
     <value>在输出中显示你发送的每条命令。关闭后会隐藏它们，包括已显示的。保存在此浏览器中。</value>

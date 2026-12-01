@@ -6282,10 +6282,10 @@
     <value>Cuántas líneas crece el cuadro de entrada mientras escribes antes de desplazarse. Mayús+Intro empieza una línea nueva; cada línea se envía como un comando aparte. Se guarda en este navegador.</value>
   </data>
   <data name="NavPictureSize" xml:space="preserve">
-    <value>Tamaño de imagen</value>
+    <value>Tamaño máximo de imagen</value>
   </data>
   <data name="NavPictureSizeTooltip" xml:space="preserve">
-    <value>Lo grande que puede mostrarse una imagen en la salida: ningún lado más largo que este número de veces el tamaño de letra. Una imagen nunca es más ancha que la salida. Se guarda en este navegador.</value>
+    <value>Lo grande que puede mostrarse una imagen que el juego envía sin tamaño: ningún lado más largo que este número de veces el tamaño de letra, y nunca más ancha que la salida. Una imagen con tamaño lo conserva. Se guarda en este navegador.</value>
   </data>
   <data name="NavEchoCommandsTooltip" xml:space="preserve">
     <value>Muestra en la salida cada comando que envías. Desactivado los oculta, incluidos los que ya aparecen. Se guarda en este navegador.</value>
