@@ -2,6 +2,8 @@ using System.Text;
 using SharpMUSH.SocketServer.Services;
 using SharpMUSH.Messaging.Abstractions;
 using SharpMUSH.Messaging.Messages;
+using SharpMUSH.Library.Utilities;
+using TelnetNegotiationCore.Gmcp;
 
 namespace SharpMUSH.SocketServer.ProtocolHandlers;
 
@@ -423,6 +425,43 @@ public sealed class ConnectionPump(
 		return session;
 	}
 
+	/// <summary>
+	/// A browser's <c>oob</c> frame is GMCP: its Core session reads it first (keeping <c>Core.Supports</c> and answering
+	/// <c>Core.Ping</c>), and then it reaches the game as a telnet client's GMCP does.
+	/// </summary>
+	private async Task PublishGmcpAsync(long handle, string package, string data, CancellationToken ct)
+	{
+		if (sinkRegistry.Get(handle) is { } sink)
+		{
+			sink.Gmcp ??= CreateGmcpSession(handle);
+			await sink.Gmcp.HandleAsync(package, data);
+		}
+
+		await ConnectionInputPublisher.PublishAsync(publishEndpoint, connectionService, logger,
+			handle, new GMCPSignalMessage(handle, package, data), ct);
+	}
+
+	/// <summary>
+	/// A WebSocket connection's GMCP Core session. What it sends (a <c>Core.Ping</c> answer) goes out in the envelope
+	/// the browser reads its packages in; a change to the modules listed reaches the game as a telnet client's does.
+	/// The session outlives the socket that made it (a resumed socket keeps the list), so it holds no socket's
+	/// cancellation token: a resumed socket's change must not be published with the closed one's.
+	/// </summary>
+	private GmcpServerSession CreateGmcpSession(long handle) =>
+		new((package, data) => connectionService.Get(handle) is { } connection
+			? connection.OutputFunction(WebSocketControlFrame.OobEnvelope(package, data))
+			: ValueTask.CompletedTask)
+		{
+			OnSupportsChangedAsync = async modules =>
+			{
+				IReadOnlyList<string> listed =
+					[.. modules.Select(module => new GmcpModule(module.Key, module.Value).ToString())];
+				connectionService.UpdateCapabilities(handle, current => current with { GmcpModules = GmcpSupports.Format(listed) });
+				await ConnectionInputPublisher.PublishAsync(publishEndpoint, connectionService, logger,
+					handle, new GMCPSupportsMessage(handle, listed), CancellationToken.None);
+			}
+		};
+
 	private async Task PublishInputAsync(long handle, string message, CancellationToken ct)
 	{
 		_traffic.For(handle).Received(Encoding.UTF8.GetByteCount(message));
@@ -439,8 +478,7 @@ public sealed class ConnectionPump(
 			await ConnectionInputPublisher.PublishAsync(publishEndpoint, connectionService, logger,
 				handle, new ClientTimeZoneMessage(handle, zone), ct);
 		else if (WebSocketControlFrame.TryParseOob(message, out var package, out var data))
-			await ConnectionInputPublisher.PublishAsync(publishEndpoint, connectionService, logger,
-				handle, new GMCPSignalMessage(handle, package, data), ct);
+			await PublishGmcpAsync(handle, package, data, ct);
 		else if (WebSocketControlFrame.IsReservedFrame(message))
 			logger.LogDebug("Dropped a control frame this socket server does not read on handle {Handle}", handle);
 		else

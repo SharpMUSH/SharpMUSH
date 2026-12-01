@@ -144,11 +144,15 @@ public class MudClientFunctionTests
 	}
 
 	[Test]
-	public async Task Oob_Supported_AlwaysSendsAWebSocket()
+	[Arguments("Room 1", "Room.Info", "1")]
+	[Arguments("Room 1", "Comm.Channel.Text", "0")]
+	[Arguments("", "Comm.Channel.Text", "1")]
+	public async Task Oob_Supported_SendsAWebSocketOnlyWhatItListed(string supports, string package, string expected)
 	{
-		var handle = await GmcpClientAsync("Room 1", "websocket");
+		var handle = await GmcpClientAsync(supports, "websocket");
 
-		await Assert.That(await EvalAs(God, $"oob({handle},Comm.Channel.Text,,supported)")).IsEqualTo("1");
+		await Assert.That(await EvalAs(God, $"oob({handle},{package},,supported)")).IsEqualTo(expected)
+			.Because("a portal's Core.Supports counts as a telnet client's does, and a portal that listed nothing gets everything");
 	}
 
 	[Test]

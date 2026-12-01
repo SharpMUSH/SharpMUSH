@@ -17,6 +17,7 @@ Two version numbers matter:
 
 ### Changed
 
+- The web portal's out-of-band packages are GMCP: a portal connection that sends one shows `gmcp` in `terminfo()`, can list modules with `Core.Supports.Set`/`Add`/`Remove` (read by `gmcpsupports()` and honoured by `oob(…,supported)` and `@oob/supported`), and has its `Core.Ping` answered, as a telnet client does.
 - A line from Discord keeps a member's custom server emoji when it replaces their message, and a picture from the game (`image()`) reaches Discord as its address, which Discord shows, instead of Markdown it does not draw. A message with files attached stays in the channel instead of being replaced, since Discord deletes a message's files with it.
 - Web links in the portal's terminal and channel lines are underlined in the accent colour, and a picture in a channel line fits the column.
 

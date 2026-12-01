@@ -1,4 +1,5 @@
 using SharpMUSH.SocketServer.ProtocolHandlers;
+using TelnetNegotiationCore.Gmcp;
 
 namespace SharpMUSH.SocketServer.Services;
 
@@ -17,6 +18,13 @@ public sealed class SessionSink
 	public DateTimeOffset TokenIssuedAt { get; set; }
 	public SemaphoreSlim OutputGate { get; } = new(1, 1);
 	public SemaphoreSlim ResumeGate { get; } = new(1, 1);
+
+	/// <summary>
+	/// The connection's GMCP Core session, made when the browser sends its first <c>oob</c> frame: it keeps the
+	/// modules the browser lists in <c>Core.Supports</c> and answers <c>Core.Ping</c>, as a telnet connection's does. It
+	/// lives as long as the session, so a resumed socket keeps the list.
+	/// </summary>
+	public GmcpServerSession? Gmcp { get; set; }
 
 	public IDuplexTransport? Current => _current;
 
