@@ -123,21 +123,25 @@ public sealed class OutOfBandDelivery(ILocateService locateService, IConnectionS
 	/// <summary>
 	/// Sends one package to one connection: WebSocket (portal) connections get a structured envelope the
 	/// browser routes by package, GMCP-negotiated telnet connections a GMCP package. Any other connection
-	/// (plain telnet without GMCP) is skipped, and so is a GMCP client that listed modules in Core.Supports
-	/// without this package's when <paramref name="onlySupported"/> is set. A portal envelope names
+	/// (plain telnet without GMCP) is skipped, and so is a client of either kind that listed modules in
+	/// Core.Supports without this package's when <paramref name="onlySupported"/> is set. A portal envelope names
 	/// <paramref name="from"/>, the sender's objid.
 	/// </summary>
 	private async ValueTask<bool> SendToConnectionAsync(IConnectionService.ConnectionData connection, string package,
 		string message, bool onlySupported, string from)
 	{
+		if (onlySupported && !GmcpSupports.Accepts(connection.Metadata.GetValueOrDefault(GmcpSupports.MetadataKey), package))
+		{
+			return false;
+		}
+
 		if (connection.ConnectionType == "websocket")
 		{
 			await messageBus.Publish(new WebSocketOutputMessage(connection.Handle, WebSocketOobEnvelope.Build(package, message, from)));
 			return true;
 		}
 
-		if (connection.Metadata.GetValueOrDefault("GMCP", "0") != "1"
-				|| (onlySupported && !GmcpSupports.Accepts(connection.Metadata.GetValueOrDefault(GmcpSupports.MetadataKey), package)))
+		if (connection.Metadata.GetValueOrDefault("GMCP", "0") != "1")
 		{
 			return false;
 		}

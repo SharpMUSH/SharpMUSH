@@ -36,7 +36,7 @@ Like @pemit, @oob tells you how many connections the message went to, unless you
 `@oob/silent <players>=<package>[,<message>]`<br>
 `@oob/noisy <players>=<package>[,<message>]`
 
-`/supported` sends the package to a telnet client only if the client listed the package, or a module it belongs to, in GMCP Core.Supports, or listed nothing at all. A portal connection always gets it. See [oob supported].
+`/supported` sends the package to a connection only if its client listed the package, or a module it belongs to, in GMCP Core.Supports, or listed nothing at all. A portal connection counts the same as a telnet client. See [oob supported].
 
 `/noeval` sends `<package>` and `<message>` as typed, without evaluating them, so JSON with braces can be written out. The players are still evaluated.
 
