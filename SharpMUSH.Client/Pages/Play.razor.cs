@@ -7,6 +7,7 @@ using MudBlazor;
 using SharpMUSH.Client.Components;
 using SharpMUSH.Client.Components.Kit;
 using SharpMUSH.Client.Components.Play;
+using SharpMUSH.Client.Components.Widgets;
 using SharpMUSH.Client.Models;
 using SharpMUSH.Client.Models.Applications;
 using SharpMUSH.Client.Models.Widgets;
@@ -899,6 +900,17 @@ public partial class Play
 	/// <summary>The parameters ZoneRenderer passes a widget, built by the same gate.</summary>
 	private Dictionary<string, object> EntryParameters(PlayAsideEntry entry) =>
 		AsideGate.Parameters(entry.Name, entry.Widget, entry.Config, nameof(WidgetZone.RightSidebar));
+
+	/// <summary>A Room sheet tab names an application, so the application inside it leaves out its own title.</summary>
+	private Dictionary<string, object> SheetEntryParameters(PlayAsideEntry entry)
+	{
+		var parameters = EntryParameters(entry);
+		if (entry.Widget.ComponentType == typeof(SchemaWidget) && Catalog.Get(entry.Name) is not null)
+		{
+			parameters[nameof(SchemaWidget.TitledByHost)] = true;
+		}
+		return parameters;
+	}
 
 	private async Task ResolveRosterAsync()
 	{

@@ -16,7 +16,7 @@
     }
     else
     {
-        <SchemaApplicationHost Document="Document" Data="Data" />
+        <SchemaApplicationHost Document="Document" Data="Data" TitledByHost="TitledByHost" />
     }
 }
 else if (!_model.HasPages)
@@ -31,7 +31,7 @@ else
 {
     var page = CurrentPage;
 
-    @if (!string.IsNullOrWhiteSpace(_model.Document!.Title))
+    @if (!TitledByHost && !string.IsNullOrWhiteSpace(_model.Document!.Title))
     {
         <MudText Typo="Typo.h5" Class="mb-1">@_model.Document.Title</MudText>
     }
@@ -124,6 +124,9 @@ else
     [Parameter] public SchemaFormModel? State { get; set; }
     [Parameter] public EventCallback<SchemaActionRequest> ActionHandler { get; set; }
     [Parameter] public bool Busy { get; set; }
+
+    /// <summary>The host already heads the form with the application's name, such as a titled card: leave out the document's own title.</summary>
+    [Parameter] public bool TitledByHost { get; set; }
 
     /// <summary>Raised when a click ran a command or a dialog was answered: the game may have changed what the page shows.</summary>
     [Parameter] public EventCallback GameChanged { get; set; }

@@ -16,7 +16,7 @@
     }
     else
     {
-        <SchemaApplicationHost Document="Document" Data="Data" QuietWhenEmpty="QuietWhenEmpty" />
+        <SchemaApplicationHost Document="Document" Data="Data" QuietWhenEmpty="QuietWhenEmpty" TitledByHost="TitledByHost" />
     }
 }
 else if (_document?.Pages is null || !HasAnythingToShow)
@@ -32,7 +32,7 @@ else if (_document?.Pages is null || !HasAnythingToShow)
 else
 {
     <div class="schema-view">
-        @if (!string.IsNullOrWhiteSpace(_document.Title))
+        @if (!TitledByHost && !string.IsNullOrWhiteSpace(_document.Title))
         {
             <h2 class="schema-title">@_document.Title</h2>
         }
@@ -113,6 +113,9 @@ else
     /// <summary>Draw nothing, rather than the Nothing to display line, when nothing is visible: for a part of a larger whole, such as a name card.</summary>
     [Parameter] public bool QuietWhenEmpty { get; set; }
 
+    /// <summary>The host already heads the view with the application's name, such as a titled card: leave out the document's own title.</summary>
+    [Parameter] public bool TitledByHost { get; set; }
+
     [Parameter] public EventCallback<SchemaActionRequest> ActionHandler { get; set; }
     [Parameter] public bool Busy { get; set; }
 
@@ -125,7 +128,7 @@ else
 
     /// <summary>True if a title or any visible element exists; otherwise the view would render empty.</summary>
     private bool HasAnythingToShow =>
-        !string.IsNullOrWhiteSpace(_document?.Title)
+        (!TitledByHost && !string.IsNullOrWhiteSpace(_document?.Title))
         || (_document?.Pages?.Any(p => (p.Sections ?? []).Any(s => VisibleElements(s).Any())) ?? false);
 
     private IEnumerable<SchemaElement> VisibleElements(SchemaSection section)

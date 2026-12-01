@@ -185,7 +185,7 @@ else
                         @foreach (var app in _scopePanels)
                         {
                             <KitCard Aside="true" Title="@app.DisplayName" Class="play-panel">
-                                <SchemaWidget WidgetName="@app.Slug" Zone="@nameof(WidgetZone.RightSidebar)" />
+                                <SchemaWidget WidgetName="@app.Slug" Zone="@nameof(WidgetZone.RightSidebar)" TitledByHost="true" />
                             </KitCard>
                         }
                     </CascadingValue>
@@ -221,7 +221,7 @@ else
                     break;
                 case PlaySheet.Room:
                     <PlayRoomTabs Entries="_asideEntries" @bind-Selected="_sheetEntry" Label="@SheetLabel(sheet)" Room="Room"
-                                  Context="_sheetContext" ParametersFor="EntryParameters" />
+                                  Context="_sheetContext" ParametersFor="SheetEntryParameters" />
                     break;
                 default:
                     @* Play's sidebar (the scene, channels, pages), with the site's own menu at its top. *@

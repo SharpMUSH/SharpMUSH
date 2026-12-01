@@ -16,6 +16,7 @@ Two version numbers matter:
 ### Fixed
 
 - The all-in-one image (Fly.io, Railway) runs the game's processes with the `app` user's own home directory instead of root's, so browsing a Git package remote such as SharpMUSH Official no longer fails with `failed to stat '/root/.gitconfig'`.
+- A schema application in Play's sidebar, or in its tab of the phone Room sheet, shows its title once. Its section headings keep their usual padding inside the sidebar card.
 
 [Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.3...HEAD
 
