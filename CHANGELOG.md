@@ -28,6 +28,7 @@ Two version numbers matter:
 ### Fixed
 
 - MUSHclient keeps its line breaks. It accepts MXP and answers the Pueblo hello by default; the MXP offer now goes out before the hello, so MUSHclient accepts MXP first, and a client already in MXP is not sent the Pueblo start sequence, whose `xch_mode=purehtml` made MUSHclient start a line only at `<BR>` and ran every MXP line into one. It stays in MXP (TelnetNegotiationCore 4.13.9).
+- A theme chosen for the character being played shows on every page after the tab has been on `/client`. Only Play on `/client` keeps the page in one character's theme; other pages follow the character being played.
 
 [Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.2...HEAD
 

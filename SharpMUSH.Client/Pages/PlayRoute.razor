@@ -91,6 +91,8 @@ else
 
     public void Dispose()
     {
+        // Every other page wears the theme of the character being played.
+        Themes.ReleasePage();
         Sessions.FocusChanged -= OnFocusChanged;
         Sessions.Changed -= OnSessionsChanged;
         Navigation.LocationChanged -= OnLocationChanged;

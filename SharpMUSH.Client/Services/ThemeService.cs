@@ -39,8 +39,9 @@ public sealed class ThemeService : IThemeService, IDisposable
 	public const string ReduceMotionPart = "reduce-motion";
 
 	/// <summary>
-	/// The character whose theme the page keeps while the tab keeps several characters (<c>/client</c>), in the tab's
-	/// own storage, so a reload keeps it. Each character's own theme is drawn on its Play area only.
+	/// The character whose theme the page keeps while Play shows several characters (<c>/client</c>), in the tab's
+	/// own storage, so a reload keeps it. Each character's own theme is drawn on its Play area only. Leaving Play lets
+	/// it go (<see cref="ReleasePage"/>), so every other page wears the theme of the character being played.
 	/// </summary>
 	public const string PageCharacterKey = "sharpmush.client.page-theme";
 
@@ -170,9 +171,9 @@ public sealed class ThemeService : IThemeService, IDisposable
 	private void Apply() => Resolve();
 
 	/// <summary>
-	/// Keeps the page in the theme it has now, the acting character's, while the tab keeps several characters
+	/// Keeps the page in the theme it has now, the acting character's, while Play shows several characters
 	/// (<c>/client</c>): another character coming to the front changes its own Play area (<see cref="For"/>), not the
-	/// page. Kept for the tab; a call once the page is held changes nothing.
+	/// page. Kept until <see cref="ReleasePage"/>; a call once the page is held changes nothing.
 	/// </summary>
 	public void HoldPage()
 	{
@@ -180,6 +181,19 @@ public sealed class ThemeService : IThemeService, IDisposable
 
 		_pageCharacter = acting.Objid;
 		_ = _js.SetItemAsync(BrowserStore.Session, PageCharacterKey, _pageCharacter).AsTask();
+	}
+
+	/// <summary>
+	/// Play is no longer on the page: the page wears the acting character's theme again, so choosing a theme for the
+	/// character being played shows it. Play holds the page again when it next shows several characters.
+	/// </summary>
+	public void ReleasePage()
+	{
+		if (_pageCharacter is null) return;
+
+		_pageCharacter = null;
+		_ = _js.RemoveItemAsync(BrowserStore.Session, PageCharacterKey).AsTask();
+		Resolve();
 	}
 
 	/// <summary>The theme <paramref name="character"/> sees, in this browser's light or dark, with its own picture and motion choices.</summary>
