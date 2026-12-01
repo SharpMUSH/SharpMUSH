@@ -90,8 +90,9 @@
 	gap: var(--space-4);
 }
 
-/* A frame that heads its cards with a band (--card-head-bleed) runs it out to the aside's edges. */
-.kit-card--aside .kit-card-head {
+/* A frame that heads its cards with a band (--card-head-bleed) runs it out to the aside's edges. Only the aside's own
+   header: a card nested in its body keeps a card's header. */
+.kit-card--aside > .kit-card-head {
 	min-height: 0;
 	margin: calc(-1 * var(--card-head-bleed, 0px)) calc(-1 * var(--card-head-bleed, 0px)) 0;
 	padding: calc(var(--card-head-bleed, 0px) / 2) var(--card-head-bleed, 0px) calc(var(--card-head-bleed, 0px) / 2) calc(var(--card-head-bleed, 0px) + var(--card-head-inset, 0px));
@@ -100,7 +101,7 @@
 
 /* A narrow aside holds wide title tracking to 0.06em, so a short title such as "Recently changed" stays on
    one line. */
-.kit-card--aside .kit-card-title {
+.kit-card--aside > .kit-card-head .kit-card-title {
 	font-size: var(--text-sm);
 	letter-spacing: min(var(--title-tracking-length), 0.06em);
 }

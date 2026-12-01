@@ -13,6 +13,10 @@ Two version numbers matter:
 
 - The C# plugin template builds against the 4.1.0 plugin contract packages, now on nuget.org. The Scene, World and Discord plugin interface packages carry the AGPL licence and the repository link (1.0.1).
 
+### Fixed
+
+- A schema application in Play's sidebar shows its title once, in the card's header. Its section headings keep their usual padding inside the sidebar card.
+
 [Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.3...HEAD
 
 ## [1.1.3] - 2026-12-01

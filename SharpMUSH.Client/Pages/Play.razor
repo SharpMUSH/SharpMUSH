@@ -185,7 +185,7 @@ else
                         @foreach (var app in _scopePanels)
                         {
                             <KitCard Aside="true" Title="@app.DisplayName" Class="play-panel">
-                                <SchemaWidget WidgetName="@app.Slug" Zone="@nameof(WidgetZone.RightSidebar)" />
+                                <SchemaWidget WidgetName="@app.Slug" Zone="@nameof(WidgetZone.RightSidebar)" TitledByHost="true" />
                             </KitCard>
                         }
                     </CascadingValue>

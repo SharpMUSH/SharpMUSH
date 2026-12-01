@@ -18,11 +18,11 @@ else if (_state.Document is { } document)
     }
     @if (document.IsForm)
     {
-        <SchemaFormRenderer Document="document" Data="_state.Data" State="_state.Form" Busy="_state.Busy" ActionHandler="Dispatch" GameChanged="Refetch" />
+        <SchemaFormRenderer Document="document" Data="_state.Data" State="_state.Form" Busy="_state.Busy" ActionHandler="Dispatch" GameChanged="Refetch" TitledByHost="TitledByHost" />
     }
     else
     {
-        <SchemaViewRenderer Document="document" Data="_state.Data" Busy="_state.Busy" ActionHandler="Dispatch" QuietWhenEmpty="QuietWhenEmpty" GameChanged="Refetch" />
+        <SchemaViewRenderer Document="document" Data="_state.Data" Busy="_state.Busy" ActionHandler="Dispatch" QuietWhenEmpty="QuietWhenEmpty" GameChanged="Refetch" TitledByHost="TitledByHost" />
     }
 }
 
@@ -40,6 +40,9 @@ else if (_state.Form.GlobalError is { } diagnostic)
     [Parameter] public PortalSchemaDocument? Document { get; set; }
     [Parameter] public SchemaData? Data { get; set; }
     [Parameter] public bool QuietWhenEmpty { get; set; }
+
+    /// <summary>The host already heads the application with its name: the renderers leave out the document's title.</summary>
+    [Parameter] public bool TitledByHost { get; set; }
 
     /// <summary>The data route, filled in, that the view's <c>refresh</c> fetches again. Without one it never refreshes.</summary>
     [Parameter] public string? DataUrl { get; set; }
