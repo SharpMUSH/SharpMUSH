@@ -26,7 +26,7 @@ PLUGIN_ID/
 
 ## Build prerequisites — the parallel NuGets
 
-This template references two SharpMUSH contract packages (versioned **4.0.0**,
+This template references two SharpMUSH contract packages (versioned **4.1.0**,
 aligned to the server's `PluginContractVersion`):
 
 - **`SharpMUSH.Library`** — the contract surface (`IPlugin`, `PluginBase`, the
@@ -38,13 +38,12 @@ aligned to the server's `PluginContractVersion`):
   `PluginBase` can reflect your commands/functions in this assembly.
 
 These packages are produced by the SharpMUSH repo's `publish-plugin-nugets.yml`
-workflow. **Until they are published to a public feed**, build against an in-repo
-SharpMUSH checkout: comment out the
+workflow and published on nuget.org. To build against a contract that has not been
+released yet, use an in-repo SharpMUSH checkout: comment out the
 two `PackageReference` lines in the csproj and uncomment the `ProjectReference`
 block right below them (fix the relative paths). That reproduces the in-tree plugin
 shape exactly — see `SharpMUSH.Plugins.Scene` and
-`SharpMUSH.Tests/Fixtures/SamplePlugin`. The template's C# is syntactically valid,
-but it **will not build standalone** until one of those reference paths resolves.
+`SharpMUSH.Tests/Fixtures/SamplePlugin`.
 
 ```bash
 dotnet build PLUGIN_NAME.csproj -c Release

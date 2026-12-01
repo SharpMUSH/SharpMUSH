@@ -9,6 +9,10 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Changed
+
+- The C# plugin template builds against the 4.1.0 plugin contract packages, now on nuget.org. The Scene, World and Discord plugin interface packages carry the AGPL licence and the repository link (1.0.1).
+
 [Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.3...HEAD
 
 ## [1.1.3] - 2026-12-01
