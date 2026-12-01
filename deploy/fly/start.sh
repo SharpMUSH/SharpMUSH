@@ -66,9 +66,13 @@ export SHARPMUSH_SITE SHARPMUSH_DEFAULT_SNI=$host
 GUARD_PORT=14201
 export SHARPMUSH_SERVER_ADDRESS=${SHARPMUSH_SERVER_ADDRESS:-127.0.0.1:8080}
 
-as_app() { setpriv --reuid=app --regid=app --init-groups "$@"; }
+# setpriv keeps root's environment, so HOME would still name /root and Git (package remotes) would
+# fail to read /root/.gitconfig. Every process run as app gets app's own HOME.
+APP_HOME=$(getent passwd app | cut -d: -f6)
+APP=(setpriv --reuid=app --regid=app --init-groups env HOME="${APP_HOME:-/home/app}" USER=app LOGNAME=app)
+as_app() { "${APP[@]}" "$@"; }
 # In the background: exec, so the recorded pid is the process itself and a TERM reaches it.
-as_app_bg() { exec setpriv --reuid=app --regid=app --init-groups "$@"; }
+as_app_bg() { exec "${APP[@]}" "$@"; }
 
 mkdir -p "$STATE/guard" "$STATE/tls" /run/sharpmush
 chown app:app "$DATA" "$STATE" "$STATE/guard" "$STATE/tls" /run/sharpmush
@@ -147,7 +151,7 @@ start_connection() {
 		NATS_URL=nats://127.0.0.1:4222 \
 		ConnectionServer__TelnetPort="$TELNET_PORT" \
 		ForwardedHeaders__KnownProxies__0=127.0.0.1 \
-		setpriv --reuid=app --regid=app --init-groups ./SharpMUSH.SocketServer) &
+		"${APP[@]}" ./SharpMUSH.SocketServer) &
 	pid[connection]=$!
 }
 
@@ -157,7 +161,7 @@ pid[nats]=$!
 wait_for nats bash -c 'exec 3<>/dev/tcp/127.0.0.1/4222'
 
 if [ "$ROLE" = all ]; then
-	(cd /app/renderer && exec setpriv --reuid=app --regid=app --init-groups ./SharpMUSH.RenderingWorker) &
+	(cd /app/renderer && exec "${APP[@]}" ./SharpMUSH.RenderingWorker) &
 	pid[renderer]=$!
 	wait_for renderer test -S /run/sharpmush/render.sock
 fi
@@ -177,7 +181,7 @@ if [ "$ROLE" = all ]; then
 		Wiki__AssetRoot="$DATA/wiki-assets" \
 		ASPNETCORE_Kestrel__Certificates__Default__Path= \
 		ASPNETCORE_Kestrel__Certificates__Default__Password= \
-		setpriv --reuid=app --regid=app --init-groups dotnet SharpMUSH.Server.dll) &
+		"${APP[@]}" dotnet SharpMUSH.Server.dll) &
 	pid[server]=$!
 fi
 
