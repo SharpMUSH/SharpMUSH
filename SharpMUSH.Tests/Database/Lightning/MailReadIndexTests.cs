@@ -78,8 +78,10 @@ public class MailReadIndexTests : LightningDatabaseFixture
 		for (var i = 0; i < full.Count; i++)
 		{
 			var name = (await full[i].From.WithCancellation(CancellationToken.None)).Object()?.Name;
-			await Assert.That(summaries[i]).IsEqualTo(new MailSummary(full[i].Id!, full[i].DateSent, full[i].Read, full[i].Urgent,
-				full[i].Folder, summaries[i].Subject, name));
+			var expected = new MailSummary(full[i].Id!, full[i].DateSent, full[i].Read, full[i].Urgent,
+				full[i].Folder, summaries[i].Subject, name);
+			await Assert.That(summaries[i]).IsEqualTo(expected with { Message = full[i].Message });
+			await Assert.That(summaries[i].Message).IsNotNull();
 			await Assert.That(summaries[i].Subject.ToPlainText()).IsEqualTo(full[i].Subject.ToPlainText());
 		}
 
