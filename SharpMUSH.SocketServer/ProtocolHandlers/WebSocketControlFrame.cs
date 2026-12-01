@@ -159,6 +159,42 @@ public static class WebSocketControlFrame
 		}
 	}
 
+	/// <summary>
+	/// A package this server sends a browser itself, such as the answer to its <c>Core.Ping</c>, in the envelope the
+	/// game's own packages reach it in: <c>{"type":"oob","package":…,"data":…}</c>. <paramref name="data"/> is JSON text;
+	/// empty is <c>null</c>, and text that is not JSON goes as a string.
+	/// </summary>
+	public static byte[] OobEnvelope(string package, string data)
+	{
+		using var buffer = new MemoryStream();
+		using (var writer = new Utf8JsonWriter(buffer))
+		{
+			writer.WriteStartObject();
+			writer.WriteString("type", "oob");
+			writer.WriteString("package", package);
+			writer.WritePropertyName("data");
+			if (string.IsNullOrWhiteSpace(data)) writer.WriteNullValue();
+			else if (IsJson(data)) writer.WriteRawValue(data);
+			else writer.WriteStringValue(data);
+			writer.WriteEndObject();
+		}
+
+		return buffer.ToArray();
+	}
+
+	private static bool IsJson(string text)
+	{
+		try
+		{
+			using var _ = JsonDocument.Parse(text);
+			return true;
+		}
+		catch (JsonException)
+		{
+			return false;
+		}
+	}
+
 	private static bool IsPackageName(string name)
 	{
 		if (name.Length is 0 or > MaxOobPackageLength || name[0] == '.' || name[^1] == '.')

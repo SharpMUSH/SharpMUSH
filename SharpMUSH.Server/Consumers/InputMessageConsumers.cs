@@ -107,11 +107,9 @@ public class GMCPSignalConsumer(ILogger<GMCPSignalConsumer> logger, IConnectionS
 		logger.LogDebug("[NATS-RECV] GMCPSignalMessage received - Handle: {Handle}, Package: {Package}",
 			message.Handle, message.Package);
 
+		// A client that sends GMCP speaks it, whether over telnet or the portal's WebSocket.
 		var connection = connectionService.Get(message.Handle);
-		if (connection?.Metadata.GetValueOrDefault("ConnectionType") != "websocket")
-		{
-			connectionService.Update(message.Handle, "GMCP", "1");
-		}
+		connectionService.Update(message.Handle, "GMCP", "1");
 
 		if (message.Package == "Core.Hello")
 		{

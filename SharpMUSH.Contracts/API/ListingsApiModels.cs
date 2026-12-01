@@ -34,6 +34,7 @@ public enum MuIndexListingState
 /// <param name="CheckedAt">When the server last asked mu*index.</param>
 /// <param name="Problem">Why the last request to mu*index failed, when it did.</param>
 /// <param name="OptedOut">Whether MSSP asks mu*index to stop crawling (<c>MUINDEX OPT-OUT 1</c>).</param>
+/// <param name="ClaimToken">The mu*index claim token the game publishes in MSSP (<c>MUINDEX CLAIM</c>), when it publishes one.</param>
 public sealed record MuIndexListingStatus(
 	MuIndexListingState State,
 	string? Address,
@@ -45,7 +46,8 @@ public sealed record MuIndexListingStatus(
 	DateTimeOffset? LastReachableAt,
 	DateTimeOffset? CheckedAt,
 	string? Problem,
-	bool OptedOut);
+	bool OptedOut,
+	string? ClaimToken = null);
 
 /// <summary>The Intermud-3 connection's state.</summary>
 public enum IntermudConnectionState
@@ -106,3 +108,6 @@ public sealed record ListingsResponse(
 
 /// <summary><c>PUT api/listings/muindex/opt-out</c>.</summary>
 public sealed record MuIndexOptOutRequest(bool OptedOut);
+
+/// <summary><c>PUT api/listings/muindex/claim-token</c>: publish a claim token in MSSP, or take it out (empty).</summary>
+public sealed record MuIndexClaimTokenRequest(string? Token);

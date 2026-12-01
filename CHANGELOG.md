@@ -13,10 +13,12 @@ Two version numbers matter:
 
 - Admin › Config › Listings lists the game on mu*index and on the Intermud-3 network. It submits the game's address to mu*index, follows the listing from queued to listed, links to mu*index's claim page, and can ask mu*index not to crawl. Joining Intermud-3 registers the game's `mud_name` with the `*i4` router for good (a game still under the default name is not joined) and answers `who` from other games; the router's password is kept as the secret `intermud.password`. `SHARPMUSH_MUINDEX_URL` points the server at another mu*index.
 - Play's terminal settings have a Max picture size, for pictures the game sends without a size (as a Discord image arrives): no side of one in the game output or a channel view is longer than that many times the output's font size (20 unless changed, up to 100), and none is wider than the output. A picture given a size keeps it, and a box's picture its place in the box. Kept in the browser. A picture sits on its line of text, standing up from the baseline, in channel views as in the game output.
+- The mu*index card on Admin › Config › Listings takes the claim token from mu*index's claim page and publishes it in MSSP as `MUINDEX CLAIM`, where mu*index looks for it; Remove takes it out again once the game is claimed.
 - The Discord bridge brings stickers into the game as pictures (`Sticker: <name>` for a client that shows none), shows a member's custom server emoji as the emoji's picture (`:name:` for a client that shows none), and shows an attached image as that picture, linked to the file.
 
 ### Changed
 
+- The web portal's out-of-band packages are GMCP: a portal connection that sends one shows `gmcp` in `terminfo()`, can list modules with `Core.Supports.Set`/`Add`/`Remove` (read by `gmcpsupports()` and honoured by `oob(…,supported)` and `@oob/supported`), and has its `Core.Ping` answered, as a telnet client does.
 - A line from Discord keeps a member's custom server emoji when it replaces their message, and a picture from the game (`image()`) reaches Discord as its address, which Discord shows, instead of Markdown it does not draw. A message with files attached stays in the channel instead of being replaced, since Discord deletes a message's files with it.
 - Web links in the portal's terminal and channel lines are underlined in the accent colour, and a picture in a channel line fits the column.
 

@@ -99,7 +99,7 @@ Functions that accept a different number of arguments here. Each one only adds: 
 **A choice.**
 
 **PennMUSH** sends the package to every connection that speaks GMCP.<br>
-**SharpMUSH** does the same, unless a fourth argument `supported` asks it to skip a telnet client that listed GMCP modules in Core.Supports without this package's. A client that listed nothing, and a WebSocket, still get it.<br>
+**SharpMUSH** does the same, unless a fourth argument `supported` asks it to skip a client that listed GMCP modules in Core.Supports without this package's. A client that listed nothing still gets it.<br>
 **Why.** A client that says which modules it wants should not be sent the rest, but most clients never say, and Mudlet uses some packages it does not list.<br>
 **Workaround.** Omit it.
 

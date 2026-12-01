@@ -36,7 +36,7 @@
 
 ## Sending only supported packages
 
-  With the fourth argument `supported`, a telnet client is sent the package only if it listed the package, or a module it belongs to, in GMCP Core.Supports, or listed nothing at all. Blightmud, TinTin++ and MUSHclient never send Core.Supports, so an empty list only means the client never said. `Room` covers `Room.Info`. A WebSocket (portal) connection always gets the package. Any other fourth argument is an error. Without it, every client that agreed to GMCP gets the package. That suits packages Mudlet uses without listing them. See [gmcpsupports()].
+  With the fourth argument `supported`, a client is sent the package only if it listed the package, or a module it belongs to, in GMCP Core.Supports, or listed nothing at all. Blightmud, TinTin++ and MUSHclient never send Core.Supports, so an empty list only means the client never said. `Room` covers `Room.Info`. A WebSocket (portal) connection counts the same, through the Core.Supports it sends. Any other fourth argument is an error. Without it, every client that agreed to GMCP gets the package. That suits packages Mudlet uses without listing them. See [gmcpsupports()].
 
 ## The server's own packages
 
