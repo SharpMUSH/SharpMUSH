@@ -35,7 +35,7 @@ The other elements describe what the client can do. These are about its protocol
 | `mxp` | the client is in MXP mode |
 | `screenreader` | a screen reader reads this connection: MTTS says so, or the player turned on Screen reader mode in the web portal (Game preferences, or a guest's Terminal settings on Play) |
 | `telnet` | the client understands the telnet protocol |
-| `gmcp` | GMCP was agreed over telnet; see [oob()] |
+| `gmcp` | the client speaks GMCP: it agreed to it over telnet, or the web portal sent an out-of-band package; see [oob()] |
 | `ssl` | the client is using an SSL/TLS connection |
 | `websocket` | the client is connected through a WebSocket |
 | `portal` | the connection is the web portal's background session |
