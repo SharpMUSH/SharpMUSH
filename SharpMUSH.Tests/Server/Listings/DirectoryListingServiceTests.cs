@@ -200,4 +200,38 @@ public class DirectoryListingServiceTests
 		await Assert.That(optedIn.OptedOut).IsFalse();
 		await Assert.That(harness.Options().Mssp.Variables.ContainsKey(DirectoryListingService.OptOutVariable)).IsFalse();
 	}
+
+	[Test]
+	public async Task PublishesAndRemovesTheClaimTokenInMssp()
+	{
+		var harness = Create();
+
+		var published = await harness.Service.SetClaimTokenAsync("  MUIDX-A2B3C4D5E6F7G8H9J2K3 ");
+
+		await Assert.That(published.Expect<MuIndexListingStatus>().ClaimToken).IsEqualTo("muidx-a2b3c4d5e6f7g8h9j2k3");
+		await Assert.That(harness.Options().Mssp.Variables[DirectoryListingService.ClaimVariable])
+			.IsEquivalentTo(["muidx-a2b3c4d5e6f7g8h9j2k3"]);
+		await Assert.That(harness.Options().Mssp.Variables["HOSTNAME"]).IsEquivalentTo(["play.example.org"]);
+		await Assert.That((await harness.Service.MuIndexStatusAsync()).ClaimToken).IsEqualTo("muidx-a2b3c4d5e6f7g8h9j2k3");
+
+		var removed = await harness.Service.SetClaimTokenAsync("");
+
+		await Assert.That(removed.Expect<MuIndexListingStatus>().ClaimToken).IsNull();
+		await Assert.That(harness.Options().Mssp.Variables.ContainsKey(DirectoryListingService.ClaimVariable)).IsFalse();
+	}
+
+	[Test]
+	[Arguments("muidx-short")]
+	[Arguments("muidx-a2b3c4d5e6f7g8h9j2k1")]
+	[Arguments("a2b3c4d5e6f7g8h9j2k3")]
+	[Arguments("https://mu-index.com/g/example/claim")]
+	public async Task RefusesWhatIsNotAClaimToken(string text)
+	{
+		var harness = Create();
+
+		var result = await harness.Service.SetClaimTokenAsync(text);
+
+		await Assert.That(result.Expect<SharpMUSH.Library.DiscriminatedUnions.Error<string>>().Value).Contains("muidx-");
+		await Assert.That(harness.Options().Mssp.Variables.ContainsKey(DirectoryListingService.ClaimVariable)).IsFalse();
+	}
 }

@@ -51,6 +51,7 @@
     private ListingsResponse? _status;
     private string? _loadError;
     private bool _busy;
+    private string _claimToken = string.Empty;
 
     protected override async Task OnInitializedAsync()
     {
@@ -101,6 +102,18 @@
 
     private Task OptOutAsync(bool optedOut) => RunAsync(() => ListingsApi.SetOptOutAsync(optedOut),
         optedOut ? Loc["AdmListingsOptedOut"] : Loc["AdmListingsOptedIn"]);
+
+    private async Task PublishClaimTokenAsync()
+    {
+        await RunAsync(() => ListingsApi.SetClaimTokenAsync(_claimToken), Loc["AdmListingsClaimTokenPublished"]);
+        if (_status?.MuIndex.ClaimToken is not null)
+        {
+            _claimToken = string.Empty;
+        }
+    }
+
+    private Task RemoveClaimTokenAsync() =>
+        RunAsync(() => ListingsApi.SetClaimTokenAsync(null), Loc["AdmListingsClaimTokenRemoved"]);
 
     private async Task JoinIntermudAsync(string name)
     {
@@ -205,6 +218,38 @@
                 @if (muIndex.ClaimUrl is not null && muIndex.State is not MuIndexListingState.Claimed)
                 {
                     <p class="listing-meta listing-claim-help">@Loc["AdmListingsClaimHelp"]</p>
+                }
+
+                @if (muIndex.ClaimToken is { } published)
+                {
+                    <div class="cfg-row cfg-row--inline listing-claim-token">
+                        <div class="cfg-row-text">
+                            <div class="cfg-row-name"><span>@Loc["AdmListingsClaimToken"]</span><code class="cfg-row-key">MUINDEX CLAIM</code></div>
+                            <div class="cfg-row-help" id="listing-claim-token-help">
+                                <code class="listing-address">@published</code>
+                                <div>@(muIndex.State is MuIndexListingState.Claimed ? Loc["AdmListingsClaimTokenDone"] : Loc["AdmListingsClaimTokenWaiting"])</div>
+                            </div>
+                        </div>
+                        <div class="cfg-row-control">
+                            <CapsuleButton Icon="@Icons.Material.Outlined.Delete" OnClick="RemoveClaimTokenAsync" Disabled="_busy">@Loc["AdmListingsClaimTokenRemove"]</CapsuleButton>
+                        </div>
+                    </div>
+                }
+                else if (muIndex.ClaimUrl is not null && muIndex.State is not MuIndexListingState.Claimed)
+                {
+                    <div class="cfg-row cfg-row--inline listing-claim-token">
+                        <div class="cfg-row-text">
+                            <div class="cfg-row-name"><span>@Loc["AdmListingsClaimToken"]</span><code class="cfg-row-key">MUINDEX CLAIM</code></div>
+                            <div class="cfg-row-help" id="listing-claim-token-help">@Loc["AdmListingsClaimTokenHelp"]</div>
+                        </div>
+                        <div class="cfg-row-control listing-claim-token-control">
+                            <input name="claim-token" class="cfg-text" placeholder="muidx-a2b3c4d5e6f7g8h9j2k3" aria-label="@Loc["AdmListingsClaimToken"]"
+                                   aria-describedby="listing-claim-token-help" value="@_claimToken" disabled="@_busy"
+                                   @oninput="@(e => _claimToken = e.Value?.ToString() ?? string.Empty)" />
+                            <CapsuleButton Primary="true" Icon="@Icons.Material.Outlined.Publish" OnClick="PublishClaimTokenAsync"
+                                           Disabled="@(_busy || string.IsNullOrWhiteSpace(_claimToken))">@Loc["AdmListingsClaimTokenPublish"]</CapsuleButton>
+                        </div>
+                    </div>
                 }
 
                 <div class="cfg-row cfg-row--inline listing-optout">
