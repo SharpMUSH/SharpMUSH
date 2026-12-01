@@ -27,6 +27,8 @@
                 on => SaveAsync(PlayPreferences.HidePages, on))
             @Switch("hide-channels", Loc["NavHideChannels"], Loc["PrefPlayHideChannelsNote"], Settings.Get(PlayPreferences.HideChannels, false),
                 on => SaveAsync(PlayPreferences.HideChannels, on))
+            @Switch("input-examples", Loc["NavShowInputExamples"], Loc["PrefPlayInputExamplesNote"], Settings.Get(PlayPreferences.InputExamples, true),
+                on => SaveAsync(PlayPreferences.InputExamples, on))
         </ul>
     </KitCard>
 

@@ -14932,13 +14932,16 @@
     <value>This game has no such group of preferences.</value>
   </data>
   <data name="PrefPlayOutput" xml:space="preserve">
-    <value>The output</value>
+    <value>Output and input</value>
   </data>
   <data name="PrefPlayEchoNote" xml:space="preserve">
     <value>Shows each command you send in the output. Off hides them, the ones already there included.</value>
   </data>
   <data name="PrefPlayHidePagesNote" xml:space="preserve">
     <value>Leaves pages out of the main output; they stay in the Pages list. Only while the game files pages in Play's sidebar.</value>
+  </data>
+  <data name="PrefPlayInputExamplesNote" xml:space="preserve">
+    <value>Shows an example in an empty input box: commands to try in the main box, who the message goes to in a channel or conversation. Off leaves the boxes blank; screen readers still hear what each box is for.</value>
   </data>
   <data name="PrefPlayHideChannelsNote" xml:space="preserve">
     <value>Leaves channel messages out of the main output; each stays in its channel's view. Only while the game files channels in Play's sidebar.</value>
