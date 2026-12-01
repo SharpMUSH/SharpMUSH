@@ -138,7 +138,8 @@
     box-shadow: 0 0 0 2px var(--accent);
 }
 
-.play-aside-panels ::deep .kit-card:first-child > .kit-card-head {
+/* The first panel's own header clears the collapse toggle; a card nested in a panel is not reached. */
+.play-aside-panels > ::deep .kit-card:first-child > .kit-card-head {
     padding-right: var(--space-7);
 }
 

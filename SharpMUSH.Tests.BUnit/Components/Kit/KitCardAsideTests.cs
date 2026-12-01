@@ -28,6 +28,16 @@ public class KitCardAsideTests : BunitContext
 	}
 
 	[Test]
+	public async Task PlaysFirstPanelRule_ReachesOnlyThePanelsOwnHeader()
+	{
+		var play = File.ReadAllText(Path.Join(ClientSource.RazorRoot, "Pages/Play.razor.css"));
+		var rules = Regex.Matches(play, @"\.play-aside-panels[^{]*\.kit-card-head[^{]*\{").Select(m => Regex.Replace(m.Value, @"\s+", " ")).ToList();
+
+		await Assert.That(rules).IsEquivalentTo([".play-aside-panels > ::deep .kit-card:first-child > .kit-card-head {"])
+			.Because("a section card nested in a panel is also a first child, and the collapse toggle is beside the panel only");
+	}
+
+	[Test]
 	public async Task TheHeader_IsTheAsidesChild_AndANestedCardsIsNot()
 	{
 		var cut = Render<KitCard>(p => p

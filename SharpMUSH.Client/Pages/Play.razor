@@ -221,7 +221,7 @@ else
                     break;
                 case PlaySheet.Room:
                     <PlayRoomTabs Entries="_asideEntries" @bind-Selected="_sheetEntry" Label="@SheetLabel(sheet)" Room="Room"
-                                  Context="_sheetContext" ParametersFor="EntryParameters" />
+                                  Context="_sheetContext" ParametersFor="SheetEntryParameters" />
                     break;
                 default:
                     @* Play's sidebar (the scene, channels, pages), with the site's own menu at its top. *@
