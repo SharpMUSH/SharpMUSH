@@ -9,6 +9,10 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Fixed
+
+- `schemacheck()` says when a `rows_field` or `src_field` is not text (a list, an object, a number), instead of reporting it missing. It names a key in the data answer; the portal cannot load a schema that puts anything else there.
+
 [Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.4...HEAD
 
 ## [1.1.4] - 2026-12-02

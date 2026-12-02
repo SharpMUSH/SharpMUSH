@@ -200,7 +200,15 @@ public static class PortalSchema
 
 	private static void Reads(JsonObject element, string property, string path, JsonObject? fields, List<string> problems)
 	{
-		if (Text(element, property) is not { Length: > 0 } key) problems.Add($"{path}: {KindOf(element)} needs {property}");
+		if (element[property] is { } value && value.GetValueKind() != JsonValueKind.String)
+			problems.Add($"{path}: {property} is the name of a data key, so it must be text, not {value.GetValueKind() switch
+			{
+				JsonValueKind.Array => "a list",
+				JsonValueKind.Object => "an object",
+				JsonValueKind.Number => "a number",
+				_ => "true or false"
+			}}");
+		else if (Text(element, property) is not { Length: > 0 } key) problems.Add($"{path}: {KindOf(element)} needs {property}");
 		else if (fields is not null && !fields.ContainsKey(key)) problems.Add($"{path}: {property} \"{key}\" is not in the data");
 	}
 

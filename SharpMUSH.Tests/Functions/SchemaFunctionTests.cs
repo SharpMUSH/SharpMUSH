@@ -95,6 +95,14 @@ public class SchemaFunctionTests
 	}
 
 	[Test]
+	public async Task A_rows_field_that_is_not_a_key_name_says_so()
+	{
+		var inline = Sheet.Replace("\"rows_field\":\"gear\"", "\"rows_field\":[{\"name\":\"Rope\"}]");
+		await Assert.That(await Evaluate($"schemacheck({Encoded(inline)},{Encoded(Data)})"))
+			.IsEqualTo("pages[0].sections[0].elements[3]: rows_field is the name of a data key, so it must be text, not a list");
+	}
+
+	[Test]
 	public async Task Without_data_nothing_is_missing()
 	{
 		var renamed = Sheet.Replace("\"rows_field\":\"gear\"", "\"rows_field\":\"kit\"");
