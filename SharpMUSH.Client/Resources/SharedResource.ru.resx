@@ -10457,4 +10457,24 @@
     <value>Не удалось скопировать вывод. Выделите его и скопируйте сами.</value>
     <comment>MT</comment>
   </data>
+  <data name="NavBackgroundTerminal" xml:space="preserve">
+    <value>Фоновый терминал</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavBackgroundTerminalHide" xml:space="preserve">
+    <value>Скрыть фоновый терминал</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavBackgroundTerminalShow" xml:space="preserve">
+    <value>Показать фоновый терминал</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavBackgroundTerminalInfo" xml:space="preserve">
+    <value>То, что получает собственное подключение портала к игре</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavBackgroundTerminalKeywords" xml:space="preserve">
+    <value>терминал консоль вывод terminal console</value>
+    <comment>MT</comment>
+  </data>
 </root>

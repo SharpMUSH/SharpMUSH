@@ -56,7 +56,7 @@ scope, order and label. Slots are filled from the raising contexts' values (`Pal
 
 The portal (`PaletteRanker`, plain C# with unit tests) shows, with nothing typed: the `@input`
 session's rows, Now (urgent), Pinned, Here (the page's rows, entries for this page kind, raised
-entries), Always, Go to; eight rows a group with a "more" row. A row shows once, in its first group.
+entries), Always (then the portal's own rows), Go to; eight rows a group with a "more" row. A row shows once, in its first group.
 Typed text scores label, line and keywords, plus pins, input, page, nearness, weight, urgency and
 staples; built-ins come last and a declared entry with the same line replaces the bare built-in.
 
@@ -65,6 +65,13 @@ staples; built-ins come last and a declared entry with the same line replaces th
 A page names itself with `<PalettePage Kind="..." Subject="..." Rows="..."/>` (`PaletteContext`):
 `play`, `scene`, `wiki`, `editor`, `app:<slug>`. The wiki adds Edit and History, the Softcode Editor
 Run and Save.
+
+## The portal's own rows
+
+`PaletteSnapshot.Portal` holds rows the portal offers on every page to a signed-in viewer, listed under
+Always and searched like any other. There is one: the background terminal's switch, Show (or Hide) the
+background terminal, which docks the always-mounted `GlobalTerminal` along the bottom of the window
+(`BackgroundTerminalView`, per tab, until it reloads). The docked bar's close button hides it too.
 
 ## Running a line
 

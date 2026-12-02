@@ -689,4 +689,58 @@ public class CommandPaletteTests : BunitContext
 		await cut.Find("input").InputAsync("who");
 		await Assert.That(cut.FindAll(".kit-palette-problems")).IsEmpty();
 	}
+
+	[Test]
+	public async Task TheTerminalSwitch_ShowsTheBackgroundTerminal_ThenOffersToHideIt()
+	{
+		var view = new BackgroundTerminalView();
+		Services.AddSingleton(view);
+		var open = true;
+		var cut = RenderOpen(o => open = o);
+
+		await Assert.That(Groups(cut)).Contains("Always");
+		await ChooseAsync(cut, "Show the background terminal");
+
+		await Assert.That(view.Shown).IsTrue();
+		await Assert.That(open).IsFalse();
+
+		cut.Render(p => p.Add(x => x.Open, false));
+		cut.Render(p => p.Add(x => x.Open, true));
+		await ChooseAsync(cut, "Hide the background terminal");
+
+		await Assert.That(view.Shown).IsFalse();
+	}
+
+	[Test]
+	public async Task TypingTerminal_FindsTheSwitch()
+	{
+		Services.AddSingleton(new BackgroundTerminalView());
+		var cut = RenderOpen();
+
+		await cut.Find("input").InputAsync("terminal");
+
+		await Assert.That(Labels(cut)[0]).IsEqualTo("Show the background terminal");
+	}
+
+	[Test]
+	public async Task AVisitorNotSignedIn_IsNotOfferedTheTerminalSwitch()
+	{
+		Services.AddSingleton(new BackgroundTerminalView());
+		_auth.SetNotAuthorized();
+		var cut = RenderOpen();
+
+		await cut.Find("input").InputAsync("terminal");
+
+		await Assert.That(Labels(cut)).DoesNotContain("Show the background terminal");
+	}
+
+	[Test]
+	public async Task WithoutABackgroundTerminal_ThereIsNoTerminalSwitch()
+	{
+		var cut = RenderOpen();
+
+		await cut.Find("input").InputAsync("terminal");
+
+		await Assert.That(Labels(cut)).DoesNotContain("Show the background terminal");
+	}
 }

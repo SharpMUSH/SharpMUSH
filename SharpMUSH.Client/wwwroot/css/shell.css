@@ -1793,6 +1793,36 @@ pre.ms-preformatted:has(> [style*="background-color"]) {
 	font-size: var(--text-lg);
 }
 
+/* The background terminal, shown from the command palette: docked along the bottom of the window, above the
+   bottom navigation where there is one, read-only. */
+.phosphor-terminal-host--shown {
+	position: fixed;
+	left: 0;
+	right: 0;
+	bottom: var(--bottomnav-clearance, 0px);
+	z-index: 39;
+	height: 40vh;
+	display: flex;
+	flex-direction: column;
+	background: var(--surface-3);
+	border-top: 1px solid var(--border);
+	box-shadow: var(--shadow);
+}
+.phosphor-terminal-host-bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-2);
+	padding: var(--space-1) var(--space-3);
+	font-size: var(--text-sm);
+	color: var(--text-dim);
+	border-bottom: 1px solid var(--border-soft);
+}
+.phosphor-terminal-host--shown .sharp-terminal-container {
+	flex: 1;
+	min-height: 0;
+}
+
 /* ── Hybrid bottom navigation (mobile only; hidden here, shown in the @media block).
    Primary destinations stay visible; the "Menu" tab opens the full grouped drawer. ── */
 .phosphor-bottomnav {

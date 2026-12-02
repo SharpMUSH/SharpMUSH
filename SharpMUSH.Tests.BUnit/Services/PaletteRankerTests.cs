@@ -172,4 +172,27 @@ public class PaletteRankerTests
 		await Assert.That(rows.Select(row => row.Hint)).IsEquivalentTo(["sheet", "Old Sheet"],
 			TUnit.Assertions.Enums.CollectionOrdering.Matching);
 	}
+
+	[Test]
+	public async Task ThePortalsOwnRows_ShowUnderAlways_AfterTheStaples_AndAreFoundByTheirKeywords()
+	{
+		var who = Entry("WHO", "Who is on", "+who", system: "who-where", always: true);
+		var terminal = PaletteRow.Page("background-terminal", "icon", "Show the background terminal", () => Task.CompletedTask) with { Keywords = "terminal console output connection" };
+		var snapshot = Snapshot([who]) with { Portal = [terminal] };
+
+		var always = PaletteRanker.Groups(snapshot).Single(group => group.Name == PaletteRanker.AlwaysGroup);
+		await Assert.That(always.Rows.Select(row => row.Label)).IsEquivalentTo(["Who is on", "Show the background terminal"],
+			TUnit.Assertions.Enums.CollectionOrdering.Matching);
+		await Assert.That(PaletteRanker.Search(snapshot, "console").Single().Id).IsEqualTo(terminal.Id);
+	}
+
+	[Test]
+	public async Task ThePortalsOwnRows_ShowWithoutTheServersAnswer()
+	{
+		var terminal = PaletteRow.Page("background-terminal", "icon", "Show the background terminal", () => Task.CompletedTask);
+		var snapshot = new PaletteSnapshot([Wiki], [], null, null, false, Portal: [terminal]);
+
+		await Assert.That(PaletteRanker.Groups(snapshot).Select(group => group.Name)).IsEquivalentTo(
+			[PaletteRanker.AlwaysGroup, PaletteRanker.GoGroup], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+	}
 }

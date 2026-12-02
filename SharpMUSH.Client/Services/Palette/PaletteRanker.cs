@@ -9,6 +9,8 @@ namespace SharpMUSH.Client.Services;
 /// <param name="Page">The current page's kind (<c>play</c>, <c>wiki</c>, <c>app:&lt;slug&gt;</c>), if it set one.</param>
 /// <param name="TerminalConnected">Whether the Play terminal is connected, which input rows need.</param>
 /// <param name="Words">The palette's own labels, localised.</param>
+/// <param name="Configuration">The configuration options an admin may search for.</param>
+/// <param name="Portal">The portal's own rows, offered on every page (the background terminal's switch).</param>
 public sealed record PaletteSnapshot(
 	IReadOnlyList<PaletteRow> Destinations,
 	IReadOnlyList<PaletteRow> PageRows,
@@ -16,7 +18,8 @@ public sealed record PaletteSnapshot(
 	string? Page,
 	bool TerminalConnected,
 	PaletteWords? Words = null,
-	IReadOnlyList<PaletteRow>? Configuration = null);
+	IReadOnlyList<PaletteRow>? Configuration = null,
+	IReadOnlyList<PaletteRow>? Portal = null);
 
 /// <summary>The labels of the rows the palette makes itself.</summary>
 /// <param name="HelpOnFormat">"Help on {0}".</param>
@@ -42,8 +45,8 @@ public static class PaletteRanker
 	public const string GoGroup = "NavPaletteGroupGo";
 
 	/// <summary>
-	/// The empty palette: the input session's rows, Now, Pinned, Here, Always, Go to. A row shows once, in
-	/// the first group that has it; a group in <paramref name="expanded"/> shows every row.
+	/// The empty palette: the input session's rows, Now, Pinned, Here, Always (with the portal's own rows), Go to.
+	/// A row shows once, in the first group that has it; a group in <paramref name="expanded"/> shows every row.
 	/// </summary>
 	public static IReadOnlyList<PaletteGroup> Groups(PaletteSnapshot snapshot, IReadOnlySet<string>? expanded = null)
 	{
@@ -69,7 +72,7 @@ public static class PaletteRanker
 			.. entries.Where(row => snapshot.Page is { } page && row.Entry?.Context == page),
 			.. suggestions.Where(row => !row.Urgent)
 		]);
-		Add(AlwaysGroup, entries.Where(row => row.Entry?.Always == true));
+		Add(AlwaysGroup, [.. entries.Where(row => row.Entry?.Always == true), .. snapshot.Portal ?? []]);
 		Add(GoGroup, snapshot.Destinations);
 		return groups;
 	}
@@ -91,6 +94,7 @@ public static class PaletteRanker
 			.. inputActive ? InputRows(snapshot, []) : [],
 			.. entries.Select(row => raised.GetValueOrDefault(row.Id) ?? row),
 			.. snapshot.PageRows,
+			.. snapshot.Portal ?? [],
 			.. snapshot.Configuration ?? [],
 			.. snapshot.Destinations,
 			.. BuiltinRows(snapshot).Where(row => !declared.Contains(row.Key)),

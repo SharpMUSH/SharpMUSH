@@ -10457,4 +10457,24 @@
     <value>No se pudo copiar la salida. Selecciónala y cópiala tú.</value>
     <comment>MT</comment>
   </data>
+  <data name="NavBackgroundTerminal" xml:space="preserve">
+    <value>Terminal en segundo plano</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavBackgroundTerminalHide" xml:space="preserve">
+    <value>Ocultar el terminal en segundo plano</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavBackgroundTerminalShow" xml:space="preserve">
+    <value>Mostrar el terminal en segundo plano</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavBackgroundTerminalInfo" xml:space="preserve">
+    <value>Lo que recibe la conexión del portal con el juego</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavBackgroundTerminalKeywords" xml:space="preserve">
+    <value>terminal consola salida terminal console</value>
+    <comment>MT</comment>
+  </data>
 </root>

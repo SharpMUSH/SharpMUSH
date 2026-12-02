@@ -172,6 +172,7 @@
     private int _opening;
     private bool _disposed;
     private IAccountAuthState? _account;
+    private bool _signedIn;
     private IReadOnlyList<PaletteRow> _destinations = [];
     private IReadOnlyList<PaletteRow> _configurationRows = [];
     private string? _configurationProblem;
@@ -205,7 +206,23 @@
         PageContext.Page,
         PlayTerminal.IsConnected,
         new PaletteWords(Loc["NavPaletteLeave"], Loc["NavPaletteHelpOn"]),
-        _configurationRows);
+        _configurationRows,
+        PortalRows);
+
+    /// <summary>The background terminal's switch, where the host registers one.</summary>
+    private BackgroundTerminalView? BackgroundTerminal => Services.GetService<BackgroundTerminalView>();
+
+    /// <summary>
+    /// Rows of the portal's own, offered to a signed-in viewer on every page: the switch that shows the background
+    /// terminal docked along the bottom of the window, or hides it.
+    /// </summary>
+    private IReadOnlyList<PaletteRow> PortalRows
+        => _signedIn && BackgroundTerminal is { } view
+            ? [PaletteRow.Page("background-terminal", Icons.Material.Outlined.Terminal,
+                view.Shown ? Loc["NavBackgroundTerminalHide"] : Loc["NavBackgroundTerminalShow"],
+                () => { view.Set(!view.Shown); return Task.CompletedTask; },
+                Loc["NavBackgroundTerminalInfo"]) with { Keywords = Loc["NavBackgroundTerminalKeywords"] }]
+            : [];
 
     private IReadOnlyList<ListItem> Build()
     {
@@ -254,6 +271,7 @@
             _expanded.Clear();
             var user = AuthState is null ? new System.Security.Claims.ClaimsPrincipal() : (await AuthState).User;
             if (!IsCurrent(opening)) return;
+            _signedIn = user.Identity?.IsAuthenticated == true;
             var build = await BuildNavCatalog.VisibleAsync(Authorization, user, ServerInfo);
             if (!IsCurrent(opening)) return;
             // What the navigation shows and what staff hid from it: hiding declutters the rail, it does not
@@ -297,6 +315,7 @@
         _configurationProblem = null;
         _server = null;
         _destinations = [];
+        _signedIn = false;
         _itemsFor = null;
         if (Open) _ = InvokeAsync(() => CloseAsync(invalidation));
         else _wasOpen = false;

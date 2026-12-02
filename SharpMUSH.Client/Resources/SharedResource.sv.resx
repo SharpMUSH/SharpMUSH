@@ -10457,4 +10457,24 @@
     <value>Utdata kunde inte kopieras. Markera och kopiera det själv.</value>
     <comment>MT</comment>
   </data>
+  <data name="NavBackgroundTerminal" xml:space="preserve">
+    <value>Bakgrundsterminal</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavBackgroundTerminalHide" xml:space="preserve">
+    <value>Dölj bakgrundsterminalen</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavBackgroundTerminalShow" xml:space="preserve">
+    <value>Visa bakgrundsterminalen</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavBackgroundTerminalInfo" xml:space="preserve">
+    <value>Det portalens egen anslutning till spelet tar emot</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavBackgroundTerminalKeywords" xml:space="preserve">
+    <value>terminal konsol utdata terminal console</value>
+    <comment>MT</comment>
+  </data>
 </root>

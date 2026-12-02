@@ -10457,4 +10457,24 @@
     <value>Nie udało się skopiować wyjścia. Zaznacz je i skopiuj samodzielnie.</value>
     <comment>MT</comment>
   </data>
+  <data name="NavBackgroundTerminal" xml:space="preserve">
+    <value>Terminal w tle</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavBackgroundTerminalHide" xml:space="preserve">
+    <value>Ukryj terminal w tle</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavBackgroundTerminalShow" xml:space="preserve">
+    <value>Pokaż terminal w tle</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavBackgroundTerminalInfo" xml:space="preserve">
+    <value>To, co odbiera własne połączenie portalu z grą</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavBackgroundTerminalKeywords" xml:space="preserve">
+    <value>terminal konsola wyjście terminal console</value>
+    <comment>MT</comment>
+  </data>
 </root>

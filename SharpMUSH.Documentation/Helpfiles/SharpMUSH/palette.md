@@ -68,7 +68,9 @@ The value is data and is never evaluated, except the `lock`. An object offers at
 
 ## What the palette shows first
 
-With nothing typed, the palette shows, in order: lines for the `@input` session the player is in, urgent commands, the player's pins, what this page and their context put first, commands marked `always`, then the portal's pages. Typing searches all of them, and the built-in commands the player may use. Choosing a row runs its line as if the player had typed it, so every check the command makes still applies.
+With nothing typed, the palette shows, in order: lines for the `@input` session the player is in, urgent commands, the player's pins, what this page and their context put first, commands marked `always` and Show the background terminal, then the portal's pages. Typing searches all of them, and the built-in commands the player may use. Choosing a row runs its line as if the player had typed it, so every check the command makes still applies.
+
+Show the background terminal docks a read-only terminal along the bottom of the window. It shows what the portal's own connection for the character receives, such as the output of a command an application runs. Hide the background terminal, or the close button on its bar, hides it again. It stays shown until hidden or until the page reloads.
 
 What rises comes from the player's context stack (see [@context]). Typing `+scenes` once puts Scene Board's system on the stack, and its entries rise. Pushing `scene_here` with a `scene` value raises "Join the scene here" with the line filled in, `+join 12`. context() returns the same commands to softcode.
 
