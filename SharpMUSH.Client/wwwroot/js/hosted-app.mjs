@@ -88,6 +88,23 @@ export function mount(id, bootstrap, dotnet, environment = window) {
     const channel = environment.crypto.randomUUID(), hostOrigin = environment.location.origin;
     const config = structuredClone(bootstrap.config);
     let disposed = false, initialized = false, active = false, busy = false, playing = false, connection;
+    // The bridge's traffic in the console, while this browser logs the application's (app-traffic.js). Play events
+    // are left to the play session, which logs each with what became of it.
+    const app = typeof bootstrap.app === 'string' ? bootstrap.app : null;
+    const logging = () => app !== null && environment.SharpMUSH?.appTraffic?.isOn(app) === true;
+    const fromFrame = (data, note) => {
+        if (logging()) environment.SharpMUSH.appTraffic.log({ app, channel: 'bridge', direction: note ? 'drop' : 'out',
+            title: String(data?.type ?? 'message'), sent: JSON.stringify(data), note, problem: Boolean(note) });
+    };
+    const send = message => {
+        if (message.type !== 'play-event' && logging()) {
+            // A refusal comes as the message's own error, or for a command as its result's.
+            const error = message.error ?? message.result?.error;
+            environment.SharpMUSH.appTraffic.log({ app, channel: 'bridge', direction: 'in', title: message.type,
+                received: JSON.stringify(message), note: error ? `Refused: ${error}` : undefined, problem: Boolean(error) });
+        }
+        connection.postMessage(message);
+    };
     const revoke = () => { active = false; if (connection) { connection.onmessage = null; connection.close(); } };
     const ready = event => {
         if (disposed || initialized || event.source !== frame.contentWindow || event.origin !== 'null'
@@ -98,22 +115,25 @@ export function mount(id, bootstrap, dotnet, environment = window) {
         active = true;
         connection.onmessage = async event => {
             const data = event.data;
-            if (disposed || !active || data?.channel !== channel) return;
+            if (disposed || !active) return;
+            if (data?.channel !== channel) { fromFrame(data, 'Ignored: it names another channel than the one the host gave this page.'); return; }
             if (data.type === 'hosted-dispose') {
+                fromFrame(data);
                 revoke();
                 if (playing) dotnet.invokeMethodAsync('PlayEndAll').catch(() => {});
                 return;
             }
-            if (data.type === 'save-file') { saveFile(environment, data); return; }
+            if (data.type === 'save-file') { fromFrame({ type: data.type, name: data.name, length: data.text?.length }); saveFile(environment, data); return; }
             if (data.type === 'play-subscribe') {
                 const subscription = playSubscription(data);
-                if (!subscription) return;
+                if (!subscription) { fromFrame(data, 'Refused: a play-subscribe needs v 1, a whole-number requestId, at most 32 package names of 1 to 128 characters, and delivery "each" or "latest".'); return; }
+                fromFrame(data);
                 let reply;
                 try {
                     reply = await dotnet.invokeMethodAsync('PlaySubscribe', subscription.packages, subscription.delivery,
                         subscription.acceptSelfSent);
                 } catch { reply = null; }
-                if (!disposed && active) connection.postMessage(reply
+                if (!disposed && active) send(reply
                     ? { type: 'play-subscribed', v: 1, channel, requestId: data.requestId, subscription: reply.subscription, state: reply.state }
                     : { type: 'play-subscribed', v: 1, channel, requestId: data.requestId, error: 'The play session could not be opened.' });
                 // Its events, cached ones first, are held until the frame has the id they carry.
@@ -124,22 +144,29 @@ export function mount(id, bootstrap, dotnet, environment = window) {
                 return;
             }
             if (data.type === 'play-unsubscribe') {
+                fromFrame(data, Number.isSafeInteger(data.subscription) ? undefined : 'Refused: subscription is not a whole number.');
                 if (Number.isSafeInteger(data.subscription)) dotnet.invokeMethodAsync('PlayUnsubscribe', data.subscription).catch(() => {});
                 return;
             }
             const call = bridgeCall(data);
-            if (busy || !call || !Number.isSafeInteger(data.requestId)) return;
+            if (busy || !call || !Number.isSafeInteger(data.requestId)) {
+                fromFrame(data, !call ? 'Refused: not a request the host answers, or its fields are out of bounds.'
+                    : !Number.isSafeInteger(data.requestId) ? 'Refused: requestId is not a whole number.'
+                    : 'Refused: the host is still answering the previous request.');
+                return;
+            }
+            fromFrame(data);
             busy = true;
             try {
                 const result = await dotnet.invokeMethodAsync(...call.method);
-                if (!disposed && active) connection.postMessage({ type: call.reply, channel, requestId: data.requestId, result });
+                if (!disposed && active) send({ type: call.reply, channel, requestId: data.requestId, result });
             } catch {
-                if (!disposed && active) connection.postMessage({ type: call.reply, channel, requestId: data.requestId,
+                if (!disposed && active) send({ type: call.reply, channel, requestId: data.requestId,
                     error: 'The game could not answer for the current character.' });
             } finally { busy = false; }
         };
         connection.start();
-        connection.postMessage({ type: 'init', channel, hostOrigin,
+        send({ type: 'init', channel, hostOrigin,
             instanceId: bootstrap.instanceId, configVersion: bootstrap.configVersion, config });
     };
     environment.addEventListener('message', ready);

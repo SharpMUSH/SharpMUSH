@@ -163,3 +163,5 @@
     color: var(--info); background: color-mix(in srgb, var(--info) 12%, transparent); border: 1px solid color-mix(in srgb, var(--info) 30%, transparent);
 }
 .aa-actions { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+
+.aa-hint { font-size: var(--text-sm); color: var(--text-dim); line-height: 1.5; max-width: 60ch; }

@@ -11,6 +11,8 @@ Two version numbers matter:
 
 ### Added
 
+- An application's traffic can be logged to the browser's developer console, one browser at a time. Admin › Applications › Debugging › "Log traffic in this browser" turns it on for an application (or `SharpMUSH.appTraffic.on('slug')` in the console, for anyone); the application's page says it is on and offers Stop logging. Each HTTP request is shown with what was sent, what came back and how long it took, and a request to a softcode route also carries its softcode trace (`dbg/verbose` lines for the objects the character controls). Play packages are shown with whether the application received them, and if not, why. A hosted page's bridge messages are shown, with refusals explained. A schema field marked `"private": true` has its value masked, in the trace too.
+- The account menu has a Terminal switch that shows the background terminal, the connection the portal keeps logged in behind every page, docked along the bottom of the window. It is for advanced users reading what that connection receives, such as an application's command output.
 - New-mail pop-ups in the portal close by themselves after 10 seconds, held open while the pointer rests on one. A player who wants them to stay turns off Game preferences, Notices, "New mail pop-ups close by themselves" (`portal.notices`). The unread count on the Mail icon stays (#3004).
 - Play's terminal settings have Show input examples, on unless turned off. Off, the empty main input box shows no example commands and a channel's or conversation's box no "Message …" hint; the boxes keep their labels for screen readers. Kept on the account (Game preferences › Play), or in the browser for a guest.
 

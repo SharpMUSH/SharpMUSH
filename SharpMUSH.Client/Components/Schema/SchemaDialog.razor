@@ -11,7 +11,9 @@
     <DialogContent>
         @if (_document is { } document)
         {
-            <SchemaApplicationHost Document="document" Data="_data" Answered="Answered" />
+            <CascadingValue Name="@SchemaApplicationHost.TrafficApp" Value="App" IsFixed="true">
+                <SchemaApplicationHost Document="document" Data="_data" Answered="Answered" />
+            </CascadingValue>
         }
         else if (_failure is { } failure)
         {
@@ -35,19 +37,24 @@
     /// <summary>The dialog route, with the clicked value's key in its query (<see cref="SchemaClick.DialogUrl"/>).</summary>
     [Parameter, EditorRequired] public string Url { get; set; } = string.Empty;
 
+    /// <summary>The application the dialog belongs to, whose traffic its requests are; a dialog does not inherit it.</summary>
+    [Parameter] public string? App { get; set; }
+
     private PortalSchemaDocument? _document;
     private SchemaData? _data;
     private string? _failure;
 
     protected override async Task OnInitializedAsync()
     {
-        switch (await Schemas.GetSchemaAsync(Url))
+        var traffic = App is { Length: > 0 } app ? SharpMUSH.Client.Services.Applications.ApplicationTraffic.For(app) : null;
+        switch (await Schemas.GetSchemaAsync(Url, traffic))
         {
             case PortalSchemaDocument document:
                 // The host refuses a document of another version or kind, with the reason.
                 if (document.DataSource is { Length: > 0 } source
                     && SharpMUSH.Library.Models.Portal.Applications.PortalSchema.OnThisServer(source)
-                    && await Schemas.GetDataAsync(source.TrimStart('/')) is SchemaData data)
+                    && await Schemas.GetDataAsync(source.TrimStart('/'), traffic is null ? null
+                        : traffic with { PrivateKeys = Task.FromResult(SharpMUSH.Client.Services.Applications.SchemaPrivateFields.Of(document)) }) is SchemaData data)
                 {
                     _data = data;
                 }

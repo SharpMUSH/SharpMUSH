@@ -10457,4 +10457,13 @@
     <value>Nie udało się skopiować wyjścia. Zaznacz je i skopiuj samodzielnie.</value>
     <comment>MT</comment>
   </data>
+  <data name="NavBackgroundTerminal" xml:space="preserve">
+    <value>Terminal w tle</value>
+  </data>
+  <data name="NavBackgroundTerminalHide" xml:space="preserve">
+    <value>Ukryj terminal w tle</value>
+  </data>
+  <data name="NavBackgroundTerminalSwitch" xml:space="preserve">
+    <value>Terminal</value>
+  </data>
 </root>

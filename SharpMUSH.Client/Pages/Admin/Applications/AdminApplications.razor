@@ -10,6 +10,8 @@
 @inject ApplicationRegistryClient Registry
 @inject ISnackbar Snackbar
 @inject IDialogService DialogService
+@inject IServiceProvider Services
+@implements IDisposable
 
 <AdminPageTitle Page="@Loc["LayApplications"]" />
 
@@ -156,6 +158,15 @@
                             }
                         </div>
                     </div>
+
+                    @* Logging is this browser's alone: kept in its storage, never on the application, so nobody else's
+                       console fills up. *@
+                    <div class="aa-section aa-traffic">
+                        <div class="aa-section-label">@Loc["AppTrafficSection"]</div>
+                        <MudSwitch T="bool" Value="@Traffic.IsOn(selected.Slug)" ValueChanged="@(on => Traffic.Set(selected.Slug, on))"
+                                   Color="Color.Primary" Label="@Loc["AppTrafficSwitch"]" id="app-traffic-switch" />
+                        <div class="aa-hint">@Loc["AppTrafficSwitchHelp"]</div>
+                    </div>
                 }
             </Detail>
         </AdminMasterDetail>
@@ -163,6 +174,12 @@
 </div>
 
 @code {
+    /// <summary>Where this browser logs application traffic; nothing is logged where none is registered.</summary>
+    private SharpMUSH.Client.Services.Applications.IAppTrafficConsole Traffic => _traffic ??=
+        Services.GetService<SharpMUSH.Client.Services.Applications.IAppTrafficConsole>() ?? SharpMUSH.Client.Services.Applications.NoAppTraffic.Instance;
+
+    private SharpMUSH.Client.Services.Applications.IAppTrafficConsole? _traffic;
+
     private string _search = string.Empty;
 
     private AdminRecordList<PortalApplication>? _list;
@@ -184,7 +201,15 @@
                 || a.Slug.Contains(_search, StringComparison.OrdinalIgnoreCase)
                 || (a.SchemaUrl ?? string.Empty).Contains(_search, StringComparison.OrdinalIgnoreCase)).ToList();
 
-    protected override Task OnInitializedAsync() => List.LoadAsync();
+    protected override Task OnInitializedAsync()
+    {
+        Traffic.Changed += TrafficChanged;
+        return List.LoadAsync();
+    }
+
+    private void TrafficChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Traffic.Changed -= TrafficChanged;
 
     private Task Edit(PortalApplication? existing) =>
         List.EditAsync<ApplicationEditDialog>(

@@ -266,6 +266,8 @@ public class Program
 		SharpMUSH.Library.Services.Interfaces.IHttpHandlerCommandDispatcher dispatcher,
 		SitelockGuard sitelock,
 		SharpMUSH.Library.Services.Interfaces.IEventService events,
+		HttpRequestTraces traces,
+		Mediator.IMediator mediator,
 		ILogger<Program> logger)
 	{
 		var request = context.Request;
@@ -320,7 +322,27 @@ public class Program
 			? SharpMUSH.Server.Authentication.AccountSessionAuthenticationHandler.ActingCharacter(principal)
 			: null;
 
-		var result = await dispatcher.DispatchAsync(request.Method, path, body, headers, clientIp, viewer, context.RequestAborted);
+		// A portal application whose traffic is being logged asks for the request's softcode trace. It shows what a
+		// `dbg/verbose` would show the viewer, so only objects the viewer controls, and is read back once from
+		// api/http-traces/{id}. An anonymous request has nobody to show it to.
+		var trace = viewer is { } watcher && request.Headers.ContainsKey(HttpRequestTraces.Header)
+			&& await mediator.Send(new SharpMUSH.Library.Queries.Database.GetObjectNodeQuery(watcher), context.RequestAborted)
+				is SharpMUSH.Library.DiscriminatedUnions.AnySharpObject watcherObject
+			? new SharpMUSH.Library.Services.DebugTrace(watcherObject, verbose: true, puppet: false) { Log = new() }
+			: null;
+
+		SharpMUSH.Library.DiscriminatedUnions.Found<SharpMUSH.Library.Services.Interfaces.HttpHandlerResult> result;
+		using (SharpMUSH.Library.Services.DebugTrace.Begin(trace))
+		{
+			result = await dispatcher.DispatchAsync(request.Method, path, body, headers, clientIp, viewer, context.RequestAborted);
+		}
+
+		// What the request queued may still run, but its trace ends with the response.
+		trace?.Stop();
+		if (trace is { Log: { } log } && viewer is { } traced)
+		{
+			context.Response.Headers[HttpRequestTraces.Header] = traces.Keep(traced, log);
+		}
 
 		if (result is not SharpMUSH.Library.Services.Interfaces.HttpHandlerResult handled)
 		{

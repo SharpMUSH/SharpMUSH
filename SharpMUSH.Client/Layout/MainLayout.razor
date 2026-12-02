@@ -16,6 +16,7 @@
 @inject PortalNavigation Navigation
 @inject ILayoutService LayoutService
 @inject IJSRuntime JS
+@inject IServiceProvider Services
 
 <MudPopoverProvider />
 <MudDialogProvider />
@@ -145,8 +146,18 @@
             </div>
         }
 
-        @* Always mounted, never shown: it logs the character in on load. Play is where the game is played. *@
-        <div class="phosphor-terminal-host" hidden>
+        @* Always mounted: it logs the character in on load. Play is where the game is played; the account menu
+           shows this one, docked at the bottom, for an advanced user reading what the connection receives. *@
+        <div class="phosphor-terminal-host @(TerminalShown ? "phosphor-terminal-host--shown" : null)" hidden="@(!TerminalShown)"
+             role="@(TerminalShown ? "region" : null)" aria-label="@(TerminalShown ? Loc["NavBackgroundTerminal"].Value : null)">
+            @if (TerminalShown)
+            {
+                <div class="phosphor-terminal-host-bar">
+                    <span>@Loc["NavBackgroundTerminal"]</span>
+                    <MudIconButton Icon="@Icons.Material.Outlined.Close" Size="Size.Small" aria-label="@Loc["NavBackgroundTerminalHide"]"
+                                   title="@Loc["NavBackgroundTerminalHide"]" OnClick="@(() => BackgroundTerminal?.Set(false))" />
+                </div>
+            }
             <GlobalTerminal Terminal="Terminal" Interactive="false" />
         </div>
 
@@ -283,8 +294,17 @@
         NavigationManager.NavigateTo(target, replace: true);
     }
 
+    /// <summary>The background terminal's switch, where the host registers one.</summary>
+    private BackgroundTerminalView? BackgroundTerminal => _backgroundTerminal ??= Services.GetService<BackgroundTerminalView>();
+    private BackgroundTerminalView? _backgroundTerminal;
+
+    private bool TerminalShown => BackgroundTerminal?.Shown == true;
+
+    private void OnBackgroundTerminalChanged() => _ = InvokeAsync(StateHasChanged);
+
     protected override async Task OnInitializedAsync()
     {
+        if (BackgroundTerminal is { } view) view.Changed += OnBackgroundTerminalChanged;
         NavigationManager.LocationChanged += OnLocationChanged;
         // A destination behind a connected character (Mail) can be a tab.
         Terminal.ConnectionStateChanged += OnCharacterConnectionChanged;
@@ -596,5 +616,6 @@
         AuthStateProvider.AuthenticationStateChanged -= OnAuthenticationStateChanged;
         Navigation.Changed -= OnNavigationChanged;
         ServerInfo.Changed -= OnServerInfoChanged;
+        if (_backgroundTerminal is { } view) view.Changed -= OnBackgroundTerminalChanged;
     }
 }

@@ -37,6 +37,12 @@ else if (_state.Form.GlobalError is { } diagnostic)
 }
 
 @code {
+    /// <summary>The name of the cascading value that holds the slug of the application this page belongs to.</summary>
+    public const string TrafficApp = "ApplicationTrafficApp";
+
+    /// <summary>The application whose traffic this page's requests are, for the traffic log; null logs nothing.</summary>
+    [CascadingParameter(Name = TrafficApp)] public string? App { get; set; }
+
     [Parameter] public PortalSchemaDocument? Document { get; set; }
     [Parameter] public SchemaData? Data { get; set; }
     [Parameter] public bool QuietWhenEmpty { get; set; }
@@ -150,7 +156,7 @@ else if (_state.Form.GlobalError is { } diagnostic)
         _refetching = true;
         try
         {
-            if (await Services.GetRequiredService<SchemaAppService>().GetDataAsync(url) is SchemaData data && !_disposed && !_state.Busy)
+            if (await Services.GetRequiredService<SchemaAppService>().GetDataAsync(url, Traffic()) is SchemaData data && !_disposed && !_state.Busy)
             {
                 _state.UpdateData(data);
                 StateHasChanged();
@@ -162,6 +168,11 @@ else if (_state.Form.GlobalError is { } diagnostic)
         }
     }
 
+    /// <summary>This page's requests as the traffic log sees them: its application, and the fields the page shows as private.</summary>
+    private SharpMUSH.Client.Services.Applications.ApplicationTraffic? Traffic() => App is { Length: > 0 } app
+        ? new(app, Task.FromResult(SharpMUSH.Client.Services.Applications.SchemaPrivateFields.Of(_state.Document)))
+        : null;
+
     /// <summary>A click on the page ran something in the game: fetch what it shows again.</summary>
     private Task Refetch() => InvokeAsync(RefetchAsync);
 
@@ -170,7 +181,7 @@ else if (_state.Form.GlobalError is { } diagnostic)
         if (_disposed || _state.Form.Action(request.Action) is not { } action) return;
         var token = _state.Begin();
         if (token == Guid.Empty) return;
-        var result = await Services.GetRequiredService<SchemaAppService>().SubmitAsync(action.Route!, _state.Form.Payload(request.Values), _instance);
+        var result = await Services.GetRequiredService<SchemaAppService>().SubmitAsync(action.Route!, _state.Form.Payload(request.Values), _instance, Traffic());
         if (_disposed || !_state.Apply(token, action, result, Loc["WidActionFailed"])) return;
         if (_state.Skipped.Count > 0)
             Services.GetService<ILogger<SchemaApplicationHost>>()?.LogWarning(

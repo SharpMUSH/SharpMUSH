@@ -89,6 +89,8 @@ else
             var payload = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(bootstrap.GetRawText())!;
             var entryUrl = new Uri(http.BaseAddress!, bootstrap.GetProperty("entryUrl").GetString()!);
             payload["entryUrl"] = JsonSerializer.SerializeToElement(entryUrl.AbsoluteUri);
+            // Which application the bridge's traffic is logged as, while this browser logs it.
+            payload["app"] = JsonSerializer.SerializeToElement(Slug);
             using var entryResponse = await http.GetAsync(entryUrl, _lifetime.Token);
             entryResponse.EnsureSuccessStatusCode();
             payload["html"] = JsonSerializer.SerializeToElement(await entryResponse.Content.ReadAsStringAsync(_lifetime.Token));

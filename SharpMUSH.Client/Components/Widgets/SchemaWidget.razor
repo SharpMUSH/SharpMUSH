@@ -31,7 +31,9 @@ else if (_schema is null && _data is not { Shown: false })
 else
 {
     @* A "shown": false answer draws nothing, but the host stays mounted so its refresh can bring the widget back. *@
-    <SchemaApplicationHost Document="_schema" Data="_data" QuietWhenEmpty="QuietWhenEmpty" TitledByHost="TitledByHost" DataUrl="@_dataUrl" />
+    <CascadingValue Name="@SchemaApplicationHost.TrafficApp" Value="TrafficApp" IsFixed="true">
+        <SchemaApplicationHost Document="_schema" Data="_data" QuietWhenEmpty="QuietWhenEmpty" TitledByHost="TitledByHost" DataUrl="@_dataUrl" />
+    </CascadingValue>
 }
 
 @code {
@@ -56,6 +58,9 @@ else
     [Parameter] public bool TitledByHost { get; set; }
 
     [CascadingParameter] private ProfilePageContext? PageContext { get; set; }
+
+    /// <summary>The application whose traffic this widget's requests are logged as: its slug.</summary>
+    private string TrafficApp => Application?.Slug ?? WidgetName;
 
     private bool _loading = true;
     private PortalSchemaDocument? _schema;
@@ -109,7 +114,7 @@ else
             SchemaData? data = null;
             if (resolvedSchema is not null)
             {
-                schema = await Schema.GetSchemaAsync(resolvedSchema) is PortalSchemaDocument document ? document : null;
+                schema = await Schema.GetSchemaAsync(resolvedSchema, SharpMUSH.Client.Services.Applications.ApplicationTraffic.For(TrafficApp)) is PortalSchemaDocument document ? document : null;
                 if (!Current(generation)) return;
             }
             if (schema is not null && oobPackage is not null)
@@ -121,7 +126,8 @@ else
                 var resolvedData = Substitute(dataUrl!, objid);
                 if (resolvedData is not null)
                 {
-                    data = await Schema.GetDataAsync(resolvedData) is SchemaData fetched ? fetched : null;
+                    data = await Schema.GetDataAsync(resolvedData, new SharpMUSH.Client.Services.Applications.ApplicationTraffic(TrafficApp,
+                        Task.FromResult(SharpMUSH.Client.Services.Applications.SchemaPrivateFields.Of(schema)))) is SchemaData fetched ? fetched : null;
                     if (!Current(generation)) return;
                     _dataUrl = resolvedData;
                 }

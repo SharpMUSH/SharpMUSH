@@ -246,3 +246,46 @@ test('a frame that goes away ends its play subscriptions', async () => {
     assert.deepEqual(calls.at(-1), ['PlayEndAll']);
     instance.dispose();
 });
+
+test('while this browser logs the application, the bridge logs each request, each reply and each refusal', async () => {
+    const h = harness(), a = h.frame('a'), logged = [];
+    h.environment.SharpMUSH = { appTraffic: { isOn: app => app === 'map', log: entry => logged.push(entry) } };
+    const instance = mount('a', { app: 'map', instanceId: 'east', config: { rooms: [1] }, html: '<html></html>', entryUrl: '/entry' },
+        { invokeMethodAsync: async () => ({ rooms: [] }) }, h.environment);
+    h.connect(a);
+    await request(a, [1]);
+    await request(a, [-1], 2);
+
+    assert.deepEqual(logged.map(entry => [entry.direction, entry.title]),
+        [['in', 'init'], ['out', 'topology'], ['in', 'topology-result'], ['drop', 'topology']]);
+    assert.ok(logged.every(entry => entry.app === 'map' && entry.channel === 'bridge'));
+    assert.deepEqual(JSON.parse(logged[1].sent).rooms, [1]);
+    assert.match(logged[3].note, /^Refused: not a request the host answers/);
+    instance.dispose();
+});
+
+test('an application this browser does not log writes nothing', async () => {
+    const h = harness(), a = h.frame('a'), logged = [];
+    h.environment.SharpMUSH = { appTraffic: { isOn: () => false, log: entry => logged.push(entry) } };
+    const instance = mount('a', { app: 'map', instanceId: 'east', config: {}, html: '<html></html>', entryUrl: '/entry' },
+        { invokeMethodAsync: async () => ({ rooms: [] }) }, h.environment);
+    h.connect(a);
+    await request(a, [1]);
+    assert.equal(logged.length, 0);
+    instance.dispose();
+});
+
+test('a command the host refuses is logged as refused, with the reason it gave', async () => {
+    const h = harness(), a = h.frame('a'), logged = [];
+    h.environment.SharpMUSH = { appTraffic: { isOn: () => true, log: entry => logged.push(entry) } };
+    const instance = mount('a', { app: 'dice', instanceId: 'dice', config: {}, html: '<html></html>', entryUrl: '/entry' },
+        { invokeMethodAsync: async () => ({ output: null, truncated: false, error: 'This package may not run commands.' }) }, h.environment);
+    h.connect(a);
+    await a.port.postMessage({ type: 'command', channel: a.sent[0].channel, requestId: 1, command: '+roll' });
+
+    const result = logged.find(entry => entry.title === 'command-result');
+    assert.equal(result.problem, true);
+    assert.equal(result.note, 'Refused: This package may not run commands.');
+    assert.equal(logged.find(entry => entry.title === 'init').problem, false);
+    instance.dispose();
+});

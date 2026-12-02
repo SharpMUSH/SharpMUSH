@@ -2421,6 +2421,33 @@
   <data name="LayAppViewSchema" xml:space="preserve">
     <value>View schema</value>
   </data>
+  <data name="NavBackgroundTerminal" xml:space="preserve">
+    <value>Background terminal</value>
+  </data>
+  <data name="NavBackgroundTerminalSwitch" xml:space="preserve">
+    <value>Terminal</value>
+  </data>
+  <data name="NavBackgroundTerminalHide" xml:space="preserve">
+    <value>Hide the background terminal</value>
+  </data>
+  <data name="AppTrafficSection" xml:space="preserve">
+    <value>Debugging</value>
+  </data>
+  <data name="AppTrafficSwitch" xml:space="preserve">
+    <value>Log traffic in this browser</value>
+  </data>
+  <data name="AppTrafficSwitchHelp" xml:space="preserve">
+    <value>Writes what this application sends and receives to this browser's developer console (F12, then Console). Each request to a softcode route also shows its softcode trace, for the objects your character controls. Only this browser logs, until you turn it off here or on the application's page.</value>
+  </data>
+  <data name="AppTrafficLogging" xml:space="preserve">
+    <value>Logging traffic</value>
+  </data>
+  <data name="AppTrafficLoggingHint" xml:space="preserve">
+    <value>This browser writes this application's traffic to its developer console (F12, then Console).</value>
+  </data>
+  <data name="AppTrafficStop" xml:space="preserve">
+    <value>Stop logging</value>
+  </data>
   <data name="LayAppEditTitle" xml:space="preserve">
     <value>Edit {0}</value>
   </data>

@@ -62,7 +62,7 @@ internal sealed class EvaluationDiagnostics(EvaluationServices services)
 			: await executor.HasFlag(flag);
 		// The watcher of a dbg trace hears the line once, even when they own the object as well.
 		if (trace is not null && !(ownOutput && trace.IsWatcher(owner)))
-			await services.NotifyService.Notify(trace.Watcher, message, executor);
+			await trace.ShowAsync(services.NotifyService, message, executor);
 		if (!ownOutput)
 			return;
 		await services.NotifyService.Notify(owner, message, executor);
@@ -152,7 +152,7 @@ internal sealed class EvaluationDiagnostics(EvaluationServices services)
 		var owner = await executorObj.Object().Owner.WithCancellation(ExecutionBudget.CurrentToken);
 		if (trace is not null && !(ownDebug && trace.IsWatcher(owner)))
 		{
-			await notifyService.Notify(trace.Watcher, line, executorObj);
+			await trace.ShowAsync(notifyService, line, executorObj);
 		}
 
 		if (ownDebug)

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using SharpMUSH.Client.Models.Applications;
+using SharpMUSH.Client.Services.Applications;
 using SharpMUSH.Library.DiscriminatedUnions;
 
 namespace SharpMUSH.Client.Services;
@@ -14,26 +15,27 @@ namespace SharpMUSH.Client.Services;
 public class SchemaAppService(IHttpClientFactory httpClientFactory, ILogger<SchemaAppService> logger)
 {
 	/// <summary>Loads a Portal Schema Document, or the <see cref="ApiFailure"/> when the route is missing or invalid.</summary>
-	public Task<ApiResult<PortalSchemaDocument>> GetSchemaAsync(string schemaUrl) =>
-		LoggedAsync(httpClientFactory.CreateClient("api")
+	public Task<ApiResult<PortalSchemaDocument>> GetSchemaAsync(string schemaUrl, ApplicationTraffic? traffic = null) =>
+		LoggedAsync(traffic, () => httpClientFactory.CreateClient("api")
 			.GetApiAsync<PortalSchemaDocument>(schemaUrl, "The schema route returned no document.", SchemaJson.Options),
 			"schema", schemaUrl);
 
 	/// <summary>Loads a data payload (view display / form prefill), or the <see cref="ApiFailure"/> when unavailable.</summary>
-	public Task<ApiResult<SchemaData>> GetDataAsync(string dataUrl) =>
-		LoggedAsync(httpClientFactory.CreateClient("api")
+	public Task<ApiResult<SchemaData>> GetDataAsync(string dataUrl, ApplicationTraffic? traffic = null) =>
+		LoggedAsync(traffic, () => httpClientFactory.CreateClient("api")
 			.GetApiAsync<SchemaData>(dataUrl, "The data route returned no payload.", SchemaJson.Options),
 			"data", dataUrl);
 
 	/// <summary>Loads a page application's sidebar entries for the viewer, or the <see cref="ApiFailure"/> when unavailable.</summary>
-	public Task<ApiResult<AppNav>> GetNavAsync(string navUrl) =>
-		LoggedAsync(httpClientFactory.CreateClient("api")
+	public Task<ApiResult<AppNav>> GetNavAsync(string navUrl, ApplicationTraffic? traffic = null) =>
+		LoggedAsync(traffic, () => httpClientFactory.CreateClient("api")
 			.GetApiAsync<AppNav>(navUrl, "The sidebar route returned nothing.", SchemaJson.Options),
 			"sidebar", navUrl);
 
-	private async Task<ApiResult<T>> LoggedAsync<T>(Task<ApiResult<T>> read, string what, string url)
+	private async Task<ApiResult<T>> LoggedAsync<T>(ApplicationTraffic? traffic, Func<Task<ApiResult<T>>> read, string what, string url)
 	{
-		var result = await read;
+		ApiResult<T> result;
+		using (ApplicationTraffic.Enter(traffic)) result = await read();
 		if (result is ApiFailure failure)
 			logger.LogWarning("Failed to load {What} from {Url}: {Reason}", what, url, failure.Message);
 		return result;
@@ -67,8 +69,10 @@ public class SchemaAppService(IHttpClientFactory httpClientFactory, ILogger<Sche
 	/// On transport failure, returns an envelope with <c>Ok = false</c> and a <c>_global</c> error so
 	/// the renderer can surface it the same way it surfaces softcode-reported errors.
 	/// </summary>
-	public async Task<SchemaActionResult> SubmitAsync(string route, IReadOnlyDictionary<string, object?> payload, string? formInstance = null)
+	public async Task<SchemaActionResult> SubmitAsync(string route, IReadOnlyDictionary<string, object?> payload, string? formInstance = null,
+		ApplicationTraffic? traffic = null)
 	{
+		using var attributed = ApplicationTraffic.Enter(traffic);
 		try
 		{
 			var http = httpClientFactory.CreateClient("api");

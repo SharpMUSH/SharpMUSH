@@ -9771,4 +9771,13 @@
     <value>La sortie n'a pas pu être copiée. Sélectionnez-la et copiez-la vous-même.</value>
     <comment>MT</comment>
   </data>
+  <data name="NavBackgroundTerminal" xml:space="preserve">
+    <value>Terminal en arrière-plan</value>
+  </data>
+  <data name="NavBackgroundTerminalHide" xml:space="preserve">
+    <value>Masquer le terminal en arrière-plan</value>
+  </data>
+  <data name="NavBackgroundTerminalSwitch" xml:space="preserve">
+    <value>Terminal</value>
+  </data>
 </root>

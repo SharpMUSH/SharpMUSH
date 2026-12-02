@@ -10457,4 +10457,13 @@
     <value>De uitvoer kon niet worden gekopieerd. Selecteer en kopieer hem zelf.</value>
     <comment>MT</comment>
   </data>
+  <data name="NavBackgroundTerminal" xml:space="preserve">
+    <value>Achtergrondterminal</value>
+  </data>
+  <data name="NavBackgroundTerminalHide" xml:space="preserve">
+    <value>Achtergrondterminal verbergen</value>
+  </data>
+  <data name="NavBackgroundTerminalSwitch" xml:space="preserve">
+    <value>Terminal</value>
+  </data>
 </root>
