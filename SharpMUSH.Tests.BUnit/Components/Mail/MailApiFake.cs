@@ -57,7 +57,10 @@ public sealed class MailApiFake : HttpMessageHandler
 	public TaskCompletionSource? HoldReads { get; set; }
 
 	/// <summary>The account's Notices preference: whether new-mail pop-ups close by themselves.</summary>
-	public bool MailFades { get; set; }
+	public bool MailFades { get; set; } = true;
+
+	/// <summary>Whether the Notices preference can be read; false answers it 404.</summary>
+	public bool NoticesReadable { get; set; } = true;
 
 	/// <summary>When set, a folder list is answered only once this completes.</summary>
 	public TaskCompletionSource? HoldLists { get; set; }
@@ -138,7 +141,7 @@ public sealed class MailApiFake : HttpMessageHandler
 
 		if (request.Method == HttpMethod.Get && path is "api/mail/folders" or "api/mail") ListRequests++;
 		if (request.Method == HttpMethod.Get && path == "api/mail/folders") return (Json(_folders), false);
-		if (request.Method == HttpMethod.Get && path == "api/preferences/portal.notices")
+		if (request.Method == HttpMethod.Get && path == "api/preferences/portal.notices" && NoticesReadable)
 			return (Json(new PreferenceGroupResponse("portal.notices", "portal", "account", "Notices", string.Empty,
 				new Dictionary<string, JsonElement> { ["mail_fades"] = JsonSerializer.SerializeToElement(MailFades) }, [], null)), false);
 		if (request.Method == HttpMethod.Get && path == "api/mail") return (Json(query.Contains("folder=SENT") ? _sent : _inbox), false);

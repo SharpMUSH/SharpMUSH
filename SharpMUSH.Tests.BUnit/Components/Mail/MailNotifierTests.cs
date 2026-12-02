@@ -8,8 +8,8 @@ using SharpMUSH.Library.Models.Packages;
 namespace SharpMUSH.Tests.BUnit.Components.Mail;
 
 /// <summary>
-/// A new-mail pop-up stays until it is closed, unless the player turned on the Notices preference that lets it close
-/// by itself after <see cref="NoticePreferences.MailFadeAfter"/>.
+/// A new-mail pop-up closes by itself after <see cref="NoticePreferences.MailFadeAfter"/>, unless the player turned off
+/// the Notices preference that lets it; then it stays until it is closed.
 /// </summary>
 public class MailNotifierTests : TrackingBunitContext
 {
@@ -57,10 +57,11 @@ public class MailNotifierTests : TrackingBunitContext
 
 	private readonly ManualTime _time = new();
 
-	private (MailApiFake Fake, ISnackbar Snackbar) Arrange(bool fades)
+	private (MailApiFake Fake, ISnackbar Snackbar) Arrange(bool fades, bool readable = true)
 	{
 		var fake = MailApiFake.Install(this);
 		fake.MailFades = fades;
+		fake.NoticesReadable = readable;
 		Services.AddSingleton<TimeProvider>(_time);
 		Render<MudSnackbarProvider>();
 		Render<MailNotifier>();
@@ -87,7 +88,7 @@ public class MailNotifierTests : TrackingBunitContext
 	private Task RunTimersOutAsync(ISnackbar snackbar) => WaitUntilAsync(() => !snackbar.ShownSnackbars.Any(), _time.Tick);
 
 	[Test]
-	public async Task ByDefault_ThePopUpStaysUntilClosed()
+	public async Task WithMailFadesOff_ThePopUpStaysUntilClosed()
 	{
 		var (fake, snackbar) = Arrange(fades: false);
 		await DeliverAsync(fake, snackbar);
@@ -109,6 +110,17 @@ public class MailNotifierTests : TrackingBunitContext
 		await Assert.That(snackbar.ShownSnackbars).IsEmpty();
 		await Assert.That(_time.Waits).Contains(NoticePreferences.MailFadeAfter)
 			.Because("it waits ten seconds before it starts to close");
+	}
+
+	[Test]
+	public async Task WhenThePreferenceCannotBeRead_ThePopUpClosesAsByDefault()
+	{
+		var (fake, snackbar) = Arrange(fades: false, readable: false);
+		await DeliverAsync(fake, snackbar);
+
+		await RunTimersOutAsync(snackbar);
+
+		await Assert.That(snackbar.ShownSnackbars).IsEmpty();
 	}
 
 	[Test]

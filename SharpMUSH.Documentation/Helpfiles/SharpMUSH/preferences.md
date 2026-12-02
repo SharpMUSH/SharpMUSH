@@ -92,13 +92,13 @@ Output: "1" once the player has turned on Hide pages in Play.
 
 ## Pop-up notices
 
-The portal's group `portal.notices` is kept on the account. Its one key, `mail_fades`, decides what a new-mail pop-up does: off (the default), it stays until the player closes it or clicks Read; on, it closes by itself after 10 seconds, and stays open while the pointer rests on it. The unread count on the Mail icon stays either way. Players change it on Game preferences, under Notices.
+The portal's group `portal.notices` is kept on the account. Its one key, `mail_fades`, decides what a new-mail pop-up does: on (the default), it closes by itself after 10 seconds, and stays open while the pointer rests on it; off, it stays until the player closes it or clicks Read. The unread count on the Mail icon stays either way. Players change it on Game preferences, under Notices.
 
 Example:
 ```sharp
-> think default(account(%#)/PREF`PORTAL`NOTICES`MAIL_FADES, 0)
+> think default(account(%#)/PREF`PORTAL`NOTICES`MAIL_FADES, 1)
 ```
-Output: "1" once the player has turned on New mail pop-ups close by themselves.
+Output: "0" once the player has turned off New mail pop-ups close by themselves.
 
 ::: seealso
 - [accounts attributes]

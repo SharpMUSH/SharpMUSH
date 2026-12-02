@@ -10,7 +10,10 @@ public static class NoticePreferences
 	/// <summary>The group's name within the portal's package id, <c>portal</c>.</summary>
 	public const string GroupName = "notices";
 
-	/// <summary>Whether a new-mail pop-up closes by itself after <see cref="MailFadeAfter"/>, rather than staying until closed.</summary>
+	/// <summary>
+	/// Whether a new-mail pop-up closes by itself after <see cref="MailFadeAfter"/> (the default), rather than staying until
+	/// closed.
+	/// </summary>
 	public const string MailFades = "mail_fades";
 
 	/// <summary>How long a new-mail pop-up stays when <see cref="MailFades"/> is on. The pointer resting on it holds it open.</summary>
@@ -23,8 +26,8 @@ public static class NoticePreferences
 		"Notices",
 		"How the portal's pop-up notices behave, on every computer and every character of the account.",
 		[
-			new(MailFades, PreferenceType.Boolean, "0", [], null, null, Preferences.DefaultMaxLength,
+			new(MailFades, PreferenceType.Boolean, "1", [], null, null, Preferences.DefaultMaxLength,
 				"New mail pop-ups close by themselves",
-				"A new-mail pop-up closes after 10 seconds instead of staying until you close it. The unread count on the Mail icon stays either way.")
+				"On, a new-mail pop-up closes after 10 seconds; off, it stays until you close it. The unread count on the Mail icon stays either way.")
 		]);
 }

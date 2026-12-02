@@ -9,9 +9,9 @@
 @inject IStringLocalizer<SharedResource> Loc
 
 @* Renders nothing. Each new @mail the acting character receives, wherever they are in the portal,
-   shows a notice naming the sender and the subject, with Read to open the message. It stays until closed, or closes by
-   itself when the player turned on Notices' mail_fades in Game preferences; the unread count on the Mail icon stays
-   either way. The game's notifications package is what notifies a device while the player is away. *@
+   shows a notice naming the sender and the subject, with Read to open the message. It closes by itself after a few
+   seconds, or stays until closed when the player turned off Notices' mail_fades in Game preferences; the unread count
+   on the Mail icon stays either way. The game's notifications package is what notifies a device while the player is away. *@
 
 @code {
     /// <summary>The portal's Notices group, which holds whether these pop-ups close by themselves.</summary>
@@ -43,13 +43,13 @@
     });
 
     /// <summary>
-    /// Whether the player chose to have new-mail pop-ups close by themselves. Read as each one arrives, so a change in
-    /// Game preferences applies to the next; no when the account's preferences cannot be read.
+    /// Whether new-mail pop-ups close by themselves: unless the player turned it off. Read as each one arrives, so a
+    /// change in Game preferences applies to the next; the default when the account's preferences cannot be read.
     /// </summary>
     private async Task<bool> FadesAsync()
-        => await PreferenceStore.GroupAsync(NoticesGroup) is PreferenceGroupResponse { Values: { } values }
-           && values.TryGetValue(NoticePreferences.MailFades, out var value)
-           && value.ValueKind == System.Text.Json.JsonValueKind.True;
+        => !(await PreferenceStore.GroupAsync(NoticesGroup) is PreferenceGroupResponse { Values: { } values }
+             && values.TryGetValue(NoticePreferences.MailFades, out var value)
+             && value.ValueKind == System.Text.Json.JsonValueKind.False);
 
     public void Dispose() => Watch.Arrived -= OnArrived;
 }
