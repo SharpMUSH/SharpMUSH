@@ -175,6 +175,7 @@ public class TelnetTransportSmokeTests
 			{
 				while (await ReadAsync(ct))
 				{
+					// Discard whatever arrives before the close.
 				}
 			}
 			catch (IOException) when (_tcp is not null)
