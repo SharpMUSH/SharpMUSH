@@ -123,6 +123,29 @@ public class AccountAuthServiceLogoutTerminalTests : BunitContext
 		await playTerminal.Received(1).DisconnectAsync();
 	}
 
+	/// <summary>
+	/// The next account to sign in on this tab may show the background terminal from the command palette: it is
+	/// hidden, and starts again on a new connection with an empty screen, so the last account's lines are gone.
+	/// </summary>
+	[TUnit.Core.Test]
+	public async Task LogoutAsync_HidesTheBackgroundTerminal_AndEmptiesItsScreen()
+	{
+		var first = Substitute.For<ITerminalService>();
+		first.Lines.Returns([new SharpMUSH.Client.Models.TerminalLine(DateTime.Now, "the last account's line", SharpMUSH.Client.Models.TerminalLineSource.Server)]);
+		var fresh = Substitute.For<ITerminalService>();
+		fresh.Lines.Returns([]);
+		var inners = new Queue<ITerminalService>([first, fresh]);
+		var host = new TerminalServiceHost(inners.Dequeue);
+		var view = new BackgroundTerminalView();
+		view.Set(true);
+
+		await CreateService(new TerminalSessionTeardown(host, Sessions(Substitute.For<IPlayTerminalService>()),
+			new TerminalResumeStore(JSInterop.JSRuntime), view)).LogoutAsync();
+
+		await Assert.That(view.Shown).IsFalse();
+		await Assert.That(host.Lines).IsEmpty();
+	}
+
 	/// <summary>A tab with one character session, over <paramref name="playTerminal"/>.</summary>
 	private static CharacterSessionRegistry Sessions(IPlayTerminalService playTerminal) =>
 		new(new CharacterSession(new PlayTerminalServiceHost(() => playTerminal), Substitute.For<ICommFeed>(), Substitute.For<IChannelWho>()));
