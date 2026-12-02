@@ -61,9 +61,16 @@ public sealed class DebugTrace(AnySharpObject watcher, bool verbose, bool puppet
 
 	/// <summary>Shows <paramref name="line"/>, which <paramref name="executor"/>'s work produced: into <see cref="Log"/>, or to the watcher.</summary>
 	public ValueTask ShowAsync(INotifyService notify, MString line, AnySharpObject executor)
+		=> ShowAsync(notify, line, executor, 0);
+
+	/// <summary>
+	/// Shows <paramref name="line"/>, which <paramref name="executor"/>'s work produced, whose last
+	/// <paramref name="output"/> characters are the output it reports: into <see cref="Log"/>, or to the watcher.
+	/// </summary>
+	public ValueTask ShowAsync(INotifyService notify, MString line, AnySharpObject executor, int output)
 	{
 		if (Log is not { } log) return notify.Notify(Watcher, line, executor);
-		log.Add(line);
+		log.Add(line, output);
 		return ValueTask.CompletedTask;
 	}
 

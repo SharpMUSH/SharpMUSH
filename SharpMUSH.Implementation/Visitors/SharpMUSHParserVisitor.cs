@@ -647,8 +647,9 @@ public class SharpMUSHParserVisitor : SharpMUSHParserRuleVisitor<ValueTask<CallS
 
 		var isBracketedPost = context.Parent?.Parent is IBracketPatternContext;
 		var debugExprPost = isBracketedPost ? $"[{context.GetText()}]" : context.GetText();
-		await SendDebugOrVerboseOutput(executorObj,
-			DebugTraceText.Returned(parser, dbrefNumber, indent, debugExprPost, result.Message.ToPlainText()));
+		var returned = result.Message.ToPlainText();
+		await _services.Diagnostics.SendDebugOrVerboseOutput(parser, executorObj,
+			DebugTraceText.Returned(parser, dbrefNumber, indent, debugExprPost, returned), output: returned.Length);
 
 		return result;
 	}

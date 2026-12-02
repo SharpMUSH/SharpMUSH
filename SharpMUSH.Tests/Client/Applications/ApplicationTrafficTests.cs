@@ -62,7 +62,7 @@ public class ApplicationTrafficTests
 	{
 		var console = new RecordingConsole("chargen");
 		var server = new Server(request => request.RequestUri!.AbsolutePath.StartsWith("/api/http-traces/abc")
-			? Json("""{"lines":["#5! [add(1,2)] => 3"],"truncated":false}""")
+			? Json("""{"lines":["#5! [add(1,2)] => 3"],"outputs":[1],"truncated":false}""")
 			: Json("""{"ok":true}""", traceId: "abc"));
 		using var http = Client(console, server);
 
@@ -80,6 +80,7 @@ public class ApplicationTrafficTests
 		await Assert.That(entry.Sent).IsEqualTo("""{"strength":3}""");
 		await Assert.That(entry.Received).IsEqualTo("""{"ok":true}""");
 		await Assert.That(entry.Trace).IsEquivalentTo(["#5! [add(1,2)] => 3"]);
+		await Assert.That(entry.TraceOutputs).IsEquivalentTo([1]);
 		await Assert.That(server.Requests[0].Headers.Contains(ApplicationTrafficHandler.TraceHeader)).IsTrue();
 	}
 

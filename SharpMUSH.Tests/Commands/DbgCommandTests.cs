@@ -146,6 +146,13 @@ public class DbgCommandTests
 		await Assert.That(() => log.Lines.Any(line => Regex.IsMatch(line, @"\[add\(1,7500\)\] => 7501$")))
 			.WaitsFor(kept => kept.IsTrue(), timeout: TimeSpan.FromSeconds(10), pollingInterval: TimeSpan.FromMilliseconds(20));
 		await Assert.That(log.Lines.Any(line => Regex.IsMatch(line, @"\] @pemit %#=\[add\(1,7500\)\]$"))).IsTrue();
+		var lines = log.Lines;
+		var outputs = log.Outputs;
+		var returned = lines.Select((line, at) => (line, output: outputs[at]))
+			.First(kept => Regex.IsMatch(kept.line, @"\[add\(1,7500\)\] => 7501$"));
+		await Assert.That(returned.output).IsEqualTo("7501".Length);
+		await Assert.That(lines.Select((line, at) => (line, output: outputs[at]))
+			.Where(kept => kept.line.EndsWith(" :") || kept.line.Contains("] @pemit")).All(kept => kept.output == 0)).IsTrue();
 		await ExpectHeard(player.DbRef, "^7501$");
 		await Assert.That(Heard(player.DbRef, @"add\(1,7500\)")).IsEmpty();
 	}

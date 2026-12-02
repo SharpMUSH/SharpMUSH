@@ -182,6 +182,53 @@
         return String(text).replace(/[\u0000-\u001f\u007f-\u009f]/g, '').replace(/%/g, '%%');
     }
 
+    // A trace line's output (the 3 of "#5! add(1,2) => 3") in colour, an error (#-1 ...) in red; bold besides, so a
+    // console that cannot read light-dark() still marks it. Every other part of a line keeps the console's own look.
+    var OUTPUT = 'font-weight:bold;color:#1a73e8;color:light-dark(#1565c0,#7cacf8)';
+    var ERROR = 'font-weight:bold;color:#d93025;color:light-dark(#c5221f,#f28b82)';
+
+    // Trace text as part of a format string: a % is written as %%, so nothing in it is read as a directive, and control
+    // characters other than a line break or tab are left out, so none is read as colour.
+    function formatText(text) {
+        return String(text).replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, '').replace(/%/g, '%%');
+    }
+
+    // The trace, masked line by line. A line whose output is known is split at it, and the two parts masked apart;
+    // when that does not read exactly as the whole line masked (a private value running across the split), the line is
+    // shown whole and uncoloured, so colour never shows more than the whole line would.
+    function traceLines(entry, values) {
+        var outputs = Array.isArray(entry.traceOutputs) ? entry.traceOutputs : [];
+        return entry.trace.map(function (line, at) {
+            var text = String(line);
+            var whole = maskLine(text, values);
+            var length = outputs[at];
+            if (typeof length !== 'number' || length <= 0 || length > text.length) return { text: whole };
+            var before = maskLine(text.slice(0, text.length - length), values);
+            var output = maskLine(text.slice(text.length - length), values);
+            return before + output === whole ? { text: before, output: output } : { text: whole };
+        });
+    }
+
+    // The trace as the arguments of one console.log: plain text when no line has an output to colour; otherwise a
+    // format string of our own %c directives around text that cannot add any, and the styles they take.
+    function traceArguments(lines) {
+        if (!lines.some(function (line) { return line.output !== undefined; })) {
+            return [lines.map(function (line) { return line.text; }).join('\n')];
+        }
+        var format = [];
+        var styles = [];
+        lines.forEach(function (line) {
+            if (line.output === undefined) {
+                format.push('%c' + formatText(line.text));
+                styles.push('');
+            } else {
+                format.push('%c' + formatText(line.text) + '%c' + formatText(line.output));
+                styles.push('', line.output.indexOf('#-') === 0 ? ERROR : OUTPUT);
+            }
+        });
+        return [format.join('\n')].concat(styles);
+    }
+
     function log(entry, out) {
         out = out || root.console;
         if (!entry || typeof entry.app !== 'string') return;
@@ -204,7 +251,7 @@
         if (Array.isArray(entry.trace)) {
             out.groupCollapsed('Softcode trace (' + entry.trace.length + (entry.trace.length === 1 ? ' line' : ' lines')
                 + (entry.traceTruncated ? ', cut short' : '') + ')');
-            out.log(entry.trace.map(function (line) { return maskLine(line, values); }).join('\n'));
+            out.log.apply(out, traceArguments(traceLines(entry, values)));
             out.groupEnd();
         }
         out.groupEnd();

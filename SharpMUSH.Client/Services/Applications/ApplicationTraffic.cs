@@ -47,6 +47,10 @@ public sealed record ApplicationTraffic(string App, Task<IReadOnlyCollection<str
 /// <param name="Received">What came back, as text (JSON is shown as an object).</param>
 /// <param name="Note">A sentence on what happened, when the heading does not say it all.</param>
 /// <param name="Trace">The softcode trace of the request, when the server sent one.</param>
+/// <param name="TraceOutputs">
+/// For each line of <paramref name="Trace"/>, how many characters at its end are the output it reports, which the
+/// console colours; 0 for none.
+/// </param>
 /// <param name="TraceTruncated">Whether the trace filled up before the request ended.</param>
 /// <param name="PrivateKeys">Fields whose values are masked wherever they appear in <paramref name="Sent"/> or <paramref name="Received"/>.</param>
 /// <param name="Problem">Whether the exchange failed, so the console marks it.</param>
@@ -59,6 +63,7 @@ public sealed record AppTrafficEntry(
 	string? Received = null,
 	string? Note = null,
 	IReadOnlyList<string>? Trace = null,
+	IReadOnlyList<int>? TraceOutputs = null,
 	bool TraceTruncated = false,
 	IReadOnlyCollection<string>? PrivateKeys = null,
 	bool Problem = false);
