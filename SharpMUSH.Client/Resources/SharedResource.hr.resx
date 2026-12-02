@@ -5545,6 +5545,12 @@
   <data name="NavPlayNewLines" xml:space="preserve">
     <value>Novo</value>
   </data>
+  <data name="NavShowInputExamples" xml:space="preserve">
+    <value>Prikaži primjere unosa</value>
+  </data>
+  <data name="NavShowInputExamplesTooltip" xml:space="preserve">
+    <value>Prikazuje primjer u praznom polju za unos: naredbe za isprobati u glavnom polju, kome ide poruka u kanalu ili razgovoru. Isključeno, polja ostaju prazna. Sprema se za vaš račun.</value>
+  </data>
   <data name="NavPlayMessageTo" xml:space="preserve">
     <value>Poruka za {0}</value>
   </data>

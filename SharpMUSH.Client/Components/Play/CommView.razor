@@ -179,7 +179,7 @@
                 @* Grows with its text up to InputLines lines, then scrolls (portal-interop.js fitInput). Enter sends and
                    Shift+Enter starts a new line (layout.js composerEnter); each line is sent on its own. *@
                 <textarea name="message" @ref="_input" class="comm-input" rows="1" data-primary-input="end" enterkeyhint="send"
-                          style="--comm-input-lines:@InputLines" placeholder="@Loc["NavPlayMessageTo", Target]" aria-label="@Loc["NavPlayMessageTo", Target]"
+                          style="--comm-input-lines:@InputLines" placeholder="@(ShowInputExamples ? Loc["NavPlayMessageTo", Target].Value : null)" aria-label="@Loc["NavPlayMessageTo", Target]"
                           value="@_text" @oninput="e => _text = e.Value?.ToString() ?? string.Empty"></textarea>
                 <button type="button" class="comm-send" disabled="@(string.IsNullOrWhiteSpace(_text) || Group is not null && SendTo is null)" @onclick="SendFromButtonAsync">@Loc["Send"]</button>
             </div>
@@ -206,6 +206,9 @@
 
     /// <summary>The most lines the input box grows to before it scrolls (Play's "Input lines").</summary>
     [Parameter] public int InputLines { get; set; } = GlobalTerminal.DefaultInputMaxLines;
+
+    /// <summary>Whether the empty message box shows who the message goes to. Its label is the same either way.</summary>
+    [Parameter] public bool ShowInputExamples { get; set; } = true;
 
     /// <summary>Back to the scene or the terminal.</summary>
     [Parameter] public EventCallback OnClose { get; set; }

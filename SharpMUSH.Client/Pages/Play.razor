@@ -66,7 +66,7 @@ else
                 @if (_commKey is { } commKey)
                 {
                     <div class="play-comm">
-                        <CommView Key="@commKey" InFront="InFront" OnSend="SendAsync" OnClose="CloseComm" OnOpen="OpenComm" InputLines="_inputLines">
+                        <CommView Key="@commKey" InFront="InFront" OnSend="SendAsync" OnClose="CloseComm" OnOpen="OpenComm" InputLines="_inputLines" ShowInputExamples="InputExamplesShown">
                             <Lead>
                                 <PlayHeaderLead Menu="@_touchChrome" Unread="@UnreadComms" OnMenu="OpenSideSheetAsync" />
                             </Lead>
@@ -153,7 +153,7 @@ else
                                         <PlayGuestNotice />
                                     }
                                     <GlobalTerminal @ref="_playTerm" Terminal="PlayTerminal" ShowDiagnostics="false" ConnectsOnOpen="InFront"
-                                                    TargetColumns="_targetCols" WrapAtTargetColumns="_wrapAtCols" InputMaxLines="_inputLines" EchoCommands="EchoShown" Shortcuts="Shortcuts.Current"
+                                                    TargetColumns="_targetCols" WrapAtTargetColumns="_wrapAtCols" InputMaxLines="_inputLines" ShowInputExamples="InputExamplesShown" EchoCommands="EchoShown" Shortcuts="Shortcuts.Current"
                                                     HidePages="@(PagesHidden && CommsFiled)" HideChannels="@(ChannelsHidden && CommsFiled)" ShowClearButton="false" ShowConnectionBar="false" AllowGuest="true" KeepsLog="true"
                                                     ReportsTyping="@(View == PlayView.Terminal)" ReservesTypingLine="_seesTyping" TypingText="@TypingLine(Session.Typing.Local)" />
                                 </div>
@@ -185,7 +185,7 @@ else
                         @foreach (var app in _scopePanels)
                         {
                             <KitCard Aside="true" Title="@app.DisplayName" Class="play-panel">
-                                <SchemaWidget WidgetName="@app.Slug" Zone="@nameof(WidgetZone.RightSidebar)" />
+                                <SchemaWidget WidgetName="@app.Slug" Zone="@nameof(WidgetZone.RightSidebar)" TitledByHost="true" />
                             </KitCard>
                         }
                     </CascadingValue>
@@ -221,7 +221,7 @@ else
                     break;
                 case PlaySheet.Room:
                     <PlayRoomTabs Entries="_asideEntries" @bind-Selected="_sheetEntry" Label="@SheetLabel(sheet)" Room="Room"
-                                  Context="_sheetContext" ParametersFor="EntryParameters" />
+                                  Context="_sheetContext" ParametersFor="SheetEntryParameters" />
                     break;
                 default:
                     @* Play's sidebar (the scene, channels, pages), with the site's own menu at its top. *@
@@ -301,6 +301,7 @@ else
                               OnEscape="CloseSettings" Columns="_targetCols" ColumnsChanged="OnColsChanged"
                               WrapAtColumnsOn="_wrapAtCols" WrapAtColumnsChanged="OnWrapAtColsChanged"
                               InputLines="_inputLines" InputLinesChanged="OnInputLinesChanged"
+                              InputExamplesOn="InputExamplesShown" InputExamplesChanged="OnInputExamplesChanged"
                               PictureSize="_pictureSize" PictureSizeChanged="OnPictureSizeChanged"
                               SignedIn="@AccountAuth.IsLoggedIn" EchoOn="EchoShown" EchoChanged="OnEchoChanged" CommsFiled="CommsFiled"
                               HidePagesOn="PagesHidden" HidePagesChanged="OnHidePagesChanged"

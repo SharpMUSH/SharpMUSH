@@ -31,7 +31,7 @@ else if (_schema is null && _data is not { Shown: false })
 else
 {
     @* A "shown": false answer draws nothing, but the host stays mounted so its refresh can bring the widget back. *@
-    <SchemaApplicationHost Document="_schema" Data="_data" QuietWhenEmpty="QuietWhenEmpty" DataUrl="@_dataUrl" />
+    <SchemaApplicationHost Document="_schema" Data="_data" QuietWhenEmpty="QuietWhenEmpty" TitledByHost="TitledByHost" DataUrl="@_dataUrl" />
 }
 
 @code {
@@ -51,6 +51,9 @@ else
 
     /// <summary>Draw nothing when the view shows nothing (see <see cref="SchemaViewRenderer.QuietWhenEmpty"/>).</summary>
     [Parameter] public bool QuietWhenEmpty { get; set; }
+
+    /// <summary>The host already heads the widget with the application's name, such as Play's titled card (see <see cref="SchemaViewRenderer.TitledByHost"/>).</summary>
+    [Parameter] public bool TitledByHost { get; set; }
 
     [CascadingParameter] private ProfilePageContext? PageContext { get; set; }
 

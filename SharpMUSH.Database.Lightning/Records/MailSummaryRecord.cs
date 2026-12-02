@@ -14,4 +14,5 @@ public sealed record MailSummaryRecord
 	public string Folder { get; init; } = "";
 	public string Subject { get; init; } = "";
 	public bool Anonymous { get; init; }
+	public Guid? Message { get; init; }
 }

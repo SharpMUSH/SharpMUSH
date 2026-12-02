@@ -81,6 +81,18 @@ public class CommViewTests : TrackingBunitContext
 	}
 
 	[Test]
+	public async Task TheMessageBox_ShowsWhoItGoesTo_UnlessTheExamplesAreOff_AndKeepsItsLabel()
+	{
+		_feed.ChannelList = [new CommChannel("Public", 0)];
+		var cut = RenderView("Public");
+		await Assert.That(cut.Find("textarea[name=message]").GetAttribute("placeholder")).IsEqualTo("Message #Public");
+
+		cut.Render(p => p.Add(x => x.ShowInputExamples, false));
+		await Assert.That(cut.Find("textarea[name=message]").HasAttribute("placeholder")).IsFalse();
+		await Assert.That(cut.Find("textarea[name=message]").GetAttribute("aria-label")).IsEqualTo("Message #Public");
+	}
+
+	[Test]
 	public async Task Opening_SetsViewing_AndMarksRead_ClosingClearsViewing()
 	{
 		_feed.ChannelList = [new CommChannel("Public", 0)];

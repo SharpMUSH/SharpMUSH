@@ -12,10 +12,17 @@ Two version numbers matter:
 ### Added
 
 - New-mail pop-ups in the portal can close by themselves after 10 seconds: Game preferences, Notices, "New mail pop-ups close by themselves" (`portal.notices`, off by default). The unread count on the Mail icon stays (#3004).
+- Play's terminal settings have Show input examples, on unless turned off. Off, the empty main input box shows no example commands and a channel's or conversation's box no "Message …" hint; the boxes keep their labels for screen readers. Kept on the account (Game preferences › Play), or in the browser for a guest.
 
 ### Changed
 
 - The C# plugin template builds against the 4.1.0 plugin contract packages, now on nuget.org. The Scene, World and Discord plugin interface packages carry the AGPL licence and the repository link (1.0.1).
+
+### Fixed
+
+- The portal's mail list and message page open and delete a message by its id. When an earlier message was deleted since the list was read (in another tab, or with `@mail` in the game), the message's number names another message, and opening or deleting it says the message has moved instead of acting on that other message. `GET` and `DELETE api/mail/{folder}/{number}` take the id as `?message=`; `DELETE` requires it.
+- The all-in-one image (Fly.io, Railway) runs the game's processes with the `app` user's own home directory instead of root's, so browsing a Git package remote such as SharpMUSH Official no longer fails with `failed to stat '/root/.gitconfig'`.
+- A schema application in Play's sidebar, or in its tab of the phone Room sheet, shows its title once. Its section headings keep their usual padding inside the sidebar card.
 
 [Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.3...HEAD
 

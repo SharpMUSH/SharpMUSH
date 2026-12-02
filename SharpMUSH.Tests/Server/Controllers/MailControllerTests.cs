@@ -101,16 +101,16 @@ public class MailControllerTests
 		mediator.CreateStream(Arg.Any<SharpMUSH.Library.Queries.Database.GetMailSummaryListQuery>(), Arg.Any<CancellationToken>())
 			.Returns(new[]
 			{
-				new MailSummary("Mail/1", sent, true, false, "INBOX", MarkupString.MarkupText.Plain("hello"), "Wren"),
-				new MailSummary("Mail/4", sent, false, true, "INBOX", MarkupString.MarkupText.Plain("gone"), null)
+				new MailSummary("Mail/1", sent, true, false, "INBOX", MarkupString.MarkupText.Plain("hello"), "Wren") { Message = FirstId },
+				new MailSummary("Mail/4", sent, false, true, "INBOX", MarkupString.MarkupText.Plain("gone"), null) { Message = SecondId }
 			}.ToAsyncEnumerable());
 
 		var result = await CreateReadController(mediator).List(null!, CancellationToken.None);
 
 		await Assert.That(result.Value!).IsEquivalentTo(new[]
 		{
-			new MailController.MailSummaryDto(1, "Wren", "hello", sent, true, false, "INBOX", false),
-			new MailController.MailSummaryDto(2, "(unknown)", "gone", sent, false, true, "INBOX", false)
+			new MailController.MailSummaryDto(1, "Wren", "hello", sent, true, false, "INBOX", false, FirstId),
+			new MailController.MailSummaryDto(2, "(unknown)", "gone", sent, false, true, "INBOX", false, SecondId)
 		}, TUnit.Assertions.Enums.CollectionOrdering.Matching);
 		mediator.Received(1).CreateStream(
 			Arg.Is<SharpMUSH.Library.Queries.Database.GetMailSummaryListQuery>(q => q.Folder == "INBOX"), Arg.Any<CancellationToken>());
@@ -148,6 +148,89 @@ public class MailControllerTests
 
 		await Assert.That(row.Zoned).IsFalse();
 		await Assert.That(row.DateSent.Offset).IsEqualTo(TimeSpan.Zero);
+	}
+
+	private static readonly Guid FirstId = Guid.Parse("019ac4f2-6b1e-7c3d-9a8f-000000000001");
+	private static readonly Guid SecondId = Guid.Parse("019ac4f2-6b1e-7c3d-9a8f-000000000002");
+
+	/// <summary>A mediator whose mailbox holds <paramref name="mail"/> at every number.</summary>
+	private static IMediator HoldingMediator(SharpMail mail)
+	{
+		var mediator = Substitute.For<IMediator>();
+		mediator.Send(Arg.Any<SharpMUSH.Library.Queries.Database.GetMailQuery>(), Arg.Any<CancellationToken>())
+			.Returns(new ValueTask<SharpMail?>(mail));
+		return mediator;
+	}
+
+	/// <summary>
+	/// A read names the message the list showed: when its number now holds another message (one before it was deleted
+	/// meanwhile), the read is refused, and the message that holds the number now is not marked read.
+	/// </summary>
+	[Test]
+	public async Task ReadOfANumberNowHoldingAnotherMessageIsAConflict()
+	{
+		var moved = SentCopy(4, "Alice", DateTimeOffset.UnixEpoch, "Other", "Other");
+		moved.Message = SecondId;
+		var mediator = HoldingMediator(moved);
+
+		var result = await CreateReadController(mediator).Read("INBOX", 1, FirstId, CancellationToken.None);
+
+		await Assert.That(result.Result).IsTypeOf<ConflictObjectResult>();
+		_ = mediator.DidNotReceive().Send(Arg.Any<SharpMUSH.Library.Commands.Database.UpdateMailCommand>(), Arg.Any<CancellationToken>());
+	}
+
+	/// <summary>A read naming the message its number still holds reads it and marks it read.</summary>
+	[Test]
+	public async Task ReadOfTheNamedMessageMarksItRead()
+	{
+		var mail = SentCopy(4, "Alice", DateTimeOffset.UnixEpoch, "Plans", "Noon");
+		mail.Message = FirstId;
+		var mediator = HoldingMediator(mail);
+
+		var result = await CreateReadController(mediator).Read("INBOX", 1, FirstId, CancellationToken.None);
+
+		await Assert.That(result.Value!.Message).IsEqualTo(FirstId);
+		_ = mediator.Received(1).Send(Arg.Any<SharpMUSH.Library.Commands.Database.UpdateMailCommand>(), Arg.Any<CancellationToken>());
+	}
+
+	/// <summary>A delete names the message that was read: when its number now holds another, nothing is deleted.</summary>
+	[Test]
+	public async Task DeleteOfANumberNowHoldingAnotherMessageIsAConflict()
+	{
+		var moved = SentCopy(4, "Alice", DateTimeOffset.UnixEpoch, "Other", "Other");
+		moved.Message = SecondId;
+		var mediator = HoldingMediator(moved);
+
+		var result = await CreateReadController(mediator).Delete("INBOX", 1, FirstId, CancellationToken.None);
+
+		await Assert.That(result).IsTypeOf<ConflictObjectResult>();
+		_ = mediator.DidNotReceive().Send(Arg.Any<SharpMUSH.Library.Commands.Database.DeleteMailCommand>(), Arg.Any<CancellationToken>());
+	}
+
+	/// <summary>A delete naming the message its number still holds deletes it.</summary>
+	[Test]
+	public async Task DeleteOfTheNamedMessageDeletesIt()
+	{
+		var mail = SentCopy(4, "Alice", DateTimeOffset.UnixEpoch, "Plans", "Noon");
+		mail.Message = FirstId;
+		var mediator = HoldingMediator(mail);
+
+		var result = await CreateReadController(mediator).Delete("INBOX", 1, FirstId, CancellationToken.None);
+
+		await Assert.That(result).IsTypeOf<OkObjectResult>();
+		_ = mediator.Received(1).Send(Arg.Is<SharpMUSH.Library.Commands.Database.DeleteMailCommand>(c => c.Mail == mail), Arg.Any<CancellationToken>());
+	}
+
+	/// <summary>A delete that does not name the message is refused before the mailbox is read.</summary>
+	[Test]
+	public async Task DeleteWithoutTheMessageIdIsRefused()
+	{
+		var mediator = Substitute.For<IMediator>();
+
+		var result = await CreateReadController(mediator).Delete("INBOX", 1, null, CancellationToken.None);
+
+		await Assert.That(result).IsTypeOf<BadRequestObjectResult>();
+		_ = mediator.DidNotReceive().Send(Arg.Any<SharpMUSH.Library.Commands.Database.DeleteMailCommand>(), Arg.Any<CancellationToken>());
 	}
 
 	private static SharpMail SentCopy(long id, string to, DateTimeOffset when, string subject, string body, bool read = false) => new()

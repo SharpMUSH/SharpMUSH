@@ -5545,6 +5545,12 @@
   <data name="NavPlayNewLines" xml:space="preserve">
     <value>Nieuw</value>
   </data>
+  <data name="NavShowInputExamples" xml:space="preserve">
+    <value>Invoervoorbeelden tonen</value>
+  </data>
+  <data name="NavShowInputExamplesTooltip" xml:space="preserve">
+    <value>Toont een voorbeeld in een leeg invoervak: opdrachten om te proberen in het hoofdvak, naar wie het bericht gaat in een kanaal of gesprek. Uitgeschakeld blijven de vakken leeg. Bewaard voor je account.</value>
+  </data>
   <data name="NavPlayMessageTo" xml:space="preserve">
     <value>Bericht aan {0}</value>
   </data>

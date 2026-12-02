@@ -7,6 +7,7 @@ using MudBlazor;
 using SharpMUSH.Client.Components;
 using SharpMUSH.Client.Components.Kit;
 using SharpMUSH.Client.Components.Play;
+using SharpMUSH.Client.Components.Widgets;
 using SharpMUSH.Client.Models;
 using SharpMUSH.Client.Models.Applications;
 using SharpMUSH.Client.Models.Widgets;
@@ -194,7 +195,7 @@ public partial class Play
 
 	private int _targetCols = MinCols;
 
-	// Echo and where pages and channel lines go follow the player: they are kept on the account (PlaySettings).
+	// Echo, where pages and channel lines go, and the input examples follow the player: they are kept on the account (PlaySettings).
 
 	/// <summary>Whether the play terminal shows the commands the player sends.</summary>
 	private bool EchoShown => PlaySettings.Get(PlayPreferences.Echo, false);
@@ -204,6 +205,9 @@ public partial class Play
 
 	/// <summary>Whether the player keeps channel lines to their channel's view, out of the main output.</summary>
 	private bool ChannelsHidden => PlaySettings.Get(PlayPreferences.HideChannels, false);
+
+	/// <summary>Whether the empty input boxes, the main one and the channel views', show an example of what to type.</summary>
+	private bool InputExamplesShown => PlaySettings.Get(PlayPreferences.InputExamples, true);
 
 	/// <summary>
 	/// Whether the game's comm feed is filing channels and pages here. Without it (the <c>comm-feed</c> package
@@ -727,6 +731,8 @@ public partial class Play
 
 	private Task OnHideChannelsChanged(bool on) => KeepOnAccountAsync(PlayPreferences.HideChannels, on);
 
+	private Task OnInputExamplesChanged(bool on) => KeepOnAccountAsync(PlayPreferences.InputExamples, on);
+
 	/// <summary>Saves a setting that follows the player, saying so when it was not saved, with a way to try again.</summary>
 	private async Task KeepOnAccountAsync(string key, bool on)
 	{
@@ -899,6 +905,17 @@ public partial class Play
 	/// <summary>The parameters ZoneRenderer passes a widget, built by the same gate.</summary>
 	private Dictionary<string, object> EntryParameters(PlayAsideEntry entry) =>
 		AsideGate.Parameters(entry.Name, entry.Widget, entry.Config, nameof(WidgetZone.RightSidebar));
+
+	/// <summary>A Room sheet tab names an application, so the application inside it leaves out its own title.</summary>
+	private Dictionary<string, object> SheetEntryParameters(PlayAsideEntry entry)
+	{
+		var parameters = EntryParameters(entry);
+		if (entry.Widget.ComponentType == typeof(SchemaWidget) && Catalog.Get(entry.Name) is not null)
+		{
+			parameters[nameof(SchemaWidget.TitledByHost)] = true;
+		}
+		return parameters;
+	}
 
 	private async Task ResolveRosterAsync()
 	{

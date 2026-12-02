@@ -46,6 +46,7 @@ public class PlayTerminalSettingsPreferencesTests : BunitContext
 		await Assert.That(cut.FindAll("input[name=echo]")).IsEmpty();
 		await Assert.That(cut.FindAll("input[name=screen-reader]")).IsEmpty();
 		await Assert.That(cut.FindAll("input[name=keep-logs]")).IsEmpty();
+		await Assert.That(cut.FindAll("input[name=input-examples]")).Count().IsEqualTo(1).Because("the menu offers it to everyone, as the issue asked");
 	}
 
 	[Test]

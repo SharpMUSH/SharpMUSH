@@ -16,7 +16,10 @@ public class MailService(IHttpClientFactory httpClientFactory, IAccountAuthState
 	/// <summary>A mailbox row; mirrors <c>MailController.MailSummaryDto</c>.</summary>
 	/// <param name="Zoned">The time is in the reader's own zone (their <c>TZ</c>) and is shown as sent; otherwise
 	/// it is shown in the browser's.</param>
-	public record MailSummary(int Number, string From, string Subject, DateTimeOffset DateSent, bool Read, bool Urgent, string Folder, bool Zoned = false);
+	/// <param name="Message">The message's id, which <see cref="ReadAsync"/> and <see cref="DeleteAsync"/> take so a number
+	/// that has since moved to another message is refused.</param>
+	public record MailSummary(int Number, string From, string Subject, DateTimeOffset DateSent, bool Read, bool Urgent, string Folder, bool Zoned = false,
+		Guid? Message = null);
 
 	/// <summary>A full message; mirrors <c>MailController.MailMessageDto</c>.</summary>
 	/// <param name="To">Who the sender addressed it to: players by name, mail aliases as <c>+alias</c>.</param>
@@ -28,8 +31,9 @@ public class MailService(IHttpClientFactory httpClientFactory, IAccountAuthState
 	/// <param name="Number">Where the character keeps it, with <paramref name="Folder"/>; absent for mail they sent and do not hold.</param>
 	/// <param name="Sent">The character sent it.</param>
 	/// <param name="Depth">How far it sits under the message it answers; the list comes in reply order.</param>
+	/// <param name="Message">The message's id, which opening it by <paramref name="Number"/> takes.</param>
 	public record MailThreadEntry(int? Number, string? Folder, string From, IReadOnlyList<string> To, string Subject,
-		DateTimeOffset DateSent, bool Urgent, bool Sent, bool Zoned = false, int Depth = 0);
+		DateTimeOffset DateSent, bool Urgent, bool Sent, bool Zoned = false, int Depth = 0, Guid? Message = null);
 
 	/// <summary>A message the character sent, one row for all its recipients; mirrors <c>MailController.SentMailDto</c>.</summary>
 	/// <param name="ReadBy">How many recipients have read their copy.</param>
@@ -92,7 +96,9 @@ public class MailService(IHttpClientFactory httpClientFactory, IAccountAuthState
 	/// caller knows of it: true (the list showed it unread) or false (already read) let the sidebar
 	/// adjust or ignore; null (a direct link) makes it re-read the folder.
 	/// </summary>
-	public async Task<ApiResult<MailMessage>> ReadAsync(string folder, int number, bool? wasUnread = null)
+	/// <param name="message">The id the list showed for <paramref name="number"/>: the server refuses the read if the
+	/// number now names another message. Without it the number is read as it stands.</param>
+	public async Task<ApiResult<MailMessage>> ReadAsync(string folder, int number, bool? wasUnread = null, Guid? message = null)
 	{
 		// A row clicked again before its first read answers sends a second read that also says "unread".
 		// One message changes state, so only the first read to succeed reports it; a read that fails
@@ -106,7 +112,8 @@ public class MailService(IHttpClientFactory httpClientFactory, IAccountAuthState
 		}
 
 		var result = await Client.GetApiAsync<MailMessage>(
-			$"api/mail/{Uri.EscapeDataString(folder)}/{number}", "The server returned no message.");
+			$"api/mail/{Uri.EscapeDataString(folder)}/{number}{(message is { } id ? $"?message={id}" : "")}",
+			"The server returned no message.");
 		if (result is MailMessage)
 		{
 			switch (wasUnread)
@@ -178,10 +185,12 @@ public class MailService(IHttpClientFactory httpClientFactory, IAccountAuthState
 		return result;
 	}
 
-	public async Task<ApiResult<Success>> DeleteAsync(string folder, int number)
+	/// <summary>Deletes message <paramref name="number"/> of <paramref name="folder"/>.</summary>
+	/// <param name="message">The id of the message as it was read: the server refuses the delete if the number now names another.</param>
+	public async Task<ApiResult<Success>> DeleteAsync(string folder, int number, Guid? message)
 	{
 		var mailbox = Mailbox;
-		var result = await Client.DeleteApiAsync($"api/mail/{Uri.EscapeDataString(folder)}/{number}");
+		var result = await Client.DeleteApiAsync($"api/mail/{Uri.EscapeDataString(folder)}/{number}{(message is { } id ? $"?message={id}" : "")}");
 		if (result is Success) Report(mailbox, new MailChange(folder, MarkedRead: false));
 		return result;
 	}

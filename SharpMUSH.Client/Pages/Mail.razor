@@ -79,8 +79,8 @@ else
                     {
                         @foreach (var m in _messages)
                         {
-                            <button type="button" class="mail-row @(_selected?.Number == m.Number ? "mail-row--selected" : null) @(m.Read ? null : "mail-row--unread")"
-                                    aria-current="@(_selected?.Number == m.Number ? "true" : null)" @onclick="() => SelectMessageAsync(m)">
+                            <button type="button" class="mail-row @(IsSelected(m) ? "mail-row--selected" : null) @(m.Read ? null : "mail-row--unread")"
+                                    aria-current="@(IsSelected(m) ? "true" : null)" @onclick="() => SelectMessageAsync(m)">
                                 <CharacterAvatar Class="mail-avatar mail-row-avatar" Name="@m.From" Character="@m.From" />
                                 <span class="mail-row-top">
                                     @if (!m.Read)
@@ -376,6 +376,10 @@ else
         StateHasChanged();
     }
 
+    /// <summary>The row of the message on screen: by its id, which stays with it when the numbers change.</summary>
+    private bool IsSelected(MailService.MailSummary row) =>
+        _selected is { } selected && (selected.Message is { } id ? row.Message == id : selected.Number == row.Number && selected.Folder == row.Folder);
+
     /// <summary>Selecting a row fetches the body, the same way <c>/mail/{number}</c> does.</summary>
     private async Task SelectMessageAsync(MailService.MailSummary msg)
     {
@@ -386,7 +390,7 @@ else
         _bodyError = null;
         _bodyLoading = true;
 
-        var result = await MailApi.ReadAsync(msg.Folder, msg.Number, wasUnread: !msg.Read);
+        var result = await MailApi.ReadAsync(msg.Folder, msg.Number, wasUnread: !msg.Read, message: msg.Message);
 
         if (ticket != _readTicket) return;
 
@@ -395,6 +399,13 @@ else
         _body = message?.Body;
         _bodyError = result is ApiFailure { Kind: not ApiFailureKind.NotFound } failure ? failure.Message : null;
         _bodyLoading = false;
+
+        // The number now names another message (one before it was deleted elsewhere): the list is out of date.
+        if (result is ApiFailure { Status: System.Net.HttpStatusCode.Conflict })
+        {
+            await ReloadListAsync();
+            return;
+        }
 
         // Reading marks it read server-side; match that in the list.
         if (message is not null && !msg.Read)
@@ -444,7 +455,7 @@ else
     }
 
     private static string DetailHref(MailService.MailSummary message) =>
-        $"/mail/{message.Number}?folder={Uri.EscapeDataString(message.Folder)}";
+        $"/mail/{message.Number}?folder={Uri.EscapeDataString(message.Folder)}{(message.Message is { } id ? $"&message={id}" : "")}";
 
     private void OnConnectionChanged(bool connected)
         => InvokeAsync(async () =>

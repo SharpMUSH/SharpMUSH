@@ -27,15 +27,17 @@ namespace SharpMUSH.Server.Controllers;
 /// Routes:
 ///   GET    /api/mail?folder=INBOX        — list messages in a folder (numbered as in @mail)
 ///   GET    /api/mail/folders             — the character's folder names
-///   GET    /api/mail/{folder}/{number}   — read one message (marks it read)
+///   GET    /api/mail/{folder}/{number}?message={id} — read one message (marks it read)
 ///   GET    /api/mail/sent                — the mail the character sent that is still in a mailbox
 ///   GET    /api/mail/sent/{id}           — read one sent message (leaves it as the recipient has it)
 ///   POST   /api/mail                     — send mail { to, subject, body, urgent }
 ///   POST   /api/mail/{folder}/{number}/reply — reply { body, urgent, all } in the message's conversation
 ///   GET    /api/mail/thread/{thread}     — the conversation, as the character can see it
-///   DELETE /api/mail/{folder}/{number}   — delete a message
+///   DELETE /api/mail/{folder}/{number}?message={id} — delete a message
 ///
-/// <c>{number}</c> is the number the list reports, as <c>@mail</c> prints it. A folder is numbered
+/// <c>{number}</c> is the number the list reports, as <c>@mail</c> prints it. A number changes when an earlier
+/// message is deleted, so a route acting on a message the portal listed or read also takes that message's id
+/// (<c>message</c>), and refuses with 409 when the number now names another message. A folder is numbered
 /// from 1 for the reader and indexed from 0 in the database, so every route taking one converts it
 /// with <see cref="FolderIndex"/>.
 /// <para>
@@ -60,7 +62,9 @@ public class MailController(
 	/// the body, so refusing beats silently losing the subject.</summary>
 	private const int SubjectLength = 60;
 
-	public record MailSummaryDto(int Number, string From, string Subject, DateTimeOffset DateSent, bool Read, bool Urgent, string Folder, bool Zoned);
+	/// <param name="Message">The message's id, which read and delete take to check the number still names it.</param>
+	public record MailSummaryDto(int Number, string From, string Subject, DateTimeOffset DateSent, bool Read, bool Urgent, string Folder, bool Zoned,
+		Guid? Message);
 	/// <param name="To">Who the sender addressed it to: players by name, mail aliases as <c>+alias</c>.</param>
 	/// <param name="Thread">The conversation it is in, which <c>GET api/mail/thread/{thread}</c> reads.</param>
 	public record MailMessageDto(int Number, string From, string Subject, string Body, DateTimeOffset DateSent, bool Urgent, bool Read, string Folder, bool Zoned,
@@ -70,8 +74,9 @@ public class MailController(
 	/// <param name="Number">Where the reader keeps it, with <paramref name="Folder"/>; absent for mail the reader sent and does not hold.</param>
 	/// <param name="Sent">The reader sent it.</param>
 	/// <param name="Depth">How far it is indented under the message it answers; the list comes in reply order.</param>
+	/// <param name="Message">The message's id, which opening it by <paramref name="Number"/> takes.</param>
 	public record MailThreadEntryDto(int? Number, string? Folder, string From, IReadOnlyList<string> To, string Subject,
-		DateTimeOffset DateSent, bool Urgent, bool Sent, bool Zoned, int Depth);
+		DateTimeOffset DateSent, bool Urgent, bool Sent, bool Zoned, int Depth, Guid? Message);
 
 	/// <param name="All">Reply to everyone the sender addressed as well as the sender.</param>
 	/// <param name="Message">The id of the message being answered, as read; a reply is refused if the number now names another.</param>
@@ -108,7 +113,8 @@ public class MailController(
 				mail.Read,
 				mail.Urgent,
 				mail.Folder,
-				zone is not null));
+				zone is not null,
+				mail.Message));
 		}
 		return list;
 	}
@@ -126,8 +132,13 @@ public class MailController(
 		return folders.OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToList();
 	}
 
+	/// <summary>
+	/// Reads message <paramref name="number"/>. With <paramref name="listed"/>, the id the list showed for that
+	/// number, it is refused if the number now names another message, before anything is marked read. Without it,
+	/// the number is read as <c>@mail</c> reads it.
+	/// </summary>
 	[HttpGet("{folder}/{number:int}")]
-	public async Task<ActionResult<MailMessageDto>> Read(string folder, int number, CancellationToken ct)
+	public async Task<ActionResult<MailMessageDto>> Read(string folder, int number, [FromQuery(Name = "message")] Guid? listed, CancellationToken ct)
 	{
 		var player = await ResolvePlayerAsync(ct);
 		if (player is null) return Unauthorized();
@@ -136,6 +147,11 @@ public class MailController(
 
 		var mail = await mediator.Send(new GetMailQuery(player, index, folder), ct);
 		if (mail is null) return NotFound();
+
+		if (listed is { } expected && mail.Message != expected)
+		{
+			return Conflict(new { error = "That message has moved since the list was read. Open it from the list again." });
+		}
 
 		// Reading marks it read, mirroring @mail.
 		if (!mail.Read)
@@ -184,7 +200,8 @@ public class MailController(
 				message.First.Urgent,
 				message.Sent,
 				zone is not null,
-				message.Depth))
+				message.Depth,
+				message.First.Message))
 			.ToList();
 	}
 
@@ -448,16 +465,29 @@ public class MailController(
 		return Ok(new { sent = true });
 	}
 
+	/// <summary>
+	/// Deletes message <paramref name="number"/>, only while it is still the message <paramref name="message"/> names:
+	/// the message that was read, never whatever its number names by the time the delete runs.
+	/// </summary>
 	[HttpDelete("{folder}/{number:int}")]
-	public async Task<IActionResult> Delete(string folder, int number, CancellationToken ct)
+	public async Task<IActionResult> Delete(string folder, int number, [FromQuery] Guid? message, CancellationToken ct)
 	{
 		var player = await ResolvePlayerAsync(ct);
 		if (player is null) return Unauthorized();
 
 		if (FolderIndex(number) is not { } index) return NotFound();
+		if (message is not { } expected)
+		{
+			return BadRequest(new { error = "Open the message again to delete it." });
+		}
 
 		var mail = await mediator.Send(new GetMailQuery(player, index, folder), ct);
 		if (mail is null) return NotFound();
+
+		if (mail.Message != expected)
+		{
+			return Conflict(new { error = "That message has moved since you opened it. Open it again to delete it." });
+		}
 
 		await mediator.Send(new DeleteMailCommand(mail), ct);
 		return Ok(new { deleted = true });
