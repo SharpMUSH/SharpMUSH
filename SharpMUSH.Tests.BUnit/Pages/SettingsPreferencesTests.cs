@@ -123,7 +123,7 @@ public class SettingsPreferencesTests : BunitContext
 		cut.WaitForElement(".play-prefs");
 
 		await Assert.That(cut.FindAll(".play-prefs-item").Select(li => li.GetAttribute("data-key")).ToList())
-			.IsEquivalentTo(["echo", "hide-pages", "hide-channels", "highlights", "shortcuts", "commgroups", "screen-reader", "keep-logs"]);
+			.IsEquivalentTo(["echo", "hide-pages", "hide-channels", "input-examples", "highlights", "shortcuts", "commgroups", "screen-reader", "keep-logs"]);
 		await Assert.That(cut.Find("input[name=echo]").HasAttribute("checked")).IsFalse().Because("echo starts off");
 		await Assert.That(cut.FindAll("textarea")).IsEmpty();
 		await Assert.That(cut.FindAll(".settings-prefs-item")).IsEmpty();

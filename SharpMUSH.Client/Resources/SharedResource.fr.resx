@@ -4859,6 +4859,12 @@
   <data name="NavPlayNewLines" xml:space="preserve">
     <value>Nouveau</value>
   </data>
+  <data name="NavShowInputExamples" xml:space="preserve">
+    <value>Afficher des exemples de saisie</value>
+  </data>
+  <data name="NavShowInputExamplesTooltip" xml:space="preserve">
+    <value>Affiche un exemple dans une zone de saisie vide : des commandes à essayer dans la zone principale, le destinataire du message dans un canal ou une conversation. Désactivé, les zones restent vides. Enregistré pour votre compte.</value>
+  </data>
   <data name="NavPlayMessageTo" xml:space="preserve">
     <value>Message à {0}</value>
   </data>

@@ -5545,6 +5545,12 @@
   <data name="NavPlayNewLines" xml:space="preserve">
     <value>Új</value>
   </data>
+  <data name="NavShowInputExamples" xml:space="preserve">
+    <value>Beviteli példák megjelenítése</value>
+  </data>
+  <data name="NavShowInputExamplesTooltip" xml:space="preserve">
+    <value>Példát mutat az üres beviteli mezőben: kipróbálható parancsokat a fő mezőben, a címzettet egy csatornában vagy beszélgetésben. Kikapcsolva a mezők üresek maradnak. A fiókodhoz mentve.</value>
+  </data>
   <data name="NavPlayMessageTo" xml:space="preserve">
     <value>Üzenet ide: {0}</value>
   </data>

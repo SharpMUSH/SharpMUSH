@@ -5545,6 +5545,12 @@
   <data name="NavPlayNewLines" xml:space="preserve">
     <value>Neu</value>
   </data>
+  <data name="NavShowInputExamples" xml:space="preserve">
+    <value>Eingabebeispiele anzeigen</value>
+  </data>
+  <data name="NavShowInputExamplesTooltip" xml:space="preserve">
+    <value>Zeigt ein Beispiel in einem leeren Eingabefeld: Befehle zum Ausprobieren im Hauptfeld, an wen die Nachricht in einem Kanal oder Gespräch geht. Ausgeschaltet bleiben die Felder leer. Wird für dein Konto gespeichert.</value>
+  </data>
   <data name="NavPlayMessageTo" xml:space="preserve">
     <value>Nachricht an {0}</value>
   </data>

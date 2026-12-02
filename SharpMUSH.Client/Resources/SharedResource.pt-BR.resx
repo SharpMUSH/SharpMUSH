@@ -5545,6 +5545,12 @@
   <data name="NavPlayNewLines" xml:space="preserve">
     <value>Novo</value>
   </data>
+  <data name="NavShowInputExamples" xml:space="preserve">
+    <value>Mostrar exemplos de entrada</value>
+  </data>
+  <data name="NavShowInputExamplesTooltip" xml:space="preserve">
+    <value>Mostra um exemplo em uma caixa de entrada vazia: comandos para experimentar na caixa principal, para quem vai a mensagem em um canal ou conversa. Desativado, as caixas ficam em branco. Salvo na sua conta.</value>
+  </data>
   <data name="NavPlayMessageTo" xml:space="preserve">
     <value>Mensagem para {0}</value>
   </data>

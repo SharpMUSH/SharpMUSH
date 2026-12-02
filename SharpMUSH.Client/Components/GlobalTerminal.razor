@@ -133,7 +133,7 @@
                       @oninput="OnInput"
                       @onkeydown="OnInputKeyDown"
                       disabled="@(!_connected)" aria-label="@Loc["TermInputLabel"]"
-                      placeholder="@Loc["TermInputPlaceholder"]"></textarea>
+                      placeholder="@(ShowInputExamples ? Loc["TermInputPlaceholder"].Value : null)"></textarea>
             <button type="button" class="term-send" data-keeps-input @onclick="SendFromButtonAsync" disabled="@(!_connected)" title="@Loc["Send"]" aria-label="@Loc["Send"]">
                 <MudIcon Icon="@Icons.Material.Outlined.Send" Style="font-size:var(--text-base);" />
             </button>
@@ -155,6 +155,9 @@
     /// portal itself runs on localhost, where the connection server listens on its own port.
     /// </summary>
     [Parameter] public string? DefaultServerUri { get; set; }
+
+    /// <summary>Whether the empty input box shows example commands. Its label is the same either way.</summary>
+    [Parameter] public bool ShowInputExamples { get; set; } = true;
 
     /// <summary>
     /// The terminal service this instance renders and drives. Required — each render site names its
