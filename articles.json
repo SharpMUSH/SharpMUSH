@@ -4525,8 +4525,15 @@
         "id": "content-search",
         "lookup": "help search content search",
         "heading": "Content search",
+        "aliases": []
+      },
+      {
+        "id": "query",
+        "lookup": "help query",
+        "heading": "Full-text query",
         "aliases": [
-          "help query"
+          "help/query",
+          "help/brief"
         ]
       }
     ],

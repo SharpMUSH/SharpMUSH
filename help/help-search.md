@@ -16,14 +16,20 @@
     {
       "id": "content-search",
       "heading": "Content search",
-      "lookup": "help search content search",
+      "lookup": "help search content search"
+    },
+    {
+      "id": "query",
+      "heading": "Full-text query",
+      "lookup": "help query",
       "aliases": [
-        "help query"
+        "help/query",
+        "help/brief"
       ]
     }
   ],
   "redirects": {
-    "helpfile2": "help search content search"
+    "helpfile2": "help query"
   }
 }
 -->
@@ -32,8 +38,9 @@
 `help <textname>`<br>
 `help <namepattern>`<br>
 `help/search <text>`<br>
+`help/query[/brief] <query>`<br>
 
-These commands and switches also work with other things using our helpfile setup: news, ahelp, and any others added.
+These commands and switches also work with the other help files: news and ahelp.
 
 help `<textname>` is how to see a help file.
 ```sharp
@@ -44,6 +51,8 @@ help `<textname>` is how to see a help file.
 - [help search patterns]: finding entries by a name pattern, or by text they contain
 
 help/search lists the entries whose text contains a string, see [help search content search] for more.
+
+help/query is a more advanced way to search the help text, by words and phrases, see [help query] for more.
 
 
 ::: seealso
@@ -72,4 +81,22 @@ Examples:
 ```sharp
   > help/search cosine
   > help/search treated as
+```
+
+## Full-text query
+
+`help/query <query>` lists each entry whose text matches `<query>` on a line of its own: the entry's name, then about ten words around the matches, with the matches underlined. `help/query/brief <query>` lists only the names, as `Matches: <names>`. Both say `No matches.` when nothing matches, or when the query cannot be read.
+
+A query is one or more phrases. A phrase is a word, or several words in quote marks that must appear in that order. A word is a run of letters and digits, matched without regard to case or accents, so `@trigger` is the word trigger. A `*` after a phrase matches its last word as a prefix.
+
+Phrases side by side must all match, and are grouped before any operator: `a NOT b c` is `a NOT (b AND c)`. `NOT`, `AND` and `OR` combine phrases, binding in that order, and parentheses group them. `NEAR(<phrase> <phrase>...[, <n>])` matches when the phrases are at most `<n>` words apart (10 when left out). The operators are written in upper case.
+
+Examples:
+```sharp
+> help/query/brief "hyperbolic cosine"
+Matches: cosh(), help query
+> help/query/brief cosine NOT (tangent OR arc)
+Matches: cos(), help search content search
+> help/query "arc-sine" NOT query
+asin(): ...with the given <sine> (arc-sine), with the angle expressed...
 ```
