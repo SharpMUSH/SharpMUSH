@@ -72,6 +72,7 @@ public class MailNotifierTests : TrackingBunitContext
 	{
 		fake.Deliver(new(4, "Mara Quill", "Second bell", DateTimeOffset.UnixEpoch, Read: false, Urgent: false, "INBOX"));
 		await WaitUntilAsync(() => snackbar.ShownSnackbars.Any());
+		await Assert.That(snackbar.ShownSnackbars).IsNotEmpty().Because("the new-mail pop-up appeared");
 	}
 
 	private static async Task WaitUntilAsync(Func<bool> condition, Action? meanwhile = null)
@@ -119,6 +120,27 @@ public class MailNotifierTests : TrackingBunitContext
 		await DeliverAsync(fake, snackbar);
 
 		await RunTimersOutAsync(snackbar);
+
+		await Assert.That(snackbar.ShownSnackbars).IsEmpty();
+	}
+
+	/// <summary>A message announced while the tab switches character is not shown to the next character.</summary>
+	[Test]
+	public async Task AMessageForThePreviousCharacter_IsNotShown()
+	{
+		var fake = MailApiFake.Install(this);
+		var hold = fake.HoldNotices = new TaskCompletionSource();
+		Services.AddSingleton<TimeProvider>(_time);
+		Render<MudSnackbarProvider>();
+		Render<MailNotifier>();
+		var snackbar = Services.GetRequiredService<ISnackbar>();
+
+		fake.Deliver(new(4, "Mara Quill", "Second bell", DateTimeOffset.UnixEpoch, Read: false, Urgent: false, "INBOX"));
+		await fake.NoticesAsked.Task.WaitAsync(TimeSpan.FromSeconds(5));
+		fake.SwitchCharacter();
+		hold.SetResult();
+		// Nothing to wait for when nothing comes: give the held notice time to finish, then look.
+		await Task.Delay(TimeSpan.FromMilliseconds(200));
 
 		await Assert.That(snackbar.ShownSnackbars).IsEmpty();
 	}

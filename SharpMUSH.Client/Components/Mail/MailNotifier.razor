@@ -4,6 +4,7 @@
 @implements IDisposable
 @inject MailWatch Watch
 @inject PreferencesService PreferenceStore
+@inject IAccountAuthState Auth
 @inject NavigationManager Nav
 @inject ISnackbar Snackbar
 @inject IStringLocalizer<SharedResource> Loc
@@ -17,11 +18,23 @@
     /// <summary>The portal's Notices group, which holds whether these pop-ups close by themselves.</summary>
     private static readonly string NoticesGroup = Preferences.GroupId("portal", NoticePreferences.GroupName);
 
-    protected override void OnInitialized() => Watch.Arrived += OnArrived;
+    /// <summary>Counts character switches, so a notice still reading the preference when the tab switches is dropped.</summary>
+    private long _character;
 
-    private void OnArrived(MailWatch.NewMail mail) => _ = InvokeAsync(async () =>
+    protected override void OnInitialized()
+    {
+        Watch.Arrived += OnArrived;
+        Auth.ActiveCharacterChanged += OnCharacterChanged;
+    }
+
+    private void OnCharacterChanged() => _character++;
+
+    private void OnArrived(MailWatch.NewMail mail) => Show(mail, _character);
+
+    private void Show(MailWatch.NewMail mail, long character) => _ = InvokeAsync(async () =>
     {
         var fades = await FadesAsync();
+        if (character != _character) return;
         var text = string.IsNullOrWhiteSpace(mail.Subject)
             ? Loc["MailNewFrom", mail.From]
             : Loc["MailNewFromSubject", mail.From, mail.Subject];
@@ -51,5 +64,9 @@
              && values.TryGetValue(NoticePreferences.MailFades, out var value)
              && value.ValueKind == System.Text.Json.JsonValueKind.False);
 
-    public void Dispose() => Watch.Arrived -= OnArrived;
+    public void Dispose()
+    {
+        Watch.Arrived -= OnArrived;
+        Auth.ActiveCharacterChanged -= OnCharacterChanged;
+    }
 }

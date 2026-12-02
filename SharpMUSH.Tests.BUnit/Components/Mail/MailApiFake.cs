@@ -62,6 +62,12 @@ public sealed class MailApiFake : HttpMessageHandler
 	/// <summary>Whether the Notices preference can be read; false answers it 404.</summary>
 	public bool NoticesReadable { get; set; } = true;
 
+	/// <summary>When set, the Notices preference is answered only once this completes.</summary>
+	public TaskCompletionSource? HoldNotices { get; set; }
+
+	/// <summary>Completes when the Notices preference is asked for.</summary>
+	public TaskCompletionSource NoticesAsked { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
 	/// <summary>When set, a folder list is answered only once this completes.</summary>
 	public TaskCompletionSource? HoldLists { get; set; }
 
@@ -129,6 +135,12 @@ public sealed class MailApiFake : HttpMessageHandler
 		var (response, isRead) = Answer(request);
 		if (isRead && HoldReads is { } hold) await hold.Task;
 		if (request.RequestUri!.AbsolutePath == "/api/mail" && request.Method == HttpMethod.Get && HoldLists is { } lists) await lists.Task;
+		if (request.RequestUri.AbsolutePath == "/api/preferences/portal.notices" && HoldNotices is { } notices)
+		{
+			NoticesAsked.TrySetResult();
+			await notices.Task;
+		}
+
 		return response;
 	}
 
