@@ -37,7 +37,7 @@ public partial class TelnetServer
 		long handle,
 		RegistrationHold held,
 		TrafficCounter traffic,
-		CancellationToken ct)
+		CancellationToken ct) : ITelnetSession
 	{
 		// Assigned once BuildAsync returns; the callbacks below only run after that, since the
 		// interpreter has to exist before it can hand any of them anything.
@@ -56,10 +56,10 @@ public partial class TelnetServer
 		private volatile bool _gmcpAgreed;
 
 		/// <summary>
-		/// Builds the interpreter on the endpoint's transport and starts reading. The connection counts the traffic
-		/// both ways, and samples negotiation after each chunk of input has been handled.
+		/// The interpreter for this connection, whatever carries it. The connection counts the traffic both ways, and
+		/// samples negotiation after each chunk of input has been handled.
 		/// </summary>
-		public async Task<TelnetConnection> StartAsync()
+		public TelnetInterpreterBuilder CreateBuilder()
 		{
 			var terminalTypeProtocol = new TerminalTypeProtocol().OnTerminalTypes(OnTerminalTypesAsync);
 			// Sends through the interpreter, which exists by the time a client can have said anything to answer.
@@ -71,7 +71,7 @@ public partial class TelnetServer
 			// MXP's offer goes out before the Pueblo hello: MUSHclient answers the hello the moment it reads the line
 			// and accepts MXP when it reads the offer, so this order puts its DO MXP ahead of its PUEBLOCLIENT, and the
 			// handshake is declined while MXP is on (AddPueblo).
-			var builder = AddPueblo(AddMxp(AddNegotiationPlugins(server._telnetFactory.CreateBuilder(), terminalTypeProtocol, gmcp)))
+			return AddPueblo(AddMxp(AddNegotiationPlugins(server._telnetFactory.CreateBuilder(), terminalTypeProtocol, gmcp)))
 				.WithKeepAlive(KeepAliveCheckInterval, SendKeepAliveAsync)
 				.OnReceived(bytes =>
 				{
@@ -90,8 +90,36 @@ public partial class TelnetServer
 					endpoint.Connection = connection;
 					return ValueTask.CompletedTask;
 				});
+		}
 
-			return await builder.StartAsync(endpoint.Transport, ct);
+		/// <summary>
+		/// Runs the connection once it is reading: waits for the opening negotiation, registers the connection
+		/// with the main process, then lasts until the client leaves or the server closes it.
+		/// </summary>
+		public async Task RunAsync(TelnetConnection connection, CancellationToken _)
+		{
+			if (connection.Interpreter.PluginManager?.GetPlugin<TerminalQueryProtocol>() is { } terminalQueries)
+			{
+				server._probes.Register(handle, () => terminalQueries.ProbeAsync());
+			}
+
+			var readTask = connection.Completion;
+			// The read loop is already running by now, so a fast client could have negotiated in the gap
+			// above and found nothing to sample. Re-sampling here closes it without needing a lock.
+			await AnnounceTelnetIfNegotiatedAsync();
+			var negotiationEnd = await WaitForNegotiationAsync(
+				TimeSpan.FromMilliseconds(server._settings?.NegotiationWaitMilliseconds ?? 400), readTask);
+			if (negotiationEnd is InitialNegotiationEnd.Cancelled or InitialNegotiationEnd.ConnectionClosed)
+				return;
+			await RegisterAsync();
+
+			// The handle exists in the main process from here on, so everything negotiation produced before
+			// now can go out and land on a connection that is there to receive it.
+			await held.ReleaseAsync();
+
+			// Await the read task, which completes when the connection closes or the cancellation token
+			// is triggered.
+			await server.ReportReadEndAsync(readTask, handle);
 		}
 
 		/// <summary>
