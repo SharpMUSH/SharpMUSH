@@ -78,7 +78,7 @@ public class HelpCommandTests
 		await Parser.CommandParse(testPlayer.Handle, ConnectionService, MarkupText.Plain("help/query/brief \"hyperbolic cosine\""));
 
 		await Assert.That(NotifyService.Recorded().Count(testPlayer.DbRef, msg =>
-				TestHelpers.MessageEquals(msg, "Matches: cosh()"), sender: testPlayer.DbRef, type: INotifyService.NotificationType.Announce)).IsEqualTo(1);
+				TestHelpers.MessageEquals(msg, "Matches: cosh(), help query"), sender: testPlayer.DbRef, type: INotifyService.NotificationType.Announce)).IsEqualTo(1);
 	}
 
 	[Test]

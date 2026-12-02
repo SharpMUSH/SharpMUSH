@@ -48,6 +48,9 @@ public class HelpQueryTests
 	[Arguments("(cosine OR tangent) NOT radians", new[] { "cos()" })]
 	[Arguments("angle OR player NOT wizard", new[] { "cos()", "tan()" })]
 	[Arguments("player or", new[] { "@attribute" })]
+	[Arguments("angle NOT cosine radians", new[] { "cos()", "tan()" })]
+	[Arguments("angle NOT cosine AND radians", new[] { "tan()" })]
+	[Arguments("cosine OR angle radians", new[] { "cos()", "tan()" })]
 	public async Task MatchesAsFts5Does(string query, string[] expected)
 	{
 		await Assert.That(await TopicsFor(query)).IsEquivalentTo(expected);

@@ -89,7 +89,7 @@ Examples:
 
 A query is one or more phrases. A phrase is a word, or several words in quote marks that must appear in that order. A word is a run of letters and digits, matched without regard to case or accents, so `@trigger` is the word trigger. A `*` after a phrase matches its last word as a prefix.
 
-Phrases side by side must all match. `AND` (the default), `OR` and `NOT` combine them, and parentheses group them; `NOT` binds tightest, then `AND`, then `OR`. `NEAR(<phrase> <phrase>...[, <n>])` matches when the phrases are at most `<n>` words apart (10 when left out). The operators are written in upper case.
+Phrases side by side must all match, and are grouped before any operator: `a NOT b c` is `a NOT (b AND c)`. `NOT`, `AND` and `OR` combine phrases, binding in that order, and parentheses group them. `NEAR(<phrase> <phrase>...[, <n>])` matches when the phrases are at most `<n>` words apart (10 when left out). The operators are written in upper case.
 
 Examples:
 ```sharp

@@ -19,8 +19,8 @@ public sealed record HelpQueryMatch(string Topic, MString Snippet);
 /// <remarks>
 /// <para>
 /// A query is one or more phrases. A phrase is a word, or several words in quote marks, and a <c>*</c> after it
-/// makes its last word a prefix. Phrases next to each other must all match; <c>AND</c>, <c>OR</c> and <c>NOT</c>
-/// (upper case) combine them, <c>NOT</c> binding tightest and <c>OR</c> loosest, and parentheses group them.
+/// makes its last word a prefix. Phrases next to each other must all match, and bind tighter than any operator;
+/// <c>NOT</c>, <c>AND</c> and <c>OR</c> (upper case, tightest first) combine them, and parentheses group them.
 /// <c>NEAR(phrase phrase ..., N)</c> matches when every phrase is found with at most <c>N</c> words (10 when left
 /// out) between the end of the first and the start of the last.
 /// </para>
@@ -366,7 +366,7 @@ public sealed class HelpQuery
 		return tokens;
 	}
 
-	/// <summary>Recursive descent over FTS5's grammar: OR over AND over NOT over phrases, NEAR groups and parentheses.</summary>
+	/// <summary>Recursive descent over FTS5's grammar: OR over AND over NOT over side-by-side operands (an implicit AND, which binds tightest), each a phrase, a NEAR group or parentheses.</summary>
 	private sealed class Parser(Result<List<Token>> lexed)
 	{
 		private readonly List<Token> _tokens = lexed is List<Token> tokens ? tokens : [];
@@ -394,9 +394,12 @@ public sealed class HelpQuery
 
 		private Result<Node> ParseOr() => ParseBinary(ParseAnd, () => TakeOperator("OR"), (left, right) => new Or(left, right));
 
-		private Result<Node> ParseAnd() => ParseBinary(ParseNot, () => TakeOperator("AND") || StartsPrimary(), (left, right) => new And(left, right));
+		private Result<Node> ParseAnd() => ParseBinary(ParseNot, () => TakeOperator("AND"), (left, right) => new And(left, right));
 
-		private Result<Node> ParseNot() => ParseBinary(ParsePrimary, () => TakeOperator("NOT"), (left, right) => new Not(left, right));
+		private Result<Node> ParseNot() => ParseBinary(ParseAdjacent, () => TakeOperator("NOT"), (left, right) => new Not(left, right));
+
+		/// <summary>Operands side by side: FTS5 reads <c>a NOT b c</c> as <c>a NOT (b AND c)</c>.</summary>
+		private Result<Node> ParseAdjacent() => ParseBinary(ParsePrimary, StartsPrimary, (left, right) => new And(left, right));
 
 		private Result<Node> ParseBinary(Func<Result<Node>> operand, Func<bool> next, Func<Node, Node, Node> combine)
 		{
