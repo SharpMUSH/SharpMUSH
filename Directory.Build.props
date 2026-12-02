@@ -18,7 +18,7 @@
     place to look. One property, three references.
   -->
   <PropertyGroup>
-    <TelnetNegotiationCoreVersion>4.13.9</TelnetNegotiationCoreVersion>
+    <TelnetNegotiationCoreVersion>4.13.10</TelnetNegotiationCoreVersion>
   </PropertyGroup>
 
   <!--
