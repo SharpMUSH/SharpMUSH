@@ -2409,9 +2409,11 @@ The `/silent` switch suppresses the confirmation message, and `/noisy` causes it
 # ahelp
 # anews
 `ahelp[/search] [<topic>]`<br>
-`anews[/search] [<topic>]`
+`ahelp/query[/brief] <query>`<br>
+`anews[/search] [<topic>]`<br>
+`anews/query[/brief] <query>`
 
-These commands, if enabled, show the admin-only help or news files for the MUSH. Only Wizards may use them. `ahelp/search` and `anews/search` list the entries whose text contains `<topic>`, as `help/search` does.
+These commands, if enabled, show the admin-only help or news files for the MUSH. Only Wizards may use them. `ahelp/search` and `anews/search` list the entries whose text contains `<topic>`, as `help/search` does. `ahelp/query` and `anews/query` search them by words and phrases, as `help/query` does; see [help query].
 # brief
 `brief[/opaque] [<object>]`
 
@@ -2769,9 +2771,11 @@ The NO_LEAVE flag may be enabled on some MUSHes. Objects set with this flag cann
 
 LOGOUT is similar to QUIT, but instead of disconnecting you from the game completely, it merely disconnects you from your current character and returns you to the opening welcome screen. This is useful if you want to disconnect and then reconnect to another character. Unlike most commands, it is case-sensitive and must be typed in all caps.
 # news
-`news [<topic>]`
+`news [<topic>]`<br>
+`news/search <text>`<br>
+`news/query[/brief] <query>`
 
-The news system works just like the help system. Many MUSHes use it to provide standard information on the rules, theme, and customized commands of the particular MUSH. It is highly recommended that you read it regularly.
+The news system works just like the help system, switches included (see [help search] and [help query]). Many MUSHes use it to provide standard information on the rules, theme, and customized commands of the particular MUSH. It is highly recommended that you read it regularly.
 # "
 # say
 `say[/noeval] <message>`<br>

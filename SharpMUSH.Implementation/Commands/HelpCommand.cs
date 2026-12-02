@@ -27,7 +27,7 @@ public partial class Commands
 		// /query - a full-text query over entry text (PennMUSH's FTS5 search); /brief lists only the names
 		if (switches.Contains("QUERY"))
 		{
-			await HelpQueryAsync(parser, executor, args.Count == 0 ? string.Empty : args["0"].Message.ToPlainText(), switches.Contains("BRIEF"));
+			await HelpQueryAsync(executor, HelpCorpora.Help, args.Count == 0 ? string.Empty : args["0"].Message.ToPlainText(), switches.Contains("BRIEF"));
 			return CallState.Empty;
 		}
 
@@ -88,7 +88,8 @@ public partial class Commands
 		return CallState.Empty;
 	}
 
-	private async ValueTask HelpQueryAsync(IMUSHCodeParser parser, AnySharpObject executor, string query, bool brief)
+	/// <summary>PennMUSH's <c>/query</c> switch of <c>help</c>, <c>news</c> and <c>ahelp</c>, over <paramref name="corpus"/>.</summary>
+	private async ValueTask HelpQueryAsync(AnySharpObject executor, string corpus, string query, bool brief)
 	{
 		if (string.IsNullOrWhiteSpace(query))
 		{
@@ -99,7 +100,7 @@ public partial class Commands
 		// A query FTS5 could not read finds nothing in PennMUSH, which says so the same way.
 		var matches = HelpQuery.Parse(query) switch
 		{
-			HelpQuery parsed => await parsed.SearchAsync(HelpTopicResolver, HelpCorpora.Help),
+			HelpQuery parsed => await parsed.SearchAsync(HelpTopicResolver, corpus),
 			_ => []
 		};
 		if (matches.Count == 0)
