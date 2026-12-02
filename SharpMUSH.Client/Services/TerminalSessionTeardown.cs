@@ -26,9 +26,14 @@ namespace SharpMUSH.Client.Services;
 /// Every stored resume point goes too, the idle terminals' included: on a shared browser, whoever
 /// reloads the tab next must not resume the session that was just logged out.
 /// </para>
+/// <para>
+/// The background terminal is hidden and starts again with an empty screen: the next account to sign in here
+/// can show it from the command palette, and must not read what this one was sent.
+/// </para>
 /// </remarks>
 public sealed class TerminalSessionTeardown(
-	ITerminalService terminal, CharacterSessionRegistry sessions, TerminalResumeStore resumePoints)
+	ITerminalService terminal, CharacterSessionRegistry sessions, TerminalResumeStore resumePoints,
+	BackgroundTerminalView? backgroundView = null)
 	: IAccountSessionEndingHandler
 {
 	public async Task OnAccountSessionEndingAsync()
@@ -42,6 +47,8 @@ public sealed class TerminalSessionTeardown(
 		}
 		finally
 		{
+			backgroundView?.Set(false);
+			if (terminal is TerminalServiceHost host) await host.RecreateAsync();
 			await resumePoints.ClearAllAsync();
 		}
 	}

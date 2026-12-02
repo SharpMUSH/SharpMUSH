@@ -10457,4 +10457,24 @@
     <value>Izlaz nije bilo moguće kopirati. Označi ga i kopiraj sam.</value>
     <comment>MT</comment>
   </data>
+  <data name="NavBackgroundTerminal" xml:space="preserve">
+    <value>Pozadinski terminal</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavBackgroundTerminalHide" xml:space="preserve">
+    <value>Sakrij pozadinski terminal</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavBackgroundTerminalShow" xml:space="preserve">
+    <value>Prikaži pozadinski terminal</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavBackgroundTerminalInfo" xml:space="preserve">
+    <value>Ono što prima portalova veza s igrom</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavBackgroundTerminalKeywords" xml:space="preserve">
+    <value>terminal konzola izlaz terminal console</value>
+    <comment>MT</comment>
+  </data>
 </root>

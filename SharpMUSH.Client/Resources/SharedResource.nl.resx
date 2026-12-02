@@ -10457,4 +10457,24 @@
     <value>De uitvoer kon niet worden gekopieerd. Selecteer en kopieer hem zelf.</value>
     <comment>MT</comment>
   </data>
+  <data name="NavBackgroundTerminal" xml:space="preserve">
+    <value>Achtergrondterminal</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavBackgroundTerminalHide" xml:space="preserve">
+    <value>Achtergrondterminal verbergen</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavBackgroundTerminalShow" xml:space="preserve">
+    <value>Achtergrondterminal tonen</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavBackgroundTerminalInfo" xml:space="preserve">
+    <value>Wat de eigen spelverbinding van het portaal ontvangt</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavBackgroundTerminalKeywords" xml:space="preserve">
+    <value>terminal console uitvoer terminal console</value>
+    <comment>MT</comment>
+  </data>
 </root>

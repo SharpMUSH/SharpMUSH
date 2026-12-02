@@ -15270,4 +15270,19 @@
   <data name="AdmListingsClaimTokenRemoved" xml:space="preserve">
     <value>The claim token is out of MSSP.</value>
   </data>
+  <data name="NavBackgroundTerminal" xml:space="preserve">
+    <value>Background terminal</value>
+  </data>
+  <data name="NavBackgroundTerminalHide" xml:space="preserve">
+    <value>Hide the background terminal</value>
+  </data>
+  <data name="NavBackgroundTerminalShow" xml:space="preserve">
+    <value>Show the background terminal</value>
+  </data>
+  <data name="NavBackgroundTerminalInfo" xml:space="preserve">
+    <value>What the portal's own game connection receives</value>
+  </data>
+  <data name="NavBackgroundTerminalKeywords" xml:space="preserve">
+    <value>terminal console output connection</value>
+  </data>
 </root>

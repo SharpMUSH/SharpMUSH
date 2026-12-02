@@ -10457,4 +10457,24 @@
     <value>Изходът не можа да бъде копиран. Маркирайте го и го копирайте сами.</value>
     <comment>MT</comment>
   </data>
+  <data name="NavBackgroundTerminal" xml:space="preserve">
+    <value>Фонов терминал</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavBackgroundTerminalHide" xml:space="preserve">
+    <value>Скриване на фоновия терминал</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavBackgroundTerminalShow" xml:space="preserve">
+    <value>Показване на фоновия терминал</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavBackgroundTerminalInfo" xml:space="preserve">
+    <value>Какво получава собствената връзка на портала с играта</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavBackgroundTerminalKeywords" xml:space="preserve">
+    <value>терминал конзола изход terminal console</value>
+    <comment>MT</comment>
+  </data>
 </root>

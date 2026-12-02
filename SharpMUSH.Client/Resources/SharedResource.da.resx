@@ -10457,4 +10457,24 @@
     <value>Outputtet kunne ikke kopieres. Markér det og kopiér det selv.</value>
     <comment>MT</comment>
   </data>
+  <data name="NavBackgroundTerminal" xml:space="preserve">
+    <value>Baggrundsterminal</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavBackgroundTerminalHide" xml:space="preserve">
+    <value>Skjul baggrundsterminalen</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavBackgroundTerminalShow" xml:space="preserve">
+    <value>Vis baggrundsterminalen</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavBackgroundTerminalInfo" xml:space="preserve">
+    <value>Det, portalens egen forbindelse til spillet modtager</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavBackgroundTerminalKeywords" xml:space="preserve">
+    <value>terminal konsol output terminal console</value>
+    <comment>MT</comment>
+  </data>
 </root>

@@ -10457,4 +10457,24 @@
     <value>Die Ausgabe konnte nicht kopiert werden. Markiere sie und kopiere sie selbst.</value>
     <comment>MT</comment>
   </data>
+  <data name="NavBackgroundTerminal" xml:space="preserve">
+    <value>Hintergrund-Terminal</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavBackgroundTerminalHide" xml:space="preserve">
+    <value>Hintergrund-Terminal ausblenden</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavBackgroundTerminalShow" xml:space="preserve">
+    <value>Hintergrund-Terminal einblenden</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavBackgroundTerminalInfo" xml:space="preserve">
+    <value>Was die eigene Spielverbindung des Portals empfängt</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavBackgroundTerminalKeywords" xml:space="preserve">
+    <value>Terminal Konsole Ausgabe terminal console</value>
+    <comment>MT</comment>
+  </data>
 </root>
