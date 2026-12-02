@@ -22,6 +22,7 @@ public sealed class HttpRequestTraces(TimeProvider time)
 	public const int Capacity = 256;
 
 	private readonly ConcurrentDictionary<string, Kept> _kept = new(StringComparer.Ordinal);
+	private readonly Lock _keeping = new();
 
 	/// <summary>One trace, the character it was taken for, and when it goes.</summary>
 	private sealed record Kept(DBRef Viewer, DebugTraceLog Log, DateTimeOffset Expires);
@@ -30,14 +31,17 @@ public sealed class HttpRequestTraces(TimeProvider time)
 	public string Keep(DBRef viewer, DebugTraceLog log)
 	{
 		var now = time.GetUtcNow();
-		foreach (var expired in _kept.Where(entry => entry.Value.Expires <= now).Select(entry => entry.Key).ToList())
-			_kept.TryRemove(expired, out _);
-		while (_kept.Count >= Capacity
-			&& _kept.OrderBy(entry => entry.Value.Expires).Select(entry => entry.Key).FirstOrDefault() is { } oldest)
-			_kept.TryRemove(oldest, out _);
-
 		var id = Guid.NewGuid().ToString("N");
-		_kept[id] = new Kept(viewer, log, now + Lifetime);
+		lock (_keeping)
+		{
+			foreach (var expired in _kept.Where(entry => entry.Value.Expires <= now).Select(entry => entry.Key).ToList())
+				_kept.TryRemove(expired, out _);
+			while (_kept.Count >= Capacity
+				&& _kept.OrderBy(entry => entry.Value.Expires).Select(entry => entry.Key).FirstOrDefault() is { } oldest)
+				_kept.TryRemove(oldest, out _);
+			_kept[id] = new Kept(viewer, log, now + Lifetime);
+		}
+
 		return id;
 	}
 
@@ -48,7 +52,8 @@ public sealed class HttpRequestTraces(TimeProvider time)
 	public DebugTraceLog? Take(string id, DBRef viewer)
 	{
 		if (!_kept.TryGetValue(id, out var kept) || !kept.Viewer.SameObjectAs(viewer)) return null;
-		_kept.TryRemove(id, out _);
+		// Of two reads at once, only the one that removes it gets it.
+		if (!_kept.TryRemove(KeyValuePair.Create(id, kept))) return null;
 		return kept.Expires > time.GetUtcNow() ? kept.Log : null;
 	}
 }

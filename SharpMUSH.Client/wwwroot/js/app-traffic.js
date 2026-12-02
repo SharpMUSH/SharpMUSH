@@ -135,7 +135,16 @@
         return found;
     }
 
+    // A list or object answer (a multiselect) is remembered by each value it holds.
     function remember(item, found) {
+        if (Array.isArray(item)) {
+            item.forEach(function (each) { remember(each, found); });
+            return;
+        }
+        if (item !== null && typeof item === 'object') {
+            Object.keys(item).forEach(function (name) { remember(item[name], found); });
+            return;
+        }
         if (typeof item === 'number' || typeof item === 'boolean') item = String(item);
         if (typeof item !== 'string' || item.length === 0) return;
         if (found.indexOf(item) < 0) found.push(item);

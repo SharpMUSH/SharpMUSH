@@ -92,16 +92,18 @@ export function mount(id, bootstrap, dotnet, environment = window) {
     // are left to the play session, which logs each with what became of it.
     const app = typeof bootstrap.app === 'string' ? bootstrap.app : null;
     const logging = () => app !== null && environment.SharpMUSH?.appTraffic?.isOn(app) === true;
+    // A message the bridge accepts may still not be JSON (a cycle); the log says so rather than stopping the call.
+    const text = value => { try { return JSON.stringify(value); } catch (error) { return `(not shown: ${error.message})`; } };
     const fromFrame = (data, note) => {
         if (logging()) environment.SharpMUSH.appTraffic.log({ app, channel: 'bridge', direction: note ? 'drop' : 'out',
-            title: String(data?.type ?? 'message'), sent: JSON.stringify(data), note, problem: Boolean(note) });
+            title: String(data?.type ?? 'message'), sent: text(data), note, problem: Boolean(note) });
     };
     const send = message => {
         if (message.type !== 'play-event' && logging()) {
             // A refusal comes as the message's own error, or for a command as its result's.
             const error = message.error ?? message.result?.error;
             environment.SharpMUSH.appTraffic.log({ app, channel: 'bridge', direction: 'in', title: message.type,
-                received: JSON.stringify(message), note: error ? `Refused: ${error}` : undefined, problem: Boolean(error) });
+                received: text(message), note: error ? `Refused: ${error}` : undefined, problem: Boolean(error) });
         }
         connection.postMessage(message);
     };

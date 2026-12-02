@@ -68,7 +68,8 @@ public class ApplicationTrafficTests
 
 		using (ApplicationTraffic.Enter(ApplicationTraffic.For("chargen")))
 		{
-			using var response = await http.PostAsync("/http/chargen/roll", new StringContent("""{"strength":3}"""));
+			using var body = new StringContent("""{"strength":3}""");
+			using var response = await http.PostAsync("/http/chargen/roll", body);
 			// The application still reads the whole answer.
 			await Assert.That(await response.Content.ReadAsStringAsync()).IsEqualTo("""{"ok":true}""");
 		}
@@ -121,8 +122,9 @@ public class ApplicationTrafficTests
 		var server = new Server(_ => Json("""{"output":["Done."]}"""));
 		using var http = Client(console, server);
 
+		using var body = new StringContent("""{"command":"+roll"}""");
 		using (ApplicationTraffic.Enter(ApplicationTraffic.For("chargen")))
-			(await http.PostAsync("/api/commands", new StringContent("""{"command":"+roll"}"""))).Dispose();
+			(await http.PostAsync("/api/commands", body)).Dispose();
 
 		var entry = await WrittenAsync(console);
 		await Assert.That(entry.Title).StartsWith("POST /api/commands · 200");

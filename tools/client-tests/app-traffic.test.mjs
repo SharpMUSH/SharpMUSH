@@ -63,6 +63,19 @@ test('while every application is logged, turning one off stops that one only, an
     assert.deepEqual([...traffic.list()], ['*']);
 });
 
+test('a list a private field holds is masked value by value in the trace', () => {
+    const { traffic } = load();
+    const out = recorder();
+    traffic.log({
+        app: 'hall', channel: 'http', direction: 'out', title: 'POST /http/hall/submit · 200 · 3 ms',
+        sent: '{"colours":["rose","violet"]}', privateKeys: ['colours'],
+        trace: ['#8! json_query(%<body>,get,colours) => ["rose","violet"]']
+    }, out);
+
+    const traces = out.lines.filter(line => line.depth === 2).map(line => line.log[0]);
+    assert.equal(traces[0], '#8! json_query(%<body>,get,colours) => ["•••• (private)","•••• (private)"]');
+});
+
 test('a browser that refuses storage logs nothing and does not throw', () => {
     const { traffic } = load({ storageThrows: true });
     traffic.on('chargen');
