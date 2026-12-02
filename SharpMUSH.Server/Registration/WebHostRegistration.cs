@@ -67,6 +67,7 @@ internal static class WebHostRegistration
 
 		services.AddSingleton(PortalBuild.For(environment));
 		services.AddSingleton<IGuestAvailability, GuestAvailability>();
+		services.AddSingleton<HttpRequestTraces>();
 
 		services.AddCors(options =>
 		{
@@ -84,7 +85,7 @@ internal static class WebHostRegistration
 					builder.WithOrigins(allowedOrigins)
 						.AllowAnyMethod()
 						.AllowAnyHeader()
-						.WithExposedHeaders("X-Total-Count", "X-Next-Page", "X-Previous-Page")
+						.WithExposedHeaders("X-Total-Count", "X-Next-Page", "X-Previous-Page", HttpRequestTraces.Header)
 						.AllowCredentials();
 				}
 				else if (environment.IsDevelopment())
@@ -92,7 +93,7 @@ internal static class WebHostRegistration
 					builder.SetIsOriginAllowed(_ => true)
 						.AllowAnyMethod()
 						.AllowAnyHeader()
-						.WithExposedHeaders("X-Total-Count", "X-Next-Page", "X-Previous-Page")
+						.WithExposedHeaders("X-Total-Count", "X-Next-Page", "X-Previous-Page", HttpRequestTraces.Header)
 						.AllowCredentials();
 				}
 				else

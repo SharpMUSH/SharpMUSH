@@ -1,4 +1,5 @@
 using System.Text.Json;
+using SharpMUSH.Client.Services.Applications;
 using SharpMUSH.Library.Models.Portal.Play;
 
 namespace SharpMUSH.Client.Services.Play;
@@ -23,6 +24,7 @@ public sealed class PlaySession : IPlaySession, IAccountSessionEndingHandler, ID
 	private readonly Func<Task> _connect;
 	private readonly Func<bool> _signedIn;
 	private readonly ILogger<PlaySession> _logger;
+	private readonly IAppTrafficConsole? _traffic;
 	private readonly Lock _lock = new();
 	private readonly List<PlaySubscriber> _subscribers = [];
 	private readonly Dictionary<string, PlayPackage> _latest = new(StringComparer.Ordinal);
@@ -34,8 +36,10 @@ public sealed class PlaySession : IPlaySession, IAccountSessionEndingHandler, ID
 	private bool _ended;
 	private bool _signedOut;
 
-	public PlaySession(ITerminalFacade terminal, Func<Task> connect, Func<bool> signedIn, ILogger<PlaySession> logger)
+	public PlaySession(ITerminalFacade terminal, Func<Task> connect, Func<bool> signedIn, ILogger<PlaySession> logger,
+		IAppTrafficConsole? traffic = null)
 	{
+		_traffic = traffic;
 		_terminal = terminal;
 		_connect = connect;
 		_signedIn = signedIn;
@@ -66,7 +70,7 @@ public sealed class PlaySession : IPlaySession, IAccountSessionEndingHandler, ID
 	{
 		var subscriber = new PlaySubscriber(PackagePatterns.Of(subscription.Packages), scope, subscription.AcceptSelfSent,
 			handler, dispatch, owner ?? "a subscriber", _logger);
-		List<PlayEvent> cached = [];
+		List<PlayPackage> cached = [];
 		lock (_lock)
 		{
 			_subscribers.Add(subscriber);
@@ -77,7 +81,12 @@ public sealed class PlaySession : IPlaySession, IAccountSessionEndingHandler, ID
 					.Select(package => package with { Origin = PlayOrigin.Cached }));
 		}
 
-		foreach (var item in cached) subscriber.Post(item);
+		foreach (var item in cached)
+		{
+			subscriber.Post(item);
+			LogPackage(item, [subscriber]);
+		}
+
 		return new Unsubscriber(() =>
 		{
 			lock (_lock) _subscribers.Remove(subscriber);
@@ -221,6 +230,7 @@ public sealed class PlaySession : IPlaySession, IAccountSessionEndingHandler, ID
 
 		foreach (var subscriber in subscribers.Where(subscriber => subscriber.Accepts(package)))
 			subscriber.Post(package);
+		LogPackage(package, subscribers);
 	}
 
 	/// <summary>
@@ -293,6 +303,9 @@ public sealed class PlaySession : IPlaySession, IAccountSessionEndingHandler, ID
 			subscriber.Post(reset);
 			subscriber.Post(changed);
 		}
+
+		LogLifecycle($"reset · {reason}", null, subscribers);
+		LogLifecycle(StateTitle(current), current, subscribers);
 	}
 
 	/// <summary>Recomputes the state and tells every subscriber when it changed.</summary>
@@ -311,7 +324,64 @@ public sealed class PlaySession : IPlaySession, IAccountSessionEndingHandler, ID
 
 		var changed = new PlayStateChanged(current.Generation, previous, current);
 		foreach (var subscriber in subscribers) subscriber.Post(changed);
+		LogLifecycle(StateTitle(current), current, subscribers);
 	}
+
+	/// <summary>
+	/// Writes what became of <paramref name="package"/> to the traffic log of each application that logs its traffic
+	/// and has a subscription it concerns: delivered, or why not.
+	/// </summary>
+	private void LogPackage(PlayPackage package, PlaySubscriber[] subscribers)
+	{
+		if (_traffic is not { } console) return;
+		foreach (var app in subscribers.Where(subscriber => subscriber.Application is not null)
+			.GroupBy(subscriber => subscriber.Application!, StringComparer.Ordinal))
+		{
+			if (!console.IsOn(app.Key)) continue;
+			var checks = app.Select(subscriber => subscriber.Check(package)).ToList();
+			var delivered = checks.Count(check => check == PlayCheck.Delivered);
+			var note = delivered switch
+			{
+				1 => "Delivered to 1 subscription.",
+				> 1 => $"Delivered to {delivered} subscriptions.",
+				_ when checks.Contains(PlayCheck.SelfSent) =>
+					"Not delivered: the player's own softcode sent it, and no subscription accepts packages it sends itself (AcceptSelfSent).",
+				_ when checks.Contains(PlayCheck.NotDeclared) =>
+					"Not delivered: the application does not declare it (Subscribes, or subscribes in a hosted page's ui.json).",
+				_ when checks.Contains(PlayCheck.NotAsked) =>
+					"Not delivered: the application declares it, but none of its subscriptions asks for it.",
+				_ => null
+			};
+			if (note is null) continue;
+			console.Write(new AppTrafficEntry(app.Key, "play", delivered > 0 ? "in" : "drop",
+				$"{package.Package} v{package.Version} · {package.Origin} · {package.Sender}",
+				Received: package.Data.ValueKind == JsonValueKind.Undefined ? null : package.Data.GetRawText(),
+				Note: note, Problem: delivered == 0));
+		}
+	}
+
+	/// <summary>Writes a reset or state change to the traffic log of each application that logs its traffic.</summary>
+	private void LogLifecycle(string title, PlayState? state, PlaySubscriber[] subscribers)
+	{
+		if (_traffic is not { } console) return;
+		foreach (var app in subscribers.Select(subscriber => subscriber.Application).OfType<string>().Distinct(StringComparer.Ordinal))
+		{
+			if (!console.IsOn(app)) continue;
+			console.Write(new AppTrafficEntry(app, "play", "in", title,
+				Received: state is null ? null : new System.Text.Json.Nodes.JsonObject
+				{
+					["connection"] = state.Connection.ToString(),
+					["character"] = state.Character?.ObjId,
+					["name"] = state.Character?.Name,
+					["guest"] = state.Character?.Guest,
+					["room"] = state.Room,
+					["generation"] = state.Generation
+				}.ToJsonString()));
+		}
+	}
+
+	private static string StateTitle(PlayState state) =>
+		$"state · {state.Connection}{(state.Character is { } character ? $" · {character.Name} {character.ObjId}" : string.Empty)}";
 
 	/// <summary>The state as the terminal and the last <c>sharp.play</c> describe it. Called under the lock.</summary>
 	private PlayState Compute(long generation)

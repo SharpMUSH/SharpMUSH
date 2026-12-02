@@ -75,7 +75,8 @@ public static class TerminalServiceCollectionExtensions
 		services.AddSingleton(sp => new PlaySession(sp.GetRequiredService<FocusedPlayTerminal>(),
 			() => ConnectPlayAsync(sp),
 			() => sp.GetRequiredService<AccountAuthService>().Username is not null,
-			sp.GetRequiredService<ILogger<PlaySession>>()));
+			sp.GetRequiredService<ILogger<PlaySession>>(),
+			sp.GetService<SharpMUSH.Client.Services.Applications.IAppTrafficConsole>()));
 
 		services.AddSingleton<CharacterSwitchService>();
 		services.AddSingleton<ClientCharacters>();

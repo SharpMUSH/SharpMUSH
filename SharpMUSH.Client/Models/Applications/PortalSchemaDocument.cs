@@ -137,7 +137,9 @@ public sealed record SchemaElement(
 	// A click on one of the element's values opens the form this route answers, in a dialog.
 	string? Dialog = null,
 	// An input's example value, shown in grey while it is empty.
-	string? Placeholder = null);
+	string? Placeholder = null,
+	// The field's value is masked wherever an application traffic log would show it.
+	bool Private = false);
 
 /// <summary>
 /// What a <c>graph</c> field lets its author build: the step kinds, each with the outcomes leaving it and the

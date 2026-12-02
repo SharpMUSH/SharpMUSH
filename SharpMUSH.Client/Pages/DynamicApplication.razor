@@ -13,13 +13,15 @@
 @inject AccountAuthService AccountAuth
 @inject NavigationManager Nav
 @inject PlaySession Play
+@inject IServiceProvider Services
 
 <PageTitle>@(_app?.DisplayName ?? Loc["NavApplication"]) — <GameName /></PageTitle>
 <PalettePage Kind="@($"app:{Slug}")" />
 
 <AppSectionFrame App="_app">
 <div class="app-page">
-    <PageHeader Kicker="@Loc["NavApplication"]" Title="@(_app?.DisplayName ?? Loc["NavApplication"])" />
+    <PageHeader Kicker="@Loc["NavApplication"]" Title="@(_app?.DisplayName ?? Loc["NavApplication"])"
+                Actions="@(_app is not null && Traffic.IsOn(_app.Slug) ? TrafficActions(_app.Slug) : null)" />
 
     @if (_loading)
     {
@@ -90,12 +92,20 @@
     }
     else
     {
-        <SchemaApplicationHost @key="_generation" Document="_schema" Data="_data" DataUrl="@_dataUrl" />
+        <CascadingValue Name="@SchemaApplicationHost.TrafficApp" Value="_app.Slug" IsFixed="true">
+            <SchemaApplicationHost @key="_generation" Document="_schema" Data="_data" DataUrl="@_dataUrl" />
+        </CascadingValue>
     }
 </div>
 </AppSectionFrame>
 
 @code {
+    /// <summary>Where this browser logs application traffic; nothing is logged where none is registered.</summary>
+    private SharpMUSH.Client.Services.Applications.IAppTrafficConsole Traffic => _traffic ??=
+        Services.GetService<SharpMUSH.Client.Services.Applications.IAppTrafficConsole>() ?? SharpMUSH.Client.Services.Applications.NoAppTraffic.Instance;
+
+    private SharpMUSH.Client.Services.Applications.IAppTrafficConsole? _traffic;
+
     [Parameter] public string Slug { get; set; } = string.Empty;
 
     /// <summary>The sub-path after the slug (<c>/apps/jobs/12</c> → <c>12</c>), filling <c>{path}</c> in the app's routes.</summary>
@@ -128,7 +138,19 @@
     {
         Nav.LocationChanged += OnLocationChanged;
         AccountAuth.ActiveCharacterChanged += CharacterChanged;
+        Traffic.Changed += TrafficChanged;
     }
+
+    private void TrafficChanged() => _ = InvokeAsync(StateHasChanged);
+
+    /// <summary>Shown while this browser writes the application's traffic to its console, with the way to stop it.</summary>
+    private RenderFragment TrafficActions(string slug) => @<text>
+        <span class="app-traffic" title="@Loc["AppTrafficLoggingHint"]">
+            <MudIcon Icon="@Icons.Material.Outlined.BugReport" Class="app-traffic-icon" />
+            @Loc["AppTrafficLogging"]
+        </span>
+        <CapsuleButton Icon="@Icons.Material.Outlined.Stop" OnClick="@(() => Traffic.Set(slug, false))">@Loc["AppTrafficStop"]</CapsuleButton>
+    </text>;
 
     private void CharacterChanged() => _ = InvokeAsync(async () => { await LoadAsync(); StateHasChanged(); });
 
@@ -138,6 +160,7 @@
         EndPlaySession();
         Nav.LocationChanged -= OnLocationChanged;
         AccountAuth.ActiveCharacterChanged -= CharacterChanged;
+        Traffic.Changed -= TrafficChanged;
     }
 
     /// <summary>
@@ -279,8 +302,10 @@
             return;
         }
 
-        var schemaRead = Schema.GetSchemaAsync(schemaUrl);
-        var dataRead = dataUrl is null ? null : Schema.GetDataAsync(dataUrl);
+        var schemaRead = Schema.GetSchemaAsync(schemaUrl, SharpMUSH.Client.Services.Applications.ApplicationTraffic.For(app.Slug));
+        // The data read starts beside the schema read; its log waits for the schema to say which fields are private.
+        var dataRead = dataUrl is null ? null : Schema.GetDataAsync(dataUrl,
+            new SharpMUSH.Client.Services.Applications.ApplicationTraffic(app.Slug, PrivateKeysAsync(schemaRead)));
         var schemaResult = await schemaRead;
         var schema = schemaResult is PortalSchemaDocument document ? document : null;
         var failure = schemaResult is ApiFailure refused ? refused : null;
@@ -290,6 +315,9 @@
         (_schema, _data, _loadedFrom, _dataUrl) = (schema, data, $"{schemaUrl}\n{dataUrl}", dataUrl);
         (_schemaRequested, _schemaFailure) = (schemaUrl, failure);
     }
+
+    private static async Task<IReadOnlyCollection<string>> PrivateKeysAsync(Task<ApiResult<PortalSchemaDocument>> schemaRead)
+        => SharpMUSH.Client.Services.Applications.SchemaPrivateFields.Of(await schemaRead is PortalSchemaDocument document ? document : null);
 
     /// <summary>
     /// The acting character's objid, or null when this viewer has none (anonymous, an account that

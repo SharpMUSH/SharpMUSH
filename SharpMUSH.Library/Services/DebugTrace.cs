@@ -53,6 +53,20 @@ public sealed class DebugTrace(AnySharpObject watcher, bool verbose, bool puppet
 	/// </summary>
 	public long? Handle { get; } = handle;
 
+	/// <summary>
+	/// Where the trace keeps what it shows instead of telling the watcher, or null to tell them. An HTTP request a
+	/// portal application makes is traced this way, and the log goes back with its response.
+	/// </summary>
+	public DebugTraceLog? Log { get; init; }
+
+	/// <summary>Shows <paramref name="line"/>, which <paramref name="executor"/>'s work produced: into <see cref="Log"/>, or to the watcher.</summary>
+	public ValueTask ShowAsync(INotifyService notify, MString line, AnySharpObject executor)
+	{
+		if (Log is not { } log) return notify.Notify(Watcher, line, executor);
+		log.Add(line);
+		return ValueTask.CompletedTask;
+	}
+
 	/// <summary>Completes when the last queue entry carrying the trace is gone, or the trace is stopped, with why it ended.</summary>
 	public Task<DebugTraceEnd> Completion => _done.Task;
 
@@ -110,6 +124,12 @@ public sealed class DebugTrace(AnySharpObject watcher, bool verbose, bool puppet
 
 	/// <summary>Whether <paramref name="obj"/> is the watcher.</summary>
 	public bool IsWatcher(AnySharpObject obj) => obj.Object().DBRef.Number == Watcher.Object().DBRef.Number;
+
+	/// <summary>
+	/// Whether a line told to <paramref name="obj"/> already reaches the trace: <paramref name="obj"/> is the watcher and
+	/// the trace tells the watcher rather than keeping a <see cref="Log"/>.
+	/// </summary>
+	public bool HeardThrough(AnySharpObject obj) => Log is null && IsWatcher(obj);
 
 	private sealed class Restore(DebugTrace? previous) : IDisposable
 	{

@@ -125,4 +125,53 @@ public class DbgCommandTests
 		await Assert.That(WebAppFactoryArg.Notifications.Localized(nameof(ErrorMessages.Notifications.DebugTraceNoneRunning))
 			.Any(call => call.Recipient is { } who && who.Equals(player.DbRef))).IsTrue();
 	}
+
+	[Test]
+	public async Task ATraceWithALogKeepsWhatItShowsInsteadOfTellingTheWatcher()
+	{
+		var name = TestIsolationHelpers.GenerateUniqueName("DbgLog");
+		var verb = TestIsolationHelpers.GenerateUniqueName("dbglog").ToLowerInvariant();
+		var player = await PlayerWithObjectAsync("DbgLog", name, $"${verb}:@pemit %#=[add(1,7500)]");
+		var watcher = await Mediator.Send(new SharpMUSH.Library.Queries.Database.GetObjectNodeQuery(player.DbRef));
+		var log = new SharpMUSH.Library.Services.DebugTraceLog();
+		var trace = new SharpMUSH.Library.Services.DebugTrace(
+			watcher.Expect<SharpMUSH.Library.DiscriminatedUnions.AnySharpObject>(), verbose: true, puppet: false)
+		{ Log = log };
+
+		using (SharpMUSH.Library.Services.DebugTrace.Begin(trace))
+		{
+			await Run(player, verb);
+		}
+
+		await Assert.That(() => log.Lines.Any(line => Regex.IsMatch(line, @"\[add\(1,7500\)\] => 7501$")))
+			.WaitsFor(kept => kept.IsTrue(), timeout: TimeSpan.FromSeconds(10), pollingInterval: TimeSpan.FromMilliseconds(20));
+		await Assert.That(log.Lines.Any(line => Regex.IsMatch(line, @"\] @pemit %#=\[add\(1,7500\)\]$"))).IsTrue();
+		await ExpectHeard(player.DbRef, "^7501$");
+		await Assert.That(Heard(player.DbRef, @"add\(1,7500\)")).IsEmpty();
+	}
+
+	[Test]
+	public async Task ATraceWithALogKeepsTheLinesOfAnObjectWhoseDebugTheWatcherHearsAnyway()
+	{
+		var name = TestIsolationHelpers.GenerateUniqueName("DbgLogOwn");
+		var verb = TestIsolationHelpers.GenerateUniqueName("dbglogown").ToLowerInvariant();
+		var player = await PlayerWithObjectAsync("DbgLogOwn", name, $"${verb}:@pemit %#=[add(1,7600)]");
+		await Run(player, $"@set {name}=DEBUG");
+		await Run(player, $"@set {name}=VERBOSE");
+		var watcher = await Mediator.Send(new SharpMUSH.Library.Queries.Database.GetObjectNodeQuery(player.DbRef));
+		var log = new SharpMUSH.Library.Services.DebugTraceLog();
+		var trace = new SharpMUSH.Library.Services.DebugTrace(
+			watcher.Expect<SharpMUSH.Library.DiscriminatedUnions.AnySharpObject>(), verbose: true, puppet: false)
+		{ Log = log };
+
+		using (SharpMUSH.Library.Services.DebugTrace.Begin(trace))
+		{
+			await Run(player, verb);
+		}
+
+		await Assert.That(() => log.Lines.Any(line => Regex.IsMatch(line, @"\[add\(1,7600\)\] => 7601$")))
+			.WaitsFor(kept => kept.IsTrue(), timeout: TimeSpan.FromSeconds(10), pollingInterval: TimeSpan.FromMilliseconds(20));
+		await Assert.That(log.Lines.Any(line => Regex.IsMatch(line, @"\] @pemit %#=\[add\(1,7600\)\]$"))).IsTrue();
+		await ExpectHeard(player.DbRef, @"\[add\(1,7600\)\] => 7601$");
+	}
 }

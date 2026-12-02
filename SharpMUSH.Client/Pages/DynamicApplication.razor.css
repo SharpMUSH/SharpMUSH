@@ -82,3 +82,17 @@
         padding: var(--space-5) var(--cpad-mobile);
     }
 }
+
+/* Shown while this browser logs the application's traffic to its console. */
+.app-traffic {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+    color: var(--text-dim);
+}
+
+::deep .app-traffic-icon {
+    font-size: var(--text-lg);
+    color: var(--accent);
+}

@@ -95,6 +95,9 @@
     /// <summary>The data payload tables, timelines, images and keyvalues read from.</summary>
     [Parameter] public SchemaData? Data { get; set; }
 
+    /// <summary>The application whose traffic a click's request is, for the traffic log.</summary>
+    [CascadingParameter(Name = SchemaApplicationHost.TrafficApp)] public string? App { get; set; }
+
     /// <summary>The document's actions; a button or timeline action naming one it lacks is disabled.</summary>
     [Parameter] public IReadOnlyDictionary<string, SchemaAction>? Actions { get; set; }
 
@@ -137,12 +140,14 @@
             if (Element.Dialog is { Length: > 0 } dialog)
             {
                 var shown = await DialogService.ShowAsync<SchemaDialog>(datum.GetValueOrDefault("label") ?? Element.Label ?? string.Empty,
-                    new DialogParameters<SchemaDialog> { { x => x.Url, SchemaClick.DialogUrl(dialog, datum.GetValueOrDefault("key"))! } },
+                    new DialogParameters<SchemaDialog> { { x => x.Url, SchemaClick.DialogUrl(dialog, datum.GetValueOrDefault("key"))! }, { x => x.App, App } },
                     new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Small });
                 if (await shown.Result is not { Canceled: false }) return;
             }
             else
             {
+                using var attributed = SharpMUSH.Client.Services.Applications.ApplicationTraffic.Enter(
+                    App is { Length: > 0 } app ? SharpMUSH.Client.Services.Applications.ApplicationTraffic.For(app) : null);
                 _output = await Services.GetRequiredService<GameCommandService>().RunAsync(SchemaClick.Fill(Element.Command!, datum)!) switch
                 {
                     PortalCommandResponse response => response.Output,
