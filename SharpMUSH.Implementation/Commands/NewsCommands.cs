@@ -12,7 +12,7 @@ namespace SharpMUSH.Implementation.Commands;
 
 public partial class Commands
 {
-	[SharpCommand(Name = "NEWS", Switches = ["SEARCH"], Behavior = CB.Default, MinArgs = 0, MaxArgs = 1, ParameterNames = ["topic"])]
+	[SharpCommand(Name = "NEWS", Switches = ["BRIEF", "QUERY", "SEARCH"], Behavior = CB.Default, MinArgs = 0, MaxArgs = 1, ParameterNames = ["topic"])]
 	public async ValueTask<Option<CallState>> News(IMUSHCodeParser parser, SharpCommandAttribute _2)
 	{
 		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
@@ -23,6 +23,12 @@ public partial class Commands
 		{
 			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.NewsSystemNotInitialized), executor);
 			return new CallState(ErrorMessages.Returns.NewsSystemNotInitialized);
+		}
+
+		if (switches.Contains("QUERY"))
+		{
+			await HelpQueryAsync(executor, HelpCorpora.News, args.Count == 0 ? string.Empty : args["0"].Message.ToPlainText(), switches.Contains("BRIEF"));
+			return CallState.Empty;
 		}
 
 		if (args.Count == 0)
@@ -88,7 +94,7 @@ public partial class Commands
 		return CallState.Empty;
 	}
 
-	[SharpCommand(Name = "AHELP", Switches = ["SEARCH"], Behavior = CB.Default, MinArgs = 0, MaxArgs = 1, ParameterNames = ["topic"])]
+	[SharpCommand(Name = "AHELP", Switches = ["BRIEF", "QUERY", "SEARCH"], Behavior = CB.Default, MinArgs = 0, MaxArgs = 1, ParameterNames = ["topic"])]
 	public async ValueTask<Option<CallState>> Ahelp(IMUSHCodeParser parser, SharpCommandAttribute _2)
 	{
 		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
@@ -105,6 +111,12 @@ public partial class Commands
 		{
 			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.AhelpSystemNotInitialized), executor);
 			return new CallState(ErrorMessages.Returns.AhelpSystemNotInitialized);
+		}
+
+		if (switches.Contains("QUERY"))
+		{
+			await HelpQueryAsync(executor, HelpCorpora.Admin, args.Count == 0 ? string.Empty : args["0"].Message.ToPlainText(), switches.Contains("BRIEF"));
+			return CallState.Empty;
 		}
 
 		if (args.Count == 0)
@@ -171,7 +183,7 @@ public partial class Commands
 	}
 
 	// ANEWS is an alias for AHELP in PennMUSH
-	[SharpCommand(Name = "ANEWS", Switches = ["SEARCH"], Behavior = CB.Default, MinArgs = 0, MaxArgs = 1, ParameterNames = ["topic"])]
+	[SharpCommand(Name = "ANEWS", Switches = ["BRIEF", "QUERY", "SEARCH"], Behavior = CB.Default, MinArgs = 0, MaxArgs = 1, ParameterNames = ["topic"])]
 	public async ValueTask<Option<CallState>> Anews(IMUSHCodeParser parser, SharpCommandAttribute attr)
 	{
 		return await Ahelp(parser, attr);

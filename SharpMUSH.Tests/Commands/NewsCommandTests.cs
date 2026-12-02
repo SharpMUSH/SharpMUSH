@@ -41,6 +41,17 @@ public class NewsCommandTests
 	}
 
 	[Test]
+	public async ValueTask NewsQueryBriefListsTheMatchingNames()
+	{
+		var testPlayer = await TestIsolationHelpers.CreateTestPlayerWithHandleAsync(
+			WebAppFactoryArg.Services, Mediator, ConnectionService, "NewsQuery");
+		await Parser.CommandParse(testPlayer.Handle, ConnectionService, MarkupText.Plain("news/query/brief \"staff will post\""));
+
+		await Assert.That(NotifyService.Recorded().Count(testPlayer.DbRef, msg =>
+				TestHelpers.MessageEquals(msg, "Matches: Welcome"), sender: testPlayer.DbRef, type: INotifyService.NotificationType.Announce)).IsEqualTo(1);
+	}
+
+	[Test]
 	public async ValueTask NewsWithWildcardWorks()
 	{
 		var executor = WebAppFactoryArg.ExecutorDBRef;
@@ -91,6 +102,28 @@ public class AhelpCommandTests
 
 		await Assert.That(NotifyService.Recorded().Count(executor, msg =>
 				TestHelpers.MessagePlainTextContains(msg, "A game's own staff topic."), sender: executor, type: INotifyService.NotificationType.Announce)).IsEqualTo(1);
+	}
+
+	[Test]
+	public async ValueTask AhelpQueryShowsTheMatchWithASnippet()
+	{
+		var executor = WebAppFactoryArg.ExecutorDBRef;
+		await Parser.CommandParse(1, ConnectionService, MarkupText.Plain("ahelp/query \"own staff topic\""));
+
+		await Assert.That(NotifyService.Recorded().Count(executor, msg =>
+				TestHelpers.MessagePlainTextContains(msg, "Staff procedures: ...A game's own staff topic. SharpMUSH ships none in..."),
+				sender: executor, type: INotifyService.NotificationType.Announce)).IsEqualTo(1);
+	}
+
+	[Test]
+	public async ValueTask AhelpQueryIsForWizardsOnly()
+	{
+		var testPlayer = await TestIsolationHelpers.CreateTestPlayerWithHandleAsync(
+			WebAppFactoryArg.Services, WebAppFactoryArg.Services.GetRequiredService<IMediator>(), ConnectionService, "AhelpQueryMortal");
+		await Parser.CommandParse(testPlayer.Handle, ConnectionService, MarkupText.Plain("ahelp/query/brief \"own staff topic\""));
+
+		await Assert.That(NotifyService.Recorded().Count(testPlayer.DbRef, msg =>
+				TestHelpers.MessagePlainTextContains(msg, "Staff procedures"), sender: testPlayer.DbRef, type: INotifyService.NotificationType.Announce)).IsEqualTo(0);
 	}
 
 	[Test]
