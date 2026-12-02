@@ -60,8 +60,8 @@ internal sealed class EvaluationDiagnostics(EvaluationServices services)
 		var ownOutput = flag == "DEBUG"
 			? DebugOverride(parser.CurrentState.Flags) ?? await executor.HasFlag("DEBUG")
 			: await executor.HasFlag(flag);
-		// The watcher of a dbg trace hears the line once, even when they own the object as well.
-		if (trace is not null && !(ownOutput && trace.IsWatcher(owner)))
+		// The watcher of a dbg trace hears the line once, even when they own the object as well; a kept log still gets it.
+		if (trace is not null && !(ownOutput && trace.HeardThrough(owner)))
 			await trace.ShowAsync(services.NotifyService, message, executor);
 		if (!ownOutput)
 			return;
@@ -150,7 +150,7 @@ internal sealed class EvaluationDiagnostics(EvaluationServices services)
 
 		var line = DebugTraceText.Returned(parser, executorObj.Object().DBRef.Number, string.Empty, rawText, evaluatedText);
 		var owner = await executorObj.Object().Owner.WithCancellation(ExecutionBudget.CurrentToken);
-		if (trace is not null && !(ownDebug && trace.IsWatcher(owner)))
+		if (trace is not null && !(ownDebug && trace.HeardThrough(owner)))
 		{
 			await trace.ShowAsync(notifyService, line, executorObj);
 		}

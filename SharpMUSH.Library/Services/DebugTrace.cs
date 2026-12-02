@@ -125,6 +125,12 @@ public sealed class DebugTrace(AnySharpObject watcher, bool verbose, bool puppet
 	/// <summary>Whether <paramref name="obj"/> is the watcher.</summary>
 	public bool IsWatcher(AnySharpObject obj) => obj.Object().DBRef.Number == Watcher.Object().DBRef.Number;
 
+	/// <summary>
+	/// Whether a line told to <paramref name="obj"/> already reaches the trace: <paramref name="obj"/> is the watcher and
+	/// the trace tells the watcher rather than keeping a <see cref="Log"/>.
+	/// </summary>
+	public bool HeardThrough(AnySharpObject obj) => Log is null && IsWatcher(obj);
+
 	private sealed class Restore(DebugTrace? previous) : IDisposable
 	{
 		public void Dispose() => Ambient.Value = previous;

@@ -51,6 +51,18 @@ test('on() with no name logs every application, and off() with no name stops the
     assert.equal(items.size, 0);
 });
 
+test('while every application is logged, turning one off stops that one only, and turning it on again resumes it', () => {
+    const { traffic } = load();
+    traffic.on();
+    traffic.off('hall');
+    assert.equal(traffic.isOn('hall'), false);
+    assert.equal(traffic.isOn('jobs'), true);
+    assert.deepEqual([...traffic.list()], ['*', '-hall']);
+    traffic.on('hall');
+    assert.equal(traffic.isOn('hall'), true);
+    assert.deepEqual([...traffic.list()], ['*']);
+});
+
 test('a browser that refuses storage logs nothing and does not throw', () => {
     const { traffic } = load({ storageThrows: true });
     traffic.on('chargen');

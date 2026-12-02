@@ -5,7 +5,7 @@
 //   SharpMUSH.appTraffic.on('chargen')   log the chargen application in this browser
 //   SharpMUSH.appTraffic.on()            log every application
 //   SharpMUSH.appTraffic.off('chargen')  stop; off() stops them all
-//   SharpMUSH.appTraffic.list()          what is logged
+//   SharpMUSH.appTraffic.list()          what is logged ('*' every application, '-chargen' all but chargen)
 //
 // log() masks the values of the fields an application marks private before anything is shown, in what was sent and
 // received and wherever the softcode trace repeats one of them.
@@ -57,22 +57,35 @@
         return typeof slug === 'string' && slug.trim().length > 0 ? slug.trim().toLowerCase() : ALL;
     }
 
+    // Stored as slugs, ALL for every application, and '-slug' for one left out while ALL is on.
     function isOn(slug) {
         var slugs = read();
-        return slugs.indexOf(ALL) >= 0 || slugs.indexOf(normal(slug)) >= 0;
+        var name = normal(slug);
+        if (slugs.indexOf('-' + name) >= 0) return false;
+        return slugs.indexOf(ALL) >= 0 || slugs.indexOf(name) >= 0;
     }
 
     function on(slug) {
         var name = normal(slug);
-        var slugs = read().filter(function (s) { return s !== name; });
-        slugs.push(name);
+        if (name === ALL) {
+            write([ALL]);
+            return list();
+        }
+        var slugs = read().filter(function (s) { return s !== name && s !== '-' + name; });
+        if (slugs.indexOf(ALL) < 0) slugs.push(name);
         write(slugs);
         return list();
     }
 
     function off(slug) {
         var name = normal(slug);
-        write(name === ALL ? [] : read().filter(function (s) { return s !== name; }));
+        if (name === ALL) {
+            write([]);
+            return list();
+        }
+        var slugs = read().filter(function (s) { return s !== name && s !== '-' + name; });
+        if (slugs.indexOf(ALL) >= 0) slugs.push('-' + name);
+        write(slugs);
         return list();
     }
 
