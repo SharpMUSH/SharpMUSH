@@ -1,9 +1,11 @@
 using System.Net;
+using System.Text.Json;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor.Services;
 using NSubstitute;
 using SharpMUSH.Client.Services;
+using SharpMUSH.Library.API;
 using SharpMUSH.Tests.BUnit.Resources;
 
 namespace SharpMUSH.Tests.BUnit.Components.Mail;
@@ -53,6 +55,18 @@ public sealed class MailApiFake : HttpMessageHandler
 	/// only once this completes: a read still in flight across a character switch.
 	/// </summary>
 	public TaskCompletionSource? HoldReads { get; set; }
+
+	/// <summary>The account's Notices preference: whether new-mail pop-ups close by themselves.</summary>
+	public bool MailFades { get; set; } = true;
+
+	/// <summary>Whether the Notices preference can be read; false answers it 404.</summary>
+	public bool NoticesReadable { get; set; } = true;
+
+	/// <summary>When set, the Notices preference is answered only once this completes.</summary>
+	public TaskCompletionSource? HoldNotices { get; set; }
+
+	/// <summary>Completes when the Notices preference is asked for.</summary>
+	public TaskCompletionSource NoticesAsked { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
 	/// <summary>When set, a folder list is answered only once this completes.</summary>
 	public TaskCompletionSource? HoldLists { get; set; }
@@ -121,6 +135,12 @@ public sealed class MailApiFake : HttpMessageHandler
 		var (response, isRead) = Answer(request);
 		if (isRead && HoldReads is { } hold) await hold.Task;
 		if (request.RequestUri!.AbsolutePath == "/api/mail" && request.Method == HttpMethod.Get && HoldLists is { } lists) await lists.Task;
+		if (request.RequestUri.AbsolutePath == "/api/preferences/portal.notices" && HoldNotices is { } notices)
+		{
+			NoticesAsked.TrySetResult();
+			await notices.Task;
+		}
+
 		return response;
 	}
 
@@ -133,6 +153,9 @@ public sealed class MailApiFake : HttpMessageHandler
 
 		if (request.Method == HttpMethod.Get && path is "api/mail/folders" or "api/mail") ListRequests++;
 		if (request.Method == HttpMethod.Get && path == "api/mail/folders") return (Json(_folders), false);
+		if (request.Method == HttpMethod.Get && path == "api/preferences/portal.notices" && NoticesReadable)
+			return (Json(new PreferenceGroupResponse("portal.notices", "portal", "account", "Notices", string.Empty,
+				new Dictionary<string, JsonElement> { ["mail_fades"] = JsonSerializer.SerializeToElement(MailFades) }, [], null)), false);
 		if (request.Method == HttpMethod.Get && path == "api/mail") return (Json(query.Contains("folder=SENT") ? _sent : _inbox), false);
 		if (request.Method == HttpMethod.Get && path == "api/mail/sent") return (Json(_sentMail), false);
 		if (request.Method == HttpMethod.Get && path.StartsWith("api/mail/sent/", StringComparison.Ordinal)

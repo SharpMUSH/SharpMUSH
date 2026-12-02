@@ -11,6 +11,7 @@ Two version numbers matter:
 
 ### Added
 
+- New-mail pop-ups in the portal close by themselves after 10 seconds, held open while the pointer rests on one. A player who wants them to stay turns off Game preferences, Notices, "New mail pop-ups close by themselves" (`portal.notices`). The unread count on the Mail icon stays (#3004).
 - Play's terminal settings have Show input examples, on unless turned off. Off, the empty main input box shows no example commands and a channel's or conversation's box no "Message …" hint; the boxes keep their labels for screen readers. Kept on the account (Game preferences › Play), or in the browser for a guest.
 
 ### Changed

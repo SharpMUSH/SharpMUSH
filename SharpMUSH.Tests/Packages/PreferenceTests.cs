@@ -361,6 +361,22 @@ public class PreferenceTests : ServerTestBase
 	}
 
 	[Test]
+	public async Task NoticesAreAnAccountGroup_MailPopUpsFadeUntilTurnedOff()
+	{
+		const string notices = "portal.notices";
+		var get = Body<PreferenceGroupResponse>(await (await Controller(null)).Get(notices, CancellationToken.None));
+		await Assert.That(get.Scope).IsEqualTo("account");
+		await Assert.That(get.Values![NoticePreferences.MailFades].GetBoolean()).IsTrue()
+			.Because("a new-mail pop-up closes by itself until the player turns this off");
+
+		var put = await (await Controller(null)).Put(notices, new PreferenceUpdateRequest(Values("""{"mail_fades": false}""")), CancellationToken.None);
+
+		await Assert.That(Body<PreferenceGroupResponse>(put).Values![NoticePreferences.MailFades].GetBoolean()).IsFalse();
+		await Assert.That(await EvalAs(_second.DbRef, "default(account(%#)/PREF`PORTAL`NOTICES`MAIL_FADES, 1)")).IsEqualTo("0")
+			.Because("the help's example");
+	}
+
+	[Test]
 	public async Task PlaysSettingsAreAnAccountGroupEveryCharacterShares()
 	{
 		const string play = "portal.play";

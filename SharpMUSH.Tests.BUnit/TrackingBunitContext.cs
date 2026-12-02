@@ -46,7 +46,9 @@ public abstract class TrackingBunitContext : BunitContext
 	/// </para>
 	/// <para>
 	/// The Mail button's unread count and the new-mail notice read <see cref="MailWatch"/>, over the
-	/// <see cref="MailService"/> and terminal a test registers (an empty inbox and no terminal when none).
+	/// <see cref="MailService"/> and terminal a test registers (an empty inbox and no terminal when none). The notice
+	/// reads the Notices preference through the <see cref="PreferencesService"/> a test registers; without one, over the
+	/// server the test fakes, or none.
 	/// </para>
 	/// <para>
 	/// A component that runs a game command, such as a scene's room link, uses the <see cref="GameCommandService"/> a
@@ -90,6 +92,7 @@ public abstract class TrackingBunitContext : BunitContext
 			sp.GetRequiredService<IStringLocalizer<SharedResource>>()));
 		Services.TryAddSingleton(sp => new MailService(sp.GetService<IHttpClientFactory>() ?? NoServer(),
 			sp.GetRequiredService<IAccountAuthState>()));
+		Services.TryAddSingleton(sp => new PreferencesService(sp.GetService<IHttpClientFactory>() ?? NoServer()));
 		Services.TryAddSingleton(sp => new MailWatch(sp.GetRequiredService<MailService>(),
 			sp.GetService<ITerminalService>() ?? Substitute.For<ITerminalService>(), sp.GetRequiredService<IAccountAuthState>()));
 	}
