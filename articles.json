@@ -7755,6 +7755,12 @@
         "lookup": "preferences play",
         "heading": "Play\u0027s settings",
         "aliases": []
+      },
+      {
+        "id": "notices",
+        "lookup": "preferences notices",
+        "heading": "Pop-up notices",
+        "aliases": []
       }
     ],
     "file": "preferences.md"

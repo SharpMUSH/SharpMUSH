@@ -8,7 +8,8 @@
     {"id": "storage", "heading": "Where a preference is kept", "lookup": "preferences storage"},
     {"id": "softcode", "heading": "Preferences in softcode", "lookup": "preferences softcode"},
     {"id": "json", "heading": "JSON preferences and their version", "lookup": "preferences json"},
-    {"id": "play", "heading": "Play's settings", "lookup": "preferences play"}
+    {"id": "play", "heading": "Play's settings", "lookup": "preferences play"},
+    {"id": "notices", "heading": "Pop-up notices", "lookup": "preferences notices"}
   ]
 }
 -->
@@ -21,7 +22,8 @@ Players change them on the portal's Game preferences page, which lists each grou
 - [preferences storage]: account and character groups, and the attributes that hold them
 - [preferences softcode]: reading and writing a preference in softcode
 - [preferences json]: a JSON value and the version of its shape
-- [preferences play]: the portal's own group, `portal.play`
+- [preferences play]: the portal's Play group, `portal.play`
+- [preferences notices]: the portal's pop-up notices, `portal.notices`
 
 ## Where a preference is kept
 
@@ -78,7 +80,7 @@ Output: "2" for a value saved while the key was at version 2.
 
 ## Play's settings
 
-The portal declares one group of its own, `portal.play`, kept on the account. It holds the Play page settings that follow the player from computer to computer: echo (`echo`), keeping pages and channel lines out of the main output (`hide_pages`, `hide_channels`), the examples in the empty input boxes (`input_examples`), the channel groups (`commgroups`), and the input shortcuts' keys, channel leads and escape character (`shortcuts`, `channel_leads`, `escape`). The JSON lists are stored with their version. Changing one on Play changes it for every computer and every character on the account. A tab open elsewhere shows the change when it comes back into view. Settings that only suit one screen, such as the width and the input box's height, stay in that browser.
+The portal's group `portal.play` is kept on the account. It holds the Play page settings that follow the player from computer to computer: echo (`echo`), keeping pages and channel lines out of the main output (`hide_pages`, `hide_channels`), the examples in the empty input boxes (`input_examples`), the channel groups (`commgroups`), and the input shortcuts' keys, channel leads and escape character (`shortcuts`, `channel_leads`, `escape`). The JSON lists are stored with their version. Changing one on Play changes it for every computer and every character on the account. A tab open elsewhere shows the change when it comes back into view. Settings that only suit one screen, such as the width and the input box's height, stay in that browser.
 
 No package may use the id `portal`.
 
@@ -87,6 +89,16 @@ Example:
 > think default(account(%#)/PREF`PORTAL`PLAY`HIDE_PAGES, 0)
 ```
 Output: "1" once the player has turned on Hide pages in Play.
+
+## Pop-up notices
+
+The portal's group `portal.notices` is kept on the account. Its one key, `mail_fades`, decides what a new-mail pop-up does: on (the default), it closes by itself after 10 seconds, and stays open while the pointer rests on it; off, it stays until the player closes it or clicks Read. The unread count on the Mail icon stays either way. Players change it on Game preferences, under Notices.
+
+Example:
+```sharp
+> think default(account(%#)/PREF`PORTAL`NOTICES`MAIL_FADES, 1)
+```
+Output: "0" once the player has turned off New mail pop-ups close by themselves.
 
 ::: seealso
 - [accounts attributes]
