@@ -9,6 +9,10 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+[Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.4...HEAD
+
+## [1.1.4] - 2026-12-02
+
 ### Added
 
 - An application's traffic can be logged to the browser's developer console, one browser at a time. Admin › Applications › Debugging › "Log traffic in this browser" turns it on for an application (or `SharpMUSH.appTraffic.on('slug')` in the console, for anyone); the application's page says it is on and offers Stop logging. Each HTTP request is shown with what was sent, what came back and how long it took, and a request to a softcode route also carries its softcode trace (`dbg/verbose` lines for the objects the character controls). Play packages are shown with whether the application received them, and if not, why. A hosted page's bridge messages are shown, with refusals explained. A schema field marked `"private": true` has its value masked, in the trace too.
@@ -28,7 +32,7 @@ Two version numbers matter:
 - `help/query <query>` and `help/query/brief <query>` search the help text by words and phrases, as PennMUSH's do, and `news/query` and `ahelp/query` (`anews/query`) search their own files the same way. The query syntax is PennMUSH's (SQLite FTS5): words and quoted phrases, a `*` prefix, `AND`, `OR`, `NOT`, parentheses and `NEAR()`. Without `/brief` each match is listed with a few words of its text around the matches, underlined. See `help query`.
 - A schema application in Play's sidebar, or in its tab of the phone Room sheet, shows its title once. Its section headings keep their usual padding inside the sidebar card.
 
-[Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.3...HEAD
+[1.1.4]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.3...v1.1.4
 
 ## [1.1.3] - 2026-12-01
 
