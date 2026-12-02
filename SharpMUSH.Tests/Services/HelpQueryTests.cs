@@ -48,6 +48,7 @@ public class HelpQueryTests
 	[Arguments("(cosine OR tangent) NOT radians", new[] { "cos()" })]
 	[Arguments("angle OR player NOT wizard", new[] { "cos()", "tan()" })]
 	[Arguments("player or", new[] { "@attribute" })]
+	[Arguments("cos* + \"of an angle\"", new[] { "cos()" })]
 	[Arguments("angle NOT cosine radians", new[] { "cos()", "tan()" })]
 	[Arguments("angle NOT cosine AND radians", new[] { "tan()" })]
 	[Arguments("cosine OR angle radians", new[] { "cos()", "tan()" })]
@@ -61,6 +62,8 @@ public class HelpQueryTests
 	[Arguments("NEAR(player wizard, 20)", new[] { "@attribute", "far apart" })]
 	[Arguments("NEAR(wizard player, 15)", new[] { "@attribute", "far apart" })]
 	[Arguments("NEAR(player wizard, 14)", new[] { "@attribute" })]
+	[Arguments("NEAR(\"defines a standard attribute\" \"a standard\" player, 1)", new string[0])]
+	[Arguments("NEAR(\"defines a standard attribute\" \"a standard\" player, 2)", new[] { "@attribute" })]
 	public async Task NearCountsTheWordsBetween(string query, string[] expected)
 	{
 		await Assert.That(await TopicsFor(query)).IsEquivalentTo(expected);
@@ -74,6 +77,8 @@ public class HelpQueryTests
 	[Arguments("NEAR(player wizard, many)")]
 	[Arguments("OR")]
 	[Arguments("player OR")]
+	[Arguments("NEAR(cosine tangent +)")]
+	[Arguments("cosine +")]
 	public async Task RefusesWhatFts5CannotRead(string query)
 	{
 		await Assert.That(HelpQuery.Parse(query) is HelpQuery).IsFalse();

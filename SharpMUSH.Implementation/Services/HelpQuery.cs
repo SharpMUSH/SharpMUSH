@@ -114,11 +114,10 @@ public sealed class HelpQuery
 
 	private static bool PhraseAt(Phrase phrase, Document document, int start)
 	{
-		var last = phrase.Words.Length - 1;
-		for (var i = 0; i <= last; i++)
+		for (var i = 0; i < phrase.Words.Length; i++)
 		{
 			var word = document.Words[start + i].Term;
-			var matched = i == last && phrase.Prefix
+			var matched = phrase.Prefixes[i]
 				? word.StartsWith(phrase.Words[i], StringComparison.Ordinal)
 				: word == phrase.Words[i];
 			if (!matched) return false;
@@ -128,29 +127,17 @@ public sealed class HelpQuery
 
 	/// <summary>
 	/// Whether some instance of each phrase can be picked so that at most <see cref="Near.Distance"/> words lie
-	/// between the end of the first and the start of the last. Taking each instance in turn as the first, the
-	/// closest pick for every other phrase is its first instance that starts no earlier.
+	/// between the end of every picked instance and the start of the last one, as FTS5 counts it. The last start is
+	/// always some instance's start, so each is tried in turn as that bound.
 	/// </summary>
 	private static bool EvaluateNear(Near near, Document document, List<Span> hits)
 	{
 		var instances = near.Phrases.Select(phrase => Instances(phrase, document)).ToList();
 		if (instances.Any(found => found.Count == 0)) return false;
 
-		foreach (var first in instances.SelectMany(found => found))
+		foreach (var lastStart in instances.SelectMany(found => found).Select(span => span.Start).Distinct())
 		{
-			var lastStart = first.Start;
-			var fits = true;
-			foreach (var found in instances)
-			{
-				var next = found.FirstOrDefault(span => span.Start >= first.Start, new Span(-1, 0));
-				if (next.Start < 0)
-				{
-					fits = false;
-					break;
-				}
-				lastStart = Math.Max(lastStart, next.Start);
-			}
-			if (fits && lastStart - first.End <= near.Distance)
+			if (instances.All(found => found.Any(span => span.Start <= lastStart && lastStart - span.End <= near.Distance)))
 			{
 				hits.AddRange(instances.SelectMany(found => found));
 				return true;
@@ -300,7 +287,8 @@ public sealed class HelpQuery
 
 	private abstract record Node;
 
-	private sealed record Phrase(string[] Words, bool Prefix) : Node;
+	/// <param name="Prefixes">For each word, whether it matches as a prefix.</param>
+	private sealed record Phrase(string[] Words, bool[] Prefixes) : Node;
 
 	private sealed record Near(IReadOnlyList<Phrase> Phrases, int Distance) : Node;
 
@@ -372,6 +360,7 @@ public sealed class HelpQuery
 		private readonly List<Token> _tokens = lexed is List<Token> tokens ? tokens : [];
 		private readonly Error<string>? _lexError = lexed is Error<string> error ? error : null;
 		private int _position;
+		private bool _malformed;
 
 		private Token? Peek(int ahead = 0) => _position + ahead < _tokens.Count ? _tokens[_position + ahead] : null;
 
@@ -386,6 +375,7 @@ public sealed class HelpQuery
 
 			return ParseOr() switch
 			{
+				Node when _malformed => new Error<string>("syntax error"),
 				Node root when Peek() is null => root,
 				Node => new Error<string>("syntax error"),
 				Error<string> error => error
@@ -467,7 +457,10 @@ public sealed class HelpQuery
 			return (Node)new Near(phrases, distance);
 		}
 
-		/// <summary>A word or quoted words, a <c>*</c> making the last one a prefix, and <c>+</c> joining the next.</summary>
+		/// <summary>
+		/// A word or quoted words, a <c>*</c> making the last one a prefix, and <c>+</c> joining the next. Null when
+		/// no phrase comes next, or when a <c>+</c> has none after it, which also marks the query unreadable.
+		/// </summary>
 		private Phrase? ParsePhrase()
 		{
 			if (PeekNear() || Peek() is not { } token || token is not ({ Kind: TokenKind.Quoted } or { Kind: TokenKind.Text, Text: not ("AND" or "OR" or "NOT") }))
@@ -476,18 +469,23 @@ public sealed class HelpQuery
 			}
 			_position++;
 			var words = Tokenize(token.Text).Select(word => word.Term).ToArray();
-			var prefix = false;
+			var prefixes = new bool[words.Length];
 			if (Peek() is { Kind: TokenKind.Star })
 			{
 				_position++;
-				prefix = true;
+				if (words.Length > 0) prefixes[^1] = true;
 			}
 			if (Peek() is { Kind: TokenKind.Plus })
 			{
 				_position++;
-				return ParsePhrase() is { } rest ? new Phrase([.. words, .. rest.Words], rest.Prefix) : null;
+				if (ParsePhrase() is not { } rest)
+				{
+					_malformed = true;
+					return null;
+				}
+				return new Phrase([.. words, .. rest.Words], [.. prefixes, .. rest.Prefixes]);
 			}
-			return new Phrase(words, prefix);
+			return new Phrase(words, prefixes);
 		}
 	}
 }

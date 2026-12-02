@@ -40,7 +40,7 @@
 `help/search <text>`<br>
 `help/query[/brief] <query>`<br>
 
-These commands and switches also work with other things using our helpfile setup: news, ahelp, and any others added.
+`help <textname>`, `help <namepattern>` and the /search switch also work with the other help files: news and ahelp. /query and /brief are for help only.
 
 help `<textname>` is how to see a help file.
 ```sharp
