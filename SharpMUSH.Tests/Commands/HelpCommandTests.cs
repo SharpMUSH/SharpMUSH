@@ -56,7 +56,7 @@ public class HelpCommandTests
 				TestHelpers.MessagePlainTextContains(msg, "Here are the entries which match 'help*'"), sender: testPlayer.DbRef, type: INotifyService.NotificationType.Announce)).IsEqualTo(1);
 
 		await Assert.That(NotifyService.Recorded().Count(testPlayer.DbRef, msg =>
-				TestHelpers.MessagePlainTextContains(msg, "help, help search, help search content search"), sender: testPlayer.DbRef, type: INotifyService.NotificationType.Announce)).IsEqualTo(1);
+				TestHelpers.MessagePlainTextContains(msg, "help, help query, help search, help search content search"), sender: testPlayer.DbRef, type: INotifyService.NotificationType.Announce)).IsEqualTo(1);
 	}
 
 	[Test]
@@ -68,6 +68,43 @@ public class HelpCommandTests
 
 		await Assert.That(NotifyService.Recorded().Count(executor, msg =>
 				TestHelpers.MessagePlainTextContains(msg, "Matches:"), sender: executor, type: INotifyService.NotificationType.Announce)).IsEqualTo(1);
+	}
+
+	[Test]
+	public async ValueTask HelpQueryBriefListsTheMatchingNames()
+	{
+		var testPlayer = await TestIsolationHelpers.CreateTestPlayerWithHandleAsync(
+			WebAppFactoryArg.Services, Mediator, ConnectionService, "HelpQueryBrief");
+		await Parser.CommandParse(testPlayer.Handle, ConnectionService, MarkupText.Plain("help/query/brief \"hyperbolic cosine\""));
+
+		await Assert.That(NotifyService.Recorded().Count(testPlayer.DbRef, msg =>
+				TestHelpers.MessageEquals(msg, "Matches: cosh()"), sender: testPlayer.DbRef, type: INotifyService.NotificationType.Announce)).IsEqualTo(1);
+	}
+
+	[Test]
+	public async ValueTask HelpQueryShowsEachMatchWithASnippet()
+	{
+		var testPlayer = await TestIsolationHelpers.CreateTestPlayerWithHandleAsync(
+			WebAppFactoryArg.Services, Mediator, ConnectionService, "HelpQuerySnippet");
+		await Parser.CommandParse(testPlayer.Handle, ConnectionService, MarkupText.Plain("help/query NEAR(hyperbolic cosine)"));
+
+		await Assert.That(NotifyService.Recorded().Count(testPlayer.DbRef, msg =>
+				TestHelpers.MessageEquals(msg, "cosh(): ...type>]) These return the hyperbolic cosine, sine and tangent of..."),
+				sender: testPlayer.DbRef, type: INotifyService.NotificationType.Announce)).IsEqualTo(1);
+	}
+
+	[Test]
+	[Arguments("help/query zzqqnothinghasthisword", "No matches.")]
+	[Arguments("help/query \"unclosed", "No matches.")]
+	[Arguments("help/query", "What do you want to search for?")]
+	public async ValueTask HelpQueryAnswersWhenNothingMatches(string command, string expected)
+	{
+		var testPlayer = await TestIsolationHelpers.CreateTestPlayerWithHandleAsync(
+			WebAppFactoryArg.Services, Mediator, ConnectionService, "HelpQueryNone");
+		await Parser.CommandParse(testPlayer.Handle, ConnectionService, MarkupText.Plain(command));
+
+		await Assert.That(NotifyService.Recorded().Count(testPlayer.DbRef, msg =>
+				TestHelpers.MessageEquals(msg, expected), sender: testPlayer.DbRef, type: INotifyService.NotificationType.Announce)).IsEqualTo(1);
 	}
 
 	[Test]

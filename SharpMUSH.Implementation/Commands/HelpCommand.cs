@@ -5,12 +5,13 @@ using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services.Interfaces;
 using CB = SharpMUSH.Library.Definitions.CommandBehavior;
 using SharpMUSH.Library.Definitions;
+using SharpMUSH.Implementation.Services;
 
 namespace SharpMUSH.Implementation.Commands;
 
 public partial class Commands
 {
-	[SharpCommand(Name = "HELP", Switches = ["SEARCH"], Behavior = CB.Default | CB.NoParse, MinArgs = 0, MaxArgs = 1, ParameterNames = ["topic"])]
+	[SharpCommand(Name = "HELP", Switches = ["BRIEF", "QUERY", "SEARCH"], Behavior = CB.Default | CB.NoParse, MinArgs = 0, MaxArgs = 1, ParameterNames = ["topic"])]
 	public async ValueTask<Option<CallState>> Help(IMUSHCodeParser parser, SharpCommandAttribute _2)
 	{
 		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
@@ -21,6 +22,13 @@ public partial class Commands
 		{
 			await NotifyService.Notify(executor, "Help system not initialized.", executor);
 			return new CallState(ErrorMessages.Returns.HelpSystemNotInitialized);
+		}
+
+		// /query - a full-text query over entry text (PennMUSH's FTS5 search); /brief lists only the names
+		if (switches.Contains("QUERY"))
+		{
+			await HelpQueryAsync(parser, executor, args.Count == 0 ? string.Empty : args["0"].Message.ToPlainText(), switches.Contains("BRIEF"));
+			return CallState.Empty;
 		}
 
 		// No arguments - show main help (PennMUSH shows the command's own entry)
@@ -78,5 +86,37 @@ public partial class Commands
 		}
 
 		return CallState.Empty;
+	}
+
+	private async ValueTask HelpQueryAsync(IMUSHCodeParser parser, AnySharpObject executor, string query, bool brief)
+	{
+		if (string.IsNullOrWhiteSpace(query))
+		{
+			await NotifyService.Notify(executor, "What do you want to search for?", executor);
+			return;
+		}
+
+		// A query FTS5 could not read finds nothing in PennMUSH, which says so the same way.
+		var matches = HelpQuery.Parse(query) switch
+		{
+			HelpQuery parsed => await parsed.SearchAsync(HelpTopicResolver, HelpCorpora.Help),
+			_ => []
+		};
+		if (matches.Count == 0)
+		{
+			await NotifyService.Notify(executor, "No matches.", executor);
+		}
+		else if (brief)
+		{
+			await NotifyService.Notify(executor, $"Matches: {string.Join(", ", matches.Select(match => match.Topic))}", executor);
+		}
+		else
+		{
+			foreach (var match in matches)
+			{
+				await NotifyService.Notify(executor,
+					MString.Concat([MString.Wrap(Ansi.Create(bold: true), match.Topic), MString.Plain(": "), match.Snippet]), executor);
+			}
+		}
 	}
 }
