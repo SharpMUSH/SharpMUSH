@@ -76,6 +76,13 @@ test('a list a private field holds is masked value by value in the trace', () =>
     assert.equal(traces[0], '#8! json_query(%<body>,get,colours) => ["•••• (private)","•••• (private)"]');
 });
 
+test('a heading carries no console directive or ANSI colour from what it names', () => {
+    const { traffic } = load();
+    const out = recorder();
+    traffic.log({ app: 'dice', channel: 'bridge', direction: 'out', title: '%c\u001b[31mred%s' }, out);
+    assert.equal(out.lines[0].group[0], '%cdice%c bridge → %%c[31mred%%s');
+});
+
 test('a browser that refuses storage logs nothing and does not throw', () => {
     const { traffic } = load({ storageThrows: true });
     traffic.on('chargen');

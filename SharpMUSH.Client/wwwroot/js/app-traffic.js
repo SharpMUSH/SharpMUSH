@@ -178,6 +178,10 @@
 
     var ARROWS = { out: '→', 'in': '←', drop: '✕' };
 
+    function plain(text) {
+        return String(text).replace(/[\u0000-\u001f\u007f-\u009f]/g, '').replace(/%/g, '%%');
+    }
+
     function log(entry, out) {
         out = out || root.console;
         if (!entry || typeof entry.app !== 'string') return;
@@ -187,7 +191,10 @@
             if (value !== undefined) privateValues(value, keys, values);
         });
         values.sort(function (a, b) { return b.length - a.length; });
-        var head = '%c' + entry.app + '%c ' + entry.channel + ' ' + (ARROWS[entry.direction] || '·') + ' ' + entry.title;
+        // The heading is the console's format string: a % in it would be read as a directive and a control
+        // character (an ANSI escape) as colour, so both are written as plain text.
+        var head = '%c' + plain(entry.app) + '%c ' + plain(entry.channel) + ' ' + (ARROWS[entry.direction] || '·') + ' '
+            + plain(entry.title);
         out.groupCollapsed(head,
             'background:#455a64;color:#fff;border-radius:3px;padding:0 4px;font-weight:600',
             entry.problem ? 'color:#c62828;font-weight:600' : '');
