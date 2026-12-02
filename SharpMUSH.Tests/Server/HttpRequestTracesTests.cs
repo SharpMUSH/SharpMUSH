@@ -95,6 +95,17 @@ public class HttpRequestTracesTests
 	}
 
 	[Test]
+	public async Task TheLogKeepsHowMuchOfEachLineIsItsOutput()
+	{
+		var log = new DebugTraceLog();
+		log.Add(MarkupText.Plain("#5! [add(1,2)] :"));
+		log.Add(MarkupText.Plain("#5! [add(1,2)] => 3"), 1);
+		log.Add(MarkupText.Plain("ab"), 9);
+
+		await Assert.That(log.Outputs).IsEquivalentTo([0, 1, 2]);
+	}
+
+	[Test]
 	public async Task TheControllerAnswersOnlyTheSessionsCharacter()
 	{
 		var traces = new HttpRequestTraces(new Clock());
@@ -106,6 +117,7 @@ public class HttpRequestTracesTests
 		var owner = Controller(traces, "#42:1000");
 		var answer = owner.Get(id).Value;
 		await Assert.That(answer?.Lines).IsEquivalentTo(["seen"]);
+		await Assert.That(answer?.Outputs).IsEquivalentTo([0]);
 		await Assert.That(answer?.Truncated).IsFalse();
 	}
 

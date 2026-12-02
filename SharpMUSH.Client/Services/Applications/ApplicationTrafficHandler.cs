@@ -78,7 +78,7 @@ public sealed class ApplicationTrafficHandler(IAppTrafficConsole console) : Dele
 				{
 					Note = "The softcode trace is empty: it shows only objects your character controls, and this request ran on none."
 				},
-				_ => entry with { Trace = trace.Lines, TraceTruncated = trace.Truncated }
+				_ => entry with { Trace = trace.Lines, TraceOutputs = trace.Outputs, TraceTruncated = trace.Truncated }
 			};
 		}
 		catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException or OperationCanceledException)
@@ -112,7 +112,7 @@ public sealed class ApplicationTrafficHandler(IAppTrafficConsole console) : Dele
 	public static bool IsSoftcodeRoute(Uri? uri) =>
 		uri is { IsAbsoluteUri: true } && uri.AbsolutePath.StartsWith("/http/", StringComparison.OrdinalIgnoreCase);
 
-	private sealed record TraceAnswer(IReadOnlyList<string> Lines, bool Truncated);
+	private sealed record TraceAnswer(IReadOnlyList<string> Lines, IReadOnlyList<int>? Outputs, bool Truncated);
 }
 
 /// <summary>The keys of the fields a schema document marks <c>"private": true</c>.</summary>

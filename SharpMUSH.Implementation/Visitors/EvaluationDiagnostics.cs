@@ -50,8 +50,9 @@ internal sealed class EvaluationDiagnostics(EvaluationServices services)
 	/// <param name="executor">The executor object</param>
 	/// <param name="message">The message to send</param>
 	/// <param name="flag">The flag that asks for this output: DEBUG (or the attribute's debug override), or VERBOSE.</param>
+	/// <param name="output">How many characters at the end of <paramref name="message"/> are the result it reports.</param>
 	public async ValueTask SendDebugOrVerboseOutput(IMUSHCodeParser parser, AnySharpObject executor, MString message,
-		string flag = "DEBUG")
+		string flag = "DEBUG", int output = 0)
 	{
 		if (EvaluationRestrictions.Current is not null || parser.CurrentState.Restrictions is not null)
 			return;
@@ -62,7 +63,7 @@ internal sealed class EvaluationDiagnostics(EvaluationServices services)
 			: await executor.HasFlag(flag);
 		// The watcher of a dbg trace hears the line once, even when they own the object as well; a kept log still gets it.
 		if (trace is not null && !(ownOutput && trace.HeardThrough(owner)))
-			await trace.ShowAsync(services.NotifyService, message, executor);
+			await trace.ShowAsync(services.NotifyService, message, executor, output);
 		if (!ownOutput)
 			return;
 		await services.NotifyService.Notify(owner, message, executor);
@@ -152,7 +153,7 @@ internal sealed class EvaluationDiagnostics(EvaluationServices services)
 		var owner = await executorObj.Object().Owner.WithCancellation(ExecutionBudget.CurrentToken);
 		if (trace is not null && !(ownDebug && trace.HeardThrough(owner)))
 		{
-			await trace.ShowAsync(notifyService, line, executorObj);
+			await trace.ShowAsync(notifyService, line, executorObj, evaluatedText.Length);
 		}
 
 		if (ownDebug)

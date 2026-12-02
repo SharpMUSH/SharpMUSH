@@ -157,3 +157,52 @@ test('a trace line that repeats a private value shows it masked, in that exchang
     assert.equal(traces[1], '#8! setq(p,•••• (private)) => ');
     assert.equal(traces[2], '#9! open "sesame"');
 });
+
+const OUTPUT = /^font-weight:bold;color:#1a73e8;color:light-dark\(/;
+const ERROR = /^font-weight:bold;color:#d93025;color:light-dark\(/;
+
+// The trace's console.log, and the styles its own %c directives take.
+function traceCall(entry) {
+    const { traffic } = load();
+    const out = recorder();
+    traffic.log(Object.assign({ app: 'chargen', channel: 'http', direction: 'out', title: 'POST /http/chargen/roll · 200 · 4 ms' }, entry), out);
+    return out.lines.filter(line => line.depth === 2)[0].log;
+}
+
+test('a trace line\'s output is coloured, an error in red, and the rest of each line left alone', () => {
+    const args = traceCall({
+        trace: ['#5! [add(1,2)] :', '#5! [add(1,2)] => 3', '#5! [div(1,0)] => #-1 DIVISION BY ZERO', '#5] think 3'],
+        traceOutputs: [0, 1, 20, 0]
+    });
+    assert.equal(args[0], '%c#5! [add(1,2)] :\n%c#5! [add(1,2)] => %c3\n%c#5! [div(1,0)] => %c#-1 DIVISION BY ZERO\n%c#5] think 3');
+    assert.deepEqual(args.slice(1).map(style => style === '' ? '' : OUTPUT.test(style) ? 'output' : ERROR.test(style) ? 'error' : style),
+        ['', '', 'output', '', 'error', '']);
+});
+
+test('a trace with no output to colour is logged as plain text', () => {
+    assert.deepEqual(traceCall({ trace: ['#5] think 100%'], traceOutputs: [0] }), ['#5] think 100%']);
+    assert.deepEqual(traceCall({ trace: ['#5! [add(1,2)] => 3'] }), ['#5! [add(1,2)] => 3']);
+});
+
+test('what softcode puts in a trace line adds no directive or colour of its own', () => {
+    const args = traceCall({ trace: ['#5! [lit(%c%s)] => %c\u001b[31m%s', '#5! x\ty => a\nb'], traceOutputs: [9, 3] });
+    assert.equal(args[0], '%c#5! [lit(%%c%%s)] => %c%%c[31m%%s\n%c#5! x\ty => %ca\nb');
+    // Only our own directives are read: one for each style passed.
+    assert.equal(args[0].replace(/%%/g, '').match(/%c/g).length, args.length - 1);
+});
+
+test('a private value in a trace line\'s output is masked in colour', () => {
+    const args = traceCall({
+        sent: '{"colours":["rose","violet"]}', privateKeys: ['colours'],
+        trace: ['#8! json_query(%<body>,get,colours) => ["rose","violet"]'], traceOutputs: [17]
+    });
+    assert.equal(args[0], '%c#8! json_query(%%<body>,get,colours) => %c["•••• (private)","•••• (private)"]');
+});
+
+test('a private value that runs across the output is masked whole and the line left uncoloured', () => {
+    const args = traceCall({
+        sent: '{"motto":"to => be"}', privateKeys: ['motto'],
+        trace: ['#8! to => be', '#8! [add(1,2)] => 3'], traceOutputs: [2, 1]
+    });
+    assert.equal(args[0], '%c#8! •••• (private)\n%c#8! [add(1,2)] => %c3');
+});
