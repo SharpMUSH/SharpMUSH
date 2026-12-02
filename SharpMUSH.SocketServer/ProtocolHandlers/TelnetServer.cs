@@ -19,8 +19,9 @@ namespace SharpMUSH.SocketServer.ProtocolHandlers;
 /// <summary>
 /// Handles Telnet protocol connections and publishes messages to the message queue: TCP from Kestrel's telnet
 /// listeners, and telnet carried in a WebSocket (<see cref="HandleWebSocketAsync"/>). Both run the same
-/// <see cref="TelnetSession"/> on a TelnetNegotiationCore <see cref="TelnetConnection"/>; only the transport and
-/// where the address comes from differ.
+/// <see cref="TelnetSession"/>, an <see cref="ITelnetSession"/>: TCP through <see cref="TelnetConnection.RunAsync(ITelnetSession, ITelnetTransport, CancellationToken)"/>,
+/// a WebSocket through TelnetNegotiationCore's <see cref="WebSocketSubprotocolRegistry{TState}"/>. Only the transport and where
+/// the address comes from differ.
 /// </summary>
 public partial class TelnetServer : ConnectionHandler
 {
@@ -73,12 +74,6 @@ public partial class TelnetServer : ConnectionHandler
 	public override Task OnConnectedAsync(ConnectionContext connection) =>
 		ServeAsync(new TelnetEndpoint(
 			connection.ConnectionId,
-			// Ending the connection from this side drops the socket at once, as PennMUSH does.
-			TelnetTransport.Pipe(connection.Transport, () =>
-			{
-				connection.Abort();
-				return ValueTask.CompletedTask;
-			}),
 			connection.Abort,
 			// The address alone, as PennMUSH's ipaddr() and a WebSocket connection give it: sitelock rules, @ban and
 			// softcode read it as an address.
@@ -87,19 +82,26 @@ public partial class TelnetServer : ConnectionHandler
 			// terminated TLS, so this is the handshake that happened rather than anything the client says
 			// about itself — and it is false, correctly, on the plaintext listener.
 			connection.Features.Get<ITlsHandshakeFeature>() is not null,
-			connection.ConnectionClosed));
+			connection.ConnectionClosed),
+			session => TelnetConnection.RunAsync(
+				session,
+				// Ending the connection from this side drops the socket at once, as PennMUSH does.
+				TelnetTransport.Pipe(connection.Transport, () =>
+				{
+					connection.Abort();
+					return ValueTask.CompletedTask;
+				}),
+				connection.ConnectionClosed));
 
 	/// <summary>
 	/// The subprotocols a MUD client may ask for on <c>/telnet</c>, in the order this server prefers them: the
-	/// mudstandards.org names for the telnet stream. A client that names none is taken as telnet too, as most
-	/// wss-to-telnet bridges and older clients send none.
+	/// mudstandards.org names for the telnet stream, each running the connection's <see cref="TelnetSession"/>. A
+	/// client that names none is taken as telnet too, as most wss-to-telnet bridges and older clients send none.
 	/// </summary>
-	internal static readonly string[] WebSocketSubprotocols =
-	[
-		MudWebSocketSubprotocols.Telnet,
-		MudWebSocketSubprotocols.TelnetAlias,
-		MudWebSocketSubprotocols.TelnetBase64
-	];
+	private static readonly WebSocketSubprotocolRegistry<TelnetSession> TelnetSubprotocols =
+		new WebSocketSubprotocolRegistry<TelnetSession>()
+			.AddTelnetSession(session => session, acceptNoSubprotocol: true)
+			.AddTelnetSessionBase64(session => session);
 
 	/// <summary>
 	/// Telnet in a WebSocket, for MUD clients that connect over <c>wss://</c> (the mudstandards.org proposal). The
@@ -110,8 +112,7 @@ public partial class TelnetServer : ConnectionHandler
 	public async Task HandleWebSocketAsync(HttpContext context)
 	{
 		var offered = context.WebSockets.WebSocketRequestedProtocols;
-		var chosen = WebSocketSubprotocols.FirstOrDefault(name =>
-			offered.Any(o => string.Equals(o, name, StringComparison.OrdinalIgnoreCase)));
+		var chosen = TelnetSubprotocols.Select(offered);
 		if (!context.WebSockets.IsWebSocketRequest || (chosen is null && offered.Count > 0))
 		{
 			// Not a WebSocket, or one that only speaks something else (the portal's protocol belongs on /ws).
@@ -131,17 +132,18 @@ public partial class TelnetServer : ConnectionHandler
 
 		await ServeAsync(new TelnetEndpoint(
 			context.TraceIdentifier,
-			TelnetTransport.WebSocket(socket),
 			context.Abort,
 			// Behind a proxy listed in ForwardedHeaders:KnownProxies, UseForwardedHeaders has already put the
 			// X-Forwarded-For client here (TrustedProxies), as for /ws.
 			WebSocketServer.ClientAddress(context.Connection.RemoteIpAddress),
 			// wss:// reports SSL; behind a TLS-terminating proxy only once its X-Forwarded-Proto is honoured.
 			context.Request.IsHttps,
-			context.RequestAborted));
+			context.RequestAborted),
+			session => TelnetSubprotocols.RunAsync(socket, session, context.RequestAborted));
 	}
 
-	private async Task ServeAsync(TelnetEndpoint endpoint)
+	/// <summary>Gives the connection a descriptor and runs its session with <paramref name="run"/>.</summary>
+	private async Task ServeAsync(TelnetEndpoint endpoint, Func<TelnetSession, Task> run)
 	{
 		var ct = endpoint.Closed;
 		try
@@ -149,7 +151,7 @@ public partial class TelnetServer : ConnectionHandler
 			var nextPort = await _descriptorGenerator.GetNextTelnetDescriptorAsync(ct);
 			try
 			{
-				await RunConnectionAsync(endpoint, nextPort, ct);
+				await RunConnectionAsync(endpoint, nextPort, run, ct);
 			}
 			finally
 			{
@@ -175,7 +177,7 @@ public partial class TelnetServer : ConnectionHandler
 	/// <param name="Closed">Cancelled when the client leaves (or the server closes the connection).</param>
 	/// <param name="Abort">Drops the connection at once, with no goodbye to the client.</param>
 	private sealed record TelnetEndpoint(
-		string Id, ITelnetTransport Transport, Action Abort, string RemoteIp, bool IsSecure, CancellationToken Closed)
+		string Id, Action Abort, string RemoteIp, bool IsSecure, CancellationToken Closed)
 	{
 		/// <summary>
 		/// How long a close from this side may take before the connection is dropped. A WebSocket close waits behind
@@ -209,58 +211,22 @@ public partial class TelnetServer : ConnectionHandler
 		}
 	}
 
-	private async Task RunConnectionAsync(TelnetEndpoint endpoint, long nextPort, CancellationToken ct)
+	private async Task RunConnectionAsync(TelnetEndpoint endpoint, long nextPort, Func<TelnetSession, Task> run, CancellationToken ct)
 	{
 		using var held = new RegistrationHold(nextPort, _logger, ct);
 		var traffic = _traffic.Start(nextPort);
 		var session = new TelnetSession(this, endpoint, nextPort, held, traffic, ct);
 
-		TelnetConnection? connection = null;
 		try
 		{
-			connection = await session.StartAsync();
-			var telnet = connection.Interpreter;
-			if (telnet.PluginManager?.GetPlugin<TerminalQueryProtocol>() is { } terminalQueries)
-			{
-				_probes.Register(nextPort, () => terminalQueries.ProbeAsync());
-			}
-
-			var readTask = connection.Completion;
-			// The read loop is already running by now, so a fast client could have negotiated in the gap
-			// above and found nothing to sample. Re-sampling here closes it without needing a lock.
-			await session.AnnounceTelnetIfNegotiatedAsync();
-			var negotiationEnd = await session.WaitForNegotiationAsync(TimeSpan.FromMilliseconds(_settings?.NegotiationWaitMilliseconds ?? 400), readTask);
-			if (negotiationEnd is InitialNegotiationEnd.Cancelled or InitialNegotiationEnd.ConnectionClosed)
-				return;
-			await session.RegisterAsync();
-
-			// The handle exists in the main process from here on, so everything negotiation produced before
-			// now can go out and land on a connection that is there to receive it.
-			await held.ReleaseAsync();
-
-			// Await the read task, which completes when the connection closes or the cancellation token
-			// is triggered.
-			await ReportReadEndAsync(readTask, nextPort);
+			// TelnetNegotiationCore builds the interpreter, runs the session once it is reading, then closes the
+			// connection if the session ended it and disposes it.
+			await run(session);
 		}
 		finally
 		{
 			_probes.Unregister(nextPort);
 			_traffic.End(nextPort, traffic);
-			if (connection is not null)
-				await DisposeTelnetAsync(connection, endpoint.Id);
-		}
-	}
-
-	/// <summary>Stops the read loop and disposes the interpreter. A failure there is logged, never thrown over the connection's own.</summary>
-	private async Task DisposeTelnetAsync(TelnetConnection connection, string connectionId)
-	{
-		try
-		{
-			await connection.DisposeAsync();
-		}
-		catch (Exception ex)
-		{
-			_logger.LogDebug(ex, "Connection {ConnectionId} telnet disposal failed", connectionId);
 		}
 	}
 
