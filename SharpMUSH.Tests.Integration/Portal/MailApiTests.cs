@@ -18,7 +18,7 @@ namespace SharpMUSH.Tests.Integration.Portal;
 [ClassDataSource<ServerWebAppFactory>(Shared = SharedType.PerTestSession)]
 public class MailApiTests(ServerWebAppFactory factory)
 {
-	private record MailSummaryDto(int Number, string From, string Subject, DateTimeOffset DateSent, bool Read, bool Urgent, string Folder);
+	private record MailSummaryDto(int Number, string From, string Subject, DateTimeOffset DateSent, bool Read, bool Urgent, string Folder, Guid? Message);
 	private record MailMessageDto(int Number, string From, string Subject, string Body, DateTimeOffset DateSent, bool Urgent, bool Read, string Folder);
 	private record SendMailRequest(string To, string Subject, string Body, bool Urgent);
 
@@ -183,11 +183,63 @@ public class MailApiTests(ServerWebAppFactory factory)
 		var before = await ListAsync(http);
 		var target = before.Single(m => m.Subject == drop);
 
-		var deleted = await http.DeleteAsync($"api/mail/INBOX/{target.Number}");
+		var deleted = await http.DeleteAsync($"api/mail/INBOX/{target.Number}?message={target.Message}");
 		await Assert.That(deleted.StatusCode).IsEqualTo(HttpStatusCode.OK);
 
 		var after = await ListAsync(http);
 		await Assert.That(after.Any(m => m.Subject == drop)).IsFalse();
 		await Assert.That(after.Any(m => m.Subject == keep)).IsTrue();
+	}
+
+	/// <summary>
+	/// The list was read, then a message before the one on screen was deleted elsewhere: its number now names the
+	/// message after it. Opening or deleting it by the number the list showed, with the id the list showed, is
+	/// refused, and the message that now holds the number is neither read nor deleted.
+	/// </summary>
+	[Test]
+	public async Task ReadAndDelete_RefuseANumberThatNowNamesAnotherMessage()
+	{
+		var http = CreateClient();
+		var first = Tag("first");
+		var shown = Tag("shown");
+		var next = Tag("next");
+		await SendAsync(http, first, "Deleted elsewhere.");
+		await SendAsync(http, shown, "The message on screen.");
+		await SendAsync(http, next, "The message after it.");
+
+		var listed = await ListAsync(http);
+		var gone = listed.Single(m => m.Subject == first);
+		var target = listed.Single(m => m.Subject == shown);
+		await Assert.That(target.Message).IsNotNull();
+
+		// Another tab, or @mail on telnet, deletes the message before it.
+		var elsewhere = await http.DeleteAsync($"api/mail/INBOX/{gone.Number}?message={gone.Message}");
+		await Assert.That(elsewhere.StatusCode).IsEqualTo(HttpStatusCode.OK);
+
+		var read = await http.GetAsync($"api/mail/INBOX/{target.Number}?message={target.Message}");
+		await Assert.That(read.StatusCode).IsEqualTo(HttpStatusCode.Conflict);
+
+		var deleted = await http.DeleteAsync($"api/mail/INBOX/{target.Number}?message={target.Message}");
+		await Assert.That(deleted.StatusCode).IsEqualTo(HttpStatusCode.Conflict);
+
+		var after = await ListAsync(http);
+		await Assert.That(after.Any(m => m.Subject == shown)).IsTrue();
+		var holder = after.Single(m => m.Subject == next);
+		await Assert.That(holder.Number).IsEqualTo(target.Number);
+		await Assert.That(holder.Read).IsFalse().Because("the refused read must not mark the message now at that number read");
+	}
+
+	/// <summary>A delete that does not say which message it means is refused, and deletes nothing.</summary>
+	[Test]
+	public async Task Delete_WithoutTheMessageIdIsRefused()
+	{
+		var http = CreateClient();
+		var subject = Tag("nameless");
+		await SendAsync(http, subject, "Stays.");
+		var target = (await ListAsync(http)).Single(m => m.Subject == subject);
+
+		var deleted = await http.DeleteAsync($"api/mail/INBOX/{target.Number}");
+		await Assert.That(deleted.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+		await Assert.That((await ListAsync(http)).Any(m => m.Subject == subject)).IsTrue();
 	}
 }

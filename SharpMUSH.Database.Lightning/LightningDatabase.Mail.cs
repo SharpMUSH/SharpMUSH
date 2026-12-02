@@ -224,7 +224,7 @@ public partial class LightningDatabase : IMailThreadStore
 
 				list.Add(new MailSummary(MailId(mailId), DateTimeOffset.FromUnixTimeMilliseconds(record.DateSent), record.Read,
 					record.Urgent, record.Folder, MarkupTextSerializer.Deserialize(record.Subject), sender)
-				{ Anonymous = record.Anonymous });
+				{ Anonymous = record.Anonymous, Message = record.Message });
 			}
 
 			return list;

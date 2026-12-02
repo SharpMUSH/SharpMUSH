@@ -41,20 +41,22 @@ not an `/http` softcode handler):
 ```
 GET /api/mail?folder=INBOX
   → Messages in a folder, newest first
-  → Each message: number, from, subject, date, read/unread, body
+  → Each message: number, from, subject, date, read/unread, message id
 
 GET /api/mail/folders
   → The character's folder names
 
-GET /api/mail/{folder}/{number}
+GET /api/mail/{folder}/{number}?message={id}
   → Full message body; marks as read
+  → With the id the list showed, 409 if the number now names another message (nothing is marked read)
 
 POST /api/mail
   → { to: [names/dbrefs], subject: str, body: str, urgent: bool }
   → Validates permissions, sends via game engine @mail
 
-DELETE /api/mail/{folder}/{number}
+DELETE /api/mail/{folder}/{number}?message={id}
   → Deletes from the character's mailbox
+  → The id is required: 400 without it, 409 if the number now names another message
 ```
 
 ## Web Portal Mail UI
