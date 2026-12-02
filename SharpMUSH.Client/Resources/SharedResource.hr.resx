@@ -10457,13 +10457,4 @@
     <value>Izlaz nije bilo moguće kopirati. Označi ga i kopiraj sam.</value>
     <comment>MT</comment>
   </data>
-  <data name="NavBackgroundTerminal" xml:space="preserve">
-    <value>Pozadinski terminal</value>
-  </data>
-  <data name="NavBackgroundTerminalHide" xml:space="preserve">
-    <value>Sakrij pozadinski terminal</value>
-  </data>
-  <data name="NavBackgroundTerminalSwitch" xml:space="preserve">
-    <value>Terminal</value>
-  </data>
 </root>

@@ -310,29 +310,6 @@ public class AccountPanelTests : TrackingBunitContext
 	// ── Panel behavior (direct AccountPanel render) ─────────────────────────────────────────
 
 	[Test]
-	public async Task The_terminal_switch_shows_and_hides_the_background_terminal_and_keeps_the_panel_open()
-	{
-		var view = new BackgroundTerminalView();
-		Services.AddSingleton(view);
-		var cut = RenderPanel(initialOpen: true);
-		await Assert.That(cut.Find(".account-panel-terminal").GetAttribute("aria-checked")).IsEqualTo("false");
-
-		await cut.Find(".account-panel-terminal").ClickAsync();
-		await Assert.That(view.Shown).IsTrue();
-		await Assert.That(cut.Find(".account-panel-terminal").GetAttribute("aria-checked")).IsEqualTo("true");
-
-		await cut.Find(".account-panel-terminal").ClickAsync();
-		await Assert.That(view.Shown).IsFalse();
-	}
-
-	[Test]
-	public async Task Without_a_background_terminal_there_is_no_terminal_switch()
-	{
-		var cut = RenderPanel(initialOpen: true);
-		await Assert.That(cut.FindAll(".account-panel-terminal").Count).IsEqualTo(0);
-	}
-
-	[Test]
 	public async Task Escape_closes_the_panel()
 	{
 		var cut = RenderPanel(initialOpen: true);

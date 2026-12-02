@@ -10457,13 +10457,4 @@
     <value>Die Ausgabe konnte nicht kopiert werden. Markiere sie und kopiere sie selbst.</value>
     <comment>MT</comment>
   </data>
-  <data name="NavBackgroundTerminal" xml:space="preserve">
-    <value>Hintergrund-Terminal</value>
-  </data>
-  <data name="NavBackgroundTerminalHide" xml:space="preserve">
-    <value>Hintergrund-Terminal ausblenden</value>
-  </data>
-  <data name="NavBackgroundTerminalSwitch" xml:space="preserve">
-    <value>Terminal</value>
-  </data>
 </root>

@@ -10457,13 +10457,4 @@
     <value>无法复制输出。请选中后自行复制。</value>
     <comment>MT</comment>
   </data>
-  <data name="NavBackgroundTerminal" xml:space="preserve">
-    <value>后台终端</value>
-  </data>
-  <data name="NavBackgroundTerminalHide" xml:space="preserve">
-    <value>隐藏后台终端</value>
-  </data>
-  <data name="NavBackgroundTerminalSwitch" xml:space="preserve">
-    <value>终端</value>
-  </data>
 </root>

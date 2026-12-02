@@ -77,20 +77,6 @@
                                 </span>
                             </button>
                         }
-                        @* For advanced users: the connection the portal keeps logged in behind every page, shown docked at
-                           the bottom of the window, where an application's commands and their output can be read. *@
-                        @if (BackgroundTerminal is { } view)
-                        {
-                            <button type="button" role="switch" class="account-panel-item account-panel-terminal" title="@Loc["NavBackgroundTerminal"]"
-                                    aria-checked="@(view.Shown ? "true" : "false")"
-                                    @onclick="() => view.Set(!view.Shown)">
-                                <span class="account-panel-item-icon" aria-hidden="true"><MudIcon Icon="@Icons.Material.Outlined.Terminal" Style="font-size:var(--text-md);" /></span>
-                                <span class="account-panel-item-label">@Loc["NavBackgroundTerminalSwitch"]</span>
-                                <span class="account-panel-switch @(view.Shown ? "account-panel-switch--on" : null)" aria-hidden="true">
-                                    <span class="account-panel-switch-knob"></span>
-                                </span>
-                            </button>
-                        }
                         <div class="account-panel-divider"></div>
                         <button type="button" class="account-panel-item account-panel-item--danger" @onclick="HandleLogoutAsync">
                             <span class="account-panel-item-icon" aria-hidden="true"><MudIcon Icon="@Icons.Material.Outlined.Logout" Style="font-size:var(--text-md);" /></span>
@@ -139,11 +125,6 @@
 </div>
 
 @code {
-    [Inject] private IServiceProvider Services { get; set; } = default!;
-
-    /// <summary>The background terminal's switch, where the host registers one.</summary>
-    private BackgroundTerminalView? BackgroundTerminal => Services.GetService<BackgroundTerminalView>();
-
     [Parameter] public bool IsOpen { get; set; }
     [Parameter] public EventCallback<bool> IsOpenChanged { get; set; }
 

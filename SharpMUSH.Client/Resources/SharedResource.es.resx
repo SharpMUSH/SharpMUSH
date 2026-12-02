@@ -10457,13 +10457,4 @@
     <value>No se pudo copiar la salida. Selecciónala y cópiala tú.</value>
     <comment>MT</comment>
   </data>
-  <data name="NavBackgroundTerminal" xml:space="preserve">
-    <value>Terminal en segundo plano</value>
-  </data>
-  <data name="NavBackgroundTerminalHide" xml:space="preserve">
-    <value>Ocultar el terminal en segundo plano</value>
-  </data>
-  <data name="NavBackgroundTerminalSwitch" xml:space="preserve">
-    <value>Terminal</value>
-  </data>
 </root>

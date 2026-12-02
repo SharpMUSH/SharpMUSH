@@ -10457,13 +10457,4 @@
     <value>Outputtet kunne ikke kopieres. Markér det og kopiér det selv.</value>
     <comment>MT</comment>
   </data>
-  <data name="NavBackgroundTerminal" xml:space="preserve">
-    <value>Baggrundsterminal</value>
-  </data>
-  <data name="NavBackgroundTerminalHide" xml:space="preserve">
-    <value>Skjul baggrundsterminalen</value>
-  </data>
-  <data name="NavBackgroundTerminalSwitch" xml:space="preserve">
-    <value>Terminal</value>
-  </data>
 </root>

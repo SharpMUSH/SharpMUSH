@@ -2421,15 +2421,6 @@
   <data name="LayAppViewSchema" xml:space="preserve">
     <value>View schema</value>
   </data>
-  <data name="NavBackgroundTerminal" xml:space="preserve">
-    <value>Background terminal</value>
-  </data>
-  <data name="NavBackgroundTerminalSwitch" xml:space="preserve">
-    <value>Terminal</value>
-  </data>
-  <data name="NavBackgroundTerminalHide" xml:space="preserve">
-    <value>Hide the background terminal</value>
-  </data>
   <data name="AppTrafficSection" xml:space="preserve">
     <value>Debugging</value>
   </data>

@@ -10457,13 +10457,4 @@
     <value>Не удалось скопировать вывод. Выделите его и скопируйте сами.</value>
     <comment>MT</comment>
   </data>
-  <data name="NavBackgroundTerminal" xml:space="preserve">
-    <value>Фоновый терминал</value>
-  </data>
-  <data name="NavBackgroundTerminalHide" xml:space="preserve">
-    <value>Скрыть фоновый терминал</value>
-  </data>
-  <data name="NavBackgroundTerminalSwitch" xml:space="preserve">
-    <value>Терминал</value>
-  </data>
 </root>

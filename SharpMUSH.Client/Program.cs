@@ -211,7 +211,6 @@ builder.Services.AddSingleton(sp =>
 
 builder.Services.AddTransient<AccountSessionBearerHandler>();
 builder.Services.AddSingleton<SharpMUSH.Client.Services.Applications.IAppTrafficConsole, SharpMUSH.Client.Services.Applications.JsAppTrafficConsole>();
-builder.Services.AddSingleton<BackgroundTerminalView>();
 builder.Services.AddTransient<SharpMUSH.Client.Services.Applications.ApplicationTrafficHandler>();
 builder.Services.AddScoped<ExternalProviderConfigurationService>();
 // The traffic log sits outside the bearer handler, so it never sees the session token.

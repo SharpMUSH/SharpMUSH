@@ -10457,13 +10457,4 @@
     <value>A kimenetet nem sikerült másolni. Jelöld ki, és másold ki magad.</value>
     <comment>MT</comment>
   </data>
-  <data name="NavBackgroundTerminal" xml:space="preserve">
-    <value>Háttérterminál</value>
-  </data>
-  <data name="NavBackgroundTerminalHide" xml:space="preserve">
-    <value>Háttérterminál elrejtése</value>
-  </data>
-  <data name="NavBackgroundTerminalSwitch" xml:space="preserve">
-    <value>Terminál</value>
-  </data>
 </root>

@@ -10457,13 +10457,4 @@
     <value>Ieșirea nu a putut fi copiată. Selecteaz-o și copiaz-o singur.</value>
     <comment>MT</comment>
   </data>
-  <data name="NavBackgroundTerminal" xml:space="preserve">
-    <value>Terminal în fundal</value>
-  </data>
-  <data name="NavBackgroundTerminalHide" xml:space="preserve">
-    <value>Ascunde terminalul din fundal</value>
-  </data>
-  <data name="NavBackgroundTerminalSwitch" xml:space="preserve">
-    <value>Terminal</value>
-  </data>
 </root>

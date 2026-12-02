@@ -10457,13 +10457,4 @@
     <value>Изходът не можа да бъде копиран. Маркирайте го и го копирайте сами.</value>
     <comment>MT</comment>
   </data>
-  <data name="NavBackgroundTerminal" xml:space="preserve">
-    <value>Фонов терминал</value>
-  </data>
-  <data name="NavBackgroundTerminalHide" xml:space="preserve">
-    <value>Скриване на фоновия терминал</value>
-  </data>
-  <data name="NavBackgroundTerminalSwitch" xml:space="preserve">
-    <value>Терминал</value>
-  </data>
 </root>
