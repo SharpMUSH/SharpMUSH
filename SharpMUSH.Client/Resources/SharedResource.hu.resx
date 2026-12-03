@@ -10528,4 +10528,44 @@
   <data name="AuthSignInStarNote" xml:space="preserve">
     <value>Egy új lap a csillaggal jelölt karakterrel lép be, csillag nélkül az elsővel. Egy lap, amely már játszik egy karakterrel, megtartja.</value>
   </data>
+  <data name="MudColorPicker_Alpha" xml:space="preserve">
+    <value>Alfa</value>
+    <comment>MT</comment>
+  </data>
+  <data name="MudColorPicker_Red" xml:space="preserve">
+    <value>Piros</value>
+    <comment>MT</comment>
+  </data>
+  <data name="MudColorPicker_Green" xml:space="preserve">
+    <value>Zöld</value>
+    <comment>MT</comment>
+  </data>
+  <data name="MudColorPicker_Blue" xml:space="preserve">
+    <value>Kék</value>
+    <comment>MT</comment>
+  </data>
+  <data name="MudColorPicker_Hex" xml:space="preserve">
+    <value>Hex</value>
+    <comment>MT</comment>
+  </data>
+  <data name="MudColorPicker_Hue" xml:space="preserve">
+    <value>Színárnyalat</value>
+    <comment>MT</comment>
+  </data>
+  <data name="MudColorPicker_Lightness" xml:space="preserve">
+    <value>Világosság</value>
+    <comment>MT</comment>
+  </data>
+  <data name="MudColorPicker_Saturation" xml:space="preserve">
+    <value>Telítettség</value>
+    <comment>MT</comment>
+  </data>
+  <data name="MudDataGrid_IsAnyOf" xml:space="preserve">
+    <value>bármelyik ezek közül</value>
+    <comment>MT</comment>
+  </data>
+  <data name="MudDataGrid_ReorderColumn" xml:space="preserve">
+    <value>Oszlop átrendezése</value>
+    <comment>MT</comment>
+  </data>
 </root>
