@@ -10489,4 +10489,16 @@
   <data name="NavPlayConversationRestore" xml:space="preserve">
     <value>Terug naar Berichten</value>
   </data>
+  <data name="RolMoveSceneHere" xml:space="preserve">
+    <value>Scène verplaatsen naar waar je bent</value>
+  </data>
+  <data name="RolSceneNotMoved" xml:space="preserve">
+    <value>De scène is niet verplaatst.</value>
+  </data>
+  <data name="RolPoseFavourite" xml:space="preserve">
+    <value>Deze pose als favoriet markeren</value>
+  </data>
+  <data name="RolPoseUnfavourite" xml:space="preserve">
+    <value>Deze pose uit je favorieten halen</value>
+  </data>
 </root>

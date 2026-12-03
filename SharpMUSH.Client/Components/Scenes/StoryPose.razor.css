@@ -337,3 +337,31 @@
 	margin-left: 8px;
 	vertical-align: baseline;
 }
+
+/* The favourite star beside a pose's time: quiet until lit, then the accent. */
+.story-fav {
+	display: inline-flex;
+	align-items: center;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: var(--text-faint);
+	cursor: pointer;
+	align-self: center;
+}
+
+.story-fav:hover,
+.story-fav--on {
+	color: var(--accent);
+}
+
+.story-fav:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+	border-radius: 4px;
+}
+
+.story-fav:disabled {
+	opacity: 0.5;
+	cursor: default;
+}

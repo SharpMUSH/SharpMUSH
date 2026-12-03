@@ -92,7 +92,7 @@ packages:
     description: Registers the chargen-jobs topic with +help (requires chargen-jobs and plus-help)
   - path: scene/
     package: scene
-    version: 1.29.5
+    version: 1.30.0
     description: Scene Logger — pose/say/semipose capture + the +scene/* player verbs (bundled default)
   - path: plus-help/
     name: "+help"
@@ -187,7 +187,7 @@ packages:
   - path: scene-rooms/
     name: Scene room copies
     package: scene-rooms
-    version: 1.0.3
+    version: 1.1.0
     description: +scene/create/copy and +scene/start/copy run a scene in a temporary copy of the room you stand in, with the room's look and none of its map data, removed when the scene ends (requires scene and an event handler)
   - path: scene-rooms-config/
     name: Scene room copies settings
@@ -197,7 +197,7 @@ packages:
   - path: highlights/
     name: Highlights
     package: highlights
-    version: 1.4.4
+    version: 1.5.0
     description: +scene/fav and +scene/highlights — players favourite poses, and the poses favourited most make a highlights list credited to their writers, with no counts (requires scene and http-handler)
   - path: highlights-config/
     name: Favourite poses and highlights settings

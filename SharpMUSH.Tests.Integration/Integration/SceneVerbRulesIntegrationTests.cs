@@ -690,6 +690,56 @@ public class SceneVerbRulesIntegrationTests
 	}
 
 	/// <summary>
+	/// +scene/relocate binds a paused scene to the room its owner stands in and keeps the rest of it: its id, its log
+	/// and its cast. Nobody is moved. A running scene, a scene already here, a room copy and someone else's scene are
+	/// refused, each before anything changes.
+	/// </summary>
+	[Test]
+	public async Task RelocatingMovesAPausedSceneToTheOwnersRoomAndKeepsItsLog()
+	{
+		await PutLoggerInMasterRoomAsync();
+		var (owner, ownerHandle) = await CreatePlayerAsync($"MoveOwner{Tag}");
+		var (member, memberHandle) = await CreatePlayerAsync($"MoveMember{Tag}");
+		var start = await Eval($"loc({Num(owner)})");
+		var id = await CreateSceneAsync(ownerHandle, $"Moving {Tag}");
+		await RunAs(memberHandle, $"+scene/join {id}");
+		await RunAs(ownerHandle, $"+scene/pose {id}=waits outside the gate.");
+		var poses = await Eval($"words(sceneposes({id}))");
+		var inside = (await God1($"@dig {TestIsolationHelpers.GenerateUniqueName("MoveInside")}")).Message.ToPlainText().Trim().Split(':')[0];
+
+		await Assert.That(await RunAs(ownerHandle, $"+scene/relocate {id}")).Contains($"Scene {id} is running. Pause it");
+		await Assert.That(await Eval($"num(scene({id},room))")).IsEqualTo(start);
+
+		await RunAs(ownerHandle, $"+scene/pause {id}");
+		await Assert.That(await RunAs(ownerHandle, $"+scene/relocate {id}")).Contains($"Scene {id} is already here.");
+		await Assert.That(await RunAs(memberHandle, $"+scene/relocate {id}")).Contains("not yours to change");
+
+		await God1($"@tel {Num(owner)}={inside}");
+		await Assert.That(await RunAs(ownerHandle, "+scene/relocate")).Contains($"Scene {id} moved here. +scene/start {id} resumes it.");
+		await Assert.That(await Eval($"num(scene({id},room))")).IsEqualTo(inside);
+		await Assert.That(await Eval($"scene({id},status)")).IsEqualTo("paused");
+		await Assert.That(await Eval($"words(sceneposes({id}))")).IsEqualTo(poses).Because("the same log moves");
+		await Assert.That(await Eval($"scenefocus({Num(member)})")).IsEqualTo(id).Because("the cast stays in the scene");
+		await Assert.That(await Eval($"loc({Num(member)})")).IsEqualTo(start).Because("nobody is moved");
+
+		await Assert.That(await RunAs(ownerHandle, "+scene/start")).Contains($"Scene {id} is now active.");
+		await Assert.That(await Eval($"num(scene({id},room))")).IsEqualTo(inside);
+	}
+
+	[Test]
+	public async Task RelocatingRefusesAFinishedOrUnstartedScene()
+	{
+		await PutLoggerInMasterRoomAsync();
+		var (_, handle) = await CreatePlayerAsync($"MoveRefused{Tag}");
+		var id = await CreateSceneAsync(handle, $"Over {Tag}");
+		await RunAs(handle, $"+scene/finish {id}");
+		await Assert.That(await RunAs(handle, $"+scene/relocate {id}")).Contains($"Scene {id} is finished.");
+
+		var scheduled = IdIn(await RunAs(handle, $"+scene/schedule +2d/Later {Tag}=A pitch"));
+		await Assert.That(await RunAs(handle, $"+scene/relocate {scheduled}")).Contains($"+scene/start {scheduled} starts it where you stand");
+	}
+
+	/// <summary>
 	/// +scene/go takes a player to the room of a running scene and nowhere else: a paused or finished scene is
 	/// refused, as is going where they already stand.
 	/// </summary>

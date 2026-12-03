@@ -10489,4 +10489,16 @@
   <data name="NavPlayConversationRestore" xml:space="preserve">
     <value>Vissza az Üzenetek közé</value>
   </data>
+  <data name="RolMoveSceneHere" xml:space="preserve">
+    <value>A jelenet áthelyezése oda, ahol vagy</value>
+  </data>
+  <data name="RolSceneNotMoved" xml:space="preserve">
+    <value>A jelenet nem lett áthelyezve.</value>
+  </data>
+  <data name="RolPoseFavourite" xml:space="preserve">
+    <value>A póz kedvencnek jelölése</value>
+  </data>
+  <data name="RolPoseUnfavourite" xml:space="preserve">
+    <value>A póz eltávolítása a kedvencek közül</value>
+  </data>
 </root>

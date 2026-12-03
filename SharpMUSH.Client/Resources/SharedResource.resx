@@ -15297,4 +15297,16 @@
   <data name="NavPlayConversationRestore" xml:space="preserve">
     <value>Move back to Pages</value>
   </data>
+  <data name="RolMoveSceneHere" xml:space="preserve">
+    <value>Move the scene to where you are</value>
+  </data>
+  <data name="RolSceneNotMoved" xml:space="preserve">
+    <value>The scene was not moved.</value>
+  </data>
+  <data name="RolPoseFavourite" xml:space="preserve">
+    <value>Favourite this pose</value>
+  </data>
+  <data name="RolPoseUnfavourite" xml:space="preserve">
+    <value>Take this pose out of your favourites</value>
+  </data>
 </root>

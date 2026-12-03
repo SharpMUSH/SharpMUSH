@@ -10489,4 +10489,16 @@
   <data name="NavPlayConversationRestore" xml:space="preserve">
     <value>移回私信</value>
   </data>
+  <data name="RolMoveSceneHere" xml:space="preserve">
+    <value>把场景移到你所在的地方</value>
+  </data>
+  <data name="RolSceneNotMoved" xml:space="preserve">
+    <value>场景未移动。</value>
+  </data>
+  <data name="RolPoseFavourite" xml:space="preserve">
+    <value>收藏这条叙述</value>
+  </data>
+  <data name="RolPoseUnfavourite" xml:space="preserve">
+    <value>取消收藏这条叙述</value>
+  </data>
 </root>

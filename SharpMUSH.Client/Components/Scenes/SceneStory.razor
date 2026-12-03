@@ -8,6 +8,7 @@
 @inject ISceneHubControl SceneHub
 @inject CharacterDirectoryService Directory
 @inject PoseTypeService PoseTypes
+@inject PoseFavouritesService FavouritesService
 @inject IJSRuntime JS
 @implements IAsyncDisposable
 
@@ -15,7 +16,8 @@
    events, one StoryPose per pose. Shared by Play and /scenes/{id}/live. A portrait and a colour come
    from the room's occupant rows, else the directory, and only for the name the pose shows. Each pose draws as
    its type says; the Show menu hides types, whose runs fold into one line that opens them here. What is hidden is
-   the choice for the story's context: playing in the scene, or only reading it. *@
+   the choice for the story's context: playing in the scene, or only reading it. Where the game has the highlights
+   package, each pose has a star that favourites it for the viewer (PoseFavourites). *@
 <div class="story" @ref="_root">
     @* A pose that arrives live is read out; the backlog is not, it is the page the reader came to. *@
     <LiveAnnouncer @ref="_announcer" Label="@Loc["StoryNewPoses"]" />
@@ -28,6 +30,11 @@
     {
         <EmptyState Class="story-empty" Icon="@Icons.Material.Outlined.HourglassEmpty">@Loc["RolWaitingForActivity"]</EmptyState>
     }
+    @if (_favourites?.Refusal is { } refusal)
+    {
+        <MudAlert Severity="Severity.Warning" Dense="true" Class="story-fav-refused">@refusal</MudAlert>
+    }
+    <CascadingValue Value="_favourites" IsFixed="false">
     @foreach (var entry in StoryFolds.Fold(_poses, PoseTypes.For, key => PoseTypes.IsHidden(key, Context), _revealed))
     {
         switch (entry)
@@ -43,6 +50,7 @@
                 break;
         }
     }
+    </CascadingValue>
 </div>
 
 @code {
@@ -135,6 +143,7 @@
         _poses.Clear();
         _objids.Clear();
         _revealed.Clear();
+        _ = LoadFavouritesAsync(sceneId, generation);
         var backlog = await SceneService.GetPosesAsync(sceneId, count: Backlog);
         if (generation != _generation) return;
         ShowPoses(backlog);
@@ -195,6 +204,21 @@
     }
 
     private void OnPoseTypesChanged() => _ = InvokeAsync(StateHasChanged);
+
+    /// <summary>The viewer's favourites in the scene shown, when the game has the highlights package; else no stars.</summary>
+    private PoseFavourites? _favourites;
+
+    private async Task LoadFavouritesAsync(string sceneId, int generation)
+    {
+        if (_favourites is not null) _favourites.Changed -= OnFavouritesChanged;
+        _favourites = null;
+        if (await FavouritesService.LoadAsync(sceneId) is not PoseFavouritesService.SceneFavourites state || generation != _generation) return;
+        _favourites = new PoseFavourites(FavouritesService, state);
+        _favourites.Changed += OnFavouritesChanged;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private void OnFavouritesChanged() => _ = InvokeAsync(StateHasChanged);
 
     private void Reveal(StoryFold fold)
     {
@@ -467,6 +491,7 @@
         SceneHub.OnSceneEventReceived -= HandleSceneEvent;
         SceneHub.OnSceneLiveChanged -= OnSceneLiveChanged;
         PoseTypes.Changed -= OnPoseTypesChanged;
+        if (_favourites is not null) _favourites.Changed -= OnFavouritesChanged;
         _retry?.Cancel();
         _retry?.Dispose();
         await LeaveJoinedSceneAsync();

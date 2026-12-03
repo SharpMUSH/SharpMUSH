@@ -1,7 +1,7 @@
 format: "1.25"
 package: scene
 title: "Scene System"
-version: 1.29.5
+version: 1.30.0
 authors: [SharpMUSH]
 description: "Scene Logger: pose/say/semipose capture into the Scene System, plus the +scene/* player verbs. Ships the game policy the C# engine deliberately omits, including who may be associated with a scene."
 license: MIT
@@ -845,6 +845,23 @@ objects:
       INC`PAUSE`WHEN: |-
         think setq(pause_ref,secs(f),pause_when,trim(after(%1,chr(61))))[setq(pause_at,if(strlen(%q<pause_when>),u(%!/FUN`SCHEDULE`WHEN,%q<pause_when>,firstof(u(%!/FUN`ZONE,%#),UTC),%q<pause_ref>)))]; @assert cor(not(strlen(%q<pause_when>)),isint(%q<pause_at>))=@pemit %#=notice(SCENE,[get(%!/DATA`DENY`BADTIME)] %q<pause_at>,warn); @assert cor(not(strlen(%q<pause_when>)),gt(%q<pause_at>,mul(%q<pause_ref>,1000)))=@pemit %#=notice(SCENE,get(%!/DATA`DENY`PASTTIME),warn)
 
+      # +scene/relocate [<id>]: binds a paused scene, the focused one or the one named, to the room its owner stands in,
+      # keeping its id, log, cast, invitations, cap and settings. Nobody is moved: the characters walk over as usual,
+      # before or after. Only a paused scene moves, so no pose is recorded while the cast is between rooms, and
+      # +scene/start resumes it in its new room. +scene/move already reorders poses, hence another verb. A room copy
+      # (scene-rooms' SCENE_ROOM) belongs to the scene it was made for and takes no other; a scene that leaves its own
+      # copy is no longer in a copy (istemp 0), and scene-rooms removes the copy when it hears the scene moved.
+      CMD`RELOCATE:
+        value: |-
+          $(?is)^\+scene/rel(?\:o(?\:c(?\:a(?\:t(?\:e)?)?)?)?)?(?\: +(\d+))?$: @include %!/INC`RELOCATE=%1
+        flags: [REGEXP]
+      # +scene/relocate's body: %0 the scene named, else the player's focus.
+      INC`RELOCATE: |-
+        @assert u(%!/FUN`MAY,%#,scene.create)=@pemit %#=notice(SCENE,u(%!/FUN`DENY,scene.create),error); @assert not(strmatch(setr(scene_id,firstof(%0,scenefocus(%#))),#-1*))=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOFOCUS),warn); @assert not(strmatch(setr(scene_status,scene(%q<scene_id>,status)),#-1*))=@pemit %#=notice(SCENE,No such scene: %q<scene_id>,warn); @assert u(%!/FUN`OWNS,%#,%q<scene_id>)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOTOWNER),error); @assert strmatch(%q<scene_status>,paused)=@pemit %#=notice(SCENE,u(%!/FUN`RELOCATE`DENY,%q<scene_id>,%q<scene_status>),warn); @assert hastype(%L,ROOM)=@pemit %#=notice(SCENE,You need to stand in a room to move a scene there.,warn); @assert not(strmatch(num(scene(%q<scene_id>,room)),num(%L)))=@pemit %#=notice(SCENE,Scene %q<scene_id> is already here.,warn); @assert not(hasflag(%L,SCENE_ROOM))=@pemit %#=notice(SCENE,This room is a copy made for a scene. Move the scene to one of the game's own rooms.,warn); think setq(relocate_from,scene(%q<scene_id>,room)); @scene/set %q<scene_id>/room=%L; @if scene(%q<scene_id>,istemp)={@scene/set %q<scene_id>/istemp=0}; @trigger %!/HERE`SYNC=squish(%q<relocate_from> %L); @pemit %#=notice(SCENE,Scene %q<scene_id> moved here. +scene/start %q<scene_id> resumes it.,ok)
+      # Why scene %0, whose status is %1, can't move.
+      FUN`RELOCATE`DENY: |-
+        switch(%1,active,Scene %0 is running. Pause it with +scene/pause %0 first\, then move it.,finished,Scene %0 is finished.,cancelled,Scene %0 was cancelled.,Scene %0 has not started. +scene/start %0 starts it where you stand.)
+
       CMD`FINISH:
         value: |-
           $(?is)^\+scene/f(?\:i(?\:n(?\:i(?\:s(?\:h)?)?)?)?)?$: @assert u(%!/FUN`MAY,%#,scene.create)=@pemit %#=notice(SCENE,u(%!/FUN`DENY,scene.create),error); @assert not(strmatch(setr(scene_id,scenefocus(%#)),#-1*))=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOFOCUS),warn); @assert u(%!/FUN`CAN`CLOSE,%#,%q<scene_id>)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOTCLOSER),error); @assert not(match(finished cancelled,setr(scene_status,scene(%q<scene_id>,status))))=@pemit %#=notice(SCENE,u(%!/FUN`FINISH`DENY,%q<scene_id>,%q<scene_status>),warn); @scene/set %q<scene_id>/status=finished; @trigger %!/HERE`SYNC=scene(%q<scene_id>,room); @trigger %!/TRIG`ANNOUNCE=%q<scene_id>,%q<scene_status>,%#; @scene/focus %#=; @context/drop %#=scene_focus; @pemit %#=notice(SCENE,Scene %q<scene_id> finished.,ok)
@@ -1442,6 +1459,8 @@ objects:
         +scene/ooc <id>=<text>
       DATA`USAGE`PAUSE: |-
         +scene/pause [<id>][=<when>]
+      DATA`USAGE`RELOCATE: |-
+        +scene/relocate [<id>]
       DATA`USAGE`PITCH: |-
         +scene/pitch [<id>=]<text>
       DATA`USAGE`POSE: |-
@@ -1591,6 +1610,8 @@ objects:
           see `+help scene details`
         - `+scene/pause` — stop it for now; it leaves the live list for the schedule
         - `+scene/start` — resume a paused scene
+        - `+scene/relocate \[<id>\]` — move a paused scene to the room you stand in, log, cast and settings
+          and all. Walk everyone over as usual, then `+scene/start` resumes it there
         - `+scene/finish` — close it. A finished or cancelled scene stays that way
         - `+scene/finish <id>` — close a scene by id. Its owner can, and so can anyone holding the
           `scene.close` permission, which this package defines; allow it on a role, such as helper, with
@@ -1910,7 +1931,7 @@ objects:
           poses with `+scene/edit`, `/rewrite`, `/undo`, `/redo` and `/delete`
         - `scene.create` — `+scene/create` and `+scene/schedule`, and running a scene you own: `/start`,
           `/pause`, `/finish`, `/title`, `/pitch`, `/set`, `/policy`, `/limit`, `/invite`, `/public`,
-          `/private`, `/move`, `/reschedule` and `/cancel`
+          `/private`, `/move`, `/relocate`, `/reschedule` and `/cancel`
 
         A new game gives `scene.view` to everyone, and the other three to the `approved` role, royalty
         and wizards. `scene.close` and `scene.manage` are for staff; see `+help scene`.

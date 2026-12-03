@@ -16,7 +16,8 @@
    notice  - one dim line.
    Every row carries data-pose-type and its tone as --pose-tone, so a staff stylesheet can restyle one type.
    The portrait and the name open the character: the sheet in Play (OnCharacter), the profile page
-   elsewhere. Resting the pointer on a prose pose's name opens its name card. *@
+   elsewhere. Resting the pointer on a prose pose's name opens its name card. Where the game has the highlights
+   package, a star beside the time favourites the pose for the viewer or takes it back (PoseFavourites). *@
 @switch (Type.Layout)
 {
     case PoseTypeInfo.Band:
@@ -43,6 +44,7 @@
                     @TypeIcon
                     <span class="story-bubble-from" style="@NameStyle">@From</span>
                     <span class="story-time">@Time</span>
+                    @FavouriteStar
                     @EditedBadge
                     @if (!_editing)
                     {
@@ -62,6 +64,7 @@
                     @TypeIcon
                     <span class="story-aside-name" style="@NameStyle">@Pose.DisplayName</span>
                     <span class="story-time">@Time</span>
+                    @FavouriteStar
                     @EditedBadge
                     @if (!_editing)
                     {
@@ -84,6 +87,7 @@
                 <span class="story-notice-name">@Pose.DisplayName</span>
                 <span class="story-body">@DeletedNote@Body</span>
                 <span class="story-time">@Time</span>
+                    @FavouriteStar
                 @EditedBadge
                 @EditButton
             }
@@ -117,6 +121,7 @@
                     </NameCard>
                     @TypeIcon
                     <span class="story-time">@Time</span>
+                    @FavouriteStar
                     @EditedBadge
                     @if (!_editing)
                     {
@@ -140,6 +145,26 @@
     };
 
     [Parameter, EditorRequired] public ScenePoseView Pose { get; set; } = null!;
+
+    /// <summary>
+    /// The viewer's favourites in this pose's scene, cascaded by the story when the game has the highlights package: a
+    /// star beside the time favourites the pose or takes it back. Without it there is no star.
+    /// </summary>
+    [CascadingParameter] public PoseFavourites? Favourites { get; set; }
+
+    private RenderFragment FavouriteStar => __builder =>
+    {
+        if (Favourites is { } favourites && favourites.Offers(Pose.Id, Pose.IsDeleted, Mine))
+        {
+            var lit = favourites.IsFavourite(Pose.Id);
+            var label = lit ? Loc["RolPoseUnfavourite"] : Loc["RolPoseFavourite"];
+            <button type="button" class="story-fav @(lit ? "story-fav--on" : null)" aria-pressed="@(lit ? "true" : "false")"
+                    aria-label="@label" title="@label" disabled="@favourites.IsPending(Pose.Id)"
+                    @onclick="() => favourites.ToggleAsync(Pose.Id)">
+                <MudIcon Icon="@(lit ? Icons.Material.Filled.Star : Icons.Material.Outlined.StarBorder)" Size="Size.Small" />
+            </button>
+        }
+    };
 
     /// <summary>
     /// The pose's type from the catalogue (<see cref="PoseTypeService.For"/>). Without one the pose draws as a type
