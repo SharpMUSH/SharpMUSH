@@ -7,12 +7,14 @@
    own (Play's Connect when a page opens, turned off). Nothing for a visitor who is not signed in, or once connected. *@
 @if (Shown)
 {
-    <CapsuleButton Class="@($"game-connect {Class}".TrimEnd())" Primary="Primary" Icon="@Icons.Material.Outlined.Power" Disabled="_connecting"
-                   OnClick="ConnectAsync">@(_connecting ? Loc["GameConnecting"] : Loc["GameConnect"])</CapsuleButton>
-    @if (_failed)
-    {
-        <span class="game-connect-failed" role="alert">@Loc["GameConnectFailed"]</span>
-    }
+    <span class="game-connect-wrap">
+        <CapsuleButton Class="@($"game-connect {Class}".TrimEnd())" Primary="Primary" Icon="@Icons.Material.Outlined.Power" Disabled="_connecting"
+                       OnClick="ConnectAsync">@(_connecting ? Loc["GameConnecting"] : Loc["GameConnect"])</CapsuleButton>
+        @if (_failed)
+        {
+            <span class="game-connect-failed" role="alert">@Loc["GameConnectFailed"]</span>
+        }
+    </span>
 }
 
 @code {

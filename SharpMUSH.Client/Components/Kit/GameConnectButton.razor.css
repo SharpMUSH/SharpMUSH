@@ -1,3 +1,10 @@
+.game-connect-wrap {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}
+
 .game-connect-failed {
     font-size: var(--text-sm);
     color: var(--danger);

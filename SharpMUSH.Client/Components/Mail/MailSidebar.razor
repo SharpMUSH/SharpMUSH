@@ -29,7 +29,7 @@
         @if (!Collapsed)
         {
             <SidebarNote Class="mail-side-empty">@Loc["MailNeedsCharacter"]</SidebarNote>
-            @if (AccountAuth.Characters.Count > 0)
+            @if (AccountAuth.IsLoggedIn)
             {
                 <SidebarNote Class="mail-side-connect"><GameConnectButton /></SidebarNote>
             }

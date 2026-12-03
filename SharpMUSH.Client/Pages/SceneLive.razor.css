@@ -377,7 +377,6 @@
 .scene-live-banner--connect {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     flex-wrap: wrap;
-    gap: var(--space-3);
+    gap: var(--space-3) var(--space-4);
 }
