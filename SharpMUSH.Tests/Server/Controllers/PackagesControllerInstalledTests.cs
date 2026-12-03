@@ -108,8 +108,9 @@ public class PackagesControllerInstalledTests
 		try
 		{
 			await entered.Task;
-			var update = controller.UpsertRemote(new("test", "https://example.test/repo", "official", null), gate);
-			var remove = controller.DeleteRemote("other", gate);
+			var update = controller.UpsertRemote(new("test", "https://example.test/repo", "official", null), gate,
+				Substitute.For<ISecretStore>(), CancellationToken.None);
+			var remove = controller.DeleteRemote("other", gate, Substitute.For<ISecretStore>(), CancellationToken.None);
 			await Assert.That(update.IsCompleted).IsFalse();
 			await Assert.That(remove.IsCompleted).IsFalse();
 			release.TrySetResult();

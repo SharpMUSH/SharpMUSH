@@ -30,13 +30,19 @@
                 {
                     <MudTable Items="_remotes" Dense="true" Elevation="0" Class="pkg-remotes-table">
                         <HeaderContent>
-                            <MudTh>@Loc["PkgName"]</MudTh><MudTh>@Loc["PkgUrl"]</MudTh><MudTh>@Loc["PkgTrust"]</MudTh><MudTh>@Loc["PkgBranch"]</MudTh><MudTh />
+                            <MudTh>@Loc["PkgName"]</MudTh><MudTh>@Loc["PkgUrl"]</MudTh><MudTh>@Loc["PkgTrust"]</MudTh><MudTh>@Loc["PkgBranch"]</MudTh><MudTh>@Loc["PkgRemoteAccess"]</MudTh><MudTh />
                         </HeaderContent>
                         <RowTemplate>
                             <MudTd data-label="@Loc["PkgName"]">@context.Name</MudTd>
                             <MudTd data-label="@Loc["PkgUrl"]"><MudText Typo="Typo.caption">@context.Url</MudText></MudTd>
                             <MudTd data-label="@Loc["PkgTrust"]"><TrustBadge Trust="@context.Trust" /></MudTd>
                             <MudTd data-label="@Loc["PkgBranch"]">@(context.Branch ?? Loc["PkgDefaultBranch"])</MudTd>
+                            <MudTd data-label="@Loc["PkgRemoteAccess"]" Class="pkg-remote-access">
+                                @if (!BundledPackageSource.IsCatalogueRemote(context.Name))
+                                {
+                                    <RemoteAccess Status="@TokenOf(context.Name)" />
+                                }
+                            </MudTd>
                             <MudTd>
                                 <MudIconButton Icon="@Icons.Material.Outlined.TravelExplore" Size="Size.Small"
                                                title="@Loc["PkgBrowse"]" aria-label="@Loc["PkgBrowse"]" Href="@($"/admin/packages/browse?remote={Uri.EscapeDataString(context.Name)}")" />
@@ -44,6 +50,9 @@
                                    packages embedded in this server build, so there is nothing to delete. *@
                                 @if (!BundledPackageSource.IsCatalogueRemote(context.Name))
                                 {
+                                    <MudIconButton Icon="@Icons.Material.Outlined.Key" Size="Size.Small" Class="pkg-token-edit"
+                                                   title="@Loc["PkgTokenEdit", context.Name]" aria-label="@Loc["PkgTokenEdit", context.Name]"
+                                                   OnClick="@(() => EditToken(context.Name))" />
                                     <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" Color="Color.Error"
                                                    aria-label="@Loc["Delete"]" OnClick="@(() => DeleteAsync(context.Name))" />
                                 }
@@ -52,19 +61,53 @@
                     </MudTable>
                 }
 
+                @if (_check is { } check)
+                {
+                    <MudAlert Severity="@(check.Failed ? Severity.Error : Severity.Success)" Class="pkg-remote-check mt-3" role="status"
+                              ShowCloseIcon="true" CloseIconClicked="@(() => _check = null)">@check.Message</MudAlert>
+                }
+
+                @if (_tokenFor is { } editing)
+                {
+                    <div class="pkg-token-editor mt-4">
+                        <MudText Typo="Typo.subtitle1" Class="mb-1">@Loc["PkgTokenHeading", editing]</MudText>
+                        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-2">@Loc["PkgTokenHint"]</MudText>
+                        <MudTextField T="string" @bind-Value="_tokenValue" Label="@Loc["PkgAccessTokenLabel"]" InputType="InputType.Password"
+                                      Placeholder="github_pat_11ABCDEFG0123456789" ShrinkLabel="true" autocomplete="off"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="pkg-token-value"
+                                      HelperText="@TokenHelper(TokenOf(editing))" />
+                        <MudStack Row="true" Spacing="2" Class="mt-2">
+                            <MudButton Class="pkg-btn-primary pkg-token-save" Variant="Variant.Filled" Color="Color.Primary"
+                                       Disabled="@(_busy || string.IsNullOrWhiteSpace(_tokenValue))" OnClick="@SaveTokenAsync">@Loc["PkgTokenSave"]</MudButton>
+                            @if (TokenOf(editing) is { Source: SecretSource.Stored or SecretSource.Unreadable })
+                            {
+                                <MudButton Class="pkg-token-remove" Variant="Variant.Outlined" Color="Color.Error" Disabled="@_busy"
+                                           OnClick="@RemoveTokenAsync">@Loc["PkgTokenRemove"]</MudButton>
+                            }
+                            <MudButton Variant="Variant.Text" Disabled="@_busy" OnClick="@(() => _tokenFor = null)">@Loc["Cancel"]</MudButton>
+                        </MudStack>
+                    </div>
+                }
+
                 <MudDivider Class="my-4" />
                 <MudText Typo="Typo.subtitle1" Class="mb-2">@Loc["PkgAddRemoteHeading"]</MudText>
                 <MudStack Spacing="2">
-                    <MudTextField @bind-Value="_newName" Label="@Loc["PkgName"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                    <MudTextField @bind-Value="_newUrl" Label="@Loc["PkgGitUrlLabel"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    <MudTextField @bind-Value="_newName" Label="@Loc["PkgName"]" Placeholder="Acme private packages" ShrinkLabel="true"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    <MudTextField @bind-Value="_newUrl" Label="@Loc["PkgGitUrlLabel"]" Placeholder="https://github.com/acme/mush-packages.git" ShrinkLabel="true"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" />
                     <MudStack Row="true" Spacing="2">
                         <MudSelect T="string" @bind-Value="_newTrust" Label="@Loc["PkgTrust"]" Variant="Variant.Outlined" Margin="Margin.Dense">
                             <MudSelectItem Value="@("official")">@Loc["PkgTrustOfficial"]</MudSelectItem>
                             <MudSelectItem Value="@("community")">@Loc["PkgTrustCommunity"]</MudSelectItem>
                             <MudSelectItem Value="@("unknown")">@Loc["PkgTrustUnknown"]</MudSelectItem>
                         </MudSelect>
-                        <MudTextField @bind-Value="_newBranch" Label="@Loc["PkgBranchOptionalLabel"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                        <MudTextField @bind-Value="_newBranch" Label="@Loc["PkgBranchOptionalLabel"]" Placeholder="main" ShrinkLabel="true"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" />
                     </MudStack>
+                    <MudTextField T="string" @bind-Value="_newToken" Label="@Loc["PkgAccessTokenOptionalLabel"]" InputType="InputType.Password"
+                                  Placeholder="github_pat_11ABCDEFG0123456789" ShrinkLabel="true" autocomplete="off" Class="pkg-new-token"
+                                  HelperText="@Loc["PkgAccessTokenHelp"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
                     <MudButton Class="pkg-btn-primary" Variant="Variant.Filled" Color="Color.Primary" Disabled="@_busy" OnClick="@AddRemoteAsync">
                         @Loc["PkgAddRemote"]
                     </MudButton>
@@ -147,6 +190,15 @@
     private string _newUrl = "";
     private string _newTrust = "community";
     private string _newBranch = "";
+    private string _newToken = "";
+
+    private IReadOnlyList<RemoteTokenStatus> _tokens = [];
+    private string? _tokenFor;
+    private string _tokenValue = "";
+    private RemoteCheck? _check;
+
+    /// <summary>What reading a remote said after its token changed: the packages it found, or why it could not.</summary>
+    private sealed record RemoteCheck(bool Failed, string Message);
 
     private PackageReadmeDialog? _readme;
 
@@ -176,18 +228,24 @@
         _busy = true;
         try
         {
+            var name = _newName.Trim();
+            var withToken = !string.IsNullOrWhiteSpace(_newToken);
             if (await Packages.UpsertRemoteAsync(new RemoteRequest(
-                _newName, _newUrl, _newTrust, string.IsNullOrWhiteSpace(_newBranch) ? null : _newBranch))
+                name, _newUrl, _newTrust, string.IsNullOrWhiteSpace(_newBranch) ? null : _newBranch) { Token = withToken ? _newToken : null })
                 is ApiFailure failure)
             {
                 Snackbar.Add(failure.Message, Severity.Error);
                 return;
             }
 
-            Snackbar.Add(Loc["PkgRemoteSaved", _newName], Severity.Success);
-            _newName = _newUrl = _newBranch = "";
+            Snackbar.Add(Loc["PkgRemoteSaved", name], Severity.Success);
+            _newName = _newUrl = _newBranch = _newToken = "";
             _remotes = await Remotes();
             await LoadCommunityAsync();
+            if (withToken)
+            {
+                await CheckAsync(name);
+            }
         }
         finally
         {
@@ -223,9 +281,98 @@
         }
 
         Snackbar.Add(Loc["PkgRemoteRemoved", name], Severity.Info);
+        _check = _tokenFor == name ? null : _check;
+        _tokenFor = _tokenFor == name ? null : _tokenFor;
         _remotes = await Remotes();
         await LoadCommunityAsync();
     }
+
+    private void EditToken(string remote)
+    {
+        _tokenFor = remote;
+        _tokenValue = "";
+    }
+
+    private async Task SaveTokenAsync()
+    {
+        if (_tokenFor is not { } remote)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            if (await Packages.SetRemoteTokenAsync(remote, _tokenValue) is ApiFailure failure)
+            {
+                Snackbar.Add(failure.Message, Severity.Error);
+                return;
+            }
+
+            _tokenFor = null;
+            _tokenValue = "";
+            await LoadTokensAsync();
+            await CheckAsync(remote);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task RemoveTokenAsync()
+    {
+        if (_tokenFor is not { } remote)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            if (await Packages.ClearRemoteTokenAsync(remote) is ApiFailure failure)
+            {
+                Snackbar.Add(failure.Message, Severity.Error);
+                return;
+            }
+
+            Snackbar.Add(Loc["PkgTokenRemoved", remote], Severity.Info);
+            _tokenFor = null;
+            _check = null;
+            await LoadTokensAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    /// <summary>Reads the remote with its new token straight away, so a wrong or blind token is found here rather than at install.</summary>
+    private async Task CheckAsync(string remote)
+    {
+        _check = await Packages.BrowseAsync(remote) switch
+        {
+            PackageRepoSnapshot snapshot => new RemoteCheck(false, Loc["PkgTokenChecked", remote, snapshot.Packages.Count].Value),
+            ApiFailure failure => new RemoteCheck(true, failure.Message)
+        };
+    }
+
+    private RemoteTokenStatus? TokenOf(string remote) => _tokens.FirstOrDefault(token => token.Remote == remote);
+
+    private string TokenHelper(RemoteTokenStatus? status) => status?.Source switch
+    {
+        SecretSource.Stored => Loc["PkgTokenKept"].Value,
+        SecretSource.Environment or SecretSource.File => Loc["PkgTokenOverridden", status.Override ?? ""].Value,
+        _ => Loc["PkgAccessTokenHelp"].Value
+    };
+
+    /// <summary>A failed read leaves every remote shown without its access column filled; the list itself still works.</summary>
+    private async Task LoadTokensAsync()
+        => _tokens = await Packages.GetRemoteTokensAsync() switch
+        {
+            IReadOnlyList<RemoteTokenStatus> tokens => tokens,
+            ApiFailure => []
+        };
 
     private Task ShowReadmeAsync(CommunityRepoListing listing)
         => _readme?.ShowAsync(listing.Name, () => Packages.GetCommunityReadmeAsync(listing.Url)) ?? Task.CompletedTask;
@@ -237,6 +384,7 @@
     {
         _remotesFailure = null;
         _remotes = null;
+        await LoadTokensAsync();
         return await Packages.GetRemotesAsync() switch
         {
             IReadOnlyList<PackageRemoteRecord> remotes => remotes,

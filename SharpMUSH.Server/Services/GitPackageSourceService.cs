@@ -16,9 +16,15 @@ namespace SharpMUSH.Server.Services;
 /// working copy; tag fetches use forced refspecs so moved tags are visible to
 /// the moved-tag trust check rather than silently ignored.
 /// </summary>
+/// <remarks>
+/// A remote with an access token (<see cref="PackageRemoteTokens"/>) signs in with it, to its own host only; a remote
+/// without one is read anonymously, and a sign-in request from it is answered with an error that says a token is
+/// needed rather than libgit2's own text.
+/// </remarks>
 public class GitPackageSourceService(
 	IPackageManifestService manifests,
-	string? cacheRoot = null) : IPackageSourceService
+	string? cacheRoot = null,
+	ISecretStore? secrets = null) : IPackageSourceService
 {
 	private readonly string _cacheRoot = cacheRoot
 		?? Path.Combine(Path.GetTempPath(), "sharpmush-packages");
@@ -435,34 +441,51 @@ public class GitPackageSourceService(
 		Func<Repository, Result<T>> action,
 		CancellationToken cancellationToken)
 	{
+		PackageRemoteToken? token = null;
+		if (secrets is not null)
+		{
+			switch (await PackageRemoteTokens.ForAsync(secrets, remote, cancellationToken))
+			{
+				case PackageRemoteToken found:
+					token = found;
+					break;
+				case Error<string> error:
+					return new Result<T>(error);
+			}
+		}
+
 		var gate = RepoLocks.GetOrAdd(remote.Url, _ => new SemaphoreSlim(1, 1));
 		await gate.WaitAsync(cancellationToken);
 		try
 		{
 			return await Task.Run(() =>
 			{
+				// One sign-in per transfer: the clone's and the fetch's are separate connections, and each asks once.
+				var signIn = new RemoteSignIn(token);
 				try
 				{
 					var directory = CacheDirectoryFor(remote.Url);
 					if (!Repository.IsValid(directory))
 					{
 						Directory.CreateDirectory(directory);
-						Repository.Clone(remote.Url, directory);
+						Repository.Clone(remote.Url, directory,
+							new CloneOptions(new FetchOptions { CredentialsProvider = signIn.Provide }));
 					}
 
 					using var repository = new Repository(directory);
+					signIn = new RemoteSignIn(token);
 					// TagFetchMode.None disables libgit2's opportunistic tag
 					// following (which refuses to move existing tags) so the
 					// explicit forced tag refspec wins — moved tags MUST become
 					// visible for the trust check.
 					Commands.Fetch(repository, "origin", FetchRefSpecs,
-						new FetchOptions { TagFetchMode = TagFetchMode.None }, null);
+						new FetchOptions { TagFetchMode = TagFetchMode.None, CredentialsProvider = signIn.Provide }, null);
 					return action(repository);
 				}
 				catch (LibGit2SharpException ex)
 				{
 					return new Result<T>(
-						new Error<string>($"Remote '{remote.Name}' ({remote.Url}): {ex.Message}"));
+						new Error<string>($"Remote '{remote.Name}' ({remote.Url}): {signIn.Explain(ex)}"));
 				}
 			}, cancellationToken);
 		}
@@ -471,6 +494,84 @@ public class GitPackageSourceService(
 			gate.Release();
 		}
 	}
+
+	/// <summary>
+	/// Answers one fetch's requests for credentials: the remote's token, once, and only to the remote's own host. A
+	/// second request means the host refused the token, so it is not sent again; libgit2 would otherwise replay it
+	/// until its own limit. Each refusal is thrown, which libgit2 turns into the fetch's error, and remembered, so
+	/// <see cref="Explain"/> can say what happened in words an admin can act on.
+	/// </summary>
+	private sealed class RemoteSignIn(PackageRemoteToken? token)
+	{
+		private SignInOutcome _outcome = SignInOutcome.NotAsked;
+
+		public Credentials Provide(string url, string usernameFromUrl, SupportedCredentialTypes types)
+		{
+			_outcome = Next(url, types);
+			return _outcome == SignInOutcome.Sent
+				? new UsernamePasswordCredentials { Username = token!.UserName, Password = token.Token }
+				: throw new SignInStopped();
+		}
+
+		private SignInOutcome Next(string url, SupportedCredentialTypes types)
+		{
+			if (token is null)
+			{
+				return SignInOutcome.NeedsToken;
+			}
+
+			if (_outcome is SignInOutcome.Sent or SignInOutcome.Refused)
+			{
+				return SignInOutcome.Refused;
+			}
+
+			if (!SameHost(url, token.Host))
+			{
+				return SignInOutcome.OtherHost;
+			}
+
+			return types.HasFlag(SupportedCredentialTypes.UsernamePassword) ? SignInOutcome.Sent : SignInOutcome.Unsupported;
+		}
+
+		/// <summary>What went wrong, for an admin: the sign-in's part when it had one, else libgit2's message.</summary>
+		public string Explain(LibGit2SharpException ex) => _outcome switch
+		{
+			SignInOutcome.NeedsToken =>
+				"the repository asks to sign in. If it is private, give this remote an access token that can read it.",
+			SignInOutcome.Refused =>
+				"the access token was refused. It is wrong, expired or revoked: give this remote a new one.",
+			SignInOutcome.OtherHost =>
+				"a different host asked for the access token, so it was not sent. Use the repository's own address as the URL.",
+			SignInOutcome.Unsupported =>
+				"the repository asks for a kind of sign-in other than a user name and token.",
+			SignInOutcome.Sent when IsNotFound(ex) =>
+				"not found with this access token. Check the URL, and that the token may read this repository's contents.",
+			SignInOutcome.NotAsked when IsNotFound(ex) =>
+				"not found. Check the URL; if the repository is private, give this remote an access token that can read it.",
+			_ => ex.Message
+		};
+
+		private static bool SameHost(string url, string host)
+			=> Uri.TryCreate(url, UriKind.Absolute, out var asked)
+				&& string.Equals(asked.Host, host, StringComparison.OrdinalIgnoreCase);
+
+		/// <summary>libgit2's message for an HTTP 404, which GitHub answers for a repository the token cannot see.</summary>
+		private static bool IsNotFound(LibGit2SharpException ex)
+			=> ex.Message.Contains("404", StringComparison.Ordinal);
+	}
+
+	private enum SignInOutcome
+	{
+		NotAsked,
+		Sent,
+		NeedsToken,
+		Refused,
+		OtherHost,
+		Unsupported
+	}
+
+	/// <summary>Thrown to libgit2 from a credentials request that gets no credentials; libgit2 stops the fetch with it.</summary>
+	private sealed class SignInStopped() : Exception("Sign-in stopped.");
 
 	private string CacheDirectoryFor(string url) => Path.Combine(
 		_cacheRoot,

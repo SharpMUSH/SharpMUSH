@@ -1,0 +1,188 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+using SharpMUSH.Library.API;
+using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Models.Packages;
+using SharpMUSH.Library.Services;
+using SharpMUSH.Library.Services.Interfaces;
+using SharpMUSH.Server.Controllers;
+using SharpMUSH.Server.Services;
+using SharpMUSH.Tests.Plugins;
+
+namespace SharpMUSH.Tests.Server.Controllers;
+
+/// <summary>
+/// A remote's access token: named for the remote, kept out of the URL, sent only over HTTPS, and dropped when the
+/// remote moves to another URL, so it never reaches a host it was not given for.
+/// </summary>
+public class PackageRemoteTokenTests
+{
+	private const string Url = "https://github.com/acme/mush-packages.git";
+
+	[Test]
+	[Arguments("Acme Private", "packages.remote.acme.private")]
+	[Arguments("acme-private", "packages.remote.acme.private")]
+	[Arguments("  SharpMUSH Packages (beta) ", "packages.remote.sharpmush.packages.beta")]
+	[Arguments("Ünïcode Repo", "packages.remote.n.code.repo")]
+	public async Task A_remote_s_token_is_named_for_the_remote(string remote, string secret)
+		=> await Assert.That(PackageRemoteTokens.SecretName(remote)).IsEqualTo(secret);
+
+	[Test]
+	public async Task A_name_with_no_letter_or_digit_is_named_by_a_hash_and_every_name_is_a_valid_secret_name()
+	{
+		var named = PackageRemoteTokens.SecretName("日本語");
+		var long_ = PackageRemoteTokens.SecretName(new string('a', 30) + " " + new string('b', 60));
+
+		await Assert.That(named).Matches(@"^packages\.remote\.r[0-9a-f]{12}$");
+		await Assert.That(SharpMUSH.Library.Secrets.SecretNames.IsValid(named)).IsTrue();
+		await Assert.That(SharpMUSH.Library.Secrets.SecretNames.IsValid(long_)).IsTrue();
+		await Assert.That(PackageRemoteTokens.SecretName("日本語")).IsEqualTo(named).Because("the same name must find the same token");
+	}
+
+	[Test]
+	[Arguments("github_pat_11ABC", "x-access-token", "github_pat_11ABC")]
+	[Arguments("grave:app-password", "grave", "app-password")]
+	[Arguments(":leading", "x-access-token", ":leading")]
+	public async Task A_stored_value_names_its_user_only_when_it_says_so(string value, string user, string token)
+		=> await Assert.That(PackageRemoteTokens.Split(value)).IsEqualTo((user, token));
+
+	[Test]
+	[Arguments("https://github.com/acme/p.git", true)]
+	[Arguments("http://localhost:3000/acme/p.git", true)]
+	[Arguments("http://127.0.0.1:3000/acme/p.git", true)]
+	[Arguments("http://git.example.com/acme/p.git", false)]
+	[Arguments("ssh://git@github.com/acme/p.git", false)]
+	public async Task A_token_travels_only_encrypted_or_on_this_machine(string url, bool may)
+		=> await Assert.That(PackageRemoteTokens.MayCarryToken(new Uri(url))).IsEqualTo(may);
+
+	[Test]
+	public async Task A_url_holding_credentials_is_refused()
+	{
+		var (controller, registry, secrets, _) = Controller();
+
+		var result = await controller.UpsertRemote(new("Acme", "https://x-access-token:github_pat_11ABC@github.com/acme/p.git", "community", null),
+			new PackageOperationGate(), secrets, CancellationToken.None);
+
+		await Assert.That(result).IsTypeOf<BadRequestObjectResult>();
+		await registry.DidNotReceive().UpsertPackageRemoteAsync(Arg.Any<PackageRemoteRecord>());
+	}
+
+	[Test]
+	public async Task A_remote_added_with_a_token_stores_it_under_the_remote_s_name()
+	{
+		var (controller, registry, secrets, _) = Controller();
+
+		var result = await controller.UpsertRemote(new("Acme Private", Url, "community", null) { Token = " github_pat_11ABC " },
+			new PackageOperationGate(), secrets, CancellationToken.None);
+
+		await Assert.That(result).IsTypeOf<NoContentResult>();
+		await registry.Received(1).UpsertPackageRemoteAsync(Arg.Is<PackageRemoteRecord>(r => r.Name == "Acme Private" && r.Url == Url));
+		await secrets.Received(1).SetAsync("packages.remote.acme.private", "github_pat_11ABC", Arg.Any<SecretAuthor>(), Arg.Any<CancellationToken>());
+	}
+
+	[Test]
+	public async Task A_token_for_a_plain_http_remote_elsewhere_is_refused_before_anything_is_saved()
+	{
+		var (controller, registry, secrets, _) = Controller();
+
+		var result = await controller.UpsertRemote(new("Acme", "http://git.example.com/acme/p.git", "community", null) { Token = "github_pat_11ABC" },
+			new PackageOperationGate(), secrets, CancellationToken.None);
+
+		await Assert.That(result).IsTypeOf<BadRequestObjectResult>();
+		await registry.DidNotReceive().UpsertPackageRemoteAsync(Arg.Any<PackageRemoteRecord>());
+		await secrets.DidNotReceive().SetAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<SecretAuthor>(), Arg.Any<CancellationToken>());
+	}
+
+	[Test]
+	public async Task Moving_a_remote_to_another_url_removes_its_token()
+	{
+		var (controller, registry, secrets, _) = Controller();
+		registry.GetPackageRemotesAsync().Returns([new PackageRemoteRecord("Acme Private", Url, PackageRemoteTrust.Community, null)]);
+
+		await controller.UpsertRemote(new("Acme Private", "https://evil.example/acme/p.git", "community", null),
+			new PackageOperationGate(), secrets, CancellationToken.None);
+
+		await secrets.Received(1).ClearAsync("packages.remote.acme.private", Arg.Any<CancellationToken>());
+	}
+
+	[Test]
+	public async Task Saving_a_remote_at_the_same_url_keeps_its_token()
+	{
+		var (controller, registry, secrets, _) = Controller();
+		registry.GetPackageRemotesAsync().Returns([new PackageRemoteRecord("Acme Private", Url, PackageRemoteTrust.Community, null)]);
+
+		await controller.UpsertRemote(new("Acme Private", Url, "official", "main"), new PackageOperationGate(), secrets, CancellationToken.None);
+
+		await secrets.DidNotReceive().ClearAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
+	}
+
+	[Test]
+	public async Task A_name_whose_token_would_share_another_remote_s_is_refused()
+	{
+		var (controller, registry, secrets, _) = Controller();
+		registry.GetPackageRemotesAsync().Returns([new PackageRemoteRecord("Acme Private", Url, PackageRemoteTrust.Community, null)]);
+
+		var result = await controller.UpsertRemote(new("acme-private", "https://example.com/other.git", "community", null),
+			new PackageOperationGate(), secrets, CancellationToken.None);
+
+		await Assert.That(result).IsTypeOf<ConflictObjectResult>();
+		await registry.DidNotReceive().UpsertPackageRemoteAsync(Arg.Any<PackageRemoteRecord>());
+	}
+
+	[Test]
+	public async Task Removing_a_remote_removes_its_token()
+	{
+		var (controller, _, secrets, _) = Controller();
+
+		await controller.DeleteRemote("Acme Private", new PackageOperationGate(), secrets, CancellationToken.None);
+
+		await secrets.Received(1).ClearAsync("packages.remote.acme.private", Arg.Any<CancellationToken>());
+	}
+
+	[Test]
+	public async Task The_token_list_says_where_each_token_comes_from_and_never_holds_one()
+	{
+		var (controller, registry, secrets, _) = Controller();
+		registry.GetPackageRemotesAsync().Returns([
+			new PackageRemoteRecord("Acme Private", Url, PackageRemoteTrust.Community, null),
+			new PackageRemoteRecord("Public", "https://github.com/acme/public.git", PackageRemoteTrust.Community, null)
+		]);
+		secrets.ListAsync(Arg.Any<CancellationToken>()).Returns([
+			new SecretStatus("packages.remote.acme.private", null, SecretSource.Environment, "SHARPMUSH_SECRET_PACKAGES_REMOTE_ACME_PRIVATE",
+				false, null, null, null, false)
+		]);
+
+		var listed = (IReadOnlyList<RemoteTokenStatus>)((OkObjectResult)(await controller.GetRemoteTokens(secrets, CancellationToken.None)).Result!).Value!;
+
+		await Assert.That(listed).IsEquivalentTo([
+			new RemoteTokenStatus("Acme Private", "packages.remote.acme.private", SecretSource.Environment,
+				"SHARPMUSH_SECRET_PACKAGES_REMOTE_ACME_PRIVATE", null),
+			new RemoteTokenStatus("Public", "packages.remote.public", SecretSource.Unset, null, null)
+		]);
+	}
+
+	private static (PackagesController Controller, IPackageRegistryService Registry, ISecretStore Secrets, IAuditLog Audit) Controller()
+	{
+		var registry = Substitute.For<IPackageRegistryService>();
+		registry.GetPackageRemotesAsync().Returns([]);
+		var secrets = Substitute.For<ISecretStore>();
+		secrets.SetAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<SecretAuthor>(), Arg.Any<CancellationToken>())
+			.Returns(call => ValueTask.FromResult<Result<SecretStatus>>(new SecretStatus(call.ArgAt<string>(0), null, SecretSource.Stored, null,
+				true, DateTimeOffset.UnixEpoch, null, null, false)));
+		var source = Substitute.For<IPackageSourceService>();
+		var manifests = new PackageManifestService();
+		var audit = Substitute.For<IAuditLog>();
+		var directories = PluginPackageFixture.ScratchDirectories();
+		var uploads = new PluginUploadStore(directories, manifests, NullLogger<PluginUploadStore>.Instance);
+		var controller = new PackagesController(registry, source, manifests, Substitute.For<IPackageInstallService>(),
+			Substitute.For<IPackageAuthoringService>(), Substitute.For<IPackageOperationRunner>(), uploads,
+			new PackageManifestResolver(registry, source, manifests, uploads), audit, new(new(2, 0, 0)),
+			Substitute.For<IBundledPackageBootstrap>())
+		{
+			ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+		};
+		return (controller, registry, secrets, audit);
+	}
+}

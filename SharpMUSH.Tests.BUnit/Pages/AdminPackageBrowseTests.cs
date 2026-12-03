@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -232,6 +233,60 @@ public class AdminPackageBrowseTests : BunitContext
 		await Assert.That(cut.Markup).Contains("PkgNoCommunityRepos");
 	}
 
+	[Test]
+	public async Task A_remote_without_a_token_reads_as_public()
+	{
+		var cut = RenderRemotes();
+		await Assert.That(cut.Find(".pkg-remote-access").TextContent).Contains("PkgAccessPublic");
+	}
+
+	[Test]
+	public async Task A_remote_with_a_token_says_since_when_and_names_its_secret()
+	{
+		api.Tokens = [new("official", "packages.remote.official", SecretSource.Stored, null, new DateTimeOffset(2026, 12, 3, 0, 0, 0, TimeSpan.Zero))];
+		var cut = RenderRemotes();
+		var access = cut.Find(".pkg-remote-access .pkg-access");
+		await Assert.That(access.TextContent).Contains("PkgAccessTokenSince(2026-12-03)");
+		await Assert.That(access.GetAttribute("title")).IsEqualTo("PkgAccessTokenSecret(packages.remote.official)");
+	}
+
+	[Test]
+	public async Task Saving_a_token_sends_it_once_and_reads_the_remote_straight_away()
+	{
+		var cut = RenderRemotes();
+		await cut.Find(".pkg-token-edit").ClickAsync();
+		await cut.Find(".pkg-token-value input").ChangeAsync("github_pat_11SECRET");
+		await cut.Find(".pkg-token-save").ClickAsync();
+
+		cut.WaitForAssertion(() => cut.Find(".pkg-remote-check"));
+		await Assert.That(api.SavedToken).IsEqualTo("github_pat_11SECRET");
+		await Assert.That(cut.Find(".pkg-remote-check").TextContent).Contains("PkgTokenChecked(official, 1)");
+		await Assert.That(cut.Markup).DoesNotContain("github_pat_11SECRET");
+		await Assert.That(cut.FindAll(".pkg-token-editor")).IsEmpty();
+	}
+
+	[Test]
+	public async Task A_token_the_remote_refuses_says_why_beside_the_list()
+	{
+		api.BrowseFailure = "Remote 'official' (https://example.com/packages.git): the access token was refused.";
+		var cut = RenderRemotes();
+		await cut.Find(".pkg-token-edit").ClickAsync();
+		await cut.Find(".pkg-token-value input").ChangeAsync("github_pat_11EXPIRED");
+		await cut.Find(".pkg-token-save").ClickAsync();
+
+		cut.WaitForAssertion(() => cut.Find(".pkg-remote-check"));
+		await Assert.That(cut.Find(".pkg-remote-check").TextContent).Contains("the access token was refused");
+		await Assert.That(cut.Find(".pkg-remote-check").ClassList).Contains("mud-alert-text-error");
+	}
+
+	private IRenderedComponent<AdminPackageRemotes> RenderRemotes()
+	{
+		var host = Render<MudHarness>(p => p.AddChildContent<AdminPackageRemotes>());
+		var cut = host.FindComponent<AdminPackageRemotes>();
+		cut.WaitForAssertion(() => cut.Find(".pkg-remotes-table"));
+		return cut;
+	}
+
 	[After(Test)]
 	public void DisposeClient() => client.Dispose();
 
@@ -309,12 +364,26 @@ public class AdminPackageBrowseTests : BunitContext
 		public IReadOnlyList<PackageRepoEntry>? Packages { get; set; }
 		public IReadOnlyList<PackageRepoEntry> Catalogue { get; set; } = [];
 		public IReadOnlyList<PackageRemoteRecord> Remotes { get; set; } = [new("official", Repo, PackageRemoteTrust.Official, null)];
+		public IReadOnlyList<RemoteTokenStatus> Tokens { get; set; } = [];
+		public string? SavedToken { get; private set; }
+		public string? BrowseFailure { get; set; }
 
-		protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+		protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
 		{
 			var path = request.RequestUri!.AbsolutePath;
-			return Task.FromResult(path switch
+			if (request.Method == HttpMethod.Put && path == "/api/packages/remotes/official/token")
 			{
+				SavedToken = (await request.Content!.ReadFromJsonAsync<RemoteTokenRequest>(cancellationToken))!.Value;
+				var status = new RemoteTokenStatus("official", "packages.remote.official", SecretSource.Stored, null, new DateTimeOffset(2026, 12, 3, 0, 0, 0, TimeSpan.Zero));
+				Tokens = [status];
+				return Json(status);
+			}
+
+			return path switch
+			{
+				"/api/packages/remotes/tokens" => Json(Tokens),
+				"/api/packages/remotes/official/browse" when BrowseFailure is { } failure =>
+					new HttpResponseMessage(HttpStatusCode.BadGateway) { Content = new StringContent(failure) },
 				"/api/packages/community" when FailCommunity => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable),
 				"/api/packages/community" => Json(new CommunityReposResponse([], [])),
 				"/api/packages/remotes" when FailRemotes => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable),
@@ -326,7 +395,7 @@ public class AdminPackageBrowseTests : BunitContext
 				{ Content = new StringContent("Test installed status failure") },
 				"/api/packages" => Json(Installed),
 				_ => new HttpResponseMessage(HttpStatusCode.NotFound)
-			});
+			};
 		}
 
 		private static HttpResponseMessage Json<T>(T value) => new(HttpStatusCode.OK) { Content = JsonContent.Create(value) };

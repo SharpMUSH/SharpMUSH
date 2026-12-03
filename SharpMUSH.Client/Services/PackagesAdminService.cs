@@ -150,6 +150,19 @@ public class PackagesAdminService(IHttpClientFactory httpClientFactory, ServerIn
 	public Task<ApiResult<Success>> DeleteRemoteAsync(string name) =>
 		Client.DeleteApiAsync($"api/packages/remotes/{Uri.EscapeDataString(name)}");
 
+	public Task<ApiResult<IReadOnlyList<RemoteTokenStatus>>> GetRemoteTokensAsync() =>
+		Client.GetApiAsync<IReadOnlyList<RemoteTokenStatus>>(
+			"api/packages/remotes/tokens", "The server returned no access token list.");
+
+	public Task<ApiResult<RemoteTokenStatus>> SetRemoteTokenAsync(string name, string token) =>
+		Client.PutApiAsync<RemoteTokenRequest, RemoteTokenStatus>(
+			$"api/packages/remotes/{Uri.EscapeDataString(name)}/token", new RemoteTokenRequest(token),
+			"The server did not say whether the token was stored.");
+
+	public Task<ApiResult<RemoteTokenStatus>> ClearRemoteTokenAsync(string name) =>
+		Client.DeleteApiAsync<RemoteTokenStatus>(
+			$"api/packages/remotes/{Uri.EscapeDataString(name)}/token", "The server did not say whether the token was removed.");
+
 	public Task<ApiResult<CommunityReposResponse>> GetCommunityReposAsync() =>
 		Client.GetApiAsync<CommunityReposResponse>(
 			"api/packages/community", "The server returned no community repositories.");

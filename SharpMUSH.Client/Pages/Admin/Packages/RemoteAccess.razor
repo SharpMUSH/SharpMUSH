@@ -1,0 +1,35 @@
+@inject IStringLocalizer<SharedResource> Loc
+
+@* How a remote is read: anonymously, or signed in with an access token and where that token comes from. Never the token. *@
+@switch (Status?.Source)
+{
+    case SecretSource.Stored:
+        <span class="pkg-access pkg-access--token" title="@Loc["PkgAccessTokenSecret", Status.SecretName]">
+            <MudIcon Icon="@Icons.Material.Outlined.Lock" Size="Size.Small" aria-hidden="true" />
+            @(Status.SetAt is { } at ? Loc["PkgAccessTokenSince", at.UtcDateTime.ToString("yyyy-MM-dd")] : Loc["PkgAccessToken"])
+        </span>
+        break;
+    case SecretSource.Environment or SecretSource.File:
+        <span class="pkg-access pkg-access--token" title="@Loc["PkgAccessTokenSecret", Status.SecretName]">
+            <MudIcon Icon="@Icons.Material.Outlined.Lock" Size="Size.Small" aria-hidden="true" />
+            @Loc["PkgAccessTokenFrom", Status.Override ?? ""]
+        </span>
+        break;
+    case SecretSource.Unreadable:
+        <span class="pkg-access pkg-access--broken">
+            <MudIcon Icon="@Icons.Material.Outlined.LockReset" Size="Size.Small" aria-hidden="true" />
+            @Loc["PkgAccessTokenUnreadable"]
+        </span>
+        break;
+    default:
+        <span class="pkg-access pkg-access--public">
+            <MudIcon Icon="@Icons.Material.Outlined.Public" Size="Size.Small" aria-hidden="true" />
+            @Loc["PkgAccessPublic"]
+        </span>
+        break;
+}
+
+@code {
+    /// <summary>The remote's token status; null when it is not known, which reads as public.</summary>
+    [Parameter] public RemoteTokenStatus? Status { get; set; }
+}

@@ -10,6 +10,7 @@ using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
+using SharpMUSH.Server.Authentication;
 using SharpMUSH.Server.Services;
 
 namespace SharpMUSH.Server.Controllers;
@@ -346,9 +347,14 @@ public class PackagesController(
 			.ToList());
 	}
 
-	/// <summary>Adds or updates a configured remote.</summary>
+	/// <summary>
+	/// Adds or updates a configured remote, with its access token when the request carries one. A URL holding a user
+	/// name or password is refused, since every remote's URL is shown; the token has a field of its own. Moving a
+	/// remote to another URL removes its stored token, so a token is never sent anywhere but where it was given for.
+	/// </summary>
 	[HttpPost("remotes")]
-	public async Task<IActionResult> UpsertRemote([FromBody] RemoteRequest request, [FromServices] IPackageOperationGate packageGate)
+	public async Task<IActionResult> UpsertRemote([FromBody] RemoteRequest request, [FromServices] IPackageOperationGate packageGate,
+		[FromServices] ISecretStore secrets, CancellationToken cancellationToken)
 	{
 		if (BundledPackages.IsCatalogueRemote(request.Name))
 		{
@@ -365,23 +371,62 @@ public class PackagesController(
 			return BadRequest("A remote requires a name and a valid URL.");
 		}
 
+		if (PackageRemoteTokens.HasUserInfo(request.Url))
+		{
+			return BadRequest("Take the user name and token out of the URL: put the token in the access token field, where it is stored encrypted.");
+		}
+
 		if (!Enum.TryParse<PackageRemoteTrust>(request.Trust, ignoreCase: true, out var trust))
 		{
 			return BadRequest("Trust must be official, community, or unknown.");
 		}
 
+		var name = request.Name.Trim();
+		var url = request.Url.Trim();
+		var remotes = await registry.GetPackageRemotesAsync();
+		if (TokenNameTakenBy(remotes, name) is { } other)
+		{
+			return Conflict($"'{name}' is too like the remote '{other.Name}': their access tokens would share a name. Pick a name that differs by more than case or punctuation.");
+		}
+
+		var token = request.Token?.Trim();
+		if (!string.IsNullOrEmpty(token) && TokenRefusal(url) is { } refusal)
+		{
+			return BadRequest(refusal);
+		}
+
+		var previous = remotes.FirstOrDefault(remote => remote.Name == name);
 		await packageGate.RunAsync(async () =>
 		{
-			await registry.UpsertPackageRemoteAsync(new PackageRemoteRecord(request.Name.Trim(), request.Url.Trim(), trust,
+			await registry.UpsertPackageRemoteAsync(new PackageRemoteRecord(name, url, trust,
 				string.IsNullOrWhiteSpace(request.Branch) ? null : request.Branch.Trim()));
 			return true;
 		});
+
+		var secretName = PackageRemoteTokens.SecretName(name);
+		if (previous is not null && !string.Equals(previous.Url, url, StringComparison.Ordinal)
+			&& await secrets.ClearAsync(secretName, cancellationToken) is SecretStatus)
+		{
+			await audit.RecordPortalAsync(User, AuditActions.SecretClear, AuditTargets.Of(AuditTargetKinds.Secret, secretName),
+				$"remote '{name}' moved to {url}");
+		}
+
+		if (!string.IsNullOrEmpty(token))
+		{
+			return await StoreTokenAsync(secrets, name, token, cancellationToken) switch
+			{
+				RemoteTokenStatus => NoContent(),
+				Error<string> error => BadRequest(error.Value)
+			};
+		}
+
 		return NoContent();
 	}
 
-	/// <summary>Removes a configured remote.</summary>
+	/// <summary>Removes a configured remote, and its stored access token.</summary>
 	[HttpDelete("remotes/{name}")]
-	public async Task<IActionResult> DeleteRemote(string name, [FromServices] IPackageOperationGate packageGate)
+	public async Task<IActionResult> DeleteRemote(string name, [FromServices] IPackageOperationGate packageGate,
+		[FromServices] ISecretStore secrets, CancellationToken cancellationToken)
 	{
 		if (BundledPackages.IsCatalogueRemote(name))
 		{
@@ -390,7 +435,102 @@ public class PackagesController(
 		}
 
 		await packageGate.RunAsync(async () => { await registry.RemovePackageRemoteAsync(name); return true; });
+
+		// Another remote whose name gives the same token name would be signing in with it.
+		var secretName = PackageRemoteTokens.SecretName(name);
+		if (TokenNameTakenBy(await registry.GetPackageRemotesAsync(), name) is null
+			&& await secrets.ClearAsync(secretName, cancellationToken) is SecretStatus)
+		{
+			await audit.RecordPortalAsync(User, AuditActions.SecretClear, AuditTargets.Of(AuditTargetKinds.Secret, secretName),
+				$"remote '{name}' removed");
+		}
+
 		return NoContent();
+	}
+
+	/// <summary>Which remotes sign in with an access token, and where each token comes from. Never a token.</summary>
+	[HttpGet("remotes/tokens")]
+	public async Task<ActionResult<IReadOnlyList<RemoteTokenStatus>>> GetRemoteTokens([FromServices] ISecretStore secrets, CancellationToken cancellationToken)
+	{
+		var statuses = (await secrets.ListAsync(cancellationToken)).ToDictionary(status => status.Name, StringComparer.Ordinal);
+		return Ok((await registry.GetPackageRemotesAsync())
+			.Where(remote => !BundledPackages.IsCatalogueRemote(remote.Name))
+			.Select(remote => TokenStatus(remote.Name, statuses.GetValueOrDefault(PackageRemoteTokens.SecretName(remote.Name))))
+			.ToList());
+	}
+
+	/// <summary>Stores a remote's access token, replacing the one stored. The token is never sent back.</summary>
+	[HttpPut("remotes/{name}/token")]
+	public async Task<ActionResult<RemoteTokenStatus>> SetRemoteToken(string name, [FromBody] RemoteTokenRequest request,
+		[FromServices] ISecretStore secrets, CancellationToken cancellationToken)
+	{
+		if (await registry.GetPackageRemoteAsync(name) is not PackageRemoteRecord remote)
+		{
+			return NotFound($"No configured remote named '{name}'.");
+		}
+
+		if (TokenRefusal(remote.Url) is { } refusal)
+		{
+			return BadRequest(refusal);
+		}
+
+		return await StoreTokenAsync(secrets, remote.Name, request.Value?.Trim() ?? "", cancellationToken) switch
+		{
+			RemoteTokenStatus status => Ok(status),
+			Error<string> error => BadRequest(error.Value)
+		};
+	}
+
+	/// <summary>Removes a remote's stored access token; the remote is read without one afterwards.</summary>
+	[HttpDelete("remotes/{name}/token")]
+	public async Task<ActionResult<RemoteTokenStatus>> ClearRemoteToken(string name, [FromServices] ISecretStore secrets, CancellationToken cancellationToken)
+	{
+		if (await registry.GetPackageRemoteAsync(name) is not PackageRemoteRecord remote)
+		{
+			return NotFound($"No configured remote named '{name}'.");
+		}
+
+		var secretName = PackageRemoteTokens.SecretName(remote.Name);
+		if (await secrets.ClearAsync(secretName, cancellationToken) is not SecretStatus status)
+		{
+			return NotFound($"Remote '{remote.Name}' has no stored access token.");
+		}
+
+		await audit.RecordPortalAsync(User, AuditActions.SecretClear, AuditTargets.Of(AuditTargetKinds.Secret, secretName));
+		return Ok(TokenStatus(remote.Name, status));
+	}
+
+	private async Task<Result<RemoteTokenStatus>> StoreTokenAsync(ISecretStore secrets, string remote, string token,
+		CancellationToken cancellationToken)
+	{
+		var secretName = PackageRemoteTokens.SecretName(remote);
+		switch (await secrets.SetAsync(secretName, token, PortalSecretAuthor.Of(User), cancellationToken))
+		{
+			case SecretStatus status:
+				await audit.RecordPortalAsync(User, AuditActions.SecretSet, AuditTargets.Of(AuditTargetKinds.Secret, secretName),
+					$"access token of remote '{remote}'");
+				return TokenStatus(remote, status);
+			case Error<string> error:
+				return error;
+		}
+
+		return new Error<string>("The token was not stored.");
+	}
+
+	private static RemoteTokenStatus TokenStatus(string remote, SecretStatus? status)
+		=> new(remote, PackageRemoteTokens.SecretName(remote), status?.Source ?? SecretSource.Unset, status?.Override, status?.SetAt);
+
+	/// <summary>Why a token may not be given for <paramref name="url"/>; null when it may.</summary>
+	private static string? TokenRefusal(string url)
+		=> Uri.TryCreate(url, UriKind.Absolute, out var parsed) && PackageRemoteTokens.MayCarryToken(parsed)
+			? null
+			: "An access token is sent only over HTTPS: use the https:// address of the repository.";
+
+	/// <summary>Another configured remote whose token would be stored under the same name as <paramref name="name"/>'s.</summary>
+	private static PackageRemoteRecord? TokenNameTakenBy(IEnumerable<PackageRemoteRecord> remotes, string name)
+	{
+		var secretName = PackageRemoteTokens.SecretName(name);
+		return remotes.FirstOrDefault(remote => remote.Name != name && PackageRemoteTokens.SecretName(remote.Name) == secretName);
 	}
 
 	/// <summary>Refreshes a remote's cache and returns its discovered packages with version tags.</summary>

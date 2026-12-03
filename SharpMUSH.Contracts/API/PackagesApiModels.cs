@@ -27,7 +27,25 @@ public sealed record CommunityRepoListingDto(
 public sealed record ReadmeResponse(string Markdown, string Html);
 
 /// <summary>Request body for adding/updating a configured remote.</summary>
-public sealed record RemoteRequest(string Name, string Url, string Trust, string? Branch);
+public sealed record RemoteRequest(string Name, string Url, string Trust, string? Branch)
+{
+	/// <summary>
+	/// An access token for a private repository, stored as the remote's token secret; null or empty leaves the stored
+	/// one as it is. It is never sent back.
+	/// </summary>
+	public string? Token { get; init; }
+}
+
+/// <summary><c>PUT api/packages/remotes/{name}/token</c>: the remote's new access token. It is never sent back.</summary>
+public sealed record RemoteTokenRequest(string Value);
+
+/// <summary>Whether a remote signs in with an access token, and where the token comes from. Never the token.</summary>
+/// <param name="Remote">The remote's name.</param>
+/// <param name="SecretName">The secret that holds it, which <c>@secret</c> and <c>SHARPMUSH_SECRET_&lt;NAME&gt;</c> also set.</param>
+/// <param name="Source">Where the token comes from; <see cref="SecretSource.Unset"/> for a remote read without one.</param>
+/// <param name="Override">The environment variable or file that supplies it, when one does.</param>
+/// <param name="SetAt">When the stored token was set.</param>
+public sealed record RemoteTokenStatus(string Remote, string SecretName, SecretSource Source, string? Override, DateTimeOffset? SetAt);
 
 /// <summary>One installed package with dashboard context.</summary>
 /// <param name="Package">The registry record.</param>
