@@ -738,9 +738,18 @@ window.sharpmushLayout = {
 	// decides preventDefault when it renders and would swallow the key after the one that sent. An Enter
 	// that ends an IME composition belongs to the composition; Safari sends that Enter after compositionend,
 	// with isComposing false, and keyCode 229 is then the only sign of it.
+	// In Command mode (composer-input--command) a one-line draft's Up and Down walk the command history
+	// (PlayComposer.OnKeyDownAsync), and do not also move the caret: the recalled command is in the field
+	// before the browser acts on the key, and Up would put the caret at its start.
 	composerEnter: function (element, dotnetRef) {
 		if (!element || element._sharpmushEnter) return;
 		const handler = event => {
+			if ((event.key === 'ArrowUp' || event.key === 'ArrowDown') && !event.shiftKey && !event.ctrlKey
+				&& !event.metaKey && !event.altKey && !event.isComposing && element.classList
+				&& element.classList.contains('composer-input--command') && !(element.value || '').includes('\n')) {
+				event.preventDefault();
+				return;
+			}
 			if (event.key !== 'Enter' || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey
 				|| event.isComposing || event.keyCode === 229) return;
 			event.preventDefault();

@@ -291,6 +291,30 @@ test('Enter sends from the composer, Shift+Enter and composition keep the newlin
     assert.equal(shift.prevented() || composing.prevented() || other.prevented(), false);
 });
 
+// In Command mode a one-line draft's Up and Down recall the command history (PlayComposer): the key must not
+// also move the caret, or Up leaves it at the start of the recalled command.
+test('Up and Down in a one-line command draft do not move the caret; elsewhere they do', () => {
+    const { layout } = boot();
+    const element = storyElement();
+    const classes = new Set(['composer-input--command']);
+    element.classList = { contains: name => classes.has(name) };
+    element.value = 'look';
+    const calls = [];
+    layout.composerEnter(element, { invokeMethodAsync: name => { calls.push(name); return Promise.resolve(); } });
+    const fire = (name, init) => { const k = press(name, body, init); element.listeners.get('keydown')(k.event); return k.prevented(); };
+
+    assert.equal(fire('ArrowUp'), true);
+    assert.equal(fire('ArrowDown'), true);
+    assert.equal(fire('ArrowUp', { shiftKey: true }), false, 'Shift selects');
+    assert.equal(fire('ArrowUp', { isComposing: true }), false, 'an input method keeps its keys');
+    element.value = 'think\nhard';
+    assert.equal(fire('ArrowUp'), false, 'a draft of several lines moves between them');
+    element.value = 'look';
+    classes.clear();
+    assert.equal(fire('ArrowUp'), false, 'say, pose and the rest have no history');
+    assert.deepEqual(calls, []);
+});
+
 // Safari reports the Enter that commits an IME candidate after compositionend: isComposing is false,
 // and keyCode 229 is the only mark that the key belongs to the composition.
 test('the Enter that commits an IME candidate in Safari (keyCode 229) does not send', () => {

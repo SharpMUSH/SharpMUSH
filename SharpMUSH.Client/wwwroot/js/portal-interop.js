@@ -702,7 +702,9 @@
         // The input box's keys. Enter sends (the .NET handler does it) and only Shift+Enter puts a new line in the
         // box. Up and Down walk the command history (.NET too), except in a box of several lines, where they move
         // between the lines until the caret is at the start (Up) or the end (Down): until then the key is kept from
-        // the .NET handler, which listens on the document.
+        // the .NET handler, which listens on the document. A key that walks the history does not also move the
+        // caret: the recalled command is in the box before the browser acts on the key, and Up would put the
+        // caret at its start. Left alone, the new value leaves it at the end.
         // Page Up and Page Down in the input line page the output, as a telnet client's do, so reading back
         // does not mean leaving the line being typed. Counted as the reader's own scroll: the view stays where
         // it is put while new output arrives. Every other key, and either one with a modifier, is the input's.
@@ -716,7 +718,8 @@
                 }
                 if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
                     if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.isComposing) return;
-                    if (!walksHistory(input, e.key === 'ArrowUp')) e.stopPropagation();
+                    if (walksHistory(input, e.key === 'ArrowUp')) e.preventDefault();
+                    else e.stopPropagation();
                     return;
                 }
                 if (e.key !== 'PageUp' && e.key !== 'PageDown') return;

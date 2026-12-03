@@ -17,6 +17,7 @@ Two version numbers matter:
 
 - After an update, the portal's stylesheets are fetched again even by a browser that keeps them without checking, as Safari's installed web apps (Add to Dock, Add to Home Screen) can. The portal links them under a path that names the build, so a new build's pages no longer show with an old build's styling (#3027).
 - Escape closes an open portal menu (the format menu, a row's menu, the language picker, Play's terminal settings and the like) even when focus is still in a text field or the terminal, as it is after opening the format menu or clicking a button in Safari. Before, the key went to the field and the menu stayed open. With one menu open over another, Escape closes only the one on top (#3026).
+- A command recalled from the history with Up or Down in Play (the terminal's input box, and the composer in Command mode) has the caret at its end, ready to edit or send. Up used to leave it at the start.
 - `schemacheck()` says when a `rows_field` or `src_field` is not text (a list, an object, a number), instead of reporting it missing. It names a key in the data answer; the portal cannot load a schema that puts anything else there.
 
 [Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.4...HEAD
