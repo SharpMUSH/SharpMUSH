@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using NSubstitute;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Services;
@@ -168,6 +169,23 @@ public class PrivateRemoteSignInTests
 		await Assert.That(error.Value).Contains("not HTTPS");
 	}
 
+	[Test]
+	public async Task Only_the_configured_remote_signs_in_with_its_token()
+	{
+		var registry = Substitute.For<IPackageRegistryService>();
+		registry.GetPackageRemotesAsync().Returns([Remote with { Url = "https://git.example.com/acme/private.git" }]);
+		var service = new GitPackageSourceService(new PackageManifestService(),
+			Path.Join(Root, "cache-" + Guid.NewGuid().ToString("N")), Token(GoodToken), registry);
+
+		// A record made up for one read (a community listing, say) under a configured remote's name, pointing elsewhere.
+		var error = (await service.RefreshAsync(Remote)).Expect<Error<string>>();
+
+		await Assert.That(error.Value).Contains("asks to sign in");
+
+		registry.GetPackageRemotesAsync().Returns([Remote]);
+		(await service.RefreshAsync(Remote)).Expect<PackageRepoSnapshot>();
+	}
+
 	private static InstalledPackageRecord Installed(string commit) => new(
 		"who-where", "1.0.0", Remote.Url, "who-where", commit, null, DateTimeOffset.UnixEpoch, 1);
 
@@ -325,7 +343,7 @@ public class PrivateRemoteSignInTests
 			using var process = Process.Start(psi)!;
 			await request.InputStream.CopyToAsync(process.StandardInput.BaseStream);
 			process.StandardInput.Close();
-			var output = new MemoryStream();
+			using var output = new MemoryStream();
 			await process.StandardOutput.BaseStream.CopyToAsync(output);
 			await process.WaitForExitAsync();
 

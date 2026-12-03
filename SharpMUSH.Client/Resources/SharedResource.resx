@@ -1734,6 +1734,9 @@
   <data name="PkgAccessPublic" xml:space="preserve">
     <value>Public</value>
   </data>
+  <data name="PkgAccessUnknown" xml:space="preserve">
+    <value>Sign-in not known: reload the page</value>
+  </data>
   <data name="PkgRemoteSaved" xml:space="preserve">
     <value>Remote '{0}' saved.</value>
   </data>

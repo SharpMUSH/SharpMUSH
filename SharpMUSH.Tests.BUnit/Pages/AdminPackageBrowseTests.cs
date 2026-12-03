@@ -241,6 +241,18 @@ public class AdminPackageBrowseTests : BunitContext
 	}
 
 	[Test]
+	public async Task A_remote_whose_sign_in_could_not_be_read_is_not_called_public()
+	{
+		api.FailTokens = true;
+		var cut = RenderRemotes();
+		await Assert.That(cut.Find(".pkg-remote-access").TextContent).Contains("PkgAccessUnknown");
+		await Assert.That(cut.Markup).DoesNotContain("PkgAccessPublic");
+
+		await cut.Find(".pkg-token-edit").ClickAsync();
+		await Assert.That(cut.FindAll(".pkg-token-remove")).Count().IsEqualTo(1);
+	}
+
+	[Test]
 	public async Task A_remote_with_a_token_says_since_when_and_names_its_secret()
 	{
 		api.Tokens = [new("official", "packages.remote.official", SecretSource.Stored, null, new DateTimeOffset(2026, 12, 3, 0, 0, 0, TimeSpan.Zero))];
@@ -360,6 +372,7 @@ public class AdminPackageBrowseTests : BunitContext
 		public bool FailInstalled { get; set; }
 		public bool FailRemotes { get; set; }
 		public bool FailCommunity { get; set; }
+		public bool FailTokens { get; set; }
 		public string? PackageId { get; set; } = "tools";
 		public IReadOnlyList<PackageRepoEntry>? Packages { get; set; }
 		public IReadOnlyList<PackageRepoEntry> Catalogue { get; set; } = [];
@@ -381,6 +394,7 @@ public class AdminPackageBrowseTests : BunitContext
 
 			return path switch
 			{
+				"/api/packages/remotes/tokens" when FailTokens => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable),
 				"/api/packages/remotes/tokens" => Json(Tokens),
 				"/api/packages/remotes/official/browse" when BrowseFailure is { } failure =>
 					new HttpResponseMessage(HttpStatusCode.BadGateway) { Content = new StringContent(failure) },

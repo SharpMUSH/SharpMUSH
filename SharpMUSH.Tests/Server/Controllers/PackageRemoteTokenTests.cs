@@ -89,6 +89,18 @@ public class PackageRemoteTokenTests
 	}
 
 	[Test]
+	public async Task A_token_too_long_to_store_is_refused_before_anything_is_saved()
+	{
+		var (controller, registry, secrets, _) = Controller();
+
+		var result = await controller.UpsertRemote(new("Acme", Url, "community", null) { Token = new string('x', SecretStore.MaxValueLength + 1) },
+			new PackageOperationGate(), secrets, NoOverrides, CancellationToken.None);
+
+		await Assert.That(result).IsTypeOf<BadRequestObjectResult>();
+		await registry.DidNotReceive().UpsertPackageRemoteAsync(Arg.Any<PackageRemoteRecord>());
+	}
+
+	[Test]
 	public async Task A_token_for_a_plain_http_remote_elsewhere_is_refused_before_anything_is_saved()
 	{
 		var (controller, registry, secrets, _) = Controller();

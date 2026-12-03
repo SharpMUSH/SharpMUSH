@@ -37,7 +37,7 @@
                                 <div>@context.Name</div>
                                 @if (!BundledPackageSource.IsCatalogueRemote(context.Name))
                                 {
-                                    <div class="pkg-remote-access"><RemoteAccess Status="@TokenOf(context.Name)" /></div>
+                                    <div class="pkg-remote-access"><RemoteAccess Status="@TokenOf(context.Name)" Known="@(_tokens is not null)" /></div>
                                 }
                             </MudTd>
                             <MudTd data-label="@Loc["PkgUrl"]" Class="pkg-remote-url">
@@ -81,7 +81,7 @@
                         <MudStack Row="true" Spacing="2" Class="mt-2">
                             <MudButton Class="pkg-btn-primary pkg-token-save" Variant="Variant.Filled" Color="Color.Primary"
                                        Disabled="@(_busy || string.IsNullOrWhiteSpace(_tokenValue))" OnClick="@SaveTokenAsync">@Loc["PkgTokenSave"]</MudButton>
-                            @if (TokenOf(editing) is { Source: SecretSource.Stored or SecretSource.Unreadable })
+                            @if (_tokens is null || TokenOf(editing) is { Source: SecretSource.Stored or SecretSource.Unreadable })
                             {
                                 <MudButton Class="pkg-token-remove" Variant="Variant.Outlined" Color="Color.Error" Disabled="@_busy"
                                            OnClick="@RemoveTokenAsync">@Loc["PkgTokenRemove"]</MudButton>
@@ -194,13 +194,14 @@
     private string _newBranch = "";
     private string _newToken = "";
 
-    private IReadOnlyList<RemoteTokenStatus> _tokens = [];
+    /// <summary>Null when the token statuses could not be read: not known, which is not the same as public.</summary>
+    private IReadOnlyList<RemoteTokenStatus>? _tokens = [];
     private string? _tokenFor;
     private string _tokenValue = "";
     private RemoteCheck? _check;
 
     /// <summary>What reading a remote said after its token changed: the packages it found, or why it could not.</summary>
-    private sealed record RemoteCheck(bool Failed, string Message);
+    private sealed record RemoteCheck(string Remote, bool Failed, string Message);
 
     private PackageReadmeDialog? _readme;
 
@@ -283,7 +284,7 @@
         }
 
         Snackbar.Add(Loc["PkgRemoteRemoved", name], Severity.Info);
-        _check = _tokenFor == name ? null : _check;
+        _check = _check?.Remote == name ? null : _check;
         _tokenFor = _tokenFor == name ? null : _tokenFor;
         _remotes = await Remotes();
         await LoadCommunityAsync();
@@ -311,8 +312,13 @@
                 return;
             }
 
-            _tokenFor = null;
-            _tokenValue = "";
+            // Another remote's editor may have been opened while this one saved: leave that one as it is.
+            if (_tokenFor == remote)
+            {
+                _tokenFor = null;
+                _tokenValue = "";
+            }
+
             await LoadTokensAsync();
             await CheckAsync(remote);
         }
@@ -339,8 +345,8 @@
             }
 
             Snackbar.Add(Loc["PkgTokenRemoved", remote], Severity.Info);
-            _tokenFor = null;
-            _check = null;
+            _tokenFor = _tokenFor == remote ? null : _tokenFor;
+            _check = _check?.Remote == remote ? null : _check;
             await LoadTokensAsync();
         }
         finally
@@ -354,12 +360,12 @@
     {
         _check = await Packages.BrowseAsync(remote) switch
         {
-            PackageRepoSnapshot snapshot => new RemoteCheck(false, Loc["PkgTokenChecked", remote, snapshot.Packages.Count].Value),
-            ApiFailure failure => new RemoteCheck(true, failure.Message)
+            PackageRepoSnapshot snapshot => new RemoteCheck(remote, false, Loc["PkgTokenChecked", remote, snapshot.Packages.Count].Value),
+            ApiFailure failure => new RemoteCheck(remote, true, failure.Message)
         };
     }
 
-    private RemoteTokenStatus? TokenOf(string remote) => _tokens.FirstOrDefault(token => token.Remote == remote);
+    private RemoteTokenStatus? TokenOf(string remote) => _tokens?.FirstOrDefault(token => token.Remote == remote);
 
     private string TokenHelper(RemoteTokenStatus? status) => status?.Source switch
     {
@@ -368,12 +374,12 @@
         _ => Loc["PkgAccessTokenHelp"].Value
     };
 
-    /// <summary>A failed read leaves every remote shown without its access column filled; the list itself still works.</summary>
+    /// <summary>A failed read shows every remote's sign-in as not known; the list itself still works.</summary>
     private async Task LoadTokensAsync()
         => _tokens = await Packages.GetRemoteTokensAsync() switch
         {
             IReadOnlyList<RemoteTokenStatus> tokens => tokens,
-            ApiFailure => []
+            ApiFailure => null
         };
 
     private Task ShowReadmeAsync(CommunityRepoListing listing)

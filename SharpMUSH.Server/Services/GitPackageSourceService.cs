@@ -24,7 +24,8 @@ namespace SharpMUSH.Server.Services;
 public class GitPackageSourceService(
 	IPackageManifestService manifests,
 	string? cacheRoot = null,
-	ISecretStore? secrets = null) : IPackageSourceService
+	ISecretStore? secrets = null,
+	IPackageRegistryService? registry = null) : IPackageSourceService
 {
 	private readonly string _cacheRoot = cacheRoot
 		?? Path.Combine(Path.GetTempPath(), "sharpmush-packages");
@@ -436,13 +437,23 @@ public class GitPackageSourceService(
 		return bytes;
 	}
 
+	/// <summary>
+	/// Whether <paramref name="remote"/> is a configured remote, by name and URL. A token belongs to the remote it was
+	/// given for: a record made up for one read (a community listing, the default official remote, an installed
+	/// package's source) may share a configured remote's name while pointing somewhere else, and signs in with nothing.
+	/// </summary>
+	private async ValueTask<bool> IsConfiguredAsync(PackageRemoteRecord remote)
+		=> registry is null
+			|| (await registry.GetPackageRemotesAsync()).Any(configured =>
+				configured.Name == remote.Name && string.Equals(configured.Url, remote.Url, StringComparison.Ordinal));
+
 	private async Task<Result<T>> WithRepoAsync<T>(
 		PackageRemoteRecord remote,
 		Func<Repository, Result<T>> action,
 		CancellationToken cancellationToken)
 	{
 		PackageRemoteToken? token = null;
-		if (secrets is not null)
+		if (secrets is not null && await IsConfiguredAsync(remote))
 		{
 			switch (await PackageRemoteTokens.ForAsync(secrets, remote, cancellationToken))
 			{

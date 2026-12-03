@@ -1,6 +1,15 @@
 @inject IStringLocalizer<SharedResource> Loc
 
 @* How a remote is read: anonymously, or signed in with an access token and where that token comes from. Never the token. *@
+@if (!Known)
+{
+    <span class="pkg-access pkg-access--unknown">
+        <MudIcon Icon="@Icons.Material.Outlined.HelpOutline" Size="Size.Small" aria-hidden="true" />
+        @Loc["PkgAccessUnknown"]
+    </span>
+    return;
+}
+
 @switch (Status?.Source)
 {
     case SecretSource.Stored:
@@ -30,6 +39,9 @@
 }
 
 @code {
-    /// <summary>The remote's token status; null when it is not known, which reads as public.</summary>
+    /// <summary>The remote's token status; null when it has none, which reads as public.</summary>
     [Parameter] public RemoteTokenStatus? Status { get; set; }
+
+    /// <summary>False when the token statuses could not be read, so whether the remote signs in is not known.</summary>
+    [Parameter] public bool Known { get; set; } = true;
 }

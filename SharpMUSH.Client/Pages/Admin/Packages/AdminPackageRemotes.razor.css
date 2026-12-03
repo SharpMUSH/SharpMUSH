@@ -66,7 +66,8 @@
     font-size: var(--text-sm);
     white-space: nowrap;
 }
-.pkg-card-body ::deep .pkg-access--public { color: var(--text-dim); }
+.pkg-card-body ::deep .pkg-access--public,
+.pkg-card-body ::deep .pkg-access--unknown { color: var(--text-dim); }
 .pkg-card-body ::deep .pkg-access--broken { color: var(--danger); }
 .pkg-token-editor {
     padding: var(--space-4);
