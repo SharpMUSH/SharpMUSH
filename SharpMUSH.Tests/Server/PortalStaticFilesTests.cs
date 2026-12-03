@@ -224,30 +224,48 @@ public class PortalStaticFilesTests
 	}
 
 	/// <summary>
-	/// Only a stylesheet is served from under the build's path. Anything else there keeps the path it was asked by, so
-	/// a check made on that path before routing (the metrics scrape is refused off its own port) cannot be stepped
-	/// around through the prefix.
+	/// Only a stylesheet the web root holds is served from under the build's path. Anything else there keeps the path it
+	/// was asked by, so a check made on that path before routing (the metrics scrape is refused off its own port) cannot
+	/// be stepped around through the prefix, a route named like a stylesheet included.
 	/// </summary>
 	[Test]
 	[Arguments("/_build/0123456789abcdef/metrics")]
 	[Arguments("/_build/0123456789abcdef/api/scenes")]
+	[Arguments("/_build/0123456789abcdef/api/x.css")]
+	[Arguments("/_build/0123456789abcdef/metrics.css")]
+	[Arguments("/_build/0123456789abcdef/css/missing.css")]
 	[Arguments("/_build/0123456789abcdef/" + "images/sharpie/sharpie-minimal.webp")]
-	public async Task OnlyAStylesheet_IsServedFromUnderTheBuildPath(string path)
+	public async Task OnlyAStylesheetOfThePortal_IsServedFromUnderTheBuildPath(string path)
 	{
-		var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = Environments.Production });
+		var root = Directory.CreateTempSubdirectory("portal-build-paths-").FullName;
+		Directory.CreateDirectory(Path.Join(root, "wwwroot", "css"));
+		await File.WriteAllTextAsync(Path.Join(root, "wwwroot", "css", "app.css"), "body { color: red; }");
+		var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+		{
+			ContentRootPath = root,
+			WebRootPath = Path.Join(root, "wwwroot"),
+			EnvironmentName = Environments.Production,
+		});
 		builder.WebHost.UseTestServer();
 		builder.Logging.ClearProviders();
-		await using var app = builder.Build();
-		app.UsePortalBuildPaths();
-		app.Run(context => context.Response.WriteAsync(context.Request.Path.Value ?? ""));
-		await app.StartAsync();
+		try
+		{
+			await using var app = builder.Build();
+			app.UsePortalBuildPaths();
+			app.Run(context => context.Response.WriteAsync(context.Request.Path.Value ?? ""));
+			await app.StartAsync();
 
-		var seen = await app.GetTestClient().GetStringAsync(path);
-		var sheet = await app.GetTestClient().GetStringAsync("/_build/0123456789abcdef/css/app.css");
+			var seen = await app.GetTestClient().GetStringAsync(path);
+			var sheet = await app.GetTestClient().GetStringAsync("/_build/0123456789abcdef/css/app.css");
 
-		await Assert.That(seen).IsEqualTo(path);
-		await Assert.That(sheet).IsEqualTo("/css/app.css");
-		await app.StopAsync();
+			await Assert.That(seen).IsEqualTo(path);
+			await Assert.That(sheet).IsEqualTo("/css/app.css");
+			await app.StopAsync();
+		}
+		finally
+		{
+			Directory.Delete(root, recursive: true);
+		}
 	}
 
 	/// <summary>

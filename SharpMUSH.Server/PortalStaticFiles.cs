@@ -106,25 +106,29 @@ public static class PortalStaticFiles
 	/// <summary>
 	/// Serves <c>/_build/{id}/{path}.css</c> as <c>/{path}.css</c>, for any id: a tab still running an earlier build
 	/// gets the current sheet, as it would by the plain name. Placed before routing, so the rewritten path is the one
-	/// matched. Only a stylesheet is rewritten: everything else under the prefix stays as asked, so no route (the API,
-	/// the hubs, the metrics scrape that only its own port may serve) can be reached past the checks made on the path
-	/// as received.
+	/// matched. Only a stylesheet the web root holds is rewritten: everything else under the prefix stays as asked, so
+	/// no route (the API, the hubs, the metrics scrape that only its own port may serve) can be reached past the checks
+	/// made on the path as received.
 	/// </summary>
-	public static IApplicationBuilder UsePortalBuildPaths(this IApplicationBuilder app) => app.Use((context, next) =>
+	public static IApplicationBuilder UsePortalBuildPaths(this IApplicationBuilder app)
 	{
-		if (context.Request.Path.Value is { } path && path.StartsWith(BuildPathPrefix, StringComparison.Ordinal)
-			&& path.EndsWith(".css", StringComparison.OrdinalIgnoreCase))
+		var webRoot = app.ApplicationServices.GetRequiredService<IWebHostEnvironment>().WebRootFileProvider;
+		return app.Use((context, next) =>
 		{
-			var rest = path[BuildPathPrefix.Length..];
-			var slash = rest.IndexOf('/');
-			if (slash > 0)
+			if (context.Request.Path.Value is { } path && path.StartsWith(BuildPathPrefix, StringComparison.Ordinal)
+				&& path.EndsWith(".css", StringComparison.OrdinalIgnoreCase))
 			{
-				context.Request.Path = new PathString(rest[slash..]);
+				var rest = path[BuildPathPrefix.Length..];
+				var slash = rest.IndexOf('/');
+				if (slash > 0 && webRoot.GetFileInfo(rest[(slash + 1)..]) is { Exists: true, IsDirectory: false })
+				{
+					context.Request.Path = new PathString(rest[slash..]);
+				}
 			}
-		}
 
-		return next(context);
-	});
+			return next(context);
+		});
+	}
 
 	/// <summary>The route prefixes that are never the portal's: the REST API and the SignalR hubs.</summary>
 	private static readonly string[] ApiPrefixes = ["/api", "/hubs"];
