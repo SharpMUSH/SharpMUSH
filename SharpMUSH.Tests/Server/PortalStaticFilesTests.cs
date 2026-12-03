@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -25,11 +26,14 @@ public class PortalStaticFilesTests
 	private const string Immutable = "max-age=31536000, immutable";
 	private const string FingerprintedRoute = "_framework/dotnet.native.abc123.wasm";
 	private const string UnlistedRoute = "images/sharpie/sharpie-minimal.webp";
+	private const string StylesheetRoute = "css/app.css";
+	private const string BuildId = "0123456789abcdef";
 
 	private static readonly byte[] IndexHtml = "<!DOCTYPE html><html><head><link href=\"css/app.css\" rel=\"stylesheet\" /></head><body>portal</body></html>"u8.ToArray();
 	private static readonly byte[] Wasm = [0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00];
 	private static readonly byte[] WasmBrotli = [0x0b, 0x03, 0x80, 0x00, 0x61, 0x73, 0x6d, 0x01, 0x03];
 	private static readonly byte[] Webp = "RIFF\0\0\0\0WEBP"u8.ToArray();
+	private static readonly byte[] Css = "body { color: red; }"u8.ToArray();
 
 	private static async Task<(WebApplication App, HttpClient Client, string Root)> StartAsync(bool withManifest)
 	{
@@ -41,6 +45,8 @@ public class PortalStaticFilesTests
 		await File.WriteAllBytesAsync(Path.Join(webRoot, FingerprintedRoute + ".br"), WasmBrotli);
 		Directory.CreateDirectory(Path.Join(webRoot, "images", "sharpie"));
 		await File.WriteAllBytesAsync(Path.Join(webRoot, UnlistedRoute), Webp);
+		Directory.CreateDirectory(Path.Join(webRoot, "css"));
+		await File.WriteAllBytesAsync(Path.Join(webRoot, StylesheetRoute), Css);
 
 		if (withManifest)
 		{
@@ -57,9 +63,11 @@ public class PortalStaticFilesTests
 		builder.Logging.ClearProviders();
 		builder.Services.AddAuthorization();
 		builder.Services.AddRateLimiter(_ => { });
+		builder.Services.AddSingleton(new PortalBuild(BuildId));
 
 		var app = builder.Build();
 		var manifest = PortalStaticFiles.FindManifest(app.Environment);
+		app.UsePortalBuildPaths();
 		app.UseRouting();
 		app.UsePortalStaticFiles(manifest);
 		app.UseAuthorization();
@@ -103,6 +111,7 @@ public class PortalStaticFilesTests
 			Endpoints = new[]
 			{
 				Endpoint("index.html", "index.html", IndexHtml, "text/html", "no-cache", null),
+				Endpoint(StylesheetRoute, StylesheetRoute, Css, "text/css", "no-cache", null),
 				Endpoint(FingerprintedRoute, FingerprintedRoute, Wasm, "application/wasm", Immutable, null),
 				Endpoint(FingerprintedRoute, FingerprintedRoute + ".br", WasmBrotli, "application/wasm", Immutable, "br"),
 			},
@@ -204,8 +213,84 @@ public class PortalStaticFilesTests
 
 			await Assert.That(response.IsSuccessStatusCode).IsTrue();
 			await Assert.That(CacheControl(response)).IsEqualTo(PortalStaticFiles.IndexCacheControl);
-			await Assert.That(response.Headers.GetValues("Link")).IsEquivalentTo(["</css/app.css>; rel=preload; as=style"]);
-			await Assert.That(await response.Content.ReadAsByteArrayAsync()).IsEquivalentTo(IndexHtml);
+			await Assert.That(response.Headers.GetValues("Link")).IsEquivalentTo([$"</_build/{BuildId}/css/app.css>; rel=preload; as=style"]);
+			await Assert.That(await response.Content.ReadAsStringAsync())
+				.IsEqualTo(PortalShell.Versioned(System.Text.Encoding.UTF8.GetString(IndexHtml), BuildId));
+		}
+		finally
+		{
+			await StopAsync(app, root);
+		}
+	}
+
+	/// <summary>
+	/// Only a stylesheet the web root holds is served from under the build's path. Anything else there keeps the path it
+	/// was asked by, so a check made on that path before routing (the metrics scrape is refused off its own port) cannot
+	/// be stepped around through the prefix, a route named like a stylesheet included.
+	/// </summary>
+	[Test]
+	[Arguments("/_build/0123456789abcdef/metrics")]
+	[Arguments("/_build/0123456789abcdef/api/scenes")]
+	[Arguments("/_build/0123456789abcdef/api/x.css")]
+	[Arguments("/_build/0123456789abcdef/metrics.css")]
+	[Arguments("/_build/0123456789abcdef/css/missing.css")]
+	[Arguments("/_build/0123456789abcdef/" + "images/sharpie/sharpie-minimal.webp")]
+	public async Task OnlyAStylesheetOfThePortal_IsServedFromUnderTheBuildPath(string path)
+	{
+		var root = Directory.CreateTempSubdirectory("portal-build-paths-").FullName;
+		Directory.CreateDirectory(Path.Join(root, "wwwroot", "css"));
+		await File.WriteAllTextAsync(Path.Join(root, "wwwroot", "css", "app.css"), "body { color: red; }");
+		var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+		{
+			ContentRootPath = root,
+			WebRootPath = Path.Join(root, "wwwroot"),
+			EnvironmentName = Environments.Production,
+		});
+		builder.WebHost.UseTestServer();
+		builder.Logging.ClearProviders();
+		try
+		{
+			await using var app = builder.Build();
+			app.UsePortalBuildPaths();
+			app.Run(context => context.Response.WriteAsync(context.Request.Path.Value ?? ""));
+			await app.StartAsync();
+
+			var seen = await app.GetTestClient().GetStringAsync(path);
+			var sheet = await app.GetTestClient().GetStringAsync("/_build/0123456789abcdef/css/app.css");
+
+			await Assert.That(seen).IsEqualTo(path);
+			await Assert.That(sheet).IsEqualTo("/css/app.css");
+			await app.StopAsync();
+		}
+		finally
+		{
+			Directory.Delete(root, recursive: true);
+		}
+	}
+
+	/// <summary>
+	/// A stylesheet the shell links under the build's path is the same file, sent with the same headers as by its
+	/// plain name: the manifest's endpoint serves it when there is one.
+	/// </summary>
+	[Test]
+	[Arguments(true)]
+	[Arguments(false)]
+	public async Task AStylesheetUnderTheBuildPath_IsServedAsByItsPlainName(bool withManifest)
+	{
+		var (app, client, root) = await StartAsync(withManifest);
+		try
+		{
+			using var plain = await GetAsync(client, "/" + StylesheetRoute);
+			using var versioned = await GetAsync(client, $"/_build/{BuildId}/{StylesheetRoute}");
+
+			await Assert.That(versioned.IsSuccessStatusCode).IsTrue();
+			await Assert.That(versioned.Content.Headers.ContentType?.MediaType).IsEqualTo("text/css");
+			await Assert.That(await versioned.Content.ReadAsByteArrayAsync()).IsEquivalentTo(Css);
+			await Assert.That(CacheControl(versioned)).IsEqualTo(CacheControl(plain));
+			if (withManifest)
+			{
+				await Assert.That(CacheControl(versioned)).IsEqualTo("no-cache");
+			}
 		}
 		finally
 		{

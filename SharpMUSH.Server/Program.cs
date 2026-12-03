@@ -146,6 +146,7 @@ public class Program
 		app.UseResponseCompression();
 
 		app.UseWebSockets();
+		app.UsePortalBuildPaths();
 		app.UseRouting();
 		app.UseCors();
 

@@ -11,6 +11,7 @@ Two version numbers matter:
 
 ### Fixed
 
+- After an update, the portal's stylesheets are fetched again even by a browser that keeps them without checking, as Safari's installed web apps (Add to Dock, Add to Home Screen) can. The portal links them under a path that names the build, so a new build's pages no longer show with an old build's styling (#3027).
 - `schemacheck()` says when a `rows_field` or `src_field` is not text (a list, an object, a number), instead of reporting it missing. It names a key in the data answer; the portal cannot load a schema that puts anything else there.
 
 [Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.4...HEAD
