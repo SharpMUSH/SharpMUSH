@@ -10522,22 +10522,16 @@
   <data name="NavClientConnectAll" xml:space="preserve">
     <value>连接所有角色</value>
   </data>
-  <data name="AuthSignInCharacter" xml:space="preserve">
-    <value>登录时的角色</value>
-  </data>
-  <data name="AuthSignInFirst" xml:space="preserve">
-    <value>你的第一个角色</value>
-  </data>
-  <data name="AuthSignInLast" xml:space="preserve">
-    <value>上次玩的角色</value>
-  </data>
-  <data name="AuthSignInCharacterNote" xml:space="preserve">
-    <value>新标签页以哪个角色登录。已经在玩某个角色的标签页保持不变。</value>
-  </data>
   <data name="NavClientPin" xml:space="preserve">
     <value>固定在侧栏</value>
   </data>
   <data name="NavClientUnpin" xml:space="preserve">
     <value>显示站点菜单</value>
+  </data>
+  <data name="AuthSignInStar" xml:space="preserve">
+    <value>以 {0} 登录</value>
+  </data>
+  <data name="AuthSignInStarNote" xml:space="preserve">
+    <value>新标签页以加星标的角色登录；没有星标时以你的第一个角色登录。已在扮演角色的标签页保持不变。</value>
   </data>
 </root>

@@ -32,7 +32,6 @@ public sealed class AccountLoginCompletion(IAccountService accounts, IAccountSes
 		 var primary = characters.FirstOrDefault(c => c.Object.Key == preferredKey && c.Object.CreationTime == preferredCreationTime)
 		 ?? (signIn is null ? null : await signIn.PreferredAsync(current.Id!, characters, ct))
 		 ?? ActingCharacterResolver.Primary(characters);
-		 if (primary is not null && signIn is not null) await signIn.RememberAsync(current.Id!, primary, ct);
 		 var summaries = await CharacterSummaryMapper.BuildSummariesAsync(characters,
 		 actingKey: primary?.Object.Key, actingCreationTime: primary?.Object.CreationTime, themes: themes, mediator: mediator);
 		 var role = await claims.ComputeAccountRoleAsync(current.Id!);

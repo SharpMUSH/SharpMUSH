@@ -10522,22 +10522,16 @@
   <data name="NavClientConnectAll" xml:space="preserve">
     <value>Conectează toate personajele</value>
   </data>
-  <data name="AuthSignInCharacter" xml:space="preserve">
-    <value>Personaj la autentificare</value>
-  </data>
-  <data name="AuthSignInFirst" xml:space="preserve">
-    <value>Primul tău personaj</value>
-  </data>
-  <data name="AuthSignInLast" xml:space="preserve">
-    <value>Ultimul jucat</value>
-  </data>
-  <data name="AuthSignInCharacterNote" xml:space="preserve">
-    <value>Cu ce personaj se autentifică o filă nouă. O filă care joacă deja un personaj îl păstrează.</value>
-  </data>
   <data name="NavClientPin" xml:space="preserve">
     <value>Păstrează într-o bară</value>
   </data>
   <data name="NavClientUnpin" xml:space="preserve">
     <value>Arată meniul site-ului</value>
+  </data>
+  <data name="AuthSignInStar" xml:space="preserve">
+    <value>Conectează-te ca {0}</value>
+  </data>
+  <data name="AuthSignInStarNote" xml:space="preserve">
+    <value>O filă nouă se conectează cu personajul marcat cu stea; fără stea, cu primul tău personaj. O filă care joacă deja un personaj îl păstrează.</value>
   </data>
 </root>

@@ -11,8 +11,8 @@ using SharpMUSH.Server.Authentication;
 namespace SharpMUSH.Tests.Authentication;
 
 /// <summary>
-/// <see cref="SignInCharacter"/>: the character an account signs in as when the tab names none, as the account chose
-/// (portal.signin), and the one played last, which it keeps.
+/// <see cref="SignInCharacter"/>: the character an account signs in as when the tab names none, the one it starred on the
+/// account page (portal.signin).
 /// </summary>
 public class SignInCharacterTests
 {
@@ -57,8 +57,8 @@ public class SignInCharacterTests
 	private static readonly SharpPlayer Brin = Player(6, 200);
 	private static readonly IReadOnlyList<SharpPlayer> Both = [Ash, Brin];
 
-	/// <summary>A preference service holding <paramref name="character"/> and <paramref name="last"/> for the account.</summary>
-	private static (SignInCharacter Chooser, IPreferenceService Preferences) With(string character, string last = "")
+	/// <summary>A preference service holding the starred <paramref name="character"/> for the account.</summary>
+	private static (SignInCharacter Chooser, IPreferenceService Preferences) With(string character)
 	{
 		var preferences = Substitute.For<IPreferenceService>();
 		preferences.FindGroupAsync(Group.Id, Arg.Any<CancellationToken>()).Returns(new ValueTask<Found<PreferenceGroup>>(Group));
@@ -66,7 +66,6 @@ public class SignInCharacterTests
 		IReadOnlyList<PreferenceReading> readings =
 		[
 			new(Group.Spec.Keys.Single(k => k.Key == SignInPreferences.Character), character, character.Length > 0),
-			new(Group.Spec.Keys.Single(k => k.Key == SignInPreferences.LastCharacter), last, last.Length > 0),
 		];
 		preferences.ReadAsync(Group, Holder, Arg.Any<CancellationToken>()).Returns(new ValueTask<IReadOnlyList<PreferenceReading>>(readings));
 		return (new SignInCharacter(preferences), preferences);
@@ -79,17 +78,9 @@ public class SignInCharacterTests
 	}
 
 	[Test]
-	public async Task A_chosen_character_is_signed_in_as()
+	public async Task The_starred_character_is_signed_in_as()
 	{
 		await Assert.That(await With("#6:200").Chooser.PreferredAsync("acct", Both)).IsEqualTo(Brin);
-	}
-
-	[Test]
-	public async Task Last_is_the_character_played_last()
-	{
-		await Assert.That(await With("last", "#6:200").Chooser.PreferredAsync("acct", Both)).IsEqualTo(Brin);
-		await Assert.That(await With("last").Chooser.PreferredAsync("acct", Both)).IsNull()
-			.Because("nothing played yet falls back to the first");
 	}
 
 	[Test]
@@ -98,17 +89,5 @@ public class SignInCharacterTests
 		await Assert.That(await With("#6:999").Chooser.PreferredAsync("acct", Both)).IsNull()
 			.Because("a recycled dbref with another creation time is somebody else");
 		await Assert.That(await With("#7:300").Chooser.PreferredAsync("acct", Both)).IsNull();
-	}
-
-	[Test]
-	public async Task Signing_in_notes_the_character_as_the_one_played_last()
-	{
-		var (chooser, preferences) = With("");
-
-		await chooser.RememberAsync("acct", Brin);
-
-		await preferences.Received(1).WriteAsync(Group, Holder,
-			Arg.Is<IReadOnlyDictionary<string, string>>(values => values[SignInPreferences.LastCharacter] == "#6:200"),
-			Arg.Any<CancellationToken>());
 	}
 }

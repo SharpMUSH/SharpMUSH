@@ -15363,22 +15363,16 @@
   <data name="NavClientConnectAll" xml:space="preserve">
     <value>Connect all characters</value>
   </data>
-  <data name="AuthSignInCharacter" xml:space="preserve">
-    <value>Character at sign-in</value>
-  </data>
-  <data name="AuthSignInFirst" xml:space="preserve">
-    <value>Your first character</value>
-  </data>
-  <data name="AuthSignInLast" xml:space="preserve">
-    <value>The one you played last</value>
-  </data>
-  <data name="AuthSignInCharacterNote" xml:space="preserve">
-    <value>Which character a new tab signs in as. A tab already playing a character keeps it.</value>
-  </data>
   <data name="NavClientPin" xml:space="preserve">
     <value>Keep in a rail</value>
   </data>
   <data name="NavClientUnpin" xml:space="preserve">
     <value>Show the site menu</value>
+  </data>
+  <data name="AuthSignInStar" xml:space="preserve">
+    <value>Sign in as {0}</value>
+  </data>
+  <data name="AuthSignInStarNote" xml:space="preserve">
+    <value>The starred character is the one a new tab signs in as; with none starred, your first. A tab already playing a character keeps it.</value>
   </data>
 </root>

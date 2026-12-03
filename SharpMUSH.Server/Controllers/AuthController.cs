@@ -222,7 +222,6 @@ public class AuthController(
 					var sessionToken = await accountSessionStore.CreateTokenAsync(accountId, TimeSpan.FromMinutes(15), ClientIp(),
 						character.Object.Key, character.Object.CreationTime);
 
-					if (signInCharacter is not null) await signInCharacter.RememberAsync(accountId, character, HttpContext.RequestAborted);
 					logger.LogInformation("Session rebound to character {Name} (#{Key})", character.Object.Name, character.Object.Key);
 					return Ok(new SwitchCharacterResponse(ott, ttl, sessionToken));
 

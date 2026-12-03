@@ -10522,22 +10522,16 @@
   <data name="NavClientConnectAll" xml:space="preserve">
     <value>Poveži sve likove</value>
   </data>
-  <data name="AuthSignInCharacter" xml:space="preserve">
-    <value>Lik pri prijavi</value>
-  </data>
-  <data name="AuthSignInFirst" xml:space="preserve">
-    <value>Vaš prvi lik</value>
-  </data>
-  <data name="AuthSignInLast" xml:space="preserve">
-    <value>Onaj kojeg ste zadnjeg igrali</value>
-  </data>
-  <data name="AuthSignInCharacterNote" xml:space="preserve">
-    <value>S kojim se likom prijavljuje nova kartica. Kartica koja već igra lika zadržava ga.</value>
-  </data>
   <data name="NavClientPin" xml:space="preserve">
     <value>Zadrži u traci</value>
   </data>
   <data name="NavClientUnpin" xml:space="preserve">
     <value>Prikaži izbornik stranice</value>
+  </data>
+  <data name="AuthSignInStar" xml:space="preserve">
+    <value>Prijavi se kao {0}</value>
+  </data>
+  <data name="AuthSignInStarNote" xml:space="preserve">
+    <value>Nova kartica prijavljuje se likom označenim zvjezdicom; bez zvjezdice tvojim prvim. Kartica koja već igra lik zadržava ga.</value>
   </data>
 </root>
