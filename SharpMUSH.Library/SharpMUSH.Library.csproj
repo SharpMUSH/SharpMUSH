@@ -90,13 +90,13 @@
     <PackageReference Include="Microsoft.Extensions.Identity.Core" Version="$(DotNetPackageVersion)" />
     <PackageReference Include="morelinq" Version="4.4.0" />
     <PackageReference Include="MySqlConnector" Version="2.6.2" />
-    <PackageReference Include="NATS.Net" Version="3.3.2" />
+    <PackageReference Include="NATS.Net" Version="3.4.1" />
     <PackageReference Include="Npgsql" Version="10.0.2" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="$(DotNetPackageVersion)" />
     <PackageReference Include="NaturalSort.Extension" Version="4.4.1" />
-    <PackageReference Include="OpenTelemetry.Api" Version="1.20.1" />
+    <PackageReference Include="OpenTelemetry.Api" Version="1.21.0" />
     <PackageReference Include="Quartz" Version="3.18.1" />
-    <PackageReference Include="Serilog" Version="4.3.1" />
+    <PackageReference Include="Serilog" Version="4.4.1" />
     <PackageReference Include="Serilog.Formatting.Compact" Version="3.0.0" />
     <PackageReference Include="Serilog.Sinks.Console" Version="6.1.1" />
 

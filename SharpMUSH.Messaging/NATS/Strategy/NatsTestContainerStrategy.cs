@@ -34,7 +34,7 @@ public sealed class NatsTestContainerStrategy : NatsStrategy
 			if (_joinedUrl is not null) return _joinedUrl;
 
 			var builder = new NatsBuilder($"{NatsLocalContainer.Image}:{NatsLocalContainer.Tag}")
-				.WithResourceMapping(NatsLocalContainer.Config, NatsLocalContainer.ConfigPath)
+				.WithResourceMapping(NatsLocalContainer.Config, FilePath.Of(NatsLocalContainer.ConfigPath))
 				.WithCommand(new OverwriteEnumerable<string>(NatsLocalContainer.Command))
 				.WithName(NatsLocalContainer.Name)
 				.WithLabel(NatsLocalContainer.ReuseLabelKey, NatsLocalContainer.ReuseLabelValue)

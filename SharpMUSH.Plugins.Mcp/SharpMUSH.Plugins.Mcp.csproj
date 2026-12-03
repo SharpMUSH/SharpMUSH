@@ -9,7 +9,7 @@
 	</PropertyGroup>
 	<ItemGroup>
 		<FrameworkReference Include="Microsoft.AspNetCore.App" />
-		<PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.2.0" />
+		<PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.0" />
 		<ProjectReference Include="../SharpMUSH.Library/SharpMUSH.Library.csproj" Private="false" ExcludeAssets="runtime;native;contentFiles" />
 		<ProjectReference Include="../SharpMUSH.CodeAnalysis/SharpMUSH.CodeAnalysis.csproj" Private="false" ExcludeAssets="runtime;native;contentFiles" />
 	</ItemGroup>

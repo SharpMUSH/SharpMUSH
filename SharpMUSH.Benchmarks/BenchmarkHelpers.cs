@@ -1,3 +1,4 @@
+using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Configurations;
 using DotNet.Testcontainers.Containers;
 using Microsoft.Extensions.DependencyInjection;
@@ -62,7 +63,7 @@ internal static class BenchmarkHelpers
 	public static async Task<IContainer> StartNatsContainerAsync()
 	{
 		var container = new NatsBuilder(NatsImage)
-			.WithResourceMapping(NatsConfig, NatsConfigPath)
+			.WithResourceMapping(NatsConfig, FilePath.Of(NatsConfigPath))
 			.WithCommand(new OverwriteEnumerable<string>(NatsCommand))
 			.WithReuse(false)
 			.Build();
