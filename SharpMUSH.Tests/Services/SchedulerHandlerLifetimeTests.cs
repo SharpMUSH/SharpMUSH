@@ -39,7 +39,7 @@ public class SchedulerHandlerLifetimeTests
 		}
 		mediator.Send(Arg.Any<GetObjectNodeQuery>(), Arg.Any<CancellationToken>()).Returns(call => Lookup(call.Arg<CancellationToken>()));
 		var factory = Substitute.For<ISchedulerFactory>();
-		factory.GetScheduler().Returns(Substitute.For<IScheduler>());
+		factory.GetScheduler(Arg.Any<CancellationToken>()).Returns(Substitute.For<IScheduler>());
 		await using var scheduler = new Scheduler(Substitute.For<IMUSHCodeParser>(), Substitute.For<IConnectionService>(), factory,
 			Substitute.For<IAttributeService>(), mediator, NullLogger<Scheduler>.Instance);
 		var target = new DbRefAttribute(new DBRef(10), ["SEMAPHORE"]);

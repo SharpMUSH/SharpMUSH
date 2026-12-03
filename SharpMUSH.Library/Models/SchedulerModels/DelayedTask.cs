@@ -8,7 +8,7 @@ namespace SharpMUSH.Library.Models.SchedulerModels;
 
 internal class DelayedTask(ITaskScheduler taskScheduler, IOptionsWrapper<SharpMUSHOptions>? configuration = null) : IJob
 {
-	public async Task Execute(IJobExecutionContext context)
+	public async ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken)
 	{
 		try
 		{
@@ -22,7 +22,7 @@ internal class DelayedTask(ITaskScheduler taskScheduler, IOptionsWrapper<SharpMU
 		{
 			// Keep the admitted timer retryable if a deferred transition cannot finish yet.
 			await Task.Delay(TimeSpan.FromSeconds(1), context.CancellationToken);
-			throw new JobExecutionException(exception, refireImmediately: true);
+			throw new JobExecutionException(exception) { RefireImmediately = true };
 		}
 	}
 }

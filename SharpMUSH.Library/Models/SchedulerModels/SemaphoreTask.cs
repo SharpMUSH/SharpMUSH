@@ -8,7 +8,7 @@ namespace SharpMUSH.Library.Models.SchedulerModels;
 
 internal class SemaphoreTask(ITaskScheduler taskScheduler, IOptionsWrapper<SharpMUSHOptions>? configuration = null) : IJob
 {
-	public async Task Execute(IJobExecutionContext context)
+	public async ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken)
 	{
 		var generation = context.MergedJobDataMap.GetLong("Generation");
 		try
@@ -24,7 +24,7 @@ internal class SemaphoreTask(ITaskScheduler taskScheduler, IOptionsWrapper<Sharp
 			// The ledger removes only the current generation after accounting succeeds.
 			// Retain this Quartz job for retry without deleting a replacement timer.
 			await Task.Delay(TimeSpan.FromSeconds(1), context.CancellationToken);
-			throw new JobExecutionException(exception, refireImmediately: true);
+			throw new JobExecutionException(exception) { RefireImmediately = true };
 		}
 	}
 }

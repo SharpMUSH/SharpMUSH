@@ -15,7 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="OmniSharp.Extensions.LanguageServer" Version="0.19.9" />
+    <PackageReference Include="OmniSharp.Extensions.LanguageServer" Version="0.19.11" />
     <!-- Reached transitively (OmniSharp -> Nerdbank.Streams -> Microsoft.VisualStudio.Threading).
          Pinned here only to carry PrivateAssets="all": the analyzers still apply to this project, but
          they no longer flow to anything referencing it — SharpMUSH.Tests, whose TUnit test methods
@@ -24,7 +24,7 @@
     <PackageReference Include="Microsoft.Extensions.Logging" Version="$(DotNetPackageVersion)" />
     <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="$(DotNetPackageVersion)" />
     <PackageReference Include="Serilog" Version="4.4.1" />
-    <PackageReference Include="Serilog.Extensions.Logging" Version="10.0.0" />
+    <PackageReference Include="Serilog.Extensions.Logging" Version="11.0.0" />
     <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
   </ItemGroup>
 

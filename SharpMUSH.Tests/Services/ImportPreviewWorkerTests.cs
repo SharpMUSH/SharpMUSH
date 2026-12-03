@@ -212,11 +212,11 @@ public class ImportPreviewWorkerTests
 		var request = new ImportWorkerRequest(journal.LiveWorldPath, journal.LiveKeyRingPath,
 			new DatabaseImportFiles(privateSource, Format: DatabaseImportFormat.RhostMUSH), null);
 		await File.WriteAllTextAsync(Path.Combine(session.Directory, "request.json"), System.Text.Json.JsonSerializer.Serialize(request));
-		var providerProperty = typeof(Quartz.Logging.LogProvider).GetProperty("CurrentLogProvider",
+		var providerProperty = typeof(Quartz.Diagnostics.LogProvider).GetField("loggerFactory",
 			System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)
 			?? throw new InvalidOperationException("Quartz logging provider introspection is unavailable.");
 		var originalLogProvider = providerProperty.GetValue(null);
-		Quartz.Logging.LogContext.SetCurrentLogProvider(NullLoggerFactory.Instance);
+		Quartz.Diagnostics.LogProvider.SetLogProvider(NullLoggerFactory.Instance);
 		var parentLogProvider = providerProperty.GetValue(null);
 		try
 		{
@@ -224,10 +224,10 @@ public class ImportPreviewWorkerTests
 			// Quartz creates another logger for every timer job. A disposed worker-owned factory
 			// here would prevent the live host's timers from firing after this test completes.
 			var currentLogProvider = providerProperty.GetValue(null);
-			if (currentLogProvider is Quartz.Logging.ILogProvider logger) _ = logger.GetLogger("LiveTimerAfterImportWorker");
+			if (currentLogProvider is Microsoft.Extensions.Logging.ILoggerFactory logger) _ = logger.CreateLogger("LiveTimerAfterImportWorker");
 			await Assert.That(currentLogProvider).IsSameReferenceAs(parentLogProvider);
 		}
-		finally { Quartz.Logging.LogProvider.SetCurrentLogProvider((Quartz.Logging.ILogProvider)originalLogProvider!); }
+		finally { Quartz.Diagnostics.LogProvider.SetLogProvider((Microsoft.Extensions.Logging.ILoggerFactory)originalLogProvider!); }
 		await Assert.That(journal.Get(session.Id).State).IsEqualTo(ImportSessionState.Validating);
 		await Assert.That(() => journal.RequestPromotion(session.Id)).Throws<InvalidOperationException>();
 	}

@@ -18,7 +18,7 @@
 
   <ItemGroup>
     <PackageReference Include="LightningDB" Version="0.24.0" />
-    <PackageReference Include="System.Linq.Async" Version="6.0.1" ExcludeAssets="compile" />
+    <PackageReference Include="System.Linq.Async" Version="7.0.1" ExcludeAssets="compile" />
   </ItemGroup>
 
   <ItemGroup>

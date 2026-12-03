@@ -20,7 +20,7 @@ public class QueuePauseTests
 	private static Scheduler Create(IMUSHCodeParser? parser = null, IScheduler? scheduler = null, IMediator? mediator = null)
 	{
 		var factory = Substitute.For<ISchedulerFactory>();
-		if (scheduler is not null) factory.GetScheduler().Returns(scheduler);
+		factory.GetScheduler(Arg.Any<CancellationToken>()).Returns(scheduler ?? Substitute.For<IScheduler>());
 		return new(parser ?? Substitute.For<IMUSHCodeParser>(), Substitute.For<IConnectionService>(), factory,
 			Substitute.For<IAttributeService>(), mediator ?? QueueAdmissionTests.TargetMediator(), NullLogger<Scheduler>.Instance);
 	}
@@ -82,20 +82,20 @@ public class QueuePauseTests
 		ITrigger? stored = null;
 		var jobs = new HashSet<JobKey>();
 		var scheduler = Substitute.For<IScheduler>();
-		scheduler.ScheduleJob(Arg.Any<IJobDetail>(), Arg.Any<ITrigger>(), Arg.Any<CancellationToken>()).Returns(call =>
+		scheduler.ScheduleJob(Arg.Any<IJobDetail>(), Arg.Any<ITrigger>(), Arg.Any<ScheduleJobOptions>(), Arg.Any<CancellationToken>()).Returns(call =>
 		{
 			var job = call.Arg<IJobDetail>();
 			stored = call.Arg<ITrigger>().GetTriggerBuilder().ForJob(job).Build();
 			jobs.Add(job.Key);
-			return Task.FromResult(DateTimeOffset.UtcNow);
+			return ValueTask.FromResult(DateTimeOffset.UtcNow);
 		});
-		scheduler.GetTrigger(Arg.Any<TriggerKey>(), Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult(stored));
-		scheduler.UnscheduleJob(Arg.Any<TriggerKey>(), Arg.Any<CancellationToken>()).Returns(_ => { stored = null; if (fail && canceled) requestCancellation.Cancel(); return Task.FromResult(true); });
+		scheduler.GetTrigger(Arg.Any<TriggerKey>(), Arg.Any<CancellationToken>()).Returns(_ => ValueTask.FromResult(stored));
+		scheduler.UnscheduleJob(Arg.Any<TriggerKey>(), Arg.Any<CancellationToken>()).Returns(_ => { stored = null; if (fail && canceled) requestCancellation.Cancel(); return ValueTask.FromResult(true); });
 		scheduler.DeleteJob(Arg.Any<JobKey>(), Arg.Any<CancellationToken>()).Returns(call =>
 		{
 			call.Arg<CancellationToken>().ThrowIfCancellationRequested();
 			if (fail) throw new IOException("delete failed");
-			return Task.FromResult(jobs.Remove(call.Arg<JobKey>()));
+			return ValueTask.FromResult(jobs.Remove(call.Arg<JobKey>()));
 		});
 		var parser = Substitute.For<IMUSHCodeParser>(); parser.FromState(Arg.Any<ParserState>()).Returns(parser);
 		var ran = 0;
@@ -135,7 +135,7 @@ public class QueuePauseTests
 		var fail = true;
 		var scheduler = Substitute.For<IScheduler>();
 		scheduler.UnscheduleJob(Arg.Any<TriggerKey>(), Arg.Any<CancellationToken>()).Returns(_ =>
-			fail ? throw new InvalidOperationException("cleanup failed") : Task.FromResult(true));
+			fail ? throw new InvalidOperationException("cleanup failed") : ValueTask.FromResult(true));
 		var parser = Substitute.For<IMUSHCodeParser>(); parser.FromState(Arg.Any<ParserState>()).Returns(parser);
 		var ran = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 		parser.CommandListParse(Arg.Any<MarkupText>()).Returns(_ => { ran.TrySetResult(); return ValueTask.FromResult<CallState?>(null); });
@@ -171,21 +171,21 @@ public class QueuePauseTests
 			});
 		var triggers = new Dictionary<TriggerKey, ITrigger>(); var jobs = new HashSet<JobKey>();
 		var scheduler = Substitute.For<IScheduler>();
-		scheduler.ScheduleJob(Arg.Any<IJobDetail>(), Arg.Any<ITrigger>(), Arg.Any<CancellationToken>()).Returns(call =>
+		scheduler.ScheduleJob(Arg.Any<IJobDetail>(), Arg.Any<ITrigger>(), Arg.Any<ScheduleJobOptions>(), Arg.Any<CancellationToken>()).Returns(call =>
 		{
 			var job = call.Arg<IJobDetail>(); var trigger = call.Arg<ITrigger>().GetTriggerBuilder().ForJob(job).Build();
-			triggers[trigger.Key] = trigger; jobs.Add(job.Key); return Task.FromResult(DateTimeOffset.UtcNow);
+			triggers[trigger.Key] = trigger; jobs.Add(job.Key); return ValueTask.FromResult(DateTimeOffset.UtcNow);
 		});
-		scheduler.GetTrigger(Arg.Any<TriggerKey>(), Arg.Any<CancellationToken>()).Returns(call => Task.FromResult(triggers.GetValueOrDefault(call.Arg<TriggerKey>())));
+		scheduler.GetTrigger(Arg.Any<TriggerKey>(), Arg.Any<CancellationToken>()).Returns(call => ValueTask.FromResult(triggers.GetValueOrDefault(call.Arg<TriggerKey>())));
 		scheduler.UnscheduleJob(Arg.Any<TriggerKey>(), Arg.Any<CancellationToken>()).Returns(call =>
 		{
 			if (cleanupFails && !failDelete) throw new InvalidOperationException("unschedule failed");
-			return Task.FromResult(triggers.Remove(call.Arg<TriggerKey>()));
+			return ValueTask.FromResult(triggers.Remove(call.Arg<TriggerKey>()));
 		});
 		scheduler.DeleteJob(Arg.Any<JobKey>(), Arg.Any<CancellationToken>()).Returns(call =>
 		{
 			if (cleanupFails && failDelete) throw new InvalidOperationException("delete failed");
-			return Task.FromResult(jobs.Remove(call.Arg<JobKey>()));
+			return ValueTask.FromResult(jobs.Remove(call.Arg<JobKey>()));
 		});
 		var parser = Substitute.For<IMUSHCodeParser>(); parser.FromState(Arg.Any<ParserState>()).Returns(parser);
 		var ran = 0; var executed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -232,11 +232,12 @@ public class QueuePauseTests
 		var job = await queue.AdmitCommandList(MarkupText.Plain("think retained"), ParserState.Empty, TimeSpan.FromHours(1));
 		var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 		using var release = new CancellationTokenSource();
-		scheduler.PauseTrigger(Arg.Any<TriggerKey>(), Arg.Any<CancellationToken>()).Returns(async call =>
+		scheduler.PauseTrigger(Arg.Any<TriggerKey>(), Arg.Any<CancellationToken>()).Returns(async ValueTask<bool> (call) =>
 		{
 			using var linked = CancellationTokenSource.CreateLinkedTokenSource(call.Arg<CancellationToken>(), release.Token);
 			entered.TrySetResult();
 			await Task.Delay(Timeout.Infinite, linked.Token);
+			return true;
 		});
 		Task<QueueControlResult>? pause = null;
 		try
@@ -270,12 +271,12 @@ public class QueuePauseTests
 		var scheduler = Substitute.For<IScheduler>();
 		var retained = new HashSet<TriggerKey>();
 		var schedules = 0;
-		scheduler.ScheduleJob(Arg.Any<IJobDetail>(), Arg.Any<ITrigger>(), Arg.Any<CancellationToken>())
+		scheduler.ScheduleJob(Arg.Any<IJobDetail>(), Arg.Any<ITrigger>(), Arg.Any<ScheduleJobOptions>(), Arg.Any<CancellationToken>())
 			.Returns(call =>
 			{
 				schedules++;
 				retained.Add(call.Arg<ITrigger>().Key);
-				return Task.FromResult(DateTimeOffset.UtcNow);
+				return ValueTask.FromResult(DateTimeOffset.UtcNow);
 			});
 		await using var queue = Create(scheduler: scheduler);
 		var target = new DbRefAttribute(new DBRef(10), ["SEMAPHORE"]);
@@ -287,7 +288,7 @@ public class QueuePauseTests
 		{
 			var key = call.Arg<TriggerKey>();
 			if (fail && key.Name == $"dbref:-{second.Pid}") throw new IOException("second cleanup failed");
-			return Task.FromResult(retained.Remove(key));
+			return ValueTask.FromResult(retained.Remove(key));
 		});
 		using (await queue.EnterSemaphoreMutationAsync())
 			await Assert.ThrowsAsync<IOException>(async () => await queue.ApplySemaphoreCommandAsync(target, null, true,
@@ -325,7 +326,7 @@ public class QueuePauseTests
 		var target = new DbRefAttribute(new DBRef(10), ["SEMAPHORE"]);
 		var admission = await queue.AdmitCommandList(MarkupText.Plain("think waiting"), ParserState.Empty, target, 0);
 		scheduler.UnscheduleJob(Arg.Any<TriggerKey>(), Arg.Any<CancellationToken>())
-			.Returns(_ => Task.FromException<bool>(new IOException("Quartz unavailable")));
+			.Returns(_ => ValueTask.FromException<bool>(new IOException("Quartz unavailable")));
 		async Task Change()
 		{
 			switch (operation)
@@ -360,8 +361,8 @@ public class QueuePauseTests
 	{
 		var unavailable = true;
 		var scheduler = Substitute.For<IScheduler>();
-		scheduler.ScheduleJob(Arg.Any<IJobDetail>(), Arg.Any<ITrigger>(), Arg.Any<CancellationToken>())
-			.Returns(_ => Task.FromException<DateTimeOffset>(new InvalidOperationException("Lost schedule acknowledgement")));
+		scheduler.ScheduleJob(Arg.Any<IJobDetail>(), Arg.Any<ITrigger>(), Arg.Any<ScheduleJobOptions>(), Arg.Any<CancellationToken>())
+			.Returns(_ => ValueTask.FromException<DateTimeOffset>(new InvalidOperationException("Lost schedule acknowledgement")));
 		scheduler.UnscheduleJob(Arg.Any<TriggerKey>(), Arg.Any<CancellationToken>()).Returns(_ =>
 		{
 			if (unavailable) throw new InvalidOperationException("Cleanup unavailable");
@@ -379,7 +380,7 @@ public class QueuePauseTests
 		await Assert.That(await queue.PausePending(1, "hold")).IsEqualTo(QueueControlResult.NotPending);
 		await Assert.That(await queue.ResumePending(1)).IsEqualTo(QueueControlResult.NotPending);
 		unavailable = false;
-		scheduler.ScheduleJob(Arg.Any<IJobDetail>(), Arg.Any<ITrigger>(), Arg.Any<CancellationToken>()).Returns(DateTimeOffset.UtcNow);
+		scheduler.ScheduleJob(Arg.Any<IJobDetail>(), Arg.Any<ITrigger>(), Arg.Any<ScheduleJobOptions>(), Arg.Any<CancellationToken>()).Returns(DateTimeOffset.UtcNow);
 		scheduler.ClearReceivedCalls();
 		await queue.RescheduleSemaphoreTask(1, TimeSpan.FromHours(2));
 		await Assert.That(scheduler.ReceivedCalls().Any(call => call.GetMethodInfo().Name == "ScheduleJob")).IsFalse();
@@ -429,11 +430,11 @@ public class QueuePauseTests
 	{
 		var scheduler = Substitute.For<IScheduler>();
 		ITrigger? latest = null;
-		scheduler.ScheduleJob(Arg.Any<IJobDetail>(), Arg.Any<ITrigger>(), Arg.Any<CancellationToken>())
-			.Returns(call => { latest = call.Arg<ITrigger>(); return Task.FromResult(latest.StartTimeUtc); });
+		scheduler.ScheduleJob(Arg.Any<IJobDetail>(), Arg.Any<ITrigger>(), Arg.Any<ScheduleJobOptions>(), Arg.Any<CancellationToken>())
+			.Returns(call => { latest = call.Arg<ITrigger>(); return ValueTask.FromResult(latest.StartTimeUtc); });
 		await using var queue = Create(scheduler: scheduler);
 		var job = await queue.AdmitCommandList(MarkupText.Plain("think later"), ParserState.Empty, TimeSpan.FromHours(1));
-		scheduler.UnscheduleJob(Arg.Any<TriggerKey>(), Arg.Any<CancellationToken>()).Returns(async _ => { await Task.Delay(150); return true; });
+		scheduler.UnscheduleJob(Arg.Any<TriggerKey>(), Arg.Any<CancellationToken>()).Returns(async ValueTask<bool> (_) => { await Task.Delay(150); return true; });
 		await queue.RescheduleSemaphoreTask(RequirePid(job), TimeSpan.FromSeconds(10));
 		await queue.PausePending(RequirePid(job), "compare deadlines");
 		var remaining = queue.GetQueueEntry(RequirePid(job))!.RemainingDelay!.Value;
@@ -447,7 +448,7 @@ public class QueuePauseTests
 		var context = Substitute.For<IJobExecutionContext>();
 		context.Trigger.Returns(TriggerBuilder.Create().WithIdentity("dbref:10-42", "delay:10").Build());
 		context.MergedJobDataMap.Returns(new JobDataMap { ["Generation"] = 7L });
-		await new DelayedTask(queue).Execute(context);
+		await new DelayedTask(queue).Execute(context, context.CancellationToken);
 		await queue.Received(1).ReleaseScheduledWork(42, false, 7);
 	}
 
@@ -489,10 +490,10 @@ public class QueuePauseTests
 		var scheduler = Substitute.For<IScheduler>();
 		var scheduling = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 		var release = new TaskCompletionSource<DateTimeOffset>(TaskCreationOptions.RunContinuationsAsynchronously);
-		scheduler.ScheduleJob(Arg.Any<IJobDetail>(), Arg.Any<ITrigger>(), Arg.Any<CancellationToken>()).Returns(_ =>
+		scheduler.ScheduleJob(Arg.Any<IJobDetail>(), Arg.Any<ITrigger>(), Arg.Any<ScheduleJobOptions>(), Arg.Any<CancellationToken>()).Returns(_ =>
 		{
 			scheduling.TrySetResult();
-			return release.Task;
+			return new ValueTask<DateTimeOffset>(release.Task);
 		});
 		await using var queue = Create(scheduler: scheduler);
 		var pending = queue.AdmitCommandList(MarkupText.Plain("think later"), ParserState.Empty,
@@ -682,11 +683,18 @@ public class QueuePauseTests
 	[Test]
 	public async Task RealTimerStaysPausedPastItsDeadlineAndFiresOnceAfterResume()
 	{
-		var quartz = await new Quartz.Impl.StdSchedulerFactory(new System.Collections.Specialized.NameValueCollection
+		Scheduler? firing = null;
+		var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+		Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddTransient(services,
+			_ => new DelayedTask(firing ?? throw new InvalidOperationException("The queue is not ready.")));
+		services.AddQuartz(builder =>
 		{
-			["quartz.scheduler.instanceName"] = "pause-" + Guid.NewGuid().ToString("N"),
-			["quartz.threadPool.threadCount"] = "1"
-		}).GetScheduler();
+			builder.ConfigureScheduler(options => options.InstanceName = "pause-" + Guid.NewGuid().ToString("N"));
+			builder.UseDefaultThreadPool(1);
+		});
+		await using var provider = Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(services);
+		var quartz = await Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions
+			.GetRequiredService<ISchedulerFactory>(provider).GetScheduler();
 		await quartz.Start();
 		try
 		{
@@ -697,9 +705,7 @@ public class QueuePauseTests
 			parser.CommandListParse(Arg.Any<MarkupText>()).Returns(_ =>
 			{ Interlocked.Increment(ref count); ran.TrySetResult(); return ValueTask.FromResult<CallState?>(null); });
 			await using var queue = Create(parser, quartz);
-			var jobFactory = Substitute.For<Quartz.Spi.IJobFactory>();
-			jobFactory.NewJob(Arg.Any<Quartz.Spi.TriggerFiredBundle>(), quartz).Returns(new DelayedTask(queue));
-			quartz.JobFactory = jobFactory;
+			firing = queue;
 			var job = await queue.AdmitCommandList(MarkupText.Plain("think once"), ParserState.Empty, TimeSpan.FromSeconds(1));
 			await Assert.That(await queue.PausePending(RequirePid(job), "hold")).IsEqualTo(QueueControlResult.Applied);
 			await Task.Delay(1200);

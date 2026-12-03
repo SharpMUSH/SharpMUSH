@@ -96,7 +96,7 @@ public partial class ScheduledTaskManagementService(
 					.RepeatForever())
 				.Build();
 
-			await _scheduler.ScheduleJob(warningJob, warningTrigger, cancellationToken);
+			await _scheduler.ScheduleJob(warningJob, warningTrigger, cancellationToken: cancellationToken);
 			logger.LogInformation("Scheduled warning time update job with interval: {Interval}", checkInterval);
 		}
 
@@ -122,7 +122,7 @@ public partial class ScheduledTaskManagementService(
 					.RepeatForever())
 				.Build();
 
-			await _scheduler.ScheduleJob(purgeJob, purgeTrigger, cancellationToken);
+			await _scheduler.ScheduleJob(purgeJob, purgeTrigger, cancellationToken: cancellationToken);
 			logger.LogInformation("Scheduled purge time update job with interval: {Interval}", checkInterval);
 		}
 
@@ -138,7 +138,7 @@ public partial class ScheduledTaskManagementService(
 				.WithInterval(PageLogPurgeInterval)
 				.RepeatForever())
 			.Build();
-		await _scheduler.ScheduleJob(pageLogJob, pageLogTrigger, cancellationToken);
+		await _scheduler.ScheduleJob(pageLogJob, pageLogTrigger, cancellationToken: cancellationToken);
 
 		// Always scheduled, for the same reason: recover_keep_players and recover_keep_objects are read on every run.
 		var recoverJob = JobBuilder.Create<ExpireRecoverListJob>()
@@ -151,7 +151,7 @@ public partial class ScheduledTaskManagementService(
 				.WithInterval(RecoverListExpiryInterval)
 				.RepeatForever())
 			.Build();
-		await _scheduler.ScheduleJob(recoverJob, recoverTrigger, cancellationToken);
+		await _scheduler.ScheduleJob(recoverJob, recoverTrigger, cancellationToken: cancellationToken);
 	}
 
 	/// <summary>How often logged pages past <c>page_log_retention_days</c> are deleted.</summary>
@@ -177,7 +177,7 @@ public partial class ScheduledTaskManagementService(
 	[DisallowConcurrentExecution]
 	public class PurgePageLogJob(IPageLogService pageLog, ILogger<PurgePageLogJob> logger) : IJob
 	{
-		public async Task Execute(IJobExecutionContext context)
+		public async ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken)
 		{
 			try
 			{
@@ -199,7 +199,7 @@ public partial class ScheduledTaskManagementService(
 	/// </summary>
 	public class ExpireRecoverListJob(IRecoverListService recoverList, ILogger<ExpireRecoverListJob> logger) : IJob
 	{
-		public async Task Execute(IJobExecutionContext context)
+		public async ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken)
 		{
 			try
 			{
@@ -219,7 +219,7 @@ public partial class ScheduledTaskManagementService(
 		IExpandedObjectDataService dataService,
 		ILogger<UpdateWarningTimeJob> logger) : IJob
 	{
-		public async Task Execute(IJobExecutionContext context)
+		public async ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken)
 		{
 			try
 			{
@@ -266,7 +266,7 @@ public partial class ScheduledTaskManagementService(
 		IOptionsWrapper<SharpMUSHOptions> configuration,
 		ILogger<UpdatePurgeTimeJob> logger) : IJob
 	{
-		public async Task Execute(IJobExecutionContext context)
+		public async ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken)
 		{
 			try
 			{

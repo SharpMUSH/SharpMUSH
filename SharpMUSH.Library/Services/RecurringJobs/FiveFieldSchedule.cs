@@ -25,7 +25,7 @@ public sealed class FiveFieldSchedule
 		var expressions = fields[2] == "*" ? new[] { Cron("?", Join(week)) }
 			: fields[4] == "*" ? new[] { Cron(Join(day), "?") }
 			: new[] { Cron(Join(day), "?"), Cron("?", Join(week)) };
-		_expressions = expressions.Select(value => new CronExpression(value) { TimeZone = TimeZoneInfo.Utc }).ToArray();
+		_expressions = expressions.Select(value => new CronExpression(value, TimeZoneInfo.Utc)).ToArray();
 	}
 
 	public DateTimeOffset? Next(DateTimeOffset after)

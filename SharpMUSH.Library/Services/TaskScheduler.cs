@@ -5,7 +5,6 @@ using SharpMUSH.Library.Commands.Database;
 using SharpMUSH.Configuration.Options;
 using SharpMUSH.Library.DiscriminatedUnions;
 using Quartz;
-using Quartz.Impl.Matchers;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Models.InputSessions;
 using SharpMUSH.Library.Models.SchedulerModels;
@@ -1277,10 +1276,10 @@ public partial class TaskScheduler(
 			lock (_admissionLock) publicationEntry = _pendingEntries[pid];
 			using var publication = CancellationTokenSource.CreateLinkedTokenSource(ExecutionBudget.CurrentToken, publicationEntry.Cts.Token);
 			await _scheduler.ScheduleJob(JobBuilder.Create<SemaphoreTask>()
-				.SetJobData(new JobDataMap((IDictionary<string, object>)new Dictionary<string, object>
+				.UsingJobData(new JobDataMap((IDictionary<string, object?>)new Dictionary<string, object?>
 				{ { "Command", command }, { "State", state }, { "Generation", generation } })).Build(),
 				TriggerBuilder.Create().WithSimpleSchedule(x => x.WithRepeatCount(0)).StartAt(due)
-					.WithIdentity(triggerKey).Build(), publication.Token);
+					.WithIdentity(triggerKey).Build(), cancellationToken: publication.Token);
 			publication.Token.ThrowIfCancellationRequested();
 			ExecutionBudget.Current?.ThrowIfExceeded();
 		}
@@ -1570,9 +1569,9 @@ public partial class TaskScheduler(
 		{
 			using var publication = CancellationTokenSource.CreateLinkedTokenSource(ExecutionBudget.CurrentToken, entry.Cts.Token);
 			await _scheduler.ScheduleJob(JobBuilder.Create<DelayedTask>()
-				.SetJobData(new JobDataMap { ["Generation"] = generation }).Build(),
+				.UsingJobData(new JobDataMap { ["Generation"] = generation }).Build(),
 				TriggerBuilder.Create().StartAt(due).WithSimpleSchedule(x => x.WithRepeatCount(0))
-					.WithIdentity(trigger).Build(), publication.Token);
+					.WithIdentity(trigger).Build(), cancellationToken: publication.Token);
 			publication.Token.ThrowIfCancellationRequested();
 			ExecutionBudget.Current?.ThrowIfExceeded();
 		}

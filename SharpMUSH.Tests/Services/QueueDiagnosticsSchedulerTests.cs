@@ -24,7 +24,7 @@ public partial class QueueDiagnosticsSchedulerTests
 		var options = Substitute.For<IOptionsWrapper<SharpMUSHOptions>>();
 		options.CurrentValue.Returns(config with { Limit = config.Limit with { GlobalQueueLimit = capacity, PlayerQueueLimit = capacity, QueueEntryCpuTime = milliseconds } });
 		var factory = Substitute.For<ISchedulerFactory>();
-		if (scheduled is not null) factory.GetScheduler().Returns(scheduled);
+		factory.GetScheduler(Arg.Any<CancellationToken>()).Returns(scheduled ?? Substitute.For<IScheduler>());
 		return new(parser ?? Substitute.For<IMUSHCodeParser>(), Substitute.For<IConnectionService>(), factory,
 			Substitute.For<IAttributeService>(), mediator ?? QueueAdmissionTests.TargetMediator(), NullLogger<Scheduler>.Instance,
 			options, diagnostics: recorder);

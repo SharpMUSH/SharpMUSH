@@ -18,7 +18,7 @@ public class SemaphoreInspectionCancellationTests
 	{
 		var scheduler = Substitute.For<IScheduler>();
 		var factory = Substitute.For<ISchedulerFactory>();
-		factory.GetScheduler().Returns(scheduler);
+		factory.GetScheduler(Arg.Any<CancellationToken>()).Returns(scheduler);
 		await using var queue = new Scheduler(Substitute.For<IMUSHCodeParser>(), Substitute.For<IConnectionService>(),
 			factory, Substitute.For<IAttributeService>(), QueueAdmissionTests.TargetMediator(), NullLogger<Scheduler>.Instance);
 		var target = new DbRefAttribute(new DBRef(8, 1), ["SEMAPHORE"]);
@@ -33,7 +33,7 @@ public class SemaphoreInspectionCancellationTests
 			_ => queue.GetSemaphoreTasks(target)
 		};
 		await Assert.That(await entries.CountAsync()).IsEqualTo(1);
-		await scheduler.DidNotReceiveWithAnyArgs().GetTriggerKeys(default!, default);
+		await scheduler.DidNotReceiveWithAnyArgs().QueryTriggers(default!, default);
 		await scheduler.DidNotReceiveWithAnyArgs().GetTrigger(default!, default);
 		await scheduler.DidNotReceiveWithAnyArgs().GetJobDetail(default!, default);
 	}

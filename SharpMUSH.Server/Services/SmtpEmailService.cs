@@ -63,7 +63,7 @@ public sealed class SmtpEmailService(ISecretStore secrets, TimeProvider clock, I
 				await client.AuthenticateAsync(signIn, timeout.Token);
 			}
 
-			await client.SendAsync(mail, timeout.Token);
+			await client.SendAsync(new SmtpSendRequest(mail), timeout.Token);
 		}
 		catch (Exception failure) when (failure is not OutOfMemoryException)
 		{

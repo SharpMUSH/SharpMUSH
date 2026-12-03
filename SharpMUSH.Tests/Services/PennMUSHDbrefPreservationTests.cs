@@ -465,7 +465,7 @@ public class PennMUSHDbrefPreservationTests
 		// Scene installation queues STARTUP through @trigger. Run the real immediate queue,
 		// with an inert timer backend so this private world never joins Quartz's global host.
 		var timers = Substitute.For<ISchedulerFactory>();
-		timers.GetScheduler().Returns(Substitute.For<IScheduler>());
+		timers.GetScheduler(Arg.Any<CancellationToken>()).Returns(Substitute.For<IScheduler>());
 		services.AddSingleton(timers);
 		services.AddSingleton<SharpMUSH.Library.Services.TaskScheduler>();
 		services.RemoveAll<ITaskScheduler>();

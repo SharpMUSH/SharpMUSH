@@ -24,7 +24,7 @@
 		<ProjectReference Include="../SharpMUSH.Plugins.Lsp/SharpMUSH.Plugins.Lsp.csproj" />
 		<ProjectReference Include="../SharpMUSH.Plugins.Mcp/SharpMUSH.Plugins.Mcp.csproj" />
 		<PackageReference Include="TUnit.AspNetCore" Version="$(TUnitVersion)" />
-		<PackageReference Include="System.Linq.Async" Version="6.0.1" ExcludeAssets="compile" />
+		<PackageReference Include="System.Linq.Async" Version="7.0.1" ExcludeAssets="compile" />
 	</ItemGroup>
 
 	<ItemGroup>
