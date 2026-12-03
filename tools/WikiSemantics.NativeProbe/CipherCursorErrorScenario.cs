@@ -10,8 +10,8 @@ using SharpMUSH.Library.Plugins.Storage.Lightning;
 internal static class CipherCursorErrorScenario
 {
 	private const string Scenario = "cipher-cursor-error";
-	private const string ManagedCommit = "46f8ca97ef9eb992db93e493b29493179d2e5343";
-	private const string ManagedSha256 = "79f70654594367b7388a23a49923856ee8b8a88f8f70e03f53ca7f1039e81854";
+	private const string ManagedCommit = "204d7e2044fb5704845176495a4e7e05f51462f6";
+	private const string ManagedSha256 = "2f7d4a43fcd6f3a9fe23262e91be93a9f642a5fa096ea91e1c4df753b2d18888";
 	private const string NativeSha256 = "e518ad9bec8fdbc3e856f993edc17e6d476e04a44797d75d87280a400346fcb4";
 	// Independent oracle from the reviewed ReadRange accounting: reservation 64 + owners 192 + array 1056.
 	private const long InitialRangeReservation = 1312;
@@ -239,10 +239,10 @@ internal static class CipherCursorErrorScenario
 		var managed = typeof(LightningEnvironment).Assembly;
 		using var managedFile = File.OpenRead(managed.Location);
 		var managedHash = Convert.ToHexStringLower(SHA256.HashData(managedFile));
-		Require(managedHash == ManagedSha256, "Loaded managed assembly differs from the reviewed pinned net10.0 package asset");
+		Require(managedHash == ManagedSha256, "Loaded managed assembly differs from the reviewed pinned net11.0 package asset");
 		return new
 		{
-			package = "LightningDB 0.23.1",
+			package = "LightningDB 0.24.0",
 			managedCommit = ManagedCommit,
 			managedAssembly = managed.FullName,
 			managedInformationalVersion = managed.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion,

@@ -162,7 +162,7 @@ internal static class CategoryCommitFailureScenario
 				retryCommits,
 				nativeLibrary = provenance.Path,
 				nativeSha256 = provenance.Hash,
-				lightningPackage = "0.23.1",
+				lightningPackage = "0.24.0",
 				lmdbSource = "LMDB_1.0.1",
 				metadataPages = 2
 			};
@@ -510,11 +510,11 @@ internal static class CategoryCommitFailureScenario
 		Check(loaded.Length <= 1024, "Native module path too long");
 		var deps = Path.Join(AppContext.BaseDirectory, "WikiSemantics.NativeProbe.deps.json");
 		using var manifest = JsonDocument.Parse(ReadBounded(deps, 4 << 20));
-		var library = manifest.RootElement.GetProperty("libraries").GetProperty("LightningDB/0.23.1");
-		Check(library.GetProperty("path").GetString() == "lightningdb/0.23.1", "Wrong resolved LightningDB package");
+		var library = manifest.RootElement.GetProperty("libraries").GetProperty("LightningDB/0.24.0");
+		Check(library.GetProperty("path").GetString() == "lightningdb/0.24.0", "Wrong resolved LightningDB package");
 		var packages = Environment.GetEnvironmentVariable("NUGET_PACKAGES")
 			?? Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget", "packages");
-		var package = Path.Join(packages, "lightningdb", "0.23.1");
+		var package = Path.Join(packages, "lightningdb", "0.24.0");
 		var packagedNative = Path.Join(package, "runtimes", "linux-x64", "native", "liblmdb.so");
 		var hash = Convert.ToHexString(SHA256.HashData(ReadBounded(loaded, 16 << 20)));
 		Check(hash == Convert.ToHexString(SHA256.HashData(ReadBounded(packagedNative, 16 << 20))), "Loaded native module differs from resolved package");
