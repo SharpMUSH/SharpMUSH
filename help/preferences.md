@@ -80,7 +80,7 @@ Output: "2" for a value saved while the key was at version 2.
 
 ## Play's settings
 
-The portal's group `portal.play` is kept on the account. It holds the Play page settings that follow the player from computer to computer: echo (`echo`), keeping pages and channel lines out of the main output (`hide_pages`, `hide_channels`), the examples in the empty input boxes (`input_examples`), the channel groups (`commgroups`), and the input shortcuts' keys, channel leads and escape character (`shortcuts`, `channel_leads`, `escape`). The JSON lists are stored with their version. Changing one on Play changes it for every computer and every character on the account. A tab open elsewhere shows the change when it comes back into view. Settings that only suit one screen, such as the width and the input box's height, stay in that browser.
+The portal's group `portal.play` is kept on the account. It holds the Play page settings that follow the player from computer to computer: echo (`echo`), keeping pages and channel lines out of the main output (`hide_pages`, `hide_channels`), the examples in the empty input boxes (`input_examples`), the page conversations archived out of Play's Pages list, each with the time of its latest page so a newer page lists it again (`archived_pages`), the channel groups (`commgroups`), and the input shortcuts' keys, channel leads and escape character (`shortcuts`, `channel_leads`, `escape`). The JSON lists are stored with their version. Changing one on Play changes it for every computer and every character on the account. A tab open elsewhere shows the change when it comes back into view. Settings that only suit one screen, such as the width and the input box's height, stay in that browser.
 
 No package may use the id `portal`.
 
