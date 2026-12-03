@@ -31,6 +31,7 @@ public class PlayInputShortcutsDialogTests : BunitContext
 		Services.AddSingleton(Substitute.For<IHttpClientFactory>());
 		Services.AddSingleton(sp => new AccountAuthService(sp.GetRequiredService<IHttpClientFactory>(),
 			sp.GetRequiredService<IJSRuntime>(), NullLogger<AccountAuthService>.Instance, []));
+		Services.AddSingleton<IAccountAuthState>(sp => sp.GetRequiredService<AccountAuthService>());
 		Services.AddSingleton<PreferencesService>();
 		Services.AddSingleton<PlaySettings>();
 		Services.AddSingleton<PlayInputShortcutStore>();

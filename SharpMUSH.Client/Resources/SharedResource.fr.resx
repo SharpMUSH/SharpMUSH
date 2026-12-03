@@ -9791,4 +9791,16 @@
     <value>terminal console sortie terminal console</value>
     <comment>MT</comment>
   </data>
+  <data name="NavPlayPagesOlder" xml:space="preserve">
+    <value>Conversations plus anciennes ({0})</value>
+  </data>
+  <data name="NavPlayPagesArchived" xml:space="preserve">
+    <value>Archivées ({0})</value>
+  </data>
+  <data name="NavPlayConversationArchive" xml:space="preserve">
+    <value>Archiver la conversation</value>
+  </data>
+  <data name="NavPlayConversationRestore" xml:space="preserve">
+    <value>Remettre dans Messages</value>
+  </data>
 </root>

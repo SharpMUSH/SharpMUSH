@@ -137,6 +137,7 @@ builder.Services.AddSingleton<PushInterop>();
 builder.Services.AddSingleton<AccountPushService>();
 builder.Services.AddSingleton<PreferencesService>();
 builder.Services.AddSingleton<PlaySettings>();
+builder.Services.AddSingleton<ConversationArchive>();
 // Play's alert rules, kept with its settings on the account, and the sounds and notifications they raise. The play
 // terminal takes them when they are registered (CharacterSession.NewTerminal).
 builder.Services.AddSingleton<HighlightRules>();

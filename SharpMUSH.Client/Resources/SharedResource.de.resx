@@ -10477,4 +10477,16 @@
     <value>Terminal Konsole Ausgabe terminal console</value>
     <comment>MT</comment>
   </data>
+  <data name="NavPlayPagesOlder" xml:space="preserve">
+    <value>Ältere Gespräche ({0})</value>
+  </data>
+  <data name="NavPlayPagesArchived" xml:space="preserve">
+    <value>Archiviert ({0})</value>
+  </data>
+  <data name="NavPlayConversationArchive" xml:space="preserve">
+    <value>Gespräch archivieren</value>
+  </data>
+  <data name="NavPlayConversationRestore" xml:space="preserve">
+    <value>Zurück zu Pages</value>
+  </data>
 </root>

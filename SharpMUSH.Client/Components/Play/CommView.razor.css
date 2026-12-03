@@ -81,7 +81,8 @@
 	color: var(--text);
 }
 
-.comm-members-toggle {
+.comm-members-toggle,
+.comm-archive {
 	height: 36px;
 	display: flex;
 	align-items: center;
@@ -96,13 +97,15 @@
 	cursor: pointer;
 }
 
-.comm-members-toggle:hover {
+.comm-members-toggle:hover,
+.comm-archive:hover {
 	background: var(--surface-2);
 	color: var(--text);
 }
 
 .comm-close:focus-visible,
 .comm-members-toggle:focus-visible,
+.comm-archive:focus-visible,
 .comm-send:focus-visible {
 	outline: 2px solid var(--accent);
 	outline-offset: 2px;
