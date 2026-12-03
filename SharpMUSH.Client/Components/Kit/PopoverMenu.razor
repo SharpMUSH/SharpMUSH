@@ -2,8 +2,11 @@
    clip it. Unlike MudMenu, it wraps the caller's button in nothing: MudMenu's activator is a div with
    role="button" and a tab stop of its own around that button, two controls one inside the other (axe:
    nested-interactive). Opened from the keyboard, focus moves to the panel's first control, since the panel is
-   not next in the tab order; closed, focus goes back to the button. Escape and a click outside close it. *@
+   not next in the tab order; closed, focus goes back to the button. A click outside closes it, and so does
+   Escape, wherever focus is: in the panel, or left in a field or the terminal by a click on the button
+   (layout.js, popoverOpened). With one menu open over another, Escape closes the one on top. *@
 @inject IJSRuntime JS
+@implements IAsyncDisposable
 
 <div class="kit-popmenu @Class" @ref="_wrap">
     @Activator
@@ -42,8 +45,13 @@
     private ElementReference _wrap;
     private ElementReference _panel;
     private bool _wasOpen;
+    private DotNetObjectReference<PopoverMenu>? _self;
 
     private async Task CloseAsync() => await OpenChanged.InvokeAsync(false);
+
+    /// <summary>Escape pressed with focus outside the panel while this is the menu on top (layout.js).</summary>
+    [JSInvokable]
+    public Task CloseFromEscape() => InvokeAsync(CloseAsync);
 
     private async Task OnKeyDownAsync(KeyboardEventArgs e)
     {
@@ -57,11 +65,36 @@
         try
         {
             if (Open && ArrowKeys) await JS.InvokeVoidAsync("sharpmushLayout.arrowFocus", _panel);
-            await JS.InvokeVoidAsync(Open ? "sharpmushLayout.popoverOpened" : "sharpmushLayout.popoverClosed", _wrap, _panel);
+            if (Open)
+            {
+                _self ??= DotNetObjectReference.Create(this);
+                await JS.InvokeVoidAsync("sharpmushLayout.popoverOpened", _wrap, _panel, _self);
+            }
+            else
+            {
+                await JS.InvokeVoidAsync("sharpmushLayout.popoverClosed", _wrap, _panel);
+            }
         }
         catch (Exception ex) when (ex is JSException or InvalidOperationException)
         {
             // No layout script (a test): the panel still opens and closes.
         }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_wasOpen)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("sharpmushLayout.popoverClosed", null, _panel);
+            }
+            catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+            {
+                // The page is going away, or there is no layout script (a test).
+            }
+        }
+
+        _self?.Dispose();
     }
 }
