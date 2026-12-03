@@ -45,13 +45,6 @@ public static partial class PortalEarlyHints
 		return links.Count == 0 ? null : string.Join(", ", links);
 	}
 
-	/// <summary>The <c>Link</c> header value for the shell in <paramref name="webRoot"/>, or <c>null</c> when there is none.</summary>
-	public static string? ForWebRoot(string? webRoot)
-	{
-		var path = Path.Join(webRoot ?? "wwwroot", "index.html");
-		return File.Exists(path) ? LinkHeader(File.ReadAllText(path)) : null;
-	}
-
 	private static Dictionary<string, string> Attributes(string attrs)
 		=> Attribute().Matches(attrs)
 			.GroupBy(match => match.Groups["name"].Value.ToLowerInvariant())

@@ -21,6 +21,8 @@ public class PortalShellTests
 {
 	private const string Shell = "<!DOCTYPE html><html><head><title>SharpMUSH</title><link href=\"css/app.css\" rel=\"stylesheet\" /></head><body>portal</body></html>";
 
+	private const string BuildId = "0123456789abcdef";
+
 	private static SharpMUSHOptions Options(string name = "Ravenmoor", string logo = "", string fullLogo = "",
 		string guideName = "", string guideArt = "")
 	{
@@ -93,6 +95,8 @@ public class PortalShellTests
 		var webRoot = Path.Join(root, "wwwroot");
 		Directory.CreateDirectory(webRoot);
 		await File.WriteAllTextAsync(Path.Join(webRoot, PortalStaticFiles.IndexFileName), Shell);
+		Directory.CreateDirectory(Path.Join(webRoot, "css"));
+		await File.WriteAllTextAsync(Path.Join(webRoot, "css", "app.css"), "body { color: red; }");
 
 		var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 		{
@@ -104,6 +108,7 @@ public class PortalShellTests
 		builder.Logging.ClearProviders();
 		builder.Services.AddAuthorization();
 		builder.Services.AddRateLimiter(_ => { });
+		builder.Services.AddSingleton(new PortalBuild(BuildId));
 		if (options is not null)
 		{
 			var wrapper = Substitute.For<IOptionsWrapper<SharpMUSHOptions>>();
@@ -112,6 +117,7 @@ public class PortalShellTests
 		}
 
 		var app = builder.Build();
+		app.UsePortalBuildPaths();
 		app.UseRouting();
 		app.UsePortalStaticFiles(null);
 		app.UseAuthorization();
@@ -183,6 +189,58 @@ public class PortalShellTests
 			using var response = await client.PostAsync("/somewhere", content);
 
 			await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
+		}
+		finally
+		{
+			await StopAsync(app, root);
+		}
+	}
+
+	[Test]
+	public async Task Versioned_NamesTheShellsOwnStylesheetsUnderTheBuild()
+	{
+		const string shell = """
+			<link rel="preload" as="style" href="css/tokens.css" />
+			<link href="css/custom.css" rel="stylesheet" />
+			<link href="/SharpMUSH.Client.styles.css" rel="stylesheet" />
+			<link rel="preload" href="/fonts/a.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+			<link rel="stylesheet" href="https://example.com/x.css" />
+			<link rel="manifest" href="manifest.webmanifest" />
+			<script src="js/layout.js"></script>
+			""";
+
+		var html = PortalShell.Versioned(shell, BuildId);
+
+		await Assert.That(html).Contains($"""<link rel="preload" as="style" href="/_build/{BuildId}/css/tokens.css" />""");
+		await Assert.That(html).Contains($"""<link href="/_build/{BuildId}/css/custom.css" rel="stylesheet" />""");
+		await Assert.That(html).Contains($"""<link href="/_build/{BuildId}/SharpMUSH.Client.styles.css" rel="stylesheet" />""");
+		await Assert.That(html).Contains("""href="/fonts/a.woff2" """);
+		await Assert.That(html).Contains("""href="https://example.com/x.css" """);
+		await Assert.That(html).Contains("""href="manifest.webmanifest" """);
+		await Assert.That(html).Contains("""<script src="js/layout.js"></script>""");
+	}
+
+	[Test]
+	public async Task TheFallback_LinksAndHintsStylesheetsUnderTheBuild_AndTheBuildPathServesThem()
+	{
+		var (app, client, root) = await StartAsync(Options());
+		try
+		{
+			using var response = await client.GetAsync("/");
+			var html = await response.Content.ReadAsStringAsync();
+			var versioned = $"/_build/{BuildId}/css/app.css";
+
+			await Assert.That(html).Contains($"<link href=\"{versioned}\" rel=\"stylesheet\" />");
+			await Assert.That(response.Headers.TryGetValues("Link", out var link) ? string.Join(", ", link) : "")
+				.Contains($"<{versioned}>; rel=preload; as=style");
+
+			using var sheet = await client.GetAsync(versioned);
+			await Assert.That(sheet.StatusCode).IsEqualTo(HttpStatusCode.OK);
+			await Assert.That(await sheet.Content.ReadAsStringAsync()).IsEqualTo("body { color: red; }");
+
+			// A tab still running an earlier build is served the current sheet, as by its plain name.
+			using var earlier = await client.GetAsync("/_build/fedcba9876543210/css/app.css");
+			await Assert.That(earlier.StatusCode).IsEqualTo(HttpStatusCode.OK);
 		}
 		finally
 		{

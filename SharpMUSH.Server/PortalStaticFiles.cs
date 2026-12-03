@@ -94,6 +94,34 @@ public static class PortalStaticFiles
 		return app;
 	}
 
+	/// <summary>
+	/// The path a stylesheet is linked under, followed by the <see cref="PortalBuild"/> id and the file's own path
+	/// (<c>/_build/{id}/css/custom.css</c>). The shell links its stylesheets this way (<see cref="PortalShell"/>), and
+	/// the sheets they <c>@import</c> resolve under the same prefix, so each deploy that changes the portal gives every
+	/// stylesheet a new URL. A browser that keeps a sheet without revalidating it, as Safari's installed web apps can,
+	/// fetches the new one instead of styling a new build with an old sheet.
+	/// </summary>
+	public const string BuildPathPrefix = "/_build/";
+
+	/// <summary>
+	/// Serves <c>/_build/{id}/{path}</c> as <c>/{path}</c>, for any id: a tab still running an earlier build gets the
+	/// current file, as it would by the plain name. Placed before routing, so the rewritten path is the one matched.
+	/// </summary>
+	public static IApplicationBuilder UsePortalBuildPaths(this IApplicationBuilder app) => app.Use((context, next) =>
+	{
+		if (context.Request.Path.Value is { } path && path.StartsWith(BuildPathPrefix, StringComparison.Ordinal))
+		{
+			var rest = path[BuildPathPrefix.Length..];
+			var slash = rest.IndexOf('/');
+			if (slash > 0)
+			{
+				context.Request.Path = new PathString(rest[slash..]);
+			}
+		}
+
+		return next(context);
+	});
+
 	/// <summary>The route prefixes that are never the portal's: the REST API and the SignalR hubs.</summary>
 	private static readonly string[] ApiPrefixes = ["/api", "/hubs"];
 
@@ -127,7 +155,8 @@ public static class PortalStaticFiles
 
 		// Read once: the shell is part of the image and does not change while the server runs.
 		var environment = endpoints.ServiceProvider.GetRequiredService<IWebHostEnvironment>();
-		var shell = new PortalShell(environment.WebRootFileProvider, PortalEarlyHints.ForWebRoot(environment.WebRootPath));
+		var build = endpoints.ServiceProvider.GetService<PortalBuild>() ?? PortalBuild.For(environment);
+		var shell = new PortalShell(environment.WebRootFileProvider, build.Id);
 		endpoints.MapFallback(shell.WriteAsync)
 			// Held back by PortalStartupPage until the server is first ready.
 			.WithMetadata(new PortalStartupPage.PortalShellEndpoint());
