@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Services.Interfaces;
 
 namespace SharpMUSH.Client.Services;
@@ -26,6 +27,24 @@ public class TerminalLoginService(
 		// while the terminal and REST calls had already moved.
 		await connectionState.ReconnectAsync();
 
+		terminal.ConnectedPlayerName = character.Name;
+		await terminal.ConnectWithOttAsync(ServerUri, ott, TerminalIdentity.Of(accountAuth.Username, character));
+		return true;
+	}
+
+	/// <summary>
+	/// Connects the command terminal as the tab's active character, else the account's first: a page's Connect, when
+	/// the terminal did not connect on its own (<see cref="PlayPreferences.ConnectOnOpen"/>). False with no character
+	/// to connect as, or when the server would not hand out a login.
+	/// </summary>
+	public async Task<bool> ConnectAsync()
+	{
+		if (terminal.IsConnected) return true;
+		if (accountAuth.Characters.Count == 0) await accountAuth.GetCharactersAsync();
+		if ((accountAuth.ActiveCharacter ?? accountAuth.Characters.FirstOrDefault()) is not { } character) return false;
+		if (await accountAuth.GetOttForCharacterAsync(character) is not string ott) return false;
+
+		accountAuth.SetActiveCharacter(character);
 		terminal.ConnectedPlayerName = character.Name;
 		await terminal.ConnectWithOttAsync(ServerUri, ott, TerminalIdentity.Of(accountAuth.Username, character));
 		return true;

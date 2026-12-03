@@ -23,7 +23,16 @@
         <PageHeader Title="@Loc["Mail"]" />
         <EmptyState Class="mail-needs-character" Icon="@Icons.Material.Outlined.Mail">
             <ChildContent>@Loc["MailNeedsCharacter"]</ChildContent>
-            <Action><CapsuleButton Href="/characters" Icon="@Icons.Material.Outlined.Groups">@Loc["Characters"]</CapsuleButton></Action>
+            <Action>
+                @if (AccountAuth.Characters.Count > 0)
+                {
+                    <GameConnectButton Primary="true" />
+                }
+                else
+                {
+                    <CapsuleButton Href="/characters" Icon="@Icons.Material.Outlined.Groups">@Loc["Characters"]</CapsuleButton>
+                }
+            </Action>
         </EmptyState>
     </div>
 }

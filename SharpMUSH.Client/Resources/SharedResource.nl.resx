@@ -10477,4 +10477,28 @@
     <value>terminal console uitvoer terminal console</value>
     <comment>MT</comment>
   </data>
+  <data name="PrefPlayConnection" xml:space="preserve">
+    <value>Verbinding</value>
+  </data>
+  <data name="PrefPlayConnectOnOpen" xml:space="preserve">
+    <value>Verbinden bij het openen van een pagina</value>
+  </data>
+  <data name="PrefPlayConnectOnOpenNote" xml:space="preserve">
+    <value>Verbind je personage met het spel zodra een pagina opent. Uit: een pagina verbindt pas als je Verbinden kiest; Play verbindt het personage dat het speelt nog steeds.</value>
+  </data>
+  <data name="GameConnect" xml:space="preserve">
+    <value>Verbinden</value>
+  </data>
+  <data name="GameConnecting" xml:space="preserve">
+    <value>Verbinden…</value>
+  </data>
+  <data name="GameConnectFailed" xml:space="preserve">
+    <value>Kon niet verbinden. Probeer het opnieuw.</value>
+  </data>
+  <data name="PlayElsewhereText" xml:space="preserve">
+    <value>{0} speelt al in een ander tabblad van deze browser.</value>
+  </data>
+  <data name="PlayElsewhereHere" xml:space="preserve">
+    <value>Ook hier spelen</value>
+  </data>
 </root>

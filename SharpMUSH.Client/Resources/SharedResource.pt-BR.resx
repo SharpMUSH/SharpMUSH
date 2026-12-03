@@ -10477,4 +10477,28 @@
     <value>terminal console saída terminal console</value>
     <comment>MT</comment>
   </data>
+  <data name="PrefPlayConnection" xml:space="preserve">
+    <value>Conexão</value>
+  </data>
+  <data name="PrefPlayConnectOnOpen" xml:space="preserve">
+    <value>Conectar ao abrir uma página</value>
+  </data>
+  <data name="PrefPlayConnectOnOpenNote" xml:space="preserve">
+    <value>Conecte seu personagem ao jogo assim que qualquer página abrir. Desligado, uma página só conecta quando você escolhe Conectar; o Play continua conectando o personagem que joga.</value>
+  </data>
+  <data name="GameConnect" xml:space="preserve">
+    <value>Conectar</value>
+  </data>
+  <data name="GameConnecting" xml:space="preserve">
+    <value>Conectando…</value>
+  </data>
+  <data name="GameConnectFailed" xml:space="preserve">
+    <value>Não foi possível conectar. Tente de novo.</value>
+  </data>
+  <data name="PlayElsewhereText" xml:space="preserve">
+    <value>{0} já está jogando em outra aba deste navegador.</value>
+  </data>
+  <data name="PlayElsewhereHere" xml:space="preserve">
+    <value>Jogar aqui também</value>
+  </data>
 </root>

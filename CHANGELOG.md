@@ -9,6 +9,10 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Added
+
+- Browsing the portal without opening another game connection (#3019). **Connect when a page opens** (Settings › Game › Play, `portal.play` `connect_on_open`) can be turned off: a page then connects the character only when the player chooses **Connect**, which Mail, a live scene and a package's debugger offer where they need the game. Play still connects the character it plays, but not when another tab of the same browser already plays that character: it says so and offers **Play here too**.
+
 ### Fixed
 
 - `schemacheck()` says when a `rows_field` or `src_field` is not text (a list, an object, a number), instead of reporting it missing. It names a key in the data answer; the portal cannot load a schema that puts anything else there.

@@ -10477,4 +10477,28 @@
     <value>terminál konzol kimenet terminal console</value>
     <comment>MT</comment>
   </data>
+  <data name="PrefPlayConnection" xml:space="preserve">
+    <value>Kapcsolat</value>
+  </data>
+  <data name="PrefPlayConnectOnOpen" xml:space="preserve">
+    <value>Csatlakozás oldal megnyitásakor</value>
+  </data>
+  <data name="PrefPlayConnectOnOpenNote" xml:space="preserve">
+    <value>Csatlakoztasd a karakteredet a játékhoz, amint bármelyik oldal megnyílik. Kikapcsolva egy oldal csak akkor csatlakozik, ha a Csatlakozás gombot választod; a Play továbbra is csatlakoztatja a játszott karaktert.</value>
+  </data>
+  <data name="GameConnect" xml:space="preserve">
+    <value>Csatlakozás</value>
+  </data>
+  <data name="GameConnecting" xml:space="preserve">
+    <value>Csatlakozás…</value>
+  </data>
+  <data name="GameConnectFailed" xml:space="preserve">
+    <value>Nem sikerült csatlakozni. Próbáld újra.</value>
+  </data>
+  <data name="PlayElsewhereText" xml:space="preserve">
+    <value>{0} már játszik a böngésző egy másik lapján.</value>
+  </data>
+  <data name="PlayElsewhereHere" xml:space="preserve">
+    <value>Itt is játszom</value>
+  </data>
 </root>

@@ -1,0 +1,26 @@
+/* The character plays in another tab, so this one waits: one line above the terminal, in the guest notice's
+   quiet surface, with the one action that connects it here. */
+.play-elsewhere-notice {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    margin: 8px 4px 4px;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: var(--text-sm);
+}
+
+.play-elsewhere-notice ::deep .mud-icon-root {
+    flex-shrink: 0;
+    color: var(--text-dim);
+}
+
+.play-elsewhere-notice-text {
+    flex: 1;
+    min-width: 12em;
+}

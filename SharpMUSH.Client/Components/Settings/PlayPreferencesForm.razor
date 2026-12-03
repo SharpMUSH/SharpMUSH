@@ -19,6 +19,13 @@
    browser alone: screen reader mode and the saved log. The page offers the group's raw values, JSON included, under
    its advanced editing instead. *@
 <div class="play-prefs" data-group="portal.play">
+    <KitCard Title="@Loc["PrefPlayConnection"]" Sub="@Loc["PrefOnAccountNote"]">
+        <ul class="play-prefs-list">
+            @Switch("connect-on-open", Loc["PrefPlayConnectOnOpen"], Loc["PrefPlayConnectOnOpenNote"], Settings.Get(PlayPreferences.ConnectOnOpen, true),
+                on => SaveAsync(PlayPreferences.ConnectOnOpen, on))
+        </ul>
+    </KitCard>
+
     <KitCard Title="@Loc["PrefPlayOutput"]" Sub="@Loc["PrefOnAccountNote"]">
         <ul class="play-prefs-list">
             @Switch("echo", Loc["NavEchoCommands"], Loc["PrefPlayEchoNote"], Settings.Get(PlayPreferences.Echo, false),

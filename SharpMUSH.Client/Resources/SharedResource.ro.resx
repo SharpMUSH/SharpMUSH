@@ -10477,4 +10477,28 @@
     <value>terminal consolă ieșire terminal console</value>
     <comment>MT</comment>
   </data>
+  <data name="PrefPlayConnection" xml:space="preserve">
+    <value>Conexiune</value>
+  </data>
+  <data name="PrefPlayConnectOnOpen" xml:space="preserve">
+    <value>Conectează la deschiderea unei pagini</value>
+  </data>
+  <data name="PrefPlayConnectOnOpenNote" xml:space="preserve">
+    <value>Conectează-ți personajul la joc imediat ce se deschide o pagină. Dezactivat, o pagină se conectează doar când alegi Conectează; Play conectează în continuare personajul pe care îl joacă.</value>
+  </data>
+  <data name="GameConnect" xml:space="preserve">
+    <value>Conectează</value>
+  </data>
+  <data name="GameConnecting" xml:space="preserve">
+    <value>Se conectează…</value>
+  </data>
+  <data name="GameConnectFailed" xml:space="preserve">
+    <value>Nu s-a putut conecta. Încearcă din nou.</value>
+  </data>
+  <data name="PlayElsewhereText" xml:space="preserve">
+    <value>{0} joacă deja într-o altă filă a acestui browser.</value>
+  </data>
+  <data name="PlayElsewhereHere" xml:space="preserve">
+    <value>Joacă și aici</value>
+  </data>
 </root>

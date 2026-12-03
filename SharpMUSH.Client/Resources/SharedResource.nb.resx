@@ -10477,4 +10477,28 @@
     <value>terminal konsoll utdata terminal console</value>
     <comment>MT</comment>
   </data>
+  <data name="PrefPlayConnection" xml:space="preserve">
+    <value>Tilkobling</value>
+  </data>
+  <data name="PrefPlayConnectOnOpen" xml:space="preserve">
+    <value>Koble til når en side åpnes</value>
+  </data>
+  <data name="PrefPlayConnectOnOpenNote" xml:space="preserve">
+    <value>Koble karakteren din til spillet så snart en side åpnes. Av: en side kobler til bare når du velger Koble til; Play kobler fortsatt til karakteren den spiller.</value>
+  </data>
+  <data name="GameConnect" xml:space="preserve">
+    <value>Koble til</value>
+  </data>
+  <data name="GameConnecting" xml:space="preserve">
+    <value>Kobler til…</value>
+  </data>
+  <data name="GameConnectFailed" xml:space="preserve">
+    <value>Kunne ikke koble til. Prøv igjen.</value>
+  </data>
+  <data name="PlayElsewhereText" xml:space="preserve">
+    <value>{0} spiller allerede i en annen fane i denne nettleseren.</value>
+  </data>
+  <data name="PlayElsewhereHere" xml:space="preserve">
+    <value>Spill her også</value>
+  </data>
 </root>

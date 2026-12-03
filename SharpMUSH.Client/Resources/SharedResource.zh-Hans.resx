@@ -10477,4 +10477,28 @@
     <value>终端 控制台 输出 terminal console</value>
     <comment>MT</comment>
   </data>
+  <data name="PrefPlayConnection" xml:space="preserve">
+    <value>连接</value>
+  </data>
+  <data name="PrefPlayConnectOnOpen" xml:space="preserve">
+    <value>打开页面时连接</value>
+  </data>
+  <data name="PrefPlayConnectOnOpenNote" xml:space="preserve">
+    <value>任何页面一打开就将你的角色连接到游戏。关闭后，页面只在你选择“连接”时才连接；Play 仍会连接它所扮演的角色。</value>
+  </data>
+  <data name="GameConnect" xml:space="preserve">
+    <value>连接</value>
+  </data>
+  <data name="GameConnecting" xml:space="preserve">
+    <value>正在连接…</value>
+  </data>
+  <data name="GameConnectFailed" xml:space="preserve">
+    <value>无法连接。请重试。</value>
+  </data>
+  <data name="PlayElsewhereText" xml:space="preserve">
+    <value>{0} 已在此浏览器的另一个标签页中游戏。</value>
+  </data>
+  <data name="PlayElsewhereHere" xml:space="preserve">
+    <value>也在此处游戏</value>
+  </data>
 </root>

@@ -10477,4 +10477,28 @@
     <value>terminal konsol output terminal console</value>
     <comment>MT</comment>
   </data>
+  <data name="PrefPlayConnection" xml:space="preserve">
+    <value>Forbindelse</value>
+  </data>
+  <data name="PrefPlayConnectOnOpen" xml:space="preserve">
+    <value>Forbind, når en side åbnes</value>
+  </data>
+  <data name="PrefPlayConnectOnOpenNote" xml:space="preserve">
+    <value>Forbind din karakter til spillet, så snart en side åbnes. Slået fra forbinder en side kun, når du vælger Forbind; Play forbinder stadig den karakter, den spiller.</value>
+  </data>
+  <data name="GameConnect" xml:space="preserve">
+    <value>Forbind</value>
+  </data>
+  <data name="GameConnecting" xml:space="preserve">
+    <value>Forbinder…</value>
+  </data>
+  <data name="GameConnectFailed" xml:space="preserve">
+    <value>Kunne ikke forbinde. Prøv igen.</value>
+  </data>
+  <data name="PlayElsewhereText" xml:space="preserve">
+    <value>{0} spiller allerede i en anden fane i denne browser.</value>
+  </data>
+  <data name="PlayElsewhereHere" xml:space="preserve">
+    <value>Spil også her</value>
+  </data>
 </root>

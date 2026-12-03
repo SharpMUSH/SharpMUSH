@@ -103,4 +103,35 @@ public class GlobalTerminalGuestTests : BunitContext
 		await Task.Delay(TimeSpan.FromSeconds(1));
 		await terminal.DidNotReceive().ConnectAsGuestAsync(Arg.Any<string>());
 	}
+
+	[Test]
+	public async Task A_terminal_whose_page_says_not_yet_stays_disconnected()
+	{
+		Services.AddSingleton<ServerInfoService>(new StubServerInfoService(true));
+		var terminal = AnonymousTerminal();
+		var asked = 0;
+
+		Render<GlobalTerminal>(p => p
+			.Add(g => g.Terminal, terminal)
+			.Add(g => g.AllowGuest, true)
+			.Add(g => g.ConnectsWhen, () => { asked++; return Task.FromResult(false); }));
+
+		await Task.Delay(TimeSpan.FromSeconds(1));
+		await Assert.That(asked).IsEqualTo(1);
+		await terminal.DidNotReceive().ConnectAsGuestAsync(Arg.Any<string>());
+	}
+
+	[Test]
+	public void A_terminal_whose_page_says_yes_connects()
+	{
+		Services.AddSingleton<ServerInfoService>(new StubServerInfoService(true));
+		var terminal = AnonymousTerminal();
+
+		var cut = Render<GlobalTerminal>(p => p
+			.Add(g => g.Terminal, terminal)
+			.Add(g => g.AllowGuest, true)
+			.Add(g => g.ConnectsWhen, () => Task.FromResult(true)));
+
+		cut.WaitForAssertion(() => terminal.Received(1).ConnectAsGuestAsync(Arg.Any<string>()));
+	}
 }

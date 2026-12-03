@@ -10477,4 +10477,28 @@
     <value>терминал консоль вывод terminal console</value>
     <comment>MT</comment>
   </data>
+  <data name="PrefPlayConnection" xml:space="preserve">
+    <value>Подключение</value>
+  </data>
+  <data name="PrefPlayConnectOnOpen" xml:space="preserve">
+    <value>Подключаться при открытии страницы</value>
+  </data>
+  <data name="PrefPlayConnectOnOpenNote" xml:space="preserve">
+    <value>Подключать персонажа к игре, как только открывается любая страница. Выключено: страница подключается, только когда вы выберете «Подключиться»; Play по-прежнему подключает персонажа, за которого играет.</value>
+  </data>
+  <data name="GameConnect" xml:space="preserve">
+    <value>Подключиться</value>
+  </data>
+  <data name="GameConnecting" xml:space="preserve">
+    <value>Подключение…</value>
+  </data>
+  <data name="GameConnectFailed" xml:space="preserve">
+    <value>Не удалось подключиться. Попробуйте ещё раз.</value>
+  </data>
+  <data name="PlayElsewhereText" xml:space="preserve">
+    <value>{0} уже играет в другой вкладке этого браузера.</value>
+  </data>
+  <data name="PlayElsewhereHere" xml:space="preserve">
+    <value>Играть и здесь</value>
+  </data>
 </root>

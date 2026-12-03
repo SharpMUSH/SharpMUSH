@@ -3,6 +3,7 @@
 @using Microsoft.AspNetCore.Components.Sections
 @using SharpMUSH.Client.Services
 @using Microsoft.AspNetCore.Components.Authorization
+@using SharpMUSH.Library.Models.Packages
 @using SharpMUSH.Library.Models.Portal.Widgets
 @inherits LayoutComponentBase
 @implements IAsyncDisposable
@@ -146,8 +147,9 @@
             </div>
         }
 
-        @* Always mounted: it logs the character in on load. Play is where the game is played; the command palette
-           shows this one, docked at the bottom, for an advanced user reading what the connection receives. *@
+        @* Always mounted: it logs the character in on load, unless the player turned that off (Play's Connect when a
+           page opens), when a page's Connect does. Play is where the game is played; the command palette shows this
+           one, docked at the bottom, for an advanced user reading what the connection receives. *@
         <div class="phosphor-terminal-host @(TerminalShown ? "phosphor-terminal-host--shown" : null)" hidden="@(!TerminalShown)"
              role="@(TerminalShown ? "region" : null)" aria-label="@(TerminalShown ? Loc["NavBackgroundTerminal"].Value : null)">
             @if (TerminalShown)
@@ -158,7 +160,7 @@
                                    title="@Loc["NavBackgroundTerminalHide"]" OnClick="@(() => BackgroundTerminal?.Set(false))" />
                 </div>
             }
-            <GlobalTerminal Terminal="Terminal" Interactive="false" />
+            <GlobalTerminal Terminal="Terminal" Interactive="false" ConnectsWhen="ConnectsOnOpenAsync" />
         </div>
 
         @* Mobile-only hybrid bottom navigation. The primary destinations stay visible (the
@@ -299,6 +301,14 @@
     private BackgroundTerminalView? _backgroundTerminal;
 
     private bool TerminalShown => BackgroundTerminal?.Shown == true;
+
+    /// <summary>Whether the command terminal logs in when the tab opens: the account's Connect when a page opens.</summary>
+    private async Task<bool> ConnectsOnOpenAsync()
+    {
+        if (Services.GetService<PlaySettings>() is not { } settings) return true;
+        await settings.LoadAsync();
+        return settings.Get(PlayPreferences.ConnectOnOpen, true);
+    }
 
     private void OnBackgroundTerminalChanged() => _ = InvokeAsync(StateHasChanged);
 

@@ -10477,4 +10477,28 @@
     <value>терминал конзола изход terminal console</value>
     <comment>MT</comment>
   </data>
+  <data name="PrefPlayConnection" xml:space="preserve">
+    <value>Връзка</value>
+  </data>
+  <data name="PrefPlayConnectOnOpen" xml:space="preserve">
+    <value>Свързване при отваряне на страница</value>
+  </data>
+  <data name="PrefPlayConnectOnOpenNote" xml:space="preserve">
+    <value>Свързвай героя си с играта щом се отвори която и да е страница. Изключено: страницата се свързва само когато избереш Свържи; Play все така свързва героя, когото играе.</value>
+  </data>
+  <data name="GameConnect" xml:space="preserve">
+    <value>Свържи</value>
+  </data>
+  <data name="GameConnecting" xml:space="preserve">
+    <value>Свързване…</value>
+  </data>
+  <data name="GameConnectFailed" xml:space="preserve">
+    <value>Неуспешно свързване. Опитай отново.</value>
+  </data>
+  <data name="PlayElsewhereText" xml:space="preserve">
+    <value>{0} вече играе в друг раздел на този браузър.</value>
+  </data>
+  <data name="PlayElsewhereHere" xml:space="preserve">
+    <value>Играй и тук</value>
+  </data>
 </root>

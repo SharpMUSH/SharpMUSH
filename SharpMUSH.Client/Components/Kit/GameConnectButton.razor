@@ -1,0 +1,53 @@
+@inject ITerminalService Terminal
+@inject IServiceProvider Services
+@inject IStringLocalizer<SharedResource> Loc
+@implements IDisposable
+
+@* Connects the tab's character to the game where a page needs the connection and the portal did not make one on its
+   own (Play's Connect when a page opens, turned off). Nothing for a visitor who is not signed in, or once connected. *@
+@if (Shown)
+{
+    <CapsuleButton Class="@($"game-connect {Class}".TrimEnd())" Primary="Primary" Icon="@Icons.Material.Outlined.Power" Disabled="_connecting"
+                   OnClick="ConnectAsync">@(_connecting ? Loc["GameConnecting"] : Loc["GameConnect"])</CapsuleButton>
+    @if (_failed)
+    {
+        <span class="game-connect-failed" role="alert">@Loc["GameConnectFailed"]</span>
+    }
+}
+
+@code {
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public bool Primary { get; set; }
+
+    private bool _connecting;
+    private bool _failed;
+
+    /// <summary>The account, where the page has one; without it there is no one to connect as.</summary>
+    private IAccountAuthState? Account => Services.GetService<IAccountAuthState>();
+
+    private bool Shown => Account?.IsLoggedIn == true && !Terminal.IsConnected;
+
+    protected override void OnInitialized() => Terminal.ConnectionStateChanged += OnConnectionChanged;
+
+    private void OnConnectionChanged(bool connected) => _ = InvokeAsync(StateHasChanged);
+
+    private async Task ConnectAsync()
+    {
+        _connecting = true;
+        _failed = false;
+        try
+        {
+            _failed = Services.GetService<TerminalLoginService>() is not { } login || !await login.ConnectAsync();
+        }
+        catch (Exception)
+        {
+            _failed = true;
+        }
+        finally
+        {
+            _connecting = false;
+        }
+    }
+
+    public void Dispose() => Terminal.ConnectionStateChanged -= OnConnectionChanged;
+}

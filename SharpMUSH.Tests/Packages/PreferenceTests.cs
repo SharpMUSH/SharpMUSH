@@ -384,6 +384,7 @@ public class PreferenceTests : ServerTestBase
 		await Assert.That(get.Scope).IsEqualTo("account");
 		await Assert.That(get.Values![PlayPreferences.Echo].GetBoolean()).IsFalse().Because("echo is off until the player turns it on");
 		await Assert.That(get.Values[PlayPreferences.HidePages].GetBoolean()).IsFalse();
+		await Assert.That(get.Values[PlayPreferences.ConnectOnOpen].GetBoolean()).IsTrue().Because("a page connects on its own until the player turns that off");
 
 		var put = await (await Controller(null)).Put(play, new PreferenceUpdateRequest(Values("""{"hide_pages": true}""")), CancellationToken.None);
 

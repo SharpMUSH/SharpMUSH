@@ -10477,4 +10477,28 @@
     <value>Terminal Konsole Ausgabe terminal console</value>
     <comment>MT</comment>
   </data>
+  <data name="PrefPlayConnection" xml:space="preserve">
+    <value>Verbindung</value>
+  </data>
+  <data name="PrefPlayConnectOnOpen" xml:space="preserve">
+    <value>Beim Öffnen einer Seite verbinden</value>
+  </data>
+  <data name="PrefPlayConnectOnOpenNote" xml:space="preserve">
+    <value>Verbinde deinen Charakter mit dem Spiel, sobald eine Seite geöffnet wird. Aus: Eine Seite verbindet erst, wenn du Verbinden wählst; Play verbindet den gespielten Charakter weiterhin.</value>
+  </data>
+  <data name="GameConnect" xml:space="preserve">
+    <value>Verbinden</value>
+  </data>
+  <data name="GameConnecting" xml:space="preserve">
+    <value>Verbinde…</value>
+  </data>
+  <data name="GameConnectFailed" xml:space="preserve">
+    <value>Verbindung fehlgeschlagen. Versuch es noch einmal.</value>
+  </data>
+  <data name="PlayElsewhereText" xml:space="preserve">
+    <value>{0} spielt bereits in einem anderen Tab dieses Browsers.</value>
+  </data>
+  <data name="PlayElsewhereHere" xml:space="preserve">
+    <value>Auch hier spielen</value>
+  </data>
 </root>

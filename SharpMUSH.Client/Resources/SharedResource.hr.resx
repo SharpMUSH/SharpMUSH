@@ -10477,4 +10477,28 @@
     <value>terminal konzola izlaz terminal console</value>
     <comment>MT</comment>
   </data>
+  <data name="PrefPlayConnection" xml:space="preserve">
+    <value>Veza</value>
+  </data>
+  <data name="PrefPlayConnectOnOpen" xml:space="preserve">
+    <value>Poveži pri otvaranju stranice</value>
+  </data>
+  <data name="PrefPlayConnectOnOpenNote" xml:space="preserve">
+    <value>Poveži lik s igrom čim se otvori bilo koja stranica. Isključeno: stranica se povezuje tek kad odabereš Poveži; Play i dalje povezuje lik koji igra.</value>
+  </data>
+  <data name="GameConnect" xml:space="preserve">
+    <value>Poveži</value>
+  </data>
+  <data name="GameConnecting" xml:space="preserve">
+    <value>Povezivanje…</value>
+  </data>
+  <data name="GameConnectFailed" xml:space="preserve">
+    <value>Povezivanje nije uspjelo. Pokušaj ponovno.</value>
+  </data>
+  <data name="PlayElsewhereText" xml:space="preserve">
+    <value>{0} već igra u drugoj kartici ovog preglednika.</value>
+  </data>
+  <data name="PlayElsewhereHere" xml:space="preserve">
+    <value>Igraj i ovdje</value>
+  </data>
 </root>

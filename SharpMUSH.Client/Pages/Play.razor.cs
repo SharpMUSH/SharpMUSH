@@ -293,6 +293,35 @@ public partial class Play
 	/// </summary>
 	private bool PlayingAsGuest => PlayTerminal.IsGuest && SelfRow is not null;
 
+	/// <summary>
+	/// The character Play did not connect on its own because another tab of this browser plays it; cleared once the
+	/// terminal connects.
+	/// </summary>
+	private AccountAuthService.CharacterSummary? _playingElsewhere;
+
+	/// <summary>
+	/// Whether Play's terminal logs in on its own: not when another tab of this browser already plays the character
+	/// it would connect as. Then Play says so (<see cref="_playingElsewhere"/>) and waits for the player.
+	/// </summary>
+	private async Task<bool> PlaysHereAsync()
+	{
+		if (!AccountAuth.IsLoggedIn || ServiceProvider.GetService<TabPresence>() is not { } presence) return true;
+		if (AccountAuth.Characters.Count == 0) await AccountAuth.GetCharactersAsync();
+		if ((AccountAuth.ActiveCharacter ?? AccountAuth.Characters.FirstOrDefault()) is not { } character) return true;
+		if (!await presence.ElsewhereAsync(character.Objid)) return true;
+
+		_playingElsewhere = character;
+		await InvokeAsync(StateHasChanged);
+		return false;
+	}
+
+	/// <summary>The notice's Play here too: connects the character in this tab as well.</summary>
+	private async Task PlayHereAsync()
+	{
+		_playingElsewhere = null;
+		if (_playTerm is { } term) await term.ConnectAsync();
+	}
+
 	/// <summary>The scene's title in a scene; outside one, the room's name only while no banner shows it.</summary>
 	private string? CardSubtitle =>
 		SceneHere?.Title is { Length: > 0 } scene ? scene
@@ -947,7 +976,11 @@ public partial class Play
 		await ResolveRosterAsync();
 	}
 
-	private void OnConnectionChanged(bool _) => InvokeAsync(StateHasChanged);
+	private void OnConnectionChanged(bool connected) => InvokeAsync(() =>
+	{
+		if (connected) _playingElsewhere = null;
+		StateHasChanged();
+	});
 
 	private void OnCommsChanged() => InvokeAsync(async () =>
 	{

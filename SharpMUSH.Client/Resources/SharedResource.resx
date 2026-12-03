@@ -15285,4 +15285,28 @@
   <data name="NavBackgroundTerminalKeywords" xml:space="preserve">
     <value>terminal console output connection</value>
   </data>
+  <data name="PrefPlayConnection" xml:space="preserve">
+    <value>Connection</value>
+  </data>
+  <data name="PrefPlayConnectOnOpen" xml:space="preserve">
+    <value>Connect when a page opens</value>
+  </data>
+  <data name="PrefPlayConnectOnOpenNote" xml:space="preserve">
+    <value>Connect your character to the game as soon as any page opens. Off, a page connects only when you choose Connect; Play still connects the character it plays.</value>
+  </data>
+  <data name="GameConnect" xml:space="preserve">
+    <value>Connect</value>
+  </data>
+  <data name="GameConnecting" xml:space="preserve">
+    <value>Connecting…</value>
+  </data>
+  <data name="GameConnectFailed" xml:space="preserve">
+    <value>Could not connect. Try again.</value>
+  </data>
+  <data name="PlayElsewhereText" xml:space="preserve">
+    <value>{0} is already playing in another tab of this browser.</value>
+  </data>
+  <data name="PlayElsewhereHere" xml:space="preserve">
+    <value>Play here too</value>
+  </data>
 </root>

@@ -252,6 +252,55 @@ public class PlayPageD1Tests : TrackingBunitContext
 			.IsEqualTo("/login?tab=register&returnUrl=%2Fplay");
 	}
 
+	/// <summary>Signs the tab in as an account whose one character is Ilsa_Varn (#7:1), with Play not yet connected.</summary>
+	private void SignedInAndNotConnected()
+	{
+		JSInterop.Setup<string?>("sessionStorage.getItem", "sharpmush.account.sessionToken").SetResult("session-token-1");
+		JSInterop.Setup<string?>("sessionStorage.getItem", "sharpmush.account.username").SetResult("ilsa");
+		JSInterop.Setup<string?>("sessionStorage.getItem", "sharpmush.account.role").SetResult("Player");
+		JSInterop.Setup<string?>("sessionStorage.getItem", "sharpmush.account.permissions").SetResult("[]");
+		_play.IsConnected.Returns(false);
+		_play.ConnectedPlayerName.Returns((string?)null);
+		Services.AddSingleton<TabPresence>();
+	}
+
+	/// <summary>
+	/// Another tab of this browser plays the character: Play does not open a second connection unasked, says so, and
+	/// connects only when the player chooses Play here too.
+	/// </summary>
+	[Test]
+	public async Task ACharacterPlayingInAnotherTab_IsNotConnectedAgainUntilThePlayerSaysSo()
+	{
+		SignedInAndNotConnected();
+		JSInterop.Setup<bool>("SharpMUSH.TabPresence.elsewhere", "#7:1").SetResult(true);
+
+		var cut = RenderPlay();
+
+		cut.WaitForAssertion(() => cut.Find(".play-elsewhere-notice"), TimeSpan.FromSeconds(5));
+		await Assert.That(cut.Find(".play-elsewhere-notice-text").TextContent).Contains("Ilsa_Varn");
+		await _play.DidNotReceive().ConnectWithOttAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<TerminalIdentity?>());
+
+		await cut.Find(".play-elsewhere-notice button").ClickAsync();
+
+		cut.WaitForAssertion(() => _play.Received(1).ConnectWithOttAsync(Arg.Any<string>(), "minted-ott", Arg.Any<TerminalIdentity?>()),
+			TimeSpan.FromSeconds(5));
+		await Assert.That(cut.FindAll(".play-elsewhere-notice")).IsEmpty();
+	}
+
+	/// <summary>No other tab plays the character: Play connects it as it always has, and says nothing.</summary>
+	[Test]
+	public async Task ACharacterNoOtherTabPlays_ConnectsOnItsOwn()
+	{
+		SignedInAndNotConnected();
+		JSInterop.Setup<bool>("SharpMUSH.TabPresence.elsewhere", "#7:1").SetResult(false);
+
+		var cut = RenderPlay();
+
+		cut.WaitForAssertion(() => _play.Received(1).ConnectWithOttAsync(Arg.Any<string>(), "minted-ott", Arg.Any<TerminalIdentity?>()),
+			TimeSpan.FromSeconds(5));
+		await Assert.That(cut.FindAll(".play-elsewhere-notice")).IsEmpty();
+	}
+
 	/// <summary>A refused guest login (every guest in use) never gets a character: nothing claims it is playing one.</summary>
 	[Test]
 	public async Task ARefusedGuestLogin_IsNotToldItIsPlayingAGuest()
@@ -1580,6 +1629,8 @@ public class PlayPageD1Tests : TrackingBunitContext
 			{
 				"/api/scenes/42/poses" => "[]",
 				"/http/characters" => """[{"name":"Tomas Reyes","objid":"#312:1","created":1,"category":""}]""",
+				"/api/account/characters" => """[{"dbrefNumber":7,"creationTime":1,"name":"Ilsa_Varn","flags":""}]""",
+				"/api/auth/mush-token" => """{"token":"minted-ott","expiresIn":60}""",
 				"/api/profile/Tomas%20Reyes/gallery" => "[]",
 				// The per-slug fetch a placement falls back to while the catalog is empty (pending or failed).
 				"/api/applications/staffboard" => System.Text.Json.JsonSerializer.Serialize(Apps[1], System.Text.Json.JsonSerializerOptions.Web),

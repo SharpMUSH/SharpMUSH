@@ -18,6 +18,9 @@ file sealed class TerminalLoginApiHandler : HttpMessageHandler
 {
 	public string? MintOtt { get; set; } = "the-ott";
 
+	/// <summary>The account's characters, as <c>api/account/characters</c> lists them.</summary>
+	public object[] Characters { get; set; } = [];
+
 	protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
 	{
 		var path = request.RequestUri!.AbsolutePath.TrimStart('/');
@@ -47,6 +50,15 @@ file sealed class TerminalLoginApiHandler : HttpMessageHandler
 					Content = JsonContent.Create(new { ott = MintOtt, expiresIn = 60, accountSessionToken = "bound-to-target" })
 				});
 
+		if (request.Method == HttpMethod.Get && path == "api/account/characters")
+			return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(Characters) });
+
+		// A page's Connect mints a login for the character the tab already acts as: no switch.
+		if (request.Method == HttpMethod.Post && path == "api/auth/mush-token")
+			return Task.FromResult(MintOtt is null
+				? new HttpResponseMessage(HttpStatusCode.NotFound)
+				: new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(new { token = MintOtt, expiresIn = 60 }) });
+
 		return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
 	}
 }
@@ -74,9 +86,9 @@ public class TerminalLoginServiceTests : TrackingBunitContext, IAsyncDisposable
 	}
 
 	private async Task<(AccountAuthService Auth, ITerminalService Terminal, TerminalLoginService Service)> BuildAsync(
-		string? mintOtt = "the-ott")
+		string? mintOtt = "the-ott", object[]? characters = null)
 	{
-		var handler = new TerminalLoginApiHandler { MintOtt = mintOtt };
+		var handler = new TerminalLoginApiHandler { MintOtt = mintOtt, Characters = characters ?? [] };
 		var client = Track(new HttpClient(handler) { BaseAddress = new Uri("https://localhost:8081/") });
 		_clients.Add(client);
 		var factory = Substitute.For<IHttpClientFactory>();
@@ -112,6 +124,64 @@ public class TerminalLoginServiceTests : TrackingBunitContext, IAsyncDisposable
 
 		await Assert.That(ok).IsFalse();
 		await Assert.That(auth.ActiveCharacter).IsNull();
+		await terminal.DidNotReceive().ConnectWithOttAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<TerminalIdentity?>());
+	}
+
+	[Test]
+	public async Task ConnectAsync_connects_the_account_s_first_character_when_none_is_active()
+	{
+		var (auth, terminal, service) = await BuildAsync(characters:
+		[
+			new { dbrefNumber = 2, creationTime = 2L, name = "Beta", flags = "" },
+			new { dbrefNumber = 3, creationTime = 3L, name = "Gamma", flags = "" }
+		]);
+
+		var ok = await service.ConnectAsync();
+
+		await Assert.That(ok).IsTrue();
+		await Assert.That(auth.ActiveCharacter?.Name).IsEqualTo("Beta");
+		await Assert.That(terminal.ConnectedPlayerName).IsEqualTo("Beta");
+		await terminal.Received(1).ConnectWithOttAsync(Arg.Any<string>(), "the-ott", new TerminalIdentity("wiz", "#2:2"));
+	}
+
+	[Test]
+	public async Task ConnectAsync_connects_the_active_character()
+	{
+		var (auth, terminal, service) = await BuildAsync(characters:
+		[
+			new { dbrefNumber = 2, creationTime = 2L, name = "Beta", flags = "" },
+			new { dbrefNumber = 3, creationTime = 3L, name = "Gamma", flags = "" }
+		]);
+		await auth.GetCharactersAsync();
+		auth.SetActiveCharacter(auth.Characters.Single(c => c.Name == "Gamma"));
+
+		await service.ConnectAsync();
+
+		await terminal.Received(1).ConnectWithOttAsync(Arg.Any<string>(), "the-ott", new TerminalIdentity("wiz", "#3:3"));
+	}
+
+	[Test]
+	public async Task ConnectAsync_without_a_character_connects_nothing()
+	{
+		var (_, terminal, service) = await BuildAsync();
+
+		var ok = await service.ConnectAsync();
+
+		await Assert.That(ok).IsFalse();
+		await terminal.DidNotReceive().ConnectWithOttAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<TerminalIdentity?>());
+	}
+
+	[Test]
+	public async Task ConnectAsync_when_the_login_is_refused_connects_nothing()
+	{
+		var (_, terminal, service) = await BuildAsync(mintOtt: null, characters:
+		[
+			new { dbrefNumber = 2, creationTime = 2L, name = "Beta", flags = "" }
+		]);
+
+		var ok = await service.ConnectAsync();
+
+		await Assert.That(ok).IsFalse();
 		await terminal.DidNotReceive().ConnectWithOttAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<TerminalIdentity?>());
 	}
 

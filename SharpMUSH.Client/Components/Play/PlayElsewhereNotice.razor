@@ -1,0 +1,18 @@
+@inject IStringLocalizer<SharedResource> Loc
+
+@* Above the terminal when Play did not connect because another tab of this browser plays the character: says so, and
+   lets the player connect here as well. The character can play in both; Play only does not open the second
+   connection unasked. *@
+<div class="play-elsewhere-notice" role="status">
+    <MudIcon Icon="@Icons.Material.Outlined.Tab" Size="Size.Small" />
+    <span class="play-elsewhere-notice-text">@Loc["PlayElsewhereText", Name]</span>
+    <CapsuleButton Primary="true" Icon="@Icons.Material.Outlined.Power" OnClick="OnPlayHere">@Loc["PlayElsewhereHere"]</CapsuleButton>
+</div>
+
+@code {
+    /// <summary>The character playing in another tab.</summary>
+    [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
+
+    /// <summary>Connects the character in this tab too.</summary>
+    [Parameter] public EventCallback OnPlayHere { get; set; }
+}

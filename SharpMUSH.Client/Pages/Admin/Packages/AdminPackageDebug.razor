@@ -18,7 +18,7 @@
 
     @if (!Terminal.IsConnected)
     {
-        <MudAlert Severity="Severity.Info" Class="pkg-debug-error">@Loc["PkgDebugNoCharacter"]</MudAlert>
+        <MudAlert Severity="Severity.Info" Class="pkg-debug-error">@Loc["PkgDebugNoCharacter"] <GameConnectButton /></MudAlert>
     }
     @if (_error is not null)
     {

@@ -10477,4 +10477,28 @@
     <value>terminal konsol utdata terminal console</value>
     <comment>MT</comment>
   </data>
+  <data name="PrefPlayConnection" xml:space="preserve">
+    <value>Anslutning</value>
+  </data>
+  <data name="PrefPlayConnectOnOpen" xml:space="preserve">
+    <value>Anslut när en sida öppnas</value>
+  </data>
+  <data name="PrefPlayConnectOnOpenNote" xml:space="preserve">
+    <value>Anslut din karaktär till spelet så fort en sida öppnas. Av: en sida ansluter bara när du väljer Anslut; Play ansluter fortfarande karaktären den spelar.</value>
+  </data>
+  <data name="GameConnect" xml:space="preserve">
+    <value>Anslut</value>
+  </data>
+  <data name="GameConnecting" xml:space="preserve">
+    <value>Ansluter…</value>
+  </data>
+  <data name="GameConnectFailed" xml:space="preserve">
+    <value>Kunde inte ansluta. Försök igen.</value>
+  </data>
+  <data name="PlayElsewhereText" xml:space="preserve">
+    <value>{0} spelar redan i en annan flik i den här webbläsaren.</value>
+  </data>
+  <data name="PlayElsewhereHere" xml:space="preserve">
+    <value>Spela här också</value>
+  </data>
 </root>

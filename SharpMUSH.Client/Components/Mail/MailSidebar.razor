@@ -29,6 +29,10 @@
         @if (!Collapsed)
         {
             <SidebarNote Class="mail-side-empty">@Loc["MailNeedsCharacter"]</SidebarNote>
+            @if (AccountAuth.Characters.Count > 0)
+            {
+                <SidebarNote Class="mail-side-connect"><GameConnectButton /></SidebarNote>
+            }
         }
     }
     else

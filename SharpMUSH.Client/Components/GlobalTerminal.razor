@@ -188,6 +188,12 @@
     /// </summary>
     [Parameter] public bool ConnectsOnOpen { get; set; } = true;
 
+    /// <summary>
+    /// Asked, once the account is known, before a terminal that <see cref="ConnectsOnOpen"/> logs in on its own;
+    /// false leaves it disconnected until something calls <see cref="ConnectAsync"/>. Null logs in.
+    /// </summary>
+    [Parameter] public Func<Task<bool>>? ConnectsWhen { get; set; }
+
     /// <summary>Whether the inline Clear button shows in the input row. The /play terminal sets
     /// this false because Clear lives in its settings menu instead.</summary>
     [Parameter] public bool ShowClearButton { get; set; } = true;
@@ -394,7 +400,7 @@
         // proportion: this component mounts from MainLayout, so one refused socket replaces every page
         // in the app with Blazor's "unhandled error" bar. Report it the way the manual Connect button
         // already does and leave the terminal disconnected but usable.
-        if (!_connected && ConnectsOnOpen)
+        if (!_connected && ConnectsOnOpen && (ConnectsWhen is null || await ConnectsWhen()))
         {
             try
             {

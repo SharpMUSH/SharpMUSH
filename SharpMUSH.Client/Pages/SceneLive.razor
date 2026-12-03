@@ -87,7 +87,7 @@ else
                that works whenever the live feed alone is down. What was wrong was the wording: this
                message says you cannot post, and it was shown for a hub outage, which does not stop
                posting at all. *@
-            <div class="scene-live-banner" role="status">@Loc["RolNotConnected"]</div>
+            <div class="scene-live-banner scene-live-banner--connect"><span role="status">@Loc["RolNotConnected"]</span><GameConnectButton /></div>
         }
         else if (!Hub.IsConnected)
         {

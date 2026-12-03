@@ -1,0 +1,4 @@
+.game-connect-failed {
+    font-size: var(--text-sm);
+    color: var(--danger);
+}

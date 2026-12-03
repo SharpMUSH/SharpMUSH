@@ -10477,4 +10477,28 @@
     <value>terminal konsola wyjście terminal console</value>
     <comment>MT</comment>
   </data>
+  <data name="PrefPlayConnection" xml:space="preserve">
+    <value>Połączenie</value>
+  </data>
+  <data name="PrefPlayConnectOnOpen" xml:space="preserve">
+    <value>Łącz po otwarciu strony</value>
+  </data>
+  <data name="PrefPlayConnectOnOpenNote" xml:space="preserve">
+    <value>Łącz postać z grą, gdy tylko otworzy się dowolna strona. Wyłączone: strona łączy się dopiero po wybraniu Połącz; Play nadal łączy postać, którą gra.</value>
+  </data>
+  <data name="GameConnect" xml:space="preserve">
+    <value>Połącz</value>
+  </data>
+  <data name="GameConnecting" xml:space="preserve">
+    <value>Łączenie…</value>
+  </data>
+  <data name="GameConnectFailed" xml:space="preserve">
+    <value>Nie udało się połączyć. Spróbuj ponownie.</value>
+  </data>
+  <data name="PlayElsewhereText" xml:space="preserve">
+    <value>{0} gra już w innej karcie tej przeglądarki.</value>
+  </data>
+  <data name="PlayElsewhereHere" xml:space="preserve">
+    <value>Graj też tutaj</value>
+  </data>
 </root>
