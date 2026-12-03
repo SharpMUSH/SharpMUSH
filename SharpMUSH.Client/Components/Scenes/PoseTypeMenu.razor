@@ -10,8 +10,8 @@
    (reading a scene, or playing in one, each its own choice). Unticking hides that type's poses in every story of
    that context and in its telnet view, the log or the recall (+scene/hide <type>=reading|playing as the
    character); with nobody acting, the choice lasts for the page. A game whose scene package defines no types
-   has no type boxes. Then what every pose shows beside it, portraits, names and times (StoryDisplay): the reader's
-   choice for every story, kept with Play's settings and offered in Game preferences too. *@
+   has no type boxes. Then what every pose shows beside it, portraits, names and times (StoryDisplay), each an icon lit
+   while shown: the reader's choice for every story, kept with Play's settings and offered in Game preferences too. *@
 <div class="story-show @Class">
     <CapsuleButton Class="story-show-toggle" Icon="@Icons.Material.Outlined.FilterList" Expanded="@_open" OnClick="Toggle">@Loc["RolPoseTypesShow"]</CapsuleButton>
     @if (_open)
@@ -37,9 +37,9 @@
         }
         <fieldset class="story-show-menu story-show-display">
             <legend class="story-show-legend">@Loc["RolStoryShowBeside"]</legend>
-            @Display("portraits", PlayPreferences.StoryPortraits, Loc["RolStoryShowPortraits"])
-            @Display("names", PlayPreferences.StoryNames, Loc["RolStoryShowNames"])
-            @Display("times", PlayPreferences.StoryTimes, Loc["RolStoryShowTimes"])
+            @Display("portraits", PlayPreferences.StoryPortraits, Icons.Material.Outlined.AccountCircle, Loc["RolStoryShowPortraits"])
+            @Display("names", PlayPreferences.StoryNames, Icons.Material.Outlined.Badge, Loc["RolStoryShowNames"])
+            @Display("times", PlayPreferences.StoryTimes, Icons.Material.Outlined.Schedule, Loc["RolStoryShowTimes"])
         </fieldset>
         @if (_error is not null)
         {
@@ -70,12 +70,9 @@
 
     private void OnSettingsChanged(string key) => _ = InvokeAsync(StateHasChanged);
 
-    private RenderFragment Display(string name, string key, string label) => __builder =>
+    private RenderFragment Display(string name, string key, string icon, string label) => __builder =>
     {
-        <label class="story-show-item" data-display="@name">
-            <input name="story-@name" type="checkbox" checked="@Settings.Get(key, true)" @onchange="e => SetDisplayAsync(key, e.Value is true)" />
-            <span>@label</span>
-        </label>
+        <DisplayToggle Name="@name" Icon="@icon" Label="@label" On="@Settings.Get(key, true)" OnToggle="shown => SetDisplayAsync(key, shown)" />
     };
 
     /// <summary>Kept with Play's settings, on the account or in this browser; said here when it was not kept.</summary>

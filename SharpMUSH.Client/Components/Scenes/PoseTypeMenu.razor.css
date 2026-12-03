@@ -45,6 +45,10 @@
 	outline-offset: 2px;
 }
 
+.story-show-display {
+	gap: var(--space-2);
+}
+
 .story-show-error {
 	font-size: var(--text-sm);
 	color: var(--danger);

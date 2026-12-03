@@ -1,0 +1,46 @@
+/* Lit while shown: the accent, on its tint. Dimmed while left out: the faint text colour at reduced strength, so the
+   difference does not rest on colour alone. */
+.kit-display-toggle {
+	width: 36px;
+	height: 36px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+	border: 1px solid var(--border);
+	border-radius: 10px;
+	background: transparent;
+	color: var(--text-faint);
+	opacity: 0.55;
+	cursor: pointer;
+	transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease, opacity 120ms ease;
+}
+
+.kit-display-toggle:hover {
+	opacity: 0.85;
+	color: var(--text-dim);
+}
+
+.kit-display-toggle--on,
+.kit-display-toggle--on:hover {
+	opacity: 1;
+	color: var(--accent);
+	border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+	background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.kit-display-toggle:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+.kit-display-toggle:disabled {
+	cursor: default;
+	opacity: 0.35;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.kit-display-toggle {
+		transition: none;
+	}
+}

@@ -29,7 +29,8 @@
    A conversation's header can archive it: it leaves the Pages list, keeping its pages, until a newer page arrives,
    and the view goes back to the game. Opened from Archived, the same button lists it in Pages again.
    The reader may hide the times (ShowTimes), or read the lines as the terminal shows them (Classic): one line
-   each, no portraits or headers, the name part of the line (Name says, "text"; a pose already carries it). *@
+   each, no portraits or headers, the name part of the line (Name says, "text"; a pose already carries it). Both are
+   icons in the header, lit while on. *@
 <section class="comm @(_membersToggled ? "comm--members-toggled" : null) @(Classic ? "comm--classic" : null)" aria-labelledby="comm-title">
     <header class="comm-head">
         @Lead
@@ -60,6 +61,19 @@
                     title="@Loc["NavPlayGroupEdit", shownGroup.Name]" @onclick="() => _editing = true">
                 <MudIcon Icon="@Icons.Material.Outlined.Tune" Size="Size.Small" />
             </button>
+        }
+        @if (OnShowTimesChanged.HasDelegate || OnClassicChanged.HasDelegate)
+        {
+            <div class="comm-display" role="group" aria-label="@Loc["RolPoseTypesShow"]">
+                @if (OnShowTimesChanged.HasDelegate)
+                {
+                    <DisplayToggle Name="times" Icon="@Icons.Material.Outlined.Schedule" Label="@Loc["PrefPlayCommTimes"]" On="ShowTimes" OnToggle="OnShowTimesChanged" />
+                }
+                @if (OnClassicChanged.HasDelegate)
+                {
+                    <DisplayToggle Name="classic" Icon="@Icons.Material.Outlined.ViewHeadline" Label="@Loc["PrefPlayCommClassic"]" On="Classic" OnToggle="OnClassicChanged" />
+                }
+            </div>
         }
         @if (Conversation is { } conversation)
         {
@@ -245,6 +259,12 @@
     /// under each author's name and portrait (<c>portal.play</c> <c>comm_classic</c>).
     /// </summary>
     [Parameter] public bool Classic { get; set; }
+
+    /// <summary>The header's times toggle, lit while each line shows its time; none without it.</summary>
+    [Parameter] public EventCallback<bool> OnShowTimesChanged { get; set; }
+
+    /// <summary>The header's classic-lines toggle, lit while the lines read as the terminal shows them; none without it.</summary>
+    [Parameter] public EventCallback<bool> OnClassicChanged { get; set; }
 
     /// <summary>Back to the scene or the terminal.</summary>
     [Parameter] public EventCallback OnClose { get; set; }

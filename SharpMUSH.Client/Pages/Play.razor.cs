@@ -716,6 +716,10 @@ public partial class Play
 
 	private Task OnEchoChanged(bool on) => KeepOnAccountAsync(PlayPreferences.Echo, on);
 
+	private Task OnCommTimesChanged(bool on) => KeepOnAccountAsync(PlayPreferences.CommTimes, on);
+
+	private Task OnCommClassicChanged(bool on) => KeepOnAccountAsync(PlayPreferences.CommClassic, on);
+
 	/// <summary>A setting kept on the account changed, here or on another computer: show it.</summary>
 	private void OnPlaySettingChanged(string key) => InvokeAsync(StateHasChanged);
 

@@ -67,7 +67,9 @@ else
                 {
                     <div class="play-comm">
                         <CommView Key="@commKey" InFront="InFront" OnSend="SendAsync" OnClose="CloseComm" OnOpen="OpenComm" InputLines="_inputLines" ShowInputExamples="InputExamplesShown"
-                                  ShowTimes="CommTimesShown" Classic="CommClassic">
+                                  ShowTimes="CommTimesShown" Classic="CommClassic"
+                                  OnShowTimesChanged="OnCommTimesChanged"
+                                  OnClassicChanged="OnCommClassicChanged">
                             <Lead>
                                 <PlayHeaderLead Menu="@_touchChrome" Unread="@UnreadComms" OnMenu="OpenSideSheetAsync" />
                             </Lead>

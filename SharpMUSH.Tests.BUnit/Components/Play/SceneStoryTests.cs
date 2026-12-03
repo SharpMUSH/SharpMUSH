@@ -285,13 +285,18 @@ public class SceneStoryTests : TrackingBunitContext
 		WaitForRows(cut, 3);
 		await Assert.That(cut.FindAll(".story-time").Count).IsGreaterThan(0);
 		await cut.Find(".story-show-toggle").ClickAsync();
-		await Assert.That(cut.FindAll(".story-show-item[data-display]").Select(b => b.TextContent.Trim()))
+		var toggles = cut.FindAll(".kit-display-toggle[data-display]");
+		await Assert.That(toggles.Select(b => b.GetAttribute("aria-label")))
 			.IsEquivalentTo(new[] { "Portraits", "Names", "Times" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+		await Assert.That(toggles.All(b => b.GetAttribute("aria-pressed") == "true")).IsTrue()
+			.Because("each is lit while shown");
 
-		await cut.Find(".story-show-item[data-display='times'] input").ChangeAsync(new ChangeEventArgs { Value = false });
+		await cut.Find(".kit-display-toggle[data-display='times']").ClickAsync();
 
 		cut.WaitForState(() => cut.FindAll(".story-time").Count == 0, TimeSpan.FromSeconds(5));
 		await Assert.That(Services.GetRequiredService<PlaySettings>().Get(PlayPreferences.StoryTimes, true)).IsFalse();
+		await Assert.That(cut.Find(".kit-display-toggle[data-display='times']").GetAttribute("aria-pressed")).IsEqualTo("false")
+			.Because("dimmed once left out");
 	}
 
 	/// <summary>

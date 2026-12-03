@@ -910,4 +910,31 @@ public class CommViewTests : TrackingBunitContext
 		await Assert.That(cut.FindAll(".comm-time")).IsEmpty();
 		await Assert.That(cut.FindAll(".comm-classic").Count).IsEqualTo(2);
 	}
+
+	[Test]
+	public async Task TheHeadersTimesAndClassicIcons_AreLitWhileOn_AndAskToTurnThemOver()
+	{
+		_feed.ChannelList = [new CommChannel("Public", 0)];
+		bool? times = null, classic = null;
+		var cut = Render<CommView>(p => p.Add(x => x.Key, "Public").Add(x => x.ShowTimes, true).Add(x => x.Classic, false)
+			.Add(x => x.OnShowTimesChanged, on => times = on).Add(x => x.OnClassicChanged, on => classic = on));
+
+		await Assert.That(cut.Find(".comm-display [data-display='times']").GetAttribute("aria-pressed")).IsEqualTo("true");
+		await Assert.That(cut.Find(".comm-display [data-display='classic']").GetAttribute("aria-pressed")).IsEqualTo("false");
+
+		await cut.Find(".comm-display [data-display='times']").ClickAsync();
+		await cut.Find(".comm-display [data-display='classic']").ClickAsync();
+
+		await Assert.That(times).IsFalse();
+		await Assert.That(classic).IsTrue();
+	}
+
+	[Test]
+	public async Task WithoutAPlaceToKeepThem_TheHeaderHasNoDisplayIcons()
+	{
+		_feed.ChannelList = [new CommChannel("Public", 0)];
+		var cut = Render<CommView>(p => p.Add(x => x.Key, "Public"));
+
+		await Assert.That(cut.FindAll(".comm-display")).IsEmpty();
+	}
 }
