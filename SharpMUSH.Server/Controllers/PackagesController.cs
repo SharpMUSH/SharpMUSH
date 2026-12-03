@@ -8,6 +8,7 @@ using SharpMUSH.Library.Authorization;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Models.Packages;
+using SharpMUSH.Library.Secrets;
 using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Server.Authentication;
@@ -354,7 +355,7 @@ public class PackagesController(
 	/// </summary>
 	[HttpPost("remotes")]
 	public async Task<IActionResult> UpsertRemote([FromBody] RemoteRequest request, [FromServices] IPackageOperationGate packageGate,
-		[FromServices] ISecretStore secrets, CancellationToken cancellationToken)
+		[FromServices] ISecretStore secrets, [FromServices] SecretStoreOptions secretOptions, CancellationToken cancellationToken)
 	{
 		if (BundledPackages.IsCatalogueRemote(request.Name))
 		{
@@ -396,6 +397,14 @@ public class PackagesController(
 		}
 
 		var previous = remotes.FirstOrDefault(remote => remote.Name == name);
+		var secretName = PackageRemoteTokens.SecretName(name);
+		var moved = previous is not null && !string.Equals(previous.Url, url, StringComparison.Ordinal);
+		if (moved && PackageRemoteTokens.Status(await secrets.ListAsync(cancellationToken), secretOptions, secretName) is var given
+			&& PackageRemoteTokens.IsGivenFromOutside(given))
+		{
+			return Conflict($"Remote '{name}' signs in with a token from {given.Override}. Remove it there before moving the remote to another URL, or the token would be sent to the new host.");
+		}
+
 		await packageGate.RunAsync(async () =>
 		{
 			await registry.UpsertPackageRemoteAsync(new PackageRemoteRecord(name, url, trust,
@@ -403,9 +412,7 @@ public class PackagesController(
 			return true;
 		});
 
-		var secretName = PackageRemoteTokens.SecretName(name);
-		if (previous is not null && !string.Equals(previous.Url, url, StringComparison.Ordinal)
-			&& await secrets.ClearAsync(secretName, cancellationToken) is SecretStatus)
+		if (moved && await secrets.ClearAsync(secretName, cancellationToken) is SecretStatus)
 		{
 			await audit.RecordPortalAsync(User, AuditActions.SecretClear, AuditTargets.Of(AuditTargetKinds.Secret, secretName),
 				$"remote '{name}' moved to {url}");
@@ -450,12 +457,13 @@ public class PackagesController(
 
 	/// <summary>Which remotes sign in with an access token, and where each token comes from. Never a token.</summary>
 	[HttpGet("remotes/tokens")]
-	public async Task<ActionResult<IReadOnlyList<RemoteTokenStatus>>> GetRemoteTokens([FromServices] ISecretStore secrets, CancellationToken cancellationToken)
+	public async Task<ActionResult<IReadOnlyList<RemoteTokenStatus>>> GetRemoteTokens([FromServices] ISecretStore secrets,
+		[FromServices] SecretStoreOptions secretOptions, CancellationToken cancellationToken)
 	{
-		var statuses = (await secrets.ListAsync(cancellationToken)).ToDictionary(status => status.Name, StringComparer.Ordinal);
+		var listed = await secrets.ListAsync(cancellationToken);
 		return Ok((await registry.GetPackageRemotesAsync())
 			.Where(remote => !BundledPackages.IsCatalogueRemote(remote.Name))
-			.Select(remote => TokenStatus(remote.Name, statuses.GetValueOrDefault(PackageRemoteTokens.SecretName(remote.Name))))
+			.Select(remote => TokenStatus(remote.Name, PackageRemoteTokens.Status(listed, secretOptions, PackageRemoteTokens.SecretName(remote.Name))))
 			.ToList());
 	}
 

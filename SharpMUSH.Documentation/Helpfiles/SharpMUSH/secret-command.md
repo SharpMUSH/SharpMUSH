@@ -67,7 +67,7 @@ Importing a PennMUSH `mush.cnf` in the web portal stores its `sql_password` as t
 
 ## Package remote tokens
 
-A package remote that reads a private repository signs in with an access token, stored as the secret `packages.remote.<name>`: the remote's name in lower case, with every run of spaces and punctuation written as `.`. The remote `Acme Private` uses `packages.remote.acme.private`. The token is sent only to the host in the remote's URL, and only over https. The web portal sets it under Admin, Packages, Remotes; @secret sets it too:
+A package remote that reads a private repository signs in with an access token, stored as the secret `packages.remote.<name>`: the remote's name in lower case, keeping a-z and 0-9, with each run of other characters between them written as one `.` and any at either end dropped. The remote `Acme Private` uses `packages.remote.acme.private`. The token is sent only to the host in the remote's URL, and only over https. The web portal sets it under Admin, Packages, Remotes; @secret sets it too:
 
 ```sharp
 > @secret packages.remote.acme.private=github_pat_example

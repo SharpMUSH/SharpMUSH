@@ -24,7 +24,7 @@ public class PrivateRemoteSignInTests
 	/// <summary>Refused with a bare 401, no <c>WWW-Authenticate</c>: how Gitea answers a revoked token.</summary>
 	private const string RevokedToken = "github_pat_11REVOKED";
 
-	private static readonly string Root = Path.Combine(Path.GetTempPath(), $"sharpmush-private-remote-{Environment.ProcessId}");
+	private static readonly string Root = Path.Join(Path.GetTempPath(), $"sharpmush-private-remote-{Environment.ProcessId}");
 	private static GitHttpServer? _server;
 
 	private static GitHttpServer Server => _server!;
@@ -37,12 +37,12 @@ public class PrivateRemoteSignInTests
 			Directory.Delete(Root, true);
 		}
 
-		var work = Path.Combine(Root, "work");
-		Directory.CreateDirectory(Path.Combine(work, "who-where"));
+		var work = Path.Join(Root, "work");
+		Directory.CreateDirectory(Path.Join(work, "who-where"));
 		Git(work, "init", "-b", "main");
 		Git(work, "config", "user.email", "test@example.com");
 		Git(work, "config", "user.name", "Fixture");
-		File.WriteAllText(Path.Combine(work, "who-where", "package.yaml"),
+		File.WriteAllText(Path.Join(work, "who-where", "package.yaml"),
 			"""
 			package: who-where
 			version: "1.0.0"
@@ -55,9 +55,9 @@ public class PrivateRemoteSignInTests
 		Git(work, "add", "-A");
 		Git(work, "commit", "-m", "v1.0.0");
 		Git(work, "tag", "who-where/v1.0.0");
-		Git(Root, "clone", "--bare", "-q", work, Path.Combine(Root, "served", "private.git"));
+		Git(Root, "clone", "--bare", "-q", work, Path.Join(Root, "served", "private.git"));
 
-		_server = new GitHttpServer(Path.Combine(Root, "served"), GoodToken, BlindToken);
+		_server = new GitHttpServer(Path.Join(Root, "served"), GoodToken, BlindToken);
 	}
 
 	[After(Class)]
@@ -74,7 +74,7 @@ public class PrivateRemoteSignInTests
 
 	/// <summary>A service with its own cache, so no test reads another's clone.</summary>
 	private static GitPackageSourceService Service(ISecretStore secrets)
-		=> new(new PackageManifestService(), Path.Combine(Root, "cache-" + Guid.NewGuid().ToString("N")), secrets);
+		=> new(new PackageManifestService(), Path.Join(Root, "cache-" + Guid.NewGuid().ToString("N")), secrets);
 
 	private static ISecretStore Token(string value) => FixedSecrets.With(PackageRemoteTokens.SecretName(Remote.Name), value);
 
@@ -145,7 +145,7 @@ public class PrivateRemoteSignInTests
 	[Test]
 	public async Task A_token_set_after_the_clone_is_used_from_then_on()
 	{
-		var cache = Path.Combine(Root, "cache-" + Guid.NewGuid().ToString("N"));
+		var cache = Path.Join(Root, "cache-" + Guid.NewGuid().ToString("N"));
 		var anonymous = new GitPackageSourceService(new PackageManifestService(), cache, NoToken);
 		var signedIn = new GitPackageSourceService(new PackageManifestService(), cache, Token(GoodToken));
 
@@ -208,7 +208,7 @@ public class PrivateRemoteSignInTests
 			_projectRoot = projectRoot;
 			_goodToken = goodToken;
 			_blindToken = blindToken;
-			var probe = new TcpListener(IPAddress.Loopback, 0);
+			using var probe = new TcpListener(IPAddress.Loopback, 0);
 			probe.Start();
 			var port = ((IPEndPoint)probe.LocalEndpoint).Port;
 			probe.Stop();

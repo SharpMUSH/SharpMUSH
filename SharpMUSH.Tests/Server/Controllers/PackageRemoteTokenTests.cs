@@ -5,6 +5,7 @@ using NSubstitute;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models.Packages;
+using SharpMUSH.Library.Secrets;
 using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Server.Controllers;
@@ -20,6 +21,11 @@ namespace SharpMUSH.Tests.Server.Controllers;
 public class PackageRemoteTokenTests
 {
 	private const string Url = "https://github.com/acme/mush-packages.git";
+
+	private static readonly SecretStoreOptions NoOverrides = new(Path.Join(Path.GetTempPath(), $"no-secrets-{Guid.NewGuid():N}"), _ => null);
+
+	private static SecretStoreOptions Environment(string variable, string value)
+		=> NoOverrides with { Environment = name => name == variable ? value : null };
 
 	[Test]
 	[Arguments("Acme Private", "packages.remote.acme.private")]
@@ -63,7 +69,7 @@ public class PackageRemoteTokenTests
 		var (controller, registry, secrets, _) = Controller();
 
 		var result = await controller.UpsertRemote(new("Acme", "https://x-access-token:github_pat_11ABC@github.com/acme/p.git", "community", null),
-			new PackageOperationGate(), secrets, CancellationToken.None);
+			new PackageOperationGate(), secrets, NoOverrides, CancellationToken.None);
 
 		await Assert.That(result).IsTypeOf<BadRequestObjectResult>();
 		await registry.DidNotReceive().UpsertPackageRemoteAsync(Arg.Any<PackageRemoteRecord>());
@@ -75,7 +81,7 @@ public class PackageRemoteTokenTests
 		var (controller, registry, secrets, _) = Controller();
 
 		var result = await controller.UpsertRemote(new("Acme Private", Url, "community", null) { Token = " github_pat_11ABC " },
-			new PackageOperationGate(), secrets, CancellationToken.None);
+			new PackageOperationGate(), secrets, NoOverrides, CancellationToken.None);
 
 		await Assert.That(result).IsTypeOf<NoContentResult>();
 		await registry.Received(1).UpsertPackageRemoteAsync(Arg.Is<PackageRemoteRecord>(r => r.Name == "Acme Private" && r.Url == Url));
@@ -88,7 +94,7 @@ public class PackageRemoteTokenTests
 		var (controller, registry, secrets, _) = Controller();
 
 		var result = await controller.UpsertRemote(new("Acme", "http://git.example.com/acme/p.git", "community", null) { Token = "github_pat_11ABC" },
-			new PackageOperationGate(), secrets, CancellationToken.None);
+			new PackageOperationGate(), secrets, NoOverrides, CancellationToken.None);
 
 		await Assert.That(result).IsTypeOf<BadRequestObjectResult>();
 		await registry.DidNotReceive().UpsertPackageRemoteAsync(Arg.Any<PackageRemoteRecord>());
@@ -102,9 +108,40 @@ public class PackageRemoteTokenTests
 		registry.GetPackageRemotesAsync().Returns([new PackageRemoteRecord("Acme Private", Url, PackageRemoteTrust.Community, null)]);
 
 		await controller.UpsertRemote(new("Acme Private", "https://evil.example/acme/p.git", "community", null),
-			new PackageOperationGate(), secrets, CancellationToken.None);
+			new PackageOperationGate(), secrets, NoOverrides, CancellationToken.None);
 
 		await secrets.Received(1).ClearAsync("packages.remote.acme.private", Arg.Any<CancellationToken>());
+	}
+
+	[Test]
+	public async Task A_remote_whose_token_comes_from_outside_the_game_cannot_move_to_another_url()
+	{
+		var (controller, registry, secrets, _) = Controller();
+		registry.GetPackageRemotesAsync().Returns([new PackageRemoteRecord("Acme Private", Url, PackageRemoteTrust.Community, null)]);
+		var options = Environment("SHARPMUSH_SECRET_PACKAGES_REMOTE_ACME_PRIVATE", "github_pat_11FROMENV");
+
+		var result = await controller.UpsertRemote(new("Acme Private", "https://evil.example/acme/p.git", "community", null),
+			new PackageOperationGate(), secrets, options, CancellationToken.None);
+
+		await Assert.That(result).IsTypeOf<ConflictObjectResult>();
+		await Assert.That((string)((ConflictObjectResult)result).Value!).Contains("SHARPMUSH_SECRET_PACKAGES_REMOTE_ACME_PRIVATE");
+		await registry.DidNotReceive().UpsertPackageRemoteAsync(Arg.Any<PackageRemoteRecord>());
+	}
+
+	[Test]
+	public async Task A_token_given_only_from_outside_the_game_is_listed()
+	{
+		var (controller, registry, secrets, _) = Controller();
+		registry.GetPackageRemotesAsync().Returns([new PackageRemoteRecord("Acme Private", Url, PackageRemoteTrust.Community, null)]);
+		secrets.ListAsync(Arg.Any<CancellationToken>()).Returns([]);
+		var options = Environment("SHARPMUSH_SECRET_PACKAGES_REMOTE_ACME_PRIVATE", "github_pat_11FROMENV");
+
+		var listed = (IReadOnlyList<RemoteTokenStatus>)((OkObjectResult)(await controller.GetRemoteTokens(secrets, options, CancellationToken.None)).Result!).Value!;
+
+		await Assert.That(listed).IsEquivalentTo([
+			new RemoteTokenStatus("Acme Private", "packages.remote.acme.private", SecretSource.Environment,
+				"SHARPMUSH_SECRET_PACKAGES_REMOTE_ACME_PRIVATE", null)
+		]);
 	}
 
 	[Test]
@@ -113,7 +150,7 @@ public class PackageRemoteTokenTests
 		var (controller, registry, secrets, _) = Controller();
 		registry.GetPackageRemotesAsync().Returns([new PackageRemoteRecord("Acme Private", Url, PackageRemoteTrust.Community, null)]);
 
-		await controller.UpsertRemote(new("Acme Private", Url, "official", "main"), new PackageOperationGate(), secrets, CancellationToken.None);
+		await controller.UpsertRemote(new("Acme Private", Url, "official", "main"), new PackageOperationGate(), secrets, NoOverrides, CancellationToken.None);
 
 		await secrets.DidNotReceive().ClearAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
 	}
@@ -125,7 +162,7 @@ public class PackageRemoteTokenTests
 		registry.GetPackageRemotesAsync().Returns([new PackageRemoteRecord("Acme Private", Url, PackageRemoteTrust.Community, null)]);
 
 		var result = await controller.UpsertRemote(new("acme-private", "https://example.com/other.git", "community", null),
-			new PackageOperationGate(), secrets, CancellationToken.None);
+			new PackageOperationGate(), secrets, NoOverrides, CancellationToken.None);
 
 		await Assert.That(result).IsTypeOf<ConflictObjectResult>();
 		await registry.DidNotReceive().UpsertPackageRemoteAsync(Arg.Any<PackageRemoteRecord>());
@@ -154,7 +191,7 @@ public class PackageRemoteTokenTests
 				false, null, null, null, false)
 		]);
 
-		var listed = (IReadOnlyList<RemoteTokenStatus>)((OkObjectResult)(await controller.GetRemoteTokens(secrets, CancellationToken.None)).Result!).Value!;
+		var listed = (IReadOnlyList<RemoteTokenStatus>)((OkObjectResult)(await controller.GetRemoteTokens(secrets, NoOverrides, CancellationToken.None)).Result!).Value!;
 
 		await Assert.That(listed).IsEquivalentTo([
 			new RemoteTokenStatus("Acme Private", "packages.remote.acme.private", SecretSource.Environment,
@@ -168,6 +205,7 @@ public class PackageRemoteTokenTests
 		var registry = Substitute.For<IPackageRegistryService>();
 		registry.GetPackageRemotesAsync().Returns([]);
 		var secrets = Substitute.For<ISecretStore>();
+		secrets.ListAsync(Arg.Any<CancellationToken>()).Returns([]);
 		secrets.SetAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<SecretAuthor>(), Arg.Any<CancellationToken>())
 			.Returns(call => ValueTask.FromResult<Result<SecretStatus>>(new SecretStatus(call.ArgAt<string>(0), null, SecretSource.Stored, null,
 				true, DateTimeOffset.UnixEpoch, null, null, false)));

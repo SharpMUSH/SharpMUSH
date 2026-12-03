@@ -1,6 +1,7 @@
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
+using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Secrets;
@@ -58,6 +59,42 @@ public static class PackageRemoteTokens
 		var room = SecretNames.MaxLength - SecretPrefix.Length;
 		return SecretPrefix + (slug.Length <= room ? slug : slug[..room].TrimEnd('.'));
 	}
+
+	/// <summary>
+	/// Where <paramref name="secretName"/>'s value comes from. <see cref="ISecretStore.ListAsync"/> leaves out a name that
+	/// nothing declares or stores, so a token given only from outside the game, as an environment variable or a file,
+	/// is looked for the way the store looks for it.
+	/// </summary>
+	public static SecretStatus Status(IReadOnlyList<SecretStatus> listed, SecretStoreOptions options, string secretName)
+		=> listed.FirstOrDefault(status => status.Name == secretName) ?? Outside(options, secretName);
+
+	private static SecretStatus Outside(SecretStoreOptions options, string secretName)
+	{
+		var variable = SecretNames.EnvironmentVariable(secretName);
+		if (options.Environment(variable) is { Length: > 0 })
+		{
+			return Unstored(secretName, SecretSource.Environment, variable);
+		}
+
+		var path = Path.Join(options.FilesPath, secretName);
+		try
+		{
+			return File.Exists(path) && File.ReadAllText(path).TrimEnd('\r', '\n').Length > 0
+				? Unstored(secretName, SecretSource.File, path)
+				: Unstored(secretName, SecretSource.Unset, null);
+		}
+		catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+		{
+			return Unstored(secretName, SecretSource.Unset, null);
+		}
+	}
+
+	private static SecretStatus Unstored(string secretName, SecretSource source, string? where)
+		=> new(secretName, null, source, where, false, null, null, null, false);
+
+	/// <summary>Whether the value comes from outside the game, where the portal cannot remove it.</summary>
+	public static bool IsGivenFromOutside(SecretStatus status)
+		=> status.Source is SecretSource.Environment or SecretSource.File;
 
 	/// <summary>
 	/// Whether a token may be sent to <paramref name="url"/>: over HTTPS, or over plain HTTP to this machine

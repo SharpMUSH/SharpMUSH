@@ -75,10 +75,12 @@ public class BundledCatalogueTests(ServerWebAppFactory factory)
 
 		var upsert = await controller.UpsertRemote(
 			new RemoteRequest(BundledPackages.RemoteName, "https://example.invalid/repo", "community", null),
-			factory.Services.GetRequiredService<IPackageOperationGate>());
+			factory.Services.GetRequiredService<IPackageOperationGate>(), factory.Services.GetRequiredService<ISecretStore>(),
+			factory.Services.GetRequiredService<SharpMUSH.Library.Secrets.SecretStoreOptions>(), CancellationToken.None);
 		await Assert.That(upsert).IsTypeOf<ConflictObjectResult>();
 
-		var delete = await controller.DeleteRemote(BundledPackages.RemoteName, factory.Services.GetRequiredService<IPackageOperationGate>());
+		var delete = await controller.DeleteRemote(BundledPackages.RemoteName, factory.Services.GetRequiredService<IPackageOperationGate>(),
+			factory.Services.GetRequiredService<ISecretStore>(), CancellationToken.None);
 		await Assert.That(delete).IsTypeOf<ConflictObjectResult>();
 	}
 
