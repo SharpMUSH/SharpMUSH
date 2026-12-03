@@ -10519,4 +10519,25 @@
   <data name="NavPlayCommPages" xml:space="preserve">
     <value>{0} пише: {1}</value>
   </data>
+  <data name="NavClientConnectAll" xml:space="preserve">
+    <value>Свържи всички герои</value>
+  </data>
+  <data name="AuthSignInCharacter" xml:space="preserve">
+    <value>Герой при вход</value>
+  </data>
+  <data name="AuthSignInFirst" xml:space="preserve">
+    <value>Първият ви герой</value>
+  </data>
+  <data name="AuthSignInLast" xml:space="preserve">
+    <value>Последно играният</value>
+  </data>
+  <data name="AuthSignInCharacterNote" xml:space="preserve">
+    <value>С кой герой влиза нов раздел. Раздел, който вече играе герой, го запазва.</value>
+  </data>
+  <data name="NavClientPin" xml:space="preserve">
+    <value>Задръж в лента</value>
+  </data>
+  <data name="NavClientUnpin" xml:space="preserve">
+    <value>Покажи менюто на сайта</value>
+  </data>
 </root>

@@ -10519,4 +10519,25 @@
   <data name="NavPlayCommPages" xml:space="preserve">
     <value>{0} pisze: {1}</value>
   </data>
+  <data name="NavClientConnectAll" xml:space="preserve">
+    <value>Połącz wszystkie postacie</value>
+  </data>
+  <data name="AuthSignInCharacter" xml:space="preserve">
+    <value>Postać przy logowaniu</value>
+  </data>
+  <data name="AuthSignInFirst" xml:space="preserve">
+    <value>Twoja pierwsza postać</value>
+  </data>
+  <data name="AuthSignInLast" xml:space="preserve">
+    <value>Ostatnio grana</value>
+  </data>
+  <data name="AuthSignInCharacterNote" xml:space="preserve">
+    <value>Którą postacią loguje się nowa karta. Karta, która już gra postacią, ją zachowuje.</value>
+  </data>
+  <data name="NavClientPin" xml:space="preserve">
+    <value>Trzymaj na pasku</value>
+  </data>
+  <data name="NavClientUnpin" xml:space="preserve">
+    <value>Pokaż menu strony</value>
+  </data>
 </root>

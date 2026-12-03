@@ -10519,4 +10519,25 @@
   <data name="NavPlayCommPages" xml:space="preserve">
     <value>{0} skriver: {1}</value>
   </data>
+  <data name="NavClientConnectAll" xml:space="preserve">
+    <value>Forbind alle figurer</value>
+  </data>
+  <data name="AuthSignInCharacter" xml:space="preserve">
+    <value>Figur ved login</value>
+  </data>
+  <data name="AuthSignInFirst" xml:space="preserve">
+    <value>Din første figur</value>
+  </data>
+  <data name="AuthSignInLast" xml:space="preserve">
+    <value>Den du spillede sidst</value>
+  </data>
+  <data name="AuthSignInCharacterNote" xml:space="preserve">
+    <value>Hvilken figur en ny fane logger ind som. En fane, der allerede spiller en figur, beholder den.</value>
+  </data>
+  <data name="NavClientPin" xml:space="preserve">
+    <value>Behold i en skinne</value>
+  </data>
+  <data name="NavClientUnpin" xml:space="preserve">
+    <value>Vis sidens menu</value>
+  </data>
 </root>

@@ -17,7 +17,8 @@ public static class BuiltInPreferences
 	public static IReadOnlyList<PreferenceGroup> Groups { get; } =
 	[
 		new(PackageId, NoticePreferences.Group),
-		new(PackageId, PlayPreferences.Group)
+		new(PackageId, PlayPreferences.Group),
+		new(PackageId, SignInPreferences.Group)
 	];
 
 	/// <summary>The built-in group <paramref name="reference"/> names, or null.</summary>

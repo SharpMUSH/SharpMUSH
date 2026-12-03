@@ -9833,4 +9833,25 @@
   <data name="NavPlayCommPages" xml:space="preserve">
     <value>{0} écrit : {1}</value>
   </data>
+  <data name="NavClientConnectAll" xml:space="preserve">
+    <value>Connecter tous les personnages</value>
+  </data>
+  <data name="AuthSignInCharacter" xml:space="preserve">
+    <value>Personnage à la connexion</value>
+  </data>
+  <data name="AuthSignInFirst" xml:space="preserve">
+    <value>Votre premier personnage</value>
+  </data>
+  <data name="AuthSignInLast" xml:space="preserve">
+    <value>Le dernier joué</value>
+  </data>
+  <data name="AuthSignInCharacterNote" xml:space="preserve">
+    <value>Le personnage avec lequel un nouvel onglet se connecte. Un onglet qui joue déjà un personnage le garde.</value>
+  </data>
+  <data name="NavClientPin" xml:space="preserve">
+    <value>Garder dans une barre</value>
+  </data>
+  <data name="NavClientUnpin" xml:space="preserve">
+    <value>Afficher le menu du site</value>
+  </data>
 </root>

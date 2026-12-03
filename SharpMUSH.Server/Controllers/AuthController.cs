@@ -42,7 +42,8 @@ public class AuthController(
 	PasskeyService passkeys,
 	IPortalThemeService themes,
 	ILogger<AuthController> logger,
-	AccountLoginCompletion? loginCompletion = null, AccountCredentialGate? credentialGate = null) : ControllerBase
+	AccountLoginCompletion? loginCompletion = null, AccountCredentialGate? credentialGate = null,
+	SignInCharacter? signInCharacter = null) : ControllerBase
 {
 	private readonly AccountCredentialGate fallbackCredentialGate = new();
 	private AccountCredentialGate CredentialGate => credentialGate ?? HttpContext.RequestServices?.GetService<AccountCredentialGate>() ?? fallbackCredentialGate;
@@ -221,6 +222,7 @@ public class AuthController(
 					var sessionToken = await accountSessionStore.CreateTokenAsync(accountId, TimeSpan.FromMinutes(15), ClientIp(),
 						character.Object.Key, character.Object.CreationTime);
 
+					if (signInCharacter is not null) await signInCharacter.RememberAsync(accountId, character, HttpContext.RequestAborted);
 					logger.LogInformation("Session rebound to character {Name} (#{Key})", character.Object.Name, character.Object.Key);
 					return Ok(new SwitchCharacterResponse(ott, ttl, sessionToken));
 
@@ -322,7 +324,7 @@ public class AuthController(
 	private Task<IActionResult> AccountLoggedInAsync(SharpAccount account, bool remember,
 		int? preferredKey = null, long? preferredCreationTime = null)
 		=> (loginCompletion ?? new AccountLoginCompletion(accountService, accountSessionStore, accountClaims,
-			options, sitelockGuard, themes, CredentialGate, mediator))
+			options, sitelockGuard, themes, CredentialGate, mediator, signInCharacter))
 			.CompleteAsync(HttpContext, account, remember, preferredKey, preferredCreationTime, HttpContext.RequestAborted);
 
 	/// <summary>Request body for account registration.</summary>

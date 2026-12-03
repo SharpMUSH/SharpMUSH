@@ -92,7 +92,8 @@ else
                         </Banner>
                         <Lead>
                             <PlayHeaderLead Menu="@_touchChrome" Picture="true" Unread="@UnreadComms" OnMenu="OpenSideSheetAsync"
-                                            Name="@ViewerName" ImageUrl="@ViewerImage?.Url" Character="@ViewerCharacter" Connected="@PlayTerminal.IsConnected" />
+                                            Name="@ViewerName" ImageUrl="@ViewerImage?.Url" Character="@ViewerCharacter" Connected="@PlayTerminal.IsConnected"
+                                            Switcher="@(Client && !PlaySettings.Get(SharpMUSH.Library.Models.Packages.PlayPreferences.ClientRail, false))" />
                         </Lead>
                         <Controls>
                             <PlayControl Class="play-guide-btn" Label="@Loc["GuideWithSharpie"]" Icon="@Icons.Material.Outlined.HelpOutline" PopsUp="true"

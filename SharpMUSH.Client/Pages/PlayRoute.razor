@@ -60,10 +60,15 @@ else
         ReadRoute();
     }
 
+    /// <summary>
+    /// Reads which of the two the page is. Play reached from another page after the client was opened in this tab goes
+    /// back to the client, so its characters and their pages are where they were left.
+    /// </summary>
     private void ReadRoute()
     {
         _client = ShellRouting.IsClientRoute(Navigation.Uri);
         if (_client) Sessions.KeepsSessions = true;
+        else if (Sessions.KeepsSessions) Navigation.NavigateTo(ShellRouting.ClientPath, replace: true);
     }
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(() =>
@@ -78,7 +83,7 @@ else
         if (!Sessions.KeepsSessions) return;
         // Until the acting character is known (a reload reads it after the first render) there is nothing to hold.
         Themes.HoldPage();
-        await Characters.ConnectAllAsync();
+        await Characters.RestoreAsync();
     }
 
     private void OnFocusChanged() => InvokeAsync(() =>

@@ -10519,4 +10519,25 @@
   <data name="NavPlayCommPages" xml:space="preserve">
     <value>{0} пишет: {1}</value>
   </data>
+  <data name="NavClientConnectAll" xml:space="preserve">
+    <value>Подключить всех персонажей</value>
+  </data>
+  <data name="AuthSignInCharacter" xml:space="preserve">
+    <value>Персонаж при входе</value>
+  </data>
+  <data name="AuthSignInFirst" xml:space="preserve">
+    <value>Ваш первый персонаж</value>
+  </data>
+  <data name="AuthSignInLast" xml:space="preserve">
+    <value>Последний, за которого вы играли</value>
+  </data>
+  <data name="AuthSignInCharacterNote" xml:space="preserve">
+    <value>Каким персонажем входит новая вкладка. Вкладка, где уже идёт игра персонажем, его сохраняет.</value>
+  </data>
+  <data name="NavClientPin" xml:space="preserve">
+    <value>Держать на панели</value>
+  </data>
+  <data name="NavClientUnpin" xml:space="preserve">
+    <value>Показать меню сайта</value>
+  </data>
 </root>

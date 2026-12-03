@@ -10519,4 +10519,25 @@
   <data name="NavPlayCommPages" xml:space="preserve">
     <value>{0} schrijft: {1}</value>
   </data>
+  <data name="NavClientConnectAll" xml:space="preserve">
+    <value>Alle personages verbinden</value>
+  </data>
+  <data name="AuthSignInCharacter" xml:space="preserve">
+    <value>Personage bij het inloggen</value>
+  </data>
+  <data name="AuthSignInFirst" xml:space="preserve">
+    <value>Je eerste personage</value>
+  </data>
+  <data name="AuthSignInLast" xml:space="preserve">
+    <value>Het laatst gespeelde</value>
+  </data>
+  <data name="AuthSignInCharacterNote" xml:space="preserve">
+    <value>Met welk personage een nieuw tabblad inlogt. Een tabblad dat al een personage speelt, houdt het.</value>
+  </data>
+  <data name="NavClientPin" xml:space="preserve">
+    <value>In een balk houden</value>
+  </data>
+  <data name="NavClientUnpin" xml:space="preserve">
+    <value>Het sitemenu tonen</value>
+  </data>
 </root>

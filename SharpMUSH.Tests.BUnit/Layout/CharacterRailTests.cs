@@ -9,6 +9,7 @@ using NSubstitute;
 using SharpMUSH.Client.Layout;
 using SharpMUSH.Client.Resources;
 using SharpMUSH.Client.Services;
+using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Tests.BUnit.Components;
 using SharpMUSH.Tests.BUnit.Resources;
@@ -180,5 +181,60 @@ public class CharacterRailTests : TrackingBunitContext
 			.ToList();
 		await Assert.That(named.Count).IsEqualTo(2);
 		await Assert.That(named.All(text => text!.Contains("Cole"))).IsTrue();
+	}
+
+	/// <summary>
+	/// In the client the portrait at the head of Play opens the characters as a list, and carries what the ones behind
+	/// have unread, so the site's own rail can stay.
+	/// </summary>
+	[Test]
+	public async Task The_flyout_opens_from_the_portrait_and_names_each_character_and_how_it_is()
+	{
+		var registry = await SignedInAsync();
+		registry.Open();
+
+		var cut = Render<MudHarness>(h => h.AddChildContent<CharacterRail>(p => p.Add(r => r.Flyout, true)
+			.AddChildContent("<span class=\"me\">Ash</span>")));
+
+		var button = cut.Find(".client-switcher-btn");
+		await Assert.That(button.QuerySelector(".me")).IsNotNull().Because("it opens from the portrait it is given");
+		await Assert.That(button.QuerySelector(".client-switcher-count")?.TextContent).IsEqualTo("3");
+		await Assert.That(button.GetAttribute("aria-expanded")).IsEqualTo("false");
+
+		await button.ClickAsync();
+
+		var rows = cut.FindAll(".client-flyout-row");
+		await Assert.That(rows.Select(row => row.QuerySelector(".client-flyout-name")!.TextContent))
+			.IsEquivalentTo(new[] { "Ash", "Brin", "Cole" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+		await Assert.That(rows[0].GetAttribute("aria-current")).IsEqualTo("true");
+		await Assert.That(rows[1].QuerySelector(".client-flyout-count")?.TextContent).IsEqualTo("3");
+		await Assert.That(rows[2].QuerySelector(".client-flyout-state")!.TextContent).IsEqualTo("Disconnected");
+	}
+
+	/// <summary>Pinning keeps the characters in a rail where the site's own stands, for every visit after.</summary>
+	[Test]
+	public async Task Pinning_from_the_flyout_keeps_the_characters_in_a_rail()
+	{
+		var registry = await SignedInAsync();
+		registry.Open();
+		var cut = Render<MudHarness>(h => h.AddChildContent<CharacterRail>(p => p.Add(r => r.Flyout, true)));
+		await cut.Find(".client-switcher-btn").ClickAsync();
+
+		await cut.FindAll(".client-flyout-actions button").Last().ClickAsync();
+
+		await Assert.That(Services.GetRequiredService<PlaySettings>().Get(PlayPreferences.ClientRail, false)).IsTrue();
+	}
+
+	/// <summary>A character that has not connected can be connected with the rest at once.</summary>
+	[Test]
+	public async Task Connect_all_shows_while_a_character_has_not_connected()
+	{
+		var registry = await SignedInAsync();
+		registry.Open();
+
+		var cut = Render<CharacterRail>(p => p.Add(r => r.Strip, true));
+
+		await Assert.That(cut.FindAll(".client-connect-all").Count).IsEqualTo(1).Because("Cole has no session in this tab");
+		await Assert.That(cut.Find(".client-connect-all").GetAttribute("aria-label")).IsEqualTo("NavClientConnectAll");
 	}
 }

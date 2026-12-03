@@ -10519,4 +10519,25 @@
   <data name="NavPlayCommPages" xml:space="preserve">
     <value>{0} üzeni: {1}</value>
   </data>
+  <data name="NavClientConnectAll" xml:space="preserve">
+    <value>Összes karakter csatlakoztatása</value>
+  </data>
+  <data name="AuthSignInCharacter" xml:space="preserve">
+    <value>Karakter bejelentkezéskor</value>
+  </data>
+  <data name="AuthSignInFirst" xml:space="preserve">
+    <value>Az első karaktered</value>
+  </data>
+  <data name="AuthSignInLast" xml:space="preserve">
+    <value>Az utoljára játszott</value>
+  </data>
+  <data name="AuthSignInCharacterNote" xml:space="preserve">
+    <value>Melyik karakterrel jelentkezik be egy új lap. Ha egy lap már játszik egy karakterrel, megtartja.</value>
+  </data>
+  <data name="NavClientPin" xml:space="preserve">
+    <value>Sávban tartás</value>
+  </data>
+  <data name="NavClientUnpin" xml:space="preserve">
+    <value>Az oldal menüjének megjelenítése</value>
+  </data>
 </root>

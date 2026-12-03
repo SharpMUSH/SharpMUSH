@@ -82,6 +82,8 @@ Output: "2" for a value saved while the key was at version 2.
 
 The portal's group `portal.play` is kept on the account. It holds the Play page settings that follow the player from computer to computer, and how scenes and conversations read: echo (`echo`), keeping pages and channel lines out of the main output (`hide_pages`, `hide_channels`), the examples in the empty input boxes (`input_examples`), the page conversations archived out of Play's Pages list, each with the time of its latest page so a newer page lists it again (`archived_pages`), what a scene's story shows beside each pose (`story_portraits`, `story_names`, `story_times`), whether a channel's or a conversation's view shows each line's time (`comm_times`) and whether it reads as the terminal does, one line each with the name in it (`comm_classic`), the channel groups (`commgroups`), and the input shortcuts' keys, channel leads and escape character (`shortcuts`, `channel_leads`, `escape`). The JSON lists are stored with their version. Changing one on Play changes it for every computer and every character on the account. A tab open elsewhere shows the change when it comes back into view. Settings that only suit one screen, such as the width and the input box's height, stay in that browser.
 
+The portal's group `portal.signin` is kept on the account too. `character` says which character a new tab signs in as: empty for the account's first character, `last` for the one played last, or a character's objid. `last_character` is the one played last, kept by the portal at each sign-in and switch. A tab already playing a character keeps it.
+
 No package may use the id `portal`.
 
 Example:

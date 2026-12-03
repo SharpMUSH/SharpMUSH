@@ -14,7 +14,7 @@ namespace SharpMUSH.Server.Authentication;
 /// <summary>Shared login policy and session/roster issuance for every account credential.</summary>
 public sealed class AccountLoginCompletion(IAccountService accounts, IAccountSessionStore sessions,
  AccountClaimsService claims, IOptionsWrapper<SharpMUSHOptions> options, SitelockGuard sitelocks,
- IPortalThemeService themes, AccountCredentialGate gate, IMediator? mediator = null)
+ IPortalThemeService themes, AccountCredentialGate gate, IMediator? mediator = null, SignInCharacter? signIn = null)
 {
 	public Task<IActionResult> CompleteAsync(HttpContext context, SharpAccount account, bool remember,
 	 int? preferredKey = null, long? preferredCreationTime = null, CancellationToken ct = default)
@@ -28,8 +28,11 @@ public sealed class AccountLoginCompletion(IAccountService accounts, IAccountSes
 		 var characters = await accounts.GetCharactersAsync(current.Id!, ct);
 		 if (!options.CurrentValue.Net.Logins && !await characters.ToAsyncEnumerable().AnyAsync(async (character, token) => await new AnySharpObject(character).CanLoginWhileClosed(token), ct))
 			 return new ObjectResult("Logins are disabled.") { StatusCode = 403 };
+		 // The tab's own character first, then the one the account chose to sign in as, then its first.
 		 var primary = characters.FirstOrDefault(c => c.Object.Key == preferredKey && c.Object.CreationTime == preferredCreationTime)
+		 ?? (signIn is null ? null : await signIn.PreferredAsync(current.Id!, characters, ct))
 		 ?? ActingCharacterResolver.Primary(characters);
+		 if (primary is not null && signIn is not null) await signIn.RememberAsync(current.Id!, primary, ct);
 		 var summaries = await CharacterSummaryMapper.BuildSummariesAsync(characters,
 		 actingKey: primary?.Object.Key, actingCreationTime: primary?.Object.CreationTime, themes: themes, mediator: mediator);
 		 var role = await claims.ComputeAccountRoleAsync(current.Id!);

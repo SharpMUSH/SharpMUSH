@@ -147,3 +147,163 @@
 .client-strip .client-char--on ::deep .client-char-pic {
     box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
 }
+
+/* Connect all: a quiet round button after the portraits, while any character has not connected. */
+.client-connect-all {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 1px dashed var(--border);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+}
+
+.client-connect-all:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+}
+
+.client-connect-all:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.client-connect-all:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+/* The flyout: the portrait at the head of Play opens the characters as a list, each with its name and state. */
+.client-switcher-btn {
+    position: relative;
+    display: inline-flex;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    border-radius: 50%;
+}
+
+.client-switcher-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.client-switcher-count {
+    position: absolute;
+    top: -4px;
+    right: -6px;
+}
+
+.client-flyout {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 15rem;
+    padding: var(--space-2);
+}
+
+.client-flyout-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.client-flyout-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2);
+    border: 0;
+    border-radius: var(--radius-row);
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.client-flyout-row:hover,
+.client-flyout-row--on {
+    background: var(--surface-2);
+}
+
+.client-flyout-row:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.client-flyout-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+}
+
+.client-flyout-name {
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.client-flyout-state {
+    font-size: var(--text-xs);
+    color: var(--text-dim);
+}
+
+.client-flyout-count {
+    min-width: 1.25rem;
+    padding: 0 var(--space-1);
+    border-radius: 99px;
+    background: var(--surface-3);
+    color: var(--text);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    text-align: center;
+}
+
+.client-flyout-new {
+    position: static;
+}
+
+.client-flyout-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--border-soft);
+}
+
+/* Pinned: the rail's way back to the site's own. */
+.client-unpin {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-row);
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+}
+
+.client-unpin:hover {
+    color: var(--text);
+    background: var(--surface-2);
+}
+
+.client-unpin:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}

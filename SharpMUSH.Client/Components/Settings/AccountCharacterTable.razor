@@ -53,6 +53,11 @@
                     <NativeCharacterCredentialsPanel @key="selected" Character="selected" OnClose="() => _selected = null" />
                 }
 
+                @if (!Loading && Characters.Count > 1)
+                {
+                    <SignInCharacterPicker Characters="Characters" />
+                }
+
                 <div class="acct-create">
                     <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="/characters/new">
                         @Loc["AuthCreateNewCharacter"]

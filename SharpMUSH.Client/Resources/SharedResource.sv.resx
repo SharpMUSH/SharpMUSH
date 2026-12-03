@@ -10519,4 +10519,25 @@
   <data name="NavPlayCommPages" xml:space="preserve">
     <value>{0} skriver: {1}</value>
   </data>
+  <data name="NavClientConnectAll" xml:space="preserve">
+    <value>Anslut alla rollfigurer</value>
+  </data>
+  <data name="AuthSignInCharacter" xml:space="preserve">
+    <value>Rollfigur vid inloggning</value>
+  </data>
+  <data name="AuthSignInFirst" xml:space="preserve">
+    <value>Din första rollfigur</value>
+  </data>
+  <data name="AuthSignInLast" xml:space="preserve">
+    <value>Den du spelade senast</value>
+  </data>
+  <data name="AuthSignInCharacterNote" xml:space="preserve">
+    <value>Vilken rollfigur en ny flik loggar in som. En flik som redan spelar en rollfigur behåller den.</value>
+  </data>
+  <data name="NavClientPin" xml:space="preserve">
+    <value>Behåll i en list</value>
+  </data>
+  <data name="NavClientUnpin" xml:space="preserve">
+    <value>Visa webbplatsens meny</value>
+  </data>
 </root>

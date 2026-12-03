@@ -10519,4 +10519,25 @@
   <data name="NavPlayCommPages" xml:space="preserve">
     <value>{0} escreve: {1}</value>
   </data>
+  <data name="NavClientConnectAll" xml:space="preserve">
+    <value>Conectar todos os personagens</value>
+  </data>
+  <data name="AuthSignInCharacter" xml:space="preserve">
+    <value>Personagem ao entrar</value>
+  </data>
+  <data name="AuthSignInFirst" xml:space="preserve">
+    <value>Seu primeiro personagem</value>
+  </data>
+  <data name="AuthSignInLast" xml:space="preserve">
+    <value>O último que você jogou</value>
+  </data>
+  <data name="AuthSignInCharacterNote" xml:space="preserve">
+    <value>Com qual personagem uma nova aba entra. Uma aba que já joga um personagem o mantém.</value>
+  </data>
+  <data name="NavClientPin" xml:space="preserve">
+    <value>Manter em uma barra</value>
+  </data>
+  <data name="NavClientUnpin" xml:space="preserve">
+    <value>Mostrar o menu do site</value>
+  </data>
 </root>
