@@ -10489,4 +10489,16 @@
   <data name="NavPlayConversationRestore" xml:space="preserve">
     <value>Mută înapoi la Mesaje</value>
   </data>
+  <data name="RolMoveSceneHere" xml:space="preserve">
+    <value>Mută scena acolo unde ești</value>
+  </data>
+  <data name="RolSceneNotMoved" xml:space="preserve">
+    <value>Scena nu a fost mutată.</value>
+  </data>
+  <data name="RolPoseFavourite" xml:space="preserve">
+    <value>Adaugă replica la favorite</value>
+  </data>
+  <data name="RolPoseUnfavourite" xml:space="preserve">
+    <value>Scoate replica din favorite</value>
+  </data>
 </root>

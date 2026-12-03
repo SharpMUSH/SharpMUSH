@@ -9803,4 +9803,16 @@
   <data name="NavPlayConversationRestore" xml:space="preserve">
     <value>Remettre dans Messages</value>
   </data>
+  <data name="RolMoveSceneHere" xml:space="preserve">
+    <value>Déplacer la scène là où vous êtes</value>
+  </data>
+  <data name="RolSceneNotMoved" xml:space="preserve">
+    <value>La scène n’a pas été déplacée.</value>
+  </data>
+  <data name="RolPoseFavourite" xml:space="preserve">
+    <value>Mettre cette pose en favori</value>
+  </data>
+  <data name="RolPoseUnfavourite" xml:space="preserve">
+    <value>Retirer cette pose de vos favoris</value>
+  </data>
 </root>

@@ -10489,4 +10489,16 @@
   <data name="NavPlayConversationRestore" xml:space="preserve">
     <value>Flyt tilbage til Beskeder</value>
   </data>
+  <data name="RolMoveSceneHere" xml:space="preserve">
+    <value>Flyt scenen hen, hvor du er</value>
+  </data>
+  <data name="RolSceneNotMoved" xml:space="preserve">
+    <value>Scenen blev ikke flyttet.</value>
+  </data>
+  <data name="RolPoseFavourite" xml:space="preserve">
+    <value>Gør replikken til en favorit</value>
+  </data>
+  <data name="RolPoseUnfavourite" xml:space="preserve">
+    <value>Fjern replikken fra dine favoritter</value>
+  </data>
 </root>

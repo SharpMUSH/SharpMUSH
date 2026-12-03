@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Components;
+using NSubstitute;
 using Bunit;
 using MarkupString;
 using MarkupString.Ansi;
@@ -378,5 +380,86 @@ public class StoryPoseTests : TrackingBunitContext
 		await cut.Find("button.story-editor-save").ClickAsync();
 		await Assert.That(saved).IsEqualTo(("P1", "waves again"));
 		await Assert.That(cut.Find(".story-row").GetAttribute("data-pose-type")).IsEqualTo("x");
+	}
+
+	private sealed class ToggleHandler(Func<string, string> answer) : HttpMessageHandler
+	{
+		public List<string> Bodies { get; } = [];
+
+		protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+		{
+			var body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken);
+			Bodies.Add(body);
+			return new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+			{
+				Content = new StringContent(answer(body), System.Text.Encoding.UTF8, "application/json")
+			};
+		}
+	}
+
+	private (PoseFavourites Favourites, ToggleHandler Handler) Favourites(bool may = true, bool own = false, string[]? ids = null,
+		Func<string, string>? answer = null)
+	{
+		var handler = new ToggleHandler(answer ?? (body => body.Contains("\"favourite\":true")
+			? """{"ok":true,"message":"","favourite":true}"""
+			: """{"ok":true,"message":"","favourite":false}"""));
+		var factory = NSubstitute.Substitute.For<IHttpClientFactory>();
+		factory.CreateClient("api").Returns(new HttpClient(handler) { BaseAddress = new Uri("https://localhost/") });
+		var service = new SharpMUSH.Client.Services.PoseFavouritesService(factory);
+		return (new PoseFavourites(service, new SharpMUSH.Client.Services.PoseFavouritesService.SceneFavourites(may, own, ids ?? [])), handler);
+	}
+
+	private IRenderedComponent<CascadingValue<PoseFavourites>> RenderWith(PoseFavourites favourites, ScenePoseView pose, bool mine = false) =>
+		Render<CascadingValue<PoseFavourites>>(p => p
+			.Add(x => x.Value, favourites)
+			.Add(x => x.IsFixed, false)
+			.AddChildContent<StoryPose>(story => story.Add(x => x.Pose, pose).Add(x => x.Mine, mine)));
+
+	[Test]
+	public async Task WithFavourites_APoseHasAStar_ThatFavouritesItAndTakesItBack()
+	{
+		var (favourites, handler) = Favourites();
+		var cut = RenderWith(favourites, Pose());
+
+		var star = cut.Find(".story-fav");
+		await Assert.That(star.GetAttribute("aria-pressed")).IsEqualTo("false");
+		await Assert.That(star.GetAttribute("aria-label")).IsEqualTo("Favourite this pose");
+
+		await star.ClickAsync();
+		await Assert.That(favourites.IsFavourite("P1")).IsTrue();
+		await Assert.That(cut.Find(".story-fav").GetAttribute("aria-pressed")).IsEqualTo("true");
+		await Assert.That(handler.Bodies[0]).IsEqualTo("""{"pose":"P1","favourite":true}""");
+
+		await cut.Find(".story-fav").ClickAsync();
+		await Assert.That(favourites.IsFavourite("P1")).IsFalse();
+		await Assert.That(handler.Bodies[1]).IsEqualTo("""{"pose":"P1","favourite":false}""");
+	}
+
+	[Test]
+	public async Task NoStar_WithoutFavourites_ForAViewerWhoMayNot_OnTheirOwnPose_OrADeletedOne()
+	{
+		var none = Render<StoryPose>(p => p.Add(x => x.Pose, Pose()));
+		await Assert.That(none.FindAll(".story-fav")).IsEmpty().Because("a game without the highlights package has no stars");
+
+		await Assert.That(RenderWith(Favourites(may: false).Favourites, Pose()).FindAll(".story-fav")).IsEmpty();
+		await Assert.That(RenderWith(Favourites().Favourites, Pose(), mine: true).FindAll(".story-fav")).IsEmpty()
+			.Because("favourites are for other players' poses here");
+		await Assert.That(RenderWith(Favourites(own: true).Favourites, Pose(), mine: true).FindAll(".story-fav").Count).IsEqualTo(1)
+			.Because("this game lets players favourite their own");
+		await Assert.That(RenderWith(Favourites().Favourites, Pose(deleted: true)).FindAll(".story-fav")).IsEmpty();
+		await Assert.That(RenderWith(Favourites(ids: ["P1"]).Favourites, Pose(deleted: true)).FindAll(".story-fav").Count).IsEqualTo(1)
+			.Because("a star already lit stays, so it can be taken back");
+	}
+
+	[Test]
+	public async Task ARefusedPress_LeavesTheStarAsItWas_AndSaysWhy()
+	{
+		var (favourites, _) = Favourites(answer: _ => """{"ok":false,"errors":{"_global":"Pose P1 was deleted."}}""");
+		var cut = RenderWith(favourites, Pose());
+
+		await cut.Find(".story-fav").ClickAsync();
+
+		await Assert.That(favourites.IsFavourite("P1")).IsFalse();
+		await Assert.That(favourites.Refusal).IsEqualTo("Pose P1 was deleted.");
 	}
 }

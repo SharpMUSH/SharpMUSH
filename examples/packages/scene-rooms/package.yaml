@@ -1,7 +1,7 @@
 format: "1.25"
 package: scene-rooms
 title: "Scene System: room copies"
-version: 1.0.3
+version: 1.1.0
 authors: [SharpMUSH]
 description: "Runs a scene in a temporary copy of the room you stand in: +scene/create/copy and +scene/start/copy make the copy, bind the scene to it and take you there. The copy takes the room's look, never its map data, and is removed when the scene ends."
 license: MIT
@@ -295,12 +295,16 @@ objects:
       INC`ROOMS`OWNED: |-
         @assert not(strmatch(setr(scene_id,firstof(%1,scenefocus(%#))),#-1*))=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOFOCUS),warn); @assert not(strmatch(scene(%q<scene_id>,status),#-1*))=@pemit %#=notice(SCENE,No such scene: %q<scene_id>,warn); @assert u(%!/FUN`OWNS,%#,%q<scene_id>)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOTOWNER),error); @assert isdbref(setr(room_copy,u({{rooms}}/FUN`CURRENT,%q<scene_id>)))=@pemit %#=notice(SCENE,Scene %q<scene_id> is not in a room copy.,warn)
 
-  # A scene that ends takes its copies with it, whichever way it ended: its own verbs, staff, the portal or sceneset().
+  # A scene that ends takes its copies with it, whichever way it ended: its own verbs, staff, the portal or sceneset(),
+  # and so does one that moved to another room.
   - ref: events
     target: "{{$event_handler}}"
     attributes:
       SCENE`STATUS`ROOMS: |-
         @trigger {{rooms}}/TRIG`SCENE=%<scene>,%<status>
+      # A scene that moved out of its copy (+scene/relocate) leaves the copy behind: it goes now, not at the next sweep.
+      SCENE`CHANGE`ROOMS: |-
+        @assert strmatch(%<key>,room); @dolist/inline u({{rooms}}/FUN`ROOMS`OF,%<scene>)={@if not(strmatch(num(scene(%<scene>,room)),num(##)))={@trigger {{rooms}}/TRIG`CLOSE=##,moved}}
 
   # +help scene rooms, a subtopic of +help scene. Bodies are evaluated, so brackets, parentheses and percent signs are
   # escaped.

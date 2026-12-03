@@ -300,6 +300,69 @@ public class HighlightsIntegrationTests
 		}
 	}
 
+	/// <summary>
+	/// A scene's story asks which of its poses the viewer favourited and whether they may favourite at all, and its star
+	/// favourites a pose or takes it back, answering with the pose's state, under the same rules as +scene/fav.
+	/// </summary>
+	[Test]
+	public async Task A_scenes_star_reads_and_toggles_the_viewers_favourites()
+	{
+		var room = await RoomAsync("StarRoom");
+		var writer = await PlayerAsync("StarWriter", room);
+		var reader = await PlayerAsync("StarReader", room);
+		try
+		{
+			var store = await InstallAsync();
+			var scene = await SceneAsync(writer);
+			var first = await PoseAsync(writer, scene);
+			var second = await PoseAsync(writer, scene);
+			var readerObjid = await ObjidAsync(reader);
+			var writerObjid = await ObjidAsync(writer);
+			var dispatcher = WebAppFactoryArg.Services.GetRequiredService<IHttpHandlerCommandDispatcher>();
+
+			async Task<JsonElement> Call(string method, string path, string body, string viewer)
+			{
+				var response = (await dispatcher.DispatchAsync(method, path, body, [],
+					IHttpHandlerCommandDispatcher.UnknownAddress, DBRef.Parse(viewer))).Expect<HttpHandlerResult>();
+				await Assert.That(response.Status).IsEqualTo(200).Because(response.Body);
+				await WebAppFactoryArg.QueueBarrierAsync();
+				return JsonDocument.Parse(response.Body).RootElement.Clone();
+			}
+
+			Task<JsonElement> Scene(string viewer) => Call("GET", $"/highlights/scene?scene={scene}", "", viewer);
+			Task<JsonElement> Toggle(string pose, bool favourite, string viewer) =>
+				Call("POST", "/highlights/toggle", JsonSerializer.Serialize(new { pose, favourite }), viewer);
+			static string[] Ids(JsonElement state) =>
+				state.GetProperty("favourites").EnumerateArray().Select(id => id.GetString()!).ToArray();
+
+			var fresh = await Scene(readerObjid);
+			await Assert.That(fresh.GetProperty("may").GetBoolean()).IsTrue();
+			await Assert.That(fresh.GetProperty("own").GetBoolean()).IsFalse();
+			await Assert.That(Ids(fresh)).IsEmpty();
+
+			var added = await Toggle(second, true, readerObjid);
+			await Assert.That(added.GetProperty("ok").GetBoolean()).IsTrue().Because(added.ToString());
+			await Assert.That(added.GetProperty("favourite").GetBoolean()).IsTrue();
+			await Assert.That(await Eval($"get({store}/POSE`{second}`BY)")).IsEqualTo(readerObjid);
+			await Assert.That(Ids(await Scene(readerObjid))).IsEquivalentTo(new[] { second });
+			await Assert.That(await As(reader, "+scene/highlights")).Contains("Highlights")
+				.Because("the star writes the same store +scene/fav does");
+
+			var own = await Toggle(first, true, writerObjid);
+			await Assert.That(own.GetProperty("ok").GetBoolean()).IsFalse();
+			await Assert.That(own.GetProperty("errors").GetProperty("_global").GetString()).IsEqualTo($"Pose {first} is your own. Favourites are for other players' poses.");
+
+			var removed = await Toggle(second, false, readerObjid);
+			await Assert.That(removed.GetProperty("ok").GetBoolean()).IsTrue();
+			await Assert.That(removed.GetProperty("favourite").GetBoolean()).IsFalse();
+			await Assert.That(Ids(await Scene(readerObjid))).IsEmpty();
+		}
+		finally
+		{
+			await UninstallAsync();
+		}
+	}
+
 	[Test]
 	public async Task Help_and_config_describe_the_highlights()
 	{

@@ -6,6 +6,7 @@
 @inject IAccountAuthState AccountAuth
 @inject GameCommandService Commands
 @inject PoseTypeService PoseTypes
+@inject PoseFavouritesService FavouritesService
 @inject SceneDetailService SceneDetails
 @inject NavigationManager Navigation
 @implements IDisposable
@@ -104,6 +105,14 @@
                             <MudTooltip Text="@Loc["RolStartSceneInCopy"]">
                                 <CapsuleButton Class="scene-detail-resume-copy" Icon="@Icons.Material.Outlined.ContentCopy" AriaLabel="@Loc["RolStartSceneInCopy"]"
                                                Disabled="@_busy" OnClick="StartInCopyAsync" />
+                            </MudTooltip>
+                        }
+                        @* +scene/relocate: a paused scene moves to the room the character stands in, log and cast and all. *@
+                        if (scene.IsPaused && _mayRelocate)
+                        {
+                            <MudTooltip Text="@Loc["RolMoveSceneHere"]">
+                                <CapsuleButton Class="scene-detail-relocate" Icon="@Icons.Material.Outlined.MoveDown" AriaLabel="@Loc["RolMoveSceneHere"]"
+                                               Disabled="@_busy" OnClick="RelocateAsync" />
                             </MudTooltip>
                         }
                     }
@@ -299,8 +308,13 @@
                     @* The log reads as the live view does (StoryPose): each pose as its type draws it, the other
                        participants' names as mentions, and the types the reader hides folded into one line a run. *@
                     var viewer = AccountAuth.ActiveCharacter?.Name;
+                    @if (_favourites?.Refusal is { } refusal)
+                    {
+                        <MudAlert Severity="Severity.Warning" Dense="true" Class="story-fav-refused">@refusal</MudAlert>
+                    }
                     <KitCard>
                         <div class="scene-detail-log">
+                            <CascadingValue Value="_favourites" IsFixed="false">
                             @foreach (var entry in StoryFolds.Fold(visible, PoseTypes.For, key => PoseTypes.IsHidden(key, StoryContext.Reading), _revealed))
                             {
                                 switch (entry)
@@ -314,6 +328,7 @@
                                         break;
                                 }
                             }
+                            </CascadingValue>
                         </div>
                     </KitCard>
                 }
@@ -490,9 +505,22 @@
     {
         PoseTypes.Changed -= OnPoseTypesChanged;
         _reload.Dispose();
+        if (_favourites is not null) _favourites.Changed -= OnFavouritesChanged;
         _stream?.Cancel();
         _stream?.Dispose();
     }
+
+    /// <summary>The reader's favourites in this scene, when the game has the highlights package; else no stars.</summary>
+    private PoseFavourites? _favourites;
+
+    private void ShowFavourites(ApiResult<PoseFavouritesService.SceneFavourites> answer)
+    {
+        if (_favourites is not null) _favourites.Changed -= OnFavouritesChanged;
+        _favourites = answer is PoseFavouritesService.SceneFavourites state ? new PoseFavourites(FavouritesService, state) : null;
+        if (_favourites is not null) _favourites.Changed += OnFavouritesChanged;
+    }
+
+    private void OnFavouritesChanged() => _ = InvokeAsync(StateHasChanged);
 
     /// <summary>Cancels the previous load's pose stream when the scene is read again or the page goes away.</summary>
     private CancellationTokenSource? _stream;
@@ -520,6 +548,7 @@
         _mayManage = false;
         _mayClose = false;
         _mayCopy = false;
+        _mayRelocate = false;
 
         // The detail catalogue goes out beside the scene, read again so staff changes show: the header names its details with it.
         var details = SceneDetails.LoadAsync(refresh: true);
@@ -530,16 +559,22 @@
         var controlAll = acting ? Commands.HoldsPermissionAsync("control.all") : Task.FromResult<bool?>(false);
         var close = acting ? Commands.HoldsPermissionAsync("scene.close") : Task.FromResult<bool?>(false);
         var copy = acting ? Commands.TakesCommandAsync("+scene/start/copy", "CMD`ROOMS`START") : Task.FromResult<bool?>(false);
+        var relocate = acting ? Commands.TakesCommandAsync("+scene/relocate", "CMD`RELOCATE") : Task.FromResult<bool?>(false);
+        var favourites = FavouritesService.LoadAsync(Id);
         var found = await SceneService.GetSceneAsync(Id);
         var invitations = SceneService.GetInvitationsAsync(Id);
         await details;
         var mayManage = await manage == true || await controlAll == true;
         var mayClose = await close == true;
         var mayCopy = await copy == true;
+        var mayRelocate = await relocate == true;
         if (!_reload.IsCurrent(ticket)) return;
         _mayManage = mayManage;
         _mayClose = mayClose;
         _mayCopy = mayCopy;
+        _mayRelocate = mayRelocate;
+        ShowFavourites(await favourites);
+        if (!_reload.IsCurrent(ticket)) return;
         var invited = await invitations;
         if (!_reload.IsCurrent(ticket)) return;
         switch (found)
@@ -631,6 +666,9 @@
     /// <summary>The game has scene-rooms' +scene/start/copy, which starts a scene in a copy of the character's room.</summary>
     private bool _mayCopy;
 
+    /// <summary>The game has the scene package's +scene/relocate, which moves a paused scene to the character's room.</summary>
+    private bool _mayRelocate;
+
     private enum Confirming { None, Finish, Cancel }
 
     /// <summary>Which ending is waiting for the reader to confirm it: neither can be taken back.</summary>
@@ -685,18 +723,25 @@
 
     private Task StartInCopyAsync() => RunLifecycleAsync(id => $"+scene/start/copy {id}", "active", Loc["RolSceneNotStarted"]);
 
+    /// <summary>
+    /// Moves the paused scene to the room the character stands in. It stays paused, so the status says nothing: whether
+    /// the scene is now in the character's room does.
+    /// </summary>
+    private Task RelocateAsync() => RunLifecycleAsync(id => $"+scene/relocate {id}", "1", Loc["RolSceneNotMoved"],
+        check: id => $"strmatch(num(scene({id},room)),num(loc(me)))");
+
     private Task FinishAsync() => RunLifecycleAsync(id => $"+scene/finish {id}", "finished", Loc["RolSceneNotFinished"], ActingCloser);
 
     private Task CancelAsync() => RunLifecycleAsync(id => $"+scene/cancel {id}", "cancelled", Loc["RolSceneNotCancelled"]);
 
     /// <summary>
     /// Runs a +scene lifecycle verb as whoever runs the scene (<paramref name="actor"/>, by default
-    /// <see cref="ActingRunner"/>) and asks the scene's status in the same queue entry: the verb refuses in its
-    /// output, so only the status says whether it took. The scene id is the server's, never the address's, so
+    /// <see cref="ActingRunner"/>) and asks the scene's status in the same queue entry, or <paramref name="check"/> where
+    /// the status would not change: the verb refuses in its output, so only the answer says whether it took. The scene id is the server's, never the address's, so
     /// nothing typed into the URL reaches the command line.
     /// </summary>
     private async Task RunLifecycleAsync(Func<string, string> command, string expected, string fallback,
-        Func<SceneSummary, string?>? actor = null)
+        Func<SceneSummary, string?>? actor = null, Func<string, string>? check = null)
     {
         if (_scene is not { } scene || (actor ?? ActingRunner)(scene) is not { } character) return;
 
@@ -704,7 +749,7 @@
         _actionError = null;
         try
         {
-            _actionError = await Commands.RunAsync(command(scene.Id), $"scene({scene.Id},status)", character) switch
+            _actionError = await Commands.RunAsync(command(scene.Id), check?.Invoke(scene.Id) ?? $"scene({scene.Id},status)", character) switch
             {
                 PortalCommandResponse { Result: { } status } when status == expected => null,
                 PortalCommandResponse refused => refused.Output.Count > 0 ? string.Join(" ", refused.Output) : fallback,

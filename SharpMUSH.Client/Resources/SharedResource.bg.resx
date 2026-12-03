@@ -10489,4 +10489,16 @@
   <data name="NavPlayConversationRestore" xml:space="preserve">
     <value>Върни в Съобщения</value>
   </data>
+  <data name="RolMoveSceneHere" xml:space="preserve">
+    <value>Премести сцената там, където си</value>
+  </data>
+  <data name="RolSceneNotMoved" xml:space="preserve">
+    <value>Сцената не беше преместена.</value>
+  </data>
+  <data name="RolPoseFavourite" xml:space="preserve">
+    <value>Добави репликата в любими</value>
+  </data>
+  <data name="RolPoseUnfavourite" xml:space="preserve">
+    <value>Махни репликата от любими</value>
+  </data>
 </root>

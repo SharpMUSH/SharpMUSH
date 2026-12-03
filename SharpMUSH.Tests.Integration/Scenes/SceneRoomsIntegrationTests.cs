@@ -242,6 +242,54 @@ public class SceneRoomsIntegrationTests
 		}
 	}
 
+	/// <summary>
+	/// A scene relocated out of its copy leaves it at once: the copy goes, whoever stayed in it goes back to the room it
+	/// was copied from, and the scene is no longer in a copy. A copy takes no scene relocated into it.
+	/// </summary>
+	[Test]
+	public async Task Relocating_out_of_a_copy_removes_the_copy_and_a_copy_takes_no_other_scene()
+	{
+		await LoggerAsync();
+		await InstallAsync("scene-rooms");
+		try
+		{
+			var source = await RoomAsync("MoveSource");
+			var hall = await RoomAsync("MoveHall");
+			var runner = await PlayerAsync("MoveRunner", source);
+			var friend = await PlayerAsync("MoveFriend", source);
+			await As(runner, $"+scene/create/copy {TestIsolationHelpers.GenerateUniqueName("MoveScene")}");
+			var scene = await Eval($"scenefocus(#{runner.DbRef.Number})");
+			var copy = await WhereIs(runner);
+			await God($"@tel #{friend.DbRef.Number}={copy}");
+			await Assert.That(await Eval($"scene({scene},istemp)")).IsEqualTo("1");
+
+			await As(runner, $"+scene/pause {scene}");
+			await Assert.That(await As(runner, $"+scene/relocate {scene}")).Contains($"Scene {scene} is already here.");
+
+			// Another scene can't move into this one's copy.
+			var other = await PlayerAsync("MoveOther", source);
+			await As(other, $"+scene/create {TestIsolationHelpers.GenerateUniqueName("OtherScene")}");
+			var otherScene = await Eval($"scenefocus(#{other.DbRef.Number})");
+			await As(other, $"+scene/pause {otherScene}");
+			await God($"@tel #{other.DbRef.Number}={copy}");
+			await Assert.That(await As(other, $"+scene/relocate {otherScene}")).Contains("This room is a copy made for a scene.");
+			await Assert.That(await Eval($"num(scene({otherScene},room))")).IsEqualTo($"#{source.Number}");
+			await God($"@tel #{other.DbRef.Number}=#{source.Number}");
+
+			await God($"@tel #{runner.DbRef.Number}=#{hall.Number}");
+			await Assert.That(await As(runner, $"+scene/relocate {scene}")).Contains($"Scene {scene} moved here.");
+
+			await Assert.That(await Eval($"num(scene({scene},room))")).IsEqualTo($"#{hall.Number}");
+			await Assert.That(await Eval($"scene({scene},istemp)")).IsEqualTo("0");
+			await Assert.That(await Eval($"isdbref({copy})")).IsEqualTo("0").Because("the copy goes when its scene moves out");
+			await Assert.That(await WhereIs(friend)).IsEqualTo($"#{source.Number}");
+		}
+		finally
+		{
+			await WebAppFactoryArg.Services.UninstallWithBridgesAsync("scene-rooms");
+		}
+	}
+
 	[Test]
 	public async Task A_paused_scene_loses_its_copy_after_the_keep_window_and_start_copy_makes_another()
 	{
