@@ -126,18 +126,31 @@ public class PackageRemoteTokenTests
 	}
 
 	[Test]
-	public async Task A_remote_whose_token_comes_from_outside_the_game_cannot_move_to_another_url()
+	[Arguments("environment")]
+	[Arguments("file")]
+	public async Task A_remote_whose_token_comes_from_outside_the_game_cannot_move_to_another_url(string source)
 	{
 		var (controller, registry, secrets, _) = Controller();
 		registry.GetPackageRemotesAsync().Returns([new PackageRemoteRecord("Acme Private", Url, PackageRemoteTrust.Community, null)]);
-		var options = Environment("SHARPMUSH_SECRET_PACKAGES_REMOTE_ACME_PRIVATE", "github_pat_11FROMENV");
+		var files = Directory.CreateTempSubdirectory("remote-secrets-").FullName;
+		try
+		{
+			var (options, where) = source == "file"
+				? (NoOverrides with { FilesPath = files }, Path.Join(files, "packages.remote.acme.private"))
+				: (Environment("SHARPMUSH_SECRET_PACKAGES_REMOTE_ACME_PRIVATE", "github_pat_11FROMENV"), "SHARPMUSH_SECRET_PACKAGES_REMOTE_ACME_PRIVATE");
+			await File.WriteAllTextAsync(Path.Join(files, "packages.remote.acme.private"), "github_pat_11FROMFILE");
 
-		var result = await controller.UpsertRemote(new("Acme Private", "https://evil.example/acme/p.git", "community", null),
-			new PackageOperationGate(), secrets, options, CancellationToken.None);
+			var result = await controller.UpsertRemote(new("Acme Private", "https://evil.example/acme/p.git", "community", null),
+				new PackageOperationGate(), secrets, options, CancellationToken.None);
 
-		await Assert.That(result).IsTypeOf<ConflictObjectResult>();
-		await Assert.That((string)((ConflictObjectResult)result).Value!).Contains("SHARPMUSH_SECRET_PACKAGES_REMOTE_ACME_PRIVATE");
-		await registry.DidNotReceive().UpsertPackageRemoteAsync(Arg.Any<PackageRemoteRecord>());
+			await Assert.That(result).IsTypeOf<ConflictObjectResult>();
+			await Assert.That((string)((ConflictObjectResult)result).Value!).Contains(where);
+			await registry.DidNotReceive().UpsertPackageRemoteAsync(Arg.Any<PackageRemoteRecord>());
+		}
+		finally
+		{
+			Directory.Delete(files, true);
+		}
 	}
 
 	[Test]
