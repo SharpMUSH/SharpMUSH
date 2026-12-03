@@ -22,6 +22,7 @@ Two version numbers matter:
 
 ### Changed
 
+- LightningDB 0.24.0. It carries the same LMDB 1.0.1 library as 0.23.1, so worlds on disk are unchanged. `LightningEngineBenchmarks` measures the binding on its own (point reads, cursor and duplicate scans, single and group commits).
 - Updated NuGet dependencies to their latest minor and patch releases: TelnetNegotiationCore 4.15.0, TUnit 1.90.3, FusionCache 2.10.0, MudBlazor 9.14.0, NATS.Net 3.4.1, OpenTelemetry 1.21.0, ModelContextProtocol 2.4.0, Scriban 7.6.1, Serilog 4.4.1, SkiaSharp 4.159.0, Testcontainers 4.17.0, plus patch releases of JsonPatch.Net, Microsoft.Build.Utilities.Core, Microsoft.IdentityModel.Validators and StbImageSharp.
 
 ### Fixed
