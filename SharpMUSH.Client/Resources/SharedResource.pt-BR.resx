@@ -10519,4 +10519,13 @@
   <data name="NavPlayCommPages" xml:space="preserve">
     <value>{0} escreve: {1}</value>
   </data>
+  <data name="NavClientConnectAll" xml:space="preserve">
+    <value>Conectar todos os personagens</value>
+  </data>
+  <data name="AuthSignInStar" xml:space="preserve">
+    <value>Entrar como {0}</value>
+  </data>
+  <data name="AuthSignInStarNote" xml:space="preserve">
+    <value>Uma nova aba entra com o personagem marcado com estrela; sem estrela, com o seu primeiro. Uma aba que já joga um personagem o mantém.</value>
+  </data>
 </root>

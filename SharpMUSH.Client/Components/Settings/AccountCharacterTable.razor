@@ -1,6 +1,11 @@
+@using System.Text.Json
+@using SharpMUSH.Library.Models.Packages
 @inject IStringLocalizer<SharedResource> Loc
+@inject PreferencesService PreferencesApi
 
-@* The anchor the Settings sidebar's Characters row lands on. *@
+@* The anchor the Settings sidebar's Characters row lands on. With more than one character, a star beside each picks
+   the one a new tab signs in as (portal.signin): starring one moves the star to it, and taking it off leaves none,
+   when the account signs in as its first. A tab already playing a character keeps it. *@
 <div id="characters" class="acct-anchor">
     <KitCard Title="@Loc["Characters"]" Sub="@Loc["NavSettingsCharactersDescription"]">
         <Controls>
@@ -27,7 +32,20 @@
                                 <MudTh>@Loc["AuthColumnActions"]</MudTh>
                             </HeaderContent>
                             <RowTemplate>
-                                <MudTd data-label="@Loc["AuthColumnName"]">@context.Name</MudTd>
+                                <MudTd data-label="@Loc["AuthColumnName"]">
+                                    <span class="acct-character">
+                                        @if (Characters.Count > 1)
+                                        {
+                                            var starred = _starred == context.Objid;
+                                            <button type="button" class="acct-star @(starred ? "acct-star--on" : null)" disabled="@(_starred is null)"
+                                                    aria-pressed="@(starred ? "true" : "false")" aria-label="@Loc["AuthSignInStar", context.Name]"
+                                                    title="@Loc["AuthSignInStar", context.Name]" @onclick="() => StarAsync(starred ? string.Empty : context.Objid)">
+                                                <MudIcon Icon="@(starred ? Icons.Material.Filled.Star : Icons.Material.Outlined.StarBorder)" Size="Size.Small" />
+                                            </button>
+                                        }
+                                        @context.Name
+                                    </span>
+                                </MudTd>
                                 <MudTd data-label="@Loc["AuthColumnActions"]">
                                     <MudIconButton Icon="@Icons.Material.Outlined.Palette" Size="Size.Small"
                                                    Href="@($"/settings/theme#theme-{context.DbrefNumber}")"
@@ -53,6 +71,11 @@
                     <NativeCharacterCredentialsPanel @key="selected" Character="selected" OnClose="() => _selected = null" />
                 }
 
+                @if (!Loading && Characters.Count > 1)
+                {
+                    <p class="acct-star-note" role="@(_starError is null ? null : "alert")">@(_starError ?? Loc["AuthSignInStarNote"])</p>
+                }
+
                 <div class="acct-create">
                     <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="/characters/new">
                         @Loc["AuthCreateNewCharacter"]
@@ -67,7 +90,36 @@
 </div>
 
 @code {
+    private static readonly string SignInGroup = Preferences.GroupId("portal", SignInPreferences.GroupName);
+
     private AccountAuthService.CharacterSummary? _selected;
+
+    /// <summary>The starred character's objid as the account holds it, empty for none; null until read.</summary>
+    private string? _starred;
+    private string? _starError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _starred = await PreferencesApi.GroupAsync(SignInGroup) is PreferenceGroupResponse group
+            && group.Values?.GetValueOrDefault(SignInPreferences.Character) is { ValueKind: JsonValueKind.String } stored
+            ? stored.GetString() ?? string.Empty
+            : string.Empty;
+    }
+
+    /// <summary>Stars the character with <paramref name="objid"/>, or none for empty; a refused save puts the star back.</summary>
+    private async Task StarAsync(string objid)
+    {
+        var before = _starred;
+        _starred = objid;
+        _starError = null;
+        if (await PreferencesApi.SetAsync(SignInGroup,
+                new Dictionary<string, JsonElement> { [SignInPreferences.Character] = JsonSerializer.SerializeToElement(objid) })
+            is ApiFailure)
+        {
+            _starred = before;
+            _starError = Loc["ResSaveFailedShort"];
+        }
+    }
 
     protected override void OnParametersSet()
     {

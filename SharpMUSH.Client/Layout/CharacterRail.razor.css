@@ -147,3 +147,33 @@
 .client-strip .client-char--on ::deep .client-char-pic {
     box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
 }
+
+/* Connect all: a quiet round button after the portraits, while any character has not connected. */
+.client-connect-all {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 1px dashed var(--border);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+}
+
+.client-connect-all:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+}
+
+.client-connect-all:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.client-connect-all:disabled {
+    opacity: 0.5;
+    cursor: default;
+}

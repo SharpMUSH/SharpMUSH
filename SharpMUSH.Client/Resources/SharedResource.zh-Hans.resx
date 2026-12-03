@@ -10519,4 +10519,13 @@
   <data name="NavPlayCommPages" xml:space="preserve">
     <value>{0}私信：{1}</value>
   </data>
+  <data name="NavClientConnectAll" xml:space="preserve">
+    <value>连接所有角色</value>
+  </data>
+  <data name="AuthSignInStar" xml:space="preserve">
+    <value>以 {0} 登录</value>
+  </data>
+  <data name="AuthSignInStarNote" xml:space="preserve">
+    <value>新标签页以加星标的角色登录；没有星标时以你的第一个角色登录。已在扮演角色的标签页保持不变。</value>
+  </data>
 </root>

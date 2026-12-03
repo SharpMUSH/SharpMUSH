@@ -15360,4 +15360,13 @@
   <data name="PrefPlayCommClassicNote" xml:space="preserve">
     <value>Shows a channel or a conversation the way the terminal does: one line each, with the name in it (Name says, "hello"; Name waves.), no portraits or headings. Off shows it as a chat.</value>
   </data>
+  <data name="NavClientConnectAll" xml:space="preserve">
+    <value>Connect all characters</value>
+  </data>
+  <data name="AuthSignInStar" xml:space="preserve">
+    <value>Sign in as {0}</value>
+  </data>
+  <data name="AuthSignInStarNote" xml:space="preserve">
+    <value>The starred character is the one a new tab signs in as; with none starred, your first. A tab already playing a character keeps it.</value>
+  </data>
 </root>

@@ -10519,4 +10519,13 @@
   <data name="NavPlayCommPages" xml:space="preserve">
     <value>{0} пишет: {1}</value>
   </data>
+  <data name="NavClientConnectAll" xml:space="preserve">
+    <value>Подключить всех персонажей</value>
+  </data>
+  <data name="AuthSignInStar" xml:space="preserve">
+    <value>Входить как {0}</value>
+  </data>
+  <data name="AuthSignInStarNote" xml:space="preserve">
+    <value>Новая вкладка входит персонажем со звёздочкой, без звёздочки — первым. Вкладка, где уже играет персонаж, его сохраняет.</value>
+  </data>
 </root>

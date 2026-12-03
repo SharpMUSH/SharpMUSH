@@ -9,6 +9,7 @@ using NSubstitute;
 using SharpMUSH.Client.Layout;
 using SharpMUSH.Client.Resources;
 using SharpMUSH.Client.Services;
+using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Tests.BUnit.Components;
 using SharpMUSH.Tests.BUnit.Resources;
@@ -180,5 +181,18 @@ public class CharacterRailTests : TrackingBunitContext
 			.ToList();
 		await Assert.That(named.Count).IsEqualTo(2);
 		await Assert.That(named.All(text => text!.Contains("Cole"))).IsTrue();
+	}
+
+	/// <summary>A character that has not connected can be connected with the rest at once.</summary>
+	[Test]
+	public async Task Connect_all_shows_while_a_character_has_not_connected()
+	{
+		var registry = await SignedInAsync();
+		registry.Open();
+
+		var cut = Render<CharacterRail>(p => p.Add(r => r.Strip, true));
+
+		await Assert.That(cut.FindAll(".client-connect-all").Count).IsEqualTo(1).Because("Cole has no session in this tab");
+		await Assert.That(cut.Find(".client-connect-all").GetAttribute("aria-label")).IsEqualTo("NavClientConnectAll");
 	}
 }

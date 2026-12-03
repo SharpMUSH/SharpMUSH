@@ -78,7 +78,7 @@ else
         if (!Sessions.KeepsSessions) return;
         // Until the acting character is known (a reload reads it after the first render) there is nothing to hold.
         Themes.HoldPage();
-        await Characters.ConnectAllAsync();
+        await Characters.RestoreAsync();
     }
 
     private void OnFocusChanged() => InvokeAsync(() =>

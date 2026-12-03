@@ -10,8 +10,10 @@
 
 @* The client's rail: the account's characters, the one in front ringed in the accent, each with a status dot and,
    while another is in front, its unread count (or a dot for new lines), the way a chat app lists its servers. A
-   click brings one to the front, connecting it first when it is not. On a desktop it stands where the site rail
-   stands (the logo still goes home); on a phone (Strip) it is a row at the top of Play's menu. *@
+   click brings one to the front, connecting it first when it is not. Only the one in front connects by itself, and
+   the ones this tab had connected before a reload (ClientCharacters); Connect all, while any has not, connects the
+   rest. On a desktop it stands where the site rail stands, the client's only navigation (the logo still goes
+   home); on a phone (Strip) it is a row at the top of Play's menu. *@
 @if (Strip)
 {
     <div class="client-strip" role="group" aria-label="@Loc["NavClientCharacters"]">
@@ -21,6 +23,7 @@
             {
                 @Item(entry)
             }
+            @ConnectAll
         </div>
     </div>
 }
@@ -35,6 +38,10 @@ else
             @foreach (var entry in Entries())
             {
                 <li @key="entry.Key">@Item(entry)</li>
+            }
+            @if (ClientCharacters.HasUnconnected)
+            {
+                <li>@ConnectAll</li>
             }
         </ul>
         <AccountButton Compact="true" />
@@ -107,6 +114,33 @@ else
             }
         </button>
     };
+
+    /// <summary>Connects every character on the rail that has not connected, while any has not.</summary>
+    private RenderFragment ConnectAll => __builder =>
+    {
+        if (ClientCharacters.HasUnconnected)
+        {
+            <button type="button" class="client-connect-all" aria-label="@Loc["NavClientConnectAll"]" title="@Loc["NavClientConnectAll"]"
+                    disabled="@_connectingAll" @onclick="ConnectAllAsync">
+                <MudIcon Icon="@Icons.Material.Outlined.GroupAdd" Size="Size.Small" />
+            </button>
+        }
+    };
+
+    private bool _connectingAll;
+
+    private async Task ConnectAllAsync()
+    {
+        _connectingAll = true;
+        try
+        {
+            await ClientCharacters.ConnectAllAsync();
+        }
+        finally
+        {
+            _connectingAll = false;
+        }
+    }
 
     private string Label(string name, bool connected, int unread, bool unseen)
     {

@@ -10519,4 +10519,13 @@
   <data name="NavPlayCommPages" xml:space="preserve">
     <value>{0} scrie: {1}</value>
   </data>
+  <data name="NavClientConnectAll" xml:space="preserve">
+    <value>Conectează toate personajele</value>
+  </data>
+  <data name="AuthSignInStar" xml:space="preserve">
+    <value>Conectează-te ca {0}</value>
+  </data>
+  <data name="AuthSignInStarNote" xml:space="preserve">
+    <value>O filă nouă se conectează cu personajul marcat cu stea; fără stea, cu primul tău personaj. O filă care joacă deja un personaj îl păstrează.</value>
+  </data>
 </root>

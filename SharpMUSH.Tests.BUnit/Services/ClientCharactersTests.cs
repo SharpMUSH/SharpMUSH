@@ -48,8 +48,8 @@ internal sealed class ClientApiHandler(IReadOnlyList<CharacterSummary> character
 }
 
 /// <summary>
-/// <see cref="ClientCharacters"/>: on <c>/client</c> every character of the account connects without the player
-/// adding it, the one the tab acts as through Play and the others in the background.
+/// <see cref="ClientCharacters"/>: on <c>/client</c> the character the tab acts as connects through Play, the others
+/// when the player connects them all or this tab had them connected before a reload.
 /// </summary>
 public class ClientCharactersTests : TrackingBunitContext
 {
@@ -81,7 +81,7 @@ public class ClientCharactersTests : TrackingBunitContext
 			return Session(terminal);
 		});
 		var service = new ClientCharacters(sessions, auth, Services.GetRequiredService<NavigationManager>(),
-			NullLogger<ClientCharacters>.Instance);
+			JSInterop.JSRuntime, NullLogger<ClientCharacters>.Instance);
 		return new Rig(service, sessions, opened, auth, api);
 	}
 
@@ -97,7 +97,62 @@ public class ClientCharactersTests : TrackingBunitContext
 		new(new PlayTerminalServiceHost(() => terminal), Substitute.For<ICommFeed>(), Substitute.For<IChannelWho>());
 
 	[Test]
-	public async Task Every_character_but_the_one_in_front_connects_in_the_background()
+	public async Task Opening_the_client_connects_only_the_one_in_front()
+	{
+		var rig = await BuildAsync(Ash, Brin, Cole);
+
+		await rig.Characters.RestoreAsync();
+
+		await Assert.That(rig.Sessions.Sessions.Count).IsEqualTo(1);
+		await Assert.That(rig.Characters.HasUnconnected).IsTrue();
+	}
+
+	/// <summary>A reload connects the characters the tab had connected, and leaves out the one the player had logged out.</summary>
+	[Test]
+	public async Task A_reload_connects_again_the_characters_this_tab_had_connected()
+	{
+		JSInterop.Setup<string?>("sessionStorage.getItem", ClientCharacters.RememberedKey)
+			.SetResult("""{"account":"headwiz","characters":["#5:1","#7:1"]}""");
+		var rig = await BuildAsync(Ash, Brin, Cole);
+
+		await rig.Characters.RestoreAsync();
+
+		await Assert.That(rig.Opened.Count).IsEqualTo(1);
+		await rig.Opened[0].Received(1).ConnectWithOttAsync(Arg.Any<string>(), "minted-ott", new TerminalIdentity("headwiz", "#7:1"));
+	}
+
+	[Test]
+	public async Task Another_accounts_remembered_characters_are_not_connected()
+	{
+		JSInterop.Setup<string?>("sessionStorage.getItem", ClientCharacters.RememberedKey)
+			.SetResult("""{"account":"otherwiz","characters":["#6:1","#7:1"]}""");
+		var rig = await BuildAsync(Ash, Brin, Cole);
+
+		await rig.Characters.RestoreAsync();
+
+		await Assert.That(rig.Sessions.Sessions.Count).IsEqualTo(1);
+	}
+
+	/// <summary>On the client the tab notes who is connected, so a reload knows whom to connect again.</summary>
+	[Test]
+	public async Task The_tab_notes_the_connected_characters_on_the_client()
+	{
+		var rig = await BuildAsync(Ash, Brin, Cole);
+		rig.Sessions.KeepsSessions = true;
+
+		await rig.Characters.ConnectAllAsync();
+		rig.Opened[0].IsConnected.Returns(true);
+		rig.Opened[0].Identity.Returns(new TerminalIdentity("headwiz", "#6:1"));
+		rig.Opened[0].ConnectionStateChanged += Raise.Event<Action<bool>>(true);
+
+		var writes = JSInterop.Invocations.Where(call => call.Identifier == "sessionStorage.setItem"
+			&& (string?)call.Arguments[0] == ClientCharacters.RememberedKey).ToList();
+		await Assert.That(writes).IsNotEmpty();
+		await Assert.That((string?)writes[^1].Arguments[1]).Contains("\"account\":\"headwiz\"").And.Contains("#6:1");
+	}
+
+	[Test]
+	public async Task Connect_all_connects_every_character_but_the_one_in_front()
 	{
 		var rig = await BuildAsync(Ash, Brin, Cole);
 
@@ -110,13 +165,15 @@ public class ClientCharactersTests : TrackingBunitContext
 	}
 
 	[Test]
-	public async Task A_second_call_in_the_same_page_load_connects_no_one_again()
+	public async Task A_second_restore_in_the_same_page_load_connects_no_one_again()
 	{
+		JSInterop.Setup<string?>("sessionStorage.getItem", ClientCharacters.RememberedKey)
+			.SetResult("""{"account":"headwiz","characters":["#6:1","#7:1"]}""");
 		var rig = await BuildAsync(Ash, Brin, Cole);
-		await rig.Characters.ConnectAllAsync();
+		await rig.Characters.RestoreAsync();
 		await rig.Sessions.CloseAsync(rig.Sessions.Sessions[2]);
 
-		await rig.Characters.ConnectAllAsync();
+		await rig.Characters.RestoreAsync();
 
 		await Assert.That(rig.Sessions.Sessions.Count).IsEqualTo(2).Because("a character logged out stays out until picked again");
 	}
@@ -127,6 +184,7 @@ public class ClientCharactersTests : TrackingBunitContext
 		var rig = await BuildAsync(Ash with { IsActing = false }, Brin, Cole);
 
 		await rig.Characters.ConnectAllAsync();
+		await rig.Characters.RestoreAsync();
 
 		await Assert.That(rig.Sessions.Sessions.Count).IsEqualTo(1);
 	}

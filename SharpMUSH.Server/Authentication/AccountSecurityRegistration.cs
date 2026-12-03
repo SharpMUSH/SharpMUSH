@@ -24,6 +24,7 @@ public static class AccountSecurityRegistration
 		services.AddSingleton<AccountSecurityService>();
 		services.AddSingleton<AccountSecurityCeremonyStore>();
 		services.AddSingleton<IAccountCredentialRevocation>(sp => sp.GetRequiredService<AccountSecurityCeremonyStore>());
+		services.AddSingleton<SignInCharacter>();
 		services.AddSingleton<AccountLoginCompletion>();
 		services.AddSingleton<ExternalLoginJourney>();
 		services.AddSingleton<IExternalAuthenticationCompletion>(sp => sp.GetRequiredService<ExternalLoginJourney>());
