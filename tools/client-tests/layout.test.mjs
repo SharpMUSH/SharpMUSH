@@ -828,3 +828,107 @@ test('an open pop-out stays while its button shows, and closes once the rail scr
     assert.equal(handlers.has('scroll'), false);
     layout.closeOnRailScroll({ closest: () => null }, 'x', ref).dispose();
 });
+
+// PopoverMenu's Escape (layout.js, _popoverEscape): taken on the window before anything else, so it closes the
+// menu on top wherever focus is, and nothing under it.
+function bootPopovers() {
+    const windowListeners = [];
+    const context = vm.createContext({
+        window: {
+            matchMedia: () => ({ matches: false }),
+            addEventListener: (name, handler, capture) => windowListeners.push({ name, handler, capture }),
+            removeEventListener: (name, handler) => {
+                const at = windowListeners.findIndex(entry => entry.name === name && entry.handler === handler);
+                if (at >= 0) windowListeners.splice(at, 1);
+            }
+        },
+        document: { addEventListener: () => { }, activeElement: null },
+        HTMLElement: class {}
+    });
+    vm.runInContext(readFileSync(new URL('js/layout.js', root), 'utf8'), context, { filename: 'js/layout.js' });
+    const press = (target, init = {}) => {
+        let prevented = false, stopped = false;
+        const event = {
+            key: 'Escape', isComposing: false, defaultPrevented: false, target, ...init,
+            preventDefault: () => { prevented = true; }, stopPropagation: () => { stopped = true; }
+        };
+        windowListeners.filter(entry => entry.name === 'keydown').forEach(entry => entry.handler(event));
+        return { prevented, stopped };
+    };
+    return { layout: context.window.sharpmushLayout, windowListeners, press };
+}
+
+function element(inside = [], dialog = false) {
+    const node = {
+        isConnected: true,
+        contains: other => other === node || inside.includes(other),
+        closest: selector => dialog && selector.includes('dialog') ? {} : null
+    };
+    return node;
+}
+
+function menu() {
+    const calls = [];
+    return { calls, dotnetRef: { invokeMethodAsync: name => { calls.push(name); return Promise.resolve(); } } };
+}
+
+test('Escape with focus left in a field closes the open menu, and the field never sees the key', () => {
+    const { layout, press } = bootPopovers();
+    const panel = element();
+    const format = menu();
+    layout.popoverOpened(null, panel, format.dotnetRef);
+
+    const result = press(element());
+
+    assert.deepEqual(format.calls, ['CloseFromEscape']);
+    assert.equal(result.prevented, true);
+    assert.equal(result.stopped, true);
+});
+
+test('with one menu over another, Escape closes only the one on top', () => {
+    const { layout, press } = bootPopovers();
+    const outerPanel = element(), innerPanel = element();
+    const outer = menu(), inner = menu();
+    layout.popoverOpened(null, outerPanel, outer.dotnetRef);
+    layout.popoverOpened(null, innerPanel, inner.dotnetRef);
+
+    press(element());
+    assert.deepEqual(inner.calls, ['CloseFromEscape']);
+    assert.deepEqual(outer.calls, []);
+
+    layout.popoverClosed(null, innerPanel);
+    press(element());
+    assert.deepEqual(outer.calls, ['CloseFromEscape']);
+});
+
+test('focus in the top panel, a dialog, a composition or another handler keeps its own Escape', () => {
+    const { layout, press } = bootPopovers();
+    const field = element();
+    const panel = element([field]);
+    const open = menu();
+    layout.popoverOpened(null, panel, open.dotnetRef);
+
+    assert.equal(press(field).stopped, false);
+    assert.equal(press(element([], true)).stopped, false);
+    assert.equal(press(element(), { isComposing: true }).stopped, false);
+    assert.equal(press(element(), { defaultPrevented: true }).stopped, false);
+    assert.equal(press(element(), { key: 'Enter' }).stopped, false);
+    assert.deepEqual(open.calls, []);
+});
+
+test('with every menu closed or gone, Escape is left alone and the listener goes', () => {
+    const { layout, windowListeners, press } = bootPopovers();
+    const panel = element(), gone = element();
+    const open = menu(), removed = menu();
+    layout.popoverOpened(null, panel, open.dotnetRef);
+    layout.popoverOpened(null, gone, removed.dotnetRef);
+    gone.isConnected = false;
+
+    press(element());
+    assert.deepEqual(removed.calls, []);
+    assert.deepEqual(open.calls, ['CloseFromEscape']);
+
+    layout.popoverClosed(null, panel);
+    assert.equal(windowListeners.length, 0);
+    assert.equal(press(element()).stopped, false);
+});

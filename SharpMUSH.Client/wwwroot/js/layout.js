@@ -125,19 +125,57 @@ window.sharpmushLayout = {
 	// focus on its button (the keyboard, or a click that focused the button), focus moves to the panel's
 	// first control; a click that kept focus in a text field (the format menu's mousedown is prevented)
 	// leaves it there. Closed with focus in the panel, or lost to the page, focus goes back to the button.
-	popoverOpened: function (wrap, panel) {
+	// Each open panel is kept, innermost last, for the Escape key (_popoverEscape).
+	popoverOpened: function (wrap, panel, dotnetRef) {
+		if (panel && dotnetRef) {
+			this._popovers = (this._popovers || []).filter(entry => entry.panel !== panel);
+			this._popovers.push({ panel, dotnetRef });
+			if (!this._popoverKey) {
+				this._popoverKey = event => this._popoverEscape(event);
+				window.addEventListener('keydown', this._popoverKey, true);
+			}
+		}
 		if (!wrap || !panel || !wrap.contains(document.activeElement)) return;
 		const first = panel.querySelector('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled])');
 		if (first) first.focus();
 	},
 
 	popoverClosed: function (wrap, panel) {
+		this._forgetPopover(panel);
 		if (!wrap) return;
 		const active = document.activeElement;
 		const lost = !active || active === document.body || (panel && panel.contains(active));
 		if (!lost) return;
 		const button = wrap.querySelector('button');
 		if (button) button.focus();
+	},
+
+	_forgetPopover: function (panel) {
+		this._popovers = (this._popovers || []).filter(entry => entry.panel !== panel && entry.panel.isConnected !== false);
+		if (this._popovers.length === 0 && this._popoverKey) {
+			window.removeEventListener('keydown', this._popoverKey, true);
+			this._popoverKey = null;
+		}
+	},
+
+	// Escape closes the innermost open popover wherever focus is: a menu opened with the pointer can leave focus
+	// in a text field or the terminal (the format menu keeps it there on purpose, and Safari does not focus a
+	// clicked button), where the key would otherwise go to the field and the menu would stay open. Taken before
+	// anything else sees it, so only that one menu closes: not an outer menu, a drawer, or Play's channel view.
+	// Focus inside that menu's panel is left to the panel's own Escape, and a dialog over the page to the dialog.
+	_popoverEscape: function (event) {
+		if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented) return;
+		this._popovers = (this._popovers || []).filter(entry => entry.panel.isConnected !== false);
+		const top = this._popovers[this._popovers.length - 1];
+		if (!top) return;
+		const target = event.target;
+		if (target && typeof target.closest === 'function') {
+			if (top.panel.contains(target)) return;
+			if (target.closest('[role="dialog"], .mud-dialog-container')) return;
+		}
+		event.preventDefault();
+		event.stopPropagation();
+		top.dotnetRef.invokeMethodAsync('CloseFromEscape').catch(() => { });
 	},
 
 	// What a screen reader should hear for a line of game output: its markup read the way a page is read, not its
