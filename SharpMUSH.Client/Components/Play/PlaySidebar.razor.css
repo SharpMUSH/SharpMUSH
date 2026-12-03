@@ -250,6 +250,7 @@
 .play-side-more {
 	display: flex;
 	align-items: center;
+	justify-content: flex-start;
 	gap: var(--space-2);
 	width: 100%;
 	padding: var(--space-1) var(--space-2);
