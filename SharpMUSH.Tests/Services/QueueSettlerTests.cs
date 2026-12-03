@@ -27,7 +27,7 @@ public class QueueSettlerTests
 	{
 		var factory = Substitute.For<ISchedulerFactory>();
 		var quartz = Substitute.For<IScheduler>();
-		factory.GetScheduler().Returns(quartz);
+		factory.GetScheduler(Arg.Any<CancellationToken>()).Returns(quartz);
 		return factory;
 	}
 

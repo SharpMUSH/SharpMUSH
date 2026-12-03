@@ -108,7 +108,7 @@ public class ScheduledTaskManagementServiceTests
 
 		var job = new ScheduledTaskManagementService.UpdateWarningTimeJob(dataService, logger);
 
-		await job.Execute(jobContext);
+		await job.Execute(jobContext, jobContext.CancellationToken);
 
 		await dataService.Received(1).SetExpandedServerDataAsync(
 			Arg.Is<UptimeData>(d => d.NextWarningTime > now && d.NextWarningTime <= now.AddHours(1.1))
@@ -139,7 +139,7 @@ public class ScheduledTaskManagementServiceTests
 
 		var job = new ScheduledTaskManagementService.UpdateWarningTimeJob(dataService, logger);
 
-		await job.Execute(jobContext);
+		await job.Execute(jobContext, jobContext.CancellationToken);
 
 		await dataService.DidNotReceive().SetExpandedServerDataAsync(Arg.Any<UptimeData>());
 	}
@@ -159,7 +159,7 @@ public class ScheduledTaskManagementServiceTests
 
 		var job = new ScheduledTaskManagementService.UpdateWarningTimeJob(dataService, logger);
 
-		await job.Execute(jobContext);
+		await job.Execute(jobContext, jobContext.CancellationToken);
 
 		await dataService.DidNotReceive().SetExpandedServerDataAsync(Arg.Any<UptimeData>());
 	}
@@ -194,7 +194,7 @@ public class ScheduledTaskManagementServiceTests
 		var job = new ScheduledTaskManagementService.UpdatePurgeTimeJob(
 			dataService, destructionService, events, serviceProvider, Options(), logger);
 
-		await job.Execute(jobContext);
+		await job.Execute(jobContext, jobContext.CancellationToken);
 
 		await dataService.Received(1).SetExpandedServerDataAsync(
 			Arg.Is<UptimeData>(d => d.NextPurgeTime > now && d.NextPurgeTime <= now.AddHours(1.1))
@@ -235,7 +235,7 @@ public class ScheduledTaskManagementServiceTests
 		var job = new ScheduledTaskManagementService.UpdatePurgeTimeJob(
 			dataService, destructionService, events, serviceProvider, Options(), logger);
 
-		await job.Execute(jobContext);
+		await job.Execute(jobContext, jobContext.CancellationToken);
 
 		await dataService.DidNotReceive().SetExpandedServerDataAsync(Arg.Any<UptimeData>());
 
@@ -265,6 +265,7 @@ public class ScheduledTaskManagementServiceTests
 			Arg.Is<IJobDetail>(job => job.Key.Name == "PurgePageLog" && job.JobType == typeof(ScheduledTaskManagementService.PurgePageLogJob)),
 			Arg.Is<ITrigger>(trigger => trigger is ISimpleTrigger
 				&& ((ISimpleTrigger)trigger).RepeatInterval == ScheduledTaskManagementService.PageLogPurgeInterval),
+			Arg.Any<ScheduleJobOptions>(),
 			Arg.Any<CancellationToken>());
 	}
 
@@ -276,7 +277,7 @@ public class ScheduledTaskManagementServiceTests
 		var job = new ScheduledTaskManagementService.PurgePageLogJob(pageLog,
 			Substitute.For<ILogger<ScheduledTaskManagementService.PurgePageLogJob>>());
 
-		await job.Execute(Substitute.For<IJobExecutionContext>());
+		await job.Execute(Substitute.For<IJobExecutionContext>(), CancellationToken.None);
 
 		await pageLog.Received(1).PurgeExpiredAsync(Arg.Any<CancellationToken>());
 	}

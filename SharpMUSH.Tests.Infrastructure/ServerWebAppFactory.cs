@@ -257,7 +257,7 @@ public class ServerWebAppFactory : IAsyncInitializer, IAsyncDisposable
 
 		var schedulerFactory = provider.GetRequiredService<ISchedulerFactory>();
 		var scheduler = await schedulerFactory.GetScheduler();
-		if (!scheduler.IsStarted)
+		if (scheduler.Status == SchedulerStatus.Created)
 		{
 			await scheduler.Start();
 		}

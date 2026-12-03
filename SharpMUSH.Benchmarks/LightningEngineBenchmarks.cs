@@ -118,14 +118,13 @@ public class LightningEngineBenchmarks
 		long total = 0;
 		using (var cursor = _reader.CreateCursor(_table))
 		{
-			var positioned = cursor.SetRange(Key(Rows / 2));
-			Check(positioned);
+			Check(cursor.SetRange(Key(Rows / 2)));
 			for (var i = 0; i < 10_000; i++)
 			{
 				var (code, key, _) = cursor.GetCurrent();
 				Check(code);
 				total += key.AsSpan()[^1];
-				if (cursor.Next().resultCode != MDBResultCode.Success) break;
+				if (i < 9_999) Check(cursor.Next().resultCode);
 			}
 		}
 
@@ -142,13 +141,18 @@ public class LightningEngineBenchmarks
 		using (var cursor = _reader.CreateCursor(_dupTable))
 		{
 			Check(cursor.Set(Key(7)));
+			MDBResultCode next;
 			do
 			{
 				count++;
-			} while (cursor.NextDuplicate().resultCode == MDBResultCode.Success);
+				next = cursor.NextDuplicate().resultCode;
+			} while (next == MDBResultCode.Success);
+
+			if (next != MDBResultCode.NotFound) Check(next);
 		}
 
 		_reader.Reset();
+		if (count != DuplicatesPerKey) throw new InvalidOperationException($"Scanned {count} duplicates, expected {DuplicatesPerKey}.");
 		return count;
 	}
 

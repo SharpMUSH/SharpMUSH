@@ -112,7 +112,7 @@ public class ServerTestWebApplicationBuilderFactory<TProgram>(
 			{
 				// Quartz registers schedulers by name process-wide. Each existing session host
 				// must own its scheduler so disposing one cannot stop another host's queue.
-				sc.AddQuartz(options => options.SchedulerName = _schedulerName);
+				sc.AddQuartz(options => options.ConfigureScheduler(scheduler => scheduler.InstanceName = _schedulerName));
 
 				var config = ReadPennMushConfig.Create(configFile);
 

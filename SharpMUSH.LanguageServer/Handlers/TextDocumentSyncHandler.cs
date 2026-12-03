@@ -44,7 +44,7 @@ public class TextDocumentSyncHandler : TextDocumentSyncHandlerBase
 
 		PublishDiagnostics(uri, text);
 
-		return Unit.Task;
+		return Task.FromResult(Unit.Value);
 	}
 
 	public override Task<Unit> Handle(DidChangeTextDocumentParams request, CancellationToken cancellationToken)
@@ -58,7 +58,7 @@ public class TextDocumentSyncHandler : TextDocumentSyncHandlerBase
 
 		PublishDiagnostics(uri, text);
 
-		return Unit.Task;
+		return Task.FromResult(Unit.Value);
 	}
 
 	public override Task<Unit> Handle(DidCloseTextDocumentParams request, CancellationToken cancellationToken)
@@ -72,12 +72,12 @@ public class TextDocumentSyncHandler : TextDocumentSyncHandlerBase
 			Diagnostics = new Container<OmniSharp.Extensions.LanguageServer.Protocol.Models.Diagnostic>()
 		});
 
-		return Unit.Task;
+		return Task.FromResult(Unit.Value);
 	}
 
 	public override Task<Unit> Handle(DidSaveTextDocumentParams request, CancellationToken cancellationToken)
 	{
-		return Unit.Task;
+		return Task.FromResult(Unit.Value);
 	}
 
 	protected override TextDocumentSyncRegistrationOptions CreateRegistrationOptions(

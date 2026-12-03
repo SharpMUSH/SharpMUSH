@@ -11,7 +11,7 @@ public class LegacyNotifyCleanupTests
 {
 	private static Scheduler Create(IMUSHCodeParser parser, IScheduler scheduler)
 	{
-		var factory = Substitute.For<ISchedulerFactory>(); factory.GetScheduler().Returns(scheduler);
+		var factory = Substitute.For<ISchedulerFactory>(); factory.GetScheduler(Arg.Any<CancellationToken>()).Returns(scheduler);
 		return new(parser, Substitute.For<IConnectionService>(), factory, Substitute.For<IAttributeService>(), QueueAdmissionTests.TargetMediator(), NullLogger<Scheduler>.Instance);
 	}
 	[Test]
@@ -29,17 +29,17 @@ public class LegacyNotifyCleanupTests
 		ITrigger? stored = null;
 		var jobs = new HashSet<JobKey>();
 		var scheduler = Substitute.For<IScheduler>();
-		scheduler.ScheduleJob(Arg.Any<IJobDetail>(), Arg.Any<ITrigger>(), Arg.Any<CancellationToken>()).Returns(call =>
+		scheduler.ScheduleJob(Arg.Any<IJobDetail>(), Arg.Any<ITrigger>(), Arg.Any<ScheduleJobOptions>(), Arg.Any<CancellationToken>()).Returns(call =>
 		{
 			var job = call.Arg<IJobDetail>();
 			stored = call.Arg<ITrigger>().GetTriggerBuilder().ForJob(job).Build();
 			jobs.Add(job.Key);
-			return Task.FromResult(DateTimeOffset.UtcNow);
+			return ValueTask.FromResult(DateTimeOffset.UtcNow);
 		});
-		scheduler.GetTriggerKeys(Arg.Any<Quartz.Impl.Matchers.GroupMatcher<TriggerKey>>(), Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult<IReadOnlyCollection<TriggerKey>>(stored is null ? Array.Empty<TriggerKey>() : new[] { stored.Key }));
-		scheduler.GetTrigger(Arg.Any<TriggerKey>(), Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult(stored));
-		scheduler.UnscheduleJob(Arg.Any<TriggerKey>(), Arg.Any<CancellationToken>()).Returns(_ => { stored = null; if (fail && canceled) requestCancellation.Cancel(); return Task.FromResult(true); });
-		scheduler.DeleteJob(Arg.Any<JobKey>(), Arg.Any<CancellationToken>()).Returns(async call =>
+		scheduler.QueryTriggers(Arg.Any<TriggerQuery>(), Arg.Any<CancellationToken>()).Returns(_ => ValueTask.FromResult(QuartzTriggerPages.Of(stored is null ? [] : [stored.Key])));
+		scheduler.GetTrigger(Arg.Any<TriggerKey>(), Arg.Any<CancellationToken>()).Returns(_ => ValueTask.FromResult(stored));
+		scheduler.UnscheduleJob(Arg.Any<TriggerKey>(), Arg.Any<CancellationToken>()).Returns(_ => { stored = null; if (fail && canceled) requestCancellation.Cancel(); return ValueTask.FromResult(true); });
+		scheduler.DeleteJob(Arg.Any<JobKey>(), Arg.Any<CancellationToken>()).Returns(async ValueTask<bool> (call) =>
 		{
 			call.Arg<CancellationToken>().ThrowIfCancellationRequested();
 			if (fail) throw new IOException("delete failed");

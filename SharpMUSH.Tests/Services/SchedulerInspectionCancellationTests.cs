@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Quartz;
-using Quartz.Impl.Matchers;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services.Interfaces;
@@ -16,7 +15,7 @@ public class SchedulerInspectionCancellationTests
 	{
 		var scheduler = Substitute.For<IScheduler>();
 		var factory = Substitute.For<ISchedulerFactory>();
-		factory.GetScheduler().Returns(scheduler);
+		factory.GetScheduler(Arg.Any<CancellationToken>()).Returns(scheduler);
 		await using var queue = new Scheduler(Substitute.For<IMUSHCodeParser>(), Substitute.For<IConnectionService>(),
 			factory, Substitute.For<IAttributeService>(), Substitute.For<Mediator.IMediator>(), NullLogger<Scheduler>.Instance);
 		var recurringKey = new TriggerKey("purge", "maintenance");
@@ -28,7 +27,7 @@ public class SchedulerInspectionCancellationTests
 		finite.Key.Returns(finiteKey);
 		var due = new DateTimeOffset(2030, 1, 1, 0, 0, 0, TimeSpan.Zero);
 		finite.FinalFireTimeUtc.Returns(due);
-		scheduler.GetTriggerKeys(Arg.Any<GroupMatcher<TriggerKey>>(), Arg.Any<CancellationToken>()).Returns(new[] { recurringKey, finiteKey });
+		scheduler.QueryTriggers(Arg.Any<TriggerQuery>(), Arg.Any<CancellationToken>()).Returns(QuartzTriggerPages.Of([recurringKey, finiteKey]));
 		scheduler.GetTrigger(recurringKey, Arg.Any<CancellationToken>()).Returns(recurring);
 		scheduler.GetTrigger(finiteKey, Arg.Any<CancellationToken>()).Returns(finite);
 		var groups = await queue.GetAllTasks().ToArrayAsync();
@@ -49,28 +48,28 @@ public class SchedulerInspectionCancellationTests
 	{
 		var scheduler = Substitute.For<IScheduler>();
 		var factory = Substitute.For<ISchedulerFactory>();
-		factory.GetScheduler().Returns(scheduler);
+		factory.GetScheduler(Arg.Any<CancellationToken>()).Returns(scheduler);
 		await using var queue = new Scheduler(Substitute.For<IMUSHCodeParser>(), Substitute.For<IConnectionService>(),
 			factory, Substitute.For<IAttributeService>(), Substitute.For<Mediator.IMediator>(), NullLogger<Scheduler>.Instance);
 		var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 		using var release = new CancellationTokenSource();
 		if (stage != "trigger")
 		{
-			scheduler.GetTriggerKeys(Arg.Any<GroupMatcher<TriggerKey>>(), Arg.Any<CancellationToken>())
-				.Returns(async Task<IReadOnlyCollection<TriggerKey>> (call) =>
+			scheduler.QueryTriggers(Arg.Any<TriggerQuery>(), Arg.Any<CancellationToken>())
+				.Returns(async ValueTask<PagedResult<TriggerHeader>> (call) =>
 				{
 					using var linked = CancellationTokenSource.CreateLinkedTokenSource(call.Arg<CancellationToken>(), release.Token);
 					entered.TrySetResult();
 					await Task.Delay(Timeout.Infinite, linked.Token);
-					return Array.Empty<TriggerKey>();
+					return QuartzTriggerPages.Of([]);
 				});
 		}
 		if (stage == "trigger")
 		{
-			scheduler.GetTriggerKeys(Arg.Any<GroupMatcher<TriggerKey>>(), Arg.Any<CancellationToken>())
-				.Returns(new[] { new TriggerKey("inspection") });
+			scheduler.QueryTriggers(Arg.Any<TriggerQuery>(), Arg.Any<CancellationToken>())
+				.Returns(QuartzTriggerPages.Of([new TriggerKey("inspection")]));
 			scheduler.GetTrigger(Arg.Any<TriggerKey>(), Arg.Any<CancellationToken>())
-				.Returns(async Task<ITrigger?> (call) =>
+				.Returns(async ValueTask<ITrigger?> (call) =>
 				{
 					using var linked = CancellationTokenSource.CreateLinkedTokenSource(call.Arg<CancellationToken>(), release.Token);
 					entered.TrySetResult();

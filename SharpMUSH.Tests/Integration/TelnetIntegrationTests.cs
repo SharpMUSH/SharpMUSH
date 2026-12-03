@@ -183,7 +183,7 @@ public class TelnetIntegrationFixture : IAsyncInitializer, IAsyncDisposable
 
 		var schedulerFactory = serverServices.GetRequiredService<ISchedulerFactory>();
 		var scheduler = await schedulerFactory.GetScheduler();
-		if (!scheduler.IsStarted) await scheduler.Start();
+		if (scheduler.Status == SchedulerStatus.Created) await scheduler.Start();
 
 		TelnetPort = FindFreePort();
 		var httpPort = FindFreePort();
@@ -238,7 +238,7 @@ public class TelnetIntegrationFixture : IAsyncInitializer, IAsyncDisposable
 			if (schedulerFactory != null)
 			{
 				var scheduler = await schedulerFactory.GetScheduler();
-				if (scheduler.IsStarted)
+				if (scheduler.Status is not (SchedulerStatus.Created or SchedulerStatus.Shutdown or SchedulerStatus.ShuttingDown))
 				{
 					using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
 					try { await scheduler.Shutdown(waitForJobsToComplete: false, cts.Token); }

@@ -803,10 +803,8 @@ public class SemaphoreCommandTests
 		if (count != "0")
 		{
 			var quartz = await WebAppFactoryArg.Services.GetRequiredService<Quartz.ISchedulerFactory>().GetScheduler();
-			var running = await quartz.GetCurrentlyExecutingJobs();
-			var details = string.Join("; ", running.Select(job =>
-				$"{job.JobDetail.JobType.Name} trigger={job.Trigger.Key} fired={job.FireTimeUtc:O} refires={job.RefireCount}"));
-			diagnostic = $"scheduler={quartz.SchedulerName}, started={quartz.IsStarted}, standby={quartz.InStandbyMode}, shutdown={quartz.IsShutdown}; running: {details}";
+			var metadata = await quartz.GetMetadata();
+			diagnostic = $"scheduler={quartz.SchedulerName}, status={quartz.Status}; running jobs: {metadata.LocalExecutingJobs}";
 		}
 		await Assert.That(count).IsEqualTo("0").Because(diagnostic);
 	}

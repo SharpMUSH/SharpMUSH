@@ -27,17 +27,17 @@ public class LegacyNotifyHaltTests
 		ITrigger? stored = null;
 		var jobs = new HashSet<JobKey>();
 		var scheduler = Substitute.For<IScheduler>();
-		scheduler.ScheduleJob(Arg.Any<IJobDetail>(), Arg.Any<ITrigger>(), Arg.Any<CancellationToken>()).Returns(call =>
+		scheduler.ScheduleJob(Arg.Any<IJobDetail>(), Arg.Any<ITrigger>(), Arg.Any<ScheduleJobOptions>(), Arg.Any<CancellationToken>()).Returns(call =>
 		{
 			var job = call.Arg<IJobDetail>();
 			stored = call.Arg<ITrigger>().GetTriggerBuilder().ForJob(job).Build();
 			jobs.Add(job.Key);
-			return Task.FromResult(DateTimeOffset.UtcNow);
+			return ValueTask.FromResult(DateTimeOffset.UtcNow);
 		});
-		scheduler.GetTriggerKeys(Arg.Any<Quartz.Impl.Matchers.GroupMatcher<TriggerKey>>(), Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult<IReadOnlyCollection<TriggerKey>>(stored is null ? [] : [stored.Key]));
-		scheduler.GetTrigger(Arg.Any<TriggerKey>(), Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult(stored));
-		scheduler.UnscheduleJob(Arg.Any<TriggerKey>(), Arg.Any<CancellationToken>()).Returns(_ => { stored = null; return Task.FromResult(true); });
-		scheduler.DeleteJob(Arg.Any<JobKey>(), Arg.Any<CancellationToken>()).Returns(async call =>
+		scheduler.QueryTriggers(Arg.Any<TriggerQuery>(), Arg.Any<CancellationToken>()).Returns(_ => ValueTask.FromResult(QuartzTriggerPages.Of(stored is null ? [] : [stored.Key])));
+		scheduler.GetTrigger(Arg.Any<TriggerKey>(), Arg.Any<CancellationToken>()).Returns(_ => ValueTask.FromResult(stored));
+		scheduler.UnscheduleJob(Arg.Any<TriggerKey>(), Arg.Any<CancellationToken>()).Returns(_ => { stored = null; return ValueTask.FromResult(true); });
+		scheduler.DeleteJob(Arg.Any<JobKey>(), Arg.Any<CancellationToken>()).Returns(async ValueTask<bool> (call) =>
 		{
 			if (fail) throw new IOException("delete failed");
 			Interlocked.Increment(ref deletions);
@@ -55,7 +55,7 @@ public class LegacyNotifyHaltTests
 			if (lostAcknowledgement && writes == 1) throw new IOException("counter committed without acknowledgement");
 			return ValueTask.FromResult(true);
 		});
-		var factory = Substitute.For<ISchedulerFactory>(); factory.GetScheduler().Returns(scheduler);
+		var factory = Substitute.For<ISchedulerFactory>(); factory.GetScheduler(Arg.Any<CancellationToken>()).Returns(scheduler);
 		var parser = Substitute.For<IMUSHCodeParser>();
 		var queue = new Scheduler(parser, Substitute.For<IConnectionService>(), factory, Substitute.For<IAttributeService>(), mediator, NullLogger<Scheduler>.Instance);
 		var disposed = false;
@@ -121,17 +121,17 @@ public class LegacyNotifyHaltTests
 		TimeSpan remaining = default;
 		var scheduler = Substitute.For<IScheduler>();
 		ITrigger? trigger = null;
-		scheduler.ScheduleJob(Arg.Any<IJobDetail>(), Arg.Any<ITrigger>(), Arg.Any<CancellationToken>()).Returns(call =>
+		scheduler.ScheduleJob(Arg.Any<IJobDetail>(), Arg.Any<ITrigger>(), Arg.Any<ScheduleJobOptions>(), Arg.Any<CancellationToken>()).Returns(call =>
 		{
 			trigger = call.Arg<ITrigger>().GetTriggerBuilder().ForJob(call.Arg<IJobDetail>()).Build();
-			return Task.FromResult(DateTimeOffset.UtcNow);
+			return ValueTask.FromResult(DateTimeOffset.UtcNow);
 		});
 		scheduler.GetTrigger(Arg.Any<TriggerKey>(), Arg.Any<CancellationToken>()).Returns(_ =>
 		{
 			remaining = ExecutionBudget.Current!.Remaining;
-			return Task.FromResult(trigger);
+			return ValueTask.FromResult(trigger);
 		});
-		var factory = Substitute.For<ISchedulerFactory>(); factory.GetScheduler().Returns(scheduler);
+		var factory = Substitute.For<ISchedulerFactory>(); factory.GetScheduler(Arg.Any<CancellationToken>()).Returns(scheduler);
 		await using var queue = new Scheduler(Substitute.For<IMUSHCodeParser>(), Substitute.For<IConnectionService>(), factory, Substitute.For<IAttributeService>(), QueueAdmissionTests.TargetMediator(), NullLogger<Scheduler>.Instance);
 		using var budget = new ExecutionBudget(TimeSpan.FromSeconds(30));
 		using var scope = budget.Enter();

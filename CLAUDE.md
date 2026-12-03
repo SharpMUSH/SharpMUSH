@@ -16,8 +16,8 @@ with "A compatible .NET SDK was not found" before any project is read. Install i
 curl -sSL https://dot.net/v1/dotnet-install.sh | bash -s -- --version 11.0.100
 ```
 
-The source-generator projects reference `Microsoft.CodeAnalysis.CSharp` 5.9.0; the compiler that
-loads them must be at least that version, and 11.0.100 carries Roslyn 5.12. An SDK with an
+The source-generator projects reference `Microsoft.CodeAnalysis.CSharp` 5.12.0; the compiler that
+loads them must be at least that version, which is the Roslyn 11.0.100 carries. An SDK or IDE with an
 older compiler rejects the generators with CS9057.
 
 `global.json` is the only place the SDK version is written down. Every workflow resolves it with
