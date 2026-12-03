@@ -30,6 +30,16 @@ public static class PlayPreferences
 	/// <summary>Whether the empty input boxes show an example of what to type: commands in the main box, who a message goes to in a channel's or a conversation's.</summary>
 	public const string InputExamples = "input_examples";
 
+	/// <summary>
+	/// The page conversations archived out of Play's Pages list: a JSON object of each one's key and the time, in
+	/// milliseconds since 1970, of its latest page when it was archived. One is listed again once a later page arrives.
+	/// A conversation's key names everyone in it, the character included, so each character's are its own.
+	/// </summary>
+	public const string ArchivedPages = "archived_pages";
+
+	/// <summary>The longest the archived conversations may be when written out.</summary>
+	public const int ArchivedPagesMaxLength = 32768;
+
 	/// <summary>The player's alert rules: what to look for in the game's lines, and the colour, sound or notification a match gets.</summary>
 	public const string Highlights = "highlights";
 
@@ -70,6 +80,8 @@ public static class PlayPreferences
 			Boolean(InputExamples, true, "Show input examples", "Show an example in an empty input box: commands to try in the main box, who the message goes to in a channel or conversation."),
 			Json(Highlights, "[]", HighlightsMaxLength, "Alerts",
 				"Rules that colour, style, rewrite or hide a line or part of it, play a sound or raise a notification when a line from the game matches. Edited in Play's Alerts."),
+			Json(ArchivedPages, "{}", ArchivedPagesMaxLength, "Archived conversations",
+				"Page conversations kept out of Play's Pages list, each until a newer page arrives. Their pages are kept."),
 			Json(CommGroups, "[]", 32768, "Channel groups", "Named sets of channels, each shown as one view with every line labelled with its channel."),
 			Json(Shortcuts, "[]", ShortcutsMaxLength, "Input shortcut keys", "Function and number pad keys that run a command line on Play."),
 			Json(ChannelLeads, "[]", ShortcutsMaxLength, "Channel leads", "Short leads that send the rest of a typed line to a channel."),

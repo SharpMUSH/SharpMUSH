@@ -823,5 +823,43 @@ public class CommViewTests : TrackingBunitContext
 		await Assert.That(cut.FindAll(".mud-dialog")).IsEmpty().Because("the editor closes before the view does");
 		await Assert.That(CommGroup.FromJson(_groupStore.Json)).IsEmpty();
 	}
-}
 
+	/// <summary>
+	/// A conversation's header archives it and goes back to the game; opened again from Archived, the same button lists
+	/// it in Pages again and stays.
+	/// </summary>
+	[Test]
+	public async Task TheConversationsHeader_ArchivesIt_AndBringsItBack()
+	{
+		var key = "page #312:1 #5:1";
+		var conversation = new CommConversation(key, ["Tomas Reyes"], ["#312:1"], 0, Now.AddMinutes(-2));
+		_feed.ConversationList = [conversation];
+		var closed = false;
+		var archive = Services.GetRequiredService<ConversationArchive>();
+		var cut = RenderView(key, () => closed = true);
+
+		var button = cut.Find(".comm-archive");
+		await Assert.That(button.GetAttribute("aria-label")).IsEqualTo("Archive conversation");
+		await button.ClickAsync();
+
+		await Assert.That(archive.IsArchived(conversation)).IsTrue();
+		await Assert.That(closed).IsTrue();
+
+		closed = false;
+		var again = RenderView(key, () => closed = true);
+		await Assert.That(again.Find(".comm-archive").GetAttribute("aria-label")).IsEqualTo("Move back to Pages");
+		await again.Find(".comm-archive").ClickAsync();
+
+		await Assert.That(archive.IsArchived(conversation)).IsFalse();
+		await Assert.That(closed).IsFalse();
+	}
+
+	[Test]
+	public async Task AChannel_HasNoArchiveButton()
+	{
+		_feed.ChannelList = [new CommChannel("Public", 0)];
+		var cut = RenderView("Public");
+
+		await Assert.That(cut.FindAll(".comm-archive")).IsEmpty();
+	}
+}

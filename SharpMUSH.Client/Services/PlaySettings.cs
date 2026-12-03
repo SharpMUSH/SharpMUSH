@@ -15,7 +15,7 @@ namespace SharpMUSH.Client.Services;
 /// change made on another computer shows here. <see cref="Get{T}"/> then answers from memory. A value this
 /// browser kept before Play's settings moved to the account is moved there the first time the account has none.
 /// </remarks>
-public sealed class PlaySettings(PreferencesService preferences, AccountAuthService auth, IJSRuntime js, TimeProvider? time = null)
+public sealed class PlaySettings(PreferencesService preferences, IAccountAuthState auth, IJSRuntime js, TimeProvider? time = null)
 {
 	private readonly TimeProvider _time = time ?? TimeProvider.System;
 

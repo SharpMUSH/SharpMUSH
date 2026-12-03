@@ -7,6 +7,7 @@
 @inject GameCommandService Commands
 @inject CharacterDirectoryService Directory
 @inject IServiceProvider Provider
+@inject ConversationArchive Archive
 @implements IAsyncDisposable
 
 @* D1 §5.1 / board 06 the channel view: one channel, or one page conversation, in main. Lines are grouped
@@ -24,7 +25,9 @@
    main text box (input-focus.js): focused when a channel or conversation opens, and where typing on the page
    and a click in the lines go. A channel group (CommGroup) is shown the same way over each of its channels at once:
    its lines merged in time order, each labelled with its channel, a run of one author's lines broken where the
-   channel changes, and a picker beside the composer for the channel to send to. It has no member list. *@
+   channel changes, and a picker beside the composer for the channel to send to. It has no member list.
+   A conversation's header can archive it: it leaves the Pages list, keeping its pages, until a newer page arrives,
+   and the view goes back to the game. Opened from Archived, the same button lists it in Pages again. *@
 <section class="comm @(_membersToggled ? "comm--members-toggled" : null)" aria-labelledby="comm-title">
     <header class="comm-head">
         @Lead
@@ -56,6 +59,16 @@
                 <MudIcon Icon="@Icons.Material.Outlined.Tune" Size="Size.Small" />
             </button>
         }
+        @if (Conversation is { } conversation)
+        {
+            var archived = Archive.IsArchived(conversation);
+            <button type="button" class="comm-archive" data-archived="@(archived ? "true" : "false")"
+                    aria-label="@Loc[archived ? "NavPlayConversationRestore" : "NavPlayConversationArchive"]"
+                    title="@Loc[archived ? "NavPlayConversationRestore" : "NavPlayConversationArchive"]"
+                    @onclick="() => ToggleArchivedAsync(conversation, archived)">
+                <MudIcon Icon="@(archived ? Icons.Material.Outlined.Unarchive : Icons.Material.Outlined.Archive)" Size="Size.Small" />
+            </button>
+        }
         @* Back to the scene or the terminal, from anywhere in the view with Escape too: an arrow, and the key where there is room. *@
         <button type="button" class="comm-close" aria-label="@Loc["NavPlayBackToGame"]" title="@Loc["NavPlayBackToGame"] (Esc)"
                 aria-keyshortcuts="Escape" @onclick="OnClose">
@@ -67,6 +80,10 @@
         <div class="comm-scroll" data-input-region tabindex="0" role="region" aria-label="@Loc["NavPlayLinesOf", Target]">
             <LiveAnnouncer @ref="_announcer" Label="@Loc["NavPlayLinesOf", Target]" />
             <div class="comm-lines">
+                @if (_archiveError is not null)
+                {
+                    <div class="comm-unlogged" role="alert">@_archiveError</div>
+                }
                 @if (IsConversation && Feed.PageLogging == false)
                 {
                     <div class="comm-unlogged" role="note">@Loc["NavPlayPageLogOff"]</div>
@@ -274,6 +291,24 @@
     private CommConversation? Conversation => Feed.Conversations.FirstOrDefault(c => c.Key == Key);
 
     private bool IsConversation => Conversation is not null;
+
+    /// <summary>
+    /// Archives the conversation and goes back to the game, or, for one already archived, lists it in Pages again and
+    /// stays. Said in the view when the choice was not kept.
+    /// </summary>
+    private async Task ToggleArchivedAsync(CommConversation conversation, bool archived)
+    {
+        _archiveError = null;
+        if (!await (archived ? Archive.RestoreAsync(conversation) : Archive.ArchiveAsync(conversation)))
+        {
+            _archiveError = Loc["ResSaveFailedShort"];
+            return;
+        }
+
+        if (!archived) await OnClose.InvokeAsync();
+    }
+
+    private string? _archiveError;
 
     /// <summary>Who is connected, or null while that could not be read (or for a channel).</summary>
     private IReadOnlyList<CharacterDirectoryService.CharacterSummary>? _online;

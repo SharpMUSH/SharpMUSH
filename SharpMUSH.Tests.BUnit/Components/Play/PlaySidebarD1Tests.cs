@@ -730,5 +730,72 @@ public class PlaySidebarD1Tests : TrackingBunitContext
 		await Assert.That(cut.Find(".group-edit-error").TextContent).IsEqualTo("Choose at least 2 channels.");
 		await Assert.That(_groupStore.Json).IsNull();
 	}
-}
 
+	private static IReadOnlyList<CommConversation> Conversations(int count, DateTimeOffset newest) =>
+		Enumerable.Range(1, count)
+			.Select(i => new CommConversation($"#{400 + i}:1", [$"Person {i}"], [$"#{400 + i}:1"], 0, newest.AddMinutes(-i)))
+			.ToList();
+
+	/// <summary>Pages lists the ten conversations heard from last; the rest wait under Older conversations.</summary>
+	[Test]
+	public async Task Pages_ListTheTenMostRecent_AndTheRestUnderOlderConversations()
+	{
+		_feed.ConversationList = Conversations(12, DateTimeOffset.UtcNow);
+		var cut = RenderSidebar();
+
+		await Assert.That(cut.FindAll(".play-side-pages .kit-row").Count).IsEqualTo(10);
+		var older = cut.Find(".play-side-more[data-fold=older]");
+		await Assert.That(older.TextContent.Trim()).IsEqualTo("Older conversations (2)");
+		await Assert.That(older.GetAttribute("aria-expanded")).IsEqualTo("false");
+
+		await older.ClickAsync();
+
+		var labels = cut.FindAll(".play-side-pages .kit-row-label").Select(l => l.TextContent).ToList();
+		await Assert.That(labels.Count).IsEqualTo(12);
+		await Assert.That(labels[^2..]).IsEquivalentTo(new[] { "Person 11", "Person 12" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+		await Assert.That(cut.Find(".play-side-more[data-fold=older]").GetAttribute("aria-expanded")).IsEqualTo("true");
+	}
+
+	[Test]
+	public async Task Pages_WithTenOrFewer_HaveNoOlderConversations()
+	{
+		_feed.ConversationList = Conversations(10, DateTimeOffset.UtcNow);
+		var cut = RenderSidebar();
+
+		await Assert.That(cut.FindAll(".play-side-pages .kit-row").Count).IsEqualTo(10);
+		await Assert.That(cut.FindAll(".play-side-more")).IsEmpty();
+	}
+
+	/// <summary>
+	/// An archived conversation leaves Pages for Archived, dimmed there and still opening, and comes back to Pages by
+	/// itself once a newer page arrives in it.
+	/// </summary>
+	[Test]
+	public async Task AnArchivedConversation_WaitsUnderArchived_UntilANewerPageArrives()
+	{
+		var at = DateTimeOffset.UtcNow.AddMinutes(-5);
+		var wren = new CommConversation("#314:1", ["Wren Halloway"], ["#314:1"], 0, at);
+		var tomas = new CommConversation("#312:1", ["Tomas Reyes"], ["#312:1"], 0, at.AddMinutes(-1));
+		_feed.ConversationList = [wren, tomas];
+		string? opened = null;
+		var cut = RenderSidebar(onOpen: k => opened = k);
+
+		await cut.InvokeAsync(() => Services.GetRequiredService<ConversationArchive>().ArchiveAsync(wren));
+
+		await Assert.That(cut.FindAll(".play-side-pages .kit-row-label").Select(l => l.TextContent)).IsEquivalentTo(new[] { "Tomas Reyes" });
+		var archived = cut.Find(".play-side-more[data-fold=archived]");
+		await Assert.That(archived.TextContent.Trim()).IsEqualTo("Archived (1)");
+		await archived.ClickAsync();
+		var row = cut.Find("#play-side-archived .kit-row");
+		await Assert.That(row.QuerySelector(".kit-row-label")!.TextContent).IsEqualTo("Wren Halloway");
+		await row.ClickAsync();
+		await Assert.That(opened).IsEqualTo("#314:1").Because("an archived conversation keeps its pages and still opens");
+
+		_feed.ConversationList = [wren with { LastAt = at.AddMinutes(1), Unread = 1 }, tomas];
+		cut.Render();
+
+		await Assert.That(cut.FindAll(".play-side-pages .kit-row-label").Select(l => l.TextContent))
+			.IsEquivalentTo(new[] { "Wren Halloway", "Tomas Reyes" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+		await Assert.That(cut.FindAll(".play-side-more[data-fold=archived]")).IsEmpty();
+	}
+}

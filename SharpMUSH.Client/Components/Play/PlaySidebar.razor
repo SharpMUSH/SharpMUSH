@@ -8,6 +8,8 @@
 @using SharpMUSH.Client.Models.Applications
 @inject IStringLocalizer<SharedResource> Loc
 @inject IServiceProvider Provider
+@inject PlaySettings Settings
+@inject ConversationArchive Archive
 @implements IDisposable
 
 @* D1 §5.1 Play page sidebar (boards 01, 07): "Play · ● Connected as {name}", then In scene (a row per scene
@@ -20,7 +22,9 @@
    channel rows: every channel the character may see, with switches to join, leave and gag. The account's channel
    groups come first under Channels, each a row that opens one view over its channels, its unread count theirs
    together; while browsing, each group has an edit button and New group makes one. Collapsed keeps only the leads,
-   so it drops an empty group. *@
+   so it drops an empty group. Pages lists the ten conversations heard from most recently; the rest are under
+   Older conversations, and those the player archived (from the conversation's header) under Archived, each until a
+   newer page brings it back. *@
 <div class="play-side @(Collapsed ? "play-side--collapsed" : null)">
     @if (!Collapsed)
     {
@@ -166,22 +170,42 @@
     }
     @if (Feed.Conversations.Count > 0)
     {
+        var listed = Feed.Conversations.Where(c => !Archive.IsArchived(c)).ToList();
+        var archived = Feed.Conversations.Where(Archive.IsArchived).ToList();
         @if (!Collapsed)
         {
             <SectionLabel>@Loc["NavPlayPages"]</SectionLabel>
         }
         <nav class="play-side-pages" aria-label="@Loc["NavPlayPages"]">
-            @foreach (var conversation in Feed.Conversations)
+            @foreach (var conversation in Collapsed ? listed : listed.Take(RecentShown))
             {
-                var key = conversation.Key;
-                var group = conversation.With.Count > 1;
-                <SidebarRow Lead="SidebarRow.SidebarLead.Avatar"
-                            ImageUrl="@ImageOf(conversation, 0)" ImageUrl2="@(group ? ImageOf(conversation, 1) : null)"
-                            Name="@conversation.With.FirstOrDefault()" Name2="@(group ? conversation.With[1] : null)"
-                            Online="@OnlineAt(conversation, 0)" Online2="@(group ? OnlineAt(conversation, 1) : null)"
-                            PresenceText="@PresenceOf(conversation)"
-                            Label="@PageLabel(conversation)" Unread="@conversation.Unread"
-                            IsCurrent="@(Current == key)" Collapsed="@Collapsed" OnClick="@(() => OnOpen.InvokeAsync(key))" />
+                @PageRow(conversation, dim: false)
+            }
+            @if (!Collapsed && listed.Count > RecentShown)
+            {
+                @MoreToggle("older", Loc["NavPlayPagesOlder", listed.Count - RecentShown], _olderShown, () => _olderShown = !_olderShown)
+                @if (_olderShown)
+                {
+                    <div class="play-side-more-list" id="play-side-older" role="group" aria-label="@Loc["NavPlayPagesOlder", listed.Count - RecentShown]">
+                        @foreach (var conversation in listed.Skip(RecentShown))
+                        {
+                            @PageRow(conversation, dim: false)
+                        }
+                    </div>
+                }
+            }
+            @if (!Collapsed && archived.Count > 0)
+            {
+                @MoreToggle("archived", Loc["NavPlayPagesArchived", archived.Count], _archivedShown, () => _archivedShown = !_archivedShown)
+                @if (_archivedShown)
+                {
+                    <div class="play-side-more-list" id="play-side-archived" role="group" aria-label="@Loc["NavPlayPagesArchived", archived.Count]">
+                        @foreach (var conversation in archived)
+                        {
+                            @PageRow(conversation, dim: true)
+                        }
+                    </div>
+                }
             }
         </nav>
     }
@@ -285,6 +309,8 @@
         Feed.Changed += OnFeedChanged;
         Groups.Changed += OnFeedChanged;
         _ = Groups.LoadAsync();
+        Settings.Changed += OnSettingsChanged;
+        _ = Settings.LoadAsync();
         _ = WatchOnlineAsync(_closed.Token);
         // Portraits for page rows. A directory that could not be read leaves initials, which is what a
         // character without a picture shows anyway.
@@ -328,6 +354,37 @@
     };
 
     private void OnFeedChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private void OnSettingsChanged(string key) => _ = InvokeAsync(StateHasChanged);
+
+    /// <summary>How many conversations Pages lists before the rest go under Older conversations.</summary>
+    public const int RecentShown = 10;
+
+    private bool _olderShown;
+    private bool _archivedShown;
+
+    private RenderFragment PageRow(CommConversation conversation, bool dim) => __builder =>
+    {
+        var key = conversation.Key;
+        var group = conversation.With.Count > 1;
+        <SidebarRow @key="key" Lead="SidebarRow.SidebarLead.Avatar"
+                    ImageUrl="@ImageOf(conversation, 0)" ImageUrl2="@(group ? ImageOf(conversation, 1) : null)"
+                    Name="@conversation.With.FirstOrDefault()" Name2="@(group ? conversation.With[1] : null)"
+                    Online="@OnlineAt(conversation, 0)" Online2="@(group ? OnlineAt(conversation, 1) : null)"
+                    PresenceText="@PresenceOf(conversation)"
+                    Label="@PageLabel(conversation)" Unread="@conversation.Unread" Dim="dim"
+                    IsCurrent="@(Current == key)" Collapsed="@Collapsed" OnClick="@(() => OnOpen.InvokeAsync(key))" />
+    };
+
+    /// <summary>A fold under Pages: its label says what it holds and how many.</summary>
+    private RenderFragment MoreToggle(string name, string label, bool shown, Action toggle) => __builder =>
+    {
+        <button type="button" class="play-side-more" data-fold="@name" aria-expanded="@(shown ? "true" : "false")"
+                aria-controls="@(shown ? $"play-side-{name}" : null)" @onclick="toggle">
+            <MudIcon Icon="@(shown ? Icons.Material.Outlined.ExpandMore : Icons.Material.Outlined.ChevronRight)" Size="Size.Small" />
+            <span>@label</span>
+        </button>
+    };
 
     /// <summary>
     /// Whether the viewer's poses here go to this scene: <c>active</c> while they are focused on it (a filled
@@ -407,6 +464,7 @@
     {
         Feed.Changed -= OnFeedChanged;
         Groups.Changed -= OnFeedChanged;
+        Settings.Changed -= OnSettingsChanged;
         _closed.Cancel();
         _closed.Dispose();
     }

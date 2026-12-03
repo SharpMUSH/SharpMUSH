@@ -9,6 +9,10 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Added
+
+- Play's Pages list shows the ten conversations heard from most recently; the rest are under Older conversations, one click away. A conversation can be archived from its header: it moves under Archived, keeping its pages, until a newer page brings it back to Pages. Opened from Archived, the same button moves it back. Kept with Play's settings (`portal.play` `archived_pages`), so an archived conversation stays archived after a reload and on another computer; each character's conversations are its own (#3018).
+
 ### Fixed
 
 - `schemacheck()` says when a `rows_field` or `src_field` is not text (a list, an object, a number), instead of reporting it missing. It names a key in the data answer; the portal cannot load a schema that puts anything else there.

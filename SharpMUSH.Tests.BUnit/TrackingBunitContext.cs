@@ -51,6 +51,10 @@ public abstract class TrackingBunitContext : BunitContext
 	/// server the test fakes, or none.
 	/// </para>
 	/// <para>
+	/// Play's settings, the archived page conversations among them, are kept through that
+	/// <see cref="PreferencesService"/> for the account signed in, or in the browser.
+	/// </para>
+	/// <para>
 	/// A component that runs a game command, such as a scene's room link, uses the <see cref="GameCommandService"/> a
 	/// test registers; without one, over the server the test fakes, or none.
 	/// </para>
@@ -93,6 +97,8 @@ public abstract class TrackingBunitContext : BunitContext
 		Services.TryAddSingleton(sp => new MailService(sp.GetService<IHttpClientFactory>() ?? NoServer(),
 			sp.GetRequiredService<IAccountAuthState>()));
 		Services.TryAddSingleton(sp => new PreferencesService(sp.GetService<IHttpClientFactory>() ?? NoServer()));
+		Services.TryAddSingleton<PlaySettings>();
+		Services.TryAddSingleton<ConversationArchive>();
 		Services.TryAddSingleton(sp => new MailWatch(sp.GetRequiredService<MailService>(),
 			sp.GetService<ITerminalService>() ?? Substitute.For<ITerminalService>(), sp.GetRequiredService<IAccountAuthState>()));
 	}
