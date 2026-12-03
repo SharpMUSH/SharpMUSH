@@ -52,6 +52,12 @@ public interface IWebSocketClientService : IAsyncDisposable
 	bool IsConnected { get; }
 
 	/// <summary>
+	/// Whether another tab of this browser holds this connection's session open too (the tabs share one socket per
+	/// character). Ending the session from here would end it there, so a tab leaving it only lets go of its hold.
+	/// </summary>
+	bool SharedWithOtherTabs => false;
+
+	/// <summary>
 	/// True when the last connect resumed the session this client (or, after a reload, this tab) held:
 	/// the server rebound the socket to it, still logged in. False for a fresh session.
 	/// </summary>

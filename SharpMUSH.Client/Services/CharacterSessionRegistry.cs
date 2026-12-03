@@ -80,7 +80,8 @@ public sealed class CharacterSessionRegistry
 	}
 
 	/// <summary>
-	/// Logs <paramref name="session"/>'s character out (<c>QUIT</c>, so it leaves the WHO list at once) and lets it go.
+	/// Logs <paramref name="session"/>'s character out (<c>QUIT</c>, so it leaves the WHO list at once) and lets it go;
+	/// when another tab of this browser plays the character too, only lets it go, and the character plays on there.
 	/// The focused session stays: focus another first.
 	/// </summary>
 	public async Task CloseAsync(CharacterSession session)
@@ -95,7 +96,7 @@ public sealed class CharacterSessionRegistry
 		{
 			if (session.Terminal.IsConnected)
 			{
-				await session.Terminal.SendAsync("QUIT");
+				if (!session.Terminal.SharedWithOtherTabs) await session.Terminal.SendAsync("QUIT");
 				await session.Terminal.DisconnectAsync();
 			}
 		}

@@ -119,6 +119,7 @@ public class TerminalServiceHost : ITerminalFacade
 	private void OnPromptChanged() => PromptChanged?.Invoke();
 
 	public bool IsConnected => _inner.IsConnected;
+	public bool SharedWithOtherTabs => _inner.SharedWithOtherTabs;
 
 	public string? ConnectedPlayerName
 	{

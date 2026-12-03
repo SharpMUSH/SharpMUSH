@@ -1,0 +1,211 @@
+// A shared worker holding the terminal sockets this browser's tabs share: one socket per key (the server, the
+// presence class and the character), whichever tabs show it. terminal-share.js is each page's side.
+//
+// The first tab to attach a key opens the socket and talks to the server as a tab of its own would (its hello or
+// resume, its login). A tab attaching while that socket is open joins it, once the first frame has gone (the server
+// reads anything ahead of it as a command at the login screen): it gets the session's latest resume token
+// frame and the frames since the socket opened (at most BACKLOG of them), then every frame as it comes. Every tab's
+// lines go out on the socket. When the last tab lets go the socket closes, after LINGER_MS when a page was only
+// going away (a reload comes back to it). A tab that stops pinging is taken to have gone.
+"use strict";
+
+var BACKLOG = 1000;
+var LINGER_MS = 10000;
+var STALE_MS = 20000;
+
+// key -> { key, url, ws, opener, holders: [{ port, id }], backlog: [text], token, tokenFrame, waiting: [fn], linger,
+//          opened, greeted }
+var sessions = {};
+// port -> last time it was heard from
+var ports = new Map();
+
+function frameType(text) {
+    if (typeof text !== "string" || text.charAt(0) !== "{") return null;
+    try {
+        var frame = JSON.parse(text);
+        return frame && typeof frame.type === "string" ? frame : null;
+    } catch (e) {
+        return null;
+    }
+}
+
+function post(holder, message) {
+    message.id = holder.id;
+    try { holder.port.postMessage(message); } catch (e) { /* the page is gone: reaped on the next sweep */ }
+}
+
+function announce(session) {
+    for (var i = 0; i < session.holders.length; i++) {
+        post(session.holders[i], { op: "holders", count: session.holders.length });
+    }
+}
+
+// The frames a joining tab needs: the resume token frame says what the socket server reads and which session this
+// is; the rest is the session's output. Neither reattached nor bye is kept: they are answers to the tab that opened.
+function remember(session, text) {
+    var frame = frameType(text);
+    if (frame !== null) {
+        if (frame.type === "resumeToken") {
+            session.token = typeof frame.token === "string" ? frame.token : null;
+            session.tokenFrame = text;
+            return;
+        }
+        if (frame.type === "reattached" || frame.type === "bye") return;
+    }
+    session.backlog.push(text);
+    if (session.backlog.length > BACKLOG) session.backlog.splice(0, session.backlog.length - BACKLOG);
+}
+
+function join(session, port, id) {
+    if (session.linger !== null) {
+        clearTimeout(session.linger);
+        session.linger = null;
+    }
+    var holder = { port: port, id: id, answered: false };
+    session.holders.push(holder);
+    var reply = function () {
+        holder.answered = true;
+        post(holder, {
+            op: "opened",
+            joined: true,
+            token: session.token,
+            holders: session.holders.length,
+            backlog: (session.tokenFrame !== null ? [session.tokenFrame] : []).concat(session.backlog)
+        });
+        announce(session);
+    };
+    if (session.ws.readyState === 1 && session.greeted) reply();
+    else session.waiting.push(reply);
+}
+
+function open(key, url, port, id) {
+    var ws;
+    try {
+        ws = new WebSocket(url);
+    } catch (e) {
+        post({ port: port, id: id }, { op: "failed" });
+        return;
+    }
+    var opener = { port: port, id: id, answered: false };
+    var session = {
+        key: key, url: url, ws: ws, opener: opener, holders: [opener], backlog: [], token: null, tokenFrame: null,
+        waiting: [], linger: null, opened: false, greeted: false
+    };
+    sessions[key] = session;
+
+    ws.onopen = function () {
+        session.opened = true;
+        opener.answered = true;
+        post(opener, { op: "opened", joined: false, token: null, holders: session.holders.length, backlog: [] });
+        announce(session);
+    };
+    ws.onmessage = function (event) {
+        if (typeof event.data !== "string") return;
+        remember(session, event.data);
+        for (var i = 0; i < session.holders.length; i++) post(session.holders[i], { op: "message", text: event.data });
+    };
+    ws.onclose = function () {
+        if (sessions[key] === session) delete sessions[key];
+        if (session.linger !== null) clearTimeout(session.linger);
+        // A tab still waiting for its answer hears that the socket failed; the others, that it closed.
+        for (var i = 0; i < session.holders.length; i++) {
+            post(session.holders[i], session.holders[i].answered ? { op: "closed" } : { op: "failed" });
+        }
+        session.holders = [];
+    };
+}
+
+// The opener's first frame has gone: the tabs that joined meanwhile may talk on the socket now.
+function greet(session) {
+    session.greeted = true;
+    var waiting = session.waiting;
+    session.waiting = [];
+    for (var i = 0; i < waiting.length; i++) waiting[i]();
+}
+
+function find(port, id) {
+    for (var key in sessions) {
+        if (!Object.prototype.hasOwnProperty.call(sessions, key)) continue;
+        var session = sessions[key];
+        for (var i = 0; i < session.holders.length; i++) {
+            if (session.holders[i].port === port && session.holders[i].id === id) return { session: session, index: i };
+        }
+    }
+    return null;
+}
+
+function letGo(session, index, linger) {
+    var holder = session.holders.splice(index, 1)[0];
+    // The opener went before its first frame: no one will send it, so the socket closes and the tabs waiting on it
+    // open one of their own.
+    if (holder === session.opener && !session.greeted) {
+        try { session.ws.close(1000, "The opening tab went"); } catch (e) { /* already closing */ }
+        return;
+    }
+    if (session.holders.length > 0) {
+        announce(session);
+        return;
+    }
+    var close = function () {
+        session.linger = null;
+        if (session.holders.length === 0) {
+            if (sessions[session.key] === session) delete sessions[session.key];
+            try { session.ws.close(1000, "No tab holds the session"); } catch (e) { /* already closing */ }
+        }
+    };
+    if (linger) session.linger = setTimeout(close, LINGER_MS);
+    else close();
+}
+
+function handle(port, message) {
+    ports.set(port, Date.now());
+    if (!message) return;
+    switch (message.op) {
+        case "attach": {
+            var session = sessions[message.key];
+            if (session && session.url === message.url && (session.ws.readyState === 0 || session.ws.readyState === 1)) {
+                join(session, port, message.id);
+            } else {
+                open(message.key, message.url, port, message.id);
+            }
+            return;
+        }
+        case "send": {
+            var held = find(port, message.id);
+            if (!held || held.session.ws.readyState !== 1) return;
+            held.session.ws.send(message.text);
+            if (!held.session.greeted && held.session.holders[held.index] === held.session.opener) greet(held.session);
+            return;
+        }
+        case "detach": {
+            var holding = find(port, message.id);
+            if (holding) letGo(holding.session, holding.index, !!message.linger);
+            return;
+        }
+    }
+}
+
+// A page that crashed or was killed never says it went: when it stops pinging, its holds are let go.
+function sweep() {
+    var now = Date.now();
+    ports.forEach(function (seen, port) {
+        if (now - seen < STALE_MS) return;
+        ports.delete(port);
+        for (var key in sessions) {
+            if (!Object.prototype.hasOwnProperty.call(sessions, key)) continue;
+            var session = sessions[key];
+            for (var i = session.holders.length - 1; i >= 0; i--) {
+                if (session.holders[i].port === port) letGo(session, i, true);
+            }
+        }
+    });
+}
+
+setInterval(sweep, STALE_MS / 4);
+
+self.onconnect = function (event) {
+    var port = event.ports[0];
+    ports.set(port, Date.now());
+    port.onmessage = function (message) { handle(port, message.data); };
+    port.start();
+};

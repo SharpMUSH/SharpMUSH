@@ -1,3 +1,4 @@
+using Microsoft.JSInterop;
 using Microsoft.AspNetCore.Components;
 using SharpMUSH.Client.Services.Play;
 using SharpMUSH.Library.Models.Portal.Play;
@@ -33,6 +34,11 @@ public static class TerminalServiceCollectionExtensions
 		// did inject the interface — the /websocket-test dev harness — is gone.
 		// Both clients keep their resume point here, so a reload resumes their sessions.
 		services.AddSingleton<TerminalResumeStore>();
+		// A character's session is one socket however many of this browser's tabs show it (a shared worker holds
+		// it), so a page opened in another tab does not log the character in again.
+		services.AddSingleton<ITerminalSocketFactory>(sp => OperatingSystem.IsBrowser()
+			? new SharedTerminalSocketFactory(sp.GetRequiredService<IJSRuntime>())
+			: new OwnTerminalSocketFactory());
 		// The play terminal's saved log, on until the player turns it off.
 		services.AddSingleton<TerminalLog>();
 		// Logs a terminal back in when a reconnect could not resume its session.

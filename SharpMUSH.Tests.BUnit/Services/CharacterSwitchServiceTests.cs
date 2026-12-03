@@ -164,6 +164,27 @@ public class CharacterSwitchServiceTests : TrackingBunitContext
 		await Assert.That(rig.PlaySecond.ConnectedPlayerName).IsEqualTo("Beta");
 	}
 
+	/// <summary>
+	/// Another tab of the browser plays the previous character on the same shared socket: the switch moves this tab
+	/// without a QUIT, which would end that character's session in the other tab too.
+	/// </summary>
+	[Test]
+	public async Task SwitchAsync_leaves_a_character_another_tab_plays_without_ending_its_session()
+	{
+		var rig = Build();
+		rig.PlayFirst.SharedWithOtherTabs.Returns(true);
+		rig.CommandFirst.SharedWithOtherTabs.Returns(true);
+
+		await rig.Service.SwitchAsync(Beta);
+		await rig.Service.Settled;
+
+		await rig.PlayFirst.DidNotReceive().SendAsync("QUIT");
+		await rig.PlayFirst.Received(1).DisconnectAsync();
+		await rig.CommandFirst.DidNotReceive().SendAsync("QUIT");
+		var beta = new TerminalIdentity("current", "#2:2");
+		await rig.PlaySecond.Received(1).ConnectWithOttAsync(Arg.Any<string>(), "ott-1", beta);
+	}
+
 	/// <summary>A terminal that was not connected is rebuilt but left for its next connect, which uses the active character.</summary>
 	[Test]
 	public async Task SwitchAsync_leaves_idle_terminals_disconnected()

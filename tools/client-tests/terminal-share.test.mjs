@@ -1,0 +1,258 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+// The terminal sockets a browser's tabs share. terminal-share-worker.js holds one socket per character: the first
+// tab opens it and greets the server, a later tab joins with the session's token frame and backlog, every tab's
+// lines go out on it, and it closes once no tab holds it. terminal-share.js is the page's side.
+const root = new URL('../../SharpMUSH.Client/wwwroot/js/', import.meta.url);
+const workerSource = readFileSync(new URL('terminal-share-worker.js', root), 'utf8');
+const pageSource = readFileSync(new URL('terminal-share.js', root), 'utf8');
+
+// Objects made in the scripts' own contexts: compared by what they hold.
+const plain = v => JSON.parse(JSON.stringify(v));
+
+const token = t => JSON.stringify({ type: 'resumeToken', token: t });
+const seq = (n, data) => JSON.stringify({ type: 'seq', seq: n, data });
+
+function clock() {
+    let now = 0;
+    let next = 1;
+    const timers = new Map();
+    return {
+        now: () => now,
+        setTimeout: (fn, ms) => { const id = next++; timers.set(id, { fn, at: now + ms }); return id; },
+        clearTimeout: id => timers.delete(id),
+        setInterval: (fn, ms) => { const id = next++; timers.set(id, { fn, at: now + ms, every: ms }); return id; },
+        advance(ms) {
+            now += ms;
+            for (const [id, timer] of [...timers]) {
+                if (timer.at > now || !timers.has(id)) continue;
+                if (timer.every) timer.at = now + timer.every; else timers.delete(id);
+                timer.fn();
+            }
+        }
+    };
+}
+
+function worker() {
+    const time = clock();
+    const sockets = [];
+    class FakeWebSocket {
+        constructor(url) { this.url = url; this.readyState = 0; this.sent = []; this.closedWith = null; sockets.push(this); }
+        send(text) { this.sent.push(text); }
+        close(code) { this.closedWith = code; this.readyState = 3; queueMicrotask(() => this.onclose?.({})); }
+        open() { this.readyState = 1; this.onopen?.(); }
+        receive(text) { this.onmessage?.({ data: text }); }
+        drop() { this.readyState = 3; this.onclose?.({}); }
+    }
+    const self = {};
+    const context = vm.createContext({
+        self, WebSocket: FakeWebSocket, JSON, Date: { now: time.now }, Object, Map,
+        setTimeout: time.setTimeout, clearTimeout: time.clearTimeout, setInterval: time.setInterval
+    });
+    vm.runInContext(workerSource, context);
+    const tab = () => {
+        const heard = [];
+        const port = { onmessage: null, start() {}, postMessage: m => heard.push(m) };
+        self.onconnect({ ports: [port] });
+        return { heard, say: m => port.onmessage({ data: m }), last: op => heard.filter(m => m.op === op).at(-1) };
+    };
+    return { tab, sockets, time };
+}
+
+test('the first tab opens the socket and talks to the server through it', () => {
+    const { tab, sockets } = worker();
+    const a = tab();
+    a.say({ op: 'attach', id: 1, key: 'k', url: 'ws://game/ws' });
+    assert.equal(sockets.length, 1);
+    sockets[0].open();
+    assert.deepEqual(plain(a.last('opened')), { op: 'opened', id: 1, joined: false, token: null, holders: 1, backlog: [] });
+    a.say({ op: 'send', id: 1, text: '{"type":"hello"}' });
+    sockets[0].receive(token('t1'));
+    assert.deepEqual(plain(sockets[0].sent), ['{"type":"hello"}']);
+    assert.equal(a.last('message').text, token('t1'));
+});
+
+test('a second tab joins the open socket with the token frame and the frames so far', () => {
+    const { tab, sockets } = worker();
+    const a = tab();
+    a.say({ op: 'attach', id: 1, key: 'k', url: 'ws://game/ws' });
+    sockets[0].open();
+    a.say({ op: 'send', id: 1, text: '{"type":"hello"}' });
+    sockets[0].receive(token('t1'));
+    sockets[0].receive(seq(1, 'one'));
+    sockets[0].receive('{"type":"reattached"}');
+    sockets[0].receive(seq(2, 'two'));
+
+    const b = tab();
+    b.say({ op: 'attach', id: 7, key: 'k', url: 'ws://game/ws' });
+
+    assert.equal(sockets.length, 1, 'no second socket');
+    const opened = b.last('opened');
+    assert.equal(opened.joined, true);
+    assert.equal(opened.token, 't1');
+    assert.equal(opened.holders, 2);
+    assert.deepEqual(plain(opened.backlog), [token('t1'), seq(1, 'one'), seq(2, 'two')]);
+    assert.equal(a.last('holders').count, 2);
+
+    sockets[0].receive(seq(3, 'three'));
+    assert.equal(a.last('message').text, seq(3, 'three'));
+    assert.equal(b.last('message').text, seq(3, 'three'));
+    b.say({ op: 'send', id: 7, text: 'say from b' });
+    assert.equal(sockets[0].sent.at(-1), 'say from b');
+});
+
+test('a tab joining before the first frame has gone waits for it', () => {
+    const { tab, sockets } = worker();
+    const a = tab();
+    a.say({ op: 'attach', id: 1, key: 'k', url: 'ws://game/ws' });
+    const b = tab();
+    b.say({ op: 'attach', id: 1, key: 'k', url: 'ws://game/ws' });
+    sockets[0].open();
+    assert.equal(b.last('opened'), undefined, 'nothing may reach the server ahead of the first frame');
+    a.say({ op: 'send', id: 1, text: '{"type":"hello"}' });
+    assert.equal(b.last('opened').joined, true);
+});
+
+test('the socket stays while a tab holds it and closes when the last lets go', () => {
+    const { tab, sockets } = worker();
+    const a = tab();
+    const b = tab();
+    a.say({ op: 'attach', id: 1, key: 'k', url: 'ws://game/ws' });
+    sockets[0].open();
+    a.say({ op: 'send', id: 1, text: '{"type":"hello"}' });
+    b.say({ op: 'attach', id: 1, key: 'k', url: 'ws://game/ws' });
+
+    a.say({ op: 'detach', id: 1, linger: false });
+    assert.equal(sockets[0].closedWith, null);
+    assert.equal(b.last('holders').count, 1);
+
+    b.say({ op: 'detach', id: 1, linger: false });
+    assert.equal(sockets[0].closedWith, 1000);
+});
+
+test('a page going away keeps the socket a little while for a reload to come back to', () => {
+    const { tab, sockets, time } = worker();
+    const a = tab();
+    a.say({ op: 'attach', id: 1, key: 'k', url: 'ws://game/ws' });
+    sockets[0].open();
+    a.say({ op: 'send', id: 1, text: '{"type":"hello"}' });
+    a.say({ op: 'detach', id: 1, linger: true });
+    time.advance(5000);
+    assert.equal(sockets[0].closedWith, null);
+
+    const reloaded = tab();
+    reloaded.say({ op: 'attach', id: 1, key: 'k', url: 'ws://game/ws' });
+    assert.equal(reloaded.last('opened').joined, true);
+    time.advance(20000);
+    assert.equal(sockets[0].closedWith, null, 'the reloaded page holds it now');
+});
+
+test('a socket that drops tells every tab, and the next attach opens a new one', () => {
+    const { tab, sockets } = worker();
+    const a = tab();
+    const b = tab();
+    a.say({ op: 'attach', id: 1, key: 'k', url: 'ws://game/ws' });
+    sockets[0].open();
+    a.say({ op: 'send', id: 1, text: '{"type":"hello"}' });
+    b.say({ op: 'attach', id: 1, key: 'k', url: 'ws://game/ws' });
+
+    sockets[0].drop();
+    assert.equal(a.last('closed').op, 'closed');
+    assert.equal(b.last('closed').op, 'closed');
+
+    b.say({ op: 'attach', id: 2, key: 'k', url: 'ws://game/ws' });
+    assert.equal(sockets.length, 2);
+});
+
+test('an opener that goes before its first frame closes the socket, and the waiting tab hears it failed', async () => {
+    const { tab, sockets } = worker();
+    const a = tab();
+    const b = tab();
+    a.say({ op: 'attach', id: 1, key: 'k', url: 'ws://game/ws' });
+    sockets[0].open();
+    b.say({ op: 'attach', id: 1, key: 'k', url: 'ws://game/ws' });
+    a.say({ op: 'detach', id: 1, linger: false });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(b.last('failed').op, 'failed');
+});
+
+test('a tab that stops pinging is let go', () => {
+    const { tab, sockets, time } = worker();
+    const a = tab();
+    const b = tab();
+    a.say({ op: 'attach', id: 1, key: 'k', url: 'ws://game/ws' });
+    sockets[0].open();
+    a.say({ op: 'send', id: 1, text: '{"type":"hello"}' });
+    b.say({ op: 'attach', id: 1, key: 'k', url: 'ws://game/ws' });
+    for (let i = 0; i < 6; i++) { time.advance(5000); a.say({ op: 'ping' }); }
+    assert.equal(a.last('holders').count, 1, 'b went silent');
+});
+
+test('the backlog keeps the latest thousand frames', () => {
+    const { tab, sockets } = worker();
+    const a = tab();
+    a.say({ op: 'attach', id: 1, key: 'k', url: 'ws://game/ws' });
+    sockets[0].open();
+    a.say({ op: 'send', id: 1, text: '{"type":"hello"}' });
+    for (let n = 1; n <= 1200; n++) sockets[0].receive(seq(n, 'x'));
+    const b = tab();
+    b.say({ op: 'attach', id: 1, key: 'k', url: 'ws://game/ws' });
+    const backlog = b.last('opened').backlog;
+    assert.equal(backlog.length, 1000);
+    assert.equal(backlog[0], seq(201, 'x'));
+});
+
+function page({ shared = true } = {}) {
+    const posted = [];
+    let listener = null;
+    const port = { onmessage: null, start() {}, postMessage: m => posted.push(m) };
+    const window = {
+        setTimeout, clearTimeout, setInterval: () => 0,
+        addEventListener: () => {},
+        SharedWorker: shared ? function () { this.port = port; } : undefined
+    };
+    const document = { baseURI: 'http://portal.test/' };
+    vm.runInContext(pageSource, vm.createContext({ window, document, URL, Promise, Object }));
+    const answer = message => port.onmessage({ data: message });
+    return { api: window.SharpMUSH.SharedTerminal, posted, answer };
+}
+
+function dotnet() {
+    const calls = [];
+    return { calls, invokeMethodAsync: (method, ...args) => { calls.push([method, ...args]); return Promise.resolve(); } };
+}
+
+test('without a shared worker the page answers nothing, and the tab keeps a socket of its own', async () => {
+    const { api } = page({ shared: false });
+    assert.equal(await api.attach('k', 'ws://game/ws', dotnet()), null);
+});
+
+test('live frames wait for start, behind the backlog the C# side queues', async () => {
+    const { api, posted, answer } = page();
+    const net = dotnet();
+    const attaching = api.attach('k', 'ws://game/ws', net);
+    const id = posted[0].id;
+    answer({ op: 'opened', id, joined: true, token: 't1', holders: 2, backlog: [token('t1')] });
+    const attached = await attaching;
+    assert.deepEqual(plain(attached), { id, opened: true, joined: true, token: 't1', holders: 2, backlog: [token('t1')] });
+
+    answer({ op: 'message', id, text: seq(5, 'five') });
+    assert.deepEqual(net.calls, [], 'held until start');
+    api.start(id);
+    assert.deepEqual(net.calls, [['Message', seq(5, 'five')]]);
+
+    answer({ op: 'holders', id, count: 1 });
+    answer({ op: 'closed', id });
+    assert.deepEqual(net.calls.slice(1), [['Holders', 1], ['Closed']]);
+});
+
+test('a socket that could not open is answered as failed and let go', async () => {
+    const { api, posted, answer } = page();
+    const attaching = api.attach('k', 'ws://game/ws', dotnet());
+    answer({ op: 'failed', id: posted[0].id });
+    assert.equal((await attaching).opened, false);
+    assert.deepEqual(plain(posted.at(-1)), { op: 'detach', id: posted[0].id, linger: false });
+});
