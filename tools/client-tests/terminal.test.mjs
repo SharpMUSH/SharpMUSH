@@ -279,7 +279,7 @@ test('Page Up and Page Down in the input line page the output as the reader', ()
     assert.equal(key('PageDown'), true);
     assert.equal(output.scrollTop, 300);
     assert.equal(classes.has('sharp-terminal--reading'), false, 'back at the bottom, following again');
-    for (const [name, init] of [['ArrowUp', {}], ['a', {}], ['PageUp', { shiftKey: true }], ['PageUp', { ctrlKey: true }]]) {
+    for (const [name, init] of [['a', {}], ['PageUp', { shiftKey: true }], ['PageUp', { ctrlKey: true }]]) {
         assert.equal(key(name, init), false, `${name} stays with the input`);
     }
     assert.equal(output.scrollTop, 300);
@@ -332,6 +332,31 @@ test('Up and Down move between the lines of a taller box until the caret reaches
     at('a long pose that wraps onto a second row', 20, 51);
     assert.equal(reachesDotNet('ArrowUp'), false, 'one line wrapped onto two rows counts as two');
     assert.equal(reachesDotNet('ArrowUp', { shiftKey: true }), true, 'Shift selects: left to the box and .NET ignores it');
+});
+
+test('a key that walks the history leaves the caret where the recalled command puts it, at its end', () => {
+    const listeners = new Map();
+    const input = { value: '', scrollHeight: 30, selectionStart: 0, selectionEnd: 0,
+        addEventListener: (name, handler) => listeners.set(name, handler) };
+    const context = { getComputedStyle: () => ({ lineHeight: '21px', paddingTop: '4.5px', paddingBottom: '4.5px' }) };
+    const { terminal: t } = boot(context);
+    t.attachInputKeys(input, 'output');
+    const prevented = (key, init = {}) => {
+        let seen = false;
+        listeners.get('keydown')({ key, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, isComposing: false,
+            preventDefault: () => { seen = true; }, stopPropagation: () => { }, ...init });
+        return seen;
+    };
+    const at = (value, caret, scrollHeight = 30) => Object.assign(input, { value, scrollHeight, selectionStart: caret, selectionEnd: caret });
+
+    at('say hi', 6);
+    assert.equal(prevented('ArrowUp'), true, 'Up recalls the older command, and does not also send the caret to its start');
+    assert.equal(prevented('ArrowDown'), true);
+
+    at('say hi\npose waves', 10, 51);
+    assert.equal(prevented('ArrowUp'), false, 'moving between the lines of a taller box is the browser\'s');
+    assert.equal(prevented('ArrowUp', { shiftKey: true }), false, 'Shift selects');
+    assert.equal(prevented('ArrowUp', { isComposing: true }), false, 'an input method keeps its keys');
 });
 
 test('the input box is measured again whenever its text changes, .NET setting it included', () => {
