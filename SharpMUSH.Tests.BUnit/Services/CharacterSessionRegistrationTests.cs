@@ -145,6 +145,25 @@ public class CharacterSessionRegistrationTests
 		await Assert.That(registry.Sessions).DoesNotContain(session);
 	}
 
+	/// <summary>
+	/// In the client, closing a character another tab of the browser plays too (both share its socket) lets go of it
+	/// without a QUIT, which would log it out of that tab as well.
+	/// </summary>
+	[Test]
+	public async Task Closing_a_session_another_tab_plays_lets_it_go_without_logging_it_out()
+	{
+		var brin = Playing("#6:1");
+		brin.SharedWithOtherTabs.Returns(true);
+		var registry = new CharacterSessionRegistry(Session(Host(Playing("#5:1"))), () => Session(Host(brin)));
+		var session = registry.Open();
+
+		await registry.CloseAsync(session);
+
+		await brin.DidNotReceive().SendAsync("QUIT");
+		await brin.Received(1).DisconnectAsync();
+		await Assert.That(registry.Sessions).DoesNotContain(session);
+	}
+
 	[Test]
 	public async Task The_focused_session_cannot_be_closed()
 	{

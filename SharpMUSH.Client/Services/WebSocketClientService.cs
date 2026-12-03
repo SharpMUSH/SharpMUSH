@@ -16,7 +16,7 @@ public class WebSocketClientService : IWebSocketClientService
 {
 
 	private readonly ILogger<WebSocketClientService> _logger;
-	private ClientWebSocket? _webSocket;
+	private ITerminalSocket? _webSocket;
 	private CancellationTokenSource? _cancellationTokenSource;
 	private string? _serverUri;
 	private volatile bool _intentionalDisconnect;
@@ -108,32 +108,32 @@ public class WebSocketClientService : IWebSocketClientService
 	/// The socket a reconnect is still setting up (answering its resume, logging in again). When it closes,
 	/// that reconnect tries again itself, so its receive loop starts no second one.
 	/// </summary>
-	private ClientWebSocket? _reconnecting;
+	private ITerminalSocket? _reconnecting;
 	public event EventHandler<WebSocketState>? ConnectionStateChanged;
 
 	/// <summary>
 	/// Open, and its hello/resume frame sent. Before that the socket is not usable by anyone else: the
 	/// server reads anything ahead of the first frame as a login-screen command, and in the browser
-	/// <see cref="ClientWebSocket.State"/> already reads Open while <c>ConnectAsync</c> is still
+	/// <see cref="System.Net.WebSockets.ClientWebSocket.State"/> already reads Open while <c>ConnectAsync</c> is still
 	/// finishing, when a send throws "not connected" (the terminal's resize observer hit that window).
 	/// </summary>
 	public bool IsConnected => _webSocket is { State: WebSocketState.Open } socket && ReferenceEquals(socket, _greeted);
 
 	/// <summary>The socket whose first frame has gone out; a reconnect's new socket is not it until then.</summary>
-	private ClientWebSocket? _greeted;
+	private ITerminalSocket? _greeted;
 
 	/// <summary>
 	/// The socket <see cref="SendAsync"/> writes to: greeted, its resume answered, logged in again when it
 	/// had to be, and the buffer flushed. Until then a send is buffered, so nothing typed during a reconnect
 	/// reaches a login screen ahead of the login or goes out while the flush is writing.
 	/// </summary>
-	private ClientWebSocket? _ready;
+	private ITerminalSocket? _ready;
 
 	/// <summary>
 	/// A ready socket left at the login screen because logging in again failed. A send begun before it was
 	/// ready was typed for the session that was lost and is dropped; one begun after is the reader's own login.
 	/// </summary>
-	private ClientWebSocket? _loggedOut;
+	private ITerminalSocket? _loggedOut;
 
 	/// <summary>Serializes writes to <see cref="_ready"/>: a send against the flush that opens it.</summary>
 	private readonly SemaphoreSlim _sendLock = new(1, 1);
@@ -186,13 +186,28 @@ public class WebSocketClientService : IWebSocketClientService
 	/// <summary>Whether a screen reader reads this browser, which the terminal types on the first frame say.</summary>
 	private readonly ScreenReaderMode? _screenReader;
 
+	/// <summary>Builds each socket: one this browser's tabs share for a character's session, else the tab's own.</summary>
+	private readonly ITerminalSocketFactory _sockets;
+
 	public WebSocketClientService(ILogger<WebSocketClientService> logger, TerminalResumeStore resumeStore,
-		ScreenReaderMode? screenReader = null)
+		ScreenReaderMode? screenReader = null, ITerminalSocketFactory? sockets = null)
 	{
 		_logger = logger;
 		_resumeStore = resumeStore;
 		_screenReader = screenReader;
+		_sockets = sockets ?? new OwnTerminalSocketFactory();
 	}
+
+	/// <inheritdoc/>
+	public bool SharedWithOtherTabs => _webSocket is { SharedWithOtherTabs: true };
+
+	/// <summary>
+	/// What the tabs of this browser share a socket under: the server, the presence class and the character. A
+	/// connection without an identity (a guest, a typed login) keeps a socket of its own.
+	/// </summary>
+	private string? ShareKey => _identity is { } id && _serverUri is { } uri
+		? $"{uri}|{PresenceClass}|{id.Account}|{id.Character}"
+		: null;
 
 	/// <inheritdoc/>
 	public async Task ConnectAsync(string serverUri, TerminalIdentity? identity = null, bool signIn = false)
@@ -269,17 +284,11 @@ public class WebSocketClientService : IWebSocketClientService
 	{
 		if (_serverUri is null) return null;
 
-		ClientWebSocket? socket = null;
+		ITerminalSocket? socket = null;
 		try
 		{
 			_webSocket?.Dispose();
-			_webSocket = new ClientWebSocket();
-
-			// KeepAliveInterval is not supported in the browser (Blazor WASM)
-			if (!OperatingSystem.IsBrowser())
-			{
-				_webSocket.Options.KeepAliveInterval = TimeSpan.FromSeconds(15);
-			}
+			_webSocket = _sockets.Create(ShareKey);
 
 			_cancellationTokenSource = new CancellationTokenSource();
 			socket = _webSocket;
@@ -291,6 +300,8 @@ public class WebSocketClientService : IWebSocketClientService
 			await _webSocket.ConnectAsync(new Uri(_serverUri), _cancellationTokenSource.Token);
 
 			_logger.LogInformation("Connected to WebSocket server");
+
+			if (_webSocket.Joined) return await JoinAsync(_webSocket, _cancellationTokenSource.Token);
 
 			// Mandatory first frame: resume on reconnect (we hold a token), else hello. The server
 			// uses this to rebind a reconnect to the existing session or register a fresh one.
@@ -315,9 +326,7 @@ public class WebSocketClientService : IWebSocketClientService
 			var firstFrame = _resumeToken is not null
 				? ResumeFrameParser.Resume(_resumeToken, _lastSeq, PresenceClass, signIn, terminalTypes)
 				: ResumeFrameParser.Hello(PresenceClass, signIn, terminalTypes);
-			await _webSocket.SendAsync(
-				new ArraySegment<byte>(Encoding.UTF8.GetBytes(firstFrame)),
-				WebSocketMessageType.Text, true, _cancellationTokenSource.Token);
+			await _webSocket.SendAsync(firstFrame, _cancellationTokenSource.Token);
 
 			_greeted = _webSocket;
 
@@ -379,6 +388,50 @@ public class WebSocketClientService : IWebSocketClientService
 		{
 			if (socket is not null && ReferenceEquals(_reconnecting, socket)) _reconnecting = null;
 		}
+	}
+
+	/// <summary>
+	/// Takes up a session another tab of this browser holds open on <paramref name="socket"/>. Its first frame has
+	/// gone and its login is that tab's, so this one sends neither: it reads the session's frames from where the
+	/// socket's backlog starts, and is ready to send at once. A session it already showed (a reload, or a tab
+	/// opened from this one) goes on from the last frame it showed, its screen restored first, as a resume does.
+	/// </summary>
+	private async Task<ResumeVerdict> JoinAsync(ITerminalSocket socket, CancellationToken cancellationToken)
+	{
+		var same = socket.JoinedToken is { } joined && joined == _resumeToken;
+		Resumed = true;
+		Replaying = false;
+		_verdict = null;
+		_reads = null;
+		_negotiated = false;
+		_loginOwed = false;
+		if (!same)
+		{
+			// Another session than the one this page kept: its frames count from where that session's do.
+			_lastSeq = 0;
+			_resumeToken = socket.JoinedToken;
+			if (_slot is { } stale) await stale.ClearAsync();
+		}
+
+		_greeted = socket;
+		ConnectionStateChanged?.Invoke(this, socket.State);
+		if (same) Reattached?.Invoke(this, EventArgs.Empty);
+
+		var gone = new CancellationTokenSource();
+		_ = ReceiveMessagesAsync(socket, null, gone, cancellationToken);
+
+		await _sendLock.WaitAsync(cancellationToken);
+		try
+		{
+			await FlushSendBufferAsync();
+			_loggedOut = null;
+			_ready = socket;
+		}
+		finally
+		{
+			_sendLock.Release();
+		}
+		return ResumeVerdict.Resumed;
 	}
 
 	/// <summary>
@@ -500,14 +553,10 @@ public class WebSocketClientService : IWebSocketClientService
 		return Encoding.UTF8.GetByteCount(frame) > ControlFrames.MaxFrameBytes && !ControlFrames.LooksTyped(line) ? line : frame;
 	}
 
-	private Task WriteAsync(ClientWebSocket socket, string message) => WriteFrameAsync(socket, LineFrame(message));
+	private Task WriteAsync(ITerminalSocket socket, string message) => WriteFrameAsync(socket, LineFrame(message));
 
-	private Task WriteFrameAsync(ClientWebSocket socket, string message) =>
-		socket.SendAsync(
-			new ArraySegment<byte>(Encoding.UTF8.GetBytes(message)),
-			WebSocketMessageType.Text,
-			true,
-			_cancellationTokenSource?.Token ?? CancellationToken.None);
+	private Task WriteFrameAsync(ITerminalSocket socket, string message) =>
+		socket.SendAsync(message, _cancellationTokenSource?.Token ?? CancellationToken.None);
 
 	/// <summary>
 	/// Disconnect from the server
@@ -521,10 +570,7 @@ public class WebSocketClientService : IWebSocketClientService
 			try
 			{
 				_cancellationTokenSource?.Cancel();
-				await _webSocket.CloseAsync(
-					WebSocketCloseStatus.NormalClosure,
-					"Client disconnecting",
-					CancellationToken.None);
+				await _webSocket.CloseAsync(CancellationToken.None);
 
 				ConnectionStateChanged?.Invoke(this, _webSocket.State);
 			}
@@ -555,7 +601,7 @@ public class WebSocketClientService : IWebSocketClientService
 	/// no way to or it failed: the session stays at the login screen.
 	/// </summary>
 	/// <returns>Null when <paramref name="socketGone"/> fired first: the socket closed before a login could go out.</returns>
-	private async Task<bool?> ReloginAsync(ClientWebSocket socket, CancellationToken socketGone)
+	private async Task<bool?> ReloginAsync(ITerminalSocket socket, CancellationToken socketGone)
 	{
 		if (Relogin is not { } relogin) return false;
 
@@ -691,49 +737,22 @@ public class WebSocketClientService : IWebSocketClientService
 	/// <param name="socket">The socket this loop reads.</param>
 	/// <param name="verdict">This socket's pending resume answer, or null for a hello.</param>
 	/// <param name="gone">Cancelled and disposed when the loop ends; the loop owns it.</param>
-	private async Task ReceiveMessagesAsync(ClientWebSocket socket, TaskCompletionSource<ResumeVerdict>? verdict,
+	private async Task ReceiveMessagesAsync(ITerminalSocket socket, TaskCompletionSource<ResumeVerdict>? verdict,
 		CancellationTokenSource gone, CancellationToken cancellationToken)
 	{
-		var buffer = new byte[1024 * 4];
-		using var messageBuffer = new MemoryStream();
-
 		try
 		{
-			while (_webSocket?.State == WebSocketState.Open && !cancellationToken.IsCancellationRequested)
+			while (socket.State == WebSocketState.Open && !cancellationToken.IsCancellationRequested)
 			{
-				// A single server message (e.g. a serialized markup envelope) can exceed the receive
-				// buffer and arrive as several fragments. Accumulate until EndOfMessage and decode the
-				// complete UTF-8 payload once, so callers never see a partial (invalid JSON) frame or a
-				// multi-byte character split across a chunk boundary.
-				WebSocketReceiveResult result;
-				messageBuffer.SetLength(0);
-
-				do
+				if (await socket.ReceiveAsync(cancellationToken) is not { } message)
 				{
-					result = await _webSocket.ReceiveAsync(
-						new ArraySegment<byte>(buffer),
-						cancellationToken);
-
-					if (result.MessageType == WebSocketMessageType.Close)
-					{
-						_logger.LogInformation("WebSocket server closed the connection");
-						ConnectionStateChanged?.Invoke(this, WebSocketState.Closed);
-						break;
-					}
-
-					messageBuffer.Write(buffer, 0, result.Count);
-				}
-				while (!result.EndOfMessage);
-
-				// Server-initiated close: leave the receive loop so reconnection can run.
-				if (result.MessageType == WebSocketMessageType.Close)
+					// Server-initiated close: leave the receive loop so reconnection can run.
+					_logger.LogInformation("WebSocket server closed the connection");
+					ConnectionStateChanged?.Invoke(this, WebSocketState.Closed);
 					break;
-
-				if (result.MessageType == WebSocketMessageType.Text && messageBuffer.Length > 0)
-				{
-					var message = Encoding.UTF8.GetString(messageBuffer.GetBuffer(), 0, (int)messageBuffer.Length);
-					await SurfaceMessageAsync(message);
 				}
+
+				await SurfaceMessageAsync(message);
 			}
 		}
 		catch (OperationCanceledException)
@@ -850,12 +869,7 @@ public class WebSocketClientService : IWebSocketClientService
 			if (Wire(message) is not { } wire) continue;
 			try
 			{
-				var bytes = Encoding.UTF8.GetBytes(wire);
-				await _webSocket.SendAsync(
-					new ArraySegment<byte>(bytes),
-					WebSocketMessageType.Text,
-					true,
-					_cancellationTokenSource?.Token ?? CancellationToken.None);
+				await _webSocket.SendAsync(wire, _cancellationTokenSource?.Token ?? CancellationToken.None);
 			}
 			catch (OperationCanceledException)
 			{

@@ -98,6 +98,17 @@ others. The comm APIs (`api/comm`) take `?character=<objid>` for any of the
 account's characters, so a character in the background files its own channel
 lines and pages and keeps its own read markers.
 
+**Tabs showing the same character share its connections.** A character's play
+and command connections are each one socket per browser, held by a shared worker
+(`js/terminal-share-worker.js`, `SharedTerminalSocket`) and keyed by server,
+presence class and character. The first tab to connect opens the socket and
+greets the server; a tab opened later joins it with the session's resume token
+frame and its latest frames, so opening a scene or an application in another tab
+does not log the character in again. Leaving a character another tab still plays
+lets go of the socket without a `QUIT`; the socket closes once no tab holds it,
+after a short wait when a page is only reloading. A guest or a typed login keeps
+a socket of its own, as does a browser without shared workers.
+
 ### 1.4 Permissions: Roles (Discord-style)
 
 **Decision:** Permissions are atomic scopes (`PortalPermission`) granted by roles.

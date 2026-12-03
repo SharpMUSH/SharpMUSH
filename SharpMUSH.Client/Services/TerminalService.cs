@@ -59,6 +59,9 @@ public partial class TerminalService(IWebSocketClientService wsService, ILogger<
 	public bool IsConnected => wsService.IsConnected;
 
 	/// <inheritdoc/>
+	public bool SharedWithOtherTabs => wsService.SharedWithOtherTabs;
+
+	/// <inheritdoc/>
 	public string? ConnectedPlayerName { get; set; }
 
 	/// <inheritdoc/>

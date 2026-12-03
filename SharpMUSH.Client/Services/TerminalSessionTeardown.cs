@@ -73,7 +73,8 @@ public sealed class TerminalSessionTeardown(
 
 		try
 		{
-			await terminal.SendAsync("QUIT");
+			// Another tab of this browser still plays the session: it goes on there, and this tab only lets go of it.
+			if (!terminal.SharedWithOtherTabs) await terminal.SendAsync("QUIT");
 		}
 		catch (Exception ex) when (ex is not OutOfMemoryException)
 		{

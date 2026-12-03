@@ -12,6 +12,12 @@ public interface ITerminalService : IAsyncDisposable
 
 	bool IsConnected { get; }
 
+	/// <summary>
+	/// Whether another tab of this browser plays the same session (the tabs share one socket per character). A QUIT
+	/// from here would end it there too, so a tab leaving such a session only lets go of it.
+	/// </summary>
+	bool SharedWithOtherTabs => false;
+
 	/// <summary>The player name that authenticated on this connection, or null if unknown.</summary>
 	string? ConnectedPlayerName { get; set; }
 

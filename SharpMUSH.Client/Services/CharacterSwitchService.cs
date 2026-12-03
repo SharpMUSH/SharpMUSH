@@ -260,7 +260,8 @@ public class CharacterSwitchService(
 		if (!terminal.IsConnected) return;
 		try
 		{
-			await terminal.SendAsync("QUIT");
+			// Another tab still plays the character: it keeps the session, and this tab only lets go of it.
+			if (!terminal.SharedWithOtherTabs) await terminal.SendAsync("QUIT");
 		}
 		catch (Exception ex) when (ex is not OutOfMemoryException)
 		{
@@ -286,8 +287,9 @@ public class CharacterSwitchService(
 		if (wasConnected)
 		{
 			// QUIT, not a bare close: the connection server holds a dropped socket's session for a grace
-			// window, during which the previous character would still be listed as online.
-			await terminal.SendAsync("QUIT");
+			// window, during which the previous character would still be listed as online. Not while another tab
+			// plays that character: the session is its too.
+			if (!terminal.SharedWithOtherTabs) await terminal.SendAsync("QUIT");
 			await terminal.DisconnectAsync();
 		}
 
