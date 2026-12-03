@@ -186,6 +186,20 @@ public class PrivateRemoteSignInTests
 		(await service.RefreshAsync(Remote)).Expect<PackageRepoSnapshot>();
 	}
 
+	[Test]
+	public async Task A_token_read_while_the_remote_moved_is_not_sent()
+	{
+		var registry = Substitute.For<IPackageRegistryService>();
+		// Configured at this URL when the read starts, moved elsewhere by the time the token has been read.
+		registry.GetPackageRemotesAsync().Returns([Remote], [Remote with { Url = "https://git.example.com/acme/private.git" }]);
+		var service = new GitPackageSourceService(new PackageManifestService(),
+			Path.Join(Root, "cache-" + Guid.NewGuid().ToString("N")), Token(GoodToken), registry);
+
+		var error = (await service.RefreshAsync(Remote)).Expect<Error<string>>();
+
+		await Assert.That(error.Value).Contains("asks to sign in");
+	}
+
 	private static InstalledPackageRecord Installed(string commit) => new(
 		"who-where", "1.0.0", Remote.Url, "who-where", commit, null, DateTimeOffset.UnixEpoch, 1);
 

@@ -83,10 +83,10 @@
                                        Disabled="@(_busy || string.IsNullOrWhiteSpace(_tokenValue))" OnClick="@SaveTokenAsync">@Loc["PkgTokenSave"]</MudButton>
                             @if (_tokens is null || TokenOf(editing) is { Source: SecretSource.Stored or SecretSource.Unreadable })
                             {
-                                <MudButton Class="pkg-token-remove" Variant="Variant.Outlined" Color="Color.Error" Disabled="@_busy"
+                                <MudButton Class="pkg-token-remove" Variant="Variant.Text" Color="Color.Error" Disabled="@_busy"
                                            OnClick="@RemoveTokenAsync">@Loc["PkgTokenRemove"]</MudButton>
                             }
-                            <MudButton Variant="Variant.Text" Disabled="@_busy" OnClick="@(() => _tokenFor = null)">@Loc["Cancel"]</MudButton>
+                            <MudButton Variant="Variant.Outlined" Disabled="@_busy" OnClick="@(() => _tokenFor = null)">@Loc["Cancel"]</MudButton>
                         </MudStack>
                     </div>
                 }

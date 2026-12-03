@@ -80,7 +80,8 @@ public class BundledCatalogueTests(ServerWebAppFactory factory)
 		await Assert.That(upsert).IsTypeOf<ConflictObjectResult>();
 
 		var delete = await controller.DeleteRemote(BundledPackages.RemoteName, factory.Services.GetRequiredService<IPackageOperationGate>(),
-			factory.Services.GetRequiredService<ISecretStore>(), CancellationToken.None);
+			factory.Services.GetRequiredService<ISecretStore>(),
+			factory.Services.GetRequiredService<SharpMUSH.Library.Secrets.SecretStoreOptions>(), CancellationToken.None);
 		await Assert.That(delete).IsTypeOf<ConflictObjectResult>();
 	}
 

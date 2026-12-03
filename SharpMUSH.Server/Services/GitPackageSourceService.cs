@@ -457,7 +457,9 @@ public class GitPackageSourceService(
 		{
 			switch (await PackageRemoteTokens.ForAsync(secrets, remote, cancellationToken))
 			{
-				case PackageRemoteToken found:
+				// Checked again after the read: a move clears the token before writing its new URL, so a token read
+				// while the URL still matches belongs to that URL.
+				case PackageRemoteToken found when await IsConfiguredAsync(remote):
 					token = found;
 					break;
 				case Error<string> error:

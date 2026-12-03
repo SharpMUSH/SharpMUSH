@@ -141,6 +141,65 @@ public class PackageRemoteTokenTests
 	}
 
 	[Test]
+	[Arguments("environment")]
+	[Arguments("file")]
+	public async Task A_remote_whose_token_comes_from_outside_the_game_cannot_be_removed(string source)
+	{
+		var (controller, registry, secrets, _) = Controller();
+		registry.GetPackageRemotesAsync().Returns([new PackageRemoteRecord("Acme Private", Url, PackageRemoteTrust.Community, null)]);
+		var files = Directory.CreateTempSubdirectory("remote-secrets-").FullName;
+		try
+		{
+			var options = source == "file"
+				? NoOverrides with { FilesPath = files }
+				: Environment("SHARPMUSH_SECRET_PACKAGES_REMOTE_ACME_PRIVATE", "github_pat_11FROMENV");
+			await File.WriteAllTextAsync(Path.Join(files, "packages.remote.acme.private"), "github_pat_11FROMFILE");
+
+			// Removing it and adding the name again at another URL would send the operator's token there.
+			var result = await controller.DeleteRemote("Acme Private", new PackageOperationGate(), secrets, options, CancellationToken.None);
+
+			await Assert.That(result).IsTypeOf<ConflictObjectResult>();
+			await registry.DidNotReceive().RemovePackageRemoteAsync(Arg.Any<string>());
+		}
+		finally
+		{
+			Directory.Delete(files, true);
+		}
+	}
+
+	[Test]
+	public async Task Token_writes_wait_for_the_package_gate_that_remote_moves_hold()
+	{
+		var (controller, registry, secrets, _) = Controller();
+		var remote = new PackageRemoteRecord("Acme Private", Url, PackageRemoteTrust.Community, null);
+		registry.GetPackageRemoteAsync("Acme Private").Returns(remote);
+		var gate = new PackageOperationGate();
+		var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		var held = gate.RunAsync(async () => { entered.TrySetResult(); await release.Task; return true; });
+		try
+		{
+			await entered.Task;
+			var added = controller.UpsertRemote(new("Acme Private", Url, "community", null) { Token = "github_pat_11ADD" },
+				gate, secrets, NoOverrides, CancellationToken.None);
+			var set = controller.SetRemoteToken("Acme Private", new RemoteTokenRequest("github_pat_11SET"), gate, secrets, CancellationToken.None);
+
+			await Assert.That(added.IsCompleted).IsFalse();
+			await Assert.That(set.IsCompleted).IsFalse();
+			await secrets.DidNotReceive().SetAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<SecretAuthor>(), Arg.Any<CancellationToken>());
+
+			release.TrySetResult();
+			await Task.WhenAll(added, set);
+			await secrets.Received(2).SetAsync("packages.remote.acme.private", Arg.Any<string>(), Arg.Any<SecretAuthor>(), Arg.Any<CancellationToken>());
+		}
+		finally
+		{
+			release.TrySetResult();
+			await held;
+		}
+	}
+
+	[Test]
 	public async Task A_token_given_only_from_outside_the_game_is_listed()
 	{
 		var (controller, registry, secrets, _) = Controller();
@@ -185,7 +244,7 @@ public class PackageRemoteTokenTests
 	{
 		var (controller, _, secrets, _) = Controller();
 
-		await controller.DeleteRemote("Acme Private", new PackageOperationGate(), secrets, CancellationToken.None);
+		await controller.DeleteRemote("Acme Private", new PackageOperationGate(), secrets, NoOverrides, CancellationToken.None);
 
 		await secrets.Received(1).ClearAsync("packages.remote.acme.private", Arg.Any<CancellationToken>());
 	}
