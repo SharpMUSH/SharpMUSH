@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -220,6 +221,33 @@ public class PortalStaticFilesTests
 		{
 			await StopAsync(app, root);
 		}
+	}
+
+	/// <summary>
+	/// Only a stylesheet is served from under the build's path. Anything else there keeps the path it was asked by, so
+	/// a check made on that path before routing (the metrics scrape is refused off its own port) cannot be stepped
+	/// around through the prefix.
+	/// </summary>
+	[Test]
+	[Arguments("/_build/0123456789abcdef/metrics")]
+	[Arguments("/_build/0123456789abcdef/api/scenes")]
+	[Arguments("/_build/0123456789abcdef/" + "images/sharpie/sharpie-minimal.webp")]
+	public async Task OnlyAStylesheet_IsServedFromUnderTheBuildPath(string path)
+	{
+		var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = Environments.Production });
+		builder.WebHost.UseTestServer();
+		builder.Logging.ClearProviders();
+		await using var app = builder.Build();
+		app.UsePortalBuildPaths();
+		app.Run(context => context.Response.WriteAsync(context.Request.Path.Value ?? ""));
+		await app.StartAsync();
+
+		var seen = await app.GetTestClient().GetStringAsync(path);
+		var sheet = await app.GetTestClient().GetStringAsync("/_build/0123456789abcdef/css/app.css");
+
+		await Assert.That(seen).IsEqualTo(path);
+		await Assert.That(sheet).IsEqualTo("/css/app.css");
+		await app.StopAsync();
 	}
 
 	/// <summary>

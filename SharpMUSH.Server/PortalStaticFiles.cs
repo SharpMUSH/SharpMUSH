@@ -104,12 +104,16 @@ public static class PortalStaticFiles
 	public const string BuildPathPrefix = "/_build/";
 
 	/// <summary>
-	/// Serves <c>/_build/{id}/{path}</c> as <c>/{path}</c>, for any id: a tab still running an earlier build gets the
-	/// current file, as it would by the plain name. Placed before routing, so the rewritten path is the one matched.
+	/// Serves <c>/_build/{id}/{path}.css</c> as <c>/{path}.css</c>, for any id: a tab still running an earlier build
+	/// gets the current sheet, as it would by the plain name. Placed before routing, so the rewritten path is the one
+	/// matched. Only a stylesheet is rewritten: everything else under the prefix stays as asked, so no route (the API,
+	/// the hubs, the metrics scrape that only its own port may serve) can be reached past the checks made on the path
+	/// as received.
 	/// </summary>
 	public static IApplicationBuilder UsePortalBuildPaths(this IApplicationBuilder app) => app.Use((context, next) =>
 	{
-		if (context.Request.Path.Value is { } path && path.StartsWith(BuildPathPrefix, StringComparison.Ordinal))
+		if (context.Request.Path.Value is { } path && path.StartsWith(BuildPathPrefix, StringComparison.Ordinal)
+			&& path.EndsWith(".css", StringComparison.OrdinalIgnoreCase))
 		{
 			var rest = path[BuildPathPrefix.Length..];
 			var slash = rest.IndexOf('/');
