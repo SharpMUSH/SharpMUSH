@@ -187,17 +187,27 @@ public class PrivateRemoteSignInTests
 	}
 
 	[Test]
-	public async Task A_token_read_while_the_remote_moved_is_not_sent()
+	public async Task A_token_is_read_under_the_gate_that_remote_moves_hold()
 	{
 		var registry = Substitute.For<IPackageRegistryService>();
-		// Configured at this URL when the read starts, moved elsewhere by the time the token has been read.
-		registry.GetPackageRemotesAsync().Returns([Remote], [Remote with { Url = "https://git.example.com/acme/private.git" }]);
+		registry.GetPackageRemotesAsync().Returns([Remote]);
+		var gate = new PackageOperationGate();
 		var service = new GitPackageSourceService(new PackageManifestService(),
-			Path.Join(Root, "cache-" + Guid.NewGuid().ToString("N")), Token(GoodToken), registry);
+			Path.Join(Root, "cache-" + Guid.NewGuid().ToString("N")), Token(GoodToken), registry, gate);
+		var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		// A move (A to B and back, a token written between) holds the gate throughout; the read waits for all of it.
+		var move = gate.RunAsync(async () => { entered.TrySetResult(); await release.Task; return true; });
+		await entered.Task;
 
-		var error = (await service.RefreshAsync(Remote)).Expect<Error<string>>();
+		var read = service.RefreshAsync(Remote);
+		await Task.Delay(100);
+		await Assert.That(read.IsCompleted).IsFalse();
+		await registry.DidNotReceive().GetPackageRemotesAsync();
 
-		await Assert.That(error.Value).Contains("asks to sign in");
+		release.TrySetResult();
+		await move;
+		(await read).Expect<PackageRepoSnapshot>();
 	}
 
 	private static InstalledPackageRecord Installed(string commit) => new(

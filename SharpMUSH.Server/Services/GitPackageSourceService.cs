@@ -25,7 +25,8 @@ public class GitPackageSourceService(
 	IPackageManifestService manifests,
 	string? cacheRoot = null,
 	ISecretStore? secrets = null,
-	IPackageRegistryService? registry = null) : IPackageSourceService
+	IPackageRegistryService? registry = null,
+	IPackageOperationGate? packageGate = null) : IPackageSourceService
 {
 	private readonly string _cacheRoot = cacheRoot
 		?? Path.Combine(Path.GetTempPath(), "sharpmush-packages");
@@ -447,19 +448,28 @@ public class GitPackageSourceService(
 			|| (await registry.GetPackageRemotesAsync()).Any(configured =>
 				configured.Name == remote.Name && string.Equals(configured.Url, remote.Url, StringComparison.Ordinal));
 
+	private async ValueTask<FoundResult<PackageRemoteToken>> TokenForAsync(ISecretStore secrets, PackageRemoteRecord remote,
+		CancellationToken cancellationToken)
+		=> await IsConfiguredAsync(remote)
+			? await PackageRemoteTokens.ForAsync(secrets, remote, cancellationToken)
+			: new NotFound();
+
 	private async Task<Result<T>> WithRepoAsync<T>(
 		PackageRemoteRecord remote,
 		Func<Repository, Result<T>> action,
 		CancellationToken cancellationToken)
 	{
 		PackageRemoteToken? token = null;
-		if (secrets is not null && await IsConfiguredAsync(remote))
+		if (secrets is not null)
 		{
-			switch (await PackageRemoteTokens.ForAsync(secrets, remote, cancellationToken))
+			// Under the package gate, which every remote move and token write holds: the URL and the token read here
+			// are one snapshot, so a token is never paired with a URL it was not given for.
+			var read = packageGate is null
+				? await TokenForAsync(secrets, remote, cancellationToken)
+				: await packageGate.RunAsync(() => TokenForAsync(secrets, remote, cancellationToken).AsTask(), cancellationToken);
+			switch (read)
 			{
-				// Checked again after the read: a move clears the token before writing its new URL, so a token read
-				// while the URL still matches belongs to that URL.
-				case PackageRemoteToken found when await IsConfiguredAsync(remote):
+				case PackageRemoteToken found:
 					token = found;
 					break;
 				case Error<string> error:

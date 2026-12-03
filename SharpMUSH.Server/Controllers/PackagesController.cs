@@ -398,9 +398,9 @@ public class PackagesController(
 	/// <summary>
 	/// Writes <paramref name="remote"/>, and <paramref name="token"/> when given, holding the package gate, so two remotes
 	/// whose tokens would share a name cannot both be admitted and no other token write falls between. A remote moving to
-	/// another URL loses its stored token before the new URL is written; a reader checks the URL again after reading the
-	/// token (<see cref="GitPackageSourceService"/>), so no read pairs the new URL with the old token. Null when the remote
-	/// was written; otherwise why it was refused.
+	/// another URL loses its stored token before the new URL is written, and a reader takes the remote and its token
+	/// under the same gate (<see cref="GitPackageSourceService"/>), so no read pairs a URL with another URL's token. Null
+	/// when the remote was written; otherwise why it was refused.
 	/// </summary>
 	private async Task<IActionResult?> AdmitRemoteAsync(PackageRemoteRecord remote, string? token, ISecretStore secrets,
 		SecretStoreOptions secretOptions, CancellationToken cancellationToken)
