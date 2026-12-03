@@ -21,6 +21,9 @@ public class PrivateRemoteSignInTests
 	private const string GoodToken = "github_pat_11GOODTOKEN";
 	private const string BlindToken = "github_pat_11CANNOTSEE";
 
+	/// <summary>Refused with a bare 401, no <c>WWW-Authenticate</c>: how Gitea answers a revoked token.</summary>
+	private const string RevokedToken = "github_pat_11REVOKED";
+
 	private static readonly string Root = Path.Combine(Path.GetTempPath(), $"sharpmush-private-remote-{Environment.ProcessId}");
 	private static GitHttpServer? _server;
 
@@ -122,6 +125,15 @@ public class PrivateRemoteSignInTests
 	}
 
 	[Test]
+	public async Task A_token_refused_without_a_new_challenge_is_reported_as_refused()
+	{
+		var error = (await Service(Token(RevokedToken)).RefreshAsync(Remote)).Expect<Error<string>>();
+
+		await Assert.That(error.Value).Contains("was refused");
+		await Assert.That(error.Value).DoesNotContain(RevokedToken);
+	}
+
+	[Test]
 	public async Task A_token_that_cannot_see_the_repository_is_told_so()
 	{
 		var error = (await Service(Token(BlindToken)).RefreshAsync(Remote)).Expect<Error<string>>();
@@ -178,7 +190,8 @@ public class PrivateRemoteSignInTests
 
 	/// <summary>
 	/// Serves the bare repositories under a folder over git's smart HTTP protocol through <c>git http-backend</c>, to a
-	/// client that signs in with Basic authentication: no credentials get 401, an unknown token 401, the blind token
+	/// client that signs in with Basic authentication: no credentials get 401, an unknown token 401, the revoked token a
+	/// 401 with no new challenge, the blind token
 	/// 404 as GitHub answers a token that may not see the repository, and the good token the repository.
 	/// </summary>
 	private sealed class GitHttpServer : IDisposable
@@ -241,6 +254,10 @@ public class PrivateRemoteSignInTests
 				{
 					case null:
 						Unauthorized(context.Response);
+						return;
+					case RevokedToken:
+						context.Response.StatusCode = 401;
+						context.Response.Close();
 						return;
 					case var token when token == _blindToken:
 						context.Response.StatusCode = 404;

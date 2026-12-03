@@ -74,3 +74,8 @@
     border: 1px solid var(--border-soft);
     border-radius: var(--radius-tile);
 }
+/* A long git URL breaks anywhere rather than pushing the access column and the buttons out of the card. */
+.pkg-card-body ::deep .pkg-remote-url { overflow-wrap: anywhere; min-width: 8rem; }
+.pkg-card-body ::deep .pkg-remotes-table td:last-child { white-space: nowrap; }
+.pkg-remote-access { margin-top: var(--space-1); }
+.pkg-card-body ::deep .pkg-remote-branch { display: block; }

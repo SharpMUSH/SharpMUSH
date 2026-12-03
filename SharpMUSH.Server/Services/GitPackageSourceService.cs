@@ -533,13 +533,17 @@ public class GitPackageSourceService(
 			return types.HasFlag(SupportedCredentialTypes.UsernamePassword) ? SignInOutcome.Sent : SignInOutcome.Unsupported;
 		}
 
+		private const string Refused = "the access token was refused. It is wrong, expired or revoked: give this remote a new one.";
+
 		/// <summary>What went wrong, for an admin: the sign-in's part when it had one, else libgit2's message.</summary>
 		public string Explain(LibGit2SharpException ex) => _outcome switch
 		{
 			SignInOutcome.NeedsToken =>
 				"the repository asks to sign in. If it is private, give this remote an access token that can read it.",
 			SignInOutcome.Refused =>
-				"the access token was refused. It is wrong, expired or revoked: give this remote a new one.",
+				Refused,
+			SignInOutcome.Sent when IsRefused(ex) =>
+				Refused,
 			SignInOutcome.OtherHost =>
 				"a different host asked for the access token, so it was not sent. Use the repository's own address as the URL.",
 			SignInOutcome.Unsupported =>
@@ -554,6 +558,14 @@ public class GitPackageSourceService(
 		private static bool SameHost(string url, string host)
 			=> Uri.TryCreate(url, UriKind.Absolute, out var asked)
 				&& string.Equals(asked.Host, host, StringComparison.OrdinalIgnoreCase);
+
+		/// <summary>
+		/// libgit2's message for an HTTP 401 that asked for nothing again: Gitea answers a revoked token so, with no
+		/// <c>WWW-Authenticate</c>, and libgit2 then reports authentication it does not support.
+		/// </summary>
+		private static bool IsRefused(LibGit2SharpException ex)
+			=> ex.Message.Contains("authentication", StringComparison.OrdinalIgnoreCase)
+				|| ex.Message.Contains("401", StringComparison.Ordinal);
 
 		/// <summary>libgit2's message for an HTTP 404, which GitHub answers for a repository the token cannot see.</summary>
 		private static bool IsNotFound(LibGit2SharpException ex)

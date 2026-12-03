@@ -255,7 +255,7 @@ public class AdminPackageBrowseTests : BunitContext
 	{
 		var cut = RenderRemotes();
 		await cut.Find(".pkg-token-edit").ClickAsync();
-		await cut.Find(".pkg-token-value input").ChangeAsync("github_pat_11SECRET");
+		await cut.Find(".pkg-token-value input").InputAsync("github_pat_11SECRET");
 		await cut.Find(".pkg-token-save").ClickAsync();
 
 		cut.WaitForAssertion(() => cut.Find(".pkg-remote-check"));
@@ -271,7 +271,7 @@ public class AdminPackageBrowseTests : BunitContext
 		api.BrowseFailure = "Remote 'official' (https://example.com/packages.git): the access token was refused.";
 		var cut = RenderRemotes();
 		await cut.Find(".pkg-token-edit").ClickAsync();
-		await cut.Find(".pkg-token-value input").ChangeAsync("github_pat_11EXPIRED");
+		await cut.Find(".pkg-token-value input").InputAsync("github_pat_11EXPIRED");
 		await cut.Find(".pkg-token-save").ClickAsync();
 
 		cut.WaitForAssertion(() => cut.Find(".pkg-remote-check"));

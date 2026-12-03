@@ -30,19 +30,21 @@
                 {
                     <MudTable Items="_remotes" Dense="true" Elevation="0" Class="pkg-remotes-table">
                         <HeaderContent>
-                            <MudTh>@Loc["PkgName"]</MudTh><MudTh>@Loc["PkgUrl"]</MudTh><MudTh>@Loc["PkgTrust"]</MudTh><MudTh>@Loc["PkgBranch"]</MudTh><MudTh>@Loc["PkgRemoteAccess"]</MudTh><MudTh />
+                            <MudTh>@Loc["PkgName"]</MudTh><MudTh>@Loc["PkgUrl"]</MudTh><MudTh>@Loc["PkgTrust"]</MudTh><MudTh />
                         </HeaderContent>
                         <RowTemplate>
-                            <MudTd data-label="@Loc["PkgName"]">@context.Name</MudTd>
-                            <MudTd data-label="@Loc["PkgUrl"]"><MudText Typo="Typo.caption">@context.Url</MudText></MudTd>
-                            <MudTd data-label="@Loc["PkgTrust"]"><TrustBadge Trust="@context.Trust" /></MudTd>
-                            <MudTd data-label="@Loc["PkgBranch"]">@(context.Branch ?? Loc["PkgDefaultBranch"])</MudTd>
-                            <MudTd data-label="@Loc["PkgRemoteAccess"]" Class="pkg-remote-access">
+                            <MudTd data-label="@Loc["PkgName"]">
+                                <div>@context.Name</div>
                                 @if (!BundledPackageSource.IsCatalogueRemote(context.Name))
                                 {
-                                    <RemoteAccess Status="@TokenOf(context.Name)" />
+                                    <div class="pkg-remote-access"><RemoteAccess Status="@TokenOf(context.Name)" /></div>
                                 }
                             </MudTd>
+                            <MudTd data-label="@Loc["PkgUrl"]" Class="pkg-remote-url">
+                                <MudText Typo="Typo.caption">@context.Url</MudText>
+                                <MudText Typo="Typo.caption" Color="Color.Secondary" Class="pkg-remote-branch">@Loc["PkgBranch"]: @(context.Branch ?? Loc["PkgDefaultBranch"])</MudText>
+                            </MudTd>
+                            <MudTd data-label="@Loc["PkgTrust"]"><TrustBadge Trust="@context.Trust" /></MudTd>
                             <MudTd>
                                 <MudIconButton Icon="@Icons.Material.Outlined.TravelExplore" Size="Size.Small"
                                                title="@Loc["PkgBrowse"]" aria-label="@Loc["PkgBrowse"]" Href="@($"/admin/packages/browse?remote={Uri.EscapeDataString(context.Name)}")" />
@@ -74,7 +76,7 @@
                         <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-2">@Loc["PkgTokenHint"]</MudText>
                         <MudTextField T="string" @bind-Value="_tokenValue" Label="@Loc["PkgAccessTokenLabel"]" InputType="InputType.Password"
                                       Placeholder="github_pat_11ABCDEFG0123456789" ShrinkLabel="true" autocomplete="off"
-                                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="pkg-token-value"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="pkg-token-value" Immediate="true"
                                       HelperText="@TokenHelper(TokenOf(editing))" />
                         <MudStack Row="true" Spacing="2" Class="mt-2">
                             <MudButton Class="pkg-btn-primary pkg-token-save" Variant="Variant.Filled" Color="Color.Primary"

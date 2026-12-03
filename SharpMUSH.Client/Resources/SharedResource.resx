@@ -1680,9 +1680,6 @@
   <data name="PkgNoCommunityRepos" xml:space="preserve">
     <value>No community repos accepted yet.</value>
   </data>
-  <data name="PkgRemoteAccess" xml:space="preserve">
-    <value>Access</value>
-  </data>
   <data name="PkgTokenEdit" xml:space="preserve">
     <value>Access token for {0}</value>
   </data>
