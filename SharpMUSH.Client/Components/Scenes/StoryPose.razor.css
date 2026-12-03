@@ -59,6 +59,13 @@
 	font-weight: 700;
 }
 
+/* Names and times left out: what stays in the head (the edited mark, Edit) sits at the end of the pose's first line,
+   not on a line of its own above it. */
+.story-head--bare {
+	float: right;
+	margin-left: var(--space-3);
+}
+
 .story-main {
 	min-width: 0;
 	flex: 1;

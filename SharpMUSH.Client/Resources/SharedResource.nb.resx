@@ -10501,4 +10501,22 @@
   <data name="RolPoseUnfavourite" xml:space="preserve">
     <value>Fjern replikken fra favorittene dine</value>
   </data>
+  <data name="RolStoryShowBeside" xml:space="preserve">
+    <value>Ved hver replikk</value>
+  </data>
+  <data name="RolStoryShowPortraits" xml:space="preserve">
+    <value>Portretter</value>
+  </data>
+  <data name="RolStoryShowNames" xml:space="preserve">
+    <value>Navn</value>
+  </data>
+  <data name="RolStoryShowTimes" xml:space="preserve">
+    <value>Klokkeslett</value>
+  </data>
+  <data name="NavPlayCommSays" xml:space="preserve">
+    <value>{0} sier: «{1}»</value>
+  </data>
+  <data name="NavPlayCommPages" xml:space="preserve">
+    <value>{0} skriver: {1}</value>
+  </data>
 </root>

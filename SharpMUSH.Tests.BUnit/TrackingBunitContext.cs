@@ -51,7 +51,8 @@ public abstract class TrackingBunitContext : BunitContext
 	/// server the test fakes, or none.
 	/// </para>
 	/// <para>
-	/// Play's settings, the archived page conversations among them, are kept through that
+	/// Play's settings, the archived page conversations among them and what a story reads for what it shows beside
+	/// each pose, are kept through that
 	/// <see cref="PreferencesService"/> for the account signed in, or in the browser.
 	/// </para>
 	/// <para>

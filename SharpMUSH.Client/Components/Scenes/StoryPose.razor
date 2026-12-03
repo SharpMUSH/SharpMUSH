@@ -17,12 +17,15 @@
    Every row carries data-pose-type and its tone as --pose-tone, so a staff stylesheet can restyle one type.
    The portrait and the name open the character: the sheet in Play (OnCharacter), the profile page
    elsewhere. Resting the pointer on a prose pose's name opens its name card. Where the game has the highlights
-   package, a star beside the time favourites the pose for the viewer or takes it back (PoseFavourites). *@
+   package, a star beside the time favourites the pose for the viewer or takes it back (PoseFavourites).
+   The reader may leave out the portraits, the names or the times (StoryDisplay, cascaded by the story); a name left
+   out is still read to a screen reader. A band keeps its tile and its name, which stand for the "Name:" its text
+   leaves out. *@
 @switch (Type.Layout)
 {
     case PoseTypeInfo.Band:
         <div class="@RowClass("story-row--band", IsOoc ? "story-row--ooc" : null)" data-pose-type="@Type.Key" style="@ToneStyle">
-            <OocBand Name="@Pose.DisplayName" Tag="@BandTag" ImageUrl="@ImageUrl" Character="@Pose.DisplayName" Color="@SafeColor" Background="@BandBackground" Time="@Time">
+            <OocBand Name="@Pose.DisplayName" Tag="@BandTag" ImageUrl="@ImageUrl" Character="@Pose.DisplayName" Color="@SafeColor" Background="@BandBackground" Time="@(Shows.Times ? Time : null)">
                 @if (_editing)
                 {
                     @Editor
@@ -42,8 +45,15 @@
             <div class="story-bubble">
                 <div class="story-head">
                     @TypeIcon
-                    <span class="story-bubble-from" style="@NameStyle">@From</span>
-                    <span class="story-time">@Time</span>
+                    @if (Shows.Names)
+                    {
+                        <span class="story-bubble-from" style="@NameStyle">@From</span>
+                    }
+                    else
+                    {
+                        <span class="visually-hidden">@From</span>
+                    }
+                    @TimeShown
                     @FavouriteStar
                     @EditedBadge
                     @if (!_editing)
@@ -62,8 +72,15 @@
                 @BodyOrEditor
                 <div class="story-aside-meta">
                     @TypeIcon
-                    <span class="story-aside-name" style="@NameStyle">@Pose.DisplayName</span>
-                    <span class="story-time">@Time</span>
+                    @if (Shows.Names)
+                    {
+                        <span class="story-aside-name" style="@NameStyle">@Pose.DisplayName</span>
+                    }
+                    else
+                    {
+                        <span class="visually-hidden">@Pose.DisplayName</span>
+                    }
+                    @TimeShown
                     @FavouriteStar
                     @EditedBadge
                     @if (!_editing)
@@ -84,10 +101,10 @@
             }
             else
             {
-                <span class="story-notice-name">@Pose.DisplayName</span>
+                <span class="@(Shows.Names ? "story-notice-name" : "visually-hidden")">@Pose.DisplayName</span>
                 <span class="story-body">@DeletedNote@Body</span>
-                <span class="story-time">@Time</span>
-                    @FavouriteStar
+                @TimeShown
+                @FavouriteStar
                 @EditedBadge
                 @EditButton
             }
@@ -96,31 +113,38 @@
 
     default:
         <div class="@RowClass("story-row--prose")" data-pose-type="@Type.Key" style="@ToneStyle">
-            @if (OnCharacter.HasDelegate)
+            @if (Shows.Portraits && OnCharacter.HasDelegate)
             {
                 @* The name beside it opens the same sheet: one stop per pose for the keyboard and the reader. *@
                 <button type="button" class="story-portrait-btn" tabindex="-1" aria-hidden="true" @onclick="Open">@Portrait</button>
             }
-            else
+            else if (Shows.Portraits)
             {
                 <a class="story-portrait-btn" href="@ProfileHref" tabindex="-1" aria-hidden="true">@Portrait</a>
             }
             <div class="story-main">
-                <div class="story-head">
-                    @* A pose shown under a persona opens no card: the persona is nobody the directory knows, and the author's
-                       card would say who is behind it. *@
-                    <NameCard CharacterName="@CardName" ImageUrl="@ImageUrl">
-                        @if (OnCharacter.HasDelegate)
-                        {
-                            <button type="button" class="story-name" style="@NameStyle" @onclick="Open">@Pose.DisplayName</button>
-                        }
-                        else
-                        {
-                            <a class="story-name" style="@NameStyle" href="@ProfileHref">@Pose.DisplayName</a>
-                        }
-                    </NameCard>
+                <div class="story-head @(Shows.Names || Shows.Times ? null : "story-head--bare")">
+                    @if (!Shows.Names)
+                    {
+                        <span class="visually-hidden">@Pose.DisplayName</span>
+                    }
+                    else
+                    {
+                        @* A pose shown under a persona opens no card: the persona is nobody the directory knows, and the author's
+                           card would say who is behind it. *@
+                        <NameCard CharacterName="@CardName" ImageUrl="@ImageUrl">
+                            @if (OnCharacter.HasDelegate)
+                            {
+                                <button type="button" class="story-name" style="@NameStyle" @onclick="Open">@Pose.DisplayName</button>
+                            }
+                            else
+                            {
+                                <a class="story-name" style="@NameStyle" href="@ProfileHref">@Pose.DisplayName</a>
+                            }
+                        </NameCard>
+                    }
                     @TypeIcon
-                    <span class="story-time">@Time</span>
+                    @TimeShown
                     @FavouriteStar
                     @EditedBadge
                     @if (!_editing)
@@ -145,6 +169,19 @@
     };
 
     [Parameter, EditorRequired] public ScenePoseView Pose { get; set; } = null!;
+
+    /// <summary>What the reader shows beside each pose; everything when no story says (<see cref="StoryDisplay.All"/>).</summary>
+    [CascadingParameter] public StoryDisplay? Display { get; set; }
+
+    private StoryDisplay Shows => Display ?? StoryDisplay.All;
+
+    private RenderFragment TimeShown => __builder =>
+    {
+        if (Shows.Times)
+        {
+            <span class="story-time">@Time</span>
+        }
+    };
 
     /// <summary>
     /// The viewer's favourites in this pose's scene, cascaded by the story when the game has the highlights package: a

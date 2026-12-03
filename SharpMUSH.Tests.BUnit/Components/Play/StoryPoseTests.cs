@@ -462,4 +462,47 @@ public class StoryPoseTests : TrackingBunitContext
 		await Assert.That(favourites.IsFavourite("P1")).IsFalse();
 		await Assert.That(favourites.Refusal).IsEqualTo("Pose P1 was deleted.");
 	}
+
+	[Test]
+	public async Task WithPortraitsNamesAndTimesLeftOut_APoseIsItsText_AndAScreenReaderStillHearsWhoWroteIt()
+	{
+		var cut = Render<CascadingValue<StoryDisplay>>(p => p
+			.Add(x => x.Value, new StoryDisplay(Portraits: false, Names: false, Times: false))
+			.AddChildContent<StoryPose>(pose => pose.Add(x => x.Pose, Pose()).Add(x => x.ImageUrl, "/api/wiki-assets/t/tomas.jpg")));
+
+		await Assert.That(cut.FindAll("img.story-portrait")).IsEmpty();
+		await Assert.That(cut.FindAll(".story-portrait-btn")).IsEmpty();
+		await Assert.That(cut.FindAll(".story-name")).IsEmpty();
+		await Assert.That(cut.FindAll(".story-time")).IsEmpty();
+		await Assert.That(cut.Find(".story-head .visually-hidden").TextContent).IsEqualTo("Tomas Reyes");
+		await Assert.That(cut.Find(".story-body").TextContent).IsEqualTo("leans on a stack of crates");
+	}
+
+	[Test]
+	public async Task EachChoice_LeavesOutOnlyItsOwnPart()
+	{
+		IRenderedComponent<CascadingValue<StoryDisplay>> With(StoryDisplay display) => Render<CascadingValue<StoryDisplay>>(p => p
+			.Add(x => x.Value, display)
+			.AddChildContent<StoryPose>(pose => pose.Add(x => x.Pose, Pose()).Add(x => x.ImageUrl, "/api/wiki-assets/t/tomas.jpg")));
+
+		var noPortrait = With(new StoryDisplay(false, true, true));
+		await Assert.That(noPortrait.FindAll("img.story-portrait")).IsEmpty();
+		await Assert.That(noPortrait.Find(".story-name").TextContent).IsEqualTo("Tomas Reyes");
+		await Assert.That(noPortrait.FindAll(".story-time").Count).IsEqualTo(1);
+
+		var noTime = With(new StoryDisplay(true, true, false));
+		await Assert.That(noTime.FindAll("img.story-portrait").Count).IsEqualTo(1);
+		await Assert.That(noTime.FindAll(".story-time")).IsEmpty();
+	}
+
+	[Test]
+	public async Task ABand_KeepsItsTileAndName_WithTheTimeLeftOut()
+	{
+		var cut = Render<CascadingValue<StoryDisplay>>(p => p
+			.Add(x => x.Value, new StoryDisplay(false, false, false))
+			.AddChildContent<StoryPose>(pose => pose.Add(x => x.Pose, Pose(type: "ooc")).Add(x => x.PoseType, Ooc)));
+
+		await Assert.That(cut.Find(".kit-ooc-name").TextContent).IsEqualTo("Tomas Reyes");
+		await Assert.That(cut.FindAll(".kit-ooc-time")).IsEmpty();
+	}
 }

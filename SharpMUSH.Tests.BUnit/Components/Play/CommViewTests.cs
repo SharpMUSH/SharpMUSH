@@ -862,4 +862,52 @@ public class CommViewTests : TrackingBunitContext
 
 		await Assert.That(cut.FindAll(".comm-archive")).IsEmpty();
 	}
+
+	[Test]
+	public async Task ClassicLines_ReadAsTheTerminalDoes_WithTheNameInEachLine_AndNoHeaders()
+	{
+		_feed.ChannelList = [new CommChannel("Public", 0)];
+		_feed.Lines["Public"] =
+		[
+			new("channel", "Public", [], "Wren Halloway", null, "anyone up for a scene?", Now.AddMinutes(-3), Style: "say"),
+			new("channel", "Public", [], "Wren Halloway", null, "Wren Halloway waves.", Now.AddMinutes(-2), Style: "pose"),
+			new("channel", "Public", [], "", null, "The lamps go out.", Now.AddMinutes(-1), Style: "emit"),
+		];
+		var cut = Render<CommView>(p => p.Add(x => x.Key, "Public").Add(x => x.Classic, true));
+
+		var lines = cut.FindAll(".comm-classic .comm-text").Select(e => e.TextContent).ToList();
+		await Assert.That(lines).IsEquivalentTo(new[] { "Wren Halloway says, \"anyone up for a scene?\"", "Wren Halloway waves.", "The lamps go out." },
+			TUnit.Assertions.Enums.CollectionOrdering.Matching);
+		await Assert.That(cut.FindAll(".comm-group")).IsEmpty().Because("no header or portrait over a run");
+		await Assert.That(cut.FindAll(".comm-classic .comm-time").Count).IsEqualTo(3);
+	}
+
+	[Test]
+	public async Task ClassicLines_InAConversation_ArePages()
+	{
+		var key = "page #312:1 #5:1";
+		_feed.ConversationList = [new CommConversation(key, ["Tomas Reyes"], ["#312:1"], 0, Now)];
+		_feed.Lines[key] = [new("page", null, ["Wren Halloway"], "Tomas Reyes", "#312:1", "meet at the docks", Now.AddMinutes(-1), Style: "say")];
+		var cut = Render<CommView>(p => p.Add(x => x.Key, key).Add(x => x.Classic, true));
+
+		await Assert.That(cut.Find(".comm-classic .comm-text").TextContent).IsEqualTo("Tomas Reyes pages: meet at the docks");
+	}
+
+	[Test]
+	public async Task HiddenTimes_LeaveEveryLineWithoutItsTime_InEitherLayout()
+	{
+		_feed.ChannelList = [new CommChannel("Public", 0)];
+		_feed.Lines["Public"] =
+		[
+			Line("Wren Halloway", "anyone up for a scene?", Now.AddMinutes(-3)),
+			new("channel", "Public", [], "", null, "The lamps go out.", Now.AddMinutes(-1)),
+		];
+		var cut = Render<CommView>(p => p.Add(x => x.Key, "Public").Add(x => x.ShowTimes, false));
+		await Assert.That(cut.FindAll(".comm-time")).IsEmpty();
+		await Assert.That(cut.Find(".comm-name").TextContent).IsEqualTo("Wren Halloway");
+
+		cut.Render(p => p.Add(x => x.Classic, true));
+		await Assert.That(cut.FindAll(".comm-time")).IsEmpty();
+		await Assert.That(cut.FindAll(".comm-classic").Count).IsEqualTo(2);
+	}
 }

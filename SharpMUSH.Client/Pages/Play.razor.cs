@@ -209,6 +209,12 @@ public partial class Play
 	/// <summary>Whether the empty input boxes, the main one and the channel views', show an example of what to type.</summary>
 	private bool InputExamplesShown => PlaySettings.Get(PlayPreferences.InputExamples, true);
 
+	/// <summary>Whether a channel's or a conversation's view shows each line's time.</summary>
+	private bool CommTimesShown => PlaySettings.Get(PlayPreferences.CommTimes, true);
+
+	/// <summary>Whether a channel's or a conversation's view shows its lines as the terminal does.</summary>
+	private bool CommClassic => PlaySettings.Get(PlayPreferences.CommClassic, false);
+
 	/// <summary>
 	/// Whether the game's comm feed is filing channels and pages here. Without it (the <c>comm-feed</c> package
 	/// removed) the main output is the only place they show, so it hides nothing and the settings are not offered.

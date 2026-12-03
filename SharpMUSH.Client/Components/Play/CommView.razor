@@ -27,8 +27,10 @@
    its lines merged in time order, each labelled with its channel, a run of one author's lines broken where the
    channel changes, and a picker beside the composer for the channel to send to. It has no member list.
    A conversation's header can archive it: it leaves the Pages list, keeping its pages, until a newer page arrives,
-   and the view goes back to the game. Opened from Archived, the same button lists it in Pages again. *@
-<section class="comm @(_membersToggled ? "comm--members-toggled" : null)" aria-labelledby="comm-title">
+   and the view goes back to the game. Opened from Archived, the same button lists it in Pages again.
+   The reader may hide the times (ShowTimes), or read the lines as the terminal shows them (Classic): one line
+   each, no portraits or headers, the name part of the line (Name says, "text"; a pose already carries it). *@
+<section class="comm @(_membersToggled ? "comm--members-toggled" : null) @(Classic ? "comm--classic" : null)" aria-labelledby="comm-title">
     <header class="comm-head">
         @Lead
         <div class="comm-titles">
@@ -109,7 +111,15 @@
                     {
                         <div class="comm-new" role="separator"><span>@Loc["NavPlayNewLines"]</span></div>
                     }
-                    if (line.From.Length == 0 && line.Picture is { } picture)
+                    if (Classic)
+                    {
+                        <div class="comm-classic @RunClass(line)" style="@RunStyle(line)">
+                            @LineTime(line.Timestamp)
+                            @ChannelTag(line)
+                            <span class="comm-text">@ClassicBody(line)</span>
+                        </div>
+                    }
+                    else if (line.From.Length == 0 && line.Picture is { } picture)
                     {
                         @* An @cemit sent with a picture: the picture beside it, still with no name. *@
                         var persona = PersonaName(picture);
@@ -118,7 +128,7 @@
                                              ImageUrl="@(IsUrl(picture) ? picture : null)"
                                              Fallback="@(persona is null ? NoPicture : null)" />
                             <div class="comm-body">
-                                <div class="comm-meta">@ChannelTag(line)<span class="comm-time">@DateDisplay.Time(line.Timestamp)</span></div>
+                                <div class="comm-meta">@ChannelTag(line)@LineTime(line.Timestamp)</div>
                                 <div class="comm-text">@Body(line)</div>
                             </div>
                         </div>
@@ -126,8 +136,8 @@
                     else if (line.From.Length == 0)
                     {
                         @* An @cemit names nobody: the line alone, as the terminal shows it. *@
-                        <div class="comm-emit @RunClass(line)" style="@RunStyle(line)">
-                            <span class="comm-time">@DateDisplay.Time(line.Timestamp)</span>
+                        <div class="comm-emit @(ShowTimes ? null : "comm-emit--untimed") @RunClass(line)" style="@RunStyle(line)">
+                            @LineTime(line.Timestamp)
                             @ChannelTag(line)
                             <div class="comm-text">@Body(line)</div>
                         </div>
@@ -141,7 +151,7 @@
                                 <div class="comm-meta">
                                     @ChannelTag(line)
                                     <span class="comm-name">@line.From</span>
-                                    <span class="comm-time">@DateDisplay.Time(line.Timestamp)</span>
+                                    @LineTime(line.Timestamp)
                                 </div>
                                 @for (var j = i; j <= end; j++)
                                 {
@@ -226,6 +236,15 @@
 
     /// <summary>Whether the empty message box shows who the message goes to. Its label is the same either way.</summary>
     [Parameter] public bool ShowInputExamples { get; set; } = true;
+
+    /// <summary>Whether each line shows its time (<c>portal.play</c> <c>comm_times</c>).</summary>
+    [Parameter] public bool ShowTimes { get; set; } = true;
+
+    /// <summary>
+    /// Whether the lines read as the terminal shows them, one line each with the name in it, rather than as a chat
+    /// under each author's name and portrait (<c>portal.play</c> <c>comm_classic</c>).
+    /// </summary>
+    [Parameter] public bool Classic { get; set; }
 
     /// <summary>Back to the scene or the terminal.</summary>
     [Parameter] public EventCallback OnClose { get; set; }
@@ -338,8 +357,54 @@
                     <div>@text</div>
                 }
             </div>
-            <span class="comm-time">@DateDisplay.Time(notice.At)</span>
+            @LineTime(notice.At)
         </div>
+    };
+
+    private const string NameMark = "\u0001", TextMark = "\u0002";
+
+    private static readonly System.Text.RegularExpressions.Regex SaysPieces = new("([\u0001\u0002])");
+
+    /// <summary>A line's time, unless the reader hides them.</summary>
+    private RenderFragment LineTime(DateTimeOffset at) => __builder =>
+    {
+        if (ShowTimes)
+        {
+            <span class="comm-time">@DateDisplay.Time(at)</span>
+        }
+    };
+
+    /// <summary>
+    /// A line as the terminal reads it: a say with the speaker's name in front (Name says, "text" on a channel, Name pages:
+    /// text in a conversation); a pose, a semipose
+    /// or a line that names nobody as it came, since its text already says who.
+    /// </summary>
+    private RenderFragment ClassicBody(CommMessage line) => __builder =>
+    {
+        if (line.From.Length == 0 || line.Style is CommStyles.Pose or CommStyles.Semipose or CommStyles.Emit)
+        {
+            @Body(line)
+        }
+        else
+        {
+            // The sentence is translated whole; the name and the text go where its {0} and {1} stand.
+            var sentence = line.Kind == CommPayloadParser.PageKind ? "NavPlayCommPages" : "NavPlayCommSays";
+            foreach (var piece in SaysPieces.Split(Loc[sentence, NameMark, TextMark].Value))
+            {
+                if (piece == NameMark)
+                {
+                    <span class="comm-name">@line.From</span>
+                }
+                else if (piece == TextMark)
+                {
+                    @Body(line)
+                }
+                else
+                {
+                    @piece
+                }
+            }
+        }
     };
 
     /// <summary>Reads who is connected again, for the title's line; a channel has none.</summary>

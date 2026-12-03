@@ -135,6 +135,10 @@
 	gap: var(--space-4);
 }
 
+.comm--classic .comm-lines {
+	gap: var(--space-1);
+}
+
 .comm-unlogged {
 	color: var(--text-faint);
 	font-size: 0.85em;
@@ -206,6 +210,34 @@
 	width: 40px;
 	flex-shrink: 0;
 	text-align: center;
+}
+
+/* Times hidden: the text keeps its place in line with the others. */
+.comm-emit--untimed::before {
+	content: "";
+	width: 40px;
+	flex-shrink: 0;
+}
+
+/* Classic: each line as the terminal shows it, its time (when shown) in front, and no headers or portraits. */
+.comm-classic {
+	display: flex;
+	align-items: baseline;
+	gap: var(--space-3);
+}
+
+.comm-classic .comm-time {
+	flex-shrink: 0;
+}
+
+.comm-classic .comm-text {
+	min-width: 0;
+	flex: 1;
+	overflow-wrap: anywhere;
+}
+
+.comm-classic .comm-name {
+	font-size: inherit;
 }
 
 .comm-emit .comm-text {

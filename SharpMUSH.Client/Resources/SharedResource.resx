@@ -15309,4 +15309,55 @@
   <data name="RolPoseUnfavourite" xml:space="preserve">
     <value>Take this pose out of your favourites</value>
   </data>
+  <data name="RolStoryShowBeside" xml:space="preserve">
+    <value>Beside each pose</value>
+  </data>
+  <data name="RolStoryShowPortraits" xml:space="preserve">
+    <value>Portraits</value>
+  </data>
+  <data name="RolStoryShowNames" xml:space="preserve">
+    <value>Names</value>
+  </data>
+  <data name="RolStoryShowTimes" xml:space="preserve">
+    <value>Times</value>
+  </data>
+  <data name="NavPlayCommSays" xml:space="preserve">
+    <value>{0} says, "{1}"</value>
+  </data>
+  <data name="NavPlayCommPages" xml:space="preserve">
+    <value>{0} pages: {1}</value>
+  </data>
+  <data name="PrefPlayStoryAndComm" xml:space="preserve">
+    <value>Scenes and conversations</value>
+  </data>
+  <data name="PrefPlayStoryPortraits" xml:space="preserve">
+    <value>Story portraits</value>
+  </data>
+  <data name="PrefPlayStoryPortraitsNote" xml:space="preserve">
+    <value>Shows each pose's portrait in a scene's story: on Play, reading a scene and watching one live. The Show menu above a story changes it too.</value>
+  </data>
+  <data name="PrefPlayStoryNames" xml:space="preserve">
+    <value>Story names</value>
+  </data>
+  <data name="PrefPlayStoryNamesNote" xml:space="preserve">
+    <value>Shows who wrote each pose beside it. Off, a screen reader still hears the name; an out-of-character band keeps its name.</value>
+  </data>
+  <data name="PrefPlayStoryTimes" xml:space="preserve">
+    <value>Story times</value>
+  </data>
+  <data name="PrefPlayStoryTimesNote" xml:space="preserve">
+    <value>Shows the time of each pose. The poses keep their times either way.</value>
+  </data>
+  <data name="PrefPlayCommTimes" xml:space="preserve">
+    <value>Conversation times</value>
+  </data>
+  <data name="PrefPlayCommTimesNote" xml:space="preserve">
+    <value>Shows the time of each line in a channel's or a conversation's view.</value>
+  </data>
+  <data name="PrefPlayCommClassic" xml:space="preserve">
+    <value>Classic conversation lines</value>
+  </data>
+  <data name="PrefPlayCommClassicNote" xml:space="preserve">
+    <value>Shows a channel or a conversation the way the terminal does: one line each, with the name in it (Name says, "hello"; Name waves.), no portraits or headings. Off shows it as a chat.</value>
+  </data>
 </root>

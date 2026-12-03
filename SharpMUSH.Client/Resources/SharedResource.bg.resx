@@ -10501,4 +10501,22 @@
   <data name="RolPoseUnfavourite" xml:space="preserve">
     <value>Махни репликата от любими</value>
   </data>
+  <data name="RolStoryShowBeside" xml:space="preserve">
+    <value>До всяка реплика</value>
+  </data>
+  <data name="RolStoryShowPortraits" xml:space="preserve">
+    <value>Портрети</value>
+  </data>
+  <data name="RolStoryShowNames" xml:space="preserve">
+    <value>Имена</value>
+  </data>
+  <data name="RolStoryShowTimes" xml:space="preserve">
+    <value>Час</value>
+  </data>
+  <data name="NavPlayCommSays" xml:space="preserve">
+    <value>{0} казва: „{1}“</value>
+  </data>
+  <data name="NavPlayCommPages" xml:space="preserve">
+    <value>{0} пише: {1}</value>
+  </data>
 </root>

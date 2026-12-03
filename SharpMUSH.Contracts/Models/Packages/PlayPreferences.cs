@@ -2,7 +2,8 @@
 namespace SharpMUSH.Library.Models.Packages;
 
 /// <summary>
-/// The Play page's settings that follow the player: the group <c>portal.play</c>, kept on the account
+/// The Play page's settings that follow the player, and how the portal shows a scene's story and a conversation: the
+/// group <c>portal.play</c>, kept on the account
 /// (<c>#acct:&lt;key&gt;</c>) as <c>PREF`PORTAL`PLAY`&lt;KEY&gt;</c>, so every computer and every character on it
 /// shows the game the same way. What only suits one screen (the width, the input box's height, which panels are
 /// open) stays in that browser.
@@ -40,6 +41,24 @@ public static class PlayPreferences
 	/// <summary>The longest the archived conversations may be when written out.</summary>
 	public const int ArchivedPagesMaxLength = 32768;
 
+	/// <summary>Whether a story shows each pose's portrait: in Play, and reading or watching a scene.</summary>
+	public const string StoryPortraits = "story_portraits";
+
+	/// <summary>Whether a story shows each pose's author's name beside it. A screen reader still hears the name.</summary>
+	public const string StoryNames = "story_names";
+
+	/// <summary>Whether a story shows the time of each pose.</summary>
+	public const string StoryTimes = "story_times";
+
+	/// <summary>Whether a channel's or a conversation's view shows the time of each line.</summary>
+	public const string CommTimes = "comm_times";
+
+	/// <summary>
+	/// Whether a channel's or a conversation's view shows its lines as the terminal does, one line each with the name in
+	/// it (<c>Name says, "text"</c>, <c>Name waves.</c>), rather than as a chat under the author's name and portrait.
+	/// </summary>
+	public const string CommClassic = "comm_classic";
+
 	/// <summary>The player's alert rules: what to look for in the game's lines, and the colour, sound or notification a match gets.</summary>
 	public const string Highlights = "highlights";
 
@@ -72,12 +91,17 @@ public static class PlayPreferences
 		GroupName,
 		PreferenceScope.Account,
 		"Play",
-		"How the Play page shows the game, on every computer and every character of the account.",
+		"How the Play page, a scene's story and a conversation show the game, on every computer and every character of the account.",
 		[
 			Boolean(Echo, false, "Echo commands", "Show the commands you send in the output."),
 			Boolean(HidePages, false, "Hide pages", "Keep pages in the Pages list, out of the main output."),
 			Boolean(HideChannels, false, "Hide channel messages", "Keep channel lines in their channel's view, out of the main output."),
 			Boolean(InputExamples, true, "Show input examples", "Show an example in an empty input box: commands to try in the main box, who the message goes to in a channel or conversation."),
+			Boolean(StoryPortraits, true, "Story portraits", "Show each pose's portrait in a scene's story."),
+			Boolean(StoryNames, true, "Story names", "Show each pose's author's name in a scene's story."),
+			Boolean(StoryTimes, true, "Story times", "Show the time of each pose in a scene's story."),
+			Boolean(CommTimes, true, "Conversation times", "Show the time of each line in a channel or conversation."),
+			Boolean(CommClassic, false, "Classic conversation lines", "Show a channel or conversation the way the terminal does: one line each, with the name in it."),
 			Json(Highlights, "[]", HighlightsMaxLength, "Alerts",
 				"Rules that colour, style, rewrite or hide a line or part of it, play a sound or raise a notification when a line from the game matches. Edited in Play's Alerts."),
 			Json(ArchivedPages, "{}", ArchivedPagesMaxLength, "Archived conversations",

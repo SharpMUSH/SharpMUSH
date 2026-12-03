@@ -101,7 +101,8 @@ public static class CommPayloadParser
 				Time(root) ?? receivedAt,
 				Id(root),
 				Text(root, "markup"),
-				Text(root, "picture"));
+				Text(root, "picture"),
+				Text(root, "style")?.ToLowerInvariant());
 
 			return new CommEntry(message, recipients);
 		}
