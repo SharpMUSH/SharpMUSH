@@ -29,17 +29,26 @@ public sealed class ConversationArchive(PlaySettings settings)
 	{
 		var archived = Archived();
 		archived[conversation.Key] = conversation.LastAt.ToUnixTimeMilliseconds();
-		var kept = archived.OrderByDescending(pair => pair.Value).Take(MaxKept).ToDictionary(StringComparer.Ordinal);
-		return settings.SetAsync(PlayPreferences.ArchivedPages, kept);
+		return SaveAsync(archived.OrderByDescending(pair => pair.Value).Take(MaxKept).ToDictionary(StringComparer.Ordinal));
 	}
 
 	/// <summary>Lists <paramref name="conversation"/> in Pages again. False when that was not kept.</summary>
 	public Task<bool> RestoreAsync(CommConversation conversation)
 	{
 		var archived = Archived();
-		return archived.Remove(conversation.Key)
-			? settings.SetAsync(PlayPreferences.ArchivedPages, archived)
-			: Task.FromResult(true);
+		return archived.Remove(conversation.Key) ? SaveAsync(archived) : Task.FromResult(true);
+	}
+
+	/// <summary>
+	/// Keeps <paramref name="archived"/>. A write the account refuses is undone here too, so the Pages list goes on
+	/// showing what the account holds rather than a change that was not kept.
+	/// </summary>
+	private async Task<bool> SaveAsync(Dictionary<string, long> archived)
+	{
+		var before = Archived();
+		if (await settings.SetAsync(PlayPreferences.ArchivedPages, archived)) return true;
+		await settings.SetAsync(PlayPreferences.ArchivedPages, before);
+		return false;
 	}
 
 	private Dictionary<string, long> Archived()

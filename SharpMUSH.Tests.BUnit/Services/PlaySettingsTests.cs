@@ -36,6 +36,9 @@ public class PlaySettingsTests : TrackingBunitContext
 		/// <summary>How many reads have reached the server.</summary>
 		public int Reads;
 
+		/// <summary>When set, every write is refused.</summary>
+		public bool RefuseWrites;
+
 		protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
 		{
 			if (request.Method == HttpMethod.Get) Reads++;
@@ -49,6 +52,8 @@ public class PlaySettingsTests : TrackingBunitContext
 
 			if (path != group)
 				return new HttpResponseMessage(HttpStatusCode.NotFound);
+			if (request.Method == HttpMethod.Put && RefuseWrites)
+				return new HttpResponseMessage(HttpStatusCode.InternalServerError);
 			if (request.Method == HttpMethod.Put)
 			{
 				var body = (await request.Content!.ReadFromJsonAsync<PreferenceUpdateRequest>(cancellationToken))!;
@@ -442,5 +447,31 @@ public class PlaySettingsTests : TrackingBunitContext
 		await Assert.That(await rules.SaveAsync(many)).IsEqualTo(HighlightSave.TooLarge);
 		await Assert.That(_server.Puts).IsEmpty();
 		await Assert.That(rules.Rules).IsEmpty();
+	}
+
+	/// <summary>
+	/// An archived conversation is kept on the account with the time of its latest page, and listed again once a later
+	/// page arrives; a write the account refuses leaves the conversation where it was.
+	/// </summary>
+	[Test]
+	public async Task AnArchivedConversation_IsKeptOnTheAccount_UntilANewerPage_AndARefusedWriteIsUndone()
+	{
+		var settings = await Settings(signedIn: true);
+		var archive = new ConversationArchive(settings);
+		var at = new DateTimeOffset(2026, 12, 3, 7, 0, 0, TimeSpan.Zero);
+		var wren = new CommConversation("page #5:1 #12:1", ["Wren"], ["#12:1"], 0, at);
+
+		await Assert.That(await archive.ArchiveAsync(wren)).IsTrue();
+		await Assert.That(archive.IsArchived(wren)).IsTrue();
+		await Assert.That(_server.Stored[PlayPreferences.ArchivedPages].GetProperty(wren.Key).GetInt64())
+			.IsEqualTo(at.ToUnixTimeMilliseconds());
+		await Assert.That(archive.IsArchived(wren with { LastAt = at.AddSeconds(1) })).IsFalse()
+			.Because("a newer page lists it again");
+
+		_server.RefuseWrites = true;
+		var tomas = new CommConversation("page #5:1 #13:1", ["Tomas"], ["#13:1"], 0, at);
+		await Assert.That(await archive.ArchiveAsync(tomas)).IsFalse();
+		await Assert.That(archive.IsArchived(tomas)).IsFalse().Because("the account did not keep it");
+		await Assert.That(archive.IsArchived(wren)).IsTrue();
 	}
 }
