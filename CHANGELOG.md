@@ -20,6 +20,10 @@ Two version numbers matter:
 - In the client (Play several characters), only the character in front connects when it opens; the others wait on the rail until picked, or until **Connect all**. A reload connects again the characters the tab had connected and leaves out the ones logged out (#3016).
 - A star beside each character on the account page (Account › Characters) picks the one the account signs in as; with none starred, its first (`portal.signin`). It decides a new tab and signing in again; a tab already playing a character keeps it (#3017).
 
+### Changed
+
+- Updated NuGet dependencies to their latest minor and patch releases: TelnetNegotiationCore 4.15.0, TUnit 1.90.3, FusionCache 2.10.0, MudBlazor 9.14.0, NATS.Net 3.4.1, OpenTelemetry 1.21.0, ModelContextProtocol 2.4.0, Scriban 7.6.1, Serilog 4.4.1, SkiaSharp 4.159.0, Testcontainers 4.17.0, plus patch releases of JsonPatch.Net, Microsoft.Build.Utilities.Core, Microsoft.IdentityModel.Validators and StbImageSharp.
+
 ### Fixed
 
 - After an update, the portal's stylesheets are fetched again even by a browser that keeps them without checking, as Safari's installed web apps (Add to Dock, Add to Home Screen) can. The portal links them under a path that names the build, so a new build's pages no longer show with an old build's styling (#3027).

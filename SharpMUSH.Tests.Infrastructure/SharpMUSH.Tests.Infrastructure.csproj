@@ -20,12 +20,12 @@
 		<!-- Server's Fido2 asks for System.Formats.Cbor 9.0.0 (GHSA-vmv3-wvjp-wqpj); this project does not get it from the ASP.NET framework. -->
 		<PackageReference Include="System.Formats.Cbor" Version="$(DotNetPackageVersion)" />
 		<!-- Test containers -->
-		<PackageReference Include="Testcontainers.MySql" Version="4.14.0" />
-		<PackageReference Include="Testcontainers.Nats" Version="4.14.0" />
+		<PackageReference Include="Testcontainers.MySql" Version="4.17.0" />
+		<PackageReference Include="Testcontainers.Nats" Version="4.17.0" />
 		<PackageReference Include="MySqlConnector" Version="2.6.2" />
 		<!-- Logging (Microsoft.Extensions.Logging.Abstractions flows in transitively via
 		     Microsoft.AspNetCore.Mvc.Testing and TUnit.AspNetCore, so no direct pin needed). -->
-		<PackageReference Include="Serilog" Version="4.3.1" />
+		<PackageReference Include="Serilog" Version="4.4.1" />
 		<PackageReference Include="Serilog.Sinks.Console" Version="6.1.1" />
 		<PackageReference Include="System.Linq.Async" Version="6.0.1" ExcludeAssets="compile" />
 	</ItemGroup>

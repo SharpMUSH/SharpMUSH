@@ -10528,4 +10528,44 @@
   <data name="AuthSignInStarNote" xml:space="preserve">
     <value>新标签页以加星标的角色登录；没有星标时以你的第一个角色登录。已在扮演角色的标签页保持不变。</value>
   </data>
+  <data name="MudColorPicker_Alpha" xml:space="preserve">
+    <value>透明度</value>
+    <comment>MT</comment>
+  </data>
+  <data name="MudColorPicker_Red" xml:space="preserve">
+    <value>红</value>
+    <comment>MT</comment>
+  </data>
+  <data name="MudColorPicker_Green" xml:space="preserve">
+    <value>绿</value>
+    <comment>MT</comment>
+  </data>
+  <data name="MudColorPicker_Blue" xml:space="preserve">
+    <value>蓝</value>
+    <comment>MT</comment>
+  </data>
+  <data name="MudColorPicker_Hex" xml:space="preserve">
+    <value>十六进制</value>
+    <comment>MT</comment>
+  </data>
+  <data name="MudColorPicker_Hue" xml:space="preserve">
+    <value>色相</value>
+    <comment>MT</comment>
+  </data>
+  <data name="MudColorPicker_Lightness" xml:space="preserve">
+    <value>亮度</value>
+    <comment>MT</comment>
+  </data>
+  <data name="MudColorPicker_Saturation" xml:space="preserve">
+    <value>饱和度</value>
+    <comment>MT</comment>
+  </data>
+  <data name="MudDataGrid_IsAnyOf" xml:space="preserve">
+    <value>是以下之一</value>
+    <comment>MT</comment>
+  </data>
+  <data name="MudDataGrid_ReorderColumn" xml:space="preserve">
+    <value>重新排列列</value>
+    <comment>MT</comment>
+  </data>
 </root>
