@@ -10522,12 +10522,6 @@
   <data name="NavClientConnectAll" xml:space="preserve">
     <value>Koble til alle figurene</value>
   </data>
-  <data name="NavClientPin" xml:space="preserve">
-    <value>Behold i en skinne</value>
-  </data>
-  <data name="NavClientUnpin" xml:space="preserve">
-    <value>Vis sidens meny</value>
-  </data>
   <data name="AuthSignInStar" xml:space="preserve">
     <value>Logg inn som {0}</value>
   </data>

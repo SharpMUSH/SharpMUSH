@@ -10522,12 +10522,6 @@
   <data name="NavClientConnectAll" xml:space="preserve">
     <value>Conectează toate personajele</value>
   </data>
-  <data name="NavClientPin" xml:space="preserve">
-    <value>Păstrează într-o bară</value>
-  </data>
-  <data name="NavClientUnpin" xml:space="preserve">
-    <value>Arată meniul site-ului</value>
-  </data>
   <data name="AuthSignInStar" xml:space="preserve">
     <value>Conectează-te ca {0}</value>
   </data>

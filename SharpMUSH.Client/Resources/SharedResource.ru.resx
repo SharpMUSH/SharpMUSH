@@ -10522,12 +10522,6 @@
   <data name="NavClientConnectAll" xml:space="preserve">
     <value>Подключить всех персонажей</value>
   </data>
-  <data name="NavClientPin" xml:space="preserve">
-    <value>Держать на панели</value>
-  </data>
-  <data name="NavClientUnpin" xml:space="preserve">
-    <value>Показать меню сайта</value>
-  </data>
   <data name="AuthSignInStar" xml:space="preserve">
     <value>Входить как {0}</value>
   </data>

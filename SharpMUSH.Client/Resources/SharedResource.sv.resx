@@ -10522,12 +10522,6 @@
   <data name="NavClientConnectAll" xml:space="preserve">
     <value>Anslut alla rollfigurer</value>
   </data>
-  <data name="NavClientPin" xml:space="preserve">
-    <value>Behåll i en list</value>
-  </data>
-  <data name="NavClientUnpin" xml:space="preserve">
-    <value>Visa webbplatsens meny</value>
-  </data>
   <data name="AuthSignInStar" xml:space="preserve">
     <value>Logga in som {0}</value>
   </data>

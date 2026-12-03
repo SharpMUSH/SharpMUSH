@@ -118,10 +118,6 @@ public class PlayPageTests : TrackingBunitContext, IAsyncDisposable
 		Services.AddSingleton(sp => new ThemeService(JSInterop.JSRuntime, sp.GetRequiredService<IHttpClientFactory>(),
 			sp.GetRequiredService<AccountAuthService>(), NullLogger<ThemeService>.Instance));
 		Services.AddSingleton<ClientCharacters>();
-		// On /client the portrait opens the character switcher, which switches through this.
-		Services.AddSingleton(Substitute.For<SharpMUSH.Library.Services.Interfaces.IConnectionStateService>());
-		Services.AddSingleton<TerminalResumeStore>();
-		Services.AddSingleton<CharacterSwitchService>();
 		var navigation = Services.GetRequiredService<NavigationManager>();
 		navigation.NavigateTo("/play");
 		var cut = Render<MudHarness>(p => p.AddChildContent<SharpMUSH.Client.Pages.PlayRoute>());
@@ -135,27 +131,6 @@ public class PlayPageTests : TrackingBunitContext, IAsyncDisposable
 			if (!sessions.KeepsSessions) throw new InvalidOperationException("still playing one character");
 		});
 		await Assert.That(sessions.KeepsSessions).IsTrue();
-	}
-
-	/// <summary>Once the client is open in a tab, Play reached from another page goes back to it.</summary>
-	[Test]
-	public async Task Play_after_the_client_goes_back_to_the_client()
-	{
-		SeedAccount(loggedIn: true, characters: [new CharacterSummary(5, 1L, "Ash", "", IsActing: true)]);
-		Services.AddSingleton<IAccountAuthState>(sp => sp.GetRequiredService<AccountAuthService>());
-		Services.AddSingleton(sp => new ThemeService(JSInterop.JSRuntime, sp.GetRequiredService<IHttpClientFactory>(),
-			sp.GetRequiredService<AccountAuthService>(), NullLogger<ThemeService>.Instance));
-		Services.AddSingleton<ClientCharacters>();
-		Services.AddSingleton(Substitute.For<SharpMUSH.Library.Services.Interfaces.IConnectionStateService>());
-		Services.AddSingleton<TerminalResumeStore>();
-		Services.AddSingleton<CharacterSwitchService>();
-		Services.GetRequiredService<CharacterSessionRegistry>().KeepsSessions = true;
-		var navigation = Services.GetRequiredService<NavigationManager>();
-		navigation.NavigateTo("/play");
-
-		Render<MudHarness>(p => p.AddChildContent<SharpMUSH.Client.Pages.PlayRoute>());
-
-		await Assert.That(new Uri(navigation.Uri).AbsolutePath).IsEqualTo("/client");
 	}
 
 	[Test]

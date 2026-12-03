@@ -19,7 +19,6 @@ Two version numbers matter:
 - A channel's or a conversation's view can hide each line's time (Conversation times), or read as the terminal does with Classic conversation lines: one line each, the name in it (`Name says, "hello"`, `Name waves.`, `Name pages: hello`), no portraits or headings. Both are icons in the view's header, lit while on, and in Game preferences › Play (`portal.play` `comm_times`, `comm_classic`) (#3021).
 - In the client (Play several characters), only the character in front connects when it opens; the others wait on the rail until picked, or until **Connect all**. A reload connects again the characters the tab had connected and leaves out the ones logged out (#3016).
 - A star beside each character on the account page (Account › Characters) picks the one the account signs in as; with none starred, its first (`portal.signin`). It decides a new tab and signing in again; a tab already playing a character keeps it (#3017).
-- The client keeps the site's own menu: the characters are a flyout from the portrait at the head of Play, with each one's name, connection and unread count, and the portrait shows what the characters behind have unread. **Keep in a rail** pins them where the site's menu stands, as before, and the rail's menu button puts the site's back (`portal.play` `client_rail`). Play reached from another page goes back to the client once it is open in the tab (#3025).
 
 ### Fixed
 

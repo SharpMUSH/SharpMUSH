@@ -4,13 +4,12 @@
    button. The card header is the only bar on Play (shell.css hides the shell's touch header while the card is
    mounted), so like a chat app's it leads with a menu button that opens Play's sidebar from the left, carrying
    a dot while channels or pages are unread. A channel view that hides the card leads with the menu button
-   alone, so the one bar never loses its way to the sidebar. In the client the avatar opens the character switcher
-   (CharacterRail's flyout), unless the player pinned the characters as a rail. *@
+   alone, so the one bar never loses its way to the sidebar. *@
 @if (Menu && Picture)
 {
     <span class="play-lead">
         @MenuButton
-        @Avatar
+        @ViewerPicture
     </span>
 }
 else if (Menu)
@@ -19,7 +18,7 @@ else if (Menu)
 }
 else if (Picture)
 {
-    @Avatar
+    @ViewerPicture
 }
 
 @code {
@@ -45,21 +44,6 @@ else if (Picture)
     [Parameter] public string? Character { get; set; }
 
     [Parameter] public bool Connected { get; set; }
-
-    /// <summary>The avatar opens the client's character switcher.</summary>
-    [Parameter] public bool Switcher { get; set; }
-
-    private RenderFragment Avatar => __builder =>
-    {
-        if (Switcher)
-        {
-            <SharpMUSH.Client.Layout.CharacterRail Flyout="true">@ViewerPicture</SharpMUSH.Client.Layout.CharacterRail>
-        }
-        else
-        {
-            @ViewerPicture
-        }
-    };
 
     private RenderFragment MenuButton => __builder =>
     {

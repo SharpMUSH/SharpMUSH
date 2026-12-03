@@ -17,7 +17,6 @@
 @inject ILayoutService LayoutService
 @inject IJSRuntime JS
 @inject IServiceProvider Services
-@inject PlaySettings PlaySettings
 
 <MudPopoverProvider />
 <MudDialogProvider />
@@ -74,10 +73,9 @@
         </div>
     }
 
-    @* D1 §3: the rail on a desktop; the grouped drawer (NavMenu) on touch chrome. shell.css shows one. In the client
-       the site's rail stays and the characters are a flyout from Play's portrait, unless the player pinned them as a
-       rail (portal.play client_rail), which then stands here instead; its logo still goes home. *@
-    @if (_isClientRoute && PlaySettings.Get(SharpMUSH.Library.Models.Packages.PlayPreferences.ClientRail, false))
+    @* D1 §3: the rail on a desktop; the grouped drawer (NavMenu) on touch chrome. shell.css shows one. The client's
+       rail holds the account's characters instead of the site's navigation; its logo still goes home. *@
+    @if (_isClientRoute)
     {
         <CharacterRail />
     }
@@ -312,7 +310,6 @@
         Terminal.ConnectionStateChanged += OnCharacterConnectionChanged;
         AuthStateProvider.AuthenticationStateChanged += OnAuthenticationStateChanged;
         Navigation.Changed += OnNavigationChanged;
-        PlaySettings.Changed += OnPlaySettingChanged;
         UpdateConfigRouteState();
         LayoutService.OnLayoutChanged += HandleLayoutChanged;
         ServerInfo.Changed += OnServerInfoChanged;
@@ -602,14 +599,8 @@
         StateHasChanged();
     }));
 
-    private void OnPlaySettingChanged(string key)
-    {
-        if (key == SharpMUSH.Library.Models.Packages.PlayPreferences.ClientRail) _ = InvokeAsync(StateHasChanged);
-    }
-
     public async ValueTask DisposeAsync()
     {
-        PlaySettings.Changed -= OnPlaySettingChanged;
         try
         {
             await JS.InvokeVoidAsync("sharpmushLayout.unregisterPaletteHotkey");

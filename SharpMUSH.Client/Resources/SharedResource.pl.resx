@@ -10522,12 +10522,6 @@
   <data name="NavClientConnectAll" xml:space="preserve">
     <value>Połącz wszystkie postacie</value>
   </data>
-  <data name="NavClientPin" xml:space="preserve">
-    <value>Trzymaj na pasku</value>
-  </data>
-  <data name="NavClientUnpin" xml:space="preserve">
-    <value>Pokaż menu strony</value>
-  </data>
   <data name="AuthSignInStar" xml:space="preserve">
     <value>Zaloguj jako {0}</value>
   </data>

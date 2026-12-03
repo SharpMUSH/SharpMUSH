@@ -10522,12 +10522,6 @@
   <data name="NavClientConnectAll" xml:space="preserve">
     <value>Свържи всички герои</value>
   </data>
-  <data name="NavClientPin" xml:space="preserve">
-    <value>Задръж в лента</value>
-  </data>
-  <data name="NavClientUnpin" xml:space="preserve">
-    <value>Покажи менюто на сайта</value>
-  </data>
   <data name="AuthSignInStar" xml:space="preserve">
     <value>Влез като {0}</value>
   </data>

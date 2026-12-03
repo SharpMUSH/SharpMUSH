@@ -59,12 +59,6 @@ public static class PlayPreferences
 	/// </summary>
 	public const string CommClassic = "comm_classic";
 
-	/// <summary>
-	/// Whether the client (<c>/client</c>) keeps the account's characters in a rail where the site's own stands, rather
-	/// than in a flyout from the portrait at the head of Play.
-	/// </summary>
-	public const string ClientRail = "client_rail";
-
 	/// <summary>The player's alert rules: what to look for in the game's lines, and the colour, sound or notification a match gets.</summary>
 	public const string Highlights = "highlights";
 
@@ -108,7 +102,6 @@ public static class PlayPreferences
 			Boolean(StoryTimes, true, "Story times", "Show the time of each pose in a scene's story."),
 			Boolean(CommTimes, true, "Conversation times", "Show the time of each line in a channel or conversation."),
 			Boolean(CommClassic, false, "Classic conversation lines", "Show a channel or conversation the way the terminal does: one line each, with the name in it."),
-			Boolean(ClientRail, false, "Characters in a rail", "In the client, keep every character's portrait in a rail where the site's own stands."),
 			Json(Highlights, "[]", HighlightsMaxLength, "Alerts",
 				"Rules that colour, style, rewrite or hide a line or part of it, play a sound or raise a notification when a line from the game matches. Edited in Play's Alerts."),
 			Json(ArchivedPages, "{}", ArchivedPagesMaxLength, "Archived conversations",

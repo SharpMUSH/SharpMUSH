@@ -9836,12 +9836,6 @@
   <data name="NavClientConnectAll" xml:space="preserve">
     <value>Connecter tous les personnages</value>
   </data>
-  <data name="NavClientPin" xml:space="preserve">
-    <value>Garder dans une barre</value>
-  </data>
-  <data name="NavClientUnpin" xml:space="preserve">
-    <value>Afficher le menu du site</value>
-  </data>
   <data name="AuthSignInStar" xml:space="preserve">
     <value>Se connecter en tant que {0}</value>
   </data>

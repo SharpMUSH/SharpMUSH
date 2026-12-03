@@ -6,52 +6,15 @@
 @inject ClientCharacters ClientCharacters
 @inject ServerInfoService ServerInfo
 @inject ISnackbar Snackbar
-@inject PlaySettings Settings
 @implements IDisposable
 
 @* The client's rail: the account's characters, the one in front ringed in the accent, each with a status dot and,
    while another is in front, its unread count (or a dot for new lines), the way a chat app lists its servers. A
    click brings one to the front, connecting it first when it is not. Only the one in front connects by itself, and
    the ones this tab had connected before a reload (ClientCharacters); Connect all, while any has not, connects the
-   rest. It takes one of three shapes. By default it is a flyout from the portrait at the head of Play (Flyout), so
-   the site's own rail stays; its portrait carries the unread count of the characters behind. Pinned (portal.play
-   client_rail), it stands where the site rail stands instead (the logo still goes home); on a phone (Strip) it is a
-   row at the top of Play's menu. *@
-@if (Flyout)
-{
-    <PopoverMenu Open="_open" OpenChanged="v => _open = v" AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft" Class="client-switcher">
-        <Activator>
-            @{ var behind = UnreadBehind(); }
-            <button type="button" class="client-switcher-btn" aria-haspopup="true" aria-expanded="@(_open ? "true" : "false")"
-                    aria-label="@SwitcherLabel(behind)" title="@Loc["AuthSwitchCharacter"]" @onclick="() => _open = !_open">
-                @ChildContent
-                @if (behind > 0)
-                {
-                    <span class="client-char-count client-switcher-count" aria-hidden="true">@(behind > 99 ? "99+" : behind.ToString())</span>
-                }
-            </button>
-        </Activator>
-        <ChildContent>
-            <div class="client-flyout" role="group" aria-label="@Loc["NavClientCharacters"]">
-                <span class="client-strip-label" aria-hidden="true">@Loc["NavClientCharacters"]</span>
-                <ul class="client-flyout-list">
-                    @foreach (var entry in Entries())
-                    {
-                        <li @key="entry.Key">@Row(entry)</li>
-                    }
-                </ul>
-                <div class="client-flyout-actions">
-                    @if (ClientCharacters.HasUnconnected)
-                    {
-                        <CapsuleButton Icon="@Icons.Material.Outlined.GroupAdd" Disabled="_connectingAll" OnClick="ConnectAllAsync">@Loc["NavClientConnectAll"]</CapsuleButton>
-                    }
-                    <CapsuleButton Icon="@Icons.Material.Outlined.PushPin" OnClick="() => PinAsync(true)">@Loc["NavClientPin"]</CapsuleButton>
-                </div>
-            </div>
-        </ChildContent>
-    </PopoverMenu>
-}
-else if (Strip)
+   rest. On a desktop it stands where the site rail stands, the client's only navigation (the logo still goes
+   home); on a phone (Strip) it is a row at the top of Play's menu. *@
+@if (Strip)
 {
     <div class="client-strip" role="group" aria-label="@Loc["NavClientCharacters"]">
         <span class="client-strip-label" aria-hidden="true">@Loc["NavClientCharacters"]</span>
@@ -81,9 +44,6 @@ else
                 <li>@ConnectAll</li>
             }
         </ul>
-        <button type="button" class="client-unpin" aria-label="@Loc["NavClientUnpin"]" title="@Loc["NavClientUnpin"]" @onclick="() => PinAsync(false)">
-            <MudIcon Icon="@Icons.Material.Outlined.Menu" Size="Size.Small" />
-        </button>
         <AccountButton Compact="true" />
     </nav>
 }
@@ -91,68 +51,6 @@ else
 @code {
     /// <summary>A row at the top of Play's menu on a phone, instead of the desktop rail.</summary>
     [Parameter] public bool Strip { get; set; }
-
-    /// <summary>A flyout from <see cref="ChildContent"/>, the portrait at the head of Play, instead of a rail.</summary>
-    [Parameter] public bool Flyout { get; set; }
-
-    /// <summary>What the flyout opens from: the portrait of the character in front.</summary>
-    [Parameter] public RenderFragment? ChildContent { get; set; }
-
-    private bool _open;
-
-    /// <summary>The unread lines of the characters behind the one in front, for the flyout's portrait.</summary>
-    private int UnreadBehind() =>
-        Sessions.Sessions.Where(session => !ReferenceEquals(session, Sessions.Focused)).Sum(Unread);
-
-    private string SwitcherLabel(int behind) => behind > 0
-        ? $"{Loc["AuthSwitchCharacter"]} · {Loc.Plural("NavUnreadCount", "count", behind)}"
-        : Loc["AuthSwitchCharacter"];
-
-    /// <summary>One character in the flyout: its portrait as the rail draws it, its name and whether it is connected.</summary>
-    private RenderFragment Row(Entry entry) => __builder =>
-    {
-        var session = entry.Session;
-        var character = entry.Character;
-        var front = session is not null && ReferenceEquals(session, Sessions.Focused);
-        var name = character?.Name ?? session?.Terminal.ConnectedPlayerName ?? string.Empty;
-        var connected = session?.Terminal.IsConnected ?? false;
-        var unread = front || session is null ? 0 : Unread(session);
-        var unseen = !front && unread == 0 && session is { Unseen: > 0 };
-        <button type="button" class="client-flyout-row @(front ? "client-flyout-row--on" : null) @(connected ? null : "client-char--off")"
-                aria-current="@(front ? "true" : null)" aria-label="@Label(name, connected, unread, unseen)"
-                @onclick="() => PickAsync(entry)">
-            <span class="client-char @(front ? "client-char--on" : null) @(connected ? null : "client-char--off")" aria-hidden="true">
-                <CharacterAvatar Class="client-char-pic" Name="@name" Character="@(character?.Objid)" />
-                <span class="client-char-dot"></span>
-            </span>
-            <span class="client-flyout-text" aria-hidden="true">
-                <span class="client-flyout-name">@name</span>
-                <span class="client-flyout-state">@(connected ? Loc["Connected"] : Loc["Disconnected"])</span>
-            </span>
-            @if (unread > 0)
-            {
-                <span class="client-flyout-count" aria-hidden="true">@(unread > 99 ? "99+" : unread.ToString())</span>
-            }
-            else if (unseen)
-            {
-                <span class="client-char-new client-flyout-new" aria-hidden="true"></span>
-            }
-        </button>
-    };
-
-    private async Task PickAsync(Entry entry)
-    {
-        _open = false;
-        await FocusAsync(entry);
-    }
-
-    /// <summary>Pins the characters as a rail in place of the site's, or puts the site's back (portal.play client_rail).</summary>
-    private async Task PinAsync(bool pinned)
-    {
-        _open = false;
-        if (!await Settings.SetAsync(SharpMUSH.Library.Models.Packages.PlayPreferences.ClientRail, pinned))
-            Snackbar.Add(Loc["ResSaveFailedShort"], Severity.Error);
-    }
 
     private readonly HashSet<CharacterSession> _watched = [];
     private bool _busy;

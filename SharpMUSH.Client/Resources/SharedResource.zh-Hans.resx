@@ -10522,12 +10522,6 @@
   <data name="NavClientConnectAll" xml:space="preserve">
     <value>连接所有角色</value>
   </data>
-  <data name="NavClientPin" xml:space="preserve">
-    <value>固定在侧栏</value>
-  </data>
-  <data name="NavClientUnpin" xml:space="preserve">
-    <value>显示站点菜单</value>
-  </data>
   <data name="AuthSignInStar" xml:space="preserve">
     <value>以 {0} 登录</value>
   </data>
