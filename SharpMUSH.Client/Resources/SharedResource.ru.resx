@@ -10501,4 +10501,22 @@
   <data name="RolPoseUnfavourite" xml:space="preserve">
     <value>Убрать реплику из избранного</value>
   </data>
+  <data name="RolStoryShowBeside" xml:space="preserve">
+    <value>Рядом с каждой репликой</value>
+  </data>
+  <data name="RolStoryShowPortraits" xml:space="preserve">
+    <value>Портреты</value>
+  </data>
+  <data name="RolStoryShowNames" xml:space="preserve">
+    <value>Имена</value>
+  </data>
+  <data name="RolStoryShowTimes" xml:space="preserve">
+    <value>Время</value>
+  </data>
+  <data name="NavPlayCommSays" xml:space="preserve">
+    <value>{0} говорит: «{1}»</value>
+  </data>
+  <data name="NavPlayCommPages" xml:space="preserve">
+    <value>{0} пишет: {1}</value>
+  </data>
 </root>

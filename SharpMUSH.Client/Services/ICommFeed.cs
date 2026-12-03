@@ -18,8 +18,19 @@ public sealed record CommChannel(string Name, int Unread, bool Joined = true, bo
 /// sent it.</param>
 /// <param name="Picture">The picture the line was sent with, shown beside it: a character's objid or an image URL; null
 /// for none.</param>
+/// <param name="Style">How it was said: <c>say</c>, <c>pose</c>, <c>semipose</c> or <c>emit</c> (<see cref="CommStyles"/>);
+/// null when the game did not say. A pose's and a semipose's text already carries the name.</param>
 public sealed record CommMessage(string Kind, string? Channel, IReadOnlyList<string> To, string From, string? FromObjId, string Text, DateTimeOffset Timestamp, long? Id = null,
-	string? Markup = null, string? Picture = null);
+	string? Markup = null, string? Picture = null, string? Style = null);
+
+/// <summary>The styles of a <see cref="CommMessage"/> the portal tells apart.</summary>
+public static class CommStyles
+{
+	public const string Say = "say";
+	public const string Pose = "pose";
+	public const string Semipose = "semipose";
+	public const string Emit = "emit";
+}
 
 /// <summary>The comm feed has not heard from the game whose feed it is: there is nowhere yet to file a page.</summary>
 public readonly record struct FeedNotReady;

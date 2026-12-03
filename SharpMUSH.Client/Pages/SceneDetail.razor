@@ -7,6 +7,7 @@
 @inject GameCommandService Commands
 @inject PoseTypeService PoseTypes
 @inject PoseFavouritesService FavouritesService
+@inject PlaySettings Settings
 @inject SceneDetailService SceneDetails
 @inject NavigationManager Navigation
 @implements IDisposable
@@ -315,6 +316,7 @@
                     <KitCard>
                         <div class="scene-detail-log">
                             <CascadingValue Value="_favourites" IsFixed="false">
+                            <CascadingValue Value="@StoryDisplay.From(Settings)">
                             @foreach (var entry in StoryFolds.Fold(visible, PoseTypes.For, key => PoseTypes.IsHidden(key, StoryContext.Reading), _revealed))
                             {
                                 switch (entry)
@@ -328,6 +330,7 @@
                                         break;
                                 }
                             }
+                            </CascadingValue>
                             </CascadingValue>
                         </div>
                     </KitCard>
@@ -483,9 +486,13 @@
 
     private void OnPoseTypesChanged() => _ = InvokeAsync(StateHasChanged);
 
+    private void OnSettingsChanged(string key) => _ = InvokeAsync(StateHasChanged);
+
     protected override void OnInitialized()
     {
         PoseTypes.Changed += OnPoseTypesChanged;
+        Settings.Changed += OnSettingsChanged;
+        _ = Settings.LoadAsync();
         WatchViewer();
     }
 
@@ -504,6 +511,7 @@
     public void Dispose()
     {
         PoseTypes.Changed -= OnPoseTypesChanged;
+        Settings.Changed -= OnSettingsChanged;
         _reload.Dispose();
         if (_favourites is not null) _favourites.Changed -= OnFavouritesChanged;
         _stream?.Cancel();

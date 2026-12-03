@@ -10501,4 +10501,22 @@
   <data name="RolPoseUnfavourite" xml:space="preserve">
     <value>A póz eltávolítása a kedvencek közül</value>
   </data>
+  <data name="RolStoryShowBeside" xml:space="preserve">
+    <value>Minden póz mellett</value>
+  </data>
+  <data name="RolStoryShowPortraits" xml:space="preserve">
+    <value>Portrék</value>
+  </data>
+  <data name="RolStoryShowNames" xml:space="preserve">
+    <value>Nevek</value>
+  </data>
+  <data name="RolStoryShowTimes" xml:space="preserve">
+    <value>Időpontok</value>
+  </data>
+  <data name="NavPlayCommSays" xml:space="preserve">
+    <value>{0} mondja: „{1}”</value>
+  </data>
+  <data name="NavPlayCommPages" xml:space="preserve">
+    <value>{0} üzeni: {1}</value>
+  </data>
 </root>

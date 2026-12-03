@@ -209,6 +209,12 @@ public partial class Play
 	/// <summary>Whether the empty input boxes, the main one and the channel views', show an example of what to type.</summary>
 	private bool InputExamplesShown => PlaySettings.Get(PlayPreferences.InputExamples, true);
 
+	/// <summary>Whether a channel's or a conversation's view shows each line's time.</summary>
+	private bool CommTimesShown => PlaySettings.Get(PlayPreferences.CommTimes, true);
+
+	/// <summary>Whether a channel's or a conversation's view shows its lines as the terminal does.</summary>
+	private bool CommClassic => PlaySettings.Get(PlayPreferences.CommClassic, false);
+
 	/// <summary>
 	/// Whether the game's comm feed is filing channels and pages here. Without it (the <c>comm-feed</c> package
 	/// removed) the main output is the only place they show, so it hides nothing and the settings are not offered.
@@ -709,6 +715,10 @@ public partial class Play
 	}
 
 	private Task OnEchoChanged(bool on) => KeepOnAccountAsync(PlayPreferences.Echo, on);
+
+	private Task OnCommTimesChanged(bool on) => KeepOnAccountAsync(PlayPreferences.CommTimes, on);
+
+	private Task OnCommClassicChanged(bool on) => KeepOnAccountAsync(PlayPreferences.CommClassic, on);
 
 	/// <summary>A setting kept on the account changed, here or on another computer: show it.</summary>
 	private void OnPlaySettingChanged(string key) => InvokeAsync(StateHasChanged);

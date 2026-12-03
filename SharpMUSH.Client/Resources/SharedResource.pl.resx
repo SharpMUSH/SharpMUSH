@@ -10501,4 +10501,22 @@
   <data name="RolPoseUnfavourite" xml:space="preserve">
     <value>Usuń pozę z ulubionych</value>
   </data>
+  <data name="RolStoryShowBeside" xml:space="preserve">
+    <value>Przy każdej pozie</value>
+  </data>
+  <data name="RolStoryShowPortraits" xml:space="preserve">
+    <value>Portrety</value>
+  </data>
+  <data name="RolStoryShowNames" xml:space="preserve">
+    <value>Imiona</value>
+  </data>
+  <data name="RolStoryShowTimes" xml:space="preserve">
+    <value>Godziny</value>
+  </data>
+  <data name="NavPlayCommSays" xml:space="preserve">
+    <value>{0} mówi: „{1}”</value>
+  </data>
+  <data name="NavPlayCommPages" xml:space="preserve">
+    <value>{0} pisze: {1}</value>
+  </data>
 </root>

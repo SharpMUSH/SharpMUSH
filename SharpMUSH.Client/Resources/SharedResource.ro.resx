@@ -10501,4 +10501,22 @@
   <data name="RolPoseUnfavourite" xml:space="preserve">
     <value>Scoate replica din favorite</value>
   </data>
+  <data name="RolStoryShowBeside" xml:space="preserve">
+    <value>Lângă fiecare replică</value>
+  </data>
+  <data name="RolStoryShowPortraits" xml:space="preserve">
+    <value>Portrete</value>
+  </data>
+  <data name="RolStoryShowNames" xml:space="preserve">
+    <value>Nume</value>
+  </data>
+  <data name="RolStoryShowTimes" xml:space="preserve">
+    <value>Ore</value>
+  </data>
+  <data name="NavPlayCommSays" xml:space="preserve">
+    <value>{0} spune: „{1}”</value>
+  </data>
+  <data name="NavPlayCommPages" xml:space="preserve">
+    <value>{0} scrie: {1}</value>
+  </data>
 </root>

@@ -9,6 +9,7 @@
 @inject CharacterDirectoryService Directory
 @inject PoseTypeService PoseTypes
 @inject PoseFavouritesService FavouritesService
+@inject PlaySettings Settings
 @inject IJSRuntime JS
 @implements IAsyncDisposable
 
@@ -17,7 +18,8 @@
    from the room's occupant rows, else the directory, and only for the name the pose shows. Each pose draws as
    its type says; the Show menu hides types, whose runs fold into one line that opens them here. What is hidden is
    the choice for the story's context: playing in the scene, or only reading it. Where the game has the highlights
-   package, each pose has a star that favourites it for the viewer (PoseFavourites). *@
+   package, each pose has a star that favourites it for the viewer (PoseFavourites).
+   Whether each pose shows its portrait, name and time is the reader's (StoryDisplay), the same in every story. *@
 <div class="story" @ref="_root">
     @* A pose that arrives live is read out; the backlog is not, it is the page the reader came to. *@
     <LiveAnnouncer @ref="_announcer" Label="@Loc["StoryNewPoses"]" />
@@ -35,6 +37,7 @@
         <MudAlert Severity="Severity.Warning" Dense="true" Class="story-fav-refused">@refusal</MudAlert>
     }
     <CascadingValue Value="_favourites" IsFixed="false">
+    <CascadingValue Value="@StoryDisplay.From(Settings)">
     @foreach (var entry in StoryFolds.Fold(_poses, PoseTypes.For, key => PoseTypes.IsHidden(key, Context), _revealed))
     {
         switch (entry)
@@ -50,6 +53,7 @@
                 break;
         }
     }
+    </CascadingValue>
     </CascadingValue>
 </div>
 
@@ -120,6 +124,8 @@
         SceneHub.OnSceneLiveChanged += OnSceneLiveChanged;
         PoseTypes.Changed += OnPoseTypesChanged;
         _ = PoseTypes.LoadAsync();
+        Settings.Changed += OnSettingsChanged;
+        _ = Settings.LoadAsync();
         if (await Directory.ListAsync() is IReadOnlyList<CharacterDirectoryService.CharacterSummary> rows)
         {
             _directory = rows;
@@ -219,6 +225,7 @@
     }
 
     private void OnFavouritesChanged() => _ = InvokeAsync(StateHasChanged);
+    private void OnSettingsChanged(string key) => _ = InvokeAsync(StateHasChanged);
 
     private void Reveal(StoryFold fold)
     {
@@ -492,6 +499,7 @@
         SceneHub.OnSceneLiveChanged -= OnSceneLiveChanged;
         PoseTypes.Changed -= OnPoseTypesChanged;
         if (_favourites is not null) _favourites.Changed -= OnFavouritesChanged;
+        Settings.Changed -= OnSettingsChanged;
         _retry?.Cancel();
         _retry?.Dispose();
         await LeaveJoinedSceneAsync();

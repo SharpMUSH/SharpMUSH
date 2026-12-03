@@ -1,0 +1,28 @@
+@* One thing a view shows or leaves out (a pose's portrait, a line's time), as an icon that lights up while it is shown
+   and dims while it is not. A toggle: the label is its name, said by a screen reader with whether it is pressed, and
+   shown as its tooltip. *@
+<button type="button" class="kit-display-toggle @(On ? "kit-display-toggle--on" : null) @Class" data-display="@Name"
+        aria-pressed="@(On ? "true" : "false")" aria-label="@Label" title="@Label" disabled="@Disabled"
+        @onclick="() => OnToggle.InvokeAsync(!On)">
+    <MudIcon Icon="@Icon" Size="Size.Small" />
+</button>
+
+@code {
+    /// <summary>What it is, for the page and its tests: <c>portraits</c>, <c>times</c>.</summary>
+    [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string Icon { get; set; } = string.Empty;
+
+    /// <summary>What is shown, such as Portraits: the button's name and tooltip.</summary>
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+
+    /// <summary>Whether it is shown now.</summary>
+    [Parameter] public bool On { get; set; }
+
+    /// <summary>Asked to show it (true) or leave it out (false).</summary>
+    [Parameter] public EventCallback<bool> OnToggle { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    [Parameter] public string? Class { get; set; }
+}

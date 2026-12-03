@@ -10501,4 +10501,22 @@
   <data name="RolPoseUnfavourite" xml:space="preserve">
     <value>取消收藏这条叙述</value>
   </data>
+  <data name="RolStoryShowBeside" xml:space="preserve">
+    <value>每条叙述旁</value>
+  </data>
+  <data name="RolStoryShowPortraits" xml:space="preserve">
+    <value>头像</value>
+  </data>
+  <data name="RolStoryShowNames" xml:space="preserve">
+    <value>名字</value>
+  </data>
+  <data name="RolStoryShowTimes" xml:space="preserve">
+    <value>时间</value>
+  </data>
+  <data name="NavPlayCommSays" xml:space="preserve">
+    <value>{0}说：“{1}”</value>
+  </data>
+  <data name="NavPlayCommPages" xml:space="preserve">
+    <value>{0}私信：{1}</value>
+  </data>
 </root>

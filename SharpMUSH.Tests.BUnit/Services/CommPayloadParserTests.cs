@@ -57,6 +57,17 @@ public class CommPayloadParserTests
 		await Assert.That(entry.Message.Id).IsEqualTo(1790780182950123);
 	}
 
+	/// <summary>How the line was said, for the classic layout to put the name in front of a say only.</summary>
+	[Test]
+	public async Task A_lines_style_is_read_and_a_missing_one_is_null()
+	{
+		var pose = CommPayloadParser.ParseMessage(ChannelLine.Replace("\"style\":\"say\"", "\"style\":\"Pose\""), Received)!;
+		var none = CommPayloadParser.ParseMessage(ChannelLine.Replace("\"style\":", "\"was\":"), Received)!;
+
+		await Assert.That(pose.Message.Style).IsEqualTo("pose");
+		await Assert.That(none.Message.Style).IsNull();
+	}
+
 	/// <summary>The text with its colour, as the game sent it, for the channel view to draw.</summary>
 	[Test]
 	public async Task A_lines_markup_is_read()

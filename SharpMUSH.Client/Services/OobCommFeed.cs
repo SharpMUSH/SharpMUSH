@@ -264,7 +264,8 @@ public sealed class OobCommFeed : ICommFeed, IDisposable
 
 		_pulled.Add(key);
 		if (Merge(key, lines.Select(line => new CommMessage(CommPayloadParser.ChannelKind, key, [], line.From,
-				line.FromObjid, line.Text, DateTimeOffset.FromUnixTimeMilliseconds(line.Ts), line.Id, line.Markup, line.Picture)).ToList()))
+				line.FromObjid, line.Text, DateTimeOffset.FromUnixTimeMilliseconds(line.Ts), line.Id, line.Markup, line.Picture,
+				line.Style.ToLowerInvariant())).ToList()))
 			Changed?.Invoke();
 		return true;
 	}
@@ -307,7 +308,7 @@ public sealed class OobCommFeed : ICommFeed, IDisposable
 		var turnedOn = _pageLogging is not true;
 		_pageLogging = true;
 		var lines = recall.Lines.Select(line => new CommMessage(CommPayloadParser.PageKind, null, line.To, line.From,
-			line.FromObjid, line.Text, DateTimeOffset.FromUnixTimeMilliseconds(line.Ts), line.Id)).ToList();
+			line.FromObjid, line.Text, DateTimeOffset.FromUnixTimeMilliseconds(line.Ts), line.Id, Style: line.Style.ToLowerInvariant())).ToList();
 		var held = _history.TryGetValue(key, out var kept) ? kept.Select(line => line.Id).OfType<long>().ToHashSet() : [];
 		var fromTheLog = PulledOnly(key);
 		fromTheLog.UnionWith(lines.Select(line => line.Id).OfType<long>().Where(id => !held.Contains(id)));

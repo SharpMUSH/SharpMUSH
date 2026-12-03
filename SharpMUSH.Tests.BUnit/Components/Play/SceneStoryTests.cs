@@ -10,6 +10,7 @@ using SharpMUSH.Client.Components.Scenes;
 using SharpMUSH.Client.Models;
 using SharpMUSH.Client.Services;
 using SharpMUSH.Tests.BUnit.Resources;
+using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Services.Interfaces;
 
 namespace SharpMUSH.Tests.BUnit.Components.Play;
@@ -256,7 +257,7 @@ public class SceneStoryTests : TrackingBunitContext
 		WaitForRows(cut, 3);
 		cut.WaitForAssertion(() => cut.Find(".story-show-toggle"), TimeSpan.FromSeconds(5));
 		await cut.Find(".story-show-toggle").ClickAsync();
-		var boxes = cut.FindAll(".story-show-item");
+		var boxes = cut.FindAll(".story-show-item[data-pose-type]");
 		await Assert.That(boxes.Select(b => b.TextContent.Trim())).IsEquivalentTo(new[] { "In character", "OOC" });
 		await Assert.That(cut.Find(".story-show-item[data-pose-type='ooc'] input").HasAttribute("checked")).IsTrue();
 
@@ -270,6 +271,32 @@ public class SceneStoryTests : TrackingBunitContext
 		WaitForRows(cut, 3);
 		await Assert.That(cut.FindAll(".story-fold").Count).IsEqualTo(0);
 		await Assert.That(cut.FindAll(".story-row")[2].QuerySelector(".kit-ooc")).IsNotNull();
+	}
+
+	/// <summary>
+	/// The Show menu's last boxes are what each pose shows beside it: unticking Times takes every pose's time away, and
+	/// keeps the choice with Play's settings.
+	/// </summary>
+	[Test]
+	public async Task TheShowMenu_LeavesOutEachPosesTime_AndKeepsTheChoice()
+	{
+		using var culture = CultureScope.For("en");
+		var cut = RenderStory();
+		WaitForRows(cut, 3);
+		await Assert.That(cut.FindAll(".story-time").Count).IsGreaterThan(0);
+		await cut.Find(".story-show-toggle").ClickAsync();
+		var toggles = cut.FindAll(".kit-display-toggle[data-display]");
+		await Assert.That(toggles.Select(b => b.GetAttribute("aria-label")))
+			.IsEquivalentTo(new[] { "Portraits", "Names", "Times" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+		await Assert.That(toggles.All(b => b.GetAttribute("aria-pressed") == "true")).IsTrue()
+			.Because("each is lit while shown");
+
+		await cut.Find(".kit-display-toggle[data-display='times']").ClickAsync();
+
+		cut.WaitForState(() => cut.FindAll(".story-time").Count == 0, TimeSpan.FromSeconds(5));
+		await Assert.That(Services.GetRequiredService<PlaySettings>().Get(PlayPreferences.StoryTimes, true)).IsFalse();
+		await Assert.That(cut.Find(".kit-display-toggle[data-display='times']").GetAttribute("aria-pressed")).IsEqualTo("false")
+			.Because("dimmed once left out");
 	}
 
 	/// <summary>

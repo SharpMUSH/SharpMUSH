@@ -14,7 +14,8 @@
 @inject ISnackbar Snackbar
 @implements IDisposable
 
-@* Play's group of Game preferences, in plain controls: switches that save as they change, and the editors Play opens
+@* Play's group of Game preferences, in plain controls: switches that save as they change (how Play shows the output,
+   and how a scene's story and a channel or conversation show their lines), and the editors Play opens
    for the alerts, the input shortcuts and the channel groups, each with what it holds now. Then what belongs to this
    browser alone: screen reader mode and the saved log. The page offers the group's raw values, JSON included, under
    its advanced editing instead. *@
@@ -29,6 +30,21 @@
                 on => SaveAsync(PlayPreferences.HideChannels, on))
             @Switch("input-examples", Loc["NavShowInputExamples"], Loc["PrefPlayInputExamplesNote"], Settings.Get(PlayPreferences.InputExamples, true),
                 on => SaveAsync(PlayPreferences.InputExamples, on))
+        </ul>
+    </KitCard>
+
+    <KitCard Title="@Loc["PrefPlayStoryAndComm"]" Sub="@Loc["PrefOnAccountNote"]">
+        <ul class="play-prefs-list">
+            @Switch("story-portraits", Loc["PrefPlayStoryPortraits"], Loc["PrefPlayStoryPortraitsNote"], Settings.Get(PlayPreferences.StoryPortraits, true),
+                on => SaveAsync(PlayPreferences.StoryPortraits, on))
+            @Switch("story-names", Loc["PrefPlayStoryNames"], Loc["PrefPlayStoryNamesNote"], Settings.Get(PlayPreferences.StoryNames, true),
+                on => SaveAsync(PlayPreferences.StoryNames, on))
+            @Switch("story-times", Loc["PrefPlayStoryTimes"], Loc["PrefPlayStoryTimesNote"], Settings.Get(PlayPreferences.StoryTimes, true),
+                on => SaveAsync(PlayPreferences.StoryTimes, on))
+            @Switch("comm-times", Loc["PrefPlayCommTimes"], Loc["PrefPlayCommTimesNote"], Settings.Get(PlayPreferences.CommTimes, true),
+                on => SaveAsync(PlayPreferences.CommTimes, on))
+            @Switch("comm-classic", Loc["PrefPlayCommClassic"], Loc["PrefPlayCommClassicNote"], Settings.Get(PlayPreferences.CommClassic, false),
+                on => SaveAsync(PlayPreferences.CommClassic, on))
         </ul>
     </KitCard>
 
