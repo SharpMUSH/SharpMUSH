@@ -234,6 +234,57 @@ public class SessionRecallTests
 		await Assert.That(transport.Sent.Any(frame => frame.Contains("resumeToken"))).IsTrue();
 	}
 
+	[Test]
+	public async Task Kept_output_that_stops_being_readable_ends_the_recall_short()
+	{
+		var rig = await HeldSessionAsync(Held("session"), store: inner => new BreaksMidRecallStore(inner));
+		await rig.Connections.Get(9)!.OutputFunction(Encoding.UTF8.GetBytes("missed: first page"));
+		await rig.Connections.Get(9)!.OutputFunction(Encoding.UTF8.GetBytes("missed: second page"));
+		var token = await rig.Tokens.MintAsync(9, "session");
+		await ExpireAsync(rig, "session", expectSeal: true);
+
+		var transport = new RecordingTransport(ResumeFrame(token, lastSeq: 0));
+		await rig.Pump.RunAsync(transport, rig.Descriptors.GetNextWebSocketDescriptor(), default);
+
+		await Assert.That(transport.Sent.Exists(frame => frame.Contains("missed: first page"))).IsTrue();
+		await Assert.That(transport.Sent.Exists(frame => frame.Contains("missed: second page"))).IsFalse();
+		await Assert.That(transport.Sent.Exists(frame => frame.Contains("\"type\":\"recallEnd\",\"complete\":false"))).IsTrue();
+		await Assert.That(transport.Sent.Any(frame => frame.Contains("resumeToken"))).IsTrue();
+	}
+
+	/// <summary>A store whose recall reads its first frame and then loses the stream.</summary>
+	private sealed class BreaksMidRecallStore(TerminalReplayStore inner) : ITerminalReplayStore
+	{
+		public ValueTask<(long Seq, byte[] Wrapped)> AppendAsync(string session, byte[] rawUtf8, CancellationToken ct = default)
+			=> inner.AppendAsync(session, rawUtf8, ct);
+
+		public ValueTask<ReplayOpening> OpenAsync(string session, long lastSeq, CancellationToken ct = default)
+			=> inner.OpenAsync(session, lastSeq, ct);
+
+		public async ValueTask<RecallOpening> OpenRecallAsync(string session, long lastSeq, CancellationToken ct = default)
+		{
+			var opening = await inner.OpenRecallAsync(session, lastSeq, ct);
+			return opening with { Frames = new FirstFrameOnly(opening.Frames) };
+		}
+
+		public ValueTask DropAsync(string session, CancellationToken ct = default) => inner.DropAsync(session, ct);
+
+		private sealed class FirstFrameOnly(ReplayFrames inner) : ReplayFrames
+		{
+			public override async IAsyncEnumerable<byte[]> ReadAsync(
+				[System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct = default)
+			{
+				await foreach (var frame in inner.ReadAsync(ct))
+				{
+					yield return frame;
+					throw new IOException("stream unavailable");
+				}
+			}
+
+			public override ValueTask DisposeAsync() => inner.DisposeAsync();
+		}
+	}
+
 	private sealed class UnreadableRecallStore(TerminalReplayStore inner) : ITerminalReplayStore
 	{
 		public ValueTask<(long Seq, byte[] Wrapped)> AppendAsync(string session, byte[] rawUtf8, CancellationToken ct = default)

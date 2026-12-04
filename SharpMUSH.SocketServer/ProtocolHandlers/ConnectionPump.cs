@@ -477,20 +477,41 @@ public sealed class ConnectionPump(
 			}
 			await using var frames = opening.Frames;
 			await SendTransportAsync(transport, SeqEnvelope.RecallStart(seal.EndedAt, opening.Complete), ct);
-			var sent = 0;
-			await foreach (var frame in frames.ReadAsync(ct))
-			{
-				await SendTransportAsync(transport, frame, ct);
-				sent++;
-			}
-			await SendTransportAsync(transport, SeqEnvelope.RecallEnd(!frames.Short), ct);
+			var (sent, whole) = await SendRecalledAsync(transport, session, frames, ct);
+			await SendTransportAsync(transport, SeqEnvelope.RecallEnd(whole), ct);
 			logger.LogInformation("Recalled {Count} frames of ended session {Session} (complete: {Complete})",
-				sent, session, opening.Complete && !frames.Short);
+				sent, session, opening.Complete && whole);
 			return true;
 		}
 		finally
 		{
 			await ReleaseEndedAsync(session);
+		}
+	}
+
+	/// <summary>
+	/// Sends the kept frames in order. A page of them that cannot be read ends the recall short, so the tab is told some
+	/// lines are missing and still logs in; a frame the tab cannot be sent is a lost connection and is thrown.
+	/// </summary>
+	/// <returns>How many frames were sent, and whether every kept frame was.</returns>
+	private async Task<(int Sent, bool Whole)> SendRecalledAsync(IDuplexTransport transport, string session,
+		ReplayFrames frames, CancellationToken ct)
+	{
+		var sent = 0;
+		await using var reader = frames.ReadAsync(ct).GetAsyncEnumerator(ct);
+		while (true)
+		{
+			try
+			{
+				if (!await reader.MoveNextAsync()) return (sent, !frames.Short);
+			}
+			catch (Exception ex) when (!ct.IsCancellationRequested)
+			{
+				logger.LogWarning(ex, "Kept output of ended session {Session} stopped being readable after {Count} frames", session, sent);
+				return (sent, false);
+			}
+			await SendTransportAsync(transport, reader.Current, ct);
+			sent++;
 		}
 	}
 
