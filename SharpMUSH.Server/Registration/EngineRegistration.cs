@@ -270,7 +270,10 @@ internal static class EngineRegistration
 		services.AddSingleton<IPackageOperationRunner, PackageOperationRunner>();
 		services.AddSingleton<IPackageAuthoringService, PackageAuthoringService>();
 		services.AddSingleton<IPackageSourceService>(sp =>
-			new Services.GitPackageSourceService(sp.GetRequiredService<IPackageManifestService>()));
+			new Services.GitPackageSourceService(sp.GetRequiredService<IPackageManifestService>(),
+				secrets: sp.GetRequiredService<ISecretStore>(),
+				registry: sp.GetRequiredService<IPackageRegistryService>(),
+				packageGate: sp.GetRequiredService<IPackageOperationGate>()));
 		services.AddSingleton<ICommunicationService, CommunicationService>();
 		services.AddSingleton<SpeechService>();
 		services.AddSingleton<ILockService, LockService>();

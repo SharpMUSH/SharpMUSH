@@ -1680,6 +1680,63 @@
   <data name="PkgNoCommunityRepos" xml:space="preserve">
     <value>No community repos accepted yet.</value>
   </data>
+  <data name="PkgTokenEdit" xml:space="preserve">
+    <value>Access token for {0}</value>
+  </data>
+  <data name="PkgTokenHeading" xml:space="preserve">
+    <value>Access token for {0}</value>
+  </data>
+  <data name="PkgTokenHint" xml:space="preserve">
+    <value>For a private repository. On GitHub, make a fine-grained personal access token that may read the repository's contents, and nothing else.</value>
+  </data>
+  <data name="PkgAccessTokenLabel" xml:space="preserve">
+    <value>Access token</value>
+  </data>
+  <data name="PkgAccessTokenOptionalLabel" xml:space="preserve">
+    <value>Access token (private repository)</value>
+  </data>
+  <data name="PkgAccessTokenHelp" xml:space="preserve">
+    <value>Stored encrypted and never shown again. Leave it empty for a public repository.</value>
+  </data>
+  <data name="PkgTokenSave" xml:space="preserve">
+    <value>Save token</value>
+  </data>
+  <data name="PkgTokenRemove" xml:space="preserve">
+    <value>Remove token</value>
+  </data>
+  <data name="PkgTokenRemoved" xml:space="preserve">
+    <value>Removed the access token of {0}.</value>
+  </data>
+  <data name="PkgTokenChecked" xml:space="preserve">
+    <value>Read {0} with its access token. Packages found: {1}.</value>
+  </data>
+  <data name="PkgTokenKept" xml:space="preserve">
+    <value>A token is stored. Enter a new one to replace it.</value>
+  </data>
+  <data name="PkgTokenOverridden" xml:space="preserve">
+    <value>The token comes from {0}. A token saved here is used only once that is unset.</value>
+  </data>
+  <data name="PkgAccessTokenSecret" xml:space="preserve">
+    <value>Stored as the secret {0}</value>
+  </data>
+  <data name="PkgAccessTokenSince" xml:space="preserve">
+    <value>Token, set {0}</value>
+  </data>
+  <data name="PkgAccessToken" xml:space="preserve">
+    <value>Token</value>
+  </data>
+  <data name="PkgAccessTokenFrom" xml:space="preserve">
+    <value>Token from {0}</value>
+  </data>
+  <data name="PkgAccessTokenUnreadable" xml:space="preserve">
+    <value>Token unreadable: set it again</value>
+  </data>
+  <data name="PkgAccessPublic" xml:space="preserve">
+    <value>Public</value>
+  </data>
+  <data name="PkgAccessUnknown" xml:space="preserve">
+    <value>Sign-in not known: reload the page</value>
+  </data>
   <data name="PkgRemoteSaved" xml:space="preserve">
     <value>Remote '{0}' saved.</value>
   </data>
