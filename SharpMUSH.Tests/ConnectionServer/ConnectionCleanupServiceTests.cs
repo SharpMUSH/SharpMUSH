@@ -107,16 +107,17 @@ public class ConnectionCleanupServiceTests
 		store.GetAllConnectionsAsync(Arg.Any<CancellationToken>()).Returns(new[] { (4L, expired) });
 		var tokens = Substitute.For<IResumeTokenStore>();
 		tokens.SealAsync(Arg.Any<string>(), Arg.Any<SealedSession>(), Arg.Any<CancellationToken>())
-			.Returns(call => new ValueTask(Task.Delay(Timeout.Infinite, call.ArgAt<CancellationToken>(2))));
+			.Returns(_ => new ValueTask(Task.Delay(TimeSpan.FromSeconds(11))));
 		var pump = new ConnectionPump(NullLogger<ConnectionPump>.Instance, Substitute.For<IConnectionServerService>(), bus,
 			Substitute.For<IDescriptorGeneratorService>(), new TerminalReplayStore(), new ResumeTokenService(),
 			new SessionSinkRegistry(), new DetachedSessionTracker(new ManualScheduler()), TimeSpan.FromMinutes(2));
 		var cleanup = new ConnectionCleanupService(store, NullLogger<ConnectionCleanupService>.Instance,
 			pump, new ConfigurationBuilder().Build(), bus, tokens);
 
-		await cleanup.StartAsync(default).WaitAsync(TimeSpan.FromSeconds(15));
+		await cleanup.StartAsync(default).WaitAsync(TimeSpan.FromSeconds(20));
 
-		await store.Received(1).RemoveConnectionAsync(4, Arg.Any<CancellationToken>());
+		// A seal that ignores its deadline, past startup's own for the record, still leaves time to remove it.
+		await store.Received(1).RemoveConnectionAsync(4, Arg.Is<CancellationToken>(t => !t.IsCancellationRequested));
 		await bus.Received(1).Publish(Arg.Is<ConnectionClosedMessage>(m => m.Handle == 4), Arg.Any<CancellationToken>());
 	}
 }

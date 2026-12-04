@@ -36,10 +36,13 @@ public class ConnectionCleanupService(
 				else
 				{
 					await SealAsync(data, expiry, ct);
-					await stateStore.RemoveConnectionAsync(handle, deadline.Token);
+					// Its own deadline, from here: however long the seal took, the record is still removed.
+					using var ending = CancellationTokenSource.CreateLinkedTokenSource(ct);
+					ending.CancelAfter(TimeSpan.FromSeconds(10));
+					await stateStore.RemoveConnectionAsync(handle, ending.Token);
 					if (data.Metadata.GetValueOrDefault("SessionId") is { Length: > 0 } sessionId)
 						await bus.Publish(new SharpMUSH.Messaging.Messages.ConnectionClosedMessage(
-							handle, DateTimeOffset.UtcNow, sessionId), deadline.Token);
+							handle, DateTimeOffset.UtcNow, sessionId), ending.Token);
 				}
 			}
 			catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
