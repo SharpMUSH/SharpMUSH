@@ -39,6 +39,7 @@ public interface IResumeTokenStore
 
 /// <summary>
 /// A session that ended because nobody resumed it in time: who it played, and when it ended. Its tab may recall the
-/// output it missed (<see cref="IResumeTokenStore.SealAsync"/>).
+/// output it missed (<see cref="IResumeTokenStore.SealAsync"/>). <see cref="AccountId"/> is the account the connection
+/// was bound through (telnet account mode), or empty when it signed in with a login token, as the portal's Play does.
 /// </summary>
 public sealed record SealedSession(string PlayerObjid, string AccountId, DateTimeOffset EndedAt, bool Secure);

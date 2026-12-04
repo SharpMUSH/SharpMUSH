@@ -321,7 +321,7 @@ public class WebSocketClientResumeTests
 			TUnit.Assertions.Enums.CollectionOrdering.Matching);
 		var lines = terminal.Lines.Select(l => l.Text).ToList();
 		var away = lines.FindIndex(l => l == "— While this tab was away —");
-		var ended = lines.FindIndex(l => l.StartsWith("— Disconnected at ", StringComparison.Ordinal));
+		var ended = lines.FindIndex(l => l.StartsWith("— Away too long: disconnected at ", StringComparison.Ordinal));
 		await Assert.That(away).IsGreaterThan(lines.IndexOf("old one"));
 		await Assert.That(away).IsLessThan(lines.IndexOf("missed one"));
 		await Assert.That(ended).IsGreaterThan(lines.IndexOf("missed two"));
@@ -353,7 +353,7 @@ public class WebSocketClientResumeTests
 
 		await terminal.ConnectWithOttAsync(server.Uri, "the-ott", Alice);
 
-		await Assert.That(await Eventually.TrueAsync(() => terminal.Lines.Any(l => l.Text.StartsWith("— Disconnected at ", StringComparison.Ordinal)))).IsTrue();
+		await Assert.That(await Eventually.TrueAsync(() => terminal.Lines.Any(l => l.Text.StartsWith("— Away too long: disconnected at ", StringComparison.Ordinal)))).IsTrue();
 		await Assert.That(terminal.Lines.Any(l => l.Text == "— While this tab was away (the earliest lines are no longer kept) —")).IsTrue();
 
 		await terminal.DisposeAsync();

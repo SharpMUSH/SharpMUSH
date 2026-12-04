@@ -154,8 +154,11 @@ public sealed class SessionRecallConsumer(
 		if (!DBRef.TryParse(request.PlayerObjid, out var reference) || reference is not { IsObjid: true }) return false;
 		if (await mediator.Send(new GetObjectNodeQuery(reference.Value), ct) is not (AnySharpObject and SharpPlayer player)
 			|| new DBRef(player.Object.Key, player.Object.CreationTime) != reference.Value) return false;
-		if (await accounts.GetByIdAsync(request.AccountId, ct) is not { IsActive: true } account) return false;
-		if ((await accounts.GetAccountForCharacterAsync(reference.Value, ct))?.Id != account.Id) return false;
+		// The same rule as the login it replaces: the character's account, when it has one, may sign in. A session
+		// bound through an account (telnet account mode) also needs the character still to be that account's.
+		var account = await accounts.GetAccountForCharacterAsync(reference.Value, ct);
+		if (account is { IsActive: false }) return false;
+		if (request.AccountId is { Length: > 0 } bound && account?.Id != bound) return false;
 		if (await GuestCharacters.IsGuestAsync(player)) return false;
 		if (!options.Net.Logins && !await new AnySharpObject(player).CanLoginWhileClosed()) return false;
 		return !await new AnySharpObject(player).IsNoConnect(options, ct);

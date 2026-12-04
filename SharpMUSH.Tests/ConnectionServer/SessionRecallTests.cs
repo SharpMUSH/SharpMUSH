@@ -106,6 +106,23 @@ public class SessionRecallTests
 	}
 
 	[Test]
+	public async Task A_tab_signed_in_with_a_login_token_is_kept_without_an_account()
+	{
+		// The portal's Play tab signs in with a one-time token, which binds the character and no account.
+		var rig = await HeldSessionAsync(Held("session", account: null));
+		await rig.Connections.Get(9)!.OutputFunction(Encoding.UTF8.GetBytes("missed: Alice says, hello"));
+		var token = await rig.Tokens.MintAsync(9, "session");
+
+		await ExpireAsync(rig, "session", expectSeal: true);
+		await Assert.That(await rig.Tokens.TryGetSealAsync("session") is SealedSession { PlayerObjid: "#5:1234", AccountId: "" })
+			.IsTrue();
+
+		var transport = new RecordingTransport(ResumeFrame(token, lastSeq: 0));
+		await rig.Pump.RunAsync(transport, rig.Descriptors.GetNextWebSocketDescriptor(), default);
+		await Assert.That(transport.Sent.Exists(frame => frame.Contains("missed: Alice says, hello"))).IsTrue();
+	}
+
+	[Test]
 	public async Task A_recall_happens_once()
 	{
 		var rig = await HeldSessionAsync(Held("session"));
@@ -158,11 +175,9 @@ public class SessionRecallTests
 	}
 
 	[Test]
-	[Arguments(null, "play")]
-	[Arguments("account-1", "portal")]
-	public async Task Only_an_account_s_play_session_is_kept(string? account, string presence)
+	public async Task A_portal_background_session_is_not_kept()
 	{
-		var rig = await HeldSessionAsync(Held("session", account, presence));
+		var rig = await HeldSessionAsync(Held("session", "account-1", "portal"));
 		await rig.Connections.Get(9)!.OutputFunction(Encoding.UTF8.GetBytes("not kept"));
 		await ExpireAsync(rig, "session", expectSeal: false);
 		var deadline = DateTime.UtcNow.AddSeconds(5);
@@ -217,6 +232,7 @@ public class SessionRecallTests
 	[Test]
 	[Arguments("account-1")]
 	[Arguments("acct:with:colons")]
+	[Arguments("")]
 	public async Task A_kept_seal_reads_back_as_written(string account)
 	{
 		var stored = string.Join(':', "1", "1700000000000", "1",

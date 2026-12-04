@@ -512,7 +512,7 @@ public partial class TerminalService(IWebSocketClientService wsService, ILogger<
 
 	/// <summary>The lines the tab missed are shown: the session they belong to ended, and a fresh one starts below.</summary>
 	private void HandleRecalled(object? sender, RecallStartFrame recall) =>
-		AddSystemLine($"— Disconnected at {RecallTime(recall.EndedAt)} after this tab was away too long. Connecting again. —");
+		AddSystemLine($"— Away too long: disconnected at {RecallTime(recall.EndedAt)}. Connecting again. —");
 
 	/// <summary>When the session ended, in the browser's time: the time alone on the same day, the date with it otherwise.</summary>
 	public static string RecallTime(DateTimeOffset endedAt, DateTimeOffset? now = null)

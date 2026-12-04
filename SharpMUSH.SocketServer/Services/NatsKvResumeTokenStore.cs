@@ -134,7 +134,7 @@ public sealed class NatsKvResumeTokenStore : IResumeTokenStore, IAsyncDisposable
 	internal static Found<SealedSession> ParseSeal(string? value)
 	{
 		var parts = value?.Split(':', 5);
-		return parts is [SealFormatVersion, var endedAt, "0" or "1", { Length: > 0 } account, { Length: > 0 } player]
+		return parts is [SealFormatVersion, var endedAt, "0" or "1", var account, { Length: > 0 } player]
 			&& long.TryParse(endedAt, NumberStyles.None, CultureInfo.InvariantCulture, out var ms)
 			&& FromHex(account) is string accountId
 				? new SealedSession(player, accountId, DateTimeOffset.FromUnixTimeMilliseconds(ms), parts[2] == "1")

@@ -441,8 +441,8 @@ public sealed class ConnectionPump(
 		data is { ConnectionType: "websocket", PlayerObjid: { Length: > 0 } player }
 		&& data.Metadata.GetValueOrDefault("PresenceClass", "play") == "play"
 		&& data.Metadata.GetValueOrDefault("ResumeRevoked") != "1"
-		&& data.Metadata.GetValueOrDefault("AccountId") is { Length: > 0 } account
-			? new SealedSession(player, account, endedAt, data.Metadata.GetValueOrDefault("SSL") == "1")
+			? new SealedSession(player, data.Metadata.GetValueOrDefault("AccountId") ?? string.Empty, endedAt,
+				data.Metadata.GetValueOrDefault("SSL") == "1")
 			: null;
 
 	/// <summary>
