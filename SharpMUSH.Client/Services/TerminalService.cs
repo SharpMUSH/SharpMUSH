@@ -123,6 +123,7 @@ public partial class TerminalService(IWebSocketClientService wsService, ILogger<
 		wsService.ResumeRefused += HandleResumeRefused;
 		wsService.RecallStarted += HandleRecallStarted;
 		wsService.Recalled += HandleRecalled;
+		wsService.LinesLost += HandleLinesLost;
 		wsService.Relogin = relogin;
 
 		_logger.LogInformation("Connecting to {ServerUri}", LogSanitizer.Sanitize(serverUri));
@@ -139,6 +140,7 @@ public partial class TerminalService(IWebSocketClientService wsService, ILogger<
 		wsService.ResumeRefused -= HandleResumeRefused;
 		wsService.RecallStarted -= HandleRecallStarted;
 		wsService.Recalled -= HandleRecalled;
+		wsService.LinesLost -= HandleLinesLost;
 		wsService.Relogin = null;
 	}
 
@@ -479,6 +481,10 @@ public partial class TerminalService(IWebSocketClientService wsService, ILogger<
 				ShowPrompt(prompt, keep: false);
 		}
 	}
+
+	/// <summary>The session went on, but some of the lines it sent while this tab was away are no longer kept.</summary>
+	private void HandleLinesLost(object? sender, EventArgs e)
+		=> AddSystemLine("— Some lines from while this tab was away are no longer kept —");
 
 	/// <summary>
 	/// The server started a fresh session instead of resuming the reloaded one (its grace ran out, it

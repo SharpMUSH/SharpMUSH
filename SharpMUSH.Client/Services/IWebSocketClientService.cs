@@ -41,6 +41,12 @@ public interface IWebSocketClientService : IAsyncDisposable
 	/// <summary>Raised once the recalled frames are all shown, before the fresh session's first.</summary>
 	event EventHandler<RecallStartFrame>? Recalled;
 
+	/// <summary>
+	/// The session resumed, but some of the lines it sent while this tab was away are no longer kept: the lines before
+	/// this point and the ones after it do not join up.
+	/// </summary>
+	event EventHandler? LinesLost;
+
 	/// <summary>True while the frames of a recall are arriving (<see cref="RecallStarted"/>).</summary>
 	bool Recalling => false;
 

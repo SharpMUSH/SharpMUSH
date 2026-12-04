@@ -62,7 +62,8 @@ public sealed class ConnectionPump(
 
 		var resume = SeqEnvelope.TryReadResume(firstFrame, out var token, out var lastSeq);
 		var claim = resume ? await resumeTokens.TryResolveAsync(token, ct) : (Found: false, Handle: 0L, Session: "");
-		if (claim.Found && await TryRebindAsync(transport, claim.Handle, claim.Session, token, lastSeq, ct) is { } rebound)
+		if (claim.Found && await TryRebindAsync(transport, claim.Handle, claim.Session, token, lastSeq,
+			SeqEnvelope.ReadsRecall(firstFrame), ct) is { } rebound)
 		{
 			descriptorGenerator.ReleaseWebSocketDescriptor(candidateHandle);
 			(handle, session) = rebound;
@@ -159,9 +160,13 @@ public sealed class ConnectionPump(
 		}
 	}
 
-	/// <summary>Rebind to a live handle; returns the (handle, session), or null to fall back to the fresh path.</summary>
+	/// <summary>
+	/// Rebind to a live handle; returns the (handle, session), or null to fall back to the fresh path. A tab that reads
+	/// <c>linesLost</c> (<paramref name="readsGap"/>) keeps its session when some of the frames it missed are gone: it is
+	/// sent the newest ones still kept, after a <c>linesLost</c> frame. An older tab starts a fresh session instead.
+	/// </summary>
 	private async Task<(long Handle, string Session)?> TryRebindAsync(IDuplexTransport transport,
-		long oldHandle, string oldSession, string token, long lastSeq, CancellationToken ct)
+		long oldHandle, string oldSession, string token, long lastSeq, bool readsGap, CancellationToken ct)
 	{
 		var sink = sinkRegistry.Get(oldHandle);
 		if (sink is null || sink.SessionId != oldSession || connectionService.Get(oldHandle) is null) return null;
@@ -184,10 +189,17 @@ public sealed class ConnectionPump(
 			{
 				if (sink.Ended || connectionService.Get(oldHandle) is null) return null;
 				var opening = await replayStore.OpenAsync(oldSession, lastSeq, ct);
+				var linesLost = false;
 				if (opening is IncompleteReplay gap)
 				{
-					logger.LogInformation("Replay for {Handle} is incomplete ({Reason}); starting a fresh session", oldHandle, gap.Reason);
-					return null;
+					if (!readsGap)
+					{
+						logger.LogInformation("Replay for {Handle} is incomplete ({Reason}); starting a fresh session", oldHandle, gap.Reason);
+						return null;
+					}
+					logger.LogInformation("Replay for {Handle} is incomplete ({Reason}); sending the frames still kept", oldHandle, gap.Reason);
+					opening = (await replayStore.OpenRecallAsync(oldSession, lastSeq, ct)).Frames;
+					linesLost = true;
 				}
 				if (opening is not ReplayFrames frames) return null;
 				await using var replay = frames;
@@ -207,11 +219,14 @@ public sealed class ConnectionPump(
 				sink.Detach();
 				if (previous is not null) await CloseTransportAsync(previous, ct);
 				await SendTransportAsync(transport, SeqEnvelope.Reattached(), ct);
+				if (linesLost) await SendTransportAsync(transport, SeqEnvelope.LinesLost(), ct);
 				// Sent as read, a page at a time, while this resume still holds the output gate: live output
 				// cannot overtake the replay, and memory does not grow with the session's history. Frames
-				// vanishing part-way throw, so the resume fails instead of claiming a complete history.
+				// vanishing part-way throw, so the resume fails instead of claiming a complete history; the
+				// frames still kept after a gap end short instead, and the tab is told so.
 				await foreach (var frame in replay.ReadAsync(ct))
 					await SendTransportAsync(transport, frame, ct);
+				if (linesLost && replay.Short) await SendTransportAsync(transport, SeqEnvelope.LinesLost(), ct);
 				var newToken = await resumeTokens.MintAsync(oldHandle, oldSession, ct);
 				await SendTransportAsync(transport, SeqEnvelope.ResumeToken(newToken), ct);
 				sink.TokenIssuedAt = DateTimeOffset.UtcNow;

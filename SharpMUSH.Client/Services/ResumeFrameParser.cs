@@ -91,6 +91,7 @@ public static class ResumeFrameParser
 					&& endedAt.TryGetInt64(out var ended)
 					=> new RecallStartFrame(DateTimeOffset.FromUnixTimeMilliseconds(ended),
 						!root.TryGetProperty("complete", out var complete) || complete.ValueKind != JsonValueKind.False),
+				"linesLost" => new LinesLostFrame(),
 				"recallEnd" => new RecallEndFrame(
 					!root.TryGetProperty("complete", out var allSent) || allSent.ValueKind != JsonValueKind.False),
 				"seq" when root.TryGetProperty("seq", out var seq) && seq.ValueKind == JsonValueKind.Number
@@ -135,7 +136,7 @@ public static class ResumeFrameParser
 
 /// <summary>A frame from the server, as <see cref="ResumeFrameParser.Read"/> found it.</summary>
 public union ServerFrame(ByeFrame, ReattachedFrame, ResumeTokenFrame, SequencedFrame, PongFrame, RecallStartFrame,
-	RecallEndFrame, OtherFrame);
+	RecallEndFrame, LinesLostFrame, OtherFrame);
 
 /// <summary><c>{"type":"bye"}</c>: the server ended the session; do not reconnect.</summary>
 public readonly record struct ByeFrame;
@@ -167,6 +168,12 @@ public readonly record struct RecallStartFrame(DateTimeOffset EndedAt, bool Comp
 /// is false when some of the frames its start counted were gone before they could be sent.
 /// </summary>
 public readonly record struct RecallEndFrame(bool Complete);
+
+/// <summary>
+/// <c>{"type":"linesLost"}</c>: some of the frames a resumed session missed are no longer kept, so the frames before and
+/// after it do not join up.
+/// </summary>
+public readonly record struct LinesLostFrame;
 
 /// <summary>Anything else: a frame that is not one of the above, shown as it is.</summary>
 public readonly record struct OtherFrame;

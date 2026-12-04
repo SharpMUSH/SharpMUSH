@@ -268,6 +268,36 @@ public class WebSocketClientResumeTests
 	}
 
 	/// <summary>
+	/// A resume whose missed lines were not all kept goes on in the same session: the lines still kept follow a note,
+	/// between the screen the tab had and them, saying the two do not join up.
+	/// </summary>
+	[Test]
+	public async Task A_resume_that_lost_lines_keeps_the_session_and_says_so()
+	{
+		var js = new FakeResumeJs();
+		js.Seed(AliceKey, Point("tok-1", 5));
+		js.Seed(AliceLinesKey, StoredLines("old one"));
+		await using var server = await ScriptedTerminalServer.StartAsync(_ =>
+			[Reattached, "{\"type\":\"linesLost\"}", Seq(90, "ninety"), Token("tok-2")]);
+		var terminal = NewTerminal(js);
+
+		await terminal.ConnectWithOttAsync(server.Uri, "the-ott", Alice);
+
+		await Assert.That(await Eventually.TrueAsync(() => terminal.Lines.Any(l => l.Text == "ninety"))).IsTrue();
+		var lines = terminal.Lines.Select(l => l.Text).ToList();
+		var note = lines.IndexOf("— Some lines from while this tab was away are no longer kept —");
+		await Assert.That(note).IsGreaterThan(lines.IndexOf("old one"));
+		await Assert.That(note).IsLessThan(lines.IndexOf("ninety"));
+		await Assert.That(await Eventually.TrueAsync(() =>
+		{
+			js.Flush();
+			return js.StoredValue(AliceKey) == Point("tok-2", 90);
+		})).IsTrue().Because($"got {js.StoredValue(AliceKey)}");
+
+		await terminal.DisposeAsync();
+	}
+
+	/// <summary>
 	/// A refused resume is a new session, but the same character in the same tab: the screen the reloaded
 	/// page left comes back above a line saying the session started again, then the new session's lines, and
 	/// all of it is kept for the next reload.

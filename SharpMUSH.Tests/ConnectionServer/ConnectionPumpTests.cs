@@ -606,6 +606,56 @@ public class ConnectionPumpTests
 		await bus.DidNotReceive().Publish(Arg.Any<SessionResumedMessage>(), Arg.Any<CancellationToken>());
 	}
 
+	/// <summary>
+	/// A tab back within the hold whose missed frames were not all kept still resumes its session, when it reads
+	/// <c>linesLost</c>: the frames still kept follow that note. A tab that does not read it starts fresh, as before.
+	/// </summary>
+	[Test]
+	[Arguments(true)]
+	[Arguments(false)]
+	public async Task A_resume_whose_missed_frames_were_not_all_kept(bool readsRecall)
+	{
+		var bus = Substitute.For<IMessageBus>();
+		var conn = Substitute.For<IConnectionServerService>();
+		var desc = Substitute.For<IDescriptorGeneratorService>();
+		var replay = new TerminalReplayStore();
+		var resume = new ResumeTokenService();
+		var registry = new SessionSinkRegistry();
+
+		conn.Get(9).Returns(new ConnectionServerService.ConnectionData(
+			9, null, ConnectionServerService.ConnectionState.Connected,
+			_ => ValueTask.CompletedTask, _ => ValueTask.CompletedTask,
+			() => System.Text.Encoding.UTF8, () => { }, null,
+			new SharpMUSH.SocketServer.Models.ProtocolCapabilities(), null, "websocket"));
+		registry.GetOrCreate(9).Detach();
+		registry.GetOrCreate(9).SessionId = "live-incarnation-9";
+		for (var i = 1; i <= 210; i++)
+			await replay.AppendAsync("live-incarnation-9", System.Text.Encoding.UTF8.GetBytes($"line {i}"));
+		var token = await resume.MintAsync(9, "live-incarnation-9");
+
+		var pump = MakePump(bus, conn, desc, replay, resume, registry);
+		var transport = new FakeTransport(
+			$"{{\"type\":\"resume\",\"token\":\"{token}\",\"lastSeq\":1,\"recall\":{(readsRecall ? "true" : "false")}}}", null);
+
+		await pump.RunAsync(transport, candidateHandle: 99, CancellationToken.None);
+
+		var sent = transport.Sent.Select(b => System.Text.Encoding.UTF8.GetString(b)).ToList();
+		var reattached = sent.FindIndex(f => f.Contains("\"reattached\""));
+		if (!readsRecall)
+		{
+			await Assert.That(reattached).IsEqualTo(-1);
+			return;
+		}
+		var lost = sent.FindIndex(f => f.Contains("\"linesLost\""));
+		var seqs = transport.Sent.Where(b => SeqEnvelope.TryReadSeq(b, out _)).Select(SeqEnvelope.ReadSeq).ToList();
+		await Assert.That(reattached).IsEqualTo(0);
+		await Assert.That(lost).IsEqualTo(1);
+		await Assert.That(seqs).IsEquivalentTo(Enumerable.Range(11, 200).Select(i => (long)i),
+			TUnit.Assertions.Enums.CollectionOrdering.Matching);
+		await Assert.That(sent.Count(f => f.Contains("\"linesLost\""))).IsEqualTo(1);
+		await Assert.That(sent.FindIndex(f => f.Contains("resumeToken"))).IsGreaterThan(lost);
+	}
+
 	[Test]
 	public async Task Reattach_rotates_the_resume_token()
 	{

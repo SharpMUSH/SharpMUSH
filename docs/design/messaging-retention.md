@@ -112,7 +112,11 @@ and gets either the frames or an `IncompleteReplay` with the reason:
   later one is still there. A client with no frames yet (`lastSeq` 0) has no anchor to check.
 - **OverBudget** — more frames are pending than `Replay:MaxFrames`.
 
-Either way the client starts a fresh session rather than resuming with a silent gap.
+Either way the resume never goes on with a silent gap. A client that reads a recall (`"recall":true` in its
+resume frame) keeps its session: the server opens the frames still kept the way a recall does (the newest
+`Replay:MaxFrames` after the client's last frame), sends `reattached`, then `{"type":"linesLost"}`, then
+those frames. If some of them are gone before they are read, a second `linesLost` follows them. The portal
+shows the note where the frame arrives. A client that does not read a recall starts a fresh session.
 
 The frames are read from the broker `PageSize` (64) at a time and each page is sent before the next is
 fetched, so a replay holds at most one page of frames in memory however long the history, and

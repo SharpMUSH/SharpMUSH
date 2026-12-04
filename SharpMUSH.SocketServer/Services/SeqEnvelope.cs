@@ -106,6 +106,13 @@ public static partial class SeqEnvelope
 		=> JsonSerializer.SerializeToUtf8Bytes(new RecallEndFrame("recallEnd", complete), FrameJson.Default.RecallEndFrame);
 
 	/// <summary>
+	/// <c>{"type":"linesLost"}</c>: some of the frames a resuming tab missed are no longer kept, so the frames around it
+	/// do not join up. Sent only to a client that reads a recall (<see cref="ReadsRecall"/>), which reads this too.
+	/// </summary>
+	public static byte[] LinesLost()
+		=> JsonSerializer.SerializeToUtf8Bytes(new LinesLostFrame("linesLost"), FrameJson.Default.LinesLostFrame);
+
+	/// <summary>
 	/// Whether a resume first frame says the client reads a recall (<c>"recall":true</c>). The server sends one only then,
 	/// so a portal that does not know the frames never shows them as text.
 	/// </summary>
@@ -248,6 +255,8 @@ public static partial class SeqEnvelope
 
 	private sealed record RecallEndFrame(string Type, bool Complete);
 
+	private sealed record LinesLostFrame(string Type);
+
 	private sealed record ResumeTokenFrame(string Type, string Token, IReadOnlyList<string> Reads);
 
 	private sealed record ReattachedFrame(string Type);
@@ -266,5 +275,6 @@ public static partial class SeqEnvelope
 	[JsonSerializable(typeof(PongFrame))]
 	[JsonSerializable(typeof(RecallStartFrame))]
 	[JsonSerializable(typeof(RecallEndFrame))]
+	[JsonSerializable(typeof(LinesLostFrame))]
 	private sealed partial class FrameJson : JsonSerializerContext;
 }

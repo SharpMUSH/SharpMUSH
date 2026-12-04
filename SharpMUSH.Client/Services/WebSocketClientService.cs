@@ -182,6 +182,9 @@ public class WebSocketClientService : IWebSocketClientService
 	/// <inheritdoc/>
 	public event EventHandler<RecallStartFrame>? Recalled;
 
+	/// <summary>Some of the lines a resumed session missed are no longer kept: the lines around this point do not join up.</summary>
+	public event EventHandler? LinesLost;
+
 	// The recall under way, from its recallStart to its recallEnd.
 	private RecallStartFrame? _recall;
 
@@ -882,6 +885,10 @@ public class WebSocketClientService : IWebSocketClientService
 			case SequencedFrame recalled when _recall is not null:
 				// A frame of the ended session: shown, and numbered for nothing here, since the fresh session counts its own.
 				MessageReceived?.Invoke(this, recalled.Data);
+				return;
+
+			case LinesLostFrame:
+				LinesLost?.Invoke(this, EventArgs.Empty);
 				return;
 
 			case PongFrame:
