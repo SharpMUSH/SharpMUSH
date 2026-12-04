@@ -98,9 +98,12 @@ public static partial class SeqEnvelope
 		=> JsonSerializer.SerializeToUtf8Bytes(new RecallStartFrame("recallStart", endedAt.ToUnixTimeMilliseconds(), complete),
 			FrameJson.Default.RecallStartFrame);
 
-	/// <summary>Serializes the <c>{"type":"recallEnd"}</c> frame that closes a recall.</summary>
-	public static byte[] RecallEnd()
-		=> JsonSerializer.SerializeToUtf8Bytes(new RecallEndFrame("recallEnd"), FrameJson.Default.RecallEndFrame);
+	/// <summary>
+	/// Serializes the <c>{"type":"recallEnd","complete":bool}</c> frame that closes a recall. <c>complete</c> is false when
+	/// frames the <see cref="RecallStart"/> counted were gone before they could be sent.
+	/// </summary>
+	public static byte[] RecallEnd(bool complete = true)
+		=> JsonSerializer.SerializeToUtf8Bytes(new RecallEndFrame("recallEnd", complete), FrameJson.Default.RecallEndFrame);
 
 	/// <summary>
 	/// Whether a resume first frame says the client reads a recall (<c>"recall":true</c>). The server sends one only then,
@@ -243,7 +246,7 @@ public static partial class SeqEnvelope
 
 	private sealed record RecallStartFrame(string Type, long EndedAt, bool Complete);
 
-	private sealed record RecallEndFrame(string Type);
+	private sealed record RecallEndFrame(string Type, bool Complete);
 
 	private sealed record ResumeTokenFrame(string Type, string Token, IReadOnlyList<string> Reads);
 

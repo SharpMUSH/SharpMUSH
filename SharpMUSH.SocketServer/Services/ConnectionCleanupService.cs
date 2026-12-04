@@ -35,11 +35,7 @@ public class ConnectionCleanupService(
 				}
 				else
 				{
-					// A browser session whose hold ran out while no server held it ends as one that ran out here does:
-					// its output is kept for the tab to recall.
-					if (data.Metadata.GetValueOrDefault("SessionId") is { Length: > 0 } ended
-						&& ConnectionPump.SealOf(data, expiry < DateTimeOffset.UtcNow ? expiry : DateTimeOffset.UtcNow) is { } seal)
-						await resumeTokens.SealAsync(ended, seal, deadline.Token);
+					await SealAsync(data, expiry, deadline.Token);
 					await stateStore.RemoveConnectionAsync(handle, deadline.Token);
 					if (data.Metadata.GetValueOrDefault("SessionId") is { Length: > 0 } sessionId)
 						await bus.Publish(new SharpMUSH.Messaging.Messages.ConnectionClosedMessage(
@@ -52,6 +48,26 @@ public class ConnectionCleanupService(
 				logger.LogWarning(ex, "Could not recover persisted connection {Handle}; continuing startup", handle);
 			}
 		});
+	}
+
+	/// <summary>
+	/// A browser session whose hold ran out while no server held it ends as one that ran out here does: its output is
+	/// kept for the tab to recall. Best effort: a seal that cannot be written leaves the tab to log in fresh, and the
+	/// record is still removed and its close still announced.
+	/// </summary>
+	private async Task SealAsync(ConnectionStateData data, DateTimeOffset expiry, CancellationToken ct)
+	{
+		if (data.Metadata.GetValueOrDefault("SessionId") is not { Length: > 0 } ended
+			|| ConnectionPump.SealOf(data, expiry < DateTimeOffset.UtcNow ? expiry : DateTimeOffset.UtcNow) is not { } seal)
+			return;
+		try
+		{
+			await resumeTokens.SealAsync(ended, seal, ct);
+		}
+		catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+		{
+			logger.LogWarning(ex, "Could not keep the output of ended session {Handle} for recall", data.Handle);
+		}
 	}
 
 	internal static DateTimeOffset ResumeExpiry(ConnectionStateData data, TimeSpan grace)

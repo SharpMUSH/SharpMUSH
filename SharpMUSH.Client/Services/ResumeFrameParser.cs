@@ -91,7 +91,8 @@ public static class ResumeFrameParser
 					&& endedAt.TryGetInt64(out var ended)
 					=> new RecallStartFrame(DateTimeOffset.FromUnixTimeMilliseconds(ended),
 						!root.TryGetProperty("complete", out var complete) || complete.ValueKind != JsonValueKind.False),
-				"recallEnd" => new RecallEndFrame(),
+				"recallEnd" => new RecallEndFrame(
+					!root.TryGetProperty("complete", out var allSent) || allSent.ValueKind != JsonValueKind.False),
 				"seq" when root.TryGetProperty("seq", out var seq) && seq.ValueKind == JsonValueKind.Number
 					&& seq.TryGetInt64(out var sequence)
 					&& root.TryGetProperty("data", out var data) && Payload(data) is { } payload
@@ -161,8 +162,11 @@ public readonly record struct PongFrame(string Id);
 /// </summary>
 public readonly record struct RecallStartFrame(DateTimeOffset EndedAt, bool Complete);
 
-/// <summary><c>{"type":"recallEnd"}</c>: the recalled frames are all sent; the fresh session follows.</summary>
-public readonly record struct RecallEndFrame;
+/// <summary>
+/// <c>{"type":"recallEnd","complete":bool}</c>: the recall is over; the fresh session follows. <paramref name="Complete"/>
+/// is false when some of the frames its start counted were gone before they could be sent.
+/// </summary>
+public readonly record struct RecallEndFrame(bool Complete);
 
 /// <summary>Anything else: a frame that is not one of the above, shown as it is.</summary>
 public readonly record struct OtherFrame;

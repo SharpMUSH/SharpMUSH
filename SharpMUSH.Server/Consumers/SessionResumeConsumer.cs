@@ -171,7 +171,7 @@ public sealed class SessionRecallConsumer(
 /// <see cref="ConnectionResumedNotification"/>.
 /// </summary>
 public sealed class SessionResumedConsumer(IConnectionService connections, IPublisher publisher,
-	IConnectionHoldAnnounceService holds, IMediator mediator)
+	IConnectionHoldAnnounceService holds, IMediator mediator, ILogger<SessionResumedConsumer> logger)
 	: IMessageConsumer<SessionResumedMessage>
 {
 	public async Task HandleAsync(SessionResumedMessage message, CancellationToken cancellationToken = default)
@@ -188,8 +188,16 @@ public sealed class SessionResumedConsumer(IConnectionService connections, IPubl
 		if (connection.Metadata.GetValueOrDefault(SessionDetachedConsumer.HeldAnnouncedMetadata) == "1")
 		{
 			connections.Update(message.Handle, SessionDetachedConsumer.HeldAnnouncedMetadata, "0");
-			if (await mediator.Send(new GetObjectNodeQuery(player), cancellationToken) is AnySharpObject and SharpPlayer found)
-				await holds.AnnounceReturnedAsync(found, connection.IsHidden);
+			// The room hearing it is a courtesy: the tab gets its state back below whatever happens here.
+			try
+			{
+				if (await mediator.Send(new GetObjectNodeQuery(player), cancellationToken) is AnySharpObject and SharpPlayer found)
+					await holds.AnnounceReturnedAsync(found, connection.IsHidden);
+			}
+			catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+			{
+				logger.LogWarning(ex, "Could not announce that {Handle} reconnected", message.Handle);
+			}
 		}
 
 		await publisher.Publish(new ConnectionResumedNotification(message.Handle, player), cancellationToken);
@@ -228,9 +236,10 @@ public sealed class SessionDetachedConsumer(
 			|| connection.Metadata.GetValueOrDefault("SessionId") != message.SessionId)
 			return Task.CompletedTask;
 
-		var wasHeld = connection.IsDetached;
+		// The latest drop's hold is the one its timer checks for: an earlier timer still running finds another and stays
+		// quiet, and the flag keeps a hold already announced from being announced again.
 		connections.Update(message.Handle, "Detached", message.HeldUntil.ToUnixTimeMilliseconds().ToString());
-		if (wasHeld || connection is not { State: IConnectionService.ConnectionState.LoggedIn, Ref: not null }
+		if (connection is not { State: IConnectionService.ConnectionState.LoggedIn, Ref: not null }
 			|| connection.PresenceClass == PresenceClasses.Portal)
 			return Task.CompletedTask;
 
@@ -256,20 +265,40 @@ public sealed class SessionDetachedConsumer(
 		return Task.CompletedTask;
 	}
 
-	/// <summary>Says the session has partially disconnected, unless it is back or was said to already.</summary>
+	/// <summary>
+	/// Says the session has partially disconnected, unless it is back, was said to already, or is held again by a later
+	/// drop than <paramref name="message"/> (whose own settle delay has not passed yet).
+	/// </summary>
 	public async Task AnnounceIfStillHeldAsync(SessionDetachedMessage message)
 	{
-		if (connections.Get(message.Handle) is not { State: IConnectionService.ConnectionState.LoggedIn, Ref: { } player } connection
-			|| connection.Metadata.GetValueOrDefault("SessionId") != message.SessionId
-			|| !connection.IsDetached
-			|| connection.Metadata.GetValueOrDefault(HeldAnnouncedMetadata) == "1")
+		if (!StillHeld(message, out var player, out var hidden)
+			|| connections.Get(message.Handle)?.Metadata.GetValueOrDefault(HeldAnnouncedMetadata) == "1")
 			return;
 
 		connections.Update(message.Handle, HeldAnnouncedMetadata, "1");
 		await foreach (var other in connections.Get(player)
 			.Where(c => c.Handle != message.Handle && c.IsPresent))
-			await notify.Notify(other.Handle, ErrorMessages.Notifications.YouHavePartiallyDisconnected);
-		if (await mediator.Send(new GetObjectNodeQuery(player)) is AnySharpObject and SharpPlayer found)
-			await holds.AnnounceHeldAsync(found, connection.IsHidden);
+		{
+			// One connection that cannot be told is no reason the others, or the room, are not.
+			try { await notify.Notify(other.Handle, ErrorMessages.Notifications.YouHavePartiallyDisconnected); }
+			catch (Exception ex) { logger.LogWarning(ex, "Could not tell {Handle} of the partial disconnect", other.Handle); }
+		}
+		if (await mediator.Send(new GetObjectNodeQuery(player)) is AnySharpObject and SharpPlayer found
+			&& StillHeld(message, out _, out _))
+			await holds.AnnounceHeldAsync(found, hidden);
+	}
+
+	private bool StillHeld(SessionDetachedMessage message, out DBRef player, out bool hidden)
+	{
+		player = default;
+		hidden = false;
+		if (connections.Get(message.Handle) is not { State: IConnectionService.ConnectionState.LoggedIn, Ref: { } bound } connection
+			|| connection.Metadata.GetValueOrDefault("SessionId") != message.SessionId
+			|| !connection.IsDetached
+			|| connection.Metadata.GetValueOrDefault("Detached") != message.HeldUntil.ToUnixTimeMilliseconds().ToString())
+			return false;
+		player = bound;
+		hidden = connection.IsHidden;
+		return true;
 	}
 }

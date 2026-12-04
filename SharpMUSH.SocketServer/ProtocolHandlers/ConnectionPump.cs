@@ -325,6 +325,9 @@ public sealed class ConnectionPump(
 			var (_, wrapped) = await replayStore.AppendAsync(session, data, CancellationToken.None);
 			if (sink.Ended)
 			{
+				// The session ended while this frame was written. A hold that ran out keeps the output for its tab, this
+				// frame with it; any other ending purges what the cleanup may already have dropped before this append.
+				if (sink.SealOnEnd is not null) return;
 				using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(5));
 				await replayStore.DropAsync(session, cleanup.Token);
 				return;
@@ -448,22 +451,22 @@ public sealed class ConnectionPump(
 	/// <summary>
 	/// Answers a resume whose session is gone. When it ended because its hold ran out, and the tab reads a recall, the
 	/// tab gets the frames it missed once the engine allows it, between a <c>recallStart</c> and a <c>recallEnd</c>,
-	/// before the fresh session begins. The token is spent first, so it recalls once. Either way the ended session's
-	/// output is then released: its tab has come back, and the session cannot be recalled a second time.
+	/// before the fresh session begins. The token is spent first: the request that spends it owns the ended session, so
+	/// it recalls once, and a request that loses the race leaves the winner's frames alone. The owner then releases the
+	/// ended session's output whatever the outcome: its tab has come back, and it cannot be recalled a second time.
 	/// </summary>
 	/// <returns>Whether the tab was sent a recall.</returns>
 	private async Task<bool> RecallAsync(IDuplexTransport transport, string session, string token, long lastSeq,
 		bool readsRecall, CancellationToken ct)
 	{
 		if (await resumeTokens.TryGetSealAsync(session, ct) is not SealedSession seal) return false;
+		var spent = await resumeTokens.TryConsumeAsync(token, ct);
+		if (!spent.Found || spent.Session != session) return false;
 		try
 		{
-			if (!readsRecall || authorization is null || !await authorization.AuthorizeRecallAsync(session, seal, transport, ct))
-				return false;
+			if (!readsRecall || !await RecallAllowedAsync(session, seal, transport, ct)) return false;
 			var opening = await replayStore.OpenRecallAsync(session, lastSeq, ct);
 			await using var frames = opening.Frames;
-			var spent = await resumeTokens.TryConsumeAsync(token, ct);
-			if (!spent.Found || spent.Session != session) return false;
 			await SendTransportAsync(transport, SeqEnvelope.RecallStart(seal.EndedAt, opening.Complete), ct);
 			var sent = 0;
 			await foreach (var frame in frames.ReadAsync(ct))
@@ -471,14 +474,33 @@ public sealed class ConnectionPump(
 				await SendTransportAsync(transport, frame, ct);
 				sent++;
 			}
-			await SendTransportAsync(transport, SeqEnvelope.RecallEnd(), ct);
+			await SendTransportAsync(transport, SeqEnvelope.RecallEnd(!frames.Short), ct);
 			logger.LogInformation("Recalled {Count} frames of ended session {Session} (complete: {Complete})",
-				sent, session, opening.Complete);
+				sent, session, opening.Complete && !frames.Short);
 			return true;
 		}
 		finally
 		{
 			await ReleaseEndedAsync(session);
+		}
+	}
+
+	/// <summary>
+	/// The engine's answer to a recall. An engine that does not answer in time is a refusal: the tab logs in fresh rather
+	/// than losing its connection over the lines it missed.
+	/// </summary>
+	private async Task<bool> RecallAllowedAsync(string session, SealedSession seal, IDuplexTransport transport,
+		CancellationToken ct)
+	{
+		if (authorization is null) return false;
+		try
+		{
+			return await authorization.AuthorizeRecallAsync(session, seal, transport, ct);
+		}
+		catch (Exception ex) when (!ct.IsCancellationRequested)
+		{
+			logger.LogWarning(ex, "Recall of ended session {Session} was not authorized in time; starting a fresh session", session);
+			return false;
 		}
 	}
 

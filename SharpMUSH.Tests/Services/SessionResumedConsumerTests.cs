@@ -32,7 +32,7 @@ public class SessionResumedConsumerTests
 			new ConcurrentDictionary<string, string> { ["SessionId"] = session }));
 		var publisher = Substitute.For<IPublisher>();
 		return (new SessionResumedConsumer(connections, publisher, Substitute.For<IConnectionHoldAnnounceService>(),
-			Substitute.For<IMediator>()), publisher);
+			Substitute.For<IMediator>(), NullLogger<SessionResumedConsumer>.Instance), publisher);
 	}
 
 	[Test]
@@ -77,7 +77,7 @@ public class SessionResumedConsumerTests
 			new ConcurrentDictionary<string, string> { ["SessionId"] = "session" }));
 
 		await new SessionResumedConsumer(connections, Substitute.For<IPublisher>(), Substitute.For<IConnectionHoldAnnounceService>(),
-				Substitute.For<IMediator>())
+				Substitute.For<IMediator>(), NullLogger<SessionResumedConsumer>.Instance)
 			.HandleAsync(new SessionResumedMessage(42, "session"));
 
 		connections.Received(1).Update(42, "Detached", "0");
@@ -189,13 +189,9 @@ public class SessionDetachedConsumerTests
 	}
 
 	[Test]
-	public async Task A_session_already_held_or_back_before_the_settle_says_nothing()
+	public async Task A_session_back_before_the_settle_says_nothing()
 	{
-		var held = Connection(new() { ["SessionId"] = "session", ["Detached"] = "4102444800000" });
 		var holds = Substitute.For<IConnectionHoldAnnounceService>();
-		await Detached(Live(held), holds, PlayerLookup(out _))
-			.HandleAsync(new SessionDetachedMessage(42, "session", DateTimeOffset.FromUnixTimeMilliseconds(4102444800000)));
-
 		var back = Connection(new() { ["SessionId"] = "session", ["Detached"] = "0" });
 		var connections = Live(back);
 		var consumer = Detached(connections, holds, PlayerLookup(out _));
@@ -204,6 +200,69 @@ public class SessionDetachedConsumerTests
 			new SessionDetachedMessage(42, "session", DateTimeOffset.FromUnixTimeMilliseconds(4102444800000)));
 
 		await holds.DidNotReceive().AnnounceHeldAsync(Arg.Any<AnySharpObject>(), Arg.Any<bool>());
+	}
+
+	[Test]
+	public async Task A_hold_already_announced_is_not_announced_again()
+	{
+		var held = Connection(new() { ["SessionId"] = "session", ["Detached"] = "4102444800000", ["HeldAnnounced"] = "1" });
+		var holds = Substitute.For<IConnectionHoldAnnounceService>();
+
+		await Detached(Live(held), holds, PlayerLookup(out _))
+			.HandleAsync(new SessionDetachedMessage(42, "session", DateTimeOffset.FromUnixTimeMilliseconds(4102444800000)));
+
+		await holds.DidNotReceive().AnnounceHeldAsync(Arg.Any<AnySharpObject>(), Arg.Any<bool>());
+	}
+
+	/// <summary>
+	/// The tab came back and dropped again: the first drop's timer ends early against the second hold, and stays quiet
+	/// so the second gets its own settle.
+	/// </summary>
+	[Test]
+	public async Task An_earlier_drop_s_timer_says_nothing_about_a_later_hold()
+	{
+		var held = Connection(new() { ["SessionId"] = "session", ["Detached"] = "4102444900000" });
+		var holds = Substitute.For<IConnectionHoldAnnounceService>();
+
+		await Detached(Live(held), holds, PlayerLookup(out _)).AnnounceIfStillHeldAsync(
+			new SessionDetachedMessage(42, "session", DateTimeOffset.FromUnixTimeMilliseconds(4102444800000)));
+
+		await holds.DidNotReceive().AnnounceHeldAsync(Arg.Any<AnySharpObject>(), Arg.Any<bool>());
+		await Assert.That(held.Metadata.ContainsKey("HeldAnnounced")).IsFalse();
+	}
+
+	[Test]
+	public async Task A_connection_that_cannot_be_told_does_not_stop_the_others()
+	{
+		var held = Connection(new() { ["SessionId"] = "session" });
+		IConnectionService.ConnectionData Other(long handle) => new(handle, held.Ref, IConnectionService.ConnectionState.LoggedIn,
+			_ => ValueTask.CompletedTask, _ => ValueTask.CompletedTask, () => Encoding.UTF8, new() { ["SessionId"] = $"other{handle}" });
+		var holds = Substitute.For<IConnectionHoldAnnounceService>();
+		var notify = Substitute.For<INotifyService>();
+		notify.Notify(43, Arg.Any<SharpMessage>(), Arg.Any<AnySharpObject?>(), Arg.Any<INotifyService.NotificationType>())
+			.Returns<ValueTask>(_ => throw new InvalidOperationException("gone"));
+
+		await Detached(Live(held, Other(43), Other(45)), holds, PlayerLookup(out _), notify)
+			.HandleAsync(new SessionDetachedMessage(42, "session", DateTimeOffset.FromUnixTimeMilliseconds(4102444800000)));
+
+		await notify.Received(1).Notify(45, ErrorMessages.Notifications.YouHavePartiallyDisconnected);
+		await holds.Received(1).AnnounceHeldAsync(Arg.Any<AnySharpObject>(), false);
+	}
+
+	[Test]
+	public async Task A_tab_back_gets_its_state_even_when_the_room_cannot_be_told()
+	{
+		var held = Connection(new() { ["SessionId"] = "session", ["Detached"] = "4102444800000", ["HeldAnnounced"] = "1" });
+		var mediator = Substitute.For<IMediator>();
+		mediator.Send(Arg.Any<GetObjectNodeQuery>(), Arg.Any<CancellationToken>())
+			.Returns<ValueTask<AnyOptionalSharpObject>>(_ => throw new InvalidOperationException("lookup failed"));
+		var publisher = Substitute.For<IPublisher>();
+
+		await new SessionResumedConsumer(Live(held), publisher, Substitute.For<IConnectionHoldAnnounceService>(), mediator,
+				NullLogger<SessionResumedConsumer>.Instance)
+			.HandleAsync(new SessionResumedMessage(42, "session"));
+
+		await publisher.Received(1).Publish(Arg.Any<ConnectionResumedNotification>(), Arg.Any<CancellationToken>());
 	}
 
 	[Test]
@@ -224,7 +283,8 @@ public class SessionDetachedConsumerTests
 		var held = Connection(new() { ["SessionId"] = "session", ["Detached"] = "4102444800000", ["HeldAnnounced"] = "1" });
 		var holds = Substitute.For<IConnectionHoldAnnounceService>();
 
-		await new SessionResumedConsumer(Live(held), Substitute.For<IPublisher>(), holds, PlayerLookup(out _))
+		await new SessionResumedConsumer(Live(held), Substitute.For<IPublisher>(), holds, PlayerLookup(out _),
+				NullLogger<SessionResumedConsumer>.Instance)
 			.HandleAsync(new SessionResumedMessage(42, "session"));
 
 		await holds.Received(1).AnnounceReturnedAsync(Arg.Any<AnySharpObject>(), false);
@@ -237,7 +297,8 @@ public class SessionDetachedConsumerTests
 		var held = Connection(new() { ["SessionId"] = "session", ["Detached"] = "4102444800000" });
 		var holds = Substitute.For<IConnectionHoldAnnounceService>();
 
-		await new SessionResumedConsumer(Live(held), Substitute.For<IPublisher>(), holds, PlayerLookup(out _))
+		await new SessionResumedConsumer(Live(held), Substitute.For<IPublisher>(), holds, PlayerLookup(out _),
+				NullLogger<SessionResumedConsumer>.Instance)
 			.HandleAsync(new SessionResumedMessage(42, "session"));
 
 		await holds.DidNotReceive().AnnounceReturnedAsync(Arg.Any<AnySharpObject>(), Arg.Any<bool>());

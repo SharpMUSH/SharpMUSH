@@ -36,7 +36,8 @@ public class SessionRecallTests
 			: new() { ["SessionId"] = session, ["AccountId"] = account, ["PresenceClass"] = presence }
 	};
 
-	private static async Task<Rig> HeldSessionAsync(ConnectionStateData data, bool authorized = true)
+	private static async Task<Rig> HeldSessionAsync(ConnectionStateData data, bool authorized = true,
+		Func<TerminalReplayStore, ITerminalReplayStore>? store = null, Exception? authorizationFails = null)
 	{
 		var bus = Substitute.For<IMessageBus>();
 		var connections = new ConnectionServerService(NullLogger<ConnectionServerService>.Instance, bus);
@@ -46,10 +47,15 @@ public class SessionRecallTests
 		var replay = new TerminalReplayStore();
 		var scheduler = new ManualScheduler();
 		var authorization = Substitute.For<ISessionResumeAuthorizationService>();
-		authorization.AuthorizeRecallAsync(Arg.Any<string>(), Arg.Any<SealedSession>(), Arg.Any<IDuplexTransport>(),
-			Arg.Any<CancellationToken>()).Returns(authorized);
+		if (authorizationFails is null)
+			authorization.AuthorizeRecallAsync(Arg.Any<string>(), Arg.Any<SealedSession>(), Arg.Any<IDuplexTransport>(),
+				Arg.Any<CancellationToken>()).Returns(authorized);
+		else
+			authorization.AuthorizeRecallAsync(Arg.Any<string>(), Arg.Any<SealedSession>(), Arg.Any<IDuplexTransport>(),
+				Arg.Any<CancellationToken>()).Returns<Task<bool>>(_ => throw authorizationFails);
 		var descriptors = new DescriptorGeneratorService(new ConnectionServerOptions());
-		var pump = new ConnectionPump(NullLogger<ConnectionPump>.Instance, connections, bus, descriptors, replay, tokens,
+		var pump = new ConnectionPump(NullLogger<ConnectionPump>.Instance, connections, bus, descriptors,
+			store?.Invoke(replay) ?? replay, tokens,
 			new SessionSinkRegistry(), new DetachedSessionTracker(scheduler), TimeSpan.FromMinutes(2), state, authorization);
 		await pump.RestoreDormantAsync(data, DateTimeOffset.UtcNow.AddMinutes(1), default);
 		return new Rig(bus, pump, connections, tokens, replay, scheduler, authorization, descriptors);
@@ -175,6 +181,80 @@ public class SessionRecallTests
 	}
 
 	[Test]
+	public async Task A_recall_the_engine_does_not_answer_in_time_starts_a_fresh_session()
+	{
+		var rig = await HeldSessionAsync(Held("session"), authorizationFails: new TimeoutException("engine busy"));
+		await rig.Connections.Get(9)!.OutputFunction(Encoding.UTF8.GetBytes("private"));
+		var token = await rig.Tokens.MintAsync(9, "session");
+		await ExpireAsync(rig, "session", expectSeal: true);
+
+		var transport = new RecordingTransport(ResumeFrame(token, lastSeq: 0));
+		await rig.Pump.RunAsync(transport, rig.Descriptors.GetNextWebSocketDescriptor(), default);
+
+		await Assert.That(transport.Sent.Any(frame => frame.Contains("recallStart") || frame.Contains("private"))).IsFalse();
+		await Assert.That(transport.Sent.Any(frame => frame.Contains("resumeToken"))).IsTrue();
+	}
+
+	/// <summary>
+	/// Output being written when the hold runs out lands in the kept history, and is recalled with the rest: the write
+	/// that finds the session ended does not purge what the tab is owed.
+	/// </summary>
+	[Test]
+	public async Task Output_written_as_the_hold_runs_out_is_kept_for_the_tab()
+	{
+		HeldAppendStore? held = null;
+		var rig = await HeldSessionAsync(Held("session"), store: inner => held = new HeldAppendStore(inner));
+		var token = await rig.Tokens.MintAsync(9, "session");
+		held!.HoldNext();
+		var writing = rig.Connections.Get(9)!.OutputFunction(Encoding.UTF8.GetBytes("missed: said as it ended")).AsTask();
+		await held.Appending;
+
+		await ExpireAsync(rig, "session", expectSeal: true);
+		held.Release();
+		await writing;
+
+		await Assert.That(held.Dropped).IsFalse();
+		var transport = new RecordingTransport(ResumeFrame(token, lastSeq: 0));
+		await rig.Pump.RunAsync(transport, rig.Descriptors.GetNextWebSocketDescriptor(), default);
+		await Assert.That(transport.Sent.Exists(frame => frame.Contains("missed: said as it ended"))).IsTrue();
+	}
+
+	/// <summary>An in-memory store whose next append waits until the test lets it finish.</summary>
+	private sealed class HeldAppendStore(TerminalReplayStore inner) : ITerminalReplayStore
+	{
+		private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		private readonly TaskCompletionSource _appending = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		private int _hold;
+		public bool Dropped { get; private set; }
+		public Task Appending => _appending.Task;
+
+		public void HoldNext() => _hold = 1;
+		public void Release() => _release.TrySetResult();
+
+		public async ValueTask<(long Seq, byte[] Wrapped)> AppendAsync(string session, byte[] rawUtf8, CancellationToken ct = default)
+		{
+			if (Interlocked.Exchange(ref _hold, 0) == 1)
+			{
+				_appending.TrySetResult();
+				await _release.Task;
+			}
+			return await inner.AppendAsync(session, rawUtf8, ct);
+		}
+
+		public ValueTask<ReplayOpening> OpenAsync(string session, long lastSeq, CancellationToken ct = default)
+			=> inner.OpenAsync(session, lastSeq, ct);
+
+		public ValueTask<RecallOpening> OpenRecallAsync(string session, long lastSeq, CancellationToken ct = default)
+			=> inner.OpenRecallAsync(session, lastSeq, ct);
+
+		public ValueTask DropAsync(string session, CancellationToken ct = default)
+		{
+			Dropped = true;
+			return inner.DropAsync(session, ct);
+		}
+	}
+
+	[Test]
 	public async Task A_portal_background_session_is_not_kept()
 	{
 		var rig = await HeldSessionAsync(Held("session", "account-1", "portal"));
@@ -222,7 +302,9 @@ public class SessionRecallTests
 	{
 		var start = Encoding.UTF8.GetString(SeqEnvelope.RecallStart(DateTimeOffset.FromUnixTimeMilliseconds(1_700_000_000_000), false));
 		await Assert.That(start).IsEqualTo("{\"type\":\"recallStart\",\"endedAt\":1700000000000,\"complete\":false}");
-		await Assert.That(Encoding.UTF8.GetString(SeqEnvelope.RecallEnd())).IsEqualTo("{\"type\":\"recallEnd\"}");
+		await Assert.That(Encoding.UTF8.GetString(SeqEnvelope.RecallEnd())).IsEqualTo("{\"type\":\"recallEnd\",\"complete\":true}");
+		await Assert.That(Encoding.UTF8.GetString(SeqEnvelope.RecallEnd(false)))
+			.IsEqualTo("{\"type\":\"recallEnd\",\"complete\":false}");
 		await Assert.That(SeqEnvelope.ReadsRecall(ResumeFrame("t", 3))).IsTrue();
 		await Assert.That(SeqEnvelope.ReadsRecall(ResumeFrame("t", 3, recall: false))).IsFalse();
 		await Assert.That(SeqEnvelope.ReadsRecall("{\"type\":\"resume\",\"token\":\"t\",\"lastSeq\":3}")).IsFalse();

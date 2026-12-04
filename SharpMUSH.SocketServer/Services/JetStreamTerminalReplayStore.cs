@@ -221,6 +221,10 @@ public sealed class JetStreamTerminalReplayStore : ITerminalReplayStore, IAsyncD
 	private sealed class RecalledFrames(JetStreamTerminalReplayStore store, INatsJSConsumer consumer, string name,
 		string session, byte[]? first, ulong count, ulong skip) : ReplayFrames
 	{
+		private bool _short;
+
+		public override bool Short => _short;
+
 		public override async IAsyncEnumerable<byte[]> ReadAsync(
 			[System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct = default)
 		{
@@ -248,8 +252,12 @@ public sealed class JetStreamTerminalReplayStore : ITerminalReplayStore, IAsyncD
 						throw new InvalidDataException("Replay message lacks payload or sequence metadata.");
 					yield return SeqEnvelope.Wrap(checked((long)metadata.Sequence.Stream), msg.Data);
 				}
-				// What was evicted meanwhile is simply not sent: a recall is never complete by promise.
-				if (fetched == 0) yield break;
+				// What was evicted meanwhile is not sent, and the recall's end says so.
+				if (fetched == 0)
+				{
+					_short = true;
+					yield break;
+				}
 			}
 		}
 

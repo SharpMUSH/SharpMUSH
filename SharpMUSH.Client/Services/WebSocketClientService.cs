@@ -552,6 +552,7 @@ public class WebSocketClientService : IWebSocketClientService
 		_reads = null;
 		_negotiated = false;
 		_loginOwed = false;
+		_recall = null;
 		if (!same)
 		{
 			// Another session than the one this page kept: its frames count from where that session's do.
@@ -869,12 +870,12 @@ public class WebSocketClientService : IWebSocketClientService
 				RecallStarted?.Invoke(this, recall);
 				return;
 
-			case RecallEndFrame:
+			case RecallEndFrame end:
 				if (_recall is { } finished)
 				{
 					_recall = null;
 					Replaying = false;
-					Recalled?.Invoke(this, finished);
+					Recalled?.Invoke(this, finished with { Complete = finished.Complete && end.Complete });
 				}
 				return;
 

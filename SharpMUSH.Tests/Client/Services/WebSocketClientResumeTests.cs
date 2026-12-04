@@ -343,6 +343,24 @@ public class WebSocketClientResumeTests
 	}
 
 	[Test]
+	public async Task A_recall_that_lost_lines_while_it_was_sent_says_so_at_its_end()
+	{
+		var js = new FakeResumeJs();
+		js.Seed(AliceKey, Point("tok-1", 40));
+		await using var server = await ScriptedTerminalServer.StartAsync(_ =>
+			[RecallStart(), Seq(41, "missed one"), "{\"type\":\"recallEnd\",\"complete\":false}", Token("tok-new")]);
+		var terminal = NewTerminal(js);
+
+		await terminal.ConnectWithOttAsync(server.Uri, "the-ott", Alice);
+
+		await Assert.That(await Eventually.TrueAsync(() => terminal.Lines.Any(l => l.Text.StartsWith("— Away too long: disconnected at ", StringComparison.Ordinal)))).IsTrue();
+		var lines = terminal.Lines.Select(l => l.Text).ToList();
+		await Assert.That(lines.IndexOf("— Some of those lines were no longer kept —")).IsGreaterThan(lines.IndexOf("missed one"));
+
+		await terminal.DisposeAsync();
+	}
+
+	[Test]
 	public async Task A_recall_that_lost_its_earliest_lines_says_so()
 	{
 		var js = new FakeResumeJs();

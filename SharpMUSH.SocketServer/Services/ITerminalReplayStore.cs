@@ -14,6 +14,12 @@ public abstract class ReplayFrames : IAsyncDisposable
 	/// </summary>
 	public abstract IAsyncEnumerable<byte[]> ReadAsync(CancellationToken ct = default);
 
+	/// <summary>
+	/// Whether a recall's read ended short: frames counted when it opened were gone by the time they were read, so they
+	/// were not sent. A replay throws instead, and never sets this.
+	/// </summary>
+	public virtual bool Short => false;
+
 	public virtual ValueTask DisposeAsync() => ValueTask.CompletedTask;
 }
 

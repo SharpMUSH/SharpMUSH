@@ -133,14 +133,19 @@ logged in as a character is sealed; the portal's background terminal, a logout, 
 ban purge as before.
 
 The tab that held the session still has its resume token and last frame number. Its next resume finds
-the session gone and the seal there. When the resume frame says `"recall":true`, the engine is asked
-(`SessionRecallRequestMessage`) whether the character's account, when it has one, may still sign in
-(and is still the account the session was bound through, when there was one), the character is no
-guest, it may connect from this address and logins are open to it. Then the token is
-spent, and the tab gets `recallStart` (when the session ended, and whether every missed frame is
-still kept), the frames after its last one as `seq` envelopes, and `recallEnd`, before its fresh
-session's `resumeToken`. Whatever the answer, the session's frames, seal and tokens are then
-released, so a session is recalled once.
+the session gone and the seal there. The token is spent first: the request that spends it owns the
+ended session, and one that loses the race leaves it alone. When the resume frame says
+`"recall":true`, the engine is asked (`SessionRecallRequestMessage`) whether the character's account,
+when it has one, may still sign in (and is still the account the session was bound through, when
+there was one), the character is no guest, it may connect from this address and logins are open to
+it; no answer in time counts as no. Then the tab gets `recallStart` (when the session ended, and
+whether every missed frame is still kept), the frames after its last one as `seq` envelopes, and
+`recallEnd` (whose `complete` is false when frames were evicted while they were being sent), before
+its fresh session's `resumeToken`. Whatever the answer, the owner then releases the session's frames,
+seal and tokens, so a session is recalled once.
+
+Output written while the hold runs out lands in the kept frames: a write that finds the session
+ended purges only when the ending keeps nothing.
 
 `ITerminalReplayStore.OpenRecallAsync` reads like a replay, but never refuses: when the tab's last
 frame was evicted it sends what is left and says so, and past `Replay:MaxFrames` it sends the newest.

@@ -34,7 +34,12 @@ public class ResumeFrameParserTests
 		var start = Encoding.UTF8.GetString(SeqEnvelope.RecallStart(endedAt, complete));
 		await Assert.That(ResumeFrameParser.Read(start) is RecallStartFrame read
 			&& read.EndedAt == endedAt && read.Complete == complete).IsTrue();
-		await Assert.That(ResumeFrameParser.Read(Encoding.UTF8.GetString(SeqEnvelope.RecallEnd())) is RecallEndFrame).IsTrue();
+		await Assert.That(ResumeFrameParser.Read(Encoding.UTF8.GetString(SeqEnvelope.RecallEnd())) is RecallEndFrame { Complete: true })
+			.IsTrue();
+		await Assert.That(ResumeFrameParser.Read(Encoding.UTF8.GetString(SeqEnvelope.RecallEnd(false))) is RecallEndFrame { Complete: false })
+			.IsTrue();
+		// A connection server that writes no flag ended a recall it sent whole.
+		await Assert.That(ResumeFrameParser.Read("{\"type\":\"recallEnd\"}") is RecallEndFrame { Complete: true }).IsTrue();
 	}
 
 	[Test]
