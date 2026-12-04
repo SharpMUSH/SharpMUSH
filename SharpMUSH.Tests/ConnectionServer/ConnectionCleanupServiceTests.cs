@@ -92,4 +92,31 @@ public class ConnectionCleanupServiceTests
 		await store.Received(1).RemoveConnectionAsync(4, Arg.Any<CancellationToken>());
 		await bus.Received(1).Publish(Arg.Is<ConnectionClosedMessage>(m => m.Handle == 4), Arg.Any<CancellationToken>());
 	}
+
+	[Test]
+	public async Task A_seal_that_does_not_finish_in_time_still_ends_the_session()
+	{
+		var store = Substitute.For<IConnectionStateStore>();
+		var bus = Substitute.For<IMessageBus>();
+		var expired = new ConnectionStateData
+		{
+			Handle = 4, PlayerObjid = "#5:1234", State = "LoggedIn", ConnectionType = "websocket", IpAddress = "ip",
+			Hostname = "host", ConnectedAt = DateTimeOffset.UtcNow.AddHours(-1), LastSeen = DateTimeOffset.UtcNow.AddHours(-1),
+			Metadata = new() { ["SessionId"] = Guid.NewGuid().ToString("N"), ["ResumeExpiresAt"] = "1" }
+		};
+		store.GetAllConnectionsAsync(Arg.Any<CancellationToken>()).Returns(new[] { (4L, expired) });
+		var tokens = Substitute.For<IResumeTokenStore>();
+		tokens.SealAsync(Arg.Any<string>(), Arg.Any<SealedSession>(), Arg.Any<CancellationToken>())
+			.Returns(call => new ValueTask(Task.Delay(Timeout.Infinite, call.ArgAt<CancellationToken>(2))));
+		var pump = new ConnectionPump(NullLogger<ConnectionPump>.Instance, Substitute.For<IConnectionServerService>(), bus,
+			Substitute.For<IDescriptorGeneratorService>(), new TerminalReplayStore(), new ResumeTokenService(),
+			new SessionSinkRegistry(), new DetachedSessionTracker(new ManualScheduler()), TimeSpan.FromMinutes(2));
+		var cleanup = new ConnectionCleanupService(store, NullLogger<ConnectionCleanupService>.Instance,
+			pump, new ConfigurationBuilder().Build(), bus, tokens);
+
+		await cleanup.StartAsync(default).WaitAsync(TimeSpan.FromSeconds(15));
+
+		await store.Received(1).RemoveConnectionAsync(4, Arg.Any<CancellationToken>());
+		await bus.Received(1).Publish(Arg.Is<ConnectionClosedMessage>(m => m.Handle == 4), Arg.Any<CancellationToken>());
+	}
 }

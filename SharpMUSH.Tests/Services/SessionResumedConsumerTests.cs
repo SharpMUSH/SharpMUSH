@@ -250,6 +250,24 @@ public class SessionDetachedConsumerTests
 	}
 
 	[Test]
+	public async Task A_tab_back_while_its_drop_is_told_stops_the_telling()
+	{
+		var held = Connection(new() { ["SessionId"] = "session" });
+		IConnectionService.ConnectionData Other(long handle) => new(handle, held.Ref, IConnectionService.ConnectionState.LoggedIn,
+			_ => ValueTask.CompletedTask, _ => ValueTask.CompletedTask, () => Encoding.UTF8, new() { ["SessionId"] = $"other{handle}" });
+		var holds = Substitute.For<IConnectionHoldAnnounceService>();
+		var notify = Substitute.For<INotifyService>();
+		notify.When(n => n.Notify(43, Arg.Any<SharpMessage>(), Arg.Any<AnySharpObject?>(), Arg.Any<INotifyService.NotificationType>()))
+			.Do(_ => held.Metadata["Detached"] = "0");
+
+		await Detached(Live(held, Other(43), Other(45)), holds, PlayerLookup(out _), notify)
+			.HandleAsync(new SessionDetachedMessage(42, "session", DateTimeOffset.FromUnixTimeMilliseconds(4102444800000)));
+
+		await notify.DidNotReceive().Notify(45, Arg.Any<SharpMessage>(), Arg.Any<AnySharpObject?>(), Arg.Any<INotifyService.NotificationType>());
+		await holds.DidNotReceive().AnnounceHeldAsync(Arg.Any<AnySharpObject>(), Arg.Any<bool>());
+	}
+
+	[Test]
 	public async Task A_tab_back_gets_its_state_even_when_the_room_cannot_be_told()
 	{
 		var held = Connection(new() { ["SessionId"] = "session", ["Detached"] = "4102444800000", ["HeldAnnounced"] = "1" });

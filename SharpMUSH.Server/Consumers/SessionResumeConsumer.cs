@@ -279,6 +279,8 @@ public sealed class SessionDetachedConsumer(
 		await foreach (var other in connections.Get(player)
 			.Where(c => c.Handle != message.Handle && c.IsPresent))
 		{
+			// A tab back meanwhile ends the telling: it is said to have reconnected instead.
+			if (!StillHeld(message, out _, out _)) return;
 			// One connection that cannot be told is no reason the others, or the room, are not.
 			try { await notify.Notify(other.Handle, ErrorMessages.Notifications.YouHavePartiallyDisconnected); }
 			catch (Exception ex) { logger.LogWarning(ex, "Could not tell {Handle} of the partial disconnect", other.Handle); }
