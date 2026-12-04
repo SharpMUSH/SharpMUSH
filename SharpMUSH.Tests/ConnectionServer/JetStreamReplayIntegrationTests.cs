@@ -274,6 +274,14 @@ public class JetStreamReplayIntegrationTests
 				.IsEquivalentTo(sequences.Skip(2).ToArray(), TUnit.Assertions.Enums.CollectionOrdering.Matching);
 		}
 
+		// A tab that saw no frame cannot be shown that nothing before the first kept one is gone.
+		var unanchored = await replay.OpenRecallAsync(session, 0);
+		await using (unanchored.Frames)
+		{
+			await Assert.That(unanchored.Complete).IsFalse();
+			await Assert.That((await unanchored.Frames.ReadAsync().ToListAsync()).Count).IsEqualTo(sequences.Count);
+		}
+
 		// The tab's last frame and the one after it were evicted: what is left is sent, and called incomplete.
 		await using var connection = new NatsConnection(new NatsOpts { Url = url });
 		var js = new NatsJSContext(connection);

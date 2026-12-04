@@ -174,7 +174,9 @@ public sealed class JetStreamTerminalReplayStore : ITerminalReplayStore, IAsyncD
 		try
 		{
 			var pending = consumer.Info.NumPending;
-			var complete = true;
+			// A tab that saw no frame has no anchor to prove nothing before the first kept frame is gone, and the stream's
+			// sequences are shared by every session, so it is told some may be.
+			var complete = lastSeq > 0;
 			byte[]? first = null;
 			if (lastSeq > 0)
 			{
