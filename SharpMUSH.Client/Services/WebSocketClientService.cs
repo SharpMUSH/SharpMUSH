@@ -73,7 +73,7 @@ public class WebSocketClientService : IWebSocketClientService
 	private static readonly TimeSpan VerdictTimeout = TimeSpan.FromSeconds(30);
 
 	/// <summary>
-	/// The waits between tries of a resume whose answer never came, inside the server's 120 s grace
+	/// The waits between tries of a resume whose answer never came, inside the server's grace
 	/// period. After the last, <see cref="ConnectAsync"/> fails rather than log in over the session.
 	/// </summary>
 	private static readonly TimeSpan[] ResumeRetryDelays =

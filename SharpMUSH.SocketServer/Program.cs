@@ -180,7 +180,7 @@ public class Program
 				.GetAwaiter().GetResult();
 		});
 		// Detached-session pinning: hold a dropped session for a grace window and rebind on reconnect.
-		var graceSeconds = builder.Configuration.GetValue("Session:GraceSeconds", 120.0);
+		var graceSeconds = builder.Configuration.GetValue("Session:GraceSeconds", 1800.0);
 		builder.Services.AddSingleton<SessionSinkRegistry>();
 		builder.Services.AddSingleton<ConnectionTrafficCounters>();
 		builder.Services.AddSingleton<IGraceScheduler, TimerGraceScheduler>();

@@ -124,7 +124,7 @@ the socket is closed, so the client's next reconnect learns the history is gone.
 
 ## Recall after a hold runs out
 
-A browser session whose socket drops is held for `Session:GraceSeconds` (120). When nothing resumes it
+A browser session whose socket drops is held for `Session:GraceSeconds` (1800, 30 minutes). When nothing resumes it
 in that time the game disconnects it as usual, but its frames are not purged: the ConnectionServer
 seals it (`IResumeTokenStore.SealAsync`, the `sealed.<hash>` key in the `terminal_resume` bucket)
 with the character it played, and the account when the connection was bound through one (telnet

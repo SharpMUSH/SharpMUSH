@@ -9,7 +9,7 @@ namespace SharpMUSH.Client.Services;
 /// is gone.
 /// <para>
 /// A bare socket close is NOT enough. The ConnectionServer treats a client-side close as a DROP and
-/// holds the session for a ~120s grace window (<c>ConnectionPump</c>: <c>sink.Detach()</c> +
+/// holds the session for a grace window (`Session:GraceSeconds`, 30 minutes by default) (<c>ConnectionPump</c>: <c>sink.Detach()</c> +
 /// <c>detachedTracker.Detach(handle, grace)</c>), during which the character is still in
 /// <c>lwho()</c>. Sending the game <c>QUIT</c> command instead routes to
 /// <c>ConnectionService.Disconnect</c> and a <c>DisconnectConnectionMessage</c> whose consumer calls

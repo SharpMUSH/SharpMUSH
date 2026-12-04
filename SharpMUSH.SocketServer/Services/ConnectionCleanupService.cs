@@ -14,7 +14,7 @@ public class ConnectionCleanupService(
 {
 	public async Task StartAsync(CancellationToken cancellationToken)
 	{
-		var grace = TimeSpan.FromSeconds(configuration.GetValue("Session:GraceSeconds", 120.0));
+		var grace = TimeSpan.FromSeconds(configuration.GetValue("Session:GraceSeconds", 1800.0));
 		await Parallel.ForEachAsync(await stateStore.GetAllConnectionsAsync(cancellationToken),
 			new ParallelOptions { MaxDegreeOfParallelism = 8, CancellationToken = cancellationToken },
 			async (record, ct) =>
