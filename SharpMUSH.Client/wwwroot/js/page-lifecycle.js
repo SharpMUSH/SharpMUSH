@@ -40,8 +40,16 @@
         if (event.persisted) returned();
     });
     // The Page Lifecycle API's resume, after a frozen page thaws (Chrome), which can happen without a visibility change.
-    on(document, "resume", returned);
-    on(document, "freeze", hidden);
+    // Chrome can thaw a page that is still hidden: that is not coming back, and the visibility change will say when it is.
+    on(document, "resume", function () {
+        if (document.visibilityState === "hidden") return;
+        away = false;
+        returned();
+    });
+    on(document, "freeze", function () {
+        away = true;
+        hidden();
+    });
     // A window in front again on a desktop, behind another that hid it only in part.
     on(window, "focus", returned);
     on(window, "online", function () { network(true); });

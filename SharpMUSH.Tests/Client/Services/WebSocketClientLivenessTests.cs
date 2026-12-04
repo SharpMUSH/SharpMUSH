@@ -183,6 +183,25 @@ public class WebSocketClientLivenessTests
 	}
 
 	[Test]
+	public async Task A_control_frame_sent_while_a_quiet_socket_is_asked_goes_out_once_it_answers()
+	{
+		await using var h = await ConnectedAsync();
+		h.Socket(0).Silent = true;
+
+		h.Time.Advance(TimeSpan.FromSeconds(25));
+		await Assert.That(await Eventually.TrueAsync(() => Harness.Pings(h.Socket(0)).Length == 1)).IsTrue();
+		const string naws = "{\"type\":\"naws\",\"cols\":100,\"rows\":40}";
+		await h.Client.SendControlAsync(naws);
+		await Assert.That(h.Socket(0).Sent).DoesNotContain(naws).Because("it waits for the answer");
+
+		using var ping = JsonDocument.Parse(Harness.Pings(h.Socket(0))[0]);
+		h.Socket(0).Push(JsonSerializer.Serialize(new { type = "pong", id = ping.RootElement.GetProperty("id").GetString() }));
+
+		await Assert.That(await Eventually.TrueAsync(() => h.Socket(0).Sent.Contains(naws))).IsTrue();
+		await Assert.That(h.Sockets.Made.Length).IsEqualTo(1);
+	}
+
+	[Test]
 	public async Task A_hidden_page_does_not_ask_and_asks_at_once_when_it_is_back()
 	{
 		await using var h = await ConnectedAsync();
@@ -274,7 +293,7 @@ public class WebSocketClientLivenessTests
 		h.Page.SetOnline(true);
 		await Assert.That(await Eventually.TrueAsync(() => h.Client.IsConnected)).IsTrue()
 			.Because("the network coming back starts the next try at once, with no clock moved");
-		await Assert.That(h.Client.Status.Phase).IsEqualTo(ConnectionPhase.Connected);
+		await Assert.That(await Eventually.TrueAsync(() => h.Client.Status.Phase == ConnectionPhase.Connected)).IsTrue();
 	}
 
 	[Test]

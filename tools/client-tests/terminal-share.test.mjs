@@ -351,6 +351,27 @@ test('an attach the C# side gave up on fails and lets go, so a socket still open
     void other;
 });
 
+test('an attach that opened just as the C# side gave up is let go, since no one will start it', async () => {
+    const { api, posted, answer } = page();
+    const late = api.attach('k', 'ws://game/ws', dotnet(), 'first');
+    const id = posted[0].id;
+    answer({ op: 'opened', id, joined: false, token: null, holders: 1, backlog: [] });
+    assert.equal((await late).opened, true);
+    api.abandon('first');
+    assert.deepEqual(plain(posted.at(-1)), { op: 'detach', id, linger: false });
+});
+
+test('abandoning leaves a started attachment alone', async () => {
+    const { api, posted, answer } = page();
+    const attaching = api.attach('k', 'ws://game/ws', dotnet(), 'first');
+    const id = posted[0].id;
+    answer({ op: 'opened', id, joined: false, token: null, holders: 1, backlog: [] });
+    await attaching;
+    api.start(id);
+    api.abandon('first');
+    assert.equal(posted.filter(m => m.op === 'detach').length, 0);
+});
+
 test('the opener letting go while its socket is still opening closes it, and the next attach opens a new one', async () => {
     const { tab, sockets } = worker();
     const a = tab();

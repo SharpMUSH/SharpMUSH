@@ -58,14 +58,14 @@ public class TerminalServiceHost : ITerminalFacade
 	}
 
 	/// <summary>
-	/// The kept draft, handed back once and only while connected as the account and character that wrote it:
-	/// after a sign-out or a character switch it is gone, so a line written by one player or character is never
-	/// offered to another. A connection that dropped and came back as the same character keeps it: it is that
-	/// player's own line.
+	/// The kept draft, handed back once and only while the account and character that wrote it are connected or
+	/// being connected again: after a sign-out or a character switch it is gone, so a line written by one player or
+	/// character is never offered to another. A connection that dropped and is coming back as the same character
+	/// keeps it: it is that player's own line.
 	/// </summary>
 	public string TakeDraft()
 	{
-		var text = IsConnected && _draftOwner == Identity ? _draft : string.Empty;
+		var text = (IsConnected || Status is { TakesInput: true }) && _draftOwner == Identity ? _draft : string.Empty;
 		_draft = string.Empty;
 		_draftOwner = null;
 		return text;

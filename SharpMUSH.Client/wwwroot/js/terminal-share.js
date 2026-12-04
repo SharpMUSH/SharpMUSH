@@ -151,7 +151,7 @@
         attach: function (key, url, dotnet, ticket) {
             var p = (key === null || key === undefined) ? localPort() : (connect() || localPort());
             var id = nextId++;
-            attachments[id] = { dotnet: dotnet, port: p, started: false, queue: [], closed: false };
+            attachments[id] = { dotnet: dotnet, port: p, started: false, queue: [], closed: false, ticket: ticket };
             return new Promise(function (resolve) {
                 var timer = window.setTimeout(function () { answer({ op: "failed" }); }, ATTACH_TIMEOUT_MS);
                 function answer(message) {
@@ -183,6 +183,15 @@
         abandon: function (ticket) {
             for (var id in pending) {
                 if (Object.prototype.hasOwnProperty.call(pending, id) && pending[id].ticket === ticket) pending[id]({ op: "failed" });
+            }
+            // An attach that opened while the C# socket was giving up: its answer never reached anyone, so its hold
+            // is let go here (an attachment is started only by the socket that got its answer).
+            for (var held in attachments) {
+                if (!Object.prototype.hasOwnProperty.call(attachments, held)) continue;
+                var attachment = attachments[held];
+                if (attachment.ticket !== ticket || attachment.started) continue;
+                delete attachments[held];
+                attachment.port.postMessage({ op: "detach", id: Number(held), linger: false });
             }
         },
 

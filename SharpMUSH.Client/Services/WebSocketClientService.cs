@@ -613,7 +613,7 @@ public class WebSocketClientService : IWebSocketClientService
 		finally
 		{
 			_sendLock.Release();
-			if (check) _ = CheckThenFlushAsync();
+			if (check) _ = CheckThenFlushAsync(trustRecent: true);
 		}
 	}
 
@@ -1076,7 +1076,7 @@ public class WebSocketClientService : IWebSocketClientService
 			return;
 		}
 		if (!force && Quiet < RecentlyHeard) return;
-		await CheckThenFlushAsync();
+		await CheckThenFlushAsync(trustRecent: false);
 	}
 
 	private void OnPageReturned() => _ = CheckNowAsync(force: false);
@@ -1095,9 +1095,13 @@ public class WebSocketClientService : IWebSocketClientService
 	}
 
 	/// <summary>Asks the socket whether it works, as the player is looking; once it answers, what waited goes out.</summary>
-	private async Task CheckThenFlushAsync()
+	/// <param name="trustRecent">
+	/// A socket heard from within <see cref="RecentlyHeard"/> is not asked: a line held behind a check that has just been
+	/// answered goes out on that answer.
+	/// </param>
+	private async Task CheckThenFlushAsync(bool trustRecent)
 	{
-		if (await ProbeAsync(CheckTimeout, shown: true)) await FlushWaitingAsync();
+		if ((trustRecent && Quiet < RecentlyHeard) || await ProbeAsync(CheckTimeout, shown: true)) await FlushWaitingAsync();
 	}
 
 	/// <summary>The time since the current socket last carried a frame to us.</summary>
@@ -1125,7 +1129,10 @@ public class WebSocketClientService : IWebSocketClientService
 				// Not from a hidden page: its timers run late, so an answer would be judged late too. The page coming
 				// back asks at once instead.
 				if (_page is { Visible: false }) continue;
-				if (Quiet >= HeartbeatInterval && !await ProbeAsync(PongTimeout, shown: false)) return;
+				if (Quiet < HeartbeatInterval) continue;
+				if (!await ProbeAsync(PongTimeout, shown: false)) return;
+				// A frame sent while the check was under way waited for its answer.
+				if (!_sendBuffer.IsEmpty) await FlushWaitingAsync();
 			}
 		}
 		catch (OperationCanceledException)
@@ -1168,7 +1175,12 @@ public class WebSocketClientService : IWebSocketClientService
 		}
 		try
 		{
-			await WriteFrameAsync(socket, ControlFrames.Ping(id));
+			// A write stuck on a dead socket is bounded by the same deadline as the answer.
+			var left = timeout - _time.GetElapsedTime(sentAt);
+			using var deadline = new CancellationTokenSource(left > TimeSpan.Zero ? left : TimeSpan.Zero, _time);
+			using var write = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token,
+				_cancellationTokenSource?.Token ?? CancellationToken.None);
+			await socket.SendAsync(ControlFrames.Ping(id), write.Token);
 		}
 		catch (Exception ex) when (ex is WebSocketException or OperationCanceledException or InvalidOperationException)
 		{
@@ -1180,7 +1192,8 @@ public class WebSocketClientService : IWebSocketClientService
 			_sendLock.Release();
 		}
 
-		if (shown && !await HeardWithinAsync(heard.Task, CheckingShownAfter))
+		if (shown && !await HeardWithinAsync(heard.Task, CheckingShownAfter)
+			&& ReferenceEquals(socket, _webSocket) && !_intentionalDisconnect)
 			SetPhase(ConnectionPhase.Checking);
 
 		var answered = await HeardWithinAsync(heard.Task, timeout - _time.GetElapsedTime(sentAt));
