@@ -85,6 +85,12 @@ public interface IWebSocketClientService : IAsyncDisposable
 	bool Resumed { get; }
 
 	/// <summary>
+	/// True when the last connect could not reach the server and left it to the reconnect, which keeps trying (shown in
+	/// <c>Status</c>) and logs the session in through <c>Relogin</c> once it does: the caller sends no login of its own.
+	/// </summary>
+	bool Deferred => false;
+
+	/// <summary>
 	/// True while a resumed session's missed frames are arriving: from the server's <c>reattached</c> answer
 	/// until it sends the session's resume token.
 	/// </summary>
@@ -116,6 +122,7 @@ public interface IWebSocketClientService : IAsyncDisposable
 	/// session; the call then returns once the server has answered the resume (see <see cref="Resumed"/>).
 	/// A socket that goes before the answer is not an answer: the resume is tried again with the same
 	/// token, and if it never is answered the call throws, so a caller never logs in over the session.
+	/// A server that cannot be reached is not an error: the connect is left to the reconnect (see <see cref="Deferred"/>).
 	/// </summary>
 	/// <param name="serverUri">WebSocket server URI (e.g., ws://localhost:4202/ws)</param>
 	/// <param name="identity">Who the connection logs in as, or null to keep nothing (a guest).</param>
