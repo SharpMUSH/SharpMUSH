@@ -127,14 +127,16 @@ the socket is closed, so the client's next reconnect learns the history is gone.
 A browser session whose socket drops is held for `Session:GraceSeconds` (120). When nothing resumes it
 in that time the game disconnects it as usual, but its frames are not purged: the ConnectionServer
 seals it (`IResumeTokenStore.SealAsync`, the `sealed.<hash>` key in the `terminal_resume` bucket)
-with the character and account it played. Only a play session logged in as an account's character is
-sealed; a guest, the portal's background terminal, a logout, `QUIT`, `@boot` and a ban purge as
-before.
+with the character it played, and the account when the connection was bound through one (telnet
+account mode; the portal's Play signs in with a login token and binds none). Only a play session
+logged in as a character is sealed; the portal's background terminal, a logout, `QUIT`, `@boot` and a
+ban purge as before.
 
 The tab that held the session still has its resume token and last frame number. Its next resume finds
 the session gone and the seal there. When the resume frame says `"recall":true`, the engine is asked
-(`SessionRecallRequestMessage`) whether the account is still active and owns the character, the
-character is no guest, it may connect from this address and logins are open to it. Then the token is
+(`SessionRecallRequestMessage`) whether the character's account, when it has one, may still sign in
+(and is still the account the session was bound through, when there was one), the character is no
+guest, it may connect from this address and logins are open to it. Then the token is
 spent, and the tab gets `recallStart` (when the session ended, and whether every missed frame is
 still kept), the frames after its last one as `seq` envelopes, and `recallEnd`, before its fresh
 session's `resumeToken`. Whatever the answer, the session's frames, seal and tokens are then
