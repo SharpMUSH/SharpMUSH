@@ -89,7 +89,8 @@
                         var open = sockets[message.id];
                         if (!open || open.ws.readyState !== 1) {
                             reply({ op: "closed", id: message.id });
-                            return;
+                            // The page's own socket can say so at once: the C# side keeps the line for the next socket.
+                            throw new Error("The connection is closed.");
                         }
                         open.ws.send(message.text);
                         return;

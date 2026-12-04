@@ -30,8 +30,9 @@
     {
         <SidebarHead Title="@Loc["Play"]">
             <Sub>
-                <StatusDot On="@Connected" />
-                <span>@(!Connected ? (Reconnecting ? Loc["ConnReconnectingChip"] : Loc["Disconnected"]) : string.IsNullOrWhiteSpace(CharacterName) ? Loc["Connected"] : Loc["NavPlayConnectedAs", CharacterName])</span>
+                @* A socket that is open but still resuming the session is not back yet. *@
+                <StatusDot On="@(Connected && !Reconnecting)" />
+                <span>@(Reconnecting ? Loc["ConnReconnectingChip"] : !Connected ? Loc["Disconnected"] : string.IsNullOrWhiteSpace(CharacterName) ? Loc["Connected"] : Loc["NavPlayConnectedAs", CharacterName])</span>
             </Sub>
         </SidebarHead>
     }

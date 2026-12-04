@@ -295,6 +295,19 @@ test('without a shared worker the page holds a socket for the tab alone, and fra
     assert.deepEqual(net.calls.at(-1), ['Closed']);
 });
 
+test('a send on the page\'s own socket while it is closing fails, so the C# side keeps the line', async () => {
+    const { api, sockets } = page({ shared: false });
+    const net = dotnet();
+    const attaching = api.attach('k', 'ws://game/ws', net, 't');
+    sockets[0].open();
+    const attached = await attaching;
+    api.start(attached.id);
+    sockets[0].readyState = 2;
+    assert.throws(() => api.send(attached.id, 'look'));
+    assert.deepEqual(plain(sockets[0].sent), []);
+    assert.deepEqual(net.calls.at(-1), ['Closed']);
+});
+
 test('a connection with no key gets a socket of its own even beside a shared worker', async () => {
     const { api, posted, sockets } = page();
     api.attach(null, 'ws://game/ws', dotnet(), 't');
