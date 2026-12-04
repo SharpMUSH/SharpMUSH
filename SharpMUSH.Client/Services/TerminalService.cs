@@ -59,6 +59,19 @@ public partial class TerminalService(IWebSocketClientService wsService, ILogger<
 	public bool IsConnected => wsService.IsConnected;
 
 	/// <inheritdoc/>
+	public ConnectionStatus Status => wsService.Status;
+
+	/// <inheritdoc/>
+	public event Action? StatusChanged
+	{
+		add => wsService.StatusChanged += value;
+		remove => wsService.StatusChanged -= value;
+	}
+
+	/// <inheritdoc/>
+	public Task RetryNowAsync() => wsService.RetryNowAsync();
+
+	/// <inheritdoc/>
 	public bool SharedWithOtherTabs => wsService.SharedWithOtherTabs;
 
 	/// <inheritdoc/>

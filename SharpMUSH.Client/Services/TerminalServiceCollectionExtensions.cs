@@ -34,6 +34,10 @@ public static class TerminalServiceCollectionExtensions
 		// did inject the interface — the /websocket-test dev harness — is gone.
 		// Both clients keep their resume point here, so a reload resumes their sessions.
 		services.AddSingleton<TerminalResumeStore>();
+		// When the page comes back to the front, and whether there is a network: a terminal checks its socket then, and
+		// a reconnect waits for the network. Outside a browser there is no page, and none is registered.
+		if (OperatingSystem.IsBrowser())
+			services.AddSingleton<IPageLifecycle, PageLifecycle>();
 		// A character's session is one socket however many of this browser's tabs show it (a shared worker holds
 		// it), so a page opened in another tab does not log the character in again.
 		services.AddSingleton<ITerminalSocketFactory>(sp => OperatingSystem.IsBrowser()

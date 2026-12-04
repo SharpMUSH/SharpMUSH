@@ -12,6 +12,18 @@ namespace SharpMUSH.Client.Services;
 /// message buffering during disconnected periods so no output is lost when a
 /// user moves between cell towers or has a brief connectivity interruption.
 /// </summary>
+/// <remarks>
+/// <para>A browser never learns that a socket died while the page slept: a phone that went to another app, changed
+/// networks or locked its screen can come back to a socket that still reads open and carries nothing either way. So
+/// the client asks. A socket that has been quiet for <see cref="HeartbeatInterval"/> is sent a <c>ping</c>, which the
+/// socket server answers with a <c>pong</c>; one not answered within <see cref="PongTimeout"/> is dropped and the
+/// connection made again (resumed, or logged in again). The page coming back to the front
+/// (<see cref="IPageLifecycle.Returned"/>) asks at once, and a line typed on a socket that has been quiet too long
+/// waits for the answer, so it is never written into a dead socket and lost.</para>
+/// <para>Reconnecting waits for the network when the browser says there is none, and starts its next try at once when
+/// the page comes back, the network returns, or the player asks (<see cref="RetryNowAsync"/>). <see cref="Status"/> is
+/// what the page shows of all this.</para>
+/// </remarks>
 public class WebSocketClientService : IWebSocketClientService
 {
 
@@ -81,6 +93,70 @@ public class WebSocketClientService : IWebSocketClientService
 
 	/// <summary>Maximum delay between reconnection attempts.</summary>
 	private static readonly TimeSpan MaxReconnectDelay = TimeSpan.FromSeconds(30);
+
+	/// <summary>How long a reconnect waits, while the browser says there is no network, before trying anyway.</summary>
+	private static readonly TimeSpan OfflineRecheck = TimeSpan.FromSeconds(60);
+
+	/// <summary>
+	/// How long a socket may be quiet before it is asked whether it still works. The socket server's own keep-alive
+	/// sends every 15 s, but a browser never sees those, so this is what notices a socket that died silently.
+	/// </summary>
+	public TimeSpan HeartbeatInterval { get; init; } = TimeSpan.FromSeconds(25);
+
+	/// <summary>How long a <c>ping</c> sent in the background waits for any frame back before the socket is dropped.</summary>
+	public TimeSpan PongTimeout { get; init; } = TimeSpan.FromSeconds(10);
+
+	/// <summary>
+	/// How long a <c>ping</c> sent because the player is looking (the page came back, or they typed on a quiet socket)
+	/// waits before the socket is dropped and made again.
+	/// </summary>
+	public TimeSpan CheckTimeout { get; init; } = TimeSpan.FromSeconds(5);
+
+	/// <summary>
+	/// How long opening a socket of the tab's own may take before that try counts as failed. Safari on iOS can leave a
+	/// socket opened just after the page comes back stuck connecting; this ends that try and the next one starts.
+	/// </summary>
+	public TimeSpan ConnectTimeout { get; init; } = TimeSpan.FromSeconds(10);
+
+	/// <summary>
+	/// A check answered within this is not shown: a working socket answers in a moment, and a status line that
+	/// flickers on and off each time the page comes back says nothing.
+	/// </summary>
+	private static readonly TimeSpan CheckingShownAfter = TimeSpan.FromMilliseconds(750);
+
+	/// <summary>A socket heard from within this is not asked again when the page comes back.</summary>
+	private static readonly TimeSpan RecentlyHeard = TimeSpan.FromSeconds(5);
+
+	private readonly TimeProvider _time;
+	private readonly IPageLifecycle? _page;
+
+	// When the current socket last carried a frame to us (a timestamp of _time), and who waits for the next one.
+	private long _lastHeard;
+	private TaskCompletionSource? _nextHeard;
+
+	// The ping awaiting its answer, if any: every check started meanwhile waits on the same one.
+	private readonly Lock _probeGate = new();
+	private Task<bool>? _probe;
+	private int _pingCount;
+
+	// Wakes a reconnect waiting out its delay: the page came back, the network did, or the player asked.
+	private TaskCompletionSource _wake = new(TaskCreationOptions.RunContinuationsAsynchronously);
+	private volatile bool _reconnectRunning;
+
+	private ConnectionPhase _phase = ConnectionPhase.Disconnected;
+	private int _attempt;
+	private DateTimeOffset? _nextAttempt;
+
+	/// <inheritdoc/>
+	public event Action? StatusChanged;
+
+	/// <inheritdoc/>
+	public ConnectionStatus Status => _phase is ConnectionPhase.Reconnecting or ConnectionPhase.Offline
+		? ConnectionStatus.Retrying(_phase, _attempt, _nextAttempt, Queued)
+		: ConnectionStatus.Settled(_phase, Queued);
+
+	/// <summary>The lines typed that wait to be sent; control frames are not counted.</summary>
+	private int Queued => _sendBuffer.Count(outgoing => !outgoing.Control);
 
 	public event EventHandler<string>? MessageReceived;
 
@@ -190,12 +266,20 @@ public class WebSocketClientService : IWebSocketClientService
 	private readonly ITerminalSocketFactory _sockets;
 
 	public WebSocketClientService(ILogger<WebSocketClientService> logger, TerminalResumeStore resumeStore,
-		ScreenReaderMode? screenReader = null, ITerminalSocketFactory? sockets = null)
+		ScreenReaderMode? screenReader = null, ITerminalSocketFactory? sockets = null, IPageLifecycle? page = null,
+		TimeProvider? time = null)
 	{
 		_logger = logger;
 		_resumeStore = resumeStore;
 		_screenReader = screenReader;
 		_sockets = sockets ?? new OwnTerminalSocketFactory();
+		_time = time ?? TimeProvider.System;
+		_page = page;
+		if (page is not null)
+		{
+			page.Returned += OnPageReturned;
+			page.OnlineChanged += OnOnlineChanged;
+		}
 	}
 
 	/// <inheritdoc/>
@@ -224,17 +308,28 @@ public class WebSocketClientService : IWebSocketClientService
 		_serverTerminated = false;
 		// The caller logs this connection in itself, unless it resumes a session that already is.
 		_loginOwed = false;
+		_page?.Start();
+		SetPhase(ConnectionPhase.Connecting);
 
-		await AdoptIdentityAsync(identity);
-
-		// A resume the server never answered is tried again, as it was: only the server's own answer
-		// says whether the session is there. Giving up throws, so a caller never logs in over it.
-		for (var retry = 0; await ConnectInternalAsync(reconnect: false) == ResumeVerdict.Interrupted; retry++)
+		try
 		{
-			if (retry == ResumeRetryDelays.Length || _intentionalDisconnect)
-				throw new WebSocketException("The server did not answer the session resume.");
-			_logger.LogInformation("The resume was interrupted; trying it again in {Delay}s", ResumeRetryDelays[retry].TotalSeconds);
-			await Task.Delay(ResumeRetryDelays[retry]);
+			await AdoptIdentityAsync(identity);
+
+			// A resume the server never answered is tried again, as it was: only the server's own answer
+			// says whether the session is there. Giving up throws, so a caller never logs in over it.
+			for (var retry = 0; await ConnectInternalAsync(reconnect: false) == ResumeVerdict.Interrupted; retry++)
+			{
+				if (retry == ResumeRetryDelays.Length || _intentionalDisconnect)
+					throw new WebSocketException("The server did not answer the session resume.");
+				_logger.LogInformation("The resume was interrupted; trying it again in {Delay}s", ResumeRetryDelays[retry].TotalSeconds);
+				await Task.Delay(ResumeRetryDelays[retry]);
+			}
+		}
+		catch
+		{
+			// A reconnect the failed socket started carries on by itself; otherwise there is nothing to wait for.
+			if (!_reconnectRunning) SetPhase(ConnectionPhase.Disconnected);
+			throw;
 		}
 	}
 
@@ -297,7 +392,10 @@ public class WebSocketClientService : IWebSocketClientService
 			var terminalTypes = await TerminalTypesAsync();
 
 			_logger.LogInformation("Connecting to WebSocket server: {ServerUri}", LogSanitizer.Sanitize(_serverUri));
-			await _webSocket.ConnectAsync(new Uri(_serverUri), _cancellationTokenSource.Token);
+			// Bounded, so a try against a network that has gone (a phone between towers) fails and the next one starts.
+			using (var timeout = new CancellationTokenSource(ConnectTimeout, _time))
+			using (var opening = CancellationTokenSource.CreateLinkedTokenSource(_cancellationTokenSource.Token, timeout.Token))
+				await _webSocket.ConnectAsync(new Uri(_serverUri), opening.Token);
 
 			_logger.LogInformation("Connected to WebSocket server");
 
@@ -329,6 +427,7 @@ public class WebSocketClientService : IWebSocketClientService
 			await _webSocket.SendAsync(firstFrame, _cancellationTokenSource.Token);
 
 			_greeted = _webSocket;
+			Heard();
 
 			// Announced only now: a listener that reacts by sending (the terminal reports its NAWS on
 			// connect) must not put its frame ahead of the hello/resume, which the server requires
@@ -377,6 +476,8 @@ public class WebSocketClientService : IWebSocketClientService
 			{
 				_sendLock.Release();
 			}
+			SetPhase(ConnectionPhase.Connected);
+			_ = HeartbeatAsync(_webSocket, socketGone);
 			return answer;
 		}
 		catch (Exception ex)
@@ -414,10 +515,12 @@ public class WebSocketClientService : IWebSocketClientService
 		}
 
 		_greeted = socket;
+		Heard();
 		ConnectionStateChanged?.Invoke(this, socket.State);
 		if (same) Reattached?.Invoke(this, EventArgs.Empty);
 
 		var gone = new CancellationTokenSource();
+		var socketGone = gone.Token;
 		_ = ReceiveMessagesAsync(socket, null, gone, cancellationToken);
 
 		await _sendLock.WaitAsync(cancellationToken);
@@ -431,6 +534,8 @@ public class WebSocketClientService : IWebSocketClientService
 		{
 			_sendLock.Release();
 		}
+		SetPhase(ConnectionPhase.Connected);
+		_ = HeartbeatAsync(socket, socketGone);
 		return ResumeVerdict.Resumed;
 	}
 
@@ -440,6 +545,7 @@ public class WebSocketClientService : IWebSocketClientService
 	public async Task SendAsync(string message)
 	{
 		var readyBefore = _ready;
+		var check = false;
 		await _sendLock.WaitAsync();
 		try
 		{
@@ -451,9 +557,25 @@ public class WebSocketClientService : IWebSocketClientService
 
 			// One read of the socket: the one checked for readiness is the one written to, even if a reconnect
 			// replaces it meanwhile.
+			var outgoing = new Outgoing(message, Control: false);
 			if (_webSocket is { State: WebSocketState.Open } socket && ReferenceEquals(socket, _ready)
-				&& !Waits(new Outgoing(message, Control: false)) && (_negotiated || _sendBuffer.IsEmpty))
+				&& !Waits(outgoing) && (_negotiated || _sendBuffer.IsEmpty))
 			{
+				if (Holds())
+				{
+					// The socket may have died quietly: the line waits for it to answer, or for the next one.
+					Buffer(outgoing);
+					check = true;
+					return;
+				}
+				if (!_sendBuffer.IsEmpty)
+				{
+					// Behind what already waits, in order.
+					Buffer(outgoing);
+					await FlushSendBufferAsync();
+					RaiseStatus();
+					return;
+				}
 				try
 				{
 					await WriteAsync(socket, message);
@@ -469,12 +591,25 @@ public class WebSocketClientService : IWebSocketClientService
 				}
 			}
 
-			Buffer(new Outgoing(message, Control: false));
+			Buffer(outgoing);
 		}
 		finally
 		{
 			_sendLock.Release();
+			if (check) _ = CheckThenFlushAsync();
 		}
+	}
+
+	/// <summary>
+	/// Whether a frame for the ready socket waits rather than going out: the socket has been quiet too long to trust,
+	/// or a check of it is under way.
+	/// </summary>
+	private bool Holds()
+	{
+		if (!ReadsControl("ping")) return false;
+		lock (_probeGate)
+			if (_probe is { IsCompleted: false }) return true;
+		return Quiet >= HeartbeatInterval + PongTimeout;
 	}
 
 	/// <inheritdoc/>
@@ -485,7 +620,7 @@ public class WebSocketClientService : IWebSocketClientService
 		try
 		{
 			if (_webSocket is { State: WebSocketState.Open } socket && ReferenceEquals(socket, _ready)
-				&& !Waits(new Outgoing(frame, Control: true)) && (_negotiated || _sendBuffer.IsEmpty))
+				&& !Waits(new Outgoing(frame, Control: true)) && _sendBuffer.IsEmpty && !Holds())
 			{
 				if (!ReadsControl(ControlFrames.TypeOf(frame)!)) return;
 				try
@@ -514,6 +649,7 @@ public class WebSocketClientService : IWebSocketClientService
 			_sendBuffer.Enqueue(outgoing);
 		else
 			_logger.LogWarning("Send buffer full ({Max} messages), dropping message", MaxBufferedMessages);
+		if (!outgoing.Control) RaiseStatus();
 	}
 
 	/// <summary>
@@ -531,6 +667,7 @@ public class WebSocketClientService : IWebSocketClientService
 		{
 			_sendLock.Release();
 		}
+		RaiseStatus();
 	}
 
 	/// <summary>
@@ -564,6 +701,7 @@ public class WebSocketClientService : IWebSocketClientService
 	public async Task DisconnectAsync()
 	{
 		_intentionalDisconnect = true;
+		Wake();
 
 		if (_webSocket?.State == WebSocketState.Open)
 		{
@@ -585,6 +723,7 @@ public class WebSocketClientService : IWebSocketClientService
 		_webSocket = null;
 		_cancellationTokenSource = null;
 		ClearSendBuffer();
+		SetPhase(ConnectionPhase.Disconnected);
 	}
 
 	/// <inheritdoc/>
@@ -593,7 +732,10 @@ public class WebSocketClientService : IWebSocketClientService
 		var count = _sendBuffer.Count;
 		_sendBuffer.Clear();
 		if (count > 0)
+		{
 			_logger.LogDebug("Send buffer cleared ({Count} stale messages discarded)", count);
+			RaiseStatus();
+		}
 	}
 
 	/// <summary>
@@ -667,7 +809,12 @@ public class WebSocketClientService : IWebSocketClientService
 				_lastSeq = 0;
 				_verdict?.TrySetResult(ResumeVerdict.Fresh);
 				if (_slot is { } ended) await ended.ClearAsync();
+				SetPhase(ConnectionPhase.Disconnected);
 				Terminated?.Invoke(this, EventArgs.Empty);
+				return;
+
+			case PongFrame:
+				// Its arrival was what mattered (Heard); there is nothing to show.
 				return;
 
 			case ReattachedFrame:
@@ -752,6 +899,7 @@ public class WebSocketClientService : IWebSocketClientService
 					break;
 				}
 
+				if (ReferenceEquals(socket, _webSocket)) Heard();
 				await SurfaceMessageAsync(message);
 			}
 		}
@@ -780,6 +928,8 @@ public class WebSocketClientService : IWebSocketClientService
 		// engine-initiated logout (the server's {"type":"bye"}).
 		if (!unanswered && !reconnecting && !_intentionalDisconnect && !_serverTerminated && _serverUri is not null)
 		{
+			_reconnectRunning = true;
+			SetPhase(ConnectionPhase.Reconnecting);
 			_ = Task.Run(async () =>
 			{
 				try
@@ -800,6 +950,19 @@ public class WebSocketClientService : IWebSocketClientService
 
 	private async Task ReconnectAsync()
 	{
+		_reconnectRunning = true;
+		try
+		{
+			await ReconnectLoopAsync();
+		}
+		finally
+		{
+			_reconnectRunning = false;
+		}
+	}
+
+	private async Task ReconnectLoopAsync()
+	{
 		var delay = InitialReconnectDelay;
 		var attempt = 0;
 
@@ -809,7 +972,12 @@ public class WebSocketClientService : IWebSocketClientService
 			_logger.LogInformation("Attempting reconnection (attempt {Attempt}, delay {Delay}s)...",
 				attempt, delay.TotalSeconds);
 
-			await Task.Delay(delay);
+			// Woken early (the page came back, the network did, the player asked): this try starts now, and the waits
+			// start again from the shortest, as for a connection lost just now.
+			var woken = await WaitToRetryAsync(attempt, delay);
+			if (_intentionalDisconnect || _serverTerminated) break;
+			if (woken) delay = InitialReconnectDelay;
+			SetPhase(ConnectionPhase.Reconnecting, attempt, null);
 
 			try
 			{
@@ -829,11 +997,215 @@ public class WebSocketClientService : IWebSocketClientService
 				_logger.LogWarning(ex, "Reconnection attempt {Attempt} failed", attempt);
 			}
 
-			delay = TimeSpan.FromTicks(Math.Min(delay.Ticks * 2, MaxReconnectDelay.Ticks));
+			if (!woken) delay = TimeSpan.FromTicks(Math.Min(delay.Ticks * 2, MaxReconnectDelay.Ticks));
 		}
 
 		_logger.LogInformation("Reconnection stopped after {Attempts} attempt(s) due to intentional disconnect.", attempt);
 	}
+
+	/// <summary>
+	/// Waits out <paramref name="delay"/> before try <paramref name="attempt"/>, or, while the browser says there is no
+	/// network, until it says there is (rechecking now and then, as a browser can be wrong about it). True when woken
+	/// early (<see cref="Wake"/>).
+	/// </summary>
+	private async Task<bool> WaitToRetryAsync(int attempt, TimeSpan delay)
+	{
+		var wake = _wake.Task;
+		var offline = _page is { Online: false };
+		var wait = offline ? OfflineRecheck : delay;
+		SetPhase(offline ? ConnectionPhase.Offline : ConnectionPhase.Reconnecting, attempt,
+			offline ? null : _time.GetUtcNow() + wait);
+		using var timer = new CancellationTokenSource();
+		var elapsed = Task.Delay(wait, _time, timer.Token);
+		var first = await Task.WhenAny(wake, elapsed);
+		await timer.CancelAsync();
+		return first == wake;
+	}
+
+	/// <summary>Starts a waiting reconnect's next try now.</summary>
+	private void Wake() =>
+		Interlocked.Exchange(ref _wake, new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously)).TrySetResult();
+
+	/// <inheritdoc/>
+	public Task RetryNowAsync() => CheckNowAsync(force: true);
+
+	/// <summary>
+	/// Makes sure the connection works, now: a waiting reconnect tries at once, and a socket not heard from lately is
+	/// asked whether it still works (what waited to be sent goes once it answers).
+	/// </summary>
+	private async Task CheckNowAsync(bool force)
+	{
+		if (_intentionalDisconnect || _serverTerminated || _serverUri is null) return;
+		if (_reconnectRunning)
+		{
+			Wake();
+			return;
+		}
+		if (!force && Quiet < RecentlyHeard) return;
+		await CheckThenFlushAsync();
+	}
+
+	private void OnPageReturned() => _ = CheckNowAsync(force: false);
+
+	private void OnOnlineChanged()
+	{
+		if (_page is not { } page) return;
+		if (page.Online)
+		{
+			// The network came back: whatever socket there is may be from before it went.
+			_ = CheckNowAsync(force: true);
+			return;
+		}
+		// Shown at once; a waiting reconnect makes the try it was waiting for, and waits for the network after it.
+		if (_reconnectRunning) SetPhase(ConnectionPhase.Offline, _attempt, null);
+	}
+
+	/// <summary>Asks the socket whether it works, as the player is looking; once it answers, what waited goes out.</summary>
+	private async Task CheckThenFlushAsync()
+	{
+		if (await ProbeAsync(CheckTimeout, shown: true)) await FlushWaitingAsync();
+	}
+
+	/// <summary>The time since the current socket last carried a frame to us.</summary>
+	private TimeSpan Quiet => _time.GetElapsedTime(Interlocked.Read(ref _lastHeard));
+
+	/// <summary>The current socket carried a frame: it works, and whoever waited to hear that has.</summary>
+	private void Heard()
+	{
+		Interlocked.Exchange(ref _lastHeard, _time.GetTimestamp());
+		Interlocked.Exchange(ref _nextHeard, null)?.TrySetResult();
+	}
+
+	/// <summary>
+	/// While <paramref name="socket"/> is the connection's and the page is in front, asks it every
+	/// <see cref="HeartbeatInterval"/> it has been quiet whether it still works. A hidden page does not ask; coming back
+	/// asks at once (<see cref="OnPageReturned"/>).
+	/// </summary>
+	private async Task HeartbeatAsync(ITerminalSocket socket, CancellationToken socketGone)
+	{
+		try
+		{
+			while (!socketGone.IsCancellationRequested && ReferenceEquals(socket, _webSocket))
+			{
+				await Task.Delay(HeartbeatInterval, _time, socketGone);
+				// Not from a hidden page: its timers run late, so an answer would be judged late too. The page coming
+				// back asks at once instead.
+				if (_page is { Visible: false }) continue;
+				if (Quiet >= HeartbeatInterval && !await ProbeAsync(PongTimeout, shown: false)) return;
+			}
+		}
+		catch (OperationCanceledException)
+		{
+			// The socket went: the next one has its own heartbeat.
+		}
+	}
+
+	/// <summary>
+	/// Asks the ready socket whether it still works: a <c>ping</c>, answered by any frame within
+	/// <paramref name="timeout"/>. One not answered is dropped, which starts a reconnect. True when it answered, or when
+	/// there is nothing to ask (no ready socket, or a socket server that reads no <c>ping</c>).
+	/// </summary>
+	/// <param name="shown">The player is waiting on the answer: a slow one shows <see cref="ConnectionPhase.Checking"/>.</param>
+	private Task<bool> ProbeAsync(TimeSpan timeout, bool shown)
+	{
+		lock (_probeGate)
+		{
+			if (_probe is { IsCompleted: false } running) return running;
+			return _probe = RunProbeAsync(timeout, shown);
+		}
+	}
+
+	private async Task<bool> RunProbeAsync(TimeSpan timeout, bool shown)
+	{
+		if (_ready is not { State: WebSocketState.Open } socket || !ReferenceEquals(socket, _webSocket) || !ReadsControl("ping"))
+			return true;
+
+		var heard = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		Interlocked.Exchange(ref _nextHeard, heard);
+		var sentAt = _time.GetTimestamp();
+		var id = (Interlocked.Increment(ref _pingCount) & 0xFFFF).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+		// Behind a send in progress, but never for longer than the answer would be waited for: a send stuck on a
+		// dead socket is the very thing being asked about.
+		if (!await _sendLock.WaitAsync(timeout))
+		{
+			Lost(socket, "a send did not finish");
+			return false;
+		}
+		try
+		{
+			await WriteFrameAsync(socket, ControlFrames.Ping(id));
+		}
+		catch (Exception ex) when (ex is WebSocketException or OperationCanceledException or InvalidOperationException)
+		{
+			Lost(socket, "the ping could not be sent");
+			return false;
+		}
+		finally
+		{
+			_sendLock.Release();
+		}
+
+		if (shown && !await HeardWithinAsync(heard.Task, CheckingShownAfter))
+			SetPhase(ConnectionPhase.Checking);
+
+		var answered = await HeardWithinAsync(heard.Task, timeout - _time.GetElapsedTime(sentAt));
+		// A page frozen while it waited wakes with this timer and the answer both due: the answer may simply not have
+		// been read yet, so it gets a moment more.
+		if (!answered && _time.GetElapsedTime(sentAt) > timeout + timeout)
+			answered = await HeardWithinAsync(heard.Task, TimeSpan.FromSeconds(1));
+
+		if (!ReferenceEquals(socket, _webSocket)) return answered;
+		if (answered)
+		{
+			if (_phase == ConnectionPhase.Checking) SetPhase(ConnectionPhase.Connected);
+			return true;
+		}
+		Lost(socket, $"no answer to a ping within {timeout.TotalSeconds}s");
+		return false;
+	}
+
+	private async Task<bool> HeardWithinAsync(Task heard, TimeSpan within)
+	{
+		if (heard.IsCompleted) return true;
+		if (within <= TimeSpan.Zero) return false;
+		using var timer = new CancellationTokenSource();
+		var elapsed = Task.Delay(within, _time, timer.Token);
+		var first = await Task.WhenAny(heard, elapsed);
+		await timer.CancelAsync();
+		return first == heard;
+	}
+
+	/// <summary>
+	/// <paramref name="socket"/> stopped carrying frames: it is dropped (for every tab that shares it), and its receive
+	/// loop ending starts the reconnect.
+	/// </summary>
+	private void Lost(ITerminalSocket socket, string reason)
+	{
+		if (!ReferenceEquals(socket, _webSocket) || _intentionalDisconnect) return;
+		_logger.LogInformation("The connection stopped answering ({Reason}); connecting again", reason);
+		SetPhase(ConnectionPhase.Reconnecting);
+		try
+		{
+			_cancellationTokenSource?.Cancel();
+		}
+		catch (ObjectDisposedException)
+		{
+			// Disconnected meanwhile.
+		}
+		socket.Abort();
+	}
+
+	private void SetPhase(ConnectionPhase phase, int attempt = 0, DateTimeOffset? nextAttempt = null)
+	{
+		if (_phase == phase && _attempt == attempt && _nextAttempt == nextAttempt) return;
+		_phase = phase;
+		_attempt = attempt;
+		_nextAttempt = nextAttempt;
+		RaiseStatus();
+	}
+
+	private void RaiseStatus() => StatusChanged?.Invoke();
 
 	private async Task FlushSendBufferAsync()
 	{
@@ -901,6 +1273,11 @@ public class WebSocketClientService : IWebSocketClientService
 
 	public async ValueTask DisposeAsync()
 	{
+		if (_page is { } page)
+		{
+			page.Returned -= OnPageReturned;
+			page.OnlineChanged -= OnOnlineChanged;
+		}
 		await DisconnectAsync();
 		GC.SuppressFinalize(this);
 	}

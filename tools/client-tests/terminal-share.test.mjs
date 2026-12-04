@@ -191,6 +191,53 @@ test('a tab that stops pinging is let go', () => {
     assert.equal(a.last('holders').count, 1, 'b went silent');
 });
 
+test('a tab let go while its page was frozen hears its socket closed, and a send from it is answered closed', () => {
+    const { tab, sockets, time } = worker();
+    const a = tab();
+    a.say({ op: 'attach', id: 1, key: 'k', url: 'ws://game/ws' });
+    sockets[0].open();
+    a.say({ op: 'send', id: 1, text: '{"type":"hello"}' });
+    // The phone went to another app: the page stops pinging, and the worker lets go of its hold.
+    time.advance(30000);
+    assert.equal(a.last('closed')?.id, 1, 'told when it was let go, so the page reconnects when it wakes');
+    const before = a.heard.length;
+    a.say({ op: 'send', id: 1, text: '{"type":"line","text":"say hi"}' });
+    assert.deepEqual(plain(a.heard.slice(before)), [{ op: 'closed', id: 1 }], 'a line for a hold it no longer has is not lost in silence');
+});
+
+test('a tab that finds the socket dead drops it for every tab, and the next attach opens a new one', () => {
+    const { tab, sockets } = worker();
+    const a = tab();
+    const b = tab();
+    a.say({ op: 'attach', id: 1, key: 'k', url: 'ws://game/ws' });
+    sockets[0].open();
+    a.say({ op: 'send', id: 1, text: '{"type":"hello"}' });
+    b.say({ op: 'attach', id: 1, key: 'k', url: 'ws://game/ws' });
+
+    a.say({ op: 'drop', id: 1 });
+    assert.equal(a.last('closed').op, 'closed');
+    assert.equal(b.last('closed').op, 'closed');
+    assert.equal(sockets[0].closedWith, 4000);
+
+    a.say({ op: 'attach', id: 2, key: 'k', url: 'ws://game/ws' });
+    assert.equal(sockets.length, 2, 'not joined to the dead socket');
+});
+
+test('a pong is passed to the tabs but kept out of the backlog', () => {
+    const { tab, sockets } = worker();
+    const a = tab();
+    a.say({ op: 'attach', id: 1, key: 'k', url: 'ws://game/ws' });
+    sockets[0].open();
+    a.say({ op: 'send', id: 1, text: '{"type":"hello"}' });
+    sockets[0].receive(token('t1'));
+    sockets[0].receive('{"type":"pong","id":"1"}');
+    assert.equal(a.last('message').text, '{"type":"pong","id":"1"}');
+
+    const b = tab();
+    b.say({ op: 'attach', id: 1, key: 'k', url: 'ws://game/ws' });
+    assert.deepEqual(plain(b.last('opened').backlog), [token('t1')]);
+});
+
 test('the backlog keeps the latest thousand frames', () => {
     const { tab, sockets } = worker();
     const a = tab();

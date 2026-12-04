@@ -71,12 +71,12 @@
         <div class="sharp-terminal-connbar">
             <MudChip T="string"
                      Size="Size.Small"
-                     Color="@(_connected ? Color.Success : Color.Error)"
+                     Color="@(_connected ? Color.Success : _status.Recovering ? Color.Warning : Color.Error)"
                      Style="min-width:90px;justify-content:center;">
-                @(_connected ? Loc["Connected"] : Loc["Disconnected"])
+                @(_connected ? Loc["Connected"] : _status.Recovering ? Loc["ConnReconnectingChip"] : Loc["Disconnected"])
             </MudChip>
 
-            @if (!_connected)
+            @if (!_connected && !_status.Recovering)
             {
                 <div style="flex:1"></div>
                 @if (AccountAuth.IsLoggedIn)
@@ -104,6 +104,8 @@
     @if (Interactive)
     {
         <LiveAnnouncer @ref="_announcer" Label="@Loc["TermLatestLines"]" />
+        @* A lost connection is made again by itself; this says so, and what typed lines wait for it. *@
+        <ConnectionNotice Status="_status" OnRetry="Terminal.RetryNowAsync" />
         @* The prompt the game is waiting on (@input, prompt(), @prompt), kept above the input line instead of
            scrolling away with the output. Always on the page, hidden while there is none, so its command links
            (xch_cmd) are attached once like the output's. A screen reader hears it when its text changes, not
@@ -132,9 +134,9 @@
                       value="@_input"
                       @oninput="OnInput"
                       @onkeydown="OnInputKeyDown"
-                      disabled="@(!_connected)" aria-label="@Loc["TermInputLabel"]"
+                      disabled="@(!CanType)" aria-label="@Loc["TermInputLabel"]"
                       placeholder="@(ShowInputExamples ? Loc["TermInputPlaceholder"].Value : null)"></textarea>
-            <button type="button" class="term-send" data-keeps-input @onclick="SendFromButtonAsync" disabled="@(!_connected)" title="@Loc["Send"]" aria-label="@Loc["Send"]">
+            <button type="button" class="term-send" data-keeps-input @onclick="SendFromButtonAsync" disabled="@(!CanType)" title="@Loc["Send"]" aria-label="@Loc["Send"]">
                 <MudIcon Icon="@Icons.Material.Outlined.Send" Style="font-size:var(--text-base);" />
             </button>
             @if (ShowClearButton)
@@ -301,6 +303,11 @@
     private TerminalServiceHost? _draftKeeper;
     private bool _connected;
 
+    // Where the connection stands. While it is being made again, the input stays on: what is typed waits for it.
+    private ConnectionStatus _status = ConnectionStatus.Disconnected;
+
+    private bool CanType => _connected || _status.TakesInput;
+
     /// <summary>
     /// The connbar's identity label, derived live rather than cached: caching this per-terminal was
     /// the root cause of two earlier stale-identity bugs — the connbar showing "not logged in" after
@@ -356,6 +363,7 @@
             ? TerminalEndpoint.Resolve(Navigation.BaseUri)
             : DefaultServerUri;
         _connected = Terminal.IsConnected;
+        _status = Terminal.Status ?? ConnectionStatus.Disconnected;
 
         _transcript = new TerminalTranscript(Terminal.Lines);
         _promptHtml = Terminal.Prompt?.Line.Html;
@@ -366,6 +374,7 @@
         Terminal.LineReceived += OnLineReceived;
         Terminal.PromptChanged += OnPromptChanged;
         Terminal.ConnectionStateChanged += OnConnectionChanged;
+        Terminal.StatusChanged += OnStatusChanged;
         ScreenReader.Changed += OnScreenReaderChanged;
         AccountAuth.ActiveCharacterChanged += OnActiveCharacterChanged;
         if (Terminal is ITerminalFacade facade) facade.Recreated += OnRecreated;
@@ -394,7 +403,8 @@
         // proportion: this component mounts from MainLayout, so one refused socket replaces every page
         // in the app with Blazor's "unhandled error" bar. Report it the way the manual Connect button
         // already does and leave the terminal disconnected but usable.
-        if (!_connected && ConnectsOnOpen)
+        // A connection being made again (Status.TakesInput) comes back by itself; a second one would race it.
+        if (!_connected && !_status.TakesInput && ConnectsOnOpen)
         {
             try
             {
@@ -536,7 +546,7 @@
     /// </summary>
     public async Task RunShortcutAsync(string command)
     {
-        if (!Interactive || !_connected) return;
+        if (!Interactive || !CanType) return;
         var identity = Terminal.Identity;
         foreach (var line in TerminalInput.Lines(command))
         {
@@ -554,7 +564,7 @@
     [JSInvokable]
     public async Task RunCommandLinkAsync(string command)
     {
-        if (string.IsNullOrWhiteSpace(command) || !_connected) return;
+        if (string.IsNullOrWhiteSpace(command) || !CanType) return;
         await Terminal.SendAsync(command);
         await JumpToLatestAsync();
     }
@@ -646,7 +656,7 @@
 
     private async Task SendAsync()
     {
-        if (string.IsNullOrWhiteSpace(_input) || !_connected) return;
+        if (string.IsNullOrWhiteSpace(_input) || !CanType) return;
 
         // Track player name when a manual 'connect <name> ...' is typed
         // Several lines are several commands, in order, as a MUD client sends a paste; the history keeps them together.
@@ -832,6 +842,12 @@
         return line.Text.Trim();
     }
 
+    private void OnStatusChanged()
+    {
+        _status = Terminal.Status ?? ConnectionStatus.Disconnected;
+        InvokeAsync(StateHasChanged);
+    }
+
     private void OnConnectionChanged(bool connected)
     {
         _connected = connected;
@@ -976,6 +992,7 @@
         Terminal.LineReceived -= OnLineReceived;
         Terminal.PromptChanged -= OnPromptChanged;
         Terminal.ConnectionStateChanged -= OnConnectionChanged;
+        Terminal.StatusChanged -= OnStatusChanged;
         ScreenReader.Changed -= OnScreenReaderChanged;
         Log.Changed -= OnLogChanged;
         AccountAuth.ActiveCharacterChanged -= OnActiveCharacterChanged;

@@ -14,7 +14,7 @@ public static class WebSocketControlFrame
 	/// The control frames this socket server acts on, as the <c>type</c> each carries. The resume token frame
 	/// lists them, so a portal sends only these.
 	/// </summary>
-	public static readonly IReadOnlyList<string> Reads = ["line", "naws", "ttype", "environ", "oob"];
+	public static readonly IReadOnlyList<string> Reads = ["line", "naws", "ttype", "environ", "oob", "ping"];
 
 	private static int Clamp(int v) => v < 1 ? 1 : v > 1000 ? 1000 : v;
 
@@ -107,6 +107,45 @@ public static class WebSocketControlFrame
 				return false;
 
 			text = textEl.GetString() ?? string.Empty;
+			return true;
+		}
+		catch (JsonException)
+		{
+			return false;
+		}
+	}
+
+	/// <summary>The longest id a <c>ping</c> frame may carry.</summary>
+	public const int MaxPingIdLength = 32;
+
+	/// <summary>
+	/// A browser asking whether its socket still works, <c>{"type":"ping","id":"7"}</c>: answered at once with a
+	/// <c>pong</c> carrying the same id, and never passed to the game. A browser cannot see the WebSocket's own pings, so
+	/// this is how it finds a socket that died while the page slept (a phone that changed networks, a proxy that
+	/// dropped it). The id is one to <see cref="MaxPingIdLength"/> letters, digits, <c>-</c> or <c>_</c>.
+	/// </summary>
+	public static bool TryParsePing(string message, out string id)
+	{
+		id = string.Empty;
+		var trimmed = message.AsSpan().TrimStart();
+		if (trimmed.Length == 0 || trimmed[0] != '{')
+			return false;
+
+		try
+		{
+			using var doc = JsonDocument.Parse(message);
+			var root = doc.RootElement;
+			if (root.ValueKind != JsonValueKind.Object
+				|| !root.TryGetProperty("type", out var typeEl)
+				|| typeEl.ValueKind != JsonValueKind.String
+				|| typeEl.GetString() != "ping"
+				|| !root.TryGetProperty("id", out var idEl)
+				|| idEl.ValueKind != JsonValueKind.String
+				|| idEl.GetString() is not { Length: > 0 and <= MaxPingIdLength } value
+				|| !value.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_'))
+				return false;
+
+			id = value;
 			return true;
 		}
 		catch (JsonException)

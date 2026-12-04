@@ -80,6 +80,8 @@ public static class ResumeFrameParser
 			{
 				"bye" => new ByeFrame(),
 				"reattached" => new ReattachedFrame(),
+				"pong" when root.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String
+					=> new PongFrame(id.GetString()!),
 				"resumeToken" when root.TryGetProperty("token", out var token) && token.ValueKind == JsonValueKind.String
 					=> new ResumeTokenFrame(token.GetString()!, Reads(root)),
 				"seq" when root.TryGetProperty("seq", out var seq) && seq.ValueKind == JsonValueKind.Number
@@ -122,7 +124,7 @@ public static class ResumeFrameParser
 }
 
 /// <summary>A frame from the server, as <see cref="ResumeFrameParser.Read"/> found it.</summary>
-public union ServerFrame(ByeFrame, ReattachedFrame, ResumeTokenFrame, SequencedFrame, OtherFrame);
+public union ServerFrame(ByeFrame, ReattachedFrame, ResumeTokenFrame, SequencedFrame, PongFrame, OtherFrame);
 
 /// <summary><c>{"type":"bye"}</c>: the server ended the session; do not reconnect.</summary>
 public readonly record struct ByeFrame;
@@ -138,6 +140,9 @@ public readonly record struct ResumeTokenFrame(string Token, IReadOnlySet<string
 
 /// <summary><c>{"type":"seq","seq":n,"data":...}</c>: a frame of output and its place in the session.</summary>
 public readonly record struct SequencedFrame(long Seq, string Data);
+
+/// <summary><c>{"type":"pong","id":"..."}</c>: the answer to a <c>ping</c> this socket sent. Never shown.</summary>
+public readonly record struct PongFrame(string Id);
 
 /// <summary>Anything else: a frame that is not one of the above, shown as it is.</summary>
 public readonly record struct OtherFrame;

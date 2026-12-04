@@ -82,6 +82,13 @@ public static partial class SeqEnvelope
 	public static byte[] Bye()
 		=> JsonSerializer.SerializeToUtf8Bytes(new ByeFrame("bye"), FrameJson.Default.ByeFrame);
 
+	/// <summary>
+	/// Serializes the <c>{"type":"pong","id":"..."}</c> answer to a browser's <c>ping</c>. It goes straight to the socket
+	/// that asked, unsequenced and never replayed: it says only that this socket still carries frames both ways.
+	/// </summary>
+	public static byte[] Pong(string id)
+		=> JsonSerializer.SerializeToUtf8Bytes(new PongFrame("pong", id), FrameJson.Default.PongFrame);
+
 	/// <summary>Reads the sequence of an output envelope, throwing if the frame is not one.</summary>
 	public static long ReadSeq(byte[] frame)
 	{
@@ -211,6 +218,8 @@ public static partial class SeqEnvelope
 
 	private sealed record ByeFrame(string Type);
 
+	private sealed record PongFrame(string Type, string Id);
+
 	[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, PropertyNameCaseInsensitive = true)]
 	[JsonSerializable(typeof(HelloFrame))]
 	[JsonSerializable(typeof(SeqFrame))]
@@ -218,5 +227,6 @@ public static partial class SeqEnvelope
 	[JsonSerializable(typeof(ResumeTokenFrame))]
 	[JsonSerializable(typeof(ReattachedFrame))]
 	[JsonSerializable(typeof(ByeFrame))]
+	[JsonSerializable(typeof(PongFrame))]
 	private sealed partial class FrameJson : JsonSerializerContext;
 }

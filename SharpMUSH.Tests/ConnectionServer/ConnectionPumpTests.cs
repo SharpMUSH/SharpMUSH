@@ -180,6 +180,21 @@ public class ConnectionPumpTests
 	}
 
 	[Test]
+	public async Task A_ping_is_answered_on_the_socket_and_never_reaches_the_game()
+	{
+		var bus = Substitute.For<IMessageBus>();
+		var pump = MakePump(bus, Substitute.For<IConnectionServerService>(), Substitute.For<IDescriptorGeneratorService>());
+		var transport = new FakeTransport("{\"type\":\"hello\"}", "{\"type\":\"ping\",\"id\":\"7\"}");
+		await pump.RunAsync(transport, 42, CancellationToken.None);
+
+		var sent = transport.Sent.Select(Encoding.UTF8.GetString).ToArray();
+		await Assert.That(sent).Contains("{\"type\":\"pong\",\"id\":\"7\"}")
+			.Because("a browser cannot see the WebSocket's own pings, so it asks, and hears back on the same socket");
+		await bus.DidNotReceive().Publish(Arg.Any<WebSocketInputMessage>(), Arg.Any<CancellationToken>());
+		await bus.DidNotReceive().Publish(Arg.Any<GMCPSignalMessage>(), Arg.Any<CancellationToken>());
+	}
+
+	[Test]
 	public async Task Environment_control_updates_metadata_without_admitting_a_command()
 	{
 		var bus = Substitute.For<IMessageBus>();

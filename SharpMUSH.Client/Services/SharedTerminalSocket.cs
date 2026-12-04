@@ -140,6 +140,10 @@ public sealed class SharedTerminalSocket(IJSRuntime js, string key) : ITerminalS
 		await LetGoAsync();
 	}
 
+	/// <summary>
+	/// The socket stopped answering: dropped at once for every tab that holds it, so none of them goes on talking to
+	/// it and the next to connect opens a new one rather than joining the dead one.
+	/// </summary>
 	public void Abort()
 	{
 		if (_own is { } own)
@@ -147,18 +151,19 @@ public sealed class SharedTerminalSocket(IJSRuntime js, string key) : ITerminalS
 			own.Abort();
 			return;
 		}
-		_ = LetGoAsync();
+		_ = LetGoAsync(drop: true);
 	}
 
 	/// <summary>Lets go of this tab's hold at once; the worker closes the socket when no tab holds it any more.</summary>
-	private async Task LetGoAsync()
+	private async Task LetGoAsync(bool drop = false)
 	{
 		if (_state is WebSocketState.Closed or WebSocketState.None) return;
 		var id = _id;
 		Closed();
 		try
 		{
-			await js.InvokeVoidAsync("SharpMUSH.SharedTerminal.detach", id, false);
+			if (drop) await js.InvokeVoidAsync("SharpMUSH.SharedTerminal.drop", id);
+			else await js.InvokeVoidAsync("SharpMUSH.SharedTerminal.detach", id, false);
 		}
 		catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException)
 		{

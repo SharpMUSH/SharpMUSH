@@ -12,7 +12,7 @@
 
     // Raised when the messages between the page and the worker change, so a page never talks to a worker of
     // another version still running for older tabs.
-    var VERSION = 1;
+    var VERSION = 2;
     var PING_MS = 5000;
     var ATTACH_TIMEOUT_MS = 30000;
 
@@ -128,6 +128,13 @@
 
         send: function (id, text) {
             if (port !== null && attachments[id]) port.postMessage({ op: "send", id: id, text: text });
+        },
+
+        // The socket stopped answering: the worker closes it for every tab, and each connects again.
+        drop: function (id) {
+            if (port === null) return;
+            delete attachments[id];
+            port.postMessage({ op: "drop", id: id });
         },
 
         // Lets go of this tab's hold; with linger the worker keeps the socket a little while for a page coming back.

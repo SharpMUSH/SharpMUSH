@@ -271,4 +271,14 @@ public class ResumeFrameParserTests
 		await Assert.That(ResumeFrameParser.IsBye("{\"type\":\"markup\",\"data\":\"x\"}")).IsFalse();
 		await Assert.That(ResumeFrameParser.IsBye("say goodbye")).IsFalse();
 	}
+
+	[Test]
+	public async Task A_pong_is_read_as_one_and_a_ping_is_written_for_the_socket_server()
+	{
+		await Assert.That(ResumeFrameParser.Read("{\"type\":\"pong\",\"id\":\"3\"}") is PongFrame { Id: "3" }).IsTrue();
+		await Assert.That(ControlFrames.Ping("3")).IsEqualTo("{\"type\":\"ping\",\"id\":\"3\"}");
+		await Assert.That(ControlFrames.TypeOf(ControlFrames.Ping("3"))).IsEqualTo("ping");
+		await Assert.That(WebSocketControlFrame.TryParsePing(ControlFrames.Ping("3"), out var id) && id == "3").IsTrue();
+		await Assert.That(ResumeFrameParser.Read(Encoding.UTF8.GetString(SeqEnvelope.Pong("3"))) is PongFrame { Id: "3" }).IsTrue();
+	}
 }

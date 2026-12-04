@@ -109,7 +109,7 @@ else
                                Play.razor.css shows it only while the aside is not on screen: below the narrow tier, or in focus mode. *@
                             <PlayControl Class="play-room-btn" Label="@Loc["NavPlayTabRoom"]" Icon="@Icons.Material.Outlined.Group" PopsUp="true"
                                          OnClick="() => OpenMobileSheetAsync(PlaySheet.Room)" />
-                            @if (PlayTerminal.IsConnected)
+                            @if (SessionLive)
                             {
                                 <span class="play-head-more">@ConnectionControl</span>
                             }
@@ -129,7 +129,7 @@ else
                                         {
                                             <div class="play-story-unavailable" role="status">@Loc["RolSceneLiveUnavailable"]</div>
                                         }
-                                        else if (!PlayTerminal.IsConnected)
+                                        else if (!SessionLive)
                                         {
                                             <div class="play-story-unavailable" role="status">@Loc["RolNotConnected"]</div>
                                         }
@@ -138,6 +138,7 @@ else
                                             @* Posting still works (it goes over the terminal), so the composer stays on. *@
                                             <div class="play-story-unavailable" role="status">@Loc["RolSceneLiveFeedDown"]</div>
                                         }
+                                        <ConnectionNotice Status="PlayTerminal.Status" OnRetry="PlayTerminal.RetryNowAsync" />
                                         <div class="play-story-scroll">
                                             <SceneStory SceneId="@scene.Id" Occupants="@Room.Occupants" ViewerName="@PlayTerminal.ConnectedPlayerName" Context="StoryContext.Playing"
                                                         OnCharacter="OpenSheetByName" LiveUnavailableChanged="unavailable => OnLiveUnavailable(scene.Id, unavailable)"
@@ -257,7 +258,7 @@ else
     /// <summary>The connection row's buttons, in the card header: Disconnect, Connect, or Login for a visitor.</summary>
     private RenderFragment ConnectionControl => __builder =>
     {
-        if (PlayTerminal.IsConnected)
+        if (SessionLive)
         {
             <PlayControl Label="@Loc["Disconnect"]" Icon="@Icons.Material.Outlined.PowerSettingsNew" OnClick="DisconnectAsync" />
         }
@@ -331,7 +332,7 @@ else
             {
                 @LeaveSceneControl
             }
-            @if (PlayTerminal.IsConnected)
+            @if (SessionLive)
             {
                 @ConnectionControl
             }
@@ -353,7 +354,7 @@ else
         }
         else
         {
-            <PlayComposer @ref="_composer" Connected="@(PlayTerminal.IsConnected && !StoryLiveUnavailable)" OnSend="SendAsync"
+            <PlayComposer @ref="_composer" Connected="@(SessionLive && !StoryLiveUnavailable)" OnSend="SendAsync"
                           DraftKey="@DraftKey" SendControl="PlayTerminal.SendControlAsync" ReservesTypingLine="_seesTyping"
                           TypingText="@TypingLine(SceneHere is { } typingScene ? Session.Typing.InScene(typingScene.Id) : Session.Typing.Local)" />
         }

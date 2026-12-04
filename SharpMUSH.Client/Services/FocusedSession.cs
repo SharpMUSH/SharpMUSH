@@ -30,6 +30,7 @@ public sealed class FocusedPlayTerminal : IPlayTerminalService, ITerminalFacade
 	public event Action<TerminalLine>? LineReceived;
 	public event Action<bool>? ConnectionStateChanged;
 	public event Action? PromptChanged;
+	public event Action? StatusChanged;
 	public event Action? Recreated;
 
 	private void OnFocusChanged()
@@ -42,6 +43,7 @@ public sealed class FocusedPlayTerminal : IPlayTerminalService, ITerminalFacade
 		Attach(next);
 		_oob.Follow(next.OobChannels);
 		ConnectionStateChanged?.Invoke(next.IsConnected);
+		StatusChanged?.Invoke();
 		PromptChanged?.Invoke();
 		Recreated?.Invoke();
 	}
@@ -51,6 +53,7 @@ public sealed class FocusedPlayTerminal : IPlayTerminalService, ITerminalFacade
 		target.LineReceived += OnLine;
 		target.ConnectionStateChanged += OnConnectionState;
 		target.PromptChanged += OnPromptChanged;
+		target.StatusChanged += OnStatusChanged;
 		if (target is ITerminalFacade facade) facade.Recreated += OnRecreated;
 	}
 
@@ -59,15 +62,19 @@ public sealed class FocusedPlayTerminal : IPlayTerminalService, ITerminalFacade
 		target.LineReceived -= OnLine;
 		target.ConnectionStateChanged -= OnConnectionState;
 		target.PromptChanged -= OnPromptChanged;
+		target.StatusChanged -= OnStatusChanged;
 		if (target is ITerminalFacade facade) facade.Recreated -= OnRecreated;
 	}
 
 	private void OnLine(TerminalLine line) => LineReceived?.Invoke(line);
 	private void OnConnectionState(bool connected) => ConnectionStateChanged?.Invoke(connected);
 	private void OnPromptChanged() => PromptChanged?.Invoke();
+	private void OnStatusChanged() => StatusChanged?.Invoke();
 	private void OnRecreated() => Recreated?.Invoke();
 
 	public bool IsConnected => _target.IsConnected;
+	public ConnectionStatus Status => _target.Status;
+	public Task RetryNowAsync() => _target.RetryNowAsync();
 
 	public string? ConnectedPlayerName
 	{

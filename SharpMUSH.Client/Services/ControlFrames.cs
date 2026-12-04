@@ -19,6 +19,14 @@ public static class ControlFrames
 
 	private sealed record LineFrame(string Type, string Text);
 
+	private sealed record PingFrame(string Type, string Id);
+
+	/// <summary>
+	/// Asks the socket server whether this socket still carries frames both ways, <c>{"type":"ping","id":"..."}</c>. It
+	/// answers with a <c>pong</c> at once. Sent only to a socket server that lists <c>ping</c> among what it reads.
+	/// </summary>
+	public static string Ping(string id) => JsonSerializer.Serialize(new PingFrame("ping", id), Json);
+
 	/// <summary>
 	/// The control frames every released socket server acts on. A socket server that lists what it reads in its
 	/// resume token frame is asked for anything else; one that lists nothing gets only these.

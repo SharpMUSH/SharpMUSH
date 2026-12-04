@@ -15466,4 +15466,36 @@
     <value>Reorder column</value>
     <comment>MudBlazor component text, served through PortalMudLocalizationInterceptor</comment>
   </data>
+  <data name="ConnChecking" xml:space="preserve">
+    <value>Checking the connection…</value>
+    <comment>Shown while the play client asks the server whether a quiet connection still works (after the page comes back from the background).</comment>
+  </data>
+  <data name="ConnReconnecting" xml:space="preserve">
+    <value>Connection lost. Reconnecting…</value>
+    <comment>Shown while the client opens the connection again.</comment>
+  </data>
+  <data name="ConnRetryIn" xml:space="preserve">
+    <value>Connection lost. Trying again in {0} s.</value>
+    <comment>Shown between reconnect tries; {0} is the seconds left.</comment>
+  </data>
+  <data name="ConnOffline" xml:space="preserve">
+    <value>No network. Reconnecting as soon as it is back.</value>
+    <comment>Shown while reconnecting and the browser reports no network.</comment>
+  </data>
+  <data name="ConnReconnected" xml:space="preserve">
+    <value>Reconnected.</value>
+    <comment>Shown for a moment after the connection came back.</comment>
+  </data>
+  <data name="ConnQueued" xml:space="preserve">
+    <value>{count, plural, one {# line waits} other {# lines wait}} to be sent.</value>
+    <comment>Lines typed while reconnecting, sent once the connection is back.</comment>
+  </data>
+  <data name="ConnRetryNow" xml:space="preserve">
+    <value>Try now</value>
+    <comment>Button: start the next reconnect try at once.</comment>
+  </data>
+  <data name="ConnReconnectingChip" xml:space="preserve">
+    <value>Reconnecting</value>
+    <comment>The terminal's connection chip while reconnecting.</comment>
+  </data>
 </root>

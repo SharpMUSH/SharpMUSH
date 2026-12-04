@@ -6,7 +6,9 @@
 // reads anything ahead of it as a command at the login screen): it gets the session's latest resume token
 // frame and the frames since the socket opened (at most BACKLOG of them), then every frame as it comes. Every tab's
 // lines go out on the socket. When the last tab lets go the socket closes, after LINGER_MS when a page was only
-// going away (a reload comes back to it). A tab that stops pinging is taken to have gone.
+// going away (a reload comes back to it). A tab that stops pinging is taken to have gone: it is told its hold was let
+// go, so a page that was only frozen (a phone in another app) reconnects when it wakes rather than talking to nothing.
+// A tab that finds the socket dead (its ping went unanswered) drops it for every tab, which all connect again.
 "use strict";
 
 var BACKLOG = 1000;
@@ -50,7 +52,7 @@ function remember(session, text) {
             session.tokenFrame = text;
             return;
         }
-        if (frame.type === "reattached" || frame.type === "bye") return;
+        if (frame.type === "reattached" || frame.type === "bye" || frame.type === "pong") return;
     }
     session.backlog.push(text);
     if (session.backlog.length > BACKLOG) session.backlog.splice(0, session.backlog.length - BACKLOG);
@@ -157,6 +159,16 @@ function letGo(session, index, linger) {
     else close();
 }
 
+// The socket stopped answering: every tab holding it hears it closed and connects again, to a socket of its own making.
+function drop(session) {
+    if (sessions[session.key] === session) delete sessions[session.key];
+    if (session.linger !== null) clearTimeout(session.linger);
+    var holders = session.holders;
+    session.holders = [];
+    for (var i = 0; i < holders.length; i++) post(holders[i], holders[i].answered ? { op: "closed" } : { op: "failed" });
+    try { session.ws.close(4000, "Stopped answering"); } catch (e) { /* already closing */ }
+}
+
 function handle(port, message) {
     ports.set(port, Date.now());
     if (!message) return;
@@ -172,9 +184,19 @@ function handle(port, message) {
         }
         case "send": {
             var held = find(port, message.id);
-            if (!held || held.session.ws.readyState !== 1) return;
+            // A hold this worker let go of (the page slept past STALE_MS) or a socket already gone: the tab learns it
+            // is closed, so it connects again rather than typing into nothing.
+            if (!held || held.session.ws.readyState !== 1) {
+                post({ port: port, id: message.id }, { op: "closed" });
+                return;
+            }
             held.session.ws.send(message.text);
             if (!held.session.greeted && held.session.holders[held.index] === held.session.opener) greet(held.session);
+            return;
+        }
+        case "drop": {
+            var dead = find(port, message.id);
+            if (dead) drop(dead.session);
             return;
         }
         case "detach": {
@@ -195,7 +217,10 @@ function sweep() {
             if (!Object.prototype.hasOwnProperty.call(sessions, key)) continue;
             var session = sessions[key];
             for (var i = session.holders.length - 1; i >= 0; i--) {
-                if (session.holders[i].port === port) letGo(session, i, true);
+                if (session.holders[i].port !== port) continue;
+                // Queued on the port: a frozen page reads it when it wakes.
+                post(session.holders[i], { op: "closed" });
+                letGo(session, i, true);
             }
         }
     });
