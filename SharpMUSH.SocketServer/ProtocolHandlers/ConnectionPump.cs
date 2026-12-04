@@ -465,7 +465,16 @@ public sealed class ConnectionPump(
 		try
 		{
 			if (!readsRecall || !await RecallAllowedAsync(session, seal, transport, ct)) return false;
-			var opening = await replayStore.OpenRecallAsync(session, lastSeq, ct);
+			RecallOpening opening;
+			try
+			{
+				opening = await replayStore.OpenRecallAsync(session, lastSeq, ct);
+			}
+			catch (Exception ex) when (!ct.IsCancellationRequested)
+			{
+				logger.LogWarning(ex, "Could not read the kept output of ended session {Session}; starting a fresh session", session);
+				return false;
+			}
 			await using var frames = opening.Frames;
 			await SendTransportAsync(transport, SeqEnvelope.RecallStart(seal.EndedAt, opening.Complete), ct);
 			var sent = 0;

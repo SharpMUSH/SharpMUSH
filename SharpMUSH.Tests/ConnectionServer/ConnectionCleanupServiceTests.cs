@@ -88,6 +88,7 @@ public class ConnectionCleanupServiceTests
 
 		await cleanup.StartAsync(default).WaitAsync(TimeSpan.FromSeconds(3));
 
+		await tokens.Received(1).SealAsync(session, Arg.Any<SealedSession>(), Arg.Any<CancellationToken>());
 		await store.Received(1).RemoveConnectionAsync(4, Arg.Any<CancellationToken>());
 		await bus.Received(1).Publish(Arg.Is<ConnectionClosedMessage>(m => m.Handle == 4), Arg.Any<CancellationToken>());
 	}

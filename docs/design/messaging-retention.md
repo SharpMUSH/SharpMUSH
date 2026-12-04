@@ -151,6 +151,9 @@ ended purges only when the ending keeps nothing.
 frame was evicted it sends what is left and says so, and past `Replay:MaxFrames` it sends the newest.
 The stream keeps at most `Replay:MaxFrames` + 1 frames per session (`MaxMsgsPerSubject`), so a sealed
 session nobody comes back for holds no more than its share until `Replay:RetentionHours` ends it.
+A recall also needs the tab's resume token, which lives one retention period from when it was minted
+and is renewed every half period while the tab is connected: a tab can come back for at least half
+of `Replay:RetentionHours` after it dropped, and at most all of it.
 
 ## Observability
 

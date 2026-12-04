@@ -219,6 +219,35 @@ public class SessionRecallTests
 		await Assert.That(transport.Sent.Exists(frame => frame.Contains("missed: said as it ended"))).IsTrue();
 	}
 
+	[Test]
+	public async Task Kept_output_that_cannot_be_read_starts_a_fresh_session()
+	{
+		var rig = await HeldSessionAsync(Held("session"), store: inner => new UnreadableRecallStore(inner));
+		await rig.Connections.Get(9)!.OutputFunction(Encoding.UTF8.GetBytes("missed"));
+		var token = await rig.Tokens.MintAsync(9, "session");
+		await ExpireAsync(rig, "session", expectSeal: true);
+
+		var transport = new RecordingTransport(ResumeFrame(token, lastSeq: 0));
+		await rig.Pump.RunAsync(transport, rig.Descriptors.GetNextWebSocketDescriptor(), default);
+
+		await Assert.That(transport.Sent.Any(frame => frame.Contains("recallStart"))).IsFalse();
+		await Assert.That(transport.Sent.Any(frame => frame.Contains("resumeToken"))).IsTrue();
+	}
+
+	private sealed class UnreadableRecallStore(TerminalReplayStore inner) : ITerminalReplayStore
+	{
+		public ValueTask<(long Seq, byte[] Wrapped)> AppendAsync(string session, byte[] rawUtf8, CancellationToken ct = default)
+			=> inner.AppendAsync(session, rawUtf8, ct);
+
+		public ValueTask<ReplayOpening> OpenAsync(string session, long lastSeq, CancellationToken ct = default)
+			=> inner.OpenAsync(session, lastSeq, ct);
+
+		public ValueTask<RecallOpening> OpenRecallAsync(string session, long lastSeq, CancellationToken ct = default)
+			=> throw new IOException("stream unavailable");
+
+		public ValueTask DropAsync(string session, CancellationToken ct = default) => inner.DropAsync(session, ct);
+	}
+
 	/// <summary>An in-memory store whose next append waits until the test lets it finish.</summary>
 	private sealed class HeldAppendStore(TerminalReplayStore inner) : ITerminalReplayStore
 	{
