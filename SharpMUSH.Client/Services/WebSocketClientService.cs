@@ -789,13 +789,15 @@ public class WebSocketClientService : IWebSocketClientService
 			_logger.LogInformation("The socket closed before the reconnect could log in; the next one will");
 			return null;
 		}
-		catch (WebSocketException) when (socket.State != WebSocketState.Open)
+		catch (WebSocketException)
 		{
-			_logger.LogInformation("The socket closed while the reconnect was logging in; the next one will");
+			// The login did not go out (the socket closed, or would not take the frame): not a refusal, so the next
+			// socket logs in, with the commands kept.
+			_logger.LogInformation("The login could not be sent on the reconnected socket; the next one will");
 			return null;
 		}
 		// Any other cancellation is not a failed login either: it ends this attempt, and the reconnect loop takes it.
-		catch (Exception ex) when (ex is WebSocketException or HttpRequestException or InvalidOperationException)
+		catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException)
 		{
 			_logger.LogWarning(ex, "Logging in again after a reconnect failed");
 			return false;
@@ -958,7 +960,9 @@ public class WebSocketClientService : IWebSocketClientService
 
 		// Attempt automatic reconnection if the disconnect was neither client-intentional nor an
 		// engine-initiated logout (the server's {"type":"bye"}).
-		if (!unanswered && !reconnecting && !_intentionalDisconnect && !_serverTerminated && _serverUri is not null)
+		// Nor while a reconnect is already running: it makes the next try itself.
+		if (!unanswered && !reconnecting && !_reconnectRunning && !_intentionalDisconnect && !_serverTerminated
+			&& _serverUri is not null)
 			StartReconnect();
 	}
 
