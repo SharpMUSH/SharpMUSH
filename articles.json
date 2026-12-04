@@ -9444,6 +9444,12 @@
         "aliases": []
       },
       {
+        "id": "packages",
+        "lookup": "@secret packages",
+        "heading": "Package remote tokens",
+        "aliases": []
+      },
+      {
         "id": "examples",
         "lookup": "@secret examples",
         "heading": "Examples",
