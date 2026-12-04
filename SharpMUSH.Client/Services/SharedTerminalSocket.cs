@@ -7,11 +7,11 @@ namespace SharpMUSH.Client.Services;
 /// <summary>
 /// Builds the sockets this browser's tabs share: a character's session runs over one socket, held by a shared worker
 /// (<c>js/terminal-share-worker.js</c>), however many tabs show it. A connection with no key (a guest, a typed login)
-/// keeps a socket of its own.
+/// keeps a socket of its own, held by the page script all the same, so one given up while opening is closed.
 /// </summary>
 public sealed class SharedTerminalSocketFactory(IJSRuntime js) : ITerminalSocketFactory
 {
-	public ITerminalSocket Create(string? key) => key is null ? new OwnTerminalSocket() : new SharedTerminalSocket(js, key);
+	public ITerminalSocket Create(string? key) => new SharedTerminalSocket(js, key);
 }
 
 /// <summary>
@@ -21,11 +21,14 @@ public sealed class SharedTerminalSocketFactory(IJSRuntime js) : ITerminalSocket
 /// Closing lets go of the hold; the worker closes the socket once no tab holds it.
 /// </summary>
 /// <remarks>
-/// Where the browser has no shared worker, or the page script is missing, the socket is the tab's own
-/// (<see cref="OwnTerminalSocket"/>), as before.
+/// With no key, or where the browser has no shared worker, the page script holds a socket of the tab's own. Where the
+/// page script is missing, the socket is a <see cref="OwnTerminalSocket"/>.
 /// </remarks>
-public sealed class SharedTerminalSocket(IJSRuntime js, string key) : ITerminalSocket
+public sealed class SharedTerminalSocket(IJSRuntime js, string? key) : ITerminalSocket
 {
+	/// <summary>Names this socket's attach to the page script, so giving it up gives up this one only.</summary>
+	private readonly string _ticket = Guid.NewGuid().ToString("N");
+
 	private readonly Channel<string?> _inbox = Channel.CreateUnbounded<string?>(new UnboundedChannelOptions { SingleReader = true });
 	private DotNetObjectReference<SharedTerminalSocket>? _self;
 	private OwnTerminalSocket? _own;
@@ -33,7 +36,7 @@ public sealed class SharedTerminalSocket(IJSRuntime js, string key) : ITerminalS
 	private int _holders;
 	private WebSocketState _state = WebSocketState.None;
 
-	/// <summary>What the page script answers an attach with; null when there is no shared worker to attach to.</summary>
+	/// <summary>What the page script answers an attach with; null without the page script's sockets.</summary>
 	public sealed record Attachment(int Id, bool Opened, bool Joined, string? Token, int Holders, string[]? Backlog);
 
 	public WebSocketState State => _own?.State ?? _state;
@@ -51,11 +54,18 @@ public sealed class SharedTerminalSocket(IJSRuntime js, string key) : ITerminalS
 		Attachment? attached;
 		try
 		{
-			attached = await js.InvokeAsync<Attachment?>("SharpMUSH.SharedTerminal.attach", cancellationToken, key, uri.ToString(), _self);
+			attached = await js.InvokeAsync<Attachment?>("SharpMUSH.SharedTerminal.attach", cancellationToken, key, uri.ToString(), _self, _ticket);
 		}
 		catch (JSException)
 		{
 			attached = null;
+		}
+		catch (OperationCanceledException)
+		{
+			// The script's attach goes on without us: it is told to give up, or the next attach would join the socket
+			// it is still opening and wait on it too.
+			_ = AbandonAsync();
+			throw;
 		}
 
 		if (attached is null)
@@ -86,6 +96,18 @@ public sealed class SharedTerminalSocket(IJSRuntime js, string key) : ITerminalS
 		{
 			_state = WebSocketState.Closed;
 			throw new WebSocketException("The shared connection could not start.", ex);
+		}
+	}
+
+	private async Task AbandonAsync()
+	{
+		try
+		{
+			await js.InvokeVoidAsync("SharpMUSH.SharedTerminal.abandon", _ticket);
+		}
+		catch (Exception ex) when (ex is JSException or InvalidOperationException or TaskCanceledException)
+		{
+			// The page is going; so are its attaches.
 		}
 	}
 
@@ -140,6 +162,10 @@ public sealed class SharedTerminalSocket(IJSRuntime js, string key) : ITerminalS
 		await LetGoAsync();
 	}
 
+	/// <summary>
+	/// The socket stopped answering: dropped at once for every tab that holds it, so none of them goes on talking to
+	/// it and the next to connect opens a new one rather than joining the dead one.
+	/// </summary>
 	public void Abort()
 	{
 		if (_own is { } own)
@@ -147,18 +173,19 @@ public sealed class SharedTerminalSocket(IJSRuntime js, string key) : ITerminalS
 			own.Abort();
 			return;
 		}
-		_ = LetGoAsync();
+		_ = LetGoAsync(drop: true);
 	}
 
 	/// <summary>Lets go of this tab's hold at once; the worker closes the socket when no tab holds it any more.</summary>
-	private async Task LetGoAsync()
+	private async Task LetGoAsync(bool drop = false)
 	{
 		if (_state is WebSocketState.Closed or WebSocketState.None) return;
 		var id = _id;
 		Closed();
 		try
 		{
-			await js.InvokeVoidAsync("SharpMUSH.SharedTerminal.detach", id, false);
+			if (drop) await js.InvokeVoidAsync("SharpMUSH.SharedTerminal.drop", id);
+			else await js.InvokeVoidAsync("SharpMUSH.SharedTerminal.detach", id, false);
 		}
 		catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException)
 		{

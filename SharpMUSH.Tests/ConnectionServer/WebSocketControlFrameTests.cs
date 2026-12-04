@@ -179,6 +179,26 @@ public class WebSocketControlFrameTests
 	[Test]
 	public async Task Every_frame_this_server_reads_is_listed()
 	{
-		await Assert.That(WebSocketControlFrame.Reads).IsEquivalentTo(["line", "naws", "ttype", "environ", "oob"]);
+		await Assert.That(WebSocketControlFrame.Reads).IsEquivalentTo(["line", "naws", "ttype", "environ", "oob", "ping"]);
+	}
+
+	[Test]
+	public async Task A_ping_frame_reads_its_id()
+	{
+		await Assert.That(WebSocketControlFrame.TryParsePing("{\"type\":\"ping\",\"id\":\"a-7_B\"}", out var id)).IsTrue();
+		await Assert.That(id).IsEqualTo("a-7_B");
+	}
+
+	[Test]
+	[Arguments("{\"type\":\"ping\"}")]
+	[Arguments("{\"type\":\"ping\",\"id\":7}")]
+	[Arguments("{\"type\":\"ping\",\"id\":\"\"}")]
+	[Arguments("{\"type\":\"ping\",\"id\":\"has space\"}")]
+	[Arguments("{\"type\":\"ping\",\"id\":\"012345678901234567890123456789012\"}")]
+	[Arguments("{\"type\":\"line\",\"text\":\"ping\"}")]
+	[Arguments("ping")]
+	public async Task Anything_else_is_not_a_ping(string frame)
+	{
+		await Assert.That(WebSocketControlFrame.TryParsePing(frame, out _)).IsFalse();
 	}
 }

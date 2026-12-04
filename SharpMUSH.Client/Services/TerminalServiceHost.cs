@@ -29,6 +29,7 @@ public class TerminalServiceHost : ITerminalFacade
 	public event Action<TerminalLine>? LineReceived;
 	public event Action<bool>? ConnectionStateChanged;
 	public event Action? PromptChanged;
+	public event Action? StatusChanged;
 
 	/// <summary>Raised once a new inner terminal is in place: a new session, whose screen starts empty.</summary>
 	public event Action? Recreated;
@@ -57,14 +58,14 @@ public class TerminalServiceHost : ITerminalFacade
 	}
 
 	/// <summary>
-	/// The kept draft, handed back once and only while connected as the account and character that wrote it:
-	/// after a sign-out or a character switch it is gone, so a line written by one player or character is never
-	/// offered to another. A connection that dropped and came back as the same character keeps it: it is that
-	/// player's own line.
+	/// The kept draft, handed back once and only while the account and character that wrote it are connected or
+	/// being connected again: after a sign-out or a character switch it is gone, so a line written by one player or
+	/// character is never offered to another. A connection that dropped and is coming back as the same character
+	/// keeps it: it is that player's own line.
 	/// </summary>
 	public string TakeDraft()
 	{
-		var text = IsConnected && _draftOwner == Identity ? _draft : string.Empty;
+		var text = (IsConnected || Status is { TakesInput: true }) && _draftOwner == Identity ? _draft : string.Empty;
 		_draft = string.Empty;
 		_draftOwner = null;
 		return text;
@@ -94,6 +95,7 @@ public class TerminalServiceHost : ITerminalFacade
 		Attach(_inner);
 
 		OnConnectionState(false);
+		OnStatusChanged();
 		// The new inner has no prompt; anyone showing the old one's drops it.
 		OnPromptChanged();
 		Recreated?.Invoke();
@@ -104,6 +106,7 @@ public class TerminalServiceHost : ITerminalFacade
 		inner.LineReceived += OnLine;
 		inner.ConnectionStateChanged += OnConnectionState;
 		inner.PromptChanged += OnPromptChanged;
+		inner.StatusChanged += OnStatusChanged;
 		_oob.SetInner(inner.OobChannels);
 	}
 
@@ -112,13 +115,17 @@ public class TerminalServiceHost : ITerminalFacade
 		inner.LineReceived -= OnLine;
 		inner.ConnectionStateChanged -= OnConnectionState;
 		inner.PromptChanged -= OnPromptChanged;
+		inner.StatusChanged -= OnStatusChanged;
 	}
 
 	private void OnLine(TerminalLine line) => LineReceived?.Invoke(line);
 	private void OnConnectionState(bool connected) => ConnectionStateChanged?.Invoke(connected);
 	private void OnPromptChanged() => PromptChanged?.Invoke();
+	private void OnStatusChanged() => StatusChanged?.Invoke();
 
 	public bool IsConnected => _inner.IsConnected;
+	public ConnectionStatus Status => _inner.Status;
+	public Task RetryNowAsync() => _inner.RetryNowAsync();
 	public bool SharedWithOtherTabs => _inner.SharedWithOtherTabs;
 
 	public string? ConnectedPlayerName

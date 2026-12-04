@@ -13,6 +13,27 @@ public interface ITerminalService : IAsyncDisposable
 	bool IsConnected { get; }
 
 	/// <summary>
+	/// Where the connection stands, as the page shows it: connected, checking a quiet socket, reconnecting (which try,
+	/// and when the next), waiting for the network, or not connected; and how many typed lines wait to be sent.
+	/// </summary>
+	ConnectionStatus Status => IsConnected
+		? ConnectionStatus.Settled(ConnectionPhase.Connected, 0)
+		: ConnectionStatus.Disconnected;
+
+	/// <summary>Fires whenever <see cref="Status"/> changes.</summary>
+	event Action? StatusChanged
+	{
+		add { }
+		remove { }
+	}
+
+	/// <summary>
+	/// The player asked to reconnect now: a reconnect waiting out its delay tries at once, and a connection that reads
+	/// as open is asked whether it still works.
+	/// </summary>
+	Task RetryNowAsync() => Task.CompletedTask;
+
+	/// <summary>
 	/// Whether another tab of this browser plays the same session (the tabs share one socket per character). A QUIT
 	/// from here would end it there too, so a tab leaving such a session only lets go of it.
 	/// </summary>

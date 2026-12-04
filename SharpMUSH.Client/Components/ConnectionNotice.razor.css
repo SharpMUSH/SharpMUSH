@@ -1,0 +1,54 @@
+.connection-notice {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+    flex-shrink: 0;
+    margin: 8px 16px 0;
+    padding: var(--space-2) var(--space-4);
+    border-radius: 8px;
+    background: var(--warn-tint);
+    color: var(--warn);
+    font-family: var(--font-ui);
+    font-size: var(--text-sm);
+}
+
+.connection-notice--checking {
+    background: color-mix(in srgb, var(--info) 12%, transparent);
+    color: var(--info);
+}
+
+.connection-notice--connected {
+    background: color-mix(in srgb, var(--success) 12%, transparent);
+    color: var(--success);
+}
+
+.connection-notice-text {
+    flex: 1 1 12em;
+    min-width: 0;
+}
+
+.connection-notice-queued {
+    display: inline-block;
+    margin-inline-start: 1ch;
+    color: var(--text);
+}
+
+.connection-notice-retry {
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid currentColor;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.connection-notice-retry:hover,
+.connection-notice-retry:focus-visible {
+    background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.connection-notice ::deep .connection-notice-icon {
+    flex-shrink: 0;
+}

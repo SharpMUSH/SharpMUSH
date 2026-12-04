@@ -87,6 +87,12 @@ public sealed class ConnectionPump(
 				if (message is null) break;
 				if (message.Length == 0) continue;
 				if (!ReferenceEquals(sinkRegistry.Get(handle)?.Current, transport)) break;
+				// Answered here, on the socket that asked: the game never hears it, and a replay never repeats it.
+				if (WebSocketControlFrame.TryParsePing(message, out var pingId))
+				{
+					await SendTransportAsync(transport, SeqEnvelope.Pong(pingId), ct);
+					continue;
+				}
 				await PublishInputAsync(handle, message, ct);
 			}
 		}

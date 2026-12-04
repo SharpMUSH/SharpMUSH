@@ -1,0 +1,112 @@
+@using SharpMUSH.Client.Resources
+@implements IDisposable
+@inject IStringLocalizer<SharedResource> Loc
+
+@* Where a terminal's connection stands when that is not simply "connected": checking a quiet socket, reconnecting,
+   waiting for the network, and for a moment after it came back. Lines typed meanwhile are counted, since they wait.
+   The countdown to the next try is left out of what a screen reader hears, so it is not read every second. *@
+@if (Shown is { } phase)
+{
+    <div class="connection-notice connection-notice--@(phase.ToString().ToLowerInvariant())" role="status" aria-live="polite">
+        <MudIcon Icon="@IconFor(phase)" Size="Size.Small" Class="connection-notice-icon" />
+        <span class="connection-notice-text">
+            @if (phase == ConnectionPhase.Reconnecting && SecondsLeft is { } seconds)
+            {
+                <span aria-hidden="true">@string.Format(Loc["ConnRetryIn"].Value, seconds)</span>
+                <span class="visually-hidden">@Loc["ConnReconnecting"]</span>
+            }
+            else
+            {
+                @TextFor(phase)
+            }
+            @if (Current.Queued > 0 && phase != ConnectionPhase.Connected)
+            {
+                <span class="connection-notice-queued">@Loc.Plural("ConnQueued", "count", Current.Queued)</span>
+            }
+        </span>
+        @if (Current.Recovering)
+        {
+            <button type="button" class="connection-notice-retry" data-keeps-input @onclick="RetryAsync">@Loc["ConnRetryNow"]</button>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>The connection's status, as <see cref="ITerminalService.Status"/> reads it.</summary>
+    [Parameter, EditorRequired] public ConnectionStatus? Status { get; set; }
+
+    private ConnectionStatus Current => Status ?? ConnectionStatus.Disconnected;
+
+    /// <summary>Starts the next reconnect try now.</summary>
+    [Parameter] public EventCallback OnRetry { get; set; }
+
+    /// <summary>How long "Reconnected." stays after the connection came back.</summary>
+    private static readonly TimeSpan ReconnectedShownFor = TimeSpan.FromSeconds(4);
+
+    private ConnectionPhase _previous = ConnectionPhase.Disconnected;
+    private DateTimeOffset? _reconnectedUntil;
+    private Timer? _ticker;
+
+    private ConnectionPhase? Shown => Current.Phase switch
+    {
+        ConnectionPhase.Checking or ConnectionPhase.Reconnecting or ConnectionPhase.Offline => Current.Phase,
+        ConnectionPhase.Connected when _reconnectedUntil is { } until && DateTimeOffset.UtcNow < until => ConnectionPhase.Connected,
+        _ => null
+    };
+
+    private int? SecondsLeft => Current.NextAttempt is { } next
+        ? Math.Max(1, (int)Math.Ceiling((next - DateTimeOffset.UtcNow).TotalSeconds))
+        : null;
+
+    protected override void OnParametersSet()
+    {
+        if (Current.Phase == ConnectionPhase.Connected && _previous is ConnectionPhase.Reconnecting or ConnectionPhase.Offline)
+            _reconnectedUntil = DateTimeOffset.UtcNow + ReconnectedShownFor;
+        else if (Current.Phase != ConnectionPhase.Connected)
+            _reconnectedUntil = null;
+        _previous = Current.Phase;
+
+        // Ticks once a second only while there is a countdown or a "Reconnected." to take down.
+        var ticking = Current.NextAttempt is not null || _reconnectedUntil is not null;
+        if (ticking && _ticker is null)
+            _ticker = new Timer(_ => InvokeAsync(Tick), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+        else if (!ticking)
+            StopTicker();
+    }
+
+    private void Tick()
+    {
+        if (_reconnectedUntil is { } until && DateTimeOffset.UtcNow >= until)
+        {
+            _reconnectedUntil = null;
+            if (Current.NextAttempt is null) StopTicker();
+        }
+        StateHasChanged();
+    }
+
+    private void StopTicker()
+    {
+        _ticker?.Dispose();
+        _ticker = null;
+    }
+
+    private Task RetryAsync() => OnRetry.InvokeAsync();
+
+    private string TextFor(ConnectionPhase phase) => phase switch
+    {
+        ConnectionPhase.Checking => Loc["ConnChecking"],
+        ConnectionPhase.Offline => Loc["ConnOffline"],
+        ConnectionPhase.Connected => Loc["ConnReconnected"],
+        _ => Loc["ConnReconnecting"]
+    };
+
+    private static string IconFor(ConnectionPhase phase) => phase switch
+    {
+        ConnectionPhase.Offline => Icons.Material.Outlined.WifiOff,
+        ConnectionPhase.Connected => Icons.Material.Outlined.CheckCircle,
+        ConnectionPhase.Checking => Icons.Material.Outlined.NetworkCheck,
+        _ => Icons.Material.Outlined.Sync
+    };
+
+    public void Dispose() => StopTicker();
+}

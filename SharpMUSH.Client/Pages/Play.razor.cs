@@ -334,6 +334,7 @@ public partial class Play
 	{
 		RecallLayout();
 		PlayTerminal.ConnectionStateChanged += OnConnectionChanged;
+		PlayTerminal.StatusChanged += OnStatusChanged;
 		PlayTerminal.OobChannels.RoomChanged += OnRoomChanged;
 		Comms.Changed += OnCommsChanged;
 		Session.Typing.Changed += OnTypingChanged;
@@ -484,7 +485,8 @@ public partial class Play
 		if (changed) StateHasChanged();
 		// Its terminal logged in on its own (ConnectsOnOpen) only if it opened in front; one that opened behind, or
 		// dropped while there, logs in now as the character the tab just switched to, as a page that opened does.
-		if (arriving && !PlayTerminal.IsConnected && _playTerm is { } term) await term.ConnectAsync();
+		// One being made again comes back by itself.
+		if (arriving && !PlayTerminal.IsConnected && PlayTerminal.Status is not { TakesInput: true } && _playTerm is { } term) await term.ConnectAsync();
 	}
 
 	/// <summary>Another page came to the front: it takes the keys and the watchers, which replace this one's.</summary>
@@ -959,6 +961,14 @@ public partial class Play
 
 	private void OnConnectionChanged(bool _) => InvokeAsync(StateHasChanged);
 
+	private void OnStatusChanged() => InvokeAsync(StateHasChanged);
+
+	/// <summary>
+	/// Whether the play connection is up or coming back by itself: the session goes on, typed lines wait for it, and
+	/// the header offers Disconnect rather than Connect.
+	/// </summary>
+	private bool SessionLive => PlayTerminal.IsConnected || PlayTerminal.Status is { TakesInput: true };
+
 	private void OnCommsChanged() => InvokeAsync(async () =>
 	{
 		await OpenPendingPageAsync();
@@ -1215,6 +1225,7 @@ public partial class Play
 		_paletteInserts?.Dispose();
 		ServerInfo.Changed -= OnServerInfoChanged;
 		PlayTerminal.ConnectionStateChanged -= OnConnectionChanged;
+		PlayTerminal.StatusChanged -= OnStatusChanged;
 		PlayTerminal.OobChannels.RoomChanged -= OnRoomChanged;
 		Comms.Changed -= OnCommsChanged;
 		Session.Typing.Changed -= OnTypingChanged;

@@ -30,8 +30,9 @@
     {
         <SidebarHead Title="@Loc["Play"]">
             <Sub>
-                <StatusDot On="@Connected" />
-                <span>@(!Connected ? Loc["Disconnected"] : string.IsNullOrWhiteSpace(CharacterName) ? Loc["Connected"] : Loc["NavPlayConnectedAs", CharacterName])</span>
+                @* A socket that is open but still resuming the session is not back yet. *@
+                <StatusDot On="@(Connected && !Reconnecting)" />
+                <span>@(Reconnecting ? Loc["ConnReconnectingChip"] : !Connected ? Loc["Disconnected"] : string.IsNullOrWhiteSpace(CharacterName) ? Loc["Connected"] : Loc["NavPlayConnectedAs", CharacterName])</span>
             </Sub>
         </SidebarHead>
     }
@@ -251,6 +252,9 @@
     [Parameter] public string? CharacterName { get; set; }
 
     [Parameter] public bool Connected { get; set; }
+
+    /// <summary>The connection was lost and is being brought back; the status reads Reconnecting rather than Disconnected.</summary>
+    [Parameter] public bool Reconnecting { get; set; }
 
     /// <summary>
     /// The latest <c>room.info</c>: each running scene is an In scene row, its picture each row's image, and its
