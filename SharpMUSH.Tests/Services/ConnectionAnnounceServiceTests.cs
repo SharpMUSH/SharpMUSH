@@ -553,6 +553,55 @@ public class ConnectionAnnounceServiceTests
 	}
 
 	/// <summary>
+	/// A browser session whose socket dropped is held for its tab: the player is said to have partially disconnected,
+	/// to the same audiences, and no hook runs and LASTLOGOUT is not written, since the connection has not gone.
+	/// </summary>
+	[Test]
+	public async Task AnnounceHeldAsync_SaysPartiallyDisconnectedAndRunsNoHook()
+	{
+		var gameBroadcastService = Substitute.For<IGameBroadcastService>();
+		var attributeService = Substitute.For<IAttributeService>();
+		StubNoAconnectAttribute(attributeService);
+		var mediator = FakeMediatorWithNoMasterRoom();
+		var service = new ConnectionAnnounceService(
+			Substitute.For<ICommunicationService>(), gameBroadcastService, attributeService, FakeOptionsWrapper(),
+			mediator, FakeScheduler(), FakeLogger());
+
+		await service.AnnounceHeldAsync(FakeConnectedPlayer("Bob"), isHiddenConnection: false);
+		await service.AnnounceReturnedAsync(FakeConnectedPlayer("Bob"), isHiddenConnection: false);
+
+		await gameBroadcastService.Received(1).BroadcastToFlagAsync(null, "HEAR_CONNECT", Says("GAME: Bob has partially disconnected."));
+		await gameBroadcastService.Received(1).BroadcastToFlagAsync(null, "HEAR_CONNECT", Says("GAME: Bob has reconnected."));
+		await attributeService.DidNotReceive().GetAttributeAsync(Arg.Any<AnySharpObject>(), Arg.Any<AnySharpObject>(),
+			Arg.Any<string>(), Arg.Any<IAttributeService.AttributeMode>(), Arg.Any<bool>());
+		await mediator.DidNotReceive().Send(Arg.Any<SetAttributeCommand>(), Arg.Any<CancellationToken>());
+	}
+
+	/// <summary>
+	/// When a held session's hold runs out, the partial disconnect was already said: with other connections left only
+	/// the hooks run; with none, the player has disconnected and is said to.
+	/// </summary>
+	[Test]
+	[Arguments(1, false)]
+	[Arguments(0, true)]
+	public async Task AnnounceHeldEndedAsync_SaysOnlyWhatWasNotSaid(int remaining, bool says)
+	{
+		var gameBroadcastService = Substitute.For<IGameBroadcastService>();
+		var attributeService = Substitute.For<IAttributeService>();
+		StubNoAconnectAttribute(attributeService);
+		var service = new ConnectionAnnounceService(
+			Substitute.For<ICommunicationService>(), gameBroadcastService, attributeService, FakeOptionsWrapper(),
+			FakeMediatorWithNoMasterRoom(), FakeScheduler(), FakeLogger());
+
+		await service.AnnounceHeldEndedAsync(FakeConnectedPlayer("Bob"), remaining, isHiddenConnection: false);
+
+		await gameBroadcastService.DidNotReceive().BroadcastToFlagAsync(null, "HEAR_CONNECT", Says("GAME: Bob has partially disconnected."));
+		await gameBroadcastService.Received(says ? 1 : 0).BroadcastToFlagAsync(null, "HEAR_CONNECT", Says("GAME: Bob has disconnected."));
+		await attributeService.Received().GetAttributeAsync(Arg.Any<AnySharpObject>(), Arg.Any<AnySharpObject>(),
+			"ADISCONNECT", Arg.Any<IAttributeService.AttributeMode>(), Arg.Any<bool>());
+	}
+
+	/// <summary>
 	/// Task 7 fix: a thrown exception anywhere inside <c>AnnounceConnectAsync</c> (here, a mocked
 	/// <see cref="ICommunicationService.SendToRoomAsync"/> failure standing in for a buggy ACONNECT
 	/// hook or a transient DB failure) must be caught and logged, not propagated — so the caller's

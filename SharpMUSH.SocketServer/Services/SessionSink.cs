@@ -16,6 +16,12 @@ public sealed class SessionSink
 	public bool Ended => _ended;
 	public string SessionId { get; set; } = "";
 	public DateTimeOffset TokenIssuedAt { get; set; }
+
+	/// <summary>
+	/// Set when the session is ending because its hold ran out: whom it played, so its output is kept for the tab that
+	/// held it to recall (<see cref="IResumeTokenStore.SealAsync"/>) instead of purged. Any other ending leaves it unset.
+	/// </summary>
+	public SealedSession? SealOnEnd { get; set; }
 	public SemaphoreSlim OutputGate { get; } = new(1, 1);
 	public SemaphoreSlim ResumeGate { get; } = new(1, 1);
 

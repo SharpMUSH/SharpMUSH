@@ -50,6 +50,9 @@ public sealed class JetStreamTerminalReplayStore : ITerminalReplayStore, IAsyncD
 		Discard = StreamConfigDiscard.Old,
 		MaxAge = options.Retention,
 		MaxBytes = options.MaxBytes,
+		// One session keeps no more than one replay or recall can send, and the frame before them that anchors a
+		// replay: an ended session left for its tab to recall can then never take more than its share.
+		MaxMsgsPerSubject = options.MaxFrames > 0 ? options.MaxFrames + 1L : -1,
 	};
 
 	public static async Task<JetStreamTerminalReplayStore> CreateAsync(
@@ -149,6 +152,118 @@ public sealed class JetStreamTerminalReplayStore : ITerminalReplayStore, IAsyncD
 		{
 			if (!handedOff) await DeleteReaderAsync(name, session);
 		}
+	}
+
+	public async ValueTask<RecallOpening> OpenRecallAsync(string session, long lastSeq, CancellationToken ct = default)
+	{
+		ArgumentOutOfRangeException.ThrowIfNegative(lastSeq);
+		var subject = Subject(session);
+		var name = $"replay-recall-{Guid.NewGuid():N}";
+		// As a replay does, start AT the tab's last frame: finding it still kept proves nothing after it is gone. When it
+		// is gone, the first frame read is one the tab missed, and is sent with the rest.
+		var consumer = await _js.CreateOrUpdateConsumerAsync(StreamName, new ConsumerConfig
+		{
+			Name = name,
+			FilterSubject = subject,
+			DeliverPolicy = lastSeq == 0 ? ConsumerConfigDeliverPolicy.All : ConsumerConfigDeliverPolicy.ByStartSequence,
+			OptStartSeq = lastSeq == 0 ? 0 : checked((ulong)lastSeq),
+			AckPolicy = ConsumerConfigAckPolicy.None,
+			InactiveThreshold = ReaderInactiveThreshold,
+		}, ct);
+		var handedOff = false;
+		try
+		{
+			var pending = consumer.Info.NumPending;
+			// A tab that saw no frame has no anchor to prove nothing before the first kept frame is gone, and the stream's
+			// sequences are shared by every session, so it is told some may be.
+			var complete = lastSeq > 0;
+			byte[]? first = null;
+			if (lastSeq > 0)
+			{
+				var anchor = await FirstFrameAsync(consumer, ct);
+				if (anchor is { Seq: var seq } && seq == checked((ulong)lastSeq))
+					pending--;
+				else
+				{
+					complete = false;
+					if (anchor is { } missed)
+					{
+						first = missed.Wrapped;
+						pending--;
+					}
+				}
+			}
+			var total = pending + (first is null ? 0UL : 1UL);
+			var skip = _options.MaxFrames > 0 && total > (ulong)_options.MaxFrames ? total - (ulong)_options.MaxFrames : 0UL;
+			if (skip > 0) complete = false;
+			handedOff = true;
+			return new RecallOpening(new RecalledFrames(this, consumer, name, session, first, pending, skip), complete);
+		}
+		finally
+		{
+			if (!handedOff) await DeleteReaderAsync(name, session);
+		}
+	}
+
+	private static async Task<(ulong Seq, byte[] Wrapped)?> FirstFrameAsync(INatsJSConsumer consumer, CancellationToken ct)
+	{
+		await foreach (var msg in consumer.FetchNoWaitAsync<byte[]>(new NatsJSFetchOpts { MaxMsgs = 1 }, cancellationToken: ct))
+		{
+			if (msg.Data is null || msg.Metadata is not { } metadata)
+				throw new InvalidDataException("Replay message lacks payload or sequence metadata.");
+			return (metadata.Sequence.Stream, SeqEnvelope.Wrap(checked((long)metadata.Sequence.Stream), msg.Data));
+		}
+		return null;
+	}
+
+	/// <summary>
+	/// A recall read from its own ephemeral consumer, a page at a time as a replay is: the frame read while finding the
+	/// anchor first, when it was one the tab missed, and then the rest, the oldest <c>skip</c> of them passed over.
+	/// </summary>
+	private sealed class RecalledFrames(JetStreamTerminalReplayStore store, INatsJSConsumer consumer, string name,
+		string session, byte[]? first, ulong count, ulong skip) : ReplayFrames
+	{
+		private bool _short;
+
+		public override bool Short => _short;
+
+		public override async IAsyncEnumerable<byte[]> ReadAsync(
+			[System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct = default)
+		{
+			var toSkip = skip;
+			if (first is not null)
+			{
+				if (toSkip > 0) toSkip--;
+				else yield return first;
+			}
+			var remaining = count;
+			while (remaining > 0)
+			{
+				var fetched = 0;
+				await foreach (var msg in consumer.FetchNoWaitAsync<byte[]>(
+					new NatsJSFetchOpts { MaxMsgs = (int)Math.Min(remaining, (ulong)store._options.PageSize) }, cancellationToken: ct))
+				{
+					fetched++;
+					remaining--;
+					if (toSkip > 0)
+					{
+						toSkip--;
+						continue;
+					}
+					if (msg.Data is null || msg.Metadata is not { } metadata)
+						throw new InvalidDataException("Replay message lacks payload or sequence metadata.");
+					yield return SeqEnvelope.Wrap(checked((long)metadata.Sequence.Stream), msg.Data);
+				}
+				// What was evicted meanwhile is not sent, and the recall's end says so.
+				if (fetched == 0)
+				{
+					_short = true;
+					yield break;
+				}
+			}
+		}
+
+		public override async ValueTask DisposeAsync() => await store.DeleteReaderAsync(name, session);
 	}
 
 	private static async Task<ulong?> FirstSequenceAsync(INatsJSConsumer consumer, CancellationToken ct)

@@ -278,7 +278,9 @@ internal static class EngineRegistration
 		services.AddSingleton<SpeechService>();
 		services.AddSingleton<ILockService, LockService>();
 		services.AddSingleton<IGameBroadcastService, GameBroadcastService>();
-		services.AddSingleton<IConnectionAnnounceService, ConnectionAnnounceService>();
+		services.AddSingleton<ConnectionAnnounceService>();
+		services.AddSingleton<IConnectionAnnounceService>(sp => sp.GetRequiredService<ConnectionAnnounceService>());
+		services.AddSingleton<IConnectionHoldAnnounceService>(sp => sp.GetRequiredService<ConnectionAnnounceService>());
 		services.AddSingleton<IChannelBroadcastService, Implementation.Services.ChannelBroadcastService>();
 		services.AddSingleton<IGameMessageService, Implementation.Services.GameMessageService>();
 		services.AddSingleton<Implementation.Services.PortalThemeService>();
@@ -510,6 +512,7 @@ internal static class EngineRegistration
 				x.AddConsumer<Consumers.ConnectionEstablishedConsumer, ConnectionEstablishedMessage>();
 				x.AddConsumer<Consumers.ConnectionClosedConsumer, ConnectionClosedMessage>();
 				x.AddConsumer<Consumers.SessionResumeConsumer, SessionResumeRequestMessage>();
+				x.AddConsumer<Consumers.SessionRecallConsumer, SessionRecallRequestMessage>();
 				x.AddConsumer<Consumers.SessionResumedConsumer, SessionResumedMessage>();
 				x.AddConsumer<Consumers.SessionDetachedConsumer, SessionDetachedMessage>();
 				x.AddConsumer<Consumers.PuebloNegotiatedConsumer, PuebloNegotiatedMessage>();

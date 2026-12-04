@@ -24,3 +24,14 @@ public record SessionResumedMessage(long Handle, string SessionId);
 /// the deadline bounds how long such a session is wrongly left out.
 /// </summary>
 public record SessionDetachedMessage(long Handle, string SessionId, DateTimeOffset HeldUntil);
+
+/// <summary>
+/// Asks the engine whether a tab may recall the output of <paramref name="SessionId"/>, a session that ended when its
+/// hold ran out. The session is gone, so the engine is told who it played: <paramref name="PlayerObjid"/> on
+/// <paramref name="AccountId"/>. It answers with <see cref="SessionRecallResponseMessage"/>.
+/// </summary>
+public record SessionRecallRequestMessage(
+	Guid RequestId, string SessionId, string PlayerObjid, string AccountId, string IpAddress, string Hostname, bool IsSecure);
+
+/// <summary>The engine's answer to <see cref="SessionRecallRequestMessage"/>.</summary>
+public record SessionRecallResponseMessage(Guid RequestId, string SessionId, bool Accepted, bool Retryable = false);

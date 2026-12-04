@@ -14,6 +14,12 @@ public abstract class ReplayFrames : IAsyncDisposable
 	/// </summary>
 	public abstract IAsyncEnumerable<byte[]> ReadAsync(CancellationToken ct = default);
 
+	/// <summary>
+	/// Whether a recall's read ended short: frames counted when it opened were gone by the time they were read, so they
+	/// were not sent. A replay throws instead, and never sets this.
+	/// </summary>
+	public virtual bool Short => false;
+
 	public virtual ValueTask DisposeAsync() => ValueTask.CompletedTask;
 }
 
@@ -32,6 +38,13 @@ public readonly record struct IncompleteReplay(ReplayGap Reason);
 
 /// <summary>The outcome of opening a replay: the frames to send, or why there is no complete history.</summary>
 public union ReplayOpening(ReplayFrames, IncompleteReplay);
+
+/// <summary>
+/// What a recall sends a tab whose session ended while it was away: the frames after its last one that are still kept,
+/// the newest <c>Replay:MaxFrames</c> of them at most, and whether that is every frame it missed. Unlike a resume, a
+/// recall goes ahead without the rest: the session is over, and what is left is still what the tab did not see.
+/// </summary>
+public sealed record RecallOpening(ReplayFrames Frames, bool Complete);
 
 /// <summary>Retained frames vanished while a replay was being sent.</summary>
 public sealed class ReplayInterruptedException : Exception
@@ -60,6 +73,12 @@ public interface ITerminalReplayStore
 	/// after it is retained and within budget, or the reason it is not.
 	/// </summary>
 	ValueTask<ReplayOpening> OpenAsync(string session, long lastSeq, CancellationToken ct = default);
+
+	/// <summary>
+	/// Opens the recall of an ended session's frames after <paramref name="lastSeq"/>: every one still kept, up to the
+	/// newest <c>Replay:MaxFrames</c>, and whether any the tab missed are gone.
+	/// </summary>
+	ValueTask<RecallOpening> OpenRecallAsync(string session, long lastSeq, CancellationToken ct = default);
 
 	/// <summary>Releases a session's replay resources once it has ended for good.</summary>
 	ValueTask DropAsync(string session, CancellationToken ct = default);

@@ -41,7 +41,8 @@ public class ConnectScreenSignInTests
 			})));
 		var messages = Substitute.For<IGameMessageService>();
 		var handler = new ConnectionStateEventHandler(connections, Substitute.For<IEventService>(),
-			Substitute.For<INotifyService>(), Substitute.For<IMediator>(), Substitute.For<IConnectionAnnounceService>(), messages,
+			Substitute.For<INotifyService>(), Substitute.For<IMediator>(), Substitute.For<IConnectionAnnounceService>(),
+			Substitute.For<IConnectionHoldAnnounceService>(), messages,
 			NullLogger<ConnectionStateEventHandler>.Instance);
 
 		await handler.Handle(new ConnectionStateChangeNotification(handle, null, from,

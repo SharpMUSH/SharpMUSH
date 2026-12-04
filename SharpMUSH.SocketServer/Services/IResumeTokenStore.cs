@@ -1,3 +1,5 @@
+using SharpMUSH.Library.DiscriminatedUnions;
+
 namespace SharpMUSH.SocketServer.Services;
 
 /// <summary>
@@ -21,4 +23,23 @@ public interface IResumeTokenStore
 	ValueTask RevokeSessionAsync(string session, CancellationToken ct = default);
 
 	ValueTask InvalidateAsync(string token, CancellationToken ct = default);
+
+	/// <summary>
+	/// Records that <paramref name="session"/> ended because its hold ran out, and whom it played, so the tab that held
+	/// it may recall the output it never saw. Its tokens stay resolvable for that, and resume nothing: the session is gone.
+	/// </summary>
+	ValueTask SealAsync(string session, SealedSession seal, CancellationToken ct = default);
+
+	/// <summary>The seal <see cref="SealAsync"/> recorded for <paramref name="session"/>, if it is still kept.</summary>
+	ValueTask<Found<SealedSession>> TryGetSealAsync(string session, CancellationToken ct = default);
+
+	/// <summary>Forgets a session's seal once its output was recalled, or will never be.</summary>
+	ValueTask ForgetSealAsync(string session, CancellationToken ct = default);
 }
+
+/// <summary>
+/// A session that ended because nobody resumed it in time: who it played, and when it ended. Its tab may recall the
+/// output it missed (<see cref="IResumeTokenStore.SealAsync"/>). <see cref="AccountId"/> is the account the connection
+/// was bound through (telnet account mode), or empty when it signed in with a login token, as the portal's Play does.
+/// </summary>
+public sealed record SealedSession(string PlayerObjid, string AccountId, DateTimeOffset EndedAt, bool Secure);

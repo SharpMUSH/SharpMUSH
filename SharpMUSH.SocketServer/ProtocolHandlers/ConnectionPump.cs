@@ -62,7 +62,8 @@ public sealed class ConnectionPump(
 
 		var resume = SeqEnvelope.TryReadResume(firstFrame, out var token, out var lastSeq);
 		var claim = resume ? await resumeTokens.TryResolveAsync(token, ct) : (Found: false, Handle: 0L, Session: "");
-		if (claim.Found && await TryRebindAsync(transport, claim.Handle, claim.Session, token, lastSeq, ct) is { } rebound)
+		if (claim.Found && await TryRebindAsync(transport, claim.Handle, claim.Session, token, lastSeq,
+			SeqEnvelope.ReadsRecall(firstFrame), ct) is { } rebound)
 		{
 			descriptorGenerator.ReleaseWebSocketDescriptor(candidateHandle);
 			(handle, session) = rebound;
@@ -70,9 +71,17 @@ public sealed class ConnectionPump(
 		}
 		else
 		{
-			if (claim.Found) await resumeTokens.InvalidateAsync(token, ct);
+			var recalled = false;
+			if (claim.Found)
+			{
+				recalled = await RecallAsync(transport, claim.Session, token, lastSeq, SeqEnvelope.ReadsRecall(firstFrame), ct);
+				await resumeTokens.InvalidateAsync(token, ct);
+			}
 			handle = candidateHandle;
-			session = await RegisterFreshAsync(transport, handle, ReadPresenceClass(firstFrame), SeqEnvelope.ReadsSignIn(firstFrame),
+			// A tab that recalled logs itself back in, so the connect screen would only stand between the lines it
+			// missed and its login.
+			session = await RegisterFreshAsync(transport, handle, ReadPresenceClass(firstFrame),
+				recalled || SeqEnvelope.ReadsSignIn(firstFrame),
 				SeqEnvelope.ReadTerminalTypes(firstFrame), ct);
 			// A failed authorization must not reveal old output. Fresh registration has its own token.
 			if (!resume && !SeqEnvelope.IsHello(firstFrame))
@@ -151,9 +160,13 @@ public sealed class ConnectionPump(
 		}
 	}
 
-	/// <summary>Rebind to a live handle; returns the (handle, session), or null to fall back to the fresh path.</summary>
+	/// <summary>
+	/// Rebind to a live handle; returns the (handle, session), or null to fall back to the fresh path. A tab that reads
+	/// <c>linesLost</c> (<paramref name="readsGap"/>) keeps its session when some of the frames it missed are gone: it is
+	/// sent the newest ones still kept, after a <c>linesLost</c> frame. An older tab starts a fresh session instead.
+	/// </summary>
 	private async Task<(long Handle, string Session)?> TryRebindAsync(IDuplexTransport transport,
-		long oldHandle, string oldSession, string token, long lastSeq, CancellationToken ct)
+		long oldHandle, string oldSession, string token, long lastSeq, bool readsGap, CancellationToken ct)
 	{
 		var sink = sinkRegistry.Get(oldHandle);
 		if (sink is null || sink.SessionId != oldSession || connectionService.Get(oldHandle) is null) return null;
@@ -176,10 +189,17 @@ public sealed class ConnectionPump(
 			{
 				if (sink.Ended || connectionService.Get(oldHandle) is null) return null;
 				var opening = await replayStore.OpenAsync(oldSession, lastSeq, ct);
+				var linesLost = false;
 				if (opening is IncompleteReplay gap)
 				{
-					logger.LogInformation("Replay for {Handle} is incomplete ({Reason}); starting a fresh session", oldHandle, gap.Reason);
-					return null;
+					if (!readsGap)
+					{
+						logger.LogInformation("Replay for {Handle} is incomplete ({Reason}); starting a fresh session", oldHandle, gap.Reason);
+						return null;
+					}
+					logger.LogInformation("Replay for {Handle} is incomplete ({Reason}); sending the frames still kept", oldHandle, gap.Reason);
+					opening = (await replayStore.OpenRecallAsync(oldSession, lastSeq, ct)).Frames;
+					linesLost = true;
 				}
 				if (opening is not ReplayFrames frames) return null;
 				await using var replay = frames;
@@ -199,11 +219,14 @@ public sealed class ConnectionPump(
 				sink.Detach();
 				if (previous is not null) await CloseTransportAsync(previous, ct);
 				await SendTransportAsync(transport, SeqEnvelope.Reattached(), ct);
+				if (linesLost) await SendTransportAsync(transport, SeqEnvelope.LinesLost(), ct);
 				// Sent as read, a page at a time, while this resume still holds the output gate: live output
 				// cannot overtake the replay, and memory does not grow with the session's history. Frames
-				// vanishing part-way throw, so the resume fails instead of claiming a complete history.
+				// vanishing part-way throw, so the resume fails instead of claiming a complete history; the
+				// frames still kept after a gap end short instead, and the tab is told so.
 				await foreach (var frame in replay.ReadAsync(ct))
 					await SendTransportAsync(transport, frame, ct);
+				if (linesLost && replay.Short) await SendTransportAsync(transport, SeqEnvelope.LinesLost(), ct);
 				var newToken = await resumeTokens.MintAsync(oldHandle, oldSession, ct);
 				await SendTransportAsync(transport, SeqEnvelope.ResumeToken(newToken), ct);
 				sink.TokenIssuedAt = DateTimeOffset.UtcNow;
@@ -269,6 +292,7 @@ public sealed class ConnectionPump(
 			try
 			{
 				if (sink.Current is not null) return;
+				sink.SealOnEnd = await SealForAsync(handle, session);
 				try { await connectionService.DisconnectAsync(handle); }
 				finally
 				{
@@ -316,6 +340,9 @@ public sealed class ConnectionPump(
 			var (_, wrapped) = await replayStore.AppendAsync(session, data, CancellationToken.None);
 			if (sink.Ended)
 			{
+				// The session ended while this frame was written. A hold that ran out keeps the output for its tab, this
+				// frame with it; any other ending purges what the cleanup may already have dropped before this append.
+				if (sink.SealOnEnd is not null) return;
 				using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(5));
 				await replayStore.DropAsync(session, cleanup.Token);
 				return;
@@ -351,6 +378,7 @@ public sealed class ConnectionPump(
 	private Action CreateDisconnect(long handle, string session, SessionSink sink) => () =>
 	{
 		var current = sink.End();
+		var seal = sink.SealOnEnd;
 		sinkRegistry.Remove(handle);
 		_traffic.End(handle);
 		descriptorGenerator.ReleaseWebSocketDescriptor(handle);
@@ -358,6 +386,20 @@ public sealed class ConnectionPump(
 		TimerGraceScheduler.Fire(async () =>
 		{
 			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+			// A hold that ran out keeps the session's output for the tab that held it; anything else purges it.
+			if (seal is not null)
+			{
+				try
+				{
+					await resumeTokens.SealAsync(session, seal, cleanup.Token);
+					logger.LogInformation("Session {Handle} ended unclaimed; its output is kept for its tab to recall", handle);
+					return;
+				}
+				catch (Exception ex)
+				{
+					logger.LogWarning(ex, "Could not keep the output of ended session {Handle} for recall; purging it", handle);
+				}
+			}
 			try
 			{
 				await sink.OutputGate.WaitAsync(cleanup.Token);
@@ -388,6 +430,136 @@ public sealed class ConnectionPump(
 			}
 		}, ex => logger.LogError(ex, "Error closing transport for handle {Handle}", handle));
 	};
+
+	/// <summary>
+	/// Who an expiring session played, for its seal: only a play session logged in as a character of an account is kept
+	/// for recall. A guest has no account, and its character may be someone else's next; the portal's background terminal
+	/// shows nothing. Null leaves the ending as any other, purged.
+	/// </summary>
+	private async Task<SealedSession?> SealForAsync(long handle, string session)
+	{
+		if (stateStore is null || connectionService.Get(handle) is not { PresenceClass: "play" }) return null;
+		try
+		{
+			using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+			return await stateStore.GetConnectionAsync(handle, deadline.Token) is { } data
+				&& data.Metadata.GetValueOrDefault("SessionId") == session
+				? SealOf(data, DateTimeOffset.UtcNow)
+				: null;
+		}
+		catch (Exception ex)
+		{
+			logger.LogWarning(ex, "Could not read who ended session {Handle} played; its output is purged", handle);
+			return null;
+		}
+	}
+
+	/// <summary>The seal of a session that ended at <paramref name="endedAt"/>, when it is one a tab may recall.</summary>
+	internal static SealedSession? SealOf(SharpMUSH.Library.Services.Interfaces.ConnectionStateData data, DateTimeOffset endedAt) =>
+		data is { ConnectionType: "websocket", PlayerObjid: { Length: > 0 } player }
+		&& data.Metadata.GetValueOrDefault("PresenceClass", "play") == "play"
+		&& data.Metadata.GetValueOrDefault("ResumeRevoked") != "1"
+			? new SealedSession(player, data.Metadata.GetValueOrDefault("AccountId") ?? string.Empty, endedAt,
+				data.Metadata.GetValueOrDefault("SSL") == "1")
+			: null;
+
+	/// <summary>
+	/// Answers a resume whose session is gone. When it ended because its hold ran out, and the tab reads a recall, the
+	/// tab gets the frames it missed once the engine allows it, between a <c>recallStart</c> and a <c>recallEnd</c>,
+	/// before the fresh session begins. The token is spent first: the request that spends it owns the ended session, so
+	/// it recalls once, and a request that loses the race leaves the winner's frames alone. The owner then releases the
+	/// ended session's output whatever the outcome: its tab has come back, and it cannot be recalled a second time.
+	/// </summary>
+	/// <returns>Whether the tab was sent a recall.</returns>
+	private async Task<bool> RecallAsync(IDuplexTransport transport, string session, string token, long lastSeq,
+		bool readsRecall, CancellationToken ct)
+	{
+		if (await resumeTokens.TryGetSealAsync(session, ct) is not SealedSession seal) return false;
+		var spent = await resumeTokens.TryConsumeAsync(token, ct);
+		if (!spent.Found || spent.Session != session) return false;
+		try
+		{
+			if (!readsRecall || !await RecallAllowedAsync(session, seal, transport, ct)) return false;
+			RecallOpening opening;
+			try
+			{
+				opening = await replayStore.OpenRecallAsync(session, lastSeq, ct);
+			}
+			catch (Exception ex) when (!ct.IsCancellationRequested)
+			{
+				logger.LogWarning(ex, "Could not read the kept output of ended session {Session}; starting a fresh session", session);
+				return false;
+			}
+			await using var frames = opening.Frames;
+			await SendTransportAsync(transport, SeqEnvelope.RecallStart(seal.EndedAt, opening.Complete), ct);
+			var (sent, whole) = await SendRecalledAsync(transport, session, frames, ct);
+			await SendTransportAsync(transport, SeqEnvelope.RecallEnd(whole), ct);
+			logger.LogInformation("Recalled {Count} frames of ended session {Session} (complete: {Complete})",
+				sent, session, opening.Complete && whole);
+			return true;
+		}
+		finally
+		{
+			await ReleaseEndedAsync(session);
+		}
+	}
+
+	/// <summary>
+	/// Sends the kept frames in order. A page of them that cannot be read ends the recall short, so the tab is told some
+	/// lines are missing and still logs in; a frame the tab cannot be sent is a lost connection and is thrown.
+	/// </summary>
+	/// <returns>How many frames were sent, and whether every kept frame was.</returns>
+	private async Task<(int Sent, bool Whole)> SendRecalledAsync(IDuplexTransport transport, string session,
+		ReplayFrames frames, CancellationToken ct)
+	{
+		var sent = 0;
+		await using var reader = frames.ReadAsync(ct).GetAsyncEnumerator(ct);
+		while (true)
+		{
+			try
+			{
+				if (!await reader.MoveNextAsync()) return (sent, !frames.Short);
+			}
+			catch (Exception ex) when (!ct.IsCancellationRequested)
+			{
+				logger.LogWarning(ex, "Kept output of ended session {Session} stopped being readable after {Count} frames", session, sent);
+				return (sent, false);
+			}
+			await SendTransportAsync(transport, reader.Current, ct);
+			sent++;
+		}
+	}
+
+	/// <summary>
+	/// The engine's answer to a recall. An engine that does not answer in time is a refusal: the tab logs in fresh rather
+	/// than losing its connection over the lines it missed.
+	/// </summary>
+	private async Task<bool> RecallAllowedAsync(string session, SealedSession seal, IDuplexTransport transport,
+		CancellationToken ct)
+	{
+		if (authorization is null) return false;
+		try
+		{
+			return await authorization.AuthorizeRecallAsync(session, seal, transport, ct);
+		}
+		catch (Exception ex) when (!ct.IsCancellationRequested)
+		{
+			logger.LogWarning(ex, "Recall of ended session {Session} was not authorized in time; starting a fresh session", session);
+			return false;
+		}
+	}
+
+	private async Task ReleaseEndedAsync(string session)
+	{
+		using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+		try
+		{
+			await resumeTokens.RevokeSessionAsync(session, cleanup.Token);
+			await resumeTokens.ForgetSealAsync(session, cleanup.Token);
+			await replayStore.DropAsync(session, cleanup.Token);
+		}
+		catch (Exception ex) { logger.LogWarning(ex, "Could not release ended session {Session} after its tab returned", session); }
+	}
 
 	/// <summary>
 	/// The presence class carried on the first frame — "play" for a real interactive session, "portal" for

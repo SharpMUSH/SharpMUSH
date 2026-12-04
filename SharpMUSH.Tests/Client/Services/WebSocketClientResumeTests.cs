@@ -268,6 +268,36 @@ public class WebSocketClientResumeTests
 	}
 
 	/// <summary>
+	/// A resume whose missed lines were not all kept goes on in the same session: the lines still kept follow a note,
+	/// between the screen the tab had and them, saying the two do not join up.
+	/// </summary>
+	[Test]
+	public async Task A_resume_that_lost_lines_keeps_the_session_and_says_so()
+	{
+		var js = new FakeResumeJs();
+		js.Seed(AliceKey, Point("tok-1", 5));
+		js.Seed(AliceLinesKey, StoredLines("old one"));
+		await using var server = await ScriptedTerminalServer.StartAsync(_ =>
+			[Reattached, "{\"type\":\"linesLost\"}", Seq(90, "ninety"), Token("tok-2")]);
+		var terminal = NewTerminal(js);
+
+		await terminal.ConnectWithOttAsync(server.Uri, "the-ott", Alice);
+
+		await Assert.That(await Eventually.TrueAsync(() => terminal.Lines.Any(l => l.Text == "ninety"))).IsTrue();
+		var lines = terminal.Lines.Select(l => l.Text).ToList();
+		var note = lines.IndexOf("— Some lines from while this tab was away are no longer kept —");
+		await Assert.That(note).IsGreaterThan(lines.IndexOf("old one"));
+		await Assert.That(note).IsLessThan(lines.IndexOf("ninety"));
+		await Assert.That(await Eventually.TrueAsync(() =>
+		{
+			js.Flush();
+			return js.StoredValue(AliceKey) == Point("tok-2", 90);
+		})).IsTrue().Because($"got {js.StoredValue(AliceKey)}");
+
+		await terminal.DisposeAsync();
+	}
+
+	/// <summary>
 	/// A refused resume is a new session, but the same character in the same tab: the screen the reloaded
 	/// page left comes back above a line saying the session started again, then the new session's lines, and
 	/// all of it is kept for the next reload.
@@ -292,6 +322,98 @@ public class WebSocketClientResumeTests
 		await Assert.That(await StoredTextsBecomeAsync(js, "old one", "banner")).IsTrue();
 
 		await terminal.DisposeAsync();
+	}
+
+	private static string RecallStart(bool complete = true) =>
+		$"{{\"type\":\"recallStart\",\"endedAt\":1700000000000,\"complete\":{(complete ? "true" : "false")}}}";
+	private const string RecallEnd = "{\"type\":\"recallEnd\"}";
+
+	/// <summary>
+	/// A reload whose session ended while the tab was away: the screen it had, then a line saying where the missed lines
+	/// start, the lines themselves, a line saying the session ended, and the fresh session. The recalled frames are
+	/// numbered for the ended session, so they move nothing the fresh session keeps.
+	/// </summary>
+	[Test]
+	public async Task A_reload_whose_session_ended_shows_what_it_missed_before_the_fresh_session()
+	{
+		var js = new FakeResumeJs();
+		js.Seed(AliceKey, Point("tok-1", 40));
+		js.Seed(AliceLinesKey, StoredLines("old one"));
+		await using var server = await ScriptedTerminalServer.StartAsync(_ =>
+			[RecallStart(), Seq(41, "missed one"), Seq(42, "missed two"), RecallEnd, Token("tok-new"), Seq(1, "banner")]);
+		var terminal = NewTerminal(js);
+
+		await terminal.ConnectWithOttAsync(server.Uri, "the-ott", Alice);
+
+		await Assert.That(await Eventually.TrueAsync(() => ServerTexts(terminal).Contains("banner"))).IsTrue();
+		await Assert.That(server.FirstFrames.First()).Contains("\"recall\":true");
+		await Assert.That(ServerTexts(terminal)).IsEquivalentTo(["old one", "missed one", "missed two", "banner"],
+			TUnit.Assertions.Enums.CollectionOrdering.Matching);
+		var lines = terminal.Lines.Select(l => l.Text).ToList();
+		var away = lines.FindIndex(l => l == "— While this tab was away —");
+		var ended = lines.FindIndex(l => l.StartsWith("— Away too long: disconnected at ", StringComparison.Ordinal));
+		await Assert.That(away).IsGreaterThan(lines.IndexOf("old one"));
+		await Assert.That(away).IsLessThan(lines.IndexOf("missed one"));
+		await Assert.That(ended).IsGreaterThan(lines.IndexOf("missed two"));
+		await Assert.That(ended).IsLessThan(lines.IndexOf("banner"));
+		await Assert.That(lines.Any(l => l.Contains("The session started again", StringComparison.Ordinal))).IsFalse();
+		// The recall carries no frame numbers into the fresh session: its frame 1 is shown, and kept as its point.
+		await Assert.That(terminal.Lines.Where(l => l.Text.StartsWith("missed", StringComparison.Ordinal)).All(l => l.Seq == 0)).IsTrue();
+		await Assert.That(await Eventually.TrueAsync(() =>
+		{
+			js.Flush();
+			return js.StoredValue(AliceKey) == Point("tok-new", 1);
+		})).IsTrue().Because($"got {js.StoredValue(AliceKey)}");
+		// The fresh session logs itself in, as any refused resume does.
+		await terminal.SendAsync("marker");
+		await Assert.That(await Eventually.TrueAsync(() => server.LaterFrames.Contains("marker"))).IsTrue();
+		await Assert.That(server.LaterFrames.Contains("connect token the-ott")).IsTrue();
+
+		await terminal.DisposeAsync();
+	}
+
+	[Test]
+	public async Task A_recall_that_lost_lines_while_it_was_sent_says_so_at_its_end()
+	{
+		var js = new FakeResumeJs();
+		js.Seed(AliceKey, Point("tok-1", 40));
+		await using var server = await ScriptedTerminalServer.StartAsync(_ =>
+			[RecallStart(), Seq(41, "missed one"), "{\"type\":\"recallEnd\",\"complete\":false}", Token("tok-new")]);
+		var terminal = NewTerminal(js);
+
+		await terminal.ConnectWithOttAsync(server.Uri, "the-ott", Alice);
+
+		await Assert.That(await Eventually.TrueAsync(() => terminal.Lines.Any(l => l.Text.StartsWith("— Away too long: disconnected at ", StringComparison.Ordinal)))).IsTrue();
+		var lines = terminal.Lines.Select(l => l.Text).ToList();
+		await Assert.That(lines.IndexOf("— Some of those lines were no longer kept —")).IsGreaterThan(lines.IndexOf("missed one"));
+
+		await terminal.DisposeAsync();
+	}
+
+	[Test]
+	public async Task A_recall_that_lost_its_earliest_lines_says_so()
+	{
+		var js = new FakeResumeJs();
+		js.Seed(AliceKey, Point("tok-1", 40));
+		await using var server = await ScriptedTerminalServer.StartAsync(_ =>
+			[RecallStart(complete: false), Seq(90, "late"), RecallEnd, Token("tok-new")]);
+		var terminal = NewTerminal(js);
+
+		await terminal.ConnectWithOttAsync(server.Uri, "the-ott", Alice);
+
+		await Assert.That(await Eventually.TrueAsync(() => terminal.Lines.Any(l => l.Text.StartsWith("— Away too long: disconnected at ", StringComparison.Ordinal)))).IsTrue();
+		await Assert.That(terminal.Lines.Any(l => l.Text == "— While this tab was away (the earliest lines are no longer kept) —")).IsTrue();
+
+		await terminal.DisposeAsync();
+	}
+
+	[Test]
+	public async Task The_time_a_recalled_session_ended_is_the_time_alone_on_the_same_day()
+	{
+		var now = new DateTimeOffset(2026, 12, 4, 15, 0, 0, TimeZoneInfo.Local.GetUtcOffset(new DateTime(2026, 12, 4, 15, 0, 0)));
+		var culture = System.Globalization.CultureInfo.CurrentCulture;
+		await Assert.That(TerminalService.RecallTime(now.AddMinutes(-3), now)).IsEqualTo(now.AddMinutes(-3).ToString("t", culture));
+		await Assert.That(TerminalService.RecallTime(now.AddDays(-1), now)).IsEqualTo(now.AddDays(-1).ToString("g", culture));
 	}
 
 	/// <summary>A fresh session on a page that was not reloaded does not carry a stale screen forward.</summary>

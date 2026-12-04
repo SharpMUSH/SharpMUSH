@@ -121,6 +121,9 @@ public partial class TerminalService(IWebSocketClientService wsService, ILogger<
 		wsService.Reattached += HandleReattached;
 		wsService.Terminated += HandleTerminated;
 		wsService.ResumeRefused += HandleResumeRefused;
+		wsService.RecallStarted += HandleRecallStarted;
+		wsService.Recalled += HandleRecalled;
+		wsService.LinesLost += HandleLinesLost;
 		wsService.Relogin = relogin;
 
 		_logger.LogInformation("Connecting to {ServerUri}", LogSanitizer.Sanitize(serverUri));
@@ -135,6 +138,9 @@ public partial class TerminalService(IWebSocketClientService wsService, ILogger<
 		wsService.Reattached -= HandleReattached;
 		wsService.Terminated -= HandleTerminated;
 		wsService.ResumeRefused -= HandleResumeRefused;
+		wsService.RecallStarted -= HandleRecallStarted;
+		wsService.Recalled -= HandleRecalled;
+		wsService.LinesLost -= HandleLinesLost;
 		wsService.Relogin = null;
 	}
 
@@ -476,6 +482,10 @@ public partial class TerminalService(IWebSocketClientService wsService, ILogger<
 		}
 	}
 
+	/// <summary>The session went on, but some of the lines it sent while this tab was away are no longer kept.</summary>
+	private void HandleLinesLost(object? sender, EventArgs e)
+		=> AddSystemLine("— Some lines from while this tab was away are no longer kept —");
+
 	/// <summary>
 	/// The server started a fresh session instead of resuming the reloaded one (its grace ran out, it
 	/// restarted, or it would not let the old session go on). The screen the page left is the same
@@ -492,7 +502,45 @@ public partial class TerminalService(IWebSocketClientService wsService, ILogger<
 		if (earlier.Count == 0) return;
 		foreach (var line in earlier)
 			AddLine(line);
-		AddSystemLine("— Earlier lines, from before the reload. The session started again. —");
+		// A recall says what happened itself, below the lines it brings back.
+		if (!wsService.Recalling)
+			AddSystemLine("— Earlier lines, from before the reload. The session started again. —");
+	}
+
+	/// <summary>
+	/// The session ended while this tab was away, and the server sends the lines it missed before the fresh session
+	/// begins. They follow the screen the tab had, under a line saying where they start.
+	/// </summary>
+	private void HandleRecallStarted(object? sender, RecallStartFrame recall)
+	{
+		_recallStartedComplete = recall.Complete;
+		AddSystemLine(recall.Complete
+			? "— While this tab was away —"
+			: "— While this tab was away (the earliest lines are no longer kept) —");
+	}
+
+	// Whether the recall under way said at its start that every line it missed was kept.
+	private bool _recallStartedComplete;
+
+	/// <summary>
+	/// The lines the tab missed are shown: the session they belong to ended, and a fresh one starts below. Its prompt
+	/// ended with it.
+	/// </summary>
+	private void HandleRecalled(object? sender, RecallStartFrame recall)
+	{
+		ClearPrompt(session: string.Empty);
+		if (_recallStartedComplete && !recall.Complete)
+			AddSystemLine("— Some of those lines were no longer kept —");
+		AddSystemLine($"— Away too long: disconnected at {RecallTime(recall.EndedAt)}. Connecting again. —");
+	}
+
+	/// <summary>When the session ended, in the browser's time: the time alone on the same day, the date with it otherwise.</summary>
+	public static string RecallTime(DateTimeOffset endedAt, DateTimeOffset? now = null)
+	{
+		var local = endedAt.ToLocalTime();
+		var today = (now ?? DateTimeOffset.Now).ToLocalTime().Date;
+		var culture = System.Globalization.CultureInfo.CurrentCulture;
+		return local.Date == today ? local.ToString("t", culture) : local.ToString("g", culture);
 	}
 
 	private void ShowPrompt(TerminalPrompt prompt, bool keep = true)

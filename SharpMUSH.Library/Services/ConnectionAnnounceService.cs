@@ -28,7 +28,7 @@ public class ConnectionAnnounceService(
 	IOptionsWrapper<SharpMUSHOptions> configuration,
 	IMediator mediator,
 	Lazy<ITaskScheduler> scheduler,
-	ILogger<ConnectionAnnounceService> logger) : IConnectionAnnounceService
+	ILogger<ConnectionAnnounceService> logger) : IConnectionAnnounceService, IConnectionHoldAnnounceService
 {
 	/// <inheritdoc />
 	public async ValueTask AnnounceConnectAsync(AnySharpObject player, int connectionCount, bool isHiddenConnection)
@@ -91,14 +91,52 @@ public class ConnectionAnnounceService(
 	}
 
 	/// <inheritdoc />
-	public async ValueTask AnnounceDisconnectAsync(AnySharpObject player, int remainingConnections, bool isHiddenConnection)
+	public ValueTask AnnounceDisconnectAsync(AnySharpObject player, int remainingConnections, bool isHiddenConnection) =>
+		AnnounceDisconnectAsync(player, remainingConnections, isHiddenConnection, saidPartially: false);
+
+	/// <inheritdoc />
+	public ValueTask AnnounceHeldEndedAsync(AnySharpObject player, int remainingConnections, bool isHiddenConnection) =>
+		AnnounceDisconnectAsync(player, remainingConnections, isHiddenConnection, saidPartially: true);
+
+	/// <inheritdoc />
+	public async ValueTask AnnounceHeldAsync(AnySharpObject player, bool isHiddenConnection)
+	{
+		try
+		{
+			await SayAsync(player, isHiddenConnection, isHiddenConnection
+				? ErrorMessages.Notifications.GameHasPartiallyHiddenDisconnected
+				: ErrorMessages.Notifications.GameHasPartiallyDisconnected);
+		}
+		catch (Exception ex)
+		{
+			logger.LogError(ex, "Error announcing a held session for player {Player}", player.Object().DBRef);
+		}
+	}
+
+	/// <inheritdoc />
+	public async ValueTask AnnounceReturnedAsync(AnySharpObject player, bool isHiddenConnection)
+	{
+		try
+		{
+			await SayAsync(player, isHiddenConnection, isHiddenConnection
+				? ErrorMessages.Notifications.GameHasHiddenReconnected
+				: ErrorMessages.Notifications.GameHasReconnected);
+		}
+		catch (Exception ex)
+		{
+			logger.LogError(ex, "Error announcing a returned session for player {Player}", player.Object().DBRef);
+		}
+	}
+
+	/// <param name="saidPartially">The player was already said to have partially disconnected, when this session was held
+	/// (<see cref="IConnectionHoldAnnounceService"/>): with other connections left, nothing more is said.</param>
+	private async ValueTask AnnounceDisconnectAsync(AnySharpObject player, int remainingConnections, bool isHiddenConnection,
+		bool saidPartially)
 	{
 		// The ADISCONNECT hooks run once LASTLOGOUT is written, as announce_disconnect's queue entries do.
 		await using var hold = QueueHold.Enter(logger);
 		try
 		{
-			var isDark = await player.IsDark();
-			var name = await new NameFormatter(attributeService, configuration).NameAsync(player, MonikerPlace.Announcements);
 			var wording = (isHiddenConnection, remainingConnections > 0) switch
 			{
 				(true, true) => ErrorMessages.Notifications.GameHasPartiallyHiddenDisconnected,
@@ -106,25 +144,8 @@ public class ConnectionAnnounceService(
 				(false, true) => ErrorMessages.Notifications.GameHasPartiallyDisconnected,
 				(false, false) => ErrorMessages.Notifications.GameHasDisconnected,
 			};
-			var fullMessage = MarkupText.Concat(name, MarkupText.Plain($" {wording}"));
-
-			if (await player.HasFlag("SUSPECT"))
-			{
-				await gameBroadcastService.BroadcastToFlagAsync(
-					"WIZARD", MarkupText.Concat(MarkupText.Plain(string.Format(ErrorMessages.Notifications.GameSuspectActivity, string.Empty)), fullMessage));
-			}
-
-			var gameLine = MarkupText.Concat(MarkupText.Plain("GAME: "), fullMessage);
-			if (isDark)
-			{
-				await gameBroadcastService.BroadcastToFlagAsync(["ROYALTY", "WIZARD"], "HEAR_CONNECT", gameLine);
-			}
-			else
-			{
-				await gameBroadcastService.BroadcastToFlagAsync(null, "HEAR_CONNECT", gameLine);
-			}
-
-			await BroadcastAnnouncementAsync(player, fullMessage, isDark, isHiddenConnection);
+			if (!saidPartially || remainingConnections == 0)
+				await SayAsync(player, isHiddenConnection, wording);
 			if (remainingConnections == 0)
 			{
 				await PublishOnlineChangedAsync(player, online: false);
@@ -175,6 +196,35 @@ public class ConnectionAnnounceService(
 			// after this, most concretely the room-contents refresh other players depend on.
 			logger.LogError(ex, "Error announcing disconnect for player {Player}", player.Object().DBRef);
 		}
+	}
+
+	/// <summary>
+	/// Says <c>&lt;name&gt; &lt;wording&gt;</c> to everyone a connect or disconnect is said to: SUSPECT watchers, HEAR_CONNECT
+	/// (wizards and royalty only for a DARK player), and the room, inventory and channels.
+	/// </summary>
+	private async ValueTask SayAsync(AnySharpObject player, bool isHiddenConnection, string wording)
+	{
+		var isDark = await player.IsDark();
+		var name = await new NameFormatter(attributeService, configuration).NameAsync(player, MonikerPlace.Announcements);
+		var fullMessage = MarkupText.Concat(name, MarkupText.Plain($" {wording}"));
+
+		if (await player.HasFlag("SUSPECT"))
+		{
+			await gameBroadcastService.BroadcastToFlagAsync(
+				"WIZARD", MarkupText.Concat(MarkupText.Plain(string.Format(ErrorMessages.Notifications.GameSuspectActivity, string.Empty)), fullMessage));
+		}
+
+		var gameLine = MarkupText.Concat(MarkupText.Plain("GAME: "), fullMessage);
+		if (isDark)
+		{
+			await gameBroadcastService.BroadcastToFlagAsync(["ROYALTY", "WIZARD"], "HEAR_CONNECT", gameLine);
+		}
+		else
+		{
+			await gameBroadcastService.BroadcastToFlagAsync(null, "HEAR_CONNECT", gameLine);
+		}
+
+		await BroadcastAnnouncementAsync(player, fullMessage, isDark, isHiddenConnection);
 	}
 
 	/// <summary>

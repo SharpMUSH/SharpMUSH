@@ -31,6 +31,26 @@ public interface IWebSocketClientService : IAsyncDisposable
 	event EventHandler? ResumeRefused;
 
 	/// <summary>
+	/// Raised when the server could not resume the session because it ended while the tab was away (its hold ran out),
+	/// and starts sending the frames this tab missed. <see cref="Recalling"/> is true until <see cref="Recalled"/>; the
+	/// frames come through <see cref="MessageReceived"/> meanwhile, as frames of no number. <see cref="ResumeRefused"/>
+	/// has been raised just before.
+	/// </summary>
+	event EventHandler<RecallStartFrame>? RecallStarted;
+
+	/// <summary>Raised once the recalled frames are all shown, before the fresh session's first.</summary>
+	event EventHandler<RecallStartFrame>? Recalled;
+
+	/// <summary>
+	/// The session resumed, but some of the lines it sent while this tab was away are no longer kept: the lines before
+	/// this point and the ones after it do not join up.
+	/// </summary>
+	event EventHandler? LinesLost;
+
+	/// <summary>True while the frames of a recall are arriving (<see cref="RecallStarted"/>).</summary>
+	bool Recalling => false;
+
+	/// <summary>
 	/// Raised when the server ended the session for good (its <c>{"type":"bye"}</c>: QUIT, a ban, <c>@boot</c>).
 	/// No reconnect follows, and nothing the session showed, such as its prompt, applies any more.
 	/// </summary>

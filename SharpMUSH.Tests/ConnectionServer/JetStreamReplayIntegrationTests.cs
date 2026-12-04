@@ -9,6 +9,9 @@ using SharpMUSH.SocketServer.Services;
 
 namespace SharpMUSH.Tests.ConnectionServer;
 
+// One stream for the class, and some tests set its per-session frame limit (Replay:MaxFrames): run one at a time, so a
+// test's limit never trims another's sessions.
+[NotInParallel(nameof(JetStreamReplayIntegrationTests))]
 public class JetStreamReplayIntegrationTests
 {
 	// A non-reused broker for this class. The reused SharpMUSH-NATS dev container keeps the host ports it was
@@ -250,5 +253,84 @@ public class JetStreamReplayIntegrationTests
 		var custom = JetStreamTerminalReplayStore.StreamConfiguration(new ReplayOptions { Retention = TimeSpan.FromHours(6), MaxBytes = 1024 });
 		await Assert.That(custom.MaxAge).IsEqualTo(TimeSpan.FromHours(6));
 		await Assert.That(custom.MaxBytes).IsEqualTo(1024L);
+	}
+
+	[Test]
+	public async Task A_recall_sends_what_is_kept_after_the_last_frame_and_says_when_some_is_gone()
+	{
+		var url = Url;
+		await using var replay = await Replay(url, new ReplayOptions { MaxFrames = 4, PageSize = 2 });
+		var session = Guid.NewGuid().ToString("N");
+		var sequences = new List<long>();
+		for (var i = 0; i < 4; i++)
+			sequences.Add((await replay.AppendAsync(session, Encoding.UTF8.GetBytes($"line {i}"))).Seq);
+
+		// Everything after the tab's last frame is kept.
+		var whole = await replay.OpenRecallAsync(session, sequences[1]);
+		await using (whole.Frames)
+		{
+			await Assert.That(whole.Complete).IsTrue();
+			await Assert.That((await whole.Frames.ReadAsync().ToListAsync()).Select(SeqEnvelope.ReadSeq).ToArray())
+				.IsEquivalentTo(sequences.Skip(2).ToArray(), TUnit.Assertions.Enums.CollectionOrdering.Matching);
+		}
+
+		// A tab that saw no frame cannot be shown that nothing before the first kept one is gone.
+		var unanchored = await replay.OpenRecallAsync(session, 0);
+		await using (unanchored.Frames)
+		{
+			await Assert.That(unanchored.Complete).IsFalse();
+			await Assert.That((await unanchored.Frames.ReadAsync().ToListAsync()).Count).IsEqualTo(sequences.Count);
+		}
+
+		// The tab's last frame and the one after it were evicted: what is left is sent, and called incomplete.
+		await using var connection = new NatsConnection(new NatsOpts { Url = url });
+		var js = new NatsJSContext(connection);
+		await js.DeleteMessageAsync(JetStreamTerminalReplayStore.ReplayStreamName, new StreamMsgDeleteRequest { Seq = (ulong)sequences[0] });
+		await js.DeleteMessageAsync(JetStreamTerminalReplayStore.ReplayStreamName, new StreamMsgDeleteRequest { Seq = (ulong)sequences[1] });
+		var partial = await replay.OpenRecallAsync(session, sequences[0]);
+		await using (partial.Frames)
+		{
+			await Assert.That(partial.Complete).IsFalse();
+			await Assert.That((await partial.Frames.ReadAsync().ToListAsync()).Select(SeqEnvelope.ReadSeq).ToArray())
+				.IsEquivalentTo(sequences.Skip(2).ToArray(), TUnit.Assertions.Enums.CollectionOrdering.Matching);
+		}
+		await replay.DropAsync(session);
+	}
+
+	[Test]
+	public async Task A_recall_longer_than_the_frame_budget_sends_the_newest_frames()
+	{
+		await using var replay = await Replay(Url, new ReplayOptions { MaxFrames = 3, PageSize = 2 });
+		var session = Guid.NewGuid().ToString("N");
+		var sequences = new List<long>();
+		for (var i = 0; i < 8; i++)
+			sequences.Add((await replay.AppendAsync(session, Encoding.UTF8.GetBytes($"line {i}"))).Seq);
+
+		// The stream keeps one more than a recall sends, the anchor; this tab's last frame is long gone.
+		var recall = await replay.OpenRecallAsync(session, sequences[0]);
+		await using (recall.Frames)
+		{
+			await Assert.That(recall.Complete).IsFalse();
+			await Assert.That((await recall.Frames.ReadAsync().ToListAsync()).Select(SeqEnvelope.ReadSeq).ToArray())
+				.IsEquivalentTo(sequences.TakeLast(3).ToArray(), TUnit.Assertions.Enums.CollectionOrdering.Matching);
+		}
+		await replay.DropAsync(session);
+	}
+
+	[Test]
+	public async Task A_sealed_session_reads_back_from_another_instance_until_its_tab_has_recalled_it()
+	{
+		var url = Url;
+		var session = Guid.NewGuid().ToString("N");
+		var endedAt = DateTimeOffset.FromUnixTimeMilliseconds(1_700_000_000_000);
+		await using (var tokens = await Tokens(url))
+			await tokens.SealAsync(session, new SealedSession("#5:1234", "account-1", endedAt, false));
+
+		await using var other = await Tokens(url);
+		await Assert.That(await other.TryGetSealAsync(session) is SealedSession { PlayerObjid: "#5:1234", AccountId: "account-1" } seal
+			&& seal.EndedAt == endedAt).IsTrue();
+		await other.RevokeSessionAsync(session);
+		await Assert.That(await other.TryGetSealAsync(session) is SharpMUSH.Library.DiscriminatedUnions.NotFound).IsTrue();
+		await other.ForgetSealAsync(session);
 	}
 }
