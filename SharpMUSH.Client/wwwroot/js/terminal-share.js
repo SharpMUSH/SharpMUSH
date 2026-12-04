@@ -2,8 +2,10 @@
 // character's session runs over one socket however many tabs show it: the first tab opens it, the others join.
 // SharedTerminalSocket is the C# side.
 //
-// attach() answers with the socket opened, or joined with the frames the session has sent, or null where there is
-// no shared worker (the tab then keeps a socket of its own). Live frames wait here until start(), so the backlog the
+// attach() answers with the socket opened, or joined with the frames the session has sent. A socket nobody shares (no
+// key, or a browser without shared workers) is held here in the page instead, through the same messages, so a socket
+// given up while still opening is closed: a browser opens one socket to a server at a time, and one left opening (a
+// phone that changed networks under it) would hold up every later one. Live frames wait here until start(), so the backlog the
 // C# side queues comes ahead of them. A tab pings the worker while it lives and lets go of its sockets when it is
 // hidden for good (pagehide), so the worker knows when no tab is left.
 (function () {
@@ -17,6 +19,7 @@
     var ATTACH_TIMEOUT_MS = 30000;
 
     var port = null;
+    var local = null;
     var nextId = 1;
     var attachments = {};
     var pending = {};
@@ -40,13 +43,74 @@
         window.addEventListener("pagehide", function (event) {
             if (event.persisted) return;
             for (var id in attachments) {
-                if (Object.prototype.hasOwnProperty.call(attachments, id)) {
+                if (Object.prototype.hasOwnProperty.call(attachments, id) && attachments[id].port === port) {
                     port.postMessage({ op: "detach", id: Number(id), linger: true });
+                    delete attachments[id];
                 }
             }
-            attachments = {};
         });
         return port;
+    }
+
+    // Sockets of the tab's own, answering as the worker does.
+    function localPort() {
+        if (local !== null) return local;
+        var sockets = {};
+        var reply = function (message) { receive(message); };
+        local = {
+            postMessage: function (message) {
+                switch (message.op) {
+                    case "attach": {
+                        var id = message.id;
+                        var ws;
+                        try {
+                            ws = new WebSocket(message.url);
+                        } catch (e) {
+                            reply({ op: "failed", id: id });
+                            return;
+                        }
+                        var held = { ws: ws, opened: false };
+                        sockets[id] = held;
+                        ws.onopen = function () {
+                            held.opened = true;
+                            reply({ op: "opened", id: id, joined: false, token: null, holders: 1, backlog: [] });
+                        };
+                        ws.onmessage = function (event) {
+                            if (typeof event.data === "string") reply({ op: "message", id: id, text: event.data });
+                        };
+                        ws.onclose = function () {
+                            if (sockets[id] !== held) return;
+                            delete sockets[id];
+                            reply(held.opened ? { op: "closed", id: id } : { op: "failed", id: id });
+                        };
+                        return;
+                    }
+                    case "send": {
+                        var open = sockets[message.id];
+                        if (!open || open.ws.readyState !== 1) {
+                            reply({ op: "closed", id: message.id });
+                            return;
+                        }
+                        open.ws.send(message.text);
+                        return;
+                    }
+                    case "detach":
+                    case "drop": {
+                        var gone = sockets[message.id];
+                        if (!gone) return;
+                        delete sockets[message.id];
+                        try { gone.ws.close(message.op === "drop" ? 4000 : 1000); } catch (e) { /* already closing */ }
+                        return;
+                    }
+                }
+            }
+        };
+        return local;
+    }
+
+    function portOf(id) {
+        var held = attachments[id];
+        return held ? held.port : null;
     }
 
     function deliver(id, method, arg) {
@@ -82,12 +146,12 @@
     }
 
     window.SharpMUSH.SharedTerminal = {
-        // Opens or joins the socket for key at url. Null where the browser has no shared worker.
-        attach: function (key, url, dotnet) {
-            var p = connect();
-            if (p === null) return Promise.resolve(null);
+        // Opens or joins the socket for key at url; with no key, or no shared worker, opens one of the tab's own.
+        // ticket names the C# socket asking, for abandon.
+        attach: function (key, url, dotnet, ticket) {
+            var p = (key === null || key === undefined) ? localPort() : (connect() || localPort());
             var id = nextId++;
-            attachments[id] = { dotnet: dotnet, started: false, queue: [], closed: false };
+            attachments[id] = { dotnet: dotnet, port: p, started: false, queue: [], closed: false };
             return new Promise(function (resolve) {
                 var timer = window.setTimeout(function () { answer({ op: "failed" }); }, ATTACH_TIMEOUT_MS);
                 function answer(message) {
@@ -107,9 +171,19 @@
                         backlog: message.backlog || []
                     });
                 }
+                answer.ticket = ticket;
                 pending[id] = answer;
                 p.postMessage({ op: "attach", id: id, key: key, url: url });
             });
+        },
+
+        // The C# socket named by ticket stopped waiting for its attach (its try timed out, or a new one was asked
+        // for): it fails now and lets go of its hold, so a socket still opening that no one waits for closes, rather
+        // than the next attach joining it or queueing behind it.
+        abandon: function (ticket) {
+            for (var id in pending) {
+                if (Object.prototype.hasOwnProperty.call(pending, id) && pending[id].ticket === ticket) pending[id]({ op: "failed" });
+            }
         },
 
         // The backlog is queued on the C# side: what arrived since goes after it, then live.
@@ -127,21 +201,24 @@
         },
 
         send: function (id, text) {
-            if (port !== null && attachments[id]) port.postMessage({ op: "send", id: id, text: text });
+            var p = portOf(id);
+            if (p !== null) p.postMessage({ op: "send", id: id, text: text });
         },
 
         // The socket stopped answering: the worker closes it for every tab, and each connects again.
         drop: function (id) {
-            if (port === null) return;
+            var p = portOf(id);
+            if (p === null) return;
             delete attachments[id];
-            port.postMessage({ op: "drop", id: id });
+            p.postMessage({ op: "drop", id: id });
         },
 
         // Lets go of this tab's hold; with linger the worker keeps the socket a little while for a page coming back.
         detach: function (id, linger) {
-            if (port === null) return;
+            var p = portOf(id);
+            if (p === null) return;
             delete attachments[id];
-            port.postMessage({ op: "detach", id: id, linger: !!linger });
+            p.postMessage({ op: "detach", id: id, linger: !!linger });
         }
     };
 })();

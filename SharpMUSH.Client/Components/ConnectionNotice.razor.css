@@ -9,6 +9,7 @@
     border-radius: 8px;
     background: var(--warn-tint);
     color: var(--warn);
+    font-family: var(--font-ui);
     font-size: var(--text-sm);
 }
 
@@ -28,7 +29,8 @@
 }
 
 .connection-notice-queued {
-    margin-inline-start: 0.5ch;
+    display: inline-block;
+    margin-inline-start: 1ch;
     color: var(--text);
 }
 

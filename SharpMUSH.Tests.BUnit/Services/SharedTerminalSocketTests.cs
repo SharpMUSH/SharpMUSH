@@ -6,7 +6,7 @@ namespace SharpMUSH.Tests.BUnit.Services;
 
 /// <summary>
 /// <see cref="SharedTerminalSocket"/>: this tab's hold on a socket the browser's tabs share through
-/// <c>js/terminal-share.js</c>, falling back to a socket of its own where there is no shared worker.
+/// <c>js/terminal-share.js</c>, which holds a socket of the tab's own where there is no shared worker or no key.
 /// </summary>
 public class SharedTerminalSocketTests : BunitContext
 {
@@ -87,5 +87,21 @@ public class SharedTerminalSocketTests : BunitContext
 
 		await Assert.That(() => socket.SendAsync("say hi", CancellationToken.None)).Throws<WebSocketException>()
 			.Because("the socket service keeps a line whose send failed for the next connection");
+	}
+
+	[Test]
+	public async Task A_connect_given_up_while_opening_tells_the_page_script_to_give_up_that_socket()
+	{
+		// The wait for the attach is given up: a socket still opening on a network that changed under it.
+		var attach = JSInterop.Setup<SharedTerminalSocket.Attachment?>("SharpMUSH.SharedTerminal.attach", _ => true);
+		attach.SetCanceled();
+		var abandon = JSInterop.SetupVoid("SharpMUSH.SharedTerminal.abandon", _ => true);
+		abandon.SetVoidResult();
+		var socket = new SharedTerminalSocket(JSInterop.JSRuntime, null);
+
+		await Assert.That(() => socket.ConnectAsync(Server, CancellationToken.None)).Throws<OperationCanceledException>();
+		var ticket = attach.Invocations.Single().Arguments[3];
+		await Assert.That(abandon.Invocations.Single().Arguments.Single()).IsEqualTo(ticket)
+			.Because("the page script closes the socket it is still opening, which would hold up the next one");
 	}
 }

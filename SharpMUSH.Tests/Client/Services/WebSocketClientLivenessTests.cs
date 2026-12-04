@@ -32,12 +32,16 @@ public class WebSocketClientLivenessTests
 
 		public ConcurrentQueue<string> Sent { get; } = new();
 		public bool Silent { get; set; }
+
+		/// <summary>The socket never opens: a try on a network that changed under it.</summary>
+		public bool NeverOpens { get; init; }
+
 		public WebSocketState State => _state;
 
-		public Task ConnectAsync(Uri uri, CancellationToken cancellationToken)
+		public async Task ConnectAsync(Uri uri, CancellationToken cancellationToken)
 		{
+			if (NeverOpens) await Task.Delay(Timeout.Infinite, cancellationToken);
 			_state = WebSocketState.Open;
-			return Task.CompletedTask;
 		}
 
 		public Task SendAsync(string text, CancellationToken cancellationToken)
@@ -94,9 +98,12 @@ public class WebSocketClientLivenessTests
 
 		public FakeSocket[] Made => [.. _made];
 
+		/// <summary>How many of the next sockets never open.</summary>
+		public int NeverOpening { get; set; }
+
 		public ITerminalSocket Create(string? key)
 		{
-			var socket = new FakeSocket(reads);
+			var socket = new FakeSocket(reads) { NeverOpens = NeverOpening-- > 0 };
 			_made.Enqueue(socket);
 			return socket;
 		}
@@ -282,6 +289,21 @@ public class WebSocketClientLivenessTests
 
 		await Assert.That(await Eventually.TrueAsync(() => h.Client.IsConnected)).IsTrue();
 		await Assert.That(h.Sockets.Made.Length).IsEqualTo(2);
+	}
+
+	[Test]
+	public async Task Try_now_gives_up_a_try_whose_socket_never_opens_and_starts_another()
+	{
+		await using var h = await ConnectedAsync();
+		h.Sockets.NeverOpening = 1;
+		h.Socket(0).CloseFromServer();
+		await Assert.That(await h.AdvanceUntilAsync(() => h.Sockets.Made.Length == 2, TimeSpan.FromMilliseconds(250))).IsTrue();
+
+		await h.Client.RetryNowAsync();
+
+		// Well before the try would have timed out by itself.
+		await Assert.That(await Eventually.TrueAsync(() => h.Client.IsConnected)).IsTrue();
+		await Assert.That(h.Sockets.Made.Length).IsEqualTo(3);
 	}
 
 	[Test]

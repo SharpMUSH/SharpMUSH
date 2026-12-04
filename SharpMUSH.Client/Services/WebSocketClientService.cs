@@ -141,6 +141,12 @@ public class WebSocketClientService : IWebSocketClientService
 
 	// Wakes a reconnect waiting out its delay: the page came back, the network did, or the player asked.
 	private TaskCompletionSource _wake = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+	/// <summary>1 when a <see cref="Wake"/> came while no wait was running (a try was opening): the next wait is skipped.</summary>
+	private int _wakePending;
+
+	/// <summary>The opening of the reconnect try under way, which <see cref="Wake"/> cuts short.</summary>
+	private CancellationTokenSource? _opening;
 	private volatile bool _reconnectRunning;
 
 	private ConnectionPhase _phase = ConnectionPhase.Disconnected;
@@ -395,7 +401,18 @@ public class WebSocketClientService : IWebSocketClientService
 			// Bounded, so a try against a network that has gone (a phone between towers) fails and the next one starts.
 			using (var timeout = new CancellationTokenSource(ConnectTimeout, _time))
 			using (var opening = CancellationTokenSource.CreateLinkedTokenSource(_cancellationTokenSource.Token, timeout.Token))
-				await _webSocket.ConnectAsync(new Uri(_serverUri), opening.Token);
+			{
+				// A reconnect's try can be cut short (Wake): one stuck opening is no reason to keep the player waiting.
+				if (reconnect) _opening = opening;
+				try
+				{
+					await _webSocket.ConnectAsync(new Uri(_serverUri), opening.Token);
+				}
+				finally
+				{
+					if (reconnect) Interlocked.CompareExchange(ref _opening, null, opening);
+				}
+			}
 
 			_logger.LogInformation("Connected to WebSocket server");
 
@@ -965,6 +982,7 @@ public class WebSocketClientService : IWebSocketClientService
 	{
 		var delay = InitialReconnectDelay;
 		var attempt = 0;
+		Interlocked.Exchange(ref _wakePending, 0);
 
 		while (!_intentionalDisconnect && !_serverTerminated)
 		{
@@ -1011,6 +1029,7 @@ public class WebSocketClientService : IWebSocketClientService
 	private async Task<bool> WaitToRetryAsync(int attempt, TimeSpan delay)
 	{
 		var wake = _wake.Task;
+		if (Interlocked.Exchange(ref _wakePending, 0) == 1) return true;
 		var offline = _page is { Online: false };
 		var wait = offline ? OfflineRecheck : delay;
 		SetPhase(offline ? ConnectionPhase.Offline : ConnectionPhase.Reconnecting, attempt,
@@ -1019,12 +1038,27 @@ public class WebSocketClientService : IWebSocketClientService
 		var elapsed = Task.Delay(wait, _time, timer.Token);
 		var first = await Task.WhenAny(wake, elapsed);
 		await timer.CancelAsync();
+		Interlocked.Exchange(ref _wakePending, 0);
 		return first == wake;
 	}
 
-	/// <summary>Starts a waiting reconnect's next try now.</summary>
-	private void Wake() =>
+	/// <summary>
+	/// Starts a reconnect's next try now: a waiting one stops waiting, and a try still opening its socket (one that may
+	/// never open, on a network that has changed since it started) is given up for a new one.
+	/// </summary>
+	private void Wake()
+	{
+		if (_reconnectRunning) Interlocked.Exchange(ref _wakePending, 1);
+		try
+		{
+			_opening?.Cancel();
+		}
+		catch (ObjectDisposedException)
+		{
+			// That try has finished meanwhile.
+		}
 		Interlocked.Exchange(ref _wake, new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously)).TrySetResult();
+	}
 
 	/// <inheritdoc/>
 	public Task RetryNowAsync() => CheckNowAsync(force: true);

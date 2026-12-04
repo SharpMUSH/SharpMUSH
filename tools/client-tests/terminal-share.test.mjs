@@ -254,7 +254,14 @@ test('the backlog keeps the latest thousand frames', () => {
 
 function page({ shared = true } = {}) {
     const posted = [];
-    let listener = null;
+    const sockets = [];
+    class PageWebSocket {
+        constructor(url) { this.url = url; this.readyState = 0; this.sent = []; this.closedWith = null; sockets.push(this); }
+        send(text) { this.sent.push(text); }
+        close(code) { this.closedWith = code; this.readyState = 3; this.onclose?.({}); }
+        open() { this.readyState = 1; this.onopen?.(); }
+        receive(text) { this.onmessage?.({ data: text }); }
+    }
     const port = { onmessage: null, start() {}, postMessage: m => posted.push(m) };
     const window = {
         setTimeout, clearTimeout, setInterval: () => 0,
@@ -262,9 +269,9 @@ function page({ shared = true } = {}) {
         SharedWorker: shared ? function () { this.port = port; } : undefined
     };
     const document = { baseURI: 'http://portal.test/' };
-    vm.runInContext(pageSource, vm.createContext({ window, document, URL, Promise, Object }));
+    vm.runInContext(pageSource, vm.createContext({ window, document, URL, Promise, Object, WebSocket: PageWebSocket }));
     const answer = message => port.onmessage({ data: message });
-    return { api: window.SharpMUSH.SharedTerminal, posted, answer };
+    return { api: window.SharpMUSH.SharedTerminal, posted, answer, sockets };
 }
 
 function dotnet() {
@@ -272,9 +279,38 @@ function dotnet() {
     return { calls, invokeMethodAsync: (method, ...args) => { calls.push([method, ...args]); return Promise.resolve(); } };
 }
 
-test('without a shared worker the page answers nothing, and the tab keeps a socket of its own', async () => {
-    const { api } = page({ shared: false });
-    assert.equal(await api.attach('k', 'ws://game/ws', dotnet()), null);
+test('without a shared worker the page holds a socket for the tab alone, and frames and closing go through it', async () => {
+    const { api, sockets } = page({ shared: false });
+    const net = dotnet();
+    const attaching = api.attach('k', 'ws://game/ws', net, 't');
+    sockets[0].open();
+    const attached = await attaching;
+    assert.deepEqual(plain(attached), { id: attached.id, opened: true, joined: false, token: null, holders: 1, backlog: [] });
+    api.start(attached.id);
+    api.send(attached.id, '{"type":"hello"}');
+    sockets[0].receive(token('t1'));
+    assert.deepEqual(plain(sockets[0].sent), ['{"type":"hello"}']);
+    assert.deepEqual(net.calls, [['Message', token('t1')]]);
+    sockets[0].close(1006);
+    assert.deepEqual(net.calls.at(-1), ['Closed']);
+});
+
+test('a connection with no key gets a socket of its own even beside a shared worker', async () => {
+    const { api, posted, sockets } = page();
+    api.attach(null, 'ws://game/ws', dotnet(), 't');
+    assert.equal(sockets.length, 1);
+    assert.deepEqual(posted.filter(m => m.op === 'attach'), [], 'the worker is not asked');
+});
+
+test('a socket of its own given up while it is still opening is closed, so the next one is not held behind it', async () => {
+    const { api, sockets } = page({ shared: false });
+    const stuck = api.attach('k', 'ws://game/ws', dotnet(), 'first');
+    api.abandon('first');
+    assert.equal((await stuck).opened, false);
+    assert.equal(sockets[0].readyState, 3);
+    const next = api.attach('k', 'ws://game/ws', dotnet(), 'second');
+    sockets[1].open();
+    assert.equal((await next).opened, true);
 });
 
 test('live frames wait for start, behind the backlog the C# side queues', async () => {
@@ -302,4 +338,26 @@ test('a socket that could not open is answered as failed and let go', async () =
     answer({ op: 'failed', id: posted[0].id });
     assert.equal((await attaching).opened, false);
     assert.deepEqual(plain(posted.at(-1)), { op: 'detach', id: posted[0].id, linger: false });
+});
+
+test('an attach the C# side gave up on fails and lets go, so a socket still opening is not joined', async () => {
+    const { api, posted } = page();
+    const stuck = api.attach('k', 'ws://game/ws', dotnet(), 'first');
+    const other = api.attach('k', 'ws://game/ws', dotnet(), 'second');
+    api.abandon('first');
+    assert.equal((await stuck).opened, false);
+    assert.deepEqual(plain(posted.at(-1)), { op: 'detach', id: posted[0].id, linger: false });
+    assert.equal(posted.filter(m => m.op === 'detach').length, 1, 'another socket\'s attach is left alone');
+    void other;
+});
+
+test('the opener letting go while its socket is still opening closes it, and the next attach opens a new one', async () => {
+    const { tab, sockets } = worker();
+    const a = tab();
+    a.say({ op: 'attach', id: 1, key: 'k', url: 'ws://game/ws' });
+    a.say({ op: 'detach', id: 1, linger: false });
+    await Promise.resolve();
+    assert.equal(sockets[0].readyState, 3);
+    a.say({ op: 'attach', id: 2, key: 'k', url: 'ws://game/ws' });
+    assert.equal(sockets.length, 2);
 });
