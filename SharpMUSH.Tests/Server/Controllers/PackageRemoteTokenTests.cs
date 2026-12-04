@@ -122,7 +122,13 @@ public class PackageRemoteTokenTests
 		await controller.UpsertRemote(new("Acme Private", "https://evil.example/acme/p.git", "community", null),
 			new PackageOperationGate(), secrets, NoOverrides, CancellationToken.None);
 
-		await secrets.Received(1).ClearAsync("packages.remote.acme.private", Arg.Any<CancellationToken>());
+		// Before the new URL is written, and again after, for a token set in between from outside the gate.
+		Received.InOrder(() =>
+		{
+			secrets.ClearAsync("packages.remote.acme.private", Arg.Any<CancellationToken>());
+			registry.UpsertPackageRemoteAsync(Arg.Is<PackageRemoteRecord>(r => r.Url == "https://evil.example/acme/p.git"));
+			secrets.ClearAsync("packages.remote.acme.private", Arg.Any<CancellationToken>());
+		});
 	}
 
 	[Test]
@@ -210,6 +216,20 @@ public class PackageRemoteTokenTests
 			release.TrySetResult();
 			await held;
 		}
+	}
+
+	[Test]
+	public async Task A_move_whose_token_cannot_be_cleared_keeps_the_old_url()
+	{
+		var (controller, registry, secrets, _) = Controller();
+		registry.GetPackageRemotesAsync().Returns([new PackageRemoteRecord("Acme Private", Url, PackageRemoteTrust.Community, null)]);
+		secrets.ClearAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns<ValueTask<Found<SecretStatus>>>(_ => throw new IOException("disk full"));
+
+		await Assert.That(async () => await controller.UpsertRemote(new("Acme Private", "https://example.com/moved.git", "community", null),
+			new PackageOperationGate(), secrets, NoOverrides, CancellationToken.None)).Throws<IOException>();
+
+		// The old token may still be stored, so the remote must not have reached the new URL.
+		await registry.DidNotReceive().UpsertPackageRemoteAsync(Arg.Any<PackageRemoteRecord>());
 	}
 
 	[Test]

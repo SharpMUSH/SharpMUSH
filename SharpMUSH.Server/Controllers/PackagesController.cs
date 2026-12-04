@@ -420,10 +420,14 @@ public class PackagesController(
 			return Conflict($"Remote '{remote.Name}' signs in with a token from {given.Override}. Remove it there before moving the remote to another URL, or the token would be sent to the new host.");
 		}
 
-		// The new URL first, then the old token cleared: readers take both under this gate, so they see neither step
-		// alone, and a token set meanwhile from outside the gate (@secret) is set for the remote as it now is.
+		// The old token is cleared before the new URL is written, so a failure or a stop between the two leaves the
+		// remote at its old URL with no token, never the old token at the new URL. It is cleared again after, for a token
+		// set in between from outside this gate (@secret); one set after that is set for the remote as it now is.
+		// Readers take the URL and token under this gate, so they see none of these steps alone.
+		var cleared = moved && await secrets.ClearAsync(secretName, cancellationToken) is SecretStatus;
 		await registry.UpsertPackageRemoteAsync(remote);
-		if (moved && await secrets.ClearAsync(secretName, cancellationToken) is SecretStatus)
+		cleared |= moved && await secrets.ClearAsync(secretName, cancellationToken) is SecretStatus;
+		if (cleared)
 		{
 			await audit.RecordPortalAsync(User, AuditActions.SecretClear, AuditTargets.Of(AuditTargetKinds.Secret, secretName),
 				$"remote '{remote.Name}' moved to {remote.Url}");
