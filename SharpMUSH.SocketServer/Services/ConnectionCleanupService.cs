@@ -9,7 +9,8 @@ public class ConnectionCleanupService(
 	ILogger<ConnectionCleanupService> logger,
 	ConnectionPump pump,
 	IConfiguration configuration,
-	SharpMUSH.Messaging.Abstractions.IMessageBus bus) : IHostedService
+	SharpMUSH.Messaging.Abstractions.IMessageBus bus,
+	IResumeTokenStore resumeTokens) : IHostedService
 {
 	public async Task StartAsync(CancellationToken cancellationToken)
 	{
@@ -34,6 +35,11 @@ public class ConnectionCleanupService(
 				}
 				else
 				{
+					// A browser session whose hold ran out while no server held it ends as one that ran out here does:
+					// its output is kept for the tab to recall.
+					if (data.Metadata.GetValueOrDefault("SessionId") is { Length: > 0 } ended
+						&& ConnectionPump.SealOf(data, expiry < DateTimeOffset.UtcNow ? expiry : DateTimeOffset.UtcNow) is { } seal)
+						await resumeTokens.SealAsync(ended, seal, deadline.Token);
 					await stateStore.RemoveConnectionAsync(handle, deadline.Token);
 					if (data.Metadata.GetValueOrDefault("SessionId") is { Length: > 0 } sessionId)
 						await bus.Publish(new SharpMUSH.Messaging.Messages.ConnectionClosedMessage(

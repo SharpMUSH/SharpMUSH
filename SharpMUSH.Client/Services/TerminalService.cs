@@ -121,6 +121,8 @@ public partial class TerminalService(IWebSocketClientService wsService, ILogger<
 		wsService.Reattached += HandleReattached;
 		wsService.Terminated += HandleTerminated;
 		wsService.ResumeRefused += HandleResumeRefused;
+		wsService.RecallStarted += HandleRecallStarted;
+		wsService.Recalled += HandleRecalled;
 		wsService.Relogin = relogin;
 
 		_logger.LogInformation("Connecting to {ServerUri}", LogSanitizer.Sanitize(serverUri));
@@ -135,6 +137,8 @@ public partial class TerminalService(IWebSocketClientService wsService, ILogger<
 		wsService.Reattached -= HandleReattached;
 		wsService.Terminated -= HandleTerminated;
 		wsService.ResumeRefused -= HandleResumeRefused;
+		wsService.RecallStarted -= HandleRecallStarted;
+		wsService.Recalled -= HandleRecalled;
 		wsService.Relogin = null;
 	}
 
@@ -492,7 +496,31 @@ public partial class TerminalService(IWebSocketClientService wsService, ILogger<
 		if (earlier.Count == 0) return;
 		foreach (var line in earlier)
 			AddLine(line);
-		AddSystemLine("— Earlier lines, from before the reload. The session started again. —");
+		// A recall says what happened itself, below the lines it brings back.
+		if (!wsService.Recalling)
+			AddSystemLine("— Earlier lines, from before the reload. The session started again. —");
+	}
+
+	/// <summary>
+	/// The session ended while this tab was away, and the server sends the lines it missed before the fresh session
+	/// begins. They follow the screen the tab had, under a line saying where they start.
+	/// </summary>
+	private void HandleRecallStarted(object? sender, RecallStartFrame recall) =>
+		AddSystemLine(recall.Complete
+			? "— While this tab was away —"
+			: "— While this tab was away (the earliest lines are no longer kept) —");
+
+	/// <summary>The lines the tab missed are shown: the session they belong to ended, and a fresh one starts below.</summary>
+	private void HandleRecalled(object? sender, RecallStartFrame recall) =>
+		AddSystemLine($"— Disconnected at {RecallTime(recall.EndedAt)} after this tab was away too long. Connecting again. —");
+
+	/// <summary>When the session ended, in the browser's time: the time alone on the same day, the date with it otherwise.</summary>
+	public static string RecallTime(DateTimeOffset endedAt, DateTimeOffset? now = null)
+	{
+		var local = endedAt.ToLocalTime();
+		var today = (now ?? DateTimeOffset.Now).ToLocalTime().Date;
+		var culture = System.Globalization.CultureInfo.CurrentCulture;
+		return local.Date == today ? local.ToString("t", culture) : local.ToString("g", culture);
 	}
 
 	private void ShowPrompt(TerminalPrompt prompt, bool keep = true)

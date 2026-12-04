@@ -10,6 +10,7 @@ using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Messaging.Abstractions;
 using SharpMUSH.Messaging.Messages;
 using SharpMUSH.Library.Common;
+using SharpMUSH.Library.Definitions;
 
 namespace SharpMUSH.Server.Consumers;
 
@@ -115,11 +116,59 @@ public sealed class SessionResumeConsumer(
 }
 
 /// <summary>
+/// Decides whether a tab may recall the output of a session that ended when its hold ran out
+/// (<see cref="SessionRecallRequestMessage"/>). The session is gone, so this asks of the character it played what a
+/// login asks now: the account is active and owns it, it is no guest, it may connect from this address, and logins are
+/// open to it. What it was told belongs to that account, and only while it still owns the character.
+/// </summary>
+public sealed class SessionRecallConsumer(
+	IAccountService accounts,
+	IMediator mediator,
+	IOptionsWrapper<SharpMUSHOptions> configuration,
+	IMessageBus bus,
+	ILogger<SessionRecallConsumer> logger) : IMessageConsumer<SessionRecallRequestMessage>
+{
+	public async Task HandleAsync(SessionRecallRequestMessage message, CancellationToken cancellationToken = default)
+	{
+		var accepted = false;
+		var retryable = false;
+		try
+		{
+			accepted = await AuthorizeAsync(message, cancellationToken);
+		}
+		catch (Exception ex)
+		{
+			retryable = true;
+			logger.LogWarning(ex, "Recall authorization failed for session {Session}", message.SessionId);
+		}
+
+		await bus.Publish(new SessionRecallResponseMessage(message.RequestId, message.SessionId, accepted, retryable),
+			cancellationToken);
+	}
+
+	private async Task<bool> AuthorizeAsync(SessionRecallRequestMessage request, CancellationToken ct)
+	{
+		var options = configuration.CurrentValue;
+		if (SitelockMatcher.IsBlocked(options.SitelockRules.Rules, request.IpAddress, request.Hostname,
+			SitelockMatcher.ConnectFlag)) return false;
+		if (!DBRef.TryParse(request.PlayerObjid, out var reference) || reference is not { IsObjid: true }) return false;
+		if (await mediator.Send(new GetObjectNodeQuery(reference.Value), ct) is not (AnySharpObject and SharpPlayer player)
+			|| new DBRef(player.Object.Key, player.Object.CreationTime) != reference.Value) return false;
+		if (await accounts.GetByIdAsync(request.AccountId, ct) is not { IsActive: true } account) return false;
+		if ((await accounts.GetAccountForCharacterAsync(reference.Value, ct))?.Id != account.Id) return false;
+		if (await GuestCharacters.IsGuestAsync(player)) return false;
+		if (!options.Net.Logins && !await new AnySharpObject(player).CanLoginWhileClosed()) return false;
+		return !await new AnySharpObject(player).IsNoConnect(options, ct);
+	}
+}
+
+/// <summary>
 /// The connection server rebound a socket to a session (<see cref="SessionResumedMessage"/>). When it is
 /// the incarnation this engine knows, logged in as a player, the connect-time state is sent again: see
 /// <see cref="ConnectionResumedNotification"/>.
 /// </summary>
-public sealed class SessionResumedConsumer(IConnectionService connections, IPublisher publisher)
+public sealed class SessionResumedConsumer(IConnectionService connections, IPublisher publisher,
+	IConnectionHoldAnnounceService holds, IMediator mediator)
 	: IMessageConsumer<SessionResumedMessage>
 {
 	public async Task HandleAsync(SessionResumedMessage message, CancellationToken cancellationToken = default)
@@ -132,6 +181,14 @@ public sealed class SessionResumedConsumer(IConnectionService connections, IPubl
 		if (connection is not { State: IConnectionService.ConnectionState.LoggedIn, Ref: { } player })
 			return;
 
+		// The character was said to have partially disconnected while the tab was away: it is back.
+		if (connection.Metadata.GetValueOrDefault(SessionDetachedConsumer.HeldAnnouncedMetadata) == "1")
+		{
+			connections.Update(message.Handle, SessionDetachedConsumer.HeldAnnouncedMetadata, "0");
+			if (await mediator.Send(new GetObjectNodeQuery(player), cancellationToken) is AnySharpObject and SharpPlayer found)
+				await holds.AnnounceReturnedAsync(found, connection.IsHidden);
+		}
+
 		await publisher.Publish(new ConnectionResumedNotification(message.Handle, player), cancellationToken);
 	}
 }
@@ -139,16 +196,77 @@ public sealed class SessionResumedConsumer(IConnectionService connections, IPubl
 /// <summary>
 /// The connection server is holding a session whose client dropped (<see cref="SessionDetachedMessage"/>).
 /// Until it resumes, nobody is at the other end, so the player is not online
-/// (<see cref="IConnectionService.ConnectionData.IsPresent"/>).
+/// (<see cref="IConnectionService.ConnectionData.IsPresent"/>). A play session still held once
+/// <see cref="SettleDelay"/> has passed is said to have partially disconnected
+/// (<see cref="IConnectionHoldAnnounceService.AnnounceHeldAsync"/>), and the character's other connections are told:
+/// a page reload or a moment without signal comes back sooner, and says nothing.
 /// </summary>
-public sealed class SessionDetachedConsumer(IConnectionService connections)
+public sealed class SessionDetachedConsumer(
+	IConnectionService connections,
+	IConnectionHoldAnnounceService holds,
+	IMediator mediator,
+	INotifyService notify,
+	TimeProvider time,
+	ILogger<SessionDetachedConsumer> logger)
 	: IMessageConsumer<SessionDetachedMessage>
 {
+	/// <summary>Connection metadata: <c>1</c> once a held session was said to have partially disconnected.</summary>
+	public const string HeldAnnouncedMetadata = SharpMUSH.Implementation.Handlers.ConnectionStateEventHandler.HeldAnnouncedMetadata;
+
+	/// <summary>How long a session is held before it is said to have partially disconnected.</summary>
+	public static readonly TimeSpan SettleDelay = TimeSpan.FromSeconds(10);
+
+	/// <summary>The delay this consumer waits; <see cref="SettleDelay"/> unless a test sets another.</summary>
+	public TimeSpan Settle { get; init; } = SettleDelay;
+
 	public Task HandleAsync(SessionDetachedMessage message, CancellationToken cancellationToken = default)
 	{
-		if (connections.Get(message.Handle) is { } connection
-			&& connection.Metadata.GetValueOrDefault("SessionId") == message.SessionId)
-			connections.Update(message.Handle, "Detached", message.HeldUntil.ToUnixTimeMilliseconds().ToString());
+		if (connections.Get(message.Handle) is not { } connection
+			|| connection.Metadata.GetValueOrDefault("SessionId") != message.SessionId)
+			return Task.CompletedTask;
+
+		var wasHeld = connection.IsDetached;
+		connections.Update(message.Handle, "Detached", message.HeldUntil.ToUnixTimeMilliseconds().ToString());
+		if (wasHeld || connection is not { State: IConnectionService.ConnectionState.LoggedIn, Ref: not null }
+			|| connection.PresenceClass == PresenceClasses.Portal)
+			return Task.CompletedTask;
+
+		return Settle <= TimeSpan.Zero
+			? AnnounceIfStillHeldAsync(message)
+			: AnnounceLaterAsync(message);
+	}
+
+	private Task AnnounceLaterAsync(SessionDetachedMessage message)
+	{
+		_ = Task.Run(async () =>
+		{
+			try
+			{
+				await Task.Delay(Settle, time);
+				await AnnounceIfStillHeldAsync(message);
+			}
+			catch (Exception ex)
+			{
+				logger.LogWarning(ex, "Could not announce the held session {Handle}", message.Handle);
+			}
+		});
 		return Task.CompletedTask;
+	}
+
+	/// <summary>Says the session has partially disconnected, unless it is back or was said to already.</summary>
+	public async Task AnnounceIfStillHeldAsync(SessionDetachedMessage message)
+	{
+		if (connections.Get(message.Handle) is not { State: IConnectionService.ConnectionState.LoggedIn, Ref: { } player } connection
+			|| connection.Metadata.GetValueOrDefault("SessionId") != message.SessionId
+			|| !connection.IsDetached
+			|| connection.Metadata.GetValueOrDefault(HeldAnnouncedMetadata) == "1")
+			return;
+
+		connections.Update(message.Handle, HeldAnnouncedMetadata, "1");
+		await foreach (var other in connections.Get(player)
+			.Where(c => c.Handle != message.Handle && c.IsPresent))
+			await notify.Notify(other.Handle, ErrorMessages.Notifications.YouHavePartiallyDisconnected);
+		if (await mediator.Send(new GetObjectNodeQuery(player)) is AnySharpObject and SharpPlayer found)
+			await holds.AnnounceHeldAsync(found, connection.IsHidden);
 	}
 }

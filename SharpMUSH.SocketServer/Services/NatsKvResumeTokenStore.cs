@@ -2,6 +2,8 @@ using System.Security.Cryptography;
 using NATS.Client.Core;
 using NATS.Client.JetStream;
 using NATS.Client.KeyValueStore;
+using System.Globalization;
+using SharpMUSH.Library.DiscriminatedUnions;
 
 namespace SharpMUSH.SocketServer.Services;
 
@@ -104,6 +106,49 @@ public sealed class NatsKvResumeTokenStore : IResumeTokenStore, IAsyncDisposable
 			? (true, handle, text[parts[2]].ToString())
 			: (false, 0, string.Empty);
 	}
+
+	private static string SealKey(string session) => $"sealed.{ResumeTokenService.TokenKey(session)}";
+
+	// "<version>:<endedAt unix ms>:<secure 0|1>:<account, UTF-8 hex>:<player objid>"; the objid ("#5:1234") is
+	// everything after the fourth separator, and the account is hex so no separator in it can move that.
+	private const string SealFormatVersion = "1";
+
+	public async ValueTask SealAsync(string session, SealedSession seal, CancellationToken ct = default) =>
+		await _store.PutAsync(SealKey(session),
+			string.Join(':', SealFormatVersion, seal.EndedAt.ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture),
+				seal.Secure ? "1" : "0", Convert.ToHexString(System.Text.Encoding.UTF8.GetBytes(seal.AccountId)), seal.PlayerObjid),
+			cancellationToken: ct);
+
+	public async ValueTask<Found<SealedSession>> TryGetSealAsync(string session, CancellationToken ct = default)
+	{
+		var entry = await _store.TryGetEntryAsync<string>(SealKey(session), cancellationToken: ct);
+		if (!entry.Success)
+		{
+			if (entry.Error is NatsKVKeyNotFoundException or NatsKVKeyDeletedException) return new NotFound();
+			throw entry.Error;
+		}
+		return await IsRevokedAsync(session, ct) ? new NotFound() : ParseSeal(entry.Value.Value);
+	}
+
+	/// <summary>The seal a stored value describes, or not found for anything else.</summary>
+	internal static Found<SealedSession> ParseSeal(string? value)
+	{
+		var parts = value?.Split(':', 5);
+		return parts is [SealFormatVersion, var endedAt, "0" or "1", { Length: > 0 } account, { Length: > 0 } player]
+			&& long.TryParse(endedAt, NumberStyles.None, CultureInfo.InvariantCulture, out var ms)
+			&& FromHex(account) is string accountId
+				? new SealedSession(player, accountId, DateTimeOffset.FromUnixTimeMilliseconds(ms), parts[2] == "1")
+				: new NotFound();
+	}
+
+	private static Found<string> FromHex(string hex)
+	{
+		try { return System.Text.Encoding.UTF8.GetString(Convert.FromHexString(hex)); }
+		catch (FormatException) { return new NotFound(); }
+	}
+
+	public async ValueTask ForgetSealAsync(string session, CancellationToken ct = default) =>
+		await _store.DeleteAsync(SealKey(session), cancellationToken: ct);
 
 	public async ValueTask InvalidateAsync(string token, CancellationToken ct = default) =>
 		await _store.DeleteAsync(Key(token), cancellationToken: ct);

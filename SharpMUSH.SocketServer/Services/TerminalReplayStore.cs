@@ -37,6 +37,15 @@ public sealed class TerminalReplayStore : ITerminalReplayStore
 		return ValueTask.FromResult(buffer.Read(lastSeq, _now(), MaxAge));
 	}
 
+	public ValueTask<RecallOpening> OpenRecallAsync(string session, long lastSeq, CancellationToken ct = default)
+	{
+		ArgumentOutOfRangeException.ThrowIfNegative(lastSeq);
+		ct.ThrowIfCancellationRequested();
+		return ValueTask.FromResult(_buffers.TryGetValue(session, out var buffer)
+			? buffer.Recall(lastSeq, _now(), MaxAge)
+			: new RecallOpening(new SnapshotFrames([]), lastSeq == 0));
+	}
+
 	public ValueTask DropAsync(string session, CancellationToken ct = default)
 	{
 		_buffers.TryRemove(session, out _);
@@ -77,6 +86,22 @@ public sealed class TerminalReplayStore : ITerminalReplayStore
 					.Where(entry => entry.Seq > lastSeq)
 					.Select(entry => entry.Payload)
 					.ToList());
+			}
+		}
+
+		public RecallOpening Recall(long lastSeq, DateTimeOffset now, TimeSpan maxAge)
+		{
+			lock (_gate)
+			{
+				var cutoff = now - maxAge;
+				while (_entries.First is { } first && first.Value.At < cutoff)
+					_entries.RemoveFirst();
+				var earliest = _entries.First?.Value.Seq;
+				var complete = earliest is { } seq ? lastSeq >= seq - 1 : lastSeq >= _seq;
+				return new RecallOpening(new SnapshotFrames(_entries
+					.Where(entry => entry.Seq > lastSeq)
+					.Select(entry => entry.Payload)
+					.ToList()), complete);
 			}
 		}
 

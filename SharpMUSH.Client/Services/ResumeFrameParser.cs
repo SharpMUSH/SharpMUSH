@@ -30,10 +30,13 @@ public static class ResumeFrameParser
 	public static string Hello(string presenceClass = "play", bool signIn = false, IReadOnlyList<string>? types = null)
 		=> JsonSerializer.Serialize(new HelloFrame("hello", presenceClass, signIn ? true : null, types), Json);
 
-	/// <summary>The reconnect first frame: <c>{"type":"resume","token":"...","lastSeq":n,"class":"..."}</c>.</summary>
+	/// <summary>
+	/// The reconnect first frame: <c>{"type":"resume","token":"...","lastSeq":n,"class":"...","recall":true}</c>.
+	/// <c>recall</c> says this client reads a recall (<see cref="RecallStartFrame"/>), which a server sends only then.
+	/// </summary>
 	public static string Resume(string token, long lastSeq, string presenceClass = "play", bool signIn = false,
 		IReadOnlyList<string>? types = null)
-		=> JsonSerializer.Serialize(new ResumeFrame("resume", token, lastSeq, presenceClass, signIn ? true : null, types), Json);
+		=> JsonSerializer.Serialize(new ResumeFrame("resume", token, lastSeq, presenceClass, signIn ? true : null, types, true), Json);
 
 	/// <summary>True if the frame is the <c>{"type":"reattached"}</c> rebind acknowledgement.</summary>
 	public static bool IsReattached(string frame) => Read(frame) is ReattachedFrame;
@@ -84,6 +87,11 @@ public static class ResumeFrameParser
 					=> new PongFrame(id.GetString()!),
 				"resumeToken" when root.TryGetProperty("token", out var token) && token.ValueKind == JsonValueKind.String
 					=> new ResumeTokenFrame(token.GetString()!, Reads(root)),
+				"recallStart" when root.TryGetProperty("endedAt", out var endedAt) && endedAt.ValueKind == JsonValueKind.Number
+					&& endedAt.TryGetInt64(out var ended)
+					=> new RecallStartFrame(DateTimeOffset.FromUnixTimeMilliseconds(ended),
+						!root.TryGetProperty("complete", out var complete) || complete.ValueKind != JsonValueKind.False),
+				"recallEnd" => new RecallEndFrame(),
 				"seq" when root.TryGetProperty("seq", out var seq) && seq.ValueKind == JsonValueKind.Number
 					&& seq.TryGetInt64(out var sequence)
 					&& root.TryGetProperty("data", out var data) && Payload(data) is { } payload
@@ -120,11 +128,13 @@ public static class ResumeFrameParser
 
 	private sealed record ResumeFrame(string Type, string Token, long LastSeq, string Class,
 		[property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] bool? SignIn,
-		[property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string>? Types);
+		[property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string>? Types,
+		bool Recall);
 }
 
 /// <summary>A frame from the server, as <see cref="ResumeFrameParser.Read"/> found it.</summary>
-public union ServerFrame(ByeFrame, ReattachedFrame, ResumeTokenFrame, SequencedFrame, PongFrame, OtherFrame);
+public union ServerFrame(ByeFrame, ReattachedFrame, ResumeTokenFrame, SequencedFrame, PongFrame, RecallStartFrame,
+	RecallEndFrame, OtherFrame);
 
 /// <summary><c>{"type":"bye"}</c>: the server ended the session; do not reconnect.</summary>
 public readonly record struct ByeFrame;
@@ -143,6 +153,16 @@ public readonly record struct SequencedFrame(long Seq, string Data);
 
 /// <summary><c>{"type":"pong","id":"..."}</c>: the answer to a <c>ping</c> this socket sent. Never shown.</summary>
 public readonly record struct PongFrame(string Id);
+
+/// <summary>
+/// <c>{"type":"recallStart","endedAt":ms,"complete":bool}</c>: the server could not resume the session, which ended at
+/// <paramref name="EndedAt"/> when its hold ran out, and sends the frames it missed (as <c>seq</c> frames of that ended
+/// session) before the fresh one begins. <paramref name="Complete"/> is false when some of them were no longer kept.
+/// </summary>
+public readonly record struct RecallStartFrame(DateTimeOffset EndedAt, bool Complete);
+
+/// <summary><c>{"type":"recallEnd"}</c>: the recalled frames are all sent; the fresh session follows.</summary>
+public readonly record struct RecallEndFrame;
 
 /// <summary>Anything else: a frame that is not one of the above, shown as it is.</summary>
 public readonly record struct OtherFrame;

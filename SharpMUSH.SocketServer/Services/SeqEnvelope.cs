@@ -89,6 +89,35 @@ public static partial class SeqEnvelope
 	public static byte[] Pong(string id)
 		=> JsonSerializer.SerializeToUtf8Bytes(new PongFrame("pong", id), FrameJson.Default.PongFrame);
 
+	/// <summary>
+	/// Serializes the <c>{"type":"recallStart","endedAt":ms,"complete":bool}</c> frame. It answers a resume whose session
+	/// ended when its hold ran out: the frames the tab missed follow, as <c>seq</c> envelopes of that ended session, up to
+	/// <see cref="RecallEnd"/>, and then the fresh session begins. <c>complete</c> is false when some of them are gone.
+	/// </summary>
+	public static byte[] RecallStart(DateTimeOffset endedAt, bool complete)
+		=> JsonSerializer.SerializeToUtf8Bytes(new RecallStartFrame("recallStart", endedAt.ToUnixTimeMilliseconds(), complete),
+			FrameJson.Default.RecallStartFrame);
+
+	/// <summary>Serializes the <c>{"type":"recallEnd"}</c> frame that closes a recall.</summary>
+	public static byte[] RecallEnd()
+		=> JsonSerializer.SerializeToUtf8Bytes(new RecallEndFrame("recallEnd"), FrameJson.Default.RecallEndFrame);
+
+	/// <summary>
+	/// Whether a resume first frame says the client reads a recall (<c>"recall":true</c>). The server sends one only then,
+	/// so a portal that does not know the frames never shows them as text.
+	/// </summary>
+	public static bool ReadsRecall(string frame)
+	{
+		try
+		{
+			return JsonSerializer.Deserialize(frame, FrameJson.Default.ResumeFrame) is { Type: "resume", Recall: true };
+		}
+		catch (JsonException)
+		{
+			return false;
+		}
+	}
+
 	/// <summary>Reads the sequence of an output envelope, throwing if the frame is not one.</summary>
 	public static long ReadSeq(byte[] frame)
 	{
@@ -210,7 +239,11 @@ public static partial class SeqEnvelope
 
 	private sealed record SeqFrame(string Type, long? Seq);
 
-	private sealed record ResumeFrame(string Type, string? Token, long LastSeq, string? Class, bool? SignIn = null);
+	private sealed record ResumeFrame(string Type, string? Token, long LastSeq, string? Class, bool? SignIn = null, bool? Recall = null);
+
+	private sealed record RecallStartFrame(string Type, long EndedAt, bool Complete);
+
+	private sealed record RecallEndFrame(string Type);
 
 	private sealed record ResumeTokenFrame(string Type, string Token, IReadOnlyList<string> Reads);
 
@@ -228,5 +261,7 @@ public static partial class SeqEnvelope
 	[JsonSerializable(typeof(ReattachedFrame))]
 	[JsonSerializable(typeof(ByeFrame))]
 	[JsonSerializable(typeof(PongFrame))]
+	[JsonSerializable(typeof(RecallStartFrame))]
+	[JsonSerializable(typeof(RecallEndFrame))]
 	private sealed partial class FrameJson : JsonSerializerContext;
 }

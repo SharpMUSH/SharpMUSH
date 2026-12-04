@@ -252,6 +252,7 @@ public class Program
 				x.AddConsumer<MSSPReportConsumer, MSSPReportMessage>();
 				x.AddConsumer<OutputSettingsConsumer, OutputSettingsMessage>();
 				x.AddConsumer<SessionResumeResponseConsumer, SessionResumeResponseMessage>();
+				x.AddConsumer<SessionRecallResponseConsumer, SessionRecallResponseMessage>();
 				x.AddConsumer<MainProcessShutdownConsumer, MainProcessShutdownMessage>();
 			});
 

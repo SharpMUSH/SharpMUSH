@@ -177,6 +177,18 @@ public class WebSocketClientService : IWebSocketClientService
 	public event EventHandler? ResumeRefused;
 
 	/// <inheritdoc/>
+	public event EventHandler<RecallStartFrame>? RecallStarted;
+
+	/// <inheritdoc/>
+	public event EventHandler<RecallStartFrame>? Recalled;
+
+	// The recall under way, from its recallStart to its recallEnd.
+	private RecallStartFrame? _recall;
+
+	/// <inheritdoc/>
+	public bool Recalling => _recall is not null;
+
+	/// <inheritdoc/>
 	public Func<Func<string, Task>, CancellationToken, Task<bool>>? Relogin { get; set; }
 
 	/// <summary>
@@ -449,8 +461,10 @@ public class WebSocketClientService : IWebSocketClientService
 				if (_slot is { } stale) await stale.ClearAsync();
 			}
 			// A reconnect logs in only after it knows the session is fresh, and may find no token to log in
-			// with: the server keeps the connect screen for it, so a failed login leaves one to read.
+			// with: the server keeps the connect screen for it, so a failed login leaves one to read. A recall is the
+			// exception, which the server knows: the tab that recalls is the one that logs itself in.
 			var signIn = _signIn && !reconnect;
+			_recall = null;
 			_reads = null;
 			_negotiated = false;
 			var firstFrame = _resumeToken is not null
@@ -845,6 +859,28 @@ public class WebSocketClientService : IWebSocketClientService
 				if (_slot is { } ended) await ended.ClearAsync();
 				SetPhase(ConnectionPhase.Disconnected);
 				Terminated?.Invoke(this, EventArgs.Empty);
+				return;
+
+			case RecallStartFrame recall:
+				// The session ended while this tab was away: the frames it missed come first, then the fresh session.
+				_recall = recall;
+				Replaying = true;
+				await SettleAsFreshIfUnansweredAsync();
+				RecallStarted?.Invoke(this, recall);
+				return;
+
+			case RecallEndFrame:
+				if (_recall is { } finished)
+				{
+					_recall = null;
+					Replaying = false;
+					Recalled?.Invoke(this, finished);
+				}
+				return;
+
+			case SequencedFrame recalled when _recall is not null:
+				// A frame of the ended session: shown, and numbered for nothing here, since the fresh session counts its own.
+				MessageReceived?.Invoke(this, recalled.Data);
 				return;
 
 			case PongFrame:

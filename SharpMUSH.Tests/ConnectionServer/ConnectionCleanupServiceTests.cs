@@ -29,11 +29,38 @@ public class ConnectionCleanupServiceTests
 			Substitute.For<IDescriptorGeneratorService>(), new TerminalReplayStore(), new ResumeTokenService(),
 			new SessionSinkRegistry(), new DetachedSessionTracker(new ManualScheduler()), TimeSpan.FromMinutes(2));
 		var cleanup = new ConnectionCleanupService(store, NullLogger<ConnectionCleanupService>.Instance,
-			pump, new ConfigurationBuilder().Build(), bus);
+			pump, new ConfigurationBuilder().Build(), bus, new ResumeTokenService());
 
 		await cleanup.StartAsync(default).WaitAsync(TimeSpan.FromSeconds(3));
 
 		await store.Received(20).RemoveConnectionAsync(Arg.Any<long>(), Arg.Any<CancellationToken>());
 		await bus.Received(19).Publish(Arg.Any<ConnectionClosedMessage>(), Arg.Any<CancellationToken>());
+	}
+
+	[Test]
+	public async Task A_browser_session_whose_hold_ran_out_while_no_server_held_it_is_kept_for_recall()
+	{
+		var store = Substitute.For<IConnectionStateStore>();
+		var bus = Substitute.For<IMessageBus>();
+		var session = Guid.NewGuid().ToString("N");
+		var expired = new ConnectionStateData
+		{
+			Handle = 4, PlayerObjid = "#5:1234", State = "LoggedIn", ConnectionType = "websocket", IpAddress = "ip",
+			Hostname = "host", ConnectedAt = DateTimeOffset.UtcNow.AddHours(-1), LastSeen = DateTimeOffset.UtcNow.AddHours(-1),
+			Metadata = new() { ["SessionId"] = session, ["AccountId"] = "account-1", ["ResumeExpiresAt"] = "1" }
+		};
+		store.GetAllConnectionsAsync(Arg.Any<CancellationToken>()).Returns(new[] { (4L, expired) });
+		var tokens = new ResumeTokenService();
+		var pump = new ConnectionPump(NullLogger<ConnectionPump>.Instance, Substitute.For<IConnectionServerService>(), bus,
+			Substitute.For<IDescriptorGeneratorService>(), new TerminalReplayStore(), tokens,
+			new SessionSinkRegistry(), new DetachedSessionTracker(new ManualScheduler()), TimeSpan.FromMinutes(2));
+		var cleanup = new ConnectionCleanupService(store, NullLogger<ConnectionCleanupService>.Instance,
+			pump, new ConfigurationBuilder().Build(), bus, tokens);
+
+		await cleanup.StartAsync(default).WaitAsync(TimeSpan.FromSeconds(3));
+
+		await Assert.That(await tokens.TryGetSealAsync(session) is SealedSession { PlayerObjid: "#5:1234", AccountId: "account-1" })
+			.IsTrue();
+		await store.Received(1).RemoveConnectionAsync(4, Arg.Any<CancellationToken>());
 	}
 }

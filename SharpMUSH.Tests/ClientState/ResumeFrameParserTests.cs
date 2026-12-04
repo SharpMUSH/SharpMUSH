@@ -20,6 +20,24 @@ public class ResumeFrameParserTests
 	}
 
 	[Test]
+	public async Task Client_resume_frame_asks_the_server_for_a_recall()
+	{
+		await Assert.That(SeqEnvelope.ReadsRecall(ResumeFrameParser.Resume("TOK123", lastSeq: 7))).IsTrue();
+	}
+
+	[Test]
+	[Arguments(true)]
+	[Arguments(false)]
+	public async Task Server_recall_frames_are_parsed_by_the_client(bool complete)
+	{
+		var endedAt = DateTimeOffset.FromUnixTimeMilliseconds(1_700_000_000_000);
+		var start = Encoding.UTF8.GetString(SeqEnvelope.RecallStart(endedAt, complete));
+		await Assert.That(ResumeFrameParser.Read(start) is RecallStartFrame read
+			&& read.EndedAt == endedAt && read.Complete == complete).IsTrue();
+		await Assert.That(ResumeFrameParser.Read(Encoding.UTF8.GetString(SeqEnvelope.RecallEnd())) is RecallEndFrame).IsTrue();
+	}
+
+	[Test]
 	public async Task Server_resumeToken_frame_is_parsed_by_the_client()
 	{
 		var frame = Encoding.UTF8.GetString(SeqEnvelope.ResumeToken("TOK123"));

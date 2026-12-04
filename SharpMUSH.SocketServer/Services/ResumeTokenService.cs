@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
+using SharpMUSH.Library.DiscriminatedUnions;
 
 namespace SharpMUSH.SocketServer.Services;
 
@@ -13,6 +14,7 @@ public sealed class ResumeTokenService : IResumeTokenStore
 
 	private readonly ConcurrentDictionary<string, Entry> _tokens = new();
 	private readonly ConcurrentDictionary<string, DateTimeOffset> _revoked = new();
+	private readonly ConcurrentDictionary<string, SealedSession> _seals = new();
 	private readonly Func<DateTimeOffset> _now;
 	internal int RevocationCount => _revoked.Count;
 
@@ -81,6 +83,23 @@ public sealed class ResumeTokenService : IResumeTokenStore
 	public ValueTask InvalidateAsync(string token, CancellationToken ct = default)
 	{
 		_tokens.TryRemove(TokenKey(token), out _);
+		return ValueTask.CompletedTask;
+	}
+
+	public ValueTask SealAsync(string session, SealedSession seal, CancellationToken ct = default)
+	{
+		_seals[session] = seal;
+		return ValueTask.CompletedTask;
+	}
+
+	public ValueTask<Found<SealedSession>> TryGetSealAsync(string session, CancellationToken ct = default) =>
+		ValueTask.FromResult<Found<SealedSession>>(_seals.TryGetValue(session, out var seal) && !IsRevoked(session)
+			? seal
+			: new NotFound());
+
+	public ValueTask ForgetSealAsync(string session, CancellationToken ct = default)
+	{
+		_seals.TryRemove(session, out _);
 		return ValueTask.CompletedTask;
 	}
 

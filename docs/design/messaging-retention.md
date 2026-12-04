@@ -11,7 +11,7 @@ semantics), #1461 (bounded replay reads).
 |---|---|---|---|---|---|
 | `SHARPMUSH-CS` | ConnectionServer | engine (`Server`) | queue of client input and connection events | interest, `SHARPMUSH_NATS_MAX_AGE` (1h) | discard-new: the next publication is refused |
 | `SHARPMUSH-MS` | engine | ConnectionServer | queue of output and session control | interest, `SHARPMUSH_NATS_MAX_AGE` (1h) | discard-new |
-| `TERMINAL_REPLAY_V2` | ConnectionServer | ConnectionServer, on reconnect | archive of rendered browser frames | limits, `Replay:RetentionHours` (24h); purged at session end | discard-old: the oldest frames go |
+| `TERMINAL_REPLAY_V2` | ConnectionServer | ConnectionServer, on reconnect | archive of rendered browser frames | limits, `Replay:RetentionHours` (24h), `Replay:MaxFrames` + 1 per session; purged at session end, except a session whose hold ran out, kept for its tab to recall | discard-old: the oldest frames go |
 
 The bus streams are queues, not archives. Interest retention removes a message once every consumer
 that wants it has acknowledged it, so a bus stream's size is the unprocessed backlog: zero while the
@@ -36,7 +36,7 @@ retention gives the same "acknowledged means gone" result for these single-consu
 | Bus backlog age | `SHARPMUSH_NATS_MAX_AGE` (`30m`, `1h`, seconds) | 1h |
 | Replay stream | `Replay:MaxBytes` (`Replay__MaxBytes`) | 2 GiB |
 | Replay age | `Replay:RetentionHours` | 24 |
-| Frames one reconnect may replay | `Replay:MaxFrames`, 0 for none | 10 000 |
+| Frames one reconnect may replay or recall, and one session keeps (one more, the anchor) | `Replay:MaxFrames`, 0 for none | 10 000 |
 | JetStream on the server | `jetstream { max_file_store }` in `nats.conf` | 6 GB |
 
 JetStream reserves each stream's `MaxBytes` against `max_file_store` when the stream is created, so
@@ -121,6 +121,29 @@ session cannot make it endless. The resume holds the session's `OutputGate` for 
 live output waits behind it and cannot overtake. If retained frames vanish while a replay is being
 sent, reading throws `ReplayInterruptedException`: the resume fails without issuing a new token and
 the socket is closed, so the client's next reconnect learns the history is gone.
+
+## Recall after a hold runs out
+
+A browser session whose socket drops is held for `Session:GraceSeconds` (120). When nothing resumes it
+in that time the game disconnects it as usual, but its frames are not purged: the ConnectionServer
+seals it (`IResumeTokenStore.SealAsync`, the `sealed.<hash>` key in the `terminal_resume` bucket)
+with the character and account it played. Only a play session logged in as an account's character is
+sealed; a guest, the portal's background terminal, a logout, `QUIT`, `@boot` and a ban purge as
+before.
+
+The tab that held the session still has its resume token and last frame number. Its next resume finds
+the session gone and the seal there. When the resume frame says `"recall":true`, the engine is asked
+(`SessionRecallRequestMessage`) whether the account is still active and owns the character, the
+character is no guest, it may connect from this address and logins are open to it. Then the token is
+spent, and the tab gets `recallStart` (when the session ended, and whether every missed frame is
+still kept), the frames after its last one as `seq` envelopes, and `recallEnd`, before its fresh
+session's `resumeToken`. Whatever the answer, the session's frames, seal and tokens are then
+released, so a session is recalled once.
+
+`ITerminalReplayStore.OpenRecallAsync` reads like a replay, but never refuses: when the tab's last
+frame was evicted it sends what is left and says so, and past `Replay:MaxFrames` it sends the newest.
+The stream keeps at most `Replay:MaxFrames` + 1 frames per session (`MaxMsgsPerSubject`), so a sealed
+session nobody comes back for holds no more than its share until `Replay:RetentionHours` ends it.
 
 ## Observability
 

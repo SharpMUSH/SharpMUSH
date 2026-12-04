@@ -31,6 +31,7 @@ public class ConnectionStateEventHandler(
 	INotifyService notifyService,
 	IMediator mediator,
 	IConnectionAnnounceService connectionAnnounceService,
+	IConnectionHoldAnnounceService holdAnnounceService,
 	IGameMessageService gameMessages,
 	ILogger<ConnectionStateEventHandler> logger)
 	: INotificationHandler<ConnectionStateChangeNotification>
@@ -40,6 +41,12 @@ public class ConnectionStateEventHandler(
 	/// told that the character partially disconnected (a kick takes every connection, one at a time).
 	/// </summary>
 	public const string LeavingMetadata = "Leaving";
+
+	/// <summary>
+	/// Connection metadata: <c>1</c> once a held browser session was said to have partially disconnected (the server's
+	/// <c>SessionDetachedConsumer</c> sets it). When that session ends, it is not said again.
+	/// </summary>
+	public const string HeldAnnouncedMetadata = "HeldAnnounced";
 
 	public async ValueTask Handle(ConnectionStateChangeNotification notification, CancellationToken cancellationToken)
 	{
@@ -157,10 +164,14 @@ public class ConnectionStateEventHandler(
 					idleSecs,
 					$"{bytesRecv}/{bytesSent}/{commandCount}");
 
+				// A browser session whose hold ran out was said to have partially disconnected when it was held
+				// (SessionDetachedConsumer), and its other connections were told then.
+				var saidPartially = connectionData.Metadata.GetValueOrDefault(HeldAnnouncedMetadata) == "1";
+
 				// PennMUSH tells the room and the player's contents, never the player. A character's other
 				// connections are told here instead, so they learn one of theirs has gone; the one leaving
 				// got the quit message. The leaving handle may still be listed, so it is excluded by handle.
-				if (remainingConnections > 0)
+				if (remainingConnections > 0 && !saidPartially)
 				{
 					await foreach (var other in connectionService.Get(notification.PlayerRef.Value)
 						.Where(c => c.Handle != notification.Handle && c.PresenceClass != PresenceClasses.Portal
@@ -175,10 +186,13 @@ public class ConnectionStateEventHandler(
 				if (await mediator.Send(new GetObjectNodeQuery(notification.PlayerRef.Value))
 						is AnySharpObject and SharpPlayer player)
 				{
-					await connectionAnnounceService.AnnounceDisconnectAsync(
-						player,
-						remainingConnections,
-						connectionData.IsHidden);
+					if (saidPartially)
+						await holdAnnounceService.AnnounceHeldEndedAsync(player, remainingConnections, connectionData.IsHidden);
+					else
+						await connectionAnnounceService.AnnounceDisconnectAsync(
+							player,
+							remainingConnections,
+							connectionData.IsHidden);
 
 					// Refresh the room's remaining occupants after the player disconnects.
 					var roomContainer = await player.Location.WithCancellation(CancellationToken.None);

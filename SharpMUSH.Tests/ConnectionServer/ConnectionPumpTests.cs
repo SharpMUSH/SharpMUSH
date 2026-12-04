@@ -95,6 +95,9 @@ public class ConnectionPumpTests
 		public ValueTask<ReplayOpening> OpenAsync(string session, long lastSeq, CancellationToken ct = default)
 			=> new TerminalReplayStore().OpenAsync(session, 0, ct);
 
+		public ValueTask<RecallOpening> OpenRecallAsync(string session, long lastSeq, CancellationToken ct = default)
+			=> new TerminalReplayStore().OpenRecallAsync(session, 0, ct);
+
 		public ValueTask DropAsync(string session, CancellationToken ct = default) => ValueTask.CompletedTask;
 	}
 
@@ -112,6 +115,9 @@ public class ConnectionPumpTests
 
 		public ValueTask<ReplayOpening> OpenAsync(string session, long lastSeq, CancellationToken ct = default)
 			=> new TerminalReplayStore().OpenAsync(session, 0, ct);
+
+		public ValueTask<RecallOpening> OpenRecallAsync(string session, long lastSeq, CancellationToken ct = default)
+			=> new TerminalReplayStore().OpenRecallAsync(session, 0, ct);
 
 		public ValueTask DropAsync(string session, CancellationToken ct = default)
 		{

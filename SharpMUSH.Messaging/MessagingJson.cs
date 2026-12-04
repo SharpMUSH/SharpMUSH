@@ -78,6 +78,8 @@ public static class MessagingJson
 [JsonSerializable(typeof(SessionResumeRequestMessage))]
 [JsonSerializable(typeof(SessionResumeResponseMessage))]
 [JsonSerializable(typeof(SessionResumedMessage))]
+[JsonSerializable(typeof(SessionRecallRequestMessage))]
+[JsonSerializable(typeof(SessionRecallResponseMessage))]
 [JsonSerializable(typeof(TelnetInputMessage))]
 [JsonSerializable(typeof(TelnetNegotiatedMessage))]
 [JsonSerializable(typeof(TelnetOutputMessage))]
