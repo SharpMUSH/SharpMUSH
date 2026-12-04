@@ -156,7 +156,17 @@ public partial class TerminalService(IWebSocketClientService wsService, ILogger<
 				: async (send, _) =>
 				{
 					if (Interlocked.Exchange(ref unused, null) is not { } token) return false;
-					await send($"connect token {token}");
+					var sent = false;
+					try
+					{
+						await send($"connect token {token}");
+						sent = true;
+					}
+					finally
+					{
+						// A write that did not go keeps the token for the next connection.
+						if (!sent) Interlocked.CompareExchange(ref unused, token, null);
+					}
 					return true;
 				},
 			signIn: true);
