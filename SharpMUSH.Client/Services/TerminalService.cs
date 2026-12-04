@@ -148,9 +148,21 @@ public partial class TerminalService(IWebSocketClientService wsService, ILogger<
 		// server held early input: WebSocketInputConsumer now waits for the connection to register
 		// (ConnectionIncarnation.WaitForRegistrationAsync) before running it, so a line sent the moment
 		// the socket opens is no longer lost — and every sign-in paid the sleep.
+		// No way to ask for another token: a connect that had to wait for the server logs in with this one, once.
+		var unused = ott;
 		await ConnectAsync(serverUri, identity,
-			identity is { } character && loginTokens is { } tokens ? (send, gone) => ReloginAsync(tokens, character, send, gone) : null,
+			identity is { } character && loginTokens is { } tokens
+				? (send, gone) => ReloginAsync(tokens, character, send, gone)
+				: async (send, _) =>
+				{
+					if (Interlocked.Exchange(ref unused, null) is not { } token) return false;
+					await send($"connect token {token}");
+					return true;
+				},
 			signIn: true);
+		// The server could not be reached yet: the reconnect logs in once it is.
+		if (wsService.Deferred) return;
+		unused = null;
 		// A reload resumed the session this tab held: it is still logged in, and the login line would run
 		// in it as a command.
 		if (wsService.Resumed)
@@ -215,6 +227,8 @@ public partial class TerminalService(IWebSocketClientService wsService, ILogger<
 		// No pause: the server holds early input until the connection registers (ConnectWithOttAsync).
 		// A guest has no resume point, so a reconnect is a new guest.
 		await ConnectAsync(serverUri, identity: null, relogin: async (send, _) => { await send("connect guest"); return true; }, signIn: true, guest: true);
+		// The server could not be reached yet: the reconnect connects the guest once it is.
+		if (wsService.Deferred) return;
 		AddSystemLine("[Guest] Connecting…");
 		await wsService.SendAsync("connect guest");
 	}

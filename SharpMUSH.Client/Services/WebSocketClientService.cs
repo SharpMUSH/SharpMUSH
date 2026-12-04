@@ -224,6 +224,9 @@ public class WebSocketClientService : IWebSocketClientService
 	public bool Resumed { get; private set; }
 
 	/// <inheritdoc/>
+	public bool Deferred { get; private set; }
+
+	/// <inheritdoc/>
 	public bool Replaying { get; private set; }
 
 	/// <inheritdoc/>
@@ -314,6 +317,7 @@ public class WebSocketClientService : IWebSocketClientService
 		_serverTerminated = false;
 		// The caller logs this connection in itself, unless it resumes a session that already is.
 		_loginOwed = false;
+		Deferred = false;
 		_page?.Start();
 		SetPhase(ConnectionPhase.Connecting);
 
@@ -331,6 +335,14 @@ public class WebSocketClientService : IWebSocketClientService
 				await Task.Delay(ResumeRetryDelays[retry]);
 			}
 		}
+		catch (Exception ex) when (ex is WebSocketException or OperationCanceledException && Unreachable())
+		{
+			// The server could not be reached (it is restarting, or the network is between towers): that is what the
+			// reconnect is for. It keeps trying, shown as it goes, and logs in once it gets through.
+			_logger.LogWarning(ex, "Could not connect; trying again");
+			Deferred = true;
+			if (!_reconnectRunning) StartReconnect();
+		}
 		catch
 		{
 			// A reconnect the failed socket started carries on by itself; otherwise there is nothing to wait for.
@@ -338,6 +350,9 @@ public class WebSocketClientService : IWebSocketClientService
 			throw;
 		}
 	}
+
+	/// <summary>A connect failed for want of the server, not because it was called off or the server ended the session.</summary>
+	private bool Unreachable() => !_intentionalDisconnect && !_serverTerminated && _serverUri is not null;
 
 	/// <summary>
 	/// What the first frame says this terminal is, as the terminal's later <c>ttype</c> frame does: the connection is
@@ -944,25 +959,28 @@ public class WebSocketClientService : IWebSocketClientService
 		// Attempt automatic reconnection if the disconnect was neither client-intentional nor an
 		// engine-initiated logout (the server's {"type":"bye"}).
 		if (!unanswered && !reconnecting && !_intentionalDisconnect && !_serverTerminated && _serverUri is not null)
+			StartReconnect();
+	}
+
+	private void StartReconnect()
+	{
+		_reconnectRunning = true;
+		SetPhase(ConnectionPhase.Reconnecting);
+		_ = Task.Run(async () =>
 		{
-			_reconnectRunning = true;
-			SetPhase(ConnectionPhase.Reconnecting);
-			_ = Task.Run(async () =>
+			try
 			{
-				try
-				{
-					await ReconnectAsync();
-				}
-				catch (OperationCanceledException)
-				{
-					// Expected during intentional disconnect
-				}
-				catch (Exception ex)
-				{
-					_logger.LogError(ex, "Unhandled exception during WebSocket reconnection");
-				}
-			});
-		}
+				await ReconnectAsync();
+			}
+			catch (OperationCanceledException)
+			{
+				// Expected during intentional disconnect
+			}
+			catch (Exception ex)
+			{
+				_logger.LogError(ex, "Unhandled exception during WebSocket reconnection");
+			}
+		});
 	}
 
 	private async Task ReconnectAsync()

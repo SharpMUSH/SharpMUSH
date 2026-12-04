@@ -166,6 +166,27 @@ public class WebSocketClientLivenessTests
 	}
 
 	[Test]
+	public async Task A_first_connect_that_cannot_reach_the_server_keeps_trying_rather_than_failing()
+	{
+		var sockets = new Sockets(["line", "naws", "ttype", "environ", "oob", "ping"]) { NeverOpening = 1 };
+		var page = new FakePage();
+		var time = new ManualTime();
+		await using var client = new WebSocketClientService(NullLogger<WebSocketClientService>.Instance,
+			new TerminalResumeStore(new FakeResumeJs()), sockets: sockets, page: page, time: time);
+		var h = new Harness(client, sockets, page, time, new ConcurrentQueue<ConnectionPhase>());
+
+		var connecting = client.ConnectAsync(Uri);
+		await h.AdvanceUntilAsync(() => connecting.IsCompleted, TimeSpan.FromSeconds(1), steps: 15);
+		await connecting;
+		await Assert.That(client.Deferred).IsTrue().Because("the connect is left to the reconnect, not thrown at the player");
+		await Assert.That(client.Status.Recovering).IsTrue();
+
+		await Assert.That(await h.AdvanceUntilAsync(() => client.IsConnected, TimeSpan.FromSeconds(1))).IsTrue();
+		await Assert.That(await Eventually.TrueAsync(() => client.Status.Phase == ConnectionPhase.Connected)).IsTrue();
+		await Assert.That(sockets.Made.Length).IsEqualTo(2);
+	}
+
+	[Test]
 	public async Task A_quiet_socket_is_asked_whether_it_works_and_kept_when_it_answers()
 	{
 		await using var h = await ConnectedAsync();
