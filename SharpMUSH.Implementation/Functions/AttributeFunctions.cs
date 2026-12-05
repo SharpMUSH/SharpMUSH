@@ -164,11 +164,12 @@ public partial class Functions
 				case Error<CallState> error:
 					return Preserve(error.Value);
 				case AnySharpObject found:
+					// fun_default (src/fundb.c:320): an attribute the executor may not read is the default.
 					var maybeAttr = await AttributeService.GetAttributeAsync(
 						executor,
 						found,
 						attribute,
-						mode: IAttributeService.AttributeMode.Execute,
+						mode: IAttributeService.AttributeMode.Read,
 						parent: true);
 
 					if (maybeAttr is SharpAttribute[])
@@ -218,11 +219,13 @@ public partial class Functions
 				case Error<CallState> error:
 					return Preserve(error.Value);
 				case AnySharpObject found:
+					// fun_edefault (src/fundb.c:426): an attribute the executor may not read is the default; one it
+					// may read but not evaluate is #-1 PERMISSION DENIED, which the evaluation below answers.
 					var maybeAttr = await AttributeService.GetAttributeAsync(
 						executor,
 						found,
 						attribute,
-						mode: IAttributeService.AttributeMode.Execute,
+						mode: IAttributeService.AttributeMode.Read,
 						parent: true);
 
 					if (maybeAttr is SharpAttribute[])
@@ -1107,8 +1110,9 @@ public partial class Functions
 		return Preserve(await LocateService.LocateAndNotifyIfInvalidWithCallStateFunction(parser, executor, executor,
 			objectName ?? "me", LocateFlags.All, async actualObject =>
 			{
-				var attribute = await AttributeService.GetAttributeAsync(executor, actualObject, attributeName,
-					mode: IAttributeService.AttributeMode.Execute, parent: true);
+				// fetch_ufun_attrib with UFUN_REQUIRE_ATTR: one the executor may not read or evaluate is the default.
+				var attribute = await AttributeService.GetCallableAttributeAsync(PermissionService, executor, actualObject,
+					attributeName, parent: true);
 				if (attribute is not SharpAttribute[] chain)
 					return await ParseRawArgument(parser, parser.CurrentState.ArgumentList[1].Message) ?? CallState.Empty;
 

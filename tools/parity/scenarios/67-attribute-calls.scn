@@ -1,0 +1,28 @@
+# Calling an attribute on an object the caller may not examine. PennMUSH's fun_default and
+# fun_edefault (src/fundb.c) ask Can_Read_Attr; udefault(), message()/@message and the u() family go
+# through fetch_ufun_attrib (src/utils.c), which asks Can_Read_Attr and then CanEvalAttr. An attribute
+# the caller may not read is the default, never its value.
+
+::case calls.setup  Bob leaves a box of attributes in Alice's room
+::login wiz Wiz wizpass
+::as wiz
+@tel *Bob=[loc(*Alice)]
+::login alice Alice alicepass
+::login bob Bob bobpass
+::as bob
+@create CBox
+drop CBox
+&FN CBox=fn:[add(2,3)]
+&SHOWN CBox=shown:[add(1,1)]
+@set CBox/SHOWN=visual
+
+::case calls.unreadable  Alice cannot read FN, so every call answers its default
+::as alice
+think [default(CBox/FN,dflt)]|[edefault(CBox/FN,dflt)]|[udefault(CBox/FN,dflt)]
+think [message(me,dflt,CBox/FN)]
+@message me=dflt,CBox/FN
+
+::case calls.visual  a visual attribute is readable, so the calls use it
+::as alice
+think [default(CBox/SHOWN,dflt)]|[edefault(CBox/SHOWN,dflt)]|[udefault(CBox/SHOWN,dflt)]
+think [message(me,dflt,CBox/SHOWN)]

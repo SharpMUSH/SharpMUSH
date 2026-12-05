@@ -5,6 +5,7 @@ using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Extensions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
+using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
 using static SharpMUSH.Library.Services.Interfaces.IPermissionService;
 namespace SharpMUSH.Implementation.Common;
@@ -85,8 +86,9 @@ public static class MessageHelpers
 					return new CallState(ErrorMessages.Returns.NotVisible);
 				case AnySharpObject located:
 					objToEvaluate = located;
-					var attr = await attributeService.GetAttributeAsync(
-						executor, located, attrToEvaluate, IAttributeService.AttributeMode.Execute);
+					// do_message sets checkprivs (src/speech.c:508): the format is fetched as u() would fetch it.
+					var attr = await attributeService.GetCallableAttributeAsync(
+						permissionService, executor, located, attrToEvaluate);
 
 					// Only pin a real attribute: a missing format attribute falls through to the
 					// per-recipient default (defmsg) rather than aborting the whole @message.
@@ -175,7 +177,7 @@ public static class MessageHelpers
 				}
 
 				var evaluatedMessage = await EvaluateMessageForRecipient(
-					parser, attributeService, executor, enactor,
+					parser, attributeService, permissionService, executor, enactor,
 					locateTarget, objToEvaluate, attrToEvaluate,
 					pinnedAttribute, defmsg, functionArgs);
 
@@ -205,7 +207,7 @@ public static class MessageHelpers
 			}
 
 			var message = await EvaluateMessageForRecipient(
-				parser, attributeService, executor, enactor,
+				parser, attributeService, permissionService, executor, enactor,
 				locateTarget, objToEvaluate, attrToEvaluate,
 				pinnedAttribute, defmsg, functionArgs);
 
@@ -240,7 +242,7 @@ public static class MessageHelpers
 			}
 
 			var message = await EvaluateMessageForRecipient(
-				parser, attributeService, executor, enactor,
+				parser, attributeService, permissionService, executor, enactor,
 				executor, objToEvaluate, attrToEvaluate,
 				pinnedAttribute, defmsg, functionArgs);
 
@@ -276,6 +278,7 @@ public static class MessageHelpers
 	private static async ValueTask<CallState> EvaluateMessageForRecipient(
 		IMUSHCodeParser parser,
 		IAttributeService attributeService,
+		IPermissionService permissionService,
 		AnySharpObject executor,
 		AnySharpObject enactor,
 		AnySharpObject recipient,
@@ -314,9 +317,8 @@ public static class MessageHelpers
 		}
 		else
 		{
-			var maybeAttr = await attributeService.GetAttributeAsync(
-				executor, finalObjToEvaluate,
-				attrToEvaluate, IAttributeService.AttributeMode.Execute);
+			var maybeAttr = await attributeService.GetCallableAttributeAsync(
+				permissionService, executor, finalObjToEvaluate, attrToEvaluate);
 
 			if (maybeAttr.IsError || maybeAttr.IsNone)
 			{
