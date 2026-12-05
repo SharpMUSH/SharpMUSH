@@ -163,6 +163,28 @@ public class IndexedFunctionTests
 	}
 
 	[Test]
+	public async Task ASeeAllHolderIsKeptFromAMortalDarkCopyOnANoexamineObject()
+	{
+		if (await Mediator.Send(new GetObjectFlagQuery("NOEXAMINE")) is null)
+		{
+			await Mediator.Send(new CreateObjectFlagCommand("NOEXAMINE", null, "", false, ["wizard"], ["wizard"], ["ROOM", "THING", "EXIT", "PLAYER"]));
+		}
+
+		var (name, t) = await IndexedAsync("IdxNoex", "", "onyx", "onyx");
+		var seer = await TestIsolationHelpers.CreateTestPlayerAsync(WebAppFactoryArg.Services, Mediator, "IdxNoexSee");
+		await AsGod($"@power {seer}=See_All");
+		await AsGod($"@set {t[0]}/{name}=mortal_dark");
+		await AsGod($"@set {t[1]}/{name}=mortal_dark");
+		await AsGod($"@set {t[1]}=NOEXAMINE");
+
+		using (TestOptionsOverride.Scope(options => options with { Compatibility = options.Compatibility with { ProtectionFlags = true } }))
+		{
+			await Assert.That(await Eval($"get({t[1]}/{name})", seer)).StartsWith("#-1");
+			await Assert.That(await Eval($"indexed({name},=,onyx)", seer)).IsEqualTo(Refs([t[0]]));
+		}
+	}
+
+	[Test]
 	public async Task HiddenHitsAreSkippedAcrossPages()
 	{
 		var values = Enumerable.Repeat("silver", 300).ToArray();
