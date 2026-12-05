@@ -20,8 +20,9 @@ internal sealed class AttributeFlagWriter(
 {
 	/// <summary>
 	/// <c>string_to_atrflagsets</c> (<c>src/attrib.c:221-256</c>): the whole list is parsed before any attribute
-	/// is looked at. An unknown name, or a privileged one the executor may not name, refuses all of it with the
-	/// same wording. Flags come back in flag table order, the order the report names them in.
+	/// is looked at. An unknown name, or a privileged one the executor may not name, refuses all of it: the first as
+	/// unrecognized, the second with who may set it (<see cref="AttributeFlagRefusals"/>), where PennMUSH calls both
+	/// unrecognized. Flags come back in flag table order, the order the report names them in.
 	/// </summary>
 	public async ValueTask<Result<FlagChange[]>> ParseAsync(AnySharpObject executor, IReadOnlyList<string> flagTokens)
 	{
@@ -33,9 +34,14 @@ internal sealed class AttributeFlagWriter(
 			var unset = token.StartsWith('!');
 			// A bare "!" leaves an empty name, which Named() refuses.
 			var flag = table.Named(unset ? token[1..] : token);
-			if (flag is null || !await MayNameAsync(executor, flag))
+			if (flag is null)
 			{
 				return new Error<string>(ErrorMessages.Returns.UnrecognizedAttributeFlag);
+			}
+
+			if (!await MayNameAsync(executor, flag))
+			{
+				return new Error<string>(AttributeFlagRefusals.For(flag.Name)!.ReturnText);
 			}
 
 			changes.Add(new FlagChange(flag, unset, Array.IndexOf(table, flag)));

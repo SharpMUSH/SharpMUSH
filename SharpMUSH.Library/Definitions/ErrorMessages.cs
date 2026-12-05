@@ -692,6 +692,7 @@ public static partial class ErrorMessages
 		public const string PermissionDeniedTag = "Permission denied. The {0} tag is not allowed.";
 		public const string NoPermission = "You don't have permission to do that.";
 		public const string YouDoNotControlThatObject = "You do not control that object.";
+		public const string UnrecognizedAttributeFlag = "Unrecognized attribute flag.";
 
 		public const string EmptyLine = "";
 		public const string CantLinkToThat = "You can't link to that.";

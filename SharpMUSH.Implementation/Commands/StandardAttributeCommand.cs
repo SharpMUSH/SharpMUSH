@@ -1,4 +1,5 @@
 using Mediator;
+using Microsoft.Extensions.DependencyInjection;
 using SharpMUSH.Implementation.Visitors;
 using SharpMUSH.Implementation.Common;
 using SharpMUSH.Library.Definitions;
@@ -21,7 +22,7 @@ namespace SharpMUSH.Implementation.Commands;
 internal sealed class StandardAttributeCommand(EvaluationServices services)
 {
 	private readonly StandardAttributeWriter _writer = new(services.Mediator, services.LocateService,
-		services.AttributeService, services.NotifyService);
+		services.AttributeService, services.NotifyService, services.Provider.GetRequiredService<IPermissionService>());
 
 	/// <summary>
 	/// The entry an <c>@attrname</c> command means when no entry has that exact name: an exact match
@@ -143,7 +144,8 @@ internal sealed class StandardAttributeWriter(
 	IMediator mediator,
 	ILocateService locateService,
 	IAttributeService attributeService,
-	INotifyService notifyService)
+	INotifyService notifyService,
+	IPermissionService permissionService)
 {
 	/// <summary>Tells the enactor how the command named for <paramref name="attributeName"/> is used.</summary>
 	public async ValueTask<Option<CallState>> UsageAsync(IMUSHCodeParser prs, string attributeName)
@@ -243,8 +245,8 @@ internal sealed class StandardAttributeWriter(
 			}
 			else
 			{
-				await notifyService.NotifyLocalized(clearHandle.Value, nameof(ErrorMessages.Notifications.ErrorDetailFormat),
-					clearExecutor, clearError.Value);
+				await AttributeWriteRefusals.NotifyAsync(notifyService, permissionService, clearExecutor, clearTargetObject,
+					attributeName, clearError.Value, clearHandle.Value);
 			}
 
 			return CallState.Empty;
@@ -293,8 +295,8 @@ internal sealed class StandardAttributeWriter(
 
 				break;
 			case Error<string> error:
-				await notifyService.NotifyLocalized(handle2.Value, nameof(ErrorMessages.Notifications.ErrorDetailFormat),
-					executor, error.Value);
+				await AttributeWriteRefusals.NotifyAsync(notifyService, permissionService, executor, targetObject, attributeName,
+					error.Value, handle2.Value);
 				break;
 		}
 

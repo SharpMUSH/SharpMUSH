@@ -21,12 +21,9 @@ public class ObjectNameService(
 	{
 		if (!await permissionService.Controls(executor, obj))
 		{
-			if (notify)
-			{
-				await notifyService.Notify(executor, Definitions.ErrorMessages.Notifications.YouDoNotControlThatObject);
-			}
-
-			return ErrorMessages.Returns.PermissionDenied;
+			return notify
+				? await notifyService.PermissionDeniedNotControlled(executor, obj)
+				: PermissionRefusal.NotControlled(obj).Return;
 		}
 
 		if (!await validateService.Valid(IValidateService.ValidationType.Name, name, obj))

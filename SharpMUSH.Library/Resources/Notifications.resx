@@ -141,6 +141,9 @@
   <data name="YouDoNotControlThatObject" xml:space="preserve">
     <value>You do not control that object.</value>
   </data>
+  <data name="UnrecognizedAttributeFlag" xml:space="preserve">
+    <value>Unrecognized attribute flag.</value>
+  </data>
   <data name="PermissionDeniedNotControlledNeeds" xml:space="preserve">
     <value>Permission denied. You do not control {0}, and you need the {1} permission.</value>
   </data>

@@ -118,10 +118,9 @@ public static class TeleportHelpers
 			destinationName,
 			LocateFlags.All);
 
+		// The lookup has already said why it found nothing; one line is enough (do_teleport says "No match.").
 		if (destination is not AnySharpObject validDestination)
 		{
-			await services.NotifyService.NotifyLocalized(executor,
-				nameof(ErrorMessages.Notifications.CantGoThatWay), executor);
 			return new NotFound();
 		}
 
