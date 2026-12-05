@@ -79,9 +79,11 @@ public sealed class IndexedAttributeVisibility
 			return IndexedAttributeVerdict.Visible;
 		}
 
-		if (facts.HasFlag(IndexedAttributeFacts.MortalDark) && !(_seeAll && !hit.DBRef.IsAccountHolder()))
+		if (facts.HasFlag(IndexedAttributeFacts.MortalDark))
 		{
-			return IndexedAttributeVerdict.Hidden;
+			// A See_All viewer below wizard passes mortal_dark on an object, but may still be kept from examining it (a
+			// protection flag), so the full test decides.
+			return _seeAll && !hit.DBRef.IsAccountHolder() ? IndexedAttributeVerdict.Check : IndexedAttributeVerdict.Hidden;
 		}
 
 		if (_seeAll || hit.Number == _viewer)
