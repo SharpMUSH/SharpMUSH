@@ -146,6 +146,23 @@ public class IndexedFunctionTests
 	}
 
 	[Test]
+	public async Task RoyaltyAndSeeAllSeeMortalDarkCopies()
+	{
+		var (name, t) = await IndexedAsync("IdxMdark", "", "jade", "jade");
+		var royalty = await TestIsolationHelpers.CreateTestPlayerAsync(WebAppFactoryArg.Services, Mediator, "IdxMdarkRoy");
+		var seer = await TestIsolationHelpers.CreateTestPlayerAsync(WebAppFactoryArg.Services, Mediator, "IdxMdarkSee");
+		var mortal = await TestIsolationHelpers.CreateTestPlayerAsync(WebAppFactoryArg.Services, Mediator, "IdxMdarkMortal");
+		await AsGod($"@role/assign {royalty}=royalty");
+		await AsGod($"@power {seer}=See_All");
+		await AsGod($"@set {t[1]}/{name}=mortal_dark");
+		await AsGod($"@set {t[0]}/{name}=visual");
+
+		await Assert.That(await Eval($"indexed({name},=,jade)", royalty)).IsEqualTo(Refs(t));
+		await Assert.That(await Eval($"indexed({name},=,jade)", seer)).IsEqualTo(Refs(t));
+		await Assert.That(await Eval($"indexed({name},=,jade)", mortal)).IsEqualTo(Refs([t[0]]));
+	}
+
+	[Test]
 	public async Task HiddenHitsAreSkippedAcrossPages()
 	{
 		var values = Enumerable.Repeat("silver", 300).ToArray();

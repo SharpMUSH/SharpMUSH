@@ -121,6 +121,20 @@ public class AccountHolderTests : ServerTestBase
 	}
 
 	[Test]
+	public async Task AMortalDarkValueIsKeptFromRoyalty()
+	{
+		var royalty = await ExtraPlayer("HoldRoyMdark");
+		await Cmd($"@role/assign {Ref(royalty)}=royalty");
+		await AsWizard($"&SECRET {_holder}=staff only");
+		await AsWizard($"&PLAIN {_holder}=anyone staff");
+		await AsWizard($"@set {_holder}/SECRET=mortal_dark");
+
+		await Assert.That(await EvalAs(royalty.DbRef, $"get({_holder}/plain)")).IsEqualTo("anyone staff");
+		await Assert.That(await EvalAs(royalty.DbRef, $"get({_holder}/secret)")).StartsWith("#-1");
+		await Assert.That(await EvalAs(_wizard.DbRef, $"get({_holder}/secret)")).IsEqualTo("staff only");
+	}
+
+	[Test]
 	public async Task AnAccountHasNoFlags()
 		=> await Assert.That(await AsWizard($"@set {_holder}=WIZARD")).IsEqualTo("#-1 AN ACCOUNT HAS NO FLAGS");
 

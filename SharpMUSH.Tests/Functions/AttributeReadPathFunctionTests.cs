@@ -71,6 +71,36 @@ public class AttributeReadPathFunctionTests
 	}
 
 	[Test]
+	[Arguments("royalty")]
+	[Arguments("See_All")]
+	public async Task RoyaltyAndSeeAllReadMortalDarkAttributes(string privilege)
+	{
+		var uid = Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
+		var created = await God($"create(MdarkRead{uid})");
+		await God($"attrib_set({created}/MD{uid},hidden value)");
+		await God($"attrib_set({created}/MB{uid},branch)");
+		await God($"attrib_set({created}/MB{uid}`LEAF,leaf value)");
+		await Parser.CommandParse(1, ConnectionService, MarkupText.Plain($"@set {created}/MD{uid}=mortal_dark"));
+		await Parser.CommandParse(1, ConnectionService, MarkupText.Plain($"@set {created}/MB{uid}=mortal_dark"));
+
+		var viewer = await TestIsolationHelpers.CreateTestPlayerWithHandleAsync(
+			WebAppFactoryArg.Services, Mediator, ConnectionService, "MdarkViewer");
+		var mortal = await TestIsolationHelpers.CreateTestPlayerWithHandleAsync(
+			WebAppFactoryArg.Services, Mediator, ConnectionService, "MdarkMortal");
+		await Parser.CommandParse(1, ConnectionService, MarkupText.Plain(privilege == "royalty"
+			? $"@role/assign {viewer.DbRef}=royalty"
+			: $"@power {viewer.DbRef}=See_All"));
+
+		await Assert.That(await Eval(viewer.Handle, $"get({created}/MD{uid})")).IsEqualTo("hidden value");
+		await Assert.That(await Eval(viewer.Handle, $"get({created}/MB{uid}`LEAF)")).IsEqualTo("leaf value");
+		await Assert.That(await Eval(viewer.Handle, $"lattr({created}/M*{uid})")).IsEqualTo($"MB{uid} MD{uid}");
+		await Assert.That(await Eval(viewer.Handle, $"lattr({created}/MB{uid}`*)")).IsEqualTo($"MB{uid}`LEAF");
+		await Assert.That(await Eval(mortal.Handle, $"get({created}/MD{uid})")).StartsWith("#-1");
+		await Assert.That(await Eval(mortal.Handle, $"lattr({created}/M*{uid})")).IsEqualTo(string.Empty);
+		await Assert.That(await Eval(mortal.Handle, $"lattr({created}/MB{uid}`*)")).IsEqualTo(string.Empty);
+	}
+
+	[Test]
 	public async Task ContentSearchesReturnTheMatchesInListingOrder()
 	{
 		var uid = Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
