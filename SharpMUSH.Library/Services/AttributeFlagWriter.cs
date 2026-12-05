@@ -41,7 +41,11 @@ internal sealed class AttributeFlagWriter(
 
 			if (!await MayNameAsync(executor, flag))
 			{
-				return new Error<string>(AttributeFlagRefusals.For(flag.Name)!.ReturnText);
+				return new Error<string>(AttributeFlagRefusals.For(flag.Name) switch
+				{
+					PermissionRefusal refusal => refusal.ReturnText,
+					NotFound => ErrorMessages.Returns.UnrecognizedAttributeFlag
+				});
 			}
 
 			changes.Add(new FlagChange(flag, unset, Array.IndexOf(table, flag)));

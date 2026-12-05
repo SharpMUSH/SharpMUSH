@@ -28,7 +28,7 @@ internal static class AttributeWriteRefusals
 				: (nameof(ErrorMessages.Notifications.PermissionDeniedNotControlled), [target.Object().Name]),
 			ErrorMessages.Returns.UnrecognizedAttributeFlag => (nameof(ErrorMessages.Notifications.UnrecognizedAttributeFlag),
 				[]),
-			_ when AttributeFlagRefusals.FromReturn(error) is { } flagRefusal => (flagRefusal.Key, flagRefusal.Args),
+			_ when AttributeFlagRefusals.FromReturn(error) is PermissionRefusal flagRefusal => (flagRefusal.Key, flagRefusal.Args),
 			_ => (nameof(ErrorMessages.Notifications.ErrorDetailFormat), [error])
 		};
 
