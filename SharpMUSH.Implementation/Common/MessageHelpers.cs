@@ -260,7 +260,7 @@ public static class MessageHelpers
 					&& !await MaySpeakInAsync(parser, lockService, didItService, enactor, executorLocation,
 						here: executorLocation.Object().DBRef == (await enactor.Where()).Object().DBRef))
 			{
-				return CallState.Empty with { HadErrors = hadErrors };
+				return (refusal ?? CallState.Empty) with { HadErrors = hadErrors || refusal?.HadErrors == true };
 			}
 
 			var (message, refusedOn) = await EvaluateMessageForRecipient(
@@ -269,7 +269,7 @@ public static class MessageHelpers
 				pinnedAttribute, defmsg, functionArgs);
 			if (await RefusedAsync(notifyService, executor, message, refusedOn, attrToEvaluate, tellRefusal))
 			{
-				return message;
+				return message with { HadErrors = hadErrors || message.HadErrors };
 			}
 
 			await communicationService.SendToRoomAsync(
@@ -289,7 +289,7 @@ public static class MessageHelpers
 				executor, defmsg, MString.Plain(recipientCount > 1 ? recipientCount.ToString() : lastRecipient.Object().Name));
 		}
 
-		return refusal ?? CallState.Empty with { HadErrors = hadErrors };
+		return (refusal ?? CallState.Empty) with { HadErrors = hadErrors || refusal?.HadErrors == true };
 	}
 
 	/// <summary>
