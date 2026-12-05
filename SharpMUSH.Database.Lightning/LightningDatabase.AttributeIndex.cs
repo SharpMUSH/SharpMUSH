@@ -699,10 +699,18 @@ public partial class LightningDatabase : IAttributeIndexStore
 		var allVisual = true;
 		var level = string.Empty;
 		string[] leafFlags = [];
+		long? creator = null;
+		var oneCreator = true;
 		foreach (var segment in longName.Split('`'))
 		{
 			level = level.Length == 0 ? segment : $"{level}`{segment}";
-			var flags = tx.TryGet(Tables.AttrMeta, Keys.Attr(dbref, level), out var meta) ? Codec.Deserialize<AttrMetaRecord>(meta).Flags : [];
+			var levelMeta = tx.TryGet(Tables.AttrMeta, Keys.Attr(dbref, level), out var meta) ? Codec.Deserialize<AttrMetaRecord>(meta) : null;
+			var flags = levelMeta?.Flags ?? [];
+			if (!flags.Any(flag => flag.Equals("visual", StringComparison.OrdinalIgnoreCase)))
+			{
+				oneCreator &= levelMeta?.Owner is { } levelOwner && (creator ??= levelOwner) == levelOwner;
+			}
+
 			if (flags.Any(flag => flag.Equals("mortal_dark", StringComparison.OrdinalIgnoreCase))) facts |= IndexedAttributeFacts.MortalDark;
 			if (flags.Any(flag => flag.Equals("wizard_dark", StringComparison.OrdinalIgnoreCase))) facts |= IndexedAttributeFacts.WizardDark;
 			if (flags.Any(flag => flag.Equals("nearby", StringComparison.OrdinalIgnoreCase))) facts |= IndexedAttributeFacts.AnyNearby;
@@ -712,7 +720,10 @@ public partial class LightningDatabase : IAttributeIndexStore
 
 		if (allVisual) facts |= IndexedAttributeFacts.AllVisual;
 		if (IsInternal(leafFlags)) facts |= IndexedAttributeFacts.Internal;
-		return new IndexedAttributeHit((int)dbref, creation, (int)owner, facts);
+		return new IndexedAttributeHit((int)dbref, creation, (int)owner, facts)
+		{
+			Creator = oneCreator && creator is { } only ? (int)only : -1
+		};
 	}
 
 	/// <summary>

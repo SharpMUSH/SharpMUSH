@@ -22,8 +22,9 @@ namespace SharpMUSH.Library.Services;
 /// Control is possible only through the routes <c>Controls</c> takes: the viewer is the object, holds
 /// <c>control.all</c>, has the object's owner (<c>Owns</c>), or reaches it through its zone, its owner's
 /// <c>SHARED</c> zone lock or its own control lock. A hit with any of those, or with <c>VISUAL</c>, is checked.</item>
-/// <item>Otherwise the copy is read only when every level is <c>visual</c>; a <c>nearby</c> level makes that depend
-/// on where the viewer is, which is checked.</item>
+/// <item>Otherwise the copy is read only when every level is <c>visual</c> or was created by the viewer's owner (not for
+/// a MISTRUST viewer); a <c>nearby</c> level makes that depend on where the viewer is, and a level created by the viewer's
+/// owner is checked.</item>
 /// </list>
 /// </remarks>
 public sealed class IndexedAttributeVisibility
@@ -34,9 +35,12 @@ public sealed class IndexedAttributeVisibility
 	private readonly bool _wizard;
 	private readonly bool _seeAll;
 	private readonly bool _controlsAll;
+	private readonly bool _mistrust;
 
-	private IndexedAttributeVisibility(int viewer, int viewerOwner, bool god, bool wizard, bool seeAll, bool controlsAll)
+	private IndexedAttributeVisibility(int viewer, int viewerOwner, bool god, bool wizard, bool seeAll, bool controlsAll,
+		bool mistrust)
 	{
+		_mistrust = mistrust;
 		_viewer = viewer;
 		_viewerOwner = viewerOwner;
 		_god = god;
@@ -51,7 +55,7 @@ public sealed class IndexedAttributeVisibility
 		var flags = await viewer.ReadFlagsAsync(cancellationToken);
 		var owner = await viewer.Object().Owner.WithCancellation(cancellationToken);
 		return new IndexedAttributeVisibility(viewer.Object().Key, owner.Object.Key, viewer.IsGod(), await viewer.IsWizard(cancellationToken),
-			await viewer.IsSee_All(flags), flags.ControlsAll);
+			await viewer.IsSee_All(flags), flags.ControlsAll, flags.IsMistrust);
 	}
 
 	/// <summary>
@@ -107,7 +111,10 @@ public sealed class IndexedAttributeVisibility
 
 		if (!facts.HasFlag(IndexedAttributeFacts.AllVisual))
 		{
-			return IndexedAttributeVerdict.Hidden;
+			// A level that is not visual is still read when the viewer's owner created it, unless the viewer is MISTRUST.
+			return !_mistrust && hit.Creator >= 0 && hit.Creator == _viewerOwner
+				? IndexedAttributeVerdict.Check
+				: IndexedAttributeVerdict.Hidden;
 		}
 
 		return facts.HasFlag(IndexedAttributeFacts.AnyNearby) ? IndexedAttributeVerdict.Check : IndexedAttributeVerdict.Visible;

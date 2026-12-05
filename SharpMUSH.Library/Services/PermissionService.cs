@@ -1,3 +1,4 @@
+using DotNext.Threading;
 using Mediator;
 using SharpMUSH.Library.Authorization;
 using Microsoft.Extensions.Options;
@@ -224,25 +225,25 @@ public class PermissionService(
 		params SharpAttribute[] attribute)
 		=> CanViewAttributeAsync(viewer, target, null, attribute,
 			static x => x.IsInternal(), static x => x.IsMortalDark(), static x => x.IsWizardDark(), static x => x.IsVisual(), static x => x.IsNearby(),
-			static x => x.LongName);
+			static x => x.LongName, static x => x.Owner);
 
 	public ValueTask<bool> CanViewAttribute(AnySharpObject viewer, AnySharpObject target,
 		params LazySharpAttribute[] attribute)
 		=> CanViewAttributeAsync(viewer, target, null, attribute,
 			static x => x.IsInternal(), static x => x.IsMortalDark(), static x => x.IsWizardDark(), static x => x.IsVisual(), static x => x.IsNearby(),
-			static x => x.LongName);
+			static x => x.LongName, static x => x.Owner);
 
 	public ValueTask<bool> CanViewAttribute(AnySharpObject viewer, AnySharpObject target, AttributeViewMemo memo,
 		params SharpAttribute[] attribute)
 		=> CanViewAttributeAsync(viewer, target, memo, attribute,
 			static x => x.IsInternal(), static x => x.IsMortalDark(), static x => x.IsWizardDark(), static x => x.IsVisual(), static x => x.IsNearby(),
-			static x => x.LongName);
+			static x => x.LongName, static x => x.Owner);
 
 	public ValueTask<bool> CanViewAttribute(AnySharpObject viewer, AnySharpObject target, AttributeViewMemo memo,
 		params LazySharpAttribute[] attribute)
 		=> CanViewAttributeAsync(viewer, target, memo, attribute,
 			static x => x.IsInternal(), static x => x.IsMortalDark(), static x => x.IsWizardDark(), static x => x.IsVisual(), static x => x.IsNearby(),
-			static x => x.LongName);
+			static x => x.LongName, static x => x.Owner);
 
 	/// <summary>
 	/// PennMUSH's <c>Can_Read_Attr</c> for one attribute path, root first. The tests that depend only
@@ -251,7 +252,8 @@ public class PermissionService(
 	/// </summary>
 	private async ValueTask<bool> CanViewAttributeAsync<T>(AnySharpObject viewer, AnySharpObject target,
 		AttributeViewMemo? memo, T[] attribute, Func<T, bool> isInternal, Func<T, bool> isMortalDark,
-		Func<T, bool> isWizardDark, Func<T, bool> isVisual, Func<T, bool> isNearby, Func<T, string> longName)
+		Func<T, bool> isWizardDark, Func<T, bool> isVisual, Func<T, bool> isNearby, Func<T, string> longName,
+		Func<T, AsyncLazy<SharpPlayer?>> creator)
 	{
 		// AF_INTERNAL denies reads to everyone, including wizards and God: PennMUSH's
 		// Can_Read_Attr macro (hdrs/mushdb.h:100-101) checks `!AF_Internal(a)` before the
@@ -283,18 +285,21 @@ public class PermissionService(
 		var canLook = AnyOf(attribute, isNearby)
 			&& await AttributeViewMemo.CanLookAtAsync(memo, viewer, target, _canLookAt ??= CanLookAt);
 
-		var visual = true;
+		// Every level must be visual, or created by the viewer's owner (unless the viewer is MISTRUST, or NOEXAMINE keeps it
+		// out): attrib.c:305-310 for the leaf and :332-336 for each branch.
+		var readable = true;
+		int? viewerOwner = null;
 		foreach (var attr in attribute)
 		{
-			if (!isVisual(attr) || (isNearby(attr) && !canLook))
-			{
-				visual = false;
-				break;
-			}
+			if (isVisual(attr) && (!isNearby(attr) || canLook)) continue;
+			viewerOwner ??= await ViewerOwnerAsync(viewer, target);
+			if (viewerOwner >= 0 && (await creator(attr).WithCancellation(ExecutionBudget.CurrentToken))?.Object.Key == viewerOwner) continue;
+			readable = false;
+			break;
 		}
 
 		// Last, the read key: it grants what the rules above refuse, never what the dark flags hide.
-		return visual || await PassesReadKeyAsync(viewer, target, attribute, longName);
+		return readable || await PassesReadKeyAsync(viewer, target, attribute, longName);
 	}
 
 	private async ValueTask<bool> PassesReadKeyAsync<T>(AnySharpObject viewer, AnySharpObject target, T[] attribute,
@@ -357,6 +362,25 @@ public class PermissionService(
 		}
 
 		return false;
+	}
+
+	/// <summary>
+	/// The viewer's owner's number, for matching an attribute's creator; -1, which matches none, for a MISTRUST viewer, a
+	/// target whose NOEXAMINE keeps the viewer out (<c>protection_flags</c>), or an account's holder, whose readers are
+	/// the account's own.
+	/// </summary>
+	private async ValueTask<int> ViewerOwnerAsync(AnySharpObject viewer, AnySharpObject target)
+	{
+		var token = ExecutionBudget.CurrentToken;
+		if (target.Object().DBRef.IsAccountHolder()
+				|| await viewer.IsMistrust(token)
+				|| await ProtectedFrom(viewer, target, "NOEXAMINE", token)
+				|| await ProtectedFrom(viewer, target, "NO_EXAMINE", token))
+		{
+			return -1;
+		}
+
+		return (await viewer.Object().Owner.WithCancellation(token)).Object.Key;
 	}
 
 	private static async ValueTask<bool> IsPrivilegedAsync(AnySharpObject viewer) => viewer.IsGod() || await viewer.IsWizard();

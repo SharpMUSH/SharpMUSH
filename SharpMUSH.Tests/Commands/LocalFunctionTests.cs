@@ -214,6 +214,8 @@ public class LocalFunctionTests
 		var firstPlayer = (await Mediator.Send(new GetObjectNodeQuery(first.DbRef))).Expect<SharpPlayer>();
 		var secondPlayer = (await Mediator.Send(new GetObjectNodeQuery(second.DbRef))).Expect<SharpPlayer>();
 		await Mediator.Send(new SetObjectOwnerCommand(obj, firstPlayer));
+		// MISTRUST, or the thing would read its owner's attribute as its owner's (PennMUSH's can_read_attr_internal).
+		await Cmd($"@set {thing}=MISTRUST");
 		await Assert.That(await EvalAs(thing, $"localfun({name})")).Contains("NO PERMISSION TO GET ATTRIBUTE");
 		await Cmd($"@set {first.DbRef}/CODE=VISUAL");
 		await Assert.That(await EvalAs(thing, $"localfun({name})")).IsEqualTo(first.DbRef.ToString());

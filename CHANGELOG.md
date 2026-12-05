@@ -34,6 +34,7 @@ Two version numbers matter:
 
 ### Fixed
 
+- An object reads an attribute that its owner created on someone else's object, as in PennMUSH: `u()`, `get()`, `lattr()`, `indexed()` and the rest no longer refuse it with `#-1 NO PERMISSION TO GET ATTRIBUTE`. Every branch above the attribute must be readable too. A MISTRUST object, and a viewer that NOEXAMINE keeps out under `protection_flags`, do not get this.
 - Royalty and holders of the See_All power read `mortal_dark` attributes on objects, as in PennMUSH: `get()`, `lattr()`, `examine`, `grep()`, `indexed()` and the rest no longer hide them. An account's `mortal_dark` attributes stay for `game.wizard` holders only.
 - After an update, the portal's stylesheets are fetched again even by a browser that keeps them without checking, as Safari's installed web apps (Add to Dock, Add to Home Screen) can. The portal links them under a path that names the build, so a new build's pages no longer show with an old build's styling (#3027).
 - Escape closes an open portal menu (the format menu, a row's menu, the language picker, Play's terminal settings and the like) even when focus is still in a text field or the terminal, as it is after opening the format menu or clicking a button in Safari. Before, the key went to the field and the menu stayed open. With one menu open over another, Escape closes only the one on top (#3026).
