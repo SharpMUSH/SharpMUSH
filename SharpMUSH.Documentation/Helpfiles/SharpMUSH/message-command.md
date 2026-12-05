@@ -34,7 +34,7 @@
 
 @message is designed for the use of *format messages, such as @pageformat or @chatformat. It is intended for use with @hooking page, @chat, or say/pose/emit, or for coding language systems.
 
-For each of the given `<recipients>`, `<obj>/<attr>` is evaluated (with up to 30 arguments, as if it was ufun()'d), and the object is shown the result via @pemit. If the attribute does not exist, they are shown `<defmsg>` instead. One you may not read or evaluate is refused: that object hears nothing and you are told why. message() returns `#-1 NO PERMISSION TO GET ATTRIBUTE` or `#-1 PERMISSION DENIED` instead; recipients before it have already heard theirs.
+For each of the given `<recipients>`, `<obj>/<attr>` is evaluated (with up to 30 arguments, as if it was ufun()'d), and the object is shown the result via @pemit. If the attribute does not exist, they are shown `<defmsg>` instead. One you may not read or evaluate is refused: that object hears nothing and you are told why. message() returns `#-1 NO PERMISSION TO GET ATTRIBUTE` or `#-1 PERMISSION DENIED` instead. A refused `<obj>/<attr>` stops before anyone hears it; a recipient's own refused format skips only that recipient.
 
 If `<obj>` is not given, or is given as "#-2", the attribute will be checked on the recipient.
 
