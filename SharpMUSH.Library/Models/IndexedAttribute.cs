@@ -102,6 +102,12 @@ public enum IndexedAttributeFacts
 /// <param name="Facts">What decides most of its visibility; <see cref="IndexedAttributeFacts.None"/> when not asked for.</param>
 public readonly record struct IndexedAttributeHit(int Number, long CreationTime, int Owner, IndexedAttributeFacts Facts)
 {
+	/// <summary>
+	/// The player that created every level of the copy's path that is not <c>visual</c>, when one did; -1 when the levels
+	/// were created by different players, or when the query did not ask for facts.
+	/// </summary>
+	public int Creator { get; init; } = -1;
+
 	/// <summary>The object, with its creation time when the query read it.</summary>
 	public DBRef DBRef => CreationTime > 0 ? new DBRef(Number, CreationTime) : new DBRef(Number);
 }
