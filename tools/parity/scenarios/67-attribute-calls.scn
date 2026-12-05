@@ -1,7 +1,8 @@
 # Calling an attribute on an object the caller may not examine. PennMUSH's fun_default and
 # fun_edefault (src/fundb.c) ask Can_Read_Attr; udefault(), message()/@message and the u() family go
-# through fetch_ufun_attrib (src/utils.c), which asks Can_Read_Attr and then CanEvalAttr. An attribute
-# the caller may not read is the default, never its value.
+# through fetch_ufun_attrib (src/utils.c), which asks Can_Read_Attr and then CanEvalAttr. Neither server
+# gives the attribute's value; PennMUSH answers the default and SharpMUSH the refusal (known differences,
+# "A refusal says why").
 
 ::case calls.setup  Bob leaves a box of attributes in Alice's room
 ::login wiz Wiz wizpass
@@ -16,7 +17,7 @@ drop CBox
 &SHOWN CBox=shown:[add(1,1)]
 @set CBox/SHOWN=visual
 
-::case calls.unreadable  Alice cannot read FN, so every call answers its default
+::case calls.unreadable  Alice cannot read FN, so no call gives its value
 ::as alice
 think [default(CBox/FN,dflt)]|[edefault(CBox/FN,dflt)]|[udefault(CBox/FN,dflt)]
 think [message(me,dflt,CBox/FN)]
@@ -26,3 +27,7 @@ think [message(me,dflt,CBox/FN)]
 ::as alice
 think [default(CBox/SHOWN,dflt)]|[edefault(CBox/SHOWN,dflt)]|[udefault(CBox/SHOWN,dflt)]
 think [message(me,dflt,CBox/SHOWN)]
+
+::case calls.tidy  Bob takes his box back, so later logins do not see it in the room
+::as bob
+get CBox

@@ -164,7 +164,8 @@ public partial class Functions
 				case Error<CallState> error:
 					return Preserve(error.Value);
 				case AnySharpObject found:
-					// fun_default (src/fundb.c:320): an attribute the executor may not read is the default.
+					// An attribute the executor may not read is refused, not the default (PennMUSH's fun_default
+					// answers the default; see "A refusal says why").
 					var maybeAttr = await AttributeService.GetAttributeAsync(
 						executor,
 						found,
@@ -172,7 +173,7 @@ public partial class Functions
 						mode: IAttributeService.AttributeMode.Read,
 						parent: true);
 
-					if (maybeAttr is SharpAttribute[])
+					if (maybeAttr is SharpAttribute[] or Error<string>)
 					{
 						return Preserve(maybeAttr.AsCallState);
 					}
@@ -219,14 +220,20 @@ public partial class Functions
 				case Error<CallState> error:
 					return Preserve(error.Value);
 				case AnySharpObject found:
-					// fun_edefault (src/fundb.c:426): an attribute the executor may not read is the default; one it
-					// may read but not evaluate is #-1 PERMISSION DENIED, which the evaluation below answers.
+					// An attribute the executor may not read is refused, not the default (PennMUSH's fun_edefault
+					// answers the default); one it may read but not evaluate is #-1 PERMISSION DENIED, which the
+					// evaluation below answers.
 					var maybeAttr = await AttributeService.GetAttributeAsync(
 						executor,
 						found,
 						attribute,
 						mode: IAttributeService.AttributeMode.Read,
 						parent: true);
+
+					if (maybeAttr is Error<string>)
+					{
+						return Preserve(maybeAttr.AsCallState);
+					}
 
 					if (maybeAttr is SharpAttribute[])
 					{
@@ -1110,9 +1117,12 @@ public partial class Functions
 		return Preserve(await LocateService.LocateAndNotifyIfInvalidWithCallStateFunction(parser, executor, executor,
 			objectName ?? "me", LocateFlags.All, async actualObject =>
 			{
-				// fetch_ufun_attrib with UFUN_REQUIRE_ATTR: one the executor may not read or evaluate is the default.
+				// An attribute the executor may not read or evaluate is refused, not the default (PennMUSH's
+				// fetch_ufun_attrib answers the default); a missing one is the default.
 				var attribute = await AttributeService.GetCallableAttributeAsync(PermissionService, executor, actualObject,
 					attributeName, parent: true);
+				if (attribute is Error<string> refused)
+					return new CallState(refused.Value);
 				if (attribute is not SharpAttribute[] chain)
 					return await ParseRawArgument(parser, parser.CurrentState.ArgumentList[1].Message) ?? CallState.Empty;
 
