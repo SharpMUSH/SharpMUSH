@@ -22,7 +22,8 @@ internal static class AttributeWriteRefusals
 	{
 		var (key, args) = error switch
 		{
-			ErrorMessages.Returns.AttrSetPermissions => await permissionService.Controls(executor, target)
+			ErrorMessages.Returns.AttrSetPermissions => await permissionService.ControlsOrPassesWriteKey(executor, target,
+					attribute.ToUpperInvariant())
 				? (nameof(ErrorMessages.Notifications.PermissionDeniedAttribute),
 					new object[] { attribute.ToUpperInvariant(), target.Object().Name })
 				: (nameof(ErrorMessages.Notifications.PermissionDeniedNotControlled), [target.Object().Name]),
