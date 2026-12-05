@@ -22,7 +22,8 @@ namespace SharpMUSH.Implementation.Commands;
 internal sealed class StandardAttributeCommand(EvaluationServices services)
 {
 	private readonly StandardAttributeWriter _writer = new(services.Mediator, services.LocateService,
-		services.AttributeService, services.NotifyService, services.Provider.GetRequiredService<IPermissionService>());
+		services.AttributeService, services.NotifyService,
+		new Lazy<IPermissionService>(() => services.Provider.GetRequiredService<IPermissionService>()));
 
 	/// <summary>
 	/// The entry an <c>@attrname</c> command means when no entry has that exact name: an exact match
@@ -145,7 +146,7 @@ internal sealed class StandardAttributeWriter(
 	ILocateService locateService,
 	IAttributeService attributeService,
 	INotifyService notifyService,
-	IPermissionService permissionService)
+	Lazy<IPermissionService> permissionService)
 {
 	/// <summary>Tells the enactor how the command named for <paramref name="attributeName"/> is used.</summary>
 	public async ValueTask<Option<CallState>> UsageAsync(IMUSHCodeParser prs, string attributeName)
@@ -245,7 +246,7 @@ internal sealed class StandardAttributeWriter(
 			}
 			else
 			{
-				await AttributeWriteRefusals.NotifyAsync(notifyService, permissionService, clearExecutor, clearTargetObject,
+				await AttributeWriteRefusals.NotifyAsync(notifyService, permissionService.Value, clearExecutor, clearTargetObject,
 					attributeName, clearError.Value, clearHandle.Value);
 			}
 
@@ -295,7 +296,7 @@ internal sealed class StandardAttributeWriter(
 
 				break;
 			case Error<string> error:
-				await AttributeWriteRefusals.NotifyAsync(notifyService, permissionService, executor, targetObject, attributeName,
+				await AttributeWriteRefusals.NotifyAsync(notifyService, permissionService.Value, executor, targetObject, attributeName,
 					error.Value, handle2.Value);
 				break;
 		}

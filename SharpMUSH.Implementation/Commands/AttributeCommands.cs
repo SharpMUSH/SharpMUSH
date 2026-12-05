@@ -30,7 +30,8 @@ public partial class Commands
 	[SharpCommand(Name = "@GENDER", Behavior = CB.NoParse, MinArgs = 0, MaxArgs = 1, ParameterNames = ["object", "value"])]
 	public ValueTask<Option<CallState>> Gender(IMUSHCodeParser parser, SharpCommandAttribute _2)
 	{
-		var writer = new StandardAttributeWriter(Mediator, LocateService, AttributeService, NotifyService, PermissionService);
+		var writer = new StandardAttributeWriter(Mediator, LocateService, AttributeService, NotifyService,
+			new Lazy<IPermissionService>(() => PermissionService));
 		return parser.CurrentState.ArgumentList.TryGet(0, out var arguments)
 			&& !string.IsNullOrWhiteSpace(arguments.Message.ToPlainText())
 				? writer.WriteAsync(parser, arguments.Message,
