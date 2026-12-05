@@ -93,9 +93,10 @@ public class RhostPrivilegeTests : ServerTestBase
 			.Because("evaluating it reads it too");
 		await Assert.That(await EvalAs(_wizard.DbRef, $"default({thing}/SECRET,none)")).IsNotEqualTo(marker);
 
-		await Assert.That(await EvalAs(_wizard.DbRef, $"edefault({thing}/SECRET,none)")).IsEqualTo("none");
-		await Assert.That(await EvalAs(_wizard.DbRef, $"udefault({thing}/SECRET,none)")).IsEqualTo("none");
-		await Assert.That(await EvalAs(_wizard.DbRef, $"u2default({thing}/SECRET,none)")).IsEqualTo("none");
+		await Assert.That(await EvalAs(_wizard.DbRef, $"edefault({thing}/SECRET,none)")).IsEqualTo("#-1 NO PERMISSION TO GET ATTRIBUTE")
+			.Because("a refusal says why rather than answering the default");
+		await Assert.That(await EvalAs(_wizard.DbRef, $"udefault({thing}/SECRET,none)")).IsEqualTo("#-1 NO PERMISSION TO GET ATTRIBUTE");
+		await Assert.That(await EvalAs(_wizard.DbRef, $"u2default({thing}/SECRET,none)")).IsEqualTo("#-1 NO PERMISSION TO GET ATTRIBUTE");
 
 		var child = DBRef.Parse(await CmdAs(_wizard.DbRef, _wizard.Handle, $"@create {TestIsolationHelpers.GenerateUniqueName("DarkChild")}"));
 		await CmdAs(_wizard.DbRef, _wizard.Handle, $"@parent #{child.Number}={thing}");

@@ -660,6 +660,42 @@
       "penn": "Permission denied."
     },
     {
+      "id": "KD-0060",
+      "scenario": "67-attribute-calls",
+      "case": "calls.unreadable",
+      "tracking": "#3049",
+      "profile": "A refusal says why",
+      "step": 0,
+      "reason": "An attribute the caller may not read is refused. PennMUSH's fun_default, fun_edefault and fetch_ufun_attrib answer the default; SharpMUSH returns the refusal, as get() and u() do.",
+      "command": "think [default(CBox/FN,dflt)]|[edefault(CBox/FN,dflt)]|[udefault(CBox/FN,dflt)]",
+      "sharp": "#-1 NO PERMISSION TO GET ATTRIBUTE|#-1 NO PERMISSION TO GET ATTRIBUTE|#-1 NO PERMISSION TO GET ATTRIBUTE",
+      "penn": "dflt|dflt|dflt"
+    },
+    {
+      "id": "KD-0061",
+      "scenario": "67-attribute-calls",
+      "case": "calls.unreadable",
+      "tracking": "#3049",
+      "profile": "A refusal says why",
+      "step": 1,
+      "reason": "message() with a format attribute the caller may not read sends nothing and returns the refusal; PennMUSH sends the default message.",
+      "command": "think [message(me,dflt,CBox/FN)]",
+      "sharp": "#-1 NO PERMISSION TO GET ATTRIBUTE",
+      "penn": "dflt"
+    },
+    {
+      "id": "KD-0062",
+      "scenario": "67-attribute-calls",
+      "case": "calls.unreadable",
+      "tracking": "#3049",
+      "profile": "A refusal says why",
+      "step": 2,
+      "reason": "@message with a format attribute the caller may not read sends nothing and says why; PennMUSH sends the default message.",
+      "command": "@message me=dflt,CBox/FN",
+      "sharp": "Permission denied. You cannot read the FN attribute on CBox.",
+      "penn": "dflt"
+    },
+    {
       "id": "KD-0063",
       "scenario": "68-permission-wording",
       "case": "wording.desc",

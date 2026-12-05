@@ -192,6 +192,9 @@
   <data name="PermissionDeniedAttribute" xml:space="preserve">
     <value>Permission denied. You cannot change the {0} attribute on {1}.</value>
   </data>
+  <data name="PermissionDeniedEvaluateAttribute" xml:space="preserve">
+    <value>Permission denied. You cannot evaluate the {0} attribute on {1}.</value>
+  </data>
   <data name="PermissionDeniedNeedsAccount" xml:space="preserve">
     <value>Permission denied. That needs a character on an active account.</value>
   </data>

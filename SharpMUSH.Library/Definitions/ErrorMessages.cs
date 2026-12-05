@@ -637,6 +637,8 @@ public static partial class ErrorMessages
 		public const string AttributeCommandLockDescribeFormat = "  {0} key: {1}";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
 		public const string PermissionDeniedAttribute = "Permission denied. You cannot change the {0} attribute on {1}.";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string PermissionDeniedEvaluateAttribute = "Permission denied. You cannot evaluate the {0} attribute on {1}.";
 		public const string PermissionDeniedNeedsAccount = "Permission denied. That needs a character on an active account.";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
 		public const string PermissionDeniedProtectedWizard = "Permission denied. Only a wizard can do that to {0}.";
