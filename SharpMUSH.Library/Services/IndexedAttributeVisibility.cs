@@ -15,7 +15,8 @@ namespace SharpMUSH.Library.Services;
 /// <list type="number">
 /// <item>An <c>internal</c> copy is hidden from everyone (and never indexed).</item>
 /// <item>A <c>wizard_dark</c> level hides the copy from all but God.</item>
-/// <item>A <c>mortal_dark</c> level hides the copy from all but wizards and God.</item>
+/// <item>A <c>mortal_dark</c> level hides the copy from all but <c>See_All</c> viewers (wizards, royalty and holders
+/// of the See_All power); on an account's holder, from all but wizards.</item>
 /// <item>A viewer that may examine the object reads it. A wizard (God included) may examine everything, and so may
 /// any <c>See_All</c> viewer; otherwise examining needs control or the object's <c>VISUAL</c> flag and examine lock.
 /// Control is possible only through the routes <c>Controls</c> takes: the viewer is the object, holds
@@ -78,7 +79,7 @@ public sealed class IndexedAttributeVisibility
 			return IndexedAttributeVerdict.Visible;
 		}
 
-		if (facts.HasFlag(IndexedAttributeFacts.MortalDark))
+		if (facts.HasFlag(IndexedAttributeFacts.MortalDark) && !(_seeAll && !hit.DBRef.IsAccountHolder()))
 		{
 			return IndexedAttributeVerdict.Hidden;
 		}

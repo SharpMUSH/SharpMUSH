@@ -267,8 +267,8 @@ public class PermissionService(
 		if (AnyOf(attribute, isWizardDark) && !viewer.IsGod())
 			return false;
 
-		// mortal_dark hides from non-privileged viewers regardless of ownership
-		if (AnyOf(attribute, isMortalDark) && !await AttributeViewMemo.PrivilegedAsync(memo, viewer, IsPrivilegedAsync))
+		// mortal_dark hides from all but See_All viewers, regardless of ownership
+		if (AnyOf(attribute, isMortalDark) && !await MaySeeMortalDarkAsync(memo, viewer, target))
 			return false;
 
 		if (await AttributeViewMemo.CanExamineAsync(memo, viewer, target, _canExamine ??= CanExamine))
@@ -310,7 +310,7 @@ public class PermissionService(
 			var chain = await send.CreateStream(new GetAttributeQuery(target.Object().DBRef,
 				leaf.ToUpperInvariant().Split('`'))).ToListAsync();
 			if (chain.Any(level => level.IsWizardDark()) && !viewer.IsGod()) return false;
-			if (chain.Any(level => level.IsMortalDark()) && !await IsPrivilegedAsync(viewer)) return false;
+			if (chain.Any(level => level.IsMortalDark()) && !await MaySeeMortalDarkAsync(null, viewer, target)) return false;
 		}
 
 		return await PassesKeyAsync(viewer, target, key);
@@ -360,6 +360,16 @@ public class PermissionService(
 	}
 
 	private static async ValueTask<bool> IsPrivilegedAsync(AnySharpObject viewer) => viewer.IsGod() || await viewer.IsWizard();
+
+	/// <summary>
+	/// Whether <paramref name="viewer"/> reads past <c>mortal_dark</c> on <paramref name="target"/>. On an object that is
+	/// PennMUSH's <c>See_All</c> (<c>hdrs/mushdb.h:100-101</c>): a wizard, royalty, or a holder of the See_All power. An
+	/// account's holder keeps it from all but <c>game.wizard</c> holders, moderators and royalty included.
+	/// </summary>
+	private static ValueTask<bool> MaySeeMortalDarkAsync(AttributeViewMemo? memo, AnySharpObject viewer, AnySharpObject target)
+		=> target.Object().DBRef.IsAccountHolder()
+			? IsPrivilegedAsync(viewer)
+			: AttributeViewMemo.PrivilegedAsync(memo, viewer, static viewer => viewer.IsSee_All());
 
 	// Built once: a method group made into a delegate is a new delegate every time it is passed.
 	private Func<AnySharpObject, AnySharpObject, ValueTask<bool>>? _canExamine;
