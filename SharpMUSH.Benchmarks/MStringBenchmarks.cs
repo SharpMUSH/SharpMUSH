@@ -1,5 +1,3 @@
-using MarkupString.Mxp;
-using MarkupString.Pueblo;
 using SharpMUSH.Library.Markup;
 
 namespace SharpMUSH.Benchmarks;
@@ -37,7 +35,7 @@ public class MStringBenchmarks
 	private static readonly MarkupText ManyRuns = MarkupText.Concat(
 		Enumerable.Range(0, 200).Select(i => MarkupText.Wrap(i % 2 == 0 ? Green : Red, "word ")));
 
-	private static readonly string OneRunJson = MarkupTextSerializer.Serialize(OneRun, Registry);
+	private static readonly string OneRunJson = MarkupTextSerializer.Serialize(OneRun, BenchmarkMarkup.CreateRegistry());
 
 	private static readonly MarkupText ColA = MarkupText.Plain("Name");
 	private static readonly MarkupText ColB = MarkupText.Plain("Score");
@@ -46,20 +44,12 @@ public class MStringBenchmarks
 	private static readonly MarkupText ColSep = MarkupText.Space;
 	private static readonly MarkupText RowSep = MarkupText.NewLine;
 
-	private static MarkupRegistry Registry => MarkupRegistry.Empty.WithAnsi().WithHtml().WithMxp().WithPueblo().WithListSeparators().WithWebSocketData();
-
 	/// <summary>
 	/// Rendering and serialisation resolve their emitters through <see cref="MarkupRegistry.Default"/>,
 	/// whose getter throws until something assigns it.
 	/// </summary>
 	[GlobalSetup]
-	public void ConfigureMarkup()
-	{
-		if (!MarkupRegistry.IsConfigured)
-		{
-			MarkupRegistry.Default = Registry;
-		}
-	}
+	public void ConfigureMarkup() => BenchmarkMarkup.Configure();
 
 	[Benchmark(Description = "MarkupText.Plain — 10/100/1000 chars")]
 	[Arguments(10)]
