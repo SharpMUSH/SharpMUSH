@@ -1,7 +1,7 @@
 format: "1.25"
 package: time
 title: "Time and time zones"
-version: 1.9.3
+version: 1.9.4
 authors: [SharpMUSH]
 description: "+time and +timezone: the game's time and each player's own, a time converted between zones, and an IC date and clock the game sets."
 license: MIT
@@ -253,11 +253,12 @@ objects:
         flags: [funsyntax]
       # %<player>, %<zone>, %<hidden> (1 to hide it) and %<home> (where to write it; empty for FUN`ZONE`HOME): writes
       # the zone, and takes a character's own TZ away when the zone goes on the account, so the account's is the one
-      # in use. A zone that was hidden stays hidden. Checks the write: God is beyond any object's reach.
+      # in use. A zone that was hidden stays hidden. The player owns the TZ, so a hidden one is kept from every object
+      # of the package's owner, the Clock included. Checks the write: God is beyond any object's reach.
       INC`ZONE`WRITE:
         value: |-
           think setqm(zone_write_home,firstof(%<home>,u(%!/FUN`ZONE`HOME,%<player>)),
-          zone_write_hide,cor(%<hidden>,u(%!/FUN`ZONE`HIDDEN,%<player>))); &TZ %q<zone_write_home>=%<zone>; think if(comp(%q<zone_write_home>,%<player>),attrib_set(%<player>/TZ))[if(%q<zone_write_hide>,set(%q<zone_write_home>/TZ,!visual))]; @assert strmatch(timezone(%<player>),%<zone>)=@pemit %<player>=notice(TIME,Your time zone could not be set. Ask staff to set TZ on [if(strmatch(%q<zone_write_home>,#acct:*),your account,you)] to %<zone>.,error)
+          zone_write_hide,cor(%<hidden>,u(%!/FUN`ZONE`HIDDEN,%<player>))); &TZ %q<zone_write_home>=%<zone>; @atrchown %q<zone_write_home>/TZ=%<player>; think if(comp(%q<zone_write_home>,%<player>),attrib_set(%<player>/TZ))[if(%q<zone_write_hide>,set(%q<zone_write_home>/TZ,!visual))]; @assert strmatch(timezone(%<player>),%<zone>)=@pemit %<player>=notice(TIME,Your time zone could not be set. Ask staff to set TZ on [if(strmatch(%q<zone_write_home>,#acct:*),your account,you)] to %<zone>.,error)
         flags: [cmdsyntax]
       INC`ZONE`SHOW:
         value: |-
@@ -287,7 +288,7 @@ objects:
       # +timezone/hide and +timezone/unhide: TZ's visual flag. A zone changed while hidden stays hidden.
       INC`ZONE`HIDE:
         value: |-
-          @assert strlen(u(%!/FUN`ZONE`KEEPER,%#))=@pemit %#=notice(TIME,You have not set a time zone.,warn); @assert not(u(%!/FUN`ZONE`HIDDEN,%#))=@pemit %#=notice(TIME,Your time zone is already hidden.,warn); @set [u(%!/FUN`ZONE`KEEPER,%#)]/TZ=!visual; @assert u(%!/FUN`ZONE`HIDDEN,%#)=@pemit %#=notice(TIME,Your time zone could not be hidden. Ask staff to clear the visual flag on your TZ.,error); @pemit %#=notice(TIME,Only you and staff see your time zone now. +time <your name> tells others you keep it to yourself.,ok)
+          @assert strlen(u(%!/FUN`ZONE`KEEPER,%#))=@pemit %#=notice(TIME,You have not set a time zone.,warn); @assert not(u(%!/FUN`ZONE`HIDDEN,%#))=@pemit %#=notice(TIME,Your time zone is already hidden.,warn); @set [u(%!/FUN`ZONE`KEEPER,%#)]/TZ=!visual; @atrchown [u(%!/FUN`ZONE`KEEPER,%#)]/TZ=%#; @assert u(%!/FUN`ZONE`HIDDEN,%#)=@pemit %#=notice(TIME,Your time zone could not be hidden. Ask staff to clear the visual flag on your TZ.,error); @pemit %#=notice(TIME,Only you and staff see your time zone now. +time <your name> tells others you keep it to yourself.,ok)
         flags: [cmdsyntax]
       INC`ZONE`UNHIDE:
         value: |-

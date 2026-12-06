@@ -35,6 +35,7 @@ Two version numbers matter:
 ### Fixed
 
 - `objmem()`, `playermem()`, `playmem()` and `size()` count what objects hold: the bytes of the name, of each attribute's name and value (colour as the ANSI codes that draw it) and of each lock's name and key. They answered 0 for everything. `playermem()` adds up every object the player owns, as `size()` type 0 and `playmem()` do; `size()` type 1 counts names only. A name that is no player's makes `playermem()` return `#-1 NO MATCH` without a message, as in PennMUSH (#3059).
+- A time zone hidden with `+timezone/hide` stays hidden from the time package's Clock and the other objects of the package's owner: the player now owns their `TZ` attribute. A zone hidden before this version is covered the next time it is set
 - `entrances()` and `@entrances` list the rooms whose drop-to is the place, as PennMUSH's do. `@entrances` draws the entrances as a titled table in the game's look: each one's kind (exit, home or drop-to) in its theme colour, the room an exit is in, and the totals by type. It says "Nothing found." when there are none.
 - `visible(<object>, <victim>)` asks whether `<object>` can examine `<victim>`, as PennMUSH's does; it answered whether `<victim>` was hidden from it.
 - `entrances()` and `@entrances` list the things and players whose home is the place as well as the exits that lead there, and someone who neither oversees the place nor holds See_All or Search sees only the entrances they can examine.
