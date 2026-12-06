@@ -49,9 +49,8 @@ public class StoredValueBytesTests
 	[Test]
 	public async Task ReadUtf8_EveryGeneratedValue_ReadsAsTheStringPathDid()
 	{
-		foreach (var value in Values())
+		foreach (var stored in Values().Select(value => Keys.Str(MarkupTextSerializer.Serialize(value))))
 		{
-			var stored = Keys.Str(MarkupTextSerializer.Serialize(value));
 			await Assert.That(Describe(() => StoredMarkup.ReadUtf8(stored))).IsEqualTo(Describe(() => StoredMarkup.Read(Keys.ReadStr(stored))));
 		}
 	}

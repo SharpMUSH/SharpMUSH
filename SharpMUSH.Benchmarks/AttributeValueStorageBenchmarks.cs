@@ -103,7 +103,8 @@ public class AttributeValueStorageBenchmarks
 			.Order(StringComparer.Ordinal))
 		{
 			var yaml = new YamlStream();
-			yaml.Load(new StringReader(File.ReadAllText(file)));
+			using var reader = new StringReader(File.ReadAllText(file));
+			yaml.Load(reader);
 			foreach (var document in yaml.Documents) Collect(document.RootNode, found);
 		}
 
