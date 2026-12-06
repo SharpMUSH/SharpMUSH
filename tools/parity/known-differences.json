@@ -759,7 +759,7 @@
       "id": "KD-0068",
       "scenario": "68-permission-wording",
       "case": "wording.locked",
-      "step": 2,
+      "step": 4,
       "reason": "SharpMUSH's refusal starts \"Permission denied.\" and names the attribute and object, as its other refusals do.",
       "tracking": "#3050",
       "profile": "A refusal says why",

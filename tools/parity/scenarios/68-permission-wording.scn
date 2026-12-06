@@ -32,10 +32,12 @@ drop WThing
 @set WThing/WA=wizard
 @set WThing/WA=nosuchattrflag
 
-::case wording.locked  writing an attribute another player has locked
+::case wording.locked  writing an attribute another player has locked; @atrchown and @chown name players
 ::as wiz
 @tel me=[loc(*Wren)]
-@atrchown WThing/WA=Pell
+@atrchown WThing/WA=Wren
+@chown WThing/WA=Pell
+think owner(WThing/WA)
 ::as wren
 &WA WThing=beta
 

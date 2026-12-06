@@ -328,15 +328,38 @@ public partial class Commands
 		var named = !SharpMUSH.Library.Services.AttributeService.IsLiteralPattern(attrName,
 			IAttributeService.AttributePatternMode.Wildcard);
 
-		// A thing, room or exit named as the new owner stands for its own owner.
-		return await LocateService.LocateAndNotifyIfInvalidWithCallState(parser,
-			executor, executor, newOwnerText, LocateFlags.All) switch
+		return await NewAttributeOwnerAsync(parser, executor, newOwnerText) switch
 		{
-			AnySharpObject and SharpPlayer newOwnerPlayer => await ChownAttributesToAsync(executor, targetObject,
-				attributes, newOwnerPlayer, named),
-			AnySharpObject newOwnerObject => await ChownAttributesToAsync(executor, targetObject, attributes,
-				await newOwnerObject.Object().Owner.WithCancellation(CancellationToken.None), named),
-			Error<CallState> error => await NewOwnerNotFoundAsync(executor, error.Value)
+			SharpPlayer newOwner => await ChownAttributesToAsync(executor, targetObject, attributes, newOwner, named),
+			NotFound => await NewOwnerNotFoundAsync(executor)
+		};
+	}
+
+	/// <summary>
+	/// do_atrchown's new owner (attrib.c:2590-2596): nothing or "me" is the executor, otherwise a player
+	/// by name wherever they are (<c>lookup_player</c>). SharpMUSH also lets a thing, room or exit the
+	/// executor can see stand for its own owner.
+	/// </summary>
+	private async ValueTask<Found<SharpPlayer>> NewAttributeOwnerAsync(IMUSHCodeParser parser, AnySharpObject executor,
+		string newOwnerText)
+	{
+		if (string.IsNullOrWhiteSpace(newOwnerText) || newOwnerText.Trim().Equals("me", StringComparison.OrdinalIgnoreCase))
+		{
+			return executor is SharpPlayer self
+				? self
+				: await executor.Object().Owner.WithCancellation(CancellationToken.None);
+		}
+
+		if (await LocateService.LocatePlayer(parser, executor, executor, newOwnerText) is AnySharpObject and SharpPlayer player)
+		{
+			return player;
+		}
+
+		return await LocateService.Locate(parser, executor, executor, newOwnerText, LocateFlags.All) switch
+		{
+			AnySharpObject and SharpPlayer named => named,
+			AnySharpObject other => await other.Object().Owner.WithCancellation(CancellationToken.None),
+			_ => new NotFound()
 		};
 	}
 
@@ -376,10 +399,10 @@ public partial class Commands
 		return chains;
 	}
 
-	private async ValueTask<Option<CallState>> NewOwnerNotFoundAsync(AnySharpObject executor, CallState error)
+	private async ValueTask<Option<CallState>> NewOwnerNotFoundAsync(AnySharpObject executor)
 	{
 		await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.CantFindThatPlayer), executor);
-		return error;
+		return new CallState(ErrorMessages.Returns.NoSuchPlayer);
 	}
 
 	/// <summary>
