@@ -66,6 +66,12 @@ public class EntrancesCommandTests
 		var owner = await TestIsolationHelpers.CreateTestPlayerWithHandleAsync(WebAppFactoryArg.Services, Mediator,
 			ConnectionService, "EntNone");
 
-		await Assert.That(await RunAsync(owner, $"@entrances {place}")).IsEquivalentTo(["Nothing found."]);
+		// The player hears this in a room of its own: other tests speak in the default home.
+		await Parser.CommandParse(1, ConnectionService, MarkupText.Plain($"@tel #{owner.DbRef.Number}={place}"));
+
+		var heard = await RunAsync(owner, $"@entrances {place}");
+
+		await Assert.That(heard).Contains("Nothing found.");
+		await Assert.That(heard.Any(line => line.Contains("Entrances to"))).IsFalse();
 	}
 }
