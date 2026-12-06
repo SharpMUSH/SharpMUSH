@@ -1653,6 +1653,18 @@ public static partial class ErrorMessages
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
 		public const string LogWipeUnsupportedFormat = "@logwipe: SharpMUSH cannot {0} the {1} log. Its logs go to the logging sinks in its configuration, which the game does not own; rotate or clear them there.";
 
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string EntrancesToFormat = "Entrances to {0}:";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string EntrancesFilteringForFormat = "  Filtering for: {0}";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string EntrancesRangeFormat = "  Range: {0} to {1}";
+		public const string EntrancesZeroFound = "0 entrances found.";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string EntrancesObjectEntryFormat = "  #{0} ({1})";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string EntrancesCountFormat = "{0} entrance(s) found.";
+
 		public const string SearchUnknownOwner = "Unknown owner.";
 		public const string SearchUnknownParent = "Unknown parent.";
 		// PennMUSH fill_search_spec (src/wiz.c): a class it does not know, and a TYPE restriction that names no type.
