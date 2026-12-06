@@ -1428,10 +1428,9 @@ public partial class Functions
 			async container =>
 			{
 				// fun_rnum (fundb.c:638): the executor's own location and the enactor are searchable without examining them.
-				var enactor = await parser.CurrentState.KnownEnactorObject(Mediator);
 				if (!await PermissionService.CanExamine(executor, container)
 						&& (await executor.Where()).Object().DBRef.Number != container.Object().DBRef.Number
-						&& enactor.Object().DBRef.Number != container.Object().DBRef.Number)
+						&& parser.CurrentState.Enactor?.Number != container.Object().DBRef.Number)
 				{
 					return PermissionRefusal.Examine(container).Return;
 				}

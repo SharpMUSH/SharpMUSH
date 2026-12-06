@@ -62,21 +62,6 @@ public class MortalReachParityTests
 	}
 
 	[Test]
-	public async ValueTask ObjectFunctionsAnswerDbrefsNotObjids()
-	{
-		var (room, owner, _) = await Pair("Refs");
-		var thing = await As(owner, $"create({TestIsolationHelpers.GenerateUniqueName("RefThing")})");
-		var number = DBRef.Parse(thing).Number;
-
-		await Assert.That(await As(owner, "lcon(here)")).DoesNotContain(":");
-		await Assert.That(await As(owner, "where(me)")).IsEqualTo($"#{room.Number}");
-		await Assert.That(await As(owner, "room(me)")).IsEqualTo($"#{room.Number}");
-		await Assert.That(await As(owner, $"rloc({thing},2)")).IsEqualTo($"#{room.Number}");
-		await Assert.That(await As(owner, $"pmatch({owner.Name})")).IsEqualTo($"#{owner.DbRef.Number}");
-		await Assert.That(await As(owner, "con(me)")).IsEqualTo($"#{number}");
-	}
-
-	[Test]
 	public async ValueTask EntrancesListsWhatIsHomedHereThatYouMayExamine()
 	{
 		var (room, owner, other) = await Pair("Entr");
@@ -87,10 +72,13 @@ public class MortalReachParityTests
 
 		var seen = await As(owner, $"entrances(#{room.Number})");
 
-		await Assert.That(seen.Split(' ')).Contains($"#{DBRef.Parse(mine).Number}");
-		await Assert.That(seen.Split(' ')).DoesNotContain($"#{DBRef.Parse(theirs).Number}");
-		await Assert.That(await AsGod($"entrances(#{room.Number})")).Contains($"#{DBRef.Parse(theirs).Number}");
+		await Assert.That(Numbers(seen)).Contains(DBRef.Parse(mine).Number);
+		await Assert.That(Numbers(seen)).DoesNotContain(DBRef.Parse(theirs).Number);
+		await Assert.That(Numbers(await AsGod($"entrances(#{room.Number})"))).Contains(DBRef.Parse(theirs).Number);
 	}
+
+	private static int[] Numbers(string dbrefs)
+		=> [.. dbrefs.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(dbref => DBRef.Parse(dbref).Number)];
 
 	[Test]
 	public async ValueTask LsearchThatFindsNothingSaysSo()

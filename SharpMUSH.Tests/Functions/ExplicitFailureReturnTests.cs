@@ -127,8 +127,9 @@ public class ExplicitFailureReturnTests
 		var room = await Room("ExplicitRlocRoom");
 		var thing = await Thing("ExplicitRlocThing", room);
 
-		await Assert.That(await EvalAsGod($"rloc({thing},5)")).IsEqualTo($"#{room.Number}");
-		await Assert.That(await EvalAsGod($"rloc({room},3)")).IsEqualTo($"#{room.Number}");
+		// rloc() answers an objid; the dbref half is what this pins.
+		await Assert.That(await EvalAsGod($"rloc({thing},5)")).StartsWith($"#{room.Number}:");
+		await Assert.That(await EvalAsGod($"rloc({room},3)")).StartsWith($"#{room.Number}:");
 	}
 
 	/// <summary>

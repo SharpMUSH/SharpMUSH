@@ -969,7 +969,7 @@ public partial class Commands
 		}
 
 		// The list entrances() gives; the count is only shown.
-		return new CallState(string.Join(" ", entrances.Select(entrance => $"#{entrance.Object().DBRef.Number}")));
+		return new CallState(string.Join(" ", entrances.Select(entrance => entrance.Object().DBRef.ToString())));
 	}
 
 	[SharpCommand(Name = "@GREP", Output = CommandOutput.Value, Switches = ["LIST", "PRINT", "ILIST", "IPRINT", "REGEXP", "WILD", "NOCASE", "PARENT"],

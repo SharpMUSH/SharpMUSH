@@ -1162,6 +1162,138 @@
       "command": "@decompile RThing",
       "sharp": "Permission denied. You do not control RThing, and you need one of these permissions: game.wizard, game.royalty, game.see_all.",
       "penn": "Permission denied."
+    },
+    {
+      "id": "KD-0102",
+      "scenario": "69-mortal-reach",
+      "case": "reach.read",
+      "step": 35,
+      "reason": "SharpMUSH functions answer an object's objid, not its bare dbref.",
+      "tracking": "#3056",
+      "profile": "Objids and stamped dbrefs",
+      "command": "think pmatch(Rook)",
+      "sharp": "#NEW1:<CTIME>",
+      "penn": "#NEW1"
+    },
+    {
+      "id": "KD-0103",
+      "scenario": "69-mortal-reach",
+      "case": "reach.read",
+      "step": 37,
+      "reason": "SharpMUSH functions answer an object's objid, not its bare dbref.",
+      "tracking": "#3056",
+      "profile": "Objids and stamped dbrefs",
+      "command": "think entrances(here,t)",
+      "sharp": "#NEW4:<CTIME>",
+      "penn": "#NEW4"
+    },
+    {
+      "id": "KD-0104",
+      "scenario": "69-mortal-reach",
+      "case": "reach.refs",
+      "step": 0,
+      "reason": "SharpMUSH functions answer an object's objid, not its bare dbref.",
+      "tracking": "#3056",
+      "profile": "Objids and stamped dbrefs",
+      "command": "think room(me)",
+      "sharp": "#0:<CTIME>",
+      "penn": "#0"
+    },
+    {
+      "id": "KD-0105",
+      "scenario": "69-mortal-reach",
+      "case": "reach.refs",
+      "step": 1,
+      "reason": "SharpMUSH functions answer an object's objid, not its bare dbref.",
+      "tracking": "#3056",
+      "profile": "Objids and stamped dbrefs",
+      "command": "think rloc(me,1)",
+      "sharp": "#0:<CTIME>",
+      "penn": "#0"
+    },
+    {
+      "id": "KD-0106",
+      "scenario": "69-mortal-reach",
+      "case": "reach.refs",
+      "step": 2,
+      "reason": "SharpMUSH functions answer an object's objid, not its bare dbref.",
+      "tracking": "#3056",
+      "profile": "Objids and stamped dbrefs",
+      "command": "think where(me)",
+      "sharp": "#0:<CTIME>",
+      "penn": "#0"
+    },
+    {
+      "id": "KD-0107",
+      "scenario": "69-mortal-reach",
+      "case": "reach.refs",
+      "step": 3,
+      "reason": "SharpMUSH functions answer an object's objid, not its bare dbref.",
+      "tracking": "#3056",
+      "profile": "Objids and stamped dbrefs",
+      "command": "think next(PThing)",
+      "sharp": "#NEW3:<CTIME>",
+      "penn": "#NEW3"
+    },
+    {
+      "id": "KD-0108",
+      "scenario": "69-mortal-reach",
+      "case": "reach.refs",
+      "step": 4,
+      "reason": "SharpMUSH functions answer an object's objid, not its bare dbref.",
+      "tracking": "#3056",
+      "profile": "Objids and stamped dbrefs",
+      "command": "think pmatch(Fenn)",
+      "sharp": "#NEW2:<CTIME>",
+      "penn": "#NEW2"
+    },
+    {
+      "id": "KD-0109",
+      "scenario": "69-mortal-reach",
+      "case": "reach.refs",
+      "step": 6,
+      "reason": "SharpMUSH functions answer an object's objid, not its bare dbref.",
+      "tracking": "#3056",
+      "profile": "Objids and stamped dbrefs",
+      "command": "think entrances(here,t)",
+      "sharp": "#NEW4:<CTIME>",
+      "penn": "#NEW4"
+    },
+    {
+      "id": "KD-0110",
+      "scenario": "69-mortal-reach",
+      "case": "reach.refs",
+      "step": 11,
+      "reason": "SharpMUSH functions answer an object's objid, not its bare dbref.",
+      "tracking": "#3056",
+      "profile": "Objids and stamped dbrefs",
+      "command": "think con(here)",
+      "sharp": "#NEW4:<CTIME>",
+      "penn": "#NEW4"
+    },
+    {
+      "id": "KD-0111",
+      "scenario": "69-mortal-reach",
+      "case": "reach.refs",
+      "step": 12,
+      "reason": "SharpMUSH functions answer an object's objid, not its bare dbref.",
+      "tracking": "#3056",
+      "profile": "Objids and stamped dbrefs",
+      "command": "think lthings(here)",
+      "sharp": "#NEW4:<CTIME> #NEW3:<CTIME>",
+      "penn": "#NEW4 #NEW3"
+    },
+    {
+      "id": "KD-0112",
+      "scenario": "69-mortal-reach",
+      "case": "reach.refs",
+      "step": 18,
+      "reason": "SharpMUSH functions answer an object's objid, not its bare dbref.",
+      "tracking": "#3056",
+      "profile": "Objids and stamped dbrefs",
+      "command": "think lvthings(here)",
+      "sharp": "#NEW4:<CTIME> #NEW3:<CTIME>",
+      "penn": "#NEW4 #NEW3"
     }
   ]
 }

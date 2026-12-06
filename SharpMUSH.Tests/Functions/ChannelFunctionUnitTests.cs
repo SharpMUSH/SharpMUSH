@@ -75,7 +75,7 @@ public class ChannelFunctionUnitTests
 		var result = await Parser.EvaluateAsync(MarkupText.Plain($"cowner({_channelName})"));
 		var owner = result.ToPlainText();
 
-		await Assert.That(owner).IsEqualTo($"#{TestPlayerDbRef}");
+		await Assert.That(owner).StartsWith($"#{TestPlayerDbRef}:");
 	}
 
 	/// <summary>

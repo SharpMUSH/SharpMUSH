@@ -68,7 +68,14 @@ That is the same two fields as `objid(me)`; whole seconds are not:
 
 ## Objids and stamped dbrefs
 
-SharpMUSH's `objid` is `<dbref>:<creation time in milliseconds>`. Where PennMUSH's `unparse_dbref` produces a bare dbref in a message, SharpMUSH may produce the stamped form; the two are not interchangeable as text. Parse an objid with `num()` when you want the dbref alone. The representation is deliberate.
+**A choice.**
+
+**PennMUSH** functions that answer an object, such as `lcon()`, `con()`, `next()`, `where()`, `room()`, `rloc()`, `pmatch()` and `entrances()`, answer a bare dbref like `#12`.<br>
+**SharpMUSH** answers its objid, `<dbref>:<creation time in milliseconds>`, like `#12:1790000000000`. Where PennMUSH's `unparse_dbref` produces a bare dbref in a message, SharpMUSH may produce the stamped form too.<br>
+**Why.** A dbref is reused once its object is gone (see A destroyed object's dbref is reused late). Code that stores an objid it was given stops matching when the object goes, instead of pointing at whatever takes the number next.<br>
+**Workaround.** Use `num()` for the dbref alone. Compare with `strmatch(num(<a>),num(<b>))` or `strmatch(objid(<a>),objid(<b>))`, never the text of one form against the other.
+
+**Example.** The parity case `reach.refs` in `tools/parity/scenarios/69-mortal-reach.scn`.
 
 ## PennMUSH objids
 

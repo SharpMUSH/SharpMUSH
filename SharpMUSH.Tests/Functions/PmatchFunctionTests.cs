@@ -37,6 +37,6 @@ public class PmatchFunctionTests
 		// Only a GLOBAL player-name match can resolve the target now.
 		var result = (await FunctionParser.FunctionParse(MarkupText.Plain($"pmatch({name})")))?.Message.ToString();
 
-		await Assert.That(result).IsEqualTo($"#{target.Number}");
+		await Assert.That(result).IsEqualTo(target.ToString());
 	}
 }

@@ -261,7 +261,7 @@ public partial class Functions
 					|| (typeFilter.Contains('p') && entrance.IsPlayer)
 					|| (typeFilter.Contains('r') && entrance.IsRoom);
 			})
-			.Select(e => $"#{e.Object().DBRef.Number}");
+			.Select(e => e.Object().DBRef.ToString());
 
 		return new CallState(string.Join(" ", entrances));
 	}
@@ -922,7 +922,7 @@ public partial class Functions
 			executor,
 			executor,
 			parser.CurrentState.ArgumentList[0].Message.ToPlainText(),
-			x => ValueTask.FromResult<CallState>($"#{x.Object.DBRef.Number}"));
+			x => ValueTask.FromResult<CallState>(x.Object.DBRef));
 	}
 
 	[SharpFunction(Name = "rloc", MinArgs = 2, MaxArgs = 2, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = ["object", "levels"])]
@@ -959,7 +959,7 @@ public partial class Functions
 					current = location.WithExitOption();
 				}
 
-				return new CallState($"#{current.Object().DBRef.Number}");
+				return new CallState(current.Object().DBRef);
 			});
 	}
 
@@ -982,7 +982,7 @@ public partial class Functions
 				}
 
 				var room = await LocateService.Room(x);
-				return $"#{room.Object().DBRef.Number}";
+				return room.Object().DBRef;
 			});
 	}
 
@@ -999,11 +999,11 @@ public partial class Functions
 			// fun_where (src/fundb.c:1537).
 			async x => !await PermissionService.CanLocate(executor, x) ? PermissionRefusal.Locate(parser.CurrentState.ArgumentList[0].Message.ToPlainText()).ReturnText : x switch
 			{
-				SharpPlayer player => $"#{(await player.Location.WithCancellation(CancellationToken.None)).Object().DBRef.Number}",
+				SharpPlayer player => (await player.Location.WithCancellation(CancellationToken.None)).Object().DBRef.ToString(),
 				SharpRoom => ErrorMessages.Returns.ThisIsARoom,
 				// For exits, return the location (the room containing the exit)
-				SharpExit exit => $"#{(await exit.Location.WithCancellation(CancellationToken.None)).Object().DBRef.Number}",
-				SharpThing thing => $"#{(await thing.Location.WithCancellation(CancellationToken.None)).Object().DBRef.Number}"
+				SharpExit exit => (await exit.Location.WithCancellation(CancellationToken.None)).Object().DBRef.ToString(),
+				SharpThing thing => (await thing.Location.WithCancellation(CancellationToken.None)).Object().DBRef.ToString()
 			});
 	}
 
@@ -1040,7 +1040,7 @@ public partial class Functions
 		var freshTarget = await Mediator.Send(new GetObjectNodeQuery(target.Object().DBRef));
 		return freshTarget is AnySharpObject fresh
 					&& await fresh.Object().Zone.WithCancellation(CancellationToken.None) is AnySharpObject zoneObj
-			? $"#{zoneObj.Object().DBRef.Number}"
+			? zoneObj.Object().DBRef.ToString()
 			: ErrorMessages.Returns.NoZoneSet;
 	}
 

@@ -34,9 +34,8 @@ Two version numbers matter:
 
 ### Fixed
 
-- Functions that answer an object answer its dbref (`#12`), as PennMUSH's do: `lcon()` and its family, `con()`, `next()`, `where()`, `zone()`, `room()`, `rloc()`, `pmatch()`, `pfind()`, `cowner()` and `chanobj()` answered objids (`#12:1790000000000`).
 - `visible(<object>, <victim>)` asks whether `<object>` can examine `<victim>`, as PennMUSH's does; it answered whether `<victim>` was hidden from it.
-- `entrances()` and `@entrances` list the things and players whose home is the place as well as the exits that lead there, by dbref, and someone who does not control the place sees only the entrances they can examine.
+- `entrances()` and `@entrances` list the things and players whose home is the place as well as the exits that lead there, and someone who cannot oversee the place sees only the entrances they can examine.
 - `conn()` answers whole seconds. `lwho()`, `lwhoid()`, `lports()`, `xwho()` and the rest of the WHO functions list the newest connection first, as `WHO` does.
 - `rnum()` searches the caller's own location and the enactor without needing to examine them, and `lsearch()` and `lsearchr()` say "Nothing found." when they find nothing.
 - `@cpattr` and `@mvattr` from an attribute you may not read say `Permission denied. You cannot read the <attribute> attribute on <object>.` instead of saying it is not there.

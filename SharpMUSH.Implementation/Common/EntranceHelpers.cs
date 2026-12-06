@@ -12,13 +12,13 @@ internal static class EntranceHelpers
 {
 	/// <summary>
 	/// PennMUSH's <c>find_linked</c> for <c>@entrances</c> and <c>entrances()</c> (src/wiz.c:1613): the exits that lead
-	/// to <paramref name="target"/> and the things and players whose home it is, by dbref. Someone who neither controls
+	/// to <paramref name="target"/> and the things and players whose home it is, by dbref. Someone who neither oversees
 	/// the target nor holds See_All or Search sees only the entrances they can examine (wiz.c:1769, 1845).
 	/// </summary>
 	public static async ValueTask<List<AnySharpObject>> VisibleEntrancesAsync(IMediator mediator,
 		IPermissionService permissions, AnySharpObject executor, AnySharpObject target)
 	{
-		var prived = await permissions.Controls(executor, target)
+		var prived = await permissions.Oversees(executor, target)
 			|| await executor.IsSee_All()
 			|| await executor.HasPower("Search");
 
