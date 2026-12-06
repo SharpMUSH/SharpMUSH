@@ -185,6 +185,16 @@ public class IndexedFunctionTests
 	}
 
 	[Test]
+	public async Task AMortalSeesCopiesItsOwnerCreatedOnOthersObjects()
+	{
+		var (name, t) = await IndexedAsync("IdxMine", "", "amber", "amber");
+		var mortal = await TestIsolationHelpers.CreateTestPlayerAsync(WebAppFactoryArg.Services, Mediator, "IdxMineMortal");
+		await AsGod($"@atrchown {t[1]}/{name}={mortal}");
+
+		await Assert.That(await Eval($"indexed({name},=,amber)", mortal)).IsEqualTo(Refs([t[1]]));
+	}
+
+	[Test]
 	public async Task HiddenHitsAreSkippedAcrossPages()
 	{
 		var values = Enumerable.Repeat("silver", 300).ToArray();

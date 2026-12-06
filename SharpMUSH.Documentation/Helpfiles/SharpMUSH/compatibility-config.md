@@ -569,7 +569,7 @@ A wizard sets the flag; then its owner, a player, tries to change it:
 ```sharp unchecked
 > @set Ledger=NOMODIFY
 > &NOTE Ledger=hello
-#-1 NO PERMISSION TO SET ATTRIBUTE
+Permission denied. You do not control Ledger.
 ```
 
 ## noeval and noparse attributes: `attribute_eval_flags`

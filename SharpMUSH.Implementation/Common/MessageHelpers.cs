@@ -5,6 +5,7 @@ using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Extensions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
+using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
 using static SharpMUSH.Library.Services.Interfaces.IPermissionService;
 namespace SharpMUSH.Implementation.Common;
@@ -62,7 +63,8 @@ public static class MessageHelpers
 		bool isNospoof = false,
 		bool isSpoof = false,
 		bool isSilent = true,
-		MessageSpeech speech = MessageSpeech.None)
+		MessageSpeech speech = MessageSpeech.None,
+		bool tellRefusal = true)
 	{
 		var recipientNamelist = ArgHelpers.NameList(recipientsArg.ToString());
 
@@ -85,14 +87,25 @@ public static class MessageHelpers
 					return new CallState(ErrorMessages.Returns.NotVisible);
 				case AnySharpObject located:
 					objToEvaluate = located;
-					var attr = await attributeService.GetAttributeAsync(
-						executor, located, attrToEvaluate, IAttributeService.AttributeMode.Execute);
+					// do_message sets checkprivs (src/speech.c:508): the format is fetched as u() would fetch it.
+					var attr = await attributeService.GetCallableAttributeAsync(
+						permissionService, executor, located, attrToEvaluate);
 
 					// Only pin a real attribute: a missing format attribute falls through to the
-					// per-recipient default (defmsg) rather than aborting the whole @message.
-					if (attr is SharpAttribute[] found)
+					// per-recipient default (defmsg) rather than aborting the whole @message. One the
+					// executor may not read or evaluate is refused, and nothing is sent.
+					switch (attr)
 					{
-						pinnedAttribute = found;
+						case SharpAttribute[] found:
+							pinnedAttribute = found;
+							break;
+						case Error<string> refused:
+							if (tellRefusal)
+							{
+								await TellRefusalAsync(notifyService, executor, refused.Value, attrToEvaluate, located);
+							}
+
+							return new CallState(refused.Value);
 					}
 
 					break;
@@ -149,6 +162,7 @@ public static class MessageHelpers
 		int recipientCount = 0;
 		AnySharpObject? lastRecipient = null;
 		var hadErrors = false;
+		CallState? refusal = null;
 
 		foreach (var target in recipientNamelist)
 		{
@@ -174,10 +188,15 @@ public static class MessageHelpers
 					continue;
 				}
 
-				var evaluatedMessage = await EvaluateMessageForRecipient(
-					parser, attributeService, executor, enactor,
+				var (evaluatedMessage, evaluatedRefusedOn) = await EvaluateMessageForRecipient(
+					parser, attributeService, permissionService, executor, enactor,
 					locateTarget, objToEvaluate, attrToEvaluate,
 					pinnedAttribute, defmsg, functionArgs);
+				if (await RefusedAsync(notifyService, executor, evaluatedMessage, evaluatedRefusedOn, attrToEvaluate, tellRefusal))
+				{
+					refusal ??= evaluatedMessage;
+					continue;
+				}
 
 				await communicationService.SendToRoomAsync(
 					enactor, container, _ => evaluatedMessage.Message, notificationType);
@@ -204,10 +223,15 @@ public static class MessageHelpers
 				continue;
 			}
 
-			var message = await EvaluateMessageForRecipient(
-				parser, attributeService, executor, enactor,
+			var (message, refusedOn) = await EvaluateMessageForRecipient(
+				parser, attributeService, permissionService, executor, enactor,
 				locateTarget, objToEvaluate, attrToEvaluate,
 				pinnedAttribute, defmsg, functionArgs);
+			if (await RefusedAsync(notifyService, executor, message, refusedOn, attrToEvaluate, tellRefusal))
+			{
+				refusal ??= message;
+				continue;
+			}
 
 			hadErrors |= message.HadErrors;
 			await notifyService.Notify(locateTarget, message.Message, enactor, notificationType);
@@ -236,13 +260,17 @@ public static class MessageHelpers
 					&& !await MaySpeakInAsync(parser, lockService, didItService, enactor, executorLocation,
 						here: executorLocation.Object().DBRef == (await enactor.Where()).Object().DBRef))
 			{
-				return CallState.Empty with { HadErrors = hadErrors };
+				return (refusal ?? CallState.Empty) with { HadErrors = hadErrors || refusal?.HadErrors == true };
 			}
 
-			var message = await EvaluateMessageForRecipient(
-				parser, attributeService, executor, enactor,
+			var (message, refusedOn) = await EvaluateMessageForRecipient(
+				parser, attributeService, permissionService, executor, enactor,
 				executor, objToEvaluate, attrToEvaluate,
 				pinnedAttribute, defmsg, functionArgs);
+			if (await RefusedAsync(notifyService, executor, message, refusedOn, attrToEvaluate, tellRefusal))
+			{
+				return message with { HadErrors = hadErrors || message.HadErrors };
+			}
 
 			await communicationService.SendToRoomAsync(
 				enactor, executorLocation, _ => message.Message, notificationType, excludeObjects: excludeObjects);
@@ -261,8 +289,33 @@ public static class MessageHelpers
 				executor, defmsg, MString.Plain(recipientCount > 1 ? recipientCount.ToString() : lastRecipient.Object().Name));
 		}
 
-		return CallState.Empty with { HadErrors = hadErrors };
+		return (refusal ?? CallState.Empty) with { HadErrors = hadErrors || refusal?.HadErrors == true };
 	}
+
+	/// <summary>
+	/// Whether a recipient's message was refused: its format attribute, on <paramref name="refusedOn"/>, is one the
+	/// executor may not read or evaluate. That recipient hears nothing, and the executor is told unless
+	/// <paramref name="tell"/> is off (<c>message()</c>, which returns the refusal instead).
+	/// </summary>
+	private static async ValueTask<bool> RefusedAsync(INotifyService notifyService, AnySharpObject executor, CallState message,
+		AnySharpObject? refusedOn, string attribute, bool tell)
+	{
+		if (refusedOn is null) return false;
+		if (tell)
+		{
+			await TellRefusalAsync(notifyService, executor, message.Message!.ToPlainText(), attribute, refusedOn);
+		}
+
+		return true;
+	}
+
+	/// <summary>"Permission denied." with why: the attribute could not be read, or could not be evaluated.</summary>
+	private static ValueTask TellRefusalAsync(INotifyService notifyService, AnySharpObject executor, string refusal,
+		string attribute, AnySharpObject holder)
+		=> notifyService.NotifyLocalized(executor, refusal == ErrorMessages.Returns.AttrPermissions
+				? nameof(ErrorMessages.Notifications.PermissionDeniedReadAttribute)
+				: nameof(ErrorMessages.Notifications.PermissionDeniedEvaluateAttribute),
+			executor, attribute.ToUpperInvariant(), holder.Object().Name);
 
 	private static async ValueTask<bool> MaySpeakInAsync(IMUSHCodeParser parser, ILockService lockService,
 		IDidItService didItService, AnySharpObject speaker, AnySharpContainer location, bool here)
@@ -273,9 +326,10 @@ public static class MessageHelpers
 		return false;
 	}
 
-	private static async ValueTask<CallState> EvaluateMessageForRecipient(
+	private static async ValueTask<(CallState Message, AnySharpObject? RefusedOn)> EvaluateMessageForRecipient(
 		IMUSHCodeParser parser,
 		IAttributeService attributeService,
+		IPermissionService permissionService,
 		AnySharpObject executor,
 		AnySharpObject enactor,
 		AnySharpObject recipient,
@@ -310,17 +364,21 @@ public static class MessageHelpers
 				},
 				newParser => newParser.FunctionParse(pinnedAttribute.Last().Value));
 
-			return result ?? new CallState(defmsg);
+			return (result ?? new CallState(defmsg), null);
 		}
 		else
 		{
-			var maybeAttr = await attributeService.GetAttributeAsync(
-				executor, finalObjToEvaluate,
-				attrToEvaluate, IAttributeService.AttributeMode.Execute);
+			var maybeAttr = await attributeService.GetCallableAttributeAsync(
+				permissionService, executor, finalObjToEvaluate, attrToEvaluate);
 
-			if (maybeAttr.IsError || maybeAttr.IsNone)
+			if (maybeAttr is Error<string> refused)
 			{
-				return new CallState(defmsg);
+				return (new CallState(refused.Value), finalObjToEvaluate);
+			}
+
+			if (maybeAttr.IsNone)
+			{
+				return (new CallState(defmsg), null);
 			}
 			else
 			{
@@ -332,7 +390,7 @@ public static class MessageHelpers
 					newParser => attributeService.EvaluateAttributeFunctionResultAsync(
 						newParser, recipient, recipient, attrToEvaluate, processedArgs));
 
-				return result;
+				return (result, null);
 			}
 		}
 	}

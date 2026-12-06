@@ -30,7 +30,8 @@ public partial class Commands
 	[SharpCommand(Name = "@GENDER", Behavior = CB.NoParse, MinArgs = 0, MaxArgs = 1, ParameterNames = ["object", "value"])]
 	public ValueTask<Option<CallState>> Gender(IMUSHCodeParser parser, SharpCommandAttribute _2)
 	{
-		var writer = new StandardAttributeWriter(Mediator, LocateService, AttributeService, NotifyService);
+		var writer = new StandardAttributeWriter(Mediator, LocateService, AttributeService, NotifyService,
+			new Lazy<IPermissionService>(() => PermissionService));
 		return parser.CurrentState.ArgumentList.TryGet(0, out var arguments)
 			&& !string.IsNullOrWhiteSpace(arguments.Message.ToPlainText())
 				? writer.WriteAsync(parser, arguments.Message,
@@ -101,9 +102,24 @@ public partial class Commands
 	private async ValueTask<Option<CallState>> CopyNamedAttributeAsync(IMUSHCodeParser parser, AnySharpObject executor,
 		AnySharpObject sourceObject, List<string> destinations, bool copyFlags, string sourceAttr, bool move)
 	{
-		// do_cpattr copies only the source's own attribute (set.c:723, atr_get_noparent).
-		if (await AttributeService.GetAttributeAsync(executor, sourceObject, sourceAttr,
-				IAttributeService.AttributeMode.Read, parent: false) is not SharpAttribute[] sourceAttribute)
+		// do_cpattr copies only the source's own attribute (set.c:723, atr_get_noparent), and one the
+		// executor may not read is refused as such (set.c:728), not reported missing.
+		var sourceAttribute = await AttributeService.GetAttributeAsync(executor, sourceObject, sourceAttr,
+				IAttributeService.AttributeMode.Read, parent: false) switch
+		{
+			SharpAttribute[] chain => chain,
+			Error<string> { Value: ErrorMessages.Returns.AttrPermissions } => null,
+			_ => []
+		};
+
+		if (sourceAttribute is null)
+		{
+			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.PermissionDeniedReadAttribute),
+				executor, sourceAttr.ToUpperInvariant(), sourceObject.Object().Name);
+			return new CallState(ErrorMessages.Returns.AttrPermissions);
+		}
+
+		if (sourceAttribute.Length == 0)
 		{
 			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.AttributeNotFoundOnSourceFormat), executor, sourceAttr);
 			return new CallState(ErrorMessages.Returns.NoMatch);
@@ -327,15 +343,42 @@ public partial class Commands
 		var named = !SharpMUSH.Library.Services.AttributeService.IsLiteralPattern(attrName,
 			IAttributeService.AttributePatternMode.Wildcard);
 
-		// A thing, room or exit named as the new owner stands for its own owner.
-		return await LocateService.LocateAndNotifyIfInvalidWithCallState(parser,
-			executor, executor, newOwnerText, LocateFlags.All) switch
+		return await NewAttributeOwnerAsync(parser, executor, newOwnerText) switch
 		{
-			AnySharpObject and SharpPlayer newOwnerPlayer => await ChownAttributesToAsync(executor, targetObject,
-				attributes, newOwnerPlayer, named),
-			AnySharpObject newOwnerObject => await ChownAttributesToAsync(executor, targetObject, attributes,
-				await newOwnerObject.Object().Owner.WithCancellation(CancellationToken.None), named),
-			Error<CallState> error => await NewOwnerNotFoundAsync(executor, error.Value)
+			SharpPlayer newOwner => await ChownAttributesToAsync(executor, targetObject, attributes, newOwner, named),
+			NotFound => await NewOwnerNotFoundAsync(executor)
+		};
+	}
+
+	/// <summary>
+	/// do_atrchown's new owner (attrib.c:2590-2596): nothing or "me" is the executor, otherwise a player
+	/// by name wherever they are (<c>lookup_player</c>). SharpMUSH also lets a thing, room or exit the
+	/// executor can see stand for its own owner.
+	/// </summary>
+	private async ValueTask<Found<SharpPlayer>> NewAttributeOwnerAsync(IMUSHCodeParser parser, AnySharpObject executor,
+		string newOwnerText)
+	{
+		if (string.IsNullOrWhiteSpace(newOwnerText) || newOwnerText.Trim().Equals("me", StringComparison.OrdinalIgnoreCase))
+		{
+			return executor is SharpPlayer self
+				? self
+				: await executor.Object().Owner.WithCancellation(CancellationToken.None);
+		}
+
+		// lookup_player takes a whole name or alias, never a prefix of a connected player's.
+		if (await LocateService.Locate(parser, executor, executor, newOwnerText,
+				LocateFlags.PlayersPreference | LocateFlags.OnlyMatchTypePreference | LocateFlags.EnglishStyleMatching
+				| LocateFlags.MatchOptionalWildCardForPlayerName | LocateFlags.AbsoluteMatch
+				| LocateFlags.NoPartialMatches) is AnySharpObject and SharpPlayer player)
+		{
+			return player;
+		}
+
+		return await LocateService.Locate(parser, executor, executor, newOwnerText, LocateFlags.All) switch
+		{
+			AnySharpObject and SharpPlayer named => named,
+			AnySharpObject other => await other.Object().Owner.WithCancellation(CancellationToken.None),
+			_ => new NotFound()
 		};
 	}
 
@@ -375,10 +418,10 @@ public partial class Commands
 		return chains;
 	}
 
-	private async ValueTask<Option<CallState>> NewOwnerNotFoundAsync(AnySharpObject executor, CallState error)
+	private async ValueTask<Option<CallState>> NewOwnerNotFoundAsync(AnySharpObject executor)
 	{
 		await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.CantFindThatPlayer), executor);
-		return error;
+		return new CallState(ErrorMessages.Returns.NoSuchPlayer);
 	}
 
 	/// <summary>

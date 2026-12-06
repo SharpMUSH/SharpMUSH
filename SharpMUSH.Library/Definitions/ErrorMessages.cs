@@ -637,6 +637,8 @@ public static partial class ErrorMessages
 		public const string AttributeCommandLockDescribeFormat = "  {0} key: {1}";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
 		public const string PermissionDeniedAttribute = "Permission denied. You cannot change the {0} attribute on {1}.";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string PermissionDeniedEvaluateAttribute = "Permission denied. You cannot evaluate the {0} attribute on {1}.";
 		public const string PermissionDeniedNeedsAccount = "Permission denied. That needs a character on an active account.";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
 		public const string PermissionDeniedProtectedWizard = "Permission denied. Only a wizard can do that to {0}.";
@@ -692,6 +694,7 @@ public static partial class ErrorMessages
 		public const string PermissionDeniedTag = "Permission denied. The {0} tag is not allowed.";
 		public const string NoPermission = "You don't have permission to do that.";
 		public const string YouDoNotControlThatObject = "You do not control that object.";
+		public const string UnrecognizedAttributeFlag = "Unrecognized attribute flag.";
 
 		public const string EmptyLine = "";
 		public const string CantLinkToThat = "You can't link to that.";

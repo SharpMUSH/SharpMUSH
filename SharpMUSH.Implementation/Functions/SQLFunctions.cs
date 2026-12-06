@@ -192,8 +192,8 @@ public partial class Functions
 		AnySharpObject found, string attrName, string query, ArgumentList args, bool doFieldNames,
 		MString osep)
 	{
-		var maybeAttribute = await AttributeService.GetAttributeAsync(executor, found, attrName,
-			IAttributeService.AttributeMode.Execute);
+		// fun_mapsql (src/sql.c:802) fetches the attribute as u() does.
+		var maybeAttribute = await AttributeService.GetCallableAttributeAsync(PermissionService, executor, found, attrName);
 
 		if (!maybeAttribute.IsAttribute)
 		{

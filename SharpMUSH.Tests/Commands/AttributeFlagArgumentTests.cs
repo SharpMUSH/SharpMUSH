@@ -161,7 +161,7 @@ public class AttributeFlagArgumentTests
 			ParserFor(owner).CommandParse(owner.Handle, ConnectionService,
 				MarkupText.Plain($"@set me/FB{uid}=!")).AsTask());
 
-		await Assert.That(messages).Contains(ErrorMessages.Returns.UnrecognizedAttributeFlag)
+		await Assert.That(messages).Contains("Unrecognized attribute flag.")
 			.Because("a bare ! names no flag, so the whole argument is refused before anything is applied");
 
 		await Assert.That(await HasFlag(owner.DbRef, $"FB{uid}", "case")).IsTrue()

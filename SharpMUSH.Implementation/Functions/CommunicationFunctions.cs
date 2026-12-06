@@ -60,9 +60,12 @@ public partial class Functions
 			parser, Mediator, LocateService, AttributeService, NotifyService,
 			PermissionService, CommunicationService, LockService, DidItService, executor,
 			recipients.Message, defmsg.Message, objectAndAttribute.Message.ToPlainText(),
-			inBetweenArgs, isRemit, isOemit, isNospoof, isSpoof, isSilent: true, speech);
+			inBetweenArgs, isRemit, isOemit, isNospoof, isSpoof, isSilent: true, speech, tellRefusal: false);
 
-		return CallState.Empty with { HadErrors = result.HadErrors };
+		// A refusal (a format attribute the executor may not read, an object it cannot find) is the answer.
+		return result.Message?.ToPlainText().StartsWith("#-") == true
+			? result
+			: CallState.Empty with { HadErrors = result.HadErrors };
 	}
 
 	[SharpFunction(Name = "nsemit", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.HasSideFX | FunctionFlags.NoGagged, ParameterNames = ["message"])]

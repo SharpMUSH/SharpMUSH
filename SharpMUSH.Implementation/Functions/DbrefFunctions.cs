@@ -244,8 +244,7 @@ public partial class Functions
 			endFilter = end < 0 ? int.MaxValue : end;
 		}
 
-		var entrances = Mediator.CreateStream(new GetEntrancesQuery(target.Object().DBRef))
-			.Select(AnySharpObject (exit) => exit)
+		var entrances = (await EntranceHelpers.VisibleEntrancesAsync(Mediator, PermissionService, executor, target))
 			.Where(entrance =>
 			{
 				var dbrefNum = entrance.Object().DBRef.Number;
@@ -264,7 +263,7 @@ public partial class Functions
 			})
 			.Select(e => e.Object().DBRef.ToString());
 
-		return new CallState(string.Join(" ", await entrances.ToArrayAsync()));
+		return new CallState(string.Join(" ", entrances));
 	}
 
 	[SharpFunction(Name = "exit", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = ["object"])]
@@ -557,8 +556,18 @@ public partial class Functions
 
 	[SharpFunction(Name = "lsearch", MinArgs = 1, MaxArgs = int.MaxValue, Flags = FunctionFlags.Regular, ParameterNames = ["player", "class=restriction..."])]
 	public async ValueTask<CallState> ListSearch(IMUSHCodeParser parser, SharpFunctionAttribute _2)
+		=> await TellIfNothingFound(parser, await ListSearchInternal(parser, _2, useRegex: false));
+
+	/// <summary>fun_lsearch (src/wiz.c:1466): a search that finds nothing tells the searcher so; nsearch() does not.</summary>
+	private async ValueTask<CallState> TellIfNothingFound(IMUSHCodeParser parser, CallState result)
 	{
-		return await ListSearchInternal(parser, _2, useRegex: false);
+		if (result.Message!.Length == 0)
+		{
+			var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
+			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.SearchNothingFound), executor);
+		}
+
+		return result;
 	}
 
 	private async ValueTask<CallState> ListSearchInternal(IMUSHCodeParser parser, SharpFunctionAttribute _2, bool useRegex)
@@ -667,7 +676,7 @@ public partial class Functions
 
 	[SharpFunction(Name = "lsearchr", MinArgs = 1, MaxArgs = int.MaxValue, Flags = FunctionFlags.Regular, ParameterNames = ["object", "class=restriction..."])]
 	public async ValueTask<CallState> ListSearchRegex(IMUSHCodeParser parser, SharpFunctionAttribute _2)
-		=> await ListSearchInternal(parser, _2, useRegex: true);
+		=> await TellIfNothingFound(parser, await ListSearchInternal(parser, _2, useRegex: true));
 
 	[SharpFunction(Name = "namelist", MinArgs = 1, MaxArgs = 2, Flags = FunctionFlags.Regular, ParameterNames = ["list", "attribute"])]
 	public async ValueTask<CallState> NameList(IMUSHCodeParser parser, SharpFunctionAttribute _2)
@@ -791,7 +800,7 @@ public partial class Functions
 	[SharpFunction(Name = "nsearch", MinArgs = 1, MaxArgs = int.MaxValue, Flags = FunctionFlags.Regular, ParameterNames = ["class=restriction..."])]
 	public async ValueTask<CallState> NumberOfListSearch(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
-		var result = await ListSearch(parser, _2);
+		var result = await ListSearchInternal(parser, _2, useRegex: false);
 		var resultStr = result.Message.ToPlainText();
 
 		if (resultStr.StartsWith("#-1"))

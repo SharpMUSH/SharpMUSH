@@ -26,6 +26,12 @@ public partial class Commands
 		var newOwnerName = args["1"].Message.ToPlainText();
 		var preserve = parser.CurrentState.Switches.Contains("PRESERVE");
 
+		// cmd_chown (src/cmds.c:293): an object/attribute pair changes that attribute's owner, as @atrchown.
+		if (targetName.Contains('/'))
+		{
+			return await ChangeAttributeOwner(parser, _2);
+		}
+
 		return await LocateService.LocateAndNotifyIfInvalidWithCallStateFunction(parser,
 			executor, executor, targetName, LocateFlags.All,
 			// do_chown (src/set.c:196-203): the new owner is "me" or any player by name, wherever they are.

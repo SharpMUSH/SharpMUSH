@@ -407,7 +407,7 @@ packages:
   - path: time/
     name: Time
     package: time
-    version: 1.9.3
+    version: 1.9.4
     description: +time and +timezone — the game's time and each player's own, a time converted between zones, and an IC date and clock the game sets
   - path: time-help/
     name: Time and time zones help

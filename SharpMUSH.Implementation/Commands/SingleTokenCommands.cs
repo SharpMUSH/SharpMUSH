@@ -115,9 +115,13 @@ public partial class Commands
 					};
 					// A player's alias list was reported by the write itself (PlayerAliases). A refusal is
 					// always told; the confirmation passes do_set_atr's QUIET gate (src/attrib.c:2446).
-					if (!PlayerAliases.Applies(realLocated, attrName)
-						&& (clearResult is Error<string>
-							|| !await AttributeWriteReport.IsSuppressedAsync(AttributeService, executor, realLocated, attrName)))
+					if (!PlayerAliases.Applies(realLocated, attrName) && clearResult is Error<string> clearRefused)
+					{
+						await AttributeWriteRefusals.NotifyAsync(NotifyService, PermissionService, executor, realLocated, attrName,
+							clearRefused.Value);
+					}
+					else if (!PlayerAliases.Applies(realLocated, attrName)
+						&& !await AttributeWriteReport.IsSuppressedAsync(AttributeService, executor, realLocated, attrName))
 					{
 						await NotifyService.Notify(executor, clearMessage, executor);
 					}
@@ -149,14 +153,18 @@ public partial class Commands
 						$"{realLocated.Object().Name}/{attrNameParsed}"),
 					Error<string> failure => (failure.Value, string.Empty)
 				};
-				if (!PlayerAliases.Applies(realLocated, attrName)
-					&& setResult switch
-					{
-						WrittenAttribute written => !await AttributeWriteReport.IsSuppressedAsync(executor, realLocated, written),
-						Error<string> => true
-					})
+				if (!PlayerAliases.Applies(realLocated, attrName))
 				{
-					await NotifyService.Notify(executor, setMessage, executor);
+					switch (setResult)
+					{
+						case Error<string> setRefused:
+							await AttributeWriteRefusals.NotifyAsync(NotifyService, PermissionService, executor, realLocated, attrName,
+								setRefused.Value);
+							break;
+						case WrittenAttribute written when !await AttributeWriteReport.IsSuppressedAsync(executor, realLocated, written):
+							await NotifyService.Notify(executor, setMessage, executor);
+							break;
+					}
 				}
 
 				return new CallState(stored);

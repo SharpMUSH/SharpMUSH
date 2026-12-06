@@ -21,6 +21,11 @@
       "lookup": "compatibility commands config listings are drawn as titled boxes"
     },
     {
+      "id": "entrances-listings-are-drawn-as-titled-tables",
+      "heading": "`@entrances` listings are drawn as titled tables",
+      "lookup": "compatibility commands entrances listings are drawn as titled tables"
+    },
+    {
       "id": "command-restrictions-reapplies-without-a-restart",
       "heading": "`command_restrictions` reapplies without a restart",
       "lookup": "compatibility commands command restrictions reapplies without a restart"
@@ -101,6 +106,16 @@ This command has not been implemented.
 **Why.** The same listing reads as labelled values on a terminal, in the web portal and to a screen reader, and each name is a link to the option.<br>
 **Workaround.** Code that reads an option goes through `config()`, which answers as PennMUSH's does. When one option matches, `@config` still outputs its value as `config()` returns it.<br>
 **Example.** The parity case `admin.lists` in `tools/parity/scenarios/20-admin-commands.scn` runs `@config names` on both servers.
+
+## `@entrances` listings are drawn as titled tables
+
+**A choice.**
+
+**PennMUSH** prints each entrance as a line of its own, the object followed by `[from: <room>]`, `[home]` or `[dropto]`, then a dashed `Entrances Done` line and a `Totals:` line.<br>
+**SharpMUSH** lists the same entrances in the same order as one titled table in the game's look: each entrance, its kind (exit, home or drop-to) in its theme colour, and the room an exit is in, with the totals by type under it. A client without UTF-8 gets the table in ASCII, and a narrow client gets it laid out again at its own width.<br>
+**Why.** The listing reads as columns on a terminal, in the web portal and to a screen reader, and follows the game's theme like the other listings.<br>
+**Workaround.** Code that wants the entrances calls `entrances()`, which answers with the list of entrances. `@entrances` outputs the same list, and still says `Nothing found.` when there are none.<br>
+**Example.** The parity case `reach.entrances` in `tools/parity/scenarios/69-mortal-reach.scn` runs `@entrances` on both servers.
 
 ## `command_restrictions` reapplies without a restart
 

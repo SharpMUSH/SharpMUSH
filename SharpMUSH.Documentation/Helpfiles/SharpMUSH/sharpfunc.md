@@ -1395,7 +1395,7 @@ think decompose(box(Hello,Greeting,30,{{"border":"ascii"}}))
 # default()
 `default([<obj>/]<attr>[, ... ,[<objN>]/<attrN>], <default>)`
 
-  This function returns the value of the first possible `<obj>`/`<attr>`, as if retrieved via the get() function, if the attribute exists and is readable by you. Otherwise, it evaluates `<default>`, and returns that. Note that `<default>` is only evaluated if none of the given attributes exist or can be read. Note further than an empty attribute counts as an existing attribute.
+  This function returns the value of the first `<obj>`/`<attr>` that exists, as if retrieved via the get() function. If none of them exists, it evaluates `<default>` and returns that; `<default>` is only evaluated then. An attribute you may not read is refused with `#-1 NO PERMISSION TO GET ATTRIBUTE`, not answered with `<default>`. Note further than an empty attribute counts as an existing attribute.
 
   This is useful for code that needs to return the value of an attribute, or an error message or default case, if that attribute does not exist.
 
@@ -1650,7 +1650,7 @@ think distribute(100, 4)
 # edefault()
 `edefault([<obj>/]<attr>, <default case>)`
 
-  This function returns the evaluated value of `<obj>`/`<attr>`, as if retrieved via the get_eval() function, if the attribute exists and is readable by you. Otherwise, it evaluates `<default case>`, and returns that. `<default case>` is only evaluated if the attribute does not exist or cannot be read.
+  This function returns the evaluated value of `<obj>`/`<attr>`, as if retrieved via the get_eval() function, if the attribute exists. Otherwise, it evaluates `<default case>`, and returns that; `<default case>` is only evaluated then. An attribute you may not read is refused with `#-1 NO PERMISSION TO GET ATTRIBUTE`, not answered with `<default case>`.
 
   Example:
 ```sharp
@@ -6340,9 +6340,9 @@ say ucstr2(gr[chr(252)]n)
 `udefault([<object>/]<attribute>, <default case>[, <arg0>[, ... , <arg29>]])`<br>
 `uldefault([<object>/]<attribute>, <default case>[, <arg0>[, ... <arg29>]])`
 
-  If the given `<attribute>` on `<object>` (or the caller, if no `<object>` is given) can be read, the attribute is evaluated, and the result returned. Up to thirty `<arg>`s can be passed to the attribute, as per ufun().
+  If the given `<attribute>` on `<object>` (or the caller, if no `<object>` is given) exists, the attribute is evaluated, and the result returned. Up to thirty `<arg>`s can be passed to the attribute, as per ufun().
 
-  If the attribute cannot be read, `<default case>` is evaluated and returned instead. The `<default case>` is not evaluated if the attribute exists.
+  If the attribute does not exist, `<default case>` is evaluated and returned instead. The `<default case>` is not evaluated if the attribute exists. An attribute you may not read or evaluate is refused with `#-1 NO PERMISSION TO GET ATTRIBUTE` or `#-1 PERMISSION DENIED`, as ufun() refuses it.
 
   uldefault() saves the global q-registers (%q0-%q9, %qa-%qz, etc) before evaluation, and restores them afterwards, as per ulocal().
 
@@ -6575,7 +6575,7 @@ You say, "2000000000"
 # visible()
 `visible(<object>, <victim>[/<attribute>])`
 
-  If no attribute name is provided, this function returns 1 if `<object>` can see `<victim>` (`<victim>` is not DARK, or `<object>` has See_All), or 0, if it cannot. If an attribute name is given, the function returns 1 if `<object>` can see the attribute `<attribute>` on `<victim>`, or 0, if it cannot.
+  If no attribute name is provided, this function returns 1 if `<object>` can examine `<victim>` (see [examine]), or 0, if it cannot. If an attribute name is given, the function returns 1 if `<object>` can see the attribute `<attribute>` on `<victim>`, or 0, if it cannot.
 
   If `<attribute>` does not exist, the function returns 0. If `<object>` or `<victim>` cannot be found, it returns a #-1 error.
 

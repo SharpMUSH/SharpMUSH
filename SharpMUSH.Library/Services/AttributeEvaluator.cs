@@ -50,7 +50,7 @@ internal sealed class AttributeEvaluator(
 		var realExecutor = await ActingAsAsync(executor, ignorePermissions);
 		var fetched = ignorePermissions
 			? await attributes.GetAttributeAsync(realExecutor, obj, attribute, IAttributeService.AttributeMode.Execute, evalParent)
-			: await FetchUserFunctionAttributeAsync(realExecutor, obj, attribute, evalParent);
+			: await attributes.GetCallableAttributeAsync(permissions, realExecutor, obj, attribute, evalParent);
 
 		return fetched switch
 		{
@@ -70,21 +70,6 @@ internal sealed class AttributeEvaluator(
 			: await mediator.Send(new GetObjectNodeQuery(new DBRef(1)), ExecutionBudget.CurrentToken) is AnySharpObject one
 				? one
 				: throw new InvalidOperationException("Object #1 does not exist to evaluate an attribute without permission checks.");
-
-	/// <summary>
-	/// PennMUSH's <c>fetch_ufun_attrib</c> permission gate (<c>src/utils.c:244-253</c>): the caller must be
-	/// able to READ the attribute (<c>#-1 NO PERMISSION TO GET ATTRIBUTE</c>) before being asked whether
-	/// they may EVALUATE it (<c>#-1 PERMISSION DENIED</c>). <c>UFUN_IGNORE_PERMS</c> callers skip this entirely.
-	/// </summary>
-	private async ValueTask<OptionalSharpAttributeOrError> FetchUserFunctionAttributeAsync(AnySharpObject executor,
-		AnySharpObject obj, string attribute, bool parent)
-	{
-		var read = await attributes.GetAttributeAsync(executor, obj, attribute, IAttributeService.AttributeMode.Read, parent);
-		return read is SharpAttribute[] chain
-			&& !await AttributeService.CheckReadAsync(permissions.CanExecuteAttribute(executor, obj, chain))
-				? new Error<string>(ErrorMessages.Returns.PermissionDenied)
-				: read;
-	}
 
 	public ValueTask<CallState> CallAttributeFunctionAsync(IMUSHCodeParser parser, AttributeFunction function)
 		=> RunAsOwnerAsync(parser, function, arguments: null, environment: null);
@@ -208,7 +193,7 @@ internal sealed class AttributeEvaluator(
 			return CallState.Empty;
 		}
 
-		return await FetchUserFunctionAttributeAsync(executor, owner, attributeName, parent: true) switch
+		return await attributes.GetCallableAttributeAsync(permissions, executor, owner, attributeName, parent: true) switch
 		{
 			SharpAttribute[] chain => AttributeFunction.Of(owner, chain.Last()),
 			None => new CallState(ErrorMessages.Returns.NoSuchAttribute),

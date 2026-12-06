@@ -151,7 +151,7 @@ public class ChargenIntegrationTests
 			await Assert.That(await As(applicant, "+app/set archetype=rogue")).Contains("Archetype saved.");
 			await Assert.That(await God($"think [get(#{applicant.DbRef.Number}/ARCHETYPE)]")).IsEqualTo("Rogue")
 				.Because("the answer is the character's own attribute, and a choice is kept as the form writes it");
-			await Assert.That(await As(applicant, "&ARCHETYPE me=Fighter")).Contains("NO PERMISSION")
+			await Assert.That(await As(applicant, "&ARCHETYPE me=Fighter")).Contains("Permission denied. You cannot change the ARCHETYPE attribute")
 				.Because("only +app changes an answer, so every change shows in the next round");
 			await Assert.That(await As(applicant, "+app/set nosuch=x")).Contains("There is no field 'nosuch'.");
 			await Assert.That(await As(applicant, "+app/submit")).Contains("Fill in concept and background first.");
@@ -190,7 +190,7 @@ public class ChargenIntegrationTests
 				.Because("only what changed is shown");
 			await Assert.That(await God($"think [get(#{applicant.DbRef.Number}/CHARGEN`ROUND`1`BACKGROUND`1)]")).IsEqualTo("Born on the river barges.")
 				.Because("each round is kept on the character");
-			await Assert.That(await As(applicant, "&CHARGEN`ROUND`1`BACKGROUND`1 me=Rewritten")).Contains("NO PERMISSION")
+			await Assert.That(await As(applicant, "&CHARGEN`ROUND`1`BACKGROUND`1 me=Rewritten")).Contains("Permission denied. You cannot change the CHARGEN`ROUND`1`BACKGROUND`1 attribute")
 				.Because("a character cannot rewrite what it submitted");
 
 			await Assert.That(await As(reviewer, $"+app/approve {applicant.Name}=Welcome.")).Contains($"Approved {applicant.Name}.");

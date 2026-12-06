@@ -141,6 +141,9 @@
   <data name="YouDoNotControlThatObject" xml:space="preserve">
     <value>You do not control that object.</value>
   </data>
+  <data name="UnrecognizedAttributeFlag" xml:space="preserve">
+    <value>Unrecognized attribute flag.</value>
+  </data>
   <data name="PermissionDeniedNotControlledNeeds" xml:space="preserve">
     <value>Permission denied. You do not control {0}, and you need the {1} permission.</value>
   </data>
@@ -188,6 +191,9 @@
   </data>
   <data name="PermissionDeniedAttribute" xml:space="preserve">
     <value>Permission denied. You cannot change the {0} attribute on {1}.</value>
+  </data>
+  <data name="PermissionDeniedEvaluateAttribute" xml:space="preserve">
+    <value>Permission denied. You cannot evaluate the {0} attribute on {1}.</value>
   </data>
   <data name="PermissionDeniedNeedsAccount" xml:space="preserve">
     <value>Permission denied. That needs a character on an active account.</value>
