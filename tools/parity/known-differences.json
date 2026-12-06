@@ -1270,30 +1270,6 @@
       "command": "think con(here)",
       "sharp": "#NEW4:<CTIME>",
       "penn": "#NEW4"
-    },
-    {
-      "id": "KD-0111",
-      "scenario": "69-mortal-reach",
-      "case": "reach.refs",
-      "step": 12,
-      "reason": "SharpMUSH functions answer an object's objid, not its bare dbref.",
-      "tracking": "#3056",
-      "profile": "Objids and stamped dbrefs",
-      "command": "think lthings(here)",
-      "sharp": "#NEW4:<CTIME> #NEW3:<CTIME>",
-      "penn": "#NEW4 #NEW3"
-    },
-    {
-      "id": "KD-0112",
-      "scenario": "69-mortal-reach",
-      "case": "reach.refs",
-      "step": 18,
-      "reason": "SharpMUSH functions answer an object's objid, not its bare dbref.",
-      "tracking": "#3056",
-      "profile": "Objids and stamped dbrefs",
-      "command": "think lvthings(here)",
-      "sharp": "#NEW4:<CTIME> #NEW3:<CTIME>",
-      "penn": "#NEW4 #NEW3"
     }
   ]
 }
