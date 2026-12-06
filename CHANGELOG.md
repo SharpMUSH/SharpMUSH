@@ -27,6 +27,7 @@ Two version numbers matter:
 
 ### Changed
 
+- Reading an attribute parses its stored value once, straight from the bytes, and writing one makes its stored JSON without a string between; what is stored and what is read back are unchanged. Measured on the bundled packages' attributes, decompression included: a read takes about 15% less time and a quarter less memory, and a write 20-25% less time and 70-85% less memory.
 - A browser tab that drops is held for 30 minutes before the game disconnects its character (`Session:GraceSeconds`, 1800; it was 120 seconds). A tab back within that time carries on in the same session, with nothing missed; the character is said to have partially disconnected after ten seconds and to have reconnected when it returns.
 - LightningDB 0.24.0. It carries the same LMDB 1.0.1 library as 0.23.1, so worlds on disk are unchanged. `LightningEngineBenchmarks` measures the binding on its own (point reads, cursor and duplicate scans, single and group commits).
 - Updated NuGet dependencies to their latest minor and patch releases: TelnetNegotiationCore 4.15.0, TUnit 1.90.3, FusionCache 2.10.0, MudBlazor 9.14.0, NATS.Net 3.4.1, OpenTelemetry 1.21.0, ModelContextProtocol 2.4.0, Scriban 7.6.1, Serilog 4.4.1, SkiaSharp 4.159.0, Testcontainers 4.17.0, plus patch releases of JsonPatch.Net, Microsoft.Build.Utilities.Core, Microsoft.IdentityModel.Validators and StbImageSharp.

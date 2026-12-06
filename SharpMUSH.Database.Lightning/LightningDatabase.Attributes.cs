@@ -1,3 +1,4 @@
+using System.Buffers;
 using Microsoft.Extensions.Logging;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
@@ -472,7 +473,7 @@ public partial class LightningDatabase
 
 		public static PreparedAttributeWrite From(AttributeWrite write, string? serialized) => new(
 			[.. write.Path.Select(segment => segment.ToUpperInvariant())],
-			Keys.Str(serialized ?? MarkupTextSerializer.Serialize(write.Value)),
+			serialized is null ? AttributeValueJson(write.Value) : Keys.Str(serialized),
 			write.Owner.Object.Key,
 			[.. write.Flags.Select(flag => flag.Name)],
 			write.Value)
@@ -983,7 +984,7 @@ public partial class LightningDatabase
 	{
 		StoredMarkup? stored = null;
 		var unreadable = false;
-		try { stored = value is null ? null : StoredMarkup.Read(Keys.ReadStr(value)); }
+		try { stored = value is null ? null : StoredMarkup.ReadUtf8(value); }
 		catch (System.Text.Json.JsonException ex)
 		{
 			// Exact paths retain this row's real flags/owner for authorization. Display scans skip it.
@@ -1036,7 +1037,7 @@ public partial class LightningDatabase
 	private MString ReadAttributeDisplayValue(long dbref, string longName)
 	{
 		var value = Store.Read(tx => ReadAttributeValue(tx, dbref, longName));
-		try { return value is null ? MarkupText.Empty : StoredMarkup.Read(Keys.ReadStr(value)).Value; }
+		try { return value is null ? MarkupText.Empty : StoredMarkup.ReadUtf8(value).Value; }
 		catch (System.Text.Json.JsonException ex)
 		{
 			_logger.LogWarning(ex, "Skipping malformed attribute display value {Object}/{Attribute}", dbref, longName);
@@ -1059,12 +1060,45 @@ public partial class LightningDatabase
 	private byte[]? ReadAttrVal(ITx tx, byte[] key)
 		=> tx.TryGet(Tables.AttrVal, key, out var stored) ? DecodeValue(tx, AttributeValues, stored) ?? stored : null;
 
-	/// <summary>An attribute value as JSON, as the store writes it before compressing, for <c>tools/BundledDictionaries</c> to train on.</summary>
-	internal static byte[] AttributeValueJson(MString value) => Keys.Str(MarkupTextSerializer.Serialize(value));
+	/// <summary>
+	/// An attribute value as the UTF-8 JSON the store writes before compressing it (and <c>tools/BundledDictionaries</c>
+	/// trains on), written straight into a buffer kept for the thread rather than through a string: the JSON writer asks
+	/// for room for every character escaped six times over, so a buffer made for each value grows to several times it.
+	/// </summary>
+	internal static byte[] AttributeValueJson(MString value)
+	{
+		var buffer = t_valueBuffer ?? new ArrayBufferWriter<byte>(256);
+		t_valueBuffer = null;
+		buffer.ResetWrittenCount();
+		try
+		{
+			MarkupTextSerializer.Serialize(value, buffer);
+			return buffer.WrittenSpan.ToArray();
+		}
+		finally
+		{
+			if (buffer.Capacity <= MaxKeptValueBuffer) t_valueBuffer = buffer;
+		}
+	}
+
+	/// <summary>The largest buffer <see cref="AttributeValueJson"/> keeps for its thread's next value.</summary>
+	private const int MaxKeptValueBuffer = 64 * 1024;
+
+	/// <summary>
+	/// The buffer <see cref="AttributeValueJson"/> keeps for its thread; taken while in use, so a nested call gets its own.
+	/// Scratch space, not engine state: no value outlives a call.
+	/// </summary>
+	[ThreadStatic] private static ArrayBufferWriter<byte>? t_valueBuffer;
 
 	private static MString DeserializeValue(byte[]? value)
 	{
-		try { return value is null ? MarkupText.Empty : MarkupTextSerializer.Deserialize(Keys.ReadStr(value)); }
+		try
+		{
+			// Read from the bytes themselves when they are UTF-8; ones that are not read as their decoded string did.
+			return value is null ? MarkupText.Empty
+				: System.Text.Unicode.Utf8.IsValid(value) ? MarkupTextSerializer.Deserialize(value)
+				: MarkupTextSerializer.Deserialize(Keys.ReadStr(value));
+		}
 		catch (System.Text.Json.JsonException)
 		{
 			// Index/watch display projections must not abort their caller for one bad value.
