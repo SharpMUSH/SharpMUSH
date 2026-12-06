@@ -7,21 +7,25 @@ namespace SharpMUSH.Library.Models;
 public sealed record StoredMarkup
 {
 	private readonly Lazy<MarkupReadResult> _inspection;
-	private readonly Lazy<string> _serialized;
-	public string Serialized => _serialized.Value;
+	// A string read keeps its string; a UTF-8 read decodes its bytes only when something asks.
+	private readonly string? _serializedText;
+	private readonly Lazy<string>? _serializedUtf8;
+	public string Serialized => _serializedText ?? _serializedUtf8!.Value;
 	public MarkupReadStatus Status => _inspection.Value.Status;
 	public bool CanRewrite => _inspection.Value.CanRewrite;
 	public IReadOnlyList<string> Diagnostics => _inspection.Value.Diagnostics;
 	public MString Value { get; }
 
 	private StoredMarkup(string serialized, MString value, Lazy<MarkupReadResult> inspection)
-		: this(new Lazy<string>(serialized), value, inspection)
 	{
+		_serializedText = serialized;
+		Value = value;
+		_inspection = inspection;
 	}
 
 	private StoredMarkup(Lazy<string> serialized, MString value, Lazy<MarkupReadResult> inspection)
 	{
-		_serialized = serialized;
+		_serializedUtf8 = serialized;
 		Value = value;
 		_inspection = inspection;
 	}
@@ -49,9 +53,9 @@ public sealed record StoredMarkup
 		// Valid UTF-8 that opens with '{' is an object once it parses at all; a malformed one throws JsonException
 		// here as the string path's own parse does.
 		var reader = registry ?? MarkupRegistry.Default;
-		var serialized = new Lazy<string>(() => Encoding.UTF8.GetString(utf8));
-		return new(serialized, MarkupTextSerializer.Deserialize(utf8, reader),
-			new(() => MarkupTextSerializer.Inspect(serialized.Value, reader)));
+		// Inspecting the string encodes it back to these same bytes, so the bytes are inspected directly.
+		return new(new Lazy<string>(() => Encoding.UTF8.GetString(utf8)), MarkupTextSerializer.Deserialize(utf8, reader),
+			new(() => MarkupTextSerializer.Inspect(utf8, reader)));
 	}
 
 	/// <summary>Whether the first byte past JSON whitespace opens an object.</summary>

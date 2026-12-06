@@ -1,3 +1,4 @@
+using BenchmarkDotNet.Configs;
 using System.Text.RegularExpressions;
 using SharpMUSH.Database.Lightning;
 using SharpMUSH.Library.Models;
@@ -15,6 +16,7 @@ namespace SharpMUSH.Benchmarks;
 /// </summary>
 [BenchmarkCategory("Database Read", "Lightning")]
 [Config(typeof(AdaptiveBenchmarkConfig))]
+[GroupBenchmarksBy(BenchmarkLogicalGroupRule.ByCategory)]
 public class AttributeValueStorageBenchmarks
 {
 	private const int Values = 6714;
@@ -54,7 +56,7 @@ public class AttributeValueStorageBenchmarks
 		return length;
 	}
 
-	[Benchmark(OperationsPerInvoke = Values)]
+	[Benchmark(Baseline = true, OperationsPerInvoke = Values)]
 	[BenchmarkCategory("Write")]
 	public int WriteStrings()
 	{

@@ -60,7 +60,8 @@ public class StoredValueBytesTests
 	{
 		foreach (var value in Values())
 		{
-			await Assert.That(LightningDatabase.AttributeValueJson(value)).IsEquivalentTo(Keys.Str(MarkupTextSerializer.Serialize(value)));
+			await Assert.That(Convert.ToHexString(LightningDatabase.AttributeValueJson(value)))
+				.IsEqualTo(Convert.ToHexString(Keys.Str(MarkupTextSerializer.Serialize(value))));
 		}
 	}
 
@@ -70,7 +71,8 @@ public class StoredValueBytesTests
 		var large = MString.Plain(new string('x', 100_000));
 		var small = MarkupText.Wrap(AnsiMarkup.Create(bold: true), "small");
 
-		await Assert.That(LightningDatabase.AttributeValueJson(large)).IsEquivalentTo(Keys.Str(MarkupTextSerializer.Serialize(large)));
+		await Assert.That(Convert.ToHexString(LightningDatabase.AttributeValueJson(large)))
+			.IsEqualTo(Convert.ToHexString(Keys.Str(MarkupTextSerializer.Serialize(large))));
 		await Assert.That(Encoding.UTF8.GetString(LightningDatabase.AttributeValueJson(small)))
 			.IsEqualTo("""{"t":"small","p":[null,[{"k":"ansi","bo":1}]],"r":[5,1]}""");
 	}
