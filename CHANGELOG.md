@@ -34,6 +34,7 @@ Two version numbers matter:
 
 ### Fixed
 
+- `@chown object/attribute=player` changes that attribute's owner, as `@atrchown` does, and `@atrchown` finds the new owner by player name wherever they are.
 - Refusals say why in four more places: `@desc` and the other attribute commands on an object you do not control say `Permission denied. You do not control <object>.`, as `@set <object>=<flag>` and `@name` now do; setting an attribute flag only staff may set names who may set it; writing an attribute you may not change on an object you control (one locked by another player, say) says `Permission denied. You cannot change the <attribute> attribute on <object>.`; and `@tel` to a place it cannot find says so once instead of twice (#3050).
 - `default()`, `edefault()`, `udefault()`, `message()`, `@message` and `mapsql()` no longer read or run an attribute the caller may not read. They return `#-1 NO PERMISSION TO GET ATTRIBUTE` instead (`@message` says `Permission denied. You cannot read the <attribute> attribute on <object>.` and sends nothing); PennMUSH gives the default there. Before, a player could read or run any attribute on another player's object through them.
 - An object reads an attribute that its owner created on someone else's object, as in PennMUSH: `u()`, `get()`, `lattr()`, `indexed()` and the rest no longer refuse it with `#-1 NO PERMISSION TO GET ATTRIBUTE`. Every branch above the attribute must be readable too. A MISTRUST object, and a viewer that NOEXAMINE keeps out under `protection_flags`, do not get this.
