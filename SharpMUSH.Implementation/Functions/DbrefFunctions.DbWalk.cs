@@ -162,7 +162,7 @@ public partial class Functions
 		=> parser.CurrentState.ArgumentList[index].Message.ToPlainText();
 
 	private string Render(IEnumerable<AnySharpContent> contents)
-		=> string.Join(" ", contents.Select(x => x.Object().DBRef.ToString()));
+		=> string.Join(" ", contents.Select(x => $"#{x.Object().DBRef.Number}"));
 
 	/// <summary>The <c>l*</c> and <c>lv*</c> forms: the whole matching list.</summary>
 	private async ValueTask<CallState> WalkList(IMUSHCodeParser parser, WalkType types, bool skipDark,
@@ -222,7 +222,7 @@ public partial class Functions
 		return await DbWalk(executor, enactor, loc, new WalkSpec(types)) switch
 		{
 			null => Refused,
-			{ Count: > 0 } walked => new CallState(walked[0].Object().DBRef.ToString()),
+			{ Count: > 0 } walked => new CallState($"#{walked[0].Object().DBRef.Number}"),
 			_ => new CallState(types == WalkType.Exit ? ErrorMessages.Returns.NoExits : ErrorMessages.Returns.NoContents)
 		};
 	}
@@ -291,7 +291,7 @@ public partial class Functions
 
 		var index = walked.FindIndex(x => x.Object().DBRef == it.Object().DBRef);
 		return new CallState(index >= 0 && index + 1 < walked.Count
-			? walked[index + 1].Object().DBRef.ToString()
+			? $"#{walked[index + 1].Object().DBRef.Number}"
 			: ErrorMessages.Returns.NoNextObject);
 	}
 

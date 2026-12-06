@@ -941,20 +941,19 @@ public partial class Commands
 			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.EntrancesRangeFormat), executor, beginDbref ?? 0, endDbref?.ToString() ?? "end");
 		}
 
-		// GetEntrancesQuery only returns exits, so a type filter without exits needs no read at all.
-		var entrances = filterTypes.Count > 0 && !filterTypes.Contains("exits")
-			? []
-			: await Mediator.CreateStream(new GetEntrancesQuery(targetObj.DBRef)).ToListAsync();
-
-		if (hasRange)
-		{
-			entrances = entrances.Where(e =>
+		var entrances = (await EntranceHelpers.VisibleEntrancesAsync(Mediator, PermissionService, executor, targetObject))
+			.Where(e => filterTypes.Count == 0
+				|| (e.IsExit && filterTypes.Contains("exits"))
+				|| (e.IsThing && filterTypes.Contains("things"))
+				|| (e.IsPlayer && filterTypes.Contains("players"))
+				|| (e.IsRoom && filterTypes.Contains("rooms")))
+			.Where(e =>
 			{
-				var key = e.Object.Key;
+				var key = e.Object().Key;
 				return (!beginDbref.HasValue || key >= beginDbref.Value) &&
 							 (!endDbref.HasValue || key <= endDbref.Value);
-			}).ToList();
-		}
+			})
+			.ToList();
 
 		if (entrances.Count == 0)
 		{
@@ -964,13 +963,13 @@ public partial class Commands
 		{
 			foreach (var entrance in entrances)
 			{
-				await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.EntrancesObjectEntryFormat), executor, entrance.Object.Key, entrance.Object.Name);
+				await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.EntrancesObjectEntryFormat), executor, entrance.Object().Key, entrance.Object().Name);
 			}
 			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.EntrancesCountFormat), executor, entrances.Count);
 		}
 
 		// The list entrances() gives; the count is only shown.
-		return new CallState(string.Join(" ", entrances.Select(entrance => entrance.Object.DBRef.ToString())));
+		return new CallState(string.Join(" ", entrances.Select(entrance => $"#{entrance.Object().DBRef.Number}")));
 	}
 
 	[SharpCommand(Name = "@GREP", Output = CommandOutput.Value, Switches = ["LIST", "PRINT", "ILIST", "IPRINT", "REGEXP", "WILD", "NOCASE", "PARENT"],

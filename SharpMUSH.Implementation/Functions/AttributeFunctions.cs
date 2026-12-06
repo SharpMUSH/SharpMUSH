@@ -1321,12 +1321,13 @@ public partial class Functions
 				async foundVictim => await IsVisibleToAsync(foundObj, foundVictim, attr)));
 	}
 
-	/// <summary>Whether <paramref name="looker"/> can see <paramref name="victim"/>, or its attribute when one is named.</summary>
+	/// <summary>Whether <paramref name="looker"/> can examine <paramref name="victim"/>, or read its attribute when one is named.</summary>
 	private async ValueTask<CallState> IsVisibleToAsync(AnySharpObject looker, AnySharpObject victim, string? attr)
 	{
+		// fun_visible (fundb.c:984): without an attribute it asks whether the looker can examine the object.
 		if (attr is null)
 		{
-			return await PermissionService.CanSee(looker, victim);
+			return await PermissionService.CanExamine(looker, victim);
 		}
 
 		// fun_visible (fundb.c:981): atr_get, then Can_Read_Attr for the looker.

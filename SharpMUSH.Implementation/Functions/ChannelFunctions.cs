@@ -417,7 +417,7 @@ public partial class Functions
 		{
 			var owner = await channel.Owner.WithCancellation(CancellationToken.None);
 
-			return new CallState(owner.Object.DBRef.ToString());
+			return new CallState($"#{owner.Object.DBRef.Number}");
 		});
 	}
 
@@ -560,7 +560,7 @@ public partial class Functions
 
 		return await WithVisibleChannel(executor, parser.CurrentState.ArgumentList[0].Message, async channel =>
 			await ChannelHelper.Mogrifier(Mediator, channel) is AnySharpObject mogrifier
-				? new CallState(mogrifier.Object().DBRef.ToString())
+				? new CallState($"#{mogrifier.Object().DBRef.Number}")
 				: new CallState(ErrorMessages.Returns.Nothing));
 	}
 

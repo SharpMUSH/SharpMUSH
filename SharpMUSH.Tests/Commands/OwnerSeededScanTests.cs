@@ -80,8 +80,8 @@ public class OwnerSeededScanTests
 		await WebAppFactoryArg.CommandParser.CommandParse(1, ConnectionService,
 			MarkupText.Plain($"@chzoneall #{owner.DbRef.Number}=#{zone.Number}"));
 
-		await Assert.That(await Eval($"zone(#{first.Number})")).StartsWith($"#{zone.Number}:");
-		await Assert.That(await Eval($"zone(#{second.Number})")).StartsWith($"#{zone.Number}:");
+		await Assert.That(await Eval($"zone(#{first.Number})")).IsEqualTo($"#{zone.Number}");
+		await Assert.That(await Eval($"zone(#{second.Number})")).IsEqualTo($"#{zone.Number}");
 		await Assert.That(await Eval($"zone(#{theirs.Number})")).StartsWith("#-1");
 	}
 

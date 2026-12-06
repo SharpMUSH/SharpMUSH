@@ -34,12 +34,12 @@ public partial class Functions
 			// match_thing_quiet trims the name, and parse_dbref allows spaces around the number.
 			var dbref = Number(name[1..]) is { } at ? $"#{at}" : name.Trim();
 			return await LocateService.Locate(parser, executor, executor, dbref, LocateFlags.All) is AnySharpObject thing
-				? new CallState(thing.Object().DBRef)
+				? new CallState($"#{thing.Object().DBRef.Number}")
 				: new CallState("#-1");
 		}
 
 		var player = name.StartsWith('*') ? name[1..] : name;
-		if (player.Trim().Equals("me", StringComparison.OrdinalIgnoreCase)) return new CallState(executor.Object().DBRef);
+		if (player.Trim().Equals("me", StringComparison.OrdinalIgnoreCase)) return new CallState($"#{executor.Object().DBRef.Number}");
 
 		player = player.TrimStart('*');
 		var found = player.StartsWith('#')
@@ -50,7 +50,7 @@ public partial class Functions
 			: await LocateService.Locate(parser, executor, executor, player, PlayerNameFlags) is AnySharpObject match
 				&& match.IsPlayer ? match : null;
 		return found is { } result
-			? new CallState(result.Object().DBRef)
+			? new CallState($"#{result.Object().DBRef.Number}")
 			: new CallState(ErrorMessages.Returns.NoMatch);
 	}
 

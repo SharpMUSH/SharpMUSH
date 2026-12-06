@@ -244,8 +244,7 @@ public partial class Functions
 			endFilter = end < 0 ? int.MaxValue : end;
 		}
 
-		var entrances = Mediator.CreateStream(new GetEntrancesQuery(target.Object().DBRef))
-			.Select(AnySharpObject (exit) => exit)
+		var entrances = (await EntranceHelpers.VisibleEntrancesAsync(Mediator, PermissionService, executor, target))
 			.Where(entrance =>
 			{
 				var dbrefNum = entrance.Object().DBRef.Number;
@@ -262,9 +261,9 @@ public partial class Functions
 					|| (typeFilter.Contains('p') && entrance.IsPlayer)
 					|| (typeFilter.Contains('r') && entrance.IsRoom);
 			})
-			.Select(e => e.Object().DBRef.ToString());
+			.Select(e => $"#{e.Object().DBRef.Number}");
 
-		return new CallState(string.Join(" ", await entrances.ToArrayAsync()));
+		return new CallState(string.Join(" ", entrances));
 	}
 
 	[SharpFunction(Name = "exit", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = ["object"])]
@@ -557,8 +556,18 @@ public partial class Functions
 
 	[SharpFunction(Name = "lsearch", MinArgs = 1, MaxArgs = int.MaxValue, Flags = FunctionFlags.Regular, ParameterNames = ["player", "class=restriction..."])]
 	public async ValueTask<CallState> ListSearch(IMUSHCodeParser parser, SharpFunctionAttribute _2)
+		=> await TellIfNothingFound(parser, await ListSearchInternal(parser, _2, useRegex: false));
+
+	/// <summary>fun_lsearch (src/wiz.c:1466): a search that finds nothing tells the searcher so; nsearch() does not.</summary>
+	private async ValueTask<CallState> TellIfNothingFound(IMUSHCodeParser parser, CallState result)
 	{
-		return await ListSearchInternal(parser, _2, useRegex: false);
+		if (result.Message!.Length == 0)
+		{
+			var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
+			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.SearchNothingFound), executor);
+		}
+
+		return result;
 	}
 
 	private async ValueTask<CallState> ListSearchInternal(IMUSHCodeParser parser, SharpFunctionAttribute _2, bool useRegex)
@@ -667,7 +676,7 @@ public partial class Functions
 
 	[SharpFunction(Name = "lsearchr", MinArgs = 1, MaxArgs = int.MaxValue, Flags = FunctionFlags.Regular, ParameterNames = ["object", "class=restriction..."])]
 	public async ValueTask<CallState> ListSearchRegex(IMUSHCodeParser parser, SharpFunctionAttribute _2)
-		=> await ListSearchInternal(parser, _2, useRegex: true);
+		=> await TellIfNothingFound(parser, await ListSearchInternal(parser, _2, useRegex: true));
 
 	[SharpFunction(Name = "namelist", MinArgs = 1, MaxArgs = 2, Flags = FunctionFlags.Regular, ParameterNames = ["list", "attribute"])]
 	public async ValueTask<CallState> NameList(IMUSHCodeParser parser, SharpFunctionAttribute _2)
@@ -791,7 +800,7 @@ public partial class Functions
 	[SharpFunction(Name = "nsearch", MinArgs = 1, MaxArgs = int.MaxValue, Flags = FunctionFlags.Regular, ParameterNames = ["class=restriction..."])]
 	public async ValueTask<CallState> NumberOfListSearch(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
-		var result = await ListSearch(parser, _2);
+		var result = await ListSearchInternal(parser, _2, useRegex: false);
 		var resultStr = result.Message.ToPlainText();
 
 		if (resultStr.StartsWith("#-1"))
@@ -913,7 +922,7 @@ public partial class Functions
 			executor,
 			executor,
 			parser.CurrentState.ArgumentList[0].Message.ToPlainText(),
-			x => ValueTask.FromResult<CallState>(x.Object.DBRef));
+			x => ValueTask.FromResult<CallState>($"#{x.Object.DBRef.Number}"));
 	}
 
 	[SharpFunction(Name = "rloc", MinArgs = 2, MaxArgs = 2, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = ["object", "levels"])]
@@ -950,7 +959,7 @@ public partial class Functions
 					current = location.WithExitOption();
 				}
 
-				return new CallState(current.Object().DBRef);
+				return new CallState($"#{current.Object().DBRef.Number}");
 			});
 	}
 
@@ -973,7 +982,7 @@ public partial class Functions
 				}
 
 				var room = await LocateService.Room(x);
-				return room.Object().DBRef;
+				return $"#{room.Object().DBRef.Number}";
 			});
 	}
 
@@ -990,11 +999,11 @@ public partial class Functions
 			// fun_where (src/fundb.c:1537).
 			async x => !await PermissionService.CanLocate(executor, x) ? PermissionRefusal.Locate(parser.CurrentState.ArgumentList[0].Message.ToPlainText()).ReturnText : x switch
 			{
-				SharpPlayer player => (await player.Location.WithCancellation(CancellationToken.None)).Object().DBRef.ToString(),
+				SharpPlayer player => $"#{(await player.Location.WithCancellation(CancellationToken.None)).Object().DBRef.Number}",
 				SharpRoom => ErrorMessages.Returns.ThisIsARoom,
 				// For exits, return the location (the room containing the exit)
-				SharpExit exit => (await exit.Location.WithCancellation(CancellationToken.None)).Object().DBRef.ToString(),
-				SharpThing thing => (await thing.Location.WithCancellation(CancellationToken.None)).Object().DBRef.ToString()
+				SharpExit exit => $"#{(await exit.Location.WithCancellation(CancellationToken.None)).Object().DBRef.Number}",
+				SharpThing thing => $"#{(await thing.Location.WithCancellation(CancellationToken.None)).Object().DBRef.Number}"
 			});
 	}
 
@@ -1031,7 +1040,7 @@ public partial class Functions
 		var freshTarget = await Mediator.Send(new GetObjectNodeQuery(target.Object().DBRef));
 		return freshTarget is AnySharpObject fresh
 					&& await fresh.Object().Zone.WithCancellation(CancellationToken.None) is AnySharpObject zoneObj
-			? zoneObj.Object().DBRef.ToString()
+			? $"#{zoneObj.Object().DBRef.Number}"
 			: ErrorMessages.Returns.NoZoneSet;
 	}
 

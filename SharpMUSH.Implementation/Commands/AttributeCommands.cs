@@ -102,9 +102,24 @@ public partial class Commands
 	private async ValueTask<Option<CallState>> CopyNamedAttributeAsync(IMUSHCodeParser parser, AnySharpObject executor,
 		AnySharpObject sourceObject, List<string> destinations, bool copyFlags, string sourceAttr, bool move)
 	{
-		// do_cpattr copies only the source's own attribute (set.c:723, atr_get_noparent).
-		if (await AttributeService.GetAttributeAsync(executor, sourceObject, sourceAttr,
-				IAttributeService.AttributeMode.Read, parent: false) is not SharpAttribute[] sourceAttribute)
+		// do_cpattr copies only the source's own attribute (set.c:723, atr_get_noparent), and one the
+		// executor may not read is refused as such (set.c:728), not reported missing.
+		var sourceAttribute = await AttributeService.GetAttributeAsync(executor, sourceObject, sourceAttr,
+				IAttributeService.AttributeMode.Read, parent: false) switch
+		{
+			SharpAttribute[] chain => chain,
+			Error<string> { Value: ErrorMessages.Returns.AttrPermissions } => null,
+			_ => []
+		};
+
+		if (sourceAttribute is null)
+		{
+			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.PermissionDeniedReadAttribute),
+				executor, sourceAttr.ToUpperInvariant(), sourceObject.Object().Name);
+			return new CallState(ErrorMessages.Returns.AttrPermissions);
+		}
+
+		if (sourceAttribute.Length == 0)
 		{
 			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.AttributeNotFoundOnSourceFormat), executor, sourceAttr);
 			return new CallState(ErrorMessages.Returns.NoMatch);

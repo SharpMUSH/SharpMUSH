@@ -35,7 +35,7 @@ public class MultiZoneTests : ServerTestBase
 		await Zones.SetZonesAsync(obj, [a, b, c, b]);
 
 		await Assert.That(await ZonesOfAsync(obj)).IsEquivalentTo([a.Number, b.Number, c.Number], TUnit.Assertions.Enums.CollectionOrdering.Matching);
-		await Assert.That(await Eval($"zone({obj})")).StartsWith($"#{a.Number}:");
+		await Assert.That(await Eval($"zone({obj})")).IsEqualTo($"#{a.Number}");
 	}
 
 	[Test]

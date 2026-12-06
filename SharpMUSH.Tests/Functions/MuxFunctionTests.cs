@@ -148,7 +148,7 @@ public class MuxFunctionTests : ServerTestBase
 	public async Task PfindMatchesAnyDbref()
 	{
 		await Assert.That(await Eval("pfind(#1)")).IsEqualTo(await Eval("pmatch(#1)"));
-		await Assert.That(await Eval("pfind(#0)")).StartsWith("#0:");
+		await Assert.That(await Eval("pfind(#0)")).IsEqualTo("#0");
 		await Assert.That(await Eval("pmatch(#0)")).StartsWith("#-1");
 	}
 
@@ -180,8 +180,8 @@ public class MuxFunctionTests : ServerTestBase
 	{
 		var thing = await Eval($"create({TestIsolationHelpers.GenerateUniqueName("MuxPfindMe")})");
 		await Eval($"attrib_set({thing}/FN,lit([pfind(me)] [pfind(*me)] [pfind(**me)]))");
-		var objid = await Eval($"objid({thing})");
-		await Assert.That(await Eval($"u({thing}/FN)")).IsEqualTo($"{objid} {objid} {ErrorMessages.Returns.NoMatch}");
+		var dbref = await Eval($"num({thing})");
+		await Assert.That(await Eval($"u({thing}/FN)")).IsEqualTo($"{dbref} {dbref} {ErrorMessages.Returns.NoMatch}");
 	}
 
 	/// <summary>
@@ -205,15 +205,15 @@ public class MuxFunctionTests : ServerTestBase
 
 		var before = MissesTold();
 		await Assert.That(await AsCaller("pfind(#99999999)")).IsEqualTo("#-1");
-		await Assert.That(await AsCaller("pfind(me)")).IsEqualTo(await AsCaller("objid(me)"));
-		await Assert.That(await AsCaller("pfind(*me)")).IsEqualTo(await AsCaller("objid(me)"));
-		await Assert.That(await AsCaller("pfind(*%bme)")).IsEqualTo(await AsCaller("objid(me)"));
+		await Assert.That(await AsCaller("pfind(me)")).IsEqualTo(await AsCaller("num(me)"));
+		await Assert.That(await AsCaller("pfind(*me)")).IsEqualTo(await AsCaller("num(me)"));
+		await Assert.That(await AsCaller("pfind(*%bme)")).IsEqualTo(await AsCaller("num(me)"));
 		await Assert.That(await AsCaller("pfind(**me)")).IsEqualTo(ErrorMessages.Returns.NoMatch);
-		await Assert.That(await AsCaller($"pfind(*#+{caller.Number})")).IsEqualTo(await AsCaller("objid(me)"));
-		await Assert.That(await AsCaller($"pfind(*#{caller.Number}%b)")).IsEqualTo(await AsCaller("objid(me)"));
-		await Assert.That(await AsCaller($"pfind(#%b{caller.Number}%b)")).IsEqualTo(await AsCaller("objid(me)"));
+		await Assert.That(await AsCaller($"pfind(*#+{caller.Number})")).IsEqualTo(await AsCaller("num(me)"));
+		await Assert.That(await AsCaller($"pfind(*#{caller.Number}%b)")).IsEqualTo(await AsCaller("num(me)"));
+		await Assert.That(await AsCaller($"pfind(#%b{caller.Number}%b)")).IsEqualTo(await AsCaller("num(me)"));
 		await Assert.That(await AsCaller("pfind(*#0)")).IsEqualTo(ErrorMessages.Returns.NoMatch);
-		await Assert.That(await AsCaller($"pfind(*#{caller.Number})")).IsEqualTo(await AsCaller("objid(me)"));
+		await Assert.That(await AsCaller($"pfind(*#{caller.Number})")).IsEqualTo(await AsCaller("num(me)"));
 		await Assert.That(await AsCaller($"pfind({token}_Nobody)")).IsEqualTo(ErrorMessages.Returns.NoMatch);
 		await Assert.That(MissesTold()).IsEqualTo(before);
 

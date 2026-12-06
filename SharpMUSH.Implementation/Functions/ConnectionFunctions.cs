@@ -134,7 +134,10 @@ public partial class Functions
 		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
 		var descriptor = await LookupDescriptorAsync(parser, executor);
 
-		return new CallState(descriptor?.Connected?.TotalSeconds.ToString(CultureInfo.InvariantCulture) ?? "-1");
+		// fun_conn (bsd.c:7061) answers whole seconds.
+		return new CallState(descriptor?.Connected is { } connected
+			? ((long)connected.TotalSeconds).ToString(CultureInfo.InvariantCulture)
+			: "-1");
 	}
 
 	/// <remarks>With one or two arguments it is TinyMUX's <c>connlog(&lt;player&gt;[, &lt;limit&gt;])</c>
@@ -468,7 +471,7 @@ public partial class Functions
 
 		var viewerSeesAll = await viewer.IsSee_All();
 
-		var visibleConnections = ConnectionService.GetAll()
+		var visibleConnections = ConnectionService.GetAllNewestFirst()
 			.Where(x => status == "all" ||
 									(status == "online" && x.State == IConnectionService.ConnectionState.LoggedIn) ||
 									(status == "offline" && x.State != IConnectionService.ConnectionState.LoggedIn))
@@ -502,7 +505,7 @@ public partial class Functions
 			return refused.Return;
 		}
 
-		var entries = ConnectionService.GetAll()
+		var entries = ConnectionService.GetAllNewestFirst()
 			.Where(x => x is { State: IConnectionService.ConnectionState.LoggedIn, Ref: not null, IsPresent: true })
 			.Select(x => $"#{x.Ref!.Value.Number}:{x.Handle}");
 
@@ -572,7 +575,7 @@ public partial class Functions
 		// "offline"/"all" walk the connection list the way lports() does (bsd.c:6575), one entry per
 		// connection and #-1 for one not logged in, so the two lists line up. Both are powered-only
 		// (checked above), so no per-connection Hidden gate applies to them.
-		var result = ConnectionService.GetAll()
+		var result = ConnectionService.GetAllNewestFirst()
 			.Where(x => status == "all" || x.State != IConnectionService.ConnectionState.LoggedIn)
 			.Select(async (x, cancellationToken) => x is { State: IConnectionService.ConnectionState.LoggedIn, Ref: { } dbref }
 				? await ConnectedEntryAsync(dbref, objectIds, cancellationToken)
@@ -656,7 +659,7 @@ public partial class Functions
 	/// </remarks>
 	private IAsyncEnumerable<AnySharpObject> MortalWhoPlayers() =>
 		ExistingObjects(ConnectionService
-				.GetAll()
+				.GetAllNewestFirst()
 				.Where(x => x.Ref is not null && x.State == IConnectionService.ConnectionState.LoggedIn
 					&& x.IsPresent
 					// @hide (per-connection Hidden, distinct from the DARK flag) must exclude a player from
@@ -675,7 +678,7 @@ public partial class Functions
 	/// </summary>
 	private IAsyncEnumerable<AnySharpObject> VisibleWhoPlayers(AnySharpObject looker, bool powered) =>
 		ExistingObjects(ConnectionService
-				.GetAll()
+				.GetAllNewestFirst()
 				.Where(x => x.Ref is not null && x.State == IConnectionService.ConnectionState.LoggedIn
 					// The portal's background session is someone reading the site, not playing, and a held
 					// session has no one at the other end: neither is online.
