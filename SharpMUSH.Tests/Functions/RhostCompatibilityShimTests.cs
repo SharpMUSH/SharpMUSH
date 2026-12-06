@@ -27,8 +27,13 @@ public class RhostCompatibilityShimTests : ServerTestBase
 	[Test]
 	public async Task SizeCountsWhatTheCallerControls()
 	{
-		await Assert.That(await Eval("size(me)")).IsEqualTo(await Eval("playermem(me)"));
-		await Assert.That(await Eval("size(#0,3)")).IsEqualTo(await Eval("objmem(#0)"));
+		// A player and a thing of the test's own: what God owns changes while other tests run.
+		var player = await TestIsolationHelpers.CreateTestPlayerWithHandleAsync(
+			WebAppFactoryArg.Services, Mediator, ConnectionService, "SizeOwner");
+		var thing = await Eval($"create({TestIsolationHelpers.GenerateUniqueName("SizeThing")})");
+
+		await Assert.That(await Eval($"size(#{player.DbRef.Number})")).IsEqualTo(await Eval($"playermem(#{player.DbRef.Number})"));
+		await Assert.That(await Eval($"size({thing},3)")).IsEqualTo(await Eval($"objmem({thing})"));
 		await Assert.That(await Eval($"size({TestIsolationHelpers.GenerateUniqueName("nobody")})")).IsEqualTo("#-1");
 	}
 
