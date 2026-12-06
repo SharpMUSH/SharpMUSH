@@ -22,19 +22,10 @@ internal static class EntranceHelpers
 			|| await executor.IsSee_All()
 			|| await executor.HasPower("Search");
 
-		var linked = await mediator.CreateStream(new GetHomedAtQuery(target.Object().DBRef))
+		return await mediator.CreateStream(new GetHomedAtQuery(target.Object().DBRef))
 			.Select(content => content.WithRoomOption())
+			.Where(async (entrance, _) => prived || await permissions.CanExamine(executor, entrance))
+			.OrderBy(entrance => entrance.Object().DBRef.Number)
 			.ToListAsync();
-
-		var visible = new List<AnySharpObject>(linked.Count);
-		foreach (var entrance in linked.OrderBy(entrance => entrance.Object().DBRef.Number))
-		{
-			if (prived || await permissions.CanExamine(executor, entrance))
-			{
-				visible.Add(entrance);
-			}
-		}
-
-		return visible;
 	}
 }
