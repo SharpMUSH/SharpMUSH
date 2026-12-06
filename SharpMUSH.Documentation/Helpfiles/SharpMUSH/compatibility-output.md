@@ -24,6 +24,11 @@
       "id": "decompose-named-colour",
       "heading": "`decompose()` writes a named colour as its code",
       "lookup": "compatibility output decompose named colour"
+    },
+    {
+      "id": "objmem-counts-the-bytes-an-object-holds",
+      "heading": "`objmem()` counts the bytes an object holds",
+      "lookup": "compatibility output objmem counts the bytes an object holds"
     }
   ]
 }
@@ -107,3 +112,13 @@ PennMUSH: `[tag(b)]bold[endtag(b)]`. Example: parity case `dc.markup`.
 PennMUSH: `[ansi(+red,x)]`. Example: parity case `dc.colours`.
 
 **Workaround.** Evaluating either result gives the same colour. Only code that compares the text of `decompose()` results needs the names.
+
+## `objmem()` counts the bytes an object holds
+
+**A choice.**
+
+**PennMUSH** adds the size of its C structures to the text an object holds: one `struct object` per object, one `ATTR` per attribute and one `lock_list` per lock, each with its string and a terminating byte (`src/wiz.c:2187`).<br>
+**SharpMUSH** counts only the text: the name, each attribute's name and value (colour as the ANSI codes that draw it) and each lock's name and key, in UTF-8 bytes. `playermem()`, `playmem()` and `size()` add these up the same way. A new thing named `Box` holds 3 bytes.<br>
+**Why.** SharpMUSH has no such structures; their sizes would be numbers that measure nothing here. The count it gives grows and shrinks with what is stored, which is what code that budgets space needs.<br>
+**Workaround.** Compare sizes against each other, not against figures taken from PennMUSH.<br>
+**Example.** The parity case `reach.memory` in `tools/parity/scenarios/69-mortal-reach.scn` runs `objmem()` and `playermem()` on both servers.

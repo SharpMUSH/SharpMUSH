@@ -4131,13 +4131,20 @@ think objevals(me,v(DATA`TEXT))
 # objmem()
 `objmem(<object>)`
 
-  This function returns the amount of memory, in bytes, being used by the object. It can only be used by players with Search powers.
+  Returns how many bytes `<object>` holds: its name, each attribute's name and value (colour counts as the ANSI codes that draw it), and each lock's name and key, counted as UTF-8. The box below holds its name (3 bytes), then NOTE (4) and its value (13). You must be able to examine `<object>`; otherwise it returns `#-1 PERMISSION DENIED: CANNOT EXAMINE`.
 
-  **Not implemented.** SharpMUSH always answers 0, whatever object it is asked about, so no caller can tell a large object from a small one.
-
+```sharp
+> @create Box
+> think objmem(Box)
+3
+> &NOTE Box=Hello, world.
+> think objmem(Box)
+20
+```
 
 ::: seealso
 - [PLAYERMEM()]
+- [SIZE()]
 :::
 # oemit()
 # nsoemit()
@@ -4354,13 +4361,16 @@ think pidinfo(lpids(me,semaphore),queue object command,|)
 # playermem()
 `playermem(<player>)`
 
-  This function returns the amount of memory, in bytes, being used by everything owned by the player.
+  Returns how many bytes everything `<player>` owns holds, the player included, counted as [objmem()] counts one object. You must be able to examine `<player>`; otherwise it returns `#-1 PERMISSION DENIED: CANNOT EXAMINE`. A name that is not a player's returns `#-1 NO MATCH`.
 
-  **Not implemented.** SharpMUSH always answers 0, whatever player it is asked about.
-
+```sharp
+> think [objmem(me)] [objmem(Box)] [playermem(me)]
+99 20 119
+```
 
 ::: seealso
 - [OBJMEM()]
+- [PLAYMEM()]
 :::
 # player()
 `player(<port>)`

@@ -139,7 +139,6 @@ public class MuxFunctionTests : ServerTestBase
 	[Arguments("url_unescape(hello+world)", "hello world")]
 	[Arguments("url_unescape(\\%41\\%42\\%43)", "ABC")]
 	[Arguments("[url_unescape(a\\%2Bb)] [url_unescape(\\%C3\\%A9)]", "a+b é")]
-	[Arguments("[playmem()] [playmem(me)]", "0 0")]
 	public async Task TinyMuxVariants(string expression, string expected)
 		=> await Assert.That(await Eval(expression)).IsEqualTo(expected);
 

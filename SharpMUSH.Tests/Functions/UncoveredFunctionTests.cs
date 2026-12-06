@@ -173,20 +173,6 @@ public class UncoveredFunctionTests : ServerTestBase
 		await Assert.That(await Eval($"nchildren({parent})")).IsEqualTo("2");
 	}
 
-	/// <summary>
-	/// objmem() is a stub: <c>AttributeFunctions.cs:776</c> returns the literal <c>"0"</c> whatever it
-	/// is asked about, so no caller can distinguish a large object from a small one. The helpfile says
-	/// so too, now. This pins the stub rather than the arithmetic it does not do.
-	/// </summary>
-	[Test]
-	public async Task ObjMemIsAStubAndAlwaysAnswersZero()
-	{
-		var thing = TrailingDbref(await Cmd("@create CoverMemObject"));
-		await Cmd($"&COVER.BULK {thing}=0123456789");
-
-		await Assert.That(await Eval($"objmem({thing})")).IsEqualTo("0");
-	}
-
 	[Test]
 	public async Task LPlayersListsThePlayersInAContainer()
 	{

@@ -77,8 +77,16 @@ public partial class Functions
 			? await LocateService.Locate(parser, executor, executor, name, LocateFlags.All)
 			: await LocateService.LocateConnectionTarget(parser, executor, executor, name);
 
+		// RhostMUSH's count_player (src/walkdb.c:1505): 0 is every object the player owns with its
+		// attributes, 1 the same objects by name alone, 2 and 3 the one object with its attributes.
 		return found is AnySharpObject target && await PermissionService.Controls(executor, target)
-			? new CallState("0")
+			? new CallState(type switch
+			{
+				0 => await Common.ObjectMemory.BytesOwnedAsync(Mediator, target.Object().DBRef, ExecutionBudget.CurrentToken),
+				1 => await Common.ObjectMemory.BytesOwnedAsync(Mediator, target.Object().DBRef, ExecutionBudget.CurrentToken,
+					withContents: false),
+				_ => await Common.ObjectMemory.BytesHeldAsync(Mediator, target.Object(), ExecutionBudget.CurrentToken)
+			})
 			: new CallState("#-1");
 	}
 

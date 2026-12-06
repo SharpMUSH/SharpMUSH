@@ -65,20 +65,24 @@ public partial class Functions
 
 	/// <summary>
 	/// TinyMUX's <c>playmem()</c>: <c>playermem()</c> with the player optional, the executor when it is left out,
-	/// and refused for a player the executor cannot examine. SharpMUSH reports no memory use, so it is 0.
+	/// and refused for a player the executor cannot examine. It adds up what every object the player owns holds,
+	/// as playermem() counts it.
 	/// </summary>
 	[SharpFunction(Name = "playmem", MinArgs = 0, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi,
 		ParameterNames = ["player"])]
 	public async ValueTask<CallState> PlayMem(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var name = parser.CurrentState.ArgumentList.GetValueOrDefault(0)?.Message?.ToPlainText() ?? string.Empty;
-		if (name.Length == 0) return new CallState(0);
-
 		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
+		if (name.Length == 0)
+		{
+			return new CallState(await Common.ObjectMemory.BytesOwnedAsync(Mediator, executor.Object().DBRef, ExecutionBudget.CurrentToken));
+		}
+
 		return await LocateService.LocateAndNotifyIfInvalidWithCallStateFunction(parser, executor, executor, name,
 			LocateFlags.All,
 			async found => await PermissionService.CanExamine(executor, found)
-				? new CallState(0)
+				? new CallState(await Common.ObjectMemory.BytesOwnedAsync(Mediator, found.Object().DBRef, ExecutionBudget.CurrentToken))
 				: PermissionRefusal.Examine(found).Return);
 	}
 
