@@ -25,10 +25,10 @@ public class RhostCompatibilityShimTests : ServerTestBase
 	}
 
 	[Test]
-	public async Task SizeIsZeroForWhatTheCallerControls()
+	public async Task SizeCountsWhatTheCallerControls()
 	{
-		await Assert.That(await Eval("size(me)")).IsEqualTo("0");
-		await Assert.That(await Eval("size(#0,3)")).IsEqualTo("0");
+		await Assert.That(await Eval("size(me)")).IsEqualTo(await Eval("playermem(me)"));
+		await Assert.That(await Eval("size(#0,3)")).IsEqualTo(await Eval("objmem(#0)"));
 		await Assert.That(await Eval($"size({TestIsolationHelpers.GenerateUniqueName("nobody")})")).IsEqualTo("#-1");
 	}
 

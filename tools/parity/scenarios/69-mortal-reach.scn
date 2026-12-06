@@ -137,3 +137,14 @@ think words(lvthings(here))
 @entrances [lsearch(me,name,RHall)]
 @entrances/rooms [lsearch(me,name,RHall)]
 @entrances
+
+::case reach.memory  objmem() and playermem() count what is held, and refuse what cannot be examined
+::as rook
+@create RBox
+think objmem(RBox)
+&NOTE RBox=Hello, world.
+think gt(objmem(RBox),0)
+think gte(playermem(me),add(objmem(me),objmem(RBox)))
+think objmem(#1)
+think playermem(#1)
+think playermem(RBox)

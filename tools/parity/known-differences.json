@@ -1294,6 +1294,42 @@
       "command": "@entrances/rooms [lsearch(me,name,RHall)]",
       "sharp": "+========================< Entrances to RHall(#NEW5Rn) >=======================+\n| Entrance      Kind     From                                                |\n| -------------------------------------------------------------------------- |\n| RSide(#NEW6Rn)  drop-to                                                      |\n+============================================================================+\n| Rooms 1 * Exits 0 * Things 0 * Players 0                                   |\n+============================================================================+",
       "penn": "RSide(#NEW6Rn) [dropto]\n----------  Entrances Done  ----------\nTotals: Rooms...1  Exits...0  Things...0  Players...0"
+    },
+    {
+      "id": "KD-0113",
+      "scenario": "69-mortal-reach",
+      "case": "reach.memory",
+      "step": 1,
+      "reason": "SharpMUSH counts the bytes of the text an object holds; PennMUSH adds the sizes of its C structures.",
+      "tracking": "TBD",
+      "profile": "`objmem()` counts the bytes an object holds",
+      "command": "think objmem(RBox)",
+      "sharp": "4",
+      "penn": "117"
+    },
+    {
+      "id": "KD-0114",
+      "scenario": "69-mortal-reach",
+      "case": "reach.memory",
+      "step": 5,
+      "reason": "A function refused for want of permission returns the reason after the #-1 (PennMUSH: a bare #-1, #-1 PERMISSION DENIED, or nothing).",
+      "tracking": "#2427",
+      "profile": "A refusal says why",
+      "command": "think objmem(#1)",
+      "sharp": "#-1 PERMISSION DENIED: CANNOT EXAMINE",
+      "penn": "#-1 PERMISSION DENIED"
+    },
+    {
+      "id": "KD-0115",
+      "scenario": "69-mortal-reach",
+      "case": "reach.memory",
+      "step": 6,
+      "reason": "A function refused for want of permission returns the reason after the #-1 (PennMUSH: a bare #-1, #-1 PERMISSION DENIED, or nothing).",
+      "tracking": "#2427",
+      "profile": "A refusal says why",
+      "command": "think playermem(#1)",
+      "sharp": "#-1 PERMISSION DENIED: CANNOT EXAMINE",
+      "penn": "#-1 PERMISSION DENIED"
     }
   ]
 }

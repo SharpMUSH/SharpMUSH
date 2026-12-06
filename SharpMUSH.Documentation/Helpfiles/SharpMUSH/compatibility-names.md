@@ -100,7 +100,7 @@ hi
   `gmcpsupports()`, `exitmap()`: the GMCP modules a client listed in Core.Supports, and a room's exits as JSON for a client's mapper.<br>
   `formq()`, the wiki functions and the scene functions: SharpMUSH subsystems with no PennMUSH counterpart.
 
-There is no `websocket_html()`: HTML for a client is markup in the text, from `wshtml()` or `tagwrap()`, and JSON goes by `wsjson()` or `oob()`. `objmem()` always answers 0.
+There is no `websocket_html()`: HTML for a client is markup in the text, from `wshtml()` or `tagwrap()`, and JSON goes by `wsjson()` or `oob()`.
 
 ## Functions from TinyMUX and RhostMUSH
 

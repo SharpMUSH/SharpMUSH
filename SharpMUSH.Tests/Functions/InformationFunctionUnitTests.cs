@@ -217,15 +217,6 @@ public class InformationFunctionUnitTests
 	}
 
 	[Test]
-	[Arguments("playermem()", "0")]
-	[Arguments("playermem(%#)", "0")]
-	public async Task Playermem(string str, string expected)
-	{
-		var result = await Parser.EvaluateAsync(MarkupText.Plain(str));
-		await Assert.That(result.ToPlainText()).IsNotNull();
-	}
-
-	[Test]
 	public async Task Numversion()
 	{
 		// PennMUSH's layout: 1.8.8p0 is 1008008000.

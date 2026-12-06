@@ -848,8 +848,18 @@ public partial class Functions
 	}
 
 	[SharpFunction(Name = "objmem", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = ["object"])]
-	public ValueTask<CallState> ObjectMemory(IMUSHCodeParser parser, SharpFunctionAttribute _2)
-		=> ValueTask.FromResult<CallState>("0");
+	public async ValueTask<CallState> ObjectMemory(IMUSHCodeParser parser, SharpFunctionAttribute _2)
+	{
+		// fun_objmem (src/wiz.c:2206): an object the executor can examine, else the refusal.
+		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
+		var arg0 = parser.CurrentState.ArgumentList[0].Message.ToPlainText();
+
+		return await LocateService.LocateAndNotifyIfInvalidWithCallStateFunction(
+			parser, executor, executor, arg0, LocateFlags.All,
+			async found => await PermissionService.CanExamine(executor, found)
+				? new CallState(await Common.ObjectMemory.BytesHeldAsync(Mediator, found.Object(), ExecutionBudget.CurrentToken))
+				: PermissionRefusal.Examine(found).ReturnText);
+	}
 
 	/// <remarks>
 	/// <c>fun_owner</c> (<c>src/fundb.c:1712-1755</c>): with a new owner it is <c>@chown</c>, or

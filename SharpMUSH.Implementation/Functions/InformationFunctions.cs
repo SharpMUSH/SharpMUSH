@@ -778,9 +778,26 @@ public partial class Functions
 						 || await Library.Services.LocateService.Nearby(executor, obj));
 	}
 
-	[SharpFunction(Name = "playermem", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = [])]
-	public ValueTask<CallState> PlayerMem(IMUSHCodeParser parser, SharpFunctionAttribute _2)
-		=> ValueTask.FromResult<CallState>(0);
+	/// <summary>
+	/// PennMUSH's fun_playermem (src/wiz.c:2229): the memory of every object a player owns, the player
+	/// included, for a player the executor can examine. It matches players only, as quota() does.
+	/// </summary>
+	[SharpFunction(Name = "playermem", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = ["player"])]
+	public async ValueTask<CallState> PlayerMem(IMUSHCodeParser parser, SharpFunctionAttribute _2)
+	{
+		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
+		var name = parser.CurrentState.ArgumentList[0].Message.ToPlainText();
+
+		// lookup_player finds no one without saying so (wiz.c:2236-2243): the answer alone tells.
+		return await LocateService.Locate(parser, executor, executor, name, QuotaMatchFlags) is AnySharpObject and SharpPlayer player
+			? await PlayerMemoryOfAsync(executor, player)
+			: new CallState(ErrorMessages.Returns.NoMatch);
+	}
+
+	private async ValueTask<CallState> PlayerMemoryOfAsync(AnySharpObject executor, SharpPlayer player)
+		=> await PermissionService.CanExamine(executor, player)
+			? new CallState(await Common.ObjectMemory.BytesOwnedAsync(Mediator, player.Object.DBRef, ExecutionBudget.CurrentToken))
+			: PermissionRefusal.Examine(player).ReturnText;
 
 	/// <summary>
 	/// PennMUSH's fun_quota (src/wiz.c:1864-1896). It matches a player only, so a thing cannot stand in
