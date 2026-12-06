@@ -74,4 +74,20 @@ public class EntrancesCommandTests
 		await Assert.That(heard).Contains("Nothing found.");
 		await Assert.That(heard.Any(line => line.Contains("Entrances to"))).IsFalse();
 	}
+
+	[Test]
+	public async ValueTask AnUnknownTargetSaysSoAndListsNothing()
+	{
+		var owner = await TestIsolationHelpers.CreateTestPlayerWithHandleAsync(WebAppFactoryArg.Services, Mediator,
+			ConnectionService, "EntMiss");
+		var place = await AsGod($"dig({TestIsolationHelpers.GenerateUniqueName("EntMissRoom")})");
+		await Parser.CommandParse(1, ConnectionService, MarkupText.Plain($"@tel #{owner.DbRef.Number}={place}"));
+		var missing = TestIsolationHelpers.GenerateUniqueName("EntNoSuch");
+
+		var heard = await RunAsync(owner, $"@entrances {missing}");
+
+		await Assert.That(heard).Contains("I can't see that here.");
+		await Assert.That(heard).DoesNotContain("Nothing found.");
+		await Assert.That(heard.Any(line => line.Contains("Entrances to"))).IsFalse();
+	}
 }

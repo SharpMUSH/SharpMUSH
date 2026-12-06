@@ -1,3 +1,4 @@
+using SharpMUSH.Configuration;
 using SharpMUSH.Implementation.Common;
 using SharpMUSH.Library;
 using SharpMUSH.Library.Authorization;
@@ -9,6 +10,7 @@ using SharpMUSH.Library.Extensions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Queries.Database;
+using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Library.Markup;
 using SharpMUSH.Library.Utilities;
@@ -945,22 +947,36 @@ public partial class Commands
 			})
 			.ToList();
 
+		// The room each exit is in; an exit freed since it was found has none, and is no longer an entrance.
+		Dictionary<int, AnySharpContainer> exitSources = [];
+		foreach (var exit in entrances.Where(e => e.IsExit))
+		{
+			if (await Mediator.Send(new GetLocationQuery(exit.Object().DBRef)) is AnySharpContainer source)
+			{
+				exitSources[exit.Object().Key] = source;
+			}
+		}
+
+		entrances.RemoveAll(e => e.IsExit && !exitSources.ContainsKey(e.Object().Key));
+
 		if (entrances.Count == 0)
 		{
 			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.SearchNothingFound), executor);
 			return new CallState(string.Empty);
 		}
 
-		var flagView = await FlagView.ForAsync(executor, ConnectionService);
-		ValueTask<MString> Header(AnySharpObject obj) => MessageFormatting.FormatObjectWithDbrefMString(obj.Object(), flagView);
+		// PennMUSH's object_header: the name, with the dbref and flags only where the viewer may see them.
+		var names = new NameFormatter(AttributeService, Configuration);
+		async ValueTask<MString> Header(AnySharpObject obj)
+			=> await MessageFormatting.UnparseObjectMStringAsync(PermissionService, executor, obj, ConnectionService,
+				await names.UnparseNameAsync(obj, MonikerPlace.Unparse));
 
 		List<ImmutableArray<Block>> rows = [];
 		foreach (var entrance in entrances)
 		{
 			var (kind, role, from) = entrance switch
 			{
-				SharpExit exit => ("exit", ThemeRole.Primary,
-					await Header((await exit.Location.WithCancellation(CancellationToken.None)).WithExitOption())),
+				SharpExit exit => ("exit", ThemeRole.Primary, await Header(exitSources[exit.Object.Key].WithExitOption())),
 				SharpRoom => ("drop-to", ThemeRole.Tertiary, MarkupText.Empty),
 				_ => ("home", ThemeRole.Secondary, MarkupText.Empty)
 			};
