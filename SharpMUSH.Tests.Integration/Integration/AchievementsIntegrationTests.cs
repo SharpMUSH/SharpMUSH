@@ -167,7 +167,7 @@ public class AchievementsIntegrationTests
 			var adaRef = $"#{ada.DbRef.Number}";
 			await Assert.That(await Eval($"get({adaRef}/ACHIEVEMENT`{number}`BY)")).IsEqualTo(await Eval($"objid(#{wren.DbRef.Number})"));
 			await Assert.That(await Eval($"words(lattr({store}/AWARD**))")).IsEqualTo("0");
-			await Assert.That(await As(ada, $"&ACHIEVEMENT`{number}`CITATION me=I wrote this")).Contains("NO PERMISSION");
+			await Assert.That(await As(ada, $"&ACHIEVEMENT`{number}`CITATION me=I wrote this")).Contains($"Permission denied. You cannot change the ACHIEVEMENT`{number}`CITATION attribute");
 			await Assert.That(await Eval($"get({adaRef}/ACHIEVEMENT`{number}`CITATION)")).IsEqualTo("For the gate, a broom; and 3 ladders");
 
 			// Renaming the plaque and the player changes nothing else.

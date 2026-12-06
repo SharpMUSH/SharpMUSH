@@ -1,0 +1,48 @@
+# Refusals to a player who does not control the object, or names an attribute flag only staff may
+# set, or writes a locked attribute. PennMUSH answers "Permission denied." (do_set_atr,
+# src/attrib.c:2420; set_flag, src/flags.c:1830), "You can't set that flag." style lines, or nothing
+# beyond the lookup's "No match." for @tel (do_teleport, src/wiz.c:560). SharpMUSH says why, once
+# (compatibility-parser.md, "A refusal says why").
+
+::case wording.setup  Wren owns a thing with a locked attribute; Pell owns nothing of it
+::login wiz Wiz wizpass
+::as wiz
+@pcreate Wren=wrenpass
+@pcreate Pell=pellpass
+::login wren Wren wrenpass
+::as wren
+@create WThing
+&WA WThing=alpha
+@atrlock WThing/WA=on
+@set WThing=!no_command
+drop WThing
+
+::case wording.desc  @desc on an object Pell does not control
+::login pell Pell pellpass
+::as pell
+@desc WThing=Mine now.
+
+::case wording.flag  @set and @name on an object Pell does not control
+@set WThing=DARK
+@name WThing=Stolen
+
+::case wording.attrflag  attribute flags only staff may set, from Wren on her own thing
+::as wren
+@set WThing/WA=mortal_dark
+@set WThing/WA=wizard
+@set WThing/WA=nosuchattrflag
+
+::case wording.locked  writing an attribute another player has locked
+::as wiz
+@tel me=[loc(*Wren)]
+@atrchown WThing/WA=Pell
+::as wren
+&WA WThing=beta
+
+::case wording.tel  @tel to a room Pell cannot find
+::as pell
+@tel NoSuchRoomAnywhere
+
+::case wording.tidy  Wren takes her thing back
+::as wren
+get WThing

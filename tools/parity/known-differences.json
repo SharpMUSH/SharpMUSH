@@ -694,6 +694,90 @@
       "command": "@message me=dflt,CBox/FN",
       "sharp": "Permission denied. You cannot read the FN attribute on CBox.",
       "penn": "dflt"
+    },
+    {
+      "id": "KD-0063",
+      "scenario": "68-permission-wording",
+      "case": "wording.desc",
+      "step": 1,
+      "reason": "SharpMUSH says why after \"Permission denied.\"; `sharp` and `penn` pin the line so the reason is the only difference accepted.",
+      "tracking": "#3050",
+      "profile": "A refusal says why",
+      "command": "@desc WThing=Mine now.",
+      "sharp": "Permission denied. You do not control WThing.",
+      "penn": "Permission denied."
+    },
+    {
+      "id": "KD-0064",
+      "scenario": "68-permission-wording",
+      "case": "wording.flag",
+      "step": 0,
+      "reason": "SharpMUSH says why after \"Permission denied.\"; `sharp` and `penn` pin the line so the reason is the only difference accepted.",
+      "tracking": "#3050",
+      "profile": "A refusal says why",
+      "command": "@set WThing=DARK",
+      "sharp": "Permission denied. You do not control WThing.",
+      "penn": "Permission denied."
+    },
+    {
+      "id": "KD-0065",
+      "scenario": "68-permission-wording",
+      "case": "wording.flag",
+      "step": 1,
+      "reason": "SharpMUSH says why after \"Permission denied.\"; `sharp` and `penn` pin the line so the reason is the only difference accepted.",
+      "tracking": "#3050",
+      "profile": "A refusal says why",
+      "command": "@name WThing=Stolen",
+      "sharp": "Permission denied. You do not control WThing.",
+      "penn": "Permission denied."
+    },
+    {
+      "id": "KD-0066",
+      "scenario": "68-permission-wording",
+      "case": "wording.attrflag",
+      "step": 0,
+      "reason": "PennMUSH treats a flag the player may not set as one it does not know; SharpMUSH names who may set it. An unknown flag still says \"Unrecognized attribute flag.\" on both.",
+      "tracking": "#3050",
+      "profile": "A refusal says why",
+      "command": "@set WThing/WA=mortal_dark",
+      "sharp": "Permission denied. The mortal_dark flag is restricted to: wizard, royalty.",
+      "penn": "Unrecognized attribute flag."
+    },
+    {
+      "id": "KD-0067",
+      "scenario": "68-permission-wording",
+      "case": "wording.attrflag",
+      "step": 1,
+      "reason": "PennMUSH treats a flag the player may not set as one it does not know; SharpMUSH names who may set it. An unknown flag still says \"Unrecognized attribute flag.\" on both.",
+      "tracking": "#3050",
+      "profile": "A refusal says why",
+      "command": "@set WThing/WA=wizard",
+      "sharp": "Permission denied. The wizard flag is restricted to: wizard, royalty, see_all.",
+      "penn": "Unrecognized attribute flag."
+    },
+    {
+      "id": "KD-0068",
+      "scenario": "68-permission-wording",
+      "case": "wording.locked",
+      "step": 2,
+      "reason": "SharpMUSH's refusal starts \"Permission denied.\" and names the attribute and object, as its other refusals do.",
+      "tracking": "#3050",
+      "profile": "A refusal says why",
+      "command": "&WA WThing=beta",
+      "sharp": "Permission denied. You cannot change the WA attribute on WThing.",
+      "penn": "That attribute cannot be changed by you."
+    },
+    {
+      "id": "KD-0069",
+      "scenario": "68-permission-wording",
+      "case": "wording.tel",
+      "step": 0,
+      "reason": "A failed object lookup says \"I can't see that here.\" in SharpMUSH, from commands and functions alike.",
+      "tracking": "#3050",
+      "profile": "A refusal says why",
+      "command": "@tel NoSuchRoomAnywhere",
+      "sharp": "I can't see that here.",
+      "penn": "No match."
     }
   ]
 }

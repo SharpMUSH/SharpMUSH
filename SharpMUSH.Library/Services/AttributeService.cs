@@ -1149,18 +1149,21 @@ public class AttributeService(
 	public async ValueTask<Result<AttributeFlagPatternOutcome>> SetAttributeFlagsByPatternAsync(AnySharpObject executor,
 		AnySharpObject obj, string attributePattern, IReadOnlyList<string> flagTokens)
 	{
-		if (await _flagWriter.ParseAsync(executor, flagTokens) is not FlagChange[] changes)
+		return await _flagWriter.ParseAsync(executor, flagTokens) switch
 		{
-			return new Error<string>(ErrorMessages.Returns.UnrecognizedAttributeFlag);
-		}
+			FlagChange[] changes => await SetAttributeFlagsByPatternAsync(executor, obj, attributePattern, changes),
+			Error<string> refused => refused
+		};
+	}
 
-		return await GetAttributePatternAsync(executor, obj, attributePattern, false,
+	private async ValueTask<Result<AttributeFlagPatternOutcome>> SetAttributeFlagsByPatternAsync(AnySharpObject executor,
+		AnySharpObject obj, string attributePattern, FlagChange[] changes)
+		=> await GetAttributePatternAsync(executor, obj, attributePattern, false,
 			IAttributeService.AttributePatternMode.Wildcard) switch
 		{
 			SharpAttribute[] matches => await SetAttributeFlagsOnMatchesAsync(executor, obj, matches, changes),
 			Error<string> error => error
 		};
-	}
 
 	private async ValueTask<Result<AttributeFlagPatternOutcome>> SetAttributeFlagsOnMatchesAsync(AnySharpObject executor,
 		AnySharpObject obj, SharpAttribute[] matches, FlagChange[] changes)

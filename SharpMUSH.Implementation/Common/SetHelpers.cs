@@ -100,7 +100,8 @@ public static class SetHelpers
 			{
 				AttributeFlagPatternOutcome { Changed: > 0 } => new CallState(string.Empty),
 				AttributeFlagPatternOutcome outcome => await ReportNothingChanged(outcome),
-				Error<string> error => await ReportAttributeRefused(error)
+				Error<string> error => await AttributeWriteRefusals.NotifyAsync(notifyService, permissionService, executor, found,
+					attributePattern, error.Value)
 			};
 		}
 
@@ -132,7 +133,8 @@ public static class SetHelpers
 			return result switch
 			{
 				WrittenAttribute written => await ReportAttributeSet(found, attribute.ToPlainText(), written, areQuiet),
-				Error<string> error => await ReportAttributeRefused(error)
+				Error<string> error => await AttributeWriteRefusals.NotifyAsync(notifyService, permissionService, executor, found,
+					attribute.ToPlainText(), error.Value)
 			};
 		}
 
