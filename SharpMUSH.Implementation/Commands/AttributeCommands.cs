@@ -350,7 +350,11 @@ public partial class Commands
 				: await executor.Object().Owner.WithCancellation(CancellationToken.None);
 		}
 
-		if (await LocateService.LocatePlayer(parser, executor, executor, newOwnerText) is AnySharpObject and SharpPlayer player)
+		// lookup_player takes a whole name or alias, never a prefix of a connected player's.
+		if (await LocateService.Locate(parser, executor, executor, newOwnerText,
+				LocateFlags.PlayersPreference | LocateFlags.OnlyMatchTypePreference | LocateFlags.EnglishStyleMatching
+				| LocateFlags.MatchOptionalWildCardForPlayerName | LocateFlags.AbsoluteMatch
+				| LocateFlags.NoPartialMatches) is AnySharpObject and SharpPlayer player)
 		{
 			return player;
 		}

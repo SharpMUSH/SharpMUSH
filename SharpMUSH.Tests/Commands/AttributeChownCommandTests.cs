@@ -82,4 +82,16 @@ public class AttributeChownCommandTests
 
 		await Assert.That(await AsGod($"owner({item}/ATRCHOWNNOBODY)")).IsEqualTo("#1");
 	}
+
+	[Test]
+	public async ValueTask AtrchownTakesNoPrefixOfAConnectedPlayer()
+	{
+		var receiver = await ElsewherePlayer("AtrChownPrefix");
+		var item = await ThingWithAttribute("AtrChownPrefixItem", "ATRCHOWNPREFIX");
+
+		await Parser.CommandParse(1, ConnectionService,
+			MarkupText.Plain($"@atrchown {item}/ATRCHOWNPREFIX={receiver.Name[..^2]}"));
+
+		await Assert.That(await AsGod($"owner({item}/ATRCHOWNPREFIX)")).IsEqualTo("#1");
+	}
 }
