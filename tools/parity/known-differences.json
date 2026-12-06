@@ -1301,7 +1301,7 @@
       "case": "reach.memory",
       "step": 1,
       "reason": "SharpMUSH counts the bytes of the text an object holds; PennMUSH adds the sizes of its C structures.",
-      "tracking": "TBD",
+      "tracking": "#3059",
       "profile": "`objmem()` counts the bytes an object holds",
       "command": "think objmem(RBox)",
       "sharp": "4",
