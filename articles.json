@@ -1658,6 +1658,12 @@
         "aliases": []
       },
       {
+        "id": "entrances-listings-are-drawn-as-titled-tables",
+        "lookup": "compatibility commands entrances listings are drawn as titled tables",
+        "heading": "\u0060@entrances\u0060 listings are drawn as titled tables",
+        "aliases": []
+      },
+      {
         "id": "command-restrictions-reapplies-without-a-restart",
         "lookup": "compatibility commands command restrictions reapplies without a restart",
         "heading": "\u0060command_restrictions\u0060 reapplies without a restart",
