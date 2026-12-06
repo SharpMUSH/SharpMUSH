@@ -1270,6 +1270,30 @@
       "command": "think con(here)",
       "sharp": "#NEW4:<CTIME>",
       "penn": "#NEW4"
+    },
+    {
+      "id": "KD-0111",
+      "scenario": "69-mortal-reach",
+      "case": "reach.entrances",
+      "step": 6,
+      "reason": "SharpMUSH draws the entrances as a titled table with their kinds and totals.",
+      "tracking": "#3057",
+      "profile": "`@entrances` listings are drawn as titled tables",
+      "command": "@entrances [lsearch(me,name,RHall)]",
+      "sharp": "+========================< Entrances to RHall(#NEW5Rn) >=======================+\n| Entrance      Kind     From                                                |\n| -------------------------------------------------------------------------- |\n| RThing(#NEW3T)  home                                                         |\n| RSide(#NEW6Rn)  drop-to                                                      |\n| RDoor(#NEW7E)   exit     RSide(#NEW6Rn)                                        |\n+============================================================================+\n| Rooms 1 * Exits 1 * Things 1 * Players 0                                   |\n+============================================================================+",
+      "penn": "RThing(#NEW3T) [home]\nRSide(#NEW6Rn) [dropto]\nRDoor(#NEW7E) [from: RSide(#NEW6Rn)]\n----------  Entrances Done  ----------\nTotals: Rooms...1  Exits...1  Things...1  Players...0"
+    },
+    {
+      "id": "KD-0112",
+      "scenario": "69-mortal-reach",
+      "case": "reach.entrances",
+      "step": 7,
+      "reason": "SharpMUSH draws the entrances as a titled table with their kinds and totals.",
+      "tracking": "#3057",
+      "profile": "`@entrances` listings are drawn as titled tables",
+      "command": "@entrances/rooms [lsearch(me,name,RHall)]",
+      "sharp": "+========================< Entrances to RHall(#NEW5Rn) >=======================+\n| Entrance      Kind     From                                                |\n| -------------------------------------------------------------------------- |\n| RSide(#NEW6Rn)  drop-to                                                      |\n+============================================================================+\n| Rooms 1 * Exits 0 * Things 0 * Players 0                                   |\n+============================================================================+",
+      "penn": "RSide(#NEW6Rn) [dropto]\n----------  Entrances Done  ----------\nTotals: Rooms...1  Exits...0  Things...0  Players...0"
     }
   ]
 }
