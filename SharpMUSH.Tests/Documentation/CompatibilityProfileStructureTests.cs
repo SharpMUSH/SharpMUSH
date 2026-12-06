@@ -73,7 +73,6 @@ public class CompatibilityProfileStructureTests
 		["Spaces: `space_compress`"] = "a TinyMUX and RhostMUSH setting; on, the default, spaces are compressed as on PennMUSH",
 		["`ansi()` and `lit()`"] = "only the declared maximum differs; behaviour matches",
 		["Time precision"] = "the consequence of the choice *A trailing `<precision>` on the time functions*",
-		["Objids and stamped dbrefs"] = "describes the objid representation the time precision choice leads to",
 		["PennMUSH objids"] = "how PennMUSH objids are read here, a consequence of the time precision choice",
 		["Number precision"] = "describes `float_precision`, which matches PennMUSH",
 		["SharpMUSH-only functions"] = "additions: PennMUSH softcode cannot call a name it never had",

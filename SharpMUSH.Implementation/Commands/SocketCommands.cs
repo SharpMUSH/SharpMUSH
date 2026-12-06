@@ -190,16 +190,8 @@ public partial class Commands
 				? player.Object().Name.StartsWith(pattern, StringComparison.OrdinalIgnoreCase)
 				: await MatchesPattern(player, pattern));
 
-	/// <summary>
-	/// Every connection, in PennMUSH's <c>descriptor_list</c> order: a new descriptor goes on the front of the list,
-	/// so <c>WHO</c>, <c>DOING</c> and <c>SESSION</c> show the newest connection first. Two opened in the same
-	/// millisecond go by handle, the later one first.
-	/// </summary>
 	private IAsyncEnumerable<IConnectionService.ConnectionData> ConnectionsNewestFirst()
-		=> ConnectionService.GetAll()
-			.OrderByDescending(connection => long.TryParse(connection.Metadata.GetValueOrDefault("ConnectionStartTime"),
-				CultureInfo.InvariantCulture, out var opened) ? opened : long.MinValue)
-			.ThenByDescending(connection => connection.Handle);
+		=> ConnectionService.GetAllNewestFirst();
 
 	/// <summary>
 	/// PennMUSH's <c>do_who_session</c> columns (<c>src/bsd.c</c>): the wizard WHO with the host replaced by

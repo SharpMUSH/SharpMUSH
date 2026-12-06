@@ -34,6 +34,11 @@ Two version numbers matter:
 
 ### Fixed
 
+- `visible(<object>, <victim>)` asks whether `<object>` can examine `<victim>`, as PennMUSH's does; it answered whether `<victim>` was hidden from it.
+- `entrances()` and `@entrances` list the things and players whose home is the place as well as the exits that lead there, and someone who neither oversees the place nor holds See_All or Search sees only the entrances they can examine.
+- `conn()` answers whole seconds. `lwho()`, `lwhoid()`, `lports()`, `xwho()` and the rest of the WHO functions list the newest connection first, as `WHO` does.
+- `rnum()` searches the caller's own location and the enactor without needing to examine them, and `lsearch()` and `lsearchr()` say "Nothing found." when they find nothing.
+- `@cpattr` and `@mvattr` from an attribute you may not read say `Permission denied. You cannot read the <attribute> attribute on <object>.` instead of saying it is not there.
 - `@chown object/attribute=player` changes that attribute's owner, as `@atrchown` does, and `@atrchown` finds the new owner by player name wherever they are.
 - Refusals say why in four more places: `@desc` and the other attribute commands on an object you do not control say `Permission denied. You do not control <object>.`, as `@set <object>=<flag>` and `@name` now do; setting an attribute flag only staff may set names who may set it; writing an attribute you may not change on an object you control (one locked by another player, say) says `Permission denied. You cannot change the <attribute> attribute on <object>.`; and `@tel` to a place it cannot find says so once instead of twice (#3050).
 - `default()`, `edefault()`, `udefault()`, `message()`, `@message` and `mapsql()` no longer read or run an attribute the caller may not read. They return `#-1 NO PERMISSION TO GET ATTRIBUTE` instead (`@message` says `Permission denied. You cannot read the <attribute> attribute on <object>.` and sends nothing); PennMUSH gives the default there. Before, a player could read or run any attribute on another player's object through them.

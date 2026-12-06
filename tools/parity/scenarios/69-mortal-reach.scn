@@ -1,0 +1,127 @@
+# What a mortal can do to, and learn about, an object another mortal owns: building commands,
+# locks, links, parents, zones, triggers, forces and the functions that read an object.
+
+::case reach.setup  Rook owns a thing and a room; Fenn owns a thing of his own
+::login wiz Wiz wizpass
+::as wiz
+@pcreate Rook=rookpass
+@pcreate Fenn=fennpass
+::login rook Rook rookpass
+::as rook
+@create RThing
+&RA RThing=secret
+&RCMD RThing=$rpoke:think poked
+@set RThing=!no_command
+@lock RThing=me
+drop RThing
+::login fenn Fenn fennpass
+::as fenn
+@create PThing
+drop PThing
+
+::case reach.build  building commands on Rook's thing
+::as fenn
+@lock RThing=me
+@unlock RThing
+@link RThing=here
+@parent RThing=PThing
+@parent PThing=RThing
+@chzone RThing=PThing
+@wipe RThing
+@cpattr RThing/RA=PThing/RA
+@mvattr RThing/RA=PThing/RB
+&RA RThing=mine
+@set RThing/RA=no_command
+@lock/use RThing=me
+@trigger RThing/RA
+@force RThing=think forced
+@destroy RThing
+@name RThing=Taken
+@set RThing=VISUAL
+
+::case reach.read  functions reading Rook's thing
+::as fenn
+think get(RThing/RA)
+think xget(RThing,RA)
+think v(RThing/RA)
+think lattr(RThing)
+think nattr(RThing)
+think hasattr(RThing,RA)
+think hasattrval(RThing,RA)
+think lock(RThing)
+think lock(RThing/use)
+think elock(RThing,me)
+think flags(RThing)
+think flags(RThing/RA)
+think controls(me,RThing)
+think controls(RThing,me)
+think visible(me,RThing)
+think visible(me,RThing/RA)
+think parent(RThing)
+think zone(RThing)
+think home(RThing)
+think owner(RThing/RA)
+think num(RThing)
+think name(RThing)
+think fullname(RThing)
+think money(RThing)
+think lparent(RThing)
+think children(RThing)
+think lsearch(Rook)
+think nsearch(Rook)
+think quota(Rook)
+think hidden(Rook)
+think lwho()
+think isint(conn(Rook))
+think isint(idle(Rook))
+think doing(Rook)
+think lstats(Rook)
+think pmatch(Rook)
+think locate(me,RThing,*)
+think entrances(here,t)
+think u(RThing/RCMD)
+think ufun(RThing/RA)
+think attrib_set(RThing/RA,mine)
+think set(RThing,VISUAL)
+think wipe(RThing)
+think lockfilter(RThing,%#)
+think grep(RThing,*,secret)
+think regrep(RThing,*,secret)
+think lattrp(RThing)
+think xattr(RThing,1,5)
+think examine(RThing)
+think owner(RThing)
+think creator(RThing)
+think ctime(RThing)
+think mtime(RThing)
+think lflags(RThing)
+
+::case reach.look  looking at Rook's thing
+::as fenn
+examine RThing
+examine RThing/RA
+brief RThing
+@decompile RThing
+rpoke
+
+::case reach.refs  functions that answer an object answer its dbref
+::as fenn
+think room(me)
+think rloc(me,1)
+think where(me)
+think next(PThing)
+think pmatch(Fenn)
+think visible(me,PThing)
+think entrances(here,t)
+think lsearch(me)
+think loc(me)
+think home(me)
+think owner(PThing)
+think con(here)
+think words(lthings(here))
+think locate(me,PThing,*)
+think words(lexits(here))
+think parent(PThing)
+think lparent(PThing)
+think search(me)
+think words(lvthings(here))
