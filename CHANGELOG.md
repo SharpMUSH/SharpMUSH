@@ -34,6 +34,7 @@ Two version numbers matter:
 
 ### Fixed
 
+- `entrances()` and `@entrances` list the rooms whose drop-to is the place, as PennMUSH's do. `@entrances` draws the entrances as a titled table in the game's look: each one's kind (exit, home or drop-to) in its theme colour, the room an exit is in, and the totals by type. It says "Nothing found." when there are none.
 - `visible(<object>, <victim>)` asks whether `<object>` can examine `<victim>`, as PennMUSH's does; it answered whether `<victim>` was hidden from it.
 - `entrances()` and `@entrances` list the things and players whose home is the place as well as the exits that lead there, and someone who neither oversees the place nor holds See_All or Search sees only the entrances they can examine.
 - `conn()` answers whole seconds. `lwho()`, `lwhoid()`, `lports()`, `xwho()` and the rest of the WHO functions list the newest connection first, as `WHO` does.

@@ -158,7 +158,7 @@ internal static class DatabaseRegistration
 
 	private static void RegisterDatabaseProvider<TProvider>(IServiceCollection services)
 		where TProvider : class, ISharpDatabase, IWikiStore, IOAuthStore, IPackageRegistryService,
-		IApplicationRegistryService, ILayoutRegistryService, IRoleRegistryService, IZoneListStore, IMailThreadStore
+		IApplicationRegistryService, ILayoutRegistryService, IRoleRegistryService, IZoneListStore, IMailThreadStore, IDropToStore
 	{
 		Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<AccountCredentialGate>(services);
 		services.AddSingleton<ISharpDatabase>(sp => sp.GetRequiredService<TProvider>());
@@ -167,6 +167,7 @@ internal static class DatabaseRegistration
 		services.AddSingleton<IFlagAndPowerStore>(sp => sp.GetRequiredService<TProvider>());
 		services.AddSingleton<INavigationStore>(sp => sp.GetRequiredService<TProvider>());
 		services.AddSingleton<IZoneListStore>(sp => sp.GetRequiredService<TProvider>());
+		services.AddSingleton<IDropToStore>(sp => sp.GetRequiredService<TProvider>());
 		services.AddSingleton<IAttributeStore>(sp => sp.GetRequiredService<TProvider>());
 		services.AddSingleton<IMailStore>(sp => sp.GetRequiredService<TProvider>());
 		services.AddSingleton<IMailThreadStore>(sp => sp.GetRequiredService<TProvider>());

@@ -13,6 +13,7 @@ using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Library.Markup;
 using SharpMUSH.Library.Utilities;
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using SharpMUSH.Library.Softcode;
 using CB = SharpMUSH.Library.Definitions.CommandBehavior;
@@ -903,12 +904,12 @@ public partial class Commands
 		var targetName = args.TryGetValue("0", out var arg0) ? arg0.Message.ToPlainText() : null;
 		if (string.IsNullOrEmpty(targetName))
 		{
-			return await ReportEntrancesAsync(executor, (await executor.Where()).WithExitOption(), args, switches);
+			return await ReportEntrancesAsync(parser, executor, (await executor.Where()).WithExitOption(), args, switches);
 		}
 
 		return await LocateService.LocateAndNotifyIfInvalid(parser, executor, executor, targetName, LocateFlags.All) switch
 		{
-			AnySharpObject located => await ReportEntrancesAsync(executor, located, args, switches),
+			AnySharpObject located => await ReportEntrancesAsync(parser, executor, located, args, switches),
 			_ => new CallState(ErrorMessages.Returns.NotFound)
 		};
 	}
@@ -919,27 +920,16 @@ public partial class Commands
 	private static int? EntrancesBound(IReadOnlyDictionary<string, CallState> args, string key)
 		=> args.TryGetValue(key, out var arg) && int.TryParse(arg.Message.ToPlainText(), out var bound) ? bound : null;
 
-	private async ValueTask<CallState> ReportEntrancesAsync(AnySharpObject executor, AnySharpObject targetObject,
-		IReadOnlyDictionary<string, CallState> args, IEnumerable<string> switches)
+	/// <summary>
+	/// PennMUSH's <c>do_entrances</c> (src/wiz.c:1647), drawn as a titled table in the game's look: each entrance with
+	/// how it leads here (an exit and the room it is in, a home, a drop-to), then the totals by type; or "Nothing found.".
+	/// </summary>
+	private async ValueTask<CallState> ReportEntrancesAsync(IMUSHCodeParser parser, AnySharpObject executor,
+		AnySharpObject targetObject, IReadOnlyDictionary<string, CallState> args, IEnumerable<string> switches)
 	{
 		var beginDbref = EntrancesBound(args, "1");
 		var endDbref = EntrancesBound(args, "2");
-		var hasRange = beginDbref.HasValue || endDbref.HasValue;
-
-		var targetObj = targetObject.Object();
-		await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.EntrancesToFormat), executor, targetObj.Name);
-
 		var filterTypes = EntranceTypeSwitches.Where(type => switches.Contains(type.Switch)).Select(type => type.Label).ToList();
-
-		if (filterTypes.Count > 0)
-		{
-			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.EntrancesFilteringForFormat), executor, string.Join(", ", filterTypes));
-		}
-
-		if (hasRange)
-		{
-			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.EntrancesRangeFormat), executor, beginDbref ?? 0, endDbref?.ToString() ?? "end");
-		}
 
 		var entrances = (await EntranceHelpers.VisibleEntrancesAsync(Mediator, PermissionService, executor, targetObject))
 			.Where(e => filterTypes.Count == 0
@@ -957,18 +947,46 @@ public partial class Commands
 
 		if (entrances.Count == 0)
 		{
-			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.EntrancesZeroFound), executor);
-		}
-		else
-		{
-			foreach (var entrance in entrances)
-			{
-				await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.EntrancesObjectEntryFormat), executor, entrance.Object().Key, entrance.Object().Name);
-			}
-			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.EntrancesCountFormat), executor, entrances.Count);
+			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.SearchNothingFound), executor);
+			return new CallState(string.Empty);
 		}
 
-		// The list entrances() gives; the count is only shown.
+		var flagView = await FlagView.ForAsync(executor, ConnectionService);
+		ValueTask<MString> Header(AnySharpObject obj) => MessageFormatting.FormatObjectWithDbrefMString(obj.Object(), flagView);
+
+		List<ImmutableArray<Block>> rows = [];
+		foreach (var entrance in entrances)
+		{
+			var (kind, role, from) = entrance switch
+			{
+				SharpExit exit => ("exit", ThemeRole.Primary,
+					await Header((await exit.Location.WithCancellation(CancellationToken.None)).WithExitOption())),
+				SharpRoom => ("drop-to", ThemeRole.Tertiary, MarkupText.Empty),
+				_ => ("home", ThemeRole.Secondary, MarkupText.Empty)
+			};
+			rows.Add([
+				new TextBlock(await Header(entrance)),
+				new TextBlock(ToneMarkup.Build(role, MarkupText.Plain(kind), ToneMarkup.Standard(role))),
+				new TextBlock(from)
+			]);
+		}
+
+		var table = ServerLayout.Listing(
+			[
+				new TableColumn(MarkupText.Plain("Entrance")) { Min = 10 },
+				new TableColumn(MarkupText.Plain("Kind")) { Wrap = false },
+				new TableColumn(MarkupText.Plain("From")) { Priority = 2 }
+			],
+			rows);
+		var totals = string.Format(CultureInfo.InvariantCulture, "Rooms {0} · Exits {1} · Things {2} · Players {3}",
+			entrances.Count(e => e.IsRoom), entrances.Count(e => e.IsExit), entrances.Count(e => e.IsThing), entrances.Count(e => e.IsPlayer));
+		var footer = new TextBlock(ToneMarkup.Build(ThemeRole.Muted, MarkupText.Plain(totals), ToneMarkup.Standard(ThemeRole.Muted)));
+		var title = MarkupText.Concat([MarkupText.Plain("Entrances to "), await Header(targetObject)]);
+
+		await NotifyService.Notify(executor,
+			ServerLayout.Build(ServerLayout.Panel(title, table, new Rule(), footer), 78, parser.HouseLook()));
+
+		// The list entrances() gives.
 		return new CallState(string.Join(" ", entrances.Select(entrance => entrance.Object().DBRef.ToString())));
 	}
 

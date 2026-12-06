@@ -665,15 +665,6 @@ public class GeneralCommandTests
 	}
 
 	[Test]
-	public async ValueTask Entrances_ShowsLinkedObjects()
-	{
-		var executor = WebAppFactoryArg.ExecutorDBRef;
-		await Parser.CommandParse(1, ConnectionService, MarkupText.Plain("@entrances"));
-
-		await Assert.That(TestHelpers.ReceivedNotifyLocalizedWithKey(NotifyService, nameof(ErrorMessages.Notifications.EntrancesToFormat), executor, executor)).IsTrue();
-	}
-
-	[Test]
 	public async ValueTask Command_ShowsCommandInfo()
 	{
 		var executor = WebAppFactoryArg.ExecutorDBRef;

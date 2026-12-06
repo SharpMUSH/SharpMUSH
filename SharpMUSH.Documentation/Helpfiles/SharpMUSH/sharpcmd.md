@@ -1128,18 +1128,27 @@ Zone leaving is assumed to occur after room leaving, so these are triggered afte
 # @entrances
 `@entrances[/<switch>] [<object>][=<begin>[, <end>]]`
 
-This command will show you all objects linked to `<object>`. If you don't specify an `<object>`, your current location is used. You can limit the range of the dbrefs searched by specifying `<begin>` and `<end>`.
+`@entrances` lists what links to `<object>` (default: your location), by dbref: exits that lead there, things and players whose home it is, and rooms whose drop-to it is. `<begin>` and `<end>` limit the dbrefs searched. It outputs the dbrefs, as `entrances()` returns them, and says `Nothing found.` when there are none.
 
-`@entrances` outputs the dbrefs of the entrances found, as `entrances()` returns them.
+Switches, in any combination, limit the types: /exits, /things, /players (homes there) and /rooms (drop-tos there).
 
-You can use any combination of switches to limit the types of objects:
-- /exits show only exits linked to `<object>`
-- /things show only things which have their homes in `<object>`
-- /players show only players who have their homes in `<object>`
-- /rooms show only rooms which have a drop-to of `<object>`
+If you control `<object>`, or have the Search or See_All powers, you see every entrance; otherwise only those you can examine.
 
-If you control `<object>`, or have the Search or See_All powers, all objects linked to `<object>` are listed. Otherwise, only objects which you can examine will be shown.
-
+### Example
+```sharp unchecked
+> @entrances Hall
+```
+Output:
+```text
++=============< Entrances to Hall(#5R) >==============+
+| Entrance    Kind     From                          |
+| -------------------------------------------------- |
+| Lamp(#3T)   home                                   |
+| Door(#7E)   exit     Side(#6R)                     |
++====================================================+
+| Rooms 0 * Exits 1 * Things 1 * Players 0           |
++====================================================+
+```
 
 ::: seealso
 - [@link]

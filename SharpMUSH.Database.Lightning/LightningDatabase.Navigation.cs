@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using SharpMUSH.Database.Lightning.Store;
+using SharpMUSH.Library;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Plugins.Storage.Lightning;
@@ -15,7 +16,7 @@ namespace SharpMUSH.Database.Lightning;
 /// <see cref="IsReachableViaParentOrZoneAsync"/> lives in <c>LightningDatabase.Objects.cs</c> — it is part of
 /// <c>IObjectStore</c>, not this store, and sits alongside object deletion.
 /// </summary>
-public partial class LightningDatabase
+public partial class LightningDatabase : IDropToStore
 {
 	public ValueTask<Found<DBRef>> GetRelationRefAsync(ObjectRelationKind relation, DBRef subject,
 		CancellationToken cancellationToken = default)
@@ -98,6 +99,14 @@ public partial class LightningDatabase
 				? HydrateExit(found.Dbref, found.Record)
 				: null,
 			ct: ct);
+
+	public IAsyncEnumerable<SharpRoom> GetDropToSourcesAsync(DBRef destination, CancellationToken cancellationToken = default)
+		=> new FreshAsyncEnumerable<SharpRoom>(ct => Store.DupsMapAsync(Tables.Home.Reverse, Keys.Dbref(destination.Number),
+			(tx, value) => ReadObject(tx, Keys.ReadDbref(value)) is { } found && found.Record.Type == DatabaseConstants.TypeRoom
+				&& Hydrate(found.Dbref, found.Record) is SharpRoom room
+					? room
+					: null,
+			ct: ct));
 
 	public IAsyncEnumerable<AnySharpContent> GetHomedAtAsync(DBRef home, CancellationToken cancellationToken = default)
 		=> new FreshAsyncEnumerable<AnySharpContent>(ct => GetHomedAtCoreAsync(home.Number, ct));

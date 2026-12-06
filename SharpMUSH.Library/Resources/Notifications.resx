@@ -2598,25 +2598,6 @@
     <value>@stats/{0}: SharpMUSH has no chunk allocator. Attributes live in the database provider, which keeps no equivalent counters.</value>
   </data>
 
-  <!-- @entrances command -->
-  <data name="EntrancesToFormat" xml:space="preserve">
-    <value>Entrances to {0}:</value>
-  </data>
-  <data name="EntrancesFilteringForFormat" xml:space="preserve">
-    <value>  Filtering for: {0}</value>
-  </data>
-  <data name="EntrancesRangeFormat" xml:space="preserve">
-    <value>  Range: {0} to {1}</value>
-  </data>
-  <data name="EntrancesZeroFound" xml:space="preserve">
-    <value>0 entrances found.</value>
-  </data>
-  <data name="EntrancesObjectEntryFormat" xml:space="preserve">
-    <value>  #{0} ({1})</value>
-  </data>
-  <data name="EntrancesCountFormat" xml:space="preserve">
-    <value>{0} entrance(s) found.</value>
-  </data>
 
   <!-- @search command -->
   <data name="SearchUnknownOwner" xml:space="preserve">

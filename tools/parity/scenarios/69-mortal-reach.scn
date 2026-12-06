@@ -125,3 +125,15 @@ think parent(PThing)
 think lparent(PThing)
 think search(me)
 think words(lvthings(here))
+
+::case reach.entrances  @entrances lists exits, homes and drop-tos, then totals
+::as rook
+@dig RHall
+@dig RSide
+@link [lsearch(me,name,RSide)]=[lsearch(me,name,RHall)]
+@link RThing=[lsearch(me,name,RHall)]
+@tel me=[lsearch(me,name,RSide)]
+@open RDoor=[lsearch(me,name,RHall)]
+@entrances [lsearch(me,name,RHall)]
+@entrances/rooms [lsearch(me,name,RHall)]
+@entrances
