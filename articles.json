@@ -2215,6 +2215,12 @@
         "lookup": "compatibility output decompose named colour",
         "heading": "\u0060decompose()\u0060 writes a named colour as its code",
         "aliases": []
+      },
+      {
+        "id": "objmem-counts-the-bytes-an-object-holds",
+        "lookup": "compatibility output objmem counts the bytes an object holds",
+        "heading": "\u0060objmem()\u0060 counts the bytes an object holds",
+        "aliases": []
       }
     ],
     "file": "compatibility-output.md"

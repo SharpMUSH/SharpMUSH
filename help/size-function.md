@@ -13,13 +13,18 @@
 
 `size(<player>[, <type>])`
 
-size() is RhostMUSH's measure of the memory a player and what they own take up. SharpMUSH does not measure memory, so size() returns 0, as objmem() and playermem() do. It returns `#-1` when `<player>` matches nothing or you do not control it. Type 3 takes any object; types 0 to 2 take a player.
+size() is RhostMUSH's measure of the bytes a player and what they own hold, counted as [objmem()] counts. It returns `#-1` when `<player>` matches nothing or you do not control it.
+
+- Type 0, the default: everything the player owns, as [playermem()] gives.
+- Type 1: the names of everything the player owns, without attributes or locks.
+- Type 2: the player alone, as [objmem()] gives.
+- Type 3: like type 2, for any object.
 
 Only wizards may use size().
 
 ```sharp
-> think size(me)
-0
+> think [size(*Rook)] [size(*Rook,1)] [size(*Rook,2)]
+119 7 99
 ```
 
 ::: seealso
