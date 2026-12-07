@@ -1,0 +1,113 @@
+@using SharpMUSH.Client.Services
+@inject IStringLocalizer<SharedResource> Loc
+@inject CharacterDirectoryService Directory
+@inject NavigationManager Navigation
+@implements IDisposable
+
+@* A character's portrait in a channel or a conversation, as a button that opens a small menu: Expand image (when
+   they have a picture), Go to character (their profile page), Peek profile (their sheet over Play) and Page. Who
+   they are is the objid the line carries, so a display name like "Name (alias)" still finds them; the directory's
+   name for that objid is the one the menu acts on, and the line's own name when the directory does not list them.
+   ChildContent, when given, is drawn inside the button after the portrait (a member row's name). *@
+@* Hangs below the portrait and opens toward the lines, away from the page's edge. *@
+<RowMenu Label="@Loc["NavPlayPortraitMenu", Shown]" Class="portrait-menu" AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft">
+    <Activator Context="menu">
+        <button type="button" class="portrait-menu-button @ButtonClass" aria-label="@Loc["NavPlayPortraitMenu", Shown]"
+                aria-haspopup="menu" aria-expanded="@(menu.Expanded ? "true" : "false")"
+                @onclick="menu.Toggle" @onkeydown="menu.EscapeOnActivator">
+            <CharacterAvatar Class="@AvatarClass" Name="@Name" Character="@Character" />
+            @ChildContent
+        </button>
+    </Activator>
+    <ChildContent>
+        @if (_picture is { } picture)
+        {
+            <RowMenuItem Icon="@Icons.Material.Outlined.OpenInFull" OnClick="() => OnExpand.InvokeAsync(new PortraitTarget(Shown, Character, picture))">@Loc["NavPlayExpandImage"]</RowMenuItem>
+        }
+        <RowMenuItem Icon="@Icons.Material.Outlined.Person" OnClick="GoToCharacter">@Loc["NavPlayGoToCharacter"]</RowMenuItem>
+        @if (OnPeek.HasDelegate)
+        {
+            <RowMenuItem Icon="@Icons.Material.Outlined.Badge" OnClick="() => OnPeek.InvokeAsync(Target)">@Loc["NavPlayPeekProfile"]</RowMenuItem>
+        }
+        @if (OnPage.HasDelegate)
+        {
+            <RowMenuItem Icon="@Icons.Material.Outlined.Send" OnClick="() => OnPage.InvokeAsync(Target)">@Loc["NavCharPage"]</RowMenuItem>
+        }
+    </ChildContent>
+</RowMenu>
+
+@code {
+    /// <summary>The name the line shows.</summary>
+    [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
+
+    /// <summary>Their objid, when the line carries one.</summary>
+    [Parameter] public string? Character { get; set; }
+
+    /// <summary>Classes for the portrait: its size and shape.</summary>
+    [Parameter] public string? AvatarClass { get; set; }
+
+    /// <summary>Classes for the button.</summary>
+    [Parameter] public string? ButtonClass { get; set; }
+
+    /// <summary>Drawn in the button after the portrait.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Expand image: the picture to show full size.</summary>
+    [Parameter] public EventCallback<PortraitTarget> OnExpand { get; set; }
+
+    /// <summary>Peek profile: their sheet over the page. Left out, the menu does not offer it.</summary>
+    [Parameter] public EventCallback<PortraitTarget> OnPeek { get; set; }
+
+    /// <summary>Page: a conversation with them. Left out, the menu does not offer it.</summary>
+    [Parameter] public EventCallback<PortraitTarget> OnPage { get; set; }
+
+    private string? _canonical;
+    private string? _picture;
+    private string? _lookedUp;
+
+    // Every lookup takes the next number; only the latest one's answer is kept.
+    private int _lookup;
+
+    /// <summary>The directory's name for them, else the line's.</summary>
+    private string Shown => _canonical ?? Name;
+
+    private PortraitTarget Target => new(Shown, Character, _picture);
+
+    protected override void OnInitialized() => Directory.Changed += OnPicturesChanged;
+
+    protected override Task OnParametersSetAsync()
+    {
+        var key = Character is { Length: > 0 } objid ? objid : Name;
+        if (string.Equals(key, _lookedUp, StringComparison.Ordinal)) return Task.CompletedTask;
+        _lookedUp = key;
+        _canonical = null;
+        _picture = null;
+        return LookUpAsync(key);
+    }
+
+    private async Task LookUpAsync(string key)
+    {
+        var lookup = ++_lookup;
+        var found = await Directory.RowOfAsync(key);
+        if (lookup != _lookup) return;
+        // Not listed, or the directory could not be read: the menu keeps the line's name and offers no picture.
+        (_canonical, _picture) = found switch
+        {
+            CharacterDirectoryService.CharacterSummary row =>
+                (row.Name, ImageUrlPolicy.IsRenderable(row.Image) ? row.Image : null),
+            _ => ((string?)null, (string?)null),
+        };
+    }
+
+    // A gallery write changed someone's pictures: read this portrait's row again, as the avatar inside it does.
+    private void OnPicturesChanged() => _ = InvokeAsync(async () =>
+    {
+        if (_lookedUp is not { } key) return;
+        await LookUpAsync(key);
+        StateHasChanged();
+    });
+
+    public void Dispose() => Directory.Changed -= OnPicturesChanged;
+
+    private void GoToCharacter() => Navigation.NavigateTo("/character/" + Uri.EscapeDataString(Shown));
+}

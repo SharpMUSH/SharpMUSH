@@ -15498,4 +15498,16 @@
     <value>Reconnecting</value>
     <comment>The terminal's connection chip while reconnecting.</comment>
   </data>
+  <data name="NavPlayPortraitMenu" xml:space="preserve">
+    <value>Options for {0}</value>
+  </data>
+  <data name="NavPlayExpandImage" xml:space="preserve">
+    <value>Expand image</value>
+  </data>
+  <data name="NavPlayGoToCharacter" xml:space="preserve">
+    <value>Go to character</value>
+  </data>
+  <data name="NavPlayPeekProfile" xml:space="preserve">
+    <value>Peek profile</value>
+  </data>
 </root>
