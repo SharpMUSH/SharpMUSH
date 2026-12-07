@@ -35,6 +35,7 @@ A picture, the text art a terminal shows instead of it, and the text that goes b
 
 ::: seealso
 - [IMAGE()]
+- [PICTURED()]
 - [MEDIA FUNCTIONS]
 - [LAYOUT FUNCTIONS]
 :::
