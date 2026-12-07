@@ -313,12 +313,17 @@ packages:
     name: Lore and knowledge
     package: lore
     version: 1.0.0
-    description: +lore — who knows what; circles of private wiki pages read by role, and single pages shared with one character
+    description: +lore — who knows what; circles of private wiki pages read by role, sharing, oaths, publishing and a ledger
   - path: lore-help/
     name: Lore help
     package: lore-help
     version: 1.0.0
     description: Registers the lore topics with +help (requires lore and plus-help)
+  - path: lore-config/
+    name: Lore settings
+    package: lore-config
+    version: 1.0.0
+    description: Registers the lore settings with +config (requires lore and plus-config)
   - path: multidescer/
     name: Multi-descer
     package: multidescer
