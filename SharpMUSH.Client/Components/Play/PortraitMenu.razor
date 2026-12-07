@@ -2,6 +2,7 @@
 @inject IStringLocalizer<SharedResource> Loc
 @inject CharacterDirectoryService Directory
 @inject NavigationManager Navigation
+@implements IDisposable
 
 @* A character's portrait in a channel or a conversation, as a button that opens a small menu: Expand image (when
    they have a picture), Go to character (their profile page), Peek profile (their sheet over Play) and Page. Who
@@ -72,20 +73,41 @@
 
     private PortraitTarget Target => new(Shown, Character, _picture);
 
-    protected override async Task OnParametersSetAsync()
+    protected override void OnInitialized() => Directory.Changed += OnPicturesChanged;
+
+    protected override Task OnParametersSetAsync()
     {
         var key = Character is { Length: > 0 } objid ? objid : Name;
-        if (string.Equals(key, _lookedUp, StringComparison.Ordinal)) return;
+        if (string.Equals(key, _lookedUp, StringComparison.Ordinal)) return Task.CompletedTask;
         _lookedUp = key;
         _canonical = null;
         _picture = null;
-
-        var lookup = ++_lookup;
-        var row = await Directory.RowOfAsync(key);
-        if (lookup != _lookup) return;
-        _canonical = row?.Name;
-        _picture = ImageUrlPolicy.IsRenderable(row?.Image) ? row!.Image : null;
+        return LookUpAsync(key);
     }
+
+    private async Task LookUpAsync(string key)
+    {
+        var lookup = ++_lookup;
+        var found = await Directory.RowOfAsync(key);
+        if (lookup != _lookup) return;
+        // Not listed, or the directory could not be read: the menu keeps the line's name and offers no picture.
+        (_canonical, _picture) = found switch
+        {
+            CharacterDirectoryService.CharacterSummary row =>
+                (row.Name, ImageUrlPolicy.IsRenderable(row.Image) ? row.Image : null),
+            _ => ((string?)null, (string?)null),
+        };
+    }
+
+    // A gallery write changed someone's pictures: read this portrait's row again, as the avatar inside it does.
+    private void OnPicturesChanged() => _ = InvokeAsync(async () =>
+    {
+        if (_lookedUp is not { } key) return;
+        await LookUpAsync(key);
+        StateHasChanged();
+    });
+
+    public void Dispose() => Directory.Changed -= OnPicturesChanged;
 
     private void GoToCharacter() => Navigation.NavigateTo("/character/" + Uri.EscapeDataString(Shown));
 }

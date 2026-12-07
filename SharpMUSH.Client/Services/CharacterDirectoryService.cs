@@ -167,25 +167,38 @@ public class CharacterDirectoryService(IHttpClientFactory httpClientFactory, ILo
 	}
 
 	/// <inheritdoc />
-	public async Task<string?> PictureOfAsync(string character, CancellationToken cancellationToken = default)
-	{
-		var row = await RowOfAsync(character, cancellationToken);
-		return string.IsNullOrWhiteSpace(row?.Image) ? null : row.Image;
-	}
+	public async Task<string?> PictureOfAsync(string character, CancellationToken cancellationToken = default) =>
+		await RowOfAsync(character, cancellationToken) switch
+		{
+			CharacterSummary { Image: { } image } when !string.IsNullOrWhiteSpace(image) => image,
+			_ => null,
+		};
 
 	/// <summary>
-	/// The directory row of <paramref name="character"/>: an objid, a dbref or an exact name. Null when none
-	/// matches or the directory could not be read: for a caller that falls back to what it already has.
+	/// The directory row of <paramref name="character"/>: an objid, a dbref or an exact name.
+	/// <see cref="NotFound"/> when none matches, an <see cref="ApiFailure"/> when the directory could not be read.
 	/// </summary>
-	public async Task<CharacterSummary?> RowOfAsync(string character, CancellationToken cancellationToken = default)
+	public async Task<CharacterLookup> RowOfAsync(string character, CancellationToken cancellationToken = default)
 	{
-		if (await ListAsync(cancellationToken) is not IReadOnlyList<CharacterSummary> rows) return null;
+		return await ListAsync(cancellationToken) switch
+		{
+			IReadOnlyList<CharacterSummary> rows => Matching(rows, character) switch
+			{
+				CharacterSummary row => row,
+				NotFound missing => missing,
+			},
+			ApiFailure failure => failure,
+		};
+	}
 
-		return character.StartsWith('#')
+	private static Found<CharacterSummary> Matching(IReadOnlyList<CharacterSummary> rows, string character)
+	{
+		var row = character.StartsWith('#')
 			? rows.FirstOrDefault(r => character.Contains(':')
 				? string.Equals(r.Objid, character, StringComparison.Ordinal)
 				: string.Equals(r.Dbref, character, StringComparison.Ordinal))
 			: rows.FirstOrDefault(r => string.Equals(r.Name, character, StringComparison.OrdinalIgnoreCase));
+		return row is null ? new NotFound() : row;
 	}
 
 	/// <summary>

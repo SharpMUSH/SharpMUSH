@@ -23,9 +23,11 @@ public class CommViewPortraitMenuTests : TrackingBunitContext
 
 	private static readonly DateTimeOffset Now = new(DateTime.Today.AddHours(12));
 
+	private readonly CharactersApiFake _api;
+
 	public CommViewPortraitMenuTests()
 	{
-		CharactersApiFake.Install(this);
+		_api = CharactersApiFake.Install(this).Fake;
 		Services.AddSingleton<ICommFeed>(_feed);
 		Services.AddSingleton<ICommGroupStore>(new TestCommGroupStore());
 		Services.AddSingleton<CommGroups>();
@@ -107,6 +109,25 @@ public class CommViewPortraitMenuTests : TrackingBunitContext
 		var tomas = new PortraitTarget("Tomas Reyes", "#312:1", "/api/wiki-assets/t/tomas.jpg");
 		await Assert.That(_peeked).IsEquivalentTo([tomas]);
 		await Assert.That(_paged).IsEquivalentTo([tomas]);
+	}
+
+	[Test]
+	public async Task APictureAddedLater_IsOfferedToExpand()
+	{
+		_feed.ChannelList = [new CommChannel("Public", 0)];
+		_feed.Lines["Public"] = [new("channel", "Public", [], "Wren Halloway", "#314:1", "hello", Now)];
+		var cut = RenderView("Public");
+		cut.WaitForAssertion(() => cut.Find(".comm-group .portrait-menu-button"), TimeSpan.FromSeconds(5));
+
+		_api.Characters = _api.Characters.Replace(
+			"\"objid\":\"#314:1\",", "\"objid\":\"#314:1\",\"image\":\"/api/wiki-assets/w/wren.jpg\",");
+		await cut.InvokeAsync(() => Services.GetRequiredService<CharacterDirectoryService>().PicturesChanged());
+		await cut.Find(".comm-group .portrait-menu-button").ClickAsync();
+
+		cut.WaitForAssertion(() =>
+		{
+			if (!Items(cut).Contains("Expand image")) throw new InvalidOperationException("no Expand image yet");
+		}, TimeSpan.FromSeconds(5));
 	}
 
 	[Test]
