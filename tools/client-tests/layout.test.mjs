@@ -885,6 +885,7 @@ function bootPopovers() {
 function element(inside = [], dialog = false) {
     const node = {
         isConnected: true,
+        querySelector: () => null,
         contains: other => other === node || inside.includes(other),
         closest: selector => dialog && selector.includes('dialog') ? {} : null
     };
@@ -955,4 +956,57 @@ test('with every menu closed or gone, Escape is left alone and the listener goes
     layout.popoverClosed(null, panel);
     assert.equal(windowListeners.length, 0);
     assert.equal(press(element()).stopped, false);
+});
+
+// Play's settings menu (data-fit-play-settings) fits above the on-screen keyboard: it scrolls inside the space still
+// visible, and on an iPad in landscape, where Safari pans the page but the menu stays put, it moves up into that space.
+function bootFit({ iPad, viewport, innerHeight = 800 }) {
+    const listeners = new Set();
+    const on = name => (event, handler) => listeners.add(`${name}:${event}`);
+    const off = name => (event) => listeners.delete(`${name}:${event}`);
+    const visualViewport = { ...viewport, addEventListener: on('viewport'), removeEventListener: off('viewport') };
+    const context = vm.createContext({
+        window: { innerHeight, visualViewport, matchMedia: () => ({ matches: false }), addEventListener: on('window'), removeEventListener: off('window') },
+        document: { addEventListener: () => { }, activeElement: null },
+        navigator: { userAgent: iPad ? 'Mozilla/5.0 (iPad; CPU OS 26_0 like Mac OS X)' : 'Mozilla/5.0 (Linux; Android 15)', platform: '', maxTouchPoints: 5 },
+        matchMedia: () => ({ matches: true }),
+        requestAnimationFrame: callback => { callback(); return 1; },
+        cancelAnimationFrame: () => { },
+        ResizeObserver: class { observe() { listeners.add('resize'); } disconnect() { listeners.delete('resize'); } },
+        HTMLElement: class {}
+    });
+    vm.runInContext(readFileSync(new URL('js/layout.js', root), 'utf8'), context, { filename: 'js/layout.js' });
+    const properties = new Map();
+    const body = {
+        isConnected: true,
+        style: { translate: '', setProperty: (name, value) => properties.set(name, value), removeProperty: name => properties.delete(name) },
+        getBoundingClientRect: () => ({ top: 350 + (Number.parseFloat(body.style.translate.split(' ')[1]) || 0) })
+    };
+    const panel = {
+        isConnected: true, contains: () => false,
+        querySelector: selector => selector === '[data-fit-play-settings]' ? body : null,
+        addEventListener: on('panel'), removeEventListener: off('panel')
+    };
+    return { layout: context.window.sharpmushLayout, panel, body, properties, listeners };
+}
+
+test('with the keyboard up, the settings menu scrolls within what is still visible below it', () => {
+    const { layout, panel, body, properties } = bootFit({ iPad: false, viewport: { height: 400, offsetTop: 300, scale: 1 } });
+    layout.popoverOpened({ contains: () => false }, panel, menu().dotnetRef);
+
+    assert.equal(body.style.translate, '');
+    assert.equal(properties.get('--play-settings-height'), '338px');
+});
+
+test('on an iPad in landscape the settings menu moves up above the keyboard, and closing puts it back', () => {
+    const { layout, panel, body, properties, listeners } = bootFit({ iPad: true, viewport: { height: 400, offsetTop: 300, scale: 1 } });
+    layout.popoverOpened({ contains: () => false }, panel, menu().dotnetRef);
+
+    assert.equal(body.style.translate, '0px -102px');
+    assert.equal(properties.get('--play-settings-height'), '84px');
+
+    layout.popoverClosed(null, panel);
+    assert.equal(body.style.translate, '');
+    assert.equal(properties.size, 0);
+    assert.equal(listeners.size, 0);
 });

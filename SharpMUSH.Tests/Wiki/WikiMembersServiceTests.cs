@@ -278,4 +278,32 @@ public class WikiMembersServiceTests
 		var without = WikiHelpers.InsertUnder("Brief.", "Developments", "### New\n\nNow.");
 		await Assert.That(without).IsEqualTo("Brief.\n\n## Developments\n\n### New\n\nNow.\n");
 	}
+
+	[Test]
+	public async Task ALead_MakesAPrivatePagePublic_AndEveryoneSeesIt()
+	{
+		var (world, page) = await OpenAsync();
+
+		(await world.Members.MakePublicAsync(Character(Lead), page)).Expect<WikiPage>();
+
+		await Assert.That(await world.Access.CanSeeAsync(Character(Outsider), page)).IsTrue();
+		await Assert.That(await world.Members.GetAsync(Character(Lead), page) is NotFound).IsTrue();
+		await Assert.That((await world.Members.MakePublicAsync(Character(Lead), page)).Expect<Error<string>>().Value)
+			.IsEqualTo("That page is already public.");
+	}
+
+	[Test]
+	public async Task OnlyALeadOrWikiAdmin_MakesAPrivatePagePublic()
+	{
+		var (world, page) = await OpenAsync();
+
+		await Assert.That((await world.Members.MakePublicAsync(Character(Contributor), page)).Expect<Error<string>>().Value)
+			.IsEqualTo("Permission denied. Only a lead of the page makes it public.");
+		await Assert.That((await world.Members.MakePublicAsync(Character(Outsider), page)).Expect<Error<string>>().Value)
+			.IsEqualTo("No such page.");
+		await Assert.That(await world.Access.CanSeeAsync(Character(Outsider), page)).IsFalse();
+
+		(await world.Members.MakePublicAsync(Admin, page)).Expect<WikiPage>();
+		await Assert.That(await world.Access.CanSeeAsync(Character(Outsider), page)).IsTrue();
+	}
 }

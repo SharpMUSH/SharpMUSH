@@ -33,7 +33,7 @@
 		<PackageReference Include="Microsoft.Extensions.Identity.Core" Version="$(DotNetPackageVersion)" />
 		<PackageReference Include="Microsoft.Extensions.Http" Version="$(DotNetPackageVersion)" />
 		<PackageReference Include="morelinq" Version="4.4.0" />
-		<PackageReference Include="Serilog" Version="4.4.1" />
+		<PackageReference Include="Serilog" Version="4.4.2" />
 		<PackageReference Include="ZiggyCreatures.FusionCache" Version="$(FusionCacheVersion)" />
 	</ItemGroup>
 
