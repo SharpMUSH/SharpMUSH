@@ -73,6 +73,23 @@ public class CharacterThemeAreaTests : BunitContext
 		await Assert.That(cut.Find(".character-theme-area").GetAttribute("style")).Contains("color-scheme:light");
 	}
 
+	/// <summary>
+	/// The area carries its theme's imagery part, so the theme's picture tone is set on it and not only on the page
+	/// root: a character who turned image filters off has them off inside the area too, and one who did not keeps them.
+	/// </summary>
+	[Test]
+	[Arguments(false)]
+	[Arguments(true)]
+	public async Task TheArea_FollowsItsCharactersImageFilters(bool filters)
+	{
+		_account.ActiveCharacter = new(8, 1, "Brin", "PLAYER", IsActing: true, ThemeId: "gaslight", ImageFilters: filters);
+		var cut = Render<CharacterThemeArea>(p => p.AddChildContent("<p>Play</p>"));
+
+		var area = cut.Find(".character-theme-area");
+		await Assert.That(area.GetAttribute("data-" + ThemeService.ImageFiltersPart)).IsEqualTo(filters ? "on" : "off");
+		await Assert.That(area.GetAttribute("style")!.Contains("--image-filter:none;")).IsEqualTo(!filters);
+	}
+
 	[Test]
 	public async Task TheArea_ClipsWhatItPaints_SoADriftingTextureCannotScrollThePage()
 	{
