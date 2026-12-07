@@ -19,7 +19,8 @@ public class ServerInfoService(IHttpClientFactory httpClientFactory)
 	public record ServerInfoResponse(bool GuestsEnabled, string MudName, IReadOnlyList<string>? Features = null,
 		string? BuildId = null, string? ImageHosts = null, string? ImageHostList = null, string? Logo = null,
 		OnboardingPresentation? Onboarding = null, string? Banner = null, string? Tagline = null, string? Description = null,
-		string? SideArt = null, bool Sharpie = true, string? LogoFull = null, string? WikiTitle = null, string? WikiTagline = null);
+		string? SideArt = null, bool Sharpie = true, string? LogoFull = null, string? WikiTitle = null, string? WikiTagline = null,
+		string? WikiImage = null);
 
 	public virtual async Task<OnboardingPresentation?> OnboardingAsync() => (await FetchAsync()).Onboarding;
 
@@ -151,13 +152,13 @@ public class ServerInfoService(IHttpClientFactory httpClientFactory)
 	private static string? NonEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
 	/// <summary>
-	/// The wiki home banner's title and tagline (<c>wiki_home_title</c>, <c>wiki_home_tagline</c>), each null when it is
-	/// empty and the portal's own text shows.
+	/// The wiki home banner's title, tagline and picture (<c>wiki_home_title</c>, <c>wiki_home_tagline</c>,
+	/// <c>wiki_home_image</c>), each null when it is empty and the portal's own shows.
 	/// </summary>
-	public virtual async Task<(string? Title, string? Tagline)> WikiHomeAsync()
+	public virtual async Task<(string? Title, string? Tagline, string? Image)> WikiHomeAsync()
 	{
 		var info = await FetchAsync();
-		return (NonEmpty(info.WikiTitle), NonEmpty(info.WikiTagline));
+		return (NonEmpty(info.WikiTitle), NonEmpty(info.WikiTagline), NonEmpty(info.WikiImage));
 	}
 
 	/// <summary>Raised after <see cref="Refresh"/>: what a reader asked before may have changed.</summary>
@@ -225,6 +226,7 @@ public class ServerInfoService(IHttpClientFactory httpClientFactory)
 		|| before.Sharpie != now.Sharpie
 		|| before.WikiTitle != now.WikiTitle
 		|| before.WikiTagline != now.WikiTagline
+		|| before.WikiImage != now.WikiImage
 		|| before.Onboarding != now.Onboarding
 		|| !(before.Features ?? []).ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(now.Features ?? []);
 

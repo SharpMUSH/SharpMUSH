@@ -34,6 +34,19 @@ public record WikiOptions(
 		Tooltip = "One line of at most 200 characters. A wiki package can set it with settings:.")]
 	public string HomeTagline { get; init; } = "";
 
+	[SharpConfig(
+		Name = "wiki_home_image",
+		Category = "Wiki",
+		Description = "Wide picture behind the wiki home's title; empty for portal_banner",
+		ValidationPattern = PortalPicture.Pattern,
+		Image = true,
+		Example = "https://example.com/wiki-banner.jpg",
+		Group = "Wiki",
+		Order = 4,
+		Tooltip = "A media upload (/api/wiki-assets/...) or an http(s) address, cropped to a wide strip. A wiki package can "
+			+ "set it with settings: to one of its own images.")]
+	public string HomeImage { get; init; } = "";
+
 	/// <summary>
 	/// The locale used when nothing else supplies one: the shipped default in <see cref="SharpMUSHOptions.Default"/>, the resolver's
 	/// last resort when a configured value is unusable.
@@ -46,7 +59,7 @@ public record WikiOptions(
 	public const string DefaultLocaleFallback = "en";
 }
 
-/// <summary>What <c>wiki_home_title</c> and <c>wiki_home_tagline</c> hold.</summary>
+/// <summary>What <c>wiki_home_title</c>, <c>wiki_home_tagline</c> and <c>wiki_home_image</c> hold.</summary>
 public static class WikiHome
 {
 	/// <summary>One line of at most 80 characters, or empty.</summary>
@@ -60,4 +73,7 @@ public static class WikiHome
 
 	/// <summary><c>wiki_home_tagline</c>, or null when it is empty.</summary>
 	public static string? Tagline(WikiOptions wiki) => string.IsNullOrWhiteSpace(wiki.HomeTagline) ? null : wiki.HomeTagline.Trim();
+
+	/// <summary><c>wiki_home_image</c>, or null when it is empty.</summary>
+	public static string? Image(WikiOptions wiki) => string.IsNullOrWhiteSpace(wiki.HomeImage) ? null : wiki.HomeImage.Trim();
 }

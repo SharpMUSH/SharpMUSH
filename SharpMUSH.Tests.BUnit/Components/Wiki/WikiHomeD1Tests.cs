@@ -49,10 +49,25 @@ public class WikiHomeD1Tests : TrackingBunitContext
 	public async Task Hero_ShowsTheGamesWikiHomeTitleAndTagline_WhenSet()
 	{
 		var info = (StubServerInfoService)Services.GetRequiredService<SharpMUSH.Client.Services.ServerInfoService>();
-		info.WikiHome = ("Coastline", "The coast, its towns and the people who sail it.");
+		info.WikiHome = ("Coastline", "The coast, its towns and the people who sail it.", null);
 		var cut = RenderHome();
 		await Assert.That(cut.Find(".kit-banner h1.kit-banner-title").TextContent).IsEqualTo("Coastline");
 		await Assert.That(cut.Find(".wiki-hero-blurb").TextContent).IsEqualTo("The coast, its towns and the people who sail it.");
+	}
+
+	[Test]
+	public async Task Hero_ShowsTheWikiHomeImage_BeforeThePortalBanner()
+	{
+		var info = (StubServerInfoService)Services.GetRequiredService<SharpMUSH.Client.Services.ServerInfoService>();
+		info.Identity = ("/api/wiki-assets/a/banner.png", null, null);
+		info.WikiHome = (null, null, "/api/wiki-assets/b/harbour.webp");
+		var cut = RenderHome();
+		await Assert.That(cut.Find(".kit-banner img.kit-banner-img").GetAttribute("src")).EndsWith("/api/wiki-assets/b/harbour.webp");
+
+		info.WikiHome = (null, null, null);
+		var banner = RenderHome();
+		await Assert.That(banner.Find(".kit-banner img.kit-banner-img").GetAttribute("src")).EndsWith("/api/wiki-assets/a/banner.png")
+			.Because("with no wiki_home_image the hero falls back to portal_banner");
 	}
 
 	[Test]

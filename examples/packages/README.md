@@ -1066,6 +1066,7 @@ kind: wiki
 settings:                          # optional: the wiki home's heading
   wiki_home_title: Coastline
   wiki_home_tagline: The coast, its towns and the people who sail it.
+  wiki_home_image: images/harbour.webp   # a picture listed under images:
 wiki:
   - page: main:coastline
     title: Coastline
@@ -1084,6 +1085,9 @@ wiki:
     pin: true
     file: wiki/category/towns.md
 pin_order: [setting, towns]        # optional: the order of this package's pins
+images:                            # optional: see "Pictures" below
+  - images/harbour.webp
+  - images/greywater.jpg
 ```
 
 - A wiki package needs at least one `wiki:` page. Besides the header keys it
@@ -1103,13 +1107,45 @@ pin_order: [setting, towns]        # optional: the order of this package's pins
   not pin is a warning, as is a key listed twice.
 - **`settings:`** sets game options as in any package. `wiki_home_title`
   (at most 80 characters) and `wiki_home_tagline` (at most 200) replace the
-  portal's own heading and line on the wiki home; uninstalling puts the
-  game's values back.
+  portal's own heading and line on the wiki home, and `wiki_home_image` the
+  picture behind them; uninstalling puts the game's values back.
 - **Uninstall.** Pages nobody changed are deleted and pages staff changed
   stay as the game's. Pins the package set are removed. Members on a page
   that stays are kept.
 
 The review screen says that the pages become the game's own wiki.
+
+### Pictures (format 1.26)
+
+A wiki package or a content pack can carry the pictures its pages show. It
+lists them under `images:`, and a page names one by its path in the package:
+
+```markdown
+![The harbour at Greywater](images/greywater.jpg)
+```
+
+- `images` lists PNG, JPEG, GIF, WebP, AVIF or SVG files, at most 50 a
+  package, 4 MB each and 32 MB in all. A picture whose bytes are not what its
+  name says, or an SVG holding script, is refused. Only a package with
+  `wiki:` pages may list them.
+- A page names a picture as an image or link target (`![..](path)`,
+  `[..](./path)`), a reference definition (`[map]: path`) or an
+  `<img src="path">`. A setting names one by a value that is only its path,
+  such as `wiki_home_image: images/harbour.webp`. A category page's first
+  picture is its cover on the wiki home.
+- Installing stores each picture with the game's media, private and owned by
+  the Package Manager, and points the pages and settings at where the game
+  serves it. A page that shows a path the package does not list is a warning.
+- **Upgrade.** A picture with the same name and bytes keeps its address, so a
+  page that shows it does not change. A changed picture is stored again.
+  A picture the new version no longer shows is deleted, unless a page staff
+  changed or a game option still shows it.
+- **Uninstall** deletes the package's pictures that no page or option shows.
+- A package whose pages show its pictures cannot be rolled back; install the
+  version you want instead.
+
+The review screen lists each picture, its size, and whether it is added,
+updated, unchanged or removed.
 
 ### Private pages (format 1.26)
 
@@ -1137,6 +1173,9 @@ private:
 - **Upgrade.** Members merge as a set. A member staff added stays, and so
   does a level staff changed. A member the new version drops is removed,
   unless staff changed that member's level. The page always keeps a lead.
+- A reader who is not a member and opens the page from a link sees that it
+  is restricted to its members, with no text. Search, categories and page
+  lists leave it out.
 
 ## Repos, discovery, and releases
 

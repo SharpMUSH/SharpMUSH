@@ -473,6 +473,35 @@ else
         </KitCard>
     }
 
+    @* ── Pictures ─────────────────────────────────────────────────────── *@
+    @if (_plan.Changeset.Images is { Count: > 0 } packageImages)
+    {
+        <KitCard Title="@Loc["PkgImagesCount", packageImages.Count]" Sub="@Loc["PkgImagesSub"]" Class="pkg-images">
+            <div class="pkg-review-body">
+                <MudTable Items="packageImages" Dense="true" Elevation="0" Class="pkg-objects-table" id="pkg-images">
+                    <HeaderContent>
+                        <MudTh>@Loc["PkgImage"]</MudTh><MudTh>@Loc["PkgImageSize"]</MudTh><MudTh>@Loc["PkgAction"]</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd data-label="@Loc["PkgImage"]">
+                            <span class="pkg-image-name">
+                                @if (context.Address is { } address)
+                                {
+                                    <img class="pkg-image-thumb" src="@ApiUrl.Resolve(address)" alt="" />
+                                }
+                                <code>@context.File</code>
+                            </span>
+                        </MudTd>
+                        <MudTd data-label="@Loc["PkgImageSize"]">@Loc.FormatBytes(context.Bytes)</MudTd>
+                        <MudTd data-label="@Loc["PkgAction"]">
+                            <MudChip T="string" Size="Size.Small" Color="@ImageActionColor(context.Action)">@ImageAction(context.Action)</MudChip>
+                        </MudTd>
+                    </RowTemplate>
+                </MudTable>
+            </div>
+        </KitCard>
+    }
+
     @* ── Attributes ───────────────────────────────────────────────────── *@
     @if (!IsContentPack)
     {
@@ -1061,6 +1090,21 @@ else
         if (change.StylesheetLength > 0) yield return Loc["PkgThemeStylesheet", change.StylesheetLength];
         if (change.Images > 0) yield return Loc["PkgThemePictures", change.Images];
     }
+
+    private string ImageAction(PackageImageAction action) => action switch
+    {
+        PackageImageAction.Add => Loc["PkgImageAdd"],
+        PackageImageAction.Update => Loc["PkgImageUpdate"],
+        PackageImageAction.Unchanged => Loc["PkgImageUnchanged"],
+        _ => Loc["PkgImageRemove"]
+    };
+
+    private static Color ImageActionColor(PackageImageAction action) => action switch
+    {
+        PackageImageAction.Add or PackageImageAction.Update => Color.Info,
+        PackageImageAction.Remove => Color.Tertiary,
+        _ => Color.Default
+    };
 
     private string ThemeAction(PackageThemeAction action) => action switch
     {

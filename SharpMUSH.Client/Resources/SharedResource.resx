@@ -14643,6 +14643,30 @@
   <data name="PkgThemeColoursOnly" xml:space="preserve">
     <value>colours and style choices</value>
   </data>
+  <data name="PkgImagesCount" xml:space="preserve">
+    <value>Pictures ({0})</value>
+  </data>
+  <data name="PkgImagesSub" xml:space="preserve">
+    <value>Pictures the package's pages and settings show. They are stored with the game's media, and an upgrade keeps a picture that did not change.</value>
+  </data>
+  <data name="PkgImage" xml:space="preserve">
+    <value>Picture</value>
+  </data>
+  <data name="PkgImageSize" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="PkgImageAdd" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="PkgImageUpdate" xml:space="preserve">
+    <value>Update</value>
+  </data>
+  <data name="PkgImageUnchanged" xml:space="preserve">
+    <value>Unchanged</value>
+  </data>
+  <data name="PkgImageRemove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
   <data name="PkgThemeAdd" xml:space="preserve">
     <value>Add</value>
   </data>

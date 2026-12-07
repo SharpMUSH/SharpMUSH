@@ -70,3 +70,18 @@
     align-items: center;
     gap: var(--space-2);
 }
+
+/* A picture the game already holds: a small preview beside its name. */
+.pkg-image-name {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.pkg-image-thumb {
+    width: 64px;
+    height: 36px;
+    object-fit: cover;
+    border-radius: calc(var(--radius) / 2);
+    border: 1px solid var(--border-soft);
+}

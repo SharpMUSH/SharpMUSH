@@ -263,5 +263,66 @@ public class PackageWikiKindManifestTests
 		await Assert.That(loaded.Manifest.WikiPages.Single(p => p.Page == "council_minutes").Members)
 			.Contains("role:harbour-council/contributor");
 		await Assert.That(loaded.Manifest.WikiPages.All(p => p.Markdown is not null)).IsTrue();
+
+		var pictures = (await PackageThemeFiles.LoadAsync(loaded.Manifest, new DirectoryPackageFileSource(directory))).Expect<PackageManifest>();
+		await Assert.That(pictures.WikiImages.Single().Content!.Length).IsGreaterThan(0);
+		await Assert.That(PackageWikiImages.Unlisted(pictures)).IsEmpty();
+	}
+
+	[Test]
+	public async Task APackageListsThePicturesItsPagesShow()
+	{
+		var manifest = Parse(Header() + "\n" + Pages + "\nimages:\n  - images/harbour.webp\n  - maps/coast.svg\n")
+			.Expect<ParsedPackageManifest>().Manifest;
+
+		await Assert.That(manifest.WikiImages.Select(image => image.File)).IsEquivalentTo(new[] { "images/harbour.webp", "maps/coast.svg" });
+		var again = Parse(PackageManifestWriter.Write(manifest)).Expect<ParsedPackageManifest>().Manifest;
+		await Assert.That(again.WikiImages.Select(image => image.File)).IsEquivalentTo(new[] { "images/harbour.webp", "maps/coast.svg" });
+	}
+
+	[Test]
+	public async Task ImagesNeedTheirFormatPagesAndPlainPicturePaths()
+	{
+		var old = Warnings(Header("\"1.25\"", "softcode") + "\n" + Pages + "\nimages: [images/harbour.webp]\n");
+		await Assert.That(old.Any(w => w.Path == "images" && w.Message.Contains("needs format 1.26"))).IsTrue();
+
+		var noPages = Errors(Header() + "\nimages: [images/harbour.webp]\n");
+		await Assert.That(noPages.Any(e => e.Path == "images" && e.Message.Contains("ships no wiki pages"))).IsTrue();
+
+		var bad = Errors(Header() + "\n" + Pages + "\nimages: [../harbour.webp, images/notes.txt, \"images/a b.png\", images/x.png, images/x.png]\n");
+		await Assert.That(bad.Count(e => e.Path.StartsWith("images[") && e.Message.Contains("is not a picture in the package"))).IsEqualTo(3);
+		await Assert.That(bad.Any(e => e.Path == "images[4]" && e.Message == "'images/x.png' is listed twice.")).IsTrue();
+	}
+
+	[Test]
+	public async Task ImagesPointPagesAndSettingsAtWhereTheGameServesThem()
+	{
+		var manifest = Parse(Header() + """
+
+			settings:
+			  wiki_home_image: images/harbour.webp
+			wiki:
+			  - page: main:greywater
+			    title: Greywater
+			    markdown: |
+			      ![Harbour](images/harbour.webp "At dawn") and [the map](./maps/coast.svg).
+			      ![Missing](images/gone.png) stays, ![Remote](https://example.com/images/harbour.webp) too.
+			      <img src="images/harbour.webp" alt="">
+
+			      [map]: <maps/coast.svg>
+			images: [images/harbour.webp, maps/coast.svg]
+			""").Expect<ParsedPackageManifest>().Manifest;
+
+		var pointed = PackageWikiImages.PointAt(manifest, image => $"/api/wiki-assets/{image.File.Replace('/', '-')}/x");
+
+		var markdown = pointed.WikiPages.Single().Markdown!;
+		await Assert.That(markdown).Contains("![Harbour](/api/wiki-assets/images-harbour.webp/x \"At dawn\")");
+		await Assert.That(markdown).Contains("[the map](/api/wiki-assets/maps-coast.svg/x)");
+		await Assert.That(markdown).Contains("![Missing](images/gone.png)");
+		await Assert.That(markdown).Contains("(https://example.com/images/harbour.webp)");
+		await Assert.That(markdown).Contains("<img src=\"/api/wiki-assets/images-harbour.webp/x\"");
+		await Assert.That(markdown).Contains("[map]: </api/wiki-assets/maps-coast.svg/x>");
+		await Assert.That(pointed.Settings!.Single().Value).IsEqualTo("/api/wiki-assets/images-harbour.webp/x");
+		await Assert.That(PackageWikiImages.Unlisted(manifest)).IsEquivalentTo(new[] { ("main:greywater", "images/gone.png") });
 	}
 }

@@ -150,6 +150,15 @@ public sealed record PackageManifest(
 	/// </summary>
 	public IReadOnlyList<string>? PinOrder { get; init; }
 
+	/// <summary>
+	/// The pictures the package's wiki pages and settings show (<c>images:</c>, format 1.26), by their path in the
+	/// package; null for none (see <see cref="WikiImages"/>). Installing stores each with the game's media.
+	/// </summary>
+	public IReadOnlyList<PackageThemeImage>? Images { get; init; }
+
+	/// <summary>The pictures the package's wiki pages and settings show; never null.</summary>
+	public IReadOnlyList<PackageThemeImage> WikiImages => Images ?? [];
+
 	/// <summary>The plugins the package needs running; never null.</summary>
 	public IReadOnlyList<string> RequiredPlugins => Plugins ?? [];
 }

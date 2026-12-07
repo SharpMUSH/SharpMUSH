@@ -13,14 +13,14 @@
 @inject ServerInfoService ServerInfo
 @implements IDisposable
 
-@* D1 §6.1 wiki home (board 21): a glass hero (the game's portal_banner, else the home page's image, a search field, New page for
+@* D1 §6.1 wiki home (board 21): a glass hero (wiki_home_image, else the game's portal_banner, else the home page's image, a search field, New page for
    creators) and category cards — a cover, the name and count, the top three pages with draft and
    locked tags, and "All N pages". Only the categories staff pinned get a card, in the order staff set on the
    wiki admin page; a search looks through
    every category. Search reads ?q= from the address and submits a paginated search across all collections. *@
 <div class="wiki-index-container">
     <div class="wiki-index">
-        <GlassBanner Title="@(_homeTitle ?? Loc["NavWikiHeroTitle"].Value)" Kicker="@string.Format(Loc["NavWikiHeroKicker"], Loc["AppTitle"])" ImageUrl="@(ImageUrlPolicy.IsRenderable(_banner) ? _banner : _heroImage)"
+        <GlassBanner Title="@(_homeTitle ?? Loc["NavWikiHeroTitle"].Value)" Kicker="@string.Format(Loc["NavWikiHeroKicker"], Loc["AppTitle"])" ImageUrl="@HeroImage"
                      Height="180" TitleSize="hero" HeadingLevel="1" Minimisable="false">
             <Secondary>
                 <div class="wiki-hero-row">
@@ -157,6 +157,12 @@
     /// <summary>wiki_home_title and wiki_home_tagline, which replace the portal's own banner text when set.</summary>
     private string? _homeTitle;
     private string? _homeTagline;
+
+    /// <summary>The wiki_home_image option, which the hero shows before portal_banner.</summary>
+    private string? _homeImage;
+
+    private string? HeroImage =>
+        ImageUrlPolicy.IsRenderable(_homeImage) ? _homeImage : ImageUrlPolicy.IsRenderable(_banner) ? _banner : _heroImage;
     private IReadOnlyList<WikiPageSummary> _pages = [];
 
     /// <summary>The keys of the categories pinned to the wiki home: the only ones with a card unless searching.</summary>
@@ -192,7 +198,7 @@
     private async Task ReadIdentityAsync()
     {
         _banner = (await ServerInfo.IdentityAsync()).Banner;
-        (_homeTitle, _homeTagline) = await ServerInfo.WikiHomeAsync();
+        (_homeTitle, _homeTagline, _homeImage) = await ServerInfo.WikiHomeAsync();
     }
 
     private void OnServerInfoChanged() => _ = InvokeAsync(async () =>

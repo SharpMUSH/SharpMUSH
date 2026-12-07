@@ -8,6 +8,7 @@ category: Wiki
 settings:
   wiki_home_title: Coastline
   wiki_home_tagline: The coast, its towns and the people who sail it.
+  wiki_home_image: images/harbour.png
 categories:
   roles:
     - name: Coastline staff
@@ -36,3 +37,5 @@ wiki:
     pin: true
     file: wiki/category/towns.md
 pin_order: [setting, towns]
+images:
+  - images/harbour.png

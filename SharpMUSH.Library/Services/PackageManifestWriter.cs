@@ -55,6 +55,16 @@ public static class PackageManifestWriter
 			yaml.Append("pin_order: ").AppendLine(Flow(pinOrder));
 		}
 
+		if (manifest.WikiImages is { Count: > 0 } images)
+		{
+			yaml.AppendLine();
+			yaml.AppendLine("images:");
+			foreach (var image in images)
+			{
+				yaml.Append("  - ").AppendLine(image.File);
+			}
+		}
+
 		switch (manifest.Kind)
 		{
 			case PackageKind.Application when manifest.Application is { } application:
