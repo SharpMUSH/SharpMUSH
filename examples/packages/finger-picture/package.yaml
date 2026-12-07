@@ -1,0 +1,70 @@
+format: "1.20"
+package: finger-picture
+title: "Finger: character picture"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "Shows a character's picture above their +finger and +oocfinger: drawn where the client can, the address where it cannot."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [finger, profile, picture, image, character]
+category: Characters
+requires_server: ">=1.0"
+
+# An add-on to finger, through its card filter point: FILTER`CARD`<NAME> on the Finger object, run through chain()
+# with %0 the card, %1 the player, %2 the reader and %3 the view. Uninstalling it takes the picture off, and finger
+# does not change.
+#
+# The picture is the player's IMAGE attribute, with IMAGE`ALT describing it: the standard picture attributes, which
+# the portal's gallery keeps in step with the avatar, so a player sets it there or with &IMAGE me=<address>.
+#
+# It goes on a line of its own above the card, never inside it. A client that does not draw pictures inside a line
+# of text (BeipMU and other Pueblo clients) puts a picture on a line of its own, so anything beside it, the card's
+# padding included, would be pushed apart. image() then gives each reader their own form of it: a picture where the
+# client draws one, the address where it cannot, the description to a screen reader.
+depends:
+  - package: finger
+    version: ">=1.9"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/finger/
+      branch: main
+
+objects:
+  - ref: finger_picture
+    target: "{{finger/finger}}"
+    attributes:
+      # The card with the player's picture above it, or the card alone when there is none to show.
+      FILTER`CARD`PICTURE:
+        value: |-
+          u(%!/FUN`PICTURE`LINE,%1)%0
+        flags: [funsyntax]
+      # %0 the player: their picture and a line break, or nothing. Shown only when the player is approved, as
+      # image() is open to approved characters and the Finger object would otherwise lend them its own right to it,
+      # and only while IMAGE is visual, as the portal's profile does. The game's image_hosts option still applies.
+      FUN`PICTURE`LINE:
+        value: |-
+          if(cand(isapproved(%0),hasflag(%0/IMAGE,visual),strlen(setr(picture_address,get(%0/IMAGE)))),image(%q<picture_address>,firstof(get(%0/IMAGE`ALT),name(%0)))%r)
+        flags: [funsyntax]
+
+  # The topic, beside the finger topics: +help finger picture once finger-help is installed too.
+  - ref: finger_picture_help
+    target: "{{finger/finger_help}}"
+    attributes:
+      HELP`FINGER`PICTURE: |-
+        Your picture shows above your `+finger` and `+oocfinger`. It is your portrait: the avatar you choose in your gallery on the web portal, or an address you set yourself.
+
+        - `&IMAGE me=<address>` sets it: an `https:` address, or one on the game's own site, such as `/assets/portraits/wren.png`.
+        - `` &IMAGE`ALT me=<words> `` says what it shows, for a reader who cannot see it. Your name is used when there is none.
+        - `@set me/IMAGE=!visual` keeps it off your profile; `@set me/IMAGE=visual` puts it back.
+
+        Each reader sees it the way their client can: the picture where it draws one, the address where it cannot, and the words to a screen reader. It is shown once a character is approved, and only from sites the game allows.
+
+        Example:
+
+        ```
+        > &IMAGE me=https://example.com/wren.png
+        > &IMAGE`ALT me=Wren, in a grey travelling cloak
+        > +finger
+        ```
+
+        Output: the picture, or https://example.com/wren.png in a client that draws none, on a line of its own above the profile.

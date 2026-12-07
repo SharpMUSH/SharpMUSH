@@ -9,6 +9,10 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Added
+
+- The finger-picture package shows a character's picture on a line of its own above their `+finger` and `+oocfinger`: their portrait (`IMAGE`, described by ``IMAGE`ALT``), which the portal gallery's avatar sets. Each reader's client gets its own form of it: the picture in the portal and in Pueblo and MXP clients that draw one, the address in a terminal that draws none, the description to a screen reader. It shows for approved characters only, and not while `IMAGE` is set `!visual`. It works through a new filter point on the card, ``FILTER`CARD`<NAME>`` on the Finger object, which other packages can use too (finger 1.9.0).
+
 ### Fixed
 
 - The MCP endpoint's replies match the output schemas its tools declare. `validate` and `complete` keep members that are empty (`"code": null`) instead of leaving them out, and `hover` and `signature_help` declare no output schema, so finding nothing is an empty reply rather than one an MCP client rejects. `document_symbols` and the language server's outline name an attribute tree by its whole name, ``FUN`X`` rather than `FUN` (#3039).

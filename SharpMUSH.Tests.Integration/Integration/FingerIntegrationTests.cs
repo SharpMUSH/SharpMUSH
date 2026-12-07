@@ -56,6 +56,13 @@ public class FingerIntegrationTests
 
 	private async Task InstallAsync()
 	{
+		await ApplyAsync("finger");
+		var objects = await WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>().GetPackageObjectsAsync("finger");
+		Finger = objects.First(o => o.Ref == "finger").Objid;
+	}
+
+	private async Task ApplyAsync(string packageId)
+	{
 		var controller = new PackagesController(
 			WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>(),
 			WebAppFactoryArg.Services.GetRequiredService<IPackageSourceService>(),
@@ -69,12 +76,10 @@ public class FingerIntegrationTests
 			WebAppFactoryArg.Services.GetRequiredService<SharpMUSH.Library.Models.Packages.EngineVersion>(),
 			WebAppFactoryArg.Services.GetRequiredService<SharpMUSH.Library.Services.Interfaces.IBundledPackageBootstrap>());
 		var applied = await controller.Apply(
-			new ApplyRequest(BundledPackages.RemoteName, "finger", null, null, null), CancellationToken.None);
-		await Assert.That(applied.Result).IsTypeOf<OkObjectResult>().Because("finger must install from the catalogue");
+			new ApplyRequest(BundledPackages.RemoteName, packageId, null, null, null), CancellationToken.None);
+		await Assert.That(applied.Result).IsTypeOf<OkObjectResult>().Because($"{packageId} must install from the catalogue");
 		// AINSTALL is queued after the apply: it adds the commands.
 		await WebAppFactoryArg.QueueBarrierAsync();
-		var objects = await WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>().GetPackageObjectsAsync("finger");
-		Finger = objects.First(o => o.Ref == "finger").Objid;
 	}
 
 	private async Task UninstallAsync() => await WebAppFactoryArg.Services.UninstallWithBridgesAsync("finger");
@@ -253,6 +258,55 @@ public class FingerIntegrationTests
 		}
 		finally
 		{
+			await UninstallAsync();
+		}
+	}
+
+	[Test]
+	public async Task ThePictureShowsAboveTheCard()
+	{
+		try
+		{
+			await InstallAsync();
+			await ApplyAsync("finger-picture");
+			var ann = await Player("PcAnn");
+			var bo = await Player("PcBo");
+			var cy = await Player("PcCy");
+			var alt = TestIsolationHelpers.GenerateUniqueName("PcAlt");
+			foreach (var player in new[] { ann, cy })
+			{
+				await As(player, "+finger/set full name=Pictured");
+				await God($"&IMAGE #{player.DbRef.Number}=https://example.com/{player.Name}.png");
+				await God($"&IMAGE`ALT #{player.DbRef.Number}={alt}");
+			}
+			await God($"@role/assign #{ann.DbRef.Number}=approved");
+
+			// On a line of its own above the card, so nothing is beside it.
+			var seen = (await As(bo, $"+finger {ann.Name}")).Split('\n');
+			var picture = Array.FindIndex(seen, line => line.Contains(alt));
+			await Assert.That(picture).IsGreaterThanOrEqualTo(0);
+			await Assert.That(seen[picture].Trim()).IsEqualTo(alt);
+			await Assert.That(Array.FindIndex(seen, line => line.Contains(ann.Name))).IsGreaterThan(picture);
+			await Assert.That(await As(bo, $"+oocfinger {ann.Name}")).Contains(alt);
+
+			// Without a description, the name stands in.
+			await God($"&IMAGE`ALT #{ann.DbRef.Number}");
+			await Assert.That((await As(bo, $"+finger {ann.Name}")).Split('\n').Count(line => line.Trim() == ann.Name)).IsEqualTo(1);
+			await God($"&IMAGE`ALT #{ann.DbRef.Number}={alt}");
+
+			// Not for a character who is not approved, nor while the picture is not visual.
+			await Assert.That(await As(bo, $"+finger {cy.Name}")).DoesNotContain(alt);
+			await God($"@set #{ann.DbRef.Number}/IMAGE=!visual");
+			await Assert.That(await As(bo, $"+finger {ann.Name}")).DoesNotContain(alt);
+			await God($"@set #{ann.DbRef.Number}/IMAGE=visual");
+
+			// Uninstalling it leaves the card as finger draws it.
+			(await WebAppFactoryArg.Services.UninstallWithBridgesAsync("finger-picture")).Expect<Success>();
+			await Assert.That(await As(bo, $"+finger {ann.Name}")).DoesNotContain(alt).And.Contains("Full Name: Pictured");
+		}
+		finally
+		{
+			await WebAppFactoryArg.Services.UninstallWithBridgesAsync("finger-picture");
 			await UninstallAsync();
 		}
 	}
