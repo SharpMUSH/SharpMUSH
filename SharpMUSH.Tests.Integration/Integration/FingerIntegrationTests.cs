@@ -279,7 +279,6 @@ public class FingerIntegrationTests
 				await God($"&IMAGE #{player.DbRef.Number}=https://example.com/{player.Name}.png");
 				await God($"&IMAGE`ALT #{player.DbRef.Number}={alt}");
 			}
-			await God($"@role/assign #{ann.DbRef.Number}=approved");
 
 			// On a line of its own above the card, so nothing is beside it.
 			var seen = (await As(bo, $"+finger {ann.Name}")).Split('\n');
@@ -294,22 +293,13 @@ public class FingerIntegrationTests
 			await Assert.That((await As(bo, $"+finger {ann.Name}")).Split('\n').Count(line => line.Trim() == ann.Name)).IsEqualTo(1);
 			await God($"&IMAGE`ALT #{ann.DbRef.Number}={alt}");
 
-			// Not for a character who is not approved, nor while the picture is not visual.
-			await Assert.That(await As(bo, $"+finger {cy.Name}")).DoesNotContain(alt);
-			await God($"@set #{ann.DbRef.Number}/IMAGE=!visual");
-			await Assert.That(await As(bo, $"+finger {ann.Name}")).DoesNotContain(alt);
-			await God($"@set #{ann.DbRef.Number}/IMAGE=visual");
+			// The Finger object shows it with its own rights, whatever the player's role or the attribute's flags.
+			await God($"@set #{cy.DbRef.Number}/IMAGE=!visual");
+			await Assert.That(await As(bo, $"+finger {cy.Name}")).Contains(alt);
 
-			// Only what the reader may read: a private description gives way to the name, and a picture hidden from
-			// mortals stays off.
-			await God($"@set #{ann.DbRef.Number}/IMAGE`ALT=!visual");
-			var privateAlt = await As(bo, $"+finger {ann.Name}");
-			await Assert.That(privateAlt).DoesNotContain(alt);
-			await Assert.That(privateAlt.Split('\n').Count(line => line.Trim() == ann.Name)).IsEqualTo(1);
-			await God($"@set #{ann.DbRef.Number}/IMAGE`ALT=visual");
-			await God($"@set #{ann.DbRef.Number}/IMAGE=mortal_dark");
-			await Assert.That(await As(bo, $"+finger {ann.Name}")).DoesNotContain(alt);
-			await God($"@set #{ann.DbRef.Number}/IMAGE=!mortal_dark");
+			// A player with no picture gets the card alone.
+			await God($"&IMAGE #{cy.DbRef.Number}");
+			await Assert.That(await As(bo, $"+finger {cy.Name}")).DoesNotContain(alt).And.Contains("Full Name: Pictured");
 
 			// Uninstalling it leaves the card as finger draws it.
 			(await WebAppFactoryArg.Services.UninstallWithBridgesAsync("finger-picture")).Expect<Success>();

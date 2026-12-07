@@ -36,15 +36,14 @@ objects:
       # The card with the player's picture above it, or the card alone when there is none to show.
       FILTER`CARD`PICTURE:
         value: |-
-          u(%!/FUN`PICTURE`LINE,%1,%2)%0
+          u(%!/FUN`PICTURE`LINE,%1)%0
         flags: [funsyntax]
-      # %0 the player, %1 the reader: the player's picture and a line break, or nothing. Shown only when the player is
-      # approved, as image() is open to approved characters and the Finger object would otherwise lend them its own
-      # right to it, and only while IMAGE is visual, as the portal's profile does, and the reader may read it. IMAGE`ALT
-      # describes it when the reader may read that too, else the player's name. The game's image_hosts option still applies.
+      # %0 the player: their picture and a line break, or nothing. The Finger object reads IMAGE and IMAGE`ALT with
+      # its own rights and draws the picture with them; a game that wants to hide pictures does so itself. The game's
+      # image_hosts option still applies.
       FUN`PICTURE`LINE:
         value: |-
-          if(cand(isapproved(%0),hasflag(%0/IMAGE,visual),visible(%1,%0/IMAGE),strlen(setr(picture_address,get(%0/IMAGE)))),image(%q<picture_address>,firstof(if(visible(%1,%0/IMAGE`ALT),get(%0/IMAGE`ALT)),name(%0)))%r)
+          if(strlen(setr(picture_address,get(%0/IMAGE))),image(%q<picture_address>,firstof(get(%0/IMAGE`ALT),name(%0)))%r)
         flags: [funsyntax]
 
   # The topic, beside the finger topics: +help finger picture once finger-help is installed too.
@@ -56,9 +55,9 @@ objects:
 
         - `&IMAGE me=<address>` sets it: an `https:` address, or one on the game's own site, such as `/assets/portraits/wren.png`.
         - `` &IMAGE`ALT me=<words> `` says what it shows, for a reader who cannot see it. Your name is used when there is none.
-        - `@set me/IMAGE=!visual` keeps it off your profile; `@set me/IMAGE=visual` puts it back.
+        - `&IMAGE me` clears it.
 
-        Each reader sees it the way their client can: the picture where it draws one, the address where it cannot, and the words to a screen reader. It is shown once a character is approved, and only from sites the game allows.
+        Each reader sees it the way their client can: the picture where it draws one, the address where it cannot, and the words to a screen reader. It is shown only from sites the game allows.
 
         Example:
 
