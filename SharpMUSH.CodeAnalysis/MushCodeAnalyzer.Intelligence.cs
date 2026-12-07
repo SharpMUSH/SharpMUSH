@@ -433,10 +433,11 @@ public partial class MushCodeAnalyzer
 		return $"arg{index + 1}";
 	}
 
-	[GeneratedRegex(@"&([a-zA-Z_][a-zA-Z0-9_\-]*)")]
+	// An attribute tree name keeps its branches: FUN`X, not FUN.
+	[GeneratedRegex(@"&([a-zA-Z_][a-zA-Z0-9_\-]*(?:`[a-zA-Z0-9_\-]+)*)")]
 	private static partial Regex AttributeDefinitionRegex();
 
-	[GeneratedRegex(@"@set\s+[^/]+/([a-zA-Z_][a-zA-Z0-9_\-]*)")]
+	[GeneratedRegex(@"@set\s+[^/]+/([a-zA-Z_][a-zA-Z0-9_\-]*(?:`[a-zA-Z0-9_\-]+)*)")]
 	private static partial Regex SetAttributeRegex();
 
 	[GeneratedRegex(@"^\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\(")]
