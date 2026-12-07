@@ -1046,7 +1046,9 @@ public partial class Play
 		}
 
 		CloseComm();
-		var line = $"page {PageRecipient(target.Name)}=";
+		// The objid when the portrait has one: before the directory answers, the name may be the line's display
+		// name (Tomas (Tom)), which the game cannot find.
+		var line = $"page {(target.ObjId is { Length: > 0 } objId ? objId : PageRecipient(target.Name))}=";
 		if (View == PlayView.Story && _composer is not null)
 		{
 			await _composer.StartPageAsync(target.Name, line);
