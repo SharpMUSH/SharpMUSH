@@ -309,6 +309,16 @@ packages:
     package: casefiles-app
     version: 1.0.0
     description: The case files as a portal page at /apps/casefiles (requires casefiles)
+  - path: lore/
+    name: Lore and knowledge
+    package: lore
+    version: 1.0.0
+    description: +lore — who knows what; circles of private wiki pages read by role, and single pages shared with one character
+  - path: lore-help/
+    name: Lore help
+    package: lore-help
+    version: 1.0.0
+    description: Registers the lore topics with +help (requires lore and plus-help)
   - path: multidescer/
     name: Multi-descer
     package: multidescer

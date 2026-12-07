@@ -186,6 +186,9 @@ public static class BundledPackages
 		new("casefiles-help", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		new("casefiles-scene", BundledPackageHandler.None, InstallAtFirstBoot: false),
 		new("casefiles-app", BundledPackageHandler.None, InstallAtFirstBoot: false),
+		// Available, not installed: lore is who knows what, circles of private wiki pages read by role, behind +lore.
+		new("lore", BundledPackageHandler.None, InstallAtFirstBoot: false),
+		new("lore-help", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		// Available, not installed: +desc, +wear and +remove are names a game may already use for its own code, and it
 		// rewrites a character's DESCRIBE.
 		new("multidescer", BundledPackageHandler.Http, InstallAtFirstBoot: false),

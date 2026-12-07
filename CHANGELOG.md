@@ -11,6 +11,7 @@ Two version numbers matter:
 
 ### Added
 
+- Lore, the bundled `lore` package: who knows what. Staff define circles of knowledge with `+lore/circle`; each is a role and a wiki category, and `+lore/seal` makes the category's pages private wiki pages read by that role. `+lore/grant` gives a character a circle, `+lore/share` gives one character one page, and `+lore` lists and reads in the game the pages a character may read, by the wiki's own `wikiaccess()`. `lore-help` puts the topics in `+help`.
 - In Play, a portrait in a channel or a page conversation, and a person in a channel's member list, opens a small menu: **Expand image** shows their picture full size, **Go to character** opens their profile page, **Peek profile** opens their sheet over the conversation, and **Page** opens a conversation with them. The menu finds the character by the line's object ID, so a display name such as `Name (alias)` still opens the right profile. Expand image is offered only when they have a picture (#3066).
 
 ### Fixed
