@@ -278,7 +278,7 @@ packages:
     name: Finger picture
     package: finger-picture
     version: 1.0.0
-    description: "A character's picture above their +finger and +oocfinger, drawn where the client can and the address where it cannot (requires finger)"
+    description: "A character's picture in the top right of their +finger and +oocfinger, for readers whose client draws pictures there (requires finger)"
   - path: summary/
     name: Summary
     package: summary

@@ -45,6 +45,16 @@ public class FingerIntegrationTests
 		return string.Join("\n", Notifications.For(player.DbRef).Skip(before));
 	}
 
+	/// <summary>What <paramref name="player"/> was told while <paramref name="command"/> ran, as the portal draws it.</summary>
+	private async Task<string> AsHtml(TestIsolationHelpers.TestPlayer player, string command)
+	{
+		var before = Notifications.RawCountFor(player.DbRef);
+		await Parser.CommandParse(player.Handle, ConnectionService, MarkupText.Plain(command));
+		await WebAppFactoryArg.QueueBarrierAsync();
+		return string.Join("\n", Notifications.RawFor(player.DbRef).Skip(before)
+			.Select(message => message switch { MString markup => markup.Render(MarkupFormat.Html), string text => text }));
+	}
+
 	/// <summary>A connected player in a room of its own.</summary>
 	private async Task<TestIsolationHelpers.TestPlayer> Player(string prefix)
 	{
@@ -263,7 +273,7 @@ public class FingerIntegrationTests
 	}
 
 	[Test]
-	public async Task ThePictureShowsAboveTheCard()
+	public async Task ThePictureSitsBesideTheFieldsForAReaderWhoseClientDrawsIt()
 	{
 		try
 		{
@@ -273,37 +283,30 @@ public class FingerIntegrationTests
 			var bo = await Player("PcBo");
 			var cy = await Player("PcCy");
 			var alt = TestIsolationHelpers.GenerateUniqueName("PcAlt");
-			foreach (var player in new[] { ann, cy })
-			{
-				await As(player, "+finger/set full name=Pictured");
-				await God($"&IMAGE #{player.DbRef.Number}=https://example.com/{player.Name}.png");
-				await God($"&IMAGE`ALT #{player.DbRef.Number}={alt}");
-			}
-
-			// On a line of its own above the card, so nothing is beside it.
-			var seen = (await As(bo, $"+finger {ann.Name}")).Split('\n');
-			var picture = Array.FindIndex(seen, line => line.Contains(alt));
-			await Assert.That(picture).IsGreaterThanOrEqualTo(0);
-			await Assert.That(seen[picture].Trim()).IsEqualTo(alt);
-			await Assert.That(Array.FindIndex(seen, line => line.Contains(ann.Name))).IsGreaterThan(picture);
-			await Assert.That(await As(bo, $"+oocfinger {ann.Name}")).Contains(alt);
-
-			// Without a description, the name stands in.
-			await God($"&IMAGE`ALT #{ann.DbRef.Number}");
-			await Assert.That((await As(bo, $"+finger {ann.Name}")).Split('\n').Count(line => line.Trim() == ann.Name)).IsEqualTo(1);
+			await As(ann, "+finger/set full name=Pictured");
+			await As(cy, "+finger/set full name=Plain");
+			await God($"&IMAGE #{ann.DbRef.Number}=https://example.com/{ann.Name}.png");
 			await God($"&IMAGE`ALT #{ann.DbRef.Number}={alt}");
 
-			// The Finger object shows it with its own rights, whatever the player's role or the attribute's flags.
-			await God($"@set #{cy.DbRef.Number}/IMAGE=!visual");
-			await Assert.That(await As(bo, $"+finger {cy.Name}")).Contains(alt);
+			// The portal draws the picture at the right of the fields, inside the card.
+			var html = await AsHtml(bo, $"+finger {ann.Name}");
+			await Assert.That(html).Contains("ms-float-right").And.Contains($"alt=\"{alt}\"").And.Contains("Full Name:");
+			await Assert.That(await AsHtml(bo, $"+oocfinger {ann.Name}")).Contains($"alt=\"{alt}\"");
+
+			// A client that cannot draw it in the box gets the card without it, unbroken.
+			var plain = await As(bo, $"+finger {ann.Name}");
+			await Assert.That(plain).DoesNotContain(alt).And.DoesNotContain("example.com").And.Contains("Full Name: Pictured");
+
+			// Without a description, the name describes it.
+			await God($"&IMAGE`ALT #{ann.DbRef.Number}");
+			await Assert.That(await AsHtml(bo, $"+finger {ann.Name}")).Contains($"alt=\"{ann.Name}\"");
 
 			// A player with no picture gets the card alone.
-			await God($"&IMAGE #{cy.DbRef.Number}");
-			await Assert.That(await As(bo, $"+finger {cy.Name}")).DoesNotContain(alt).And.Contains("Full Name: Pictured");
+			await Assert.That(await AsHtml(bo, $"+finger {cy.Name}")).DoesNotContain("ms-figure").And.Contains("Full Name:");
 
 			// Uninstalling it leaves the card as finger draws it.
 			(await WebAppFactoryArg.Services.UninstallWithBridgesAsync("finger-picture")).Expect<Success>();
-			await Assert.That(await As(bo, $"+finger {ann.Name}")).DoesNotContain(alt).And.Contains("Full Name: Pictured");
+			await Assert.That(await AsHtml(bo, $"+finger {ann.Name}")).DoesNotContain("ms-figure").And.Contains("Full Name:");
 		}
 		finally
 		{

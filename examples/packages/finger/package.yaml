@@ -490,10 +490,17 @@ objects:
       # The prepared profile: the fields side by side, each section under its own line, and a footer, then
       # through the card filter point. Another package adds to the card by setting FILTER`CARD`<NAME> here: each
       # runs in name order through chain(), with %0 the card so far, %1 the player, %2 the reader and %3 the view
-      # (IC or OOC), and returns the card to show instead. finger-picture is one: it puts a picture above it.
+      # (IC or OOC), and returns the card to show instead.
       FUN`CARD`DRAW:
         value: |-
-          chain(lattr(%!/FILTER`CARD`*),box(if(words(%q<card_inline>),lfields(json(object,cols,firstof(get(%!/DATA`CONFIG`COLUMNS),1)),iter(%q<card_inline>,get(%!/%i0),,%*<|>),iter(%q<card_inline>,unmark(u(%!/FUN`CARD`SHOW,%i0)),,%*<|>),%*<|>))[iter(%q<card_sections>,if(cor(words(%q<card_inline>),gt(inum(0),1)),%r)[rule(get(%!/%i0))]%r[u(%!/FUN`CARD`SHOW,%i0)],,)]%r[rule()]%r[tone(muted,u(%!/FUN`CARD`FOOTER))],u(%!/FUN`CARD`TITLE),,u(%!/FUN`DISPLAY`FRAME)),%q<card_target>,%q<card_viewer>,%q<card_view>)
+          chain(lattr(%!/FILTER`CARD`*),box(setr(card_top,u(%!/FUN`CARD`TOP))[iter(%q<card_sections>,if(cor(strlen(%q<card_top>),gt(inum(0),1)),%r)[rule(get(%!/%i0))]%r[u(%!/FUN`CARD`SHOW,%i0)],,)]%r[rule()]%r[tone(muted,u(%!/FUN`CARD`FOOTER))],u(%!/FUN`CARD`TITLE),,u(%!/FUN`DISPLAY`FRAME)),%q<card_target>,%q<card_viewer>,%q<card_view>)
+        flags: [funsyntax]
+      # The top of the card: the fields side by side, then through the fields filter point. Another package changes
+      # it by setting FILTER`FIELDS`<NAME> here, run the same way with %0 the fields so far (empty when none are
+      # shown side by side). finger-picture is one: it sets the player's picture at the right of the fields.
+      FUN`CARD`TOP:
+        value: |-
+          chain(lattr(%!/FILTER`FIELDS`*),if(words(%q<card_inline>),lfields(json(object,cols,firstof(get(%!/DATA`CONFIG`COLUMNS),1)),iter(%q<card_inline>,get(%!/%i0),,%*<|>),iter(%q<card_inline>,unmark(u(%!/FUN`CARD`SHOW,%i0)),,%*<|>),%*<|>)),%q<card_target>,%q<card_viewer>,%q<card_view>)
         flags: [funsyntax]
       FUN`CARD`TITLE:
         value: |-

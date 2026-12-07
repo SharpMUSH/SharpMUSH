@@ -42,11 +42,10 @@ public static class TagwrapPolicy
 	/// What the portal also keeps, beyond <see cref="Attributes"/>, for the elements the game writes itself: a
 	/// command menu (<c>cmdmenu()</c>) is a focusable button whose choices the terminal reads from
 	/// <c>data-commands</c>. A choice runs as whoever clicks it, as if they typed it, so a menu is no more than
-	/// anyone may already write; tagwrap() still keeps to <see cref="Attributes"/>. A picture names the side it sits on
-	/// (<c>image()</c>'s align) in <c>data-align</c>, which the portal's stylesheet reads.
+	/// anyone may already write; tagwrap() still keeps to <see cref="Attributes"/>.
 	/// </summary>
 	public static readonly FrozenSet<string> PortalElementAttributes = FrozenSet.Create(StringComparer.OrdinalIgnoreCase,
-		"aria-haspopup", "data-align", "data-commands", "role", "tabindex");
+		"aria-haspopup", "data-commands", "role", "tabindex");
 
 	/// <summary>The attributes above whose value a client loads or navigates to.</summary>
 	public static readonly FrozenSet<string> AddressAttributes = FrozenSet.Create(StringComparer.OrdinalIgnoreCase,
