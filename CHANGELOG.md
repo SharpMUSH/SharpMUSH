@@ -9,9 +9,9 @@ Two version numbers matter:
 
 ## [Unreleased]
 
-[Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.5...HEAD
 
-## [1.2.0] - 2026-12-07
+## [1.1.5] - 2026-12-07
 
 ### Added
 
@@ -57,7 +57,7 @@ Two version numbers matter:
 - A command recalled from the history with Up or Down in Play (the terminal's input box, and the composer in Command mode) has the caret at its end, ready to edit or send. Up used to leave it at the start.
 - `schemacheck()` says when a `rows_field` or `src_field` is not text (a list, an object, a number), instead of reporting it missing. It names a key in the data answer; the portal cannot load a schema that puts anything else there.
 
-[1.2.0]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.4...v1.2.0
+[1.1.5]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.4...v1.1.5
 
 ## [1.1.4] - 2026-12-02
 
