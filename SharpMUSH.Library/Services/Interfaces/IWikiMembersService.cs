@@ -32,6 +32,13 @@ public interface IWikiMembersService
 	Task<Result<WikiPageMembers>> SetMemberAsync(WikiReader reader, WikiPage page, string principal, WikiMemberLevel? level);
 
 	/// <summary>
+	/// Makes a private page public again: takes every member out at once, which <see cref="SetMemberAsync"/> never does
+	/// because it keeps a character lead. Needs a lead of the page, or <c>wiki.admin</c>. What the page requires to read
+	/// or edit it stays as it is.
+	/// </summary>
+	Task<Result<WikiPage>> MakePublicAsync(WikiReader reader, WikiPage page);
+
+	/// <summary>
 	/// True when <paramref name="reader"/> may not create a page titled <paramref name="title"/> because a page they
 	/// cannot see holds it, such as a private page they are not in. Create paths answer it with "That title is taken",
 	/// which says nothing about what holds it.

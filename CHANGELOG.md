@@ -11,6 +11,7 @@ Two version numbers matter:
 
 ### Added
 
+- `@wiki/public <page>` makes a private wiki page public again, taking every member out at once. `@wiki/member` keeps a private page's last character lead, so a page could become private but never public again. A lead of the page or a `wiki.admin` holder runs it.
 - In Play, a portrait in a channel or a page conversation, and a person in a channel's member list, opens a small menu: **Expand image** shows their picture full size, **Go to character** opens their profile page, **Peek profile** opens their sheet over the conversation, and **Page** opens a conversation with them. The menu finds the character by the line's object ID, so a display name such as `Name (alias)` still opens the right profile. Expand image is offered only when they have a picture (#3066).
 
 ### Fixed

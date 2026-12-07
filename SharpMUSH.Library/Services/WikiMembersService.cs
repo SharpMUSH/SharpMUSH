@@ -89,6 +89,37 @@ public sealed class WikiMembersService(
 		}
 	}
 
+	public async Task<Result<WikiPage>> MakePublicAsync(WikiReader reader, WikiPage page)
+	{
+		await _memberChanges.WaitAsync();
+		try
+		{
+			var requirements = await access.RequirementsAsync();
+			reader = await RolesAsync(reader, requirements);
+			if (requirements.For(WikiRuleTarget.ForPage(page.Id)) is not { IsPrivate: true } set)
+				return new Error<string>("That page is already public.");
+			if (LevelFor(reader, set) is not { } level || !await access.CanSeeAsync(reader, page))
+				return new Error<string>("No such page.");
+			if (level < WikiMemberLevel.Lead)
+				return new Error<string>("Permission denied. Only a lead of the page makes it public.");
+
+			var updated = set with
+			{
+				UpdatedBy = reader.Dbref ?? string.Empty,
+				UpdatedAt = DateTimeOffset.UtcNow,
+				Members = [],
+				Keep = WikiRequirementKeep.Required,
+			};
+			return await mediator.Send(new SetWikiRequirementsCommand(updated)) is NotFound
+				? new Error<string>("The page could not be saved.")
+				: page;
+		}
+		finally
+		{
+			_memberChanges.Release();
+		}
+	}
+
 	private async Task<Result<WikiPageMembers>> ChangeMemberAsync(WikiReader reader, WikiPage page, string principal,
 		WikiMemberLevel? level)
 	{
