@@ -1014,6 +1014,42 @@ public partial class Play
 		_sheetName = name;
 	}
 
+	/// <summary>
+	/// A portrait's Peek profile in a channel or conversation: their sheet over the conversation, with their room row
+	/// when they are here.
+	/// </summary>
+	private void PeekFromComm(PortraitTarget target)
+	{
+		_sheetOccupant = Room.Occupants.FirstOrDefault(o => target.ObjId is { Length: > 0 } objId
+			? string.Equals(o.ObjId, objId, StringComparison.Ordinal)
+			: string.Equals(o.Name, target.Name, StringComparison.OrdinalIgnoreCase));
+		_sheetName = target.Name;
+	}
+
+	/// <summary>
+	/// A portrait's Page in a channel or conversation: the conversation with them, by objid. When there is none to
+	/// open, a page to them started where the player types: the composer in Story, the terminal's line otherwise.
+	/// </summary>
+	private async Task PageFromCommAsync(PortraitTarget target)
+	{
+		if (await ConversationWithAsync(target.Name, target.ObjId) is Conversing { Key: var key })
+		{
+			OpenComm(key);
+			return;
+		}
+
+		CloseComm();
+		var line = $"page {target.ObjId ?? target.Name}=";
+		if (View == PlayView.Story && _composer is not null)
+		{
+			await _composer.StartPageAsync(target.Name, line);
+		}
+		else if (_playTerm is not null)
+		{
+			await _playTerm.SetInputAsync(line);
+		}
+	}
+
 	private void CloseSheet()
 	{
 		_sheetName = null;

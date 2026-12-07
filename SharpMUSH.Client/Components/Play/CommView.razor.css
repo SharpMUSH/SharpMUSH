@@ -505,6 +505,17 @@
 	font-size: var(--text-xs);
 }
 
+/* A member's portrait and name are one button: the portrait menu. */
+.comm-member ::deep .kit-popmenu {
+	min-width: 0;
+}
+
+.comm-member ::deep .comm-member-button {
+	gap: var(--space-4);
+	min-width: 0;
+	border-radius: var(--radius);
+}
+
 .comm-member-name {
 	font-size: var(--text-base);
 	white-space: nowrap;

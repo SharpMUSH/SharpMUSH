@@ -10568,4 +10568,20 @@
     <value>Zmień kolejność kolumny</value>
     <comment>MT</comment>
   </data>
+  <data name="NavPlayPortraitMenu" xml:space="preserve">
+    <value>Opcje dla {0}</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavPlayExpandImage" xml:space="preserve">
+    <value>Powiększ obraz</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavPlayGoToCharacter" xml:space="preserve">
+    <value>Przejdź do postaci</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavPlayPeekProfile" xml:space="preserve">
+    <value>Podejrzyj profil</value>
+    <comment>MT</comment>
+  </data>
 </root>

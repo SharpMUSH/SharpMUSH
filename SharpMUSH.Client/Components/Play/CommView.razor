@@ -160,7 +160,8 @@
                     {
                         var end = GroupEnd(i);
                         <div class="comm-group @RunClass(line)" style="@RunStyle(line)">
-                            <CharacterAvatar Class="comm-avatar" Name="@line.From" Character="@line.FromObjId" />
+                            <PortraitMenu Name="@line.From" Character="@line.FromObjId" AvatarClass="comm-avatar"
+                                          OnExpand="ExpandPortrait" OnPeek="OnPeek" OnPage="OnPage" />
                             <div class="comm-body">
                                 <div class="comm-meta">
                                     @ChannelTag(line)
@@ -195,8 +196,10 @@
                         @foreach (var member in members)
                         {
                             <li class="comm-member" @key="member.ObjId">
-                                <CharacterAvatar Class="comm-avatar comm-avatar--small" Name="@member.Name" Character="@member.ObjId" />
-                                <span class="comm-member-name">@member.Name</span>
+                                <PortraitMenu Name="@member.Name" Character="@member.ObjId" AvatarClass="comm-avatar comm-avatar--small"
+                                              ButtonClass="comm-member-button" OnExpand="ExpandPortrait" OnPeek="OnPeek" OnPage="OnPage">
+                                    <span class="comm-member-name">@member.Name</span>
+                                </PortraitMenu>
                             </li>
                         }
                     </ul>
@@ -226,6 +229,7 @@
             </div>
         </BottomBar>
     </div>
+    <ImageViewer Items="_portrait" @bind-Open="_portraitOpen" Label="@_portrait.FirstOrDefault()?.Alt" />
     <CommGroupEditor @bind-Visible="_editing" Editing="Group" OnSaved="OnGroupSavedAsync" OnRemoved="_ => OnClose.InvokeAsync()" />
 </section>
 
@@ -268,6 +272,23 @@
 
     /// <summary>Back to the scene or the terminal.</summary>
     [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>A portrait's Peek profile: their sheet over the page. Left out, the portrait menu does not offer it.</summary>
+    [Parameter] public EventCallback<PortraitTarget> OnPeek { get; set; }
+
+    /// <summary>A portrait's Page: a conversation with them. Left out, the portrait menu does not offer it.</summary>
+    [Parameter] public EventCallback<PortraitTarget> OnPage { get; set; }
+
+    /// <summary>The portrait a portrait menu's Expand image shows, alone in the viewer.</summary>
+    private IReadOnlyList<ImageViewer.Item> _portrait = [];
+    private bool _portraitOpen;
+
+    private void ExpandPortrait(PortraitTarget target)
+    {
+        if (target.Picture is not { } picture) return;
+        _portrait = [new ImageViewer.Item(picture, target.Name, target.Name)];
+        _portraitOpen = true;
+    }
 
     /// <summary>
     /// Whether the page this view is on is the one in front. A view kept behind another character's page in /client

@@ -1,0 +1,23 @@
+.portrait-menu-button {
+	display: flex;
+	align-items: center;
+	gap: var(--space-4);
+	min-width: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+.portrait-menu-button:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+.portrait-menu-button:hover ::deep .char-avatar {
+	box-shadow: 0 0 0 2px var(--accent);
+}
