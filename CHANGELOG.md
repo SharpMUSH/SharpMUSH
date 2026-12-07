@@ -9,6 +9,10 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Fixed
+
+- The MCP endpoint's replies match the output schemas its tools declare. `validate` and `complete` keep members that are empty (`"code": null`) instead of leaving them out, and `hover` and `signature_help` declare no output schema, so finding nothing is an empty reply rather than one an MCP client rejects. `document_symbols` and the language server's outline name an attribute tree by its whole name, ``FUN`X`` rather than `FUN` (#3039).
+
 [Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.5...HEAD
 
 ## [1.1.5] - 2026-12-07

@@ -28,7 +28,9 @@ public class MushTools(IAnalysisSessionFactory sessions, IHttpContextAccessor co
 		CancellationToken cancellationToken = default)
 		=> Analyze(code, documentId, cancellationToken, (analyzer, text) => analyzer.Format(text));
 
-	[McpServerTool(Name = "hover", UseStructuredContent = true)]
+	// hover and signature_help declare no output schema: a tool that declares one must answer every call with
+	// structured content, and "nothing here" is an empty reply.
+	[McpServerTool(Name = "hover")]
 	[Description("Return hover documentation at a 0-based line/character, or null.")]
 	public Task<McpHover?> Hover(
 		[Description("Line (0-based).")] int line,
@@ -53,7 +55,7 @@ public class MushTools(IAnalysisSessionFactory sessions, IHttpContextAccessor co
 		=> Analyze<IReadOnlyList<McpCompletion>>(code, documentId, cancellationToken,
 			(analyzer, text) => analyzer.Complete(text, line, character).Select(McpCompletion.From).ToList());
 
-	[McpServerTool(Name = "signature_help", UseStructuredContent = true)]
+	[McpServerTool(Name = "signature_help")]
 	[Description("Return surrounding function signature help at a 0-based line/character, or null.")]
 	public Task<McpSignature?> SignatureHelp(
 		[Description("Line (0-based).")] int line,

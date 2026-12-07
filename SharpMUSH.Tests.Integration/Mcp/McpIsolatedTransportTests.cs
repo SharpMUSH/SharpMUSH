@@ -404,4 +404,40 @@ public class McpIsolatedTransportTests
 		await Assert.That(next.IsError == true).IsFalse();
 	}
 
+	[Test]
+	public async Task StructuredReplies_CarryEveryMemberTheirSchemaRequires()
+	{
+		await using var app = await StartApp(analyzer: McpAnalysisExecutorTests.OfflineAnalyzer());
+		using var http = app.GetTestClient();
+		await using var client = await Connect(http, "1");
+		var schemas = (await client.ListToolsAsync()).ToDictionary(tool => tool.Name, tool => tool.ProtocolTool.OutputSchema);
+
+		var validate = await client.CallToolAsync("validate", new Dictionary<string, object?> { ["code"] = "add(1,2" });
+		var diagnostics = validate.StructuredContent!.Value;
+		await Assert.That(diagnostics.GetArrayLength()).IsGreaterThan(0);
+		var required = schemas["validate"]!.Value.GetProperty("items").GetProperty("required").EnumerateArray().Select(name => name.GetString()!).ToList();
+		await Assert.That(required).Contains("code");
+		foreach (var diagnostic in diagnostics.EnumerateArray())
+			foreach (var name in required)
+				await Assert.That(diagnostic.TryGetProperty(name, out _)).IsTrue().Because($"the schema requires {name}");
+	}
+
+	[Test]
+	[Arguments("hover")]
+	[Arguments("signature_help")]
+	public async Task NothingToShow_IsAnEmptyReplyWithNoSchemaToBreak(string tool)
+	{
+		await using var app = await StartApp(analyzer: McpAnalysisExecutorTests.OfflineAnalyzer());
+		using var http = app.GetTestClient();
+		await using var client = await Connect(http, "1");
+
+		var listed = (await client.ListToolsAsync()).Single(candidate => candidate.Name == tool);
+		var result = await client.CallToolAsync(tool, new Dictionary<string, object?> { ["code"] = "zzz", ["line"] = 0, ["character"] = 1 });
+
+		await Assert.That(listed.ProtocolTool.OutputSchema).IsNull();
+		await Assert.That(result.IsError == true).IsFalse();
+		await Assert.That(result.StructuredContent).IsNull();
+		await Assert.That(result.Content).IsEmpty();
+	}
+
 }
