@@ -7,10 +7,10 @@ namespace SharpMUSH.Library.Models;
 public sealed record StoredMarkup
 {
 	private readonly Lazy<MarkupReadResult> _inspection;
-	// A string read keeps its string; a UTF-8 read decodes its bytes only when something asks.
-	private readonly string? _serializedText;
-	private readonly Lazy<string>? _serializedUtf8;
-	public string Serialized => _serializedText ?? _serializedUtf8!.Value;
+	// A string read keeps its string; a UTF-8 read keeps a Lazy<string> that decodes its bytes only when something
+	// asks. One field holds either, so an instance is the size it was before the UTF-8 read existed.
+	private readonly object _serialized;
+	public string Serialized => _serialized as string ?? ((Lazy<string>)_serialized).Value;
 	public MarkupReadStatus Status => _inspection.Value.Status;
 	public bool CanRewrite => _inspection.Value.CanRewrite;
 	public IReadOnlyList<string> Diagnostics => _inspection.Value.Diagnostics;
@@ -18,14 +18,14 @@ public sealed record StoredMarkup
 
 	private StoredMarkup(string serialized, MString value, Lazy<MarkupReadResult> inspection)
 	{
-		_serializedText = serialized;
+		_serialized = serialized;
 		Value = value;
 		_inspection = inspection;
 	}
 
 	private StoredMarkup(Lazy<string> serialized, MString value, Lazy<MarkupReadResult> inspection)
 	{
-		_serializedUtf8 = serialized;
+		_serialized = serialized;
 		Value = value;
 		_inspection = inspection;
 	}
