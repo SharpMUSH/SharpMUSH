@@ -14,16 +14,11 @@ public sealed class WikiMembersService(
 	IWikiAccessService access,
 	IWikiLocalizationService localization,
 	IRoleRegistryService roles,
-	IMediator mediator) : IWikiMembersService
+	IMediator mediator,
+	WikiMemberChanges changes) : IWikiMembersService
 {
 	/// <summary>What a member who has just taken themselves out of a page is told: saved, and no longer in it.</summary>
 	public const string LeftMessage = "Saved. You are no longer a member of the page.";
-
-	/// <summary>
-	/// One member change at a time, from its read to its write, so two changes never write member lists made
-	/// from the same stale read (the engine runs in one process).
-	/// </summary>
-	private readonly SemaphoreSlim _memberChanges = new(1, 1);
 
 	public async Task<Found<WikiPageMembers>> GetAsync(WikiReader reader, WikiPage page)
 	{
@@ -77,17 +72,7 @@ public sealed class WikiMembersService(
 		=> await wiki.GetBySlugAsync(title, ns) is WikiPage page && !await access.CanSeeAsync(reader, page);
 
 	public async Task<Result<WikiPageMembers>> SetMemberAsync(WikiReader reader, WikiPage page, string principal, WikiMemberLevel? level)
-	{
-		await _memberChanges.WaitAsync();
-		try
-		{
-			return await ChangeMemberAsync(reader, page, principal, level);
-		}
-		finally
-		{
-			_memberChanges.Release();
-		}
-	}
+		=> await changes.RunAsync(() => ChangeMemberAsync(reader, page, principal, level));
 
 	private async Task<Result<WikiPageMembers>> ChangeMemberAsync(WikiReader reader, WikiPage page, string principal,
 		WikiMemberLevel? level)

@@ -10,8 +10,16 @@ public sealed class PackageWikiService(
 	IWikiService wiki,
 	IWikiLocalizationService localization,
 	IPackageRegistryService packages,
-	IRoleRegistryService roles) : IPackageWikiService
+	IRoleRegistryService roles,
+	WikiMemberChanges memberChanges) : IPackageWikiService
 {
+	/// <summary>A service whose member writes are not serialised with a reader's member changes.</summary>
+	public PackageWikiService(IWikiService wiki, IWikiLocalizationService localization, IPackageRegistryService packages,
+		IRoleRegistryService roles)
+		: this(wiki, localization, packages, roles, new WikiMemberChanges())
+	{
+	}
+
 	/// <inheritdoc />
 	public async Task<IReadOnlyList<PackageWikiChange>> PlanAsync(
 		string packageId,
@@ -212,23 +220,24 @@ public sealed class PackageWikiService(
 
 	/// <summary>
 	/// <paramref name="now"/> with what <paramref name="after"/> changed from <paramref name="before"/>: its new and
-	/// changed members set, the ones it dropped removed. A list that loses its last character lead keeps the leads it
-	/// had, since a private page always has one.
+	/// changed members set, the ones it dropped removed. A member whose level staff changed since
+	/// <paramref name="before"/> keeps what staff gave them. A list that loses its last character lead keeps the leads
+	/// it had, since a private page always has one.
 	/// </summary>
 	private static IReadOnlyList<string> Rebase(IReadOnlyList<string> before, IReadOnlyList<string> now, IReadOnlyList<string> after)
 	{
 		static Dictionary<string, string> Levels(IReadOnlyList<string> entries)
 			=> entries.Select(PackageWikiMembers.Split).ToDictionary(entry => entry.Principal, entry => entry.Level, StringComparer.Ordinal);
 
-		var (was, merged, next) = (Levels(before), Levels(now), Levels(after));
-		foreach (var (principal, level) in next.Where(entry => was.GetValueOrDefault(entry.Key) != entry.Value))
+		var (was, current, next) = (Levels(before), Levels(now), Levels(after));
+		var merged = new Dictionary<string, string>(StringComparer.Ordinal);
+		foreach (var principal in was.Keys.Concat(current.Keys).Concat(next.Keys).Distinct(StringComparer.Ordinal))
 		{
-			merged[principal] = level;
-		}
-
-		foreach (var principal in was.Keys.Where(principal => !next.ContainsKey(principal)))
-		{
-			merged.Remove(principal);
+			var staffKept = was.GetValueOrDefault(principal) == current.GetValueOrDefault(principal);
+			if ((staffKept ? next : current).GetValueOrDefault(principal) is { } level)
+			{
+				merged[principal] = level;
+			}
 		}
 
 		static bool CharacterLead(KeyValuePair<string, string> entry)
@@ -237,7 +246,7 @@ public sealed class PackageWikiService(
 		var entries = merged.Select(entry => $"{entry.Key}/{entry.Value}").ToList();
 		if (entries.Count > 0 && !merged.Any(CharacterLead))
 		{
-			entries.AddRange(Levels(now).Where(CharacterLead).Select(entry => $"{entry.Key}/{entry.Value}"));
+			entries.AddRange(current.Where(CharacterLead).Select(entry => $"{entry.Key}/{entry.Value}"));
 		}
 
 		return PackageWikiMembers.Normalize(entries);
@@ -323,7 +332,13 @@ public sealed class PackageWikiService(
 		writes.Track($"wiki page {Label(step.Change)} (created)", async () => await wiki.DeleteAsync(page.Id, editorDbref));
 		if (isPrivate)
 		{
-			await wiki.SetMembersAsync(WikiRuleTarget.ForPage(page.Id), WikiMembers(content.Members), editorDbref);
+			// The body waits for the members: a page whose member list did not save stays empty, and the apply stops.
+			if (await memberChanges.RunAsync(() => wiki.SetMembersAsync(WikiRuleTarget.ForPage(page.Id), WikiMembers(content.Members), editorDbref))
+				is not None)
+			{
+				return new Error<string>($"Wiki page {Label(step.Change)}: its members could not be saved.");
+			}
+
 			if (await wiki.UpdateAsync(page.Id, content.Markdown, editorDbref, step.Summary) is not WikiPage)
 			{
 				return new Error<string>($"Wiki page {Label(step.Change)} is gone.");
@@ -363,9 +378,9 @@ public sealed class PackageWikiService(
 		// Members that keep the page private go in before the new body; a page going public gets its body first, so
 		// neither body is ever shown to someone outside the members it was written for.
 		var membersChange = !before.Members.SequenceEqual(content.Members, StringComparer.Ordinal);
-		if (membersChange && content.Members.Count > 0)
+		if (membersChange && content.Members.Count > 0 && await SetMembersAsync() is { } keptPrivate)
 		{
-			await SetMembersAsync();
+			return keptPrivate;
 		}
 
 		if (before.Markdown != content.Markdown)
@@ -423,9 +438,9 @@ public sealed class PackageWikiService(
 				await wiki.SetRequirementsAsync(target, previous?.Required ?? new Dictionary<WikiAction, IReadOnlyList<string>>(), editorDbref));
 		}
 
-		if (membersChange && content.Members.Count == 0)
+		if (membersChange && content.Members.Count == 0 && await SetMembersAsync() is { } madePublic)
 		{
-			await SetMembersAsync();
+			return madePublic;
 		}
 
 		if (before.Pinned != content.Pinned && await PinAsync(writes, step.Change.Page, content.Pinned) && content.Pinned)
@@ -435,21 +450,32 @@ public sealed class PackageWikiService(
 
 		return id;
 
-		async Task SetMembersAsync()
+		// Read again at the write, under the lock a reader's member change takes: a change staff made since the plan
+		// read the page stays, with this version's own changes laid over it.
+		async Task<Error<string>?> SetMembersAsync()
 		{
 			var target = WikiRuleTarget.ForPage(id);
-			// Read again at the write: a change staff made since the plan read the page stays, with this version's
-			// own changes laid over it.
-			var now = MemberEntries((await wiki.GetRequirementsAsync()).For(target)?.Members ?? []);
-			var written = now.SequenceEqual(before.Members, StringComparer.Ordinal) ? content.Members : Rebase(before.Members, now, content.Members);
-			await wiki.SetMembersAsync(target, WikiMembers(written), editorDbref);
-			writes.Track($"wiki page {label} members", async () =>
+			var (now, written, saved) = await memberChanges.RunAsync(async () =>
+			{
+				var current = MemberEntries((await wiki.GetRequirementsAsync()).For(target)?.Members ?? []);
+				var merged = current.SequenceEqual(before.Members, StringComparer.Ordinal) ? content.Members : Rebase(before.Members, current, content.Members);
+				return (current, merged, await wiki.SetMembersAsync(target, WikiMembers(merged), editorDbref) is None);
+			});
+			if (!saved)
+			{
+				return new Error<string>($"Wiki page {label}: its members could not be saved.");
+			}
+
+			writes.Track($"wiki page {label} members", async () => await memberChanges.RunAsync(async () =>
 			{
 				if (MemberEntries((await wiki.GetRequirementsAsync()).For(target)?.Members ?? []).SequenceEqual(written, StringComparer.Ordinal))
 				{
 					await wiki.SetMembersAsync(target, WikiMembers(now), editorDbref);
 				}
-			});
+
+				return true;
+			}));
+			return null;
 		}
 	}
 

@@ -52,7 +52,7 @@ public class WikiMembersServiceTests
 			.Returns(new ValueTask<AnyOptionalSharpObject>(new AnyOptionalSharpObject(player)));
 		var localization = Substitute.For<IWikiLocalizationService>();
 		localization.DefaultLocale.Returns("en");
-		return new World(wiki, access, new WikiMembersService(wiki, access, localization, roles, mediator));
+		return new World(wiki, access, new WikiMembersService(wiki, access, localization, roles, mediator, new WikiMemberChanges()));
 	}
 
 	/// <summary>Harbour Fire, private, led by <see cref="Lead"/>, with a contributor and a reader.</summary>

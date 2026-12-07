@@ -344,6 +344,7 @@ internal static class EngineRegistration
 		services.AddSingleton<ICharacterBiographyControl, CharacterBiographyControl>();
 		services.AddSingleton<IWikiReaderRoles, WikiReaderRoles>();
 		services.AddSingleton<IWikiAccessService, WikiAccessService>();
+		services.AddSingleton<WikiMemberChanges>();
 		services.AddSingleton<IWikiMembersService, WikiMembersService>();
 
 		// Package, application, layout and role registries are the database provider too
