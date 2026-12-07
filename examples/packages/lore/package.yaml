@@ -618,8 +618,21 @@ objects:
         A circle may have an **oath**. Whoever is offered its lore sees the oath, and learns it only when they `+lore/swear` to it; `+lore/refuse` declines. While under an oath you cannot share what it covers.
 
         `+lore/unshare <page>=<name>` takes back a page you shared. They keep reading it if someone else shared it too.
+      HELP`LORE`ADMINS: |-
+        Two permissions decide who runs lore. Who holds them is set with `@role`, the game's one place for who may do what; `+config lore` decides how characters share, not who is staff.
+
+        - `softcode.lore.admin`: **lore admins**. They define and change circles, seal, grant and revoke, publish, release oaths and read the ledger, and they share anything, closed circles and closed pages included.
+        - `softcode.lore.share`: **storytellers**. They share any circle's lore with anyone, wherever they are, whatever `share-by` says, but not a closed circle or a closed page, and they manage nothing.
+
+        On install only the **Wizard** role holds `softcode.lore.admin`; Royalty and every other role hold neither. To change that:
+
+        - `@role/allow <role>=softcode.lore.admin` makes a role lore admins, and `@role/allow <role>=softcode.lore.share` makes it storytellers.
+        - `@role/clear <role>=<permission>` takes it back; `@role/deny <role>=<permission>` keeps a role from it.
+        - `@role/info <role>` shows what a role allows, and `+lore/log` names the authority each change used: admin, teller, holder or told.
+
+        A change you make stays when the package is upgraded: the installer never puts back a grant the game cleared or denied.
       HELP`LORE`STAFF: |-
-        Staff with `softcode.lore.admin` run the circles; on install only Wizard holds it, and `@role/allow <role>=softcode.lore.admin` adds others (`@role/allow <role>=softcode.lore.share` for storytellers). Every change is in the ledger.
+        Staff with `softcode.lore.admin` run the circles. +help lore admins covers who holds it. Every change is in the ledger.
 
         - `+lore/circle <key>=<name>%[/<who knows it>%]` defines a circle, or renames one. Its role is `lore-<key>`, made in the Lore role category, and its pages go in the wiki category named like the circle.
         - `+lore/set <circle>/<setting>=<value>`: `share-by` (staff, holders or nobody; empty for the game's), `shareable` (no: only staff share it), `whole` (yes: holders may give the whole circle) and `oath` (its text; empty for none).
