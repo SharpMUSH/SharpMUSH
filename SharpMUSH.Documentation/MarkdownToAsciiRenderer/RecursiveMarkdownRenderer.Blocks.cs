@@ -408,7 +408,7 @@ public partial class RecursiveMarkdownRenderer
 
 		Block body = parts.Count == 0
 			? new TextBlock(head)
-			: new Stack([new TextBlock(head), ItemBody(MarkupText.Join(MarkupText.NewLine, parts))]);
+			: new Stack([new TextBlock(head), ItemBody(MarkupText.Join(MarkupText.Plain("\n\n"), parts))]);
 		return Laid(new Frame(body) { Border = BorderStyle.None with { Left = bar } });
 	}
 

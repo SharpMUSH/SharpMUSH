@@ -1602,11 +1602,20 @@ pre.ms-preformatted:has(> [style*="background-color"]) {
     background: color-mix(in srgb, var(--callout) 10%, var(--surface));
 }
 
-.WikiContent .wiki-callout > :last-child {
+/* Beside .WikiContent .mud-card-content p, which spaces the page's paragraphs. */
+.WikiContent .wiki-callout > :last-child,
+.WikiContent .wiki-callout > p:last-child,
+.WikiContent .wiki-spoiler-body > p:last-child {
     margin-bottom: 0;
 }
 
-.WikiContent .wiki-callout-title {
+.WikiContent .wiki-callout > p.wiki-callout-title + *,
+.WikiContent .wiki-spoiler-body > :first-child,
+.WikiContent .wiki-spoiler-body > p:first-child {
+    margin-top: 0;
+}
+
+.WikiContent .wiki-callout > p.wiki-callout-title {
     display: flex;
     align-items: center;
     gap: 8px;
