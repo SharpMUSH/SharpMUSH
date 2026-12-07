@@ -189,7 +189,7 @@ public class PackageWikiKindInstallTests
 		var role = $"lore-{id}";
 		try
 		{
-			(await ApplyAsync(Manifest(id, "1.0.0", $$"""
+			var manifest = Manifest(id, "1.0.0", $$"""
 				categories:
 				  roles:
 				    - name: Lore {{id}}
@@ -204,7 +204,11 @@ public class PackageWikiKindInstallTests
 				    markdown: Lore body.
 				    private:
 				      members: [role:{{role}}/reader]
-				"""))).Expect<PackageApplyResult>();
+				""");
+			// The review names the lead by name rather than by objid.
+			var planned = (await Installer.PlanAsync(manifest)).Wiki!.Single(change => change.Page == $"{id}_corridors");
+			await Assert.That(planned.Changes!.Single(line => line.StartsWith("private: ", StringComparison.Ordinal))).Contains("(#7)/lead");
+			(await ApplyAsync(manifest)).Expect<PackageApplyResult>();
 
 			var holder = await PlayerAsync("WikiKindHolder", role);
 			var outsider = await PlayerAsync("WikiKindOutsider");

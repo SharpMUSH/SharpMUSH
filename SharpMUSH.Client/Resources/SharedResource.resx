@@ -14604,6 +14604,9 @@
   <data name="PrefOff" xml:space="preserve">
     <value>off</value>
   </data>
+  <data name="PkgUninstallWikiBody" xml:space="preserve">
+    <value>Pages nobody has changed are deleted, and pages staff changed stay as the game's own. Its categories come off the wiki home, and the options it set go back to what they were.</value>
+  </data>
   <data name="PkgUninstallThemeBody" xml:space="preserve">
     <value>Its themes leave the theme menu, and characters who chose one see the game's default. It is refused while one of its themes is the game's default.</value>
   </data>

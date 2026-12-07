@@ -392,7 +392,7 @@ else
                         <MudTd data-label="@Loc["PkgDetails"]">
                             @foreach (var line in context.Changes ?? [])
                             {
-                                <MudText Typo="Typo.caption">@line</MudText>
+                                <MudText Typo="Typo.caption" Class="d-block">@line</MudText>
                             }
                             @if (context.Detail is not null)
                             {

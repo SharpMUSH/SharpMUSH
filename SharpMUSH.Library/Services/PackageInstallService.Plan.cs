@@ -35,8 +35,8 @@ public partial class PackageInstallService
 			Notes = [.. changeset.Notes, .. landingNotes, .. wikiKindIssues.Select(issue => $"Blocked: {issue.Message}"), .. SchemaNotes(changeset)],
 			Declarations = await PlanDeclarationsAsync(manifest, inputs.Installed, cancellationToken),
 			Settings = await PlanSettingsAsync(inputs, changeset),
-			Wiki = await wiki.PlanAsync(manifest.Name, manifest.Version.ToString(), manifest.WikiPages, DeclaredPermissions(manifest),
-				cancellationToken),
+			Wiki = await NameMembersAsync(await wiki.PlanAsync(manifest.Name, manifest.Version.ToString(), manifest.WikiPages,
+				DeclaredPermissions(manifest), cancellationToken), cancellationToken),
 			Compatibility = PackageServerCompatibility.Check(manifest, engine.Current),
 			LocalHooks = await PlanLocalHooksAsync(changeset, cancellationToken),
 			Commands = await PlanCommandsAsync(manifest, inputs.Installed) is { Count: > 0 } commands ? commands : null
