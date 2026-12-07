@@ -53,8 +53,8 @@ Every [FIGURE()] in *<content>* has to be drawn as its picture. If one cannot be
 On its own line with nothing for the reader, pictured() leaves no empty line.
 
 ```sharp
-> think pictured(figure(/assets/ada.png,Ada,=^.^=),Ada's picture is on the portal.)
-Ada's picture is on the portal.
+> think pictured(figure(/assets/logo.png,The game's logo,=^.^=),The logo is on the portal.)
+The logo is on the portal.
 ```
 
 Output: what a telnet client without pictures sees. The portal shows the picture.
@@ -68,7 +68,7 @@ Put a picture in a box this way, not as a bare figure() or image(). A Pueblo cli
 ## Example
 
 ```sharp
-> think box(Name: Ada%r[pictured([rule(Picture)]%r[figure(/assets/ada.png,Ada,=^.^=)])]%rAge: 30,,20,{{"border":"ascii"}})
+> think box(Name: Ada%r[pictured([rule(Picture)]%r[figure(/assets/logo.png,The game's logo,=^.^=)])]%rAge: 30,,20,{{"border":"ascii"}})
 +------------------+
 | Name: Ada        |
 | Age: 30          |
