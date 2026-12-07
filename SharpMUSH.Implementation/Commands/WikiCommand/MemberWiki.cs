@@ -81,6 +81,37 @@ public static class MemberWiki
 		return MarkupText.Plain(page.Slug);
 	}
 
+	/// <summary><c>@wiki/public &lt;page&gt;</c>: makes a private page public, for a lead of it or <c>wiki.admin</c>.</summary>
+	public static async ValueTask<MString> MakePublic(
+		IMUSHCodeParser parser,
+		IMediator mediator,
+		IWikiService wikiService,
+		INotifyService notifyService,
+		MString targetArg)
+	{
+		var executor = await parser.CurrentState.KnownExecutorObject(mediator);
+		var reader = await WikiCommandHelper.ReaderAsync(parser, executor);
+		var targetText = targetArg.ToPlainText().Trim();
+		var (ns, slug) = WikiHelpers.ResolveTitle(targetText);
+		if (await wikiService.GetBySlugAsync(slug, ns) is not WikiPage page
+			|| !await WikiCommandHelper.Access(parser).CanSeeAsync(reader, page))
+		{
+			await notifyService.Notify(executor, $"WIKI: No such page: {targetText}", executor);
+			return MarkupText.Plain(ErrorMessages.Returns.NoSuchWikiPage);
+		}
+
+		var outcome = await parser.ServiceProvider.GetRequiredService<IWikiMembersService>().MakePublicAsync(reader, page);
+		if (outcome is Error<string> refused)
+		{
+			await notifyService.Notify(executor, $"WIKI: {refused.Value}", executor);
+			return MarkupText.Plain($"#-1 {refused.Value.TrimEnd('.').ToUpperInvariant()}");
+		}
+
+		if (!WikiCommandHelper.Quiet(parser))
+			await notifyService.Notify(executor, $"WIKI: '{page.Title}' is public now: it has no members.", executor);
+		return MarkupText.Plain(page.Slug);
+	}
+
 	/// <summary>
 	/// <c>@wiki/insert &lt;page&gt;=&lt;heading&gt;/&lt;markdown&gt;</c>: puts the markdown first under the page's heading of
 	/// that name, which is added at the end when the page has none. An edit like any other.
