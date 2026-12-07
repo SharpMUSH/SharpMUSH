@@ -17,6 +17,7 @@ Two version numbers matter:
 
 - The MCP endpoint's replies match the output schemas its tools declare. `validate` and `complete` keep members that are empty (`"code": null`) instead of leaving them out, and `hover` and `signature_help` declare no output schema, so finding nothing is an empty reply rather than one an MCP client rejects. `document_symbols` and the language server's outline name an attribute tree by its whole name, ``FUN`X`` rather than `FUN` (#3039).
 - A character who turned image filters off sees pictures without the theme's picture tone in Play, in the client's per-character area too, while another character on the same page keeps theirs (#3051).
+- Play's terminal Settings menu scrolls when it is taller than the space left below it, and with the on-screen keyboard up (an iPad in landscape, after tapping **Input lines**) it fits above the keyboard, so **Input shortcuts**, **Clear terminal** and **Focus mode** stay in reach (#3053).
 
 [Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.5...HEAD
 

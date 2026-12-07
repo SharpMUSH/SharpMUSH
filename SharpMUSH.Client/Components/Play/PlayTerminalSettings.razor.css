@@ -40,6 +40,10 @@
     padding: var(--space-3);
     box-sizing: border-box;
     min-width: 12rem;
+    max-block-size: var(--play-settings-height, calc(100dvh - 2rem));
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scroll-padding-block: var(--space-3);
 }
 /* The card header's menu, at the right edge of a wide card: room for two columns of actions. The banner's and the
    phone sheet's menus open beside the room's buttons and keep their own width, one action per row. */
