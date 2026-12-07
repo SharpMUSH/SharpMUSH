@@ -112,6 +112,17 @@ public abstract class WikiControllerBase(
 	protected async Task<bool> CanSeeAsync(WikiPage page) => await Access.CanSeeAsync(await ReaderAsync(), page);
 
 	/// <summary>
+	/// The answer to a reader who opened <paramref name="page"/> and may not read it: 403 with <c>restricted</c> for a
+	/// published page its rules or members keep from them, so the portal says the page is restricted rather than
+	/// offering to create it; 404 for a draft they may not see, or for a reader who may not read the wiki at all.
+	/// Lists and search still leave such a page out.
+	/// </summary>
+	protected async Task<IActionResult> UnreadableAsync(WikiPage page)
+		=> await ReaderAsync() is var reader && reader.Has(PortalPermission.WikiRead) && Access.MaySeeDraft(reader, page)
+			? StatusCode(Microsoft.AspNetCore.Http.StatusCodes.Status403Forbidden, new { restricted = true })
+			: NotFound();
+
+	/// <summary>
 	/// Null when the caller may take <paramref name="action"/> on <paramref name="page"/>; otherwise the
 	/// answer to give: 404 when they may not see it at all (so a refusal does not disclose the page), else 403.
 	/// </summary>

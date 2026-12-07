@@ -210,6 +210,39 @@ public sealed class PackageWikiService(
 	private static IReadOnlyList<string> MemberEntries(IReadOnlyList<WikiMember> members)
 		=> PackageWikiMembers.Normalize(members.Select(member => $"{member.Principal}/{member.Level.ToString().ToLowerInvariant()}"));
 
+	/// <summary>
+	/// <paramref name="now"/> with what <paramref name="after"/> changed from <paramref name="before"/>: its new and
+	/// changed members set, the ones it dropped removed. A list that loses its last character lead keeps the leads it
+	/// had, since a private page always has one.
+	/// </summary>
+	private static IReadOnlyList<string> Rebase(IReadOnlyList<string> before, IReadOnlyList<string> now, IReadOnlyList<string> after)
+	{
+		static Dictionary<string, string> Levels(IReadOnlyList<string> entries)
+			=> entries.Select(PackageWikiMembers.Split).ToDictionary(entry => entry.Principal, entry => entry.Level, StringComparer.Ordinal);
+
+		var (was, merged, next) = (Levels(before), Levels(now), Levels(after));
+		foreach (var (principal, level) in next.Where(entry => was.GetValueOrDefault(entry.Key) != entry.Value))
+		{
+			merged[principal] = level;
+		}
+
+		foreach (var principal in was.Keys.Where(principal => !next.ContainsKey(principal)))
+		{
+			merged.Remove(principal);
+		}
+
+		static bool CharacterLead(KeyValuePair<string, string> entry)
+			=> entry.Value == PackageWikiMembers.LeadLevel && !PackageWikiMembers.IsRole(entry.Key);
+
+		var entries = merged.Select(entry => $"{entry.Key}/{entry.Value}").ToList();
+		if (entries.Count > 0 && !merged.Any(CharacterLead))
+		{
+			entries.AddRange(Levels(now).Where(CharacterLead).Select(entry => $"{entry.Key}/{entry.Value}"));
+		}
+
+		return PackageWikiMembers.Normalize(entries);
+	}
+
 	/// <summary>Member entries as the wiki stores them.</summary>
 	private static IReadOnlyList<WikiMember> WikiMembers(IReadOnlyList<string> entries)
 		=> entries.Select(PackageWikiMembers.Split)
@@ -405,12 +438,16 @@ public sealed class PackageWikiService(
 		async Task SetMembersAsync()
 		{
 			var target = WikiRuleTarget.ForPage(id);
-			await wiki.SetMembersAsync(target, WikiMembers(content.Members), editorDbref);
+			// Read again at the write: a change staff made since the plan read the page stays, with this version's
+			// own changes laid over it.
+			var now = MemberEntries((await wiki.GetRequirementsAsync()).For(target)?.Members ?? []);
+			var written = now.SequenceEqual(before.Members, StringComparer.Ordinal) ? content.Members : Rebase(before.Members, now, content.Members);
+			await wiki.SetMembersAsync(target, WikiMembers(written), editorDbref);
 			writes.Track($"wiki page {label} members", async () =>
 			{
-				if (MemberEntries((await wiki.GetRequirementsAsync()).For(target)?.Members ?? []).SequenceEqual(content.Members, StringComparer.Ordinal))
+				if (MemberEntries((await wiki.GetRequirementsAsync()).For(target)?.Members ?? []).SequenceEqual(written, StringComparer.Ordinal))
 				{
-					await wiki.SetMembersAsync(target, WikiMembers(before.Members), editorDbref);
+					await wiki.SetMembersAsync(target, WikiMembers(now), editorDbref);
 				}
 			});
 		}
