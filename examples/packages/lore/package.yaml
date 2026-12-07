@@ -10,7 +10,9 @@ keywords: [lore, wiki, secrets, oath, roleplay]
 category: Roleplay
 requires_server: ">=1.1.2"
 
-# softcode.lore.admin manages circles and may always read, share, revoke and publish. softcode.lore.share lets a role
+# softcode.lore.admin manages circles and may always read, share, revoke and publish. Only Wizard is granted it on
+# install; a game names its other lore admins with @role/allow <role>=softcode.lore.admin, and a grant the game clears
+# stays cleared on upgrade. softcode.lore.share lets a role
 # (a storyteller, say) share any circle's lore whatever the sharing settings say. Each circle's role is made in the
 # Lore role category when staff define the circle.
 categories:
@@ -29,7 +31,6 @@ permissions:
     description: Share any circle's lore with a character, whoever may share it under the settings and wherever they are.
 grants:
   wizard: [softcode.lore.admin]
-  royalty: [softcode.lore.admin]
 
 # The command the package adds, hooked with /override/inline/localize/clearregs to an attribute on its object, so what
 # a player types is evaluated as that player, as a built-in command's is. nobreak: a refusal does not stop the rest of
@@ -618,7 +619,7 @@ objects:
 
         `+lore/unshare <page>=<name>` takes back a page you shared. They keep reading it if someone else shared it too.
       HELP`LORE`STAFF: |-
-        Staff with `softcode.lore.admin` run the circles. Every change is in the ledger.
+        Staff with `softcode.lore.admin` run the circles; on install only Wizard holds it, and `@role/allow <role>=softcode.lore.admin` adds others (`@role/allow <role>=softcode.lore.share` for storytellers). Every change is in the ledger.
 
         - `+lore/circle <key>=<name>%[/<who knows it>%]` defines a circle, or renames one. Its role is `lore-<key>`, made in the Lore role category, and its pages go in the wiki category named like the circle.
         - `+lore/set <circle>/<setting>=<value>`: `share-by` (staff, holders or nobody; empty for the game's), `shareable` (no: only staff share it), `whole` (yes: holders may give the whole circle) and `oath` (its text; empty for none).
