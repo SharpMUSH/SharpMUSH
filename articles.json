@@ -17978,6 +17978,7 @@
         "aliases": [
           "@WIKI/MEMBER",
           "@WIKI/PRIVATE",
+          "@WIKI/PUBLIC",
           "WIKI-MEMBERS"
         ]
       }
