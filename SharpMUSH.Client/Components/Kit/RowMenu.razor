@@ -1,10 +1,19 @@
 @* A row's "More" menu: the row's rarer actions, and every action that destroys or takes away, so none of
-   them sits on the row as a button of its own. Items are RowMenuItems; choosing one closes the menu. *@
-<PopoverMenu Open="_open" OpenChanged="SetOpen" ArrowKeys="true" Class="@Class">
+   them sits on the row as a button of its own. Items are RowMenuItems; choosing one closes the menu. A caller
+   with a button of its own (a portrait) gives it as Activator, which toggles the menu with Toggle and says
+   whether it is open with Expanded. *@
+<PopoverMenu Open="_open" OpenChanged="SetOpen" ArrowKeys="true" Class="@Class" AnchorOrigin="AnchorOrigin" TransformOrigin="TransformOrigin">
     <Activator>
-        <MudIconButton Icon="@Icons.Material.Outlined.MoreVert" Size="Size.Small" Disabled="@Disabled"
-                       aria-label="@Label" aria-haspopup="menu" aria-expanded="@(_open ? "true" : "false")"
-                       OnClick="() => SetOpen(!_open)" @onkeydown="CloseOnEscape" />
+        @if (Activator is not null)
+        {
+            @Activator(this)
+        }
+        else
+        {
+            <MudIconButton Icon="@Icons.Material.Outlined.MoreVert" Size="Size.Small" Disabled="@Disabled"
+                           aria-label="@Label" aria-haspopup="menu" aria-expanded="@(_open ? "true" : "false")"
+                           OnClick="() => SetOpen(!_open)" @onkeydown="CloseOnEscape" />
+        }
     </Activator>
     <ChildContent>
         <CascadingValue Value="this" IsFixed="true">
@@ -20,14 +29,43 @@
     [Parameter] public bool Disabled { get; set; }
     [Parameter] public string? Class { get; set; }
 
-    private bool _open;
+    /// <summary>Where on the button the menu hangs from: its bottom right edge unless the caller says otherwise.</summary>
+    [Parameter] public Origin AnchorOrigin { get; set; } = Origin.BottomRight;
 
-    private void SetOpen(bool open) => _open = open;
+    /// <summary>Which corner of the menu meets <see cref="AnchorOrigin"/>.</summary>
+    [Parameter] public Origin TransformOrigin { get; set; } = Origin.TopRight;
+
+    /// <summary>The caller's own button in place of the "More" icon. It calls <see cref="Toggle"/> and sets
+    /// <c>aria-haspopup="menu"</c> and <c>aria-expanded</c> from <see cref="Expanded"/>.</summary>
+    [Parameter] public RenderFragment<RowMenu>? Activator { get; set; }
+
+    /// <summary>Whether the menu is open.</summary>
+    public bool Expanded => _open;
+
+    /// <summary>Opens the menu, or closes it when open. The caller's button is the caller's to render, so this
+    /// renders the menu itself.</summary>
+    public void Toggle()
+    {
+        _open = !_open;
+        StateHasChanged();
+    }
+
+    /// <summary>Escape on the caller's own button closes the menu.</summary>
+    public void EscapeOnActivator(KeyboardEventArgs e)
+    {
+        if (e.Key != "Escape" || !_open) return;
+        _open = false;
+        StateHasChanged();
+    }
 
     private void CloseOnEscape(KeyboardEventArgs e)
     {
         if (e.Key == "Escape") _open = false;
     }
+
+    private bool _open;
+
+    private void SetOpen(bool open) => _open = open;
 
     internal void Close()
     {

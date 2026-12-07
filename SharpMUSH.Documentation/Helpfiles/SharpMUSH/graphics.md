@@ -59,4 +59,5 @@ Use [graphics methods] to select auto or request another probe.
 - [HYPERLINKS]
 - [TERMINFO()]
 - [FIGURE()]
+- [PICTURED()]
 :::

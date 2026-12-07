@@ -10568,4 +10568,20 @@
     <value>重新排列列</value>
     <comment>MT</comment>
   </data>
+  <data name="NavPlayPortraitMenu" xml:space="preserve">
+    <value>{0} 的选项</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavPlayExpandImage" xml:space="preserve">
+    <value>放大图片</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavPlayGoToCharacter" xml:space="preserve">
+    <value>前往角色</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavPlayPeekProfile" xml:space="preserve">
+    <value>速览资料</value>
+    <comment>MT</comment>
+  </data>
 </root>

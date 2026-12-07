@@ -10568,4 +10568,20 @@
     <value>Reordenar coluna</value>
     <comment>MT</comment>
   </data>
+  <data name="NavPlayPortraitMenu" xml:space="preserve">
+    <value>Opções para {0}</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavPlayExpandImage" xml:space="preserve">
+    <value>Ampliar imagem</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavPlayGoToCharacter" xml:space="preserve">
+    <value>Ir para o personagem</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavPlayPeekProfile" xml:space="preserve">
+    <value>Espiar perfil</value>
+    <comment>MT</comment>
+  </data>
 </root>

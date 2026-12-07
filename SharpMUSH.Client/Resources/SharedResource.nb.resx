@@ -10568,4 +10568,20 @@
     <value>Omorganiser kolonne</value>
     <comment>MT</comment>
   </data>
+  <data name="NavPlayPortraitMenu" xml:space="preserve">
+    <value>Valg for {0}</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavPlayExpandImage" xml:space="preserve">
+    <value>Forstørr bildet</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavPlayGoToCharacter" xml:space="preserve">
+    <value>Gå til karakter</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavPlayPeekProfile" xml:space="preserve">
+    <value>Kikk på profil</value>
+    <comment>MT</comment>
+  </data>
 </root>

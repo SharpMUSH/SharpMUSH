@@ -10568,4 +10568,20 @@
     <value>Kolom herschikken</value>
     <comment>MT</comment>
   </data>
+  <data name="NavPlayPortraitMenu" xml:space="preserve">
+    <value>Opties voor {0}</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavPlayExpandImage" xml:space="preserve">
+    <value>Afbeelding vergroten</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavPlayGoToCharacter" xml:space="preserve">
+    <value>Naar personage</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavPlayPeekProfile" xml:space="preserve">
+    <value>Profiel bekijken</value>
+    <comment>MT</comment>
+  </data>
 </root>

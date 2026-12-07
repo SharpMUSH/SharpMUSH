@@ -10568,4 +10568,20 @@
     <value>Oszlop átrendezése</value>
     <comment>MT</comment>
   </data>
+  <data name="NavPlayPortraitMenu" xml:space="preserve">
+    <value>{0} lehetőségei</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavPlayExpandImage" xml:space="preserve">
+    <value>Kép nagyítása</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavPlayGoToCharacter" xml:space="preserve">
+    <value>Ugrás a karakterhez</value>
+    <comment>MT</comment>
+  </data>
+  <data name="NavPlayPeekProfile" xml:space="preserve">
+    <value>Profil gyors megtekintése</value>
+    <comment>MT</comment>
+  </data>
 </root>

@@ -11,8 +11,8 @@ Two version numbers matter:
 
 ### Added
 
-- The finger-picture package shows a character's picture on a line of its own above their `+finger` and `+oocfinger`: their portrait (`IMAGE`, described by ``IMAGE`ALT``), which the portal gallery's avatar sets. Each reader's client gets its own form of it: the picture in the portal and in Pueblo and MXP clients that draw one, the address in a terminal that draws none, the description to a screen reader. It is 160 pixels wide, at the right. It works through a new filter point on the card, ``FILTER`CARD`<NAME>`` on the Finger object, which other packages can use too (finger 1.9.0).
-- `image()` takes a fifth argument, `left` or `right`: the side the picture sits on. MXP and Pueblo clients get `ALIGN`, and the portal sets the picture at that side of the output.
+- `pictured(<content>[, <otherwise>])` shows its content only to a reader whose client can draw its pictures where they are: the web portal, a terminal that draws pictures, and an MXP client that draws `IMAGE`. A Pueblo client, a terminal without pictures and a screen reader get `<otherwise>`, or nothing. On its own line in a `box()`, it is a section of the box: a `rule()` in it divides the box, and a reader who doesn't see it gets the box without it, with no empty line or broken sides.
+- In Play, a portrait in a channel or a page conversation, and a person in a channel's member list, opens a small menu: **Expand image** shows their picture full size, **Go to character** opens their profile page, **Peek profile** opens their sheet over the conversation, and **Page** opens a conversation with them. The menu finds the character by the line's object ID, so a display name such as `Name (alias)` still opens the right profile. Expand image is offered only when they have a picture (#3066).
 
 ### Fixed
 

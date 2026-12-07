@@ -10,7 +10,7 @@ namespace SharpMUSH.Implementation.Functions;
 
 /// <summary>
 /// SharpMUSH's own layout functions: <c>box()</c>, <c>rule()</c>, <c>flex()</c>, <c>item()</c>,
-/// <c>figure()</c>, <c>fields()</c>, <c>tree()</c> and <c>node()</c>, and the list forms <c>lflex()</c>,
+/// <c>figure()</c>, <c>pictured()</c>, <c>fields()</c>, <c>tree()</c> and <c>node()</c>, and the list forms <c>lflex()</c>,
 /// <c>ltree()</c> and <c>lnode()</c>. Each returns the text a terminal
 /// shows — the same box art <c>align()</c> and <c>repeat()</c> would draw — with the block it was
 /// drawn from riding on it, so the portal draws a bordered card whose columns wrap on a phone, and a
@@ -222,6 +222,24 @@ public partial class Functions
 
 		var figure = new Figure(image, Arg(args, 2)) { Float = floated, Beside = beside.Length == 0 ? null : Body(beside) };
 		return new CallState(Build(figure, width, fluid));
+	}
+
+	/// <summary>
+	/// <c>pictured(&lt;content&gt;[, &lt;otherwise&gt;])</c> — content only a reader whose client draws its pictures
+	/// where the layout puts them sees: a terminal that draws pictures in its cells, an MXP client that draws
+	/// <c>&lt;IMAGE&gt;</c>, or the web portal, with every <c>figure()</c> in it shown as its picture. Everyone else sees
+	/// <paramref name="otherwise"/>, or nothing. On a line of its own in a <c>box()</c> body it is a section of the box:
+	/// a <c>rule()</c> in it divides the box, and a section with nothing for the reader leaves no line.
+	/// </summary>
+	[SharpFunction(Name = "pictured", MinArgs = 1, MaxArgs = 2, Flags = FunctionFlags.Regular, ParameterNames = ["content", "otherwise"])]
+	public ValueTask<CallState> PicturedSection(IMUSHCodeParser parser, SharpFunctionAttribute _2)
+	{
+		var args = parser.CurrentState.ArgumentsOrdered;
+		if (LayoutWidth(parser, MarkupText.Empty) is not (int width, bool fluid)) return ValueTask.FromResult(new CallState(ErrorMessages.Returns.ArgRange));
+
+		var otherwise = Arg(args, 1);
+		var section = new Pictured(Body(Arg(args, 0))) { Otherwise = otherwise.Length == 0 ? null : Body(otherwise) };
+		return ValueTask.FromResult(new CallState(Build(section, width, fluid)));
 	}
 
 	/// <summary>
