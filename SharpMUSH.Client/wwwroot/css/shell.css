@@ -944,6 +944,19 @@
     max-height: var(--picture-size, none);
 }
 
+/* A picture the game aligns (image()'s <align>) sits at that side of the output, on its own lines. */
+.terminal-line img.ms-image[data-align="right"],
+.sharp-terminal-prompt img.ms-image[data-align="right"] {
+    display: block;
+    margin-inline-start: auto;
+}
+
+.terminal-line img.ms-image[data-align="left"],
+.sharp-terminal-prompt img.ms-image[data-align="left"] {
+    display: block;
+    margin-inline-end: auto;
+}
+
 /* A web link in game output reads as one: the accent, underlined. */
 .terminal-line a[href],
 .sharp-terminal-prompt a[href] {

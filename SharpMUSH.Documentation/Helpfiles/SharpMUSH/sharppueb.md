@@ -238,9 +238,9 @@ Mudlet is sent Client.Media.Stop for sounds, for music, or with nothing named, f
 
 # image()
 
-`image(<address>[, <description>[, <width>[, <height>]]])`
+`image(<address>[, <description>[, <width>[, <height>[, <align>]]]])`
 
-A picture. *<width>* and *<height>* are in pixels.
+A picture. *<width>* and *<height>* are in pixels. *<align>* is `left` or `right`: the side the picture sits on, with text flowing round it in a client that does that. Anything else gives `#-1 INVALID ARGUMENT`.
 
 *<description>* is what a client with no pictures shows instead (the address itself when none is given), so it is worth writing. MXP gets `<IMAGE>`, Pueblo and the portal `<img>`, and a terminal the words.
 
@@ -251,6 +251,7 @@ It needs a Wizard, the Send_OOB @power or the Send_Image @power (which the appro
 ### Example
 ```sharp
 > @pemit %#=image(map.png,A map of the city,200)
+> @pemit %#=image(map.png,A map of the city,160,,right)
 > @pemit %#=cmdlink(image(map.png,A map),look map)
 ```
 

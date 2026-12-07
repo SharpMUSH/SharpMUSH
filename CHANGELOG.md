@@ -11,7 +11,8 @@ Two version numbers matter:
 
 ### Added
 
-- The finger-picture package shows a character's picture on a line of its own above their `+finger` and `+oocfinger`: their portrait (`IMAGE`, described by ``IMAGE`ALT``), which the portal gallery's avatar sets. Each reader's client gets its own form of it: the picture in the portal and in Pueblo and MXP clients that draw one, the address in a terminal that draws none, the description to a screen reader. It shows for approved characters only, and not while `IMAGE` is set `!visual`. It works through a new filter point on the card, ``FILTER`CARD`<NAME>`` on the Finger object, which other packages can use too (finger 1.9.0).
+- The finger-picture package shows a character's picture on a line of its own above their `+finger` and `+oocfinger`: their portrait (`IMAGE`, described by ``IMAGE`ALT``), which the portal gallery's avatar sets. Each reader's client gets its own form of it: the picture in the portal and in Pueblo and MXP clients that draw one, the address in a terminal that draws none, the description to a screen reader. It is 160 pixels wide, at the right. It works through a new filter point on the card, ``FILTER`CARD`<NAME>`` on the Finger object, which other packages can use too (finger 1.9.0).
+- `image()` takes a fifth argument, `left` or `right`: the side the picture sits on. MXP and Pueblo clients get `ALIGN`, and the portal sets the picture at that side of the output.
 
 ### Fixed
 

@@ -447,6 +447,19 @@ public class MarkupTagFunctionTests
 		await Assert.That(result.ToPlainText()).IsEqualTo("A map of the city");
 	}
 
+	/// <summary>A picture can sit at either side; every dialect that places pictures is told which.</summary>
+	[Test]
+	public async Task Image_TakesTheSideItSitsOn()
+	{
+		var result = await Eval("image(map.png,A map,160,,RIGHT)");
+
+		await Assert.That(result.Render(MarkupFormat.Mxp)).IsEqualTo("<IMAGE map.png W=160 ALIGN=RIGHT>");
+		await Assert.That(result.Render(MarkupFormat.Pueblo)).Contains("align=\"right\"");
+		await Assert.That(result.Render(MarkupFormat.Html)).Contains("data-align=\"right\"");
+		await Assert.That(result.Render(MarkupFormat.Ansi)).IsEqualTo("A map");
+		await Assert.That((await Eval("image(map.png,A map,,,center)")).ToPlainText()).IsEqualTo(ErrorMessages.Returns.InvalidArgument);
+	}
+
 	[Test]
 	public async Task Image_WithNoDescriptionLeavesItsAddress()
 		=> await Assert.That((await Eval("image(map.png)")).Render(MarkupFormat.Ansi)).IsEqualTo("map.png");

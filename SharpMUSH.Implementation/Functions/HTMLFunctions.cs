@@ -298,14 +298,14 @@ public partial class Functions
 	}
 
 	/// <summary>
-	/// <c>image(&lt;address&gt;[, &lt;description&gt;[, &lt;width&gt;[, &lt;height&gt;]]])</c> — a picture,
+	/// <c>image(&lt;address&gt;[, &lt;description&gt;[, &lt;width&gt;[, &lt;height&gt;[, &lt;align&gt;]]]])</c> — a picture,
 	/// standing in its description for a client that shows none, or the address when no description is
 	/// given. MXP gets <c>&lt;IMAGE&gt;</c>, Pueblo and the portal <c>&lt;img&gt;</c>, and a terminal the
 	/// words — which is why the description is worth writing.
 	///
 	/// <para>Put it inside <c>cmdlink()</c> to make it a picture that runs a command.</para>
 	/// </summary>
-	[SharpFunction(Name = "image", MinArgs = 1, MaxArgs = 4, Flags = FunctionFlags.Regular, Restrict = [PortalPermission.GameWizard, SendOob, SendImage], ParameterNames = ["address", "description", "width", "height"])]
+	[SharpFunction(Name = "image", MinArgs = 1, MaxArgs = 5, Flags = FunctionFlags.Regular, Restrict = [PortalPermission.GameWizard, SendOob, SendImage], ParameterNames = ["address", "description", "width", "height", "align"])]
 	public async ValueTask<CallState> Image(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var args = parser.CurrentState.ArgumentsOrdered;
@@ -322,13 +322,31 @@ public partial class Functions
 			return new CallState(ErrorMessages.Returns.OutOfRange);
 		}
 
+		if (!TryAlign(args, "4", out var align))
+		{
+			return new CallState(ErrorMessages.Returns.InvalidArgument);
+		}
+
 		// A host image_hosts refuses is written as a client with no pictures shows it: the words.
 		if (!ImageAllowed(address))
 		{
 			return new CallState(description is { Length: > 0 } ? description : address);
 		}
 
-		return new CallState(MarkupText.Image(address, description, width, height));
+		return new CallState(MarkupText.Image(address, description, width, height, align));
+	}
+
+	/// <summary>Reads <c>left</c> or <c>right</c>; empty or missing leaves the client's own placing.</summary>
+	private static bool TryAlign(IReadOnlyDictionary<string, CallState> args, string key, out ImageAlign? align)
+	{
+		var text = args.TryGetValue(key, out var arg) ? arg.Message.ToPlainText().Trim().ToLowerInvariant() : string.Empty;
+		align = text switch
+		{
+			"left" => ImageAlign.Left,
+			"right" => ImageAlign.Right,
+			_ => null,
+		};
+		return text is "" or "left" or "right";
 	}
 
 	private static bool TryPixels(IReadOnlyDictionary<string, CallState> args, string key, out int? pixels)
