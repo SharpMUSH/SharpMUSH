@@ -107,4 +107,29 @@ public class WikiSpoilerCommandTests
 		await Assert.That(text).DoesNotContain("ghost");
 		await Assert.That(text).Contains("This is a draft");
 	}
+
+	[Test]
+	public async Task ASpoilerLinkKeepsTheViewsModifiers()
+	{
+		var player = await PlayerAsync("WikiSpoilerSourceLink");
+		var page = await PageAsync("SpoilerSourceLink");
+
+		var view = await RunAsync(player, page, $"@wiki/view/source/draft {page.Namespace}:{page.Slug}");
+
+		await Assert.That(view.Render(MarkupFormat.Mxp)).Contains($"@wiki/spoiler/source/draft {page.Namespace}:{page.Slug}=1");
+	}
+
+	[Test]
+	public async Task AnOpenedSpoilerAnswersItsLiveListings()
+	{
+		var player = await PlayerAsync("WikiSpoilerLive");
+		var listed = (await WikiService.CreateAsync(TestIsolationHelpers.GenerateUniqueName("SpoilerListed"), "Body.", "#1")).Expect<WikiPage>();
+		var page = (await WikiService.CreateAsync(TestIsolationHelpers.GenerateUniqueName("SpoilerLive"),
+			":::spoiler[Recent]\n::: recent 50\n:::\n:::", "#1")).Expect<WikiPage>();
+
+		var text = (await RunAsync(player, page, $"@wiki/spoiler {page.Namespace}:{page.Slug}=1")).ToPlainText();
+
+		await Assert.That(text).DoesNotContain("live listing");
+		await Assert.That(text).Contains(listed.Title);
+	}
 }

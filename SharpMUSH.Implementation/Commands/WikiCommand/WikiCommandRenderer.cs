@@ -33,11 +33,14 @@ public sealed class WikiCommandRenderer(int maxWidth = 78, IMUSHCodeParser? mush
 	/// </summary>
 	public string PageReference { get; init; } = string.Empty;
 
+	/// <summary>The modifiers a spoiler's link carries, as <c>/source/draft</c>, so it opens what this view showed.</summary>
+	public string SpoilerSwitches { get; init; } = string.Empty;
+
 	/// <inheritdoc/>
 	protected override MString SpoilerLink(int number)
 		=> PageReference.Length == 0 || number < 1
 			? MarkupText.Empty
-			: ServerLayout.CommandLink("show", $"@wiki/spoiler {PageReference}={number}");
+			: ServerLayout.CommandLink("show", $"@wiki/spoiler{SpoilerSwitches} {PageReference}={number}");
 
 	/// <inheritdoc/>
 	protected override MString RenderWikiLink(WikiLinkInline wikiLink)

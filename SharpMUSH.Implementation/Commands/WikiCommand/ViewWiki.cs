@@ -144,19 +144,7 @@ public static class ViewWiki
 		{
 			rendered = DraftWithheld("body", maySeeDrafts);
 		}
-		else if (spoiler is { } number)
-		{
-			var spoilers = WikiCallouts.Spoilers(RecursiveMarkdownHelper.Parse(markdown));
-			if (number < 1 || number > spoilers.Count)
-			{
-				await notifyService.Notify(executor, $"WIKI: That page has no spoiler {number}.", executor);
-				return MarkupText.Plain(ErrorMessages.Returns.BadArgumentsToWikiCommand);
-			}
-
-			rendered = new WikiCommandRenderer(RenderWidth, parser) { PageReference = WikiCommandHelper.DisplayReference(page) }
-				.RenderOpenedSpoiler(spoilers[number - 1]);
-		}
-		else if (showRaw)
+		else if (showRaw && spoiler is null)
 		{
 			// Byte-exact, deliberately: the point of /MD is source you can paste back into @wiki/edit,
 			// so nothing here may wrap, re-indent or otherwise touch it. MarkupText.Plain also means the
@@ -168,21 +156,34 @@ public static class ViewWiki
 			// WikiCommandRenderer rather than the shared default: a [[wiki link]] in the body is only
 			// followable from a surface that can navigate the wiki, and this is that surface. A page's
 			// pictures are the wiki's own, shown wherever image_hosts allows them, as the portal shows them.
-			var cosmetic = parser.ServiceProvider.GetRequiredService<IOptionsWrapper<SharpMUSHOptions>>().CurrentValue.Cosmetic;
 			var document = RecursiveMarkdownHelper.Parse(markdown);
-			rendered = new WikiCommandRenderer(RenderWidth, parser)
+			var spoilers = WikiCallouts.Spoilers(document);
+			if (spoiler is { } missing && (missing < 1 || missing > spoilers.Count))
+			{
+				await notifyService.Notify(executor, $"WIKI: That page has no spoiler {missing}.", executor);
+				return MarkupText.Plain(ErrorMessages.Returns.BadArgumentsToWikiCommand);
+			}
+
+			var cosmetic = parser.ServiceProvider.GetRequiredService<IOptionsWrapper<SharpMUSHOptions>>().CurrentValue.Cosmetic;
+			var renderer = new WikiCommandRenderer(RenderWidth, parser)
 			{
 				PageReference = WikiCommandHelper.DisplayReference(page),
+				// A spoiler opened from this view is read the way this view was: the same locale, and the draft if asked.
+				SpoilerSwitches = $"{(forceSource ? "/source" : "")}{(showDraft ? "/draft" : "")}",
 				ImageAllowed = source => ImageHostPolicy.Allows(source, cosmetic.ImageHosts, cosmetic.ImageHostList),
 				LiveBlocks = await LiveBlocksWiki.AnswerAsync(parser.HouseLook(), wikiService, localization, document,
 					await WikiCommandHelper.VisibilityAsync(parser, executor), RenderWidth, locale, forceSource),
-			}.Render(document);
+			};
+			rendered = spoiler is { } number ? renderer.RenderOpenedSpoiler(spoilers[number - 1]) : renderer.Render(document);
 		}
 
 		// A draft's facts are withheld with its body; the pages naming it are other pages, shown either way.
-		var facts = await FactsAsync(parser.HouseLook(), wikiService, await WikiCommandHelper.VisibilityAsync(parser, executor), page, bodyShown);
+		// A spoiler opened on its own is that spoiler alone.
+		var facts = spoiler is null
+			? await FactsAsync(parser.HouseLook(), wikiService, await WikiCommandHelper.VisibilityAsync(parser, executor), page, bodyShown)
+			: null;
 		// A category's page lists its members under its text, as the portal does; they are other pages, shown either way.
-		var members = !showRaw && page.Namespace == WikiHelpers.NamespaceName(WikiNamespace.Category)
+		var members = !showRaw && spoiler is null && page.Namespace == WikiHelpers.NamespaceName(WikiNamespace.Category)
 			? await ListWiki.CategoryListingAsync(parser, executor, wikiService, localization, page.Slug, locale, forceSource)
 			: null;
 		var output = MarkupText.Join(MarkupText.NewLine, [
