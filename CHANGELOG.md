@@ -9,6 +9,10 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Fixed
+
+- A character who turned image filters off sees pictures without the theme's picture tone in Play, in the client's per-character area too, while another character on the same page keeps theirs (#3051).
+
 [Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.5...HEAD
 
 ## [1.1.5] - 2026-12-07

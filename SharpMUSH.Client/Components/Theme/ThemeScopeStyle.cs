@@ -32,6 +32,14 @@ public static class ThemeScopeStyle
 		return string.Concat(theme.Tokens.Select(t => $"--{t.Key}:{t.Value};"))
 			+ $"--accent:{theme.Accent};color-scheme:{(theme.Dark ? "dark" : "light")};"
 			+ string.Concat(colours.Select(c =>
-				$"--mud-palette-{c.Name}:{c.Color.ToString(MudColorOutputFormats.RGBA)};--mud-palette-{c.Name}-rgb:{c.Color.ToString(MudColorOutputFormats.ColorElements)};"));
+				$"--mud-palette-{c.Name}:{c.Color.ToString(MudColorOutputFormats.RGBA)};--mud-palette-{c.Name}-rgb:{c.Color.ToString(MudColorOutputFormats.ColorElements)};"))
+			+ ImageFiltersOff(theme);
 	}
+
+	/// <summary>
+	/// A character who turned image filters off sees pictures as they were made here too. Set on the element itself,
+	/// since the theme's picture tone is set there as well (its imagery part), which the page root's opt-out does not reach.
+	/// </summary>
+	private static string ImageFiltersOff(ResolvedTheme theme)
+		=> theme.Parts.GetValueOrDefault(ThemeService.ImageFiltersPart) == "off" ? "--image-filter:none;" : "";
 }
