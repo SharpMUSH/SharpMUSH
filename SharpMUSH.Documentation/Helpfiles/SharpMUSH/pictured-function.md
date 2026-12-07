@@ -44,8 +44,8 @@ Shows *<content>* only to a reader whose client can draw its pictures where they
 Each reader's client is checked when the text is sent to them:
 
 - The web portal sees *<content>*.
-- A terminal that draws pictures (Kitty, iTerm2 or Sixel) and an MXP client that draws `IMAGE` see *<content>*, once the game has fetched each picture.
-- A Pueblo client, a terminal that draws no pictures and an MXP client without `IMAGE` see *<otherwise>*.
+- A terminal sent pictures (Kitty, iTerm2, Sixel or half blocks; see [GRAPHICS] for how its method is chosen) and an MXP client that draws `IMAGE` see *<content>*, once the game has fetched each picture.
+- A Pueblo client, a terminal with graphics off and an MXP client without `IMAGE` see *<otherwise>*.
 - A screen reader hears *<otherwise>*.
 
 Every [FIGURE()] in *<content>* has to be drawn as its picture. If one cannot be (the caller may not show pictures, `image_hosts` refuses its host, or the picture cannot be fetched), the reader sees *<otherwise>*.
