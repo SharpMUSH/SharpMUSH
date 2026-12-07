@@ -28,7 +28,7 @@ public static partial class PackageWikiImages
 			return manifest;
 		}
 
-		string Rewrite(string markdown) => RewriteTargets(markdown, target => Listed(manifest, target) is { } image ? address(image) : null);
+		string Rewrite(string markdown) => PointAt(manifest, markdown, address);
 
 		return manifest with
 		{
@@ -38,6 +38,16 @@ public static partial class PackageWikiImages
 				: setting).ToList()
 		};
 	}
+
+	/// <summary><paramref name="markdown"/> with each picture <paramref name="manifest"/> lists pointed at <paramref name="address"/>'s answer for it.</summary>
+	public static string PointAt(PackageManifest manifest, string markdown, Func<PackageThemeImage, string> address)
+		=> RewriteTargets(markdown, target => Listed(manifest, target) is { } image ? address(image) : null);
+
+	/// <summary>
+	/// <paramref name="text"/> with each <see cref="PendingAddress"/> back to the path in the package it stands for, as
+	/// the review screen shows a picture the game has yet to store.
+	/// </summary>
+	public static string? Unpointed(string? text) => text?.Replace(PendingAddress, "", StringComparison.Ordinal);
 
 	/// <summary>
 	/// The paths in the package that a page shows as a picture and <c>images:</c> does not list: each would show as a

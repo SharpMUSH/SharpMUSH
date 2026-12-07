@@ -52,7 +52,18 @@ public sealed class WikiImagePackageInstallService(
 		var plan = await inner.PlanAsync(PackageWikiImages.PointAt(manifest, image => addresses[image.File]), configureAnswers, cancellationToken);
 		issues.AddRange(PackageWikiImages.Unlisted(manifest).Select(unlisted => PackageManifestIssue.Warning("images",
 			$"Wiki page {unlisted.Page} shows {unlisted.Path}, which the package does not list under 'images'; it shows as a broken picture.")));
-		return plan with { ManifestIssues = [.. plan.ManifestIssues, .. issues], Images = lines };
+		// The review shows a picture the game has yet to store by its path in the package.
+		return plan with
+		{
+			ManifestIssues = [.. plan.ManifestIssues, .. issues],
+			Images = lines,
+			Settings = plan.Settings?.Select(setting => setting with { Value = PackageWikiImages.Unpointed(setting.Value) }).ToList(),
+			Wiki = plan.Wiki?.Select(page => page with
+			{
+				NewMarkdown = PackageWikiImages.Unpointed(page.NewMarkdown),
+				MergedMarkdown = PackageWikiImages.Unpointed(page.MergedMarkdown)
+			}).ToList()
+		};
 	}
 
 	/// <inheritdoc />
@@ -101,7 +112,15 @@ public sealed class WikiImagePackageInstallService(
 		Result<PackageApplyResult> result;
 		try
 		{
-			result = await inner.ApplyAsync(PackageWikiImages.PointAt(manifest, image => addresses[image.File]), request,
+			// A page an admin merged by hand names the new pictures as the review showed them: by their path.
+			var pointed = request with
+			{
+				ConflictDecisions = request.ConflictDecisions.Select(decision =>
+					decision is { CustomValue: { } custom } && decision.TargetRef.StartsWith(PackageWikiChange.TargetRefPrefix, StringComparison.Ordinal)
+						? decision with { CustomValue = PackageWikiImages.PointAt(manifest, custom, image => addresses[image.File]) }
+						: decision).ToList()
+			};
+			result = await inner.ApplyAsync(PackageWikiImages.PointAt(manifest, image => addresses[image.File]), pointed,
 				cancellationToken, fileSource);
 		}
 		catch

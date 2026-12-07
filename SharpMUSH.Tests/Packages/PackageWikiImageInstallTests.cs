@@ -45,7 +45,8 @@ public class PackageWikiImageInstallTests
 
 	private static string FreshId() => "wim" + Guid.NewGuid().ToString("N")[..10];
 
-	private static PackageManifest Manifest(string id, string version, bool banner = true)
+	private static PackageManifest Manifest(string id, string version, bool banner = true,
+		string harbour = "![The harbour](images/harbour.png)")
 		=> new PackageManifestService().ParseManifest($$"""
 			format: "1.26"
 			package: {{id}}
@@ -55,7 +56,7 @@ public class PackageWikiImageInstallTests
 			wiki:
 			  - page: main:{{id}}_harbour
 			    title: Harbour {{id}}
-			    markdown: "![The harbour](images/harbour.png)"
+			    markdown: "{{harbour}}"
 			  - page: main:{{id}}_map
 			    title: Map {{id}}
 			    markdown: "![The coast](./images/map.png)"
@@ -67,10 +68,10 @@ public class PackageWikiImageInstallTests
 				string.Join("; ", failure.Issues.Select(issue => $"{issue.Path}: {issue.Message}"))),
 		};
 
-	private Task<Result<PackageApplyResult>> ApplyAsync(PackageManifest manifest, Files files)
+	private Task<Result<PackageApplyResult>> ApplyAsync(PackageManifest manifest, Files files, params PackageConflictDecision[] decisions)
 		=> Installer.ApplyAsync(manifest, new PackageApplyRequest(
 			new PackageApplySource("https://github.com/SharpMUSH/SharpMUSH-Packages", $"{manifest.Name}/", "commit-1", "main"),
-			new Dictionary<string, string>(), []), fileSource: files);
+			new Dictionary<string, string>(), decisions), fileSource: files);
 
 	private async Task<PackageChangeset> PlanAsync(PackageManifest manifest, Files files)
 		=> await Installer.PlanAsync((await PackageThemeFiles.LoadAsync(manifest, files)).Expect<PackageManifest>());
@@ -94,6 +95,8 @@ public class PackageWikiImageInstallTests
 		var id = FreshId();
 		var plan = await PlanAsync(Manifest(id, "1.0.0"), Source());
 		await Assert.That(plan.IsBlocked).IsFalse();
+		await Assert.That(plan.Settings!.Single(setting => setting.Option == "wiki_home_image").Value).IsEqualTo("images/harbour.png")
+			.Because("the review names a picture the game has yet to store by its path in the package");
 		await Assert.That(plan.Images!.Select(line => (line.File, line.Action)))
 			.IsEquivalentTo(new[] { ("images/harbour.png", PackageImageAction.Add), ("images/map.png", PackageImageAction.Add) });
 
@@ -189,6 +192,34 @@ public class PackageWikiImageInstallTests
 
 			var error = (await Installer.RollbackAsync(id, 1)).Expect<Error<string>>();
 			await Assert.That(error.Value).Contains("a revision does not keep them");
+		}
+		finally
+		{
+			await UninstallAsync(id);
+		}
+	}
+
+	[Test]
+	public async Task APageMergedByHandShowsTheNewPicturesWhereTheGameStoresThem()
+	{
+		var id = FreshId();
+		try
+		{
+			(await ApplyAsync(Manifest(id, "1.0.0", banner: false, harbour: "The harbour."), Source())).Expect<PackageApplyResult>();
+			var page = await PageAsync($"{id}_harbour");
+			(await Wiki.UpdateAsync(page.Id, "The harbour, by staff.", "#1", "staff edit")).Expect<WikiPage>();
+
+			var next = Manifest(id, "1.1.0", banner: false, harbour: "The harbour. ![The harbour](images/harbour.png)");
+			var plan = await PlanAsync(next, Source());
+			var conflict = plan.Wiki!.Single(change => change.Action == PackageWikiAction.Conflict);
+			await Assert.That(conflict.NewMarkdown).IsEqualTo("The harbour. ![The harbour](images/harbour.png)");
+
+			(await ApplyAsync(next, Source(), new PackageConflictDecision(conflict.TargetRef, conflict.Page,
+				PackageConflictResolution.UseCustom, "The harbour, by staff. ![The harbour](images/harbour.png)"))).Expect<PackageApplyResult>();
+
+			var merged = await PageAsync($"{id}_harbour");
+			var harbour = await ShownAsync(merged);
+			await Assert.That(merged.MarkdownSource).IsEqualTo($"The harbour, by staff. ![The harbour](/api/wiki-assets/{harbour.Id}/harbour.png)");
 		}
 		finally
 		{
