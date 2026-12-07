@@ -261,8 +261,7 @@ public partial class RecursiveMarkdownRenderer
 
 	/// <summary>
 	/// Renders a <c>::: name args</c> custom container. A callout (<c>:::warning[Title]</c>) is a bar in its kind's
-	/// colour down the left of its title and contents, and a spoiler its title and <see cref="SpoilerLink"/>, its
-	/// contents left out. The wiki's live listing blocks
+	/// colour down the left of its title and contents, and a spoiler one line naming it, its contents left out. The wiki's live listing blocks
 	/// (category/pagelist/recent/facts) show what <see cref="LiveBlocks"/> answers for them, and
 	/// otherwise a dimmed placeholder describing the listing.
 	/// <c>::: center</c> centres each line of its contents in the render width, as the
@@ -316,16 +315,18 @@ public partial class RecursiveMarkdownRenderer
 	}
 
 	/// <summary>
-	/// A spoiler, closed: a dimmed line naming it, and <see cref="SpoilerLink"/> after it in brackets. Where there is a
-	/// link, the line carries the spoiler's number, so a reader whose client shows no links can type the command. Its
-	/// contents are not shown here; <see cref="RenderOpenedSpoiler"/> shows them.
+	/// A spoiler, closed: a dimmed line naming it. Where <see cref="SpoilerCommand"/> opens it, the line carries the
+	/// spoiler's number and is itself a link running that command. Its contents are not shown here;
+	/// <see cref="RenderOpenedSpoiler"/> shows them.
 	/// </summary>
 	protected virtual MString RenderSpoiler(CustomContainer container, string? title)
 	{
 		var number = SpoilerNumber(container);
-		return SpoilerLink(number) is { Length: > 0 } link
-			? MarkupText.Concat([MarkupText.Wrap(_dimStyle, SpoilerHead(title, number)), MarkupText.Plain("  ("), link, MarkupText.Plain(")")])
-			: MarkupText.Wrap(_dimStyle, SpoilerHead(title, 0));
+		var command = SpoilerCommand(number);
+		var line = MarkupText.Wrap(_dimStyle, SpoilerHead(title, command.Length > 0 ? number : 0));
+		return command.Length > 0
+			? MarkupText.Wrap(Ansi.Create(linkUrl: command, linkKind: LinkKind.Command), line)
+			: line;
 	}
 
 	/// <summary>
@@ -335,16 +336,16 @@ public partial class RecursiveMarkdownRenderer
 	public MString RenderOpenedSpoiler(CustomContainer spoiler)
 	{
 		var bar = MarkupText.Wrap(_dimStyle, MarkupText.Plain(CalloutBar));
-		var number = SpoilerLink(SpoilerNumber(spoiler)).Length > 0 ? SpoilerNumber(spoiler) : 0;
+		var number = SpoilerCommand(SpoilerNumber(spoiler)).Length > 0 ? SpoilerNumber(spoiler) : 0;
 		return Barred(MarkupText.Wrap(_boldStyle, SpoilerHead(WikiFence.Of(spoiler).Title, number)), spoiler, bar);
 	}
 
 	/// <summary>
-	/// The command that opens a closed spoiler, as a link whose text is the command itself: nothing here, since a help
-	/// file or <c>rendermarkdown()</c> has nowhere to open it. <c>@wiki</c> links its <c>@wiki/spoiler</c>.
+	/// The command a closed spoiler's line runs when clicked: none here, since a help file or <c>rendermarkdown()</c>
+	/// has nowhere to open it. <c>@wiki</c> runs its <c>@wiki/spoiler</c>.
 	/// </summary>
 	/// <param name="number">Its number among the page's spoilers, from 1 (<see cref="WikiCallouts.Spoilers"/>).</param>
-	protected virtual MString SpoilerLink(int number) => MarkupText.Empty;
+	protected virtual string SpoilerCommand(int number) => string.Empty;
 
 	/// <summary>The bar down the left of a callout or an opened spoiler.</summary>
 	private const string CalloutBar = "┃";

@@ -9,7 +9,7 @@ using SharpMUSH.Library.Services.Interfaces;
 namespace SharpMUSH.Tests.Commands;
 
 /// <summary>
-/// <c>@wiki</c> shows a page's spoilers closed, each with a link to <c>@wiki/spoiler &lt;page&gt;=&lt;n&gt;</c>, which
+/// <c>@wiki</c> shows a page's spoilers closed, each line a link to <c>@wiki/spoiler &lt;page&gt;=&lt;n&gt;</c>, which
 /// shows that one opened, behind the same gates as the page.
 /// </summary>
 public class WikiSpoilerCommandTests
@@ -57,7 +57,8 @@ public class WikiSpoilerCommandTests
 		var view = await RunAsync(player, page, $"@wiki {page.Namespace}:{page.Slug}");
 		var text = view.ToPlainText();
 
-		await Assert.That(text).Contains($"▸ Spoiler 1: Act 3 ending  (@wiki/spoiler {page.Namespace}:{page.Slug}=1)");
+		await Assert.That(text).Contains("▸ Spoiler 1: Act 3 ending");
+		await Assert.That(text).DoesNotContain("@wiki/spoiler");
 		await Assert.That(text).DoesNotContain("ghost");
 		await Assert.That(text).DoesNotContain("Epilogue");
 		await Assert.That(text).Contains("┃ ※ Who sank the Gull");
@@ -76,7 +77,8 @@ public class WikiSpoilerCommandTests
 
 		await Assert.That(text).Contains("┃ ▸ Spoiler 1: Act 3 ending");
 		await Assert.That(text).Contains("┃ The keeper was the ghost.");
-		await Assert.That(text).Contains($"Spoiler 2: Epilogue  (@wiki/spoiler {page.Namespace}:{page.Slug}=2)");
+		await Assert.That(text).Contains("Spoiler 2: Epilogue");
+		await Assert.That(text).DoesNotContain("@wiki/spoiler");
 		await Assert.That(text).DoesNotContain("lamp");
 		await Assert.That(text).DoesNotContain("harbourmaster");
 		await Assert.That(view.Render(MarkupFormat.Mxp)).Contains($"@wiki/spoiler {page.Namespace}:{page.Slug}=2");
@@ -123,9 +125,11 @@ public class WikiSpoilerCommandTests
 	public async Task AnOpenedSpoilerAnswersItsLiveListings()
 	{
 		var player = await PlayerAsync("WikiSpoilerLive");
-		var listed = (await WikiService.CreateAsync(TestIsolationHelpers.GenerateUniqueName("SpoilerListed"), "Body.", "#1")).Expect<WikiPage>();
+		var category = TestIsolationHelpers.GenerateUniqueName("spoilercat").ToLowerInvariant();
+		var listed = (await WikiService.CreateAsync(TestIsolationHelpers.GenerateUniqueName("SpoilerListed"), "Body.", "#1",
+			categories: [category])).Expect<WikiPage>();
 		var page = (await WikiService.CreateAsync(TestIsolationHelpers.GenerateUniqueName("SpoilerLive"),
-			":::spoiler[Recent]\n::: recent 50\n:::\n:::", "#1")).Expect<WikiPage>();
+			$":::spoiler[Listed]\n::: category {category}\n:::\n:::", "#1")).Expect<WikiPage>();
 
 		var text = (await RunAsync(player, page, $"@wiki/spoiler {page.Namespace}:{page.Slug}=1")).ToPlainText();
 

@@ -11,7 +11,7 @@ Two version numbers matter:
 
 ### Added
 
-- Wiki pages draw boxes with `:::note[Title]`, `:::tip`, `:::important`, `:::warning`, `:::danger` and `:::secret` (`info` and `caution` are other names for note and warning): an icon and title in the kind's colour on the web, and a coloured bar in-game. Themes have a `secret` colour, chosen for each colour vision. `:::spoiler[Title]` stays closed until the reader opens it; in-game its line names the command that opens it, the new `@wiki/spoiler <page>=<number>`, as a link where the client shows links. A spoiler's text is left out of search results and of the page sent to link previews and crawlers.
+- Wiki pages draw boxes with `:::note[Title]`, `:::tip`, `:::important`, `:::warning`, `:::danger` and `:::secret` (`info` and `caution` are other names for note and warning): an icon and title in the kind's colour on the web, and a coloured bar in-game. Themes have a `secret` colour, chosen for each colour vision. `:::spoiler[Title]` stays closed until the reader opens it; in-game `@wiki` numbers it and links its line to the new `@wiki/spoiler <page>=<number>` where the client shows links. A spoiler's text is left out of search results and of the page sent to link previews and crawlers.
 - In Play, a portrait in a channel or a page conversation, and a person in a channel's member list, opens a small menu: **Expand image** shows their picture full size, **Go to character** opens their profile page, **Peek profile** opens their sheet over the conversation, and **Page** opens a conversation with them. The menu finds the character by the line's object ID, so a display name such as `Name (alias)` still opens the right profile. Expand image is offered only when they have a picture (#3066).
 
 ### Fixed

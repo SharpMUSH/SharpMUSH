@@ -28,7 +28,7 @@ public sealed class WikiCommandRenderer(int maxWidth = 78, IMUSHCodeParser? mush
 	: RecursiveMarkdownRenderer(maxWidth, mushParser)
 {
 	/// <summary>
-	/// The page being shown, as <c>@wiki</c> takes it (<c>main:harbour_lore</c>), so a closed spoiler links to
+	/// The page being shown, as <c>@wiki</c> takes it (<c>main:harbour_lore</c>), so a closed spoiler's line runs
 	/// <c>@wiki/spoiler &lt;page&gt;=&lt;n&gt;</c>. Empty, a spoiler has no link.
 	/// </summary>
 	public string PageReference { get; init; } = string.Empty;
@@ -37,11 +37,10 @@ public sealed class WikiCommandRenderer(int maxWidth = 78, IMUSHCodeParser? mush
 	public string SpoilerSwitches { get; init; } = string.Empty;
 
 	/// <inheritdoc/>
-	protected override MString SpoilerLink(int number)
+	protected override string SpoilerCommand(int number)
 		=> PageReference.Length == 0 || number < 1
-			? MarkupText.Empty
-			: ServerLayout.CommandLink($"@wiki/spoiler{SpoilerSwitches} {PageReference}={number}",
-				$"@wiki/spoiler{SpoilerSwitches} {PageReference}={number}");
+			? string.Empty
+			: $"@wiki/spoiler{SpoilerSwitches} {PageReference}={number}";
 
 	/// <inheritdoc/>
 	protected override MString RenderWikiLink(WikiLinkInline wikiLink)
