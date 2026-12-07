@@ -1,4 +1,5 @@
 using SharpMUSH.Documentation.MarkdownToAsciiRenderer;
+using SharpMUSH.Library.Markup;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services;
 
@@ -26,6 +27,18 @@ namespace SharpMUSH.Implementation.Commands.WikiCommand;
 public sealed class WikiCommandRenderer(int maxWidth = 78, IMUSHCodeParser? mushParser = null)
 	: RecursiveMarkdownRenderer(maxWidth, mushParser)
 {
+	/// <summary>
+	/// The page being shown, as <c>@wiki</c> takes it (<c>main:harbour_lore</c>), so a closed spoiler links to
+	/// <c>@wiki/spoiler &lt;page&gt;=&lt;n&gt;</c>. Empty, a spoiler has no link.
+	/// </summary>
+	public string PageReference { get; init; } = string.Empty;
+
+	/// <inheritdoc/>
+	protected override MString SpoilerLink(int number)
+		=> PageReference.Length == 0 || number < 1
+			? MarkupText.Empty
+			: ServerLayout.CommandLink("show", $"@wiki/spoiler {PageReference}={number}");
+
 	/// <inheritdoc/>
 	protected override MString RenderWikiLink(WikiLinkInline wikiLink)
 	{

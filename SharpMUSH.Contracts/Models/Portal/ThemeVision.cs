@@ -9,7 +9,7 @@ namespace SharpMUSH.Library.Models.Portal;
 /// colour filters operating systems offer are applied after the page is drawn, out of its sight. So the player says
 /// which applies (<see cref="SharpMUSH.Library.API.CharacterAppearance.Vision"/>). With no theme chosen, that picks the
 /// vision's own theme for the browser's light or dark setting (<see cref="ThemeId"/>); with any theme, it swaps the
-/// status colours (<c>danger</c>, <c>success</c>, <c>info</c>, <c>special</c>) and the code colours for these.
+/// status colours (<c>danger</c>, <c>success</c>, <c>info</c>, <c>special</c>, <c>secret</c>) and the code colours for these.
 /// </para>
 /// <para>
 /// Each set was chosen by simulating the vision (Machado, Oliveira and Fernandes 2009, at full severity, so it holds
@@ -67,28 +67,28 @@ public static class ThemeVision
 	private static readonly Dictionary<(string Vision, bool Dark), Palette> Palettes = new()
 	{
 		[(Protan, Dark: true)] = new(
-			[("danger", "#f58b28"), ("success", "#2ca1c1"), ("info", "#9f5efe"), ("special", "#f41887")],
+			[("danger", "#f58b28"), ("success", "#2ca1c1"), ("info", "#9f5efe"), ("special", "#f41887"), ("secret", "#ef3b0a")],
 			[("syntax-command", "#d23dd5"), ("syntax-function", "#99c0fd"), ("syntax-substitution", "#e882a7"), ("syntax-dbref", "#92faed"), ("syntax-reference", "#cff20b"), ("syntax-at-command", "#ecbb11"), ("syntax-danger", "#e9470d"), ("syntax-string", "#d18f36"), ("syntax-link", "#3197fe"), ("syntax-heading", "#f72d7d"), ("syntax-emphasis", "#e4c4ad")]),
 		[(Protan, Dark: false)] = new(
-			[("danger", "#612f08"), ("success", "#0d155a"), ("info", "#5801f5"), ("special", "#9f0993")],
+			[("danger", "#612f08"), ("success", "#0d155a"), ("info", "#5801f5"), ("special", "#9f0993"), ("secret", "#006e80")],
 			[("syntax-command", "#035ce8"), ("syntax-function", "#086eae"), ("syntax-substitution", "#a22a46"), ("syntax-dbref", "#6510b3"), ("syntax-reference", "#2e7a0d"), ("syntax-at-command", "#6e0914"), ("syntax-danger", "#b8237e"), ("syntax-string", "#8c4d04"), ("syntax-link", "#1b766a"), ("syntax-heading", "#4c0980"), ("syntax-emphasis", "#66084d")]),
 		[(Deutan, Dark: true)] = new(
-			[("danger", "#f58b28"), ("success", "#21b4e0"), ("info", "#8869fe"), ("special", "#eb357b")],
+			[("danger", "#f58b28"), ("success", "#21b4e0"), ("info", "#8869fe"), ("special", "#eb357b"), ("secret", "#2addbb")],
 			[("syntax-command", "#c1619a"), ("syntax-function", "#46aafc"), ("syntax-substitution", "#efaea1"), ("syntax-dbref", "#5e7ade"), ("syntax-reference", "#f5ff0d"), ("syntax-at-command", "#25f424"), ("syntax-danger", "#d95644"), ("syntax-string", "#e67b9e"), ("syntax-link", "#79bd2c"), ("syntax-heading", "#a8e1fc"), ("syntax-emphasis", "#dbf0b4")]),
 		[(Deutan, Dark: false)] = new(
-			[("danger", "#702504"), ("success", "#030964"), ("info", "#4f00f3"), ("special", "#c7108e")],
+			[("danger", "#702504"), ("success", "#030964"), ("info", "#4f00f3"), ("special", "#c7108e"), ("secret", "#334c88")],
 			[("syntax-command", "#a309c3"), ("syntax-function", "#0f748d"), ("syntax-substitution", "#675c1e"), ("syntax-dbref", "#5b02f0"), ("syntax-reference", "#280876"), ("syntax-at-command", "#690c10"), ("syntax-danger", "#d50613"), ("syntax-string", "#cf056d"), ("syntax-link", "#1c5e54"), ("syntax-heading", "#2f25a9"), ("syntax-emphasis", "#670b62")]),
 		[(Tritan, Dark: true)] = new(
-			[("danger", "#ff2018"), ("success", "#2dd2fd"), ("info", "#1380f5"), ("special", "#be43fc")],
+			[("danger", "#ff2018"), ("success", "#2dd2fd"), ("info", "#1380f5"), ("special", "#be43fc"), ("secret", "#99bb33")],
 			[("syntax-command", "#f9afe8"), ("syntax-function", "#a39ee1"), ("syntax-substitution", "#d143e9"), ("syntax-dbref", "#6479ed"), ("syntax-reference", "#feee6d"), ("syntax-at-command", "#a559f4"), ("syntax-danger", "#fd2222"), ("syntax-string", "#c9a147"), ("syntax-link", "#64e79a"), ("syntax-heading", "#bdf0f1"), ("syntax-emphasis", "#44c435")]),
 		[(Tritan, Dark: false)] = new(
-			[("danger", "#700612"), ("success", "#027398"), ("info", "#052c63"), ("special", "#760abb")],
+			[("danger", "#700612"), ("success", "#027398"), ("info", "#052c63"), ("special", "#760abb"), ("secret", "#d40000")],
 			[("syntax-command", "#b321bc"), ("syntax-function", "#6821d4"), ("syntax-substitution", "#605008"), ("syntax-dbref", "#0f4757"), ("syntax-reference", "#1e1171"), ("syntax-at-command", "#631116"), ("syntax-danger", "#d41401"), ("syntax-string", "#846717"), ("syntax-link", "#24766d"), ("syntax-heading", "#8b1956"), ("syntax-emphasis", "#4f166c")]),
 		[(Mono, Dark: true)] = new(
-			[("danger", "#bf6767"), ("success", "#ade2cc"), ("info", "#ccd3da"), ("special", "#af5fd4")],
+			[("danger", "#bf6767"), ("success", "#ade2cc"), ("info", "#ccd3da"), ("special", "#af5fd4"), ("secret", "#22b2f6")],
 			null),
 		[(Mono, Dark: false)] = new(
-			[("danger", "#561b16"), ("success", "#297295"), ("info", "#1f264c"), ("special", "#984aa8")],
+			[("danger", "#561b16"), ("success", "#297295"), ("info", "#1f264c"), ("special", "#984aa8"), ("secret", "#000033")],
 			null),
 	};
 }

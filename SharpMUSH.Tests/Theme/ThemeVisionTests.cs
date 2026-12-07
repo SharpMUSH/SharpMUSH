@@ -124,12 +124,15 @@ public class ThemeVisionTests
 			return
 			[
 				("danger", "success"), (ThemeTokens.Accent, ThemeTokens.LinkMissing), ("danger", ThemeTokens.Warn),
-				(ThemeTokens.Accent, ThemeTokens.Warn), ("info", "special"),
+				(ThemeTokens.Accent, ThemeTokens.Warn), ("info", "special"), ("secret", "special"), ("secret", "danger"),
 			];
 		}
 
 		string[] colours = [ThemeTokens.Accent, "success", "danger", ThemeTokens.Warn, ThemeTokens.LinkMissing, "info", "special"];
-		return colours.SelectMany((a, i) => colours.Skip(i + 1).Select(b => (a, b))).Where(p => p is not ("danger", ThemeTokens.LinkMissing));
+		// A secret box sits beside the other boxes, never beside the accent or a missing link.
+		string[] boxes = ["success", "danger", ThemeTokens.Warn, "info", "special"];
+		return colours.SelectMany((a, i) => colours.Skip(i + 1).Select(b => (a, b))).Where(p => p is not ("danger", ThemeTokens.LinkMissing))
+			.Concat(boxes.Select(box => ("secret", box)));
 	}
 
 	/// <summary>

@@ -623,9 +623,9 @@ public class WikiMarkdigPipelineTests
 	[Test]
 	public async Task RenderToHtml_UnknownContainerInfo_KeepsDefaultRendering()
 	{
-		var html = Pipeline().RenderToHtml("::: warning\nBe careful!\n:::");
+		var html = Pipeline().RenderToHtml("::: sidebar\nBe careful!\n:::");
 
-		await Assert.That(html).Contains("<div class=\"warning\">");
+		await Assert.That(html).Contains("<div class=\"sidebar\">");
 		await Assert.That(html).Contains("Be careful!");
 		await Assert.That(html).DoesNotContain("wiki-directive");
 	}

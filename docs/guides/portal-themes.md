@@ -22,7 +22,7 @@ theme is moved toward white or black until it reads at 4.5:1.
 Mono (no colour). No browser reports colour blindness (there is no media query for it, and operating-system colour
 filters act after the page is drawn), so the player says which applies. With no theme chosen, the default becomes
 that vision's pair, dark or light by the browser's preference. With a theme chosen, the theme stays and only its
-derived status colours (`danger`, `success`, `info`, `special`) and code colours change to the vision's set. It is
+derived status colours (`danger`, `success`, `info`, `special`, `secret`) and code colours change to the vision's set. It is
 stored with the character (`CharacterAppearance.Vision`) like the theme and accent.
 
 **Image filters** give pictures the theme's tone (its `imagery`): Directive's smoky monochrome, Fantasy's sepia,
@@ -109,9 +109,10 @@ dark and light themes. They were searched for by simulating the vision (Machado,
 full severity, so they also hold for the milder "-anomaly" forms) and keeping colours as far apart in OKLab as the
 4.5:1 floor allows. `ThemeVisionTests` checks the result the same way: on each vision theme, the accent, warning,
 missing-link and four status colours are at least 0.12 apart as that reader sees them (danger and missing-link may
-match, since both mean something is wrong), and the code colours at least 0.08. Mono sees lightness only, so it
-checks only the pairs read side by side (danger and success, accent and missing link, warning and danger, accent and
-warning, info and special) and keeps the typical code colours.
+match, since both mean something is wrong), the secret colour as far from the status colours and warning, and the code
+colours at least 0.08. Mono sees lightness only, so it checks only the pairs read side by side (danger and success,
+accent and missing link, warning and danger, accent and warning, info and special, secret and special, secret and
+danger) and keeps the typical code colours.
 
 A staff theme can name the vision it is made for under **Colour vision** in the editor; it then derives that
 vision's status and code colours.
@@ -322,7 +323,7 @@ the sign to double it.
 | Text | `--text`, `--text-dim`, `--text-faint`, `--rail-ink` (rail icons, derived from `--text-dim` so they read on the rail), `--title-color`, `--code-text` |
 | Lines | `--border`, `--border-soft` |
 | Accent | `--accent`, `--accent-dim`, `--accent-on` (text on an accent fill), `--rail-accent` (the accent on the icon rail, derived so it stands out from the rail), `--accent-2`, `--accent-3` (decorative, drawings only) |
-| Status | `--warn`, `--link-missing`, `--danger`, `--success`, `--info`, `--special` |
+| Status | `--warn`, `--link-missing`, `--danger`, `--success`, `--info`, `--special`, `--secret` |
 | Syntax | `--syntax-command`, `--syntax-function`, `--syntax-substitution`, `--syntax-dbref`, `--syntax-reference`, `--syntax-at-command`, `--syntax-danger` (softcode); `--syntax-string`, `--syntax-link`, `--syntax-heading`, `--syntax-emphasis` (help) |
 | Shape | `--radius`, `--radius-lg`, `--radius-card`, `--radius-row`, `--card-border-style`, `--card-border-width`, `--card-shadow`, `--elev-1` (a lifted card's shadow), `--shadow` |
 | Type | `--font-ui`, `--font-display`, `--font-mono`, `--font-kicker` (the small uppercase labels), `--kicker-tracking`, `--font-title-weight`, `--title-transform`, `--title-tracking`, `--title-style` |

@@ -19,8 +19,9 @@ namespace SharpMUSH.Library.Services;
 /// Each directive renders as
 /// <c>&lt;div class="wiki-directive" data-directive="…" data-arg="…"&gt;&lt;/div&gt;</c>.
 /// Arguments are validated against a strict whitelist; invalid directives render
-/// nothing. Containers with any other info string keep the default Markdig
-/// custom-container rendering.
+/// nothing. A callout (<c>:::warning[Bridge out]</c>, <see cref="WikiCallouts"/>) renders as a titled box, and
+/// <c>:::spoiler[Title]</c> as a <c>details</c> element the reader opens. Containers with any other info string
+/// keep the default Markdig custom-container rendering.
 /// </summary>
 public sealed class WikiDirectiveExtension : IMarkdownExtension
 {
@@ -97,8 +98,27 @@ public static partial class WikiDirectives
 /// </summary>
 internal sealed class WikiDirectiveContainerRenderer : HtmlCustomContainerRenderer
 {
+	/// <summary>
+	/// The wiki pipeline a title is rendered with: a title is one line of Markdown (<c>**bold**</c>, <c>`code`</c>,
+	/// <c>[[links]]</c>). Built on first use, since this renderer is part of that pipeline.
+	/// </summary>
+	private static readonly Lazy<MarkdownPipeline> TitlePipeline = new(WikiMarkdigPipeline.CreatePipeline);
+
 	protected override void Write(HtmlRenderer renderer, CustomContainer container)
 	{
+		var fence = WikiFence.Of(container);
+		if (WikiCallouts.Kind(fence.Name) is { } kind)
+		{
+			WriteCallout(renderer, container, kind, fence.Title);
+			return;
+		}
+
+		if (WikiCallouts.IsSpoiler(fence.Name))
+		{
+			WriteSpoiler(renderer, container, fence.Title);
+			return;
+		}
+
 		var directive = container.Info?.Trim().ToLowerInvariant();
 
 		if (directive is null || !WikiDirectives.IsDirective(directive))
@@ -122,5 +142,133 @@ internal sealed class WikiDirectiveContainerRenderer : HtmlCustomContainerRender
 			renderer.Write("\"></div>");
 		}
 		renderer.EnsureLine();
+	}
+
+	/// <summary>A titled box: the kind's class names its colour and icon, the title its first line.</summary>
+	private static void WriteCallout(HtmlRenderer renderer, CustomContainer container, WikiCalloutKind kind, string? title)
+	{
+		renderer.EnsureLine();
+		if (renderer.EnableHtmlForBlock)
+		{
+			var name = WikiCallouts.Name(kind);
+			renderer.Write("<div class=\"wiki-callout wiki-callout-").Write(name).Write("\" role=\"note\">");
+			renderer.WriteLine();
+			renderer.Write("<p class=\"wiki-callout-title\">");
+			WriteTitle(renderer, title, WikiCallouts.DefaultTitle(kind));
+			renderer.Write("</p>");
+			renderer.WriteLine();
+		}
+
+		renderer.WriteChildren(container);
+		if (renderer.EnableHtmlForBlock)
+		{
+			renderer.EnsureLine();
+			renderer.Write("</div>");
+		}
+
+		renderer.EnsureLine();
+	}
+
+	/// <summary>
+	/// A spoiler: a <c>details</c> element, closed until the reader opens it, its title the summary. Its body sits in
+	/// <c>div.wiki-spoiler-body</c> so a surface that must not show it (the page a crawler is sent) can find it.
+	/// </summary>
+	private static void WriteSpoiler(HtmlRenderer renderer, CustomContainer container, string? title)
+	{
+		renderer.EnsureLine();
+		if (renderer.EnableHtmlForBlock)
+		{
+			renderer.Write("<details class=\"wiki-spoiler\">");
+			renderer.WriteLine();
+			renderer.Write("<summary>");
+			WriteTitle(renderer, title, WikiCallouts.DefaultSpoilerTitle);
+			renderer.Write("</summary>");
+			renderer.WriteLine();
+			renderer.Write(WikiSpoilerHtml.BodyOpen);
+			renderer.WriteLine();
+		}
+
+		renderer.WriteChildren(container);
+		if (renderer.EnableHtmlForBlock)
+		{
+			renderer.EnsureLine();
+			renderer.Write("</div>");
+			renderer.WriteLine();
+			renderer.Write("</details>");
+		}
+
+		renderer.EnsureLine();
+	}
+
+	/// <summary>
+	/// <paramref name="title"/> as one line of Markdown, or <paramref name="fallback"/> when the fence gives none. A
+	/// title that Markdown reads as anything but a paragraph (<c>1. First</c>, <c># x</c>) is written as its text.
+	/// </summary>
+	private static void WriteTitle(HtmlRenderer renderer, string? title, string fallback)
+	{
+		if (string.IsNullOrWhiteSpace(title))
+		{
+			renderer.WriteEscape(fallback);
+			return;
+		}
+
+		var html = Markdown.ToHtml(title, TitlePipeline.Value).Trim();
+		if (html.StartsWith("<p>", StringComparison.Ordinal) && html.EndsWith("</p>", StringComparison.Ordinal)
+			&& html.IndexOf("<p>", 3, StringComparison.Ordinal) < 0)
+		{
+			renderer.Write(html[3..^4]);
+			return;
+		}
+
+		renderer.WriteEscape(title);
+	}
+}
+
+/// <summary>Where a spoiler's body sits in a page's rendered HTML, and that HTML with every spoiler's body taken out.</summary>
+public static class WikiSpoilerHtml
+{
+	/// <summary>The tag that opens a spoiler's body. Wiki source cannot write it: raw HTML is off.</summary>
+	public const string BodyOpen = "<div class=\"wiki-spoiler-body\">";
+
+	/// <summary>
+	/// <paramref name="html"/> with each spoiler's body removed, its summary kept: the page as a crawler or a link
+	/// preview may see it.
+	/// </summary>
+	public static string WithoutBodies(string html)
+	{
+		var result = new System.Text.StringBuilder(html.Length);
+		var position = 0;
+		while (html.IndexOf(BodyOpen, position, StringComparison.Ordinal) is var start and >= 0)
+		{
+			result.Append(html, position, start - position);
+			position = EndOfDiv(html, start + BodyOpen.Length);
+		}
+
+		return result.Append(html, position, html.Length - position).ToString();
+	}
+
+	/// <summary>The index just past the <c>&lt;/div&gt;</c> closing a <c>div</c> whose contents start at <paramref name="from"/>.</summary>
+	private static int EndOfDiv(string html, int from)
+	{
+		var depth = 1;
+		var at = from;
+		while (depth > 0)
+		{
+			var open = html.IndexOf("<div", at, StringComparison.Ordinal);
+			var close = html.IndexOf("</div>", at, StringComparison.Ordinal);
+			if (close < 0) return html.Length;
+			if (open >= 0 && open < close)
+			{
+				depth++;
+				at = open + 4;
+			}
+			else
+			{
+				depth--;
+				at = close + "</div>".Length;
+			}
+		}
+
+		return at;
 	}
 }

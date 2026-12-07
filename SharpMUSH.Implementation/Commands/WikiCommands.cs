@@ -21,7 +21,7 @@ public partial class Commands
 		[
 			"VIEW", "LIST", "SEARCH", "RECENT", "HISTORY", "CREATE", "EDIT", "APPEND", "ROLLBACK",
 			"TRANSLATE", "DELETE", "PROTECT", "UNPROTECT", "CATEGORY", "PUBLISH", "UNPUBLISH", "PIN", "UNPIN", "REQUIRE",
-			"ACCESS", "FACT", "QUERY", "PROPERTY", "FACETS", "MEMBER", "INSERT",
+			"ACCESS", "FACT", "QUERY", "PROPERTY", "FACETS", "MEMBER", "INSERT", "SPOILER",
 			"NOEVAL", "SOURCE", "DRAFT", "MD", "INDEX", "PRIVATE", "QUIET"
 		],
 		Behavior = CB.Default | CB.EqSplit | CB.NoParse, MinArgs = 0, MaxArgs = 2,
@@ -150,6 +150,9 @@ public partial class Commands
 				=> await EditWiki.SetCategories(parser, Mediator, wikiService, localization, NotifyService, arg0!, arg1),
 			"CATEGORY" when hasArg0
 				=> await ListWiki.Category(parser, Mediator, wikiService, localization, NotifyService, arg0!, locale, forceSource),
+			// "page=n" opens the page's nth spoiler.
+			"SPOILER" when hasArg0 && int.TryParse(arg1?.ToPlainText().Trim(), out var spoiler)
+				=> await ViewWiki.Handle(parser, Mediator, wikiService, localization, NotifyService, arg0!, locale, forceSource, showDraft, spoiler: spoiler),
 			"VIEW" when hasArg0 && !hasArg1
 				=> await ViewWiki.Handle(parser, Mediator, wikiService, localization, NotifyService, arg0!, locale, forceSource, showDraft, showRaw),
 			_ => MarkupText.Plain(ErrorMessages.Returns.BadArgumentsToWikiCommand),

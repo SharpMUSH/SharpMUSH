@@ -55,6 +55,7 @@ Page content is Markdown; see [rendermarkdown supported markdown features], or t
 - `@wiki/history <page>` - revision history
 - `@wiki/md <page>` - show the page's markdown source instead of the rendered body
 - `@wiki/view/draft <page>` - also render the page if it is a draft (see [wiki reading drafts])
+- `@wiki/spoiler <page>=<number>` - open one of the page's spoilers (see [wiki spoilers])
 
 A page's live listing blocks (`::: category`, `::: pagelist`, `::: recent` and `::: facts`) list the pages they find each time the page is read: up to 20 per block, then a link to the command that lists the rest. A category's page lists its subcategories and pages under its text, as `@wiki/category` does.
 

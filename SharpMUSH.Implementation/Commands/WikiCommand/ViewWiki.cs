@@ -75,6 +75,10 @@ public static class ViewWiki
 	/// <c>wiki(&lt;page&gt;, markdown)</c>. Reveals nothing extra: it changes the presentation of a body
 	/// the reader is already allowed to see, and is applied after the same draft gate.
 	/// </param>
+	/// <param name="spoiler">
+	/// <c>@wiki/spoiler &lt;page&gt;=&lt;n&gt;</c>: show only the page's <paramref name="spoiler"/>th spoiler, opened,
+	/// numbered from 1 as <see cref="WikiCallouts.Spoilers"/> orders them. Behind every gate the whole page is.
+	/// </param>
 	public static async ValueTask<MString> Handle(
 		IMUSHCodeParser parser,
 		IMediator mediator,
@@ -85,7 +89,8 @@ public static class ViewWiki
 		string? locale = null,
 		bool forceSource = false,
 		bool showDraft = false,
-		bool showRaw = false)
+		bool showRaw = false,
+		int? spoiler = null)
 	{
 		var executor = await parser.CurrentState.KnownExecutorObject(mediator);
 		var (ns, slug) = WikiHelpers.ResolveTitle(target.ToPlainText());
@@ -139,6 +144,18 @@ public static class ViewWiki
 		{
 			rendered = DraftWithheld("body", maySeeDrafts);
 		}
+		else if (spoiler is { } number)
+		{
+			var spoilers = WikiCallouts.Spoilers(RecursiveMarkdownHelper.Parse(markdown));
+			if (number < 1 || number > spoilers.Count)
+			{
+				await notifyService.Notify(executor, $"WIKI: That page has no spoiler {number}.", executor);
+				return MarkupText.Plain(ErrorMessages.Returns.BadArgumentsToWikiCommand);
+			}
+
+			rendered = new WikiCommandRenderer(RenderWidth, parser) { PageReference = WikiCommandHelper.DisplayReference(page) }
+				.RenderOpenedSpoiler(spoilers[number - 1]);
+		}
 		else if (showRaw)
 		{
 			// Byte-exact, deliberately: the point of /MD is source you can paste back into @wiki/edit,
@@ -155,6 +172,7 @@ public static class ViewWiki
 			var document = RecursiveMarkdownHelper.Parse(markdown);
 			rendered = new WikiCommandRenderer(RenderWidth, parser)
 			{
+				PageReference = WikiCommandHelper.DisplayReference(page),
 				ImageAllowed = source => ImageHostPolicy.Allows(source, cosmetic.ImageHosts, cosmetic.ImageHostList),
 				LiveBlocks = await LiveBlocksWiki.AnswerAsync(parser.HouseLook(), wikiService, localization, document,
 					await WikiCommandHelper.VisibilityAsync(parser, executor), RenderWidth, locale, forceSource),

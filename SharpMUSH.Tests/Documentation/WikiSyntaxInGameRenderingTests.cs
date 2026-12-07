@@ -10,8 +10,8 @@ namespace SharpMUSH.Tests.Documentation;
 /// </summary>
 public class WikiSyntaxInGameRenderingTests
 {
-	private static string Render(string markdown) =>
-		RecursiveMarkdownHelper.RenderMarkdown(markdown).ToPlainText();
+	private static string Render(string markdown, int maxWidth = 78) =>
+		RecursiveMarkdownHelper.RenderMarkdown(markdown, maxWidth: maxWidth).ToPlainText();
 
 	/// <summary>A <c>::: center</c> block centres each line in the width, with no fill after it.</summary>
 	[Test]
@@ -24,6 +24,47 @@ public class WikiSyntaxInGameRenderingTests
 		await Assert.That(lines).Contains("      Welcome");
 		await Assert.That(lines).Contains("     One line.");
 		await Assert.That(lines.Any(line => line.EndsWith(' '))).IsFalse();
+	}
+
+	/// <summary>A callout is its icon and title, then its contents, beside a bar; a long line wraps inside the bar.</summary>
+	[Test]
+	public async Task Callout_IsATitledBlockBesideABar()
+	{
+		var lines = Render(":::warning[Bridge out]\nThe bridge is out past the ford, so travel by boat.\n:::", 30).Split('\n');
+
+		await Assert.That(lines[0]).IsEqualTo("┃ ⚠ Bridge out");
+		await Assert.That(lines.Skip(1).All(line => line.StartsWith("┃ "))).IsTrue();
+		await Assert.That(string.Join(" ", lines.Skip(1).Select(line => line[2..]))).IsEqualTo("The bridge is out past the ford, so travel by boat.");
+		await Assert.That(lines.All(line => line.Length <= 30)).IsTrue();
+	}
+
+	/// <summary>A client without UTF-8 is sent a letter for the icon and <c>|</c> for the bar.</summary>
+	[Test]
+	public async Task Callout_IsAsciiForAnAsciiClient()
+	{
+		var rendered = RecursiveMarkdownHelper.RenderMarkdown(":::danger\nPermadeath.\n:::");
+
+		await Assert.That(AsciiFold.Default.Fold(rendered).ToPlainText()).IsEqualTo("| X Danger\n| Permadeath.");
+	}
+
+	/// <summary>A callout's title and bar are in the kind's tone, which each reader's theme colours.</summary>
+	[Test]
+	public async Task Callout_IsInItsKindsTone()
+	{
+		var rendered = RecursiveMarkdownHelper.RenderMarkdown(":::tip\nShortcut.\n:::");
+
+		await Assert.That(rendered.Render(MarkupFormat.Html)).Contains("tone-success");
+	}
+
+	/// <summary>Outside <c>@wiki</c> a spoiler shows its title and never its contents.</summary>
+	[Test]
+	public async Task Spoiler_ShowsItsTitleAndNotItsContents()
+	{
+		var text = Render("Before.\n\n:::spoiler[Act 3 ending]\nThe keeper was the ghost.\n:::\n\nAfter.");
+
+		await Assert.That(text).Contains("▸ Spoiler: Act 3 ending");
+		await Assert.That(text).DoesNotContain("ghost");
+		await Assert.That(text).Contains("After.");
 	}
 
 	/// <summary>A line wider than the width wraps at a space, and each piece is centred.</summary>

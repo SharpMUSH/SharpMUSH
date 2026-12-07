@@ -7,6 +7,8 @@
   "sections": [
     {"id": "creating", "heading": "Creating and editing", "lookup": "wiki creating"},
     {"id": "linebreaks", "heading": "Line breaks", "lookup": "wiki line breaks"},
+    {"id": "boxes", "heading": "Boxes", "lookup": "wiki editing boxes"},
+    {"id": "spoilers", "heading": "Spoilers", "lookup": "wiki spoilers", "aliases": ["@WIKI/SPOILER"]},
     {"id": "rollback", "heading": "Rolling back", "lookup": "wiki rollback", "aliases": ["@WIKI/ROLLBACK"]},
     {"id": "translating", "heading": "Translating pages", "lookup": "wiki translating", "aliases": ["@WIKI/TRANSLATE"]},
     {"id": "example", "heading": "Example", "lookup": "wiki example"}
@@ -26,6 +28,8 @@ Creating a page needs `wiki.create`, and editing one `wiki.edit`, along with wha
 
 - [wiki creating]: creating, replacing and appending to pages
 - [wiki line breaks]: keeping a line on its own
+- [wiki editing boxes]: note, tip, warning and secret boxes
+- [wiki spoilers]: text that stays closed until the reader opens it
 - [wiki rollback]: restoring an earlier revision
 - [wiki translating]: writing a page's translation
 - [wiki example]: a short session
@@ -54,6 +58,42 @@ Find the one weak point in a plan.
 ```
 
 Output: the two sentences on two lines of one paragraph.
+
+## Boxes
+
+A box sets a few lines apart in a colour of its kind:
+
+```
+:::warning[Bridge out]
+The bridge is out past the ford. Travel by boat.
+:::
+```
+
+Output (in-game, coloured):
+```
+| ! Bridge out
+| The bridge is out past the ford. Travel by boat.
+```
+
+The kinds are `note` (or `info`), `tip`, `important`, `warning` (or `caution`), `danger` and `secret`. The title in square brackets is optional; without one, the kind is the title. A title is one line and may use `**bold**`, `` `code` `` and `[[links]]`. A `secret` box is styled for lore secrets; everyone who can read the page reads it.
+
+To put a box inside another, give the outer one more colons. Each block closes with as many colons as it opened with: `::::secret[Who]` holds a `:::danger` box and ends with `::::`.
+
+## Spoilers
+
+- `@wiki/spoiler <page>=<number>`
+
+A spoiler stays closed until the reader opens it:
+
+```
+:::spoiler[Act 3 ending]
+The lighthouse keeper was the ghost all along.
+:::
+```
+
+Output (in-game): `> Spoiler: Act 3 ending  show`
+
+On the web a reader clicks Show. In-game the `show` link runs `@wiki/spoiler`, which shows that spoiler opened, counting the page's spoilers from 1 in the order they appear; a spoiler inside it stays closed, with its own link. `@wiki/spoiler` reads the page under the same rules as `@wiki`. A spoiler's text is left out of search results and of the summary a shared link shows. Its title is not.
 
 ## Rolling back
 

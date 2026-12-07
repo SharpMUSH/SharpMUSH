@@ -1,6 +1,7 @@
 using Markdig.Extensions.CustomContainers;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
+using SharpMUSH.Library.Services;
 using MarkupString.Layout;
 using Block = MarkupString.Layout.Block;
 using System.Collections.Immutable;
@@ -259,7 +260,9 @@ public partial class RecursiveMarkdownRenderer
 	}
 
 	/// <summary>
-	/// Renders a <c>::: name args</c> custom container. The wiki's live listing blocks
+	/// Renders a <c>::: name args</c> custom container. A callout (<c>:::warning[Title]</c>) is a bar in its kind's
+	/// colour down the left of its title and contents, and a spoiler its title and <see cref="SpoilerLink"/>, its
+	/// contents left out. The wiki's live listing blocks
 	/// (category/pagelist/recent/facts) show what <see cref="LiveBlocks"/> answers for them, and
 	/// otherwise a dimmed placeholder describing the listing.
 	/// <c>::: center</c> centres each line of its contents in the render width, as the
@@ -268,6 +271,17 @@ public partial class RecursiveMarkdownRenderer
 	/// </summary>
 	protected virtual MString RenderCustomContainer(CustomContainer container)
 	{
+		var fence = WikiFence.Of(container);
+		if (WikiCallouts.Kind(fence.Name) is { } kind)
+		{
+			return RenderCallout(container, kind, fence.Title);
+		}
+
+		if (WikiCallouts.IsSpoiler(fence.Name))
+		{
+			return RenderSpoiler(container, fence.Title);
+		}
+
 		var (name, arg) = Fence(container);
 
 		if (LiveBlock(container, name, arg) is { } shown)
@@ -287,6 +301,115 @@ public partial class RecursiveMarkdownRenderer
 			.ToList();
 		var content = MarkupText.Join(MarkupText.Plain("\n"), parts);
 		return name.Equals(CenterContainerName, StringComparison.OrdinalIgnoreCase) ? Centered(content) : content;
+	}
+
+	/// <summary>
+	/// A callout: its icon and title in its kind's tone, then its contents, all beside a bar in that tone. The icon
+	/// stands in as an ASCII letter for a client without UTF-8, and the bar as <c>|</c>.
+	/// </summary>
+	protected virtual MString RenderCallout(CustomContainer container, WikiCalloutKind kind, string? title)
+	{
+		var (tone, icon, ascii) = CalloutLook(kind);
+		var head = MarkupText.Concat([MarkupText.StandIn(MarkupText.Plain(icon), ascii), MarkupText.Plain(" "),
+			MarkupText.Wrap(_boldStyle, Title(title, WikiCallouts.DefaultTitle(kind)))]);
+		return Barred(Toned(tone, head), container, Toned(tone, MarkupText.Plain(CalloutBar)));
+	}
+
+	/// <summary>
+	/// A spoiler, closed: a dimmed line naming it, and <see cref="SpoilerLink"/> after it. Its contents are not shown
+	/// here; <see cref="RenderOpenedSpoiler"/> shows them.
+	/// </summary>
+	protected virtual MString RenderSpoiler(CustomContainer container, string? title)
+	{
+		var head = MarkupText.Wrap(_dimStyle, SpoilerHead(title));
+		return SpoilerLink(SpoilerNumber(container)) is { Length: > 0 } link
+			? MarkupText.Concat([head, MarkupText.Plain("  "), link])
+			: head;
+	}
+
+	/// <summary>
+	/// <paramref name="spoiler"/> opened: its title, then its contents, beside a dimmed bar. A spoiler inside it stays
+	/// closed, with its own link.
+	/// </summary>
+	public MString RenderOpenedSpoiler(CustomContainer spoiler)
+	{
+		var bar = MarkupText.Wrap(_dimStyle, MarkupText.Plain(CalloutBar));
+		return Barred(MarkupText.Wrap(_boldStyle, SpoilerHead(WikiFence.Of(spoiler).Title)), spoiler, bar);
+	}
+
+	/// <summary>
+	/// What follows a closed spoiler's line to open it: nothing here, since a help file or <c>rendermarkdown()</c> has
+	/// nowhere to open it. <c>@wiki</c> links its <c>@wiki/spoiler</c>.
+	/// </summary>
+	/// <param name="number">Its number among the page's spoilers, from 1 (<see cref="WikiCallouts.Spoilers"/>).</param>
+	protected virtual MString SpoilerLink(int number) => MarkupText.Empty;
+
+	/// <summary>The bar down the left of a callout or an opened spoiler.</summary>
+	private const string CalloutBar = "┃";
+
+	private static MString SpoilerHead(string? title)
+		=> MarkupText.Concat([MarkupText.StandIn(MarkupText.Plain("▸"), ">"), MarkupText.Plain(" "),
+			MarkupText.Plain(string.IsNullOrWhiteSpace(title) ? WikiCallouts.DefaultSpoilerTitle : $"{WikiCallouts.DefaultSpoilerTitle}: {title}")]);
+
+	/// <summary><paramref name="container"/>'s number among its document's spoilers, from 1; 0 when it is in none.</summary>
+	private static int SpoilerNumber(CustomContainer container)
+	{
+		Markdig.Syntax.Block root = container;
+		while (root.Parent is { } parent) root = parent;
+		return root is MarkdownDocument document ? WikiCallouts.Spoilers(document).ToList().IndexOf(container) + 1 : 0;
+	}
+
+	/// <summary>
+	/// The tone each kind is drawn in, its icon, and the letter a client without UTF-8 is sent for the icon. The tones
+	/// are the game's (<c>tone()</c>): the portal draws the same boxes in its own status colours.
+	/// </summary>
+	private static (string Tone, string Icon, string Ascii) CalloutLook(WikiCalloutKind kind) => kind switch
+	{
+		WikiCalloutKind.Tip => ("success", "✦", "*"),
+		WikiCalloutKind.Important => ("purple", "★", "!"),
+		WikiCalloutKind.Warning => ("warning", "⚠", "!"),
+		WikiCalloutKind.Danger => ("error", "✖", "X"),
+		WikiCalloutKind.Secret => ("pink", "※", "#"),
+		_ => ("info", "ⓘ", "i"),
+	};
+
+	/// <summary>
+	/// A title as one line of Markdown (<c>**bold**</c>, <c>`code`</c>), or <paramref name="fallback"/> when there is
+	/// none. A title that Markdown reads as more than a paragraph is shown as its text.
+	/// </summary>
+	private MString Title(string? title, string fallback)
+	{
+		if (string.IsNullOrWhiteSpace(title)) return MarkupText.Plain(fallback);
+		return RecursiveMarkdownHelper.Parse(title) is [ParagraphBlock paragraph]
+			? RenderInlines(paragraph.Inline).Trim(TrimType.TrimEnd, " ")
+			: MarkupText.Plain(title);
+	}
+
+	/// <summary>
+	/// <paramref name="head"/> and <paramref name="container"/>'s contents beside <paramref name="bar"/>. The contents
+	/// are laid out to the width left beside the bar, as a list item's are beside its marker.
+	/// </summary>
+	private MString Barred(MString head, CustomContainer container, MString bar)
+	{
+		var outer = _maxWidth;
+		_maxWidth = Math.Max(1, outer - CalloutBar.Length - 1);
+		List<MString> parts;
+		try
+		{
+			parts = container
+				.Select(child => Render(child))
+				.Where(IsNonWhitespace)
+				.ToList();
+		}
+		finally
+		{
+			_maxWidth = outer;
+		}
+
+		Block body = parts.Count == 0
+			? new TextBlock(head)
+			: new Stack([new TextBlock(head), ItemBody(MarkupText.Join(MarkupText.NewLine, parts))]);
+		return Laid(new Frame(body) { Border = BorderStyle.None with { Left = bar } });
 	}
 
 	/// <summary>A container's name and the rest of its fence line, as in <c>::: category lore</c>.</summary>

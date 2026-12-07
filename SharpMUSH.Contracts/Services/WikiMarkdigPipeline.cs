@@ -120,7 +120,8 @@ public sealed class WikiMarkdigPipeline
 
 	/// <summary>
 	/// Extracts human-readable plain text from a Markdown string.
-	/// All Markdown markup is stripped; wiki-link anchor text is preserved.
+	/// All Markdown markup is stripped; wiki-link anchor text is preserved. A spoiler keeps its title and leaves
+	/// out its body, so search results and link previews do not give it away.
 	/// </summary>
 	/// <remarks>
 	/// Strategy: render to HTML first (so custom AST nodes such as
@@ -131,8 +132,13 @@ public sealed class WikiMarkdigPipeline
 	{
 		ArgumentNullException.ThrowIfNull(markdown);
 
-		var html = Markdown.ToHtml(markdown, _pipeline);
-		return StripHtml(html);
+		var document = Markdown.Parse(markdown, _pipeline);
+		foreach (var spoiler in WikiCallouts.Spoilers(document))
+		{
+			spoiler.Clear();
+		}
+
+		return StripHtml(document.ToHtml(_pipeline));
 	}
 
 	/// <summary>
@@ -142,7 +148,7 @@ public sealed class WikiMarkdigPipeline
 	private static string StripHtml(string html)
 	{
 		// Replace block-closing tags with newlines so paragraphs stay separated
-		html = Regex.Replace(html, @"</(p|li|h[1-6]|blockquote|pre|tr)>", "\n", RegexOptions.IgnoreCase);
+		html = Regex.Replace(html, @"</(p|li|h[1-6]|blockquote|pre|tr|summary)>", "\n", RegexOptions.IgnoreCase);
 		html = Regex.Replace(html, @"<br\s*/?>", "\n", RegexOptions.IgnoreCase);
 		html = Regex.Replace(html, @"<[^>]+>", string.Empty);
 		html = WebUtility.HtmlDecode(html);
