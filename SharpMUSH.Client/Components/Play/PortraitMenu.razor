@@ -1,4 +1,5 @@
 @using SharpMUSH.Client.Services
+@using SharpMUSH.Library.DiscriminatedUnions
 @inject IStringLocalizer<SharedResource> Loc
 @inject CharacterDirectoryService Directory
 @inject NavigationManager Navigation
@@ -14,7 +15,7 @@
     <Activator Context="menu">
         <button type="button" class="portrait-menu-button @ButtonClass" aria-label="@Loc["NavPlayPortraitMenu", Shown]"
                 aria-haspopup="menu" aria-expanded="@(menu.Expanded ? "true" : "false")"
-                @onclick="menu.Toggle" @onkeydown="menu.EscapeOnActivator">
+                @onclick="() => OpenAsync(menu)" @onkeydown="menu.EscapeOnActivator">
             <CharacterAvatar Class="@AvatarClass" Name="@Name" Character="@Character" />
             @ChildContent
         </button>
@@ -82,32 +83,56 @@
         _lookedUp = key;
         _canonical = null;
         _picture = null;
-        return LookUpAsync(key);
+        return _pending = LookUpAsync(key);
     }
+
+    // The lookup in flight, or the last one: Go to character waits for it, so a click before the directory has
+    // answered does not go to a display name the profile page cannot find.
+    private Task _pending = Task.CompletedTask;
 
     private async Task LookUpAsync(string key)
     {
         var lookup = ++_lookup;
         var found = await Directory.RowOfAsync(key);
         if (lookup != _lookup) return;
-        // Not listed, or the directory could not be read: the menu keeps the line's name and offers no picture.
-        (_canonical, _picture) = found switch
+        switch (found)
         {
-            CharacterDirectoryService.CharacterSummary row =>
-                (row.Name, ImageUrlPolicy.IsRenderable(row.Image) ? row.Image : null),
-            _ => ((string?)null, (string?)null),
-        };
+            case CharacterDirectoryService.CharacterSummary row:
+                _canonical = row.Name;
+                _picture = ImageUrlPolicy.IsRenderable(row.Image) ? row.Image : null;
+                break;
+            // Not listed: the menu keeps the line's name and offers no picture.
+            case NotFound:
+                (_canonical, _picture) = (null, null);
+                break;
+            // The directory could not be read: what an earlier read found stands, and the next opening asks again.
+            case ApiFailure:
+                break;
+        }
+    }
+
+    // Opening the menu reads the row again: the directory's short memo makes this cheap, and it brings a picture
+    // changed elsewhere, or a lookup that failed, up to date before an item is chosen.
+    private async Task OpenAsync(RowMenu menu)
+    {
+        menu.Toggle();
+        if (!menu.Expanded || _lookedUp is not { } key) return;
+        await (_pending = LookUpAsync(key));
     }
 
     // A gallery write changed someone's pictures: read this portrait's row again, as the avatar inside it does.
     private void OnPicturesChanged() => _ = InvokeAsync(async () =>
     {
         if (_lookedUp is not { } key) return;
-        await LookUpAsync(key);
+        await (_pending = LookUpAsync(key));
         StateHasChanged();
     });
 
     public void Dispose() => Directory.Changed -= OnPicturesChanged;
 
-    private void GoToCharacter() => Navigation.NavigateTo("/character/" + Uri.EscapeDataString(Shown));
+    private async Task GoToCharacter()
+    {
+        await _pending;
+        Navigation.NavigateTo("/character/" + Uri.EscapeDataString(Shown));
+    }
 }
