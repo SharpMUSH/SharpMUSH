@@ -11,6 +11,7 @@ Two version numbers matter:
 
 ### Added
 
+- A game can keep its own wiki in a repository as a wiki package (`kind: wiki`, package format 1.26). Its pages are the game's pages rather than a collection of their own, its pinned categories sit on the wiki home in the order `pin_order` gives, and a game has at most one. Any package page can be private with `private:`, naming a lead and members by character or role, and an upgrade keeps the members staff added. Two new options, `wiki_home_title` and `wiki_home_tagline`, set the wiki home's heading, by hand or from a package's `settings:`.
 - In Play, a portrait in a channel or a page conversation, and a person in a channel's member list, opens a small menu: **Expand image** shows their picture full size, **Go to character** opens their profile page, **Peek profile** opens their sheet over the conversation, and **Page** opens a conversation with them. The menu finds the character by the line's object ID, so a display name such as `Name (alias)` still opens the right profile. Expand image is offered only when they have a picture (#3066).
 
 ### Fixed

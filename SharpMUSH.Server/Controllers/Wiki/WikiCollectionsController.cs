@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Models.Wiki;
 using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
@@ -37,7 +38,11 @@ public sealed class WikiCollectionsController(IWikiService wiki, IWikiLocalizati
 
 	private async Task<Membership> MembershipAsync()
 	{
-		var records = await packages.GetAllPackageWikiPagesAsync();
+		var installed = await packages.GetInstalledPackagesAsync();
+		// A wiki package's pages are the game's own wiki: they are in `game`, and the package has no collection.
+		var gameWiki = installed.Where(package => package.Kind == PackageKind.Wiki).Select(package => package.Id)
+			.ToHashSet(StringComparer.Ordinal);
+		var records = (await packages.GetAllPackageWikiPagesAsync()).Where(record => !gameWiki.Contains(record.PackageId)).ToList();
 		// Ownership is a stable page ID, never a title/slug heuristic. A recreated page has a different ID.
 		var ambiguous = records.GroupBy(record => record.PageId, StringComparer.Ordinal)
 			.Any(group => group.Select(record => record.PackageId).Distinct(StringComparer.Ordinal).Skip(1).Any());
@@ -45,10 +50,10 @@ public sealed class WikiCollectionsController(IWikiService wiki, IWikiLocalizati
 		var groups = records.GroupBy(record => "package:" + record.PackageId, StringComparer.Ordinal)
 			.ToDictionary(group => group.Key, group => group.Select(record => record.PageId).ToHashSet(StringComparer.Ordinal), StringComparer.Ordinal);
 		var labels = new Dictionary<string, string>(StringComparer.Ordinal);
-		foreach (var installed in await packages.GetInstalledPackagesAsync())
+		foreach (var package in installed)
 		{
-			if (!string.IsNullOrWhiteSpace(installed.WikiCollectionName))
-				labels["package:" + installed.Id] = installed.WikiCollectionName.Trim();
+			if (!string.IsNullOrWhiteSpace(package.WikiCollectionName))
+				labels["package:" + package.Id] = package.WikiCollectionName.Trim();
 		}
 		return new Membership(groups, records.Select(record => record.PageId).ToHashSet(StringComparer.Ordinal), labels);
 	}

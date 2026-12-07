@@ -366,7 +366,7 @@ else
     @* ── Wiki pages ───────────────────────────────────────────────────── *@
     @if (_plan.Changeset.Wiki is { Count: > 0 } wikiPages)
     {
-        <KitCard Title="@Loc["PkgWikiPagesCount", wikiPages.Count]" Sub="@Loc["PkgWikiPagesSub"]" Class="pkg-wiki">
+        <KitCard Title="@Loc["PkgWikiPagesCount", wikiPages.Count]" Sub="@(_plan.Kind == PackageKind.Wiki ? Loc["PkgWikiGameWikiSub"] : Loc["PkgWikiPagesSub"])" Class="pkg-wiki">
             <Controls>
                 @if (_wikiConflicts.Count > 0)
                 {

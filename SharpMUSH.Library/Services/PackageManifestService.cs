@@ -28,7 +28,7 @@ public partial class PackageManifestService : IPackageManifestService
 		"category", "subcategory", "bridge", "wiki_collection_name", "wiki_landing_page",
 		"convention_prefix", "requires_server", "verified_server", "maximum_server", "replaces", "conflicts", "depends", "configure", "objects",
 		"kind", "application", "binaries", "categories", "permissions", "roles", "settings", "locale", "wiki", "plugins",
-		"attributes", "grants", "wiki_properties", "preferences", "themes", "commands"
+		"attributes", "grants", "wiki_properties", "preferences", "themes", "commands", "pin_order"
 	};
 
 	private static readonly IReadOnlySet<string> KnownBinaryFileKeys = new HashSet<string>(StringComparer.Ordinal)
@@ -172,6 +172,7 @@ public partial class PackageManifestService : IPackageManifestService
 
 		var kind = ReadKind(doc, issues);
 		var themes = ReadThemes(doc, kind, format, issues);
+		CheckWikiKind(doc, kind, format, issues);
 
 		// A softcode package requires objects and forbids an application/binaries
 		// block, unless it ships wiki pages: a content pack may be nothing else. An
@@ -219,7 +220,9 @@ public partial class PackageManifestService : IPackageManifestService
 		var commands = ReadCommands(doc, kind, format, objects, issues);
 		var settings = ReadSettings(doc, kind, issues);
 		var locale = ReadLocale(doc, issues);
-		var wiki = ReadWiki(doc, kind, declarations, issues);
+		var wiki = ReadWiki(doc, kind, format, declarations, dependencies.Count > 0, issues);
+		var (pinOrder, rankedWiki) = ReadPinOrder(doc, format, wiki, issues);
+		wiki = rankedWiki;
 		var wikiLandingPage = ReadWikiLandingPage(doc, format, kind, wiki, issues);
 
 		ValidateRefs(objects, application, configure, dependencies, settings, issues);
@@ -264,7 +267,8 @@ public partial class PackageManifestService : IPackageManifestService
 			Subcategory = subcategory,
 			Preferences = preferences.Count == 0 ? null : preferences,
 			Commands = commands.Count == 0 ? null : commands,
-			Themes = themes.Count == 0 ? null : themes
+			Themes = themes.Count == 0 ? null : themes,
+			PinOrder = pinOrder.Count == 0 ? null : pinOrder
 		};
 
 		return new ParsedPackageManifest(manifest, issues);
@@ -1000,7 +1004,7 @@ public partial class PackageManifestService : IPackageManifestService
 			return kind;
 		}
 
-		issues.Add(PackageManifestIssue.Error("kind", $"'{node}' is not a valid package kind (softcode, application, plugin, ui, theme)."));
+		issues.Add(PackageManifestIssue.Error("kind", $"'{node}' is not a valid package kind (softcode, application, plugin, ui, theme, wiki)."));
 		return PackageKind.Softcode;
 	}
 
@@ -1017,6 +1021,7 @@ public partial class PackageManifestService : IPackageManifestService
 			{
 				PackageKind.Application => "An application package owns no objects — declare the routes in a softcode package and 'depends' on it. Remove 'objects'.",
 				PackageKind.Theme => "A theme package ships portal themes only — it owns no game objects. Remove 'objects'.",
+				PackageKind.Wiki => "A wiki package ships wiki pages only — it owns no game objects. Put the softcode in a separate package and 'depends' on it. Remove 'objects'.",
 				_ => "A plugin package carries only a compiled DLL — it owns no game objects. Remove 'objects'."
 			}));
 		}

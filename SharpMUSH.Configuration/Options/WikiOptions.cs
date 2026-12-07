@@ -12,6 +12,28 @@ public record WikiOptions(
 	string DefaultLocale
 )
 {
+	[SharpConfig(
+		Name = "wiki_home_title",
+		Category = "Wiki",
+		Description = "Title of the wiki home's banner; empty for the portal's own",
+		ValidationPattern = WikiHome.TitlePattern,
+		Example = "The world of Final Kingdom",
+		Group = "Wiki",
+		Order = 2,
+		Tooltip = "One line of at most 80 characters. A wiki package can set it with settings:.")]
+	public string HomeTitle { get; init; } = "";
+
+	[SharpConfig(
+		Name = "wiki_home_tagline",
+		Category = "Wiki",
+		Description = "Line under the wiki home's title; empty for the portal's own",
+		ValidationPattern = WikiHome.TaglinePattern,
+		Example = "Setting, worlds, rules and lore.",
+		Group = "Wiki",
+		Order = 3,
+		Tooltip = "One line of at most 200 characters. A wiki package can set it with settings:.")]
+	public string HomeTagline { get; init; } = "";
+
 	/// <summary>
 	/// The locale used when nothing else supplies one: the shipped default in <see cref="SharpMUSHOptions.Default"/>, the resolver's
 	/// last resort when a configured value is unusable.
@@ -22,4 +44,20 @@ public record WikiOptions(
 	/// migration is preparing — so it needs a compile-time value, and this is it.
 	/// </remarks>
 	public const string DefaultLocaleFallback = "en";
+}
+
+/// <summary>What <c>wiki_home_title</c> and <c>wiki_home_tagline</c> hold.</summary>
+public static class WikiHome
+{
+	/// <summary>One line of at most 80 characters, or empty.</summary>
+	public const string TitlePattern = @"^[^\r\n]{0,80}$";
+
+	/// <summary>One line of at most 200 characters, or empty.</summary>
+	public const string TaglinePattern = @"^[^\r\n]{0,200}$";
+
+	/// <summary><c>wiki_home_title</c>, or null when it is empty.</summary>
+	public static string? Title(WikiOptions wiki) => string.IsNullOrWhiteSpace(wiki.HomeTitle) ? null : wiki.HomeTitle.Trim();
+
+	/// <summary><c>wiki_home_tagline</c>, or null when it is empty.</summary>
+	public static string? Tagline(WikiOptions wiki) => string.IsNullOrWhiteSpace(wiki.HomeTagline) ? null : wiki.HomeTagline.Trim();
 }

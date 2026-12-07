@@ -1800,6 +1800,9 @@
   <data name="PkgWikiPagesSub" xml:space="preserve">
     <value>Pages the package writes into the wiki. A page staff have changed is never deleted; it stays the game's.</value>
   </data>
+  <data name="PkgWikiGameWikiSub" xml:space="preserve">
+    <value>These pages become the game's own wiki. A page staff have changed is never deleted; it stays the game's.</value>
+  </data>
   <data name="PkgWikiPage" xml:space="preserve">
     <value>Page</value>
   </data>

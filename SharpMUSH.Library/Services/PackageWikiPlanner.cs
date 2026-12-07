@@ -82,7 +82,8 @@ public static class PackageWikiPlanner
 	public static PackageWikiContent ContentOf(PackageWikiPageSpec page)
 		=> new(page.Title, PackageWikiContent.NormalizeMarkdown(page.Markdown ?? ""),
 			WikiHelpers.NormalizeCategories(page.Categories, page.Namespace), page.Published, page.Requires,
-			page.Namespace == WikiNamespace.Category && page.Pin);
+			page.Namespace == WikiNamespace.Category && page.Pin)
+		{ Members = page.Members };
 
 	/// <summary>One step per declared page, in manifest order, then one per owned page the version drops.</summary>
 	public static IReadOnlyList<PackageWikiStep> Plan(PackageWikiPlanInputs inputs)
@@ -179,9 +180,11 @@ public static class PackageWikiPlanner
 			SetMerge(baseline.Requires.Edit, mine.Requires.Edit, next.Requires.Edit),
 			SetMerge(baseline.Requires.Delete, mine.Requires.Delete, next.Requires.Delete));
 		var pinned = next.Pinned != baseline.Pinned ? next.Pinned : mine.Pinned;
+		var members = MemberMerge(baseline.Members, mine.Members, next.Members);
 
 		PackageWikiContent Merged(bool preferMine) => new(
-			title.Resolve(preferMine), body.Resolve(preferMine), categories, published.Resolve(preferMine), requires, pinned);
+			title.Resolve(preferMine), body.Resolve(preferMine), categories, published.Resolve(preferMine), requires, pinned)
+		{ Members = members };
 
 		var ours = Merged(preferMine: true);
 		var merged = mine.SameAs(baseline) ? summary : $"{summary}, merged";
@@ -279,6 +282,8 @@ public static class PackageWikiPlanner
 		Sets("requires edit", from?.Requires.Edit ?? [], to.Requires.Edit);
 		Sets("requires delete", from?.Requires.Delete ?? [], to.Requires.Delete);
 		if ((from?.Pinned ?? false) != to.Pinned) lines.Add(to.Pinned ? "pinned to the wiki home" : "unpinned from the wiki home");
+		if (from is null && to.Members.Count > 0) lines.Add($"private: {string.Join(", ", to.Members)}");
+		else if (from is not null) Sets("members", from.Members, to.Members);
 		return lines;
 
 		void Sets(string what, IReadOnlyList<string> before, IReadOnlyList<string> after)
@@ -295,6 +300,37 @@ public static class PackageWikiPlanner
 			.Except(baseline.Except(next, StringComparer.Ordinal), StringComparer.Ordinal)
 			.Order(StringComparer.Ordinal)
 			.ToList();
+
+	/// <summary>
+	/// A private page's members, merged member by member as a one-value field each, where a member's value is its level
+	/// and absence is a value too: staff's additions stay, a member the new version drops goes unless staff changed
+	/// its level, and when both changed a member staff's level stands. A list left with no character as its lead
+	/// takes the new version's leads back, since a private page always keeps one.
+	/// </summary>
+	private static IReadOnlyList<string> MemberMerge(IReadOnlyList<string> baseline, IReadOnlyList<string> live, IReadOnlyList<string> next)
+	{
+		static Dictionary<string, string> Levels(IReadOnlyList<string> entries)
+			=> entries.Select(PackageWikiMembers.Split).ToDictionary(entry => entry.Principal, entry => entry.Level, StringComparer.Ordinal);
+
+		var (before, mine, theirs) = (Levels(baseline), Levels(live), Levels(next));
+		var merged = new List<string>();
+		foreach (var principal in before.Keys.Union(mine.Keys).Union(theirs.Keys).Distinct(StringComparer.Ordinal))
+		{
+			var level = Scalar(before.GetValueOrDefault(principal), mine.GetValueOrDefault(principal), theirs.GetValueOrDefault(principal))
+				.Resolve(preferMine: true);
+			if (level is not null) merged.Add($"{principal}/{level}");
+		}
+
+		static bool CharacterLead(string entry) => PackageWikiMembers.Split(entry) is var (principal, level)
+			&& level == PackageWikiMembers.LeadLevel && !PackageWikiMembers.IsRole(principal);
+
+		if (merged.Count > 0 && !merged.Any(CharacterLead))
+		{
+			merged.AddRange(next.Where(CharacterLead));
+		}
+
+		return PackageWikiMembers.Normalize(merged);
+	}
 
 	/// <summary>A one-value field: the side that changed it wins, and both changing it differently clashes.</summary>
 	private readonly record struct Merge<T>(T Mine, T Theirs, bool Clash)

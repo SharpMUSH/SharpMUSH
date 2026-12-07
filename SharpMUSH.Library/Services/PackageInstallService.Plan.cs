@@ -18,6 +18,7 @@ public partial class PackageInstallService
 	{
 		var inputs = await GatherInputsAsync(manifest, configureAnswers ?? new Dictionary<string, string>(), cancellationToken);
 		var changeset = planner.ComputeChangeset(inputs);
+		manifest = ResolveWikiMembers(manifest, reference => PlanResolve(inputs, changeset, reference));
 		var manifestIssues = new List<PackageManifestIssue>(PackageManifestService.ValidateWikiLandingPage(manifest));
 		if (manifestIssues.Count == 0)
 		{
@@ -27,10 +28,11 @@ public partial class PackageInstallService
 		var landingNotes = manifestIssues.Count == 0
 			? WikiLandingNotes(manifest, inputs.Installed)
 			: manifestIssues.Select(issue => $"Wiki landing page blocked ({issue.Path}): {issue.Message}").ToArray();
+		var wikiKindIssues = await CheckWikiKindAsync(manifest, cancellationToken);
 		return changeset with
 		{
-			ManifestIssues = manifestIssues,
-			Notes = [.. changeset.Notes, .. landingNotes, .. SchemaNotes(changeset)],
+			ManifestIssues = [.. manifestIssues, .. wikiKindIssues],
+			Notes = [.. changeset.Notes, .. landingNotes, .. wikiKindIssues.Select(issue => $"Blocked: {issue.Message}"), .. SchemaNotes(changeset)],
 			Declarations = await PlanDeclarationsAsync(manifest, inputs.Installed, cancellationToken),
 			Settings = await PlanSettingsAsync(inputs, changeset),
 			Wiki = await wiki.PlanAsync(manifest.Name, manifest.Version.ToString(), manifest.WikiPages, DeclaredPermissions(manifest),

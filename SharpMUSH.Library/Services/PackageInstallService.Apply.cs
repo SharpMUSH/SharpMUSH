@@ -115,6 +115,11 @@ public partial class PackageInstallService
 			return Blocked(changeset.DependencyIssues);
 		}
 
+		if (await CheckWikiKindAsync(manifest, cancellationToken) is { Count: > 0 } wikiKindIssues)
+		{
+			return new Error<string>($"Plan is blocked: {string.Join("; ", wikiKindIssues.Select(issue => issue.Message))}");
+		}
+
 		var declared = await PlanDeclarationsAsync(manifest, inputs.Installed, cancellationToken);
 		if (declared.Where(d => d.Action == PackageDeclarationAction.Blocked).ToArray() is { Length: > 0 } blocked)
 		{
@@ -505,7 +510,8 @@ public partial class PackageInstallService
 	/// </summary>
 	private async Task<Error<string>?> ApplyWikiAsync(ApplyRun run, CancellationToken cancellationToken)
 	{
-		switch (await wiki.ApplyAsync(run.Writes, run.Manifest.Name, run.Manifest.Version.ToString(), run.Manifest.WikiPages,
+		var pages = ResolveWikiMembers(run.Manifest, run.Resolve).WikiPages;
+		switch (await wiki.ApplyAsync(run.Writes, run.Manifest.Name, run.Manifest.Version.ToString(), pages,
 			DeclaredPermissions(run.Manifest), run.Manifest.Locale,
 			change => run.Decisions.GetValueOrDefault(DecisionKey(change.TargetRef, change.Page)),
 			WikiEditor(run.PackageManager), run.Notes, cancellationToken))

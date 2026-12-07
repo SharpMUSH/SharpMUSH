@@ -1,0 +1,38 @@
+format: "1.26"
+package: game-wiki
+title: Coastline wiki
+description: The Coastline game's own wiki, kept in a repository.
+version: 1.0.0
+kind: wiki
+category: Wiki
+settings:
+  wiki_home_title: Coastline
+  wiki_home_tagline: The coast, its towns and the people who sail it.
+categories:
+  roles:
+    - name: Coastline staff
+      description: Staff who keep the Coastline wiki.
+roles:
+  - slug: harbour-council
+    name: Harbour council
+    category: Coastline staff
+wiki:
+  - page: main:coastline
+    title: Coastline
+    categories: [Setting]
+    file: wiki/coastline.md
+  - page: main:council_minutes
+    title: Council minutes
+    categories: [Setting]
+    file: wiki/council-minutes.md
+    private:
+      members: [role:harbour-council/contributor]
+  - page: category:setting
+    title: Setting
+    pin: true
+    file: wiki/category/setting.md
+  - page: category:towns
+    title: Towns
+    pin: true
+    file: wiki/category/towns.md
+pin_order: [setting, towns]
