@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Http;
@@ -9,6 +11,7 @@ using SharpMUSH.Library.Attributes;
 using SharpMUSH.CodeAnalysis;
 using SharpMUSH.Library.Authorization;
 using SharpMUSH.Library.Plugins;
+using ModelContextProtocol;
 using SharpMUSH.Server.Mcp;
 
 namespace SharpMUSH.Plugins.Mcp;
@@ -19,6 +22,13 @@ public sealed class McpPlugin : PluginBase, IServiceRegistrar, IEndpointContribu
 {
 	public override string Id => "mcp";
 
+	// Replies keep their null members: an output schema lists every member of a record as required, nullable ones
+	// included, and the SDK's own options leave nulls out.
+	private static readonly JsonSerializerOptions ToolJson = new(McpJsonUtilities.DefaultOptions)
+	{
+		DefaultIgnoreCondition = JsonIgnoreCondition.Never
+	};
+
 	public void RegisterServices(IServiceCollection services)
 	{
 		services.AddOptions<McpOptions>().BindConfiguration(McpOptions.Section);
@@ -27,7 +37,7 @@ public sealed class McpPlugin : PluginBase, IServiceRegistrar, IEndpointContribu
 		services.AddSingleton<McpDocumentStore>();
 		services.AddSingleton<McpHttpAdmission>();
 		services.AddSingleton(provider => new McpAnalysisExecutor(provider.GetRequiredService<AnalysisExecutor>()));
-		services.AddMcpServer().WithHttpTransport(options => options.Stateless = true).WithTools<MushTools>();
+		services.AddMcpServer().WithHttpTransport(options => options.Stateless = true).WithTools<MushTools>(ToolJson);
 	}
 
 	public void MapEndpoints(IEndpointRouteBuilder endpoints)
