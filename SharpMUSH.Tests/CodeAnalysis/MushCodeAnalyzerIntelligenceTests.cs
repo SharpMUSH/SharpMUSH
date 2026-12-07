@@ -158,6 +158,16 @@ public class MushCodeAnalyzerIntelligenceTests
 	}
 
 	[Test]
+	[Arguments("&FUN`X me=add(%0,1)")]
+	[Arguments("@set me/FUN`X=add(%0,1)")]
+	public async Task DocumentSymbols_NamesAttributeTreeBranches(string code)
+	{
+		var symbols = EmptyAnalyzer().DocumentSymbols(code);
+
+		await Assert.That(symbols.Where(s => s.Kind == "Property").Select(s => s.Name)).IsEquivalentTo(["FUN`X"]);
+	}
+
+	[Test]
 	public async Task DocumentSymbols_FindsFunctionAndCommandAcrossLines()
 	{
 		var symbols = EmptyAnalyzer().DocumentSymbols("add(1,2)\n@pemit #1=hi");
