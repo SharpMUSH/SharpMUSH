@@ -28,12 +28,13 @@ public partial class PackageInstallService
 		var landingNotes = manifestIssues.Count == 0
 			? WikiLandingNotes(manifest, inputs.Installed)
 			: manifestIssues.Select(issue => $"Wiki landing page blocked ({issue.Path}): {issue.Message}").ToArray();
-		var wikiKindIssues = await CheckWikiKindAsync(manifest, cancellationToken);
+		var declarations = await PlanDeclarationsAsync(manifest, inputs.Installed, cancellationToken);
+		var wikiKindIssues = await CheckWikiKindAsync(manifest, declarations, cancellationToken);
 		return changeset with
 		{
 			ManifestIssues = [.. manifestIssues, .. wikiKindIssues],
 			Notes = [.. changeset.Notes, .. landingNotes, .. wikiKindIssues.Select(issue => $"Blocked: {issue.Message}"), .. SchemaNotes(changeset)],
-			Declarations = await PlanDeclarationsAsync(manifest, inputs.Installed, cancellationToken),
+			Declarations = declarations,
 			Settings = await PlanSettingsAsync(inputs, changeset),
 			Wiki = await NameMembersAsync(await wiki.PlanAsync(manifest.Name, manifest.Version.ToString(), manifest.WikiPages,
 				DeclaredPermissions(manifest), cancellationToken), cancellationToken),

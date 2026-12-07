@@ -33,6 +33,11 @@ public sealed class StubServerInfoService(bool guestsEnabled, string gameName = 
 	public override Task<GameIdentity> IdentityAsync() =>
 		Task.FromResult(new GameIdentity(gameName, Identity.Banner, Identity.Tagline, Identity.Description, Side.SideArt, Side.Sharpie));
 
+	/// <summary>The wiki home title and tagline <see cref="WikiHomeAsync"/> answers with; settable per test.</summary>
+	public (string? Title, string? Tagline) WikiHome { get; set; }
+
+	public override Task<(string? Title, string? Tagline)> WikiHomeAsync() => Task.FromResult(WikiHome);
+
 	public override Task<bool> GuestLoginsEnabledAsync() => Task.FromResult(guestsEnabled);
 
 	public override Task<string> GameNameAsync() => Task.FromResult(gameName);

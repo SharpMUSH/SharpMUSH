@@ -13,10 +13,17 @@ public partial class PackageInstallService
 {
 	/// <summary>
 	/// The issues that stop <paramref name="manifest"/> from applying: another installed wiki package, when this is
-	/// one, and a <c>role:</c> member naming a role the game does not have and the package does not declare.
+	/// one, and a <c>role:</c> member naming a role the game does not have, or that dropping it from this version
+	/// removes, and the package does not declare.
 	/// </summary>
-	private async Task<IReadOnlyList<PackageManifestIssue>> CheckWikiKindAsync(PackageManifest manifest, CancellationToken cancellationToken)
+	private async Task<IReadOnlyList<PackageManifestIssue>> CheckWikiKindAsync(PackageManifest manifest,
+		IReadOnlyList<PackageDeclarationChange> declarations, CancellationToken cancellationToken)
 	{
+		// A role the previous version declared and this one drops is removed before the pages are written.
+		var removed = declarations
+			.Where(change => change is { Kind: PackageDeclarationKind.Role, Action: PackageDeclarationAction.Remove })
+			.Select(change => change.Name)
+			.ToHashSet(StringComparer.Ordinal);
 		var issues = new List<PackageManifestIssue>();
 		if (manifest.Kind == PackageKind.Wiki
 			&& (await registry.GetInstalledPackagesAsync()).FirstOrDefault(p => p.Kind == PackageKind.Wiki && p.Id != manifest.Name)
@@ -33,7 +40,7 @@ public partial class PackageInstallService
 			{
 				cancellationToken.ThrowIfCancellationRequested();
 				var slug = principal["role:".Length..];
-				if (!declared.Contains(slug) && await Roles.GetRoleAsync(slug) is not SharpRole)
+				if (!declared.Contains(slug) && (removed.Contains(slug) || await Roles.GetRoleAsync(slug) is not SharpRole))
 				{
 					issues.Add(PackageManifestIssue.Error($"wiki {page.Label}",
 						$"Member role:{slug} is not a role the game has, and the package does not declare it."));
@@ -71,6 +78,41 @@ public partial class PackageInstallService
 				.Select(page => page.Private is { } isPrivate ? page with { ResolvedMembers = isPrivate.Entries.Select(Resolve).ToList() } : page)
 				.ToList()
 		};
+	}
+
+	/// <summary>
+	/// Why the apply cannot write <paramref name="pages"/>' members, or null: every member that is not a role must have
+	/// resolved to a character, and a private page's lead must be one, so a page declared private is never written
+	/// without its members.
+	/// </summary>
+	private async Task<Error<string>?> CheckResolvedMembersAsync(IReadOnlyList<PackageWikiPageSpec> pages, CancellationToken cancellationToken)
+	{
+		foreach (var page in pages.Where(page => page.Private is not null))
+		{
+			var entries = page.ResolvedMembers ?? page.Private!.Entries;
+			for (var index = 0; index < entries.Count; index++)
+			{
+				var (principal, _) = PackageWikiMembers.Split(entries[index]);
+				if (PackageWikiMembers.IsRole(principal)) continue;
+				var written = index == 0 ? page.Private!.Lead : PackageWikiMembers.Split(page.Private!.Members[index - 1]).Principal;
+				if (ObjidPattern().Match(principal) is not { Success: true, Index: 0 } match || match.Length != principal.Length
+					|| !await IsCharacterAsync(principal, cancellationToken))
+				{
+					return new Error<string>(index == 0
+						? $"Wiki page {page.Label}: its lead {written} does not name a character."
+						: $"Wiki page {page.Label}: member {written} does not name a character.");
+				}
+			}
+		}
+
+		return null;
+	}
+
+	private async Task<bool> IsCharacterAsync(string objid, CancellationToken cancellationToken)
+	{
+		var dbref = DBRef.Parse(objid);
+		return await mediator.Send(new GetObjectNodeQuery(dbref), cancellationToken) is AnySharpObject node
+			&& node.IsPlayer && node.Object().DBRef == dbref;
 	}
 
 	/// <summary>A ref as the plan can resolve it, before the apply has created this package's objects.</summary>

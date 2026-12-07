@@ -98,6 +98,9 @@ public class PackageWikiKindManifestTests
 	{
 		var manifest = Parse(Header() + """
 
+			depends:
+			  - package: fk-lore
+			    version: ">=0.2"
 			wiki:
 			  - page: main:corridors_of_darkness
 			    title: Corridors of Darkness
@@ -114,6 +117,22 @@ public class PackageWikiKindManifestTests
 		{
 			"role:lore-darkness/reader", "{{$package_manager}}/lead", "{{fk-lore/keeper}}/contributor"
 		});
+	}
+
+	[Test]
+	public async Task APrivateMemberNamingAPackageItDoesNotDependOnIsRefused()
+	{
+		var errors = Errors(Header() + """
+
+			wiki:
+			  - page: main:secret
+			    title: Secret
+			    markdown: Hidden.
+			    private:
+			      members:
+			        - "{{fk-lore/keeper}}/reader"
+			""");
+		await Assert.That(errors.Any(e => e.Message.Contains("not listed under 'depends'"))).IsTrue();
 	}
 
 	[Test]
@@ -234,8 +253,8 @@ public class PackageWikiKindManifestTests
 	[Test]
 	public async Task TheFixtureWikiPackageValidatesStrictly()
 	{
-		var directory = Path.Combine(AppContext.BaseDirectory, "PackageFixtures", "game-wiki");
-		var parsed = Parse(await File.ReadAllTextAsync(Path.Combine(directory, "package.yaml"))).Expect<ParsedPackageManifest>();
+		var directory = Path.Join(AppContext.BaseDirectory, "PackageFixtures", "game-wiki");
+		var parsed = Parse(await File.ReadAllTextAsync(Path.Join(directory, "package.yaml"))).Expect<ParsedPackageManifest>();
 		await Assert.That(parsed.Warnings).IsEmpty();
 
 		var loaded = (await PackageWikiBodies.LoadAsync(parsed.Manifest, new DirectoryPackageFileSource(directory))).Expect<PackageWikiLoad>();

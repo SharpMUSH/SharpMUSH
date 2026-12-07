@@ -225,7 +225,7 @@ public partial class PackageManifestService : IPackageManifestService
 		wiki = rankedWiki;
 		var wikiLandingPage = ReadWikiLandingPage(doc, format, kind, wiki, issues);
 
-		ValidateRefs(objects, application, configure, dependencies, settings, issues);
+		ValidateRefs(objects, application, configure, dependencies, settings, wiki, issues);
 
 		if (issues.Any(i => i.Severity == PackageManifestIssueSeverity.Error))
 		{
@@ -1695,6 +1695,7 @@ public partial class PackageManifestService : IPackageManifestService
 		IReadOnlyDictionary<string, PackageConfigureSpec> configure,
 		IReadOnlyList<PackageDependencySpec> dependencies,
 		IReadOnlyList<PackageSettingSpec> settings,
+		IReadOnlyList<PackageWikiPageSpec> wiki,
 		List<PackageManifestIssue> issues)
 	{
 		var definedRefs = objects.Select(o => o.Ref).ToHashSet(StringComparer.Ordinal);
@@ -1754,6 +1755,19 @@ public partial class PackageManifestService : IPackageManifestService
 				else
 				{
 					CheckRef(token.Ref, path, requiresDbref: false);
+				}
+			}
+		}
+
+		// A private page's lead and each character member is one ref to a character (format 1.26).
+		foreach (var page in wiki.Where(page => page.Private is not null))
+		{
+			foreach (var (principal, _) in page.Private!.Entries.Select(PackageWikiMembers.Split)
+				.Where(entry => !PackageWikiMembers.IsRole(entry.Principal)))
+			{
+				if (PackageRefScanner.ParseSingle(principal) is { } reference)
+				{
+					CheckRef(reference, $"wiki {page.Label}.private", requiresDbref: true);
 				}
 			}
 		}

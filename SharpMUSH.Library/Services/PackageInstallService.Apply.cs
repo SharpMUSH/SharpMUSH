@@ -115,12 +115,13 @@ public partial class PackageInstallService
 			return Blocked(changeset.DependencyIssues);
 		}
 
-		if (await CheckWikiKindAsync(manifest, cancellationToken) is { Count: > 0 } wikiKindIssues)
+		var declared = await PlanDeclarationsAsync(manifest, inputs.Installed, cancellationToken);
+
+		if (await CheckWikiKindAsync(manifest, declared, cancellationToken) is { Count: > 0 } wikiKindIssues)
 		{
 			return new Error<string>($"Plan is blocked: {string.Join("; ", wikiKindIssues.Select(issue => issue.Message))}");
 		}
 
-		var declared = await PlanDeclarationsAsync(manifest, inputs.Installed, cancellationToken);
 		if (declared.Where(d => d.Action == PackageDeclarationAction.Blocked).ToArray() is { Length: > 0 } blocked)
 		{
 			return new Error<string>($"Plan is blocked: {string.Join("; ", blocked.Select(d => $"{d.Kind.Noun()} {d.Name}: {d.Detail}"))}");
@@ -132,7 +133,9 @@ public partial class PackageInstallService
 			return new Error<string>($"Plan is blocked: {string.Join("; ", blockedSettings.Select(s => $"setting {s.Option}: {s.Detail}"))}");
 		}
 
-		var wikiPlan = await wiki.PlanAsync(manifest.Name, manifest.Version.ToString(), manifest.WikiPages,
+		// Members resolved as the reviewed plan resolved them, so the preflight compares the same entries it showed.
+		var planPages = ResolveWikiMembers(manifest, reference => PlanResolve(inputs, changeset, reference)).WikiPages;
+		var wikiPlan = await wiki.PlanAsync(manifest.Name, manifest.Version.ToString(), planPages,
 			DeclaredPermissions(manifest), cancellationToken);
 		if (wikiPlan.Where(w => w.Action == PackageWikiAction.Blocked).ToArray() is { Length: > 0 } blockedPages)
 		{
@@ -511,6 +514,11 @@ public partial class PackageInstallService
 	private async Task<Error<string>?> ApplyWikiAsync(ApplyRun run, CancellationToken cancellationToken)
 	{
 		var pages = ResolveWikiMembers(run.Manifest, run.Resolve).WikiPages;
+		if (await CheckResolvedMembersAsync(pages, cancellationToken) is { } badMember)
+		{
+			return badMember;
+		}
+
 		switch (await wiki.ApplyAsync(run.Writes, run.Manifest.Name, run.Manifest.Version.ToString(), pages,
 			DeclaredPermissions(run.Manifest), run.Manifest.Locale,
 			change => run.Decisions.GetValueOrDefault(DecisionKey(change.TargetRef, change.Page)),

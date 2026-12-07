@@ -287,6 +287,75 @@ public class PackageWikiKindInstallTests
 	}
 
 	[Test]
+	public async Task AVersionDroppingPrivateKeepsALeadForTheMembersStaffAdded()
+	{
+		var id = FreshId();
+		string Version(string privateBlock) => $$"""
+			wiki:
+			  - page: main:{{id}}_vault
+			    title: Vault
+			    markdown: The vault.
+			{{privateBlock}}
+			""";
+		try
+		{
+			(await ApplyAsync(Manifest(id, "1.0.0", Version("    private:\n      members: [role:royalty/reader]")))).Expect<PackageApplyResult>();
+			var page = (await PageAsync($"{id}_vault"))!;
+			var reader = await PlayerAsync("WikiKindVault");
+			(await Wiki.SetMembersAsync(WikiRuleTarget.ForPage(page.Id),
+				[.. await MembersAsync(page), new WikiMember(reader.DbRef.ToString(), WikiMemberLevel.Reader)], "#1")).Expect<None>();
+
+			(await ApplyAsync(Manifest(id, "1.1.0", Version("")))).Expect<PackageApplyResult>();
+
+			var members = await MembersAsync((await PageAsync($"{id}_vault"))!);
+			await Assert.That(members.Select(m => m.Principal)).Contains(reader.DbRef.ToString());
+			await Assert.That(members.Any(m => m is { Level: WikiMemberLevel.Lead, RoleSlug: null })).IsTrue()
+				.Because("a private page always keeps a character as its lead");
+		}
+		finally
+		{
+			await UninstallAsync(id);
+		}
+	}
+
+	[Test]
+	public async Task AMemberRoleTheVersionStopsDeclaringBlocksThePlan()
+	{
+		var id = FreshId();
+		var role = $"vault-{id}";
+		string Version(bool declare) => (declare ? $$"""
+			categories:
+			  roles:
+			    - name: Vault {{id}}
+			      description: Keepers of the vault.
+			roles:
+			  - slug: {{role}}
+			    name: Vault {{id}}
+			    category: Vault {{id}}
+			""" : "") + $$"""
+
+			wiki:
+			  - page: main:{{id}}_vault
+			    title: Vault
+			    markdown: The vault.
+			    private:
+			      members: [role:{{role}}/reader]
+			""";
+		try
+		{
+			(await ApplyAsync(Manifest(id, "1.0.0", Version(declare: true)))).Expect<PackageApplyResult>();
+
+			var plan = await Installer.PlanAsync(Manifest(id, "1.1.0", Version(declare: false)));
+			await Assert.That(plan.IsBlocked).IsTrue();
+			await Assert.That(plan.Notes.Any(note => note.Contains($"role:{role}"))).IsTrue();
+		}
+		finally
+		{
+			await UninstallAsync(id);
+		}
+	}
+
+	[Test]
 	public async Task AGameHasOneWikiPackage()
 	{
 		var first = FreshId();

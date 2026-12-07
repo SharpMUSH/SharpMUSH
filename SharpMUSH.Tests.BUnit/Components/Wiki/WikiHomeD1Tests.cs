@@ -46,6 +46,16 @@ public class WikiHomeD1Tests : TrackingBunitContext
 	}
 
 	[Test]
+	public async Task Hero_ShowsTheGamesWikiHomeTitleAndTagline_WhenSet()
+	{
+		var info = (StubServerInfoService)Services.GetRequiredService<SharpMUSH.Client.Services.ServerInfoService>();
+		info.WikiHome = ("Coastline", "The coast, its towns and the people who sail it.");
+		var cut = RenderHome();
+		await Assert.That(cut.Find(".kit-banner h1.kit-banner-title").TextContent).IsEqualTo("Coastline");
+		await Assert.That(cut.Find(".wiki-hero-blurb").TextContent).IsEqualTo("The coast, its towns and the people who sail it.");
+	}
+
+	[Test]
 	public async Task CategoryCards_ShowCoverCountTopPagesTagsAndAllLink()
 	{
 		var cut = RenderHome();

@@ -278,13 +278,24 @@ public sealed class PackageWikiService(
 	{
 		var (nsName, slug) = step.Key;
 		var ns = WikiHelpers.ParseNamespace(nsName) ?? WikiNamespace.Main;
-		if (await wiki.CreateAsync(content.Title, content.Markdown, editorDbref, ns, sourceLocale, content.Categories,
+		// A private page is created empty and given its members before its body, so the body is never readable by
+		// anyone outside them.
+		var isPrivate = content.Members.Count > 0;
+		if (await wiki.CreateAsync(content.Title, isPrivate ? "" : content.Markdown, editorDbref, ns, sourceLocale, content.Categories,
 				slug: slug, editSummary: step.Summary) is not WikiPage page)
 		{
 			return new Error<string>($"Wiki page {Label(step.Change)} could not be created: a page took its place.");
 		}
 
 		writes.Track($"wiki page {Label(step.Change)} (created)", async () => await wiki.DeleteAsync(page.Id, editorDbref));
+		if (isPrivate)
+		{
+			await wiki.SetMembersAsync(WikiRuleTarget.ForPage(page.Id), WikiMembers(content.Members), editorDbref);
+			if (await wiki.UpdateAsync(page.Id, content.Markdown, editorDbref, step.Summary) is not WikiPage)
+			{
+				return new Error<string>($"Wiki page {Label(step.Change)} is gone.");
+			}
+		}
 
 		if (!content.Published)
 		{
@@ -294,12 +305,6 @@ public sealed class PackageWikiService(
 		if (!content.Requires.IsEmpty)
 		{
 			await wiki.SetRequirementsAsync(WikiRuleTarget.ForPage(page.Id), Required(content.Requires, null), editorDbref);
-		}
-
-		// Written after the page, whose id is the members' key; deleting the page takes them along.
-		if (content.Members.Count > 0)
-		{
-			await wiki.SetMembersAsync(WikiRuleTarget.ForPage(page.Id), WikiMembers(content.Members), editorDbref);
 		}
 
 		if (content.Pinned && await PinAsync(writes, slug, pinned: true))
@@ -321,6 +326,14 @@ public sealed class PackageWikiService(
 		var id = live.Id;
 		var before = live.Content;
 		var label = Label(step.Change);
+
+		// Members that keep the page private go in before the new body; a page going public gets its body first, so
+		// neither body is ever shown to someone outside the members it was written for.
+		var membersChange = !before.Members.SequenceEqual(content.Members, StringComparer.Ordinal);
+		if (membersChange && content.Members.Count > 0)
+		{
+			await SetMembersAsync();
+		}
 
 		if (before.Markdown != content.Markdown)
 		{
@@ -377,7 +390,19 @@ public sealed class PackageWikiService(
 				await wiki.SetRequirementsAsync(target, previous?.Required ?? new Dictionary<WikiAction, IReadOnlyList<string>>(), editorDbref));
 		}
 
-		if (!before.Members.SequenceEqual(content.Members, StringComparer.Ordinal))
+		if (membersChange && content.Members.Count == 0)
+		{
+			await SetMembersAsync();
+		}
+
+		if (before.Pinned != content.Pinned && await PinAsync(writes, step.Change.Page, content.Pinned) && content.Pinned)
+		{
+			newlyPinned.Add(step.Change.Page);
+		}
+
+		return id;
+
+		async Task SetMembersAsync()
 		{
 			var target = WikiRuleTarget.ForPage(id);
 			await wiki.SetMembersAsync(target, WikiMembers(content.Members), editorDbref);
@@ -389,13 +414,6 @@ public sealed class PackageWikiService(
 				}
 			});
 		}
-
-		if (before.Pinned != content.Pinned && await PinAsync(writes, step.Change.Page, content.Pinned) && content.Pinned)
-		{
-			newlyPinned.Add(step.Change.Page);
-		}
-
-		return id;
 	}
 
 	/// <summary>

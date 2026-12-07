@@ -305,7 +305,7 @@ public static class PackageWikiPlanner
 	/// A private page's members, merged member by member as a one-value field each, where a member's value is its level
 	/// and absence is a value too: staff's additions stay, a member the new version drops goes unless staff changed
 	/// its level, and when both changed a member staff's level stands. A list left with no character as its lead
-	/// takes the new version's leads back, since a private page always keeps one.
+	/// takes the new version's leads back, else the page's own, since a private page always keeps one.
 	/// </summary>
 	private static IReadOnlyList<string> MemberMerge(IReadOnlyList<string> baseline, IReadOnlyList<string> live, IReadOnlyList<string> next)
 	{
@@ -324,9 +324,12 @@ public static class PackageWikiPlanner
 		static bool CharacterLead(string entry) => PackageWikiMembers.Split(entry) is var (principal, level)
 			&& level == PackageWikiMembers.LeadLevel && !PackageWikiMembers.IsRole(principal);
 
-		if (merged.Count > 0 && !merged.Any(CharacterLead))
+		// The new version's leads first; when it has none (it dropped private: while staff's members remain), the
+		// lead the page has, then the one it had.
+		foreach (var leads in new[] { next, live, baseline })
 		{
-			merged.AddRange(next.Where(CharacterLead));
+			if (merged.Count == 0 || merged.Any(CharacterLead)) break;
+			merged.AddRange(leads.Where(CharacterLead));
 		}
 
 		return PackageWikiMembers.Normalize(merged);
