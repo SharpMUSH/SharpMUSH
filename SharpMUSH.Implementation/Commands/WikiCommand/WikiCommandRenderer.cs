@@ -40,7 +40,8 @@ public sealed class WikiCommandRenderer(int maxWidth = 78, IMUSHCodeParser? mush
 	protected override MString SpoilerLink(int number)
 		=> PageReference.Length == 0 || number < 1
 			? MarkupText.Empty
-			: ServerLayout.CommandLink("show", $"@wiki/spoiler{SpoilerSwitches} {PageReference}={number}");
+			: ServerLayout.CommandLink($"@wiki/spoiler{SpoilerSwitches} {PageReference}={number}",
+				$"@wiki/spoiler{SpoilerSwitches} {PageReference}={number}");
 
 	/// <inheritdoc/>
 	protected override MString RenderWikiLink(WikiLinkInline wikiLink)

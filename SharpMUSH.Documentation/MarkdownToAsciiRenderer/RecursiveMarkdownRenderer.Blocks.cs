@@ -316,15 +316,16 @@ public partial class RecursiveMarkdownRenderer
 	}
 
 	/// <summary>
-	/// A spoiler, closed: a dimmed line naming it, and <see cref="SpoilerLink"/> after it. Its contents are not shown
-	/// here; <see cref="RenderOpenedSpoiler"/> shows them.
+	/// A spoiler, closed: a dimmed line naming it, and <see cref="SpoilerLink"/> after it in brackets. Where there is a
+	/// link, the line carries the spoiler's number, so a reader whose client shows no links can type the command. Its
+	/// contents are not shown here; <see cref="RenderOpenedSpoiler"/> shows them.
 	/// </summary>
 	protected virtual MString RenderSpoiler(CustomContainer container, string? title)
 	{
-		var head = MarkupText.Wrap(_dimStyle, SpoilerHead(title));
-		return SpoilerLink(SpoilerNumber(container)) is { Length: > 0 } link
-			? MarkupText.Concat([head, MarkupText.Plain("  "), link])
-			: head;
+		var number = SpoilerNumber(container);
+		return SpoilerLink(number) is { Length: > 0 } link
+			? MarkupText.Concat([MarkupText.Wrap(_dimStyle, SpoilerHead(title, number)), MarkupText.Plain("  ("), link, MarkupText.Plain(")")])
+			: MarkupText.Wrap(_dimStyle, SpoilerHead(title, 0));
 	}
 
 	/// <summary>
@@ -334,12 +335,13 @@ public partial class RecursiveMarkdownRenderer
 	public MString RenderOpenedSpoiler(CustomContainer spoiler)
 	{
 		var bar = MarkupText.Wrap(_dimStyle, MarkupText.Plain(CalloutBar));
-		return Barred(MarkupText.Wrap(_boldStyle, SpoilerHead(WikiFence.Of(spoiler).Title)), spoiler, bar);
+		var number = SpoilerLink(SpoilerNumber(spoiler)).Length > 0 ? SpoilerNumber(spoiler) : 0;
+		return Barred(MarkupText.Wrap(_boldStyle, SpoilerHead(WikiFence.Of(spoiler).Title, number)), spoiler, bar);
 	}
 
 	/// <summary>
-	/// What follows a closed spoiler's line to open it: nothing here, since a help file or <c>rendermarkdown()</c> has
-	/// nowhere to open it. <c>@wiki</c> links its <c>@wiki/spoiler</c>.
+	/// The command that opens a closed spoiler, as a link whose text is the command itself: nothing here, since a help
+	/// file or <c>rendermarkdown()</c> has nowhere to open it. <c>@wiki</c> links its <c>@wiki/spoiler</c>.
 	/// </summary>
 	/// <param name="number">Its number among the page's spoilers, from 1 (<see cref="WikiCallouts.Spoilers"/>).</param>
 	protected virtual MString SpoilerLink(int number) => MarkupText.Empty;
@@ -347,9 +349,13 @@ public partial class RecursiveMarkdownRenderer
 	/// <summary>The bar down the left of a callout or an opened spoiler.</summary>
 	private const string CalloutBar = "┃";
 
-	private static MString SpoilerHead(string? title)
-		=> MarkupText.Concat([MarkupText.StandIn(MarkupText.Plain("▸"), ">"), MarkupText.Plain(" "),
-			MarkupText.Plain(string.IsNullOrWhiteSpace(title) ? WikiCallouts.DefaultSpoilerTitle : $"{WikiCallouts.DefaultSpoilerTitle}: {title}")]);
+	/// <summary>A spoiler's line: <c>▸ Spoiler 2: Title</c>, its number left out when it is 0.</summary>
+	private static MString SpoilerHead(string? title, int number)
+	{
+		var name = number > 0 ? $"{WikiCallouts.DefaultSpoilerTitle} {number}" : WikiCallouts.DefaultSpoilerTitle;
+		return MarkupText.Concat([MarkupText.StandIn(MarkupText.Plain("▸"), ">"), MarkupText.Plain(" "),
+			MarkupText.Plain(string.IsNullOrWhiteSpace(title) ? name : $"{name}: {title}")]);
+	}
 
 	/// <summary><paramref name="container"/>'s number among its document's spoilers, from 1; 0 when it is in none.</summary>
 	private static int SpoilerNumber(CustomContainer container)

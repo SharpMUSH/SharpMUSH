@@ -57,7 +57,7 @@ public class WikiSpoilerCommandTests
 		var view = await RunAsync(player, page, $"@wiki {page.Namespace}:{page.Slug}");
 		var text = view.ToPlainText();
 
-		await Assert.That(text).Contains("▸ Spoiler: Act 3 ending  show");
+		await Assert.That(text).Contains($"▸ Spoiler 1: Act 3 ending  (@wiki/spoiler {page.Namespace}:{page.Slug}=1)");
 		await Assert.That(text).DoesNotContain("ghost");
 		await Assert.That(text).DoesNotContain("Epilogue");
 		await Assert.That(text).Contains("┃ ※ Who sank the Gull");
@@ -74,9 +74,9 @@ public class WikiSpoilerCommandTests
 		var view = await RunAsync(player, page, $"@wiki/spoiler {page.Namespace}:{page.Slug}=1");
 		var text = view.ToPlainText();
 
-		await Assert.That(text).Contains("┃ ▸ Spoiler: Act 3 ending");
+		await Assert.That(text).Contains("┃ ▸ Spoiler 1: Act 3 ending");
 		await Assert.That(text).Contains("┃ The keeper was the ghost.");
-		await Assert.That(text).Contains("Spoiler: Epilogue  show");
+		await Assert.That(text).Contains($"Spoiler 2: Epilogue  (@wiki/spoiler {page.Namespace}:{page.Slug}=2)");
 		await Assert.That(text).DoesNotContain("lamp");
 		await Assert.That(text).DoesNotContain("harbourmaster");
 		await Assert.That(view.Render(MarkupFormat.Mxp)).Contains($"@wiki/spoiler {page.Namespace}:{page.Slug}=2");

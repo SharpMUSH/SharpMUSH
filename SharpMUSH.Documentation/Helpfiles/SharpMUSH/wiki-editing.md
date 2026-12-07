@@ -91,9 +91,9 @@ The lighthouse keeper was the ghost all along.
 :::
 ```
 
-Output (in-game): `> Spoiler: Act 3 ending  show`
+Output (in-game): `> Spoiler 1: Act 3 ending  (@wiki/spoiler main:lore=1)`
 
-On the web a reader clicks Show. In-game the `show` link runs `@wiki/spoiler`, which shows that spoiler opened, counting the page's spoilers from 1 in the order they appear; a spoiler inside it stays closed, with its own link. `@wiki/spoiler` reads the page under the same rules as `@wiki`. A spoiler's text is left out of search results and of the summary a shared link shows. Its title is not.
+On the web a reader clicks Show. In-game the line names the command that opens it, as a link where the client shows links. `@wiki/spoiler` shows that spoiler opened, counting the page's spoilers from 1 in the order they appear; a spoiler inside it stays closed, with its own link. `@wiki/spoiler` reads the page under the same rules as `@wiki`. A spoiler's text is left out of search results and of the summary a shared link shows. Its title is not.
 
 ## Rolling back
 
