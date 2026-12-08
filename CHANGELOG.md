@@ -12,6 +12,7 @@ Two version numbers matter:
 ### Added
 
 - The finger-picture package shows a character's picture in the top right of their `+finger` and `+oocfinger` card, fitted inside an area 14 characters wide and 6 lines tall and keeping its own shape, with the fields beside it: their portrait (`IMAGE`, described by ``IMAGE`ALT``), which the portal gallery's avatar sets. It is an `ifpicture()` section, so the web portal, terminals that draw pictures and MXP clients that draw `IMAGE` show it, and every other reader (Pueblo clients such as BeipMU, plain terminals, screen readers) gets the card without it. Finger 1.9.0 adds two filter points for packages like it: ``FILTER`FIELDS`<NAME>`` for the fields at the top of the card and ``FILTER`CARD`<NAME>`` for the whole card.
+- Packages and themes name who made them. The package manager's installed list, the library and the install review show each package's authors, license and homepage as its manifest gives them, the batch review shows them for each step, the theme admin page shows them for a theme a package installed, and a player choosing a theme sees who made each packaged one. `@package/list` lists the installed packages with their versions, authors and licenses, and `@package/info <package-id>` shows one with its homepage, where it came from and when it was installed.
 
 ### Changed
 

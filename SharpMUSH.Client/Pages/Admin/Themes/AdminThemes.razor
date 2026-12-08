@@ -56,6 +56,7 @@
                                     <span class="adm-theme-tag adm-theme-tag--draft">@Loc["AdmThemesUnpublished"]</span>
                                 }
                             </span>
+                            <PackageCreditLine Credits="@theme.PackageCredits" ShowHomepage="false" />
                         </span>
                     </button>
                 }
@@ -90,6 +91,7 @@
                         @if (_draft.Package is { } installedBy)
                         {
                             <MudAlert Severity="Severity.Info" Dense="true" id="theme-package">@Loc["AdmThemesPackageNote", installedBy]</MudAlert>
+                            <PackageCreditLine Credits="@_draft.PackageCredits" />
                         }
                         else if (locked)
                         {
@@ -348,6 +350,10 @@
         public string? Package { get; set; }
 
         public string? PackageVersion { get; set; }
+
+        /// <summary>Who made <see cref="Package"/> and on what terms, or null.</summary>
+        public SharpMUSH.Library.Models.Packages.PackageCredits? PackageCredits { get; set; }
+
         public Dictionary<string, string> Tokens { get; set; } = [];
 
         /// <summary>The theme's own stylesheet, or null while it has none (the editor then shows the starter).</summary>
@@ -362,6 +368,7 @@
             BuiltIn = theme.BuiltIn,
             Package = theme.Package,
             PackageVersion = theme.PackageVersion,
+            PackageCredits = theme.PackageCredits,
             Tokens = ThemeResolver.Complete(theme.Tokens) is var (colors, style) ? colors.Concat(style).ToDictionary() : [],
             Stylesheet = theme.Stylesheet,
         };
@@ -575,11 +582,12 @@
 
     private void StartCopy(PortalTheme source, string name)
     {
-        _draft = ThemeDraft.From(source with { Name = name, Published = false, BuiltIn = false, Package = null, PackageVersion = null });
+        _draft = ThemeDraft.From(source with { Name = name, Published = false, BuiltIn = false, Package = null, PackageVersion = null, PackageCredits = null });
         _draft.Id = null;
         _draft.BuiltIn = false;
         _draft.Package = null;
         _draft.PackageVersion = null;
+        _draft.PackageCredits = null;
         Edited();
     }
 

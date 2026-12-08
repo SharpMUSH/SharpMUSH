@@ -5,7 +5,8 @@
    under Details. The check action stays on the row; README, history and uninstall are in the row's menu. *@
 <PackageRow Icon="@PackageKinds.Icon(Main)" Kind="@Main.ToString().ToLowerInvariant()" Bridge="@Package.Bridge"
             IconTitle="@(Package.Bridge ? Loc["PkgKindBridgeOf", PackageKinds.Name(Main, Loc)] : PackageKinds.Name(Main, Loc))" Name="@(Package.Title ?? Package.Package.Id)"
-            Id="@(Package.Title is null ? null : Package.Package.Id)" Description="@Package.Description">
+            Id="@(Package.Title is null ? null : Package.Package.Id)" Description="@Package.Description"
+            Credits="@Package.Package.Credits">
     <Status>
         @if (Package.Package.PastMaximum is { } past)
         {

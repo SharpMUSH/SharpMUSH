@@ -613,7 +613,8 @@ public partial class PackageInstallService
 			WikiCollectionName = manifest.WikiCollectionName,
 			WikiLandingPage = run.WikiLandingPage,
 			Preferences = manifest.Preferences,
-			Commands = run.Commands
+			Commands = run.Commands,
+			Credits = PackageCredits.Of(manifest)
 		});
 
 		await writes.SetPackageDependenciesAsync(manifest.Name, manifest.Dependencies
@@ -756,7 +757,8 @@ public partial class PackageInstallService
 			Kind: manifest.Kind, PastMaximum: PastMaximum(manifest, notes), Plugins: manifest.Plugins)
 		{
 			WikiCollectionName = manifest.WikiCollectionName,
-			Preferences = manifest.Preferences
+			Preferences = manifest.Preferences,
+			Credits = PackageCredits.Of(manifest)
 		});
 
 		await registry.SetPackageDependenciesAsync(manifest.Name, manifest.Dependencies

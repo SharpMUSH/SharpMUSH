@@ -23,6 +23,9 @@ public sealed record InstalledPackageRecord
 	public SharpMUSH.Library.Models.Packages.PackageWikiLandingPageBinding? WikiLandingPage { get; init; }
 	public string? Preferences { get; init; }
 	public SharpMUSH.Library.Models.Packages.PackageCommandRecord[]? Commands { get; init; }
+	public string[]? Authors { get; init; }
+	public string? License { get; init; }
+	public string? Homepage { get; init; }
 }
 
 /// <summary>The stored form of <c>SharpMUSH.Library.Models.Packages.PackageObjectRecord</c>.</summary>

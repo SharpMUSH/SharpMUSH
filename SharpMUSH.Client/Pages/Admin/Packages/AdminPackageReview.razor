@@ -44,6 +44,10 @@ else
             {
                 <text> @Loc["PkgUpgradingFrom", _plan.Changeset.FromVersion]</text>
             }
+            @if (_plan.Credits is { } credits)
+            {
+                <span class="pkg-review-credit"><PackageCreditLine Credits="@credits" /></span>
+            }
         </DescriptionContent>
         <Actions>
             <CapsuleButton Href="@(_batchStepId is not null ? "/admin/packages/batch" : IsUpload ? "/admin/packages" : "/admin/packages/browse")">@Loc["Cancel"]</CapsuleButton>

@@ -50,7 +50,7 @@ public class SettingsThemePickerTests : TrackingBunitContext
 {
 	private readonly IThemeService _themes = Substitute.For<IThemeService>();
 
-	private LookApiHandler Seed(string? themeId = null, string? accent = null, bool acting = true)
+	private LookApiHandler Seed(string? themeId = null, string? accent = null, bool acting = true, PortalTheme? packaged = null)
 	{
 		this.AddAuthorization().SetAuthorized("headwiz");
 		var handler = new LookApiHandler(themeId, accent, acting);
@@ -58,7 +58,7 @@ public class SettingsThemePickerTests : TrackingBunitContext
 		var factory = Substitute.For<IHttpClientFactory>();
 		factory.CreateClient("api").Returns(client);
 
-		_themes.Themes.Returns(BuiltInThemes.All);
+		_themes.Themes.Returns(packaged is null ? BuiltInThemes.All : [.. BuiltInThemes.All, packaged]);
 		_themes.Defaults.Returns(new PortalThemeDefaults(BuiltInThemes.PhosphorId, BuiltInThemes.DaylightId));
 
 		Services
@@ -106,6 +106,23 @@ public class SettingsThemePickerTests : TrackingBunitContext
 
 		await Assert.That(cut.FindAll(".settings-theme-option").Count).IsEqualTo(published.Count + 1);
 		await Assert.That(cut.FindAll(".settings-theme-choice .theme-swatch")).IsEmpty();
+	}
+
+	[Test]
+	public async Task AThemeFromAPackageNamesWhoMadeItAndABuiltInOneDoesNot()
+	{
+		var packaged = BuiltInThemes.Phosphor with { Id = "sierra-nostalgia", Name = "Sierra Nostalgia", BuiltIn = false }
+			with
+		{ Package = "theme-sierra-nostalgia", PackageVersion = "1.0.2", PackageCredits = new(["Balerion300"], "MIT", "https://example.com/sierra") };
+		Seed(packaged: packaged);
+		var cut = Render<SettingsTheme>();
+		var option = cut.WaitForElement(Option("sierra-nostalgia"));
+
+		await Assert.That(option.QuerySelector(".settings-theme-choice .pkg-credit-by")!.TextContent).IsEqualTo("PkgCreditsBy(Balerion300)");
+		await Assert.That(option.QuerySelector(".pkg-credit-license")!.TextContent).IsEqualTo("MIT");
+		// The line sits inside the choice's button, so it carries no link of its own.
+		await Assert.That(option.QuerySelector("a")).IsNull();
+		await Assert.That(cut.Find(Option(BuiltInThemes.DaylightId)).QuerySelector(".pkg-credit")).IsNull();
 	}
 
 	[Test]

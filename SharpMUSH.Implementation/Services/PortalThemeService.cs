@@ -38,13 +38,25 @@ public sealed class StoredPortalTheme
 	/// <summary>The version of <see cref="Package"/> that installed it, or null.</summary>
 	public string? PackageVersion { get; set; }
 
+	/// <summary>The authors <see cref="Package"/> names, or null for none.</summary>
+	public List<string>? PackageAuthors { get; set; }
+
+	/// <summary>The license <see cref="Package"/> names, or null for none.</summary>
+	public string? PackageLicense { get; set; }
+
+	/// <summary>The homepage <see cref="Package"/> names, or null for none.</summary>
+	public string? PackageHomepage { get; set; }
+
 	/// <summary>The stored pictures (wiki asset ids) the theme's stylesheet shows, which go when the theme does.</summary>
 	public List<string> Assets { get; set; } = [];
 
 	public PortalTheme ToTheme() => new(Id, Name, Dark, Published, Tokens, Stylesheet: string.IsNullOrWhiteSpace(Stylesheet) ? null : Stylesheet)
 	{
 		Package = Package,
-		PackageVersion = PackageVersion
+		PackageVersion = PackageVersion,
+		PackageCredits = Package is null || (PackageAuthors is null or [] && PackageLicense is null && PackageHomepage is null)
+			? null
+			: new PackageCredits(PackageAuthors ?? [], PackageLicense, PackageHomepage)
 	};
 }
 
