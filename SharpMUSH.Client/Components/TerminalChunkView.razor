@@ -22,15 +22,16 @@
     // grouped by name, and the same line is shown by more than one terminal on a page (Play and the background one),
     // or twice in one, so each copy gets a group of its own or the copies would share one checked pane.
     private readonly Dictionary<TerminalLine, (string Source, string Shown)> _tabbed = [];
-    private static int _groups;
+    private readonly string _view = Guid.NewGuid().ToString("N")[..8];
+    private int _groups;
 
     private string Shown(TerminalLine line)
     {
         var html = line.ShownHtml;
         if (!html.Contains("ms-tabs-", StringComparison.Ordinal)) return html;
         if (_tabbed.TryGetValue(line, out var kept) && ReferenceEquals(kept.Source, html)) return kept.Shown;
-        var copy = Interlocked.Increment(ref _groups);
-        var shown = TabGroup().Replace(html, match => $"{match.Value}-c{copy}");
+        var copy = ++_groups;
+        var shown = TabGroup().Replace(html, match => $"{match.Value}-{_view}-{copy}");
         _tabbed[line] = (html, shown);
         return shown;
     }
