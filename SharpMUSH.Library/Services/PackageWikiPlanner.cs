@@ -83,7 +83,7 @@ public static class PackageWikiPlanner
 		=> new(page.Title, PackageWikiContent.NormalizeMarkdown(page.Markdown ?? ""),
 			WikiHelpers.NormalizeCategories(page.Categories, page.Namespace), page.Published, page.Requires,
 			page.Namespace == WikiNamespace.Category && page.Pin)
-		{ Members = page.Members };
+		{ Members = page.Members, Listed = page.Listed && page.Members.Count > 0 };
 
 	/// <summary>One step per declared page, in manifest order, then one per owned page the version drops.</summary>
 	public static IReadOnlyList<PackageWikiStep> Plan(PackageWikiPlanInputs inputs)
@@ -181,10 +181,12 @@ public static class PackageWikiPlanner
 			SetMerge(baseline.Requires.Delete, mine.Requires.Delete, next.Requires.Delete));
 		var pinned = next.Pinned != baseline.Pinned ? next.Pinned : mine.Pinned;
 		var members = MemberMerge(baseline.Members, mine.Members, next.Members);
+		// Like a member's level: the side that changed it wins, and when both did, staff's stands.
+		var listed = Scalar(baseline.Listed, mine.Listed, next.Listed).Resolve(preferMine: true) && members.Count > 0;
 
 		PackageWikiContent Merged(bool preferMine) => new(
 			title.Resolve(preferMine), body.Resolve(preferMine), categories, published.Resolve(preferMine), requires, pinned)
-		{ Members = members };
+		{ Members = members, Listed = listed };
 
 		var ours = Merged(preferMine: true);
 		var merged = mine.SameAs(baseline) ? summary : $"{summary}, merged";
@@ -284,6 +286,8 @@ public static class PackageWikiPlanner
 		if ((from?.Pinned ?? false) != to.Pinned) lines.Add(to.Pinned ? "pinned to the wiki home" : "unpinned from the wiki home");
 		if (from is null && to.Members.Count > 0) lines.Add($"private: {string.Join(", ", to.Members)}");
 		else if (from is not null) Sets("members", from.Members, to.Members);
+		if ((from?.Listed ?? false) != to.Listed)
+			lines.Add(to.Listed ? "listed: every reader sees its title" : "unlisted: only its members see it");
 		return lines;
 
 		void Sets(string what, IReadOnlyList<string> before, IReadOnlyList<string> after)

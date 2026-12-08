@@ -1624,4 +1624,86 @@ public class WikiCommandTests
 		await Assert.That(await AsPlayerAsync(outsider.DbRef, $"wikiaccess({slug}, read)")).IsEqualTo("1");
 		await Assert.That(await AsPlayerAsync(lead.DbRef, $"wikimembers({slug})")).IsEqualTo(string.Empty);
 	}
+
+	[Test]
+	public async ValueTask WikiListed_ANonMemberSeesTheTitleLockedAndCannotReadIt()
+	{
+		var lead = await ApprovedPlayerAsync(WebAppFactoryArg.Services, Mediator, ConnectionService, "WikiListedLead");
+		var reader = await ApprovedPlayerAsync(WebAppFactoryArg.Services, Mediator, ConnectionService, "WikiListedReader");
+		var outsider = await ApprovedPlayerAsync(WebAppFactoryArg.Services, Mediator, ConnectionService, "WikiListedOutsider");
+		var title = TestIsolationHelpers.GenerateUniqueName("Circle");
+		var slug = WikiHelpers.Slugify(title);
+		var hidden = TestIsolationHelpers.GenerateUniqueName("Hidden");
+		var hiddenSlug = WikiHelpers.Slugify(hidden);
+		var category = TestIsolationHelpers.GenerateUniqueName("Circles");
+		var secret = TestIsolationHelpers.GenerateUniqueName("throneword");
+
+		await Parser.CommandParse(lead.Handle, ConnectionService, MarkupText.Plain($"@wiki/create/private {title}=The {secret} lies under the sea."));
+		await Parser.CommandParse(lead.Handle, ConnectionService, MarkupText.Plain($"@wiki/create/private {hidden}=Staff only."));
+		await Parser.CommandParse(lead.Handle, ConnectionService, MarkupText.Plain($"@wiki/category {slug}={category}"));
+		await Parser.CommandParse(lead.Handle, ConnectionService, MarkupText.Plain($"@wiki/category {hiddenSlug}={category}"));
+		await Parser.CommandParse(lead.Handle, ConnectionService, MarkupText.Plain($"@wiki/member/quiet {slug}={reader.Name}/reader"));
+
+		await Parser.CommandParse(reader.Handle, ConnectionService, MarkupText.Plain($"@wiki/listed {slug}=on"));
+		await ExpectNotify(reader.DbRef, "WIKI: Permission denied. Only a lead of the page lists it.");
+		await Assert.That(await AsPlayerAsync(outsider.DbRef, $"wikicategory({category})")).IsEqualTo(string.Empty);
+
+		await Parser.CommandParse(lead.Handle, ConnectionService, MarkupText.Plain($"@wiki/listed {slug}=on"));
+		await ExpectNotify(lead.DbRef, $"WIKI: '{title}' is listed: anyone who can read the wiki sees its title, and only its members read it.");
+
+		// Lists and title search show it; its text, and the unlisted page, stay out of sight.
+		await Assert.That(await AsPlayerAsync(outsider.DbRef, $"wikicategory({category})")).IsEqualTo($"main:{slug}");
+		await Assert.That(await AsPlayerAsync(outsider.DbRef, $"member(wikilist(), main:{slug})")).IsNotEqualTo("0");
+		await Assert.That(await AsPlayerAsync(outsider.DbRef, $"member(wikilist(), main:{hiddenSlug})")).IsEqualTo("0");
+		await Assert.That(await AsPlayerAsync(outsider.DbRef, $"wikisearch({title})")).IsEqualTo($"main:{slug}");
+		await Assert.That(await AsPlayerAsync(outsider.DbRef, $"wikisearch({secret})")).IsEqualTo(string.Empty);
+		await Assert.That(await AsPlayerAsync(reader.DbRef, $"wikisearch({secret})")).IsEqualTo($"main:{slug}");
+		await Assert.That(await AsPlayerAsync(outsider.DbRef, $"wikiaccess({slug}, read)")).IsEqualTo("0");
+		await Assert.That(await AsPlayerAsync(outsider.DbRef, $"wikiaccess({hiddenSlug}, read)")).IsEqualTo("#-1 NO SUCH WIKI PAGE");
+		await Assert.That(await AsPlayerAsync(outsider.DbRef, $"wiki({slug})")).IsEqualTo("#-1 NO SUCH WIKI PAGE");
+
+		await Parser.CommandParse(outsider.Handle, ConnectionService, MarkupText.Plain($"@wiki/category {category}"));
+		await ExpectNotify(outsider.DbRef, $"{title} (locked)");
+		await ExpectNoNotify(outsider.DbRef, hidden);
+		await Parser.CommandParse(outsider.Handle, ConnectionService, MarkupText.Plain($"@wiki {slug}"));
+		await ExpectNotify(outsider.DbRef, $"WIKI: Permission denied. '{title}' is restricted to its members.");
+		await Parser.CommandParse(outsider.Handle, ConnectionService, MarkupText.Plain($"@wiki {hiddenSlug}"));
+		await ExpectNotify(outsider.DbRef, $"WIKI: No such page: {hiddenSlug}");
+
+		await Parser.CommandParse(lead.Handle, ConnectionService, MarkupText.Plain($"@wiki/member {slug}"));
+		await ExpectNotify(lead.DbRef, "yes: anyone who can read the wiki sees its title");
+
+		await Parser.CommandParse(lead.Handle, ConnectionService, MarkupText.Plain($"@wiki/listed {slug}=off"));
+		await ExpectNotify(lead.DbRef, $"WIKI: '{title}' is unlisted: only its members see it.");
+		await Assert.That(await AsPlayerAsync(outsider.DbRef, $"wikicategory({category})")).IsEqualTo(string.Empty);
+	}
+
+	[Test]
+	public async ValueTask WikiListed_IsForPrivatePagesAndTakesOnOrOff()
+	{
+		var lead = await ApprovedPlayerAsync(WebAppFactoryArg.Services, Mediator, ConnectionService, "WikiListedUsage");
+		var title = TestIsolationHelpers.GenerateUniqueName("Open");
+		await Parser.CommandParse(lead.Handle, ConnectionService, MarkupText.Plain($"@wiki/create {title}=Everyone reads this."));
+
+		await Parser.CommandParse(lead.Handle, ConnectionService, MarkupText.Plain($"@wiki/listed {WikiHelpers.Slugify(title)}=maybe"));
+		await ExpectNotify(lead.DbRef, "WIKI: Give the page and on or off: @wiki/listed <page>=on.");
+		await Parser.CommandParse(lead.Handle, ConnectionService, MarkupText.Plain($"@wiki/listed {WikiHelpers.Slugify(title)}=on"));
+		await ExpectNotify(lead.DbRef, "WIKI: That page is public: anyone who reads the wiki sees it already.");
+	}
+
+	[Test]
+	public async ValueTask WikiPublic_ClearsTheListedFlag()
+	{
+		var lead = await ApprovedPlayerAsync(WebAppFactoryArg.Services, Mediator, ConnectionService, "WikiListedPublic");
+		var title = TestIsolationHelpers.GenerateUniqueName("Circle");
+		var slug = WikiHelpers.Slugify(title);
+		await Parser.CommandParse(lead.Handle, ConnectionService, MarkupText.Plain($"@wiki/create/private {title}=Brief."));
+		await Parser.CommandParse(lead.Handle, ConnectionService, MarkupText.Plain($"@wiki/listed/quiet {slug}=on"));
+		var page = (await WikiService.GetBySlugAsync(slug)).Expect<WikiPage>();
+		await Assert.That((await WikiService.GetRequirementsAsync()).For(WikiRuleTarget.ForPage(page.Id))!.IsListed).IsTrue();
+
+		await Parser.CommandParse(lead.Handle, ConnectionService, MarkupText.Plain($"@wiki/public {slug}"));
+
+		await Assert.That((await WikiService.GetRequirementsAsync()).For(WikiRuleTarget.ForPage(page.Id))).IsNull();
+	}
 }

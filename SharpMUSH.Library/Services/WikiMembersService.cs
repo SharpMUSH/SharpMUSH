@@ -84,6 +84,37 @@ public sealed class WikiMembersService(
 	public async Task<Result<WikiPage>> MakePublicAsync(WikiReader reader, WikiPage page)
 		=> await changes.RunAsync(() => MakePublicUnderLockAsync(reader, page));
 
+	public async Task<Result<WikiPageMembers>> SetListedAsync(WikiReader reader, WikiPage page, bool listed)
+		=> await changes.RunAsync(() => SetListedUnderLockAsync(reader, page, listed));
+
+	private async Task<Result<WikiPageMembers>> SetListedUnderLockAsync(WikiReader reader, WikiPage page, bool listed)
+	{
+		var requirements = await access.RequirementsAsync();
+		reader = await RolesAsync(reader, requirements);
+		if (requirements.For(WikiRuleTarget.ForPage(page.Id)) is not { IsPrivate: true } set)
+			return new Error<string>("That page is public: anyone who reads the wiki sees it already.");
+		if (LevelFor(reader, set) is not { } level || !await access.CanSeeAsync(reader, page))
+			return new Error<string>("No such page.");
+		if (level < WikiMemberLevel.Lead)
+			return new Error<string>("Permission denied. Only a lead of the page lists it.");
+
+		var updated = set with
+		{
+			UpdatedBy = reader.Dbref ?? string.Empty,
+			UpdatedAt = DateTimeOffset.UtcNow,
+			Listed = listed,
+			Keep = WikiRequirementKeep.RequiredAndMembers,
+		};
+		if (await mediator.Send(new SetWikiRequirementsCommand(updated)) is NotFound)
+			return new Error<string>("The page could not be saved.");
+
+		return await GetAsync(reader with { Roles = null }, page) switch
+		{
+			WikiPageMembers members => members,
+			_ => new Error<string>("No such page."),
+		};
+	}
+
 	private async Task<Result<WikiPage>> MakePublicUnderLockAsync(WikiReader reader, WikiPage page)
 	{
 		var requirements = await access.RequirementsAsync();
@@ -100,6 +131,7 @@ public sealed class WikiMembersService(
 			UpdatedBy = reader.Dbref ?? string.Empty,
 			UpdatedAt = DateTimeOffset.UtcNow,
 			Members = [],
+			Listed = false,
 			Keep = WikiRequirementKeep.Required,
 		};
 		return await mediator.Send(new SetWikiRequirementsCommand(updated)) is NotFound
@@ -156,7 +188,8 @@ public sealed class WikiMembersService(
 	private static WikiPageMembers Describe(WikiPage page, WikiRequirementSet set, WikiMemberLevel level)
 		=> new(page,
 			set.Members.OrderByDescending(member => member.Level).ThenBy(member => member.Principal, StringComparer.Ordinal).ToList(),
-			level);
+			level)
+		{ Listed = set.IsListed };
 
 	/// <summary>The reader's level, or <see cref="WikiMemberLevel.Lead"/> for a <c>wiki.admin</c> holder; null for an outsider.</summary>
 	private static WikiMemberLevel? LevelFor(WikiReader reader, WikiRequirementSet set)

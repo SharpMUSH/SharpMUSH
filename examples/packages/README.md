@@ -77,7 +77,7 @@ lines, and crucially **no dbrefs**. Object identity is expressed through
 `{{ref}}` tokens that the install engine resolves to real dbrefs at apply time.
 
 ```yaml
-format: 1                       # manifest format version (omit = 1; 1.2 adds roles, 1.3 settings, 1.4 wiki pages, 1.5 attribute entries, 1.6 the engine range, 1.7 plugins, 1.8 attribute indexes, 1.9 attribute watches, 1.10 category, 1.15 grants, 1.16 title, 1.17 wiki properties, 1.18 text, decimal and date wiki properties, 1.19 function invocation limits, 1.20 subcategory and bridge, 1.21 preferences, 1.22 theme packages, 1.23 a json preference's version, 1.24 commands, 1.25 an object's privilege)
+format: 1                       # manifest format version (omit = 1; 1.2 adds roles, 1.3 settings, 1.4 wiki pages, 1.5 attribute entries, 1.6 the engine range, 1.7 plugins, 1.8 attribute indexes, 1.9 attribute watches, 1.10 category, 1.15 grants, 1.16 title, 1.17 wiki properties, 1.18 text, decimal and date wiki properties, 1.19 function invocation limits, 1.20 subcategory and bridge, 1.21 preferences, 1.22 theme packages, 1.23 a json preference's version, 1.24 commands, 1.25 an object's privilege, 1.26 wiki packages, private pages and images, 1.27 a private page's listed flag)
 package: myrddins-bbs           # required — id slug: lowercase, digits, hyphens, ≤64 chars
 title: "Bulletin Boards"        # required from format "1.16" — the name people choose the package by; ≤60 chars
 version: 2.4.1                  # required — semantic version
@@ -1158,6 +1158,7 @@ private:
   members:
     - role:harbour-council/contributor
     - "{{coast-archive/archivist}}/reader"   # an object of a package under depends:
+  listed: true                     # optional, format 1.27; false by default
 ```
 
 - **`lead`** is the page's lead: a ref the package can name. It defaults to
@@ -1173,9 +1174,15 @@ private:
 - **Upgrade.** Members merge as a set. A member staff added stays, and so
   does a level staff changed. A member the new version drops is removed,
   unless staff changed that member's level. The page always keeps a lead.
+- **`listed`** (format 1.27) shows the page's title to everyone who can read
+  the wiki: in categories, page lists and title search, marked locked. Only
+  its members read it. A manifest below 1.27 warns and ignores `listed:`.
+  On upgrade the flag merges like any other field: a value staff changed
+  with `@wiki/listed` stays as staff left it, and the review screen shows
+  "listed" or "unlisted" when the new version changes it.
 - A reader who is not a member and opens the page from a link sees that it
   is restricted to its members, with no text. Search, categories and page
-  lists leave it out.
+  lists leave it out, unless the page is listed.
 
 ## Repos, discovery, and releases
 

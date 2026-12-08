@@ -5,6 +5,9 @@ using Microsoft.Extensions.Options;
 using NSubstitute;
 using SharpMUSH.Configuration.Options;
 using SharpMUSH.Library.Authorization;
+using SharpMUSH.Library.Commands.Database.Wiki;
+using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Models.Wiki;
 using SharpMUSH.Library.Services;
 using SharpMUSH.Server.Controllers;
 using SharpMUSH.Server.Hubs;
@@ -25,7 +28,8 @@ internal sealed record WikiEndpoints(
 	WikiRevisionsController Revisions,
 	WikiTranslationsController Translations,
 	WikiAdminController Admin,
-	WikiRequirementsController Requirements);
+	WikiRequirementsController Requirements,
+	WikiMembersController Members);
 
 /// <summary>
 /// Builds a <see cref="WikiEndpoints"/> set over in-memory storage.
@@ -62,7 +66,13 @@ internal static class WikiControllerTestHarness
 		// what the everyone role grants (wiki.read) and nothing more.
 		var roles = InMemoryRoleRegistry.Seeded();
 		var access = new WikiAccessService(storage, roles, new PermissionResolver());
-		var members = new WikiMembersService(storage, access, localization, roles, Substitute.For<Mediator.IMediator>(), new WikiMemberChanges());
+		// The members service writes through the data trunk; here its listed-flag writes go straight to the storage.
+		var mediator = Substitute.For<Mediator.IMediator>();
+		mediator.Send(Arg.Any<SetWikiRequirementsCommand>(), Arg.Any<CancellationToken>())
+			.Returns(call => call.Arg<SetWikiRequirementsCommand>().Set is { Keep: WikiRequirementKeep.RequiredAndMembers } set
+				? new ValueTask<Found<None>>(storage.SetListedAsync(set.Target, set.Listed, set.UpdatedBy))
+				: new ValueTask<Found<None>>(new NotFound()));
+		var members = new WikiMembersService(storage, access, localization, roles, mediator, new WikiMemberChanges());
 
 		var endpoints = new WikiEndpoints(
 			new WikiController(storage, localization, access, cache, names, members, NullLogger<WikiController>.Instance),
@@ -70,7 +80,8 @@ internal static class WikiControllerTestHarness
 			new WikiRevisionsController(storage, localization, access, cache, names, NullLogger<WikiRevisionsController>.Instance),
 			new WikiTranslationsController(storage, localization, access, cache, names, NullLogger<WikiTranslationsController>.Instance),
 			new WikiAdminController(storage, localization, access, cache, names, NullLogger<WikiAdminController>.Instance),
-			new WikiRequirementsController(storage, localization, access, cache, names, NullLogger<WikiRequirementsController>.Instance));
+			new WikiRequirementsController(storage, localization, access, cache, names, NullLogger<WikiRequirementsController>.Instance),
+			new WikiMembersController(storage, localization, access, members, cache, names, NullLogger<WikiMembersController>.Instance));
 
 		// An identity without an authentication type reports IsAuthenticated == false.
 		var identity = authenticated
@@ -98,7 +109,7 @@ internal static class WikiControllerTestHarness
 	}
 
 	private static IEnumerable<ControllerBase> Controllers(WikiEndpoints wiki) =>
-		[wiki.Pages, wiki.Browse, wiki.Revisions, wiki.Translations, wiki.Admin, wiki.Requirements];
+		[wiki.Pages, wiki.Browse, wiki.Revisions, wiki.Translations, wiki.Admin, wiki.Requirements, wiki.Members];
 
 	public static (WikiEndpoints Wiki, WikiStoreService Storage) BuildAnonymous() =>
 		Build(authenticated: false);

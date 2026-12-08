@@ -120,6 +120,26 @@ public static class WikiCommandHelper
 		=> await VisibilityAsync(parser, executor) with { IncludeDrafts = false, AuthorDbref = null };
 
 	/// <summary>
+	/// What a reader who may not read <paramref name="page"/> is told when they open it: a locked page (a listed private
+	/// page they are not in, <see cref="WikiVisibility.Locks(WikiPage)"/>) is named as restricted to its members; any other
+	/// is no such page, so the answer does not disclose it.
+	/// </summary>
+	public static async ValueTask<MString> UnreadableAsync(IMUSHCodeParser parser, INotifyService notifyService,
+		AnySharpObject executor, WikiPage page, MString target)
+	{
+		var visibility = (await VisibilityAsync(parser, executor)).WithListedTitles();
+		if (visibility.Admits(page) && visibility.Locks(page))
+		{
+			await notifyService.Notify(executor,
+				$"WIKI: Permission denied. '{page.Title}' is restricted to its members.", executor);
+			return MarkupText.Plain(ErrorMessages.Returns.PermissionDenied);
+		}
+
+		await notifyService.Notify(executor, $"WIKI: No such page: {target.ToPlainText().Trim()}", executor);
+		return MarkupText.Plain(ErrorMessages.Returns.NoSuchWikiPage);
+	}
+
+	/// <summary>
 	/// Whether the executor may take <paramref name="action"/> on <paramref name="page"/>; when not, tells it
 	/// why ("WIKI: You can't edit 'Title': category lore requires lore.edit."), and returns the refusal to
 	/// hand back. A page the executor may not read gets the same answer as a page that does not exist, so
@@ -174,6 +194,12 @@ public static class WikiCommandHelper
 	/// </summary>
 	public static string[] PageRow(LocalizedWikiPage page) =>
 		PageRow(DisplayReference(page.Page), page.Title, page.Published, page.RevisionNumber, page.UpdatedAt);
+
+	/// <summary>
+	/// The row of a locked page (a listed private page the reader is not in): its reference and <paramref name="title"/>
+	/// marked <c>(locked)</c>, and no revision or date, which are its members' to know.
+	/// </summary>
+	public static string[] LockedRow(WikiPage page, string title) => [DisplayReference(page), $"{title} (locked)", "", ""];
 
 	private static string[] PageRow(string reference, string title, bool published, int revision, DateTimeOffset updated) =>
 		[reference, published ? title : $"{title} (draft)", revision.ToString(CultureInfo.InvariantCulture), updated.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)];

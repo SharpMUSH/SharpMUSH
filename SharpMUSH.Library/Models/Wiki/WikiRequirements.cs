@@ -43,8 +43,14 @@ public enum WikiRequirementKeep
 	/// <summary>The set's permissions are written; its members are the stored row's.</summary>
 	Members,
 
-	/// <summary>The set's members are written; its permissions are the stored row's.</summary>
+	/// <summary>The set's members and listed flag are written; its permissions are the stored row's.</summary>
 	Required,
+
+	/// <summary>The set's members are written; its permissions and listed flag are the stored row's.</summary>
+	RequiredAndListed,
+
+	/// <summary>The set's listed flag is written; its permissions and members are the stored row's.</summary>
+	RequiredAndMembers,
 }
 
 /// <summary>
@@ -70,10 +76,37 @@ public sealed record WikiRequirementSet(
 	public bool IsPrivate => Members.Count > 0;
 
 	/// <summary>
+	/// For a private page: anyone who may read the wiki sees its title, marked as locked, in listings, title search and
+	/// links, though only its members read it. False keeps it out of sight. Meaningless, and never stored, without members.
+	/// </summary>
+	public bool Listed { get; init; }
+
+	/// <summary>True when the set is private and <see cref="Listed"/>.</summary>
+	public bool IsListed => IsPrivate && Listed;
+
+	/// <summary>
 	/// What a write of this set leaves as it is stored when the write commits, so a change to what an area
 	/// requires and a change to who is in it never undo each other.
 	/// </summary>
 	public WikiRequirementKeep Keep { get; init; }
+
+	/// <summary>
+	/// This set as a write leaves it: what <see cref="Keep"/> names taken from <paramref name="stored"/> (the row as it is
+	/// when the write commits, or null for none), and <see cref="Listed"/> dropped once nobody is a member.
+	/// </summary>
+	public WikiRequirementSet MergedWith(WikiRequirementSet? stored)
+	{
+		var storedRequired = stored?.Required ?? new Dictionary<WikiAction, IReadOnlyList<string>>();
+		var merged = Keep switch
+		{
+			WikiRequirementKeep.Members => this with { Members = stored?.Members ?? [], Listed = stored?.Listed ?? false },
+			WikiRequirementKeep.Required => this with { Required = storedRequired },
+			WikiRequirementKeep.RequiredAndListed => this with { Required = storedRequired, Listed = stored?.Listed ?? false },
+			WikiRequirementKeep.RequiredAndMembers => this with { Required = storedRequired, Members = stored?.Members ?? [] },
+			_ => this,
+		};
+		return merged with { Keep = WikiRequirementKeep.Nothing, Listed = merged.IsListed };
+	}
 
 	/// <summary>
 	/// The highest level <paramref name="dbref"/> holds here, directly or through one of <paramref name="roles"/>;

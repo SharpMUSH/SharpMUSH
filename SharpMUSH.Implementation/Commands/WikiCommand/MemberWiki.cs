@@ -113,6 +113,55 @@ public static class MemberWiki
 	}
 
 	/// <summary>
+	/// <c>@wiki/listed &lt;page&gt;=on|off</c>: lists a private page, so readers who are not its members see its title marked
+	/// as locked, or takes it back out of sight. For a lead of the page or <c>wiki.admin</c>.
+	/// </summary>
+	public static async ValueTask<MString> SetListed(
+		IMUSHCodeParser parser,
+		IMediator mediator,
+		IWikiService wikiService,
+		INotifyService notifyService,
+		MString targetArg,
+		MString? valueArg)
+	{
+		var executor = await parser.CurrentState.KnownExecutorObject(mediator);
+		var listed = (valueArg?.ToPlainText().Trim() ?? string.Empty).ToLowerInvariant() switch
+		{
+			"on" or "yes" or "1" => true,
+			"off" or "no" or "0" => (bool?)false,
+			_ => null,
+		};
+		if (listed is not { } value)
+		{
+			await notifyService.Notify(executor, "WIKI: Give the page and on or off: @wiki/listed <page>=on.", executor);
+			return MarkupText.Plain(ErrorMessages.Returns.BadArgumentsToWikiCommand);
+		}
+
+		var reader = await WikiCommandHelper.ReaderAsync(parser, executor);
+		var targetText = targetArg.ToPlainText().Trim();
+		var (ns, slug) = WikiHelpers.ResolveTitle(targetText);
+		if (await wikiService.GetBySlugAsync(slug, ns) is not WikiPage page
+			|| !await WikiCommandHelper.Access(parser).CanSeeAsync(reader, page))
+		{
+			await notifyService.Notify(executor, $"WIKI: No such page: {targetText}", executor);
+			return MarkupText.Plain(ErrorMessages.Returns.NoSuchWikiPage);
+		}
+
+		var outcome = await parser.ServiceProvider.GetRequiredService<IWikiMembersService>().SetListedAsync(reader, page, value);
+		if (outcome is Error<string> refused)
+		{
+			await notifyService.Notify(executor, $"WIKI: {refused.Value}", executor);
+			return MarkupText.Plain($"#-1 {refused.Value.TrimEnd('.').ToUpperInvariant()}");
+		}
+
+		if (!WikiCommandHelper.Quiet(parser))
+			await notifyService.Notify(executor, value
+				? $"WIKI: '{page.Title}' is listed: anyone who can read the wiki sees its title, and only its members read it."
+				: $"WIKI: '{page.Title}' is unlisted: only its members see it.", executor);
+		return MarkupText.Plain(page.Slug);
+	}
+
+	/// <summary>
 	/// <c>@wiki/insert &lt;page&gt;=&lt;heading&gt;/&lt;markdown&gt;</c>: puts the markdown first under the page's heading of
 	/// that name, which is added at the end when the page has none. An edit like any other.
 	/// </summary>
@@ -175,8 +224,11 @@ public static class MemberWiki
 		var listing = ServerLayout.Listing(
 			[new TableColumn(MarkupText.Plain("Member")) { Min = 10 }, new TableColumn(MarkupText.Plain("Level")) { Wrap = false }],
 			rows);
+		var listed = ServerLayout.KeyValues([("Listed", MarkupText.Plain(found.Listed
+			? "yes: anyone who can read the wiki sees its title"
+			: "no: only its members see it"))]);
 		var output = ServerLayout.Build(
-			ServerLayout.Panel(MarkupText.Plain($"Members of '{page.Title}'"), listing), 78, parser.HouseLook());
+			ServerLayout.Panel(MarkupText.Plain($"Members of '{page.Title}'"), listing, new Rule(), listed), 78, parser.HouseLook());
 		await notifyService.Notify(executor, output, executor);
 		return MarkupText.Plain(string.Join(' ', found.Members.Select(member => member.Principal)));
 	}

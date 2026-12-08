@@ -45,7 +45,8 @@ category, its subcategories (pages in the `category` namespace) included. The
 name is matched the way the portal matches it, so `Places of Note`,
 `places of note` and `places_of_note` name one category, and a leading
 `category:` is accepted. Categories belong to the page, not to a translation,
-so the list is the same whatever your `LOCALE` is.
+so the list is the same whatever your `LOCALE` is. A listed private page is in
+it for everyone; see [wiki listed pages].
 
 The other direction, the categories one page is in, is `wiki(<page>, categories)`.
 Set them with `@wiki/category <page>=<name>, <name>`.
@@ -77,7 +78,8 @@ to one namespace. Main-namespace pages appear as their slug; other pages as
 
 A page reference is its canonical slug, which does not change between locales,
 so this list is the same whatever your `LOCALE` is. Pass a reference from it to
-[WIKI()] with a locale to read that page's translation.
+[WIKI()] with a locale to read that page's translation. Listed private pages
+are in it too, though only their members read them.
 
 ## Example
 
@@ -102,8 +104,9 @@ Returns a space-separated list of page references whose title or content
 contains *<text>* (case-insensitive), in any locale the page has been
 translated into. `*` and `?` in *<text>* are wildcards, matched anywhere in the
 title or content: `wikisearch(home*)` finds what `wikisearch(home)` does. Each page appears once however many of its locales matched.
-Unpublished pages and unpublished translations are never returned. Limited to
-the first 100 matches.
+Unpublished pages and unpublished translations are never returned. A listed
+private page matches by its title only, unless you are one of its members.
+Limited to the first 100 matches.
 
 ## Example
 
@@ -208,7 +211,9 @@ categories and the page itself require; see [wiki permissions]. `@wiki/access`
 says why.
 
 Asking about another player needs `wiki.admin`. A page you may not read, or a
-draft, returns #-1 NO SUCH WIKI PAGE, as [WIKI()] does.
+draft, returns #-1 NO SUCH WIKI PAGE, as [WIKI()] does. A listed private page
+you are not a member of returns 0 for `read`: you see its title, never its
+text. See [wiki listed pages].
 
 ## Example
 

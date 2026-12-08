@@ -117,7 +117,11 @@
                                         {
                                             <span class="wiki-cat-tag wiki-cat-tag--draft">@Loc["NavWikiDraft"]</span>
                                         }
-                                        @if (p.IsRestricted)
+                                        @if (p.Locked)
+                                        {
+                                            <span class="wiki-cat-tag wiki-cat-tag--members"><MudIcon Icon="@Icons.Material.Outlined.Lock" Size="Size.Small" aria-hidden="true" />@Loc["WikiMembersOnly"]</span>
+                                        }
+                                        else if (p.IsRestricted)
                                         {
                                             <span class="wiki-cat-tag wiki-cat-tag--locked">@Loc["NavWikiLocked"]</span>
                                         }

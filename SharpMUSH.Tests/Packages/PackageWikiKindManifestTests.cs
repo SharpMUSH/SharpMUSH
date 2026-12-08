@@ -249,6 +249,55 @@ public class PackageWikiKindManifestTests
 		await Assert.That(again.WikiPages[0].Members).IsEquivalentTo(manifest.WikiPages[0].Members);
 	}
 
+	private const string ListedPage = """
+
+		wiki:
+		  - page: main:the_lost_throne
+		    title: The Lost Throne
+		    markdown: Circle business.
+		    private:
+		      members: [role:royalty/reader]
+		      listed: true
+		""";
+
+	[Test]
+	public async Task APrivatePageReadsListed_AndTheWriterKeepsIt()
+	{
+		var manifest = Parse(Header(format: "\"1.27\"") + ListedPage).Expect<ParsedPackageManifest>().Manifest;
+		await Assert.That(manifest.WikiPages.Single().Listed).IsTrue();
+
+		var written = PackageManifestWriter.Write(manifest);
+		await Assert.That(written).Contains("listed: true");
+		await Assert.That(Parse(written).Expect<ParsedPackageManifest>().Manifest.WikiPages.Single().Listed).IsTrue();
+	}
+
+	[Test]
+	public async Task AnUnlistedPrivatePageIsTheDefault()
+	{
+		var manifest = Parse(Header(format: "\"1.27\"") + ListedPage.Replace("listed: true", "listed: false"))
+			.Expect<ParsedPackageManifest>().Manifest;
+		await Assert.That(manifest.WikiPages.Single().Listed).IsFalse();
+		await Assert.That(PackageManifestWriter.Write(manifest)).DoesNotContain("listed:");
+	}
+
+	[Test]
+	public async Task ListedBelowItsFormatIsIgnoredWithAWarning()
+	{
+		var yaml = Header() + ListedPage;
+		var warning = Warnings(yaml).Single(w => w.Path == "wiki[0].private.listed");
+		await Assert.That(warning.Message).Contains("1.27");
+		var page = Parse(yaml).Expect<ParsedPackageManifest>().Manifest.WikiPages.Single();
+		await Assert.That(page.Listed).IsFalse();
+		await Assert.That(page.Members).IsNotEmpty();
+	}
+
+	[Test]
+	public async Task ListedThatIsNotTrueOrFalseIsRefused()
+	{
+		var errors = Errors(Header(format: "\"1.27\"") + ListedPage.Replace("listed: true", "listed: sometimes"));
+		await Assert.That(errors.Any(e => e.Path == "wiki[0].private.listed" && e.Message == "'listed' is true or false.")).IsTrue();
+	}
+
 	/// <summary>The fixture package, read the way <c>tools/PackageValidator</c> reads a repo with <c>--strict</c>.</summary>
 	[Test]
 	public async Task TheFixtureWikiPackageValidatesStrictly()

@@ -45,16 +45,13 @@ public class WikiService(IHttpClientFactory httpClientFactory, ILogger<WikiServi
 			var url = $"api/wiki/ns/{Uri.EscapeDataString(ns ?? "main")}/{Uri.EscapeDataString(slug)}{LangQuery(lang, first: true)}";
 			if (expectedPageId is not null)
 				url += (url.Contains('?') ? "&" : "?") + "expectedPageId=" + Uri.EscapeDataString(expectedPageId);
-			var dto = await http.GetFromJsonAsync<WikiPageDto>(url);
+			using var response = await http.GetAsync(url);
+			if (response.StatusCode == System.Net.HttpStatusCode.NotFound) return new NotFound();
+			if (response.StatusCode == System.Net.HttpStatusCode.Forbidden)
+				return new WikiRestricted(await RestrictedTitleAsync(response));
+			response.EnsureSuccessStatusCode();
+			var dto = await response.Content.ReadFromJsonAsync<WikiPageDto>();
 			return dto is null ? new NotFound() : ToArticle(dto);
-		}
-		catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
-		{
-			return new NotFound();
-		}
-		catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Forbidden)
-		{
-			return new WikiRestricted();
 		}
 		catch (Exception ex)
 		{
@@ -62,6 +59,19 @@ public class WikiService(IHttpClientFactory httpClientFactory, ILogger<WikiServi
 			// wrongly. The page says so and offers to try again, rather than offering to create it.
 			logger.LogError(ex, "GetWikiArticle failed for slug={Slug} lang={Lang}", LogSanitizer.Sanitize(slug), LogSanitizer.Sanitize(lang ?? string.Empty));
 			return new Error<string>(ex.Message);
+		}
+	}
+
+	/// <summary>The title a 403 names for a listed private page; null when it names none or the body is not one.</summary>
+	private static async Task<string?> RestrictedTitleAsync(HttpResponseMessage response)
+	{
+		try
+		{
+			return (await response.Content.ReadFromJsonAsync<WikiRestrictedDto>())?.Title is { Length: > 0 } title ? title : null;
+		}
+		catch (System.Text.Json.JsonException)
+		{
+			return null;
 		}
 	}
 
@@ -469,30 +479,36 @@ public class WikiService(IHttpClientFactory httpClientFactory, ILogger<WikiServi
 				"The server returned no wiki categories.");
 
 	/// <summary>
-	/// Batch page-existence check used for redlink rendering. Refs use URL-path
-	/// form: "slug" for main-namespace pages, "ns/slug" otherwise. Failures return
-	/// an empty map — links simply stay unmarked rather than breaking the page.
+	/// Batch page-existence check used to mark links. Refs use URL-path form: "slug" for main-namespace pages, "ns/slug"
+	/// otherwise. Each answers <see cref="WikiLinkState.Exists"/>, <see cref="WikiLinkState.Missing"/> (a redlink) or
+	/// <see cref="WikiLinkState.Locked"/> (a listed private page the reader is not in). Failures return an empty map:
+	/// links simply stay unmarked rather than breaking the page.
 	/// </summary>
-	public async ValueTask<IReadOnlyDictionary<string, bool>> CheckExistsAsync(IEnumerable<string> refs)
+	public async ValueTask<IReadOnlyDictionary<string, WikiLinkState>> CheckExistsAsync(IEnumerable<string> refs)
 	{
 		var refArray = refs.Distinct(StringComparer.Ordinal).ToArray();
 		if (refArray.Length == 0)
-			return new Dictionary<string, bool>();
+			return new Dictionary<string, WikiLinkState>();
 
 		try
 		{
 			var http = httpClientFactory.CreateClient("api");
 			using var response = await http.PostAsJsonAsync("api/wiki/exists", new ExistsRequest(refArray));
 			if (!response.IsSuccessStatusCode)
-				return new Dictionary<string, bool>();
+				return new Dictionary<string, WikiLinkState>();
 
-			var map = await response.Content.ReadFromJsonAsync<Dictionary<string, bool>>();
-			return map ?? new Dictionary<string, bool>();
+			var map = await response.Content.ReadFromJsonAsync<Dictionary<string, string>>();
+			return (map ?? []).ToDictionary(pair => pair.Key, pair => pair.Value switch
+			{
+				WikiLinkStates.Missing => WikiLinkState.Missing,
+				WikiLinkStates.Locked => WikiLinkState.Locked,
+				_ => WikiLinkState.Exists,
+			}, StringComparer.Ordinal);
 		}
 		catch (Exception ex)
 		{
 			logger.LogError(ex, "CheckExistsAsync failed for {Count} refs", refArray.Length);
-			return new Dictionary<string, bool>();
+			return new Dictionary<string, WikiLinkState>();
 		}
 	}
 
@@ -545,6 +561,16 @@ public class WikiService(IHttpClientFactory httpClientFactory, ILogger<WikiServi
 		Logged(await Http.PutApiAsync<SetRequirementsRequest, WikiRequirementSetDto>(
 				RequirementsUrl(scope, key), new SetRequirementsRequest(required), EmptyResponse),
 			"SetRequirementsAsync", $"{scope} {key}");
+
+	/// <summary>A private page's members, the caller's level and whether it is listed; a failure for anyone not in it.</summary>
+	public async ValueTask<ApiResult<WikiPageMembersDto>> GetMembersAsync(string slug, string? ns = null) =>
+		await Http.GetApiAsync<WikiPageMembersDto>($"api/wiki/{Uri.EscapeDataString(slug)}/members{KeyQuery(ns)}", EmptyResponse);
+
+	/// <summary>Lists the private page (readers who are not members see its title) or takes it back out of sight; a lead's.</summary>
+	public async ValueTask<ApiResult<WikiPageMembersDto>> SetListedAsync(string slug, string? ns, bool listed) =>
+		Logged(await Http.PutApiAsync<SetWikiListedRequest, WikiPageMembersDto>(
+				$"api/wiki/{Uri.EscapeDataString(slug)}/members/listed{KeyQuery(ns)}", new SetWikiListedRequest(listed), EmptyResponse),
+			"SetListedAsync", slug);
 
 	private static string RequirementsUrl(string scope, string key) =>
 		$"api/wiki/requirements/{Uri.EscapeDataString(scope)}/{Uri.EscapeDataString(key)}";
@@ -680,6 +706,7 @@ public class WikiService(IHttpClientFactory httpClientFactory, ILogger<WikiServi
 			CollectionName = dto.CollectionName,
 			Published = dto.Published,
 			IsRestricted = dto.IsRestricted,
+			Locked = dto.Locked,
 			Locale = dto.Locale,
 			IsFallback = dto.IsFallback,
 			Image = dto.Image,
@@ -690,8 +717,24 @@ public class WikiService(IHttpClientFactory httpClientFactory, ILogger<WikiServi
 		new(dto.RevisionNumber, dto.EditorDbref, dto.Timestamp, dto.EditSummary, dto.MarkdownSource) { EditorName = dto.EditorName };
 }
 
-/// <summary>A wiki page that exists and that the reader may not read.</summary>
-public readonly record struct WikiRestricted;
+/// <summary>
+/// A wiki page that exists and that the reader may not read. <see cref="Title"/> names it when it is a listed private
+/// page, whose title is no secret; null otherwise.
+/// </summary>
+public readonly record struct WikiRestricted(string? Title);
+
+/// <summary>What a wiki link points at, for this reader.</summary>
+public enum WikiLinkState
+{
+	/// <summary>A page they may read.</summary>
+	Exists,
+
+	/// <summary>No page they may know of: a redlink.</summary>
+	Missing,
+
+	/// <summary>A listed private page they are not a member of.</summary>
+	Locked,
+}
 
 /// <summary>Reading a wiki page: the article, restricted, not found, or the failure.</summary>
 public union WikiArticleRead(WikiArticle, WikiRestricted, NotFound, Error<string>);

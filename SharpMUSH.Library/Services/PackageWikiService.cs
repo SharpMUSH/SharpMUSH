@@ -214,7 +214,8 @@ public sealed class PackageWikiService(
 			PackageWikiRequires.Of(set?.For(WikiAction.Read), set?.For(WikiAction.Edit), set?.For(WikiAction.Delete)),
 			ns == WikiNamespace.Category && pinned.Contains(page.Slug))
 		{
-			Members = MemberEntries(set?.Members ?? [])
+			Members = MemberEntries(set?.Members ?? []),
+			Listed = set?.IsListed == true,
 		};
 	}
 
@@ -306,7 +307,7 @@ public sealed class PackageWikiService(
 			await writes.UpsertPackageWikiPageAsync(new PackageWikiPageRecord(packageId, pageId, nsName, slug,
 				baseline.Title, baseline.Markdown, baseline.Categories, baseline.Published, baseline.Requires, baseline.Pinned,
 				version)
-			{ Members = baseline.Members });
+			{ Members = baseline.Members, Listed = baseline.Listed });
 		}
 		else
 		{
@@ -341,6 +342,11 @@ public sealed class PackageWikiService(
 			// The body waits for the members: a page whose member list did not save stays empty, and the apply stops.
 			if (await memberChanges.RunAsync(() => wiki.SetMembersAsync(WikiRuleTarget.ForPage(page.Id), WikiMembers(content.Members), editorDbref))
 				is not None)
+			{
+				return new Error<string>($"Wiki page {Label(step.Change)}: its members could not be saved.");
+			}
+
+			if (content.Listed && await wiki.SetListedAsync(WikiRuleTarget.ForPage(page.Id), true, editorDbref) is not None)
 			{
 				return new Error<string>($"Wiki page {Label(step.Change)}: its members could not be saved.");
 			}
@@ -454,12 +460,37 @@ public sealed class PackageWikiService(
 			return madePublic;
 		}
 
+		if (before.Listed != content.Listed && content.Members.Count > 0)
+		{
+			await SetListedAsync();
+		}
+
 		if (before.Pinned != content.Pinned && await PinAsync(writes, step.Change.Page, content.Pinned) && content.Pinned)
 		{
 			newlyPinned.Add(step.Change.Page);
 		}
 
 		return id;
+
+		// Read again at the write, under the same lock: a page staff listed or unlisted since the plan keeps what staff chose.
+		async Task SetListedAsync()
+		{
+			var target = WikiRuleTarget.ForPage(id);
+			var written = await memberChanges.RunAsync(async () =>
+				(await wiki.GetRequirementsAsync()).For(target)?.IsListed == before.Listed
+				&& await wiki.SetListedAsync(target, content.Listed, editorDbref) is None);
+			if (!written) return;
+
+			writes.Track($"wiki page {label} listed", async () => await memberChanges.RunAsync(async () =>
+			{
+				if ((await wiki.GetRequirementsAsync()).For(target)?.IsListed == content.Listed)
+				{
+					await wiki.SetListedAsync(target, before.Listed, editorDbref);
+				}
+
+				return true;
+			}));
+		}
 
 		// Read again at the write, under the lock a reader's member change takes: a change staff made since the plan
 		// read the page stays, with this version's own changes laid over it.

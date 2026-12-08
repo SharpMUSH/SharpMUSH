@@ -48,6 +48,7 @@ public partial class LightningDatabase
 				Members = set.Members.Count == 0
 					? null
 					: set.Members.ToDictionary(member => member.Principal, member => member.Level.ToString().ToLowerInvariant()),
+				Listed = set.IsListed ? true : null,
 				UpdatedBy = set.UpdatedBy,
 				UpdatedAt = set.UpdatedAt.ToUnixTimeMilliseconds(),
 			}));
@@ -58,13 +59,11 @@ public partial class LightningDatabase
 	/// <summary>The set to write: <paramref name="set"/> with what it keeps taken from the stored row, read in this write.</summary>
 	private static WikiRequirementSet Merged(ITx tx, byte[] rowKey, WikiRequirementSet set)
 	{
-		if (set.Keep == WikiRequirementKeep.Nothing) return set;
+		if (set.Keep == WikiRequirementKeep.Nothing) return set.MergedWith(null);
 		var stored = tx.TryGet(Tables.WikiRequirement, rowKey, out var bytes)
 			? MapWikiRequirement(Codec.Deserialize<WikiRequirementRecord>(bytes))
 			: null;
-		return set.Keep == WikiRequirementKeep.Members
-			? set with { Members = stored?.Members ?? [] }
-			: set with { Required = stored?.Required ?? new Dictionary<WikiAction, IReadOnlyList<string>>() };
+		return set.MergedWith(stored);
 	}
 
 	/// <summary>True when the page itself carries requirements, which keeps its full revision history.</summary>
@@ -89,6 +88,6 @@ public partial class LightningDatabase
 			.ToList();
 		return new WikiRequirementSet(new WikiRuleTarget(scope, record.Key), required, record.UpdatedBy,
 			DateTimeOffset.FromUnixTimeMilliseconds(record.UpdatedAt))
-		{ Members = members };
+		{ Members = members, Listed = record.Listed == true };
 	}
 }

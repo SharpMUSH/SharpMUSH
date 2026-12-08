@@ -486,6 +486,10 @@ public static class PackageManifestWriter
 			{
 				yaml.AppendLine("    private:");
 				yaml.Append("      lead: ").AppendLine(Scalar(isPrivate.Lead));
+				if (isPrivate.Listed)
+				{
+					yaml.AppendLine("      listed: true");
+				}
 				if (isPrivate.Members.Count > 0)
 				{
 					yaml.AppendLine("      members:");

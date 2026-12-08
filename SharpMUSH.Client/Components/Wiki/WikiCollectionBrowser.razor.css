@@ -39,3 +39,6 @@ summary { cursor: pointer; padding-block: var(--space-3); }
     .wiki-collection-page { flex-direction: column; gap: var(--space-2); }
     .wiki-collection-paging button { min-height: 44px; flex: 1; }
 }
+
+/* A listed private page the reader is not in: its title, with a lock before it. */
+.wiki-collection-page ::deep .wiki-locked-icon { width: 1em; height: 1em; margin-right: var(--space-2); vertical-align: -0.15em; color: var(--text-dim); }

@@ -201,6 +201,42 @@
   <data name="WikiPageRestricted" xml:space="preserve">
     <value>This page is restricted to its members.</value>
   </data>
+  <data name="WikiPageRestrictedTitled" xml:space="preserve">
+    <value>{0} is restricted to its members.</value>
+  </data>
+  <data name="WikiMembersOnly" xml:space="preserve">
+    <value>Members only</value>
+  </data>
+  <data name="WikiMembersTitle" xml:space="preserve">
+    <value>Members</value>
+  </data>
+  <data name="WikiMembersListed" xml:space="preserve">
+    <value>Listed: anyone can see this page's title</value>
+  </data>
+  <data name="WikiMembersUnlisted" xml:space="preserve">
+    <value>Not listed</value>
+  </data>
+  <data name="WikiMembersListedHelp" xml:space="preserve">
+    <value>Readers who are not members see the title with a lock in lists, search and links. Only members read the page.</value>
+  </data>
+  <data name="WikiMembersUnlistedHelp" xml:space="preserve">
+    <value>Only members see this page. To everyone else, a link to it looks like a missing page.</value>
+  </data>
+  <data name="WikiMembersListedSaved" xml:space="preserve">
+    <value>Listed. Readers who are not members now see the title.</value>
+  </data>
+  <data name="WikiMembersUnlistedSaved" xml:space="preserve">
+    <value>Unlisted. Only members see the page now.</value>
+  </data>
+  <data name="WikiMemberLead" xml:space="preserve">
+    <value>Lead</value>
+  </data>
+  <data name="WikiMemberContributor" xml:space="preserve">
+    <value>Contributor</value>
+  </data>
+  <data name="WikiMemberReader" xml:space="preserve">
+    <value>Reader</value>
+  </data>
   <data name="WikiPageNotExist" xml:space="preserve">
     <value>This page does not exist yet. You can create it by clicking the button below.</value>
   </data>

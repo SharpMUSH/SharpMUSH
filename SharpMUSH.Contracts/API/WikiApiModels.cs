@@ -169,6 +169,12 @@ public record WikiPageSummaryDto(
 	string? Image,
 	string? LastEditedBy)
 {
+	/// <summary>
+	/// True for a locked page: a listed private page the reader is not a member of. The row is its title and categories
+	/// only; opening it says it is restricted to its members.
+	/// </summary>
+	public bool Locked { get; init; }
+
 	/// <summary>The browsing collection's stable ID, when supplied by a collection listing.</summary>
 	public string? CollectionId { get; init; }
 	public string? CollectionName { get; init; }
@@ -178,6 +184,38 @@ public record WikiPageSummaryDto(
 
 	/// <summary>The served locale; a payload without one binds as empty, as on <see cref="WikiPageDto"/>.</summary>
 	public string Locale { get; init; } = Locale ?? string.Empty;
+}
+
+/// <summary>One member of a private page: who (<paramref name="Principal"/>, an objid or <c>role:&lt;slug&gt;</c>), as a
+/// reader names them, and their level (<c>reader</c>, <c>contributor</c> or <c>lead</c>).</summary>
+public record WikiMemberDto(string Principal, string Name, string Level);
+
+/// <summary>
+/// <c>GET /api/wiki/{slug}/members</c>: a private page's members, the caller's level among them (<c>lead</c> for a
+/// <c>wiki.admin</c> holder), and whether the page is listed, so readers who are not members see its title.
+/// </summary>
+public record WikiPageMembersDto(IReadOnlyList<WikiMemberDto> Members, string Level, bool Listed);
+
+/// <summary><c>PUT /api/wiki/{slug}/members/listed</c>: list the private page, or take it back out of sight.</summary>
+public record SetWikiListedRequest(bool Listed);
+
+/// <summary>
+/// The body of the 403 a reader gets for a page they may not read. <see cref="Title"/> is the page's title when it is
+/// a listed private page (its title is no secret), else null.
+/// </summary>
+public record WikiRestrictedDto(bool Restricted, string? Title);
+
+/// <summary>What <c>POST /api/wiki/exists</c> says of each link: <see cref="Exists"/>, <see cref="Missing"/> or <see cref="Locked"/>.</summary>
+public static class WikiLinkStates
+{
+	/// <summary>A page the reader may read.</summary>
+	public const string Exists = "exists";
+
+	/// <summary>No page the reader may know of: none, a draft, or a private page that is not listed.</summary>
+	public const string Missing = "missing";
+
+	/// <summary>A listed private page the reader is not a member of: its title is known, its text is not.</summary>
+	public const string Locked = "locked";
 }
 
 /// <summary>

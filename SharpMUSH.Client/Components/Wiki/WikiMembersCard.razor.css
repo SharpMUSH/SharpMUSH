@@ -1,0 +1,42 @@
+.wiki-members-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2);
+}
+
+.wiki-members-row {
+	display: flex;
+	justify-content: space-between;
+	gap: var(--space-4);
+	font-size: var(--text-sm);
+}
+
+.wiki-members-name {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.wiki-members-level {
+	color: var(--text-dim);
+	flex-shrink: 0;
+}
+
+.wiki-members-listed {
+	margin-top: var(--space-5);
+	padding-top: var(--space-4);
+	border-top: 1px solid var(--border);
+}
+
+.wiki-members-listed-state {
+	font-size: var(--text-sm);
+	font-weight: 600;
+}
+
+.wiki-members-help {
+	margin: var(--space-2) 0 0;
+	font-size: var(--text-xs);
+	color: var(--text-dim);
+}

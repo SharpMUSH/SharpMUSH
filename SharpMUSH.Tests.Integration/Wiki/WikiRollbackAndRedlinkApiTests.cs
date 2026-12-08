@@ -89,11 +89,11 @@ public class WikiRollbackAndRedlinkApiTests(ServerWebAppFactory factory)
 			new ExistsRequest([page.Slug, "definitely_missing_page", "help/markdown_guide", "help/missing_help"]));
 		await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
 
-		var map = await response.Content.ReadFromJsonAsync<Dictionary<string, bool>>();
-		await Assert.That(map![page.Slug]).IsTrue();
-		await Assert.That(map["definitely_missing_page"]).IsFalse();
-		await Assert.That(map["help/markdown_guide"]).IsTrue(); // seeded guide
-		await Assert.That(map["help/missing_help"]).IsFalse();
+		var map = await response.Content.ReadFromJsonAsync<Dictionary<string, string>>();
+		await Assert.That(map![page.Slug]).IsEqualTo("exists");
+		await Assert.That(map["definitely_missing_page"]).IsEqualTo("missing");
+		await Assert.That(map["help/markdown_guide"]).IsEqualTo("exists"); // seeded guide
+		await Assert.That(map["help/missing_help"]).IsEqualTo("missing");
 	}
 
 	[Test]
@@ -104,7 +104,7 @@ public class WikiRollbackAndRedlinkApiTests(ServerWebAppFactory factory)
 		var response = await http.PostAsJsonAsync("api/wiki/exists", new ExistsRequest([]));
 
 		await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
-		var map = await response.Content.ReadFromJsonAsync<Dictionary<string, bool>>();
+		var map = await response.Content.ReadFromJsonAsync<Dictionary<string, string>>();
 		await Assert.That(map!.Count).IsEqualTo(0);
 	}
 }

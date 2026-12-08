@@ -117,10 +117,16 @@ public abstract class WikiControllerBase(
 	/// offering to create it; 404 for a draft they may not see, or for a reader who may not read the wiki at all.
 	/// Lists and search still leave such a page out.
 	/// </summary>
+	/// <remarks>A locked page (a listed private page, <see cref="WikiVisibility.Locks(WikiPage)"/>) also names its title.</remarks>
 	protected async Task<IActionResult> UnreadableAsync(WikiPage page)
-		=> page.Published && await ReaderAsync() is var reader && reader.Has(PortalPermission.WikiRead)
-			? StatusCode(Microsoft.AspNetCore.Http.StatusCodes.Status403Forbidden, new { restricted = true })
-			: NotFound();
+	{
+		if (!page.Published || !(await ReaderAsync()).Has(PortalPermission.WikiRead)) return NotFound();
+		var listed = (await VisibilityAsync()).WithListedTitles();
+		return StatusCode(Microsoft.AspNetCore.Http.StatusCodes.Status403Forbidden,
+			listed.Admits(page) && listed.Locks(page)
+				? new WikiRestrictedDto(true, page.Title)
+				: new WikiRestrictedDto(true, null));
+	}
 
 	/// <summary>
 	/// Null when the caller may take <paramref name="action"/> on <paramref name="page"/>; otherwise the
@@ -314,13 +320,36 @@ public abstract class WikiControllerBase(
 		return await SummariesAsync(await Localization.LocalizeAllAsync(visible, lang, await IncludeDraftsAsync()));
 	}
 
-	/// <summary>One body-less summary per page already localized and admitted.</summary>
-	protected async Task<IEnumerable<WikiPageSummaryDto>> SummariesAsync(IEnumerable<LocalizedWikiPage> localized)
+	/// <summary>
+	/// <see cref="LocalizedListAsync(IEnumerable{WikiPage}, string?)"/> for rows drawn with <paramref name="visibility"/>,
+	/// such as <see cref="WikiVisibility.WithListedTitles"/>: the rows it admits, and a locked one as its title alone.
+	/// </summary>
+	protected async Task<IEnumerable<WikiPageSummaryDto>> LocalizedListAsync(IEnumerable<WikiPage> pages, string? lang,
+		WikiVisibility visibility)
+	{
+		var visible = pages.Where(visibility.Admits).ToList();
+		return await SummariesAsync(await Localization.LocalizeAllAsync(visible, lang, await IncludeDraftsAsync()), visibility);
+	}
+
+	/// <summary>
+	/// One body-less summary per page already localized and admitted. A page <paramref name="visibility"/> locks is its
+	/// title and categories, marked <see cref="WikiPageSummaryDto.Locked"/>, with no picture, editor or revision.
+	/// </summary>
+	protected async Task<IEnumerable<WikiPageSummaryDto>> SummariesAsync(IEnumerable<LocalizedWikiPage> localized,
+		WikiVisibility? visibility = null)
 	{
 		var requirements = await Access.RequirementsAsync();
 		var dtos = new List<WikiPageSummaryDto>();
 		foreach (var page in localized)
 		{
+			if (visibility?.Locks(page.Page) == true)
+			{
+				dtos.Add(new WikiPageSummaryDto(page.Page.Id, page.Page.Slug, page.Title, page.Page.Namespace, page.Page.CreatedAt,
+					true, 0, page.Page.Categories, page.Published, page.Locale, page.IsFallback, null, null)
+				{ Locked = true });
+				continue;
+			}
+
 			dtos.Add(new WikiPageSummaryDto(
 				page.Page.Id, page.Page.Slug, page.Title, page.Page.Namespace, page.UpdatedAt, requirements.HasPageRules(page.Page.Id),
 				page.RevisionNumber, page.Page.Categories, page.Published, page.Locale, page.IsFallback,

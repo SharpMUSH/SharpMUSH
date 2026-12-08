@@ -1,0 +1,83 @@
+@inject WikiService Wiki
+@inject ISnackbar Snackbar
+@inject IStringLocalizer<SharedResource> Loc
+
+@* The aside card a member of a private page sees: who is in it, at which level, and whether its title is listed for
+   readers who are not members. A lead (or a wiki.admin holder) turns that on and off here; @wiki/member changes
+   who is in it. A public page, or a reader who is not a member, gets no card. *@
+@if (_members is { } members)
+{
+    <KitCard Aside="true" Class="wiki-members" Title="@Loc["WikiMembersTitle"]">
+        <ul class="wiki-members-list">
+            @foreach (var member in members.Members)
+            {
+                <li class="wiki-members-row">
+                    <span class="wiki-members-name">@member.Name</span>
+                    <span class="wiki-members-level">@LevelLabel(member.Level)</span>
+                </li>
+            }
+        </ul>
+        <div class="wiki-members-listed">
+            @if (members.Level == "lead")
+            {
+                <MudSwitch T="bool" Value="@members.Listed" ValueChanged="SetListedAsync" Disabled="@_saving" Color="Color.Primary"
+                           Label="@Loc["WikiMembersListed"]" Class="wiki-members-switch" />
+            }
+            else
+            {
+                <span class="wiki-members-listed-state">@(members.Listed ? Loc["WikiMembersListed"] : Loc["WikiMembersUnlisted"])</span>
+            }
+            <p class="wiki-members-help">@(members.Listed ? Loc["WikiMembersListedHelp"] : Loc["WikiMembersUnlistedHelp"])</p>
+        </div>
+    </KitCard>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Slug { get; set; } = string.Empty;
+
+    /// <summary>The page's namespace; null for Main.</summary>
+    [Parameter] public string? Namespace { get; set; }
+
+    private WikiPageMembersDto? _members;
+    private bool _saving;
+    private (string, string?) _loadedFor;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var target = (Slug, Namespace);
+        if (_loadedFor == target && _members is not null) return;
+        _loadedFor = target;
+        var loaded = await Wiki.GetMembersAsync(Slug, Namespace) is WikiPageMembersDto found ? found : null;
+        // The reader may have moved on while this was in flight; a later load owns the card then.
+        if (_loadedFor == target) _members = loaded;
+    }
+
+    private async Task SetListedAsync(bool listed)
+    {
+        _saving = true;
+        try
+        {
+            switch (await Wiki.SetListedAsync(Slug, Namespace, listed))
+            {
+                case WikiPageMembersDto saved:
+                    _members = saved;
+                    Snackbar.Add(saved.Listed ? Loc["WikiMembersListedSaved"] : Loc["WikiMembersUnlistedSaved"], Severity.Success);
+                    break;
+                case ApiFailure failure:
+                    Snackbar.Add(failure.Message, Severity.Error);
+                    break;
+            }
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private string LevelLabel(string level) => level switch
+    {
+        "lead" => Loc["WikiMemberLead"],
+        "contributor" => Loc["WikiMemberContributor"],
+        _ => Loc["WikiMemberReader"],
+    };
+}

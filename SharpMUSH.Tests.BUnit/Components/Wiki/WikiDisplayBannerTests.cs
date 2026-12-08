@@ -35,7 +35,7 @@ file sealed class PageAsideHandler : HttpMessageHandler
 		} ?? path switch
 		{
 			"/api/wiki/query" => $$"""{"pages":[{{WikiApiFake.Page("4", "the_tides", "The Tides", "theme", null, "Dace")}}],"next":null}""",
-			"/api/wiki/exists" => """{"character/tomas_reyes":true,"character/magister_oake":true,"main/tidewater_chapel":false}""",
+			"/api/wiki/exists" => """{"character/tomas_reyes":"exists","character/magister_oake":"exists","main/tidewater_chapel":"missing","main/lost_throne":"locked"}""",
 			"/http/characters" => """[{"name":"Tomas Reyes","objid":"#312:1","created":1,"category":"","image":"/api/wiki-assets/t/tomas.jpg"},{"name":"Magister Oake","objid":"#316:1","created":1,"category":""}]""",
 			_ => null,
 		};
@@ -79,7 +79,7 @@ public class WikiDisplayBannerTests : TrackingBunitContext
 		"<h2 id=\"notable-residents\">Notable residents</h2>" +
 		"<h2 id=\"numbered\">1. <em>Numbered</em></h2><p>n</p>" +
 		"<p><a href=\"/character/tomas_reyes\">Tomas Reyes</a> and <a href=\"/character/magister_oake\">Magister Oake</a> keep a pew at the " +
-		"<a href=\"/wiki/main/tidewater_chapel\">Tidewater Chapel</a>.</p>";
+		"<a href=\"/wiki/main/tidewater_chapel\">Tidewater Chapel</a>, below the <a href=\"/wiki/main/lost_throne\">Lost Throne</a>.</p>";
 
 	/// <summary>The same body without the image it opens with: nothing for a banner to take.</summary>
 	private static readonly string BodyHtmlWithoutLeadImage =
@@ -160,6 +160,17 @@ public class WikiDisplayBannerTests : TrackingBunitContext
 		await Assert.That(mentions.Count).IsEqualTo(2);
 		await Assert.That(mentions[0].GetAttribute("href")).IsEqualTo("/character/tomas_reyes");
 		await Assert.That(cut.Find(".wiki-article-body a[href='/wiki/main/tidewater_chapel']").ClassList).Contains("wiki-redlink");
+	}
+
+	[Test]
+	public async Task ALinkToAListedPageTheReaderCannotReadIsLocked_NotRed()
+	{
+		var cut = RenderWard();
+		cut.WaitForAssertion(() => cut.Find(".wiki-article-body a.wiki-lockedlink"), TimeSpan.FromSeconds(5));
+		var locked = cut.Find(".wiki-article-body a[href='/wiki/main/lost_throne']");
+		await Assert.That(locked.ClassList).Contains("wiki-lockedlink");
+		await Assert.That(locked.ClassList).DoesNotContain("wiki-redlink");
+		await Assert.That(locked.GetAttribute("title")).IsEqualTo("Members only");
 	}
 
 	[Test]

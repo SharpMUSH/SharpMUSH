@@ -32,8 +32,15 @@ public interface IWikiMembersService
 	Task<Result<WikiPageMembers>> SetMemberAsync(WikiReader reader, WikiPage page, string principal, WikiMemberLevel? level);
 
 	/// <summary>
+	/// Lists the private page (<paramref name="listed"/>), so anyone who may read the wiki sees its title, marked as locked,
+	/// in listings, title search and links while only its members read it; or takes it back out of sight. Needs a lead of
+	/// the page, or <c>wiki.admin</c>.
+	/// </summary>
+	Task<Result<WikiPageMembers>> SetListedAsync(WikiReader reader, WikiPage page, bool listed);
+
+	/// <summary>
 	/// Makes a private page public again: takes every member out at once, which <see cref="SetMemberAsync"/> never does
-	/// because it keeps a character lead. Needs a lead of the page, or <c>wiki.admin</c>. What the page requires to read
+	/// because it keeps a character lead, and unlists it. Needs a lead of the page, or <c>wiki.admin</c>. What the page requires to read
 	/// or edit it stays as it is.
 	/// </summary>
 	Task<Result<WikiPage>> MakePublicAsync(WikiReader reader, WikiPage page);

@@ -91,15 +91,17 @@ public sealed class WikiCollectionsController(IWikiService wiki, IWikiLocalizati
 		}
 		collection ??= "game";
 		var selected = Select(visibility, membership, collection);
-		var total = await Wiki.CountPagesAsync(null, selected);
+		// Listed private pages are titles in the index, so they count; nothing else is read from them here.
+		var titles = selected.WithListedTitles();
+		var total = await Wiki.CountPagesAsync(null, titles);
 		if (collection is not ("game" or "all") && total == 0) return NotFound();
 		var collections = new List<WikiCollectionSummaryDto>();
 		foreach (var key in membership.Packages.Keys.Order(StringComparer.Ordinal))
 		{
-			var count = await Wiki.CountPagesAsync(null, Select(visibility, membership, key));
+			var count = await Wiki.CountPagesAsync(null, Select(visibility, membership, key).WithListedTitles());
 			if (count > 0) collections.Add(new(key, CollectionLabel(membership, key), count));
 		}
-		var counts = await Wiki.CountPagesByCategoryAsync(selected);
+		var counts = await Wiki.CountPagesByCategoryAsync(titles);
 		var labels = await Localization.GetCategoryNamesAsync(lang, selected);
 		var categoryPages = await Wiki.GetByNamespaceAsync(WikiNamespace.Category, 0, int.MaxValue, selected);
 		var titled = categoryPages.ToDictionary(row => WikiHelpers.CategoryKey(row.Slug), row => row.Title, StringComparer.Ordinal);
@@ -178,7 +180,7 @@ public sealed class WikiCollectionsController(IWikiService wiki, IWikiLocalizati
 		if (_landingReaders is { } readers)
 			UseReader(await readers.ResolveAsync(User, HttpContext.RequestAborted));
 		var membership = await MembershipAsync();
-		var visibility = Select(await VisibilityAsync(), membership, collection);
+		var visibility = Select((await VisibilityAsync()).WithListedTitles(), membership, collection);
 		// Test collection visibility before search: zero search matches must be an empty page, not a missing collection.
 		if (collection is not ("game" or "all") && await Wiki.CountPagesAsync(null, visibility) == 0) return NotFound();
 		visibility = await SearchAsync(visibility, search, lang);
@@ -197,7 +199,7 @@ public sealed class WikiCollectionsController(IWikiService wiki, IWikiLocalizati
 		if (window.Next is { } next) Response.Headers["X-Next-Page"] = next;
 		if (window.Previous is { } previous) Response.Headers["X-Previous-Page"] = previous;
 		Response.Headers["X-Total-Count"] = total.ToString(System.Globalization.CultureInfo.InvariantCulture);
-		return Ok((await LocalizedListAsync(rows, lang)).Select(row =>
+		return Ok((await LocalizedListAsync(rows, lang, visibility)).Select(row =>
 		{
 			var owner = membership.Packages.FirstOrDefault(pair => pair.Value.Contains(row.Id)).Key;
 			return row with { CollectionId = owner ?? "game", CollectionName = owner is null ? null : CollectionLabel(membership, owner) };

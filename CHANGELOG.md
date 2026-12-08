@@ -12,6 +12,7 @@ Two version numbers matter:
 ### Added
 
 - The finger-picture package shows a character's picture in the top right of their `+finger` and `+oocfinger` card, fitted inside an area 14 characters wide and 6 lines tall and keeping its own shape, with the fields beside it: their portrait (`IMAGE`, described by ``IMAGE`ALT``), which the portal gallery's avatar sets. It is an `ifpicture()` section, so the web portal, terminals that draw pictures and MXP clients that draw `IMAGE` show it, and every other reader (Pueblo clients such as BeipMU, plain terminals, screen readers) gets the card without it. Finger 1.9.0 adds two filter points for packages like it: ``FILTER`FIELDS`<NAME>`` for the fields at the top of the card and ``FILTER`CARD`<NAME>`` for the whole card.
+- A private wiki page can be listed, so players see that it exists without reading it. Its title shows to everyone who can read the wiki, in category listings, page lists and title search, as `(locked)` in game and with a lock on the web, and a link to it is drawn locked instead of red; opening it says it is restricted to its members, and its text, facts and history stay members-only. A lead of the page or a `wiki.admin` holder lists it with `@wiki/listed <page>=on` or the Listed switch on the page's members card in the portal; `@wiki/public` unlists it. A package lists a page with `listed: true` in its `private:` block (package format 1.27).
 
 ### Changed
 
