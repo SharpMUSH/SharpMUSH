@@ -4,7 +4,13 @@
   "id": "pager-function",
   "lookup": "pager()",
   "aliases": [],
-  "sections": []
+  "sections": [
+    {
+      "id": "examples",
+      "heading": "Examples",
+      "lookup": "pager() examples"
+    }
+  ]
 }
 -->
 # pager()
@@ -17,7 +23,16 @@ Given *<output delimiter>*, even an empty one, it returns the three parts as a l
 
 A screen reader hears the count first, then each of the others on its own line. The web portal draws them as buttons either side of the count.
 
-### Examples
+- [pager() examples]: with commands, with a link, as a list, out of range
+
+::: seealso
+- [CRUMBS()]
+- [CMDLINK()]
+- [LAYOUT FUNCTIONS]
+:::
+
+## Examples
+
 ```sharp
 > think pager(3,7,< +bb/page 2,+bb/page 4 >)
 < +bb/page 2  Page 3 of 7  +bb/page 4 >
@@ -28,9 +43,3 @@ Prev|Page 3 of 7|Next
 > think pager(8,7)
 #-1 ARGUMENT OUT OF RANGE
 ```
-
-::: seealso
-- [CRUMBS()]
-- [CMDLINK()]
-- [LAYOUT FUNCTIONS]
-:::
