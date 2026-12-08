@@ -795,12 +795,14 @@ public partial class MarkupOutputRendererTests
 			[[new TextBlock(MarkupText.Plain("Raya")), new TextBlock(NoticeMarkup.BuildBadge(MarkupText.Plain("Online"), BoldRed))]]), 30, fluid: true);
 
 	[Test]
-	[Arguments(OutputFormat.Ansi)]
-	[Arguments(OutputFormat.Pueblo)]
-	[Arguments(OutputFormat.Mxp)]
-	public async Task ABadgeInALayout_KeepsItsBracketsAndDropsItsTags(OutputFormat format)
+	[Arguments(OutputFormat.Ansi, true)]
+	[Arguments(OutputFormat.Pueblo, true)]
+	[Arguments(OutputFormat.Mxp, true)]
+	[Arguments(OutputFormat.Ansi, false)]
+	[Arguments(OutputFormat.Pueblo, false)]
+	public async Task ABadgeInALayout_KeepsItsBracketsAndDropsItsTags(OutputFormat format, bool utf8)
 	{
-		var rendered = StripAnsi(Render(BadgeInATable(), new ProtocolCapabilities(SupportsAnsi: true, Format: format), AllColour));
+		var rendered = StripAnsi(Render(BadgeInATable(), new ProtocolCapabilities(SupportsAnsi: true, SupportsUtf8: utf8, Format: format), AllColour));
 
 		await Assert.That(rendered).Contains("[Online]");
 		await Assert.That(rendered).DoesNotContain("span").And.DoesNotContain("badge");
