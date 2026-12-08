@@ -75,7 +75,7 @@ public static class WikiSections
 
 	private static string Text(Markdig.Syntax.Inlines.ContainerInline inline)
 	{
-		var writer = new StringWriter();
+		using var writer = new StringWriter();
 		var renderer = new HtmlRenderer(writer) { EnableHtmlForInline = false, EnableHtmlEscape = false };
 		Pipeline.Value.Setup(renderer);
 		renderer.WriteChildren(inline);
