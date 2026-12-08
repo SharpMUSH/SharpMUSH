@@ -54,6 +54,19 @@ public class LayoutDecomposeTests
 	[Arguments("details(More,)", "[details(More,)]")]
 	[Arguments("box(Name%r[ifpicture(figure(,A cat,=^.^=),No picture)]%rAge,,20)", "[box(Name%r[ifpicture([figure(,A cat,=\\^.\\^=)],No picture)]%rAge,,20)]")]
 	[Arguments("datatable({{\"stripe\":true}},A,1,2)", "[datatable({{\"stripe\":true}},A,1,2)]")]
+	[Arguments("card(Body,Title,Footer,{{\"width\":30,\"background\":\"info\"}})", "[card(Body,Title,Footer,{{\"width\":30,\"background\":\"info\"}})]")]
+	[Arguments("card(Body)", "[card(Body)]")]
+	[Arguments("stat(42,Players,up 3,success)", "[stat(42,Players,up 3,success)]")]
+	[Arguments("stat(42,Players)", "[stat(42,Players)]")]
+	[Arguments("steps(2,Name|Concept|Sheet,|)", "[steps(2,Name Concept Sheet)]")]
+	[Arguments("steps(2,Sea legs|Port,|)", "[steps(2,Sea legs|Port,|)]")]
+	[Arguments("steps(1,Name Concept,,{{\"vertical\":true}})", "[steps(1,Name Concept,,{{\"vertical\":true}})]")]
+	[Arguments("timeline({{\"dates\":\"above\"}},Monday,Arrived,Tuesday,Left)", "[timeline({{\"dates\":\"above\"}},Monday,Arrived,Tuesday,Left)]")]
+	[Arguments("ltimeline(,Mon|Arrived,|)", "[timeline(,Mon,Arrived)]")]
+	[Arguments("crumbs(Wiki,Places,Docks)", "[crumbs(Wiki,Places,Docks)]")]
+	[Arguments("pager(3,7,Back,More)", "[pager(3,7,Back,More)]")]
+	[Arguments("tabs({{\"selected\":2}},Bio,Born at sea.,Stats,Str 3,Type +sheet)", "[tabs({{\"selected\":2}},Bio,Born at sea.,Stats,Str 3,Type +sheet)]")]
+	[Arguments("tabs(,Bio,Born at sea.)", "[tabs(,Bio,Born at sea.)]")]
 	public async Task ALayoutDecomposesToTheCallThatBuildsIt(string call, string expected)
 	{
 		var softcode = (await Eval($"decompose({call})")).ToPlainText();

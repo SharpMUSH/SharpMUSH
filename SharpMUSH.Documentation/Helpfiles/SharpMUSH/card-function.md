@@ -1,0 +1,67 @@
+<!-- help-article
+{
+  "corpus": "help",
+  "id": "card-function",
+  "lookup": "card()",
+  "aliases": [],
+  "sections": [
+    {
+      "id": "options",
+      "heading": "Options",
+      "lookup": "card() options"
+    },
+    {
+      "id": "examples",
+      "heading": "Examples",
+      "lookup": "card() examples"
+    }
+  ]
+}
+-->
+# card()
+
+`card(<body>[, <title>[, <footer>[, <options>]]])`
+
+*<body>* in a panel, with *<title>* in its top edge and *<footer>* under a divider: a character, a scene, a shop item or a board post. The web portal draws a rounded panel, and a picture that starts the body (a [FIGURE()]) across its full width. A telnet client gets a box, and a screen reader hears the title, the body and the footer, one after another.
+
+*<body>* and *<footer>* may hold line breaks and other layouts. A row of cards is a [FLEX()] of them.
+
+Keep commands and code a reader should copy outside a card: its sides are part of each line a terminal is sent.
+
+- [card() options]: width, border, theme and background
+- [card() examples]: a card with a footer, two cards side by side
+
+::: seealso
+- [BOX()]
+- [STAT()]
+- [LAYOUT FUNCTIONS]
+:::
+
+## Options
+
+Options (the last argument, which may be empty):
+- `"width":<n>` - the width to draw it at; the reader's by default.
+- `"border":"<style>"` and the border pieces - see [LAYOUT BORDERS].
+- `"theme":"<theme>"` - colours for its border and title; see [LAYOUT THEMES].
+- `"background":"<tone>"` - any name [TONE()] takes, such as `success` or `purple`, as a soft tint behind the whole card in each reader's own theme. The portal tints the panel; a telnet client that shows colour gets the tint behind every line of the card; a client without colour, a client without UTF-8 and a screen reader get no tint. An unknown name returns `#-1 UNKNOWN TONE`.
+
+### Example
+```sharp
+> think card(Hi,,,{{"background":"sparkly"}})
+#-1 UNKNOWN TONE
+```
+
+## Examples
+
+```sharp
+> think card(A blade of House Venn.,Raya,Seen today,{{"width":40}})
++===============< Raya >===============+
+| A blade of House Venn.               |
++======================================+
+| Seen today                           |
++======================================+
+> think flex({{"width":40}},card(12 online,Players),card(3 running,Scenes))
++===< Players >===+  +====< Scenes >===+
+| 12 online       |  | 3 running       |
++=================+  +=================+
+```

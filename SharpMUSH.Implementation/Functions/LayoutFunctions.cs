@@ -111,7 +111,7 @@ public partial class Functions
 		["datacolumns"] = DataTableSchema.Keys,
 		["gradient"] = GradientSchema.Keys,
 		["details"] = DetailsSchema.Keys,
-	};
+	}.Concat(FormOptionKeys).ToDictionary();
 
 	/// <summary>The widest layout a function will draw.</summary>
 	private const int MaxLayoutWidth = 1000;

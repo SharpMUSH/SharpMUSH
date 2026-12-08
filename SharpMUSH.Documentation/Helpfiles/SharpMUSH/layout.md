@@ -16,6 +16,11 @@
       "lookup": "layout marks"
     },
     {
+      "id": "forms",
+      "heading": "Page forms",
+      "lookup": "layout forms"
+    },
+    {
       "id": "nesting",
       "heading": "Text and nesting",
       "lookup": "layout nesting"
@@ -66,6 +71,7 @@ The l-prefixed forms take their items as one list instead of an argument each, f
 
 - [layout function list]: every layout function and what it draws
 - [layout marks]: colour, badges, notes and show/hide
+- [layout forms]: cards, stats, steps, timelines, breadcrumbs, pagers and tabs
 - [layout nesting]: layouts as text, and layouts inside layouts
 - [layout width]: the width a layout is drawn at
 - [layout readers]: ASCII clients and screen readers
@@ -104,6 +110,20 @@ The l-prefixed forms take their items as one list instead of an argument each, f
 | [DETAILS()] | a summary the portal opens to show more |
 | [THEMES()], [THEME()] and [SWATCH()] | colour themes for layouts; see [LAYOUT THEMES] |
 
+## Page forms
+
+The elements web pages are built from. The portal draws each as its web element; every other client gets the box, line or text the other layouts draw, and a screen reader words alone.
+
+| Function | Draws |
+|---|---|
+| [CARD()] | a panel with a title, a footer and an optional tinted background |
+| [STAT()] | one figure with what it counts |
+| [STEPS()] | stages done, under way and to come |
+| [TIMELINE()] and [LTIMELINE()] | dated entries along a line |
+| [CRUMBS()] and [LCRUMBS()] | the path to the page a reader is on |
+| [PAGER()] | which page of a listing, between links to the pages either side |
+| [TABS()] and [LTABS()] | panes the portal shows one at a time |
+
 ## Text and nesting
 
 The result is text, so `strlen()`, `mid()`, `edit()` and listen patterns all work on the box art. A layout cut or edited by another function is shown as the text it now is, in the portal too.
@@ -128,6 +148,8 @@ Layouts nest. A `flex()`, `fields()` or `tree()` on a line of its own inside a `
 - [NOTICE()]
 - [CALLOUT()]
 - [DETAILS()]
+- [CARD()]
+- [TABS()]
 - [LAYOUT BORDERS]
 - [LAYOUT THEMES]
 - [ALIGN()]

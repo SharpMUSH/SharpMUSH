@@ -90,6 +90,17 @@ public static partial class SoftcodeDecomposer
 		Shaded shaded => ShadeCall(shaded, width, theme),
 		Disclosure disclosure => DetailsCall(disclosure),
 		Pictured pictured => Call("ifpicture", Child(pictured.Content), pictured.Otherwise is { } otherwise ? Child(otherwise) : string.Empty),
+		Card card => CardCall(card, width, theme),
+		Stat stat => Call("stat", 2,
+			Peeled(stat.Value, layer => layer.Equals(AnsiMarkup.Create(bold: true))),
+			Peeled(stat.Label, layer => ToneMarkup.NameOf(layer) == "muted"),
+			stat.Note is { } note ? Peeled(note, layer => ToneMarkup.NameOf(layer) is not null) : string.Empty,
+			ToneMarkup.NameOf(stat.Note is { } toned ? Lone(toned) : null) ?? string.Empty),
+		Steps steps => StepsCall(steps, width, theme),
+		Timeline timeline => TimelineCall(timeline, width, theme),
+		Crumbs crumbs => Call("crumbs", [.. crumbs.Items.Select(Decompose)]),
+		Pager pager => PagerCall(pager),
+		Tabs tabs => TabsCall(tabs, width, theme),
 		// Colour or alignment laid over a whole block: no call keeps it when the block is laid out again.
 		_ => null,
 	};
@@ -121,6 +132,70 @@ public static partial class SoftcodeDecomposer
 		return Call("details", 2, Text(disclosure.Summary), Child(disclosure.Content),
 			disclosure.Otherwise is { } otherwise ? Child(otherwise) : string.Empty, options.Write());
 	}
+
+	private static string CardCall(Card card, int? width, LayoutTheme? theme)
+	{
+		var options = new Options();
+		if (width is { } cells) options.Number("width", cells);
+		var border = card.Border ?? ThemeBorder(theme);
+		if (border is not null) options.Border(border);
+		options.Theme(theme);
+		if (ToneMarkup.NameOf(card.Background) is { } background) options.Text("background", background);
+		return Call("card", Child(card.Body), Text(card.Title), card.Footer is { } footer ? Child(footer) : string.Empty, options.Write());
+	}
+
+	private static string StepsCall(Steps steps, int? width, LayoutTheme? theme)
+	{
+		var options = new Options();
+		if (width is { } cells) options.Number("width", cells);
+		if (steps.Vertical) options.Flag("vertical");
+		options.Theme(theme);
+		var delimiter = Delimiter(steps.Items.Select(item => item.ToPlainText()), true);
+		return Call("steps", Number(steps.Current), string.Join(ListDelimiter(delimiter), steps.Items.Select(Decompose)),
+			delimiter == " " ? string.Empty : Escape(delimiter), options.Write());
+	}
+
+	private static string TimelineCall(Timeline timeline, int? width, LayoutTheme? theme)
+	{
+		var options = new Options();
+		if (width is { } cells) options.Number("width", cells);
+		if (timeline.Layout != TimelineLayout.Rows) options.Text("layout", timeline.Layout.ToString().ToLowerInvariant());
+		if (timeline.Dates != TimelineDates.Beside) options.Text("dates", timeline.Dates.ToString().ToLowerInvariant());
+		options.Theme(theme);
+		return Call("timeline", [options.Write(), .. timeline.Entries.SelectMany(entry => (string[])[Decompose(entry.When), Child(entry.Entry)])], keepEmpty: true);
+	}
+
+	/// <summary><c>pager()</c>, its page and page count read back from the count it shows.</summary>
+	private static string? PagerCall(Pager pager)
+	{
+		var words = pager.Count.ToPlainText().Split(' ');
+		return words is ["Page", var page, "of", var pages]
+			? Call("pager", page, pages, Text(pager.Previous), Text(pager.Next))
+			: null;
+	}
+
+	private static string TabsCall(Tabs tabs, int? width, LayoutTheme? theme)
+	{
+		var options = Container(width, theme);
+		if (tabs.Selected != 0) options.Number("selected", tabs.Selected + 1);
+		options.Theme(theme);
+		var otherwise = tabs.Otherwise is { } other ? [Child(other)] : Array.Empty<string>();
+		// Without an otherwise, a last pane with no content would read as one.
+		var panes = tabs.Panes.SelectMany(pane => (string[])[Decompose(pane.Label), Child(pane.Content)]).ToList();
+		if (otherwise.Length == 0 && panes.Count > 0 && panes[^1].Length == 0) panes[^1] = "%b";
+		return Call("tabs", [options.Write(), .. panes, .. otherwise], keepEmpty: true);
+	}
+
+	/// <summary>The one layer laid over all of <paramref name="text"/>, or null when it has none or several.</summary>
+	private static IMarkup? Lone(MarkupText text) =>
+		text.Runs is [var run] && run.Start == 0 && run.End == text.Length && run.Markups.Count == 1 ? run.Markups[0] : null;
+
+	/// <summary>
+	/// <paramref name="text"/> without the one layer its function lays over it (bold on a figure, a tone on a label),
+	/// since the call lays it again.
+	/// </summary>
+	private static string Peeled(MarkupText text, Func<IMarkup, bool> laid) =>
+		Lone(text) is { } layer && laid(layer) ? Escape(text.ToPlainText()) : Decompose(text);
 
 	private static string RuleCall(Rule rule, int? width, LayoutTheme? theme)
 	{

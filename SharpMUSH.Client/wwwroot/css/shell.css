@@ -1165,7 +1165,7 @@
 .ms-underline.ms-strike { text-decoration: underline line-through; }
 /* Reverse video for a run that has neither colour set: the package's .ms-invert falls back
    through --ms-fg/--ms-bg, so pointing those at the terminal pane's own colours themes the swap. */
-:root { --ms-fg: var(--text); --ms-bg: var(--surface); }
+:root { --ms-fg: var(--text); --ms-bg: var(--surface); --ms-card-text: var(--text); }
 
 /* align() and the other laid-out text arrive as <pre class="ms-preformatted">. In game output that text
    is part of a line, not a block: a block <pre> takes the browser's own margins and monospace size, so
