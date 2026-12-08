@@ -25,6 +25,11 @@ else if (_loadFailed)
         <MudButton Variant="Variant.Outlined" Size="Size.Small" Style="text-transform:none;" OnClick="RetryNowAsync">@Loc["NavTryAgain"]</MudButton>
     </MudAlert>
 }
+else if (_restricted)
+{
+    @* The page exists and this reader is not one of its members: say so, without its title or an offer to create it. *@
+    <EmptyState Class="mt-2 wiki-restricted" Icon="@Icons.Material.Outlined.Lock">@Loc["WikiPageRestricted"]</EmptyState>
+}
 else if (Mode == WikiMode.View)
 {
     <WikiDisplay @key="_readerVersion" Slug="@Slug" Namespace="@Namespace" Locale="@Locale" ExpectedPageId="@ExpectedPageId" Article="@_article"
@@ -317,6 +322,9 @@ else
 
     /// <summary>Set while the last read failed for want of an answer; cleared by one that succeeds.</summary>
     private bool _loadFailed;
+
+    /// <summary>True when the page exists and the reader may not read it.</summary>
+    private bool _restricted;
     private CancellationTokenSource? _retry;
 
     /// <summary>How long to wait between reads after one failed; the last delay repeats.</summary>
@@ -389,12 +397,17 @@ else
     {
         if (!IsCurrentReader(reader)) return true;
         var load = Interlocked.Increment(ref _loadVersion);
-        var result = await Wiki.GetWikiArticle(Slug, Namespace, Locale, ExpectedPageId);
+        var result = await Wiki.ReadWikiArticle(Slug, Namespace, Locale, ExpectedPageId);
         if (!IsCurrentLoad(reader, load)) return true;
+        _restricted = false;
         switch (result)
         {
             case WikiArticle article:
                 _article = article;
+                break;
+            case WikiRestricted:
+                _article = null;
+                _restricted = true;
                 break;
             case NotFound:
                 _article = null;

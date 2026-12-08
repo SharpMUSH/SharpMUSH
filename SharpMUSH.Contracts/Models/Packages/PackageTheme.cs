@@ -25,8 +25,8 @@ public sealed record PackageThemeSpec(
 	public bool Loaded => (StylesheetFile is null || Stylesheet is not null) && Images.All(image => image.Content is not null);
 }
 
-/// <summary>A picture a packaged theme carries.</summary>
-/// <param name="File">Its path in the package, which the stylesheet names in <c>url()</c>.</param>
+/// <summary>A picture a package carries: one a theme's stylesheet shows, or one its wiki pages show (<c>images:</c>).</summary>
+/// <param name="File">Its path in the package, which a stylesheet's <c>url()</c> or a page's Markdown names.</param>
 public sealed record PackageThemeImage(string File)
 {
 	/// <summary>The picture's bytes, read before the package is planned; null until then.</summary>
@@ -93,3 +93,26 @@ public sealed record PackageThemeChange(
 	int Images = 0,
 	int StylesheetLength = 0,
 	string? Detail = null);
+
+/// <summary>What happens to one picture a package lists under <c>images:</c> (format 1.26) in a plan.</summary>
+public enum PackageImageAction
+{
+	/// <summary>The game does not hold the picture yet; the apply stores it.</summary>
+	Add,
+
+	/// <summary>The installed version shows a picture of this name with other bytes; the apply stores the new one.</summary>
+	Update,
+
+	/// <summary>The installed version stored this same picture; the pages keep showing it.</summary>
+	Unchanged,
+
+	/// <summary>The new version no longer shows the picture; it is deleted unless a page still shows it.</summary>
+	Remove
+}
+
+/// <summary>One picture's line in a plan.</summary>
+/// <param name="File">Its path in the package; for a removal, the stored picture's file name.</param>
+/// <param name="Action">What the apply does with it.</param>
+/// <param name="Bytes">Its size.</param>
+/// <param name="Address">Where the game serves it now, for a picture it already holds; null for a new one.</param>
+public sealed record PackageImageChange(string File, PackageImageAction Action, long Bytes, string? Address = null);

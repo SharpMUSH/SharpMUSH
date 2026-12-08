@@ -62,11 +62,15 @@ foreach (var manifestPath in manifestPaths)
 						continue;
 					case PackageWikiLoad loaded:
 						Report(relative, loaded.Warnings);
+						Report(relative, PackageWikiImages.Unlisted(loaded.Manifest).Select(unlisted => PackageManifestIssue.Warning("images",
+							$"Wiki page {unlisted.Page} shows {unlisted.Path}, which the package does not list under 'images'.")));
+
 						break;
 				}
 			}
 
-			// A theme package's stylesheets and pictures must be in its directory and pass the checks an install makes.
+			// A theme package's stylesheets and pictures, and the pictures a package's pages show, must be in its directory
+			// and pass the checks an install makes.
 			var themes = parsed.Manifest.PortalThemes.Count;
 			if (PackageThemeFiles.NeedsFiles(parsed.Manifest)
 				&& await PackageThemeFiles.LoadAsync(parsed.Manifest, new DirectoryPackageFileSource(Path.GetDirectoryName(manifestPath)!))

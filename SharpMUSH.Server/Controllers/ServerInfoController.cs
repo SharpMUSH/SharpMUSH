@@ -31,10 +31,13 @@ public class ServerInfoController(IOptionsWrapper<SharpMUSHOptions> options, IGa
 	/// <param name="SideArt">The <c>portal_side_art</c> option; empty for Sharpie.</param>
 	/// <param name="Sharpie">The <c>portal_sharpie</c> option.</param>
 	/// <param name="LogoFull">The <c>portal_logo_full</c> option, else <c>portal_logo</c>; empty for the SharpMUSH logo.</param>
+	/// <param name="WikiTitle">The <c>wiki_home_title</c> option; empty for the portal's own.</param>
+	/// <param name="WikiTagline">The <c>wiki_home_tagline</c> option; empty for the portal's own.</param>
+	/// <param name="WikiImage">The <c>wiki_home_image</c> option; empty for <c>portal_banner</c>.</param>
 	public record ServerInfoResponse(bool GuestsEnabled, string MudName, IReadOnlyList<string> Features, string BuildId,
 		string ImageHosts, string ImageHostList, string Logo, OnboardingPresentation? Onboarding = null,
 		string Banner = "", string Tagline = "", string Description = "", string SideArt = "", bool Sharpie = true,
-		string LogoFull = "");
+		string LogoFull = "", string WikiTitle = "", string WikiTagline = "", string WikiImage = "");
 
 	// Not rate-limited: every portal page load asks for this before it renders, and it reads options values,
 	// the installed-package registry and the (cached) guest roster. A limiter here only ever delayed the portal's boot.
@@ -49,7 +52,9 @@ public class ServerInfoController(IOptionsWrapper<SharpMUSHOptions> options, IGa
 			cosmetic.PortalLogo?.Trim() ?? string.Empty, await onboarding.PublicAsync(ct),
 			PortalIdentity.Banner(cosmetic) ?? string.Empty, PortalIdentity.Tagline(cosmetic), PortalIdentity.Description(cosmetic),
 			PortalIdentity.SideArt(cosmetic) ?? string.Empty, cosmetic.PortalSharpie,
-			PortalPicture.FullLogo(cosmetic) ?? string.Empty));
+			PortalPicture.FullLogo(cosmetic) ?? string.Empty,
+			WikiHome.Title(current.Wiki) ?? string.Empty, WikiHome.Tagline(current.Wiki) ?? string.Empty,
+			WikiHome.Image(current.Wiki) ?? string.Empty));
 	}
 
 	/// <summary>
