@@ -33,6 +33,7 @@ Two version numbers matter:
 ### Changed
 
 - The help file holding the HTML and media function topics (`html()`, `cmdlink()`, `sound()`, `image()`, `pane()` and the rest) is `sharpmedia.md`, named for what it covers rather than for Pueblo. Every topic in it keeps its name, so `help image()` finds the same text.
+- Help "See also" lists link back: when one topic names a closely related one, such as `image()` and `figure()`, `if()` and `@if`, or `zone()` and `lzone()`, the other topic now names it too. Broad topics that many pages point to do not list every page that points to them.
 
 ### Fixed
 

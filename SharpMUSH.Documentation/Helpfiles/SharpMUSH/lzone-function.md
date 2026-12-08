@@ -32,4 +32,7 @@ lzone() comes from RhostMUSH.
 - [ZCHILDREN()]
 - [ZONE()]
 - [zones]
+- [ZLCON()]
+- [ZONECMD()]
+- [ZSEARCH()]
 :::

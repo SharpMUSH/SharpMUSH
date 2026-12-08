@@ -42,6 +42,10 @@ Page content is Markdown; see [rendermarkdown supported markdown features], or t
 
 ::: seealso
 - [WIKI()]
+- [@config wiki]
+- [wiki administration]
+- [wiki categories]
+- [wiki editing]
 :::
 
 ## Viewing and discovery

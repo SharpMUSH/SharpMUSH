@@ -288,6 +288,7 @@ folderstats() returns the number of read, unread, and cleared messages in a spec
 
 ::: seealso
 - [mailstats()]
+- [MAILFSTATS()]
 :::
 
 # mail()
@@ -311,6 +312,7 @@ When given numeric arguments, mail() returns the text of the corresponding messa
 ::: seealso
 - [maillist()]
 - [mailfrom()]
+- [TinyMUX Mail Functions]
 :::
 
 # maillist()
@@ -333,6 +335,8 @@ maillist() returns a list of all *<player>*'s @mail messages which match the giv
 ::: seealso
 - [MAIL]
 - [mailfrom()]
+- [mail()]
+- [MAILSUBJECT()]
 :::
 
 # mailfrom()

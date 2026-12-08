@@ -37,6 +37,8 @@ A message from a system, such as `+job` or `+scene`: *<source>* as a badge, then
 - [BADGE()]
 - [LAYOUT THEMES]
 - [LAYOUT FUNCTIONS]
+- [CALLOUT()]
+- [Screen Reader Support]
 :::
 
 ## Screen readers and colour

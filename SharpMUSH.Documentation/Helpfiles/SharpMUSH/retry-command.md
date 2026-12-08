@@ -35,6 +35,8 @@ Each `@retry` invocation has an independent hard cap of 1,000 retry iterations. 
 - [boolean values]
 - [@break]
 - [@include]
+- [@rollback]
+- [LOOPING]
 :::
 
 ## Retry examples

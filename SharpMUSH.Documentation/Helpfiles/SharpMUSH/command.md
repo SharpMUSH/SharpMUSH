@@ -103,6 +103,9 @@ Commands added with `@command/add`, like other standard commands, are always cas
 - [@hook]
 - [restrict]
 - [evaluation order]
+- [@addcommand]
+- [LISTCOMMANDS()]
+- [UNIMPLEMENTED_COMMAND]
 :::
 
 ## Token commands

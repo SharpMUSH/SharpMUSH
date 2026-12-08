@@ -358,4 +358,6 @@ Output:
 - [rendermarkdowncustom()]
 - `[MARKUP]`
 - [ANSI]
+- [Markdown]
+- [wiki]
 :::

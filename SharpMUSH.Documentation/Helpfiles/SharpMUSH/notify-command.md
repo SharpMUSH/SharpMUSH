@@ -61,4 +61,6 @@ Hello, Walker!
 - [@drain]
 - [@wait]
 - [@halt]
+- [@dolist]
+- [@ps]
 :::

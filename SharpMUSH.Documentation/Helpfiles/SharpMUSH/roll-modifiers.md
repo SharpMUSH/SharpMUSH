@@ -121,4 +121,5 @@ Output: the two 1s counted as 2.
 - [roll()]
 - [ROLL DICE]
 - [ROLL POOLS]
+- [ROLL OPTIONS]
 :::

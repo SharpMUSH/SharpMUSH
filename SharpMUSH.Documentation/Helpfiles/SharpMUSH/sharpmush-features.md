@@ -193,4 +193,5 @@ New switches on commands PennMUSH has:
 - [pennmush compatibility]
 - [Getting Started]
 - [topics]
+- [newbie]
 :::

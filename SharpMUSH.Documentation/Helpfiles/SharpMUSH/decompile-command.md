@@ -87,4 +87,5 @@ Set your Options -> Grab Password
 - [WILDCARDS]
 - [mushcode]
 - [accounts examine]
+- [@package]
 :::

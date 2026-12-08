@@ -46,6 +46,7 @@ land(), lor(), lxor(), lnor() and lxnor() come from RhostMUSH and take the same 
 - [NOR()]
 - [LMATH()]
 - [ladd()]
+- [LBAND()]
 :::
 
 ## Examples

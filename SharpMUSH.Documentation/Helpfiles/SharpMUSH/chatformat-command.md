@@ -44,6 +44,9 @@ Output: when Walker says Hello. on Public, you see `<Public> Walker: Hello.`
 - [@message]
 - [speak()]
 - [@CHANNEL ADMIN]
+- [@SPEECHMOD]
+- [Channels]
+- [mogrifier]
 :::
 
 ## Registers

@@ -59,4 +59,5 @@ Mike Walker Qon
 - [lock keys]
 - [FILTER()]
 - [TESTLOCK()]
+- [FILTERBOOL()]
 :::
