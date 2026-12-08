@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "backup-command",
   "lookup": "@backup",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {"id": "copy", "heading": "How a copy is taken", "lookup": "@backup copy"},

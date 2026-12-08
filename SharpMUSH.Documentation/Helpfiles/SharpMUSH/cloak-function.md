@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "cloak-function",
   "lookup": "cloak()",
+  "since": "0.9.0",
   "aliases": [
     "cloak"
   ],

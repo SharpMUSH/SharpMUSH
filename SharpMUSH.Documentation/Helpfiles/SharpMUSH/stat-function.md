@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "stat-function",
   "lookup": "stat()",
+  "since": "1.1.6",
   "aliases": [],
   "sections": [
     {

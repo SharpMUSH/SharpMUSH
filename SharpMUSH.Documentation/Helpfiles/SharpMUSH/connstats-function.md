@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "connstats-function",
   "lookup": "conntotal()",
+  "since": "1.0.0",
   "aliases": [
     "CONNMAX()",
     "CONNLAST()",

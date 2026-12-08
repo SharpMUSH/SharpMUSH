@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "locking",
   "lookup": "Locking",
+  "since": "0.9.0",
   "aliases": ["Locks", "@lock"],
   "sections": [
     {"id": "success-failure", "heading": "Passing and failing a lock", "lookup": "locking success and failure"},

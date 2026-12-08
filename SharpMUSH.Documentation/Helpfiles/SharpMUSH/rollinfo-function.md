@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "rollinfo-function",
   "lookup": "rollinfo()",
+  "since": "0.9.0",
   "aliases": [
     "rollinfo"
   ],

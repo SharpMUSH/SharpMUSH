@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "set-command",
   "lookup": "@set",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {"id": "flags", "heading": "Setting flags", "lookup": "@set flags"},

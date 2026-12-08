@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "listcommands-function",
   "lookup": "listcommands()",
+  "since": "0.9.0",
   "aliases": [
     "listcommands"
   ],

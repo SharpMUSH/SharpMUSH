@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "escapex-function",
   "lookup": "escapex()",
+  "since": "0.9.0",
   "aliases": [
     "escapex"
   ],

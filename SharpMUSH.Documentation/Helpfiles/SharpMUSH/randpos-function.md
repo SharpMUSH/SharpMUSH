@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "randpos-function",
   "lookup": "randpos()",
+  "since": "1.0.0",
   "aliases": [
     "randpos"
   ],

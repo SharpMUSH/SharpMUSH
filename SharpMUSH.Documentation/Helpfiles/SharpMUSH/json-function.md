@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "json-function",
   "lookup": "json()",
+  "since": "0.9.0",
   "aliases": [
     "json"
   ],

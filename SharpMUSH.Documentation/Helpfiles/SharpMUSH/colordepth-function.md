@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "colordepth-function",
   "lookup": "colordepth()",
+  "since": "1.0.0",
   "aliases": [
     "colordepth"
   ],

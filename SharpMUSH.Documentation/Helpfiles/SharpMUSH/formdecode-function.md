@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "formdecode-function",
   "lookup": "formdecode()",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {"id": "examples", "heading": "Examples", "lookup": "formdecode() examples"}

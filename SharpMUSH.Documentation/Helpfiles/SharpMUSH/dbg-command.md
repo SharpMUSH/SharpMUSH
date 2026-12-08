@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "dbg-command",
   "lookup": "dbg",
+  "since": "1.1.2",
   "aliases": [],
   "sections": [
     {

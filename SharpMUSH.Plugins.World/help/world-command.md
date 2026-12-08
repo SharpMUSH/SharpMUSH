@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "world-command",
   "lookup": "@world",
+  "since": "0.9.0",
   "aliases": [],
   "listedIn": ["commands with @"],
   "sections": [

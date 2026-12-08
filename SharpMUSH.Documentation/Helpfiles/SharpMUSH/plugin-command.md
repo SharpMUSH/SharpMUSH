@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "plugin-command",
   "lookup": "@plugin",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {"id": "disable-enable", "heading": "Turning a plugin off and on", "lookup": "@plugin disable and enable", "aliases": ["@plugin/disable", "@plugin/enable"]}

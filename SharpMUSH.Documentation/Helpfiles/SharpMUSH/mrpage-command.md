@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "mrpage-command",
   "lookup": "mrpage",
+  "since": "0.9.0",
   "aliases": [],
   "sections": []
 }

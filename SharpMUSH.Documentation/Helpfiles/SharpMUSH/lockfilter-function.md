@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "lockfilter-function",
   "lookup": "lockfilter()",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {"id": "examples", "heading": "Examples", "lookup": "lockfilter examples"}

@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "push-command",
   "lookup": "@push",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {"id": "delivery", "heading": "When a notification is sent", "lookup": "@push delivery", "aliases": ["@push/always", "@push/urgent"]},

@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "element-function",
   "lookup": "element()",
+  "since": "0.9.0",
   "aliases": [
     "MATCH()",
     "MATCHALL()",

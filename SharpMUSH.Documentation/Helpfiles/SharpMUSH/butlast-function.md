@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "butlast-function",
   "lookup": "butlast()",
+  "since": "0.9.0",
   "aliases": [
     "LREST()",
     "butlast",

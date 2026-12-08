@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "sql-command",
   "lookup": "@sql",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {"id": "prepare", "heading": "Prepared statements", "lookup": "@sql prepare", "aliases": ["@sql/prepare"]},

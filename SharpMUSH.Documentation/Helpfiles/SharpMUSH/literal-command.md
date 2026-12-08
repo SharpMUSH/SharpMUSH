@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "literal-command",
   "lookup": "]",
+  "since": "0.9.0",
   "aliases": ["literal command"],
   "sections": [
     {

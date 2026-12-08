@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "while-function",
   "lookup": "while()",
+  "since": "0.9.0",
   "aliases": [
     "while"
   ],

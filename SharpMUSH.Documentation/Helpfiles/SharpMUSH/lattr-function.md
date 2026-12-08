@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "lattr-function",
   "lookup": "lattr()",
+  "since": "0.9.0",
   "aliases": ["lattrp()", "reglattr()", "reglattrp()"],
   "sections": [
     {"id": "rhost", "heading": "RhostMUSH arguments", "lookup": "lattr rhost"}

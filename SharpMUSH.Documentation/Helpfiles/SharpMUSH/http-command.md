@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "http-command",
   "lookup": "@http",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

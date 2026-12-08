@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "json-graph-reach-function",
   "lookup": "json_graph_reach()",
+  "since": "1.1.2",
   "aliases": [
     "json_graph_reach"
   ],

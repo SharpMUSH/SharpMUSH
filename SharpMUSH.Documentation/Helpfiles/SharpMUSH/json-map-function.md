@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "json-map-function",
   "lookup": "json_map()",
+  "since": "0.9.0",
   "aliases": [
     "json_map"
   ],

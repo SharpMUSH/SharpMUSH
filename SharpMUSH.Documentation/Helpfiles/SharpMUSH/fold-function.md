@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "fold-function",
   "lookup": "fold()",
+  "since": "0.9.0",
   "aliases": [
     "fold"
   ],

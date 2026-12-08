@@ -9,12 +9,14 @@
       "id": "mailquick",
       "heading": "mailquick()",
       "lookup": "mailquick()",
+      "since": "1.0.0",
       "aliases": []
     },
     {
       "id": "mailquota",
       "heading": "mailquota()",
       "lookup": "mailquota()",
+      "since": "1.0.0",
       "aliases": [
         "msizetot()"
       ]
@@ -23,12 +25,14 @@
       "id": "mailread",
       "heading": "mailread()",
       "lookup": "mailread()",
+      "since": "1.0.0",
       "aliases": []
     },
     {
       "id": "foldercurrent",
       "heading": "foldercurrent()",
       "lookup": "foldercurrent()",
+      "since": "1.0.0",
       "aliases": [
         "folderlist()"
       ]

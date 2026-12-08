@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "wsjson-function",
   "lookup": "wsjson()",
+  "since": "1.0.3",
   "aliases": [],
   "sections": [
     {"id": "delivery", "heading": "What each reader gets", "lookup": "wsjson() delivery"},

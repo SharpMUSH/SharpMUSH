@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "sitelock-command",
   "lookup": "@sitelock",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

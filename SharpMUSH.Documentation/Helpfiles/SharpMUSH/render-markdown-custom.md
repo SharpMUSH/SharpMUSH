@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "render-markdown-custom",
   "lookup": "rendermarkdowncustom()",
+  "since": "0.9.0",
   "aliases": [
     "rendermarkdowncustom"
   ],

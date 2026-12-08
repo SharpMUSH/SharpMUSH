@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "ascii-command",
   "lookup": "@ascii",
+  "since": "0.9.0",
   "aliases": ["ascii translations", "ascii_translations"],
   "sections": [
     {"id": "setting", "heading": "Setting and removing stand-ins", "lookup": "@ascii setting", "aliases": ["@ascii/remove"]},

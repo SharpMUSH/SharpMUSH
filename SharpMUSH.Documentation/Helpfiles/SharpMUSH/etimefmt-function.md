@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "etimefmt-function",
   "lookup": "etimefmt()",
+  "since": "0.9.0",
   "aliases": [
     "etimefmt"
   ],

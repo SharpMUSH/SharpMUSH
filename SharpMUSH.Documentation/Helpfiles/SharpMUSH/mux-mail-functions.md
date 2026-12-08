@@ -9,6 +9,7 @@
       "id": "mailcount",
       "heading": "mailcount()",
       "lookup": "mailcount()",
+      "since": "1.0.0",
       "aliases": [
         "mailsize()"
       ]
@@ -17,18 +18,21 @@
       "id": "mailflags",
       "heading": "mailflags()",
       "lookup": "mailflags()",
+      "since": "1.0.0",
       "aliases": []
     },
     {
       "id": "mailinfo",
       "heading": "mailinfo()",
       "lookup": "mailinfo()",
+      "since": "1.0.0",
       "aliases": []
     },
     {
       "id": "mailreview",
       "heading": "mailreview()",
       "lookup": "mailreview()",
+      "since": "1.0.0",
       "aliases": []
     }
   ]

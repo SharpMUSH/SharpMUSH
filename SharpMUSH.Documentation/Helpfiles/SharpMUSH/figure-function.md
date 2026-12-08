@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "figure-function",
   "lookup": "figure()",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

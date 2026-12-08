@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "force-command",
   "lookup": "@force",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

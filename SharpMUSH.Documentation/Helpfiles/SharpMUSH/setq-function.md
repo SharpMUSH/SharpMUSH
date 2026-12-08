@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "setq-function",
   "lookup": "setq()",
+  "since": "0.9.0",
   "aliases": [
     "SETR()",
     "setq"

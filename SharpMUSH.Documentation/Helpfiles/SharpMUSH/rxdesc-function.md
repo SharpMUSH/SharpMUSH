@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "rxdesc-function",
   "lookup": "rxdesc()",
+  "since": "0.9.0",
   "aliases": [
     "rxdesc"
   ],

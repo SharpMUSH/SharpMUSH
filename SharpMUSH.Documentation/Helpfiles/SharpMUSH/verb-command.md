@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "verb-command",
   "lookup": "@verb",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

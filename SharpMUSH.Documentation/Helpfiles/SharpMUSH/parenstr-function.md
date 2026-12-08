@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "parenstr-function",
   "lookup": "parenstr()",
+  "since": "1.0.0",
   "aliases": [
     "parenstr"
   ],

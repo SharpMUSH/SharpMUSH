@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "delextract-function",
   "lookup": "delextract()",
+  "since": "0.9.0",
   "aliases": [
     "delextract"
   ],

@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "reality",
   "lookup": "@reality",
+  "since": "0.9.0",
   "aliases": [
     "Reality layers"
   ],

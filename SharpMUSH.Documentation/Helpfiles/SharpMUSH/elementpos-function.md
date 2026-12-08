@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "elementpos-function",
   "lookup": "elementpos()",
+  "since": "0.9.0",
   "aliases": [
     "elementpos"
   ],

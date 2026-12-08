@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "discordlink",
   "lookup": "discordlink()",
+  "since": "0.9.0",
   "aliases": [],
   "listedIn": ["function list objects"],
   "sections": []

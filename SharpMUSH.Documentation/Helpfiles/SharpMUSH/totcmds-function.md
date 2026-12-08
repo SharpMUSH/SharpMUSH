@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "totcmds-function",
   "lookup": "totcmds()",
+  "since": "0.9.0",
   "aliases": [
     "totcmds"
   ],

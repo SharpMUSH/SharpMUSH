@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "pid-function",
   "lookup": "pid()",
+  "since": "1.0.0",
   "aliases": [
     "pid"
   ],

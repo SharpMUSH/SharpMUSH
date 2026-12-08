@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "json-graph-components-function",
   "lookup": "json_graph_components()",
+  "since": "1.1.2",
   "aliases": [
     "json_graph_components"
   ],

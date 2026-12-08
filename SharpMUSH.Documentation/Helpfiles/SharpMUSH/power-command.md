@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "power-command",
   "lookup": "@power",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

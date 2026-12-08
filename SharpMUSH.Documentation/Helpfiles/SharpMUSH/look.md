@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "look",
   "lookup": "look",
+  "since": "0.9.0",
   "aliases": [
     "l",
     "read"

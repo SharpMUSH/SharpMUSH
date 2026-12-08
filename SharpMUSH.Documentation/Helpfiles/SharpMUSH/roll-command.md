@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "roll-command",
   "lookup": "@roll",
+  "since": "0.9.0",
   "aliases": [],
   "sections": []
 }

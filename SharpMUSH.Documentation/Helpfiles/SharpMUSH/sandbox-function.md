@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "sandbox-function",
   "lookup": "sandbox()",
+  "since": "1.0.0",
   "aliases": [
     "sandbox"
   ],

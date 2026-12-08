@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "trim-function",
   "lookup": "trim()",
+  "since": "0.9.0",
   "aliases": ["trimpenn()", "trimtiny()"],
   "sections": [
     {"id": "examples", "heading": "Examples", "lookup": "trim examples"}

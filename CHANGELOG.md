@@ -12,6 +12,7 @@ Two version numbers matter:
 ### Added
 
 - The finger-picture package shows a character's picture in the top right of their `+finger` and `+oocfinger` card, fitted inside an area 14 characters wide and 6 lines tall and keeping its own shape, with the fields beside it: their portrait (`IMAGE`, described by ``IMAGE`ALT``), which the portal gallery's avatar sets. It is an `ifpicture()` section, so the web portal, terminals that draw pictures and MXP clients that draw `IMAGE` show it, and every other reader (Pueblo clients such as BeipMU, plain terminals, screen readers) gets the card without it. Finger 1.9.0 adds two filter points for packages like it: ``FILTER`FIELDS`<NAME>`` for the fields at the top of the card and ``FILTER`CARD`<NAME>`` for the whole card.
+- Every function and command help topic names the release that introduced it (`since`), and the help export's `articles.json` carries it, so the documentation site can show "Since 1.0.3" under a topic. Topics that were in the 0.9.0 release say 0.9.0; the rest were dated by the release whose source first registered them. A new function or command must say `unreleased` (a test fails otherwise), and the release preflight refuses a release while any topic still does.
 
 ### Changed
 

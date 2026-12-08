@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "gmcpsupports-function",
   "lookup": "gmcpsupports()",
+  "since": "0.9.0",
   "aliases": [
     "gmcpsupports",
     "GMCP_SUPPORTS"

@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "lpage-command",
   "lookup": "lpage",
+  "since": "0.9.0",
   "aliases": [],
   "sections": []
 }

@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "lastcreate-function",
   "lookup": "lastcreate()",
+  "since": "1.0.0",
   "aliases": [
     "lastcreate"
   ],
