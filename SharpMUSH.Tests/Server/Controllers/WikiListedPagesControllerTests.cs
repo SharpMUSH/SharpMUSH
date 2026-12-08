@@ -126,4 +126,31 @@ public class WikiListedPagesControllerTests
 		await Assert.That(admin.Listed).IsFalse();
 		await Assert.That(Rows(await As(wiki, Outsider).Browse.ListCategoryPages("circles")).Count).IsEqualTo(1);
 	}
+
+	[Test]
+	public async Task ThePutSaysNothingOfAPublicPageTheCallerCannotSee()
+	{
+		var (wiki, _, _) = await SeedAsync();
+		var draft = (await wiki.CreateAsync("Unwritten Draft", "Soon.", "#1")).Expect<WikiPage>();
+		draft = (await wiki.SetMetadataAsync(draft.Id, [], published: false)).Expect<WikiPage>();
+		var open = await PageAsync(wiki, "Town Square", "Everyone reads this.");
+
+		await Assert.That(await Anonymous(wiki).Members.SetListed(draft.Slug, new SetWikiListedRequest(true))).IsTypeOf<NotFoundResult>();
+		await Assert.That(await As(wiki, Outsider).Members.SetListed("no_such_page", new SetWikiListedRequest(true))).IsTypeOf<NotFoundResult>();
+		await Assert.That(await As(wiki, Outsider).Members.SetListed(open.Slug, new SetWikiListedRequest(true))).IsTypeOf<BadRequestObjectResult>();
+	}
+
+	[Test]
+	public async Task TheCountsHoldTheLockedPageAsRestricted()
+	{
+		var (wiki, _, _) = await SeedAsync();
+		await PageAsync(wiki, "Town Square", "Everyone reads this.");
+
+		var counts = (WikiPageCountsDto)((OkObjectResult)await As(wiki, Outsider).Browse.GetCounts()).Value!;
+		await Assert.That(counts.Total).IsEqualTo(2);
+		await Assert.That(counts.Restricted).IsEqualTo(1);
+		var row = Rows(await As(wiki, Outsider).Browse.ListCategoryPages("circles")).Single(r => r.Locked);
+		await Assert.That(row.UpdatedAt).IsEqualTo(DateTimeOffset.UnixEpoch);
+		await Assert.That(string.IsNullOrEmpty(row.Locale)).IsTrue();
+	}
 }

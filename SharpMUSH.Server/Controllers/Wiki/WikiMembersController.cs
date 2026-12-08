@@ -42,7 +42,8 @@ public class WikiMembersController(
 	[HttpPut("{slug}/members/listed")]
 	public async Task<IActionResult> SetListed(string slug, [FromBody] SetWikiListedRequest request, [FromQuery] string? ns = null)
 	{
-		if (await Wiki.GetBySlugAsync(slug, ParseNamespace(ns)) is not WikiPage page) return NotFound();
+		// A page the caller may not see, a draft included, is not found: the answer says nothing of it.
+		if (await Wiki.GetBySlugAsync(slug, ParseNamespace(ns)) is not WikiPage page || !await CanSeeAsync(page)) return NotFound();
 		return await members.SetListedAsync(await ReaderAsync(), page, request.Listed) switch
 		{
 			WikiPageMembers found => await ListedAsync(page, found),

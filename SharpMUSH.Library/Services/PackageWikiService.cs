@@ -399,6 +399,13 @@ public sealed class PackageWikiService(
 			return keptPrivate;
 		}
 
+		// A listed page's title shows to every reader: it is unlisted before a new title is written, and listed after.
+		var listedChange = before.Listed != content.Listed && content.Members.Count > 0;
+		if (listedChange && !content.Listed)
+		{
+			await SetListedAsync();
+		}
+
 		if (before.Markdown != content.Markdown)
 		{
 			if (await wiki.UpdateAsync(id, content.Markdown, editorDbref, step.Summary) is not WikiPage)
@@ -460,7 +467,7 @@ public sealed class PackageWikiService(
 			return madePublic;
 		}
 
-		if (before.Listed != content.Listed && content.Members.Count > 0)
+		if (listedChange && content.Listed)
 		{
 			await SetListedAsync();
 		}
@@ -497,11 +504,12 @@ public sealed class PackageWikiService(
 		async Task<Error<string>?> SetMembersAsync()
 		{
 			var target = WikiRuleTarget.ForPage(id);
-			var (now, written, saved) = await memberChanges.RunAsync(async () =>
+			var (now, written, listedNow, saved) = await memberChanges.RunAsync(async () =>
 			{
-				var current = MemberEntries((await wiki.GetRequirementsAsync()).For(target)?.Members ?? []);
+				var stored = (await wiki.GetRequirementsAsync()).For(target);
+				var current = MemberEntries(stored?.Members ?? []);
 				var merged = current.SequenceEqual(before.Members, StringComparer.Ordinal) ? content.Members : Rebase(before.Members, current, content.Members);
-				return (current, merged, await wiki.SetMembersAsync(target, WikiMembers(merged), editorDbref) is None);
+				return (current, merged, stored?.IsListed == true, await wiki.SetMembersAsync(target, WikiMembers(merged), editorDbref) is None);
 			});
 			if (!saved)
 			{
@@ -520,6 +528,11 @@ public sealed class PackageWikiService(
 				if (MemberEntries((await wiki.GetRequirementsAsync()).For(target)?.Members ?? []).SequenceEqual(written, StringComparer.Ordinal))
 				{
 					await wiki.SetMembersAsync(target, WikiMembers(now), editorDbref);
+					// Taking every member out dropped the listed flag with them; putting them back lists the page again.
+					if (listedNow && written.Count == 0)
+					{
+						await wiki.SetListedAsync(target, true, editorDbref);
+					}
 				}
 
 				return true;

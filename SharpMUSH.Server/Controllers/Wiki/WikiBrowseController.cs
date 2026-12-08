@@ -103,9 +103,9 @@ public class WikiBrowseController(
 	[HttpGet("counts")]
 	public async Task<IActionResult> GetCounts()
 	{
-		var visibility = await VisibilityAsync();
-		// A listed private page's title is in the index, so it counts; an unlisted one does not.
-		var counts = await Wiki.CountPagesByStateAsync(visibility.WithListedTitles());
+		// A listed private page's title is in the index, so it counts, as a restricted page; an unlisted one does not.
+		var visibility = (await VisibilityAsync()).WithListedTitles();
+		var counts = await Wiki.CountPagesByStateAsync(visibility);
 		// Only pages this caller may see: counting a hidden draft's rule would tell them it exists.
 		var restricted = await (await Access.RequirementsAsync()).Sets
 			.Where(set => set.Target.Scope == WikiRuleScope.Page)

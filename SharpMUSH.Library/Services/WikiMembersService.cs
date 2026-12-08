@@ -91,9 +91,12 @@ public sealed class WikiMembersService(
 	{
 		var requirements = await access.RequirementsAsync();
 		reader = await RolesAsync(reader, requirements);
+		// A page the reader may not see is not found, whatever kind it is, so the answer says nothing of it.
+		if (!await access.CanSeeAsync(reader, page))
+			return new Error<string>("No such page.");
 		if (requirements.For(WikiRuleTarget.ForPage(page.Id)) is not { IsPrivate: true } set)
 			return new Error<string>("That page is public: anyone who reads the wiki sees it already.");
-		if (LevelFor(reader, set) is not { } level || !await access.CanSeeAsync(reader, page))
+		if (LevelFor(reader, set) is not { } level)
 			return new Error<string>("No such page.");
 		if (level < WikiMemberLevel.Lead)
 			return new Error<string>("Permission denied. Only a lead of the page lists it.");
@@ -172,7 +175,8 @@ public sealed class WikiMembersService(
 			UpdatedBy = reader.Dbref ?? string.Empty,
 			UpdatedAt = DateTimeOffset.UtcNow,
 			Members = members,
-			Keep = WikiRequirementKeep.Required,
+			// The listed flag is the stored one, so a change of members never undoes a listing written beside it.
+			Keep = WikiRequirementKeep.RequiredAndListed,
 		};
 		if (await mediator.Send(new SetWikiRequirementsCommand(updated)) is NotFound)
 			return new Error<string>("The page could not be saved.");
