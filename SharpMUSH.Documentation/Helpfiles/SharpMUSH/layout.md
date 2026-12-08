@@ -157,7 +157,7 @@ Layouts nest. A `flex()`, `fields()` or `tree()` on a line of its own inside a `
 
 ## Width
 
-Every layout function takes a width. Leave it empty, or write `auto`, and the layout is drawn at the width of the connection that ran the command (78 if it never said). Each telnet reader is then sent it again at the width their own client reported. A number fixes the width for everyone.
+Most layout functions take a width, as an argument or a `"width"` option. Leave it empty, or write `auto`, and the layout is drawn at the width of the connection that ran the command (78 if it never said). Each telnet reader is then sent it again at the width their own client reported. A number fixes the width for everyone. `stat()`, `crumbs()`, `pager()` and `callout()` take no width: they are always drawn as an empty width is.
 
 ## Readers
 

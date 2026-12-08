@@ -43,7 +43,7 @@ Options (the last argument, which may be empty):
 - `"width":<n>` - the width to draw it at; the reader's by default.
 - `"border":"<style>"` and the border pieces - see [LAYOUT BORDERS].
 - `"theme":"<theme>"` - colours for its border and title; see [LAYOUT THEMES].
-- `"background":"<tone>"` - any name [TONE()] takes, such as `success` or `purple`, as a soft tint behind the whole card in each reader's own theme. The portal tints the panel; a telnet client that shows colour gets the tint behind every line of the card; a client without colour, a client without UTF-8 and a screen reader get no tint. An unknown name returns `#-1 UNKNOWN TONE`.
+- `"background":"<tone>"` - any name [TONE()] takes, such as `success` or `purple`, as a soft tint behind the whole card in each reader's own theme. The portal tints the panel; a telnet client with 256 colours or more gets the tint behind every line of the card; a client with only 16 colours or none, and a screen reader, get no tint, since the nearest of 16 colours is too strong to read text over. An unknown name returns `#-1 UNKNOWN TONE`.
 
 ### Example
 ```sharp

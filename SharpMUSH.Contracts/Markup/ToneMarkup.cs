@@ -106,7 +106,14 @@ public static class ToneMarkup
 	/// colour written with it when the reader has no theme or the theme leaves that colour out; the span dropped
 	/// either way. <c>strong</c> stays bold when there is no colour to send.
 	/// </summary>
-	public static MarkupText ForTelnet(MarkupText text, ThemePalette? palette)
+	public static MarkupText ForTelnet(MarkupText text, ThemePalette? palette) => ForTelnet(text, palette, tints: true);
+
+	/// <summary>
+	/// <see cref="ForTelnet(MarkupText, ThemePalette?)"/>, with each <see cref="Tint"/> dropped when
+	/// <paramref name="tints"/> is false: a client with only the sixteen colours would get the nearest of them, too
+	/// strong a colour to read text over.
+	/// </summary>
+	public static MarkupText ForTelnet(MarkupText text, ThemePalette? palette, bool tints)
 	{
 		if (text.Runs.IsDefaultOrEmpty || !text.Runs.Any(run => run.Markups.Any(IsTone))) return text;
 
@@ -115,7 +122,7 @@ public static class ToneMarkup
 		foreach (var run in text.Runs)
 		{
 			if (run.Start > position) parts.Add(MarkupText.Plain(text.Text[position..run.Start]));
-			parts.Add(Rewrap(run.Markups, text.Text.Substring(run.Start, run.Length), palette));
+			parts.Add(Rewrap(run.Markups, text.Text.Substring(run.Start, run.Length), palette, tints));
 			position = run.End;
 		}
 		if (position < text.Length) parts.Add(MarkupText.Plain(text.Text[position..]));
@@ -147,7 +154,7 @@ public static class ToneMarkup
 			: null;
 
 	/// <summary><paramref name="text"/> under a run's markups, each tone span replaced by its colour.</summary>
-	private static MarkupText Rewrap(MarkupSet markups, string text, ThemePalette? palette)
+	private static MarkupText Rewrap(MarkupSet markups, string text, ThemePalette? palette, bool tints)
 	{
 		var kept = new List<IMarkup>();
 		foreach (var markup in markups)
@@ -157,7 +164,7 @@ public static class ToneMarkup
 				var colour = palette?[tone.Role] ?? Read(Attribute(span, "color"));
 				if (IsTint(span))
 				{
-					if (colour is { } tint) kept.Add(AnsiTheme.Paint(Tinted(tint, palette?.BackgroundColor), ThemePaint.Background));
+					if (tints && colour is { } tint) kept.Add(AnsiTheme.Paint(Tinted(tint, palette?.BackgroundColor), ThemePaint.Background));
 					continue;
 				}
 				if (colour is { } painted) kept.Add(AnsiTheme.Paint(painted, tone.Paint));

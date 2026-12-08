@@ -793,12 +793,41 @@ public partial class MarkupOutputRendererTests
 	private static MarkupText ACallout() =>
 		BlockLayout.Build(CalloutMarkup.Build(SharpMUSH.Library.Services.WikiCalloutKind.Warning, MarkupText.Plain("Combat zone"), new TextBlock(MarkupText.Plain("Poses are logged.")), null), 40);
 
+	/// <summary>A card() with a background, as it reaches the renderer.</summary>
+	private static MarkupText ATintedCard()
+	{
+		ToneMarkup.TryParse("info", out var tone);
+		return BlockLayout.Build(new Card(MarkupText.Plain("Hi")) { Background = ToneMarkup.Tint(tone, new ThemeColor(new RgbColor(40, 120, 220), null)) }, 30);
+	}
+
+	[Test]
+	[Arguments(true)]
+	[Arguments(false)]
+	public async Task ACardsTint_ReachesA256ColourClientWithOrWithoutUtf8(bool utf8)
+	{
+		var sent = Render(ATintedCard(), new ProtocolCapabilities(SupportsAnsi: true, SupportsXterm256: true, SupportsUtf8: utf8), AllColour);
+
+		await Assert.That(sent).Contains("\e[48;");
+	}
+
+	[Test]
+	public async Task ACardsTint_IsLeftOffForASixteenColourClient()
+	{
+		var sent = Render(ATintedCard(), new ProtocolCapabilities(SupportsAnsi: true, ColorStylePin: ColorStyles.SixteenColor), AllColour);
+
+		await Assert.That(sent).DoesNotMatch(new Regex(@"\e\[[0-9;]*(4[0-7]|10[0-7])m"));
+		await Assert.That(StripAnsi(sent)).Contains("Hi");
+	}
+
 	[Test]
 	public async Task ACallout_ReadsWithoutItsIconForAScreenReader()
 	{
 		var heard = StripAnsi(Render(ACallout(), new ProtocolCapabilities(ScreenReader: true, Width: 78), null));
 
-		await Assert.That(heard).Contains("Warning: Combat zone").And.DoesNotContain("\u26a0").And.DoesNotContain("!");
+		var warning = heard.Split('\n').Single(line => line.Contains("Combat zone", StringComparison.Ordinal));
+
+		await Assert.That(warning.Trim()).StartsWith("Warning: Combat zone");
+		await Assert.That(heard).DoesNotContain("\u26a0");
 		await Assert.That(heard).DoesNotContain("\u2503");
 	}
 

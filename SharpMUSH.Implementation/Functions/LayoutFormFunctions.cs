@@ -122,8 +122,9 @@ public partial class Functions
 		var text = current.ToPlainText().Trim();
 		if (int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var number))
 			return number <= items.Length + 1 ? number : null;
-		var index = items.IndexOf(items.FirstOrDefault(item => item.ToPlainText().Trim().Equals(text, StringComparison.OrdinalIgnoreCase)) ?? MarkupText.Empty);
-		return text.Length > 0 && index >= 0 ? index + 1 : null;
+		if (text.Length == 0) return null;
+		var index = items.ToList().FindIndex(item => item.ToPlainText().Trim().Equals(text, StringComparison.OrdinalIgnoreCase));
+		return index >= 0 ? index + 1 : null;
 	}
 
 	/// <summary>
@@ -150,13 +151,12 @@ public partial class Functions
 		var items = ListItems(Arg(args, 1), Arg(args, 2));
 		if (items.Length % 2 != 0) return ValueTask.FromResult(new CallState("#-1 LIST MUST HOLD PAIRS"));
 
-		return TimelineSchema.Apply(Arg(args, 0), new Laid<Timeline>(new Timeline(Moments(items)), MarkupText.Empty, DefaultBorder(), LayoutThemeService.Read)).Value switch
-		{
-			Laid<Timeline> laid when items.Length == 0 => ValueTask.FromResult(EmptyUnlessBadWidth(parser, laid.Width)),
-			Laid<Timeline> laid => ValueTask.FromResult(Finish(parser, laid.Block, laid.Width, laid.Border, laid.Theme)),
-			Error<string> error => ValueTask.FromResult(new CallState(error.Value)),
-			_ => ValueTask.FromResult(new CallState(ErrorMessages.Returns.InvalidArgument)),
-		};
+		var timeline = new Timeline(Moments(items));
+		return ValueTask.FromResult(items.Length == 0
+			? TimelineSchema.Apply(Arg(args, 0), new Laid<Timeline>(timeline, MarkupText.Empty, DefaultBorder(), LayoutThemeService.Read),
+				laid => EmptyUnlessBadWidth(parser, laid.Width),
+				error => new CallState(error.Value))
+			: Laidout(parser, TimelineSchema, Arg(args, 0), timeline));
 	}
 
 	/// <summary>Alternating dates and entries as timeline entries.</summary>

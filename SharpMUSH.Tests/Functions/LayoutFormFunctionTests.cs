@@ -65,6 +65,7 @@ public class LayoutFormFunctionTests
 	[Arguments("stat(42,Online,up 3,sparkly)", "#-1 UNKNOWN TONE")]
 	[Arguments("steps(5,Name Concept Stats)", "#-1 NO SUCH STEP")]
 	[Arguments("steps(Gear,Name Concept Stats)", "#-1 NO SUCH STEP")]
+	[Arguments("steps(Gear,A||B,|)", "#-1 NO SUCH STEP")]
 	[Arguments("timeline({{}},Dec 1,Joined,Dec 4)", "#-1 FUNCTION (TIMELINE) EXPECTS AN EVEN NUMBER OF ARGUMENTS")]
 	[Arguments("ltimeline({{}},Dec1 Joined Dec4)", "#-1 LIST MUST HOLD PAIRS")]
 	[Arguments("ltimeline({{\"layout\":\"diagonal\"}},Dec1 Joined)", "#-1 LAYOUT OPTION LAYOUT: INVALID ARGUMENT")]

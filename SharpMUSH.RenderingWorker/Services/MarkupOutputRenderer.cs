@@ -148,7 +148,8 @@ public sealed class MarkupOutputRenderer(TerminalPictureStore? pictureStore, Con
 		// Notices, badges and callout icons are read after it for the same reason; read before it, their text would be
 		// rebuilt without the block it was laid out from.
 		var laid = Relayout(deserialized, connection.Capabilities, reader, cells, fold);
-		var ms = ToneMarkup.ForTelnet(NoticeMarkup.ForTelnet(laid, connection.Capabilities.ReadsAloud), reader?.Palette);
+		var ms = ToneMarkup.ForTelnet(NoticeMarkup.ForTelnet(laid, connection.Capabilities.ReadsAloud), reader?.Palette,
+			tints: depth is AnsiColorDepth.Xterm256 or AnsiColorDepth.TrueColor);
 		// The blocks were folded as they were laid out; this is the text around them.
 		if (fold is not null) ms = fold.Fold(ms);
 		if (fetchesItself) ms = ClientFetchedPictures.Fetchable(ms, connection.Website);
