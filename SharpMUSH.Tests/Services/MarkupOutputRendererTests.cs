@@ -789,6 +789,30 @@ public partial class MarkupOutputRendererTests
 		await Assert.That(rendered).DoesNotContain("span").And.DoesNotContain("aria-hidden");
 	}
 
+	/// <summary>A callout() as it reaches the renderer: laid out, its icon beside its kind.</summary>
+	private static MarkupText ACallout() =>
+		BlockLayout.Build(CalloutMarkup.Build(CalloutKind.Warning, MarkupText.Plain("Combat zone"), new TextBlock(MarkupText.Plain("Poses are logged.")), null), 40);
+
+	[Test]
+	public async Task ACallout_ReadsWithoutItsIconForAScreenReader()
+	{
+		var heard = StripAnsi(Render(ACallout(), new ProtocolCapabilities(ScreenReader: true), null));
+
+		await Assert.That(heard).Contains("Warning: Combat zone").And.DoesNotContain("\u26a0").And.DoesNotContain("!");
+	}
+
+	[Test]
+	[Arguments(OutputFormat.Ansi)]
+	[Arguments(OutputFormat.Pueblo)]
+	[Arguments(OutputFormat.Mxp)]
+	public async Task ACallout_KeepsItsIconOnTelnetAndDropsItsTags(OutputFormat format)
+	{
+		var rendered = StripAnsi(Render(ACallout(), new ProtocolCapabilities(SupportsAnsi: true, Format: format), AllColour));
+
+		await Assert.That(rendered).Contains("\u26a0 Warning: Combat zone");
+		await Assert.That(rendered).DoesNotContain("span").And.DoesNotContain("aria-hidden");
+	}
+
 	/// <summary>A badge() in a table, as it reaches the renderer: the table laid out with the badge in a cell.</summary>
 	private static MarkupText BadgeInATable() =>
 		BlockLayout.Build(new Table([new TableColumn(MarkupText.Plain("Name")), new TableColumn(MarkupText.Plain("Status"))],

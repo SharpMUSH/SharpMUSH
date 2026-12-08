@@ -33,7 +33,7 @@ public static class NoticeMarkup
 	public static MarkupText BuildBadge(MarkupText text, IMarkup colour) =>
 		MarkupText.Wrap(colour, MarkupText.Concat([MarkupText.Wrap(BadgeEdge, "["), MarkupText.Wrap(Badge, text), MarkupText.Wrap(BadgeEdge, "]")]));
 
-	/// <summary>A bracket of the badge, which a screen reader skips.</summary>
+	/// <summary>Text drawn for the eye, which a screen reader skips: a notice's brackets, a callout's icon.</summary>
 	public static readonly HtmlMarkup Hidden = HtmlMarkup.Tag("span", new HtmlAttribute("aria-hidden", "true"));
 
 	/// <summary>The words <c>notice()</c> gives a kind, which a screen reader is sent in lower case.</summary>
@@ -87,7 +87,7 @@ public static class NoticeMarkup
 	/// </summary>
 	public static MarkupText ForTelnet(MarkupText text, bool screenReader)
 	{
-		if (text.Runs.IsDefaultOrEmpty || !text.Runs.Any(run => run.Markups.Contains(Lead) || run.Markups.Contains(Badge) || run.Markups.Contains(BadgeEdge))) return text;
+		if (text.Runs.IsDefaultOrEmpty || !text.Runs.Any(run => run.Markups.Contains(Lead) || run.Markups.Contains(Hidden) || run.Markups.Contains(Badge) || run.Markups.Contains(BadgeEdge))) return text;
 
 		var parts = new List<MarkupText>();
 		var position = 0;
@@ -111,6 +111,12 @@ public static class NoticeMarkup
 				parts.Add(Rewrap(run.Markups, spoken));
 				position = runs[last].End;
 				r = last;
+				continue;
+			}
+			if (screenReader && run.Markups.Contains(Hidden))
+			{
+				// A mark drawn for the eye, such as a callout's icon, which a screen reader is not sent.
+				position = run.End;
 				continue;
 			}
 			parts.Add(Rewrap(run.Markups, text.Text.Substring(run.Start, run.Length)));

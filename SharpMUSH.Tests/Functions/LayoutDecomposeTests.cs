@@ -50,6 +50,8 @@ public class LayoutDecomposeTests
 	[Arguments("callout(info,Read the rules.)", "[callout(note,Read the rules.)]")]
 	[Arguments("details(House rules,No godmoding.,Type +rules,{{\"open\":true}})", "[details(House rules,No godmoding.,Type +rules,{{\"open\":true}})]")]
 	[Arguments("details(More,Hidden)", "[details(More,Hidden)]")]
+	[Arguments("callout(note,)", "[callout(note,)]")]
+	[Arguments("details(More,)", "[details(More,)]")]
 	[Arguments("box(Name%r[ifpicture(figure(,A cat,=^.^=),No picture)]%rAge,,20)", "[box(Name%r[ifpicture([figure(,A cat,=\\^.\\^=)],No picture)]%rAge,,20)]")]
 	[Arguments("datatable({{\"stripe\":true}},A,1,2)", "[datatable({{\"stripe\":true}},A,1,2)]")]
 	public async Task ALayoutDecomposesToTheCallThatBuildsIt(string call, string expected)

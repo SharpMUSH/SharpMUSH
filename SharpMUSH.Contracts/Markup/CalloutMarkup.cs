@@ -70,7 +70,8 @@ public static class CalloutMarkup
 	/// <summary>
 	/// A callout of <paramref name="kind"/>: <c>⚠ Warning: Title</c> and <paramref name="body"/> beside the bar, in the
 	/// kind's colour, sent as <paramref name="fallback"/> to a reader without a theme. The kind's word always leads the
-	/// title, so a reader without colour still knows what it is.
+	/// title, so a reader without colour still knows what it is. The icon is hidden from a screen reader, which hears
+	/// the words alone.
 	/// </summary>
 	public static Block Build(CalloutKind kind, MarkupText title, Block? body, ThemeColor? fallback)
 	{
@@ -79,7 +80,8 @@ public static class CalloutMarkup
 			? MarkupText.Plain(kind.ToString())
 			: MarkupText.Concat([MarkupText.Plain(kind + ": "), title]);
 		var head = ToneMarkup.Build(Role(kind), MarkupText.Concat([
-			MarkupText.StandIn(MarkupText.Plain(icon), ascii), MarkupText.Space, MarkupText.Wrap(Bold, words)]), fallback);
+			MarkupText.Wrap(NoticeMarkup.Hidden, MarkupText.Concat([MarkupText.StandIn(MarkupText.Plain(icon), ascii), MarkupText.Space])),
+			MarkupText.Wrap(Bold, words)]), fallback);
 		var bar = ToneMarkup.Build(Role(kind), MarkupText.Plain(Bar), fallback);
 		Block content = body is null ? new TextBlock(head) : new Stack([new TextBlock(head), body]);
 		return new Frame(content) { Border = BorderStyle.None with { Left = bar } };

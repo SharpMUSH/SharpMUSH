@@ -73,7 +73,7 @@ public static partial class SoftcodeDecomposer
 		Stack stack => Join(stack.Children),
 		// A layout nested at a width of its own: the width its call names.
 		Bounded bounded => Softcode(bounded.Content, bounded.Width, theme),
-		Frame frame when CalloutMarkup.Read(frame) is { } callout => Call("callout", callout.Kind.ToString().ToLowerInvariant(),
+		Frame frame when CalloutMarkup.Read(frame) is { } callout => Call("callout", 2, callout.Kind.ToString().ToLowerInvariant(),
 			callout.Body is { } body ? Child(body) : string.Empty, Decompose(MarkupText.Plain(callout.Title))),
 		Frame frame => BoxCall(frame, width, theme),
 		Rule rule => RuleCall(rule, width, theme),
@@ -118,7 +118,7 @@ public static partial class SoftcodeDecomposer
 	{
 		var options = new Options();
 		if (disclosure.Open) options.Flag("open");
-		return Call("details", Text(disclosure.Summary), Child(disclosure.Content),
+		return Call("details", 2, Text(disclosure.Summary), Child(disclosure.Content),
 			disclosure.Otherwise is { } otherwise ? Child(otherwise) : string.Empty, options.Write());
 	}
 
@@ -422,6 +422,14 @@ public static partial class SoftcodeDecomposer
 	}
 
 	private static string Call(string name, params string[] args) => Call(name, (IReadOnlyList<string>)args);
+
+	/// <summary>A call that keeps its first <paramref name="required"/> arguments even when they are empty.</summary>
+	private static string Call(string name, int required, params string[] args)
+	{
+		var count = args.Length;
+		while (count > required && args[count - 1].Length == 0) count--;
+		return $"[{name}({string.Join(",", args.Take(count))})]";
+	}
 
 	private static string Text(MarkupText? text) => text is null ? string.Empty : Decompose(text);
 
