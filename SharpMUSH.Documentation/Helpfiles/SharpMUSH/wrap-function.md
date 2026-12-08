@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "wrap-function",
   "lookup": "wrap()",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {"id": "tinymux", "heading": "TinyMUX form", "lookup": "wrap tinymux"},

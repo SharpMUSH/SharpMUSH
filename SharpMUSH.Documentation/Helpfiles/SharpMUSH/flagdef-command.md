@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "flagdef-command",
   "lookup": "@flagdef",
+  "since": "1.0.0",
   "aliases": [
     "@rhost_flagdef"
   ],

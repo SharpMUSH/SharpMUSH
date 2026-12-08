@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "time-function",
   "lookup": "time()",
+  "since": "0.9.0",
   "aliases": [
     "UTCTIME()",
     "time"

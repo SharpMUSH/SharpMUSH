@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "profile-command",
   "lookup": "@profile",
+  "since": "0.9.0",
   "aliases": ["@profile/start", "@profile/stop"],
   "sections": [
     {"id": "permissions", "heading": "Who may profile", "lookup": "@profile permissions"},

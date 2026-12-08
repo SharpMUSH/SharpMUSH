@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "map-function",
   "lookup": "map()",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {"id": "arguments", "heading": "Extra arguments", "lookup": "map arguments"},

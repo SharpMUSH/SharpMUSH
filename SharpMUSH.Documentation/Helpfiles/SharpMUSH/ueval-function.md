@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "ueval-function",
   "lookup": "ueval()",
+  "since": "0.9.0",
   "aliases": [
     "ueval",
     "streval()",

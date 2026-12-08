@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "foreach-function",
   "lookup": "foreach()",
+  "since": "0.9.0",
   "aliases": [
     "foreach"
   ],

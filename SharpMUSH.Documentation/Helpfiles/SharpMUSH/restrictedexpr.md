@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "restrictedexpr",
   "lookup": "restrictedexpr()",
+  "since": "0.9.0",
   "aliases": [
     "restrictedexpr"
   ],

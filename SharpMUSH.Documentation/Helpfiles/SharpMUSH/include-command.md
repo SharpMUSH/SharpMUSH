@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "include-command",
   "lookup": "@include",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {"id": "example", "heading": "Example", "lookup": "@include example"},

@@ -63,6 +63,18 @@ it is for plugin help, which the engine's own index pages cannot link to (see
 "Help for a plugin" in `writing-a-plugin.md`). Each name must resolve like a link.
 Unknown metadata fields are reserved for future extensions; do not rely on them.
 
+`since`, on the article or on a section, is the SharpMUSH release that introduced the
+function or command it documents: a version with a section in `CHANGELOG.md`
+(`"since": "1.0.3"`), or `"unreleased"` for one added since the last release. A
+section without one takes its article's. A topic in an aggregate file without a
+metadata block says it on the line under its headings: `<!-- since: 1.0.3 -->`,
+which is not part of its text. The documentation sites show it under the topic's
+heading; the game does not. `HelpSinceTests` fails when a registered function or
+command (the engine's or a shipped plugin's) has no `since`, or one that names no
+release, so a new one gets `"unreleased"`. The release that ships it replaces each
+`unreleased` with its version: the release preflight, given the intended version,
+refuses while one is left. Topics that document no function or command have none.
+
 Article IDs and section IDs use lowercase letters, digits, and hyphens, beginning
 with a letter. Keep them stable when changing display titles or translating text.
 Article IDs are unique within a corpus. Section IDs are unique within their

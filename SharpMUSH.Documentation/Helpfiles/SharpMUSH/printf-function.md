@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "printf-function",
   "lookup": "printf()",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {"id": "width", "heading": "Width and precision", "lookup": "printf width"},

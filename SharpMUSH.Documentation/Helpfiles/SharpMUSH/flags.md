@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "flags",
   "lookup": "flags",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

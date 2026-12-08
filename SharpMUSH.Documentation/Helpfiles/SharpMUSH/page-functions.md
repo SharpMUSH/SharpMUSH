@@ -9,12 +9,14 @@
       "id": "pagerecall",
       "heading": "pagerecall()",
       "lookup": "pagerecall()",
+      "since": "0.9.0",
       "aliases": []
     },
     {
       "id": "pageconversations",
       "heading": "pageconversations()",
       "lookup": "pageconversations()",
+      "since": "0.9.0",
       "aliases": []
     },
     {

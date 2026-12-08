@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "dateparse-function",
   "lookup": "dateparse()",
+  "since": "0.9.0",
   "aliases": ["dateparse"],
   "sections": [
     {"id": "forms", "heading": "What it understands", "lookup": "dateparse forms"},

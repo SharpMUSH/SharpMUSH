@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "str-function",
   "lookup": "str()",
+  "since": "0.9.0",
   "aliases": [
     "str"
   ],

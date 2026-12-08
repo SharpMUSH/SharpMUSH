@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "permission-command",
   "lookup": "@permission",
+  "since": "0.9.0",
   "aliases": ["@permissions"],
   "sections": [
     {

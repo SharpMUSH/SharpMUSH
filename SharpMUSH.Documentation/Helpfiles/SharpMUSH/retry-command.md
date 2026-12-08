@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "retry-command",
   "lookup": "@retry",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

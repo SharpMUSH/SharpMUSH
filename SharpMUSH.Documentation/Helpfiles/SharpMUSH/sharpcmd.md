@@ -96,6 +96,7 @@ In order for debug to be shown for triggered $-commands, you must either control
 - [debug]
 :::
 # @@
+<!-- since: 0.9.0 -->
 `@@ [<text>]`
 
 The "@@" command does nothing; it does not evaluate its input or show any messages to the executor. It can be used for commenting code.
@@ -510,6 +511,7 @@ In all of these attributes, %0 is the object which teleported `<object>`, and %1
 :::
 # @atrchown
 # @attrchown
+<!-- since: 0.9.0 -->
 `@atrchown <object>/<attribute>=<new owner>`
 
 This command changes the ownership of the attribute `<attribute>` on `<object>` to `<new owner>`. You can only @atrchown attributes which you can set. Wizards can @atrchown to any player, while mortals can only @atrchown attributes to themselves. `<new owner>` is `me` or a player's name, found wherever they are. Only players can own attributes, so a thing, room or exit you can see stands for its owner. `@chown <object>/<attribute>=<new owner>` does the same.
@@ -530,6 +532,7 @@ Output: one "Attribute <name> owner changed." line for each attribute under CMD 
 :::
 # @atrlock
 # @attrlock
+<!-- since: 0.9.0 -->
 `@atrlock <object>/<attribute>`<br>
 `@atrlock <object>/<attribute>=[on|off]`
 
@@ -629,6 +632,7 @@ If `<message>` evaluates to something non-null, it is shown to anyone who pages 
 - [@haven]
 :::
 # @boot
+<!-- since: 0.9.0 -->
 `@boot[/silent] <player>`<br>
 `@boot/port[/silent] <descriptor number>`<br>
 `@boot/me`
@@ -650,6 +654,7 @@ Anyone may @boot their own connections. Only holders of `players.moderate` and t
 - [Port]
 :::
 # @chown
+<!-- since: 0.9.0 -->
 `@chown[/preserve] <object>=<player>`<br>
 `@chown <object>/<attribute>=<player>`
 
@@ -675,6 +680,7 @@ Normally, @chown'ing an object clears privileged flags and powers, and sets the 
 - [@attrchown]
 :::
 # @chownall
+<!-- since: 0.9.0 -->
 `@chownall[/preserve][/<types>] <player>[=<new owner>]`
 
 This command @chowns all objects currently owned by `<player>` to the player `<new owner>`, or to the person running the command if no `<new owner>` is given. All the objects will have privileged flags and powers cleared, and be set halt, unless the `/preserve` switch is given.
@@ -688,6 +694,7 @@ This command can only be used by Wizards.
 - [@chown]
 :::
 # @chzoneall
+<!-- since: 0.9.0 -->
 `@chzoneall[/preserve] <player>=<zone object>`
 
 Changes the zone of all objects owned by `<player>` to `<zone object>`. If `<zone object>` is "none", the zone is reset to NOTHING. Only wizards may use this command.
@@ -876,6 +883,7 @@ The COST attribute can be set, but SharpMUSH has no money: "give" with a number 
 - [@pricelist]
 :::
 # @create
+<!-- since: 0.9.0 -->
 `@create <name>[=<cost>[,<dbref>]]`
 
 This command creates a new thing called `<name>`. SharpMUSH has no money, so creating an object costs nothing and `<cost>` is accepted and ignored.
@@ -900,6 +908,7 @@ Wizards and objects with the PICK_DBREFS power can also specify the `<dbref>` of
 - [@destroy]
 :::
 # @dbck
+<!-- since: 0.9.0 -->
 `@dbck`
 
 Wizard-only. Reads every entry in every table of the newest backup of the world, and reports how
@@ -937,6 +946,7 @@ When inside a thing or player, you will see its @idescribe instead, if one is se
 :::
 # @undestroy
 # @unrecycle
+<!-- since: 0.9.0 -->
 `@undestroy <object>`
 
 When an object has been marked for destruction using @destroy, this command spares it from destruction, removing the GOING and GOING_TWICE flags. You must control `<object>`. `<object>`'s @startup is triggered when it is spared.
@@ -977,6 +987,7 @@ To change the message shown above player @doings in WHO, use @poll.
 - [POLL()]
 :::
 # @drain
+<!-- since: 0.9.0 -->
 `@drain[/any][/all] <object>[/<attribute>][=<number>]`
 
 This command discards commands waiting on a semaphore without executing them. (For non-semaphore queues, use @halt or @halt/pid.)
@@ -998,6 +1009,7 @@ You may not specify both the `/any` switch and a specific attribute. Similarly, 
 - [@ps]
 :::
 # @dump
+<!-- since: 0.9.0 -->
 `@dump`<br>
 `@dump[/paranoid|/debug|/nofork] [<check interval>]`
 
@@ -1040,6 +1052,7 @@ These attributes only have meaning for players and things (as rooms/exits cannot
 :::
 # @elock
 # @eunlock
+<!-- since: 0.9.0 -->
 `@elock <object>[=<key>]`<br>
 `@eunlock <object>`
 
@@ -1060,6 +1073,7 @@ and<br>
 # @emit
 # emit
 # \
+<!-- since: 0.9.0 -->
 `@emit[/<switch>] <message>`<br>
 `emit[/<switch>] <message>`<br>
 `\<message>`
@@ -1088,6 +1102,7 @@ The `/room` switch sends `<message>` to your outermost container instead, as @le
 :::
 # @enable
 # @disable
+<!-- since: 0.9.0 -->
 `@enable <option>`<br>
 `@disable <option>`
 
@@ -1145,6 +1160,7 @@ Zone leaving is assumed to occur after room leaving, so these are triggered afte
 - [verbs]
 :::
 # @entrances
+<!-- since: 0.9.0 -->
 `@entrances[/<switch>] [<object>][=<begin>[, <end>]]`
 
 `@entrances` lists what links to `<object>` (default: your location), by dbref: exits that lead there, things and players whose home it is, and rooms whose drop-to it is. `<begin>` and `<end>` limit the dbrefs searched. It outputs the dbrefs, as `entrances()` returns them, and says `Nothing found.` when there are none.
@@ -1202,6 +1218,7 @@ The same, reading the exits by name:
 - [@invformat]
 :::
 # @firstexit
+<!-- since: 0.9.0 -->
 `@firstexit <exit1>[, ... , <exitN>]`
 
 Normally, exits appear in a room's Obvious exits list in the order they were created, most recent first. You can use this command to rearrange them. @firstexit moves each exit, in the order given, to the top of the Obvious exits list for its source room. You must control the room.
@@ -1230,6 +1247,7 @@ One, Two, and Three
 - [@link]
 :::
 # @find
+<!-- since: 0.9.0 -->
 `@find [<name>][=<begin>, <end>]`
 
 Displays the name and dbref of every room, thing, or player you control whose name matches `<name>`. If `<begin>` and `<end>` are given, @find will start at the `<begin>`th object in the database, and will not search past the `<end>`th object.
@@ -1303,6 +1321,7 @@ The following permissions control other behavior related to the flag:
 log Log when the flag is set or cleared. Only meaningful in `<setperms>`.<br>
 event Trigger the ``OBJECT`FLAG`` event when this flag is set or cleared. Only meaningful in `<setperms>`. See [EVENTS] for more information.
 # @grep
+<!-- since: 0.9.0 -->
 `@grep[/<switches>] <object>[/<attrs>]=<pattern>`
 
 @grep returns a list of all attributes on `<object>` which match `<pattern>`. If `<attrs>` is specified, only attributes which match the wildcard pattern `<attrs>` are checked; it defaults to "*". Use "**" for all attributes.
@@ -1343,6 +1362,7 @@ When someone tries to page `<player>` and cannot, either because `<player>` is s
 - [@lock/interact]
 :::
 # @hide
+<!-- since: 0.9.0 -->
 `@hide[/<switch>] <descriptor>`<br>
 `@hide[/<switch>] [<player>]`
 
@@ -1387,6 +1407,7 @@ If there is no IDESCRIBE set for an object, those who enter or look inside it wi
 - [verbs]
 :::
 # HUH_COMMAND
+<!-- since: 0.9.0 -->
 This internal command is run whenever someone attempts to run a command which doesn't match any built-in or softcoded commands. The huh_command command cannot be run directly, but it can be @hook'd to perform custom actions when an invalid command is entered.
 
 ### Examples
@@ -1479,6 +1500,7 @@ From outside, Test bounces.
 - [@infilter]
 :::
 # @kick
+<!-- since: 0.9.0 -->
 `@kick <player>`
 
 Disconnects every connection `<player>` has, telling each one "You have been disconnected." It needs the `server.operate` permission. See [@boot] to disconnect a single connection.
@@ -1489,6 +1511,7 @@ Disconnects every connection `<player>` has, telling each one "You have been dis
 - [queue]
 :::
 # @lemit
+<!-- since: 0.9.0 -->
 `@lemit[/<switch>] <message>`
 
 Emits a message to the outermost container object. For example, if you are carrying a bird, and are inside a vehicle which is in room #10, and you force the bird to @lemit "Cheep", everyone in room #10 will hear "Cheep". This command is the same as "@emit/room".
@@ -1506,6 +1529,7 @@ The `/spoof` switch causes nospoof notifications to show the enactor's dbref ins
 - [LEMIT()]
 :::
 # @link
+<!-- since: 0.9.0 -->
 `@link[/preserve] <object>=[<dbref> | here | home | variable]`
 
 Links `<object>` to either a room or a thing. If a thing or player is linked, that sets the object's HOME. If a room is linked, that sets the object's drop-to room, which is where objects that are dropped in the room will be sent to.
@@ -1561,6 +1585,7 @@ Note that, unlike most attributes, @destination cannot be abbreviated and must b
 - [@power]
 :::
 # @lset
+<!-- since: 0.9.0 -->
 `@lset <object>/<lock type>=[!]<flag>`
 
 This commands sets or clears flags on locks.<br>
@@ -1582,6 +1607,7 @@ Valid flags include:
 - [Lock Types]
 :::
 # @log
+<!-- since: 0.9.0 -->
 `@log[/<switch>] <message>`<br>
 `@log/recall/<switch> [<number>]`
 
@@ -1594,6 +1620,7 @@ Adding the `/recall` switch displays the last `<number>` entries in that categor
 - [@logwipe]
 :::
 # @logwipe
+<!-- since: 0.9.0 -->
 `@logwipe/<log>[/<switch>] <password>`
 
 In PennMUSH this God-only command erases one of the game's log files: `<log>` is one of /check, /cmd, /conn, /err (default), /trace or /wiz, and the policy is /rotate, /trim or /wipe (default).
@@ -1605,6 +1632,7 @@ SharpMUSH owns no log files. Its logs go to the logging sinks named in its confi
 - [@log]
 :::
 # @moniker
+<!-- since: 0.9.0 -->
 `@moniker <object>[=<moniker>]`
 
 This command sets or clears the "moniker" for `<object>`. A moniker is an ansi template, to show the object's name in color. Exactly where this color is displayed depends on the "monikers" @config option; see [monikers] for more information.
@@ -1633,6 +1661,7 @@ Show the first letter in orange, and the rest with no color
 - [MONIKER]
 :::
 # @name
+<!-- since: 0.9.0 -->
 `@name <object>=<new name>`<br>
 `@name <player|exit>=<new name>[;<alias1>[;<aliasN>]]`
 
@@ -1686,6 +1715,7 @@ Whenever `<object>`'s name is changed (via @name), others in the same location w
 - [verbs]
 :::
 # @newpassword
+<!-- since: 0.9.0 -->
 `@newpassword <player>=<password>`<br>
 `@newpassword/generate <player>`
 
@@ -1709,6 +1739,7 @@ The `<password>` must not contain whitespace, unprintable characters, or '='.
 # @nszemit
 # @nsoemit
 # @nsprompt
+<!-- since: 0.9.0 -->
 `@nsemit[/room][/silent|/noisy][/noeval][/spoof] [<message>]`<br>
 `@nslemit[/silent|/noisy][/noeval][/spoof] <message>`<br>
 `@nspemit[/list][/port][/silent|/noisy][/noeval] <object>=<message>`<br>
@@ -1737,6 +1768,7 @@ These commands work like @emit, @lemit, @pemit, @prompt, @remit, @oemit, and @ze
 - [PROMPT_NEWLINES]
 :::
 # @open
+<!-- since: 0.9.0 -->
 `@open <exit name>[=<destination>,<return exit name>,<source room>,<dbref>,<return dbref>]`
 
 This command opens an exit, named `<exit name>`, in your current location, or in `<source room>` if one is given. Exits can only be opened from rooms. If a `<destination>` is given, the exit will be linked (as per @link) to that object. If you don't have permission to link to `<destination>`, the exit will be created but unlinked.
@@ -1765,6 +1797,7 @@ To open an exit in a room, you must control the room, have the Open_Anywhere @po
 - [OPEN_OK]
 :::
 # @parent
+<!-- since: 0.9.0 -->
 `@parent <object>[=<parent>]`
 
 This command sets the parent of `<object>` to `<parent>`. If no `<parent>` is given, or `<parent>` is "none", `<object>`'s parent is cleared. You must control `<object>`, and must either control `<parent>` or it must be set LINK_OK and you must pass its @lock/parent.
@@ -1780,6 +1813,7 @@ This command sets the parent of `<object>` to `<parent>`. If no `<parent>` is gi
 - [Parents]
 :::
 # @password
+<!-- since: 0.9.0 -->
 `@password <old password>=<new password>`
 
 This changes your password. Please note that passwords ARE case-sensitive. The arguments are not evaluated.<br>
@@ -1829,6 +1863,7 @@ In all cases, %0 is the dbref of the object being given, and %1 is the dbref of 
 - [verbs]
 :::
 # @pcreate
+<!-- since: 0.9.0 -->
 `@pcreate <name>=<password>[, <dbref>]`
 
 This wizard-only command creates a player with the given name and password. If specified, `<dbref>` is the dbref of a garbage object to be used for the new player.
@@ -1843,6 +1878,7 @@ This wizard-only command creates a player with the given name and password. If s
 - [Players]
 :::
 # @prompt
+<!-- since: 0.9.0 -->
 `@prompt[/<switch>] <dbref list>[=<message>]`
 
 A variation of `@pemit/list` that adds a telnet GOAHEAD control code to the end of messages sent to players. Players with clients that handle GOAHEAD may get the message as a prompt in their client's input area.
@@ -1861,6 +1897,7 @@ If `<message>` is omitted, an empty prompt is sent.
 - [NSPROMPT()]
 :::
 # PROMPT_NEWLINES
+<!-- since: 0.9.0 -->
 `PROMPT_NEWLINES [1|0]`
 
 This socket-level command is used to indicate whether a newline should be sent after the telnet GOAHEAD code issued by @prompt/prompt() to telnet-capable clients. By default, in order to maximize portability, newlines are sent.
@@ -1877,6 +1914,7 @@ Some clients, like TinyFugue, are smart enough to interpret GOAHEAD and treat pr
 - [NSPROMPT()]
 :::
 # @poll
+<!-- since: 0.9.0 -->
 `@poll`<br>
 `@poll <message>`<br>
 `@poll/clear`
@@ -1892,6 +1930,7 @@ This command manipulate the message at the top of WHO/DOING. By itself, it displ
 - [POLL()]
 :::
 # @poor
+<!-- since: 0.9.0 -->
 `@poor <player>`
 
 This command sets `<player>`'s building quota to 0, so they cannot build until it is raised again with [@quota]. It needs the `players.moderate` permission, and refuses when quotas are disabled.
@@ -1913,6 +1952,7 @@ This attribute is meant to be used with the AUDIBLE flag. It is evaluated, with 
 - [@listen]
 :::
 # @purge
+<!-- since: 0.9.0 -->
 `@purge`<br>
 `@purge[/confirm] #<number>`<br>
 `@purge[/confirm] /all|/time <days>|/type <type>|/owner <player>`
@@ -1936,6 +1976,7 @@ Example:
 - [UPTIME()]
 :::
 # @readcache
+<!-- since: 0.9.0 -->
 `@readcache`
 
 This command rereads the text files and rebuilds the indexes for help, news and similar commands. Changes to those files while the game is running are not seen until @readcache is used. It needs the `server.operate` permission.
@@ -1947,6 +1988,7 @@ This command rereads the text files and rebuilds the indexes for help, news and 
 - [@shutdown]
 :::
 # @remit
+<!-- since: 0.9.0 -->
 `@remit[/switches] <object>=<message>`
 
 Sends the message to all contents of `<object>`, which can be a room, thing, or player. The message is also sent to the `<object>` itself. (The TinyMUSH equivalent is `@pemit/contents`).
@@ -1969,6 +2011,7 @@ The `/noeval` switch causes `<message>` to not be evaluated.
 - [NSREMIT()]
 :::
 # @restart
+<!-- since: 0.9.0 -->
 `@restart <object>`<br>
 `@restart/all`
 
@@ -1982,6 +2025,7 @@ This command halts `<object>` (as described in @halt), and then triggers the STA
 - [HALTED]
 :::
 # @scan
+<!-- since: 0.9.0 -->
 `@scan[/<switches>] <command>`
 
 @scan gives you a list of all objects containing $-commands (user-defined commands) which could match `<command>`. If given no switches, it checks you, your possessions, your location, objects in your location, the zone/zone master room of your location, your zone, and objects in the master room. It does NOT stop when it gets a match, but rather, finds all possible matches. It also tells how many commands on each object were matched, and what attributes they are in. It does NOT scan objects that you do not control and are not set VISUAL.
@@ -2004,6 +2048,7 @@ If no switch is given, all locations are checked. `<command>` must be entered ex
 - [SCAN()]
 :::
 # &
+<!-- since: 0.9.0 -->
 `&<attribute> <object>[=<value>]`
 
 Sets `<attribute>` on `<object>` to `<value>`, and clears it when `<value>` is omitted. It is the short form of `@set <object>=<attribute>:<value>`, and the form almost all softcode uses.
@@ -2017,6 +2062,7 @@ The attribute name is evaluated before the attribute is set, so `&hdr_%q1 me=...
 - [~]
 :::
 # ~
+<!-- since: 0.9.0 -->
 `~<command>`
 
 Runs `<command>` with strict argument parsing. SharpMUSH normally splits a command's arguments with error recovery: a syntax error in the argument text is patched up and the split returns its best effort. Under `~`, the recovery is switched off and that error answers `#-1 PARSER FAILURE` instead.
@@ -2033,6 +2079,7 @@ Nesting is limited by the `max_depth` configuration option, as it is for [@@] an
 :::
 # ATTRIB_SET
 # @_
+<!-- since: 0.9.0 -->
 `&<attr> <object>[=<value>]`<br>
 `@_<attr> <object>[=<value>]`<br>
 `ATTRIB_SET/<attr> <object>=<value>`
@@ -2047,6 +2094,7 @@ ATTRIB_SET is the internal command which powers &attr and @_attr setting; it can
 - [ATTRIB_SET()]
 :::
 # @gender
+<!-- since: 0.9.0 -->
 `@gender <object>[=<gender>]`
 
 Sets the gender of `<object>` in the attribute the `gender_attr` option names, which is the attribute pronoun substitution reads. That is SEX unless the game has changed it, so on most games `@gender` and `@sex` do the same thing. With no `=`, the attribute is cleared.
@@ -2100,6 +2148,7 @@ You can use this command to set yourself or any of your objects to be male, fema
 - [SEX]
 :::
 # @shutdown
+<!-- since: 0.9.0 -->
 `@shutdown[/panic][/reboot][/paranoid]`
 
 @shutdown tells everyone connected that the game is shutting down and logs it, but does not stop the game: the server's process is stopped by whatever runs it, such as Docker or the host. The world is saved as it changes, so there is nothing to save first. It needs the `server.operate` permission.
@@ -2110,6 +2159,7 @@ You can use this command to set yourself or any of your objects to be male, fema
 
 `@shutdown/paranoid` announces that the database is being saved and logs the request; it writes nothing, because the world is always on disk.
 # @slave
+<!-- since: 0.9.0 -->
 `@slave/restart [info|ssl]`
 
 @slave is accepted for compatibility and does nothing: SharpMUSH has no helper daemons to restart, and it only replies that the command does nothing. It needs the `server.operate` permission.
@@ -2268,6 +2318,7 @@ Note that @startups are NEVER inherited from parent objects.
 - [@unrecycle]
 :::
 # @stats
+<!-- since: 0.9.0 -->
 `@stats [<player>]`<br>
 `@stats/all`<br>
 `@stats/me`<br>
@@ -2285,6 +2336,7 @@ In its first form, display the number of objects in the game broken down by obje
 
 `@stats/chunks`, `/regions`, `/paging` and `/freespace` report PennMUSH's attribute-chunk allocator. SharpMUSH keeps attributes in its database provider and has no chunk allocator, so these switches say so and return `#-1 NOT SUPPORTED`. For how much disk the database itself uses, see `@storage`.
 # @sweep
+<!-- since: 0.9.0 -->
 `@sweep[/connected][/here][/inventory][/exits][/commands][/listeners][/players]`
 
 @sweep gives you a list of the objects that are listening in your location, including the room you are in. Most objects only listen for a particular string or phrase, so they normally do not pose a problem if you need privacy. You will have to be careful of players and puppets since they will hear everything you say and do. (And might post the same to r.g.m!)
@@ -2300,6 +2352,7 @@ The options are switches; an argument is ignored. With `/connected`, only connec
 :::
 # @ulock
 # @uunlock
+<!-- since: 0.9.0 -->
 `@ulock <object>[=<key>]`<br>
 `@uunlock <object>`
 
@@ -2322,6 +2375,7 @@ Example: if I want everyone but Bob to be able to use my toy, I would "`@lock/us
 - [locktypes]
 :::
 # @unlink
+<!-- since: 0.9.0 -->
 `@unlink <exit>`<br>
 `@unlink <room>`
 
@@ -2335,6 +2389,7 @@ The second form removes the DROP-TO on the room.
 - [DROP-TOS]
 :::
 # @unlock
+<!-- since: 0.9.0 -->
 `@unlock[/<switch>] <object>`
 
 Removes the lock on `<object>`. It can take as many switches as @lock can.
@@ -2345,6 +2400,7 @@ Removes the lock on `<object>`. It can take as many switches as @lock can.
 - [locktypes]
 :::
 # @locale
+<!-- since: 0.9.0 -->
 `@locale`<br>
 `@locale <tag>`<br>
 `@locale =`
@@ -2362,6 +2418,7 @@ This is a SharpMUSH command; PennMUSH has no @locale.
 - [@set]
 :::
 # @map
+<!-- since: 0.9.0 -->
 `@map[/<switches>] <object>[/<attribute>]=<list>`
 
 Runs an attribute once for each element of `<list>`, as [@dolist] does, but passing the element as `%0` rather than substituting it into the command text. The attribute is named as `<object>/<attribute>`.
@@ -2382,6 +2439,7 @@ This is a SharpMUSH command; PennMUSH spells the same idea with [@dolist] and [M
 - [@queue]
 :::
 # @version
+<!-- since: 0.9.0 -->
 `@version`
 
 Tells the player the name of the MUSH, which version of the code is currently running on the system, when it was compiled, and when the last restart was. It may also include some other information, including the MUSH's website address and the GIT revision, if available.
@@ -2397,6 +2455,7 @@ Tells the player the name of the MUSH, which version of the code is currently ru
 # @wall
 # @rwall
 # @wizwall
+<!-- since: 0.9.0 -->
 `@wall[/emit][/noeval][/pose][/admin|/wizard] <message>`<br>
 `@rwall[/emit][/noeval] <message>`<br>
 `@wizwall[/emit][/noeval] <message>`
@@ -2414,6 +2473,7 @@ TinyMUX's `@wall/admin` is @rwall, and `@wall/wizard` is @wizwall. `@wall/pose` 
 - [@wall]
 :::
 # @wcheck
+<!-- since: 0.9.0 -->
 `@wcheck <object>`<br>
 `@wcheck/all`<br>
 `@wcheck/me`
@@ -2430,6 +2490,7 @@ The third runs it on all objects the player owns that aren't set NO_WARN.
 - [WARNINGS]
 :::
 # @whereis
+<!-- since: 0.9.0 -->
 `@whereis <player>`
 
 If `<player>` is not set UNFINDABLE, this command will tell you where the player is. It will also inform the player that you attempted to locate their position, and whether you succeeded or not.
@@ -2450,6 +2511,7 @@ To avoid being found this way, just do: `@set me=UNFINDABLE`
 - [WHERE()]
 :::
 # @wipe
+<!-- since: 0.9.0 -->
 `@wipe[/regexp] <object>[/<attribute pattern>]`
 
 This command clears attributes from `<object>`, with the exception of attributes changeable only by wizards, and attributes not controlled by the object's owner (i.e. locked attributes owned by someone else). Only God may use @wipe to clear wiz-changeable-only attributes. The SAFE flag protects objects from @wipe.
@@ -2458,6 +2520,7 @@ If no `<pattern>` is given, this gets rid of all the attributes, with exceptions
 
 When wiping an attribute that is the root of an attribute tree, all attributes in that tree will also be removed.
 # @zemit
+<!-- since: 0.9.0 -->
 `@zemit[/silent|/noisy] <zone>=<message>`
 
 Emits a message to all rooms in `<zone>`. You must have control `<zone>` in order to use this command.
@@ -2475,6 +2538,7 @@ The `/silent` switch suppresses the confirmation message, and `/noisy` causes it
 :::
 # ahelp
 # anews
+<!-- since: 0.9.0 -->
 `ahelp[/search] [<topic>]`<br>
 `ahelp/query[/brief] <query>`<br>
 `anews[/search] [<topic>]`<br>
@@ -2482,6 +2546,7 @@ The `/silent` switch suppresses the confirmation message, and `/noisy` causes it
 
 These commands, if enabled, show the admin-only help or news files for the MUSH. Only Wizards may use them. `ahelp/search` and `anews/search` list the entries whose text contains `<topic>`, as `help/search` does. `ahelp/query` and `anews/query` search them by words and phrases, as `help/query` does; see [help query].
 # brief
+<!-- since: 0.9.0 -->
 `brief[/opaque] [<object>]`
 
 This command works like an abbreviated version of "examine", showing information about an object including its name, owner, zone, type, flags and powers, locks, channels, warnings, home and location. Unlike "examine", it does not print out all the attributes on the object. It will include the contents of `<object>`, unless the `/opaque` switch is given.
@@ -2495,6 +2560,7 @@ This command works like an abbreviated version of "examine", showing information
 # cd
 # ch
 # cv
+<!-- since: 0.9.0 -->
 `cd <name> <password>`<br>
 `ch <name> <password>`<br>
 `cv <name> <password>`
@@ -2514,11 +2580,13 @@ None of those commands affect the hidden status of other connections, if you're 
 :::
 # OUTPUTPREFIX
 # OUTPUTSUFFIX
+<!-- since: 0.9.0 -->
 `OUTPUTPREFIX <string>`<br>
 `OUTPUTSUFFIX <string>`
 
 Sets your output prefix or suffix. These strings will be shown before and after the output of any command that you initiate, respectively. They are primarily useful for bots and the like.
 # IDLE
+<!-- since: 0.9.0 -->
 `IDLE [<string>]`
 
 This command does nothing. It does not reset a connection's idle time. It is useful for people who are connecting from behind a NAT gateway with a short fixed timeout; if you're in this situation, have your client send the IDLE command every minute or so, and the NAT connection won't time out (but you won't appear, to other players, to be active).
@@ -2531,6 +2599,7 @@ Some routers will only consider a connection alive if text is received, as well 
 - [@idle]
 :::
 # teach
+<!-- since: 0.9.0 -->
 `teach <command>`<br>
 `teach/list <action list>`
 
@@ -2565,6 +2634,7 @@ You say, "Third"
 - [@include]
 :::
 # drop
+<!-- since: 0.9.0 -->
 `drop <object>`
 
 Drops `<object>`, if you are presently carrying it. If the room the object is dropped in has a DROP-TO set, the object may automatically be sent to another location.
@@ -2582,6 +2652,7 @@ In order to drop an object, you must pass it's Drop lock and your location's Dro
 - [@drop]
 :::
 # enter
+<!-- since: 0.9.0 -->
 `enter <object>`
 
 Used to enter a thing or player. You can only enter an object if you own it or if it is set ENTER_OK. You must also pass the enter-lock, if it is set. Entering an object triggers is @enter/@oenter/@oxenter messages and its @aenter actions. If you fail the enter-lock, the object's @efail/@oefail/@aefail messages and actions are triggered.
@@ -2594,6 +2665,7 @@ Insides of objects are best used for vehicles, or storage spaces when you don't 
 
 See: [@aenter], [@aefail], [@ealias], [leave], [LOCKING], [@idescribe], [interiors]
 # examine
+<!-- since: 0.9.0 -->
 `examine[/<switches>] <object>[/<attribute>]`
 
 Displays all available information about `<object>`. `<object>` may be an object, 'me' or 'here'. You must control the object to examine it. If you do not own the object, or it is not visible, you will just see the name of the object's owner. May be abbreviated 'ex `<object>`'. If the attribute parameter is given, you will only see that attribute (good for looking at code). You can also wildcard match on attributes.<br>
@@ -2620,6 +2692,7 @@ The `/opaque` switch omits contents listings.
 - [WILDCARDS]
 :::
 # follow
+<!-- since: 0.9.0 -->
 `follow <object>`
 
 You begin following `<object>`, a player or thing, if you pass its follow lock (see [@lock/follow]). As the object moves around (except if it @teleports away or goes home), you will automatically move around with it, so long as you pass all the locks and enter/leave locks on the exits and things the object moves through. This doesn't prevent you from going somewhere else on your own.
@@ -2636,6 +2709,7 @@ You begin following `<object>`, a player or thing, if you pass its follow lock (
 - [@aunfollow]
 :::
 # dismiss
+<!-- since: 0.9.0 -->
 `dismiss <object>`<br>
 `dismiss`
 
@@ -2649,6 +2723,7 @@ The dismiss command stops `<object>` from following you. If no object is given, 
 - [FOLLOWERS()]
 :::
 # desert
+<!-- since: 0.9.0 -->
 `desert <object>`<br>
 `desert`
 
@@ -2663,6 +2738,7 @@ The desert command stops `<object>` from following you and stops you from follow
 - [FOLLOWING()]
 :::
 # empty
+<!-- since: 0.9.0 -->
 `empty <object>`
 
 The empty command attempts to move all the contents of `<object>` to `<object>`'s location. You must either be holding `<object>` (in which case the command is like getting `<object>`'s `<item>` for each item) or be in the same location as `<object>` (in which case the command is like getting `<object>`'s `<item>` and dropping it).
@@ -2676,6 +2752,7 @@ The empty command assumes that all `<object>`'s items pass through the hands of 
 :::
 # get
 # take
+<!-- since: 0.9.0 -->
 `get <object>`<br>
 `get <box>'s <object>`
 
@@ -2733,6 +2810,7 @@ The PRICELIST attribute can be set, but nothing reads it: SharpMUSH has no money
 - [@obuy]
 :::
 # buy
+<!-- since: 0.9.0 -->
 `buy <item>[ from <vendor>][ for <cost>]`
 
 SharpMUSH does not track money, so buy only says so, as [money()] does: "The buy command is not supported. SharpMUSH does not track money or pennies." It reads no PRICELIST, checks no @lock/pay and runs no @buy attributes. See [compatibility economy].
@@ -2745,6 +2823,7 @@ SharpMUSH does not track money, so buy only says so, as [money()] does: "The buy
 - [@cost]
 :::
 # give
+<!-- since: 0.9.0 -->
 `give <recipient>=<object>`
 
 SharpMUSH has no money: `give <recipient>=<number>` only answers "Money transfer will not be implemented.", and the `/silent` switch has no effect.
@@ -2768,6 +2847,7 @@ This command gives an `<object>` from your inventory to `<recipient>`. The recip
 # go
 # goto
 # move
+<!-- since: 0.9.0 -->
 `go[to] <direction>`<br>
 `go[to] home`<br>
 `move <direction>`<br>
@@ -2791,6 +2871,7 @@ Moving outputs the dbref of the room you arrive in.
 - [movement]
 :::
 # INFO
+<!-- since: 0.9.0 -->
 `INFO`
 
 This command returns some information about the MUSH you are on, such as its version number, time of last restart, number of players currently connected, and size of database. It can be issued from the connect screen.
@@ -2801,6 +2882,7 @@ This command returns some information about the MUSH you are on, such as its ver
 :::
 # inventory
 # i
+<!-- since: 0.9.0 -->
 `inventory`
 
 Lists what you are carrying. Can be abbreviated by just 'i', or 'inv'. If you are not set OPAQUE, others will also be able to see what is in your inventory by looking at you.
@@ -2819,6 +2901,7 @@ Note that on some MUSHes it is possible to take things that are in someone else'
 - [@invformat]
 :::
 # leave
+<!-- since: 0.9.0 -->
 `leave`
 
 The command leave allows you to exit an object you have enter'ed into. When you leave an object, its @leave/@oleave/@oxleave messages are triggered, and its @aleave actions are triggered.
@@ -2841,10 +2924,12 @@ The NO_LEAVE flag may be enabled on some MUSHes. Objects set with this flag cann
 - [NO_LEAVE]
 :::
 # LOGOUT
+<!-- since: 0.9.0 -->
 `LOGOUT`
 
 LOGOUT is similar to QUIT, but instead of disconnecting you from the game completely, it merely disconnects you from your current character and returns you to the opening welcome screen. This is useful if you want to disconnect and then reconnect to another character. Unlike most commands, it is case-sensitive and must be typed in all caps.
 # news
+<!-- since: 0.9.0 -->
 `news [<topic>]`<br>
 `news/search <text>`<br>
 `news/query[/brief] <query>`
@@ -2852,6 +2937,7 @@ LOGOUT is similar to QUIT, but instead of disconnecting you from the game comple
 The news system works just like the help system, switches included (see [help search] and [help query]). Many MUSHes use it to provide standard information on the rules, theme, and customized commands of the particular MUSH. It is highly recommended that you read it regularly.
 # "
 # say
+<!-- since: 0.9.0 -->
 `say[/noeval] <message>`<br>
 `"<message>`
 
@@ -2872,6 +2958,7 @@ If `<message>` begins with a double-quote and the chat_strip_quote @config optio
 - [POSE()]
 :::
 # score
+<!-- since: 0.9.0 -->
 `score`
 
 The score command is not supported: SharpMUSH does not track money, so it only says so. To find looping objects, see [@ps].
@@ -2887,6 +2974,7 @@ The score command is not supported: SharpMUSH does not track money, so it only s
 - [MONEY()]
 :::
 # think
+<!-- since: 0.9.0 -->
 `think[/noeval] <message>`
 
 You can use this command to send a private message to yourself. Pronoun substitution is performed. This is essentially equivalent to doing a "`@pemit/silent me=<message>`". With `/noeval`, `<message>` is shown as typed, without being evaluated.
@@ -2902,6 +2990,7 @@ One possible use: `@adesc me=think %n just looked at you.`
 - [@eval]
 :::
 # connect
+<!-- since: 0.9.0 -->
 `connect <player> [<password>]`<br>
 `connect "<player with spaces>" [<password>]`<br>
 `connect guest`
@@ -2922,6 +3011,7 @@ See [cd], [ch] and [cv] to connect dark, hidden or visible.
 - [version]
 :::
 # register
+<!-- since: 0.9.0 -->
 `register <name> [<email>] <password>`
 
 Creates a web-portal account from the login screen and puts your connection into account mode, where [create], [play] and [claim] work. Characters are then linked to the account rather than carrying their own login.
@@ -2939,6 +3029,7 @@ This is a SharpMUSH command; PennMUSH's `register` mails a password for a new ch
 - [connect]
 :::
 # login
+<!-- since: 0.9.0 -->
 `login <name-or-email> <password>`
 
 Authenticates to an existing account from the login screen and puts your connection into account mode, where [create], [play] and [claim] work. It does not connect you to a character; use [play] for that.
@@ -2955,6 +3046,7 @@ This is a SharpMUSH command; PennMUSH has no account layer.
 - [claim]
 :::
 # create
+<!-- since: 0.9.0 -->
 `create <character> <password>`
 
 Creates a character, links it to the account you are logged in to, and connects you to it. Only works in account mode, which [login] and [register] put you in. To add a character that already exists, use [claim].
@@ -2970,6 +3062,7 @@ PennMUSH's `create` makes a character with no account before you log in. SharpMU
 - [claim]
 :::
 # play
+<!-- since: 0.9.0 -->
 `play <character>`
 
 Connects you to one of the characters linked to the account you are logged in to. Only works in account mode, which [login] and [register] put you in.
@@ -2985,6 +3078,7 @@ This is a SharpMUSH command; PennMUSH has no account layer.
 - [register]
 :::
 # claim
+<!-- since: 0.9.0 -->
 `claim <character> <password>`
 
 Links a character you already have to the account you are logged in to: one made by staff with [@pcreate], or brought over from a PennMUSH database. The character's own password proves it is yours; for a character on another account of yours, that account's password moves it over. The last word is the password, so a name with spaces needs no quotes. Then [play] connects to it. Only works in account mode, which [login] and [register] put you in.
@@ -3001,6 +3095,7 @@ This is a SharpMUSH command; PennMUSH has no account layer.
 - [create]
 :::
 # version
+<!-- since: 0.9.0 -->
 `version`
 
 Reports the game's name, its address if one is published, and the server version (the same lines [@version] prints). It works from the login screen, before you have connected.
@@ -3013,6 +3108,7 @@ A deliberate divergence: PennMUSH has no bare `version` at the login screen, onl
 - [connect]
 :::
 # QUIT
+<!-- since: 0.9.0 -->
 `QUIT`
 
 Log out and leave the game. Must be in all capitals.
@@ -3024,6 +3120,7 @@ Only the connection you type it on closes, and only that connection gets the goo
 ```
 Output: the goodbye message on this connection, and "You have partially disconnected." on each of your others.
 # unfollow
+<!-- since: 0.9.0 -->
 `unfollow`<br>
 `unfollow <object>`
 
@@ -3041,6 +3138,7 @@ This command stops you from following an object that you were formerly following
 - [FOLLOWING()]
 :::
 # use
+<!-- since: 0.9.0 -->
 `use <object>`
 
 This command attempts to "use" `<object>`. If you do not pass `<object>`'s @lock/use, the UFAIL/OUFAIL/AUFAIL attributes are triggered.
@@ -3055,6 +3153,7 @@ If you pass the lock, you will see `<object>`'s USE attribute, and others in you
 - [@aufail]
 :::
 # walk
+<!-- since: 0.9.0 -->
 `walk <exit> [<exit> ...]`
 
 Goes through each exit in turn, as if you typed each one. Separate the exits with spaces, and put an exit whose name has a space in double quotes. If one of them fails, you stop in the room you reached and the rest are not tried. The portal's World map copies a route as one `walk` line, so it can be pasted into any client.
@@ -3084,6 +3183,7 @@ Output: the Quay, then the Lighthouse.
 - [move]
 :::
 # WARN_ON_MISSING
+<!-- since: 0.9.0 -->
 This internal command is run when someone attempts to run a command which starts with a function, for example:
 ```sharp
 &test me=$test: [emit(test)]
@@ -3096,6 +3196,7 @@ By default it sends the owner of the offending object a message, so they can fix
 - [UNIMPLEMENTED_COMMAND]
 :::
 # UNIMPLEMENTED_COMMAND
+<!-- since: 0.9.0 -->
 This command shows the message "This command has not been implemented." It can be typed directly and @hooked like any other command.
 
 A command added with @command/add and not @hooked shows the same message, but it does so itself: it does not run UNIMPLEMENTED_COMMAND, so a hook on UNIMPLEMENTED_COMMAND does not change it. To change what an added command does, @hook the added command. This differs from PennMUSH; see [compatibility commands].
@@ -3109,6 +3210,7 @@ A command added with @command/add and not @hooked shows the same message, but it
 :::
 # whisper
 # w
+<!-- since: 0.9.0 -->
 `whisper <player>=<message>`<br>
 `whisper/silent <player>=<message>`<br>
 `whisper/noisy <player>=<message>`<br>
@@ -3130,6 +3232,7 @@ The `/list` switch lets you whisper to multiple people at once. In this case, `<
 - [@pemit]
 :::
 # SESSION
+<!-- since: 0.9.0 -->
 `SESSION [<pattern>]`
 
 The SESSION command is the same as the admin WHO, but instead of showing the host, it shows how many bytes each connection has moved: `Sent` is what the client sent to the game, `Recv` what the game sent to it, and `Pend` what has been written but not yet taken by the network. A connection whose counts the connection server did not report shows `-`. *<pattern>* limits the output, only showing players whose name begins with *<pattern>*, or whose names or aliases match *<pattern>* if it's a wildcard pattern.
@@ -3141,6 +3244,7 @@ Anyone who is not a wizard or royalty and lacks the See_All power gets the listi
 - [who]
 :::
 # with
+<!-- since: 0.9.0 -->
 `with[/room][/noeval] <obj>=<command>`
 
 Attempts to run a user-defined command on a specific object. If the `/room` switch is given, `<obj>` must be a room or your current location, and its contents are checked for commands as if it was a master room. With `/noeval`, `<obj>` and `<command>` are used as typed, without being evaluated.
@@ -3155,6 +3259,7 @@ Attempts to run a user-defined command on a specific object. If the `/room` swit
 - [evaluation order]
 :::
 # MSSP-REQUEST
+<!-- since: 0.9.0 -->
 `MSSP-REQUEST`
 
 This socket command shows what the game reports to MUD crawlers and bots through the MUD Server Status Protocol (MSSP), as tab-separated `NAME<tab>value` lines between `MSSP-REPLY-START` and `MSSP-REPLY-END`. The MSSP telnet option sends the same report.
@@ -3168,6 +3273,7 @@ A variable with several values repeats its name on one line per value, the defau
 - [INFO]
 :::
 # @suggest
+<!-- since: 0.9.0 -->
 `@suggest[/list]`<br>
 `@suggest/add <category>=<word>`<br>
 `@suggest/delete <category>=<word>`

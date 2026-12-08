@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "function-command",
   "lookup": "@function",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {"id": "switches", "heading": "Switches, aliases and clones", "lookup": "@function switches", "aliases": ["@function/disable", "@function/enable", "@function/delete", "@function/alias", "@function/clone"]},

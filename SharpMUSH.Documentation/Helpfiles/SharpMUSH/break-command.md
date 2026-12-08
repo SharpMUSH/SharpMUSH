@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "break-command",
   "lookup": "@break",
+  "since": "0.9.0",
   "aliases": [
     "@assert"
   ],

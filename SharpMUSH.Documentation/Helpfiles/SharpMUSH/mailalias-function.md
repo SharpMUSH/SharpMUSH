@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "mailalias-function",
   "lookup": "mailalias()",
+  "since": "0.9.0",
   "aliases": [
     "mailalias"
   ],

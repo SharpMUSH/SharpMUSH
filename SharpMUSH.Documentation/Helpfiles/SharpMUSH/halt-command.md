@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "halt-command",
   "lookup": "@halt",
+  "since": "0.9.0",
   "aliases": ["@allhalt"],
   "sections": [
     {"id": "pid", "heading": "Cancelling one queue entry", "lookup": "@halt pid", "aliases": ["@halt/pid"]},

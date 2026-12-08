@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "attrwatch-function",
   "lookup": "attrwatch()",
+  "since": "0.9.0",
   "aliases": [
     "attrwatch"
   ],

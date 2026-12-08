@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "lcat-function",
   "lookup": "lcat()",
+  "since": "0.9.0",
   "aliases": [
     "lcat"
   ],

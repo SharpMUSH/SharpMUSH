@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "rule-function",
   "lookup": "rule()",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

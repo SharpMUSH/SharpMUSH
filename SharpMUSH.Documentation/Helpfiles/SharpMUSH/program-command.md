@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "program-command",
   "lookup": "@program",
+  "since": "1.0.0",
   "aliases": [
     "@quitprogram",
     "@dialect_program",

@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "timecalc-function",
   "lookup": "timecalc()",
+  "since": "0.9.0",
   "aliases": [
     "SECSCALC()",
     "timecalc"

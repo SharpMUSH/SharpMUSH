@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "gradient-function",
   "lookup": "gradient()",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "terminfo-function",
   "lookup": "terminfo()",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {"id": "capabilities", "heading": "Capabilities", "lookup": "terminfo capabilities"},

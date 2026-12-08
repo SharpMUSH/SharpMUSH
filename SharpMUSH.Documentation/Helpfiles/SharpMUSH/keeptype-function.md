@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "keeptype-function",
   "lookup": "keeptype()",
+  "since": "0.9.0",
   "aliases": [
     "keeptype",
     "remtype()",

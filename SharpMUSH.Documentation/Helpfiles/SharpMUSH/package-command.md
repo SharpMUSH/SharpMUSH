@@ -3,12 +3,14 @@
   "corpus": "help",
   "id": "package-command",
   "lookup": "@package",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {
       "id": "package-listing",
       "heading": "Listing installed packages",
-      "lookup": "@package list"
+      "lookup": "@package list",
+      "since": "unreleased"
     },
     {
       "id": "package-export",

@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "hastoggle-function",
   "lookup": "hastoggle()",
+  "since": "1.0.0",
   "aliases": [
     "hastoggle"
   ],

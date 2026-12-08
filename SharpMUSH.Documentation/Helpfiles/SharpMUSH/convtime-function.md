@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "convtime-function",
   "lookup": "convtime()",
+  "since": "0.9.0",
   "aliases": ["convutctime()"],
   "sections": [
     {"id": "formats", "heading": "Other date formats", "lookup": "convtime formats"},

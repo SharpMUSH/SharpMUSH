@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "config-command",
   "lookup": "@config",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {"id": "listing", "heading": "Listing options", "lookup": "@config listing"},

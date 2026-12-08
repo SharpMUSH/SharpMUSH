@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "json-walk-function",
   "lookup": "json_walk()",
+  "since": "1.1.2",
   "aliases": [
     "json_walk"
   ],

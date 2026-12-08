@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "tree-function",
   "lookup": "tree()",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

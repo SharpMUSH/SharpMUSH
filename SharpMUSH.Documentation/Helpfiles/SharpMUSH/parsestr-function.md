@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "parsestr-function",
   "lookup": "parsestr()",
+  "since": "0.9.0",
   "aliases": [
     "parsestr"
   ],

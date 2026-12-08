@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "size-function",
   "lookup": "size()",
+  "since": "0.9.0",
   "aliases": [
     "size"
   ],

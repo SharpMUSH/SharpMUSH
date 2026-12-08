@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "u2local-function",
   "lookup": "u2local()",
+  "since": "0.9.0",
   "aliases": [
     "U2()",
     "u2local"

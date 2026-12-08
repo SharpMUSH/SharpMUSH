@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "switch-command",
   "lookup": "@switch",
+  "since": "0.9.0",
   "aliases": [
     "@sw",
     "@select"

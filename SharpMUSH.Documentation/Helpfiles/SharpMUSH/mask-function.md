@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "mask-function",
   "lookup": "mask()",
+  "since": "0.9.0",
   "aliases": [
     "mask"
   ],

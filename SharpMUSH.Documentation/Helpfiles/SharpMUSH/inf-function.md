@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "inf-function",
   "lookup": "inf()",
+  "since": "0.9.0",
   "aliases": [
     "inf"
   ],

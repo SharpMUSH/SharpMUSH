@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "secret-command",
   "lookup": "@secret",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {"id": "list", "heading": "Listing secrets", "lookup": "@secret list", "aliases": ["@secret/list"]},

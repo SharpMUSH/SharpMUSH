@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "flex-function",
   "lookup": "flex()",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

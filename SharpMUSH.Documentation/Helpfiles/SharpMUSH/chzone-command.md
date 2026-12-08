@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "chzone-command",
   "lookup": "@chzone",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

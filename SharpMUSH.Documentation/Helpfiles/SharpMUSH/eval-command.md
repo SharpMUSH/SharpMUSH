@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "eval-command",
   "lookup": "@eval",
+  "since": "0.9.0",
   "aliases": [],
   "sections": []
 }

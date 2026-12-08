@@ -47,6 +47,7 @@ always the prefix, and the rest is always valid JSON.
 # I18n
 # Locale
 # Translation
+<!-- since: 0.9.0 -->
 SharpMUSH supports Unicode: server strings use UTF-16 internally, and network
 text supports UTF-8. The `accent()` and `stripaccents()` functions and the
 NOACCENTS flag provide compatibility with older clients. See [unicode].

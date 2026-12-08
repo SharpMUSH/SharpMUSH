@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "hook",
   "lookup": "@hook",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {"id": "override-extend", "heading": "Overriding and extending", "lookup": "@hook override and extend"},

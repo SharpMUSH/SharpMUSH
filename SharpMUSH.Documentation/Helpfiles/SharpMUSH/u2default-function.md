@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "u2default-function",
   "lookup": "u2default()",
+  "since": "0.9.0",
   "aliases": [
     "U2LDEFAULT()",
     "u2default",

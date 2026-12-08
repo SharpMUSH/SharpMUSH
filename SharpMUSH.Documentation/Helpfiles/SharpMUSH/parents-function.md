@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "parents-function",
   "lookup": "parents()",
+  "since": "0.9.0",
   "aliases": [],
   "sections": []
 }
