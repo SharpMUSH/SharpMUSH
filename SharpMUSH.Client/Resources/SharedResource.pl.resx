@@ -10569,7 +10569,7 @@
     <comment>MT</comment>
   </data>
   <data name="NavPlayPortraitMenu" xml:space="preserve">
-    <value>Opcje dla {0}</value>
+    <value>Opcje postaci: {0}</value>
     <comment>MT</comment>
   </data>
   <data name="NavPlayExpandImage" xml:space="preserve">
