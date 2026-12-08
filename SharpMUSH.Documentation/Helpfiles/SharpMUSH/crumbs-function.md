@@ -4,7 +4,13 @@
   "id": "crumbs-function",
   "lookup": "crumbs()",
   "aliases": [],
-  "sections": []
+  "sections": [
+    {
+      "id": "examples",
+      "heading": "Examples",
+      "lookup": "crumbs() examples"
+    }
+  ]
 }
 -->
 # crumbs()
@@ -15,13 +21,7 @@ Where a reader is, as the path to it: `Wiki > Rules > Combat`, the last item the
 
 A UTF-8 terminal and the portal separate the items with an angle quote. A trail too wide for the reader keeps its first and last items and draws the ones between as an ellipsis (`...` without UTF-8). A screen reader hears `Wiki, Rules, Combat, current page`. The web portal draws a breadcrumb bar.
 
-### Examples
-```sharp
-> think crumbs(Wiki,Rules,Combat)
-Wiki > Rules > Combat
-> think crumbs(cmdlink(Wiki,+wiki),cmdlink(Rules,+wiki Rules),Combat)
-Wiki > Rules > Combat
-```
+- [crumbs() examples]: plain items and items that are links
 
 ::: seealso
 - [LCRUMBS()]
@@ -29,3 +29,12 @@ Wiki > Rules > Combat
 - [CMDLINK()]
 - [LAYOUT FUNCTIONS]
 :::
+
+## Examples
+
+```sharp
+> think crumbs(Wiki,Rules,Combat)
+Wiki > Rules > Combat
+> think crumbs(cmdlink(Wiki,+wiki),cmdlink(Rules,+wiki Rules),Combat)
+Wiki > Rules > Combat
+```

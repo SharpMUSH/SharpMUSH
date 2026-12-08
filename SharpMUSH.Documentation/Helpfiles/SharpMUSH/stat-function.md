@@ -4,7 +4,13 @@
   "id": "stat-function",
   "lookup": "stat()",
   "aliases": [],
-  "sections": []
+  "sections": [
+    {
+      "id": "examples",
+      "heading": "Examples",
+      "lookup": "stat() examples"
+    }
+  ]
 }
 -->
 # stat()
@@ -15,7 +21,16 @@ One figure worth showing on its own: *<value>* in bold, *<label>* under it sayin
 
 A row of figures is a [FLEX()] of them.
 
-### Examples
+- [stat() examples]: a figure with a note, a row of them, an unknown tone
+
+::: seealso
+- [CARD()]
+- [GAUGE()]
+- [LAYOUT FUNCTIONS]
+:::
+
+## Examples
+
 ```sharp
 > think stat(42,Players online,up 3,success)
                                       42
@@ -27,9 +42,3 @@ A row of figures is a [FLEX()] of them.
 > think stat(42,Players online,up 3,sparkly)
 #-1 UNKNOWN TONE
 ```
-
-::: seealso
-- [CARD()]
-- [GAUGE()]
-- [LAYOUT FUNCTIONS]
-:::
