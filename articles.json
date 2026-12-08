@@ -4852,6 +4852,33 @@
     "file": "if-command.md"
   },
   {
+    "id": "ifpicture-function",
+    "lookup": "ifpicture()",
+    "title": "ifpicture()",
+    "aliases": [],
+    "sections": [
+      {
+        "id": "who-sees",
+        "lookup": "ifpicture() who sees it",
+        "heading": "Who sees it",
+        "aliases": []
+      },
+      {
+        "id": "in-a-box",
+        "lookup": "ifpicture() in a box",
+        "heading": "In a box",
+        "aliases": []
+      },
+      {
+        "id": "example",
+        "lookup": "ifpicture() example",
+        "heading": "Example",
+        "aliases": []
+      }
+    ],
+    "file": "ifpicture-function.md"
+  },
+  {
     "id": "ilev-function",
     "lookup": "ilev()",
     "title": "ilev()",
