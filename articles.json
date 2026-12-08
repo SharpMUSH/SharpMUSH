@@ -2932,7 +2932,14 @@
     "lookup": "crumbs()",
     "title": "crumbs()",
     "aliases": [],
-    "sections": [],
+    "sections": [
+      {
+        "id": "examples",
+        "lookup": "crumbs() examples",
+        "heading": "Examples",
+        "aliases": []
+      }
+    ],
     "file": "crumbs-function.md"
   },
   {
@@ -7428,7 +7435,14 @@
     "lookup": "pager()",
     "title": "pager()",
     "aliases": [],
-    "sections": [],
+    "sections": [
+      {
+        "id": "examples",
+        "lookup": "pager() examples",
+        "heading": "Examples",
+        "aliases": []
+      }
+    ],
     "file": "pager-function.md"
   },
   {
@@ -17001,7 +17015,14 @@
     "lookup": "stat()",
     "title": "stat()",
     "aliases": [],
-    "sections": [],
+    "sections": [
+      {
+        "id": "examples",
+        "lookup": "stat() examples",
+        "heading": "Examples",
+        "aliases": []
+      }
+    ],
     "file": "stat-function.md"
   },
   {
@@ -17010,6 +17031,12 @@
     "title": "steps()",
     "aliases": [],
     "sections": [
+      {
+        "id": "options",
+        "lookup": "steps() options",
+        "heading": "Options",
+        "aliases": []
+      },
       {
         "id": "examples",
         "lookup": "steps() examples",
@@ -17282,6 +17309,12 @@
     "title": "tabs()",
     "aliases": [],
     "sections": [
+      {
+        "id": "options",
+        "lookup": "tabs() options",
+        "heading": "Options",
+        "aliases": []
+      },
       {
         "id": "examples",
         "lookup": "tabs() examples",
