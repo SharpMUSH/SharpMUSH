@@ -836,9 +836,9 @@ public partial class MarkupOutputRendererTests
 	[Test]
 	public async Task ABadgeInALayout_ReadsWithoutBracketsForAScreenReader()
 	{
-		var heard = StripAnsi(Render(BadgeInATable(), new ProtocolCapabilities(ScreenReader: true), null));
+		var heard = StripAnsi(Render(BadgeInATable(), new ProtocolCapabilities(ScreenReader: true, Width: 78), null));
 
-		await Assert.That(heard).Contains("Online").And.DoesNotContain("[Online]");
+		await Assert.That(heard).Contains("Status: Online").And.DoesNotContain("[Online]").And.DoesNotContain("\u2500");
 	}
 
 	[Test]
