@@ -4,7 +4,7 @@ name: Help export
 # (SharpMUSH.Docs and SharpMUSH.Guide) to read instead of the source folders: the engine's help files and every
 # shipped plugin's, with the plugin listings ("plugin help", and each topic's listedIn indexes) written in, and
 # articles.json, the manifest of every article. tools/HelpExport writes it; HelpExportTests proves it holds exactly
-# what the server serves.
+# what the server serves. CHANGELOG.md goes with it, for the Docs site's changelog page.
 #
 # The branch only ever gains commits, one per change, each naming the main commit it was exported from, so a site
 # that pins one (the Docs submodule) can always fetch it again.
@@ -17,6 +17,7 @@ on:
       - 'SharpMUSH.Plugins.*/help/**'
       - 'SharpMUSH.Plugins.*/plugin.json'
       - 'tools/HelpExport/**'
+      - 'CHANGELOG.md'
       - '.github/workflows/help-export.yml'
   workflow_dispatch:
 
@@ -42,7 +43,9 @@ jobs:
           global-json-file: global.json
 
       - name: Export the help
-        run: dotnet run --project tools/HelpExport -c Release -- . "$RUNNER_TEMP/help-export"
+        run: |
+          dotnet run --project tools/HelpExport -c Release -- . "$RUNNER_TEMP/help-export"
+          cp CHANGELOG.md "$RUNNER_TEMP/help-export/"
 
       - name: Publish to the help-export branch
         run: |
@@ -57,7 +60,7 @@ jobs:
           fi
 
           cd "$RUNNER_TEMP/publish"
-          git rm -rq --ignore-unmatch -- help articles.json
+          git rm -rq --ignore-unmatch -- help articles.json CHANGELOG.md
           cp -R "$RUNNER_TEMP/help-export/." .
           git add -A
           if git diff --cached --quiet; then
@@ -74,6 +77,7 @@ jobs:
             plugin listings written into the index topics they belong on.
           - \`articles.json\`: every article in them, with its id, lookup, title, aliases, sections, the file it is
             in, and the plugin it came from.
+          - \`CHANGELOG.md\`: SharpMUSH's changelog as it stands on main, releases and Unreleased.
 
           Exported from $GITHUB_SHA.
           EOF
