@@ -32,7 +32,7 @@
 
 /* A listed private page the reader is not in: its title, with a lock. */
 .wiki-cat-grid ::deep .wiki-cat-tag--members {
-	gap: 3px;
+	gap: var(--space-1);
 }
 
 .wiki-cat-grid ::deep .wiki-cat-tag--members svg {

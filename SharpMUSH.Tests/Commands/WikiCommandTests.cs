@@ -1663,7 +1663,9 @@ public class WikiCommandTests
 		await Assert.That(await AsPlayerAsync(outsider.DbRef, $"wiki({slug})")).IsEqualTo("#-1 NO SUCH WIKI PAGE");
 
 		await Parser.CommandParse(outsider.Handle, ConnectionService, MarkupText.Plain($"@wiki/category {category}"));
-		await ExpectNotify(outsider.DbRef, $"{title} (locked)");
+		// The table may wrap a long title, so the title and its mark are looked for apart.
+		await ExpectNotify(outsider.DbRef, title);
+		await ExpectNotify(outsider.DbRef, "(locked)");
 		await ExpectNoNotify(outsider.DbRef, hidden);
 		await Parser.CommandParse(outsider.Handle, ConnectionService, MarkupText.Plain($"@wiki {slug}"));
 		await ExpectNotify(outsider.DbRef, $"WIKI: Permission denied. '{title}' is restricted to its members.");
