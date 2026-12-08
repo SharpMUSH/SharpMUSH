@@ -87,6 +87,7 @@ public class LayoutDecomposeTests
 	[Test]
 	[Arguments("rendermarkdown(---)")]
 	[Arguments("rendermarkdown(::: center%rHello%r:::)")]
+	[Arguments("rendermarkdown(:::spoiler%[Act 3%]%rHidden text.%r:::)")]
 	public async Task ALayoutNoCallBuildsIsWrittenAsItsText(string call)
 	{
 		var original = await Eval(call);

@@ -936,6 +936,7 @@ public static class ThemeResolver
 		("success", "#6cde9a"),
 		("info", "#5aa9ff"),
 		("special", "#b39cff"),
+		("secret", "#ff79c6"),
 	];
 
 	/// <summary>

@@ -161,6 +161,11 @@ public partial class RecursiveMarkdownRenderer
 		};
 	}
 
+	/// <summary>Whether <paramref name="block"/> is a callout or a spoiler, which keep no trivia but always stand apart.</summary>
+	private static bool IsBox(Markdig.Syntax.Block block)
+		=> block is CustomContainer container && WikiFence.Of(container).Name is var name
+			&& (WikiCallouts.Kind(name) is not null || WikiCallouts.IsSpoiler(name));
+
 	private static bool IsNonWhitespace(MString rendered)
 		=> rendered.Length > 0 && !string.IsNullOrWhiteSpace(rendered.ToPlainText());
 
@@ -192,7 +197,8 @@ public partial class RecursiveMarkdownRenderer
 			var blankLines = TrailingBlankLines(items[i - 1].block) + (items[i].block.LinesBefore?.Count ?? 0);
 			// Pipe tables and flex layouts keep no trivia, but either always stands apart from its neighbours in
 			// the source; and a heading starts a section, which a blank line sets off from the one before.
-			if (blankLines == 0 && (items[i - 1].block is Table or FlexBlock || items[i].block is Table or FlexBlock or HeadingBlock))
+			if (blankLines == 0 && (items[i - 1].block is Table or FlexBlock || IsBox(items[i - 1].block)
+				|| items[i].block is Table or FlexBlock or HeadingBlock || IsBox(items[i].block)))
 			{
 				blankLines = 1;
 			}

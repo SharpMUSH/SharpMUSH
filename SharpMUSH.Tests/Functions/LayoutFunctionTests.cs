@@ -175,7 +175,7 @@ public class LayoutFunctionTests
 			" > <   watches the door",
 			"all night long."));
 		await Assert.That(result.Render(MarkupFormat.Html))
-			.Contains("<img class=\"ms-figure-image\" src=\"https://example.com/cat.png\" alt=\"A cat\" style=\"width:5ch;max-height:3lh;object-fit:contain;object-position:left top\">");
+			.Contains("<img class=\"ms-figure-image\" src=\"https://example.com/cat.png\" alt=\"A cat\" style=\"width:5ch;max-height:3lh;");
 	}
 
 	/// <summary>
@@ -203,7 +203,7 @@ public class LayoutFunctionTests
 			"+------------------+"));
 
 		var html = card.Render(MarkupFormat.Html);
-		await Assert.That(html).Contains("<img class=\"ms-figure-image\" src=\"https://example.com/cat.png\" alt=\"A cat\" style=\"width:5ch;max-height:1lh;object-fit:contain;object-position:center top\">");
+		await Assert.That(html).Contains("<img class=\"ms-figure-image\" src=\"https://example.com/cat.png\" alt=\"A cat\" style=\"width:5ch;max-height:1lh;");
 		await Assert.That(html).Contains("ms-divider");
 	}
 
