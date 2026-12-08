@@ -360,12 +360,12 @@ Shape the data in one pass and let each stage consume the last, rather than re-a
 | Side by side | `flex(<opts>, item(<content>, <width>), …)` |
 | Panes in a box, lines joined to its edges | `box(flex({{"join":true}}, item(<a>%r[rule()]%r<b>, <width>), <c>), <title>)`; see `help flex() panes` |
 | Bar / status tag | `gauge(<v>, <max>, <label>)` / `badge(<text>, ok\|warn\|error\|info\|muted)` |
-| A panel for one thing (a character, an item, a post) | `card(<body>, <title>, <footer>)`; `{{"background":"info"}}` tints it in a `tone()` colour |
+| A panel for one thing (a character, an item, a post) | `card(<body>, <title>, <footer>, <options>)`; options `{{"background":"info"}}` tint it in a `tone()` colour |
 | One figure / a row of figures | `stat(<value>, <label>, <note>, <tone>)`; a row is a `flex()` of them |
 | Progress through stages | `steps(<current>, <list>, <delim>)`, the current stage by number or name |
 | Dated history | `timeline(, <when>, <entry>, …)`; `ltimeline(, <list>, <delim>)` takes one when/entry list |
 | Where the reader is / page N of M | `crumbs(<item>, …)` / `pager(<page>, <pages>, <previous>, <next>)`; write each item and previous/next as a `cmdlink()` or the command itself |
-| Panes / a closed summary | `tabs(<opts>, <label>, <content>, …, <otherwise>)` / `details(<summary>, <content>, <otherwise>)`; only the portal switches or opens them, every other client gets `<otherwise>`, so make it the command that shows the content |
+| Panes / a closed summary | `tabs(<opts>, <label>, <content>, …[, <otherwise>])` / `details(<summary>, <content>[, <otherwise>])`; only the portal switches or opens them, every other client gets `<otherwise>`, so make it the command that shows the content (without it, `tabs()` sends every pane and `details()` only the summary line) |
 | A note not to miss | `callout(note\|tip\|important\|warning\|danger\|secret, <body>, <title>)` |
 | A command's message to the player | `notice(<SOURCE>, <text>, ok\|warn\|error\|info)`: `[JOBS] Warning: There is no job 12.`; `warn` for a typing mistake, `error` only for permission refusals and real failures; one source name per package, in capitals |
 
