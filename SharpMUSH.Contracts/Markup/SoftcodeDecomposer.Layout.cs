@@ -86,7 +86,7 @@ public static partial class SoftcodeDecomposer
 		Grid grid => GridCall(grid, width, theme),
 		Table table => TableCall(table, width, theme),
 		Shaded shaded => ShadeCall(shaded, width, theme),
-		Pictured pictured => Call("pictured", Child(pictured.Content), pictured.Otherwise is { } otherwise ? Child(otherwise) : string.Empty),
+		Pictured pictured => Call("ifpicture", Child(pictured.Content), pictured.Otherwise is { } otherwise ? Child(otherwise) : string.Empty),
 		// Colour or alignment laid over a whole block: no call keeps it when the block is laid out again.
 		_ => null,
 	};

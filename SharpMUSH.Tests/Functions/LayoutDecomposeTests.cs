@@ -46,7 +46,7 @@ public class LayoutDecomposeTests
 	[Arguments("box(fields(,Sex,Male)%r[rule(Quote)]%rHooo,Name)", "[box([fields(,Sex,Male)]%r[rule(Quote)]%rHooo,Name)]")]
 	[Arguments("figure(,A cat,=^.^=,left,The cat sits.,30)", "[figure(,A cat,=\\^.\\^=,left,The cat sits.,30)]")]
 	[Arguments("box(x,,,{{\"theme\":\"nord\"}})", "[box(x,,,{{\"theme\":\"nord\"}})]")]
-	[Arguments("box(Name%r[pictured(figure(,A cat,=^.^=),No picture)]%rAge,,20)", "[box(Name%r[pictured([figure(,A cat,=\\^.\\^=)],No picture)]%rAge,,20)]")]
+	[Arguments("box(Name%r[ifpicture(figure(,A cat,=^.^=),No picture)]%rAge,,20)", "[box(Name%r[ifpicture([figure(,A cat,=\\^.\\^=)],No picture)]%rAge,,20)]")]
 	[Arguments("datatable({{\"stripe\":true}},A,1,2)", "[datatable({{\"stripe\":true}},A,1,2)]")]
 	public async Task ALayoutDecomposesToTheCallThatBuildsIt(string call, string expected)
 	{

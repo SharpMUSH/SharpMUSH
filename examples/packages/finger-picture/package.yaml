@@ -17,7 +17,7 @@ requires_server: ">=1.1.6"
 # The picture is the player's IMAGE attribute, with IMAGE`ALT describing it: the standard picture attributes, which
 # the portal's gallery keeps in step with the avatar, so a player sets it there or with &IMAGE me=<address>.
 #
-# The picture sits at the top right of the card with the fields beside it, inside pictured(): only a reader whose
+# The picture sits at the top right of the card with the fields beside it, inside ifpicture(): only a reader whose
 # client draws a picture inside the box (the portal, a terminal that draws pictures, MXP with IMAGE) gets it. Every
 # other reader, a Pueblo client such as BeipMU and a screen reader included, gets the card without it, unbroken.
 depends:
@@ -35,7 +35,7 @@ objects:
       # The fields with the player's picture at their right, or the fields alone when there is none to show.
       FILTER`FIELDS`PICTURE:
         value: |-
-          if(strlen(setr(picture_address,get(%1/IMAGE))),pictured(u(%!/FUN`PICTURE`FIGURE,%1,%0),%0),%0)
+          if(strlen(setr(picture_address,get(%1/IMAGE))),ifpicture(u(%!/FUN`PICTURE`FIGURE,%1,%0),%0),%0)
         flags: [funsyntax]
       # %0 the player, %1 the fields: the picture floated right with the fields beside it. The Finger object reads
       # IMAGE and IMAGE`ALT and draws the picture with its own rights; a game that wants pictures hidden does so

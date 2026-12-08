@@ -543,7 +543,7 @@ public class TerminalFeatureRenderingTests
 	}
 
 	/// <summary>
-	/// A card whose middle section, a <c>pictured()</c> holding a rule and a figure, is for a client that draws the
+	/// A card whose middle section, a <c>ifpicture()</c> holding a rule and a figure, is for a client that draws the
 	/// picture inside the box; the rest of the card is for everyone.
 	/// </summary>
 	private static string CardMarkup(string source) => MarkupTextSerializer.Serialize(ServerLayout.Build(
