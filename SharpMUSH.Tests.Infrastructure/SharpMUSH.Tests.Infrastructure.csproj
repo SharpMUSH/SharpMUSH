@@ -25,7 +25,7 @@
 		<PackageReference Include="MySqlConnector" Version="3.0.0" />
 		<!-- Logging (Microsoft.Extensions.Logging.Abstractions flows in transitively via
 		     Microsoft.AspNetCore.Mvc.Testing and TUnit.AspNetCore, so no direct pin needed). -->
-		<PackageReference Include="Serilog" Version="4.4.1" />
+		<PackageReference Include="Serilog" Version="4.4.2" />
 		<PackageReference Include="Serilog.Sinks.Console" Version="6.1.1" />
 		<PackageReference Include="System.Linq.Async" Version="7.0.1" ExcludeAssets="compile" />
 	</ItemGroup>

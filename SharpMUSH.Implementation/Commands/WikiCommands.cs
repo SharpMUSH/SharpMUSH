@@ -21,7 +21,7 @@ public partial class Commands
 		[
 			"VIEW", "LIST", "SEARCH", "RECENT", "HISTORY", "CREATE", "EDIT", "APPEND", "ROLLBACK",
 			"TRANSLATE", "DELETE", "PROTECT", "UNPROTECT", "CATEGORY", "PUBLISH", "UNPUBLISH", "PIN", "UNPIN", "REQUIRE",
-			"ACCESS", "FACT", "QUERY", "PROPERTY", "FACETS", "MEMBER", "INSERT", "SPOILER",
+			"ACCESS", "FACT", "QUERY", "PROPERTY", "FACETS", "MEMBER", "PUBLIC", "INSERT", "SPOILER",
 			"NOEVAL", "SOURCE", "DRAFT", "MD", "INDEX", "PRIVATE", "QUIET"
 		],
 		Behavior = CB.Default | CB.EqSplit | CB.NoParse, MinArgs = 0, MaxArgs = 2,
@@ -119,6 +119,9 @@ public partial class Commands
 			// "page" shows who is in a private page; "page=who/level" lets them in or changes their level, "page=who" takes them out.
 			"MEMBER" when hasArg0
 				=> await MemberWiki.Handle(parser, Mediator, wikiService, NotifyService, arg0!, arg1),
+			// "page" makes a private page public again: every member out at once.
+			"PUBLIC" when hasArg0 && !hasArg1
+				=> await MemberWiki.MakePublic(parser, Mediator, wikiService, NotifyService, arg0!),
 			"INSERT" when hasArg0 && hasArg1
 				=> await MemberWiki.Insert(parser, Mediator, wikiService, NotifyService, arg0!, arg1!),
 			"ACCESS" when hasArg0

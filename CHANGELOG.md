@@ -12,12 +12,15 @@ Two version numbers matter:
 ### Added
 
 - Wiki pages draw boxes with `:::note[Title]`, `:::tip`, `:::important`, `:::warning`, `:::danger` and `:::secret` (`info` and `caution` are other names for note and warning): an icon and title in the kind's colour on the web, and a coloured bar in-game. Themes have a `secret` colour, chosen for each colour vision. `:::spoiler[Title]` stays closed until the reader opens it; in-game `@wiki` numbers it and links its line to the new `@wiki/spoiler <page>=<number>` where the client shows links. A spoiler's text is left out of search results and of the page sent to link previews and crawlers.
+- `@wiki/public <page>` makes a private wiki page public again, taking every member out at once. `@wiki/member` keeps a private page's last character lead, so a page could become private but never public again. A lead of the page or a `wiki.admin` holder runs it.
 - In Play, a portrait in a channel or a page conversation, and a person in a channel's member list, opens a small menu: **Expand image** shows their picture full size, **Go to character** opens their profile page, **Peek profile** opens their sheet over the conversation, and **Page** opens a conversation with them. The menu finds the character by the line's object ID, so a display name such as `Name (alias)` still opens the right profile. Expand image is offered only when they have a picture (#3066).
 
 ### Fixed
 
 - The MCP endpoint's replies match the output schemas its tools declare. `validate` and `complete` keep members that are empty (`"code": null`) instead of leaving them out, and `hover` and `signature_help` declare no output schema, so finding nothing is an empty reply rather than one an MCP client rejects. `document_symbols` and the language server's outline name an attribute tree by its whole name, ``FUN`X`` rather than `FUN` (#3039).
 - A character who turned image filters off sees pictures without the theme's picture tone in Play, in the client's per-character area too, while another character on the same page keeps theirs (#3051).
+- Play's terminal Settings menu scrolls when it is taller than the space left below it, and with the on-screen keyboard up (an iPad in landscape, after tapping **Input lines**) it fits above the keyboard, so **Input shortcuts**, **Clear terminal** and **Focus mode** stay in reach (#3053).
+- Play's portrait menu reads the character's row again when it opens, so a picture changed elsewhere or a directory that could not be read earlier is up to date; **Go to character** waits for that read rather than opening a display name. **Page** from a sheet opened by a portrait keeps the character's object ID when they are not in the room, and a typed page with no object ID puts a name with spaces in quotes (#3066).
 
 [Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.5...HEAD
 

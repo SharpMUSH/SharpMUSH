@@ -155,6 +155,52 @@ public class CommViewPortraitMenuTests : TrackingBunitContext
 	}
 
 	[Test]
+	public async Task GoToCharacter_BeforeTheDirectoryAnswers_WaitsForTheirName()
+	{
+		var gate = new TaskCompletionSource();
+		_api.OnRequest = async r =>
+		{
+			if (r.RequestUri!.AbsolutePath == "/http/characters") await gate.Task;
+		};
+		TomasOnPublic();
+		var cut = RenderView("Public");
+		cut.WaitForAssertion(() => cut.Find(".comm-group .portrait-menu-button"), TimeSpan.FromSeconds(5));
+		// Opening asks the directory again, which is held too: the click's handler is still waiting on it.
+		var open = cut.Find(".comm-group .portrait-menu-button").ClickAsync();
+		cut.WaitForAssertion(() => cut.Find(".kit-rowmenu-item"), TimeSpan.FromSeconds(5));
+		var go = cut.FindAll(".kit-rowmenu-item").Single(i => i.TextContent.Trim() == "Go to character").ClickAsync();
+
+		var nav = (BunitNavigationManager)Services.GetRequiredService<NavigationManager>();
+		await Assert.That(nav.History).IsEmpty().Because("nothing is known about them yet but the line's display name");
+		gate.SetResult();
+		await open;
+		await go;
+		cut.WaitForAssertion(() =>
+		{
+			if (new Uri(nav.Uri).AbsolutePath != "/character/Tomas%20Reyes") throw new InvalidOperationException(nav.Uri);
+		}, TimeSpan.FromSeconds(5));
+	}
+
+	[Test]
+	public async Task ALookupThatFailed_IsAskedAgainWhenTheMenuOpens()
+	{
+		_api.Status["GET /http/characters"] = System.Net.HttpStatusCode.ServiceUnavailable;
+		TomasOnPublic();
+		var cut = RenderView("Public");
+		cut.WaitForAssertion(() => cut.Find(".comm-group .portrait-menu-button"), TimeSpan.FromSeconds(5));
+		await Assert.That(cut.Find(".comm-group .portrait-menu-button").GetAttribute("aria-label")).IsEqualTo("Options for Tomas (Tom)");
+
+		_api.Status.Remove("GET /http/characters");
+		await cut.Find(".comm-group .portrait-menu-button").ClickAsync();
+
+		cut.WaitForAssertion(() =>
+		{
+			if (!Items(cut).Contains("Expand image")) throw new InvalidOperationException("not asked again yet");
+		}, TimeSpan.FromSeconds(5));
+		await Assert.That(cut.Find(".comm-group .portrait-menu-button").GetAttribute("aria-label")).IsEqualTo("Options for Tomas Reyes");
+	}
+
+	[Test]
 	public async Task ExpandImage_ShowsTheirPictureInTheViewer()
 	{
 		TomasOnPublic();

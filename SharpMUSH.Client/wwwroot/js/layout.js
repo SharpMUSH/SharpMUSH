@@ -128,8 +128,8 @@ window.sharpmushLayout = {
 	// Each open panel is kept, innermost last, for the Escape key (_popoverEscape).
 	popoverOpened: function (wrap, panel, dotnetRef) {
 		if (panel && dotnetRef) {
-			this._popovers = (this._popovers || []).filter(entry => entry.panel !== panel);
-			this._popovers.push({ panel, dotnetRef });
+			this._forgetPopover(panel);
+			this._popovers.push({ panel, dotnetRef, unfit: this._fitPlaySettings(wrap, panel) });
 			if (!this._popoverKey) {
 				this._popoverKey = event => this._popoverEscape(event);
 				window.addEventListener('keydown', this._popoverKey, true);
@@ -150,8 +150,64 @@ window.sharpmushLayout = {
 		if (button) button.focus();
 	},
 
+	// Play's settings menu (data-fit-play-settings) scrolls inside the part of the screen still visible below it, and
+	// with the on-screen keyboard up it moves up into that part, so its lower buttons stay in reach. Returns the
+	// function that undoes it, called when the menu closes (_forgetPopover).
+	_fitPlaySettings: function (wrap, panel) {
+		const body = panel.querySelector('[data-fit-play-settings]');
+		if (!body) return;
+		const viewport = window.visualViewport;
+		const touchLandscape = matchMedia('(orientation: landscape) and (any-pointer: coarse)');
+		const iPad = /iPad/.test(navigator.userAgent)
+			|| (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+		let frame = 0;
+		const update = () => {
+			if (!body.isConnected) return;
+			const height = viewport?.height ?? window.innerHeight;
+			const keyboard = !!viewport && viewport.scale < 1.1 && window.innerHeight - height > this.keyboardGap;
+			const ipadKeyboard = keyboard && iPad && touchLandscape.matches;
+			// Safari pans its visual viewport to focus the numeric input, but the detached popover
+			// stays in the fixed layer. Use that layer's origin and leave room for the keyboard accessory strip.
+			const top = ipadKeyboard ? 0 : (viewport?.offsetTop ?? 0);
+			const bottom = top + height - (ipadKeyboard ? 56 : 0);
+			const previousShift = Number.parseFloat(body.style.translate.split(' ')[1]) || 0;
+			const anchor = body.getBoundingClientRect().top - previousShift;
+			const fittedTop = Math.max(top, Math.min(anchor, bottom - 96));
+			const shift = Math.round(fittedTop - anchor);
+			body.style.translate = shift ? `0px ${shift}px` : '';
+			body.style.setProperty('--play-settings-height', `${Math.max(1, Math.floor(bottom - fittedTop - 12))}px`);
+		};
+		const fit = () => {
+			cancelAnimationFrame(frame);
+			frame = requestAnimationFrame(() => { frame = requestAnimationFrame(update); });
+		};
+		const resize = new ResizeObserver(fit);
+		if (wrap) resize.observe(wrap);
+		viewport?.addEventListener('resize', fit);
+		viewport?.addEventListener('scroll', fit);
+		window.addEventListener('resize', fit);
+		panel.addEventListener('focusin', fit);
+		panel.addEventListener('focusout', fit);
+		fit();
+		return () => {
+			cancelAnimationFrame(frame);
+			resize.disconnect();
+			viewport?.removeEventListener('resize', fit);
+			viewport?.removeEventListener('scroll', fit);
+			window.removeEventListener('resize', fit);
+			panel.removeEventListener('focusin', fit);
+			panel.removeEventListener('focusout', fit);
+			body.style.translate = '';
+			body.style.removeProperty('--play-settings-height');
+		};
+	},
+
 	_forgetPopover: function (panel) {
-		this._popovers = (this._popovers || []).filter(entry => entry.panel !== panel && entry.panel.isConnected !== false);
+		this._popovers = (this._popovers || []).filter(entry => {
+			if (entry.panel !== panel && entry.panel.isConnected !== false) return true;
+			entry.unfit?.();
+			return false;
+		});
 		if (this._popovers.length === 0 && this._popoverKey) {
 			window.removeEventListener('keydown', this._popoverKey, true);
 			this._popoverKey = null;
@@ -165,7 +221,7 @@ window.sharpmushLayout = {
 	// Focus inside that menu's panel is left to the panel's own Escape, and a dialog over the page to the dialog.
 	_popoverEscape: function (event) {
 		if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented) return;
-		this._popovers = (this._popovers || []).filter(entry => entry.panel.isConnected !== false);
+		this._forgetPopover(null);
 		const top = this._popovers[this._popovers.length - 1];
 		if (!top) return;
 		const target = event.target;
