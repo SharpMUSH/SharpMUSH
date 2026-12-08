@@ -175,4 +175,7 @@ Player #1 is exempt from all of these. Role priority decides only who may manage
 - [PERMISSION()]
 - [@power]
 - [lock keys]
+- [administrative capabilities]
+- [security]
+- [valid()]
 :::

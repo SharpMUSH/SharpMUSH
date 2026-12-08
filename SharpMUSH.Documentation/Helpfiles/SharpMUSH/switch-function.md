@@ -49,6 +49,8 @@ switch() and switchall() use wildcard and lt/gt `<expr>`s, as described in [SWIT
 - [IF()]
 - [COND()]
 - [FIRSTOF()]
+- [@switch]
+- [RESWITCHALLI()]
 :::
 
 ## The #$ token

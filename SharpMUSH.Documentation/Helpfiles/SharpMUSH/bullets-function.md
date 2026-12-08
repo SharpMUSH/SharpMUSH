@@ -31,6 +31,7 @@ Each item of *<list>* on its own line after a bullet or a number. *<delimiter>* 
 - [GRID()]
 - [TREE()]
 - [LAYOUT FUNCTIONS]
+- [STEPS()]
 :::
 
 ## Options

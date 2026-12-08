@@ -103,7 +103,7 @@ The **More in …** card is a reference list of related pages, with complete wra
 
 ## Installation and updates
 
-Collection membership follows the installed package's ownership of each page. It does not depend on matching a title or guessing a prefix. Browsing collections never rewrites page IDs, history, slugs, translations or bookmarks. Reapplying a package uses the installer's merge and conflict rules for local edits.
+Collection membership follows the installed package's ownership of each page. Every package with wiki pages is a collection except a wiki package (`kind: wiki`): that is the game's own wiki kept in a repository, so its pages count as the game's, under `/wiki/collections/game`, and it has no `package:` collection. It does not depend on matching a title or guessing a prefix. Browsing collections never rewrites page IDs, history, slugs, translations or bookmarks. Reapplying a package uses the installer's merge and conflict rules for local edits.
 
 A manually recreated page does not inherit an old page's package ownership just because its slug is the same. Package removal also follows the normal installer rules: retained, locally edited pages become game content once package ownership is removed.
 

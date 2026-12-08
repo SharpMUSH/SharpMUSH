@@ -46,4 +46,31 @@ public class WikiBodyTests
 		await Assert.That(flex.Children.Any(child => child is WikiBodyHtml { Html: var h } && h.Contains("<p>b</p>"))).IsTrue();
 		await Assert.That(nodes[1] is WikiBodyHtml { Html: var tail } && tail.Contains("<p>after</p>")).IsTrue();
 	}
+
+	[Test]
+	public async Task ListingInsideASpoiler_IsInsideItsDetails()
+	{
+		var nodes = WikiBody.Split(
+			$"<details class=\"wiki-spoiler\">\n<summary>Act 3</summary>\n<div class=\"wiki-spoiler-body\">\n{Recent}\n</div>\n</details>\n<p>after</p>");
+
+		var details = nodes[0] is WikiBodyElement { Tag: "details" } e ? e : throw new InvalidOperationException("expected the details element");
+		await Assert.That(details.Attributes["class"]).IsEqualTo("wiki-spoiler");
+		await Assert.That(details.Children[0] is WikiBodyHtml { Html: var summary } && summary.Contains("<summary>Act 3</summary>")).IsTrue();
+
+		var body = details.Children.Select(child => child is WikiBodyElement element ? element : null).OfType<WikiBodyElement>().Single();
+		await Assert.That(body.Tag).IsEqualTo("div");
+		await Assert.That(body.Children.Any(child => child is WikiBodyDirective)).IsTrue();
+		await Assert.That(nodes[1] is WikiBodyHtml { Html: var tail } && tail.Contains("<p>after</p>")).IsTrue();
+	}
+
+	[Test]
+	public async Task SpoilerWithNoListing_IsOnePieceOfHtml()
+	{
+		const string html = "<details class=\"wiki-spoiler\">\n<summary>Act 3</summary>\n<div class=\"wiki-spoiler-body\">\n<p>x</p>\n</div>\n</details>";
+
+		var nodes = WikiBody.Split(html);
+
+		await Assert.That(nodes.Count).IsEqualTo(1);
+		await Assert.That(nodes[0] is WikiBodyHtml { Html: html }).IsTrue();
+	}
 }

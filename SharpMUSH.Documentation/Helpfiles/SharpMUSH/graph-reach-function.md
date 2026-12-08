@@ -66,6 +66,7 @@ The skills are set up in [graph functions keeping a graph].
 - [GRAPH_PATH()]
 - [GRAPH_FOLD()]
 - [GRAPH_COMPONENTS()]
+- [JSON_GRAPH_REACH()]
 :::
 
 ## Orders

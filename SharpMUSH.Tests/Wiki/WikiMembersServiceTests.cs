@@ -35,7 +35,7 @@ public class WikiMembersServiceTests
 		Roles = new HashSet<string>()
 	};
 
-	private sealed record World(WikiStoreService Wiki, WikiAccessService Access, WikiMembersService Members);
+	private sealed record World(WikiStoreService Wiki, WikiAccessService Access, WikiMembersService Members, InMemoryRoleRegistry Roles);
 
 	private static World Build()
 	{
@@ -52,7 +52,7 @@ public class WikiMembersServiceTests
 			.Returns(new ValueTask<AnyOptionalSharpObject>(new AnyOptionalSharpObject(player)));
 		var localization = Substitute.For<IWikiLocalizationService>();
 		localization.DefaultLocale.Returns("en");
-		return new World(wiki, access, new WikiMembersService(wiki, access, localization, roles, mediator));
+		return new World(wiki, access, new WikiMembersService(wiki, access, localization, roles, mediator, new WikiMemberChanges()), roles);
 	}
 
 	/// <summary>Harbour Fire, private, led by <see cref="Lead"/>, with a contributor and a reader.</summary>
@@ -186,6 +186,22 @@ public class WikiMembersServiceTests
 	}
 
 	[Test]
+	public async Task ARoleThatNoLongerExistsCanStillBeTakenOff()
+	{
+		var (world, page) = await OpenAsync();
+		(await world.Members.SetMemberAsync(Character(Lead), page, "role:approved", WikiMemberLevel.Contributor))
+			.Expect<WikiPageMembers>();
+		await world.Roles.RemoveRoleAsync("approved");
+
+		var readded = await world.Members.SetMemberAsync(Character(Lead), page, "role:approved", WikiMemberLevel.Reader);
+		await Assert.That(readded.Expect<Error<string>>().Value).IsEqualTo("Not a character or a role: role:approved.");
+		var removed = (await world.Members.SetMemberAsync(Character(Lead), page, "Role:Approved", null)).Expect<WikiPageMembers>();
+		await Assert.That(removed.Members.Any(member => member.RoleSlug == "approved")).IsFalse();
+		var unknown = await world.Members.SetMemberAsync(Character(Lead), page, "role:investigators", null);
+		await Assert.That(unknown.Expect<Error<string>>().Value).IsEqualTo("Not a character or a role: role:investigators.");
+	}
+
+	[Test]
 	public async Task OnlyALeadLetsPeopleIn_AndTheLastLeadStays()
 	{
 		var (world, page) = await OpenAsync();
@@ -277,5 +293,33 @@ public class WikiMembersServiceTests
 
 		var without = WikiHelpers.InsertUnder("Brief.", "Developments", "### New\n\nNow.");
 		await Assert.That(without).IsEqualTo("Brief.\n\n## Developments\n\n### New\n\nNow.\n");
+	}
+
+	[Test]
+	public async Task ALead_MakesAPrivatePagePublic_AndEveryoneSeesIt()
+	{
+		var (world, page) = await OpenAsync();
+
+		(await world.Members.MakePublicAsync(Character(Lead), page)).Expect<WikiPage>();
+
+		await Assert.That(await world.Access.CanSeeAsync(Character(Outsider), page)).IsTrue();
+		await Assert.That(await world.Members.GetAsync(Character(Lead), page) is NotFound).IsTrue();
+		await Assert.That((await world.Members.MakePublicAsync(Character(Lead), page)).Expect<Error<string>>().Value)
+			.IsEqualTo("That page is already public.");
+	}
+
+	[Test]
+	public async Task OnlyALeadOrWikiAdmin_MakesAPrivatePagePublic()
+	{
+		var (world, page) = await OpenAsync();
+
+		await Assert.That((await world.Members.MakePublicAsync(Character(Contributor), page)).Expect<Error<string>>().Value)
+			.IsEqualTo("Permission denied. Only a lead of the page makes it public.");
+		await Assert.That((await world.Members.MakePublicAsync(Character(Outsider), page)).Expect<Error<string>>().Value)
+			.IsEqualTo("No such page.");
+		await Assert.That(await world.Access.CanSeeAsync(Character(Outsider), page)).IsFalse();
+
+		(await world.Members.MakePublicAsync(Admin, page)).Expect<WikiPage>();
+		await Assert.That(await world.Access.CanSeeAsync(Character(Outsider), page)).IsTrue();
 	}
 }

@@ -121,4 +121,7 @@ Output: a note typed as `[add(1,2)] for %n` is saved as `3 for` and the player's
 - [@prompt]
 - [@trigger]
 - [@include]
+- [+compose]
+- [@context]
+- [@editor]
 :::

@@ -418,7 +418,12 @@ public static partial class ReadPennMushConfig
 			),
 			Wiki = new WikiOptions(
 				DefaultLocale: RequiredString(Get(nameof(WikiOptions.DefaultLocale)), d.Wiki.DefaultLocale)
-			),
+			)
+			{
+				HomeTitle = String(Get(nameof(WikiOptions.HomeTitle)), d.Wiki.HomeTitle)?.Trim() ?? string.Empty,
+				HomeTagline = String(Get(nameof(WikiOptions.HomeTagline)), d.Wiki.HomeTagline)?.Trim() ?? string.Empty,
+				HomeImage = String(Get(nameof(WikiOptions.HomeImage)), d.Wiki.HomeImage)?.Trim() ?? string.Empty
+			},
 			// PennMUSH has no gallery; a SharpMUSH game's own mush.cnf may still name these.
 			Gallery = new GalleryOptions
 			{

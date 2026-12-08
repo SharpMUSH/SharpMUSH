@@ -61,7 +61,7 @@ public static class MemberWiki
 			level = parsed;
 		}
 
-		if (await PrincipalAsync(parser, executor, who) is not string principal)
+		if (await PrincipalAsync(parser, executor, who, removing: level is null) is not string principal)
 			return MarkupText.Plain(ErrorMessages.Returns.NoSuchObject);
 
 		var name = await NameAsync(mediator, principal);
@@ -78,6 +78,37 @@ public static class MemberWiki
 				: level is { } set
 					? $"WIKI: {name} is now a {set.ToString().ToLowerInvariant()} of '{page.Title}'."
 					: $"WIKI: {name} is no longer a member of '{page.Title}'.", executor);
+		return MarkupText.Plain(page.Slug);
+	}
+
+	/// <summary><c>@wiki/public &lt;page&gt;</c>: makes a private page public, for a lead of it or <c>wiki.admin</c>.</summary>
+	public static async ValueTask<MString> MakePublic(
+		IMUSHCodeParser parser,
+		IMediator mediator,
+		IWikiService wikiService,
+		INotifyService notifyService,
+		MString targetArg)
+	{
+		var executor = await parser.CurrentState.KnownExecutorObject(mediator);
+		var reader = await WikiCommandHelper.ReaderAsync(parser, executor);
+		var targetText = targetArg.ToPlainText().Trim();
+		var (ns, slug) = WikiHelpers.ResolveTitle(targetText);
+		if (await wikiService.GetBySlugAsync(slug, ns) is not WikiPage page
+			|| !await WikiCommandHelper.Access(parser).CanSeeAsync(reader, page))
+		{
+			await notifyService.Notify(executor, $"WIKI: No such page: {targetText}", executor);
+			return MarkupText.Plain(ErrorMessages.Returns.NoSuchWikiPage);
+		}
+
+		var outcome = await parser.ServiceProvider.GetRequiredService<IWikiMembersService>().MakePublicAsync(reader, page);
+		if (outcome is Error<string> refused)
+		{
+			await notifyService.Notify(executor, $"WIKI: {refused.Value}", executor);
+			return MarkupText.Plain($"#-1 {refused.Value.TrimEnd('.').ToUpperInvariant()}");
+		}
+
+		if (!WikiCommandHelper.Quiet(parser))
+			await notifyService.Notify(executor, $"WIKI: '{page.Title}' is public now: it has no members.", executor);
 		return MarkupText.Plain(page.Slug);
 	}
 
@@ -150,10 +181,16 @@ public static class MemberWiki
 		return MarkupText.Plain(string.Join(' ', found.Members.Select(member => member.Principal)));
 	}
 
-	/// <summary><c>role:&lt;slug&gt;</c> as given, or the objid of the player <paramref name="who"/> names; null (and told) when it names nobody.</summary>
-	private static async ValueTask<string?> PrincipalAsync(IMUSHCodeParser parser, AnySharpObject executor, string who)
+	/// <summary>
+	/// <c>role:&lt;slug&gt;</c> as given, or the objid of the player <paramref name="who"/> names; null (and told) when it
+	/// names nobody. Taking a member off by objid passes it as given, so a character that is gone can still be taken off.
+	/// </summary>
+	private static async ValueTask<string?> PrincipalAsync(IMUSHCodeParser parser, AnySharpObject executor, string who,
+		bool removing)
 	{
 		if (who.StartsWith(WikiMember.RolePrefix, StringComparison.OrdinalIgnoreCase))
+			return who;
+		if (removing && DBRef.TryParse(who, out var named) && named is { IsObjid: true })
 			return who;
 		var locate = parser.ServiceProvider.GetRequiredService<ILocateService>();
 		return await locate.LocatePlayerAndNotifyIfInvalid(parser, executor, executor, who.TrimStart('*'))

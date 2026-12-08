@@ -21,7 +21,7 @@ public partial class Commands
 		[
 			"VIEW", "LIST", "SEARCH", "RECENT", "HISTORY", "CREATE", "EDIT", "APPEND", "ROLLBACK",
 			"TRANSLATE", "DELETE", "PROTECT", "UNPROTECT", "CATEGORY", "PUBLISH", "UNPUBLISH", "PIN", "UNPIN", "REQUIRE",
-			"ACCESS", "FACT", "QUERY", "PROPERTY", "FACETS", "MEMBER", "INSERT",
+			"ACCESS", "FACT", "QUERY", "PROPERTY", "FACETS", "MEMBER", "PUBLIC", "INSERT", "SPOILER",
 			"NOEVAL", "SOURCE", "DRAFT", "MD", "INDEX", "PRIVATE", "QUIET"
 		],
 		Behavior = CB.Default | CB.EqSplit | CB.NoParse, MinArgs = 0, MaxArgs = 2,
@@ -119,6 +119,9 @@ public partial class Commands
 			// "page" shows who is in a private page; "page=who/level" lets them in or changes their level, "page=who" takes them out.
 			"MEMBER" when hasArg0
 				=> await MemberWiki.Handle(parser, Mediator, wikiService, NotifyService, arg0!, arg1),
+			// "page" makes a private page public again: every member out at once.
+			"PUBLIC" when hasArg0 && !hasArg1
+				=> await MemberWiki.MakePublic(parser, Mediator, wikiService, NotifyService, arg0!),
 			"INSERT" when hasArg0 && hasArg1
 				=> await MemberWiki.Insert(parser, Mediator, wikiService, NotifyService, arg0!, arg1!),
 			"ACCESS" when hasArg0
@@ -150,11 +153,22 @@ public partial class Commands
 				=> await EditWiki.SetCategories(parser, Mediator, wikiService, localization, NotifyService, arg0!, arg1),
 			"CATEGORY" when hasArg0
 				=> await ListWiki.Category(parser, Mediator, wikiService, localization, NotifyService, arg0!, locale, forceSource),
+			// "page=n" opens the page's nth spoiler.
+			"SPOILER" when hasArg0 && int.TryParse(arg1?.ToPlainText().Trim(), out var spoiler)
+				=> await ViewWiki.Handle(parser, Mediator, wikiService, localization, NotifyService, arg0!, locale, forceSource, showDraft, spoiler: spoiler),
+			"SPOILER" => await SpoilerUsage(executor),
 			"VIEW" when hasArg0 && !hasArg1
 				=> await ViewWiki.Handle(parser, Mediator, wikiService, localization, NotifyService, arg0!, locale, forceSource, showDraft, showRaw),
 			_ => MarkupText.Plain(ErrorMessages.Returns.BadArgumentsToWikiCommand),
 		};
 
 		return new CallState(response);
+	}
+
+	/// <summary>@wiki/spoiler without a page, or with something other than a number after the <c>=</c>.</summary>
+	private async ValueTask<MString> SpoilerUsage(AnySharpObject executor)
+	{
+		await NotifyService.Notify(executor, "WIKI: Give the page and the spoiler's number: @wiki/spoiler <page>=<n>.", executor);
+		return MarkupText.Plain(ErrorMessages.Returns.BadArgumentsToWikiCommand);
 	}
 }

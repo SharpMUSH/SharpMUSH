@@ -254,10 +254,18 @@ internal static class EngineRegistration
 		// Wrapped so every portal tab reads its permissions again after a package changes roles or grants.
 		services.AddSingleton<PackageInstallService>();
 		services.AddSingleton<IPackagePrivilegeService>(sp => sp.GetRequiredService<PackageInstallService>());
-		// Theme packages (kind: theme) install their themes beside the game's; every other kind goes on to the installer.
+		// Theme packages (kind: theme) install their themes beside the game's; every other kind goes on to the installer,
+		// through the step that stores the pictures a package's wiki pages show (images:).
 		services.AddSingleton<IPackageInstallService>(sp => new PermissionNoticePackageInstallService(
 			new Implementation.Services.ThemePackageInstallService(
-				sp.GetRequiredService<PackageInstallService>(),
+				new Implementation.Services.WikiImagePackageInstallService(
+					sp.GetRequiredService<PackageInstallService>(),
+					sp.GetRequiredService<IPackageRegistryService>(),
+					sp.GetRequiredService<IWikiAssetService>(),
+					sp.GetRequiredService<IWikiService>(),
+					sp.GetRequiredService<IOptionsWrapper<SharpMUSHOptions>>(),
+					sp.GetRequiredService<IConfigOptionWriter>(),
+					sp.GetRequiredService<ILogger<Implementation.Services.WikiImagePackageInstallService>>()),
 				sp.GetRequiredService<IPackageRegistryService>(),
 				sp.GetRequiredService<IPackageOperationGate>(),
 				sp.GetRequiredService<Implementation.Services.PortalThemeService>(),
@@ -336,6 +344,7 @@ internal static class EngineRegistration
 		services.AddSingleton<ICharacterBiographyControl, CharacterBiographyControl>();
 		services.AddSingleton<IWikiReaderRoles, WikiReaderRoles>();
 		services.AddSingleton<IWikiAccessService, WikiAccessService>();
+		services.AddSingleton<WikiMemberChanges>();
 		services.AddSingleton<IWikiMembersService, WikiMembersService>();
 
 		// Package, application, layout and role registries are the database provider too

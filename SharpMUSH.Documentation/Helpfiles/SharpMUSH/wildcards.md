@@ -51,4 +51,5 @@ Regular expressions match strings with more control than wildcards, and more to 
 - [regexp]
 - [STACK]
 - [registers]
+- [SWITCH WILDCARDS]
 :::

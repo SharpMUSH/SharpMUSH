@@ -84,4 +84,7 @@ allows non-players to pass, or players who do not have the "unregistered" flag s
 - [locktypes]
 - [@CHANNEL CLOCK]
 - [OBJID()]
+- [@lock/dropto]
+- [@lock/teleport]
+- [@lock/user:<name>]
 :::

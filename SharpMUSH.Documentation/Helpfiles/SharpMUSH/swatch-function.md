@@ -25,6 +25,7 @@ A table of *<theme>*'s colours: each colour's name, a sample drawn in it, the co
 - [THEMES()]
 - [THEME()]
 - [LAYOUT THEMES]
+- [@THEME]
 :::
 
 ## Example

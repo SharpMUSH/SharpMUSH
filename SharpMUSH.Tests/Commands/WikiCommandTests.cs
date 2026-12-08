@@ -1583,4 +1583,45 @@ public class WikiCommandTests
 		await ExpectNotify(reader.DbRef, "WIKI: Permission denied. Only a lead of the page lets people in or out.");
 		await Assert.That(await AsPlayerAsync(outsider.DbRef, $"wikimember({slug})")).IsEqualTo("#-1 NO SUCH WIKI PAGE");
 	}
+
+	[Test]
+	public async ValueTask WikiMember_ACharacterThatIsGoneIsTakenOffByObjid()
+	{
+		var lead = await ApprovedPlayerAsync(WebAppFactoryArg.Services, Mediator, ConnectionService, "WikiGoneLead");
+		var title = TestIsolationHelpers.GenerateUniqueName("Private");
+		var slug = WikiHelpers.Slugify(title);
+		await Parser.CommandParse(lead.Handle, ConnectionService, MarkupText.Plain($"@wiki/create/private {title}=Brief."));
+		var page = (await WikiService.GetBySlugAsync(slug)).Expect<WikiPage>();
+		var target = WikiRuleTarget.ForPage(page.Id);
+		var members = (await WikiService.GetRequirementsAsync()).For(target)!.Members;
+		const string gone = "#999999:1";
+		(await WikiService.SetMembersAsync(target, [.. members, new WikiMember(gone, WikiMemberLevel.Reader)], "#1")).Expect<None>();
+
+		await Parser.CommandParse(lead.Handle, ConnectionService, MarkupText.Plain($"@wiki/member {slug}={gone}"));
+
+		await ExpectNotify(lead.DbRef, $"WIKI: {gone} is no longer a member of '{title}'.");
+		await Assert.That((await WikiService.GetRequirementsAsync()).For(target)!.Members.Any(member => member.Principal == gone)).IsFalse();
+	}
+
+	[Test]
+	public async ValueTask WikiPublic_ALeadMakesAPrivatePagePublicAgain()
+	{
+		var lead = await ApprovedPlayerAsync(WebAppFactoryArg.Services, Mediator, ConnectionService, "WikiPublicLead");
+		var reader = await ApprovedPlayerAsync(WebAppFactoryArg.Services, Mediator, ConnectionService, "WikiPublicReader");
+		var outsider = await ApprovedPlayerAsync(WebAppFactoryArg.Services, Mediator, ConnectionService, "WikiPublicOutsider");
+		var title = TestIsolationHelpers.GenerateUniqueName("Secret");
+		var slug = WikiHelpers.Slugify(title);
+
+		await Parser.CommandParse(lead.Handle, ConnectionService, MarkupText.Plain($"@wiki/create/private {title}=Brief."));
+		await Parser.CommandParse(lead.Handle, ConnectionService, MarkupText.Plain($"@wiki/member/quiet {slug}={reader.Name}/reader"));
+
+		await Parser.CommandParse(reader.Handle, ConnectionService, MarkupText.Plain($"@wiki/public {slug}"));
+		await ExpectNotify(reader.DbRef, "WIKI: Permission denied. Only a lead of the page makes it public.");
+		await Assert.That(await AsPlayerAsync(outsider.DbRef, $"wikiaccess({slug}, read)")).IsEqualTo("#-1 NO SUCH WIKI PAGE");
+
+		await Parser.CommandParse(lead.Handle, ConnectionService, MarkupText.Plain($"@wiki/public {slug}"));
+		await ExpectNotify(lead.DbRef, $"WIKI: '{title}' is public now: it has no members.");
+		await Assert.That(await AsPlayerAsync(outsider.DbRef, $"wikiaccess({slug}, read)")).IsEqualTo("1");
+		await Assert.That(await AsPlayerAsync(lead.DbRef, $"wikimembers({slug})")).IsEqualTo(string.Empty);
+	}
 }

@@ -221,6 +221,8 @@ public static class BundledPackages
 		new("census-finger", BundledPackageHandler.None, InstallAtFirstBoot: false),
 		// Available, not installed: joins finger and profile-handler, so the portal profile shows the +finger fields.
 		new("finger-profile", BundledPackageHandler.Http, InstallAtFirstBoot: false),
+		// Available, not installed: a game chooses whether characters' pictures show on +finger.
+		new("finger-picture", BundledPackageHandler.None, InstallAtFirstBoot: false),
 		// Available, not installed: +time is a name a game may already use for its own code.
 		new("time", BundledPackageHandler.Event, InstallAtFirstBoot: false),
 		new("time-help", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),

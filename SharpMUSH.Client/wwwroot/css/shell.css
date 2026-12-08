@@ -1165,7 +1165,7 @@
 .ms-underline.ms-strike { text-decoration: underline line-through; }
 /* Reverse video for a run that has neither colour set: the package's .ms-invert falls back
    through --ms-fg/--ms-bg, so pointing those at the terminal pane's own colours themes the swap. */
-:root { --ms-fg: var(--text); --ms-bg: var(--surface); }
+:root { --ms-fg: var(--text); --ms-bg: var(--surface); --ms-card-text: var(--text); }
 
 /* align() and the other laid-out text arrive as <pre class="ms-preformatted">. In game output that text
    is part of a line, not a block: a block <pre> takes the browser's own margins and monospace size, so
@@ -1189,6 +1189,9 @@ pre.ms-preformatted:has(> [style*="background-color"]) {
 /* Portal-only: LayoutCss.Fixed leaves its title gap in a rule or divider with no title, which splits the line in two.
    With no title it also has no height, so its line sat at the top of its row instead of across the middle. */
 .ms-rule:empty, .ms-divider:empty { gap: 0; min-height: 1lh; }
+/* A title on a double box's edge or divider covers the lines under it with --ms-canvas, the surface it is drawn on. */
+:root { --ms-canvas: var(--surface); }
+.sharp-terminal-container { --ms-canvas: var(--surface-3); }
 /* The terminal uses word-break: break-word for plain output. Reset it on tables: that
    legacy value makes intrinsic sizing treat every character as a break opportunity,
    even with overflow-wrap: break-word. Headers then shrink below whole words while
@@ -1279,6 +1282,17 @@ pre.ms-preformatted:has(> [style*="background-color"]) {
 .tone-blue { color: var(--hue-blue); }
 .tone-purple { color: var(--hue-purple); }
 .tone-pink { color: var(--hue-pink); }
+/* badge(): a pill in the badge's own colour; its brackets are for telnet and left out here (NoticeMarkup.Badge). */
+.badge {
+    display: inline-block;
+    padding: 0 0.6em;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    background: color-mix(in srgb, currentColor 14%, transparent);
+    line-height: 1.3;
+    white-space: nowrap;
+}
+.badge-edge { display: none; }
 /* A gradient stop that is a tone() name (MarkupString writes var(--ms-tone-<role>, <colour>)): the same colours. */
 :is(.ms-shaded, .ms-gauge-bar) {
     --ms-tone-foreground: var(--text);
@@ -1587,6 +1601,142 @@ pre.ms-preformatted:has(> [style*="background-color"]) {
 .WikiContent div.center ol {
     display: inline-block;
     text-align: left;
+}
+
+/* ── Callouts (`:::note[Title]` and the other kinds, WikiCallouts) ── */
+/* A tinted box with a bar in the kind's colour, and an icon and title in it. The colours are the theme's
+   status colours, so each theme and colour vision gets its own; the icon is a mask filled with the colour. */
+.WikiContent .wiki-callout {
+    --callout: var(--info);
+    margin: 0 0 1em;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid color-mix(in srgb, var(--callout) 35%, transparent);
+    border-left: 4px solid var(--callout);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--callout) 10%, var(--surface));
+}
+
+/* Beside .WikiContent .mud-card-content p, which spaces the page's paragraphs. */
+.WikiContent .wiki-callout > :last-child,
+.WikiContent .wiki-callout > p:last-child,
+.WikiContent .wiki-spoiler-body > p:last-child {
+    margin-bottom: 0;
+}
+
+.WikiContent .wiki-callout > p.wiki-callout-title + *,
+.WikiContent .wiki-spoiler-body > :first-child,
+.WikiContent .wiki-spoiler-body > p:first-child {
+    margin-top: 0;
+}
+
+.WikiContent .wiki-callout > p.wiki-callout-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin: 0 0 var(--space-2);
+    font-weight: 700;
+    color: var(--callout);
+}
+
+.WikiContent .wiki-callout-title::before {
+    content: "";
+    flex: none;
+    width: 18px;
+    height: 18px;
+    background: currentColor;
+    -webkit-mask: var(--callout-icon) center / contain no-repeat;
+    mask: var(--callout-icon) center / contain no-repeat;
+}
+
+.WikiContent .wiki-callout-note {
+    --callout: var(--info);
+    --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z'/%3E%3C/svg%3E");
+}
+
+.WikiContent .wiki-callout-tip {
+    --callout: var(--success);
+    --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7zm2.85 11.1l-.85.6V16h-4v-2.3l-.85-.6C7.8 12.16 7 10.63 7 9c0-2.76 2.24-5 5-5s5 2.24 5 5c0 1.63-.8 3.16-2.15 4.1z'/%3E%3C/svg%3E");
+}
+
+.WikiContent .wiki-callout-important {
+    --callout: var(--special);
+    --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z'/%3E%3C/svg%3E");
+}
+
+.WikiContent .wiki-callout-warning {
+    --callout: var(--warn);
+    --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 5.99L19.53 19H4.47L12 5.99M12 2L1 21h22L12 2zm1 14h-2v2h2v-2zm0-6h-2v4h2v-4z'/%3E%3C/svg%3E");
+}
+
+.WikiContent .wiki-callout-danger {
+    --callout: var(--danger);
+    --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M15.73 3H8.27L3 8.27v7.46L8.27 21h7.46L21 15.73V8.27L15.73 3zM19 14.9L14.9 19H9.1L5 14.9V9.1L9.1 5h5.8L19 9.1v5.8zM11 7h2v6h-2zm0 8h2v2h-2z'/%3E%3C/svg%3E");
+}
+
+.WikiContent .wiki-callout-secret {
+    --callout: var(--secret);
+    --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6zm9 14H6V10h12v10zm-6-3c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2z'/%3E%3C/svg%3E");
+}
+
+/* ── Spoilers (`:::spoiler[Title]`) ── */
+/* Closed until the reader opens it: a dashed box with an eye icon, the title, and Show / Hide at the end. */
+.WikiContent details.wiki-spoiler {
+    margin: 0 0 1em;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    background: var(--surface-2);
+}
+
+.WikiContent details.wiki-spoiler > summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    font-weight: 700;
+    cursor: pointer;
+    list-style: none;
+}
+
+.WikiContent details.wiki-spoiler > summary::-webkit-details-marker {
+    display: none;
+}
+
+.WikiContent details.wiki-spoiler > summary::before {
+    content: "";
+    flex: none;
+    width: 18px;
+    height: 18px;
+    background: var(--text-dim);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 6c3.79 0 7.17 2.13 8.82 5.5-.59 1.22-1.42 2.27-2.41 3.12l1.41 1.41c1.39-1.23 2.49-2.77 3.18-4.53C21.27 7.11 17 4 12 4c-1.27 0-2.49.2-3.64.57l1.65 1.65C10.66 6.09 11.32 6 12 6zm-1.07 1.14L13 9.21c.57.25 1.03.71 1.28 1.28l2.07 2.07c.08-.34.14-.7.14-1.07C16.5 9.01 14.48 7 12 7c-.37 0-.72.05-1.07.14zM2.01 3.87l2.68 2.68C3.06 7.830 1.77 9.53 1 11.5 2.73 15.89 7 19 12 19c1.52 0 2.98-.29 4.32-.82l3.42 3.42 1.41-1.41L3.42 2.45 2.01 3.87zm7.5 7.5l2.61 2.61c-.04.01-.08.02-.12.02-1.38 0-2.5-1.12-2.5-2.5 0-.05.01-.08.01-.13zm-3.4-3.4l1.75 1.75c-.23.55-.36 1.150-.36 1.78 0 2.48 2.02 4.5 4.5 4.5.63 0 1.23-.13 1.77-.36l.98.98c-.88.24-1.8.38-2.75.38-3.79 0-7.17-2.13-8.82-5.5.7-1.43 1.72-2.61 2.93-3.53z'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 6c3.79 0 7.17 2.13 8.82 5.5-.59 1.22-1.42 2.27-2.41 3.12l1.41 1.41c1.39-1.23 2.49-2.77 3.18-4.53C21.27 7.11 17 4 12 4c-1.27 0-2.49.2-3.64.57l1.65 1.65C10.66 6.09 11.32 6 12 6zm-1.07 1.14L13 9.21c.57.25 1.03.71 1.28 1.28l2.07 2.07c.08-.34.14-.7.14-1.07C16.5 9.01 14.48 7 12 7c-.37 0-.72.05-1.07.14zM2.01 3.87l2.68 2.68C3.06 7.830 1.77 9.53 1 11.5 2.73 15.89 7 19 12 19c1.52 0 2.98-.29 4.32-.82l3.42 3.42 1.41-1.41L3.42 2.45 2.01 3.87zm7.5 7.5l2.61 2.61c-.04.01-.08.02-.12.02-1.38 0-2.5-1.12-2.5-2.5 0-.05.01-.08.01-.13zm-3.4-3.4l1.75 1.75c-.23.55-.36 1.150-.36 1.78 0 2.48 2.02 4.5 4.5 4.5.63 0 1.23-.13 1.77-.36l.98.98c-.88.24-1.8.38-2.75.38-3.79 0-7.17-2.13-8.82-5.5.7-1.43 1.72-2.61 2.93-3.53z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.WikiContent details.wiki-spoiler > summary::after {
+    content: "Show";
+    margin-left: auto;
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+    border-radius: var(--radius);
+    color: var(--accent);
+    font-size: 0.85em;
+    font-weight: 600;
+}
+
+.WikiContent details.wiki-spoiler[open] > summary::after {
+    content: "Hide";
+}
+
+.WikiContent details.wiki-spoiler > summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.WikiContent .wiki-spoiler-body {
+    padding: 0 var(--space-4) var(--space-3);
+}
+
+.WikiContent .wiki-spoiler-body > :last-child {
+    margin-bottom: 0;
 }
 
 /* ── Flex layouts (`flex` / `item`, MarkdownFlexExtension) ── */

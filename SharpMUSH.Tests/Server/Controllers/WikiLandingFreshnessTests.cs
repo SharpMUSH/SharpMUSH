@@ -120,10 +120,11 @@ public class WikiLandingFreshnessTests
 				await Assert.That(response.Headers.GetValues("X-Total-Count").Single()).IsEqualTo("1");
 				await Assert.That(await response.Content.ReadAsStringAsync()).DoesNotContain(package.Page.Id);
 			}
-			foreach (var path in new[] { article, exact })
+			// Opened by name it is restricted; asked for by its identity it is not there. Neither names it.
+			foreach (var (path, status) in new[] { (article, HttpStatusCode.Forbidden), (exact, HttpStatusCode.NotFound) })
 			{
 				using var denied = await second.GetAsync(path);
-				await Assert.That(denied.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
+				await Assert.That(denied.StatusCode).IsEqualTo(status);
 				await Assert.That(await denied.Content.ReadAsStringAsync()).DoesNotContain(package.Page.Title);
 			}
 		}

@@ -148,6 +148,10 @@
 			<Link>TextFiles\ahelp\%(Filename)%(Extension)</Link>
 			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
 		</None>
+		<!-- Package directories the manifest tests read as the repo validator does. -->
+		<None Include="PackageFixtures\**\*">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
 		<!-- SharpMUSH ships only the ahelp index; this stands in for a game's own staff topic. -->
 		<None Include="HelpFixtures\ahelp\*.md">
 			<Link>TextFiles\ahelp\%(Filename)%(Extension)</Link>

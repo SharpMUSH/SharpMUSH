@@ -54,6 +54,7 @@ In order to use this command, at least one of the following criterion must apply
 - [STACK]
 - [verbs]
 - [@trigger]
+- [VERB()]
 :::
 
 ## Local verb example

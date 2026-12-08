@@ -1,14 +1,14 @@
 format: "1.25"
 package: health
 title: "Game health"
-version: 1.5.3
+version: 1.6.0
 authors: [SharpMUSH]
 description: "+health: staff numbers on how the game is doing, counted from poses and scenes: who posed, who is drifting away, how each month's new players stayed, which rooms are used, and when people play."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [health, activity, staff, statistics, retention]
 category: Staff
-requires_server: ">=1.1.2"
+requires_server: ">=1.1.6"
 
 
 # The commands the package adds, each hooked with /override/inline/localize/clearregs to an attribute on its
@@ -203,11 +203,6 @@ objects:
         flags: [funsyntax]
 
       # ---- shared pieces --------------------------------------------------------
-      # %0 a count now and %1 the count before: the count, and the one before when it differs.
-      FUN`DISPLAY`TREND:
-        value: |-
-          %0[if(neq(%0,%1),%b[tone(muted,was %1)])]
-        flags: [funsyntax]
       # %0 a moment as activity() writes it: the day in the reader's zone, or never.
       FUN`DISPLAY`DAY:
         value: |-
@@ -250,14 +245,24 @@ objects:
         value: |-
           setq(as_of,u(%!/FUN`READ`AT,%0,$.asOf))[box(chain(lattr(%!/FILTER`HEALTH`SCREEN`*),u(%!/FUN`SCREEN`SUMMARYFIELDS,%0),%#,%q<days>)%r[rule()]%r[u(%!/FUN`DISPLAY`FOOTER)],Health)]
         flags: [funsyntax]
-      # The summary's fields, split by a marked separator, %*<|>. Scenes appear only when something records them.
+      # The summary's figures as two rows of stat() tiles, then the busiest hour. Scenes appear only when something
+      # records them.
       FUN`SCREEN`SUMMARYFIELDS:
         value: |-
           setqm(scenes,u(%!/FUN`READ`AT,%0,$.scenes),
-          peak_players,u(%!/FUN`READ`AT,%0,$.peak.players))[lfields(,
-          Approved%*<|>Posed%*<|>Poses[if(strlen(%q<scenes>),%*<|>Scenes)]%*<|>New approvals%*<|>Rooms used%*<|>Dead rooms%*<|>Drifting%*<|>Busiest hour,
-          [u(%!/FUN`READ`AT,%0,$.approved)]%*<|>[u(%!/FUN`DISPLAY`TREND,u(%!/FUN`READ`AT,%0,$.posed),u(%!/FUN`READ`AT,%0,$.posedBefore))]%*<|>[u(%!/FUN`DISPLAY`TREND,u(%!/FUN`READ`AT,%0,$.poses),u(%!/FUN`READ`AT,%0,$.posesBefore))][if(strlen(%q<scenes>),%*<|>[u(%!/FUN`DISPLAY`TREND,%q<scenes>,u(%!/FUN`READ`AT,%0,$.scenesBefore))])]%*<|>[u(%!/FUN`READ`AT,%0,$.newApprovals)]%*<|>[u(%!/FUN`READ`AT,%0,$.roomsUsed)]%*<|>[u(%!/FUN`READ`AT,%0,$.roomsDead)]%*<|>[u(%!/FUN`READ`AT,%0,$.drifting)]%*<|>[if(strlen(%q<peak_players>),[u(%!/FUN`DISPLAY`WEEKDAY,u(%!/FUN`READ`AT,%0,$.peak.weekday))] [rjust(u(%!/FUN`READ`AT,%0,$.peak.hour),2,0)]:00 [tone(muted,· [round(%q<peak_players>,1)] posing · [u(%!/FUN`READ`AT,%0,$.zone)])],tone(muted,nobody posed))],
-          %*<|>)]
+          peak_players,u(%!/FUN`READ`AT,%0,$.peak.players))[flex(,
+          stat(u(%!/FUN`READ`AT,%0,$.approved),Approved),
+          uargs(%!/FUN`DISPLAY`TRENDSTAT,label,Posed,now,u(%!/FUN`READ`AT,%0,$.posed),before,u(%!/FUN`READ`AT,%0,$.posedBefore)),
+          uargs(%!/FUN`DISPLAY`TRENDSTAT,label,Poses,now,u(%!/FUN`READ`AT,%0,$.poses),before,u(%!/FUN`READ`AT,%0,$.posesBefore)),
+          stat(u(%!/FUN`READ`AT,%0,$.newApprovals),New approvals))]%r[lflex(,
+          [if(strlen(%q<scenes>),[uargs(%!/FUN`DISPLAY`TRENDSTAT,label,Scenes,now,%q<scenes>,before,u(%!/FUN`READ`AT,%0,$.scenesBefore))]%*<^>)][stat(u(%!/FUN`READ`AT,%0,$.roomsUsed),Rooms used)]%*<^>[stat(u(%!/FUN`READ`AT,%0,$.roomsDead),Dead rooms)]%*<^>[stat(u(%!/FUN`READ`AT,%0,$.drifting),Drifting)],
+          %*<^>)]%r[fields(,Busiest hour,if(strlen(%q<peak_players>),[u(%!/FUN`DISPLAY`WEEKDAY,u(%!/FUN`READ`AT,%0,$.peak.weekday))] [rjust(u(%!/FUN`READ`AT,%0,$.peak.hour),2,0)]:00 [tone(muted,· [round(%q<peak_players>,1)] posing · [u(%!/FUN`READ`AT,%0,$.zone)])],tone(muted,nobody posed)))]
+        flags: [funsyntax]
+      # %<label>, %<now> and %<before>, the same count over the days before: a stat() with the change as its note,
+      # in the success colour when it went up and the warning colour when it went down.
+      FUN`DISPLAY`TRENDSTAT:
+        value: |-
+          stat(%<now>,%<label>,switch(sign(sub(%<now>,%<before>)),1,up from %<before>,-1,down from %<before>,same as before),switch(sign(sub(%<now>,%<before>)),1,success,-1,warning,muted))
         flags: [funsyntax]
 
       # ---- +health/drifting -------------------------------------------------------
@@ -376,7 +381,7 @@ objects:
 
         `+health`
 
-        Output: a box titled `Health` with the counts for the last 30 days, each followed by the count for the 30 days before when it differs, such as `Posed 18 was 21`.
+        Output: a box titled `Health` with the counts for the last 30 days as figures, each with the change from the 30 days before under it, such as `18`, `Posed`, `down from 21`.
       HELP`HEALTH`DRIFTING: |-
         `+health/drifting` lists the players who used to pose regularly and now pose half as often or less.
 

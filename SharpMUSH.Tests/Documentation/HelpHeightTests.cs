@@ -8,11 +8,11 @@ namespace SharpMUSH.Tests.Documentation;
 /// Whether every help entry fits on a telnet screen. PennMUSH splits its topics so a reader on an 80 by 24
 /// terminal never has one scroll away: of its 1,123 entries, 26 run past 30 rows. Here an entry is a legacy topic,
 /// a declared article's overview, or one of its sections, and it is measured as the terminal shows it, with each
-/// line wrapped at 78 columns. The target is 30 rows, with one extra row allowed. Shipped plugins' help counts too.
+/// line wrapped at 78 columns. The target is 30 rows; up to three over is allowed, so a full See also list need not be cut. Shipped plugins' help counts too.
 /// </summary>
 public class HelpHeightTests
 {
-	private const int Rows = 31;
+	private const int Rows = 33;
 	private const int Columns = 78;
 
 	public static int Height(HelpEntry entry) =>

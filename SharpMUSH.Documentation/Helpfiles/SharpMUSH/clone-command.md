@@ -53,4 +53,5 @@ To clone a room and all its exits, use code like:
 - [CLONE()]
 - [CREATE()]
 - [@cpattr]
+- [@aclone]
 :::

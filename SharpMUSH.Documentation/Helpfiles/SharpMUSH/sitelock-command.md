@@ -51,6 +51,7 @@ The @sitelock command adds rules controlling a host's level of access to the MUS
 - [WILDCARDS]
 - [IPADDR()]
 - [HOST()]
+- [@site]
 :::
 
 ## Banned names

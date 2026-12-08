@@ -95,4 +95,7 @@ System roles keep their name and priority, are never deleted, and are never assi
 - [@role]
 - [@permission]
 - [security]
+- [@reality]
+- [object snapshots]
+- [Recurring Jobs]
 :::

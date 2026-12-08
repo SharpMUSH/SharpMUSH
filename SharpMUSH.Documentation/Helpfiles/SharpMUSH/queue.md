@@ -43,4 +43,6 @@ Normally each object has its own queue count, but if the 'owner_queues' option i
 - [@ps]
 - [LOOPING]
 - [action lists]
+- [@break]
+- [@kick]
 :::

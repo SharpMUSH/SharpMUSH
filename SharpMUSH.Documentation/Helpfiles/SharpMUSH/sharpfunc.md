@@ -434,6 +434,7 @@ Ariel Brand
 - [FULLNAME()]
 - [INAME()]
 - [accents]
+- [CNAME()]
 :::
 # acos()
 `acos(<cosine>[, <angle type>])`
@@ -450,6 +451,8 @@ Ariel Brand
 - [CTU()]
 - [SIN()]
 - [TAN()]
+- [Angles]
+- [ATAN2()]
 :::
 # add()
 `add(<number1>[, <number2>, ... , <numberN>])`
@@ -460,6 +463,9 @@ Ariel Brand
 ::: seealso
 - [Math functions]
 - [LMATH()]
+- [INC()]
+- [ladd()]
+- [SUB()]
 :::
 # after()
 `after(<string1>[, <string2>])`
@@ -484,6 +490,8 @@ You say, "r baz"
 ::: seealso
 - [BEFORE()]
 - [REST()]
+- [LAST()]
+- [STR()]
 :::
 # allof()
 `allof(<expr>[, ... , <exprN>], <osep>)`<br>
@@ -518,6 +526,7 @@ You say, "r baz"
 - [boolean values]
 - [STRFIRSTOF()]
 - [FILTER()]
+- [STRALLOF()]
 :::
 # alphamax()
 `alphamax(<word>[, ... , <wordN>])`
@@ -561,6 +570,7 @@ You say, "r baz"
 - [XOR()]
 - [NOT()]
 - [LMATH()]
+- [ANDBOOL()]
 :::
 # andflags()
 # andlflags()
@@ -627,6 +637,8 @@ You say, "r baz"
 - [CTU()]
 - [SIN()]
 - [TAN()]
+- [Angles]
+- [ATAN2()]
 :::
 # atan()
 # atan2()
@@ -690,6 +702,9 @@ think attrib_set(account(*Ariel)/XP, 12)[get(account(*Ariel)/XP)]
 - [@set]
 - [ATTRIB_SET#()]
 - [accounts attributes]
+- [@_]
+- [SETTING-ATTRIBUTES]
+- [WIPE()]
 :::
 # attrib_set#()
 `attrib_set#(<object>/<attrib>[, <value>])`
@@ -716,6 +731,8 @@ think attrib_set(account(*Ariel)/XP, 12)[get(account(*Ariel)/XP)]
 ::: seealso
 - [Bitwise functions]
 - [LMATH()]
+- [LBAND()]
+- [mask()]
 :::
 # baseconv()
 `baseconv(<number>, <from base>, <to base>)`
@@ -769,6 +786,8 @@ You say, "foo b"
 ::: seealso
 - [AFTER()]
 - [FIRST()]
+- [LAST()]
+- [STR()]
 :::
 # benchmark()
 `benchmark(<expression>, <number>[, <sendto>])`
@@ -867,6 +886,8 @@ think brackets(v(desc))
 ::: seealso
 - [Bitwise functions]
 - [LMATH()]
+- [LBAND()]
+- [mask()]
 :::
 # bound()
 `bound(<number>, <lower bound>[, <higher bound>])`
@@ -889,6 +910,8 @@ think brackets(v(desc))
 ::: seealso
 - [Bitwise functions]
 - [LMATH()]
+- [LBAND()]
+- [mask()]
 :::
 # capstr()
 `capstr(<string>)`
@@ -905,6 +928,9 @@ Foo bar baz
 ::: seealso
 - [LCSTR()]
 - [UCSTR()]
+- [CAPLIST()]
+- [LCSTR2()]
+- [UCSTR2()]
 :::
 # cat()
 # strcat()
@@ -1014,6 +1040,8 @@ Europe/Paris
 
 ::: seealso
 - [Connection functions]
+- [@adisconnect]
+- [TOTCMDS()]
 :::
 # sent()
 `sent(<player|descriptor>)`
@@ -1025,6 +1053,7 @@ Europe/Paris
 
 ::: seealso
 - [Connection functions]
+- [@adisconnect]
 :::
 # recv()
 `recv(<player|descriptor>)`
@@ -1036,6 +1065,7 @@ Europe/Paris
 
 ::: seealso
 - [Connection functions]
+- [@adisconnect]
 :::
 # comp()
 `comp(<value1>, <value2>[, <type>])`
@@ -1058,6 +1088,7 @@ Europe/Paris
 ::: seealso
 - [STRMATCH()]
 - [EQ()]
+- [MEMBER()]
 :::
 # con()
 `con(<object>)`
@@ -1126,6 +1157,9 @@ think config(command_aliases)
 
 ::: seealso
 - [Connection functions]
+- [CONNECTED]
+- [CONNTOTAL()]
+- [IDLESECS()]
 :::
 # controls()
 `controls(<object>, <victim>[/<attribute>])`
@@ -1195,6 +1229,9 @@ You say, "0"
 - [CTU()]
 - [SIN()]
 - [TAN()]
+- [Angles]
+- [ATAN2()]
+- [COSH()]
 :::
 # cpad()
 `cpad(<string>, <width>[, <fill>])`
@@ -1229,6 +1266,7 @@ think crc32(M, UX)
 
 ::: seealso
 - [DIGEST()]
+- [SHA1()]
 :::
 # pcreate()
 `pcreate(<name>, <password>[, <dbref>])`
@@ -1257,6 +1295,7 @@ think crc32(M, UX)
 - [PCREATE()]
 - [DIG()]
 - [OPEN()]
+- [LASTCREATE()]
 :::
 # ctime()
 # csecs()
@@ -1309,6 +1348,8 @@ You say, "90 degrees is 1.570796 radians"
 - [COS()]
 - [SIN()]
 - [TAN()]
+- [Angles]
+- [ATAN2()]
 :::
 # dec()
 `dec(<integer>)`<br>
@@ -1379,7 +1420,7 @@ think decompose(a|b%*<|>c)
 a|b%*<|>c
 ```
 
-  A layout (box(), rule(), flex(), item(), figure(), fields(), tree(), node(), gauge(), bullets(), grid(), datatable(), datacolumns() and gradient()) decomposes into the call that builds it, with only the options that differ from the function's defaults. The game's layout_border and layout_theme are left out, so the call takes whatever the game has when it runs. A datacolumns() comes back as the datatable() it draws, and a badge() as its ansi().
+  A layout (box(), rule(), flex(), item(), figure(), ifpicture(), fields(), tree(), node(), gauge(), bullets(), grid(), datatable(), datacolumns() and gradient()) decomposes into the call that builds it, with only the options that differ from the function's defaults. The game's layout_border and layout_theme are left out, so the call takes whatever the game has when it runs. A datacolumns() comes back as the datatable() it draws, and a badge() as its ansi().
 
 ```sharp
 think decompose(box(Hello,Greeting,30,{{"border":"ascii"}}))
@@ -1391,6 +1432,7 @@ think decompose(box(Hello,Greeting,30,{{"border":"ascii"}}))
 - [@decompile output switches]
 - [ESCAPE()]
 - [SECURE()]
+- [DECOMPOSEWEB()]
 :::
 # default()
 `default([<obj>/]<attr>[, ... ,[<objN>]/<attrN>], <default>)`
@@ -1420,6 +1462,7 @@ You say, "apple orange banana"
 - [EDEFAULT()]
 - [UDEFAULT()]
 - [STRFIRSTOF()]
+- [ULDEFAULT()]
 :::
 # destroy()
 `destroy(<object>)`
@@ -1477,6 +1520,9 @@ think die(3, 6, 1)
 ::: seealso
 - [RAND()]
 - [ROLL()]
+- [DISTRIBUTE()]
+- [LRAND()]
+- [SUCCESSES()]
 :::
 # dig()
 `dig(<name>[, <exit to>[, <exit from>[, <room dbref>, <to dbref>, <from dbref>]]])`
@@ -1492,6 +1538,8 @@ think die(3, 6, 1)
 - [@open]
 - [CREATE()]
 - [PCREATE()]
+- [CLONE()]
+- [LASTCREATE()]
 :::
 # digest()
 # MD5
@@ -1592,6 +1640,7 @@ think distribute(100, 4)
 ::: seealso
 - [MOD()]
 - [LMATH()]
+- [ladd()]
 :::
 # doing()
 `doing(<player|descriptor>)`
@@ -1671,6 +1720,8 @@ You say, "You have lost 6 marbles."
 - [DEFAULT()]
 - [UDEFAULT()]
 - [HASATTR()]
+- [GET_EVAL()]
+- [ULDEFAULT()]
 :::
 # edit()
 `edit(<string>, <search>, <replace>[, ... , <searchN>, <replaceN>])`
@@ -1696,6 +1747,8 @@ You say, "I think this is an exam."
 ::: seealso
 - [@edit]
 - [REGEDIT()]
+- [LEDIT()]
+- [REGEDITALLI()]
 :::
 # elements()
 `elements(<list of words>, <list of numbers>[, <delim>[, <osep>]])`
@@ -1721,6 +1774,8 @@ You say, "Ack Moo"
 - [EXTRACT()]
 - [INDEX()]
 - [GRAB()]
+- [ELEMENTPOS()]
+- [REGRABI()]
 :::
 # elock()
 `elock(<object>[/<locktype>], <victim>)`
@@ -1747,6 +1802,8 @@ think elock(Dancing Slippers/drop, Princess)
 - [TESTLOCK()]
 - [LOCKFILTER()]
 - [@lset]
+- [@lock/user:<name>]
+- [LOCK()]
 :::
 # emit()
 # nsemit()
@@ -1822,6 +1879,9 @@ think elock(Dancing Slippers/drop, Princess)
 ::: seealso
 - [NEQ()]
 - [LMATH()]
+- [COMP()]
+- [GT()]
+- [GTE()]
 :::
 # error()
 `error([<object>])`
@@ -1853,6 +1913,9 @@ You say, "Huh?  (Type "help" for help.)"
 - [DECOMPOSE()]
 - [SECURE()]
 - [UNMARK()]
+- []]
+- [escapex()]
+- [SECUREX()]
 :::
 # eval()
 # get_eval()
@@ -1919,6 +1982,9 @@ b-c
 - [INDEX()]
 - [ELEMENTS()]
 - [GRAB()]
+- [BUTLAST()]
+- [DELEXTRACT()]
+- [REGRABI()]
 :::
 # filter()
 # filterbool()
@@ -1967,6 +2033,8 @@ Kept: 12 7 / Dropped: apples pears
 - [FILTER()]
 - [E()]
 - [setq()]
+- [FILTERBOOL()]
+- [SOME()]
 :::
 # findable()
 `findable(<object>, <victim>)`
@@ -1979,6 +2047,7 @@ Kept: 12 7 / Dropped: apples pears
 ::: seealso
 - [locate()]
 - [LOC()]
+- [NEARBY()]
 :::
 # first()
 `first(<list>[, <delimiter>])`
@@ -1992,6 +2061,8 @@ Kept: 12 7 / Dropped: apples pears
 - [LAST()]
 - [FIRSTOF()]
 - [STRFIRSTOF()]
+- [BUTLAST()]
+- [STRALLOF()]
 :::
 # firstof()
 `firstof([<expr>, ... , <exprN>][, <default>])`
@@ -2023,6 +2094,7 @@ You say, "2"
 - [boolean values]
 - [STRFIRSTOF()]
 - [FILTER()]
+- [FIRST()]
 :::
 # flags()
 `flags()`<br>
@@ -2049,6 +2121,9 @@ Tnp
 ::: seealso
 - [LFLAGS()]
 - [LIST()]
+- [ANDLFLAGS()]
+- [flags]
+- [ORLFLAGS()]
 :::
 # lflags()
 `lflags()`<br>
@@ -2073,6 +2148,8 @@ NO_COMMAND PUPPET
 ::: seealso
 - [FLAGS()]
 - [LIST()]
+- [ANDLFLAGS()]
+- [ORLFLAGS()]
 :::
 # flip()
 # reverse()
@@ -2127,6 +2204,7 @@ think fmod(6.1,2.5)
 - [FOLLOWERS()]
 - [follow]
 - [unfollow]
+- [desert]
 :::
 # fraction()
 `fraction(<number>[, <whole>])`
@@ -2174,6 +2252,8 @@ You say, "South;sout;sou;so;s"
 - [ACCNAME()]
 - [INAME()]
 - [ALIAS()]
+- [@name]
+- [FULLALIAS()]
 :::
 # functions()
 `functions([<type>])`
@@ -2184,6 +2264,7 @@ You say, "South;sout;sou;so;s"
 ::: seealso
 - [LIST()]
 - [CONFIG()]
+- [@list]
 :::
 # get()
 # xget()
@@ -2250,6 +2331,8 @@ think syntaxdiagnostics(me/TOTAL,function)
 - [@editor]
 - [GET()]
 - [attribute flags]
+- [parenmatch()]
+- [parenstr()]
 :::
 # grab()
 # regrab()
@@ -2340,6 +2423,8 @@ You say, "This is"
 - [EQ()]
 - [NEQ()]
 - [LMATH()]
+- [BETWEEN()]
+- [FBETWEEN()]
 :::
 # gte()
 `gte(<number1>, <number2>[, ... , <numberN>])`
@@ -2405,6 +2490,8 @@ think hasflag(me, wizard)
 - [@flag]
 - [HASPOWER()]
 - [HASTYPE()]
+- [ATTRLOCK()]
+- [flags]
 :::
 # haspower()
 `haspower(<object>, <power>)`
@@ -2417,6 +2504,7 @@ think hasflag(me, wizard)
 ::: seealso
 - [@power]
 - [HASFLAG()]
+- [HASDEPOWER()]
 :::
 # hasrole()
 `hasrole(<object>, <role>[, <at least>])`
@@ -2437,6 +2525,9 @@ think hasrole(*Ariel, royalty, 1)
 - [ROLES()]
 - [PERMISSION()]
 - [@role]
+- [BITTYPE()]
+- [isapproved()]
+- [roles]
 :::
 # hastype()
 `hastype(<object>, <type list>)`
@@ -2465,6 +2556,7 @@ think hastype(test object, PLAYER THING)
 
 ::: seealso
 - [@hide]
+- [CLOAK()]
 :::
 # home()
 `home(<object>)`
@@ -2474,6 +2566,9 @@ think hastype(test object, PLAYER THING)
 
 ::: seealso
 - [@link]
+- [home]
+- [LOC()]
+- [WHERE()]
 :::
 # host()
 # hostname()
@@ -2539,6 +2634,7 @@ You typed abc.
 - [NAME()]
 - [FULLNAME()]
 - [ACCNAME()]
+- [CNAME()]
 :::
 # inc()
 `inc(<integer>)`<br>
@@ -2651,6 +2747,7 @@ think isapproved(me)
 - [HASROLE()]
 - [@role assigning]
 - [roles]
+- [ACTIVITY()]
 :::
 # isint()
 `isint(<string>)`
@@ -2660,6 +2757,7 @@ think isapproved(me)
 
 ::: seealso
 - [ISNUM()]
+- [ISRAT()]
 :::
 # isnum()
 `isnum(<string>)`
@@ -2669,6 +2767,8 @@ think isapproved(me)
 
 ::: seealso
 - [ISINT()]
+- [ISALPHA()]
+- [ISRAT()]
 :::
 # isregexp()
 `isregexp(<string>)`
@@ -2743,6 +2843,8 @@ You say, "Test 1! Test 2! Test 3!"
 ::: seealso
 - [iter()]
 - [ilev()]
+- [CHAIN()]
+- [inf()]
 :::
 # ipaddr()
 `ipaddr(<player|descriptor>)`
@@ -2793,6 +2895,7 @@ You say, "One|PLAYER"
 - [REST()]
 - [BEFORE()]
 - [AFTER()]
+- [BUTLAST()]
 :::
 # lattrcmds()
 `lattrcmds(<object>[/<pattern>])`
@@ -2831,6 +2934,7 @@ think lcmds(me, |, ^)
 - [LATTRCMDS()]
 - [LATTR()]
 - [user-defined commands]
+- [LISTCOMMANDS()]
 :::
 # nattr()
 # nattrp()
@@ -2883,6 +2987,7 @@ think lcmds(me, |, ^)
 - [CON()]
 - [NEXT()]
 - [LVCON()]
+- [ZLCON()]
 :::
 # lcstr()
 # lcstr2()
@@ -2928,6 +3033,7 @@ You say, "foo ~ bar ~ boing"
 - [STRDELETE()]
 - [REMOVE()]
 - [INSERT()]
+- [DELETE()]
 :::
 # ledit()
 `ledit(<list>, <find>, <replace>[, <delimiter>[, <osep>]])`
@@ -2961,6 +3067,7 @@ a b c
 - [RIGHT()]
 - [MID()]
 - [LJUST()]
+- [VAL()]
 :::
 # nslemit()
 # lemit()
@@ -3043,6 +3150,7 @@ You say, "foo   "
 - [CENTER()]
 - [RJUST()]
 - [LEFT()]
+- [LPAD()]
 :::
 # link()
 `link(<object>, <destination>[, <preserve>])`
@@ -3075,6 +3183,7 @@ You say, "foo   "
 
 ::: seealso
 - [DECOMPOSE()]
+- []]
 :::
 # lmath()
 `lmath(<op>, <list>[, <delim>])`
@@ -3139,6 +3248,7 @@ think lmath(add, 1|2|3, |)
 - [@link]
 - [UNFINDABLE]
 - [@whereis]
+- [FINDABLE()]
 :::
 # localize()
 `localize(<code>)`
@@ -3184,6 +3294,7 @@ You say, "Outside-Inside-Inside"
 - [LLOCKS()]
 - [LOCKOWNER()]
 - [LOCKFILTER()]
+- [LOCKENCODE()]
 :::
 # llocks()
 # locks()
@@ -3226,6 +3337,9 @@ Basic USER:ITSME Use
 - [LOCK()]
 - [LLOCKS()]
 - [LOCKOWNER()]
+- [@lset]
+- [LOCKING]
+- [LOCKS()]
 :::
 # llockflags()
 `llockflags(<object>[/<locktype>])`<br>
@@ -3242,6 +3356,8 @@ Basic USER:ITSME Use
 - [LOCK()]
 - [LLOCKS()]
 - [LOCKOWNER()]
+- [@lset]
+- [LOCKS()]
 :::
 # lockowner()
 `lockowner(<object>[/<locktype>])`
@@ -3255,6 +3371,9 @@ Basic USER:ITSME Use
 - [LSET()]
 - [LOCK()]
 - [LLOCKS()]
+- [LOCKING]
+- [LOCKS()]
+- [OWNER()]
 :::
 # listset()
 `listset(<list>,<position>,<replacement>[,<input delimiter>[,<output delimiter>]])`
@@ -3280,6 +3399,9 @@ Basic USER:ITSME Use
 - [LLOCKFLAGS()]
 - [LOCK()]
 - [LOCKOWNER()]
+- [@lset]
+- [LISTSET()]
+- [LOCKS()]
 :::
 # log()
 `log(<number>[, <base>])`
@@ -3289,6 +3411,7 @@ Basic USER:ITSME Use
 
 ::: seealso
 - [LN()]
+- [EXP()]
 :::
 # lpad()
 `lpad(<string>, <width>[, <fill>])`
@@ -3319,6 +3442,8 @@ foo+=+=+=+=+
 - [lsearch()]
 - [parent]
 - [ANCESTORS]
+- [@parent]
+- [PARENTS()]
 :::
 # lplayers()
 `lplayers(<object>)`
@@ -3330,6 +3455,8 @@ foo+=+=+=+=+
 - [LVPLAYERS()]
 - [LCON()]
 - [LTHINGS()]
+- [NPLAYERS()]
+- [XPLAYERS()]
 :::
 # lthings()
 # lobjects()
@@ -3422,6 +3549,7 @@ th lt(1,3,2)
 - [GTE()]
 - [LNUM()]
 - [LMATH()]
+- [BETWEEN()]
 :::
 # lte()
 `lte(<number1>, <number2>[, ... , <numberN>])`
@@ -3447,6 +3575,9 @@ th lt(1,3,2)
 - [LVPLAYERS()]
 - [LVTHINGS()]
 - [LVEXITS()]
+- [LVOBJECTS()]
+- [NCON()]
+- [XCON()]
 :::
 # lvexits()
 `lvexits(<room>)`
@@ -3459,6 +3590,9 @@ th lt(1,3,2)
 - [LVCON()]
 - [LVPLAYERS()]
 - [LVTHINGS()]
+- [LVOBJECTS()]
+- [NEXITS()]
+- [XEXITS()]
 :::
 # lvplayers()
 `lvplayers(<object>)`
@@ -3471,6 +3605,9 @@ th lt(1,3,2)
 - [LVCON()]
 - [LVTHINGS()]
 - [LVEXITS()]
+- [LVOBJECTS()]
+- [NPLAYERS()]
+- [XPLAYERS()]
 :::
 # lvthings()
 # lvobjects()
@@ -3532,6 +3669,7 @@ th lt(1,3,2)
 - [MEDIAN()]
 - [STDDEV()]
 - [LMATH()]
+- [ladd()]
 :::
 # median()
 `median(<number>[, ... , <numberN>])`
@@ -3543,6 +3681,8 @@ th lt(1,3,2)
 - [AVG()]
 - [STDDEV()]
 - [LMATH()]
+- [LIMATH()]
+- [MEAN()]
 :::
 # member()
 `member(<list>, <word>[, <delimiter>])`
@@ -3557,6 +3697,8 @@ th lt(1,3,2)
 - [GRAB()]
 - [COMP()]
 - [STRMATCH()]
+- [NUMMEMBER()]
+- [totmember()]
 :::
 # merge()
 `merge(<string1>, <string2>, <characters>)`
@@ -3627,6 +3769,9 @@ You say, "es"
 - [LEFT()]
 - [RIGHT()]
 - [STRDELETE()]
+- [creplace()]
+- [DELETE()]
+- [ELEMENTPOS()]
 :::
 # min()
 `min(<number1>[, ... , <numberN>])`
@@ -3682,6 +3827,9 @@ You say, "es"
 
 ::: seealso
 - [score]
+- [@cost]
+- [COSTS]
+- [MONEY]
 :::
 # mtime()
 # msecs()
@@ -3794,6 +3942,10 @@ You say, "$;No;Nol;Noli;Nolt"
 - [INAME()]
 - [ALIAS()]
 - [MONIKER()]
+- [@aname]
+- [@name]
+- [CNAME()]
+- [NAMELIST()]
 :::
 # moniker()
 # cname()
@@ -3864,6 +4016,7 @@ You say, "#1 #7 #56 #-1"
 - [locate()]
 - [NUM()]
 - [PMATCH()]
+- [NAMEGRABALL()]
 :::
 # namegrab()
 # namegraball()
@@ -3925,6 +4078,8 @@ You say, "#1 #7 #56 #-1"
 - [EQ()]
 - [NOT()]
 - [LMATH()]
+- [GT()]
+- [GTE()]
 :::
 # next()
 `next(<object>)`
@@ -3949,6 +4104,7 @@ You say, "#1 #7 #56 #-1"
 ::: seealso
 - [@stats]
 - [LSTATS()]
+- [LASTCREATE()]
 :::
 # nor()
 # ncor()
@@ -3994,6 +4150,9 @@ You say, "#1 #7 #56 #-1"
 - [locate()]
 - [RNUM()]
 - [PMATCH()]
+- [ISDBREF()]
+- [NAMELIST()]
+- [OBJID()]
 :::
 # nvcon()
 # ncon()
@@ -4095,6 +4254,9 @@ You say, "#1 #7 #56 #-1"
 ::: seealso
 - [S()]
 - [OBJEVALS()]
+- [@force]
+- [s-function]
+- [SUBEVAL()]
 :::
 # objevals()
 `objevals(<object>, <text>)`
@@ -4127,6 +4289,7 @@ think objevals(me,v(DATA`TEXT))
 - [NUM()]
 - [CTIME()]
 - [%#]
+- [OBJIDS]
 :::
 # objmem()
 `objmem(<object>)`
@@ -4145,6 +4308,7 @@ think objevals(me,v(DATA`TEXT))
 ::: seealso
 - [PLAYERMEM()]
 - [SIZE()]
+- [PLAYMEM()]
 :::
 # oemit()
 # nsoemit()
@@ -4174,6 +4338,7 @@ think objevals(me,v(DATA`TEXT))
 - [LINK()]
 - [CREATE()]
 - [PCREATE()]
+- [CLONE()]
 :::
 # or()
 # cor()
@@ -4194,6 +4359,7 @@ think objevals(me,v(DATA`TEXT))
 - [FIRSTOF()]
 - [ALLOF()]
 - [LMATH()]
+- [ANDBOOL()]
 :::
 # orflags()
 # orlflags()
@@ -4230,6 +4396,7 @@ think objevals(me,v(DATA`TEXT))
 - [ANDLPOWERS()]
 - [@power]
 - [ORFLAGS()]
+- [ORLFLAGS()]
 :::
 # owner()
 `owner(<object>[/<attribute>][, <new owner>[, preserve]])`
@@ -4243,6 +4410,8 @@ think objevals(me,v(DATA`TEXT))
 - [LOCKOWNER()]
 - [@chown]
 - [@atrchown]
+- [@attrchown]
+- [ATTRIB-OWNERSHIP]
 :::
 
 # pack()
@@ -4289,6 +4458,7 @@ think pack(-629126998)
 - [ANCESTORS]
 - [pfun()]
 - [LPARENT()]
+- [PARENTS()]
 :::
 # pemit()
 # nspemit()
@@ -4327,6 +4497,9 @@ think permission(me, wiki.delete)
 - [HASROLE()]
 - [roles]
 - [@role]
+- [@permission]
+- [HASDEPOWER()]
+- [ROLES()]
 :::
 # pi()
 `pi()`
@@ -4357,6 +4530,7 @@ think pidinfo(lpids(me,semaphore),queue object command,|)
 - [@ps]
 - [LPIDS()]
 - [GETPIDS()]
+- [PID()]
 :::
 # playermem()
 `playermem(<player>)`
@@ -4371,6 +4545,7 @@ think pidinfo(lpids(me,semaphore),queue object command,|)
 ::: seealso
 - [OBJMEM()]
 - [PLAYMEM()]
+- [SIZE()]
 :::
 # player()
 `player(<port>)`
@@ -4393,6 +4568,7 @@ think pidinfo(lpids(me,semaphore),queue object command,|)
 - [NUM()]
 - [NAMELIST()]
 - [locate()]
+- [PFIND()]
 :::
 # motd()
 # wizmotd()
@@ -4425,6 +4601,7 @@ think pidinfo(lpids(me,semaphore),queue object command,|)
 - [@poll]
 - [DOING()]
 - [@doing]
+- [FULLMOTD()]
 :::
 # lpids()
 `lpids([<object>[, <queue types>]])`
@@ -4442,6 +4619,7 @@ think pidinfo(lpids(me,semaphore),queue object command,|)
 - [@ps]
 - [GETPIDS()]
 - [PIDINFO()]
+- [PID()]
 :::
 # lports()
 # ports()
@@ -4461,6 +4639,7 @@ think pidinfo(lpids(me,semaphore),queue object command,|)
 - [LWHO()]
 - [PLAYER()]
 - [Connection functions]
+- [LOOKUP_SITE()]
 :::
 # pos()
 `pos(<needle>, <haystack>)`
@@ -4496,6 +4675,7 @@ think pidinfo(lpids(me,semaphore),queue object command,|)
 
 ::: seealso
 - [ROOT()]
+- [EXP()]
 :::
 # powers()
 `powers()`<br>
@@ -4525,6 +4705,7 @@ think pidinfo(lpids(me,semaphore),queue object command,|)
 - [@quota administrative quota changes]
 - [QUOTAS]
 - [@power]
+- [HASQUOTA()]
 :::
 # r()
 # %q
@@ -4572,6 +4753,9 @@ think pidinfo(lpids(me,semaphore),queue object command,|)
 
 ::: seealso
 - [RANDWORD()]
+- [LRAND()]
+- [PICKRAND()]
+- [RANDEXTRACT()]
 :::
 # randword()
 # pickrand()
@@ -4585,6 +4769,7 @@ think pidinfo(lpids(me,semaphore),queue object command,|)
 ::: seealso
 - [RAND()]
 - [RANDEXTRACT()]
+- [CHOOSE()]
 :::
 # randextract()
 `randextract(<list>[, <count>[, <delim>[, <type>[, <osep>]]]])`
@@ -4612,6 +4797,7 @@ You say, "this test is this is is"
 ::: seealso
 - [RAND()]
 - [RANDWORD()]
+- [PICKRAND()]
 :::
 # regedit()
 # regeditall()
@@ -4695,6 +4881,7 @@ a-c
 - [INSERT()]
 - [LDELETE()]
 - [SETDIFF()]
+- [DELEXTRACT()]
 :::
 # render()
 `render(<string>, <formats>)`
@@ -4721,6 +4908,7 @@ You say, "&lt;Test 1&gt; &amp; <u>Test 2</u>"
 - [@sql]
 - [TAGWRAP()]
 - [json()]
+- [DECOMPOSEWEB()]
 :::
 # repeat()
 `repeat(<string>, <number>)`
@@ -4769,6 +4957,8 @@ You say, "Turn south at the junction"
 - [SETDIFF()]
 - [SPLICE()]
 - [STRREPLACE()]
+- [AINDEX()]
+- [creplace()]
 :::
 # lrooms()
 `lrooms(<room>[, <depth>[, <all>[, <objid>]]])`
@@ -4799,6 +4989,7 @@ think lrooms(here)
 - [AFTER()]
 - [FIRST()]
 - [LAST()]
+- [BUTLAST()]
 :::
 # revwords()
 `revwords(<list>[, <delimiter>[, <output separator>]])`
@@ -4814,6 +5005,7 @@ You say, "eep baz bar foo"
 
 ::: seealso
 - [FLIP()]
+- [REVERSE()]
 :::
 # right()
 `right(<string>, <length>)`
@@ -4824,6 +5016,7 @@ You say, "eep baz bar foo"
 ::: seealso
 - [LEFT()]
 - [MID()]
+- [RJUST()]
 :::
 # rjust()
 `rjust(<string>, <length>[, <fill>[, <truncate?>]])`
@@ -4855,6 +5048,7 @@ You say, "-   foo-"
 - [CENTER()]
 - [LJUST()]
 - [RIGHT()]
+- [RPAD()]
 :::
 # rloc()
 `rloc(<object>, <levels>)`
@@ -4886,6 +5080,8 @@ You say, "-   foo-"
 - [NUM()]
 - [RLOC()]
 - [ROOM()]
+- [LOC()]
+- [WHERE()]
 :::
 # roles()
 `roles(<object>[, <category>])`
@@ -4907,6 +5103,8 @@ moderator
 - [HASROLE()]
 - [PERMISSION()]
 - [@role]
+- [BITTYPE()]
+- [roles]
 :::
 # roman()
 `roman(<number>)`
@@ -4933,6 +5131,7 @@ dcclxxvMMDCCLXXVII
 - [RLOC()]
 - [RNUM()]
 - [WHERE()]
+- [locate()]
 :::
 # root()
 `root(<number>, <n>)`
@@ -5079,6 +5278,8 @@ think secs(utc, 3)
 ::: seealso
 - [CONVSECS()]
 - [time()]
+- [CSECS()]
+- [MSECS()]
 :::
 # secure()
 `secure(<string>)`
@@ -5094,6 +5295,8 @@ think secs(utc, 3)
 - [DECOMPOSE()]
 - [ESCAPE()]
 - [UNMARK()]
+- [escapex()]
+- [SECUREX()]
 :::
 # set()
 `set(<object>[/<attribute pattern>], <flag>)`<br>
@@ -5159,6 +5362,8 @@ You say, "bar gleep"
 - [SETDIFF()]
 - [SETSYMDIFF()]
 - [SETUNION()]
+- [LISTDIFF()]
+- [SORTING]
 :::
 # listq()
 # unsetq()
@@ -5193,6 +5398,7 @@ LOC
 - [LOCALIZE()]
 - [REGISTERS()]
 - [WILDCARDS]
+- [setqm()]
 :::
 # registers()
 `registers([<pattern>[, <types>[, <osep>]]])`
@@ -5218,6 +5424,7 @@ LOC
 - [V()]
 - [STEXT()]
 - [ilev()]
+- [registers]
 :::
 # setunion()
 `setunion(<list1>, <list2>[, <delimiter>[, <sort type>[, <osep>]]])`
@@ -5246,6 +5453,9 @@ You say, "bar baz foo gleep moof"
 - [SETDIFF()]
 - [SETINTER()]
 - [SETSYMDIFF()]
+- [LISTDIFF()]
+- [SORTING]
+- [UNIQUE()]
 :::
 # sha0()
 `sha0(<string>)`
@@ -5291,6 +5501,7 @@ You say, "baz foo gleep bar"
 ::: seealso
 - [SCRAMBLE()]
 - [RANDWORD()]
+- [RANDPOS()]
 :::
 # sign()
 `sign(<number>)`
@@ -5329,6 +5540,9 @@ You say, "-1"
 - [COS()]
 - [CTU()]
 - [TAN()]
+- [Angles]
+- [ATAN2()]
+- [COSH()]
 :::
 # sort()
 `sort(<list>[, <sort type>[, <delimiter>[, <osep>]]])`
@@ -5345,6 +5559,8 @@ You say, "-1"
 ::: seealso
 - [SORTBY()]
 - [SORTKEY()]
+- [SORTING]
+- [UNIQUE()]
 :::
 # sortby()
 `sortby([<obj>/]<attrib>, <list>[, <delimiter>[, <output separator>]])`
@@ -5392,6 +5608,7 @@ You say, "-1"
 - [anonymous attributes]
 - [SORTING]
 - [SORTBY()]
+- [SORT()]
 :::
 # soundlike()
 # soundslike()
@@ -5474,6 +5691,8 @@ You say, "foo moof baz"
 
 ::: seealso
 - [MERGE()]
+- [replace()]
+- [TR()]
 :::
 # SQL Examples
 
@@ -5592,6 +5811,8 @@ Tue Sep 22 13:54:04 2015"
 
 ::: seealso
 - [STARTTIME()]
+- [RESTARTSECS()]
+- [UPTIME()]
 :::
 # ssl()
 `ssl(<player|descriptor>)`
@@ -5601,6 +5822,7 @@ Tue Sep 22 13:54:04 2015"
 
 ::: seealso
 - [TERMINFO()]
+- [CLIENTZONE()]
 :::
 # step()
 `step([<obj>/]<attr>, <list>, <step>[, <delim>[, <osep>]])`
@@ -5629,6 +5851,8 @@ d - e -
 - [fold()]
 - [anonymous attributes]
 - [REGISTERS()]
+- [MIX()]
+- [while()]
 :::
 # stepargs()
 `stepargs([<obj>/]<attr>, <list>, <names>[, <delim>[, <osep>]])`
@@ -5646,6 +5870,7 @@ Output: `Bob has 3 posts.` and `Alice has 1 post.`, one per line.
 - [STEP()]
 - [UARGS()]
 - [substitutions]
+- [named arguments]
 :::
 # stddev()
 `stddev(<number1>[, ... , <numberN>])`
@@ -5657,6 +5882,7 @@ Output: `Bob has 3 posts.` and `Alice has 1 post.`, one per line.
 - [AVG()]
 - [MEDIAN()]
 - [LMATH()]
+- [MEAN()]
 :::
 # strfirstof()
 # strallof()
@@ -5710,6 +5936,8 @@ My name
 - [STRDELETE()]
 - [INSERT()]
 - [STRREPLACE()]
+- [DELETE()]
+- [LINSERT()]
 :::
 # strip()
 `strip(<string>[, <characters>[, <keep>]])`
@@ -5745,6 +5973,8 @@ isiss
 - [ACCNAME()]
 - [STRIPANSI()]
 - [RENDER()]
+- [CHARSET]
+- [STANDIN()]
 :::
 # stripansi()
 `stripansi(<string>)`
@@ -5757,6 +5987,9 @@ isiss
 - [ansi()]
 - [TAG()]
 - [RENDER()]
+- [piping]
+- [STRIP()]
+- [TRANSLATE()]
 :::
 
 # displaywidth()
@@ -5772,6 +6005,7 @@ isiss
 - [STRLEN()]
 - [GRAPHEMECOUNT()]
 - [GRAPHEMES()]
+- [PRINTF()]
 :::
 
 # graphemecount()
@@ -5784,6 +6018,7 @@ isiss
 ::: seealso
 - [DISPLAYWIDTH()]
 - [GRAPHEMES()]
+- [STRDISTANCE()]
 :::
 
 # graphemes()
@@ -5799,6 +6034,8 @@ isiss
 - [DISPLAYWIDTH()]
 - [GRAPHEMECOUNT()]
 - [FLIP()]
+- [LCAT()]
+- [STRDISTANCE()]
 :::
 
 # strlen()
@@ -5822,6 +6059,7 @@ You say, "2"
 ::: seealso
 - [WORDS()]
 - [STRFIRSTOF()]
+- [STRLENRAW()]
 :::
 # strmatch()
 `strmatch(<string>, <pattern>[, <register list>])`
@@ -5896,6 +6134,8 @@ You say, "abcdefgh"
 - [STRINSERT()]
 - [LDELETE()]
 - [LREPLACE()]
+- [DELETE()]
+- [replace()]
 :::
 # sub()
 `sub(<number1>, <number>[, ... , <number>])`
@@ -5908,6 +6148,7 @@ You say, "abcdefgh"
 - [DEC()]
 - [LMATH()]
 - [VSUB()]
+- [INC()]
 :::
 # subj()
 # %s
@@ -5963,6 +6204,7 @@ You say, "abcdefgh"
 
 ::: seealso
 - [WILDCARDS]
+- [@switch]
 :::
 # stext()
 # slev()
@@ -6002,6 +6244,8 @@ You say, "foo bar!"
 - [@break]
 - [OR()]
 - [AND()]
+- [Bang Notation]
+- [boolean values]
 :::
 # table()
 `table(<list>[, <field width>[, <line length>[, <delimiter>[, <osep>[, <fill>]]]]])`
@@ -6043,6 +6287,9 @@ a          b          areallylon d
 - [COS()]
 - [CTU()]
 - [SIN()]
+- [Angles]
+- [ATAN2()]
+- [COSH()]
 :::
 # tel()
 `tel(<object>, <destination>[, <silent>[, <inside>]])`
@@ -6052,6 +6299,7 @@ a          b          areallylon d
 
 ::: seealso
 - [@teleport]
+- [MOVE()]
 :::
 # JSON Functions
   JSON functions are used to create and modify JSON objects.
@@ -6128,6 +6376,7 @@ think isjson("quoted")
 ::: seealso
 - [json_mod()]
 - [json_query()]
+- [JSON FUNCTIONS]
 :::
 # testlock()
 `testlock(<key>, <victim>)`
@@ -6155,6 +6404,7 @@ think testlock(\\+FOO:BAR,*Walker)
 - [ELOCK()]
 - [LOCKFILTER()]
 - [locktypes]
+- [LOCKENCODE()]
 :::
 # etime()
 `etime(<seconds>[, <width>[, <precision>]])`
@@ -6202,6 +6452,8 @@ You say, "00d 00h 05m 01s"
 - [CONVSECS()]
 - [ETIME()]
 - [etimefmt()]
+- [EXPTIME()]
+- [time()]
 :::
 # stringsecs()
 `stringsecs(<timestring>[, <precision>])`
@@ -6259,6 +6511,7 @@ You say, "hello"
 ::: seealso
 - [MERGE()]
 - [SPLICE()]
+- [STRIP()]
 :::
 # trigger()
 `trigger(<object>/<attribute>[, <arg0>[, ... <argN>]])`
@@ -6321,6 +6574,7 @@ ROOM
 ::: seealso
 - [HASTYPE()]
 - [TYPES OF OBJECTS]
+- [KEEPTYPE()]
 :::
 # ucstr()
 # ucstr2()
@@ -6375,6 +6629,7 @@ You say, "-- BOOM --"
 - [EDEFAULT()]
 - [ulocal()]
 - [LOCALIZE()]
+- [u2default()]
 :::
 # unique()
 `unique(<list>[, <sort type>[, <delim>[, <osep>]]])`
@@ -6593,6 +6848,8 @@ You say, "2000000000"
 ::: seealso
 - [CONTROLS()]
 - [VISUAL]
+- [HASATTRPVAL()]
+- [XGET()]
 :::
 # vmag()
 `vmag(<vector>[, <delimiter>])`
@@ -6631,6 +6888,7 @@ You say, "2000000000"
 
 ::: seealso
 - [Vector functions]
+- [SUB()]
 :::
 # vunit()
 `vunit(<vector>[, <delimiter>])`
@@ -6676,6 +6934,7 @@ You say, "2000000000"
 - [locate()]
 - [HOME()]
 - [@whereis]
+- [RLOC()]
 :::
 # wipe()
 `wipe(<object>[/<attribute pattern>])`
@@ -6689,6 +6948,7 @@ You say, "2000000000"
 - [@wipe]
 - [ATTRIB_SET()]
 - [SET()]
+- [SETTING-ATTRIBUTES]
 :::
 # wordpos()
 `wordpos(<list>, <number>[, <delimiter>])`
@@ -6705,6 +6965,7 @@ You say, "2"
 ::: seealso
 - [MEMBER()]
 - [POS()]
+- [LPOS()]
 :::
 # words()
 `words(<list>[, <delimiter>])`
@@ -6767,6 +7028,9 @@ think words(1 2%b%b3, %b)
 - [NOT()]
 - [NOR()]
 - [LMATH()]
+- [CAND()]
+- [land()]
+- [NCOR()]
 :::
 # xvcon()
 # xcon()
@@ -6881,6 +7145,7 @@ think words(1 2%b%b3, %b)
 - [ZONE()]
 - [@chzone]
 - [lsearch()]
+- [ZCHILDREN()]
 :::
 # zwho()
 # zmwho()
@@ -6935,6 +7200,9 @@ think words(1 2%b%b3, %b)
 - [ZWHO()]
 - [ZFUN2()]
 - [zones]
+- [NSZEMIT()]
+- [pfun()]
+- [ZMWHO()]
 :::
 # zone()
 `zone(<object>[, <new zone>])`
@@ -6950,6 +7218,7 @@ think words(1 2%b%b3, %b)
 - [ZWHO()]
 - [zemit()]
 - [ZONES]
+- [LZONE()]
 :::
 # uptime()
 `UPTIME([<type>[, <precision>]])`
@@ -6997,6 +7266,7 @@ AARDVARK AARDVARKS AARDVARK'S etc...
 
 ::: seealso
 - [@SUGGEST]
+- [STRDISTANCE()]
 :::
 # connrecord()
 `CONNRECORD(<id>[, <osep>])`
@@ -7014,6 +7284,7 @@ AARDVARK AARDVARKS AARDVARK'S etc...
 
 ::: seealso
 - [connlog()]
+- [ADDRLOG()]
 :::
 # addrlog()
 `ADDRLOG([<count>, ]ip|hostname, <pattern>[, <osep>])`
@@ -7038,6 +7309,8 @@ AARDVARK AARDVARKS AARDVARK'S etc...
 ::: seealso
 - [URLDECODE()]
 - [@HTTP]
+- [http]
+- [URL_UNESCAPE()]
 :::
 # urldecode()
 `URLDECODE(<string>)`
@@ -7048,6 +7321,8 @@ AARDVARK AARDVARKS AARDVARK'S etc...
 ::: seealso
 - [URLENCODE()]
 - [@HTTP]
+- [http]
+- [URL_UNESCAPE()]
 :::
 # hmac()
 `HMAC(<digest>, <key>, <text>[, <encoding>])`<br>
@@ -7068,4 +7343,5 @@ lZj9lZYz8qZKfX6YWWZ3SqbzNLyALlszAXcuyO1u7Vo=
 
 ::: seealso
 - [DIGEST()]
+- [Hash]
 :::

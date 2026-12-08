@@ -144,6 +144,21 @@ public sealed record PackageManifest(
 	/// <summary>The wiki pages the package ships; never null.</summary>
 	public IReadOnlyList<PackageWikiPageSpec> WikiPages => Wiki ?? [];
 
+	/// <summary>
+	/// The order of the categories this package pins on the wiki home (<c>pin_order:</c>, format 1.26), as category
+	/// keys; null for none. They are placed after the categories the game had pinned before.
+	/// </summary>
+	public IReadOnlyList<string>? PinOrder { get; init; }
+
+	/// <summary>
+	/// The pictures the package's wiki pages and settings show (<c>images:</c>, format 1.26), by their path in the
+	/// package; null for none (see <see cref="WikiImages"/>). Installing stores each with the game's media.
+	/// </summary>
+	public IReadOnlyList<PackageThemeImage>? Images { get; init; }
+
+	/// <summary>The pictures the package's wiki pages and settings show; never null.</summary>
+	public IReadOnlyList<PackageThemeImage> WikiImages => Images ?? [];
+
 	/// <summary>The plugins the package needs running; never null.</summary>
 	public IReadOnlyList<string> RequiredPlugins => Plugins ?? [];
 }
@@ -205,7 +220,15 @@ public enum PackageKind
 	/// Portal themes (format 1.22): colours, style choices, a stylesheet and the pictures it shows. Requires
 	/// <c>themes:</c>; forbids <c>objects:</c>, <c>application:</c>, <c>binaries:</c> and the game-content blocks.
 	/// </summary>
-	Theme
+	Theme,
+
+	/// <summary>
+	/// The game's own wiki (format 1.26): pages that install into the <c>game</c> collection, with their category pins
+	/// on the wiki home beside the game's own, instead of a collection of the package's. Requires <c>wiki:</c>; forbids
+	/// <c>objects:</c>, <c>application:</c>, <c>binaries:</c>, <c>themes:</c>, <c>commands:</c> and the keys that style
+	/// a collection. At most one is installed in a game.
+	/// </summary>
+	Wiki
 }
 
 /// <summary>
@@ -286,7 +309,7 @@ public enum PackageApplicationDisplay
 public sealed record PackageFormatVersion(int Major, int Minor)
 {
 	/// <summary>The format version this parser implements.</summary>
-	public static PackageFormatVersion Supported { get; } = new(1, 25);
+	public static PackageFormatVersion Supported { get; } = new(1, 26);
 
 	public override string ToString() => Minor == 0 ? $"{Major}" : $"{Major}.{Minor}";
 }

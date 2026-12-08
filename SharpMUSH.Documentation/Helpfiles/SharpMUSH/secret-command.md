@@ -105,4 +105,6 @@ email.password is cleared.
 - [@config]
 - [@sql]
 - [@http]
+- [@email]
+- [@push]
 :::

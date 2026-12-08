@@ -1,7 +1,7 @@
 format: "1.16"
 package: wiki-reader
 title: "In-game wiki reader"
-version: 1.8.1
+version: 1.9.0
 authors: [SharpMUSH]
 description: "+wiki — a reading front end for @wiki: paged listings, a rendered article view, and an editorial audit for staff."
 license: MIT
@@ -65,6 +65,13 @@ objects:
       RENDERMARKUP`WIKILINK:
         value: |-
           tone(info,wikilink(%0,%1,%2))
+        flags: [funsyntax]
+      # A spoiler in an article is one line, "Spoiler 1: Title": in a client that can click, a link that opens
+      # it with +wiki <page>=<n>. The page is the one being read, which CMD`READ has just resolved.
+      # %0 its number · %1 its title · %2 the line as drawn
+      RENDERMARKUP`SPOILER:
+        value: |-
+          if(strlen(%q<wiki_ref>),wikilink(%2,%q<wiki_ref>=%0),%2)
         flags: [funsyntax]
       # wikilink(<text>, <page>[, <hint>]) — registered globally by STARTUP. It can only ever
       # write a link running "+wiki <page>", which is why lending this object's Send_OOB to
@@ -300,6 +307,12 @@ objects:
           @assert strlen(%<ref>)=@include %!/INC`DISPLAY`WARN=Which page? Try +wiki/list.; think setq(wiki_found,u(%!/FUN`GET`RESOLVE,%<ref>)); @assert cor(strlen(%q<wiki_found>),lte(words(setr(wiki_also,u(%!/FUN`GET`ELSEWHERE,%<ref>))),1))=@pemit %#=notice(WIKI,There is no main page called %<ref>. Did you mean [itemize(iter(%q<wiki_also>,u(%!/FUN`DISPLAY`REF,%i0),%b,|),|,or)]?,warn); @assert strlen(%q<wiki_found>)=@include %!/INC`DISPLAY`WARN=No such wiki page: %<ref>; think setq(wiki_ref,%q<wiki_found>)
         flags: [cmdsyntax]
 
+      # %<number> a spoiler's number · %q<wiki_ref> its page — that spoiler alone, opened, in the article's box.
+      INC`DO`SPOILER:
+        value: |-
+          think setq(wiki_spoiler,rendermarkdowncustom(wiki(%q<wiki_ref>,markdown),%!,max(10,width(%#,78)),%<number>)); @assert not(strmatch(%q<wiki_spoiler>,#-1*))=@include %!/INC`DISPLAY`WARN=[wiki(%q<wiki_ref>,title)] has no spoiler %<number>.; @pemit %#=box(%q<wiki_spoiler>,wiki(%q<wiki_ref>,title)%b%([wiki(%q<wiki_ref>,namespace)]%),,u({{plus-help/librarian}}/FUN`GET`FRAME))
+        flags: [cmdsyntax]
+
       # Non-capturing groups are "(?\:" — a bare colon would end the pattern.
       CMD`INDEX:
         value: |-
@@ -308,7 +321,7 @@ objects:
 
       CMD`READ:
         value: |-
-          $(?s)^\+wiki\s+(?<ref>\S.*)$:@include/args %!/INC`IS`PAGE=ref,trim(%<ref>); @pemit %#=u(%!/FUN`DISPLAY`ARTICLE,%q<wiki_ref>)
+          $(?s)^\+wiki\s+(?<ref>\S.*?)(?\:\s*=\s*(?<spoiler>\d+))?\s*$:@include/args %!/INC`IS`PAGE=ref,trim(%<ref>); @break strlen(%<spoiler>)=@include/args %!/INC`DO`SPOILER=number,%<spoiler>; @pemit %#=u(%!/FUN`DISPLAY`ARTICLE,%q<wiki_ref>)
         flags: [regexp, cmdsyntax]
 
       # %0 the switches as typed, %1 what followed them: sets cmd_typed (the switches without the page),
@@ -397,6 +410,7 @@ objects:
 
         - `+wiki` — what is there, by namespace
         - `+wiki <page>` — read one, rendered
+        - `+wiki <page>=<n>` — open the page's spoiler `<n>`
         - `+wiki/list %[<namespace>%]` — every published page, or one namespace's
         - `+wiki/search <text>` — pages matching the text; `*` and `?` are wildcards
         - `+wiki/recent %[<n>%]` — what changed lately, 1 to 50 pages
@@ -409,6 +423,9 @@ objects:
         are not part of its name: they are listed under the article, the same in every language,
         and staff set them with `@wiki/category <page>=<name>, <name>`. A long listing comes in
         pages, and the page is a last switch: `+wiki/list/2 main`.
+
+        A spoiler is a closed line in an article, `Spoiler 1: Title`. `+wiki <page>=1` shows what
+        it hides; in a client that can click, the line itself does.
 
         A switch can be cut short to any beginning no other switch has: `+wiki/c` is `+wiki/category`.
 

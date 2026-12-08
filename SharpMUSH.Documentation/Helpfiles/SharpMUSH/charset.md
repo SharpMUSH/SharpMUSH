@@ -47,4 +47,5 @@ A game can choose its own stand-ins, which come before the ones above; see [@ASC
 - [LAYOUT BORDERS]
 - [STRIPACCENTS()]
 - [@ASCII]
+- [STANDIN()]
 :::

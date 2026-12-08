@@ -118,6 +118,9 @@ public partial class Play
 	private bool _disposed;
 	private string? _sheetName;
 	private RoomOccupant? _sheetOccupant;
+
+	/// <summary>The sheet's character's objid, from their room row or the portrait that opened it.</summary>
+	private string? _sheetObjId;
 	private PlaySheet? _mobileSheet;
 
 	/// <summary>The play layout's aside, then the scope panels it does not place, as the Room sheet's tabs.</summary>
@@ -999,6 +1002,7 @@ public partial class Play
 	{
 		_sheetOccupant = occupant;
 		_sheetName = occupant.Name;
+		_sheetObjId = occupant.ObjId;
 	}
 
 	private void OpenSheetFromRoom(RoomOccupant occupant)
@@ -1012,6 +1016,7 @@ public partial class Play
 	{
 		_sheetOccupant = Room.Occupants.FirstOrDefault(o => string.Equals(o.Name, name, StringComparison.OrdinalIgnoreCase));
 		_sheetName = name;
+		_sheetObjId = _sheetOccupant?.ObjId;
 	}
 
 	/// <summary>
@@ -1024,6 +1029,8 @@ public partial class Play
 			? string.Equals(o.ObjId, objId, StringComparison.Ordinal)
 			: string.Equals(o.Name, target.Name, StringComparison.OrdinalIgnoreCase));
 		_sheetName = target.Name;
+		// Kept apart from the room row: someone elsewhere still has the objid their portrait carried.
+		_sheetObjId = target.ObjId ?? _sheetOccupant?.ObjId;
 	}
 
 	/// <summary>
@@ -1039,7 +1046,9 @@ public partial class Play
 		}
 
 		CloseComm();
-		var line = $"page {target.ObjId ?? target.Name}=";
+		// The objid when the portrait has one: before the directory answers, the name may be the line's display
+		// name (Tomas (Tom)), which the game cannot find.
+		var line = $"page {(target.ObjId is { Length: > 0 } objId ? objId : PageRecipient(target.Name))}=";
 		if (View == PlayView.Story && _composer is not null)
 		{
 			await _composer.StartPageAsync(target.Name, line);
@@ -1054,7 +1063,14 @@ public partial class Play
 	{
 		_sheetName = null;
 		_sheetOccupant = null;
+		_sheetObjId = null;
 	}
+
+	/// <summary>
+	/// Who a typed page goes to: their name, in quotes when it has a space so it stays one recipient (as
+	/// <c>CommView</c> writes them). The name rather than the objid, since the player reads and edits the line.
+	/// </summary>
+	private static string PageRecipient(string name) => name.Contains(' ') ? $"\"{name}\"" : name;
 
 	/// <summary>
 	/// The sheet's Page: their conversation in the channel view, where the game files pages here. Otherwise the
@@ -1064,21 +1080,23 @@ public partial class Play
 	private async Task StartPageAsync(string name)
 	{
 		var occupant = _sheetOccupant;
+		var objId = _sheetObjId;
 		CloseSheet();
-		if (await ConversationWithAsync(name, occupant?.ObjId) is Conversing { Key: var key })
+		if (await ConversationWithAsync(name, objId) is Conversing { Key: var key })
 		{
 			OpenComm(key);
 			return;
 		}
 
-		var action = occupant?.Actions.FirstOrDefault(a => string.Equals(a.Label, "Page", StringComparison.OrdinalIgnoreCase))?.Cmd;
+		var line = occupant?.Actions.FirstOrDefault(a => string.Equals(a.Label, "Page", StringComparison.OrdinalIgnoreCase))?.Cmd
+			?? $"page {PageRecipient(name)}=";
 		if (View == PlayView.Story && _composer is not null)
 		{
-			await _composer.StartPageAsync(name, action);
+			await _composer.StartPageAsync(name, line);
 		}
 		else if (_playTerm is not null)
 		{
-			await _playTerm.SetInputAsync(action ?? $"page {name}=");
+			await _playTerm.SetInputAsync(line);
 		}
 	}
 

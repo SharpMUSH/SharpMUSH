@@ -62,7 +62,7 @@ internal static class WikiControllerTestHarness
 		// what the everyone role grants (wiki.read) and nothing more.
 		var roles = InMemoryRoleRegistry.Seeded();
 		var access = new WikiAccessService(storage, roles, new PermissionResolver());
-		var members = new WikiMembersService(storage, access, localization, roles, Substitute.For<Mediator.IMediator>());
+		var members = new WikiMembersService(storage, access, localization, roles, Substitute.For<Mediator.IMediator>(), new WikiMemberChanges());
 
 		var endpoints = new WikiEndpoints(
 			new WikiController(storage, localization, access, cache, names, members, NullLogger<WikiController>.Instance),

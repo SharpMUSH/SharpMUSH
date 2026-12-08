@@ -25,6 +25,19 @@ public class WikiService(IHttpClientFactory httpClientFactory, ILogger<WikiServi
 	/// <summary>Reads the canonical article only if it still has the expected page identity; access is checked separately.</summary>
 	public async ValueTask<FoundResult<WikiArticle>> GetWikiArticle(
 		string slug, string? ns, string? lang, string? expectedPageId)
+		=> await ReadWikiArticle(slug, ns, lang, expectedPageId) switch
+		{
+			WikiArticle article => article,
+			WikiRestricted => new NotFound(),
+			NotFound notFound => notFound,
+			Error<string> error => error,
+		};
+
+	/// <summary>
+	/// The article, or <see cref="WikiRestricted"/> when the page exists and the reader may not read it (a private page
+	/// they are not a member of), which the page view says instead of offering to create it.
+	/// </summary>
+	public async ValueTask<WikiArticleRead> ReadWikiArticle(string slug, string? ns, string? lang, string? expectedPageId)
 	{
 		try
 		{
@@ -38,6 +51,10 @@ public class WikiService(IHttpClientFactory httpClientFactory, ILogger<WikiServi
 		catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
 		{
 			return new NotFound();
+		}
+		catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Forbidden)
+		{
+			return new WikiRestricted();
 		}
 		catch (Exception ex)
 		{
@@ -672,3 +689,9 @@ public class WikiService(IHttpClientFactory httpClientFactory, ILogger<WikiServi
 	private static WikiRevisionInfo ToRevision(WikiRevisionDto dto) =>
 		new(dto.RevisionNumber, dto.EditorDbref, dto.Timestamp, dto.EditSummary, dto.MarkdownSource) { EditorName = dto.EditorName };
 }
+
+/// <summary>A wiki page that exists and that the reader may not read.</summary>
+public readonly record struct WikiRestricted;
+
+/// <summary>Reading a wiki page: the article, restricted, not found, or the failure.</summary>
+public union WikiArticleRead(WikiArticle, WikiRestricted, NotFound, Error<string>);

@@ -7,6 +7,7 @@ using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.Extensions;
 using SharpMUSH.Library.ParserInterfaces;
+using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
 
 namespace SharpMUSH.Implementation.Functions;
@@ -65,7 +66,7 @@ public partial class Functions
 	/// <param name="parser">The MUSH code parser</param>
 	/// <param name="_2">Function attribute metadata</param>
 	/// <returns>Rendered markdown as MarkupString with custom templates applied</returns>
-	[SharpFunction(Name = "rendermarkdowncustom", MinArgs = 2, MaxArgs = 3, Flags = FunctionFlags.Regular, ParameterNames = ["text"])]
+	[SharpFunction(Name = "rendermarkdowncustom", MinArgs = 2, MaxArgs = 4, Flags = FunctionFlags.Regular, ParameterNames = ["text", "object", "width", "spoiler"])]
 	public async ValueTask<CallState> RenderMarkdownCustom(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var args = parser.CurrentState.ArgumentList;
@@ -89,6 +90,14 @@ public partial class Functions
 			}
 		}
 
+		// A spoiler's number opens that spoiler alone, as @wiki/spoiler does.
+		var spoiler = 0;
+		if (args.TryGetValue("3", out var spoilerArg) && spoilerArg.Message.ToPlainText().Trim() is { Length: > 0 } spoilerText
+			&& (!int.TryParse(spoilerText, out spoiler) || spoiler < 1))
+		{
+			return new CallState(ErrorMessages.Returns.NoSuchSpoiler);
+		}
+
 		var imageAllowed = await MarkdownImagePolicy(executor);
 		return await LocateService.LocateAndNotifyIfInvalidWithCallStateFunction(
 			parser, executor, executor, templateObjRef, LocateFlags.All,
@@ -97,12 +106,16 @@ public partial class Functions
 				try
 				{
 					var document = RecursiveMarkdownHelper.Parse(markdown);
-					var liveBlocks = await MarkdownLiveBlocks(parser, executor, document, width);
+					var spoilers = WikiCallouts.Spoilers(document);
+					if (spoiler > spoilers.Count) return new CallState(ErrorMessages.Returns.NoSuchSpoiler);
+					// An opened spoiler is all that is shown, so its own listings are the ones answered.
+					ContainerBlock shown = spoiler == 0 ? document : spoilers[spoiler - 1];
 					var customRenderer = new CustomizableMarkdownRenderer(
 						parser, executor, templateObj, AttributeService, width)
-					{ ImageAllowed = imageAllowed, LiveBlocks = liveBlocks };
-					var result = customRenderer.RenderMarkdown(markdown, document);
-					return new CallState(result);
+					{ ImageAllowed = imageAllowed, LiveBlocks = await MarkdownLiveBlocks(parser, executor, shown, width) };
+					return new CallState(spoiler == 0
+						? customRenderer.RenderMarkdown(markdown, document)
+						: customRenderer.RenderOpenedSpoiler(spoilers[spoiler - 1]));
 				}
 				catch (Exception ex)
 				{
@@ -122,7 +135,7 @@ public partial class Functions
 	/// them, under their titles in its locale. The engine draws the listing; softcode never reads a page's text through it.
 	/// </summary>
 	private async ValueTask<IReadOnlyDictionary<string, MString>> MarkdownLiveBlocks(IMUSHCodeParser parser, AnySharpObject executor,
-		MarkdownDocument document, int width)
+		ContainerBlock document, int width)
 		=> await LiveBlocksWiki.AnswerAsync(parser.HouseLook(), parser.ServiceProvider.GetRequiredService<IWikiService>(),
 			parser.ServiceProvider.GetRequiredService<IWikiLocalizationService>(), document,
 			await WikiCommandHelper.SoftcodeVisibilityAsync(parser, executor), width,

@@ -39,4 +39,5 @@ escapex() comes from RhostMUSH.
 ::: seealso
 - [escape()]
 - [secure()]
+- [SECUREX()]
 :::

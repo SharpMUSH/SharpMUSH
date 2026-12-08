@@ -1,0 +1,71 @@
+format: "1.20"
+package: finger-picture
+title: "Finger: character picture"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "Shows a character's picture in the top right of their +finger and +oocfinger, to readers whose client draws pictures there."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [finger, profile, picture, image, character]
+category: Characters
+requires_server: ">=1.1.6"
+
+# An add-on to finger, through its fields filter point: FILTER`FIELDS`<NAME> on the Finger object, run through
+# chain() with %0 the fields at the top of the card, %1 the player, %2 the reader and %3 the view. Uninstalling it
+# takes the picture off, and finger does not change.
+#
+# The picture is the player's IMAGE attribute, with IMAGE`ALT describing it: the standard picture attributes, which
+# the portal's gallery keeps in step with the avatar, so a player sets it there or with &IMAGE me=<address>.
+#
+# The picture sits at the top right of the card with the fields beside it, inside ifpicture(): only a reader whose
+# client draws a picture inside the box (the portal, a terminal that draws pictures, MXP with IMAGE) gets it. Every
+# other reader, a Pueblo client such as BeipMU and a screen reader included, gets the card without it, unbroken.
+depends:
+  - package: finger
+    version: ">=1.9"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/finger/
+      branch: main
+
+objects:
+  - ref: finger_picture
+    target: "{{finger/finger}}"
+    attributes:
+      # The fields with the player's picture at their right, or the fields alone when there is none to show.
+      FILTER`FIELDS`PICTURE:
+        value: |-
+          if(strlen(setr(picture_address,get(%1/IMAGE))),ifpicture(u(%!/FUN`PICTURE`FIGURE,%1,%0),%0),%0)
+        flags: [funsyntax]
+      # %0 the player, %1 the fields: the picture floated right with the fields beside it. The Finger object reads
+      # IMAGE and IMAGE`ALT and draws the picture with its own rights; a game that wants pictures hidden does so
+      # itself. The game's image_hosts option still applies. DATA`PICTURE`SIZE is the picture's size in cells.
+      FUN`PICTURE`FIGURE:
+        value: |-
+          figure(%q<picture_address>,firstof(get(%0/IMAGE`ALT),name(%0)),iter(lnum(last(v(DATA`PICTURE`SIZE))),repeat(.,first(v(DATA`PICTURE`SIZE))),,%r),right,%1)
+        flags: [funsyntax]
+      # Columns and rows the picture covers: about a sixth of a card's width.
+      DATA`PICTURE`SIZE: "14 6"
+
+  # The topic, beside the finger topics: +help finger picture once finger-help is installed too.
+  - ref: finger_picture_help
+    target: "{{finger/finger_help}}"
+    attributes:
+      HELP`FINGER`PICTURE: |-
+        Your picture shows in the top right of your `+finger` and `+oocfinger`, with your fields beside it. It is your portrait: the avatar you choose in your gallery on the web portal, or an address you set yourself.
+
+        - `&IMAGE me=<address>` sets it: an `https:` address, or one on the game's own site, such as `/assets/portraits/wren.png`.
+        - `` &IMAGE`ALT me=<words> `` says what it shows. Your name is used when there is none.
+        - `&IMAGE me` clears it.
+
+        It shows to a reader whose client can draw a picture inside the profile: the web portal, a terminal that draws pictures, and an MXP client that draws them. Every other reader, a Pueblo client such as BeipMU or a screen reader included, sees the profile without it. It shows only from sites the game allows.
+
+        Example:
+
+        ```
+        > &IMAGE me=https://example.com/wren.png
+        > &IMAGE`ALT me=Wren, in a grey travelling cloak
+        > +finger
+        ```
+
+        Output: in the web portal, the picture at the top right of the profile, 14 characters wide. A client that draws none sees the profile alone.

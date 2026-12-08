@@ -98,6 +98,7 @@ If multiple `<class>` and `<restrictions>` are given, objects must meet all crit
 ::: seealso
 - [lsearch()]
 - [@find]
+- [@entrances]
 :::
 
 ## Object search examples

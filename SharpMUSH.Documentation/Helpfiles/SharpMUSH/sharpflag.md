@@ -10,6 +10,8 @@ To make a room your home, type `@link me=here` while standing in the room.
 ::: seealso
 - [@link]
 - [LINK_OK]
+- [JUMP_OK]
+- [Linking]
 :::
 
 # ANSI
@@ -28,6 +30,9 @@ ANSI highlight can also be enabled on a per-connection basis with `@sockset`.
 - [TRUECOLOR]
 - [@config]
 - [@SOCKSET]
+- [COLORSTYLE]
+- [rendermarkdown()]
+- [rendermarkdowncustom()]
 :::
 
 # AUDIBLE
@@ -58,6 +63,7 @@ SharpMUSH has no money, so nothing is ever charged and this flag reports nothing
 
 ::: seealso
 - [compatibility economy]
+- [score]
 :::
 
 # CHOWN_OK
@@ -69,6 +75,7 @@ You can set this flag on an object you own to allow other players to transfer ow
 
 ::: seealso
 - [@chown]
+- [@lock/zone]
 :::
 
 # CLOUDY
@@ -100,6 +107,7 @@ ANSI colors can also be enabled on a per-connection basis with `@sockset`.
 - [TRUECOLOR]
 - [ansi()]
 - [@SOCKSET]
+- [COLORSTYLE]
 :::
 
 
@@ -120,6 +128,7 @@ XTERM colors can also be enabled on a per-connection basis with `@sockset`.
 - [TRUECOLOR]
 - [ansi()]
 - [@SOCKSET]
+- [COLORSTYLE]
 :::
 
 # TRUECOLOR
@@ -174,6 +183,8 @@ DARK does not hide a player from the WHO list. To disappear completely, use `@hi
 ::: seealso
 - [LIGHT]
 - [@hide]
+- [cv]
+- [HEAR_CONNECT]
 :::
 
 # DESTROY_OK
@@ -187,6 +198,8 @@ DESTROY_OK takes precedence over SAFE.
 
 ::: seealso
 - [@destroy]
+- [@lock/examine]
+- [SAFE]
 :::
 
 # ENTER_OK
@@ -226,6 +239,7 @@ Only wizards can set or clear FIXED.
 ::: seealso
 - [@teleport]
 - [STICKY]
+- [home]
 :::
 
 # FLOATING
@@ -272,6 +286,8 @@ The GOING flag is used internally by the MUSH to mark objects which are schedule
 
 ::: seealso
 - [@destroy]
+- [@unrecycle]
+- [GOING_TWICE]
 :::
 
 # GOING_TWICE
@@ -304,6 +320,7 @@ A HALT player can still type commands; only their queued work is stopped.
 - [@halt]
 - [@restart]
 - [@chown]
+- [LOOPING]
 :::
 
 # HAVEN
@@ -316,6 +333,7 @@ A HAVEN player cannot be paged or sent `@pemit` messages, except by wizards and 
 ::: seealso
 - [page]
 - [@pemit]
+- [@haven]
 :::
 
 # HEAR_CONNECT
@@ -356,6 +374,7 @@ If a room is set JUMP_OK, anyone who passes its `@lock/teleport` can `@teleport`
 - [@teleport]
 - [LINK_OK]
 - [ABODE]
+- [@lock/teleport]
 :::
 
 # JUDGE
@@ -386,6 +405,7 @@ KEEPALIVE does not stop the game disconnecting an idle player. That depends on t
 ::: seealso
 - [@power]
 - [@config limits]
+- [IDLE]
 :::
 
 # LIGHT
@@ -454,6 +474,7 @@ If a room is set OPEN_OK, anyone who passes its `@lock/open` can `@open` exits i
 ::: seealso
 - [@open]
 - [LINK_OK]
+- [@lock/zone]
 :::
 
 # MONITOR
@@ -482,6 +503,7 @@ Setting or clearing MISTRUST needs the same privilege as TRUST.
 
 ::: seealso
 - [TRUST]
+- [INHERIT]
 :::
 
 # MONIKER
@@ -523,6 +545,7 @@ A NOACCENTS player is sent plain ASCII on every telnet connection, with each acc
 
 ::: seealso
 - [@sockset]
+- [accent()]
 :::
 
 # NO_LEAVE
@@ -585,6 +608,7 @@ There is also a NO_COMMAND attribute flag, which disables `$`-command AND `^`-li
 - [attribute flags]
 - [@config]
 - [@set]
+- [@config flags]
 :::
 
 # NOSPOOF
@@ -650,6 +674,7 @@ If a PUPPET is also set LISTEN, it will respond to what it hears according to it
 - [@pemit]
 - [@remit]
 - [@listen]
+- [Puppets]
 :::
 
 # QUIET
@@ -707,6 +732,7 @@ A player set SHARED is a shared player (also called a Zone Master): anyone who p
 - [zone masters]
 - [@chown]
 - [@lock]
+- [@lock/zone]
 :::
 
 # SHOW_SEPARATORS
@@ -788,6 +814,7 @@ A TRANSPARENT room lists its exits one per line, each with its destination.
 - [CLOUDY]
 - [OPAQUE]
 - [look]
+- [@exitformat]
 :::
 
 # TRUST
@@ -859,6 +886,7 @@ VERBOSE can generate a lot of output, so set it only when needed, and clear it a
 ::: seealso
 - [debug]
 - [PUPPET]
+- [dbg]
 :::
 
 # VISUAL
@@ -871,6 +899,8 @@ Anyone who passes a VISUAL object's `@lock/examine` can examine it and read its 
 ::: seealso
 - [examine]
 - [LOCKING]
+- [@lock/examine]
+- [VISIBLE()]
 :::
 
 # WIZARD
@@ -892,6 +922,7 @@ With great power comes great responsibility!
 
 ::: seealso
 - [roles]
+- [ROYALTY]
 :::
 
 # Z_TEL
@@ -904,4 +935,5 @@ When a room is in a zone, and the room or its zone object is set Z_TEL, nothing 
 ::: seealso
 - [zones]
 - [NO_TEL]
+- [@teleport]
 :::

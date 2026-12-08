@@ -175,7 +175,124 @@ public class LayoutFunctionTests
 			" > <   watches the door",
 			"all night long."));
 		await Assert.That(result.Render(MarkupFormat.Html))
-			.Contains("<img class=\"ms-figure-image\" src=\"https://example.com/cat.png\" alt=\"A cat\">");
+			.Contains("<img class=\"ms-figure-image\" src=\"https://example.com/cat.png\" alt=\"A cat\" style=\"width:5ch;max-height:3lh;");
+	}
+
+	/// <summary>
+	/// A ifpicture() section of a box is laid out as the reader sees it: left out, with no line of its own, for a
+	/// client that draws no pictures in the box, and a section of the box for one that does.
+	/// </summary>
+	[Test]
+	public async Task IfPicture_IsASectionOfTheBoxOnlyForAReaderThatDrawsItsPictures()
+	{
+		var card = await Eval("box(Name: Ada%r[ifpicture([rule(Picture)]%r[figure(https://example.com/cat.png,A cat,=^.^=)])]%rAge: 30,,20,{{\"border\":\"ascii\"}})");
+
+		await Assert.That(TrimLines(card)).IsEqualTo(Lines(
+			"+------------------+",
+			"| Name: Ada        |",
+			"| Age: 30          |",
+			"+------------------+"));
+
+		var drawn = BlockLayout.Relayout(card, 20, new LayoutContext { Pictures = (_, _) => new PictureCells(5, 1) });
+		await Assert.That(TrimLines(drawn)).IsEqualTo(Lines(
+			"+------------------+",
+			"| Name: Ada        |",
+			"+----< Picture >---+",
+			"| =^.^=            |",
+			"| Age: 30          |",
+			"+------------------+"));
+
+		var html = card.Render(MarkupFormat.Html);
+		await Assert.That(html).Contains("<img class=\"ms-figure-image\" src=\"https://example.com/cat.png\" alt=\"A cat\" style=\"width:5ch;max-height:1lh;");
+		await Assert.That(html).Contains("ms-divider");
+	}
+
+	/// <summary>On its own, ifpicture() shows its second argument, or nothing and no line, to a reader without pictures.</summary>
+	[Test]
+	public async Task IfPicture_OnItsOwnShowsTheOtherTextOrNothing()
+	{
+		var withOther = await Eval("ifpicture(figure(https://example.com/cat.png,A cat,=^.^=),See https://example.com/cat.png)");
+		var alone = await Eval("Before%r[ifpicture(figure(https://example.com/cat.png,A cat,=^.^=))]%rAfter");
+
+		await Assert.That(BlockLayout.Relayout(withOther, 40, LayoutContext.Default).ToPlainText().TrimEnd()).IsEqualTo("See https://example.com/cat.png");
+		await Assert.That(BlockLayout.Relayout(alone, 40, LayoutContext.Default).ToPlainText()).IsEqualTo("Before\nAfter");
+	}
+
+	/// <summary>
+	/// A callout is its kind's icon and word, its title and its body beside a bar: <c>|</c> and a letter for the icon
+	/// to a client without UTF-8, the kind's colour on all of it, and a coloured strip beside a box in the portal.
+	/// </summary>
+	[Test]
+	public async Task Callout_IsATitledBodyBesideABarInItsKindsColour()
+	{
+		var callout = await Eval("callout(warning,Poses here are logged.,Combat zone)");
+
+		await Assert.That(TrimLines(AsAscii(callout))).IsEqualTo(Lines(
+			"| ! Warning: Combat zone",
+			"| Poses here are logged."));
+		await Assert.That(TrimLines(BlockLayout.Relayout(callout, 40, LayoutContext.Default))).IsEqualTo(Lines(
+			"\u2503 \u26a0 Warning: Combat zone",
+			"\u2503 Poses here are logged."));
+
+		var html = callout.Render(MarkupFormat.Html);
+		await Assert.That(html).Contains("ms-side-bar");
+		await Assert.That(html).Contains("tone-warning");
+	}
+
+	/// <summary>A callout without a title is titled with its kind's word alone; info and caution name note and warning.</summary>
+	[Test]
+	[Arguments("callout(info,Read the rules.)", "| i Note")]
+	[Arguments("callout(caution,Mind the gap.)", "| ! Warning")]
+	[Arguments("callout(SECRET,Ask staff.)", "| # Secret")]
+	public async Task Callout_WithoutATitleShowsItsKind(string code, string head)
+		=> await Assert.That(TrimLines(AsAscii(await Eval(code))).Split('\n')[0]).IsEqualTo(head);
+
+	/// <summary>A screen reader hears a callout's title and body, with no bar.</summary>
+	[Test]
+	public async Task Callout_ReadsWithoutItsBar()
+	{
+		var callout = await Eval("callout(tip,Use +help first.,Stuck?)");
+		var heard = BlockLayout.Relayout(callout, 40, new LayoutContext { Linear = true }).ToPlainText();
+
+		await Assert.That(heard).DoesNotContain("\u2503");
+		await Assert.That(heard).Contains("Tip: Stuck?");
+		await Assert.That(heard).Contains("Use +help first.");
+	}
+
+	/// <summary>
+	/// details() is a show/hide the portal opens; a telnet client is sent the summary, or the otherwise when there is
+	/// one, and never the content.
+	/// </summary>
+	[Test]
+	public async Task Details_IsAShowHideThePortalOpensAndTelnetSeesTheSummaryOf()
+	{
+		var plain = await Eval("details(House rules,No godmoding.)");
+		var other = await Eval("details(House rules,No godmoding.,Type +rules to read them.)");
+		var open = await Eval("details(House rules,No godmoding.,,{{\"open\":true}})");
+
+		await Assert.That(TrimLines(BlockLayout.Relayout(plain, 40, LayoutContext.Default))).IsEqualTo("House rules");
+		await Assert.That(TrimLines(BlockLayout.Relayout(other, 40, LayoutContext.Default))).IsEqualTo("Type +rules to read them.");
+		await Assert.That(plain.Render(MarkupFormat.Html)).Contains("<details class=\"ms-disclosure\"><summary class=\"ms-summary\">House rules</summary>");
+		await Assert.That(plain.Render(MarkupFormat.Html)).Contains("No godmoding.");
+		await Assert.That(open.Render(MarkupFormat.Html)).Contains("<details class=\"ms-disclosure\" open>");
+	}
+
+	/// <summary>
+	/// A badge is a pill in the portal, its brackets hidden there, and a telnet screen reader hears it without them;
+	/// every other telnet client is sent it as it reads, and never the span.
+	/// </summary>
+	[Test]
+	public async Task Badge_IsAPillInThePortalAndHasNoBracketsForAScreenReader()
+	{
+		var badge = await Eval("Raya [badge(Online,ok)]");
+
+		var html = badge.Render(MarkupFormat.Html);
+		await Assert.That(html).Contains("<span class=\"badge\">Online</span>");
+		await Assert.That(html).Contains("<span class=\"badge-edge\" aria-hidden=\"true\">[</span>");
+		await Assert.That(NoticeMarkup.ForTelnet(badge, screenReader: true).ToPlainText()).IsEqualTo("Raya Online");
+		var telnet = NoticeMarkup.ForTelnet(badge, screenReader: false);
+		await Assert.That(telnet.ToPlainText()).IsEqualTo("Raya [Online]");
+		await Assert.That(telnet.Render(MarkupFormat.Pueblo)).DoesNotContain("span");
 	}
 
 	/// <summary>Only an http, https or relative address is a picture; anything else leaves the art.</summary>
@@ -299,6 +416,8 @@ public class LayoutFunctionTests
 	[Arguments("datacolumns({{\"width\":30,\"delim\":\";\"}},[item(Name)];Mannaz,Idle;0s)", "datacolumns({{\"width\":30,\"delim\":\";\"}},Name;Mannaz,Idle;0s)")]
 	[Arguments("grid([box(North)]^South,^,{{\"width\":30}})", "grid(North^South,^,{{\"width\":30}})")]
 	[Arguments("badge(item(New),ok)", "badge(New,ok)")]
+	[Arguments("callout(note,x,item(Rules))", "callout(note,x,Rules)")]
+	[Arguments("details(item(More),x)", "details(More,x)")]
 	[Arguments("notice(item(Jobs),Done)", "notice(Jobs,Done)")]
 	public async Task ALayoutInALinesPlace_IsItsText(string nested, string flat)
 	{
@@ -448,8 +567,9 @@ public class LayoutFunctionTests
 	[
 		"layout.md", "layout-functions.md", "layout-borders.md", "layout-themes.md", "theme-command.md",
 		"box-function.md", "bullets-function.md", "datatable-function.md", "datacolumns-function.md", "fields-function.md", "figure-function.md",
+		"card-function.md", "steps-function.md", "tabs-function.md", "timeline-function.md",
 		"flex-function.md", "gauge-function.md", "gradient-function.md", "notice-function.md", "rule-function.md",
-		"swatch-function.md", "tone-function.md", "tree-function.md"
+		"swatch-function.md", "tone-function.md", "tree-function.md", "callout-function.md", "details-function.md"
 	];
 
 	private static string[] LayoutHelp() =>
@@ -477,7 +597,7 @@ public class LayoutFunctionTests
 	public async Task TheHelpExamplesShowWhatTheyDraw(string code, string expected)
 		=> await Assert.That(TrimLines(AsAscii(await Eval(code)))).IsEqualTo(expected);
 
-	private static MString AsAscii(MString text) => BlockLayout.Relayout(text, 0, new LayoutContext { AsciiOnly = true });
+	private static MString AsAscii(MString text) => BlockLayout.Relayout(text, 0, new LayoutContext { AsciiOnly = true, Fold = AsciiFold.Default });
 
 	/// <summary>The layout help is ASCII throughout.</summary>
 	[Test]
@@ -659,6 +779,8 @@ public class LayoutFunctionTests
 	[Arguments("datatable({{\"min\":\"x\"}},A|B,1|2)", "#-1 LAYOUT OPTION MIN: INVALID ARGUMENT")]
 	[Arguments("badge(x,purple)", "#-1 UNKNOWN BADGE KIND")]
 	[Arguments("notice(JOBS,x,purple)", "#-1 UNKNOWN BADGE KIND")]
+	[Arguments("callout(hint,x)", "#-1 UNKNOWN CALLOUT KIND")]
+	[Arguments("details(More,x,,{{\"group\":\"a\"}})", "#-1 UNKNOWN LAYOUT OPTION GROUP")]
 	[Arguments("tone(background,x)", "#-1 UNKNOWN TONE")]
 	[Arguments("tone(mauve,x)", "#-1 UNKNOWN TONE")]
 	[Arguments("gradient(x,h|r)", "#-1 UNKNOWN COLOR")]

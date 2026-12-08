@@ -27,7 +27,7 @@ public class ServerInfoControllerTests
 	private static ServerInfoController MakeController(bool guestsEnabled, string mudName = "SharpMUSH",
 		IReadOnlyList<string>? features = null, string logo = "", string favicon = "", string banner = "",
 		string tagline = "", string description = "", string introduction = "", string sideArt = "", bool? sharpie = null,
-		string fullLogo = "", string guideName = "", string guideArt = "")
+		string fullLogo = "", string guideName = "", string guideArt = "", string wikiTitle = "", string wikiTagline = "", string wikiImage = "")
 	{
 		var options = DefaultOptions();
 		options = options with
@@ -44,7 +44,8 @@ public class ServerInfoControllerTests
 				PortalSideArt = sideArt,
 				PortalSharpie = sharpie ?? options.Cosmetic.PortalSharpie
 			},
-			Onboarding = options.Onboarding with { Introduction = introduction, GuideName = guideName, GuideArt = guideArt }
+			Onboarding = options.Onboarding with { Introduction = introduction, GuideName = guideName, GuideArt = guideArt },
+			Wiki = options.Wiki with { HomeTitle = wikiTitle, HomeTagline = wikiTagline, HomeImage = wikiImage }
 		};
 
 		var wrapper = Substitute.For<IOptionsWrapper<SharpMUSHOptions>>();
@@ -156,6 +157,22 @@ public class ServerInfoControllerTests
 		await Assert.That(response.Banner).IsEqualTo("/api/wiki-assets/a/banner.png");
 		await Assert.That(response.Tagline).IsEqualTo("Gaslight intrigue");
 		await Assert.That(response.Description).IsEqualTo("Players run the guilds.");
+	}
+
+	[Test]
+	public async Task Get_ReportsTheWikiHomeTitleTaglineAndImage()
+	{
+		var shipped = (ServerInfoController.ServerInfoResponse)((OkObjectResult)await MakeController(guestsEnabled: true).Get()).Value!;
+		await Assert.That(shipped.WikiTitle).IsEmpty();
+		await Assert.That(shipped.WikiTagline).IsEmpty();
+		await Assert.That(shipped.WikiImage).IsEmpty();
+
+		var result = await MakeController(guestsEnabled: true, wikiTitle: " The Final Kingdom ", wikiTagline: "Setting, worlds and lore.",
+			wikiImage: " /api/wiki-assets/a/harbour.webp ").Get();
+		var response = (ServerInfoController.ServerInfoResponse)((OkObjectResult)result).Value!;
+		await Assert.That(response.WikiTitle).IsEqualTo("The Final Kingdom");
+		await Assert.That(response.WikiTagline).IsEqualTo("Setting, worlds and lore.");
+		await Assert.That(response.WikiImage).IsEqualTo("/api/wiki-assets/a/harbour.webp");
 	}
 
 	[Test]
