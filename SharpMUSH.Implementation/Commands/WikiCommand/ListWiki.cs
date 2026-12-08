@@ -118,14 +118,19 @@ public static class ListWiki
 		var names = forceSource
 			? null
 			: await localization.GetCategoryNamesAsync(locale, await WikiCommandHelper.VisibilityAsync(parser, executor));
+		// A locked subcategory is named by its title in the reader's locale, as a locked page row is.
+		var locked = subcategories.Where(visibility.Locks).ToList();
+		var lockedTitles = forceSource
+			? locked.ToDictionary(p => p.Id, p => p.Title)
+			: (await localization.LocalizeAllAsync(locked, locale, includeDrafts: false)).ToDictionary(p => p.Page.Id, p => p.Title);
 		return WikiCommandHelper.PageListing(parser.HouseLook(),
 			$"Category '{WikiHelpers.CategoryLabel(key, names)}' — {pages.Count} page(s), {subcategories.Count} subcategory(ies)",
 			await PageRowsAsync(localization, pages, locale, forceSource, visibility),
 			before: subcategories.Count == 0
 				? null
 				: ServerLayout.KeyValues([("Subcategories", MarkupText.Plain(string.Join(", ",
-					subcategories.Select(p => visibility.Locks(p)
-						? $"Category:{p.Title} (locked)"
+					subcategories.Select(p => lockedTitles.TryGetValue(p.Id, out var lockedTitle)
+						? $"Category:{lockedTitle} (locked)"
 						: $"Category:{WikiHelpers.CategoryLabel(p.Slug, names)}"))))]));
 	}
 

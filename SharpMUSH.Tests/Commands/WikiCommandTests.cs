@@ -1700,6 +1700,15 @@ public class WikiCommandTests
 
 		await Parser.CommandParse(outsider.Handle, ConnectionService, MarkupText.Plain($"@wiki/category {parent}"));
 		await ExpectNotify(outsider.DbRef, $"Category:{sub} (locked)");
+
+		// In the reader's locale, its published translation names it.
+		var page = (await WikiService.GetBySlugAsync(WikiHelpers.Slugify(sub), WikiNamespace.Category)).Expect<WikiPage>();
+		var french = TestIsolationHelpers.GenerateUniqueName("Ordres Caches");
+		await Assert.That(await WikiService.UpsertTranslationAsync(
+			page.Id, "fr", french, "Ordres secrets.", "#1", null, true, expectedRevisionNumber: null) is WikiTranslation).IsTrue();
+		await Parser.CommandParse(outsider.Handle, ConnectionService, MarkupText.Plain("@locale fr"));
+		await Parser.CommandParse(outsider.Handle, ConnectionService, MarkupText.Plain($"@wiki/category {parent}"));
+		await ExpectNotify(outsider.DbRef, $"Category:{french} (locked)");
 	}
 
 	[Test]
