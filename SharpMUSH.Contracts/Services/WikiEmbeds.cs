@@ -264,12 +264,9 @@ public static partial class WikiEmbeds
 				heading.Level = Math.Clamp(heading.Level + shift, 1, 6);
 		}
 
-		foreach (var heading in headings)
-		{
-			var attributes = heading.GetAttributes();
+		foreach (var attributes in headings.Select(heading => heading.GetAttributes()))
 			if (attributes.Id is { Length: > 0 } id)
 				attributes.Id = idPrefix + id;
-		}
 
 		foreach (var link in section.Descendants<LinkInline>().Where(l => !l.IsImage && l.Url is ['#', ..]).ToList())
 			link.Url = page.Href + link.Url;
