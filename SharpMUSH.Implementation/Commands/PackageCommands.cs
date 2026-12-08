@@ -3,6 +3,8 @@ using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
 using SharpMUSH.Library.Attributes;
 using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Extensions;
+using SharpMUSH.Library.Markup;
 using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services.Interfaces;
@@ -44,17 +46,36 @@ public partial class Commands
 	/// at another selected object); anything referencing the outside world needs the
 	/// well-known / configure classification step in the web authoring panel.
 	/// </para>
+	/// <para>
+	/// <c>@package/list</c> — every installed package, with its version, authors and license.
+	/// <c>@package/info &lt;id&gt;</c> — one installed package: who made it, its license and homepage, and where it came from.
+	/// </para>
 	/// </summary>
-	[SharpCommand(Name = "@PACKAGE", Switches = ["SCAN"],
+	[SharpCommand(Name = "@PACKAGE", Switches = ["SCAN", "LIST", "INFO"],
 		Behavior = CB.Default | CB.EqSplit | CB.RSArgs | CB.NoGagged,
-		CommandLock = "PERM^packages.admin", MinArgs = 1, MaxArgs = 5,
+		CommandLock = "PERM^packages.admin", MinArgs = 0, MaxArgs = 5,
 		ParameterNames = ["objects", "package", "version", "description", "title"])]
 	public async ValueTask<Option<CallState>> Package(IMUSHCodeParser parser, SharpCommandAttribute _2)
 	{
-		if (await RejectIfTooFewArguments(parser, _2) is { } tooFewArguments) return tooFewArguments;
 		var args = parser.CurrentState.ArgumentList;
 		var switches = parser.CurrentState.Switches;
 		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
+
+		if (switches.Contains("LIST") || switches.Contains("INFO"))
+		{
+			var registry = parser.ServiceProvider.GetRequiredService<IPackageRegistryService>();
+			var shown = switches.Contains("INFO")
+				? await PackageInfoAsync(parser, registry, args.TryGetValue("0", out var idArg) ? idArg.Message.ToPlainText().Trim() : string.Empty)
+				: await PackageListAsync(parser, registry);
+			await NotifyService.Notify(executor, shown, executor);
+			return new CallState(string.Empty);
+		}
+
+		// Exporting and scanning name the objects: at least one argument, whatever the attribute allows for /list.
+		if (await RejectIfTooFewArguments(parser, new SharpCommandAttribute { Name = _2.Name, MinArgs = 1 }) is { } tooFewArguments)
+		{
+			return tooFewArguments;
+		}
 
 		var objectList = args["0"].Message.ToPlainText();
 		var tokens = objectList.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -274,6 +295,63 @@ public partial class Commands
 				: string.Empty;
 			return $"PACKAGE: {error}{hint}";
 		}
+	}
+
+	/// <summary><c>@package/list</c>: every installed package, by id, with its version, authors and license.</summary>
+	private static async ValueTask<MString> PackageListAsync(IMUSHCodeParser parser, IPackageRegistryService registry)
+	{
+		var installed = (await registry.GetInstalledPackagesAsync())
+			.OrderBy(package => package.Id, StringComparer.Ordinal)
+			.ToList();
+		if (installed.Count == 0)
+		{
+			return ServerLayout.Build(ServerLayout.Panel(MarkupText.Plain("Installed packages"),
+				new TextBlock(MarkupText.Plain("None. Install packages from the portal's Packages page."))), 78, parser.HouseLook());
+		}
+
+		var table = ServerLayout.Listing(
+			[
+				new TableColumn(MarkupText.Plain("Package")) { Wrap = false },
+				new TableColumn(MarkupText.Plain("Version")) { Wrap = false, Priority = 3 },
+				new TableColumn(MarkupText.Plain("By")) { Min = 10 },
+				new TableColumn(MarkupText.Plain("License")) { Wrap = false, Priority = 2 },
+			],
+			installed.Select(package => new[]
+			{
+				package.Id,
+				package.Version,
+				package.Credits is { Authors.Count: > 0 } credits ? credits.AuthorList : "-",
+				package.Credits?.LicenseName ?? "-"
+			}));
+		return ServerLayout.Build(ServerLayout.Panel(MarkupText.Plain("Installed packages"), table), 78, parser.HouseLook());
+	}
+
+	/// <summary><c>@package/info &lt;id&gt;</c>: who made one installed package, on what terms, and where it came from.</summary>
+	private static async ValueTask<MString> PackageInfoAsync(IMUSHCodeParser parser, IPackageRegistryService registry, string packageId)
+	{
+		if (packageId.Length == 0)
+		{
+			return MarkupText.Plain("PACKAGE: Usage: @package/info <package-id>. See @package/list for the installed ones.");
+		}
+
+		if (await registry.GetInstalledPackageAsync(packageId.ToLowerInvariant()) is not InstalledPackageRecord package)
+		{
+			return MarkupText.Plain($"PACKAGE: No installed package named '{packageId}'. See @package/list.");
+		}
+
+		var credits = package.Credits;
+		(string, MString)[] fields =
+		[
+			("Version", MarkupText.Plain(package.Version)),
+			("By", MarkupText.Plain(credits is { Authors.Count: > 0 } ? credits.AuthorList : "not named")),
+			("License", MarkupText.Plain(credits?.LicenseName ?? "not named")),
+			.. credits?.Homepage is { } homepage ? new[] { ("Homepage", MarkupText.Plain(homepage)) } : [],
+			("Source", MarkupText.Plain(BundledPackageSource.IsCatalogueSource(package.SourceRepo)
+				? "bundled with SharpMUSH"
+				: string.IsNullOrEmpty(package.SourcePath) ? package.SourceRepo : $"{package.SourceRepo} ({package.SourcePath})")),
+			("Installed", MarkupText.Plain(package.InstalledAt.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture))),
+		];
+		return ServerLayout.Build(ServerLayout.Section(MarkupText.Plain(package.Id), ServerLayout.KeyValues(fields)), 78, parser.HouseLook());
 	}
 
 	/// <summary>Says <paramref name="message"/> to the executor; <c>@package</c> always returns empty.</summary>

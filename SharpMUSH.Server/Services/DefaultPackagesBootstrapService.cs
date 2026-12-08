@@ -271,6 +271,14 @@ public class DefaultPackagesBootstrapService(
 			// apply below still resolves conflicts in favour of local edits.
 			if (!IsNewer(manifest.Version, already.Version))
 			{
+				// A package installed before installs recorded who made it: the same version's manifest says.
+				if (already.Credits is null && already.Version == manifest.Version.ToString()
+						&& PackageCredits.Of(manifest) is { } credits)
+				{
+					await registry.UpsertInstalledPackageAsync(already with { Credits = credits });
+				}
+
+
 				logger.LogDebug("Package {PackageId} already installed (v{Version}); leaving it to the package manager.",
 					packageId, already.Version);
 				return;

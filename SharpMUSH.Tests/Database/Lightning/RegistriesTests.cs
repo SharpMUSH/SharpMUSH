@@ -205,6 +205,31 @@ public class RegistriesTests
 		await registry.RemoveInstalledPackageAsync("pkg-b");
 	});
 
+	/// <summary>Who made an installed package comes back as written, and a record with none reads back as none.</summary>
+	[Test]
+	public async Task Package_Credits_RoundTrip() => await WithDatabaseAsync(async db =>
+	{
+		IPackageRegistryService registry = db;
+		var installed = new InstalledPackageRecord(
+			"pkg-credits", "1.0.0", "https://example.com/repo", null, "commit-1", "main",
+			new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), 1)
+		{
+			Credits = new PackageCredits(["Ada", "Grace"], "LicenseRef-ORC", "https://example.com/pkg")
+		};
+		await registry.UpsertInstalledPackageAsync(installed);
+		await registry.UpsertInstalledPackageAsync(installed with { Id = "pkg-uncredited", Credits = null });
+
+		var credited = (await registry.GetInstalledPackageAsync("pkg-credits")).Expect<InstalledPackageRecord>();
+		await Assert.That(credited.Credits).IsNotNull();
+		await Assert.That(credited.Credits!.Authors).IsEquivalentTo((string[])["Ada", "Grace"]);
+		await Assert.That(credited.Credits.License).IsEqualTo("LicenseRef-ORC");
+		await Assert.That(credited.Credits.LicenseName).IsEqualTo("ORC");
+		await Assert.That(credited.Credits.Homepage).IsEqualTo("https://example.com/pkg");
+
+		var uncredited = (await registry.GetInstalledPackageAsync("pkg-uncredited")).Expect<InstalledPackageRecord>();
+		await Assert.That(uncredited.Credits).IsNull();
+	});
+
 	/// <summary>
 	/// The wiki pages a package owns (<c>pkg.wiki</c>), keyed package/namespace/slug: one page per key, every field
 	/// back as written, and gone with the package.

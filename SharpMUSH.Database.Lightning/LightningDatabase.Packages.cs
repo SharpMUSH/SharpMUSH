@@ -48,7 +48,10 @@ public partial class LightningDatabase
 		WikiCollectionName = package.WikiCollectionName,
 		WikiLandingPage = package.WikiLandingPage,
 		Preferences = package.Preferences is { Count: > 0 } preferences ? PreferenceGroupsJson.ToJson(preferences) : null,
-		Commands = package.Commands is { Count: > 0 } commands ? [.. commands] : null
+		Commands = package.Commands is { Count: > 0 } commands ? [.. commands] : null,
+		Authors = package.Credits is { Authors.Count: > 0 } credits ? [.. credits.Authors] : null,
+		License = package.Credits?.License,
+		Homepage = package.Credits?.Homepage
 	};
 
 	private static InstalledPackageRecord MapInstalledPackage(Records.InstalledPackageRecord r) => new(
@@ -66,7 +69,8 @@ public partial class LightningDatabase
 		WikiCollectionName = r.WikiCollectionName,
 		WikiLandingPage = r.WikiLandingPage,
 		Preferences = r.Preferences is { Length: > 0 } preferences ? PreferenceGroupsJson.FromJson(preferences) : null,
-		Commands = r.Commands is { Length: > 0 } commands ? commands : null
+		Commands = r.Commands is { Length: > 0 } commands ? commands : null,
+		Credits = r is { Authors: null or [], License: null, Homepage: null } ? null : new PackageCredits(r.Authors ?? [], r.License, r.Homepage)
 	};
 
 	public async Task UpsertInstalledPackageAsync(InstalledPackageRecord package)

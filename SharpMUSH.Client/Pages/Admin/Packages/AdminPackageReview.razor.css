@@ -85,3 +85,9 @@
     border-radius: calc(var(--radius) / 2);
     border: 1px solid var(--border-soft);
 }
+
+/* Who made the package, on a line of its own under where it comes from. */
+.pkg-review-credit {
+    display: block;
+    margin-top: var(--space-2);
+}

@@ -18,5 +18,6 @@ public static class PackageReviewPresenter
 				a.NewValue is null ? null : MushcodeHighlighter.ToHtml(a.NewValue),
 				MushcodeHighlighter.FindDangerousPatterns(a.MergedValue ?? a.NewValue ?? ""),
 				a.MergedValue is null ? null : MushcodeHighlighter.ToHtml(a.MergedValue))).ToArray(), warnings,
-			manifest.Kind, manifest.Binary);
+			manifest.Kind, manifest.Binary)
+		{ Credits = PackageCredits.Of(manifest) };
 }

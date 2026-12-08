@@ -134,7 +134,11 @@ public sealed record PlanResponse(
 	IReadOnlyList<AttributeRenderDto> Renders,
 	IReadOnlyList<string> ManifestWarnings,
 	PackageKind Kind = PackageKind.Softcode,
-	PackageBinarySpec? Binary = null);
+	PackageBinarySpec? Binary = null)
+{
+	/// <summary>Who made the package and on what terms, as its manifest says; null when it names none.</summary>
+	public PackageCredits? Credits { get; init; }
+}
 
 /// <summary>Result of a successful apply, for the UI.</summary>
 public sealed record ApplyResponse(
