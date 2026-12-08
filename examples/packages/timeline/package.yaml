@@ -1,14 +1,14 @@
 format: "1.25"
 package: timeline
 title: "IC timeline"
-version: 1.2.3
+version: 1.3.0
 authors: [SharpMUSH]
 description: "IC dates on scenes and a timeline for each character: a scene is dated in the game's IC calendar when it starts, +scene/date dates a flashback, and +timeline lists a character's finished scenes in IC order."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [scene, timeline, calendar, ic, date]
 category: Scenes
-requires_server: ">=1.1.2"
+requires_server: ">=1.1.6"
 
 # +scene/date, +timeline and the dating call the Scene plugin's scene functions, so it installs only while the
 # plugin runs.
@@ -195,19 +195,26 @@ objects:
         flags: [funsyntax]
 
       # ---- screens ---------------------------------------------------------------------
-      # One page of %q<timeline_scenes> for %q<timeline_who>, as a table: the IC date, the scene (a link to its card)
-      # and where.
+      # One page of %q<timeline_scenes> for %q<timeline_who>, along an ltimeline(): each scene's IC date, then the
+      # scene (a link to its card) and where.
       FUN`SCREEN`TIMELINE:
         value: |-
-          box(u(%!/FUN`SCREEN`TABLE,extract(%q<timeline_scenes>,inc(mul(dec(%q<timeline_page>),%q<timeline_size>)),%q<timeline_size>))%r[rule()]%r[u(%!/FUN`SCREEN`FOOTER)],Timeline: [name(%q<timeline_who>)],,u({{scene/logger}}/FUN`FRAME))
+          box(u(%!/FUN`SCREEN`ENTRIES,extract(%q<timeline_scenes>,inc(mul(dec(%q<timeline_page>),%q<timeline_size>)),%q<timeline_size>))%r[rule()]%r[u(%!/FUN`SCREEN`FOOTER)],Timeline: [name(%q<timeline_who>)],,u({{scene/logger}}/FUN`FRAME))
         flags: [funsyntax]
-      FUN`SCREEN`TABLE:
+      # %0 the scenes on this page: a when/entry list split by %*<^>, since a title or a room's name may hold anything.
+      FUN`SCREEN`ENTRIES:
         value: |-
-          datacolumns(u({{scene/logger}}/FUN`TABLE`OPTS,1,|12,1|1|2,|1),[tone(strong,IC date)]%r[iter(%0,firstof(scene(%i0,icdate),tone(muted,not dated)),,%r)],[tone(strong,Scene)]%r[iter(%0,u({{scene/logger}}/FUN`LIST`LINK,%i0),,%r)],[tone(strong,Where)]%r[iter(%0,firstof(scene(%i0,roomname),-),,%r)])
+          ltimeline(,iter(%0,[firstof(scene(%i0,icdate),tone(muted,not dated))]%*<^>[u({{scene/logger}}/FUN`LIST`LINK,%i0)][if(strlen(setr(entry_where,scene(%i0,roomname))),%b[tone(muted,· %q<entry_where>)])],,%*<^>),%*<^>)
         flags: [funsyntax]
+      # Which page this is, with links to the pages either side, and how to open a scene.
       FUN`SCREEN`FOOTER:
         value: |-
-          tone(muted,[if(gt(%q<timeline_pages>,1),Page %q<timeline_page> of %q<timeline_pages> · [if(lt(%q<timeline_page>,%q<timeline_pages>),+timeline/[inc(%q<timeline_page>)][if(strlen(%q<timeline_name>),%b%q<timeline_name>)] for the next · )])]+scene <id> opens a scene)
+          if(gt(%q<timeline_pages>,1),[pager(%q<timeline_page>,%q<timeline_pages>,if(gt(%q<timeline_page>,1),u(%!/FUN`SCREEN`PAGELINK,dec(%q<timeline_page>))),if(lt(%q<timeline_page>,%q<timeline_pages>),u(%!/FUN`SCREEN`PAGELINK,inc(%q<timeline_page>))))]%r)[tone(muted,+scene <id> opens a scene)]
+        flags: [funsyntax]
+      # %0 a page: +timeline at that page, for the same player, as a link that runs it.
+      FUN`SCREEN`PAGELINK:
+        value: |-
+          setq(page_command,+timeline/%0[if(strlen(%q<timeline_name>),%b%q<timeline_name>)])[cmdlink(%q<page_command>,%q<page_command>)]
         flags: [funsyntax]
 
   # The two details, on the Scene Logger, read by the Scene plugin (+help scene details). icdate shows on a scene's

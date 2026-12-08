@@ -1,7 +1,7 @@
 format: "1.25"
 package: health-jobs
 title: "Game health: job load"
-version: 1.0.8
+version: 1.1.0
 authors: [SharpMUSH]
 description: "Staff load in +health: how many open jobs each staffer handles, how many wait on staff, and the oldest one waiting. Joins the health and jobs packages."
 license: MIT
@@ -9,7 +9,7 @@ homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [health, jobs, staff, load]
 category: Staff
 bridge: true
-requires_server: ">=1.1.2"
+requires_server: ">=1.1.6"
 
 # Neither package knows about the other. Jobs keeps the jobs; health draws the numbers. This one reads the
 # jobs through jobs' API (jobs() and job(), 1.11 for the turned field) and adds a section to the +health
@@ -65,6 +65,11 @@ objects:
         value: |-
           firstof(job(%0,handlers),none)
         flags: [funsyntax]
+      # %0 the job waiting longest, or nothing: a stat() of how long it has waited, the job's number as its note.
+      FUN`DISPLAY`OLDESTSTAT:
+        value: |-
+          if(strlen(%0),stat(trim(etime(sub(secs(),firstof(job(%0,turned),secs())),6)),Oldest waiting,job %0,muted),stat(-,Oldest waiting))
+        flags: [funsyntax]
       # %0 a job: how long it has waited, and its number.
       FUN`DISPLAY`WAITED:
         value: |-
@@ -80,7 +85,11 @@ objects:
       FUN`SUMMARY:
         value: |-
           setqm(open,u(%!/FUN`JOBS`OPEN),
-          waiting,u(%!/FUN`JOBS`WAITING,%q<open>))%0%r[rule(Staff load)]%r[fields(,Open jobs,words(%q<open>),Waiting on staff,words(%q<waiting>),Oldest waiting,u(%!/FUN`DISPLAY`WAITED,u(%!/FUN`JOBS`OLDEST,%q<waiting>)),Unhandled,words(squish(iter(%q<open>,if(not(strlen(job(%i0,handlers))),%i0)))))]
+          waiting,u(%!/FUN`JOBS`WAITING,%q<open>))%0%r[rule(Staff load)]%r[flex(,
+          stat(words(%q<open>),Open jobs),
+          stat(words(%q<waiting>),Waiting on staff),
+          u(%!/FUN`DISPLAY`OLDESTSTAT,u(%!/FUN`JOBS`OLDEST,%q<waiting>)),
+          stat(words(squish(iter(%q<open>,if(not(strlen(job(%i0,handlers))),%i0)))),Unhandled))]
         flags: [funsyntax]
 
       # +health/staff: a row per handler, most waiting first, then Nobody for the jobs no one handles.

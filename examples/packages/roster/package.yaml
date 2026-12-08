@@ -1,14 +1,14 @@
 format: "1.25"
 package: roster
 title: "Roster"
-version: 1.7.3
+version: 1.8.0
 authors: [SharpMUSH]
 description: "Roster: characters kept for players to take on. Staff add characters to the roster, hand them to an account and take them back; players see who is available. The roster defines no way to apply: a game says how in a setting, or installs roster-jobs."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [roster, characters, accounts, canon, staff]
 category: Characters
-requires_server: ">=1.1.2"
+requires_server: ">=1.1.6"
 
 
 # Who manages the roster is a permission, so it moves with roles: @role/assign <player>=roster-admin, or
@@ -433,12 +433,12 @@ objects:
       # +roster: the available characters.
       INC`CMD`LIST:
         value: |-
-          think setq(roster_list,u({{roster}}/FUN`ENTRY`SORT,u({{roster}}/FUN`ENTRY`INSTATE,available))); @assert words(%q<roster_list>)=@pemit %#=notice(ROSTER,No roster characters are available right now.[if(words(u({{roster}}/FUN`ENTRY`ALL)),%b+roster/all lists every one.)]); @include/args {{roster}}/INC`PAGE`CHECK=list,%q<roster_list>; @pemit %#=rule(Roster)%r[u({{roster}}/FUN`DISPLAY`TABLE,u({{roster}}/FUN`PAGE`OF,%q<roster_list>),0)]%r[rule(u({{roster}}/FUN`PAGE`FOOTER,words(%q<roster_list>) available · +roster <name> for more))]%r[tone(muted,u({{roster}}/FUN`DISPLAY`HOWTOGET))]
+          think setq(roster_list,u({{roster}}/FUN`ENTRY`SORT,u({{roster}}/FUN`ENTRY`INSTATE,available))); @assert words(%q<roster_list>)=@pemit %#=notice(ROSTER,No roster characters are available right now.[if(words(u({{roster}}/FUN`ENTRY`ALL)),%b+roster/all lists every one.)]); @include/args {{roster}}/INC`PAGE`CHECK=list,%q<roster_list>; @pemit %#=rule(Roster)%r[u({{roster}}/FUN`DISPLAY`TABLE,u({{roster}}/FUN`PAGE`OF,%q<roster_list>),0)]%r[u({{roster}}/FUN`PAGE`FOOTER,words(%q<roster_list>) available · +roster <name> for more)]%r[tone(muted,u({{roster}}/FUN`DISPLAY`HOWTOGET))]
         flags: [cmdsyntax]
       # +roster/all: every roster character, with its state.
       INC`CMD`ALL:
         value: |-
-          think setq(roster_list,u({{roster}}/FUN`ENTRY`SORT,u({{roster}}/FUN`ENTRY`ALL))); @assert words(%q<roster_list>)=@pemit %#=notice(ROSTER,The roster is empty.); @include/args {{roster}}/INC`PAGE`CHECK=list,%q<roster_list>; @pemit %#=rule(Roster)%r[u({{roster}}/FUN`DISPLAY`TABLE,u({{roster}}/FUN`PAGE`OF,%q<roster_list>),1)]%r[rule(u({{roster}}/FUN`PAGE`FOOTER,words(u({{roster}}/FUN`ENTRY`INSTATE,available)) of [words(%q<roster_list>)] available · +roster <name> for more))]
+          think setq(roster_list,u({{roster}}/FUN`ENTRY`SORT,u({{roster}}/FUN`ENTRY`ALL))); @assert words(%q<roster_list>)=@pemit %#=notice(ROSTER,The roster is empty.); @include/args {{roster}}/INC`PAGE`CHECK=list,%q<roster_list>; @pemit %#=rule(Roster)%r[u({{roster}}/FUN`DISPLAY`TABLE,u({{roster}}/FUN`PAGE`OF,%q<roster_list>),1)]%r[u({{roster}}/FUN`PAGE`FOOTER,words(u({{roster}}/FUN`ENTRY`INSTATE,available)) of [words(%q<roster_list>)] available · +roster <name> for more)]
         flags: [cmdsyntax]
       # +roster <name>
       INC`CMD`SHOW:
@@ -496,7 +496,7 @@ objects:
       # +roster/idle [<days>]: held characters nobody has played for that long.
       INC`CMD`IDLE:
         value: |-
-          think setq(roster_days,if(strlen(%q<cmd_argument>),%q<cmd_argument>,get({{roster}}/DATA`CONFIG`IDLE-DAYS))); @assert cand(isint(%q<roster_days>),gt(%q<roster_days>,0))=@pemit %#=notice(ROSTER,+roster/idle <days>: a whole number of days.,warn); think setq(roster_list,sortkey({{roster}}/FUN`ENTRY`LASTPLAYED,filterbool({{roster}}/FUN`ENTRY`ISIDLE,u({{roster}}/FUN`ENTRY`INSTATE,held),,,sub(secs(),mul(%q<roster_days>,86400))),n)); @assert words(%q<roster_list>)=@pemit %#=notice(ROSTER,Every held character has been played in the last %q<roster_days> day[if(neq(%q<roster_days>,1),s)].); @include/args {{roster}}/INC`PAGE`CHECK=list,%q<roster_list>; @pemit %#=rule(Idle roster characters)%r[u({{roster}}/FUN`DISPLAY`IDLE,u({{roster}}/FUN`PAGE`OF,%q<roster_list>))]%r[rule(u({{roster}}/FUN`PAGE`FOOTER,words(%q<roster_list>) not played in %q<roster_days> day[if(neq(%q<roster_days>,1),s)] · +roster/return <name> takes one back))]
+          think setq(roster_days,if(strlen(%q<cmd_argument>),%q<cmd_argument>,get({{roster}}/DATA`CONFIG`IDLE-DAYS))); @assert cand(isint(%q<roster_days>),gt(%q<roster_days>,0))=@pemit %#=notice(ROSTER,+roster/idle <days>: a whole number of days.,warn); think setq(roster_list,sortkey({{roster}}/FUN`ENTRY`LASTPLAYED,filterbool({{roster}}/FUN`ENTRY`ISIDLE,u({{roster}}/FUN`ENTRY`INSTATE,held),,,sub(secs(),mul(%q<roster_days>,86400))),n)); @assert words(%q<roster_list>)=@pemit %#=notice(ROSTER,Every held character has been played in the last %q<roster_days> day[if(neq(%q<roster_days>,1),s)].); @include/args {{roster}}/INC`PAGE`CHECK=list,%q<roster_list>; @pemit %#=rule(Idle roster characters)%r[u({{roster}}/FUN`DISPLAY`IDLE,u({{roster}}/FUN`PAGE`OF,%q<roster_list>))]%r[u({{roster}}/FUN`PAGE`FOOTER,words(%q<roster_list>) not played in %q<roster_days> day[if(neq(%q<roster_days>,1),s)] · +roster/return <name> takes one back)]
         flags: [cmdsyntax]
       FUN`ENTRY`ISIDLE:
         value: |-
@@ -531,11 +531,16 @@ objects:
         value: |-
           extract(%0,add(1,mul(sub(%q<cmd_page>,1),u({{roster}}/FUN`PAGE`ROWS))),u({{roster}}/FUN`PAGE`ROWS))
         flags: [funsyntax]
-      # %0 a list's closing line: it, and when there is more than one page, which this is (of %q<page_count>)
-      # and how to ask for the next: the command as typed, with the page after its switches.
+      # %0 a list's closing line: a rule() titled with it, and when there is more than one page, a pager() under
+      # it: which this is (of %q<page_count>), with links to the pages either side.
       FUN`PAGE`FOOTER:
         value: |-
-          %0[if(gt(%q<page_count>,1),[if(strlen(%0),%b·%b)]Page %q<cmd_page> of %q<page_count>[if(lt(%q<cmd_page>,%q<page_count>),%b-%b+roster[if(strlen(%q<cmd_switch>),/%q<cmd_switch>)]/[inc(%q<cmd_page>)][if(strlen(%q<cmd_argument>),%b%q<cmd_argument>)])])]
+          rule(%0)[if(gt(%q<page_count>,1),%r[pager(%q<cmd_page>,%q<page_count>,if(gt(%q<cmd_page>,1),u({{roster}}/FUN`PAGE`LINK,dec(%q<cmd_page>))),if(lt(%q<cmd_page>,%q<page_count>),u({{roster}}/FUN`PAGE`LINK,inc(%q<cmd_page>))))])]
+        flags: [funsyntax]
+      # %0 a page: the command as typed with that page after its switches, as a link that runs it.
+      FUN`PAGE`LINK:
+        value: |-
+          setq(page_command,+roster[if(strlen(%q<cmd_switch>),/%q<cmd_switch>)]/%0[if(strlen(%q<cmd_argument>),%b%q<cmd_argument>)])[cmdlink(%q<page_command>,%q<page_command>)]
         flags: [funsyntax]
 
       DATA`TEMPLATE`DISPLAY`TABLEOPTIONS: |-

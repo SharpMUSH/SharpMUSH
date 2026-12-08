@@ -1,14 +1,14 @@
 format: "1.25"
 package: chargen
 title: "Character applications"
-version: 2.11.3
+version: 2.12.0
 authors: [SharpMUSH]
 description: "Character applications: +app keeps a character's application as a draft until it is submitted, staff comment on each section and return it or approve it, every submission is kept so a reviewer sees what changed, applicants see their place in the queue and the typical wait, and an optional cap on active characters keeps a waitlist. The routes chargen-app shows in the portal."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [chargen, applications, approval, review, waitlist]
 category: Characters
-requires_server: ">=1.1.2"
+requires_server: ">=1.1.6"
 
 # http-handler owns the GET/POST verb routers the portal routes hang off. chargen-help and chargen-config put the
 # topics into +help and the settings into +config.
@@ -739,7 +739,18 @@ objects:
           display_source,if(cor(%1,not(%q<display_round>)),,%q<display_round>),
           display_changed,switch(1,%1,if(cand(%q<display_round>,u(%!/FUN`STATE`EDITABLE,%q<display_state>)),u(%!/FUN`APP`CHANGED,%0,%q<display_round>,)),gt(%q<display_round>,1),u(%!/FUN`APP`CHANGED,%0,dec(%q<display_round>),%q<display_round>),),
           display_queue,if(cor(%2,get(%!/DATA`CONFIG`SHOW-QUEUE)),u(%!/FUN`QUEUE`TEXT,%0)),
-          display_general,u(%!/FUN`APP`COMMENTS,%0,,%2))[box(lfields(,State%*<|>Submitted[if(strlen(%q<display_queue>),%*<|>Queue)],tone(u(%!/FUN`STATE`TONE,%q<display_state>),u(%!/FUN`STATE`LABEL,%q<display_state>))[if(%q<display_round>,%b· round %q<display_round>)]%*<|>[u(%!/FUN`DISPLAY`AGO,get({{store}}/APP`%0`SUBMITTED))][if(strlen(%q<display_queue>),%*<|>%q<display_queue>)],%*<|>)[if(words(%q<display_general>),%r[rule(Messages)][u(%!/FUN`DISPLAY`COMMENTS,%0,%q<display_general>)])]%r[iter(u(%!/FUN`FORM`SECTIONS),u(%!/FUN`DISPLAY`SECTION,%0,%i0,%q<display_source>,%q<display_changed>,%2),%b,%r)]%r[rule()]%r[tone(muted,u(%!/FUN`DISPLAY`HINT,%0,%1,%q<display_state>,%q<display_round>,words(%q<display_changed>)))],Application: [name(%3)])]
+          display_general,u(%!/FUN`APP`COMMENTS,%0,,%2))[box([u(%!/FUN`DISPLAY`STEPS,%q<display_state>)][lfields(,State%*<|>Submitted[if(strlen(%q<display_queue>),%*<|>Queue)],tone(u(%!/FUN`STATE`TONE,%q<display_state>),u(%!/FUN`STATE`LABEL,%q<display_state>))[if(%q<display_round>,%b· round %q<display_round>)]%*<|>[u(%!/FUN`DISPLAY`AGO,get({{store}}/APP`%0`SUBMITTED))][if(strlen(%q<display_queue>),%*<|>%q<display_queue>)],%*<|>)][if(words(%q<display_general>),%r[rule(Messages)][u(%!/FUN`DISPLAY`COMMENTS,%0,%q<display_general>)])]%r[iter(u(%!/FUN`FORM`SECTIONS),u(%!/FUN`DISPLAY`SECTION,%0,%i0,%q<display_source>,%q<display_changed>,%2),%b,%r)]%r[rule()]%r[u(%!/FUN`DISPLAY`NEXT,%0,%1,%q<display_state>,%q<display_round>,words(%q<display_changed>))],Application: [name(%3)])]
+        flags: [funsyntax]
+      # %0 an application's state: where it stands as steps() on a line of its own, or nothing once it is retired.
+      FUN`DISPLAY`STEPS:
+        value: |-
+          if(strlen(setr(steps_current,switch(firstof(%0,draft),draft,1,changes,1,submitted,2,waitlist,3,approved,4,))),[steps(%q<steps_current>,Write|Staff review|Approved,|)]%r)
+        flags: [funsyntax]
+      # The same arguments as FUN`DISPLAY`HINT: the hint in a callout for an owner still writing (a warning once
+      # staff asked for changes), and as a muted line for everyone else.
+      FUN`DISPLAY`NEXT:
+        value: |-
+          setq(next_hint,u(%!/FUN`DISPLAY`HINT,%0,%1,%2,%3,%4))[if(cand(%1,match(draft changes,firstof(%2,draft))),callout(if(strmatch(%2,changes),warning,tip),%q<next_hint>,What to do next),tone(muted,%q<next_hint>))]
         flags: [funsyntax]
       # %0 a key, %1 1 for its owner, %2 its state, %3 its round, %4 how many fields are marked changed: what to do
       # next, in a line.

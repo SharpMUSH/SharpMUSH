@@ -1,14 +1,14 @@
 format: "1.25"
 package: jobs
 title: "Jobs"
-version: 1.21.3
+version: 1.22.0
 authors: [SharpMUSH]
 description: "Jobs: requests from players to staff, worked in buckets, with the +job/+request commands players of AnomalyJobs and Volund's job system know, and the routes the jobs-app portal application reads."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [jobs, requests, tickets, staff, anomaly]
 category: Staff
-requires_server: ">=1.1.2"
+requires_server: ">=1.1.6"
 
 # http-handler owns the GET/POST verb routers the portal routes hang off. jobs-help and jobs-config put the topics
 # into +help and the settings into +config.
@@ -951,10 +951,13 @@ objects:
       # Page %1 of jobs %0.
       FUN`PAGE`OF: |-
         extract(%0,add(1,mul(sub(%1,1),u({{jobs}}/FUN`PAGE`ROWS))),u({{jobs}}/FUN`PAGE`ROWS))
-      # Footer %0, and below it, when there is more than one page, which this is (%1 of %2) and how to
-      # ask for the next: the command as typed, with the page after its switches.
+      # Footer %0, and below it, when there is more than one page, a pager(): which this is (%1 of %2), with
+      # links to the pages either side.
       FUN`PAGE`FOOTER: |-
-        setq(page_footer,if(gt(%2,1),Page %1 of %2[if(lt(%1,%2),%b-%b[if(strlen(%q<cmd_switch>),+job/%q<cmd_switch>,+jobs)]/[add(%1,1)][if(strlen(%q<cmd_argument>),%b%q<cmd_argument>)])]))%0[if(cand(strlen(%0),strlen(%q<page_footer>)),%r)]%q<page_footer>
+        setq(page_footer,if(gt(%2,1),pager(%1,%2,if(gt(%1,1),u({{jobs}}/FUN`PAGE`LINK,dec(%1))),if(lt(%1,%2),u({{jobs}}/FUN`PAGE`LINK,inc(%1))))))%0[if(cand(strlen(%0),strlen(%q<page_footer>)),%r)]%q<page_footer>
+      # %0 a page: the command as typed with that page after its switches, as a link that runs it.
+      FUN`PAGE`LINK: |-
+        setq(page_command,[if(strlen(%q<cmd_switch>),+job/%q<cmd_switch>,+jobs)]/%0[if(strlen(%q<cmd_argument>),%b%q<cmd_argument>)])[cmdlink(%q<page_command>,%q<page_command>)]
       # Page %q<cmd_page> of %<jobs>, under %<title> and %<footer>.
       INC`SHOW`PAGE: |-
         think setqm(cmd_page,strfirstof(%q<cmd_page>,1),
@@ -975,7 +978,7 @@ objects:
       # %<job> entry %<entry> for %<viewer> at %<width>, numbered %<number> (0 for a log line, which has no
       # number).
       FUN`DISPLAY`ENTRY: |-
-        rule(u({{jobs}}/FUN`PERSON`NAME,get(%<job>/JOB`ENTRY`%<entry>`BY),%<job>,%<viewer>)[switch(get(%<job>/JOB`ENTRY`%<entry>`KIND),note,%b[chr(40)]staff only[chr(41)],action,%b[chr(40)]log[chr(41)],)] [chr(183)] [u({{jobs}}/FUN`TIME`WHEN,get(%<job>/JOB`ENTRY`%<entry>`AT))][if(%<number>,%b[chr(183)] #%<number>)])%r[u({{jobs}}/FUN`MESSAGE`BODY,%<job>,%<entry>,%<width>)]
+        rule(u({{jobs}}/FUN`PERSON`NAME,get(%<job>/JOB`ENTRY`%<entry>`BY),%<job>,%<viewer>)[switch(get(%<job>/JOB`ENTRY`%<entry>`KIND),note,%b[badge(staff only,warn)],action,%b[badge(log,muted)],)] [chr(183)] [u({{jobs}}/FUN`TIME`WHEN,get(%<job>/JOB`ENTRY`%<entry>`AT))][if(%<number>,%b[chr(183)] #%<number>)])%r[u({{jobs}}/FUN`MESSAGE`BODY,%<job>,%<entry>,%<width>)]
       # %<job> for %<viewer> whose screen is %<width> wide. %<mode>: empty, all (with the log), act (the log
       # only) or last:<n>. A box: the fields, then each message under a rule naming who wrote it. Messages render at
       # the full width, since the box has no sides. Staff also see Due and Watchers; fields() takes its

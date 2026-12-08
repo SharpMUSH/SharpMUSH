@@ -1,14 +1,14 @@
 format: "1.25"
 package: scene-safety
 title: "Scene safety tools"
-version: 1.7.3
+version: 1.8.0
 authors: [SharpMUSH]
 description: "Scene safety: a content warning detail on scenes, told to whoever joins; lines and veils kept on your account, never shown to anyone, a scene owner's anonymous count of where they touch the scene's content warnings, and +safety/pause or /skip, which reaches only the scene's owner."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [scene, safety, consent, content-warning, rp]
 category: Scenes
-requires_server: ">=1.1.2"
+requires_server: ">=1.1.6"
 
 # The summary and the signal call the Scene plugin's scene functions and @scene/notice, so it installs only
 # while the plugin runs.
@@ -335,15 +335,16 @@ objects:
         value: |-
           %0[ulocal(%!/FUN`JOIN`CONTENT,%1)][ulocal(%!/FUN`JOIN`WARN,%1,%2)]
         flags: [funsyntax]
-      # %0 a scene: its content warnings on a line of their own, as the Scene Logger shows the detail, or nothing.
+      # %0 a scene: its content warnings in a warning callout on lines of their own, as the Scene Logger shows the
+      # detail, or nothing.
       FUN`JOIN`CONTENT:
         value: |-
-          if(strlen(u(%!/FUN`SCENE`WARNINGS,%0)),%r[notice(SCENE,Content warning: [u({{scene/logger}}/FUN`DETAIL`SHOW,%0,v(DATA`CONFIG`WARNING-DETAIL))])])
+          if(strlen(u(%!/FUN`SCENE`WARNINGS,%0)),%r[callout(warning,u({{scene/logger}}/FUN`DETAIL`SHOW,%0,v(DATA`CONFIG`WARNING-DETAIL)),Content warning)])
         flags: [funsyntax]
-      # %0 a scene, %1 the player joining it: the warning they are told on a line of its own, or nothing.
+      # %0 a scene, %1 the player joining it: what they are told, in a callout on lines of its own, or nothing.
       FUN`JOIN`WARN:
         value: |-
-          setq(join_key,u(%!/FUN`KEY,%1))[setq(join_warnings,u(%!/FUN`SCENE`WARNINGS,%0))][setq(join_lines,u(%!/FUN`TOUCH`WARNINGS,u(%!/FUN`RECORD,%q<join_key>,LINES),%q<join_warnings>))][setq(join_veils,u(%!/FUN`TOUCH`WARNINGS,u(%!/FUN`RECORD,%q<join_key>,VEILS),%q<join_warnings>))][if(strlen(%q<join_lines>%q<join_veils>),%r[notice(SAFETY,u(%!/FUN`JOIN`TEXT,%q<join_lines>,%q<join_veils>),warn)])]
+          setq(join_key,u(%!/FUN`KEY,%1))[setq(join_warnings,u(%!/FUN`SCENE`WARNINGS,%0))][setq(join_lines,u(%!/FUN`TOUCH`WARNINGS,u(%!/FUN`RECORD,%q<join_key>,LINES),%q<join_warnings>))][setq(join_veils,u(%!/FUN`TOUCH`WARNINGS,u(%!/FUN`RECORD,%q<join_key>,VEILS),%q<join_warnings>))][if(strlen(%q<join_lines>%q<join_veils>),%r[callout(important,u(%!/FUN`JOIN`TEXT,%q<join_lines>,%q<join_veils>),Your lines and veils)])]
         flags: [funsyntax]
       # %0 the warnings a joining player's lines touch, %1 those their veils touch.
       FUN`JOIN`TEXT:

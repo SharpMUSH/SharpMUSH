@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Mediator;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
@@ -42,6 +41,24 @@ public class HealthIntegrationTests
 		await Parser.CommandParse(player.Handle, ConnectionService, MarkupText.Plain(command));
 		await WebAppFactoryArg.QueueBarrierAsync();
 		return string.Join("\n", Notifications.For(player.DbRef).Skip(before));
+	}
+
+	/// <summary>
+	/// The figure a stat() tile shows above <paramref name="label"/>: what the line before the label's holds over the
+	/// label, as a telnet reader sees the row. A tile centres its figure over its label.
+	/// </summary>
+	private static string StatValue(string output, string label)
+	{
+		var lines = output.Split('\n');
+		var row = Array.FindIndex(lines, line => line.Contains(label, StringComparison.Ordinal));
+		if (row < 1)
+		{
+			return string.Empty;
+		}
+
+		var start = lines[row].IndexOf(label, StringComparison.Ordinal);
+		var above = lines[row - 1];
+		return start < above.Length ? above[start..Math.Min(above.Length, start + label.Length)].Trim() : string.Empty;
 	}
 
 	/// <summary>A connected player in a room of its own, and that room's name.</summary>
@@ -217,9 +234,9 @@ public class HealthIntegrationTests
 
 			var summary = await As(staff, "+health");
 			await Assert.That(summary).Contains("Staff load");
-			await Assert.That(Regex.IsMatch(summary, @"Open jobs\D+1\b")).IsTrue().Because(summary);
-			await Assert.That(Regex.IsMatch(summary, @"Waiting on staff\D+1\b")).IsTrue().Because("a new job waits on staff");
-			await Assert.That(Regex.IsMatch(summary, @"Unhandled\D+1\b")).IsTrue().Because("nobody has claimed it");
+			await Assert.That(StatValue(summary, "Open jobs")).IsEqualTo("1").Because(summary);
+			await Assert.That(StatValue(summary, "Waiting on staff")).IsEqualTo("1").Because("a new job waits on staff");
+			await Assert.That(StatValue(summary, "Unhandled")).IsEqualTo("1").Because("nobody has claimed it");
 			var load = await As(staff, "+health/staff");
 			await Assert.That(load).Contains("Staff load").And.Contains("Nobody").And.Contains("job 1")
 				.Because("the oldest waiting job is named by its number");
@@ -228,8 +245,8 @@ public class HealthIntegrationTests
 			await Assert.That(await As(staff, "+health/staff")).Contains(staff.Name).And.DoesNotContain("Nobody");
 			await As(staff, "+job/reply 1=Which lamp?");
 			var answered = await As(staff, "+health");
-			await Assert.That(Regex.IsMatch(answered, @"Waiting on staff\D+0\b")).IsTrue().Because("the job now waits on its player");
-			await Assert.That(Regex.IsMatch(answered, @"Open jobs\D+1\b")).IsTrue().Because(answered);
+			await Assert.That(StatValue(answered, "Waiting on staff")).IsEqualTo("0").Because("the job now waits on its player");
+			await Assert.That(StatValue(answered, "Open jobs")).IsEqualTo("1").Because(answered);
 			await Assert.That(await As(staff, "+health/bogus")).Contains("/staff");
 		}
 		finally

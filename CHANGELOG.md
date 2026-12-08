@@ -13,6 +13,10 @@ Two version numbers matter:
 
 - The finger-picture package shows a character's picture in the top right of their `+finger` and `+oocfinger` card, fitted inside an area 14 characters wide and 6 lines tall and keeping its own shape, with the fields beside it: their portrait (`IMAGE`, described by ``IMAGE`ALT``), which the portal gallery's avatar sets. It is an `ifpicture()` section, so the web portal, terminals that draw pictures and MXP clients that draw `IMAGE` show it, and every other reader (Pueblo clients such as BeipMU, plain terminals, screen readers) gets the card without it. Finger 1.9.0 adds two filter points for packages like it: ``FILTER`FIELDS`<NAME>`` for the fields at the top of the card and ``FILTER`CARD`<NAME>`` for the whole card.
 
+### Changed
+
+- The bundled packages draw with the page forms: `+health` shows its figures as tiles (`stat()`), with each change since the days before in the success or warning colour, and health-jobs adds the staff load the same way; scene-safety's content warning and the note about a player's own lines and veils on joining a scene are callouts; an application in `+app` shows where it stands as steps (Write, Staff review, Approved) and what to do next in a callout; `+timeline` lists scenes along a timeline; `+info` and `+journal` listings and achievement plaques are cards; a job's staff-only notes and log entries carry badges; and the long lists of jobs, roster, timeline and info end in a pager whose previous and next pages are links.
+
 [Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.6...HEAD
 
 ## [1.1.6] - 2026-12-08
