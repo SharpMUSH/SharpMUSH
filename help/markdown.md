@@ -53,7 +53,7 @@ Output: a table whose first cell reads a|b.
 
 - `[<topic>]` links to that help topic, as `[@feed]` does: a reader whose client follows links can select it to read the topic. In help, every bracketed name must be a topic; write `\[` or a code span for a bracket that is not a link.
 - `[<text>](<address>)` links to a web page, and `<https://example.com>` shows the address as its own link.
-- `[[<page>]]` links to a wiki page (see [wiki editing]).
+- `[[<page>]]` links to a wiki page, and `[[<page>#<heading>]]` to one of its headings (see [wiki editing]).
 
 ## Blocks
 
@@ -64,6 +64,7 @@ Output: a table whose first cell reads a|b.
 - Three backticks on lines of their own fence a code block; `sharp` after the opening fence colours softcode. See [rendermarkdown syntax highlighting in code blocks].
 - `::: seealso`, `::: center` and `:::: flex` blocks are in [rendermarkdown containers].
 - `:::warning[Title]` and the other boxes, and `:::spoiler[Title]`, are in [wiki editing boxes].
+- `::: embed <page>` shows another wiki page in a wiki page; see [wiki embeds].
 
 [rendermarkdown supported markdown features] says how each block looks in the terminal.
 

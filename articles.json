@@ -19364,6 +19364,24 @@
         "lookup": "wiki links",
         "heading": "Linking pages",
         "aliases": []
+      },
+      {
+        "id": "sections",
+        "lookup": "wiki sections",
+        "heading": "Sections and heading links",
+        "aliases": []
+      },
+      {
+        "id": "embeds",
+        "lookup": "wiki embeds",
+        "heading": "Embedding pages",
+        "aliases": []
+      },
+      {
+        "id": "embed-options",
+        "lookup": "wiki embed options",
+        "heading": "Embed options",
+        "aliases": []
       }
     ],
     "file": "wiki.md",
