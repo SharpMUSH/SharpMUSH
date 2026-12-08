@@ -336,7 +336,7 @@ Plugin contract 4.0.0. World format 2: a 1.0.x world is moved to format 2 when 1
 
 ### Changed
 
-- `account(<player>)` returns the account's `#acct:<key>`, the one way softcode names an account: the `id` field is gone (`ref` and `name` remain), and the `player`link`, `player`unlink`, `role`assign` and `role`unassign` events pass the `#acct:<key>` as `<account>`. alts 1.5.1, roster 1.6.1, roster-jobs 1.4.1 and scene-safety 1.6.1 read it, and alts and scene-safety file each account's choices under the same names as before.
+- `account(<player>)` returns the account's `#acct:<key>`, the one way softcode names an account: the `id` field is gone (`ref` and `name` remain), and the ``player`link``, ``player`unlink``, ``role`assign`` and ``role`unassign`` events pass the `#acct:<key>` as `<account>`. alts 1.5.1, roster 1.6.1, roster-jobs 1.4.1 and scene-safety 1.6.1 read it, and alts and scene-safety file each account's choices under the same names as before.
 - `wipe()` on an object you do not control tells you why ("Permission denied. ..."), as `@wipe` and PennMUSH's `wipe()` do, instead of returning `#-1 PERMISSION DENIED` silently.
 - The attribute write path (`AttributeWriter`) is one method that runs `do_set_atr`'s gates in order and then writes, instead of thirteen methods passing a write plan between them. Behaviour is unchanged.
 - `@wipe` and `@set obj/attr=` each have one method in `AttributeWriter` instead of sharing one that branched on which of them it was. Behaviour is unchanged.
