@@ -123,7 +123,8 @@ public sealed class WikiMembersService(
 		if (set.IsPrivate && LevelFor(reader, set) < WikiMemberLevel.Lead)
 			return new Error<string>("Permission denied. Only a lead of the page lets people in or out.");
 
-		if (await NormalizeAsync(principal) is not string normalized)
+		// A member whose role was removed or whose character is gone can still be taken off the page.
+		if ((await NormalizeAsync(principal) ?? (level is null ? Listed(set, principal) : null)) is not string normalized)
 			return new Error<string>($"Not a character or a role: {principal.Trim()}.");
 
 		var others = set.Members.Where(member => !string.Equals(member.Principal, normalized, StringComparison.OrdinalIgnoreCase)).ToList();
@@ -165,6 +166,15 @@ public sealed class WikiMembersService(
 		=> access is WikiAccessService service ? await service.WithRolesAsync(reader, requirements) : reader;
 
 	/// <summary>A player's objid as stored, or <c>role:&lt;slug&gt;</c> for a role that exists; null for anything else.</summary>
+	private static string? Listed(WikiRequirementSet set, string principal)
+	{
+		var trimmed = principal.Trim();
+		var named = trimmed.StartsWith(WikiMember.RolePrefix, StringComparison.OrdinalIgnoreCase)
+			? WikiMember.ForRole(trimmed[WikiMember.RolePrefix.Length..])
+			: trimmed;
+		return set.Members.FirstOrDefault(member => string.Equals(member.Principal, named, StringComparison.OrdinalIgnoreCase))?.Principal;
+	}
+
 	private async Task<string?> NormalizeAsync(string principal)
 	{
 		var trimmed = principal.Trim();
