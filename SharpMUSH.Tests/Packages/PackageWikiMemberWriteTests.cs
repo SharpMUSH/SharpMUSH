@@ -198,6 +198,40 @@ public class PackageWikiMemberWriteTests
 	}
 
 	[Test]
+	public async Task AnUndoneUpgradeKeepsPrivateAPageStaffMadePublicBeforeItsNewBody()
+	{
+		var id = FreshId();
+		var (lead, scout) = (await CharacterAsync("WikiMemberLead"), await CharacterAsync("WikiMemberScout"));
+		var slug = $"{id}_vault";
+		(await ApplyAsync(Service(Wiki, new WikiMemberChanges()), id, "1.0.0", commit: true,
+			Page(slug, "The vault.", $"{lead}/lead"))).Expect<IReadOnlyList<PackageWikiDeletion>>();
+
+		// Staff make the page public once the apply has read it; the upgrade makes it private again and writes its body.
+		var wiki = HookedWiki.Over(Wiki);
+		var reads = 0;
+		wiki.ReadRequirements = async () =>
+		{
+			if (Interlocked.Increment(ref reads) == 2)
+			{
+				var page = (await Wiki.GetBySlugAsync(slug, WikiNamespace.Main)).Expect<WikiPage>();
+				(await Wiki.SetMembersAsync(WikiRuleTarget.ForPage(page.Id), [], "#1")).Expect<None>();
+			}
+		};
+
+		var manager = (await Services.GetRequiredService<ISharpDatabase>().GetObjectNodeAsync(new DBRef(7))).Expect<SharpPlayer>();
+		await using (var writes = TestPackageWrites.Issue(Services, manager, wiki.AsWiki))
+		{
+			(await Service(wiki.AsWiki, new WikiMemberChanges()).Service.ApplyAsync(writes, id, "1.1.0",
+				[Page(slug, "The secret plans.", $"{lead}/lead", $"{scout}/reader")], [], null, _ => null, "#7", [])).Expect<IReadOnlyList<PackageWikiDeletion>>();
+			var reverted = await writes.RevertAsync(new Error<string>("A later step failed."));
+			await Assert.That(reverted.Value).Contains("kept private");
+		}
+
+		await Assert.That(await MembersAsync(slug)).Contains(new WikiMember(lead, WikiMemberLevel.Lead))
+			.Because("its history holds the text written for its members");
+	}
+
+	[Test]
 	public async Task AnUndoneUpgradeThatMadeAPagePrivateKeepsItPrivate()
 	{
 		var id = FreshId();

@@ -346,6 +346,29 @@ public class PackageWikiKindManifestTests
 	}
 
 	[Test]
+	public async Task AnAttachedObjectAsAPrivateLeadIsLeftToTheApply()
+	{
+		var parsed = Parse(Header(kind: "softcode") + """
+
+			configure:
+			  captain:
+			    label: "The harbour's captain"
+			objects:
+			  - ref: captain_notes
+			    target: "{{?captain}}"
+			    attributes:
+			      NOTES: "Keeps the log."
+			wiki:
+			  - page: main:secret
+			    title: Secret
+			    markdown: Hidden.
+			    private:
+			      lead: "{{captain_notes}}"
+			""");
+		parsed.Expect<ParsedPackageManifest>();
+	}
+
+	[Test]
 	public async Task PicturesInCodeStayAsWrittenAndQueriesAndDataSourcesAreRead()
 	{
 		var manifest = Parse(Header() + """
@@ -360,6 +383,13 @@ public class PackageWikiKindManifestTests
 			      ![Harbour](images/harbour.webp)
 			      ```
 
+			      > ~~~
+			      > ![Harbour](images/harbour.webp)
+			      > ![Missing](images/missing.png)
+			      > ~~~
+
+			          ![Indented](images/indented.png)
+
 			      ![Harbour](images/harbour.webp?v=2) and ![Gone](images/gone.png?v=1)
 			      <img data-src="x.png" src="images/harbour.webp">
 			images: [images/harbour.webp]
@@ -369,6 +399,7 @@ public class PackageWikiKindManifestTests
 
 		await Assert.That(markdown).Contains("`![Harbour](images/harbour.webp)`");
 		await Assert.That(markdown).Contains("```\n![Harbour](images/harbour.webp)\n```");
+		await Assert.That(markdown).Contains("> ~~~\n> ![Harbour](images/harbour.webp)\n");
 		await Assert.That(markdown).Contains("![Harbour](/api/wiki-assets/a/x)");
 		await Assert.That(markdown).Contains("<img data-src=\"x.png\" src=\"/api/wiki-assets/a/x\">");
 		await Assert.That(PackageWikiImages.Unlisted(manifest)).IsEquivalentTo(new[] { ("main:greywater", "images/gone.png") });

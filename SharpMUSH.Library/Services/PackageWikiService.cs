@@ -386,6 +386,8 @@ public sealed class PackageWikiService(
 		var membersChange = !before.Members.SequenceEqual(content.Members, StringComparer.Ordinal);
 		// Set once a body is written for the members of a page that was public: its history then holds that text.
 		var privateBodyWritten = false;
+		// Whether the page was public when its members were written: staff may have made it public since the plan.
+		var wasPublic = before.Members.Count == 0;
 		if (membersChange && content.Members.Count > 0 && await SetMembersAsync() is { } keptPrivate)
 		{
 			return keptPrivate;
@@ -398,7 +400,7 @@ public sealed class PackageWikiService(
 				return new Error<string>($"Wiki page {label} is gone.");
 			}
 
-			privateBodyWritten = content.Members.Count > 0 && before.Members.Count == 0;
+			privateBodyWritten = content.Members.Count > 0 && wasPublic;
 			writes.Track($"wiki page {label} body", async () =>
 			{
 				if (await wiki.GetByIdAsync(id) is WikiPage now
@@ -475,6 +477,7 @@ public sealed class PackageWikiService(
 				return new Error<string>($"Wiki page {label}: its members could not be saved.");
 			}
 
+			wasPublic = now.Count == 0;
 			writes.Track($"wiki page {label} members", async () => await memberChanges.RunAsync(async () =>
 			{
 				// Making the page public again would show its readers the revision written for its members.

@@ -1,4 +1,7 @@
 using System.Text.RegularExpressions;
+using Markdig;
+using Markdig.Syntax;
+using Markdig.Syntax.Inlines;
 using SharpMUSH.Library.Models.Packages;
 
 namespace SharpMUSH.Library.Services;
@@ -116,19 +119,40 @@ public static partial class PackageWikiImages
 
 		var result = new System.Text.StringBuilder(markdown.Length);
 		var at = 0;
-		foreach (Match code in Code().Matches(markdown))
+		foreach (var (start, end) in CodeRanges(markdown))
 		{
-			result.Append(Prose(markdown[at..code.Index])).Append(code.Value);
-			at = code.Index + code.Length;
+			result.Append(Prose(markdown[at..start])).Append(markdown[start..end]);
+			at = end;
 		}
 
 		return result.Append(Prose(markdown[at..])).ToString();
 	}
 
-	/// <summary>A fenced code block (to its closing fence or the end) or a code span.</summary>
-	[GeneratedRegex(@"^[ ]{0,3}(?<fence>`{3,}|~{3,}).*?(?:\n[ ]{0,3}\k<fence>[`~]*[ \t]*(?=\n|\z)|\z)|(?<ticks>`+)[^`].*?(?<!`)\k<ticks>(?!`)",
-		RegexOptions.Multiline | RegexOptions.Singleline)]
-	private static partial Regex Code();
+	private static readonly MarkdownPipeline SourcePipeline =
+		new MarkdownPipelineBuilder().UsePreciseSourceLocation().Build();
+
+	/// <summary>
+	/// Where <paramref name="markdown"/>'s code blocks and code spans are, in order, as Markdig reads them: a fence in a
+	/// quote or a list, or an indented block, is code as much as one at the margin.
+	/// </summary>
+	private static IEnumerable<(int Start, int End)> CodeRanges(string markdown)
+	{
+		var at = 0;
+		foreach (var node in Markdown.Parse(markdown, SourcePipeline).Descendants()
+			.Where(node => node is CodeBlock or CodeInline)
+			.OrderBy(node => node.Span.Start))
+		{
+			var start = Math.Max(node.Span.Start, at);
+			var end = Math.Min(node.Span.End + 1, markdown.Length);
+			if (start >= end)
+			{
+				continue;
+			}
+
+			yield return (start, end);
+			at = end;
+		}
+	}
 
 	/// <summary><c>](target</c>, the target of an inline image or link, optionally in angle brackets.</summary>
 	[GeneratedRegex(@"(?<lead>\]\(\s*<?)(?<target>[^\s<>()]+)")]
