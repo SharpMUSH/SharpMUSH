@@ -791,7 +791,7 @@ public partial class MarkupOutputRendererTests
 
 	/// <summary>A callout() as it reaches the renderer: laid out, its icon beside its kind.</summary>
 	private static MarkupText ACallout() =>
-		BlockLayout.Build(CalloutMarkup.Build(CalloutKind.Warning, MarkupText.Plain("Combat zone"), new TextBlock(MarkupText.Plain("Poses are logged.")), null), 40);
+		BlockLayout.Build(CalloutMarkup.Build(SharpMUSH.Library.Services.WikiCalloutKind.Warning, MarkupText.Plain("Combat zone"), new TextBlock(MarkupText.Plain("Poses are logged.")), null), 40);
 
 	[Test]
 	public async Task ACallout_ReadsWithoutItsIconForAScreenReader()
