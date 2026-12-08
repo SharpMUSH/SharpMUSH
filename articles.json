@@ -7556,6 +7556,29 @@
     "since": "0.9.0"
   },
   {
+    "id": "package-command",
+    "lookup": "@package",
+    "title": "@package",
+    "aliases": [],
+    "sections": [
+      {
+        "id": "package-listing",
+        "lookup": "@package list",
+        "heading": "Listing installed packages",
+        "aliases": [],
+        "since": "unreleased"
+      },
+      {
+        "id": "package-export",
+        "lookup": "@package export",
+        "heading": "Exporting objects as a package",
+        "aliases": []
+      }
+    ],
+    "file": "package-command.md",
+    "since": "0.9.0"
+  },
+  {
     "id": "page-functions",
     "lookup": "page functions",
     "title": "Page Functions",
@@ -11047,15 +11070,6 @@
     "id": "legacy:@parent",
     "lookup": "@parent",
     "title": "@parent",
-    "aliases": [],
-    "sections": [],
-    "file": "sharpcmd.md",
-    "since": "0.9.0"
-  },
-  {
-    "id": "legacy:@package",
-    "lookup": "@package",
-    "title": "@package",
     "aliases": [],
     "sections": [],
     "file": "sharpcmd.md",
