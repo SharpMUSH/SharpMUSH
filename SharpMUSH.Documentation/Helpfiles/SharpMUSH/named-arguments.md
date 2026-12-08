@@ -157,10 +157,10 @@ Output: `2`, then `none`.
 With a bare `...`, the caller picks the names, as with uargs():
 
 ```sharp
-&FN`CARD me=%<title>: %<name>, %<rank>
-@function card=me,FN`CARD
-@function/args card=title ...
-think card(Crew,name,Bob,rank,Captain)
+&FN`ROSTER me=%<title>: %<name>, %<rank>
+@function roster=me,FN`ROSTER
+@function/args roster=title ...
+think roster(Crew,name,Bob,rank,Captain)
 ```
 Output: `Crew: Bob, Captain`
 
