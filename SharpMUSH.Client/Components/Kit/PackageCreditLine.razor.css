@@ -1,0 +1,28 @@
+.pkg-credit {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-2);
+    min-width: 0;
+    font-size: var(--text-sm);
+    color: var(--text-faint);
+    overflow-wrap: anywhere;
+}
+
+/* The parts are separated by a middle dot, drawn by the second and later parts so a missing one leaves no stray dot. */
+.pkg-credit > span + span::before,
+.pkg-credit > span + a::before {
+    content: "\00B7";
+    margin-right: var(--space-2);
+    color: var(--text-faint);
+}
+
+.pkg-credit-by { color: var(--text-dim); }
+
+.pkg-credit-home {
+    color: var(--accent);
+    text-decoration: none;
+}
+
+.pkg-credit-home:hover,
+.pkg-credit-home:focus-visible { text-decoration: underline; }

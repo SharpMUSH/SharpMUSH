@@ -64,6 +64,12 @@ public sealed record InstalledPackageRecord(
 	/// for none. The server adds and hooks them again on every boot.
 	/// </summary>
 	public IReadOnlyList<PackageCommandRecord>? Commands { get; init; }
+
+	/// <summary>
+	/// Who made the package and on what terms, as the last applied manifest says (<c>authors:</c>, <c>license:</c>,
+	/// <c>homepage:</c>), or null when it names none.
+	/// </summary>
+	public PackageCredits? Credits { get; init; }
 }
 
 /// <summary>

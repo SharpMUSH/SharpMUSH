@@ -1,0 +1,860 @@
+format: "1.25"
+package: lore
+title: "Lore and knowledge"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "+lore: who knows what. Public lore is any wiki page; a circle's lore is the private wiki pages in that circle's category, readable by the circle's role. Characters can share what they know when the game allows it, an oath can bind what they learn, staff can make a secret public, and every change is in a ledger."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [lore, wiki, secrets, oath, roleplay]
+category: Roleplay
+requires_server: ">=1.1.6"
+
+# softcode.lore.admin manages circles and may always read, share, revoke and publish. Only Wizard is granted it on
+# install; a game names its other lore admins with @role/allow <role>=softcode.lore.admin, and a grant the game clears
+# stays cleared on upgrade. softcode.lore.share lets a role
+# (a storyteller, say) share any circle's lore whatever the sharing settings say. Each circle's role is made in the
+# Lore role category when staff define the circle.
+categories:
+  roles:
+    - name: Lore
+      description: Circles of knowledge. Holding one lets a character read that circle's lore.
+  permissions:
+    - name: Lore
+      description: Managing who knows what.
+permissions:
+  - name: softcode.lore.admin
+    category: Lore
+    description: Define circles of knowledge, give and take them, share, publish and seal their pages, release oaths and read the ledger.
+  - name: softcode.lore.share
+    category: Lore
+    description: Share any circle's lore with a character, whoever may share it under the settings and wherever they are.
+grants:
+  wizard: [softcode.lore.admin]
+
+# The command the package adds, hooked with /override/inline/localize/clearregs to an attribute on its object, so what
+# a player types is evaluated as that player, as a built-in command's is. nobreak: a refusal does not stop the rest of
+# an action list that ran the command.
+# Every character's LORE tree holds what they know: LORE`SHARES the pages shared with them, as page~giver, and
+# LORE`OATHS the ledger numbers of the oaths they are under. Only wizards write it and it is never a command, so a
+# player cannot give themselves a page or shed an oath; the reads trust a tree only while its root carries the
+# wizard flag.
+attributes:
+  LORE:
+    flags: [wizard, no_command]
+    retroactive: true
+
+commands:
+  - name: "+lore"
+    object: lore
+    attribute: CMD`LORE
+    nobreak: true
+
+objects:
+  # The command object, in the master room. WIZARD because it creates and assigns the circles' roles, makes a circle's
+  # pages private or public with @wiki/member and @wiki/public, sets their lore- facts, and lists every circle's pages
+  # to show a player the ones they may read.
+  #
+  # A circle is a role and a wiki category. Its pages are ordinary wiki pages filed in that category; sealing the
+  # circle makes each of them a private page whose members are the Package Manager (its lead) and the circle's role
+  # (readers). A character with the role reads them; one character can be let into one page. What a player may read is
+  # always the wiki's own answer, wikiaccess(). The store keeps the circles, who shared which page with whom, the
+  # offers waiting on an oath, the oaths sworn and the ledger.
+  #
+  # Two facts on a page: lore:public (true: published, and sealing leaves it alone) and lore:shareable (false: only staff
+  # share it).
+  #
+  # Trees: CMD` the hooked command, INC`COMMAND` the shared parse and dispatch, INC`<switch>` one routine per switch,
+  # INC`DO` the writes, FUN` the reads, FUN`DISPLAY` the screens, DATA`CONFIG` the +config settings.
+  - ref: lore
+    type: thing
+    name: Lore
+    location: "{{$master_room}}"
+    privilege: admin
+    attributes:
+      DATA: |-
+        Settings and routes.
+      DATA`ROUTE: |-
+        Which routine each switch runs. One leaf per switch.
+      DATA`ROUTE`LORE`BARE: |-
+        LIST
+      DATA`ROUTE`LORE`ARG: |-
+        READ
+      DATA`ROUTE`LORE`CIRCLES: |-
+        CIRCLES
+      DATA`ROUTE`LORE`CIRCLE: |-
+        CIRCLE
+      DATA`ROUTE`LORE`UNCIRCLE: |-
+        UNCIRCLE
+      DATA`ROUTE`LORE`SET: |-
+        SET
+      DATA`ROUTE`LORE`GRANT: |-
+        GRANT
+      DATA`ROUTE`LORE`REVOKE: |-
+        REVOKE
+      DATA`ROUTE`LORE`SHARE: |-
+        SHARE
+      DATA`ROUTE`LORE`UNSHARE: |-
+        UNSHARE
+      DATA`ROUTE`LORE`SWEAR: |-
+        SWEAR
+      DATA`ROUTE`LORE`REFUSE: |-
+        REFUSE
+      DATA`ROUTE`LORE`OATHS: |-
+        OATHS
+      DATA`ROUTE`LORE`RELEASE: |-
+        RELEASE
+      DATA`ROUTE`LORE`WHO: |-
+        WHO
+      DATA`ROUTE`LORE`SEAL: |-
+        SEAL
+      DATA`ROUTE`LORE`PUBLISH: |-
+        PUBLISH
+      DATA`ROUTE`LORE`UNPUBLISH: |-
+        UNPUBLISH
+      DATA`ROUTE`LORE`LOG: |-
+        LOG
+
+      # What the ledger calls each action.
+      DATA`VERB: |-
+        The ledger's verb for each action.
+      DATA`VERB`CIRCLE: |-
+        defined
+      DATA`VERB`UNCIRCLE: |-
+        forgot
+      DATA`VERB`SET: |-
+        set
+      DATA`VERB`SEAL: |-
+        sealed
+      DATA`VERB`GRANT: |-
+        granted
+      DATA`VERB`REVOKE: |-
+        revoked
+      DATA`VERB`SHARE: |-
+        shared
+      DATA`VERB`UNSHARE: |-
+        took back
+      DATA`VERB`OFFER: |-
+        offered
+      DATA`VERB`SWEAR: |-
+        swore an oath over
+      DATA`VERB`REFUSE: |-
+        refused
+      DATA`VERB`WITHDRAW: |-
+        withdrew
+      DATA`VERB`RELEASE: |-
+        released an oath over
+      DATA`VERB`PUBLISH: |-
+        published
+      DATA`VERB`UNPUBLISH: |-
+        unpublished
+
+      # ---- settings -----------------------------------------------------------------
+      # The settings +config shows and changes (plus-config, through lore-config). Code reads each with
+      # u(%!/FUN`SETTING,<NAME>), so a setting left empty is its default. A circle may override SHARE-BY.
+      DATA`CONFIG:
+        value: |-
+          The settings +config lore lists. A circle may set its own share-by with +lore/set.
+      DATA`CONFIG`LABEL: |-
+        Lore
+      DATA`CONFIG`SHARE-BY: |-
+        staff
+      DATA`CONFIG`SHARE-BY`TYPE: |-
+        choice
+      DATA`CONFIG`SHARE-BY`CHOICES: |-
+        staff holders nobody
+      DATA`CONFIG`SHARE-BY`DEFAULT: |-
+        staff
+      DATA`CONFIG`SHARE-BY`LABEL: |-
+        Who shares
+      DATA`CONFIG`SHARE-BY`DESCRIPTION: |-
+        Who may share a circle's lore with a character. staff: only softcode.lore.admin and softcode.lore.share. holders: also anyone who holds the circle. nobody: only softcode.lore.admin.
+      DATA`CONFIG`SHARE-BY`EXAMPLE: |-
+        holders
+      DATA`CONFIG`RESHARE: |-
+        0
+      DATA`CONFIG`RESHARE`TYPE: |-
+        boolean
+      DATA`CONFIG`RESHARE`DEFAULT: |-
+        0
+      DATA`CONFIG`RESHARE`LABEL: |-
+        Pass on what you were told
+      DATA`CONFIG`RESHARE`DESCRIPTION: |-
+        Whether a character who was given a single page, and does not hold its circle, may share that page in turn where holders may.
+      DATA`CONFIG`RESHARE`EXAMPLE: |-
+        yes
+      DATA`CONFIG`PRESENCE: |-
+        same-room
+      DATA`CONFIG`PRESENCE`TYPE: |-
+        choice
+      DATA`CONFIG`PRESENCE`CHOICES: |-
+        same-room anywhere
+      DATA`CONFIG`PRESENCE`DEFAULT: |-
+        same-room
+      DATA`CONFIG`PRESENCE`LABEL: |-
+        Share in person
+      DATA`CONFIG`PRESENCE`DESCRIPTION: |-
+        same-room: a character shares only with someone in the same room. Staff and softcode.lore.share share from anywhere.
+      DATA`CONFIG`PRESENCE`EXAMPLE: |-
+        anywhere
+      DATA`CONFIG`NOTIFY: |-
+
+      DATA`CONFIG`NOTIFY`TYPE: |-
+        text
+      DATA`CONFIG`NOTIFY`DEFAULT: |-
+
+      DATA`CONFIG`NOTIFY`LABEL: |-
+        Staff channel
+      DATA`CONFIG`NOTIFY`DESCRIPTION: |-
+        A channel told of every share a character makes without staff powers, and every oath sworn. Empty for none.
+      DATA`CONFIG`NOTIFY`EXAMPLE: |-
+        Staff
+      DATA`CONFIG`ANNOUNCE: |-
+
+      DATA`CONFIG`ANNOUNCE`TYPE: |-
+        text
+      DATA`CONFIG`ANNOUNCE`DEFAULT: |-
+
+      DATA`CONFIG`ANNOUNCE`LABEL: |-
+        Announcement channel
+      DATA`CONFIG`ANNOUNCE`DESCRIPTION: |-
+        A channel told when a page or a circle becomes public knowledge. Empty for none.
+      DATA`CONFIG`ANNOUNCE`EXAMPLE: |-
+        Public
+
+      # ---- command --------------------------------------------------------------
+      CMD`LORE:
+        value: |-
+          $(?is)^\+lore(/\S*)?(?\: +(.*))?$:@include/args %!/INC`COMMAND`RUN=switches,%1,argument,%2
+        flags: [regexp, cmdsyntax]
+      INC`COMMAND`RUN:
+        value: |-
+          ---
+          @assert hastype(%#,player)=@pemit %#=notice(LORE,Only players use +lore.,warn); think u(%!/FUN`COMMAND`PARSE,%<switches>,%<argument>); @assert lte(words(%q<cmd_switch_list>),1)=@pemit %#=notice(LORE,Use one switch at a time.,warn); @assert strlen(%q<cmd_route>)=@pemit %#=notice(LORE,+lore has no /%q<cmd_switch> switch. +help lore lists them.,warn); @assert cor(not(strlen(%q<cmd_page>)),member(LOG CIRCLES,%q<cmd_route>))=@pemit %#=notice(LORE,+lore[if(strlen(%q<cmd_switch>),/%q<cmd_switch>)] takes no page number.,warn); @include %!/INC`%q<cmd_route>
+        flags: [cmdsyntax]
+      # %0 the switches and %1 the argument, as typed. Sets cmd_switch_list, cmd_switch, cmd_page (a number given as the last
+      # switch, as in +lore/log/2), cmd_argument, cmd_has_equals, cmd_left_side and cmd_right_side around the first =,
+      # cmd_route, and viewer_admin (holds softcode.lore.admin).
+      FUN`COMMAND`PARSE:
+        value: |-
+          setqm(cmd_switch_words,lcstr(trim(edit(%0,/,%b))),
+          cmd_page,if(isint(last(%q<cmd_switch_words>)),last(%q<cmd_switch_words>)),
+          cmd_switch_list,if(strlen(%q<cmd_page>),ldelete(%q<cmd_switch_words>,words(%q<cmd_switch_words>)),%q<cmd_switch_words>),
+          cmd_switch,first(%q<cmd_switch_list>),
+          cmd_argument,trim(%1),
+          cmd_has_equals,t(pos(=,%1)),
+          cmd_left_side,trim(before(%1,=)),
+          cmd_right_side,trim(after(%1,=)),
+          viewer_admin,u(%!/FUN`IS`ADMIN,%#),
+          cmd_route,if(regmatch(%q<cmd_switch>,^%[a-z%]*$),get(%!/DATA`ROUTE`LORE`[if(strlen(%q<cmd_switch>),ucstr(%q<cmd_switch>),if(strlen(%q<cmd_argument>),ARG,BARE))])))
+        flags: [funsyntax]
+      INC`NEED`ADMIN:
+        value: |-
+          @assert %q<viewer_admin>=@pemit %#=notice(LORE,Permission denied. That needs softcode.lore.admin.,warn)
+        flags: [cmdsyntax]
+
+      # ---- reads: who may ---------------------------------------------------------
+      # %0 a player: 1 when they hold softcode.lore.admin, or softcode.lore.share.
+      FUN`IS`ADMIN:
+        value: |-
+          t(permission(%0,softcode.lore.admin))
+        flags: [funsyntax]
+      FUN`IS`TELLER:
+        value: |-
+          t(permission(%0,softcode.lore.share))
+        flags: [funsyntax]
+      # %0 a setting: its value, or its default when it is empty.
+      FUN`SETTING:
+        value: |-
+          if(strlen(setr(st_v,get(%!/DATA`CONFIG`%0))),%q<st_v>,get(%!/DATA`CONFIG`%0`DEFAULT))
+        flags: [funsyntax]
+      # %0 a circle: who may share it, its own setting or the game's.
+      FUN`SHARE-BY:
+        value: |-
+          firstof(get({{lore_store}}/CIRCLE`%0`SHARE-BY),u(%!/FUN`SETTING,SHARE-BY))
+        flags: [funsyntax]
+
+      # ---- reads: circles ----------------------------------------------------------
+      # Every circle's key, in the order they were made.
+      FUN`CIRCLES:
+        value: |-
+          iter(sort(iter(lattr({{lore_store}}/CIRCLE`*`ORDER),[rjust(get({{lore_store}}/%i0),4,0)]:[extract(%i0,2,1,`)])),after(%i0,:))
+        flags: [funsyntax]
+      # %0 a circle: its name.
+      FUN`NAME:
+        value: |-
+          get({{lore_store}}/CIRCLE`%0)
+        flags: [funsyntax]
+      # %0 a picture's address: 1 when it is https:// or a path on this site (/..., but not //host). Nothing else is
+      # stored or drawn.
+      FUN`PICTURE`SAFE:
+        value: |-
+          cor(strmatch(%0,https://?*),cand(strmatch(%0,/?*),not(strmatch(%0,//*))))
+        flags: [funsyntax]
+      # %0 a circle and %1 a field: the field.
+      FUN`FIELD:
+        value: |-
+          get({{lore_store}}/CIRCLE`%0`%1)
+        flags: [funsyntax]
+      # %0 what was typed: the circle key it names, by key or by the start of its name; empty when none or several.
+      FUN`CIRCLE`FIND:
+        value: |-
+          setq(cf_t,trim(%0))[setq(cf_hit,squish(iter(u(%!/FUN`CIRCLES),if(cor(strmatch(%i0,%q<cf_t>),strmatch(u(%!/FUN`NAME,%i0),%q<cf_t>*)),%i0))))][if(eq(words(%q<cf_hit>),1),%q<cf_hit>,if(member(%q<cf_hit>,ucstr(%q<cf_t>)),ucstr(%q<cf_t>)))]
+        flags: [funsyntax]
+      # %0 a circle: its wiki category key, as wiki(<page>, categories) gives it.
+      FUN`CATEGORY`KEY:
+        value: |-
+          lcstr(edit(trim(u(%!/FUN`FIELD,%0,CATEGORY)),%b,_))
+        flags: [funsyntax]
+      # %0 a player, %1 a circle: 1 when the player holds the circle's role.
+      FUN`HOLDS:
+        value: |-
+          t(hasrole(%0,u(%!/FUN`FIELD,%1,ROLE)))
+        flags: [funsyntax]
+      # %0 a player, %1 a circle: the circle's pages the player may read, by the wiki's own answer.
+      FUN`READABLE:
+        value: |-
+          squish(iter(wikicategory(u(%!/FUN`FIELD,%1,CATEGORY)),if(wikiaccess(%i0,read,%0),%i0)))
+        flags: [funsyntax]
+      # %0 a page reference: the circle whose category it is in, or empty for a page in none.
+      FUN`CIRCLE`OF:
+        value: |-
+          setq(co_c,wiki(%0,categories))[first(squish(iter(u(%!/FUN`CIRCLES),if(member(%q<co_c>,u(%!/FUN`CATEGORY`KEY,%i0)),%i0))))]
+        flags: [funsyntax]
+
+      # %0 what was typed, %1 the reader: the reference of the page it names that %1 may read. Among the circles' pages, a
+      # title, a reference or part of a title, in that order, gives the page's own reference, the one shares are kept under;
+      # failing those, any wiki page by reference or title. With no reader, any circle's page.
+      FUN`PAGE`FIND:
+        value: |-
+          setqm(pf_typed,trim(%0),
+          pf_pages,squish(iter(u(%!/FUN`CIRCLES),if(strlen(%1),u(%!/FUN`READABLE,%1,%i0),wikicategory(u(%!/FUN`FIELD,%i0,CATEGORY))))))[firstof(
+          first(squish(iter(%q<pf_pages>,if(strmatch(wiki(%i0,title),%q<pf_typed>),%i0)))),
+          first(squish(iter(%q<pf_pages>,if(cor(strmatch(%i0,%q<pf_typed>),strmatch(%i0,main:%q<pf_typed>)),%i0)))),
+          first(squish(iter(%q<pf_pages>,if(strmatch(wiki(%i0,title),*%q<pf_typed>*),%i0)))),
+          if(cand(not(strmatch(wiki(%q<pf_typed>,title),#-*)),if(strlen(%1),wikiaccess(%q<pf_typed>,read,%1),1)),%q<pf_typed>))]
+        flags: [funsyntax]
+      # %0 a page: 1 when it was published (its lore:public fact is true).
+      FUN`PAGE`PUBLIC:
+        value: |-
+          t(member(yes true 1,lcstr(first(wikifact(%0,lore:public)))))
+        flags: [funsyntax]
+      # %0 a page: 1 when only staff share it (its lore:shareable fact is false).
+      FUN`PAGE`CLOSED:
+        value: |-
+          t(member(no false 0,lcstr(first(wikifact(%0,lore:shareable)))))
+        flags: [funsyntax]
+      # %0 a page's markdown: wiki links read as their text, and brackets kept literal for rendermarkdown().
+      FUN`MARKDOWN`PLAIN:
+        value: |-
+          edit(regeditall(edit(edit(%0,%[%[,<<),%]%],>>),<<%(%[^|>%]+%)\\|%[^>%]*>>,$1),%[,\\%[)
+        flags: [funsyntax]
+      # %0 a member as a page keeps it, an objid or role:<slug>: a name to show.
+      FUN`MEMBER`NAME:
+        value: |-
+          if(strmatch(%0,role:*),the [after(%0,:)] role,name(%0))
+        flags: [funsyntax]
+      # %0 PAGE or CIRCLE, %1 a page or a circle key: what to call it.
+      FUN`SUBJECT`NAME:
+        value: |-
+          if(strmatch(%0,PAGE),wiki(%1,title),u(%!/FUN`NAME,%1))
+        flags: [funsyntax]
+
+      # ---- reads: shares and oaths -----------------------------------------------------
+      # %0 a player: who gave them which pages, as page~giver words.
+      FUN`SHARES:
+        value: |-
+          if(hasflag(%0/LORE,wizard),get(%0/LORE`SHARES))
+        flags: [funsyntax]
+      # %0 a player, %1 a page: the objids of who shared that page with them.
+      FUN`GIVERS:
+        value: |-
+          squish(iter(u(%!/FUN`SHARES,%0),if(strmatch(before(%i0,~),%1),after(%i0,~))))
+        flags: [funsyntax]
+      # %0 a player: the ledger numbers of the oaths they are under.
+      FUN`OATHS:
+        value: |-
+          if(hasflag(%0/LORE,wizard),get(%0/LORE`OATHS))
+        flags: [funsyntax]
+      # %0 a player, %1 PAGE or CIRCLE, %2 a page or circle key: 1 when an oath binds them over it. An oath over a circle
+      # binds every page of it.
+      FUN`SWORN:
+        value: |-
+          setq(sw_c,if(strmatch(%1,PAGE),u(%!/FUN`CIRCLE`OF,%2),%2))[t(words(squish(iter(u(%!/FUN`OATHS,%0),if(member(%2 %q<sw_c>,extract(get({{lore_store}}/LEDGER`%i0),4,1,|)),%i0)))))]
+        flags: [funsyntax]
+
+      # ---- reads: may this share happen -----------------------------------------------
+      # %0 the giver, %1 PAGE or CIRCLE, %2 the page or circle key, %3 the recipient. The authority it happens on
+      # (admin, teller, holder or told) or ! and why not.
+      FUN`SHARE`AUTHORITY:
+        value: |-
+          setq(sa_c,if(strmatch(%1,PAGE),u(%!/FUN`CIRCLE`OF,%2),%2))[setq(sa_n,u(%!/FUN`SUBJECT`NAME,%1,%2))][setq(sa_by,u(%!/FUN`SHARE-BY,%q<sa_c>))][cond(not(strlen(%q<sa_c>)),!%q<sa_n> is in no circle: everyone may read it already.,cor(t(u(%!/FUN`FIELD,%q<sa_c>,PUBLIC)),cand(strmatch(%1,PAGE),u(%!/FUN`PAGE`PUBLIC,%2))),!%q<sa_n> is public knowledge already.,u(%!/FUN`IS`ADMIN,%0),admin,strmatch(u(%!/FUN`FIELD,%q<sa_c>,SHAREABLE),0),!Only staff share [u(%!/FUN`NAME,%q<sa_c>)].,cand(strmatch(%1,PAGE),u(%!/FUN`PAGE`CLOSED,%2)),!Only staff share %q<sa_n>.,u(%!/FUN`SWORN,%0,%1,%2),!You are under an oath over %q<sa_n>. Staff can release you.,u(%!/FUN`IS`TELLER,%0),teller,not(strmatch(%q<sa_by>,holders)),!Only staff share [u(%!/FUN`NAME,%q<sa_c>)].,cand(strmatch(%1,CIRCLE),not(t(u(%!/FUN`FIELD,%q<sa_c>,WHOLE)))),![u(%!/FUN`NAME,%q<sa_c>)] is shared a page at a time.,u(%!/FUN`HOLDS,%0,%q<sa_c>),holder,cand(strmatch(%1,PAGE),t(u(%!/FUN`SETTING,RESHARE)),words(u(%!/FUN`GIVERS,%0,%2))),told,!You can share only what your circle knows.)]
+        flags: [funsyntax]
+      # %0 the giver, %1 the recipient, %2 the authority: why the recipient is out of reach, or empty.
+      FUN`SHARE`REACH:
+        value: |-
+          if(cand(member(holder told,%2),strmatch(u(%!/FUN`SETTING,PRESENCE),same-room),not(strmatch(loc(%0),loc(%1)))),Share it in person: [name(%1)] must be here.)
+        flags: [funsyntax]
+      # %0 the recipient, %1 PAGE or CIRCLE, %2 the page or circle key: 1 when they know it already.
+      FUN`KNOWS:
+        value: |-
+          if(strmatch(%1,PAGE),t(wikiaccess(%2,read,%0)),u(%!/FUN`HOLDS,%0,%2))
+        flags: [funsyntax]
+      # %1 PAGE or CIRCLE, %2 the page or circle key: the oath that binds whoever learns it, or empty.
+      # %0 the giver, %1 PAGE or CIRCLE, %2 the page or circle key, %3 the recipient, who can read it already: 1 when
+      # this share still counts, because someone else shared the page with them and this giver has not, so they keep
+      # reading it if the other takes theirs back. Not under an oath, which is sworn once.
+      FUN`SHARE`ANOTHER:
+        value: |-
+          setq(sa_g,u(%!/FUN`GIVERS,%3,%2))[cand(strmatch(%1,PAGE),words(%q<sa_g>),not(member(%q<sa_g>,objid(%0))),not(strlen(u(%!/FUN`OATH`TEXT,%3,%1,%2))))]
+        flags: [funsyntax]
+      FUN`OATH`TEXT:
+        value: |-
+          u(%!/FUN`FIELD,if(strmatch(%1,PAGE),u(%!/FUN`CIRCLE`OF,%2),%2),OATH)
+        flags: [funsyntax]
+      # %0 a page or circle, as typed, %1 who asks: PAGE <ref> or CIRCLE <key>, or empty. A page comes first.
+      FUN`SUBJECT`FIND:
+        value: |-
+          if(strlen(setr(sf_p,u(%!/FUN`PAGE`FIND,%0,%1))),PAGE %q<sf_p>,if(strlen(setr(sf_c,u(%!/FUN`CIRCLE`FIND,%0))),CIRCLE %q<sf_c>))
+        flags: [funsyntax]
+
+      # ---- reads: the ledger ---------------------------------------------------------
+      # A ledger entry: secs|actor|action|subject|recipient|authority|detail. subject is a page reference or a circle key.
+      # %0 an entry number: the line to show.
+      FUN`LEDGER`LINE:
+        value: |-
+          setq(ll_e,get({{lore_store}}/LEDGER`%0))[setq(ll_s,extract(%q<ll_e>,4,1,|))][setq(ll_r,extract(%q<ll_e>,5,1,|))][name(extract(%q<ll_e>,2,1,|))] [setr(ll_v,get(%!/DATA`VERB`[extract(%q<ll_e>,3,1,|)]))] [if(strmatch(%q<ll_s>,*:*),wiki(%q<ll_s>,title),firstof(u(%!/FUN`NAME,%q<ll_s>),lcstr(%q<ll_s>)))][if(strlen(%q<ll_r>),%b[switch(extract(%q<ll_e>,3,1,|),SHARE,with,UNSHARE,from,REVOKE,from,RELEASE,for,REFUSE,from,WITHDRAW,from,to)] [name(%q<ll_r>)])][if(strlen(setr(ll_a,extract(%q<ll_e>,6,1,|))),%b[tone(muted,%(%q<ll_a>%))])][if(strlen(setr(ll_d,extract(%q<ll_e>,7,999,|))),%r[tone(muted,%q<ll_d>)])]
+        flags: [funsyntax]
+
+      # ---- the writes ---------------------------------------------------------------
+      # Adds a ledger entry: action, subject, recipient, authority and detail, by %<actor> or else the enactor. Leaves its number in ln.
+      INC`DO`LEDGER:
+        value: |-
+          think setq(ln,inc(get({{lore_store}}/LEDGER`COUNT))); &LEDGER`COUNT {{lore_store}}=%q<ln>; &LEDGER`%q<ln> {{lore_store}}=[secs()]|[objid(if(strlen(%<actor>),%<actor>,%#))]|%<action>|%<subject>|[if(strlen(%<recipient>),objid(%<recipient>))]|%<authority>|%<detail>
+        flags: [cmdsyntax]
+      # Makes %<page> private to %<role>: the Package Manager its lead, the role a reader. Members already there stay. A
+      # published page is left alone.
+      INC`DO`SEAL`PAGE:
+        value: |-
+          @break strmatch(wiki(%<page>,title),#-*); @break u(%!/FUN`PAGE`PUBLIC,%<page>); @wiki/member/quiet %<page>=[num({{$package_manager}})]/lead; @wiki/member/quiet %<page>=role:%<role>/reader
+        flags: [cmdsyntax]
+      # Seals every page of circle %<circle>, and its category page when it has one.
+      INC`DO`SEAL`CIRCLE:
+        value: |-
+          @break t(u(%!/FUN`FIELD,%<circle>,PUBLIC)); think setq(sc_role,u(%!/FUN`FIELD,%<circle>,ROLE),sc_cat,u(%!/FUN`CATEGORY`KEY,%<circle>)); @dolist/inline [wikicategory(u(%!/FUN`FIELD,%<circle>,CATEGORY))] category:%q<sc_cat>={@include/nobreak/args %!/INC`DO`SEAL`PAGE=page,##,role,%q<sc_role>}
+        flags: [cmdsyntax]
+      # Makes %<page> public: every member out, and its lore:public fact true so sealing leaves it alone.
+      INC`DO`PUBLISH`PAGE:
+        value: |-
+          @include/nobreak %!/INC`DO`FACTS; @wiki/public/quiet %<page>; @wiki/fact %<page>/lore:public=true
+        flags: [cmdsyntax]
+      # The two facts the package reads, defined once; defining one again changes nothing.
+      INC`DO`FACTS:
+        value: |-
+          @break hasattr({{lore_store}},FACTS); @wiki/property lore:public=boolean; @wiki/property lore:shareable=boolean; &FACTS {{lore_store}}=1
+        flags: [cmdsyntax]
+      # Gives %<recipient> %<kind> %<target>, from %<giver>, on %<authority>. %<oath>, when there is one, is the oath they
+      # swore to get it.
+      INC`DO`GIVE:
+        value: |-
+          @ifelse strmatch(%<kind>,PAGE)={@include/nobreak/args %!/INC`DO`SEAL`PAGE=page,%<target>,role,u(%!/FUN`FIELD,u(%!/FUN`CIRCLE`OF,%<target>),ROLE); @wiki/member/quiet %<target>=[objid(%<recipient>)]/reader; &LORE`SHARES %<recipient>=[setunion(u(%!/FUN`SHARES,%<recipient>),%<target>~[objid(%<giver>)])]},{@role/assign %<recipient>=[u(%!/FUN`FIELD,%<target>,ROLE)]}; @include/args %!/INC`DO`LEDGER=action,if(strmatch(%<kind>,PAGE),SHARE,GRANT),subject,%<target>,recipient,%<recipient>,authority,%<authority>,detail,,actor,%<giver>; @if strlen(%<oath>)={@include/args %!/INC`DO`LEDGER=action,SWEAR,subject,%<target>,recipient,%<giver>,authority,%<authority>,detail,%<oath>,actor,%<recipient>; &LORE`OATHS %<recipient>=[setunion(u(%!/FUN`OATHS,%<recipient>),%q<ln>)]}; think setq(gv_n,u(%!/FUN`SUBJECT`NAME,%<kind>,%<target>)); @pemit %<recipient>=notice(LORE,if(strmatch(%<giver>,%<recipient>),You now know %q<gv_n>.,[name(%<giver>)] has shared %q<gv_n> with you.) +lore lists it.,ok); @if not(strmatch(%<giver>,%<recipient>))={@pemit %<giver>=notice(LORE,[name(%<recipient>)] now knows %q<gv_n>.,ok)}; @if cand(strlen(setr(gv_ch,u(%!/FUN`SETTING,NOTIFY))),cor(strlen(%<oath>),not(strmatch(%<authority>,admin))))={@cemit %q<gv_ch>=Lore: [name(%<giver>)] shared %q<gv_n> with [name(%<recipient>)] %(%<authority>%)[if(strlen(%<oath>),%, under oath)].}
+        flags: [cmdsyntax]
+      # Offers %<recipient> %<kind> %<target> under %<oath>, from the enactor, on %<authority>: it opens when they swear.
+      INC`DO`OFFER:
+        value: |-
+          think setq(of_n,inc(get({{lore_store}}/OFFER`COUNT)),of_s,u(%!/FUN`SUBJECT`NAME,%<kind>,%<target>)); &OFFER`COUNT {{lore_store}}=%q<of_n>; &OFFER`%q<of_n> {{lore_store}}=[objid(%#)]|[objid(%<recipient>)]|%<kind>|%<target>|%<authority>; &OFFER`%q<of_n>`TEXT {{lore_store}}=%<oath>; @include/args %!/INC`DO`LEDGER=action,OFFER,subject,%<target>,recipient,%<recipient>,authority,%<authority>,detail,%<oath>; @pemit %<recipient>=u(%!/FUN`DISPLAY`OFFER,%q<of_n>); @pemit %#=notice(LORE,[name(%<recipient>)] must swear an oath to learn %q<of_s>. It waits as offer %q<of_n>.,ok)
+        flags: [cmdsyntax]
+      # Gives or offers, as the oath decides: %<kind>, %<target>, %<recipient> and %<authority>.
+      INC`DO`SHARE:
+        value: |-
+          @ifelse strlen(setr(ds_oath,u(%!/FUN`OATH`TEXT,%<recipient>,%<kind>,%<target>)))={@include/args %!/INC`DO`OFFER=kind,%<kind>,target,%<target>,recipient,%<recipient>,authority,%<authority>,oath,%q<ds_oath>},{@include/args %!/INC`DO`GIVE=kind,%<kind>,target,%<target>,recipient,%<recipient>,authority,%<authority>,oath,,giver,%#}
+        flags: [cmdsyntax]
+
+      # +lore: what the player knows, as figures and by circle, and the offers waiting on their oath.
+      INC`LIST:
+        value: |-
+          @pemit %#=u(%!/FUN`SCREEN`KNOWN,%#)
+        flags: [cmdsyntax]
+      # +lore <page>[=<spoiler>]: the page, rendered for the player's screen, when they may read it; given a number, that
+      # spoiler of it opened.
+      INC`READ:
+        value: |-
+          think setqm(read_spoiler,if(cand(%q<cmd_has_equals>,isint(%q<cmd_right_side>)),%q<cmd_right_side>),read_name,if(strlen(%q<read_spoiler>),%q<cmd_left_side>,%q<cmd_argument>)); @assert strlen(setr(read_page,u(%!/FUN`PAGE`FIND,%q<read_name>,%#)))=@pemit %#=notice(LORE,There is no page '%q<read_name>' that you know of.,warn); @assert cor(not(strlen(%q<read_spoiler>)),not(strmatch(u(%!/FUN`PAGE`RENDER,%q<read_page>,78,%q<read_spoiler>),#-*)))=@pemit %#=notice(LORE,[wiki(%q<read_page>,title)] has no spoiler %q<read_spoiler>.,warn); @pemit %#=u(%!/FUN`SCREEN`PAGE,%q<read_page>,%#,%q<read_spoiler>)
+        flags: [cmdsyntax]
+      # +lore/circles[/<page>] [<circle>]: the circles a screenful at a time, one line each, or one circle with the pages
+      # its reader may read. Staff may name a character for their list, or <circle>=<name> for one circle as they see it.
+      INC`CIRCLES:
+        value: |-
+          @assert words(u(%!/FUN`CIRCLES))=@pemit %#=notice(LORE,The game has no circles of knowledge yet.); @assert cor(not(%q<cmd_has_equals>),%q<viewer_admin>)=@pemit %#=notice(LORE,Only lore admins look at another character's circles.,warn); think setqm(lc_typed,if(%q<cmd_has_equals>,%q<cmd_left_side>,%q<cmd_argument>),lc_key,if(strlen(%q<lc_typed>),u(%!/FUN`CIRCLE`FIND,%q<lc_typed>)),lc_who,if(%q<cmd_has_equals>,pmatch(%q<cmd_right_side>),if(cor(strlen(%q<lc_key>),not(strlen(%q<lc_typed>))),%#,if(%q<viewer_admin>,pmatch(%q<lc_typed>),#-1)))); @assert cor(strlen(%q<lc_key>),not(cand(%q<cmd_has_equals>,strlen(%q<lc_typed>))))=@pemit %#=notice(LORE,There is no circle '%q<lc_typed>'.,warn); @assert isdbref(%q<lc_who>)=@pemit %#=notice(LORE,if(%q<cmd_has_equals>,There is no character '%q<cmd_right_side>'.,There is no circle [if(%q<viewer_admin>,or character%b)]'%q<lc_typed>'.),warn); @assert not(cand(strlen(%q<lc_key>),strlen(%q<cmd_page>)))=@pemit %#=notice(LORE,One circle takes no page number.,warn); @assert not(strlen(%q<lc_key>))=@pemit %#=u(%!/FUN`SCREEN`CIRCLE,%q<lc_who>,%q<lc_key>,%q<viewer_admin>); think u(%!/FUN`CIRCLES`PAGING,words(u(%!/FUN`CIRCLES))); @assert cand(gte(%q<circ_page>,1),lte(%q<circ_page>,%q<circ_pages>))=@pemit %#=notice(LORE,The circles fill %q<circ_pages> page[if(gt(%q<circ_pages>,1),s)].,warn); @pemit %#=u(%!/FUN`SCREEN`CIRCLES,%q<lc_who>)
+        flags: [cmdsyntax]
+
+      # ---- sharing ------------------------------------------------------------------
+      # +lore/share <page or circle>=<name>: lets the character read it, or offers it under the circle's oath. Staff and
+      # anyone with softcode.lore.share name any circle's page, whether or not they can read it.
+      INC`SHARE:
+        value: |-
+          @assert %q<cmd_has_equals>=@pemit %#=notice(LORE,+lore/share <page or circle>=<name>: something you know%, and who learns it.,warn); @assert strlen(setr(sh_s,u(%!/FUN`SUBJECT`FIND,%q<cmd_left_side>,if(cor(%q<viewer_admin>,u(%!/FUN`IS`TELLER,%#)),,%#))))=@pemit %#=notice(LORE,There is no page or circle '%q<cmd_left_side>' that you know of.,warn); @assert isdbref(setr(sh_who,pmatch(%q<cmd_right_side>)))=@pemit %#=notice(LORE,There is no character '%q<cmd_right_side>'.,warn); @assert not(strmatch(%q<sh_who>,%#))=@pemit %#=notice(LORE,You know it already.,warn); think setq(sh_k,first(%q<sh_s>),sh_t,rest(%q<sh_s>)); @assert cor(%q<viewer_admin>,u(%!/FUN`IS`TELLER,%#),strmatch(%q<sh_k>,PAGE),u(%!/FUN`HOLDS,%#,%q<sh_t>))=@pemit %#=notice(LORE,You can share only what you know.,warn); @assert not(strmatch(setr(sh_a,u(%!/FUN`SHARE`AUTHORITY,%#,%q<sh_k>,%q<sh_t>,%q<sh_who>)),!*))=@pemit %#=notice(LORE,after(%q<sh_a>,!),warn); @assert not(strlen(setr(sh_r,u(%!/FUN`SHARE`REACH,%#,%q<sh_who>,%q<sh_a>))))=@pemit %#=notice(LORE,%q<sh_r>,warn); @assert cor(not(u(%!/FUN`KNOWS,%q<sh_who>,%q<sh_k>,%q<sh_t>)),u(%!/FUN`SHARE`ANOTHER,%#,%q<sh_k>,%q<sh_t>,%q<sh_who>))=@pemit %#=notice(LORE,[name(%q<sh_who>)] knows [u(%!/FUN`SUBJECT`NAME,%q<sh_k>,%q<sh_t>)] already.,warn); @include/args %!/INC`DO`SHARE=kind,%q<sh_k>,target,%q<sh_t>,recipient,%q<sh_who>,authority,%q<sh_a>
+        flags: [cmdsyntax]
+      # +lore/grant <name>=<circle>: staff give a whole circle, under its oath when it has one.
+      INC`GRANT:
+        value: |-
+          @include %!/INC`NEED`ADMIN; @assert isdbref(setr(gr_who,pmatch(%q<cmd_left_side>)))=@pemit %#=notice(LORE,+lore/grant <name>=<circle>.,warn); @assert strlen(setr(gr_key,u(%!/FUN`CIRCLE`FIND,%q<cmd_right_side>)))=@pemit %#=notice(LORE,There is no circle '%q<cmd_right_side>'. +lore/circles lists them.,warn); @assert not(u(%!/FUN`HOLDS,%q<gr_who>,%q<gr_key>))=@pemit %#=notice(LORE,[name(%q<gr_who>)] holds [u(%!/FUN`NAME,%q<gr_key>)] already.,warn); @include/args %!/INC`DO`SHARE=kind,CIRCLE,target,%q<gr_key>,recipient,%q<gr_who>,authority,admin
+        flags: [cmdsyntax]
+      # +lore/revoke <name>=<circle>: staff take a circle's role.
+      INC`REVOKE:
+        value: |-
+          @include %!/INC`NEED`ADMIN; @assert isdbref(setr(gr_who,pmatch(%q<cmd_left_side>)))=@pemit %#=notice(LORE,+lore/revoke <name>=<circle>.,warn); @assert strlen(setr(gr_key,u(%!/FUN`CIRCLE`FIND,%q<cmd_right_side>)))=@pemit %#=notice(LORE,There is no circle '%q<cmd_right_side>'.,warn); @role/unassign %q<gr_who>=[u(%!/FUN`FIELD,%q<gr_key>,ROLE)]; @include/args %!/INC`DO`LEDGER=action,REVOKE,subject,%q<gr_key>,recipient,%q<gr_who>,authority,admin,detail,; @pemit %#=notice(LORE,[name(%q<gr_who>)] no longer holds [u(%!/FUN`NAME,%q<gr_key>)].,ok)
+        flags: [cmdsyntax]
+      # +lore/unshare <page>=<name>: takes back a page shared with one character. A character takes back only what they
+      # shared; the page stays open to someone another character also shared it with. Staff take back every share.
+      INC`UNSHARE:
+        value: |-
+          @assert cand(%q<cmd_has_equals>,strlen(setr(us_p,u(%!/FUN`PAGE`FIND,%q<cmd_left_side>,%#))),isdbref(setr(us_who,pmatch(%q<cmd_right_side>))))=@pemit %#=notice(LORE,+lore/unshare <page>=<name>.,warn); think setq(us_g,u(%!/FUN`GIVERS,%q<us_who>,%q<us_p>))[setq(us_drop,if(%q<viewer_admin>,%q<us_g>,if(member(%q<us_g>,objid(%#)),objid(%#))))]; @assert cor(%q<viewer_admin>,words(%q<us_drop>))=@pemit %#=notice(LORE,You did not share [wiki(%q<us_p>,title)] with [name(%q<us_who>)].,warn); &LORE`SHARES %q<us_who>=[squish(iter(u(%!/FUN`SHARES,%q<us_who>),if(cand(strmatch(before(%i0,~),%q<us_p>),member(%q<us_drop>,after(%i0,~))),,%i0)))]; think setq(us_left,words(u(%!/FUN`GIVERS,%q<us_who>,%q<us_p>))); @if not(%q<us_left>)={@wiki/member/quiet %q<us_p>=[objid(%q<us_who>)]}; @include/args %!/INC`DO`LEDGER=action,UNSHARE,subject,%q<us_p>,recipient,%q<us_who>,authority,if(%q<viewer_admin>,admin,giver),detail,; @pemit %#=notice(LORE,if(%q<us_left>,[name(%q<us_who>)] still reads [wiki(%q<us_p>,title)]: someone else shared it too.,[name(%q<us_who>)] no longer reads [wiki(%q<us_p>,title)] by name. Their circles still decide the rest.),ok)
+        flags: [cmdsyntax]
+
+      # ---- oaths --------------------------------------------------------------------
+      # %0 an offer number, as typed: the offer, when it is the enactor's to answer (theirs, its giver's, or staff's).
+      FUN`OFFER`FIND:
+        value: |-
+          if(cand(isnum(%0),strlen(setr(fo_o,get({{lore_store}}/OFFER`%0)))),%q<fo_o>)
+        flags: [funsyntax]
+      # +lore/swear <offer>: swears the offer's oath and learns it.
+      INC`SWEAR:
+        value: |-
+          @assert cand(strlen(setr(sw_o,u(%!/FUN`OFFER`FIND,%q<cmd_argument>))),strmatch(extract(%q<sw_o>,2,1,|),objid(%#)))=@pemit %#=notice(LORE,There is no offer %q<cmd_argument> to you. +lore lists yours.,warn); @assert isdbref(setr(sw_g,first(%q<sw_o>,|)))=@pemit %#=notice(LORE,Whoever offered it is gone.,warn); think setq(sw_text,get({{lore_store}}/OFFER`%q<cmd_argument>`TEXT)); &OFFER`%q<cmd_argument>`TEXT {{lore_store}}; &OFFER`%q<cmd_argument> {{lore_store}}; @include/args %!/INC`DO`GIVE=kind,extract(%q<sw_o>,3,1,|),target,extract(%q<sw_o>,4,1,|),recipient,%#,authority,extract(%q<sw_o>,5,1,|),oath,%q<sw_text>,giver,%q<sw_g>
+        flags: [cmdsyntax]
+      # +lore/refuse <offer>: the recipient refuses, or its giver or staff withdraw it.
+      INC`REFUSE:
+        value: |-
+          @assert cand(strlen(setr(rf_o,u(%!/FUN`OFFER`FIND,%q<cmd_argument>))),cor(%q<viewer_admin>,member(first(%q<rf_o>,|) [extract(%q<rf_o>,2,1,|)],objid(%#))))=@pemit %#=notice(LORE,There is no offer %q<cmd_argument> of yours to refuse.,warn); &OFFER`%q<cmd_argument>`TEXT {{lore_store}}; &OFFER`%q<cmd_argument> {{lore_store}}; think setq(rf_n,u(%!/FUN`SUBJECT`NAME,extract(%q<rf_o>,3,1,|),extract(%q<rf_o>,4,1,|)),rf_r,extract(%q<rf_o>,2,1,|)); @include/args %!/INC`DO`LEDGER=action,if(strmatch(%q<rf_r>,objid(%#)),REFUSE,WITHDRAW),subject,extract(%q<rf_o>,4,1,|),recipient,if(strmatch(%q<rf_r>,objid(%#)),first(%q<rf_o>,|),%q<rf_r>),authority,,detail,; @pemit %#=notice(LORE,The offer of %q<rf_n> is withdrawn.,ok); @dolist/inline [setdiff(first(%q<rf_o>,|) %q<rf_r>,objid(%#))]={@pemit ##=notice(LORE,[name(%#)] refused the oath over %q<rf_n>%, so it is not shared.)}
+        flags: [cmdsyntax]
+      # +lore/oaths [<name>]: the oaths a character is under. Staff may ask about another.
+      INC`OATHS:
+        value: |-
+          think setq(oa_who,if(cand(%q<viewer_admin>,strlen(%q<cmd_argument>)),pmatch(%q<cmd_argument>),%#)); @assert isdbref(%q<oa_who>)=@pemit %#=notice(LORE,There is no character '%q<cmd_argument>'.,warn); @pemit %#=u(%!/FUN`DISPLAY`CARD,Oaths: [name(%q<oa_who>)],firstof(iter(u(%!/FUN`OATHS,%q<oa_who>),u(%!/FUN`DISPLAY`OATH,%i0),%b,%r),tone(muted,No oaths.)),An oath keeps what you learned within its circle. Staff release one with +lore/release.)
+        flags: [cmdsyntax]
+      # +lore/release <name>=<page or circle>: staff free a character from an oath.
+      INC`RELEASE:
+        value: |-
+          @include %!/INC`NEED`ADMIN; @assert cand(isdbref(setr(rl_who,pmatch(%q<cmd_left_side>))),strlen(setr(rl_s,u(%!/FUN`SUBJECT`FIND,%q<cmd_right_side>,%#))))=@pemit %#=notice(LORE,+lore/release <name>=<page or circle>.,warn); think setq(rl_t,rest(%q<rl_s>),rl_keep,squish(iter(u(%!/FUN`OATHS,%q<rl_who>),if(strmatch(extract(get({{lore_store}}/LEDGER`%i0),4,1,|),rest(%q<rl_s>)),,%i0)))); @assert lt(words(%q<rl_keep>),words(u(%!/FUN`OATHS,%q<rl_who>)))=@pemit %#=notice(LORE,[name(%q<rl_who>)] is under no oath over [u(%!/FUN`SUBJECT`NAME,first(%q<rl_s>),%q<rl_t>)].,warn); &LORE`OATHS %q<rl_who>=%q<rl_keep>; @include/args %!/INC`DO`LEDGER=action,RELEASE,subject,%q<rl_t>,recipient,%q<rl_who>,authority,admin,detail,; @pemit %#=notice(LORE,[name(%q<rl_who>)] is released from the oath over [u(%!/FUN`SUBJECT`NAME,first(%q<rl_s>),%q<rl_t>)].,ok); @pemit %q<rl_who>=notice(LORE,You are released from your oath over [u(%!/FUN`SUBJECT`NAME,first(%q<rl_s>),%q<rl_t>)].)
+        flags: [cmdsyntax]
+
+      # ---- staff: circles -----------------------------------------------------------------
+      # +lore/circle <key>=<name>[/<who knows it>]: defines a circle, or renames one. Its role is lore-<key>, made in the
+      # Lore category when it does not exist; its category is the circle's name.
+      INC`CIRCLE:
+        value: |-
+          @include %!/INC`NEED`ADMIN; @assert cand(%q<cmd_has_equals>,regmatch(setr(ci_key,ucstr(%q<cmd_left_side>)),^%[A-Z0-9_%]+$),lte(strlen(%q<ci_key>),20),strlen(setr(ci_name,trim(before(%q<cmd_right_side>,/)))))=@pemit %#=notice(LORE,+lore/circle <key>=<name>%[/<who knows it>%]. A key is up to 20 letters%, digits and _.,warn); @assert lte(strlen(%q<ci_name>),32)=@pemit %#=notice(LORE,Keep a circle's name to 32 characters.,warn); think setq(ci_new,not(hasattr({{lore_store}},CIRCLE`%q<ci_key>)),ci_role,lore-[lcstr(edit(%q<ci_key>,_,-))]); &CIRCLE`%q<ci_key> {{lore_store}}=%q<ci_name>; @if strlen(after(%q<cmd_right_side>,/))={&CIRCLE`%q<ci_key>`WHO {{lore_store}}=[trim(after(%q<cmd_right_side>,/))]}; @if %q<ci_new>={&CIRCLE`%q<ci_key>`ORDER {{lore_store}}=[inc(words(u(%!/FUN`CIRCLES)))]; &CIRCLE`%q<ci_key>`ROLE {{lore_store}}=%q<ci_role>; &CIRCLE`%q<ci_key>`CATEGORY {{lore_store}}=%q<ci_name>}; @if strmatch(hasrole(%!,%q<ci_role>,1),#-*)={@role/create %q<ci_role>=Lore/%q<ci_name>}; @include/args %!/INC`DO`LEDGER=action,CIRCLE,subject,%q<ci_key>,recipient,,authority,admin,detail,%q<cmd_right_side>; @pemit %#=notice(LORE,if(%q<ci_new>,Defined the circle %q<ci_name>. File its pages in the wiki category [u(%!/FUN`FIELD,%q<ci_key>,CATEGORY)]%, then +lore/seal [lcstr(%q<ci_key>)] makes them private to the [u(%!/FUN`FIELD,%q<ci_key>,ROLE)] role.,Renamed the circle [lcstr(%q<ci_key>)] to %q<ci_name>.),ok)
+        flags: [cmdsyntax]
+      # +lore/uncircle <circle>: forgets a circle. Its role and its pages stay as they are.
+      INC`UNCIRCLE:
+        value: |-
+          @include %!/INC`NEED`ADMIN; @assert strlen(setr(uc_key,u(%!/FUN`CIRCLE`FIND,%q<cmd_argument>)))=@pemit %#=notice(LORE,There is no circle '%q<cmd_argument>'.,warn); think setq(uc_name,u(%!/FUN`NAME,%q<uc_key>)); @include/args %!/INC`DO`LEDGER=action,UNCIRCLE,subject,%q<uc_key>,recipient,,authority,admin,detail,%q<uc_name>; @dolist/inline WHO ROLE CATEGORY ORDER SHARE-BY SHAREABLE WHOLE OATH PICTURE PUBLIC={&CIRCLE`%q<uc_key>`## {{lore_store}}}; &CIRCLE`%q<uc_key> {{lore_store}}; @pemit %#=notice(LORE,Forgot the circle %q<uc_name>. Its role and its pages are as they were.,ok)
+        flags: [cmdsyntax]
+      # +lore/set <circle>/<setting>=<value>: one circle's sharing and look. share-by (staff, holders, nobody, or empty
+      # for the game's), shareable and whole (yes or no), oath (its text, or empty for none) and picture (an address its
+      # pages open with, for a client that draws pictures; empty for none).
+      INC`SET:
+        value: |-
+          @include %!/INC`NEED`ADMIN; @assert cand(%q<cmd_has_equals>,strlen(setr(se_key,u(%!/FUN`CIRCLE`FIND,before(%q<cmd_left_side>,/)))),member(share-by shareable whole oath picture,setr(se_f,lcstr(trim(after(%q<cmd_left_side>,/))))))=@pemit %#=notice(LORE,+lore/set <circle>/<share-by|shareable|whole|oath|picture>=<value>.,warn); think setq(se_v,switch(%q<se_f>,share-by,if(member(staff holders nobody,lcstr(%q<cmd_right_side>)),lcstr(%q<cmd_right_side>),if(strlen(%q<cmd_right_side>),!)),oath,%q<cmd_right_side>,picture,if(cor(not(strlen(%q<cmd_right_side>)),u(%!/FUN`PICTURE`SAFE,%q<cmd_right_side>)),%q<cmd_right_side>,!),if(member(yes no,lcstr(%q<cmd_right_side>)),t(match(yes,%q<cmd_right_side>)),!))); @assert not(strmatch(%q<se_v>,!))=@pemit %#=notice(LORE,switch(%q<se_f>,share-by,share-by is staff%, holders or nobody. Empty uses the game's.,picture,A picture is an https:// address or a path on this site that starts with /. Empty for none.,%q<se_f> is yes or no.),warn); &CIRCLE`%q<se_key>`[ucstr(%q<se_f>)] {{lore_store}}=%q<se_v>; @include/args %!/INC`DO`LEDGER=action,SET,subject,%q<se_key>,recipient,,authority,admin,detail,%q<se_f>=[switch(%q<se_f>,shareable,if(%q<se_v>,yes,no),whole,if(%q<se_v>,yes,no),%q<se_v>)]; @pemit %#=notice(LORE,[u(%!/FUN`NAME,%q<se_key>)]: [switch(%q<se_f>,oath,if(strlen(%q<se_v>),whoever learns it swears an oath,no oath),share-by,shared by [firstof(%q<se_v>,the game's setting)],picture,if(strlen(%q<se_v>),its picture is %q<se_v>,no picture),%q<se_f> [if(%q<se_v>,yes,no)])].,ok)
+        flags: [cmdsyntax]
+      # +lore/who <page>: who may read a page, as its members, and how it spread from one character to the next.
+      INC`WHO:
+        value: |-
+          @include %!/INC`NEED`ADMIN; @assert strlen(setr(wh_page,u(%!/FUN`PAGE`FIND,%q<cmd_argument>,%#)))=@pemit %#=notice(LORE,There is no page '%q<cmd_argument>'.,warn); @pemit %#=u(%!/FUN`SCREEN`WHO,%q<wh_page>)
+        flags: [cmdsyntax]
+      # +lore/seal [<circle>]: makes one circle's pages, or every circle's, private to the circle's role.
+      INC`SEAL:
+        value: |-
+          @include %!/INC`NEED`ADMIN; @assert words(u(%!/FUN`CIRCLES))=@pemit %#=notice(LORE,The game has no circles of knowledge yet.,warn); think setq(se_keys,if(strlen(%q<cmd_argument>),u(%!/FUN`CIRCLE`FIND,%q<cmd_argument>),u(%!/FUN`CIRCLES))); @assert words(%q<se_keys>)=@pemit %#=notice(LORE,There is no circle '%q<cmd_argument>'.,warn); @dolist/inline %q<se_keys>={@include/args %!/INC`DO`LEDGER=action,SEAL,subject,##,recipient,,authority,admin,detail,}; @trigger %!/TRIG`SEAL=%q<se_keys>; @pemit %#=notice(LORE,Sealing [itemize(iter(%q<se_keys>,u(%!/FUN`NAME,%i0),%b,|),|)]: each page is private to its circle's role. Published pages and pages shared with one character stay as they are.,ok)
+        flags: [cmdsyntax]
+      # %0 the circles to seal. Queued, so a circle of many pages does not hold up the command.
+      TRIG`SEAL:
+        value: |-
+          @dolist/inline %0={@include/nobreak/args %!/INC`DO`SEAL`CIRCLE=circle,##}
+      # %0 the circles to publish.
+      TRIG`PUBLISH:
+        value: |-
+          @dolist/inline [iter(%0,wikicategory(u(%!/FUN`FIELD,%i0,CATEGORY)))]={@include/nobreak/args %!/INC`DO`PUBLISH`PAGE=page,##}
+
+      # ---- staff: public knowledge ----------------------------------------------------------
+      # +lore/publish <page or circle>: makes it public knowledge. A circle's later pages stay public too; its role stays.
+      INC`PUBLISH:
+        value: |-
+          @include %!/INC`NEED`ADMIN; @assert strlen(setr(pu_s,u(%!/FUN`SUBJECT`FIND,%q<cmd_argument>,%#)))=@pemit %#=notice(LORE,+lore/publish <page or circle>.,warn); think setq(pu_k,first(%q<pu_s>),pu_t,rest(%q<pu_s>),pu_n,u(%!/FUN`SUBJECT`NAME,first(%q<pu_s>),rest(%q<pu_s>))); @ifelse strmatch(%q<pu_k>,PAGE)={@include/args %!/INC`DO`PUBLISH`PAGE=page,%q<pu_t>},{&CIRCLE`%q<pu_t>`PUBLIC {{lore_store}}=1; @trigger %!/TRIG`PUBLISH=%q<pu_t>}; @include/args %!/INC`DO`LEDGER=action,PUBLISH,subject,%q<pu_t>,recipient,,authority,admin,detail,; @pemit %#=notice(LORE,%q<pu_n> is public knowledge now.,ok); @if strlen(setr(pu_ch,u(%!/FUN`SETTING,ANNOUNCE)))={@cemit %q<pu_ch>=Now common knowledge: %q<pu_n>.}
+        flags: [cmdsyntax]
+      # +lore/unpublish <page or circle>: makes it a secret again, private to its circle.
+      INC`UNPUBLISH:
+        value: |-
+          @include %!/INC`NEED`ADMIN; @assert strlen(setr(up_s,u(%!/FUN`SUBJECT`FIND,%q<cmd_argument>,%#)))=@pemit %#=notice(LORE,+lore/unpublish <page or circle>.,warn); think setq(up_k,first(%q<up_s>),up_t,rest(%q<up_s>),up_c,if(strmatch(first(%q<up_s>),PAGE),u(%!/FUN`CIRCLE`OF,rest(%q<up_s>)),rest(%q<up_s>))); @assert strlen(%q<up_c>)=@pemit %#=notice(LORE,That page is in no circle%, so there is no one to keep it from.,warn); @ifelse strmatch(%q<up_k>,PAGE)={@include/nobreak %!/INC`DO`FACTS; @wiki/fact %q<up_t>/lore:public=; @include/nobreak/args %!/INC`DO`SEAL`PAGE=page,%q<up_t>,role,u(%!/FUN`FIELD,%q<up_c>,ROLE)},{&CIRCLE`%q<up_t>`PUBLIC {{lore_store}}; @dolist/inline [wikicategory(u(%!/FUN`FIELD,%q<up_t>,CATEGORY))]={@include/nobreak %!/INC`DO`FACTS; @wiki/fact ##/lore:public=}; @trigger %!/TRIG`SEAL=%q<up_t>}; @include/args %!/INC`DO`LEDGER=action,UNPUBLISH,subject,%q<up_t>,recipient,,authority,admin,detail,; @pemit %#=notice(LORE,if(strmatch(%q<up_k>,PAGE),[wiki(%q<up_t>,title)] is a secret of [u(%!/FUN`NAME,%q<up_c>)] again.,[u(%!/FUN`NAME,%q<up_t>)] is secret again: its pages are private to its circle.),ok)
+        flags: [cmdsyntax]
+
+      # +lore/log[/<page>] [<name>|<page>|<circle>]: the ledger, newest first, a screenful at a time, or the entries about
+      # one character, page or circle.
+      INC`LOG:
+        value: |-
+          @include %!/INC`NEED`ADMIN; think setq(lg_f,if(strlen(%q<cmd_argument>),firstof(if(isdbref(setr(lg_p,pmatch(%q<cmd_argument>))),objid(%q<lg_p>)),rest(u(%!/FUN`SUBJECT`FIND,%q<cmd_argument>,%#)),!))); @assert not(strmatch(%q<lg_f>,!))=@pemit %#=notice(LORE,There is no character%, page or circle '%q<cmd_argument>'.,warn); think setq(lg_n,squish(iter(revwords(if(t(get({{lore_store}}/LEDGER`COUNT)),lnum(1,get({{lore_store}}/LEDGER`COUNT)))),if(cor(not(strlen(%q<lg_f>)),member(extract(setr(lg_e,get({{lore_store}}/LEDGER`%i0)),2,1,|) [extract(%q<lg_e>,4,1,|)] [extract(%q<lg_e>,5,1,|)],%q<lg_f>)),%i0)))); think u(%!/FUN`LOG`PAGING,words(%q<lg_n>)); @assert cand(gte(%q<log_page>,1),lte(%q<log_page>,%q<log_pages>))=@pemit %#=notice(LORE,The ledger has %q<log_pages> page[if(gt(%q<log_pages>,1),s)].,warn); @pemit %#=u(%!/FUN`SCREEN`LOG,extract(%q<lg_n>,inc(mul(dec(%q<log_page>),%q<log_size>)),%q<log_size>),words(%q<lg_n>))
+        flags: [cmdsyntax]
+
+      # ---- screens ---------------------------------------------------------------------------
+      # %0 a title, %1 a body and %2 a footer: a card(), the footer muted.
+      FUN`DISPLAY`CARD:
+        value: |-
+          card(%1,%0,tone(muted,%2))
+        flags: [funsyntax]
+      # %0 a player: +lore. A row of figures and the pages they may read, by circle, in a card; under it each offer waiting
+      # on their oath, and how to read a page.
+      FUN`SCREEN`KNOWN:
+        value: |-
+          setqm(known_circles,squish(iter(u(%!/FUN`CIRCLES),if(words(u(%!/FUN`READABLE,%0,%i0)),%i0))),
+          known_offers,u(%!/FUN`LIST`OFFERS,%0))[card([u(%!/FUN`DISPLAY`TILES,%0,words(%q<known_offers>))]%r%r[firstof(iter(%q<known_circles>,u(%!/FUN`DISPLAY`CIRCLEPAGES,%0,%i0),%b,%r%r),tone(muted,You know nothing beyond the public wiki.))],Lore you know)][iter(%q<known_offers>,%r[u(%!/FUN`DISPLAY`OFFER,%i0)],%b,)]%r[tone(muted,+lore <page> reads one. +lore/circles shows the circles. +lore/oaths what you have sworn.)]
+        flags: [funsyntax]
+      # %0 a player: the numbers of the offers waiting on their oath.
+      FUN`LIST`OFFERS:
+        value: |-
+          squish(iter(lattr({{lore_store}}/OFFER`*),if(cand(isnum(setr(offer_number,last(%i0,`))),strmatch(extract(get({{lore_store}}/%i0),2,1,|),objid(%0))),%q<offer_number>)))
+        flags: [funsyntax]
+      # %0 a player and %1 how many offers wait on them: four stat() tiles, the offers in the warning colour while any wait.
+      FUN`DISPLAY`TILES:
+        value: |-
+          setqm(tiles_pages,words(iter(u(%!/FUN`CIRCLES),u(%!/FUN`READABLE,%0,%i0))),
+          tiles_circles,words(squish(iter(u(%!/FUN`CIRCLES),if(u(%!/FUN`HOLDS,%0,%i0),%i0)))),
+          tiles_oaths,words(u(%!/FUN`OATHS,%0)))[flex(,
+          stat(%q<tiles_pages>,Pages you know),
+          stat(%q<tiles_circles>,Circles you hold),
+          stat(%q<tiles_oaths>,Oaths sworn),
+          stat(%1,Offers waiting,if(%1,answer below),if(%1,warning,muted)))]
+        flags: [funsyntax]
+      # %0 a player, %1 a circle: the circle's name over a line for each of its pages the player may read.
+      FUN`DISPLAY`CIRCLEPAGES:
+        value: |-
+          rule(u(%!/FUN`NAME,%1))%r[iter(u(%!/FUN`READABLE,%0,%1),u(%!/FUN`DISPLAY`PAGELINE,%0,%i0),%b,%r)]
+        flags: [funsyntax]
+      # %0 a player, %1 a page: its title as a link that reads it, and who shared it with them. The command is decompose()d,
+      # since +lore evaluates its argument once.
+      FUN`DISPLAY`PAGELINE:
+        value: |-
+          setqm(line_title,wiki(%1,title),
+          line_givers,u(%!/FUN`GIVERS,%0,%1))[cmdlink(%q<line_title>,+lore [decompose(%q<line_title>)],Read it)][if(u(%!/FUN`PAGE`PUBLIC,%1),%b[badge(Public,ok)])][if(words(%q<line_givers>),%b[tone(muted,learned from [itemize(iter(%q<line_givers>,name(%i0),%b,|),|)])])]
+        flags: [funsyntax]
+      # %0 an offer: a callout() with who offers what and the oath, then the commands that answer it.
+      FUN`DISPLAY`OFFER:
+        value: |-
+          setqm(offer_entry,get({{lore_store}}/OFFER`%0),
+          offer_subject,u(%!/FUN`SUBJECT`NAME,extract(%q<offer_entry>,3,1,|),extract(%q<offer_entry>,4,1,|)))[callout(important,[name(first(%q<offer_entry>,|))] would share it with you if you swear:%r%r[ansi(h,get({{lore_store}}/OFFER`%0`TEXT))],Offer %0: %q<offer_subject>)]%r[cmdlink(+lore/swear %0,+lore/swear %0,Swear and learn it)] swears and learns it. [cmdlink(+lore/refuse %0,+lore/refuse %0,Refuse it)] refuses.
+        flags: [funsyntax]
+      # %0 a page, %1 a width, %2 a spoiler's number or nothing: the page's Markdown drawn for a screen, its callouts boxed
+      # and each spoiler a closed line; given a number, only that spoiler, opened.
+      FUN`PAGE`RENDER:
+        value: |-
+          if(strlen(%2),rendermarkdowncustom(wiki(%0,markdown),%!,%1,%2),rendermarkdowncustom(wiki(%0,markdown),%!,%1))
+        flags: [funsyntax]
+      # FUN`PAGE`RENDER's spoiler line: %2, the line as drawn with its number, which +lore <page>=<number> opens.
+      RENDERMARKUP`SPOILER:
+        value: |-
+          %2
+        flags: [funsyntax]
+      # %0 a page, %1 the reader, %2 a spoiler's number or nothing: +lore <page>. Where it sits, then the page in a card that
+      # opens with the circle's picture for a client that draws one, and how to open a spoiler when it has any.
+      FUN`SCREEN`PAGE:
+        value: |-
+          setqm(page_circle,u(%!/FUN`CIRCLE`OF,%0),
+          page_title,wiki(%0,title),
+          page_picture,if(strlen(%q<page_circle>),u(%!/FUN`FIELD,%q<page_circle>,PICTURE)),
+          page_picture,if(u(%!/FUN`PICTURE`SAFE,%q<page_picture>),%q<page_picture>),
+          page_spoilers,not(strmatch(u(%!/FUN`PAGE`RENDER,%0,78,1),#-*)))[lcrumbs(Lore%*<|>[firstof(u(%!/FUN`NAME,%q<page_circle>),Public lore)]%*<|>%q<page_title>[if(strlen(%2),%*<|>Spoiler %2)],%*<|>)]%r[card([if(strlen(%q<page_picture>),ifpicture(figure(%q<page_picture>,u(%!/FUN`NAME,%q<page_circle>)))%r)][u(%!/FUN`PAGE`RENDER,%0,max(20,sub(width(%1),4)),%2)],%q<page_title>,u(%!/FUN`DISPLAY`PAGEFOOTER,%0,%1,%q<page_circle>))][if(cand(%q<page_spoilers>,not(strlen(%2))),%r[tone(muted,+lore %q<page_title>=<number> opens a spoiler.)])]
+        flags: [funsyntax]
+      # %0 a page, %1 the reader, %2 its circle: badges for its circle, whether it is public and whether the reader swore an
+      # oath over it, and who shared it with them.
+      FUN`DISPLAY`PAGEFOOTER:
+        value: |-
+          setq(footer_givers,u(%!/FUN`GIVERS,%1,%0))[squish([if(strlen(%2),badge(u(%!/FUN`NAME,%2),info))] [if(cor(u(%!/FUN`PAGE`PUBLIC,%0),t(u(%!/FUN`FIELD,%2,PUBLIC))),badge(Public knowledge,ok))] [if(u(%!/FUN`SWORN,%1,PAGE,%0),badge(Under oath,warn))] [if(words(%q<footer_givers>),tone(muted,learned from [itemize(iter(%q<footer_givers>,name(%i0),%b,|),|)]))])]
+        flags: [funsyntax]
+      # %0 how many circles there are: sets circ_size (circles a page, from the reader's screen height), circ_pages and
+      # circ_page (cmd_page, or 1).
+      FUN`CIRCLES`PAGING:
+        value: |-
+          setqm(circ_size,max(5,sub(height(%#,24),5)),
+          circ_pages,max(1,div(add(%0,dec(%q<circ_size>)),%q<circ_size>)),
+          circ_page,firstof(%q<cmd_page>,1))
+        flags: [funsyntax]
+      # %0 a character: +lore/circles, no box, one line for each circle on this page, then a pager() when there is more
+      # than one page, and how to open one.
+      FUN`SCREEN`CIRCLES:
+        value: |-
+          setqm(circ_all,u(%!/FUN`CIRCLES),
+          circ_held,words(squish(iter(%q<circ_all>,if(u(%!/FUN`HOLDS,%0,%i0),%i0)))))[ansi(h,Circles[if(not(strmatch(%0,%#)),: [name(%0)])])] [tone(muted,words(%q<circ_all>) [if(eq(words(%q<circ_all>),1),circle,circles)] [chr(183)] %q<circ_held> held)]%r[iter(extract(%q<circ_all>,inc(mul(dec(%q<circ_page>),%q<circ_size>)),%q<circ_size>),u(%!/FUN`DISPLAY`CIRCLE,%0,%i0),%b,%r)][if(gt(%q<circ_pages>,1),%r[pager(%q<circ_page>,%q<circ_pages>,if(gt(%q<circ_page>,1),u(%!/FUN`CIRCLES`PAGELINK,dec(%q<circ_page>))),if(lt(%q<circ_page>,%q<circ_pages>),u(%!/FUN`CIRCLES`PAGELINK,inc(%q<circ_page>))))])]%r[tone(muted,+lore/circles <circle> shows one and the pages in it.)]
+        flags: [funsyntax]
+      # %0 a page: +lore/circles at that page, for the same character, as a link that runs it.
+      FUN`CIRCLES`PAGELINK:
+        value: |-
+          setq(circ_command,+lore/circles/%0[if(strlen(%q<cmd_argument>),%b[decompose(%q<cmd_argument>)])])[cmdlink(%q<circ_command>,%q<circ_command>)]
+        flags: [funsyntax]
+      # %0 a character, %1 a circle: whether they hold it, its name as a link that opens it, its key, who knows it and its
+      # badges, on one line.
+      FUN`DISPLAY`CIRCLE:
+        value: |-
+          setq(circle_command,+lore/circles [lcstr(%1)][if(not(strmatch(%0,%#)),=[name(%0)])])[if(u(%!/FUN`HOLDS,%0,%1),badge(Held,ok),badge(Not held,muted))] [cmdlink(u(%!/FUN`NAME,%1),%q<circle_command>,Open it)] [tone(muted,[lcstr(%1)] [chr(183)] [u(%!/FUN`FIELD,%1,WHO)])][u(%!/FUN`DISPLAY`CIRCLEBADGES,%1)]
+        flags: [funsyntax]
+      # %0 a character, %1 a circle, %2 1 for staff: +lore/circles <circle>, no box. Its name and badges, who knows it, its
+      # oath, the pages the character may read in it, and for staff its settings.
+      FUN`SCREEN`CIRCLE:
+        value: |-
+          setqm(one_pages,u(%!/FUN`READABLE,%0,%1),
+          one_oath,u(%!/FUN`FIELD,%1,OATH),
+          one_you,if(strmatch(%0,%#),you,name(%0)))[ansi(h,u(%!/FUN`NAME,%1))] [if(u(%!/FUN`HOLDS,%0,%1),badge(Held,ok),badge(Not held,muted))][u(%!/FUN`DISPLAY`CIRCLEBADGES,%1)]%r[tone(muted,[lcstr(%1)] [chr(183)] [u(%!/FUN`FIELD,%1,WHO)])][if(cand(strlen(%q<one_oath>),not(%2)),%r%rWhoever learns it swears: [ansi(h,%q<one_oath>)])]%r%r[ansi(h,Pages %q<one_you> may read)]%r[firstof(iter(%q<one_pages>,u(%!/FUN`DISPLAY`PAGELINE,%0,%i0),%b,%r),tone(muted,None yet.))][if(%2,%r%r[ansi(h,Settings)]%r[u(%!/FUN`DISPLAY`CIRCLESETTINGS,%1)])]%r%r[tone(muted,+lore/circles lists them all.)]
+        flags: [funsyntax]
+      # %0 a circle: a badge each for public, bound by an oath, and closed to all but staff.
+      FUN`DISPLAY`CIRCLEBADGES:
+        value: |-
+          [if(t(u(%!/FUN`FIELD,%0,PUBLIC)),%b[badge(Public,ok)])][if(strlen(u(%!/FUN`FIELD,%0,OATH)),%b[badge(Oath,warn)])][if(strmatch(u(%!/FUN`FIELD,%0,SHAREABLE),0),%b[badge(Closed,error)])]
+        flags: [funsyntax]
+      # %0 a circle: its sharing settings, picture, role and wiki category, as labelled fields.
+      FUN`DISPLAY`CIRCLESETTINGS:
+        value: |-
+          lfields(,Shared by%*<|>Whole circle%*<|>Oath%*<|>Picture%*<|>Role%*<|>Wiki category,[u(%!/FUN`SHARE-BY,%0)][if(strmatch(u(%!/FUN`FIELD,%0,SHAREABLE),0),%b[tone(muted,%(closed%))])]%*<|>[if(t(u(%!/FUN`FIELD,%0,WHOLE)),yes,no)]%*<|>[firstof(u(%!/FUN`FIELD,%0,OATH),tone(muted,none))]%*<|>[firstof(u(%!/FUN`FIELD,%0,PICTURE),tone(muted,none))]%*<|>[u(%!/FUN`FIELD,%0,ROLE)]%*<|>[u(%!/FUN`FIELD,%0,CATEGORY)],%*<|>)
+        flags: [funsyntax]
+      # %0 the ledger number of an oath: a callout() titled with what it covers, holding its words as sworn, when and to whom.
+      FUN`DISPLAY`OATH:
+        value: |-
+          setqm(oath_entry,get({{lore_store}}/LEDGER`%0),
+          oath_subject,extract(%q<oath_entry>,4,1,|))[callout(important,[extract(%q<oath_entry>,7,999,|)]%r[tone(muted,Sworn [timefmt($Y-$m-$d,first(%q<oath_entry>,|))] to [name(extract(%q<oath_entry>,5,1,|))])],if(strmatch(%q<oath_subject>,*:*),wiki(%q<oath_subject>,title),u(%!/FUN`NAME,%q<oath_subject>)))]
+        flags: [funsyntax]
+      # %0 how many ledger entries are shown: sets log_size (entries a page, from the reader's screen height), log_pages and
+      # log_page (cmd_page, or 1).
+      FUN`LOG`PAGING:
+        value: |-
+          setqm(log_size,max(5,div(sub(height(%#,24),8),2)),
+          log_pages,max(1,div(add(%0,dec(%q<log_size>)),%q<log_size>)),
+          log_page,firstof(%q<cmd_page>,1))
+        flags: [funsyntax]
+      # %0 the ledger numbers on this page, %1 how many there are in all: the entries along a timeline in a card, and under
+      # it a pager() when there is more than one page.
+      FUN`SCREEN`LOG:
+        value: |-
+          u(%!/FUN`DISPLAY`CARD,Lore ledger[if(strlen(%q<cmd_argument>),: %q<cmd_argument>)],if(words(%0),ltimeline(,iter(%0,[u(%!/FUN`LEDGER`WHEN,%i0)]%*<^>[u(%!/FUN`LEDGER`LINE,%i0)],%b,%*<^>),%*<^>),tone(muted,Nothing yet.)),%1 entr[if(eq(%1,1),y,ies)].)[if(gt(%q<log_pages>,1),%r[pager(%q<log_page>,%q<log_pages>,if(gt(%q<log_page>,1),u(%!/FUN`LOG`PAGELINK,dec(%q<log_page>))),if(lt(%q<log_page>,%q<log_pages>),u(%!/FUN`LOG`PAGELINK,inc(%q<log_page>))))])]
+        flags: [funsyntax]
+      # %0 a page: +lore/log at that page, for the same filter, as a link that runs it. The filter is decompose()d, since the
+      # command evaluates it again.
+      FUN`LOG`PAGELINK:
+        value: |-
+          setq(log_command,+lore/log/%0[if(strlen(%q<cmd_argument>),%b[decompose(%q<cmd_argument>)])])[cmdlink(%q<log_command>,%q<log_command>)]
+        flags: [funsyntax]
+      # %0 an entry number: when it happened, for the timeline's date column.
+      FUN`LEDGER`WHEN:
+        value: |-
+          timefmt($Y-$m-$d $H:$M,first(get({{lore_store}}/LEDGER`%0),|))
+        flags: [funsyntax]
+      # %0 a page: +lore/who. Its members, then a tree of who shared it with whom.
+      FUN`SCREEN`WHO:
+        value: |-
+          setqm(who_members,firstof(itemize(iter(wikimembers(%0),[u(%!/FUN`MEMBER`NAME,before(%i0,/))] %([after(%i0,/)]%),%b,|),|),public: every player who may read the wiki),
+          who_tree,u(%!/FUN`SPREAD`TREE,%0))[u(%!/FUN`DISPLAY`CARD,wiki(%0,title),[ansi(h,Who may read it)]%r%q<who_members>%r%r[rule(How it spread)]%r[firstof(%q<who_tree>,tone(muted,Nobody has shared it with anyone yet.))],+lore/log [wiki(%0,title)] shows every change to it.)]
+        flags: [funsyntax]
+      # ---- reads: how a page spread -----------------------------------------------------------------
+      # %0 a page: who shared it with whom, as a tree. Its roots are those who shared it without being told it, each folded
+      # down through whoever they told (graph_fold()); empty when no one shared it.
+      FUN`SPREAD`TREE:
+        value: |-
+          setqm(spread_recipients,u(%!/FUN`SPREAD`RECIPIENTS,%0),
+          spread_roots,setdiff(setunion(iter(%q<spread_recipients>,u(%!/FUN`GIVERS,%i0,%0)),),%q<spread_recipients>))[if(words(%q<spread_recipients>),ltree(,iter(%q<spread_roots>,graph_fold(%!/FUN`SPREAD`TOLD,%i0,%!/FUN`SPREAD`NODE,,,,|,%0),%b,^),^))]
+        flags: [funsyntax]
+      # %0 a page: the objids of everyone someone shared it with.
+      FUN`SPREAD`RECIPIENTS:
+        value: |-
+          squish(iter(wikimembers(%0),if(cand(isdbref(setr(sr_m,before(%i0,/))),hastype(%q<sr_m>,player),words(u(%!/FUN`GIVERS,%q<sr_m>,%0))),objid(%q<sr_m>))))
+        flags: [funsyntax]
+      # graph_fold()'s link: %0 a character, %1 the page. Whoever they shared it with.
+      FUN`SPREAD`TOLD:
+        value: |-
+          squish(iter(u(%!/FUN`SPREAD`RECIPIENTS,%1),if(member(u(%!/FUN`GIVERS,%i0,%1),%0),%i0)))
+        flags: [funsyntax]
+      # graph_fold()'s format: %0 a character, %1 the branches of whoever they told, joined by |: their line in the tree.
+      FUN`SPREAD`NODE:
+        value: |-
+          lnode(name(%0),%1,|)
+        flags: [funsyntax]
+
+  # The game's lore definitions and records, kept apart from the code so an upgrade never touches them. CIRCLE`<KEY> a
+  # circle's name, with WHO, CATEGORY, ROLE, ORDER, and its sharing: SHARE-BY, SHAREABLE, WHOLE, OATH and PUBLIC.
+  # OFFER`<n> an offer waiting on an oath: giver|recipient|kind|target|authority, with TEXT the oath. LEDGER`<n> the
+  # ledger, secs|actor|action|subject|recipient|authority|detail; LEDGER`COUNT the last number given. What one
+  # character knows is on that character, under LORE.
+  - ref: lore_store
+    type: thing
+    name: Lore Store
+    location: "{{lore}}"
+    flags: [NO_COMMAND]
+    attributes:
+      LEDGER`COUNT: |-
+        0
+      OFFER`COUNT: |-
+        0
+
+  # The +help topics, on a plain thing: the librarian cannot u() a privileged object's attributes. Bodies are evaluated,
+  # so brackets and percent signs are escaped.
+  - ref: lore_help
+    type: thing
+    name: Lore Help
+    location: "{{lore}}"
+    attributes:
+      HELP: |-
+        Who knows what: circles of knowledge on the wiki, sharing them, oaths, and +lore.
+      HELP`LORE: |-
+        **Lore** comes in two kinds. Public lore is any page on the wiki, for every player to read. A **circle's** lore is known in character only to that circle: the pages in the circle's wiki category are private, and only characters holding the circle's role read them.
+
+        - `+lore` counts what you know, lists the circle pages you may read, by circle, with who shared one with you, and shows each offer waiting on your oath.
+        - `+lore <page>` reads one here, by its title or part of it. A spoiler on the page is one closed line; `+lore <page>=<number>` opens it.
+        - `+lore/circles` lists the game's circles, a screenful at a time (`+lore/circles/2` is the next), and which you hold; `+lore/circles <circle>` opens one, with its oath and the pages in it you may read.
+        - `+lore/share <page or circle>=<name>` shares what you know, when the game lets you. +help lore sharing
+        - `+lore/swear <offer>` and `+lore/refuse <offer>` answer an offer that comes with an oath; `+lore/oaths` lists those you are under.
+
+        Reading a page your character could not know is not permission to act on it in play. +help lore staff covers what staff do.
+      HELP`LORE`SHARING: |-
+        `+lore/share <page or circle>=<name>` lets another character read a page you know, or hold a whole circle.
+
+        Who may share is the game's choice (`+config lore`), and each circle may choose its own:
+
+        - Staff share anything. A character with the `softcode.lore.share` permission shares any circle's lore.
+        - Where a circle is shared by its **holders**, anyone holding it shares its pages one at a time, and the whole circle only when the circle allows it.
+        - When the game lets characters **pass on** what they were told, a page shared with you may be shared on.
+        - Sharing is done **in person** unless the game says otherwise: the other character must be in the room with you.
+        - A circle, or a page, staff keep closed is shared only by staff, and published lore needs no sharing.
+
+        A circle may have an **oath**. Whoever is offered its lore sees the oath, and learns it only when they `+lore/swear` to it; `+lore/refuse` declines. While under an oath you cannot share what it covers.
+
+        `+lore/unshare <page>=<name>` takes back a page you shared. They keep reading it if someone else shared it too.
+      HELP`LORE`ADMINS: |-
+        Two permissions decide who runs lore. Who holds them is set with `@role`, the game's one place for who may do what; `+config lore` decides how characters share, not who is staff.
+
+        - `softcode.lore.admin`: **lore admins**. They define and change circles, seal, grant and revoke, publish, release oaths and read the ledger, and they share anything, closed circles and closed pages included.
+        - `softcode.lore.share`: **storytellers**. They share any circle's lore with anyone, wherever they are, whatever `share-by` says, but not a closed circle or a closed page, and they manage nothing.
+
+        **The difference.** A storyteller hands out knowledge in play; a lore admin runs the system.
+
+        - Both share a circle's lore with anyone, from anywhere, whatever `share-by`, `reshare` and `presence` say, and both name pages they cannot read themselves.
+        - Only a lore admin shares a **closed** circle (`shareable no`) or a closed page (`lore:shareable` false), or shares lore they are under an oath over.
+        - Only a lore admin defines, changes or forgets circles, seals pages, grants or revokes a whole circle with `+lore/grant` and `+lore/revoke`, publishes, releases oaths, takes back someone else's share, or reads the ledger and other characters' circles and oaths.
+        - A storyteller's share still goes through a circle's oath, like anyone's.
+
+        On install only the **Wizard** role holds `softcode.lore.admin`; Royalty and every other role hold neither. To change that:
+
+        - `@role/allow <role>=softcode.lore.admin` makes a role lore admins, and `@role/allow <role>=softcode.lore.share` makes it storytellers.
+        - `@role/clear <role>=<permission>` takes it back; `@role/deny <role>=<permission>` keeps a role from it.
+        - `@role/info <role>` shows what a role allows, and `+lore/log` names the authority each change used: admin, teller, holder or told.
+
+        A change you make stays when the package is upgraded: the installer never puts back a grant the game cleared or denied.
+      HELP`LORE`STAFF: |-
+        Staff with `softcode.lore.admin` run the circles. +help lore admins covers who holds it. Every change is in the ledger.
+
+        - `+lore/circle <key>=<name>%[/<who knows it>%]` defines a circle, or renames one. Its role is `lore-<key>`, made in the Lore role category, and its pages go in the wiki category named like the circle.
+        - `+lore/set <circle>/<setting>=<value>`: `share-by` (staff, holders or nobody; empty for the game's), `shareable` (no: only staff share it), `whole` (yes: holders may give the whole circle), `oath` (its text; empty for none) and `picture` (an `https://` address, or a path on this site that starts with `/`, that its pages open with in a client that draws pictures; empty for none).
+        - `+lore/seal %[<circle>%]` makes the circle's pages, or every circle's, private to its role. Run it after filing new pages; a page filed since the last seal is public until then.
+        - `+lore/grant <name>=<circle>` and `+lore/revoke <name>=<circle>` give or take a circle; a grant waits on the circle's oath. `+lore/share` and `+lore/unshare` work for single pages.
+        - `+lore/publish <page or circle>` makes it public knowledge; `+lore/unpublish` makes it a secret again.
+        - `+lore/release <name>=<page or circle>` frees a character from an oath. `+lore/oaths <name>` shows theirs.
+        - `+lore/who <page>` lists who may read a page and draws who shared it with whom; `+lore/circles <name>` lists another character's circles, `+lore/circles <circle>` shows a circle's settings, and `+lore/circles <circle>=<name>` shows it as that character does.
+        - `+lore/log %[<name>|<page>|<circle>%]` shows the ledger, newest first, a screenful at a time: `+lore/log/2` is the next page.
+        - `+lore/uncircle <circle>` forgets a circle; its role and pages stay.
+
+        A page's `lore:shareable` wiki fact set to false keeps it for staff to share. A sealed page's lead is the Package Manager, so staff with `wiki.admin` still manage its members with `@wiki/member`. Publishing needs `@wiki/public`.

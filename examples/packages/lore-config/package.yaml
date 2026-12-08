@@ -1,0 +1,36 @@
+format: "1.20"
+package: lore-config
+title: "Lore: +config settings"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "Puts the lore settings into +config: who shares a circle's lore, whether what you were told can be passed on, whether sharing is done in person, and the channels told of shares and of lore made public."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [lore, config, bridge]
+category: Roleplay
+bridge: true
+requires_server: ">=0.1"
+
+# A bridge: lore declares its settings as DATA`CONFIG`<NAME>, with their types, and reads them whether or not +config
+# is installed. This package tells the +config registry where they are; staff then see and change them with
+# +config lore. A circle's own sharing is +lore/set.
+depends:
+  - package: lore
+    version: ">=1.0"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/lore/
+      branch: main
+  - package: plus-config
+    version: ">=1.0"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/plus-config/
+      branch: main
+
+objects:
+  - ref: config_registration
+    target: "{{plus-config/registry}}"
+    attributes:
+      SYSTEM`LORE: |-
+        {{lore/lore}}

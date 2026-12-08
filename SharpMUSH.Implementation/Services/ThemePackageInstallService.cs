@@ -238,6 +238,7 @@ public sealed class ThemePackageInstallService(
 			return new Error<string>($"Theme files cannot be used: {theme.Id}: {string.Join(" ", problems)}");
 		}
 
+		var credits = PackageCredits.Of(manifest);
 		return new StoredPortalTheme
 		{
 			Id = theme.Id,
@@ -248,6 +249,9 @@ public sealed class ThemePackageInstallService(
 			Stylesheet = stylesheet,
 			Package = manifest.Name,
 			PackageVersion = manifest.Version.ToString(),
+			PackageAuthors = credits is { Authors.Count: > 0 } ? [.. credits.Authors] : null,
+			PackageLicense = credits?.License,
+			PackageHomepage = credits?.Homepage,
 			Assets = theme.Images.Select(image => addresses[image.File]).Select(AssetId).ToList()
 		};
 	}
@@ -274,7 +278,8 @@ public sealed class ThemePackageInstallService(
 		await registry.UpsertInstalledPackageAsync(new InstalledPackageRecord(
 			manifest.Name, manifest.Version.ToString(), request.Source.Repo, request.Source.Path,
 			request.Source.Commit, request.Source.Branch, DateTimeOffset.UtcNow, revision,
-			Kind: PackageKind.Theme, PastMaximum: pastMaximum));
+			Kind: PackageKind.Theme, PastMaximum: pastMaximum)
+		{ Credits = PackageCredits.Of(manifest) });
 		await registry.SetPackageDependenciesAsync(manifest.Name, manifest.Dependencies
 			.Select(d => new PackageDependencyRecord(manifest.Name, d.PackageId, d.Constraint.ToString()))
 			.ToList());

@@ -21,6 +21,7 @@
         {
             <p class="pkg-row-desc">@Description</p>
         }
+        <PackageCreditLine Credits="@Credits" />
         @if (Notes is not null)
         {
             <div class="pkg-row-notes">@Notes</div>
@@ -65,6 +66,9 @@
 
     /// <summary>What the package does, in a line or two; nothing is drawn when there is none.</summary>
     [Parameter] public string? Description { get; set; }
+
+    /// <summary>Who made the package and on what terms; nothing is drawn when null.</summary>
+    [Parameter] public SharpMUSH.Library.Models.Packages.PackageCredits? Credits { get; set; }
 
     /// <summary>States beside the name that call for a decision: an update, a failure, installed.</summary>
     [Parameter] public RenderFragment? Status { get; set; }

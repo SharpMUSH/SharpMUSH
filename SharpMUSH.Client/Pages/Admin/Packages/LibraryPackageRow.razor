@@ -10,7 +10,8 @@
             IconTitle="@(Entry.Bridge ? Loc["PkgKindBridgeOf", PackageKinds.Name(Primary, Loc)] : PackageKinds.Name(Primary, Loc))"
             Name="@PackageLibraryGroups.Name(Entry)"
             Id="@(Entry.Title is null ? null : Entry.PackageId)"
-            Description="@(Entry.Description ?? Loc["PkgNoDescription"])">
+            Description="@(Entry.Description ?? Loc["PkgNoDescription"])"
+            Credits="@Entry.Credits">
     <Status>
         @if (Installed is not null)
         {

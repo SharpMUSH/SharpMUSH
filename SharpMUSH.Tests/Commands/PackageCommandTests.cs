@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SharpMUSH.Library;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
+using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services.Interfaces;
 
@@ -167,5 +168,59 @@ public class PackageCommandTests
 			.DoesNotContain(message => message.StartsWith("#-1 EXCEPTION: ", StringComparison.Ordinal));
 		await ExpectNotify(message =>
 			message == "@package: too few arguments (needs 1, got 0). Type: help @package");
+	}
+
+	/// <summary>Records an installed package with credits, under an id no other test uses.</summary>
+	private async Task<string> InstallCreditedAsync(PackageCredits? credits)
+	{
+		var id = $"credits-{Guid.NewGuid():N}"[..20];
+		await WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>().UpsertInstalledPackageAsync(
+			new InstalledPackageRecord(id, "1.2.3", "https://example.com/packages.git", "themes/" + id, "abc123", null,
+				new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero), 1)
+			{ Credits = credits });
+		return id;
+	}
+
+	[Test]
+	public async ValueTask PackageList_ShowsEachPackagesAuthorsAndLicense()
+	{
+		var id = await InstallCreditedAsync(new PackageCredits(["Balerion300"], "LicenseRef-ORC", null));
+
+		await AsWizard("@package/list");
+
+		await ExpectNotify(message => message.Contains("Installed packages", StringComparison.Ordinal)
+			&& message.Split('\n').Any(line => line.Contains(id, StringComparison.Ordinal)
+				&& line.Contains("1.2.3", StringComparison.Ordinal)
+				&& line.Contains("Balerion300", StringComparison.Ordinal)
+				&& line.Contains("ORC", StringComparison.Ordinal)
+				&& !line.Contains("LicenseRef", StringComparison.Ordinal)));
+	}
+
+	[Test]
+	public async ValueTask PackageInfo_ShowsAuthorsLicenseHomepageAndSource()
+	{
+		var id = await InstallCreditedAsync(new PackageCredits(["Ada", "Grace"], "MIT", "https://example.com/home"));
+
+		await AsWizard($"@package/info {id}");
+
+		await ExpectNotifyAll(id, "Ada, Grace", "MIT", "https://example.com/home", "https://example.com/packages.git (themes/" + id + ")", "2026-12-01");
+	}
+
+	[Test]
+	public async ValueTask PackageInfo_SaysSoWhenThePackageNamesNoAuthor()
+	{
+		var id = await InstallCreditedAsync(null);
+
+		await AsWizard($"@package/info {id}");
+
+		await ExpectNotifyAll(id, "not named");
+	}
+
+	[Test]
+	public async ValueTask PackageInfo_UnknownPackage_PointsAtTheList()
+	{
+		await AsWizard("@package/info no-such-package-here");
+
+		await ExpectNotifyAll("No installed package named 'no-such-package-here'", "@package/list");
 	}
 }
