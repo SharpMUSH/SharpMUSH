@@ -90,4 +90,7 @@ These are all your OWN settings on a channel. There is no command for muting or 
 - [cflags()]
 - [channels()]
 - [@CHANNEL ADMIN]
+- [@channel list]
+- [@CHANNEL PRIVS]
+- [@channel/buffer]
 :::

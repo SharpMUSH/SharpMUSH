@@ -61,4 +61,6 @@ min and max leave out explosions and rerolls, so `2d6x` reaches at most 12. A fo
 - [roll()]
 - [ROLL MODIFIERS]
 - [json()]
+- [ROLL POOLS]
+- [ROLL RECORDS]
 :::

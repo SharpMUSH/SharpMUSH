@@ -78,4 +78,7 @@ Listen patterns are checked after the object's normal `@listen` attribute.
 - `[LISTEN_PARENT]`
 - [$-commands]
 - [interiors]
+- [@aahear]
+- [@filter]
+- [@infilter]
 :::

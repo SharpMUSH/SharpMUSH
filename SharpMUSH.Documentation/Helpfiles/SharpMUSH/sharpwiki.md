@@ -63,6 +63,7 @@ help
 - [WIKI()]
 - [WIKILIST()]
 - [wiki]
+- [wiki categories]
 :::
 
 # wikilist()
@@ -88,6 +89,9 @@ help:markdown_guide
 ::: seealso
 - [WIKI()]
 - [WIKISEARCH()]
+- [wiki]
+- [WIKICATEGORY()]
+- [WIKIRECENT()]
 :::
 
 # wikisearch()
@@ -111,6 +115,7 @@ combat_primer house_rules
 ::: seealso
 - [WIKI()]
 - [WIKILIST()]
+- [wiki]
 :::
 
 # wikirecent()
@@ -125,6 +130,7 @@ an error.
 ::: seealso
 - [WIKI()]
 - [WIKILIST()]
+- [wiki]
 :::
 
 # wikifact()
@@ -152,6 +158,7 @@ arcane|primal
 ::: seealso
 - [WIKI()]
 - [wiki facts]
+- [WIKIQUERY()]
 :::
 
 # wikiquery()
@@ -186,6 +193,7 @@ main:fireball main:magic_missile main:shield
 ::: seealso
 - [WIKIFACT()]
 - [wiki fact queries]
+- [wiki facts]
 :::
 
 # wikiaccess()

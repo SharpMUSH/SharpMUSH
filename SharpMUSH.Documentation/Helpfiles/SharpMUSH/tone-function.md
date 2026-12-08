@@ -37,6 +37,7 @@
 - [LAYOUT THEMES]
 - [BADGE()]
 - [ANSI()]
+- [GRADIENT()]
 :::
 
 ## Who sees what

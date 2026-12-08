@@ -131,4 +131,5 @@ Snapshots do not replace [@backup] for the whole world, or package rollback for 
 ::: seealso
 - [administrative capabilities]
 - [@backup]
+- [@recover]
 :::

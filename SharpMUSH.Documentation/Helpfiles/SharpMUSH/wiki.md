@@ -42,6 +42,9 @@ Page content is Markdown; see [rendermarkdown supported markdown features], or t
 
 ::: seealso
 - [WIKI()]
+- [wiki administration]
+- [wiki categories]
+- [wiki editing]
 :::
 
 ## Viewing and discovery

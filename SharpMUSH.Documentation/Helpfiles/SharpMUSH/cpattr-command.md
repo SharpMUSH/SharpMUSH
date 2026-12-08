@@ -49,4 +49,5 @@ Output: one "Attribute <name> copied to 1 destination." line for each attribute 
 - [attributes]
 - [NON-STANDARD ATTRIBUTES]
 - [@set]
+- [@clone]
 :::

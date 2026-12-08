@@ -68,4 +68,5 @@ WIKI: Pinned to the wiki home: Character, Help, Rules.
 - [wiki]
 - [wiki editing]
 - [WIKICATEGORY()]
+- [wiki facts]
 :::

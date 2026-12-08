@@ -25,6 +25,7 @@ SharpMUSH will automatically detect a Pueblo client (rather, the client will ann
 
 ::: seealso
 - [pueblo client enhancements]
+- [PUEBLOCLIENT]
 :::
 
 ## Client enhancements

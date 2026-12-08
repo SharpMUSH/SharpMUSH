@@ -50,4 +50,5 @@ Words may be shortened, and !<word> removes one. The default is "alltypes say"; 
 - [@moniker]
 - [MONIKER()]
 - [MONIKER]
+- [CNAME()]
 :::

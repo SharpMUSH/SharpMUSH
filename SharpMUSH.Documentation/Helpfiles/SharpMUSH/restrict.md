@@ -162,4 +162,6 @@ Examples:
 - [@attribute]
 - [roles]
 - [LOCKING]
+- [fn()]
+- [security]
 :::

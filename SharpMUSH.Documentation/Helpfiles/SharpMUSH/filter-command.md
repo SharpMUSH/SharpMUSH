@@ -39,6 +39,9 @@ Sounds are only forwarded if the speaker also passes `<object>`'s @lock/filter, 
 - [@forwardlist]
 - [@prefix]
 - [WILDCARDS]
+- [@lock/infilter]
+- [FORWARDLIST]
+- [interiors]
 :::
 
 ## Audible exit example

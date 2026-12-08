@@ -40,6 +40,9 @@ parse() is an alias for iter().
 - [IBREAK()]
 - [MAP()]
 - [@dolist]
+- [citer()]
+- [JITER()]
+- [nsiter()]
 :::
 
 ## Nesting and where ## counts

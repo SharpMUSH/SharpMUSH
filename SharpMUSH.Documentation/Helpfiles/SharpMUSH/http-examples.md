@@ -28,6 +28,7 @@ Every example uses this handler:
 - [http simple]
 - [http get]
 - [http post]
+- [http]
 :::
 
 ## Simple handlers

@@ -50,4 +50,6 @@ Note: The WHO command available at the login screen is totally separate from the
 - [@doing]
 - [@poll]
 - [SESSION]
+- [@hide]
+- [connect]
 :::

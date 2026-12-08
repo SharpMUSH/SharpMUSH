@@ -46,6 +46,7 @@ Broadcast: [Event Handler]: On descriptor 3, from IP '127.0.0.1', a failed conne
 ::: seealso
 - [event examples player creation example]
 - [event examples discord presence example]
+- [EVENTS]
 :::
 
 ## Player creation example

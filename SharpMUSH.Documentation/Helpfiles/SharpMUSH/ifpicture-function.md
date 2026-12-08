@@ -35,8 +35,11 @@ Shows *<content>* only to a reader whose client can draw its pictures where they
 
 ::: seealso
 - [FIGURE()]
+- [IMAGE()]
 - [BOX()]
 - [LAYOUT FUNCTIONS]
+- [DETAILS()]
+- [GRAPHICS]
 :::
 
 ## Who sees it

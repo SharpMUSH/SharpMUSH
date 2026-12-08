@@ -43,6 +43,8 @@ To destroy objects set SAFE, you must use `@destroy/override` or @nuke. If the r
 - [@open]
 - [DESTROY_OK]
 - [SAFE]
+- [@adestroy]
+- [DESTROY()]
 :::
 
 ## Destruction lifecycle

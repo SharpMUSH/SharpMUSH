@@ -37,4 +37,5 @@ You say, "12345hello154321"
 - [align()]
 - [LJUST()]
 - [RJUST()]
+- [CPAD()]
 :::

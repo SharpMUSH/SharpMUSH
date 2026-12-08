@@ -45,4 +45,5 @@ Output: an object with one entry, the exit back to the room you came from, numbe
 - [lexits()]
 - [oob()]
 - [look]
+- [LROOMS()]
 :::

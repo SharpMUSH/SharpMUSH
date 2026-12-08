@@ -51,4 +51,5 @@ To send a package only to clients that asked for it, give oob() its fourth argum
 - [oob()]
 - [terminfo()]
 - [event socket]
+- [@oob]
 :::

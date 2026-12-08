@@ -38,6 +38,8 @@ A picture, the text art a terminal shows instead of it, and the text that goes b
 - [IFPICTURE()]
 - [MEDIA FUNCTIONS]
 - [LAYOUT FUNCTIONS]
+- [GRAPHICS]
+- [Screen Reader Support]
 :::
 
 ## Arguments

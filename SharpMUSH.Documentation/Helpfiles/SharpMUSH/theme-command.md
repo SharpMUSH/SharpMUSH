@@ -103,6 +103,7 @@ Sets the theme every layout is drawn in for a player: boxes, tables, gauges and 
 - [THEMES()]
 - [SWATCH()]
 - [ANCESTORS]
+- [TONE()]
 :::
 
 ## Light and dark
