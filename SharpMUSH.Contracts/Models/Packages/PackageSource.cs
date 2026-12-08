@@ -35,7 +35,11 @@ public sealed record PackageRepoEntry(
 	public static PackageRepoEntry From(string path, PackageManifest manifest, IReadOnlyList<PackageVersionTag> versions) =>
 		new(path, manifest.Name, manifest.Version.ToString(), manifest.Description, versions,
 			manifest.Title, manifest.Category, manifest.Subcategory, manifest.Contents, manifest.Bridge,
-			[.. manifest.Dependencies.Select(d => d.PackageId)]);
+			[.. manifest.Dependencies.Select(d => d.PackageId)])
+		{ Credits = PackageCredits.Of(manifest) };
+
+	/// <summary>Who made the package and on what terms, as its manifest says; null when it names none or did not parse.</summary>
+	public PackageCredits? Credits { get; init; }
 }
 
 /// <summary>The state of a remote repo after a refresh (clone or fetch).</summary>

@@ -1,0 +1,33 @@
+@using SharpMUSH.Library.Models.Packages
+@inject IStringLocalizer<SharedResource> Loc
+
+@* Who made a package and on what terms, as one quiet line: "By Ada, Grace · MIT · Homepage". The licence keeps its full
+   SPDX expression in its tooltip; the homepage opens in a new tab. Nothing is drawn when the package names none. *@
+@if (Credits is { } credits && (credits.Authors.Count > 0 || credits.LicenseName is not null || credits.Homepage is not null))
+{
+    <span class="pkg-credit @Class" data-credit="@credits.AuthorList">
+        @if (credits.Authors.Count > 0)
+        {
+            <span class="pkg-credit-by">@Loc["PkgCreditsBy", credits.AuthorList]</span>
+        }
+        @if (credits.LicenseName is { } license)
+        {
+            <span class="pkg-credit-license" title="@Loc["PkgCreditsLicenseTitle", credits.License ?? license]">@license</span>
+        }
+        @if (ShowHomepage && credits.Homepage is { } homepage && Uri.TryCreate(homepage, UriKind.Absolute, out var url)
+            && (url.Scheme == Uri.UriSchemeHttps || url.Scheme == Uri.UriSchemeHttp))
+        {
+            <a class="pkg-credit-home" href="@url.AbsoluteUri" target="_blank" rel="noopener noreferrer">@Loc["PkgCreditsHomepage"]</a>
+        }
+    </span>
+}
+
+@code {
+    /// <summary>The credits to show; nothing is drawn when null or empty.</summary>
+    [Parameter] public PackageCredits? Credits { get; set; }
+
+    /// <summary>Whether to link the package's homepage; off where the line is part of a button.</summary>
+    [Parameter] public bool ShowHomepage { get; set; } = true;
+
+    [Parameter] public string? Class { get; set; }
+}

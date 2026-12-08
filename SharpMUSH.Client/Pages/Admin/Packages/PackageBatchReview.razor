@@ -139,6 +139,8 @@
                             </div>
                             <div class="pkg-batch-meta">
                                 <span>@step.Reason</span>
+                                @if (step.Review?.Credits is { } stepCredits)
+                                { <PackageCreditLine Credits="@stepCredits" /> }
                                 @if (step.Intent.Source is { } source)
                                 { <span>@source.Remote · @source.Path · @(source.Version ?? Loc["PkgDevChannelOption", "tip"])</span> }
                                 @if (step.Review is { } counted)

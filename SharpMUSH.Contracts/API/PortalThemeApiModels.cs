@@ -32,6 +32,9 @@ public sealed record PortalTheme(
 
 	/// <summary>The version of <see cref="Package"/> that installed it, or null.</summary>
 	public string? PackageVersion { get; init; }
+
+	/// <summary>Who made <see cref="Package"/> and on what terms, as its manifest says; null when it names none, or for a theme no package installed.</summary>
+	public Models.Packages.PackageCredits? PackageCredits { get; init; }
 }
 
 /// <summary>

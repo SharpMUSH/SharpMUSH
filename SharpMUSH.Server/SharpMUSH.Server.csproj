@@ -634,6 +634,18 @@
       <Link>BundledPackages\casefiles-app.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.casefiles-app.package.yaml</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\lore\package.yaml">
+      <Link>BundledPackages\lore.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.lore.package.yaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\lore-help\package.yaml">
+      <Link>BundledPackages\lore-help.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.lore-help.package.yaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\lore-config\package.yaml">
+      <Link>BundledPackages\lore-config.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.lore-config.package.yaml</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="..\examples\packages\multidescer-config\package.yaml">
       <Link>BundledPackages\multidescer-config.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.multidescer-config.package.yaml</LogicalName>

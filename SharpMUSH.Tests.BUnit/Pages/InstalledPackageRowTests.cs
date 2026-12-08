@@ -55,4 +55,39 @@ public class InstalledPackageRowTests : BunitContext
 		await Assert.That(cut.FindAll(".kit-rowmenu-item").Select(i => i.TextContent.Trim()))
 			.IsEquivalentTo(["PkgShowReadme(Plus help)", "PkgRevisionHistory", "PkgDebugMenu", "PkgUninstall"]);
 	}
+
+	[Test]
+	public async Task WhoMadeItShowsUnderTheDescriptionWithItsLicenseAndHomepage()
+	{
+		var package = Package("+help topics for players.") is var dto
+			? dto with { Package = dto.Package with { Credits = new PackageCredits(["Ada", "Grace"], "LicenseRef-ORC", "https://example.com/help") } }
+			: null!;
+		var cut = Render<MudHarness>(p => p.AddChildContent<InstalledPackageRow>(r => r.Add(x => x.Package, package)));
+
+		await Assert.That(cut.Find(".pkg-row-main > .pkg-credit .pkg-credit-by").TextContent).IsEqualTo("PkgCreditsBy(Ada, Grace)");
+		await Assert.That(cut.Find(".pkg-credit-license").TextContent).IsEqualTo("ORC");
+		await Assert.That(cut.Find(".pkg-credit-license").GetAttribute("title")).IsEqualTo("PkgCreditsLicenseTitle(LicenseRef-ORC)");
+		await Assert.That(cut.Find("a.pkg-credit-home").GetAttribute("href")).IsEqualTo("https://example.com/help");
+		await Assert.That(cut.Find("a.pkg-credit-home").GetAttribute("rel")).IsEqualTo("noopener noreferrer");
+	}
+
+	[Test]
+	public async Task APackageThatNamesNoOneDrawsNoCreditLine()
+	{
+		var cut = Render<MudHarness>(p => p.AddChildContent<InstalledPackageRow>(r => r.Add(x => x.Package, Package(null))));
+
+		await Assert.That(cut.FindAll(".pkg-credit")).IsEmpty();
+	}
+
+	[Test]
+	public async Task AHomepageThatIsNotAWebAddressIsNotLinked()
+	{
+		var package = Package(null) is var dto
+			? dto with { Package = dto.Package with { Credits = new PackageCredits(["Ada"], null, "javascript:alert(1)") } }
+			: null!;
+		var cut = Render<MudHarness>(p => p.AddChildContent<InstalledPackageRow>(r => r.Add(x => x.Package, package)));
+
+		await Assert.That(cut.FindAll("a.pkg-credit-home")).IsEmpty();
+		await Assert.That(cut.Find(".pkg-credit-by").TextContent).IsEqualTo("PkgCreditsBy(Ada)");
+	}
 }

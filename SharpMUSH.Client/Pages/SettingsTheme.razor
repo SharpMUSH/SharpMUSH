@@ -278,6 +278,10 @@
                     disabled="@busy" @onclick="() => ChooseAsync(character, themeId)">
                 <ThemePreview Theme="theme" Still="true" />
                 <span class="settings-theme-choice-name">@label</span>
+                @if (themeId is not null && Published.FirstOrDefault(published => published.Id == themeId)?.PackageCredits is { } credits)
+                {
+                    <PackageCreditLine Credits="@credits" ShowHomepage="false" />
+                }
             </button>
             @if (!character.IsActing)
             {
