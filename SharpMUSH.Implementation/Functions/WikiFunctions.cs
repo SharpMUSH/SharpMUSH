@@ -35,6 +35,12 @@ public partial class Functions
 		// "page#heading" answers the page's fields with its body cut to that heading's section.
 		var (pageTarget, heading) = WikiHelpers.SplitHeading(target);
 		var (ns, slug) = WikiHelpers.ResolveTitle(pageTarget);
+		// A page whose own title holds a # is that page before it is a section of another.
+		if (heading is not null && WikiHelpers.ResolveTitle(target.Trim()) is var (wholeNs, wholeSlug)
+			&& await wikiService.GetBySlugAsync(wholeSlug, wholeNs) is WikiPage)
+		{
+			(ns, slug, heading) = (wholeNs, wholeSlug, null);
+		}
 		if (await wikiService.GetBySlugAsync(slug, ns) is not WikiPage page)
 		{
 			return new CallState(ErrorMessages.Returns.NoSuchWikiPage);

@@ -49,8 +49,9 @@ public static class WikiHelpers
 	{
 		var hash = target.IndexOf('#');
 		if (hash < 0) return (target.Trim(), null);
+		// A # with nothing after it names no heading: it is part of the page's title, as in "C#".
 		var heading = target[(hash + 1)..].Trim();
-		return (target[..hash].Trim(), heading.Length == 0 ? null : heading);
+		return heading.Length == 0 ? (hash == 0 ? string.Empty : target.Trim(), null) : (target[..hash].Trim(), heading);
 	}
 
 	/// <summary>The (namespace, slug) identity a typed title names; see <see cref="SplitTitle"/>.</summary>

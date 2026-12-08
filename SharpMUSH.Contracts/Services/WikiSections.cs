@@ -1,8 +1,9 @@
 using Markdig;
 using Markdig.Helpers;
-using Markdig.Renderers;
 using Markdig.Renderers.Html;
 using Markdig.Syntax;
+using Markdig.Syntax.Inlines;
+using System.Text;
 
 namespace SharpMUSH.Library.Services;
 
@@ -26,6 +27,15 @@ public static class WikiSections
 	/// </summary>
 	public static string AnchorId(string anchor) => LinkHelper.Urilize(anchor.Trim(), true);
 
+	/// <summary>
+	/// How a link names <paramref name="heading"/>: its id (<see cref="AnchorId"/>), or, for a heading whose text makes
+	/// no id (<c>## 2026</c>), the text itself, which <see cref="Find"/> still matches.
+	/// </summary>
+	public static string Anchor(string heading) => AnchorId(heading) is { Length: > 0 } id ? id : heading.Trim();
+
+	/// <summary><see cref="Anchor"/> as the fragment of an address, after its <c>#</c>.</summary>
+	public static string Fragment(string heading) => Uri.EscapeDataString(Anchor(heading));
+
 	/// <summary>The id <paramref name="heading"/> was given, from its text or its <c>{#id}</c>; empty when it has none.</summary>
 	public static string Id(HeadingBlock heading) => heading.GetAttributes().Id ?? string.Empty;
 
@@ -39,6 +49,10 @@ public static class WikiSections
 		var headings = document.OfType<HeadingBlock>().ToList();
 		var trimmed = anchor.Trim();
 		var id = AnchorId(trimmed);
+		// A name that makes no id (2026) is matched by the heading's text as written.
+		if (id.Length == 0)
+			return headings.FirstOrDefault(heading => heading.Inline is { } inline
+				&& string.Equals(Text(inline), trimmed, StringComparison.OrdinalIgnoreCase));
 		return headings.FirstOrDefault(heading => string.Equals(Id(heading), trimmed, StringComparison.Ordinal))
 			?? headings.FirstOrDefault(heading => string.Equals(AnchorId(Id(heading)), id, StringComparison.Ordinal))
 			?? headings.FirstOrDefault(heading => heading.Inline is { } inline && string.Equals(AnchorId(Text(inline)), id, StringComparison.Ordinal));
@@ -73,13 +87,37 @@ public static class WikiSections
 			(definitions.Count == 0 ? body : $"{body}\n\n{string.Join("\n", definitions)}") + "\n");
 	}
 
-	private static string Text(Markdig.Syntax.Inlines.ContainerInline inline)
+	// The heading's text as a reader sees it: a link gives its words, never its markup.
+	private static string Text(ContainerInline inline)
 	{
-		using var writer = new StringWriter();
-		var renderer = new HtmlRenderer(writer) { EnableHtmlForInline = false, EnableHtmlEscape = false };
-		Pipeline.Value.Setup(renderer);
-		renderer.WriteChildren(inline);
-		return writer.ToString().Trim();
+		var text = new StringBuilder();
+		Append(inline, text);
+		return text.ToString().Trim();
+	}
+
+	private static void Append(Inline inline, StringBuilder text)
+	{
+		switch (inline)
+		{
+			case WikiLinkInline link:
+				text.Append(link.DisplayText ?? link.Title);
+				break;
+			case LiteralInline literal:
+				text.Append(literal.Content.ToString());
+				break;
+			case CodeInline code:
+				text.Append(code.Content);
+				break;
+			case HtmlEntityInline entity:
+				text.Append(entity.Transcoded.ToString());
+				break;
+			case LineBreakInline:
+				text.Append(' ');
+				break;
+			case ContainerInline container:
+				foreach (var child in container) Append(child, text);
+				break;
+		}
 	}
 }
 

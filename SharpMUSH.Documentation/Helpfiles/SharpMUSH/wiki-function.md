@@ -17,7 +17,7 @@
 - `wiki(<page>, <field>)`
 - `wiki(<page>, <field>, <locale>)`
 
-Returns information about a wiki page. With one argument, returns the page's plain-text content. The page target accepts a namespace prefix (`wiki(help:markdown_guide)`), and a heading after a `#` (`wiki(dragons#habitat)`): then `text` and `markdown` answer that section alone, `section` answers its heading, as `@wiki <page>#<heading>` shows it (see [wiki viewing and discovery]), and every other field answers for the page.
+Returns information about a wiki page. With one argument, returns the page's plain-text content. The page target accepts a namespace prefix (`wiki(help:markdown_guide)`), and a heading after a `#` (`wiki(dragons#habitat)`): then `text` and `markdown` answer that section alone, `section` answers its heading, as `@wiki <page>#<heading>` shows it (see [wiki sections]), and every other field answers for the page.
 
 Unpublished pages and unpublished translations are never reachable from `wiki()`. Softcode has no reader to check drafts against, so a draft page answers exactly as a missing one does; there is no field, not even `title`, that reveals it. Read a draft with `@wiki/view/draft` instead.
 

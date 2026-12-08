@@ -127,7 +127,7 @@ internal sealed class WikiLinkParser : InlineParser
 
 		// "Page#heading" points at a heading of the page; "#heading" at one on this page.
 		var (page, heading) = WikiHelpers.SplitHeading(target);
-		var fragment = heading is null ? string.Empty : $"#{WikiSections.AnchorId(heading)}";
+		var fragment = heading is null ? string.Empty : $"#{WikiSections.Fragment(heading)}";
 		WikiLinkInline node;
 		if (page.Length == 0)
 		{

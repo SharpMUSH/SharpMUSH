@@ -244,7 +244,7 @@ objects:
       # percent-escaped, which is the only spelling that works.
       FUN`DISPLAY`ARTICLE:
         value: |-
-          box(rendermarkdowncustom(wiki(%0,markdown),%!,max(10,width(%#,78)))%r[u(%!/FUN`DISPLAY`CATEGORY`BAR,%0)][rule()]%rrev [wiki(%0,revision)]%b%[[wiki(%0,locale)]%]%b-%b[trim(timestring(sub(secs(),wiki(%0,updated))))] ago,wiki(%0,title)[if(strlen(setr(wiki_section,wiki(%0,section))),%b[standin(chr(8250),>)]%b%q<wiki_section>)]%b%([wiki(%0,namespace)]%),,u({{plus-help/librarian}}/FUN`GET`FRAME))
+          box(rendermarkdowncustom(wiki(%0,markdown),%!,max(10,width(%#,78)))%r[u(%!/FUN`DISPLAY`CATEGORY`BAR,%0)][rule()]%rrev [wiki(%0,revision)]%b%[[wiki(%0,locale)]%]%b-%b[trim(timestring(sub(secs(),wiki(%0,updated))))] ago,wiki(%0,title)[if(cand(strlen(setr(wiki_section,wiki(%0,section))),not(strmatch(%q<wiki_section>,#-1*))),%b[standin(chr(8250),>)]%b%q<wiki_section>)]%b%([wiki(%0,namespace)]%),,u({{plus-help/librarian}}/FUN`GET`FRAME))
         flags: [funsyntax]
       # %0 a page reference — its metadata as a field list
       FUN`DISPLAY`FIELDS:

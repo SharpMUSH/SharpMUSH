@@ -157,4 +157,30 @@ public class WikiSectionTests
 	[Test]
 	public async Task ASectionWithoutReferenceLinksIsCutAsWritten()
 		=> await Assert.That(WikiSections.Cut("## A\n\nOne.\n\n## B\n\nTwo.\n", "a")!.Markdown).IsEqualTo("## A\n\nOne.\n");
+	[Test]
+	public async Task AHeadingThatMakesNoIdIsNamedByItsText()
+	{
+		var section = WikiSections.Cut("## 2026\n\nThe year.\n\n## 2027\n\nThe next.\n", "2027");
+
+		await Assert.That(section!.Markdown).IsEqualTo("## 2027\n\nThe next.\n");
+		await Assert.That(WikiSections.Anchor("2027")).IsEqualTo("2027");
+		await Assert.That(WikiSections.Anchor("3 Lairs")).IsEqualTo("lairs");
+	}
+
+	[Test]
+	public async Task AHeadingWithALinkIsNamedByTheWordsAReaderSees()
+	{
+		var section = WikiSections.Cut("## See [[Help:Dragons]] {#related}\n\nMore.\n", "See Dragons");
+
+		await Assert.That(section!.Title).IsEqualTo("See Dragons");
+		await Assert.That(section.Id).IsEqualTo("related");
+	}
+
+	[Test]
+	[Arguments("C#", "C#", null)]
+	[Arguments("Dragons#Diet", "Dragons", "Diet")]
+	[Arguments("#Diet", "", "Diet")]
+	[Arguments("#", "", null)]
+	public async Task AHashWithNothingAfterItIsPartOfTheTitle(string target, string page, string? heading)
+		=> await Assert.That(WikiHelpers.SplitHeading(target)).IsEqualTo((page, heading));
 }

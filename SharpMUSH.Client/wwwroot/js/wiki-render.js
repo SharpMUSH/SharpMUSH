@@ -35,8 +35,14 @@
         const byId = Array.from(document.querySelectorAll(".WikiContent [id]")).find(el => el.id.toLowerCase() === lower);
         if (byId) return byId;
         // A heading pinned with {#id} is still named by its text: [[Dragons#Lairs]] finds "## Lairs {#hoards}".
-        const slug = text => text.trim().toLowerCase().replace(/[^\p{L}\p{N}_.]+/gu, "-").replace(/^-+|-+$/g, "");
-        return Array.from(document.querySelectorAll(".WikiContent :is(h1,h2,h3,h4,h5,h6)")).find(el => slug(el.textContent) === slug(id)) || null;
+        // The link wrote the id the server makes from that text (no leading digits: "3 Lairs" is "lairs"), or,
+        // for a heading whose text makes none ("2026"), the text itself.
+        const slug = text => text.trim().toLowerCase().replace(/[^\p{L}\p{N}_.]+/gu, "-").replace(/^[^\p{L}]+|-+$/gu, "");
+        const headings = Array.from(document.querySelectorAll(".WikiContent :is(h1,h2,h3,h4,h5,h6)"));
+        const wanted = slug(id);
+        return headings.find(el => wanted.length > 0 && slug(el.textContent) === wanted)
+            || headings.find(el => el.textContent.trim().toLowerCase() === id.trim().toLowerCase())
+            || null;
     }
 
     function scrollToHash() {

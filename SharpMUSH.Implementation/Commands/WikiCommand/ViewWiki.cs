@@ -96,6 +96,12 @@ public static class ViewWiki
 		// "page#heading" shows that heading's section of the page.
 		var (pageTarget, heading) = WikiHelpers.SplitHeading(target.ToPlainText());
 		var (ns, slug) = WikiHelpers.ResolveTitle(pageTarget);
+		// A page whose own title holds a # is that page before it is a section of another.
+		if (heading is not null && WikiHelpers.ResolveTitle(target.ToPlainText().Trim()) is var (wholeNs, wholeSlug)
+			&& await wikiService.GetBySlugAsync(wholeSlug, wholeNs) is WikiPage)
+		{
+			(ns, slug, heading) = (wholeNs, wholeSlug, null);
+		}
 
 		if (await wikiService.GetBySlugAsync(slug, ns) is not WikiPage page)
 		{
