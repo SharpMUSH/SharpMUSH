@@ -752,6 +752,9 @@ else
                 case WikiBodyDirective directive:
                     <WikiDirectiveBlock Directive="@directive.Directive" Arg="@directive.Arg" />
                     break;
+                case WikiBodyElement { Tag: "details" } element:
+                    <details @attributes="@element.Attributes">@RenderNodes(element.Children)</details>
+                    break;
                 case WikiBodyElement element:
                     <div @attributes="@element.Attributes">@RenderNodes(element.Children)</div>
                     break;

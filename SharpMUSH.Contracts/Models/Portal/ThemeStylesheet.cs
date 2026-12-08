@@ -93,6 +93,7 @@ public static partial class ThemeStylesheet
 			("success", "Allows and results."),
 			("info", "Notices."),
 			("special", "Roles, forms and other marked kinds."),
+			("secret", "Secret boxes on wiki pages."),
 		]),
 		("Syntax", [
 			("syntax-command", "Softcode: $-command patterns."),
