@@ -17,8 +17,9 @@ namespace SharpMUSH.Library.Services;
 /// <param name="Level">The level the section's top heading is moved to, deeper headings with it; null keeps them.</param>
 /// <param name="UntilAny">The section ends at the next heading of any level, not only of the same or a higher one.</param>
 /// <param name="Arguments">The values the embedded page's <c>{{name}}</c> marks are given, as plain text.</param>
+/// <param name="ShowSource">A line naming the page (and heading) it is from, linked to it, is shown above its text.</param>
 public sealed record WikiEmbedSpec(string Target, bool Quiet, bool ShowHeading, int? Level, bool UntilAny,
-	IReadOnlyDictionary<string, string> Arguments);
+	IReadOnlyDictionary<string, string> Arguments, bool ShowSource = false);
 
 /// <summary>What one embed shows a reader, set on its block before the page is rendered.</summary>
 public abstract record WikiEmbedAnswer
@@ -31,8 +32,10 @@ public abstract record WikiEmbedAnswer
 	/// The embedded text, already in the block. <paramref name="Page"/> names the page for <c>@wiki</c>
 	/// (<c>Lore:Dragons</c>), <paramref name="Title"/> is its title in the language shown, <paramref name="Section"/>
 	/// the heading's text and <paramref name="Href"/> the portal address of the page or heading.
+	/// <paramref name="ShowSource"/> draws the line naming them above the text (the embed's <c>source</c> option).
 	/// </summary>
-	public sealed record Shown(string Page, string Title, string? Section, string? SectionId, string Href) : WikiEmbedAnswer;
+	public sealed record Shown(string Page, string Title, string? Section, string? SectionId, string Href,
+		bool ShowSource = false) : WikiEmbedAnswer;
 
 	/// <summary>The reader may not see it: the block holds the notice, or the author's own text in its place.</summary>
 	public sealed record Hidden : WikiEmbedAnswer;
@@ -139,7 +142,7 @@ public static partial class WikiEmbeds
 		if (target.Count == 0 || string.Join(' ', target).Trim().Length == 0)
 			return new Error<string>("it names no page");
 
-		bool quiet = false, heading = false, untilAny = false;
+		bool quiet = false, heading = false, untilAny = false, source = false;
 		int? level = null;
 		var arguments = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 		for (; index < tokens.Count; index++)
@@ -153,6 +156,9 @@ public static partial class WikiEmbeds
 					break;
 				case "heading" when equals < 0:
 					heading = true;
+					break;
+				case "source" when equals < 0:
+					source = true;
 					break;
 				case "level" when equals > 0:
 					if (!int.TryParse(token.Text[(equals + 1)..], out var n) || n is < 1 or > 6)
@@ -178,12 +184,13 @@ public static partial class WikiEmbeds
 			}
 		}
 
-		return new WikiEmbedSpec(string.Join(' ', target).Trim(), quiet, heading, level, untilAny, arguments);
+		return new WikiEmbedSpec(string.Join(' ', target).Trim(), quiet, heading, level, untilAny, arguments, source);
 	}
 
 	private static bool IsOption(Token token)
 		=> !token.Quoted && (token.Text.Equals("quiet", StringComparison.OrdinalIgnoreCase)
 			|| token.Text.Equals("heading", StringComparison.OrdinalIgnoreCase)
+			|| token.Text.Equals("source", StringComparison.OrdinalIgnoreCase)
 			|| token.Text.IndexOf('=') > 0);
 
 	/// <summary>A word of the fence line; <see cref="Value"/> is a <c>name="value"</c>'s value without its quotes.</summary>

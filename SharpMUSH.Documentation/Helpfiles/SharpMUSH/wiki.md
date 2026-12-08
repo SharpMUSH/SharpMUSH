@@ -171,17 +171,19 @@ A section is a heading and everything under it, up to the next heading of the sa
 :::
 ```
 
-A page can show another page's body, or one section of it (see [wiki sections]), where the block stands. Each reader sees the embedded text only if they may open that page themselves; whoever wrote the embed makes no difference. Everyone else sees `Part of this page is hidden from you.`, or the text written inside the block in its place. A missing page, a missing heading and a page you may not read all look the same, so an embed never tells you a hidden page exists.
+A page can show another page's body, or one section of it (see [wiki sections]), where the block stands. Each reader sees the embedded text only if they may open that page themselves; whoever wrote the embed makes no difference. Everyone else sees `Part of this page is hidden from you.`, or the text written inside the block in its place, which may be any Markdown, a callout too. A missing page, a missing heading and a page you may not read all look the same, so an embed never tells you a hidden page exists.
 
-The embedded text is fetched each time the page is shown, so an edit to the embedded page shows at once. It is never part of the page's own text: searching, `@wiki/md`, the page's history and `wiki()` all see the `::: embed` line as written. `rendermarkdown()`, which `+wiki` uses, answers an embed for whoever runs it, as `wiki()` reads, and never shows a draft. In-game, a dimmed `From <page>` line above the text runs `@wiki` of that page.
+The embedded text is fetched each time the page is shown, so an edit to the embedded page shows at once. It is never part of the page's own text: searching, `@wiki/md`, the page's history and `wiki()` all see the `::: embed` line as written. `rendermarkdown()`, which `+wiki` uses, answers an embed for whoever runs it, as `wiki()` reads, and never shows a draft.
 
 Example:
 ```
 ::: embed dragons#habitat
+::: warning
 Ask a storyteller about dragons.
 :::
+:::
 ```
-Output: a dimmed `From Dragons > Habitat` line, then the Habitat section; for a reader who may not see it, `Ask a storyteller about dragons.`
+Output: the Habitat section; for a reader who may not see it, a warning box saying `Ask a storyteller about dragons.`
 
 ::: seealso
 - [wiki embed options]
@@ -194,6 +196,7 @@ Options follow the page on the fence line; a page title holding one of these wor
 
 - `quiet` - a reader who may not see it gets nothing at all, not the notice
 - `heading` - show the section's heading line too
+- `source` - show a dimmed `From <page> > <heading>` line above the text, linked to that page
 - `level=<n>` - move the section's headings so its top one is level 1 to 6
 - `until=any` - end the section at the next heading of any level
 - `<name>="<value>"` - put `<value>` where the page writes `{{<name>}}`

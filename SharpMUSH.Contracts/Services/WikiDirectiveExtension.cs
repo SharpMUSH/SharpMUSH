@@ -173,18 +173,22 @@ internal sealed class WikiDirectiveContainerRenderer : HtmlCustomContainerRender
 			case WikiEmbedAnswer.Shown shown:
 				renderer.Write("<section class=\"").Write(WikiEmbeds.BlockClass).Write("\">");
 				renderer.WriteLine();
-				renderer.Write("<p class=\"wiki-embed-source\"><a href=\"");
-				renderer.WriteEscapeUrl(shown.Href);
-				renderer.Write("\">From ");
-				renderer.WriteEscape(shown.Title);
-				if (shown.Section is { Length: > 0 } section)
+				if (shown.ShowSource)
 				{
-					renderer.Write(" \u203A ");
-					renderer.WriteEscape(section);
+					renderer.Write("<p class=\"wiki-embed-source\"><a href=\"");
+					renderer.WriteEscapeUrl(shown.Href);
+					renderer.Write("\">From ");
+					renderer.WriteEscape(shown.Title);
+					if (shown.Section is { Length: > 0 } section)
+					{
+						renderer.Write(" \u203A ");
+						renderer.WriteEscape(section);
+					}
+
+					renderer.Write("</a></p>");
+					renderer.WriteLine();
 				}
 
-				renderer.Write("</a></p>");
-				renderer.WriteLine();
 				renderer.WriteChildren(container);
 				renderer.EnsureLine();
 				renderer.Write("</section>");

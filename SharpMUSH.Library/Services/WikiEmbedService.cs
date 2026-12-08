@@ -135,7 +135,8 @@ public sealed class WikiEmbedService(IWikiService wiki, IWikiLocalizationService
 			title,
 			section?.Title,
 			sectionId,
-			address.Href + (sectionId is null ? string.Empty : $"#{Uri.EscapeDataString(sectionId)}")));
+			address.Href + (sectionId is null ? string.Empty : $"#{Uri.EscapeDataString(sectionId)}"),
+			spec.ShowSource));
 	}
 
 	/// <summary>The page <paramref name="target"/> names and the heading after its <c>#</c>; a page whose own title holds the <c>#</c> wins.</summary>

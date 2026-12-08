@@ -309,8 +309,8 @@ public partial class RecursiveMarkdownRenderer
 	}
 
 	/// <summary>
-	/// An embed as its answer says: the embedded text under a dimmed line naming the page it is from
-	/// (<see cref="EmbedSource"/>), the notice or the author's own text, or nothing. An embed answered for no one (a help
+	/// An embed as its answer says: the embedded text (under a dimmed line naming the page it is from,
+	/// <see cref="EmbedSource"/>, when the embed asks for it), the notice or the author's own text, or nothing. An embed answered for no one (a help
 	/// file, or text rendered without a reader) is the notice.
 	/// </summary>
 	protected virtual MString RenderEmbed(CustomContainer container, WikiEmbedAnswer? answer)
@@ -324,7 +324,7 @@ public partial class RecursiveMarkdownRenderer
 		}
 
 		var content = RenderSpaced(container);
-		return answer is WikiEmbedAnswer.Shown shown
+		return answer is WikiEmbedAnswer.Shown { ShowSource: true } shown
 			? MarkupText.Join(MarkupText.Plain("\n"), [EmbedSource(shown), content])
 			: content;
 	}

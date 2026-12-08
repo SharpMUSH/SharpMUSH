@@ -153,7 +153,7 @@ public class WikiSectionCommandTests
 		await WikiService.SetRequirementsAsync(WikiRuleTarget.ForPage(secret.Id),
 			new Dictionary<WikiAction, IReadOnlyList<string>> { [WikiAction.Read] = [PortalPermission.WikiAdmin] }, "#1");
 		var host = (await WikiService.CreateAsync(TestIsolationHelpers.GenerateUniqueName("EmbedHost"),
-			$"Mine.\n\n::: embed {lore.Namespace}:{lore.Slug}#diet\n:::\n\n::: embed {secret.Namespace}:{secret.Slug}#habitat\n:::\n", "#1")).Expect<WikiPage>();
+			$"Mine.\n\n::: embed {lore.Namespace}:{lore.Slug}#diet source\n:::\n\n::: embed {secret.Namespace}:{secret.Slug}#habitat\n:::\n", "#1")).Expect<WikiPage>();
 		host = (await WikiService.SetMetadataAsync(host.Id, [], true)).Expect<WikiPage>();
 
 		var reply = await RunAsync(player, host, $"@wiki {host.Namespace}:{host.Slug}");

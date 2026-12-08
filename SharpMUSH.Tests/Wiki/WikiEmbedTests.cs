@@ -62,6 +62,17 @@ public class WikiEmbedTests
 		await Assert.That(html).DoesNotContain("Old and proud.");
 		await Assert.That(html).DoesNotContain(">Habitat</h2>");
 		await Assert.That(html).Contains("<section class=\"wiki-embed\">");
+		await Assert.That(html).DoesNotContain("From Lore");
+	}
+
+	[Test]
+	public async Task SourceNamesThePageItIsFrom_LinkedToIt()
+	{
+		var world = Make();
+		await PageAsync(world, "Lore", Lore);
+
+		var html = await ShowAsync(world, "::: embed Lore#habitat source\n:::\n", Player);
+
 		await Assert.That(html).Contains("From Lore › Habitat");
 		await Assert.That(html).Contains("href=\"/wiki/main/lore#habitat\"");
 	}
@@ -72,7 +83,7 @@ public class WikiEmbedTests
 		var world = Make();
 		await PageAsync(world, "Lore", Lore);
 
-		var html = await ShowAsync(world, "::: embed Lore\n:::\n", Player);
+		var html = await ShowAsync(world, "::: embed Lore source\n:::\n", Player);
 
 		await Assert.That(html).Contains("Old and proud.");
 		await Assert.That(html).Contains("Sheep, mostly.");
@@ -158,6 +169,35 @@ public class WikiEmbedTests
 		var own = await ShowAsync(world, "::: embed Nowhere\nAsk a storyteller.\n:::\n", Player);
 		await Assert.That(own).Contains("Ask a storyteller.");
 		await Assert.That(own).DoesNotContain(WikiEmbeds.Notice);
+	}
+
+	[Test]
+	public async Task ACalloutNestsInAnEmbedWithoutExtraColons()
+	{
+		var world = Make();
+
+		var html = await ShowAsync(world, "::: embed Nowhere\n::: warning\nYou have no access to this.\n:::\n:::\n\nAfter.", Player);
+
+		await Assert.That(html).Contains("wiki-callout wiki-callout-warning");
+		await Assert.That(html).Contains("You have no access to this.");
+		await Assert.That(html).Contains("<p>After.</p>");
+		await Assert.That(html).DoesNotContain(":::");
+	}
+
+	[Test]
+	public async Task TheAuthorsTextCanBeACallout()
+	{
+		var world = Make();
+		await PageAsync(world, "Lore", Lore);
+		const string page = "::::: embed Nowhere\n::: warning\nYou have no access to this.\n:::\n:::::\n\n"
+			+ "::::: embed Lore#diet\n::: warning\nYou have no access to this.\n:::\n:::::\n";
+
+		var html = await ShowAsync(world, page, Player);
+
+		await Assert.That(html).Contains("wiki-callout wiki-callout-warning");
+		await Assert.That(html).Contains("You have no access to this.");
+		await Assert.That(html).Contains("Sheep, mostly.");
+		await Assert.That(html.Split("You have no access").Length).IsEqualTo(2);
 	}
 
 	[Test]
@@ -257,12 +297,13 @@ public class WikiEmbedTests
 
 	[Test]
 	[Arguments("Lore", "Lore", false, false, null, false)]
-	[Arguments("Lore:Red Dragons#habitat quiet heading", "Lore:Red Dragons#habitat", true, true, null, false)]
+	[Arguments("Lore:Red Dragons#habitat quiet heading source", "Lore:Red Dragons#habitat", true, true, null, false)]
 	[Arguments("\"Quiet Things\" level=3 until=any", "Quiet Things", false, false, 3, true)]
 	public async Task TheFenceLineIsRead(string line, string target, bool quiet, bool heading, int? level, bool untilAny)
 	{
 		var spec = WikiEmbeds.Read(line).Expect<WikiEmbedSpec>();
 
+		await Assert.That(spec.ShowSource).IsEqualTo(line.EndsWith("source"));
 		await Assert.That(spec.Target).IsEqualTo(target);
 		await Assert.That(spec.Quiet).IsEqualTo(quiet);
 		await Assert.That(spec.ShowHeading).IsEqualTo(heading);
