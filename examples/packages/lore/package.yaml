@@ -285,6 +285,12 @@ objects:
         value: |-
           get({{lore_store}}/CIRCLE`%0)
         flags: [funsyntax]
+      # %0 a picture's address: 1 when it is https:// or a path on this site (/..., but not //host). Nothing else is
+      # stored or drawn.
+      FUN`PICTURE`SAFE:
+        value: |-
+          cor(strmatch(%0,https://?*),cand(strmatch(%0,/?*),not(strmatch(%0,//*))))
+        flags: [funsyntax]
       # %0 a circle and %1 a field: the field.
       FUN`FIELD:
         value: |-
@@ -550,7 +556,7 @@ objects:
       # pages open with, for a client that draws pictures; empty for none).
       INC`SET:
         value: |-
-          @include %!/INC`NEED`ADMIN; @assert cand(%q<cmd_has_equals>,strlen(setr(se_key,u(%!/FUN`CIRCLE`FIND,before(%q<cmd_left_side>,/)))),member(share-by shareable whole oath picture,setr(se_f,lcstr(trim(after(%q<cmd_left_side>,/))))))=@pemit %#=notice(LORE,+lore/set <circle>/<share-by|shareable|whole|oath|picture>=<value>.,warn); think setq(se_v,switch(%q<se_f>,share-by,if(member(staff holders nobody,lcstr(%q<cmd_right_side>)),lcstr(%q<cmd_right_side>),if(strlen(%q<cmd_right_side>),!)),oath,%q<cmd_right_side>,picture,if(cor(not(strlen(%q<cmd_right_side>)),strmatch(%q<cmd_right_side>,http://?*),strmatch(%q<cmd_right_side>,https://?*),strmatch(%q<cmd_right_side>,/?*)),%q<cmd_right_side>,!),if(member(yes no,lcstr(%q<cmd_right_side>)),t(match(yes,%q<cmd_right_side>)),!))); @assert not(strmatch(%q<se_v>,!))=@pemit %#=notice(LORE,switch(%q<se_f>,share-by,share-by is staff%, holders or nobody. Empty uses the game's.,picture,A picture is an address that starts with https://%, http:// or /. Empty for none.,%q<se_f> is yes or no.),warn); &CIRCLE`%q<se_key>`[ucstr(%q<se_f>)] {{lore_store}}=%q<se_v>; @include/args %!/INC`DO`LEDGER=action,SET,subject,%q<se_key>,recipient,,authority,admin,detail,%q<se_f>=[switch(%q<se_f>,shareable,if(%q<se_v>,yes,no),whole,if(%q<se_v>,yes,no),%q<se_v>)]; @pemit %#=notice(LORE,[u(%!/FUN`NAME,%q<se_key>)]: [switch(%q<se_f>,oath,if(strlen(%q<se_v>),whoever learns it swears an oath,no oath),share-by,shared by [firstof(%q<se_v>,the game's setting)],picture,if(strlen(%q<se_v>),its picture is %q<se_v>,no picture),%q<se_f> [if(%q<se_v>,yes,no)])].,ok)
+          @include %!/INC`NEED`ADMIN; @assert cand(%q<cmd_has_equals>,strlen(setr(se_key,u(%!/FUN`CIRCLE`FIND,before(%q<cmd_left_side>,/)))),member(share-by shareable whole oath picture,setr(se_f,lcstr(trim(after(%q<cmd_left_side>,/))))))=@pemit %#=notice(LORE,+lore/set <circle>/<share-by|shareable|whole|oath|picture>=<value>.,warn); think setq(se_v,switch(%q<se_f>,share-by,if(member(staff holders nobody,lcstr(%q<cmd_right_side>)),lcstr(%q<cmd_right_side>),if(strlen(%q<cmd_right_side>),!)),oath,%q<cmd_right_side>,picture,if(cor(not(strlen(%q<cmd_right_side>)),u(%!/FUN`PICTURE`SAFE,%q<cmd_right_side>)),%q<cmd_right_side>,!),if(member(yes no,lcstr(%q<cmd_right_side>)),t(match(yes,%q<cmd_right_side>)),!))); @assert not(strmatch(%q<se_v>,!))=@pemit %#=notice(LORE,switch(%q<se_f>,share-by,share-by is staff%, holders or nobody. Empty uses the game's.,picture,A picture is an https:// address or a path on this site that starts with /. Empty for none.,%q<se_f> is yes or no.),warn); &CIRCLE`%q<se_key>`[ucstr(%q<se_f>)] {{lore_store}}=%q<se_v>; @include/args %!/INC`DO`LEDGER=action,SET,subject,%q<se_key>,recipient,,authority,admin,detail,%q<se_f>=[switch(%q<se_f>,shareable,if(%q<se_v>,yes,no),whole,if(%q<se_v>,yes,no),%q<se_v>)]; @pemit %#=notice(LORE,[u(%!/FUN`NAME,%q<se_key>)]: [switch(%q<se_f>,oath,if(strlen(%q<se_v>),whoever learns it swears an oath,no oath),share-by,shared by [firstof(%q<se_v>,the game's setting)],picture,if(strlen(%q<se_v>),its picture is %q<se_v>,no picture),%q<se_f> [if(%q<se_v>,yes,no)])].,ok)
         flags: [cmdsyntax]
       # +lore/who <page>: who may read a page, as its members, and how it spread from one character to the next.
       INC`WHO:
@@ -655,6 +661,7 @@ objects:
           setqm(page_circle,u(%!/FUN`CIRCLE`OF,%0),
           page_title,wiki(%0,title),
           page_picture,if(strlen(%q<page_circle>),u(%!/FUN`FIELD,%q<page_circle>,PICTURE)),
+          page_picture,if(u(%!/FUN`PICTURE`SAFE,%q<page_picture>),%q<page_picture>),
           page_spoilers,not(strmatch(u(%!/FUN`PAGE`RENDER,%0,78,1),#-*)))[lcrumbs(Lore%*<|>[firstof(u(%!/FUN`NAME,%q<page_circle>),Public lore)]%*<|>%q<page_title>[if(strlen(%2),%*<|>Spoiler %2)],%*<|>)]%r[card([if(strlen(%q<page_picture>),ifpicture(figure(%q<page_picture>,u(%!/FUN`NAME,%q<page_circle>)))%r)][u(%!/FUN`PAGE`RENDER,%0,max(20,sub(width(%1),4)),%2)],%q<page_title>,u(%!/FUN`DISPLAY`PAGEFOOTER,%0,%1,%q<page_circle>))][if(cand(%q<page_spoilers>,not(strlen(%2))),%r[tone(muted,+lore %q<page_title>=<number> opens a spoiler.)])]
         flags: [funsyntax]
       # %0 a page, %1 the reader, %2 its circle: badges for its circle, whether it is public and whether the reader swore an
@@ -841,7 +848,7 @@ objects:
         Staff with `softcode.lore.admin` run the circles. +help lore admins covers who holds it. Every change is in the ledger.
 
         - `+lore/circle <key>=<name>%[/<who knows it>%]` defines a circle, or renames one. Its role is `lore-<key>`, made in the Lore role category, and its pages go in the wiki category named like the circle.
-        - `+lore/set <circle>/<setting>=<value>`: `share-by` (staff, holders or nobody; empty for the game's), `shareable` (no: only staff share it), `whole` (yes: holders may give the whole circle), `oath` (its text; empty for none) and `picture` (an address, `https://...` or `/...`, that its pages open with in a client that draws pictures; empty for none).
+        - `+lore/set <circle>/<setting>=<value>`: `share-by` (staff, holders or nobody; empty for the game's), `shareable` (no: only staff share it), `whole` (yes: holders may give the whole circle), `oath` (its text; empty for none) and `picture` (an `https://` address, or a path on this site that starts with `/`, that its pages open with in a client that draws pictures; empty for none).
         - `+lore/seal %[<circle>%]` makes the circle's pages, or every circle's, private to its role. Run it after filing new pages; a page filed since the last seal is public until then.
         - `+lore/grant <name>=<circle>` and `+lore/revoke <name>=<circle>` give or take a circle; a grant waits on the circle's oath. `+lore/share` and `+lore/unshare` work for single pages.
         - `+lore/publish <page or circle>` makes it public knowledge; `+lore/unpublish` makes it a secret again.
