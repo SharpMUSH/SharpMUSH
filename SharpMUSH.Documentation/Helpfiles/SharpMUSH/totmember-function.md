@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "totmember-function",
   "lookup": "totmember()",
+  "since": "0.9.0",
   "aliases": [
     "totmember"
   ],

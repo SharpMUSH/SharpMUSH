@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "pueblo",
   "lookup": "pueblo",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

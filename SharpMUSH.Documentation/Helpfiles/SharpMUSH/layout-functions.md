@@ -1,4 +1,5 @@
 # themes()
+<!-- since: 0.9.0 -->
 
 `themes()`
 
@@ -21,6 +22,7 @@ sharpmush
 :::
 
 # theme()
+<!-- since: 0.9.0 -->
 
 `theme(<theme>)`
 
@@ -48,6 +50,7 @@ The result is read back as it is, so it can be edited and passed on.
 :::
 
 # lflex()
+<!-- since: 0.9.0 -->
 
 `lflex(<options>, <items>[, <delimiter>])`
 
@@ -68,6 +71,7 @@ Strength   | Agility    | Wits
 :::
 
 # item()
+<!-- since: 0.9.0 -->
 
 `item(<content>[, <width>[, <min>[, <grow>]]])`
 
@@ -88,6 +92,7 @@ Used on its own, item() draws its content as a single column.
 :::
 
 # lfields()
+<!-- since: 0.9.0 -->
 
 `lfields(<options>, <labels>, <values>[, <delimiter>])`
 
@@ -117,6 +122,7 @@ Origin:  Super Robot Wars AG
 :::
 
 # ltree()
+<!-- since: 0.9.0 -->
 
 `ltree(<options>, <items>[, <delimiter>])`
 
@@ -141,6 +147,7 @@ Staff
 :::
 
 # node()
+<!-- since: 0.9.0 -->
 
 `node(<content>[, <child1>[, ... , <childN>]])`
 
@@ -161,6 +168,7 @@ Mail
 :::
 
 # lnode()
+<!-- since: 0.9.0 -->
 
 `lnode(<content>, <children>[, <delimiter>])`
 
@@ -183,6 +191,7 @@ Mail
 :::
 
 # grid()
+<!-- since: 0.9.0 -->
 
 `grid(<list>[, <delimiter>[, <options>]])`
 
@@ -214,6 +223,7 @@ Bram
 :::
 
 # ldatatable()
+<!-- since: 0.9.0 -->
 
 `ldatatable(<options>, <headings>, <rows>[, <delimiter>])`
 
@@ -250,6 +260,7 @@ Raya    Writing a scene
 :::
 
 # badge()
+<!-- since: 0.9.0 -->
 
 `badge(<text>[, <kind>])`
 
@@ -269,6 +280,7 @@ Mannaz [Online] Raya [Away]
 :::
 
 # ltimeline()
+<!-- since: 1.1.6 -->
 
 `ltimeline(<options>, <list>[, <delimiter>])`
 
@@ -291,6 +303,7 @@ Dec 12 o The duel
 :::
 
 # lcrumbs()
+<!-- since: 1.1.6 -->
 
 `lcrumbs(<list>[, <delimiter>])`
 
@@ -310,6 +323,7 @@ Wiki > Rules > Combat
 :::
 
 # ltabs()
+<!-- since: 1.1.6 -->
 
 `ltabs(<options>, <labels>, <contents>[, <delimiter>[, <otherwise>]])`
 

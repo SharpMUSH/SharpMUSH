@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "valid-function",
   "lookup": "valid()",
+  "since": "0.9.0",
   "aliases": [
     "valid"
   ],

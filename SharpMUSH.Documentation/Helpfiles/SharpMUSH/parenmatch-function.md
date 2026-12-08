@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "parenmatch-function",
   "lookup": "parenmatch()",
+  "since": "1.0.0",
   "aliases": [
     "parenmatch"
   ],

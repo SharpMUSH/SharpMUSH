@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "translate-function",
   "lookup": "translate()",
+  "since": "0.9.0",
   "aliases": [
     "translate"
   ],

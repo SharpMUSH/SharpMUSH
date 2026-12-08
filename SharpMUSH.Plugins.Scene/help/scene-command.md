@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "scene-command",
   "lookup": "@scene",
+  "since": "0.9.0",
   "aliases": ["@scene/noeval"],
   "listedIn": ["@-wizard"],
   "sections": [

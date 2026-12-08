@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "decompile-command",
   "lookup": "@decompile",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

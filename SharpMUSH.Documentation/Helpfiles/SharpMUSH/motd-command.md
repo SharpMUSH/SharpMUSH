@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "motd-command",
   "lookup": "@motd",
+  "since": "0.9.0",
   "aliases": ["@listmotd", "@wizmotd", "@rejectmotd"],
   "sections": [
     {"id": "types", "heading": "Types of MotD", "lookup": "@motd types", "aliases": ["@motd/list"]}

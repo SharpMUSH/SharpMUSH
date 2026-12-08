@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "input-command",
   "lookup": "@input",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {"id": "start", "heading": "Starting a session", "lookup": "@input start", "aliases": ["@input/start"]},

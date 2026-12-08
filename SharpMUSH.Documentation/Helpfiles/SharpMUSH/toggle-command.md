@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "toggle-command",
   "lookup": "@toggle",
+  "since": "1.0.0",
   "aliases": [],
   "sections": []
 }

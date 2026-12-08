@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "andchr-function",
   "lookup": "andchr()",
+  "since": "0.9.0",
   "aliases": [
     "andchr",
     "orchr()",

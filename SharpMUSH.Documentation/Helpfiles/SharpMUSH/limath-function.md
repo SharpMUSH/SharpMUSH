@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "limath-function",
   "lookup": "limath()",
+  "since": "0.9.0",
   "aliases": [
     "limath"
   ],

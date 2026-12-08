@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "timefmt-function",
   "lookup": "timefmt()",
+  "since": "0.9.0",
   "aliases": [
     "timefmt"
   ],

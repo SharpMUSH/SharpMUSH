@@ -1,4 +1,5 @@
 # wikimembers()
+<!-- since: 1.1.0 -->
 
 - `wikimembers(<page>)`
 
@@ -16,6 +17,7 @@ Returns the members of a private page, leads first, each as `<member>/<level>`: 
 - [wiki private pages]
 
 # wikimember()
+<!-- since: 1.1.0 -->
 
 - `wikimember(<page>)`
 - `wikimember(<page>, <player>)`
@@ -37,6 +39,7 @@ reader
 - [wiki private pages]
 
 # wikicategory()
+<!-- since: 0.9.0 -->
 
 - `wikicategory(<category>)`
 
@@ -67,6 +70,7 @@ help
 :::
 
 # wikilist()
+<!-- since: 0.9.0 -->
 
 - `wikilist()`
 - `wikilist(<namespace>)`
@@ -95,6 +99,7 @@ help:markdown_guide
 :::
 
 # wikisearch()
+<!-- since: 0.9.0 -->
 
 - `wikisearch(<text>)`
 
@@ -119,6 +124,7 @@ combat_primer house_rules
 :::
 
 # wikirecent()
+<!-- since: 0.9.0 -->
 
 - `wikirecent()`
 - `wikirecent(<count>)`
@@ -134,6 +140,7 @@ an error.
 :::
 
 # wikifact()
+<!-- since: 0.9.0 -->
 
 - `wikifact(<page>)`
 - `wikifact(<page>, <property>[, <delimiter>])`
@@ -162,6 +169,7 @@ arcane|primal
 :::
 
 # wikiquery()
+<!-- since: 0.9.0 -->
 
 - `wikiquery(<condition>[, <condition>...])`
 
@@ -197,6 +205,7 @@ main:fireball main:magic_missile main:shield
 :::
 
 # wikiaccess()
+<!-- since: 0.9.0 -->
 
 - `wikiaccess(<page>, <action>)`
 - `wikiaccess(<page>, <action>, <player>)`

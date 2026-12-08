@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "wiki",
   "lookup": "wiki",
+  "since": "0.9.0",
   "aliases": ["@WIKI", "@WIKI/SOURCE", "@WIKI/DRAFT"],
   "sections": [
     {"id": "viewing-and-discovery", "heading": "Viewing and discovery", "lookup": "wiki viewing and discovery", "aliases": ["@WIKI/VIEW", "@WIKI/LIST", "@WIKI/RECENT"]},

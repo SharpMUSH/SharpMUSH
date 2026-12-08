@@ -1,7 +1,8 @@
 """Read-only release metadata check: release_preflight.py [intended-version].
 
 Without an argument, check the engine version in Directory.Build.props (normal PR CI).
-Before publishing, supply the intended tag's version without its leading v.
+Before publishing, supply the intended tag's version without its leading v; then every help topic
+must name the release it came in, so none may still say "since" unreleased.
 This checks the working tree only; it does not create a tag, release or image.
 """
 import re
@@ -12,6 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 NUMBER = r'(?:0|[1-9][0-9]*)'
 IDENTIFIER = rf'(?:{NUMBER}|[0-9]*[A-Za-z-][0-9A-Za-z-]*)'
+UNRELEASED = re.compile(r'"since"\s*:\s*"unreleased"|<!--\s*since:\s*unreleased\s*-->')
 VERSION = re.compile(rf'{NUMBER}\.{NUMBER}\.{NUMBER}(?:-{IDENTIFIER}(?:\.{IDENTIFIER})*)?')
 
 
@@ -21,6 +23,7 @@ def check(root, intended=None):
     if len(values) != 1 or not values[0].text:
         raise ValueError('Directory.Build.props must name exactly one SharpMUSHVersion.')
     version = values[0].text.strip()
+    explicit = intended is not None
     intended = version if intended is None else intended
     if not VERSION.fullmatch(intended):
         raise ValueError(f'{intended!r} is not a version like 1.2.3 or 1.2.3-rc.1 (without v).')
@@ -34,7 +37,20 @@ def check(root, intended=None):
     body = re.split(r'^## ', changelog[matches[0].end():], maxsplit=1, flags=re.MULTILINE)[0]
     if not any(line.strip() and not line.startswith(('#', '[')) for line in body.splitlines()):
         raise ValueError(f'CHANGELOG.md section [{intended}] has no release notes.')
+    if explicit:
+        unreleased = unreleased_help(root)
+        if unreleased:
+            raise ValueError(f'Help topics still say they are unreleased; set their "since" to {intended}: '
+                             + ', '.join(unreleased))
     return version
+
+
+def unreleased_help(root):
+    """The help files (the engine's and each plugin's) with a topic whose since is still unreleased."""
+    files = sorted([*(root / 'SharpMUSH.Documentation' / 'Helpfiles').rglob('*.md'),
+                    *root.glob('SharpMUSH.Plugins.*/help/*.md')])
+    return [path.relative_to(root).as_posix() for path in files
+            if UNRELEASED.search(path.read_text(encoding='utf-8'))]
 
 
 def main(argv):

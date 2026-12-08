@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "land-function",
   "lookup": "land()",
+  "since": "0.9.0",
   "aliases": [
     "LOR()",
     "LXOR()",

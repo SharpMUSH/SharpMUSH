@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "subeval-function",
   "lookup": "subeval()",
+  "since": "0.9.0",
   "aliases": [
     "subeval"
   ],

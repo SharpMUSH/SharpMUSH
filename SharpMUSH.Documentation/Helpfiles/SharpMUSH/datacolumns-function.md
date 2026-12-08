@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "datacolumns-function",
   "lookup": "datacolumns()",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "tabs-function",
   "lookup": "tabs()",
+  "since": "1.1.6",
   "aliases": [],
   "sections": [
     {

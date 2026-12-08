@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "bullets-function",
   "lookup": "bullets()",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

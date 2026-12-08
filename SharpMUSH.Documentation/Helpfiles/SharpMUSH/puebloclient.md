@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "puebloclient",
   "lookup": "PUEBLOCLIENT",
+  "since": "1.0.0",
   "aliases": [],
   "sections": []
 }

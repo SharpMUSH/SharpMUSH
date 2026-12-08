@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "rxlevel-function",
   "lookup": "rxlevel()",
+  "since": "0.9.0",
   "aliases": [
     "rxlevel",
     "txlevel()",

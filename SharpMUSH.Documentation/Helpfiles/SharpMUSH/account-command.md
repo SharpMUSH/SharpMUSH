@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "account-command",
   "lookup": "@account",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {"id": "claim", "heading": "Claiming a character", "lookup": "@account claim", "aliases": ["@account/claim"]},

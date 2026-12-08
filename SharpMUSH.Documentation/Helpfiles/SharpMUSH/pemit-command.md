@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "pemit-command",
   "lookup": "@pemit",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

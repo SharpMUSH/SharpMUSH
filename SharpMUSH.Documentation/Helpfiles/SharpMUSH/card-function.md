@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "card-function",
   "lookup": "card()",
+  "since": "1.1.6",
   "aliases": [],
   "sections": [
     {

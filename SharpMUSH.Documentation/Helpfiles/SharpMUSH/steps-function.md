@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "steps-function",
   "lookup": "steps()",
+  "since": "1.1.6",
   "aliases": [],
   "sections": [
     {

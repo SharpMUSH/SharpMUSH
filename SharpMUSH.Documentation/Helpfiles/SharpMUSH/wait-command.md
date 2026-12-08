@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "wait-command",
   "lookup": "@wait",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

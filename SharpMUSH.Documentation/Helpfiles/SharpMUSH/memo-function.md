@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "memo-function",
   "lookup": "memo()",
+  "since": "1.0.0",
   "aliases": [
     "memo"
   ],

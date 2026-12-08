@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "graph-reach-function",
   "lookup": "graph_reach()",
+  "since": "1.1.2",
   "aliases": [
     "graph_reach"
   ],

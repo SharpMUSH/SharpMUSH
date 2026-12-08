@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "graph-fold-function",
   "lookup": "graph_fold()",
+  "since": "1.1.2",
   "aliases": [
     "graph_fold"
   ],

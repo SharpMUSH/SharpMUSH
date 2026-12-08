@@ -12,11 +12,17 @@ public static class HelpArticleParser
 	private const string MetadataStart = "<!-- help-article";
 	private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
 
+	/// <summary>
+	/// The <c>since</c> value that marks a topic added after the last release: the release that ships it replaces it with
+	/// its version, and the release preflight refuses a release while one is left.
+	/// </summary>
+	public const string Unreleased = "unreleased";
+
 	public sealed record SectionMetadata(string Id, string Heading, string Lookup, string[]? Aliases = null,
-		string[]? ListedIn = null);
+		string[]? ListedIn = null, string? Since = null);
 	public sealed record ArticleMetadata(string Corpus, string Id, string Lookup, string[] Aliases,
 		SectionMetadata[] Sections, Dictionary<string, string>? Redirects = null, string[]? Links = null,
-		string[]? ListedIn = null);
+		string[]? ListedIn = null, string? Since = null);
 	public sealed record ParsedArticle(HelpArticle Article, IReadOnlyDictionary<string, string> Redirects,
 		IReadOnlyList<string> Links, bool Declared)
 	{
@@ -31,6 +37,18 @@ public static class HelpArticleParser
 
 		/// <summary>Where each section ends in the parsed text, by section id, as <see cref="OverviewEnd"/> is for the overview.</summary>
 		public IReadOnlyDictionary<string, int> SectionEnds { get; init; } = new Dictionary<string, int>();
+
+		/// <summary>
+		/// The SharpMUSH release that introduced what the article documents, from its <c>since</c>: a version such as
+		/// <c>1.0.3</c>, <see cref="Unreleased"/>, or null for a topic that documents no function or command.
+		/// </summary>
+		public string? Since { get; init; }
+
+		/// <summary>The <c>since</c> of each section that declares its own, by section id; the others take <see cref="Since"/>.</summary>
+		public IReadOnlyDictionary<string, string> SectionSince { get; init; } = new Dictionary<string, string>();
+
+		/// <summary>The release that introduced a section's topic: its own <c>since</c>, or else the article's.</summary>
+		public string? SinceOf(string sectionId) => SectionSince.TryGetValue(sectionId, out var since) ? since : Since;
 	}
 
 	/// <summary>
@@ -82,8 +100,10 @@ public static class HelpArticleParser
 		{
 			AddUnique(lookups, alias, "lookup");
 		}
+		ValidateSince(metadata.Since, metadata.Id);
 		foreach (var section in metadata.Sections)
 		{
+			ValidateSince(section.Since, $"{metadata.Id}#{section.Id}");
 			if (!ValidId(section.Id) || !ids.Add(section.Id))
 			{
 				throw new InvalidDataException($"Invalid or duplicate section ID: {section.Id}");
@@ -135,7 +155,10 @@ public static class HelpArticleParser
 		{
 			Listings = listings,
 			OverviewEnd = firstSection,
-			SectionEnds = sectionEnds
+			SectionEnds = sectionEnds,
+			Since = metadata.Since,
+			SectionSince = metadata.Sections.Where(section => section.Since is not null)
+				.ToDictionary(section => section.Id, section => section.Since!)
 		}];
 	}
 
@@ -155,16 +178,40 @@ public static class HelpArticleParser
 				continue;
 			}
 			var lookup = aliases[0];
+			string? since = null;
+			if (LegacySince.Match(body) is { Success: true } declared)
+			{
+				since = declared.Groups["since"].Value;
+				ValidateSince(since, lookup);
+				body = body[declared.Length..].TrimStart();
+			}
 			var overview = "# " + lookup + "\n" + body;
 			articles.Add(new ParsedArticle(new HelpArticle(corpus.Split('.')[0], "legacy:" + lookup, lookup,
 				lookup, overview, aliases.Skip(1).ToArray(), []), new Dictionary<string, string>(), [], false)
 			{
-				OverviewEnd = end
+				OverviewEnd = end,
+				Since = since
 			});
 			aliases.Clear();
 		}
 		return articles;
 	}
+
+	private static void ValidateSince(string? since, string where)
+	{
+		if (since is not null && since != Unreleased && !ReleaseVersion.IsMatch(since))
+		{
+			throw new InvalidDataException($"{where}: since must be a release version such as 1.0.3, or {Unreleased}: {since}");
+		}
+	}
+
+	/// <summary>
+	/// A topic in a file with no metadata block declares its release on the line under its headings:
+	/// <c>&lt;!-- since: 1.0.3 --&gt;</c>. The line is not part of the topic's text.
+	/// </summary>
+	private static readonly Regex LegacySince = new(@"\A<!--\s*since:\s*(?<since>\S+)\s*-->[ \t]*(\r?\n|\z)", RegexOptions.Compiled);
+
+	private static readonly Regex ReleaseVersion = new(@"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$", RegexOptions.Compiled);
 
 	private static bool ValidId(string? id) => id is not null && Regex.IsMatch(id, "^[a-z][a-z0-9-]*$");
 

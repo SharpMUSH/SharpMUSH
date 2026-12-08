@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "zonecmd-function",
   "lookup": "zonecmd()",
+  "since": "1.0.0",
   "aliases": [
     "zonecmd"
   ],

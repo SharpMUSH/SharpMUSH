@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "searchng-function",
   "lookup": "searchng()",
+  "since": "1.0.0",
   "aliases": [
     "SEARCHNGOBJID()",
     "SEARCHOBJID()",

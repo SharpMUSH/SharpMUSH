@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "colors-function",
   "lookup": "colors()",
+  "since": "0.9.0",
   "aliases": [
     "colors"
   ],

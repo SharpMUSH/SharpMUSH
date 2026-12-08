@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "zsearch-function",
   "lookup": "zsearch()",
+  "since": "1.0.0",
   "aliases": [
     "ZSEARCHOBJID()",
     "zsearch",

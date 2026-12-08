@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "trace-function",
   "lookup": "trace()",
+  "since": "1.0.0",
   "aliases": [
     "trace"
   ],

@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "switch-function",
   "lookup": "switch()",
+  "since": "0.9.0",
   "aliases": [
     "SWITCHALL()",
     "CASE()",

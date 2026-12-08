@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "tobin-function",
   "lookup": "tobin()",
+  "since": "0.9.0",
   "aliases": [
     "tobin",
     "tooct()",

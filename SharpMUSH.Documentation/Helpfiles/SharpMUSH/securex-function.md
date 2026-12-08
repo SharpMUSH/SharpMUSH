@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "securex-function",
   "lookup": "securex()",
+  "since": "0.9.0",
   "aliases": [
     "securex"
   ],

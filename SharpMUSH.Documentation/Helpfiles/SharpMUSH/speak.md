@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "speak",
   "lookup": "speak()",
+  "since": "0.9.0",
   "aliases": [
     "SPEAKPENN()",
     "speak"

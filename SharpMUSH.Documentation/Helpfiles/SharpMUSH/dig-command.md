@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "dig-command",
   "lookup": "@dig",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

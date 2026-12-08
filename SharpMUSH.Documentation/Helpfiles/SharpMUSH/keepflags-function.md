@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "keepflags-function",
   "lookup": "keepflags()",
+  "since": "0.9.0",
   "aliases": [
     "keepflags",
     "remflags()",

@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "ifpicture-function",
   "lookup": "ifpicture()",
+  "since": "1.1.6",
   "aliases": [],
   "sections": [
     {

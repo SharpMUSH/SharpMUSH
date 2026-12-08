@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "lband-function",
   "lookup": "lband()",
+  "since": "0.9.0",
   "aliases": [
     "LBOR()",
     "LBXOR()",

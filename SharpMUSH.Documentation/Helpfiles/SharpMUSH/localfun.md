@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "localfun",
   "lookup": "localfun",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {"id": "example", "heading": "Example and evaluation", "lookup": "localfun example"},

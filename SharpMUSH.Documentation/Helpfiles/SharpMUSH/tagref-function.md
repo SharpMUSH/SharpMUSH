@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "tagref-function",
   "lookup": "tagref()",
+  "since": "0.9.0",
   "aliases": [
     "tagref",
     "istag()",

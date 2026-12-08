@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "edit-command",
   "lookup": "@edit",
+  "since": "0.9.0",
   "aliases": [
     "@gedit"
   ],

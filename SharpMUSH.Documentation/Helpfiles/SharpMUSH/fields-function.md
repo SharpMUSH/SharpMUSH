@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "fields-function",
   "lookup": "fields()",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

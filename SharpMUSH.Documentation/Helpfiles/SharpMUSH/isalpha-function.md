@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "isalpha-function",
   "lookup": "isalpha()",
+  "since": "0.9.0",
   "aliases": [
     "isalpha",
     "isalnum()",

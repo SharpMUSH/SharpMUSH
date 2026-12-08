@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "site-command",
   "lookup": "@site",
+  "since": "0.9.0",
   "aliases": [
     "@rhost_site"
   ],

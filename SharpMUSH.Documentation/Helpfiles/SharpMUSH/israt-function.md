@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "israt-function",
   "lookup": "israt()",
+  "since": "0.9.0",
   "aliases": [
     "israt"
   ],

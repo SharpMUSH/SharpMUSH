@@ -9,18 +9,21 @@
       "id": "channels",
       "heading": "channels()",
       "lookup": "channels()",
+      "since": "0.9.0",
       "aliases": []
     },
     {
       "id": "cowner",
       "heading": "cowner()",
       "lookup": "cowner()",
+      "since": "0.9.0",
       "aliases": []
     },
     {
       "id": "cflags",
       "heading": "cflags()",
       "lookup": "cflags()",
+      "since": "0.9.0",
       "aliases": [
         "clflags()"
       ]
@@ -29,18 +32,21 @@
       "id": "cstatus",
       "heading": "cstatus()",
       "lookup": "cstatus()",
+      "since": "0.9.0",
       "aliases": []
     },
     {
       "id": "ctitle",
       "heading": "ctitle()",
       "lookup": "ctitle()",
+      "since": "0.9.0",
       "aliases": []
     },
     {
       "id": "cbuffer",
       "heading": "cbuffer()",
       "lookup": "cbuffer()",
+      "since": "0.9.0",
       "aliases": [
         "cdesc()",
         "cmsgs()",
@@ -51,42 +57,49 @@
       "id": "cmogrifier",
       "heading": "cmogrifier()",
       "lookup": "cmogrifier()",
+      "since": "0.9.0",
       "aliases": []
     },
     {
       "id": "cinfo",
       "heading": "cinfo()",
       "lookup": "cinfo()",
+      "since": "0.9.0",
       "aliases": []
     },
     {
       "id": "cwho",
       "heading": "cwho()",
       "lookup": "cwho()",
+      "since": "0.9.0",
       "aliases": []
     },
     {
       "id": "crecall",
       "heading": "crecall()",
       "lookup": "crecall()",
+      "since": "0.9.0",
       "aliases": []
     },
     {
       "id": "cbufferadd",
       "heading": "cbufferadd()",
       "lookup": "cbufferadd()",
+      "since": "0.9.0",
       "aliases": []
     },
     {
       "id": "clock",
       "heading": "clock()",
       "lookup": "clock()",
+      "since": "0.9.0",
       "aliases": []
     },
     {
       "id": "comalias",
       "heading": "comalias()",
       "lookup": "comalias()",
+      "since": "0.9.0",
       "aliases": [
         "comtitle()",
         "chanobj()"
@@ -96,18 +109,21 @@
       "id": "chanfind",
       "heading": "chanfind()",
       "lookup": "chanfind()",
+      "since": "1.0.0",
       "aliases": []
     },
     {
       "id": "chaninfo",
       "heading": "chaninfo()",
       "lookup": "chaninfo()",
+      "since": "1.0.0",
       "aliases": []
     },
     {
       "id": "chanuser",
       "heading": "chanuser()",
       "lookup": "chanuser()",
+      "since": "1.0.0",
       "aliases": [
         "chanusers()"
       ]

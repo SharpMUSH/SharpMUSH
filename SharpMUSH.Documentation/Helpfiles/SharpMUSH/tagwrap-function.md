@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "tagwrap-function",
   "lookup": "tagwrap()",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {"id": "example", "heading": "Example", "lookup": "tagwrap() example"},

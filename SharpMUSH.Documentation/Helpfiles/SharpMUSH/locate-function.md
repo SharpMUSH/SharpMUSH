@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "locate-function",
   "lookup": "locate()",
+  "since": "0.9.0",
   "aliases": [
     "locate"
   ],

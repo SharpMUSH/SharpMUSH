@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "andbool-function",
   "lookup": "andbool()",
+  "since": "0.9.0",
   "aliases": [
     "ORBOOL()",
     "CANDBOOL()",
