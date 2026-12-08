@@ -46,7 +46,7 @@ public static class WikiSections
 
 	/// <summary>
 	/// The Markdown of the section <paramref name="anchor"/> names in <paramref name="markdown"/>, heading line first,
-	/// as written; null when no top-level heading has that name. <paramref name="untilAny"/> ends it at the next heading
+	/// as written, followed by the page's link reference definitions from outside it; null when no top-level heading has that name. <paramref name="untilAny"/> ends it at the next heading
 	/// of any level instead of the next of the same or a higher one.
 	/// </summary>
 	public static WikiSection? Cut(string markdown, string anchor, bool untilAny = false)
@@ -61,7 +61,16 @@ public static class WikiSections
 				? stop.Span.Start
 				: markdown.Length;
 		var title = heading.Inline is { } inline ? Text(inline) : string.Empty;
-		return new WikiSection(Id(heading), title, heading.Level, markdown[heading.Span.Start..end].TrimEnd() + "\n");
+		// A reference link in the section ([map][atlas]) needs its definition, which may sit anywhere on the page:
+		// the page's definitions outside the section follow it, so the section reads as it does on the page.
+		var definitions = document.Descendants<LinkReferenceDefinition>()
+			.Where(definition => !definition.Span.IsEmpty && (definition.Span.End < heading.Span.Start || definition.Span.Start >= end))
+			.Select(definition => markdown[definition.Span.Start..Math.Min(definition.Span.End + 1, markdown.Length)].Trim())
+			.Where(text => text.Length > 0)
+			.ToList();
+		var body = markdown[heading.Span.Start..end].TrimEnd();
+		return new WikiSection(Id(heading), title, heading.Level,
+			(definitions.Count == 0 ? body : $"{body}\n\n{string.Join("\n", definitions)}") + "\n");
 	}
 
 	private static string Text(Markdig.Syntax.Inlines.ContainerInline inline)

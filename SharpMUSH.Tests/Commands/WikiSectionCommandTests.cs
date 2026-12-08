@@ -109,4 +109,37 @@ public class WikiSectionCommandTests
 		await Assert.That(whole).IsEqualTo("");
 		await Assert.That(missing).IsEqualTo("#-1 NO SUCH WIKI SECTION");
 	}
+	[Test]
+	public async Task ADraftsHeadingsStayHiddenUntilItsBodyIsShown()
+	{
+		var player = await PlayerAsync("WikiSectionDraft");
+		var created = (await WikiService.CreateAsync(TestIsolationHelpers.GenerateUniqueName("SectionDraft"), Markdown, "#1")).Expect<WikiPage>();
+		var page = (await WikiService.SetMetadataAsync(created.Id, [], false)).Expect<WikiPage>();
+
+		var shown = (await RunAsync(player, page, $"@wiki {page.Namespace}:{page.Slug}#habitat")).ToPlainText();
+		var missing = (await RunAsync(player, page, $"@wiki {page.Namespace}:{page.Slug}#lairs")).ToPlainText();
+
+		await Assert.That(shown).Contains($"Wiki: {page.Title} [");
+		await Assert.That(shown).DoesNotContain("Habitat");
+		await Assert.That(shown).DoesNotContain("Dragons nest high.");
+		await Assert.That(missing).DoesNotContain("no section");
+	}
+
+	[Test]
+	public async Task WikiFunction_AnswersTheSourcesFieldsForASectionOnlyTheSourceHas()
+	{
+		var page = await PageAsync("SectionSourceFields");
+		await WikiService.UpsertTranslationAsync(page.Id, "fr", "Dragons en francais", "Vieux et fiers.", "#1", null, true, expectedRevisionNumber: null);
+		var reference = $"{page.Namespace}:{page.Slug}";
+
+		var markdown = (await FunctionParser.FunctionParse(MarkupText.Plain($"wiki({reference}#diet,markdown,fr)")))!.Message!.ToPlainText();
+		var title = (await FunctionParser.FunctionParse(MarkupText.Plain($"wiki({reference}#diet,title,fr)")))!.Message!.ToPlainText();
+		var locale = (await FunctionParser.FunctionParse(MarkupText.Plain($"wiki({reference}#diet,locale,fr)")))!.Message!.ToPlainText();
+		var whole = (await FunctionParser.FunctionParse(MarkupText.Plain($"wiki({reference},title,fr)")))!.Message!.ToPlainText();
+
+		await Assert.That(markdown).IsEqualTo("## Diet\n\nSheep, mostly.\n");
+		await Assert.That(title).IsEqualTo(page.Title);
+		await Assert.That(locale).IsNotEqualTo("fr");
+		await Assert.That(whole).IsEqualTo("Dragons en francais");
+	}
 }

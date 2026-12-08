@@ -71,8 +71,14 @@ public partial class Functions
 		var sectionTitle = "";
 		if (heading is not null)
 		{
-			// A translation without the heading answers the source language's section, as @wiki shows it.
-			if ((WikiSections.Cut(markdown, heading) ?? WikiSections.Cut(page.MarkdownSource, heading)) is not { } section)
+			// A translation without the heading answers the source language's section, as @wiki shows it, and
+			// every field then describes the source: its title, locale, revision and time.
+			if (WikiSections.Cut(markdown, heading) is null && WikiSections.Cut(page.MarkdownSource, heading) is not null)
+			{
+				localized = await localization.LocalizeAsync(page, localization.SourceLocaleOf(page), includeDrafts: false);
+			}
+
+			if (WikiSections.Cut(localized.MarkdownSource, heading) is not { } section)
 			{
 				return new CallState(ErrorMessages.Returns.NoSuchWikiSection);
 			}

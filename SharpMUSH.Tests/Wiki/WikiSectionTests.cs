@@ -146,4 +146,15 @@ public class WikiSectionTests
 		await Assert.That(full).IsEmpty();
 		await Assert.That(bare.Single().Message).Contains("The link [[Dragons#habitat]] must name its page in full");
 	}
+	[Test]
+	public async Task AReferenceLinkKeepsItsDefinitionFromElsewhereOnThePage()
+	{
+		var section = WikiSections.Cut("## Maps\n\nSee [the atlas][atlas].\n\n## Notes\n\nNone.\n\n[atlas]: https://example.com/atlas\n", "maps");
+
+		await Assert.That(section!.Markdown).IsEqualTo("## Maps\n\nSee [the atlas][atlas].\n\n[atlas]: https://example.com/atlas\n");
+	}
+
+	[Test]
+	public async Task ASectionWithoutReferenceLinksIsCutAsWritten()
+		=> await Assert.That(WikiSections.Cut("## A\n\nOne.\n\n## B\n\nTwo.\n", "a")!.Markdown).IsEqualTo("## A\n\nOne.\n");
 }

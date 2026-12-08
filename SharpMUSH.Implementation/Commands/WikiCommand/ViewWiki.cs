@@ -117,8 +117,11 @@ public static class ViewWiki
 		var localized = forceSource
 			? null
 			: await localization.LocalizeAsync(page, locale, maySeeDrafts);
+		// A body the reader may not read is not searched for a heading either: a section's title, or the
+		// answer that there is none, would tell them what an unpublished draft says.
+		bool BodyReadable(LocalizedWikiPage? candidate) => IsPublic(page, candidate) || (showDraft && maySeeDrafts);
 		// A translation without the heading shows the source language's section, marked as a fallback page is.
-		var sectionFallback = heading is not null && localized is not null
+		var sectionFallback = heading is not null && localized is not null && BodyReadable(localized) && BodyReadable(null)
 			&& WikiSections.Cut(localized.MarkdownSource, heading) is null && WikiSections.Cut(page.MarkdownSource, heading) is not null;
 		if (sectionFallback) localized = null;
 
@@ -132,7 +135,7 @@ public static class ViewWiki
 			? $" [{localization.SourceLocaleOf(page)}]"
 			: localized is { IsFallback: true } ? $" [{localized.Locale}]" : string.Empty;
 		WikiSection? section = null;
-		if (heading is not null)
+		if (heading is not null && BodyReadable(localized))
 		{
 			if (WikiSections.Cut(markdown, heading) is not { } cut)
 			{
@@ -159,7 +162,7 @@ public static class ViewWiki
 		// default a stray @wiki on a half-written page should perform. The gate is the same whether the
 		// body is rendered or raw — /MD is a presentation choice made after permission, never before it.
 		MString rendered;
-		var bodyShown = published || (showDraft && maySeeDrafts);
+		var bodyShown = BodyReadable(localized);
 		if (!bodyShown)
 		{
 			rendered = DraftWithheld("body", maySeeDrafts);
