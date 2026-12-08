@@ -955,10 +955,10 @@ objects:
       # links to the pages either side.
       FUN`PAGE`FOOTER: |-
         setq(page_footer,if(gt(%2,1),pager(%1,%2,if(gt(%1,1),u({{jobs}}/FUN`PAGE`LINK,dec(%1))),if(lt(%1,%2),u({{jobs}}/FUN`PAGE`LINK,inc(%1))))))%0[if(cand(strlen(%0),strlen(%q<page_footer>)),%r)]%q<page_footer>
-      # %0 a page: the command as typed with that page after its switches, as a link that runs it. The link sends
-      # the argument decompose()d, since the command evaluates it again, and shows it as the player sees it.
+      # %0 a page: the command as typed with that page after its switches, as a link that runs it. The argument
+      # is decompose()d, since the command evaluates it again: the link text is what a player would type.
       FUN`PAGE`LINK: |-
-        setq(page_command,[if(strlen(%q<cmd_switch>),+job/%q<cmd_switch>,+jobs)]/%0[if(strlen(%q<cmd_argument>),%b%q<cmd_argument>)])[cmdlink(%q<page_command>,[if(strlen(%q<cmd_switch>),+job/%q<cmd_switch>,+jobs)]/%0[if(strlen(%q<cmd_argument>),%b[decompose(%q<cmd_argument>)])],%q<page_command>)]
+        setq(page_command,[if(strlen(%q<cmd_switch>),+job/%q<cmd_switch>,+jobs)]/%0[if(strlen(%q<cmd_argument>),%b[decompose(%q<cmd_argument>)])])[cmdlink(%q<page_command>,%q<page_command>)]
       # Page %q<cmd_page> of %<jobs>, under %<title> and %<footer>.
       INC`SHOW`PAGE: |-
         think setqm(cmd_page,strfirstof(%q<cmd_page>,1),

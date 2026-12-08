@@ -537,11 +537,11 @@ objects:
         value: |-
           rule(%0)[if(gt(%q<page_count>,1),%r[pager(%q<cmd_page>,%q<page_count>,if(gt(%q<cmd_page>,1),u({{roster}}/FUN`PAGE`LINK,dec(%q<cmd_page>))),if(lt(%q<cmd_page>,%q<page_count>),u({{roster}}/FUN`PAGE`LINK,inc(%q<cmd_page>))))])]
         flags: [funsyntax]
-      # %0 a page: the command as typed with that page after its switches, as a link that runs it. The link sends
-      # the argument decompose()d, since the command evaluates it again, and shows it as the player sees it.
+      # %0 a page: the command as typed with that page after its switches, as a link that runs it. The argument
+      # is decompose()d, since the command evaluates it again: the link text is what a player would type.
       FUN`PAGE`LINK:
         value: |-
-          setq(page_command,+roster[if(strlen(%q<cmd_switch>),/%q<cmd_switch>)]/%0[if(strlen(%q<cmd_argument>),%b%q<cmd_argument>)])[cmdlink(%q<page_command>,+roster[if(strlen(%q<cmd_switch>),/%q<cmd_switch>)]/%0[if(strlen(%q<cmd_argument>),%b[decompose(%q<cmd_argument>)])],%q<page_command>)]
+          setq(page_command,+roster[if(strlen(%q<cmd_switch>),/%q<cmd_switch>)]/%0[if(strlen(%q<cmd_argument>),%b[decompose(%q<cmd_argument>)])])[cmdlink(%q<page_command>,%q<page_command>)]
         flags: [funsyntax]
 
       DATA`TEMPLATE`DISPLAY`TABLEOPTIONS: |-
