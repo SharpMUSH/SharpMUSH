@@ -35,14 +35,14 @@
 `@package/list`<br>
 `@package/info <package-id>`
 
-`@package/list` lists every installed package with its version, its authors and its license, as its manifest names them. `@package/info <package-id>` shows one package: its version and kind, its authors, license and homepage, where it was installed from, and when.
+`@package/list` lists every installed package with its version, its authors and its license, as its manifest names them. `@package/info <package-id>` shows one package: its version, its authors, license and homepage, where it was installed from, and when.
 
 A package that names no author or license shows `-` in the list and `not named` in its info. The portal's Packages page shows the same credits beside each package.
 
 ### Examples
 
 ```sharp
-> @package/info pf2e-remaster
+> @package/info scene
 ```
 
 ## Exporting objects as a package

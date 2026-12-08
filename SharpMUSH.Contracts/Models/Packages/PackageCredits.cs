@@ -24,12 +24,14 @@ public sealed record PackageCredits(IReadOnlyList<string> Authors, string? Licen
 	}
 
 	/// <summary>The authors as one line, such as <c>Ada, Grace</c>; empty when there are none.</summary>
+	[System.Text.Json.Serialization.JsonIgnore]
 	public string AuthorList => string.Join(", ", Authors);
 
 	/// <summary>
 	/// The license as a reader reads it: the SPDX expression without the <c>LicenseRef-</c> prefix, which marks a license
 	/// SPDX does not list, so <c>LicenseRef-ORC</c> reads <c>ORC</c>. Null when there is none.
 	/// </summary>
+	[System.Text.Json.Serialization.JsonIgnore]
 	public string? LicenseName => License?.Replace(LicenseRefPrefix, string.Empty, StringComparison.OrdinalIgnoreCase);
 
 	private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

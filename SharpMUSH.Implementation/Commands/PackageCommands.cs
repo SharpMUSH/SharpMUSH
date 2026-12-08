@@ -343,7 +343,6 @@ public partial class Commands
 		(string, MString)[] fields =
 		[
 			("Version", MarkupText.Plain(package.Version)),
-			("Kind", MarkupText.Plain(package.Kind.ToString().ToLowerInvariant())),
 			("By", MarkupText.Plain(credits is { Authors.Count: > 0 } ? credits.AuthorList : "not named")),
 			("License", MarkupText.Plain(credits?.LicenseName ?? "not named")),
 			.. credits?.Homepage is { } homepage ? new[] { ("Homepage", MarkupText.Plain(homepage)) } : [],
