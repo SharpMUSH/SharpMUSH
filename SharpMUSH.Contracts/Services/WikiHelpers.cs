@@ -40,6 +40,19 @@ public static class WikiHelpers
 			: (WikiNamespace.Main, trimmed);
 	}
 
+	/// <summary>
+	/// Splits a link's or a command's target at its first <c>#</c>, as MediaWiki does: <c>Help:Dragons#habitat</c> is the
+	/// page <c>Help:Dragons</c> and its heading <c>habitat</c>. The heading is null when there is no <c>#</c> or nothing
+	/// after it; the page is empty for <c>#habitat</c>, a heading on the page itself.
+	/// </summary>
+	public static (string Page, string? Heading) SplitHeading(string target)
+	{
+		var hash = target.IndexOf('#');
+		if (hash < 0) return (target.Trim(), null);
+		var heading = target[(hash + 1)..].Trim();
+		return (target[..hash].Trim(), heading.Length == 0 ? null : heading);
+	}
+
 	/// <summary>The (namespace, slug) identity a typed title names; see <see cref="SplitTitle"/>.</summary>
 	public static (WikiNamespace Namespace, string Slug) ResolveTitle(string title)
 	{

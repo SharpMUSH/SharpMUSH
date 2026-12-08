@@ -33,7 +33,7 @@ public static class WikiCommandHelper
 	{
 		var parts = (wikiLink.Slug ?? string.Empty).Split('/', 2);
 		return parts.Length == 2 && parts.All(part => part.Length > 0)
-			? string.Join(':', parts)
+			? string.Join(':', parts) + (wikiLink.Heading is { } heading ? $"#{WikiSections.AnchorId(heading)}" : string.Empty)
 			: string.Empty;
 	}
 

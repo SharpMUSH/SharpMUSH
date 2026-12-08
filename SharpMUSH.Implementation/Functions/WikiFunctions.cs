@@ -32,7 +32,9 @@ public partial class Functions
 		var field = ArgHelpers.NoParseDefaultNoParseArgument(parser.CurrentState.ArgumentsOrdered, 1, "text").ToPlainText().Trim().ToLowerInvariant();
 
 		var wikiService = parser.ServiceProvider.GetRequiredService<IWikiService>();
-		var (ns, slug) = WikiHelpers.ResolveTitle(target);
+		// "page#heading" answers the page's fields with its body cut to that heading's section.
+		var (pageTarget, heading) = WikiHelpers.SplitHeading(target);
+		var (ns, slug) = WikiHelpers.ResolveTitle(pageTarget);
 		if (await wikiService.GetBySlugAsync(slug, ns) is not WikiPage page)
 		{
 			return new CallState(ErrorMessages.Returns.NoSuchWikiPage);
@@ -64,12 +66,28 @@ public partial class Functions
 		// Softcode is unauthenticated with respect to translation drafts too: there is no per-locale
 		// permission to check against, so an unpublished translation is never reachable from a function.
 		var localized = await localization.LocalizeAsync(page, locale, includeDrafts: false);
+		var markdown = localized.MarkdownSource;
+		var text = localized.PlainText;
+		var sectionTitle = "";
+		if (heading is not null)
+		{
+			// A translation without the heading answers the source language's section, as @wiki shows it.
+			if ((WikiSections.Cut(markdown, heading) ?? WikiSections.Cut(page.MarkdownSource, heading)) is not { } section)
+			{
+				return new CallState(ErrorMessages.Returns.NoSuchWikiSection);
+			}
+
+			markdown = section.Markdown;
+			text = parser.ServiceProvider.GetRequiredService<WikiMarkdigPipeline>().ExtractPlainText(markdown);
+			sectionTitle = section.Title;
+		}
 
 		return field switch
 		{
-			"text" => new CallState(localized.PlainText),
-			"markdown" => new CallState(localized.MarkdownSource),
+			"text" => new CallState(text),
+			"markdown" => new CallState(markdown),
 			"title" => new CallState(localized.Title),
+			"section" => new CallState(sectionTitle),
 			"locale" => new CallState(localized.Locale),
 			"categories" => new CallState(string.Join(" ", localized.Page.Categories)),
 			"namespace" => new CallState(localized.Page.Namespace),

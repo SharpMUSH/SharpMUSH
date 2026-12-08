@@ -12,6 +12,7 @@ Two version numbers matter:
 ### Added
 
 - The finger-picture package shows a character's picture in the top right of their `+finger` and `+oocfinger` card, fitted inside an area 14 characters wide and 6 lines tall and keeping its own shape, with the fields beside it: their portrait (`IMAGE`, described by ``IMAGE`ALT``), which the portal gallery's avatar sets. It is an `ifpicture()` section, so the web portal, terminals that draw pictures and MXP clients that draw `IMAGE` show it, and every other reader (Pueblo clients such as BeipMU, plain terminals, screen readers) gets the card without it. Finger 1.9.0 adds two filter points for packages like it: ``FILTER`FIELDS`<NAME>`` for the fields at the top of the card and ``FILTER`CARD`<NAME>`` for the whole card.
+- A wiki link can name a heading: `[[Dragons#Where they live]]` opens the page at that heading, and `[[#Diet]]` jumps within the same page. `@wiki <page>#<heading>` and `+wiki <page>#<heading>` show only that section, from the heading to the next heading of the same or a higher level, and `wiki(<page>#<heading>, markdown)` returns it, or `#-1 NO SUCH WIKI SECTION`. A heading is matched by its text or its id (`{#id}` pins one), and `wiki(<page>#<heading>, section)` answers the heading as the page writes it. In `+wiki` (wiki-reader 1.10.0) the section's heading follows the page title.
 
 ### Changed
 

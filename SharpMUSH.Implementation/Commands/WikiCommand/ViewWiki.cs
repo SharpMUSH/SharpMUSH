@@ -93,7 +93,9 @@ public static class ViewWiki
 		int? spoiler = null)
 	{
 		var executor = await parser.CurrentState.KnownExecutorObject(mediator);
-		var (ns, slug) = WikiHelpers.ResolveTitle(target.ToPlainText());
+		// "page#heading" shows that heading's section of the page.
+		var (pageTarget, heading) = WikiHelpers.SplitHeading(target.ToPlainText());
+		var (ns, slug) = WikiHelpers.ResolveTitle(pageTarget);
 
 		if (await wikiService.GetBySlugAsync(slug, ns) is not WikiPage page)
 		{
@@ -115,6 +117,10 @@ public static class ViewWiki
 		var localized = forceSource
 			? null
 			: await localization.LocalizeAsync(page, locale, maySeeDrafts);
+		// A translation without the heading shows the source language's section, marked as a fallback page is.
+		var sectionFallback = heading is not null && localized is not null
+			&& WikiSections.Cut(localized.MarkdownSource, heading) is null && WikiSections.Cut(page.MarkdownSource, heading) is not null;
+		if (sectionFallback) localized = null;
 
 		var title = localized?.Title ?? page.Title;
 		var markdown = localized?.MarkdownSource ?? page.MarkdownSource;
@@ -122,7 +128,21 @@ public static class ViewWiki
 		var published = IsPublic(page, localized);
 		// Only shown when a different language was served than asked for — silently handing a reader
 		// English is how a translation gap goes unnoticed in game exactly as it does on the web.
-		var localeMarker = localized is { IsFallback: true } ? $" [{localized.Locale}]" : string.Empty;
+		var localeMarker = sectionFallback
+			? $" [{localization.SourceLocaleOf(page)}]"
+			: localized is { IsFallback: true } ? $" [{localized.Locale}]" : string.Empty;
+		WikiSection? section = null;
+		if (heading is not null)
+		{
+			if (WikiSections.Cut(markdown, heading) is not { } cut)
+			{
+				await notifyService.Notify(executor, $"WIKI: That page has no section {heading}.", executor);
+				return MarkupText.Plain(ErrorMessages.Returns.NoSuchWikiSection);
+			}
+
+			section = cut;
+			markdown = cut.Markdown;
+		}
 
 		var line = ServerLayout.Build(new Rule(), RenderWidth, parser.HouseLook());
 		var restricted = (await access.RequirementsAsync()).HasPageRules(page.Id);
@@ -167,7 +187,7 @@ public static class ViewWiki
 			var cosmetic = parser.ServiceProvider.GetRequiredService<IOptionsWrapper<SharpMUSHOptions>>().CurrentValue.Cosmetic;
 			var renderer = new WikiCommandRenderer(RenderWidth, parser)
 			{
-				PageReference = WikiCommandHelper.DisplayReference(page),
+				PageReference = WikiCommandHelper.DisplayReference(page) + (section is null ? string.Empty : $"#{section.Id}"),
 				// A spoiler opened from this view is read the way this view was: the source locale if this view showed it
 				// (the reader's own LOCALE otherwise, which the link reads again), and the draft if asked.
 				SpoilerSwitches = $"{(forceSource ? "/source" : "")}{(showDraft ? "/draft" : "")}",
@@ -182,16 +202,21 @@ public static class ViewWiki
 
 		// A draft's facts are withheld with its body; the pages naming it are other pages, shown either way.
 		// A spoiler opened on its own is that spoiler alone.
-		var facts = spoiler is null
+		var facts = spoiler is null && section is null
 			? await FactsAsync(parser.HouseLook(), wikiService, await WikiCommandHelper.VisibilityAsync(parser, executor), page, bodyShown)
 			: null;
 		// A category's page lists its members under its text, as the portal does; they are other pages, shown either way.
-		var members = !showRaw && spoiler is null && page.Namespace == WikiHelpers.NamespaceName(WikiNamespace.Category)
+		var members = !showRaw && spoiler is null && section is null && page.Namespace == WikiHelpers.NamespaceName(WikiNamespace.Category)
 			? await ListWiki.CategoryListingAsync(parser, executor, wikiService, localization, page.Slug, locale, forceSource)
 			: null;
 		var output = MarkupText.Join(MarkupText.NewLine, [
 			line,
-			MarkupText.Plain($"Wiki: {title} [{page.Namespace}]{markers}"),
+			// A section's heading follows the title after a › (a > for a client without UTF-8).
+			MarkupText.Concat([
+				MarkupText.Plain($"Wiki: {title}"),
+				.. section is null ? [] : new[] { MarkupText.Plain(" "), MarkupText.StandIn(MarkupText.Plain("›"), ">"), MarkupText.Plain($" {section.Title}") },
+				MarkupText.Plain($" [{page.Namespace}]{markers}"),
+			]),
 			MarkupText.Plain($"Categories: {categories}   Rev {revision}{localeMarker} — {page.UpdatedAt:yyyy-MM-dd HH:mm}"),
 			line,
 			rendered,

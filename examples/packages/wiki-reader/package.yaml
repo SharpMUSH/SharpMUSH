@@ -1,7 +1,7 @@
 format: "1.16"
 package: wiki-reader
 title: "In-game wiki reader"
-version: 1.9.0
+version: 1.10.0
 authors: [SharpMUSH]
 description: "+wiki — a reading front end for @wiki: paged listings, a rendered article view, and an editorial audit for staff."
 license: MIT
@@ -244,7 +244,7 @@ objects:
       # percent-escaped, which is the only spelling that works.
       FUN`DISPLAY`ARTICLE:
         value: |-
-          box(rendermarkdowncustom(wiki(%0,markdown),%!,max(10,width(%#,78)))%r[u(%!/FUN`DISPLAY`CATEGORY`BAR,%0)][rule()]%rrev [wiki(%0,revision)]%b%[[wiki(%0,locale)]%]%b-%b[trim(timestring(sub(secs(),wiki(%0,updated))))] ago,wiki(%0,title)%b%([wiki(%0,namespace)]%),,u({{plus-help/librarian}}/FUN`GET`FRAME))
+          box(rendermarkdowncustom(wiki(%0,markdown),%!,max(10,width(%#,78)))%r[u(%!/FUN`DISPLAY`CATEGORY`BAR,%0)][rule()]%rrev [wiki(%0,revision)]%b%[[wiki(%0,locale)]%]%b-%b[trim(timestring(sub(secs(),wiki(%0,updated))))] ago,wiki(%0,title)[if(strlen(setr(wiki_section,wiki(%0,section))),%b[standin(chr(8250),>)]%b%q<wiki_section>)]%b%([wiki(%0,namespace)]%),,u({{plus-help/librarian}}/FUN`GET`FRAME))
         flags: [funsyntax]
       # %0 a page reference — its metadata as a field list
       FUN`DISPLAY`FIELDS:
@@ -301,10 +301,10 @@ objects:
           @assert orflags(%#,Wr)=@include %!/INC`DISPLAY`DENIED=Staff only.
         flags: [cmdsyntax]
       # named: ref — validates the page reference as typed and resolves it to the page it names, handed
-      # back in %q<wiki_ref>.
+      # back in %q<wiki_ref>. A reference may name a heading after a #: a page without it is reported apart.
       INC`IS`PAGE:
         value: |-
-          @assert strlen(%<ref>)=@include %!/INC`DISPLAY`WARN=Which page? Try +wiki/list.; think setq(wiki_found,u(%!/FUN`GET`RESOLVE,%<ref>)); @assert cor(strlen(%q<wiki_found>),lte(words(setr(wiki_also,u(%!/FUN`GET`ELSEWHERE,%<ref>))),1))=@pemit %#=notice(WIKI,There is no main page called %<ref>. Did you mean [itemize(iter(%q<wiki_also>,u(%!/FUN`DISPLAY`REF,%i0),%b,|),|,or)]?,warn); @assert strlen(%q<wiki_found>)=@include %!/INC`DISPLAY`WARN=No such wiki page: %<ref>; think setq(wiki_ref,%q<wiki_found>)
+          @assert strlen(%<ref>)=@include %!/INC`DISPLAY`WARN=Which page? Try +wiki/list.; think setq(wiki_found,u(%!/FUN`GET`RESOLVE,%<ref>)); @assert cor(strlen(%q<wiki_found>),lte(words(setr(wiki_also,u(%!/FUN`GET`ELSEWHERE,%<ref>))),1))=@pemit %#=notice(WIKI,There is no main page called %<ref>. Did you mean [itemize(iter(%q<wiki_also>,u(%!/FUN`DISPLAY`REF,%i0),%b,|),|,or)]?,warn); @assert cor(strlen(%q<wiki_found>),not(strmatch(%<ref>,*#*)),not(strlen(u(%!/FUN`GET`RESOLVE,before(%<ref>,#)))))=@include %!/INC`DISPLAY`WARN=[wiki(u(%!/FUN`GET`RESOLVE,before(%<ref>,#)),title)] has no section [after(%<ref>,#)].; @assert strlen(%q<wiki_found>)=@include %!/INC`DISPLAY`WARN=No such wiki page: %<ref>; think setq(wiki_ref,%q<wiki_found>)
         flags: [cmdsyntax]
 
       # %<number> a spoiler's number · %q<wiki_ref> its page — that spoiler alone, opened, in the article's box.

@@ -51,6 +51,7 @@ Page content is Markdown; see [rendermarkdown supported markdown features], or t
 ## Viewing and discovery
 
 - `@wiki <page>` or `@wiki/view <page>` - display a page
+- `@wiki <page>#<heading>` - display one section of a page
 - `@wiki/list [<namespace>]` - list pages
 - `@wiki/category <name>` - list the pages and subcategories in a category
 - `@wiki/search <text>` - find pages by title or content, in any locale
@@ -60,6 +61,8 @@ Page content is Markdown; see [rendermarkdown supported markdown features], or t
 - `@wiki/md <page>` - show the page's markdown source instead of the rendered body
 - `@wiki/view/draft <page>` - also render the page if it is a draft (see [wiki reading drafts])
 - `@wiki/spoiler <page>=<number>` - open one of the page's spoilers (see [wiki spoilers])
+
+A section is a heading and everything under it, up to the next heading of the same or a higher level, so `@wiki dragons#habitat` shows `## Habitat` with its `### Mountains` and `### Coasts`, and stops before the next `##`. Name the heading by its id, which the portal shows in the page's address when you follow its link (`where-they-live`), or by its text (`@wiki dragons#Where they live`). Two headings with the same text are `habitat` and `habitat-1`, and a heading written `## Lairs {#hoards}` has the id `hoards`, though `#Lairs` still finds it. Only a heading at the top of the page starts a section; one inside a block such as `::: center` is part of the section around it. A translation without that heading shows the source language's section, with its locale after the revision, as a page with no translation does. A heading the page does not have answers `WIKI: That page has no section <heading>.`
 
 A page's live listing blocks (`::: category`, `::: pagelist`, `::: recent` and `::: facts`) list the pages they find each time the page is read: up to 20 per block, then a link to the command that lists the rest. A category's page lists its subcategories and pages under its text, as `@wiki/category` does.
 
@@ -125,12 +128,16 @@ Your `LOCALE` decides what you *read*. It never decides what you *write*: `@wiki
 
 - `[[Page Name]]`
 - `[[Display text|Page Name]]`
+- `[[Page Name#heading]]`
+- `[[#heading]]`
 
 Inside a page's Markdown, `[[Page Name]]` links to another wiki page. The target takes the same forms `@wiki` does, so `[[Home]]` and `[[Help:Markdown Guide]]` reach the pages you would reach by typing them. `[[Display text|Page Name]]` links with wording of your own; without it the page's title is shown. Only the display text appears - the brackets and the target never do.
 
 On the web portal that is an ordinary link. In-game, `@wiki` renders it as a clickable command link that runs `@wiki <namespace>:<slug>` for the page named, so a Pueblo, MXP or web client follows a wiki link by clicking it. A plain telnet client cannot click, and sees the underlined text it always saw.
 
 The link is clickable under `@wiki` and nowhere else. The same page text through `wiki()`, or any Markdown you render yourself with `rendermarkdown()` or `rendermarkdowncustom()`, gives you the underlined display text and nothing attached to it - softcode that renders a page is free to present its links however it likes, and `@wiki` is the only surface that already knows how to follow one.
+
+`[[Page Name#heading]]` links to one heading of the page, named by its id or its text as `@wiki <page>#<heading>` takes it (see [wiki viewing and discovery]), and `[[#heading]]` to a heading of the page it is on. On the portal the link opens the page at that heading. In-game it runs `@wiki <namespace>:<slug>#<heading>`, which shows that section alone. Without display text, the link reads `Page Name#heading`, or the heading alone for one on the same page.
 
 `[[Category:Lore]]` is an ordinary link to a category's page; it does not file the page in that category (see [wiki categories]).
 

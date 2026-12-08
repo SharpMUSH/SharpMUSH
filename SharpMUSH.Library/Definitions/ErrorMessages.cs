@@ -269,6 +269,7 @@ public static partial class ErrorMessages
 		public const string MissingJson2 = "#-1 MISSING JSON2";
 		public const string NoMatchingColorName = "#-1 NO MATCHING COLOR NAME";
 		public const string NoSuchSpoiler = "#-1 NO SUCH SPOILER";
+		public const string NoSuchWikiSection = "#-1 NO SUCH WIKI SECTION";
 		public const string NoQuerySpecified = "#-1 NO QUERY SPECIFIED";
 		public const string NoSuchMail = "#-1 NO SUCH MAIL";
 		/// <summary>PennMUSH <c>fun_mail</c> (<c>src/extmail.c:2144</c>) when <c>mailfun_fetch</c> found nothing to return.</summary>

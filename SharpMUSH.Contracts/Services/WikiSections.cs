@@ -1,0 +1,82 @@
+using Markdig;
+using Markdig.Helpers;
+using Markdig.Renderers;
+using Markdig.Renderers.Html;
+using Markdig.Syntax;
+
+namespace SharpMUSH.Library.Services;
+
+/// <summary>
+/// A wiki page's sections. A section starts at a top-level heading and runs to the next top-level heading of the same
+/// or a higher level, so the deeper headings under it are part of it. A heading inside a block (<c>::: center</c>, a
+/// callout, a list) starts nothing: a section is always a run of whole top-level blocks.
+/// </summary>
+/// <remarks>
+/// A heading is named by its id: the one the wiki gives it from its text (<c>## Where they live</c> is
+/// <c>where-they-live</c>, a second heading with the same text <c>where-they-live-1</c>), or the one pinned with
+/// <c>{#id}</c>. A link may also name it by its text, <c>[[Help:Dragons#Where they live]]</c>, which reads as the same id.
+/// </remarks>
+public static class WikiSections
+{
+	private static readonly Lazy<MarkdownPipeline> Pipeline = new(WikiMarkdigPipeline.CreatePipeline);
+
+	/// <summary>
+	/// The id <paramref name="anchor"/> names, as a link writes it into an address: the heading's text made into an id
+	/// the way the wiki makes one (<c>Where they live</c> is <c>where-they-live</c>). An id is unchanged by it.
+	/// </summary>
+	public static string AnchorId(string anchor) => LinkHelper.Urilize(anchor.Trim(), true);
+
+	/// <summary>The id <paramref name="heading"/> was given, from its text or its <c>{#id}</c>; empty when it has none.</summary>
+	public static string Id(HeadingBlock heading) => heading.GetAttributes().Id ?? string.Empty;
+
+	/// <summary>
+	/// The top-level heading of <paramref name="document"/> that <paramref name="anchor"/> names: by its id as written,
+	/// by the id the anchor reads as (<see cref="AnchorId"/>), or by its text, which still names a heading whose id is
+	/// pinned with <c>{#id}</c>. Null when no heading has it.
+	/// </summary>
+	public static HeadingBlock? Find(MarkdownDocument document, string anchor)
+	{
+		var headings = document.OfType<HeadingBlock>().ToList();
+		var trimmed = anchor.Trim();
+		var id = AnchorId(trimmed);
+		return headings.FirstOrDefault(heading => string.Equals(Id(heading), trimmed, StringComparison.Ordinal))
+			?? headings.FirstOrDefault(heading => string.Equals(AnchorId(Id(heading)), id, StringComparison.Ordinal))
+			?? headings.FirstOrDefault(heading => heading.Inline is { } inline && string.Equals(AnchorId(Text(inline)), id, StringComparison.Ordinal));
+	}
+
+	/// <summary>
+	/// The Markdown of the section <paramref name="anchor"/> names in <paramref name="markdown"/>, heading line first,
+	/// as written; null when no top-level heading has that name. <paramref name="untilAny"/> ends it at the next heading
+	/// of any level instead of the next of the same or a higher one.
+	/// </summary>
+	public static WikiSection? Cut(string markdown, string anchor, bool untilAny = false)
+	{
+		ArgumentNullException.ThrowIfNull(markdown);
+		var document = Markdown.Parse(markdown, Pipeline.Value);
+		if (Find(document, anchor) is not { } heading) return null;
+
+		var end = document.Skip(document.IndexOf(heading) + 1)
+			.OfType<HeadingBlock>()
+			.FirstOrDefault(next => untilAny || next.Level <= heading.Level) is { } stop
+				? stop.Span.Start
+				: markdown.Length;
+		var title = heading.Inline is { } inline ? Text(inline) : string.Empty;
+		return new WikiSection(Id(heading), title, heading.Level, markdown[heading.Span.Start..end].TrimEnd() + "\n");
+	}
+
+	private static string Text(Markdig.Syntax.Inlines.ContainerInline inline)
+	{
+		var writer = new StringWriter();
+		var renderer = new HtmlRenderer(writer) { EnableHtmlForInline = false, EnableHtmlEscape = false };
+		Pipeline.Value.Setup(renderer);
+		renderer.WriteChildren(inline);
+		return writer.ToString().Trim();
+	}
+}
+
+/// <summary>One section of a wiki page, cut by <see cref="WikiSections.Cut"/>.</summary>
+/// <param name="Id">Its heading's id.</param>
+/// <param name="Title">Its heading's text.</param>
+/// <param name="Level">Its heading's level, 1 to 6.</param>
+/// <param name="Markdown">Its Markdown, heading line first, as the page writes it.</param>
+public sealed record WikiSection(string Id, string Title, int Level, string Markdown);

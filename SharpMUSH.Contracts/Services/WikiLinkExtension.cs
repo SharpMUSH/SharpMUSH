@@ -25,6 +25,13 @@ public sealed class WikiLinkInline : LeafInline
 	public string Target { get; init; } = "";
 
 	/// <summary>
+	/// The heading the link points at on its page, as written after the <c>#</c> (<c>habitat</c> in
+	/// <c>[[Help:Dragons#habitat]]</c>); null for a link to the page itself. A link with no page, <c>[[#habitat]]</c>,
+	/// points at a heading on the page it is on, and has an empty <see cref="Slug"/> and <see cref="Target"/>.
+	/// </summary>
+	public string? Heading { get; init; }
+
+	/// <summary>
 	/// The portal path this link points at. Character biographies resolve to their
 	/// <c>/character/{slug}</c> alias rather than the wiki route they are stored under;
 	/// see <see cref="WikiRoutes.PathFor"/>.
@@ -56,6 +63,8 @@ public sealed class WikiLinkInline : LeafInline
 ///   <item><c>[[Page Name]]</c> — link to main-namespace page, title = page name</item>
 ///   <item><c>[[Display Text|Page Name]]</c> — custom display text</item>
 ///   <item><c>[[Help:Getting Started]]</c> — namespace-prefixed page</item>
+///   <item><c>[[Help:Dragons#habitat]]</c> — a heading of a page (by its id or its text), and <c>[[#habitat]]</c> one
+///     of this page</item>
 ///   <item><c>[[Category:Lore]]</c> (or MediaWiki's <c>[[:Category:Lore]]</c>) — a link to the category's
 ///     page. A page's own categories are a list stored on the page, never read from its text.</item>
 /// </list>
@@ -116,21 +125,41 @@ internal sealed class WikiLinkParser : InlineParser
 		// MediaWiki's leading colon ([[:Category:Lore]]) is accepted and means the same link.
 		if (target.StartsWith(':')) target = target[1..].TrimStart();
 
-		var (ns, slug) = WikiHelpers.ResolveTitle(target);
-		if (slug.Length == 0) return false;
-
-		// Derive title from the bare slug (spaces for underscores)
-		var title = System.Globalization.CultureInfo.CurrentCulture.TextInfo
-			.ToTitleCase(slug.Replace('_', ' '));
-
-		var node = new WikiLinkInline
+		// "Page#heading" points at a heading of the page; "#heading" at one on this page.
+		var (page, heading) = WikiHelpers.SplitHeading(target);
+		var fragment = heading is null ? string.Empty : $"#{WikiSections.AnchorId(heading)}";
+		WikiLinkInline node;
+		if (page.Length == 0)
 		{
-			Slug = $"{WikiHelpers.NamespaceName(ns)}/{slug}",
-			Target = target,
-			Href = WikiRoutes.PathFor(ns, slug),
-			Title = title,
-			DisplayText = displayText,
-		};
+			if (heading is null || fragment.Length < 2) return false;
+			node = new WikiLinkInline
+			{
+				Slug = string.Empty,
+				Heading = heading,
+				Href = fragment,
+				Title = heading,
+				DisplayText = displayText,
+			};
+		}
+		else
+		{
+			var (ns, slug) = WikiHelpers.ResolveTitle(page);
+			if (slug.Length == 0) return false;
+
+			// Derive title from the bare slug (spaces for underscores)
+			var title = System.Globalization.CultureInfo.CurrentCulture.TextInfo
+				.ToTitleCase(slug.Replace('_', ' '));
+
+			node = new WikiLinkInline
+			{
+				Slug = $"{WikiHelpers.NamespaceName(ns)}/{slug}",
+				Target = page,
+				Heading = heading,
+				Href = WikiRoutes.PathFor(ns, slug) + fragment,
+				Title = heading is null ? title : $"{title}#{heading}",
+				DisplayText = displayText,
+			};
+		}
 
 		processor.GetSourcePosition(slice.Start, out _, out _);
 		processor.Inline = node;
