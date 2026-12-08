@@ -93,7 +93,7 @@ The lighthouse keeper was the ghost all along.
 
 Output (in-game): `> Spoiler 1: Act 3 ending`
 
-On the web, and in Play, a reader clicks it open. In other clients the line is a link that opens it where the client shows links. `@wiki/spoiler <page>=<number>` shows that spoiler opened, counting the page's spoilers from 1 in the order they appear; a spoiler inside it stays closed, with its own link. `@wiki/spoiler` reads the page under the same rules as `@wiki`. A spoiler's text is left out of search results and of the summary a shared link shows. Its title is not.
+On the web, and in Play, a reader clicks it open. In other clients the line is a link that opens it where the client shows links. `@wiki/spoiler <page>=<number>` shows that spoiler opened, counting the page's spoilers from 1 in the order they appear; a spoiler inside it stays closed, with its own link. `@wiki/spoiler` reads the page under the same rules as `@wiki`. With the wiki-reader package, `+wiki <page>=<number>` opens one too, and a spoiler's line in `+wiki` is a link to it. A spoiler's text is left out of search results and of the summary a shared link shows. Its title is not.
 
 ## Rolling back
 

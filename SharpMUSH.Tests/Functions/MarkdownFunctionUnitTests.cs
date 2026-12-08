@@ -485,6 +485,36 @@ public class MarkdownFunctionUnitTests
 		await Assert.That(result!.ToPlainText()).IsEqualTo("See Also: newbie, ZONES");
 	}
 
+	private const string TwoSpoilers = ":::spoiler%[Act 3%]%rThe keeper was the ghost.%r:::%r%r:::spoiler%rThe lamp still burns.%r:::";
+
+	[Test]
+	public async Task RenderMarkdownCustom_ASpoilerNumber_OpensThatSpoilerAlone()
+	{
+		var testDbref = (await Parser.EvaluateAsync(MarkupText.Plain("create(SpoilerOpenObj)"))).ToString().Trim();
+
+		var second = (await Parser.EvaluateAsync(MarkupText.Plain($"rendermarkdowncustom({TwoSpoilers},{testDbref},40,2)"))).ToPlainText();
+		var past = (await Parser.EvaluateAsync(MarkupText.Plain($"rendermarkdowncustom({TwoSpoilers},{testDbref},40,3)"))).ToPlainText();
+		var zero = (await Parser.EvaluateAsync(MarkupText.Plain($"rendermarkdowncustom({TwoSpoilers},{testDbref},40,0)"))).ToPlainText();
+
+		await Assert.That(second).Contains("The lamp still burns.");
+		await Assert.That(second).DoesNotContain("ghost");
+		await Assert.That(past).IsEqualTo("#-1 NO SUCH SPOILER");
+		await Assert.That(zero).IsEqualTo("#-1 NO SUCH SPOILER");
+	}
+
+	[Test]
+	public async Task RenderMarkdownCustom_SpoilerTemplate_NumbersAndDrawsTheClosedLine()
+	{
+		var testDbref = (await Parser.EvaluateAsync(MarkupText.Plain("create(SpoilerTemplateObj)"))).ToString().Trim();
+		await Parser.CommandParse(MarkupText.Plain($"&RENDERMARKUP`SPOILER {testDbref}=%q<page>/%0/%1/%2"));
+
+		var closed = (await Parser.EvaluateAsync(MarkupText.Plain($"[setq(page,lore)][rendermarkdowncustom({TwoSpoilers},{testDbref},40)]"))).ToPlainText();
+
+		await Assert.That(closed).Contains("lore/1/Act 3/▸ Spoiler 1: Act 3");
+		await Assert.That(closed).Contains("lore/2//▸ Spoiler 2");
+		await Assert.That(closed).DoesNotContain("ghost");
+	}
+
 	[Test]
 	public async Task RenderMarkdownCustom_ContainerTemplate_GetsTheSeeAlsoTopics()
 	{
