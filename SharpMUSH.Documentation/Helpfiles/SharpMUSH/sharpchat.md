@@ -56,6 +56,8 @@ Normally, when an object attempts to speak on the channel system with @chat, usi
 - [CHAT]
 - [@chat]
 - [@CEMIT]
+- [Channels]
+- [clearcom]
 :::
 
 # @cemit
@@ -114,6 +116,7 @@ Help for `@channel` is split into a number of topics. For help on a specific swi
 - [@chat]
 - [@CEMIT]
 - [channel functions]
+- [Channels]
 :::
 
 # @channel other
@@ -134,6 +137,7 @@ Help for `@channel` is split into a number of topics. For help on a specific swi
 ::: seealso
 - [@channel joining]
 - [@CHANNEL ADMIN]
+- [@cset]
 :::
 
 # @channel list
@@ -265,4 +269,5 @@ Output: `Player Object Quiet`
 - [MUX Channel Admin]
 - [@channel/buffer]
 - [@CHANNEL CLOCK]
+- [@cpflags]
 :::

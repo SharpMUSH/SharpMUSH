@@ -144,6 +144,41 @@ Headings, paragraphs, images and lists inside the block are all centred; a
 list keeps its bullets beside its items. Text outside the block stays
 left-aligned, including on the home page.
 
+## Boxes and spoilers
+
+A box sets text apart in a colour of its kind, with an icon and a title:
+
+```
+:::warning[Bridge out]
+The bridge is out past the ford. Travel by boat.
+:::
+```
+
+:::warning[Bridge out]
+The bridge is out past the ford. Travel by boat.
+:::
+
+The kinds are `note` (or `info`), `tip`, `important`, `warning` (or `caution`),
+`danger` and `secret`. The title in square brackets is optional; without one,
+the kind is the title. A `secret` box is styled for lore secrets: everyone who
+can read the page reads it.
+
+A spoiler stays closed until the reader opens it. Its text is left out of
+search results and of the summary a shared link shows:
+
+```
+:::spoiler[Act 3 ending]
+The lighthouse keeper was the ghost all along.
+:::
+```
+
+:::spoiler[Act 3 ending]
+The lighthouse keeper was the ghost all along.
+:::
+
+To put one block inside another, give the outer block more colons, as with
+layouts below.
+
 ## Layout (SharpMUSH extension)
 
 A `flex` block sets its `item` blocks side by side: as columns on the web, and

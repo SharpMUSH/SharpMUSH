@@ -41,4 +41,6 @@ With the `rhost_lattr` option on, lattr() and lattrp() take RhostMUSH's argument
 - [accounts attributes]
 - [GREP()]
 - [WILDCARDS]
+- [LATTRCMDS()]
+- [REGLATTRI()]
 :::

@@ -1,4 +1,5 @@
 using SharpMUSH.Library.Models.Wiki;
+using SharpMUSH.Library.Services;
 using System.Text;
 using System.Text.Json;
 using System.Web;
@@ -57,7 +58,7 @@ public static class WikiPrerenderHtmlBuilder
 		sb.AppendLine("</head>");
 		sb.AppendLine("<body>");
 		sb.AppendLine($"  <h1>{HttpUtility.HtmlEncode(page.Title)}</h1>");
-		sb.AppendLine($"  {page.RenderedHtml}");
+		sb.AppendLine($"  {WikiSpoilerHtml.WithoutBodies(page.RenderedHtml)}");
 		sb.AppendLine("</body>");
 		sb.AppendLine("</html>");
 		return sb.ToString();
@@ -144,7 +145,7 @@ public static class WikiPrerenderHtmlBuilder
 		sb.AppendLine("</head>");
 		sb.AppendLine("<body>");
 		sb.AppendLine($"  <h1>{HttpUtility.HtmlEncode(page.Title)}</h1>");
-		sb.AppendLine($"  {page.RenderedHtml}");
+		sb.AppendLine($"  {WikiSpoilerHtml.WithoutBodies(page.RenderedHtml)}");
 		sb.AppendLine("</body>");
 		sb.AppendLine("</html>");
 		return sb.ToString();

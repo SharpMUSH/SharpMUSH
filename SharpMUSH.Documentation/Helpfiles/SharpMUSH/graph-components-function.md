@@ -45,6 +45,7 @@ COOKING needs nothing and nothing needs it, so it is a group of its own. `words(
 - [GRAPH_REACH()]
 - [graph_components() examples]
 - [graph_components() every node]
+- [JSON_GRAPH_COMPONENTS()]
 :::
 
 ## Examples

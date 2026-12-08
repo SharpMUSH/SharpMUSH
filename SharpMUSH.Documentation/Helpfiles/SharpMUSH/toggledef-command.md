@@ -32,4 +32,5 @@ VPAGE(v) set: wizard unset: anyone
 ::: seealso
 - [toggles]
 - [@flag]
+- [@flagdef]
 :::

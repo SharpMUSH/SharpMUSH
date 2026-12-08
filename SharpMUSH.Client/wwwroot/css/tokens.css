@@ -677,6 +677,7 @@
 	--success: #6cde9a;             /* allows, results */
 	--info: #5aa9ff;                /* notices, pages */
 	--special: #b39cff;             /* roles, forms, other marked kinds */
+	--secret: #ff79c6;              /* :::secret callouts on wiki pages */
 
 	/* ── tone() (ToneMarkup; shell.css .tone-*) ── */
 	--tone-tertiary: #ffb454;       /* the third decorative colour, readable */

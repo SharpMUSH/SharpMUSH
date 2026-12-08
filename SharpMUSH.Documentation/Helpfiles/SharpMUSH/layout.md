@@ -11,6 +11,16 @@
       "lookup": "layout function list"
     },
     {
+      "id": "marks",
+      "heading": "Colour, notes and messages",
+      "lookup": "layout marks"
+    },
+    {
+      "id": "forms",
+      "heading": "Page forms",
+      "lookup": "layout forms"
+    },
+    {
       "id": "nesting",
       "heading": "Text and nesting",
       "lookup": "layout nesting"
@@ -60,6 +70,8 @@ Boxes, titled rules, columns, labelled fields, trees and pictures, described onc
 The l-prefixed forms take their items as one list instead of an argument each, for code that only knows how many there are when it runs, such as a row per player from one [ITER()].
 
 - [layout function list]: every layout function and what it draws
+- [layout marks]: colour, badges, notes and show/hide
+- [layout forms]: cards, stats, steps, timelines, breadcrumbs, pagers and tabs
 - [layout nesting]: layouts as text, and layouts inside layouts
 - [layout width]: the width a layout is drawn at
 - [layout readers]: ASCII clients and screen readers
@@ -85,11 +97,32 @@ The l-prefixed forms take their items as one list instead of an argument each, f
 | [GRID()] | short items in as many columns as fit |
 | [DATATABLE()], [LDATATABLE()] and [DATACOLUMNS()] | a table that gives way on a narrow screen, given by rows or by columns |
 | [SCHEMARENDER()] | a portal view or form, from the same document and data |
+
+## Colour, notes and messages
+
+| Function | Draws |
+|---|---|
 | [GRADIENT()] | text shaded through colours |
 | [BADGE()] | a coloured status tag |
 | [TONE()] | text in a theme colour, which each reader sees in their own theme |
 | [NOTICE()] | a message led by the badge of the system it comes from |
+| [CALLOUT()] | a note beside a bar in its kind's colour |
+| [DETAILS()] | a summary the portal opens to show more |
 | [THEMES()], [THEME()] and [SWATCH()] | colour themes for layouts; see [LAYOUT THEMES] |
+
+## Page forms
+
+The elements web pages are built from. The portal draws each as its web element; every other client gets the box, line or text the other layouts draw, and a screen reader words alone.
+
+| Function | Draws |
+|---|---|
+| [CARD()] | a panel with a title, a footer and an optional tinted background |
+| [STAT()] | one figure with what it counts |
+| [STEPS()] | stages done, under way and to come |
+| [TIMELINE()] and [LTIMELINE()] | dated entries along a line |
+| [CRUMBS()] and [LCRUMBS()] | the path to the page a reader is on |
+| [PAGER()] | which page of a listing, between links to the pages either side |
+| [TABS()] and [LTABS()] | panes the portal shows one at a time |
 
 ## Text and nesting
 
@@ -113,6 +146,10 @@ Layouts nest. A `flex()`, `fields()` or `tree()` on a line of its own inside a `
 - [GRADIENT()]
 - [BADGE()]
 - [NOTICE()]
+- [CALLOUT()]
+- [DETAILS()]
+- [CARD()]
+- [TABS()]
 - [LAYOUT BORDERS]
 - [LAYOUT THEMES]
 - [ALIGN()]
@@ -120,7 +157,7 @@ Layouts nest. A `flex()`, `fields()` or `tree()` on a line of its own inside a `
 
 ## Width
 
-Every layout function takes a width. Leave it empty, or write `auto`, and the layout is drawn at the width of the connection that ran the command (78 if it never said). Each telnet reader is then sent it again at the width their own client reported. A number fixes the width for everyone.
+Most layout functions take a width, as an argument or a `"width"` option. Leave it empty, or write `auto`, and the layout is drawn at the width of the connection that ran the command (78 if it never said). Each telnet reader is then sent it again at the width their own client reported. A number fixes the width for everyone. `stat()`, `crumbs()`, `pager()` and `callout()` take no width: they are always drawn as an empty width is.
 
 ## Readers
 

@@ -47,6 +47,8 @@ think etimefmt($2mm $2ss, 500) - [timestring(500)]
 - [TIMESTRING()]
 - [timefmt()]
 - [ETIME()]
+- [EXPTIME()]
+- [STRINGSECS()]
 :::
 
 ## Duration escape codes

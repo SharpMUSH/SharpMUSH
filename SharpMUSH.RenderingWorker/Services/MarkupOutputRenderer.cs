@@ -145,8 +145,11 @@ public sealed class MarkupOutputRenderer(TerminalPictureStore? pictureStore, Con
 			: null;
 		// Tones are coloured after the layout: a block laid out again is drawn from its own copy of the text, which
 		// still holds the tone's span.
-		var ms = ToneMarkup.ForTelnet(Relayout(NoticeMarkup.ForTelnet(deserialized, connection.Capabilities.ReadsAloud),
-			connection.Capabilities, reader, cells, fold), reader?.Palette);
+		// Notices, badges and callout icons are read after it for the same reason; read before it, their text would be
+		// rebuilt without the block it was laid out from.
+		var laid = Relayout(deserialized, connection.Capabilities, reader, cells, fold);
+		var ms = ToneMarkup.ForTelnet(NoticeMarkup.ForTelnet(laid, connection.Capabilities.ReadsAloud), reader?.Palette,
+			tints: depth is AnsiColorDepth.Xterm256 or AnsiColorDepth.TrueColor);
 		// The blocks were folded as they were laid out; this is the text around them.
 		if (fold is not null) ms = fold.Fold(ms);
 		if (fetchesItself) ms = ClientFetchedPictures.Fetchable(ms, connection.Website);

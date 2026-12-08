@@ -45,6 +45,7 @@ The roads are set up in [graph_path() costs]. For rooms, see [graph_path() examp
 - [graph_path() costs]
 - [graph_path() examples]
 - [GRAPH_REACH()]
+- [JSON_GRAPH_PATH()]
 :::
 
 ## Costs

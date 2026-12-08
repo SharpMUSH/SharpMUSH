@@ -47,6 +47,8 @@ The @malias command is used to create, view, and manipulate @mail aliases, or li
 
 ::: seealso
 - [@malias creating and naming aliases]
+- [@mail]
+- [MAILALIAS()]
 :::
 
 ## Creating and naming aliases

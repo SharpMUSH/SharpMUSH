@@ -38,6 +38,11 @@
       "lookup": "rendermarkdowncustom container templates"
     },
     {
+      "id": "spoiler-templates",
+      "heading": "Spoiler templates",
+      "lookup": "rendermarkdowncustom spoiler templates"
+    },
+    {
       "id": "inline-templates",
       "heading": "Inline templates",
       "lookup": "rendermarkdowncustom inline templates"
@@ -102,7 +107,7 @@
 -->
 # rendermarkdowncustom()
 
-`rendermarkdowncustom(<markdown>, <object>[, <width>])`
+`rendermarkdowncustom(<markdown>, <object>[, <width>[, <spoiler>]])`
 
 rendermarkdowncustom() renders Markdown text as [rendermarkdown()] does, but lets attributes on `<object>` draw each kind of element. Use it to give headings, lists, links and tables a look of your own.
 
@@ -111,6 +116,7 @@ rendermarkdowncustom() renders Markdown text as [rendermarkdown()] does, but let
 - `<markdown>` - the Markdown text to render
 - `<object>` - the object that holds the template attributes
 - `<width>` - the most columns the output may use, from 10 to 1000. 78 by default
+- `<spoiler>` - a spoiler's number, counting the Markdown's spoilers from 1 in the order they appear. Only that spoiler is drawn, opened: its title, then what it hides. A spoiler inside it stays closed
 
 Without a ``RENDERMARKUP`TABLE`` template, a table with headings spans the whole `<width>`, and its last column takes the room its cells leave, so its heading rule matches a screen drawn around it. `rendermarkdown()` keeps a table as wide as its cells.
 
@@ -174,6 +180,31 @@ There is no column count: `align` and `widths` already have exactly one entry pe
   - `%2` or `%<text>` - The container's contents, rendered (see the note below). For a `::: seealso` footer of names only, that is the topics separated by `, `
   - `%3` or `%<listing>` - For a wiki listing (`category`, `pagelist`, `recent`, `facts`), the pages it lists, as `rendermarkdown()` shows them (see [rendermarkdown containers]). Empty for any other container
   
+## Spoiler templates
+
+- ``RENDERMARKUP`SPOILER`` - A closed `:::spoiler` as a client that cannot open it in place shows it. With this template, each spoiler's line carries its number. A browser still gets a show/hide, and the template never sees what the spoiler hides
+  - `%0` or `%<number>` - Its number, from 1, as `<spoiler>` takes it
+  - `%1` or `%<title>` - Its title, plain. Empty when it has none
+  - `%2` or `%<line>` - The line drawn without the template, `> Spoiler 1: Title` in an ASCII client
+
+The template runs with the caller's registers, so a %q-register set before the call can name the page being read:
+
+```
+&RENDERMARKUP`SPOILER #123=cmdlink(%2,+read %q<page>=%0)
+think setq(page,lore)[rendermarkdowncustom(:::spoiler%[Act 3%]%rThe keeper.%r:::,#123)]
+think rendermarkdowncustom(:::spoiler%[Act 3%]%rThe keeper.%r:::,#123,78,1)
+```
+
+Output:
+
+```
+> Spoiler 1: Act 3
+| > Spoiler 1: Act 3
+| The keeper.
+```
+
+The first line is a link that runs `+read lore=1` where the client shows links.
+
 ## Inline templates
 
 - ``RENDERMARKUP`BOLD`` - Bold (`**text**`) rendering
@@ -364,6 +395,7 @@ Every element the renderer can be asked to style is in the list above. What is l
 
 ### Error Handling
 - `#-1 INVALID WIDTH (must be 10-1000)` when `<width>` is out of range.
+- `#-1 NO SUCH SPOILER` when `<spoiler>` is not a number from 1 to the number of spoilers.
 - `#-1 <locate error>` when `<object>` cannot be found.
 - `#-1 ERROR RENDERING MARKDOWN: <error>` when the Markdown cannot be parsed.
 
@@ -372,4 +404,6 @@ Every element the renderer can be asked to style is in the list above. What is l
 - [GET()]
 - [u()]
 - [ANSI]
+- [Markdown]
+- [wiki]
 :::

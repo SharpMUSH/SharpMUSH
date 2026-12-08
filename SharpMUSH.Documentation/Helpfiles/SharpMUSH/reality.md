@@ -131,4 +131,6 @@ The configuration and each object's settings are kept in the world database and 
 ::: seealso
 - [administrative capabilities]
 - [look]
+- [RXDESC()]
+- [rxlevel()]
 :::

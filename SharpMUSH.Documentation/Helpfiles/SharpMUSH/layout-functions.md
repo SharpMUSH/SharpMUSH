@@ -17,6 +17,7 @@ sharpmush
 - [SWATCH()]
 - [LAYOUT THEMES]
 - [@THEME/LIST]
+- [@THEME]
 :::
 
 # theme()
@@ -83,6 +84,7 @@ Used on its own, item() draws its content as a single column.
 ::: seealso
 - [FLEX()]
 - [LAYOUT FUNCTIONS]
+- [LFLEX()]
 :::
 
 # lfields()
@@ -155,6 +157,7 @@ Mail
 ::: seealso
 - [TREE()]
 - [LAYOUT FUNCTIONS]
+- [LNODE()]
 :::
 
 # lnode()
@@ -176,6 +179,7 @@ Mail
 - [NODE()]
 - [LTREE()]
 - [LAYOUT FUNCTIONS]
+- [GRAPH_FOLD()]
 :::
 
 # grid()
@@ -249,7 +253,7 @@ Raya    Writing a scene
 
 `badge(<text>[, <kind>])`
 
-*<text>* in brackets, coloured for its kind: `ok` (green), `warn` (yellow), `error` (red), `info` (cyan, the default) or `muted` (grey). For a status beside a name or in a table cell. When the game sets `layout_theme`, the kinds take that theme's success, warning, error, info and muted colours instead.
+*<text>* in brackets, coloured for its kind: `ok` (green), `warn` (yellow), `error` (red), `info` (cyan, the default) or `muted` (grey). For a status beside a name or in a table cell. When the game sets `layout_theme`, the kinds take that theme's success, warning, error, info and muted colours instead. The web portal draws a badge as a rounded pill in its colour, without the brackets, and a screen reader is sent the text without them.
 
 ### Example
 ```sharp
@@ -260,5 +264,66 @@ Mannaz [Online] Raya [Away]
 ::: seealso
 - [ANSI()]
 - [NOTICE()]
+- [LAYOUT FUNCTIONS]
+- [TONE()]
+:::
+
+# ltimeline()
+
+`ltimeline(<options>, <list>[, <delimiter>])`
+
+[TIMELINE()] with its dates and entries in one list that alternates them: `when|entry|when|entry`. *<delimiter>* splits the list; a space by default, so dates with spaces in them need another one. The list must split into pairs, or it returns `#-1 LIST MUST HOLD PAIRS`. An empty list draws nothing.
+
+*<options>* are [timeline() options].
+
+### Examples
+```sharp
+> think ltimeline({{}},Dec 1|Raya joins House Venn|Dec 12|The duel,|)
+Dec 1  o Raya joins House Venn
+Dec 12 o The duel
+> think ltimeline({{}},Dec1 Joined Dec4)
+#-1 LIST MUST HOLD PAIRS
+```
+
+::: seealso
+- [TIMELINE()]
+- [LAYOUT FUNCTIONS]
+:::
+
+# lcrumbs()
+
+`lcrumbs(<list>[, <delimiter>])`
+
+[CRUMBS()] with its items in one list, the last the page the reader is on. *<delimiter>* splits the list; a space by default.
+
+### Examples
+```sharp
+> think lcrumbs(Wiki|Rules|Combat,|)
+Wiki > Rules > Combat
+> think lcrumbs(Wiki Rules Combat)
+Wiki > Rules > Combat
+```
+
+::: seealso
+- [CRUMBS()]
+- [LAYOUT FUNCTIONS]
+:::
+
+# ltabs()
+
+`ltabs(<options>, <labels>, <contents>[, <delimiter>[, <otherwise>]])`
+
+[TABS()] with the labels in one list and the contents in another. *<delimiter>* splits both; a space by default. The lists must have as many items as each other, or it returns `#-1 NUMBER OF WORDS MUST BE EQUAL`. *<otherwise>*, when given, is what a reader whose client cannot switch panes is sent, as in [TABS()].
+
+### Examples
+```sharp
+> think ltabs({{}},Stats|Gear,Str 3|Sword,|,See +sheet.)
+See +sheet.
+> think ltabs({{}},Stats Gear,Str)
+#-1 NUMBER OF WORDS MUST BE EQUAL
+```
+
+::: seealso
+- [TABS()]
 - [LAYOUT FUNCTIONS]
 :::

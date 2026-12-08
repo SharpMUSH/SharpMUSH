@@ -295,4 +295,7 @@ A theme made once can be used again without making it each time. [THEME()] write
 - [SWATCH()]
 - [LAYOUT BORDERS]
 - [LAYOUT FUNCTIONS]
+- [@THEME]
+- [NOTICE()]
+- [TONE()]
 :::

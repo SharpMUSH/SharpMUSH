@@ -35,7 +35,7 @@ public class WikiMembersServiceTests
 		Roles = new HashSet<string>()
 	};
 
-	private sealed record World(WikiStoreService Wiki, WikiAccessService Access, WikiMembersService Members);
+	private sealed record World(WikiStoreService Wiki, WikiAccessService Access, WikiMembersService Members, InMemoryRoleRegistry Roles);
 
 	private static World Build()
 	{
@@ -52,7 +52,7 @@ public class WikiMembersServiceTests
 			.Returns(new ValueTask<AnyOptionalSharpObject>(new AnyOptionalSharpObject(player)));
 		var localization = Substitute.For<IWikiLocalizationService>();
 		localization.DefaultLocale.Returns("en");
-		return new World(wiki, access, new WikiMembersService(wiki, access, localization, roles, mediator));
+		return new World(wiki, access, new WikiMembersService(wiki, access, localization, roles, mediator, new WikiMemberChanges()), roles);
 	}
 
 	/// <summary>Harbour Fire, private, led by <see cref="Lead"/>, with a contributor and a reader.</summary>
@@ -183,6 +183,22 @@ public class WikiMembersServiceTests
 		await Assert.That(await world.Access.CanSeeAsync(Character(Investigator, "player"), page)).IsFalse();
 		var seen = (await world.Members.GetAsync(Character(Investigator, "approved"), page)).Expect<WikiPageMembers>();
 		await Assert.That(seen.Level).IsEqualTo(WikiMemberLevel.Contributor);
+	}
+
+	[Test]
+	public async Task ARoleThatNoLongerExistsCanStillBeTakenOff()
+	{
+		var (world, page) = await OpenAsync();
+		(await world.Members.SetMemberAsync(Character(Lead), page, "role:approved", WikiMemberLevel.Contributor))
+			.Expect<WikiPageMembers>();
+		await world.Roles.RemoveRoleAsync("approved");
+
+		var readded = await world.Members.SetMemberAsync(Character(Lead), page, "role:approved", WikiMemberLevel.Reader);
+		await Assert.That(readded.Expect<Error<string>>().Value).IsEqualTo("Not a character or a role: role:approved.");
+		var removed = (await world.Members.SetMemberAsync(Character(Lead), page, "Role:Approved", null)).Expect<WikiPageMembers>();
+		await Assert.That(removed.Members.Any(member => member.RoleSlug == "approved")).IsFalse();
+		var unknown = await world.Members.SetMemberAsync(Character(Lead), page, "role:investigators", null);
+		await Assert.That(unknown.Expect<Error<string>>().Value).IsEqualTo("Not a character or a role: role:investigators.");
 	}
 
 	[Test]

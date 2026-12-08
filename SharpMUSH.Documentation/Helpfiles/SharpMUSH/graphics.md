@@ -60,4 +60,5 @@ Use [graphics methods] to select auto or request another probe.
 - [TERMINFO()]
 - [FIGURE()]
 - [IFPICTURE()]
+- [commandlinks]
 :::

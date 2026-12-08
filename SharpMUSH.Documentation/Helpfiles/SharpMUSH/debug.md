@@ -50,6 +50,8 @@ There's also a DEBUG attribute flag, which only affects a single attribute; see 
 - [PUPPET]
 - [dbg]
 - [}]
+- [DEBUGFORWARDLIST]
+- [TRACE()]
 :::
 
 ## Debugging example

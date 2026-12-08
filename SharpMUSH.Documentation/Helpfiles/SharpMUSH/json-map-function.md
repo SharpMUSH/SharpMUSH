@@ -42,6 +42,8 @@ When the attribute is called, %0 will be the type of the json object and %1 will
 ::: seealso
 - [json()]
 - [json_query()]
+- [json_array()]
+- [JSON_WALK()]
 :::
 
 ## Mapping primitive values

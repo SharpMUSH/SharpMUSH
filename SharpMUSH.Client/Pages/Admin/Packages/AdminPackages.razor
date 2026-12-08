@@ -178,6 +178,10 @@
         {
             @Loc["PkgUninstallThemeBody"]
         }
+        else if (_uninstallTarget?.Package.Kind == PackageKind.Wiki)
+        {
+            @Loc["PkgUninstallWikiBody"]
+        }
         else
         {
             @Loc.Plural("PkgUninstallConfirmBody", "objects", _uninstallTarget?.ObjectCount ?? 0, "attributes", _uninstallTarget?.ManagedAttributeCount ?? 0)

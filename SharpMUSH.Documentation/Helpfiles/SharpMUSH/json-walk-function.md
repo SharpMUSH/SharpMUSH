@@ -48,6 +48,7 @@ Swords
 - [JSON_MAP()]
 - [JSON_QUERY()]
 - [GRAPH FUNCTIONS]
+- [JSON_TREE_GRAPH()]
 :::
 
 ## Examples

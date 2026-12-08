@@ -11,24 +11,49 @@ Two version numbers matter:
 
 ### Added
 
+- The finger-picture package shows a character's picture in the top right of their `+finger` and `+oocfinger` card, fitted inside an area 14 characters wide and 6 lines tall and keeping its own shape, with the fields beside it: their portrait (`IMAGE`, described by ``IMAGE`ALT``), which the portal gallery's avatar sets. It is an `ifpicture()` section, so the web portal, terminals that draw pictures and MXP clients that draw `IMAGE` show it, and every other reader (Pueblo clients such as BeipMU, plain terminals, screen readers) gets the card without it. Finger 1.9.0 adds two filter points for packages like it: ``FILTER`FIELDS`<NAME>`` for the fields at the top of the card and ``FILTER`CARD`<NAME>`` for the whole card.
+
+[Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.6...HEAD
+
+## [1.1.6] - 2026-12-08
+
+### Added
+
+- `callout(<kind>, <body>[, <title>])` draws a note beside a bar in its kind's colour, titled with the kind's icon and word: `note`, `tip`, `important`, `warning`, `danger` or `secret`, the kinds a wiki page's callout boxes take. A client without UTF-8 gets `|` and a letter for the icon, and a screen reader hears the title and body without the bar.
+- `details(<summary>, <content>[, <otherwise>[, <options>]])` is a summary the web portal opens to show its content. A telnet client is sent `<otherwise>`, or the summary line alone. `{"open":true}` shows it open from the start.
+- `card(<body>[, <title>[, <footer>[, <options>]]])` is a panel with a title in its top edge and a footer under a divider; the web portal draws it rounded, a picture at the start of the body across its full width. `{"background":"<tone>"}` tints it in a `tone()` colour, mixed into each reader's theme; a telnet client with 256 colours or more gets the tint with or without UTF-8, and a client with 16 colours or none and a screen reader get it untinted.
+- `stat(<value>, <label>[, <note>[, <tone>]])` is one figure, bold, with what it counts under it and a note in a tone's colour.
+- `steps(<current>, <list>[, <delimiter>[, <options>]])` shows the stages of a process, those before the current one done. The current one is its number or its name. A line too narrow for every stage reads "Step 2 of 4: Concept".
+- `timeline(<options>, <when>, <entry>, ...)` and `ltimeline(<options>, <list>[, <delimiter>])` list dated entries along a line, one line to an entry; `{"layout":"spaced"}` puts a line between them, `{"layout":"across"}` lays them side by side where they fit, and `{"dates":"above"}` puts each date over its entry.
+- `crumbs(<item>, ...)` and `lcrumbs(<list>[, <delimiter>])` show where a reader is as the path to it, its middle left out when the line is too narrow.
+- `pager(<page>, <pages>[, <previous>[, <next>[, <output delimiter>]]])` shows "Page 3 of 7" between what leads to the pages either side, as the softcode writes them; given an output delimiter it returns the three parts as a list instead.
+- `tabs(<options>, <label>, <content>, ...[, <otherwise>])` and `ltabs(<options>, <labels>, <contents>[, <delimiter>[, <otherwise>]])` are panes the web portal shows one at a time under their labels. Other clients get `<otherwise>`, or every pane under its label. `{"selected":2}` opens on the second.
+- `decompose()` writes each of these back as the call that builds it.
+- The web portal draws a `badge()` as a rounded pill in its colour, without the brackets, and a screen reader on telnet hears it without them too.
+- Wiki pages draw boxes with `:::note[Title]`, `:::tip`, `:::important`, `:::warning`, `:::danger` and `:::secret` (`info` and `caution` are other names for note and warning): an icon and title in the kind's colour on the web, and a coloured bar in-game. Themes have a `secret` colour, chosen for each colour vision. `:::spoiler[Title]` stays closed until the reader opens it: a browser (the portal, Play) gets a show/hide in place, from `@wiki` and from softcode such as `rendermarkdown()`; other clients get one line naming it, which `@wiki` numbers and links to the new `@wiki/spoiler <page>=<number>` where the client shows links. A spoiler's text is left out of search results and of the page sent to link previews and crawlers.
+- `+wiki <page>=<number>` opens a wiki page's spoiler, and in `+wiki` a spoiler's line is a link to it (wiki-reader 1.9.0). `rendermarkdowncustom()` takes a spoiler's number, which draws that spoiler alone, opened, and a ``RENDERMARKUP`SPOILER`` template that numbers the closed lines and draws them.
+- A game can keep its own wiki in a repository as a wiki package (`kind: wiki`, package format 1.26). Its pages are the game's pages rather than a collection of their own, its pinned categories sit on the wiki home in the order `pin_order` gives, and a game has at most one. Any package page can be private with `private:`, naming a lead and members by character or role, and an upgrade keeps the members staff added. Two new options, `wiki_home_title` and `wiki_home_tagline`, set the wiki home's heading, by hand or from a package's `settings:`.
+- A wiki package or a content pack can carry the pictures its pages show (`images:`, package format 1.26). Installing stores them with the game's media and points the pages at them; an upgrade keeps a picture that did not change. A new option, `wiki_home_image`, sets the picture behind the wiki home's heading, by hand or from a package's `settings:`.
 - `ifpicture(<content>[, <otherwise>])` shows its content only to a reader whose client can draw its pictures where they are: the web portal, a terminal that draws pictures, and an MXP client that draws `IMAGE`. A Pueblo client, a terminal without pictures and a screen reader get `<otherwise>`, or nothing. On its own line in a `box()`, it is a section of the box: a `rule()` in it divides the box, and a reader who doesn't see it gets the box without it, with no empty line or broken sides.
 - `@wiki/public <page>` makes a private wiki page public again, taking every member out at once. `@wiki/member` keeps a private page's last character lead, so a page could become private but never public again. A lead of the page or a `wiki.admin` holder runs it.
 - In Play, a portrait in a channel or a page conversation, and a person in a channel's member list, opens a small menu: **Expand image** shows their picture full size, **Go to character** opens their profile page, **Peek profile** opens their sheet over the conversation, and **Page** opens a conversation with them. The menu finds the character by the line's object ID, so a display name such as `Name (alias)` still opens the right profile. Expand image is offered only when they have a picture (#3066).
-- The finger-picture package shows a character's picture in the top right of their `+finger` and `+oocfinger` card, 14 characters wide, with the fields beside it: their portrait (`IMAGE`, described by ``IMAGE`ALT``), which the portal gallery's avatar sets. It is a `ifpicture()` section, so the web portal, terminals that draw pictures and MXP clients that draw `IMAGE` show it, and every other reader (Pueblo clients such as BeipMU, plain terminals, screen readers) gets the card without it. Finger 1.9.0 adds two filter points for packages like it: ``FILTER`FIELDS`<NAME>`` for the fields at the top of the card and ``FILTER`CARD`<NAME>`` for the whole card.
 
 ### Changed
 
-- The MarkupString packages move to 2.33.0. In the web portal, a figure's picture keeps to its art's cells (as wide as the art and no taller than its lines); joined panes meet the box's title, dividers and bottom edge; a box's dividers are drawn in its own line; a double box's lines meet as clean junctions; a title cuts any pane line that meets it; and a box's sides stop at a titled bottom edge.
 - The help file holding the HTML and media function topics (`html()`, `cmdlink()`, `sound()`, `image()`, `pane()` and the rest) is `sharpmedia.md`, named for what it covers rather than for Pueblo. Every topic in it keeps its name, so `help image()` finds the same text.
+- Help "See also" lists link back: when one topic names a closely related one, such as `image()` and `figure()`, `if()` and `@if`, or `zone()` and `lzone()`, the other topic now names it too. Broad topics that many pages point to do not list every page that points to them.
 
 ### Fixed
 
+- A `notice()` or `badge()` inside a laid-out table or box no longer reaches Pueblo and MXP clients as raw `<span>` tags when the layout is drawn again for the client.
+- A screen reader hears a callout's kind and title without its icon, and a table holding a `badge()` or `notice()` as labelled values rather than drawn with its underline.
+- A wiki page a reader may not read, such as a private page they are not a member of, opened from a link or its address says it is restricted to its members, instead of saying it does not exist and offering to create it. Lists, categories and search still leave it out.
 - The MCP endpoint's replies match the output schemas its tools declare. `validate` and `complete` keep members that are empty (`"code": null`) instead of leaving them out, and `hover` and `signature_help` declare no output schema, so finding nothing is an empty reply rather than one an MCP client rejects. `document_symbols` and the language server's outline name an attribute tree by its whole name, ``FUN`X`` rather than `FUN` (#3039).
 - A character who turned image filters off sees pictures without the theme's picture tone in Play, in the client's per-character area too, while another character on the same page keeps theirs (#3051).
 - Play's terminal Settings menu scrolls when it is taller than the space left below it, and with the on-screen keyboard up (an iPad in landscape, after tapping **Input lines**) it fits above the keyboard, so **Input shortcuts**, **Clear terminal** and **Focus mode** stay in reach (#3053).
 - Play's portrait menu reads the character's row again when it opens, so a picture changed elsewhere or a directory that could not be read earlier is up to date; **Go to character** waits for that read rather than opening a display name. **Page** from a sheet opened by a portrait keeps the character's object ID when they are not in the room, and a typed page with no object ID puts a name with spaces in quotes (#3066).
 
-[Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.5...HEAD
+[1.1.6]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.5...v1.1.6
 
 ## [1.1.5] - 2026-12-07
 

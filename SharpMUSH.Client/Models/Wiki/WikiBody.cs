@@ -10,34 +10,36 @@ public sealed record WikiBodyHtml(string Html);
 public sealed record WikiBodyDirective(string Directive, string Arg);
 
 /// <summary>
-/// A <c>div</c> that holds a live listing somewhere inside it (a <c>::: center</c>, a <c>flex</c> or one of its
-/// items), drawn as a real element so the listing renders inside it rather than after it.
+/// A <c>div</c> or <c>details</c> that holds a live listing somewhere inside it (a <c>::: center</c>, a <c>flex</c> or
+/// one of its items, a callout, a spoiler), drawn as a real element so the listing renders inside it rather than after it.
 /// </summary>
-public sealed record WikiBodyElement(IReadOnlyDictionary<string, object> Attributes, IReadOnlyList<WikiBodyNode> Children);
+/// <param name="Tag">The element's name: <c>div</c>, or <c>details</c> for a spoiler.</param>
+public sealed record WikiBodyElement(string Tag, IReadOnlyDictionary<string, object> Attributes, IReadOnlyList<WikiBodyNode> Children);
 
 /// <summary>One piece of a wiki page's body.</summary>
 public union WikiBodyNode(WikiBodyHtml, WikiBodyDirective, WikiBodyElement);
 
 /// <summary>
 /// Cuts a page's rendered HTML into the pieces the portal draws: HTML, and the live listings it puts components
-/// in place of. A listing can sit inside container blocks, so every <c>div</c> around one becomes an element
+/// in place of. A listing can sit inside container blocks, so every <c>div</c> or <c>details</c> around one becomes an element
 /// whose children are cut the same way; anything that holds no listing stays one piece of HTML. Cutting the
 /// HTML flat at each listing would leave each wrapper's opening tag in one piece and its closing tag in
 /// another, and the browser would close the wrapper before the listing.
 /// </summary>
 public static partial class WikiBody
 {
-	[GeneratedRegex("<div class=\"wiki-directive\" data-directive=\"([a-z]+)\" data-arg=\"([^\"]*)\"></div>|<div\\b([^>]*)>|</div>",
+	[GeneratedRegex("<div class=\"wiki-directive\" data-directive=\"([a-z]+)\" data-arg=\"([^\"]*)\"></div>|<(div|details)\\b([^>]*)>|</(?:div|details)>",
 		RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
 	private static partial Regex Token();
 
 	[GeneratedRegex("([a-zA-Z_:][-a-zA-Z0-9_:.]*)\\s*=\\s*\"([^\"]*)\"", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
 	private static partial Regex Attribute();
 
-	/// <summary>A <c>div</c> still open while the HTML is read.</summary>
-	private sealed class Frame(int start, string attributes)
+	/// <summary>A <c>div</c> or <c>details</c> still open while the HTML is read.</summary>
+	private sealed class Frame(int start, string tag, string attributes)
 	{
 		public int Start { get; } = start;
+		public string Tag { get; } = tag;
 		public string Attributes { get; } = attributes;
 		public List<WikiBodyNode> Children { get; } = [];
 		public bool HoldsDirective { get; set; }
@@ -71,7 +73,7 @@ public static partial class WikiBody
 			}
 			else if (token.Groups[3].Success)
 			{
-				open.Push(new Frame(token.Index, token.Groups[3].Value));
+				open.Push(new Frame(token.Index, token.Groups[3].Value.ToLowerInvariant(), token.Groups[4].Value));
 			}
 			else if (open.Count > 0)
 			{
@@ -113,7 +115,7 @@ public static partial class WikiBody
 			.GroupBy(match => match.Groups[1].Value, StringComparer.OrdinalIgnoreCase)
 			.ToDictionary(group => group.Key, group => (object)WebUtility.HtmlDecode(group.First().Groups[2].Value),
 				StringComparer.OrdinalIgnoreCase);
-		parent.Add(new WikiBodyElement(attributes, frame.Children));
+		parent.Add(new WikiBodyElement(frame.Tag, attributes, frame.Children));
 	}
 
 	/// <summary>Adds HTML to <paramref name="nodes"/>, joining it to HTML that already ends the list.</summary>

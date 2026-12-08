@@ -14,16 +14,18 @@ public sealed class WikiMembersService(
 	IWikiAccessService access,
 	IWikiLocalizationService localization,
 	IRoleRegistryService roles,
-	IMediator mediator) : IWikiMembersService
+	IMediator mediator,
+	WikiMemberChanges changes) : IWikiMembersService
 {
+	/// <summary>A service whose member changes are serialised among themselves only, not with a package apply.</summary>
+	public WikiMembersService(IWikiService wiki, IWikiAccessService access, IWikiLocalizationService localization,
+		IRoleRegistryService roles, IMediator mediator)
+		: this(wiki, access, localization, roles, mediator, new WikiMemberChanges())
+	{
+	}
+
 	/// <summary>What a member who has just taken themselves out of a page is told: saved, and no longer in it.</summary>
 	public const string LeftMessage = "Saved. You are no longer a member of the page.";
-
-	/// <summary>
-	/// One member change at a time, from its read to its write, so two changes never write member lists made
-	/// from the same stale read (the engine runs in one process).
-	/// </summary>
-	private readonly SemaphoreSlim _memberChanges = new(1, 1);
 
 	public async Task<Found<WikiPageMembers>> GetAsync(WikiReader reader, WikiPage page)
 	{
@@ -77,47 +79,32 @@ public sealed class WikiMembersService(
 		=> await wiki.GetBySlugAsync(title, ns) is WikiPage page && !await access.CanSeeAsync(reader, page);
 
 	public async Task<Result<WikiPageMembers>> SetMemberAsync(WikiReader reader, WikiPage page, string principal, WikiMemberLevel? level)
-	{
-		await _memberChanges.WaitAsync();
-		try
-		{
-			return await ChangeMemberAsync(reader, page, principal, level);
-		}
-		finally
-		{
-			_memberChanges.Release();
-		}
-	}
+		=> await changes.RunAsync(() => ChangeMemberAsync(reader, page, principal, level));
 
 	public async Task<Result<WikiPage>> MakePublicAsync(WikiReader reader, WikiPage page)
-	{
-		await _memberChanges.WaitAsync();
-		try
-		{
-			var requirements = await access.RequirementsAsync();
-			reader = await RolesAsync(reader, requirements);
-			if (requirements.For(WikiRuleTarget.ForPage(page.Id)) is not { IsPrivate: true } set)
-				return new Error<string>("That page is already public.");
-			if (LevelFor(reader, set) is not { } level || !await access.CanSeeAsync(reader, page))
-				return new Error<string>("No such page.");
-			if (level < WikiMemberLevel.Lead)
-				return new Error<string>("Permission denied. Only a lead of the page makes it public.");
+		=> await changes.RunAsync(() => MakePublicUnderLockAsync(reader, page));
 
-			var updated = set with
-			{
-				UpdatedBy = reader.Dbref ?? string.Empty,
-				UpdatedAt = DateTimeOffset.UtcNow,
-				Members = [],
-				Keep = WikiRequirementKeep.Required,
-			};
-			return await mediator.Send(new SetWikiRequirementsCommand(updated)) is NotFound
-				? new Error<string>("The page could not be saved.")
-				: page;
-		}
-		finally
+	private async Task<Result<WikiPage>> MakePublicUnderLockAsync(WikiReader reader, WikiPage page)
+	{
+		var requirements = await access.RequirementsAsync();
+		reader = await RolesAsync(reader, requirements);
+		if (requirements.For(WikiRuleTarget.ForPage(page.Id)) is not { IsPrivate: true } set)
+			return new Error<string>("That page is already public.");
+		if (LevelFor(reader, set) is not { } level || !await access.CanSeeAsync(reader, page))
+			return new Error<string>("No such page.");
+		if (level < WikiMemberLevel.Lead)
+			return new Error<string>("Permission denied. Only a lead of the page makes it public.");
+
+		var updated = set with
 		{
-			_memberChanges.Release();
-		}
+			UpdatedBy = reader.Dbref ?? string.Empty,
+			UpdatedAt = DateTimeOffset.UtcNow,
+			Members = [],
+			Keep = WikiRequirementKeep.Required,
+		};
+		return await mediator.Send(new SetWikiRequirementsCommand(updated)) is NotFound
+			? new Error<string>("The page could not be saved.")
+			: page;
 	}
 
 	private async Task<Result<WikiPageMembers>> ChangeMemberAsync(WikiReader reader, WikiPage page, string principal,
@@ -136,7 +123,8 @@ public sealed class WikiMembersService(
 		if (set.IsPrivate && LevelFor(reader, set) < WikiMemberLevel.Lead)
 			return new Error<string>("Permission denied. Only a lead of the page lets people in or out.");
 
-		if (await NormalizeAsync(principal) is not string normalized)
+		// A member whose role was removed or whose character is gone can still be taken off the page.
+		if ((await NormalizeAsync(principal) ?? (level is null ? Listed(set, principal) : null)) is not string normalized)
 			return new Error<string>($"Not a character or a role: {principal.Trim()}.");
 
 		var others = set.Members.Where(member => !string.Equals(member.Principal, normalized, StringComparison.OrdinalIgnoreCase)).ToList();
@@ -178,6 +166,15 @@ public sealed class WikiMembersService(
 		=> access is WikiAccessService service ? await service.WithRolesAsync(reader, requirements) : reader;
 
 	/// <summary>A player's objid as stored, or <c>role:&lt;slug&gt;</c> for a role that exists; null for anything else.</summary>
+	private static string? Listed(WikiRequirementSet set, string principal)
+	{
+		var trimmed = principal.Trim();
+		var named = trimmed.StartsWith(WikiMember.RolePrefix, StringComparison.OrdinalIgnoreCase)
+			? WikiMember.ForRole(trimmed[WikiMember.RolePrefix.Length..])
+			: trimmed;
+		return set.Members.FirstOrDefault(member => string.Equals(member.Principal, named, StringComparison.OrdinalIgnoreCase))?.Principal;
+	}
+
 	private async Task<string?> NormalizeAsync(string principal)
 	{
 		var trimmed = principal.Trim();

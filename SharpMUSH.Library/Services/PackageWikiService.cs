@@ -10,8 +10,16 @@ public sealed class PackageWikiService(
 	IWikiService wiki,
 	IWikiLocalizationService localization,
 	IPackageRegistryService packages,
-	IRoleRegistryService roles) : IPackageWikiService
+	IRoleRegistryService roles,
+	WikiMemberChanges memberChanges) : IPackageWikiService
 {
+	/// <summary>A service whose member writes are not serialised with a reader's member changes.</summary>
+	public PackageWikiService(IWikiService wiki, IWikiLocalizationService localization, IPackageRegistryService packages,
+		IRoleRegistryService roles)
+		: this(wiki, localization, packages, roles, new WikiMemberChanges())
+	{
+	}
+
 	/// <inheritdoc />
 	public async Task<IReadOnlyList<PackageWikiChange>> PlanAsync(
 		string packageId,
@@ -49,13 +57,19 @@ public sealed class PackageWikiService(
 			return new Error<string>($"Unresolved wiki conflicts: {string.Join(", ", undecided.Select(s => Label(s.Change)))}");
 		}
 
+		if (pages.SelectMany(page => page.Members).FirstOrDefault(entry => entry.Contains("{{", StringComparison.Ordinal)) is { } unresolved)
+		{
+			return new Error<string>($"Wiki member {unresolved} does not name a character.");
+		}
+
 		var sourceLocale = locale ?? localization.DefaultLocale;
 		var deletions = new List<PackageWikiDeletion>();
+		var newlyPinned = new List<string>();
 		foreach (var step in steps)
 		{
 			var decision = step.Change.Action == PackageWikiAction.Conflict ? decisions(step.Change) : null;
 			var outcome = step.Decide(decision);
-			switch (await ApplyStepAsync(writes, packageId, version, step, outcome, sourceLocale, editorDbref, cancellationToken))
+			switch (await ApplyStepAsync(writes, packageId, version, step, outcome, sourceLocale, editorDbref, newlyPinned, cancellationToken))
 			{
 				case Error<string> error:
 					return error;
@@ -70,7 +84,32 @@ public sealed class PackageWikiService(
 			}
 		}
 
+		if (await OrderPinsAsync(pages, newlyPinned) is Error<string> unordered)
+		{
+			return new Error<string>($"The wiki home's pinned categories could not be put in the package's order: {unordered.Value}");
+		}
+
 		return deletions;
+	}
+
+	/// <summary>
+	/// Puts the categories this apply pinned in the order the package's <c>pin_order:</c> gives, after every category
+	/// that was pinned before, which keep their order. Nothing moves when the package gives no order.
+	/// </summary>
+	private async Task<Result<bool>> OrderPinsAsync(IReadOnlyList<PackageWikiPageSpec> pages, List<string> newlyPinned)
+	{
+		var ranked = pages.Where(page => page.PinRank is not null && newlyPinned.Contains(page.Page, StringComparer.Ordinal))
+			.OrderBy(page => page.PinRank).Select(page => page.Page).ToList();
+		if (ranked.Count == 0)
+		{
+			return false;
+		}
+
+		var before = await wiki.GetPinnedCategoriesAsync();
+		var fresh = newlyPinned.ToHashSet(StringComparer.Ordinal);
+		var order = before.Where(key => !fresh.Contains(key)).Concat(ranked).Concat(newlyPinned.Except(ranked, StringComparer.Ordinal)).ToList();
+		// No undo of its own: undoing the pins takes the new categories out, and the earlier ones never moved.
+		return await wiki.SetPinnedCategoryOrderAsync(order);
 	}
 
 	/// <inheritdoc />
@@ -173,8 +212,57 @@ public sealed class PackageWikiService(
 			page.Categories.Order(StringComparer.Ordinal).ToList(),
 			page.Published,
 			PackageWikiRequires.Of(set?.For(WikiAction.Read), set?.For(WikiAction.Edit), set?.For(WikiAction.Delete)),
-			ns == WikiNamespace.Category && pinned.Contains(page.Slug));
+			ns == WikiNamespace.Category && pinned.Contains(page.Slug))
+		{
+			Members = MemberEntries(set?.Members ?? [])
+		};
 	}
+
+	/// <summary>A page's members as the merge compares them.</summary>
+	private static IReadOnlyList<string> MemberEntries(IReadOnlyList<WikiMember> members)
+		=> PackageWikiMembers.Normalize(members.Select(member => $"{member.Principal}/{member.Level.ToString().ToLowerInvariant()}"));
+
+	/// <summary>
+	/// <paramref name="now"/> with what <paramref name="after"/> changed from <paramref name="before"/>: its new and
+	/// changed members set, the ones it dropped removed. A member whose level staff changed since
+	/// <paramref name="before"/> keeps what staff gave them. A list that loses its last character lead keeps the leads
+	/// it had, or takes the version's, since a private page always has one.
+	/// </summary>
+	private static IReadOnlyList<string> Rebase(IReadOnlyList<string> before, IReadOnlyList<string> now, IReadOnlyList<string> after)
+	{
+		static Dictionary<string, string> Levels(IReadOnlyList<string> entries)
+			=> entries.Select(PackageWikiMembers.Split).ToDictionary(entry => entry.Principal, entry => entry.Level, StringComparer.Ordinal);
+
+		var (was, current, next) = (Levels(before), Levels(now), Levels(after));
+		var merged = new Dictionary<string, string>(StringComparer.Ordinal);
+		foreach (var principal in was.Keys.Concat(current.Keys).Concat(next.Keys).Distinct(StringComparer.Ordinal))
+		{
+			var staffKept = was.GetValueOrDefault(principal) == current.GetValueOrDefault(principal);
+			if ((staffKept ? next : current).GetValueOrDefault(principal) is { } level)
+			{
+				merged[principal] = level;
+			}
+		}
+
+		static bool CharacterLead(KeyValuePair<string, string> entry)
+			=> entry.Value == PackageWikiMembers.LeadLevel && !PackageWikiMembers.IsRole(entry.Key);
+
+		// A page staff made public meanwhile has no lead of its own left, so the version's lead takes it.
+		var entries = merged.Select(entry => $"{entry.Key}/{entry.Value}").ToList();
+		if (entries.Count > 0 && !merged.Any(CharacterLead))
+		{
+			var leads = current.Where(CharacterLead).ToList() is { Count: > 0 } kept ? kept : next.Where(CharacterLead).ToList();
+			entries.AddRange(leads.Select(entry => $"{entry.Key}/{entry.Value}"));
+		}
+
+		return PackageWikiMembers.Normalize(entries);
+	}
+
+	/// <summary>Member entries as the wiki stores them.</summary>
+	private static IReadOnlyList<WikiMember> WikiMembers(IReadOnlyList<string> entries)
+		=> entries.Select(PackageWikiMembers.Split)
+			.Select(entry => new WikiMember(entry.Principal, Enum.Parse<WikiMemberLevel>(entry.Level, ignoreCase: true)))
+			.ToList();
 
 	/// <summary>
 	/// Makes the page what <paramref name="outcome"/> says and records what the package owns of it. Returns the page
@@ -188,6 +276,7 @@ public sealed class PackageWikiService(
 		PackageWikiOutcome outcome,
 		string sourceLocale,
 		string editorDbref,
+		List<string> newlyPinned,
 		CancellationToken cancellationToken)
 	{
 		var (nsName, slug) = step.Key;
@@ -195,8 +284,8 @@ public sealed class PackageWikiService(
 		if (outcome.Write is { } content)
 		{
 			var written = step.Live is { } live
-				? await UpdateAsync(writes, step, live, content, editorDbref)
-				: await CreateAsync(writes, step, content, sourceLocale, editorDbref);
+				? await UpdateAsync(writes, step, live, content, editorDbref, newlyPinned)
+				: await CreateAsync(writes, step, content, sourceLocale, editorDbref, newlyPinned);
 			switch (written)
 			{
 				case string id:
@@ -216,7 +305,8 @@ public sealed class PackageWikiService(
 
 			await writes.UpsertPackageWikiPageAsync(new PackageWikiPageRecord(packageId, pageId, nsName, slug,
 				baseline.Title, baseline.Markdown, baseline.Categories, baseline.Published, baseline.Requires, baseline.Pinned,
-				version));
+				version)
+			{ Members = baseline.Members });
 		}
 		else
 		{
@@ -231,17 +321,35 @@ public sealed class PackageWikiService(
 
 	/// <summary>Creates the page; undone by deleting it, which takes its requirements along.</summary>
 	private async Task<Result<string>> CreateAsync(
-		PackageWriteTransaction writes, PackageWikiStep step, PackageWikiContent content, string sourceLocale, string editorDbref)
+		PackageWriteTransaction writes, PackageWikiStep step, PackageWikiContent content, string sourceLocale, string editorDbref,
+		List<string> newlyPinned)
 	{
 		var (nsName, slug) = step.Key;
 		var ns = WikiHelpers.ParseNamespace(nsName) ?? WikiNamespace.Main;
-		if (await wiki.CreateAsync(content.Title, content.Markdown, editorDbref, ns, sourceLocale, content.Categories,
+		// A private page is created empty and given its members before its body, so the body is never readable by
+		// anyone outside them.
+		var isPrivate = content.Members.Count > 0;
+		if (await wiki.CreateAsync(content.Title, isPrivate ? "" : content.Markdown, editorDbref, ns, sourceLocale, content.Categories,
 				slug: slug, editSummary: step.Summary) is not WikiPage page)
 		{
 			return new Error<string>($"Wiki page {Label(step.Change)} could not be created: a page took its place.");
 		}
 
 		writes.Track($"wiki page {Label(step.Change)} (created)", async () => await wiki.DeleteAsync(page.Id, editorDbref));
+		if (isPrivate)
+		{
+			// The body waits for the members: a page whose member list did not save stays empty, and the apply stops.
+			if (await memberChanges.RunAsync(() => wiki.SetMembersAsync(WikiRuleTarget.ForPage(page.Id), WikiMembers(content.Members), editorDbref))
+				is not None)
+			{
+				return new Error<string>($"Wiki page {Label(step.Change)}: its members could not be saved.");
+			}
+
+			if (await wiki.UpdateAsync(page.Id, content.Markdown, editorDbref, step.Summary) is not WikiPage)
+			{
+				return new Error<string>($"Wiki page {Label(step.Change)} is gone.");
+			}
+		}
 
 		if (!content.Published)
 		{
@@ -253,9 +361,9 @@ public sealed class PackageWikiService(
 			await wiki.SetRequirementsAsync(WikiRuleTarget.ForPage(page.Id), Required(content.Requires, null), editorDbref);
 		}
 
-		if (content.Pinned)
+		if (content.Pinned && await PinAsync(writes, slug, pinned: true))
 		{
-			await PinAsync(writes, slug, pinned: true);
+			newlyPinned.Add(slug);
 		}
 
 		return page.Id;
@@ -266,11 +374,24 @@ public sealed class PackageWikiService(
 	/// the field still holds what this wrote: someone else's later edit stands.
 	/// </summary>
 	private async Task<Result<string>> UpdateAsync(
-		PackageWriteTransaction writes, PackageWikiStep step, PackageWikiLivePage live, PackageWikiContent content, string editorDbref)
+		PackageWriteTransaction writes, PackageWikiStep step, PackageWikiLivePage live, PackageWikiContent content, string editorDbref,
+		List<string> newlyPinned)
 	{
 		var id = live.Id;
 		var before = live.Content;
 		var label = Label(step.Change);
+
+		// Members that keep the page private go in before the new body; a page going public gets its body first, so
+		// neither body is ever shown to someone outside the members it was written for.
+		var membersChange = !before.Members.SequenceEqual(content.Members, StringComparer.Ordinal);
+		// Set once a body is written for the members of a page that was public: its history then holds that text.
+		var privateBodyWritten = false;
+		// Whether the page was public when its members were written: staff may have made it public since the plan.
+		var wasPublic = before.Members.Count == 0;
+		if (membersChange && content.Members.Count > 0 && await SetMembersAsync() is { } keptPrivate)
+		{
+			return keptPrivate;
+		}
 
 		if (before.Markdown != content.Markdown)
 		{
@@ -279,6 +400,7 @@ public sealed class PackageWikiService(
 				return new Error<string>($"Wiki page {label} is gone.");
 			}
 
+			privateBodyWritten = content.Members.Count > 0 && wasPublic;
 			writes.Track($"wiki page {label} body", async () =>
 			{
 				if (await wiki.GetByIdAsync(id) is WikiPage now
@@ -327,29 +449,72 @@ public sealed class PackageWikiService(
 				await wiki.SetRequirementsAsync(target, previous?.Required ?? new Dictionary<WikiAction, IReadOnlyList<string>>(), editorDbref));
 		}
 
-		if (before.Pinned != content.Pinned)
+		if (membersChange && content.Members.Count == 0 && await SetMembersAsync() is { } madePublic)
 		{
-			await PinAsync(writes, step.Change.Page, content.Pinned);
+			return madePublic;
+		}
+
+		if (before.Pinned != content.Pinned && await PinAsync(writes, step.Change.Page, content.Pinned) && content.Pinned)
+		{
+			newlyPinned.Add(step.Change.Page);
 		}
 
 		return id;
+
+		// Read again at the write, under the lock a reader's member change takes: a change staff made since the plan
+		// read the page stays, with this version's own changes laid over it.
+		async Task<Error<string>?> SetMembersAsync()
+		{
+			var target = WikiRuleTarget.ForPage(id);
+			var (now, written, saved) = await memberChanges.RunAsync(async () =>
+			{
+				var current = MemberEntries((await wiki.GetRequirementsAsync()).For(target)?.Members ?? []);
+				var merged = current.SequenceEqual(before.Members, StringComparer.Ordinal) ? content.Members : Rebase(before.Members, current, content.Members);
+				return (current, merged, await wiki.SetMembersAsync(target, WikiMembers(merged), editorDbref) is None);
+			});
+			if (!saved)
+			{
+				return new Error<string>($"Wiki page {label}: its members could not be saved.");
+			}
+
+			wasPublic = now.Count == 0;
+			writes.Track($"wiki page {label} members", async () => await memberChanges.RunAsync(async () =>
+			{
+				// Making the page public again would show its readers the revision written for its members.
+				if (now.Count == 0 && privateBodyWritten)
+				{
+					throw new InvalidOperationException("kept private, since its history holds the text written for its members");
+				}
+
+				if (MemberEntries((await wiki.GetRequirementsAsync()).For(target)?.Members ?? []).SequenceEqual(written, StringComparer.Ordinal))
+				{
+					await wiki.SetMembersAsync(target, WikiMembers(now), editorDbref);
+				}
+
+				return true;
+			}));
+			return null;
+		}
 	}
 
 	/// <summary>
 	/// Pins or unpins a category; undone only when it changed something. Undoing an unpin puts the category back in
 	/// its place on the wiki home, not last, and leaves the other pins in the order they have by then.
 	/// </summary>
-	private async Task PinAsync(PackageWriteTransaction writes, string category, bool pinned)
+	private async Task<bool> PinAsync(PackageWriteTransaction writes, string category, bool pinned)
 	{
 		var order = await wiki.GetPinnedCategoriesAsync();
-		if (await wiki.SetCategoryPinnedAsync(category, pinned) is true)
+		if (await wiki.SetCategoryPinnedAsync(category, pinned) is not true)
 		{
-			writes.Track($"wiki category {category} pin", async () =>
-			{
-				await wiki.SetCategoryPinnedAsync(category, !pinned);
-				if (!pinned) await wiki.SetPinnedCategoryOrderAsync(WikiPinOrder.Restore(await wiki.GetPinnedCategoriesAsync(), order, category));
-			});
+			return false;
 		}
+
+		writes.Track($"wiki category {category} pin", async () =>
+		{
+			await wiki.SetCategoryPinnedAsync(category, !pinned);
+			if (!pinned) await wiki.SetPinnedCategoryOrderAsync(WikiPinOrder.Restore(await wiki.GetPinnedCategoriesAsync(), order, category));
+		});
+		return true;
 	}
 
 	/// <summary>

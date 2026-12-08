@@ -360,6 +360,13 @@ Shape the data in one pass and let each stage consume the last, rather than re-a
 | Side by side | `flex(<opts>, item(<content>, <width>), …)` |
 | Panes in a box, lines joined to its edges | `box(flex({{"join":true}}, item(<a>%r[rule()]%r<b>, <width>), <c>), <title>)`; see `help flex() panes` |
 | Bar / status tag | `gauge(<v>, <max>, <label>)` / `badge(<text>, ok\|warn\|error\|info\|muted)` |
+| A panel for one thing (a character, an item, a post) | `card(<body>, <title>, <footer>, <options>)`; options `{{"background":"info"}}` tint it in a `tone()` colour |
+| One figure / a row of figures | `stat(<value>, <label>, <note>, <tone>)`; a row is a `flex()` of them |
+| Progress through stages | `steps(<current>, <list>, <delim>)`, the current stage by number or name |
+| Dated history | `timeline(, <when>, <entry>, …)`; `ltimeline(, <list>, <delim>)` takes one when/entry list |
+| Where the reader is / page N of M | `crumbs(<item>, …)` / `pager(<page>, <pages>, <previous>, <next>)`; write each item and previous/next as a `cmdlink()` or the command itself |
+| Panes / a closed summary | `tabs(<opts>, <label>, <content>, …[, <otherwise>])` / `details(<summary>, <content>[, <otherwise>])`; only the portal switches or opens them, every other client gets `<otherwise>`, so make it the command that shows the content (without it, `tabs()` sends every pane and `details()` only the summary line) |
+| A note not to miss | `callout(note\|tip\|important\|warning\|danger\|secret, <body>, <title>)` |
 | A command's message to the player | `notice(<SOURCE>, <text>, ok\|warn\|error\|info)`: `[JOBS] Warning: There is no job 12.`; `warn` for a typing mistake, `error` only for permission refusals and real failures; one source name per package, in capitals |
 
 - **Leave the width empty.** Empty means the width of the connection that ran the command, and each telnet reader is re-sent it at their own; that is what makes `@remit` right for a whole room. `width(%#)` pins every reader to the enactor's width; a number pins everyone. No column arithmetic (`sub(width(%#),37)`): table columns size from their content.
@@ -372,11 +379,13 @@ Shape the data in one pass and let each stage consume the last, rather than re-a
 - **An empty table still draws its headings** — `if(words(%q<l>),<table>,No scenes.)`.
 - **Build the layout last.** `left()`, `edit()` or other text surgery on a layout leaves plain text: no per-reader width, no portal structure. Colour goes in the cells, a border piece (`"top":"[ansi(hb,=)]"`) or `gradient()`.
 - **Colour a meaning with `tone(<colour>,<text>)`, not `ansi()`**: an OOC aside, a radio call, a warning. The colour is a theme colour's name (`foreground`, `primary`, `secondary`, `tertiary`, `muted`, `success`, `warning`, `error`, `info`) and is painted from each reader's own `@theme` when the line is sent, and from their portal theme in the portal. Keep `ansi()` for colour that is the point, such as a name colour a player chose.
+- **Forms never invent actions.** A link or command a reader can use is one you wrote into the call, and the options only change the look. Everything inside `tabs()` and `details()` is sent to the reader, closed or not: keep out what they may not see.
+- **Keep text to copy outside `box()`, `card()` and `callout()`.** Their sides are part of every telnet line, so a copied command picks them up.
 - **Don't pick the game's border.** `layout_border` is the default style; pass `"border"` only where a box should differ from the rest.
 - `rendermarkdown(<md>[, <width>])` renders CommonMark to ANSI; a width outside 10–1000 is an error, not clamped, so guard a computed width with `max(10,…)`. Inside a box, render at `max(10,sub(width(%#,78),4))` (two borders, two pads). `rendermarkdowncustom(<md>, <obj>[, <width>])` adds `` RENDERMARKUP`<ELEMENT> `` templates held on `<obj>`.
 - `align(<widths>, <col>…)` remains for fixed-width text that must stay text (a log line, a channel message): ANSI belongs in the spec (`28X(hc)`), not round the content.
 
-**Chat cards: a panel with command links.** A roll result with Apply, an invitation with Accept and Decline: `box()` and `fields()` draw the panel, `cmdlink(<text>, <command>, <hint>)` each button. Worked example: [Chat Cards](https://sharpmush.com/guides/chat-cards/).
+**Chat cards: a panel with command links.** A roll result with Apply, an invitation with Accept and Decline: `box()` or `card()` and `fields()` draw the panel, `cmdlink(<text>, <command>, <hint>)` each button. Worked example: [Chat Cards](https://sharpmush.com/guides/chat-cards/); every form: [Cards, Tabs and Other Page Forms](https://sharpmush.com/guides/page-forms/).
 
 - `cmdlink()` needs no power: anyone may make one, since a click only sends what the reader could type. A new thing is created `NO_COMMAND`: `@set <obj>=!no_command` before its `$`-commands match.
 - **Names in a pose as links**: `renderplayers(<obj>/<attr>, <text>[, <count>[, <players>[, <prefix>[, <options>]]]])` calls the attribute for each player name in the text (`%0` dbref, `%1` the name as written, `%2` the whole match) and keeps the text's markup: `` &LINK obj=cmdlink(%1,+finger %0) ``. Whole words, any case, full names and aliases; `<count>` 1 by default, 0 every time, -1 off. `help renderplayers()`.

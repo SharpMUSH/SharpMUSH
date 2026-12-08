@@ -30,6 +30,7 @@ Unlike json(array, ...), which takes each element as a separate argument, json_a
 - [json()]
 - [json_map()]
 - [OOB()]
+- [JSON_GROUP_BY()]
 :::
 
 ## Array construction examples

@@ -123,4 +123,5 @@ What sits between `{ ... }` braces is prose to the formatter: a `,` or `;` there
 - [attribute trees]
 - [examine]
 - [@grep]
+- [flags]
 :::

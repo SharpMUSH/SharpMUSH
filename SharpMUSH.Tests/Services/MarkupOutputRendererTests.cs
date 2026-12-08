@@ -789,6 +789,95 @@ public partial class MarkupOutputRendererTests
 		await Assert.That(rendered).DoesNotContain("span").And.DoesNotContain("aria-hidden");
 	}
 
+	/// <summary>A callout() as it reaches the renderer: laid out, its icon beside its kind.</summary>
+	private static MarkupText ACallout() =>
+		BlockLayout.Build(CalloutMarkup.Build(SharpMUSH.Library.Services.WikiCalloutKind.Warning, MarkupText.Plain("Combat zone"), new TextBlock(MarkupText.Plain("Poses are logged.")), null), 40);
+
+	/// <summary>A card() with a background, as it reaches the renderer.</summary>
+	private static MarkupText ATintedCard()
+	{
+		ToneMarkup.TryParse("info", out var tone);
+		return BlockLayout.Build(new Card(MarkupText.Plain("Hi")) { Background = ToneMarkup.Tint(tone, new ThemeColor(new RgbColor(40, 120, 220), null)) }, 30);
+	}
+
+	[Test]
+	[Arguments(true)]
+	[Arguments(false)]
+	public async Task ACardsTint_ReachesA256ColourClientWithOrWithoutUtf8(bool utf8)
+	{
+		var sent = Render(ATintedCard(), new ProtocolCapabilities(SupportsAnsi: true, SupportsXterm256: true, SupportsUtf8: utf8, ColorStylePin: ColorStyles.Xterm256), AllColour);
+
+		await Assert.That(sent).Contains("\e[48;5;");
+	}
+
+	[Test]
+	public async Task ACardsTint_ReachesATruecolourClient()
+	{
+		var sent = Render(ATintedCard(), new ProtocolCapabilities(SupportsAnsi: true, SupportsXterm256: true, ColorStylePin: ColorStyles.Truecolor), AllColour);
+
+		await Assert.That(sent).Contains("\e[48;2;");
+	}
+
+	[Test]
+	public async Task ACardsTint_IsLeftOffForASixteenColourClient()
+	{
+		var sent = Render(ATintedCard(), new ProtocolCapabilities(SupportsAnsi: true, ColorStylePin: ColorStyles.SixteenColor), AllColour);
+
+		await Assert.That(sent).DoesNotMatch(new Regex(@"\e\[[0-9;]*(4[0-7]|10[0-7])m"));
+		await Assert.That(StripAnsi(sent)).Contains("Hi");
+	}
+
+	[Test]
+	public async Task ACallout_ReadsWithoutItsIconForAScreenReader()
+	{
+		var heard = StripAnsi(Render(ACallout(), new ProtocolCapabilities(ScreenReader: true, Width: 78), null));
+
+		var warning = heard.Split('\n').Single(line => line.Contains("Combat zone", StringComparison.Ordinal));
+
+		await Assert.That(warning.Trim()).StartsWith("Warning: Combat zone");
+		await Assert.That(heard).DoesNotContain("\u26a0");
+		await Assert.That(heard).DoesNotContain("\u2503");
+	}
+
+	[Test]
+	[Arguments(OutputFormat.Ansi)]
+	[Arguments(OutputFormat.Pueblo)]
+	[Arguments(OutputFormat.Mxp)]
+	public async Task ACallout_KeepsItsIconOnTelnetAndDropsItsTags(OutputFormat format)
+	{
+		var rendered = StripAnsi(Render(ACallout(), new ProtocolCapabilities(SupportsAnsi: true, Format: format), AllColour));
+
+		await Assert.That(rendered).Contains("\u26a0 Warning: Combat zone");
+		await Assert.That(rendered).DoesNotContain("span").And.DoesNotContain("aria-hidden");
+	}
+
+	/// <summary>A badge() in a table, as it reaches the renderer: the table laid out with the badge in a cell.</summary>
+	private static MarkupText BadgeInATable() =>
+		BlockLayout.Build(new Table([new TableColumn(MarkupText.Plain("Name")), new TableColumn(MarkupText.Plain("Status"))],
+			[[new TextBlock(MarkupText.Plain("Raya")), new TextBlock(NoticeMarkup.BuildBadge(MarkupText.Plain("Online"), BoldRed))]]), 30, fluid: true);
+
+	[Test]
+	[Arguments(OutputFormat.Ansi, true)]
+	[Arguments(OutputFormat.Pueblo, true)]
+	[Arguments(OutputFormat.Mxp, true)]
+	[Arguments(OutputFormat.Ansi, false)]
+	[Arguments(OutputFormat.Pueblo, false)]
+	public async Task ABadgeInALayout_KeepsItsBracketsAndDropsItsTags(OutputFormat format, bool utf8)
+	{
+		var rendered = StripAnsi(Render(BadgeInATable(), new ProtocolCapabilities(SupportsAnsi: true, SupportsUtf8: utf8, Format: format), AllColour));
+
+		await Assert.That(rendered).Contains("[Online]");
+		await Assert.That(rendered).DoesNotContain("span").And.DoesNotContain("badge");
+	}
+
+	[Test]
+	public async Task ABadgeInALayout_ReadsWithoutBracketsForAScreenReader()
+	{
+		var heard = StripAnsi(Render(BadgeInATable(), new ProtocolCapabilities(ScreenReader: true, Width: 78), null));
+
+		await Assert.That(heard).Contains("Status: Online").And.DoesNotContain("[Online]").And.DoesNotContain("\u2500");
+	}
+
 	[Test]
 	public async Task ANotice_KeepsItsColourForAScreenReaderThatAsksForIt()
 		=> await Assert.That(Render(Notice("Error", "x"), new ProtocolCapabilities(ScreenReader: true, ColorStylePin: ColorStyles.SixteenColor), null))

@@ -258,7 +258,7 @@ public partial class Functions
 	{
 		var args = parser.CurrentState.ArgumentsOrdered;
 		if (BadgeKindOf(Arg(args, 1)) is not { } kind) return ValueTask.FromResult(new CallState("#-1 UNKNOWN BADGE KIND"));
-		return ValueTask.FromResult(new CallState(Bracketed(Inline(Arg(args, 0)), BadgeColour(kind))));
+		return ValueTask.FromResult(new CallState(NoticeMarkup.BuildBadge(Inline(Arg(args, 0)), BadgeColour(kind))));
 	}
 
 	/// <summary>
@@ -276,6 +276,42 @@ public partial class Functions
 		var lead = NoticeMarkup.Build(Inline(Arg(args, 0)), kind.Word, BadgeColour(kind));
 		var text = Arg(args, 1);
 		return ValueTask.FromResult(new CallState(lead.Length == 0 ? text : MarkupText.Concat([lead, MarkupText.Space, text])));
+	}
+
+	/// <summary>
+	/// <c>callout(&lt;kind&gt;, &lt;body&gt;[, &lt;title&gt;])</c> — the body under a title led by the kind's icon and
+	/// word (<c>⚠ Warning: Title</c>), beside a bar in the kind's colour: <c>note</c> (or <c>info</c>), <c>tip</c>,
+	/// <c>important</c>, <c>warning</c> (or <c>caution</c>), <c>danger</c> or <c>secret</c>, the kinds a wiki page's
+	/// <c>:::note[Title]</c> boxes take.
+	/// </summary>
+	[SharpFunction(Name = "callout", MinArgs = 2, MaxArgs = 3, Flags = FunctionFlags.Regular, ParameterNames = ["kind", "body", "title"])]
+	public ValueTask<CallState> Callout(IMUSHCodeParser parser, SharpFunctionAttribute _2)
+	{
+		var args = parser.CurrentState.ArgumentsOrdered;
+		if (CalloutMarkup.Kind(Arg(args, 0).ToPlainText()) is not { } kind) return ValueTask.FromResult(new CallState("#-1 UNKNOWN CALLOUT KIND"));
+		if (LayoutWidth(parser, MarkupText.Empty) is not (int width, bool fluid)) return ValueTask.FromResult(new CallState(ErrorMessages.Returns.ArgRange));
+
+		var role = CalloutMarkup.Role(kind);
+		var body = Arg(args, 1);
+		var callout = CalloutMarkup.Build(kind, Inline(Arg(args, 2)), body.Length == 0 ? null : Body(body), HousePalette()?[role] ?? ToneMarkup.Standard(role));
+		return ValueTask.FromResult(new CallState(Build(callout, width, fluid)));
+	}
+
+	private static OptionSchema<Laid<Disclosure>> DetailsSchema { get; } = OptionSchema<Laid<Disclosure>>.Empty
+		.Flag("open", (laid, open) => laid with { Block = laid.Block with { Open = open } });
+
+	/// <summary>
+	/// <c>details(&lt;summary&gt;, &lt;content&gt;[, &lt;otherwise&gt;[, &lt;options&gt;]])</c> — the summary, which the
+	/// web portal opens to show the content. A client that cannot open it in place is sent the otherwise, or the
+	/// summary line when there is none.
+	/// </summary>
+	[SharpFunction(Name = "details", MinArgs = 2, MaxArgs = 4, Flags = FunctionFlags.Regular, ParameterNames = ["summary", "content", "otherwise", "options"])]
+	public ValueTask<CallState> Details(IMUSHCodeParser parser, SharpFunctionAttribute _2)
+	{
+		var args = parser.CurrentState.ArgumentsOrdered;
+		var otherwise = Arg(args, 2);
+		var details = new Disclosure(Inline(Arg(args, 0)), Body(Arg(args, 1))) { Otherwise = otherwise.Length == 0 ? null : Body(otherwise) };
+		return ValueTask.FromResult(Laidout(parser, DetailsSchema, Arg(args, 3), details));
 	}
 
 	/// <summary>
@@ -313,9 +349,6 @@ public partial class Functions
 		HousePalette()?[kind.Role] is { } themed
 			? AnsiTheme.Paint(themed, kind.Role == ThemeRole.Muted ? ThemePaint.Text : ThemePaint.Bold)
 			: AnsiCodeParser.Parse(kind.Codes);
-
-	private static MString Bracketed(MString text, IMarkup colour) =>
-		MarkupText.Wrap(colour, MarkupText.Concat([MarkupText.Plain("["), text, MarkupText.Plain("]")]));
 
 	/// <summary>
 	/// <c>gradient(&lt;text&gt;, &lt;colors&gt;[, &lt;options&gt;])</c> — the text in colours blended one into the

@@ -37,6 +37,7 @@ For RhostMUSH compatability, @skip runs the action list `<false>` when `<boolean
 - [@switch]
 - [IF()]
 - [boolean values]
+- [IFELSE()]
 :::
 
 ## Conditional examples

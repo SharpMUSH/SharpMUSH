@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using Markdig;
+using Markdig.Extensions.CustomContainers;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 
@@ -92,12 +93,23 @@ public sealed class WikiMarkdigPipeline
 	{
 		ArgumentNullException.ThrowIfNull(markdown);
 		var document = Markdown.Parse(markdown, _pipeline);
-		foreach (var link in document.Descendants<LinkInline>().Where(l => !Reachable(l.Url)).ToList())
+		UnlinkUnreachable(document);
+		// A callout's or spoiler's title is Markdown the container renderer reads on its own; it keeps the same rule.
+		foreach (var container in document.Descendants<CustomContainer>())
 		{
-			Unlink(link);
+			container.SetData(WikiDirectiveContainerRenderer.ReadmeTitleKey, true);
 		}
 
 		return document.ToHtml(_pipeline);
+	}
+
+	/// <summary>Turns every link in <paramref name="block"/> whose URL a README cannot reach into its text.</summary>
+	internal static void UnlinkUnreachable(ContainerBlock block)
+	{
+		foreach (var link in block.Descendants<LinkInline>().Where(l => !Reachable(l.Url)).ToList())
+		{
+			Unlink(link);
+		}
 	}
 
 	private static bool Reachable(string? url) =>
@@ -120,7 +132,8 @@ public sealed class WikiMarkdigPipeline
 
 	/// <summary>
 	/// Extracts human-readable plain text from a Markdown string.
-	/// All Markdown markup is stripped; wiki-link anchor text is preserved.
+	/// All Markdown markup is stripped; wiki-link anchor text is preserved. A spoiler keeps its title and leaves
+	/// out its body, so search results and link previews do not give it away.
 	/// </summary>
 	/// <remarks>
 	/// Strategy: render to HTML first (so custom AST nodes such as
@@ -131,8 +144,13 @@ public sealed class WikiMarkdigPipeline
 	{
 		ArgumentNullException.ThrowIfNull(markdown);
 
-		var html = Markdown.ToHtml(markdown, _pipeline);
-		return StripHtml(html);
+		var document = Markdown.Parse(markdown, _pipeline);
+		foreach (var spoiler in WikiCallouts.Spoilers(document))
+		{
+			spoiler.Clear();
+		}
+
+		return StripHtml(document.ToHtml(_pipeline));
 	}
 
 	/// <summary>
@@ -142,7 +160,7 @@ public sealed class WikiMarkdigPipeline
 	private static string StripHtml(string html)
 	{
 		// Replace block-closing tags with newlines so paragraphs stay separated
-		html = Regex.Replace(html, @"</(p|li|h[1-6]|blockquote|pre|tr)>", "\n", RegexOptions.IgnoreCase);
+		html = Regex.Replace(html, @"</(p|li|h[1-6]|blockquote|pre|tr|summary)>", "\n", RegexOptions.IgnoreCase);
 		html = Regex.Replace(html, @"<br\s*/?>", "\n", RegexOptions.IgnoreCase);
 		html = Regex.Replace(html, @"<[^>]+>", string.Empty);
 		html = WebUtility.HtmlDecode(html);

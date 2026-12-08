@@ -47,6 +47,7 @@ A large structure that is mostly the same each time, such as a portal form, is f
 - [json_query()]
 - [json_map()]
 - [RENDER()]
+- [JSON_GROUP_BY()]
 :::
 
 ## Value construction examples

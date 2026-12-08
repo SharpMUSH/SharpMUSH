@@ -52,6 +52,9 @@ God can add, delete, and otherwise manipulate power definitions.
 - [POWERS()]
 - [@flag]
 - [roles]
+- [ANDLPOWERS()]
+- [haspower()]
+- [ORLPOWERS()]
 :::
 
 ## Granting and revoking powers

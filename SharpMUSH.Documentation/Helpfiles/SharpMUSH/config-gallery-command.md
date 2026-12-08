@@ -25,4 +25,5 @@ Example: asking every uploader to confirm they may share a picture.
 ::: seealso
 - [gallery moderation]
 - [gallery portraits]
+- [Gallery]
 :::

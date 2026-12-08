@@ -64,4 +64,6 @@ en
 - [WIKIRECENT()]
 - [WIKIACCESS()]
 - [WIKIMEMBERS()]
+- [wiki]
+- [WIKIFACT()]
 :::

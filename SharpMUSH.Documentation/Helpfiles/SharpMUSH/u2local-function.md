@@ -31,6 +31,7 @@ u2() and u2local() come from RhostMUSH and take the same arguments. RhostMUSH's 
 - [u2default()]
 - [LOCALIZE()]
 - [privatize()]
+- [ZFUN2()]
 :::
 
 ## Examples

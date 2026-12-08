@@ -45,6 +45,7 @@ Puts the items side by side, sharing the width. When they do not fit, because an
 - [BOX()]
 - [ALIGN()]
 - [LAYOUT FUNCTIONS]
+- [FIELDS()]
 :::
 
 ## Options
