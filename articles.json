@@ -15802,6 +15802,158 @@
     "file": "sharpmail.md"
   },
   {
+    "id": "legacy:HTML",
+    "lookup": "HTML",
+    "title": "HTML",
+    "aliases": [],
+    "sections": [],
+    "file": "sharpmedia.md"
+  },
+  {
+    "id": "legacy:pueblo()",
+    "lookup": "pueblo()",
+    "title": "pueblo()",
+    "aliases": [],
+    "sections": [],
+    "file": "sharpmedia.md"
+  },
+  {
+    "id": "legacy:HTML Functions",
+    "lookup": "HTML Functions",
+    "title": "HTML Functions",
+    "aliases": [],
+    "sections": [],
+    "file": "sharpmedia.md"
+  },
+  {
+    "id": "legacy:html()",
+    "lookup": "html()",
+    "title": "html()",
+    "aliases": [],
+    "sections": [],
+    "file": "sharpmedia.md"
+  },
+  {
+    "id": "legacy:tag()",
+    "lookup": "tag()",
+    "title": "tag()",
+    "aliases": [],
+    "sections": [],
+    "file": "sharpmedia.md"
+  },
+  {
+    "id": "legacy:endtag()",
+    "lookup": "endtag()",
+    "title": "endtag()",
+    "aliases": [],
+    "sections": [],
+    "file": "sharpmedia.md"
+  },
+  {
+    "id": "legacy:cmdlink()",
+    "lookup": "cmdlink()",
+    "title": "cmdlink()",
+    "aliases": [],
+    "sections": [],
+    "file": "sharpmedia.md"
+  },
+  {
+    "id": "legacy:cmdmenu()",
+    "lookup": "cmdmenu()",
+    "title": "cmdmenu()",
+    "aliases": [],
+    "sections": [],
+    "file": "sharpmedia.md"
+  },
+  {
+    "id": "legacy:lcmdmenu()",
+    "lookup": "lcmdmenu()",
+    "title": "lcmdmenu()",
+    "aliases": [],
+    "sections": [],
+    "file": "sharpmedia.md"
+  },
+  {
+    "id": "legacy:Media Functions",
+    "lookup": "Media Functions",
+    "title": "Media Functions",
+    "aliases": [],
+    "sections": [],
+    "file": "sharpmedia.md"
+  },
+  {
+    "id": "legacy:sound()",
+    "lookup": "sound()",
+    "title": "sound()",
+    "aliases": [],
+    "sections": [],
+    "file": "sharpmedia.md"
+  },
+  {
+    "id": "legacy:music()",
+    "lookup": "music()",
+    "title": "music()",
+    "aliases": [],
+    "sections": [],
+    "file": "sharpmedia.md"
+  },
+  {
+    "id": "legacy:stopsound()",
+    "lookup": "stopsound()",
+    "title": "stopsound()",
+    "aliases": [],
+    "sections": [],
+    "file": "sharpmedia.md"
+  },
+  {
+    "id": "legacy:image()",
+    "lookup": "image()",
+    "title": "image()",
+    "aliases": [],
+    "sections": [],
+    "file": "sharpmedia.md"
+  },
+  {
+    "id": "legacy:pane()",
+    "lookup": "pane()",
+    "title": "pane()",
+    "aliases": [],
+    "sections": [],
+    "file": "sharpmedia.md"
+  },
+  {
+    "id": "legacy:preformat()",
+    "lookup": "preformat()",
+    "title": "preformat()",
+    "aliases": [],
+    "sections": [],
+    "file": "sharpmedia.md"
+  },
+  {
+    "id": "legacy:clearscreen()",
+    "lookup": "clearscreen()",
+    "title": "clearscreen()",
+    "aliases": [],
+    "sections": [],
+    "file": "sharpmedia.md"
+  },
+  {
+    "id": "legacy:prefetch()",
+    "lookup": "prefetch()",
+    "title": "prefetch()",
+    "aliases": [],
+    "sections": [],
+    "file": "sharpmedia.md"
+  },
+  {
+    "id": "legacy:expirelinks()",
+    "lookup": "expirelinks()",
+    "title": "expirelinks()",
+    "aliases": [],
+    "sections": [],
+    "file": "sharpmedia.md"
+  },
+  {
     "id": "sharpmush-features",
     "lookup": "sharpmush features",
     "title": "SharpMUSH Features",
@@ -15881,158 +16033,6 @@
       }
     ],
     "file": "sharpmush-features.md"
-  },
-  {
-    "id": "legacy:HTML",
-    "lookup": "HTML",
-    "title": "HTML",
-    "aliases": [],
-    "sections": [],
-    "file": "sharppueb.md"
-  },
-  {
-    "id": "legacy:pueblo()",
-    "lookup": "pueblo()",
-    "title": "pueblo()",
-    "aliases": [],
-    "sections": [],
-    "file": "sharppueb.md"
-  },
-  {
-    "id": "legacy:HTML Functions",
-    "lookup": "HTML Functions",
-    "title": "HTML Functions",
-    "aliases": [],
-    "sections": [],
-    "file": "sharppueb.md"
-  },
-  {
-    "id": "legacy:html()",
-    "lookup": "html()",
-    "title": "html()",
-    "aliases": [],
-    "sections": [],
-    "file": "sharppueb.md"
-  },
-  {
-    "id": "legacy:tag()",
-    "lookup": "tag()",
-    "title": "tag()",
-    "aliases": [],
-    "sections": [],
-    "file": "sharppueb.md"
-  },
-  {
-    "id": "legacy:endtag()",
-    "lookup": "endtag()",
-    "title": "endtag()",
-    "aliases": [],
-    "sections": [],
-    "file": "sharppueb.md"
-  },
-  {
-    "id": "legacy:cmdlink()",
-    "lookup": "cmdlink()",
-    "title": "cmdlink()",
-    "aliases": [],
-    "sections": [],
-    "file": "sharppueb.md"
-  },
-  {
-    "id": "legacy:cmdmenu()",
-    "lookup": "cmdmenu()",
-    "title": "cmdmenu()",
-    "aliases": [],
-    "sections": [],
-    "file": "sharppueb.md"
-  },
-  {
-    "id": "legacy:lcmdmenu()",
-    "lookup": "lcmdmenu()",
-    "title": "lcmdmenu()",
-    "aliases": [],
-    "sections": [],
-    "file": "sharppueb.md"
-  },
-  {
-    "id": "legacy:Media Functions",
-    "lookup": "Media Functions",
-    "title": "Media Functions",
-    "aliases": [],
-    "sections": [],
-    "file": "sharppueb.md"
-  },
-  {
-    "id": "legacy:sound()",
-    "lookup": "sound()",
-    "title": "sound()",
-    "aliases": [],
-    "sections": [],
-    "file": "sharppueb.md"
-  },
-  {
-    "id": "legacy:music()",
-    "lookup": "music()",
-    "title": "music()",
-    "aliases": [],
-    "sections": [],
-    "file": "sharppueb.md"
-  },
-  {
-    "id": "legacy:stopsound()",
-    "lookup": "stopsound()",
-    "title": "stopsound()",
-    "aliases": [],
-    "sections": [],
-    "file": "sharppueb.md"
-  },
-  {
-    "id": "legacy:image()",
-    "lookup": "image()",
-    "title": "image()",
-    "aliases": [],
-    "sections": [],
-    "file": "sharppueb.md"
-  },
-  {
-    "id": "legacy:pane()",
-    "lookup": "pane()",
-    "title": "pane()",
-    "aliases": [],
-    "sections": [],
-    "file": "sharppueb.md"
-  },
-  {
-    "id": "legacy:preformat()",
-    "lookup": "preformat()",
-    "title": "preformat()",
-    "aliases": [],
-    "sections": [],
-    "file": "sharppueb.md"
-  },
-  {
-    "id": "legacy:clearscreen()",
-    "lookup": "clearscreen()",
-    "title": "clearscreen()",
-    "aliases": [],
-    "sections": [],
-    "file": "sharppueb.md"
-  },
-  {
-    "id": "legacy:prefetch()",
-    "lookup": "prefetch()",
-    "title": "prefetch()",
-    "aliases": [],
-    "sections": [],
-    "file": "sharppueb.md"
-  },
-  {
-    "id": "legacy:expirelinks()",
-    "lookup": "expirelinks()",
-    "title": "expirelinks()",
-    "aliases": [],
-    "sections": [],
-    "file": "sharppueb.md"
   },
   {
     "id": "legacy:help",
