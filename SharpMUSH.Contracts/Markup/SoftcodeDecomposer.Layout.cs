@@ -73,6 +73,8 @@ public static partial class SoftcodeDecomposer
 		Stack stack => Join(stack.Children),
 		// A layout nested at a width of its own: the width its call names.
 		Bounded bounded => Softcode(bounded.Content, bounded.Width, theme),
+		Frame frame when CalloutMarkup.Read(frame) is { } callout => Call("callout", callout.Kind.ToString().ToLowerInvariant(),
+			callout.Body is { } body ? Child(body) : string.Empty, Decompose(MarkupText.Plain(callout.Title))),
 		Frame frame => BoxCall(frame, width, theme),
 		Rule rule => RuleCall(rule, width, theme),
 		Flex { Items: [Sized item], Gap: 2, Separator: null, Justify: FlexJustify.Start, Align: FlexAlign.Start, Vertical: false, Join: false } when width is null && theme is null => ItemCall(item),
@@ -86,6 +88,7 @@ public static partial class SoftcodeDecomposer
 		Grid grid => GridCall(grid, width, theme),
 		Table table => TableCall(table, width, theme),
 		Shaded shaded => ShadeCall(shaded, width, theme),
+		Disclosure disclosure => DetailsCall(disclosure),
 		Pictured pictured => Call("ifpicture", Child(pictured.Content), pictured.Otherwise is { } otherwise ? Child(otherwise) : string.Empty),
 		// Colour or alignment laid over a whole block: no call keeps it when the block is laid out again.
 		_ => null,
@@ -109,6 +112,14 @@ public static partial class SoftcodeDecomposer
 		options.Titles("bottomtitles", frame.BottomTitles);
 		options.Theme(theme);
 		return Call("box", Child(frame.Body), Text(frame.Title), Width(width), options.Write());
+	}
+
+	private static string DetailsCall(Disclosure disclosure)
+	{
+		var options = new Options();
+		if (disclosure.Open) options.Flag("open");
+		return Call("details", Text(disclosure.Summary), Child(disclosure.Content),
+			disclosure.Otherwise is { } otherwise ? Child(otherwise) : string.Empty, options.Write());
 	}
 
 	private static string RuleCall(Rule rule, int? width, LayoutTheme? theme)

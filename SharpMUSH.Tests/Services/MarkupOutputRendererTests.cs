@@ -789,6 +789,31 @@ public partial class MarkupOutputRendererTests
 		await Assert.That(rendered).DoesNotContain("span").And.DoesNotContain("aria-hidden");
 	}
 
+	/// <summary>A badge() in a table, as it reaches the renderer: the table laid out with the badge in a cell.</summary>
+	private static MarkupText BadgeInATable() =>
+		BlockLayout.Build(new Table([new TableColumn(MarkupText.Plain("Name")), new TableColumn(MarkupText.Plain("Status"))],
+			[[new TextBlock(MarkupText.Plain("Raya")), new TextBlock(NoticeMarkup.BuildBadge(MarkupText.Plain("Online"), BoldRed))]]), 30, fluid: true);
+
+	[Test]
+	[Arguments(OutputFormat.Ansi)]
+	[Arguments(OutputFormat.Pueblo)]
+	[Arguments(OutputFormat.Mxp)]
+	public async Task ABadgeInALayout_KeepsItsBracketsAndDropsItsTags(OutputFormat format)
+	{
+		var rendered = StripAnsi(Render(BadgeInATable(), new ProtocolCapabilities(SupportsAnsi: true, Format: format), AllColour));
+
+		await Assert.That(rendered).Contains("[Online]");
+		await Assert.That(rendered).DoesNotContain("span").And.DoesNotContain("badge");
+	}
+
+	[Test]
+	public async Task ABadgeInALayout_ReadsWithoutBracketsForAScreenReader()
+	{
+		var heard = StripAnsi(Render(BadgeInATable(), new ProtocolCapabilities(ScreenReader: true), null));
+
+		await Assert.That(heard).Contains("Online").And.DoesNotContain("[Online]");
+	}
+
 	[Test]
 	public async Task ANotice_KeepsItsColourForAScreenReaderThatAsksForIt()
 		=> await Assert.That(Render(Notice("Error", "x"), new ProtocolCapabilities(ScreenReader: true, ColorStylePin: ColorStyles.SixteenColor), null))

@@ -1279,6 +1279,17 @@ pre.ms-preformatted:has(> [style*="background-color"]) {
 .tone-blue { color: var(--hue-blue); }
 .tone-purple { color: var(--hue-purple); }
 .tone-pink { color: var(--hue-pink); }
+/* badge(): a pill in the badge's own colour; its brackets are for telnet and left out here (NoticeMarkup.Badge). */
+.badge {
+    display: inline-block;
+    padding: 0 0.6em;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    background: color-mix(in srgb, currentColor 14%, transparent);
+    line-height: 1.3;
+    white-space: nowrap;
+}
+.badge-edge { display: none; }
 /* A gradient stop that is a tone() name (MarkupString writes var(--ms-tone-<role>, <colour>)): the same colours. */
 :is(.ms-shaded, .ms-gauge-bar) {
     --ms-tone-foreground: var(--text);

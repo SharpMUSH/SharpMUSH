@@ -110,6 +110,7 @@ public partial class Functions
 		["datatable"] = DataTableSchema.Keys,
 		["datacolumns"] = DataTableSchema.Keys,
 		["gradient"] = GradientSchema.Keys,
+		["details"] = DetailsSchema.Keys,
 	};
 
 	/// <summary>The widest layout a function will draw.</summary>

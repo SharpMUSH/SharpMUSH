@@ -46,6 +46,10 @@ public class LayoutDecomposeTests
 	[Arguments("box(fields(,Sex,Male)%r[rule(Quote)]%rHooo,Name)", "[box([fields(,Sex,Male)]%r[rule(Quote)]%rHooo,Name)]")]
 	[Arguments("figure(,A cat,=^.^=,left,The cat sits.,30)", "[figure(,A cat,=\\^.\\^=,left,The cat sits.,30)]")]
 	[Arguments("box(x,,,{{\"theme\":\"nord\"}})", "[box(x,,,{{\"theme\":\"nord\"}})]")]
+	[Arguments("callout(warning,Poses here are logged.,Combat zone)", "[callout(warning,Poses here are logged.,Combat zone)]")]
+	[Arguments("callout(info,Read the rules.)", "[callout(note,Read the rules.)]")]
+	[Arguments("details(House rules,No godmoding.,Type +rules,{{\"open\":true}})", "[details(House rules,No godmoding.,Type +rules,{{\"open\":true}})]")]
+	[Arguments("details(More,Hidden)", "[details(More,Hidden)]")]
 	[Arguments("box(Name%r[ifpicture(figure(,A cat,=^.^=),No picture)]%rAge,,20)", "[box(Name%r[ifpicture([figure(,A cat,=\\^.\\^=)],No picture)]%rAge,,20)]")]
 	[Arguments("datatable({{\"stripe\":true}},A,1,2)", "[datatable({{\"stripe\":true}},A,1,2)]")]
 	public async Task ALayoutDecomposesToTheCallThatBuildsIt(string call, string expected)
