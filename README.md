@@ -7,5 +7,6 @@ The general help as the game serves it, exported from SharpMUSH main by
   plugin listings written into the index topics they belong on.
 - `articles.json`: every article in them, with its id, lookup, title, aliases, sections, the file it is
   in, and the plugin it came from.
+- `CHANGELOG.md`: SharpMUSH's changelog as it stands on main, releases and Unreleased.
 
-Exported from 8c746fe261325b30a102869f76d65914460345f8.
+Exported from e07778252782ab1d33535023fb261c2c61f2d698.
