@@ -899,6 +899,27 @@
     "file": "cache-function.md"
   },
   {
+    "id": "callout-function",
+    "lookup": "callout()",
+    "title": "callout()",
+    "aliases": [],
+    "sections": [
+      {
+        "id": "readers",
+        "lookup": "callout() readers",
+        "heading": "What each client sees",
+        "aliases": []
+      },
+      {
+        "id": "examples",
+        "lookup": "callout() examples",
+        "heading": "Examples",
+        "aliases": []
+      }
+    ],
+    "file": "callout-function.md"
+  },
+  {
     "id": "cansee-function",
     "lookup": "cansee()",
     "title": "cansee()",
@@ -952,6 +973,27 @@
     ],
     "sections": [],
     "file": "caplist-function.md"
+  },
+  {
+    "id": "card-function",
+    "lookup": "card()",
+    "title": "card()",
+    "aliases": [],
+    "sections": [
+      {
+        "id": "options",
+        "lookup": "card() options",
+        "heading": "Options",
+        "aliases": []
+      },
+      {
+        "id": "examples",
+        "lookup": "card() examples",
+        "heading": "Examples",
+        "aliases": []
+      }
+    ],
+    "file": "card-function.md"
   },
   {
     "id": "center-function",
@@ -2886,6 +2928,14 @@
     "file": "creplace-function.md"
   },
   {
+    "id": "crumbs-function",
+    "lookup": "crumbs()",
+    "title": "crumbs()",
+    "aliases": [],
+    "sections": [],
+    "file": "crumbs-function.md"
+  },
+  {
     "id": "database",
     "lookup": "database",
     "title": "Database",
@@ -3079,6 +3129,27 @@
       }
     ],
     "file": "destroy-command.md"
+  },
+  {
+    "id": "details-function",
+    "lookup": "details()",
+    "title": "details()",
+    "aliases": [],
+    "sections": [
+      {
+        "id": "options",
+        "lookup": "details() options",
+        "heading": "Options",
+        "aliases": []
+      },
+      {
+        "id": "examples",
+        "lookup": "details() examples",
+        "heading": "Examples",
+        "aliases": []
+      }
+    ],
+    "file": "details-function.md"
   },
   {
     "id": "dialect-switches",
@@ -5706,6 +5777,30 @@
     "file": "layout-functions.md"
   },
   {
+    "id": "legacy:ltimeline()",
+    "lookup": "ltimeline()",
+    "title": "ltimeline()",
+    "aliases": [],
+    "sections": [],
+    "file": "layout-functions.md"
+  },
+  {
+    "id": "legacy:lcrumbs()",
+    "lookup": "lcrumbs()",
+    "title": "lcrumbs()",
+    "aliases": [],
+    "sections": [],
+    "file": "layout-functions.md"
+  },
+  {
+    "id": "legacy:ltabs()",
+    "lookup": "ltabs()",
+    "title": "ltabs()",
+    "aliases": [],
+    "sections": [],
+    "file": "layout-functions.md"
+  },
+  {
     "id": "layout-themes",
     "lookup": "layout themes",
     "title": "Layout Themes",
@@ -5798,6 +5893,18 @@
         "id": "list",
         "lookup": "layout function list",
         "heading": "The functions",
+        "aliases": []
+      },
+      {
+        "id": "marks",
+        "lookup": "layout marks",
+        "heading": "Colour, notes and messages",
+        "aliases": []
+      },
+      {
+        "id": "forms",
+        "lookup": "layout forms",
+        "heading": "Page forms",
         "aliases": []
       },
       {
@@ -7315,6 +7422,14 @@
       }
     ],
     "file": "pageformat-command.md"
+  },
+  {
+    "id": "pager-function",
+    "lookup": "pager()",
+    "title": "pager()",
+    "aliases": [],
+    "sections": [],
+    "file": "pager-function.md"
   },
   {
     "id": "palette",
@@ -16882,6 +16997,29 @@
     "file": "standin-function.md"
   },
   {
+    "id": "stat-function",
+    "lookup": "stat()",
+    "title": "stat()",
+    "aliases": [],
+    "sections": [],
+    "file": "stat-function.md"
+  },
+  {
+    "id": "steps-function",
+    "lookup": "steps()",
+    "title": "steps()",
+    "aliases": [],
+    "sections": [
+      {
+        "id": "examples",
+        "lookup": "steps() examples",
+        "heading": "Examples",
+        "aliases": []
+      }
+    ],
+    "file": "steps-function.md"
+  },
+  {
     "id": "stopevent-function",
     "lookup": "stopevent()",
     "title": "stopevent()",
@@ -17139,6 +17277,21 @@
     "file": "switch-function.md"
   },
   {
+    "id": "tabs-function",
+    "lookup": "tabs()",
+    "title": "tabs()",
+    "aliases": [],
+    "sections": [
+      {
+        "id": "examples",
+        "lookup": "tabs() examples",
+        "heading": "Examples",
+        "aliases": []
+      }
+    ],
+    "file": "tabs-function.md"
+  },
+  {
     "id": "tag-command",
     "lookup": "@tag",
     "title": "@tag",
@@ -17389,6 +17542,27 @@
       }
     ],
     "file": "timefmt-function.md"
+  },
+  {
+    "id": "timeline-function",
+    "lookup": "timeline()",
+    "title": "timeline()",
+    "aliases": [],
+    "sections": [
+      {
+        "id": "options",
+        "lookup": "timeline() options",
+        "heading": "Options",
+        "aliases": []
+      },
+      {
+        "id": "examples",
+        "lookup": "timeline() examples",
+        "heading": "Examples",
+        "aliases": []
+      }
+    ],
+    "file": "timeline-function.md"
   },
   {
     "id": "timezones",
