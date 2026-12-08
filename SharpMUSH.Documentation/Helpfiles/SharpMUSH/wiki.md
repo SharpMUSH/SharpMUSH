@@ -177,13 +177,13 @@ The embedded text is fetched each time the page is shown, so an edit to the embe
 
 Example:
 ```
-::: embed dragons#habitat
+:::: embed dragons#habitat
 ::: warning
 Ask a storyteller about dragons.
 :::
-:::
+::::
 ```
-Output: the Habitat section; for a reader who may not see it, a warning box saying `Ask a storyteller about dragons.`
+Output: the Habitat section; for a reader who may not see it, a warning box saying `Ask a storyteller about dragons.` The embed's fence has more colons than the box inside it, as any block holding another needs.
 
 ::: seealso
 - [wiki embed options]

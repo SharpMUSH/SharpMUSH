@@ -172,25 +172,12 @@ public class WikiEmbedTests
 	}
 
 	[Test]
-	public async Task ACalloutNestsInAnEmbedWithoutExtraColons()
-	{
-		var world = Make();
-
-		var html = await ShowAsync(world, "::: embed Nowhere\n::: warning\nYou have no access to this.\n:::\n:::\n\nAfter.", Player);
-
-		await Assert.That(html).Contains("wiki-callout wiki-callout-warning");
-		await Assert.That(html).Contains("You have no access to this.");
-		await Assert.That(html).Contains("<p>After.</p>");
-		await Assert.That(html).DoesNotContain(":::");
-	}
-
-	[Test]
 	public async Task TheAuthorsTextCanBeACallout()
 	{
 		var world = Make();
 		await PageAsync(world, "Lore", Lore);
-		const string page = "::::: embed Nowhere\n::: warning\nYou have no access to this.\n:::\n:::::\n\n"
-			+ "::::: embed Lore#diet\n::: warning\nYou have no access to this.\n:::\n:::::\n";
+		const string page = ":::: embed Nowhere\n::: warning\nYou have no access to this.\n:::\n::::\n\n"
+			+ ":::: embed Lore#diet\n::: warning\nYou have no access to this.\n:::\n::::\n\nAfter.";
 
 		var html = await ShowAsync(world, page, Player);
 
@@ -198,6 +185,7 @@ public class WikiEmbedTests
 		await Assert.That(html).Contains("You have no access to this.");
 		await Assert.That(html).Contains("Sheep, mostly.");
 		await Assert.That(html.Split("You have no access").Length).IsEqualTo(2);
+		await Assert.That(html).EndsWith("</section>\n<p>After.</p>\n");
 	}
 
 	[Test]
