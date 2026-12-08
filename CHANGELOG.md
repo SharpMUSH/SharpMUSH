@@ -41,6 +41,7 @@ Two version numbers matter:
 
 ### Changed
 
+- The MarkupString packages move to 2.33.0. In the web portal, a figure's picture keeps to its art's cells (as wide as the art and no taller than its lines); joined panes meet the box's title, dividers and bottom edge; a box's dividers are drawn in its own line; a double box's lines meet as clean junctions; a title cuts any pane line that meets it; and a box's sides stop at a titled bottom edge.
 - The MarkupString packages move to 2.31.10, which reads stored values faster (plain text without a full parse, colour in one pass) and writes them with less memory; what is stored and read back is unchanged (#3061).
 - Reading an attribute parses its stored value once, straight from the bytes, and writing one makes its stored JSON without a string between; what is stored and what is read back are unchanged. Measured on the bundled packages' attributes, decompression included: a read takes 10-15% less time and a quarter less memory, and a write 25-35% less time and 70-85% less memory (#3060).
 - A browser tab that drops is held for 30 minutes before the game disconnects its character (`Session:GraceSeconds`, 1800; it was 120 seconds). A tab back within that time carries on in the same session, with nothing missed; the character is said to have partially disconnected after ten seconds and to have reconnected when it returns.
