@@ -179,13 +179,13 @@ public class LayoutFunctionTests
 	}
 
 	/// <summary>
-	/// A pictured() section of a box is laid out as the reader sees it: left out, with no line of its own, for a
+	/// A ifpicture() section of a box is laid out as the reader sees it: left out, with no line of its own, for a
 	/// client that draws no pictures in the box, and a section of the box for one that does.
 	/// </summary>
 	[Test]
-	public async Task Pictured_IsASectionOfTheBoxOnlyForAReaderThatDrawsItsPictures()
+	public async Task IfPicture_IsASectionOfTheBoxOnlyForAReaderThatDrawsItsPictures()
 	{
-		var card = await Eval("box(Name: Ada%r[pictured([rule(Picture)]%r[figure(https://example.com/cat.png,A cat,=^.^=)])]%rAge: 30,,20,{{\"border\":\"ascii\"}})");
+		var card = await Eval("box(Name: Ada%r[ifpicture([rule(Picture)]%r[figure(https://example.com/cat.png,A cat,=^.^=)])]%rAge: 30,,20,{{\"border\":\"ascii\"}})");
 
 		await Assert.That(TrimLines(card)).IsEqualTo(Lines(
 			"+------------------+",
@@ -207,12 +207,12 @@ public class LayoutFunctionTests
 		await Assert.That(html).Contains("ms-divider");
 	}
 
-	/// <summary>On its own, pictured() shows its second argument, or nothing and no line, to a reader without pictures.</summary>
+	/// <summary>On its own, ifpicture() shows its second argument, or nothing and no line, to a reader without pictures.</summary>
 	[Test]
-	public async Task Pictured_OnItsOwnShowsTheOtherTextOrNothing()
+	public async Task IfPicture_OnItsOwnShowsTheOtherTextOrNothing()
 	{
-		var withOther = await Eval("pictured(figure(https://example.com/cat.png,A cat,=^.^=),See https://example.com/cat.png)");
-		var alone = await Eval("Before%r[pictured(figure(https://example.com/cat.png,A cat,=^.^=))]%rAfter");
+		var withOther = await Eval("ifpicture(figure(https://example.com/cat.png,A cat,=^.^=),See https://example.com/cat.png)");
+		var alone = await Eval("Before%r[ifpicture(figure(https://example.com/cat.png,A cat,=^.^=))]%rAfter");
 
 		await Assert.That(BlockLayout.Relayout(withOther, 40, LayoutContext.Default).ToPlainText().TrimEnd()).IsEqualTo("See https://example.com/cat.png");
 		await Assert.That(BlockLayout.Relayout(alone, 40, LayoutContext.Default).ToPlainText()).IsEqualTo("Before\nAfter");
