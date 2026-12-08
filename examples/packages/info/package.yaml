@@ -1,14 +1,14 @@
 format: "1.25"
 package: info
 title: "Info files and journals"
-version: 1.6.3
+version: 1.7.0
 authors: [SharpMUSH]
 description: "+info and +pinfo files, and a journal per character whose entries can be shared."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [info, journal, notes]
 category: Characters
-requires_server: ">=1.1.2"
+requires_server: ">=1.1.6"
 
 
 # One permission, for staff who look after files: read anyone's private files and journal, change
@@ -304,10 +304,16 @@ objects:
           page_count,max(1,ceil(fdiv(words(%q<page_items>),%q<page_size>))),
           page_shown,extract(%q<page_items>,inc(mul(dec(%q<cmd_page>),%q<page_size>)),%q<page_size>)); @assert lte(%q<cmd_page>,%q<page_count>)=@pemit %#=notice(INFO,There [if(eq(%q<page_count>,1),is only one page,are only %q<page_count> pages)].,warn)
         flags: [cmdsyntax]
-      # Which page this is, and the command for the next, for a footer.
+      # When there is more than one page, a pager(): which this is, with links to the pages either side.
       FUN`PAGE`FOOTER:
         value: |-
-          if(gt(%q<page_count>,1),%b· page %q<cmd_page> of %q<page_count>[if(lt(%q<cmd_page>,%q<page_count>),%b· +%q<cmd_word>[if(strlen(%q<cmd_switch>),/%q<cmd_switch>)]/[inc(%q<cmd_page>)][if(strlen(%q<cmd_argument>),%b%q<cmd_argument>)] for more)])
+          if(gt(%q<page_count>,1),pager(%q<cmd_page>,%q<page_count>,if(gt(%q<cmd_page>,1),u(%!/FUN`PAGE`LINK,dec(%q<cmd_page>))),if(lt(%q<cmd_page>,%q<page_count>),u(%!/FUN`PAGE`LINK,inc(%q<cmd_page>)))))
+        flags: [funsyntax]
+      # %0 a page: the command as typed with that page after its switches, as a link that runs it. The argument
+      # is decompose()d, since the command evaluates it again: the link text is what a player would type.
+      FUN`PAGE`LINK:
+        value: |-
+          setq(page_command,+%q<cmd_word>[if(strlen(%q<cmd_switch>),/%q<cmd_switch>)]/%0[if(strlen(%q<cmd_argument>),%b[decompose(%q<cmd_argument>)])])[cmdlink(%q<page_command>,%q<page_command>)]
         flags: [funsyntax]
 
       DATA`TEMPLATE`DISPLAY`FRAME: |-
@@ -343,11 +349,11 @@ objects:
         value: |-
           if(get(%!/DATA`CONFIG`MARKDOWN),rendermarkdown(edit(%0,%[,\\%[),max(10,width(%#,78))),%0)
         flags: [funsyntax]
-      # A card: %<body>, %<title> and a muted %<footer> under a line; %<copied> 1 for text a reader copies, which
-      # is drawn without sides.
+      # A card(): %<body>, %<title>, and a muted %<footer> with the %<pager> under it. %<copied> 1 for text a reader
+      # copies, which is drawn as a box() without sides instead.
       FUN`DISPLAY`CARD:
         value: |-
-          setq(card_body,%<body>%r[rule()]%r[tone(muted,%<footer>)])[if(%<copied>,box(%q<card_body>,%<title>,,u(%!/FUN`DISPLAY`FRAME)),box(%q<card_body>,%<title>))]
+          setq(card_footer,tone(muted,%<footer>)[if(strlen(%<pager>),%r%<pager>)])[if(%<copied>,box(%<body>%r[rule()]%r%q<card_footer>,%<title>,,u(%!/FUN`DISPLAY`FRAME)),card(%<body>,%<title>,%q<card_footer>))]
         flags: [funsyntax]
 
       # ---- +info and +pinfo: reading the files ------------------------------------
@@ -415,7 +421,7 @@ objects:
       # The page of the target's files in %q<page_shown>: a table, or a line saying there are none.
       FUN`FILE`LISTING:
         value: |-
-          uargs(%!/FUN`DISPLAY`CARD,title,name(%q<file_target>) · [if(%q<file_private>,private files,info files)],body,if(words(%q<page_shown>),u(%!/FUN`FILE`TABLE,%q<page_shown>),tone(muted,No files yet.)),footer,if(%q<file_own>,+%q<cmd_word> <file> reads one · +%q<cmd_word> <file>=<text> sets one,+%q<cmd_word> [name(%q<file_target>)]/<file> reads one)[u(%!/FUN`PAGE`FOOTER)])
+          uargs(%!/FUN`DISPLAY`CARD,title,name(%q<file_target>) · [if(%q<file_private>,private files,info files)],body,if(words(%q<page_shown>),u(%!/FUN`FILE`TABLE,%q<page_shown>),tone(muted,No files yet.)),footer,if(%q<file_own>,+%q<cmd_word> <file> reads one · +%q<cmd_word> <file>=<text> sets one,+%q<cmd_word> [name(%q<file_target>)]/<file> reads one),pager,u(%!/FUN`PAGE`FOOTER))
         flags: [funsyntax]
       # %0 file ids: name, when it was last set, and whether staff locked it.
       FUN`FILE`TABLE:
@@ -599,7 +605,7 @@ objects:
       # The page of entries in %q<page_shown>, newest first.
       FUN`JOURNAL`LISTING:
         value: |-
-          uargs(%!/FUN`DISPLAY`CARD,title,name(%q<journal_target>) · journal,body,if(words(%q<page_shown>),u(%!/FUN`JOURNAL`TABLE,%q<page_shown>),tone(muted,Nothing written yet.)),footer,if(%q<journal_own>,+journal <number> reads one · +journal <title>=<text> writes one · +journal/share <number>=<names> shares it,+journal [name(%q<journal_target>)]/<number> reads one)[u(%!/FUN`PAGE`FOOTER)])
+          uargs(%!/FUN`DISPLAY`CARD,title,name(%q<journal_target>) · journal,body,if(words(%q<page_shown>),u(%!/FUN`JOURNAL`TABLE,%q<page_shown>),tone(muted,Nothing written yet.)),footer,if(%q<journal_own>,+journal <number> reads one · +journal <title>=<text> writes one · +journal/share <number>=<names> shares it,+journal [name(%q<journal_target>)]/<number> reads one),pager,u(%!/FUN`PAGE`FOOTER))
         flags: [funsyntax]
       # %0 entries, newest first.
       FUN`JOURNAL`TABLE:

@@ -207,7 +207,7 @@ public class SceneDetailIntegrationTests
 
 			await Assert.That(await As(joiner, $"+scene/list warning={warning}")).Contains(warning)
 				.Because("the warning follows the title");
-			await Assert.That(await As(joiner, $"+scene/join {scene}")).Contains($"Content warning: {warning}");
+			await Assert.That(await As(joiner, $"+scene/join {scene}")).Contains("Warning: Content warning").And.Contains(warning);
 			await Assert.That(await As(joiner, "+help scene warning")).Contains("+scene/set warning=");
 		}
 		finally

@@ -149,8 +149,8 @@ public class SceneSafetyIntegrationTests
 
 			var joined = await As(lined, $"+scene/join {scene}");
 			await Assert.That(joined).Contains("This scene's content warnings touch your lines: Spiders and snakes.")
-				.And.Contains("Content warning: Spiders and snakes");
-			await Assert.That(joined.IndexOf("Content warning:", StringComparison.Ordinal))
+				.And.Contains("Warning: Content warning").And.Contains("Spiders and snakes · Gore");
+			await Assert.That(joined.IndexOf("Warning: Content warning", StringComparison.Ordinal))
 				.IsLessThan(joined.IndexOf("touch your lines", StringComparison.Ordinal))
 				.Because("everyone is told the scene's warnings, then which of them touch their own lines");
 			await Assert.That(await As(veiled, $"+scene/join {scene}")).Contains("They touch your veils: Gore.");
@@ -179,7 +179,7 @@ public class SceneSafetyIntegrationTests
 			await Assert.That(await Eval($"u({safety}/FUN`SCENE`WARNINGS,{scene})")).IsEmpty();
 			await Assert.That(await Eval($"u({safety}/FUN`JOIN`CONTENT,{scene})")).IsEmpty();
 			await As(owner, "+scene/set cw=Clowns");
-			await Assert.That(await Eval($"u({safety}/FUN`JOIN`CONTENT,{scene})")).Contains("Content warning: Clowns");
+			await Assert.That(await Eval($"u({safety}/FUN`JOIN`CONTENT,{scene})")).Contains("Warning: Content warning").And.Contains("Clowns");
 		}
 		finally
 		{
