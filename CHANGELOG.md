@@ -15,6 +15,7 @@ Two version numbers matter:
 
 ### Changed
 
+- The `help-export` branch carries this changelog as well as the help, so sharpmush.com shows it as a page and Sharpie can read it there.
 - The bundled packages draw with the page forms: `+health` shows its figures as tiles (`stat()`), with each change since the days before in the success or warning colour, and health-jobs adds the staff load the same way; scene-safety's content warning and the note about a player's own lines and veils on joining a scene are callouts; an application in `+app` shows where it stands as steps (Write, Staff review, Approved) and what to do next in a callout; `+timeline` lists scenes along a timeline; `+info` and `+journal` listings and achievement plaques are cards; a job's staff-only notes and log entries carry badges; and the long lists of jobs, roster, timeline and info end in a pager whose previous and next pages are links.
 
 [Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.6...HEAD
@@ -335,7 +336,7 @@ Plugin contract 4.0.0. World format 2: a 1.0.x world is moved to format 2 when 1
 
 ### Changed
 
-- `account(<player>)` returns the account's `#acct:<key>`, the one way softcode names an account: the `id` field is gone (`ref` and `name` remain), and the `player`link`, `player`unlink`, `role`assign` and `role`unassign` events pass the `#acct:<key>` as `<account>`. alts 1.5.1, roster 1.6.1, roster-jobs 1.4.1 and scene-safety 1.6.1 read it, and alts and scene-safety file each account's choices under the same names as before.
+- `account(<player>)` returns the account's `#acct:<key>`, the one way softcode names an account: the `id` field is gone (`ref` and `name` remain), and the ``player`link``, ``player`unlink``, ``role`assign`` and ``role`unassign`` events pass the `#acct:<key>` as `<account>`. alts 1.5.1, roster 1.6.1, roster-jobs 1.4.1 and scene-safety 1.6.1 read it, and alts and scene-safety file each account's choices under the same names as before.
 - `wipe()` on an object you do not control tells you why ("Permission denied. ..."), as `@wipe` and PennMUSH's `wipe()` do, instead of returning `#-1 PERMISSION DENIED` silently.
 - The attribute write path (`AttributeWriter`) is one method that runs `do_set_atr`'s gates in order and then writes, instead of thirteen methods passing a write plan between them. Behaviour is unchanged.
 - `@wipe` and `@set obj/attr=` each have one method in `AttributeWriter` instead of sharing one that branched on which of them it was. Behaviour is unchanged.
@@ -374,7 +375,7 @@ Plugin contract 4.0.0. World format 2: a 1.0.x world is moved to format 2 when 1
 - A PennMUSH import rewrites objids in attribute text (`#3:972377319`, creation time in seconds) to SharpMUSH's millisecond form, and the report lists where. An object reference also reads a stamp from 100000000 to 99999999999 as seconds, so a PennMUSH objid kept outside the game, such as in SQL, still names its object.
 - The import report warns about attributes that do not parse (a `]` inside a function's argument closes the enclosing `[ ]`), objids built as `[num(x)]:[csecs(x)]`, and `beep()` given as the delimiter of a function that takes colour off its arguments, saying what to use instead.
 - `beep()` works as a list delimiter, as in PennMUSH, for list functions that keep colour (`extract()`, `iter()` and the like).
-- `@message` is heard by listeners (`@listen`, `^`-patterns, puppets) as `@pemit` and `@remit` are, and confirms like them: "You pemit "<default>" to <name>." unless given `/silent` or `silent_pemit` is on, and `/remit` names each room you are not in. It used to send an announcement that listeners skipped, and said "Message sent to N recipient(s)."
+- `@message` is heard by listeners (`@listen`, `^`-patterns, puppets) as `@pemit` and `@remit` are, and confirms like them: `You pemit "<default>" to <name>.` unless given `/silent` or `silent_pemit` is on, and `/remit` names each room you are not in. It used to send an announcement that listeners skipped, and said "Message sent to N recipient(s)."
 - A player with `wiki.edit` could create, edit or delete another character's biography, in the portal and with `@wiki`. Writing a biography now also needs a character on the account that owns it, or control of the character (staff); `wiki.admin` holders still change any. The profile no longer offers **Write a biography** to anyone else.
 - `Me`, `HERE` and other capitalisations of `me`, `here` and `home` are refused as object names, as the lowercase spellings were; a search reads them all the same way. A new game also bans `me`, `here` and `the` as player names (`@sitelock/name`); an existing game keeps its own list.
 - A character whose name has a space opens on the portal from its slug (`/character/the_devil`), so reloading a character page and following a character link from the wiki work. Both showed "No character is named ...".
@@ -423,7 +424,7 @@ The 1.0.2 release published no images, because its tagged source had no 1.0.2 se
 
 ## [1.0.2] - 2026-11-16
 
-GitHub release source: `481f0e57bdd6e3d1aa2d90aee9d3a1d491bf2a6e`. Docker publication was blocked by the missing version section in that tagged source; this history entry does not repair the published tag (see [recovery guidance](docs/DOCKERHUB_SETUP.md#recovering-a-release-with-invalid-source-metadata)).
+GitHub release source: `481f0e57bdd6e3d1aa2d90aee9d3a1d491bf2a6e`. Docker publication was blocked by the missing version section in that tagged source; this history entry does not repair the published tag (see [recovery guidance](https://github.com/SharpMUSH/SharpMUSH/blob/main/docs/DOCKERHUB_SETUP.md#recovering-a-release-with-invalid-source-metadata)).
 
 ### Added
 
