@@ -395,6 +395,13 @@ objects:
           if(strmatch(%1,PAGE),t(wikiaccess(%2,read,%0)),u(%!/FUN`HOLDS,%0,%2))
         flags: [funsyntax]
       # %1 PAGE or CIRCLE, %2 the page or circle key: the oath that binds whoever learns it, or empty.
+      # %0 the giver, %1 PAGE or CIRCLE, %2 the page or circle key, %3 the recipient, who can read it already: 1 when
+      # this share still counts, because someone else shared the page with them and this giver has not, so they keep
+      # reading it if the other takes theirs back. Not under an oath, which is sworn once.
+      FUN`SHARE`ANOTHER:
+        value: |-
+          setq(sa_g,u(%!/FUN`GIVERS,%3,%2))[cand(strmatch(%1,PAGE),words(%q<sa_g>),not(member(%q<sa_g>,objid(%0))),not(strlen(u(%!/FUN`OATH`TEXT,%3,%1,%2))))]
+        flags: [funsyntax]
       FUN`OATH`TEXT:
         value: |-
           u(%!/FUN`FIELD,if(strmatch(%1,PAGE),u(%!/FUN`CIRCLE`OF,%2),%2),OATH)
@@ -480,7 +487,7 @@ objects:
       # anyone with softcode.lore.share name any circle's page, whether or not they can read it.
       INC`SHARE:
         value: |-
-          @assert %q<cmd_has_equals>=@pemit %#=notice(LORE,+lore/share <page or circle>=<name>: something you know%, and who learns it.,warn); @assert strlen(setr(sh_s,u(%!/FUN`SUBJECT`FIND,%q<cmd_left_side>,if(cor(%q<viewer_admin>,u(%!/FUN`IS`TELLER,%#)),,%#))))=@pemit %#=notice(LORE,There is no page or circle '%q<cmd_left_side>' that you know of.,warn); @assert isdbref(setr(sh_who,pmatch(%q<cmd_right_side>)))=@pemit %#=notice(LORE,There is no character '%q<cmd_right_side>'.,warn); @assert not(strmatch(%q<sh_who>,%#))=@pemit %#=notice(LORE,You know it already.,warn); think setq(sh_k,first(%q<sh_s>),sh_t,rest(%q<sh_s>)); @assert cor(%q<viewer_admin>,u(%!/FUN`IS`TELLER,%#),strmatch(%q<sh_k>,PAGE),u(%!/FUN`HOLDS,%#,%q<sh_t>))=@pemit %#=notice(LORE,You can share only what you know.,warn); @assert not(strmatch(setr(sh_a,u(%!/FUN`SHARE`AUTHORITY,%#,%q<sh_k>,%q<sh_t>,%q<sh_who>)),!*))=@pemit %#=notice(LORE,after(%q<sh_a>,!),warn); @assert not(strlen(setr(sh_r,u(%!/FUN`SHARE`REACH,%#,%q<sh_who>,%q<sh_a>))))=@pemit %#=notice(LORE,%q<sh_r>,warn); @assert not(u(%!/FUN`KNOWS,%q<sh_who>,%q<sh_k>,%q<sh_t>))=@pemit %#=notice(LORE,[name(%q<sh_who>)] knows [u(%!/FUN`SUBJECT`NAME,%q<sh_k>,%q<sh_t>)] already.,warn); @include/args %!/INC`DO`SHARE=kind,%q<sh_k>,target,%q<sh_t>,recipient,%q<sh_who>,authority,%q<sh_a>
+          @assert %q<cmd_has_equals>=@pemit %#=notice(LORE,+lore/share <page or circle>=<name>: something you know%, and who learns it.,warn); @assert strlen(setr(sh_s,u(%!/FUN`SUBJECT`FIND,%q<cmd_left_side>,if(cor(%q<viewer_admin>,u(%!/FUN`IS`TELLER,%#)),,%#))))=@pemit %#=notice(LORE,There is no page or circle '%q<cmd_left_side>' that you know of.,warn); @assert isdbref(setr(sh_who,pmatch(%q<cmd_right_side>)))=@pemit %#=notice(LORE,There is no character '%q<cmd_right_side>'.,warn); @assert not(strmatch(%q<sh_who>,%#))=@pemit %#=notice(LORE,You know it already.,warn); think setq(sh_k,first(%q<sh_s>),sh_t,rest(%q<sh_s>)); @assert cor(%q<viewer_admin>,u(%!/FUN`IS`TELLER,%#),strmatch(%q<sh_k>,PAGE),u(%!/FUN`HOLDS,%#,%q<sh_t>))=@pemit %#=notice(LORE,You can share only what you know.,warn); @assert not(strmatch(setr(sh_a,u(%!/FUN`SHARE`AUTHORITY,%#,%q<sh_k>,%q<sh_t>,%q<sh_who>)),!*))=@pemit %#=notice(LORE,after(%q<sh_a>,!),warn); @assert not(strlen(setr(sh_r,u(%!/FUN`SHARE`REACH,%#,%q<sh_who>,%q<sh_a>))))=@pemit %#=notice(LORE,%q<sh_r>,warn); @assert cor(not(u(%!/FUN`KNOWS,%q<sh_who>,%q<sh_k>,%q<sh_t>)),u(%!/FUN`SHARE`ANOTHER,%#,%q<sh_k>,%q<sh_t>,%q<sh_who>))=@pemit %#=notice(LORE,[name(%q<sh_who>)] knows [u(%!/FUN`SUBJECT`NAME,%q<sh_k>,%q<sh_t>)] already.,warn); @include/args %!/INC`DO`SHARE=kind,%q<sh_k>,target,%q<sh_t>,recipient,%q<sh_who>,authority,%q<sh_a>
         flags: [cmdsyntax]
       # +lore/grant <name>=<circle>: staff give a whole circle, under its oath when it has one.
       INC`GRANT:
