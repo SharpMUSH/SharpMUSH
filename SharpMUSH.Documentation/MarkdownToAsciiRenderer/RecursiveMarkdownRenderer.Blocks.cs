@@ -322,10 +322,8 @@ public partial class RecursiveMarkdownRenderer
 	/// </summary>
 	protected virtual MString RenderSpoiler(CustomContainer container, string? title)
 	{
-		var number = SpoilerCommand(SpoilerNumber(container)).Length > 0 ? SpoilerNumber(container) : 0;
-		var command = SpoilerCommand(number);
-		var line = MarkupText.Wrap(_dimStyle, SpoilerHead(title, number));
-		var closed = command.Length > 0 ? MarkupText.Wrap(Ansi.Create(linkUrl: command, linkKind: LinkKind.Command), line) : line;
+		var number = NumbersSpoilers ? SpoilerNumber(container) : 0;
+		var closed = ClosedSpoiler(MarkupText.Wrap(_dimStyle, SpoilerHead(title, number)), number, title);
 		var parts = Contents(container, _maxWidth);
 		Block content = parts.Count == 0 ? new Stack([]) : ItemBody(MarkupText.Join(MarkupText.Plain("\n\n"), parts));
 		return Laid(new Disclosure(MarkupText.Plain(SpoilerName(title, number)), content) { Otherwise = new TextBlock(closed) });
@@ -338,7 +336,7 @@ public partial class RecursiveMarkdownRenderer
 	public MString RenderOpenedSpoiler(CustomContainer spoiler)
 	{
 		var bar = MarkupText.Wrap(_dimStyle, MarkupText.Plain(CalloutBar));
-		var number = SpoilerCommand(SpoilerNumber(spoiler)).Length > 0 ? SpoilerNumber(spoiler) : 0;
+		var number = NumbersSpoilers ? SpoilerNumber(spoiler) : 0;
 		return Barred(MarkupText.Wrap(_boldStyle, SpoilerHead(WikiFence.Of(spoiler).Title, number)), spoiler, bar);
 	}
 
@@ -348,6 +346,25 @@ public partial class RecursiveMarkdownRenderer
 	/// </summary>
 	/// <param name="number">Its number among the page's spoilers, from 1 (<see cref="WikiCallouts.Spoilers"/>).</param>
 	protected virtual string SpoilerCommand(int number) => string.Empty;
+
+	/// <summary>
+	/// Whether a spoiler's line carries its number: where something can open it by that number, as
+	/// <see cref="SpoilerCommand"/> does.
+	/// </summary>
+	protected virtual bool NumbersSpoilers => SpoilerCommand(1).Length > 0;
+
+	/// <summary>
+	/// A closed spoiler's line as a client that cannot open it in place is sent it: <paramref name="line"/>, a link
+	/// running <see cref="SpoilerCommand"/> where there is one.
+	/// </summary>
+	/// <param name="line">The dimmed line naming it.</param>
+	/// <param name="number">Its number, or 0 where <see cref="NumbersSpoilers"/> is false.</param>
+	/// <param name="title">Its title, if it has one.</param>
+	protected virtual MString ClosedSpoiler(MString line, int number, string? title)
+	{
+		var command = SpoilerCommand(number);
+		return command.Length > 0 ? MarkupText.Wrap(Ansi.Create(linkUrl: command, linkKind: LinkKind.Command), line) : line;
+	}
 
 	/// <summary>The bar down the left of a callout or an opened spoiler.</summary>
 	private const string CalloutBar = "┃";

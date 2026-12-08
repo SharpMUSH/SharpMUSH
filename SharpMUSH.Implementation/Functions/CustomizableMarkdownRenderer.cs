@@ -287,6 +287,19 @@ public class CustomizableMarkdownRenderer : RecursiveMarkdownRenderer
 		TryEvaluateTemplate(templateName, args).GetAwaiter().GetResult();
 
 	/// <summary>
+	/// With a <c>RENDERMARKUP`SPOILER</c> template, spoilers are numbered and the template draws a closed one's line
+	/// for every client that cannot open it in place: <c>%0</c> its number, from 1, <c>%1</c> its title, plain (empty
+	/// when it has none), <c>%2</c> the line the default draws, <c>▸ Spoiler 1: Title</c>. A browser still gets the
+	/// show/hide, and the contents never reach the template.
+	/// </summary>
+	protected override bool NumbersSpoilers => HasTemplate("SPOILER");
+
+	/// <inheritdoc/>
+	protected override MString ClosedSpoiler(MString line, int number, string? title) =>
+		Template("SPOILER", Args(("number", Text(number.ToString(System.Globalization.CultureInfo.InvariantCulture))),
+			("title", Text(title)), ("line", line))) ?? base.ClosedSpoiler(line, number, title);
+
+	/// <summary>
 	/// <c>RENDERMARKUP`BOLD</c>: <c>%0</c> the emphasised text, plain.
 	/// </summary>
 	/// <remarks>

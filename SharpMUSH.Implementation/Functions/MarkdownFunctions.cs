@@ -7,6 +7,7 @@ using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.Extensions;
 using SharpMUSH.Library.ParserInterfaces;
+using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
 
 namespace SharpMUSH.Implementation.Functions;
@@ -65,7 +66,7 @@ public partial class Functions
 	/// <param name="parser">The MUSH code parser</param>
 	/// <param name="_2">Function attribute metadata</param>
 	/// <returns>Rendered markdown as MarkupString with custom templates applied</returns>
-	[SharpFunction(Name = "rendermarkdowncustom", MinArgs = 2, MaxArgs = 3, Flags = FunctionFlags.Regular, ParameterNames = ["text"])]
+	[SharpFunction(Name = "rendermarkdowncustom", MinArgs = 2, MaxArgs = 4, Flags = FunctionFlags.Regular, ParameterNames = ["text", "object", "width", "spoiler"])]
 	public async ValueTask<CallState> RenderMarkdownCustom(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var args = parser.CurrentState.ArgumentList;
@@ -89,6 +90,14 @@ public partial class Functions
 			}
 		}
 
+		// A spoiler's number opens that spoiler alone, as @wiki/spoiler does.
+		var spoiler = 0;
+		if (args.TryGetValue("3", out var spoilerArg) && spoilerArg.Message.ToPlainText().Trim() is { Length: > 0 } spoilerText
+			&& (!int.TryParse(spoilerText, out spoiler) || spoiler < 1))
+		{
+			return new CallState(ErrorMessages.Returns.NoSuchSpoiler);
+		}
+
 		var imageAllowed = await MarkdownImagePolicy(executor);
 		return await LocateService.LocateAndNotifyIfInvalidWithCallStateFunction(
 			parser, executor, executor, templateObjRef, LocateFlags.All,
@@ -101,8 +110,11 @@ public partial class Functions
 					var customRenderer = new CustomizableMarkdownRenderer(
 						parser, executor, templateObj, AttributeService, width)
 					{ ImageAllowed = imageAllowed, LiveBlocks = liveBlocks };
-					var result = customRenderer.RenderMarkdown(markdown, document);
-					return new CallState(result);
+					if (spoiler == 0) return new CallState(customRenderer.RenderMarkdown(markdown, document));
+					var spoilers = WikiCallouts.Spoilers(document);
+					return spoiler > spoilers.Count
+						? new CallState(ErrorMessages.Returns.NoSuchSpoiler)
+						: new CallState(customRenderer.RenderOpenedSpoiler(spoilers[spoiler - 1]));
 				}
 				catch (Exception ex)
 				{
