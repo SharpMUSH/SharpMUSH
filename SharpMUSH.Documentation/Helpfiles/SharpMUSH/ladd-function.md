@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "ladd-function",
   "lookup": "ladd()",
+  "since": "0.9.0",
   "aliases": [
     "LSUB()",
     "LMUL()",

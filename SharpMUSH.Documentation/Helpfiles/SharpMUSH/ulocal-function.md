@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "ulocal-function",
   "lookup": "ulocal()",
+  "since": "0.9.0",
   "aliases": [
     "ulocal"
   ],

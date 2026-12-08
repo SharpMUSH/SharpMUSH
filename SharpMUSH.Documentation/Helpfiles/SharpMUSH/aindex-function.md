@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "aindex-function",
   "lookup": "aindex()",
+  "since": "0.9.0",
   "aliases": [
     "aindex",
     "aiindex()",

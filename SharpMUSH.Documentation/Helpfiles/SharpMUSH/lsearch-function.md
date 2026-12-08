@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "lsearch-function",
   "lookup": "lsearch()",
+  "since": "0.9.0",
   "aliases": [
     "NLSEARCH()",
     "SEARCH()",

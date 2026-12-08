@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "tone-function",
   "lookup": "tone()",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "pose-function",
   "lookup": "pose()",
+  "since": "1.0.0",
   "aliases": [],
   "sections": []
 }

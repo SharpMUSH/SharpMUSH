@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "functions",
   "lookup": "functions",
+  "since": "0.9.0",
   "aliases": [
     "FUNCTION"
   ],

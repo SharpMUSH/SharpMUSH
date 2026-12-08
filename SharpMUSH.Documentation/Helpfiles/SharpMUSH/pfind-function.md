@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "pfind-function",
   "lookup": "pfind()",
+  "since": "0.9.0",
   "aliases": [
     "pfind"
   ],

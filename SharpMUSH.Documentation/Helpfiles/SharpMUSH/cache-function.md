@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "cache-function",
   "lookup": "cache()",
+  "since": "1.0.0",
   "aliases": [
     "cache"
   ],

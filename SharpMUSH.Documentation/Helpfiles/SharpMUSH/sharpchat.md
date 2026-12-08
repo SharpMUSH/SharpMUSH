@@ -2,6 +2,7 @@
 # Chat System
 # comsys
 # Channels
+<!-- since: 0.9.0 -->
 
 SharpMUSH has a built-in chat system which allows you to speak to other players who are on the same channel without needing to be in the same room as them. It supports a large number of channels which can be customized and restricted in various ways.
 
@@ -25,6 +26,7 @@ There are some aliases in place for players more familiar with the MUX comsys - 
 
 # @chat
 # +
+<!-- since: 0.9.0 -->
 
 - `@chat <channel>=<message>`
 - `+<channel> <message>`
@@ -64,6 +66,7 @@ Normally, when an object attempts to speak on the channel system with @chat, usi
 # @nscemit
 # cemit()
 # nscemit()
+<!-- since: 0.9.0 -->
 
 - `@cemit[/noisy|/silent][/noeval][/spoof] <channel>=<message>`
 - `@nscemit[/noisy|/silent][/noeval] <channel>=<message>`
@@ -101,6 +104,7 @@ Output: `<Public> The tower bell rings.` In the web portal, the line has the bel
 :::
 
 # @channel
+<!-- since: 0.9.0 -->
 
 The `@channel` command is used to add, join, list and modify channels in the chat system. It takes many different switches.
 
@@ -176,6 +180,7 @@ which reads `(None)` when nothing matched.
 # comtitle
 # allcom
 # clearcom
+<!-- since: 0.9.0 -->
 
 `addcom <alias>=<channel>`<br>
 `delcom <alias>`<br>
@@ -213,6 +218,7 @@ Aliases are stored on you as `` CHANALIAS`<alias> `` attributes, so they survive
 # @cchown
 # @coflags
 # @cpflags
+<!-- since: 0.9.0 -->
 
 `@ccreate <channel>`<br>
 `@cdestroy <channel>`<br>
@@ -240,6 +246,7 @@ Like `addcom`, they work only while `use_muxcomm` is on. `@cset` changes a chann
 :::
 
 # @cset
+<!-- since: 0.9.0 -->
 
 `@cset/<option> <channel>[=<value>]`
 

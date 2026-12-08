@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "wshtml-function",
   "lookup": "wshtml()",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {"id": "permissions", "heading": "Permissions", "lookup": "wshtml() permissions"},

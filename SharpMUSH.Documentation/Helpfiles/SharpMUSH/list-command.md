@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "list-command",
   "lookup": "@list",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {"id": "forms", "heading": "Switches, arguments and case", "lookup": "@list forms", "aliases": ["@list/lowercase"]}

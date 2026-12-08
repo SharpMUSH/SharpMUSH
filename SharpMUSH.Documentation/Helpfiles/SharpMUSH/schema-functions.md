@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "schema-functions",
   "lookup": "schemarender()",
+  "since": "0.9.0",
   "aliases": ["schemarender", "schemacheck()", "schemacheck", "schema functions"],
   "sections": [
     {

@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "trigger-command",
   "lookup": "@trigger",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

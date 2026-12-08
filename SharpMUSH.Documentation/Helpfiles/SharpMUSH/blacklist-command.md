@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "blacklist-command",
   "lookup": "@blacklist",
+  "since": "0.9.0",
   "aliases": [],
   "sections": []
 }

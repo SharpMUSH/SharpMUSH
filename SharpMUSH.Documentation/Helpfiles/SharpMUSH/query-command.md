@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "query-command",
   "lookup": "@query",
+  "since": "1.0.0",
   "aliases": [
     "@dialect_query"
   ],

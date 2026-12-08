@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "parent",
   "lookup": "parent",
+  "since": "0.9.0",
   "aliases": [
     "PARENTS",
     "OBJECT PARENTS"

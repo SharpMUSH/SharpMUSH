@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "pfun-function",
   "lookup": "pfun()",
+  "since": "0.9.0",
   "aliases": [
     "pfun"
   ],

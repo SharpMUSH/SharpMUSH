@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "sha1-function",
   "lookup": "sha1()",
+  "since": "0.9.0",
   "aliases": [],
   "sections": []
 }

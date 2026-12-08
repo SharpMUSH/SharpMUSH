@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "isdbref-function",
   "lookup": "isdbref()",
+  "since": "0.9.0",
   "aliases": ["isobjid()"],
   "sections": [
     {"id": "examples", "heading": "Examples", "lookup": "isdbref examples"}

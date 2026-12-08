@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "cansee-function",
   "lookup": "cansee()",
+  "since": "0.9.0",
   "aliases": [
     "cansee",
     "chkreality()",

@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "roles",
   "lookup": "roles",
+  "since": "0.9.0",
   "aliases": ["role"],
   "sections": [
     {

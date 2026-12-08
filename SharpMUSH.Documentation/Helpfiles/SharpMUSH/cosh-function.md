@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "cosh-function",
   "lookup": "cosh()",
+  "since": "0.9.0",
   "aliases": [
     "cosh",
     "sinh()",

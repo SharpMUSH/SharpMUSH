@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "exitmap-function",
   "lookup": "exitmap()",
+  "since": "0.9.0",
   "aliases": [
     "exitmap"
   ],

@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "accounts",
   "lookup": "accounts",
+  "since": "0.9.0",
   "aliases": ["account"],
   "sections": [
     {

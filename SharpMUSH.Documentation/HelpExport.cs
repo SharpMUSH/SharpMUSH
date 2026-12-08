@@ -38,11 +38,16 @@ public static class HelpExport
 	/// <param name="Markdown">Its contents, listings included.</param>
 	public sealed record ExportedFile(string Name, string? Plugin, string Markdown);
 
-	public sealed record ManifestSection(string Id, string Lookup, string Heading, IReadOnlyList<string> Aliases);
+	/// <summary>One section of a <see cref="ManifestArticle"/>.</summary>
+	/// <param name="Since">The release that introduced the section's topic, when it declares its own.</param>
+	public sealed record ManifestSection(string Id, string Lookup, string Heading, IReadOnlyList<string> Aliases,
+		string? Since = null);
 
 	/// <summary>One article in <see cref="ManifestFile"/>.</summary>
+	/// <param name="Since">The release that introduced what the article documents (a version, or
+	/// <see cref="HelpArticleParser.Unreleased"/>), or null for a topic that documents no function or command.</param>
 	public sealed record ManifestArticle(string Id, string Lookup, string Title, IReadOnlyList<string> Aliases,
-		IReadOnlyList<ManifestSection> Sections, string File, string? Plugin);
+		IReadOnlyList<ManifestSection> Sections, string File, string? Plugin, string? Since = null);
 
 	private static readonly JsonSerializerOptions ManifestOptions = new() { PropertyNameCaseInsensitive = true };
 
@@ -159,8 +164,9 @@ public static class HelpExport
 		{
 			var article = parsed.Article;
 			return new ManifestArticle(article.Id, article.Lookup, article.Title, article.Aliases,
-				article.Sections.Select(section => new ManifestSection(section.Id, section.Lookup, section.Heading, section.Aliases)).ToList(),
-				file.Name, file.Plugin);
+				article.Sections.Select(section => new ManifestSection(section.Id, section.Lookup, section.Heading, section.Aliases,
+					parsed.SectionSince.GetValueOrDefault(section.Id))).ToList(),
+				file.Name, file.Plugin, parsed.Since);
 		})), JsonOptions) + "\n";
 
 	/// <summary>Writes <paramref name="files"/> to <c>help/</c> under <paramref name="output"/>, and the manifest beside it.</summary>

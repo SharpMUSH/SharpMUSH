@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "wrapcolumns-function",
   "lookup": "wrapcolumns()",
+  "since": "0.9.0",
   "aliases": [
     "wrapcolumns"
   ],

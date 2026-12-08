@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "ltoggles-function",
   "lookup": "ltoggles()",
+  "since": "1.0.0",
   "aliases": [
     "ltoggles"
   ],

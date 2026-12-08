@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "progreset-command",
   "lookup": "@progreset",
+  "since": "1.0.0",
   "aliases": [
     "@rhost_progreset"
   ],

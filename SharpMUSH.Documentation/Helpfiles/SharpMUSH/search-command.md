@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "search-command",
   "lookup": "@search",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

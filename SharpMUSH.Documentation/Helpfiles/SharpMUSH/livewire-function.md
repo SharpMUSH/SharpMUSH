@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "livewire-function",
   "lookup": "livewire()",
+  "since": "0.9.0",
   "aliases": [],
   "sections": []
 }

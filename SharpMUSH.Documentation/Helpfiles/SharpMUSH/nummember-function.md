@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "nummember-function",
   "lookup": "nummember()",
+  "since": "1.0.0",
   "aliases": [
     "nummember",
     "numwildmatch()",

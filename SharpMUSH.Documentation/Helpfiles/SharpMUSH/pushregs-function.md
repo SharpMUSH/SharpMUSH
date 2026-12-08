@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "pushregs-function",
   "lookup": "pushregs()",
+  "since": "1.0.0",
   "aliases": [
     "pushregs"
   ],

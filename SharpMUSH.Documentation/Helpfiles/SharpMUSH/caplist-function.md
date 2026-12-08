@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "caplist-function",
   "lookup": "caplist()",
+  "since": "0.9.0",
   "aliases": [
     "caplist"
   ],

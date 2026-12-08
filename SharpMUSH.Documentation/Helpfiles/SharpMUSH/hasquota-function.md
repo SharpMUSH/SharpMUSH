@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "hasquota-function",
   "lookup": "hasquota()",
+  "since": "1.0.0",
   "aliases": [
     "hasquota"
   ],

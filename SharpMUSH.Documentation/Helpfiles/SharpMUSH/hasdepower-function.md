@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "hasdepower-function",
   "lookup": "hasdepower()",
+  "since": "1.0.0",
   "aliases": [
     "hasdepower",
     "ldepowers()",

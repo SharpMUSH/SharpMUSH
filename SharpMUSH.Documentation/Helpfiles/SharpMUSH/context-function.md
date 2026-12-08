@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "context-function",
   "lookup": "context()",
+  "since": "0.9.0",
   "aliases": [
     "context"
   ],

@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "storage-command",
   "lookup": "@storage",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {"id": "panel", "heading": "The storage panel", "lookup": "@storage panel"},

@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "theme-command",
   "lookup": "@theme",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "quota-command",
   "lookup": "@quota",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

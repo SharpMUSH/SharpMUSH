@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "globalroom-function",
   "lookup": "globalroom()",
+  "since": "0.9.0",
   "aliases": [
     "globalroom"
   ],

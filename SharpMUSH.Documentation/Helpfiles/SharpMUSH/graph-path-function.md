@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "graph-path-function",
   "lookup": "graph_path()",
+  "since": "1.1.2",
   "aliases": [
     "graph_path"
   ],

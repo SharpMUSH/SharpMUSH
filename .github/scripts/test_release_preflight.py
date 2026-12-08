@@ -73,6 +73,19 @@ class ReleasePreflightTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'exactly one SharpMUSHVersion'):
                 release_preflight.check(self.root)
 
+    def test_intended_release_refuses_help_still_marked_unreleased(self):
+        for folder, text in (('SharpMUSH.Documentation/Helpfiles/SharpMUSH', '<!-- help-article\n{"since": "unreleased"}\n-->'),
+                             ('SharpMUSH.Plugins.Scene/help', '# new()\n<!-- since: unreleased -->\nText.\n')):
+            with self.subTest(folder=folder):
+                help_file = self.root / folder / 'new.md'
+                help_file.parent.mkdir(parents=True, exist_ok=True)
+                help_file.write_text(text, encoding='utf-8')
+                self.assertEqual(release_preflight.check(self.root), '1.0.2')
+                with self.assertRaisesRegex(ValueError, f'set their "since" to 1.0.2: {folder}/new.md'):
+                    release_preflight.check(self.root, '1.0.2')
+                help_file.write_text(text.replace('unreleased', '1.0.2'), encoding='utf-8')
+                self.assertEqual(release_preflight.check(self.root, '1.0.2'), '1.0.2')
+
     def test_cli_success_failure_and_usage(self):
         with patch.object(release_preflight, 'ROOT', self.root), \
                 contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):

@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "sql-function",
   "lookup": "sql()",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {"id": "prepared", "heading": "Prepared statements", "lookup": "sql prepared statements"},

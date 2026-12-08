@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "graph-components-function",
   "lookup": "graph_components()",
+  "since": "1.1.2",
   "aliases": [
     "graph_components"
   ],

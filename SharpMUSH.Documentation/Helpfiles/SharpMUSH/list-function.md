@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "list-function",
   "lookup": "list()",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {"id": "rhost", "heading": "RhostMUSH form", "lookup": "list rhost"}
