@@ -6,12 +6,12 @@
   "aliases": [],
   "listedIn": ["function list objects"],
   "sections": [
-    {"id": "worldmap", "heading": "worldmap()", "lookup": "worldmap()", "aliases": []},
-    {"id": "worldcell", "heading": "worldcell()", "lookup": "worldcell()", "aliases": []},
-    {"id": "worldway", "heading": "worldway()", "lookup": "worldway()", "aliases": []},
-    {"id": "worlddraw", "heading": "worlddraw()", "lookup": "worlddraw()", "aliases": []},
-    {"id": "worldroom", "heading": "worldroom()", "lookup": "worldroom()", "aliases": []},
-    {"id": "worldplace", "heading": "worldplace()", "lookup": "worldplace()", "aliases": []}
+    {"id": "worldmap", "heading": "worldmap()", "lookup": "worldmap()", "since": "0.9.0", "aliases": []},
+    {"id": "worldcell", "heading": "worldcell()", "lookup": "worldcell()", "since": "0.9.0", "aliases": []},
+    {"id": "worldway", "heading": "worldway()", "lookup": "worldway()", "since": "0.9.0", "aliases": []},
+    {"id": "worlddraw", "heading": "worlddraw()", "lookup": "worlddraw()", "since": "0.9.0", "aliases": []},
+    {"id": "worldroom", "heading": "worldroom()", "lookup": "worldroom()", "since": "0.9.0", "aliases": []},
+    {"id": "worldplace", "heading": "worldplace()", "lookup": "worldplace()", "since": "0.9.0", "aliases": []}
   ]
 }
 -->

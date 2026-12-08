@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "nameq-function",
   "lookup": "nameq()",
+  "since": "0.9.0",
   "aliases": [
     "nameq"
   ],

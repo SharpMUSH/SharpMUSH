@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "exptime-function",
   "lookup": "exptime()",
+  "since": "1.0.0",
   "aliases": [
     "WRITETIME()",
     "SINGLETIME()",

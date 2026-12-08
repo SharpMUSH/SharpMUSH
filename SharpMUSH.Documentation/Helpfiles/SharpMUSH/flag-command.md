@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "flag-command",
   "lookup": "@flag",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

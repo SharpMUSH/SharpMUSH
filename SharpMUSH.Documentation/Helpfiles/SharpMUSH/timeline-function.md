@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "timeline-function",
   "lookup": "timeline()",
+  "since": "1.1.6",
   "aliases": [],
   "sections": [
     {

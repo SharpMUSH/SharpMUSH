@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "destroy-command",
   "lookup": "@destroy",
+  "since": "0.9.0",
   "aliases": [
     "@recycle",
     "@nuke"

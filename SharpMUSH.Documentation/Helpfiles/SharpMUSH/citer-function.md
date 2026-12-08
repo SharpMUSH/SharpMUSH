@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "citer-function",
   "lookup": "citer()",
+  "since": "0.9.0",
   "aliases": [
     "citer"
   ],

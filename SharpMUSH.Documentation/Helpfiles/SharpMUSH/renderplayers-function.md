@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "renderplayers-function",
   "lookup": "renderplayers()",
+  "since": "1.1.0",
   "aliases": [
     "renderplayers"
   ],

@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "last-command",
   "lookup": "@last",
+  "since": "1.0.0",
   "aliases": [
     "@dialect_last"
   ],

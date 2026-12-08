@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "successes-function",
   "lookup": "successes()",
+  "since": "1.0.0",
   "aliases": [
     "successes"
   ],

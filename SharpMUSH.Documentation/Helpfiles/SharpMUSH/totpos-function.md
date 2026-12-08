@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "totpos-function",
   "lookup": "totpos()",
+  "since": "0.9.0",
   "aliases": [
     "totpos"
   ],

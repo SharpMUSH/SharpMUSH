@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "cpattr-command",
   "lookup": "@cpattr",
+  "since": "0.9.0",
   "aliases": ["@mvattr"],
   "sections": [
     {"id": "examples", "heading": "Examples", "lookup": "@cpattr examples"},

@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "if-command",
   "lookup": "@if",
+  "since": "0.9.0",
   "aliases": [
     "@ifelse",
     "@skip"

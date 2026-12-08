@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "stopevent-function",
   "lookup": "stopevent()",
+  "since": "0.9.0",
   "aliases": [
     "stopevent"
   ],

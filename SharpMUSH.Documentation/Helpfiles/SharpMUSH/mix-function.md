@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "mix-function",
   "lookup": "mix()",
+  "since": "0.9.0",
   "aliases": [
     "mix"
   ],

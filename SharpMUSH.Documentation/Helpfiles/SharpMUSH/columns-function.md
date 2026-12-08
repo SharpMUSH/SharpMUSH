@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "columns-function",
   "lookup": "columns()",
+  "since": "0.9.0",
   "aliases": [
     "columns"
   ],

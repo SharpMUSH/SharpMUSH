@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "notify-command",
   "lookup": "@notify",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

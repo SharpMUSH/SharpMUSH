@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "page",
   "lookup": "page",
+  "since": "0.9.0",
   "aliases": [
     "p"
   ],

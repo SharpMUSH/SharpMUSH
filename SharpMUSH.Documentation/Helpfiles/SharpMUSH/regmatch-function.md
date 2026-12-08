@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "regmatch-function",
   "lookup": "regmatch()",
+  "since": "0.9.0",
   "aliases": [
     "REGMATCHI()",
     "regmatch"

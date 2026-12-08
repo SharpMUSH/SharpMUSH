@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "feed-command",
   "lookup": "@feed",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

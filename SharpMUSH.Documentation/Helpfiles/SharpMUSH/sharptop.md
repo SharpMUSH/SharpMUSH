@@ -1,5 +1,6 @@
 # help
 # &help
+<!-- since: 0.9.0 -->
 This is the index to the MUSH online help files.
 
 ## New players
@@ -280,6 +281,7 @@ For information about SharpMUSH, see [code]. If the help text has an error, tell
 
 # Homes
 # Home
+<!-- since: 0.9.0 -->
   Every thing or player has a home, which is usually the room where it was created. You can reset your home or the home of any object you own with the `@link` command: `@link [me | <object>]=<location>`. You must also control `<location>`, unless that location (room or thing) is set ABODE or LINK_OK.
 
   The 'home' command outputs the dbref of the room you arrive in (see [command output]).
@@ -311,6 +313,7 @@ For information about SharpMUSH, see [code]. If the help text has an error, tell
 
 # LAST
 # LASTLOGOUT
+<!-- since: 0.9.0 -->
   LAST and LASTLOGOUT
 
   These attributes show the last times you connected and disconnected from the MUSH.
@@ -403,6 +406,7 @@ For information about SharpMUSH, see [code]. If the help text has an error, tell
 :::
 
 # Money
+<!-- since: 0.9.0 -->
   SharpMUSH has no money system. Players get no starting money or daily allowance, and queued commands and building cost nothing.
 
   Giving pennies with "give" is refused, and the "buy" command does not buy anything. The `@cost`, `@payment` and `@pricelist` attributes can be set but nothing uses them.

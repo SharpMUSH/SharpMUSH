@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "json-tree-graph-function",
   "lookup": "json_tree_graph()",
+  "since": "1.1.2",
   "aliases": [
     "json_tree_graph"
   ],

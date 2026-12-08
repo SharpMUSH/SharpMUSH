@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "recover-command",
   "lookup": "@recover",
+  "since": "0.9.0",
   "aliases": [
     "RECOVER LIST"
   ],

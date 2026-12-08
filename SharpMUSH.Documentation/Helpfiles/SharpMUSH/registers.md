@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "registers",
   "lookup": "registers",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

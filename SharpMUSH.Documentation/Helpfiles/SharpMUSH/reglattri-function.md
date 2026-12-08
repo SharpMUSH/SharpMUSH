@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "reglattri-function",
   "lookup": "reglattri()",
+  "since": "0.9.0",
   "aliases": [
     "REGNATTRI()",
     "reglattri",

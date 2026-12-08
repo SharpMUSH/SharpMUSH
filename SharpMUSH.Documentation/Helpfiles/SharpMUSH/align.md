@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "align",
   "lookup": "align()",
+  "since": "0.9.0",
   "aliases": [
     "LALIGN()",
     "align"

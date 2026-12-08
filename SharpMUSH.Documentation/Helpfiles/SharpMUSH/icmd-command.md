@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "icmd-command",
   "lookup": "@icmd",
+  "since": "1.0.0",
   "aliases": [
     "@dialect_icmd"
   ],

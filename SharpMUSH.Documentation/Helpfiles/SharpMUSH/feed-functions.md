@@ -9,48 +9,56 @@
       "id": "feedmsg",
       "heading": "feedmsg()",
       "lookup": "feedmsg()",
+      "since": "0.9.0",
       "aliases": []
     },
     {
       "id": "feedrecall",
       "heading": "feedrecall()",
       "lookup": "feedrecall()",
+      "since": "0.9.0",
       "aliases": []
     },
     {
       "id": "feeds",
       "heading": "feeds()",
       "lookup": "feeds()",
+      "since": "0.9.0",
       "aliases": []
     },
     {
       "id": "feedinfo",
       "heading": "feedinfo()",
       "lookup": "feedinfo()",
+      "since": "0.9.0",
       "aliases": []
     },
     {
       "id": "feedwho",
       "heading": "feedwho()",
       "lookup": "feedwho()",
+      "since": "0.9.0",
       "aliases": []
     },
     {
       "id": "feedmember",
       "heading": "feedmember()",
       "lookup": "feedmember()",
+      "since": "0.9.0",
       "aliases": []
     },
     {
       "id": "feedunread",
       "heading": "feedunread()",
       "lookup": "feedunread()",
+      "since": "0.9.0",
       "aliases": []
     },
     {
       "id": "feedsof",
       "heading": "feedsof()",
       "lookup": "feedsof()",
+      "since": "0.9.0",
       "aliases": []
     },
     {

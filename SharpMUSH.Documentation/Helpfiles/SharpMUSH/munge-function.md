@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "munge-function",
   "lookup": "munge()",
+  "since": "0.9.0",
   "aliases": [
     "munge"
   ],

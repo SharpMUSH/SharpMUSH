@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "dolist-command",
   "lookup": "@dolist",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {"id": "substitutions", "heading": "Element substitutions", "lookup": "@dolist substitutions"},

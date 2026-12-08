@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "textfile-function",
   "lookup": "textfile()",
+  "since": "0.9.0",
   "aliases": ["textentries()", "textsearch()", "dynhelp()"],
   "sections": [
     {"id": "examples", "heading": "Examples", "lookup": "textfile examples"}

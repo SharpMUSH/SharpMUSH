@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "playmem-function",
   "lookup": "playmem()",
+  "since": "0.9.0",
   "aliases": [
     "playmem"
   ],

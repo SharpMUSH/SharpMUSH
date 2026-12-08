@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "lookup-site-function",
   "lookup": "lookup_site()",
+  "since": "1.0.0",
   "aliases": [
     "lookup_site"
   ],

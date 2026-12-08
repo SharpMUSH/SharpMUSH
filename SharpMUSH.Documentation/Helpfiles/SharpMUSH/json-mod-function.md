@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "json-mod-function",
   "lookup": "json_mod()",
+  "since": "0.9.0",
   "aliases": [
     "json_mod"
   ],

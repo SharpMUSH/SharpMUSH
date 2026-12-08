@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "channel-joining-command",
   "lookup": "@channel joining",
+  "since": "0.9.0",
   "aliases": [
     "@channel/list",
     "@CLIST",

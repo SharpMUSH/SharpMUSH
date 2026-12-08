@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "zfun2local-function",
   "lookup": "zfun2local()",
+  "since": "1.0.0",
   "aliases": [
     "ZFUN2()",
     "ZFUNLOCAL()",

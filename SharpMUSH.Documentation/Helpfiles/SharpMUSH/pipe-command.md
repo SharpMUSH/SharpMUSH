@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "pipe-command",
   "lookup": "@pipe",
+  "since": "0.9.0",
   "aliases": [],
   "sections": []
 }

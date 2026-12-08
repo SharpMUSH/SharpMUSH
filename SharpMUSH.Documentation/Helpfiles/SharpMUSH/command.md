@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "command",
   "lookup": "@command",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {"id": "alias-clone", "heading": "Aliases, clones and switches", "lookup": "@command switches", "aliases": ["@command/alias", "@command/clone", "@command/delete", "@command/disable", "@command/enable", "@command/quiet"]},

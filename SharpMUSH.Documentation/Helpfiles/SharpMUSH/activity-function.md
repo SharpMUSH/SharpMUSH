@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "activity-function",
   "lookup": "activity()",
+  "since": "0.9.0",
   "aliases": [
     "activity"
   ],

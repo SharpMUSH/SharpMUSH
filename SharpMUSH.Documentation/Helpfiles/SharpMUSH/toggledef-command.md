@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "toggledef-command",
   "lookup": "@toggledef",
+  "since": "1.0.0",
   "aliases": [],
   "sections": []
 }

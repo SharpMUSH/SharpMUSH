@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "mapsql-function",
   "lookup": "mapsql()",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {"id": "rows", "heading": "Rows and field names", "lookup": "mapsql rows"},

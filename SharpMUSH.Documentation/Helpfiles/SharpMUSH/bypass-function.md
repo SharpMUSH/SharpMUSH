@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "bypass-function",
   "lookup": "bypass()",
+  "since": "1.0.0",
   "aliases": [
     "bypass"
   ],

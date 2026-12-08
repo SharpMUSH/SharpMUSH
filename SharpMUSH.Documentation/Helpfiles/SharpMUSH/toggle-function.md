@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "toggle-function",
   "lookup": "toggle()",
+  "since": "1.0.0",
   "aliases": [
     "toggle"
   ],

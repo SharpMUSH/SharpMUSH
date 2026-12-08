@@ -15,6 +15,7 @@ To make a room your home, type `@link me=here` while standing in the room.
 :::
 
 # ANSI
+<!-- since: 0.9.0 -->
 
 **Flag: ANSI (players)**
 
@@ -507,6 +508,7 @@ Setting or clearing MISTRUST needs the same privilege as TRUST.
 :::
 
 # MONIKER
+<!-- since: 0.9.0 -->
 
 **Flag: MONIKER (all types)**
 

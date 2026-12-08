@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "notice-function",
   "lookup": "notice()",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

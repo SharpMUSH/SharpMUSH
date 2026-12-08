@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "u-function",
   "lookup": "u()",
+  "since": "0.9.0",
   "aliases": [
     "UFUN()",
     "ULAMBDA()",

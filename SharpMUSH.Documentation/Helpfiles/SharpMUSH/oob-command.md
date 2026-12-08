@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "oob-command",
   "lookup": "@oob",
+  "since": "1.1.2",
   "aliases": [],
   "sections": [
     {"id": "switches", "heading": "Switches", "lookup": "@oob switches", "aliases": ["@oob/supported", "@oob/noeval"]},

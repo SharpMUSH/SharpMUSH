@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "oemit-command",
   "lookup": "@oemit",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

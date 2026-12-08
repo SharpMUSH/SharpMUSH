@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "strdistance-function",
   "lookup": "strdistance()",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {"id": "limits", "heading": "Empty inputs and limits", "lookup": "strdistance limits"},

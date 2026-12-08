@@ -1,5 +1,6 @@
 # Mail
 # @mail
+<!-- since: 0.9.0 -->
 
 - `@mail[/<switches>] [<msg-list>[=<target>]]`
 - `@mail[/<switches>] <player-list>=[<subject>/]<message>`
@@ -277,6 +278,7 @@ Mail functions work with @mail. Some come from TinyMUX (see [tinymux mail functi
 | [MSIZETOT()]      |                   |                   |                   |
 
 # folderstats()
+<!-- since: 0.9.0 -->
 
 - `folderstats()`
 - `folderstats(<folder #>)`
@@ -292,6 +294,7 @@ folderstats() returns the number of read, unread, and cleared messages in a spec
 :::
 
 # mail()
+<!-- since: 0.9.0 -->
 
 - `mail()`
 - `mail(<player name>)`
@@ -316,6 +319,7 @@ When given numeric arguments, mail() returns the text of the corresponding messa
 :::
 
 # maillist()
+<!-- since: 0.9.0 -->
 
 - `maillist([<player>, ]<message-list>)`
 
@@ -343,6 +347,7 @@ maillist() returns a list of all *<player>*'s @mail messages which match the giv
 # mailtime()
 # mailstatus()
 # mailsubject()
+<!-- since: 0.9.0 -->
 
 - `mailfrom([<player>, ][<folder #>:]<mail message #>)`
 - `mailtime([<player>, ][<folder #>:]<mail message #>)`
@@ -361,6 +366,7 @@ maillist() returns a list of all *<player>*'s @mail messages which match the giv
 :::
 
 # mailthread()
+<!-- since: 1.1.2 -->
 
 - `mailthread([<player>, ][<folder #>:]<mail message #>)`
 
@@ -379,6 +385,7 @@ mailthread() returns the id of the thread a message is in, which [@mail/thread] 
 # mailstats()
 # maildstats()
 # mailfstats()
+<!-- since: 0.9.0 -->
 
 - `mailstats([<player>])`
 - `maildstats([<player>])`
@@ -401,6 +408,7 @@ The mail*stats() functions return data like @mail/*stats does. You either must u
 :::
 
 # mailsend()
+<!-- since: 0.9.0 -->
 
 - `mailsend(<player>,[<subject>/]<message>)`
 - `mailsend(<players>,<subject>,<message>)`
@@ -408,6 +416,7 @@ The mail*stats() functions return data like @mail/*stats does. You either must u
 This function sends a message to a player, just like @mail/send. It returns nothing if successful, or an error message. The three-argument form is TinyMUX's: the subject is given apart, and it returns 1 once the mail is delivered.
 
 # malias()
+<!-- since: 0.9.0 -->
 
 - `malias([<delimiter>])`
 - `malias(<malias name>)`

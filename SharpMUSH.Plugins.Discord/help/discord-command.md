@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "discord-command",
   "lookup": "@discord",
+  "since": "0.9.0",
   "aliases": ["discord"],
   "listedIn": ["@-general"],
   "sections": [

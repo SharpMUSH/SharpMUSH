@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "gauge-function",
   "lookup": "gauge()",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

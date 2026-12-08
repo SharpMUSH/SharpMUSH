@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "addcommand-command",
   "lookup": "@addcommand",
+  "since": "1.0.0",
   "aliases": [
     "@delcommand",
     "@listcommands",

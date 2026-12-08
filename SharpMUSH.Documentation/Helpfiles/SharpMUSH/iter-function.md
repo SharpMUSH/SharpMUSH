@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "iter-function",
   "lookup": "iter()",
+  "since": "0.9.0",
   "aliases": [
     "PARSE()",
     "iter"

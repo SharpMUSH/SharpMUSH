@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "queue-control",
   "lookup": "@queue",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "privatize-function",
   "lookup": "privatize()",
+  "since": "0.9.0",
   "aliases": [
     "privatize"
   ],

@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "tag-command",
   "lookup": "@tag",
+  "since": "0.9.0",
   "aliases": [
     "@ltag",
     "tags"

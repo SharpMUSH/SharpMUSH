@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "oob-function",
   "lookup": "oob()",
+  "since": "0.9.0",
   "aliases": ["GMCP"],
   "sections": [
     {"id": "supported", "heading": "Sending only supported packages", "lookup": "oob supported"},
