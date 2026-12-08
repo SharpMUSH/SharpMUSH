@@ -95,6 +95,12 @@ public static class WikiSections
 		return text.ToString().Trim();
 	}
 
+	private static void AppendSlice(StringSlice slice, StringBuilder text)
+	{
+		if (slice.Length > 0)
+			text.Append(slice.Text, slice.Start, slice.Length);
+	}
+
 	private static void Append(Inline inline, StringBuilder text)
 	{
 		switch (inline)
@@ -103,13 +109,13 @@ public static class WikiSections
 				text.Append(link.DisplayText ?? link.Title);
 				break;
 			case LiteralInline literal:
-				text.Append(literal.Content.ToString());
+				AppendSlice(literal.Content, text);
 				break;
 			case CodeInline code:
 				text.Append(code.Content);
 				break;
 			case HtmlEntityInline entity:
-				text.Append(entity.Transcoded.ToString());
+				AppendSlice(entity.Transcoded, text);
 				break;
 			case LineBreakInline:
 				text.Append(' ');
