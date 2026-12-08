@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "recurring-jobs",
   "lookup": "recurring jobs",
+  "since": "0.9.0",
   "aliases": [
     "@JOB"
   ],

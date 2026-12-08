@@ -350,6 +350,7 @@
 
 # @@()
 # null()
+<!-- since: 0.9.0 -->
 `@@(<expression>)`<br>
 `null(<expression>[, ... , <expression>])`
 
@@ -362,6 +363,7 @@
 :::
 
 # abs()
+<!-- since: 0.9.0 -->
 `abs(<number>)`
 
   Returns the absolute value of a number.
@@ -382,6 +384,7 @@ You say, "2"
 :::
 
 # account()
+<!-- since: 0.9.0 -->
 `account(<player>[, <field>])`
 
   Returns the account `<player>` is linked to, or nothing when it is on no account. `<field>` is `ref` (the default), the account's `#acct:<key>`, which never changes, is what to store or compare, and holds the account's attributes (see [accounts attributes]); or `name`, the account's username.
@@ -405,6 +408,7 @@ think strmatch(account(*Ariel), account(*Brand))
 - [@account]
 :::
 # accountchars()
+<!-- since: 0.9.0 -->
 `accountchars(<player>)`
 
   Returns the objids of every character on the same account as `<player>`, lowest dbref first, `<player>` included. A character on no account returns only itself.
@@ -423,6 +427,7 @@ Ariel Brand
 - [accounts]
 :::
 # accname()
+<!-- since: 0.9.0 -->
 `accname(<object>)`
 
   accname() returns the name of `<object>`, applying the object's<br>
@@ -437,6 +442,7 @@ Ariel Brand
 - [CNAME()]
 :::
 # acos()
+<!-- since: 0.9.0 -->
 `acos(<cosine>[, <angle type>])`
 
   Returns the angle that has the given `<cosine>` (arc-cosine), with the angle expressed in the given `<angle type>`, or radians by default.
@@ -455,6 +461,7 @@ Ariel Brand
 - [ATAN2()]
 :::
 # add()
+<!-- since: 0.9.0 -->
 `add(<number1>[, <number2>, ... , <numberN>])`
 
   Returns the sum of the given numbers. As in TinyMUX, a single number is returned as it is: `add(5)` is 5.
@@ -468,6 +475,7 @@ Ariel Brand
 - [SUB()]
 :::
 # after()
+<!-- since: 0.9.0 -->
 `after(<string1>[, <string2>])`
 
   Returns the portion of `<string1>` that occurs after `<string2>`. If `<string2>` isn't in `<string1>`, the function returns nothing. This is case-sensitive. An empty `<string2>` is a space. Without `<string2>`, as TinyMUX takes it, the spaces at both ends of `<string1>` are trimmed first.
@@ -494,6 +502,7 @@ You say, "r baz"
 - [STR()]
 :::
 # allof()
+<!-- since: 0.9.0 -->
 `allof(<expr>[, ... , <exprN>], <osep>)`<br>
 `allof(<expr>)`
 
@@ -529,6 +538,7 @@ You say, "r baz"
 - [STRALLOF()]
 :::
 # alphamax()
+<!-- since: 0.9.0 -->
 `alphamax(<word>[, ... , <wordN>])`
 
   Takes any number of `<word>` arguments, and returns the one which is lexicographically biggest. That is, the `<word>` would be last in alphabetical order.
@@ -540,6 +550,7 @@ You say, "r baz"
 - [MAX()]
 :::
 # alphamin()
+<!-- since: 0.9.0 -->
 `alphamin(<word>[, ... , <wordN>])`
 
   Takes any number of `<word>` arguments, and returns the one which is lexicographically smallest. That is, the word that would be first in alphabetical order.
@@ -553,6 +564,7 @@ You say, "r baz"
 :::
 # and()
 # cand()
+<!-- since: 0.9.0 -->
 `and(<boolean1>[, <boolean2>, ... , <booleanN>])`<br>
 `cand(<boolean1>[, <boolean2>, ... , <booleanN>])`
 
@@ -574,6 +586,7 @@ You say, "r baz"
 :::
 # andflags()
 # andlflags()
+<!-- since: 0.9.0 -->
 `andflags(<object>, <string of flag letters>)`<br>
 `andlflags(<object>, <list of flag names>)`
 
@@ -592,6 +605,7 @@ You say, "r baz"
 - [LFLAGS()]
 :::
 # andlpowers()
+<!-- since: 0.9.0 -->
 `andlpowers(<object>, <list of powers>)`
 
   This function returns 1 if `<object>` has all the powers in a specified list, and 0 if it does not. The list is a space-separated list of power names. A '!' preceding a flag name means "not power".
@@ -608,6 +622,7 @@ You say, "r baz"
 :::
 # aposs()
 # %a
+<!-- since: 0.9.0 -->
 `aposs(<object>)`
 
   Returns the absolute possessive pronoun - his/hers/its/theirs - for an object. The %a substitution returns the absolute possessive pronoun of the enactor.
@@ -619,10 +634,12 @@ You say, "r baz"
 - [SUBJ()]
 :::
 # art()
+<!-- since: 0.9.0 -->
 `art(<string>)`
 
   This function returns the proper article, "a" or "an", based on whether or not `<string>` begins with a vowel.
 # asin()
+<!-- since: 0.9.0 -->
 `asin(<sine>[, <angle type>])`
 
   Returns the angle with the given `<sine>` (arc-sine), with the angle expressed in the given `<angle type>`, or radians by default.
@@ -642,6 +659,7 @@ You say, "r baz"
 :::
 # atan()
 # atan2()
+<!-- since: 0.9.0 -->
 `atan(<tangent>[, <angle type>])`<br>
 `atan2(<number1>, <number2>[, <angle type>])`
 
@@ -662,6 +680,7 @@ You say, "r baz"
 :::
 # atrlock()
 # attrlock()
+<!-- since: 0.9.0 -->
 `atrlock(<object>/<attrib>[, [on|off]])`
 
   When given a single `<object>`/`<attribute>` pair as an argument, returns 1 if the attribute is locked, 0 if unlocked, and #-1 if the attribute doesn't exist or can't be read by the function's caller.
@@ -682,6 +701,7 @@ You say, "r baz"
 - [HASFLAG()]
 :::
 # attrib_set()
+<!-- since: 0.9.0 -->
 `attrib_set(<object>/<attrib>[, <value>])`
 
   Sets or clears an attribute. With a `<value>`, it sets the attribute, without one, it clears the attribute. This is an easier-to-read replacement for the set(`<object>`, `<attrib>`:`<value>`) notation, and a less destructive replacement for wipe() that won't destroy entire attribute trees in one shot.
@@ -707,6 +727,7 @@ think attrib_set(account(*Ariel)/XP, 12)[get(account(*Ariel)/XP)]
 - [WIPE()]
 :::
 # attrib_set#()
+<!-- since: 0.9.0 -->
 `attrib_set#(<object>/<attrib>[, <value>])`
 
   Sets or clears an attribute exactly as [ATTRIB_SET()] does, and returns `<object>`'s name followed by the `<object>`/`<attribute>` pair it was given, rather than the empty string. Use it when the calling code wants to report what it just set. On failure it returns the same error attrib_set() would.
@@ -723,6 +744,7 @@ think attrib_set(account(*Ariel)/XP, 12)[get(account(*Ariel)/XP)]
 - [SET()]
 :::
 # band()
+<!-- since: 0.9.0 -->
 `band(<integer>[, ... , <integerN>])`
 
   Does a bitwise AND of all its arguments, returning the result (a number with only the bits set in every argument set in it).
@@ -735,6 +757,7 @@ think attrib_set(account(*Ariel)/XP, 12)[get(account(*Ariel)/XP)]
 - [mask()]
 :::
 # baseconv()
+<!-- since: 0.9.0 -->
 `baseconv(<number>, <from base>, <to base>)`
 
   Converts `<number>`, which is in base `<from base>` into base `<to base>`. The bases can be between 2 (binary) and 64, inclusive.
@@ -749,6 +772,7 @@ think attrib_set(account(*Ariel)/XP, 12)[get(account(*Ariel)/XP)]
 
   In base 63 and base 64, - is always treated as a digit. Using base64 as a 'from' will also treat + as 62 and / as 63.
 # beep()
+<!-- since: 0.9.0 -->
 `beep([<number>])`
 
   Returns `<number>` "alert" bell characters. `<number>` must be in the range 1 to 5, or, if unspecified, defaults to 1. This function may only be used by royalty and wizards.
@@ -763,6 +787,7 @@ think words(a%*<|>b%*<|>c,%*<|>)
 ```
 
 # before()
+<!-- since: 0.9.0 -->
 `before(<string1>[, <string2>])`
 
   Returns the portion of `<string1>` that occurs before `<string2>`. If `<string2>` isn't in `<string1>`, `<string1>` is returned. This is case-sensitive. An empty `<string2>` is a space. Without `<string2>`, as TinyMUX takes it, the spaces at both ends of `<string1>` are trimmed first.
@@ -790,6 +815,7 @@ You say, "foo b"
 - [STR()]
 :::
 # benchmark()
+<!-- since: 0.9.0 -->
 `benchmark(<expression>, <number>[, <sendto>])`
 
   Evaluates `<expression>` `<number>` times, and returns the average, minimum, and maximum time one evaluation took, in microseconds. `<number>` must be at least 1.
@@ -803,6 +829,7 @@ think benchmark(add(1,2), 10, me)
 ```
   Output: the first prints the timings, such as "Average: 110.27   Min: 106   Max: 281". The second prints 3, and you are sent a line of timings in the same form.
 # between()
+<!-- since: 0.9.0 -->
 `between(<low>, <high>, <value>[, <inclusive>])`
 
   Returns 1 if `<value>` lies between `<low>` and `<high>`, and 0 if it does not. The numbers may have decimals. Both ends are left out of the range unless `<inclusive>` is true.
@@ -823,6 +850,7 @@ think between(1, 10, 10, 1)
 - [LT()]
 :::
 # bittype()
+<!-- since: 0.9.0 -->
 `bittype([<object>])`
 
   Returns how high the roles of `<object>`'s owner rank, as a step on the 0 to 7 scale RhostMUSH and TinyMUX code compares. With no argument, `<object>` is you. Each step is a role, and the owner reaches it by holding a role whose priority is at least that role's:
@@ -849,6 +877,7 @@ think bittype(#1)
 - [ROLES()]
 :::
 # brackets()
+<!-- since: 0.9.0 -->
 `brackets(<string>)`
 
   Returns a count of the number of left and right square brackets, parentheses, and curly braces in the string, in that order, as a space-separated list of numbers. This is useful for finding missing or extra brackets in MUSH code. `<string>` is evaluated.
@@ -860,6 +889,7 @@ think brackets(v(desc))
 1 1 2 2 1 0
 ```
 # bnand()
+<!-- since: 0.9.0 -->
 `bnand(<integer1>, <integer2>)`
 
   Returns `<integer1>` with every bit that was set in `<integer2>` cleared.
@@ -869,6 +899,7 @@ think brackets(v(desc))
 - [Bitwise functions]
 :::
 # bnot()
+<!-- since: 0.9.0 -->
 `bnot(<integer>)`
 
   Returns the bitwise complement of `<integer>`. Every bit set in it is cleared, and every clear bit is set.
@@ -878,6 +909,7 @@ think brackets(v(desc))
 - [Bitwise functions]
 :::
 # bor()
+<!-- since: 0.9.0 -->
 `bor(<integer>[, ... , <integerN>])`
 
   Does a bitwise OR of all its arguments, returning the result. (A number with a bit set if that bit appears in any of its arguments).
@@ -890,6 +922,7 @@ think brackets(v(desc))
 - [mask()]
 :::
 # bound()
+<!-- since: 0.9.0 -->
 `bound(<number>, <lower bound>[, <higher bound>])`
 
   bound() returns `<number>` if it is between `<lower bound>` and `<higher bound>`. If it's lower than `<lower bound>`, `<lower bound>` is returned. If it's higher than `<higher bound>`, `<higher bound>` is returned.
@@ -902,6 +935,7 @@ think brackets(v(desc))
 - [TRUNC()]
 :::
 # bxor()
+<!-- since: 0.9.0 -->
 `bxor(<integer>[, ... , <integerN>])`
 
   Does a bitwise XOR of all its arguments, returning the result. (A number with a bit set if it's set in only one of its arguments).
@@ -914,6 +948,7 @@ think brackets(v(desc))
 - [mask()]
 :::
 # capstr()
+<!-- since: 0.9.0 -->
 `capstr(<string>)`
 
   Returns `<string>` with the first character capitalized.
@@ -934,6 +969,7 @@ Foo bar baz
 :::
 # cat()
 # strcat()
+<!-- since: 0.9.0 -->
 `cat(<string>[, ... , <stringN>])`<br>
 `strcat(<string1>[, ... , <stringN>])`
 
@@ -947,6 +983,7 @@ say strcat(foo bar, baz blech)
 You say, "foo barbaz blech"
 ```
 # checkpass()
+<!-- since: 0.9.0 -->
 `checkpass(<player>, <string>)`
 
   Returns 1 if `<string>` matches `<player>`'s password, and 0 otherwise. If `<player>` has no password, this function always returns 0.
@@ -959,6 +996,7 @@ You say, "foo barbaz blech"
 - [@newpassword]
 :::
 # choose()
+<!-- since: 0.9.0 -->
 `choose(<items>, <weights>[, <delimiter>])`
 
   Picks one element of `<items>` at random. Each element's chance is its weight over the total of all weights. `<weights>` is a space-separated list of whole numbers, one for each element; a negative weight counts as 0. `<delimiter>` separates `<items>` and defaults to a space.
@@ -980,6 +1018,7 @@ red
 :::
 # chr()
 # ord()
+<!-- since: 0.9.0 -->
 `chr(<number>)`<br>
 `ord(<character>)`
 
@@ -995,6 +1034,7 @@ say chr(65)
 You say, "A"
 ```
 # clientzone()
+<!-- since: 0.9.0 -->
 `clientzone(<player|descriptor>)`
 
   Returns the time zone the player's client reported for its connection, such as Europe/Paris, or nothing when it reported none. The web portal reports the browser's zone. A telnet client reports one when it sends TZ through NEW-ENVIRON, which BSD telnet does after `environ export TZ` and PuTTY does when TZ is set under Connection, Data, Environment variables. Most MUD clients send none.
@@ -1014,6 +1054,7 @@ Europe/Paris
 - [EVENTS]
 :::
 # clone()
+<!-- since: 0.9.0 -->
 `clone(<object>[, <new name>[, <dbref>[, preserve]]])`
 
   This function clones `<object>`, as per @clone, and returns the dbref number of the clone, or #-1 if the object could not be cloned.
@@ -1031,6 +1072,7 @@ Europe/Paris
 - [OPEN()]
 :::
 # cmds()
+<!-- since: 0.9.0 -->
 `cmds(<player|descriptor>)`
 
   Returns the number of commands issued by a player during this connection as indicated by WHO.
@@ -1044,6 +1086,7 @@ Europe/Paris
 - [TOTCMDS()]
 :::
 # sent()
+<!-- since: 0.9.0 -->
 `sent(<player|descriptor>)`
 
   Returns the number of characters sent by a player during this connection as indicated by SESSION.
@@ -1056,6 +1099,7 @@ Europe/Paris
 - [@adisconnect]
 :::
 # recv()
+<!-- since: 0.9.0 -->
 `recv(<player|descriptor>)`
 
   Returns the number of characters received by a player during this connection as indicated by SESSION.
@@ -1068,6 +1112,7 @@ Europe/Paris
 - [@adisconnect]
 :::
 # comp()
+<!-- since: 0.9.0 -->
 `comp(<value1>, <value2>[, <type>])`
 
   comp() compares two values. It returns 0 if they are the same, -1 if `<value1>` is less than/precedes alphabetically `<value2>`, and 1 otherwise.
@@ -1091,6 +1136,7 @@ Europe/Paris
 - [MEMBER()]
 :::
 # con()
+<!-- since: 0.9.0 -->
 `con(<object>)`
 
   Returns the dbref of the first object in the `<object>`'s inventory.
@@ -1106,6 +1152,7 @@ Europe/Paris
 # condall()
 # ncond()
 # ncondall()
+<!-- since: 0.9.0 -->
 `cond(<cond>, <expr>[, ... , <condN>, <exprN>][, <default>])`<br>
 `condall(<cond>, <expr>[, ... , <condN>, <exprN>][, <default>])`<br>
 `ncond(<cond>, <expr>[, ... , <condN>, <exprN>][, <default>])`<br>
@@ -1135,6 +1182,7 @@ You say, "This is true"
 - [ALLOF()]
 :::
 # config()
+<!-- since: 0.9.0 -->
 `config([<option>])`
 
   With no arguments, config() returns a list of config option names. If `<option>` is given, config() returns the value of the given option Boolean configuration options will return values of "Yes" or "No". An option that maps names to lists of words, such as `command_aliases`, returns each entry as `<name>=<words>`, the entries separated by `|`.
@@ -1148,6 +1196,7 @@ think config(command_aliases)
 ```
 
 # conn()
+<!-- since: 0.9.0 -->
 `conn(<player|descriptor>)`
 
   This function returns the number of seconds a player has been connected. `<player>` should be the full name of a player or a dbref. You can also use a `<descriptor>` to get connection information for a specific connection when a player is connected more than once. Wizards can also specify the descriptor of a connection which is still at the login screen.
@@ -1162,6 +1211,7 @@ think config(command_aliases)
 - [IDLESECS()]
 :::
 # controls()
+<!-- since: 0.9.0 -->
 `controls(<object>, <victim>[/<attribute>])`
 
   With no `<attribute>`, this function returns 1 if `<object>` controls `<victim>`, or 0, if it does not. With an `<attribute>`, it will return 1 if `<object>` could successfully set `<attribute>` on `<victim>` (or alter `<attribute>`, if it already exists). If `<object>` or `<victim>` cannot be matched, it returns #-1 ARG1 NOT FOUND or #-1 ARG2 NOT FOUND, and an `<attribute>` that is not a valid name returns #-1 BAD ATTR NAME. You must control `<object>` or `<victim>`, or be See_All; otherwise it returns #-1 PERMISSION DENIED.
@@ -1173,6 +1223,7 @@ think config(command_aliases)
 :::
 # convsecs()
 # convutcsecs()
+<!-- since: 0.9.0 -->
 `convsecs(<seconds>[, <timezone>[, <places>]])`<br>
 `convutcsecs(<seconds>)`
 
@@ -1206,6 +1257,7 @@ You say, "709395750"
 - [timefmt()]
 :::
 # cos()
+<!-- since: 0.9.0 -->
 `cos(<angle>[, <angle type>])`
 
   Returns the cosine of `<angle>`. Angle must be in the given angle type, or radians by default.
@@ -1234,6 +1286,7 @@ You say, "0"
 - [COSH()]
 :::
 # cpad()
+<!-- since: 0.9.0 -->
 `cpad(<string>, <width>[, <fill>])`
 
   Centers `<string>` in a field `<width>` characters wide, as TinyMUX's cpad() does. The `<fill>` pattern, a space by default, repeats across the whole field from its first character, and `<string>` is laid over the middle, so the right side carries on the pattern rather than starting it again as center() does. A `<string>` wider than the field is returned whole, whatever `mux_justify` says.
@@ -1252,6 +1305,7 @@ think cpad(foo,12,=+)
 - [RPAD()]
 :::
 # crc32()
+<!-- since: 0.9.0 -->
 `crc32([<string1>[, ... <stringN>]])`
 
   Returns the CRC-32 checksum of the strings as one unsigned number. The strings are checked one after another, so crc32(ab, c) is the same as crc32(abc). Markup is left out, and the text is read as UTF-8.
@@ -1269,6 +1323,7 @@ think crc32(M, UX)
 - [SHA1()]
 :::
 # pcreate()
+<!-- since: 0.9.0 -->
 `pcreate(<name>, <password>[, <dbref>])`
 
   Creates a player with a given `<name>` and `<password>`, and returns its dbref. Only wizards and holders of the Player_Create power may use it, as with [@pcreate].
@@ -1283,6 +1338,7 @@ think crc32(M, UX)
 - [OPEN()]
 :::
 # create()
+<!-- since: 0.9.0 -->
 `create(<object>[, <cost>[, <dbref>]])`
 
    This function creates an object with name `<object>`, and returns the dbref number of the created object. It returns #-1 on error. The `<cost>` argument is accepted but ignored.
@@ -1299,6 +1355,7 @@ think crc32(M, UX)
 :::
 # ctime()
 # csecs()
+<!-- since: 0.9.0 -->
 `ctime(<object>[, <utc>])`<br>
 `csecs(<object>[, <precision>])`
 
@@ -1330,6 +1387,7 @@ think crc32(M, UX)
 - [TAN()]
 :::
 # ctu()
+<!-- since: 0.9.0 -->
 `ctu(<angle>, <from>, <to>)`
 
   Converts between the different ways to measure angles. `<from>` controls what the angle is treated as, and `<to>` what form it is turned into. See HELP ANGLES for more information.
@@ -1352,6 +1410,7 @@ You say, "90 degrees is 1.570796 radians"
 - [ATAN2()]
 :::
 # dec()
+<!-- since: 0.9.0 -->
 `dec(<integer>)`<br>
 `dec(<string-ending-in-integer>)`
 
@@ -1384,6 +1443,7 @@ You say, "90 degrees is 1.570796 radians"
 - [SUB()]
 :::
 # decomposeweb()
+<!-- since: 0.9.0 -->
 `decomposeweb(<string>)`
 
   Returns `<string>` as HTML, ready to place in a web page. Characters such as `<` and `&` in the text are encoded, and colour, links, tags and other markup are written as the HTML the web portal uses for them.
@@ -1403,6 +1463,7 @@ a&lt;b&gt; <span style="color: var(--ms-ansi-9, #ff5555)">red</span>
 - [RENDER()]
 :::
 # decompose()
+<!-- since: 0.9.0 -->
 `decompose(<string>)`
 
   decompose() works like escape() with the additional caveat that it inserts parse-able characters to recreate `<string>` exactly after one parsing. It takes care of multiple spaces, '%r's, and '%t's.
@@ -1435,6 +1496,7 @@ think decompose(box(Hello,Greeting,30,{{"border":"ascii"}}))
 - [DECOMPOSEWEB()]
 :::
 # default()
+<!-- since: 0.9.0 -->
 `default([<obj>/]<attr>[, ... ,[<objN>]/<attrN>], <default>)`
 
   This function returns the value of the first `<obj>`/`<attr>` that exists, as if retrieved via the get() function. If none of them exists, it evaluates `<default>` and returns that; `<default>` is only evaluated then. An attribute you may not read is refused with `#-1 NO PERMISSION TO GET ATTRIBUTE`, not answered with `<default>`. Note further than an empty attribute counts as an existing attribute.
@@ -1465,6 +1527,7 @@ You say, "apple orange banana"
 - [ULDEFAULT()]
 :::
 # destroy()
+<!-- since: 0.9.0 -->
 `destroy(<object>)`
 
   Does what `@destroy <object>` does, and returns nothing. @destroy's messages are sent to you. The function is refused when you may not use @destroy, and when side-effect functions are turned off.
@@ -1475,6 +1538,7 @@ You say, "apple orange banana"
 :::
 # strdelete()
 # delete()
+<!-- since: 0.9.0 -->
 `strdelete(<string>, <first>, <len>)`
 
   Return a modified `<string>`, with `<len>` characters starting after the character at position `<first>` deleted. In other words, it copies `<first>` characters, skips `<len>` characters, and then copies the remainder of the string. If `<len>` is negative, deletes characters leftwards from `<first>`. Characters are numbered starting at 0.
@@ -1505,6 +1569,7 @@ You say, "abcfgh"
 - [LDELETE()]
 :::
 # die()
+<!-- since: 0.9.0 -->
 `die(<number of times to roll die>, <number of sides on die>[, <show>])`
 
   This function simulates rolling dice. It "rolls" a die with a given number of sides, a certain number of times, and adds the results. For example, DIE(2, 6) would roll "2d6" - two six-sided dice, generating a result in the range 2-12. The maximum number of dice this function will roll in a single call is 700. If `<show>` is true, the result will be a space-seperated list of the individual rolls rather than their sum.
@@ -1525,6 +1590,7 @@ think die(3, 6, 1)
 - [SUCCESSES()]
 :::
 # dig()
+<!-- since: 0.9.0 -->
 `dig(<name>[, <exit to>[, <exit from>[, <room dbref>, <to dbref>, <from dbref>]]])`
 
   This function digs a room called `<name>`, and optionally opens and links `<exit to>` and `<exit from>`, like the normal @dig command. It returns the dbref number of the new room.
@@ -1546,6 +1612,7 @@ think die(3, 6, 1)
 # SHA1
 # Checksum
 # Hash
+<!-- since: 0.9.0 -->
 `digest(list)`<br>
 `digest(<algorithm>, <string>)`
 
@@ -1573,6 +1640,7 @@ SHA256(foo) => 2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae
 - [HMAC()]
 :::
 # dist2d()
+<!-- since: 0.9.0 -->
 `dist2d(<x1>, <y1>, <x2>, <y2>)`
 
   Returns the distance between two points in the Cartesian plane that have coordinates (`<x1>`, `<y1>`) and (`<x2>`, `<y2>`).
@@ -1583,6 +1651,7 @@ SHA256(foo) => 2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae
 - [LMATH()]
 :::
 # dist3d()
+<!-- since: 0.9.0 -->
 `dist3d(<x1>, <y1>, <z1>, <x2>, <y2>, <z2>)`
 
   Returns the distance between two points in space, with coordinates (`<x1>`, `<y1>`, `<z1>`) and (`<x2>`, `<y2>`, `<z2>`).
@@ -1593,6 +1662,7 @@ SHA256(foo) => 2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae
 - [LMATH()]
 :::
 # distribute()
+<!-- since: 0.9.0 -->
 `distribute(<points>, <bins>[, <osep>])`
 
   Shares `<points>` out at random among `<bins>` bins, each point going to any bin with the same chance, and returns how many points each bin got. `<points>` may be 0 to 1,000,000 and `<bins>` 1 to 2,000. `<osep>` separates the counts and defaults to a space.
@@ -1615,6 +1685,7 @@ think distribute(100, 4)
 # div()
 # floordiv()
 # fdiv()
+<!-- since: 0.9.0 -->
 `div(<number1>, <number2>[, ... , <numberN>])`<br>
 `fdiv(<number1>, <number2>[, ... , <numberN>])`<br>
 `floordiv(<number1>, <number2>[, ... , <numberN>])`
@@ -1643,6 +1714,7 @@ think distribute(100, 4)
 - [ladd()]
 :::
 # doing()
+<!-- since: 0.9.0 -->
 `doing(<player|descriptor>)`
 
   When given the name of a player or descriptor, doing() returns the player's @doing. If no matching player or descriptor is found, or the descriptor is not yet connected to a player, an empty string is returned.
@@ -1656,6 +1728,7 @@ think distribute(100, 4)
 # e()
 # every()
 # some()
+<!-- since: 0.9.0 -->
 `every([<object>/]<attribute>, <list>[, <delimiter>[, <register>]])`<br>
 `some([<object>/]<attribute>, <list>[, <delimiter>[, <register>]])`
 
@@ -1697,6 +1770,7 @@ think distribute(100, 4)
 - [LOG()]
 :::
 # edefault()
+<!-- since: 0.9.0 -->
 `edefault([<obj>/]<attr>, <default case>)`
 
   This function returns the evaluated value of `<obj>`/`<attr>`, as if retrieved via the get_eval() function, if the attribute exists. Otherwise, it evaluates `<default case>`, and returns that; `<default case>` is only evaluated then. An attribute you may not read is refused with `#-1 NO PERMISSION TO GET ATTRIBUTE`, not answered with `<default case>`.
@@ -1724,6 +1798,7 @@ You say, "You have lost 6 marbles."
 - [ULDEFAULT()]
 :::
 # edit()
+<!-- since: 0.9.0 -->
 `edit(<string>, <search>, <replace>[, ... , <searchN>, <replaceN>])`
 
   For each given `<search>` and `<replace>` pair, edit() replaces all occurrences of `<search>` in `<string>` with the corresponding `<replace>`.
@@ -1751,6 +1826,7 @@ You say, "I think this is an exam."
 - [REGEDITALLI()]
 :::
 # elements()
+<!-- since: 0.9.0 -->
 `elements(<list of words>, <list of numbers>[, <delim>[, <osep>]])`
 
   This function returns the words in `<list of words>` that are in the positions specified by `<list of numbers>`. The `<list of words>` are assumed to be space-separated, unless a `<delim>` is given. If `<osep>` is given, the matching words are separated by `<osep>`, otherwise by `<delim>`.
@@ -1778,6 +1854,7 @@ You say, "Ack Moo"
 - [REGRABI()]
 :::
 # elock()
+<!-- since: 0.9.0 -->
 `elock(<object>[/<locktype>], <victim>)`
 
   elock() returns 1 if the `<victim>` would pass the @lock/`<locktype>` on `<object>`, and 0 if it would fail. Any locktype can be given, including user-defined "user:" @locks. If no `<locktype>` is given, it defaults to the Basic lock.
@@ -1807,6 +1884,7 @@ think elock(Dancing Slippers/drop, Princess)
 :::
 # emit()
 # nsemit()
+<!-- since: 0.9.0 -->
 `emit(<message>)`<br>
 `nsemit(<message>)`
 
@@ -1825,6 +1903,7 @@ think elock(Dancing Slippers/drop, Princess)
 # encode64()
 # decode64()
 # Base64
+<!-- since: 0.9.0 -->
 `encode64(<string>)`<br>
 `decode64(<string>)`
 
@@ -1839,6 +1918,7 @@ think elock(Dancing Slippers/drop, Princess)
 :::
 # encrypt()
 # decrypt()
+<!-- since: 0.9.0 -->
 `encrypt(<string>, <password>[, <encode>])`<br>
 `decrypt(<string>, <password>[, <encoded>])`
 
@@ -1854,6 +1934,7 @@ think elock(Dancing Slippers/drop, Princess)
 - [DIGEST()]
 :::
 # entrances()
+<!-- since: 0.9.0 -->
 `entrances([<object>[, <type>[, <begin>[, <end>]]]])`
 
   With no arguments, the entrances() function returns a list of all exits, things, players, and rooms linked to your location, like @entrances. You can specify an object other than your current location with `<object>`. You can limit the type of objects found by specifying one or more of the following for `<type>`:<br>
@@ -1871,6 +1952,7 @@ think elock(Dancing Slippers/drop, Princess)
 - [@entrances]
 :::
 # eq()
+<!-- since: 0.9.0 -->
 `eq(<number1>, <number2>[, ... , <numberN>])`
 
   Takes two or more `<number>`s, and returns 1 if they are all equal, and 0 otherwise.
@@ -1884,6 +1966,7 @@ think elock(Dancing Slippers/drop, Princess)
 - [GTE()]
 :::
 # error()
+<!-- since: 0.9.0 -->
 `error([<object>])`
 
   Returns the message a command that matches nothing gets. RhostMUSH softcode calls it to answer a player who may not use a command as if the command did not exist. `<object>` is accepted and changes nothing.
@@ -1898,6 +1981,7 @@ You say, "Huh?  (Type "help" for help.)"
 - [HUH_COMMAND]
 :::
 # escape()
+<!-- since: 0.9.0 -->
 `escape(<string>)`
 
   The escape() function "escapes out" potentially "dangerous" characters, preventing function evaluation in the next pass of the parser. It returns `<string>` after adding the escape character ('\') at the beginning of the string, and before the following characters:
@@ -1919,6 +2003,7 @@ You say, "Huh?  (Type "help" for help.)"
 :::
 # eval()
 # get_eval()
+<!-- since: 0.9.0 -->
 `eval(<object>, <attribute>)`<br>
 `eval(<string>)`<br>
 `get_eval(<object>/<attribute>)`
@@ -1943,6 +2028,7 @@ test
 - [EDEFAULT()]
 :::
 # exit()
+<!-- since: 0.9.0 -->
 `exit(<object>)`
 
   Returns the dbref of the first exit in room `<object>`.
@@ -1955,6 +2041,7 @@ test
 - [NEXT()]
 :::
 # extract()
+<!-- since: 0.9.0 -->
 `extract(<list>[, <first>[, <length>[, <delimiter>[, <osep>]]]])`
 
   This function returns `<length>` elements of `<list>`, counting from the `<first>`th element. If `<length>` is not specified, the default is 1, so extract(`<list>`,3) acts like elements(`<list>`,3). If `<first>` is not specified, the default is the 1, so extract(`<list>`) acts like first(`<list>`).
@@ -1988,6 +2075,7 @@ b-c
 :::
 # filter()
 # filterbool()
+<!-- since: 0.9.0 -->
 `filter([<obj>/]<attr>, <list>[, <delimiter>[, <osep>[, ..., <argN>]]])`<br>
 `filterbool([<obj>]/<attr>, <list>[, <delimiter>[, <osep>[, ..., <argN>]]])`
 
@@ -2015,6 +2103,7 @@ You say, "1 3 5"
 - [boolean values]
 :::
 # filterq()
+<!-- since: 0.9.0 -->
 `filterq(<register>, [<object>/]<attribute>, <list>[, <delimiter>[, <osep>[, <arg1>[, ... , <argN>]]]])`
 
   filterq() is filter() with reject-capture: it returns the elements of `<list>` for which `<attribute>` evaluates to exactly 1, osep-joined, and ALSO sets the q-register `<register>` to the elements that were filtered OUT (osep-joined; an empty string when nothing was rejected).
@@ -2037,6 +2126,7 @@ Kept: 12 7 / Dropped: apples pears
 - [SOME()]
 :::
 # findable()
+<!-- since: 0.9.0 -->
 `findable(<object>, <victim>)`
 
   This function returns 1 if `<object>` can locate `<victim>`, or 0 if it cannot. If `<object>` or `<victim>` cannot be matched, it returns #-1 ARG1 NOT FOUND or #-1 ARG2 NOT FOUND, and an `<attribute>` that is not a valid name returns #-1 BAD ATTR NAME. You must control `<object>` or `<victim>`, or be See_All; otherwise it returns #-1 PERMISSION DENIED.
@@ -2050,6 +2140,7 @@ Kept: 12 7 / Dropped: apples pears
 - [NEARBY()]
 :::
 # first()
+<!-- since: 0.9.0 -->
 `first(<list>[, <delimiter>])`
 
   Returns the first element of a list.
@@ -2065,6 +2156,7 @@ Kept: 12 7 / Dropped: apples pears
 - [STRALLOF()]
 :::
 # firstof()
+<!-- since: 0.9.0 -->
 `firstof([<expr>, ... , <exprN>][, <default>])`
 
   Returns the first evaluated `<expr>` that is true. If no `<expr>` arguments are true, `<default>` is returned.
@@ -2097,6 +2189,7 @@ You say, "2"
 - [FIRST()]
 :::
 # flags()
+<!-- since: 0.9.0 -->
 `flags()`<br>
 `flags([<object>[/<attribute>]])`
 
@@ -2126,6 +2219,7 @@ Tnp
 - [ORLFLAGS()]
 :::
 # lflags()
+<!-- since: 0.9.0 -->
 `lflags()`<br>
 `lflags(<object>[/<attribute>])`
 
@@ -2153,6 +2247,7 @@ NO_COMMAND PUPPET
 :::
 # flip()
 # reverse()
+<!-- since: 0.9.0 -->
 `flip(<string>)`
 
   flip() reverses a string. reverse() is an alias for flip().
@@ -2168,6 +2263,7 @@ You say, "zab rab oof"
 - [REVWORDS()]
 :::
 # fmod()
+<!-- since: 0.9.0 -->
 `fmod(<number>, <divisor>)`
 
   Similar to remainder() but may take floating point arguments. The return value is `<number>` - n * `<divisor>`, where n is the quotient of `<number>` / `<divisor>`, rounded towards zero. The result has the same sign as `<number>` and a magnitude less than the magnitude of `<divisor>`.
@@ -2184,6 +2280,7 @@ think fmod(6.1,2.5)
 - [LMATH()]
 :::
 # followers()
+<!-- since: 0.9.0 -->
 `followers(<object>)`
 
   Returns the list of things and players following object. You must control `<object>`.
@@ -2195,6 +2292,7 @@ think fmod(6.1,2.5)
 - [unfollow]
 :::
 # following()
+<!-- since: 0.9.0 -->
 `following(<object>)`
 
   Returns the list of things and players that the object is following. You must control `<object>`.
@@ -2207,6 +2305,7 @@ think fmod(6.1,2.5)
 - [desert]
 :::
 # fraction()
+<!-- since: 0.9.0 -->
 `fraction(<number>[, <whole>])`
 
   This function returns a fraction representing the floating-point `<number>`, reduced to its
@@ -2236,6 +2335,7 @@ think fraction(.75)
     > think fraction(2.75, 1)<br>
     2 3/4
 # fullname()
+<!-- since: 0.9.0 -->
 `fullname(<object>)`
 
   fullname() returns the full name of object `<object>`. It is identical to name() except that for exits, fullname() returns the complete exit name, including all aliases.
@@ -2256,6 +2356,7 @@ You say, "South;sout;sou;so;s"
 - [FULLALIAS()]
 :::
 # functions()
+<!-- since: 0.9.0 -->
 `functions([<type>])`
 
   Returns a space-separated list of the names of functions. If `<type>` is "local", only @functions are listed. If "builtin", only builtin functions. If "all" or omitted, both are returned.
@@ -2268,6 +2369,7 @@ You say, "South;sout;sou;so;s"
 :::
 # get()
 # xget()
+<!-- since: 0.9.0 -->
 `get(<object>/<attribute>)`<br>
 `xget(<object>, <attribute>)`
 
@@ -2298,6 +2400,7 @@ think get(account(me)/XP)
 - [UDEFAULT()]
 :::
 # getpids()
+<!-- since: 0.9.0 -->
 `getpids(<object>[/<attribute>])`
 
   Returns a space-separated list of semaphore queue process ids waiting on the given `<object>` and semaphore `<attribute>`. If `<attribute>` is not given, pids for all semaphores on the object are returned. You must control `<object>`, unless you are a Wizard or Royalty or have the See_Queue power.
@@ -2311,6 +2414,7 @@ think get(account(me)/XP)
 - [semaphores]
 :::
 # syntaxdiagnostics()
+<!-- since: 0.9.0 -->
 `syntaxdiagnostics(<object>/<attribute>[, function|command])`
 
   Reads stored softcode without evaluating it and returns a JSON array of parser diagnostics. Each
@@ -2337,6 +2441,7 @@ think syntaxdiagnostics(me/TOTAL,function)
 # grab()
 # regrab()
 # regrabi()
+<!-- since: 0.9.0 -->
 `grab(<list>, <pattern>[, <delimiter>])`<br>
 `regrab(<list>, <regexp>[, <delimiter>[, <osep>]])`<br>
 `regrabi(<list>, <regexp>[, <delimiter>])`
@@ -2358,6 +2463,7 @@ think syntaxdiagnostics(me/TOTAL,function)
 # graball()
 # regraball()
 # regraballi()
+<!-- since: 0.9.0 -->
 `graball(<list>, <pattern>[, <delim>[, <osep>]])`<br>
 `regraball(<list>, <regexp>[, <delim>[, <osep>]])`<br>
 `regraballi(<list>, <regexp>[, <delim>[, <osep>]])`
@@ -2387,6 +2493,7 @@ You say, "This is"
 # regrepi()
 # wildgrepi()
 # pgrep()
+<!-- since: 0.9.0 -->
 `grep(<object>, <attrs>, <substring>)`<br>
 `wildgrep(<object>, <attrs>, <pattern>)`<br>
 `regrep(<object>, <attrs>, <regexp>)`<br>
@@ -2411,6 +2518,7 @@ You say, "This is"
 - [WILDCARDS]
 :::
 # gt()
+<!-- since: 0.9.0 -->
 `gt(<number1>, <number2>[, ... , <numberN>])`
 
   Takes two or more numbers, and returns 1 if and only if each number is greater than the number after it, and 0 otherwise.
@@ -2427,6 +2535,7 @@ You say, "This is"
 - [FBETWEEN()]
 :::
 # gte()
+<!-- since: 0.9.0 -->
 `gte(<number1>, <number2>[, ... , <numberN>])`
 
   Takes two or more numbers, and returns 1 if and only if each number is greater than or equal to the number after it, and 0 otherwise.
@@ -2444,6 +2553,7 @@ You say, "This is"
 # hasattrp()
 # hasattrval()
 # hasattrpval()
+<!-- since: 0.9.0 -->
 `hasattr(<object>[/<attribute>][, <attribute>])`<br>
 `hasattrp(<object>[/<attribute>][, <attribute>])`<br>
 `hasattrval(<object>[/<attribute>][, <attribute>])`<br>
@@ -2468,6 +2578,7 @@ You say, "This is"
 - [LATTR()]
 :::
 # hasflag()
+<!-- since: 0.9.0 -->
 `hasflag(<object>[/<attrib>], <flag>)`
 
   With no `<attrib>`, hasflag() returns 1 if `<object>` has the `<flag>` flag set. If `<attrib>` is specified, the attribute is checked for the `<flag>` attribute flag instead. If the flag is not present, 0 is returned.
@@ -2494,6 +2605,7 @@ think hasflag(me, wizard)
 - [flags]
 :::
 # haspower()
+<!-- since: 0.9.0 -->
 `haspower(<object>, <power>)`
 
   Returns 1 if `<object>` has the named power, and 0 if it does not.
@@ -2507,6 +2619,7 @@ think hasflag(me, wizard)
 - [HASDEPOWER()]
 :::
 # hasrole()
+<!-- since: 0.9.0 -->
 `hasrole(<object>, <role>[, <at least>])`
 
   Returns 1 if `<object>` holds the role named `<role>`, and 0 if not. `<role>` is the role's short name as @role/list shows it. An object holds `everyone`, the roles assigned to it, and, for a character linked to an account, the account's roles. A player that is not a guest also holds `player`, and #1 holds `god`.
@@ -2530,6 +2643,7 @@ think hasrole(*Ariel, royalty, 1)
 - [roles]
 :::
 # hastype()
+<!-- since: 0.9.0 -->
 `hastype(<object>, <type list>)`
 
   Returns 1 if `<object>` belongs to one of the types given in `<type list>`, and 0 otherwise. Valid types are PLAYER, THING, ROOM, EXIT and GARBAGE. GARBAGE matches a `#<number>` that is free (see [garbage]).
@@ -2549,6 +2663,7 @@ think hastype(test object, PLAYER THING)
 - [TYPE()]
 :::
 # hidden()
+<!-- since: 0.9.0 -->
 `hidden(<player|descriptor>)`
 
   If you can see hidden players, this function returns 1 if `<player>` (or the player connected to `<descriptor>`) is hidden, and 0 otherwise. If you cannot see hidden players, hidden() returns #-1.
@@ -2559,6 +2674,7 @@ think hastype(test object, PLAYER THING)
 - [CLOAK()]
 :::
 # home()
+<!-- since: 0.9.0 -->
 `home(<object>)`
 
   Returns the object's 'home', where it is @link'd to. This is the home for a player or thing, the drop-to of a room, or source of an exit.
@@ -2572,6 +2688,7 @@ think hastype(test object, PLAYER THING)
 :::
 # host()
 # hostname()
+<!-- since: 0.9.0 -->
 `host(<player|descriptor>)`
 
   Returns the hostname a player is connected from, as shown on the wizard WHO. This may be more reliable that get(`<player>`/lastsite) if the player has multple connections from different locations, and the function is called with a descriptor argument.
@@ -2588,6 +2705,7 @@ think hastype(test object, PLAYER THING)
 :::
 # idle()
 # idlesecs()
+<!-- since: 0.9.0 -->
 `idle(<player|descriptor>[, <precision>])`<br>
 `idlesecs([<player|descriptor>[, <precision>]])`
 
@@ -2602,6 +2720,7 @@ think hastype(test object, PLAYER THING)
 :::
 # if()
 # ifelse()
+<!-- since: 0.9.0 -->
 `if(<condition>, <true expression>[, <false expression>])`<br>
 `ifelse(<condition>, <true expression>[, <false expression>])`
 
@@ -2623,6 +2742,7 @@ You typed abc.
 - [COND()]
 :::
 # iname()
+<!-- since: 0.9.0 -->
 `iname(<object>)`
 
   iname() returns the name of `<object>` as seen from inside it: its NAMEFORMAT evaluated with %0 the object's dbref and %1 its accented name, or the accented name when it has no NAMEFORMAT. You must control `<object>`, be See_All, or be inside it; otherwise it returns #-1 PERMISSION DENIED.
@@ -2637,6 +2757,7 @@ You typed abc.
 - [CNAME()]
 :::
 # inc()
+<!-- since: 0.9.0 -->
 `inc(<integer>)`<br>
 `inc(<string-ending-in-integer>)`
 
@@ -2665,6 +2786,7 @@ think inc(3)
 - [SUB()]
 :::
 # index()
+<!-- since: 0.9.0 -->
 `index(<list>, <character>, <first>, <length>)`
 
   This function is similar to extract(), except that it requires four arguments, while extract() uses defaults for its arguments if they aren't given. The function returns `<length>` items starting from the `<first>` position. Trailing spaces are trimmed.
@@ -2688,6 +2810,7 @@ You say, "Mug of Beer"
 :::
 # insert()
 # linsert()
+<!-- since: 0.9.0 -->
 `linsert(<list>, <position>, <new item>[, <delim>[, <osep>]])`
 
   If `<position>` is a positive integer, this inserts `<new item>` BEFORE the item at `<position>` from the left in `<list>`. That means that `<new item>` then becomes the `<position>`th element of `<list>`.
@@ -2717,6 +2840,7 @@ You say, "a-b-c"
 - [STRINSERT()]
 :::
 # isdaylight()
+<!-- since: 0.9.0 -->
 `isdaylight([<secs>[, <timezone>]])`
 
   Returns 1 if it's daylight savings in the specified timezone at the given time. Defaults to UTC (which never has daylight savings) and the current time if not specified.
@@ -2727,6 +2851,7 @@ You say, "a-b-c"
 - [SECS()]
 :::
 # isapproved()
+<!-- since: 0.9.0 -->
 `isapproved(<object>)`
 
   Returns 1 if `<object>` is royalty or above, or holds the `approved` role (on itself or through its account), and 0 otherwise. A guest is never approved, whatever else is set on it.
@@ -2750,6 +2875,7 @@ think isapproved(me)
 - [ACTIVITY()]
 :::
 # isint()
+<!-- since: 0.9.0 -->
 `isint(<string>)`
 
   Returns 1 if its argument is an integer, and 0 otherwise. Integers can begin with a '+' or '-' sign, but the rest of the string must be digits.
@@ -2760,6 +2886,7 @@ think isapproved(me)
 - [ISRAT()]
 :::
 # isnum()
+<!-- since: 0.9.0 -->
 `isnum(<string>)`
 
   This function returns 1 if `<string>` is a number, and 0 if it is not. Numbers can begin with a '-' sign (for negatives), but the rest of the characters in the string must be digits, and an optional decimal point.
@@ -2771,6 +2898,7 @@ think isapproved(me)
 - [ISRAT()]
 :::
 # isregexp()
+<!-- since: 0.9.0 -->
 `isregexp(<string>)`
 
   This function returns 1 if `<string>` is a valid regular expression, and 0 if it is not.
@@ -2780,11 +2908,13 @@ think isapproved(me)
 - [regexp]
 :::
 # isword()
+<!-- since: 0.9.0 -->
 `isword(<string>)`
 
   This function returns 1 if every character in `<string>` is a letter, or 0, if any character isn't a letter. Case does not matter.
 
 # items()
+<!-- since: 0.9.0 -->
 `items(<list>, <delim>)`
 
   items() counts the number of items in a list using an arbitrary `<delim>`. Null items are counted, so:
@@ -2803,6 +2933,7 @@ think isapproved(me)
 :::
 # itemize()
 # elist()
+<!-- since: 0.9.0 -->
 `itemize(<list>[, <delim>[, <conjunction>[, <punctuation>]]])`<br>
 `elist(<list>[, <conjunction>[, <delim>[, <osep>[, <punctuation>]]]])`
 
@@ -2823,6 +2954,7 @@ say itemize(eggs bacon spam, ,&,;)
 You say, "eggs; bacon; & spam"
 ```
 # ibreak()
+<!-- since: 0.9.0 -->
 `ibreak([<level>])`
 
   The ibreak() function stops an iter() from running at the end of the current loop. When used in nested iter()s, you can give a `<level>` to specify how many iter()s to break from. iter() will stop evaluating at the end of the current loop, and NOT immediately after ibreak() is called.
@@ -2847,6 +2979,7 @@ You say, "Test 1! Test 2! Test 3!"
 - [inf()]
 :::
 # ipaddr()
+<!-- since: 0.9.0 -->
 `ipaddr(<player|descriptor>)`
 
   Returns the IP address of the connected player or descriptor. This may be more reliable than get(`<player>`/lastip) if the player has multple connections from different locations, and the function is called with a descriptor argument.
@@ -2860,6 +2993,7 @@ You say, "Test 1! Test 2! Test 3!"
 - [LPORTS()]
 :::
 # jiter()
+<!-- since: 0.9.0 -->
 `jiter(<attribute list>, <input>[, <osep>])`
 
   jiter() (juxtapositioned iteration) evaluates each attribute in the space-separated `<attribute list>` with the SAME `<input>` passed as %0, and returns the results side by side, joined by `<osep>` (default: one space).
@@ -2885,6 +3019,7 @@ You say, "One|PLAYER"
 - [u()]
 :::
 # last()
+<!-- since: 0.9.0 -->
 `last(<list>[, <delimiter>])`
 
   Returns the last element of a list. Elements in `<list>` are separated by `<delimiter>`, if given, or by a space if not.
@@ -2898,6 +3033,7 @@ You say, "One|PLAYER"
 - [BUTLAST()]
 :::
 # lattrcmds()
+<!-- since: 0.9.0 -->
 `lattrcmds(<object>[/<pattern>])`
 
   Returns the names of the attributes on `<object>` that hold a $-command. `<pattern>` limits which attributes are looked at, as in lattr(). Only attributes you can read are listed.
@@ -2916,6 +3052,7 @@ CMD.HELLO
 - [user-defined commands]
 :::
 # lcmds()
+<!-- since: 0.9.0 -->
 `lcmds(<object>[/<pattern>][, <osep>[, <type>]])`
 
   Returns the patterns of the $-commands on `<object>`, in lower case. With `<type>` `^`, it returns the patterns of the ^-listens instead; `$` is the default. `<osep>` separates the patterns and defaults to a space. `<pattern>` limits which attributes are looked at, as in lattr(), and only attributes you can read count.
@@ -2942,6 +3079,7 @@ think lcmds(me, |, ^)
 # attrpcnt()
 # regnattr()
 # regnattrp()
+<!-- since: 0.9.0 -->
 `nattr(<object>[/<attribute pattern>])`<br>
 `nattrp(<object>[/<attribute pattern>])`<br>
 `regnattr(<object>[/<regexp>])`<br>
@@ -2964,6 +3102,7 @@ think lcmds(me, |, ^)
 - [WILDCARDS]
 :::
 # lcon()
+<!-- since: 0.9.0 -->
 `lcon(<object>[, <type>])`
 
   Returns a list of the dbrefs of objects which are located in `<object>`, the most recent arrival first.
@@ -2991,6 +3130,7 @@ think lcmds(me, |, ^)
 :::
 # lcstr()
 # lcstr2()
+<!-- since: 0.9.0 -->
 `lcstr(<string>)`<br>
 `lcstr2(<string>)`
 
@@ -3010,6 +3150,7 @@ You say, "foo bar baz"
 - [UCSTR()]
 :::
 # ldelete()
+<!-- since: 0.9.0 -->
 `ldelete(<list>, <position(s)>[, <delimiter>[, <osep>]])`
 
   This function deletes the element(s) of `<list>` at the given `<position(s)>`. Elements of `<list>` are separated by `<delimiter>`, which defaults to a space. Null items are counted, as in 'items()'. Elements of `<position(s)>` must be numeric, and are always separated by a space, not by `<delimiter>`. Elements of the returned list are separated by `<osep>`, which defaults to the `<delimiter>`.
@@ -3036,6 +3177,7 @@ You say, "foo ~ bar ~ boing"
 - [DELETE()]
 :::
 # ledit()
+<!-- since: 0.9.0 -->
 `ledit(<list>, <find>, <replace>[, <delimiter>[, <osep>]])`
 
   Replaces each element of `<list>` that matches an element of `<find>` with the element in the same position in `<replace>`. A match is exact, and case matters. An element of `<find>` with no element in that position of `<replace>` is replaced with nothing. Elements that match nothing are left as they are.
@@ -3058,6 +3200,7 @@ a b c
 - [LDELETE()]
 :::
 # left()
+<!-- since: 0.9.0 -->
 `left(<string>, <length>)`
 
   Returns the first `<length>` characters from `<string>`.
@@ -3071,6 +3214,7 @@ a b c
 :::
 # nslemit()
 # lemit()
+<!-- since: 0.9.0 -->
 `lemit(<message>)`<br>
 `nslemit(<message>)`
 
@@ -3084,6 +3228,7 @@ a b c
 - [REMIT()]
 :::
 # letq()
+<!-- since: 0.9.0 -->
 `letq([<reg1>, <value1>[, ... , <regN>, <valueN>], ]<expr>)`
 
   letq() saves the current values of the given q-`<reg>`isters, sets them to new `<value>`s, evaluates `<expr>` and then restores the saved registers. It does not restore registers that are not listed. None of the values can see the updated contents of the registers -- they are only visible to `<expr>`.
@@ -3107,6 +3252,7 @@ think setr(A, 1)[setr(B,1)]:[letq(A, 2, %qA[setr(B,2)])]:%qA%qB
 - [R()]
 :::
 # lexits()
+<!-- since: 0.9.0 -->
 `lexits(<room>)`
 
   Returns a list of the dbrefs of exits in a room.
@@ -3121,6 +3267,7 @@ think setr(A, 1)[setr(B,1)]:[letq(A, 2, %qA[setr(B,2)])]:%qA%qB
 - [LVEXITS()]
 :::
 # ljust()
+<!-- since: 0.9.0 -->
 `ljust(<string>, <length>[, <fill>[, <truncate?>]])`
 
   This function returns `<string>`, padded with the string `<fill>` until it's `<length>` characters long. `<fill>` can be more than one character in length, and defaults to a single space.
@@ -3153,6 +3300,7 @@ You say, "foo   "
 - [LPAD()]
 :::
 # link()
+<!-- since: 0.9.0 -->
 `link(<object>, <destination>[, <preserve>])`
 
   This function links `<object>` to `<destination>`. While normally used on exits, it has all of the other capabilities of @link as well. It returns #-1 or 0 on failure, 1 on success. If the optional third argument is true, acts like @link/preserve.
@@ -3165,6 +3313,7 @@ You say, "foo   "
 
 `llocks()`
 # lit()
+<!-- since: 0.9.0 -->
 `lit(<string>)`
 
   This function returns `<string>` literally - without even squishing spaces, and without evaluating *anything*. This can be useful for writing ASCII maps with spaces or whatever.
@@ -3186,6 +3335,7 @@ You say, "foo   "
 - []]
 :::
 # lmath()
+<!-- since: 0.9.0 -->
 `lmath(<op>, <list>[, <delim>])`
 
   This function performs generic math operations on `<list>`, returning the result. Each element of the list is treated as one argument to an operation, so that lmath(`<op>`, 1 2 3) is equivalent to `<op>`(1, 2, 3). Using @function, one can easily write ladd, lsub, etc as per TinyMUSH.
@@ -3206,6 +3356,7 @@ think lmath(add, 1|2|3, |)
     > think u(fun_factorial,5)<br>
     120
 # ln()
+<!-- since: 0.9.0 -->
 `ln(<number>)`
 
   Returns the natural log of `<number>`. This is equivalent to `log(<number>, e)`.
@@ -3215,6 +3366,7 @@ think lmath(add, 1|2|3, |)
 - [LOG()]
 :::
 # lnum()
+<!-- since: 0.9.0 -->
 `lnum([<number>])`<br>
 `lnum(<start number>, <end number>[, <output separator>[, <step>]])`
 
@@ -3229,6 +3381,7 @@ think lmath(add, 1|2|3, |)
   lnum(0,10,%b,2) -> 0 2 4 6 8 10
 
 # loc()
+<!-- since: 0.9.0 -->
 `loc(<object>)`
 
   For things and players, loc() returns the dbref of the object which contains `<object>`. For rooms, it returns the drop-to, if one is set, or #-1 otherwise. For exits, it returns the destination (the source is an exits home()). This will be #-1 for unlinked exits, #-2 for variable exits, and #-3 for exits @linked to "home".
@@ -3251,6 +3404,7 @@ think lmath(add, 1|2|3, |)
 - [FINDABLE()]
 :::
 # localize()
+<!-- since: 0.9.0 -->
 `localize(<code>)`
 
   localize() saves the q-registers, evaluates its argument, and restores the registers afterwards. It has the same effect as ulocal(), but doesn't require setting the code into an attribute.
@@ -3277,6 +3431,7 @@ You say, "Outside-Inside-Inside"
 - [UDEFAULT()]
 :::
 # lock()
+<!-- since: 0.9.0 -->
 `lock(<object>[/<locktype>][, <new value>])`
 
   lock() returns the text string equivalent of the @lock on `<object>`. `<locktype>` can be any valid switch for @lock ("Enter", "user:foo", etc) and defaults to "Basic". You must be able to examine the lock.
@@ -3298,6 +3453,7 @@ You say, "Outside-Inside-Inside"
 :::
 # llocks()
 # locks()
+<!-- since: 0.9.0 -->
 `llocks([<object>])`<br>
 `locks(<object>)`
 
@@ -3323,6 +3479,7 @@ Basic USER:ITSME Use
 - [LOCKOWNER()]
 :::
 # lockflags()
+<!-- since: 0.9.0 -->
 `lockflags(<object>[/<locktype>])`<br>
 `lockflags()`
 
@@ -3342,6 +3499,7 @@ Basic USER:ITSME Use
 - [LOCKS()]
 :::
 # llockflags()
+<!-- since: 0.9.0 -->
 `llockflags(<object>[/<locktype>])`<br>
 `llockflags()`
 
@@ -3360,6 +3518,7 @@ Basic USER:ITSME Use
 - [LOCKS()]
 :::
 # lockowner()
+<!-- since: 0.9.0 -->
 `lockowner(<object>[/<locktype>])`
 
   This function returns the dbref of the executor who set the `<locktype>` lock on `<object>`, or the Basic lock if no `<locktype>` is given. You must be able to examine the lock. Legacy locks with an unknown creator return `#-1`; absent or inaccessible locks return `#-1 NO SUCH LOCK`.
@@ -3376,6 +3535,7 @@ Basic USER:ITSME Use
 - [OWNER()]
 :::
 # listset()
+<!-- since: 0.9.0 -->
 `listset(<list>,<position>,<replacement>[,<input delimiter>[,<output delimiter>]])`
 
   Replaces the item at the one-based position in a list. Delimiters default to a space; the output delimiter defaults to the input delimiter. For example, `listset(a b c,2,x)` returns `a x c`.
@@ -3387,6 +3547,7 @@ Basic USER:ITSME Use
 - [LSET()]
 :::
 # lset()
+<!-- since: 0.9.0 -->
 `lset(<object>/<locktype>,[!]<flag>)`
 
   This function sets or clears flags on locks and returns an empty string. It requires side effects to be enabled.
@@ -3404,6 +3565,7 @@ Basic USER:ITSME Use
 - [LOCKS()]
 :::
 # log()
+<!-- since: 0.9.0 -->
 `log(<number>[, <base>])`
 
   Returns the logarithm (base 10, or the given base) of `<number>`. `<base>` can be a floating-point number, or 'e' for the natural logarithm.
@@ -3414,6 +3576,7 @@ Basic USER:ITSME Use
 - [EXP()]
 :::
 # lpad()
+<!-- since: 0.9.0 -->
 `lpad(<string>, <width>[, <fill>])`
 
   Puts `<string>` at the left of a field `<width>` characters wide, as TinyMUX's lpad() does. The `<fill>` pattern, a space by default, repeats across the whole field from its first character, so the fill after `<string>` carries on from where the pattern is at that column rather than starting again as ljust() does. A `<string>` wider than the field is returned whole, whatever `mux_justify` says.
@@ -3432,6 +3595,7 @@ foo+=+=+=+=+
 - [CPAD()]
 :::
 # lparent()
+<!-- since: 0.9.0 -->
 `lparent(<object>)`
 
   This function returns a list consisting of `<object>`'s dbref (as per num()), the dbref of its parent, grandparent, greatgrandparent, etc. The list will not, however, show parents of objects which the player is not privileged to examine. Ancestor objects are not included.
@@ -3446,6 +3610,7 @@ foo+=+=+=+=+
 - [PARENTS()]
 :::
 # lplayers()
+<!-- since: 0.9.0 -->
 `lplayers(<object>)`
 
   This function returns the dbrefs of all players, connected or not, in `<object>`. DARK wizards aren't listed to mortals or those without the see_all power. You must be in `<object>` or control it to use this function.
@@ -3460,6 +3625,7 @@ foo+=+=+=+=+
 :::
 # lthings()
 # lobjects()
+<!-- since: 0.9.0 -->
 `lthings(<object>)`
 
   This function returns the dbrefs of all things, dark or not, in `<object>`. You must be in `<object>` or control it to use this function.
@@ -3470,6 +3636,7 @@ foo+=+=+=+=+
 - [LCON()]
 :::
 # lpos()
+<!-- since: 0.9.0 -->
 `lpos(<string>, <character>)`
 
   This function returns a list of the positions where `<character>` appears in `<string>`, with the first character of the string being 0. Note that this differs from the pos() function, but is consistent with other string functions like mid() and strdelete().
@@ -3490,6 +3657,7 @@ You say, "1 4 8"
 - [WORDPOS()]
 :::
 # lrand()
+<!-- since: 0.9.0 -->
 `lrand(<low>, <high>, <count>[, <osep>])`
 
   Returns `<count>` random whole numbers from `<low>` to `<high>`, both included, separated by `<osep>` (a space by default). At most 8,000 numbers are returned. The result is empty when `<count>` is less than 1 or `<low>` is greater than `<high>`.
@@ -3509,6 +3677,7 @@ think lrand(5, 5, 3, |)
 :::
 # lstats()
 # stats()
+<!-- since: 0.9.0 -->
 `lstats([<player>])`
 
   This function returns the breakdown of objects in the database, in a format similar to "@stats". If `<player>` is "all" (the default), a breakdown is done for the entire database. Otherwise, the breakdown is returned for that particular player.
@@ -3528,6 +3697,7 @@ think lrand(5, 5, 3, |)
 - [lsearch()]
 :::
 # lt()
+<!-- since: 0.9.0 -->
 `lt(<number1>, <number2>[, ... , <numberN>])`
 
   Takes two or more numbers, and returns 1 if and only if each number is less than the number after it, and 0 otherwise.
@@ -3552,6 +3722,7 @@ th lt(1,3,2)
 - [BETWEEN()]
 :::
 # lte()
+<!-- since: 0.9.0 -->
 `lte(<number1>, <number2>[, ... , <numberN>])`
 
   Takes two or more numbers, and returns 1 if and only if each number is less than or equal to the number after it, and 0 otherwise.
@@ -3565,6 +3736,7 @@ th lt(1,3,2)
 - [LMATH()]
 :::
 # lvcon()
+<!-- since: 0.9.0 -->
 `lvcon(<object>)`
 
   This function returns the dbrefs of all objects that are inside `<object>` and visible (non-dark). You must be in `<object>` or control it to use this function.
@@ -3580,6 +3752,7 @@ th lt(1,3,2)
 - [XCON()]
 :::
 # lvexits()
+<!-- since: 0.9.0 -->
 `lvexits(<room>)`
 
   This function returns the dbrefs of all visible (non-dark) exits from `<room>`. You must be in the room or control it to use this function.
@@ -3595,6 +3768,7 @@ th lt(1,3,2)
 - [XEXITS()]
 :::
 # lvplayers()
+<!-- since: 0.9.0 -->
 `lvplayers(<object>)`
 
   This function returns the dbrefs of all connected and non-dark players in an object. You must be in the object or control it to use this function.
@@ -3611,6 +3785,7 @@ th lt(1,3,2)
 :::
 # lvthings()
 # lvobjects()
+<!-- since: 0.9.0 -->
 `lvthings(<object>)`
 
   This function returns the dbrefs of all non-dark things inside an object. You must be in the object or control it to use this function.
@@ -3624,6 +3799,7 @@ th lt(1,3,2)
 :::
 # lwho()
 # lwhoid()
+<!-- since: 0.9.0 -->
 `lwho([<viewer>[, <status>]])`<br>
 `lwhoid([<viewer>[, <status>]])`
 
@@ -3645,6 +3821,7 @@ th lt(1,3,2)
 - [LPORTS()]
 :::
 # max()
+<!-- since: 0.9.0 -->
 `max(<number1>[, ... , <numberN>])`
 
   This function returns the largest number in its list of arguments. It can take any number of arguments.
@@ -3658,6 +3835,7 @@ th lt(1,3,2)
 :::
 # avg()
 # mean()
+<!-- since: 0.9.0 -->
 `mean(<number1>[, ... , <numberN>])`
 
   Returns the mean (arithmetic average) of its arguments.
@@ -3672,6 +3850,7 @@ th lt(1,3,2)
 - [ladd()]
 :::
 # median()
+<!-- since: 0.9.0 -->
 `median(<number>[, ... , <numberN>])`
 
   Returns the median (the middlemost numerically) of its arguments.
@@ -3685,6 +3864,7 @@ th lt(1,3,2)
 - [MEAN()]
 :::
 # member()
+<!-- since: 0.9.0 -->
 `member(<list>, <word>[, <delimiter>])`
 
   member() returns the position where `<word>` first occurs in `<list>`. If `<word>` is not present in `<list>`, it returns 0. Elements of `<list>` are `<delimiter>`-separated, or space-separated if no `<delimiter>` is given.
@@ -3701,6 +3881,7 @@ th lt(1,3,2)
 - [totmember()]
 :::
 # merge()
+<!-- since: 0.9.0 -->
 `merge(<string1>, <string2>, <characters>)`
 
   This function merges `<string1>` and `<string2>`, depending on `<characters>`. If a character in `<string1>` is the same as one in `<characters>`, it is replaced by the character in the corresponding position in `<string2>`. The two strings must be of the same length.
@@ -3725,6 +3906,7 @@ You say, "ABcdEF"
 - [TR()]
 :::
 # message()
+<!-- since: 0.9.0 -->
 `message(<recipients>, <message>, [<object>/]<attribute>[, <arg0>[, ... , <arg9>][, <switches>]])`
 
   message() is the function form of @message/silent, and sends a message, formatted through an attribute, to a list of objects. See [@message] for more information.
@@ -3752,6 +3934,7 @@ Formatted> Foo Bar Baz
 - [speak()]
 :::
 # mid()
+<!-- since: 0.9.0 -->
 `mid(<string>, <first>, <length>)`
 
   mid() returns `<length>` characters from `<string>`, starting from the `<first>` character. If `<length>` is positive, it counts forwards from the `<first>` character; for negative `<length>`s, it counts backwards. Note that the first character in `<string>` is numbered 0, not 1.
@@ -3774,6 +3957,7 @@ You say, "es"
 - [ELEMENTPOS()]
 :::
 # min()
+<!-- since: 0.9.0 -->
 `min(<number1>[, ... , <numberN>])`
 
   This function returns the smallest number in its list of arguments. It can take any number of arguments.
@@ -3789,6 +3973,7 @@ You say, "es"
 # modulo()
 # modulus()
 # remainder()
+<!-- since: 0.9.0 -->
 `modulo(<number>, <number>[, ..., <numberN>])`<br>
 `remainder(<number>, <number>[, ..., <numberN>])`
 
@@ -3813,6 +3998,7 @@ You say, "es"
 - [LMATH()]
 :::
 # money()
+<!-- since: 0.9.0 -->
 `money(<integer>)`<br>
 `money(<object>)`
 
@@ -3833,6 +4019,7 @@ You say, "es"
 :::
 # mtime()
 # msecs()
+<!-- since: 0.9.0 -->
 `mtime(<object>[, <utc?>])`<br>
 `mtime(<object>/<attribute>[, <utc?>])`<br>
 `msecs(<object>[, <precision>])`<br>
@@ -3864,6 +4051,7 @@ think msecs(me/NOTE)
 :::
 # mudname()
 # mudurl()
+<!-- since: 0.9.0 -->
 `mudname()`<br>
 `mudurl()`
 
@@ -3882,6 +4070,7 @@ You say, "http://www.testmush.com"
 - [CONFIG()]
 :::
 # mul()
+<!-- since: 0.9.0 -->
 `mul(<number1>[, <number2>, ... , <numberN>])`
 
   Returns the product of some numbers. As in TinyMUX, a single number is returned as it is: `mul(3)` is 3.
@@ -3893,6 +4082,7 @@ You say, "http://www.testmush.com"
 :::
 # mwho()
 # mwhoid()
+<!-- since: 0.9.0 -->
 `mwho()`<br>
 `mwhoid()`
 
@@ -3907,6 +4097,7 @@ You say, "http://www.testmush.com"
 :::
 # alias()
 # fullalias()
+<!-- since: 0.9.0 -->
 `alias(<object>[, <new alias>])`<br>
 `fullalias(<object>)`
 
@@ -3929,6 +4120,7 @@ You say, "$;No;Nol;Noli;Nolt"
 - [FULLNAME()]
 :::
 # name()
+<!-- since: 0.9.0 -->
 `name(<object>[, <new name>])`
 
   name() returns the name of object `<object>`. For exits, name() returns only the displayed name of the exit.
@@ -3949,6 +4141,7 @@ You say, "$;No;Nol;Noli;Nolt"
 :::
 # moniker()
 # cname()
+<!-- since: 0.9.0 -->
 `moniker(<object>)`
 
   Returns `<object>`'s accented name, with the color template from its @moniker applied. moniker() always returns the colored name, even if monikers are disabled via @config.
@@ -3963,6 +4156,7 @@ You say, "$;No;Nol;Noli;Nolt"
 - [ACCNAME()]
 :::
 # moon()
+<!-- since: 0.9.0 -->
 `moon([<seconds>[, <numeric>]])`
 
   Describes the phase of the moon at `<seconds>` (a time as secs() gives it), or now. The answer is one of these, with the percentage of the moon that is lit:
@@ -3995,6 +4189,7 @@ think moon(948000000, 1)
 - [TIME()]
 :::
 # namelist()
+<!-- since: 0.9.0 -->
 `namelist(<player-list>[, [<object>/]<attribute>])`
 
   namelist() takes a list of players of the form used by the page command and returns a corresponding list of dbrefs. Invalid and ambiguous names return the dbrefs #-1 and #-2, respectively.
@@ -4020,6 +4215,7 @@ You say, "#1 #7 #56 #-1"
 :::
 # namegrab()
 # namegraball()
+<!-- since: 0.9.0 -->
 `namegrab(<dbref list>, <name>[, <delimiter>])`<br>
 `namegraball(<dbref list>, <name>[, <delimiter>])`
 
@@ -4043,6 +4239,7 @@ You say, "#1 #7 #56 #-1"
 # nand()
 # ncand()
 # cnand()
+<!-- since: 0.9.0 -->
 `nand(<boolean1>[, ... , <booleanN>])`<br>
 `ncand(<boolean1>[, ... , <booleanN>])`<br>
 `cnand(<boolean1>[, ... , <booleanN>])`
@@ -4059,6 +4256,7 @@ You say, "#1 #7 #56 #-1"
 - [NOR()]
 :::
 # nearby()
+<!-- since: 0.9.0 -->
 `nearby(<object 1>, <object 2>)`
 
   Returns 1 if `<object 1>` is "nearby" `<object 2>`, and 0 otherwise. "Nearby" means the objects are in the same location, or that one is located inside the other. You must control at least one of the objects; if you don't, or if one of the objects can't be found, nearby() returns #-1.
@@ -4069,6 +4267,7 @@ You say, "#1 #7 #56 #-1"
 - [FINDABLE()]
 :::
 # neq()
+<!-- since: 0.9.0 -->
 `neq(<number1>, <number2>[, ... , <numberN>])`
 
   Returns 0 if all the given `<number>`s are the same, and 1 otherwise. Basically the same as `[not(eq(<number1>, <number2>[, ... , <numberN>]))]` but more efficient.
@@ -4082,6 +4281,7 @@ You say, "#1 #7 #56 #-1"
 - [GTE()]
 :::
 # next()
+<!-- since: 0.9.0 -->
 `next(<object>)`
 
   If `<object>` is an exit, then next() will return the next exit in `<object>`'s source room. If `<object>` is a thing or a player, then next() will return the next object in the contents list of `<object>`'s location. Otherwise, it returns a #-1. #-1 is also used to denote that there are no more exits or objects after `<object>`.
@@ -4096,6 +4296,7 @@ You say, "#1 #7 #56 #-1"
 - [EXIT()]
 :::
 # nextdbref()
+<!-- since: 0.9.0 -->
 `nextdbref()`
 
   This function returns the dbref the next object @created (or @dug, or @opened, or @pcreated, etc.) will have: the free number that has waited longest, once it is due, or else the next unused one (see [garbage]).
@@ -4108,6 +4309,7 @@ You say, "#1 #7 #56 #-1"
 :::
 # nor()
 # ncor()
+<!-- since: 0.9.0 -->
 `nor(<boolean1>[, ... , <booleanN>])`<br>
 `ncor(<boolean1>[, ... , <booleanN>])`
 
@@ -4125,6 +4327,7 @@ You say, "#1 #7 #56 #-1"
 - [LMATH()]
 :::
 # not()
+<!-- since: 0.9.0 -->
 `not(<boolean>)`
 
   not() returns 1 if `<boolean>` is false, and 0 if it's true.
@@ -4141,6 +4344,7 @@ You say, "#1 #7 #56 #-1"
 - [XOR()]
 :::
 # num()
+<!-- since: 0.9.0 -->
 `num(<object>)`
 
   Returns the dbref number of `<object>`. `<object>` must reference a valid object, as per [MATCHING].
@@ -4156,6 +4360,7 @@ You say, "#1 #7 #56 #-1"
 :::
 # nvcon()
 # ncon()
+<!-- since: 0.9.0 -->
 `ncon(<object>)`<br>
 `nvcon(<object>)`
 
@@ -4171,6 +4376,7 @@ You say, "#1 #7 #56 #-1"
 :::
 # nvexits()
 # nexits()
+<!-- since: 0.9.0 -->
 `nexits(<room>)`<br>
 `nvexits(<room>)`
 
@@ -4186,6 +4392,7 @@ You say, "#1 #7 #56 #-1"
 :::
 # nvplayers()
 # nplayers()
+<!-- since: 0.9.0 -->
 `nplayers(<object>)`<br>
 `nvplayers(<object>)`
 
@@ -4203,6 +4410,7 @@ You say, "#1 #7 #56 #-1"
 # nthings()
 # nobjects()
 # nvobjects()
+<!-- since: 0.9.0 -->
 `nthings(<object>)`<br>
 `nvthings(<object>)`
 
@@ -4218,6 +4426,7 @@ You say, "#1 #7 #56 #-1"
 :::
 # nmwho()
 # nwho()
+<!-- since: 0.9.0 -->
 `nwho([<viewer>])`<br>
 `nmwho()`
 
@@ -4235,6 +4444,7 @@ You say, "#1 #7 #56 #-1"
 :::
 # obj()
 # %o
+<!-- since: 0.9.0 -->
 `obj(<object>)`
 
   Returns the objective pronoun - him/her/it - for an object. The %o substitution will return the objective pronoun of the enactor.
@@ -4246,6 +4456,7 @@ You say, "#1 #7 #56 #-1"
 - [APOSS()]
 :::
 # objeval()
+<!-- since: 0.9.0 -->
 `objeval(<object>, <expression>)`
 
   Allows you to evaluate `<expression>` from the viewpoint of `<object>`. If side-effect functions are enabled, you must control `<object>`; if not, you must either control `<object>` or have the see_all power. If `<object>` does not exist or you don't meet one of the criterion, the expression evaluates with your privileges.
@@ -4259,6 +4470,7 @@ You say, "#1 #7 #56 #-1"
 - [SUBEVAL()]
 :::
 # objevals()
+<!-- since: 0.9.0 -->
 `objevals(<object>, <text>)`
 
   Evaluates `<text>` like any other argument, then evaluates what it gives from the viewpoint of `<object>`, under the same rules as `objeval()`: you must control `<object>` (or, when side-effect functions are off, have the see_all power), or the text evaluates with your privileges. Use it on text that holds code, such as a register or attribute filled with what a player typed, where `objeval()` would only substitute the register and give the code back unevaluated.
@@ -4276,6 +4488,7 @@ think objevals(me,v(DATA`TEXT))
 - [S()]
 :::
 # objid()
+<!-- since: 0.9.0 -->
 `objid(<object>)`
 
   This function returns the object id of `<object>`, a value which uniquely identifies it for the life of the MUSH. The object id is the object's dbref, a colon character, and the object's creation time, in milliseconds since the epoch, equivalent to `[num(<object>)]:[csecs(<object>,ms)]` (PennMUSH stores seconds, so its objids end in `[csecs(<object>)]` instead; see help COMPATIBILITY IDENTITY)
@@ -4292,6 +4505,7 @@ think objevals(me,v(DATA`TEXT))
 - [OBJIDS]
 :::
 # objmem()
+<!-- since: 0.9.0 -->
 `objmem(<object>)`
 
   Returns how many bytes `<object>` holds: its name, each attribute's name and value (colour counts as the ANSI codes that draw it), and each lock's name and key, counted as UTF-8. The box below holds its name (3 bytes), then NOTE (4) and its value (13). You must be able to examine `<object>`; otherwise it returns `#-1 PERMISSION DENIED: CANNOT EXAMINE`.
@@ -4312,6 +4526,7 @@ think objevals(me,v(DATA`TEXT))
 :::
 # oemit()
 # nsoemit()
+<!-- since: 0.9.0 -->
 `oemit([<room>/]<object> [... <object>], <message>)`<br>
 `nsoemit([<room>/]<object> [... <object>], <message>)`
 
@@ -4320,6 +4535,7 @@ think objevals(me,v(DATA`TEXT))
   nsoemit() works like @nsoemit.
 
 # open()
+<!-- since: 0.9.0 -->
 `open(<exit name>[, <destination>[, <source>[, <dbref>]]])`
 
   This function attempts to open an exit named `<exit name>`. The exit will be opened in the room `<source>`, if given, or the caller's current location if no `<source>` is specified.
@@ -4342,6 +4558,7 @@ think objevals(me,v(DATA`TEXT))
 :::
 # or()
 # cor()
+<!-- since: 0.9.0 -->
 `or(<boolean1>[, <boolean2>, ... , <booleanN>])`<br>
 `cor(<boolean1>[, <boolean2>, ... , <booleanN>])`
 
@@ -4363,6 +4580,7 @@ think objevals(me,v(DATA`TEXT))
 :::
 # orflags()
 # orlflags()
+<!-- since: 0.9.0 -->
 `orflags(<object>, <string of flag characters>)`<br>
 `orlflags(<object>, <list of flag names>)`
 
@@ -4382,6 +4600,7 @@ think objevals(me,v(DATA`TEXT))
 - [ORLPOWERS()]
 :::
 # orlpowers()
+<!-- since: 0.9.0 -->
 `orlpowers(<object>, <list of powers>)`
 
   This function returns 1 if `<object>` has at least one of the powers in a specified list, and 0 if it does not. The list is a space-separated list of power names. A '!' preceding a flag name means "not power".
@@ -4399,6 +4618,7 @@ think objevals(me,v(DATA`TEXT))
 - [ORLFLAGS()]
 :::
 # owner()
+<!-- since: 0.9.0 -->
 `owner(<object>[/<attribute>][, <new owner>[, preserve]])`
 
   Given just an object, it returns the owner of the object. Given an object/attribute pair, it returns the owner of that attribute, or #-1 if the attribute is missing or you cannot read it.
@@ -4415,6 +4635,7 @@ think objevals(me,v(DATA`TEXT))
 :::
 
 # pack()
+<!-- since: 0.9.0 -->
 `pack(<number>[, <radix>[, <baseconv digits>]])`
 
   Writes the integer `<number>` in base `<radix>`, which is 2 to 64 and defaults to 64. unpack() reads it back. The digits are:
@@ -4448,6 +4669,7 @@ think pack(-629126998)
 :::
 
 # parent()
+<!-- since: 0.9.0 -->
 `parent(<object>[, <new parent>])`
 
   This function returns the dbref number of an object's parent. You must be able to examine the object to do this. If you specify a second argument, parent() attempts to change the parent first. You must control `<object>`, and be allowed to @parent to `<new parent>`.
@@ -4464,6 +4686,7 @@ think pack(-629126998)
 # nspemit()
 # prompt()
 # nsprompt()
+<!-- since: 0.9.0 -->
 `pemit(<object list|port numbers>, <message>)`<br>
 `nspemit(<object list|port numbers>, <message>)`<br>
 `prompt(<object list>, <message>)`<br>
@@ -4482,6 +4705,7 @@ think pack(-629126998)
 - [PROMPT_NEWLINES]
 :::
 # permission()
+<!-- since: 0.9.0 -->
 `permission(<object>, <permission>)`
 
   Returns 1 if `<object>` holds `<permission>`, and 0 if not. The answer is the same one the game and the web portal use when that object tries the action, so softcode can check ahead of time instead of keeping its own list of staff. `<permission>` may be built in or one the game defined with `@permission/define`, such as `scene.close`. Any other name returns `#-1 NO SUCH PERMISSION`; @permission lists them all.
@@ -4502,10 +4726,12 @@ think permission(me, wiki.delete)
 - [ROLES()]
 :::
 # pi()
+<!-- since: 0.9.0 -->
 `pi()`
 
   Returns the value of "pi" (3.14159265358979323846264338327, rounded to the game's float_precision setting).
 # pidinfo()
+<!-- since: 0.9.0 -->
 `pidinfo(<pid>[, <list of fields>[, <output separator>]])`
 
   This function returns information about a process id if the player has permission to see the process. The `<list of fields>` is a space-separated list that may contain the following elements:
@@ -4533,6 +4759,7 @@ think pidinfo(lpids(me,semaphore),queue object command,|)
 - [PID()]
 :::
 # playermem()
+<!-- since: 0.9.0 -->
 `playermem(<player>)`
 
   Returns how many bytes everything `<player>` owns holds, the player included, counted as [objmem()] counts one object. You must be able to examine `<player>`; otherwise it returns `#-1 PERMISSION DENIED: CANNOT EXAMINE`. A name that is not a player's returns `#-1 NO MATCH`.
@@ -4548,6 +4775,7 @@ think pidinfo(lpids(me,semaphore),queue object command,|)
 - [SIZE()]
 :::
 # player()
+<!-- since: 0.9.0 -->
 `player(<port>)`
 
   Returns the dbref of the player connected to a given port. Mortals can only use this function on their own ports, while See_All players can use it on any port.
@@ -4557,6 +4785,7 @@ think pidinfo(lpids(me,semaphore),queue object command,|)
 - [LPORTS()]
 :::
 # pmatch()
+<!-- since: 0.9.0 -->
 `pmatch(<name>)`
 
   pmatch() attempts to find a player called `<name>`, which should be the full or partial name of a player (possibly prefixed with a "*") or a dbref. First, it checks to see if `<name>` is the dbref, full name, or alias of a player; if so, their dbref is returned. Otherwise, it checks for partial matches against the names of online players. If there are no matches, #-1 is returned. If there are multiple matches, pmatch() returns #-2. Otherwise, the matching player's dbref is returned.
@@ -4574,6 +4803,7 @@ think pidinfo(lpids(me,semaphore),queue object command,|)
 # wizmotd()
 # downmotd()
 # fullmotd()
+<!-- since: 0.9.0 -->
 `motd()`<br>
 `wizmotd()`<br>
 `downmotd()`<br>
@@ -4592,6 +4822,7 @@ think pidinfo(lpids(me,semaphore),queue object command,|)
 - [@poll]
 :::
 # poll()
+<!-- since: 0.9.0 -->
 `poll()`
 
   This function returns the current @poll.
@@ -4604,6 +4835,7 @@ think pidinfo(lpids(me,semaphore),queue object command,|)
 - [FULLMOTD()]
 :::
 # lpids()
+<!-- since: 0.9.0 -->
 `lpids([<object>[, <queue types>]])`
 
   This function returns a list of queue process ids (pids). Only commands queued by objects with the same owner as `<object>` are listed. If you are a Wizard or Royalty or have the See_Queue power, you can specify "all" for `<object>` to get pids for everyone's queue entries. `<object>` defaults to the caller, or "all" for those privileged callers. Otherwise you must own or control `<object>`.
@@ -4623,6 +4855,7 @@ think pidinfo(lpids(me,semaphore),queue object command,|)
 :::
 # lports()
 # ports()
+<!-- since: 0.9.0 -->
 `lports([<viewer>[, <status>]])`<br>
 `ports(<player name>)`
 
@@ -4642,6 +4875,7 @@ think pidinfo(lpids(me,semaphore),queue object command,|)
 - [LOOKUP_SITE()]
 :::
 # pos()
+<!-- since: 0.9.0 -->
 `pos(<needle>, <haystack>)`
 
   This function returns the position that `<needle>` begins in `<haystack>`. Unlike most other string functions, the first character of `<haystack>` is numbered 1, not 0. If `<needle>` is not present in `<haystack>`, pos() returns #-1.
@@ -4655,6 +4889,7 @@ think pidinfo(lpids(me,semaphore),queue object command,|)
 :::
 # poss()
 # %p
+<!-- since: 0.9.0 -->
 `poss(<object>)`
 
   Returns the possessive pronoun - his/her/its - for an object. The %p substitution also returns the possessive pronoun of the enactor.
@@ -4666,6 +4901,7 @@ think pidinfo(lpids(me,semaphore),queue object command,|)
 - [APOSS()]
 :::
 # power()
+<!-- since: 0.9.0 -->
 `power(<number>, <exponent>)`
 
   Returns `<number>` to the power of `<exponent>`.
@@ -4678,6 +4914,7 @@ think pidinfo(lpids(me,semaphore),queue object command,|)
 - [EXP()]
 :::
 # powers()
+<!-- since: 0.9.0 -->
 `powers()`<br>
 `powers(<object>)`<br>
 `powers(<object>, <power>)`
@@ -4693,6 +4930,7 @@ think pidinfo(lpids(me,semaphore),queue object command,|)
 - [@power]
 :::
 # quota()
+<!-- since: 0.9.0 -->
 `quota(<player>)`
 
   Returns the player's quota, the maximum number of objects they can create if quotas are in effect. Returns 99999 for players with the No_Quota @power, so it's safe to use in numerical comparisons.
@@ -4710,6 +4948,7 @@ think pidinfo(lpids(me,semaphore),queue object command,|)
 # r()
 # %q
 # r-function
+<!-- since: 0.9.0 -->
 `r(<register>[, <type>])`
 
   The r() function can be used to access registers. It can retrieve the value of q-registers set with setq() and related functions, as well as the 30 stack values (the first ten of which are also available via %0-%9), and also iter() and switch() context (also available through itext() and stext(), respectively). The registers() function can be used to obtain a list of available registers.
@@ -4735,6 +4974,7 @@ think pidinfo(lpids(me,semaphore),queue object command,|)
 - [STEXT()]
 :::
 # rand()
+<!-- since: 0.9.0 -->
 `rand()`<br>
 `rand(<num>)`<br>
 `rand(<min>, <max>)`
@@ -4759,6 +4999,7 @@ think pidinfo(lpids(me,semaphore),queue object command,|)
 :::
 # randword()
 # pickrand()
+<!-- since: 0.9.0 -->
 `randword(<list>[, <delimiter>])`
 
   Returns a randomly selected element from `<list>`. Elements of the list are separated by `<delimiter>`, which defaults to a space.
@@ -4772,6 +5013,7 @@ think pidinfo(lpids(me,semaphore),queue object command,|)
 - [CHOOSE()]
 :::
 # randextract()
+<!-- since: 0.9.0 -->
 `randextract(<list>[, <count>[, <delim>[, <type>[, <osep>]]]])`
 
   Returns up to `<count>` random elements from the `<delim>`-separated `<list>`. The following `<type>`s are available:<br>
@@ -4803,6 +5045,7 @@ You say, "this test is this is is"
 # regeditall()
 # regediti()
 # regeditalli()
+<!-- since: 0.9.0 -->
 `regedit(<string>, <regexp>, <replace>[, ... , <regexpN>, <replaceN>])`<br>
 `regediti(<string>, <regexp>, <replace>[, ... , <regexpN>, <replaceN>])`<br>
 `regeditall(<string>, <regexp>, <replace>[, ... , <regexpN>, <replaceN>])`<br>
@@ -4830,6 +5073,7 @@ You say, "this Trash is the Brash string"
 - [GRAB()]
 :::
 # regreplace()
+<!-- since: 0.9.0 -->
 `regreplace(<string>, <regexp>, <replacement>[, <flags>])`
 
   Replaces every part of `<string>` that matches `<regexp>` with `<replacement>`, and returns the result. `<replacement>` may refer to captured groups with `$1`, `$2` and so on, or by name with `${name}`.
@@ -4848,6 +5092,7 @@ You say, "this Trash is the Brash string"
 :::
 # remit()
 # nsremit()
+<!-- since: 0.9.0 -->
 `remit(<object list>, <message>)`<br>
 `nsremit(<object list>, <message>)`
 
@@ -4862,6 +5107,7 @@ You say, "this Trash is the Brash string"
 - [NSLEMIT()]
 :::
 # remove()
+<!-- since: 0.9.0 -->
 `remove(<list>, <words>[, <delimiter>[, <osep>]])`
 
   This function removes the first occurrence of every word in the list `<words>` from `<list>`, and returns the resulting `<list>`. It is case sensitive.
@@ -4884,6 +5130,7 @@ a-c
 - [DELEXTRACT()]
 :::
 # render()
+<!-- since: 0.9.0 -->
 `render(<string>, <formats>)`
 
   This function renders the given `<string>` into a given format. Most useful when coding bots, or inserting text into an SQL database to display on a website. `<formats>` is a space-separated list of one or more of the following:
@@ -4911,6 +5158,7 @@ You say, "&lt;Test 1&gt; &amp; <u>Test 2</u>"
 - [DECOMPOSEWEB()]
 :::
 # repeat()
+<!-- since: 0.9.0 -->
 `repeat(<string>, <number>)`
 
   This function simply repeats `<string>`, `<number>` times. No spaces are inserted between each repetition.
@@ -4927,6 +5175,7 @@ You say, "TestTestTestTestTest"
 :::
 # lreplace()
 # replace()
+<!-- since: 0.9.0 -->
 `lreplace(<list>, <position(s)>, <new item>[, <delimiter>[, <osep>]])`
 
   This replaces the item(s) at the given `<position(s)>` in `<list>` with `<new item>`. `<delimiter>` defaults to a space, and `<osep>` defaults to `<delimiter>`. Null items are counted when determining position.
@@ -4961,6 +5210,7 @@ You say, "Turn south at the junction"
 - [creplace()]
 :::
 # lrooms()
+<!-- since: 0.9.0 -->
 `lrooms(<room>[, <depth>[, <all>[, <objid>]]])`
 
   Returns the rooms you can reach from `<room>` through exits you can see, up to `<depth>` steps away. `<depth>` defaults to 1 and can be at most 50. Exits on the room's parents count too. With the `rhost_lrooms` @config option on, as on RhostMUSH, any depth is taken: 0 follows exits as far as they lead, a negative depth counts as 1, and at most 1,000 rooms are listed. See [compatibility config].
@@ -4980,6 +5230,7 @@ think lrooms(here)
 - [EXITMAP()]
 :::
 # rest()
+<!-- since: 0.9.0 -->
 `rest(<list>[, <delimiter>])`
 
   Returns a list minus its first element.
@@ -4992,6 +5243,7 @@ think lrooms(here)
 - [BUTLAST()]
 :::
 # revwords()
+<!-- since: 0.9.0 -->
 `revwords(<list>[, <delimiter>[, <output separator>]])`
 
   This function reverses the order of words in a list. List elements are separated by `<delimiter>`, which defaults to a space. Elements in the reversed list are separated by `<ouput separator>`, which defaults to the delimiter.
@@ -5008,6 +5260,7 @@ You say, "eep baz bar foo"
 - [REVERSE()]
 :::
 # right()
+<!-- since: 0.9.0 -->
 `right(<string>, <length>)`
 
   Returns the `<length>` rightmost characters from `<string>`.
@@ -5019,6 +5272,7 @@ You say, "eep baz bar foo"
 - [RJUST()]
 :::
 # rjust()
+<!-- since: 0.9.0 -->
 `rjust(<string>, <length>[, <fill>[, <truncate?>]])`
 
   This function returns `<string>`, padded on the left with the string `<fill>` until it's `<length>` characters long. `<fill>` can be more than one character in length, and defaults to a single space.
@@ -5051,6 +5305,7 @@ You say, "-   foo-"
 - [RPAD()]
 :::
 # rloc()
+<!-- since: 0.9.0 -->
 `rloc(<object>, <levels>)`
 
   This function may be used to the get the location of `<object>`'s location (and on through the levels of locations), substituting for repeated nested loc() calls. `<levels>` indicates the number of loc()-equivalent calls to make; i.e., loc(loc(`<object>`)) is equivalent to rloc(`<object>`,2). rloc(`<object>`,0) is equivalent to num(`<object>`), and rloc(`<object>`,1) is equivalent to loc(`<object>`).
@@ -5066,6 +5321,7 @@ You say, "-   foo-"
 - [locate()]
 :::
 # rnum()
+<!-- since: 0.9.0 -->
 `rnum(<container>, <object>)`
 
   This function looks for an object called `<object>` located inside `<container>`. If a single matching object is found, its dbref is returned. If several matching objects are found, #-2 is returned, and if nothing matches, or you lack permission, #-1 is returned.
@@ -5084,6 +5340,7 @@ You say, "-   foo-"
 - [WHERE()]
 :::
 # roles()
+<!-- since: 0.9.0 -->
 `roles(<object>[, <category>])`
 
   Returns the short names of the roles `<object>` holds, its own and its account's, highest priority first, with `everyone` last. With `<category>`, only the roles in that category.
@@ -5107,6 +5364,7 @@ moderator
 - [roles]
 :::
 # roman()
+<!-- since: 0.9.0 -->
 `roman(<number>)`
 
   Writes `<number>`, a whole number from 1 to 3999999, in Roman numerals. Thousands from 4000 up, which take a bar over the letter on paper, are written in lower case: v is 5000, x 10000, l 50000, c 100000, d 500000 and m 1000000.
@@ -5121,6 +5379,7 @@ think roman(777777)
 dcclxxvMMDCCLXXVII
 ```
 # room()
+<!-- since: 0.9.0 -->
 `room(<object>)`
 
   Returns the "absolute" location of an object. This is always a room; it is the container of all other containers of the object. The "absolute" location of an object is the place @lemit messages are sent to and NO_TEL status determined. You must control the object, be See_All, or be near the object in order for this function to work. The exception to this are players; if `<object>` is a player, the ROOM() function may be used to find the player's absolute location if the player is not set UNFINDABLE.
@@ -5134,6 +5393,7 @@ dcclxxvMMDCCLXXVII
 - [locate()]
 :::
 # root()
+<!-- since: 0.9.0 -->
 `root(<number>, <n>)`
 
   Returns the n-th root of `<number>`. The 2nd root is the square root, the 3rd the cube root, and so on.
@@ -5154,6 +5414,7 @@ think power(3, 3)
 # round()
 # ceil()
 # floor()
+<!-- since: 0.9.0 -->
 `round(<number>, <places>[, <pad>])`<br>
 `floor(<number>)`<br>
 `ceil(<number>)`
@@ -5180,6 +5441,7 @@ think floor(3.14159)
 - [TRUNC()]
 :::
 # rpad()
+<!-- since: 0.9.0 -->
 `rpad(<string>, <width>[, <fill>])`
 
   Puts `<string>` at the right of a field `<width>` characters wide, as TinyMUX's rpad() does. The `<fill>` pattern, a space by default, repeats from the first character of the field. A `<string>` wider than the field is returned whole, whatever `mux_justify` says.
@@ -5199,6 +5461,7 @@ think =[rpad(bar,5,.)]=
 :::
 # s()
 # s-function
+<!-- since: 0.9.0 -->
 `s(<string>)`
 
   This function performs a second round of evaluation on `<string>`, and returns the result. It should be considered extremely dangerous to use on user input, or any other string which you don't have complete control over. There are very few genuine uses for this function; things can normally be achieved another, safer way.
@@ -5216,6 +5479,7 @@ You say, "When we eval [ucstr(test)], we get TEST"
 - [DECOMPOSE()]
 :::
 # scan()
+<!-- since: 0.9.0 -->
 `scan(<looker>, <command>[, <switches>])`<br>
 `scan(<command>)`
 
@@ -5244,6 +5508,7 @@ You say, "When we eval [ucstr(test)], we get TEST"
 - [$-commands]
 :::
 # scramble()
+<!-- since: 0.9.0 -->
 `scramble(<string>)`
 
   This function scrambles a string, returning a random permutation of its characters. Note that this function does not pay any attention to spaces or other special characters; it will scramble these characters just like normal characters.
@@ -5259,6 +5524,7 @@ You say, "cfaedb"
 - [SHUFFLE()]
 :::
 # secs()
+<!-- since: 0.9.0 -->
 `secs([<precision>])`<br>
 `secs(<zone>[, <digits>])`
 
@@ -5282,6 +5548,7 @@ think secs(utc, 3)
 - [MSECS()]
 :::
 # secure()
+<!-- since: 0.9.0 -->
 `secure(<string>)`
 
   This function returns `<string>` with all "dangerous" characters replaced by spaces. Dangerous characters are<br>
@@ -5299,6 +5566,7 @@ think secs(utc, 3)
 - [SECUREX()]
 :::
 # set()
+<!-- since: 0.9.0 -->
 `set(<object>[/<attribute pattern>], <flag>)`<br>
 `set(<object>, <attribute>:<value>)`
 
@@ -5313,6 +5581,7 @@ think secs(utc, 3)
 - [WIPE()]
 :::
 # setdiff()
+<!-- since: 0.9.0 -->
 `setdiff(<list1>, <list2>[, <delimiter>[, <sort type>[, <osep>]]])`
 
   This function returns the difference of two sets -- i.e., the elements in `<list1>` that aren't in `<list2>`. The list that is returned is sorted. Natural sorting is the default. You can change this with the fourth argument, which is a sort type as defined in [SORTING]. With four arguments, an empty fourth joins without separators. Otherwise it is a sort type; unknown types keep the default sort. Output uses the input delimiter unless you supply `<osep>` as argument five.
@@ -5330,6 +5599,7 @@ You say, "baz foo"
 - [SETUNION()]
 :::
 # setsymdiff()
+<!-- since: 0.9.0 -->
 `setsymdiff(<list1>, <list2>[, <delimiter>[, <sort type>[, <osep>]]])`
 
   This function returns the symmetric difference of two sets -- i.e., the elements that only appear in one or the other of the lists, but not in both. The list that is returned is sorted. Natural sorting is the default. You can change this with the fourth argument, which is a sort type as defined in [SORTING]. With four arguments, an empty fourth joins without separators. Otherwise it is a sort type; unknown types keep the default sort. Output uses the input delimiter unless you supply `<osep>` as argument five.
@@ -5347,6 +5617,7 @@ You say, "baz foo moof"
 - [SETUNION()]
 :::
 # setinter()
+<!-- since: 0.9.0 -->
 `setinter(<list1>, <list2>[, <delimiter>[, <sort type>[, <osep>]]])`
 
   This function returns the intersection of two sets -- i.e., the elements that are in both `<list1>` and `<list2>`. The list that is returned is sorted. Natural sorting is the default. You can change this with the fourth argument, which is a sort type as defined in [SORTING]. With four arguments, an empty fourth joins without separators. Otherwise it is a sort type; unknown types keep the default sort. Output uses the input delimiter unless you supply `<osep>` as argument five.
@@ -5367,6 +5638,7 @@ You say, "bar gleep"
 :::
 # listq()
 # unsetq()
+<!-- since: 0.9.0 -->
 `listq([<pattern>])`<br>
 `unsetq([<pattern1> [<pattern2> [...]]])`
 
@@ -5401,6 +5673,7 @@ LOC
 - [setqm()]
 :::
 # registers()
+<!-- since: 0.9.0 -->
 `registers([<pattern>[, <types>[, <osep>]]])`
 
   The registers() function returns a list of the names of all existing registers of the specified `<types>`. `<types>` is a space-separated list containing zero or more of:
@@ -5427,6 +5700,7 @@ LOC
 - [registers]
 :::
 # setunion()
+<!-- since: 0.9.0 -->
 `setunion(<list1>, <list2>[, <delimiter>[, <sort type>[, <osep>]]])`
 
   This function returns the union of two sets -- i.e., all the elements of both `<list1>` and `<list2>`, minus any duplicate elements. The list returned is sorted. Natural sorting is the default. You can change this with the fourth argument, which is a sort type as defined in [SORTING]. With four arguments, an empty fourth joins without separators. Otherwise it is a sort type; unknown types keep the default sort. Output uses the input delimiter unless you supply `<osep>` as argument five.
@@ -5458,6 +5732,7 @@ You say, "bar baz foo gleep moof"
 - [UNIQUE()]
 :::
 # sha0()
+<!-- since: 0.9.0 -->
 `sha0(<string>)`
 
   Returns the SHA-0 cryptographic hash of the string. See RFC 3174 for more information. Deprecated; use digest() and higher strength algorithms instead. SharpMUSH does not provide SHA-0, so this always returns #-1 NOT SUPPORTED.
@@ -5467,6 +5742,7 @@ You say, "bar baz foo gleep moof"
 - [digest()]
 :::
 # shl()
+<!-- since: 0.9.0 -->
 `shl(<number>, <count>)`
 
   Performs a leftwards bit-shift on `<number>`, shifting it `<count>` times. This is equivalent to mul(`<number>`, power(2, `<count>`), but much faster.
@@ -5476,6 +5752,7 @@ You say, "bar baz foo gleep moof"
 - [SHR()]
 :::
 # shr()
+<!-- since: 0.9.0 -->
 `shr(<number>, <count>)`
 
   Performs a rightwards bit-shift on `<number>`, shifting it `<count>` times. This is equivalent to div(`<number>`, power(2, `<count>`), but much faster.
@@ -5485,6 +5762,7 @@ You say, "bar baz foo gleep moof"
 - [SHL()]
 :::
 # shuffle()
+<!-- since: 0.9.0 -->
 `shuffle(<list>[, <delimiter>[, <osep>]])`
 
   This function shuffles the order of the items of a list, returning a random permutation of its elements.
@@ -5504,6 +5782,7 @@ You say, "baz foo gleep bar"
 - [RANDPOS()]
 :::
 # sign()
+<!-- since: 0.9.0 -->
 `sign(<number>)`
 
   Essentially returns the sign of a number -- 0 if the number is 0, 1 if the number is positive, and -1 if the number is negative. This is equivalent to bound(`<number>`, -1, 1).
@@ -5526,6 +5805,7 @@ You say, "-1"
 - [BOUND()]
 :::
 # sin()
+<!-- since: 0.9.0 -->
 `sin(<angle>[, <angle type>])`
 
   Returns the sine of `<angle>`, which should be expressed in the given angle type, or radians by default.
@@ -5545,6 +5825,7 @@ You say, "-1"
 - [COSH()]
 :::
 # sort()
+<!-- since: 0.9.0 -->
 `sort(<list>[, <sort type>[, <delimiter>[, <osep>]]])`
 
   This sorts a list of words. If no second argument is given, it will try to detect the type of sort it should do. If all the words are numbers, it will sort them in order of smallest to largest. If all the words are dbrefs, it will sort them in order of smallest to largest. Otherwise, it will perform a lexicographic sort.
@@ -5563,6 +5844,7 @@ You say, "-1"
 - [UNIQUE()]
 :::
 # sortby()
+<!-- since: 0.9.0 -->
 `sortby([<obj>/]<attrib>, <list>[, <delimiter>[, <output separator>]])`
 
   This sorts an arbitrary list according to the ufun `<obj>`/`<attrib>`. This ufun should compare two arbitrary elements, %0 and %1, and return zero (equal), a negative integer (element 1 is less than element 2) or a positive integer (element 1 is greater than element 2), similar to the comp() function. Elements the ufun calls equal keep their order from `<list>`.
@@ -5587,6 +5869,7 @@ You say, "-1"
 - [SORTKEY()]
 :::
 # sortkey()
+<!-- since: 0.9.0 -->
 `sortkey([<obj>/]<attrib>, <list>[, <sort type>[, <delimiter>[, <osep>]]])`
 
   This function creates a list of keys by passing every element of `<list>` into the ufun given in `<attrib>`. The list is then sorted according to the sorting method in `<sort type>`, or is automatically guessed (as per [SORTING]).
@@ -5612,6 +5895,7 @@ You say, "-1"
 :::
 # soundlike()
 # soundslike()
+<!-- since: 0.9.0 -->
 `soundslike(<word>, <word>[, <hash type>])`<br>
 `soundlike(<word>, <word>[, <hash type>])`
 
@@ -5630,6 +5914,7 @@ think soundslike(robin,roebuck, phone)
 - [soundex()]
 :::
 # space()
+<!-- since: 0.9.0 -->
 `space(<number>)`
 
   Prints `<number>` spaces. Useful for times when you want to be able to use lots of spaces to separate things. Same as `[repeat(%b, <number>)]`.
@@ -5645,6 +5930,7 @@ Amberyl says, "a     b"
 - [REPEAT()]
 :::
 # spellnum()
+<!-- since: 0.9.0 -->
 `spellnum(<number>)`
 
   Given a number, return its written-out representation in words.
@@ -5660,6 +5946,7 @@ twelve thousand three hundred forty-five
 - [ORDINAL()]
 :::
 # ordinal()
+<!-- since: 0.9.0 -->
 `ordinal(<integer>)`
 
   Given an integer, return its written-out ordinal representation in words.
@@ -5675,6 +5962,7 @@ first
 - [SPELLNUM()]
 :::
 # splice()
+<!-- since: 0.9.0 -->
 `splice(<list1>, <list2>, <word>[, <delimiter>[, <osep>]])`
 
   This function splices `<list1>` and `<list2>` together. `<list1>` and `<list2>` are space-separated lists of words.
@@ -5725,6 +6013,7 @@ You say, "foo moof baz"
     5 rows updated.
 
 # sqlescape()
+<!-- since: 0.9.0 -->
 `sqlescape(<string>)`
 
   This function performs SQL-server-implemented escaping of `<string>`. It's important to escape arbitrary data before passing it to the sql() and mapsql() functions, or @sql command, to prevent SQL injection attacks. Like sql(), it needs the SQL_OK power.
@@ -5752,6 +6041,7 @@ You don\'t say
 - [@mapsql]
 :::
 # sqrt()
+<!-- since: 0.9.0 -->
 `sqrt(<number>)`
 
   Returns the square root of `<number>`. `<number>` cannot be negative.
@@ -5761,6 +6051,7 @@ You don\'t say
 - [ROOT()]
 :::
 # squish()
+<!-- since: 0.9.0 -->
 `squish(<string>[, <character>])`
 
   This function removes the leading and trailing `<character>`s from `<string>`, and condenses all inter-word `<character>`s to a single`<character>`. If no character is given, a space is used.
@@ -5781,6 +6072,7 @@ You don\'t say
 # starttime()
 # restarttime()
 # restartsecs()
+<!-- since: 0.9.0 -->
 `starttime()`<br>
 `restarttime()`<br>
 `restartsecs()`
@@ -5804,6 +6096,7 @@ Tue Sep 22 13:54:04 2015"
 - [RESTARTS()]
 :::
 # restarts()
+<!-- since: 0.9.0 -->
 `restarts()`
 
   Returns the number of times the server has been rebooted with @shutdown/reboot since the last full startup.
@@ -5815,6 +6108,7 @@ Tue Sep 22 13:54:04 2015"
 - [UPTIME()]
 :::
 # ssl()
+<!-- since: 0.9.0 -->
 `ssl(<player|descriptor>)`
 
   This function returns 1 if the player is using an SSL connection, and 0 otherwise. If SSL connections are disabled, it always returns 0. You must be See_All to use this function on another player.
@@ -5825,6 +6119,7 @@ Tue Sep 22 13:54:04 2015"
 - [CLIENTZONE()]
 :::
 # step()
+<!-- since: 0.9.0 -->
 `step([<obj>/]<attr>, <list>, <step>[, <delim>[, <osep>]])`
 
   This function is similar to map(), except you can pass up to 30 elements of the list at a time, in %0-%9 and %`<10>`-%`<29>` (or r(10,args)-r(29,args)). `<step>` must be between 1 and 30. A step of 1 calls the attribute once per element with %1 unset. If the elements of the list can't be split up evenly, the last evaluation will run with some of the registers unset; the %+ substitution or the registers() function can be used to see which/how many are set.
@@ -5855,6 +6150,7 @@ d - e -
 - [while()]
 :::
 # stepargs()
+<!-- since: 0.9.0 -->
 `stepargs([<obj>/]<attr>, <list>, <names>[, <delim>[, <osep>]])`
 
   stepargs() is step() with named arguments. `<names>` is a space-separated list of up to 30 names; the list is taken that many elements at a time, and each element is passed under the name in its place, read with `%<name>` or r(`<name>`, args). The attribute gets no %0-%9. If the elements can't be split up evenly, the last names of the last call are unset. A name may appear only once; an empty or repeated name list returns `#-1 ARGUMENT NAME INVALID`.
@@ -5873,6 +6169,7 @@ Output: `Bob has 3 posts.` and `Alice has 1 post.`, one per line.
 - [named arguments]
 :::
 # stddev()
+<!-- since: 0.9.0 -->
 `stddev(<number1>[, ... , <numberN>])`
 
   Returns the sample standard deviation of its arguments.
@@ -5886,6 +6183,7 @@ Output: `Bob has 3 posts.` and `Alice has 1 post.`, one per line.
 :::
 # strfirstof()
 # strallof()
+<!-- since: 0.9.0 -->
 `strfirstof(<expr>[, ... , <exprN>], <default>)`<br>
 `strallof(<expr>[, ... , <exprN>], <osep>)`<br>
 `strfirstof(<expr>)`<br>
@@ -5917,6 +6215,7 @@ You say, "foo"
 - [DEFAULT()]
 :::
 # strinsert()
+<!-- since: 0.9.0 -->
 `strinsert(<string>, <position>, <insert>)`
 
   This function returns `<string>`, with `<insert>` added before the `<position>` character in `<string>`. Note that the first character in `<string>` is numbered 0, not 1.
@@ -5940,6 +6239,7 @@ My name
 - [LINSERT()]
 :::
 # strip()
+<!-- since: 0.9.0 -->
 `strip(<string>[, <characters>[, <keep>]])`
 
   Removes every one of `<characters>` from `<string>`, wherever it appears. Case matters. When `<keep>` is 1, it keeps only those characters instead. Without `<characters>`, it returns `<string>` without its markup, as stripansi() does. Either way the result has no markup.
@@ -5960,6 +6260,7 @@ isiss
 - [TR()]
 :::
 # stripaccents()
+<!-- since: 0.9.0 -->
 `stripaccents(<string>[, <smart>])`
 
   Returns the string with accented characters converted to non-accented. As with the accent() function, this assumes the ISO 8859-1 character set.
@@ -5977,6 +6278,7 @@ isiss
 - [STANDIN()]
 :::
 # stripansi()
+<!-- since: 0.9.0 -->
 `stripansi(<string>)`
 
   Returns the string with all ansi and HTML codes removed. Marked list separators stay marked: see [list separators].
@@ -5993,6 +6295,7 @@ isiss
 :::
 
 # displaywidth()
+<!-- since: 0.9.0 -->
 `displaywidth(<string>)`
 
   Returns the terminal columns occupied by the text, ignoring its markup. A wide CJK character occupies two columns. Combining marks add no columns; joined emoji are measured as whole clusters by MarkupString. Empty text returns 0. Control characters such as tabs and newlines occupy no columns. This is the same as `strlen(<string>,0)`; plain [STRLEN()] also counts each control character as one.
@@ -6009,6 +6312,7 @@ isiss
 :::
 
 # graphemecount()
+<!-- since: 0.9.0 -->
 `graphemecount(<string>)`
 
   Returns the number of extended grapheme clusters in the text, ignoring markup. Combining accents, emoji modifiers, joined emoji, and paired flag indicators remain with their cluster. Empty text returns 0. Segmentation follows the released MarkupString library and the runtime Unicode rules, so the original composed or decomposed spelling is retained.
@@ -6022,6 +6326,7 @@ isiss
 :::
 
 # graphemes()
+<!-- since: 0.9.0 -->
 `graphemes(<string>[, <output-separator>])`
 
   Inserts the output separator between whole grapheme clusters, retaining ANSI, HTML, and custom markup. The default separator is one space. Any separator text is accepted, including multiple characters and markup; an explicitly empty separator returns the original text with its markup. Empty input returns empty output. No separator is inserted before the first or after the last cluster, and existing spaces in the input remain clusters. There is no escaping or quoting of clusters containing the separator; choose a separator suitable for your data.
@@ -6039,6 +6344,7 @@ isiss
 :::
 
 # strlen()
+<!-- since: 0.9.0 -->
 `strlen(<string>[, <count controls>])`
 
   Returns terminal display columns, ignoring markup. Wide CJK characters count as two columns and combining marks add no columns. Use [GRAPHEMECOUNT()] to count whole grapheme clusters.
@@ -6062,6 +6368,7 @@ You say, "2"
 - [STRLENRAW()]
 :::
 # strmatch()
+<!-- since: 0.9.0 -->
 `strmatch(<string>, <pattern>[, <register list>])`
 
   This function matches `<pattern>` against the entire `<string>`. It returns 1 if it matches and 0 if it doesn't. It is not case-sensitive, and `<pattern>` may contain wildcards.
@@ -6095,6 +6402,7 @@ You say, "1"
 - [WILDCARDS]
 :::
 # strmem()
+<!-- since: 0.9.0 -->
 `strmem(<string>)`
 
   Returns how many bytes `<string>` takes in UTF-8, without markup. For plain ASCII text it is the same as strlen(); a character outside ASCII takes 2 to 4 bytes.
@@ -6111,6 +6419,7 @@ think strmem(chr(233))
 - [STRLEN()]
 :::
 # strreplace()
+<!-- since: 0.9.0 -->
 `strreplace(<string>, <start>, <length>, <text>)`
 
   Returns `<string>` with the `<length>` characters starting at `<start>` replaced by `<text>`. As with most other string functions, the first character is at position 0.
@@ -6138,6 +6447,7 @@ You say, "abcdefgh"
 - [replace()]
 :::
 # sub()
+<!-- since: 0.9.0 -->
 `sub(<number1>, <number>[, ... , <number>])`
 
   sub() subtracts `<number>` from `<number1>`. If more than one `<number>` argument is given, each is subtracted from the result of the previous subtraction in turn. The result of the final subtraction is returned.
@@ -6152,6 +6462,7 @@ You say, "abcdefgh"
 :::
 # subj()
 # %s
+<!-- since: 0.9.0 -->
 `subj(<object>)`
 
   Returns the subjective pronoun - he/she/it - for an object. You can also use the %s substitution to get the subjective pronoun of the enactor.
@@ -6166,6 +6477,7 @@ You say, "abcdefgh"
 # reswitchi()
 # reswitchall()
 # reswitchalli()
+<!-- since: 0.9.0 -->
 `reswitch(<str>, <re1>, <list1>[, ... , <reN>, <listN>][, <default>])`<br>
 `reswitchall(<str>, <re1>, <list1>[, ... , <reN>, <listN>][, <default>])`<br>
 `reswitchi(<str>, <re1>, <list1>[, ... , <reN>, <listN>][, <default>])`<br>
@@ -6210,6 +6522,7 @@ You say, "abcdefgh"
 # slev()
 # %$
 # %$0
+<!-- since: 0.9.0 -->
 `slev()`<br>
 `stext([<n>])`<br>
   `%$<n>`
@@ -6232,6 +6545,7 @@ You say, "foo bar!"
 - [@switch]
 :::
 # t()
+<!-- since: 0.9.0 -->
 `t(<expression>)`
 
   Returns 1 if `<expression>` is a true boolean value, and 0 otherwise. The definitions of true and false vary depending on the value of the 'tiny_booleans' @config option. See [boolean values] for details.
@@ -6248,6 +6562,7 @@ You say, "foo bar!"
 - [boolean values]
 :::
 # table()
+<!-- since: 0.9.0 -->
 `table(<list>[, <field width>[, <line length>[, <delimiter>[, <osep>[, <fill>]]]]])`
 
   This function returns the elements of `<list>` in a tabular format. All other parameters are optional. `<field width>` specifies how wide each table entry is allowed to be, and defaults to 10. If `<field width>` begins with a "`<", it is left-aligned. ">`" makes it right-aligned, and "-" makes it centered. Elements longer than `<field width>` are truncated to fit.
@@ -6275,6 +6590,7 @@ a          b          areallylon d
 - [align()]
 :::
 # tan()
+<!-- since: 0.9.0 -->
 `tan(<angle>[, <angle type>])`
 
   Returns the tangent of `<angle>`, which should be expressed in the given angle type, or radians by default. See HELP ANGLES for more information.
@@ -6292,6 +6608,7 @@ a          b          areallylon d
 - [COSH()]
 :::
 # tel()
+<!-- since: 0.9.0 -->
 `tel(<object>, <destination>[, <silent>[, <inside>]])`
 
   This function will teleport `<object>` to `<destination>`, exactly as @teleport `<object>`=`<destination>`. `<silent>` is an optional boolean that, if true, makes the function act like @teleport/silent. `<inside>` is an optional boolean that, if true, makes the function act like @teleport/inside.
@@ -6322,6 +6639,7 @@ a          b          areallylon d
 - [JSON PATHS]
 :::
 # isjson()
+<!-- since: 0.9.0 -->
 `isjson(<text>[, <type>])`
 
   This function returns 1 if its argument is valid JSON, 0 if not. With a `<type>` it also asks what the JSON is: `string`, `number`, `object`, `array`, `true`, `false`, `null` or `boolean`. Any other type returns `#-1 UNKNOWN JSON TYPE`.
@@ -6343,6 +6661,7 @@ think isjson("quoted")
 - [json()]
 :::
 # json_group_by()
+<!-- since: 0.9.0 -->
 `json_group_by([<object>/]<attribute>, <list>[, <delimiter>])`
 
   json_group_by() buckets the elements of `<list>` by a computed key: `<attribute>` (or a #lambda) is evaluated once per element (the element passed as %0, as in filter() and map()), and its result becomes that element's group key. The result is a JSON object mapping each key, in first-seen order, to a JSON array of the elements that produced it.
@@ -6379,6 +6698,7 @@ think isjson("quoted")
 - [JSON FUNCTIONS]
 :::
 # testlock()
+<!-- since: 0.9.0 -->
 `testlock(<key>, <victim>)`
 
   testlock() returns 1 if the `<victim>` would pass the lock defined in `<key>` as run by the caller, and 0 if it would fail.
@@ -6407,6 +6727,7 @@ think testlock(\\+FOO:BAR,*Walker)
 - [LOCKENCODE()]
 :::
 # etime()
+<!-- since: 0.9.0 -->
 `etime(<seconds>[, <width>[, <precision>]])`
 
   This function formats a number of seconds using the same rules as the 'On for' and 'Idle' columens in WHO's output. The optional `<width>` argument controls the maximum size of the returned string.
@@ -6432,6 +6753,7 @@ think etime(61, 5)
 - [STRINGSECS()]
 :::
 # timestring()
+<!-- since: 0.9.0 -->
 `timestring(<seconds>[, <pad flag>[, <precision>]])`
 
   The timestring function takes a number of seconds as input and returns the amount of time formatted into days, hours, minutes, and seconds. If `<pad flag>` is 1, all time periods will be used even if the number of seconds is less than a day, hour, or minute. If `<pad flag>` is 2, all numbers will be 2 digits long.
@@ -6456,6 +6778,7 @@ You say, "00d 00h 05m 01s"
 - [time()]
 :::
 # stringsecs()
+<!-- since: 0.9.0 -->
 `stringsecs(<timestring>[, <precision>])`
 
   The stringsecs() function takes a string of the form produced by timestring() or etime() and converts it back into seconds.
@@ -6477,6 +6800,7 @@ You say, "301"
 - [ETIME()]
 :::
 # timezone()
+<!-- since: 1.1.1 -->
 `timezone(<object>)`
 
   Returns the time zone time(`<object>`) uses, as its TZ attribute names it: the object's own TZ, or, for a player with none, the TZ of the player's account. It reads TZ as get() does. It returns nothing when neither has a TZ, which is when time() uses the server's zone. `<object>` may also be an account, `#acct:<key>`.
@@ -6495,6 +6819,7 @@ Europe/Paris
 - [accounts attributes]
 :::
 # tr()
+<!-- since: 0.9.0 -->
 `tr(<string>, <find>, <replace>)`
 
   This function translates every character in `<string>` that exists in `<find>` to the character at an identical position in `<replace>`. Ranges of characters separated by -'s are accepted. `<find>` and `<replace>` must be the same length after expansion of ranges. If a character exists more than once in `<find>`, only the last instance will be counted. The example below is the common ROT-13 algorithm for lower case strings, demonstrated with every letter explicitly listed, and with the equivalent but briefer character ranges. Literal -'s can be in `<find>` and `<replace>` if they are the first or last characters in the arguments.
@@ -6514,6 +6839,7 @@ You say, "hello"
 - [STRIP()]
 :::
 # trigger()
+<!-- since: 0.9.0 -->
 `trigger(<object>/<attribute>[, <arg0>[, ... <argN>]])`
 
   Does what `@trigger/quiet <object>/<attribute>=<arg0>,...` does, and returns nothing.
@@ -6534,6 +6860,7 @@ Hello, world!
 :::
 # trunc()
 # val()
+<!-- since: 0.9.0 -->
 `trunc(<string>)`
 
   This function truncates floating point numbers to integers. It can also be used to return the leading numeric prefix of a string. If `<string>` does not start with a number, 0 is returned.
@@ -6555,6 +6882,7 @@ You say, "101"
 - [LEFT()]
 :::
 # type()
+<!-- since: 0.9.0 -->
 `type(<object>)`
 
   This function returns the type of an object - one of PLAYER, THING, EXIT or ROOM - or #-1 if the object can't be found.
@@ -6578,6 +6906,7 @@ ROOM
 :::
 # ucstr()
 # ucstr2()
+<!-- since: 0.9.0 -->
 `ucstr(<string>)`<br>
 `ucstr2(<string>)`
 
@@ -6601,6 +6930,7 @@ say ucstr2(gr[chr(252)]n)
 :::
 # udefault()
 # uldefault()
+<!-- since: 0.9.0 -->
 `udefault([<object>/]<attribute>, <default case>[, <arg0>[, ... , <arg29>]])`<br>
 `uldefault([<object>/]<attribute>, <default case>[, <arg0>[, ... <arg29>]])`
 
@@ -6632,6 +6962,7 @@ You say, "-- BOOM --"
 - [u2default()]
 :::
 # unique()
+<!-- since: 0.9.0 -->
 `unique(<list>[, <sort type>[, <delim>[, <osep>]]])`
 
   unique() returns a copy of `<list>` with consecutive duplicate items removed. It does not sort the list. The optional `<sort type>` describes what type of data is in the list; see [SORTING] for details. If no type is given, the elements are compared as strings. Elements of `<list>` are separated by `<delim>`, which defaults to a space. Each element of the output is separated by `<osep>`, which defaults to `<delim>`.
@@ -6652,6 +6983,7 @@ think unique(1|2|3|3, n, |, _)
 - [SORT()]
 :::
 # unpack()
+<!-- since: 0.9.0 -->
 `unpack(<string>[, <radix>[, <baseconv digits>]])`
 
   Reads `<string>` as an integer in base `<radix>`, which is 2 to 64 and defaults to 64, and returns it in decimal. It uses pack()'s digits, so upper and lower case are different digits. A leading `-` makes the number negative. A character that is not a digit of `<radix>` returns #-1 NUMBER IS NOT VALID FOR INPUT RADIX; RhostMUSH reads up to that character instead.
@@ -6676,6 +7008,7 @@ think unpack(ff,16)
 - [BASECONV()]
 :::
 # unmark()
+<!-- since: 0.9.0 -->
 `unmark(<string>)`
 
   Returns `<string>` with its marked list separators unmarked and its colour kept, so nothing in it splits a list on a marked delimiter. Use it on text a player typed before it goes into a list: a player can write `%*<|>` in a command's arguments as they can write colour. secure() and escape() unmark their text too. See [list separators].
@@ -6697,6 +7030,7 @@ think words(unmark(a%*<|>b), %*<|>)
 :::
 # v()
 # v-function
+<!-- since: 0.9.0 -->
 `v(<variable>)`<br>
 `v(<integer>)`<br>
 `v(<attribute>)`
@@ -6721,6 +7055,7 @@ think words(unmark(a%*<|>b), %*<|>)
 - [attributes]
 :::
 # vadd()
+<!-- since: 0.9.0 -->
 `vadd(<vector1>, <vector2>[, <delimiter>[, <osep>]])`
 
   Returns the sum of two vectors. A vector is a list of numbers separated by spaces or `<delimiter>`.
@@ -6735,6 +7070,7 @@ think words(unmark(a%*<|>b), %*<|>)
 - [Vector functions]
 :::
 # vcross()
+<!-- since: 0.9.0 -->
 `vcross(<vector1>, <vector2>[, <delimiter>[, <osep>]])`
 
   Returns the 3-dimensional vector that is the cross product of its 3-dimensional argument vectors. The cross product is defined as:
@@ -6751,6 +7087,7 @@ think words(unmark(a%*<|>b), %*<|>)
 - [Vector functions]
 :::
 # vdim()
+<!-- since: 0.9.0 -->
 `vdim(<vector>[, <delimiter>])`
 
   Returns the dimensionality of a vector.
@@ -6763,6 +7100,7 @@ think words(unmark(a%*<|>b), %*<|>)
 - [Vector functions]
 :::
 # vdot()
+<!-- since: 0.9.0 -->
 `vdot(<vector1>, <vector2>[, <delimiter>[, <osep>]])`
 
   Returns the dot product of two vectors. A dot product is the sum of the products of the corresponding elements of the two vectors, e.g. vdot(a b c,d e f) = ad + be + cf. The vectors must be of the same length.
@@ -6775,6 +7113,7 @@ think words(unmark(a%*<|>b), %*<|>)
 - [Vector functions]
 :::
 # verb()
+<!-- since: 0.9.0 -->
 `verb(<victim>[, <actor>[, <what>, <whatd>, <owhat>, <owhatd>, <awhat>[, <arg0>, ... <argN>]]])`
 
   Does what `@verb <victim>=<actor>,<what>,...` does, with the same arguments in the same order, and returns nothing. `<actor>` defaults to the enactor.
@@ -6795,6 +7134,7 @@ You test the object.
 - [compatibility config]
 :::
 # vmin()
+<!-- since: 0.9.0 -->
 `vmin(<vector1>, <vector2>[, <delimiter>[, <osep>]])`
 
   Returns a new vector made out of the minimums of each corresponding pair of numbers from the two vectors. The vectors must be of the same length.
@@ -6807,6 +7147,7 @@ You test the object.
 - [Vector functions]
 :::
 # vmax()
+<!-- since: 0.9.0 -->
 `vmax(<vector1>, <vector2>[, <delimiter>[, <osep>]])`
 
   Returns a new vector made out of the maximums of each corresponding pair of numbers from the two vectors. The vectors must be of the same length.
@@ -6820,6 +7161,7 @@ You test the object.
 :::
 # version()
 # numversion()
+<!-- since: 0.9.0 -->
 `version()`<br>
 `numversion()`
 
@@ -6838,6 +7180,7 @@ You say, "2000000000"
 - [@version]
 :::
 # visible()
+<!-- since: 0.9.0 -->
 `visible(<object>, <victim>[/<attribute>])`
 
   If no attribute name is provided, this function returns 1 if `<object>` can examine `<victim>` (see [examine]), or 0, if it cannot. If an attribute name is given, the function returns 1 if `<object>` can see the attribute `<attribute>` on `<victim>`, or 0, if it cannot.
@@ -6852,6 +7195,7 @@ You say, "2000000000"
 - [XGET()]
 :::
 # vmag()
+<!-- since: 0.9.0 -->
 `vmag(<vector>[, <delimiter>])`
 
   Returns the magnitude of a vector, using a Euclidean distance metric. That is, for vector a b c d, returns sqrt(a^2+b^2+c^2+d^2).
@@ -6864,6 +7208,7 @@ You say, "2000000000"
 - [Vector functions]
 :::
 # vmul()
+<!-- since: 0.9.0 -->
 `vmul(<vector1|number1>, <vector2|number2>[, <delimiter>[, <osep>]])`
 
   Returns the result of either multiplying a vector by a number, or the element-wise product of two vectors. The element-wise product of a b c by w x z is aw bx cz
@@ -6878,6 +7223,7 @@ You say, "2000000000"
 - [Vector functions]
 :::
 # vsub()
+<!-- since: 0.9.0 -->
 `vsub(<vector1>, <vector2>[, <delimiter>[, <osep>]])`
 
   Returns the difference between two vectors.
@@ -6891,6 +7237,7 @@ You say, "2000000000"
 - [SUB()]
 :::
 # vunit()
+<!-- since: 0.9.0 -->
 `vunit(<vector>[, <delimiter>])`
 
   Returns the unit vector (a vector of magnitude 1), which points in the same direction as the given vector.
@@ -6908,6 +7255,7 @@ You say, "2000000000"
 # height()
 # SCREENWIDTH
 # SCREENHEIGHT
+<!-- since: 0.9.0 -->
 `width(<player|descriptor>[, <default>])`<br>
 `height(<player|descriptor>[, <default>])`
 
@@ -6919,6 +7267,7 @@ You say, "2000000000"
 
   The intent of these functions is allow softcode that does formatting to be able to produce a display that can make full use of any given screen size.
 # where()
+<!-- since: 0.9.0 -->
 `where(<object>)`
 
   This function returns the "true" location of an object. This is the standard location (i.e. where the object is) for things and players, the source room for exits, and #-1 for rooms.
@@ -6937,6 +7286,7 @@ You say, "2000000000"
 - [RLOC()]
 :::
 # wipe()
+<!-- since: 0.9.0 -->
 `wipe(<object>[/<attribute pattern>])`
 
   This function is equivalent to @wipe, and attempts to wipe all the attributes on `<object>` whose names match `<attribute pattern>`, or "**" (every attribute, including those inside attribute trees) if no pattern is given. It returns nothing. Like @wipe, this function will destroy entire attribute trees; to safely remove a single attribute, use attrib_set() instead.
@@ -6951,6 +7301,7 @@ You say, "2000000000"
 - [SETTING-ATTRIBUTES]
 :::
 # wordpos()
+<!-- since: 0.9.0 -->
 `wordpos(<list>, <number>[, <delimiter>])`
 
   Returns the number of the word within `<list>` where the `<number>`th character falls. Characters and words are numbered starting with 1, and `<delimiter>`s between words are treated as belonging to the word that follows them. If the list is less than `<number>` characters long, #-1 is returned. `<delimiter>` defaults to a space.
@@ -6968,6 +7319,7 @@ You say, "2"
 - [LPOS()]
 :::
 # words()
+<!-- since: 0.9.0 -->
 `words(<list>[, <delimiter>])`
 
   words() returns the number of elements in `<list>`. Elements of `<list>` are separated by `<delimiter>`, which defaults to a space.
@@ -6992,6 +7344,7 @@ think words(1 2%b%b3, %b)
 # xattrp()
 # regxattr()
 # regxattrp()
+<!-- since: 0.9.0 -->
 `xattr(<object>[/<attribute pattern>], <start>, <count>[, <osep>])`<br>
 `xattrp(<object>[/<attribute pattern>], <start>, <count>[, <osep>])`<br>
 `regxattr(<object>[/<regexp>], <start>, <count>[, <osep>])`<br>
@@ -7014,6 +7367,7 @@ think words(1 2%b%b3, %b)
 - [regexp]
 :::
 # xor()
+<!-- since: 0.9.0 -->
 `xor(<boolean1>[, <boolean2>, ... , <booleanN>])`
 
   Takes one or more booleans and returns a 1 if one, and only one, of the inputs is equivalent to true(1).
@@ -7034,6 +7388,7 @@ think words(1 2%b%b3, %b)
 :::
 # xvcon()
 # xcon()
+<!-- since: 0.9.0 -->
 `xcon(<object>, <start>, <count>)`<br>
 `xvcon(<object>, <start>, <count>)`
 
@@ -7051,6 +7406,7 @@ think words(1 2%b%b3, %b)
 :::
 # xvexits()
 # xexits()
+<!-- since: 0.9.0 -->
 `xexits(<room>, <start>, <count>)`<br>
 `xvexits(<room>, <start>, <count>)`
 
@@ -7068,6 +7424,7 @@ think words(1 2%b%b3, %b)
 :::
 # xvplayers()
 # xplayers()
+<!-- since: 0.9.0 -->
 `xplayers(<object>, <start>, <count>)`<br>
 `xvplayers(<object>, <start>, <count>)`
 
@@ -7089,6 +7446,7 @@ think words(1 2%b%b3, %b)
 # xthings()
 # xobjects()
 # xvobjects()
+<!-- since: 0.9.0 -->
 `xthings(<object>, <start>, <count>)`<br>
 `xvthings(<object>, <start>, <count>)`
 
@@ -7110,6 +7468,7 @@ think words(1 2%b%b3, %b)
 # xwhoid()
 # xmwho()
 # xmwhoid()
+<!-- since: 0.9.0 -->
 `xwho([<looker>, ]<start>, <count>)`<br>
 `xmwho(<start>, <count>)`<br>
 `xwhoid([<looker>, ]<start>, <count>)`<br>
@@ -7131,6 +7490,7 @@ think words(1 2%b%b3, %b)
 - [ZWHO()]
 :::
 # zfind()
+<!-- since: 0.9.0 -->
 `zfind(<zone>[, <osep>])`
 
   Returns the dbrefs of every object @chzone'd to `<zone>` that you may examine, separated by `<osep>` (a space by default).
@@ -7149,6 +7509,7 @@ think words(1 2%b%b3, %b)
 :::
 # zwho()
 # zmwho()
+<!-- since: 0.9.0 -->
 `zwho(<object>[, <viewer>])`<br>
 `zmwho(<object>)`
 
@@ -7166,6 +7527,7 @@ think words(1 2%b%b3, %b)
 :::
 # zemit()
 # nszemit()
+<!-- since: 0.9.0 -->
 `zemit(<zone>, <message>)`<br>
 `nszemit(<zone>, <message>)`
 
@@ -7182,6 +7544,7 @@ think words(1 2%b%b3, %b)
 - [zones]
 :::
 # zfun()
+<!-- since: 0.9.0 -->
 `zfun(<attribute>[, <arg0>[, <arg1>[, ... , <arg29>]]])`<br>
 `zfun(<zone>/<attribute>[, <arg0>[, <arg1>[, ... , <arg29>]]])`
 
@@ -7205,6 +7568,7 @@ think words(1 2%b%b3, %b)
 - [ZMWHO()]
 :::
 # zone()
+<!-- since: 0.9.0 -->
 `zone(<object>[, <new zone>])`
 
   Returns `<object>`'s zone, or #-1 if it has no zone. You must be able to examine the object; if you can't, zone() returns #-1.
@@ -7221,6 +7585,7 @@ think words(1 2%b%b3, %b)
 - [LZONE()]
 :::
 # uptime()
+<!-- since: 0.9.0 -->
 `UPTIME([<type>[, <precision>]])`
 
   This function returns the time, as a number of seconds, that something happend (or will happen). Exactly what is returned depends on the given `<type>`, which should be one of:
@@ -7249,6 +7614,7 @@ think words(1 2%b%b3, %b)
 - [@shutdown]
 :::
 # suggest()
+<!-- since: 0.9.0 -->
 `SUGGEST(<category>, <word>[, <seperator>[, <limit>]])`
 
   Returns a list of suggested alternatives to `<word>` from vocabulary words known in the given `<category>`. `<seperator>` defaults to space. `<limit>` controls how many suggestions are returned, and defaults to 20.
@@ -7269,6 +7635,7 @@ AARDVARK AARDVARKS AARDVARK'S etc...
 - [STRDISTANCE()]
 :::
 # connrecord()
+<!-- since: 0.9.0 -->
 `CONNRECORD(<id>[, <osep>])`
 
   This Wizard-only function returns information about a connection if enhanced logging is enabled.
@@ -7287,6 +7654,7 @@ AARDVARK AARDVARKS AARDVARK'S etc...
 - [ADDRLOG()]
 :::
 # addrlog()
+<!-- since: 0.9.0 -->
 `ADDRLOG([<count>, ]ip|hostname, <pattern>[, <osep>])`
 
   Searches the log of unique sites that have connected to the mush and returns a list of 'IPADDRESS HOSTNAME' pairs that match the given field with the given wildcard pattern, separated by `<osep>`, which defaults to |. If 'count' is given, returns the total number of matches instead.
@@ -7301,6 +7669,7 @@ AARDVARK AARDVARKS AARDVARK'S etc...
 - [CONNRECORD()]
 :::
 # urlencode()
+<!-- since: 0.9.0 -->
 `URLENCODE(<string>)`
 
   This function converts its argument to a URL-encoded string where everything but a-z, A-Z, 0-9, -, ., _, and ~ are converted into %NN where NN is a hex code for their character value.
@@ -7313,6 +7682,7 @@ AARDVARK AARDVARKS AARDVARK'S etc...
 - [URL_UNESCAPE()]
 :::
 # urldecode()
+<!-- since: 0.9.0 -->
 `URLDECODE(<string>)`
 
   This function takes a URL-encoded string and returns it in its decoded form. Unprintable characters are converted to question marks.
@@ -7325,6 +7695,7 @@ AARDVARK AARDVARKS AARDVARK'S etc...
 - [URL_UNESCAPE()]
 :::
 # hmac()
+<!-- since: 0.9.0 -->
 `HMAC(<digest>, <key>, <text>[, <encoding>])`<br>
 `HMAC(<text>, <key>[, <digest>])`
 

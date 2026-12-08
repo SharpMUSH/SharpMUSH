@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "listtoggles-function",
   "lookup": "listtoggles()",
+  "since": "1.0.0",
   "aliases": [
     "listtoggles"
   ],

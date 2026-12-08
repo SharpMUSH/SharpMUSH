@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "url-unescape-function",
   "lookup": "url_unescape()",
+  "since": "0.9.0",
   "aliases": [
     "url_unescape"
   ],

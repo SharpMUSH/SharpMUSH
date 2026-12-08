@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "channel-clock-command",
   "lookup": "@channel clock",
+  "since": "0.9.0",
   "aliases": ["@channel/clock", "@clock"],
   "sections": [
     {"id": "locks", "heading": "The five locks", "lookup": "@channel clock locks"},

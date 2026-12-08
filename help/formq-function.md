@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "formq-function",
   "lookup": "formq()",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {"id": "examples", "heading": "Examples", "lookup": "formq() examples"}

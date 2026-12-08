@@ -14,7 +14,8 @@
         "aliases": []
       }
     ],
-    "file": "accent-function.md"
+    "file": "accent-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "accents",
@@ -68,7 +69,8 @@
         ]
       }
     ],
-    "file": "account-command.md"
+    "file": "account-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "accounts",
@@ -133,7 +135,8 @@
         "aliases": []
       }
     ],
-    "file": "accounts.md"
+    "file": "accounts.md",
+    "since": "0.9.0"
   },
   {
     "id": "action-lists",
@@ -177,7 +180,8 @@
         "aliases": []
       }
     ],
-    "file": "activity-function.md"
+    "file": "activity-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "addcommand-command",
@@ -191,7 +195,8 @@
       "@dialect_listcommands"
     ],
     "sections": [],
-    "file": "addcommand-command.md"
+    "file": "addcommand-command.md",
+    "since": "1.0.0"
   },
   {
     "id": "administration",
@@ -224,7 +229,8 @@
         "aliases": []
       }
     ],
-    "file": "aindex-function.md"
+    "file": "aindex-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "align",
@@ -266,7 +272,8 @@
         "aliases": []
       }
     ],
-    "file": "align.md"
+    "file": "align.md",
+    "since": "0.9.0"
   },
   {
     "id": "andbool-function",
@@ -282,7 +289,8 @@
       "corbool"
     ],
     "sections": [],
-    "file": "andbool-function.md"
+    "file": "andbool-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "andchr-function",
@@ -298,7 +306,8 @@
       "notchr"
     ],
     "sections": [],
-    "file": "andchr-function.md"
+    "file": "andchr-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "anonymous-attributes",
@@ -352,7 +361,8 @@
         "aliases": []
       }
     ],
-    "file": "ansi-function.md"
+    "file": "ansi-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "application-drafts",
@@ -384,7 +394,8 @@
         "aliases": []
       }
     ],
-    "file": "application-drafts.md"
+    "file": "application-drafts.md",
+    "since": "0.9.0"
   },
   {
     "id": "ascii-command",
@@ -410,7 +421,8 @@
         "aliases": []
       }
     ],
-    "file": "ascii-command.md"
+    "file": "ascii-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "attribute-command",
@@ -497,7 +509,8 @@
         "aliases": []
       }
     ],
-    "file": "attribute-command.md"
+    "file": "attribute-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "attribute-flags",
@@ -656,7 +669,8 @@
       "attrwatch"
     ],
     "sections": [],
-    "file": "attrwatch-function.md"
+    "file": "attrwatch-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "backup-command",
@@ -677,7 +691,8 @@
         "aliases": []
       }
     ],
-    "file": "backup-command.md"
+    "file": "backup-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "bang-notation",
@@ -735,7 +750,8 @@
     "title": "@blacklist",
     "aliases": [],
     "sections": [],
-    "file": "blacklist-command.md"
+    "file": "blacklist-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "boolean-values",
@@ -807,7 +823,8 @@
         "aliases": []
       }
     ],
-    "file": "box-function.md"
+    "file": "box-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "break-command",
@@ -824,7 +841,8 @@
         "aliases": []
       }
     ],
-    "file": "break-command.md"
+    "file": "break-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "bullets-function",
@@ -845,7 +863,8 @@
         "aliases": []
       }
     ],
-    "file": "bullets-function.md"
+    "file": "bullets-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "butlast-function",
@@ -857,7 +876,8 @@
       "lrest"
     ],
     "sections": [],
-    "file": "butlast-function.md"
+    "file": "butlast-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "bypass-function",
@@ -867,7 +887,8 @@
       "bypass"
     ],
     "sections": [],
-    "file": "bypass-function.md"
+    "file": "bypass-function.md",
+    "since": "1.0.0"
   },
   {
     "id": "cache-function",
@@ -896,7 +917,8 @@
         "aliases": []
       }
     ],
-    "file": "cache-function.md"
+    "file": "cache-function.md",
+    "since": "1.0.0"
   },
   {
     "id": "callout-function",
@@ -917,7 +939,8 @@
         "aliases": []
       }
     ],
-    "file": "callout-function.md"
+    "file": "callout-function.md",
+    "since": "1.1.6"
   },
   {
     "id": "cansee-function",
@@ -929,7 +952,8 @@
       "chkreality"
     ],
     "sections": [],
-    "file": "cansee-function.md"
+    "file": "cansee-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "administrative-capabilities",
@@ -972,7 +996,8 @@
       "caplist"
     ],
     "sections": [],
-    "file": "caplist-function.md"
+    "file": "caplist-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "card-function",
@@ -993,7 +1018,8 @@
         "aliases": []
       }
     ],
-    "file": "card-function.md"
+    "file": "card-function.md",
+    "since": "1.1.6"
   },
   {
     "id": "center-function",
@@ -1008,7 +1034,8 @@
         "aliases": []
       }
     ],
-    "file": "center-function.md"
+    "file": "center-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "chain-function",
@@ -1029,7 +1056,8 @@
         "aliases": []
       }
     ],
-    "file": "chain-function.md"
+    "file": "chain-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "channel-admin-command",
@@ -1091,7 +1119,8 @@
         "aliases": []
       }
     ],
-    "file": "channel-clock-command.md"
+    "file": "channel-clock-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "channel-functions",
@@ -1103,13 +1132,15 @@
         "id": "channels",
         "lookup": "channels()",
         "heading": "channels()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "cowner",
         "lookup": "cowner()",
         "heading": "cowner()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "cflags",
@@ -1117,19 +1148,22 @@
         "heading": "cflags()",
         "aliases": [
           "clflags()"
-        ]
+        ],
+        "since": "0.9.0"
       },
       {
         "id": "cstatus",
         "lookup": "cstatus()",
         "heading": "cstatus()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "ctitle",
         "lookup": "ctitle()",
         "heading": "ctitle()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "cbuffer",
@@ -1139,43 +1173,50 @@
           "cdesc()",
           "cmsgs()",
           "cusers()"
-        ]
+        ],
+        "since": "0.9.0"
       },
       {
         "id": "cmogrifier",
         "lookup": "cmogrifier()",
         "heading": "cmogrifier()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "cinfo",
         "lookup": "cinfo()",
         "heading": "cinfo()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "cwho",
         "lookup": "cwho()",
         "heading": "cwho()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "crecall",
         "lookup": "crecall()",
         "heading": "crecall()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "cbufferadd",
         "lookup": "cbufferadd()",
         "heading": "cbufferadd()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "clock",
         "lookup": "clock()",
         "heading": "clock()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "comalias",
@@ -1184,19 +1225,22 @@
         "aliases": [
           "comtitle()",
           "chanobj()"
-        ]
+        ],
+        "since": "0.9.0"
       },
       {
         "id": "chanfind",
         "lookup": "chanfind()",
         "heading": "chanfind()",
-        "aliases": []
+        "aliases": [],
+        "since": "1.0.0"
       },
       {
         "id": "chaninfo",
         "lookup": "chaninfo()",
         "heading": "chaninfo()",
-        "aliases": []
+        "aliases": [],
+        "since": "1.0.0"
       },
       {
         "id": "chanuser",
@@ -1204,7 +1248,8 @@
         "heading": "chanuser()",
         "aliases": [
           "chanusers()"
-        ]
+        ],
+        "since": "1.0.0"
       },
       {
         "id": "examples",
@@ -1257,7 +1302,8 @@
         "aliases": []
       }
     ],
-    "file": "channel-joining-command.md"
+    "file": "channel-joining-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "channel-privs-command",
@@ -1360,7 +1406,8 @@
         "aliases": []
       }
     ],
-    "file": "chzone-command.md"
+    "file": "chzone-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "citer-function",
@@ -1370,7 +1417,8 @@
       "citer"
     ],
     "sections": [],
-    "file": "citer-function.md"
+    "file": "citer-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "clients",
@@ -1395,7 +1443,8 @@
       "cloak"
     ],
     "sections": [],
-    "file": "cloak-function.md"
+    "file": "cloak-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "clone-command",
@@ -1418,7 +1467,8 @@
         "aliases": []
       }
     ],
-    "file": "clone-command.md"
+    "file": "clone-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "colordepth-function",
@@ -1428,7 +1478,8 @@
       "colordepth"
     ],
     "sections": [],
-    "file": "colordepth-function.md"
+    "file": "colordepth-function.md",
+    "since": "1.0.0"
   },
   {
     "id": "colors-function",
@@ -1451,7 +1502,8 @@
         "aliases": []
       }
     ],
-    "file": "colors-function.md"
+    "file": "colors-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "columns-function",
@@ -1474,7 +1526,8 @@
         "aliases": []
       }
     ],
-    "file": "columns-function.md"
+    "file": "columns-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "command-output",
@@ -1565,7 +1618,8 @@
         "aliases": []
       }
     ],
-    "file": "command.md"
+    "file": "command.md",
+    "since": "0.9.0"
   },
   {
     "id": "commands-index",
@@ -2460,7 +2514,8 @@
         ]
       }
     ],
-    "file": "config-command.md"
+    "file": "config-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "config-cosmetic-command",
@@ -2698,7 +2753,8 @@
         "aliases": []
       }
     ],
-    "file": "connlog-function.md"
+    "file": "connlog-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "connstats-function",
@@ -2716,7 +2772,8 @@
       "connleft"
     ],
     "sections": [],
-    "file": "connstats-function.md"
+    "file": "connstats-function.md",
+    "since": "1.0.0"
   },
   {
     "id": "context-command",
@@ -2753,7 +2810,8 @@
         "aliases": []
       }
     ],
-    "file": "context-command.md"
+    "file": "context-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "context-function",
@@ -2776,7 +2834,8 @@
         "aliases": []
       }
     ],
-    "file": "context-function.md"
+    "file": "context-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "convtime-function",
@@ -2799,7 +2858,8 @@
         "aliases": []
       }
     ],
-    "file": "convtime-function.md"
+    "file": "convtime-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "copyright",
@@ -2885,7 +2945,8 @@
       "tanh"
     ],
     "sections": [],
-    "file": "cosh-function.md"
+    "file": "cosh-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "cpattr-command",
@@ -2908,7 +2969,8 @@
         "aliases": []
       }
     ],
-    "file": "cpattr-command.md"
+    "file": "cpattr-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "creplace-function",
@@ -2925,7 +2987,8 @@
         "aliases": []
       }
     ],
-    "file": "creplace-function.md"
+    "file": "creplace-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "crumbs-function",
@@ -2940,7 +3003,8 @@
         "aliases": []
       }
     ],
-    "file": "crumbs-function.md"
+    "file": "crumbs-function.md",
+    "since": "1.1.6"
   },
   {
     "id": "database",
@@ -2980,7 +3044,8 @@
         "aliases": []
       }
     ],
-    "file": "datacolumns-function.md"
+    "file": "datacolumns-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "datatable-function",
@@ -3013,7 +3078,8 @@
         "aliases": []
       }
     ],
-    "file": "datatable-function.md"
+    "file": "datatable-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "dateparse-function",
@@ -3042,7 +3108,8 @@
         "aliases": []
       }
     ],
-    "file": "dateparse-function.md"
+    "file": "dateparse-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "dbg-command",
@@ -3057,7 +3124,8 @@
         "aliases": []
       }
     ],
-    "file": "dbg-command.md"
+    "file": "dbg-command.md",
+    "since": "1.1.2"
   },
   {
     "id": "debug",
@@ -3105,7 +3173,8 @@
         "aliases": []
       }
     ],
-    "file": "decompile-command.md"
+    "file": "decompile-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "delextract-function",
@@ -3115,7 +3184,8 @@
       "delextract"
     ],
     "sections": [],
-    "file": "delextract-function.md"
+    "file": "delextract-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "destroy-command",
@@ -3135,7 +3205,8 @@
         ]
       }
     ],
-    "file": "destroy-command.md"
+    "file": "destroy-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "details-function",
@@ -3156,7 +3227,8 @@
         "aliases": []
       }
     ],
-    "file": "details-function.md"
+    "file": "details-function.md",
+    "since": "1.1.6"
   },
   {
     "id": "dialect-switches",
@@ -3192,7 +3264,8 @@
         "aliases": []
       }
     ],
-    "file": "dig-command.md"
+    "file": "dig-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "dolist-command",
@@ -3233,7 +3306,8 @@
         "aliases": []
       }
     ],
-    "file": "dolist-command.md"
+    "file": "dolist-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "edit-command",
@@ -3260,7 +3334,8 @@
         "aliases": []
       }
     ],
-    "file": "edit-command.md"
+    "file": "edit-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "editor-command",
@@ -3300,7 +3375,8 @@
         "aliases": []
       }
     ],
-    "file": "element-function.md"
+    "file": "element-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "elementpos-function",
@@ -3310,7 +3386,8 @@
       "elementpos"
     ],
     "sections": [],
-    "file": "elementpos-function.md"
+    "file": "elementpos-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "email-command",
@@ -3320,7 +3397,8 @@
       "@dialect_email"
     ],
     "sections": [],
-    "file": "email-command.md"
+    "file": "email-command.md",
+    "since": "1.0.0"
   },
   {
     "id": "escapex-function",
@@ -3330,7 +3408,8 @@
       "escapex"
     ],
     "sections": [],
-    "file": "escapex-function.md"
+    "file": "escapex-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "etimefmt-function",
@@ -3353,7 +3432,8 @@
         "aliases": []
       }
     ],
-    "file": "etimefmt-function.md"
+    "file": "etimefmt-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "eval-command",
@@ -3361,7 +3441,8 @@
     "title": "@eval",
     "aliases": [],
     "sections": [],
-    "file": "eval-command.md"
+    "file": "eval-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "evaluation-order",
@@ -3484,7 +3565,8 @@
         "aliases": []
       }
     ],
-    "file": "exitmap-function.md"
+    "file": "exitmap-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "exptime-function",
@@ -3500,7 +3582,8 @@
       "digittime"
     ],
     "sections": [],
-    "file": "exptime-function.md"
+    "file": "exptime-function.md",
+    "since": "1.0.0"
   },
   {
     "id": "failure",
@@ -3525,7 +3608,8 @@
       "fbetween"
     ],
     "sections": [],
-    "file": "fbetween-function.md"
+    "file": "fbetween-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "feed-command",
@@ -3634,7 +3718,8 @@
         "aliases": []
       }
     ],
-    "file": "feed-command.md"
+    "file": "feed-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "feed-functions",
@@ -3646,49 +3731,57 @@
         "id": "feedmsg",
         "lookup": "feedmsg()",
         "heading": "feedmsg()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "feedrecall",
         "lookup": "feedrecall()",
         "heading": "feedrecall()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "feeds",
         "lookup": "feeds()",
         "heading": "feeds()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "feedinfo",
         "lookup": "feedinfo()",
         "heading": "feedinfo()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "feedwho",
         "lookup": "feedwho()",
         "heading": "feedwho()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "feedmember",
         "lookup": "feedmember()",
         "heading": "feedmember()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "feedunread",
         "lookup": "feedunread()",
         "heading": "feedunread()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "feedsof",
         "lookup": "feedsof()",
         "heading": "feedsof()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "examples",
@@ -3724,7 +3817,8 @@
         "aliases": []
       }
     ],
-    "file": "fields-function.md"
+    "file": "fields-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "figure-function",
@@ -3751,7 +3845,8 @@
         "aliases": []
       }
     ],
-    "file": "figure-function.md"
+    "file": "figure-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "filter-command",
@@ -3787,7 +3882,8 @@
         "aliases": []
       }
     ],
-    "file": "flag-command.md"
+    "file": "flag-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "flag-list",
@@ -3814,7 +3910,8 @@
       "@rhost_flagdef"
     ],
     "sections": [],
-    "file": "flagdef-command.md"
+    "file": "flagdef-command.md",
+    "since": "1.0.0"
   },
   {
     "id": "flags",
@@ -3835,7 +3932,8 @@
         "aliases": []
       }
     ],
-    "file": "flags.md"
+    "file": "flags.md",
+    "since": "0.9.0"
   },
   {
     "id": "flex-function",
@@ -3868,7 +3966,8 @@
         "aliases": []
       }
     ],
-    "file": "flex-function.md"
+    "file": "flex-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "fn-function",
@@ -3885,7 +3984,8 @@
         "aliases": []
       }
     ],
-    "file": "fn-function.md"
+    "file": "fn-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "fold-function",
@@ -3902,7 +4002,8 @@
         "aliases": []
       }
     ],
-    "file": "fold-function.md"
+    "file": "fold-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "folder-command",
@@ -3912,7 +4013,8 @@
       "@mux_folder"
     ],
     "sections": [],
-    "file": "folder-command.md"
+    "file": "folder-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "force-command",
@@ -3933,7 +4035,8 @@
         "aliases": []
       }
     ],
-    "file": "force-command.md"
+    "file": "force-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "foreach-function",
@@ -3950,7 +4053,8 @@
         "aliases": []
       }
     ],
-    "file": "foreach-function.md"
+    "file": "foreach-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "formdecode-function",
@@ -3965,7 +4069,8 @@
         "aliases": []
       }
     ],
-    "file": "formdecode-function.md"
+    "file": "formdecode-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "formq-function",
@@ -3980,7 +4085,8 @@
         "aliases": []
       }
     ],
-    "file": "formq-function.md"
+    "file": "formq-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "function-command",
@@ -4040,7 +4146,8 @@
         "aliases": []
       }
     ],
-    "file": "function-command.md"
+    "file": "function-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "function-list",
@@ -4094,7 +4201,8 @@
         "aliases": []
       }
     ],
-    "file": "functions.md"
+    "file": "functions.md",
+    "since": "0.9.0"
   },
   {
     "id": "gallery",
@@ -4157,7 +4265,8 @@
         "aliases": []
       }
     ],
-    "file": "gauge-function.md"
+    "file": "gauge-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "globalroom-function",
@@ -4167,7 +4276,8 @@
       "globalroom"
     ],
     "sections": [],
-    "file": "globalroom-function.md"
+    "file": "globalroom-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "gmcpsupports-function",
@@ -4191,7 +4301,8 @@
         "aliases": []
       }
     ],
-    "file": "gmcpsupports-function.md"
+    "file": "gmcpsupports-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "gradient-function",
@@ -4242,7 +4353,8 @@
         "aliases": []
       }
     ],
-    "file": "gradient-function.md"
+    "file": "gradient-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "graph-components-function",
@@ -4265,7 +4377,8 @@
         "aliases": []
       }
     ],
-    "file": "graph-components-function.md"
+    "file": "graph-components-function.md",
+    "since": "1.1.2"
   },
   {
     "id": "graph-fold-function",
@@ -4294,7 +4407,8 @@
         "aliases": []
       }
     ],
-    "file": "graph-fold-function.md"
+    "file": "graph-fold-function.md",
+    "since": "1.1.2"
   },
   {
     "id": "graph-functions",
@@ -4359,7 +4473,8 @@
         "aliases": []
       }
     ],
-    "file": "graph-json-function.md"
+    "file": "graph-json-function.md",
+    "since": "1.1.2"
   },
   {
     "id": "graph-path-function",
@@ -4382,7 +4497,8 @@
         "aliases": []
       }
     ],
-    "file": "graph-path-function.md"
+    "file": "graph-path-function.md",
+    "since": "1.1.2"
   },
   {
     "id": "graph-reach-function",
@@ -4423,7 +4539,8 @@
         "aliases": []
       }
     ],
-    "file": "graph-reach-function.md"
+    "file": "graph-reach-function.md",
+    "since": "1.1.2"
   },
   {
     "id": "graphics",
@@ -4545,7 +4662,8 @@
         ]
       }
     ],
-    "file": "halt-command.md"
+    "file": "halt-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "hasarg-function",
@@ -4562,7 +4680,8 @@
         "aliases": []
       }
     ],
-    "file": "hasarg.md"
+    "file": "hasarg.md",
+    "since": "0.9.0"
   },
   {
     "id": "hasdepower-function",
@@ -4574,7 +4693,8 @@
       "ldepowers"
     ],
     "sections": [],
-    "file": "hasdepower-function.md"
+    "file": "hasdepower-function.md",
+    "since": "1.0.0"
   },
   {
     "id": "hasquota-function",
@@ -4584,7 +4704,8 @@
       "hasquota"
     ],
     "sections": [],
-    "file": "hasquota-function.md"
+    "file": "hasquota-function.md",
+    "since": "1.0.0"
   },
   {
     "id": "hastoggle-function",
@@ -4594,7 +4715,8 @@
       "hastoggle"
     ],
     "sections": [],
-    "file": "hastoggle-function.md"
+    "file": "hastoggle-function.md",
+    "since": "1.0.0"
   },
   {
     "id": "help-search",
@@ -4696,7 +4818,8 @@
         "aliases": []
       }
     ],
-    "file": "hook.md"
+    "file": "hook.md",
+    "since": "0.9.0"
   },
   {
     "id": "http-command",
@@ -4741,7 +4864,8 @@
         "aliases": []
       }
     ],
-    "file": "http-command.md"
+    "file": "http-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "http-examples",
@@ -4909,7 +5033,8 @@
       "@dialect_icmd"
     ],
     "sections": [],
-    "file": "icmd-command.md"
+    "file": "icmd-command.md",
+    "since": "1.0.0"
   },
   {
     "id": "if-command",
@@ -4927,7 +5052,8 @@
         "aliases": []
       }
     ],
-    "file": "if-command.md"
+    "file": "if-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "ifpicture-function",
@@ -4954,7 +5080,8 @@
         "aliases": []
       }
     ],
-    "file": "ifpicture-function.md"
+    "file": "ifpicture-function.md",
+    "since": "1.1.6"
   },
   {
     "id": "ilev-function",
@@ -4975,7 +5102,8 @@
         "aliases": []
       }
     ],
-    "file": "ilev-function.md"
+    "file": "ilev-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "image-attributes",
@@ -5001,7 +5129,8 @@
         "aliases": []
       }
     ],
-    "file": "image-attributes.md"
+    "file": "image-attributes.md",
+    "since": "0.9.0"
   },
   {
     "id": "include-command",
@@ -5042,7 +5171,8 @@
         "aliases": []
       }
     ],
-    "file": "include-command.md"
+    "file": "include-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "indexed-function",
@@ -5071,7 +5201,8 @@
         "aliases": []
       }
     ],
-    "file": "indexed-function.md"
+    "file": "indexed-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "inf-function",
@@ -5081,7 +5212,8 @@
       "inf"
     ],
     "sections": [],
-    "file": "inf-function.md"
+    "file": "inf-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "input-command",
@@ -5154,7 +5286,8 @@
         "aliases": []
       }
     ],
-    "file": "input-command.md"
+    "file": "input-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "interiors",
@@ -5193,7 +5326,8 @@
       "isxdigit"
     ],
     "sections": [],
-    "file": "isalpha-function.md"
+    "file": "isalpha-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "isdbref-function",
@@ -5210,7 +5344,8 @@
         "aliases": []
       }
     ],
-    "file": "isdbref-function.md"
+    "file": "isdbref-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "israt-function",
@@ -5220,7 +5355,8 @@
       "israt"
     ],
     "sections": [],
-    "file": "israt-function.md"
+    "file": "israt-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "iter-function",
@@ -5250,7 +5386,8 @@
         "aliases": []
       }
     ],
-    "file": "iter-function.md"
+    "file": "iter-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "recurring-jobs",
@@ -5303,7 +5440,8 @@
         "aliases": []
       }
     ],
-    "file": "jobs.md"
+    "file": "jobs.md",
+    "since": "0.9.0"
   },
   {
     "id": "json-array-function",
@@ -5320,7 +5458,8 @@
         "aliases": []
       }
     ],
-    "file": "json-array-function.md"
+    "file": "json-array-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "json-fill-function",
@@ -5337,7 +5476,8 @@
         "aliases": []
       }
     ],
-    "file": "json-fill-function.md"
+    "file": "json-fill-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "json-function",
@@ -5354,7 +5494,8 @@
         "aliases": []
       }
     ],
-    "file": "json-function.md"
+    "file": "json-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "json-graph-components-function",
@@ -5371,7 +5512,8 @@
         "aliases": []
       }
     ],
-    "file": "json-graph-components-function.md"
+    "file": "json-graph-components-function.md",
+    "since": "1.1.2"
   },
   {
     "id": "json-graph-fold-function",
@@ -5388,7 +5530,8 @@
         "aliases": []
       }
     ],
-    "file": "json-graph-fold-function.md"
+    "file": "json-graph-fold-function.md",
+    "since": "1.1.2"
   },
   {
     "id": "json-graph-path-function",
@@ -5405,7 +5548,8 @@
         "aliases": []
       }
     ],
-    "file": "json-graph-path-function.md"
+    "file": "json-graph-path-function.md",
+    "since": "1.1.2"
   },
   {
     "id": "json-graph-reach-function",
@@ -5422,7 +5566,8 @@
         "aliases": []
       }
     ],
-    "file": "json-graph-reach-function.md"
+    "file": "json-graph-reach-function.md",
+    "since": "1.1.2"
   },
   {
     "id": "json-map-function",
@@ -5451,7 +5596,8 @@
         "aliases": []
       }
     ],
-    "file": "json-map-function.md"
+    "file": "json-map-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "json-mod-function",
@@ -5468,7 +5614,8 @@
         "aliases": []
       }
     ],
-    "file": "json-mod-function.md"
+    "file": "json-mod-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "json-query-function",
@@ -5497,7 +5644,8 @@
         "aliases": []
       }
     ],
-    "file": "json-query-function.md"
+    "file": "json-query-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "json-tree-graph-function",
@@ -5514,7 +5662,8 @@
         "aliases": []
       }
     ],
-    "file": "json-tree-graph-function.md"
+    "file": "json-tree-graph-function.md",
+    "since": "1.1.2"
   },
   {
     "id": "json-walk-function",
@@ -5537,7 +5686,8 @@
         "aliases": []
       }
     ],
-    "file": "json-walk-function.md"
+    "file": "json-walk-function.md",
+    "since": "1.1.2"
   },
   {
     "id": "keepflags-function",
@@ -5549,7 +5699,8 @@
       "remflags"
     ],
     "sections": [],
-    "file": "keepflags-function.md"
+    "file": "keepflags-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "keeptype-function",
@@ -5561,7 +5712,8 @@
       "remtype"
     ],
     "sections": [],
-    "file": "keeptype-function.md"
+    "file": "keeptype-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "ladd-function",
@@ -5596,7 +5748,8 @@
         "aliases": []
       }
     ],
-    "file": "ladd-function.md"
+    "file": "ladd-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "land-function",
@@ -5621,7 +5774,8 @@
         "aliases": []
       }
     ],
-    "file": "land-function.md"
+    "file": "land-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "last-command",
@@ -5631,7 +5785,8 @@
       "@dialect_last"
     ],
     "sections": [],
-    "file": "last-command.md"
+    "file": "last-command.md",
+    "since": "1.0.0"
   },
   {
     "id": "lastcreate-function",
@@ -5641,7 +5796,8 @@
       "lastcreate"
     ],
     "sections": [],
-    "file": "lastcreate-function.md"
+    "file": "lastcreate-function.md",
+    "since": "1.0.0"
   },
   {
     "id": "lattr-function",
@@ -5660,7 +5816,8 @@
         "aliases": []
       }
     ],
-    "file": "lattr-function.md"
+    "file": "lattr-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "layout-borders",
@@ -5701,7 +5858,8 @@
     "title": "themes()",
     "aliases": [],
     "sections": [],
-    "file": "layout-functions.md"
+    "file": "layout-functions.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:theme()",
@@ -5709,7 +5867,8 @@
     "title": "theme()",
     "aliases": [],
     "sections": [],
-    "file": "layout-functions.md"
+    "file": "layout-functions.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:lflex()",
@@ -5717,7 +5876,8 @@
     "title": "lflex()",
     "aliases": [],
     "sections": [],
-    "file": "layout-functions.md"
+    "file": "layout-functions.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:item()",
@@ -5725,7 +5885,8 @@
     "title": "item()",
     "aliases": [],
     "sections": [],
-    "file": "layout-functions.md"
+    "file": "layout-functions.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:lfields()",
@@ -5733,7 +5894,8 @@
     "title": "lfields()",
     "aliases": [],
     "sections": [],
-    "file": "layout-functions.md"
+    "file": "layout-functions.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:ltree()",
@@ -5741,7 +5903,8 @@
     "title": "ltree()",
     "aliases": [],
     "sections": [],
-    "file": "layout-functions.md"
+    "file": "layout-functions.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:node()",
@@ -5749,7 +5912,8 @@
     "title": "node()",
     "aliases": [],
     "sections": [],
-    "file": "layout-functions.md"
+    "file": "layout-functions.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:lnode()",
@@ -5757,7 +5921,8 @@
     "title": "lnode()",
     "aliases": [],
     "sections": [],
-    "file": "layout-functions.md"
+    "file": "layout-functions.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:grid()",
@@ -5765,7 +5930,8 @@
     "title": "grid()",
     "aliases": [],
     "sections": [],
-    "file": "layout-functions.md"
+    "file": "layout-functions.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:ldatatable()",
@@ -5773,7 +5939,8 @@
     "title": "ldatatable()",
     "aliases": [],
     "sections": [],
-    "file": "layout-functions.md"
+    "file": "layout-functions.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:badge()",
@@ -5781,7 +5948,8 @@
     "title": "badge()",
     "aliases": [],
     "sections": [],
-    "file": "layout-functions.md"
+    "file": "layout-functions.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:ltimeline()",
@@ -5789,7 +5957,8 @@
     "title": "ltimeline()",
     "aliases": [],
     "sections": [],
-    "file": "layout-functions.md"
+    "file": "layout-functions.md",
+    "since": "1.1.6"
   },
   {
     "id": "legacy:lcrumbs()",
@@ -5797,7 +5966,8 @@
     "title": "lcrumbs()",
     "aliases": [],
     "sections": [],
-    "file": "layout-functions.md"
+    "file": "layout-functions.md",
+    "since": "1.1.6"
   },
   {
     "id": "legacy:ltabs()",
@@ -5805,7 +5975,8 @@
     "title": "ltabs()",
     "aliases": [],
     "sections": [],
-    "file": "layout-functions.md"
+    "file": "layout-functions.md",
+    "since": "1.1.6"
   },
   {
     "id": "layout-themes",
@@ -5977,7 +6148,8 @@
       "lbxor"
     ],
     "sections": [],
-    "file": "lband-function.md"
+    "file": "lband-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "lcat-function",
@@ -5987,7 +6159,8 @@
       "lcat"
     ],
     "sections": [],
-    "file": "lcat-function.md"
+    "file": "lcat-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "limath-function",
@@ -5997,7 +6170,8 @@
       "limath"
     ],
     "sections": [],
-    "file": "limath-function.md"
+    "file": "limath-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "list-command",
@@ -6014,7 +6188,8 @@
         ]
       }
     ],
-    "file": "list-command.md"
+    "file": "list-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "list-function",
@@ -6029,7 +6204,8 @@
         "aliases": []
       }
     ],
-    "file": "list-function.md"
+    "file": "list-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "list-separators",
@@ -6083,7 +6259,8 @@
       "listcommands"
     ],
     "sections": [],
-    "file": "listcommands-function.md"
+    "file": "listcommands-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "listdiff-function",
@@ -6104,7 +6281,8 @@
         "aliases": []
       }
     ],
-    "file": "listdiff-function.md"
+    "file": "listdiff-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "listen-command",
@@ -6153,7 +6331,8 @@
       "listflags"
     ],
     "sections": [],
-    "file": "listflags-function.md"
+    "file": "listflags-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "listtoggles-function",
@@ -6163,7 +6342,8 @@
       "listtoggles"
     ],
     "sections": [],
-    "file": "listtoggles-function.md"
+    "file": "listtoggles-function.md",
+    "since": "1.0.0"
   },
   {
     "id": "literal-command",
@@ -6182,7 +6362,8 @@
         ]
       }
     ],
-    "file": "literal-command.md"
+    "file": "literal-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "livewire-command",
@@ -6190,7 +6371,8 @@
     "title": "@livewire",
     "aliases": [],
     "sections": [],
-    "file": "livewire-command.md"
+    "file": "livewire-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "livewire-function",
@@ -6198,7 +6380,8 @@
     "title": "livewire()",
     "aliases": [],
     "sections": [],
-    "file": "livewire-function.md"
+    "file": "livewire-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "localfun",
@@ -6231,7 +6414,8 @@
         "aliases": []
       }
     ],
-    "file": "localfun.md"
+    "file": "localfun.md",
+    "since": "0.9.0"
   },
   {
     "id": "locate-function",
@@ -6254,7 +6438,8 @@
         "aliases": []
       }
     ],
-    "file": "locate-function.md"
+    "file": "locate-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "lock-evaluation-command",
@@ -6361,7 +6546,8 @@
       "lockcheck"
     ],
     "sections": [],
-    "file": "lockencode-function.md"
+    "file": "lockencode-function.md",
+    "since": "1.0.0"
   },
   {
     "id": "lockfilter-function",
@@ -6376,7 +6562,8 @@
         "aliases": []
       }
     ],
-    "file": "lockfilter-function.md"
+    "file": "lockfilter-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "locking",
@@ -6406,7 +6593,8 @@
         "aliases": []
       }
     ],
-    "file": "locking.md"
+    "file": "locking.md",
+    "since": "0.9.0"
   },
   {
     "id": "locktypes",
@@ -6449,7 +6637,8 @@
         "aliases": []
       }
     ],
-    "file": "look.md"
+    "file": "look.md",
+    "since": "0.9.0"
   },
   {
     "id": "lookup-site-function",
@@ -6459,7 +6648,8 @@
       "lookup_site"
     ],
     "sections": [],
-    "file": "lookup-site-function.md"
+    "file": "lookup-site-function.md",
+    "since": "1.0.0"
   },
   {
     "id": "lpage-command",
@@ -6467,7 +6657,8 @@
     "title": "lpage",
     "aliases": [],
     "sections": [],
-    "file": "lpage-command.md"
+    "file": "lpage-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "lsearch-function",
@@ -6514,7 +6705,8 @@
         "aliases": []
       }
     ],
-    "file": "lsearch-function.md"
+    "file": "lsearch-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "ltoggles-function",
@@ -6524,7 +6716,8 @@
       "ltoggles"
     ],
     "sections": [],
-    "file": "ltoggles-function.md"
+    "file": "ltoggles-function.md",
+    "since": "1.0.0"
   },
   {
     "id": "lzone-function",
@@ -6534,7 +6727,8 @@
       "lzone"
     ],
     "sections": [],
-    "file": "lzone-function.md"
+    "file": "lzone-function.md",
+    "since": "1.0.0"
   },
   {
     "id": "mail-other",
@@ -6574,7 +6768,8 @@
       "mailalias"
     ],
     "sections": [],
-    "file": "mailalias-function.md"
+    "file": "mailalias-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "malias-command",
@@ -6607,7 +6802,8 @@
         "aliases": []
       }
     ],
-    "file": "malias-command.md"
+    "file": "malias-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "map-function",
@@ -6628,7 +6824,8 @@
         "aliases": []
       }
     ],
-    "file": "map-function.md"
+    "file": "map-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "mapsql-command",
@@ -6676,7 +6873,8 @@
         "aliases": []
       }
     ],
-    "file": "mapsql-command.md"
+    "file": "mapsql-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "mapsql-function",
@@ -6697,7 +6895,8 @@
         "aliases": []
       }
     ],
-    "file": "mapsql-function.md"
+    "file": "mapsql-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "markdown",
@@ -6748,7 +6947,8 @@
       "mask"
     ],
     "sections": [],
-    "file": "mask-function.md"
+    "file": "mask-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "memo-function",
@@ -6777,7 +6977,8 @@
         "aliases": []
       }
     ],
-    "file": "memo-function.md"
+    "file": "memo-function.md",
+    "since": "1.0.0"
   },
   {
     "id": "message-command",
@@ -6822,7 +7023,8 @@
         "aliases": []
       }
     ],
-    "file": "message-command.md"
+    "file": "message-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "messages",
@@ -6862,7 +7064,8 @@
         "aliases": []
       }
     ],
-    "file": "mix-function.md"
+    "file": "mix-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "mogrifier",
@@ -6934,7 +7137,8 @@
         ]
       }
     ],
-    "file": "motd-command.md"
+    "file": "motd-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "move-function",
@@ -6942,7 +7146,8 @@
     "title": "move()",
     "aliases": [],
     "sections": [],
-    "file": "move-function.md"
+    "file": "move-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "movement",
@@ -6973,7 +7178,8 @@
     "title": "mrpage",
     "aliases": [],
     "sections": [],
-    "file": "mrpage-command.md"
+    "file": "mrpage-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "munge-function",
@@ -6996,7 +7202,8 @@
         "aliases": []
       }
     ],
-    "file": "munge-function.md"
+    "file": "munge-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "mushcode",
@@ -7027,25 +7234,29 @@
         "heading": "mailcount()",
         "aliases": [
           "mailsize()"
-        ]
+        ],
+        "since": "1.0.0"
       },
       {
         "id": "mailflags",
         "lookup": "mailflags()",
         "heading": "mailflags()",
-        "aliases": []
+        "aliases": [],
+        "since": "1.0.0"
       },
       {
         "id": "mailinfo",
         "lookup": "mailinfo()",
         "heading": "mailinfo()",
-        "aliases": []
+        "aliases": [],
+        "since": "1.0.0"
       },
       {
         "id": "mailreview",
         "lookup": "mailreview()",
         "heading": "mailreview()",
-        "aliases": []
+        "aliases": [],
+        "since": "1.0.0"
       }
     ],
     "file": "mux-mail-functions.md"
@@ -7136,7 +7347,8 @@
         "aliases": []
       }
     ],
-    "file": "nameq-function.md"
+    "file": "nameq-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "nameqm-function",
@@ -7146,7 +7358,8 @@
       "nameqm"
     ],
     "sections": [],
-    "file": "nameqm-function.md"
+    "file": "nameqm-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "newbie",
@@ -7188,7 +7401,8 @@
         "aliases": []
       }
     ],
-    "file": "notice-function.md"
+    "file": "notice-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "notify-command",
@@ -7209,7 +7423,8 @@
         "aliases": []
       }
     ],
-    "file": "notify-command.md"
+    "file": "notify-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "nsiter-function",
@@ -7219,7 +7434,8 @@
       "nsiter"
     ],
     "sections": [],
-    "file": "nsiter-function.md"
+    "file": "nsiter-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "nummember-function",
@@ -7231,7 +7447,8 @@
       "numwildmatch"
     ],
     "sections": [],
-    "file": "nummember-function.md"
+    "file": "nummember-function.md",
+    "since": "1.0.0"
   },
   {
     "id": "numpos-function",
@@ -7241,7 +7458,8 @@
       "numpos"
     ],
     "sections": [],
-    "file": "numpos-function.md"
+    "file": "numpos-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "oemit-command",
@@ -7256,7 +7474,8 @@
         "aliases": []
       }
     ],
-    "file": "oemit-command.md"
+    "file": "oemit-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "ofparse-function",
@@ -7266,7 +7485,8 @@
       "ofparse"
     ],
     "sections": [],
-    "file": "ofparse-function.md"
+    "file": "ofparse-function.md",
+    "since": "1.0.0"
   },
   {
     "id": "oob-command",
@@ -7296,7 +7516,8 @@
         "aliases": []
       }
     ],
-    "file": "oob-command.md"
+    "file": "oob-command.md",
+    "since": "1.1.2"
   },
   {
     "id": "oob-function",
@@ -7331,7 +7552,8 @@
         "aliases": []
       }
     ],
-    "file": "oob-function.md"
+    "file": "oob-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "page-functions",
@@ -7343,13 +7565,15 @@
         "id": "pagerecall",
         "lookup": "pagerecall()",
         "heading": "pagerecall()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "pageconversations",
         "lookup": "pageconversations()",
         "heading": "pageconversations()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "examples",
@@ -7411,7 +7635,8 @@
         "aliases": []
       }
     ],
-    "file": "page.md"
+    "file": "page.md",
+    "since": "0.9.0"
   },
   {
     "id": "pageformat-command",
@@ -7443,7 +7668,8 @@
         "aliases": []
       }
     ],
-    "file": "pager-function.md"
+    "file": "pager-function.md",
+    "since": "1.1.6"
   },
   {
     "id": "palette",
@@ -7502,7 +7728,8 @@
       "parenmatch"
     ],
     "sections": [],
-    "file": "parenmatch-function.md"
+    "file": "parenmatch-function.md",
+    "since": "1.0.0"
   },
   {
     "id": "parenstr-function",
@@ -7512,7 +7739,8 @@
       "parenstr"
     ],
     "sections": [],
-    "file": "parenstr-function.md"
+    "file": "parenstr-function.md",
+    "since": "1.0.0"
   },
   {
     "id": "parent",
@@ -7548,7 +7776,8 @@
         "aliases": []
       }
     ],
-    "file": "parent.md"
+    "file": "parent.md",
+    "since": "0.9.0"
   },
   {
     "id": "parents-function",
@@ -7556,7 +7785,8 @@
     "title": "parents()",
     "aliases": [],
     "sections": [],
-    "file": "parents-function.md"
+    "file": "parents-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "parsestr-function",
@@ -7585,7 +7815,8 @@
         "aliases": []
       }
     ],
-    "file": "parsestr-function.md"
+    "file": "parsestr-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "pemit-command",
@@ -7600,7 +7831,8 @@
         "aliases": []
       }
     ],
-    "file": "pemit-command.md"
+    "file": "pemit-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "pennmush-compatibility",
@@ -7658,7 +7890,8 @@
         "aliases": []
       }
     ],
-    "file": "permission-command.md"
+    "file": "permission-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "pfind-function",
@@ -7668,7 +7901,8 @@
       "pfind"
     ],
     "sections": [],
-    "file": "pfind-function.md"
+    "file": "pfind-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "pfun-function",
@@ -7691,7 +7925,8 @@
         "aliases": []
       }
     ],
-    "file": "pfun-function.md"
+    "file": "pfun-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "pid-function",
@@ -7708,7 +7943,8 @@
         "aliases": []
       }
     ],
-    "file": "pid-function.md"
+    "file": "pid-function.md",
+    "since": "1.0.0"
   },
   {
     "id": "pipe-command",
@@ -7716,7 +7952,8 @@
     "title": "@pipe",
     "aliases": [],
     "sections": [],
-    "file": "pipe-command.md"
+    "file": "pipe-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "piping",
@@ -7774,7 +8011,8 @@
       "playmem"
     ],
     "sections": [],
-    "file": "playmem-function.md"
+    "file": "playmem-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "plugin-command",
@@ -7792,7 +8030,8 @@
         ]
       }
     ],
-    "file": "plugin-command.md"
+    "file": "plugin-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "plugin-help",
@@ -7843,7 +8082,8 @@
     "title": "pose()",
     "aliases": [],
     "sections": [],
-    "file": "pose-function.md"
+    "file": "pose-function.md",
+    "since": "1.0.0"
   },
   {
     "id": "pose",
@@ -7862,7 +8102,8 @@
         "aliases": []
       }
     ],
-    "file": "pose.md"
+    "file": "pose.md",
+    "since": "0.9.0"
   },
   {
     "id": "power-command",
@@ -7897,7 +8138,8 @@
         "aliases": []
       }
     ],
-    "file": "power-command.md"
+    "file": "power-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "preferences",
@@ -7977,7 +8219,8 @@
         "aliases": []
       }
     ],
-    "file": "printf-function.md"
+    "file": "printf-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "privatize-function",
@@ -7994,7 +8237,8 @@
         "aliases": []
       }
     ],
-    "file": "privatize-function.md"
+    "file": "privatize-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "profile-command",
@@ -8030,7 +8274,8 @@
         "aliases": []
       }
     ],
-    "file": "profile-command.md"
+    "file": "profile-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "program-command",
@@ -8042,7 +8287,8 @@
       "@dialect_quitprogram"
     ],
     "sections": [],
-    "file": "program-command.md"
+    "file": "program-command.md",
+    "since": "1.0.0"
   },
   {
     "id": "progreset-command",
@@ -8052,7 +8298,8 @@
       "@rhost_progreset"
     ],
     "sections": [],
-    "file": "progreset-command.md"
+    "file": "progreset-command.md",
+    "since": "1.0.0"
   },
   {
     "id": "ps-command",
@@ -8067,7 +8314,8 @@
         "aliases": []
       }
     ],
-    "file": "ps-command.md"
+    "file": "ps-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "pueblo",
@@ -8082,7 +8330,8 @@
         "aliases": []
       }
     ],
-    "file": "pueblo.md"
+    "file": "pueblo.md",
+    "since": "0.9.0"
   },
   {
     "id": "puebloclient",
@@ -8090,7 +8339,8 @@
     "title": "PUEBLOCLIENT",
     "aliases": [],
     "sections": [],
-    "file": "puebloclient.md"
+    "file": "puebloclient.md",
+    "since": "1.0.0"
   },
   {
     "id": "puppets",
@@ -8141,7 +8391,8 @@
         "aliases": []
       }
     ],
-    "file": "push-command.md"
+    "file": "push-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "pushregs-function",
@@ -8151,7 +8402,8 @@
       "pushregs"
     ],
     "sections": [],
-    "file": "pushregs-function.md"
+    "file": "pushregs-function.md",
+    "since": "1.0.0"
   },
   {
     "id": "query-command",
@@ -8161,7 +8413,8 @@
       "@dialect_query"
     ],
     "sections": [],
-    "file": "query-command.md"
+    "file": "query-command.md",
+    "since": "1.0.0"
   },
   {
     "id": "queue-budgets",
@@ -8260,7 +8513,8 @@
         "aliases": []
       }
     ],
-    "file": "queuecontrol.md"
+    "file": "queuecontrol.md",
+    "since": "0.9.0"
   },
   {
     "id": "quota-command",
@@ -8278,7 +8532,8 @@
         ]
       }
     ],
-    "file": "quota-command.md"
+    "file": "quota-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "randpos-function",
@@ -8288,7 +8543,8 @@
       "randpos"
     ],
     "sections": [],
-    "file": "randpos-function.md"
+    "file": "randpos-function.md",
+    "since": "1.0.0"
   },
   {
     "id": "reality",
@@ -8341,7 +8597,8 @@
         "aliases": []
       }
     ],
-    "file": "reality.md"
+    "file": "reality.md",
+    "since": "0.9.0"
   },
   {
     "id": "recover-command",
@@ -8376,7 +8633,8 @@
         "aliases": []
       }
     ],
-    "file": "recover-command.md"
+    "file": "recover-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "regexp-classes",
@@ -8492,7 +8750,8 @@
         "aliases": []
       }
     ],
-    "file": "registers.md"
+    "file": "registers.md",
+    "since": "0.9.0"
   },
   {
     "id": "reglattri-function",
@@ -8504,7 +8763,8 @@
       "regnattri"
     ],
     "sections": [],
-    "file": "reglattri-function.md"
+    "file": "reglattri-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "reglmatch-function",
@@ -8525,7 +8785,8 @@
         "aliases": []
       }
     ],
-    "file": "reglmatch-function.md"
+    "file": "reglmatch-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "regmatch-function",
@@ -8549,7 +8810,8 @@
         "aliases": []
       }
     ],
-    "file": "regmatch-function.md"
+    "file": "regmatch-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "render-markdown-custom",
@@ -8674,7 +8936,8 @@
         "aliases": []
       }
     ],
-    "file": "render-markdown-custom.md"
+    "file": "render-markdown-custom.md",
+    "since": "0.9.0"
   },
   {
     "id": "render-markdown",
@@ -8763,7 +9026,8 @@
         "aliases": []
       }
     ],
-    "file": "render-markdown.md"
+    "file": "render-markdown.md",
+    "since": "0.9.0"
   },
   {
     "id": "renderplayers-function",
@@ -8792,7 +9056,8 @@
         "aliases": []
       }
     ],
-    "file": "renderplayers-function.md"
+    "file": "renderplayers-function.md",
+    "since": "1.1.0"
   },
   {
     "id": "respond",
@@ -8816,7 +9081,8 @@
         "aliases": []
       }
     ],
-    "file": "respond.md"
+    "file": "respond.md",
+    "since": "0.9.0"
   },
   {
     "id": "restrict",
@@ -8908,7 +9174,8 @@
         "aliases": []
       }
     ],
-    "file": "restrictedexpr.md"
+    "file": "restrictedexpr.md",
+    "since": "0.9.0"
   },
   {
     "id": "retry-command",
@@ -8923,7 +9190,8 @@
         "aliases": []
       }
     ],
-    "file": "retry-command.md"
+    "file": "retry-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "rhost-mail-functions",
@@ -8935,7 +9203,8 @@
         "id": "mailquick",
         "lookup": "mailquick()",
         "heading": "mailquick()",
-        "aliases": []
+        "aliases": [],
+        "since": "1.0.0"
       },
       {
         "id": "mailquota",
@@ -8943,13 +9212,15 @@
         "heading": "mailquota()",
         "aliases": [
           "msizetot()"
-        ]
+        ],
+        "since": "1.0.0"
       },
       {
         "id": "mailread",
         "lookup": "mailread()",
         "heading": "mailread()",
-        "aliases": []
+        "aliases": [],
+        "since": "1.0.0"
       },
       {
         "id": "foldercurrent",
@@ -8957,7 +9228,8 @@
         "heading": "foldercurrent()",
         "aliases": [
           "folderlist()"
-        ]
+        ],
+        "since": "1.0.0"
       }
     ],
     "file": "rhost-mail-functions.md"
@@ -9034,7 +9306,8 @@
         "aliases": []
       }
     ],
-    "file": "role-command.md"
+    "file": "role-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "roles",
@@ -9129,7 +9402,8 @@
         "aliases": []
       }
     ],
-    "file": "roles.md"
+    "file": "roles.md",
+    "since": "0.9.0"
   },
   {
     "id": "roll-command",
@@ -9137,7 +9411,8 @@
     "title": "@roll",
     "aliases": [],
     "sections": [],
-    "file": "roll-command.md"
+    "file": "roll-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "roll-data",
@@ -9221,7 +9496,8 @@
         "aliases": []
       }
     ],
-    "file": "roll-function.md"
+    "file": "roll-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "roll-modifiers",
@@ -9335,7 +9611,8 @@
     "title": "@rollback",
     "aliases": [],
     "sections": [],
-    "file": "rollback-command.md"
+    "file": "rollback-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "rollinfo-function",
@@ -9345,7 +9622,8 @@
       "rollinfo"
     ],
     "sections": [],
-    "file": "rollinfo-function.md"
+    "file": "rollinfo-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "rule-function",
@@ -9366,7 +9644,8 @@
         "aliases": []
       }
     ],
-    "file": "rule-function.md"
+    "file": "rule-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "rxdesc-function",
@@ -9383,7 +9662,8 @@
         "aliases": []
       }
     ],
-    "file": "rxdesc-function.md"
+    "file": "rxdesc-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "rxlevel-command",
@@ -9394,7 +9674,8 @@
       "@leveldefault"
     ],
     "sections": [],
-    "file": "rxlevel-command.md"
+    "file": "rxlevel-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "rxlevel-function",
@@ -9419,7 +9700,8 @@
         "aliases": []
       }
     ],
-    "file": "rxlevel-function.md"
+    "file": "rxlevel-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "sandbox-function",
@@ -9429,7 +9711,8 @@
       "sandbox"
     ],
     "sections": [],
-    "file": "sandbox-function.md"
+    "file": "sandbox-function.md",
+    "since": "1.0.0"
   },
   {
     "id": "schema-functions",
@@ -9461,7 +9744,8 @@
         "aliases": []
       }
     ],
-    "file": "schema-functions.md"
+    "file": "schema-functions.md",
+    "since": "0.9.0"
   },
   {
     "id": "screenreader-support",
@@ -9526,7 +9810,8 @@
         "aliases": []
       }
     ],
-    "file": "screenreader.md"
+    "file": "screenreader.md",
+    "since": "0.9.0"
   },
   {
     "id": "search-command",
@@ -9565,7 +9850,8 @@
         "aliases": []
       }
     ],
-    "file": "search-command.md"
+    "file": "search-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "searchng-function",
@@ -9579,7 +9865,8 @@
       "searchobjid"
     ],
     "sections": [],
-    "file": "searchng-function.md"
+    "file": "searchng-function.md",
+    "since": "1.0.0"
   },
   {
     "id": "secret-command",
@@ -9636,7 +9923,8 @@
         "aliases": []
       }
     ],
-    "file": "secret-command.md"
+    "file": "secret-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "securex-function",
@@ -9646,7 +9934,8 @@
       "securex"
     ],
     "sections": [],
-    "file": "securex-function.md"
+    "file": "securex-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:Security",
@@ -9726,7 +10015,8 @@
         "aliases": []
       }
     ],
-    "file": "set-command.md"
+    "file": "set-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "setq-function",
@@ -9774,7 +10064,8 @@
         "aliases": []
       }
     ],
-    "file": "setq-function.md"
+    "file": "setq-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "setqm-function",
@@ -9805,7 +10096,8 @@
         "aliases": []
       }
     ],
-    "file": "setqm-function.md"
+    "file": "setqm-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "setqmatch-function",
@@ -9817,7 +10109,8 @@
       "listmatch"
     ],
     "sections": [],
-    "file": "setqmatch-function.md"
+    "file": "setqmatch-function.md",
+    "since": "1.0.0"
   },
   {
     "id": "sha1-function",
@@ -9825,7 +10118,8 @@
     "title": "sha1()",
     "aliases": [],
     "sections": [],
-    "file": "sha1-function.md"
+    "file": "sha1-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:Chat",
@@ -9837,7 +10131,8 @@
       "Channels"
     ],
     "sections": [],
-    "file": "sharpchat.md"
+    "file": "sharpchat.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@chat",
@@ -9847,7 +10142,8 @@
       "\u002B"
     ],
     "sections": [],
-    "file": "sharpchat.md"
+    "file": "sharpchat.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:CHAN_USEFIRSTMATCH",
@@ -9867,7 +10163,8 @@
       "nscemit()"
     ],
     "sections": [],
-    "file": "sharpchat.md"
+    "file": "sharpchat.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:Channel Pictures",
@@ -9883,7 +10180,8 @@
     "title": "@channel",
     "aliases": [],
     "sections": [],
-    "file": "sharpchat.md"
+    "file": "sharpchat.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@channel other",
@@ -9919,7 +10217,8 @@
       "clearcom"
     ],
     "sections": [],
-    "file": "sharpchat.md"
+    "file": "sharpchat.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:MUX Channel Admin",
@@ -9935,7 +10234,8 @@
       "@cpflags"
     ],
     "sections": [],
-    "file": "sharpchat.md"
+    "file": "sharpchat.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@cset",
@@ -9943,7 +10243,8 @@
     "title": "@cset",
     "aliases": [],
     "sections": [],
-    "file": "sharpchat.md"
+    "file": "sharpchat.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@-attributes",
@@ -9991,7 +10292,8 @@
     "title": "@@",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@aclone",
@@ -10206,7 +10508,8 @@
       "@attrchown"
     ],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@atrlock",
@@ -10216,7 +10519,8 @@
       "@attrlock"
     ],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@asuccess",
@@ -10254,7 +10558,8 @@
     "title": "@boot",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@chown",
@@ -10262,7 +10567,8 @@
     "title": "@chown",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@chownall",
@@ -10270,7 +10576,8 @@
     "title": "@chownall",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@chzoneall",
@@ -10278,7 +10585,8 @@
     "title": "@chzoneall",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@comment",
@@ -10350,7 +10658,8 @@
     "title": "@create",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@dbck",
@@ -10358,7 +10667,8 @@
     "title": "@dbck",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@describe",
@@ -10378,7 +10688,8 @@
       "@unrecycle"
     ],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@doing",
@@ -10394,7 +10705,8 @@
     "title": "@drain",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@dump",
@@ -10402,7 +10714,8 @@
     "title": "@dump",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@ealias",
@@ -10422,7 +10735,8 @@
       "@eunlock"
     ],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@emit",
@@ -10433,7 +10747,8 @@
       "\\"
     ],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@enable",
@@ -10443,7 +10758,8 @@
       "@disable"
     ],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@zenter",
@@ -10473,7 +10789,8 @@
     "title": "@entrances",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@exitformat",
@@ -10489,7 +10806,8 @@
     "title": "@firstexit",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@find",
@@ -10497,7 +10815,8 @@
     "title": "@find",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@forwardlist",
@@ -10533,7 +10852,8 @@
     "title": "@grep",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@haven",
@@ -10549,7 +10869,8 @@
     "title": "@hide",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@idescribe",
@@ -10568,7 +10889,8 @@
     "title": "HUH_COMMAND",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@idle",
@@ -10600,7 +10922,8 @@
     "title": "@kick",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@lemit",
@@ -10608,7 +10931,8 @@
     "title": "@lemit",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@link",
@@ -10616,7 +10940,8 @@
     "title": "@link",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@destination",
@@ -10635,7 +10960,8 @@
     "title": "@lset",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@log",
@@ -10643,7 +10969,8 @@
     "title": "@log",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@logwipe",
@@ -10651,7 +10978,8 @@
     "title": "@logwipe",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@moniker",
@@ -10659,7 +10987,8 @@
     "title": "@moniker",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@name",
@@ -10667,7 +10996,8 @@
     "title": "@name",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@oname",
@@ -10685,7 +11015,8 @@
     "title": "@newpassword",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@nspemit",
@@ -10700,7 +11031,8 @@
       "@nsprompt"
     ],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@open",
@@ -10708,7 +11040,8 @@
     "title": "@open",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@parent",
@@ -10716,7 +11049,8 @@
     "title": "@parent",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@package",
@@ -10724,7 +11058,8 @@
     "title": "@package",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@password",
@@ -10732,7 +11067,8 @@
     "title": "@password",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@receive",
@@ -10762,7 +11098,8 @@
     "title": "@pcreate",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@prompt",
@@ -10770,7 +11107,8 @@
     "title": "@prompt",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:PROMPT_NEWLINES",
@@ -10778,7 +11116,8 @@
     "title": "PROMPT_NEWLINES",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@poll",
@@ -10786,7 +11125,8 @@
     "title": "@poll",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@poor",
@@ -10794,7 +11134,8 @@
     "title": "@poor",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@prefix",
@@ -10810,7 +11151,8 @@
     "title": "@purge",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@readcache",
@@ -10818,7 +11160,8 @@
     "title": "@readcache",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@remit",
@@ -10826,7 +11169,8 @@
     "title": "@remit",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@restart",
@@ -10834,7 +11178,8 @@
     "title": "@restart",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@scan",
@@ -10842,7 +11187,8 @@
     "title": "@scan",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:\u0026",
@@ -10850,7 +11196,8 @@
     "title": "\u0026",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:~",
@@ -10858,7 +11205,8 @@
     "title": "~",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:ATTRIB_SET",
@@ -10868,7 +11216,8 @@
       "@_"
     ],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@gender",
@@ -10876,7 +11225,8 @@
     "title": "@gender",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@sex",
@@ -10892,7 +11242,8 @@
     "title": "@shutdown",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@slave",
@@ -10900,7 +11251,8 @@
     "title": "@slave",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:colorstyle",
@@ -10958,7 +11310,8 @@
     "title": "@stats",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@sweep",
@@ -10966,7 +11319,8 @@
     "title": "@sweep",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@ulock",
@@ -10976,7 +11330,8 @@
       "@uunlock"
     ],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@unlink",
@@ -10984,7 +11339,8 @@
     "title": "@unlink",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@unlock",
@@ -10992,7 +11348,8 @@
     "title": "@unlock",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@locale",
@@ -11000,7 +11357,8 @@
     "title": "@locale",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@map",
@@ -11008,7 +11366,8 @@
     "title": "@map",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@version",
@@ -11016,7 +11375,8 @@
     "title": "@version",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@wall",
@@ -11027,7 +11387,8 @@
       "@wizwall"
     ],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@wcheck",
@@ -11035,7 +11396,8 @@
     "title": "@wcheck",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@whereis",
@@ -11043,7 +11405,8 @@
     "title": "@whereis",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@wipe",
@@ -11051,7 +11414,8 @@
     "title": "@wipe",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@zemit",
@@ -11059,7 +11423,8 @@
     "title": "@zemit",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:ahelp",
@@ -11069,7 +11434,8 @@
       "anews"
     ],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:brief",
@@ -11077,7 +11443,8 @@
     "title": "brief",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:cd",
@@ -11088,7 +11455,8 @@
       "cv"
     ],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:OUTPUTPREFIX",
@@ -11098,7 +11466,8 @@
       "OUTPUTSUFFIX"
     ],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:IDLE",
@@ -11106,7 +11475,8 @@
     "title": "IDLE",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:teach",
@@ -11114,7 +11484,8 @@
     "title": "teach",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:drop",
@@ -11122,7 +11493,8 @@
     "title": "drop",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:enter",
@@ -11130,7 +11502,8 @@
     "title": "enter",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:examine",
@@ -11138,7 +11511,8 @@
     "title": "examine",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:follow",
@@ -11146,7 +11520,8 @@
     "title": "follow",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:dismiss",
@@ -11154,7 +11529,8 @@
     "title": "dismiss",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:desert",
@@ -11162,7 +11538,8 @@
     "title": "desert",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:empty",
@@ -11170,7 +11547,8 @@
     "title": "empty",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:get",
@@ -11180,7 +11558,8 @@
       "take"
     ],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@buy",
@@ -11207,7 +11586,8 @@
     "title": "buy",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:give",
@@ -11215,7 +11595,8 @@
     "title": "give",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:go",
@@ -11226,7 +11607,8 @@
       "move"
     ],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:INFO",
@@ -11234,7 +11616,8 @@
     "title": "INFO",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:inventory",
@@ -11244,7 +11627,8 @@
       "i"
     ],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:leave",
@@ -11252,7 +11636,8 @@
     "title": "leave",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:LOGOUT",
@@ -11260,7 +11645,8 @@
     "title": "LOGOUT",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:news",
@@ -11268,7 +11654,8 @@
     "title": "news",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:\u0022",
@@ -11278,7 +11665,8 @@
       "say"
     ],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:score",
@@ -11286,7 +11674,8 @@
     "title": "score",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:think",
@@ -11294,7 +11683,8 @@
     "title": "think",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:connect",
@@ -11302,7 +11692,8 @@
     "title": "connect",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:register",
@@ -11310,7 +11701,8 @@
     "title": "register",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:login",
@@ -11318,7 +11710,8 @@
     "title": "login",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:create",
@@ -11326,7 +11719,8 @@
     "title": "create",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:play",
@@ -11334,7 +11728,8 @@
     "title": "play",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:claim",
@@ -11342,7 +11737,8 @@
     "title": "claim",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:version",
@@ -11350,7 +11746,8 @@
     "title": "version",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:QUIT",
@@ -11358,7 +11755,8 @@
     "title": "QUIT",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:unfollow",
@@ -11366,7 +11764,8 @@
     "title": "unfollow",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:use",
@@ -11374,7 +11773,8 @@
     "title": "use",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:walk",
@@ -11382,7 +11782,8 @@
     "title": "walk",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:WARN_ON_MISSING",
@@ -11390,7 +11791,8 @@
     "title": "WARN_ON_MISSING",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:UNIMPLEMENTED_COMMAND",
@@ -11398,7 +11800,8 @@
     "title": "UNIMPLEMENTED_COMMAND",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:whisper",
@@ -11408,7 +11811,8 @@
       "w"
     ],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:SESSION",
@@ -11416,7 +11820,8 @@
     "title": "SESSION",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:with",
@@ -11424,7 +11829,8 @@
     "title": "with",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:MSSP-REQUEST",
@@ -11432,7 +11838,8 @@
     "title": "MSSP-REQUEST",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@suggest",
@@ -11440,7 +11847,8 @@
     "title": "@suggest",
     "aliases": [],
     "sections": [],
-    "file": "sharpcmd.md"
+    "file": "sharpcmd.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@ps/history",
@@ -11488,7 +11896,8 @@
       "Translation"
     ],
     "sections": [],
-    "file": "sharpcode.md"
+    "file": "sharpcode.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@config attribs",
@@ -11726,7 +12135,8 @@
     "title": "ANSI",
     "aliases": [],
     "sections": [],
-    "file": "sharpflag.md"
+    "file": "sharpflag.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:AUDIBLE",
@@ -11984,7 +12394,8 @@
     "title": "MONIKER",
     "aliases": [],
     "sections": [],
-    "file": "sharpflag.md"
+    "file": "sharpflag.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:MYOPIC",
@@ -12372,7 +12783,8 @@
       "null()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:abs()",
@@ -12380,7 +12792,8 @@
     "title": "abs()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:account()",
@@ -12388,7 +12801,8 @@
     "title": "account()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:accountchars()",
@@ -12396,7 +12810,8 @@
     "title": "accountchars()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:accname()",
@@ -12404,7 +12819,8 @@
     "title": "accname()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:acos()",
@@ -12412,7 +12828,8 @@
     "title": "acos()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:add()",
@@ -12420,7 +12837,8 @@
     "title": "add()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:after()",
@@ -12428,7 +12846,8 @@
     "title": "after()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:allof()",
@@ -12436,7 +12855,8 @@
     "title": "allof()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:alphamax()",
@@ -12444,7 +12864,8 @@
     "title": "alphamax()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:alphamin()",
@@ -12452,7 +12873,8 @@
     "title": "alphamin()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:and()",
@@ -12462,7 +12884,8 @@
       "cand()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:andflags()",
@@ -12472,7 +12895,8 @@
       "andlflags()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:andlpowers()",
@@ -12480,7 +12904,8 @@
     "title": "andlpowers()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:aposs()",
@@ -12490,7 +12915,8 @@
       "%a"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:art()",
@@ -12498,7 +12924,8 @@
     "title": "art()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:asin()",
@@ -12506,7 +12933,8 @@
     "title": "asin()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:atan()",
@@ -12516,7 +12944,8 @@
       "atan2()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:atrlock()",
@@ -12526,7 +12955,8 @@
       "attrlock()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:attrib_set()",
@@ -12534,7 +12964,8 @@
     "title": "attrib_set()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:attrib_set#()",
@@ -12542,7 +12973,8 @@
     "title": "attrib_set#()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:band()",
@@ -12550,7 +12982,8 @@
     "title": "band()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:baseconv()",
@@ -12558,7 +12991,8 @@
     "title": "baseconv()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:beep()",
@@ -12566,7 +13000,8 @@
     "title": "beep()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:before()",
@@ -12574,7 +13009,8 @@
     "title": "before()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:benchmark()",
@@ -12582,7 +13018,8 @@
     "title": "benchmark()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:between()",
@@ -12590,7 +13027,8 @@
     "title": "between()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:bittype()",
@@ -12598,7 +13036,8 @@
     "title": "bittype()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:brackets()",
@@ -12606,7 +13045,8 @@
     "title": "brackets()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:bnand()",
@@ -12614,7 +13054,8 @@
     "title": "bnand()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:bnot()",
@@ -12622,7 +13063,8 @@
     "title": "bnot()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:bor()",
@@ -12630,7 +13072,8 @@
     "title": "bor()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:bound()",
@@ -12638,7 +13081,8 @@
     "title": "bound()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:bxor()",
@@ -12646,7 +13090,8 @@
     "title": "bxor()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:capstr()",
@@ -12654,7 +13099,8 @@
     "title": "capstr()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:cat()",
@@ -12664,7 +13110,8 @@
       "strcat()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:checkpass()",
@@ -12672,7 +13119,8 @@
     "title": "checkpass()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:choose()",
@@ -12680,7 +13128,8 @@
     "title": "choose()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:chr()",
@@ -12690,7 +13139,8 @@
       "ord()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:clientzone()",
@@ -12698,7 +13148,8 @@
     "title": "clientzone()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:clone()",
@@ -12706,7 +13157,8 @@
     "title": "clone()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:cmds()",
@@ -12714,7 +13166,8 @@
     "title": "cmds()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:sent()",
@@ -12722,7 +13175,8 @@
     "title": "sent()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:recv()",
@@ -12730,7 +13184,8 @@
     "title": "recv()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:comp()",
@@ -12738,7 +13193,8 @@
     "title": "comp()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:con()",
@@ -12746,7 +13202,8 @@
     "title": "con()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:cond()",
@@ -12758,7 +13215,8 @@
       "ncondall()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:config()",
@@ -12766,7 +13224,8 @@
     "title": "config()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:conn()",
@@ -12774,7 +13233,8 @@
     "title": "conn()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:controls()",
@@ -12782,7 +13242,8 @@
     "title": "controls()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:convsecs()",
@@ -12792,7 +13253,8 @@
       "convutcsecs()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:cos()",
@@ -12800,7 +13262,8 @@
     "title": "cos()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:cpad()",
@@ -12808,7 +13271,8 @@
     "title": "cpad()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:crc32()",
@@ -12816,7 +13280,8 @@
     "title": "crc32()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:pcreate()",
@@ -12824,7 +13289,8 @@
     "title": "pcreate()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:create()",
@@ -12832,7 +13298,8 @@
     "title": "create()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:ctime()",
@@ -12842,7 +13309,8 @@
       "csecs()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:Angles",
@@ -12858,7 +13326,8 @@
     "title": "ctu()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:dec()",
@@ -12866,7 +13335,8 @@
     "title": "dec()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:decomposeweb()",
@@ -12874,7 +13344,8 @@
     "title": "decomposeweb()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:decompose()",
@@ -12882,7 +13353,8 @@
     "title": "decompose()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:default()",
@@ -12890,7 +13362,8 @@
     "title": "default()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:destroy()",
@@ -12898,7 +13371,8 @@
     "title": "destroy()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:strdelete()",
@@ -12908,7 +13382,8 @@
       "delete()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:die()",
@@ -12916,7 +13391,8 @@
     "title": "die()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:dig()",
@@ -12924,7 +13400,8 @@
     "title": "dig()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:digest()",
@@ -12937,7 +13414,8 @@
       "Hash"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:dist2d()",
@@ -12945,7 +13423,8 @@
     "title": "dist2d()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:dist3d()",
@@ -12953,7 +13432,8 @@
     "title": "dist3d()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:distribute()",
@@ -12961,7 +13441,8 @@
     "title": "distribute()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:div()",
@@ -12972,7 +13453,8 @@
       "fdiv()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:doing()",
@@ -12980,7 +13462,8 @@
     "title": "doing()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:e()",
@@ -12991,7 +13474,8 @@
       "some()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:exp()",
@@ -13007,7 +13491,8 @@
     "title": "edefault()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:edit()",
@@ -13015,7 +13500,8 @@
     "title": "edit()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:elements()",
@@ -13023,7 +13509,8 @@
     "title": "elements()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:elock()",
@@ -13031,7 +13518,8 @@
     "title": "elock()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:emit()",
@@ -13041,7 +13529,8 @@
       "nsemit()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:encode64()",
@@ -13052,7 +13541,8 @@
       "Base64"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:encrypt()",
@@ -13062,7 +13552,8 @@
       "decrypt()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:entrances()",
@@ -13070,7 +13561,8 @@
     "title": "entrances()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:eq()",
@@ -13078,7 +13570,8 @@
     "title": "eq()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:error()",
@@ -13086,7 +13579,8 @@
     "title": "error()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:escape()",
@@ -13094,7 +13588,8 @@
     "title": "escape()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:eval()",
@@ -13104,7 +13599,8 @@
       "get_eval()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:exit()",
@@ -13112,7 +13608,8 @@
     "title": "exit()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:extract()",
@@ -13120,7 +13617,8 @@
     "title": "extract()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:filter()",
@@ -13130,7 +13628,8 @@
       "filterbool()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:filterq()",
@@ -13138,7 +13637,8 @@
     "title": "filterq()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:findable()",
@@ -13146,7 +13646,8 @@
     "title": "findable()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:first()",
@@ -13154,7 +13655,8 @@
     "title": "first()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:firstof()",
@@ -13162,7 +13664,8 @@
     "title": "firstof()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:flags()",
@@ -13170,7 +13673,8 @@
     "title": "flags()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:lflags()",
@@ -13178,7 +13682,8 @@
     "title": "lflags()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:flip()",
@@ -13188,7 +13693,8 @@
       "reverse()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:fmod()",
@@ -13196,7 +13702,8 @@
     "title": "fmod()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:followers()",
@@ -13204,7 +13711,8 @@
     "title": "followers()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:following()",
@@ -13212,7 +13720,8 @@
     "title": "following()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:fraction()",
@@ -13220,7 +13729,8 @@
     "title": "fraction()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:fullname()",
@@ -13228,7 +13738,8 @@
     "title": "fullname()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:functions()",
@@ -13236,7 +13747,8 @@
     "title": "functions()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:get()",
@@ -13246,7 +13758,8 @@
       "xget()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:getpids()",
@@ -13254,7 +13767,8 @@
     "title": "getpids()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:syntaxdiagnostics()",
@@ -13262,7 +13776,8 @@
     "title": "syntaxdiagnostics()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:grab()",
@@ -13273,7 +13788,8 @@
       "regrabi()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:graball()",
@@ -13284,7 +13800,8 @@
       "regraballi()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:grep()",
@@ -13299,7 +13816,8 @@
       "pgrep()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:gt()",
@@ -13307,7 +13825,8 @@
     "title": "gt()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:gte()",
@@ -13315,7 +13834,8 @@
     "title": "gte()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:hasattr()",
@@ -13327,7 +13847,8 @@
       "hasattrpval()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:hasflag()",
@@ -13335,7 +13856,8 @@
     "title": "hasflag()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:haspower()",
@@ -13343,7 +13865,8 @@
     "title": "haspower()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:hasrole()",
@@ -13351,7 +13874,8 @@
     "title": "hasrole()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:hastype()",
@@ -13359,7 +13883,8 @@
     "title": "hastype()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:hidden()",
@@ -13367,7 +13892,8 @@
     "title": "hidden()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:home()",
@@ -13375,7 +13901,8 @@
     "title": "home()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:host()",
@@ -13385,7 +13912,8 @@
       "hostname()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:idle()",
@@ -13395,7 +13923,8 @@
       "idlesecs()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:if()",
@@ -13405,7 +13934,8 @@
       "ifelse()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:iname()",
@@ -13413,7 +13943,8 @@
     "title": "iname()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:inc()",
@@ -13421,7 +13952,8 @@
     "title": "inc()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:index()",
@@ -13429,7 +13961,8 @@
     "title": "index()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:insert()",
@@ -13439,7 +13972,8 @@
       "linsert()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:isdaylight()",
@@ -13447,7 +13981,8 @@
     "title": "isdaylight()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:isapproved()",
@@ -13455,7 +13990,8 @@
     "title": "isapproved()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:isint()",
@@ -13463,7 +13999,8 @@
     "title": "isint()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:isnum()",
@@ -13471,7 +14008,8 @@
     "title": "isnum()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:isregexp()",
@@ -13479,7 +14017,8 @@
     "title": "isregexp()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:isword()",
@@ -13487,7 +14026,8 @@
     "title": "isword()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:items()",
@@ -13495,7 +14035,8 @@
     "title": "items()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:itemize()",
@@ -13505,7 +14046,8 @@
       "elist()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:ibreak()",
@@ -13513,7 +14055,8 @@
     "title": "ibreak()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:ipaddr()",
@@ -13521,7 +14064,8 @@
     "title": "ipaddr()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:jiter()",
@@ -13529,7 +14073,8 @@
     "title": "jiter()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:last()",
@@ -13537,7 +14082,8 @@
     "title": "last()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:lattrcmds()",
@@ -13545,7 +14091,8 @@
     "title": "lattrcmds()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:lcmds()",
@@ -13553,7 +14100,8 @@
     "title": "lcmds()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:nattr()",
@@ -13567,7 +14115,8 @@
       "regnattrp()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:lcon()",
@@ -13575,7 +14124,8 @@
     "title": "lcon()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:lcstr()",
@@ -13585,7 +14135,8 @@
       "lcstr2()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:ldelete()",
@@ -13593,7 +14144,8 @@
     "title": "ldelete()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:ledit()",
@@ -13601,7 +14153,8 @@
     "title": "ledit()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:left()",
@@ -13609,7 +14162,8 @@
     "title": "left()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:nslemit()",
@@ -13619,7 +14173,8 @@
       "lemit()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:letq()",
@@ -13627,7 +14182,8 @@
     "title": "letq()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:lexits()",
@@ -13635,7 +14191,8 @@
     "title": "lexits()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:ljust()",
@@ -13643,7 +14200,8 @@
     "title": "ljust()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:link()",
@@ -13651,7 +14209,8 @@
     "title": "link()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:lit()",
@@ -13659,7 +14218,8 @@
     "title": "lit()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:lmath()",
@@ -13667,7 +14227,8 @@
     "title": "lmath()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:ln()",
@@ -13675,7 +14236,8 @@
     "title": "ln()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:lnum()",
@@ -13683,7 +14245,8 @@
     "title": "lnum()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:loc()",
@@ -13691,7 +14254,8 @@
     "title": "loc()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:localize()",
@@ -13699,7 +14263,8 @@
     "title": "localize()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:lock()",
@@ -13707,7 +14272,8 @@
     "title": "lock()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:llocks()",
@@ -13717,7 +14283,8 @@
       "locks()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:lockflags()",
@@ -13725,7 +14292,8 @@
     "title": "lockflags()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:llockflags()",
@@ -13733,7 +14301,8 @@
     "title": "llockflags()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:lockowner()",
@@ -13741,7 +14310,8 @@
     "title": "lockowner()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:listset()",
@@ -13749,7 +14319,8 @@
     "title": "listset()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:lset()",
@@ -13757,7 +14328,8 @@
     "title": "lset()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:log()",
@@ -13765,7 +14337,8 @@
     "title": "log()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:lpad()",
@@ -13773,7 +14346,8 @@
     "title": "lpad()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:lparent()",
@@ -13781,7 +14355,8 @@
     "title": "lparent()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:lplayers()",
@@ -13789,7 +14364,8 @@
     "title": "lplayers()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:lthings()",
@@ -13799,7 +14375,8 @@
       "lobjects()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:lpos()",
@@ -13807,7 +14384,8 @@
     "title": "lpos()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:lrand()",
@@ -13815,7 +14393,8 @@
     "title": "lrand()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:lstats()",
@@ -13825,7 +14404,8 @@
       "stats()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:lt()",
@@ -13833,7 +14413,8 @@
     "title": "lt()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:lte()",
@@ -13841,7 +14422,8 @@
     "title": "lte()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:lvcon()",
@@ -13849,7 +14431,8 @@
     "title": "lvcon()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:lvexits()",
@@ -13857,7 +14440,8 @@
     "title": "lvexits()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:lvplayers()",
@@ -13865,7 +14449,8 @@
     "title": "lvplayers()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:lvthings()",
@@ -13875,7 +14460,8 @@
       "lvobjects()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:lwho()",
@@ -13885,7 +14471,8 @@
       "lwhoid()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:max()",
@@ -13893,7 +14480,8 @@
     "title": "max()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:avg()",
@@ -13903,7 +14491,8 @@
       "mean()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:median()",
@@ -13911,7 +14500,8 @@
     "title": "median()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:member()",
@@ -13919,7 +14509,8 @@
     "title": "member()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:merge()",
@@ -13927,7 +14518,8 @@
     "title": "merge()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:message()",
@@ -13935,7 +14527,8 @@
     "title": "message()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:mid()",
@@ -13943,7 +14536,8 @@
     "title": "mid()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:min()",
@@ -13951,7 +14545,8 @@
     "title": "min()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:mod()",
@@ -13963,7 +14558,8 @@
       "remainder()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:money()",
@@ -13971,7 +14567,8 @@
     "title": "money()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:mtime()",
@@ -13981,7 +14578,8 @@
       "msecs()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:mudname()",
@@ -13991,7 +14589,8 @@
       "mudurl()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:mul()",
@@ -13999,7 +14598,8 @@
     "title": "mul()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:mwho()",
@@ -14009,7 +14609,8 @@
       "mwhoid()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:alias()",
@@ -14019,7 +14620,8 @@
       "fullalias()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:name()",
@@ -14027,7 +14629,8 @@
     "title": "name()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:moniker()",
@@ -14037,7 +14640,8 @@
       "cname()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:moon()",
@@ -14045,7 +14649,8 @@
     "title": "moon()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:namelist()",
@@ -14053,7 +14658,8 @@
     "title": "namelist()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:namegrab()",
@@ -14063,7 +14669,8 @@
       "namegraball()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:nand()",
@@ -14074,7 +14681,8 @@
       "cnand()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:nearby()",
@@ -14082,7 +14690,8 @@
     "title": "nearby()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:neq()",
@@ -14090,7 +14699,8 @@
     "title": "neq()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:next()",
@@ -14098,7 +14708,8 @@
     "title": "next()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:nextdbref()",
@@ -14106,7 +14717,8 @@
     "title": "nextdbref()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:nor()",
@@ -14116,7 +14728,8 @@
       "ncor()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:not()",
@@ -14124,7 +14737,8 @@
     "title": "not()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:num()",
@@ -14132,7 +14746,8 @@
     "title": "num()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:nvcon()",
@@ -14142,7 +14757,8 @@
       "ncon()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:nvexits()",
@@ -14152,7 +14768,8 @@
       "nexits()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:nvplayers()",
@@ -14162,7 +14779,8 @@
       "nplayers()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:nvthings()",
@@ -14174,7 +14792,8 @@
       "nvobjects()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:nmwho()",
@@ -14184,7 +14803,8 @@
       "nwho()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:obj()",
@@ -14194,7 +14814,8 @@
       "%o"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:objeval()",
@@ -14202,7 +14823,8 @@
     "title": "objeval()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:objevals()",
@@ -14210,7 +14832,8 @@
     "title": "objevals()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:objid()",
@@ -14218,7 +14841,8 @@
     "title": "objid()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:objmem()",
@@ -14226,7 +14850,8 @@
     "title": "objmem()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:oemit()",
@@ -14236,7 +14861,8 @@
       "nsoemit()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:open()",
@@ -14244,7 +14870,8 @@
     "title": "open()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:or()",
@@ -14254,7 +14881,8 @@
       "cor()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:orflags()",
@@ -14264,7 +14892,8 @@
       "orlflags()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:orlpowers()",
@@ -14272,7 +14901,8 @@
     "title": "orlpowers()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:owner()",
@@ -14280,7 +14910,8 @@
     "title": "owner()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:pack()",
@@ -14288,7 +14919,8 @@
     "title": "pack()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:parent()",
@@ -14296,7 +14928,8 @@
     "title": "parent()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:pemit()",
@@ -14308,7 +14941,8 @@
       "nsprompt()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:permission()",
@@ -14316,7 +14950,8 @@
     "title": "permission()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:pi()",
@@ -14324,7 +14959,8 @@
     "title": "pi()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:pidinfo()",
@@ -14332,7 +14968,8 @@
     "title": "pidinfo()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:playermem()",
@@ -14340,7 +14977,8 @@
     "title": "playermem()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:player()",
@@ -14348,7 +14986,8 @@
     "title": "player()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:pmatch()",
@@ -14356,7 +14995,8 @@
     "title": "pmatch()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:motd()",
@@ -14368,7 +15008,8 @@
       "fullmotd()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:poll()",
@@ -14376,7 +15017,8 @@
     "title": "poll()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:lpids()",
@@ -14384,7 +15026,8 @@
     "title": "lpids()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:lports()",
@@ -14394,7 +15037,8 @@
       "ports()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:pos()",
@@ -14402,7 +15046,8 @@
     "title": "pos()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:poss()",
@@ -14412,7 +15057,8 @@
       "%p"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:power()",
@@ -14420,7 +15066,8 @@
     "title": "power()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:powers()",
@@ -14428,7 +15075,8 @@
     "title": "powers()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:quota()",
@@ -14436,7 +15084,8 @@
     "title": "quota()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:r()",
@@ -14447,7 +15096,8 @@
       "r-function"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:rand()",
@@ -14455,7 +15105,8 @@
     "title": "rand()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:randword()",
@@ -14465,7 +15116,8 @@
       "pickrand()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:randextract()",
@@ -14473,7 +15125,8 @@
     "title": "randextract()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:regedit()",
@@ -14485,7 +15138,8 @@
       "regeditalli()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:regreplace()",
@@ -14493,7 +15147,8 @@
     "title": "regreplace()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:remit()",
@@ -14503,7 +15158,8 @@
       "nsremit()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:remove()",
@@ -14511,7 +15167,8 @@
     "title": "remove()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:render()",
@@ -14519,7 +15176,8 @@
     "title": "render()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:repeat()",
@@ -14527,7 +15185,8 @@
     "title": "repeat()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:lreplace()",
@@ -14537,7 +15196,8 @@
       "replace()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:lrooms()",
@@ -14545,7 +15205,8 @@
     "title": "lrooms()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:rest()",
@@ -14553,7 +15214,8 @@
     "title": "rest()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:revwords()",
@@ -14561,7 +15223,8 @@
     "title": "revwords()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:right()",
@@ -14569,7 +15232,8 @@
     "title": "right()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:rjust()",
@@ -14577,7 +15241,8 @@
     "title": "rjust()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:rloc()",
@@ -14585,7 +15250,8 @@
     "title": "rloc()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:rnum()",
@@ -14593,7 +15259,8 @@
     "title": "rnum()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:roles()",
@@ -14601,7 +15268,8 @@
     "title": "roles()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:roman()",
@@ -14609,7 +15277,8 @@
     "title": "roman()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:room()",
@@ -14617,7 +15286,8 @@
     "title": "room()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:root()",
@@ -14625,7 +15295,8 @@
     "title": "root()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:round()",
@@ -14636,7 +15307,8 @@
       "floor()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:rpad()",
@@ -14644,7 +15316,8 @@
     "title": "rpad()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:s()",
@@ -14654,7 +15327,8 @@
       "s-function"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:scan()",
@@ -14662,7 +15336,8 @@
     "title": "scan()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:scramble()",
@@ -14670,7 +15345,8 @@
     "title": "scramble()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:secs()",
@@ -14678,7 +15354,8 @@
     "title": "secs()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:secure()",
@@ -14686,7 +15363,8 @@
     "title": "secure()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:set()",
@@ -14694,7 +15372,8 @@
     "title": "set()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:setdiff()",
@@ -14702,7 +15381,8 @@
     "title": "setdiff()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:setsymdiff()",
@@ -14710,7 +15390,8 @@
     "title": "setsymdiff()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:setinter()",
@@ -14718,7 +15399,8 @@
     "title": "setinter()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:listq()",
@@ -14728,7 +15410,8 @@
       "unsetq()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:registers()",
@@ -14736,7 +15419,8 @@
     "title": "registers()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:setunion()",
@@ -14744,7 +15428,8 @@
     "title": "setunion()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:sha0()",
@@ -14752,7 +15437,8 @@
     "title": "sha0()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:shl()",
@@ -14760,7 +15446,8 @@
     "title": "shl()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:shr()",
@@ -14768,7 +15455,8 @@
     "title": "shr()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:shuffle()",
@@ -14776,7 +15464,8 @@
     "title": "shuffle()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:sign()",
@@ -14784,7 +15473,8 @@
     "title": "sign()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:sin()",
@@ -14792,7 +15482,8 @@
     "title": "sin()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:sort()",
@@ -14800,7 +15491,8 @@
     "title": "sort()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:sortby()",
@@ -14808,7 +15500,8 @@
     "title": "sortby()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:sortkey()",
@@ -14816,7 +15509,8 @@
     "title": "sortkey()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:soundlike()",
@@ -14826,7 +15520,8 @@
       "soundslike()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:space()",
@@ -14834,7 +15529,8 @@
     "title": "space()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:spellnum()",
@@ -14842,7 +15538,8 @@
     "title": "spellnum()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:ordinal()",
@@ -14850,7 +15547,8 @@
     "title": "ordinal()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:splice()",
@@ -14858,7 +15556,8 @@
     "title": "splice()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:SQL Examples",
@@ -14874,7 +15573,8 @@
     "title": "sqlescape()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:sqrt()",
@@ -14882,7 +15582,8 @@
     "title": "sqrt()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:squish()",
@@ -14890,7 +15591,8 @@
     "title": "squish()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:starttime()",
@@ -14901,7 +15603,8 @@
       "restartsecs()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:restarts()",
@@ -14909,7 +15612,8 @@
     "title": "restarts()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:ssl()",
@@ -14917,7 +15621,8 @@
     "title": "ssl()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:step()",
@@ -14925,7 +15630,8 @@
     "title": "step()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:stepargs()",
@@ -14933,7 +15639,8 @@
     "title": "stepargs()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:stddev()",
@@ -14941,7 +15648,8 @@
     "title": "stddev()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:strfirstof()",
@@ -14951,7 +15659,8 @@
       "strallof()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:strinsert()",
@@ -14959,7 +15668,8 @@
     "title": "strinsert()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:strip()",
@@ -14967,7 +15677,8 @@
     "title": "strip()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:stripaccents()",
@@ -14975,7 +15686,8 @@
     "title": "stripaccents()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:stripansi()",
@@ -14983,7 +15695,8 @@
     "title": "stripansi()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:displaywidth()",
@@ -14991,7 +15704,8 @@
     "title": "displaywidth()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:graphemecount()",
@@ -14999,7 +15713,8 @@
     "title": "graphemecount()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:graphemes()",
@@ -15007,7 +15722,8 @@
     "title": "graphemes()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:strlen()",
@@ -15015,7 +15731,8 @@
     "title": "strlen()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:strmatch()",
@@ -15023,7 +15740,8 @@
     "title": "strmatch()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:strmem()",
@@ -15031,7 +15749,8 @@
     "title": "strmem()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:strreplace()",
@@ -15039,7 +15758,8 @@
     "title": "strreplace()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:sub()",
@@ -15047,7 +15767,8 @@
     "title": "sub()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:subj()",
@@ -15057,7 +15778,8 @@
       "%s"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:reswitch()",
@@ -15069,7 +15791,8 @@
       "reswitchalli()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:Switch Wildcards",
@@ -15089,7 +15812,8 @@
       "%$0"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:t()",
@@ -15097,7 +15821,8 @@
     "title": "t()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:table()",
@@ -15105,7 +15830,8 @@
     "title": "table()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:tan()",
@@ -15113,7 +15839,8 @@
     "title": "tan()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:tel()",
@@ -15121,7 +15848,8 @@
     "title": "tel()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:JSON Functions",
@@ -15137,7 +15865,8 @@
     "title": "isjson()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:json_group_by()",
@@ -15145,7 +15874,8 @@
     "title": "json_group_by()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:JSON Paths",
@@ -15161,7 +15891,8 @@
     "title": "testlock()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:etime()",
@@ -15169,7 +15900,8 @@
     "title": "etime()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:timestring()",
@@ -15177,7 +15909,8 @@
     "title": "timestring()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:stringsecs()",
@@ -15185,7 +15918,8 @@
     "title": "stringsecs()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:timezone()",
@@ -15193,7 +15927,8 @@
     "title": "timezone()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "1.1.1"
   },
   {
     "id": "legacy:tr()",
@@ -15201,7 +15936,8 @@
     "title": "tr()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:trigger()",
@@ -15209,7 +15945,8 @@
     "title": "trigger()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:trunc()",
@@ -15219,7 +15956,8 @@
       "val()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:type()",
@@ -15227,7 +15965,8 @@
     "title": "type()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:ucstr()",
@@ -15237,7 +15976,8 @@
       "ucstr2()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:udefault()",
@@ -15247,7 +15987,8 @@
       "uldefault()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:unique()",
@@ -15255,7 +15996,8 @@
     "title": "unique()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:unpack()",
@@ -15263,7 +16005,8 @@
     "title": "unpack()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:unmark()",
@@ -15271,7 +16014,8 @@
     "title": "unmark()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:v()",
@@ -15281,7 +16025,8 @@
       "v-function"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:vadd()",
@@ -15289,7 +16034,8 @@
     "title": "vadd()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:vcross()",
@@ -15297,7 +16043,8 @@
     "title": "vcross()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:vdim()",
@@ -15305,7 +16052,8 @@
     "title": "vdim()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:vdot()",
@@ -15313,7 +16061,8 @@
     "title": "vdot()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:verb()",
@@ -15321,7 +16070,8 @@
     "title": "verb()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:vmin()",
@@ -15329,7 +16079,8 @@
     "title": "vmin()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:vmax()",
@@ -15337,7 +16088,8 @@
     "title": "vmax()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:version()",
@@ -15347,7 +16099,8 @@
       "numversion()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:visible()",
@@ -15355,7 +16108,8 @@
     "title": "visible()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:vmag()",
@@ -15363,7 +16117,8 @@
     "title": "vmag()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:vmul()",
@@ -15371,7 +16126,8 @@
     "title": "vmul()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:vsub()",
@@ -15379,7 +16135,8 @@
     "title": "vsub()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:vunit()",
@@ -15387,7 +16144,8 @@
     "title": "vunit()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:width()",
@@ -15399,7 +16157,8 @@
       "SCREENHEIGHT"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:where()",
@@ -15407,7 +16166,8 @@
     "title": "where()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:wipe()",
@@ -15415,7 +16175,8 @@
     "title": "wipe()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:wordpos()",
@@ -15423,7 +16184,8 @@
     "title": "wordpos()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:words()",
@@ -15431,7 +16193,8 @@
     "title": "words()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:xattr()",
@@ -15443,7 +16206,8 @@
       "regxattrp()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:xor()",
@@ -15451,7 +16215,8 @@
     "title": "xor()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:xvcon()",
@@ -15461,7 +16226,8 @@
       "xcon()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:xvexits()",
@@ -15471,7 +16237,8 @@
       "xexits()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:xvplayers()",
@@ -15481,7 +16248,8 @@
       "xplayers()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:xvthings()",
@@ -15493,7 +16261,8 @@
       "xvobjects()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:xwho()",
@@ -15505,7 +16274,8 @@
       "xmwhoid()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:zfind()",
@@ -15513,7 +16283,8 @@
     "title": "zfind()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:zwho()",
@@ -15523,7 +16294,8 @@
       "zmwho()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:zemit()",
@@ -15533,7 +16305,8 @@
       "nszemit()"
     ],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:zfun()",
@@ -15541,7 +16314,8 @@
     "title": "zfun()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:zone()",
@@ -15549,7 +16323,8 @@
     "title": "zone()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:uptime()",
@@ -15557,7 +16332,8 @@
     "title": "uptime()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:suggest()",
@@ -15565,7 +16341,8 @@
     "title": "suggest()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:connrecord()",
@@ -15573,7 +16350,8 @@
     "title": "connrecord()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:addrlog()",
@@ -15581,7 +16359,8 @@
     "title": "addrlog()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:urlencode()",
@@ -15589,7 +16368,8 @@
     "title": "urlencode()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:urldecode()",
@@ -15597,7 +16377,8 @@
     "title": "urldecode()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:hmac()",
@@ -15605,7 +16386,8 @@
     "title": "hmac()",
     "aliases": [],
     "sections": [],
-    "file": "sharpfunc.md"
+    "file": "sharpfunc.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:@lock-simple",
@@ -15770,7 +16552,8 @@
       "@mail"
     ],
     "sections": [],
-    "file": "sharpmail.md"
+    "file": "sharpmail.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:Reading Mail",
@@ -15898,7 +16681,8 @@
     "title": "folderstats()",
     "aliases": [],
     "sections": [],
-    "file": "sharpmail.md"
+    "file": "sharpmail.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:mail()",
@@ -15906,7 +16690,8 @@
     "title": "mail()",
     "aliases": [],
     "sections": [],
-    "file": "sharpmail.md"
+    "file": "sharpmail.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:maillist()",
@@ -15914,7 +16699,8 @@
     "title": "maillist()",
     "aliases": [],
     "sections": [],
-    "file": "sharpmail.md"
+    "file": "sharpmail.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:mailfrom()",
@@ -15926,7 +16712,8 @@
       "mailsubject()"
     ],
     "sections": [],
-    "file": "sharpmail.md"
+    "file": "sharpmail.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:mailthread()",
@@ -15934,7 +16721,8 @@
     "title": "mailthread()",
     "aliases": [],
     "sections": [],
-    "file": "sharpmail.md"
+    "file": "sharpmail.md",
+    "since": "1.1.2"
   },
   {
     "id": "legacy:mailstats()",
@@ -15945,7 +16733,8 @@
       "mailfstats()"
     ],
     "sections": [],
-    "file": "sharpmail.md"
+    "file": "sharpmail.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:mailsend()",
@@ -15953,7 +16742,8 @@
     "title": "mailsend()",
     "aliases": [],
     "sections": [],
-    "file": "sharpmail.md"
+    "file": "sharpmail.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:malias()",
@@ -15961,7 +16751,8 @@
     "title": "malias()",
     "aliases": [],
     "sections": [],
-    "file": "sharpmail.md"
+    "file": "sharpmail.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:HTML",
@@ -15969,7 +16760,8 @@
     "title": "HTML",
     "aliases": [],
     "sections": [],
-    "file": "sharpmedia.md"
+    "file": "sharpmedia.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:pueblo()",
@@ -15977,7 +16769,8 @@
     "title": "pueblo()",
     "aliases": [],
     "sections": [],
-    "file": "sharpmedia.md"
+    "file": "sharpmedia.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:HTML Functions",
@@ -15993,7 +16786,8 @@
     "title": "html()",
     "aliases": [],
     "sections": [],
-    "file": "sharpmedia.md"
+    "file": "sharpmedia.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:tag()",
@@ -16001,7 +16795,8 @@
     "title": "tag()",
     "aliases": [],
     "sections": [],
-    "file": "sharpmedia.md"
+    "file": "sharpmedia.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:endtag()",
@@ -16009,7 +16804,8 @@
     "title": "endtag()",
     "aliases": [],
     "sections": [],
-    "file": "sharpmedia.md"
+    "file": "sharpmedia.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:cmdlink()",
@@ -16017,7 +16813,8 @@
     "title": "cmdlink()",
     "aliases": [],
     "sections": [],
-    "file": "sharpmedia.md"
+    "file": "sharpmedia.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:cmdmenu()",
@@ -16025,7 +16822,8 @@
     "title": "cmdmenu()",
     "aliases": [],
     "sections": [],
-    "file": "sharpmedia.md"
+    "file": "sharpmedia.md",
+    "since": "1.1.2"
   },
   {
     "id": "legacy:lcmdmenu()",
@@ -16033,7 +16831,8 @@
     "title": "lcmdmenu()",
     "aliases": [],
     "sections": [],
-    "file": "sharpmedia.md"
+    "file": "sharpmedia.md",
+    "since": "1.1.2"
   },
   {
     "id": "legacy:Media Functions",
@@ -16049,7 +16848,8 @@
     "title": "sound()",
     "aliases": [],
     "sections": [],
-    "file": "sharpmedia.md"
+    "file": "sharpmedia.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:music()",
@@ -16057,7 +16857,8 @@
     "title": "music()",
     "aliases": [],
     "sections": [],
-    "file": "sharpmedia.md"
+    "file": "sharpmedia.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:stopsound()",
@@ -16065,7 +16866,8 @@
     "title": "stopsound()",
     "aliases": [],
     "sections": [],
-    "file": "sharpmedia.md"
+    "file": "sharpmedia.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:image()",
@@ -16073,7 +16875,8 @@
     "title": "image()",
     "aliases": [],
     "sections": [],
-    "file": "sharpmedia.md"
+    "file": "sharpmedia.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:pane()",
@@ -16081,7 +16884,8 @@
     "title": "pane()",
     "aliases": [],
     "sections": [],
-    "file": "sharpmedia.md"
+    "file": "sharpmedia.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:preformat()",
@@ -16089,7 +16893,8 @@
     "title": "preformat()",
     "aliases": [],
     "sections": [],
-    "file": "sharpmedia.md"
+    "file": "sharpmedia.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:clearscreen()",
@@ -16097,7 +16902,8 @@
     "title": "clearscreen()",
     "aliases": [],
     "sections": [],
-    "file": "sharpmedia.md"
+    "file": "sharpmedia.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:prefetch()",
@@ -16105,7 +16911,8 @@
     "title": "prefetch()",
     "aliases": [],
     "sections": [],
-    "file": "sharpmedia.md"
+    "file": "sharpmedia.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:expirelinks()",
@@ -16113,7 +16920,8 @@
     "title": "expirelinks()",
     "aliases": [],
     "sections": [],
-    "file": "sharpmedia.md"
+    "file": "sharpmedia.md",
+    "since": "0.9.0"
   },
   {
     "id": "sharpmush-features",
@@ -16204,7 +17012,8 @@
       "\u0026help"
     ],
     "sections": [],
-    "file": "sharptop.md"
+    "file": "sharptop.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:\u002Bhelp",
@@ -16357,7 +17166,8 @@
       "Home"
     ],
     "sections": [],
-    "file": "sharptop.md"
+    "file": "sharptop.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:LAST",
@@ -16367,7 +17177,8 @@
       "LASTLOGOUT"
     ],
     "sections": [],
-    "file": "sharptop.md"
+    "file": "sharptop.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:LASTSITE",
@@ -16425,7 +17236,8 @@
     "title": "Money",
     "aliases": [],
     "sections": [],
-    "file": "sharptop.md"
+    "file": "sharptop.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:Non-standard Attributes",
@@ -16610,7 +17422,8 @@
     "title": "wikimembers()",
     "aliases": [],
     "sections": [],
-    "file": "sharpwiki.md"
+    "file": "sharpwiki.md",
+    "since": "1.1.0"
   },
   {
     "id": "legacy:wikimember()",
@@ -16618,7 +17431,8 @@
     "title": "wikimember()",
     "aliases": [],
     "sections": [],
-    "file": "sharpwiki.md"
+    "file": "sharpwiki.md",
+    "since": "1.1.0"
   },
   {
     "id": "legacy:wikicategory()",
@@ -16626,7 +17440,8 @@
     "title": "wikicategory()",
     "aliases": [],
     "sections": [],
-    "file": "sharpwiki.md"
+    "file": "sharpwiki.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:wikilist()",
@@ -16634,7 +17449,8 @@
     "title": "wikilist()",
     "aliases": [],
     "sections": [],
-    "file": "sharpwiki.md"
+    "file": "sharpwiki.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:wikisearch()",
@@ -16642,7 +17458,8 @@
     "title": "wikisearch()",
     "aliases": [],
     "sections": [],
-    "file": "sharpwiki.md"
+    "file": "sharpwiki.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:wikirecent()",
@@ -16650,7 +17467,8 @@
     "title": "wikirecent()",
     "aliases": [],
     "sections": [],
-    "file": "sharpwiki.md"
+    "file": "sharpwiki.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:wikifact()",
@@ -16658,7 +17476,8 @@
     "title": "wikifact()",
     "aliases": [],
     "sections": [],
-    "file": "sharpwiki.md"
+    "file": "sharpwiki.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:wikiquery()",
@@ -16666,7 +17485,8 @@
     "title": "wikiquery()",
     "aliases": [],
     "sections": [],
-    "file": "sharpwiki.md"
+    "file": "sharpwiki.md",
+    "since": "0.9.0"
   },
   {
     "id": "legacy:wikiaccess()",
@@ -16674,7 +17494,8 @@
     "title": "wikiaccess()",
     "aliases": [],
     "sections": [],
-    "file": "sharpwiki.md"
+    "file": "sharpwiki.md",
+    "since": "0.9.0"
   },
   {
     "id": "site-command",
@@ -16684,7 +17505,8 @@
       "@rhost_site"
     ],
     "sections": [],
-    "file": "site-command.md"
+    "file": "site-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "sitelock-command",
@@ -16719,7 +17541,8 @@
         "aliases": []
       }
     ],
-    "file": "sitelock-command.md"
+    "file": "sitelock-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "size-function",
@@ -16729,7 +17552,8 @@
       "size"
     ],
     "sections": [],
-    "file": "size-function.md"
+    "file": "size-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "object-snapshots",
@@ -16784,7 +17608,8 @@
         "aliases": []
       }
     ],
-    "file": "snapshots.md"
+    "file": "snapshots.md",
+    "since": "0.9.0"
   },
   {
     "id": "socket-commands",
@@ -16851,7 +17676,8 @@
         "aliases": []
       }
     ],
-    "file": "sockset-command.md"
+    "file": "sockset-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "sorting",
@@ -16889,7 +17715,8 @@
         "aliases": []
       }
     ],
-    "file": "soundex-function.md"
+    "file": "soundex-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "speak",
@@ -16949,7 +17776,8 @@
         "aliases": []
       }
     ],
-    "file": "speak.md"
+    "file": "speak.md",
+    "since": "0.9.0"
   },
   {
     "id": "sql-command",
@@ -16972,7 +17800,8 @@
         "aliases": []
       }
     ],
-    "file": "sql-command.md"
+    "file": "sql-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "sql-function",
@@ -16993,7 +17822,8 @@
         "aliases": []
       }
     ],
-    "file": "sql-function.md"
+    "file": "sql-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "standin-function",
@@ -17008,7 +17838,8 @@
         "aliases": []
       }
     ],
-    "file": "standin-function.md"
+    "file": "standin-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "stat-function",
@@ -17023,7 +17854,8 @@
         "aliases": []
       }
     ],
-    "file": "stat-function.md"
+    "file": "stat-function.md",
+    "since": "1.1.6"
   },
   {
     "id": "steps-function",
@@ -17044,7 +17876,8 @@
         "aliases": []
       }
     ],
-    "file": "steps-function.md"
+    "file": "steps-function.md",
+    "since": "1.1.6"
   },
   {
     "id": "stopevent-function",
@@ -17054,7 +17887,8 @@
       "stopevent"
     ],
     "sections": [],
-    "file": "stopevent-function.md"
+    "file": "stopevent-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "storage-command",
@@ -17093,7 +17927,8 @@
         ]
       }
     ],
-    "file": "storage-command.md"
+    "file": "storage-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "str-function",
@@ -17103,7 +17938,8 @@
       "str"
     ],
     "sections": [],
-    "file": "str-function.md"
+    "file": "str-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "strdistance-function",
@@ -17124,7 +17960,8 @@
         "aliases": []
       }
     ],
-    "file": "strdistance-function.md"
+    "file": "strdistance-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "strfunc-function",
@@ -17134,7 +17971,8 @@
       "strfunc"
     ],
     "sections": [],
-    "file": "strfunc-function.md"
+    "file": "strfunc-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "strlenraw-function",
@@ -17144,7 +17982,8 @@
       "strlenraw"
     ],
     "sections": [],
-    "file": "strlenraw-function.md"
+    "file": "strlenraw-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "subeval-function",
@@ -17154,7 +17993,8 @@
       "subeval"
     ],
     "sections": [],
-    "file": "subeval-function.md"
+    "file": "subeval-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "substitutions",
@@ -17218,7 +18058,8 @@
       "successes"
     ],
     "sections": [],
-    "file": "successes-function.md"
+    "file": "successes-function.md",
+    "since": "1.0.0"
   },
   {
     "id": "swatch-function",
@@ -17233,7 +18074,8 @@
         "aliases": []
       }
     ],
-    "file": "swatch-function.md"
+    "file": "swatch-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "switch-command",
@@ -17275,7 +18117,8 @@
         "aliases": []
       }
     ],
-    "file": "switch-command.md"
+    "file": "switch-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "switch-function",
@@ -17301,7 +18144,8 @@
         "aliases": []
       }
     ],
-    "file": "switch-function.md"
+    "file": "switch-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "tabs-function",
@@ -17322,7 +18166,8 @@
         "aliases": []
       }
     ],
-    "file": "tabs-function.md"
+    "file": "tabs-function.md",
+    "since": "1.1.6"
   },
   {
     "id": "tag-command",
@@ -17333,7 +18178,8 @@
       "tags"
     ],
     "sections": [],
-    "file": "tag-command.md"
+    "file": "tag-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "tagref-function",
@@ -17349,7 +18195,8 @@
       "tagmatch"
     ],
     "sections": [],
-    "file": "tagref-function.md"
+    "file": "tagref-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "tagwrap-function",
@@ -17370,7 +18217,8 @@
         "aliases": []
       }
     ],
-    "file": "tagwrap-function.md"
+    "file": "tagwrap-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "teleport-command",
@@ -17385,7 +18233,8 @@
         "aliases": []
       }
     ],
-    "file": "teleport-command.md"
+    "file": "teleport-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "terminfo-function",
@@ -17418,7 +18267,8 @@
         "aliases": []
       }
     ],
-    "file": "terminfo-function.md"
+    "file": "terminfo-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "textfile-function",
@@ -17437,7 +18287,8 @@
         "aliases": []
       }
     ],
-    "file": "textfile-function.md"
+    "file": "textfile-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "theme-command",
@@ -17521,7 +18372,8 @@
         "aliases": []
       }
     ],
-    "file": "theme-command.md"
+    "file": "theme-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "time-function",
@@ -17539,7 +18391,8 @@
         "aliases": []
       }
     ],
-    "file": "time-function.md"
+    "file": "time-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "timecalc-function",
@@ -17557,7 +18410,8 @@
         "aliases": []
       }
     ],
-    "file": "timecalc-function.md"
+    "file": "timecalc-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "timefmt-function",
@@ -17574,7 +18428,8 @@
         "aliases": []
       }
     ],
-    "file": "timefmt-function.md"
+    "file": "timefmt-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "timeline-function",
@@ -17595,7 +18450,8 @@
         "aliases": []
       }
     ],
-    "file": "timeline-function.md"
+    "file": "timeline-function.md",
+    "since": "1.1.6"
   },
   {
     "id": "timezones",
@@ -17643,7 +18499,8 @@
       "tohex"
     ],
     "sections": [],
-    "file": "tobin-function.md"
+    "file": "tobin-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "toggle-command",
@@ -17651,7 +18508,8 @@
     "title": "@toggle",
     "aliases": [],
     "sections": [],
-    "file": "toggle-command.md"
+    "file": "toggle-command.md",
+    "since": "1.0.0"
   },
   {
     "id": "toggle-function",
@@ -17661,7 +18519,8 @@
       "toggle"
     ],
     "sections": [],
-    "file": "toggle-function.md"
+    "file": "toggle-function.md",
+    "since": "1.0.0"
   },
   {
     "id": "toggledef-command",
@@ -17669,7 +18528,8 @@
     "title": "@toggledef",
     "aliases": [],
     "sections": [],
-    "file": "toggledef-command.md"
+    "file": "toggledef-command.md",
+    "since": "1.0.0"
   },
   {
     "id": "toggles",
@@ -17698,7 +18558,8 @@
         "aliases": []
       }
     ],
-    "file": "tone-function.md"
+    "file": "tone-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "topics",
@@ -17723,7 +18584,8 @@
       "totcmds"
     ],
     "sections": [],
-    "file": "totcmds-function.md"
+    "file": "totcmds-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "totmember-function",
@@ -17733,7 +18595,8 @@
       "totmember"
     ],
     "sections": [],
-    "file": "totmember-function.md"
+    "file": "totmember-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "totpos-function",
@@ -17743,7 +18606,8 @@
       "totpos"
     ],
     "sections": [],
-    "file": "totpos-function.md"
+    "file": "totpos-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "trace-function",
@@ -17753,7 +18617,8 @@
       "trace"
     ],
     "sections": [],
-    "file": "trace-function.md"
+    "file": "trace-function.md",
+    "since": "1.0.0"
   },
   {
     "id": "translate-function",
@@ -17763,7 +18628,8 @@
       "translate"
     ],
     "sections": [],
-    "file": "translate-function.md"
+    "file": "translate-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "tree-function",
@@ -17790,7 +18656,8 @@
         "aliases": []
       }
     ],
-    "file": "tree-function.md"
+    "file": "tree-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "trigger-command",
@@ -17817,7 +18684,8 @@
         "aliases": []
       }
     ],
-    "file": "trigger-command.md"
+    "file": "trigger-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "trim-function",
@@ -17835,7 +18703,8 @@
         "aliases": []
       }
     ],
-    "file": "trim-function.md"
+    "file": "trim-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "u-function",
@@ -17860,7 +18729,8 @@
         "aliases": []
       }
     ],
-    "file": "u-function.md"
+    "file": "u-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "u2default-function",
@@ -17872,7 +18742,8 @@
       "u2ldefault"
     ],
     "sections": [],
-    "file": "u2default-function.md"
+    "file": "u2default-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "u2local-function",
@@ -17890,7 +18761,8 @@
         "aliases": []
       }
     ],
-    "file": "u2local-function.md"
+    "file": "u2local-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "uargs-function",
@@ -17907,7 +18779,8 @@
         "aliases": []
       }
     ],
-    "file": "uargs-function.md"
+    "file": "uargs-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "ueval-function",
@@ -17927,7 +18800,8 @@
         "aliases": []
       }
     ],
-    "file": "ueval-function.md"
+    "file": "ueval-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "ulocal-function",
@@ -17944,7 +18818,8 @@
         "aliases": []
       }
     ],
-    "file": "ulocal-function.md"
+    "file": "ulocal-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "uptime-command",
@@ -17959,7 +18834,8 @@
         "aliases": []
       }
     ],
-    "file": "uptime-command.md"
+    "file": "uptime-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "url-unescape-function",
@@ -17969,7 +18845,8 @@
       "url_unescape"
     ],
     "sections": [],
-    "file": "url-unescape-function.md"
+    "file": "url-unescape-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "valid-function",
@@ -17998,7 +18875,8 @@
         "aliases": []
       }
     ],
-    "file": "valid-function.md"
+    "file": "valid-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "vattrcnt-function",
@@ -18008,7 +18886,8 @@
       "vattrcnt"
     ],
     "sections": [],
-    "file": "vattrcnt-function.md"
+    "file": "vattrcnt-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "verb-command",
@@ -18035,7 +18914,8 @@
         "aliases": []
       }
     ],
-    "file": "verb-command.md"
+    "file": "verb-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "verbs",
@@ -18074,7 +18954,8 @@
         "aliases": []
       }
     ],
-    "file": "wait-command.md"
+    "file": "wait-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "warnings-command",
@@ -18095,7 +18976,8 @@
         "aliases": []
       }
     ],
-    "file": "warnings-command.md"
+    "file": "warnings-command.md",
+    "since": "0.9.0"
   },
   {
     "id": "warnings-list",
@@ -18148,7 +19030,8 @@
         "aliases": []
       }
     ],
-    "file": "while-function.md"
+    "file": "while-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "who",
@@ -18165,7 +19048,8 @@
         "aliases": []
       }
     ],
-    "file": "who.md"
+    "file": "who.md",
+    "since": "0.9.0"
   },
   {
     "id": "wiki-administration",
@@ -18398,7 +19282,8 @@
         "aliases": []
       }
     ],
-    "file": "wiki-function.md"
+    "file": "wiki-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "wiki",
@@ -18467,7 +19352,8 @@
         "aliases": []
       }
     ],
-    "file": "wiki.md"
+    "file": "wiki.md",
+    "since": "0.9.0"
   },
   {
     "id": "wildcards",
@@ -18507,7 +19393,8 @@
         "aliases": []
       }
     ],
-    "file": "wrap-function.md"
+    "file": "wrap-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "wrapcolumns-function",
@@ -18517,7 +19404,8 @@
       "wrapcolumns"
     ],
     "sections": [],
-    "file": "wrapcolumns-function.md"
+    "file": "wrapcolumns-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "wshtml-function",
@@ -18544,7 +19432,8 @@
         "aliases": []
       }
     ],
-    "file": "wshtml-function.md"
+    "file": "wshtml-function.md",
+    "since": "0.9.0"
   },
   {
     "id": "wsjson-function",
@@ -18565,7 +19454,8 @@
         "aliases": []
       }
     ],
-    "file": "wsjson-function.md"
+    "file": "wsjson-function.md",
+    "since": "1.0.3"
   },
   {
     "id": "zchildren-function",
@@ -18583,7 +19473,8 @@
       "inzone"
     ],
     "sections": [],
-    "file": "zchildren-function.md"
+    "file": "zchildren-function.md",
+    "since": "1.0.0"
   },
   {
     "id": "zfun2local-function",
@@ -18605,7 +19496,8 @@
       "zfuneval"
     ],
     "sections": [],
-    "file": "zfun2local-function.md"
+    "file": "zfun2local-function.md",
+    "since": "1.0.0"
   },
   {
     "id": "zlcon-function",
@@ -18615,7 +19507,8 @@
       "zlcon"
     ],
     "sections": [],
-    "file": "zlcon-function.md"
+    "file": "zlcon-function.md",
+    "since": "1.0.0"
   },
   {
     "id": "zone-masters",
@@ -18643,7 +19536,8 @@
       "zonecmd"
     ],
     "sections": [],
-    "file": "zonecmd-function.md"
+    "file": "zonecmd-function.md",
+    "since": "1.0.0"
   },
   {
     "id": "zones",
@@ -18676,7 +19570,8 @@
       "zsearchobjid"
     ],
     "sections": [],
-    "file": "zsearch-function.md"
+    "file": "zsearch-function.md",
+    "since": "1.0.0"
   },
   {
     "id": "discord-command",
@@ -18768,7 +19663,8 @@
       }
     ],
     "file": "discord-command.md",
-    "plugin": "discord"
+    "plugin": "discord",
+    "since": "0.9.0"
   },
   {
     "id": "discordlink",
@@ -18777,7 +19673,8 @@
     "aliases": [],
     "sections": [],
     "file": "discord-functions.md",
-    "plugin": "discord"
+    "plugin": "discord",
+    "since": "0.9.0"
   },
   {
     "id": "ooc-command",
@@ -18788,7 +19685,8 @@
     ],
     "sections": [],
     "file": "ooc-command.md",
-    "plugin": "scene"
+    "plugin": "scene",
+    "since": "0.9.0"
   },
   {
     "id": "scene-command",
@@ -18870,7 +19768,8 @@
       }
     ],
     "file": "scene-command.md",
-    "plugin": "scene"
+    "plugin": "scene",
+    "since": "0.9.0"
   },
   {
     "id": "scene-functions",
@@ -18882,13 +19781,15 @@
         "id": "scene",
         "lookup": "scene()",
         "heading": "scene()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "scenelist",
         "lookup": "scenelist()",
         "heading": "scenelist()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "scenelist-members",
@@ -18903,37 +19804,43 @@
         "id": "scenewhere",
         "lookup": "scenewhere()",
         "heading": "scenewhere()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "sceneposes",
         "lookup": "sceneposes()",
         "heading": "sceneposes()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "scenepose",
         "lookup": "scenepose()",
         "heading": "scenepose()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "scenemembers",
         "lookup": "scenemembers()",
         "heading": "scenemembers()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "scenemember",
         "lookup": "scenemember()",
         "heading": "scenemember()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "scenefocus",
         "lookup": "scenefocus()",
         "heading": "scenefocus()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       }
     ],
     "file": "scene-functions.md",
@@ -18962,7 +19869,8 @@
         "id": "scenetype",
         "lookup": "scenetype()",
         "heading": "scenetype()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "scenetype-check",
@@ -18974,7 +19882,8 @@
         "id": "scenedetail",
         "lookup": "scenedetail()",
         "heading": "scenedetail()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "scenedetail-check",
@@ -19002,49 +19911,57 @@
         "id": "scenecreate",
         "lookup": "scenecreate()",
         "heading": "scenecreate()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "sceneinvite",
         "lookup": "sceneinvite()",
         "heading": "sceneinvite()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "sceneuninvite",
         "lookup": "sceneuninvite()",
         "heading": "sceneuninvite()",
-        "aliases": []
+        "aliases": [],
+        "since": "1.1.2"
       },
       {
         "id": "scenejoin",
         "lookup": "scenejoin()",
         "heading": "scenejoin()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "sceneset",
         "lookup": "sceneset()",
         "heading": "sceneset()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "sceneaddpose",
         "lookup": "sceneaddpose()",
         "heading": "sceneaddpose()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "scenesetpose",
         "lookup": "scenesetpose()",
         "heading": "scenesetpose()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "sceneeditpose",
         "lookup": "sceneeditpose()",
         "heading": "sceneeditpose()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "sceneundo",
@@ -19052,49 +19969,57 @@
         "heading": "sceneundo()",
         "aliases": [
           "sceneredo()"
-        ]
+        ],
+        "since": "0.9.0"
       },
       {
         "id": "scenemovepose",
         "lookup": "scenemovepose()",
         "heading": "scenemovepose()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "scenedelpose",
         "lookup": "scenedelpose()",
         "heading": "scenedelpose()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "sceneaddmember",
         "lookup": "sceneaddmember()",
         "heading": "sceneaddmember()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "sceneunmember",
         "lookup": "sceneunmember()",
         "heading": "sceneunmember()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "scenesetfocus",
         "lookup": "scenesetfocus()",
         "heading": "scenesetfocus()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "sceneshowas",
         "lookup": "sceneshowas()",
         "heading": "sceneshowas()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "sceneplot",
         "lookup": "sceneplot()",
         "heading": "sceneplot()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       }
     ],
     "file": "scene-write-functions.md",
@@ -19190,7 +20115,8 @@
       }
     ],
     "file": "world-command.md",
-    "plugin": "world"
+    "plugin": "world",
+    "since": "0.9.0"
   },
   {
     "id": "world-functions",
@@ -19202,37 +20128,43 @@
         "id": "worldmap",
         "lookup": "worldmap()",
         "heading": "worldmap()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "worldcell",
         "lookup": "worldcell()",
         "heading": "worldcell()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "worldway",
         "lookup": "worldway()",
         "heading": "worldway()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "worlddraw",
         "lookup": "worlddraw()",
         "heading": "worlddraw()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "worldroom",
         "lookup": "worldroom()",
         "heading": "worldroom()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       },
       {
         "id": "worldplace",
         "lookup": "worldplace()",
         "heading": "worldplace()",
-        "aliases": []
+        "aliases": [],
+        "since": "0.9.0"
       }
     ],
     "file": "world-functions.md",

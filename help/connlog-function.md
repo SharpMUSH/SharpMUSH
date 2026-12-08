@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "connlog-function",
   "lookup": "connlog()",
+  "since": "0.9.0",
   "aliases": [
     "connlog"
   ],

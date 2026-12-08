@@ -6,22 +6,22 @@
   "aliases": [],
   "listedIn": ["function list objects"],
   "sections": [
-    {"id": "scenecreate", "heading": "scenecreate()", "lookup": "scenecreate()", "aliases": []},
-    {"id": "sceneinvite", "heading": "sceneinvite()", "lookup": "sceneinvite()", "aliases": []},
-    {"id": "sceneuninvite", "heading": "sceneuninvite()", "lookup": "sceneuninvite()", "aliases": []},
-    {"id": "scenejoin", "heading": "scenejoin()", "lookup": "scenejoin()", "aliases": []},
-    {"id": "sceneset", "heading": "sceneset()", "lookup": "sceneset()", "aliases": []},
-    {"id": "sceneaddpose", "heading": "sceneaddpose()", "lookup": "sceneaddpose()", "aliases": []},
-    {"id": "scenesetpose", "heading": "scenesetpose()", "lookup": "scenesetpose()", "aliases": []},
-    {"id": "sceneeditpose", "heading": "sceneeditpose()", "lookup": "sceneeditpose()", "aliases": []},
-    {"id": "sceneundo", "heading": "sceneundo()", "lookup": "sceneundo()", "aliases": ["sceneredo()"]},
-    {"id": "scenemovepose", "heading": "scenemovepose()", "lookup": "scenemovepose()", "aliases": []},
-    {"id": "scenedelpose", "heading": "scenedelpose()", "lookup": "scenedelpose()", "aliases": []},
-    {"id": "sceneaddmember", "heading": "sceneaddmember()", "lookup": "sceneaddmember()", "aliases": []},
-    {"id": "sceneunmember", "heading": "sceneunmember()", "lookup": "sceneunmember()", "aliases": []},
-    {"id": "scenesetfocus", "heading": "scenesetfocus()", "lookup": "scenesetfocus()", "aliases": []},
-    {"id": "sceneshowas", "heading": "sceneshowas()", "lookup": "sceneshowas()", "aliases": []},
-    {"id": "sceneplot", "heading": "sceneplot()", "lookup": "sceneplot()", "aliases": []}
+    {"id": "scenecreate", "heading": "scenecreate()", "lookup": "scenecreate()", "since": "0.9.0", "aliases": []},
+    {"id": "sceneinvite", "heading": "sceneinvite()", "lookup": "sceneinvite()", "since": "0.9.0", "aliases": []},
+    {"id": "sceneuninvite", "heading": "sceneuninvite()", "lookup": "sceneuninvite()", "since": "1.1.2", "aliases": []},
+    {"id": "scenejoin", "heading": "scenejoin()", "lookup": "scenejoin()", "since": "0.9.0", "aliases": []},
+    {"id": "sceneset", "heading": "sceneset()", "lookup": "sceneset()", "since": "0.9.0", "aliases": []},
+    {"id": "sceneaddpose", "heading": "sceneaddpose()", "lookup": "sceneaddpose()", "since": "0.9.0", "aliases": []},
+    {"id": "scenesetpose", "heading": "scenesetpose()", "lookup": "scenesetpose()", "since": "0.9.0", "aliases": []},
+    {"id": "sceneeditpose", "heading": "sceneeditpose()", "lookup": "sceneeditpose()", "since": "0.9.0", "aliases": []},
+    {"id": "sceneundo", "heading": "sceneundo()", "lookup": "sceneundo()", "since": "0.9.0", "aliases": ["sceneredo()"]},
+    {"id": "scenemovepose", "heading": "scenemovepose()", "lookup": "scenemovepose()", "since": "0.9.0", "aliases": []},
+    {"id": "scenedelpose", "heading": "scenedelpose()", "lookup": "scenedelpose()", "since": "0.9.0", "aliases": []},
+    {"id": "sceneaddmember", "heading": "sceneaddmember()", "lookup": "sceneaddmember()", "since": "0.9.0", "aliases": []},
+    {"id": "sceneunmember", "heading": "sceneunmember()", "lookup": "sceneunmember()", "since": "0.9.0", "aliases": []},
+    {"id": "scenesetfocus", "heading": "scenesetfocus()", "lookup": "scenesetfocus()", "since": "0.9.0", "aliases": []},
+    {"id": "sceneshowas", "heading": "sceneshowas()", "lookup": "sceneshowas()", "since": "0.9.0", "aliases": []},
+    {"id": "sceneplot", "heading": "sceneplot()", "lookup": "sceneplot()", "since": "0.9.0", "aliases": []}
   ]
 }
 -->

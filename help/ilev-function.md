@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "ilev-function",
   "lookup": "ilev()",
+  "since": "0.9.0",
   "aliases": [
     "ITEXT()",
     "INUM()",

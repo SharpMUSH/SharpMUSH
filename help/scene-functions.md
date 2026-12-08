@@ -6,15 +6,15 @@
   "aliases": [],
   "listedIn": ["function list objects"],
   "sections": [
-    {"id": "scene", "heading": "scene()", "lookup": "scene()", "aliases": []},
-    {"id": "scenelist", "heading": "scenelist()", "lookup": "scenelist()", "aliases": []},
+    {"id": "scene", "heading": "scene()", "lookup": "scene()", "since": "0.9.0", "aliases": []},
+    {"id": "scenelist", "heading": "scenelist()", "lookup": "scenelist()", "since": "0.9.0", "aliases": []},
     {"id": "scenelist-members", "heading": "Scenes by Member", "lookup": "scenelist members", "aliases": ["scenelist mine", "scenelist shared"]},
-    {"id": "scenewhere", "heading": "scenewhere()", "lookup": "scenewhere()", "aliases": []},
-    {"id": "sceneposes", "heading": "sceneposes()", "lookup": "sceneposes()", "aliases": []},
-    {"id": "scenepose", "heading": "scenepose()", "lookup": "scenepose()", "aliases": []},
-    {"id": "scenemembers", "heading": "scenemembers()", "lookup": "scenemembers()", "aliases": []},
-    {"id": "scenemember", "heading": "scenemember()", "lookup": "scenemember()", "aliases": []},
-    {"id": "scenefocus", "heading": "scenefocus()", "lookup": "scenefocus()", "aliases": []}
+    {"id": "scenewhere", "heading": "scenewhere()", "lookup": "scenewhere()", "since": "0.9.0", "aliases": []},
+    {"id": "sceneposes", "heading": "sceneposes()", "lookup": "sceneposes()", "since": "0.9.0", "aliases": []},
+    {"id": "scenepose", "heading": "scenepose()", "lookup": "scenepose()", "since": "0.9.0", "aliases": []},
+    {"id": "scenemembers", "heading": "scenemembers()", "lookup": "scenemembers()", "since": "0.9.0", "aliases": []},
+    {"id": "scenemember", "heading": "scenemember()", "lookup": "scenemember()", "since": "0.9.0", "aliases": []},
+    {"id": "scenefocus", "heading": "scenefocus()", "lookup": "scenefocus()", "since": "0.9.0", "aliases": []}
   ]
 }
 -->

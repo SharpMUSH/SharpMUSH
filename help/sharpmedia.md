@@ -1,4 +1,5 @@
 # HTML
+<!-- since: 0.9.0 -->
 
 Hyper Text Markup Language (http://www.w3.org)
 
@@ -17,6 +18,7 @@ Pueblo and MXP are different dialects, not one extending the other. Most formatt
 :::
 
 # pueblo()
+<!-- since: 0.9.0 -->
 
 `pueblo(<player|descriptor>)`
 
@@ -60,6 +62,7 @@ Things a client may have that are not tags (a sound, a picture, a pane, a screen
 Mortals are restricted in the tags they may use. Most standard HTML tags are ok; the SEND and XCH_CMD parameters can only be sent by Wizards or those with the Send_OOB @power. cmdlink() is open to everyone.
 
 # html()
+<!-- since: 0.9.0 -->
 
 `html(<string>)`
 
@@ -73,6 +76,7 @@ In PennMUSH this wizard-only function outputs *<string>* as a single HTML tag. S
 :::
 
 # tag()
+<!-- since: 0.9.0 -->
 
 `tag(<name>[, <param1>[, ... , <paramN>]])`
 
@@ -87,6 +91,7 @@ In PennMUSH this outputs an opening HTML/Pueblo tag. SharpMUSH's markup is a spa
 :::
 
 # endtag()
+<!-- since: 0.9.0 -->
 
 `endtag(<name>)`
 
@@ -100,6 +105,7 @@ In PennMUSH this outputs a closing HTML/Pueblo tag. As with [TAG()], SharpMUSH r
 :::
 
 # cmdlink()
+<!-- since: 0.9.0 -->
 
 `cmdlink(<string>, <command>[, <hint>])`
 
@@ -126,6 +132,7 @@ All of *<string>* is the link, spaces included. To line a link up in a column, p
 :::
 
 # cmdmenu()
+<!-- since: 1.1.2 -->
 
 `cmdmenu(<string>, <command>[, <label>, <command>, <label>...])`
 
@@ -150,6 +157,7 @@ Output: `Wren`. A Mudlet player clicks it to look at Wren, or right-clicks it to
 :::
 
 # lcmdmenu()
+<!-- since: 1.1.2 -->
 
 `lcmdmenu(<string>, <commands>[, <labels>[, <hint>]])`
 
@@ -192,6 +200,7 @@ All but preformat() need a Wizard or the Send_OOB @power: they make a client fet
 :::
 
 # sound()
+<!-- since: 0.9.0 -->
 
 `sound(<file>[, <volume>[, <repeats>]])`
 
@@ -213,6 +222,7 @@ A client such as Mudlet that lists Client.Media in GMCP Core.Supports is sent GM
 :::
 
 # music()
+<!-- since: 0.9.0 -->
 
 `music(<file>[, <volume>[, <repeats>]])`
 
@@ -226,6 +236,7 @@ Mudlet is sent Client.Media.Play as music under the key `music`, so a new piece 
 :::
 
 # stopsound()
+<!-- since: 0.9.0 -->
 
 `stopsound([<channel>])`
 
@@ -239,6 +250,7 @@ Mudlet is sent Client.Media.Stop for sounds, for music, or with nothing named, f
 :::
 
 # image()
+<!-- since: 0.9.0 -->
 
 `image(<address>[, <description>[, <width>[, <height>]]])`
 
@@ -264,6 +276,7 @@ It needs a Wizard, the Send_OOB @power or the Send_Image @power (which the appro
 :::
 
 # pane()
+<!-- since: 0.9.0 -->
 
 `pane(<text>, <name>[, <title>])`
 
@@ -277,6 +290,7 @@ A client with no panes shows the text where it is, which is why the text is insi
 ```
 
 # preformat()
+<!-- since: 0.9.0 -->
 
 `preformat(<text>)`
 
@@ -298,18 +312,21 @@ The portal collapses runs of spaces and uses a variable width font, so anything 
 :::
 
 # clearscreen()
+<!-- since: 0.9.0 -->
 
 `clearscreen()`
 
 Clears what the player has been shown. A terminal and an MXP client are sent the ANSI sequence for it, Pueblo `<xch_page clear="text">`, and the portal an element it acts on.
 
 # prefetch()
+<!-- since: 0.9.0 -->
 
 `prefetch(<address>)`
 
 Asks the client to fetch something now that it will want soon, so it is already there when it is used. Pueblo and the portal act on it; every other client is sent nothing.
 
 # expirelinks()
+<!-- since: 0.9.0 -->
 
 `expirelinks([<group>])`
 

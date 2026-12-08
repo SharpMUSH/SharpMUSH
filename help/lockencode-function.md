@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "lockencode-function",
   "lookup": "lockencode()",
+  "since": "1.0.0",
   "aliases": [
     "LOCKDECODE()",
     "LOCKCHECK()",

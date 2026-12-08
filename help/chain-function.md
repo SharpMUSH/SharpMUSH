@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "chain-function",
   "lookup": "chain()",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {"id": "steps", "heading": "Steps and fold()", "lookup": "chain steps"},

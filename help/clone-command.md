@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "clone-command",
   "lookup": "@clone",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {"id": "details", "heading": "Placement, flags and dbrefs", "lookup": "@clone details", "aliases": ["@clone/preserve"]},

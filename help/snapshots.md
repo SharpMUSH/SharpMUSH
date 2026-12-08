@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "object-snapshots",
   "lookup": "object snapshots",
+  "since": "0.9.0",
   "aliases": [
     "@SNAPSHOT"
   ],

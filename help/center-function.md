@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "center-function",
   "lookup": "center()",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {"id": "examples", "heading": "Examples", "lookup": "center examples"}

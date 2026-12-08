@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "zchildren-function",
   "lookup": "zchildren()",
+  "since": "1.0.0",
   "aliases": [
     "ZROOMS()",
     "ZEXITS()",

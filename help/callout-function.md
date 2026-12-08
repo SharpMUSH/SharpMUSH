@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "callout-function",
   "lookup": "callout()",
+  "since": "1.1.6",
   "aliases": [],
   "sections": [
     {

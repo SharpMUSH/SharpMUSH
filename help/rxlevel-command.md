@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "rxlevel-command",
   "lookup": "@rxlevel",
+  "since": "0.9.0",
   "aliases": [
     "@txlevel",
     "@leveldefault"

@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "sockset-command",
   "lookup": "@sockset",
+  "since": "0.9.0",
   "aliases": ["SOCKSET"],
   "sections": [
     {"id": "display-options", "heading": "Display options", "lookup": "@sockset display options"},

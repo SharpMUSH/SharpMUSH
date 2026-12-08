@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "json-graph-path-function",
   "lookup": "json_graph_path()",
+  "since": "1.1.2",
   "aliases": [
     "json_graph_path"
   ],

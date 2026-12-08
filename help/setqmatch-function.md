@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "setqmatch-function",
   "lookup": "setqmatch()",
+  "since": "1.0.0",
   "aliases": [
     "setqmatch",
     "listmatch()",

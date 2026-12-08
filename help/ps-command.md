@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "ps-command",
   "lookup": "@ps",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

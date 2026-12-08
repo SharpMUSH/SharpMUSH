@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "respond",
   "lookup": "@respond",
+  "since": "0.9.0",
   "aliases": [
     "@RESPOND/TYPE",
     "@RESPOND/HEADER"

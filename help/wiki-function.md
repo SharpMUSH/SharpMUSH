@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "wiki-function",
   "lookup": "wiki()",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {"id": "fields", "heading": "Fields", "lookup": "wiki() fields"},

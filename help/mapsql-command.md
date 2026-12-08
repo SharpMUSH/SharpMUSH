@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "mapsql-command",
   "lookup": "@mapsql",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {"id": "rows", "heading": "Rows and column names", "lookup": "@mapsql rows", "aliases": ["@mapsql/colnames"]},

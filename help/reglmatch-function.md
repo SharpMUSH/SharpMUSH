@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "reglmatch-function",
   "lookup": "reglmatch()",
+  "since": "0.9.0",
   "aliases": [
     "REGLMATCHI()",
     "REGLMATCHALL()",

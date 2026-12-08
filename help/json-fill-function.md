@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "json-fill-function",
   "lookup": "json_fill()",
+  "since": "0.9.0",
   "aliases": [
     "json_fill"
   ],

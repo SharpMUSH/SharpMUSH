@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "soundex-function",
   "lookup": "soundex()",
+  "since": "0.9.0",
   "aliases": [
     "soundex"
   ],

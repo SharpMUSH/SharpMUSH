@@ -6,9 +6,9 @@
   "aliases": ["scene detail functions"],
   "listedIn": ["function list objects"],
   "sections": [
-    {"id": "scenetype", "heading": "scenetype()", "lookup": "scenetype()", "aliases": []},
+    {"id": "scenetype", "heading": "scenetype()", "lookup": "scenetype()", "since": "0.9.0", "aliases": []},
     {"id": "scenetype-check", "heading": "scenetype() check", "lookup": "scenetype check", "aliases": []},
-    {"id": "scenedetail", "heading": "scenedetail()", "lookup": "scenedetail()", "aliases": []},
+    {"id": "scenedetail", "heading": "scenedetail()", "lookup": "scenedetail()", "since": "0.9.0", "aliases": []},
     {"id": "scenedetail-check", "heading": "scenedetail() check", "lookup": "scenedetail check", "aliases": []},
     {"id": "scenedetail-value", "heading": "scenedetail() value", "lookup": "scenedetail value", "aliases": []}
   ]

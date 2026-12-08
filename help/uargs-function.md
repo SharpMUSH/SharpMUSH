@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "uargs-function",
   "lookup": "uargs()",
+  "since": "0.9.0",
   "aliases": [
     "uargs"
   ],

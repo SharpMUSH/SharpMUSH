@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "email-command",
   "lookup": "@email",
+  "since": "1.0.0",
   "aliases": [
     "@dialect_email"
   ],

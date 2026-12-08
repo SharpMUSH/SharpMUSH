@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "vattrcnt-function",
   "lookup": "vattrcnt()",
+  "since": "0.9.0",
   "aliases": [
     "vattrcnt"
   ],

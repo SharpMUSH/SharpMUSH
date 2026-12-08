@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "warnings-command",
   "lookup": "@warnings",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

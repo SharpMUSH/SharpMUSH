@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "screenreader",
   "lookup": "screenreader",
+  "since": "0.9.0",
   "aliases": ["screen reader", "screen readers"],
   "sections": [
     {

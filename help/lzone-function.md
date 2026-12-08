@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "lzone-function",
   "lookup": "lzone()",
+  "since": "1.0.0",
   "aliases": [
     "lzone"
   ],

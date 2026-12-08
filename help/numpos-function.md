@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "numpos-function",
   "lookup": "numpos()",
+  "since": "0.9.0",
   "aliases": [
     "numpos"
   ],

@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "who",
   "lookup": "who",
+  "since": "0.9.0",
   "aliases": [
     "DOING"
   ],

@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "ooc-command",
   "lookup": "ooc",
+  "since": "0.9.0",
   "aliases": ["ooc/noeval"],
   "listedIn": ["Commands"],
   "sections": []

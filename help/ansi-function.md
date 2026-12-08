@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "ansi-function",
   "lookup": "ansi()",
+  "since": "0.9.0",
   "aliases": [],
   "sections": [
     {

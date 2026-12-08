@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "zlcon-function",
   "lookup": "zlcon()",
+  "since": "1.0.0",
   "aliases": [
     "zlcon"
   ],

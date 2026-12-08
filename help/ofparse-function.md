@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "ofparse-function",
   "lookup": "ofparse()",
+  "since": "1.0.0",
   "aliases": [
     "ofparse"
   ],

@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "accent-function",
   "lookup": "accent()",
+  "since": "0.9.0",
   "aliases": [
     "accent"
   ],

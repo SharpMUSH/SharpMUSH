@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "listflags-function",
   "lookup": "listflags()",
+  "since": "0.9.0",
   "aliases": [
     "listflags"
   ],

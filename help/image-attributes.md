@@ -3,6 +3,7 @@
   "corpus": "help",
   "id": "image-attributes",
   "lookup": "IMAGE",
+  "since": "0.9.0",
   "aliases": ["Image Attributes", "IMAGE\\`BANNER", "IMAGE\\`ALT", "IMAGE\\`FOCAL"],
   "sections": [
     {"id": "setting", "heading": "Setting a picture", "lookup": "image setting"},
