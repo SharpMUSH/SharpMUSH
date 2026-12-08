@@ -261,7 +261,7 @@ public partial class RecursiveMarkdownRenderer
 
 	/// <summary>
 	/// Renders a <c>::: name args</c> custom container. A callout (<c>:::warning[Title]</c>) is a bar in its kind's
-	/// colour down the left of its title and contents, and a spoiler one line naming it, its contents left out. The wiki's live listing blocks
+	/// colour down the left of its title and contents, and a spoiler a show/hide in a browser and one line naming it for every other client. The wiki's live listing blocks
 	/// (category/pagelist/recent/facts) show what <see cref="LiveBlocks"/> answers for them, and
 	/// otherwise a dimmed placeholder describing the listing.
 	/// <c>::: center</c> centres each line of its contents in the render width, as the
@@ -315,18 +315,20 @@ public partial class RecursiveMarkdownRenderer
 	}
 
 	/// <summary>
-	/// A spoiler, closed: a dimmed line naming it. Where <see cref="SpoilerCommand"/> opens it, the line carries the
-	/// spoiler's number and is itself a link running that command. Its contents are not shown here;
-	/// <see cref="RenderOpenedSpoiler"/> shows them.
+	/// A spoiler, as a show/hide a browser opens in place (a <see cref="Disclosure"/>), and for every other client a
+	/// dimmed line naming it. Where <see cref="SpoilerCommand"/> opens it, the line carries the spoiler's number and is
+	/// itself a link running that command. Only a browser is sent the contents; <see cref="RenderOpenedSpoiler"/> shows
+	/// them to the others.
 	/// </summary>
 	protected virtual MString RenderSpoiler(CustomContainer container, string? title)
 	{
-		var number = SpoilerNumber(container);
+		var number = SpoilerCommand(SpoilerNumber(container)).Length > 0 ? SpoilerNumber(container) : 0;
 		var command = SpoilerCommand(number);
-		var line = MarkupText.Wrap(_dimStyle, SpoilerHead(title, command.Length > 0 ? number : 0));
-		return command.Length > 0
-			? MarkupText.Wrap(Ansi.Create(linkUrl: command, linkKind: LinkKind.Command), line)
-			: line;
+		var line = MarkupText.Wrap(_dimStyle, SpoilerHead(title, number));
+		var closed = command.Length > 0 ? MarkupText.Wrap(Ansi.Create(linkUrl: command, linkKind: LinkKind.Command), line) : line;
+		var parts = Contents(container, _maxWidth);
+		Block content = parts.Count == 0 ? new Stack([]) : ItemBody(MarkupText.Join(MarkupText.Plain("\n\n"), parts));
+		return Laid(new Disclosure(MarkupText.Plain(SpoilerName(title, number)), content) { Otherwise = new TextBlock(closed) });
 	}
 
 	/// <summary>
@@ -352,10 +354,14 @@ public partial class RecursiveMarkdownRenderer
 
 	/// <summary>A spoiler's line: <c>▸ Spoiler 2: Title</c>, its number left out when it is 0.</summary>
 	private static MString SpoilerHead(string? title, int number)
+		=> MarkupText.Concat([MarkupText.StandIn(MarkupText.Plain("▸"), ">"), MarkupText.Plain(" "),
+			MarkupText.Plain(SpoilerName(title, number))]);
+
+	/// <summary>A spoiler's name: <c>Spoiler 2: Title</c>, its number left out when it is 0.</summary>
+	private static string SpoilerName(string? title, int number)
 	{
 		var name = number > 0 ? $"{WikiCallouts.DefaultSpoilerTitle} {number}" : WikiCallouts.DefaultSpoilerTitle;
-		return MarkupText.Concat([MarkupText.StandIn(MarkupText.Plain("▸"), ">"), MarkupText.Plain(" "),
-			MarkupText.Plain(string.IsNullOrWhiteSpace(title) ? name : $"{name}: {title}")]);
+		return string.IsNullOrWhiteSpace(title) ? name : $"{name}: {title}";
 	}
 
 	/// <summary><paramref name="container"/>'s number among its document's spoilers, from 1; 0 when it is in none.</summary>
@@ -398,12 +404,21 @@ public partial class RecursiveMarkdownRenderer
 	/// </summary>
 	private MString Barred(MString head, CustomContainer container, MString bar)
 	{
+		var parts = Contents(container, Math.Max(1, _maxWidth - CalloutBar.Length - 1));
+		Block body = parts.Count == 0
+			? new TextBlock(head)
+			: new Stack([new TextBlock(head), ItemBody(MarkupText.Join(MarkupText.Plain("\n\n"), parts))]);
+		return Laid(new Frame(body) { Border = BorderStyle.None with { Left = bar } });
+	}
+
+	/// <summary><paramref name="container"/>'s children rendered at <paramref name="width"/>, the empty ones left out.</summary>
+	private List<MString> Contents(CustomContainer container, int width)
+	{
 		var outer = _maxWidth;
-		_maxWidth = Math.Max(1, outer - CalloutBar.Length - 1);
-		List<MString> parts;
+		_maxWidth = width;
 		try
 		{
-			parts = container
+			return container
 				.Select(child => Render(child))
 				.Where(IsNonWhitespace)
 				.ToList();
@@ -412,11 +427,6 @@ public partial class RecursiveMarkdownRenderer
 		{
 			_maxWidth = outer;
 		}
-
-		Block body = parts.Count == 0
-			? new TextBlock(head)
-			: new Stack([new TextBlock(head), ItemBody(MarkupText.Join(MarkupText.Plain("\n\n"), parts))]);
-		return Laid(new Frame(body) { Border = BorderStyle.None with { Left = bar } });
 	}
 
 	/// <summary>A container's name and the rest of its fence line, as in <c>::: category lore</c>.</summary>

@@ -175,7 +175,7 @@ public class LayoutFunctionTests
 			" > <   watches the door",
 			"all night long."));
 		await Assert.That(result.Render(MarkupFormat.Html))
-			.Contains("<img class=\"ms-figure-image\" src=\"https://example.com/cat.png\" alt=\"A cat\">");
+			.Contains("<img class=\"ms-figure-image\" src=\"https://example.com/cat.png\" alt=\"A cat\" style=\"width:5ch;max-height:3lh;");
 	}
 
 	/// <summary>Only an http, https or relative address is a picture; anything else leaves the art.</summary>

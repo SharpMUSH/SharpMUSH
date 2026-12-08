@@ -64,6 +64,33 @@ public class WikiSpoilerCommandTests
 		await Assert.That(text).Contains("┃ ※ Who sank the Gull");
 		await Assert.That(text).Contains("┃ The harbourmaster.");
 		await Assert.That(view.Render(MarkupFormat.Mxp)).Contains($"@wiki/spoiler {page.Namespace}:{page.Slug}=1");
+		await Assert.That(view.Render(MarkupFormat.Mxp)).DoesNotContain("ghost");
+		await Assert.That(view.Render(MarkupFormat.Ansi)).DoesNotContain("ghost");
+	}
+
+	[Test]
+	public async Task ABrowserGetsTheSpoilerAsAShowHide()
+	{
+		var player = await PlayerAsync("WikiSpoilerBrowser");
+		var page = await PageAsync("SpoilerBrowser");
+
+		var html = (await RunAsync(player, page, $"@wiki {page.Namespace}:{page.Slug}")).Render(MarkupFormat.Html);
+
+		await Assert.That(html).Contains("<details class=\"ms-disclosure\"><summary class=\"ms-summary\">Spoiler 1: Act 3 ending</summary>");
+		await Assert.That(html).Contains("ghost");
+	}
+
+	[Test]
+	public async Task SoftcodeThatBoxesRenderedMarkdownKeepsTheShowHideForABrowser()
+	{
+		var boxed = await WebAppFactoryArg.FunctionParser.EvaluateAsync(
+			MarkupText.Plain("box(rendermarkdown(:::spoiler%[Act 3%]%rHidden text.%r:::),Lore)"));
+
+		await Assert.That(boxed.ToPlainText()).Contains("Spoiler: Act 3");
+		await Assert.That(boxed.ToPlainText()).DoesNotContain("Hidden text.");
+		await Assert.That(boxed.Render(MarkupFormat.Ansi)).DoesNotContain("Hidden text.");
+		await Assert.That(boxed.Render(MarkupFormat.Html)).Contains("<summary class=\"ms-summary\">Spoiler: Act 3</summary>");
+		await Assert.That(boxed.Render(MarkupFormat.Html)).Contains("Hidden text.");
 	}
 
 	[Test]
