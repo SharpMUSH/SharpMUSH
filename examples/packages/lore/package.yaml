@@ -35,6 +35,15 @@ grants:
 # The command the package adds, hooked with /override/inline/localize/clearregs to an attribute on its object, so what
 # a player types is evaluated as that player, as a built-in command's is. nobreak: a refusal does not stop the rest of
 # an action list that ran the command.
+# Every character's LORE tree holds what they know: LORE`SHARES the pages shared with them, as page~giver, and
+# LORE`OATHS the ledger numbers of the oaths they are under. Only wizards write it and it is never a command, so a
+# player cannot give themselves a page or shed an oath; the reads trust a tree only while its root carries the
+# wizard flag.
+attributes:
+  LORE:
+    flags: [wizard, no_command]
+    retroactive: true
+
 commands:
   - name: "+lore"
     object: lore
@@ -349,7 +358,7 @@ objects:
       # %0 a player: who gave them which pages, as page~giver words.
       FUN`SHARES:
         value: |-
-          get({{lore_store}}/SHARE`[after(num(%0),#)])
+          if(hasflag(%0/LORE,wizard),get(%0/LORE`SHARES))
         flags: [funsyntax]
       # %0 a player, %1 a page: the objids of who shared that page with them.
       FUN`GIVERS:
@@ -359,7 +368,7 @@ objects:
       # %0 a player: the ledger numbers of the oaths they are under.
       FUN`OATHS:
         value: |-
-          get({{lore_store}}/OATH`[after(num(%0),#)])
+          if(hasflag(%0/LORE,wizard),get(%0/LORE`OATHS))
         flags: [funsyntax]
       # %0 a player, %1 PAGE or CIRCLE, %2 a page or circle key: 1 when an oath binds them over it. An oath over a circle
       # binds every page of it.
@@ -435,7 +444,7 @@ objects:
       # swore to get it.
       INC`DO`GIVE:
         value: |-
-          @ifelse strmatch(%<kind>,PAGE)={@include/nobreak/args %!/INC`DO`SEAL`PAGE=page,%<target>,role,u(%!/FUN`FIELD,u(%!/FUN`CIRCLE`OF,%<target>),ROLE); @wiki/member/quiet %<target>=[objid(%<recipient>)]/reader; &SHARE`[after(num(%<recipient>),#)] {{lore_store}}=[setunion(u(%!/FUN`SHARES,%<recipient>),%<target>~[objid(%<giver>)])]},{@role/assign %<recipient>=[u(%!/FUN`FIELD,%<target>,ROLE)]}; @include/args %!/INC`DO`LEDGER=action,if(strmatch(%<kind>,PAGE),SHARE,GRANT),subject,%<target>,recipient,%<recipient>,authority,%<authority>,detail,,actor,%<giver>; @if strlen(%<oath>)={@include/args %!/INC`DO`LEDGER=action,SWEAR,subject,%<target>,recipient,%<giver>,authority,%<authority>,detail,%<oath>,actor,%<recipient>; &OATH`[after(num(%<recipient>),#)] {{lore_store}}=[setunion(u(%!/FUN`OATHS,%<recipient>),%q<ln>)]}; think setq(gv_n,u(%!/FUN`SUBJECT`NAME,%<kind>,%<target>)); @pemit %<recipient>=notice(LORE,if(strmatch(%<giver>,%<recipient>),You now know %q<gv_n>.,[name(%<giver>)] has shared %q<gv_n> with you.) +lore lists it.,ok); @if not(strmatch(%<giver>,%<recipient>))={@pemit %<giver>=notice(LORE,[name(%<recipient>)] now knows %q<gv_n>.,ok)}; @if cand(strlen(setr(gv_ch,u(%!/FUN`SETTING,NOTIFY))),cor(strlen(%<oath>),not(strmatch(%<authority>,admin))))={@cemit %q<gv_ch>=Lore: [name(%<giver>)] shared %q<gv_n> with [name(%<recipient>)] %(%<authority>%)[if(strlen(%<oath>),%, under oath)].}
+          @ifelse strmatch(%<kind>,PAGE)={@include/nobreak/args %!/INC`DO`SEAL`PAGE=page,%<target>,role,u(%!/FUN`FIELD,u(%!/FUN`CIRCLE`OF,%<target>),ROLE); @wiki/member/quiet %<target>=[objid(%<recipient>)]/reader; &LORE`SHARES %<recipient>=[setunion(u(%!/FUN`SHARES,%<recipient>),%<target>~[objid(%<giver>)])]},{@role/assign %<recipient>=[u(%!/FUN`FIELD,%<target>,ROLE)]}; @include/args %!/INC`DO`LEDGER=action,if(strmatch(%<kind>,PAGE),SHARE,GRANT),subject,%<target>,recipient,%<recipient>,authority,%<authority>,detail,,actor,%<giver>; @if strlen(%<oath>)={@include/args %!/INC`DO`LEDGER=action,SWEAR,subject,%<target>,recipient,%<giver>,authority,%<authority>,detail,%<oath>,actor,%<recipient>; &LORE`OATHS %<recipient>=[setunion(u(%!/FUN`OATHS,%<recipient>),%q<ln>)]}; think setq(gv_n,u(%!/FUN`SUBJECT`NAME,%<kind>,%<target>)); @pemit %<recipient>=notice(LORE,if(strmatch(%<giver>,%<recipient>),You now know %q<gv_n>.,[name(%<giver>)] has shared %q<gv_n> with you.) +lore lists it.,ok); @if not(strmatch(%<giver>,%<recipient>))={@pemit %<giver>=notice(LORE,[name(%<recipient>)] now knows %q<gv_n>.,ok)}; @if cand(strlen(setr(gv_ch,u(%!/FUN`SETTING,NOTIFY))),cor(strlen(%<oath>),not(strmatch(%<authority>,admin))))={@cemit %q<gv_ch>=Lore: [name(%<giver>)] shared %q<gv_n> with [name(%<recipient>)] %(%<authority>%)[if(strlen(%<oath>),%, under oath)].}
         flags: [cmdsyntax]
       # Offers %<recipient> %<kind> %<target> under %<oath>, from the enactor, on %<authority>: it opens when they swear.
       INC`DO`OFFER:
@@ -487,7 +496,7 @@ objects:
       # shared; the page stays open to someone another character also shared it with. Staff take back every share.
       INC`UNSHARE:
         value: |-
-          @assert cand(%q<cmd_has_equals>,strlen(setr(us_p,u(%!/FUN`PAGE`FIND,%q<cmd_left_side>,%#))),isdbref(setr(us_who,pmatch(%q<cmd_right_side>))))=@pemit %#=notice(LORE,+lore/unshare <page>=<name>.,warn); think setq(us_g,u(%!/FUN`GIVERS,%q<us_who>,%q<us_p>))[setq(us_drop,if(%q<viewer_admin>,%q<us_g>,if(member(%q<us_g>,objid(%#)),objid(%#))))]; @assert cor(%q<viewer_admin>,words(%q<us_drop>))=@pemit %#=notice(LORE,You did not share [wiki(%q<us_p>,title)] with [name(%q<us_who>)].,warn); &SHARE`[after(num(%q<us_who>),#)] {{lore_store}}=[squish(iter(u(%!/FUN`SHARES,%q<us_who>),if(cand(strmatch(before(%i0,~),%q<us_p>),member(%q<us_drop>,after(%i0,~))),,%i0)))]; think setq(us_left,words(u(%!/FUN`GIVERS,%q<us_who>,%q<us_p>))); @if not(%q<us_left>)={@wiki/member/quiet %q<us_p>=[objid(%q<us_who>)]}; @include/args %!/INC`DO`LEDGER=action,UNSHARE,subject,%q<us_p>,recipient,%q<us_who>,authority,if(%q<viewer_admin>,admin,giver),detail,; @pemit %#=notice(LORE,if(%q<us_left>,[name(%q<us_who>)] still reads [wiki(%q<us_p>,title)]: someone else shared it too.,[name(%q<us_who>)] no longer reads [wiki(%q<us_p>,title)] by name. Their circles still decide the rest.),ok)
+          @assert cand(%q<cmd_has_equals>,strlen(setr(us_p,u(%!/FUN`PAGE`FIND,%q<cmd_left_side>,%#))),isdbref(setr(us_who,pmatch(%q<cmd_right_side>))))=@pemit %#=notice(LORE,+lore/unshare <page>=<name>.,warn); think setq(us_g,u(%!/FUN`GIVERS,%q<us_who>,%q<us_p>))[setq(us_drop,if(%q<viewer_admin>,%q<us_g>,if(member(%q<us_g>,objid(%#)),objid(%#))))]; @assert cor(%q<viewer_admin>,words(%q<us_drop>))=@pemit %#=notice(LORE,You did not share [wiki(%q<us_p>,title)] with [name(%q<us_who>)].,warn); &LORE`SHARES %q<us_who>=[squish(iter(u(%!/FUN`SHARES,%q<us_who>),if(cand(strmatch(before(%i0,~),%q<us_p>),member(%q<us_drop>,after(%i0,~))),,%i0)))]; think setq(us_left,words(u(%!/FUN`GIVERS,%q<us_who>,%q<us_p>))); @if not(%q<us_left>)={@wiki/member/quiet %q<us_p>=[objid(%q<us_who>)]}; @include/args %!/INC`DO`LEDGER=action,UNSHARE,subject,%q<us_p>,recipient,%q<us_who>,authority,if(%q<viewer_admin>,admin,giver),detail,; @pemit %#=notice(LORE,if(%q<us_left>,[name(%q<us_who>)] still reads [wiki(%q<us_p>,title)]: someone else shared it too.,[name(%q<us_who>)] no longer reads [wiki(%q<us_p>,title)] by name. Their circles still decide the rest.),ok)
         flags: [cmdsyntax]
 
       # ---- oaths --------------------------------------------------------------------
@@ -514,7 +523,7 @@ objects:
       # +lore/release <name>=<page or circle>: staff free a character from an oath.
       INC`RELEASE:
         value: |-
-          @include %!/INC`NEED`ADMIN; @assert cand(isdbref(setr(rl_who,pmatch(%q<cmd_left_side>))),strlen(setr(rl_s,u(%!/FUN`SUBJECT`FIND,%q<cmd_right_side>,%#))))=@pemit %#=notice(LORE,+lore/release <name>=<page or circle>.,warn); think setq(rl_t,rest(%q<rl_s>),rl_keep,squish(iter(u(%!/FUN`OATHS,%q<rl_who>),if(strmatch(extract(get({{lore_store}}/LEDGER`%i0),4,1,|),rest(%q<rl_s>)),,%i0)))); @assert lt(words(%q<rl_keep>),words(u(%!/FUN`OATHS,%q<rl_who>)))=@pemit %#=notice(LORE,[name(%q<rl_who>)] is under no oath over [u(%!/FUN`SUBJECT`NAME,first(%q<rl_s>),%q<rl_t>)].,warn); &OATH`[after(num(%q<rl_who>),#)] {{lore_store}}=%q<rl_keep>; @include/args %!/INC`DO`LEDGER=action,RELEASE,subject,%q<rl_t>,recipient,%q<rl_who>,authority,admin,detail,; @pemit %#=notice(LORE,[name(%q<rl_who>)] is released from the oath over [u(%!/FUN`SUBJECT`NAME,first(%q<rl_s>),%q<rl_t>)].,ok); @pemit %q<rl_who>=notice(LORE,You are released from your oath over [u(%!/FUN`SUBJECT`NAME,first(%q<rl_s>),%q<rl_t>)].)
+          @include %!/INC`NEED`ADMIN; @assert cand(isdbref(setr(rl_who,pmatch(%q<cmd_left_side>))),strlen(setr(rl_s,u(%!/FUN`SUBJECT`FIND,%q<cmd_right_side>,%#))))=@pemit %#=notice(LORE,+lore/release <name>=<page or circle>.,warn); think setq(rl_t,rest(%q<rl_s>),rl_keep,squish(iter(u(%!/FUN`OATHS,%q<rl_who>),if(strmatch(extract(get({{lore_store}}/LEDGER`%i0),4,1,|),rest(%q<rl_s>)),,%i0)))); @assert lt(words(%q<rl_keep>),words(u(%!/FUN`OATHS,%q<rl_who>)))=@pemit %#=notice(LORE,[name(%q<rl_who>)] is under no oath over [u(%!/FUN`SUBJECT`NAME,first(%q<rl_s>),%q<rl_t>)].,warn); &LORE`OATHS %q<rl_who>=%q<rl_keep>; @include/args %!/INC`DO`LEDGER=action,RELEASE,subject,%q<rl_t>,recipient,%q<rl_who>,authority,admin,detail,; @pemit %#=notice(LORE,[name(%q<rl_who>)] is released from the oath over [u(%!/FUN`SUBJECT`NAME,first(%q<rl_s>),%q<rl_t>)].,ok); @pemit %q<rl_who>=notice(LORE,You are released from your oath over [u(%!/FUN`SUBJECT`NAME,first(%q<rl_s>),%q<rl_t>)].)
         flags: [cmdsyntax]
 
       # ---- staff: circles -----------------------------------------------------------------
@@ -716,7 +725,7 @@ objects:
       # %0 a page: the objids of everyone someone shared it with.
       FUN`SPREAD`RECIPIENTS:
         value: |-
-          squish(iter(lattr({{lore_store}}/SHARE`*),if(words(u(%!/FUN`GIVERS,#[last(%i0,`)],%0)),objid(#[last(%i0,`)]))))
+          squish(iter(wikimembers(%0),if(cand(isdbref(setr(sr_m,before(%i0,/))),hastype(%q<sr_m>,player),words(u(%!/FUN`GIVERS,%q<sr_m>,%0))),objid(%q<sr_m>))))
         flags: [funsyntax]
       # graph_fold()'s link: %0 a character, %1 the page. Whoever they shared it with.
       FUN`SPREAD`TOLD:
@@ -729,11 +738,11 @@ objects:
           lnode(name(%0),%1,|)
         flags: [funsyntax]
 
-  # Who knows what, kept apart from the code so an upgrade never touches it. CIRCLE`<KEY> a circle's name, with WHO,
-  # CATEGORY, ROLE, ORDER, and its sharing: SHARE-BY, SHAREABLE, WHOLE, OATH and PUBLIC. SHARE`<dbref number> the pages
-  # shared with a character, as page~giver. OFFER`<n> an offer waiting on an oath: giver|recipient|kind|target|authority,
-  # with TEXT the oath. OATH`<dbref number> the ledger numbers of the oaths a character is under. LEDGER`<n> the ledger,
-  # secs|actor|action|subject|recipient|authority|detail; LEDGER`COUNT the last number given.
+  # The game's lore definitions and records, kept apart from the code so an upgrade never touches them. CIRCLE`<KEY> a
+  # circle's name, with WHO, CATEGORY, ROLE, ORDER, and its sharing: SHARE-BY, SHAREABLE, WHOLE, OATH and PUBLIC.
+  # OFFER`<n> an offer waiting on an oath: giver|recipient|kind|target|authority, with TEXT the oath. LEDGER`<n> the
+  # ledger, secs|actor|action|subject|recipient|authority|detail; LEDGER`COUNT the last number given. What one
+  # character knows is on that character, under LORE.
   - ref: lore_store
     type: thing
     name: Lore Store
