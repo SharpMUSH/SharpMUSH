@@ -68,7 +68,7 @@ objects:
       # %0 the job waiting longest, or nothing: a stat() of how long it has waited, the job's number as its note.
       FUN`DISPLAY`OLDESTSTAT:
         value: |-
-          if(strlen(%0),stat(trim(etime(sub(secs(),firstof(job(%0,turned),secs())),6)),Oldest waiting,job %0,muted),stat(-,Oldest waiting))
+          if(strlen(%0),stat(squish(etime(sub(secs(),firstof(job(%0,turned),secs())),6)),Oldest waiting,job %0,muted),stat(-,Oldest waiting))
         flags: [funsyntax]
       # %0 a job: how long it has waited, and its number.
       FUN`DISPLAY`WAITED:
