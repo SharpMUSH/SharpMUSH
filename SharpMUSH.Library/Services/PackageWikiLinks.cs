@@ -35,6 +35,9 @@ public static class PackageWikiLinks
 		var shipped = declared.Select(p => (p.Namespace, p.Page)).ToHashSet();
 		foreach (var link in Markdown.Parse(markdown, Pipeline).Descendants<WikiLinkInline>())
 		{
+			// [[#heading]] names a heading of this page, which needs no namespace.
+			if (link.Target.Length == 0) continue;
+
 			var written = Written(link);
 			if (FullTarget(link.Target) is not { } target)
 			{
@@ -79,5 +82,8 @@ public static class PackageWikiLinks
 					|| string.Equals(p.Page.Replace('_', '-'), target.Slug.Replace('_', '-'), StringComparison.Ordinal)));
 
 	private static string Written(WikiLinkInline link)
-		=> link.DisplayText is { } display ? $"[[{display}|{link.Target}]]" : $"[[{link.Target}]]";
+	{
+		var target = link.Heading is { } heading ? $"{link.Target}#{heading}" : link.Target;
+		return link.DisplayText is { } display ? $"[[{display}|{target}]]" : $"[[{target}]]";
+	}
 }

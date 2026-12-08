@@ -13,7 +13,10 @@
     {"id": "drafts-in-listings", "heading": "Drafts in listings", "lookup": "wiki drafts in listings"},
     {"id": "locale-selection", "heading": "Translations and locales", "lookup": "wiki locale selection"},
     {"id": "modifiers", "heading": "Modifiers", "lookup": "wiki modifiers"},
-    {"id": "linking", "heading": "Linking pages", "lookup": "wiki links"}
+    {"id": "linking", "heading": "Linking pages", "lookup": "wiki links"},
+    {"id": "sections", "heading": "Sections and heading links", "lookup": "wiki sections"},
+    {"id": "embeds", "heading": "Embedding pages", "lookup": "wiki embeds"},
+    {"id": "embed-options", "heading": "Embed options", "lookup": "wiki embed options"}
   ]
 }
 -->
@@ -26,7 +29,7 @@
 
 Page targets may carry a namespace prefix: `Help:Markdown Guide` refers to the page "Markdown Guide" in the help namespace. Without a prefix, pages live in the main namespace. Valid namespaces: main, help, character, system, category.
 
-Page content is Markdown; see [rendermarkdown supported markdown features], or the wiki's own "Help:Markdown Guide" page (`@wiki help:markdown_guide`). The `/noeval` switch may be combined with any `@wiki` switch to suppress softcode evaluation of the arguments.
+Page content is Markdown; see [rendermarkdown supported markdown features], or the wiki's own "Help:Markdown Guide" page. The `/noeval` switch may be combined with any `@wiki` switch to suppress softcode evaluation of the arguments.
 
 - [wiki viewing and discovery]: reading and listing pages
 - [wiki search]: searching every locale, and what is hidden
@@ -36,6 +39,8 @@ Page content is Markdown; see [rendermarkdown supported markdown features], or t
 - [wiki locale selection]: your locale, and reading translations
 - [wiki modifiers]: the `/source`, `/md` and `/draft` modifiers
 - [wiki links]: linking one page to another
+- [wiki sections]: one section of a page, and links to a heading
+- [wiki embeds], [wiki embed options]: one page shown in another
 - [wiki editing]: creating, editing, translating, rolling back
 - [wiki administration]: deleting, publishing, permissions
 - [wiki categories]: filing pages in categories, and pinning
@@ -52,6 +57,7 @@ Page content is Markdown; see [rendermarkdown supported markdown features], or t
 ## Viewing and discovery
 
 - `@wiki <page>` or `@wiki/view <page>` - display a page
+- `@wiki <page>#<heading>` - display one section of a page (see [wiki sections])
 - `@wiki/list [<namespace>]` - list pages
 - `@wiki/category <name>` - list the pages and subcategories in a category
 - `@wiki/search <text>` - find pages by title or content, in any locale
@@ -133,6 +139,8 @@ On the web portal that is an ordinary link. In-game, `@wiki` renders it as a cli
 
 The link is clickable under `@wiki` and nowhere else. The same page text through `wiki()`, or any Markdown you render yourself with `rendermarkdown()` or `rendermarkdowncustom()`, gives you the underlined display text and nothing attached to it - softcode that renders a page is free to present its links however it likes, and `@wiki` is the only surface that already knows how to follow one.
 
+`[[Page Name#heading]]` links to one heading of a page (see [wiki sections]).
+
 `[[Category:Lore]]` is an ordinary link to a category's page; it does not file the page in that category (see [wiki categories]).
 
 ::: seealso
@@ -140,3 +148,72 @@ The link is clickable under `@wiki` and nowhere else. The same page text through
 - [RENDERMARKDOWN()]
 - [RENDERMARKDOWNCUSTOM()]
 :::
+
+## Sections and heading links
+
+- `@wiki <page>#<heading>`
+- `[[Page Name#heading]]`
+- `[[#heading]]`
+
+A section is a heading and everything under it, up to the next heading of the same or a higher level, so `@wiki dragons#habitat` shows `## Habitat` with its `### Mountains` and `### Coasts`, and stops before the next `##`. Name the heading by its id, which the portal shows in the page's address when you follow its link (`where-they-live`), or by its text (`@wiki dragons#Where they live`). Two headings with the same text are `habitat` and `habitat-1`, and a heading written `## Lairs {#hoards}` has the id `hoards`, though `#Lairs` still finds it. Only a heading at the top of the page starts a section; one inside a block such as `::: center` is part of the section around it. A translation without that heading shows the source language's section, with its locale after the revision, as a page with no translation does. A heading the page does not have answers `WIKI: That page has no section <heading>.`
+
+`[[Page Name#heading]]` links to one heading of the page, named by its id or its text as `@wiki <page>#<heading>` takes it, and `[[#heading]]` to a heading of the page it is on. On the portal the link opens the page at that heading. In-game it runs `@wiki <namespace>:<slug>#<heading>`, which shows that section alone. Without display text, the link reads `Page Name#heading`, or the heading alone for one on the same page.
+
+::: seealso
+- [WIKI()]
+- [wiki links]
+:::
+
+## Embedding pages
+
+```
+::: embed <page>[#<heading>] [<options>]
+[<text for readers who may not see it>]
+:::
+```
+
+A page can show another page's body, or one section of it (see [wiki sections]), where the block stands. Each reader sees the embedded text only if they may open that page themselves; whoever wrote the embed makes no difference. Everyone else sees `Part of this page is hidden from you.`, or the text written inside the block in its place, which may be any Markdown, a callout too. A missing page, a missing heading and a page you may not read all look the same, so an embed never tells you a hidden page exists.
+
+The embedded text is fetched each time the page is shown, so an edit to the embedded page shows at once. It is never part of the page's own text: searching, `@wiki/md`, the page's history and `wiki()` all see the `::: embed` line as written. `rendermarkdown()`, which `+wiki` uses, answers an embed for whoever runs it, as `wiki()` reads, and never shows a draft.
+
+Example:
+```
+:::: embed dragons#habitat
+::: warning
+Ask a storyteller about dragons.
+:::
+::::
+```
+Output: the Habitat section; for a reader who may not see it, a warning box saying `Ask a storyteller about dragons.` The embed's fence has more colons than the box inside it, as any block holding another needs.
+
+::: seealso
+- [wiki embed options]
+- [wiki sections]
+:::
+
+## Embed options
+
+Options follow the page on the fence line; a page title holding one of these words goes in double quotes (`::: embed "Quiet Things"`).
+
+- `quiet` - a reader who may not see it gets nothing at all, not the notice
+- `heading` - show the section's heading line too
+- `source` - show a dimmed `From <page> > <heading>` line above the text, linked to that page
+- `level=<n>` - move the section's headings so its top one is level 1 to 6
+- `until=any` - end the section at the next heading of any level
+- `<name>="<value>"` - put `<value>` where the page writes `{{<name>}}`
+
+A page written to be embedded marks its blanks with `{{name}}` or `{{name|default}}`. A value goes in as plain text, so it cannot add a link, a heading or another embed. Read on its own, the page shows each default, and a blank with none as its name.
+
+Embeds inside embedded text are shown too, three levels deep at most; a page that embeds itself, directly or through another, shows `This embed repeats a part already shown above.` A page shows at most 16 embeds. A reader who may edit the page is told why an embed of a page they can read is broken.
+
+Example:
+```
+::: embed seal who="Ana" quiet
+:::
+```
+Output: the Seal page with Ana in each `{{who}}`, or nothing for a reader who may not see it.
+
+::: seealso
+- [wiki embeds]
+:::
+

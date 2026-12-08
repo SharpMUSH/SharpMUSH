@@ -86,6 +86,15 @@ public static class RecursiveMarkdownHelper
 	/// <summary>Parses markdown as <see cref="RenderMarkdown(string, RecursiveMarkdownRenderer)"/> does, for a caller that reads the document before rendering it.</summary>
 	public static MarkdownDocument Parse(string markdown) => Markdown.Parse(markdown, BuildPipeline());
 
+	private static readonly Lazy<MarkdownPipeline> WikiPipeline = new(() =>
+		ConfigureHelpSyntax(new MarkdownPipelineBuilder().Use<WikiArgumentExtension>()).EnableTrackTrivia().Build());
+
+	/// <summary>
+	/// A wiki page's text parsed for the game: <see cref="Parse"/>'s syntax and the page's <c>{{name}}</c> marks, which
+	/// an embed of the page fills (<see cref="WikiArguments"/>). Help files have no such marks.
+	/// </summary>
+	public static MarkdownDocument ParseWiki(string markdown) => Markdown.Parse(markdown, WikiPipeline.Value);
+
 	/// <summary>
 	/// Renders markdown text to MString using a custom renderer
 	/// </summary>

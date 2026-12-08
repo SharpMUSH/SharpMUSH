@@ -122,6 +122,12 @@ internal sealed class WikiDirectiveContainerRenderer : HtmlCustomContainerRender
 			return;
 		}
 
+		if (string.Equals(fence.Name, WikiEmbeds.Name, StringComparison.OrdinalIgnoreCase))
+		{
+			WriteEmbed(renderer, container);
+			return;
+		}
+
 		var directive = container.Info?.Trim().ToLowerInvariant();
 
 		if (directive is null || !WikiDirectives.IsDirective(directive))
@@ -144,6 +150,61 @@ internal sealed class WikiDirectiveContainerRenderer : HtmlCustomContainerRender
 			renderer.WriteEscape(arg);
 			renderer.Write("\"></div>");
 		}
+		renderer.EnsureLine();
+	}
+
+	/// <summary>
+	/// An embed as its answer says: the embedded text in a <c>section.wiki-embed</c> under a faint line linking the page
+	/// it is from, the notice (or the author's own text) in a <c>div.wiki-embed</c>, or nothing. An embed answered for
+	/// no reader, as a page is stored, is only its empty <see cref="WikiEmbeds.SlotClass"/> element.
+	/// </summary>
+	private static void WriteEmbed(HtmlRenderer renderer, CustomContainer container)
+	{
+		var answer = WikiEmbeds.AnswerOf(container);
+		if (answer is WikiEmbedAnswer.Quiet || !renderer.EnableHtmlForBlock)
+		{
+			if (answer is WikiEmbedAnswer.Shown or WikiEmbedAnswer.Hidden) renderer.WriteChildren(container);
+			return;
+		}
+
+		renderer.EnsureLine();
+		switch (answer)
+		{
+			case WikiEmbedAnswer.Shown shown:
+				renderer.Write("<section class=\"").Write(WikiEmbeds.BlockClass).Write("\">");
+				renderer.WriteLine();
+				if (shown.ShowSource)
+				{
+					renderer.Write("<p class=\"wiki-embed-source\"><a href=\"");
+					renderer.WriteEscapeUrl(shown.Href);
+					renderer.Write("\">From ");
+					renderer.WriteEscape(shown.Title);
+					if (shown.Section is { Length: > 0 } section)
+					{
+						renderer.Write(" \u203A ");
+						renderer.WriteEscape(section);
+					}
+
+					renderer.Write("</a></p>");
+					renderer.WriteLine();
+				}
+
+				renderer.WriteChildren(container);
+				renderer.EnsureLine();
+				renderer.Write("</section>");
+				break;
+			case WikiEmbedAnswer.Hidden:
+				renderer.Write("<div class=\"").Write(WikiEmbeds.BlockClass).Write(" wiki-embed-hidden\" role=\"note\">");
+				renderer.WriteLine();
+				renderer.WriteChildren(container);
+				renderer.EnsureLine();
+				renderer.Write("</div>");
+				break;
+			default:
+				renderer.Write("<div class=\"").Write(WikiEmbeds.SlotClass).Write("\"></div>");
+				break;
+		}
+
 		renderer.EnsureLine();
 	}
 

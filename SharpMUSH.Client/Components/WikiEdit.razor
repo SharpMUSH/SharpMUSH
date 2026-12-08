@@ -7,6 +7,7 @@
 @inject ILogger<WikiEdit> Logger
 @inject WikiMarkdigPipeline Pipeline
 @inject IStringLocalizer<SharedResource> Loc
+@inject IServiceProvider Services
 
 @if (Article is not null)
 {
@@ -93,7 +94,7 @@
                       @oninput="@(e => Article.Content = e.Value?.ToString() ?? string.Empty)"></textarea>
             <div class="wiki-edit-preview WikiContent">
                 <div class="mud-card-content">
-                    @((MarkupString)PageHeadings.UnderPageTitle(Pipeline.RenderToHtml(Article.Content), Article.Title))
+                    @((MarkupString)PageHeadings.UnderPageTitle(PreviewHtml(Article.Content), Article.Title))
                 </div>
             </div>
         </div>
@@ -273,6 +274,31 @@
         {
             // No focus script: the fields are still there to click.
         }
+    }
+
+    // Text with an embed is previewed as the server answers it for the writer; until it answers (and with no server
+    // to ask), the embed shows as the empty place it is stored as.
+    private string? _answeredFor;
+    private string? _answeredHtml;
+    private string? _asking;
+
+    private string PreviewHtml(string content)
+    {
+        if (!WikiEmbeds.MayHoldEmbed(content)) return Pipeline.RenderToHtml(content);
+        if (_answeredFor == content && _answeredHtml is { } answered) return answered;
+        if (_asking != content) _ = AnswerPreviewAsync(content);
+        return Pipeline.RenderToHtml(content);
+    }
+
+    private async Task AnswerPreviewAsync(string content)
+    {
+        _asking = content;
+        await Task.Delay(400);
+        if (_asking != content || Services.GetService<WikiService>() is not { } wiki) return;
+        var slug = Article?.Slug is { Length: > 0 } s ? s : null;
+        if (await wiki.PreviewAsync(content, Namespace, slug, SelectedLocale) is not { } html || _asking != content) return;
+        (_answeredFor, _answeredHtml) = (content, html);
+        await InvokeAsync(StateHasChanged);
     }
 
     private readonly string _taId = $"wiki-edit-ta-{Guid.NewGuid():N}";

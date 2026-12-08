@@ -46,6 +46,7 @@ public partial class Functions
 		try
 		{
 			var document = RecursiveMarkdownHelper.Parse(markdown);
+			await MarkdownEmbedsAsync(parser, executor, document);
 			var renderer = new RecursiveMarkdownRenderer(width, parser)
 			{
 				ImageAllowed = await MarkdownImagePolicy(executor),
@@ -106,6 +107,7 @@ public partial class Functions
 				try
 				{
 					var document = RecursiveMarkdownHelper.Parse(markdown);
+					await MarkdownEmbedsAsync(parser, executor, document);
 					var spoilers = WikiCallouts.Spoilers(document);
 					if (spoiler > spoilers.Count) return new CallState(ErrorMessages.Returns.NoSuchSpoiler);
 					// An opened spoiler is all that is shown, so its own listings are the ones answered.
@@ -140,6 +142,18 @@ public partial class Functions
 			parser.ServiceProvider.GetRequiredService<IWikiLocalizationService>(), document,
 			await WikiCommandHelper.SoftcodeVisibilityAsync(parser, executor), width,
 			await WikiCommandHelper.ResolveExecutorLocaleAsync(parser, executor), forceSource: false);
+
+	/// <summary>
+	/// Answers <paramref name="document"/>'s <c>::: embed</c> blocks for <paramref name="executor"/>, as the wiki functions read:
+	/// a page shows only when <c>wiki()</c> would give the executor its text, and never as a draft.
+	/// </summary>
+	private static async ValueTask MarkdownEmbedsAsync(IMUSHCodeParser parser, AnySharpObject executor, MarkdownDocument document)
+	{
+		if (WikiEmbeds.Blocks(document).Count == 0) return;
+		await parser.ServiceProvider.GetRequiredService<IWikiEmbedService>().AnswerAsync(document, new WikiEmbedReading(
+			await WikiCommandHelper.ReaderAsync(parser, executor), null, await WikiCommandHelper.ResolveExecutorLocaleAsync(parser, executor),
+			RecursiveMarkdownHelper.ParseWiki, IncludeDrafts: false));
+	}
 
 	private async ValueTask<Func<string, bool>?> MarkdownImagePolicy(AnySharpObject executor)
 		=> await CanSendImage(executor) ? ImageAllowed : null;

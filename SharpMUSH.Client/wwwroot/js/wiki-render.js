@@ -25,12 +25,32 @@
         return document.documentElement?.dataset.reduceMotion === "on" || window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
     }
 
+    // The element a fragment names: its id as written, or, for a heading whose id was pinned with capitals
+    // ({#Where-They-Live}), the article heading whose id reads the same in lower case, since a [[Page#heading]]
+    // link writes the fragment in lower case.
+    function target(id) {
+        const exact = document.getElementById(id);
+        if (exact) return exact;
+        const lower = id.toLowerCase();
+        const byId = Array.from(document.querySelectorAll(".WikiContent [id]")).find(el => el.id.toLowerCase() === lower);
+        if (byId) return byId;
+        // A heading pinned with {#id} is still named by its text: [[Dragons#Lairs]] finds "## Lairs {#hoards}".
+        // The link wrote the id the server makes from that text (no leading digits: "3 Lairs" is "lairs"), or,
+        // for a heading whose text makes none ("2026"), the text itself.
+        const slug = text => text.trim().toLowerCase().replace(/[^\p{L}\p{N}_.]+/gu, "-").replace(/^[^\p{L}]+|-+$/gu, "");
+        const headings = Array.from(document.querySelectorAll(".WikiContent :is(h1,h2,h3,h4,h5,h6)"));
+        const wanted = slug(id);
+        return headings.find(el => wanted.length > 0 && slug(el.textContent) === wanted)
+            || headings.find(el => el.textContent.trim().toLowerCase() === id.trim().toLowerCase())
+            || null;
+    }
+
     function scrollToHash() {
         const raw = window.location.hash;
         if (!raw || raw.length < 2) return;
         let id;
         try { id = decodeURIComponent(raw.slice(1)); } catch { id = raw.slice(1); }
-        const el = document.getElementById(id);
+        const el = target(id);
         if (el) el.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
     }
 
@@ -45,7 +65,7 @@
         if (!href || href.length < 2) return;
         let id;
         try { id = decodeURIComponent(href.slice(1)); } catch { id = href.slice(1); }
-        const el = document.getElementById(id);
+        const el = target(id);
         if (!el) return;
 
         // Stop Blazor's interceptor from turning "#frag" into a root navigation.
@@ -53,7 +73,8 @@
         ev.stopPropagation();
         el.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
         if (window.history && window.history.replaceState) {
-            window.history.replaceState(null, "", href);
+            // Against the page's own address: a bare "#frag" resolves against <base href="/">, the site root.
+            window.history.replaceState(null, "", window.location.pathname + window.location.search + href);
         } else {
             window.location.hash = href;
         }
