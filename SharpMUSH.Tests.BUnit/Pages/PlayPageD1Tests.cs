@@ -1054,7 +1054,7 @@ public class PlayPageD1Tests : TrackingBunitContext
 		await Assert.That(cut.Find(".sheet-name").TextContent).IsEqualTo("Tomas Reyes");
 		await cut.FindAll(".sheet-actions > *")[1].ClickAsync();
 		await Assert.That(cut.FindAll(".sheet").Count).IsEqualTo(0);
-		await Assert.That(cut.Find(".composer textarea").GetAttribute("value")).IsEqualTo("page Tomas Reyes=");
+		await Assert.That(cut.Find(".composer textarea").GetAttribute("value")).IsEqualTo("page \"Tomas Reyes\"=");
 	}
 
 	/// <summary>A feed that files pages here, answering <see cref="TestCommFeed.Converse"/> with a conversation it lists.</summary>

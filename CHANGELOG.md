@@ -12,13 +12,21 @@ Two version numbers matter:
 ### Added
 
 - `pictured(<content>[, <otherwise>])` shows its content only to a reader whose client can draw its pictures where they are: the web portal, a terminal that draws pictures, and an MXP client that draws `IMAGE`. A Pueblo client, a terminal without pictures and a screen reader get `<otherwise>`, or nothing. On its own line in a `box()`, it is a section of the box: a `rule()` in it divides the box, and a reader who doesn't see it gets the box without it, with no empty line or broken sides.
+- `@wiki/public <page>` makes a private wiki page public again, taking every member out at once. `@wiki/member` keeps a private page's last character lead, so a page could become private but never public again. A lead of the page or a `wiki.admin` holder runs it.
 - In Play, a portrait in a channel or a page conversation, and a person in a channel's member list, opens a small menu: **Expand image** shows their picture full size, **Go to character** opens their profile page, **Peek profile** opens their sheet over the conversation, and **Page** opens a conversation with them. The menu finds the character by the line's object ID, so a display name such as `Name (alias)` still opens the right profile. Expand image is offered only when they have a picture (#3066).
 - The finger-picture package shows a character's picture in the top right of their `+finger` and `+oocfinger` card, 14 characters wide, with the fields beside it: their portrait (`IMAGE`, described by ``IMAGE`ALT``), which the portal gallery's avatar sets. It is a `pictured()` section, so the web portal, terminals that draw pictures and MXP clients that draw `IMAGE` show it, and every other reader (Pueblo clients such as BeipMU, plain terminals, screen readers) gets the card without it. Finger 1.9.0 adds two filter points for packages like it: ``FILTER`FIELDS`<NAME>`` for the fields at the top of the card and ``FILTER`CARD`<NAME>`` for the whole card.
+
+### Changed
+
+- The MarkupString packages move to 2.33.0. In the web portal, a figure's picture keeps to its art's cells (as wide as the art and no taller than its lines); joined panes meet the box's title, dividers and bottom edge; a box's dividers are drawn in its own line; a double box's lines meet as clean junctions; a title cuts any pane line that meets it; and a box's sides stop at a titled bottom edge.
+- The help file holding the HTML and media function topics (`html()`, `cmdlink()`, `sound()`, `image()`, `pane()` and the rest) is `sharpmedia.md`, named for what it covers rather than for Pueblo. Every topic in it keeps its name, so `help image()` finds the same text.
 
 ### Fixed
 
 - The MCP endpoint's replies match the output schemas its tools declare. `validate` and `complete` keep members that are empty (`"code": null`) instead of leaving them out, and `hover` and `signature_help` declare no output schema, so finding nothing is an empty reply rather than one an MCP client rejects. `document_symbols` and the language server's outline name an attribute tree by its whole name, ``FUN`X`` rather than `FUN` (#3039).
 - A character who turned image filters off sees pictures without the theme's picture tone in Play, in the client's per-character area too, while another character on the same page keeps theirs (#3051).
+- Play's terminal Settings menu scrolls when it is taller than the space left below it, and with the on-screen keyboard up (an iPad in landscape, after tapping **Input lines**) it fits above the keyboard, so **Input shortcuts**, **Clear terminal** and **Focus mode** stay in reach (#3053).
+- Play's portrait menu reads the character's row again when it opens, so a picture changed elsewhere or a directory that could not be read earlier is up to date; **Go to character** waits for that read rather than opening a display name. **Page** from a sheet opened by a portrait keeps the character's object ID when they are not in the room, and a typed page with no object ID puts a name with spaces in quotes (#3066).
 
 [Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.5...HEAD
 
@@ -41,7 +49,6 @@ Two version numbers matter:
 
 ### Changed
 
-- The MarkupString packages move to 2.33.0. In the web portal, a figure's picture keeps to its art's cells (as wide as the art and no taller than its lines); joined panes meet the box's title, dividers and bottom edge; a box's dividers are drawn in its own line; a double box's lines meet as clean junctions; a title cuts any pane line that meets it; and a box's sides stop at a titled bottom edge.
 - The MarkupString packages move to 2.31.10, which reads stored values faster (plain text without a full parse, colour in one pass) and writes them with less memory; what is stored and read back is unchanged (#3061).
 - Reading an attribute parses its stored value once, straight from the bytes, and writing one makes its stored JSON without a string between; what is stored and what is read back are unchanged. Measured on the bundled packages' attributes, decompression included: a read takes 10-15% less time and a quarter less memory, and a write 25-35% less time and 70-85% less memory (#3060).
 - A browser tab that drops is held for 30 minutes before the game disconnects its character (`Session:GraceSeconds`, 1800; it was 120 seconds). A tab back within that time carries on in the same session, with nothing missed; the character is said to have partially disconnected after ten seconds and to have reconnected when it returns.

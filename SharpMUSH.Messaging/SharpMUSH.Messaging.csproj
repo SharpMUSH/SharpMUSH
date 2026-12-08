@@ -15,7 +15,7 @@
     <PackageReference Include="MarkupString.Ansi" Version="$(MarkupStringVersion)" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="$(DotNetPackageVersion)" />
     <PackageReference Include="NATS.Net" Version="3.4.1" />
-    <PackageReference Include="Serilog" Version="4.4.1" />
+    <PackageReference Include="Serilog" Version="4.4.2" />
     <PackageReference Include="Serilog.Formatting.Compact" Version="3.0.0" />
     <PackageReference Include="Serilog.Sinks.Console" Version="6.1.1" />
     <PackageReference Include="Testcontainers.Nats" Version="4.17.0" />
