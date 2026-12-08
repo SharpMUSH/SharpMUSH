@@ -796,9 +796,10 @@ public partial class MarkupOutputRendererTests
 	[Test]
 	public async Task ACallout_ReadsWithoutItsIconForAScreenReader()
 	{
-		var heard = StripAnsi(Render(ACallout(), new ProtocolCapabilities(ScreenReader: true), null));
+		var heard = StripAnsi(Render(ACallout(), new ProtocolCapabilities(ScreenReader: true, Width: 78), null));
 
 		await Assert.That(heard).Contains("Warning: Combat zone").And.DoesNotContain("\u26a0").And.DoesNotContain("!");
+		await Assert.That(heard).DoesNotContain("\u2503");
 	}
 
 	[Test]
