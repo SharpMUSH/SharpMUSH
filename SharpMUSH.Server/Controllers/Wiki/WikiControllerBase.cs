@@ -346,7 +346,7 @@ public abstract class WikiControllerBase(
 			{
 				// The title and where it is filed, nothing more: no date and no word of which translations exist.
 				dtos.Add(new WikiPageSummaryDto(page.Page.Id, page.Page.Slug, page.Title, page.Page.Namespace, DateTimeOffset.UnixEpoch,
-					true, 0, page.Page.Categories, page.Published, null, false, null, null)
+					true, 0, page.Page.Categories, page.Page.Published, null, false, null, null)
 				{ Locked = true });
 				continue;
 			}

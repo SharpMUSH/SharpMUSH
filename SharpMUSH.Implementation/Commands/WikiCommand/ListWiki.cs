@@ -124,7 +124,9 @@ public static class ListWiki
 			before: subcategories.Count == 0
 				? null
 				: ServerLayout.KeyValues([("Subcategories", MarkupText.Plain(string.Join(", ",
-					subcategories.Select(p => $"Category:{WikiHelpers.CategoryLabel(p.Slug, names)}"))))]));
+					subcategories.Select(p => visibility.Locks(p)
+						? $"Category:{p.Title} (locked)"
+						: $"Category:{WikiHelpers.CategoryLabel(p.Slug, names)}"))))]));
 	}
 
 	/// <param name="locale">The reader's locale, or null for the configured default.</param>

@@ -125,7 +125,7 @@ Output: one line. The `casefiles` package builds its case files on private pages
 - `@wiki/listed <page>=on`
 - `@wiki/listed <page>=off`
 
-A listed private page shows its title to everyone who can read the wiki, so players know it exists. Only its members and `wiki.admin` holders read it. A private page is unlisted until a lead of the page or a `wiki.admin` holder lists it, and `@wiki/public` unlists it.
+A listed private page shows its title to everyone who can read the wiki, so players know it exists. Only its members and `wiki.admin` holders read it. A private page is unlisted until a lead of the page or a `wiki.admin` holder lists it, and `@wiki/public` unlists it. Listing lifts only the members rule: a reader who lacks what the page's namespace or categories require still sees nothing of it.
 
 Anyone else, signed in or not, sees only the title:
 

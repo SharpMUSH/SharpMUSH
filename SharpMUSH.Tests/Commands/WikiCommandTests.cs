@@ -1686,6 +1686,23 @@ public class WikiCommandTests
 	}
 
 	[Test]
+	public async ValueTask WikiListed_AListedPrivateSubcategoryShowsItsTitleLocked()
+	{
+		var lead = await ApprovedPlayerAsync(WebAppFactoryArg.Services, Mediator, ConnectionService, "WikiListedSubLead");
+		var outsider = await ApprovedPlayerAsync(WebAppFactoryArg.Services, Mediator, ConnectionService, "WikiListedSubOut");
+		var parent = TestIsolationHelpers.GenerateUniqueName("Orders");
+		var sub = TestIsolationHelpers.GenerateUniqueName("Hidden Orders");
+
+		await Parser.CommandParse(lead.Handle, ConnectionService, MarkupText.Plain($"@wiki/create/private Category:{sub}=Secret orders."));
+		await Parser.CommandParse(lead.Handle, ConnectionService, MarkupText.Plain($"@wiki/category Category:{sub}={parent}"));
+		await Parser.CommandParse(lead.Handle, ConnectionService, MarkupText.Plain($"@wiki/listed Category:{sub}=on"));
+		await ExpectNotify(lead.DbRef, $"WIKI: '{sub}' is listed: anyone who can read the wiki sees its title, and only its members read it.");
+
+		await Parser.CommandParse(outsider.Handle, ConnectionService, MarkupText.Plain($"@wiki/category {parent}"));
+		await ExpectNotify(outsider.DbRef, $"Category:{sub} (locked)");
+	}
+
+	[Test]
 	public async ValueTask WikiListed_IsForPrivatePagesAndTakesOnOrOff()
 	{
 		var lead = await ApprovedPlayerAsync(WebAppFactoryArg.Services, Mediator, ConnectionService, "WikiListedUsage");

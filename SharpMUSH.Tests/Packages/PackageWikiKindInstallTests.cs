@@ -432,6 +432,45 @@ public class PackageWikiKindInstallTests
 	}
 
 	[Test]
+	public async Task AVersionThatMakesAListedPagePublicSaysItGoesPublic_NotThatOnlyMembersSeeIt()
+	{
+		var id = FreshId();
+		var listed = $$"""
+			wiki:
+			  - page: main:{{id}}_circle
+			    title: Circle {{id}}
+			    markdown: Circle business.
+			    private:
+			      members: [role:royalty/reader]
+			      listed: true
+			""";
+		var open = $$"""
+			wiki:
+			  - page: main:{{id}}_circle
+			    title: Circle {{id}}
+			    markdown: Circle business.
+			""";
+		try
+		{
+			(await ApplyAsync(Manifest(id, "1.0.0", listed))).Expect<PackageApplyResult>();
+			var page = (await PageAsync($"{id}_circle"))!;
+
+			var changes = (await Installer.PlanAsync(Manifest(id, "1.1.0", open))).Wiki!.Single(w => w.Page == $"{id}_circle").Changes!;
+			await Assert.That(changes).DoesNotContain("unlisted: only its members see it");
+			await Assert.That(changes.Any(line => line.StartsWith("members: -", StringComparison.Ordinal))).IsTrue();
+
+			(await ApplyAsync(Manifest(id, "1.1.0", open))).Expect<PackageApplyResult>();
+			var set = (await Wiki.GetRequirementsAsync()).For(WikiRuleTarget.ForPage(page.Id));
+			await Assert.That(set?.IsListed ?? false).IsFalse();
+			await Assert.That(set?.IsPrivate ?? false).IsFalse();
+		}
+		finally
+		{
+			await UninstallAsync(id);
+		}
+	}
+
+	[Test]
 	public async Task AGameHasOneWikiPackage()
 	{
 		var first = FreshId();

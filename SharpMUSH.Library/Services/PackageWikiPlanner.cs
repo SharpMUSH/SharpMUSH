@@ -286,7 +286,8 @@ public static class PackageWikiPlanner
 		if ((from?.Pinned ?? false) != to.Pinned) lines.Add(to.Pinned ? "pinned to the wiki home" : "unpinned from the wiki home");
 		if (from is null && to.Members.Count > 0) lines.Add($"private: {string.Join(", ", to.Members)}");
 		else if (from is not null) Sets("members", from.Members, to.Members);
-		if ((from?.Listed ?? false) != to.Listed)
+		// A page leaving private takes its listing along; the members line already says it is going public.
+		if ((from?.Listed ?? false) != to.Listed && to.Members.Count > 0)
 			lines.Add(to.Listed ? "listed: every reader sees its title" : "unlisted: only its members see it");
 		return lines;
 

@@ -49,7 +49,7 @@ name is matched the way the portal matches it, so `Places of Note`,
 `places of note` and `places_of_note` name one category, and a leading
 `category:` is accepted. Categories belong to the page, not to a translation,
 so the list is the same whatever your `LOCALE` is. A listed private page is in
-it for everyone; see [wiki listed pages].
+it for everyone its namespace and categories admit; see [wiki listed pages].
 
 The other direction, the categories one page is in, is `wiki(<page>, categories)`.
 Set them with `@wiki/category <page>=<name>, <name>`.
@@ -221,7 +221,7 @@ says why.
 
 Asking about another player needs `wiki.admin`. A page you may not read, or a
 draft, returns #-1 NO SUCH WIKI PAGE, as [WIKI()] does. A listed private page
-you are not a member of returns 0 for `read`: you see its title, never its
+you are not a member of, but may otherwise read, returns 0 for `read`: you see its title, never its
 text. See [wiki listed pages].
 
 ## Example
