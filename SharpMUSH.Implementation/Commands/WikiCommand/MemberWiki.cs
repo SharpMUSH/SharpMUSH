@@ -140,12 +140,15 @@ public static class MemberWiki
 		var reader = await WikiCommandHelper.ReaderAsync(parser, executor);
 		var targetText = targetArg.ToPlainText().Trim();
 		var (ns, slug) = WikiHelpers.ResolveTitle(targetText);
-		if (await wikiService.GetBySlugAsync(slug, ns) is not WikiPage page
-			|| !await WikiCommandHelper.Access(parser).CanSeeAsync(reader, page))
+		if (await wikiService.GetBySlugAsync(slug, ns) is not WikiPage page)
 		{
 			await notifyService.Notify(executor, $"WIKI: No such page: {targetText}", executor);
 			return MarkupText.Plain(ErrorMessages.Returns.NoSuchWikiPage);
 		}
+
+		// A listed page's outsider knows it is there, and is told it is members-only; anyone else hears of no page.
+		if (!await WikiCommandHelper.Access(parser).CanSeeAsync(reader, page))
+			return await WikiCommandHelper.UnreadableAsync(parser, notifyService, executor, page, targetArg);
 
 		var outcome = await parser.ServiceProvider.GetRequiredService<IWikiMembersService>().SetListedAsync(reader, page, value);
 		if (outcome is Error<string> refused)

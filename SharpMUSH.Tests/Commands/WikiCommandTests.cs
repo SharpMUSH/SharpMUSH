@@ -1669,6 +1669,11 @@ public class WikiCommandTests
 		await ExpectNotify(outsider.DbRef, $"WIKI: Permission denied. '{title}' is restricted to its members.");
 		await Parser.CommandParse(outsider.Handle, ConnectionService, MarkupText.Plain($"@wiki {hiddenSlug}"));
 		await ExpectNotify(outsider.DbRef, $"WIKI: No such page: {hiddenSlug}");
+		// Asking to change the flag: told the same, once more each.
+		await Parser.CommandParse(outsider.Handle, ConnectionService, MarkupText.Plain($"@wiki/listed {slug}=off"));
+		await Assert.That(SelfNotifications(outsider.DbRef, $"WIKI: Permission denied. '{title}' is restricted to its members.")).IsEqualTo(2);
+		await Parser.CommandParse(outsider.Handle, ConnectionService, MarkupText.Plain($"@wiki/listed {hiddenSlug}=on"));
+		await Assert.That(SelfNotifications(outsider.DbRef, $"WIKI: No such page: {hiddenSlug}")).IsEqualTo(2);
 
 		await Parser.CommandParse(lead.Handle, ConnectionService, MarkupText.Plain($"@wiki/member {slug}"));
 		await ExpectNotify(lead.DbRef, "yes: anyone who can read the wiki sees its title");
