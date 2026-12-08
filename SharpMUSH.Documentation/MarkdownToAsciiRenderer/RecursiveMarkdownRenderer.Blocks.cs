@@ -2,6 +2,7 @@ using Markdig.Extensions.CustomContainers;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 using SharpMUSH.Library.Services;
+using SharpMUSH.Library.Markup;
 using MarkupString.Layout;
 using Block = MarkupString.Layout.Block;
 using System.Collections.Immutable;
@@ -304,13 +305,12 @@ public partial class RecursiveMarkdownRenderer
 
 	/// <summary>
 	/// A callout: its icon and title in its kind's tone, then its contents, all beside a bar in that tone. The icon
-	/// stands in as an ASCII letter for a client without UTF-8, and the bar as <c>|</c>.
+	/// stands in as an ASCII letter for a client without UTF-8 and is hidden from a screen reader, and the bar is <c>|</c> without UTF-8.
 	/// </summary>
 	protected virtual MString RenderCallout(CustomContainer container, WikiCalloutKind kind, string? title)
 	{
-		var (tone, icon, ascii) = CalloutLook(kind);
-		var head = MarkupText.Concat([MarkupText.StandIn(MarkupText.Plain(icon), ascii), MarkupText.Plain(" "),
-			MarkupText.Wrap(_boldStyle, Title(title, WikiCallouts.DefaultTitle(kind)))]);
+		var tone = CalloutMarkup.Tone(kind);
+		var head = CalloutMarkup.Head(kind, MarkupText.Wrap(_boldStyle, Title(title, WikiCallouts.DefaultTitle(kind))));
 		return Barred(Toned(tone, head), container, Toned(tone, MarkupText.Plain(CalloutBar)));
 	}
 
@@ -369,7 +369,7 @@ public partial class RecursiveMarkdownRenderer
 	}
 
 	/// <summary>The bar down the left of a callout or an opened spoiler.</summary>
-	private const string CalloutBar = "┃";
+	private const string CalloutBar = CalloutMarkup.Bar;
 
 	/// <summary>A spoiler's line: <c>▸ Spoiler 2: Title</c>, its number left out when it is 0.</summary>
 	private static MString SpoilerHead(string? title, int number)
@@ -390,20 +390,6 @@ public partial class RecursiveMarkdownRenderer
 		while (root.Parent is { } parent) root = parent;
 		return root is MarkdownDocument document ? WikiCallouts.Spoilers(document).ToList().IndexOf(container) + 1 : 0;
 	}
-
-	/// <summary>
-	/// The tone each kind is drawn in, its icon, and the letter a client without UTF-8 is sent for the icon. The tones
-	/// are the game's (<c>tone()</c>): the portal draws the same boxes in its own status colours.
-	/// </summary>
-	private static (string Tone, string Icon, string Ascii) CalloutLook(WikiCalloutKind kind) => kind switch
-	{
-		WikiCalloutKind.Tip => ("success", "✦", "*"),
-		WikiCalloutKind.Important => ("purple", "★", "!"),
-		WikiCalloutKind.Warning => ("warning", "⚠", "!"),
-		WikiCalloutKind.Danger => ("error", "✖", "X"),
-		WikiCalloutKind.Secret => ("pink", "※", "#"),
-		_ => ("info", "ⓘ", "i"),
-	};
 
 	/// <summary>
 	/// A title as one line of Markdown (<c>**bold**</c>, <c>`code`</c>), or <paramref name="fallback"/> when there is

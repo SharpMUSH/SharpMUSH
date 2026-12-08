@@ -6,7 +6,7 @@
 <div class="sharp-terminal-chunk">
     @foreach (var line in Chunk.Lines)
     {
-        <div @key="line" class="@LineClass(line)" title="@line.Timestamp.ToString("T")">@((Microsoft.AspNetCore.Components.MarkupString)line.ShownHtml)</div>
+        <div @key="line" class="@LineClass(line)" title="@line.Timestamp.ToString("T")">@((Microsoft.AspNetCore.Components.MarkupString)Shown(line))</div>
     }
 </div>
 
@@ -17,6 +17,28 @@
     [Parameter] public int Version { get; set; }
 
     private TerminalChunk? _rendered;
+
+    // The HTML of each line holding tabs, as this view shows it: a tabs() layout picks its pane with radio buttons
+    // grouped by name, and the same line is shown by more than one terminal on a page (Play and the background one),
+    // or twice in one, so each copy gets a group of its own or the copies would share one checked pane.
+    private readonly Dictionary<TerminalLine, (string Source, string Shown)> _tabbed = [];
+    private readonly string _view = Guid.NewGuid().ToString("N")[..8];
+    private int _groups;
+
+    private string Shown(TerminalLine line)
+    {
+        var html = line.ShownHtml;
+        if (!html.Contains("ms-tabs-", StringComparison.Ordinal)) return html;
+        if (_tabbed.TryGetValue(line, out var kept) && ReferenceEquals(kept.Source, html)) return kept.Shown;
+        var copy = ++_groups;
+        var shown = TabGroup().Replace(html, match => $"{match.Value}-{_view}-{copy}");
+        _tabbed[line] = (html, shown);
+        return shown;
+    }
+
+    // Only the radio group in a tab control's name, id and for attributes; text that reads like one is left alone.
+    [System.Text.RegularExpressions.GeneratedRegex("(?<=\\b(?:name|id|for)=\")ms-tabs-[0-9a-f]{8}")]
+    private static partial System.Text.RegularExpressions.Regex TabGroup();
     private int _renderedVersion = -1;
 
     protected override void OnInitialized() => (_rendered, _renderedVersion) = (Chunk, Version);
