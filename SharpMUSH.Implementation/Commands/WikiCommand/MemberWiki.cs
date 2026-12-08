@@ -61,7 +61,7 @@ public static class MemberWiki
 			level = parsed;
 		}
 
-		if (await PrincipalAsync(parser, executor, who) is not string principal)
+		if (await PrincipalAsync(parser, executor, who, removing: level is null) is not string principal)
 			return MarkupText.Plain(ErrorMessages.Returns.NoSuchObject);
 
 		var name = await NameAsync(mediator, principal);
@@ -181,10 +181,16 @@ public static class MemberWiki
 		return MarkupText.Plain(string.Join(' ', found.Members.Select(member => member.Principal)));
 	}
 
-	/// <summary><c>role:&lt;slug&gt;</c> as given, or the objid of the player <paramref name="who"/> names; null (and told) when it names nobody.</summary>
-	private static async ValueTask<string?> PrincipalAsync(IMUSHCodeParser parser, AnySharpObject executor, string who)
+	/// <summary>
+	/// <c>role:&lt;slug&gt;</c> as given, or the objid of the player <paramref name="who"/> names; null (and told) when it
+	/// names nobody. Taking a member off by objid passes it as given, so a character that is gone can still be taken off.
+	/// </summary>
+	private static async ValueTask<string?> PrincipalAsync(IMUSHCodeParser parser, AnySharpObject executor, string who,
+		bool removing)
 	{
 		if (who.StartsWith(WikiMember.RolePrefix, StringComparison.OrdinalIgnoreCase))
+			return who;
+		if (removing && DBRef.TryParse(who, out var named) && named is { IsObjid: true })
 			return who;
 		var locate = parser.ServiceProvider.GetRequiredService<ILocateService>();
 		return await locate.LocatePlayerAndNotifyIfInvalid(parser, executor, executor, who.TrimStart('*'))

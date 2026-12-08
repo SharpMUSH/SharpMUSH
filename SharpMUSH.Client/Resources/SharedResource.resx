@@ -198,6 +198,9 @@
   <data name="WikiLoadFailed" xml:space="preserve">
     <value>This page could not be loaded. The game may be restarting; it will try again on its own.</value>
   </data>
+  <data name="WikiPageRestricted" xml:space="preserve">
+    <value>This page is restricted to its members.</value>
+  </data>
   <data name="WikiPageNotExist" xml:space="preserve">
     <value>This page does not exist yet. You can create it by clicking the button below.</value>
   </data>
@@ -1799,6 +1802,9 @@
   </data>
   <data name="PkgWikiPagesSub" xml:space="preserve">
     <value>Pages the package writes into the wiki. A page staff have changed is never deleted; it stays the game's.</value>
+  </data>
+  <data name="PkgWikiGameWikiSub" xml:space="preserve">
+    <value>These pages become the game's own wiki. A page staff have changed is never deleted; it stays the game's.</value>
   </data>
   <data name="PkgWikiPage" xml:space="preserve">
     <value>Page</value>
@@ -14601,6 +14607,9 @@
   <data name="PrefOff" xml:space="preserve">
     <value>off</value>
   </data>
+  <data name="PkgUninstallWikiBody" xml:space="preserve">
+    <value>Pages nobody has changed are deleted, and pages staff changed stay as the game's own. Its categories come off the wiki home, and the options it set go back to what they were.</value>
+  </data>
   <data name="PkgUninstallThemeBody" xml:space="preserve">
     <value>Its themes leave the theme menu, and characters who chose one see the game's default. It is refused while one of its themes is the game's default.</value>
   </data>
@@ -14633,6 +14642,30 @@
   </data>
   <data name="PkgThemeColoursOnly" xml:space="preserve">
     <value>colours and style choices</value>
+  </data>
+  <data name="PkgImagesCount" xml:space="preserve">
+    <value>Pictures ({0})</value>
+  </data>
+  <data name="PkgImagesSub" xml:space="preserve">
+    <value>Pictures the package's pages and settings show. They are stored with the game's media, and an upgrade keeps a picture that did not change.</value>
+  </data>
+  <data name="PkgImage" xml:space="preserve">
+    <value>Picture</value>
+  </data>
+  <data name="PkgImageSize" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="PkgImageAdd" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="PkgImageUpdate" xml:space="preserve">
+    <value>Update</value>
+  </data>
+  <data name="PkgImageUnchanged" xml:space="preserve">
+    <value>Unchanged</value>
+  </data>
+  <data name="PkgImageRemove" xml:space="preserve">
+    <value>Remove</value>
   </data>
   <data name="PkgThemeAdd" xml:space="preserve">
     <value>Add</value>

@@ -18,6 +18,7 @@ public partial class PackageInstallService
 	{
 		var inputs = await GatherInputsAsync(manifest, configureAnswers ?? new Dictionary<string, string>(), cancellationToken);
 		var changeset = planner.ComputeChangeset(inputs);
+		manifest = ResolveWikiMembers(manifest, reference => PlanResolve(manifest, inputs, changeset, reference));
 		var manifestIssues = new List<PackageManifestIssue>(PackageManifestService.ValidateWikiLandingPage(manifest));
 		if (manifestIssues.Count == 0)
 		{
@@ -27,14 +28,16 @@ public partial class PackageInstallService
 		var landingNotes = manifestIssues.Count == 0
 			? WikiLandingNotes(manifest, inputs.Installed)
 			: manifestIssues.Select(issue => $"Wiki landing page blocked ({issue.Path}): {issue.Message}").ToArray();
+		var declarations = await PlanDeclarationsAsync(manifest, inputs.Installed, cancellationToken);
+		var wikiKindIssues = await CheckWikiKindAsync(manifest, declarations, cancellationToken);
 		return changeset with
 		{
-			ManifestIssues = manifestIssues,
-			Notes = [.. changeset.Notes, .. landingNotes, .. SchemaNotes(changeset)],
-			Declarations = await PlanDeclarationsAsync(manifest, inputs.Installed, cancellationToken),
+			ManifestIssues = [.. manifestIssues, .. wikiKindIssues],
+			Notes = [.. changeset.Notes, .. landingNotes, .. wikiKindIssues.Select(issue => $"Blocked: {issue.Message}"), .. SchemaNotes(changeset)],
+			Declarations = declarations,
 			Settings = await PlanSettingsAsync(inputs, changeset),
-			Wiki = await wiki.PlanAsync(manifest.Name, manifest.Version.ToString(), manifest.WikiPages, DeclaredPermissions(manifest),
-				cancellationToken),
+			Wiki = await NameMembersAsync(await wiki.PlanAsync(manifest.Name, manifest.Version.ToString(), manifest.WikiPages,
+				DeclaredPermissions(manifest), cancellationToken), cancellationToken),
 			Compatibility = PackageServerCompatibility.Check(manifest, engine.Current),
 			LocalHooks = await PlanLocalHooksAsync(changeset, cancellationToken),
 			Commands = await PlanCommandsAsync(manifest, inputs.Installed) is { Count: > 0 } commands ? commands : null

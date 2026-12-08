@@ -541,4 +541,74 @@ public class TerminalFeatureRenderingTests
 		await Assert.That(picture.Frames[1].Rgba.Span[..4].ToArray()).IsEquivalentTo(new byte[] { 0, 0, 255, 255 });
 		await Assert.That(TerminalPictureStore.Decode(Png).Frames).IsEmpty();
 	}
+
+	/// <summary>
+	/// A card whose middle section, a <c>ifpicture()</c> holding a rule and a figure, is for a client that draws the
+	/// picture inside the box; the rest of the card is for everyone.
+	/// </summary>
+	private static string CardMarkup(string source) => MarkupTextSerializer.Serialize(ServerLayout.Build(
+		new Frame(new Stack([
+			MarkupText.Plain("Name: Ada"),
+			new Pictured(new Stack([new Rule(MarkupText.Plain("Picture")), new Figure(new ImageMarkup(source, "a cat"), MarkupText.Plain("(=^.^=)"))])),
+			MarkupText.Plain("Age: 30"),
+		])), 40, ServerLayout.DefaultLook));
+
+	[Test]
+	[Arguments(TerminalGraphics.Kitty, KittyStart)]
+	[Arguments(TerminalGraphics.Iterm2, "\u001b]1337;")]
+	[Arguments(TerminalGraphics.Sixel, "\u001bP")]
+	public async Task APictureSection_IsDrawnInTheBoxByATerminalThatDrawsPictures(string graphics, string sequence)
+	{
+		using var store = new TerminalPictureStore(null, 1 << 20, NullLogger<TerminalPictureStore>.Instance, new PictureHandler(HttpStatusCode.OK));
+		var renderer = new MarkupOutputRenderer(store, new ConnectionPictures());
+		var context = Context(new ProtocolCapabilities(SupportsTruecolor: true, Pins: new TerminalPins(Graphics: graphics)));
+
+		var output = await RenderAsync(renderer, CardMarkup("https://pictures.example/cat.png"), context);
+
+		await Assert.That(output).Contains(sequence).And.Contains("Picture").And.Contains("Name: Ada").And.Contains("Age: 30");
+	}
+
+	[Test]
+	public async Task APictureSection_IsLeftOutOfTheBoxForAPictureItCannotFetch()
+	{
+		using var store = new TerminalPictureStore(null, 1 << 20, NullLogger<TerminalPictureStore>.Instance, new PictureHandler(HttpStatusCode.NotFound));
+		var renderer = new MarkupOutputRenderer(store, new ConnectionPictures());
+		var context = Context(new ProtocolCapabilities(SupportsTruecolor: true, Pins: new TerminalPins(Graphics: TerminalGraphics.Kitty)));
+
+		var output = await RenderAsync(renderer, CardMarkup("https://pictures.example/cat.png"), context);
+
+		await Assert.That(output).DoesNotContain("Picture").And.DoesNotContain("(=^.^=)").And.Contains("Age: 30");
+	}
+
+	[Test]
+	public async Task APictureSection_IsDrawnForAnMxpClientThatDrawsImage()
+	{
+		using var store = new TerminalPictureStore(null, 1 << 20, NullLogger<TerminalPictureStore>.Instance, new PictureHandler(HttpStatusCode.OK));
+		var renderer = new MarkupOutputRenderer(store, new ConnectionPictures());
+		var context = Context(new ProtocolCapabilities(Format: OutputFormat.Mxp, MxpSupported: "IMAGE"));
+
+		var output = await RenderAsync(renderer, CardMarkup("https://pictures.example/cat.png"), context);
+
+		await Assert.That(output).Contains("<IMAGE").And.Contains("Picture");
+	}
+
+	/// <summary>
+	/// Pueblo writes a picture on a line of its own, which breaks the box round it (BeipMU), and a terminal without
+	/// pictures would get the art or an address in the box: neither is sent the section, and the box keeps its shape.
+	/// </summary>
+	[Test]
+	[Arguments(OutputFormat.Pueblo)]
+	[Arguments(OutputFormat.Ansi)]
+	[Arguments(OutputFormat.Mxp)]
+	public async Task APictureSection_IsLeftOutForAClientThatCannotDrawItInTheBox(OutputFormat format)
+	{
+		using var store = new TerminalPictureStore(null, 1 << 20, NullLogger<TerminalPictureStore>.Instance, new PictureHandler(HttpStatusCode.OK));
+		var renderer = new MarkupOutputRenderer(store, new ConnectionPictures());
+		var context = Context(new ProtocolCapabilities(Format: format, MxpSupported: "SOUND"));
+
+		var output = await RenderAsync(renderer, CardMarkup("https://pictures.example/cat.png"), context);
+
+		await Assert.That(output).DoesNotContain("Picture").And.DoesNotContain("cat.png").And.DoesNotContain("(=^.^=)");
+		await Assert.That(output).Contains("Name: Ada").And.Contains("Age: 30");
+	}
 }

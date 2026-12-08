@@ -178,6 +178,46 @@ public class LayoutFunctionTests
 			.Contains("<img class=\"ms-figure-image\" src=\"https://example.com/cat.png\" alt=\"A cat\" style=\"width:5ch;max-height:3lh;");
 	}
 
+	/// <summary>
+	/// A ifpicture() section of a box is laid out as the reader sees it: left out, with no line of its own, for a
+	/// client that draws no pictures in the box, and a section of the box for one that does.
+	/// </summary>
+	[Test]
+	public async Task IfPicture_IsASectionOfTheBoxOnlyForAReaderThatDrawsItsPictures()
+	{
+		var card = await Eval("box(Name: Ada%r[ifpicture([rule(Picture)]%r[figure(https://example.com/cat.png,A cat,=^.^=)])]%rAge: 30,,20,{{\"border\":\"ascii\"}})");
+
+		await Assert.That(TrimLines(card)).IsEqualTo(Lines(
+			"+------------------+",
+			"| Name: Ada        |",
+			"| Age: 30          |",
+			"+------------------+"));
+
+		var drawn = BlockLayout.Relayout(card, 20, new LayoutContext { Pictures = (_, _) => new PictureCells(5, 1) });
+		await Assert.That(TrimLines(drawn)).IsEqualTo(Lines(
+			"+------------------+",
+			"| Name: Ada        |",
+			"+----< Picture >---+",
+			"| =^.^=            |",
+			"| Age: 30          |",
+			"+------------------+"));
+
+		var html = card.Render(MarkupFormat.Html);
+		await Assert.That(html).Contains("<img class=\"ms-figure-image\" src=\"https://example.com/cat.png\" alt=\"A cat\">");
+		await Assert.That(html).Contains("ms-divider");
+	}
+
+	/// <summary>On its own, ifpicture() shows its second argument, or nothing and no line, to a reader without pictures.</summary>
+	[Test]
+	public async Task IfPicture_OnItsOwnShowsTheOtherTextOrNothing()
+	{
+		var withOther = await Eval("ifpicture(figure(https://example.com/cat.png,A cat,=^.^=),See https://example.com/cat.png)");
+		var alone = await Eval("Before%r[ifpicture(figure(https://example.com/cat.png,A cat,=^.^=))]%rAfter");
+
+		await Assert.That(BlockLayout.Relayout(withOther, 40, LayoutContext.Default).ToPlainText().TrimEnd()).IsEqualTo("See https://example.com/cat.png");
+		await Assert.That(BlockLayout.Relayout(alone, 40, LayoutContext.Default).ToPlainText()).IsEqualTo("Before\nAfter");
+	}
+
 	/// <summary>Only an http, https or relative address is a picture; anything else leaves the art.</summary>
 	[Test]
 	public async Task Figure_RefusesAnAddressThatIsNotAPicture()

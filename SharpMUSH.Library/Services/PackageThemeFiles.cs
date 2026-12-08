@@ -9,10 +9,10 @@ using SharpMUSH.Library.Services.Interfaces;
 namespace SharpMUSH.Library.Services;
 
 /// <summary>
-/// Reads the stylesheets and pictures a theme package's themes name (format 1.22), once, before the manifest is
-/// planned: the plan carries them, so the review screen and the apply see the same files. Each stylesheet is checked
-/// as a staff-written one is (<see cref="ThemeStylesheet.Validate"/>), with its pictures named by their path in the
-/// package.
+/// Reads the stylesheets and pictures a theme package's themes name (format 1.22), and the pictures a package's wiki
+/// pages show (<c>images:</c>, format 1.26), once, before the manifest is planned: the plan carries them, so the review
+/// screen and the apply see the same files. Each stylesheet is checked as a staff-written one is
+/// (<see cref="ThemeStylesheet.Validate"/>), with its pictures named by their path in the package.
 /// </summary>
 public static partial class PackageThemeFiles
 {
@@ -29,7 +29,8 @@ public static partial class PackageThemeFiles
 	private const string CheckedAddress = "/api/wiki-assets/package-theme/";
 
 	/// <summary>True when a theme's stylesheet or a picture has yet to be read.</summary>
-	public static bool NeedsFiles(PackageManifest manifest) => manifest.PortalThemes.Any(theme => !theme.Loaded);
+	public static bool NeedsFiles(PackageManifest manifest)
+		=> manifest.PortalThemes.Any(theme => !theme.Loaded) || manifest.WikiImages.Any(image => image.Content is null);
 
 	/// <summary>
 	/// <paramref name="manifest"/> with every theme's stylesheet and pictures read from <paramref name="files"/>, or
@@ -46,7 +47,7 @@ public static partial class PackageThemeFiles
 
 		if (files is null)
 		{
-			return new Error<string>($"{manifest.Name} ships theme files, and there is nothing to read them from.");
+			return new Error<string>($"{manifest.Name} ships {(manifest.PortalThemes.Count > 0 ? "theme files" : "pictures")}, and there is nothing to read them from.");
 		}
 
 		var problems = new List<string>();
@@ -113,15 +114,43 @@ public static partial class PackageThemeFiles
 			themes.Add(theme with { Images = images, Stylesheet = stylesheet });
 		}
 
+		var wikiImages = new List<PackageThemeImage>();
+		foreach (var image in manifest.WikiImages)
+		{
+			cancellationToken.ThrowIfCancellationRequested();
+			switch (await files.ReadFileAsync(image.File, Math.Min(MaxImageBytes, remaining), cancellationToken))
+			{
+				case byte[] bytes when Problem(image.File, bytes) is { } problem:
+					problems.Add(problem);
+					break;
+				case byte[] bytes:
+					remaining -= bytes.LongLength;
+					wikiImages.Add(image with { Content = bytes });
+					break;
+				case NotFound:
+					problems.Add($"{image.File} is not in the package.");
+					break;
+				case PackageFileTooLarge large when large.Length > MaxImageBytes:
+					problems.Add($"{image.File} is larger than {MaxImageBytes / (1024 * 1024)} MB.");
+					break;
+				case PackageFileTooLarge:
+					return new Error<string>(
+						$"Pictures cannot be read: the package's pictures are larger than {MaxTotalBytes / (1024 * 1024)} MB in all.");
+				case Error<string> error:
+					return new Error<string>($"Pictures cannot be read: {error.Value}");
+			}
+		}
+
 		return problems.Count > 0
-			? new Error<string>($"Theme files cannot be used: {string.Join(" ", problems)}")
-			: manifest with { Themes = themes };
+			? new Error<string>($"{(manifest.PortalThemes.Count > 0 ? "Theme files" : "Pictures")} cannot be used: {string.Join(" ", problems)}")
+			: manifest with { Themes = manifest.Themes is null ? null : themes, Images = manifest.Images is null ? null : wikiImages };
 	}
 
 	/// <summary>The bytes the manifest's loaded pictures and stylesheets hold, for a bound on what a plan keeps in memory.</summary>
 	public static long LoadedBytes(PackageManifest manifest)
 		=> manifest.PortalThemes.Sum(theme => theme.Images.Sum(image => (long)(image.Content?.Length ?? 0))
-			+ 2L * (theme.Stylesheet?.Length ?? 0));
+			+ 2L * (theme.Stylesheet?.Length ?? 0))
+			+ manifest.WikiImages.Sum(image => (long)(image.Content?.Length ?? 0));
 
 	/// <summary>
 	/// <paramref name="css"/> with each picture <paramref name="theme"/> carries pointed at <paramref name="address"/>'s
@@ -183,7 +212,7 @@ public static partial class PackageThemeFiles
 			}
 
 			return !text.Contains("<svg", StringComparison.OrdinalIgnoreCase) ? $"{file} is not an SVG picture."
-				: SvgContent.LooksActive(text) ? $"{file} holds script, which a theme's picture may not."
+				: SvgContent.LooksActive(text) ? $"{file} holds script, which a packaged picture may not."
 				: null;
 		}
 
