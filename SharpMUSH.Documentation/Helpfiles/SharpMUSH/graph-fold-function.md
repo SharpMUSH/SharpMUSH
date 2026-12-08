@@ -52,6 +52,8 @@ The CROWN has 1 member, the GUARD 2, the NIGHTWATCH below the GUARD 3, and the C
 - [graph_fold() a value beside the result]
 - [TREE()]
 - [LNODE()]
+- [GRAPH_REACH()]
+- [JSON_GRAPH_FOLD()]
 :::
 
 ## Examples
