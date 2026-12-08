@@ -262,7 +262,7 @@ packages:
   - path: finger/
     name: Finger
     package: finger
-    version: 1.8.3
+    version: 1.9.0
     description: +finger and +oocfinger — a character's IC and OOC profile, from a field list the game edits with +config
   - path: finger-help/
     name: Finger profiles help
@@ -274,6 +274,11 @@ packages:
     package: finger-config
     version: 1.0.1
     description: Registers the finger settings with +config (requires finger and plus-config)
+  - path: finger-picture/
+    name: Finger picture
+    package: finger-picture
+    version: 1.0.0
+    description: "A character's picture in the top right of their +finger and +oocfinger, for readers whose client draws pictures there (requires finger)"
   - path: summary/
     name: Summary
     package: summary

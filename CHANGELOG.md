@@ -9,6 +9,10 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Added
+
+- The finger-picture package shows a character's picture in the top right of their `+finger` and `+oocfinger` card, fitted inside an area 14 characters wide and 6 lines tall and keeping its own shape, with the fields beside it: their portrait (`IMAGE`, described by ``IMAGE`ALT``), which the portal gallery's avatar sets. It is an `ifpicture()` section, so the web portal, terminals that draw pictures and MXP clients that draw `IMAGE` show it, and every other reader (Pueblo clients such as BeipMU, plain terminals, screen readers) gets the card without it. Finger 1.9.0 adds two filter points for packages like it: ``FILTER`FIELDS`<NAME>`` for the fields at the top of the card and ``FILTER`CARD`<NAME>`` for the whole card.
+
 [Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.6...HEAD
 
 ## [1.1.6] - 2026-12-08

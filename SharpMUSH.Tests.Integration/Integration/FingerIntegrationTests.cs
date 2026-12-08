@@ -45,6 +45,16 @@ public class FingerIntegrationTests
 		return string.Join("\n", Notifications.For(player.DbRef).Skip(before));
 	}
 
+	/// <summary>What <paramref name="player"/> was told while <paramref name="command"/> ran, as the portal draws it.</summary>
+	private async Task<string> AsHtml(TestIsolationHelpers.TestPlayer player, string command)
+	{
+		var before = Notifications.RawCountFor(player.DbRef);
+		await Parser.CommandParse(player.Handle, ConnectionService, MarkupText.Plain(command));
+		await WebAppFactoryArg.QueueBarrierAsync();
+		return string.Join("\n", Notifications.RawFor(player.DbRef).Skip(before)
+			.Select(message => message switch { MString markup => markup.Render(MarkupFormat.Html), string text => text }));
+	}
+
 	/// <summary>A connected player in a room of its own.</summary>
 	private async Task<TestIsolationHelpers.TestPlayer> Player(string prefix)
 	{
@@ -55,6 +65,13 @@ public class FingerIntegrationTests
 	}
 
 	private async Task InstallAsync()
+	{
+		await ApplyAsync("finger");
+		var objects = await WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>().GetPackageObjectsAsync("finger");
+		Finger = objects.First(o => o.Ref == "finger").Objid;
+	}
+
+	private async Task ApplyAsync(string packageId)
 	{
 		var controller = new PackagesController(
 			WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>(),
@@ -69,12 +86,10 @@ public class FingerIntegrationTests
 			WebAppFactoryArg.Services.GetRequiredService<SharpMUSH.Library.Models.Packages.EngineVersion>(),
 			WebAppFactoryArg.Services.GetRequiredService<SharpMUSH.Library.Services.Interfaces.IBundledPackageBootstrap>());
 		var applied = await controller.Apply(
-			new ApplyRequest(BundledPackages.RemoteName, "finger", null, null, null), CancellationToken.None);
-		await Assert.That(applied.Result).IsTypeOf<OkObjectResult>().Because("finger must install from the catalogue");
+			new ApplyRequest(BundledPackages.RemoteName, packageId, null, null, null), CancellationToken.None);
+		await Assert.That(applied.Result).IsTypeOf<OkObjectResult>().Because($"{packageId} must install from the catalogue");
 		// AINSTALL is queued after the apply: it adds the commands.
 		await WebAppFactoryArg.QueueBarrierAsync();
-		var objects = await WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>().GetPackageObjectsAsync("finger");
-		Finger = objects.First(o => o.Ref == "finger").Objid;
 	}
 
 	private async Task UninstallAsync() => await WebAppFactoryArg.Services.UninstallWithBridgesAsync("finger");
@@ -253,6 +268,49 @@ public class FingerIntegrationTests
 		}
 		finally
 		{
+			await UninstallAsync();
+		}
+	}
+
+	[Test]
+	public async Task ThePictureSitsBesideTheFieldsForAReaderWhoseClientDrawsIt()
+	{
+		try
+		{
+			await InstallAsync();
+			await ApplyAsync("finger-picture");
+			var ann = await Player("PcAnn");
+			var bo = await Player("PcBo");
+			var cy = await Player("PcCy");
+			var alt = TestIsolationHelpers.GenerateUniqueName("PcAlt");
+			await As(ann, "+finger/set full name=Pictured");
+			await As(cy, "+finger/set full name=Plain");
+			await God($"&IMAGE #{ann.DbRef.Number}=https://example.com/{ann.Name}.png");
+			await God($"&IMAGE`ALT #{ann.DbRef.Number}={alt}");
+
+			// The portal draws the picture at the right of the fields, inside the card.
+			var html = await AsHtml(bo, $"+finger {ann.Name}");
+			await Assert.That(html).Contains("ms-float-right").And.Contains($"alt=\"{alt}\"").And.Contains("Full Name:");
+			await Assert.That(await AsHtml(bo, $"+oocfinger {ann.Name}")).Contains($"alt=\"{alt}\"");
+
+			// A client that cannot draw it in the box gets the card without it, unbroken.
+			var plain = await As(bo, $"+finger {ann.Name}");
+			await Assert.That(plain).DoesNotContain(alt).And.DoesNotContain("example.com").And.Contains("Full Name: Pictured");
+
+			// Without a description, the name describes it.
+			await God($"&IMAGE`ALT #{ann.DbRef.Number}");
+			await Assert.That(await AsHtml(bo, $"+finger {ann.Name}")).Contains($"alt=\"{ann.Name}\"");
+
+			// A player with no picture gets the card alone.
+			await Assert.That(await AsHtml(bo, $"+finger {cy.Name}")).DoesNotContain("ms-figure").And.Contains("Full Name:");
+
+			// Uninstalling it leaves the card as finger draws it.
+			(await WebAppFactoryArg.Services.UninstallWithBridgesAsync("finger-picture")).Expect<Success>();
+			await Assert.That(await AsHtml(bo, $"+finger {ann.Name}")).DoesNotContain("ms-figure").And.Contains("Full Name:");
+		}
+		finally
+		{
+			await WebAppFactoryArg.Services.UninstallWithBridgesAsync("finger-picture");
 			await UninstallAsync();
 		}
 	}
