@@ -125,6 +125,23 @@ public class WikiLiveBlocksTests
 	}
 
 	[Test]
+	public async Task AnOpenedSpoilerShowsItsListingAfterTheLimitIsReachedAboveIt()
+	{
+		var player = await PlayerAsync("WikiLiveSpoiler");
+		var category = TestIsolationHelpers.GenerateUniqueName("livespoiler");
+		var member = await PageAsync("LiveSpoilerMember", "Body.", category);
+		var above = string.Concat(Enumerable.Range(1, LiveBlocksWiki.MaxBlocks).Select(count => $"::: recent {count}\n:::\n\n"));
+		var listing = await PageAsync("LiveSpoilerListing", $"{above}::::spoiler[Late]\n::: category {category}\n:::\n::::", null);
+
+		await Parser.CommandParse(player.Handle, ConnectionService, MarkupText.Plain($"@wiki/spoiler {listing.Namespace}:{listing.Slug}=1"));
+		var text = WebAppFactoryArg.Notifications.RawFor(player.DbRef)
+			.Select(message => message switch { MString markup => markup.ToPlainText(), string plain => plain })
+			.Last(message => message.Contains($"Wiki: {listing.Title} [{listing.Namespace}]", StringComparison.Ordinal));
+		await Assert.That(text).Contains(member.Title);
+		await Assert.That(text).DoesNotContain("live listing");
+	}
+
+	[Test]
 	public async Task ACategorysPageSourceLeavesOutItsMembers()
 	{
 		var player = await PlayerAsync("WikiLiveCategorySource");

@@ -126,6 +126,20 @@ public class WikiSpoilerCommandTests
 	}
 
 	[Test]
+	[Arguments("0", "WIKI: That page has no spoiler 0.")]
+	[Arguments("-1", "WIKI: That page has no spoiler -1.")]
+	[Arguments("two", "WIKI: Give the page and the spoiler's number: @wiki/spoiler <page>=<n>.")]
+	public async Task ANumberThatNamesNoSpoilerIsRefused(string number, string expected)
+	{
+		var player = await PlayerAsync($"WikiSpoilerBad{number.Replace("-", "m")}");
+		var page = await PageAsync($"SpoilerBad{number.Replace("-", "m")}");
+
+		var reply = await RunAsync(player, page, $"@wiki/spoiler {page.Namespace}:{page.Slug}={number}");
+
+		await Assert.That(reply.ToPlainText()).IsEqualTo(expected);
+	}
+
+	[Test]
 	public async Task ADraftsSpoilerIsWithheldWithItsBody()
 	{
 		var player = await PlayerAsync("WikiSpoilerDraft");

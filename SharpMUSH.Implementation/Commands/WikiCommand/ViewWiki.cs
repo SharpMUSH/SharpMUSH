@@ -168,10 +168,13 @@ public static class ViewWiki
 			var renderer = new WikiCommandRenderer(RenderWidth, parser)
 			{
 				PageReference = WikiCommandHelper.DisplayReference(page),
-				// A spoiler opened from this view is read the way this view was: the same locale, and the draft if asked.
+				// A spoiler opened from this view is read the way this view was: the source locale if this view showed it
+				// (the reader's own LOCALE otherwise, which the link reads again), and the draft if asked.
 				SpoilerSwitches = $"{(forceSource ? "/source" : "")}{(showDraft ? "/draft" : "")}",
 				ImageAllowed = source => ImageHostPolicy.Allows(source, cosmetic.ImageHosts, cosmetic.ImageHostList),
-				LiveBlocks = await LiveBlocksWiki.AnswerAsync(parser.HouseLook(), wikiService, localization, document,
+				// An opened spoiler is all this view shows, so its own listings are the ones answered.
+				LiveBlocks = await LiveBlocksWiki.AnswerAsync(parser.HouseLook(), wikiService, localization,
+					spoiler is { } opened ? spoilers[opened - 1] : document,
 					await WikiCommandHelper.VisibilityAsync(parser, executor), RenderWidth, locale, forceSource),
 			};
 			rendered = spoiler is { } number ? renderer.RenderOpenedSpoiler(spoilers[number - 1]) : renderer.Render(document);

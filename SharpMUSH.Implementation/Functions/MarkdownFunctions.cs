@@ -106,15 +106,16 @@ public partial class Functions
 				try
 				{
 					var document = RecursiveMarkdownHelper.Parse(markdown);
-					var liveBlocks = await MarkdownLiveBlocks(parser, executor, document, width);
+					var spoilers = WikiCallouts.Spoilers(document);
+					if (spoiler > spoilers.Count) return new CallState(ErrorMessages.Returns.NoSuchSpoiler);
+					// An opened spoiler is all that is shown, so its own listings are the ones answered.
+					ContainerBlock shown = spoiler == 0 ? document : spoilers[spoiler - 1];
 					var customRenderer = new CustomizableMarkdownRenderer(
 						parser, executor, templateObj, AttributeService, width)
-					{ ImageAllowed = imageAllowed, LiveBlocks = liveBlocks };
-					if (spoiler == 0) return new CallState(customRenderer.RenderMarkdown(markdown, document));
-					var spoilers = WikiCallouts.Spoilers(document);
-					return spoiler > spoilers.Count
-						? new CallState(ErrorMessages.Returns.NoSuchSpoiler)
-						: new CallState(customRenderer.RenderOpenedSpoiler(spoilers[spoiler - 1]));
+					{ ImageAllowed = imageAllowed, LiveBlocks = await MarkdownLiveBlocks(parser, executor, shown, width) };
+					return new CallState(spoiler == 0
+						? customRenderer.RenderMarkdown(markdown, document)
+						: customRenderer.RenderOpenedSpoiler(spoilers[spoiler - 1]));
 				}
 				catch (Exception ex)
 				{
@@ -134,7 +135,7 @@ public partial class Functions
 	/// them, under their titles in its locale. The engine draws the listing; softcode never reads a page's text through it.
 	/// </summary>
 	private async ValueTask<IReadOnlyDictionary<string, MString>> MarkdownLiveBlocks(IMUSHCodeParser parser, AnySharpObject executor,
-		MarkdownDocument document, int width)
+		ContainerBlock document, int width)
 		=> await LiveBlocksWiki.AnswerAsync(parser.HouseLook(), parser.ServiceProvider.GetRequiredService<IWikiService>(),
 			parser.ServiceProvider.GetRequiredService<IWikiLocalizationService>(), document,
 			await WikiCommandHelper.SoftcodeVisibilityAsync(parser, executor), width,

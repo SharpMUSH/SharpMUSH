@@ -34,7 +34,7 @@ public static class LiveBlocksWiki
 	/// portal would refuse is left out, so it shows as a placeholder.
 	/// </summary>
 	public static async Task<IReadOnlyDictionary<string, MString>> AnswerAsync(LayoutTheme look, IWikiService wikiService,
-		IWikiLocalizationService localization, MarkdownDocument document, WikiVisibility visibility, int width, string? locale,
+		IWikiLocalizationService localization, ContainerBlock document, WikiVisibility visibility, int width, string? locale,
 		bool forceSource)
 	{
 		var blocks = new Dictionary<string, MString>(StringComparer.Ordinal);
