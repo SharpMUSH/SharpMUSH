@@ -52,6 +52,16 @@ public class WikiRequirementsControllerTests
 	}
 
 	[Test]
+	public async Task ADraftARuleKeepsFromAReaderIsNotFoundEvenToOneWhoSeesDrafts()
+	{
+		var (wiki, page) = await SeedAsync();
+		(await wiki.SetMetadataAsync(page.Id, ["lore"], published: false)).Expect<WikiPage>();
+		await As(wiki, Admin).Requirements.Put("page", page.Id, Require("read", PortalPermission.MediaAdmin));
+
+		await Assert.That(await As(wiki, PortalPermission.WikiDrafts).Pages.GetPage("main", "dragons")).IsTypeOf<NotFoundResult>();
+	}
+
+	[Test]
 	public async Task PutRefusesAnUnknownActionOrPermission()
 	{
 		var (wiki, _) = await SeedAsync();

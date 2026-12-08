@@ -116,14 +116,16 @@ public partial class PackageInstallService
 	}
 
 	/// <summary>A ref as the plan can resolve it, before the apply has created this package's objects.</summary>
-	private static string? PlanResolve(PackagePlanInputs inputs, PackageChangeset changeset, PackageRef reference) => reference switch
-	{
-		{ Kind: PackageRefKind.Internal, Package: not null } =>
-			inputs.CrossPackageObjids.GetValueOrDefault($"{reference.Package}/{reference.Name}"),
-		{ Kind: PackageRefKind.Internal } => changeset.Objects.FirstOrDefault(o => o.Ref == reference.Name)?.Objid,
-		{ Kind: PackageRefKind.WellKnown } => inputs.WellKnownObjids.GetValueOrDefault(reference.Name),
-		_ => null
-	};
+	private static string? PlanResolve(PackageManifest manifest, PackagePlanInputs inputs, PackageChangeset changeset, PackageRef reference)
+		=> reference switch
+		{
+			{ Kind: PackageRefKind.Configure } => ResolveConfigure(manifest, inputs.ConfigureAnswers, reference.Name),
+			{ Kind: PackageRefKind.Internal, Package: not null } =>
+				inputs.CrossPackageObjids.GetValueOrDefault($"{reference.Package}/{reference.Name}"),
+			{ Kind: PackageRefKind.Internal } => changeset.Objects.FirstOrDefault(o => o.Ref == reference.Name)?.Objid,
+			{ Kind: PackageRefKind.WellKnown } => inputs.WellKnownObjids.GetValueOrDefault(reference.Name),
+			_ => null
+		};
 
 	/// <summary>
 	/// <paramref name="changes"/> with each character a member line names by objid shown as its name and dbref, so the

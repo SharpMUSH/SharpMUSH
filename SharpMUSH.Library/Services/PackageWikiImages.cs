@@ -86,22 +86,49 @@ public static partial class PackageWikiImages
 
 	private static string? PackagePath(string target)
 	{
+		// A query or fragment is not part of the file's path.
 		var trimmed = target.Trim();
+		if (trimmed.Length > 1 && trimmed.IndexOfAny(['?', '#'], 1) is var end and > 0)
+		{
+			trimmed = trimmed[..end];
+		}
+
 		return trimmed.Length == 0 || trimmed.StartsWith('#') ? null
 			: PackageFilePath.Normalize(trimmed.StartsWith("./", StringComparison.Ordinal) ? trimmed[2..] : trimmed);
 	}
 
-	/// <summary><paramref name="markdown"/> with each image or link target <paramref name="replace"/> answers for replaced.</summary>
+	/// <summary>
+	/// <paramref name="markdown"/> with each image or link target <paramref name="replace"/> answers for replaced. Code
+	/// spans and fenced code are examples, and stay as written.
+	/// </summary>
 	private static string RewriteTargets(string markdown, Func<string, string?> replace)
 	{
 		string Evaluate(Match match) => replace(match.Groups["target"].Value) is { } address
 			? match.Groups["lead"].Value + address
 			: match.Value;
 
-		var text = InlineTarget().Replace(markdown, Evaluate);
-		text = ReferenceTarget().Replace(text, Evaluate);
-		return ImageSource().Replace(text, Evaluate);
+		string Prose(string text)
+		{
+			text = InlineTarget().Replace(text, Evaluate);
+			text = ReferenceTarget().Replace(text, Evaluate);
+			return ImageSource().Replace(text, Evaluate);
+		}
+
+		var result = new System.Text.StringBuilder(markdown.Length);
+		var at = 0;
+		foreach (Match code in Code().Matches(markdown))
+		{
+			result.Append(Prose(markdown[at..code.Index])).Append(code.Value);
+			at = code.Index + code.Length;
+		}
+
+		return result.Append(Prose(markdown[at..])).ToString();
 	}
+
+	/// <summary>A fenced code block (to its closing fence or the end) or a code span.</summary>
+	[GeneratedRegex(@"^[ ]{0,3}(?<fence>`{3,}|~{3,}).*?(?:\n[ ]{0,3}\k<fence>[`~]*[ \t]*(?=\n|\z)|\z)|(?<ticks>`+)[^`].*?(?<!`)\k<ticks>(?!`)",
+		RegexOptions.Multiline | RegexOptions.Singleline)]
+	private static partial Regex Code();
 
 	/// <summary><c>](target</c>, the target of an inline image or link, optionally in angle brackets.</summary>
 	[GeneratedRegex(@"(?<lead>\]\(\s*<?)(?<target>[^\s<>()]+)")]
@@ -112,7 +139,7 @@ public static partial class PackageWikiImages
 	private static partial Regex ReferenceTarget();
 
 	/// <summary>The <c>src</c> of an HTML <c>&lt;img&gt;</c>.</summary>
-	[GeneratedRegex(@"(?<lead><img\b[^>]*?\bsrc\s*=\s*[""'])(?<target>[^""']+)", RegexOptions.IgnoreCase)]
+	[GeneratedRegex(@"(?<lead><img\b[^>]*?(?<![\w-])src\s*=\s*[""'])(?<target>[^""']+)", RegexOptions.IgnoreCase)]
 	private static partial Regex ImageSource();
 
 	[GeneratedRegex(@"/api/wiki-assets/(?<id>[^/\s)""'<>]+)/")]

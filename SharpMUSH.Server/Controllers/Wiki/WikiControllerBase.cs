@@ -118,7 +118,7 @@ public abstract class WikiControllerBase(
 	/// Lists and search still leave such a page out.
 	/// </summary>
 	protected async Task<IActionResult> UnreadableAsync(WikiPage page)
-		=> await ReaderAsync() is var reader && reader.Has(PortalPermission.WikiRead) && Access.MaySeeDraft(reader, page)
+		=> page.Published && await ReaderAsync() is var reader && reader.Has(PortalPermission.WikiRead)
 			? StatusCode(Microsoft.AspNetCore.Http.StatusCodes.Status403Forbidden, new { restricted = true })
 			: NotFound();
 

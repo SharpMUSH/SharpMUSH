@@ -84,7 +84,11 @@ public sealed class PackageWikiService(
 			}
 		}
 
-		await OrderPinsAsync(writes, pages, newlyPinned);
+		if (await OrderPinsAsync(pages, newlyPinned) is Error<string> unordered)
+		{
+			return new Error<string>($"The wiki home's pinned categories could not be put in the package's order: {unordered.Value}");
+		}
+
 		return deletions;
 	}
 
@@ -92,20 +96,20 @@ public sealed class PackageWikiService(
 	/// Puts the categories this apply pinned in the order the package's <c>pin_order:</c> gives, after every category
 	/// that was pinned before, which keep their order. Nothing moves when the package gives no order.
 	/// </summary>
-	private async Task OrderPinsAsync(PackageWriteTransaction writes, IReadOnlyList<PackageWikiPageSpec> pages, List<string> newlyPinned)
+	private async Task<Result<bool>> OrderPinsAsync(IReadOnlyList<PackageWikiPageSpec> pages, List<string> newlyPinned)
 	{
 		var ranked = pages.Where(page => page.PinRank is not null && newlyPinned.Contains(page.Page, StringComparer.Ordinal))
 			.OrderBy(page => page.PinRank).Select(page => page.Page).ToList();
 		if (ranked.Count == 0)
 		{
-			return;
+			return false;
 		}
 
 		var before = await wiki.GetPinnedCategoriesAsync();
 		var fresh = newlyPinned.ToHashSet(StringComparer.Ordinal);
 		var order = before.Where(key => !fresh.Contains(key)).Concat(ranked).Concat(newlyPinned.Except(ranked, StringComparer.Ordinal)).ToList();
 		// No undo of its own: undoing the pins takes the new categories out, and the earlier ones never moved.
-		await wiki.SetPinnedCategoryOrderAsync(order);
+		return await wiki.SetPinnedCategoryOrderAsync(order);
 	}
 
 	/// <inheritdoc />
@@ -222,7 +226,7 @@ public sealed class PackageWikiService(
 	/// <paramref name="now"/> with what <paramref name="after"/> changed from <paramref name="before"/>: its new and
 	/// changed members set, the ones it dropped removed. A member whose level staff changed since
 	/// <paramref name="before"/> keeps what staff gave them. A list that loses its last character lead keeps the leads
-	/// it had, since a private page always has one.
+	/// it had, or takes the version's, since a private page always has one.
 	/// </summary>
 	private static IReadOnlyList<string> Rebase(IReadOnlyList<string> before, IReadOnlyList<string> now, IReadOnlyList<string> after)
 	{
@@ -243,10 +247,12 @@ public sealed class PackageWikiService(
 		static bool CharacterLead(KeyValuePair<string, string> entry)
 			=> entry.Value == PackageWikiMembers.LeadLevel && !PackageWikiMembers.IsRole(entry.Key);
 
+		// A page staff made public meanwhile has no lead of its own left, so the version's lead takes it.
 		var entries = merged.Select(entry => $"{entry.Key}/{entry.Value}").ToList();
 		if (entries.Count > 0 && !merged.Any(CharacterLead))
 		{
-			entries.AddRange(current.Where(CharacterLead).Select(entry => $"{entry.Key}/{entry.Value}"));
+			var leads = current.Where(CharacterLead).ToList() is { Count: > 0 } kept ? kept : next.Where(CharacterLead).ToList();
+			entries.AddRange(leads.Select(entry => $"{entry.Key}/{entry.Value}"));
 		}
 
 		return PackageWikiMembers.Normalize(entries);
@@ -378,6 +384,8 @@ public sealed class PackageWikiService(
 		// Members that keep the page private go in before the new body; a page going public gets its body first, so
 		// neither body is ever shown to someone outside the members it was written for.
 		var membersChange = !before.Members.SequenceEqual(content.Members, StringComparer.Ordinal);
+		// Set once a body is written for the members of a page that was public: its history then holds that text.
+		var privateBodyWritten = false;
 		if (membersChange && content.Members.Count > 0 && await SetMembersAsync() is { } keptPrivate)
 		{
 			return keptPrivate;
@@ -390,6 +398,7 @@ public sealed class PackageWikiService(
 				return new Error<string>($"Wiki page {label} is gone.");
 			}
 
+			privateBodyWritten = content.Members.Count > 0 && before.Members.Count == 0;
 			writes.Track($"wiki page {label} body", async () =>
 			{
 				if (await wiki.GetByIdAsync(id) is WikiPage now
@@ -468,6 +477,12 @@ public sealed class PackageWikiService(
 
 			writes.Track($"wiki page {label} members", async () => await memberChanges.RunAsync(async () =>
 			{
+				// Making the page public again would show its readers the revision written for its members.
+				if (now.Count == 0 && privateBodyWritten)
+				{
+					throw new InvalidOperationException("kept private, since its history holds the text written for its members");
+				}
+
 				if (MemberEntries((await wiki.GetRequirementsAsync()).For(target)?.Members ?? []).SequenceEqual(written, StringComparer.Ordinal))
 				{
 					await wiki.SetMembersAsync(target, WikiMembers(now), editorDbref);

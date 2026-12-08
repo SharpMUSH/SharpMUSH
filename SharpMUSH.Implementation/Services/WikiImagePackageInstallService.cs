@@ -125,7 +125,8 @@ public sealed class WikiImagePackageInstallService(
 		}
 		catch
 		{
-			await DeleteAsync(saved);
+			// An apply can throw after it committed, so a picture a committed page or option shows stays.
+			await DeleteUnusedAsync(saved);
 			throw;
 		}
 
@@ -133,10 +134,13 @@ public sealed class WikiImagePackageInstallService(
 		{
 			case PackageApplyResult applied:
 				var kept = addresses.Values.SelectMany(PackageWikiImages.AssetIds).ToHashSet(StringComparer.Ordinal);
-				var deleted = await DeleteUnusedAsync(previous.Where(asset => !kept.Contains(asset.Id)));
+				var deleted = await DeleteUnusedAsync(previous.Where(asset => !kept.Contains(asset.Id)).Select(asset => asset.Id));
+				// A listed picture no page or option shows is not kept either.
+				await DeleteUnusedAsync(saved);
 				return applied with { Notes = [.. applied.Notes, .. Notes(lines, deleted)] };
 			default:
-				await DeleteAsync(saved);
+				// A step the failed apply could not restore may still show a new picture.
+				await DeleteUnusedAsync(saved);
 				return result;
 		}
 	}
@@ -148,7 +152,7 @@ public sealed class WikiImagePackageInstallService(
 		var result = await inner.UninstallAsync(packageId, force, cancellationToken);
 		if (result is Success && previous.Count > 0)
 		{
-			await DeleteUnusedAsync(previous);
+			await DeleteUnusedAsync(previous.Select(asset => asset.Id));
 		}
 
 		return result;
@@ -270,9 +274,9 @@ public sealed class WikiImagePackageInstallService(
 	/// Deletes each of <paramref name="candidates"/> that no wiki page, translation or option shows, and answers how
 	/// many it deleted.
 	/// </summary>
-	private async Task<int> DeleteUnusedAsync(IEnumerable<WikiAsset> candidates)
+	private async Task<int> DeleteUnusedAsync(IEnumerable<string> candidates)
 	{
-		var pending = candidates.Select(asset => asset.Id).ToHashSet(StringComparer.Ordinal);
+		var pending = candidates.ToHashSet(StringComparer.Ordinal);
 		if (pending.Count == 0)
 		{
 			return 0;

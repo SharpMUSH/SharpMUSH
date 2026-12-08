@@ -1770,6 +1770,13 @@ public partial class PackageManifestService : IPackageManifestService
 				if (PackageRefScanner.ParseSingle(principal) is { } reference)
 				{
 					CheckRef(reference, $"wiki {page.Label}.private", requiresDbref: true);
+					// An object of this package is known to be a character or not before anything is created.
+					if (reference is { Kind: PackageRefKind.Internal, Package: null }
+						&& objects.FirstOrDefault(o => o.Ref == reference.Name) is { Type: not PackageObjectType.Player } named)
+					{
+						issues.Add(PackageManifestIssue.Error($"wiki {page.Label}.private",
+							$"'{reference}' is a {named.Type.ToString().ToLowerInvariant()}, and a private page's lead and members are characters."));
+					}
 				}
 			}
 		}

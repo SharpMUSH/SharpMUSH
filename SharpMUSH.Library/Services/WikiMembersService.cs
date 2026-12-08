@@ -17,6 +17,13 @@ public sealed class WikiMembersService(
 	IMediator mediator,
 	WikiMemberChanges changes) : IWikiMembersService
 {
+	/// <summary>A service whose member changes are serialised among themselves only, not with a package apply.</summary>
+	public WikiMembersService(IWikiService wiki, IWikiAccessService access, IWikiLocalizationService localization,
+		IRoleRegistryService roles, IMediator mediator)
+		: this(wiki, access, localization, roles, mediator, new WikiMemberChanges())
+	{
+	}
+
 	/// <summary>What a member who has just taken themselves out of a page is told: saved, and no longer in it.</summary>
 	public const string LeftMessage = "Saved. You are no longer a member of the page.";
 

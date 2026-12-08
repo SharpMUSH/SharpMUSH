@@ -134,7 +134,7 @@ public partial class PackageInstallService
 		}
 
 		// Members resolved as the reviewed plan resolved them, so the preflight compares the same entries it showed.
-		var planPages = ResolveWikiMembers(manifest, reference => PlanResolve(inputs, changeset, reference)).WikiPages;
+		var planPages = ResolveWikiMembers(manifest, reference => PlanResolve(manifest, inputs, changeset, reference)).WikiPages;
 		var wikiPlan = await wiki.PlanAsync(manifest.Name, manifest.Version.ToString(), planPages,
 			DeclaredPermissions(manifest), cancellationToken);
 		if (wikiPlan.Where(w => w.Action == PackageWikiAction.Blocked).ToArray() is { Length: > 0 } blockedPages)
