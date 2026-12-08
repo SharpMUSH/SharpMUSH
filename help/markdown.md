@@ -63,6 +63,7 @@ Output: a table whose first cell reads a|b.
 - `>` starts a quote, and `---` on a line of its own draws a rule.
 - Three backticks on lines of their own fence a code block; `sharp` after the opening fence colours softcode. See [rendermarkdown syntax highlighting in code blocks].
 - `::: seealso`, `::: center` and `:::: flex` blocks are in [rendermarkdown containers].
+- `:::warning[Title]` and the other boxes, and `:::spoiler[Title]`, are in [wiki editing boxes].
 
 [rendermarkdown supported markdown features] says how each block looks in the terminal.
 

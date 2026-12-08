@@ -8467,6 +8467,12 @@
         "aliases": []
       },
       {
+        "id": "spoiler-templates",
+        "lookup": "rendermarkdowncustom spoiler templates",
+        "heading": "Spoiler templates",
+        "aliases": []
+      },
+      {
         "id": "inline-templates",
         "lookup": "rendermarkdowncustom inline templates",
         "heading": "Inline templates",
@@ -18069,6 +18075,20 @@
         "lookup": "wiki line breaks",
         "heading": "Line breaks",
         "aliases": []
+      },
+      {
+        "id": "boxes",
+        "lookup": "wiki editing boxes",
+        "heading": "Boxes",
+        "aliases": []
+      },
+      {
+        "id": "spoilers",
+        "lookup": "wiki spoilers",
+        "heading": "Spoilers",
+        "aliases": [
+          "@WIKI/SPOILER"
+        ]
       },
       {
         "id": "rollback",
