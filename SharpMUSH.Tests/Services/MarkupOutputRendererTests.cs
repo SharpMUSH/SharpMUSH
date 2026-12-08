@@ -805,9 +805,17 @@ public partial class MarkupOutputRendererTests
 	[Arguments(false)]
 	public async Task ACardsTint_ReachesA256ColourClientWithOrWithoutUtf8(bool utf8)
 	{
-		var sent = Render(ATintedCard(), new ProtocolCapabilities(SupportsAnsi: true, SupportsXterm256: true, SupportsUtf8: utf8), AllColour);
+		var sent = Render(ATintedCard(), new ProtocolCapabilities(SupportsAnsi: true, SupportsXterm256: true, SupportsUtf8: utf8, ColorStylePin: ColorStyles.Xterm256), AllColour);
 
-		await Assert.That(sent).Contains("\e[48;");
+		await Assert.That(sent).Contains("\e[48;5;");
+	}
+
+	[Test]
+	public async Task ACardsTint_ReachesATruecolourClient()
+	{
+		var sent = Render(ATintedCard(), new ProtocolCapabilities(SupportsAnsi: true, SupportsXterm256: true, ColorStylePin: ColorStyles.Truecolor), AllColour);
+
+		await Assert.That(sent).Contains("\e[48;2;");
 	}
 
 	[Test]

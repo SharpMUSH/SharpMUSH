@@ -36,7 +36,8 @@
         return shown;
     }
 
-    [System.Text.RegularExpressions.GeneratedRegex("ms-tabs-[0-9a-f]{8}")]
+    // Only the radio group in a tab control's name, id and for attributes; text that reads like one is left alone.
+    [System.Text.RegularExpressions.GeneratedRegex("(?<=\\b(?:name|id|for)=\")ms-tabs-[0-9a-f]{8}")]
     private static partial System.Text.RegularExpressions.Regex TabGroup();
     private int _renderedVersion = -1;
 

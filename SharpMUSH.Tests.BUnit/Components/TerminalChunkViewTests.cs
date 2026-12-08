@@ -39,4 +39,15 @@ public class TerminalChunkViewTests : BunitContext
 
 		await Assert.That(view.Find("label.ms-tab").GetAttribute("for")).IsEqualTo(view.Find("input.ms-tab-input").Id);
 	}
+
+	[TUnit.Core.Test]
+	public async Task TextThatReadsLikeAGroupIsLeftAlone()
+	{
+		var line = new TerminalLine(DateTime.UnixEpoch, "think ms-tabs-12345678", "<span>think ms-tabs-12345678</span>" + Tabs, TerminalLineSource.Server);
+
+		var view = Render<TerminalChunkView>(parameters => parameters.Add(p => p.Chunk, new TerminalChunk(1, [line])));
+
+		await Assert.That(view.Find("span").TextContent).IsEqualTo("think ms-tabs-12345678");
+		await Assert.That(view.Find("input.ms-tab-input").GetAttribute("name")).StartsWith("ms-tabs-0a1b2c3d-");
+	}
 }
