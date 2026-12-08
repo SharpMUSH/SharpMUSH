@@ -108,7 +108,7 @@ public sealed class WikiEmbedService(IWikiService wiki, IWikiLocalizationService
 			if (section is null)
 			{
 				WikiEmbeds.Hide(embed, spec, await MayEditHostAsync(reading, tally)
-					? $"Embed: {Reference(page)} has no heading \"{heading}\"."
+					? $"Embed: {page.Title} has no heading \"{heading}\"."
 					: WikiEmbeds.Notice);
 				return;
 			}

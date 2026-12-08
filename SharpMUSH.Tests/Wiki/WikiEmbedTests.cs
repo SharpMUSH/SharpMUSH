@@ -181,7 +181,7 @@ public class WikiEmbedTests
 		var host = await PageAsync(world, "Host", "::: embed Lore#lairs\n:::\n");
 
 		var editor = await ShowAsync(world, host.MarkdownSource, Editor, host);
-		await Assert.That(editor).Contains("Embed: main:lore has no heading");
+		await Assert.That(editor).Contains("Embed: Lore has no heading");
 
 		var reader = await ShowAsync(world, host.MarkdownSource, Player, host);
 		await Assert.That(reader).Contains(WikiEmbeds.Notice);

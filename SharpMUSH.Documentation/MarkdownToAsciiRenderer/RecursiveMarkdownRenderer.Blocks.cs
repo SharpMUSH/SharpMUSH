@@ -323,13 +323,10 @@ public partial class RecursiveMarkdownRenderer
 				return MarkupText.Wrap(_dimStyle, MarkupText.Plain(WikiEmbeds.Notice));
 		}
 
-		var parts = container
-			.Select(child => Render(child))
-			.Where(IsNonWhitespace)
-			.ToList();
-		if (answer is WikiEmbedAnswer.Shown shown)
-			parts.Insert(0, EmbedSource(shown));
-		return MarkupText.Join(MarkupText.Plain("\n"), parts);
+		var content = RenderSpaced(container);
+		return answer is WikiEmbedAnswer.Shown shown
+			? MarkupText.Join(MarkupText.Plain("\n"), [EmbedSource(shown), content])
+			: content;
 	}
 
 	/// <summary>The dimmed line above an embed's text: <c>From Dragons › Habitat</c> (<c>&gt;</c> without UTF-8).</summary>

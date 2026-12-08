@@ -181,14 +181,22 @@ public partial class RecursiveMarkdownRenderer
 		return MarkupText.Join(MarkupText.Plain("\n"), parts);
 	}
 
-	private MString RenderDocument(MarkdownDocument doc)
+	private MString RenderDocument(MarkdownDocument doc) => RenderSpaced(doc);
+
+	/// <summary>
+	/// <paramref name="blocks"/> one after another, spaced as the source spaces them.
+	/// </summary>
+	protected MString RenderSpaced(IEnumerable<Markdig.Syntax.Block> blocks)
 	{
 		// EnableTrackTrivia records blank lines from the source as LinesBefore /
 		// LinesAfter trivia on each block. Use that to reproduce the original
 		// vertical spacing: a single "\n" always separates adjacent blocks, plus
 		// one extra "\n" for every blank line the author placed between them.
-		var items = doc
-			.Select(child => (block: child, rendered: Render(child)))
+		// A block that shows nothing (a quiet embed) leaves its neighbours' blank lines on both sides of where it stood;
+		// one of them is enough.
+		var all = blocks.Select(child => (block: child, rendered: Render(child))).ToList();
+		var items = all
+			.Select((x, index) => (x.block, x.rendered, afterGap: index > 0 && !IsNonWhitespace(all[index - 1].rendered)))
 			.Where(x => IsNonWhitespace(x.rendered))
 			.ToList();
 
@@ -197,7 +205,9 @@ public partial class RecursiveMarkdownRenderer
 		var result = new List<MString> { items[0].rendered };
 		for (var i = 1; i < items.Count; i++)
 		{
-			var blankLines = TrailingBlankLines(items[i - 1].block) + (items[i].block.LinesBefore?.Count ?? 0);
+			var after = TrailingBlankLines(items[i - 1].block);
+			var before = items[i].block.LinesBefore?.Count ?? 0;
+			var blankLines = items[i].afterGap ? Math.Max(after, before) : after + before;
 			// Pipe tables and flex layouts keep no trivia, but either always stands apart from its neighbours in
 			// the source; and a heading starts a section, which a blank line sets off from the one before.
 			if (blankLines == 0 && (items[i - 1].block is Table or FlexBlock || IsBox(items[i - 1].block)
@@ -219,6 +229,8 @@ public partial class RecursiveMarkdownRenderer
 	/// </summary>
 	private static int TrailingBlankLines(Markdig.Syntax.Block block) => block switch
 	{
+		// An embed holds another page's text, whose trailing lines are not this page's; it stands apart as a box does.
+		CustomContainer embed when WikiEmbeds.IsEmbed(embed) => 0,
 		{ LinesAfter.Count: > 0 and var count } => count,
 		ContainerBlock { LastChild: { } last } => TrailingBlankLines(last),
 		_ => 0
