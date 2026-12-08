@@ -62,4 +62,13 @@ public sealed class WikiCommandRenderer(int maxWidth = 78, IMUSHCodeParser? mush
 		var command = $"@wiki {reference}";
 		return MarkupText.Wrap(Ansi.Create(linkUrl: command, linkKind: LinkKind.Command, linkText: command, underlined: true), text);
 	}
+
+	/// <inheritdoc/>
+	/// <remarks>The line runs <c>@wiki</c> of the page or heading the embed shows.</remarks>
+	protected override MString EmbedSource(WikiEmbedAnswer.Shown shown)
+	{
+		var command = $"@wiki {shown.Page}";
+		return MarkupText.Wrap(Ansi.Create(linkUrl: command, linkKind: LinkKind.Command, linkText: command, faint: true),
+			EmbedSourceText(shown));
+	}
 }

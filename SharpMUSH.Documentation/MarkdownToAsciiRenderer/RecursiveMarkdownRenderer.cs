@@ -142,6 +142,9 @@ public partial class RecursiveMarkdownRenderer
 
 			// Inline elements - specific types first, then base ContainerInline
 			WikiLinkInline wikiLink => RenderWikiLink(wikiLink),
+			WikiArgumentInline argument => argument.Default is { } fallback
+				? MarkupText.Plain(fallback)
+				: MarkupText.Wrap(_dimStyle, MarkupText.Plain(argument.Name)),
 			TaskList task => RenderTaskList(task),
 			LiteralInline literal => RenderLiteral(literal),
 			CodeInline code => RenderCodeInline(code),
@@ -164,7 +167,7 @@ public partial class RecursiveMarkdownRenderer
 	/// <summary>Whether <paramref name="block"/> is a callout or a spoiler, which keep no trivia but always stand apart.</summary>
 	private static bool IsBox(Markdig.Syntax.Block block)
 		=> block is CustomContainer container && WikiFence.Of(container).Name is var name
-			&& (WikiCallouts.Kind(name) is not null || WikiCallouts.IsSpoiler(name));
+			&& (WikiCallouts.Kind(name) is not null || WikiCallouts.IsSpoiler(name) || string.Equals(name, WikiEmbeds.Name, StringComparison.OrdinalIgnoreCase));
 
 	private static bool IsNonWhitespace(MString rendered)
 		=> rendered.Length > 0 && !string.IsNullOrWhiteSpace(rendered.ToPlainText());

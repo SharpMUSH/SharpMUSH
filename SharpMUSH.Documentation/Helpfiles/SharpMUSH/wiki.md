@@ -13,7 +13,9 @@
     {"id": "locale-selection", "heading": "Translations and locales", "lookup": "wiki locale selection"},
     {"id": "modifiers", "heading": "Modifiers", "lookup": "wiki modifiers"},
     {"id": "linking", "heading": "Linking pages", "lookup": "wiki links"},
-    {"id": "sections", "heading": "Sections and heading links", "lookup": "wiki sections"}
+    {"id": "sections", "heading": "Sections and heading links", "lookup": "wiki sections"},
+    {"id": "embeds", "heading": "Embedding pages", "lookup": "wiki embeds"},
+    {"id": "embed-options", "heading": "Embed options", "lookup": "wiki embed options"}
   ]
 }
 -->
@@ -26,7 +28,7 @@
 
 Page targets may carry a namespace prefix: `Help:Markdown Guide` refers to the page "Markdown Guide" in the help namespace. Without a prefix, pages live in the main namespace. Valid namespaces: main, help, character, system, category.
 
-Page content is Markdown; see [rendermarkdown supported markdown features], or the wiki's own "Help:Markdown Guide" page (`@wiki help:markdown_guide`). The `/noeval` switch may be combined with any `@wiki` switch to suppress softcode evaluation of the arguments.
+Page content is Markdown; see [rendermarkdown supported markdown features], or the wiki's own "Help:Markdown Guide" page. The `/noeval` switch may be combined with any `@wiki` switch to suppress softcode evaluation of the arguments.
 
 - [wiki viewing and discovery]: reading and listing pages
 - [wiki search]: searching every locale, and what is hidden
@@ -37,6 +39,7 @@ Page content is Markdown; see [rendermarkdown supported markdown features], or t
 - [wiki modifiers]: the `/source`, `/md` and `/draft` modifiers
 - [wiki links]: linking one page to another
 - [wiki sections]: one section of a page, and links to a heading
+- [wiki embeds], [wiki embed options]: one page shown in another
 - [wiki editing]: creating, editing, translating, rolling back
 - [wiki administration]: deleting, publishing, permissions
 - [wiki categories]: filing pages in categories, and pinning
@@ -159,3 +162,54 @@ A section is a heading and everything under it, up to the next heading of the sa
 - [WIKI()]
 - [wiki links]
 :::
+
+## Embedding pages
+
+```
+::: embed <page>[#<heading>] [<options>]
+[<text for readers who may not see it>]
+:::
+```
+
+A page can show another page's body, or one section of it (see [wiki sections]), where the block stands. Each reader sees the embedded text only if they may open that page themselves; whoever wrote the embed makes no difference. Everyone else sees `Part of this page is hidden from you.`, or the text written inside the block in its place. A missing page, a missing heading and a page you may not read all look the same, so an embed never tells you a hidden page exists.
+
+The embedded text is fetched each time the page is shown, so an edit to the embedded page shows at once. It is never part of the page's own text: searching, `@wiki/md`, the page's history and `wiki()` all see the `::: embed` line as written. `rendermarkdown()`, which `+wiki` uses, answers an embed for whoever runs it, as `wiki()` reads, and never shows a draft. In-game, a dimmed `From <page>` line above the text runs `@wiki` of that page.
+
+Example:
+```
+::: embed dragons#habitat
+Ask a storyteller about dragons.
+:::
+```
+Output: a dimmed `From Dragons > Habitat` line, then the Habitat section; for a reader who may not see it, `Ask a storyteller about dragons.`
+
+::: seealso
+- [wiki embed options]
+- [wiki sections]
+:::
+
+## Embed options
+
+Options follow the page on the fence line; a page title holding one of these words goes in double quotes (`::: embed "Quiet Things"`).
+
+- `quiet` - a reader who may not see it gets nothing at all, not the notice
+- `heading` - show the section's heading line too
+- `level=<n>` - move the section's headings so its top one is level 1 to 6
+- `until=any` - end the section at the next heading of any level
+- `<name>="<value>"` - put `<value>` where the page writes `{{<name>}}`
+
+A page written to be embedded marks its blanks with `{{name}}` or `{{name|default}}`. A value goes in as plain text, so it cannot add a link, a heading or another embed. Read on its own, the page shows each default, and a blank with none as its name.
+
+Embeds inside embedded text are shown too, three levels deep at most; a page that embeds itself, directly or through another, shows `This embed repeats a part already shown above.` A page shows at most 16 embeds. A reader who may edit the page is told why an embed of a page they can read is broken.
+
+Example:
+```
+::: embed seal who="Ana" quiet
+:::
+```
+Output: the Seal page with Ana in each `{{who}}`, or nothing for a reader who may not see it.
+
+::: seealso
+- [wiki embeds]
+:::
+

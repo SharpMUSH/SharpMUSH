@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -303,5 +304,31 @@ public class WikiBrowseController(
 		}
 
 		return Ok(result);
+	}
+
+	/// <summary>
+	/// POST /api/wiki/preview
+	/// The HTML of text being written, its embeds answered for the caller as the page would answer them, for the
+	/// editor's preview. Text with no embed is rendered as it would be stored.
+	/// </summary>
+	[HttpPost("preview")]
+	[AllowAnonymous]
+	public async Task<IActionResult> Preview([FromBody] WikiPreviewRequest request)
+	{
+		if (request.Markdown is null || request.Markdown.Length > WikiEmbeds.MaxCharacters) return BadRequest();
+		var host = request.Slug is { Length: > 0 } slug && await Wiki.GetBySlugAsync(slug, ParseNamespace(request.Namespace)) is WikiPage page
+			&& await CanSeeAsync(page)
+				? page
+				: null;
+		var pipeline = HttpContext.RequestServices.GetRequiredService<WikiMarkdigPipeline>();
+		var document = pipeline.Parse(request.Markdown);
+		if (WikiEmbeds.Blocks(document).Count > 0)
+		{
+			await HttpContext.RequestServices.GetRequiredService<IWikiEmbedService>().AnswerAsync(document,
+				new WikiEmbedReading(await ReaderAsync(), host, request.Lang, pipeline.Parse), HttpContext.RequestAborted);
+			Response.Headers.CacheControl = "private, no-store";
+		}
+
+		return Ok(new WikiPreviewDto(pipeline.Render(document)));
 	}
 }

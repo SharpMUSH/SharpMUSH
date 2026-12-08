@@ -469,6 +469,24 @@ public class WikiService(IHttpClientFactory httpClientFactory, ILogger<WikiServi
 				"The server returned no wiki categories.");
 
 	/// <summary>
+	/// The HTML of text being written, its embeds answered for the signed-in writer; null when the server cannot be asked.
+	/// </summary>
+	public async ValueTask<string?> PreviewAsync(string markdown, string? ns, string? slug, string? lang)
+	{
+		try
+		{
+			using var response = await Http.PostAsJsonAsync("api/wiki/preview", new WikiPreviewRequest(markdown, ns, slug, lang));
+			if (!response.IsSuccessStatusCode) return null;
+			return (await response.Content.ReadFromJsonAsync<WikiPreviewDto>())?.Html;
+		}
+		catch (Exception ex)
+		{
+			logger.LogWarning(ex, "PreviewAsync failed");
+			return null;
+		}
+	}
+
+	/// <summary>
 	/// Batch page-existence check used for redlink rendering. Refs use URL-path
 	/// form: "slug" for main-namespace pages, "ns/slug" otherwise. Failures return
 	/// an empty map — links simply stay unmarked rather than breaking the page.

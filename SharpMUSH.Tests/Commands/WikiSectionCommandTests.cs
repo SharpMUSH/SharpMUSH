@@ -4,6 +4,7 @@ using SharpMUSH.Library.Authorization;
 using SharpMUSH.Library.Commands.Database;
 using SharpMUSH.Library.Models.Wiki;
 using SharpMUSH.Library.ParserInterfaces;
+using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
 
 namespace SharpMUSH.Tests.Commands;
@@ -141,5 +142,45 @@ public class WikiSectionCommandTests
 		await Assert.That(title).IsEqualTo(page.Title);
 		await Assert.That(locale).IsNotEqualTo("fr");
 		await Assert.That(whole).IsEqualTo("Dragons en francais");
+	}
+
+	[Test]
+	public async Task AnEmbedShowsTheSectionToAReaderWhoMaySeeIt_AndTheNoticeToOthers()
+	{
+		var player = await PlayerAsync("WikiEmbedView");
+		var lore = await PageAsync("EmbedLore");
+		var secret = await PageAsync("EmbedSecret");
+		await WikiService.SetRequirementsAsync(WikiRuleTarget.ForPage(secret.Id),
+			new Dictionary<WikiAction, IReadOnlyList<string>> { [WikiAction.Read] = [PortalPermission.WikiAdmin] }, "#1");
+		var host = (await WikiService.CreateAsync(TestIsolationHelpers.GenerateUniqueName("EmbedHost"),
+			$"Mine.\n\n::: embed {lore.Namespace}:{lore.Slug}#diet\n:::\n\n::: embed {secret.Namespace}:{secret.Slug}#habitat\n:::\n", "#1")).Expect<WikiPage>();
+		host = (await WikiService.SetMetadataAsync(host.Id, [], true)).Expect<WikiPage>();
+
+		var reply = await RunAsync(player, host, $"@wiki {host.Namespace}:{host.Slug}");
+		var text = reply.ToPlainText();
+
+		await Assert.That(text).Contains($"From {lore.Title} › Diet");
+		await Assert.That(text).Contains("Sheep, mostly.");
+		await Assert.That(text).DoesNotContain("Dragons nest high.");
+		await Assert.That(text).Contains(WikiEmbeds.Notice);
+		await Assert.That(reply.Render(MarkupFormat.Mxp)).Contains($"@wiki {lore.Namespace}:{lore.Slug}#diet");
+	}
+
+	[Test]
+	public async Task RenderMarkdown_AnswersAnEmbedForTheExecutor_ButNeverShowsADraft()
+	{
+		var lore = await PageAsync("EmbedRender");
+		var created = (await WikiService.CreateAsync(TestIsolationHelpers.GenerateUniqueName("EmbedRenderDraft"), "Secret plans.", "#1")).Expect<WikiPage>();
+		var draft = (await WikiService.SetMetadataAsync(created.Id, [], false)).Expect<WikiPage>();
+
+		var shown = (await FunctionParser.FunctionParse(MarkupText.Plain(
+			$"rendermarkdown(::: embed {lore.Namespace}:{lore.Slug}#diet%r:::)")))!.Message!.ToPlainText();
+		var hidden = (await FunctionParser.FunctionParse(MarkupText.Plain(
+			$"rendermarkdown(::: embed {draft.Namespace}:{draft.Slug}%r:::)")))!.Message!.ToPlainText();
+
+		await Assert.That(shown).Contains("Sheep, mostly.");
+		await Assert.That(shown).DoesNotContain("Old and proud.");
+		await Assert.That(hidden).Contains(WikiEmbeds.Notice);
+		await Assert.That(hidden).DoesNotContain("Secret plans.");
 	}
 }

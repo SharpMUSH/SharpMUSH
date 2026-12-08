@@ -45,6 +45,7 @@ public sealed class WikiMarkdigPipeline
 		new MarkdownPipelineBuilder()
 			.UseAdvancedExtensions()
 			.Use<WikiLinkExtension>()
+			.Use<WikiArgumentExtension>()
 			.Use<WikiImageExtension>()
 			.Use<WikiTableExtension>()
 			.Use<WikiDirectiveExtension>()
@@ -62,6 +63,15 @@ public sealed class WikiMarkdigPipeline
 		ArgumentNullException.ThrowIfNull(markdown);
 		return Markdown.ToHtml(markdown, _pipeline);
 	}
+
+	/// <summary>The wiki pipeline, for a caller that parses a page and changes it before rendering (an embed's answer).</summary>
+	public MarkdownPipeline Pipeline => _pipeline;
+
+	/// <summary><paramref name="markdown"/> parsed with the wiki pipeline.</summary>
+	public MarkdownDocument Parse(string markdown) => Markdown.Parse(markdown, _pipeline);
+
+	/// <summary><paramref name="document"/>, parsed with <see cref="Parse"/>, as HTML.</summary>
+	public string Render(MarkdownDocument document) => document.ToHtml(_pipeline);
 
 	/// <summary>
 	/// Renders a page as <see cref="RenderToHtml"/> does, giving each picture <paramref name="sizes"/> knows its
@@ -148,6 +158,12 @@ public sealed class WikiMarkdigPipeline
 		foreach (var spoiler in WikiCallouts.Spoilers(document))
 		{
 			spoiler.Clear();
+		}
+
+		// An embed's text is another page's, and the author's own text in its place is for readers who cannot see it.
+		foreach (var embed in WikiEmbeds.Blocks(document))
+		{
+			embed.Clear();
 		}
 
 		return StripHtml(document.ToHtml(_pipeline));

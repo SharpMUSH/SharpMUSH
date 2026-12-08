@@ -185,7 +185,11 @@ public static class ViewWiki
 			// WikiCommandRenderer rather than the shared default: a [[wiki link]] in the body is only
 			// followable from a surface that can navigate the wiki, and this is that surface. A page's
 			// pictures are the wiki's own, shown wherever image_hosts allows them, as the portal shows them.
-			var document = RecursiveMarkdownHelper.Parse(markdown);
+			var document = RecursiveMarkdownHelper.ParseWiki(markdown);
+			// Each embed is answered for this reader, as the portal answers it for its reader.
+			if (WikiEmbeds.Blocks(document).Count > 0)
+				await parser.ServiceProvider.GetRequiredService<IWikiEmbedService>().AnswerAsync(document,
+					new WikiEmbedReading(reader, page, locale, RecursiveMarkdownHelper.ParseWiki, forceSource));
 			var spoilers = WikiCallouts.Spoilers(document);
 			if (spoiler is { } missing && (missing < 1 || missing > spoilers.Count))
 			{
