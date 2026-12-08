@@ -104,6 +104,9 @@ internal sealed class WikiDirectiveContainerRenderer : HtmlCustomContainerRender
 	/// </summary>
 	private static readonly Lazy<MarkdownPipeline> TitlePipeline = new(WikiMarkdigPipeline.CreatePipeline);
 
+	/// <summary>Set on a container of a package README, whose title keeps only the links a README may.</summary>
+	internal static readonly object ReadmeTitleKey = new();
+
 	protected override void Write(HtmlRenderer renderer, CustomContainer container)
 	{
 		var fence = WikiFence.Of(container);
@@ -154,7 +157,7 @@ internal sealed class WikiDirectiveContainerRenderer : HtmlCustomContainerRender
 			renderer.Write("<div class=\"wiki-callout wiki-callout-").Write(name).Write("\" role=\"note\">");
 			renderer.WriteLine();
 			renderer.Write("<p class=\"wiki-callout-title\">");
-			WriteTitle(renderer, title, WikiCallouts.DefaultTitle(kind));
+			WriteTitle(renderer, container, title, WikiCallouts.DefaultTitle(kind));
 			renderer.Write("</p>");
 			renderer.WriteLine();
 		}
@@ -181,7 +184,7 @@ internal sealed class WikiDirectiveContainerRenderer : HtmlCustomContainerRender
 			renderer.Write("<details class=\"wiki-spoiler\">");
 			renderer.WriteLine();
 			renderer.Write("<summary>");
-			WriteTitle(renderer, title, WikiCallouts.DefaultSpoilerTitle);
+			WriteTitle(renderer, container, title, WikiCallouts.DefaultSpoilerTitle);
 			renderer.Write("</summary>");
 			renderer.WriteLine();
 			renderer.Write(WikiSpoilerHtml.BodyOpen);
@@ -204,7 +207,7 @@ internal sealed class WikiDirectiveContainerRenderer : HtmlCustomContainerRender
 	/// <paramref name="title"/> as one line of Markdown, or <paramref name="fallback"/> when the fence gives none. A
 	/// title that Markdown reads as anything but a paragraph (<c>1. First</c>, <c># x</c>) is written as its text.
 	/// </summary>
-	private static void WriteTitle(HtmlRenderer renderer, string? title, string fallback)
+	private static void WriteTitle(HtmlRenderer renderer, CustomContainer container, string? title, string fallback)
 	{
 		if (string.IsNullOrWhiteSpace(title))
 		{
@@ -212,7 +215,9 @@ internal sealed class WikiDirectiveContainerRenderer : HtmlCustomContainerRender
 			return;
 		}
 
-		var html = Markdown.ToHtml(title, TitlePipeline.Value).Trim();
+		var document = Markdown.Parse(title, TitlePipeline.Value);
+		if (container.GetData(ReadmeTitleKey) is true) WikiMarkdigPipeline.UnlinkUnreachable(document);
+		var html = document.ToHtml(TitlePipeline.Value).Trim();
 		if (html.StartsWith("<p>", StringComparison.Ordinal) && html.EndsWith("</p>", StringComparison.Ordinal)
 			&& html.IndexOf("<p>", 3, StringComparison.Ordinal) < 0)
 		{

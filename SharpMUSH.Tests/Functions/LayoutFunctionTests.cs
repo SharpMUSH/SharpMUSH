@@ -203,7 +203,7 @@ public class LayoutFunctionTests
 			"+------------------+"));
 
 		var html = card.Render(MarkupFormat.Html);
-		await Assert.That(html).Contains("<img class=\"ms-figure-image\" src=\"https://example.com/cat.png\" alt=\"A cat\">");
+		await Assert.That(html).Contains("<img class=\"ms-figure-image\" src=\"https://example.com/cat.png\" alt=\"A cat\" style=\"width:5ch;max-height:1lh;");
 		await Assert.That(html).Contains("ms-divider");
 	}
 

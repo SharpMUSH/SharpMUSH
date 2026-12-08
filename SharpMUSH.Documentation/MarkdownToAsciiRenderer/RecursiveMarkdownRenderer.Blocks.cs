@@ -323,7 +323,9 @@ public partial class RecursiveMarkdownRenderer
 	protected virtual MString RenderSpoiler(CustomContainer container, string? title)
 	{
 		var number = NumbersSpoilers ? SpoilerNumber(container) : 0;
-		var closed = ClosedSpoiler(MarkupText.Wrap(_dimStyle, SpoilerHead(title, number)), number, title);
+		var line = MarkupText.Wrap(_dimStyle, SpoilerHead(title, number));
+		// A template that draws nothing still leaves the line, which is what carries the show/hide to a browser.
+		var closed = ClosedSpoiler(line, number, title) is { Length: > 0 } drawn ? drawn : line;
 		var parts = Contents(container, _maxWidth);
 		Block content = parts.Count == 0 ? new Stack([]) : ItemBody(MarkupText.Join(MarkupText.Plain("\n\n"), parts));
 		return Laid(new Disclosure(MarkupText.Plain(SpoilerName(title, number)), content) { Otherwise = new TextBlock(closed) });
@@ -421,11 +423,12 @@ public partial class RecursiveMarkdownRenderer
 	/// </summary>
 	private MString Barred(MString head, CustomContainer container, MString bar)
 	{
-		var parts = Contents(container, Math.Max(1, _maxWidth - CalloutBar.Length - 1));
+		const int padding = 1;
+		var parts = Contents(container, Math.Max(1, _maxWidth - CalloutBar.Length - 2 * padding));
 		Block body = parts.Count == 0
 			? new TextBlock(head)
 			: new Stack([new TextBlock(head), ItemBody(MarkupText.Join(MarkupText.Plain("\n\n"), parts))]);
-		return Laid(new Frame(body) { Border = BorderStyle.None with { Left = bar } });
+		return Laid(new Frame(body) { Border = BorderStyle.None with { Left = bar }, Padding = padding });
 	}
 
 	/// <summary><paramref name="container"/>'s children rendered at <paramref name="width"/>, the empty ones left out.</summary>

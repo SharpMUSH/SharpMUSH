@@ -690,6 +690,16 @@ public class WikiMarkdigPipelineTests
 		await Assert.That(html).DoesNotContain("<img");
 	}
 
+	/// <summary>A callout's title in a README keeps only the links a README may.</summary>
+	[Test]
+	public async Task RenderReadmeToHtml_UnlinksPathsInACalloutTitle()
+	{
+		var html = Pipeline().RenderReadmeToHtml(":::note[Read [setup](docs/setup.md) and [the site](https://sharpmush.com)]\nBody.\n:::");
+
+		await Assert.That(html).Contains("Read setup and <a href=\"https://sharpmush.com\">the site</a>");
+		await Assert.That(html).DoesNotContain("docs/setup.md");
+	}
+
 	/// <summary>The worked example in the Packages guide renders as the guide says.</summary>
 	[Test]
 	public async Task RenderReadmeToHtml_GuideExample()

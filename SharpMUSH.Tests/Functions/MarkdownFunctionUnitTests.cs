@@ -516,6 +516,18 @@ public class MarkdownFunctionUnitTests
 	}
 
 	[Test]
+	public async Task RenderMarkdownCustom_SpoilerTemplateThatDrawsNothing_KeepsTheLine()
+	{
+		var testDbref = (await Parser.EvaluateAsync(MarkupText.Plain("create(SpoilerEmptyTemplateObj)"))).ToString().Trim();
+		await Parser.CommandParse(MarkupText.Plain($"&RENDERMARKUP`SPOILER {testDbref}=%1"));
+
+		var closed = (await Parser.EvaluateAsync(MarkupText.Plain($"rendermarkdowncustom({TwoSpoilers},{testDbref},40)"))).ToPlainText();
+
+		await Assert.That(closed).Contains("Act 3");
+		await Assert.That(closed).Contains("▸ Spoiler 2");
+	}
+
+	[Test]
 	public async Task RenderMarkdownCustom_ContainerTemplate_GetsTheSeeAlsoTopics()
 	{
 		var testDbref = (await Parser.EvaluateAsync(MarkupText.Plain("create(SeeAlsoTemplateObj)"))).ToString().Trim();

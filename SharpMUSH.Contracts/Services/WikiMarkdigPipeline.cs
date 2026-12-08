@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using Markdig;
+using Markdig.Extensions.CustomContainers;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 
@@ -92,12 +93,23 @@ public sealed class WikiMarkdigPipeline
 	{
 		ArgumentNullException.ThrowIfNull(markdown);
 		var document = Markdown.Parse(markdown, _pipeline);
-		foreach (var link in document.Descendants<LinkInline>().Where(l => !Reachable(l.Url)).ToList())
+		UnlinkUnreachable(document);
+		// A callout's or spoiler's title is Markdown the container renderer reads on its own; it keeps the same rule.
+		foreach (var container in document.Descendants<CustomContainer>())
 		{
-			Unlink(link);
+			container.SetData(WikiDirectiveContainerRenderer.ReadmeTitleKey, true);
 		}
 
 		return document.ToHtml(_pipeline);
+	}
+
+	/// <summary>Turns every link in <paramref name="block"/> whose URL a README cannot reach into its text.</summary>
+	internal static void UnlinkUnreachable(ContainerBlock block)
+	{
+		foreach (var link in block.Descendants<LinkInline>().Where(l => !Reachable(l.Url)).ToList())
+		{
+			Unlink(link);
+		}
 	}
 
 	private static bool Reachable(string? url) =>

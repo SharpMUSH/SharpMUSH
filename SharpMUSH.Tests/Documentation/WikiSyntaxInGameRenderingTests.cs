@@ -38,6 +38,17 @@ public class WikiSyntaxInGameRenderingTests
 		await Assert.That(lines.All(line => line.Length <= 30)).IsTrue();
 	}
 
+	/// <summary>A code line too wide for the room beside the bar stays inside the width with no empty barred line.</summary>
+	[Test]
+	public async Task Callout_WideCode_StaysInsideTheWidth()
+	{
+		var code = new string('x', 26);
+		var lines = Render($":::note\n```\n{code}\n```\n:::", 30).Split('\n');
+
+		await Assert.That(lines.All(line => line.Length <= 30)).IsTrue();
+		await Assert.That(lines.Count(line => line.Trim() == "┃")).IsEqualTo(0);
+	}
+
 	/// <summary>A client without UTF-8 is sent a letter for the icon and <c>|</c> for the bar.</summary>
 	[Test]
 	public async Task Callout_IsAsciiForAnAsciiClient()
