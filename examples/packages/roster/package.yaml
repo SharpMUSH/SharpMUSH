@@ -505,7 +505,7 @@ objects:
       # +roster/history <name>
       INC`CMD`HISTORY:
         value: |-
-          think setq(roster_char,u({{roster}}/FUN`ENTRY`CHARACTER,%q<cmd_left_side>)); @assert strlen(%q<roster_char>)=@pemit %#=notice(ROSTER,There is no character called '%q<cmd_left_side>'.,warn); think setq(roster_history_count,default({{store}}/HISTORY`[u({{roster}}/FUN`ENTRY`KEY,%q<roster_char>)],0)); @assert %q<roster_history_count>=@pemit %#=notice(ROSTER,name(%q<roster_char>) has no roster history.); think setq(roster_history_lines,revwords(lnum(1,%q<roster_history_count>))); @include/args {{roster}}/INC`PAGE`CHECK=list,%q<roster_history_lines>; @pemit %#=rule(name(%q<roster_char>): roster history)%r[u({{roster}}/FUN`DISPLAY`HISTORY,%q<roster_char>,u({{roster}}/FUN`PAGE`OF,%q<roster_history_lines>))]%r[rule(u({{roster}}/FUN`PAGE`FOOTER))]
+          think setq(roster_char,u({{roster}}/FUN`ENTRY`CHARACTER,%q<cmd_left_side>)); @assert strlen(%q<roster_char>)=@pemit %#=notice(ROSTER,There is no character called '%q<cmd_left_side>'.,warn); think setq(roster_history_count,default({{store}}/HISTORY`[u({{roster}}/FUN`ENTRY`KEY,%q<roster_char>)],0)); @assert %q<roster_history_count>=@pemit %#=notice(ROSTER,name(%q<roster_char>) has no roster history.); think setq(roster_history_lines,revwords(lnum(1,%q<roster_history_count>))); @include/args {{roster}}/INC`PAGE`CHECK=list,%q<roster_history_lines>; @pemit %#=rule(name(%q<roster_char>): roster history)%r[u({{roster}}/FUN`DISPLAY`HISTORY,%q<roster_char>,u({{roster}}/FUN`PAGE`OF,%q<roster_history_lines>))]%r[u({{roster}}/FUN`PAGE`FOOTER)]
         flags: [cmdsyntax]
 
       # ---- pages ----------------------------------------------------------------
