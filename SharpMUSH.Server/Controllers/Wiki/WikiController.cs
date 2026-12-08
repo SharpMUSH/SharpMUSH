@@ -94,8 +94,8 @@ public class WikiController(
 		}
 		if (_landingReaders is { } fresh)
 			UseReader(await fresh.ResolveAsync(User, HttpContext.RequestAborted));
-		if (await Wiki.GetBySlugAsync(slug, ParseNamespace(ns)) is not WikiPage existing || !await CanSeeAsync(existing))
-			return NotFound();
+		if (await Wiki.GetBySlugAsync(slug, ParseNamespace(ns)) is not WikiPage existing) return NotFound();
+		if (!await CanSeeAsync(existing)) return await UnreadableAsync(existing);
 		return Ok(await LocalizedDtoAsync(existing, lang));
 	}
 

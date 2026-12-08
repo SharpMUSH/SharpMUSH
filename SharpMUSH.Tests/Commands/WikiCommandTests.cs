@@ -1585,6 +1585,25 @@ public class WikiCommandTests
 	}
 
 	[Test]
+	public async ValueTask WikiMember_ACharacterThatIsGoneIsTakenOffByObjid()
+	{
+		var lead = await ApprovedPlayerAsync(WebAppFactoryArg.Services, Mediator, ConnectionService, "WikiGoneLead");
+		var title = TestIsolationHelpers.GenerateUniqueName("Private");
+		var slug = WikiHelpers.Slugify(title);
+		await Parser.CommandParse(lead.Handle, ConnectionService, MarkupText.Plain($"@wiki/create/private {title}=Brief."));
+		var page = (await WikiService.GetBySlugAsync(slug)).Expect<WikiPage>();
+		var target = WikiRuleTarget.ForPage(page.Id);
+		var members = (await WikiService.GetRequirementsAsync()).For(target)!.Members;
+		const string gone = "#999999:1";
+		(await WikiService.SetMembersAsync(target, [.. members, new WikiMember(gone, WikiMemberLevel.Reader)], "#1")).Expect<None>();
+
+		await Parser.CommandParse(lead.Handle, ConnectionService, MarkupText.Plain($"@wiki/member {slug}={gone}"));
+
+		await ExpectNotify(lead.DbRef, $"WIKI: {gone} is no longer a member of '{title}'.");
+		await Assert.That((await WikiService.GetRequirementsAsync()).For(target)!.Members.Any(member => member.Principal == gone)).IsFalse();
+	}
+
+	[Test]
 	public async ValueTask WikiPublic_ALeadMakesAPrivatePagePublicAgain()
 	{
 		var lead = await ApprovedPlayerAsync(WebAppFactoryArg.Services, Mediator, ConnectionService, "WikiPublicLead");

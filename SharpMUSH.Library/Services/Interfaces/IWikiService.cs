@@ -184,6 +184,15 @@ public interface IWikiService
 		string editorDbref);
 
 	/// <summary>
+	/// Replaces who is in <paramref name="target"/>, leaving what it requires as it is stored when the write commits.
+	/// An empty list makes it public again. Whether the list keeps a lead, and who may change it, is the caller's rule
+	/// (<see cref="IWikiMembersService"/> for a reader; the package installer for a package's own pages).
+	/// Returns <c>NotFound</c> for a page target naming no page.
+	/// </summary>
+	Task<Found<None>> SetMembersAsync(WikiRuleTarget target, IReadOnlyList<WikiMember> members, string editorDbref)
+		=> Task.FromResult<Found<None>>(new NotFound());
+
+	/// <summary>
 	/// The categories pinned to the wiki home, as keys in the order the wiki home shows their cards
 	/// (<see cref="IWikiStore.GetPinnedCategoriesAsync"/>). Only these get a card there; every category still has
 	/// its page and its place in the sidebar. A new world pins <c>character</c> and <c>help</c>.

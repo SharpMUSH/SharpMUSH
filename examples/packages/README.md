@@ -1048,6 +1048,135 @@ that goes see the game's default. Staff cannot edit or delete a packaged theme:
 they duplicate it to make one of their own. A theme package cannot be rolled
 back; install the version you want instead.
 
+## Wiki packages (`kind: wiki`, format 1.26)
+
+A **wiki** package is the game's own wiki, kept in a repository. Its pages
+join the game's pages rather than a collection of their own: they are listed
+under the game on the wiki home and in `/wiki/collections/game`, and the
+categories it pins sit on the wiki home beside the ones staff pinned. Install,
+upgrade, the three-way merge, revisions, rollback and uninstall work as they
+do for any package with wiki pages.
+
+```yaml
+format: "1.26"
+package: coastline-wiki
+title: Coastline wiki
+version: 1.0.0
+kind: wiki
+settings:                          # optional: the wiki home's heading
+  wiki_home_title: Coastline
+  wiki_home_tagline: The coast, its towns and the people who sail it.
+  wiki_home_image: images/harbour.webp   # a picture listed under images:
+wiki:
+  - page: main:coastline
+    title: Coastline
+    file: wiki/coastline.md
+  - page: main:council_minutes
+    title: Council minutes
+    file: wiki/council-minutes.md
+    private:                       # see "Private pages" below
+      members: [role:harbour-council/contributor]
+  - page: category:setting
+    title: Setting
+    pin: true
+    file: wiki/category/setting.md
+  - page: category:towns
+    title: Towns
+    pin: true
+    file: wiki/category/towns.md
+pin_order: [setting, towns]        # optional: the order of this package's pins
+images:                            # optional: see "Pictures" below
+  - images/harbour.webp
+  - images/greywater.jpg
+```
+
+- A wiki package needs at least one `wiki:` page. Besides the header keys it
+  takes `depends`, `conflicts`, `wiki`, `wiki_properties`, `categories`,
+  `permissions`, `roles`, `grants`, `settings` and `pin_order`. `objects:`,
+  `application:`, `binaries:`, `themes:`, `commands:`, `attributes:`,
+  `plugins:`, `configure:`, `preferences:`, `wiki_collection_name` and
+  `wiki_landing_page` are refused.
+- **One per game.** A game has at most one wiki package. Planning a second
+  one is blocked and names the installed one; uninstall that first to switch.
+  A new version of the installed one upgrades as usual.
+- **`page:` is the page's identity.** The title never decides the slug, so a
+  page may be titled `Final Kingdom χ` and still be `main:final_kingdom`.
+- **`pin_order`** lists category keys. When an install or upgrade pins
+  categories, they go after the ones already pinned, in this order. Pins that
+  were already there keep the order staff gave them. A key the package does
+  not pin is a warning, as is a key listed twice.
+- **`settings:`** sets game options as in any package. `wiki_home_title`
+  (at most 80 characters) and `wiki_home_tagline` (at most 200) replace the
+  portal's own heading and line on the wiki home, and `wiki_home_image` the
+  picture behind them; uninstalling puts the game's values back.
+- **Uninstall.** Pages nobody changed are deleted and pages staff changed
+  stay as the game's. Pins the package set are removed. Members on a page
+  that stays are kept.
+
+The review screen says that the pages become the game's own wiki.
+
+### Pictures (format 1.26)
+
+A wiki package or a content pack can carry the pictures its pages show. It
+lists them under `images:`, and a page names one by its path in the package:
+
+```markdown
+![The harbour at Greywater](images/greywater.jpg)
+```
+
+- `images` lists PNG, JPEG, GIF, WebP, AVIF or SVG files, at most 50 a
+  package, 4 MB each and 32 MB in all. A picture whose bytes are not what its
+  name says, or an SVG holding script, is refused. Only a package with
+  `wiki:` pages may list them.
+- A page names a picture as an image or link target (`![..](path)`,
+  `[..](./path)`), a reference definition (`[map]: path`) or an
+  `<img src="path">`. A setting names one by a value that is only its path,
+  such as `wiki_home_image: images/harbour.webp`. A category page's first
+  picture is its cover on the wiki home.
+- Installing stores each picture with the game's media, private and owned by
+  the Package Manager, and points the pages and settings at where the game
+  serves it. A page that shows a path the package does not list is a warning.
+- **Upgrade.** A picture with the same name and bytes keeps its address, so a
+  page that shows it does not change. A changed picture is stored again.
+  A picture the new version no longer shows is deleted, unless a page staff
+  changed or a game option still shows it.
+- **Uninstall** deletes the package's pictures that no page or option shows.
+- A package whose pages show its pictures cannot be rolled back; install the
+  version you want instead.
+
+The review screen lists each picture, its size, and whether it is added,
+updated, unchanged or removed.
+
+### Private pages (format 1.26)
+
+Any package page, in a wiki package or a content pack, can be private: read
+only by its members and by staff with `wiki.admin`.
+
+```yaml
+private:
+  lead: "{{$package_manager}}"     # optional; this is the default
+  members:
+    - role:harbour-council/contributor
+    - "{{coast-archive/archivist}}/reader"   # an object of a package under depends:
+```
+
+- **`lead`** is the page's lead: a ref the package can name. It defaults to
+  the Package Manager.
+- **`members`** are `<principal>/<level>`, quoted when they start with `{{`.
+  The principal is a ref (in a wiki package, which owns no objects, a
+  well-known ref or one of a dependency's objects), or
+  `role:<slug>` for everyone holding a role; the level is `reader`,
+  `contributor` or `lead`. A role must be declared under `roles:` or exist in
+  the game; the plan checks, and a missing role blocks it. A principal listed
+  twice is an error.
+- A manifest below 1.26 warns and ignores `private:`.
+- **Upgrade.** Members merge as a set. A member staff added stays, and so
+  does a level staff changed. A member the new version drops is removed,
+  unless staff changed that member's level. The page always keeps a lead.
+- A reader who is not a member and opens the page from a link sees that it
+  is restricted to its members, with no text. Search, categories and page
+  lists leave it out.
+
 ## Repos, discovery, and releases
 
 A git repo holds one or more packages. A repo root may carry an `index.yaml`

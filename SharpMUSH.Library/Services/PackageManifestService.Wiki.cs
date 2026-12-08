@@ -10,7 +10,7 @@ public partial class PackageManifestService
 {
 	private static readonly IReadOnlySet<string> KnownWikiKeys = new HashSet<string>(StringComparer.Ordinal)
 	{
-		"page", "title", "categories", "file", "markdown", "requires", "published", "pin"
+		"page", "title", "categories", "file", "markdown", "requires", "published", "pin", "private"
 	};
 
 	/// <summary>The namespaces a package page may be in. Biographies and engine pages are not package content.</summary>
@@ -118,7 +118,8 @@ public partial class PackageManifestService
 	/// package directory or inline Markdown, never both, and is literal text (no <c>{{ref}}</c> substitution).
 	/// </summary>
 	private static IReadOnlyList<PackageWikiPageSpec> ReadWiki(
-		Dictionary<string, object?> doc, PackageKind kind, PackageDeclarations declared, List<PackageManifestIssue> issues)
+		Dictionary<string, object?> doc, PackageKind kind, PackageFormatVersion format, PackageDeclarations declared,
+		bool hasDependencies, List<PackageManifestIssue> issues)
 	{
 		if (!doc.TryGetValue("wiki", out var node) || node is null)
 		{
@@ -143,7 +144,7 @@ public partial class PackageManifestService
 		var seen = new HashSet<(WikiNamespace, string)>();
 		foreach (var (entry, path) in Entries(doc, "wiki", "wiki", KnownWikiKeys, issues))
 		{
-			if (ReadWikiPage(entry, path, declaredPermissions, issues) is not { } page)
+			if (ReadWikiPage(entry, path, format, declaredPermissions, hasDependencies, issues) is not { } page)
 			{
 				continue;
 			}
@@ -167,7 +168,8 @@ public partial class PackageManifestService
 	}
 
 	private static PackageWikiPageSpec? ReadWikiPage(
-		Dictionary<string, object?> entry, string path, IReadOnlySet<string> declaredPermissions, List<PackageManifestIssue> issues)
+		Dictionary<string, object?> entry, string path, PackageFormatVersion format, IReadOnlySet<string> declaredPermissions,
+		bool hasDependencies, List<PackageManifestIssue> issues)
 	{
 		var errors = issues.Count(i => i.Severity == PackageManifestIssueSeverity.Error);
 
@@ -194,14 +196,18 @@ public partial class PackageManifestService
 			issues.Add(PackageManifestIssue.Error($"{path}.pin", "Only a category page can pin its category to the wiki home."));
 		}
 
-		var requires = ReadWikiRequires(entry, path, declaredPermissions, issues);
+		var requires = ReadWikiRequires(entry, path, declaredPermissions, hasDependencies, issues);
+		var isPrivate = ReadWikiPrivate(entry, path, format, issues);
 
 		if (issues.Count(i => i.Severity == PackageManifestIssueSeverity.Error) > errors || name is not { } page)
 		{
 			return null;
 		}
 
-		return new PackageWikiPageSpec(page.Slug, page.Namespace, title, categories, file, markdown, requires, published, pin);
+		return new PackageWikiPageSpec(page.Slug, page.Namespace, title, categories, file, markdown, requires, published, pin)
+		{
+			Private = isPrivate
+		};
 	}
 
 	/// <summary>
@@ -334,10 +340,12 @@ public partial class PackageManifestService
 
 	/// <summary>
 	/// What the page itself requires per action. A permission must be built in or a custom one: declared in the
-	/// manifest's <c>permissions:</c>, or one the game must already have, which the plan checks.
+	/// manifest's <c>permissions:</c>, or one the game must already have, which the plan checks. A package that
+	/// depends on another may name that package's permissions, which the manifest cannot see, so it is not warned.
 	/// </summary>
 	private static PackageWikiRequires ReadWikiRequires(
-		Dictionary<string, object?> entry, string path, IReadOnlySet<string> declaredPermissions, List<PackageManifestIssue> issues)
+		Dictionary<string, object?> entry, string path, IReadOnlySet<string> declaredPermissions, bool hasDependencies,
+		List<PackageManifestIssue> issues)
 	{
 		if (entry.GetValueOrDefault("requires") is not { } node)
 		{
@@ -383,7 +391,7 @@ public partial class PackageManifestService
 				else if (CustomPermissions.IsValidName(scope))
 				{
 					valid.Add(scope);
-					if (!declaredPermissions.Contains(scope))
+					if (!declaredPermissions.Contains(scope) && !hasDependencies)
 					{
 						issues.Add(PackageManifestIssue.Warning(actionPath,
 							$"{scope} is not declared under permissions; the game must already define it."));

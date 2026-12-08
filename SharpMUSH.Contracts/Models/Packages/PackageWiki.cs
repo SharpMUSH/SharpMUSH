@@ -73,6 +73,70 @@ public sealed record PackageWikiPageSpec(
 
 	/// <summary><c>help:orc_license_notice</c>, the way a manifest names the page and messages name it.</summary>
 	public string Label => $"{NamespaceName}:{Page}";
+
+	/// <summary>The page's <c>private:</c> block (format 1.26): its lead and members as the manifest writes them; null for a public page.</summary>
+	public PackageWikiPrivateSpec? Private { get; init; }
+
+	/// <summary>
+	/// The members the apply writes, each <c>&lt;principal&gt;/&lt;level&gt;</c> with its ref resolved to a character's
+	/// objid (see <see cref="PackageWikiMembers"/>); null until the installer has resolved <see cref="Private"/>.
+	/// </summary>
+	public IReadOnlyList<string>? ResolvedMembers { get; init; }
+
+	/// <summary>The members as the plan compares them: <see cref="ResolvedMembers"/>, else the manifest's own text.</summary>
+	public IReadOnlyList<string> Members => PackageWikiMembers.Normalize(ResolvedMembers ?? Private?.Entries ?? []);
+
+	/// <summary>For a pinned category page, its place in <c>pin_order:</c> (format 1.26), first is 0; null for none.</summary>
+	public int? PinRank { get; init; }
+}
+
+/// <summary>
+/// A package page's <c>private:</c> block (format 1.26): the page is private, read only by its members and
+/// <c>wiki.admin</c> holders.
+/// </summary>
+/// <param name="Lead">The character who leads the page, a ref such as <c>{{$package_manager}}</c>.</param>
+/// <param name="Members">Each other member, <c>&lt;ref or role:slug&gt;/&lt;reader|contributor|lead&gt;</c>.</param>
+public sealed record PackageWikiPrivateSpec(string Lead, IReadOnlyList<string> Members)
+{
+	/// <summary>The lead as a member entry, then the members.</summary>
+	public IReadOnlyList<string> Entries => [$"{Lead}/{PackageWikiMembers.LeadLevel}", .. Members];
+}
+
+/// <summary>
+/// Member entries of a private package page, <c>&lt;principal&gt;/&lt;level&gt;</c>: a principal is a character's objid,
+/// <c>role:&lt;slug&gt;</c>, or (before the apply resolves it) a <c>{{ref}}</c>.
+/// </summary>
+public static class PackageWikiMembers
+{
+	/// <summary>The levels, lowest first.</summary>
+	public static IReadOnlyList<string> Levels { get; } = ["reader", "contributor", "lead"];
+
+	/// <summary>The level a private page's lead has.</summary>
+	public const string LeadLevel = "lead";
+
+	/// <summary>The principal and level of an entry; the level is what follows the last <c>/</c>.</summary>
+	public static (string Principal, string Level) Split(string entry)
+	{
+		var slash = entry.LastIndexOf('/');
+		return slash < 0 ? (entry.Trim(), "") : (entry[..slash].Trim(), entry[(slash + 1)..].Trim().ToLowerInvariant());
+	}
+
+	/// <summary>True when a principal names a role.</summary>
+	public static bool IsRole(string principal) => principal.StartsWith("role:", StringComparison.OrdinalIgnoreCase);
+
+	/// <summary>One entry per principal, the highest level kept, lowercased levels and role names, in ordinal order.</summary>
+	public static IReadOnlyList<string> Normalize(IEnumerable<string> entries)
+		=> entries
+			.Select(Split)
+			.Where(entry => entry.Principal.Length > 0 && Levels.Contains(entry.Level))
+			.Select(entry => (Principal: IsRole(entry.Principal) ? entry.Principal.ToLowerInvariant() : entry.Principal, entry.Level))
+			.GroupBy(entry => entry.Principal, StringComparer.OrdinalIgnoreCase)
+			.Select(group => $"{group.Key}/{group.MaxBy(entry => Rank(entry.Level)).Level}")
+			.Order(StringComparer.Ordinal)
+			.ToList();
+
+	/// <summary>The rank of a level, reader lowest.</summary>
+	public static int Rank(string level) => Levels.ToList().IndexOf(level);
 }
 
 /// <summary>The authored identity of a declared package wiki entrance (format 1.14).</summary>
@@ -97,6 +161,12 @@ public sealed record PackageWikiContent(
 	PackageWikiRequires Requires,
 	bool Pinned)
 {
+	/// <summary>
+	/// The page's members when it is private (format 1.26), as <see cref="PackageWikiMembers.Normalize"/> writes them;
+	/// empty for a public page.
+	/// </summary>
+	public IReadOnlyList<string> Members { get; init; } = [];
+
 	/// <summary>True when every field equals <paramref name="other"/>'s.</summary>
 	public bool SameAs(PackageWikiContent other)
 		=> Title == other.Title
@@ -104,7 +174,8 @@ public sealed record PackageWikiContent(
 			&& Published == other.Published
 			&& Pinned == other.Pinned
 			&& Categories.SequenceEqual(other.Categories, StringComparer.Ordinal)
-			&& Requires.SameAs(other.Requires);
+			&& Requires.SameAs(other.Requires)
+			&& Members.SequenceEqual(other.Members, StringComparer.Ordinal);
 
 	/// <summary>Line ends as the merge compares them.</summary>
 	public static string NormalizeMarkdown(string markdown) => markdown.Replace("\r\n", "\n").Replace('\r', '\n');
@@ -139,8 +210,11 @@ public sealed record PackageWikiPageRecord(
 	bool Pinned,
 	string BaselineVersion)
 {
+	/// <summary>The members the package last wrote (format 1.26); empty for a public page.</summary>
+	public IReadOnlyList<string> Members { get; init; } = [];
+
 	/// <summary>The fields as the merge compares them.</summary>
-	public PackageWikiContent Content => new(Title, Markdown, Categories, Published, Requires, Pinned);
+	public PackageWikiContent Content => new(Title, Markdown, Categories, Published, Requires, Pinned) { Members = Members };
 }
 
 /// <summary>What happens to one package page in a plan.</summary>

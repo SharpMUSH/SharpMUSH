@@ -59,8 +59,19 @@ internal static class TestPackageWrites
 			() => throw new InvalidOperationException("This test world has no package helpers."));
 	}
 
-	private static PackageWriteHelpers Helpers(IServiceProvider services) => new(
-		services.GetRequiredService<IWikiService>(), services.GetRequiredService<IWikiLocalizationService>(),
+	/// <summary>Issued over the world's own stores with <paramref name="wiki"/> standing in for its wiki, unretained.</summary>
+	public static PackageWriteTransaction Issue(IServiceProvider services, SharpPlayer manager, IWikiService wiki)
+	{
+		var database = services.GetRequiredService<ISharpDatabase>();
+		return new PackageWriteTransactionFactory(database, PackageWriteTransactionFactory.Unretained,
+				services.GetRequiredService<IMediator>(), database, database, (IPackageRegistryService)database,
+				services.GetRequiredService<IApplicationRegistryService>(), services.GetRequiredService<ILockService>(),
+				() => Helpers(services, wiki))
+			.Issue(manager, NoRetention.Instance);
+	}
+
+	private static PackageWriteHelpers Helpers(IServiceProvider services, IWikiService? wiki = null) => new(
+		wiki ?? services.GetRequiredService<IWikiService>(), services.GetRequiredService<IWikiLocalizationService>(),
 		services.GetRequiredService<IRoleRegistryService>(), services.GetRequiredService<IAccountClaimsInvalidator>(),
 		services.GetRequiredService<IAttributeIndexBuilder>(), services.GetRequiredService<IConfigOptionWriter>());
 

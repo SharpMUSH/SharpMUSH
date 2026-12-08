@@ -187,6 +187,11 @@ public sealed class WikiStoreService(IWikiStore store, WikiMarkdigPipeline rende
 		{ Keep = WikiRequirementKeep.Members });
 	}
 
+	public async Task<Found<None>> SetMembersAsync(WikiRuleTarget target, IReadOnlyList<WikiMember> members, string editorDbref)
+		=> await store.SetRequirementsAsync(new WikiRequirementSet(target, new Dictionary<WikiAction, IReadOnlyList<string>>(),
+			editorDbref, DateTimeOffset.UtcNow)
+		{ Members = members, Keep = WikiRequirementKeep.Required });
+
 	public async Task<Found<WikiPage>> SetMetadataAsync(string id, IEnumerable<string> categories, bool published)
 		=> await store.GetPageByIdAsync(id) switch
 		{

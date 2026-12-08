@@ -41,6 +41,9 @@ public sealed record PackageChangeset(
 	/// <summary>What happens to the portal themes a theme package ships or shipped (format 1.22); a blocked one blocks the apply.</summary>
 	public IReadOnlyList<PackageThemeChange>? Themes { get; init; }
 
+	/// <summary>What happens to the pictures the package's wiki pages show or showed (<c>images:</c>, format 1.26); null for none.</summary>
+	public IReadOnlyList<PackageImageChange>? Images { get; init; }
+
 	/// <summary>What happens to the commands the package adds or added (format 1.24); a blocked one blocks the apply.</summary>
 	public IReadOnlyList<PackageCommandChange>? Commands { get; init; }
 

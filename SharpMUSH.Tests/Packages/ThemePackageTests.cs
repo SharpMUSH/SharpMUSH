@@ -196,7 +196,7 @@ public class ThemePackageTests
 		var error = (await PackageThemeFiles.LoadAsync(manifest,
 			Source(Css.Replace("harbor.png", "harbor.svg"), svg, "images/harbor.svg"))).Expect<Error<string>>();
 
-		await Assert.That(error.Value).Contains("images/harbor.svg holds script, which a theme's picture may not.");
+		await Assert.That(error.Value).Contains("images/harbor.svg holds script, which a packaged picture may not.");
 	}
 
 	[Test]

@@ -52,6 +52,16 @@ public class WikiRequirementsControllerTests
 	}
 
 	[Test]
+	public async Task ADraftARuleKeepsFromAReaderIsNotFoundEvenToOneWhoSeesDrafts()
+	{
+		var (wiki, page) = await SeedAsync();
+		(await wiki.SetMetadataAsync(page.Id, ["lore"], published: false)).Expect<WikiPage>();
+		await As(wiki, Admin).Requirements.Put("page", page.Id, Require("read", PortalPermission.MediaAdmin));
+
+		await Assert.That(await As(wiki, PortalPermission.WikiDrafts).Pages.GetPage("main", "dragons")).IsTypeOf<NotFoundResult>();
+	}
+
+	[Test]
 	public async Task PutRefusesAnUnknownActionOrPermission()
 	{
 		var (wiki, _) = await SeedAsync();
@@ -68,13 +78,16 @@ public class WikiRequirementsControllerTests
 	}
 
 	[Test]
-	public async Task AReadRequirementTakesThePageOutOfEveryAnswer()
+	public async Task AReadRequirementTakesThePageOutOfEveryAnswerAndOpensAsRestricted()
 	{
 		var (wiki, page) = await SeedAsync();
 		await As(wiki, Admin).Requirements.Put("page", page.Id, Require("read", PortalPermission.MediaAdmin));
 
 		var reader = As(wiki);
-		await Assert.That(await reader.Pages.GetPage("main", "dragons")).IsTypeOf<NotFoundResult>();
+		// Opened by name, the page says only that it is restricted: no title, no body.
+		var opened = (ObjectResult)await reader.Pages.GetPage("main", "dragons");
+		await Assert.That(opened.StatusCode).IsEqualTo(403);
+		await Assert.That(opened.Value).IsNotTypeOf<WikiPageDto>();
 		await Assert.That(await reader.Revisions.GetRevisions("dragons")).IsTypeOf<NotFoundResult>();
 		await Assert.That(await reader.Requirements.GetForPage("dragons")).IsTypeOf<NotFoundResult>();
 		var listed = (IEnumerable<WikiPageSummaryDto>)((OkObjectResult)await reader.Browse.ListAllPages()).Value!;

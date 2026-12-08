@@ -49,6 +49,21 @@ public static class PackageManifestWriter
 		WriteWikiProperties(yaml, manifest.Declared.WikiFactProperties);
 		WritePreferences(yaml, manifest.PreferenceGroups);
 		WriteWiki(yaml, manifest.WikiPages);
+		if (manifest.PinOrder is { Count: > 0 } pinOrder)
+		{
+			yaml.AppendLine();
+			yaml.Append("pin_order: ").AppendLine(Flow(pinOrder));
+		}
+
+		if (manifest.WikiImages is { Count: > 0 } images)
+		{
+			yaml.AppendLine();
+			yaml.AppendLine("images:");
+			foreach (var image in images)
+			{
+				yaml.Append("  - ").AppendLine(image.File);
+			}
+		}
 
 		switch (manifest.Kind)
 		{
@@ -63,6 +78,9 @@ public static class PackageManifestWriter
 				break;
 			// A content pack is its wiki pages alone, and reads back without an objects: block.
 			case PackageKind.Softcode when manifest.Objects.Count == 0 && manifest.WikiPages.Count > 0:
+				break;
+			// A wiki package owns no objects.
+			case PackageKind.Wiki:
 				break;
 			default:
 				WriteObjects(yaml, manifest.Objects);
@@ -462,6 +480,20 @@ public static class PackageManifestWriter
 				AppendRequires(yaml, "view", page.Requires.View);
 				AppendRequires(yaml, "edit", page.Requires.Edit);
 				AppendRequires(yaml, "delete", page.Requires.Delete);
+			}
+
+			if (page.Private is { } isPrivate)
+			{
+				yaml.AppendLine("    private:");
+				yaml.Append("      lead: ").AppendLine(Scalar(isPrivate.Lead));
+				if (isPrivate.Members.Count > 0)
+				{
+					yaml.AppendLine("      members:");
+					foreach (var member in isPrivate.Members)
+					{
+						yaml.Append("        - ").AppendLine(Scalar(member));
+					}
+				}
 			}
 
 			// A page whose body was read from its file is written back as that file, which is where it lives.
