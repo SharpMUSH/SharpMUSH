@@ -230,7 +230,7 @@ objects:
       INC`COMMAND`RUN:
         value: |-
           ---
-          @assert hastype(%#,player)=@pemit %#=notice(LORE,Only players use +lore.,warn); think u(%!/FUN`COMMAND`PARSE,%<switches>,%<argument>); @assert lte(words(%q<cmd_switch_list>),1)=@pemit %#=notice(LORE,Use one switch at a time.,warn); @assert strlen(%q<cmd_route>)=@pemit %#=notice(LORE,+lore has no /%q<cmd_switch> switch. +help lore lists them.,warn); @assert cor(not(strlen(%q<cmd_page>)),strmatch(%q<cmd_route>,LOG))=@pemit %#=notice(LORE,+lore[if(strlen(%q<cmd_switch>),/%q<cmd_switch>)] takes no page number.,warn); @include %!/INC`%q<cmd_route>
+          @assert hastype(%#,player)=@pemit %#=notice(LORE,Only players use +lore.,warn); think u(%!/FUN`COMMAND`PARSE,%<switches>,%<argument>); @assert lte(words(%q<cmd_switch_list>),1)=@pemit %#=notice(LORE,Use one switch at a time.,warn); @assert strlen(%q<cmd_route>)=@pemit %#=notice(LORE,+lore has no /%q<cmd_switch> switch. +help lore lists them.,warn); @assert cor(not(strlen(%q<cmd_page>)),member(LOG CIRCLES,%q<cmd_route>))=@pemit %#=notice(LORE,+lore[if(strlen(%q<cmd_switch>),/%q<cmd_switch>)] takes no page number.,warn); @include %!/INC`%q<cmd_route>
         flags: [cmdsyntax]
       # %0 the switches and %1 the argument, as typed. Sets cmd_switch_list, cmd_switch, cmd_page (a number given as the last
       # switch, as in +lore/log/2), cmd_argument, cmd_has_equals, cmd_left_side and cmd_right_side around the first =,
@@ -475,11 +475,11 @@ objects:
         value: |-
           think setqm(read_spoiler,if(cand(%q<cmd_has_equals>,isint(%q<cmd_right_side>)),%q<cmd_right_side>),read_name,if(strlen(%q<read_spoiler>),%q<cmd_left_side>,%q<cmd_argument>)); @assert strlen(setr(read_page,u(%!/FUN`PAGE`FIND,%q<read_name>,%#)))=@pemit %#=notice(LORE,There is no page '%q<read_name>' that you know of.,warn); @assert cor(not(strlen(%q<read_spoiler>)),not(strmatch(u(%!/FUN`PAGE`RENDER,%q<read_page>,78,%q<read_spoiler>),#-*)))=@pemit %#=notice(LORE,[wiki(%q<read_page>,title)] has no spoiler %q<read_spoiler>.,warn); @pemit %#=u(%!/FUN`SCREEN`PAGE,%q<read_page>,%#,%q<read_spoiler>)
         flags: [cmdsyntax]
-      # +lore/circles [<name>]: the circles, which ones a character holds, and how each is shared. Staff may ask about
-      # another character.
+      # +lore/circles[/<page>] [<circle>]: the circles a screenful at a time, one line each, or one circle with the pages
+      # its reader may read. Staff may name a character for their list, or <circle>=<name> for one circle as they see it.
       INC`CIRCLES:
         value: |-
-          think setq(lc_who,if(cand(%q<viewer_admin>,strlen(%q<cmd_argument>)),pmatch(%q<cmd_argument>),%#)); @assert isdbref(%q<lc_who>)=@pemit %#=notice(LORE,There is no character '%q<cmd_argument>'.,warn); @assert words(u(%!/FUN`CIRCLES))=@pemit %#=notice(LORE,The game has no circles of knowledge yet.); @pemit %#=u(%!/FUN`SCREEN`CIRCLES,%q<lc_who>,%q<viewer_admin>)
+          @assert words(u(%!/FUN`CIRCLES))=@pemit %#=notice(LORE,The game has no circles of knowledge yet.); @assert cor(not(%q<cmd_has_equals>),%q<viewer_admin>)=@pemit %#=notice(LORE,Only lore admins look at another character's circles.,warn); think setqm(lc_typed,if(%q<cmd_has_equals>,%q<cmd_left_side>,%q<cmd_argument>),lc_key,if(strlen(%q<lc_typed>),u(%!/FUN`CIRCLE`FIND,%q<lc_typed>)),lc_who,if(%q<cmd_has_equals>,pmatch(%q<cmd_right_side>),if(cor(strlen(%q<lc_key>),not(strlen(%q<lc_typed>))),%#,if(%q<viewer_admin>,pmatch(%q<lc_typed>),#-1)))); @assert cor(strlen(%q<lc_key>),not(cand(%q<cmd_has_equals>,strlen(%q<lc_typed>))))=@pemit %#=notice(LORE,There is no circle '%q<lc_typed>'.,warn); @assert isdbref(%q<lc_who>)=@pemit %#=notice(LORE,if(%q<cmd_has_equals>,There is no character '%q<cmd_right_side>'.,There is no circle [if(%q<viewer_admin>,or character%b)]'%q<lc_typed>'.),warn); @assert not(cand(strlen(%q<lc_key>),strlen(%q<cmd_page>)))=@pemit %#=notice(LORE,One circle takes no page number.,warn); @assert not(strlen(%q<lc_key>))=@pemit %#=u(%!/FUN`SCREEN`CIRCLE,%q<lc_who>,%q<lc_key>,%q<viewer_admin>); think u(%!/FUN`CIRCLES`PAGING,words(u(%!/FUN`CIRCLES))); @assert cand(gte(%q<circ_page>,1),lte(%q<circ_page>,%q<circ_pages>))=@pemit %#=notice(LORE,The circles fill %q<circ_pages> page[if(gt(%q<circ_pages>,1),s)].,warn); @pemit %#=u(%!/FUN`SCREEN`CIRCLES,%q<lc_who>)
         flags: [cmdsyntax]
 
       # ---- sharing ------------------------------------------------------------------
@@ -663,16 +663,39 @@ objects:
         value: |-
           setq(footer_givers,u(%!/FUN`GIVERS,%1,%0))[squish([if(strlen(%2),badge(u(%!/FUN`NAME,%2),info))] [if(cor(u(%!/FUN`PAGE`PUBLIC,%0),t(u(%!/FUN`FIELD,%2,PUBLIC))),badge(Public knowledge,ok))] [if(u(%!/FUN`SWORN,%1,PAGE,%0),badge(Under oath,warn))] [if(words(%q<footer_givers>),tone(muted,learned from [itemize(iter(%q<footer_givers>,name(%i0),%b,|),|)]))])]
         flags: [funsyntax]
-      # %0 a character, %1 1 for staff: +lore/circles, a line for each circle.
+      # %0 how many circles there are: sets circ_size (circles a page, from the reader's screen height), circ_pages and
+      # circ_page (cmd_page, or 1).
+      FUN`CIRCLES`PAGING:
+        value: |-
+          setqm(circ_size,max(5,sub(height(%#,24),5)),
+          circ_pages,max(1,div(add(%0,dec(%q<circ_size>)),%q<circ_size>)),
+          circ_page,firstof(%q<cmd_page>,1))
+        flags: [funsyntax]
+      # %0 a character: +lore/circles, no box, one line for each circle on this page, then a pager() when there is more
+      # than one page, and how to open one.
       FUN`SCREEN`CIRCLES:
         value: |-
-          u(%!/FUN`DISPLAY`CARD,Circles: [name(%0)],iter(u(%!/FUN`CIRCLES),u(%!/FUN`DISPLAY`CIRCLE,%0,%i0,%1),%b,%r),A circle is what a character knows in character.)
+          setqm(circ_all,u(%!/FUN`CIRCLES),
+          circ_held,words(squish(iter(%q<circ_all>,if(u(%!/FUN`HOLDS,%0,%i0),%i0)))))[ansi(h,Circles[if(not(strmatch(%0,%#)),: [name(%0)])])] [tone(muted,words(%q<circ_all>) [if(eq(words(%q<circ_all>),1),circle,circles)] [chr(183)] %q<circ_held> held)]%r[iter(extract(%q<circ_all>,inc(mul(dec(%q<circ_page>),%q<circ_size>)),%q<circ_size>),u(%!/FUN`DISPLAY`CIRCLE,%0,%i0),%b,%r)][if(gt(%q<circ_pages>,1),%r[pager(%q<circ_page>,%q<circ_pages>,if(gt(%q<circ_page>,1),u(%!/FUN`CIRCLES`PAGELINK,dec(%q<circ_page>))),if(lt(%q<circ_page>,%q<circ_pages>),u(%!/FUN`CIRCLES`PAGELINK,inc(%q<circ_page>))))])]%r[tone(muted,+lore/circles <circle> shows one and the pages in it.)]
         flags: [funsyntax]
-      # %0 a character, %1 a circle, %2 1 for staff: whether they hold it, its name, who knows it and its badges. Staff also get
-      # its settings: in the web portal under the line, opened by clicking it, and on a terminal below it.
+      # %0 a page: +lore/circles at that page, for the same character, as a link that runs it.
+      FUN`CIRCLES`PAGELINK:
+        value: |-
+          setq(circ_command,+lore/circles/%0[if(strlen(%q<cmd_argument>),%b[decompose(%q<cmd_argument>)])])[cmdlink(%q<circ_command>,%q<circ_command>)]
+        flags: [funsyntax]
+      # %0 a character, %1 a circle: whether they hold it, its name as a link that opens it, its key, who knows it and its
+      # badges, on one line.
       FUN`DISPLAY`CIRCLE:
         value: |-
-          setq(circle_line,[if(u(%!/FUN`HOLDS,%0,%1),badge(Held,ok),badge(Not held,muted))] [ansi(h,u(%!/FUN`NAME,%1))] [tone(muted,[lcstr(%1)] [chr(183)] [u(%!/FUN`FIELD,%1,WHO)])][u(%!/FUN`DISPLAY`CIRCLEBADGES,%1)])[if(%2,details(%q<circle_line>,u(%!/FUN`DISPLAY`CIRCLESETTINGS,%1),%q<circle_line>%r[u(%!/FUN`DISPLAY`CIRCLESETTINGS,%1)]),%q<circle_line>)]
+          setq(circle_command,+lore/circles [lcstr(%1)][if(not(strmatch(%0,%#)),=[name(%0)])])[if(u(%!/FUN`HOLDS,%0,%1),badge(Held,ok),badge(Not held,muted))] [cmdlink(u(%!/FUN`NAME,%1),%q<circle_command>,Open it)] [tone(muted,[lcstr(%1)] [chr(183)] [u(%!/FUN`FIELD,%1,WHO)])][u(%!/FUN`DISPLAY`CIRCLEBADGES,%1)]
+        flags: [funsyntax]
+      # %0 a character, %1 a circle, %2 1 for staff: +lore/circles <circle>, no box. Its name and badges, who knows it, its
+      # oath, the pages the character may read in it, and for staff its settings.
+      FUN`SCREEN`CIRCLE:
+        value: |-
+          setqm(one_pages,u(%!/FUN`READABLE,%0,%1),
+          one_oath,u(%!/FUN`FIELD,%1,OATH),
+          one_you,if(strmatch(%0,%#),you,name(%0)))[ansi(h,u(%!/FUN`NAME,%1))] [if(u(%!/FUN`HOLDS,%0,%1),badge(Held,ok),badge(Not held,muted))][u(%!/FUN`DISPLAY`CIRCLEBADGES,%1)]%r[tone(muted,[lcstr(%1)] [chr(183)] [u(%!/FUN`FIELD,%1,WHO)])][if(cand(strlen(%q<one_oath>),not(%2)),%r%rWhoever learns it swears: [ansi(h,%q<one_oath>)])]%r%r[ansi(h,Pages %q<one_you> may read)]%r[firstof(iter(%q<one_pages>,u(%!/FUN`DISPLAY`PAGELINE,%0,%i0),%b,%r),tone(muted,None yet.))][if(%2,%r%r[ansi(h,Settings)]%r[u(%!/FUN`DISPLAY`CIRCLESETTINGS,%1)])]%r%r[tone(muted,+lore/circles lists them all.)]
         flags: [funsyntax]
       # %0 a circle: a badge each for public, bound by an oath, and closed to all but staff.
       FUN`DISPLAY`CIRCLEBADGES:
@@ -775,7 +798,7 @@ objects:
 
         - `+lore` counts what you know, lists the circle pages you may read, by circle, with who shared one with you, and shows each offer waiting on your oath.
         - `+lore <page>` reads one here, by its title or part of it. A spoiler on the page is one closed line; `+lore <page>=<number>` opens it.
-        - `+lore/circles` shows the game's circles and which you hold.
+        - `+lore/circles` lists the game's circles, a screenful at a time (`+lore/circles/2` is the next), and which you hold; `+lore/circles <circle>` opens one, with its oath and the pages in it you may read.
         - `+lore/share <page or circle>=<name>` shares what you know, when the game lets you. +help lore sharing
         - `+lore/swear <offer>` and `+lore/refuse <offer>` answer an offer that comes with an oath; `+lore/oaths` lists those you are under.
 
@@ -823,7 +846,7 @@ objects:
         - `+lore/grant <name>=<circle>` and `+lore/revoke <name>=<circle>` give or take a circle; a grant waits on the circle's oath. `+lore/share` and `+lore/unshare` work for single pages.
         - `+lore/publish <page or circle>` makes it public knowledge; `+lore/unpublish` makes it a secret again.
         - `+lore/release <name>=<page or circle>` frees a character from an oath. `+lore/oaths <name>` shows theirs.
-        - `+lore/who <page>` lists who may read a page and draws who shared it with whom; `+lore/circles <name>` shows another character's circles, and each circle's settings.
+        - `+lore/who <page>` lists who may read a page and draws who shared it with whom; `+lore/circles <name>` lists another character's circles, `+lore/circles <circle>` shows a circle's settings, and `+lore/circles <circle>=<name>` shows it as that character does.
         - `+lore/log %[<name>|<page>|<circle>%]` shows the ledger, newest first, a screenful at a time: `+lore/log/2` is the next page.
         - `+lore/uncircle <circle>` forgets a circle; its role and pages stay.
 
