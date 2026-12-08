@@ -424,7 +424,7 @@ The 1.0.2 release published no images, because its tagged source had no 1.0.2 se
 
 ## [1.0.2] - 2026-11-16
 
-GitHub release source: `481f0e57bdd6e3d1aa2d90aee9d3a1d491bf2a6e`. Docker publication was blocked by the missing version section in that tagged source; this history entry does not repair the published tag (see [recovery guidance](docs/DOCKERHUB_SETUP.md#recovering-a-release-with-invalid-source-metadata)).
+GitHub release source: `481f0e57bdd6e3d1aa2d90aee9d3a1d491bf2a6e`. Docker publication was blocked by the missing version section in that tagged source; this history entry does not repair the published tag (see [recovery guidance](https://github.com/SharpMUSH/SharpMUSH/blob/main/docs/DOCKERHUB_SETUP.md#recovering-a-release-with-invalid-source-metadata)).
 
 ### Added
 
