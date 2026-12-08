@@ -9,6 +9,10 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+[Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.6...HEAD
+
+## [1.1.6] - 2026-12-08
+
 ### Added
 
 - `callout(<kind>, <body>[, <title>])` draws a note beside a bar in its kind's colour, titled with the kind's icon and word: `note`, `tip`, `important`, `warning`, `danger` or `secret`, the kinds a wiki page's callout boxes take. A client without UTF-8 gets `|` and a letter for the icon, and a screen reader hears the title and body without the bar.
@@ -45,7 +49,7 @@ Two version numbers matter:
 - Play's terminal Settings menu scrolls when it is taller than the space left below it, and with the on-screen keyboard up (an iPad in landscape, after tapping **Input lines**) it fits above the keyboard, so **Input shortcuts**, **Clear terminal** and **Focus mode** stay in reach (#3053).
 - Play's portrait menu reads the character's row again when it opens, so a picture changed elsewhere or a directory that could not be read earlier is up to date; **Go to character** waits for that read rather than opening a display name. **Page** from a sheet opened by a portrait keeps the character's object ID when they are not in the room, and a typed page with no object ID puts a name with spaces in quotes (#3066).
 
-[Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.5...HEAD
+[1.1.6]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.5...v1.1.6
 
 ## [1.1.5] - 2026-12-07
 
