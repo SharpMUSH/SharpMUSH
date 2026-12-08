@@ -41,6 +41,9 @@ More forms that support semaphores on arbitrary attributes are described in [@wa
 - [semaphores]
 - [@drain]
 - [@notify]
+- [@halt]
+- [@ps]
+- [GETPIDS()]
 :::
 
 ## Named semaphores

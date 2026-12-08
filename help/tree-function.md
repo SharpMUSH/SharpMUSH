@@ -38,6 +38,9 @@ Items with the items under them, joined by guide lines. The top-level items sit 
 - [LTREE()]
 - [LAYOUT BORDERS]
 - [LAYOUT FUNCTIONS]
+- [BULLETS()]
+- [GRAPH FUNCTIONS]
+- [GRAPH_FOLD()]
 :::
 
 ## Options

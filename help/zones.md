@@ -40,4 +40,5 @@ If you want restricted global commands defined over only a small area, you can d
 ::: seealso
 - [@chzone]
 - [zone masters]
+- [ZONE()]
 :::

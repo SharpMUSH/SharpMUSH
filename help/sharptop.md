@@ -83,6 +83,7 @@ For information about SharpMUSH, see [code]. If the help text has an error, tell
 - [@atrchown]
 - [OWNER()]
 - [attributes]
+- [NON-STANDARD ATTRIBUTES]
 :::
 
 # Control
@@ -111,6 +112,7 @@ For information about SharpMUSH, see [code]. If the help text has an error, tell
 - [CONTROLS()]
 - [zones]
 - [zone masters]
+- [@lock/examine]
 :::
 
 # Costs
@@ -148,6 +150,7 @@ For information about SharpMUSH, see [code]. If the help text has an error, tell
 - [OBJID()]
 - [@LOCK-SIMPLE]
 - [database]
+- [ISDBREF()]
 :::
 
 # Drop-tos
@@ -213,6 +216,7 @@ For information about SharpMUSH, see [code]. If the help text has an error, tell
 - [%#]
 - [%@]
 - [%]
+- [%:]
 :::
 
 # Caller
@@ -234,6 +238,7 @@ For information about SharpMUSH, see [code]. If the help text has an error, tell
 ::: seealso
 - [%#]
 - [%!]
+- [%:]
 :::
 
 # Gender
@@ -301,6 +306,7 @@ For information about SharpMUSH, see [code]. If the help text has an error, tell
 - [EXITS]
 - [HOME()]
 - [LOC()]
+- [MOVE()]
 :::
 
 # LAST
@@ -369,6 +375,7 @@ For information about SharpMUSH, see [code]. If the help text has an error, tell
 - [@trigger]
 - [@retry]
 - [substitutions]
+- [queue]
 :::
 
 # Master Room
@@ -516,6 +523,7 @@ Output: Alice may build 11 more objects.
 - [@remit]
 - [@oemit]
 - [NOSPOOF]
+- [\]
 :::
 
 # Stack
@@ -552,6 +560,7 @@ Output: Alice may build 11 more objects.
 - [verbs]
 - [attributes]
 - [@asuccess]
+- [@osuccess]
 :::
 
 # Switches
@@ -646,6 +655,7 @@ Output: Alice may build 11 more objects.
 - [@link]
 - [@destination]
 - [AUDIBLE]
+- [Variable Exits]
 :::
 
 # Garbage

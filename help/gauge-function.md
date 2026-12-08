@@ -31,6 +31,7 @@ A bar filled to *<value>*'s share of *<maximum>*, with *<label>* before it and t
 - [GRADIENT()]
 - [DATATABLE()]
 - [LAYOUT FUNCTIONS]
+- [STAT()]
 :::
 
 ## Options

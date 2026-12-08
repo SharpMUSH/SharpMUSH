@@ -37,6 +37,9 @@ This command manipulates the list of flags in the database. With no switches, th
 - [@set]
 - [@power]
 - [flag permissions]
+- [@flagdef]
+- [HASFLAG()]
+- [listflags()]
 :::
 
 ## Managing flags

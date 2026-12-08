@@ -47,6 +47,7 @@ If `@respond` is run outside of an HTTP Context, the enactor will see "(HTTP): .
 ::: seealso
 - [@respond examples]
 - [@respond requirements]
+- [http]
 :::
 
 ## Response examples

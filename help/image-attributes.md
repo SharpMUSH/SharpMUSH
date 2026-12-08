@@ -43,5 +43,6 @@ The default flags apply when an attribute is created. An `IMAGE` a game set befo
 
 ::: seealso
 - [attribute flags access and matching]
+- [Gallery]
 :::
 

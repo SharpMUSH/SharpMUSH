@@ -102,4 +102,5 @@ A double box stays recognisably double, and colour is kept. A piece that is not 
 - [TREE()]
 - [LAYOUT FUNCTIONS]
 - [CHARSET]
+- [LAYOUT THEMES]
 :::

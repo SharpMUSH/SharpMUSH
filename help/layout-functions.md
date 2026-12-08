@@ -17,6 +17,7 @@ sharpmush
 - [SWATCH()]
 - [LAYOUT THEMES]
 - [@THEME/LIST]
+- [@THEME]
 :::
 
 # theme()
@@ -83,6 +84,7 @@ Used on its own, item() draws its content as a single column.
 ::: seealso
 - [FLEX()]
 - [LAYOUT FUNCTIONS]
+- [LFLEX()]
 :::
 
 # lfields()
@@ -155,6 +157,7 @@ Mail
 ::: seealso
 - [TREE()]
 - [LAYOUT FUNCTIONS]
+- [LNODE()]
 :::
 
 # lnode()
@@ -176,6 +179,7 @@ Mail
 - [NODE()]
 - [LTREE()]
 - [LAYOUT FUNCTIONS]
+- [GRAPH_FOLD()]
 :::
 
 # grid()
@@ -261,6 +265,7 @@ Mannaz [Online] Raya [Away]
 - [ANSI()]
 - [NOTICE()]
 - [LAYOUT FUNCTIONS]
+- [TONE()]
 :::
 
 # ltimeline()

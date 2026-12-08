@@ -80,4 +80,5 @@ Example:
 - [@undestroy]
 - [@purge]
 - [object snapshots]
+- [@unrecycle]
 :::

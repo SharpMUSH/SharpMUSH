@@ -37,6 +37,8 @@ ilev() returns the current nesting depth, or -1 when used outside an iter() or @
 - [iter()]
 - [IBREAK()]
 - [@dolist]
+- [r-function]
+- [REGISTERS()]
 :::
 
 ## Nested iteration examples

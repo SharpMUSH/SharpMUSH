@@ -25,6 +25,7 @@ These '@' command set other standard attributes on objects that don't follow the
 ::: seealso
 - [attributes]
 - [NON-STANDARD ATTRIBUTES]
+- [action lists]
 :::
 
 # @-building
@@ -402,6 +403,7 @@ For other types of object, @alias has no special meaning.
 ::: seealso
 - [@name]
 - [ALIAS()]
+- [page]
 :::
 # @move
 # @omove
@@ -649,6 +651,7 @@ Anyone may @boot their own connections. Only holders of `players.moderate` and t
 ::: seealso
 - [QUIT]
 - [LOGOUT]
+- [Port]
 :::
 # @chown
 `@chown[/preserve] <object>=<player>`<br>
@@ -673,6 +676,7 @@ Normally, @chown'ing an object clears privileged flags and powers, and sets the 
 - [@chownall]
 - [OWNER()]
 - [@atrchown]
+- [@attrchown]
 :::
 # @chownall
 `@chownall[/preserve][/<types>] <player>[=<new owner>]`
@@ -757,6 +761,7 @@ You're holding: Red Ball, Pickle, and Piano
 - [@nameformat]
 - [@descformat]
 - [@idescformat]
+- [i]
 :::
 # @descformat
 `@descformat <object>[=<format>]`
@@ -780,6 +785,7 @@ Q-registers (set via setq() and similar functions) are inherited from the @namef
 - [@conformat]
 - [@idescformat]
 - [@invformat]
+- [@desc]
 :::
 # @idescformat
 `@idescformat <object>[=<format>]`
@@ -805,6 +811,7 @@ Q-registers (set via setq() and similar functions) are inherited from the @namef
 - [@conformat]
 - [@descformat]
 - [@invformat]
+- [@aidescribe]
 :::
 # @nameaccent
 `@nameaccent <object>[=<accent template>]`
@@ -822,6 +829,7 @@ If a container has both a @nameaccent and a @nameformat, the @nameformat is used
 - [ACCNAME()]
 - [STRIPACCENTS()]
 - [INAME()]
+- [@moniker]
 :::
 # @nameformat
 `@nameformat <object>[=<format>]`
@@ -853,6 +861,7 @@ The same, reading the arguments by name:
 - [@invformat]
 - [@idescformat]
 - [INAME()]
+- [@moniker]
 :::
 # @cost
 `@cost <object>[=<amount>]`
@@ -866,6 +875,9 @@ The COST attribute can be set, but SharpMUSH has no money: "give" with a number 
 - [@payment]
 - [MONEY()]
 - [buy]
+- [@obuy]
+- [@opayment]
+- [@pricelist]
 :::
 # @create
 `@create <name>[=<cost>[,<dbref>]]`
@@ -888,6 +900,8 @@ Wizards and objects with the PICK_DBREFS power can also specify the `<dbref>` of
 - [@dig]
 - [@open]
 - [@pcreate]
+- [@aclone]
+- [@destroy]
 :::
 # @dbck
 `@dbck`
@@ -903,6 +917,8 @@ a copy with `@backup` first.
 ::: seealso
 - [@backup]
 - [event db]
+- [@purge]
+- [UPTIME()]
 :::
 # @describe
 # @desc
@@ -962,6 +978,7 @@ To change the message shown above player @doings in WHO, use @poll.
 - [@poll]
 - [who]
 - [DOING()]
+- [POLL()]
 :::
 # @drain
 `@drain[/any][/all] <object>[/<attribute>][=<number>]`
@@ -982,6 +999,7 @@ You may not specify both the `/any` switch and a specific attribute. Similarly, 
 - [@wait]
 - [@notify]
 - [@halt]
+- [@ps]
 :::
 # @dump
 `@dump`<br>
@@ -1000,6 +1018,7 @@ setting, rather than PennMUSH's dump_interval.
 ::: seealso
 - [@backup]
 - [@shutdown]
+- [UPTIME()]
 :::
 # @ealias
 # @lalias
@@ -1158,6 +1177,7 @@ Output:
 - [@link]
 - [@search]
 - [ENTRANCES()]
+- [@find]
 :::
 # @exitformat
 `@exitformat <object>[=<format>]`
@@ -1182,6 +1202,8 @@ The same, reading the exits by name:
 - [@conformat]
 - [@nameformat]
 - [@descformat]
+- [@idescformat]
+- [@invformat]
 :::
 # @firstexit
 `@firstexit <exit1>[, ... , <exitN>]`
@@ -1301,6 +1323,8 @@ For backwards compatability, the `/list` switch provides the default behaviour o
 ::: seealso
 - [GREP()]
 - [WILDCARDS]
+- [attribute flags]
+- [PGREP()]
 :::
 # @haven
 `@haven <player>[=<message>]`
@@ -1320,6 +1344,7 @@ When someone tries to page `<player>` and cannot, either because `<player>` is s
 - [LOCKING]
 - [@away]
 - [@idle]
+- [@lock/interact]
 :::
 # @hide
 `@hide[/<switch>] <descriptor>`<br>
@@ -1338,6 +1363,9 @@ The `/on` and `/yes` switches hide connections, while `/off` and `/no` unhide co
 - [LWHO()]
 - [LPORTS()]
 - [PORTS()]
+- [CLOAK()]
+- [cv]
+- [DARK]
 :::
 # @idescribe
 # @oidescribe
@@ -1392,6 +1420,7 @@ Announcement: Room Zero shouts, "Dunce wins his first typo trophy!"
 - [evaluation order]
 - [WARN_ON_MISSING]
 - [UNIMPLEMENTED_COMMAND]
+- [ERROR()]
 :::
 # @idle
 `@idle <player>[=<message>]`
@@ -1409,6 +1438,7 @@ Players paging me will only see the "I'm idle" message if I've been idle for ove
 ::: seealso
 - [@away]
 - [@haven]
+- [IDLE]
 :::
 # @infilter
 `@infilter <object>[=<pattern 1>[, <pattern 2>[, ..., <pattern N>]]]`
@@ -1426,6 +1456,7 @@ For an explanation of infilter patterns, see the help for "@filter".
 - [@inprefix]
 - [AUDIBLE]
 - [listening]
+- [@lock/infilter]
 :::
 # @inprefix
 `@inprefix <object>[=<message>]`
@@ -1474,6 +1505,9 @@ The `/spoof` switch causes nospoof notifications to show the enactor's dbref ins
 ::: seealso
 - [@remit]
 - [@nspemit]
+- [@nsprompt]
+- [\]
+- [LEMIT()]
 :::
 # @link
 `@link[/preserve] <object>=[<dbref> | here | home | variable]`
@@ -1495,6 +1529,10 @@ LINK_OK objects can also be used as semaphores, and any object can be @parented 
 - [@dig]
 - [DROP-TOS]
 - [HOMES]
+- [@unlink]
+- [LINK()]
+- [LINK_OK]
+- [Linking]
 :::
 # @destination
 # @exitto
@@ -1544,6 +1582,8 @@ Valid flags include:
 - [LOCKFLAGS()]
 - [LLOCKFLAGS()]
 - [LSET()]
+- [ELOCK()]
+- [Lock Types]
 :::
 # @log
 `@log[/<switch>] <message>`<br>
@@ -1593,6 +1633,8 @@ Show the first letter in orange, and the rest with no color
 - [ansi()]
 - [@nameformat]
 - [@nameaccent]
+- [CNAME()]
+- [MONIKER]
 :::
 # @name
 `@name <object>=<new name>`<br>
@@ -1624,6 +1666,7 @@ Name set.
 - [@ONAME]
 - [NAME()]
 - [FULLNAME()]
+- [@aname]
 :::
 
 Config options: player_name_spaces, player_name_len, only_ascii_in_names
@@ -1661,6 +1704,7 @@ The `<password>` must not contain whitespace, unprintable characters, or '='.
 ::: seealso
 - [@password]
 - [CHECKPASS()]
+- [@account]
 :::
 # @nspemit
 # @nsemit
@@ -1722,6 +1766,7 @@ To open an exit in a room, you must control the room, have the Open_Anywhere @po
 - [@link]
 - [@dig]
 - [OPEN()]
+- [OPEN_OK]
 :::
 # @parent
 `@parent <object>[=<parent>]`
@@ -1734,6 +1779,9 @@ This command sets the parent of `<object>` to `<parent>`. If no `<parent>` is gi
 - [PARENT()]
 - [LPARENT()]
 - [ANCESTORS]
+- [@lock/zone]
+- [LINK_OK]
+- [Parents]
 :::
 # @package
 `@package/scan <objects>`<br>
@@ -1752,6 +1800,8 @@ This single-step export only succeeds when the selection is **self-contained**: 
 
 ::: seealso
 - [@decompile]
+- [@plugin]
+- [Messages]
 :::
 # @password
 `@password <old password>=<new password>`
@@ -1812,6 +1862,9 @@ This wizard-only command creates a player with the given name and password. If s
 
 ::: seealso
 - [PCREATE()]
+- [@account]
+- [@create]
+- [Players]
 :::
 # @prompt
 `@prompt[/<switch>] <dbref list>[=<message>]`
@@ -1828,6 +1881,8 @@ If `<message>` is omitted, an empty prompt is sent.
 - [@nspemit]
 - [PEMIT()]
 - [PROMPT_NEWLINES]
+- [@nsprompt]
+- [NSPROMPT()]
 :::
 # PROMPT_NEWLINES
 `PROMPT_NEWLINES [1|0]`
@@ -1842,6 +1897,8 @@ Some clients, like TinyFugue, are smart enough to interpret GOAHEAD and treat pr
 - [PEMIT()]
 - [TERMINFO()]
 - [@SOCKSET]
+- [@nsprompt]
+- [NSPROMPT()]
 :::
 # @poll
 `@poll`<br>
@@ -1854,6 +1911,9 @@ This command manipulate the message at the top of WHO/DOING. By itself, it displ
 ::: seealso
 - [@doing]
 - [who]
+- [DOING()]
+- [FULLMOTD()]
+- [POLL()]
 :::
 # @poor
 `@poor <player>`
@@ -1897,6 +1957,7 @@ Example:
 - [@recover]
 - [@destroy]
 - [@dbck]
+- [UPTIME()]
 :::
 # @readcache
 `@readcache`
@@ -1929,6 +1990,7 @@ The `/noeval` switch causes `<message>` to not be evaluated.
 - [SPOOFING]
 - [NOSPOOF]
 - [CONTROL]
+- [NSREMIT()]
 :::
 # @restart
 `@restart <object>`<br>
@@ -1941,6 +2003,7 @@ This command halts `<object>` (as described in @halt), and then triggers the STA
 - [@halt]
 - [@startup]
 - [@shutdown]
+- [HALTED]
 :::
 # @scan
 `@scan[/<switches>] <command>`
@@ -1961,6 +2024,8 @@ If no switch is given, all locations are checked. `<command>` must be entered ex
 ::: seealso
 - [$-commands]
 - [evaluation order]
+- [@sweep]
+- [SCAN()]
 :::
 # &
 `&<attribute> <object>[=<value>]`
@@ -2028,6 +2093,7 @@ Output: "Yourname/SEX - Cleared." on a game that keeps gender in SEX.
 - [@config attribs]
 - [GENDER]
 - [SUBJ()]
+- [SEX]
 :::
 # @sex
 `@sex <player>[=<gender>]`
@@ -2055,6 +2121,7 @@ You can use this command to set yourself or any of your objects to be male, fema
 - [POSS()]
 - [APOSS()]
 - [OBJ()]
+- [SEX]
 :::
 # @shutdown
 `@shutdown[/panic][/reboot][/paranoid]`
@@ -2095,6 +2162,8 @@ In the event that your client receives a color that it is unable to display, Sha
 - [COLOR]
 - [XTERM256]
 - [@SOCKSET]
+- [ansi()]
+- [colors()]
 :::
 # hyperlinks
 # commandlinks
@@ -2200,6 +2269,8 @@ Test
 - [@emit]
 - [@chatformat]
 - [@pageformat]
+- [\]
+- [say]
 :::
 # @startup
 `@startup <object>[=<action list>]`
@@ -2218,6 +2289,7 @@ Note that @startups are NEVER inherited from parent objects.
 - [@function]
 - [@command]
 - [@hook]
+- [@unrecycle]
 :::
 # @stats
 `@stats [<player>]`<br>
@@ -2248,6 +2320,7 @@ The options are switches; an argument is ignored. With `/connected`, only connec
 
 ::: seealso
 - [@scan]
+- [SCAN()]
 :::
 # @ulock
 # @uunlock
@@ -2342,6 +2415,8 @@ Tells the player the name of the MUSH, which version of the code is currently ru
 
 ::: seealso
 - [VERSION()]
+- [NUMVERSION()]
+- [version]
 :::
 # @wall
 # @rwall
@@ -2396,6 +2471,7 @@ To avoid being found this way, just do: `@set me=UNFINDABLE`
 ::: seealso
 - [UNFINDABLE]
 - [LOC()]
+- [WHERE()]
 :::
 # @wipe
 `@wipe[/regexp] <object>[/<attribute pattern>]`
@@ -2419,6 +2495,7 @@ The `/silent` switch suppresses the confirmation message, and `/noisy` causes it
 - [ZONE()]
 - [ZWHO()]
 - [zones]
+- [NSZEMIT()]
 :::
 # ahelp
 # anews
@@ -2526,6 +2603,7 @@ In order to drop an object, you must pass it's Drop lock and your location's Dro
 - [get]
 - [STICKY]
 - [DROP-TOS]
+- [@drop]
 :::
 # enter
 `enter <object>`
@@ -2578,6 +2656,8 @@ You begin following `<object>`, a player or thing, if you pass its follow lock (
 - [FOLLOWERS()]
 - [FOLLOWING()]
 - [@follow]
+- [@afollow]
+- [@aunfollow]
 :::
 # dismiss
 `dismiss <object>`<br>
@@ -2674,6 +2754,7 @@ The PRICELIST attribute can be set, but nothing reads it: SharpMUSH has no money
 - [@cost]
 - [give]
 - [LOCKING]
+- [@obuy]
 :::
 # buy
 `buy <item>[ from <vendor>][ for <cost>]`
@@ -2706,6 +2787,7 @@ This command gives an `<object>` from your inventory to `<recipient>`. The recip
 - [@give]
 - [buy]
 - [@asuccess]
+- [@agive]
 :::
 # go
 # goto
@@ -2779,6 +2861,8 @@ The NO_LEAVE flag may be enabled on some MUSHes. Objects set with this flag cann
 - [@ealias]
 - [LOCKING]
 - [interiors]
+- [@aleave]
+- [NO_LEAVE]
 :::
 # LOGOUT
 `LOGOUT`
@@ -2808,6 +2892,8 @@ If `<message>` begins with a double-quote and the chat_strip_quote @config optio
 - [@SPEECHMOD]
 - [@emit]
 - [page]
+- [gs talking]
+- [POSE()]
 :::
 # score
 `score`
@@ -2821,6 +2907,8 @@ The score command is not supported: SharpMUSH does not track money, so it only s
 - [queue]
 - [MONEY]
 - [TRACK_MONEY]
+- [i]
+- [MONEY()]
 :::
 # think
 `think[/noeval] <message>`
@@ -2835,6 +2923,7 @@ One possible use: `@adesc me=think %n just looked at you.`
 ::: seealso
 - [@pemit]
 - [@@]
+- [@eval]
 :::
 # connect
 `connect <player> [<password>]`<br>
@@ -2853,6 +2942,8 @@ See [cd], [ch] and [cv] to connect dark, hidden or visible.
 - [login]
 - [register]
 - [who]
+- [play]
+- [version]
 :::
 # register
 `register <name> [<email>] <password>`
@@ -2869,6 +2960,7 @@ This is a SharpMUSH command; PennMUSH's `register` mails a password for a new ch
 - [create]
 - [play]
 - [@account]
+- [connect]
 :::
 # login
 `login <name-or-email> <password>`
@@ -2883,6 +2975,8 @@ This is a SharpMUSH command; PennMUSH has no account layer.
 - [play]
 - [create]
 - [connect]
+- [accounts]
+- [claim]
 :::
 # create
 `create <character> <password>`
@@ -2896,6 +2990,8 @@ PennMUSH's `create` makes a character with no account before you log in. SharpMU
 - [login]
 - [play]
 - [register]
+- [accounts]
+- [claim]
 :::
 # play
 `play <character>`
@@ -2910,6 +3006,7 @@ This is a SharpMUSH command; PennMUSH has no account layer.
 - [create]
 - [claim]
 - [connect]
+- [register]
 :::
 # claim
 `claim <character> <password>`
@@ -2963,6 +3060,9 @@ This command stops you from following an object that you were formerly following
 - [desert]
 - [FOLLOWERS()]
 - [@follow]
+- [@afollow]
+- [@aunfollow]
+- [FOLLOWING()]
 :::
 # use
 `use <object>`
@@ -3005,6 +3105,7 @@ Output: the Quay, then the Lighthouse.
 - [go]
 - [EXITS]
 - [movement]
+- [move]
 :::
 # WARN_ON_MISSING
 This internal command is run when someone attempts to run a command which starts with a function, for example:

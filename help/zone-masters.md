@@ -42,4 +42,7 @@ Some suggested uses of shared players:
 - [SHARED]
 - [LOCKING]
 - [zone masters]
+- [@chown]
+- [CONTROL]
+- [zones]
 :::

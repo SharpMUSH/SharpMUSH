@@ -33,6 +33,7 @@ Write *<otherwise>* for the readers who cannot open it: a command that shows the
 - [CALLOUT()]
 - [IFPICTURE()]
 - [LAYOUT FUNCTIONS]
+- [TABS()]
 :::
 
 ## Options

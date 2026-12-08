@@ -61,4 +61,5 @@ Fri Mar 02 03:19:54.125 2012
 - [CONVTIME()]
 - [timezone()]
 - [timezones]
+- [UPTIME()]
 :::

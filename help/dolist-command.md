@@ -71,6 +71,9 @@ Without `/inline` or `/inplace`, /localize and /clearregs do nothing: each queue
 - [@notify]
 - [semaphores]
 - [action lists]
+- [@include]
+- [@map]
+- [list separators]
 :::
 
 ## Running something afterwards

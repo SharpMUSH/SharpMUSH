@@ -404,4 +404,6 @@ Every element the renderer can be asked to style is in the list above. What is l
 - [GET()]
 - [u()]
 - [ANSI]
+- [Markdown]
+- [wiki]
 :::

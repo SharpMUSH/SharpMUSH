@@ -85,6 +85,7 @@ Walker slaps himself around with a trout
 - [@include]
 - [u()]
 - [verbs]
+- [TRIGGER()]
 :::
 
 ## Trigger examples

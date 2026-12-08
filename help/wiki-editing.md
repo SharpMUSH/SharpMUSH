@@ -113,6 +113,8 @@ If somebody else saves the same translation between your reading it and your sen
 - [wiki]
 - [wiki administration]
 - [wiki locale selection]
+- [Markdown]
+- [wiki categories]
 :::
 
 ## Example

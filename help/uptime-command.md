@@ -31,4 +31,5 @@ Wizard output includes the process ID, current and peak working-set memory, and 
 ::: seealso
 - [@stats]
 - [@list]
+- [UPTIME()]
 :::

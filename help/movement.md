@@ -43,4 +43,6 @@ After every move, the object looks at where it arrived. This look always happens
 - [leave]
 - [HOMES]
 - [@listen]
+- [move]
+- [walk]
 :::

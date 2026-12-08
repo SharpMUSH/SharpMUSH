@@ -71,4 +71,6 @@ Replace a literal '^' with 'v'
 - [REGEDIT()]
 - [attributes]
 - [WILDCARDS]
+- [@editor]
+- [REGEDITALLI()]
 :::

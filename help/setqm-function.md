@@ -47,6 +47,7 @@ setqm() and setrm() come from RhostMUSH and take the same arguments.
 - [LISTQ()]
 - [UNSETQ()]
 - [nameq()]
+- [NAMEQM()]
 :::
 
 ## Examples

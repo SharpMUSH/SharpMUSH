@@ -49,6 +49,7 @@ nameq() comes from RhostMUSH. RhostMUSH's `nameq()` with an empty first argument
 - [setqm()]
 - [r()]
 - [registers]
+- [NAMEQM()]
 :::
 
 ## Setting a label

@@ -214,4 +214,6 @@ A hook can't refuse its command, so when a command named with `...` is given an 
 - [@include]
 - [r()]
 - [substitutions]
+- [@HTTP]
+- [hasarg()]
 :::

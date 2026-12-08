@@ -48,4 +48,5 @@ PennMUSH has neither: it reads `%|` as a plain `|`, and runs `;|` as `;` followe
 - [command output]
 - [substitutions]
 - [stripansi()]
+- [@pipe]
 :::
