@@ -58,6 +58,12 @@ slots:
     object: finger_help
     attribute: SLOT`TOPICS
     description: "+help topics another package adds to finger's. The contribution is an attribute whose value is an object carrying a HELP tree, with SEE and LOCK beside it, as finger's own help object does."
+  - name: profile-fields
+    kind: list
+    since: 1.10.0
+    object: finger
+    attribute: SLOT`PROFILE-FIELDS
+    description: "A +finger field. The contribution is FIELD`<KEY>, whose value is the field's label, with VIEW (IC or OOC) and ORDER leaves under it, and a SHOW leaf when the game works the value out (evaluated with %<target> the player and %<viewer> the reader)."
 
 objects:
   # The command object, in the master room. WIZARD because it reads and writes every player's
@@ -70,7 +76,7 @@ objects:
   # The fields are the FIELD` tree, the +config table finger/fields: FIELD`<KEY>, its value the label, with
   # `VIEW (IC for +finger, OOC for +oocfinger) and `ORDER (sorts them) under it. A player's value is their
   # PROFILE`<KEY> attribute, which the portal's profile reads too. A field with a SHOW`<KEY> beside it is worked
-  # out by the game instead. A package adds a field by filling the finger/fields slot with its own FIELD`<KEY>,
+  # out by the game instead. A package adds a field by filling the finger/profile-fields slot with its own FIELD`<KEY>,
   # the same leaves under it and a SHOW leaf for one the game works out.
   #
   # Trees: CMD` the hooked commands, INC`COMMAND` the shared parse and dispatch, INC`CMD` one routine per switch,
@@ -354,11 +360,11 @@ objects:
         flags: [funsyntax]
 
       # ---- the field list -------------------------------------------------------
-      # Every field, as <object>/FIELD`<KEY>: the packages that fill finger/fields, in the admin's order, then
+      # Every field, as <object>/FIELD`<KEY>: the packages that fill finger/profile-fields, in the admin's order, then
       # each FIELD`<KEY> on this object (+config finger/fields) that is not one of theirs.
       FUN`FIELD`ITEMS:
         value: |-
-          setunion(v(SLOT`FIELDS),iter(lattr(%!/FIELD`*),%!/%i0),,keep)
+          setunion(v(SLOT`PROFILE-FIELDS),iter(lattr(%!/FIELD`*),%!/%i0),,keep)
         flags: [funsyntax]
       # %0 a key: its field, <object>/FIELD`<KEY>, the first one with that key. Empty when none has it.
       FUN`FIELD`ITEM:

@@ -78,7 +78,8 @@ public class PackageSlotRegistryIntegrationTests
 		{
 			await InstallAsync("finger", "achievements", "achievements-finger");
 			var finger = await ObjectAsync("finger", "finger");
-			await Assert.That(await Eval($"get({finger}/SLOT`FIELDS)")).Contains("/FIELD`ACHIEVEMENTS");
+			await Assert.That(await Eval($"get({finger}/SLOT`PROFILE-FIELDS)")).Contains("/FIELD`ACHIEVEMENTS");
+			await Assert.That(await Eval($"get({finger}/SLOT`FIELDS)")).DoesNotContain("FIELD`ACHIEVEMENTS").Because("finger/fields is the card-top pipeline");
 			await Assert.That(await Eval($"u({finger}/FUN`FIELD`LABEL,achievements)")).IsEqualTo("Plaques");
 			await Assert.That(await Eval($"u({finger}/FUN`FIELD`WORKEDOUT,achievements)")).IsEqualTo("1");
 			await Assert.That(await Eval($"u({finger}/FUN`FIELD`WORKEDOUT,alias)")).IsEqualTo("1");

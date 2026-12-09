@@ -12,7 +12,7 @@ bridge: true
 requires_server: ">=1.0"
 
 # A bridge: it joins two packages that do not know about each other. achievements keeps which plaques a character
-# features on the character, where only wizards write, and a package adds a +finger field by filling finger/fields, with a SHOW leaf that works it out. This package is that field;
+# features on the character, where only wizards write, and a package adds a +finger field by filling finger/profile-fields, with a SHOW leaf that works it out. This package is that field;
 # uninstalling it takes it off +finger, and neither package changes.
 #
 # The field is worked out every time it is read, from the plaques the character holds now: they choose which to
@@ -33,7 +33,7 @@ depends:
       branch: main
 
 contributes:
-  - slot: finger/fields
+  - slot: finger/profile-fields
     object: achievements_finger_field
     attribute: FIELD`ACHIEVEMENTS
   - slot: achievements/topics
