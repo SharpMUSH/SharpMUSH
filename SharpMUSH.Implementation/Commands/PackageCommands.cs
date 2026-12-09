@@ -49,9 +49,11 @@ public partial class Commands
 	/// <para>
 	/// <c>@package/list</c> — every installed package, with its version, authors and license.
 	/// <c>@package/info &lt;id&gt;</c> — one installed package: who made it, its license and homepage, and where it came from.
+	/// <c>@package/slots [&lt;id&gt;]</c> — the slots there are, or one package's, and who fills each.
+	/// <c>@package/slot &lt;id&gt;.&lt;slot&gt;</c> — one slot and its contributions in the order they run.
 	/// </para>
 	/// </summary>
-	[SharpCommand(Name = "@PACKAGE", Switches = ["SCAN", "LIST", "INFO"],
+	[SharpCommand(Name = "@PACKAGE", Switches = ["SCAN", "LIST", "INFO", "SLOTS", "SLOT"],
 		Behavior = CB.Default | CB.EqSplit | CB.RSArgs | CB.NoGagged,
 		CommandLock = "PERM^packages.admin", MinArgs = 0, MaxArgs = 5,
 		ParameterNames = ["objects", "package", "version", "description", "title"])]
@@ -61,11 +63,13 @@ public partial class Commands
 		var switches = parser.CurrentState.Switches;
 		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
 
-		if (switches.Contains("LIST") || switches.Contains("INFO"))
+		if (switches.Contains("LIST") || switches.Contains("INFO") || switches.Contains("SLOTS") || switches.Contains("SLOT"))
 		{
 			var registry = parser.ServiceProvider.GetRequiredService<IPackageRegistryService>();
-			var shown = switches.Contains("INFO")
-				? await PackageInfoAsync(parser, registry, args.TryGetValue("0", out var idArg) ? idArg.Message.ToPlainText().Trim() : string.Empty)
+			var named = args.TryGetValue("0", out var idArg) ? idArg.Message.ToPlainText().Trim() : string.Empty;
+			var shown = switches.Contains("INFO") ? await PackageInfoAsync(parser, registry, named)
+				: switches.Contains("SLOTS") ? await PackageSlotsAsync(parser, registry, named)
+				: switches.Contains("SLOT") ? await PackageSlotAsync(parser, registry, named)
 				: await PackageListAsync(parser, registry);
 			await NotifyService.Notify(executor, shown, executor);
 			return new CallState(string.Empty);

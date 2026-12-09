@@ -660,6 +660,7 @@ public partial class PackageInstallService
 			JsonSerializer.Serialize(run.Request.ConfigureAnswers, SnapshotJson),
 			JsonSerializer.Serialize(run.PreApply, SnapshotJson),
 			DateTimeOffset.UtcNow));
+		await WriteSlotListsAsync(writes, run.Notes, cancellationToken);
 		writes.Commit();
 
 		return new PackageApplyResult(revision, run.Created, run.Notes);

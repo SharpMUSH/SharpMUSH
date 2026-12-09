@@ -223,4 +223,77 @@ public class PackageCommandTests
 
 		await ExpectNotifyAll("No installed package named 'no-such-package-here'", "@package/list");
 	}
+
+	/// <summary>A host with the pipeline slot <c>card</c> and two packages that fill it, the second ordered before the first.</summary>
+	private async Task<(string Host, string First, string Second)> InstallSlotPackagesAsync()
+	{
+		var registry = WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>();
+		var tag = Guid.NewGuid().ToString("N")[..8];
+		var (host, first, second) = ($"sh{tag}", $"sf{tag}", $"sg{tag}");
+		await registry.UpsertInstalledPackageAsync(Record(host) with
+		{
+			Slots = [new PackageSlotSpec("card", PackageSlotKind.Pipeline, PackageSlotForm.Attribute, new PackageVersion(1, 0, 0),
+				"%0 is the card.", "logger", "SLOT`CARD")]
+		});
+		await registry.UpsertInstalledPackageAsync(Record(first) with
+		{
+			Contributions = [new PackageContributionSpec($"{host}.card", PackageSlotForm.Attribute, [], [], "filters", "TRANSFORM`X")]
+		});
+		await registry.UpsertInstalledPackageAsync(Record(second) with
+		{
+			Contributions = [new PackageContributionSpec($"{host}.card", PackageSlotForm.Attribute, [], [first], "filters", "TRANSFORM`Y")]
+		});
+		return (host, first, second);
+
+		static InstalledPackageRecord Record(string id)
+			=> new(id, "1.0.0", "https://example.com/packages.git", id, "abc123", null, DateTimeOffset.UnixEpoch, 1);
+	}
+
+	[Test]
+	public async ValueTask PackageSlots_ListsEverySlotWithWhoFillsIt()
+	{
+		var (host, first, second) = await InstallSlotPackagesAsync();
+
+		await AsWizard("@package/slots");
+
+		await ExpectNotify(message => message.Contains("Slots", StringComparison.Ordinal)
+			&& message.Split('\n').Any(line => line.Contains("engine.command", StringComparison.Ordinal) && line.Contains("classes", StringComparison.Ordinal))
+			&& message.Split('\n').Any(line => line.Contains($"{host}.card", StringComparison.Ordinal)
+				&& line.Contains("pipeline", StringComparison.Ordinal)
+				&& line.Contains($"{second}, {first}", StringComparison.Ordinal)));
+	}
+
+	[Test]
+	public async ValueTask PackageSlots_ForOnePackage_ShowsTheSlotsItFills()
+	{
+		var (host, first, _) = await InstallSlotPackagesAsync();
+
+		await AsWizard($"@package/slots {first}");
+
+		await ExpectNotify(message => message.Contains($"Slots of {first}", StringComparison.Ordinal)
+			&& message.Contains($"{host}.card", StringComparison.Ordinal)
+			&& !message.Contains("engine.command", StringComparison.Ordinal));
+	}
+
+	[Test]
+	public async ValueTask PackageSlot_ShowsItsContributionsInTheOrderTheyRun()
+	{
+		var (host, first, second) = await InstallSlotPackagesAsync();
+
+		await AsWizard($"@package/slot {host}.card");
+
+		await ExpectNotify(message => message.Contains("%0 is the card.", StringComparison.Ordinal)
+			&& message.Contains("/SLOT`CARD", StringComparison.Ordinal)
+			&& message.IndexOf(second, StringComparison.Ordinal) < message.IndexOf($" {first} ", StringComparison.Ordinal)
+			&& message.Contains($"before {first}", StringComparison.Ordinal)
+			&& message.Contains("filters/TRANSFORM`X", StringComparison.Ordinal));
+	}
+
+	[Test]
+	public async ValueTask PackageSlot_UnknownSlot_PointsAtTheList()
+	{
+		await AsWizard("@package/slot nope.nothing");
+
+		await ExpectNotifyAll("No slot named 'nope.nothing'", "@package/slots");
+	}
 }

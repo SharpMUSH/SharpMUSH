@@ -195,6 +195,7 @@ public partial class PackageInstallService
 		}
 
 		await registry.RemoveInstalledPackageAsync(packageId);
+		await WriteSlotListsAsync(writes, notes, cancellationToken);
 		writes.Commit();
 		await wiki.DeleteReleasedAsync(writes, wikiDeletions, editor, notes);
 
@@ -530,6 +531,7 @@ public partial class PackageInstallService
 				: JsonSerializer.Serialize(snapshot with { WikiLandingPage = landing }, SnapshotJson),
 			AppliedAt = DateTimeOffset.UtcNow
 		});
+		await WriteSlotListsAsync(writes, notes, cancellationToken);
 		writes.Commit();
 		await SyncCommandsAsync(installed.Commands, commands, notes);
 

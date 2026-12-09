@@ -159,8 +159,22 @@ public static class PackageSlotCheck
 	/// </summary>
 	public static IReadOnlyList<string>? OrderingLoop(string package, PackageContributionSpec contribution,
 		IReadOnlyList<(string Package, PackageContributionSpec Contribution)> others)
+		=> OrderOf(others.Where(o => o.Package != package).Append((Package: package, Contribution: contribution)).ToList())
+			.Cycles.FirstOrDefault(cycle => cycle.Contains(package, StringComparer.Ordinal));
+
+	/// <summary>
+	/// A slot's contributors in the order they run: each after the packages its <c>after</c> names and before those its
+	/// <c>before</c> names, ties by package id. The install checks keep the links free of loops.
+	/// </summary>
+	public static IReadOnlyList<(string Package, PackageContributionSpec Contribution)> Ordered(
+		IReadOnlyList<(string Package, PackageContributionSpec Contribution)> fillers)
 	{
-		var all = others.Where(o => o.Package != package).Append((Package: package, Contribution: contribution)).ToList();
+		var byPackage = fillers.ToDictionary(f => f.Package, StringComparer.Ordinal);
+		return OrderOf(fillers).Ordered.Select(id => byPackage[id]).ToList();
+	}
+
+	private static PackageDependencyOrder OrderOf(IReadOnlyList<(string Package, PackageContributionSpec Contribution)> all)
+	{
 		var first = all.ToDictionary(c => c.Package, _ => new HashSet<string>(StringComparer.Ordinal), StringComparer.Ordinal);
 		foreach (var (id, filled) in all)
 		{
@@ -175,8 +189,7 @@ public static class PackageSlotCheck
 			}
 		}
 
-		var order = PackageDependencyOrder.For(first.Keys.Order(StringComparer.Ordinal), id => first[id].Order(StringComparer.Ordinal));
-		return order.Cycles.FirstOrDefault(cycle => cycle.Contains(package, StringComparer.Ordinal));
+		return PackageDependencyOrder.For(first.Keys.Order(StringComparer.Ordinal), id => first[id].Order(StringComparer.Ordinal));
 	}
 
 	private static bool Reshaped(PackageSlotSpec was, PackageSlotSpec now)

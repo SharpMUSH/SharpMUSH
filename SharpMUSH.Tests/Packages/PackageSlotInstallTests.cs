@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using MarkupString;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Services;
@@ -57,7 +58,7 @@ public class PackageSlotInstallTests
 		""" : "")}
 		""");
 
-	private static PackageManifest Filler(string id, string slot, string after = "") => Parse($"""
+	private static PackageManifest Filler(string id, string slot, string after = "", string before = "") => Parse($"""
 		format: "1.28"
 		package: {id}
 		title: Slot filler
@@ -68,12 +69,13 @@ public class PackageSlotInstallTests
 		    name: Slot Filler {id}
 		    attributes:
 		      TRANSFORM`X: |-
-		        %0
+		        %0-{id}
 		contributes:
 		  - slot: {slot}
 		    object: filters
 		    attribute: TRANSFORM`X
 		{(after.Length > 0 ? $"    after: [{after}]" : "")}
+		{(before.Length > 0 ? $"    before: [{before}]" : "")}
 		""");
 
 	[Test]
@@ -170,4 +172,31 @@ public class PackageSlotInstallTests
 
 		await Assert.That(refused.Value).Contains("Its order makes a loop:");
 	}
+
+	[Test]
+	public async Task TheHostsSlotAttributeListsItsFillersInOrder_AndChainRunsThem()
+	{
+		var host = NewId("host");
+		var a = NewId("fill");
+		var b = NewId("fill");
+		var c = NewId("fill");
+		(await Installer.ApplyAsync(Host(host, "1.0.0"), Request(host))).Expect<PackageApplyResult>();
+		(await Installer.ApplyAsync(Filler(a, $"{host}.card"), Request(a))).Expect<PackageApplyResult>();
+		(await Installer.ApplyAsync(Filler(b, $"{host}.card", before: a), Request(b))).Expect<PackageApplyResult>();
+		(await Installer.ApplyAsync(Filler(c, $"{host}.card", after: a), Request(c))).Expect<PackageApplyResult>();
+		var store = (await Registry.GetPackageObjectsAsync(host)).Single().Objid;
+
+		await Assert.That(await Read($"chain(get({store}/SLOT`CARD),start)")).IsEqualTo($"start-{b}-{a}-{c}");
+		await Assert.That(await Read($"words(get({store}/SLOT`CARD))")).IsEqualTo("3");
+
+		(await Installer.UninstallAsync(a)).Expect<Success>();
+		await Assert.That(await Read($"chain(get({store}/SLOT`CARD),start)")).IsEqualTo($"start-{b}-{c}");
+
+		(await Installer.UninstallAsync(b)).Expect<Success>();
+		(await Installer.UninstallAsync(c)).Expect<Success>();
+		await Assert.That(await Read($"hasattr({store},SLOT`CARD)")).IsEqualTo("0");
+	}
+
+	private async Task<string> Read(string expression)
+		=> (await WebAppFactoryArg.FunctionParser.EvaluateAsync(MarkupText.Plain(expression))).ToPlainText();
 }

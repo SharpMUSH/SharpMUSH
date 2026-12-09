@@ -13,6 +13,12 @@
       "since": "unreleased"
     },
     {
+      "id": "package-slots",
+      "heading": "Slots",
+      "lookup": "@package slots",
+      "since": "unreleased"
+    },
+    {
       "id": "package-export",
       "heading": "Exporting objects as a package",
       "lookup": "@package export"
@@ -24,12 +30,15 @@
 
 `@package/list`<br>
 `@package/info <package-id>`<br>
+`@package/slots [<package-id>]`<br>
+`@package/slot <package-id>.<slot>`<br>
 `@package/scan <objects>`<br>
 `@package <objects>=<package-id>[,<version>[,<description>[,<title>]]]`
 
 @package shows the installed packages and who made them, and turns live objects into a softcode package manifest (`package.yaml`). It needs the `packages.admin` permission.
 
 - [@package list]: the installed packages, with their authors and licenses
+- [@package slots]: the slots packages declare, and the packages that fill them
 - [@package export]: scanning objects and exporting them as a manifest
 
 ## Listing installed packages
@@ -45,6 +54,34 @@ A package that names no author or license shows `-` in the list and `not named` 
 
 ```sharp
 > @package/info scene
+```
+
+## Slots
+
+`@package/slots [<package-id>]`<br>
+`@package/slot <package-id>.<slot>`
+
+A slot is a place where one package runs other packages' code. A package declares it under `slots:` and fills one under `contributes:`. A softcode package's slot takes attributes; a plugin's slot and the server's `engine.*` slots take classes.
+
+`@package/slots` lists every slot, its kind, and who fills it, in the order they run; with `<package-id>`, only the slots that package declares or fills. `@package/slot` shows one slot and its contributions in order, with the `after` and `before` each names.
+
+The server keeps an attribute slot's list in the attribute the slot names, as `<objid>/<attribute>` words, and rewrites it on every install, update, rollback and uninstall. The package runs it with `chain()`, `map()` or `iter()`.
+
+### Examples
+
+```sharp
+> @package/slot board.card
+```
+
+Output:
+
+```
+=| board.card |=========================================
+Kind:    pipeline
+Kept in: #12:1765200000/SLOT`CARD
+#  Package  Runs                  Order
+1  pins     marks/TRANSFORM`CARD  -
+2  stamps   marks/TRANSFORM`CARD  after pins
 ```
 
 ## Exporting objects as a package
@@ -63,6 +100,7 @@ This single-step export only succeeds when the selection is **self-contained**: 
 `@package` obeys the same visibility rules as `@decompile`: an object must pass your examine permission, and only the attributes you can see (VEILED attributes excluded) are scanned or written into the manifest.
 
 ::: seealso
+- [chain()]
 - [@decompile]
 - [@plugin]
 - [Messages]

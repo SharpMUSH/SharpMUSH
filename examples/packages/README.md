@@ -975,6 +975,20 @@ refused when:
 - a host's new version, or the revision a rollback goes to, drops a slot
   another package fills, or changes its kind, its form or its interface.
 
+The package manager keeps each attribute slot's contributions, in the order
+they run, in the attribute the slot names: `<objid>/<attribute>` words,
+space-separated, rewritten on every install, update, rollback and uninstall,
+and cleared when nothing fills the slot. The package that declares the slot
+runs them with `chain()` (a pipeline), or `map()` or `iter()` (a list or
+listener):
+
+```
+&FUN`CARD logger=chain(v(SLOT`CARD),%0,%1)
+```
+
+`@package/slots` lists the slots and who fills each; `@package/slot
+<package>.<slot>` shows one, with its contributions in order.
+
 The engine declares three slots for plugins: `engine.command`
 (`ICommandInterceptor`, pipeline), `engine.connection` (`IConnectionHook`,
 listener) and `engine.object` (`IObjectLifecycleHook`, listener).
