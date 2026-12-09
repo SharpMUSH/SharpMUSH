@@ -35,7 +35,8 @@ public class PackageSlotInstallTests
 	};
 
 	/// <summary>A host with the slot <c>card</c>, or none when <paramref name="withSlot"/> is false.</summary>
-	private static PackageManifest Host(string id, string version, bool withSlot = true) => Parse($"""
+	private static PackageManifest Host(string id, string version, bool withSlot = true, string attribute = "SLOT`CARD",
+		string extra = "") => Parse($"""
 		format: "1.28"
 		package: {id}
 		title: Slot host
@@ -47,15 +48,16 @@ public class PackageSlotInstallTests
 		    attributes:
 		      CARD: |-
 		        %0
-		{(withSlot ? """
+		{(withSlot ? $"""
 		slots:
 		  - name: card
 		    kind: pipeline
 		    since: 1.0.0
 		    object: logger
-		    attribute: SLOT`CARD
+		    attribute: {attribute}
 		    description: The card.
 		""" : "")}
+		{extra}
 		""");
 
 	private static PackageManifest Filler(string id, string slot, string after = "", string before = "", string version = "1.0.0") => Parse($"""
@@ -250,6 +252,45 @@ public class PackageSlotInstallTests
 		(await Installer.UninstallAsync(b)).Expect<Success>();
 		(await Installer.UninstallAsync(c)).Expect<Success>();
 		await Assert.That(await Read($"hasattr({store},SLOT`CARD)")).IsEqualTo("0");
+	}
+
+	[Test]
+	public async Task ASlotWhoseStoreMovesClearsTheOldOne()
+	{
+		var host = NewId("host");
+		var filler = NewId("fill");
+		(await Installer.ApplyAsync(Host(host, "1.0.0"), Request(host))).Expect<PackageApplyResult>();
+		(await Installer.ApplyAsync(Filler(filler, $"{host}.card"), Request(filler))).Expect<PackageApplyResult>();
+		var store = (await Registry.GetPackageObjectsAsync(host)).Single().Objid;
+
+		(await Installer.ApplyAsync(Host(host, "1.1.0", attribute: "SLOT`FACE"), Request(host))).Expect<PackageApplyResult>();
+
+		await Assert.That(await Read($"hasattr({store},SLOT`CARD)")).IsEqualTo("0");
+		await Assert.That(await Read($"chain(get({store}/SLOT`FACE),start)")).IsEqualTo($"start-{filler}");
+	}
+
+	[Test]
+	public async Task AContributionThatClosesADependencyLoopIsRefused()
+	{
+		var first = NewId("host");
+		var second = NewId("host");
+		(await Installer.ApplyAsync(Host(first, "1.0.0"), Request(first))).Expect<PackageApplyResult>();
+		(await Installer.ApplyAsync(Host(second, "1.0.0", extra: $"""
+			contributes:
+			  - slot: {first}.card
+			    object: logger
+			    attribute: CARD
+			"""), Request(second))).Expect<PackageApplyResult>();
+
+		var refused = (await Installer.ApplyAsync(Host(first, "2.0.0", extra: $"""
+			contributes:
+			  - slot: {second}.card
+			    object: logger
+			    attribute: CARD
+			"""), Request(first))).Expect<Error<string>>();
+
+		await Assert.That(refused.Value).Contains($"its dependencies make a loop: {first} -> {second} -> {first}.");
+		await Assert.That((await Registry.GetInstalledPackageAsync(first)).Expect<InstalledPackageRecord>().Version).IsEqualTo("1.0.0");
 	}
 
 	private async Task<string> Read(string expression)

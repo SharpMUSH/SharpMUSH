@@ -305,8 +305,14 @@ public class StatusIntegrationTests
 			var bracket = "t" + Guid.NewGuid().ToString("N")[..12];
 			(await WebAppFactoryArg.Services.ContributeAsync(bracket, "who-where.status", "if(strlen(%0),%[%0%],%0)", "status"))
 				.Expect<PackageApplyResult>();
-			await Assert.That(await God($"think u({whoWhere}/FUN`FILTER`APPLY,WHO`STATUS,,#{ann.DbRef.Number})")).IsEqualTo("[RP OK]");
-			(await WebAppFactoryArg.Services.UninstallWithBridgesAsync(bracket)).Expect<Success>();
+			try
+			{
+				await Assert.That(await God($"think u({whoWhere}/FUN`FILTER`APPLY,WHO`STATUS,,#{ann.DbRef.Number})")).IsEqualTo("[RP OK]");
+			}
+			finally
+			{
+				(await WebAppFactoryArg.Services.UninstallWithBridgesAsync(bracket)).Expect<Success>();
+			}
 
 			// A status that ran out is gone from +who.
 			await As(ann, $"+status lfrp={line}");

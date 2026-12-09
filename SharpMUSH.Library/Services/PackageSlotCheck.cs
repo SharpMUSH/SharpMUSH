@@ -30,15 +30,15 @@ public static class EngineSlots
 /// </summary>
 public static class PackageSlotCheck
 {
-	/// <summary>What the check reads of a package: its id, version, the package it replaces, its slots and contributions.</summary>
-	public sealed record Member(string Id, string Version, string? Replaces,
+	/// <summary>What the check reads of a package: its id, version, its slots and contributions.</summary>
+	public sealed record Member(string Id, string Version,
 		IReadOnlyList<PackageSlotSpec> Slots, IReadOnlyList<PackageContributionSpec> Contributions);
 
 	public static Member Of(PackageManifest manifest)
-		=> new(manifest.Name, manifest.Version.ToString(), manifest.Replaces, manifest.DeclaredSlots, manifest.Contributions);
+		=> new(manifest.Name, manifest.Version.ToString(), manifest.DeclaredSlots, manifest.Contributions);
 
 	public static Member Of(InstalledPackageRecord installed)
-		=> new(installed.Id, installed.Version, null, installed.Slots ?? [], installed.Contributions ?? []);
+		=> new(installed.Id, installed.Version, installed.Slots ?? [], installed.Contributions ?? []);
 
 	/// <summary>
 	/// The packages whose slots <paramref name="manifest"/> fills, other than its own and the engine's: each is a
@@ -139,7 +139,8 @@ public static class PackageSlotCheck
 					: $"{contribution.Slot} takes attributes on a softcode package's objects.";
 			}
 
-			var rivals = fillers.Where(f => f.Contribution.Slot == contribution.Slot && f.Package != next.Replaces)
+			// replaces: retires nothing at apply, so the package it names still fills the slot until it is uninstalled.
+			var rivals = fillers.Where(f => f.Contribution.Slot == contribution.Slot)
 				.Select(f => f.Package).ToList();
 			if (slot.Kind is PackageSlotKind.Exclusive or PackageSlotKind.Feed && rivals.Count > 0)
 			{

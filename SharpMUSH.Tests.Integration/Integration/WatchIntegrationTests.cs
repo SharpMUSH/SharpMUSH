@@ -282,8 +282,14 @@ public class WatchIntegrationTests
 			var marker = "t" + Guid.NewGuid().ToString("N")[..12];
 			(await WebAppFactoryArg.Services.ContributeAsync(marker, "who-where.status", $"if(strmatch(%1,#{ann.DbRef.Number}),{status},%0)", "status"))
 				.Expect<PackageApplyResult>();
-			await Assert.That(Unwrapped(await As(bo, "+watch"))).Contains(status).And.Contains("Status");
-			(await WebAppFactoryArg.Services.UninstallWithBridgesAsync(marker)).Expect<Success>();
+			try
+			{
+				await Assert.That(Unwrapped(await As(bo, "+watch"))).Contains(status).And.Contains("Status");
+			}
+			finally
+			{
+				(await WebAppFactoryArg.Services.UninstallWithBridgesAsync(marker)).Expect<Success>();
+			}
 			await Assert.That(await As(bo, "+watch/list")).Contains(ann.Name).And.Contains("on now");
 			var watchers = await As(ann, "+watch/watchers");
 			await Assert.That(watchers).Contains(bo.Name).And.Contains(cy.Name).And.Contains("2 watching");

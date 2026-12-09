@@ -196,7 +196,8 @@ public partial class PackageInstallService
 
 		// The lists are written before the registry forgets the package: that removal cannot be undone, so nothing
 		// that can fail comes between it and the commit.
-		await WriteSlotListsAsync(writes, notes, cancellationToken, leaving: packageId);
+		await WriteSlotListsAsync(writes, notes, cancellationToken, await SlotStoresAsync(installed, attachedOnly: true),
+			leaving: packageId);
 		await registry.RemoveInstalledPackageAsync(packageId);
 		writes.Commit();
 		await wiki.DeleteReleasedAsync(writes, wikiDeletions, editor, notes);
@@ -320,6 +321,12 @@ public partial class PackageInstallService
 			snapshot.Objects.ToDictionary(o => o.Ref, o => o.Objid, StringComparer.Ordinal)) is { } sharedStore)
 		{
 			return sharedStore;
+		}
+
+		if (snapshot.Dependencies is { } restoredDependencies
+			&& await RefuseDependencyLoopAsync(packageId, restoredDependencies) is { } dependencyLoop)
+		{
+			return dependencyLoop;
 		}
 
 		var managedAttributes = await registry.GetManagedAttributesAsync(packageId);
@@ -515,6 +522,8 @@ public partial class PackageInstallService
 			PackageWikiLandingAbsent => null
 		};
 		var commands = await RollbackCommandsAsync(installed, snapshot, notes);
+		// Read before the rollback revision is recorded: where the installed revision kept its slot lists.
+		var retiredStores = await SlotStoresAsync(installed);
 		var newRevision = installed.CurrentRevision + 1;
 		await writes.UpsertInstalledPackageAsync(installed with
 		{
@@ -545,7 +554,7 @@ public partial class PackageInstallService
 				: JsonSerializer.Serialize(snapshot with { WikiLandingPage = landing }, SnapshotJson),
 			AppliedAt = DateTimeOffset.UtcNow
 		});
-		await WriteSlotListsAsync(writes, notes, cancellationToken);
+		await WriteSlotListsAsync(writes, notes, cancellationToken, retiredStores);
 		writes.Commit();
 		await SyncCommandsAsync(installed.Commands, commands, notes);
 

@@ -22,8 +22,8 @@ public class PackageSlotCheckTests
 		=> new(slot, PackageSlotForm.Type, [], [], TypeName: "A.B");
 
 	private static PackageSlotCheck.Member Package(string id, PackageSlotSpec[]? slots = null,
-		PackageContributionSpec[]? contributions = null, string? replaces = null, string version = "1.0.0")
-		=> new(id, version, replaces, slots ?? [], contributions ?? []);
+		PackageContributionSpec[]? contributions = null, string version = "1.0.0")
+		=> new(id, version, slots ?? [], contributions ?? []);
 
 	private static readonly PackageSlotCheck.Member Scene = Package("scene", [Slot("card")]);
 
@@ -63,17 +63,14 @@ public class PackageSlotCheckTests
 	}
 
 	[Test]
-	public async Task AnExclusiveSlotTakesOneOwnerUnlessTheNewOneReplacesIt()
+	public async Task AnExclusiveSlotTakesOneOwner()
 	{
 		var host = Package("sheet", [Slot("renderer", PackageSlotKind.Exclusive)]);
 		var fate = Package("sheet-fate", contributions: [Fills("sheet.renderer")]);
 
 		var second = Only(PackageSlotCheck.Plan(Package("sheet-d20", contributions: [Fills("sheet.renderer")]), null, [host, fate]));
-		var replacing = Only(PackageSlotCheck.Plan(
-			Package("sheet-fate2", contributions: [Fills("sheet.renderer")], replaces: "sheet-fate"), null, [host, fate]));
 
 		await Assert.That(second.Detail).IsEqualTo("sheet.renderer has one owner, and sheet-fate fills it.");
-		await Assert.That(replacing.Action).IsEqualTo(PackageSlotAction.Add);
 	}
 
 	[Test]

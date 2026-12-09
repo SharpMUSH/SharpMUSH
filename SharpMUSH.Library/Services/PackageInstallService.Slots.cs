@@ -27,7 +27,7 @@ public partial class PackageInstallService
 	/// </summary>
 	private async Task<Error<string>?> RefuseRollbackSlotsAsync(InstalledPackageRecord installed, PackageRevisionSnapshot snapshot)
 	{
-		var restored = new PackageSlotCheck.Member(installed.Id, snapshot.Version, null,
+		var restored = new PackageSlotCheck.Member(installed.Id, snapshot.Version,
 			snapshot.Slots ?? [], snapshot.Contributions ?? []);
 		return Refusal(PackageSlotCheck.Plan(restored, PackageSlotCheck.Of(installed), await OtherSlotMembersAsync(installed.Id)));
 	}
@@ -72,6 +72,51 @@ public partial class PackageInstallService
 		return clashes.Count > 0 ? new Error<string>($"Plan is blocked: {string.Join("; ", clashes)}") : null;
 	}
 
+	/// <summary>
+	/// The refusal for dependencies that would close a loop through <paramref name="packageId"/> with the installed
+	/// packages' own, declared or implied by a contribution, or null when they make none. A package in a loop could
+	/// never be uninstalled, since each would wait on the other.
+	/// </summary>
+	private async Task<Error<string>?> RefuseDependencyLoopAsync(string packageId, IReadOnlyList<PackageDependencyRecord> proposed)
+	{
+		var edges = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
+		{
+			[packageId] = proposed.Select(d => d.DependsOnId).ToList()
+		};
+		foreach (var other in (await registry.GetInstalledPackagesAsync()).Where(p => p.Id != packageId))
+		{
+			edges[other.Id] = (await registry.GetPackageDependenciesAsync(other.Id)).Select(d => d.DependsOnId).ToList();
+		}
+
+		// Breadth first from the package: the first path that comes back to it is the loop to name.
+		var cameFrom = new Dictionary<string, string>(StringComparer.Ordinal);
+		var queue = new Queue<string>([packageId]);
+		while (queue.TryDequeue(out var at))
+		{
+			foreach (var next in edges.GetValueOrDefault(at) ?? [])
+			{
+				if (next == packageId)
+				{
+					var loop = new List<string> { packageId };
+					for (var step = at; step != packageId; step = cameFrom[step])
+					{
+						loop.Insert(1, step);
+					}
+
+					loop.Add(packageId);
+					return new Error<string>($"Plan is blocked: its dependencies make a loop: {string.Join(" -> ", loop)}.");
+				}
+
+				if (cameFrom.TryAdd(next, at))
+				{
+					queue.Enqueue(next);
+				}
+			}
+		}
+
+		return null;
+	}
+
 	private async Task<IReadOnlyList<PackageSlotCheck.Member>> OtherSlotMembersAsync(string packageId)
 		=> (await registry.GetInstalledPackagesAsync()).Where(p => p.Id != packageId).Select(PackageSlotCheck.Of).ToList();
 
@@ -93,13 +138,16 @@ public partial class PackageInstallService
 	/// <c>objid/ATTR</c> words, space-separated, for <c>chain()</c>, <c>map()</c> or <c>iter()</c>. Runs inside an
 	/// apply or rollback after the registry holds the new state, so the writes revert with it; an uninstall runs it
 	/// before the package leaves the registry, with <paramref name="leaving"/> naming it, so a failure here leaves the
-	/// registry whole. An attribute whose list is unchanged is left alone; an empty list clears it.
+	/// registry whole. An attribute whose list is unchanged is left alone; an empty list clears it. Each of
+	/// <paramref name="retired"/>, where the changed package kept a list before, is cleared when no slot keeps its
+	/// list there now.
 	/// </summary>
 	private async Task WriteSlotListsAsync(PackageWriteTransaction writes, List<string> notes, CancellationToken cancellationToken,
-		string? leaving = null)
+		IReadOnlyList<(DBRef Store, string Attribute)> retired, string? leaving = null)
 	{
 		var installed = (await registry.GetInstalledPackagesAsync()).Where(p => p.Id != leaving).ToList();
 		var objids = new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.Ordinal);
+		var kept = new HashSet<(DBRef Store, string Attribute)>();
 
 		foreach (var host in installed)
 		{
@@ -127,6 +175,7 @@ public partial class PackageInstallService
 					}
 				}
 
+				kept.Add((store, slot.Attribute!.ToUpperInvariant()));
 				var path = slot.Attribute!.Split('`');
 				var wanted = string.Join(' ', entries);
 				var current = (await writes.ReadAttributeAsync(store, path, cancellationToken))?.ToPlainText() ?? "";
@@ -149,6 +198,16 @@ public partial class PackageInstallService
 			}
 		}
 
+		foreach (var (store, attribute) in retired.Where(r => !kept.Contains((r.Store, r.Attribute.ToUpperInvariant()))))
+		{
+			var path = attribute.Split('`');
+			if (await writes.ReadAttributeAsync(store, path, cancellationToken) is not null)
+			{
+				await writes.ClearAttributeAsync(store, path, cancellationToken);
+				notes.Add($"No slot keeps its list in {store}/{attribute} any more; cleared it.");
+			}
+		}
+
 		async Task<string?> ObjidAsync(string packageId, string reference)
 		{
 			if (!objids.TryGetValue(packageId, out var byRef))
@@ -159,6 +218,36 @@ public partial class PackageInstallService
 
 			return byRef.GetValueOrDefault(reference);
 		}
+	}
+
+	/// <summary>
+	/// Where <paramref name="package"/>'s attribute slots keep their lists at its current revision, so a change that
+	/// moves or drops one can clear the old place; with <paramref name="attachedOnly"/>, only those on objects it attaches
+	/// to, which outlive an uninstall.
+	/// </summary>
+	private async Task<IReadOnlyList<(DBRef Store, string Attribute)>> SlotStoresAsync(InstalledPackageRecord? package,
+		bool attachedOnly = false)
+	{
+		if (package?.Slots is not { Count: > 0 } slots
+			|| await registry.GetPackageRevisionAsync(package.Id, package.CurrentRevision) is not PackageRevisionRecord revision
+			|| JsonSerializer.Deserialize<PackageRevisionSnapshot>(revision.ManifestSnapshotJson, SnapshotJson) is not { } snapshot)
+		{
+			return [];
+		}
+
+		var objects = snapshot.Objects
+			.Where(o => !attachedOnly || o.Relation == PackageObjectRelation.Attached)
+			.ToDictionary(o => o.Ref, o => o.Objid, StringComparer.Ordinal);
+		var stores = new List<(DBRef Store, string Attribute)>();
+		foreach (var slot in slots.Where(s => s is { Accepts: PackageSlotForm.Attribute, Ref: not null, Attribute: not null }))
+		{
+			if (HelperFunctions.ParseDbRef(objects.GetValueOrDefault(slot.Ref!) ?? "") is DBRef store)
+			{
+				stores.Add((store, slot.Attribute!));
+			}
+		}
+
+		return stores;
 	}
 
 	/// <summary>Where each of a package's object refs is, owned or attached, from its current revision.</summary>

@@ -218,6 +218,11 @@ public partial class PackageInstallService
 			return sharedStore;
 		}
 
+		if (await RefuseDependencyLoopAsync(manifest.Name, DependencyRecords(manifest)) is { } dependencyLoop)
+		{
+			return dependencyLoop;
+		}
+
 		return await ApplyChangesetAsync(run, application, cancellationToken) switch
 		{
 			PackageApplyResult applied => await AfterCommitAsync(run, applied),
@@ -232,7 +237,7 @@ public partial class PackageInstallService
 	private async Task<CommittedApply> AfterCommitAsync(ApplyRun run, PackageApplyResult applied)
 	{
 		await wiki.DeleteReleasedAsync(run.Writes, run.WikiDeletions, WikiEditor(run.PackageManager), run.Notes);
-		await registry.PrunePackageRevisionsAsync(run.Manifest.Name, run.Request.KeepRevisions);
+		await registry.PrunePackageRevisionsAsync(run.Manifest.Name, Math.Max(1, run.Request.KeepRevisions));
 		await SyncCommandsAsync(run.Inputs.Installed?.Commands, run.Commands, run.Notes);
 		return new CommittedApply(applied, run.Changeset);
 	}
@@ -659,6 +664,8 @@ public partial class PackageInstallService
 			Dependencies = dependencies
 		};
 
+		// Read before the new revision is recorded: where the installed revision kept its slot lists.
+		var retiredStores = await SlotStoresAsync(run.Inputs.Installed);
 		await registry.AddPackageRevisionAsync(new PackageRevisionRecord(
 			manifest.Name, revision,
 			run.Inputs.Installed is null ? PackageRevisionKind.Install : PackageRevisionKind.Upgrade,
@@ -667,7 +674,7 @@ public partial class PackageInstallService
 			JsonSerializer.Serialize(run.Request.ConfigureAnswers, SnapshotJson),
 			JsonSerializer.Serialize(run.PreApply, SnapshotJson),
 			DateTimeOffset.UtcNow));
-		await WriteSlotListsAsync(writes, run.Notes, cancellationToken);
+		await WriteSlotListsAsync(writes, run.Notes, cancellationToken, retiredStores);
 		writes.Commit();
 
 		return new PackageApplyResult(revision, run.Created, run.Notes);
@@ -804,7 +811,7 @@ public partial class PackageInstallService
 			JsonSerializer.Serialize(request.ConfigureAnswers, SnapshotJson),
 			"[]",
 			DateTimeOffset.UtcNow));
-		await registry.PrunePackageRevisionsAsync(manifest.Name, request.KeepRevisions);
+		await registry.PrunePackageRevisionsAsync(manifest.Name, Math.Max(1, request.KeepRevisions));
 
 		return new PackageApplyResult(revision, new Dictionary<string, string>(StringComparer.Ordinal), notes);
 	}

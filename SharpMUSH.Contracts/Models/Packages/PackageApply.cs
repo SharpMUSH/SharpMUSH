@@ -37,7 +37,7 @@ public sealed record PackageApplySource(string Repo, string? Path, string Commit
 /// <param name="Source">Provenance of the manifest being applied.</param>
 /// <param name="ConfigureAnswers">Configure key → value (objid for dbref-typed params).</param>
 /// <param name="ConflictDecisions">One decision per conflict in the changeset.</param>
-/// <param name="KeepRevisions">Revision retention after this apply (decision 20.13; default 10).</param>
+/// <param name="KeepRevisions">Revision retention after this apply (decision 20.13; default 10). The current revision is always kept: slot lists and rollback read it.</param>
 /// <param name="AllowPluginCode">
 /// The Phase-4 trust gate for <see cref="PackageKind.Plugin"/> packages: the
 /// operator's explicit, per-apply opt-in to deposit and load arbitrary compiled
