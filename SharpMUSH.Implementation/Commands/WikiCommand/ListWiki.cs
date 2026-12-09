@@ -340,7 +340,8 @@ public static class ListWiki
 			{
 				if (byPage.TryGetValue(translation.PageId, out var already))
 				{
-					if (HitPage(already.Page, translation.Title, translation.PlainText)) Record(already.Page, translation.Locale);
+					if ((translation.Published || !visibility.Locks(already.Page))
+						&& HitPage(already.Page, translation.Title, translation.PlainText)) Record(already.Page, translation.Locale);
 					continue;
 				}
 
@@ -352,7 +353,9 @@ public static class ListWiki
 
 				// A page deleted between the two scans, or a page this reader may not see: a published
 				// translation does not make a draft or restricted page discoverable.
-				if (page is null || !visibility.Admits(page) || !HitPage(page, translation.Title, translation.PlainText)) continue;
+				// A locked page is found by a published translation only: a draft one's title is not the reader's to see.
+				if (page is null || !visibility.Admits(page) || (!translation.Published && visibility.Locks(page))
+					|| !HitPage(page, translation.Title, translation.PlainText)) continue;
 
 				Record(page, translation.Locale);
 			}

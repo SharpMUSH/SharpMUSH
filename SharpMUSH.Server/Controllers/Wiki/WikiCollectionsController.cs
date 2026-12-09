@@ -157,7 +157,7 @@ public sealed class WikiCollectionsController(IWikiService wiki, IWikiLocalizati
 			HttpContext.RequestAborted.ThrowIfCancellationRequested();
 			if (matching.Contains(id) || await Wiki.GetByIdAsync(id) is not WikiPage page) continue;
 			if (page.Title.Contains(term, StringComparison.OrdinalIgnoreCase)
-				|| (await Localization.LocalizeAsync(page, lang, includeDrafts)).Title.Contains(term, StringComparison.OrdinalIgnoreCase))
+				|| (await Localization.LocalizeAsync(page, lang, includeDrafts && !visibility.Locks(page))).Title.Contains(term, StringComparison.OrdinalIgnoreCase))
 				matching.Add(id);
 		}
 		return visibility with { IncludedPageIds = matching };

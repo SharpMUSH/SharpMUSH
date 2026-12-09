@@ -350,7 +350,12 @@ public abstract class WikiControllerBase(
 		WikiVisibility visibility)
 	{
 		var visible = pages.Where(visibility.Admits).ToList();
-		return await SummariesAsync(await Localization.LocalizeAllAsync(visible, lang, await IncludeDraftsAsync()), visibility);
+		// A locked page is named by a published translation only: a draft one's title is not the reader's to see.
+		var open = await Localization.LocalizeAllAsync(visible.Where(page => !visibility.Locks(page)).ToList(), lang,
+			await IncludeDraftsAsync());
+		var locked = await Localization.LocalizeAllAsync(visible.Where(visibility.Locks).ToList(), lang, includeDrafts: false);
+		var byId = open.Concat(locked).ToDictionary(page => page.Page.Id, StringComparer.Ordinal);
+		return await SummariesAsync(visible.Where(page => byId.ContainsKey(page.Id)).Select(page => byId[page.Id]), visibility);
 	}
 
 	/// <summary>

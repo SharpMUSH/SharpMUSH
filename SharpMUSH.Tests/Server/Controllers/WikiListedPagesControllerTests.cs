@@ -66,6 +66,39 @@ public class WikiListedPagesControllerTests
 	}
 
 	[Test]
+	public async Task ALockedRowIsNamedByAPublishedTranslationOnly_EvenForAReaderOfDrafts()
+	{
+		var (wiki, listed, _) = await SeedAsync();
+		await Assert.That(await wiki.UpsertTranslationAsync(listed.Id, "fr", "Trone Perdu", "Le mot.", Lead, null,
+			published: false, expectedRevisionNumber: null) is WikiTranslation).IsTrue();
+
+		var row = Rows(await As(wiki, Outsider, PortalPermission.WikiDrafts).Browse.ListCategoryPages("circles", lang: "fr")).Single();
+		await Assert.That(row.Title).IsEqualTo("Lost Throne");
+		await Assert.That(row.Locked).IsTrue();
+	}
+
+	[Test]
+	public async Task AListedCategoryIsNamedInTheCategoryList()
+	{
+		var wiki = InMemoryWikiStore.CreateService();
+		var category = (await wiki.CreateAsync("Hidden Council", "Who sits on it.", "#1", WikiNamespace.Category)).Expect<WikiPage>();
+		(await wiki.SetMetadataAsync(category.Id, [], published: true)).Expect<WikiPage>();
+		(await wiki.SetMembersAsync(WikiRuleTarget.ForPage(category.Id), [new WikiMember(Lead, WikiMemberLevel.Lead)], Lead))
+			.Expect<None>();
+		var key = WikiHelpers.CategoryKey(category.Slug);
+
+		IReadOnlyList<WikiCategorySummaryDto> Categories(IActionResult result)
+			=> ((IEnumerable<WikiCategorySummaryDto>)((OkObjectResult)result).Value!).ToList();
+
+		await Assert.That(Categories(await As(wiki, Outsider).Browse.GetCategories()).Any(c => c.Key == key)).IsFalse();
+
+		(await wiki.SetListedAsync(WikiRuleTarget.ForPage(category.Id), true, Lead)).Expect<None>();
+		var listed = Categories(await As(wiki, Outsider).Browse.GetCategories()).Single(c => c.Key == key);
+		await Assert.That(listed.Name).IsEqualTo("Hidden Council");
+		await Assert.That(listed.HasPage).IsTrue();
+	}
+
+	[Test]
 	public async Task TheLeadSeesBothPagesUnlocked()
 	{
 		var (wiki, _, _) = await SeedAsync();

@@ -202,13 +202,14 @@ public class WikiBrowseController(
 	[HttpGet("categories")]
 	public async Task<IActionResult> GetCategories([FromQuery] string? lang = null)
 	{
-		var visibility = await VisibilityAsync();
-		var counts = await Wiki.CountPagesByCategoryAsync(visibility.WithListedTitles());
+		// A listed private category is named and counted like any other; only its members open its page.
+		var visibility = (await VisibilityAsync()).WithListedTitles();
+		var counts = await Wiki.CountPagesByCategoryAsync(visibility);
 		// Names come from published category pages; a draft one the caller may see still has its page, and
 		// shows its own title.
 		var names = await Localization.GetCategoryNamesAsync(lang, visibility);
 		var pages = new Dictionary<string, string>(StringComparer.Ordinal);
-		foreach (var page in await FilterVisibleAsync(await Wiki.GetByNamespaceAsync(WikiNamespace.Category, 0, int.MaxValue, visibility)))
+		foreach (var page in (await Wiki.GetByNamespaceAsync(WikiNamespace.Category, 0, int.MaxValue, visibility)).Where(visibility.Admits))
 			pages.TryAdd(WikiHelpers.CategoryKey(page.Slug), page.Title);
 		var pinned = (await Wiki.GetPinnedCategoriesAsync()).ToHashSet(StringComparer.Ordinal);
 		return Ok(counts.Keys.Union(names.Keys).Union(pages.Keys).Union(pinned)
