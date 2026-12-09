@@ -32,7 +32,7 @@ depends:
       branch: main
 
 contributes:
-  - slot: scene.card
+  - slot: scene/card
     object: scene_card
     attribute: TRANSFORM`CARD`CASEFILES
 

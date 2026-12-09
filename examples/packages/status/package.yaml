@@ -48,7 +48,7 @@ commands:
     attribute: CMD`STATUS
 
 contributes:
-  - slot: who-where.status
+  - slot: who-where/status
     object: who_status
     attribute: TRANSFORM`WHO`STATUS`STATUS
 

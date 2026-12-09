@@ -237,11 +237,11 @@ public class PackageCommandTests
 		});
 		await registry.UpsertInstalledPackageAsync(Record(first) with
 		{
-			Contributions = [new PackageContributionSpec($"{host}.card", PackageSlotForm.Attribute, "filters", "TRANSFORM`X")]
+			Contributions = [new PackageContributionSpec($"{host}/card", PackageSlotForm.Attribute, "filters", "TRANSFORM`X")]
 		});
 		await registry.UpsertInstalledPackageAsync(Record(second) with
 		{
-			Contributions = [new PackageContributionSpec($"{host}.card", PackageSlotForm.Attribute, "filters", "TRANSFORM`Y")]
+			Contributions = [new PackageContributionSpec($"{host}/card", PackageSlotForm.Attribute, "filters", "TRANSFORM`Y")]
 		});
 		await registry.SetPackageDependenciesAsync(second, [new PackageDependencyRecord(second, first, "*")]);
 		return (host, first, second);
@@ -258,8 +258,8 @@ public class PackageCommandTests
 		await AsWizard("@package/slots");
 
 		await ExpectNotify(message => message.Contains("Slots", StringComparison.Ordinal)
-			&& message.Split('\n').Any(line => line.Contains("engine.command", StringComparison.Ordinal) && line.Contains("classes", StringComparison.Ordinal))
-			&& message.Split('\n').Any(line => line.Contains($"{host}.card", StringComparison.Ordinal)
+			&& message.Split('\n').Any(line => line.Contains("engine/command", StringComparison.Ordinal) && line.Contains("classes", StringComparison.Ordinal))
+			&& message.Split('\n').Any(line => line.Contains($"{host}/card", StringComparison.Ordinal)
 				&& line.Contains("pipeline", StringComparison.Ordinal)
 				&& line.Contains($"{first}, {second}", StringComparison.Ordinal)));
 	}
@@ -272,8 +272,8 @@ public class PackageCommandTests
 		await AsWizard($"@package/slots {first}");
 
 		await ExpectNotify(message => message.Contains($"Slots of {first}", StringComparison.Ordinal)
-			&& message.Contains($"{host}.card", StringComparison.Ordinal)
-			&& !message.Contains("engine.command", StringComparison.Ordinal));
+			&& message.Contains($"{host}/card", StringComparison.Ordinal)
+			&& !message.Contains("engine/command", StringComparison.Ordinal));
 	}
 
 	[Test]
@@ -281,7 +281,7 @@ public class PackageCommandTests
 	{
 		var (host, first, second) = await InstallSlotPackagesAsync();
 
-		await AsWizard($"@package/slot {host}.card");
+		await AsWizard($"@package/slot {host}/card");
 
 		await ExpectNotify(message => message.Contains("%0 is the card.", StringComparison.Ordinal)
 			&& message.Contains("/SLOT`CARD", StringComparison.Ordinal)
@@ -293,8 +293,8 @@ public class PackageCommandTests
 	[Test]
 	public async ValueTask PackageSlot_UnknownSlot_PointsAtTheList()
 	{
-		await AsWizard("@package/slot nope.nothing");
+		await AsWizard("@package/slot nope/nothing");
 
-		await ExpectNotifyAll("No slot named 'nope.nothing'", "@package/slots");
+		await ExpectNotifyAll("No slot named 'nope/nothing'", "@package/slots");
 	}
 }

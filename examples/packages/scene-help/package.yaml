@@ -13,7 +13,7 @@ requires_server: ">=0.1"
 
 # A bridge: it joins two packages that do not know about each other. The scene package keeps its topics on its
 # own help object, and plus-help reads any object registered with its librarian. This package is only that
-# registration, and the line +scene/help adds through the slot scene.help. Uninstalling it takes both
+# registration, and the line +scene/help adds through the slot scene/help. Uninstalling it takes both
 # away; neither package changes.
 depends:
   - package: scene
@@ -30,7 +30,7 @@ depends:
       branch: main
 
 contributes:
-  - slot: scene.help
+  - slot: scene/help
     object: help_pointer
     attribute: TRANSFORM`HELP`PLUSHELP
 

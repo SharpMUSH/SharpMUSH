@@ -28,7 +28,7 @@ public static class PackageSlotListing
 		foreach (var (host, spec) in EngineSlots.All.Select(spec => (PackageSlotNames.Engine, spec))
 			.Concat(installed.SelectMany(package => (package.Slots ?? []).Select(spec => (package.Id, spec)))))
 		{
-			var name = $"{host}.{spec.Name}";
+			var name = PackageSlotNames.Full(host, spec.Name);
 			var store = spec.Accepts == PackageSlotForm.Attribute
 				? (installed.FirstOrDefault(p => p.Id == host) is { } hostRecord
 					? (await ObjidsByRefAsync(registry, hostRecord)).GetValueOrDefault(spec.Ref ?? "")

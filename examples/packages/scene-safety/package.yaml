@@ -33,10 +33,10 @@ commands:
     attribute: CMD`SAFETY
 
 contributes:
-  - slot: scene.card
+  - slot: scene/card
     object: scene_filters
     attribute: TRANSFORM`CARD`SAFETY
-  - slot: scene.join
+  - slot: scene/join
     object: scene_filters
     attribute: TRANSFORM`JOIN`SAFETY
 

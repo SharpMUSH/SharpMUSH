@@ -303,7 +303,7 @@ public class StatusIntegrationTests
 
 			// Another package's contribution, which needs this one and so runs after it, gets its status as %0.
 			var bracket = "t" + Guid.NewGuid().ToString("N")[..12];
-			(await WebAppFactoryArg.Services.ContributeAsync(bracket, "who-where.status", "if(strlen(%0),%[%0%],%0)", "status"))
+			(await WebAppFactoryArg.Services.ContributeAsync(bracket, "who-where/status", "if(strlen(%0),%[%0%],%0)", "status"))
 				.Expect<PackageApplyResult>();
 			try
 			{

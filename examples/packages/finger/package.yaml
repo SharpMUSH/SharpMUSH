@@ -507,14 +507,14 @@ objects:
       FUN`TRANSFORMS: |-
         trim(v(SLOT`%0) [iter(lattr(%!/TRANSFORM`%0`*),if(member(v(SLOT`%0),objid(%!)/%i0),,objid(%!)/%i0))])
       # The prepared profile: the fields side by side, each section under its own line, and a footer, then
-      # through the slot finger.card. Another package adds to the card by filling it: each contribution runs in
+      # through the slot finger/card. Another package adds to the card by filling it: each contribution runs in
       # order through chain(), with %0 the card so far, %1 the player, %2 the reader and %3 the view
       # (IC or OOC), and returns the card to show instead.
       FUN`CARD`DRAW:
         value: |-
           chain(u(%!/FUN`TRANSFORMS,CARD),box(setr(card_top,u(%!/FUN`CARD`TOP))[iter(%q<card_sections>,if(cor(strlen(%q<card_top>),gt(inum(0),1)),%r)[rule(get(%!/%i0))]%r[u(%!/FUN`CARD`SHOW,%i0)],,)]%r[rule()]%r[tone(muted,u(%!/FUN`CARD`FOOTER))],u(%!/FUN`CARD`TITLE),,u(%!/FUN`DISPLAY`FRAME)),%q<card_target>,%q<card_viewer>,%q<card_view>)
         flags: [funsyntax]
-      # The top of the card: the fields side by side, then through the slot finger.fields. Another package changes
+      # The top of the card: the fields side by side, then through the slot finger/fields. Another package changes
       # it by filling that slot, run the same way with %0 the fields so far (empty when none are
       # shown side by side). finger-picture is one: it sets the player's picture at the right of the fields.
       FUN`CARD`TOP:

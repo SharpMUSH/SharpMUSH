@@ -12,7 +12,7 @@ bridge: true
 requires_server: ">=0.1"
 
 # A bridge: it joins two packages that do not know about each other. staff runs each contribution to its slot
-# staff.status over each row's Status, and status keeps each player's status on the Status Store. This
+# staff/status over each row's Status, and status keeps each player's status on the Status Store. This
 # package fills that slot; uninstalling it takes the statuses out of +staff, and neither package changes.
 depends:
   - package: staff
@@ -29,7 +29,7 @@ depends:
       branch: main
 
 contributes:
-  - slot: staff.status
+  - slot: staff/status
     object: staff_status_filter
     attribute: TRANSFORM`STAFF`STATUS`STATUS
 

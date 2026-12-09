@@ -315,7 +315,7 @@ public partial class PackageManifestService
 			issues, ref ok);
 
 		var form = kind == PackageKind.Plugin ? PackageSlotForm.Type : PackageSlotForm.Attribute;
-		if (form == PackageSlotForm.Attribute && slot.StartsWith(PackageSlotNames.Engine + ".", StringComparison.Ordinal))
+		if (form == PackageSlotForm.Attribute && slot.StartsWith(PackageSlotNames.Engine + PackageSlotNames.Separator, StringComparison.Ordinal))
 		{
 			issues.Add(PackageManifestIssue.Error($"{path}.slot", "The engine's slots take a plugin's types."));
 			return new NotFound();
@@ -388,18 +388,18 @@ public partial class PackageManifestService
 	}
 
 	/// <summary>
-	/// A contribution's <c>slot</c>: <c>&lt;package&gt;.&lt;name&gt;</c> or <c>engine.&lt;name&gt;</c>; a slot of the
+	/// A contribution's <c>slot</c>: <c>&lt;package&gt;/&lt;name&gt;</c> or <c>engine/&lt;name&gt;</c>; a slot of the
 	/// package's own must be one it declares.
 	/// </summary>
 	private static string? ReadSlotReference(Dictionary<string, object?> entry, string path, string? packageName,
 		IReadOnlyList<PackageSlotSpec> ownSlots, List<PackageManifestIssue> issues)
 	{
 		var text = (entry.GetValueOrDefault("slot") as string)?.Trim();
-		var dot = text?.IndexOf('.') ?? -1;
+		var dot = text?.IndexOf(PackageSlotNames.Separator) ?? -1;
 		if (text is null || dot <= 0 || dot == text.Length - 1)
 		{
 			issues.Add(PackageManifestIssue.Error($"{path}.slot",
-				"A contribution names its slot in full: the package id, a dot and the slot, such as scene.card or engine.command."));
+				"A contribution names its slot in full: the package id, a slash and the slot, such as scene/card or engine/command."));
 			return null;
 		}
 
@@ -407,7 +407,7 @@ public partial class PackageManifestService
 		var rest = text[(dot + 1)..];
 		if (!PackageSlugRegex().IsMatch(host) || host.Length > MaxPackageIdLength || !SlotNameRegex().IsMatch(rest))
 		{
-			issues.Add(PackageManifestIssue.Error($"{path}.slot", $"'{text}' is not a slot name, such as scene.card."));
+			issues.Add(PackageManifestIssue.Error($"{path}.slot", $"'{text}' is not a slot name, such as scene/card."));
 			return null;
 		}
 

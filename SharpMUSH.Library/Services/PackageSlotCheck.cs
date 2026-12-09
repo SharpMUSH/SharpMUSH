@@ -74,7 +74,7 @@ public static class PackageSlotCheck
 
 		foreach (var slot in next.Slots)
 		{
-			var name = $"{next.Id}.{slot.Name}";
+			var name = PackageSlotNames.Full(next.Id, slot.Name);
 			var was = previous?.Slots.FirstOrDefault(s => s.Name == slot.Name);
 			var filledBy = FilledBy(name);
 			changes.Add(was switch
@@ -89,7 +89,7 @@ public static class PackageSlotCheck
 
 		foreach (var dropped in previous?.Slots.Where(s => next.Slots.All(n => n.Name != s.Name)) ?? [])
 		{
-			var name = $"{next.Id}.{dropped.Name}";
+			var name = PackageSlotNames.Full(next.Id, dropped.Name);
 			var filledBy = FilledBy(name);
 			changes.Add(filledBy.Count > 0
 				? new(name, false, PackageSlotAction.Blocked,

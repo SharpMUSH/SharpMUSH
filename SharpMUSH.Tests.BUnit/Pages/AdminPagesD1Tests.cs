@@ -655,7 +655,7 @@ public class AdminPagesD1Tests : TrackingBunitContext
 		{
 			Slots =
 			[
-				new("scene.card", true, SharpMUSH.Library.Models.Packages.PackageSlotAction.Blocked,
+				new("scene/card", true, SharpMUSH.Library.Models.Packages.PackageSlotAction.Blocked,
 					"Its order makes a loop: card-stamp runs after casefiles-scene, casefiles-scene after scene-availability and scene-availability after card-stamp."),
 				new("card-stamp.seal", false, SharpMUSH.Library.Models.Packages.PackageSlotAction.Add),
 			]
@@ -669,7 +669,7 @@ public class AdminPagesD1Tests : TrackingBunitContext
 
 		cut.WaitForAssertion(() => cut.Find(".pkg-slot-blocked"), TimeSpan.FromSeconds(5));
 		var alert = cut.Find(".pkg-slot-blocked").TextContent;
-		await Assert.That(alert).Contains("scene.card");
+		await Assert.That(alert).Contains("scene/card");
 		await Assert.That(alert).Contains("Its order makes a loop");
 		var rows = cut.FindAll(".pkg-slots tbody tr").Select(r => r.TextContent).ToList();
 		await Assert.That(rows.Count).IsEqualTo(2);

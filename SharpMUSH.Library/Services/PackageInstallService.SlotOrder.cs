@@ -17,7 +17,7 @@ public partial class PackageInstallService
 		CancellationToken cancellationToken)
 	{
 		var installed = await registry.GetInstalledPackagesAsync();
-		var dot = slot.IndexOf('.');
+		var dot = slot.IndexOf(PackageSlotNames.Separator);
 		if ((dot > 0 ? installed.FirstOrDefault(p => p.Id == slot[..dot]) : null) is not { } host
 			|| host.Slots?.FirstOrDefault(s => s.Name == slot[(dot + 1)..]) is not { } spec)
 		{

@@ -81,14 +81,14 @@ internal sealed class AdminPackagesApiHandler : HttpMessageHandler
 		{
 			IReadOnlyList<PackageSlotView> slots =
 			[
-				new("board.card", "board", PackageSlotKind.Pipeline, PackageSlotForm.Attribute, "1.1.0", "%0 is the card.",
+				new("board/card", "board", PackageSlotKind.Pipeline, PackageSlotForm.Attribute, "1.1.0", "%0 is the card.",
 					"#12:1765200000", "SLOT`CARD", null, null,
 				[
 					new("pins", PackageSlotForm.Attribute, "marks", "TRANSFORM`CARD", null, []),
 					new("stamps", PackageSlotForm.Attribute, "marks", "TRANSFORM`CARD`STAMP", null, ["pins"]),
 					new("seal", PackageSlotForm.Attribute, "wax", "TRANSFORM`CARD", null, [])
 				]),
-				new("engine.object", "engine", PackageSlotKind.Listener, PackageSlotForm.Type, "4.0.0", "Told when an object is created.",
+				new("engine/object", "engine", PackageSlotKind.Listener, PackageSlotForm.Type, "4.0.0", "Told when an object is created.",
 					null, null, "SharpMUSH.Library.Plugins.IObjectLifecycleHook", null, [])
 			];
 			return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(slots) });
@@ -270,7 +270,7 @@ public class AdminPackagesPageTests : BunitContext, IAsyncDisposable
 		await host.Find("button[aria-label='PkgSlotMoveDown(stamps)']").ClickAsync();
 
 		host.WaitForState(() => api.Orders.Count == 1);
-		await Assert.That(api.Orders.Single().Slot).IsEqualTo("board.card");
+		await Assert.That(api.Orders.Single().Slot).IsEqualTo("board/card");
 		await Assert.That(api.Orders.Single().Packages).IsEquivalentTo(new[] { "pins", "seal", "stamps" });
 	}
 

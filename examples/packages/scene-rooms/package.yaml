@@ -26,7 +26,7 @@ depends:
       branch: main
 
 contributes:
-  - slot: scene.help
+  - slot: scene/help
     object: verbs
     attribute: TRANSFORM`HELP`COPY
 
@@ -222,7 +222,7 @@ objects:
         @trigger me/TRIG`SWEEP
 
   # The verbs, on the Scene Logger beside the +scene verbs, so they run as it does (WIZARD, with %# the player) and
-  # include its INC`CREATE and INC`START`ID. +scene/help lists them through the slot scene.help.
+  # include its INC`CREATE and INC`START`ID. +scene/help lists them through the slot scene/help.
   - ref: verbs
     target: "{{scene/logger}}"
     attributes:

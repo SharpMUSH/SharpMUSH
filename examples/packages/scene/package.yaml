@@ -1429,7 +1429,7 @@ objects:
 
       # +scene/help is the thing a player actually types when they are lost; issue #860 opens on the bare Huh? it used
       # to give. It lists every switch's usage line, which this package has whatever else is installed, through the
-      # slot scene.help, where scene-help adds the +help topic to read next.
+      # slot scene/help, where scene-help adds the +help topic to read next.
       CMD`HELP:
         value: |-
           $(?is)^\+scene/he(?\:l(?\:p)?)?$: @pemit %#=box(u(%!/FUN`FILTER,HELP,iter(get(%!/DATA`SWITCHES),get(%!/DATA`USAGE`[ucstr(%i0)]),%b,%r)),Scene commands,,u(%!/FUN`FRAME))
@@ -1956,16 +1956,16 @@ objects:
         Where `+scene` draws that slot, each contribution in turn gets what would be shown as `%%0` and
         returns what is shown instead; the next one gets that.
 
-        - `scene.card` — the body of `+scene <id>`'s card. `%%1` is the scene
-        - `scene.list-title` — a scene's title in `+scene`, `+scene/old` and `+scene/mine`. `%%1` is the scene
-        - `scene.log-head` — the lines over `+scene/log`. `%%1` is the scene
-        - `scene.pose-rule` — the right side of the line under a pose, plain text. `%%1` is the scene, `%%2` the pose
-        - `scene.detail-show` — a scene's value for a detail, wherever it is shown. `%%1` the scene, `%%2` the detail
-        - `scene.join` — what a player is told when they join. `%%1` is the scene, `%%2` the player
-        - `scene.help` — the command list `+scene/help` shows
+        - `scene/card` — the body of `+scene <id>`'s card. `%%1` is the scene
+        - `scene/list-title` — a scene's title in `+scene`, `+scene/old` and `+scene/mine`. `%%1` is the scene
+        - `scene/log-head` — the lines over `+scene/log`. `%%1` is the scene
+        - `scene/pose-rule` — the right side of the line under a pose, plain text. `%%1` is the scene, `%%2` the pose
+        - `scene/detail-show` — a scene's value for a detail, wherever it is shown. `%%1` the scene, `%%2` the detail
+        - `scene/join` — what a player is told when they join. `%%1` is the scene, `%%2` the player
+        - `scene/help` — the command list `+scene/help` shows
 
         A contribution runs as the object it is on, with `%%#` the player reading. `@package/slot
-        scene.card` lists a slot's contributions in the order they run.
+        scene/card` lists a slot's contributions in the order they run.
 
         A game does the same without a package: an attribute named `` TRANSFORM`<point>`<name> `` on the
         Scene Logger, such as `` TRANSFORM`DETAIL`SHOW`CAPS ``, runs after the packages', in name order:

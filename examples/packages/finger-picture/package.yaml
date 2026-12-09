@@ -10,7 +10,7 @@ keywords: [finger, profile, picture, image, character]
 category: Characters
 requires_server: ">=1.1.6"
 
-# An add-on to finger, through its slot finger.fields, run through chain() with %0 the fields at the top of the card, %1 the player, %2 the reader and %3 the view. Uninstalling it
+# An add-on to finger, through its slot finger/fields, run through chain() with %0 the fields at the top of the card, %1 the player, %2 the reader and %3 the view. Uninstalling it
 # takes the picture off, and finger does not change.
 #
 # The picture is the player's IMAGE attribute, with IMAGE`ALT describing it: the standard picture attributes, which
@@ -28,7 +28,7 @@ depends:
       branch: main
 
 contributes:
-  - slot: finger.fields
+  - slot: finger/fields
     object: finger_picture
     attribute: TRANSFORM`FIELDS`PICTURE
 

@@ -128,8 +128,8 @@ objects:
       # ── Slots ────────────────────────────────────────────────────────────
       # Another package changes the profile by filling one of these slots; uninstalling it takes its
       # contribution away again. Each contribution runs in order through chain():
-      #   profile-handler.schema  %0 the schema, %1 the character reading it (empty for a visitor)
-      #   profile-handler.data    %0 the profile, %1 the character's objid, %2 the character reading it
+      #   profile-handler/schema  %0 the schema, %1 the character reading it (empty for a visitor)
+      #   profile-handler/data    %0 the profile, %1 the character's objid, %2 the character reading it
       # Each returns the JSON to use instead. finger-profile is one: it adds the +finger fields.
 
       # ── Routes (children of http-handler's GET verb) ─────────────────────

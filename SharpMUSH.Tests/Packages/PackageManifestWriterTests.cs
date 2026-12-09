@@ -178,8 +178,8 @@ public class PackageManifestWriterTests
 		];
 		PackageContributionSpec[] contributions =
 		[
-			new("kitchen-sink.card", PackageSlotForm.Attribute, "widget", "MULTILINE"),
-			new("scene.card", PackageSlotForm.Attribute, "hall", "DESCRIBE")
+			new("kitchen-sink/card", PackageSlotForm.Attribute, "widget", "MULTILINE"),
+			new("scene/card", PackageSlotForm.Attribute, "hall", "DESCRIBE")
 		];
 		var again = RoundTrip(Maximal() with { Format = new PackageFormatVersion(1, 28), Slots = slots, Contributes = contributions, Title = "Test package" });
 

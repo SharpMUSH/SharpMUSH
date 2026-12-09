@@ -45,7 +45,7 @@ objects:
   #
   # Trees: CMD` the hooked commands, INC`COMMAND` the shared parse and dispatch, INC` one routine per command
   # form. FUN`READ` reads a typed time, FUN`SCREEN` draws each screen, FUN`DISPLAY` the shared pieces.
-  # A package that fills the slot time.screen adds to the +time screen.
+  # A package that fills the slot time/screen adds to the +time screen.
   - ref: time
     type: thing
     name: Time
@@ -923,7 +923,7 @@ objects:
 
         ## Adding to +time
 
-        Another package adds lines to the `+time` screen by filling the slot `time.screen` under `contributes:` in its manifest. Each contribution, in the order `@package/slot time.screen` lists, is given the screen so far as `%%0`, the player reading as `%%1` and the moment as `%%2`, and returns the screen with its own lines added. A game does the same without a package with an attribute named `` TRANSFORM`TIME`SCREEN`<name> `` on the Time object, which runs after the packages', in name order:
+        Another package adds lines to the `+time` screen by filling the slot `time/screen` under `contributes:` in its manifest. Each contribution, in the order `@package/slot time/screen` lists, is given the screen so far as `%%0`, the player reading as `%%1` and the moment as `%%2`, and returns the screen with its own lines added. A game does the same without a package with an attribute named `` TRANSFORM`TIME`SCREEN`<name> `` on the Time object, which runs after the packages', in name order:
 
         `` &TRANSFORM`TIME`SCREEN`WEATHER <Time>=%%0%%r\[fields\(,Weather,Light rain\)\] ``
       HELP`TIMEZONE: |-

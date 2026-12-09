@@ -13,7 +13,7 @@ requires_server: ">=0.1"
 
 # A bridge: it joins two packages that do not know about each other. finger keeps each field as PROFILE`<KEY> on
 # the player, with its own rules for who may read it; profile-handler serves the portal's profile and lets another
-# package change it through its slots profile-handler.schema and .data. This package fills them from finger's fields,
+# package change it through its slots profile-handler/schema and .data. This package fills them from finger's fields,
 # so a field added with +config finger/fields shows on the portal too. Uninstalling it leaves the profile as
 # profile-handler ships it, and neither package changes.
 depends:
@@ -31,10 +31,10 @@ depends:
       branch: main
 
 contributes:
-  - slot: profile-handler.schema
+  - slot: profile-handler/schema
     object: finger_profile_filters
     attribute: TRANSFORM`PROFILE`SCHEMA`FINGER
-  - slot: profile-handler.data
+  - slot: profile-handler/data
     object: finger_profile_filters
     attribute: TRANSFORM`PROFILE`DATA`FINGER
 

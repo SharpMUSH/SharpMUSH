@@ -29,7 +29,7 @@ depends:
       branch: main
 
 contributes:
-  - slot: health.screen
+  - slot: health/screen
     object: health_attach
     attribute: TRANSFORM`HEALTH`SCREEN`JOBS
 

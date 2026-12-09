@@ -177,7 +177,7 @@ objects:
       # +who: %0 the players, %1 the order (name when empty, or idle), %2 the start of a name, to show only
       # the players whose name or alias starts with it: name, alias, idle, connected, gender and location.
       # A Status column joins the table when some player has a status. Another package fills it without
-      # editing this one: it fills the slot who-where.status, and chain() runs each contribution in order,
+      # editing this one: it fills the slot who-where/status, and chain() runs each contribution in order,
       # each getting the status so far as %0 and the player as %1.
       FUN`WHO: |-
         u(%!/FUN`SCREEN`START,WHO)[setqm(who_prefix,%2,
@@ -340,9 +340,9 @@ objects:
         perm^packages.admin
       HELP`WHO`FILTERS: |-
         A package can put a status in `+who` without editing who-where. It fills the slot
-        `who-where.status` under `contributes:` in its manifest, with an attribute on one of its
+        `who-where/status` under `contributes:` in its manifest, with an attribute on one of its
         objects. For each player, `+who` runs every contribution in the order `@package/slot
-        who-where.status` lists. Each gets the status so far as `%%0`, empty to begin with, and the
+        who-where/status` lists. Each gets the status so far as `%%0`, empty to begin with, and the
         player as `%%1`, and returns the status to show; the next gets that. The Status column appears
         when any player's status is not empty. To mark staff, a contribution could be
         `` if\(hasrole\(%%1,wizard\),Staff,%%0\) ``.

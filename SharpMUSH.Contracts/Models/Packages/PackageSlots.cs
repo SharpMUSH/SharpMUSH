@@ -34,7 +34,7 @@ public enum PackageSlotForm
 
 /// <summary>
 /// A slot a package declares (<c>slots:</c>, format 1.28): a named place other packages contribute to. Its full name is
-/// the package id, a dot, and <see cref="Name"/>, such as <c>scene.card</c>. A softcode package's slot accepts
+/// the package id, a dot, and <see cref="Name"/>, such as <c>scene/card</c>. A softcode package's slot accepts
 /// <see cref="PackageSlotForm.Attribute"/> and names where the package manager keeps the ordered contributions; a
 /// plugin's accepts <see cref="PackageSlotForm.Type"/> and names the interface a contribution implements.
 /// </summary>
@@ -62,7 +62,7 @@ public sealed record PackageSlotSpec(
 /// What a package puts in a slot, another package's, its own or the engine's (<c>contributes:</c>, format 1.28): an
 /// attribute on one of a softcode package's objects, or a class in a plugin.
 /// </summary>
-/// <param name="Slot">The slot's full name, such as <c>scene.card</c> or <c>engine.command</c>.</param>
+/// <param name="Slot">The slot's full name, such as <c>scene/card</c> or <c>engine/command</c>.</param>
 /// <param name="Form">What the contribution is.</param>
 /// <param name="Ref">For <see cref="PackageSlotForm.Attribute"/>, the manifest ref of the object holding <see cref="Attribute"/>.</param>
 /// <param name="Attribute">For <see cref="PackageSlotForm.Attribute"/>, the attribute that runs, upper case.</param>
@@ -74,15 +74,24 @@ public sealed record PackageContributionSpec(
 	string? Attribute = null,
 	string? TypeName = null)
 {
-	/// <summary>The part of <see cref="Slot"/> before the first dot: a package id, or <c>engine</c>.</summary>
-	public string Host => Slot[..Slot.IndexOf('.')];
+	/// <summary>The part of <see cref="Slot"/> before the slash: a package id, or <c>engine</c>.</summary>
+	public string Host => Slot[..Slot.IndexOf(PackageSlotNames.Separator)];
 }
 
-/// <summary>The slot name prefix the server owns; no package may take it as its id.</summary>
+/// <summary>
+/// A slot's full name is its host's id, a slash and the slot's own name, such as <c>scene/card</c>: a package id has
+/// no slash, and a slot's own name may hold dots (<c>scene/pose.button</c>).
+/// </summary>
 public static class PackageSlotNames
 {
-	/// <summary>The engine's own slots, such as <c>engine.command</c>; they take plugin types.</summary>
+	/// <summary>The host the server owns, for slots such as <c>engine/command</c>; no package may take it as its id.</summary>
 	public const string Engine = "engine";
+
+	/// <summary>What joins a host's id to a slot's own name.</summary>
+	public const char Separator = '/';
+
+	/// <summary>The full name of <paramref name="host"/>'s slot <paramref name="name"/>.</summary>
+	public static string Full(string host, string name) => $"{host}{Separator}{name}";
 }
 
 /// <summary>What happens to one slot or contribution in a plan.</summary>
@@ -105,7 +114,7 @@ public enum PackageSlotAction
 }
 
 /// <summary>One slot the package declares, or one it fills, in a plan, shown on the review screen.</summary>
-/// <param name="Slot">The slot's full name, such as <c>scene.card</c>.</param>
+/// <param name="Slot">The slot's full name, such as <c>scene/card</c>.</param>
 /// <param name="Contribution">True for a slot the package fills; false for one it declares.</param>
 /// <param name="Action">What happens to it.</param>
 /// <param name="Detail">Why, for <see cref="PackageSlotAction.Blocked"/>.</param>

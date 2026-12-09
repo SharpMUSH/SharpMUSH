@@ -34,10 +34,10 @@ depends:
       branch: main
 
 contributes:
-  - slot: availability.find
+  - slot: availability/find
     object: availability_scene
     attribute: TRANSFORM`AVAIL`FIND`SCENE
-  - slot: scene.card
+  - slot: scene/card
     object: scene_card
     attribute: TRANSFORM`CARD`AVAILABILITY
 

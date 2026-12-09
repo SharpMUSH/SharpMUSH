@@ -85,12 +85,12 @@ public class PackageSlotInstallTests
 		var host = NewId("host");
 		var filler = NewId("fill");
 		(await Installer.ApplyAsync(Host(host, "1.0.0"), Request(host))).Expect<PackageApplyResult>();
-		(await Installer.ApplyAsync(Filler(filler, $"{host}.card"), Request(filler))).Expect<PackageApplyResult>();
+		(await Installer.ApplyAsync(Filler(filler, $"{host}/card"), Request(filler))).Expect<PackageApplyResult>();
 
 		var hostRecord = (await Registry.GetInstalledPackageAsync(host)).Expect<InstalledPackageRecord>();
 		var fillerRecord = (await Registry.GetInstalledPackageAsync(filler)).Expect<InstalledPackageRecord>();
 		await Assert.That(hostRecord.Slots!.Single().Attribute).IsEqualTo("SLOT`CARD");
-		await Assert.That(fillerRecord.Contributions!.Single().Slot).IsEqualTo($"{host}.card");
+		await Assert.That(fillerRecord.Contributions!.Single().Slot).IsEqualTo($"{host}/card");
 		await Assert.That((await Registry.GetPackageDependenciesAsync(filler)).Select(d => d.DependsOnId)).Contains(host);
 	}
 
@@ -99,7 +99,7 @@ public class PackageSlotInstallTests
 	{
 		var filler = NewId("fill");
 
-		var refused = (await Installer.ApplyAsync(Filler(filler, $"{NewId("gone")}.card"), Request(filler))).Expect<Error<string>>();
+		var refused = (await Installer.ApplyAsync(Filler(filler, $"{NewId("gone")}/card"), Request(filler))).Expect<Error<string>>();
 
 		await Assert.That(refused.Value).Contains("not installed");
 	}
@@ -111,12 +111,12 @@ public class PackageSlotInstallTests
 		var filler = NewId("fill");
 		(await Installer.ApplyAsync(Host(host, "1.0.0", withSlot: false), Request(host))).Expect<PackageApplyResult>();
 
-		var plan = await Installer.PlanAsync(Filler(filler, $"{host}.card"));
-		var refused = (await Installer.ApplyAsync(Filler(filler, $"{host}.card"), Request(filler))).Expect<Error<string>>();
+		var plan = await Installer.PlanAsync(Filler(filler, $"{host}/card"));
+		var refused = (await Installer.ApplyAsync(Filler(filler, $"{host}/card"), Request(filler))).Expect<Error<string>>();
 
 		await Assert.That(plan.IsBlocked).IsTrue();
 		await Assert.That(plan.Slots!.Single().Detail).IsEqualTo($"{host} 1.0.0 has no slot card.");
-		await Assert.That(refused.Value).Contains($"slot {host}.card: {host} 1.0.0 has no slot card.");
+		await Assert.That(refused.Value).Contains($"slot {host}/card: {host} 1.0.0 has no slot card.");
 	}
 
 	[Test]
@@ -125,7 +125,7 @@ public class PackageSlotInstallTests
 		var host = NewId("host");
 		var filler = NewId("fill");
 		(await Installer.ApplyAsync(Host(host, "1.0.0"), Request(host))).Expect<PackageApplyResult>();
-		(await Installer.ApplyAsync(Filler(filler, $"{host}.card"), Request(filler))).Expect<PackageApplyResult>();
+		(await Installer.ApplyAsync(Filler(filler, $"{host}/card"), Request(filler))).Expect<PackageApplyResult>();
 
 		var refused = (await Installer.ApplyAsync(Host(host, "2.0.0", withSlot: false), Request(host))).Expect<Error<string>>();
 
@@ -138,7 +138,7 @@ public class PackageSlotInstallTests
 		var host = NewId("host");
 		var filler = NewId("fill");
 		(await Installer.ApplyAsync(Host(host, "1.0.0"), Request(host))).Expect<PackageApplyResult>();
-		(await Installer.ApplyAsync(Filler(filler, $"{host}.card"), Request(filler))).Expect<PackageApplyResult>();
+		(await Installer.ApplyAsync(Filler(filler, $"{host}/card"), Request(filler))).Expect<PackageApplyResult>();
 
 		var refused = (await Installer.UninstallAsync(host)).Expect<Error<string>>();
 
@@ -152,7 +152,7 @@ public class PackageSlotInstallTests
 		var filler = NewId("fill");
 		(await Installer.ApplyAsync(Host(host, "1.0.0", withSlot: false), Request(host))).Expect<PackageApplyResult>();
 		(await Installer.ApplyAsync(Host(host, "1.1.0"), Request(host))).Expect<PackageApplyResult>();
-		(await Installer.ApplyAsync(Filler(filler, $"{host}.card"), Request(filler))).Expect<PackageApplyResult>();
+		(await Installer.ApplyAsync(Filler(filler, $"{host}/card"), Request(filler))).Expect<PackageApplyResult>();
 
 		var refused = (await Installer.RollbackAsync(host, 1)).Expect<Error<string>>();
 
@@ -168,8 +168,8 @@ public class PackageSlotInstallTests
 		var filler = NewId("fill");
 		(await Installer.ApplyAsync(Host(first, "1.0.0"), Request(first))).Expect<PackageApplyResult>();
 		(await Installer.ApplyAsync(Host(second, "1.0.0"), Request(second))).Expect<PackageApplyResult>();
-		(await Installer.ApplyAsync(Filler(filler, $"{first}.card"), Request(filler))).Expect<PackageApplyResult>();
-		(await Installer.ApplyAsync(Filler(filler, $"{second}.card", version: "2.0.0"), Request(filler))).Expect<PackageApplyResult>();
+		(await Installer.ApplyAsync(Filler(filler, $"{first}/card"), Request(filler))).Expect<PackageApplyResult>();
+		(await Installer.ApplyAsync(Filler(filler, $"{second}/card", version: "2.0.0"), Request(filler))).Expect<PackageApplyResult>();
 
 		(await Installer.RollbackAsync(filler, 1)).Expect<PackageRollbackResult>();
 
@@ -211,7 +211,7 @@ public class PackageSlotInstallTests
 
 		var refused = (await Installer.ApplyAsync(OnMasterRoom(second), Request(second))).Expect<Error<string>>();
 
-		await Assert.That(refused.Value).Contains($"already keeps slot {first}.card");
+		await Assert.That(refused.Value).Contains($"already keeps slot {first}/card");
 		(await Installer.UninstallAsync(first)).Expect<Success>();
 	}
 
@@ -225,7 +225,7 @@ public class PackageSlotInstallTests
 		(await Installer.ApplyAsync(Host(host, "1.0.0"), Request(host))).Expect<PackageApplyResult>();
 		foreach (var id in new[] { c, a, b })
 		{
-			(await Installer.ApplyAsync(Filler(id, $"{host}.card"), Request(id))).Expect<PackageApplyResult>();
+			(await Installer.ApplyAsync(Filler(id, $"{host}/card"), Request(id))).Expect<PackageApplyResult>();
 		}
 
 		var store = (await Registry.GetPackageObjectsAsync(host)).Single().Objid;
@@ -252,23 +252,23 @@ public class PackageSlotInstallTests
 		var d = NewId("fill");
 		var order = Services.GetRequiredService<IPackageSlotOrderService>();
 		(await Installer.ApplyAsync(Host(host, "1.0.0"), Request(host))).Expect<PackageApplyResult>();
-		(await Installer.ApplyAsync(Filler(a, $"{host}.card"), Request(a))).Expect<PackageApplyResult>();
-		(await Installer.ApplyAsync(Filler(b, $"{host}.card"), Request(b))).Expect<PackageApplyResult>();
-		(await Installer.ApplyAsync(Filler(c, $"{host}.card", needs: a), Request(c))).Expect<PackageApplyResult>();
+		(await Installer.ApplyAsync(Filler(a, $"{host}/card"), Request(a))).Expect<PackageApplyResult>();
+		(await Installer.ApplyAsync(Filler(b, $"{host}/card"), Request(b))).Expect<PackageApplyResult>();
+		(await Installer.ApplyAsync(Filler(c, $"{host}/card", needs: a), Request(c))).Expect<PackageApplyResult>();
 		var store = (await Registry.GetPackageObjectsAsync(host)).Single().Objid;
 
-		var done = (await order.OrderSlotAsync($"{host}.card", [c, b])).Expect<PackageSlotOrderResult>();
+		var done = (await order.OrderSlotAsync($"{host}/card", [c, b])).Expect<PackageSlotOrderResult>();
 
 		await Assert.That(done.Order).IsEquivalentTo(new[] { a, c, b });
 		await Assert.That(done.Notes).IsEquivalentTo(new[] { $"{c} runs after {a}, which it needs." });
 		await Assert.That(await Read($"chain(get({store}/SLOT`CARD),start)")).IsEqualTo($"start-{a}-{c}-{b}");
 
-		(await Installer.ApplyAsync(Filler(b, $"{host}.card", version: "1.1.0"), Request(b))).Expect<PackageApplyResult>();
-		(await Installer.ApplyAsync(Filler(d, $"{host}.card"), Request(d))).Expect<PackageApplyResult>();
+		(await Installer.ApplyAsync(Filler(b, $"{host}/card", version: "1.1.0"), Request(b))).Expect<PackageApplyResult>();
+		(await Installer.ApplyAsync(Filler(d, $"{host}/card"), Request(d))).Expect<PackageApplyResult>();
 		await Assert.That(await Read($"chain(get({store}/SLOT`CARD),start)")).IsEqualTo($"start-{a}-{c}-{b}-{d}")
 			.Because("an update keeps the admin's order and a new filler goes last");
 
-		await Assert.That((await order.OrderSlotAsync($"{host}.card", [NewId("nobody")])).Expect<Error<string>>().Value)
+		await Assert.That((await order.OrderSlotAsync($"{host}/card", [NewId("nobody")])).Expect<Error<string>>().Value)
 			.Contains("does not fill");
 	}
 
@@ -287,7 +287,7 @@ public class PackageSlotInstallTests
 		      {{attribute}}: |-
 		        %0-{{id}}
 		contributes:
-		  - slot: {{host}}.card
+		  - slot: {{host}}/card
 		    object: on_host
 		    attribute: {{attribute}}
 		""");
@@ -303,11 +303,11 @@ public class PackageSlotInstallTests
 		(await Installer.ApplyAsync(Attaching(b, host, "TRANSFORM`CARD`B"), Request(b))).Expect<PackageApplyResult>();
 		var wanted = new[] { a, b }.Order(StringComparer.Ordinal).Reverse().ToArray();
 
-		(await Services.GetRequiredService<IPackageSlotOrderService>().OrderSlotAsync($"{host}.card", wanted))
+		(await Services.GetRequiredService<IPackageSlotOrderService>().OrderSlotAsync($"{host}/card", wanted))
 			.Expect<PackageSlotOrderResult>();
 
 		var view = (await PackageSlotListing.ReadAsync(Registry, Services.GetRequiredService<Mediator.IMediator>()))
-			.Single(slot => slot.Name == $"{host}.card");
+			.Single(slot => slot.Name == $"{host}/card");
 		await Assert.That(view.Fillers.Select(f => f.Package)).IsEquivalentTo(wanted, TUnit.Assertions.Enums.CollectionOrdering.Matching)
 			.Because("the listing reads the order from the slot's attribute, not from the package ids");
 	}
@@ -318,7 +318,7 @@ public class PackageSlotInstallTests
 		var host = NewId("host");
 		var filler = NewId("fill");
 		(await Installer.ApplyAsync(Host(host, "1.0.0"), Request(host))).Expect<PackageApplyResult>();
-		(await Installer.ApplyAsync(Filler(filler, $"{host}.card"), Request(filler))).Expect<PackageApplyResult>();
+		(await Installer.ApplyAsync(Filler(filler, $"{host}/card"), Request(filler))).Expect<PackageApplyResult>();
 		var store = (await Registry.GetPackageObjectsAsync(host)).Single().Objid;
 
 		(await Installer.ApplyAsync(Host(host, "1.1.0", attribute: "SLOT`FACE"), Request(host))).Expect<PackageApplyResult>();
@@ -333,7 +333,7 @@ public class PackageSlotInstallTests
 		var host = NewId("host");
 		var filler = NewId("fill");
 		(await Installer.ApplyAsync(Host(host, "1.0.0"), Request(host))).Expect<PackageApplyResult>();
-		(await Installer.ApplyAsync(Filler(filler, $"{host}.card"), Request(filler))).Expect<PackageApplyResult>();
+		(await Installer.ApplyAsync(Filler(filler, $"{host}/card"), Request(filler))).Expect<PackageApplyResult>();
 		var store = (await Registry.GetPackageObjectsAsync(host)).Single().Objid;
 
 		var moved = Parse($"""
@@ -374,14 +374,14 @@ public class PackageSlotInstallTests
 		(await Installer.ApplyAsync(Host(first, "1.0.0"), Request(first))).Expect<PackageApplyResult>();
 		(await Installer.ApplyAsync(Host(second, "1.0.0", extra: $"""
 			contributes:
-			  - slot: {first}.card
+			  - slot: {first}/card
 			    object: logger
 			    attribute: CARD
 			"""), Request(second))).Expect<PackageApplyResult>();
 
 		var refused = (await Installer.ApplyAsync(Host(first, "2.0.0", extra: $"""
 			contributes:
-			  - slot: {second}.card
+			  - slot: {second}/card
 			    object: logger
 			    attribute: CARD
 			"""), Request(first))).Expect<Error<string>>();

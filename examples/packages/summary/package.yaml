@@ -40,7 +40,7 @@ objects:
   # so a scene running in the room never records a summary.
   #
   # Trees: CMD` the hooked command, INC` the routine, FUN` the line. DATA`CONFIG` the settings
-  # +config summary shows. A package that fills the slot summary.line changes the line.
+  # +config summary shows. A package that fills the slot summary/line changes the line.
   - ref: summary
     type: thing
     name: Summary
@@ -90,7 +90,7 @@ objects:
       # of theirs.
       FUN`TRANSFORMS: |-
         trim(v(SLOT`%0) [iter(lattr(%!/TRANSFORM`%0`*),if(member(v(SLOT`%0),objid(%!)/%i0),,objid(%!)/%i0))])
-      # %<player> and %<text>: the line the room is told, through each contribution to the slot summary.line,
+      # %<player> and %<text>: the line the room is told, through each contribution to the slot summary/line,
       # in order, each given the line so far as %0, the player as %1 and the summary as %2.
       FUN`LINE:
         value: |-
@@ -143,8 +143,8 @@ objects:
 
         Output: one line saying what the setting is now and what it was.
 
-        Another package can change the line by filling the slot `summary.line` under `contributes:` in
-        its manifest. Each contribution, in the order `@package/slot summary.line` lists, is given the
+        Another package can change the line by filling the slot `summary/line` under `contributes:` in
+        its manifest. Each contribution, in the order `@package/slot summary/line` lists, is given the
         line so far as `%%0`, the player as `%%1` and the summary as `%%2`, and returns the line. A game
         does the same without a package with `` TRANSFORM`SUMMARY`LINE`<name> `` on the Summary object,
         which runs after the packages', in name order.

@@ -135,13 +135,13 @@ public class PackageSlotManifestTests
 	{
 		var manifest = Manifest("""
 			contributes:
-			  - slot: scene.card
+			  - slot: scene/card
 			    object: logger
 			    attribute: transform`safety
 			""");
 
 		var contribution = manifest.Contributions.Single();
-		await Assert.That(contribution.Slot).IsEqualTo("scene.card");
+		await Assert.That(contribution.Slot).IsEqualTo("scene/card");
 		await Assert.That(contribution.Host).IsEqualTo("scene");
 		await Assert.That(contribution.Ref).IsEqualTo("logger");
 		await Assert.That(contribution.Attribute).IsEqualTo("TRANSFORM`SAFETY");
@@ -150,15 +150,15 @@ public class PackageSlotManifestTests
 
 	[Test]
 	[Arguments("slot: card\n    object: logger\n    attribute: TRANSFORM`SAFETY", "contributes[0].slot")]
-	[Arguments("slot: Scene.card\n    object: logger\n    attribute: TRANSFORM`SAFETY", "contributes[0].slot")]
-	[Arguments("slot: scene.card\n    attribute: TRANSFORM`SAFETY", "contributes[0].object")]
-	[Arguments("slot: scene.card\n    object: logger", "contributes[0].attribute")]
-	[Arguments("slot: scene.card\n    object: logger\n    attribute: TRANSFORM`MISSING", "contributes[0].attribute")]
-	[Arguments("slot: scene.card\n    object: logger\n    attribute: TRANSFORM`SAFETY\n    after: [scene-availability]", "contributes[0].after")]
-	[Arguments("slot: scene.card\n    object: logger\n    attribute: TRANSFORM`SAFETY\n    before: [scene-availability]", "contributes[0].before")]
-	[Arguments("slot: scene-safety.card\n    object: logger\n    attribute: TRANSFORM`SAFETY", "contributes[0].slot")]
-	[Arguments("slot: scene.card\n    object: logger\n    attribute: TRANSFORM`SAFETY\n    type: A.B", "contributes[0].type")]
-	[Arguments("slot: engine.command\n    object: logger\n    attribute: TRANSFORM`SAFETY", "contributes[0].slot")]
+	[Arguments("slot: Scene/card\n    object: logger\n    attribute: TRANSFORM`SAFETY", "contributes[0].slot")]
+	[Arguments("slot: scene/card\n    attribute: TRANSFORM`SAFETY", "contributes[0].object")]
+	[Arguments("slot: scene/card\n    object: logger", "contributes[0].attribute")]
+	[Arguments("slot: scene/card\n    object: logger\n    attribute: TRANSFORM`MISSING", "contributes[0].attribute")]
+	[Arguments("slot: scene/card\n    object: logger\n    attribute: TRANSFORM`SAFETY\n    after: [scene-availability]", "contributes[0].after")]
+	[Arguments("slot: scene/card\n    object: logger\n    attribute: TRANSFORM`SAFETY\n    before: [scene-availability]", "contributes[0].before")]
+	[Arguments("slot: scene-safety/card\n    object: logger\n    attribute: TRANSFORM`SAFETY", "contributes[0].slot")]
+	[Arguments("slot: scene/card\n    object: logger\n    attribute: TRANSFORM`SAFETY\n    type: A.B", "contributes[0].type")]
+	[Arguments("slot: engine/command\n    object: logger\n    attribute: TRANSFORM`SAFETY", "contributes[0].slot")]
 	public async Task AContributionThatCannotBePlacedIsRefused(string entry, string path)
 	{
 		await Assert.That(RefusedPaths($"contributes:\n  - {entry}")).Contains(path);
@@ -176,12 +176,12 @@ public class PackageSlotManifestTests
 			    attribute: SLOT`CARD
 			    description: The card.
 			contributes:
-			  - slot: scene-safety.card
+			  - slot: scene-safety/card
 			    object: logger
 			    attribute: TRANSFORM`SAFETY
 			""");
 
-		await Assert.That(manifest.Contributions.Single().Slot).IsEqualTo("scene-safety.card");
+		await Assert.That(manifest.Contributions.Single().Slot).IsEqualTo("scene-safety/card");
 	}
 
 	[Test]
@@ -189,10 +189,10 @@ public class PackageSlotManifestTests
 	{
 		await Assert.That(RefusedPaths("""
 			contributes:
-			  - slot: scene.card
+			  - slot: scene/card
 			    object: logger
 			    attribute: TRANSFORM`SAFETY
-			  - slot: scene.card
+			  - slot: scene/card
 			    object: logger
 			    attribute: CMD`SHEET
 			""")).Contains("contributes[1].slot");
@@ -210,7 +210,7 @@ public class PackageSlotManifestTests
 			    attribute: SLOT`CARD
 			    description: x
 			contributes:
-			  - slot: scene.card
+			  - slot: scene/card
 			    object: logger
 			    attribute: TRANSFORM`SAFETY
 			""", format: "1.27").Expect<ParsedPackageManifest>();
@@ -257,27 +257,41 @@ public class PackageSlotManifestTests
 	}
 
 	[Test]
+	public async Task ASlotsOwnNameMayHoldDots_TheSlashAloneSeparatesItsHost()
+	{
+		var manifest = Plugin("""
+			contributes:
+			  - slot: scene/pose.button
+			    type: SceneBehavior.PoseButton
+			""", package: "scene-untitled");
+
+		var contribution = manifest.Contributions.Single();
+		await Assert.That(contribution.Slot).IsEqualTo("scene/pose.button");
+		await Assert.That(contribution.Host).IsEqualTo("scene");
+	}
+
+	[Test]
 	public async Task APluginContributesATypeToAnotherPluginsSlotOrTheEngines()
 	{
 		var manifest = Plugin("""
 			contributes:
-			  - slot: scene.service
+			  - slot: scene/service
 			    type: SceneBehavior.UntitledSceneBehavior
-			  - slot: engine.command
+			  - slot: engine/command
 			    type: SceneBehavior.Outer+Interceptor
 			""", package: "scene-untitled");
 
 		await Assert.That(manifest.Contributions).IsEquivalentTo(new[]
 		{
-			new PackageContributionSpec("scene.service", PackageSlotForm.Type, TypeName: "SceneBehavior.UntitledSceneBehavior"),
-			new PackageContributionSpec("engine.command", PackageSlotForm.Type, TypeName: "SceneBehavior.Outer+Interceptor")
+			new PackageContributionSpec("scene/service", PackageSlotForm.Type, TypeName: "SceneBehavior.UntitledSceneBehavior"),
+			new PackageContributionSpec("engine/command", PackageSlotForm.Type, TypeName: "SceneBehavior.Outer+Interceptor")
 		});
 	}
 
 	[Test]
-	[Arguments("slot: scene.service", "contributes[0].type")]
-	[Arguments("slot: scene.service\n    type: not a type", "contributes[0].type")]
-	[Arguments("slot: scene.service\n    type: A.B\n    attribute: X", "contributes[0].attribute")]
+	[Arguments("slot: scene/service", "contributes[0].type")]
+	[Arguments("slot: scene/service\n    type: not a type", "contributes[0].type")]
+	[Arguments("slot: scene/service\n    type: A.B\n    attribute: X", "contributes[0].attribute")]
 	public async Task APluginContributionWithoutAClassIsRefused(string entry, string path)
 	{
 		await Assert.That(PluginRefusedPaths($"contributes:\n  - {entry}", package: "scene-untitled")).Contains(path);
@@ -286,7 +300,7 @@ public class PackageSlotManifestTests
 	[Test]
 	public async Task OnlySoftcodePackagesAndPluginsHaveSlots()
 	{
-		var issues = Parse("slots:\n  - name: card\n    kind: list\n    since: 1.0.0\n    description: x\ncontributes:\n  - slot: scene.card",
+		var issues = Parse("slots:\n  - name: card\n    kind: list\n    since: 1.0.0\n    description: x\ncontributes:\n  - slot: scene/card",
 				package: "scene-theme", kind: "kind: theme\n", objects: "")
 			.Expect<PackageManifestFailure>().Issues.Select(i => i.Path).ToList();
 

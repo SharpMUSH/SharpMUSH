@@ -152,13 +152,13 @@ public class SceneDetailIntegrationTests
 		var marker = TestIsolationHelpers.GenerateUniqueName("Filtered");
 		(string Id, string Slot, string Code, string[] After)[] contributions =
 		[
-			($"{prefix}-card", "scene.card", $"%0%r{marker}-card-%1", []),
-			($"{prefix}-title", "scene.list-title", "~t%1 %0", []),
-			($"{prefix}-head", "scene.log-head", $"{marker}-head%r%0", []),
-			($"{prefix}-rule", "scene.pose-rule", "%0 ~p%2", []),
-			($"{prefix}-join", "scene.join", $"%0%r{marker}-joined-%1", []),
-			($"{prefix}-first", "scene.detail-show", "%0-first", []),
-			($"{prefix}-second", "scene.detail-show", "%0-second", [$"{prefix}-first"])
+			($"{prefix}-card", "scene/card", $"%0%r{marker}-card-%1", []),
+			($"{prefix}-title", "scene/list-title", "~t%1 %0", []),
+			($"{prefix}-head", "scene/log-head", $"{marker}-head%r%0", []),
+			($"{prefix}-rule", "scene/pose-rule", "%0 ~p%2", []),
+			($"{prefix}-join", "scene/join", $"%0%r{marker}-joined-%1", []),
+			($"{prefix}-first", "scene/detail-show", "%0-first", []),
+			($"{prefix}-second", "scene/detail-show", "%0-second", [$"{prefix}-first"])
 		];
 		try
 		{
@@ -172,7 +172,7 @@ public class SceneDetailIntegrationTests
 
 			await Assert.That(await As(owner, "+scene/set era=1980s")).Contains("Era is now 1980s-first-second-third.")
 				.Because("contributions to one slot run in order, each given what the one before returned, then the game's own");
-			// scene-help fills scene.help with an attribute on the Logger itself: it runs once, not again as the game's own.
+			// scene-help fills scene/help with an attribute on the Logger itself: it runs once, not again as the game's own.
 			var help = await As(owner, "+scene/help");
 			await Assert.That(help.Split("+help scene explains them.").Length).IsEqualTo(2);
 			await Assert.That(await As(owner, $"+scene {scene}")).Contains($"{marker}-card-{scene}").And.Contains("1980s-first-second-third");

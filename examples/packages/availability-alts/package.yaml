@@ -12,7 +12,7 @@ bridge: true
 requires_server: ">=0.1"
 
 # A bridge: it joins two packages that do not know about each other. availability counts a reader's own characters
-# as one person, and asks its slot availability.together which characters anyone else may know are together;
+# as one person, and asks its slot availability/together which characters anyone else may know are together;
 # alts keeps whether an account's list is public and which characters it hides. This package fills that slot.
 # Uninstalling it leaves each character counted on its own again, and neither package changes.
 depends:
@@ -30,7 +30,7 @@ depends:
       branch: main
 
 contributes:
-  - slot: availability.together
+  - slot: availability/together
     object: availability_together
     attribute: TRANSFORM`AVAIL`TOGETHER`ALTS
 

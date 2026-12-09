@@ -313,7 +313,7 @@ objects:
         value: |-
           datacolumns(u(%!/FUN`DISPLAY`TABLE`OPTIONS,1%r2%r3,1%r2%r3%r2,%r%r%r1,%r%r%r20),tone(strong,Name)%r[iter(%0,name(%i0),,%r)],>[tone(strong,Idle)]%r[iter(%0,u(%!/FUN`DISPLAY`DURATION,idle(%i0)),,%r)],tone(strong,Where)%r[iter(%0,if(findable(%#,%i0),name(room(%i0)),-),,%r)],tone(strong,Status)%r[iter(%0,firstof(u(%!/FUN`WATCH`STATUS,%i0),-),,%r)])
         flags: [funsyntax]
-      # %0 a player: the status +who shows for them, from every package that fills the slot who-where.status
+      # %0 a player: the status +who shows for them, from every package that fills the slot who-where/status
       # (who-where's FUN`FILTER`APPLY), or nothing.
       FUN`WATCH`STATUS:
         value: |-

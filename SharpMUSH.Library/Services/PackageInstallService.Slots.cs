@@ -50,7 +50,7 @@ public partial class PackageInstallService
 			{
 				if (HelperFunctions.ParseDbRef(byRef.GetValueOrDefault(slot.Ref!) ?? "") is DBRef store)
 				{
-					taken.TryAdd((store, slot.Attribute!.ToUpperInvariant()), $"{other.Id}.{slot.Name}");
+					taken.TryAdd((store, slot.Attribute!.ToUpperInvariant()), PackageSlotNames.Full(other.Id, slot.Name));
 				}
 			}
 		}
@@ -63,7 +63,7 @@ public partial class PackageInstallService
 				continue;
 			}
 
-			var name = $"{packageId}.{slot.Name}";
+			var name = PackageSlotNames.Full(packageId, slot.Name);
 			var key = (store, slot.Attribute!.ToUpperInvariant());
 			if (!taken.TryAdd(key, name))
 			{
@@ -176,7 +176,7 @@ public partial class PackageInstallService
 		{
 			foreach (var slot in (host.Slots ?? []).Where(s => s is { Accepts: PackageSlotForm.Attribute, Ref: not null, Attribute: not null }))
 			{
-				var name = $"{host.Id}.{slot.Name}";
+				var name = PackageSlotNames.Full(host.Id, slot.Name);
 				if (HelperFunctions.ParseDbRef(await ObjidAsync(host.Id, slot.Ref!) ?? "") is not DBRef store)
 				{
 					continue;
