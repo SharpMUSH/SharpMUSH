@@ -67,13 +67,16 @@ public static class PackageManifestWriter
 			}
 		}
 
-		if (manifest.StyleFiles is { Count: > 0 } styles)
+		foreach (var (key, global) in new[] { ("styles", false), ("global_styles", true) })
 		{
-			yaml.AppendLine();
-			yaml.AppendLine("styles:");
-			foreach (var style in styles)
+			if (manifest.StyleFiles.Where(style => style.Global == global).ToList() is { Count: > 0 } styles)
 			{
-				yaml.Append("  - ").AppendLine(style.File);
+				yaml.AppendLine();
+				yaml.Append(key).AppendLine(":");
+				foreach (var style in styles)
+				{
+					yaml.Append("  - ").AppendLine(style.File);
+				}
 			}
 		}
 

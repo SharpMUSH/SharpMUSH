@@ -6,7 +6,7 @@ using SharpMUSH.Library.Services.Interfaces;
 namespace SharpMUSH.Library.Services;
 
 /// <summary>
-/// Reads the stylesheets a package lists under <c>styles:</c> (format 1.28) once, before the manifest is planned, and
+/// Reads the stylesheets a package lists under <c>styles:</c> and <c>global_styles:</c> (format 1.28) once, before the manifest is planned, and
 /// checks them (<see cref="PackageStyles.Check"/>): the review screen and the apply see the same text.
 /// </summary>
 /// <summary>A package's stylesheets read and checked: the manifest holding them, and what the review should warn of.</summary>
@@ -48,9 +48,14 @@ public static class PackageStyleFiles
 					{
 						case string css:
 							total += css.Length;
-							var check = PackageStyles.Check(css);
+							var check = PackageStyles.Check(css, style.Global);
 							problems.AddRange(check.Errors.Select(problem => $"{style.File}: {problem}"));
 							warnings.AddRange(check.Warnings.Select(warning => $"{style.File}: {warning}"));
+							if (style.Global)
+							{
+								warnings.Add($"{style.File}: {PackageStyles.GlobalWarning}");
+							}
+
 							styles.Add(style with { Css = css });
 							break;
 						case Error<string> error:

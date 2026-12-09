@@ -28,7 +28,7 @@ public partial class PackageManifestService : IPackageManifestService
 		"category", "subcategory", "bridge", "wiki_collection_name", "wiki_landing_page",
 		"convention_prefix", "requires_server", "verified_server", "maximum_server", "replaces", "conflicts", "depends", "configure", "objects",
 		"kind", "application", "binaries", "categories", "permissions", "roles", "settings", "locale", "wiki", "plugins",
-		"attributes", "grants", "wiki_properties", "preferences", "themes", "commands", "pin_order", "images", "slots", "contributes", "styles"
+		"attributes", "grants", "wiki_properties", "preferences", "themes", "commands", "pin_order", "images", "slots", "contributes", "styles", "global_styles"
 	};
 
 	private static readonly IReadOnlySet<string> KnownBinaryFileKeys = new HashSet<string>(StringComparer.Ordinal)

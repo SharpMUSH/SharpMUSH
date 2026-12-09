@@ -165,6 +165,37 @@ public class PackageStyleInstallTests
 	}
 
 	[Test]
+	public async Task AGlobalSheetIsServedUnscopedAndGoesWithTheUninstall()
+	{
+		var id = NewId("sitewide");
+		var manifest = new PackageManifestService().ParseManifest($"""
+			format: "1.28"
+			package: {id}
+			title: Site look
+			version: "1.0.0"
+			objects:
+			  - ref: thing
+			    type: thing
+			    name: Site {id}
+			global_styles:
+			  - site.css
+			""").Expect<ParsedPackageManifest>().Manifest;
+		var css = $".{id}-banner {{ gap: 3px; }}";
+
+		var plan = await Installer.PlanAsync(manifest with { Styles = [new PackageStyleFile("site.css") { Css = css, Global = true }] });
+		await Assert.That(plan.Notes).Contains(note => note.StartsWith("Adds its global portal stylesheet (site.css)", StringComparison.Ordinal));
+
+		(await Installer.ApplyAsync(manifest, Request(id), fileSource: new Files(new() { ["site.css"] = css }))).Expect<PackageApplyResult>();
+		var installed = (await Registry.GetInstalledPackageAsync(id)).Expect<InstalledPackageRecord>();
+		await Assert.That(installed.GlobalStyles).IsEqualTo(css);
+		await Assert.That(installed.Styles).IsNull();
+		await Assert.That((await SheetAsync()).Body).Contains($"/* {id} (global) */\n{css}\n");
+
+		(await Installer.UninstallAsync(id)).Expect<Success>();
+		await Assert.That((await SheetAsync()).Body).DoesNotContain(css);
+	}
+
+	[Test]
 	public async Task TheSameSheetAnswersNotModified()
 	{
 		var (_, _, etag) = await SheetAsync();

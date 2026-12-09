@@ -124,6 +124,9 @@ public sealed record PackageRevisionSnapshot(
 	/// <summary>The package's stylesheets at this revision, as one checked sheet; rollback restores them. Null for none.</summary>
 	public string? Styles { get; init; }
 
+	/// <summary>The package's global stylesheets at this revision, as one checked sheet; rollback restores them. Null for none.</summary>
+	public string? GlobalStyles { get; init; }
+
 	/// <summary>
 	/// The dependencies recorded at this revision, declared and implied by its contributions; rollback restores them with
 	/// the contributions. Null in a snapshot recorded before they were kept, where rollback leaves the edges as they are.

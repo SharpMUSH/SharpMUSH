@@ -50,6 +50,44 @@ public class PackageStylesTests
 	}
 
 	[Test]
+	public async Task AManifestListsGlobalStylesheetsApart()
+	{
+		var manifest = Parse(Manifest("styles:\n  - card.css\nglobal_styles:\n  - site.css")).Expect<ParsedPackageManifest>().Manifest;
+
+		await Assert.That(manifest.StyleFiles.Select(style => (style.File, style.Global))).IsEquivalentTo([("card.css", false), ("site.css", true)]);
+		var again = Parse(PackageManifestWriter.Write(manifest)).Expect<ParsedPackageManifest>().Manifest;
+		await Assert.That(again.StyleFiles.Select(style => (style.File, style.Global))).IsEquivalentTo([("card.css", false), ("site.css", true)]);
+	}
+
+	[Test]
+	public async Task AFileListedAsScopedAndGlobalIsRefused()
+	{
+		await Assert.That(Errors(Manifest("styles:\n  - card.css\nglobal_styles:\n  - card.css")))
+			.Contains("global_styles[0]: 'card.css' is listed twice.");
+	}
+
+	[Test]
+	public async Task AGlobalSheetLoadsWithAWarningAndKeepsItsOwnSheet()
+	{
+		var manifest = Parse(Manifest("styles:\n  - card.css\nglobal_styles:\n  - site.css")).Expect<ParsedPackageManifest>().Manifest;
+		var loaded = (await PackageStyleFiles.LoadAsync(manifest, new Files(new()
+		{
+			["card.css"] = ".card { gap: 1px; }",
+			["site.css"] = "@keyframes glow { from { opacity: 0; } }\nbody { color: red; }"
+		}))).Expect<PackageStyleLoad>();
+
+		await Assert.That(loaded.Manifest.StyleSheet).IsEqualTo(".card { gap: 1px; }");
+		await Assert.That(loaded.Manifest.GlobalStyleSheet).IsEqualTo("@keyframes glow { from { opacity: 0; } }\nbody { color: red; }");
+		await Assert.That(loaded.Warnings).IsEquivalentTo([$"site.css: {PackageStyles.GlobalWarning}"]);
+	}
+
+	[Test]
+	public async Task AGlobalSheetMustStillBalance()
+	{
+		await Assert.That(PackageStyles.Check(".a { x: 1; } }", global: true).Errors.Single()).Contains("closes nothing");
+	}
+
+	[Test]
 	public async Task BeforeFormat128StylesAreIgnoredWithAWarning()
 	{
 		var parsed = Parse(Manifest("styles:\n  - card.css", format: "1.27")).Expect<ParsedPackageManifest>();
@@ -247,6 +285,22 @@ public class PackageStylesTests
 			@scope ([data-package="base-kit"]) to (:scope [data-package]) {
 			.card { padding: 1rem; }
 			}
+			/* scene */
+			@scope ([data-package="scene"]) to (:scope [data-package]) {
+			.pose { gap: 0; }
+			}
+
+			""".ReplaceLineEndings("\n"));
+	}
+
+	[Test]
+	public async Task GlobalSheetsComeFirstWithNoScope()
+	{
+		var sheet = PackageStyles.Compose([("scene", ".pose { gap: 0; }")], [("site-look", "body { color: red; }\n")]);
+
+		await Assert.That(sheet).IsEqualTo("""
+			/* site-look (global) */
+			body { color: red; }
 			/* scene */
 			@scope ([data-package="scene"]) to (:scope [data-package]) {
 			.pose { gap: 0; }

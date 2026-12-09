@@ -135,18 +135,24 @@ public sealed record PackageManifest(
 	public IReadOnlyList<PackageContributionSpec> Contributions => Contributes ?? [];
 
 	/// <summary>
-	/// The stylesheets the package ships for its own portal content (<c>styles:</c>, format 1.28); null for none (see
+	/// The stylesheets the package ships (format 1.28): <c>styles:</c> for its own portal content, then
+	/// <c>global_styles:</c> for the whole portal (<see cref="PackageStyleFile.Global"/>); null for none (see
 	/// <see cref="StyleFiles"/>).
 	/// </summary>
 	public IReadOnlyList<PackageStyleFile>? Styles { get; init; }
 
-	/// <summary>The stylesheets the package ships for its own portal content; never null.</summary>
+	/// <summary>Every stylesheet the package ships, scoped and global; never null.</summary>
 	public IReadOnlyList<PackageStyleFile> StyleFiles => Styles ?? [];
 
-	/// <summary>The package's stylesheets as one sheet, in the order it lists them, once they are read; null for none.</summary>
-	public string? StyleSheet => StyleFiles.Count == 0 || StyleFiles.Any(file => file.Css is null)
+	/// <summary>The <c>styles:</c> sheets as one sheet, in the order the package lists them, once read; null for none.</summary>
+	public string? StyleSheet => Joined(StyleFiles.Where(file => !file.Global).ToList());
+
+	/// <summary>The <c>global_styles:</c> sheets as one sheet, in the order the package lists them, once read; null for none.</summary>
+	public string? GlobalStyleSheet => Joined(StyleFiles.Where(file => file.Global).ToList());
+
+	private static string? Joined(IReadOnlyList<PackageStyleFile> files) => files.Count == 0 || files.Any(file => file.Css is null)
 		? null
-		: string.Join("\n", StyleFiles.Select(file => file.Css));
+		: string.Join("\n", files.Select(file => file.Css));
 
 	/// <summary>What the package ships: softcode objects, wiki pages, a portal application, a plugin.</summary>
 	public PackageContents Contents =>

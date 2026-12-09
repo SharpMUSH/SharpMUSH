@@ -642,6 +642,7 @@ public partial class PackageInstallService
 			Slots = NullIfEmpty(manifest.DeclaredSlots),
 			Contributions = NullIfEmpty(manifest.Contributions),
 			Styles = manifest.StyleSheet,
+			GlobalStyles = manifest.GlobalStyleSheet,
 			Credits = PackageCredits.Of(manifest)
 		});
 
@@ -673,6 +674,7 @@ public partial class PackageInstallService
 			Slots = NullIfEmpty(manifest.DeclaredSlots),
 			Contributions = NullIfEmpty(manifest.Contributions),
 			Styles = manifest.StyleSheet,
+			GlobalStyles = manifest.GlobalStyleSheet,
 			Dependencies = dependencies
 		};
 
@@ -810,6 +812,7 @@ public partial class PackageInstallService
 			Slots = NullIfEmpty(manifest.DeclaredSlots),
 			Contributions = NullIfEmpty(manifest.Contributions),
 			Styles = manifest.StyleSheet,
+			GlobalStyles = manifest.GlobalStyleSheet,
 			Credits = PackageCredits.Of(manifest)
 		});
 
@@ -824,7 +827,8 @@ public partial class PackageInstallService
 			Preferences = manifest.Preferences,
 			Slots = NullIfEmpty(manifest.DeclaredSlots),
 			Contributions = NullIfEmpty(manifest.Contributions),
-			Styles = manifest.StyleSheet
+			Styles = manifest.StyleSheet,
+			GlobalStyles = manifest.GlobalStyleSheet
 		};
 		await registry.AddPackageRevisionAsync(new PackageRevisionRecord(
 			manifest.Name, revision,

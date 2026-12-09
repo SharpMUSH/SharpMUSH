@@ -29,6 +29,10 @@ public static class PackageStyles
 	/// <summary>The most stylesheets one package may list.</summary>
 	public const int MaxFiles = 8;
 
+	/// <summary>The review's warning for every <c>global_styles:</c> sheet.</summary>
+	public const string GlobalWarning =
+		"This sheet applies to the whole portal, not only the package's own content: it can restyle any page, other packages' content and the game's theme.";
+
 	/// <summary>The at-rules a package stylesheet may use: the conditional ones, which stay inside its scope.</summary>
 	public static readonly IReadOnlySet<string> AllowedAtRules = new HashSet<string>(StringComparer.Ordinal)
 	{
@@ -54,7 +58,12 @@ public static class PackageStyles
 	/// rest on the whole portal. A warning is shown on the review and the admin decides: a rule that reaches past the
 	/// package (a global at-rule, <c>!important</c>, a loading function).
 	/// </summary>
-	public static PackageStyleCheck Check(string css)
+	/// <param name="css">The sheet's text.</param>
+	/// <param name="global">
+	/// True for a <c>global_styles:</c> sheet, which is not put in a scope: an at-rule is no warning there, since the
+	/// whole sheet already reaches the whole portal (<see cref="GlobalWarning"/> says so once).
+	/// </param>
+	public static PackageStyleCheck Check(string css, bool global = false)
 	{
 		var problems = new List<string>();
 		var warnings = new List<string>();
@@ -119,7 +128,7 @@ public static class PackageStyles
 			{
 				i++;
 				var name = ReadIdent(css, ref i);
-				if (!AllowedAtRules.Contains(name))
+				if (!global && !AllowedAtRules.Contains(name))
 				{
 					warnings.Add($"@{name} reaches past the package's own content; the scoped at-rules are {string.Join(", ", AllowedAtRules.Select(rule => "@" + rule))}.");
 				}
@@ -177,14 +186,27 @@ public static class PackageStyles
 	/// </para>
 	/// </summary>
 	/// <param name="ordered">Package ids, each before the packages that depend on it, with each one's checked CSS.</param>
-	public static string Compose(IReadOnlyList<(string Package, string Css)> ordered)
+	/// <param name="global">
+	/// The same for <c>global_styles:</c>. These come first and are not put in a scope, so they apply to the whole
+	/// portal; a package's scoped rules come after them, so with equal selectors its own content keeps its own look.
+	/// </param>
+	public static string Compose(IReadOnlyList<(string Package, string Css)> ordered,
+		IReadOnlyList<(string Package, string Css)>? global = null)
 	{
-		if (ordered.Count == 0)
+		global ??= [];
+		if (ordered.Count == 0 && global.Count == 0)
 		{
 			return "/* No installed package ships a stylesheet. */\n";
 		}
 
 		var sheet = new StringBuilder();
+		foreach (var (package, css) in global)
+		{
+			sheet.Append("/* ").Append(package).Append(" (global) */\n")
+				.Append(css.TrimEnd())
+				.Append('\n');
+		}
+
 		foreach (var (package, css) in ordered)
 		{
 			sheet.Append("/* ").Append(package).Append(" */\n")
@@ -197,7 +219,7 @@ public static class PackageStyles
 	}
 
 	/// <summary>
-	/// The sheet for what is installed now: every package that ships a stylesheet, ordered by the dependencies of all
+	/// The sheet for what is installed now: every package that ships a stylesheet, global ones first, ordered by the dependencies of all
 	/// installed packages (a dependency first, then by id), so a package always follows the packages it builds on.
 	/// </summary>
 	public static async Task<string> ReadAsync(IPackageRegistryService registry)
@@ -205,7 +227,9 @@ public static class PackageStyles
 		var installed = await registry.GetInstalledPackagesAsync();
 		var styled = installed.Where(package => !string.IsNullOrEmpty(package.Styles))
 			.ToDictionary(package => package.Id, package => package.Styles!, StringComparer.OrdinalIgnoreCase);
-		if (styled.Count == 0)
+		var global = installed.Where(package => !string.IsNullOrEmpty(package.GlobalStyles))
+			.ToDictionary(package => package.Id, package => package.GlobalStyles!, StringComparer.OrdinalIgnoreCase);
+		if (styled.Count == 0 && global.Count == 0)
 		{
 			return Compose([]);
 		}
@@ -214,7 +238,8 @@ public static class PackageStyles
 			.ToLookup(edge => edge.PackageId, edge => edge.DependsOnId, StringComparer.OrdinalIgnoreCase);
 		var order = PackageDependencyOrder.For(installed.Select(package => package.Id).Order(StringComparer.Ordinal),
 			id => edges[id].Order(StringComparer.Ordinal));
-		return Compose(order.Ordered.Where(styled.ContainsKey).Select(id => (id, styled[id])).ToList());
+		return Compose(order.Ordered.Where(styled.ContainsKey).Select(id => (id, styled[id])).ToList(),
+			order.Ordered.Where(global.ContainsKey).Select(id => (id, global[id])).ToList());
 	}
 
 	/// <summary>Reads an identifier (and, after it, whether it opens a function) and warns of a loading function or a scripting property.</summary>

@@ -1102,6 +1102,35 @@ styles:
   a `:root` rule at the top of its `<head>`, and again whenever the theme
   changes, so `var(--accent)` works there too.
 
+### Global stylesheets
+
+`global_styles:` lists CSS files that apply to the whole portal, outside the
+package's own content: a site-wide banner, a font the game's pages share, a
+change to the portal's own layout.
+
+```yaml
+format: "1.28"
+package: harbour-look
+global_styles:
+  - css/site.css
+```
+
+```css
+/* css/site.css */
+@font-face { font-family: "Harbour"; src: local("Georgia"); }
+.portal-header { border-bottom: 2px solid var(--accent); }
+```
+
+- The review warns of every global stylesheet, since it can restyle any page,
+  other packages' content and the game's theme. The admin decides.
+- The checks are those of `styles:`, except that an at-rule is no warning of
+  its own here. Brackets, comments, strings and escapes must still close, so a
+  broken sheet cannot spill into the next package's.
+- Global sheets come before every package's scoped sheet, so a package's own
+  rules win in its own content when the selectors are equal.
+- A file is listed under `styles:` or `global_styles:`, not both. The 8-file and
+  32 KiB limits count both lists together.
+
 The portal reads all installed packages' stylesheets as one file,
 `/api/package-styles.css`, and reads it again after a package is installed,
 updated, rolled back or removed.
