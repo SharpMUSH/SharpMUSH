@@ -1,0 +1,40 @@
+@using SharpMUSH.Client.Components.Kit
+@implements IDisposable
+@inject IServiceProvider Services
+
+@* The installed packages' stylesheets (api/package-styles.css): each package's CSS applies only inside its own
+   content, which PackageScope marks. It is linked here rather than in index.html, so the first paint waits on nothing
+   from the server; no package content is on the page before the runtime starts anyway. It sits after ThemeProvider's
+   <style>, so inside its own content a package's rule wins a tie with the theme's. A package apply, uninstall or
+   rollback tells every tab its permissions may have changed, and the sheet is read again then. *@
+<link rel="stylesheet" href="@Href" data-package-styles />
+
+@code {
+    private int _version;
+    private ConnectionStateService? _connection;
+
+    private string Href => ApiUrl.Resolve("/api/package-styles.css") + (_version == 0 ? "" : $"?v={_version}");
+
+    protected override void OnInitialized()
+    {
+        _connection = Services.GetService<ConnectionStateService>();
+        if (_connection is not null)
+        {
+            _connection.OnPermissionsChanged += Reload;
+        }
+    }
+
+    private void Reload() => _ = InvokeAsync(() =>
+    {
+        _version++;
+        StateHasChanged();
+    });
+
+    public void Dispose()
+    {
+        if (_connection is not null)
+        {
+            _connection.OnPermissionsChanged -= Reload;
+        }
+    }
+}

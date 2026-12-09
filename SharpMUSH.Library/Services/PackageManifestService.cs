@@ -28,7 +28,7 @@ public partial class PackageManifestService : IPackageManifestService
 		"category", "subcategory", "bridge", "wiki_collection_name", "wiki_landing_page",
 		"convention_prefix", "requires_server", "verified_server", "maximum_server", "replaces", "conflicts", "depends", "configure", "objects",
 		"kind", "application", "binaries", "categories", "permissions", "roles", "settings", "locale", "wiki", "plugins",
-		"attributes", "grants", "wiki_properties", "preferences", "themes", "commands", "pin_order", "images", "slots", "contributes"
+		"attributes", "grants", "wiki_properties", "preferences", "themes", "commands", "pin_order", "images", "slots", "contributes", "styles"
 	};
 
 	private static readonly IReadOnlySet<string> KnownBinaryFileKeys = new HashSet<string>(StringComparer.Ordinal)
@@ -232,6 +232,7 @@ public partial class PackageManifestService : IPackageManifestService
 		wiki = rankedWiki;
 		var wikiLandingPage = ReadWikiLandingPage(doc, format, kind, wiki, issues);
 		var images = ReadImages(doc, kind, format, issues);
+		var styles = ReadStyles(doc, kind, format, issues);
 
 		ValidateRefs(objects, application, configure, dependencies, settings, wiki, issues);
 
@@ -279,7 +280,8 @@ public partial class PackageManifestService : IPackageManifestService
 			Contributes = contributions.Count == 0 ? null : contributions,
 			Themes = themes.Count == 0 ? null : themes,
 			PinOrder = pinOrder.Count == 0 ? null : pinOrder,
-			Images = images.Count == 0 ? null : images
+			Images = images.Count == 0 ? null : images,
+			Styles = styles.Count == 0 ? null : styles
 		};
 
 		return new ParsedPackageManifest(manifest, issues);

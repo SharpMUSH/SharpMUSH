@@ -73,6 +73,16 @@ public partial class PackageInstallService
 		// softcode: there is no plan/changeset to compute. Verify + trust-gate +
 		// deposit the binaries, then record the install (with the deployed file
 		// list) and return. The plugin loads on the next boot.
+		// The package's stylesheets are read once, here, so what is stored is what was checked.
+		switch (await PackageStyleFiles.LoadAsync(manifest, fileSource, cancellationToken))
+		{
+			case PackageManifest loaded:
+				manifest = loaded;
+				break;
+			case Error<string> error:
+				return error;
+		}
+
 		if (manifest.Kind is PackageKind.Plugin or PackageKind.Ui)
 		{
 			return await ApplyManagedAsync(manifest, request, fileSource, cancellationToken) switch
@@ -631,6 +641,7 @@ public partial class PackageInstallService
 			Commands = run.Commands,
 			Slots = NullIfEmpty(manifest.DeclaredSlots),
 			Contributions = NullIfEmpty(manifest.Contributions),
+			Styles = manifest.StyleSheet,
 			Credits = PackageCredits.Of(manifest)
 		});
 
@@ -661,6 +672,7 @@ public partial class PackageInstallService
 			Commands = run.Commands ?? [],
 			Slots = NullIfEmpty(manifest.DeclaredSlots),
 			Contributions = NullIfEmpty(manifest.Contributions),
+			Styles = manifest.StyleSheet,
 			Dependencies = dependencies
 		};
 
@@ -788,6 +800,7 @@ public partial class PackageInstallService
 			Preferences = manifest.Preferences,
 			Slots = NullIfEmpty(manifest.DeclaredSlots),
 			Contributions = NullIfEmpty(manifest.Contributions),
+			Styles = manifest.StyleSheet,
 			Credits = PackageCredits.Of(manifest)
 		});
 
@@ -801,7 +814,8 @@ public partial class PackageInstallService
 			WikiCollectionName = manifest.WikiCollectionName,
 			Preferences = manifest.Preferences,
 			Slots = NullIfEmpty(manifest.DeclaredSlots),
-			Contributions = NullIfEmpty(manifest.Contributions)
+			Contributions = NullIfEmpty(manifest.Contributions),
+			Styles = manifest.StyleSheet
 		};
 		await registry.AddPackageRevisionAsync(new PackageRevisionRecord(
 			manifest.Name, revision,

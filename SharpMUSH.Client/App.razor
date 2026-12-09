@@ -4,6 +4,7 @@
 <ThemeProvider>
     @* Offers a reload when the game was deployed under this tab; above the router, so every layout has it. *@
     <GameUpdateBanner />
+    <PackageStylesheet />
     <CascadingAuthenticationState>
         <Router AppAssembly="@typeof(App).Assembly" NotFoundPage="typeof(NotFound)">
             <Found Context="routeData">

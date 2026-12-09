@@ -1036,6 +1036,56 @@ contributes:
     type: SceneBehavior.UntitledSceneBehavior
 ```
 
+## Stylesheets (format 1.28)
+
+`styles:` lists CSS files in the package for what the package puts in the
+portal: its applications, and the widgets those applications place. The portal
+applies them inside that content only, and stops at another package's content
+placed inside it, so a package cannot change the rest of the page and two
+packages cannot restyle each other.
+
+```yaml
+format: "1.28"
+package: lore
+styles:
+  - css/lore.css
+```
+
+```css
+/* css/lore.css */
+:scope { display: block; }
+.entry.entry { padding: var(--space-4); border-radius: var(--radius); }
+.entry .title { color: var(--accent); font-size: var(--text-lg); }
+@media (max-width: 600px) { .entry.entry { padding: var(--space-2); } }
+```
+
+- Use the theme's tokens (`var(--accent)`, `var(--space-4)`, `var(--text-lg)`,
+  ...) for colours, spacing and type, so the content follows whatever theme the
+  game and the player choose.
+- `:scope` is the package's own box around its content.
+- The portal's components carry their own rules, written like
+  `.entry[b-1x2y3z]`. To win over one, write the class twice (`.entry.entry`),
+  as a theme's stylesheet does.
+- Allowed at-rules: `@media`, `@supports`, `@container`, `@starting-style`.
+  Everything else (`@import`, `@layer`, `@scope`, `@keyframes`, `@font-face`,
+  `@property`, ...) is refused, because it names something for the whole page
+  or moves the CSS out of the package's content.
+- Refused: `!important`; `url()`, `image()`, `image-set()`, `attr()` and
+  anything else that loads a file or reads an attribute; `<`; a string that
+  runs past the end of its line; braces that do not balance.
+- At most 8 files and 32 KiB of CSS in all. A theme package lists no `styles:`;
+  each of its themes has a `stylesheet`.
+- A plugin's Blazor components do not get their `.razor.css` files in the
+  portal. Ship the CSS under `styles:` instead.
+- A UI package (`kind: ui`) runs its page in a frame
+  of its own and does not get these files. Its page gets the theme's tokens as
+  a `:root` rule at the top of its `<head>`, and again whenever the theme
+  changes, so `var(--accent)` works there too.
+
+The portal reads all installed packages' stylesheets as one file,
+`/api/package-styles.css`, and reads it again after a package is installed,
+updated, rolled back or removed.
+
 ## Application packages (`kind: application`)
 
 Most packages are **softcode** packages (`kind: softcode`, the default): they

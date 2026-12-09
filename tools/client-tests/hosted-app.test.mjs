@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mount } from '../../SharpMUSH.Client/wwwroot/js/hosted-app.mjs';
+import { mount, themeTokens } from '../../SharpMUSH.Client/wwwroot/js/hosted-app.mjs';
 
 function harness() {
     const frames = new Map(), channels = [], listeners = new Set();
@@ -288,4 +288,51 @@ test('a command the host refuses is logged as refused, with the reason it gave',
     assert.equal(result.note, 'Refused: This package may not run commands.');
     assert.equal(logged.find(entry => entry.title === 'init').problem, false);
     instance.dispose();
+});
+
+// A computed style as getComputedStyle answers it: indexed property names, and getPropertyValue.
+function computed(values) {
+    const names = Object.keys(values);
+    return Object.assign([...names], { getPropertyValue: name => values[name] ?? '' });
+}
+
+test('the theme tokens keep plain custom properties and drop what could break out of a rule or load something', () => {
+    const environment = {
+        document: { documentElement: {} },
+        getComputedStyle: () => computed({
+            '--accent': ' #c96f3b ', '--space-4': '1rem', color: 'red', '--Bad': 'x', '--card-bg': 'url(/a.png)',
+            '--evil': 'red}body{color:red', '--tag': '</style><script>', '--empty': '', '--font-ui': '"Hanken Grotesk", sans-serif'
+        })
+    };
+    assert.deepEqual(themeTokens(environment), { '--accent': '#c96f3b', '--space-4': '1rem', '--font-ui': '"Hanken Grotesk", sans-serif' });
+});
+
+test('the frame starts with the host theme tokens and the init message carries them', async () => {
+    const h = harness(), a = h.frame('a');
+    h.environment.getComputedStyle = () => computed({ '--accent': '#c96f3b' });
+    const instance = mount('a', { instanceId: 'east', config: {}, html: '<html></html>', entryUrl: '/entry' }, {}, h.environment);
+    assert.ok(a.result.srcdoc.includes(':root{--accent:#c96f3b}'));
+    h.connect(a);
+    assert.deepEqual(a.sent[0].tokens, { '--accent': '#c96f3b' });
+    instance.dispose();
+});
+
+test('a theme change while the frame is open sends the new tokens, once, and nothing after dispose', async () => {
+    const h = harness(), a = h.frame('a');
+    let accent = '#c96f3b', observed = null, timers = [];
+    h.environment.getComputedStyle = () => computed({ '--accent': accent });
+    h.environment.MutationObserver = class { constructor(fn) { observed = fn; } observe() {} disconnect() { observed = null; } };
+    h.environment.setTimeout = fn => { timers.push(fn); return timers.length; };
+    h.environment.clearTimeout = () => {};
+    h.environment.document.getElementById = id => id === 'sharp-theme' ? {} : (id === 'a' ? a.result : null);
+    const instance = mount('a', { instanceId: 'east', config: {}, html: '<html></html>', entryUrl: '/entry' }, {}, h.environment);
+    h.connect(a);
+    observed(); observed(); accent = '#3b7fc9'; timers.splice(0).forEach(fn => fn());
+    const sent = a.port.received.filter(message => message.type === 'tokens');
+    assert.equal(sent.length, 1);
+    assert.deepEqual(sent[0].tokens, { '--accent': '#3b7fc9' });
+    observed?.(); timers.splice(0).forEach(fn => fn());
+    assert.equal(a.port.received.filter(message => message.type === 'tokens').length, 1);
+    instance.dispose();
+    assert.equal(observed, null);
 });

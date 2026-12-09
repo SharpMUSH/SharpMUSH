@@ -116,7 +116,8 @@ internal static class PackageToolApp
 		// Both checks run, so one report names every problem.
 		var binariesVerified = VerifyBinaries(yaml, packageDir, label);
 		var wikiVerified = VerifyWikiPages(parsed.Manifest, packageDir, label, strict);
-		var binariesOk = binariesVerified && wikiVerified;
+		var stylesVerified = VerifyStyles(parsed.Manifest, packageDir, label);
+		var binariesOk = binariesVerified && wikiVerified && stylesVerified;
 
 		var entries = parsed.Manifest.Declared.AttributeEntries.Count;
 		var entriesNote = entries > 0 ? $" ({entries} attribute entr{(entries == 1 ? "y" : "ies")})" : "";
@@ -150,6 +151,18 @@ internal static class PackageToolApp
 		}
 
 		return false;
+	}
+
+	/// <summary>Verifies that every stylesheet under <c>styles:</c> is in the package directory and passes the checks an install makes.</summary>
+	private static bool VerifyStyles(PackageManifest manifest, string packageDir, string label)
+	{
+		if (PackageStyleFiles.LoadAsync(manifest, new DirectoryPackageFileSource(packageDir)).GetAwaiter().GetResult() is Error<string> error)
+		{
+			Console.WriteLine($"ERROR {label}: {error.Value}");
+			return false;
+		}
+
+		return true;
 	}
 
 	private static readonly IDeserializer YamlDeserializer = new DeserializerBuilder().Build();

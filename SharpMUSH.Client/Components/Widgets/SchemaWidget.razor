@@ -32,7 +32,9 @@ else
 {
     @* A "shown": false answer draws nothing, but the host stays mounted so its refresh can bring the widget back. *@
     <CascadingValue Name="@SchemaApplicationHost.TrafficApp" Value="TrafficApp" IsFixed="true">
-        <SchemaApplicationHost Document="_schema" Data="_data" QuietWhenEmpty="QuietWhenEmpty" TitledByHost="TitledByHost" DataUrl="@_dataUrl" />
+        <PackageScope Package="@_package">
+            <SchemaApplicationHost Document="_schema" Data="_data" QuietWhenEmpty="QuietWhenEmpty" TitledByHost="TitledByHost" DataUrl="@_dataUrl" />
+        </PackageScope>
     </CascadingValue>
 }
 
@@ -61,6 +63,9 @@ else
 
     /// <summary>The application whose traffic this widget's requests are logged as: its slug.</summary>
     private string TrafficApp => Application?.Slug ?? WidgetName;
+
+    /// <summary>The package the application belongs to, whose stylesheet applies inside it (<see cref="PackageScope"/>).</summary>
+    private string? _package;
 
     private bool _loading = true;
     private PortalSchemaDocument? _schema;
@@ -103,8 +108,9 @@ else
         _dataUrl = null;
         FollowOobPackage(null);
 
-        var (schemaUrl, dataUrl, oobPackage) = await ResolveRoutesAsync();
+        var (schemaUrl, dataUrl, oobPackage, package) = await ResolveRoutesAsync();
         if (!Current(generation)) return;
+        _package = package;
         if (!string.IsNullOrWhiteSpace(schemaUrl))
         {
             var objid = await ResolveObjidIfNeededAsync(schemaUrl, dataUrl);
@@ -143,33 +149,34 @@ else
     /// Schema/data routes from config, else from the application catalog by slug, else a lazy fetch of
     /// the application by slug (so an app-backed widget renders even if the startup snapshot was empty).
     /// </summary>
-    private async Task<(string? SchemaUrl, string? DataUrl, string? OobPackage)> ResolveRoutesAsync()
+    private async Task<(string? SchemaUrl, string? DataUrl, string? OobPackage, string? Package)> ResolveRoutesAsync()
     {
         var schemaUrl = ConfigString("schemaUrl");
         var dataUrl = ConfigString("dataUrl");
         if (!string.IsNullOrWhiteSpace(schemaUrl))
         {
-            return (schemaUrl, dataUrl, null);
+            return (schemaUrl, dataUrl, null, null);
         }
 
         if (string.IsNullOrWhiteSpace(WidgetName))
         {
-            return (null, null, null);
+            return (null, null, null, null);
         }
 
         // The catalog loads alongside the first render; waiting for it costs no more than the fetch
         // below would, and spares the request when it has the app.
         if (Application is { } resolved)
         {
-            return (resolved.SchemaUrl, resolved.DataUrl, string.IsNullOrWhiteSpace(resolved.OobPackage) ? null : resolved.OobPackage);
+            return (resolved.SchemaUrl, resolved.DataUrl, string.IsNullOrWhiteSpace(resolved.OobPackage) ? null : resolved.OobPackage,
+                resolved.OwningPackage);
         }
 
         var widgetName = WidgetName;
         await Catalog.Loaded;
         var app = Catalog.Get(widgetName) ?? await RegistryClient.GetAsync(widgetName);
         return app is null
-            ? (null, null, null)
-            : (app.SchemaUrl, app.DataUrl, string.IsNullOrWhiteSpace(app.OobPackage) ? null : app.OobPackage);
+            ? (null, null, null, null)
+            : (app.SchemaUrl, app.DataUrl, string.IsNullOrWhiteSpace(app.OobPackage) ? null : app.OobPackage, app.OwningPackage);
     }
 
     /// <summary>Subscribes to the play connection's OOB pushes while this widget follows a package, and only then.</summary>

@@ -67,6 +67,16 @@ public static class PackageManifestWriter
 			}
 		}
 
+		if (manifest.StyleFiles is { Count: > 0 } styles)
+		{
+			yaml.AppendLine();
+			yaml.AppendLine("styles:");
+			foreach (var style in styles)
+			{
+				yaml.Append("  - ").AppendLine(style.File);
+			}
+		}
+
 		switch (manifest.Kind)
 		{
 			case PackageKind.Application when manifest.Application is { } application:

@@ -51,6 +51,7 @@ public partial class LightningDatabase
 		Commands = package.Commands is { Count: > 0 } commands ? [.. commands] : null,
 		Slots = package.Slots is { Count: > 0 } slots ? PackageSlotsJson.ToJson(slots) : null,
 		Contributions = package.Contributions is { Count: > 0 } contributions ? PackageSlotsJson.ToJson(contributions) : null,
+		Styles = package.Styles,
 		Authors = package.Credits is { Authors.Count: > 0 } credits ? [.. credits.Authors] : null,
 		License = package.Credits?.License,
 		Homepage = package.Credits?.Homepage
@@ -74,6 +75,7 @@ public partial class LightningDatabase
 		Commands = r.Commands is { Length: > 0 } commands ? commands : null,
 		Slots = r.Slots is { Length: > 0 } slots ? PackageSlotsJson.Slots(slots) : null,
 		Contributions = r.Contributions is { Length: > 0 } contributions ? PackageSlotsJson.Contributions(contributions) : null,
+		Styles = r.Styles is { Length: > 0 } styles ? styles : null,
 		Credits = r is { Authors: null or [], License: null, Homepage: null } ? null : new PackageCredits(r.Authors ?? [], r.License, r.Homepage)
 	};
 

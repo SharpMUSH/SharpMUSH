@@ -536,6 +536,7 @@ public partial class PackageInstallService
 			Commands = commands,
 			Slots = snapshot.Slots,
 			Contributions = snapshot.Contributions,
+			Styles = snapshot.Styles,
 			CurrentRevision = newRevision,
 			InstalledAt = DateTimeOffset.UtcNow
 		});

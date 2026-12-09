@@ -134,6 +134,20 @@ public sealed record PackageManifest(
 	/// <summary>What the package puts in slots; never null.</summary>
 	public IReadOnlyList<PackageContributionSpec> Contributions => Contributes ?? [];
 
+	/// <summary>
+	/// The stylesheets the package ships for its own portal content (<c>styles:</c>, format 1.28); null for none (see
+	/// <see cref="StyleFiles"/>).
+	/// </summary>
+	public IReadOnlyList<PackageStyleFile>? Styles { get; init; }
+
+	/// <summary>The stylesheets the package ships for its own portal content; never null.</summary>
+	public IReadOnlyList<PackageStyleFile> StyleFiles => Styles ?? [];
+
+	/// <summary>The package's stylesheets as one sheet, in the order it lists them, once they are read; null for none.</summary>
+	public string? StyleSheet => StyleFiles.Count == 0 || StyleFiles.Any(file => file.Css is null)
+		? null
+		: string.Join("\n", StyleFiles.Select(file => file.Css));
+
 	/// <summary>What the package ships: softcode objects, wiki pages, a portal application, a plugin.</summary>
 	public PackageContents Contents =>
 		(Objects.Count > 0 ? PackageContents.Softcode : PackageContents.None)

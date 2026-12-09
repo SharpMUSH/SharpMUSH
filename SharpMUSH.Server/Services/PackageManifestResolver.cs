@@ -90,7 +90,8 @@ public sealed class PackageManifestResolver(IPackageRegistryService registry, IP
 			switch (await source.GetFileSourceAsync(remote, requested.Path, fetched.Commit, cancellationToken))
 			{
 				case IPackageFileSource found: files = found; break;
-				case Error<string> error when binary || PackageWikiBodies.NeedsFiles(manifest) || PackageThemeFiles.NeedsFiles(manifest):
+				case Error<string> error when binary || PackageWikiBodies.NeedsFiles(manifest) || PackageThemeFiles.NeedsFiles(manifest)
+					|| PackageStyleFiles.NeedsFiles(manifest):
 					return new PackageManifestResolutionFailure(400, error.Value);
 			}
 		}
@@ -117,6 +118,19 @@ public sealed class PackageManifestResolver(IPackageRegistryService registry, IP
 		if (PackageThemeFiles.NeedsFiles(manifest))
 		{
 			switch (await PackageThemeFiles.LoadAsync(manifest, files, cancellationToken))
+			{
+				case PackageManifest loaded:
+					manifest = loaded;
+					break;
+				case Error<string> error:
+					return new PackageManifestResolutionFailure(422, "The manifest is invalid.", [error.Value]);
+			}
+		}
+
+		// A package's stylesheets are read and checked once, here, so the review and the apply see the same text.
+		if (PackageStyleFiles.NeedsFiles(manifest))
+		{
+			switch (await PackageStyleFiles.LoadAsync(manifest, files, cancellationToken))
 			{
 				case PackageManifest loaded:
 					manifest = loaded;

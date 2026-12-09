@@ -25,6 +25,7 @@ public sealed record InstalledPackageRecord
 	public SharpMUSH.Library.Models.Packages.PackageCommandRecord[]? Commands { get; init; }
 	public string? Slots { get; init; }
 	public string? Contributions { get; init; }
+	public string? Styles { get; init; }
 	public string[]? Authors { get; init; }
 	public string? License { get; init; }
 	public string? Homepage { get; init; }

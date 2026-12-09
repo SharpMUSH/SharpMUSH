@@ -12,12 +12,62 @@ function bootstrapFrame(channel, hostOrigin) {
         if (document.readyState !== 'complete') window.addEventListener('load', deliver, { once: true });
         else deliver();
     };
+    // The game's theme as it changes while the page is open: the frame cannot see the host's stylesheets, so the host
+    // sends its tokens again and they replace the :root rule it wrote into the page.
+    port.addEventListener('message', event => {
+        const data = event.data;
+        if (data?.type !== 'tokens' || data.channel !== channel || !data.tokens || typeof data.tokens !== 'object') return;
+        const style = document.getElementById('sharp-tokens');
+        if (!style) return;
+        style.textContent = ':root{' + Object.entries(data.tokens)
+            .filter(([name, value]) => /^--[a-z0-9-]{1,64}$/.test(name) && typeof value === 'string' && value.length <= 2048
+                && !/[<>{};\\]|url\(/i.test(value))
+            .map(([name, value]) => name + ':' + value).join(';') + '}';
+    });
     port.start();
     window.addEventListener('pagehide', () => {
         port.postMessage({ type: 'hosted-dispose', channel });
         port.close();
     }, { once: true });
     parent.postMessage({ type: 'hosted-ready', channel }, hostOrigin === 'null' ? '*' : hostOrigin, [pair.port2]);
+}
+
+// The game's theme tokens as the host page has them, for a frame that cannot read the host's stylesheets: every custom
+// property on <html> with a plain name and a value that holds no markup, no rule punctuation and nothing to load.
+const maxTokens = 400;
+export function themeTokens(environment) {
+    if (typeof environment.getComputedStyle !== 'function') return {};
+    const style = environment.getComputedStyle(environment.document.documentElement);
+    const tokens = {};
+    for (let i = 0, kept = 0; i < style.length && kept < maxTokens; i++) {
+        const name = style[i];
+        if (!/^--[a-z0-9-]{1,64}$/.test(name)) continue;
+        const value = style.getPropertyValue(name).trim();
+        if (value.length === 0 || value.length > 2048 || /[<>{};\\]|url\(/i.test(value)) continue;
+        tokens[name] = value; kept++;
+    }
+    return tokens;
+}
+const tokenRule = tokens => ':root{' + Object.entries(tokens).map(([name, value]) => name + ':' + value).join(';') + '}';
+
+// Calls send(tokens) whenever the host's theme changes them: its parts are data attributes on <html>, and its tokens a
+// <style id="sharp-theme"> the theme provider rewrites. Returns what stops watching.
+function watchTheme(environment, send) {
+    if (typeof environment.MutationObserver !== 'function') return () => {};
+    let last = JSON.stringify(themeTokens(environment)), timer = null;
+    const changed = () => {
+        if (timer !== null) return;
+        timer = environment.setTimeout(() => {
+            timer = null;
+            const tokens = themeTokens(environment), text = JSON.stringify(tokens);
+            if (text !== last) { last = text; send(tokens); }
+        }, 100);
+    };
+    const observer = new environment.MutationObserver(changed);
+    observer.observe(environment.document.documentElement, { attributes: true });
+    const theme = environment.document.getElementById('sharp-theme');
+    if (theme) observer.observe(theme, { childList: true, characterData: true, subtree: true });
+    return () => { observer.disconnect(); if (timer !== null) environment.clearTimeout(timer); };
 }
 
 const validRooms = rooms => Array.isArray(rooms) && rooms.length >= 1 && rooms.length <= 100
@@ -88,6 +138,10 @@ export function mount(id, bootstrap, dotnet, environment = window) {
     const channel = environment.crypto.randomUUID(), hostOrigin = environment.location.origin;
     const config = structuredClone(bootstrap.config);
     let disposed = false, initialized = false, active = false, busy = false, playing = false, connection;
+    const tokens = themeTokens(environment);
+    const stopWatching = watchTheme(environment, changed => {
+        if (!disposed && active) connection.postMessage({ type: 'tokens', channel, tokens: changed });
+    });
     // The bridge's traffic in the console, while this browser logs the application's (app-traffic.js). Play events
     // are left to the play session, which logs each with what became of it.
     const app = typeof bootstrap.app === 'string' ? bootstrap.app : null;
@@ -169,19 +223,24 @@ export function mount(id, bootstrap, dotnet, environment = window) {
         };
         connection.start();
         send({ type: 'init', channel, hostOrigin,
-            instanceId: bootstrap.instanceId, configVersion: bootstrap.configVersion, config });
+            instanceId: bootstrap.instanceId, configVersion: bootstrap.configVersion, config, tokens });
     };
     environment.addEventListener('message', ready);
     const document = new environment.DOMParser().parseFromString(bootstrap.html, 'text/html');
     for (const base of document.querySelectorAll('base')) base.remove();
     const base = document.createElement('base'); base.href = bootstrap.entryUrl;
+    // The theme's tokens come first in the page, so the package's own styles can use them and still override them.
+    const themeStyle = document.createElement('style');
+    themeStyle.id = 'sharp-tokens';
+    themeStyle.textContent = tokenRule(tokens);
+    document.head.prepend(themeStyle);
     const script = document.createElement('script');
     script.textContent = `(${bootstrapFrame.toString()})(${JSON.stringify(channel)},${JSON.stringify(hostOrigin)});`;
     document.head.prepend(script);
     document.head.prepend(base);
     frame.srcdoc = '<!doctype html>\n' + document.documentElement.outerHTML;
     return {
-        dispose() { disposed = true; revoke(); environment.removeEventListener('message', ready); },
+        dispose() { disposed = true; stopWatching(); revoke(); environment.removeEventListener('message', ready); },
         // One play event for one of the frame's subscriptions, as the host serialized it.
         playEvent(subscription, event) {
             if (!disposed && active) connection.postMessage({ type: 'play-event', v: 1, channel, subscription, event });
