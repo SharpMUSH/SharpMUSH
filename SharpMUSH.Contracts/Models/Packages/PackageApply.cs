@@ -120,6 +120,12 @@ public sealed record PackageRevisionSnapshot(
 
 	/// <summary>What the package put in slots at this revision; rollback restores it. Null for none, and in legacy snapshots.</summary>
 	public IReadOnlyList<PackageContributionSpec>? Contributions { get; init; }
+
+	/// <summary>
+	/// The dependencies recorded at this revision, declared and implied by its contributions; rollback restores them with
+	/// the contributions. Null in a snapshot recorded before they were kept, where rollback leaves the edges as they are.
+	/// </summary>
+	public IReadOnlyList<PackageDependencyRecord>? Dependencies { get; init; }
 }
 
 /// <summary>One object in a revision snapshot.</summary>

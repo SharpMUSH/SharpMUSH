@@ -220,8 +220,8 @@ public class AdminPackagesPageTests : BunitContext, IAsyncDisposable
 		await host.FindAll(".pkg-tab").Single(t => t.TextContent.Contains("PkgSlots")).ClickAsync();
 		host.WaitForAssertion(() => host.Find(".slot-fillers"));
 
-		await Assert.That(host.FindAll(".slot-fillers li .slot-filler-package").Select(e => e.TextContent))
-			.IsEquivalentTo(new[] { "pins", "stamps" });
+		await Assert.That(host.FindAll(".slot-fillers li .slot-filler-package").Select(e => e.TextContent).SequenceEqual(["pins", "stamps"]))
+			.IsTrue();
 		await Assert.That(host.Find(".slot-fillers").TextContent).Contains("marks/TRANSFORM`CARD");
 		await Assert.That(host.Find(".slot-fillers").TextContent).Contains("PkgSlotAfter(pins)");
 		await Assert.That(host.Markup).Contains("PkgSlotKeptIn(#12:1765200000/SLOT`CARD)");

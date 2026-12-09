@@ -72,7 +72,7 @@ public partial class Commands
 
 		(string, MString)[] fields =
 		[
-			("Kind", MarkupText.Plain(KindName(slot.Kind) + (slot.Limit is int limit ? $", at most {limit}" : ""))),
+			("Kind", MarkupText.Plain(KindName(slot.Kind) + (slot.Limit is int limit ? $", shows {limit} before More" : ""))),
 			slot.Accepts == PackageSlotForm.Type
 				? ("Takes", MarkupText.Plain($"classes implementing {slot.Interface}"))
 				: ("Kept in", MarkupText.Plain($"{slot.Store}/{slot.Attribute}")),

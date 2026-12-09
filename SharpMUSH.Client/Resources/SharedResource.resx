@@ -14632,7 +14632,7 @@
     <value>At least {0}</value>
   </data>
   <data name="PrefAtMost" xml:space="preserve">
-    <value>At most {0}</value>
+    <value>Shows {0} before More</value>
   </data>
   <data name="PrefWholeNumber" xml:space="preserve">
     <value>A whole number</value>
@@ -15607,7 +15607,7 @@
     <value>Takes classes</value>
   </data>
   <data name="PkgSlotAtMost" xml:space="preserve">
-    <value>At most {0}</value>
+    <value>Shows {0} before More</value>
   </data>
   <data name="PkgSlotKeptIn" xml:space="preserve">
     <value>Kept in {0}</value>

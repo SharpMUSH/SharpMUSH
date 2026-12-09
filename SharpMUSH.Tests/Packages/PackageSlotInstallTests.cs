@@ -58,11 +58,11 @@ public class PackageSlotInstallTests
 		""" : "")}
 		""");
 
-	private static PackageManifest Filler(string id, string slot, string after = "", string before = "") => Parse($"""
+	private static PackageManifest Filler(string id, string slot, string after = "", string before = "", string version = "1.0.0") => Parse($"""
 		format: "1.28"
 		package: {id}
 		title: Slot filler
-		version: "1.0.0"
+		version: "{version}"
 		objects:
 		  - ref: filters
 		    type: thing
@@ -157,6 +157,61 @@ public class PackageSlotInstallTests
 
 		await Assert.That(refused.Value).Contains($"This version drops the slot, and {filler} fills it.");
 		await Assert.That((await Registry.GetInstalledPackageAsync(host)).Expect<InstalledPackageRecord>().Version).IsEqualTo("1.1.0");
+	}
+
+	[Test]
+	public async Task ARollbackRestoresTheHostsItsRevisionFilled()
+	{
+		var first = NewId("host");
+		var second = NewId("host");
+		var filler = NewId("fill");
+		(await Installer.ApplyAsync(Host(first, "1.0.0"), Request(first))).Expect<PackageApplyResult>();
+		(await Installer.ApplyAsync(Host(second, "1.0.0"), Request(second))).Expect<PackageApplyResult>();
+		(await Installer.ApplyAsync(Filler(filler, $"{first}.card"), Request(filler))).Expect<PackageApplyResult>();
+		(await Installer.ApplyAsync(Filler(filler, $"{second}.card", version: "2.0.0"), Request(filler))).Expect<PackageApplyResult>();
+
+		(await Installer.RollbackAsync(filler, 1)).Expect<PackageRollbackResult>();
+
+		var dependsOn = (await Registry.GetPackageDependenciesAsync(filler)).Select(d => d.DependsOnId).ToList();
+		await Assert.That(dependsOn).Contains(first);
+		await Assert.That(dependsOn).DoesNotContain(second);
+		await Assert.That((await Installer.UninstallAsync(first)).Expect<Error<string>>().Value).Contains(filler);
+	}
+
+	[Test]
+	public async Task TwoSlotsKeptInOneAttributeOfOneObjectAreRefused()
+	{
+		var first = NewId("host");
+		var second = NewId("host");
+		var attribute = $"SLOT`{first.ToUpperInvariant()}";
+		const string masterRoom = "{{$master_room}}";
+
+		PackageManifest OnMasterRoom(string id) => Parse($"""
+			format: "1.28"
+			package: {id}
+			title: Slot host
+			version: "1.0.0"
+			objects:
+			  - ref: room
+			    target: "{masterRoom}"
+			    attributes:
+			      MARK`{id.ToUpperInvariant()}: |-
+			        x
+			slots:
+			  - name: card
+			    kind: pipeline
+			    since: 1.0.0
+			    object: room
+			    attribute: {attribute}
+			    description: The card.
+			""");
+
+		(await Installer.ApplyAsync(OnMasterRoom(first), Request(first))).Expect<PackageApplyResult>();
+
+		var refused = (await Installer.ApplyAsync(OnMasterRoom(second), Request(second))).Expect<Error<string>>();
+
+		await Assert.That(refused.Value).Contains($"already keeps slot {first}.card");
+		(await Installer.UninstallAsync(first)).Expect<Success>();
 	}
 
 	[Test]

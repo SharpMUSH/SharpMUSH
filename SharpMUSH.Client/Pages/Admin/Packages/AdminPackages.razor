@@ -223,18 +223,10 @@
 
     private async Task ReadSlotsAsync()
     {
-        _slotsFailure = null;
-        _slots = await Packages.GetSlotsAsync() switch
-        {
-            IReadOnlyList<PackageSlotView> slots => slots,
-            ApiFailure failure => Failed(failure)
-        };
-
-        IReadOnlyList<PackageSlotView>? Failed(ApiFailure failure)
-        {
-            _slotsFailure = failure;
-            return null;
-        }
+        // Both fields are set from the same answer, so an earlier failure never outlives a later success.
+        var answer = await Packages.GetSlotsAsync();
+        _slotsFailure = answer is ApiFailure failure ? failure : null;
+        _slots = answer is IReadOnlyList<PackageSlotView> slots ? slots : null;
     }
 
     /// <summary>The slots the search finds, by slot name or by a package that declares or fills one.</summary>

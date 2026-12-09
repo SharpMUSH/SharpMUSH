@@ -213,6 +213,11 @@ public partial class PackageInstallService
 			return refusedSlots;
 		}
 
+		if (await RefuseSlotDestinationsAsync(manifest.Name, manifest.DeclaredSlots, run.ObjidByRef) is { } sharedStore)
+		{
+			return sharedStore;
+		}
+
 		return await ApplyChangesetAsync(run, application, cancellationToken) switch
 		{
 			PackageApplyResult applied => await AfterCommitAsync(run, applied),
@@ -624,7 +629,8 @@ public partial class PackageInstallService
 			Credits = PackageCredits.Of(manifest)
 		});
 
-		await writes.SetPackageDependenciesAsync(manifest.Name, DependencyRecords(manifest));
+		var dependencies = DependencyRecords(manifest);
+		await writes.SetPackageDependenciesAsync(manifest.Name, dependencies);
 
 		if (application is not null)
 		{
@@ -649,7 +655,8 @@ public partial class PackageInstallService
 			Preferences = manifest.Preferences,
 			Commands = run.Commands ?? [],
 			Slots = NullIfEmpty(manifest.DeclaredSlots),
-			Contributions = NullIfEmpty(manifest.Contributions)
+			Contributions = NullIfEmpty(manifest.Contributions),
+			Dependencies = dependencies
 		};
 
 		await registry.AddPackageRevisionAsync(new PackageRevisionRecord(

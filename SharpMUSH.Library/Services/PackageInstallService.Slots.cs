@@ -32,6 +32,46 @@ public partial class PackageInstallService
 		return Refusal(PackageSlotCheck.Plan(restored, PackageSlotCheck.Of(installed), await OtherSlotMembersAsync(installed.Id)));
 	}
 
+	/// <summary>
+	/// The refusal for slots that would keep their lists in the same attribute on the same object as another slot,
+	/// of this package or any other installed one, or null when every list has a place of its own. Refs are compared
+	/// by the object they resolve to, since two attach refs can name one object; a ref not in
+	/// <paramref name="objidByRef"/> is an object the apply creates, which no other slot can share.
+	/// </summary>
+	private async Task<Error<string>?> RefuseSlotDestinationsAsync(string packageId, IReadOnlyList<PackageSlotSpec> slots,
+		IReadOnlyDictionary<string, string> objidByRef)
+	{
+		var taken = new Dictionary<(string Objid, string Attribute), string>();
+		foreach (var other in (await registry.GetInstalledPackagesAsync()).Where(p => p.Id != packageId))
+		{
+			var byRef = await ObjidsByRefAsync(other);
+			foreach (var slot in (other.Slots ?? []).Where(s => s is { Ref: not null, Attribute: not null }))
+			{
+				if (byRef.GetValueOrDefault(slot.Ref!) is { } objid)
+				{
+					taken.TryAdd((objid, slot.Attribute!.ToUpperInvariant()), $"{other.Id}.{slot.Name}");
+				}
+			}
+		}
+
+		var clashes = new List<string>();
+		foreach (var slot in slots.Where(s => s is { Ref: not null, Attribute: not null }))
+		{
+			if (objidByRef.GetValueOrDefault(slot.Ref!) is not { } objid)
+			{
+				continue;
+			}
+
+			var name = $"{packageId}.{slot.Name}";
+			if (!taken.TryAdd((objid, slot.Attribute!.ToUpperInvariant()), name))
+			{
+				clashes.Add($"slot {name}: {objid}/{slot.Attribute} already keeps slot {taken[(objid, slot.Attribute!.ToUpperInvariant())]}");
+			}
+		}
+
+		return clashes.Count > 0 ? new Error<string>($"Plan is blocked: {string.Join("; ", clashes)}") : null;
+	}
+
 	private async Task<IReadOnlyList<PackageSlotCheck.Member>> OtherSlotMembersAsync(string packageId)
 		=> (await registry.GetInstalledPackagesAsync()).Where(p => p.Id != packageId).Select(PackageSlotCheck.Of).ToList();
 
@@ -51,12 +91,14 @@ public partial class PackageInstallService
 	/// <summary>
 	/// Writes each attribute slot's contributions, in the order they run, into the attribute its host keeps them in:
 	/// <c>objid/ATTR</c> words, space-separated, for <c>chain()</c>, <c>map()</c> or <c>iter()</c>. Runs inside an
-	/// apply, uninstall or rollback after the registry holds the new state, so the writes revert with it. An attribute
-	/// whose list is unchanged is left alone; an empty list clears it.
+	/// apply or rollback after the registry holds the new state, so the writes revert with it; an uninstall runs it
+	/// before the package leaves the registry, with <paramref name="leaving"/> naming it, so a failure here leaves the
+	/// registry whole. An attribute whose list is unchanged is left alone; an empty list clears it.
 	/// </summary>
-	private async Task WriteSlotListsAsync(PackageWriteTransaction writes, List<string> notes, CancellationToken cancellationToken)
+	private async Task WriteSlotListsAsync(PackageWriteTransaction writes, List<string> notes, CancellationToken cancellationToken,
+		string? leaving = null)
 	{
-		var installed = await registry.GetInstalledPackagesAsync();
+		var installed = (await registry.GetInstalledPackagesAsync()).Where(p => p.Id != leaving).ToList();
 		var objids = new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.Ordinal);
 
 		foreach (var host in installed)

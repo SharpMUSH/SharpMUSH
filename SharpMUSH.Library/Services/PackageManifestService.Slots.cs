@@ -186,6 +186,12 @@ public partial class PackageManifestService
 				$"{attribute} is kept by the server for the package's refs; a slot keeps its contributions elsewhere, such as SLOT`CARD."));
 			ok = false;
 		}
+		else if (attribute.Equals(LiveWire.AttributeName, StringComparison.OrdinalIgnoreCase))
+		{
+			issues.Add(PackageManifestIssue.Error($"{path}.attribute",
+				$"{attribute} is the engine's; a slot keeps its contributions elsewhere, such as SLOT`CARD."));
+			ok = false;
+		}
 		else if (holder is not null && holder.Attributes.Keys.Any(key => key.Equals(attribute, StringComparison.OrdinalIgnoreCase)))
 		{
 			issues.Add(PackageManifestIssue.Error($"{path}.attribute",

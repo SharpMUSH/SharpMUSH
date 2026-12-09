@@ -194,8 +194,10 @@ public partial class PackageInstallService
 			notes.Add($"Removed application '{app.Slug}'.");
 		}
 
+		// The lists are written before the registry forgets the package: that removal cannot be undone, so nothing
+		// that can fail comes between it and the commit.
+		await WriteSlotListsAsync(writes, notes, cancellationToken, leaving: packageId);
 		await registry.RemoveInstalledPackageAsync(packageId);
-		await WriteSlotListsAsync(writes, notes, cancellationToken);
 		writes.Commit();
 		await wiki.DeleteReleasedAsync(writes, wikiDeletions, editor, notes);
 
@@ -312,6 +314,12 @@ public partial class PackageInstallService
 		if (await RefuseRollbackSlotsAsync(installed, snapshot) is { } refusedSlots)
 		{
 			return refusedSlots;
+		}
+
+		if (await RefuseSlotDestinationsAsync(packageId, snapshot.Slots ?? [],
+			snapshot.Objects.ToDictionary(o => o.Ref, o => o.Objid, StringComparer.Ordinal)) is { } sharedStore)
+		{
+			return sharedStore;
 		}
 
 		var managedAttributes = await registry.GetManagedAttributesAsync(packageId);
@@ -522,6 +530,12 @@ public partial class PackageInstallService
 			CurrentRevision = newRevision,
 			InstalledAt = DateTimeOffset.UtcNow
 		});
+		// The contributions come back with the edges they imply, so uninstall sees the hosts this revision fills.
+		if (snapshot.Dependencies is { } dependencies)
+		{
+			await writes.SetPackageDependenciesAsync(packageId, dependencies);
+		}
+
 		await registry.AddPackageRevisionAsync(record with
 		{
 			Revision = newRevision,
