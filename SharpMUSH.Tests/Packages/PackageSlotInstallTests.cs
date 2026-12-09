@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using Microsoft.Extensions.DependencyInjection;
 using MarkupString;
 using SharpMUSH.Library.DiscriminatedUnions;
@@ -270,6 +271,25 @@ public class PackageSlotInstallTests
 
 		await Assert.That((await order.OrderSlotAsync($"{host}/card", [NewId("nobody")])).Expect<Error<string>>().Value)
 			.Contains("does not fill");
+	}
+
+	[Test]
+	public async Task ThePortalOrdersASlotThroughItsHostAndNameInThePath()
+	{
+		var host = NewId("host");
+		var a = NewId("fill");
+		var b = NewId("fill");
+		(await Installer.ApplyAsync(Host(host, "1.0.0"), Request(host))).Expect<PackageApplyResult>();
+		(await Installer.ApplyAsync(Filler(a, $"{host}/card"), Request(a))).Expect<PackageApplyResult>();
+		(await Installer.ApplyAsync(Filler(b, $"{host}/card"), Request(b))).Expect<PackageApplyResult>();
+		using var client = WebAppFactoryArg.CreateHttpClient();
+
+		using var response = await client.PutAsJsonAsync($"api/packages/slots/{host}/card/order", new[] { b, a });
+
+		await Assert.That(response.StatusCode).IsEqualTo(System.Net.HttpStatusCode.OK)
+			.Because(await response.Content.ReadAsStringAsync());
+		var done = await response.Content.ReadFromJsonAsync<PackageSlotOrderResult>();
+		await Assert.That(done!.Order).IsEquivalentTo(new[] { b, a }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
 	}
 
 	/// <summary>A filler that puts its attribute on the host's own object, as most real ones do.</summary>

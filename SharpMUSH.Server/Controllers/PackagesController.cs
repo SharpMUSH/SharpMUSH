@@ -231,10 +231,11 @@ public class PackagesController(
 	/// Sets the order a slot's fillers run in: the packages named first, in that order, each still after the fillers it
 	/// needs, then the rest as they were.
 	/// </summary>
-	[HttpPut("slots/{slot}/order")]
-	public async Task<ActionResult<PackageSlotOrderResult>> OrderSlot(string slot, [FromBody] IReadOnlyList<string> packages,
-		[FromServices] IPackageSlotOrderService order, CancellationToken cancellationToken)
-		=> await order.OrderSlotAsync(slot, packages, cancellationToken) switch
+	[HttpPut("slots/{host}/{name}/order")]
+	public async Task<ActionResult<PackageSlotOrderResult>> OrderSlot(string host, string name,
+		[FromBody] IReadOnlyList<string> packages, [FromServices] IPackageSlotOrderService order,
+		CancellationToken cancellationToken)
+		=> await order.OrderSlotAsync(PackageSlotNames.Full(host, name), packages, cancellationToken) switch
 		{
 			PackageSlotOrderResult done => Ok(done),
 			Error<string> error => BadRequest(error.Value)
