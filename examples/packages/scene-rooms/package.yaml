@@ -1,7 +1,7 @@
-format: "1.25"
+format: "1.28"
 package: scene-rooms
 title: "Scene System: room copies"
-version: 1.1.0
+version: 1.2.0
 authors: [SharpMUSH]
 description: "Runs a scene in a temporary copy of the room you stand in: +scene/create/copy and +scene/start/copy make the copy, bind the scene to it and take you there. The copy takes the room's look, never its map data, and is removed when the scene ends."
 license: MIT
@@ -19,11 +19,16 @@ plugins: [scene]
 # into +config.
 depends:
   - package: scene
-    version: ">=1.25"
+    version: ">=1.31"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/scene/
       branch: main
+
+contributes:
+  - slot: scene.help
+    object: verbs
+    attribute: TRANSFORM`HELP`COPY
 
 objects:
   # The Scene Rooms object: the settings, one record per live copy, and the routines that make and remove copies.
@@ -217,7 +222,7 @@ objects:
         @trigger me/TRIG`SWEEP
 
   # The verbs, on the Scene Logger beside the +scene verbs, so they run as it does (WIZARD, with %# the player) and
-  # include its INC`CREATE and INC`START`ID. +scene/help lists them through the HELP filter point.
+  # include its INC`CREATE and INC`START`ID. +scene/help lists them through the slot scene.help.
   - ref: verbs
     target: "{{scene/logger}}"
     attributes:
@@ -231,7 +236,7 @@ objects:
         +scene/room/name [<id>=]<name>
       DATA`USAGE`ROOMS`DESC: |-
         +scene/room/desc [<id>=]<text>
-      FILTER`HELP`COPY: |-
+      TRANSFORM`HELP`COPY: |-
         %0%r[iter(CREATE START SHOW NAME DESC,get(%!/DATA`USAGE`ROOMS`%i0),%b,%r)]
 
       # +scene/create/copy <title>[=<pitch>]: copies the room you stand in, moves you there, and makes the scene there

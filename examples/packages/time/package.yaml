@@ -1,7 +1,7 @@
-format: "1.25"
+format: "1.28"
 package: time
 title: "Time and time zones"
-version: 1.9.4
+version: 1.10.0
 authors: [SharpMUSH]
 description: "+time and +timezone: the game's time and each player's own, a time converted between zones, and an IC date and clock the game sets."
 license: MIT
@@ -22,6 +22,14 @@ commands:
     object: time
     attribute: CMD`TIMEZONE
 
+slots:
+  - name: screen
+    kind: pipeline
+    since: 1.10.0
+    object: time
+    attribute: SLOT`TIME`SCREEN
+    description: "The +time screen. %0 the screen so far, %1 the player reading, %2 the moment; returns the screen with its own lines added."
+
 objects:
   # The command object, in the master room. WIZARD because it sets the TZ attribute on a player or their
   # account.
@@ -37,7 +45,7 @@ objects:
   #
   # Trees: CMD` the hooked commands, INC`COMMAND` the shared parse and dispatch, INC` one routine per command
   # form. FUN`READ` reads a typed time, FUN`SCREEN` draws each screen, FUN`DISPLAY` the shared pieces.
-  # FILTER`TIME`SCREEN`<name>, when another package adds one, adds to the +time screen.
+  # A package that fills the slot time.screen adds to the +time screen.
   - ref: time
     type: thing
     name: Time
@@ -148,7 +156,7 @@ objects:
         flags: [cmdsyntax]
       FUN`SCREEN`NOW:
         value: |-
-          box(chain(lattr(%!/FILTER`TIME`SCREEN`*),u(%!/FUN`SCREEN`NOWFIELDS),%#,%q<now>)%r[rule()]%r[tone(muted,+time <time> converts a time · +timezone <zone> sets yours)],Time,,u(%!/FUN`DISPLAY`FRAME))
+          box(chain(v(SLOT`TIME`SCREEN),u(%!/FUN`SCREEN`NOWFIELDS),%#,%q<now>)%r[rule()]%r[tone(muted,+time <time> converts a time · +timezone <zone> sets yours)],Time,,u(%!/FUN`DISPLAY`FRAME))
         flags: [funsyntax]
       # Game time, your time and, when the game shows one, the IC date, split by a marked separator, %*<|>.
       FUN`SCREEN`NOWFIELDS:
@@ -910,9 +918,7 @@ objects:
 
         ## Adding to +time
 
-        Another package adds lines to the `+time` screen with a filter on the Time object: an attribute named `` FILTER`TIME`SCREEN`<name> ``. Filters run in name order with `chain\(\)`, each given the screen so far as `%%0`, the player reading as `%%1` and the moment as `%%2`, and each returns the screen with its own lines added:
-
-        `` &FILTER`TIME`SCREEN`WEATHER <Time>=%%0%%r\[fields\(,Weather,Light rain\)\] ``
+        Another package adds lines to the `+time` screen by filling the slot `time.screen` under `contributes:` in its manifest. Each contribution, in the order `@package/slot time.screen` lists, is given the screen so far as `%%0`, the player reading as `%%1` and the moment as `%%2`, and returns the screen with its own lines added, such as `` %%0%%r\[fields\(,Weather,Light rain\)\] ``.
       HELP`TIMEZONE: |-
         `+timezone` sets your time zone, the one `+time` shows your time in and reads a time you type in.
 

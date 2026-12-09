@@ -1,7 +1,7 @@
-format: "1.20"
+format: "1.28"
 package: finger-profile
 title: "Finger profiles: portal profile"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "Makes a character's +finger their portal profile: the in-character fields, read as +finger shows them to whoever is looking, in place of the Identity section."
 license: MIT
@@ -13,7 +13,7 @@ requires_server: ">=0.1"
 
 # A bridge: it joins two packages that do not know about each other. finger keeps each field as PROFILE`<KEY> on
 # the player, with its own rules for who may read it; profile-handler serves the portal's profile and lets another
-# package change it through its FILTER`PROFILE` points. This package fills those points from finger's field list,
+# package change it through its slots profile-handler.schema and .data. This package fills them from finger's fields,
 # so a field added with +config finger/fields shows on the portal too. Uninstalling it leaves the profile as
 # profile-handler ships it, and neither package changes.
 depends:
@@ -24,11 +24,19 @@ depends:
       path: examples/packages/finger/
       branch: main
   - package: profile-handler
-    version: ">=1.3"
+    version: ">=1.4"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/profile-handler/
       branch: main
+
+contributes:
+  - slot: profile-handler.schema
+    object: finger_profile_filters
+    attribute: TRANSFORM`PROFILE`SCHEMA`FINGER
+  - slot: profile-handler.data
+    object: finger_profile_filters
+    attribute: TRANSFORM`PROFILE`DATA`FINGER
 
 objects:
   # The two filters and their helpers, on the HTTP handler beside profile-handler's routes. The fields are read
@@ -44,10 +52,10 @@ objects:
     target: "{{$http_handler}}"
     attributes:
       # %0 the schema, %1 the reader: the schema without its Identity section, and with +finger's.
-      FILTER`PROFILE`SCHEMA`FINGER: |-
+      TRANSFORM`PROFILE`SCHEMA`FINGER: |-
         u(me/FUN`FINGER`SCHEMA`ADD,u(me/FUN`FINGER`SCHEMA`WITHOUTIDENTITY,%0),IC)
       # %0 the profile, %1 the character, %2 the reader: the profile with every field the sections name.
-      FILTER`PROFILE`DATA`FINGER: |-
+      TRANSFORM`PROFILE`DATA`FINGER: |-
         setqm(finger_target,%1,
         finger_viewer,%2)[fold(me/FUN`FINGER`DATA`ADD,u(me/FUN`FINGER`FIELD`ALL),%0)]
 

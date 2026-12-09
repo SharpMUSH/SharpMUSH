@@ -1,7 +1,7 @@
-format: "1.20"
+format: "1.28"
 package: scene-help
 title: "Scene System: +help topics"
-version: 1.0.2
+version: 1.1.0
 authors: [SharpMUSH]
 description: "Puts the scene topics into +help: registers the scene package's help with the +help librarian, and +scene/help points at +help scene."
 license: MIT
@@ -13,11 +13,11 @@ requires_server: ">=0.1"
 
 # A bridge: it joins two packages that do not know about each other. The scene package keeps its topics on its
 # own help object, and plus-help reads any object registered with its librarian. This package is only that
-# registration, and the line +scene/help adds through the scene's HELP filter point. Uninstalling it takes both
+# registration, and the line +scene/help adds through the slot scene.help. Uninstalling it takes both
 # away; neither package changes.
 depends:
   - package: scene
-    version: ">=1.12"
+    version: ">=1.31"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/scene/
@@ -28,6 +28,12 @@ depends:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help/
       branch: main
+
+contributes:
+  - slot: scene.help
+    object: help_pointer
+    attribute: TRANSFORM`HELP`PLUSHELP
+    after: [scene-rooms]
 
 objects:
   # One leaf on the librarian: scene's topics live on the Scene Help object. Packages that add scene topics
@@ -42,5 +48,5 @@ objects:
   - ref: help_pointer
     target: "{{scene/logger}}"
     attributes:
-      FILTER`HELP`PLUSHELP: |-
+      TRANSFORM`HELP`PLUSHELP: |-
         %0%r%r+help scene explains them.

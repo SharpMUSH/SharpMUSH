@@ -1,7 +1,7 @@
-format: "1.16"
+format: "1.28"
 package: highlights
 title: "Favourite poses and highlights"
-version: 1.5.0
+version: 1.6.0
 authors: [SharpMUSH]
 description: "Favourite poses and the highlights they make: +scene/fav marks a pose you liked, and +scene/highlights shows the poses players favourited most, each credited to the character who wrote it. There is no leaderboard and no counts."
 license: MIT
@@ -19,7 +19,7 @@ plugins: [scene]
 # the Highlights Store, which goes with it.
 depends:
   - package: scene
-    version: ">=1.19"
+    version: ">=1.31"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/scene/
@@ -30,6 +30,11 @@ depends:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/http-handler/
       branch: main
+
+contributes:
+  - slot: scene.pose-rule
+    object: favourites
+    attribute: TRANSFORM`POSE`RULE`FAVOURITE
 
 objects:
   # The favourites, one branch per favourited pose and one leaf per player:
@@ -203,8 +208,8 @@ objects:
           $(?is)^\+scene/fav(?\:o(?\:u?r(?\:i(?\:t(?\:e)?)?)?)?)?s(?\:/(\d+))?$: @include/args %!/INC`HIGHLIGHT`PAGE=page,%1; think setq(shown_poses,u(%!/FUN`HIGHLIGHT`PAGE,%:,u(%!/FUN`HIGHLIGHT`MINE,%:),%q<page_number>)); @assert words(%q<shown_poses>)=@pemit %#=notice(HIGHLIGHTS,if(gt(%q<page_number>,1),There is no page %q<page_number> of your favourites.,You have no favourite poses yet. +scene/fav <pose> makes one yours.)); @pemit %#=u(%!/FUN`HIGHLIGHT`SCREEN,Your favourites[if(gt(%q<page_number>,1),%b[chr(183)] page %q<page_number>)],%q<shown_poses>,,+scene/favs/[inc(%q<page_number>)] shows more.)
         flags: [REGEXP]
 
-      # A filter on the line over a pose (+help scene filters): a pose the reader favourited says so beside its scene.
-      FILTER`POSE`RULE`FAVOURITE: |-
+      # A contribution to the line over a pose (+help scene filters): a pose the reader favourited says so beside its scene.
+      TRANSFORM`POSE`RULE`FAVOURITE: |-
         %0[if(member(get({{store}}/POSE`%2`BY),%:),%b[chr(183)] favourite)]
 
       # ---- the portal's routes -----------------------------------------------------------

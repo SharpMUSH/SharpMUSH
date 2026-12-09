@@ -5,6 +5,7 @@ using SharpMUSH.Library;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.Commands.Database;
 using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Queries.Database;
@@ -16,7 +17,7 @@ namespace SharpMUSH.Tests.Integration.Scenes;
 
 /// <summary>
 /// Scene details: <c>+scene/set</c> writing any detail, the <c>DETAIL`&lt;KEY&gt;</c> catalogue on the Scene Logger,
-/// where details show, the list filters, the <c>FILTER`&lt;POINT&gt;`&lt;NAME&gt;</c> chains, scene-safety's content warning,
+/// where details show, the list filters, the packages that fill scene's slots, scene-safety's content warning,
 /// and <c>+scene/mark</c> on one pose. Not in parallel: the catalogue and the filters are the game's, one for every test.
 /// </summary>
 [NotInParallel]
@@ -141,28 +142,32 @@ public class SceneDetailIntegrationTests
 	}
 
 	[Test]
-	public async Task Filters_on_the_logger_change_what_scene_shows_in_name_order()
+	public async Task Packages_that_fill_scenes_slots_change_what_scene_shows_in_order()
 	{
-		var logger = await LoggerAsync();
 		var room = await RoomAsync("FilterRoom");
 		var owner = await PlayerAsync("FilOwner", room);
 		var scene = await SceneAsync(owner);
-		var name = Key().ToUpperInvariant();
+		var prefix = "t" + Guid.NewGuid().ToString("N")[..10];
 		var marker = TestIsolationHelpers.GenerateUniqueName("Filtered");
-		string[] filters = [$"CARD`{name}", $"LIST`TITLE`{name}", $"LOG`HEAD`{name}", $"POSE`RULE`{name}", $"JOIN`{name}",
-			$"DETAIL`SHOW`{name}A", $"DETAIL`SHOW`{name}B"];
+		(string Id, string Slot, string Code, string[] After)[] contributions =
+		[
+			($"{prefix}-card", "scene.card", $"%0%r{marker}-card-%1", []),
+			($"{prefix}-title", "scene.list-title", "~t%1 %0", []),
+			($"{prefix}-head", "scene.log-head", $"{marker}-head%r%0", []),
+			($"{prefix}-rule", "scene.pose-rule", "%0 ~p%2", []),
+			($"{prefix}-join", "scene.join", $"%0%r{marker}-joined-%1", []),
+			($"{prefix}-second", "scene.detail-show", "%0-second", [$"{prefix}-first"]),
+			($"{prefix}-first", "scene.detail-show", "%0-first", [])
+		];
 		try
 		{
-			await God($"&FILTER`CARD`{name} {logger}=%0%r{marker}-card-%1");
-			await God($"&FILTER`LIST`TITLE`{name} {logger}=~t%1 %0");
-			await God($"&FILTER`LOG`HEAD`{name} {logger}={marker}-head%r%0");
-			await God($"&FILTER`POSE`RULE`{name} {logger}=%0 ~p%2");
-			await God($"&FILTER`JOIN`{name} {logger}=%0%r{marker}-joined-%1");
-			await God($"&FILTER`DETAIL`SHOW`{name}B {logger}=%0-second");
-			await God($"&FILTER`DETAIL`SHOW`{name}A {logger}=%0-first");
+			foreach (var (id, slot, code, after) in contributions)
+			{
+				(await WebAppFactoryArg.Services.ContributeAsync(id, slot, code, after)).Expect<PackageApplyResult>();
+			}
 
 			await Assert.That(await As(owner, "+scene/set era=1980s")).Contains("Era is now 1980s-first-second.")
-				.Because("filters on one point run in name order, each given what the one before returned");
+				.Because("contributions to one slot run in order, each given what the one before returned");
 			await Assert.That(await As(owner, $"+scene {scene}")).Contains($"{marker}-card-{scene}").And.Contains("1980s-first-second");
 			await Assert.That(await As(owner, "+scene/list")).Contains($"~t{scene}");
 			await As(owner, $"pose {TestIsolationHelpers.GenerateUniqueName("waves")}");
@@ -174,7 +179,7 @@ public class SceneDetailIntegrationTests
 		}
 		finally
 		{
-			foreach (var filter in filters) await God($"&FILTER`{filter} {logger}");
+			foreach (var (id, _, _, _) in contributions.Reverse()) await WebAppFactoryArg.Services.UninstallWithBridgesAsync(id);
 		}
 
 		await Assert.That(await As(owner, $"+scene {scene}")).DoesNotContain(marker);

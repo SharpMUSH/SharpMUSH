@@ -1,7 +1,7 @@
-format: "1.25"
+format: "1.28"
 package: staff
 title: "Staff list"
-version: 1.0.5
+version: 1.1.0
 authors: [SharpMUSH]
 description: "+staff and +stafflist: the game's staff and the duties each one holds, such as Head Director or Builder. Characters with a staff role are listed on their own; duties are a +config table."
 license: MIT
@@ -10,6 +10,14 @@ keywords: [staff, stafflist, duties, roles]
 category: Community
 requires_server: ">=1.1.2"
 
+
+slots:
+  - name: status
+    kind: pipeline
+    since: 1.1.0
+    object: staff
+    attribute: SLOT`STAFF`STATUS
+    description: "A row's status on the staff list. %0 the status so far, %1 the character, %2 1 when connected; returns the status."
 
 objects:
   # The command object, in the master room. WIZARD because it finds every character holding a staff role with
@@ -191,12 +199,12 @@ objects:
       # %0 the characters: the table. Name, Role, Status and Idle are shown whole; Duty wraps and grows into the
       # spare width. On a narrow screen Idle goes first, then Role.
       FUN`DISPLAY`TABLE: |-
-        setq(staff_filters,lattr(%!/FILTER`STAFF`STATUS`*))[ldatatable(json_fill(v(DATA`TEMPLATE`DISPLAY`TABLE),/delim,%r,/nowrap,1%r3%r4%r5,/priority,1%r1%r3%r1%r4,/grow,%r1%r%r%r,/min,%r12%r%r%r),tone(strong,Name)%r[tone(strong,Duty)]%r[tone(strong,Role)]%r[tone(strong,Status)]%r>[tone(strong,Idle)],iter(%0,u(%!/FUN`DISPLAY`ROW,%i0,t(member(%q<staff_online>,%i0))),,%*<|>),%*<|>)]
+        setq(staff_filters,v(SLOT`STAFF`STATUS))[ldatatable(json_fill(v(DATA`TEMPLATE`DISPLAY`TABLE),/delim,%r,/nowrap,1%r3%r4%r5,/priority,1%r1%r3%r1%r4,/grow,%r1%r%r%r,/min,%r12%r%r%r),tone(strong,Name)%r[tone(strong,Duty)]%r[tone(strong,Role)]%r[tone(strong,Status)]%r>[tone(strong,Idle)],iter(%0,u(%!/FUN`DISPLAY`ROW,%i0,t(member(%q<staff_online>,%i0))),,%*<|>),%*<|>)]
       # %0 a character, %1 1 when a mortal sees them connected: their row.
       FUN`DISPLAY`ROW: |-
         unmark(name(%0)%r[r(staff_duty_[after(%0,#)])]%r[capstr(r(staff_role_[after(%0,#)]))]%r[u(%!/FUN`DISPLAY`STATUS,%0,%1)]%r[if(%1,etime(idle(%0),3))])
       # %0 a character, %1 1 when connected: On duty, Off duty or Offline, through every
-      # FILTER`STAFF`STATUS`<name> on this object in name order. Each gets the status so far as %0, the
+      # contribution to the slot staff.status, in order. Each gets the status so far as %0, the
       # character as %1 and whether they are connected as %2, and returns the status to show.
       FUN`DISPLAY`STATUS: |-
         chain(%q<staff_filters>,if(%1,if(hasattr({{store}},ONDUTY`[u(%!/FUN`MEMBER`KEY,%0)]),badge(On duty,ok),tone(muted,Off duty)),tone(muted,Offline)),%0,%1)
@@ -279,16 +287,16 @@ objects:
       LOCK`STAFF`FILTERS: |-
         perm^packages.admin
       HELP`STAFF`FILTERS: |-
-        A package can change the Status column of `+staff` without editing the staff package. It adds a
-        **filter** to the Staff List: an attribute named `` FILTER`STAFF`STATUS`<name> ``. For each row,
-        `+staff` runs every such filter in name order with `chain\(\)`. Each gets the status so far as `%%0`,
+        A package can change the Status column of `+staff` without editing the staff package. It fills
+        the slot `staff.status` under `contributes:` in its manifest. For each row, `+staff` runs every
+        contribution in the order `@package/slot staff.status` lists. Each gets the status so far as `%%0`,
         On duty, Off duty or Offline to begin with, the character as `%%1`, and `1` as `%%2` when they are
         connected, and returns the status to show.
 
         The `staff-status` package is one: it adds a connected staff member's `+status`, such as
         `On duty · LFRP`.
 
-        A filter a package attaches goes away when the package is uninstalled.
+        Uninstalling the package takes its contribution away.
       LOCK`STAFF`ROLES: |-
         perm^config.admin
       HELP`STAFF`ROLES: |-

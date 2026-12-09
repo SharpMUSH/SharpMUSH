@@ -1,7 +1,7 @@
-format: "1.25"
+format: "1.28"
 package: availability
 title: "Availability"
-version: 1.8.3
+version: 1.9.0
 authors: [SharpMUSH]
 description: "+avail: when each character is busy or free, as dates, ranges and repeating patterns like an office calendar, and the times a group of players are all free."
 license: MIT
@@ -29,6 +29,20 @@ commands:
   - name: "+avail"
     object: availability
     attribute: CMD`AVAIL
+
+slots:
+  - name: together
+    kind: list
+    since: 1.9.0
+    object: availability
+    attribute: SLOT`AVAIL`TOGETHER
+    description: "The characters anyone may know are one person's. %0 the characters so far, %1 the player; returns the characters."
+  - name: find
+    kind: pipeline
+    since: 1.9.0
+    object: availability
+    attribute: SLOT`AVAIL`FIND
+    description: "The footer under +avail/find's times. %0 the footer so far, %1 the runs, start:end; returns the footer."
 
 objects:
   # The command object, in the master room. WIZARD because it reads every player's zone. +avail is the package's
@@ -264,11 +278,11 @@ objects:
           iter(if(member(%1,objid(%0)),%1,u(%!/FUN`TOGETHER,%0)),u(%!/FUN`KEY,%i0))
         flags: [funsyntax]
       # %0 a player: the characters anyone may know are one person's, the player among them. The player alone,
-      # then what each FILTER`AVAIL`TOGETHER`<name> on this object adds: a bridge's filter takes %0 the characters
+      # then what each contribution to the slot availability.together adds: a bridge's takes %0 the characters
       # so far and %1 the player, and returns the characters (availability-alts adds an account's public alts).
       FUN`TOGETHER:
         value: |-
-          chain(lattr(%!/FILTER`AVAIL`TOGETHER`*),objid(%0),objid(%0))
+          chain(v(SLOT`AVAIL`TOGETHER),objid(%0),objid(%0))
         flags: [funsyntax]
       # %0 keys: their entries, key`n each.
       FUN`KEYS`ENTRIES:
@@ -821,12 +835,12 @@ objects:
         value: |-
           if(strmatch(timefmt($Y$m$d,%0,%2),timefmt($Y$m$d,%1,%2)),timefmt($H:$M,%1,%2),timefmt($a $d $b $H:$M,%1,%2))
         flags: [funsyntax]
-      # Who was counted and who set nothing (the reader counting every character on their account), then what each FILTER`AVAIL`FIND`<name> on this object adds: another
-      # package's filter takes %0 the footer so far and %1 the runs, start:end, and returns the footer
+      # Who was counted and who set nothing (the reader counting every character on their account), then what each contribution to the slot availability.find adds: another
+      # package's takes %0 the footer so far and %1 the runs, start:end, and returns the footer
       # (scene-availability adds the line that books the first time as a scene).
       FUN`SCREEN`FIND`FOOT:
         value: |-
-          chain(lattr(%!/FILTER`AVAIL`FIND`*),tone(muted,For [itemize(iter(%1,name(%i0),,|),|)] · at least [u(%!/FUN`DISPLAY`LENGTH,%3)] · times in %2)[if(words(setr(find_unset,squish(iter(%1,if(not(words(u(%!/FUN`KEYS`ENTRIES,u(%!/FUN`KEYS`OF,%i0,%q<viewer_chars>)))),%i0))))),%r[tone(muted,[itemize(iter(%q<find_unset>,name(%i0),,|),|)] set no times%, so count as free throughout.)])],%0)
+          chain(v(SLOT`AVAIL`FIND),tone(muted,For [itemize(iter(%1,name(%i0),,|),|)] · at least [u(%!/FUN`DISPLAY`LENGTH,%3)] · times in %2)[if(words(setr(find_unset,squish(iter(%1,if(not(words(u(%!/FUN`KEYS`ENTRIES,u(%!/FUN`KEYS`OF,%i0,%q<viewer_chars>)))),%i0))))),%r[tone(muted,[itemize(iter(%q<find_unset>,name(%i0),,|),|)] set no times%, so count as free throughout.)])],%0)
         flags: [funsyntax]
 
       # ---- show -------------------------------------------------------------------------
@@ -1036,7 +1050,7 @@ objects:
         - `` u\(<Availability>/FUN`FIND`RUNS,<players>,<from>,<steps>,<least steps>\[,<characters>\]\) ``: the times from `<from>` when every player is free for at least so many steps, each `<start>:<end>` in seconds. A player among `<characters>`, the characters of one account, is free only when all of them are.
         - `` u\(<Availability>/FUN`ENTRY`SPANS,<key>,<n>,<from>,<to>\) ``: when one entry happens between two moments, each `<start>:<end>`. `` u\(<Availability>/FUN`KEY,<player>\) `` is the key.
 
-        Another package adds to `+avail` on the Availability object: a `` DATA`ROUTE`<SWITCH> `` leaf naming an `` INC` `` routine adds a switch, a `` FILTER`AVAIL`FIND`<name> `` adds to the footer under `+avail/find`'s times, given the footer so far and the times, and a `` FILTER`AVAIL`TOGETHER`<name> ``, given the characters so far and a player, returns the characters anyone may know are that player's, which then count as one.
+        Another package adds to `+avail` on the Availability object: a `` DATA`ROUTE`<SWITCH> `` leaf naming an `` INC` `` routine adds a switch, and a package fills two slots under `contributes:` in its manifest: `availability.find` adds to the footer under `+avail/find`'s times, given the footer so far and the times, and `availability.together`, given the characters so far and a player, returns the characters anyone may know are that player's, which then count as one. `@package/slots availability` lists who fills them.
 
         For example, for a player busy on weekdays from 9:00 to 17:00 in UTC:
 

@@ -1,7 +1,7 @@
-format: "1.25"
+format: "1.28"
 package: scene-safety
 title: "Scene safety tools"
-version: 1.8.0
+version: 1.9.0
 authors: [SharpMUSH]
 description: "Scene safety: a content warning detail on scenes, told to whoever joins; lines and veils kept on your account, never shown to anyone, a scene owner's anonymous count of where they touch the scene's content warnings, and +safety/pause or /skip, which reaches only the scene's owner."
 license: MIT
@@ -18,7 +18,7 @@ plugins: [scene]
 # joining player's own warning are added. scene-safety-help and scene-safety-config put the topics into +help and the settings into +config.
 depends:
   - package: scene
-    version: ">=1.7"
+    version: ">=1.31"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/scene/
@@ -31,6 +31,14 @@ commands:
   - name: "+safety"
     object: safety
     attribute: CMD`SAFETY
+
+contributes:
+  - slot: scene.card
+    object: scene_filters
+    attribute: TRANSFORM`CARD`SAFETY
+  - slot: scene.join
+    object: scene_filters
+    attribute: TRANSFORM`JOIN`SAFETY
 
 objects:
   # The command object, in the master room. WIZARD because it reads every scene member's account with
@@ -494,9 +502,9 @@ objects:
       # values, split by |.
       DETAIL`WARNING: |-
         {"label":"Content warning","hint":"What a reader may want to know before joining, such as violence. Split several with |.","many":true,"listed":true,"tone":"warning","order":5}
-      FILTER`CARD`SAFETY: |-
+      TRANSFORM`CARD`SAFETY: |-
         u({{safety}}/FUN`FILTER`CARD,%0,%1)
-      FILTER`JOIN`SAFETY: |-
+      TRANSFORM`JOIN`SAFETY: |-
         u({{safety}}/FUN`FILTER`JOIN,%0,%1,%2)
 
   # +help scene warning, a subtopic of +help scene. Bodies are evaluated, so brackets, parentheses and percent

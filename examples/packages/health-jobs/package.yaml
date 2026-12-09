@@ -1,7 +1,7 @@
-format: "1.25"
+format: "1.28"
 package: health-jobs
 title: "Game health: job load"
-version: 1.1.0
+version: 1.2.0
 authors: [SharpMUSH]
 description: "Staff load in +health: how many open jobs each staffer handles, how many wait on staff, and the oldest one waiting. Joins the health and jobs packages."
 license: MIT
@@ -16,7 +16,7 @@ requires_server: ">=1.1.6"
 # summary and a +health/staff view.
 depends:
   - package: health
-    version: ">=1.0"
+    version: ">=1.7"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/health/
@@ -27,6 +27,11 @@ depends:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/jobs/
       branch: main
+
+contributes:
+  - slot: health.screen
+    object: health_attach
+    attribute: TRANSFORM`HEALTH`SCREEN`JOBS
 
 objects:
   # The reader. WIZARD, and holds game.see_all (granted at install) so jobs() and job() answer it for every job,
@@ -123,7 +128,7 @@ objects:
   - ref: health_attach
     target: "{{health/health}}"
     attributes:
-      FILTER`HEALTH`SCREEN`JOBS:
+      TRANSFORM`HEALTH`SCREEN`JOBS:
         value: |-
           u({{staffload}}/FUN`SUMMARY,%0)
         flags: [funsyntax]

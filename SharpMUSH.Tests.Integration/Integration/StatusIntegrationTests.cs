@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.Commands.Database;
 using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Queries.Database;
@@ -300,10 +301,12 @@ public class StatusIntegrationTests
 			await As(ann, "+status rp_ok");
 			await Assert.That(await God($"think u({whoWhere}/FUN`FILTER`APPLY,WHO`STATUS,,#{ann.DbRef.Number})")).IsEqualTo("RP OK");
 
-			// Another package's filter runs after this one, in name order, and gets its status as %0.
-			await God($"&FILTER`WHO`STATUS`ZZ {whoWhere}=if(strlen(%0),%[%0%],%0)");
+			// Another package's contribution, ordered after this one, gets its status as %0.
+			var bracket = "t" + Guid.NewGuid().ToString("N")[..12];
+			(await WebAppFactoryArg.Services.ContributeAsync(bracket, "who-where.status", "if(strlen(%0),%[%0%],%0)", "status"))
+				.Expect<PackageApplyResult>();
 			await Assert.That(await God($"think u({whoWhere}/FUN`FILTER`APPLY,WHO`STATUS,,#{ann.DbRef.Number})")).IsEqualTo("[RP OK]");
-			await God($"&FILTER`WHO`STATUS`ZZ {whoWhere}");
+			(await WebAppFactoryArg.Services.UninstallWithBridgesAsync(bracket)).Expect<Success>();
 
 			// A status that ran out is gone from +who.
 			await As(ann, $"+status lfrp={line}");

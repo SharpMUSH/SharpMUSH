@@ -33,7 +33,7 @@ public class ScenePackageTests(ServerWebAppFactory factory)
 	{
 		if (await Registry.GetInstalledPackageAsync("scene") is not InstalledPackageRecord package)
 			throw new InvalidOperationException("scene is not installed.");
-		await Assert.That(package.Version).IsEqualTo("1.30.0");
+		await Assert.That(package.Version).IsEqualTo("1.31.0");
 
 		var objects = await Registry.GetPackageObjectsAsync("scene");
 		// Two created objects: the WIZARD Logger that runs the verbs and the @hook overrides, and
@@ -78,7 +78,7 @@ public class ScenePackageTests(ServerWebAppFactory factory)
 
 		var help = (await Registry.GetManagedAttributesAsync("scene-help")).Select(m => m.Attribute).ToList();
 		await Assert.That(help).Contains("SRC`SCENE");
-		await Assert.That(help).Contains("FILTER`HELP`PLUSHELP");
+		await Assert.That(help).Contains("TRANSFORM`HELP`PLUSHELP");
 		await Assert.That((await Registry.GetManagedAttributesAsync("scene-config")).Select(m => m.Attribute))
 			.Contains("SYSTEM`SCENE");
 		await Assert.That((await Registry.GetPackageDependenciesAsync("scene-help")).Select(d => d.DependsOnId))

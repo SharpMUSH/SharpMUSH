@@ -1,7 +1,7 @@
-format: "1.20"
+format: "1.28"
 package: finger-picture
 title: "Finger: character picture"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "Shows a character's picture in the top right of their +finger and +oocfinger, to readers whose client draws pictures there."
 license: MIT
@@ -10,8 +10,7 @@ keywords: [finger, profile, picture, image, character]
 category: Characters
 requires_server: ">=1.1.6"
 
-# An add-on to finger, through its fields filter point: FILTER`FIELDS`<NAME> on the Finger object, run through
-# chain() with %0 the fields at the top of the card, %1 the player, %2 the reader and %3 the view. Uninstalling it
+# An add-on to finger, through its slot finger.fields, run through chain() with %0 the fields at the top of the card, %1 the player, %2 the reader and %3 the view. Uninstalling it
 # takes the picture off, and finger does not change.
 #
 # The picture is the player's IMAGE attribute, with IMAGE`ALT describing it: the standard picture attributes, which
@@ -22,18 +21,23 @@ requires_server: ">=1.1.6"
 # other reader, a Pueblo client such as BeipMU and a screen reader included, gets the card without it, unbroken.
 depends:
   - package: finger
-    version: ">=1.9"
+    version: ">=1.10"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/finger/
       branch: main
+
+contributes:
+  - slot: finger.fields
+    object: finger_picture
+    attribute: TRANSFORM`FIELDS`PICTURE
 
 objects:
   - ref: finger_picture
     target: "{{finger/finger}}"
     attributes:
       # The fields with the player's picture at their right, or the fields alone when there is none to show.
-      FILTER`FIELDS`PICTURE:
+      TRANSFORM`FIELDS`PICTURE:
         value: |-
           if(strlen(setr(picture_address,get(%1/IMAGE))),ifpicture(u(%!/FUN`PICTURE`FIGURE,%1,%0),%0),%0)
         flags: [funsyntax]
