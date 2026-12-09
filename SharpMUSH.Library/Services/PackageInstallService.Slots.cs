@@ -279,9 +279,6 @@ public partial class PackageInstallService
 	}
 
 	/// <summary>Where each of a package's object refs is, owned or attached, from its current revision.</summary>
-	private async Task<IReadOnlyDictionary<string, string>> ObjidsByRefAsync(InstalledPackageRecord package)
-		=> await registry.GetPackageRevisionAsync(package.Id, package.CurrentRevision) is PackageRevisionRecord revision
-			&& JsonSerializer.Deserialize<PackageRevisionSnapshot>(revision.ManifestSnapshotJson, SnapshotJson) is { } snapshot
-				? snapshot.Objects.ToDictionary(o => o.Ref, o => o.Objid, StringComparer.Ordinal)
-				: new Dictionary<string, string>();
+	private Task<IReadOnlyDictionary<string, string>> ObjidsByRefAsync(InstalledPackageRecord package)
+		=> PackageSlotListing.ObjidsByRefAsync(registry, package);
 }

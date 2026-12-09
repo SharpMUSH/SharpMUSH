@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Mediator;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Models.Packages;
@@ -9,6 +10,8 @@ namespace SharpMUSH.Library.Services;
 /// <summary>Every slot there is, the server's and the installed packages', with who fills each in the order they run.</summary>
 public static class PackageSlotListing
 {
+	private static readonly JsonSerializerOptions SnapshotJson = new(JsonSerializerDefaults.Web);
+
 	public static async Task<IReadOnlyList<PackageSlotView>> ReadAsync(IPackageRegistryService registry, IMediator mediator,
 		CancellationToken cancellationToken = default)
 	{
@@ -27,7 +30,9 @@ public static class PackageSlotListing
 		{
 			var name = $"{host}.{spec.Name}";
 			var store = spec.Accepts == PackageSlotForm.Attribute
-				? (await registry.GetPackageObjectsAsync(host)).FirstOrDefault(o => o.Ref == spec.Ref)?.Objid ?? spec.Ref
+				? (installed.FirstOrDefault(p => p.Id == host) is { } hostRecord
+					? (await ObjidsByRefAsync(registry, hostRecord)).GetValueOrDefault(spec.Ref ?? "")
+					: null) ?? spec.Ref
 				: null;
 			var contributions = installed
 				.SelectMany(package => (package.Contributions ?? [])
@@ -37,7 +42,7 @@ public static class PackageSlotListing
 			var listed = spec.Accepts == PackageSlotForm.Attribute && spec.Attribute is not null
 				&& HelperFunctions.ParseDbRef(store ?? "") is DBRef storeRef
 				? PackageSlotCheck.ListedPackages(await ReadListAsync(mediator, storeRef, spec.Attribute, cancellationToken),
-					await PlacedAsync(registry, contributions))
+					await PlacedAsync(registry, installed, contributions))
 				: [];
 			var needs = PackageSlotCheck.Needs([.. contributions.Select(c => c.Id)], DependenciesOf);
 			var fillers = PackageSlotCheck.Ordered(contributions, listed, DependenciesOf)
@@ -54,13 +59,15 @@ public static class PackageSlotListing
 
 	/// <summary>Each attribute filler's object and attribute, to read a slot's list back into packages.</summary>
 	public static async Task<IReadOnlyList<(string Package, DBRef Object, string Attribute)>> PlacedAsync(
-		IPackageRegistryService registry, IReadOnlyList<(string Id, PackageContributionSpec Contribution)> contributions)
+		IPackageRegistryService registry, IReadOnlyList<InstalledPackageRecord> installed,
+		IReadOnlyList<(string Id, PackageContributionSpec Contribution)> contributions)
 	{
 		var placed = new List<(string Package, DBRef Object, string Attribute)>();
 		foreach (var (id, contribution) in contributions.Where(c => c.Contribution is { Ref: not null, Attribute: not null }))
 		{
-			if (HelperFunctions.ParseDbRef((await registry.GetPackageObjectsAsync(id))
-				.FirstOrDefault(o => o.Ref == contribution.Ref)?.Objid ?? "") is DBRef obj)
+			if (installed.FirstOrDefault(p => p.Id == id) is { } package
+				&& HelperFunctions.ParseDbRef((await ObjidsByRefAsync(registry, package)).GetValueOrDefault(contribution.Ref!) ?? "")
+					is DBRef obj)
 			{
 				placed.Add((id, obj, contribution.Attribute!.ToUpperInvariant()));
 			}
@@ -68,6 +75,17 @@ public static class PackageSlotListing
 
 		return placed;
 	}
+
+	/// <summary>
+	/// Where each of a package's object refs is, from its current revision: the objects it owns and the ones it
+	/// attaches to another package's object (a contribution to a host's object is usually the second).
+	/// </summary>
+	public static async Task<IReadOnlyDictionary<string, string>> ObjidsByRefAsync(IPackageRegistryService registry,
+		InstalledPackageRecord package)
+		=> await registry.GetPackageRevisionAsync(package.Id, package.CurrentRevision) is PackageRevisionRecord revision
+			&& JsonSerializer.Deserialize<PackageRevisionSnapshot>(revision.ManifestSnapshotJson, SnapshotJson) is { } snapshot
+				? snapshot.Objects.ToDictionary(o => o.Ref, o => o.Objid, StringComparer.Ordinal)
+				: new Dictionary<string, string>(StringComparer.Ordinal);
 
 	/// <summary>An attribute slot's list as it stands on its object, or null when it is not set.</summary>
 	public static async Task<string?> ReadListAsync(IMediator mediator, DBRef store, string attribute,

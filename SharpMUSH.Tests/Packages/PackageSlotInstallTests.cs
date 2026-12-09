@@ -10,7 +10,7 @@ namespace SharpMUSH.Tests.Packages;
 /// <summary>
 /// Slots through the install service on a real world (format 1.28): the record keeps what a package declares and fills,
 /// a contribution needs its host with the slot, the host cannot drop or lose a filled slot by update, uninstall or
-/// rollback, and an ordering loop is refused.
+/// rollback, and the admin's order stands.
 /// </summary>
 public class PackageSlotInstallTests
 {
@@ -270,6 +270,46 @@ public class PackageSlotInstallTests
 
 		await Assert.That((await order.OrderSlotAsync($"{host}.card", [NewId("nobody")])).Expect<Error<string>>().Value)
 			.Contains("does not fill");
+	}
+
+	/// <summary>A filler that puts its attribute on the host's own object, as most real ones do.</summary>
+	private static PackageManifest Attaching(string id, string host, string attribute) => Parse($$"""
+		format: "1.28"
+		package: {{id}}
+		title: Slot filler
+		version: "1.0.0"
+		depends:
+		  - package: {{host}}
+		objects:
+		  - ref: on_host
+		    target: "{{"{{" + host + "/logger}}"}}"
+		    attributes:
+		      {{attribute}}: |-
+		        %0-{{id}}
+		contributes:
+		  - slot: {{host}}.card
+		    object: on_host
+		    attribute: {{attribute}}
+		""");
+
+	[Test]
+	public async Task TheSlotListingShowsTheAdminsOrder_ForFillersOnTheHostsObject()
+	{
+		var host = NewId("host");
+		var a = NewId("fill");
+		var b = NewId("fill");
+		(await Installer.ApplyAsync(Host(host, "1.0.0"), Request(host))).Expect<PackageApplyResult>();
+		(await Installer.ApplyAsync(Attaching(a, host, "TRANSFORM`CARD`A"), Request(a))).Expect<PackageApplyResult>();
+		(await Installer.ApplyAsync(Attaching(b, host, "TRANSFORM`CARD`B"), Request(b))).Expect<PackageApplyResult>();
+		var wanted = new[] { a, b }.Order(StringComparer.Ordinal).Reverse().ToArray();
+
+		(await Services.GetRequiredService<IPackageSlotOrderService>().OrderSlotAsync($"{host}.card", wanted))
+			.Expect<PackageSlotOrderResult>();
+
+		var view = (await PackageSlotListing.ReadAsync(Registry, Services.GetRequiredService<Mediator.IMediator>()))
+			.Single(slot => slot.Name == $"{host}.card");
+		await Assert.That(view.Fillers.Select(f => f.Package)).IsEquivalentTo(wanted, TUnit.Assertions.Enums.CollectionOrdering.Matching)
+			.Because("the listing reads the order from the slot's attribute, not from the package ids");
 	}
 
 	[Test]
