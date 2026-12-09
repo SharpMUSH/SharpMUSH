@@ -85,11 +85,16 @@ objects:
         value: |-
           @assert not(strlen(%<switches>))=@pemit %#=notice(SUMMARY,+summary takes no switches. +summary <text> sums up your last pose.,warn); @assert strlen(%<text>)=@pemit %#=notice(SUMMARY,What happened? +summary <text> sums up your last pose in a line for the room.,warn); think setq(summary_max,v(DATA`CONFIG`MAX-LENGTH)); @assert lte(strlen(%<text>),%q<summary_max>)=@pemit %#=notice(SUMMARY,Keep a summary to %q<summary_max> characters. That one is [strlen(%<text>)].,warn); @assert isdbref(setr(summary_room,loc(%#)))=@pemit %#=notice(SUMMARY,You are nowhere to sum anything up.,warn); @assert not(hasflag(%#,GAGGED))=@pemit %#=notice(SUMMARY,You cannot speak while gagged.,error); @assert elock(%q<summary_room>/Speech,%#)=@pemit %#=notice(SUMMARY,You may not speak there.,error); @remit/spoof/silent %q<summary_room>=uargs(%!/FUN`LINE,player,%#,text,%<text>)
         flags: [cmdsyntax]
+      # %0 a point: what runs there, in order. The packages that fill its slot (SLOT`<point>, which the package
+      # manager keeps), then each TRANSFORM`<point>`<NAME> set on this object by hand, in name order, that is not one
+      # of theirs.
+      FUN`TRANSFORMS: |-
+        trim(v(SLOT`%0) [iter(lattr(%!/TRANSFORM`%0`*),if(member(v(SLOT`%0),objid(%!)/%i0),,objid(%!)/%i0))])
       # %<player> and %<text>: the line the room is told, through each contribution to the slot summary.line,
       # in order, each given the line so far as %0, the player as %1 and the summary as %2.
       FUN`LINE:
         value: |-
-          chain(v(SLOT`SUMMARY`LINE),notice(SUMMARY,[tone(strong,name(%<player>))]: %<text>),%<player>,%<text>)
+          chain(u(%!/FUN`TRANSFORMS,SUMMARY`LINE),notice(SUMMARY,[tone(strong,name(%<player>))]: %<text>),%<player>,%<text>)
         flags: [funsyntax]
 
   # The +help topic, on a plain thing: the librarian cannot u() a privileged object's attributes. Bodies
@@ -140,4 +145,6 @@ objects:
 
         Another package can change the line by filling the slot `summary.line` under `contributes:` in
         its manifest. Each contribution, in the order `@package/slot summary.line` lists, is given the
-        line so far as `%%0`, the player as `%%1` and the summary as `%%2`, and returns the line.
+        line so far as `%%0`, the player as `%%1` and the summary as `%%2`, and returns the line. A game
+        does the same without a package with `` TRANSFORM`SUMMARY`LINE`<name> `` on the Summary object,
+        which runs after the packages', in name order.

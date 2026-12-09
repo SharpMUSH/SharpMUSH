@@ -987,6 +987,16 @@ listener):
 &FUN`CARD logger=chain(v(SLOT`CARD),%0,%1)
 ```
 
+Softcode is not always a package, so the bundled hosts also run what a game
+sets on the host object by hand: each ``TRANSFORM`<point>`<name>`` that is not
+already a contribution, in name order, after the packages'. The server knows
+nothing of that pattern; it is the host's own softcode:
+
+```
+&FUN`TRANSFORMS logger=trim(v(SLOT`%0) [iter(lattr(%!/TRANSFORM`%0`*),if(member(v(SLOT`%0),objid(%!)/%i0),,objid(%!)/%i0))])
+&FUN`CARD logger=chain(u(%!/FUN`TRANSFORMS,CARD),%0,%1)
+```
+
 `@package/slots` lists the slots and who fills each; `@package/slot
 <package>.<slot>` shows one, with its contributions in order.
 

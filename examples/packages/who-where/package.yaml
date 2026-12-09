@@ -168,6 +168,11 @@ objects:
       # setting or longer (screen_idle_after, read once by FUN`SCREEN`START).
       FUN`DISPLAY`NAME: |-
         if(gte(%1,%q<screen_idle_after>),tone(muted,name(%0)),name(%0))
+      # %0 a point: what runs there, in order. The packages that fill its slot (SLOT`<point>, which the package
+      # manager keeps), then each TRANSFORM`<point>`<NAME> set on this object by hand, in name order, that is not one
+      # of theirs.
+      FUN`TRANSFORMS: |-
+        trim(v(SLOT`%0) [iter(lattr(%!/TRANSFORM`%0`*),if(member(v(SLOT`%0),objid(%!)/%i0),,objid(%!)/%i0))])
       # ---- +who ---------------------------------------------------------------------
       # +who: %0 the players, %1 the order (name when empty, or idle), %2 the start of a name, to show only
       # the players whose name or alias starts with it: name, alias, idle, connected, gender and location.
@@ -176,7 +181,7 @@ objects:
       # each getting the status so far as %0 and the player as %1.
       FUN`WHO: |-
         u(%!/FUN`SCREEN`START,WHO)[setqm(who_prefix,%2,
-        who_filters,v(SLOT`WHO`STATUS),
+        who_filters,u(%!/FUN`TRANSFORMS,WHO`STATUS),
         screen_parts,u(%!/FUN`PART`SPLIT,u(%!/FUN`ORDER`[firstof(%1,name)],%0),v(DATA`PART`PLAYERS)))]
       # %0 a run of players, or -: their rows, or the screen.
       FUN`WHO`PART: |-
@@ -215,7 +220,7 @@ objects:
       # %0 a point, %1 what would be shown, %2 the player: what the contributions to that point's slot make of
       # it, in order (SLOT`<point>, kept by the package manager). With none, %1 unchanged.
       FUN`FILTER`APPLY: |-
-        chain(v(SLOT`%0),%1,%2)
+        chain(u(%!/FUN`TRANSFORMS,%0),%1,%2)
       # ---- +where -------------------------------------------------------------------
       # One pass groups the players by room: json_group_by() looks up each player's room once and answers
       # {"<room>":["<player>",...],...}, the players under each room in name order. One json_map() pass
@@ -342,8 +347,9 @@ objects:
         when any player's status is not empty. To mark staff, a contribution could be
         `` if\(hasrole\(%%1,wizard\),Staff,%%0\) ``.
 
-        A contribution runs as the object it is on, with `%%#` the player reading. Uninstalling the
-        package takes it away.
+        A contribution runs as the object it is on, with `%%#` the player reading. A game does the same
+        without a package with `` TRANSFORM`WHO`STATUS`<name> `` on the Who-Where Function Object, which
+        runs after the packages', in name order.
       HELP`WHERE: |-
         `+where` shows where everyone connected is standing.
 

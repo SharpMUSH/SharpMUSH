@@ -248,10 +248,15 @@ objects:
         value: |-
           @include/args %!/INC`REPORT`SHOW=report,summary,screen,SUMMARY
         flags: [cmdsyntax]
+      # %0 a point: what runs there, in order. The packages that fill its slot (SLOT`<point>, which the package
+      # manager keeps), then each TRANSFORM`<point>`<NAME> set on this object by hand, in name order, that is not one
+      # of theirs.
+      FUN`TRANSFORMS: |-
+        trim(v(SLOT`%0) [iter(lattr(%!/TRANSFORM`%0`*),if(member(v(SLOT`%0),objid(%!)/%i0),,objid(%!)/%i0))])
       # %0 the summary report.
       FUN`SCREEN`SUMMARY:
         value: |-
-          setq(as_of,u(%!/FUN`READ`AT,%0,$.asOf))[box(chain(v(SLOT`HEALTH`SCREEN),u(%!/FUN`SCREEN`SUMMARYFIELDS,%0),%#,%q<days>)%r[rule()]%r[u(%!/FUN`DISPLAY`FOOTER)],Health)]
+          setq(as_of,u(%!/FUN`READ`AT,%0,$.asOf))[box(chain(u(%!/FUN`TRANSFORMS,HEALTH`SCREEN),u(%!/FUN`SCREEN`SUMMARYFIELDS,%0),%#,%q<days>)%r[rule()]%r[u(%!/FUN`DISPLAY`FOOTER)],Health)]
         flags: [funsyntax]
       # The summary's figures as two rows of stat() tiles, then the busiest hour. Scenes appear only when something
       # records them.
@@ -463,6 +468,6 @@ objects:
 
         ## Adding to +health
 
-        Another package adds lines to the `+health` summary by filling the slot `health.screen` under `contributes:` in its manifest. Each contribution, in the order `@package/slot health.screen` lists, is given the summary so far as `%%0`, the reader as `%%1` and the days as `%%2`, and returns the summary with its own lines added.
+        Another package adds lines to the `+health` summary by filling the slot `health.screen` under `contributes:` in its manifest. Each contribution, in the order `@package/slot health.screen` lists, is given the summary so far as `%%0`, the reader as `%%1` and the days as `%%2`, and returns the summary with its own lines added. A game does the same without a package with an attribute named `` TRANSFORM`HEALTH`SCREEN`<name> `` on the Health object, which runs after the packages', in name order.
 
         A package adds a view by attaching `` INC`VIEW`<name> `` to the Health object: `+health/<name>` runs it, after the permission check, with `%%q<days>` and `%%q<zone>` set. The health-jobs package adds `+health/staff` this way.

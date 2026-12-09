@@ -154,9 +154,14 @@ objects:
         value: |-
           @pemit %#=u(%!/FUN`SCREEN`NOW)
         flags: [cmdsyntax]
+      # %0 a point: what runs there, in order. The packages that fill its slot (SLOT`<point>, which the package
+      # manager keeps), then each TRANSFORM`<point>`<NAME> set on this object by hand, in name order, that is not one
+      # of theirs.
+      FUN`TRANSFORMS: |-
+        trim(v(SLOT`%0) [iter(lattr(%!/TRANSFORM`%0`*),if(member(v(SLOT`%0),objid(%!)/%i0),,objid(%!)/%i0))])
       FUN`SCREEN`NOW:
         value: |-
-          box(chain(v(SLOT`TIME`SCREEN),u(%!/FUN`SCREEN`NOWFIELDS),%#,%q<now>)%r[rule()]%r[tone(muted,+time <time> converts a time · +timezone <zone> sets yours)],Time,,u(%!/FUN`DISPLAY`FRAME))
+          box(chain(u(%!/FUN`TRANSFORMS,TIME`SCREEN),u(%!/FUN`SCREEN`NOWFIELDS),%#,%q<now>)%r[rule()]%r[tone(muted,+time <time> converts a time · +timezone <zone> sets yours)],Time,,u(%!/FUN`DISPLAY`FRAME))
         flags: [funsyntax]
       # Game time, your time and, when the game shows one, the IC date, split by a marked separator, %*<|>.
       FUN`SCREEN`NOWFIELDS:
@@ -918,7 +923,9 @@ objects:
 
         ## Adding to +time
 
-        Another package adds lines to the `+time` screen by filling the slot `time.screen` under `contributes:` in its manifest. Each contribution, in the order `@package/slot time.screen` lists, is given the screen so far as `%%0`, the player reading as `%%1` and the moment as `%%2`, and returns the screen with its own lines added, such as `` %%0%%r\[fields\(,Weather,Light rain\)\] ``.
+        Another package adds lines to the `+time` screen by filling the slot `time.screen` under `contributes:` in its manifest. Each contribution, in the order `@package/slot time.screen` lists, is given the screen so far as `%%0`, the player reading as `%%1` and the moment as `%%2`, and returns the screen with its own lines added. A game does the same without a package with an attribute named `` TRANSFORM`TIME`SCREEN`<name> `` on the Time object, which runs after the packages', in name order:
+
+        `` &TRANSFORM`TIME`SCREEN`WEATHER <Time>=%%0%%r\[fields\(,Weather,Light rain\)\] ``
       HELP`TIMEZONE: |-
         `+timezone` sets your time zone, the one `+time` shows your time in and reads a time you type in.
 

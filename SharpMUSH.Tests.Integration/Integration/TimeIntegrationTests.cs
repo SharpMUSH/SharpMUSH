@@ -338,11 +338,10 @@ public class TimeIntegrationTests
 			await Assert.That(screen).Contains("Game time").And.Contains("· UTC").And.Contains("Your time").And.Contains("not set")
 				.And.Contains("IC date");
 
-			// Another package adds to the screen through the slot time.screen.
-			var weather = "t" + Guid.NewGuid().ToString("N")[..12];
-			(await WebAppFactoryArg.Services.ContributeAsync(weather, "time.screen", "%0%r[fields(,Weather,Rain)]")).Expect<PackageApplyResult>();
+			// The game adds to the screen by hand, with no package: a TRANSFORM on the Time object.
+			await God($"&TRANSFORM`TIME`SCREEN`WEATHER {Time}=%0%r[fields(,Weather,Rain)]");
 			await Assert.That(await As(ann, "+time")).Contains("Weather: Rain");
-			(await WebAppFactoryArg.Services.UninstallWithBridgesAsync(weather)).Expect<Success>();
+			await God($"&TRANSFORM`TIME`SCREEN`WEATHER {Time}");
 
 			var staff = await Player("ScStaff");
 			await God($"@permission/allow #{staff.DbRef.Number}=config.admin");

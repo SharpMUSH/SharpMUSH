@@ -277,12 +277,17 @@ objects:
         value: |-
           iter(if(member(%1,objid(%0)),%1,u(%!/FUN`TOGETHER,%0)),u(%!/FUN`KEY,%i0))
         flags: [funsyntax]
+      # %0 a point: what runs there, in order. The packages that fill its slot (SLOT`<point>, which the package
+      # manager keeps), then each TRANSFORM`<point>`<NAME> set on this object by hand, in name order, that is not one
+      # of theirs.
+      FUN`TRANSFORMS: |-
+        trim(v(SLOT`%0) [iter(lattr(%!/TRANSFORM`%0`*),if(member(v(SLOT`%0),objid(%!)/%i0),,objid(%!)/%i0))])
       # %0 a player: the characters anyone may know are one person's, the player among them. The player alone,
       # then what each contribution to the slot availability.together adds: a bridge's takes %0 the characters
       # so far and %1 the player, and returns the characters (availability-alts adds an account's public alts).
       FUN`TOGETHER:
         value: |-
-          chain(v(SLOT`AVAIL`TOGETHER),objid(%0),objid(%0))
+          chain(u(%!/FUN`TRANSFORMS,AVAIL`TOGETHER),objid(%0),objid(%0))
         flags: [funsyntax]
       # %0 keys: their entries, key`n each.
       FUN`KEYS`ENTRIES:
@@ -840,7 +845,7 @@ objects:
       # (scene-availability adds the line that books the first time as a scene).
       FUN`SCREEN`FIND`FOOT:
         value: |-
-          chain(v(SLOT`AVAIL`FIND),tone(muted,For [itemize(iter(%1,name(%i0),,|),|)] · at least [u(%!/FUN`DISPLAY`LENGTH,%3)] · times in %2)[if(words(setr(find_unset,squish(iter(%1,if(not(words(u(%!/FUN`KEYS`ENTRIES,u(%!/FUN`KEYS`OF,%i0,%q<viewer_chars>)))),%i0))))),%r[tone(muted,[itemize(iter(%q<find_unset>,name(%i0),,|),|)] set no times%, so count as free throughout.)])],%0)
+          chain(u(%!/FUN`TRANSFORMS,AVAIL`FIND),tone(muted,For [itemize(iter(%1,name(%i0),,|),|)] · at least [u(%!/FUN`DISPLAY`LENGTH,%3)] · times in %2)[if(words(setr(find_unset,squish(iter(%1,if(not(words(u(%!/FUN`KEYS`ENTRIES,u(%!/FUN`KEYS`OF,%i0,%q<viewer_chars>)))),%i0))))),%r[tone(muted,[itemize(iter(%q<find_unset>,name(%i0),,|),|)] set no times%, so count as free throughout.)])],%0)
         flags: [funsyntax]
 
       # ---- show -------------------------------------------------------------------------
@@ -1050,7 +1055,7 @@ objects:
         - `` u\(<Availability>/FUN`FIND`RUNS,<players>,<from>,<steps>,<least steps>\[,<characters>\]\) ``: the times from `<from>` when every player is free for at least so many steps, each `<start>:<end>` in seconds. A player among `<characters>`, the characters of one account, is free only when all of them are.
         - `` u\(<Availability>/FUN`ENTRY`SPANS,<key>,<n>,<from>,<to>\) ``: when one entry happens between two moments, each `<start>:<end>`. `` u\(<Availability>/FUN`KEY,<player>\) `` is the key.
 
-        Another package adds to `+avail` on the Availability object: a `` DATA`ROUTE`<SWITCH> `` leaf naming an `` INC` `` routine adds a switch, and a package fills two slots under `contributes:` in its manifest: `availability.find` adds to the footer under `+avail/find`'s times, given the footer so far and the times, and `availability.together`, given the characters so far and a player, returns the characters anyone may know are that player's, which then count as one. `@package/slots availability` lists who fills them.
+        Another package adds to `+avail` on the Availability object: a `` DATA`ROUTE`<SWITCH> `` leaf naming an `` INC` `` routine adds a switch, and a package fills two slots under `contributes:` in its manifest: `availability.find` adds to the footer under `+avail/find`'s times, given the footer so far and the times, and `availability.together`, given the characters so far and a player, returns the characters anyone may know are that player's, which then count as one. `@package/slots availability` lists who fills them. A game does the same without a package with a `` TRANSFORM`AVAIL`FIND`<name> `` or `` TRANSFORM`AVAIL`TOGETHER`<name> `` on the Availability object, which runs after the packages', in name order.
 
         For example, for a player busy on weekdays from 9:00 to 17:00 in UTC:
 

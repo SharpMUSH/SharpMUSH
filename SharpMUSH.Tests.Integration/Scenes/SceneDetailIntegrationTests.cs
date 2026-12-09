@@ -142,8 +142,9 @@ public class SceneDetailIntegrationTests
 	}
 
 	[Test]
-	public async Task Packages_that_fill_scenes_slots_change_what_scene_shows_in_order()
+	public async Task Packages_that_fill_scenes_slots_and_the_games_own_transforms_change_what_scene_shows_in_order()
 	{
+		var logger = await LoggerAsync();
 		var room = await RoomAsync("FilterRoom");
 		var owner = await PlayerAsync("FilOwner", room);
 		var scene = await SceneAsync(owner);
@@ -166,9 +167,15 @@ public class SceneDetailIntegrationTests
 				(await WebAppFactoryArg.Services.ContributeAsync(id, slot, code, after)).Expect<PackageApplyResult>();
 			}
 
-			await Assert.That(await As(owner, "+scene/set era=1980s")).Contains("Era is now 1980s-first-second.")
-				.Because("contributions to one slot run in order, each given what the one before returned");
-			await Assert.That(await As(owner, $"+scene {scene}")).Contains($"{marker}-card-{scene}").And.Contains("1980s-first-second");
+			// The game's own, set by hand on the Logger, runs after the packages'.
+			await God($"&TRANSFORM`DETAIL`SHOW`{prefix.ToUpperInvariant()} {logger}=%0-third");
+
+			await Assert.That(await As(owner, "+scene/set era=1980s")).Contains("Era is now 1980s-first-second-third.")
+				.Because("contributions to one slot run in order, each given what the one before returned, then the game's own");
+			// scene-help fills scene.help with an attribute on the Logger itself: it runs once, not again as the game's own.
+			var help = await As(owner, "+scene/help");
+			await Assert.That(help.Split("+help scene explains them.").Length).IsEqualTo(2);
+			await Assert.That(await As(owner, $"+scene {scene}")).Contains($"{marker}-card-{scene}").And.Contains("1980s-first-second-third");
 			await Assert.That(await As(owner, "+scene/list")).Contains($"~t{scene}");
 			await As(owner, $"pose {TestIsolationHelpers.GenerateUniqueName("waves")}");
 			var pose = await Eval($"last(sceneposes({scene}))");
@@ -179,6 +186,7 @@ public class SceneDetailIntegrationTests
 		}
 		finally
 		{
+			await God($"&TRANSFORM`DETAIL`SHOW`{prefix.ToUpperInvariant()} {logger}");
 			foreach (var (id, _, _, _) in contributions.Reverse()) await WebAppFactoryArg.Services.UninstallWithBridgesAsync(id);
 		}
 

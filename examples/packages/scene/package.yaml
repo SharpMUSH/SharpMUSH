@@ -487,7 +487,8 @@ objects:
       # Another package changes what +scene shows without editing this one: it fills one of the slots below, whose
       # SLOT`<POINT> on the Logger the package manager keeps. Where +scene draws a point, chain() runs each
       # contribution in order: each gets what would be shown as %0 and returns what is shown instead, and the next
-      # gets that. A contribution runs as its own object, with %# the player reading. The points:
+      # gets that. A contribution runs as its own object, with %# the player reading. After them, each
+      # TRANSFORM`<POINT>`<NAME> a game sets on the Logger by hand runs the same way, in name order. The points:
       #   CARD         %0 the body of a scene's card (+scene <id>), between its title and its last rule; %1 the scene
       #   LIST`TITLE   %0 a scene's title in +scene, /old and /mine, with its listed details; %1 the scene
       #   LOG`HEAD     %0 the lines over +scene/log; %1 the scene
@@ -496,7 +497,12 @@ objects:
       #   JOIN         %0 what a player is told when they join; %1 the scene, %2 the player
       #   HELP         %0 the body of +scene/help, the command list; scene-help adds where to read more
       FUN`FILTER: |-
-        chain(v(SLOT`%0),%1,%2,%3)
+        chain(u(%!/FUN`TRANSFORMS,%0),%1,%2,%3)
+      # %0 a point: what runs there, in order. The packages that fill its slot (SLOT`<point>, which the package
+      # manager keeps), then each TRANSFORM`<point>`<NAME> set on this object by hand, in name order, that is not one
+      # of theirs.
+      FUN`TRANSFORMS: |-
+        trim(v(SLOT`%0) [iter(lattr(%!/TRANSFORM`%0`*),if(member(v(SLOT`%0),objid(%!)/%i0),,objid(%!)/%i0))])
 
       # ---- scene details ----------------------------------------------------------
       # A scene's details say what it is about beyond its title and pitch: the verse it is set in, the canon it
@@ -1959,8 +1965,12 @@ objects:
         - `scene.help` — the command list `+scene/help` shows
 
         A contribution runs as the object it is on, with `%%#` the player reading. `@package/slot
-        scene.card` lists a slot's contributions in the order they run. Uninstalling the package that
-        fills a slot takes its contribution away.
+        scene.card` lists a slot's contributions in the order they run.
+
+        A game does the same without a package: an attribute named `` TRANSFORM`<point>`<name> `` on the
+        Scene Logger, such as `` TRANSFORM`DETAIL`SHOW`CAPS ``, runs after the packages', in name order:
+
+        `` &TRANSFORM`DETAIL`SHOW`CAPS <logger>=if\(strmatch\(%%2,verse\),ucstr\(%%0\),%%0\) ``
       HELP`SCENE`PERMISSIONS: |-
         Four permissions decide what a character may do with scenes. A game changes who holds them with
         `@role/allow` and `@role/deny`, like any other permission.
