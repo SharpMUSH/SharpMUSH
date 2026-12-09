@@ -676,8 +676,11 @@ public partial class PackageInstallService
 			Dependencies = dependencies
 		};
 
-		// Read before the new revision is recorded: where the installed revision kept its slot lists.
+		// Where the installed revision kept its slot lists, then the lists themselves, before the revision record: that
+		// write cannot be undone, so it stays the last one before the commit.
 		var retiredStores = await SlotStoresAsync(run.Inputs.Installed);
+		await WriteSlotListsAsync(writes, run.Notes, cancellationToken, retiredStores,
+			pending: (manifest.Name, run.ObjidByRef, run.FinalValues.Keys));
 		await registry.AddPackageRevisionAsync(new PackageRevisionRecord(
 			manifest.Name, revision,
 			run.Inputs.Installed is null ? PackageRevisionKind.Install : PackageRevisionKind.Upgrade,
@@ -686,7 +689,6 @@ public partial class PackageInstallService
 			JsonSerializer.Serialize(run.Request.ConfigureAnswers, SnapshotJson),
 			JsonSerializer.Serialize(run.PreApply, SnapshotJson),
 			DateTimeOffset.UtcNow));
-		await WriteSlotListsAsync(writes, run.Notes, cancellationToken, retiredStores);
 		writes.Commit();
 
 		return new PackageApplyResult(revision, run.Created, run.Notes);
@@ -727,6 +729,12 @@ public partial class PackageInstallService
 			await registry.GetInstalledPackageAsync(manifest.Name) is InstalledPackageRecord current ? current : null) is { } refusedSlots)
 		{
 			return refusedSlots;
+		}
+
+		// Before DeployAsync, for the same reason: a plugin's contributions imply edges like a softcode package's do.
+		if (await RefuseDependencyLoopAsync(manifest.Name, DependencyRecords(manifest)) is { } dependencyLoop)
+		{
+			return dependencyLoop;
 		}
 
 		return await managedInstaller.DeployAsync(manifest, request, fileSource, cancellationToken) switch

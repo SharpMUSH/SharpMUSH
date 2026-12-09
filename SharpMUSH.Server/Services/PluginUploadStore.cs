@@ -46,8 +46,8 @@ public sealed partial class PluginUploadStore(
 
 	/// <summary>
 	/// Unpacks <paramref name="archive"/> into a new staging folder and returns how to plan and apply it, or why it
-	/// is not a plugin package. Only <c>package.yaml</c>, the files its <c>binaries:</c> block lists and its
-	/// <c>README.md</c> are kept.
+	/// is not a plugin package. Only <c>package.yaml</c>, the files its <c>binaries:</c> and <c>styles:</c> blocks
+	/// list and its <c>README.md</c> are kept.
 	/// </summary>
 	public async Task<Result<PluginUploadResponse>> StageAsync(Stream archive, CancellationToken cancellationToken)
 	{
@@ -89,7 +89,8 @@ public sealed partial class PluginUploadStore(
 			return new Error<string>($"{manifest.Name} is a {manifest.Kind.ToString().ToLowerInvariant()} package. Only plugin and UI file packages are uploaded; install others from a remote.");
 		}
 
-		var missing = binary.Files.Where(f => !files.ContainsKey(f.FileName)).Select(f => f.FileName).ToList();
+		var styles = manifest.StyleFiles.Select(style => style.File).ToList();
+		var missing = binary.Files.Select(f => f.FileName).Concat(styles).Where(name => !files.ContainsKey(name)).ToList();
 		if (missing.Count > 0)
 		{
 			return new Error<string>($"The archive lacks {string.Join(", ", missing)}, which {ManifestFile} lists.");
@@ -102,6 +103,11 @@ public sealed partial class PluginUploadStore(
 		foreach (var file in binary.Files)
 		{
 			await File.WriteAllBytesAsync(Path.Combine(folder, file.FileName), files[file.FileName], cancellationToken);
+		}
+
+		foreach (var style in styles.Where(style => binary.Files.All(f => f.FileName != style)))
+		{
+			await File.WriteAllBytesAsync(Path.Combine(folder, style), files[style], cancellationToken);
 		}
 
 		// The README rides along so the install keeps it (PackageReadme); the first name found wins, as from a remote.

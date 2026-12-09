@@ -14650,7 +14650,7 @@
     <value>At least {0}</value>
   </data>
   <data name="PrefAtMost" xml:space="preserve">
-    <value>Shows {0} before More</value>
+    <value>At most {0}</value>
   </data>
   <data name="PrefWholeNumber" xml:space="preserve">
     <value>A whole number</value>

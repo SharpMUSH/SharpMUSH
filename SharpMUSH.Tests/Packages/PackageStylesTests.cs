@@ -145,6 +145,7 @@ public class PackageStylesTests
 			@supports (display: grid) { .grid { display: grid; } }
 			@container (min-width: 20rem) { .row { display: flex; } }
 			.row { & .cell { flex: 1; } }
+			.card[data-state="open)"] :is(.a, .b) { color: var(--text); }
 			""";
 
 		await Assert.That(PackageStyles.Check(css)).IsEmpty();
@@ -190,6 +191,10 @@ public class PackageStylesTests
 	[Arguments(".a { x: 1; } /* never closed")]
 	[Arguments(".a { x: 1; }\n.b { y: 2;")]
 	[Arguments(".a { x: 1; } \\")]
+	[Arguments(".a { x: 1; } [")]
+	[Arguments(".a { width: calc(1px + 2px; }")]
+	[Arguments(".a[data-x { x: 1; }")]
+	[Arguments(".a { x: 1; ) }")]
 	public async Task CssThatCouldLeaveItsScopeIsRefused(string css)
 	{
 		await Assert.That(PackageStyles.Check(css)).IsNotEmpty();

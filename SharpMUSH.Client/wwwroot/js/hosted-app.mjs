@@ -222,8 +222,11 @@ export function mount(id, bootstrap, dotnet, environment = window) {
             } finally { busy = false; }
         };
         connection.start();
+        const current = themeTokens(environment);
         send({ type: 'init', channel, hostOrigin,
-            instanceId: bootstrap.instanceId, configVersion: bootstrap.configVersion, config, tokens });
+            instanceId: bootstrap.instanceId, configVersion: bootstrap.configVersion, config, tokens: current });
+        // The theme may have changed while the frame loaded; its page still holds the tokens it was written with.
+        if (JSON.stringify(current) !== JSON.stringify(tokens)) connection.postMessage({ type: 'tokens', channel, tokens: current });
     };
     environment.addEventListener('message', ready);
     const document = new environment.DOMParser().parseFromString(bootstrap.html, 'text/html');

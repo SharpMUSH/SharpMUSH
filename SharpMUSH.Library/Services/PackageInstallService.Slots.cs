@@ -138,18 +138,33 @@ public partial class PackageInstallService
 	/// <summary>
 	/// Writes each attribute slot's contributions, in the order they run, into the attribute its host keeps them in:
 	/// <c>objid/ATTR</c> words, space-separated, for <c>chain()</c>, <c>map()</c> or <c>iter()</c>. Runs inside an
-	/// apply or rollback after the registry holds the new state, so the writes revert with it; an uninstall runs it
-	/// before the package leaves the registry, with <paramref name="leaving"/> naming it, so a failure here leaves the
-	/// registry whole. An attribute whose list is unchanged is left alone; an empty list clears it. Each of
-	/// <paramref name="retired"/>, where the changed package kept a list before, is cleared when no slot keeps its
-	/// list there now.
+	/// apply or rollback after the installed record holds the new state and before the revision is recorded, with
+	/// <paramref name="pending"/> giving the changed package's objects (its new revision is not readable yet); an
+	/// uninstall runs it before the package leaves the registry, with <paramref name="leaving"/> naming it. Either way
+	/// the last write stays the one that cannot be undone, so a failure here leaves the registry whole. An attribute
+	/// whose list is unchanged is left alone; an empty list clears it. Each of <paramref name="retired"/>, where the
+	/// changed package kept a list before, is cleared when no slot keeps its list there now and the changed package
+	/// writes no attribute of its own there.
 	/// </summary>
 	private async Task WriteSlotListsAsync(PackageWriteTransaction writes, List<string> notes, CancellationToken cancellationToken,
-		IReadOnlyList<(DBRef Store, string Attribute)> retired, string? leaving = null)
+		IReadOnlyList<(DBRef Store, string Attribute)> retired, string? leaving = null,
+		(string Package, IReadOnlyDictionary<string, string> ObjidByRef, IEnumerable<(string Objid, string Attribute)> Written)? pending = null)
 	{
 		var installed = (await registry.GetInstalledPackagesAsync()).Where(p => p.Id != leaving).ToList();
 		var objids = new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.Ordinal);
 		var kept = new HashSet<(DBRef Store, string Attribute)>();
+		if (pending is { } changed)
+		{
+			objids[changed.Package] = changed.ObjidByRef;
+			// A place the changed package now fills with an attribute of its own is its code, not an old list.
+			foreach (var (objid, attribute) in changed.Written)
+			{
+				if (HelperFunctions.ParseDbRef(objid) is DBRef writtenStore)
+				{
+					kept.Add((writtenStore, attribute.ToUpperInvariant()));
+				}
+			}
+		}
 
 		foreach (var host in installed)
 		{

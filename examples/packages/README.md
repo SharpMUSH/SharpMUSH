@@ -1041,8 +1041,10 @@ contributes:
 `styles:` lists CSS files in the package for what the package puts in the
 portal: its applications, and the widgets those applications place. The portal
 applies them inside that content only, and stops at another package's content
-placed inside it, so a package cannot change the rest of the page and two
-packages cannot restyle each other.
+placed inside it, so a package's rules match nothing on the rest of the page
+and nothing in another package's content. What is inherited still passes down:
+a `color`, `font` or custom property such as `--accent` set on `:scope` reaches
+another package's content placed inside, unless that package sets its own.
 
 ```yaml
 format: "1.28"

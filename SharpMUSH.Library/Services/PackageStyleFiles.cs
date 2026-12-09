@@ -37,7 +37,7 @@ public static class PackageStyleFiles
 		foreach (var style in manifest.StyleFiles)
 		{
 			cancellationToken.ThrowIfCancellationRequested();
-			switch (await files.ReadFileAsync(style.File, PackageStyles.MaxLength * 4L, cancellationToken))
+			switch (await ReadAsync(files, style.File, cancellationToken))
 			{
 				case byte[] bytes:
 					switch (Decode(style.File, bytes))
@@ -60,7 +60,8 @@ public static class PackageStyleFiles
 					problems.Add($"{style.File} is longer than a package's stylesheets may be ({PackageStyles.MaxLength} characters in all).");
 					break;
 				case Error<string> error:
-					return new Error<string>($"Stylesheets cannot be read: {error.Value}");
+					problems.Add($"{style.File} cannot be read: {error.Value}");
+					break;
 			}
 		}
 
@@ -72,6 +73,19 @@ public static class PackageStyleFiles
 		return problems.Count > 0
 			? new Error<string>($"Stylesheets cannot be used: {string.Join(" ", problems)}")
 			: manifest with { Styles = styles };
+	}
+
+	/// <summary>A file that is there and cannot be read is a problem with that file, so the others are still checked.</summary>
+	private static async Task<PackageFileRead> ReadAsync(IPackageFileSource files, string path, CancellationToken cancellationToken)
+	{
+		try
+		{
+			return await files.ReadFileAsync(path, PackageStyles.MaxLength * 4L, cancellationToken);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			return new Error<string>(exception.Message);
+		}
 	}
 
 	private static Result<string> Decode(string path, byte[] bytes)

@@ -522,7 +522,7 @@ public partial class PackageInstallService
 			PackageWikiLandingAbsent => null
 		};
 		var commands = await RollbackCommandsAsync(installed, snapshot, notes);
-		// Read before the rollback revision is recorded: where the installed revision kept its slot lists.
+		// Where the installed revision kept its slot lists; read before the installed record changes.
 		var retiredStores = await SlotStoresAsync(installed);
 		var newRevision = installed.CurrentRevision + 1;
 		await writes.UpsertInstalledPackageAsync(installed with
@@ -540,12 +540,23 @@ public partial class PackageInstallService
 			CurrentRevision = newRevision,
 			InstalledAt = DateTimeOffset.UtcNow
 		});
-		// The contributions come back with the edges they imply, so uninstall sees the hosts this revision fills.
+		// The contributions come back with the edges they imply, so uninstall sees the hosts this revision fills. The
+		// edges kept now stay too, since the settings, wiki pages and declarations a rollback leaves may still need them;
+		// only an edge that the leaving contributions implied, and the restored revision does not have, goes.
 		if (snapshot.Dependencies is { } dependencies)
 		{
-			await writes.SetPackageDependenciesAsync(packageId, dependencies);
+			var leavingHosts = (installed.Contributions ?? []).Select(c => c.Host).ToHashSet(StringComparer.Ordinal);
+			var implied = VersionConstraint.Any.ToString();
+			var kept = (await registry.GetPackageDependenciesAsync(packageId))
+				.Where(edge => !(leavingHosts.Contains(edge.DependsOnId) && edge.Constraint == implied))
+				.Where(edge => dependencies.All(restored => restored.DependsOnId != edge.DependsOnId));
+			await writes.SetPackageDependenciesAsync(packageId, [.. dependencies, .. kept]);
 		}
 
+		// The lists before the revision record: that write cannot be undone, so it stays the last one before the commit.
+		await WriteSlotListsAsync(writes, notes, cancellationToken, retiredStores,
+			pending: (packageId, snapshot.Objects.ToDictionary(o => o.Ref, o => o.Objid, StringComparer.Ordinal),
+				snapshot.Attributes.Select(a => (a.Objid, a.Attribute))));
 		await registry.AddPackageRevisionAsync(record with
 		{
 			Revision = newRevision,
@@ -555,7 +566,6 @@ public partial class PackageInstallService
 				: JsonSerializer.Serialize(snapshot with { WikiLandingPage = landing }, SnapshotJson),
 			AppliedAt = DateTimeOffset.UtcNow
 		});
-		await WriteSlotListsAsync(writes, notes, cancellationToken, retiredStores);
 		writes.Commit();
 		await SyncCommandsAsync(installed.Commands, commands, notes);
 

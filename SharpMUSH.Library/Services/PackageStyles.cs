@@ -56,7 +56,8 @@ public static class PackageStyles
 			return problems;
 		}
 
-		var depth = 0;
+		// The closer each open block is waiting for: an unfinished ( or [ would swallow the next package's scope.
+		var open = new Stack<char>();
 		var i = 0;
 		while (i < css.Length)
 		{
@@ -80,16 +81,22 @@ public static class PackageStyles
 					return problems;
 				}
 			}
-			else if (c == '{')
+			else if (c is '{' or '(' or '[')
 			{
-				depth++;
+				open.Push(c switch { '{' => '}', '(' => ')', _ => ']' });
 				i++;
 			}
-			else if (c == '}')
+			else if (c is '}' or ')' or ']')
 			{
-				if (--depth < 0)
+				if (!open.TryPop(out var expected))
 				{
-					problems.Add("Braces do not balance: a } closes nothing.");
+					problems.Add($"Brackets do not balance: a {c} closes nothing.");
+					return problems;
+				}
+
+				if (expected != c)
+				{
+					problems.Add($"Brackets do not balance: a {c} comes where a {expected} should.");
 					return problems;
 				}
 
@@ -138,9 +145,9 @@ public static class PackageStyles
 			}
 		}
 
-		if (depth != 0)
+		if (open.TryPeek(out var missing))
 		{
-			problems.Add("Braces do not balance: every { needs its }.");
+			problems.Add($"Brackets do not balance: a {missing} is missing at the end.");
 		}
 
 		return problems.Distinct(StringComparer.Ordinal).ToList();

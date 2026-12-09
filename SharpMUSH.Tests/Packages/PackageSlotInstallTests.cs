@@ -270,6 +270,45 @@ public class PackageSlotInstallTests
 	}
 
 	[Test]
+	public async Task AnOldStoreTheHostNowFillsWithItsOwnAttributeKeepsIt()
+	{
+		var host = NewId("host");
+		var filler = NewId("fill");
+		(await Installer.ApplyAsync(Host(host, "1.0.0"), Request(host))).Expect<PackageApplyResult>();
+		(await Installer.ApplyAsync(Filler(filler, $"{host}.card"), Request(filler))).Expect<PackageApplyResult>();
+		var store = (await Registry.GetPackageObjectsAsync(host)).Single().Objid;
+
+		var moved = Parse($"""
+			format: "1.28"
+			package: {host}
+			title: Slot host
+			version: "1.1.0"
+			objects:
+			  - ref: logger
+			    type: thing
+			    name: Slot Host {host}
+			    attributes:
+			      CARD: |-
+			        %0
+			      SLOT`CARD: |-
+			        own code
+			slots:
+			  - name: card
+			    kind: pipeline
+			    since: 1.0.0
+			    object: logger
+			    attribute: SLOT`FACE
+			    description: The card.
+			""");
+		// The old list is there with other text, so the review asks; the admin takes the package's code.
+		var request = Request(host) with { ConflictDecisions = [new PackageConflictDecision("logger", "SLOT`CARD", PackageConflictResolution.TakeTheirs)] };
+		(await Installer.ApplyAsync(moved, request)).Expect<PackageApplyResult>();
+
+		await Assert.That(await Read($"get({store}/SLOT`CARD)")).IsEqualTo("own code");
+		await Assert.That(await Read($"chain(get({store}/SLOT`FACE),start)")).IsEqualTo($"start-{filler}");
+	}
+
+	[Test]
 	public async Task AContributionThatClosesADependencyLoopIsRefused()
 	{
 		var first = NewId("host");
