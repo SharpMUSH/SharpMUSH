@@ -1,4 +1,4 @@
-namespace SharpMUSH.Server.Services;
+namespace SharpMUSH.Library.Services;
 
 /// <summary>Deterministic dependency ordering shared by bundled selection and reviewed batches.</summary>
 public sealed record PackageDependencyOrder(IReadOnlyList<string> Ordered, IReadOnlyList<IReadOnlyList<string>> Cycles)

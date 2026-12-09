@@ -40,7 +40,8 @@ public partial class PackageInstallService
 				DeclaredPermissions(manifest), cancellationToken), cancellationToken),
 			Compatibility = PackageServerCompatibility.Check(manifest, engine.Current),
 			LocalHooks = await PlanLocalHooksAsync(changeset, cancellationToken),
-			Commands = await PlanCommandsAsync(manifest, inputs.Installed) is { Count: > 0 } commands ? commands : null
+			Commands = await PlanCommandsAsync(manifest, inputs.Installed) is { Count: > 0 } commands ? commands : null,
+			Slots = await PlanSlotsAsync(manifest, inputs.Installed) is { Count: > 0 } slots ? slots : null
 		};
 	}
 

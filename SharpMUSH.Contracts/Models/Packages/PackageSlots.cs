@@ -1,3 +1,6 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
 namespace SharpMUSH.Library.Models.Packages;
 
 /// <summary>What a slot does when several packages contribute to it (<c>slots:</c>, format 1.28).</summary>
@@ -84,4 +87,63 @@ public static class PackageSlotNames
 {
 	/// <summary>The engine's own slots, such as <c>engine.command</c>; they take plugin types.</summary>
 	public const string Engine = "engine";
+}
+
+/// <summary>What happens to one slot or contribution in a plan.</summary>
+public enum PackageSlotAction
+{
+	/// <summary>The package declares the slot, or fills it, for the first time.</summary>
+	Add,
+
+	/// <summary>It stays as it is.</summary>
+	Keep,
+
+	/// <summary>It stays, with other details.</summary>
+	Change,
+
+	/// <summary>The package no longer declares or fills it.</summary>
+	Remove,
+
+	/// <summary>It cannot be applied; the apply is refused.</summary>
+	Blocked
+}
+
+/// <summary>One slot the package declares, or one it fills, in a plan, shown on the review screen.</summary>
+/// <param name="Slot">The slot's full name, such as <c>scene.card</c>.</param>
+/// <param name="Contribution">True for a slot the package fills; false for one it declares.</param>
+/// <param name="Action">What happens to it.</param>
+/// <param name="Detail">Why, for <see cref="PackageSlotAction.Blocked"/>.</param>
+public sealed record PackageSlotChange(string Slot, bool Contribution, PackageSlotAction Action, string? Detail = null);
+
+/// <summary>The stored form of the slots a package declared and the contributions it made, as a registry row keeps them.</summary>
+public static class PackageSlotsJson
+{
+	private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+	{
+		Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }
+	};
+
+	/// <summary>The stored form of declared slots.</summary>
+	public static string ToJson(IReadOnlyList<PackageSlotSpec> slots) => JsonSerializer.Serialize(slots, Json);
+
+	/// <summary>The stored form of contributions.</summary>
+	public static string ToJson(IReadOnlyList<PackageContributionSpec> contributions) => JsonSerializer.Serialize(contributions, Json);
+
+	/// <summary>Reads what <see cref="ToJson(IReadOnlyList{PackageSlotSpec})"/> wrote; nothing for text that is not that.</summary>
+	public static IReadOnlyList<PackageSlotSpec> Slots(string json) => Read<PackageSlotSpec>(json);
+
+	/// <summary>Reads what <see cref="ToJson(IReadOnlyList{PackageContributionSpec})"/> wrote; nothing for text that is not that.</summary>
+	public static IReadOnlyList<PackageContributionSpec> Contributions(string json) => Read<PackageContributionSpec>(json);
+
+	private static IReadOnlyList<T> Read<T>(string json)
+	{
+		try
+		{
+			return JsonSerializer.Deserialize<List<T>>(json, Json) ?? [];
+		}
+		catch (JsonException)
+		{
+			return [];
+		}
+	}
 }

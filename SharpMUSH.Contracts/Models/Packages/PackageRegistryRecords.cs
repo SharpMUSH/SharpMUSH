@@ -65,6 +65,12 @@ public sealed record InstalledPackageRecord(
 	/// </summary>
 	public IReadOnlyList<PackageCommandRecord>? Commands { get; init; }
 
+	/// <summary>The slots the last applied manifest declared (<c>slots:</c>), or null for none.</summary>
+	public IReadOnlyList<PackageSlotSpec>? Slots { get; init; }
+
+	/// <summary>What the last applied manifest put in slots (<c>contributes:</c>), or null for none.</summary>
+	public IReadOnlyList<PackageContributionSpec>? Contributions { get; init; }
+
 	/// <summary>
 	/// Who made the package and on what terms, as the last applied manifest says (<c>authors:</c>, <c>license:</c>,
 	/// <c>homepage:</c>), or null when it names none.

@@ -208,6 +208,11 @@ public partial class PackageInstallService
 			return new Error<string>($"Plan is blocked: {string.Join("; ", blockedCommands.Select(c => $"command {c.Name}: {c.Detail}"))}");
 		}
 
+		if (await RefuseSlotsAsync(manifest, inputs.Installed) is { } refusedSlots)
+		{
+			return refusedSlots;
+		}
+
 		return await ApplyChangesetAsync(run, application, cancellationToken) switch
 		{
 			PackageApplyResult applied => await AfterCommitAsync(run, applied),
@@ -614,12 +619,12 @@ public partial class PackageInstallService
 			WikiLandingPage = run.WikiLandingPage,
 			Preferences = manifest.Preferences,
 			Commands = run.Commands,
+			Slots = NullIfEmpty(manifest.DeclaredSlots),
+			Contributions = NullIfEmpty(manifest.Contributions),
 			Credits = PackageCredits.Of(manifest)
 		});
 
-		await writes.SetPackageDependenciesAsync(manifest.Name, manifest.Dependencies
-			.Select(d => new PackageDependencyRecord(manifest.Name, d.PackageId, d.Constraint.ToString()))
-			.ToList());
+		await writes.SetPackageDependenciesAsync(manifest.Name, DependencyRecords(manifest));
 
 		if (application is not null)
 		{
@@ -642,7 +647,9 @@ public partial class PackageInstallService
 			WikiCollectionName = manifest.WikiCollectionName,
 			WikiLandingPage = run.WikiLandingPage,
 			Preferences = manifest.Preferences,
-			Commands = run.Commands ?? []
+			Commands = run.Commands ?? [],
+			Slots = NullIfEmpty(manifest.DeclaredSlots),
+			Contributions = NullIfEmpty(manifest.Contributions)
 		};
 
 		await registry.AddPackageRevisionAsync(new PackageRevisionRecord(
@@ -687,6 +694,12 @@ public partial class PackageInstallService
 		if (issues.Count > 0)
 		{
 			return Blocked(issues);
+		}
+
+		if (await RefuseSlotsAsync(manifest,
+			await registry.GetInstalledPackageAsync(manifest.Name) is InstalledPackageRecord current ? current : null) is { } refusedSlots)
+		{
+			return refusedSlots;
 		}
 
 		return await managedInstaller.DeployAsync(manifest, request, fileSource, cancellationToken) switch
@@ -758,12 +771,12 @@ public partial class PackageInstallService
 		{
 			WikiCollectionName = manifest.WikiCollectionName,
 			Preferences = manifest.Preferences,
+			Slots = NullIfEmpty(manifest.DeclaredSlots),
+			Contributions = NullIfEmpty(manifest.Contributions),
 			Credits = PackageCredits.Of(manifest)
 		});
 
-		await registry.SetPackageDependenciesAsync(manifest.Name, manifest.Dependencies
-			.Select(d => new PackageDependencyRecord(manifest.Name, d.PackageId, d.Constraint.ToString()))
-			.ToList());
+		await registry.SetPackageDependenciesAsync(manifest.Name, DependencyRecords(manifest));
 
 		// A minimal revision snapshot: a managed package has no objects/attributes,
 		// so history retains the version and deployment metadata without an object snapshot.
@@ -771,7 +784,9 @@ public partial class PackageInstallService
 			manifest.Version.ToString(), [], [], [], Readme: request.Readme, Plugins: manifest.Plugins)
 		{
 			WikiCollectionName = manifest.WikiCollectionName,
-			Preferences = manifest.Preferences
+			Preferences = manifest.Preferences,
+			Slots = NullIfEmpty(manifest.DeclaredSlots),
+			Contributions = NullIfEmpty(manifest.Contributions)
 		};
 		await registry.AddPackageRevisionAsync(new PackageRevisionRecord(
 			manifest.Name, revision,

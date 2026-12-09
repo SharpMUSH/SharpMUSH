@@ -252,6 +252,50 @@ public class PackageBatchPlannerTests
 		await Assert.That(unloadable.Steps[0].RequiresRestart).IsFalse();
 	}
 
+	[Test]
+	public async Task FillingASlot_ProposesItsHost_AsADependencyWould()
+	{
+		var plan = Plan([Install("safety")], [], [], [Filler("safety", "scene.card"), Host("scene", "card")]);
+		await Assert.That(plan.Proposals.Select(p => p.Intent.TargetId)).IsEquivalentTo(["scene"]);
+	}
+
+	[Test]
+	public async Task PackagesFillingEachOthersSlots_AreADependencyCycle()
+	{
+		var a = Host("a", "card") with { Manifest = Host("a", "card").Manifest with { Contributes = [Fill("b.card")] } };
+		var b = Host("b", "card") with { Manifest = Host("b", "card").Manifest with { Contributes = [Fill("a.card")] } };
+		var plan = Plan([Install("a"), Install("b")], [], [], [a, b]);
+		await Assert.That(plan.Blockers.Select(s => s.Code)).Contains("dependency-cycle");
+	}
+
+	[Test]
+	public async Task UpdatingAHostThatDropsAFilledSlot_IsBlocked()
+	{
+		var installedHost = Installed("scene") with { Slots = [CardSlot("card")] };
+		var installedFiller = Installed("safety") with { Contributions = [Fill("scene.card")] };
+		var plan = Plan([Install("scene")], [installedHost, installedFiller], [new("safety", "scene", "")],
+			[Candidate("scene")]);
+		await Assert.That(plan.Blockers.Single(s => s.Code == "slot").Message)
+			.IsEqualTo("scene: slot scene.card: This version drops the slot, and safety fills it.");
+	}
+
+	[Test]
+	public async Task HostAndFillerInOneBatch_AgreeOnTheSlot()
+	{
+		var plan = Plan([Install("safety"), Install("scene")], [], [], [Filler("safety", "scene.card"), Host("scene", "card")]);
+		await Assert.That(plan.Blockers).IsEmpty();
+		await Assert.That(plan.Steps.Select(s => s.Intent.TargetId)).IsEquivalentTo(["scene", "safety"],
+			TUnit.Assertions.Enums.CollectionOrdering.Matching);
+	}
+
+	private static PackageSlotSpec CardSlot(string name)
+		=> new(name, PackageSlotKind.Pipeline, PackageSlotForm.Attribute, new PackageVersion(1, 0, 0), "x", "logger", "SLOT`CARD");
+	private static PackageContributionSpec Fill(string slot) => new(slot, PackageSlotForm.Attribute, [], [], "obj", "TRANSFORM`X");
+	private static PackageBatchCandidate Host(string id, string slot)
+		=> Candidate(id) with { Manifest = Manifest(id) with { Slots = [CardSlot(slot)] } };
+	private static PackageBatchCandidate Filler(string id, string slot)
+		=> Candidate(id) with { Manifest = Manifest(id) with { Contributes = [Fill(slot)] } };
+
 	private static PackageBatchPlanResponse Plan(PackageBatchIntent[] intents, InstalledPackageRecord[] installed,
 		PackageDependencyRecord[] dependencies, PackageBatchCandidate[] candidates, PluginStatusDto[]? plugins = null)
 		=> PackageBatchPlanner.Plan(new(intents), new(installed, dependencies, candidates, plugins ?? [],

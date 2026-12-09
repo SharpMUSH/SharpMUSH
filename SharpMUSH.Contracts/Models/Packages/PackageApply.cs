@@ -114,6 +114,12 @@ public sealed record PackageRevisionSnapshot(
 	/// packages listed their commands.
 	/// </summary>
 	public IReadOnlyList<PackageCommandRecord>? Commands { get; init; }
+
+	/// <summary>The slots declared at this revision; rollback restores them. Null for none, and in legacy snapshots.</summary>
+	public IReadOnlyList<PackageSlotSpec>? Slots { get; init; }
+
+	/// <summary>What the package put in slots at this revision; rollback restores it. Null for none, and in legacy snapshots.</summary>
+	public IReadOnlyList<PackageContributionSpec>? Contributions { get; init; }
 }
 
 /// <summary>One object in a revision snapshot.</summary>

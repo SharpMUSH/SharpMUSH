@@ -46,7 +46,7 @@ public class PackagePlanService : IPackagePlanService
 
 	/// <summary>
 	/// The admission gate every package kind passes before anything is written: each declared
-	/// dependency must be installed at a satisfying version, no declared conflict may be, and each
+	/// dependency, and each package whose slots it fills, must be installed at a satisfying version, no declared conflict may be, and each
 	/// plugin in <c>plugins:</c> must be running. The plan engine reports these as blockers; a managed
 	/// install, which has no plan, calls this directly.
 	/// </summary>
@@ -61,7 +61,7 @@ public class PackagePlanService : IPackagePlanService
 
 		var installedById = allInstalled.ToDictionary(p => p.Id, StringComparer.Ordinal);
 
-		foreach (var dependency in manifest.Dependencies)
+		foreach (var dependency in PackageSlotCheck.EffectiveDependencies(manifest))
 		{
 			if (!installedById.TryGetValue(dependency.PackageId, out var installed))
 			{

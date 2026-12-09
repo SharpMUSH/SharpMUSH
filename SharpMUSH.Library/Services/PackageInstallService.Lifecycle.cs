@@ -308,6 +308,11 @@ public partial class PackageInstallService
 				$"Cannot roll back '{packageId}': revision {revision} needs the {absent} plugin, which is not running.");
 		}
 
+		if (await RefuseRollbackSlotsAsync(installed, snapshot) is { } refusedSlots)
+		{
+			return refusedSlots;
+		}
+
 		var managedAttributes = await registry.GetManagedAttributesAsync(packageId);
 		var sharedAttributes = new HashSet<(string Objid, string Attribute)>();
 		foreach (var objid in snapshot.Attributes.Select(a => a.Objid)
@@ -511,6 +516,8 @@ public partial class PackageInstallService
 			WikiLandingPage = landing,
 			Preferences = snapshot.Preferences,
 			Commands = commands,
+			Slots = snapshot.Slots,
+			Contributions = snapshot.Contributions,
 			CurrentRevision = newRevision,
 			InstalledAt = DateTimeOffset.UtcNow
 		});

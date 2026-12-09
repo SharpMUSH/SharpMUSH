@@ -958,6 +958,27 @@ match the package's kind.
 Only softcode packages and plugins have slots or contributions. Below 1.28 both
 blocks are ignored with a warning.
 
+Filling another package's slot makes that package a dependency, as if
+`depends:` named it at any version, so the review proposes installing it and
+uninstalling it proposes removing the package that fills it. The review lists
+each slot the package declares and fills, and an apply, batch or rollback is
+refused when:
+
+- a filled slot's host is not installed, or its version has no such slot;
+- a slot takes the other form (a plugin's classes, or a softcode package's
+  attributes);
+- an `exclusive` or `feed` slot already has a contributor, unless the package
+  names that contributor in `replaces:`;
+- the `after` and `before` links of a slot's contributors make a loop;
+- packages fill each other's slots, or a slot and `depends:` together make a
+  loop;
+- a host's new version, or the revision a rollback goes to, drops a slot
+  another package fills, or changes its kind, its form or its interface.
+
+The engine declares three slots for plugins: `engine.command`
+(`ICommandInterceptor`, pipeline), `engine.connection` (`IConnectionHook`,
+listener) and `engine.object` (`IObjectLifecycleHook`, listener).
+
 ```yaml
 format: "1.28"
 package: scene
