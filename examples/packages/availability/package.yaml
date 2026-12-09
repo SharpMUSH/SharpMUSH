@@ -281,7 +281,7 @@ objects:
       # manager keeps), then each TRANSFORM`<point>`<NAME> set on this object by hand, in name order, that is not one
       # of theirs.
       FUN`TRANSFORMS: |-
-        trim(v(SLOT`%0) [iter(lattr(%!/TRANSFORM`%0`*),if(member(v(SLOT`%0),objid(%!)/%i0),,objid(%!)/%i0))])
+        setunion(v(SLOT`%0),iter(lattr(%!/TRANSFORM`%0`*),%!/%i0),,keep)
       # %0 a player: the characters anyone may know are one person's, the player among them. The player alone,
       # then what each contribution to the slot availability/together adds: a bridge's takes %0 the characters
       # so far and %1 the player, and returns the characters (availability-alts adds an account's public alts).

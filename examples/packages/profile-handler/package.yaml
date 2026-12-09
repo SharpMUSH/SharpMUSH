@@ -162,7 +162,7 @@ objects:
       # manager keeps), then each TRANSFORM`<point>`<NAME> set on this object by hand, in name order, that is not one
       # of theirs.
       FUN`TRANSFORMS: |-
-        trim(v(SLOT`%0) [iter(lattr(%!/TRANSFORM`%0`*),if(member(v(SLOT`%0),objid(%!)/%i0),,objid(%!)/%i0))])
+        setunion(v(SLOT`%0),iter(lattr(%!/TRANSFORM`%0`*),%!/%i0),,keep)
       # GET /http/profile?objid=#1:123 — one character's public profile.
       # `fields` carries only facts the engine itself knows, so a brand-new character's profile
       # renders real state instead of a table of blanks. Anything a game wants beyond that is a

@@ -502,7 +502,7 @@ objects:
       # manager keeps), then each TRANSFORM`<point>`<NAME> set on this object by hand, in name order, that is not one
       # of theirs.
       FUN`TRANSFORMS: |-
-        trim(v(SLOT`%0) [iter(lattr(%!/TRANSFORM`%0`*),if(member(v(SLOT`%0),objid(%!)/%i0),,objid(%!)/%i0))])
+        setunion(v(SLOT`%0),iter(lattr(%!/TRANSFORM`%0`*),%!/%i0),,keep)
 
       # ---- scene details ----------------------------------------------------------
       # A scene's details say what it is about beyond its title and pitch: the verse it is set in, the canon it

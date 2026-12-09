@@ -172,7 +172,7 @@ objects:
       # manager keeps), then each TRANSFORM`<point>`<NAME> set on this object by hand, in name order, that is not one
       # of theirs.
       FUN`TRANSFORMS: |-
-        trim(v(SLOT`%0) [iter(lattr(%!/TRANSFORM`%0`*),if(member(v(SLOT`%0),objid(%!)/%i0),,objid(%!)/%i0))])
+        setunion(v(SLOT`%0),iter(lattr(%!/TRANSFORM`%0`*),%!/%i0),,keep)
       # ---- +who ---------------------------------------------------------------------
       # +who: %0 the players, %1 the order (name when empty, or idle), %2 the start of a name, to show only
       # the players whose name or alias starts with it: name, alias, idle, connected, gender and location.

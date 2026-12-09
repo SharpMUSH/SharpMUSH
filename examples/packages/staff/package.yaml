@@ -200,7 +200,7 @@ objects:
       # manager keeps), then each TRANSFORM`<point>`<NAME> set on this object by hand, in name order, that is not one
       # of theirs.
       FUN`TRANSFORMS: |-
-        trim(v(SLOT`%0) [iter(lattr(%!/TRANSFORM`%0`*),if(member(v(SLOT`%0),objid(%!)/%i0),,objid(%!)/%i0))])
+        setunion(v(SLOT`%0),iter(lattr(%!/TRANSFORM`%0`*),%!/%i0),,keep)
       # %0 the characters: the table. Name, Role, Status and Idle are shown whole; Duty wraps and grows into the
       # spare width. On a narrow screen Idle goes first, then Role.
       FUN`DISPLAY`TABLE: |-

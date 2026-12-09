@@ -1000,7 +1000,7 @@ already a contribution, in name order, after the packages'. The server knows
 nothing of that pattern; it is the host's own softcode:
 
 ```
-&FUN`TRANSFORMS logger=trim(v(SLOT`%0) [iter(lattr(%!/TRANSFORM`%0`*),if(member(v(SLOT`%0),objid(%!)/%i0),,objid(%!)/%i0))])
+&FUN`TRANSFORMS logger=setunion(v(SLOT`%0),iter(lattr(%!/TRANSFORM`%0`*),%!/%i0),,keep)
 &FUN`CARD logger=chain(u(%!/FUN`TRANSFORMS,CARD),%0,%1)
 ```
 
