@@ -298,6 +298,15 @@ public record RollbackRequest(int RevisionNumber);
 public record ExistsRequest(string[] Refs);
 
 /// <summary>
+/// Text being written, to be shown as its reader would see it, embeds answered for the caller. <paramref name="Namespace"/>
+/// and <paramref name="Slug"/> name the page it is the text of, when it is one; <paramref name="Lang"/> the language shown.
+/// </summary>
+public record WikiPreviewRequest(string Markdown, string? Namespace = null, string? Slug = null, string? Lang = null);
+
+/// <summary>The HTML of a <see cref="WikiPreviewRequest"/>'s text.</summary>
+public record WikiPreviewDto(string Html);
+
+/// <summary>
 /// Request body for setting page metadata: the categories the page is in (keyed on save; null or empty
 /// leaves it in none) and whether it is published.
 /// </summary>

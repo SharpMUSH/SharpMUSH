@@ -1634,6 +1634,42 @@ pre.ms-preformatted:has(> [style*="background-color"]) {
     background: color-mix(in srgb, var(--callout) 10%, var(--surface));
 }
 
+/* An embed: another page's text, read as part of this one. A faint rule and a quiet "From" line say where it is from. */
+.WikiContent .wiki-embed {
+    margin: 0 0 1em;
+    padding-left: var(--space-3);
+    border-left: 2px solid var(--border-soft);
+}
+
+.WikiContent .wiki-embed-source {
+    margin: 0 0 var(--space-1);
+    font-size: var(--text-xs);
+    color: var(--text-dim);
+}
+
+.WikiContent .wiki-embed-source a {
+    color: inherit;
+}
+
+.WikiContent .wiki-embed-hidden {
+    color: var(--text-dim);
+    font-style: italic;
+}
+
+.WikiContent .wiki-embed > :last-child {
+    margin-bottom: 0;
+}
+
+/* A {{name}} with no default, read on its own page: the name of the value an embed puts there. */
+.WikiContent .wiki-arg {
+    padding: 0 var(--space-1);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+}
+
 /* Beside .WikiContent .mud-card-content p, which spaces the page's paragraphs. */
 .WikiContent .wiki-callout > :last-child,
 .WikiContent .wiki-callout > p:last-child,

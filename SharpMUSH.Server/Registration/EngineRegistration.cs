@@ -344,6 +344,8 @@ internal static class EngineRegistration
 		services.AddSingleton<ICharacterBiographyControl, CharacterBiographyControl>();
 		services.AddSingleton<IWikiReaderRoles, WikiReaderRoles>();
 		services.AddSingleton<IWikiAccessService, WikiAccessService>();
+		// A page's ::: embed blocks, answered for each reader when it is shown.
+		services.AddSingleton<IWikiEmbedService, WikiEmbedService>();
 		services.AddSingleton<WikiMemberChanges>();
 		services.AddSingleton<IWikiMembersService, WikiMembersService>();
 

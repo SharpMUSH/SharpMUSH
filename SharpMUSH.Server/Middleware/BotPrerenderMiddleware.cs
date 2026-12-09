@@ -88,7 +88,10 @@ public sealed class BotPrerenderMiddleware(
 			return;
 		}
 
-		var cached = prerenderCache.Get(cacheKey);
+		// A page with embeds is answered as a visitor on every request: whether a visitor may see the embedded page can
+		// change without this page changing, so no copy of it is kept.
+		var answered = false;
+		var cached = page is not null && WikiEmbeds.MayHoldEmbed(page.MarkdownSource) ? null : prerenderCache.Get(cacheKey);
 		if (cached is not null)
 		{
 			logger.LogDebug("BotPrerender: cache hit for {Key}", cacheKey);
@@ -100,16 +103,20 @@ public sealed class BotPrerenderMiddleware(
 
 		if (page is not null && path.StartsWith("/wiki/", StringComparison.OrdinalIgnoreCase))
 		{
+			var localized = await localization.LocalizeAsync(page, normalizedLang, includeDrafts: false);
+			(localized, answered) = await AnsweredAsync(scope.ServiceProvider, page, localized, context.RequestAborted);
 			html = WikiPrerenderHtmlBuilder.GeneratePrerenderHtml(
-				await localization.LocalizeAsync(page, normalizedLang, includeDrafts: false),
+				localized,
 				$"{canonicalBase}{WikiRoutes.WikiPathFor(page.Namespace, page.Slug)}",
 				await localization.GetVisibleLocalesAsync(page, includeDrafts: false),
 				siteName);
 		}
 		else if (page is not null)
 		{
+			var localized = await localization.LocalizeAsync(page, normalizedLang, includeDrafts: false);
+			(localized, answered) = await AnsweredAsync(scope.ServiceProvider, page, localized, context.RequestAborted);
 			html = WikiPrerenderHtmlBuilder.GenerateCharacterPrerenderHtml(
-				await localization.LocalizeAsync(page, normalizedLang, includeDrafts: false),
+				localized,
 				$"{canonicalBase}/character/{path["/character/".Length..].Trim('/')}",
 				await localization.GetVisibleLocalesAsync(page, includeDrafts: false),
 				siteName);
@@ -138,13 +145,30 @@ public sealed class BotPrerenderMiddleware(
 
 		if (html is not null)
 		{
-			prerenderCache.Set(cacheKey, html);
+			if (!answered) prerenderCache.Set(cacheKey, html);
 			logger.LogDebug("BotPrerender: rendered and cached {Key}", cacheKey);
 			await WriteHtmlResponse(context, html);
 			return;
 		}
 
 		await next(context);
+	}
+
+	/// <summary>
+	/// <paramref name="localized"/> with its embeds answered for a signed-out visitor, and whether it held any; as it is
+	/// when it holds none.
+	/// </summary>
+	private static async Task<(LocalizedWikiPage Page, bool Answered)> AnsweredAsync(IServiceProvider services, WikiPage page,
+		LocalizedWikiPage localized, CancellationToken ct)
+	{
+		if (!WikiEmbeds.MayHoldEmbed(localized.MarkdownSource)) return (localized, false);
+		var pipeline = services.GetRequiredService<WikiMarkdigPipeline>();
+		var document = pipeline.Parse(localized.MarkdownSource);
+		if (WikiEmbeds.Blocks(document).Count == 0) return (localized, false);
+		var access = services.GetRequiredService<IWikiAccessService>();
+		await services.GetRequiredService<IWikiEmbedService>().AnswerAsync(document,
+			new WikiEmbedReading(await access.AnonymousAsync(ct), page, localized.RequestedLocale, pipeline.Parse), ct);
+		return (localized with { RenderedHtml = pipeline.Render(document) }, true);
 	}
 
 	private static bool IsWikiPath(string path)

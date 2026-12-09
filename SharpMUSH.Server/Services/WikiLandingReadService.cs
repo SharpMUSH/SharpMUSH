@@ -15,7 +15,7 @@ namespace SharpMUSH.Server.Services;
 /// </summary>
 public sealed class WikiLandingReadService(IWikiService wiki, IPackageRegistryService packages,
 	IWikiLocalizationService localization, IWikiLocaleResolver locales, IWikiAccessService access,
-	WikiLandingReaderResolver readers, IWikiNameResolver names)
+	WikiLandingReaderResolver readers, IWikiNameResolver names, IWikiEmbedService? embeds = null, WikiMarkdigPipeline? pipeline = null)
 {
 	private sealed record Target(string Namespace, string Slug, string PageId, string? PackageId);
 	private sealed record Candidate(string Locale, string Title, bool Published, int Revision, DateTimeOffset UpdatedAt);
@@ -53,7 +53,7 @@ public sealed class WikiLandingReadService(IWikiService wiki, IPackageRegistrySe
 			.Where(candidate => candidate.Published || prepared.IncludeDrafts).Select(candidate => candidate.Locale))
 			.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 		var dto = new WikiPageDto(source.Id, source.Slug, selected.Title, source.Namespace, selected.MarkdownSource,
-			selected.RenderedHtml, selected.PlainText, source.CreatedAt, selected.UpdatedAt, restricted,
+			await AnsweredHtmlAsync(user, source, selected, ct), selected.PlainText, source.CreatedAt, selected.UpdatedAt, restricted,
 			selected.RevisionNumber, source.Categories, selected.Published)
 		{
 			Locale = selected.Locale,
@@ -65,6 +65,16 @@ public sealed class WikiLandingReadService(IWikiService wiki, IPackageRegistrySe
 		};
 		if (await FinalizeAsync(user, prepared, ct) is not WikiAccess current) return new NotFound();
 		return dto with { Access = new WikiAccessDto(current.Read, current.Edit, current.Delete, current.Manage) };
+	}
+
+	/// <summary>The selected text's HTML with its embeds answered for <paramref name="user"/>; the stored HTML when it has none.</summary>
+	private async Task<string> AnsweredHtmlAsync(ClaimsPrincipal user, WikiPage source, LocalizedWikiPage selected, CancellationToken ct)
+	{
+		if (embeds is null || pipeline is null || !WikiEmbeds.MayHoldEmbed(selected.MarkdownSource)) return selected.RenderedHtml;
+		var document = pipeline.Parse(selected.MarkdownSource);
+		if (WikiEmbeds.Blocks(document).Count == 0) return selected.RenderedHtml;
+		await embeds.AnswerAsync(document, new WikiEmbedReading(await readers.ResolveAsync(user, ct), source, selected.RequestedLocale, pipeline.Parse), ct);
+		return pipeline.Render(document);
 	}
 
 	private async Task<Found<Prepared>> PrepareAsync(ClaimsPrincipal user, Target target, string? lang, CancellationToken ct)

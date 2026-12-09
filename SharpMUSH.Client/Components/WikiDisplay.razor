@@ -575,7 +575,10 @@ else
             return Services.GetRequiredService<WikiMarkdigPipeline>().RenderToHtml(article.Content);
         }
 
-        if (!stored.Contains("<table", StringComparison.OrdinalIgnoreCase))
+        // A page whose embeds the server answered for this reader is shown as answered: rendering its text here again
+        // would put back the empty places they are stored as.
+        if (!stored.Contains("<table", StringComparison.OrdinalIgnoreCase)
+            || stored.Contains($"class=\"{WikiEmbeds.BlockClass}", StringComparison.Ordinal))
         {
             _tableLayout = null;
             return stored;

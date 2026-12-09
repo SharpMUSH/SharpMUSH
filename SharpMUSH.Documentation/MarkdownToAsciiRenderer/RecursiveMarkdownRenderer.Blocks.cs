@@ -282,6 +282,11 @@ public partial class RecursiveMarkdownRenderer
 			return RenderSpoiler(container, fence.Title);
 		}
 
+		if (string.Equals(fence.Name, WikiEmbeds.Name, StringComparison.OrdinalIgnoreCase))
+		{
+			return RenderEmbed(container, WikiEmbeds.AnswerOf(container));
+		}
+
 		var (name, arg) = Fence(container);
 
 		if (LiveBlock(container, name, arg) is { } shown)
@@ -302,6 +307,37 @@ public partial class RecursiveMarkdownRenderer
 		var content = MarkupText.Join(MarkupText.Plain("\n"), parts);
 		return name.Equals(CenterContainerName, StringComparison.OrdinalIgnoreCase) ? Centered(content) : content;
 	}
+
+	/// <summary>
+	/// An embed as its answer says: the embedded text (under a dimmed line naming the page it is from,
+	/// <see cref="EmbedSource"/>, when the embed asks for it), the notice or the author's own text, or nothing. An embed answered for no one (a help
+	/// file, or text rendered without a reader) is the notice.
+	/// </summary>
+	protected virtual MString RenderEmbed(CustomContainer container, WikiEmbedAnswer? answer)
+	{
+		switch (answer)
+		{
+			case WikiEmbedAnswer.Quiet:
+				return MarkupText.Empty;
+			case null:
+				return MarkupText.Wrap(_dimStyle, MarkupText.Plain(WikiEmbeds.Notice));
+		}
+
+		var content = RenderSpaced(container);
+		return answer is WikiEmbedAnswer.Shown { ShowSource: true } shown
+			? MarkupText.Join(MarkupText.Plain("\n"), [EmbedSource(shown), content])
+			: content;
+	}
+
+	/// <summary>The dimmed line above an embed's text: <c>From Dragons › Habitat</c> (<c>&gt;</c> without UTF-8).</summary>
+	protected virtual MString EmbedSource(WikiEmbedAnswer.Shown shown)
+		=> MarkupText.Wrap(_dimStyle, EmbedSourceText(shown));
+
+	/// <summary><see cref="EmbedSource"/>'s words, undimmed.</summary>
+	protected static MString EmbedSourceText(WikiEmbedAnswer.Shown shown)
+		=> shown.Section is { Length: > 0 } section
+			? MarkupText.Concat([MarkupText.Plain($"From {shown.Title} "), MarkupText.StandIn(MarkupText.Plain("\u203A"), ">"), MarkupText.Plain($" {section}")])
+			: MarkupText.Plain($"From {shown.Title}");
 
 	/// <summary>
 	/// A callout: its icon and title in its kind's tone, then its contents, all beside a bar in that tone. The icon

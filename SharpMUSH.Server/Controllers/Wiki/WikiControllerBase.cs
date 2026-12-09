@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.Authorization;
@@ -186,6 +187,7 @@ public abstract class WikiControllerBase(
 	/// </summary>
 	protected async Task<WikiPageDto> ToDtoAsync(WikiPage p) => ToDto(p, await IsRestrictedAsync(p)) with
 	{
+		RenderedHtml = await AnsweredHtmlAsync(p, p.MarkdownSource, p.RenderedHtml, null),
 		LastEditedBy = await Names.NameOfAsync(p.LastEditorDbref, HttpContext.RequestAborted),
 		Image = WikiImages.FirstImageUrl(p.RenderedHtml),
 		Access = await AccessDtoAsync(p),
@@ -196,6 +198,7 @@ public abstract class WikiControllerBase(
 	protected async Task<WikiPageDto> ToDtoAsync(LocalizedWikiPage p, IReadOnlyList<string> availableLocales)
 		=> ToDto(p, availableLocales, await IsRestrictedAsync(p.Page)) with
 		{
+			RenderedHtml = await AnsweredHtmlAsync(p.Page, p.MarkdownSource, p.RenderedHtml, p.RequestedLocale),
 			LastEditedBy = await Names.NameOfAsync(p.LastEditorDbref, HttpContext.RequestAborted),
 			Image = WikiImages.FirstImageUrl(p.RenderedHtml),
 			Access = await AccessDtoAsync(p.Page),
@@ -278,6 +281,25 @@ public abstract class WikiControllerBase(
 
 	protected static WikiTranslationSummaryDto ToDto(WikiTranslationSummary t) =>
 		new(t.Locale, t.Title, t.Published, t.UpdatedAt, t.RevisionNumber);
+
+	/// <summary>
+	/// The page's HTML for this reader: <paramref name="stored"/> as it is when the text holds no embed, else the text
+	/// rendered again with each embed answered for the caller (<see cref="IWikiEmbedService"/>), sent so that no browser
+	/// or proxy keeps one reader's view for another.
+	/// </summary>
+	protected async Task<string> AnsweredHtmlAsync(WikiPage host, string markdown, string stored, string? locale)
+	{
+		if (!WikiEmbeds.MayHoldEmbed(markdown)) return stored;
+		var services = HttpContext.RequestServices;
+		var pipeline = services.GetRequiredService<WikiMarkdigPipeline>();
+		var document = pipeline.Parse(markdown);
+		if (WikiEmbeds.Blocks(document).Count == 0) return stored;
+
+		await services.GetRequiredService<IWikiEmbedService>().AnswerAsync(document,
+			new WikiEmbedReading(await ReaderAsync(), host, locale, pipeline.Parse), HttpContext.RequestAborted);
+		Response.Headers.CacheControl = "private, no-store";
+		return pipeline.Render(document);
+	}
 
 	/// <summary>
 	/// Resolves a page into the reader's locale and packages it with the locales that reader may see.

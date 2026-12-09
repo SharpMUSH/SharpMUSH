@@ -48,7 +48,10 @@ public sealed class WikiCommandRenderer(int maxWidth = 78, IMUSHCodeParser? mush
 		var text = wikiLink.DisplayText ?? wikiLink.Title;
 		if (string.IsNullOrWhiteSpace(text)) return MarkupText.Empty;
 
-		var reference = WikiCommandHelper.ReferenceForWikiLink(wikiLink);
+		// A link to a heading of this page ([[#habitat]]) names this page, as the view was asked for it.
+		var reference = wikiLink is { Slug.Length: 0, Heading: { } heading } && PageReference.Length > 0
+			? $"{WikiHelpers.SplitHeading(PageReference).Page}#{WikiSections.Anchor(heading)}"
+			: WikiCommandHelper.ReferenceForWikiLink(wikiLink);
 		// No usable target: fall back to the base renderer's styled prose rather than emitting a
 		// command link that would run "@wiki" with nothing after it.
 		if (reference.Length == 0) return base.RenderWikiLink(wikiLink);
@@ -58,5 +61,14 @@ public sealed class WikiCommandRenderer(int maxWidth = 78, IMUSHCodeParser? mush
 		// and only Pueblo (XCH_CMD), MXP (SEND) and the web terminal (xch_cmd) gain the click.
 		var command = $"@wiki {reference}";
 		return MarkupText.Wrap(Ansi.Create(linkUrl: command, linkKind: LinkKind.Command, linkText: command, underlined: true), text);
+	}
+
+	/// <inheritdoc/>
+	/// <remarks>The line runs <c>@wiki</c> of the page or heading the embed shows.</remarks>
+	protected override MString EmbedSource(WikiEmbedAnswer.Shown shown)
+	{
+		var command = $"@wiki {shown.Page}";
+		return MarkupText.Wrap(Ansi.Create(linkUrl: command, linkKind: LinkKind.Command, linkText: command, faint: true),
+			EmbedSourceText(shown));
 	}
 }
