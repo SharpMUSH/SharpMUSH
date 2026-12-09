@@ -34,10 +34,10 @@
                             <span class="slot-filler-move">
                                 <MudIconButton Icon="@Icons.Material.Outlined.ArrowUpward" Size="Size.Small"
                                                aria-label="@Loc["PkgSlotMoveUp", filler.Package]"
-                                               Disabled="@(!CanMove(at, at - 1))" OnClick="@(() => MoveAsync(at, at - 1))" />
+                                               Disabled="@(_moving || !CanMove(at, at - 1))" OnClick="@(() => MoveAsync(at, at - 1))" />
                                 <MudIconButton Icon="@Icons.Material.Outlined.ArrowDownward" Size="Size.Small"
                                                aria-label="@Loc["PkgSlotMoveDown", filler.Package]"
-                                               Disabled="@(!CanMove(at, at + 1))" OnClick="@(() => MoveAsync(at, at + 1))" />
+                                               Disabled="@(_moving || !CanMove(at, at + 1))" OnClick="@(() => MoveAsync(at, at + 1))" />
                             </span>
                         }
                     </li>
@@ -83,10 +83,26 @@
         => to >= 0 && to < Slot.Fillers.Count
             && !Slot.Fillers[Math.Max(from, to)].Needs.Contains(Slot.Fillers[Math.Min(from, to)].Package);
 
-    private Task MoveAsync(int from, int to)
+    /// <summary>True from a click until the order is sent and the slots read again, so a second click works from the new order.</summary>
+    private bool _moving;
+
+    private async Task MoveAsync(int from, int to)
     {
+        if (_moving)
+        {
+            return;
+        }
+
         var order = Slot.Fillers.Select(filler => filler.Package).ToList();
         (order[from], order[to]) = (order[to], order[from]);
-        return OnOrder.InvokeAsync((Slot.Name, order));
+        _moving = true;
+        try
+        {
+            await OnOrder.InvokeAsync((Slot.Name, order));
+        }
+        finally
+        {
+            _moving = false;
+        }
     }
 }

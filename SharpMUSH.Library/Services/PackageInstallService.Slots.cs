@@ -148,7 +148,8 @@ public partial class PackageInstallService
 	/// </summary>
 	private async Task WriteSlotListsAsync(PackageWriteTransaction writes, List<string> notes, CancellationToken cancellationToken,
 		IReadOnlyList<(DBRef Store, string Attribute)> retired, string? leaving = null,
-		(string Package, IReadOnlyDictionary<string, string> ObjidByRef, IEnumerable<(string Objid, string Attribute)> Written)? pending = null)
+		(string Package, IReadOnlyDictionary<string, string> ObjidByRef, IEnumerable<(string Objid, string Attribute)> Written)? pending = null,
+		IReadOnlyList<(string Package, string Slot, DBRef Object, string Attribute)>? before = null)
 	{
 		var installed = (await registry.GetInstalledPackagesAsync()).Where(p => p.Id != leaving).ToList();
 		var objids = new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.Ordinal);
@@ -201,8 +202,11 @@ public partial class PackageInstallService
 				var path = slot.Attribute!.Split('`');
 				var current = (await writes.ReadAttributeAsync(store, path, cancellationToken))?.ToPlainText() ?? "";
 				// The list as it stands is the admin's order; the fillers keep it, each after what it needs.
+				// A word may still name where the changed package filled the slot before this change, so it keeps its place.
+				var known = placed.Concat((before ?? []).Where(b => b.Slot == name).Select(b => (b.Package, b.Object, b.Attribute)))
+					.ToList();
 				var ordered = PackageSlotCheck.Ordered(fillers.Where(f => placed.Any(p => p.Package == f.Package)).ToList(),
-					PackageSlotCheck.ListedPackages(current, placed), DependenciesOf);
+					PackageSlotCheck.ListedPackages(current, known), DependenciesOf);
 				var wanted = string.Join(' ', ordered.Select(f => placed.First(p => p.Package == f.Package))
 					.Select(p => PackageSlotCheck.Entry(p.Object, p.Attribute)));
 				if (wanted == current)
@@ -276,6 +280,31 @@ public partial class PackageInstallService
 		}
 
 		return stores;
+	}
+
+	/// <summary>
+	/// Where <paramref name="package"/> filled each attribute slot at its current revision, so that its words in a slot's
+	/// list are still read as its own after a change that moves a contribution to another object or attribute.
+	/// </summary>
+	private async Task<IReadOnlyList<(string Package, string Slot, DBRef Object, string Attribute)>> ContributionEndpointsAsync(
+		InstalledPackageRecord? package)
+	{
+		if (package?.Contributions is not { Count: > 0 } contributions)
+		{
+			return [];
+		}
+
+		var objects = await ObjidsByRefAsync(package);
+		var endpoints = new List<(string Package, string Slot, DBRef Object, string Attribute)>();
+		foreach (var contribution in contributions.Where(c => c is { Form: PackageSlotForm.Attribute, Ref: not null, Attribute: not null }))
+		{
+			if (HelperFunctions.ParseDbRef(objects.GetValueOrDefault(contribution.Ref!) ?? "") is DBRef objid)
+			{
+				endpoints.Add((package.Id, contribution.Slot, objid, contribution.Attribute!.ToUpperInvariant()));
+			}
+		}
+
+		return endpoints;
 	}
 
 	/// <summary>Where each of a package's object refs is, owned or attached, from its current revision.</summary>

@@ -1,3 +1,4 @@
+using TUnit.Assertions.Enums;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Services;
@@ -81,21 +82,21 @@ public class PackageSlotCheckTests
 	[Test]
 	public async Task FillersKeepTheAdminsOrder_AndANewOneGoesLast()
 	{
-		await Assert.That(Order(["a", "b", "c", "new"], ["c", "a", "b"])).IsEquivalentTo(new[] { "c", "a", "b", "new" })
+		await Assert.That(Order(["a", "b", "c", "new"], ["c", "a", "b"])).IsEquivalentTo(new[] { "c", "a", "b", "new" }, CollectionOrdering.Matching)
 			.Because("the admin's order stands, and a filler not in it yet comes after");
 	}
 
 	[Test]
 	public async Task NewFillersWithNoPlaceYetGoByPackageId()
 	{
-		await Assert.That(Order(["zeta", "alpha", "mid"], [])).IsEquivalentTo(new[] { "alpha", "mid", "zeta" });
+		await Assert.That(Order(["zeta", "alpha", "mid"], [])).IsEquivalentTo(new[] { "alpha", "mid", "zeta" }, CollectionOrdering.Matching);
 	}
 
 	[Test]
 	public async Task AFillerRunsAfterAFillerItNeeds_WhateverTheAdminsOrder()
 	{
 		await Assert.That(Order(["seal", "casefiles", "other"], ["seal", "other", "casefiles"], ("seal", "casefiles")))
-			.IsEquivalentTo(new[] { "casefiles", "seal", "other" })
+			.IsEquivalentTo(new[] { "casefiles", "seal", "other" }, CollectionOrdering.Matching)
 			.Because("seal moves only as far as it must: just after casefiles, which it needs");
 	}
 
@@ -103,7 +104,16 @@ public class PackageSlotCheckTests
 	public async Task ANeedThroughAPackageThatFillsNothingStillCounts()
 	{
 		await Assert.That(Order(["seal", "casefiles"], ["seal", "casefiles"], ("seal", "middle"), ("middle", "casefiles")))
-			.IsEquivalentTo(new[] { "casefiles", "seal" });
+			.IsEquivalentTo(new[] { "casefiles", "seal" }, CollectionOrdering.Matching);
+	}
+
+	[Test]
+	public async Task PrerequisitesAFillerNeedsKeepTheAdminsOrderBetweenThem()
+	{
+		await Assert.That(Order(["seal", "pins", "casefiles"], ["seal", "pins", "casefiles"],
+				("seal", "casefiles"), ("seal", "pins")))
+			.IsEquivalentTo(new[] { "pins", "casefiles", "seal" }, CollectionOrdering.Matching)
+			.Because("nothing puts casefiles before pins, so the admin's order between them stands");
 	}
 
 	[Test]

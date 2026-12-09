@@ -680,7 +680,8 @@ public partial class PackageInstallService
 		// write cannot be undone, so it stays the last one before the commit.
 		var retiredStores = await SlotStoresAsync(run.Inputs.Installed);
 		await WriteSlotListsAsync(writes, run.Notes, cancellationToken, retiredStores,
-			pending: (manifest.Name, run.ObjidByRef, run.FinalValues.Keys));
+			pending: (manifest.Name, run.ObjidByRef, run.FinalValues.Keys),
+			before: await ContributionEndpointsAsync(run.Inputs.Installed));
 		await registry.AddPackageRevisionAsync(new PackageRevisionRecord(
 			manifest.Name, revision,
 			run.Inputs.Installed is null ? PackageRevisionKind.Install : PackageRevisionKind.Upgrade,

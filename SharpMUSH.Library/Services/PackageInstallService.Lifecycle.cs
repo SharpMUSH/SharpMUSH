@@ -556,7 +556,8 @@ public partial class PackageInstallService
 		// The lists before the revision record: that write cannot be undone, so it stays the last one before the commit.
 		await WriteSlotListsAsync(writes, notes, cancellationToken, retiredStores,
 			pending: (packageId, snapshot.Objects.ToDictionary(o => o.Ref, o => o.Objid, StringComparer.Ordinal),
-				snapshot.Attributes.Select(a => (a.Objid, a.Attribute))));
+				snapshot.Attributes.Select(a => (a.Objid, a.Attribute))),
+			before: await ContributionEndpointsAsync(installed));
 		await registry.AddPackageRevisionAsync(record with
 		{
 			Revision = newRevision,

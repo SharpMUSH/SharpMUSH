@@ -168,8 +168,11 @@ public static class PackageSlotCheck
 		var byPackage = fillers.ToDictionary(f => f.Package, StringComparer.Ordinal);
 		var needs = Needs([.. byPackage.Keys], dependencies);
 		var start = preferred.Where(byPackage.ContainsKey).Distinct(StringComparer.Ordinal)
-			.Concat(byPackage.Keys.Where(id => !preferred.Contains(id, StringComparer.Ordinal)).Order(StringComparer.Ordinal));
-		return PackageDependencyOrder.For(start, id => needs[id]).Ordered.Select(id => byPackage[id]).ToList();
+			.Concat(byPackage.Keys.Where(id => !preferred.Contains(id, StringComparer.Ordinal)).Order(StringComparer.Ordinal))
+			.ToList();
+		var rank = start.Select((id, at) => (id, at)).ToDictionary(p => p.id, p => p.at, StringComparer.Ordinal);
+		return PackageDependencyOrder.For(start, id => needs[id].OrderBy(need => rank[need])).Ordered
+			.Select(id => byPackage[id]).ToList();
 	}
 
 	/// <summary>One word of an attribute slot's list: <c>#12:1700000000/TRANSFORM`CARD</c>.</summary>

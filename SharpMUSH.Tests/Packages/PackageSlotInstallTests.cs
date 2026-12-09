@@ -61,7 +61,8 @@ public class PackageSlotInstallTests
 		{extra}
 		""");
 
-	private static PackageManifest Filler(string id, string slot, string needs = "", string version = "1.0.0") => Parse($"""
+	private static PackageManifest Filler(string id, string slot, string needs = "", string version = "1.0.0",
+		string attribute = "TRANSFORM`X") => Parse($"""
 		format: "1.28"
 		package: {id}
 		title: Slot filler
@@ -72,12 +73,12 @@ public class PackageSlotInstallTests
 		    type: thing
 		    name: Slot Filler {id}
 		    attributes:
-		      TRANSFORM`X: |-
+		      {attribute}: |-
 		        %0-{id}
 		contributes:
 		  - slot: {slot}
 		    object: filters
-		    attribute: TRANSFORM`X
+		    attribute: {attribute}
 		""");
 
 	[Test]
@@ -271,6 +272,26 @@ public class PackageSlotInstallTests
 
 		await Assert.That((await order.OrderSlotAsync($"{host}/card", [NewId("nobody")])).Expect<Error<string>>().Value)
 			.Contains("does not fill");
+	}
+
+	[Test]
+	public async Task AnUpdateThatMovesAFillersAttributeKeepsItsPlace()
+	{
+		var host = NewId("host");
+		var a = NewId("fill");
+		var b = NewId("fill");
+		(await Installer.ApplyAsync(Host(host, "1.0.0"), Request(host))).Expect<PackageApplyResult>();
+		(await Installer.ApplyAsync(Filler(a, $"{host}/card"), Request(a))).Expect<PackageApplyResult>();
+		(await Installer.ApplyAsync(Filler(b, $"{host}/card"), Request(b))).Expect<PackageApplyResult>();
+		(await Services.GetRequiredService<IPackageSlotOrderService>().OrderSlotAsync($"{host}/card", [b, a]))
+			.Expect<PackageSlotOrderResult>();
+		var store = (await Registry.GetPackageObjectsAsync(host)).Single().Objid;
+
+		(await Installer.ApplyAsync(Filler(b, $"{host}/card", version: "1.1.0", attribute: "TRANSFORM`Y"), Request(b)))
+			.Expect<PackageApplyResult>();
+
+		await Assert.That(await Read($"chain(get({store}/SLOT`CARD),start)")).IsEqualTo($"start-{b}-{a}")
+			.Because("the old word in the list is still the updated package's, so it keeps the place the admin gave it");
 	}
 
 	[Test]

@@ -271,7 +271,7 @@ public class AdminPackagesPageTests : BunitContext, IAsyncDisposable
 
 		host.WaitForState(() => api.Orders.Count == 1);
 		await Assert.That(api.Orders.Single().Slot).IsEqualTo("board/card");
-		await Assert.That(api.Orders.Single().Packages).IsEquivalentTo(new[] { "pins", "seal", "stamps" });
+		await Assert.That(api.Orders.Single().Packages).IsEquivalentTo(new[] { "pins", "seal", "stamps" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
 	}
 
 	/// <summary>An installed package's README, in its row's menu, opens as the server rendered it.</summary>

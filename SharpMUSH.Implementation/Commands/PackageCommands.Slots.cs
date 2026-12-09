@@ -66,7 +66,7 @@ public partial class Commands
 	{
 		if (name.Length == 0)
 		{
-			return MarkupText.Plain("PACKAGE: Usage: @package/slot <package>.<slot>. See @package/slots for the slots there are.");
+			return MarkupText.Plain("PACKAGE: Usage: @package/slot <package>/<slot>. See @package/slots for the slots there are.");
 		}
 
 		if ((await PackageSlotListing.ReadAsync(registry, mediator)).FirstOrDefault(slot => slot.Name == name.ToLowerInvariant()) is not { } slot)
@@ -118,7 +118,7 @@ public partial class Commands
 		var named = packages.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 		if (name.Length == 0 || named.Length == 0)
 		{
-			return MarkupText.Plain("PACKAGE: Usage: @package/slot/order <package>.<slot>=<package> [<package> ...]");
+			return MarkupText.Plain("PACKAGE: Usage: @package/slot/order <package>/<slot>=<package> [<package> ...]");
 		}
 
 		return await order.OrderSlotAsync(name, named) switch
