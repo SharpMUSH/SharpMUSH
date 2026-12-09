@@ -11,14 +11,14 @@
    and Full image (the portrait viewer, board 09), the name in its colour, the role line, pills (in
    this scene, idle, dbref), Look · Page · Mail · Profile, the Details (the page supplies the profile
    schema), the name card's applications and a gallery strip. Escape and Close close it and hand focus back. *@
-@if (Name is not null)
+@if (Name is { } name)
 {
     <MudOverlay Visible="true" LockScroll="true" OnClick="CloseAsync" Style="@ScrimStyle">
-        <aside class="sheet" role="dialog" aria-modal="true" aria-label="@Loc["NavPlaySheetLabel", Name]" tabindex="-1"
+        <aside class="sheet" role="dialog" aria-modal="true" aria-label="@Loc["NavPlaySheetLabel", name]" tabindex="-1"
                @onkeydown="OnKeyDownAsync" @onclick:stopPropagation="true">
             <MudFocusTrap DefaultFocus="DefaultFocus.None">
                 <div class="sheet-hero">
-                    <CharacterAvatar Class="sheet-portrait" FallbackClass="sheet-portrait--initials" Name="@Name" ImageUrl="@Portrait" Alt="@Name" />
+                    <CharacterAvatar Class="sheet-portrait" FallbackClass="sheet-portrait--initials" Name="@name" ImageUrl="@Portrait" Alt="@name" />
                     <div class="sheet-hero-scrim" aria-hidden="true"></div>
                     <div class="sheet-hero-bar">
                         @if (ImageUrlPolicy.IsRenderable(Portrait))
@@ -29,7 +29,7 @@
                         <CapsuleButton @ref="_closeButton" Class="sheet-close" Icon="@Icons.Material.Outlined.Close" AriaLabel="@Loc["NavViewerClose"]" OnClick="CloseAsync" />
                     </div>
                     <div class="sheet-hero-text">
-                        <h2 class="sheet-name" style="@NameStyle">@Name</h2>
+                        <h2 class="sheet-name" style="@NameStyle">@name</h2>
                         @if (!string.IsNullOrWhiteSpace(_profile?.Role))
                         {
                             <div class="sheet-role">@_profile!.Role</div>
@@ -53,21 +53,21 @@
                     </div>
                     <div class="sheet-actions">
                         <button type="button" class="sheet-action sheet-action--primary" @onclick="LookAsync">@Loc["NavPlayLook"]</button>
-                        <button type="button" class="sheet-action" @onclick="() => OnPage.InvokeAsync(Name)">@Loc["NavCharPage"]</button>
-                        <a class="sheet-action" href="@($"/mail/compose?to={Uri.EscapeDataString(Name)}")">@Loc["NavCharMail"]</a>
-                        <a class="sheet-action" href="@ProfileHref">@Loc["NavPlayProfile"]</a>
+                        <button type="button" class="sheet-action" @onclick="() => OnPage.InvokeAsync(name)">@Loc["NavCharPage"]</button>
+                        <a class="sheet-action" href="@($"/mail/compose?to={Uri.EscapeDataString(name)}")">@Loc["NavCharMail"]</a>
+                        <a class="sheet-action" href="@ProfileHref(name)">@Loc["NavPlayProfile"]</a>
                     </div>
                     @if (Details is not null)
                     {
                         <SectionLabel>@Loc["NavPlayDetails"]</SectionLabel>
-                        <div class="sheet-details">@Details(Name)</div>
+                        <div class="sheet-details">@Details(name)</div>
                     }
-                    <CardApplications CharacterName="@Name" />
+                    <CardApplications CharacterName="@name" />
                     @if (_gallery.Count > 0)
                     {
                         <div class="sheet-gallery-head">
                             <SectionLabel>@($"{Loc["NavPlayGallery"]} · {_gallery.Count}")</SectionLabel>
-                            <a class="sheet-gallery-all" href="@(ProfileHref + "/gallery")">@Loc["NavPlayViewAll"]</a>
+                            <a class="sheet-gallery-all" href="@(ProfileHref(name) + "/gallery")">@Loc["NavPlayViewAll"]</a>
                         </div>
                         <div class="sheet-gallery">
                             @for (var i = 0; i < Math.Min(3, _gallery.Count); i++)
@@ -92,7 +92,7 @@
             </MudFocusTrap>
         </aside>
     </MudOverlay>
-    <ImageViewer Items="_viewerItems" @bind-Open="_viewerOpen" @bind-Index="_viewerIndex" Label="@Name" />
+    <ImageViewer Items="_viewerItems" @bind-Open="_viewerOpen" @bind-Index="_viewerIndex" Label="@name" />
 }
 
 @code {
@@ -143,7 +143,7 @@
     private string? NameStyle => NameColor.Safe(Occupant?.Color ?? _profile?.Color) is { } c ? $"color:{c};" : null;
 
 
-    private string ProfileHref => "/character/" + Uri.EscapeDataString(Name ?? string.Empty);
+    private static string ProfileHref(string name) => "/character/" + Uri.EscapeDataString(name);
 
     protected override async Task OnParametersSetAsync()
     {

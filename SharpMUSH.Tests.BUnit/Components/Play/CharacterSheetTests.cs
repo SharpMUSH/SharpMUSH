@@ -223,4 +223,23 @@ public class CharacterSheetTests : TrackingBunitContext
 
 		await Assert.That(galleryAskedDuringProfile).IsTrue();
 	}
+
+	/// <summary>
+	/// The focus trap renders its content on its own schedule, so it can render after Play cleared the name and
+	/// before the sheet re-renders without it: the content reads the name it opened with, never the cleared one.
+	/// </summary>
+	[Test]
+	public async Task TheFocusTrap_RenderingAfterTheNameIsCleared_KeepsTheNameItOpenedWith()
+	{
+		var cut = RenderSheet(occupant: Tomas);
+		var trap = cut.FindComponent<MudFocusTrap>();
+
+#pragma warning disable BL0005 // what Play's re-render would set, without the sheet's own re-render after it
+		cut.Instance.Name = null;
+#pragma warning restore BL0005
+		trap.Render();
+
+		await Assert.That(trap.Find(".sheet-name").TextContent).IsEqualTo("Tomas Reyes");
+		await Assert.That(trap.Find("a[href^='/mail/compose']").GetAttribute("href")).IsEqualTo("/mail/compose?to=Tomas%20Reyes");
+	}
 }

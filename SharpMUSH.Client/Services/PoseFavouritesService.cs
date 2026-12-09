@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json.Serialization;
 
 namespace SharpMUSH.Client.Services;
@@ -32,10 +33,21 @@ public sealed class PoseFavouritesService(IHttpClientFactory httpClientFactory)
 		public string? Refusal => Ok ? null : Errors?.GetValueOrDefault("_global") ?? Message;
 	}
 
-	/// <summary>The viewer's favourites in <paramref name="sceneId"/>, or the failure (404 on a game without the package).</summary>
-	public Task<ApiResult<SceneFavourites>> LoadAsync(string sceneId) =>
-		Client.GetApiAsync<SceneFavourites>($"http/highlights/scene?scene={Uri.EscapeDataString(sceneId)}",
+	/// <summary>A 404 came back: the game has no highlights package, so this page load asks no more.</summary>
+	private ApiFailure? _missing;
+
+	/// <summary>
+	/// The viewer's favourites in <paramref name="sceneId"/>, or the failure (404 on a game without the package). After
+	/// the first 404 the answer is that failure, without a request; a package installed later shows on the next load.
+	/// </summary>
+	public async Task<ApiResult<SceneFavourites>> LoadAsync(string sceneId)
+	{
+		if (_missing is { } missing) return missing;
+		var answer = await Client.GetApiAsync<SceneFavourites>($"http/highlights/scene?scene={Uri.EscapeDataString(sceneId)}",
 			"The game said nothing about favourites.");
+		if (answer is ApiFailure { Status: HttpStatusCode.NotFound } failure) _missing = failure;
+		return answer;
+	}
 
 	/// <summary>Makes pose <paramref name="poseId"/> one of the viewer's favourites, or takes it back.</summary>
 	public Task<ApiResult<Toggled>> SetAsync(string poseId, bool favourite) =>
