@@ -29,6 +29,21 @@ public class PackagePlanService : IPackagePlanService
 			notes.Add($"{verb} application '{app.Slug}' ({app.Kind}) at /apps/{app.Slug}, served from '{app.SchemaUrl}'.");
 		}
 
+		// A package's stylesheets change only what the package itself puts in the portal; say which, so the review
+		// shows them and that they changed.
+		if (manifest.StyleFiles.Count > 0)
+		{
+			var files = string.Join(", ", manifest.StyleFiles.Select(style => style.File));
+			var change = inputs.Installed?.Styles is not { } before ? "Adds"
+				: manifest.StyleSheet is { } after && after == before ? "Keeps"
+				: "Replaces";
+			notes.Add($"{change} its portal stylesheet ({files}), applied only inside the package's own applications and widgets.");
+		}
+		else if (inputs.Installed?.Styles is not null)
+		{
+			notes.Add("Removes its portal stylesheet.");
+		}
+
 		return new PackageChangeset(
 			manifest.Name,
 			inputs.Installed?.Version,

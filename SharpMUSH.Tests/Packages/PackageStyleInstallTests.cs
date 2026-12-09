@@ -91,6 +91,30 @@ public class PackageStyleInstallTests
 	}
 
 	[Test]
+	public async Task TheReviewSaysWhetherTheStylesheetIsNewChangedOrKept()
+	{
+		var id = NewId("reviewed");
+		try
+		{
+			static PackageManifest Loaded(PackageManifest manifest, string css)
+				=> manifest with { Styles = [new PackageStyleFile("card.css") { Css = css }] };
+
+			var first = await Installer.PlanAsync(Loaded(Styled(id, "1.0.0"), ".a { gap: 1px; }"));
+			await Assert.That(first.Notes).Contains(note => note.StartsWith("Adds its portal stylesheet (card.css)", StringComparison.Ordinal));
+
+			(await ApplyAsync(Styled(id, "1.0.0"), ".a { gap: 1px; }")).Expect<PackageApplyResult>();
+			var same = await Installer.PlanAsync(Loaded(Styled(id, "1.0.1"), ".a { gap: 1px; }"));
+			await Assert.That(same.Notes).Contains(note => note.StartsWith("Keeps its portal stylesheet", StringComparison.Ordinal));
+			var changed = await Installer.PlanAsync(Loaded(Styled(id, "1.1.0"), ".a { gap: 2px; }"));
+			await Assert.That(changed.Notes).Contains(note => note.StartsWith("Replaces its portal stylesheet", StringComparison.Ordinal));
+		}
+		finally
+		{
+			await Installer.UninstallAsync(id, force: true);
+		}
+	}
+
+	[Test]
 	public async Task CssThatFailsTheChecksStopsTheApply()
 	{
 		var id = NewId("unstyled");

@@ -115,7 +115,7 @@ public static class PackageStyles
 				SkipSpaceAndComments(css, ref i);
 				if (ReadIdent(css, ref i) == "important")
 				{
-					problems.Add("!important is not allowed: the portal's own rules and later packages must still be able to win.");
+					problems.Add("!important is not allowed: it would beat the portal's own rules and the game's theme whatever their selectors.");
 				}
 			}
 			else if (c == '\\')
