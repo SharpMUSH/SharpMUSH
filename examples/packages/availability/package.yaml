@@ -32,7 +32,7 @@ commands:
 
 slots:
   - name: together
-    kind: list
+    kind: pipeline
     since: 1.9.0
     object: availability
     attribute: SLOT`AVAIL`TOGETHER
