@@ -114,8 +114,9 @@ public partial class PackageManifestService
 		}
 
 		var accepts = kind == PackageKind.Plugin ? PackageSlotForm.Type : PackageSlotForm.Attribute;
-		var acceptsText = (entry.GetValueOrDefault("accepts") as string)?.Trim();
-		if (acceptsText is not null && acceptsText != (accepts == PackageSlotForm.Type ? "type" : "attribute"))
+		var acceptsValue = entry.GetValueOrDefault("accepts");
+		if (acceptsValue is not null
+			&& (acceptsValue as string)?.Trim() != (accepts == PackageSlotForm.Type ? "type" : "attribute"))
 		{
 			issues.Add(PackageManifestIssue.Error($"{path}.accepts", accepts == PackageSlotForm.Type
 				? "A plugin's slot accepts type: C# classes that implement its interface."
@@ -177,6 +178,12 @@ public partial class PackageManifestService
 		var attribute = ReadHookAttribute(entry, path, "A slot needs the attribute that keeps its contributions, such as SLOT`CARD.", issues);
 		if (attribute is null)
 		{
+			ok = false;
+		}
+		else if (PackageRefIndirection.IsReservedAttribute(attribute))
+		{
+			issues.Add(PackageManifestIssue.Error($"{path}.attribute",
+				$"{attribute} is kept by the server for the package's refs; a slot keeps its contributions elsewhere, such as SLOT`CARD."));
 			ok = false;
 		}
 		else if (holder is not null && holder.Attributes.Keys.Any(key => key.Equals(attribute, StringComparison.OrdinalIgnoreCase)))

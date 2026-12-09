@@ -100,7 +100,7 @@
 }
 
 .pkg-slots-intro {
-    margin: 0 0 0.75rem;
+    margin: 0 0 var(--space-4);
     color: var(--text-dim);
-    font-size: 0.9rem;
+    font-size: var(--text-sm);
 }
