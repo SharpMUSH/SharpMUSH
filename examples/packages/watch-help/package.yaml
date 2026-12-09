@@ -1,7 +1,7 @@
-format: "1.20"
+format: "1.28"
 package: watch-help
 title: "Watch list: +help topics"
-version: 1.1.1
+version: 1.2.0
 authors: [SharpMUSH]
 description: "Puts the Watch list topics into +help: registers the watch package's help with the +help librarian, and points its messages at +help."
 license: MIT
@@ -22,11 +22,16 @@ depends:
       path: examples/packages/watch/
       branch: main
   - package: plus-help
-    version: ">=1.0"
+    version: ">=1.10"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help/
       branch: main
+
+contributes:
+  - slot: plus-help/sources
+    object: help_registration
+    attribute: SRC`WATCH
 
 objects:
   - ref: help_registration

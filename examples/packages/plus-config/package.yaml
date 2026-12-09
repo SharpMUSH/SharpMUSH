@@ -23,7 +23,7 @@ requires_server: ">=1.1.2"
 
 depends:
   - package: plus-help
-    version: ">=1.0"
+    version: ">=1.10"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help/
@@ -46,6 +46,11 @@ slots:
     object: registry
     attribute: SLOT`SYSTEMS
     description: "A system +config shows. The contribution is SYSTEM`<NAME>: <NAME> names the system, and the attribute's value is the object holding its DATA`CONFIG`<SETTING> leaves."
+
+contributes:
+  - slot: plus-help/sources
+    object: config_help_registration
+    attribute: SRC`PLUS-CONFIG
 
 objects:
   # The registry and the command, in the master room. WIZARD because it reads and writes the

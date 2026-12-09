@@ -1,7 +1,7 @@
-format: "1.16"
+format: "1.28"
 package: plus-help
 title: "+help"
-version: 1.9.4
+version: 1.10.0
 authors: [SharpMUSH]
 description: "+help — the game's own help. Aggregates the topics installed packages carry and keeps the ones the game writes itself."
 license: MIT
@@ -16,7 +16,8 @@ requires_server: ">=0.1"
 #
 # README.md is the contributor's guide. What follows is why this file is shaped the way it is.
 #
-# Every source is an ordinary object with a HELP tree, registered by one SRC leaf here; the librarian
+# Every source is an ordinary object with a HELP tree, registered by one SRC`<NAME> attribute that fills
+# the plus-help/sources slot (or one set here by hand with +help/source); the librarian
 # holds the registry, the commands and the rendering, and no content. That keeps reading a topic one
 # code path, and it is why a source must be UNFLAGGED — u() on a privileged object's attribute is
 # refused unless the evaluator is privileged too.
@@ -27,6 +28,14 @@ requires_server: ">=0.1"
 # +help/write is gated on staff. A game topic then runs as Game Help, which shares its owner with
 # every package object and so would control them all; it is MISTRUST, so it controls only itself and
 # a topic can do no more than the staff member who wrote it could.
+slots:
+  - name: sources
+    kind: list
+    since: 1.10.0
+    object: librarian
+    attribute: SLOT`SOURCES
+    description: "A source of +help topics. The contribution is SRC`<NAME>: <NAME> names the source, and the attribute's value is the object carrying its HELP tree."
+
 objects:
   - ref: librarian
     type: thing
@@ -41,9 +50,9 @@ objects:
     attributes:
 
       # ── The registry ────────────────────────────────────────────────────────
-      # One leaf per source, naming the object(s) whose HELP tree it contributes. Written by the
-      # package manager for a package that attaches (see the header), or by hand with +help/source
-      # for a system no package installed. A leaf whose object no longer exists contributes nothing
+      # One leaf per source, naming the object(s) whose HELP tree it contributes. A package's leaf fills
+      # the plus-help/sources slot, and the package manager lists it in SLOT`SOURCES; one set here by hand
+      # with +help/source is for a system no package installed. A leaf whose object no longer exists contributes nothing
       # and is not an error — a force-removed contributor degrades to missing topics.
       SRC:
         value: |-
@@ -80,10 +89,21 @@ objects:
       # colon can separate safely: a source name comes from an attribute name (no colons legal), an
       # object is a DBREF (an objid would not be safe here — it contains one), and an attribute path
       # is backticks and word characters.
+      # The registry's entries, as <object>/SRC`<NAME>: the packages that fill plus-help/sources, in the
+      # admin's order, then each SRC`<NAME> set here by hand (+help/source) that is not one of theirs.
+      FUN`SOURCES:
+        value: |-
+          setunion(v(SLOT`SOURCES),iter(lattr(%!/SRC`*),%!/%i0),,keep)
+        flags: [funsyntax]
+      # %0 a source's name: its entry, <object>/SRC`<NAME>, the first one that names it; empty with none.
+      FUN`SOURCE`ITEM:
+        value: |-
+          if(regmatch(%0,^\[A-Za-z0-9_.-\]+$),first(iter(u(%!/FUN`SOURCES),if(strmatch(last(%i0,`),%0),%i0))))
+        flags: [funsyntax]
       # %0 a source — the objects carrying its topics
       FUN`SOURCE`OBJECTS:
         value: |-
-          u(%!/SRC`[ucstr(%0)])
+          if(strlen(setr(source_item,u(%!/FUN`SOURCE`ITEM,%0))),u(%q<source_item>))
         flags: [funsyntax]
       # "game" leads because a game's own help should read before the packages'; the rest sort so the
       # index does not reorder itself as packages are installed. A leaf with no value is skipped:
@@ -91,7 +111,7 @@ objects:
       # %0 "all" for every source, optional — every registered source the reader may read, the game's own first
       FUN`GET`SOURCES:
         value: |-
-          trim(squish(game%b[sort(iter(lattr(%!/SRC`*),if(cand(strlen(get(%!/%i0)),not(strmatch(setr(registered_name,lcstr(rest(%i0,`))),game)),cor(strmatch(%0,all),u(%!/FUN`IS`SOURCEREADABLE,%q<registered_name>))),%q<registered_name>),%b,%b))]))
+          trim(squish(game%b[setunion(iter(u(%!/FUN`SOURCES),if(cand(strlen(get(%i0)),not(strmatch(setr(registered_name,lcstr(last(%i0,`))),game)),cor(strmatch(%0,all),u(%!/FUN`IS`SOURCEREADABLE,%q<registered_name>))),%q<registered_name>),%b,%b),)]))
         flags: [funsyntax]
       # ** is the wildcard that crosses a backtick; * stops at one. The root itself is not matched,
       # which is what we want: it holds the source's description, not a topic.
@@ -729,7 +749,7 @@ objects:
       # %q<cmd_rest> — <name>.
       INC`SWITCH`UNSOURCE:
         value: |-
-          @include %!/INC`IS`STAFF; @assert strlen(setr(source_name,ucstr(trim(%q<cmd_rest>))))=@include %!/INC`DISPLAY`USAGE; @assert strlen(get(%!/SRC`%q<source_name>))=@include %!/INC`DISPLAY`WARN=No such help source: [lcstr(%q<source_name>)]; think attrib_set(%!/SRC`%q<source_name>); @pemit %#=notice(HELP,Dropped help source [lcstr(%q<source_name>)].,ok)
+          @include %!/INC`IS`STAFF; @assert strlen(setr(source_name,ucstr(trim(%q<cmd_rest>))))=@include %!/INC`DISPLAY`USAGE; @assert strlen(get(setr(source_item,u(%!/FUN`SOURCE`ITEM,%q<source_name>))))=@include %!/INC`DISPLAY`WARN=No such help source: [lcstr(%q<source_name>)]; think attrib_set(%q<source_item>); @pemit %#=notice(HELP,Dropped help source [lcstr(%q<source_name>)].,ok)
         flags: [cmdsyntax]
 
   # ---- this package's own topics ---------------------------------------------

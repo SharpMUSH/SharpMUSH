@@ -38,16 +38,24 @@ only offers sources that currently have topics. Source descriptions are read as 
 
 ## Contributing topics from a package
 
-Put the topics in a `HELP` attribute tree and attach one leaf to the librarian:
+Put the topics in a `HELP` attribute tree, and fill the `plus-help/sources` slot with one ``SRC`<source>``
+attribute whose value is that object:
 
 ```yaml
+format: "1.28"
+
 depends:
   - package: plus-help
-    version: ">=1.0"
+    version: ">=1.10"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help/
       branch: main
+
+contributes:
+  - slot: plus-help/sources
+    object: my_help
+    attribute: SRC`MY-PACKAGE
 
 objects:
   - ref: my_help
@@ -64,21 +72,20 @@ objects:
         Cross-references. One leaf per topic; subtopics come from the tree, not from here.
       SEE`MYTHING: |-
         scene|game/applying
-
-  - ref: my_help_registration
-    target: "{{plus-help/librarian}}"
-    attributes:
       SRC`MY-PACKAGE: |-
         {{my_help}}
 ```
 
-That is a declaration, not a runtime call. The package manager writes the `SRC` leaf on install and
-clears it on uninstall, so the librarian's registry cannot drift from what is actually installed:
+The attribute's last name, `MY-PACKAGE`, is the source's name. That is a declaration, not a runtime
+call. The package manager lists the attribute in the librarian's ``SLOT`SOURCES`` on install and takes
+it out on uninstall, so the librarian's registry cannot drift from what is actually installed:
 install a package and its topics appear, uninstall it and they leave with it.
 
 The librarian itself carries **no content** — only the registry, the commands and the rendering.
-`+help`'s own topics and the game's are two more objects with `HELP` trees, registered the same way,
-so reading a topic is one code path whoever wrote it.
+`+help`'s own topics and the game's are two more objects with `HELP` trees, registered by ``SRC`<name>``
+leaves on the librarian, so reading a topic is one code path whoever wrote it. `+help/source` sets such a
+leaf by hand, for a system no package installed. `@package/slot plus-help/sources` lists every package
+that adds topics.
 
 `hello-world`, in the SharpMUSH.Guide repository under `Examples/Packages/`, is the smallest complete example; `scene` is a full one.
 
@@ -108,8 +115,8 @@ reader's own name. Anything that should be *shown* rather than *run* is escaped 
 `\[scene join\]` evaluates to `[scene join]`, which the markdown renderer turns into a clickable
 `+help scene join`.
 
-**Uninstalling plus-help needs `--force`** while any contributor is attached to the librarian, or
-the contributors uninstalled first. That is the attachment guard doing its job.
+**Uninstalling plus-help is refused** while another package fills its slot: uninstall the
+contributors first.
 
 ## Topics for some readers
 

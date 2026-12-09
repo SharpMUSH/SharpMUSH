@@ -1,7 +1,7 @@
-format: "1.20"
+format: "1.28"
 package: world-grid-help
 title: "World grid: +help topics"
-version: 1.0.2
+version: 1.1.0
 authors: [SharpMUSH]
 description: "Puts the map grid topic into +help: registers the world-grid package's help with the +help librarian."
 license: MIT
@@ -21,11 +21,16 @@ depends:
       path: examples/packages/world-grid/
       branch: main
   - package: plus-help
-    version: ">=1.0"
+    version: ">=1.10"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help/
       branch: main
+
+contributes:
+  - slot: plus-help/sources
+    object: help_registration
+    attribute: SRC`WORLD-GRID
 
 objects:
   - ref: help_registration

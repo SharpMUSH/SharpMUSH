@@ -23,7 +23,7 @@ depends:
       path: examples/packages/scene/
       branch: main
   - package: plus-help
-    version: ">=1.0"
+    version: ">=1.10"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help/
@@ -33,6 +33,9 @@ contributes:
   - slot: scene/help
     object: help_pointer
     attribute: TRANSFORM`HELP`PLUSHELP
+  - slot: plus-help/sources
+    object: help_registration
+    attribute: SRC`SCENE
 
 objects:
   # One leaf on the librarian: scene's topics live on the Scene Help object. Packages that add scene topics
