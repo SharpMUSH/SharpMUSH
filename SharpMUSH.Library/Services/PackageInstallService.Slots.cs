@@ -295,16 +295,12 @@ public partial class PackageInstallService
 		}
 
 		var objects = await ObjidsByRefAsync(package);
-		var endpoints = new List<(string Package, string Slot, DBRef Object, string Attribute)>();
-		foreach (var contribution in contributions.Where(c => c is { Form: PackageSlotForm.Attribute, Ref: not null, Attribute: not null }))
-		{
-			if (HelperFunctions.ParseDbRef(objects.GetValueOrDefault(contribution.Ref!) ?? "") is DBRef objid)
-			{
-				endpoints.Add((package.Id, contribution.Slot, objid, contribution.Attribute!.ToUpperInvariant()));
-			}
-		}
-
-		return endpoints;
+		return contributions
+			.Where(c => c is { Form: PackageSlotForm.Attribute, Ref: not null, Attribute: not null })
+			.SelectMany(c => HelperFunctions.ParseDbRef(objects.GetValueOrDefault(c.Ref!) ?? "") is DBRef objid
+				? [(package.Id, c.Slot, objid, c.Attribute!.ToUpperInvariant())]
+				: Array.Empty<(string, string, DBRef, string)>())
+			.ToList();
 	}
 
 	/// <summary>Where each of a package's object refs is, owned or attached, from its current revision.</summary>
