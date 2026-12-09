@@ -16,7 +16,7 @@ requires_server: ">=0.1"
 # uninstalling it takes the topics out of +help, and neither package changes.
 depends:
   - package: status
-    version: ">=1.4"
+    version: ">=1.8"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/status/
@@ -32,6 +32,9 @@ contributes:
   - slot: plus-help/sources
     object: help_registration
     attribute: SRC`STATUS
+  - slot: status/hints
+    object: message_hints
+    attribute: HINT`STATUS-HELP
 
 objects:
   - ref: help_registration
@@ -44,7 +47,9 @@ objects:
   - ref: message_hints
     target: "{{status/status}}"
     attributes:
-      HINT`SWITCHES: |-
+      HINT`STATUS-HELP: |-
+        status-help's entries for status/hints, one leaf each.
+      HINT`STATUS-HELP`SWITCHES: |-
         +help status lists them.
-      HINT`STAFF-HELP: |-
+      HINT`STATUS-HELP`STAFF-HELP: |-
         +help status staff has the rest.

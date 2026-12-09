@@ -16,7 +16,7 @@ requires_server: ">=0.1"
 # uninstalling it takes the topics out of +help, and neither package changes.
 depends:
   - package: bboards
-    version: ">=1.7"
+    version: ">=1.12"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/bboards/
@@ -32,6 +32,9 @@ contributes:
   - slot: plus-help/sources
     object: help_registration
     attribute: SRC`BBOARDS
+  - slot: bboards/hints
+    object: message_hints
+    attribute: HINT`COMMANDS
 
 objects:
   - ref: help_registration

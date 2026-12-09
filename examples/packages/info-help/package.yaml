@@ -16,7 +16,7 @@ requires_server: ">=0.1"
 # uninstalling it takes the topics out of +help, and neither package changes.
 depends:
   - package: info
-    version: ">=1.3"
+    version: ">=1.8"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/info/
@@ -32,6 +32,9 @@ contributes:
   - slot: plus-help/sources
     object: help_registration
     attribute: SRC`INFO
+  - slot: info/hints
+    object: message_hints
+    attribute: HINT`SWITCHES
 
 objects:
   - ref: help_registration

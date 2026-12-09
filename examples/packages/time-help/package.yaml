@@ -16,7 +16,7 @@ requires_server: ">=0.1"
 # uninstalling it takes the topics out of +help, and neither package changes.
 depends:
   - package: time
-    version: ">=1.6"
+    version: ">=1.10"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/time/
@@ -32,6 +32,9 @@ contributes:
   - slot: plus-help/sources
     object: help_registration
     attribute: SRC`TIME
+  - slot: time/hints
+    object: message_hints
+    attribute: HINT`TIME-HELP
 
 objects:
   - ref: help_registration
@@ -44,7 +47,9 @@ objects:
   - ref: message_hints
     target: "{{time/time}}"
     attributes:
-      HINT`SWITCHES: |-
+      HINT`TIME-HELP: |-
+        time-help's entries for time/hints, one leaf each.
+      HINT`TIME-HELP`SWITCHES: |-
         +help time lists them.
-      HINT`ZONES: |-
+      HINT`TIME-HELP`ZONES: |-
         +help timezone says how they are named.

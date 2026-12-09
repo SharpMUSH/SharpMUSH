@@ -1,7 +1,7 @@
-format: "1.25"
+format: "1.28"
 package: roster
 title: "Roster"
-version: 1.8.0
+version: 1.9.0
 authors: [SharpMUSH]
 description: "Roster: characters kept for players to take on. Staff add characters to the roster, hand them to an account and take them back; players see who is available. The roster defines no way to apply: a game says how in a setting, or installs roster-jobs."
 license: MIT
@@ -40,6 +40,14 @@ commands:
   - name: "+roster"
     object: roster
     attribute: CMD`ROSTER
+
+slots:
+  - name: hints
+    kind: list
+    since: 1.9.0
+    object: roster
+    attribute: SLOT`HINTS
+    description: "A line added to one of this package's messages. The contribution is HINT`<MESSAGE>: <MESSAGE> names the message, and the attribute's value is the line, given %1 and on."
 
 objects:
   # The command object, in the master room. WIZARD because it links characters to accounts and takes them off
@@ -185,10 +193,11 @@ objects:
         value: |-
           $(?is)^\+roster(/\S*)?(?\: +(.*))?$:@include/args {{roster}}/INC`COMMAND`RUN=switches,%1,argument,%2
         flags: [regexp, cmdsyntax]
-      # A line a bridge adds to one of this object's messages: HINT`<message>, set here by a bridge such as
-      # roster-help. %1 on are passed to it. Nothing when no bridge set one, so the message stands without it.
+      # A line a package adds to one of this object's messages: HINT`<message>, filling the roster/hints slot, as
+      # roster-help does, or a branch HINT`<package> with one HINT`<package>`<message> leaf each. %1 on are
+      # passed to it. Nothing when no package adds one, so the message stands without it.
       FUN`HINT: |-
-        if(hasattr(%!,HINT`%0),%b[u(%!/HINT`%0,%1,%2)])
+        iter(setunion(v(SLOT`HINTS),iter(lattr(%!/HINT`*),%!/%i0),,keep),iter(if(words(lattr(%i0`*)),iter(lattr(%i0`*),before(%i1,/)/%i0),%i0),if(strmatch(last(%i0,`),%0),%b[u(%i0,%1,%2)]),%b,),%b,)
       # Parses the command into registers every routine shares, checks the switch and who may use it, and runs
       # the routine.
       INC`COMMAND`RUN:

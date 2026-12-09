@@ -1,7 +1,7 @@
-format: "1.25"
+format: "1.28"
 package: relationships
 title: "Relationships"
-version: 1.6.3
+version: 1.7.0
 authors: [SharpMUSH]
 description: "+rel: relationships that both players confirm, a card for any character with your private note about them, and the routes the portal draws the web and the name card from."
 license: MIT
@@ -44,6 +44,14 @@ commands:
   - name: "+rel"
     object: relationships
     attribute: CMD`REL
+
+slots:
+  - name: hints
+    kind: list
+    since: 1.7.0
+    object: relationships
+    attribute: SLOT`HINTS
+    description: "A line added to one of this package's messages. The contribution is HINT`<MESSAGE>: <MESSAGE> names the message, and the attribute's value is the line, given %1 and on."
 
 objects:
   # The command object, in the master room. WIZARD because it writes both players' attributes when one of them
@@ -307,10 +315,11 @@ objects:
         value: |-
           $(?is)^\+rel(/\S*)?(?\: +(.*))?$:@include/args %!/INC`COMMAND`RUN=switches,%1,argument,%2
         flags: [regexp, cmdsyntax]
-      # A line a bridge adds to one of this object's messages: HINT`<message>, set here by a bridge such as
-      # relationships-help. %1 on are passed to it. Nothing when no bridge set one, so the message stands without it.
+      # A line a package adds to one of this object's messages: HINT`<message>, filling the relationships/hints slot, as
+      # relationships-help does, or a branch HINT`<package> with one HINT`<package>`<message> leaf each. %1 on are
+      # passed to it. Nothing when no package adds one, so the message stands without it.
       FUN`HINT: |-
-        if(hasattr(%!,HINT`%0),%b[u(%!/HINT`%0,%1,%2)])
+        iter(setunion(v(SLOT`HINTS),iter(lattr(%!/HINT`*),%!/%i0),,keep),iter(if(words(lattr(%i0`*)),iter(lattr(%i0`*),before(%i1,/)/%i0),%i0),if(strmatch(last(%i0,`),%0),%b[u(%i0,%1,%2)]),%b,),%b,)
       # Parses the command into registers every routine shares, checks the switch, and runs the routine.
       INC`COMMAND`RUN:
         value: |-

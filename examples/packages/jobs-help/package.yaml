@@ -16,7 +16,7 @@ requires_server: ">=0.1"
 # uninstalling it takes the topics out of +help, and neither package changes.
 depends:
   - package: jobs
-    version: ">=1.16"
+    version: ">=1.23"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/jobs/
@@ -32,6 +32,9 @@ contributes:
   - slot: plus-help/sources
     object: help_registration
     attribute: SRC`JOBS
+  - slot: jobs/hints
+    object: message_hints
+    attribute: HINT`SWITCHES
 
 objects:
   - ref: help_registration

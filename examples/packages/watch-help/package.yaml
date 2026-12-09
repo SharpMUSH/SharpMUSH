@@ -16,7 +16,7 @@ requires_server: ">=0.1"
 # uninstalling it takes the topics out of +help, and neither package changes.
 depends:
   - package: watch
-    version: ">=1.4"
+    version: ">=1.8"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/watch/
@@ -32,6 +32,9 @@ contributes:
   - slot: plus-help/sources
     object: help_registration
     attribute: SRC`WATCH
+  - slot: watch/hints
+    object: message_hints
+    attribute: HINT`WATCH-HELP
 
 objects:
   - ref: help_registration
@@ -44,7 +47,9 @@ objects:
   - ref: message_hints
     target: "{{watch/watch}}"
     attributes:
-      HINT`SWITCHES: |-
+      HINT`WATCH-HELP: |-
+        watch-help's entries for watch/hints, one leaf each.
+      HINT`WATCH-HELP`SWITCHES: |-
         +help watch lists them.
-      HINT`USAGE: |-
+      HINT`WATCH-HELP`USAGE: |-
         +help watch lists the rest.

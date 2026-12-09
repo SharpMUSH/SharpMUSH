@@ -16,7 +16,7 @@ requires_server: ">=0.1"
 # This package is the leaf that tells the +config registry where they are, and the lines that point its messages at +config.
 depends:
   - package: jobs
-    version: ">=1.16"
+    version: ">=1.23"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/jobs/
@@ -32,6 +32,9 @@ contributes:
   - slot: plus-config/systems
     object: config_registration
     attribute: SYSTEM`JOBS
+  - slot: jobs/hints
+    object: message_hints
+    attribute: HINT`DEFAULT-BUCKET
 
 objects:
   - ref: config_registration
