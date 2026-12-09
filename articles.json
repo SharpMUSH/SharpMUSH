@@ -19119,6 +19119,15 @@
           "@WIKI/PUBLIC",
           "WIKI-MEMBERS"
         ]
+      },
+      {
+        "id": "listed-pages",
+        "lookup": "wiki listed pages",
+        "heading": "Listed private pages",
+        "aliases": [
+          "@WIKI/LISTED"
+        ],
+        "since": "unreleased"
       }
     ],
     "file": "wiki-administration.md"
