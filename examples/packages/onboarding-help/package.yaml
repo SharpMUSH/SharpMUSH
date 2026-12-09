@@ -16,7 +16,7 @@ requires_server: ">=0.1"
 # and one more step on the checklist. Uninstalling it takes both away; neither package changes.
 depends:
   - package: onboarding
-    version: ">=1.0"
+    version: ">=1.5"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/onboarding/
@@ -32,6 +32,9 @@ contributes:
   - slot: plus-help/sources
     object: help_registration
     attribute: SRC`ONBOARDING
+  - slot: onboarding/steps
+    object: help_step
+    attribute: STEP`PLUSHELP
 
 objects:
   - ref: help_registration

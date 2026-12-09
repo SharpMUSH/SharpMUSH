@@ -1,7 +1,7 @@
-format: "1.25"
+format: "1.28"
 package: onboarding
 title: "Getting-started checklist"
-version: 1.4.3
+version: 1.5.0
 authors: [SharpMUSH]
 description: "A getting-started checklist for new characters: shown at login while a step is open and any time with +welcome, each step with more to read under +welcome <number>. The game chooses the steps."
 license: MIT
@@ -22,6 +22,20 @@ commands:
     object: guide
     attribute: CMD`WELCOME
 
+slots:
+  - name: steps
+    kind: list
+    since: 1.5.0
+    object: store
+    attribute: SLOT`STEPS
+    description: "A +welcome step. The contribution is STEP`<KEY>, whose value is the step's label, with HINT, DETAIL and ORDER leaves under it."
+  - name: notes
+    kind: list
+    since: 1.5.0
+    object: guide
+    attribute: SLOT`NOTES
+    description: "A line +welcome shows in place of a step's hint. The contribution is NOTE`<KEY>, <KEY> the step's, evaluated with %0 the player."
+
 objects:
   # The command object, in the master room. WIZARD because it writes each player's progress on the player, sends the
   # login copy to one connection with @pemit/port, and draws command links.
@@ -30,11 +44,13 @@ objects:
   # typed it, as a built-in command's is. The hook runs with /localize/clearregs, so a register the argument sets
   # never reaches the code.
   #
-  # A step is an entry on the Onboarding Steps store: STEP`<KEY> its label, with HINT, DETAIL and ORDER beneath. Code for a step
+  # A step is an entry on the Onboarding Steps store: STEP`<KEY> its label, with HINT, DETAIL and ORDER beneath. A
+  # package adds one by filling the onboarding/steps slot with a STEP`<KEY> of its own. Code for a step
   # lives here, keyed the same way, and each piece is optional:
   #   CHECK`<KEY>  %0 the player: true once the step is done. Without one, the player ticks it off with +welcome/done.
   #   SHOW`<KEY>   %0 the player: false to leave the step off this player's list.
-  #   NOTE`<KEY>   %0 the player: a line shown in place of the hint, such as where an application stands.
+  #   NOTE`<KEY>   %0 the player: a line shown in place of the hint, such as where an application stands. A
+  #                package adds one by filling the onboarding/notes slot.
   # A player's progress is on the player: ONBOARDING`DONE`<KEY> (when they ticked it), ONBOARDING`HIDE (1: not at
   # login) and ONBOARDING`SEEN (when it was first shown at login). A guest's is cleared when its last connection
   # closes, so the next person on that guest starts fresh.
@@ -263,10 +279,26 @@ objects:
         flags: [cmdsyntax]
 
       # ---- steps ----------------------------------------------------------------
+      # Every step, as <object>/STEP`<KEY>: the packages that fill onboarding/steps, in the admin's order, then each
+      # STEP`<KEY> on the store (+config onboarding/steps) that is not one of theirs.
+      FUN`STEP`ITEMS:
+        value: |-
+          setunion(get({{store}}/SLOT`STEPS),iter(lattr({{store}}/STEP`*),{{store}}/%i0),,keep)
+        flags: [funsyntax]
+      # %0 a key: its step, <object>/STEP`<KEY>, the first with that key. Empty when none has it.
+      FUN`STEP`ITEM:
+        value: |-
+          if(regmatch(%0,^%[A-Za-z0-9_%]+$),first(iter(u(%!/FUN`STEP`ITEMS),if(strmatch(last(%i0,`),%0),%i0))))
+        flags: [funsyntax]
+      # %0 a key: the NOTE`<KEY> that replaces its hint, from a package that fills onboarding/notes or set here.
+      FUN`STEP`NOTE:
+        value: |-
+          if(regmatch(%0,^%[A-Za-z0-9_%]+$),first(iter(setunion(v(SLOT`NOTES),iter(lattr(%!/NOTE`*),%!/%i0),,keep),if(strmatch(last(%i0,`),%0),%i0))))
+        flags: [funsyntax]
       # %0 a player: the keys of the steps on their list, in order.
       FUN`STEP`KEYS:
         value: |-
-          filterbool(%!/FUN`STEP`SHOWN,sortkey(%!/FUN`STEP`ORDER,sort(iter(lattr({{store}}/STEP`*),after(%i0,`))),n),,,%0)
+          filterbool(%!/FUN`STEP`SHOWN,sortkey(%!/FUN`STEP`ORDER,setunion(iter(u(%!/FUN`STEP`ITEMS),last(%i0,`)),),n),,,%0)
         flags: [funsyntax]
       # %0 a player: the keys of the steps on their list still to do.
       FUN`STEP`OPEN:
@@ -276,7 +308,7 @@ objects:
       # %0 a key: where it comes. A step with no order comes at 50.
       FUN`STEP`ORDER:
         value: |-
-          firstof(get({{store}}/STEP`%0`ORDER),50)
+          firstof(get(u(%!/FUN`STEP`ITEM,%0)`ORDER),50)
         flags: [funsyntax]
       # %0 a key, %1 a player: whether it is on their list.
       FUN`STEP`SHOWN:
@@ -299,13 +331,13 @@ objects:
         flags: [funsyntax]
       FUN`STEP`LABEL:
         value: |-
-          unmark(get({{store}}/STEP`%0))
+          unmark(get(u(%!/FUN`STEP`ITEM,%0)))
         flags: [funsyntax]
       # %0 a key, %1 a player, %2 1 when done: the line under it. Its NOTE when it has one; else the hint while it is
       # open, and nothing once done.
       FUN`STEP`HINT:
         value: |-
-          firstof(if(hasattr(%!,NOTE`%0),u(%!/NOTE`%0,%1)),if(not(%2),unmark(get({{store}}/STEP`%0`HINT))))
+          firstof(if(strlen(setr(note_by,u(%!/FUN`STEP`NOTE,%0))),u(%q<note_by>,%1)),if(not(%2),unmark(get(u(%!/FUN`STEP`ITEM,%0)`HINT))))
         flags: [funsyntax]
       # %0 typed text, %1 a player: the key of the step on their list it names, by its number there or its name in any
       # case, or nothing. A key starts with a letter, so a number is never a name.
@@ -348,8 +380,8 @@ objects:
         value: |-
           setqm(step_done,u(%!/FUN`STEP`DONE,%0,%1),
           step_tickable,u(%!/FUN`STEP`TICKABLE,%0),
-          step_hint,firstof(if(hasattr(%!,NOTE`%0),u(%!/NOTE`%0,%1)),unmark(get({{store}}/STEP`%0`HINT))),
-          step_detail,unmark(get({{store}}/STEP`%0`DETAIL)),
+          step_hint,firstof(if(strlen(setr(note_by,u(%!/FUN`STEP`NOTE,%0))),u(%q<note_by>,%1)),unmark(get(u(%!/FUN`STEP`ITEM,%0)`HINT))),
+          step_detail,unmark(get(u(%!/FUN`STEP`ITEM,%0)`DETAIL)),
           step_number,match(u(%!/FUN`STEP`KEYS,%1),%0))[box([if(%q<step_done>,badge(Done,ok),badge(To do,info))][if(strlen(%q<step_hint>),%r%r%q<step_hint>)][if(strlen(%q<step_detail>),%r%r%q<step_detail>)]%r[rule()]%r[u(%!/FUN`DISPLAY`STEPFOOTER,%0,%q<step_done>,%q<step_tickable>,%q<step_number>)] · +welcome lists every step,%q<step_number>. [u(%!/FUN`STEP`LABEL,%0)])]
         flags: [funsyntax]
       # %0 a key, %1 1 when done, %2 1 when the player ticks it off, %3 its number: what they can do about it.

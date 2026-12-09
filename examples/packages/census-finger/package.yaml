@@ -1,7 +1,7 @@
-format: "1.20"
+format: "1.28"
 package: census-finger
 title: "Census: +finger fields"
-version: 1.0.1
+version: 1.1.0
 authors: [SharpMUSH]
 description: "Lets +census count by +finger fields, such as species, age and timezone, reading each one as +finger shows it to whoever asks."
 license: MIT
@@ -17,7 +17,7 @@ requires_server: ">=0.1"
 # out of +census, and neither package changes.
 depends:
   - package: census
-    version: ">=1.0"
+    version: ">=1.1"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/census/
@@ -28,6 +28,11 @@ depends:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/finger/
       branch: main
+
+contributes:
+  - slot: census/kinds
+    object: census_finger_kind
+    attribute: KIND`FINGER
 
 objects:
   # The finger kind: %0 characters, %1 the field's key, %# the reader. Each one's field as +finger shows it to

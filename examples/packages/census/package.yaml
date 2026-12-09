@@ -1,7 +1,7 @@
-format: "1.25"
+format: "1.28"
 package: census
 title: "Census"
-version: 1.0.6
+version: 1.1.0
 authors: [SharpMUSH]
 description: "+census: counts and lists the game's characters by what staff choose to count, such as theme, gender, role or how long since they were last on, with filters and breakdowns that combine."
 license: MIT
@@ -26,6 +26,14 @@ grants:
   wizard: [softcode.census.staff]
   royalty: [softcode.census.staff]
 
+slots:
+  - name: kinds
+    kind: list
+    since: 1.1.0
+    object: census
+    attribute: SLOT`KINDS
+    description: "A kind of value a census dimension reads. The contribution is KIND`<NAME>: given %0 the characters and %1 the dimension's path, it returns one value per character, one per line; FIND and TEST leaves under it may narrow a search."
+
 objects:
   # The command object, in the master room. WIZARD because it finds every character with lsearch() and reads
   # the attributes, roles and account each dimension counts by, which a mortal object answers only for what it
@@ -34,7 +42,7 @@ objects:
   # A dimension is something the census counts by: an entry of the dimensions table on the Census Store, with
   # its label, its kind (how a character's value is read), a path (what the kind reads, such as APP`THEME),
   # how values compare, who sees it and its order. Each kind is KIND`<NAME> here; a package adds a kind by
-  # attaching KIND`<NAME> to this object.
+  # filling the census/kinds slot with a KIND`<NAME> of its own.
   #
   # A census is worked out in parts, as +who is: the command reads the query and finds every character, then
   # @dolist runs each part (FUN`PART`SIZE characters) as its own queue entry, with its own
@@ -265,11 +273,21 @@ objects:
 
       # ---- kinds -----------------------------------------------------------------------
       # %0 a kind: 1 when this object has it.
+      # Every kind, as <object>/KIND`<NAME>: the packages that fill census/kinds, in the admin's order, then each
+      # KIND`<NAME> on this object that is not one of theirs.
+      FUN`KIND`ITEMS: |-
+        setunion(v(SLOT`KINDS),iter(lattr(%!/KIND`*),%!/%i0),,keep)
+      # %0 a kind's name: its entry, <object>/KIND`<NAME>, the first with that name. Empty when none has it.
+      FUN`KIND`ITEM: |-
+        if(regmatch(%0,^%[A-Za-z0-9_%]+$),first(iter(u(%!/FUN`KIND`ITEMS),if(strmatch(last(%i0,`),%0),%i0))))
+      # %0 a kind's name, %1 a leaf such as FIND or TEST: 1 when the kind has it.
+      FUN`KIND`HAS: |-
+        cand(strlen(setr(kind_item,u(%!/FUN`KIND`ITEM,%0))),hasattr(before(%q<kind_item>,/),after(%q<kind_item>,/)`%1))
       FUN`KIND`KNOWN: |-
-        cand(regmatch(%0,^%[A-Za-z0-9_%]+$),hasattr(%!,KIND`%0))
+        t(strlen(u(%!/FUN`KIND`ITEM,%0)))
       # Every kind, in lower case.
       FUN`KIND`ALL: |-
-        lcstr(iter(lattr(%!/KIND`*),after(%i0,`)))
+        lcstr(iter(u(%!/FUN`KIND`ITEMS),last(%i0,`)))
       # A kind is KIND`<NAME>: %0 characters, %1 the dimension's path, and %# the reader; returns each
       # character's value as the reader may see it, plain text or nothing, one line each in the same order, so a
       # value never holds a new line. KIND`<NAME>`TEST, when there is one, decides a filter itself: %0 the
@@ -310,7 +328,7 @@ objects:
         census_candidates,setdiff(lsearch(all,type,player,elock,!power^guest),#1 [num(config(package_manager))]))[null(iter(%q<query_filters>,u(%!/FUN`RUN`NARROW,%i0),|))][null(iter(%q<query_groups>,setq(group_spec_[inum(0)],u(%!/FUN`DIMENSION`SPEC,%i0))))][setq(census_parts,u(%!/FUN`PART`SPLIT,%q<census_candidates>,u(%!/FUN`PART`SIZE)))]
       # %0 a filter: the candidates narrowed to what its kind's FIND returns, when it returns anything but #-1.
       FUN`RUN`NARROW: |-
-        u(%!/FUN`TERM`LOAD,%0)[if(hasattr(%!,KIND`%q<term_kind>`FIND),if(not(strmatch(setr(term_found,u(%!/KIND`%q<term_kind>`FIND,%q<term_path>,%q<term_op>,%q<term_operand>)),#-*)),setq(census_candidates,setinter(%q<census_candidates>,%q<term_found>))))]
+        u(%!/FUN`TERM`LOAD,%0)[if(u(%!/FUN`KIND`HAS,%q<term_kind>,FIND),if(not(strmatch(setr(term_found,u(u(%!/FUN`KIND`ITEM,%q<term_kind>)`FIND,%q<term_path>,%q<term_op>,%q<term_operand>)),#-*)),setq(census_candidates,setinter(%q<census_candidates>,%q<term_found>))))]
       # %0 a part, or - after the last: a part is counted and kept; - draws the screen.
       FUN`RUN`STEP: |-
         if(strmatch(%0,-),u(%!/FUN`DISPLAY`SCREEN,u(%!/FUN`RUN`COLLECT)),null(u(%!/FUN`RUN`PART,%0)))
@@ -344,18 +362,18 @@ objects:
         term_kind,extract(%0,4,1,%t),
         term_path,extract(%0,5,1,%t),
         term_compare,extract(%0,6,1,%t))[setqm(term_negate,not(comp(%q<term_op>,!=)),
-        term_test,if(hasattr(%!,KIND`%q<term_kind>`TEST),KIND`%q<term_kind>`TEST))][setq(term_filter,if(strlen(%q<term_test>),TEST,%q<term_compare>))]
+        term_test,if(u(%!/FUN`KIND`HAS,%q<term_kind>,TEST),u(%!/FUN`KIND`ITEM,%q<term_kind>)`TEST))][setq(term_filter,if(strlen(%q<term_test>),TEST,%q<term_compare>))]
       # %0 characters: those the loaded filter keeps. TEST asks the kind's own KIND`<NAME>`TEST.
       FUN`FILTER`TEST: |-
-        u(%!/%q<term_test>,%0,%q<term_path>,%q<term_op>,%q<term_operand>)
+        u(%q<term_test>,%0,%q<term_path>,%q<term_op>,%q<term_operand>)
       # Words compare without case, and * and ? match anything. With no value to compare with, = keeps those
       # with no value and != those with one.
       FUN`FILTER`TEXT: |-
-        squish(iter(u(%!/KIND`%q<term_kind>,%0,%q<term_path>),if(xor(%q<term_negate>,if(strlen(%q<term_operand>),strmatch(%i0,%q<term_operand>),not(strlen(%i0)))),extract(%0,inum(0),1)),%r,%b))
+        squish(iter(u(u(%!/FUN`KIND`ITEM,%q<term_kind>),%0,%q<term_path>),if(xor(%q<term_negate>,if(strlen(%q<term_operand>),strmatch(%i0,%q<term_operand>),not(strlen(%i0)))),extract(%0,inum(0),1)),%r,%b))
       # Compared as numbers; a value that is not a number matches only !=. With no value to compare with, =
       # keeps those with no number and != those with one.
       FUN`FILTER`NUMBER: |-
-        squish(iter(u(%!/KIND`%q<term_kind>,%0,%q<term_path>),if(if(strlen(%q<term_operand>),if(%q<term_negate>,not(cand(isnum(%i0),eq(%i0,%q<term_operand>))),cand(isnum(%i0),case(%q<term_op>,=,eq(%i0,%q<term_operand>),>,gt(%i0,%q<term_operand>),>=,gte(%i0,%q<term_operand>),<,lt(%i0,%q<term_operand>),<=,lte(%i0,%q<term_operand>)))),xor(%q<term_negate>,not(isnum(%i0)))),extract(%0,inum(0),1)),%r,%b))
+        squish(iter(u(u(%!/FUN`KIND`ITEM,%q<term_kind>),%0,%q<term_path>),if(if(strlen(%q<term_operand>),if(%q<term_negate>,not(cand(isnum(%i0),eq(%i0,%q<term_operand>))),cand(isnum(%i0),case(%q<term_op>,=,eq(%i0,%q<term_operand>),>,gt(%i0,%q<term_operand>),>=,gte(%i0,%q<term_operand>),<,lt(%i0,%q<term_operand>),<=,lte(%i0,%q<term_operand>)))),xor(%q<term_negate>,not(isnum(%i0)))),extract(%0,inum(0),1)),%r,%b))
       # Seconds, compared as numbers.
       FUN`FILTER`DURATION: |-
         u(%!/FUN`FILTER`NUMBER,%0)
@@ -372,12 +390,12 @@ objects:
         group_spans,v(DATA`SPAN`FROM))[u(%!/FUN`GROUP`[extract(r(group_spec_%1),3,1,%t)],%0)]
       # Up to 40 characters of each value, without | or tabs.
       FUN`GROUP`TEXT: |-
-        iter(u(%!/KIND`%q<group_kind>,%0,%q<group_path>),if(strlen(setr(group_text,trim(left(squish(edit(%i0,%t,%b,|,/)),40)))),%q<group_text>,~),%r,%r)
+        iter(u(u(%!/FUN`KIND`ITEM,%q<group_kind>),%0,%q<group_path>),if(strlen(setr(group_text,trim(left(squish(edit(%i0,%t,%b,|,/)),40)))),%q<group_text>,~),%r,%r)
       FUN`GROUP`NUMBER: |-
-        iter(u(%!/KIND`%q<group_kind>,%0,%q<group_path>),if(isnum(%i0),%i0,~),%r,%r)
+        iter(u(u(%!/FUN`KIND`ITEM,%q<group_kind>),%0,%q<group_path>),if(isnum(%i0),%i0,~),%r,%r)
       # Which span of DATA`SPAN`FROM each falls in, 00 for the first.
       FUN`GROUP`DURATION: |-
-        iter(u(%!/KIND`%q<group_kind>,%0,%q<group_path>),if(isnum(%i0),rjust(dec(words(iter(%q<group_spans>,if(gte(%i1,%i0),x)))),2,0),~),%r,%r)
+        iter(u(u(%!/FUN`KIND`ITEM,%q<group_kind>),%0,%q<group_path>),if(isnum(%i0),rjust(dec(words(iter(%q<group_spans>,if(gte(%i1,%i0),x)))),2,0),~),%r,%r)
       # A duration is counted in spans: each starts at a number of seconds, with its name below.
       DATA`SPAN`FROM: |-
         0 1 86400 604800 2592000 7776000 31536000
@@ -402,7 +420,7 @@ objects:
         if(isnum(%0),if(lt(%0,1),now,trim(etime(%0,3)) ago))
       # %0 a key, %1 a character: their value, as a list shows it.
       FUN`DISPLAY`CELL: |-
-        setq(cell_spec,u(%!/FUN`DIMENSION`SPEC,%0))[setq(cell_value,u(%!/KIND`[extract(%q<cell_spec>,1,1,%t)],%1,extract(%q<cell_spec>,2,1,%t)))][case(last(%q<cell_spec>,%t),DURATION,u(%!/FUN`DISPLAY`AGO,%q<cell_value>),left(squish(edit(%q<cell_value>,%t,%b)),40))]
+        setq(cell_spec,u(%!/FUN`DIMENSION`SPEC,%0))[setq(cell_value,u(u(%!/FUN`KIND`ITEM,extract(%q<cell_spec>,1,1,%t)),%1,extract(%q<cell_spec>,2,1,%t)))][case(last(%q<cell_spec>,%t),DURATION,u(%!/FUN`DISPLAY`AGO,%q<cell_value>),left(squish(edit(%q<cell_value>,%t,%b)),40))]
       # The footer's lines about who was counted: the reader's filters, and the scope or /all.
       FUN`DISPLAY`COUNTED: |-
         [if(%q<query_own>,%rFiltered by [u(%!/FUN`DISPLAY`FILTERS)].)][if(strlen(%q<census_scope>),%rCounting only %q<census_scope>.,if(%q<cmd_all>,%rCounting every character.))]

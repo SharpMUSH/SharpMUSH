@@ -1,7 +1,7 @@
-format: "1.25"
+format: "1.28"
 package: roster-jobs
 title: "Roster applications through jobs"
-version: 1.4.4
+version: 1.5.0
 authors: [SharpMUSH]
 description: "Roster applications through the job queue: +roster/apply files a job in a Roster bucket, and approving the job gives the character to the applicant's account."
 license: MIT
@@ -14,7 +14,7 @@ requires_server: ">=1.1.2"
 # without it, the roster works as it did.
 depends:
   - package: roster
-    version: ">=1.0 <2.0"
+    version: ">=1.9"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/roster/
@@ -47,6 +47,14 @@ roles:
     priority: 11
     permissions:
       softcode.jobs.roster: allow
+
+contributes:
+  - slot: roster/on-assign
+    object: roster_hooks
+    attribute: ON`ASSIGN`JOBS
+  - slot: roster/on-remove
+    object: roster_hooks
+    attribute: ON`REMOVE`JOBS
 
 objects:
   # The applications: APP`<job> holds the character applied for, with ACCOUNT (the applicant's account, #acct:<n>) and

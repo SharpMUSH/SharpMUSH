@@ -48,6 +48,30 @@ slots:
     object: roster
     attribute: SLOT`HINTS
     description: "A line added to one of this package's messages. The contribution is HINT`<MESSAGE>: <MESSAGE> names the message, and the attribute's value is the line, given %1 and on."
+  - name: on-add
+    kind: listener
+    since: 1.9.0
+    object: roster
+    attribute: SLOT`ON`ADD
+    description: "Runs at the roster's ADD step. The contribution is an ON`ADD`<NAME> attribute, triggered with character, actor, reason and account as named arguments."
+  - name: on-assign
+    kind: listener
+    since: 1.9.0
+    object: roster
+    attribute: SLOT`ON`ASSIGN
+    description: "Runs at the roster's ASSIGN step. The contribution is an ON`ASSIGN`<NAME> attribute, triggered with character, actor, reason and account as named arguments."
+  - name: on-return
+    kind: listener
+    since: 1.9.0
+    object: roster
+    attribute: SLOT`ON`RETURN
+    description: "Runs at the roster's RETURN step. The contribution is an ON`RETURN`<NAME> attribute, triggered with character, actor, reason and account as named arguments."
+  - name: on-remove
+    kind: listener
+    since: 1.9.0
+    object: roster
+    attribute: SLOT`ON`REMOVE
+    description: "Runs at the roster's REMOVE step. The contribution is an ON`REMOVE`<NAME> attribute, triggered with character, actor, reason and account as named arguments."
 
 objects:
   # The command object, in the master room. WIZARD because it links characters to accounts and takes them off
@@ -420,10 +444,10 @@ objects:
         flags: [cmdsyntax]
       # Runs every ON`<%<step>>`<name> attribute on the Roster, in name order, each queued as the Roster with
       # character, actor, reason and account (an account, #acct:<n>, held now or just left) as named arguments. Another
-      # package adds a step by setting such an attribute here.
+      # package adds one by filling the roster/on-<step> slot; the package's attributes run first, in the admin's order.
       INC`ON`RUN:
         value: |-
-          @dolist/inline sort(lattr({{roster}}/ON`%<step>`*))={@trigger/args {{roster}}/##=character,%<character>,actor,%<actor>,reason,%<reason>,account,firstof(%<account>,account(%<character>))}
+          @dolist/inline setunion(get({{roster}}/SLOT`ON`%<step>),iter(sort(lattr({{roster}}/ON`%<step>`*)),{{roster}}/%i0),,keep)={@trigger/args ##=character,%<character>,actor,%<actor>,reason,%<reason>,account,firstof(%<account>,account(%<character>))}
         flags: [cmdsyntax]
 
       # ---- events ---------------------------------------------------------------

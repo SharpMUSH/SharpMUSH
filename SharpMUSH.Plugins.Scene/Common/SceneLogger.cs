@@ -16,6 +16,7 @@ public static class SceneLogger
 {
 	private const string TypePrefix = "TYPE`";
 	private const string DetailPrefix = "DETAIL`";
+	private const string DetailSlot = "SLOT`DETAILS";
 
 	/// <summary>The Scene Logger, or null when the scene package is not installed.</summary>
 	public static async ValueTask<AnySharpObject?> FindAsync(IServiceProvider services)
@@ -64,24 +65,37 @@ public static class SceneLogger
 			[.. problems.OrderBy(p => p.Key, StringComparer.Ordinal)]);
 	}
 
-	/// <summary>Every scene detail the logger defines (<c>DETAIL`&lt;KEY&gt;</c>), in order, and the attributes that do not read as one.</summary>
+	/// <summary>
+	/// Every scene detail the logger defines, in order, and the attributes that do not read as one: the
+	/// <c>DETAIL`&lt;KEY&gt;</c> attributes of the packages that fill the <c>scene/details</c> slot (listed in the
+	/// logger's <c>SLOT`DETAILS</c>), then each <c>DETAIL`&lt;KEY&gt;</c> on the logger whose key none of them took. A
+	/// contribution with leaves under it stands for its leaves, so one package can add several details.
+	/// </summary>
 	public static async ValueTask<SceneDetailCatalogue> DetailsAsync(IServiceProvider services)
 	{
 		if (await FindAsync(services) is not { } logger) return SceneDetailCatalogue.Empty;
 
 		var attributes = services.GetRequiredService<IAttributeService>();
+		var entries = new List<SharpAttribute>();
+		var filled = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		foreach (var item in await WordsAsync(services, logger, DetailSlot, lower: false))
+		{
+			entries.AddRange(await SlotEntriesAsync(services, logger, item));
+			if (DbRefAttribute.TryParse(item, out var filler) && filler is { } entry) filled.Add(string.Join("`", entry.Attribute));
+		}
+		// A package that attaches its contribution to the logger is in the slot already: its attribute is not one of the
+		// logger's own details, even when it is the root of several.
 		if (await attributes.GetAttributePatternAsync(logger, logger, DetailPrefix + "*", false, IAttributeService.AttributePatternMode.Wildcard)
-			is not SharpAttribute[] found)
-			return SceneDetailCatalogue.Empty;
+			is SharpAttribute[] own)
+			entries.AddRange(own.Where(attribute => attribute.LongName is { } name && name.StartsWith(DetailPrefix, StringComparison.OrdinalIgnoreCase) && name.IndexOf('`', DetailPrefix.Length) < 0 && !filled.Contains(name)));
 
 		var details = new List<SceneDetail>();
 		var problems = new List<SceneDetailProblem>();
-		foreach (var attribute in found)
+		var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		foreach (var attribute in entries)
 		{
-			var name = attribute.LongName;
-			if (!name.StartsWith(DetailPrefix, StringComparison.OrdinalIgnoreCase)) continue;
-			var key = name[DetailPrefix.Length..];
-			if (key.Length == 0 || key.Contains('`')) continue;
+			var key = attribute.LongName?.Split('`')[^1] ?? string.Empty;
+			if (key.Length == 0 || !seen.Add(key)) continue;
 
 			switch (SceneDetails.Read(key, attribute.Value.ToPlainText()))
 			{
@@ -97,6 +111,27 @@ public static class SceneLogger
 		return new SceneDetailCatalogue(
 			[.. details.OrderBy(d => d.Order).ThenBy(d => d.Key, StringComparer.Ordinal)],
 			[.. problems.OrderBy(p => p.Key, StringComparer.Ordinal)]);
+	}
+
+	/// <summary>
+	/// One word of a slot list, <c>&lt;objid&gt;/&lt;attribute&gt;</c>: the attribute, or the leaves under it when it has
+	/// any. Nothing when the object or the attribute is gone.
+	/// </summary>
+	private static async ValueTask<SharpAttribute[]> SlotEntriesAsync(IServiceProvider services, AnySharpObject reader, string item)
+	{
+		if (!DbRefAttribute.TryParse(item, out var parsed) || parsed is not { } reference) return [];
+		if (await services.GetRequiredService<IMediator>().Send(new GetObjectNodeQuery(reference.DbRef)) is not AnySharpObject holder)
+			return [];
+
+		var attributes = services.GetRequiredService<IAttributeService>();
+		var name = string.Join("`", reference.Attribute);
+		if (await attributes.GetAttributePatternAsync(reader, holder, name + "`*", false, IAttributeService.AttributePatternMode.Wildcard)
+			is SharpAttribute[] { Length: > 0 } leaves)
+			return leaves;
+		return await attributes.GetAttributeAsync(reader, holder, name, IAttributeService.AttributeMode.Read, parent: false)
+			is SharpAttribute[] { Length: > 0 } chain
+			? [chain[^1]]
+			: [];
 	}
 
 	/// <summary>
@@ -119,11 +154,13 @@ public static class SceneLogger
 		return [.. hide.Where(listed.Contains).Union(catalogue.Types.Where(t => t.HiddenIn(context) && !show.Contains(t.Key)).Select(t => t.Key)).Distinct()];
 	}
 
-	private static async ValueTask<string[]> WordsAsync(IServiceProvider services, AnySharpObject character, string attribute) =>
+	private static async ValueTask<string[]> WordsAsync(IServiceProvider services, AnySharpObject character, string attribute,
+		bool lower = true) =>
 		await services.GetRequiredService<IAttributeService>()
 				.GetAttributeAsync(character, character, attribute, IAttributeService.AttributeMode.Read, parent: false)
 			is SharpAttribute[] { Length: > 0 } chain
-			? chain[^1].Value.ToPlainText().ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries)
+			? (lower ? chain[^1].Value.ToPlainText().ToLowerInvariant() : chain[^1].Value.ToPlainText())
+				.Split(' ', StringSplitOptions.RemoveEmptyEntries)
 			: [];
 
 }

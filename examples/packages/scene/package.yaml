@@ -130,6 +130,12 @@ slots:
     object: logger
     attribute: SLOT`HELP
     description: "The command list +scene/help shows. %0 the list so far; returns the list."
+  - name: details
+    kind: list
+    since: 1.31.0
+    object: logger
+    attribute: SLOT`DETAILS
+    description: "A scene detail, such as a content warning. The contribution is DETAIL`<KEY>, a JSON object like the one +scene/detail/add writes; a contribution with leaves under it adds one detail per leaf."
 
 objects:
   - ref: logger

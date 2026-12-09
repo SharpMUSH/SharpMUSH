@@ -83,7 +83,7 @@ packages:
   - path: chargen-jobs/
     name: Character applications in the job queue
     package: chargen-jobs
-    version: 1.0.3
+    version: 1.1.0
     description: Each +app submission files or reopens a job in the Applications bucket, and each decision is written on it (requires chargen and jobs)
   - path: chargen-jobs-help/
     name: Character applications in the job queue help
@@ -367,7 +367,7 @@ packages:
   - path: achievements-finger/
     name: Achievements on +finger
     package: achievements-finger
-    version: 1.0.0
+    version: 1.1.0
     description: "The plaques a character features, as a field on +oocfinger (requires achievements and finger)"
   - path: achievements-app/
     name: Achievements in the portal
@@ -402,7 +402,7 @@ packages:
   - path: census/
     name: Census
     package: census
-    version: 1.0.6
+    version: 1.1.0
     description: +census — counts and lists the characters by dimensions staff set in a +config table (attributes, roles, last on, created, account size), with filters and breakdowns that combine
   - path: census-help/
     name: Census help
@@ -417,7 +417,7 @@ packages:
   - path: census-finger/
     name: Census +finger fields
     package: census-finger
-    version: 1.0.1
+    version: 1.1.0
     description: Lets +census count by +finger fields, read as +finger shows them (requires census and finger)
   - path: finger-profile/
     name: Finger portal profile
@@ -492,7 +492,7 @@ packages:
   - path: relationships-scene/
     name: Relationships Scene
     package: relationships-scene
-    version: 1.0.4
+    version: 1.1.0
     description: Adds Last scene together to the +rel card and the portal's name card (requires relationships and scene)
   - path: relationships-app/
     name: Relationships web
@@ -507,7 +507,7 @@ packages:
   - path: timeline/
     name: Timeline
     package: timeline
-    version: 1.3.0
+    version: 1.4.0
     description: IC dates on scenes and a timeline per character — a scene is dated in the IC calendar when it starts, +scene/date dates a flashback, +timeline lists a character's scenes in IC order
   - path: timeline-help/
     name: IC timeline help
@@ -582,7 +582,7 @@ packages:
   - path: roster-jobs/
     name: Roster applications in jobs
     package: roster-jobs
-    version: 1.4.4
+    version: 1.5.0
     description: +roster/apply files a job in a Roster bucket; approving it gives the character to the applicant's account (requires roster and jobs)
   - path: roster-jobs-help/
     name: Roster applications through jobs help
@@ -677,7 +677,7 @@ packages:
   - path: onboarding/
     name: Onboarding
     package: onboarding
-    version: 1.4.3
+    version: 1.5.0
     description: +welcome — a getting-started checklist shown at login while a step is open; the game chooses the steps, and other packages add their own
   - path: onboarding-help/
     package: onboarding-help
@@ -689,7 +689,7 @@ packages:
     description: Bridge — the checklist's steps and settings in +config onboarding (requires onboarding and plus-config)
   - path: onboarding-chargen/
     package: onboarding-chargen
-    version: 1.0.2
+    version: 1.1.0
     description: Bridge — the Get approved step says where the player's +app application stands (requires onboarding and chargen)
   - path: world-map/
     name: World map

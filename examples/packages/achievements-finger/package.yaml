@@ -1,7 +1,7 @@
-format: "1.20"
+format: "1.28"
 package: achievements-finger
 title: "Achievements: featured plaques on +finger"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "Shows the plaques a character features on their +oocfinger."
 license: MIT
@@ -12,7 +12,7 @@ bridge: true
 requires_server: ">=1.0"
 
 # A bridge: it joins two packages that do not know about each other. achievements keeps which plaques a character
-# features on the character, where only wizards write, and finger works out a field from a SHOW`<KEY> beside it. This package is that field;
+# features on the character, where only wizards write, and a package adds a +finger field by filling finger/fields, with a SHOW leaf that works it out. This package is that field;
 # uninstalling it takes it off +finger, and neither package changes.
 #
 # The field is worked out every time it is read, from the plaques the character holds now: they choose which to
@@ -26,11 +26,16 @@ depends:
       path: examples/packages/achievements/
       branch: main
   - package: finger
-    version: ">=1.5"
+    version: ">=1.10"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/finger/
       branch: main
+
+contributes:
+  - slot: finger/fields
+    object: achievements_finger_field
+    attribute: FIELD`ACHIEVEMENTS
 
 objects:
   # The field, an entry in +finger's field table (staff move or remove it with +config finger/fields like any other),
@@ -45,7 +50,7 @@ objects:
         OOC
       FIELD`ACHIEVEMENTS`ORDER: |-
         60
-      SHOW`ACHIEVEMENTS: |-
+      FIELD`ACHIEVEMENTS`SHOW: |-
         u({{achievements/achievements}}/FUN`FEATURED`NAMES,objid(%<target>))
 
   # The topic, beside the achievements topics: +help achievements finger once achievements-help is installed too.

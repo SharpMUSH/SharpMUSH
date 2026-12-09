@@ -18,7 +18,7 @@ requires_server: ">=0.1"
 # profile-handler ships it, and neither package changes.
 depends:
   - package: finger
-    version: ">=1.7"
+    version: ">=1.10"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/finger/
@@ -99,7 +99,7 @@ objects:
         json_fill(v(DATA`FINGER`TEMPLATE`SECTION),/name,v(DATA`FINGER`SECTION`%0),/key,finger-[lcstr(%0)],/order,v(DATA`FINGER`SECTION`%0`ORDER),/elements,json_array(iter(%1,u(me/FUN`FINGER`SCHEMA`ELEMENT,%i0),,%r),%r))
       # %0 a field: its element. Long text keeps its colour.
       FUN`FINGER`SCHEMA`ELEMENT: |-
-        json_fill(v(DATA`FINGER`TEMPLATE`ELEMENT),/key,u(me/FUN`FINGER`FIELD`KEY,%0),/label,get({{finger/finger}}/%0),/type,if(u(me/FUN`FINGER`FIELD`LONG,%0),mstring,text))
+        json_fill(v(DATA`FINGER`TEMPLATE`ELEMENT),/key,u(me/FUN`FINGER`FIELD`KEY,%0),/label,get(%0),/type,if(u(me/FUN`FINGER`FIELD`LONG,%0),mstring,text))
 
       # ---- the data -------------------------------------------------------------
       # %0 the profile, %1 a field: the profile with the field's value as the reader may read it, under fields.

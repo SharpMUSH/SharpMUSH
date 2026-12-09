@@ -1,7 +1,7 @@
-format: "1.25"
+format: "1.28"
 package: timeline
 title: "IC timeline"
-version: 1.3.0
+version: 1.4.0
 authors: [SharpMUSH]
 description: "IC dates on scenes and a timeline for each character: a scene is dated in the game's IC calendar when it starts, +scene/date dates a flashback, and +timeline lists a character's finished scenes in IC order."
 license: MIT
@@ -18,7 +18,7 @@ plugins: [scene]
 # The scene package keeps the scenes and their details; this one adds two details and reads them back.
 depends:
   - package: scene
-    version: ">=1.19"
+    version: ">=1.31"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/scene/
@@ -29,6 +29,11 @@ depends:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/time/
       branch: main
+
+contributes:
+  - slot: scene/details
+    object: details
+    attribute: DETAIL`TIMELINE
 
 objects:
   # The command object, in the master room. WIZARD because it writes the IC date onto other people's scenes
@@ -224,9 +229,11 @@ objects:
   - ref: details
     target: "{{scene/logger}}"
     attributes:
-      DETAIL`ICDATE: |-
+      DETAIL`TIMELINE: |-
+        timeline's entries for scene/details, one leaf each.
+      DETAIL`TIMELINE`ICDATE: |-
         {"label":"IC date","hint":"When the scene takes place in the game's calendar. It is set when the scene starts; +scene/date sets another.","sort":"icsecs","order":1}
-      DETAIL`ICSECS: |-
+      DETAIL`TIMELINE`ICSECS: |-
         {"label":"IC moment","hint":"The IC date in seconds, which orders the timeline. +scene/date sets it.","hidden":true,"order":2}
 
   # Dating a scene when it starts: the Scene plugin raises SCENE`STATUS when a scene is made or its status changes

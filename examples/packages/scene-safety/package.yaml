@@ -39,6 +39,9 @@ contributes:
   - slot: scene/join
     object: scene_filters
     attribute: TRANSFORM`JOIN`SAFETY
+  - slot: scene/details
+    object: scene_filters
+    attribute: DETAIL`WARNING
 
 slots:
   - name: hints

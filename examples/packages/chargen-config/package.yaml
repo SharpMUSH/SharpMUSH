@@ -17,7 +17,7 @@ requires_server: ">=0.1"
 # settings page (/apps/chargen/settings) +config's checks: CONFIG`PROBLEM and CONFIG`STORE on the Chargen object.
 depends:
   - package: chargen
-    version: ">=2.5"
+    version: ">=2.13"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/chargen/
@@ -33,6 +33,9 @@ contributes:
   - slot: plus-config/systems
     object: config_registration
     attribute: SYSTEM`CHARGEN
+  - slot: chargen/settings
+    object: chargen_checks
+    attribute: CONFIG
 
 objects:
   - ref: config_registration
@@ -45,6 +48,8 @@ objects:
   - ref: chargen_checks
     target: "{{chargen/chargen}}"
     attributes:
+      CONFIG: |-
+        How the portal's settings page checks and stores chargen's settings: through +config.
       CONFIG`PROBLEM:
         value: |-
           uargs({{plus-config/registry}}/FUN`VALUE`PROBLEM,object,%!,meta,%0,value,%1,setting,%0)
