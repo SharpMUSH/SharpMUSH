@@ -87,9 +87,11 @@ public static class PackageSlotCheck
 			});
 		}
 
-		foreach (var dropped in previous?.Slots.Where(s => next.Slots.All(n => n.Name != s.Name)) ?? [])
+		var droppedSlots = previous?.Slots
+			.Where(s => next.Slots.All(n => n.Name != s.Name))
+			.Select(s => PackageSlotNames.Full(next.Id, s.Name)) ?? [];
+		foreach (var name in droppedSlots)
 		{
-			var name = PackageSlotNames.Full(next.Id, dropped.Name);
 			var filledBy = FilledBy(name);
 			changes.Add(filledBy.Count > 0
 				? new(name, false, PackageSlotAction.Blocked,
