@@ -894,7 +894,7 @@ public class WikiJourneyNavigationTests : TrackingBunitContext
 				var content = await request.Content!.ReadFromJsonAsync<ExistsRequest>(cancellationToken: cancellationToken);
 				var refs = content?.Refs ?? [];
 				ExistenceBatches.Add(refs);
-				return Json(refs.ToDictionary(reference => reference, reference => reference != "main/missing"));
+				return Json(refs.ToDictionary(reference => reference, reference => reference != "main/missing" ? "exists" : "missing"));
 			}
 			if (uri.AbsolutePath == "/api/wiki/category-names") return Json(new Dictionary<string, string> { ["guides"] = "Guides" });
 			if (uri.AbsolutePath == "/api/wiki/category/guides/newest")

@@ -221,7 +221,9 @@ public static class AccessWiki
 			.ToList();
 		// A private page says so; who is in it is @wiki/member's to show, to its members.
 		if (set is { IsPrivate: true })
-			required.Add(("members", MarkupText.Plain("private, members only (see @wiki/member)")));
+			required.Add(("members", MarkupText.Plain(set.IsListed
+				? "private, members only; listed, so its title shows to every reader (see @wiki/member)"
+				: "private, members only (see @wiki/member)")));
 		return required.Count > 0
 			? ServerLayout.KeyValues(required)
 			: new TextBlock(MarkupText.Plain("Nothing beyond the wiki.* permissions."));

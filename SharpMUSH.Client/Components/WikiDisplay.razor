@@ -158,6 +158,10 @@ else
                     <WikiPermissionsCard Slug="@Slug" Namespace="@Namespace"
                                          Category="@(IsCategoryPage ? WikiHelpers.CategoryKey(Slug) : null)" />
                 }
+                @if (Article.IsRestricted)
+                {
+                    <WikiMembersCard Slug="@Slug" Namespace="@Namespace" />
+                }
                 @if (_toc.Count > 0 || OtherLocales.Any())
                 {
                     <WikiTocCard Entries="_toc" @bind-Current="_tocCurrent" Href="TocHref" Locales="OtherLocales" LocaleHref="LocaleHref" />
@@ -862,9 +866,27 @@ else
             if (TryLinkTarget(anchor.Value, out var target)) targets.Add(target.Reference);
         }
         if (targets.Count == 0) return html;
-        var exists = await Wiki.CheckExistsAsync(targets);
-        return AnchorTag.Replace(html, match => TryLinkTarget(match.Value, out var target)
-            && exists.TryGetValue(target.Reference, out var found) && !found ? AddRedlinkClass(match.Value) : match.Value);
+        var states = await Wiki.CheckExistsAsync(targets);
+        return AnchorTag.Replace(html, match => !TryLinkTarget(match.Value, out var target)
+            || !states.TryGetValue(target.Reference, out var state) ? match.Value
+            : state == WikiLinkState.Missing ? AddRedlinkClass(match.Value)
+            : state == WikiLinkState.Locked ? AddLockedClass(match.Value)
+            : match.Value);
+    }
+
+    /// <summary>
+    /// A link to a locked page (a listed private page the reader is not in): its own look, a lock before the text, and a
+    /// tooltip saying only members read it. Not a redlink, which would offer to create a page that exists.
+    /// </summary>
+    private string AddLockedClass(string tag)
+    {
+        var titled = FindAttribute(tag, "title").Success
+            ? tag
+            : tag.Insert(tag.Length - 1, $" title=\"{WebUtility.HtmlEncode(Loc["WikiMembersOnly"].Value)}\"");
+        var attribute = FindAttribute(titled, "class");
+        if (!attribute.Success) return titled.Insert(titled.Length - 1, " class=\"wiki-lockedlink\"");
+        var classes = WebUtility.HtmlDecode(AttributeValue(attribute));
+        return titled[..attribute.Index] + $"class=\"{WebUtility.HtmlEncode(classes)} wiki-lockedlink\"" + titled[(attribute.Index + attribute.Length)..];
     }
 
     /// <summary>

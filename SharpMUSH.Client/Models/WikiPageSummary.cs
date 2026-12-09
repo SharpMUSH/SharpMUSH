@@ -24,6 +24,12 @@ public record WikiPageSummary(
 	/// <summary>When true, the page carries permission requirements of its own.</summary>
 	public bool IsRestricted { get; init; }
 
+	/// <summary>
+	/// True for a locked page: a listed private page the reader is not in. Only its title and categories are known, and
+	/// opening it says it is restricted to its members.
+	/// </summary>
+	public bool Locked { get; init; }
+
 	/// <summary>The locale this row's title came from.</summary>
 	public string Locale { get; init; } = string.Empty;
 

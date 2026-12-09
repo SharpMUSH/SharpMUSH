@@ -44,7 +44,7 @@
             @foreach (var entry in batch.Pages)
             {
                 <ImageTile Label="@entry.Title" ImageUrl="@entry.Image" ShowPlaceholder="false" Height="76" Href="@MemberHref(entry)"
-                           Sub="@(entry.LastEditedBy is null ? Loc.Format(entry.UpdatedAt) : string.Format(Loc["NavWikiEditedBy"], entry.LastEditedBy, Loc.Format(entry.UpdatedAt)))">
+                           Sub="@(entry.Locked ? null : entry.LastEditedBy is null ? Loc.Format(entry.UpdatedAt) : string.Format(Loc["NavWikiEditedBy"], entry.LastEditedBy, Loc.Format(entry.UpdatedAt)))">
                     <Overlay>
                         @if (WikiCategories.IsCategoryPage(entry))
                         {
@@ -54,7 +54,11 @@
                         {
                             <Pill Tag="true" Warn="true" Class="wiki-cat-tag wiki-cat-tag--draft">@Loc["NavWikiDraft"]</Pill>
                         }
-                        @if (entry.IsRestricted)
+                        @if (entry.Locked)
+                        {
+                            <Pill Tag="true" Class="wiki-cat-tag wiki-cat-tag--members"><MudIcon Icon="@Icons.Material.Outlined.Lock" Size="Size.Small" aria-hidden="true" />@Loc["WikiMembersOnly"]</Pill>
+                        }
+                        else if (entry.IsRestricted)
                         {
                             <Pill Tag="true" Class="wiki-cat-tag wiki-cat-tag--locked">@Loc["NavWikiLocked"]</Pill>
                         }

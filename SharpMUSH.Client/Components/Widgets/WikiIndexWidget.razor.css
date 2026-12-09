@@ -247,3 +247,13 @@
 .wiki-collection-entry { display: flex; justify-content: space-between; gap: var(--space-5); padding: var(--space-5) var(--space-5); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-row); }
 .wiki-collection-entry:focus-visible, .wiki-browse-all:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .wiki-browse-all { display: inline-block; margin-block: 1rem; }
+
+/* A listed private page the reader is not in: its title, with a lock. */
+.wiki-cat-tag--members {
+	gap: var(--space-1);
+}
+
+.wiki-cat-tag--members ::deep svg {
+	width: 12px;
+	height: 12px;
+}

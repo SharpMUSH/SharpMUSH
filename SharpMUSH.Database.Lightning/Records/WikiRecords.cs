@@ -57,6 +57,9 @@ public sealed record WikiRequirementRecord
 	/// <summary>A private area's members: principal (an objid, or <c>role:&lt;slug&gt;</c>) → level (<c>WikiMemberLevel</c>, lowercase).</summary>
 	public Dictionary<string, string>? Members { get; init; }
 
+	/// <summary>True when a private area's title is shown to readers who are not its members; null for not.</summary>
+	public bool? Listed { get; init; }
+
 	public string UpdatedBy { get; init; } = "";
 	public long UpdatedAt { get; init; }
 }

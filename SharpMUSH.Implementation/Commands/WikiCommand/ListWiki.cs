@@ -52,7 +52,7 @@ public static class ListWiki
 		}
 
 		// The rows and the total are drawn from one visibility, so the header cannot disclose what the rows hide.
-		var visibility = await WikiCommandHelper.VisibilityAsync(parser, executor);
+		var visibility = (await WikiCommandHelper.VisibilityAsync(parser, executor)).WithListedTitles();
 		var pages = await wikiService.GetAllPagesAsync(0, MaxListed, ns, visibility);
 		var total = await wikiService.CountPagesAsync(ns, visibility);
 
@@ -60,7 +60,7 @@ public static class ListWiki
 		// is "visible pages past the window", and neither the title nor this line reveals a draft.
 		var output = WikiCommandHelper.PageListing(parser.HouseLook(),
 			$"{total} page(s){(ns is null ? "" : $" in namespace '{nsText!.ToLowerInvariant()}'")}",
-			await PageRowsAsync(localization, pages, locale, forceSource),
+			await PageRowsAsync(localization, pages, locale, forceSource, visibility),
 			after: total > pages.Count ? $"… and {total - pages.Count} more. See the web portal for the full index." : null);
 		await notifyService.Notify(executor, output, executor);
 		return output;
@@ -110,21 +110,28 @@ public static class ListWiki
 		string? locale,
 		bool forceSource)
 	{
-		var members = await wikiService.GetByCategoryAsync(key, 0, MaxListed,
-			await WikiCommandHelper.VisibilityAsync(parser, executor));
+		var visibility = (await WikiCommandHelper.VisibilityAsync(parser, executor)).WithListedTitles();
+		var members = await wikiService.GetByCategoryAsync(key, 0, MaxListed, visibility);
 		var subcategories = members.Where(p => p.Namespace == WikiHelpers.NamespaceName(WikiNamespace.Category)).ToList();
 		var pages = members.Except(subcategories).ToList();
 
 		var names = forceSource
 			? null
 			: await localization.GetCategoryNamesAsync(locale, await WikiCommandHelper.VisibilityAsync(parser, executor));
+		// A locked subcategory is named by its title in the reader's locale, as a locked page row is.
+		var locked = subcategories.Where(visibility.Locks).ToList();
+		var lockedTitles = forceSource
+			? locked.ToDictionary(p => p.Id, p => p.Title)
+			: (await localization.LocalizeAllAsync(locked, locale, includeDrafts: false)).ToDictionary(p => p.Page.Id, p => p.Title);
 		return WikiCommandHelper.PageListing(parser.HouseLook(),
 			$"Category '{WikiHelpers.CategoryLabel(key, names)}' — {pages.Count} page(s), {subcategories.Count} subcategory(ies)",
-			await PageRowsAsync(localization, pages, locale, forceSource),
+			await PageRowsAsync(localization, pages, locale, forceSource, visibility),
 			before: subcategories.Count == 0
 				? null
 				: ServerLayout.KeyValues([("Subcategories", MarkupText.Plain(string.Join(", ",
-					subcategories.Select(p => $"Category:{WikiHelpers.CategoryLabel(p.Slug, names)}"))))]));
+					subcategories.Select(p => lockedTitles.TryGetValue(p.Id, out var lockedTitle)
+						? $"Category:{lockedTitle} (locked)"
+						: $"Category:{WikiHelpers.CategoryLabel(p.Slug, names)}"))))]));
 	}
 
 	/// <param name="locale">The reader's locale, or null for the configured default.</param>
@@ -148,15 +155,15 @@ public static class ListWiki
 			return MarkupText.Plain(ErrorMessages.Returns.BadArgumentsToWikiCommand);
 		}
 
-		var matches = await SearchPagesAsync(
-			wikiService, localization, needle, MaxSearchResults,
-			await WikiCommandHelper.VisibilityAsync(parser, executor), locale, forceSource);
+		var visibility = (await WikiCommandHelper.VisibilityAsync(parser, executor)).WithListedTitles();
+		var matches = await SearchPagesAsync(wikiService, localization, needle, MaxSearchResults, visibility, locale, forceSource);
 
 		// The locale marker mirrors @wiki/view's: shown only when the hit is somewhere the reader is not
 		// already looking. Without it, a page whose English title and body contain the needle nowhere looks
 		// like a false positive.
 		var rows = matches.Select(m => WikiCommandHelper.PageRow(m.Page) switch
 		{
+			_ when visibility.Locks(m.Page) => WikiCommandHelper.LockedRow(m.Page, m.Page.Title),
 			var row when m.Locale.Equals(localization.SourceLocaleOf(m.Page), StringComparison.OrdinalIgnoreCase) => row,
 			var row => [row[0], $"{row[1]} [{m.Locale}]", .. row[2..]],
 		}).ToList();
@@ -209,17 +216,26 @@ public static class ListWiki
 	/// translation's title appearing in it is exactly the leak the visibility filter exists to prevent. A
 	/// staffer who wants to see a draft translation opens the page.
 	/// </remarks>
+	/// <param name="visibility">
+	/// What the pages were drawn with: a page it <see cref="WikiVisibility.Locks(WikiPage)"/> is a title marked
+	/// <c>(locked)</c>, with no revision or date.
+	/// </param>
 	internal static async ValueTask<IReadOnlyCollection<string[]>> PageRowsAsync(
 		IWikiLocalizationService localization,
 		IReadOnlyList<WikiPage> pages,
 		string? locale,
-		bool forceSource)
+		bool forceSource,
+		WikiVisibility? visibility = null)
 	{
 		if (forceSource)
-			return pages.Select(WikiCommandHelper.PageRow).ToList();
+			return pages.Select(page => visibility?.Locks(page) == true
+				? WikiCommandHelper.LockedRow(page, page.Title)
+				: WikiCommandHelper.PageRow(page)).ToList();
 
 		var localized = await localization.LocalizeAllAsync(pages, locale, includeDrafts: false);
-		return localized.Select(WikiCommandHelper.PageRow).ToList();
+		return localized.Select(page => visibility?.Locks(page.Page) == true
+			? WikiCommandHelper.LockedRow(page.Page, page.Title)
+			: WikiCommandHelper.PageRow(page)).ToList();
 	}
 
 	/// <summary>
@@ -264,6 +280,10 @@ public static class ListWiki
 			? SoftcodeRegex.Wildcard($"*{needle}*", RegexOptions.CultureInvariant)
 			: null;
 
+		// A locked page (a listed private page the reader is not in) is found by its title only: its text is its members'.
+		bool HitPage(WikiPage page, string title, string plainText)
+			=> Hit(title, visibility.Locks(page) ? string.Empty : plainText);
+
 		bool Hit(string title, string plainText) => glob is not null
 			? SoftcodeRegex.IsMatch(glob, title) || SoftcodeRegex.IsMatch(glob, plainText)
 			: title.Contains(needle, StringComparison.OrdinalIgnoreCase)
@@ -293,7 +313,7 @@ public static class ListWiki
 			var batch = await wikiService.GetAllPagesAsync(skip, SearchScanPageSize);
 			if (batch.Count == 0) break;
 
-			foreach (var page in batch.Where(page => visibility.Admits(page) && Hit(page.Title, page.PlainText)))
+			foreach (var page in batch.Where(page => visibility.Admits(page) && HitPage(page, page.Title, page.PlainText)))
 			{
 				Record(page, localization.SourceLocaleOf(page));
 			}
@@ -320,7 +340,8 @@ public static class ListWiki
 			{
 				if (byPage.TryGetValue(translation.PageId, out var already))
 				{
-					Record(already.Page, translation.Locale);
+					if ((translation.Published || !visibility.Locks(already.Page))
+						&& HitPage(already.Page, translation.Title, translation.PlainText)) Record(already.Page, translation.Locale);
 					continue;
 				}
 
@@ -332,7 +353,9 @@ public static class ListWiki
 
 				// A page deleted between the two scans, or a page this reader may not see: a published
 				// translation does not make a draft or restricted page discoverable.
-				if (page is null || !visibility.Admits(page)) continue;
+				// A locked page is found by a published translation only: a draft one's title is not the reader's to see.
+				if (page is null || !visibility.Admits(page) || (!translation.Published && visibility.Locks(page))
+					|| !HitPage(page, translation.Title, translation.PlainText)) continue;
 
 				Record(page, translation.Locale);
 			}

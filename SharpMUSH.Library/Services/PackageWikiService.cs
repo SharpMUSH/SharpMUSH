@@ -214,7 +214,8 @@ public sealed class PackageWikiService(
 			PackageWikiRequires.Of(set?.For(WikiAction.Read), set?.For(WikiAction.Edit), set?.For(WikiAction.Delete)),
 			ns == WikiNamespace.Category && pinned.Contains(page.Slug))
 		{
-			Members = MemberEntries(set?.Members ?? [])
+			Members = MemberEntries(set?.Members ?? []),
+			Listed = set?.IsListed == true,
 		};
 	}
 
@@ -306,7 +307,7 @@ public sealed class PackageWikiService(
 			await writes.UpsertPackageWikiPageAsync(new PackageWikiPageRecord(packageId, pageId, nsName, slug,
 				baseline.Title, baseline.Markdown, baseline.Categories, baseline.Published, baseline.Requires, baseline.Pinned,
 				version)
-			{ Members = baseline.Members });
+			{ Members = baseline.Members, Listed = baseline.Listed });
 		}
 		else
 		{
@@ -341,6 +342,11 @@ public sealed class PackageWikiService(
 			// The body waits for the members: a page whose member list did not save stays empty, and the apply stops.
 			if (await memberChanges.RunAsync(() => wiki.SetMembersAsync(WikiRuleTarget.ForPage(page.Id), WikiMembers(content.Members), editorDbref))
 				is not None)
+			{
+				return new Error<string>($"Wiki page {Label(step.Change)}: its members could not be saved.");
+			}
+
+			if (content.Listed && await wiki.SetListedAsync(WikiRuleTarget.ForPage(page.Id), true, editorDbref) is not None)
 			{
 				return new Error<string>($"Wiki page {Label(step.Change)}: its members could not be saved.");
 			}
@@ -391,6 +397,13 @@ public sealed class PackageWikiService(
 		if (membersChange && content.Members.Count > 0 && await SetMembersAsync() is { } keptPrivate)
 		{
 			return keptPrivate;
+		}
+
+		// A listed page's title shows to every reader: it is unlisted before a new title is written, and listed after.
+		var listedChange = before.Listed != content.Listed && content.Members.Count > 0;
+		if (listedChange && !content.Listed)
+		{
+			await SetListedAsync();
 		}
 
 		if (before.Markdown != content.Markdown)
@@ -454,6 +467,11 @@ public sealed class PackageWikiService(
 			return madePublic;
 		}
 
+		if (listedChange && content.Listed)
+		{
+			await SetListedAsync();
+		}
+
 		if (before.Pinned != content.Pinned && await PinAsync(writes, step.Change.Page, content.Pinned) && content.Pinned)
 		{
 			newlyPinned.Add(step.Change.Page);
@@ -461,16 +479,37 @@ public sealed class PackageWikiService(
 
 		return id;
 
+		// Read again at the write, under the same lock: a page staff listed or unlisted since the plan keeps what staff chose.
+		async Task SetListedAsync()
+		{
+			var target = WikiRuleTarget.ForPage(id);
+			var written = await memberChanges.RunAsync(async () =>
+				(await wiki.GetRequirementsAsync()).For(target)?.IsListed == before.Listed
+				&& await wiki.SetListedAsync(target, content.Listed, editorDbref) is None);
+			if (!written) return;
+
+			writes.Track($"wiki page {label} listed", async () => await memberChanges.RunAsync(async () =>
+			{
+				if ((await wiki.GetRequirementsAsync()).For(target)?.IsListed == content.Listed)
+				{
+					await wiki.SetListedAsync(target, before.Listed, editorDbref);
+				}
+
+				return true;
+			}));
+		}
+
 		// Read again at the write, under the lock a reader's member change takes: a change staff made since the plan
 		// read the page stays, with this version's own changes laid over it.
 		async Task<Error<string>?> SetMembersAsync()
 		{
 			var target = WikiRuleTarget.ForPage(id);
-			var (now, written, saved) = await memberChanges.RunAsync(async () =>
+			var (now, written, listedNow, saved) = await memberChanges.RunAsync(async () =>
 			{
-				var current = MemberEntries((await wiki.GetRequirementsAsync()).For(target)?.Members ?? []);
+				var stored = (await wiki.GetRequirementsAsync()).For(target);
+				var current = MemberEntries(stored?.Members ?? []);
 				var merged = current.SequenceEqual(before.Members, StringComparer.Ordinal) ? content.Members : Rebase(before.Members, current, content.Members);
-				return (current, merged, await wiki.SetMembersAsync(target, WikiMembers(merged), editorDbref) is None);
+				return (current, merged, stored?.IsListed == true, await wiki.SetMembersAsync(target, WikiMembers(merged), editorDbref) is None);
 			});
 			if (!saved)
 			{
@@ -489,6 +528,11 @@ public sealed class PackageWikiService(
 				if (MemberEntries((await wiki.GetRequirementsAsync()).For(target)?.Members ?? []).SequenceEqual(written, StringComparer.Ordinal))
 				{
 					await wiki.SetMembersAsync(target, WikiMembers(now), editorDbref);
+					// Taking every member out dropped the listed flag with them; putting them back lists the page again.
+					if (listedNow && written.Count == 0)
+					{
+						await wiki.SetListedAsync(target, true, editorDbref);
+					}
 				}
 
 				return true;

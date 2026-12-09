@@ -27,8 +27,16 @@ else if (_loadFailed)
 }
 else if (_restricted)
 {
-    @* The page exists and this reader is not one of its members: say so, without its title or an offer to create it. *@
-    <EmptyState Class="mt-2 wiki-restricted" Icon="@Icons.Material.Outlined.Lock">@Loc["WikiPageRestricted"]</EmptyState>
+    @* The page exists and this reader is not one of its members: say so, with no offer to create it, and without its
+       title unless the page is listed (its title is no secret then). *@
+    @if (_restrictedTitle is { } lockedTitle)
+    {
+        <EmptyState Class="mt-2 wiki-restricted" Icon="@Icons.Material.Outlined.Lock">@string.Format(Loc["WikiPageRestrictedTitled"], lockedTitle)</EmptyState>
+    }
+    else
+    {
+        <EmptyState Class="mt-2 wiki-restricted" Icon="@Icons.Material.Outlined.Lock">@Loc["WikiPageRestricted"]</EmptyState>
+    }
 }
 else if (Mode == WikiMode.View)
 {
@@ -325,6 +333,7 @@ else
 
     /// <summary>True when the page exists and the reader may not read it.</summary>
     private bool _restricted;
+    private string? _restrictedTitle;
     private CancellationTokenSource? _retry;
 
     /// <summary>How long to wait between reads after one failed; the last delay repeats.</summary>
@@ -400,14 +409,16 @@ else
         var result = await Wiki.ReadWikiArticle(Slug, Namespace, Locale, ExpectedPageId);
         if (!IsCurrentLoad(reader, load)) return true;
         _restricted = false;
+        _restrictedTitle = null;
         switch (result)
         {
             case WikiArticle article:
                 _article = article;
                 break;
-            case WikiRestricted:
+            case WikiRestricted restricted:
                 _article = null;
                 _restricted = true;
+                _restrictedTitle = restricted.Title;
                 break;
             case NotFound:
                 _article = null;

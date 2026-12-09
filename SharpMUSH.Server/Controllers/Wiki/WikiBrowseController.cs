@@ -67,8 +67,9 @@ public class WikiBrowseController(
 		string ns, [FromQuery] int skip = 0, [FromQuery] int take = 50, [FromQuery] string? lang = null)
 	{
 		(skip, take) = ClampPage(skip, take);
-		var pages = await Wiki.GetByNamespaceAsync(ParseNamespace(ns), skip, take, await VisibilityAsync());
-		return Ok(await LocalizedListAsync(pages, lang));
+		var visibility = (await VisibilityAsync()).WithListedTitles();
+		var pages = await Wiki.GetByNamespaceAsync(ParseNamespace(ns), skip, take, visibility);
+		return Ok(await LocalizedListAsync(pages, lang, visibility));
 	}
 
 	/// <summary>
@@ -89,10 +90,10 @@ public class WikiBrowseController(
 	{
 		var nsFilter = ParseOptionalNamespace(ns);
 		(skip, take) = ClampPage(skip, take);
-		var visibility = await VisibilityAsync();
+		var visibility = (await VisibilityAsync()).WithListedTitles();
 		var pages = await Wiki.GetAllPagesAsync(skip, take, nsFilter, visibility);
 		Response.Headers["X-Total-Count"] = (await Wiki.CountPagesAsync(nsFilter, visibility)).ToString();
-		return Ok(await LocalizedListAsync(pages, lang));
+		return Ok(await LocalizedListAsync(pages, lang, visibility));
 	}
 
 	/// <summary>
@@ -103,7 +104,8 @@ public class WikiBrowseController(
 	[HttpGet("counts")]
 	public async Task<IActionResult> GetCounts()
 	{
-		var visibility = await VisibilityAsync();
+		// A listed private page's title is in the index, so it counts, as a restricted page; an unlisted one does not.
+		var visibility = (await VisibilityAsync()).WithListedTitles();
 		var counts = await Wiki.CountPagesByStateAsync(visibility);
 		// Only pages this caller may see: counting a hidden draft's rule would tell them it exists.
 		var restricted = await (await Access.RequirementsAsync()).Sets
@@ -124,8 +126,9 @@ public class WikiBrowseController(
 		string category, [FromQuery] int skip = 0, [FromQuery] int take = 50, [FromQuery] string? lang = null)
 	{
 		(skip, take) = ClampPage(skip, take);
-		var pages = await Wiki.GetByCategoryAsync(category, skip, take, await VisibilityAsync());
-		return Ok(await LocalizedListAsync(pages, lang));
+		var visibility = (await VisibilityAsync()).WithListedTitles();
+		var pages = await Wiki.GetByCategoryAsync(category, skip, take, visibility);
+		return Ok(await LocalizedListAsync(pages, lang, visibility));
 	}
 
 	/// <summary>
@@ -199,13 +202,14 @@ public class WikiBrowseController(
 	[HttpGet("categories")]
 	public async Task<IActionResult> GetCategories([FromQuery] string? lang = null)
 	{
-		var visibility = await VisibilityAsync();
+		// A listed private category is named and counted like any other; only its members open its page.
+		var visibility = (await VisibilityAsync()).WithListedTitles();
 		var counts = await Wiki.CountPagesByCategoryAsync(visibility);
 		// Names come from published category pages; a draft one the caller may see still has its page, and
 		// shows its own title.
 		var names = await Localization.GetCategoryNamesAsync(lang, visibility);
 		var pages = new Dictionary<string, string>(StringComparer.Ordinal);
-		foreach (var page in await FilterVisibleAsync(await Wiki.GetByNamespaceAsync(WikiNamespace.Category, 0, int.MaxValue, visibility)))
+		foreach (var page in (await Wiki.GetByNamespaceAsync(WikiNamespace.Category, 0, int.MaxValue, visibility)).Where(visibility.Admits))
 			pages.TryAdd(WikiHelpers.CategoryKey(page.Slug), page.Title);
 		var pinned = (await Wiki.GetPinnedCategoriesAsync()).ToHashSet(StringComparer.Ordinal);
 		return Ok(counts.Keys.Union(names.Keys).Union(pages.Keys).Union(pinned)
@@ -286,21 +290,26 @@ public class WikiBrowseController(
 
 	/// <summary>
 	/// POST /api/wiki/exists
-	/// Batch existence check used by the client to mark redlinks at view time.
-	/// Returns a map of each requested ref to whether the page exists (and is
-	/// visible to the caller — drafts and pages the caller may not read count as missing).
+	/// Batch existence check used by the client to mark links at view time. Returns a map of each requested ref to
+	/// <see cref="WikiLinkStates.Exists"/> for a page the caller may read, <see cref="WikiLinkStates.Locked"/> for a
+	/// listed private page they are not in, and <see cref="WikiLinkStates.Missing"/> for anything else: no page, a
+	/// draft they may not see, or a private page that is not listed.
 	/// </summary>
 	[HttpPost("exists")]
 	[AllowAnonymous]
 	public async Task<IActionResult> CheckExists([FromBody] ExistsRequest request)
 	{
 		const int maxRefs = 200;
-		var result = new Dictionary<string, bool>(StringComparer.Ordinal);
+		var result = new Dictionary<string, string>(StringComparer.Ordinal);
+		var listed = (await VisibilityAsync()).WithListedTitles();
 
 		foreach (var reference in request.Refs.Distinct(StringComparer.Ordinal).Take(maxRefs))
 		{
 			var (ns, slug) = ParseRef(reference);
-			result[reference] = await Wiki.GetBySlugAsync(slug, ns) is WikiPage page && await CanSeeAsync(page);
+			result[reference] = await Wiki.GetBySlugAsync(slug, ns) is not WikiPage page ? WikiLinkStates.Missing
+				: await CanSeeAsync(page) ? WikiLinkStates.Exists
+				: listed.Admits(page) && listed.Locks(page) ? WikiLinkStates.Locked
+				: WikiLinkStates.Missing;
 		}
 
 		return Ok(result);

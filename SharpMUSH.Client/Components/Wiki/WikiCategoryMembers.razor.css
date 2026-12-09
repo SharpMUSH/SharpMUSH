@@ -29,3 +29,13 @@
 .wiki-cat button { min-height: 44px; padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-row); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
 .wiki-cat button:disabled { opacity: .5; cursor: default; }
 .wiki-cat button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* A listed private page the reader is not in: its title, with a lock. */
+.wiki-cat-grid ::deep .wiki-cat-tag--members {
+	gap: var(--space-1);
+}
+
+.wiki-cat-grid ::deep .wiki-cat-tag--members svg {
+	width: 12px;
+	height: 12px;
+}

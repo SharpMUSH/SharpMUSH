@@ -13,6 +13,9 @@ public partial class PackageManifestService
 	/// <summary>The first format with <c>kind: wiki</c>, <c>private:</c> on a page and <c>pin_order:</c>.</summary>
 	public static PackageFormatVersion WikiKindFormat { get; } = new(1, 26);
 
+	/// <summary>The first format with <c>listed:</c> in a page's <c>private:</c> block.</summary>
+	public static PackageFormatVersion ListedFormat { get; } = new(1, 27);
+
 	/// <summary>
 	/// The keys a wiki package may not carry, and why. <c>application</c>, <c>binaries</c>, <c>themes</c>,
 	/// <c>commands</c>, <c>wiki_landing_page</c> and <c>objects</c> are reported by their own readers.
@@ -59,8 +62,8 @@ public partial class PackageManifestService
 
 	/// <summary>
 	/// Reads a page's <c>private:</c> block: a <c>lead</c> (a character ref, <c>{{$package_manager}}</c> when left
-	/// out) and <c>members</c>, each <c>&lt;ref or role:slug&gt;/&lt;reader|contributor|lead&gt;</c>. Null for a
-	/// public page.
+	/// out), <c>members</c>, each <c>&lt;ref or role:slug&gt;/&lt;reader|contributor|lead&gt;</c>, and <c>listed</c>
+	/// (format 1.27), true to show the page's title to readers who are not members. Null for a public page.
 	/// </summary>
 	private static PackageWikiPrivateSpec? ReadWikiPrivate(Dictionary<string, object?> entry, string path,
 		PackageFormatVersion format, List<PackageManifestIssue> issues)
@@ -85,7 +88,7 @@ public partial class PackageManifestService
 		}
 
 		var fields = Normalize(map);
-		foreach (var unknown in fields.Keys.Where(k => k is not ("lead" or "members")))
+		foreach (var unknown in fields.Keys.Where(k => k is not ("lead" or "members" or "listed")))
 		{
 			issues.Add(PackageManifestIssue.Warning($"{key}.{unknown}", $"Unknown key '{unknown}' is ignored."));
 		}
@@ -155,7 +158,38 @@ public partial class PackageManifestService
 			members.Add($"{principal}/{level}");
 		}
 
-		return new PackageWikiPrivateSpec(lead, members);
+		return new PackageWikiPrivateSpec(lead, members) { Listed = ReadListed(fields, key, format, issues) };
+	}
+
+	/// <summary>
+	/// A <c>private:</c> block's <c>listed:</c>, true or false; false when left out. Before format 1.27 it is a warning
+	/// and ignored, so the page stays unlisted.
+	/// </summary>
+	private static bool ReadListed(Dictionary<string, object?> fields, string key, PackageFormatVersion format,
+		List<PackageManifestIssue> issues)
+	{
+		if (!fields.TryGetValue("listed", out var node) || node is null)
+		{
+			return false;
+		}
+
+		if (IsBefore(format, ListedFormat))
+		{
+			issues.Add(PackageManifestIssue.Warning($"{key}.listed",
+				$"'listed' needs format {ListedFormat} or later and is ignored; set format: \"{ListedFormat}\"."));
+			return false;
+		}
+
+		switch (node)
+		{
+			case bool listed:
+				return listed;
+			case string text when bool.TryParse(text.Trim(), out var parsed):
+				return parsed;
+			default:
+				issues.Add(PackageManifestIssue.Error($"{key}.listed", "'listed' is true or false."));
+				return false;
+		}
 	}
 
 	/// <summary>

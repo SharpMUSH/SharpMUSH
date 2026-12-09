@@ -255,7 +255,8 @@ public partial class LightningDatabase
 			RequiresDelete = record.Requires.Delete.Count > 0 ? [.. record.Requires.Delete] : null,
 			Pinned = record.Pinned,
 			BaselineVersion = record.BaselineVersion,
-			Members = record.Members.Count > 0 ? [.. record.Members] : null
+			Members = record.Members.Count > 0 ? [.. record.Members] : null,
+			Listed = record.Listed && record.Members.Count > 0 ? true : null
 		};
 		await Store.WriteAsync(tx =>
 			tx.Put(Tables.PkgWiki, Keys.Composite(record.PackageId, record.Namespace, record.Slug), Codec.Serialize(stored)));
@@ -264,7 +265,7 @@ public partial class LightningDatabase
 	private static PackageWikiPageRecord MapPackageWikiPage(Records.PackageWikiPageRecord r) => new(
 		r.PackageId, r.PageId, r.Namespace, r.Slug, r.Title, r.Markdown, r.Categories ?? [], r.Published,
 		PackageWikiRequires.Of(r.RequiresView, r.RequiresEdit, r.RequiresDelete), r.Pinned, r.BaselineVersion)
-	{ Members = r.Members ?? [] };
+	{ Members = r.Members ?? [], Listed = r.Listed == true };
 
 	public Task<Found<PackageWikiPageRecord>> GetPackageWikiPageAsync(string packageId, string ns, string slug)
 		=> Task.FromResult(Store.Read<Found<PackageWikiPageRecord>>(tx =>

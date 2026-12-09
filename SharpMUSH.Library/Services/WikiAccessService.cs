@@ -146,10 +146,19 @@ public sealed class WikiAccessService(
 		HashSet<string> Keys(WikiRuleScope scope)
 			=> hidden.Where(t => t.Scope == scope).Select(t => t.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
+		// A listed private page's title stays in sight of a reader whose only bar is not being a member.
+		var listed = requirements.Sets
+			.Where(set => set is { Target.Scope: WikiRuleScope.Page, IsListed: true }
+				&& set.For(WikiAction.Read).All(reader.Has)
+				&& set.LevelOf(reader.Dbref, reader.Roles!) is null)
+			.Select(set => set.Target.Key)
+			.ToHashSet(StringComparer.OrdinalIgnoreCase);
+
 		return visibility with
 		{
 			Hidden = new WikiReadRestrictions(false, Keys(WikiRuleScope.Namespace), Keys(WikiRuleScope.Category),
 				Keys(WikiRuleScope.Page))
+			{ ListedPageIds = listed }
 		};
 	}
 

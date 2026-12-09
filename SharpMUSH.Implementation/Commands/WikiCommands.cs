@@ -21,7 +21,7 @@ public partial class Commands
 		[
 			"VIEW", "LIST", "SEARCH", "RECENT", "HISTORY", "CREATE", "EDIT", "APPEND", "ROLLBACK",
 			"TRANSLATE", "DELETE", "PROTECT", "UNPROTECT", "CATEGORY", "PUBLISH", "UNPUBLISH", "PIN", "UNPIN", "REQUIRE",
-			"ACCESS", "FACT", "QUERY", "PROPERTY", "FACETS", "MEMBER", "PUBLIC", "INSERT", "SPOILER",
+			"ACCESS", "FACT", "QUERY", "PROPERTY", "FACETS", "MEMBER", "PUBLIC", "LISTED", "INSERT", "SPOILER",
 			"NOEVAL", "SOURCE", "DRAFT", "MD", "INDEX", "PRIVATE", "QUIET"
 		],
 		Behavior = CB.Default | CB.EqSplit | CB.NoParse, MinArgs = 0, MaxArgs = 2,
@@ -122,6 +122,9 @@ public partial class Commands
 			// "page" makes a private page public again: every member out at once.
 			"PUBLIC" when hasArg0 && !hasArg1
 				=> await MemberWiki.MakePublic(parser, Mediator, wikiService, NotifyService, arg0!),
+			// "page=on" shows a private page's title to readers who are not in it; "page=off" hides it again.
+			"LISTED" when hasArg0
+				=> await MemberWiki.SetListed(parser, Mediator, wikiService, NotifyService, arg0!, arg1),
 			"INSERT" when hasArg0 && hasArg1
 				=> await MemberWiki.Insert(parser, Mediator, wikiService, NotifyService, arg0!, arg1!),
 			"ACCESS" when hasArg0

@@ -16,7 +16,7 @@ using SharpMUSH.Library.Services.Interfaces;
 namespace SharpMUSH.Tests.Packages;
 
 /// <summary>
-/// A <c>kind: wiki</c> package (format 1.26) installed against the real world: its pages are the game's own wiki, its
+/// A <c>kind: wiki</c> package (format 1.26; 1.27 for <c>listed</c>) installed against the real world: its pages are the game's own wiki, its
 /// private pages admit their members, an upgrade merges members as a set, and a game has at most one. A game holds
 /// one wiki package at a time, so these tests take turns, and each uninstalls what it installed.
 /// </summary>
@@ -39,7 +39,7 @@ public class PackageWikiKindInstallTests
 
 	private static PackageManifest Manifest(string id, string version, string body, string kind = "wiki")
 		=> new PackageManifestService().ParseManifest($$"""
-			format: "1.26"
+			format: "1.27"
 			package: {{id}}
 			title: Game wiki {{id}}
 			kind: {{kind}}
@@ -348,6 +348,121 @@ public class PackageWikiKindInstallTests
 			var plan = await Installer.PlanAsync(Manifest(id, "1.1.0", Version(declare: false)));
 			await Assert.That(plan.IsBlocked).IsTrue();
 			await Assert.That(plan.Notes.Any(note => note.Contains($"role:{role}"))).IsTrue();
+		}
+		finally
+		{
+			await UninstallAsync(id);
+		}
+	}
+
+	[Test]
+	public async Task AListedPageShowsItsTitle_AndAnUpgradeKeepsTheListedFlagStaffChanged()
+	{
+		var id = FreshId();
+		string Version(bool listed, string body = "Circle business.") => $$"""
+			wiki:
+			  - page: main:{{id}}_throne
+			    title: Lost Throne {{id}}
+			    markdown: {{body}}
+			    private:
+			      members: [role:royalty/reader]
+			      listed: {{(listed ? "true" : "false")}}
+			""";
+		WikiRequirementSet? Set(WikiRequirements requirements, WikiPage page) => requirements.For(WikiRuleTarget.ForPage(page.Id));
+		try
+		{
+			var install = await Installer.PlanAsync(Manifest(id, "1.0.0", Version(listed: true)));
+			await Assert.That(install.Wiki!.Single(w => w.Page == $"{id}_throne").Changes!).Contains("listed: every reader sees its title");
+			(await ApplyAsync(Manifest(id, "1.0.0", Version(listed: true)))).Expect<PackageApplyResult>();
+			var page = (await PageAsync($"{id}_throne"))!;
+			await Assert.That(Set(await Wiki.GetRequirementsAsync(), page)!.IsListed).IsTrue();
+
+			// An outsider finds the title and nothing else.
+			var outsider = await PlayerAsync("WikiKindListed");
+			await Assert.That(await AsAsync(outsider.DbRef, $"wikisearch(Lost Throne {id})")).IsEqualTo($"main:{id}_throne");
+			await Assert.That(await AsAsync(outsider.DbRef, $"wikiaccess(main:{id}_throne, read)")).IsEqualTo("0");
+
+			// Staff unlist it; a version that still says listed leaves it as staff left it.
+			(await Wiki.SetListedAsync(WikiRuleTarget.ForPage(page.Id), false, "#1")).Expect<None>();
+			(await ApplyAsync(Manifest(id, "1.1.0", Version(listed: true, body: "Circle business, revised.")))).Expect<PackageApplyResult>();
+			await Assert.That(Set(await Wiki.GetRequirementsAsync(), page)!.IsListed).IsFalse();
+
+			// Staff list it again, as the last version had it; a version that unlists it then unlists it.
+			(await Wiki.SetListedAsync(WikiRuleTarget.ForPage(page.Id), true, "#1")).Expect<None>();
+			(await ApplyAsync(Manifest(id, "1.2.0", Version(listed: false)))).Expect<PackageApplyResult>();
+			await Assert.That(Set(await Wiki.GetRequirementsAsync(), page)!.IsListed).IsFalse();
+		}
+		finally
+		{
+			await UninstallAsync(id);
+		}
+	}
+
+	[Test]
+	public async Task AVersionThatUnlistsAPageStaffLeftAloneUnlistsIt_AndUninstallTakesItAway()
+	{
+		var id = FreshId();
+		string Version(bool listed) => $$"""
+			wiki:
+			  - page: main:{{id}}_circle
+			    title: Circle {{id}}
+			    markdown: Circle business.
+			    private:
+			      members: [role:royalty/reader]
+			      listed: {{(listed ? "true" : "false")}}
+			""";
+		try
+		{
+			(await ApplyAsync(Manifest(id, "1.0.0", Version(listed: true)))).Expect<PackageApplyResult>();
+			var page = (await PageAsync($"{id}_circle"))!;
+
+			var plan = await Installer.PlanAsync(Manifest(id, "1.1.0", Version(listed: false)));
+			await Assert.That(plan.Wiki!.Single(w => w.Page == $"{id}_circle").Changes!).Contains("unlisted: only its members see it");
+			(await ApplyAsync(Manifest(id, "1.1.0", Version(listed: false)))).Expect<PackageApplyResult>();
+			await Assert.That((await Wiki.GetRequirementsAsync()).For(WikiRuleTarget.ForPage(page.Id))!.IsListed).IsFalse();
+
+			await Assert.That((await Installer.UninstallAsync(id)).Value).IsTypeOf<Success>();
+			await Assert.That(await PageAsync($"{id}_circle")).IsNull();
+			await Assert.That((await Wiki.GetRequirementsAsync()).For(WikiRuleTarget.ForPage(page.Id))).IsNull();
+		}
+		finally
+		{
+			await UninstallAsync(id);
+		}
+	}
+
+	[Test]
+	public async Task AVersionThatMakesAListedPagePublicSaysItGoesPublic_NotThatOnlyMembersSeeIt()
+	{
+		var id = FreshId();
+		var listed = $$"""
+			wiki:
+			  - page: main:{{id}}_circle
+			    title: Circle {{id}}
+			    markdown: Circle business.
+			    private:
+			      members: [role:royalty/reader]
+			      listed: true
+			""";
+		var open = $$"""
+			wiki:
+			  - page: main:{{id}}_circle
+			    title: Circle {{id}}
+			    markdown: Circle business.
+			""";
+		try
+		{
+			(await ApplyAsync(Manifest(id, "1.0.0", listed))).Expect<PackageApplyResult>();
+			var page = (await PageAsync($"{id}_circle"))!;
+
+			var changes = (await Installer.PlanAsync(Manifest(id, "1.1.0", open))).Wiki!.Single(w => w.Page == $"{id}_circle").Changes!;
+			await Assert.That(changes).DoesNotContain("unlisted: only its members see it");
+			await Assert.That(changes.Any(line => line.StartsWith("members: -", StringComparison.Ordinal))).IsTrue();
+
+			(await ApplyAsync(Manifest(id, "1.1.0", open))).Expect<PackageApplyResult>();
+			var set = (await Wiki.GetRequirementsAsync()).For(WikiRuleTarget.ForPage(page.Id));
+			await Assert.That(set?.IsListed ?? false).IsFalse();
+			await Assert.That(set?.IsPrivate ?? false).IsFalse();
 		}
 		finally
 		{

@@ -184,7 +184,16 @@ public interface IWikiService
 		string editorDbref);
 
 	/// <summary>
-	/// Replaces who is in <paramref name="target"/>, leaving what it requires as it is stored when the write commits.
+	/// Sets whether the private <paramref name="target"/> is listed (<see cref="WikiRequirementSet.Listed"/>), leaving
+	/// what it requires and who is in it as they are stored when the write commits; an area with no members stays
+	/// unlisted. Who may change it is the caller's rule. Returns <c>NotFound</c> for a page target naming no page.
+	/// </summary>
+	Task<Found<None>> SetListedAsync(WikiRuleTarget target, bool listed, string editorDbref)
+		=> Task.FromResult<Found<None>>(new NotFound());
+
+	/// <summary>
+	/// Replaces who is in <paramref name="target"/>, leaving what it requires and whether it is listed as they are
+	/// stored when the write commits.
 	/// An empty list makes it public again. Whether the list keeps a lead, and who may change it, is the caller's rule
 	/// (<see cref="IWikiMembersService"/> for a reader; the package installer for a package's own pages).
 	/// Returns <c>NotFound</c> for a page target naming no page.

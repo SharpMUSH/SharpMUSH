@@ -54,11 +54,11 @@ file sealed class InMemoryWikiHandler(IWikiService wikiService) : HttpMessageHan
 			var req = await request.Content!.ReadFromJsonAsync<ExistsReq>(cancellationToken: cancellationToken);
 			if (req is null) return new HttpResponseMessage(HttpStatusCode.BadRequest);
 
-			var map = new Dictionary<string, bool>();
+			var map = new Dictionary<string, string>();
 			foreach (var reference in req.Refs)
 			{
 				var (ns, slug) = ParseRef(reference);
-				map[reference] = await wikiService.GetBySlugAsync(slug, ns) is WikiPage;
+				map[reference] = await wikiService.GetBySlugAsync(slug, ns) is WikiPage ? "exists" : "missing";
 			}
 
 			return Json(map);

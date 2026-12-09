@@ -34,6 +34,34 @@ public readonly record struct WikiVisibility(bool IncludeDrafts, string? AuthorD
 	/// <summary>Whether admission needs page metadata in addition to its index visibility.</summary>
 	public bool NeedsPageMetadata => Hidden is not null || !string.IsNullOrWhiteSpace(Search);
 
+	/// <summary>
+	/// The same visibility, also admitting the listed private pages <see cref="Hidden"/> keeps from this reader (see
+	/// <see cref="WikiReadRestrictions.ListedPageIds"/>) as titles only: <see cref="Locks(WikiPage)"/> says which. For the
+	/// surfaces that show a page by its title alone: category listings, the page index and search by title.
+	/// </summary>
+	public WikiVisibility WithListedTitles()
+		=> Hidden is { ListedPageIds.Count: > 0 } hidden
+			? this with
+			{
+				Hidden = hidden with
+				{
+					PageIds = hidden.PageIds.Except(hidden.ListedPageIds, StringComparer.OrdinalIgnoreCase)
+						.ToHashSet(StringComparer.OrdinalIgnoreCase),
+					ListedPageIds = WikiReadRestrictions.NoPages,
+					LockedPageIds = hidden.ListedPageIds,
+				}
+			}
+			: this;
+
+	/// <summary>
+	/// True when <paramref name="page"/> is admitted only by <see cref="WithListedTitles"/>: the reader sees its title and
+	/// that it is locked, and nothing else of it.
+	/// </summary>
+	public bool Locks(WikiPage page) => Locks(page.Id);
+
+	/// <inheritdoc cref="Locks(WikiPage)"/>
+	public bool Locks(string pageId) => Hidden?.LockedPageIds.Contains(pageId) == true;
+
 	public bool AdmitsPageId(string id) => (IncludedPageIds is null || IncludedPageIds.Contains(id))
 		&& ExcludedPageIds?.Contains(id) != true;
 
@@ -69,6 +97,22 @@ public sealed record WikiReadRestrictions(
 	/// <summary>Hides every page.</summary>
 	public static WikiReadRestrictions All { get; } = new(true,
 		new HashSet<string>(), new HashSet<string>(), new HashSet<string>());
+
+	/// <summary>An empty set of page ids.</summary>
+	internal static IReadOnlySet<string> NoPages { get; } = new HashSet<string>();
+
+	/// <summary>
+	/// The pages in <see cref="PageIds"/> kept out only by a listed private set of their own
+	/// (<see cref="WikiRequirementSet.Listed"/>): the reader may see their titles where
+	/// <see cref="WikiVisibility.WithListedTitles"/> is asked for.
+	/// </summary>
+	public IReadOnlySet<string> ListedPageIds { get; init; } = NoPages;
+
+	/// <summary>
+	/// The listed pages <see cref="WikiVisibility.WithListedTitles"/> moved out of <see cref="PageIds"/>: admitted, as
+	/// titles only.
+	/// </summary>
+	public IReadOnlySet<string> LockedPageIds { get; init; } = NoPages;
 
 	/// <summary>True when a page with this namespace, these categories and this id is hidden.</summary>
 	public bool Hides(string ns, IEnumerable<string> categories, string pageId)

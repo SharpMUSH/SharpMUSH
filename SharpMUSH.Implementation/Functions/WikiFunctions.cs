@@ -138,7 +138,9 @@ public partial class Functions
 		var wikiService = parser.ServiceProvider.GetRequiredService<IWikiService>();
 		// As in wiki() and wikisearch(), a draft is never discoverable from a function, nor a page the
 		// executor may not read.
-		var visibility = await WikiCommandHelper.SoftcodeVisibilityAsync(parser, await parser.CurrentState.KnownExecutorObject(Mediator));
+		// A listed private page is a title anyone may see, so it is listed too; wikiaccess() still says it is not readable.
+		var visibility = (await WikiCommandHelper.SoftcodeVisibilityAsync(parser, await parser.CurrentState.KnownExecutorObject(Mediator)))
+			.WithListedTitles();
 		var pages = await wikiService.GetAllPagesAsync(0, 1000, ns, visibility);
 
 		return new CallState(string.Join(" ", pages.Select(WikiCommandHelper.DisplayReference)));
@@ -165,7 +167,8 @@ public partial class Functions
 
 		var wikiService = parser.ServiceProvider.GetRequiredService<IWikiService>();
 		// Same rule as wikilist(): no drafts, and nothing the executor may not read.
-		var visibility = await WikiCommandHelper.SoftcodeVisibilityAsync(parser, await parser.CurrentState.KnownExecutorObject(Mediator));
+		var visibility = (await WikiCommandHelper.SoftcodeVisibilityAsync(parser, await parser.CurrentState.KnownExecutorObject(Mediator)))
+			.WithListedTitles();
 		var pages = await wikiService.GetByCategoryAsync(key, 0, 1000, visibility);
 
 		return new CallState(string.Join(" ", pages.Select(WikiCommandHelper.DisplayReference)));
@@ -197,7 +200,8 @@ public partial class Functions
 		// executor's LOCALE to compute a value that is then discarded would be a query for nothing.
 		var matches = await ListWiki.SearchPagesAsync(
 			wikiService, localization, needle, 100,
-			await WikiCommandHelper.SoftcodeVisibilityAsync(parser, await parser.CurrentState.KnownExecutorObject(Mediator)),
+			(await WikiCommandHelper.SoftcodeVisibilityAsync(parser, await parser.CurrentState.KnownExecutorObject(Mediator)))
+				.WithListedTitles(),
 			requestedLocale: null);
 
 		return new CallState(string.Join(" ", matches.Select(m => WikiCommandHelper.DisplayReference(m.Page))));
@@ -288,7 +292,8 @@ public partial class Functions
 	/// wikiaccess(&lt;page&gt;, &lt;action&gt;[, &lt;player&gt;])
 	/// 1 when the executor (or the player named) may read, edit or delete the page, by its wiki permissions
 	/// and what the page's namespace, categories and the page itself require; 0 when not. Asking about
-	/// another player needs the wiki.admin permission. A page the executor may not read is no page.
+	/// another player needs the wiki.admin permission. A page the executor may not read is no page, unless it is a
+	/// listed private page, whose title anyone may see: that answers 0 to read.
 	/// </summary>
 	[SharpFunction(Name = "wikiaccess", MinArgs = 2, MaxArgs = 3,
 		Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi,
@@ -307,8 +312,9 @@ public partial class Functions
 		var wikiService = parser.ServiceProvider.GetRequiredService<IWikiService>();
 		var access = WikiCommandHelper.Access(parser);
 		var (ns, slug) = WikiHelpers.ResolveTitle(args["0"].Message.ToPlainText());
+		// A listed private page's title is no secret, so it is a page here, and one the executor may not read: 0.
 		if (await wikiService.GetBySlugAsync(slug, ns) is not WikiPage page
-			|| !(await WikiCommandHelper.SoftcodeVisibilityAsync(parser, executor)).Admits(page))
+			|| !(await WikiCommandHelper.SoftcodeVisibilityAsync(parser, executor)).WithListedTitles().Admits(page))
 		{
 			return new CallState(ErrorMessages.Returns.NoSuchWikiPage);
 		}

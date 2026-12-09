@@ -86,6 +86,9 @@ public sealed record PackageWikiPageSpec(
 	/// <summary>The members as the plan compares them: <see cref="ResolvedMembers"/>, else the manifest's own text.</summary>
 	public IReadOnlyList<string> Members => PackageWikiMembers.Normalize(ResolvedMembers ?? Private?.Entries ?? []);
 
+	/// <summary>True when the page is private and its <c>private:</c> block says <c>listed: true</c> (format 1.27).</summary>
+	public bool Listed => Private?.Listed == true;
+
 	/// <summary>For a pinned category page, its place in <c>pin_order:</c> (format 1.26), first is 0; null for none.</summary>
 	public int? PinRank { get; init; }
 }
@@ -98,6 +101,12 @@ public sealed record PackageWikiPageSpec(
 /// <param name="Members">Each other member, <c>&lt;ref or role:slug&gt;/&lt;reader|contributor|lead&gt;</c>.</param>
 public sealed record PackageWikiPrivateSpec(string Lead, IReadOnlyList<string> Members)
 {
+	/// <summary>
+	/// <c>listed:</c> (format 1.27): readers who are not members see the page's title, marked as locked, in listings,
+	/// title search and links, and still cannot read it. False by default.
+	/// </summary>
+	public bool Listed { get; init; }
+
 	/// <summary>The lead as a member entry, then the members.</summary>
 	public IReadOnlyList<string> Entries => [$"{Lead}/{PackageWikiMembers.LeadLevel}", .. Members];
 }
@@ -167,6 +176,9 @@ public sealed record PackageWikiContent(
 	/// </summary>
 	public IReadOnlyList<string> Members { get; init; } = [];
 
+	/// <summary>True when the page is private and listed (format 1.27): readers who are not members see its title.</summary>
+	public bool Listed { get; init; }
+
 	/// <summary>True when every field equals <paramref name="other"/>'s.</summary>
 	public bool SameAs(PackageWikiContent other)
 		=> Title == other.Title
@@ -175,7 +187,8 @@ public sealed record PackageWikiContent(
 			&& Pinned == other.Pinned
 			&& Categories.SequenceEqual(other.Categories, StringComparer.Ordinal)
 			&& Requires.SameAs(other.Requires)
-			&& Members.SequenceEqual(other.Members, StringComparer.Ordinal);
+			&& Members.SequenceEqual(other.Members, StringComparer.Ordinal)
+			&& Listed == other.Listed;
 
 	/// <summary>Line ends as the merge compares them.</summary>
 	public static string NormalizeMarkdown(string markdown) => markdown.Replace("\r\n", "\n").Replace('\r', '\n');
@@ -213,8 +226,12 @@ public sealed record PackageWikiPageRecord(
 	/// <summary>The members the package last wrote (format 1.26); empty for a public page.</summary>
 	public IReadOnlyList<string> Members { get; init; } = [];
 
+	/// <summary>Whether the package last wrote the page listed (format 1.27).</summary>
+	public bool Listed { get; init; }
+
 	/// <summary>The fields as the merge compares them.</summary>
-	public PackageWikiContent Content => new(Title, Markdown, Categories, Published, Requires, Pinned) { Members = Members };
+	public PackageWikiContent Content => new(Title, Markdown, Categories, Published, Requires, Pinned)
+	{ Members = Members, Listed = Listed && Members.Count > 0 };
 }
 
 /// <summary>What happens to one package page in a plan.</summary>

@@ -114,10 +114,7 @@ public static class ViewWiki
 		var access = WikiCommandHelper.Access(parser);
 		var reader = await WikiCommandHelper.ReaderAsync(parser, executor);
 		if (!(await access.DecideAsync(reader, page, WikiAction.Read)).Allowed)
-		{
-			await notifyService.Notify(executor, $"WIKI: No such page: {target.ToPlainText().Trim()}", executor);
-			return MarkupText.Plain(ErrorMessages.Returns.NoSuchWikiPage);
-		}
+			return await WikiCommandHelper.UnreadableAsync(parser, notifyService, executor, page, target);
 
 		var maySeeDrafts = MaySeeDrafts(reader, page);
 		var localized = forceSource
@@ -318,10 +315,7 @@ public static class ViewWiki
 		// Same gates as Handle.
 		var reader = await WikiCommandHelper.ReaderAsync(parser, executor);
 		if (!(await WikiCommandHelper.Access(parser).DecideAsync(reader, page, WikiAction.Read)).Allowed)
-		{
-			await notifyService.Notify(executor, $"WIKI: No such page: {target.ToPlainText().Trim()}", executor);
-			return MarkupText.Plain(ErrorMessages.Returns.NoSuchWikiPage);
-		}
+			return await WikiCommandHelper.UnreadableAsync(parser, notifyService, executor, page, target);
 
 		var maySeeDrafts = MaySeeDrafts(reader, page);
 		var localized = forceSource ? null : await localization.LocalizeAsync(page, locale, maySeeDrafts);

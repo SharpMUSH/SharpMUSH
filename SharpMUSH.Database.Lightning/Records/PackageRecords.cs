@@ -78,6 +78,8 @@ public sealed record PackageWikiPageRecord
 	public string BaselineVersion { get; init; } = "";
 	/// <summary>The members of a private page, <c>&lt;principal&gt;/&lt;level&gt;</c>; null for a public page.</summary>
 	public string[]? Members { get; init; }
+	/// <summary>True when the package wrote the private page listed; null for not.</summary>
+	public bool? Listed { get; init; }
 }
 
 /// <summary>The stored form of <c>SharpMUSH.Library.Models.Packages.PackageDependencyRecord</c>.</summary>

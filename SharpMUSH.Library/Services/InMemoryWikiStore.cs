@@ -262,16 +262,7 @@ public sealed class InMemoryWikiStore : IWikiStore
 		lock (_requirements)
 		{
 			_requirements.TryGetValue(set.Target, out var stored);
-			set = set.Keep switch
-			{
-				WikiRequirementKeep.Members => set with { Members = stored?.Members ?? [], Keep = WikiRequirementKeep.Nothing },
-				WikiRequirementKeep.Required => set with
-				{
-					Required = stored?.Required ?? new Dictionary<WikiAction, IReadOnlyList<string>>(),
-					Keep = WikiRequirementKeep.Nothing,
-				},
-				_ => set,
-			};
+			set = set.MergedWith(stored);
 			if (set.IsEmpty) _requirements.TryRemove(set.Target, out _);
 			else _requirements[set.Target] = set;
 		}
