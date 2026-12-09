@@ -409,7 +409,7 @@ public partial class PackageManifestService
 
 		if (host == packageName && ownSlots.All(s => s.Name != rest))
 		{
-			issues.Add(PackageManifestIssue.Error($"{path}.slot", $"This package declares no slot '{rest}' under 'slots'."));
+			issues.Add(PackageManifestIssue.Error($"{path}.slot", $"This package declares no slot named '{rest}' under 'slots'."));
 			return null;
 		}
 

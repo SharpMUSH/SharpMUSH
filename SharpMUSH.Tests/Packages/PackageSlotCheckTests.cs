@@ -53,7 +53,7 @@ public class PackageSlotCheckTests
 	{
 		var change = Only(PackageSlotCheck.Plan(Package("safety", contributions: [Fills("scene/pose")]), null, [Scene]));
 
-		await Assert.That(change.Detail).IsEqualTo("scene 1.0.0 has no slot pose.");
+		await Assert.That(change.Detail).IsEqualTo("scene 1.0.0 has no slot named 'pose'.");
 	}
 
 	[Test]
@@ -184,7 +184,7 @@ public class PackageSlotCheckTests
 		{
 			("audit/log", PackageSlotAction.Add, null),
 			("engine/command", PackageSlotAction.Add, null),
-			("engine/nowhere", PackageSlotAction.Blocked, "This server has no slot engine/nowhere.")
+			("engine/nowhere", PackageSlotAction.Blocked, "This server has no slot named 'engine/nowhere'.")
 		});
 	}
 

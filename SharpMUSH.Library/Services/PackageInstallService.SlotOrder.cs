@@ -23,7 +23,7 @@ public partial class PackageInstallService
 		{
 			return dot > 0 && slot[..dot] == PackageSlotNames.Engine
 				? new Error<string>($"{slot} takes plugin classes, which run in the order their dependencies give; there is nothing to order.")
-				: new Error<string>($"There is no slot '{slot}'. See @package/slots.");
+				: new Error<string>($"There is no slot named '{slot}'. See @package/slots.");
 		}
 
 		if (spec is not { Accepts: PackageSlotForm.Attribute, Ref: not null, Attribute: not null })

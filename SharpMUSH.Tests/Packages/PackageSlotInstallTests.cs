@@ -117,8 +117,8 @@ public class PackageSlotInstallTests
 		var refused = (await Installer.ApplyAsync(Filler(filler, $"{host}/card"), Request(filler))).Expect<Error<string>>();
 
 		await Assert.That(plan.IsBlocked).IsTrue();
-		await Assert.That(plan.Slots!.Single().Detail).IsEqualTo($"{host} 1.0.0 has no slot card.");
-		await Assert.That(refused.Value).Contains($"slot {host}/card: {host} 1.0.0 has no slot card.");
+		await Assert.That(plan.Slots!.Single().Detail).IsEqualTo($"{host} 1.0.0 has no slot named 'card'.");
+		await Assert.That(refused.Value).Contains($"slot {host}/card: {host} 1.0.0 has no slot named 'card'.");
 	}
 
 	[Test]

@@ -131,8 +131,8 @@ public static class PackageSlotCheck
 			if (hostSlots.FirstOrDefault(s => s.Name == slotName) is not { } slot)
 			{
 				return host == PackageSlotNames.Engine
-					? $"This server has no slot {contribution.Slot}."
-					: $"{host} {others.FirstOrDefault(o => o.Id == host)?.Version ?? next.Version} has no slot {slotName}.";
+					? $"This server has no slot named '{contribution.Slot}'."
+					: $"{host} {others.FirstOrDefault(o => o.Id == host)?.Version ?? next.Version} has no slot named '{slotName}'.";
 			}
 
 			if (slot.Accepts != contribution.Form)
