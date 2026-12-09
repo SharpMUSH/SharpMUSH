@@ -77,7 +77,7 @@ lines, and crucially **no dbrefs**. Object identity is expressed through
 `{{ref}}` tokens that the install engine resolves to real dbrefs at apply time.
 
 ```yaml
-format: 1                       # manifest format version (omit = 1; 1.2 adds roles, 1.3 settings, 1.4 wiki pages, 1.5 attribute entries, 1.6 the engine range, 1.7 plugins, 1.8 attribute indexes, 1.9 attribute watches, 1.10 category, 1.15 grants, 1.16 title, 1.17 wiki properties, 1.18 text, decimal and date wiki properties, 1.19 function invocation limits, 1.20 subcategory and bridge, 1.21 preferences, 1.22 theme packages, 1.23 a json preference's version, 1.24 commands, 1.25 an object's privilege, 1.26 wiki packages, private pages and images, 1.27 a private page's listed flag)
+format: 1                       # manifest format version (omit = 1; 1.2 adds roles, 1.3 settings, 1.4 wiki pages, 1.5 attribute entries, 1.6 the engine range, 1.7 plugins, 1.8 attribute indexes, 1.9 attribute watches, 1.10 category, 1.15 grants, 1.16 title, 1.17 wiki properties, 1.18 text, decimal and date wiki properties, 1.19 function invocation limits, 1.20 subcategory and bridge, 1.21 preferences, 1.22 theme packages, 1.23 a json preference's version, 1.24 commands, 1.25 an object's privilege, 1.26 wiki packages, private pages and images, 1.27 a private page's listed flag, 1.28 slots and contributions)
 package: myrddins-bbs           # required — id slug: lowercase, digits, hyphens, ≤64 chars
 title: "Bulletin Boards"        # required from format "1.16" — the name people choose the package by; ≤60 chars
 version: 2.4.1                  # required — semantic version
@@ -910,6 +910,84 @@ objects:
         $+time*:@pemit %#=It is [time()].
       CMD`TIMEZONE: |-
         $+timezone *:@pemit %#=Your zone is %0.
+```
+
+## Slots and contributions (format 1.28)
+
+A slot is a named place where other packages' code runs inside a package's
+work: the `+scene` info card passing its text through each contribution in
+turn, or a plugin's service wrapped by other plugins. The host declares the slot
+in `slots:`; a package fills it in `contributes:`. A slot's full name is the
+host's package id, a dot, and its name, such as `scene.card`. The server's own
+slots start with `engine.`, so no package may be called `engine`.
+
+`slots:` lists the slots a package declares.
+
+- **`name`** - lower-case letters, digits and hyphens, words joined by dots,
+  such as `card` or `scene.pose`.
+- **`kind`** - what happens when several packages contribute:
+  `exclusive` (one owner), `list` (all shown, in order), `pipeline` (each gets
+  the previous one's output, as `chain()` runs them), `listener` (all run, none
+  sees another's result) or `feed` (one sender).
+- **`since`** - the package version that first had the slot, no later than the
+  package's own `version`. A contribution depends on at least this version.
+- **`description`** - what a contribution receives and returns.
+- **`limit`** - for a `list` slot only: how many show before the rest go into a
+  More menu.
+
+A softcode package's slot takes attributes. It names the `object` (a ref under
+`objects:`) and the `attribute` the package manager writes the ordered
+contributions into, as a list of `obj/attr` pairs. The object must not set that
+attribute itself. A plugin's slot takes C# classes; it names the full name of
+the `interface` a contribution implements, from the plugin's Abstractions
+assembly. `accepts: attribute` or `accepts: type` may be written out, and must
+match the package's kind.
+
+`contributes:` lists what a package puts in slots, one entry per slot.
+
+- **`slot`** - the slot's full name. A package may fill a slot of its own,
+  which it must then declare.
+- **`object`** and **`attribute`** - for a softcode package: the attribute on
+  one of its objects that runs in the slot.
+- **`type`** - for a plugin: the full name of the class, with `+` before a
+  nested class.
+- **`after`** and **`before`** - package ids whose contributions to the same
+  slot come before or after this one. A package is never ordered against
+  itself, and no id may be in both lists.
+
+Only softcode packages and plugins have slots or contributions. Below 1.28 both
+blocks are ignored with a warning.
+
+```yaml
+format: "1.28"
+package: scene
+version: 1.30.0
+slots:
+  - name: card
+    kind: pipeline
+    since: 1.30.0
+    object: logger
+    attribute: SLOT`CARD
+    description: "The info card's text. %0 is the card, %1 the scene."
+```
+
+```yaml
+format: "1.28"
+package: scene-safety
+contributes:
+  - slot: scene.card
+    object: filters
+    attribute: TRANSFORM`SAFETY
+    after: [scene-availability]
+```
+
+```yaml
+format: "1.28"
+package: scene-untitled
+kind: plugin
+contributes:
+  - slot: scene.service
+    type: SceneBehavior.UntitledSceneBehavior
 ```
 
 ## Application packages (`kind: application`)

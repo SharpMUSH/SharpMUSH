@@ -1,0 +1,87 @@
+namespace SharpMUSH.Library.Models.Packages;
+
+/// <summary>What a slot does when several packages contribute to it (<c>slots:</c>, format 1.28).</summary>
+public enum PackageSlotKind
+{
+	/// <summary>One contribution owns it; a second claimant is refused unless it names the owner in <c>replaces:</c>.</summary>
+	Exclusive,
+
+	/// <summary>Every contribution is shown, in order; past the slot's limit the rest go into a More menu.</summary>
+	List,
+
+	/// <summary>Every contribution runs in order, each given the previous one's output, as <c>chain()</c> runs them.</summary>
+	Pipeline,
+
+	/// <summary>Every contribution runs; none sees another's result, and one failing never stops the rest.</summary>
+	Listener,
+
+	/// <summary>One sender per slot; readers subscribe by its name.</summary>
+	Feed
+}
+
+/// <summary>What a contribution to a slot is; a softcode package's slots take attributes and a plugin's take types.</summary>
+public enum PackageSlotForm
+{
+	/// <summary>An attribute on one of a softcode package's objects, run by the host's softcode.</summary>
+	Attribute,
+
+	/// <summary>A C# class in a plugin that implements the slot's interface, resolved by the host through DI.</summary>
+	Type
+}
+
+/// <summary>
+/// A slot a package declares (<c>slots:</c>, format 1.28): a named place other packages contribute to. Its full name is
+/// the package id, a dot, and <see cref="Name"/>, such as <c>scene.card</c>. A softcode package's slot accepts
+/// <see cref="PackageSlotForm.Attribute"/> and names where the package manager keeps the ordered contributions; a
+/// plugin's accepts <see cref="PackageSlotForm.Type"/> and names the interface a contribution implements.
+/// </summary>
+/// <param name="Name">The slot's name within its package, lower case, such as <c>card</c>.</param>
+/// <param name="Kind">What happens when several packages contribute.</param>
+/// <param name="Accepts">What a contribution is.</param>
+/// <param name="Since">The package version that first had the slot; a contribution depends on at least this version.</param>
+/// <param name="Description">What a contribution receives and returns, shown to admins and authors.</param>
+/// <param name="Ref">For an attribute slot, the manifest ref of the package object that holds <see cref="Attribute"/>.</param>
+/// <param name="Attribute">For an attribute slot, the attribute the package manager writes the ordered contributions into, such as <c>SLOT`CARD</c>.</param>
+/// <param name="Interface">For a type slot, the full name of the interface a contribution implements, from the plugin's Abstractions assembly.</param>
+/// <param name="Limit">For a list slot, how many contributions show before the rest go into a More menu; null for no limit.</param>
+public sealed record PackageSlotSpec(
+	string Name,
+	PackageSlotKind Kind,
+	PackageSlotForm Accepts,
+	PackageVersion Since,
+	string Description,
+	string? Ref = null,
+	string? Attribute = null,
+	string? Interface = null,
+	int? Limit = null);
+
+/// <summary>
+/// What a package puts in a slot, another package's, its own or the engine's (<c>contributes:</c>, format 1.28): an
+/// attribute on one of a softcode package's objects, or a class in a plugin.
+/// </summary>
+/// <param name="Slot">The slot's full name, such as <c>scene.card</c> or <c>engine.command</c>.</param>
+/// <param name="Form">What the contribution is.</param>
+/// <param name="After">Package ids whose contributions to the same slot come before this one.</param>
+/// <param name="Before">Package ids whose contributions to the same slot come after this one.</param>
+/// <param name="Ref">For <see cref="PackageSlotForm.Attribute"/>, the manifest ref of the object holding <see cref="Attribute"/>.</param>
+/// <param name="Attribute">For <see cref="PackageSlotForm.Attribute"/>, the attribute that runs, upper case.</param>
+/// <param name="TypeName">For <see cref="PackageSlotForm.Type"/>, the full name of the class.</param>
+public sealed record PackageContributionSpec(
+	string Slot,
+	PackageSlotForm Form,
+	IReadOnlyList<string> After,
+	IReadOnlyList<string> Before,
+	string? Ref = null,
+	string? Attribute = null,
+	string? TypeName = null)
+{
+	/// <summary>The part of <see cref="Slot"/> before the first dot: a package id, or <c>engine</c>.</summary>
+	public string Host => Slot[..Slot.IndexOf('.')];
+}
+
+/// <summary>The slot name prefix the server owns; no package may take it as its id.</summary>
+public static class PackageSlotNames
+{
+	/// <summary>The engine's own slots, such as <c>engine.command</c>; they take plugin types.</summary>
+	public const string Engine = "engine";
+}

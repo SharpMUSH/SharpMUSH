@@ -116,6 +116,24 @@ public sealed record PackageManifest(
 	/// <summary>The commands the package adds; never null.</summary>
 	public IReadOnlyList<PackageCommandSpec> AddedCommands => Commands ?? [];
 
+	/// <summary>
+	/// The slots the package declares for other packages to fill (<c>slots:</c>, format 1.28); null for none (see
+	/// <see cref="DeclaredSlots"/>).
+	/// </summary>
+	public IReadOnlyList<PackageSlotSpec>? Slots { get; init; }
+
+	/// <summary>The slots the package declares; never null.</summary>
+	public IReadOnlyList<PackageSlotSpec> DeclaredSlots => Slots ?? [];
+
+	/// <summary>
+	/// What the package puts in slots, its own or another package's or the server's (<c>contributes:</c>, format 1.28);
+	/// null for none (see <see cref="Contributions"/>).
+	/// </summary>
+	public IReadOnlyList<PackageContributionSpec>? Contributes { get; init; }
+
+	/// <summary>What the package puts in slots; never null.</summary>
+	public IReadOnlyList<PackageContributionSpec> Contributions => Contributes ?? [];
+
 	/// <summary>What the package ships: softcode objects, wiki pages, a portal application, a plugin.</summary>
 	public PackageContents Contents =>
 		(Objects.Count > 0 ? PackageContents.Softcode : PackageContents.None)
@@ -309,7 +327,7 @@ public enum PackageApplicationDisplay
 public sealed record PackageFormatVersion(int Major, int Minor)
 {
 	/// <summary>The format version this parser implements.</summary>
-	public static PackageFormatVersion Supported { get; } = new(1, 27);
+	public static PackageFormatVersion Supported { get; } = new(1, 28);
 
 	public override string ToString() => Minor == 0 ? $"{Major}" : $"{Major}.{Minor}";
 }

@@ -28,7 +28,7 @@ public partial class PackageManifestService : IPackageManifestService
 		"category", "subcategory", "bridge", "wiki_collection_name", "wiki_landing_page",
 		"convention_prefix", "requires_server", "verified_server", "maximum_server", "replaces", "conflicts", "depends", "configure", "objects",
 		"kind", "application", "binaries", "categories", "permissions", "roles", "settings", "locale", "wiki", "plugins",
-		"attributes", "grants", "wiki_properties", "preferences", "themes", "commands", "pin_order", "images"
+		"attributes", "grants", "wiki_properties", "preferences", "themes", "commands", "pin_order", "images", "slots", "contributes"
 	};
 
 	private static readonly IReadOnlySet<string> KnownBinaryFileKeys = new HashSet<string>(StringComparer.Ordinal)
@@ -124,6 +124,11 @@ public partial class PackageManifestService : IPackageManifestService
 			issues.Add(PackageManifestIssue.Error("package",
 				$"'{name}' is not a valid package id (lowercase letters, digits, hyphens; must start with a letter; max {MaxPackageIdLength} chars)."));
 		}
+		else if (name == PackageSlotNames.Engine)
+		{
+			issues.Add(PackageManifestIssue.Error("package",
+				$"'{name}' is reserved for the server's own slots ({name}.*); choose another package id."));
+		}
 		else if (name == BuiltInPreferences.PackageId)
 		{
 			issues.Add(PackageManifestIssue.Error("package",
@@ -218,6 +223,8 @@ public partial class PackageManifestService : IPackageManifestService
 
 		var preferences = ReadPreferences(doc, format, issues);
 		var commands = ReadCommands(doc, kind, format, objects, issues);
+		var slots = ReadSlots(doc, kind, format, version, objects, issues);
+		var contributions = ReadContributions(doc, name, kind, format, objects, slots, issues);
 		var settings = ReadSettings(doc, kind, issues);
 		var locale = ReadLocale(doc, issues);
 		var wiki = ReadWiki(doc, kind, format, declarations, dependencies.Count > 0, issues);
@@ -268,6 +275,8 @@ public partial class PackageManifestService : IPackageManifestService
 			Subcategory = subcategory,
 			Preferences = preferences.Count == 0 ? null : preferences,
 			Commands = commands.Count == 0 ? null : commands,
+			Slots = slots.Count == 0 ? null : slots,
+			Contributes = contributions.Count == 0 ? null : contributions,
 			Themes = themes.Count == 0 ? null : themes,
 			PinOrder = pinOrder.Count == 0 ? null : pinOrder,
 			Images = images.Count == 0 ? null : images
