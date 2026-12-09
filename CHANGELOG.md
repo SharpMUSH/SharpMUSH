@@ -26,6 +26,7 @@ Two version numbers matter:
 
 ### Fixed
 
+- jobs 1.22.1: `+job <#>` tells staff how to tick a checklist step (`+job/check <#>=<step>`) and untick it (`/uncheck`) under the job's checklist, and `+help jobs` says so too.
 - Closing a character's sheet on Play no longer crashes the page. On a game without the highlights package, the portal asks for pose favourites once per page load instead of once for every scene it shows.
 
 [Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.6...HEAD

@@ -975,6 +975,9 @@ public class JobsIntegrationTests
 		var read = await As(player, "+job 1");
 		await Assert.That(read).Contains("0 of 2 done").And.Contains("1. [ ] Sheet checked").And.Contains("2. [ ] Background, read twice")
 			.Because("a job keeps the checklist its bucket had when it was filed");
+		await Assert.That(read).DoesNotContain("+job/check");
+		await Assert.That(await As(staff, "+job 1")).Contains("+job/check 1=<step> ticks a step and +job/uncheck 1=<step> unticks it.")
+			.Because("staff reading a job with a checklist are told how to tick its steps");
 		await Assert.That(await As(player, "+job/check 1=1")).Contains("Only staff");
 		await Assert.That(await As(staff, "+job/check 1=3")).Contains("Job 1 has no step 3.");
 		await Assert.That(await As(staff, "+job/check 1=1")).Contains("Step 1 of job 1 is done: Sheet checked");
