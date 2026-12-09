@@ -247,7 +247,7 @@ packages:
   - path: watch/
     name: Watch
     package: watch
-    version: 1.7.3
+    version: 1.7.4
     description: +watch and +friend — hearing when the people you watch connect and leave (requires who-where)
   - path: watch-help/
     name: Watch list help
