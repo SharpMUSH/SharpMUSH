@@ -106,7 +106,7 @@ public partial class PackageInstallService
 					}
 
 					loop.Add(packageId);
-					return new Error<string>($"Plan is blocked: its dependencies make a loop: {string.Join(" -> ", loop)}.");
+					return new Error<string>($"Plan is blocked: its dependencies make a loop: {PackageSlotCheck.LoopText(loop, "needs", "needs")}.");
 				}
 
 				if (cameFrom.TryAdd(next, at))

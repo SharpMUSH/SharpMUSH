@@ -7217,6 +7217,24 @@
   <data name="PkgCommandBlocked" xml:space="preserve">
     <value>Command</value>
   </data>
+  <data name="PkgSlotBlocked" xml:space="preserve">
+    <value>Slot</value>
+  </data>
+  <data name="PkgSlotsCount" xml:space="preserve">
+    <value>Slots ({0})</value>
+  </data>
+  <data name="PkgSlotsSub" xml:space="preserve">
+    <value>The slots this package offers for other packages to fill, and the ones it fills in other packages. @package/slot &lt;name&gt; shows everything that fills a slot, in the order it runs.</value>
+  </data>
+  <data name="PkgSlot" xml:space="preserve">
+    <value>Slot</value>
+  </data>
+  <data name="PkgSlotFills" xml:space="preserve">
+    <value>Fills</value>
+  </data>
+  <data name="PkgSlotDeclares" xml:space="preserve">
+    <value>Offers</value>
+  </data>
   <data name="PkgCommandsCount" xml:space="preserve">
     <value>Commands ({0})</value>
   </data>

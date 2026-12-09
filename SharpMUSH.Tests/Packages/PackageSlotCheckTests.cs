@@ -82,9 +82,8 @@ public class PackageSlotCheckTests
 			Package("scene-safety", contributions: [Fills("scene.card", after: ["scene-availability"])]), null, [Scene, availability]));
 
 		await Assert.That(change.Action).IsEqualTo(PackageSlotAction.Blocked);
-		await Assert.That(change.Detail).Contains("Its order makes a loop:");
-		await Assert.That(change.Detail).Contains("scene-safety");
-		await Assert.That(change.Detail).Contains("scene-availability");
+		await Assert.That(change.Detail).IsEqualTo(
+			"Its order makes a loop: scene-safety runs after scene-availability and scene-availability after scene-safety.");
 	}
 
 	[Test]

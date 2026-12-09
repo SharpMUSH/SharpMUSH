@@ -289,7 +289,7 @@ public class PackageSlotInstallTests
 			    attribute: CARD
 			"""), Request(first))).Expect<Error<string>>();
 
-		await Assert.That(refused.Value).Contains($"its dependencies make a loop: {first} -> {second} -> {first}.");
+		await Assert.That(refused.Value).Contains($"its dependencies make a loop: {first} needs {second} and {second} needs {first}.");
 		await Assert.That((await Registry.GetInstalledPackageAsync(first)).Expect<InstalledPackageRecord>().Version).IsEqualTo("1.0.0");
 	}
 

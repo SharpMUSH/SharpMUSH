@@ -149,7 +149,7 @@ public static class PackageSlotCheck
 
 			return OrderingLoop(next.Id, contribution,
 				fillers.Where(f => f.Contribution.Slot == contribution.Slot).ToList()) is { } loop
-				? $"Its order makes a loop: {string.Join(" -> ", loop)}."
+				? $"Its order makes a loop: {LoopText(loop)}."
 				: null;
 		}
 	}
@@ -161,7 +161,17 @@ public static class PackageSlotCheck
 	public static IReadOnlyList<string>? OrderingLoop(string package, PackageContributionSpec contribution,
 		IReadOnlyList<(string Package, PackageContributionSpec Contribution)> others)
 		=> OrderOf(others.Where(o => o.Package != package).Append((Package: package, Contribution: contribution)).ToList())
-			.Cycles.FirstOrDefault(cycle => cycle.Contains(package, StringComparer.Ordinal));
+			.Cycles.FirstOrDefault(cycle => cycle.Contains(package, StringComparer.Ordinal)) is { } cycle
+			? StartingAt(cycle, package)
+			: null;
+
+	/// <summary>The same loop read from <paramref name="package"/>, the one being installed, round to it again.</summary>
+	private static IReadOnlyList<string> StartingAt(IReadOnlyList<string> cycle, string package)
+	{
+		var ring = cycle[0] == cycle[^1] ? cycle.Take(cycle.Count - 1).ToList() : cycle.ToList();
+		var start = ring.IndexOf(package);
+		return [.. ring.Skip(start), .. ring.Take(start), package];
+	}
 
 	/// <summary>
 	/// A slot's contributors in the order they run: each after the packages its <c>after</c> names and before those its
@@ -192,6 +202,17 @@ public static class PackageSlotCheck
 
 		return PackageDependencyOrder.For(first.Keys.Order(StringComparer.Ordinal), id => first[id].Order(StringComparer.Ordinal));
 	}
+
+	/// <summary>Reads an ordering loop out link by link: "a runs after b, b after c and c after a".</summary>
+	private static string LoopText(IReadOnlyList<string> loop) => LoopText(loop, "runs after", "after");
+
+	/// <summary>
+	/// Reads a loop (its first id repeated at the end) out link by link, the first link with <paramref name="firstVerb"/>
+	/// and the rest with <paramref name="verb"/>: "a needs b, b needs c and c needs a".
+	/// </summary>
+	public static string LoopText(IReadOnlyList<string> loop, string firstVerb, string verb)
+		=> Join(loop.Zip(loop.Skip(1), (from, to) => (from, to))
+			.Select((link, at) => $"{link.from} {(at == 0 ? firstVerb : verb)} {link.to}").ToList());
 
 	private static bool Reshaped(PackageSlotSpec was, PackageSlotSpec now)
 		=> was.Kind != now.Kind || was.Accepts != now.Accepts || was.Interface != now.Interface;
