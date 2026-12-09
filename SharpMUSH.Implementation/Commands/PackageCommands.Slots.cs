@@ -85,27 +85,27 @@ public partial class Commands
 			: ServerLayout.Listing(
 				[
 					new TableColumn(MarkupText.Plain("#")) { Wrap = false },
-					new TableColumn(MarkupText.Plain("Package")) { Wrap = false },
-					new TableColumn(MarkupText.Plain("Runs")) { Min = 10 },
-					new TableColumn(MarkupText.Plain("Order")) { Priority = 2 },
+					// The package and what it is ordered after or before, which wrap at spaces; the attribute path
+					// beside them is one word, and broken across lines it could no longer be copied.
+					new TableColumn(MarkupText.Plain("Package")) { Min = 15 },
+					new TableColumn(MarkupText.Plain("Runs")) { Wrap = false },
 				],
 				slot.Fillers.Select((filler, index) => new[]
 				{
 					(index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture),
-					filler.Package,
-					filler.Form == PackageSlotForm.Type ? filler.TypeName! : $"{filler.Ref}/{filler.Attribute}",
-					OrderText(filler)
+					OrderText(filler) is { } order ? $"{filler.Package} {order}" : filler.Package,
+					filler.Form == PackageSlotForm.Type ? filler.TypeName! : $"{filler.Ref}/{filler.Attribute}"
 				}));
 
 		return ServerLayout.Build(ServerLayout.Section(MarkupText.Plain(slot.Name), ServerLayout.KeyValues(fields), runs),
 			78, parser.HouseLook());
 
-		static string OrderText(PackageSlotFiller filler)
+		static string? OrderText(PackageSlotFiller filler)
 			=> string.Join("; ", new[]
 			{
 				filler.After.Count > 0 ? $"after {string.Join(", ", filler.After)}" : null,
 				filler.Before.Count > 0 ? $"before {string.Join(", ", filler.Before)}" : null
-			}.OfType<string>()) is { Length: > 0 } text ? text : "-";
+			}.OfType<string>()) is { Length: > 0 } text ? $"({text})" : null;
 	}
 
 	private static string KindName(PackageSlotKind kind) => kind.ToString().ToLowerInvariant();

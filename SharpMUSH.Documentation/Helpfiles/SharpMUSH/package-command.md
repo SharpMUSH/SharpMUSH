@@ -63,7 +63,7 @@ A package that names no author or license shows `-` in the list and `not named` 
 
 A slot is a place where one package runs other packages' code. A package declares it under `slots:` and fills one under `contributes:`. A softcode package's slot takes attributes; a plugin's slot and the server's `engine.*` slots take classes.
 
-`@package/slots` lists every slot, its kind, and who fills it, in the order they run; with `<package-id>`, only the slots that package declares or fills. `@package/slot` shows one slot and its contributions in order, with the `after` and `before` each names.
+`@package/slots` lists every slot, its kind, and who fills it, in the order they run; with `<package-id>`, only the slots that package declares or fills. `@package/slot` shows one slot and its contributions in order, each with the `after` and `before` it names in brackets.
 
 The server keeps an attribute slot's list in the attribute the slot names, as `<objid>/<attribute>` words, and rewrites it on every install, update, rollback and uninstall. The package runs it with `chain()`, `map()` or `iter()`.
 
@@ -79,9 +79,9 @@ Output:
 =| board.card |=========================================
 Kind:    pipeline
 Kept in: #12:1765200000/SLOT`CARD
-#  Package  Runs                  Order
-1  pins     marks/TRANSFORM`CARD  -
-2  stamps   marks/TRANSFORM`CARD  after pins
+#  Package              Runs
+1  pins                 marks/TRANSFORM`CARD
+2  stamps (after pins)  marks/TRANSFORM`CARD`STAMP
 ```
 
 ## Exporting objects as a package
