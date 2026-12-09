@@ -41,7 +41,7 @@ objects:
     target: "{{plus-help/librarian}}"
     attributes:
       SRC`AVAIL: |-
-        {{availability/availability_help}}
+        {{availability/availability_help}} [iter(get({{availability/availability_help}}/SLOT`TOPICS),u(%i0))]
 
   # Lines the availability package's messages end with when +help is here, through its FUN`HINT: HINT`<message>.
   - ref: message_hints

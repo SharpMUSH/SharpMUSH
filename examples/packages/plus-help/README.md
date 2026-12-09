@@ -87,6 +87,11 @@ leaves on the librarian, so reading a topic is one code path whoever wrote it. `
 leaf by hand, for a system no package installed. `@package/slot plus-help/sources` lists every package
 that adds topics.
 
+A package that adds topics to another package's source keeps them on an object of its own and fills
+that package's `<package>/topics` slot with an attribute naming the object; the source's registration lists
+those objects beside its own, as `scene-help` does with `` {{scene/scene_help}} [iter(get({{scene/scene_help}}/SLOT`TOPICS),u(%i0))] ``.
+`highlights` adds `+help scene highlights` this way.
+
 `hello-world`, in the SharpMUSH.Guide repository under `Examples/Packages/`, is the smallest complete example; `scene` is a full one.
 
 ### Four things that will bite you

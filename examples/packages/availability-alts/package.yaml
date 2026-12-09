@@ -33,6 +33,9 @@ contributes:
   - slot: availability/together
     object: availability_together
     attribute: TRANSFORM`AVAIL`TOGETHER`ALTS
+  - slot: availability/topics
+    object: availability_alts_help
+    attribute: TOPICS
 
 objects:
   # On the Availability object, which u()s it: %0 the characters so far and %1 a player. When the player's account
@@ -49,8 +52,13 @@ objects:
 
   # The topic, beside the availability topics: +help avail alts once availability-help is installed too.
   - ref: availability_alts_help
-    target: "{{availability/availability_help}}"
+    type: thing
+    name: "Availability Alts help"
     attributes:
+      HELP: |-
+        The +help topics availability-alts adds to availability's.
+      TOPICS: |-
+        {{availability_alts_help}}
       HELP`AVAIL`ALTS: |-
         When your account's list of alts is public \(`+alts/public on`\), the characters on it count as one person in `+avail`: `+avail <name>` shows the week of every one of them, `+avail/find` counts one free only when all of them are, and a scene's card counts them the same way. Its footer names the others it counted.
 

@@ -16,7 +16,7 @@ requires_server: ">=0.1"
 # uninstalling it takes the topics out of +help, and neither package changes.
 depends:
   - package: census
-    version: ">=1.0"
+    version: ">=1.1"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/census/
@@ -38,4 +38,4 @@ objects:
     target: "{{plus-help/librarian}}"
     attributes:
       SRC`CENSUS: |-
-        {{census/census_help}}
+        {{census/census_help}} [iter(get({{census/census_help}}/SLOT`TOPICS),u(%i0))]

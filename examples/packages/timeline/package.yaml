@@ -34,6 +34,9 @@ contributes:
   - slot: scene/details
     object: details
     attribute: DETAIL`TIMELINE
+  - slot: scene/topics
+    object: scene_date_help
+    attribute: TOPICS
 
 objects:
   # The command object, in the master room. WIZARD because it writes the IC date onto other people's scenes
@@ -290,8 +293,13 @@ objects:
         The Scene plugin raises an event when a scene starts \(`help event scene`\). This package's `` SCENE`STATUS`TIMELINE `` on the event handler is how a scene is dated then.
 
   - ref: scene_date_help
-    target: "{{scene/scene_help}}"
+    type: thing
+    name: "Timeline help"
     attributes:
+      HELP: |-
+        The +help topics timeline adds to scene's.
+      TOPICS: |-
+        {{scene_date_help}}
       SEE`SCENE`DATE: |-
         timeline|time ic|scene details
       HELP`SCENE`DATE: |-

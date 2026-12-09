@@ -19,7 +19,7 @@ plugins: [scene]
 # scene's card. Uninstalling it takes the switch and the card line away; the pages keep the scenes they list.
 depends:
   - package: casefiles
-    version: ">=1.0"
+    version: ">=1.2"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/casefiles/
@@ -35,6 +35,9 @@ contributes:
   - slot: scene/card
     object: scene_card
     attribute: TRANSFORM`CARD`CASEFILES
+  - slot: casefiles/topics
+    object: scene_help
+    attribute: TOPICS
 
 objects:
   # +casefile/scene <case file>=<scene>, on the Case Files object: one more route and its routine.
@@ -92,8 +95,13 @@ objects:
         %0[ulocal({{casefiles/casefiles}}/FUN`SCENE`CARD,%1,%#)]
 
   - ref: scene_help
-    target: "{{casefiles/casefiles_help}}"
+    type: thing
+    name: "Casefiles Scene help"
     attributes:
+      HELP: |-
+        The +help topics casefiles-scene adds to casefiles's.
+      TOPICS: |-
+        {{scene_help}}
       SEE`CASEFILE`SCENE: |-
         scene
       HELP`CASEFILE`SCENE: |-

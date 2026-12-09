@@ -136,6 +136,12 @@ slots:
     object: logger
     attribute: SLOT`DETAILS
     description: "A scene detail, such as a content warning. The contribution is DETAIL`<KEY>, a JSON object like the one +scene/detail/add writes; a contribution with leaves under it adds one detail per leaf."
+  - name: topics
+    kind: list
+    since: 1.31.0
+    object: scene_help
+    attribute: SLOT`TOPICS
+    description: "+help topics another package adds to scene's. The contribution is an attribute whose value is an object carrying a HELP tree, with SEE and LOCK beside it, as scene's own help object does."
 
 objects:
   - ref: logger

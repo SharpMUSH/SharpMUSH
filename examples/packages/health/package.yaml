@@ -26,6 +26,12 @@ slots:
     object: health
     attribute: SLOT`HEALTH`SCREEN
     description: "The +health summary. %0 the summary so far, %1 the reader, %2 the days; returns the summary with its own lines added."
+  - name: topics
+    kind: list
+    since: 1.7.0
+    object: health_help
+    attribute: SLOT`TOPICS
+    description: "+help topics another package adds to health's. The contribution is an attribute whose value is an object carrying a HELP tree, with SEE and LOCK beside it, as health's own help object does."
 
 objects:
   # The command object, in the master room. WIZARD because it calls activity(), which needs players.view. Every

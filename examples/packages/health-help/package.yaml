@@ -16,7 +16,7 @@ requires_server: ">=0.1"
 # uninstalling it takes the topics out of +help, and neither package changes.
 depends:
   - package: health
-    version: ">=1.2"
+    version: ">=1.7"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/health/
@@ -38,4 +38,4 @@ objects:
     target: "{{plus-help/librarian}}"
     attributes:
       SRC`HEALTH: |-
-        {{health/health_help}}
+        {{health/health_help}} [iter(get({{health/health_help}}/SLOT`TOPICS),u(%i0))]

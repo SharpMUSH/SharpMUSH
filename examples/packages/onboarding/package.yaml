@@ -35,6 +35,12 @@ slots:
     object: guide
     attribute: SLOT`NOTES
     description: "A line +welcome shows in place of a step's hint. The contribution is NOTE`<KEY>, <KEY> the step's, evaluated with %0 the player."
+  - name: topics
+    kind: list
+    since: 1.5.0
+    object: onboarding_help
+    attribute: SLOT`TOPICS
+    description: "+help topics another package adds to onboarding's. The contribution is an attribute whose value is an object carrying a HELP tree, with SEE and LOCK beside it, as onboarding's own help object does."
 
 objects:
   # The command object, in the master room. WIZARD because it writes each player's progress on the player, sends the

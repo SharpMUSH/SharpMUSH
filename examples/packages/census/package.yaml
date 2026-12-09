@@ -33,6 +33,12 @@ slots:
     object: census
     attribute: SLOT`KINDS
     description: "A kind of value a census dimension reads. The contribution is KIND`<NAME>: given %0 the characters and %1 the dimension's path, it returns one value per character, one per line; FIND and TEST leaves under it may narrow a search."
+  - name: topics
+    kind: list
+    since: 1.1.0
+    object: census_help
+    attribute: SLOT`TOPICS
+    description: "+help topics another package adds to census's. The contribution is an attribute whose value is an object carrying a HELP tree, with SEE and LOCK beside it, as census's own help object does."
 
 objects:
   # The command object, in the master room. WIZARD because it finds every character with lsearch() and reads

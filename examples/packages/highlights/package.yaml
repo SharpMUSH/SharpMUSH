@@ -35,6 +35,9 @@ contributes:
   - slot: scene/pose-rule
     object: favourites
     attribute: TRANSFORM`POSE`RULE`FAVOURITE
+  - slot: scene/topics
+    object: highlights_help
+    attribute: TOPICS
 
 objects:
   # The favourites, one branch per favourited pose and one leaf per player:
@@ -315,8 +318,13 @@ objects:
   # +help scene highlights, a subtopic of +help scene. Bodies are evaluated, so brackets, parentheses and percent
   # signs are escaped.
   - ref: highlights_help
-    target: "{{scene/scene_help}}"
+    type: thing
+    name: "Highlights help"
     attributes:
+      HELP: |-
+        The +help topics highlights adds to scene's.
+      TOPICS: |-
+        {{highlights_help}}
       SEE`SCENE`HIGHLIGHTS: |-
         scene pose|scene filters
       HELP`SCENE`HIGHLIGHTS: |-

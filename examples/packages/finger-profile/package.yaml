@@ -37,6 +37,9 @@ contributes:
   - slot: profile-handler/data
     object: finger_profile_filters
     attribute: TRANSFORM`PROFILE`DATA`FINGER
+  - slot: finger/topics
+    object: finger_profile_help
+    attribute: TOPICS
 
 objects:
   # The two filters and their helpers, on the HTTP handler beside profile-handler's routes. The fields are read
@@ -132,8 +135,13 @@ objects:
 
   # The topic, beside finger's: +help finger portal once finger-help is installed too.
   - ref: finger_profile_help
-    target: "{{finger/finger_help}}"
+    type: thing
+    name: "Finger Profile help"
     attributes:
+      HELP: |-
+        The +help topics finger-profile adds to finger's.
+      TOPICS: |-
+        {{finger_profile_help}}
       HELP`FINGER`PORTAL: |-
         A character's portal profile shows their `+finger` fields, each read as `+finger` shows them to whoever is looking. A field the player hid shows only to them and to staff who edit profiles, and a field nobody filled in is left out. A visitor who is not signed in sees what everyone sees. The `+oocfinger` fields stay in the game.
 

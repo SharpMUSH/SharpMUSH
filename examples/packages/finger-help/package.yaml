@@ -41,7 +41,7 @@ objects:
     target: "{{plus-help/librarian}}"
     attributes:
       SRC`FINGER: |-
-        {{finger/finger_help}}
+        {{finger/finger_help}} [iter(get({{finger/finger_help}}/SLOT`TOPICS),u(%i0))]
 
   # Lines the finger package's messages end with when +help is here, through its FUN`HINT: HINT`<message>.
   - ref: message_hints

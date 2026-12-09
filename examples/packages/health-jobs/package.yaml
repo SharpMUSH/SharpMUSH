@@ -32,6 +32,9 @@ contributes:
   - slot: health/screen
     object: health_attach
     attribute: TRANSFORM`HEALTH`SCREEN`JOBS
+  - slot: health/topics
+    object: help_attach
+    attribute: TOPICS
 
 objects:
   # The reader. WIZARD, and holds game.see_all (granted at install) so jobs() and job() answer it for every job,
@@ -138,8 +141,13 @@ objects:
         flags: [cmdsyntax]
 
   - ref: help_attach
-    target: "{{health/health_help}}"
+    type: thing
+    name: "Health Jobs help"
     attributes:
+      HELP: |-
+        The +help topics health-jobs adds to health's.
+      TOPICS: |-
+        {{help_attach}}
       HELP`HEALTH`STAFF: |-
         `+health/staff` shows staff load from the jobs package: a row for each staffer handling an open job, with how many they handle, how many of those wait on staff, and how long the oldest has waited. `Nobody` counts the open jobs with no handler. A role a job is assigned to shows as `+<role>`.
 

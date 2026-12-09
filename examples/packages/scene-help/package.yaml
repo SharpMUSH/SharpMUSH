@@ -44,7 +44,7 @@ objects:
     target: "{{plus-help/librarian}}"
     attributes:
       SRC`SCENE: |-
-        {{scene/scene_help}}
+        {{scene/scene_help}} [iter(get({{scene/scene_help}}/SLOT`TOPICS),u(%i0))]
 
   # +scene/help lists the commands; this adds the topic that explains them, after the list.
   - ref: help_pointer

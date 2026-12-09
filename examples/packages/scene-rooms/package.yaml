@@ -29,6 +29,9 @@ contributes:
   - slot: scene/help
     object: verbs
     attribute: TRANSFORM`HELP`COPY
+  - slot: scene/topics
+    object: rooms_help
+    attribute: TOPICS
 
 objects:
   # The Scene Rooms object: the settings, one record per live copy, and the routines that make and remove copies.
@@ -314,8 +317,13 @@ objects:
   # +help scene rooms, a subtopic of +help scene. Bodies are evaluated, so brackets, parentheses and percent signs are
   # escaped.
   - ref: rooms_help
-    target: "{{scene/scene_help}}"
+    type: thing
+    name: "Scene Rooms help"
     attributes:
+      HELP: |-
+        The +help topics scene-rooms adds to scene's.
+      TOPICS: |-
+        {{rooms_help}}
       SEE`SCENE`ROOMS: |-
         scene|scene join
       HELP`SCENE`ROOMS: |-

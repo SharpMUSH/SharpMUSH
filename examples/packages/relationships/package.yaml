@@ -58,6 +58,12 @@ slots:
     object: relationships
     attribute: SLOT`LINES
     description: "A line on a relationship card. The contribution is LINE`<order>`<KEY>, whose value is the line's label, with a SHOW leaf that works out its value (%<target> the character, %<viewer> the reader) and an optional LINK leaf for the portal."
+  - name: topics
+    kind: list
+    since: 1.7.0
+    object: rel_help
+    attribute: SLOT`TOPICS
+    description: "+help topics another package adds to relationships's. The contribution is an attribute whose value is an object carrying a HELP tree, with SEE and LOCK beside it, as relationships's own help object does."
 
 objects:
   # The command object, in the master room. WIZARD because it writes both players' attributes when one of them

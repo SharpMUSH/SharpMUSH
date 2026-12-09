@@ -34,6 +34,9 @@ contributes:
   - slot: relationships/lines
     object: card_line
     attribute: LINE`030`SCENE
+  - slot: relationships/topics
+    object: card_help
+    attribute: TOPICS
 
 objects:
   # One more card line on the Relationships object, the way its help says lines are added: LINE`<order>`<KEY> is
@@ -62,8 +65,13 @@ objects:
         flags: [funsyntax]
 
   - ref: card_help
-    target: "{{relationships/rel_help}}"
+    type: thing
+    name: "Relationships Scene help"
     attributes:
+      HELP: |-
+        The +help topics relationships-scene adds to relationships's.
+      TOPICS: |-
+        {{card_help}}
       HELP`REL`SCENE: |-
         With `relationships-scene` installed, a card shows Last scene together: the latest scene you and that character both belong to, and how long since anyone posed in it. In the portal it links to the scene's log.
 

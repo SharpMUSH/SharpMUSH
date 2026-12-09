@@ -41,7 +41,7 @@ objects:
     target: "{{plus-help/librarian}}"
     attributes:
       SRC`ONBOARDING: |-
-        {{onboarding/onboarding_help}}
+        {{onboarding/onboarding_help}} [iter(get({{onboarding/onboarding_help}}/SLOT`TOPICS),u(%i0))]
 
   # A step the player ticks off: nothing tells the game they read it.
   - ref: help_step

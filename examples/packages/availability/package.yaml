@@ -49,6 +49,12 @@ slots:
     object: availability
     attribute: SLOT`HINTS
     description: "A line added to one of this package's messages. The contribution is HINT`<MESSAGE>: <MESSAGE> names the message, and the attribute's value is the line, given %1 and on."
+  - name: topics
+    kind: list
+    since: 1.9.0
+    object: availability_help
+    attribute: SLOT`TOPICS
+    description: "+help topics another package adds to availability's. The contribution is an attribute whose value is an object carrying a HELP tree, with SEE and LOCK beside it, as availability's own help object does."
 
 objects:
   # The command object, in the master room. WIZARD because it reads every player's zone. +avail is the package's

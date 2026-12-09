@@ -20,7 +20,7 @@ requires_server: ">=1.0"
 # player cannot set the field with +finger/set, as it is not one of their PROFILE` values.
 depends:
   - package: achievements
-    version: ">=1.0"
+    version: ">=1.3"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/achievements/
@@ -36,6 +36,9 @@ contributes:
   - slot: finger/fields
     object: achievements_finger_field
     attribute: FIELD`ACHIEVEMENTS
+  - slot: achievements/topics
+    object: achievements_finger_help
+    attribute: TOPICS
 
 objects:
   # The field, an entry in +finger's field table (staff move or remove it with +config finger/fields like any other),
@@ -55,8 +58,13 @@ objects:
 
   # The topic, beside the achievements topics: +help achievements finger once achievements-help is installed too.
   - ref: achievements_finger_help
-    target: "{{achievements/achievements_help}}"
+    type: thing
+    name: "Achievements Finger help"
     attributes:
+      HELP: |-
+        The +help topics achievements-finger adds to achievements's.
+      TOPICS: |-
+        {{achievements_finger_help}}
       HELP`ACHIEVEMENTS`FINGER: |-
         The plaques you feature show on your `+oocfinger`, under Plaques, in the order you featured them. Feature one with `+achievements/feature <plaque>`; see `+help achievements`.
 

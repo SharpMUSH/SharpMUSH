@@ -40,6 +40,9 @@ contributes:
   - slot: scene/card
     object: scene_card
     attribute: TRANSFORM`CARD`AVAILABILITY
+  - slot: availability/topics
+    object: availability_help_scene
+    attribute: TOPICS
 
 objects:
   # On the Availability object, which runs them: +avail includes INC`<route> with its registers (cmd_left,
@@ -103,8 +106,13 @@ objects:
   # The help topic joins +help avail as a subtopic. Bodies are evaluated, so brackets, parentheses and percent
   # signs are escaped.
   - ref: availability_help_scene
-    target: "{{availability/availability_help}}"
+    type: thing
+    name: "Scene Availability help"
     attributes:
+      HELP: |-
+        The +help topics scene-availability adds to availability's.
+      TOPICS: |-
+        {{availability_help_scene}}
       SEE`AVAIL`SCENE: |-
         avail find|scene schedule
       HELP`AVAIL`SCENE: |-

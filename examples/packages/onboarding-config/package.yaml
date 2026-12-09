@@ -17,7 +17,7 @@ requires_server: ">=0.1"
 # topic that says how to use them.
 depends:
   - package: onboarding
-    version: ">=1.0"
+    version: ">=1.5"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/onboarding/
@@ -33,6 +33,9 @@ contributes:
   - slot: plus-config/systems
     object: config_registration
     attribute: SYSTEM`ONBOARDING
+  - slot: onboarding/topics
+    object: config_help
+    attribute: TOPICS
 
 objects:
   - ref: config_registration
@@ -44,8 +47,13 @@ objects:
   # +help welcome staff, beside the onboarding package's own topics. Bodies are evaluated, so brackets, parentheses
   # and percent signs are escaped.
   - ref: config_help
-    target: "{{onboarding/onboarding_help}}"
+    type: thing
+    name: "Onboarding Config help"
     attributes:
+      HELP: |-
+        The +help topics onboarding-config adds to onboarding's.
+      TOPICS: |-
+        {{config_help}}
       LOCK`WELCOME`STAFF: |-
         perm^config.admin
       HELP`WELCOME`STAFF: |-

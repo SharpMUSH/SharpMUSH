@@ -31,6 +31,9 @@ contributes:
   - slot: finger/fields
     object: finger_picture
     attribute: TRANSFORM`FIELDS`PICTURE
+  - slot: finger/topics
+    object: finger_picture_help
+    attribute: TOPICS
 
 objects:
   - ref: finger_picture
@@ -53,8 +56,13 @@ objects:
 
   # The topic, beside the finger topics: +help finger picture once finger-help is installed too.
   - ref: finger_picture_help
-    target: "{{finger/finger_help}}"
+    type: thing
+    name: "Finger Picture help"
     attributes:
+      HELP: |-
+        The +help topics finger-picture adds to finger's.
+      TOPICS: |-
+        {{finger_picture_help}}
       HELP`FINGER`PICTURE: |-
         Your picture shows in the top right of your `+finger` and `+oocfinger`, with your fields beside it. It is your portrait: the avatar you choose in your gallery on the web portal, or an address you set yourself.
 

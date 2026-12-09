@@ -41,7 +41,7 @@ objects:
     target: "{{plus-help/librarian}}"
     attributes:
       SRC`RELATIONSHIPS: |-
-        {{relationships/rel_help}}
+        {{relationships/rel_help}} [iter(get({{relationships/rel_help}}/SLOT`TOPICS),u(%i0))]
 
   # Lines the relationships package's messages end with when +help is here, through its FUN`HINT: HINT`<message>.
   - ref: message_hints

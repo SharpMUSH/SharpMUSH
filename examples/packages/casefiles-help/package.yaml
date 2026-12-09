@@ -16,7 +16,7 @@ requires_server: ">=0.1"
 # uninstalling it takes the topics out of +help, and neither package changes.
 depends:
   - package: casefiles
-    version: ">=1.0"
+    version: ">=1.2"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/casefiles/
@@ -38,4 +38,4 @@ objects:
     target: "{{plus-help/librarian}}"
     attributes:
       SRC`CASEFILES: |-
-        {{casefiles/casefiles_help}}
+        {{casefiles/casefiles_help}} [iter(get({{casefiles/casefiles_help}}/SLOT`TOPICS),u(%i0))]
