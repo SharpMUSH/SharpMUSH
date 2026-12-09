@@ -41,15 +41,16 @@ public partial class PackageInstallService
 	private async Task<Error<string>?> RefuseSlotDestinationsAsync(string packageId, IReadOnlyList<PackageSlotSpec> slots,
 		IReadOnlyDictionary<string, string> objidByRef)
 	{
-		var taken = new Dictionary<(string Objid, string Attribute), string>();
+		// Keyed by the parsed reference, so two spellings of one object are one place.
+		var taken = new Dictionary<(DBRef Store, string Attribute), string>();
 		foreach (var other in (await registry.GetInstalledPackagesAsync()).Where(p => p.Id != packageId))
 		{
 			var byRef = await ObjidsByRefAsync(other);
 			foreach (var slot in (other.Slots ?? []).Where(s => s is { Ref: not null, Attribute: not null }))
 			{
-				if (byRef.GetValueOrDefault(slot.Ref!) is { } objid)
+				if (HelperFunctions.ParseDbRef(byRef.GetValueOrDefault(slot.Ref!) ?? "") is DBRef store)
 				{
-					taken.TryAdd((objid, slot.Attribute!.ToUpperInvariant()), $"{other.Id}.{slot.Name}");
+					taken.TryAdd((store, slot.Attribute!.ToUpperInvariant()), $"{other.Id}.{slot.Name}");
 				}
 			}
 		}
@@ -57,15 +58,16 @@ public partial class PackageInstallService
 		var clashes = new List<string>();
 		foreach (var slot in slots.Where(s => s is { Ref: not null, Attribute: not null }))
 		{
-			if (objidByRef.GetValueOrDefault(slot.Ref!) is not { } objid)
+			if (objidByRef.GetValueOrDefault(slot.Ref!) is not { } objid || HelperFunctions.ParseDbRef(objid) is not DBRef store)
 			{
 				continue;
 			}
 
 			var name = $"{packageId}.{slot.Name}";
-			if (!taken.TryAdd((objid, slot.Attribute!.ToUpperInvariant()), name))
+			var key = (store, slot.Attribute!.ToUpperInvariant());
+			if (!taken.TryAdd(key, name))
 			{
-				clashes.Add($"slot {name}: {objid}/{slot.Attribute} already keeps slot {taken[(objid, slot.Attribute!.ToUpperInvariant())]}");
+				clashes.Add($"slot {name}: {objid}/{slot.Attribute} already keeps slot {taken[key]}");
 			}
 		}
 
