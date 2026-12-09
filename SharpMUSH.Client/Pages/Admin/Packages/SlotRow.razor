@@ -1,0 +1,66 @@
+@using SharpMUSH.Library.Models.Packages
+@inject IStringLocalizer<SharedResource> Loc
+
+@* A slot: its full name and what a contribution receives, then the packages that fill it in the order they run, each
+   with what runs and the order it asks for. Its kind, what it takes, where the list is kept and since when wait under
+   Details. *@
+<PackageRow Icon="@(Slot.Accepts == PackageSlotForm.Type ? Icons.Material.Outlined.Extension : Icons.Material.Outlined.Input)"
+            Kind="slot" Name="@Slot.Name" Description="@Slot.Description">
+    <Status>
+        <Pill Tag="true">@KindName</Pill>
+    </Status>
+    <Notes>
+        @if (Slot.Fillers.Count == 0)
+        {
+            <span class="slot-empty">@Loc["PkgSlotEmpty"]</span>
+        }
+        else
+        {
+            <ol class="slot-fillers">
+                @foreach (var filler in Slot.Fillers)
+                {
+                    <li>
+                        <span class="slot-filler-package">@filler.Package</span>
+                        <code class="slot-filler-runs">@(filler.Form == PackageSlotForm.Type ? filler.TypeName : $"{filler.Ref}/{filler.Attribute}")</code>
+                        @if (Order(filler) is { Length: > 0 } order)
+                        {
+                            <span class="slot-filler-order">@order</span>
+                        }
+                    </li>
+                }
+            </ol>
+        }
+    </Notes>
+    <Tags>
+        <Pill Tag="true">@(Slot.Accepts == PackageSlotForm.Type ? Loc["PkgSlotTakesClasses"] : Loc["PkgSlotTakesAttributes"])</Pill>
+        @if (Slot.Limit is int limit)
+        {
+            <Pill Tag="true">@Loc["PkgSlotAtMost", limit]</Pill>
+        }
+    </Tags>
+    <Meta>
+        <span>
+            @(Slot.Accepts == PackageSlotForm.Type
+                ? Loc["PkgSlotImplements", Slot.Interface ?? ""]
+                : Loc["PkgSlotKeptIn", $"{Slot.Store}/{Slot.Attribute}"])
+        </span>
+        <span>
+            @(Slot.Host == PackageSlotNames.Engine
+                ? Loc["PkgSlotSinceContract", Slot.Since]
+                : Loc["PkgSlotSince", Slot.Host, Slot.Since])
+        </span>
+    </Meta>
+</PackageRow>
+
+@code {
+    [Parameter, EditorRequired] public PackageSlotView Slot { get; set; } = null!;
+
+    private string KindName => Slot.Kind.ToString().ToLowerInvariant();
+
+    private string Order(PackageSlotFiller filler)
+        => string.Join("; ", new[]
+        {
+            filler.After.Count > 0 ? Loc["PkgSlotAfter", string.Join(", ", filler.After)].Value : null,
+            filler.Before.Count > 0 ? Loc["PkgSlotBefore", string.Join(", ", filler.Before)].Value : null
+        }.OfType<string>());
+}

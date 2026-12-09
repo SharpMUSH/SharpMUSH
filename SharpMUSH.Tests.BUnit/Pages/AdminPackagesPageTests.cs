@@ -54,6 +54,22 @@ internal sealed class AdminPackagesApiHandler : HttpMessageHandler
 			return Task.FromResult(okResponse);
 		}
 
+		if (request.Method == HttpMethod.Get && path == "api/packages/slots")
+		{
+			IReadOnlyList<PackageSlotView> slots =
+			[
+				new("board.card", "board", PackageSlotKind.Pipeline, PackageSlotForm.Attribute, "1.1.0", "%0 is the card.",
+					"#12:1765200000", "SLOT`CARD", null, null,
+				[
+					new("pins", PackageSlotForm.Attribute, "marks", "TRANSFORM`CARD", null, [], []),
+					new("stamps", PackageSlotForm.Attribute, "marks", "TRANSFORM`CARD", null, ["pins"], [])
+				]),
+				new("engine.object", "engine", PackageSlotKind.Listener, PackageSlotForm.Type, "4.0.0", "Told when an object is created.",
+					null, null, "SharpMUSH.Library.Plugins.IObjectLifecycleHook", null, [])
+			];
+			return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(slots) });
+		}
+
 		if (request.Method == HttpMethod.Get && path == "api/packages/plugins")
 			return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(new PluginsResponse([], true, false)) });
 
@@ -193,6 +209,24 @@ public class AdminPackagesPageTests : BunitContext, IAsyncDisposable
 			("who-where", SharpMUSH.Client.Models.PackageGraphState.Installed),
 		});
 		await Assert.That(host.FindAll(".pkg-graph-edge").Count).IsEqualTo(1);
+	}
+
+	[TUnit.Core.Test]
+	public async Task Slots_tab_lists_each_slot_with_its_fillers_in_order()
+	{
+		var host = Render<MudHarness>(p => p.AddChildContent<SharpMUSH.Client.Pages.Admin.Packages.AdminPackages>());
+		host.WaitForAssertion(() => host.Find(".pkg-tab"));
+
+		await host.FindAll(".pkg-tab").Single(t => t.TextContent.Contains("PkgSlots")).ClickAsync();
+		host.WaitForAssertion(() => host.Find(".slot-fillers"));
+
+		await Assert.That(host.FindAll(".slot-fillers li .slot-filler-package").Select(e => e.TextContent))
+			.IsEquivalentTo(new[] { "pins", "stamps" });
+		await Assert.That(host.Find(".slot-fillers").TextContent).Contains("marks/TRANSFORM`CARD");
+		await Assert.That(host.Find(".slot-fillers").TextContent).Contains("PkgSlotAfter(pins)");
+		await Assert.That(host.Markup).Contains("PkgSlotKeptIn(#12:1765200000/SLOT`CARD)");
+		await Assert.That(host.Markup).Contains("PkgSlotEmpty");
+		await Assert.That(host.Markup).Contains("PkgSlotSinceContract(4.0.0)");
 	}
 
 	/// <summary>An installed package's README, in its row's menu, opens as the server rendered it.</summary>

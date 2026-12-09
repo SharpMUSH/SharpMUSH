@@ -98,3 +98,9 @@
     align-items: center;
     gap: var(--space-3) var(--space-5);
 }
+
+.pkg-slots-intro {
+    margin: 0 0 0.75rem;
+    color: var(--text-dim);
+    font-size: 0.9rem;
+}

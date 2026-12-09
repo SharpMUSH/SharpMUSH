@@ -15588,4 +15588,43 @@
   <data name="NavPlayPeekProfile" xml:space="preserve">
     <value>Peek profile</value>
   </data>
+  <data name="PkgSlots" xml:space="preserve">
+    <value>Slots</value>
+  </data>
+  <data name="PkgSlotsIntro" xml:space="preserve">
+    <value>A slot is a place where one package runs other packages' code. The packages that fill each slot are listed in the order they run.</value>
+  </data>
+  <data name="PkgSlotsNone" xml:space="preserve">
+    <value>No slots yet. A package declares slots under slots: in its manifest, and fills them under contributes:.</value>
+  </data>
+  <data name="PkgSlotEmpty" xml:space="preserve">
+    <value>No package fills it.</value>
+  </data>
+  <data name="PkgSlotTakesAttributes" xml:space="preserve">
+    <value>Takes attributes</value>
+  </data>
+  <data name="PkgSlotTakesClasses" xml:space="preserve">
+    <value>Takes classes</value>
+  </data>
+  <data name="PkgSlotAtMost" xml:space="preserve">
+    <value>At most {0}</value>
+  </data>
+  <data name="PkgSlotKeptIn" xml:space="preserve">
+    <value>Kept in {0}</value>
+  </data>
+  <data name="PkgSlotImplements" xml:space="preserve">
+    <value>Classes implementing {0}</value>
+  </data>
+  <data name="PkgSlotSince" xml:space="preserve">
+    <value>Declared by {0}, since {1}</value>
+  </data>
+  <data name="PkgSlotSinceContract" xml:space="preserve">
+    <value>Declared by the server, since plugin contract {0}</value>
+  </data>
+  <data name="PkgSlotAfter" xml:space="preserve">
+    <value>after {0}</value>
+  </data>
+  <data name="PkgSlotBefore" xml:space="preserve">
+    <value>before {0}</value>
+  </data>
 </root>

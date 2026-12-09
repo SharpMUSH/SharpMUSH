@@ -147,3 +147,31 @@ public static class PackageSlotsJson
 		}
 	}
 }
+
+/// <summary>
+/// One slot as <c>@package/slots</c> and the portal's Slots tab show it: its full name, the package that declares it
+/// (<c>engine</c> for the server's own), what it takes, and its contributions in the order they run.
+/// </summary>
+/// <param name="Store">The objid of the object an attribute slot's list is kept on, or its ref when the host does not own it.</param>
+public sealed record PackageSlotView(
+	string Name,
+	string Host,
+	PackageSlotKind Kind,
+	PackageSlotForm Accepts,
+	string Since,
+	string Description,
+	string? Store,
+	string? Attribute,
+	string? Interface,
+	int? Limit,
+	IReadOnlyList<PackageSlotFiller> Fillers);
+
+/// <summary>One contribution to a slot: the package, what runs (its object ref and attribute, or its class), and its order links.</summary>
+public sealed record PackageSlotFiller(
+	string Package,
+	PackageSlotForm Form,
+	string? Ref,
+	string? Attribute,
+	string? TypeName,
+	IReadOnlyList<string> After,
+	IReadOnlyList<string> Before);

@@ -124,6 +124,10 @@ public class PackagesAdminService(IHttpClientFactory httpClientFactory, ServerIn
 		Client.GetApiAsync<IReadOnlyList<InstalledPackageDto>>(
 			"api/packages", "The server returned no package list.");
 
+	/// <summary>Every slot and who fills it, in the order they run.</summary>
+	public Task<ApiResult<IReadOnlyList<PackageSlotView>>> GetSlotsAsync() =>
+		Client.GetApiAsync<IReadOnlyList<PackageSlotView>>("api/packages/slots", "The server returned no slot list.");
+
 	public Task<ApiResult<IReadOnlyList<RevisionDto>>> GetRevisionsAsync(string id) =>
 		Client.GetApiAsync<IReadOnlyList<RevisionDto>>(
 			$"api/packages/{Uri.EscapeDataString(id)}/revisions", "The server returned no revisions.");

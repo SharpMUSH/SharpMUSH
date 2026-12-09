@@ -1,0 +1,28 @@
+.slot-fillers {
+    margin: 0;
+    padding-left: 1.5em;
+    display: grid;
+    gap: 0.2rem;
+}
+
+.slot-fillers li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem;
+}
+
+.slot-filler-package { font-weight: 600; }
+
+.slot-filler-runs {
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    color: var(--text-dim);
+}
+
+.slot-filler-order {
+    font-size: 0.85em;
+    color: var(--text-dim);
+}
+
+.slot-empty { color: var(--text-dim); }

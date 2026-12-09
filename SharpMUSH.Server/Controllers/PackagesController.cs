@@ -220,6 +220,11 @@ public class PackagesController(
 			.ToList());
 	}
 
+	/// <summary>Every slot, the server's and the installed packages', with who fills each in the order they run.</summary>
+	[HttpGet("slots")]
+	public async Task<ActionResult<IReadOnlyList<PackageSlotView>>> GetSlots()
+		=> Ok(await PackageSlotListing.ReadAsync(registry));
+
 	/// <summary>
 	/// Renders the README an installed package was applied with: what its current revision kept, so it
 	/// matches the installed version and needs no remote.
