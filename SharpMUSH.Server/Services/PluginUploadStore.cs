@@ -107,7 +107,7 @@ public sealed partial class PluginUploadStore(
 
 		foreach (var style in styles.Where(style => binary.Files.All(f => f.FileName != style)))
 		{
-			await File.WriteAllBytesAsync(Path.Combine(folder, style), files[style], cancellationToken);
+			await File.WriteAllBytesAsync(Path.Join(folder, style), files[style], cancellationToken);
 		}
 
 		// The README rides along so the install keeps it (PackageReadme); the first name found wins, as from a remote.
