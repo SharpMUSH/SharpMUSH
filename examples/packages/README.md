@@ -968,8 +968,8 @@ refused when:
 - a filled slot's host is not installed, or its version has no such slot;
 - a slot takes the other form (a plugin's classes, or a softcode package's
   attributes);
-- an `exclusive` or `feed` slot already has a contributor, unless the package
-  names that contributor in `replaces:`;
+- an `exclusive` or `feed` slot already has a contributor (uninstall that
+  package first, even one this package names in `replaces:`);
 - the `after` and `before` links of a slot's contributors make a loop;
 - packages fill each other's slots, or a slot and `depends:` together make a
   loop;

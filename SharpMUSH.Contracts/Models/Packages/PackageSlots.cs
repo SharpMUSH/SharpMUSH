@@ -6,7 +6,7 @@ namespace SharpMUSH.Library.Models.Packages;
 /// <summary>What a slot does when several packages contribute to it (<c>slots:</c>, format 1.28).</summary>
 public enum PackageSlotKind
 {
-	/// <summary>One contribution owns it; a second claimant is refused unless it names the owner in <c>replaces:</c>.</summary>
+	/// <summary>One contribution owns it; a second is refused while the owner is installed.</summary>
 	Exclusive,
 
 	/// <summary>Every contribution is shown, in order; past the slot's limit the rest go into a More menu.</summary>
