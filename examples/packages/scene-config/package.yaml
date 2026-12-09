@@ -1,7 +1,7 @@
-format: "1.20"
+format: "1.28"
 package: scene-config
 title: "Scene System: +config settings"
-version: 1.0.2
+version: 1.1.0
 authors: [SharpMUSH]
 description: "Puts the scene settings into +config: registers the Scene Logger with the +config registry, so staff see and change them with +config scene."
 license: MIT
@@ -22,11 +22,16 @@ depends:
       path: examples/packages/scene/
       branch: main
   - package: plus-config
-    version: ">=1.0"
+    version: ">=1.6"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-config/
       branch: main
+
+contributes:
+  - slot: plus-config/systems
+    object: config_registration
+    attribute: SYSTEM`SCENE
 
 objects:
   - ref: config_registration

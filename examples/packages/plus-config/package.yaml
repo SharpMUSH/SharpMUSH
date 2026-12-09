@@ -1,7 +1,7 @@
-format: "1.25"
+format: "1.28"
 package: plus-config
 title: "+config"
-version: 1.5.3
+version: 1.6.0
 authors: [SharpMUSH]
 description: "+config — one command for the settings softcode systems keep for themselves, each checked against the type and limits the system declares."
 license: MIT
@@ -12,7 +12,7 @@ requires_server: ">=1.1.2"
 
 # +config is to a system's settings what +help is to its topics. A system keeps each setting on its own
 # object, as DATA`CONFIG`<NAME>, with leaves under it saying what the setting is and what it accepts. It
-# registers that object here with one SYSTEM`<NAME> leaf. +config lists, explains, checks and writes the
+# registers that object by filling the plus-config/systems slot with one SYSTEM`<NAME> attribute. +config lists, explains, checks and writes the
 # settings; the values never leave the system's object, so uninstalling a package takes its settings
 # with it, and the system reads a setting with a plain v() whether or not +config is installed.
 #
@@ -36,6 +36,16 @@ commands:
   - name: "+config"
     object: registry
     attribute: CMD`CONFIG
+
+# The registry is a slot: a package whose settings +config shows fills plus-config/systems with one
+# SYSTEM`<NAME> attribute whose value is the object holding its DATA`CONFIG`<SETTING> leaves.
+slots:
+  - name: systems
+    kind: list
+    since: 1.6.0
+    object: registry
+    attribute: SLOT`SYSTEMS
+    description: "A system +config shows. The contribution is SYSTEM`<NAME>: <NAME> names the system, and the attribute's value is the object holding its DATA`CONFIG`<SETTING> leaves."
 
 objects:
   # The registry and the command, in the master room. WIZARD because it reads and writes the
@@ -278,22 +288,33 @@ objects:
         value: |-
           regmatch(%0,^%[a-z0-9_-%]+$)
         flags: [funsyntax]
+      # The registry's entries, as <object>/SYSTEM`<NAME>: the packages that fill plus-config/systems, in the
+      # admin's order, then each SYSTEM`<NAME> set here by hand (+config/register) that is not one of theirs.
+      FUN`SYSTEMS:
+        value: |-
+          setunion(v(SLOT`SYSTEMS),iter(lattr(%!/SYSTEM`*),%!/%i0),,keep)
+        flags: [funsyntax]
+      # %0 a system's name: its entry, <object>/SYSTEM`<NAME>, the first one that names it; empty with none.
+      FUN`SYSTEM`ITEM:
+        value: |-
+          if(u(%!/FUN`NAME`VALID,%0),first(iter(u(%!/FUN`SYSTEMS),if(strmatch(last(%i0,`),%0),%i0))))
+        flags: [funsyntax]
       # Every system whose object exists, by name.
       FUN`SYSTEM`ALL:
         value: |-
-          sort(squish(trim(iter(lattr(%!/SYSTEM`*),if(isdbref(u(%!/%i0)),lcstr(after(%i0,`))),%b,%b))))
+          setunion(squish(trim(iter(u(%!/FUN`SYSTEMS),if(isdbref(u(%i0)),lcstr(last(%i0,`))),%b,%b))),)
         flags: [funsyntax]
       # %0 a system: its object's dbref, or empty. A package's leaf recalls its object (u()); a hand
       # registration is an objid.
       FUN`SYSTEM`OBJECT:
         value: |-
-          if(cand(u(%!/FUN`NAME`VALID,%0),isdbref(setr(system_found,u(%!/SYSTEM`%0)))),num(%q<system_found>))
+          if(cand(u(%!/FUN`NAME`VALID,%0),strlen(setr(system_item,u(%!/FUN`SYSTEM`ITEM,%0))),isdbref(setr(system_found,u(%q<system_item>)))),num(%q<system_found>))
         flags: [funsyntax]
-      # %0 a system: 1 when a package wrote its leaf. An installed {{ref}} is a recall of PM`REFS`<ref>, or of
-      # PM`ATTACHED_REFS`<package>`<ref> on an object the package attaches to, as the registry is.
+      # %0 a system: 1 when a package registered it, by filling plus-config/systems, or by attaching a leaf whose
+      # value recalls an installed {{ref}} (PM`REFS`<ref>, or PM`ATTACHED_REFS`<package>`<ref>).
       FUN`SYSTEM`PACKAGED:
         value: |-
-          strmatch(get(%!/SYSTEM`%0),*PM`*REFS`*)
+          cand(strlen(setr(packaged_item,u(%!/FUN`SYSTEM`ITEM,%0))),cor(words(setinter(v(SLOT`SYSTEMS),%q<packaged_item>,,keep)),strmatch(get(%q<packaged_item>),*PM`*REFS`*)))
         flags: [funsyntax]
       # %0 an object: the line describing its system.
       FUN`SYSTEM`DESCRIPTION:
@@ -835,8 +856,8 @@ objects:
         field also gets the entry as `%%2` and the field as `%%3`.
 
         Staff with `config.admin` register the object: `+config/register <system>=<object>`. A package
-        registers by attaching a `` SYSTEM`<system> `` leaf to the Config Registry instead, and the package
-        manager adds and removes it. After a change the object's `ACONFIG` attribute, if it has one, is
+        registers by filling the `plus-config/systems` slot with a `` SYSTEM`<system> `` attribute whose value is
+        the object, and the package manager adds and removes it. After a change the object's `ACONFIG` attribute, if it has one, is
         triggered with `%%<setting>`, `%%<value>`, `%%<previous>`, `%%<by>` and `%%<action>` \(`set`, or
         for a table `add` or `remove`, with `%%<entry>` and `%%<field>`\). For `remove`, `%%<removed>` holds the
         entry's other fields as they were, a JSON object of strings such as `{"covers":"top"}`.

@@ -1,7 +1,7 @@
-format: "1.20"
+format: "1.28"
 package: onboarding-config
 title: "Onboarding: +config settings"
-version: 1.1.1
+version: 1.2.0
 authors: [SharpMUSH]
 description: "Puts the checklist's settings into +config: registers the Onboarding object with the +config registry, so staff choose the steps and when the list shows with +config onboarding."
 license: MIT
@@ -23,11 +23,16 @@ depends:
       path: examples/packages/onboarding/
       branch: main
   - package: plus-config
-    version: ">=1.0"
+    version: ">=1.6"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-config/
       branch: main
+
+contributes:
+  - slot: plus-config/systems
+    object: config_registration
+    attribute: SYSTEM`ONBOARDING
 
 objects:
   - ref: config_registration

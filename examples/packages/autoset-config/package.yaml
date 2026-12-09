@@ -1,7 +1,7 @@
-format: "1.20"
+format: "1.28"
 package: autoset-config
 title: "Autoset: +config rules"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "Puts autoset's rules into +config: registers the Autoset object with the +config registry, so wizards add, change and remove rules with +config autoset."
 license: MIT
@@ -23,11 +23,16 @@ depends:
       path: examples/packages/autoset/
       branch: main
   - package: plus-config
-    version: ">=1.0"
+    version: ">=1.6"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-config/
       branch: main
+
+contributes:
+  - slot: plus-config/systems
+    object: config_registration
+    attribute: SYSTEM`AUTOSET
 
 objects:
   - ref: config_registration
