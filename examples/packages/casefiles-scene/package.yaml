@@ -35,7 +35,6 @@ contributes:
   - slot: scene.card
     object: scene_card
     attribute: TRANSFORM`CARD`CASEFILES
-    after: [scene-availability]
 
 objects:
   # +casefile/scene <case file>=<scene>, on the Case Files object: one more route and its routine.

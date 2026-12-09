@@ -1,3 +1,4 @@
+using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Services;
 
@@ -15,11 +16,11 @@ public class PackageSlotCheckTests
 			? new(name, kind, accepts, new PackageVersion(1, 0, 0), "x", "logger", $"SLOT`{name.ToUpperInvariant()}")
 			: new(name, kind, accepts, new PackageVersion(1, 0, 0), "x", Interface: "A.IB");
 
-	private static PackageContributionSpec Fills(string slot, string[]? after = null, string[]? before = null)
-		=> new(slot, PackageSlotForm.Attribute, after ?? [], before ?? [], "obj", "TRANSFORM`X");
+	private static PackageContributionSpec Fills(string slot, string attribute = "TRANSFORM`X")
+		=> new(slot, PackageSlotForm.Attribute, "obj", attribute);
 
 	private static PackageContributionSpec FillsWithType(string slot)
-		=> new(slot, PackageSlotForm.Type, [], [], TypeName: "A.B");
+		=> new(slot, PackageSlotForm.Type, TypeName: "A.B");
 
 	private static PackageSlotCheck.Member Package(string id, PackageSlotSpec[]? slots = null,
 		PackageContributionSpec[]? contributions = null, string version = "1.0.0")
@@ -73,37 +74,45 @@ public class PackageSlotCheckTests
 		await Assert.That(second.Detail).IsEqualTo("sheet.renderer has one owner, and sheet-fate fills it.");
 	}
 
+	private static IReadOnlyList<string> Order(string[] fillers, string[] preferred, params (string Package, string Needs)[] edges)
+		=> PackageSlotCheck.Ordered([.. fillers.Select(id => (id, Fills("scene.card")))], preferred,
+			id => edges.Where(e => e.Package == id).Select(e => e.Needs)).Select(f => f.Package).ToList();
+
 	[Test]
-	public async Task OrderingLinksThatMakeALoopAreBlocked()
+	public async Task FillersKeepTheAdminsOrder_AndANewOneGoesLast()
 	{
-		var availability = Package("scene-availability", contributions: [Fills("scene.card", after: ["scene-safety"])]);
-
-		var change = Only(PackageSlotCheck.Plan(
-			Package("scene-safety", contributions: [Fills("scene.card", after: ["scene-availability"])]), null, [Scene, availability]));
-
-		await Assert.That(change.Action).IsEqualTo(PackageSlotAction.Blocked);
-		await Assert.That(change.Detail).IsEqualTo(
-			"Its order makes a loop: scene-safety runs after scene-availability and scene-availability after scene-safety.");
+		await Assert.That(Order(["a", "b", "c", "new"], ["c", "a", "b"])).IsEquivalentTo(new[] { "c", "a", "b", "new" })
+			.Because("the admin's order stands, and a filler not in it yet comes after");
 	}
 
 	[Test]
-	public async Task ABeforeLinkCountsAsTheOtherPackagesAfterLink()
+	public async Task NewFillersWithNoPlaceYetGoByPackageId()
 	{
-		var availability = Package("scene-availability", contributions: [Fills("scene.card", before: ["scene-safety"])]);
-
-		var change = Only(PackageSlotCheck.Plan(
-			Package("scene-safety", contributions: [Fills("scene.card", before: ["scene-availability"])]), null, [Scene, availability]));
-
-		await Assert.That(change.Action).IsEqualTo(PackageSlotAction.Blocked);
+		await Assert.That(Order(["zeta", "alpha", "mid"], [])).IsEquivalentTo(new[] { "alpha", "mid", "zeta" });
 	}
 
 	[Test]
-	public async Task ALinkToAPackageThatDoesNotFillTheSlotOrdersNothing()
+	public async Task AFillerRunsAfterAFillerItNeeds_WhateverTheAdminsOrder()
 	{
-		var change = Only(PackageSlotCheck.Plan(
-			Package("scene-safety", contributions: [Fills("scene.card", after: ["scene-availability"])]), null, [Scene]));
+		await Assert.That(Order(["seal", "casefiles", "other"], ["seal", "other", "casefiles"], ("seal", "casefiles")))
+			.IsEquivalentTo(new[] { "casefiles", "seal", "other" })
+			.Because("seal moves only as far as it must: just after casefiles, which it needs");
+	}
 
-		await Assert.That(change.Action).IsEqualTo(PackageSlotAction.Add);
+	[Test]
+	public async Task ANeedThroughAPackageThatFillsNothingStillCounts()
+	{
+		await Assert.That(Order(["seal", "casefiles"], ["seal", "casefiles"], ("seal", "middle"), ("middle", "casefiles")))
+			.IsEquivalentTo(new[] { "casefiles", "seal" });
+	}
+
+	[Test]
+	public async Task ASlotsListIsReadBackIntoPackages()
+	{
+		var listed = PackageSlotCheck.ListedPackages("#20:1/TRANSFORM`CARD junk #12:5/transform`card`seal #99/X",
+			[("seal", new DBRef(12, 5), "TRANSFORM`CARD`SEAL"), ("pins", new DBRef(20, 1), "TRANSFORM`CARD")]);
+
+		await Assert.That(listed).IsEquivalentTo(new[] { "pins", "seal" });
 	}
 
 	[Test]
@@ -144,7 +153,7 @@ public class PackageSlotCheckTests
 		var previous = Package("safety", contributions: [Fills("scene.card"), Fills("scene.summary"), Fills("scene.old")]);
 
 		var changes = PackageSlotCheck.Plan(
-			Package("safety", contributions: [Fills("scene.card"), Fills("scene.summary", after: ["x"])]), previous, [host]);
+			Package("safety", contributions: [Fills("scene.card"), Fills("scene.summary", "TRANSFORM`Y")]), previous, [host]);
 
 		await Assert.That(changes.Select(c => (c.Slot, c.Action))).IsEquivalentTo(new[]
 		{
@@ -193,13 +202,12 @@ public class PackageSlotCheckTests
 	public async Task SlotsAndContributionsSurviveTheirStoredForm()
 	{
 		PackageSlotSpec[] slots = [Slot("card"), Slot("service", PackageSlotKind.List, PackageSlotForm.Type) with { Limit = 3 }];
-		PackageContributionSpec[] contributions = [Fills("scene.card", ["a"], ["b"]), FillsWithType("engine.command")];
+		PackageContributionSpec[] contributions = [Fills("scene.card"), FillsWithType("engine.command")];
 
 		var readSlots = PackageSlotsJson.Slots(PackageSlotsJson.ToJson(slots));
 		var readContributions = PackageSlotsJson.Contributions(PackageSlotsJson.ToJson(contributions));
 
 		await Assert.That(readSlots).IsEquivalentTo(slots);
-		await Assert.That(readContributions.Select(c => (c.Slot, c.Form, c.Ref, c.Attribute, c.TypeName, string.Join(",", c.After), string.Join(",", c.Before))))
-			.IsEquivalentTo(contributions.Select(c => (c.Slot, c.Form, c.Ref, c.Attribute, c.TypeName, string.Join(",", c.After), string.Join(",", c.Before))));
+		await Assert.That(readContributions).IsEquivalentTo(contributions);
 	}
 }

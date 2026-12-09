@@ -15610,7 +15610,7 @@
     <value>Slots</value>
   </data>
   <data name="PkgSlotsIntro" xml:space="preserve">
-    <value>A slot is a place where one package runs other packages' code. The packages that fill each slot are listed in the order they run.</value>
+    <value>A slot is a place where one package runs other packages' code. The packages that fill each slot are listed in the order they run. Use the arrows to change that order; a package always runs after the packages it needs.</value>
   </data>
   <data name="PkgSlotsNone" xml:space="preserve">
     <value>No slots yet. A package declares slots under slots: in its manifest, and fills them under contributes:.</value>
@@ -15639,10 +15639,13 @@
   <data name="PkgSlotSinceContract" xml:space="preserve">
     <value>Declared by the server, since plugin contract {0}</value>
   </data>
-  <data name="PkgSlotAfter" xml:space="preserve">
-    <value>after {0}</value>
+  <data name="PkgSlotNeeds" xml:space="preserve">
+    <value>needs {0}</value>
   </data>
-  <data name="PkgSlotBefore" xml:space="preserve">
-    <value>before {0}</value>
+  <data name="PkgSlotMoveUp" xml:space="preserve">
+    <value>Run {0} earlier</value>
+  </data>
+  <data name="PkgSlotMoveDown" xml:space="preserve">
+    <value>Run {0} later</value>
   </data>
 </root>

@@ -229,6 +229,26 @@
         _slots = answer is IReadOnlyList<PackageSlotView> slots ? slots : null;
     }
 
+    /// <summary>Sends the order the admin set for a slot, says what had to move, and reads the slots again.</summary>
+    private async Task OrderSlotAsync((string Slot, IReadOnlyList<string> Packages) asked)
+    {
+        switch (await Packages.OrderSlotAsync(asked.Slot, asked.Packages))
+        {
+            case PackageSlotOrderResult done:
+                foreach (var note in done.Notes)
+                {
+                    Snackbar.Add(note, Severity.Info);
+                }
+
+                break;
+            case ApiFailure failure:
+                Snackbar.Add(failure.Message, Severity.Error);
+                break;
+        }
+
+        await ReadSlotsAsync();
+    }
+
     /// <summary>The slots the search finds, by slot name or by a package that declares or fills one.</summary>
     private IEnumerable<PackageSlotView> FilteredSlots()
         => string.IsNullOrWhiteSpace(_search)
@@ -252,7 +272,7 @@
             <div class="pkg-rows">
                 @foreach (var slot in shown)
                 {
-                    <SlotRow Slot="slot" />
+                    <SlotRow Slot="slot" OnOrder="OrderSlotAsync" />
                 }
             </div>
         }

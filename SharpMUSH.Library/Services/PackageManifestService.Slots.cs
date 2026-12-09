@@ -253,8 +253,8 @@ public partial class PackageManifestService
 
 	/// <summary>
 	/// What a package puts in slots: each entry names the <c>slot</c> by its full name and what fills it, a softcode
-	/// package's <c>object</c> and <c>attribute</c> or a plugin's <c>type</c>, with optional <c>after</c> and
-	/// <c>before</c> lists of the package ids it is ordered against.
+	/// package's <c>object</c> and <c>attribute</c> or a plugin's <c>type</c>. Where it runs among the other fillers is
+	/// the admin's to set, so a contribution names no other package.
 	/// </summary>
 	private static IReadOnlyList<PackageContributionSpec> ReadContributions(Dictionary<string, object?> doc, string? packageName,
 		PackageKind kind, PackageFormatVersion format, IReadOnlyList<PackageObjectSpec> objects,
@@ -310,13 +310,9 @@ public partial class PackageManifestService
 		}
 
 		var ok = true;
-		var after = ReadOrderingList(entry, "after", path, packageName, issues, ref ok);
-		var before = ReadOrderingList(entry, "before", path, packageName, issues, ref ok);
-		foreach (var both in after.Intersect(before))
-		{
-			issues.Add(PackageManifestIssue.Error($"{path}.before", $"'{both}' is listed in both 'after' and 'before'."));
-			ok = false;
-		}
+		RefuseKeys(entry, path, ["after", "before"],
+			"A package does not choose its place among a slot's other fillers: the admin does, with @package/slot/order. Remove '{0}'.",
+			issues, ref ok);
 
 		var form = kind == PackageKind.Plugin ? PackageSlotForm.Type : PackageSlotForm.Attribute;
 		if (form == PackageSlotForm.Attribute && slot.StartsWith(PackageSlotNames.Engine + ".", StringComparison.Ordinal))
@@ -330,12 +326,12 @@ public partial class PackageManifestService
 			RefuseKeys(entry, path, ["object", "attribute"], "A plugin fills a slot with a type, not an attribute; remove '{0}'.", issues, ref ok);
 			var typeName = ReadTypeName(entry, "type", path,
 				"A plugin's contribution needs the full name of its class, such as SceneBehavior.UntitledSceneBehavior.", issues, ref ok);
-			return ok ? new PackageContributionSpec(slot, form, after, before, TypeName: typeName) : new NotFound();
+			return ok ? new PackageContributionSpec(slot, form, TypeName: typeName) : new NotFound();
 		}
 
 		RefuseKeys(entry, path, ["type"], "A softcode package fills a slot with an attribute, not a type; remove '{0}'.", issues, ref ok);
 		var (reference, attribute) = ReadContributionAttribute(entry, path, objectsByRef, issues, ref ok);
-		return ok ? new PackageContributionSpec(slot, form, after, before, reference, attribute) : new NotFound();
+		return ok ? new PackageContributionSpec(slot, form, reference, attribute) : new NotFound();
 	}
 
 	private static (string? Ref, string? Attribute) ReadContributionAttribute(Dictionary<string, object?> entry, string path,
@@ -422,44 +418,6 @@ public partial class PackageManifestService
 		}
 
 		return text;
-	}
-
-	/// <summary>An <c>after</c> or <c>before</c> list: package ids, never the package's own.</summary>
-	private static IReadOnlyList<string> ReadOrderingList(Dictionary<string, object?> entry, string key, string path,
-		string? packageName, List<PackageManifestIssue> issues, ref bool ok)
-	{
-		IReadOnlyList<object> items = entry.GetValueOrDefault(key) switch
-		{
-			null => [],
-			List<object> list => list,
-			{ } single => [single]
-		};
-
-		var ids = new List<string>();
-		foreach (var item in items)
-		{
-			var id = (item as string)?.Trim();
-			if (id is null || !PackageSlugRegex().IsMatch(id) || id.Length > MaxPackageIdLength)
-			{
-				issues.Add(PackageManifestIssue.Error($"{path}.{key}", $"'{key}' is a list of package ids, such as [scene-availability]."));
-				ok = false;
-				continue;
-			}
-
-			if (id == packageName)
-			{
-				issues.Add(PackageManifestIssue.Error($"{path}.{key}", "A contribution cannot be ordered against its own package."));
-				ok = false;
-				continue;
-			}
-
-			if (!ids.Contains(id))
-			{
-				ids.Add(id);
-			}
-		}
-
-		return ids;
 	}
 
 	/// <summary>

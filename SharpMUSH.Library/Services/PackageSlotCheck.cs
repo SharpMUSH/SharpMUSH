@@ -1,3 +1,4 @@
+using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Models.Packages;
 
 namespace SharpMUSH.Library.Services;
@@ -147,64 +148,76 @@ public static class PackageSlotCheck
 				return $"{contribution.Slot} has one owner, and {Join(rivals)} fill{(rivals.Count == 1 ? "s" : "")} it.";
 			}
 
-			return OrderingLoop(next.Id, contribution,
-				fillers.Where(f => f.Contribution.Slot == contribution.Slot).ToList()) is { } loop
-				? $"Its order makes a loop: {LoopText(loop)}."
-				: null;
+			return null;
 		}
 	}
 
 	/// <summary>
-	/// A loop in the <c>after</c>/<c>before</c> links among a slot's contributors, or null for none. A link to a package
-	/// that does not fill the slot orders nothing.
-	/// </summary>
-	public static IReadOnlyList<string>? OrderingLoop(string package, PackageContributionSpec contribution,
-		IReadOnlyList<(string Package, PackageContributionSpec Contribution)> others)
-		=> OrderOf(others.Where(o => o.Package != package).Append((Package: package, Contribution: contribution)).ToList())
-			.Cycles.FirstOrDefault(cycle => cycle.Contains(package, StringComparer.Ordinal)) is { } cycle
-			? StartingAt(cycle, package)
-			: null;
-
-	/// <summary>The same loop read from <paramref name="package"/>, the one being installed, round to it again.</summary>
-	private static IReadOnlyList<string> StartingAt(IReadOnlyList<string> cycle, string package)
-	{
-		var ring = cycle[0] == cycle[^1] ? cycle.Take(cycle.Count - 1).ToList() : cycle.ToList();
-		var start = ring.IndexOf(package);
-		return [.. ring.Skip(start), .. ring.Take(start), package];
-	}
-
-	/// <summary>
-	/// A slot's contributors in the order they run: each after the packages its <c>after</c> names and before those its
-	/// <c>before</c> names, ties by package id. The install checks keep the links free of loops.
+	/// A slot's fillers in the order they run. Each runs after every other filler it needs, through its dependencies
+	/// or theirs; that much is fixed. The rest is the admin's: fillers keep their places in <paramref name="preferred"/>
+	/// (the order the slot's list holds now, or the order the admin asked for), and one not in it goes last, ties by
+	/// package id. A filler moves earlier than its place only to run after what it needs. The install checks keep the
+	/// dependencies free of loops.
 	/// </summary>
 	public static IReadOnlyList<(string Package, PackageContributionSpec Contribution)> Ordered(
-		IReadOnlyList<(string Package, PackageContributionSpec Contribution)> fillers)
+		IReadOnlyList<(string Package, PackageContributionSpec Contribution)> fillers, IReadOnlyList<string> preferred,
+		Func<string, IEnumerable<string>> dependencies)
 	{
 		var byPackage = fillers.ToDictionary(f => f.Package, StringComparer.Ordinal);
-		return OrderOf(fillers).Ordered.Select(id => byPackage[id]).ToList();
+		var needs = Needs([.. byPackage.Keys], dependencies);
+		var start = preferred.Where(byPackage.ContainsKey).Distinct(StringComparer.Ordinal)
+			.Concat(byPackage.Keys.Where(id => !preferred.Contains(id, StringComparer.Ordinal)).Order(StringComparer.Ordinal));
+		return PackageDependencyOrder.For(start, id => needs[id]).Ordered.Select(id => byPackage[id]).ToList();
 	}
 
-	private static PackageDependencyOrder OrderOf(IReadOnlyList<(string Package, PackageContributionSpec Contribution)> all)
+	/// <summary>One word of an attribute slot's list: <c>#12:1700000000/TRANSFORM`CARD</c>.</summary>
+	public static string Entry(DBRef obj, string attribute) => $"{obj}/{attribute.ToUpperInvariant()}";
+
+	/// <summary>
+	/// The packages <paramref name="list"/>, an attribute slot's list as it stands, names, in its order: each word
+	/// matched to the filler whose object and attribute it is. A word that is no filler's is skipped.
+	/// </summary>
+	public static IReadOnlyList<string> ListedPackages(string? list,
+		IReadOnlyList<(string Package, DBRef Object, string Attribute)> fillers)
+		=> (list ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries)
+			.Select(word => word.Split('/', 2))
+			.Select(parts => parts.Length == 2 && HelperFunctions.ParseDbRef(parts[0]) is DBRef obj
+				? fillers.FirstOrDefault(f => f.Object.Number == obj.Number
+					&& string.Equals(f.Attribute, parts[1], StringComparison.OrdinalIgnoreCase)).Package
+				: null)
+			.OfType<string>()
+			.Distinct(StringComparer.Ordinal)
+			.ToList();
+
+	/// <summary>
+	/// For each of <paramref name="fillers"/>, the other fillers it needs: those it reaches through
+	/// <paramref name="dependencies"/>, directly or through packages that fill nothing.
+	/// </summary>
+	public static IReadOnlyDictionary<string, IReadOnlyList<string>> Needs(IReadOnlyList<string> fillers,
+		Func<string, IEnumerable<string>> dependencies)
 	{
-		var first = all.ToDictionary(c => c.Package, _ => new HashSet<string>(StringComparer.Ordinal), StringComparer.Ordinal);
-		foreach (var (id, filled) in all)
+		var among = fillers.ToHashSet(StringComparer.Ordinal);
+		return fillers.ToDictionary(id => id, IReadOnlyList<string> (id) =>
 		{
-			foreach (var earlier in filled.After.Where(first.ContainsKey))
+			var seen = new HashSet<string>(StringComparer.Ordinal) { id };
+			var queue = new Queue<string>([id]);
+			var found = new List<string>();
+			while (queue.TryDequeue(out var at))
 			{
-				first[id].Add(earlier);
+				foreach (var next in dependencies(at).Where(seen.Add))
+				{
+					if (among.Contains(next))
+					{
+						found.Add(next);
+					}
+
+					queue.Enqueue(next);
+				}
 			}
 
-			foreach (var later in filled.Before.Where(first.ContainsKey))
-			{
-				first[later].Add(id);
-			}
-		}
-
-		return PackageDependencyOrder.For(first.Keys.Order(StringComparer.Ordinal), id => first[id].Order(StringComparer.Ordinal));
+			return found;
+		}, StringComparer.Ordinal);
 	}
-
-	/// <summary>Reads an ordering loop out link by link: "a runs after b, b after c and c after a".</summary>
-	private static string LoopText(IReadOnlyList<string> loop) => LoopText(loop, "runs after", "after");
 
 	/// <summary>
 	/// Reads a loop (its first id repeated at the end) out link by link, the first link with <paramref name="firstVerb"/>
@@ -219,7 +232,7 @@ public static class PackageSlotCheck
 
 	private static bool Same(PackageContributionSpec was, PackageContributionSpec now)
 		=> was.Slot == now.Slot && was.Form == now.Form && was.Ref == now.Ref && was.Attribute == now.Attribute
-			&& was.TypeName == now.TypeName && was.After.SequenceEqual(now.After) && was.Before.SequenceEqual(now.Before);
+			&& was.TypeName == now.TypeName;
 
 	private static string Join(IReadOnlyList<string> ids) => ids.Count switch
 	{

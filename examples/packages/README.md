@@ -951,10 +951,13 @@ match the package's kind.
   one of its objects that runs in the slot.
 - **`type`** - for a plugin: the full name of the class, with `+` before a
   nested class.
-- **`after`** and **`before`** - package ids whose contributions to the same
-  slot come before or after this one. A package is never ordered against
-  itself, and no id may be in both lists. Contributions with no order between
-  them run by package id.
+
+A contribution does not say where it runs among a slot's other contributions:
+that is the admin's choice. One rule is fixed: a contribution runs after every
+other contribution to the slot from a package it needs, through `depends:` or
+a dependency's dependencies. Within that, a new contribution goes last, and the
+admin moves any of them with `@package/slot/order` or the arrows on the
+portal's Slots tab. An entry with `after:` or `before:` is refused.
 
 Only softcode packages and plugins have slots or contributions. Below 1.28 both
 blocks are ignored with a warning.
@@ -970,7 +973,6 @@ refused when:
   attributes);
 - an `exclusive` or `feed` slot already has a contributor (uninstall that
   package first, even one this package names in `replaces:`);
-- the `after` and `before` links of a slot's contributors make a loop;
 - packages fill each other's slots, or a slot and `depends:` together make a
   loop;
 - a host's new version, or the revision a rollback goes to, drops a slot
@@ -979,7 +981,10 @@ refused when:
 The package manager keeps each attribute slot's contributions, in the order
 they run, in the attribute the slot names: `<objid>/<attribute>` words,
 space-separated, rewritten on every install, update, rollback and uninstall,
-and cleared when nothing fills the slot. The package that declares the slot
+and cleared when nothing fills the slot. That list is also where the admin's
+order lives: a rewrite keeps the contributions already in it in their places,
+adds new ones at the end, and moves one earlier only to put it after a
+contribution it needs. The package that declares the slot
 runs them with `chain()` (a pipeline), or `map()` or `iter()` (a list or
 listener):
 
@@ -998,7 +1003,16 @@ nothing of that pattern; it is the host's own softcode:
 ```
 
 `@package/slots` lists the slots and who fills each; `@package/slot
-<package>.<slot>` shows one, with its contributions in order.
+<package>.<slot>` shows one, with its contributions in order and what each
+needs. `@package/slot/order <package>.<slot>=<package> [<package> ...]` puts
+the named packages first, in that order, and the rest after them as they were:
+
+```
+@package/slot/order scene.card=card-seal scene-availability
+```
+
+A package named before one it needs runs after it anyway, and the command
+says so.
 
 The engine declares three slots for plugins: `engine.command`
 (`ICommandInterceptor`, pipeline), `engine.connection` (`IConnectionHook`,
@@ -1024,7 +1038,6 @@ contributes:
   - slot: scene.card
     object: scene_card
     attribute: TRANSFORM`CARD`CASEFILES
-    after: [scene-availability]
 ```
 
 ```yaml

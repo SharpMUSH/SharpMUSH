@@ -290,7 +290,7 @@ public class PackageBatchPlannerTests
 
 	private static PackageSlotSpec CardSlot(string name)
 		=> new(name, PackageSlotKind.Pipeline, PackageSlotForm.Attribute, new PackageVersion(1, 0, 0), "x", "logger", "SLOT`CARD");
-	private static PackageContributionSpec Fill(string slot) => new(slot, PackageSlotForm.Attribute, [], [], "obj", "TRANSFORM`X");
+	private static PackageContributionSpec Fill(string slot) => new(slot, PackageSlotForm.Attribute, "obj", "TRANSFORM`X");
 	private static PackageBatchCandidate Host(string id, string slot)
 		=> Candidate(id) with { Manifest = Manifest(id) with { Slots = [CardSlot(slot)] } };
 	private static PackageBatchCandidate Filler(string id, string slot)

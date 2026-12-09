@@ -64,16 +64,12 @@ public sealed record PackageSlotSpec(
 /// </summary>
 /// <param name="Slot">The slot's full name, such as <c>scene.card</c> or <c>engine.command</c>.</param>
 /// <param name="Form">What the contribution is.</param>
-/// <param name="After">Package ids whose contributions to the same slot come before this one.</param>
-/// <param name="Before">Package ids whose contributions to the same slot come after this one.</param>
 /// <param name="Ref">For <see cref="PackageSlotForm.Attribute"/>, the manifest ref of the object holding <see cref="Attribute"/>.</param>
 /// <param name="Attribute">For <see cref="PackageSlotForm.Attribute"/>, the attribute that runs, upper case.</param>
 /// <param name="TypeName">For <see cref="PackageSlotForm.Type"/>, the full name of the class.</param>
 public sealed record PackageContributionSpec(
 	string Slot,
 	PackageSlotForm Form,
-	IReadOnlyList<string> After,
-	IReadOnlyList<string> Before,
 	string? Ref = null,
 	string? Attribute = null,
 	string? TypeName = null)
@@ -166,12 +162,17 @@ public sealed record PackageSlotView(
 	int? Limit,
 	IReadOnlyList<PackageSlotFiller> Fillers);
 
-/// <summary>One contribution to a slot: the package, what runs (its object ref and attribute, or its class), and its order links.</summary>
+/// <summary>
+/// One contribution to a slot: the package, what runs (its object ref and attribute, or its class), and the other
+/// fillers of the slot it needs, which always run before it whatever order the admin sets.
+/// </summary>
 public sealed record PackageSlotFiller(
 	string Package,
 	PackageSlotForm Form,
 	string? Ref,
 	string? Attribute,
 	string? TypeName,
-	IReadOnlyList<string> After,
-	IReadOnlyList<string> Before);
+	IReadOnlyList<string> Needs);
+
+/// <summary>A slot's fillers in the order they now run, and a note for each the admin's order could not put where asked.</summary>
+public sealed record PackageSlotOrderResult(string Slot, IReadOnlyList<string> Order, IReadOnlyList<string> Notes);

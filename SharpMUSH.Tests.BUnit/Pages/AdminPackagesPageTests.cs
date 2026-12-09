@@ -18,9 +18,32 @@ namespace SharpMUSH.Tests.BUnit.Pages;
 internal sealed class AdminPackagesApiHandler : HttpMessageHandler
 {
 	public bool FailInstalled { get; set; }
-	protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+
+	/// <summary>The orders the page asked for, by slot.</summary>
+	public List<(string Slot, IReadOnlyList<string> Packages)> Orders { get; } = [];
+
+	protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+		=> await AnswerAsync(request, cancellationToken);
+
+	private async Task<HttpResponseMessage> AnswerAsync(HttpRequestMessage request, CancellationToken cancellationToken)
 	{
 		var path = request.RequestUri!.AbsolutePath.TrimStart('/');
+		if (request.Method == HttpMethod.Put && path.StartsWith("api/packages/slots/", StringComparison.Ordinal) && path.EndsWith("/order", StringComparison.Ordinal))
+		{
+			var slot = Uri.UnescapeDataString(path["api/packages/slots/".Length..^"/order".Length]);
+			var packages = await request.Content!.ReadFromJsonAsync<List<string>>(cancellationToken) ?? [];
+			Orders.Add((slot, packages));
+			return new HttpResponseMessage(HttpStatusCode.OK)
+			{
+				Content = JsonContent.Create(new PackageSlotOrderResult(slot, packages, []))
+			};
+		}
+
+		return await SendOtherAsync(request, path);
+	}
+
+	private Task<HttpResponseMessage> SendOtherAsync(HttpRequestMessage request, string path)
+	{
 
 		if (request.Method == HttpMethod.Get && path == "api/packages")
 		{
@@ -61,8 +84,9 @@ internal sealed class AdminPackagesApiHandler : HttpMessageHandler
 				new("board.card", "board", PackageSlotKind.Pipeline, PackageSlotForm.Attribute, "1.1.0", "%0 is the card.",
 					"#12:1765200000", "SLOT`CARD", null, null,
 				[
-					new("pins", PackageSlotForm.Attribute, "marks", "TRANSFORM`CARD", null, [], []),
-					new("stamps", PackageSlotForm.Attribute, "marks", "TRANSFORM`CARD", null, ["pins"], [])
+					new("pins", PackageSlotForm.Attribute, "marks", "TRANSFORM`CARD", null, []),
+					new("stamps", PackageSlotForm.Attribute, "marks", "TRANSFORM`CARD`STAMP", null, ["pins"]),
+					new("seal", PackageSlotForm.Attribute, "wax", "TRANSFORM`CARD", null, [])
 				]),
 				new("engine.object", "engine", PackageSlotKind.Listener, PackageSlotForm.Type, "4.0.0", "Told when an object is created.",
 					null, null, "SharpMUSH.Library.Plugins.IObjectLifecycleHook", null, [])
@@ -220,13 +244,34 @@ public class AdminPackagesPageTests : BunitContext, IAsyncDisposable
 		await host.FindAll(".pkg-tab").Single(t => t.TextContent.Contains("PkgSlots")).ClickAsync();
 		host.WaitForAssertion(() => host.Find(".slot-fillers"));
 
-		await Assert.That(host.FindAll(".slot-fillers li .slot-filler-package").Select(e => e.TextContent).SequenceEqual(["pins", "stamps"]))
+		await Assert.That(host.FindAll(".slot-fillers li .slot-filler-package").Select(e => e.TextContent).SequenceEqual(["pins", "stamps", "seal"]))
 			.IsTrue();
 		await Assert.That(host.Find(".slot-fillers").TextContent).Contains("marks/TRANSFORM`CARD");
-		await Assert.That(host.Find(".slot-fillers").TextContent).Contains("PkgSlotAfter(pins)");
+		await Assert.That(host.Find(".slot-fillers").TextContent).Contains("PkgSlotNeeds(pins)");
 		await Assert.That(host.Markup).Contains("PkgSlotKeptIn(#12:1765200000/SLOT`CARD)");
 		await Assert.That(host.Markup).Contains("PkgSlotEmpty");
 		await Assert.That(host.Markup).Contains("PkgSlotSinceContract(4.0.0)");
+	}
+
+	/// <summary>The arrows send the order the admin wants; one that would put a package above what it needs is off.</summary>
+	[TUnit.Core.Test]
+	public async Task Slots_tab_arrows_send_the_new_order_and_never_lift_a_package_above_what_it_needs()
+	{
+		var host = Render<MudHarness>(p => p.AddChildContent<SharpMUSH.Client.Pages.Admin.Packages.AdminPackages>());
+		host.WaitForAssertion(() => host.Find(".pkg-tab"));
+		await host.FindAll(".pkg-tab").Single(t => t.TextContent.Contains("PkgSlots")).ClickAsync();
+		host.WaitForAssertion(() => host.Find(".slot-filler-move"));
+
+		await Assert.That(host.Find("button[aria-label='PkgSlotMoveUp(stamps)']").HasAttribute("disabled")).IsTrue()
+			.Because("stamps needs pins, so it cannot run before it");
+		await Assert.That(host.Find("button[aria-label='PkgSlotMoveDown(pins)']").HasAttribute("disabled")).IsTrue();
+		await Assert.That(host.Find("button[aria-label='PkgSlotMoveUp(pins)']").HasAttribute("disabled")).IsTrue();
+
+		await host.Find("button[aria-label='PkgSlotMoveDown(stamps)']").ClickAsync();
+
+		host.WaitForState(() => api.Orders.Count == 1);
+		await Assert.That(api.Orders.Single().Slot).IsEqualTo("board.card");
+		await Assert.That(api.Orders.Single().Packages).IsEquivalentTo(new[] { "pins", "seal", "stamps" });
 	}
 
 	/// <summary>An installed package's README, in its row's menu, opens as the server rendered it.</summary>

@@ -280,7 +280,7 @@ public class WatchIntegrationTests
 				.First(o => o.Ref == "ww_functions").Objid;
 			var status = TestIsolationHelpers.GenerateUniqueName("WaStatus");
 			var marker = "t" + Guid.NewGuid().ToString("N")[..12];
-			(await WebAppFactoryArg.Services.ContributeAsync(marker, "who-where.status", $"if(strmatch(%1,#{ann.DbRef.Number}),{status},%0)", "status"))
+			(await WebAppFactoryArg.Services.ContributeAsync(marker, "who-where.status", $"if(strmatch(%1,#{ann.DbRef.Number}),{status},%0)"))
 				.Expect<PackageApplyResult>();
 			try
 			{

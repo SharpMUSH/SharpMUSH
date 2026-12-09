@@ -131,15 +131,13 @@ public class PackageSlotManifestTests
 	}
 
 	[Test]
-	public async Task AGameContributionIsReadWithItsAttributeAndOrdering()
+	public async Task AGameContributionIsReadWithItsAttribute()
 	{
 		var manifest = Manifest("""
 			contributes:
 			  - slot: scene.card
 			    object: logger
 			    attribute: transform`safety
-			    after: [scene-availability, casefiles-scene]
-			    before: scene-summary
 			""");
 
 		var contribution = manifest.Contributions.Single();
@@ -147,8 +145,6 @@ public class PackageSlotManifestTests
 		await Assert.That(contribution.Host).IsEqualTo("scene");
 		await Assert.That(contribution.Ref).IsEqualTo("logger");
 		await Assert.That(contribution.Attribute).IsEqualTo("TRANSFORM`SAFETY");
-		await Assert.That(contribution.After).IsEquivalentTo(new[] { "scene-availability", "casefiles-scene" });
-		await Assert.That(contribution.Before).IsEquivalentTo(new[] { "scene-summary" });
 		await Assert.That(contribution.Form).IsEqualTo(PackageSlotForm.Attribute);
 	}
 
@@ -158,9 +154,8 @@ public class PackageSlotManifestTests
 	[Arguments("slot: scene.card\n    attribute: TRANSFORM`SAFETY", "contributes[0].object")]
 	[Arguments("slot: scene.card\n    object: logger", "contributes[0].attribute")]
 	[Arguments("slot: scene.card\n    object: logger\n    attribute: TRANSFORM`MISSING", "contributes[0].attribute")]
-	[Arguments("slot: scene.card\n    object: logger\n    attribute: TRANSFORM`SAFETY\n    after: [Scene]", "contributes[0].after")]
-	[Arguments("slot: scene.card\n    object: logger\n    attribute: TRANSFORM`SAFETY\n    after: [scene-safety]", "contributes[0].after")]
-	[Arguments("slot: scene.card\n    object: logger\n    attribute: TRANSFORM`SAFETY\n    after: [a]\n    before: [a]", "contributes[0].before")]
+	[Arguments("slot: scene.card\n    object: logger\n    attribute: TRANSFORM`SAFETY\n    after: [scene-availability]", "contributes[0].after")]
+	[Arguments("slot: scene.card\n    object: logger\n    attribute: TRANSFORM`SAFETY\n    before: [scene-availability]", "contributes[0].before")]
 	[Arguments("slot: scene-safety.card\n    object: logger\n    attribute: TRANSFORM`SAFETY", "contributes[0].slot")]
 	[Arguments("slot: scene.card\n    object: logger\n    attribute: TRANSFORM`SAFETY\n    type: A.B", "contributes[0].type")]
 	[Arguments("slot: engine.command\n    object: logger\n    attribute: TRANSFORM`SAFETY", "contributes[0].slot")]
@@ -268,18 +263,15 @@ public class PackageSlotManifestTests
 			contributes:
 			  - slot: scene.service
 			    type: SceneBehavior.UntitledSceneBehavior
-			    after: [scene-audit]
 			  - slot: engine.command
 			    type: SceneBehavior.Outer+Interceptor
 			""", package: "scene-untitled");
 
 		await Assert.That(manifest.Contributions).IsEquivalentTo(new[]
 		{
-			new PackageContributionSpec("scene.service", PackageSlotForm.Type, ["scene-audit"], [],
-				TypeName: "SceneBehavior.UntitledSceneBehavior"),
-			new PackageContributionSpec("engine.command", PackageSlotForm.Type, [], [],
-				TypeName: "SceneBehavior.Outer+Interceptor")
-		}, new ContributionComparer());
+			new PackageContributionSpec("scene.service", PackageSlotForm.Type, TypeName: "SceneBehavior.UntitledSceneBehavior"),
+			new PackageContributionSpec("engine.command", PackageSlotForm.Type, TypeName: "SceneBehavior.Outer+Interceptor")
+		});
 	}
 
 	[Test]
@@ -306,16 +298,5 @@ public class PackageSlotManifestTests
 	public async Task TheEnginesSlotPrefixIsNotAPackageId()
 	{
 		await Assert.That(RefusedPaths("", package: "engine")).Contains("package");
-	}
-
-	/// <summary>Compares contributions by value, lists included.</summary>
-	private sealed class ContributionComparer : IEqualityComparer<PackageContributionSpec>
-	{
-		public bool Equals(PackageContributionSpec? x, PackageContributionSpec? y)
-			=> x is not null && y is not null && x.Slot == y.Slot && x.Form == y.Form && x.Ref == y.Ref
-				&& x.Attribute == y.Attribute && x.TypeName == y.TypeName
-				&& x.After.SequenceEqual(y.After) && x.Before.SequenceEqual(y.Before);
-
-		public int GetHashCode(PackageContributionSpec obj) => obj.Slot.GetHashCode();
 	}
 }

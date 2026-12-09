@@ -153,6 +153,12 @@ public partial class PackageInstallService
 		var installed = (await registry.GetInstalledPackagesAsync()).Where(p => p.Id != leaving).ToList();
 		var objids = new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.Ordinal);
 		var kept = new HashSet<(DBRef Store, string Attribute)>();
+		var dependencies = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+		foreach (var package in installed)
+		{
+			dependencies[package.Id] = (await registry.GetPackageDependenciesAsync(package.Id)).Select(d => d.DependsOnId).ToList();
+		}
+
 		if (pending is { } changed)
 		{
 			objids[changed.Package] = changed.ObjidByRef;
@@ -182,20 +188,23 @@ public partial class PackageInstallService
 						.Select(c => (Package: p.Id, Contribution: c)))
 					.ToList();
 
-				var ordered = PackageSlotCheck.Ordered(fillers);
-				var entries = new List<string>();
-				foreach (var (package, contribution) in ordered)
+				var placed = new List<(string Package, DBRef Object, string Attribute)>();
+				foreach (var (package, contribution) in fillers)
 				{
-					if (await ObjidAsync(package, contribution.Ref!) is string objid)
+					if (HelperFunctions.ParseDbRef(await ObjidAsync(package, contribution.Ref!) ?? "") is DBRef objid)
 					{
-						entries.Add($"{objid}/{contribution.Attribute!.ToUpperInvariant()}");
+						placed.Add((package, objid, contribution.Attribute!.ToUpperInvariant()));
 					}
 				}
 
 				kept.Add((store, slot.Attribute!.ToUpperInvariant()));
 				var path = slot.Attribute!.Split('`');
-				var wanted = string.Join(' ', entries);
 				var current = (await writes.ReadAttributeAsync(store, path, cancellationToken))?.ToPlainText() ?? "";
+				// The list as it stands is the admin's order; the fillers keep it, each after what it needs.
+				var ordered = PackageSlotCheck.Ordered(fillers.Where(f => placed.Any(p => p.Package == f.Package)).ToList(),
+					PackageSlotCheck.ListedPackages(current, placed), DependenciesOf);
+				var wanted = string.Join(' ', ordered.Select(f => placed.First(p => p.Package == f.Package))
+					.Select(p => PackageSlotCheck.Entry(p.Object, p.Attribute)));
 				if (wanted == current)
 				{
 					continue;
@@ -224,6 +233,8 @@ public partial class PackageInstallService
 				notes.Add($"No slot keeps its list in {store}/{attribute} any more; cleared it.");
 			}
 		}
+
+		IEnumerable<string> DependenciesOf(string packageId) => dependencies.GetValueOrDefault(packageId) ?? [];
 
 		async Task<string?> ObjidAsync(string packageId, string reference)
 		{

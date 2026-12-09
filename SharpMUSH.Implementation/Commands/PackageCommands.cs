@@ -51,9 +51,10 @@ public partial class Commands
 	/// <c>@package/info &lt;id&gt;</c> — one installed package: who made it, its license and homepage, and where it came from.
 	/// <c>@package/slots [&lt;id&gt;]</c> — the slots there are, or one package's, and who fills each.
 	/// <c>@package/slot &lt;id&gt;.&lt;slot&gt;</c> — one slot and its contributions in the order they run.
+	/// <c>@package/slot/order &lt;id&gt;.&lt;slot&gt;=&lt;package&gt; ...</c> — sets the order the slot's fillers run in.
 	/// </para>
 	/// </summary>
-	[SharpCommand(Name = "@PACKAGE", Switches = ["SCAN", "LIST", "INFO", "SLOTS", "SLOT"],
+	[SharpCommand(Name = "@PACKAGE", Switches = ["SCAN", "LIST", "INFO", "SLOTS", "SLOT", "ORDER"],
 		Behavior = CB.Default | CB.EqSplit | CB.RSArgs | CB.NoGagged,
 		CommandLock = "PERM^packages.admin", MinArgs = 0, MaxArgs = 5,
 		ParameterNames = ["objects", "package", "version", "description", "title"])]
@@ -68,8 +69,11 @@ public partial class Commands
 			var registry = parser.ServiceProvider.GetRequiredService<IPackageRegistryService>();
 			var named = args.TryGetValue("0", out var idArg) ? idArg.Message.ToPlainText().Trim() : string.Empty;
 			var shown = switches.Contains("INFO") ? await PackageInfoAsync(parser, registry, named)
-				: switches.Contains("SLOTS") ? await PackageSlotsAsync(parser, registry, named)
-				: switches.Contains("SLOT") ? await PackageSlotAsync(parser, registry, named)
+				: switches.Contains("SLOTS") ? await PackageSlotsAsync(parser, registry, Mediator, named)
+				: switches.Contains("SLOT") && switches.Contains("ORDER") ? await PackageSlotOrderAsync(parser, registry, Mediator,
+					parser.ServiceProvider.GetRequiredService<IPackageSlotOrderService>(), named,
+					args.TryGetValue("1", out var orderArg) ? orderArg.Message.ToPlainText() : string.Empty)
+				: switches.Contains("SLOT") ? await PackageSlotAsync(parser, registry, Mediator, named)
 				: await PackageListAsync(parser, registry);
 			await NotifyService.Notify(executor, shown, executor);
 			return new CallState(string.Empty);

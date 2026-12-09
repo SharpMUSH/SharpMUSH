@@ -301,7 +301,7 @@ public class StatusIntegrationTests
 			await As(ann, "+status rp_ok");
 			await Assert.That(await God($"think u({whoWhere}/FUN`FILTER`APPLY,WHO`STATUS,,#{ann.DbRef.Number})")).IsEqualTo("RP OK");
 
-			// Another package's contribution, ordered after this one, gets its status as %0.
+			// Another package's contribution, which needs this one and so runs after it, gets its status as %0.
 			var bracket = "t" + Guid.NewGuid().ToString("N")[..12];
 			(await WebAppFactoryArg.Services.ContributeAsync(bracket, "who-where.status", "if(strlen(%0),%[%0%],%0)", "status"))
 				.Expect<PackageApplyResult>();

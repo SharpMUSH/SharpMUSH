@@ -224,7 +224,7 @@ public class PackageCommandTests
 		await ExpectNotifyAll("No installed package named 'no-such-package-here'", "@package/list");
 	}
 
-	/// <summary>A host with the pipeline slot <c>card</c> and two packages that fill it, the second ordered before the first.</summary>
+	/// <summary>A host with the pipeline slot <c>card</c> and two packages that fill it, the second needing the first.</summary>
 	private async Task<(string Host, string First, string Second)> InstallSlotPackagesAsync()
 	{
 		var registry = WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>();
@@ -237,12 +237,13 @@ public class PackageCommandTests
 		});
 		await registry.UpsertInstalledPackageAsync(Record(first) with
 		{
-			Contributions = [new PackageContributionSpec($"{host}.card", PackageSlotForm.Attribute, [], [], "filters", "TRANSFORM`X")]
+			Contributions = [new PackageContributionSpec($"{host}.card", PackageSlotForm.Attribute, "filters", "TRANSFORM`X")]
 		});
 		await registry.UpsertInstalledPackageAsync(Record(second) with
 		{
-			Contributions = [new PackageContributionSpec($"{host}.card", PackageSlotForm.Attribute, [], [first], "filters", "TRANSFORM`Y")]
+			Contributions = [new PackageContributionSpec($"{host}.card", PackageSlotForm.Attribute, "filters", "TRANSFORM`Y")]
 		});
+		await registry.SetPackageDependenciesAsync(second, [new PackageDependencyRecord(second, first, "*")]);
 		return (host, first, second);
 
 		static InstalledPackageRecord Record(string id)
@@ -260,7 +261,7 @@ public class PackageCommandTests
 			&& message.Split('\n').Any(line => line.Contains("engine.command", StringComparison.Ordinal) && line.Contains("classes", StringComparison.Ordinal))
 			&& message.Split('\n').Any(line => line.Contains($"{host}.card", StringComparison.Ordinal)
 				&& line.Contains("pipeline", StringComparison.Ordinal)
-				&& line.Contains($"{second}, {first}", StringComparison.Ordinal)));
+				&& line.Contains($"{first}, {second}", StringComparison.Ordinal)));
 	}
 
 	[Test]
@@ -284,8 +285,8 @@ public class PackageCommandTests
 
 		await ExpectNotify(message => message.Contains("%0 is the card.", StringComparison.Ordinal)
 			&& message.Contains("/SLOT`CARD", StringComparison.Ordinal)
-			&& message.IndexOf(second, StringComparison.Ordinal) < message.IndexOf($" {first} ", StringComparison.Ordinal)
-			&& message.Contains($"before {first}", StringComparison.Ordinal)
+			&& message.IndexOf($" {first} ", StringComparison.Ordinal) < message.IndexOf($" {second} ", StringComparison.Ordinal)
+			&& message.Contains($"needs {first}", StringComparison.Ordinal)
 			&& message.Contains("filters/TRANSFORM`X", StringComparison.Ordinal));
 	}
 

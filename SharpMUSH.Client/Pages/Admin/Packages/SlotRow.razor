@@ -2,7 +2,8 @@
 @inject IStringLocalizer<SharedResource> Loc
 
 @* A slot: its full name and what a contribution receives, then the packages that fill it in the order they run, each
-   with what runs and the order it asks for. Its kind, what it takes, where the list is kept and since when wait under
+   with what runs and the fillers it needs. The admin moves a filler up or down in a slot that takes attributes; a
+   filler never moves above one it needs. Its kind, what it takes, where the list is kept and since when wait under
    Details. *@
 <PackageRow Icon="@(Slot.Accepts == PackageSlotForm.Type ? Icons.Material.Outlined.Extension : Icons.Material.Outlined.Input)"
             Kind="slot" Name="@Slot.Name" Description="@Slot.Description">
@@ -16,17 +17,31 @@
         }
         else
         {
+            var index = 0;
             <ol class="slot-fillers">
                 @foreach (var filler in Slot.Fillers)
                 {
                     <li>
                         <span class="slot-filler-package">@filler.Package</span>
                         <code class="slot-filler-runs">@(filler.Form == PackageSlotForm.Type ? filler.TypeName : $"{filler.Ref}/{filler.Attribute}")</code>
-                        @if (Order(filler) is { Length: > 0 } order)
+                        @if (filler.Needs.Count > 0)
                         {
-                            <span class="slot-filler-order">@order</span>
+                            <span class="slot-filler-order">@Loc["PkgSlotNeeds", string.Join(", ", filler.Needs)]</span>
+                        }
+                        @if (Orderable)
+                        {
+                            var at = index;
+                            <span class="slot-filler-move">
+                                <MudIconButton Icon="@Icons.Material.Outlined.ArrowUpward" Size="Size.Small"
+                                               aria-label="@Loc["PkgSlotMoveUp", filler.Package]"
+                                               Disabled="@(!CanMove(at, at - 1))" OnClick="@(() => MoveAsync(at, at - 1))" />
+                                <MudIconButton Icon="@Icons.Material.Outlined.ArrowDownward" Size="Size.Small"
+                                               aria-label="@Loc["PkgSlotMoveDown", filler.Package]"
+                                               Disabled="@(!CanMove(at, at + 1))" OnClick="@(() => MoveAsync(at, at + 1))" />
+                            </span>
                         }
                     </li>
+                    index++;
                 }
             </ol>
         }
@@ -57,10 +72,21 @@
 
     private string KindName => Slot.Kind.ToString().ToLowerInvariant();
 
-    private string Order(PackageSlotFiller filler)
-        => string.Join("; ", new[]
-        {
-            filler.After.Count > 0 ? Loc["PkgSlotAfter", string.Join(", ", filler.After)].Value : null,
-            filler.Before.Count > 0 ? Loc["PkgSlotBefore", string.Join(", ", filler.Before)].Value : null
-        }.OfType<string>());
+    /// <summary>Called with the slot and its fillers in the order the admin asked for.</summary>
+    [Parameter] public EventCallback<(string Slot, IReadOnlyList<string> Packages)> OnOrder { get; set; }
+
+    /// <summary>Only a slot that takes attributes keeps an order of its own, and only one with two fillers or more has one to change.</summary>
+    private bool Orderable => OnOrder.HasDelegate && Slot.Accepts == PackageSlotForm.Attribute && Slot.Fillers.Count > 1;
+
+    /// <summary>Swapping the filler at <paramref name="from"/> with its neighbour at <paramref name="to"/> keeps each after what it needs.</summary>
+    private bool CanMove(int from, int to)
+        => to >= 0 && to < Slot.Fillers.Count
+            && !Slot.Fillers[Math.Max(from, to)].Needs.Contains(Slot.Fillers[Math.Min(from, to)].Package);
+
+    private Task MoveAsync(int from, int to)
+    {
+        var order = Slot.Fillers.Select(filler => filler.Package).ToList();
+        (order[from], order[to]) = (order[to], order[from]);
+        return OnOrder.InvokeAsync((Slot.Name, order));
+    }
 }

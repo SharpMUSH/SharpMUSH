@@ -33,7 +33,6 @@ contributes:
   - slot: scene.help
     object: help_pointer
     attribute: TRANSFORM`HELP`PLUSHELP
-    after: [scene-rooms]
 
 objects:
   # One leaf on the librarian: scene's topics live on the Scene Help object. Packages that add scene topics

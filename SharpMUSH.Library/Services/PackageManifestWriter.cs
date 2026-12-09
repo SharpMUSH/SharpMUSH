@@ -565,15 +565,6 @@ public static class PackageManifestWriter
 			AppendOptional(yaml, "object", contribution.Ref, "    ");
 			AppendOptional(yaml, "attribute", contribution.Attribute, "    ");
 			AppendOptional(yaml, "type", contribution.TypeName, "    ");
-			if (contribution.After.Count > 0)
-			{
-				yaml.Append("    after: ").AppendLine(Flow(contribution.After));
-			}
-
-			if (contribution.Before.Count > 0)
-			{
-				yaml.Append("    before: ").AppendLine(Flow(contribution.Before));
-			}
 		}
 	}
 

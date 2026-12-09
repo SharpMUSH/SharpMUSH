@@ -43,17 +43,18 @@ public static class PackageTestExtensions
 
 	/// <summary>
 	/// Installs a package <paramref name="packageId"/> whose one object holds <c>TRANSFORM`TEST</c> set to
-	/// <paramref name="code"/> and fills <paramref name="slot"/> with it, ordered after <paramref name="after"/>: how a
-	/// test adds to a slot the way another package would. Uninstall it with <see cref="UninstallWithBridgesAsync"/>.
+	/// <paramref name="code"/> and fills <paramref name="slot"/> with it, depending on <paramref name="needs"/>, so it runs
+	/// after their contributions: how a test adds to a slot the way another package would. Uninstall it with <see cref="UninstallWithBridgesAsync"/>.
 	/// </summary>
 	public static async Task<Result<PackageApplyResult>> ContributeAsync(this IServiceProvider services, string packageId,
-		string slot, string code, params string[] after)
+		string slot, string code, params string[] needs)
 	{
 		var yaml = $"""
 			format: "1.28"
 			package: {packageId}
 			title: Test contribution
 			version: "1.0.0"
+			{(needs.Length > 0 ? "depends:\n" + string.Join("\n", needs.Select(id => $"  - package: {id}")) : "")}
 			objects:
 			  - ref: code
 			    type: thing
@@ -65,7 +66,6 @@ public static class PackageTestExtensions
 			  - slot: {slot}
 			    object: code
 			    attribute: TRANSFORM`TEST
-			{(after.Length > 0 ? $"    after: [{string.Join(", ", after)}]" : "")}
 			""";
 		if (services.GetRequiredService<IPackageManifestService>().ParseManifest(yaml) is not ParsedPackageManifest parsed)
 		{

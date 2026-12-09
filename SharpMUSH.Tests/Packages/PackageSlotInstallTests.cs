@@ -60,11 +60,12 @@ public class PackageSlotInstallTests
 		{extra}
 		""");
 
-	private static PackageManifest Filler(string id, string slot, string after = "", string before = "", string version = "1.0.0") => Parse($"""
+	private static PackageManifest Filler(string id, string slot, string needs = "", string version = "1.0.0") => Parse($"""
 		format: "1.28"
 		package: {id}
 		title: Slot filler
 		version: "{version}"
+		{(needs.Length > 0 ? $"depends:\n  - package: {needs}" : "")}
 		objects:
 		  - ref: filters
 		    type: thing
@@ -76,8 +77,6 @@ public class PackageSlotInstallTests
 		  - slot: {slot}
 		    object: filters
 		    attribute: TRANSFORM`X
-		{(after.Length > 0 ? $"    after: [{after}]" : "")}
-		{(before.Length > 0 ? $"    before: [{before}]" : "")}
 		""");
 
 	[Test]
@@ -217,41 +216,60 @@ public class PackageSlotInstallTests
 	}
 
 	[Test]
-	public async Task FillersOrderedAgainstEachOtherInALoopAreRefused()
-	{
-		var host = NewId("host");
-		var first = NewId("fill");
-		var second = NewId("fill");
-		(await Installer.ApplyAsync(Host(host, "1.0.0"), Request(host))).Expect<PackageApplyResult>();
-		(await Installer.ApplyAsync(Filler(first, $"{host}.card", after: second), Request(first))).Expect<PackageApplyResult>();
-
-		var refused = (await Installer.ApplyAsync(Filler(second, $"{host}.card", after: first), Request(second))).Expect<Error<string>>();
-
-		await Assert.That(refused.Value).Contains("Its order makes a loop:");
-	}
-
-	[Test]
-	public async Task TheHostsSlotAttributeListsItsFillersInOrder_AndChainRunsThem()
+	public async Task TheHostsSlotAttributeListsItsFillersInTheOrderTheyCame_AndChainRunsThem()
 	{
 		var host = NewId("host");
 		var a = NewId("fill");
 		var b = NewId("fill");
 		var c = NewId("fill");
 		(await Installer.ApplyAsync(Host(host, "1.0.0"), Request(host))).Expect<PackageApplyResult>();
-		(await Installer.ApplyAsync(Filler(a, $"{host}.card"), Request(a))).Expect<PackageApplyResult>();
-		(await Installer.ApplyAsync(Filler(b, $"{host}.card", before: a), Request(b))).Expect<PackageApplyResult>();
-		(await Installer.ApplyAsync(Filler(c, $"{host}.card", after: a), Request(c))).Expect<PackageApplyResult>();
+		foreach (var id in new[] { c, a, b })
+		{
+			(await Installer.ApplyAsync(Filler(id, $"{host}.card"), Request(id))).Expect<PackageApplyResult>();
+		}
+
 		var store = (await Registry.GetPackageObjectsAsync(host)).Single().Objid;
 
-		await Assert.That(await Read($"chain(get({store}/SLOT`CARD),start)")).IsEqualTo($"start-{b}-{a}-{c}");
+		await Assert.That(await Read($"chain(get({store}/SLOT`CARD),start)")).IsEqualTo($"start-{c}-{a}-{b}")
+			.Because("a new filler goes last");
 		await Assert.That(await Read($"words(get({store}/SLOT`CARD))")).IsEqualTo("3");
 
 		(await Installer.UninstallAsync(a)).Expect<Success>();
-		await Assert.That(await Read($"chain(get({store}/SLOT`CARD),start)")).IsEqualTo($"start-{b}-{c}");
+		await Assert.That(await Read($"chain(get({store}/SLOT`CARD),start)")).IsEqualTo($"start-{c}-{b}");
 
 		(await Installer.UninstallAsync(b)).Expect<Success>();
 		(await Installer.UninstallAsync(c)).Expect<Success>();
 		await Assert.That(await Read($"hasattr({store},SLOT`CARD)")).IsEqualTo("0");
+	}
+
+	[Test]
+	public async Task TheAdminsOrderStands_AndAFillerStaysAfterWhatItNeeds()
+	{
+		var host = NewId("host");
+		var a = NewId("fill");
+		var b = NewId("fill");
+		var c = NewId("fill");
+		var d = NewId("fill");
+		var order = Services.GetRequiredService<IPackageSlotOrderService>();
+		(await Installer.ApplyAsync(Host(host, "1.0.0"), Request(host))).Expect<PackageApplyResult>();
+		(await Installer.ApplyAsync(Filler(a, $"{host}.card"), Request(a))).Expect<PackageApplyResult>();
+		(await Installer.ApplyAsync(Filler(b, $"{host}.card"), Request(b))).Expect<PackageApplyResult>();
+		(await Installer.ApplyAsync(Filler(c, $"{host}.card", needs: a), Request(c))).Expect<PackageApplyResult>();
+		var store = (await Registry.GetPackageObjectsAsync(host)).Single().Objid;
+
+		var done = (await order.OrderSlotAsync($"{host}.card", [c, b])).Expect<PackageSlotOrderResult>();
+
+		await Assert.That(done.Order).IsEquivalentTo(new[] { a, c, b });
+		await Assert.That(done.Notes).IsEquivalentTo(new[] { $"{c} runs after {a}, which it needs." });
+		await Assert.That(await Read($"chain(get({store}/SLOT`CARD),start)")).IsEqualTo($"start-{a}-{c}-{b}");
+
+		(await Installer.ApplyAsync(Filler(b, $"{host}.card", version: "1.1.0"), Request(b))).Expect<PackageApplyResult>();
+		(await Installer.ApplyAsync(Filler(d, $"{host}.card"), Request(d))).Expect<PackageApplyResult>();
+		await Assert.That(await Read($"chain(get({store}/SLOT`CARD),start)")).IsEqualTo($"start-{a}-{c}-{b}-{d}")
+			.Because("an update keeps the admin's order and a new filler goes last");
+
+		await Assert.That((await order.OrderSlotAsync($"{host}.card", [NewId("nobody")])).Expect<Error<string>>().Value)
+			.Contains("does not fill");
 	}
 
 	[Test]

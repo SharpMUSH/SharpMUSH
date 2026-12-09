@@ -59,13 +59,16 @@ A package that names no author or license shows `-` in the list and `not named` 
 ## Slots
 
 `@package/slots [<package-id>]`<br>
-`@package/slot <package-id>.<slot>`
+`@package/slot <package-id>.<slot>`<br>
+`@package/slot/order <package-id>.<slot>=<package-id> [<package-id> ...]`
 
 A slot is a place where one package runs other packages' code. A package declares it under `slots:` and fills one under `contributes:`. A softcode package's slot takes attributes; a plugin's slot and the server's `engine.*` slots take classes.
 
-`@package/slots` lists every slot, its kind, and who fills it, in the order they run; with `<package-id>`, only the slots that package declares or fills. `@package/slot` shows one slot and its contributions in order, each with the `after` and `before` it names in brackets.
+`@package/slots` lists every slot, its kind, and who fills it, in the order they run; with `<package-id>`, only the slots that package declares or fills. `@package/slot` shows one slot and its contributions in order, each with the other contributors it needs in brackets.
 
-The server keeps an attribute slot's list in the attribute the slot names, as `<objid>/<attribute>` words, and rewrites it on every install, update, rollback and uninstall. The package runs it with `chain()`, `map()` or `iter()`.
+The order is yours. A contribution always runs after the contributions of the packages it needs; within that, a new contribution goes last, and `@package/slot/order` puts the packages you name first, in that order, and the rest after them as they were. A package named before one it needs runs after it, and the command says so. Only a slot that takes attributes has an order to set.
+
+The server keeps an attribute slot's list in the attribute the slot names, as `<objid>/<attribute>` words, and rewrites it on every install, update, rollback and uninstall, keeping the order it holds. The package runs it with `chain()`, `map()` or `iter()`.
 
 ### Examples
 
@@ -81,7 +84,18 @@ Kind:    pipeline
 Kept in: #12:1765200000/SLOT`CARD
 #  Package              Runs
 1  pins                 marks/TRANSFORM`CARD
-2  stamps (after pins)  marks/TRANSFORM`CARD`STAMP
+2  stamps (needs pins)  marks/TRANSFORM`CARD`STAMP
+```
+
+```sharp
+> @package/slot/order board.card=stamps
+```
+
+Output:
+
+```
+PACKAGE: board.card runs pins, then stamps.
+PACKAGE: stamps runs after pins, which it needs.
 ```
 
 ## Exporting objects as a package

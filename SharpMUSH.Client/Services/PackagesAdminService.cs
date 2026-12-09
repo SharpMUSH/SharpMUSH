@@ -128,6 +128,11 @@ public class PackagesAdminService(IHttpClientFactory httpClientFactory, ServerIn
 	public Task<ApiResult<IReadOnlyList<PackageSlotView>>> GetSlotsAsync() =>
 		Client.GetApiAsync<IReadOnlyList<PackageSlotView>>("api/packages/slots", "The server returned no slot list.");
 
+	/// <summary>Sets the order <paramref name="slot"/>'s fillers run in; each still runs after the fillers it needs.</summary>
+	public Task<ApiResult<PackageSlotOrderResult>> OrderSlotAsync(string slot, IReadOnlyList<string> packages) =>
+		Client.PutApiAsync<IReadOnlyList<string>, PackageSlotOrderResult>(
+			$"api/packages/slots/{Uri.EscapeDataString(slot)}/order", packages, "The server did not say the new order.");
+
 	public Task<ApiResult<IReadOnlyList<RevisionDto>>> GetRevisionsAsync(string id) =>
 		Client.GetApiAsync<IReadOnlyList<RevisionDto>>(
 			$"api/packages/{Uri.EscapeDataString(id)}/revisions", "The server returned no revisions.");

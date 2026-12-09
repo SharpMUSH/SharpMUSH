@@ -254,6 +254,7 @@ internal static class EngineRegistration
 		// Wrapped so every portal tab reads its permissions again after a package changes roles or grants.
 		services.AddSingleton<PackageInstallService>();
 		services.AddSingleton<IPackagePrivilegeService>(sp => sp.GetRequiredService<PackageInstallService>());
+		services.AddSingleton<IPackageSlotOrderService>(sp => sp.GetRequiredService<PackageInstallService>());
 		// Theme packages (kind: theme) install their themes beside the game's; every other kind goes on to the installer,
 		// through the step that stores the pictures a package's wiki pages show (images:).
 		services.AddSingleton<IPackageInstallService>(sp => new PermissionNoticePackageInstallService(

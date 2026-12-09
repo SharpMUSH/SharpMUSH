@@ -157,14 +157,14 @@ public class SceneDetailIntegrationTests
 			($"{prefix}-head", "scene.log-head", $"{marker}-head%r%0", []),
 			($"{prefix}-rule", "scene.pose-rule", "%0 ~p%2", []),
 			($"{prefix}-join", "scene.join", $"%0%r{marker}-joined-%1", []),
-			($"{prefix}-second", "scene.detail-show", "%0-second", [$"{prefix}-first"]),
-			($"{prefix}-first", "scene.detail-show", "%0-first", [])
+			($"{prefix}-first", "scene.detail-show", "%0-first", []),
+			($"{prefix}-second", "scene.detail-show", "%0-second", [$"{prefix}-first"])
 		];
 		try
 		{
-			foreach (var (id, slot, code, after) in contributions)
+			foreach (var (id, slot, code, needs) in contributions)
 			{
-				(await WebAppFactoryArg.Services.ContributeAsync(id, slot, code, after)).Expect<PackageApplyResult>();
+				(await WebAppFactoryArg.Services.ContributeAsync(id, slot, code, needs)).Expect<PackageApplyResult>();
 			}
 
 			// The game's own, set by hand on the Logger, runs after the packages'.

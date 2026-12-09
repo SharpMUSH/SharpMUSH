@@ -1,3 +1,4 @@
+using Mediator;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -222,8 +223,22 @@ public class PackagesController(
 
 	/// <summary>Every slot, the server's and the installed packages', with who fills each in the order they run.</summary>
 	[HttpGet("slots")]
-	public async Task<ActionResult<IReadOnlyList<PackageSlotView>>> GetSlots()
-		=> Ok(await PackageSlotListing.ReadAsync(registry));
+	public async Task<ActionResult<IReadOnlyList<PackageSlotView>>> GetSlots([FromServices] IMediator mediator,
+		CancellationToken cancellationToken)
+		=> Ok(await PackageSlotListing.ReadAsync(registry, mediator, cancellationToken));
+
+	/// <summary>
+	/// Sets the order a slot's fillers run in: the packages named first, in that order, each still after the fillers it
+	/// needs, then the rest as they were.
+	/// </summary>
+	[HttpPut("slots/{slot}/order")]
+	public async Task<ActionResult<PackageSlotOrderResult>> OrderSlot(string slot, [FromBody] IReadOnlyList<string> packages,
+		[FromServices] IPackageSlotOrderService order, CancellationToken cancellationToken)
+		=> await order.OrderSlotAsync(slot, packages, cancellationToken) switch
+		{
+			PackageSlotOrderResult done => Ok(done),
+			Error<string> error => BadRequest(error.Value)
+		};
 
 	/// <summary>
 	/// Renders the README an installed package was applied with: what its current revision kept, so it
