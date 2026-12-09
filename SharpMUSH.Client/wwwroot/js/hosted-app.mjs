@@ -51,9 +51,10 @@ export function themeTokens(environment) {
 const tokenRule = tokens => ':root{' + Object.entries(tokens).map(([name, value]) => name + ':' + value).join(';') + '}';
 
 // Calls send(tokens) whenever the host's theme changes them: its parts are data attributes on <html>, and its tokens a
-// <style id="sharp-theme"> the theme provider rewrites. Returns what stops watching.
+// <style id="sharp-theme"> the theme provider rewrites. Returns stop(), and settle(tokens), which records tokens the
+// frame was given some other way as the ones it has.
 function watchTheme(environment, send) {
-    if (typeof environment.MutationObserver !== 'function') return () => {};
+    if (typeof environment.MutationObserver !== 'function') return { stop() {}, settle() {} };
     let last = JSON.stringify(themeTokens(environment)), timer = null;
     const changed = () => {
         if (timer !== null) return;
@@ -67,7 +68,10 @@ function watchTheme(environment, send) {
     observer.observe(environment.document.documentElement, { attributes: true });
     const theme = environment.document.getElementById('sharp-theme');
     if (theme) observer.observe(theme, { childList: true, characterData: true, subtree: true });
-    return () => { observer.disconnect(); if (timer !== null) environment.clearTimeout(timer); };
+    return {
+        stop() { observer.disconnect(); if (timer !== null) environment.clearTimeout(timer); },
+        settle(tokens) { last = JSON.stringify(tokens); }
+    };
 }
 
 const validRooms = rooms => Array.isArray(rooms) && rooms.length >= 1 && rooms.length <= 100
@@ -139,7 +143,7 @@ export function mount(id, bootstrap, dotnet, environment = window) {
     const config = structuredClone(bootstrap.config);
     let disposed = false, initialized = false, active = false, busy = false, playing = false, connection;
     const tokens = themeTokens(environment);
-    const stopWatching = watchTheme(environment, changed => {
+    const watcher = watchTheme(environment, changed => {
         if (!disposed && active) connection.postMessage({ type: 'tokens', channel, tokens: changed });
     });
     // The bridge's traffic in the console, while this browser logs the application's (app-traffic.js). Play events
@@ -227,6 +231,7 @@ export function mount(id, bootstrap, dotnet, environment = window) {
             instanceId: bootstrap.instanceId, configVersion: bootstrap.configVersion, config, tokens: current });
         // The theme may have changed while the frame loaded; its page still holds the tokens it was written with.
         if (JSON.stringify(current) !== JSON.stringify(tokens)) connection.postMessage({ type: 'tokens', channel, tokens: current });
+        watcher.settle(current);
     };
     environment.addEventListener('message', ready);
     const document = new environment.DOMParser().parseFromString(bootstrap.html, 'text/html');
@@ -243,7 +248,7 @@ export function mount(id, bootstrap, dotnet, environment = window) {
     document.head.prepend(base);
     frame.srcdoc = '<!doctype html>\n' + document.documentElement.outerHTML;
     return {
-        dispose() { disposed = true; stopWatching(); revoke(); environment.removeEventListener('message', ready); },
+        dispose() { disposed = true; watcher.stop(); revoke(); environment.removeEventListener('message', ready); },
         // One play event for one of the frame's subscriptions, as the host serialized it.
         playEvent(subscription, event) {
             if (!disposed && active) connection.postMessage({ type: 'play-event', v: 1, channel, subscription, event });

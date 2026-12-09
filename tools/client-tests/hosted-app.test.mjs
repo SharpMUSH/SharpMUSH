@@ -336,3 +336,21 @@ test('a theme change while the frame is open sends the new tokens, once, and not
     instance.dispose();
     assert.equal(observed, null);
 });
+
+test('a theme that changes and changes back before the frame is ready still sends the next change', async () => {
+    const h = harness(), a = h.frame('a');
+    let accent = '#c96f3b', observed = null, timers = [];
+    h.environment.getComputedStyle = () => computed({ '--accent': accent });
+    h.environment.MutationObserver = class { constructor(fn) { observed = fn; } observe() {} disconnect() { observed = null; } };
+    h.environment.setTimeout = fn => { timers.push(fn); return timers.length; };
+    h.environment.clearTimeout = () => {};
+    h.environment.document.getElementById = id => id === 'sharp-theme' ? {} : (id === 'a' ? a.result : null);
+    const instance = mount('a', { instanceId: 'east', config: {}, html: '<html></html>', entryUrl: '/entry' }, {}, h.environment);
+    accent = '#3b7fc9'; observed(); timers.splice(0).forEach(fn => fn());
+    accent = '#c96f3b';
+    h.connect(a);
+    accent = '#3b7fc9'; observed(); timers.splice(0).forEach(fn => fn());
+    const sent = a.port.received.filter(message => message.type === 'tokens');
+    assert.deepEqual(sent.at(-1)?.tokens, { '--accent': '#3b7fc9' });
+    instance.dispose();
+});
