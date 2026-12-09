@@ -156,10 +156,18 @@ internal static class PackageToolApp
 	/// <summary>Verifies that every stylesheet under <c>styles:</c> is in the package directory and passes the checks an install makes.</summary>
 	private static bool VerifyStyles(PackageManifest manifest, string packageDir, string label)
 	{
-		if (PackageStyleFiles.LoadAsync(manifest, new DirectoryPackageFileSource(packageDir)).GetAwaiter().GetResult() is Error<string> error)
+		switch (PackageStyleFiles.LoadAsync(manifest, new DirectoryPackageFileSource(packageDir)).GetAwaiter().GetResult())
 		{
-			Console.WriteLine($"ERROR {label}: {error.Value}");
-			return false;
+			case Error<string> error:
+				Console.WriteLine($"ERROR {label}: {error.Value}");
+				return false;
+			case PackageStyleLoad loaded:
+				foreach (var warning in loaded.Warnings)
+				{
+					Console.WriteLine($"WARN  {label}: {warning}");
+				}
+
+				return true;
 		}
 
 		return true;

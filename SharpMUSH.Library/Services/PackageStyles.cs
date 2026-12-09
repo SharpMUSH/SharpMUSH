@@ -8,17 +8,19 @@ namespace SharpMUSH.Library.Services;
 /// The checks a package's stylesheet (<c>styles:</c>, format 1.28) passes before the portal serves it, and the one
 /// sheet the portal reads them all from (<see cref="Compose"/>).
 /// <para>
-/// The portal puts each package's CSS inside an <c>@scope</c> rule for that package's content. The checks make sure the
-/// CSS cannot step out of it: it is read the way a browser tokenizes CSS
-/// (comments, strings, escapes), so a brace inside a string or written as an escape is not counted as one, and a
-/// string may not run past its line (a browser ends it there, and the braces after it would count). It may use only
-/// the conditional at-rules (<c>@media</c>, <c>@supports</c>, <c>@container</c>, <c>@starting-style</c>); the others
-/// either name something for the whole page (<c>@keyframes</c>, <c>@font-face</c>, <c>@property</c>), reorder the
-/// cascade (<c>@layer</c>) or move the scope (<c>@scope</c>, <c>@import</c>). It loads nothing (<c>url()</c> and the other image
-/// functions) and uses no <c>!important</c>, which would beat the portal's own rules
-/// and the game's theme whatever their selectors.
+/// The portal puts each package's CSS inside an <c>@scope</c> rule for that package's content. The checks refuse CSS
+/// that would end that rule early: it is read the way a browser tokenizes CSS (comments, strings, escapes), so a brace
+/// inside a string or written as an escape is not counted as one, and a string may not run past its line (a browser
+/// ends it there, and the braces after it would count). What reaches past the package's own content without breaking
+/// the rule is a warning on the review: an at-rule other than the conditional ones (<c>@keyframes</c>,
+/// <c>@font-face</c> and <c>@property</c> name things for the whole page, <c>@layer</c> reorders the cascade), a
+/// function that loads something (<c>url()</c> and the image functions) and <c>!important</c>, which beats the
+/// portal's own rules and the game's theme whatever their selectors.
 /// </para>
 /// </summary>
+/// <summary>What <see cref="PackageStyles.Check"/> found: errors stop an install, warnings are for the admin.</summary>
+public sealed record PackageStyleCheck(IReadOnlyList<string> Errors, IReadOnlyList<string> Warnings);
+
 public static class PackageStyles
 {
 	/// <summary>The most CSS one package may ship, in characters, across all its stylesheets.</summary>
@@ -46,14 +48,20 @@ public static class PackageStyles
 		"behavior", "-moz-binding"
 	};
 
-	/// <summary>The problems with <paramref name="css"/> as one of a package's stylesheets; none when it may be served.</summary>
-	public static IReadOnlyList<string> Check(string css)
+	/// <summary>
+	/// What is wrong with <paramref name="css"/> as one of a package's stylesheets. An error stops the install: the sheet
+	/// is too long, or its brackets, comments, strings or escapes would end the package's <c>@scope</c> early and put the
+	/// rest on the whole portal. A warning is shown on the review and the admin decides: a rule that reaches past the
+	/// package (a global at-rule, <c>!important</c>, a loading function).
+	/// </summary>
+	public static PackageStyleCheck Check(string css)
 	{
 		var problems = new List<string>();
+		var warnings = new List<string>();
 		if (css.Length > MaxLength)
 		{
 			problems.Add($"A package's stylesheets are at most {MaxLength} characters in all; this is {css.Length}.");
-			return problems;
+			return Done();
 		}
 
 		// The closer each open block is waiting for: an unfinished ( or [ would swallow the next package's scope.
@@ -68,7 +76,7 @@ public static class PackageStyles
 				if (end < 0)
 				{
 					problems.Add("A comment is not closed: every /* needs its */.");
-					return problems;
+					return Done();
 				}
 
 				i = end + 2;
@@ -78,7 +86,7 @@ public static class PackageStyles
 				if (SkipString(css, ref i) is { } problem)
 				{
 					problems.Add(problem);
-					return problems;
+					return Done();
 				}
 			}
 			else if (c is '{' or '(' or '[')
@@ -91,20 +99,20 @@ public static class PackageStyles
 				if (!open.TryPop(out var expected))
 				{
 					problems.Add($"Brackets do not balance: a {c} closes nothing.");
-					return problems;
+					return Done();
 				}
 
 				if (expected != c)
 				{
 					problems.Add($"Brackets do not balance: a {c} comes where a {expected} should.");
-					return problems;
+					return Done();
 				}
 
 				i++;
 			}
 			else if (c == '<')
 			{
-				problems.Add("A stylesheet holds CSS only: '<' is not allowed outside a string.");
+				warnings.Add("'<' outside a string is not CSS; a browser drops the rule it is in.");
 				i++;
 			}
 			else if (c == '@')
@@ -113,7 +121,7 @@ public static class PackageStyles
 				var name = ReadIdent(css, ref i);
 				if (!AllowedAtRules.Contains(name))
 				{
-					problems.Add($"@{name} is not allowed. A package's stylesheet may use {string.Join(", ", AllowedAtRules.Select(rule => "@" + rule))}.");
+					warnings.Add($"@{name} reaches past the package's own content; the scoped at-rules are {string.Join(", ", AllowedAtRules.Select(rule => "@" + rule))}.");
 				}
 			}
 			else if (c == '!')
@@ -122,7 +130,7 @@ public static class PackageStyles
 				SkipSpaceAndComments(css, ref i);
 				if (ReadIdent(css, ref i) == "important")
 				{
-					problems.Add("!important is not allowed: it would beat the portal's own rules and the game's theme whatever their selectors.");
+					warnings.Add("!important beats the portal's own rules and the game's theme whatever their selectors.");
 				}
 			}
 			else if (c == '\\')
@@ -130,14 +138,14 @@ public static class PackageStyles
 				if (At(css, i + 1) is null or '\n' or '\r' or '\f')
 				{
 					problems.Add("A \\ outside a string must escape a character on the same line.");
-					return problems;
+					return Done();
 				}
 
-				Ident(css, ref i, problems);
+				Ident(css, ref i, warnings);
 			}
 			else if (IsIdentCharacter(c))
 			{
-				Ident(css, ref i, problems);
+				Ident(css, ref i, warnings);
 			}
 			else
 			{
@@ -150,7 +158,10 @@ public static class PackageStyles
 			problems.Add($"Brackets do not balance: a {missing} is missing at the end.");
 		}
 
-		return problems.Distinct(StringComparer.Ordinal).ToList();
+		return Done();
+
+		PackageStyleCheck Done()
+			=> new(problems.Distinct(StringComparer.Ordinal).ToList(), warnings.Distinct(StringComparer.Ordinal).ToList());
 	}
 
 	/// <summary>
@@ -206,8 +217,8 @@ public static class PackageStyles
 		return Compose(order.Ordered.Where(styled.ContainsKey).Select(id => (id, styled[id])).ToList());
 	}
 
-	/// <summary>Reads an identifier (and, after it, whether it opens a function) and reports a loading function or a scripting property.</summary>
-	private static void Ident(string css, ref int i, List<string> problems)
+	/// <summary>Reads an identifier (and, after it, whether it opens a function) and warns of a loading function or a scripting property.</summary>
+	private static void Ident(string css, ref int i, List<string> warnings)
 	{
 		var start = i;
 		var name = ReadIdent(css, ref i);
@@ -219,11 +230,13 @@ public static class PackageStyles
 
 		if (At(css, i) == '(' && LoadingFunctions.Contains(name))
 		{
-			problems.Add($"{name}() is not allowed: a package's stylesheet loads nothing and reads no attributes.");
+			warnings.Add(name == "attr"
+				? "attr() reads the page's attributes into the style."
+				: $"{name}() makes each player's browser load something, which can tell another site who is looking.");
 		}
 		else if (ScriptProperties.Contains(name))
 		{
-			problems.Add($"{name} is not allowed.");
+			warnings.Add($"{name} ran code in old browsers; current ones ignore it.");
 		}
 	}
 

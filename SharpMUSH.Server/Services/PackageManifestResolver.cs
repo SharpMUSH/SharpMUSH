@@ -132,8 +132,9 @@ public sealed class PackageManifestResolver(IPackageRegistryService registry, IP
 		{
 			switch (await PackageStyleFiles.LoadAsync(manifest, files, cancellationToken))
 			{
-				case PackageManifest loaded:
-					manifest = loaded;
+				case PackageStyleLoad loaded:
+					manifest = loaded.Manifest;
+					warnings.AddRange(loaded.Warnings);
 					break;
 				case Error<string> error:
 					return new PackageManifestResolutionFailure(422, "The manifest is invalid.", [error.Value]);

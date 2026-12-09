@@ -9,21 +9,24 @@ namespace SharpMUSH.Library.Services;
 /// Reads the stylesheets a package lists under <c>styles:</c> (format 1.28) once, before the manifest is planned, and
 /// checks them (<see cref="PackageStyles.Check"/>): the review screen and the apply see the same text.
 /// </summary>
+/// <summary>A package's stylesheets read and checked: the manifest holding them, and what the review should warn of.</summary>
+public sealed record PackageStyleLoad(PackageManifest Manifest, IReadOnlyList<string> Warnings);
+
 public static class PackageStyleFiles
 {
 	/// <summary>True when a listed stylesheet has yet to be read.</summary>
 	public static bool NeedsFiles(PackageManifest manifest) => manifest.StyleFiles.Any(style => style.Css is null);
 
 	/// <summary>
-	/// <paramref name="manifest"/> with each stylesheet's text, or every file that is missing, not UTF-8 text or too long,
-	/// and every problem the checks find, by file.
+	/// <paramref name="manifest"/> with each stylesheet's text and the checks' warnings, by file; or every file that is
+	/// missing, not UTF-8 text or too long, and every error the checks find, by file.
 	/// </summary>
-	public static async Task<Result<PackageManifest>> LoadAsync(
+	public static async Task<Result<PackageStyleLoad>> LoadAsync(
 		PackageManifest manifest, IPackageFileSource? files, CancellationToken cancellationToken = default)
 	{
 		if (!NeedsFiles(manifest))
 		{
-			return manifest;
+			return new PackageStyleLoad(manifest, []);
 		}
 
 		if (files is null)
@@ -32,6 +35,7 @@ public static class PackageStyleFiles
 		}
 
 		var problems = new List<string>();
+		var warnings = new List<string>();
 		var styles = new List<PackageStyleFile>();
 		var total = 0;
 		foreach (var style in manifest.StyleFiles)
@@ -44,7 +48,9 @@ public static class PackageStyleFiles
 					{
 						case string css:
 							total += css.Length;
-							problems.AddRange(PackageStyles.Check(css).Select(problem => $"{style.File}: {problem}"));
+							var check = PackageStyles.Check(css);
+							problems.AddRange(check.Errors.Select(problem => $"{style.File}: {problem}"));
+							warnings.AddRange(check.Warnings.Select(warning => $"{style.File}: {warning}"));
 							styles.Add(style with { Css = css });
 							break;
 						case Error<string> error:
@@ -72,7 +78,7 @@ public static class PackageStyleFiles
 
 		return problems.Count > 0
 			? new Error<string>($"Stylesheets cannot be used: {string.Join(" ", problems)}")
-			: manifest with { Styles = styles };
+			: new PackageStyleLoad(manifest with { Styles = styles }, warnings);
 	}
 
 	/// <summary>A file that is there and cannot be read is a problem with that file, so the others are still checked.</summary>

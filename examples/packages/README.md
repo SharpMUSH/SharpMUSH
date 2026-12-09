@@ -1083,13 +1083,16 @@ styles:
 - The portal's components carry their own rules, written like
   `.entry[b-1x2y3z]`. To win over one, write the class twice (`.entry.entry`),
   as a theme's stylesheet does.
-- Allowed at-rules: `@media`, `@supports`, `@container`, `@starting-style`.
-  Everything else (`@import`, `@layer`, `@scope`, `@keyframes`, `@font-face`,
-  `@property`, ...) is refused, because it names something for the whole page
-  or moves the CSS out of the package's content.
-- Refused: `!important`; `url()`, `image()`, `image-set()`, `attr()` and
-  anything else that loads a file or reads an attribute; `<`; a string that
-  runs past the end of its line; braces that do not balance.
+- Refused, because a browser would end the package's `@scope` early and apply
+  the rest to the whole portal: braces, brackets or parentheses that do not
+  balance, a comment or string that is not closed, a string that runs past the
+  end of its line, and a `\` at the end of a line.
+- Shown as warnings on the review, for the admin to decide: at-rules other
+  than `@media`, `@supports`, `@container` and `@starting-style` (`@keyframes`,
+  `@font-face` and `@property` name things for the whole page, `@layer`
+  reorders the cascade); `!important`, which beats the portal's own rules and
+  the theme; `url()`, `image()`, `image-set()` and the other functions that
+  make each player's browser load something; `attr()`; `<`.
 - At most 8 files and 32 KiB of CSS in all. A theme package lists no `styles:`;
   each of its themes has a `stylesheet`.
 - A plugin's Blazor components do not get their `.razor.css` files in the

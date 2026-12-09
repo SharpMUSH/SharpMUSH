@@ -112,7 +112,7 @@ public class PackageStylesTests
 		{
 			["a.css"] = ".card { padding: var(--space-4); }",
 			["b.css"] = ".list { gap: var(--space-2); }"
-		}))).Expect<PackageManifest>();
+		}))).Expect<PackageStyleLoad>().Manifest;
 
 		await Assert.That(loaded.StyleSheet).IsEqualTo(".card { padding: var(--space-4); }\n.list { gap: var(--space-2); }");
 		await Assert.That(PackageStyleFiles.NeedsFiles(loaded)).IsFalse();
@@ -123,11 +123,26 @@ public class PackageStylesTests
 	{
 		var manifest = Parse(Manifest("styles:\n  - a.css\n  - gone.css")).Expect<ParsedPackageManifest>().Manifest;
 
-		var error = (await PackageStyleFiles.LoadAsync(manifest, new Files(new() { ["a.css"] = "@import \"x.css\";" })))
+		var error = (await PackageStyleFiles.LoadAsync(manifest, new Files(new() { ["a.css"] = ".a { x: 1; } }" })))
 			.Expect<Error<string>>().Value;
 
 		await Assert.That(error).Contains("gone.css is not in the package.");
-		await Assert.That(error).Contains("a.css: @import is not allowed.");
+		await Assert.That(error).Contains("a.css: Brackets do not balance: a } closes nothing.");
+	}
+
+	[Test]
+	public async Task LoadingKeepsAFileWithWarnings_AndNamesThemByFile()
+	{
+		var manifest = Parse(Manifest("styles:\n  - a.css")).Expect<ParsedPackageManifest>().Manifest;
+
+		var loaded = (await PackageStyleFiles.LoadAsync(manifest, new Files(new()
+		{
+			["a.css"] = ".a { color: red !important; background: url(x.png); }"
+		}))).Expect<PackageStyleLoad>();
+
+		await Assert.That(loaded.Manifest.StyleSheet).Contains("!important");
+		await Assert.That(loaded.Warnings.Count).IsEqualTo(2);
+		await Assert.That(loaded.Warnings.All(warning => warning.StartsWith("a.css: ", StringComparison.Ordinal))).IsTrue();
 	}
 
 	// ── The checks ──────────────────────────────────────────────────────────
@@ -148,7 +163,9 @@ public class PackageStylesTests
 			.card[data-state="open)"] :is(.a, .b) { color: var(--text); }
 			""";
 
-		await Assert.That(PackageStyles.Check(css)).IsEmpty();
+		var check = PackageStyles.Check(css);
+		await Assert.That(check.Errors).IsEmpty();
+		await Assert.That(check.Warnings).IsEmpty();
 	}
 
 	[Test]
@@ -171,11 +188,12 @@ public class PackageStylesTests
 	[Arguments(".a { content: attr(data-x url); }", "attr()")]
 	[Arguments(".a { behavior: x; }", "behavior")]
 	[Arguments(".a { -moz-binding: x; }", "-moz-binding")]
-	public async Task WhatReachesPastThePackageIsRefused(string css, string named)
+	public async Task WhatReachesPastThePackageIsAWarning(string css, string named)
 	{
-		var problems = PackageStyles.Check(css);
+		var check = PackageStyles.Check(css);
 
-		await Assert.That(problems.Any(problem => problem.Contains(named, StringComparison.Ordinal))).IsTrue();
+		await Assert.That(check.Errors).IsEmpty();
+		await Assert.That(check.Warnings.Any(warning => warning.Contains(named, StringComparison.Ordinal))).IsTrue();
 	}
 
 	/// <summary>
@@ -197,13 +215,16 @@ public class PackageStylesTests
 	[Arguments(".a { x: 1; ) }")]
 	public async Task CssThatCouldLeaveItsScopeIsRefused(string css)
 	{
-		await Assert.That(PackageStyles.Check(css)).IsNotEmpty();
+		await Assert.That(PackageStyles.Check(css).Errors).IsNotEmpty();
 	}
 
 	[Test]
-	public async Task MarkupIsRefused()
+	public async Task MarkupIsAWarning()
 	{
-		await Assert.That(PackageStyles.Check(".a { x: 1; } </style><script>")).IsNotEmpty();
+		var check = PackageStyles.Check(".a { x: 1; } </style><script>");
+
+		await Assert.That(check.Errors).IsEmpty();
+		await Assert.That(check.Warnings).IsNotEmpty();
 	}
 
 	[Test]
@@ -211,7 +232,7 @@ public class PackageStylesTests
 	{
 		var css = new string(' ', PackageStyles.MaxLength + 1);
 
-		await Assert.That(PackageStyles.Check(css).Single()).Contains($"at most {PackageStyles.MaxLength} characters");
+		await Assert.That(PackageStyles.Check(css).Errors.Single()).Contains($"at most {PackageStyles.MaxLength} characters");
 	}
 
 	// ── The served sheet ────────────────────────────────────────────────────

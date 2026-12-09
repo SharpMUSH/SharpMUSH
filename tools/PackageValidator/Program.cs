@@ -82,12 +82,19 @@ foreach (var manifestPath in manifestPaths)
 			}
 
 			// A package's stylesheets must be in its directory and pass the checks an install makes.
-			if (await PackageStyleFiles.LoadAsync(parsed.Manifest, new DirectoryPackageFileSource(Path.GetDirectoryName(manifestPath)!))
-				is Error<string> unstyled)
+			switch (await PackageStyleFiles.LoadAsync(parsed.Manifest, new DirectoryPackageFileSource(Path.GetDirectoryName(manifestPath)!)))
 			{
-				failed = true;
-				Console.WriteLine($"ERROR {relative}: {unstyled.Value}");
-				continue;
+				case Error<string> unstyled:
+					failed = true;
+					Console.WriteLine($"ERROR {relative}: {unstyled.Value}");
+					continue;
+				case PackageStyleLoad styled:
+					foreach (var warning in styled.Warnings)
+					{
+						Console.WriteLine($"WARN  {relative}: {warning}");
+					}
+
+					break;
 			}
 
 			var entries = parsed.Manifest.Declared.AttributeEntries.Count;

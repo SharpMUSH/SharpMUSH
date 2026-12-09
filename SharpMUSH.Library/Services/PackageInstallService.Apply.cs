@@ -76,8 +76,8 @@ public partial class PackageInstallService
 		// The package's stylesheets are read once, here, so what is stored is what was checked.
 		switch (await PackageStyleFiles.LoadAsync(manifest, fileSource, cancellationToken))
 		{
-			case PackageManifest loaded:
-				manifest = loaded;
+			case PackageStyleLoad loaded:
+				manifest = loaded.Manifest;
 				break;
 			case Error<string> error:
 				return error;
