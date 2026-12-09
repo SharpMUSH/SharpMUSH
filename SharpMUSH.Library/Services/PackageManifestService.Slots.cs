@@ -19,7 +19,7 @@ public partial class PackageManifestService
 
 	private static readonly IReadOnlySet<string> KnownContributionKeys = new HashSet<string>(StringComparer.Ordinal)
 	{
-		"slot", "object", "attribute", "type", "after", "before"
+		"slot", "object", "attribute", "type"
 	};
 
 	/// <summary>A C# type's full name: identifiers joined by dots, with <c>+</c> before a nested type.</summary>
@@ -310,10 +310,6 @@ public partial class PackageManifestService
 		}
 
 		var ok = true;
-		RefuseKeys(entry, path, ["after", "before"],
-			"A package does not choose its place among a slot's other fillers: the admin does, with @package/slot/order. Remove '{0}'.",
-			issues, ref ok);
-
 		var form = kind == PackageKind.Plugin ? PackageSlotForm.Type : PackageSlotForm.Attribute;
 		if (form == PackageSlotForm.Attribute && slot.StartsWith(PackageSlotNames.Engine + PackageSlotNames.Separator, StringComparison.Ordinal))
 		{

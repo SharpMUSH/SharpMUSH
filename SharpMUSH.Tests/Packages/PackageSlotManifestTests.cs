@@ -154,8 +154,6 @@ public class PackageSlotManifestTests
 	[Arguments("slot: scene/card\n    attribute: TRANSFORM`SAFETY", "contributes[0].object")]
 	[Arguments("slot: scene/card\n    object: logger", "contributes[0].attribute")]
 	[Arguments("slot: scene/card\n    object: logger\n    attribute: TRANSFORM`MISSING", "contributes[0].attribute")]
-	[Arguments("slot: scene/card\n    object: logger\n    attribute: TRANSFORM`SAFETY\n    after: [scene-availability]", "contributes[0].after")]
-	[Arguments("slot: scene/card\n    object: logger\n    attribute: TRANSFORM`SAFETY\n    before: [scene-availability]", "contributes[0].before")]
 	[Arguments("slot: scene-safety/card\n    object: logger\n    attribute: TRANSFORM`SAFETY", "contributes[0].slot")]
 	[Arguments("slot: scene/card\n    object: logger\n    attribute: TRANSFORM`SAFETY\n    type: A.B", "contributes[0].type")]
 	[Arguments("slot: engine/command\n    object: logger\n    attribute: TRANSFORM`SAFETY", "contributes[0].slot")]

@@ -959,7 +959,7 @@ that is the admin's choice. One rule is fixed: a contribution runs after every
 other contribution to the slot from a package it needs, through `depends:` or
 a dependency's dependencies. Within that, a new contribution goes last, and the
 admin moves any of them with `@package/slot/order` or the arrows on the
-portal's Slots tab. An entry with `after:` or `before:` is refused.
+portal's Slots tab.
 
 Only softcode packages and plugins have slots or contributions. Below 1.28 both
 blocks are ignored with a warning.
