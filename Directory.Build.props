@@ -28,7 +28,7 @@
     on is the NU1605 downgrade that fails every project under TreatWarningsAsErrors.
   -->
   <PropertyGroup>
-    <DotNetPackageVersion>11.0.0</DotNetPackageVersion>
+    <DotNetPackageVersion>11.0.1</DotNetPackageVersion>
   </PropertyGroup>
 
   <!--
