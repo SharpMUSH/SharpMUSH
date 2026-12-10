@@ -25,6 +25,7 @@
 
 	<ItemGroup>
 		<!-- Host-owned at run time, as in the Scene plugin itself. -->
+		<PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
 		<ProjectReference Include="..\SharpMUSH.Library\SharpMUSH.Library.csproj">
 			<Private>false</Private>
 			<ExcludeAssets>runtime</ExcludeAssets>

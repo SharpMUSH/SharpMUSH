@@ -8,6 +8,7 @@
 		<IsPackable>false</IsPackable>
 	</PropertyGroup>
 	<ItemGroup>
+		<PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
 		<FrameworkReference Include="Microsoft.AspNetCore.App" />
 		<PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
 		<ProjectReference Include="../SharpMUSH.Library/SharpMUSH.Library.csproj" Private="false" ExcludeAssets="runtime;native;contentFiles" />

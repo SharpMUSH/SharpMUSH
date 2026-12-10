@@ -27,6 +27,7 @@
 		<!-- IDiscordClientHandler hands over the bot's DiscordSocketClient. -->
 		<PackageReference Include="Discord.Net.WebSocket" Version="3.20.2" />
 		<!-- Host-owned at run time, as in the Discord plugin itself. -->
+		<PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
 		<ProjectReference Include="..\SharpMUSH.Library\SharpMUSH.Library.csproj">
 			<Private>false</Private>
 			<ExcludeAssets>runtime</ExcludeAssets>
