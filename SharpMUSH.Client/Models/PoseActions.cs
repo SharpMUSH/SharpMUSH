@@ -27,7 +27,7 @@ public sealed class PoseActionState(PoseActionsService service, PoseAction actio
 	/// <summary>The action.</summary>
 	public PoseAction Action => action;
 
-	/// <summary>Why the last press was refused, as the package put it; null after one that took.</summary>
+	/// <summary>Why the last press was refused, as the package put it (empty when it gave no reason); null after one that took.</summary>
 	public string? Refusal { get; private set; }
 
 	/// <summary>A pose's button changed, or a press was refused.</summary>
@@ -61,7 +61,7 @@ public sealed class PoseActionState(PoseActionsService service, PoseAction actio
 					else _on.Remove(poseId);
 					break;
 				case PoseActionsService.Toggled refused:
-					Refusal = refused.Refusal;
+					Refusal = refused.Refusal?.Trim() ?? string.Empty;
 					break;
 				case ApiFailure failure:
 					Refusal = failure.Message;

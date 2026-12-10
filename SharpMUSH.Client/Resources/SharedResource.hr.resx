@@ -6251,6 +6251,9 @@
   <data name="RolPoseTypeNotChanged" xml:space="preserve">
     <value>To se nije moglo promijeniti. Pokušaj ponovno za trenutak.</value>
   </data>
+  <data name="RolPoseActionRefused" xml:space="preserve">
+    <value>Igra to nije dopustila.</value>
+  </data>
   <data name="TermOutputLabel" xml:space="preserve">
     <value>Izlaz igre</value>
   </data>

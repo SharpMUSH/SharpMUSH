@@ -311,7 +311,7 @@
                     var viewer = AccountAuth.ActiveCharacter?.Name;
                     @if (_actions?.Refusal is { } refusal)
                     {
-                        <MudAlert Severity="Severity.Warning" Dense="true" Class="story-action-refused">@refusal</MudAlert>
+                        <MudAlert Severity="Severity.Warning" Dense="true" Class="story-action-refused">@(refusal.Length > 0 ? refusal : Loc["RolPoseActionRefused"])</MudAlert>
                     }
                     <KitCard>
                         <div class="scene-detail-log">
@@ -581,8 +581,9 @@
         _mayClose = mayClose;
         _mayCopy = mayCopy;
         _mayRelocate = mayRelocate;
-        ShowActions(await actions);
+        var loadedActions = await actions;
         if (!_reload.IsCurrent(ticket)) return;
+        ShowActions(loadedActions);
         var invited = await invitations;
         if (!_reload.IsCurrent(ticket)) return;
         switch (found)

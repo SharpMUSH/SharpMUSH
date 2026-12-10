@@ -1,5 +1,6 @@
 using System.Net;
 using NSubstitute;
+using SharpMUSH.Client.Models;
 using SharpMUSH.Client.Services;
 
 namespace SharpMUSH.Tests.BUnit.Services;
@@ -65,5 +66,21 @@ public class PoseActionsServiceTests
 		await Assert.That(await service.ActionsAsync()).IsEmpty();
 		await Assert.That(await service.ActionsAsync()).IsEmpty();
 		await Assert.That(answers.Asked).IsEqualTo(1);
+	}
+
+	[Test]
+	[Arguments("""{"ok":false,"on":false}""", "")]
+	[Arguments("""{"ok":false,"on":false,"message":"  "}""", "")]
+	[Arguments("""{"ok":false,"on":false,"errors":{"_global":"Pose 4 was deleted."}}""", "Pose 4 was deleted.")]
+	public async Task ARefusedPress_KeepsTheReason_OrAnEmptyOne(string answer, string refusal)
+	{
+		var service = ServiceFor(new Answers((HttpStatusCode.OK, answer)));
+		var action = new PoseAction("favourite", "Favourite", "Unfavourite", "star", "star_border", "http/highlights/scene", "http/highlights/toggle");
+		var state = new PoseActionState(service, action, new PoseActionsService.SceneState(true, false, []));
+
+		await state.ToggleAsync("4");
+
+		await Assert.That(state.Refusal).IsEqualTo(refusal);
+		await Assert.That(state.IsOn("4")).IsFalse();
 	}
 }
