@@ -8,7 +8,7 @@
 @inject ISceneHubControl SceneHub
 @inject CharacterDirectoryService Directory
 @inject PoseTypeService PoseTypes
-@inject PoseFavouritesService FavouritesService
+@inject PoseActionsService PoseActions
 @inject PlaySettings Settings
 @inject IJSRuntime JS
 @implements IAsyncDisposable
@@ -17,8 +17,8 @@
    events, one StoryPose per pose. Shared by Play and /scenes/{id}/live. A portrait and a colour come
    from the room's occupant rows, else the directory, and only for the name the pose shows. Each pose draws as
    its type says; the Show menu hides types, whose runs fold into one line that opens them here. What is hidden is
-   the choice for the story's context: playing in the scene, or only reading it. Where the game has the highlights
-   package, each pose has a star that favourites it for the viewer (PoseFavourites).
+   the choice for the story's context: playing in the scene, or only reading it. Each pose carries the buttons packages
+   add through the scene package's scene/pose-actions slot (PoseActionStates), such as the highlights package's star.
    Whether each pose shows its portrait, name and time is the reader's (StoryDisplay), the same in every story. *@
 <div class="story" @ref="_root">
     @* A pose that arrives live is read out; the backlog is not, it is the page the reader came to. *@
@@ -32,11 +32,11 @@
     {
         <EmptyState Class="story-empty" Icon="@Icons.Material.Outlined.HourglassEmpty">@Loc["RolWaitingForActivity"]</EmptyState>
     }
-    @if (_favourites?.Refusal is { } refusal)
+    @if (_actions?.Refusal is { } refusal)
     {
-        <MudAlert Severity="Severity.Warning" Dense="true" Class="story-fav-refused">@refusal</MudAlert>
+        <MudAlert Severity="Severity.Warning" Dense="true" Class="story-action-refused">@refusal</MudAlert>
     }
-    <CascadingValue Value="_favourites" IsFixed="false">
+    <CascadingValue Value="_actions" IsFixed="false">
     <CascadingValue Value="@StoryDisplay.From(Settings)">
     @foreach (var entry in StoryFolds.Fold(_poses, PoseTypes.For, key => PoseTypes.IsHidden(key, Context), _revealed))
     {
@@ -149,7 +149,7 @@
         _poses.Clear();
         _objids.Clear();
         _revealed.Clear();
-        _ = LoadFavouritesAsync(sceneId, generation);
+        _ = LoadActionsAsync(sceneId, generation);
         var backlog = await SceneService.GetPosesAsync(sceneId, count: Backlog);
         if (generation != _generation) return;
         ShowPoses(backlog);
@@ -211,20 +211,20 @@
 
     private void OnPoseTypesChanged() => _ = InvokeAsync(StateHasChanged);
 
-    /// <summary>The viewer's favourites in the scene shown, when the game has the highlights package; else no stars.</summary>
-    private PoseFavourites? _favourites;
+    /// <summary>The packages' pose buttons and their state in the scene shown; null when no package adds one.</summary>
+    private PoseActionStates? _actions;
 
-    private async Task LoadFavouritesAsync(string sceneId, int generation)
+    private async Task LoadActionsAsync(string sceneId, int generation)
     {
-        if (_favourites is not null) _favourites.Changed -= OnFavouritesChanged;
-        _favourites = null;
-        if (await FavouritesService.LoadAsync(sceneId) is not PoseFavouritesService.SceneFavourites state || generation != _generation) return;
-        _favourites = new PoseFavourites(FavouritesService, state);
-        _favourites.Changed += OnFavouritesChanged;
+        if (_actions is not null) _actions.Changed -= OnActionsChanged;
+        _actions = null;
+        if (await PoseActions.ForSceneAsync(sceneId) is not { } actions || generation != _generation) return;
+        _actions = actions;
+        _actions.Changed += OnActionsChanged;
         await InvokeAsync(StateHasChanged);
     }
 
-    private void OnFavouritesChanged() => _ = InvokeAsync(StateHasChanged);
+    private void OnActionsChanged() => _ = InvokeAsync(StateHasChanged);
     private void OnSettingsChanged(string key) => _ = InvokeAsync(StateHasChanged);
 
     private void Reveal(StoryFold fold)
@@ -498,7 +498,7 @@
         SceneHub.OnSceneEventReceived -= HandleSceneEvent;
         SceneHub.OnSceneLiveChanged -= OnSceneLiveChanged;
         PoseTypes.Changed -= OnPoseTypesChanged;
-        if (_favourites is not null) _favourites.Changed -= OnFavouritesChanged;
+        if (_actions is not null) _actions.Changed -= OnActionsChanged;
         Settings.Changed -= OnSettingsChanged;
         _retry?.Cancel();
         _retry?.Dispose();

@@ -10495,12 +10495,6 @@
   <data name="RolSceneNotMoved" xml:space="preserve">
     <value>Scenen ble ikke flyttet.</value>
   </data>
-  <data name="RolPoseFavourite" xml:space="preserve">
-    <value>Gjør replikken til en favoritt</value>
-  </data>
-  <data name="RolPoseUnfavourite" xml:space="preserve">
-    <value>Fjern replikken fra favorittene dine</value>
-  </data>
   <data name="RolStoryShowBeside" xml:space="preserve">
     <value>Ved hver replikk</value>
   </data>

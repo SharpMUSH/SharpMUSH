@@ -1,7 +1,7 @@
 format: "1.28"
 package: highlights
 title: "Favourite poses and highlights"
-version: 1.6.0
+version: 1.7.0
 authors: [SharpMUSH]
 description: "Favourite poses and the highlights they make: +scene/fav marks a pose you liked, and +scene/highlights shows the poses players favourited most, each credited to the character who wrote it. There is no leaderboard and no counts."
 license: MIT
@@ -19,7 +19,7 @@ plugins: [scene]
 # the Highlights Store, which goes with it.
 depends:
   - package: scene
-    version: ">=1.31"
+    version: ">=1.32"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/scene/
@@ -35,6 +35,9 @@ contributes:
   - slot: scene/pose-rule
     object: favourites
     attribute: TRANSFORM`POSE`RULE`FAVOURITE
+  - slot: scene/pose-actions
+    object: favourites
+    attribute: ACTION`FAVOURITE
   - slot: scene/topics
     object: highlights_help
     attribute: TOPICS
@@ -282,18 +285,23 @@ objects:
       # so the "Set." lines go to the Scene Logger and not into the response. It leaves the answer in act_result: the page's
       # poses again, so the buttons and tags follow, or the refusal.
       # ---- the star beside a pose in a scene's story --------------------------------------
+      # The star, filling the scene package's scene/pose-actions slot: the portal draws it by each pose and asks the two
+      # routes below. The state route answers may, own and on (the scene's poses the viewer favourited); the toggle
+      # route takes {"pose","on"} and answers ok and on, or ok false and the refusal.
+      ACTION`FAVOURITE: |-
+        {"label":"Favourite this pose","on_label":"Take this pose out of your favourites","icon":"star","state":"http/highlights/scene","toggle":"http/highlights/toggle"}
       DATA`TEMPLATE`WEB`SCENE`FAVOURITES: |-
-        {"may":false,"own":false,"favourites":[]}
+        {"may":false,"own":false,"on":[]}
       # For viewer %<viewer> reading scene %<scene>: whether they may favourite a pose at all, whether their own poses may
       # be favourites, and which of the scene's poses are theirs already. The portal shows a star by each pose from it.
       WEB`SCENE`FAVOURITES: |-
-        setq(favourite_scene,trim(%<scene>))[json_fill(v(DATA`TEMPLATE`WEB`SCENE`FAVOURITES),/may,if(cand(strlen(%<viewer>),u(%!/FUN`MAY,%<viewer>,scene.join)),true,false),/own,if(get({{store}}/DATA`CONFIG`OWN-POSES),true,false),/favourites,if(words(setr(favourite_ids,squish(iter(if(strlen(%<viewer>),u(%!/FUN`HIGHLIGHT`MINE,%<viewer>)),if(strmatch(get({{store}}/POSE`%i0`SCENE),%q<favourite_scene>),%i0))))),json_array(iter(%q<favourite_ids>,json(string,%i0),,%r),%r),json_array()))]
+        setq(favourite_scene,trim(%<scene>))[json_fill(v(DATA`TEMPLATE`WEB`SCENE`FAVOURITES),/may,if(cand(strlen(%<viewer>),u(%!/FUN`MAY,%<viewer>,scene.join)),true,false),/own,if(get({{store}}/DATA`CONFIG`OWN-POSES),true,false),/on,if(words(setr(favourite_ids,squish(iter(if(strlen(%<viewer>),u(%!/FUN`HIGHLIGHT`MINE,%<viewer>)),if(strmatch(get({{store}}/POSE`%i0`SCENE),%q<favourite_scene>),%i0))))),json_array(iter(%q<favourite_ids>,json(string,%i0),,%r),%r),json_array()))]
       DATA`TEMPLATE`WEB`TOGGLE: |-
-        {"ok":true,"message":"","favourite":false}
+        {"ok":true,"message":"","on":false}
       # The star pressed: pose %<body>'s pose becomes one of %<viewer>'s favourites, or stops being one, with the checks
       # +scene/fav and +scene/unfav make. Leaves the answer in act_result: the pose's state now, or the refusal.
       WEB`ACT`TOGGLE: |-
-        think setq(pose_id,u(%!/WEB`HIGHLIGHT`FIELD,pose,%<body>))[setq(act_add,strmatch(json_query(%<body>,get,favourite),true))][setq(act_result,u(%!/WEB`HIGHLIGHT`ERROR,Sign in with a character holding scene.join to favourite poses.))]; @assert u(%!/FUN`MAY,%<viewer>,scene.join); think setq(act_result,u(%!/WEB`HIGHLIGHT`ERROR,setr(refusal,u(%!/FUN`[if(%q<act_add>,FAVOURITE,UNFAVOURITE)]`REFUSAL,%<viewer>,%q<pose_id>)))); @assert not(strlen(%q<refusal>)); @include/args %!/INC`FAVOURITE`[if(%q<act_add>,ADD,REMOVE)]=who,%<viewer>,pose,%q<pose_id>; think setq(act_result,json_fill(v(DATA`TEMPLATE`WEB`TOGGLE),/message,if(%q<act_add>,Pose %q<pose_id> is one of your favourites now.,Pose %q<pose_id> is no longer one of your favourites.),/favourite,if(member(get({{store}}/POSE`%q<pose_id>`BY),%<viewer>),true,false)))
+        think setq(pose_id,u(%!/WEB`HIGHLIGHT`FIELD,pose,%<body>))[setq(act_add,strmatch(json_query(%<body>,get,on),true))][setq(act_result,u(%!/WEB`HIGHLIGHT`ERROR,Sign in with a character holding scene.join to favourite poses.))]; @assert u(%!/FUN`MAY,%<viewer>,scene.join); think setq(act_result,u(%!/WEB`HIGHLIGHT`ERROR,setr(refusal,u(%!/FUN`[if(%q<act_add>,FAVOURITE,UNFAVOURITE)]`REFUSAL,%<viewer>,%q<pose_id>)))); @assert not(strlen(%q<refusal>)); @include/args %!/INC`FAVOURITE`[if(%q<act_add>,ADD,REMOVE)]=who,%<viewer>,pose,%q<pose_id>; think setq(act_result,json_fill(v(DATA`TEMPLATE`WEB`TOGGLE),/message,if(%q<act_add>,Pose %q<pose_id> is one of your favourites now.,Pose %q<pose_id> is no longer one of your favourites.),/on,if(member(get({{store}}/POSE`%q<pose_id>`BY),%<viewer>),true,false)))
 
       WEB`ACT`HIGHLIGHTS: |-
         think setq(pose_id,u(%!/WEB`HIGHLIGHT`FIELD,pose,%<body>))[setq(act_add,strmatch(json_query(%<body>,get,favourite),true))][setq(act_at,u(%!/WEB`HIGHLIGHT`FIELD,at,%<body>))][setq(act_result,u(%!/WEB`HIGHLIGHT`ERROR,Sign in with a character holding scene.join to favourite poses.))]; @assert u(%!/FUN`MAY,%<viewer>,scene.join); think setq(act_result,u(%!/WEB`HIGHLIGHT`ERROR,setr(refusal,u(%!/FUN`[if(%q<act_add>,FAVOURITE,UNFAVOURITE)]`REFUSAL,%<viewer>,%q<pose_id>)))); @assert not(strlen(%q<refusal>)); @include/args %!/INC`FAVOURITE`[if(%q<act_add>,ADD,REMOVE)]=who,%<viewer>,pose,%q<pose_id>; think setq(act_result,json_fill(v(DATA`TEMPLATE`WEB`ACT`HIGHLIGHTS),/message,if(%q<act_add>,Pose %q<pose_id> is one of your favourites now.,Pose %q<pose_id> is no longer one of your favourites.),/data,u(%!/WEB`HIGHLIGHT`DATA,%<viewer>,%q<act_at>)))

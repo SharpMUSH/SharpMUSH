@@ -9809,12 +9809,6 @@
   <data name="RolSceneNotMoved" xml:space="preserve">
     <value>La scène n’a pas été déplacée.</value>
   </data>
-  <data name="RolPoseFavourite" xml:space="preserve">
-    <value>Mettre cette pose en favori</value>
-  </data>
-  <data name="RolPoseUnfavourite" xml:space="preserve">
-    <value>Retirer cette pose de vos favoris</value>
-  </data>
   <data name="RolStoryShowBeside" xml:space="preserve">
     <value>À côté de chaque pose</value>
   </data>

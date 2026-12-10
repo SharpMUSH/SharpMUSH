@@ -10495,12 +10495,6 @@
   <data name="RolSceneNotMoved" xml:space="preserve">
     <value>Сцената не беше преместена.</value>
   </data>
-  <data name="RolPoseFavourite" xml:space="preserve">
-    <value>Добави репликата в любими</value>
-  </data>
-  <data name="RolPoseUnfavourite" xml:space="preserve">
-    <value>Махни репликата от любими</value>
-  </data>
   <data name="RolStoryShowBeside" xml:space="preserve">
     <value>До всяка реплика</value>
   </data>

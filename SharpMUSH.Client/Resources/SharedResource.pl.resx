@@ -10495,12 +10495,6 @@
   <data name="RolSceneNotMoved" xml:space="preserve">
     <value>Scena nie została przeniesiona.</value>
   </data>
-  <data name="RolPoseFavourite" xml:space="preserve">
-    <value>Dodaj pozę do ulubionych</value>
-  </data>
-  <data name="RolPoseUnfavourite" xml:space="preserve">
-    <value>Usuń pozę z ulubionych</value>
-  </data>
   <data name="RolStoryShowBeside" xml:space="preserve">
     <value>Przy każdej pozie</value>
   </data>
