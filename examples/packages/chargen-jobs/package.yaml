@@ -1,7 +1,7 @@
-format: "1.25"
+format: "1.28"
 package: chargen-jobs
 title: "Character applications in the job queue"
-version: 1.0.3
+version: 1.1.0
 authors: [SharpMUSH]
 description: "Joins character applications to the job queue: each +app submission files a job in the Applications bucket, or writes on the one it filed before, and each decision in +app or the portal is written on the job, which approval closes. Reviewers still decide in +app."
 license: MIT
@@ -18,7 +18,7 @@ requires_server: ">=1.1.2"
 # already filed stay.
 depends:
   - package: chargen
-    version: ">=2.9"
+    version: ">=2.13"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/chargen/
@@ -29,6 +29,26 @@ depends:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/jobs/
       branch: main
+
+contributes:
+  - slot: chargen/on-submit
+    object: chargen_hooks
+    attribute: ON`SUBMIT`JOBS
+  - slot: chargen/on-withdraw
+    object: chargen_hooks
+    attribute: ON`WITHDRAW`JOBS
+  - slot: chargen/on-return
+    object: chargen_hooks
+    attribute: ON`RETURN`JOBS
+  - slot: chargen/on-waitlist
+    object: chargen_hooks
+    attribute: ON`WAITLIST`JOBS
+  - slot: chargen/on-approve
+    object: chargen_hooks
+    attribute: ON`APPROVE`JOBS
+  - slot: chargen/on-retire
+    object: chargen_hooks
+    attribute: ON`RETIRE`JOBS
 
 objects:
   # The tracker: JOB`<application key> holds the number of the job that follows that application, for as long

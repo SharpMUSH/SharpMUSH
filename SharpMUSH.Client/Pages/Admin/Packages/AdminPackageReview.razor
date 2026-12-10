@@ -97,6 +97,10 @@ else
     {
         <MudAlert Severity="Severity.Error">@Loc["PkgWikiBlocked"] <b>@WikiLabel(blocked)</b>: @blocked.Detail</MudAlert>
     }
+    @foreach (var blocked in (_plan.Changeset.Slots ?? []).Where(c => c.Action == PackageSlotAction.Blocked))
+    {
+        <MudAlert Severity="Severity.Error" Class="pkg-slot-blocked">@Loc["PkgSlotBlocked"] <b>@blocked.Slot</b>: @blocked.Detail</MudAlert>
+    }
     @foreach (var blocked in (_plan.Changeset.Themes ?? []).Where(t => t.Action == PackageThemeAction.Blocked))
     {
         <MudAlert Severity="Severity.Error" Class="pkg-theme-blocked">@Loc["PkgThemeBlocked"] <b>@blocked.Name</b>: @blocked.Detail</MudAlert>
@@ -274,6 +278,26 @@ else
                         <MudTd data-label="@Loc["PkgCommand"]"><code>@context.Name</code></MudTd>
                         <MudTd data-label="@Loc["PkgCommandRuns"]"><code>@context.Ref/@context.Attribute</code></MudTd>
                         <MudTd data-label="@Loc["PkgAction"]"><MudChip T="string" Size="Size.Small" Color="@CommandColor(context.Action)">@context.Action</MudChip></MudTd>
+                        <MudTd data-label="@Loc["PkgDetails"]"><MudText Typo="Typo.caption">@context.Detail</MudText></MudTd>
+                    </RowTemplate>
+                </MudTable>
+            </div>
+        </KitCard>
+    }
+
+    @* ── Slots (format 1.28) ────────────────────────────────────── *@
+    @if (_plan.Changeset.Slots is { Count: > 0 } slots)
+    {
+        <KitCard Title="@Loc["PkgSlotsCount", slots.Count]" Sub="@Loc["PkgSlotsSub"]" Class="pkg-slots">
+            <div class="pkg-review-body">
+                <MudTable Items="slots" Dense="true" Elevation="0" Class="pkg-objects-table">
+                    <HeaderContent>
+                        <MudTh>@Loc["PkgSlot"]</MudTh><MudTh>@Loc["PkgType"]</MudTh><MudTh>@Loc["PkgAction"]</MudTh><MudTh>@Loc["PkgDetails"]</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd data-label="@Loc["PkgSlot"]"><code>@context.Slot</code></MudTd>
+                        <MudTd data-label="@Loc["PkgType"]">@Loc[context.Contribution ? "PkgSlotFills" : "PkgSlotDeclares"]</MudTd>
+                        <MudTd data-label="@Loc["PkgAction"]"><MudChip T="string" Size="Size.Small" Color="@SlotColor(context.Action)">@context.Action</MudChip></MudTd>
                         <MudTd data-label="@Loc["PkgDetails"]"><MudText Typo="Typo.caption">@context.Detail</MudText></MudTd>
                     </RowTemplate>
                 </MudTable>
@@ -1075,6 +1099,14 @@ else
         PackageCommandAction.Add => Color.Info,
         PackageCommandAction.Change => Color.Warning,
         PackageCommandAction.Remove or PackageCommandAction.Blocked => Color.Error,
+        _ => Color.Default
+    };
+
+    private static Color SlotColor(PackageSlotAction action) => action switch
+    {
+        PackageSlotAction.Add => Color.Info,
+        PackageSlotAction.Change => Color.Warning,
+        PackageSlotAction.Remove or PackageSlotAction.Blocked => Color.Error,
         _ => Color.Default
     };
 

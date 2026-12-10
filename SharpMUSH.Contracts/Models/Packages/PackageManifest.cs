@@ -116,6 +116,44 @@ public sealed record PackageManifest(
 	/// <summary>The commands the package adds; never null.</summary>
 	public IReadOnlyList<PackageCommandSpec> AddedCommands => Commands ?? [];
 
+	/// <summary>
+	/// The slots the package declares for other packages to fill (<c>slots:</c>, format 1.28); null for none (see
+	/// <see cref="DeclaredSlots"/>).
+	/// </summary>
+	public IReadOnlyList<PackageSlotSpec>? Slots { get; init; }
+
+	/// <summary>The slots the package declares; never null.</summary>
+	public IReadOnlyList<PackageSlotSpec> DeclaredSlots => Slots ?? [];
+
+	/// <summary>
+	/// What the package puts in slots, its own or another package's or the server's (<c>contributes:</c>, format 1.28);
+	/// null for none (see <see cref="Contributions"/>).
+	/// </summary>
+	public IReadOnlyList<PackageContributionSpec>? Contributes { get; init; }
+
+	/// <summary>What the package puts in slots; never null.</summary>
+	public IReadOnlyList<PackageContributionSpec> Contributions => Contributes ?? [];
+
+	/// <summary>
+	/// The stylesheets the package ships (format 1.28): <c>styles:</c> for its own portal content, then
+	/// <c>global_styles:</c> for the whole portal (<see cref="PackageStyleFile.Global"/>); null for none (see
+	/// <see cref="StyleFiles"/>).
+	/// </summary>
+	public IReadOnlyList<PackageStyleFile>? Styles { get; init; }
+
+	/// <summary>Every stylesheet the package ships, scoped and global; never null.</summary>
+	public IReadOnlyList<PackageStyleFile> StyleFiles => Styles ?? [];
+
+	/// <summary>The <c>styles:</c> sheets as one sheet, in the order the package lists them, once read; null for none.</summary>
+	public string? StyleSheet => Joined(StyleFiles.Where(file => !file.Global).ToList());
+
+	/// <summary>The <c>global_styles:</c> sheets as one sheet, in the order the package lists them, once read; null for none.</summary>
+	public string? GlobalStyleSheet => Joined(StyleFiles.Where(file => file.Global).ToList());
+
+	private static string? Joined(IReadOnlyList<PackageStyleFile> files) => files.Count == 0 || files.Any(file => file.Css is null)
+		? null
+		: string.Join("\n", files.Select(file => file.Css));
+
 	/// <summary>What the package ships: softcode objects, wiki pages, a portal application, a plugin.</summary>
 	public PackageContents Contents =>
 		(Objects.Count > 0 ? PackageContents.Softcode : PackageContents.None)
@@ -309,7 +347,7 @@ public enum PackageApplicationDisplay
 public sealed record PackageFormatVersion(int Major, int Minor)
 {
 	/// <summary>The format version this parser implements.</summary>
-	public static PackageFormatVersion Supported { get; } = new(1, 27);
+	public static PackageFormatVersion Supported { get; } = new(1, 28);
 
 	public override string ToString() => Minor == 0 ? $"{Major}" : $"{Major}.{Minor}";
 }

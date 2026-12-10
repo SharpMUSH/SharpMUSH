@@ -49,6 +49,8 @@ public static class PackageManifestWriter
 		WriteWikiProperties(yaml, manifest.Declared.WikiFactProperties);
 		WritePreferences(yaml, manifest.PreferenceGroups);
 		WriteWiki(yaml, manifest.WikiPages);
+		WriteSlots(yaml, manifest.DeclaredSlots);
+		WriteContributions(yaml, manifest.Contributions);
 		if (manifest.PinOrder is { Count: > 0 } pinOrder)
 		{
 			yaml.AppendLine();
@@ -62,6 +64,19 @@ public static class PackageManifestWriter
 			foreach (var image in images)
 			{
 				yaml.Append("  - ").AppendLine(image.File);
+			}
+		}
+
+		foreach (var (key, global) in new[] { ("styles", false), ("global_styles", true) })
+		{
+			if (manifest.StyleFiles.Where(style => style.Global == global).ToList() is { Count: > 0 } styles)
+			{
+				yaml.AppendLine();
+				yaml.Append(key).AppendLine(":");
+				foreach (var style in styles)
+				{
+					yaml.Append("  - ").AppendLine(style.File);
+				}
 			}
 		}
 
@@ -509,6 +524,50 @@ public static class PackageManifestWriter
 			{
 				AppendValue(yaml, "markdown", page.Markdown ?? "", "    ");
 			}
+		}
+	}
+
+	private static void WriteSlots(StringBuilder yaml, IReadOnlyList<PackageSlotSpec> slots)
+	{
+		if (slots.Count == 0)
+		{
+			return;
+		}
+
+		yaml.AppendLine();
+		yaml.AppendLine("slots:");
+		foreach (var slot in slots)
+		{
+			yaml.Append("  - name: ").AppendLine(Scalar(slot.Name));
+			yaml.Append("    kind: ").AppendLine(slot.Kind.ToString().ToLowerInvariant());
+			yaml.Append("    since: ").AppendLine(Quoted(slot.Since.ToString()));
+			AppendOptional(yaml, "object", slot.Ref, "    ");
+			AppendOptional(yaml, "attribute", slot.Attribute, "    ");
+			AppendOptional(yaml, "interface", slot.Interface, "    ");
+			if (slot.Limit is { } limit)
+			{
+				yaml.Append("    limit: ").AppendLine(limit.ToString(System.Globalization.CultureInfo.InvariantCulture));
+			}
+
+			yaml.Append("    description: ").AppendLine(Scalar(slot.Description));
+		}
+	}
+
+	private static void WriteContributions(StringBuilder yaml, IReadOnlyList<PackageContributionSpec> contributions)
+	{
+		if (contributions.Count == 0)
+		{
+			return;
+		}
+
+		yaml.AppendLine();
+		yaml.AppendLine("contributes:");
+		foreach (var contribution in contributions)
+		{
+			yaml.Append("  - slot: ").AppendLine(Scalar(contribution.Slot));
+			AppendOptional(yaml, "object", contribution.Ref, "    ");
+			AppendOptional(yaml, "attribute", contribution.Attribute, "    ");
+			AppendOptional(yaml, "type", contribution.TypeName, "    ");
 		}
 	}
 

@@ -40,7 +40,7 @@ file sealed class DynamicAppHandler(IReadOnlyList<CharacterSummary> characters) 
 	private const string AppDto = """
 	{"slug":"character-header","displayName":"Character Header","icon":"Badge","kind":"Widget",
 	 "schemaUrl":"http/profile/schema","dataUrl":"http/profile?objid={objid}","submitRoute":null,
-	 "minimumRole":"Guest","navPlacement":null,"zones":["MainContent"],"order":0,"owningPackage":null}
+	 "minimumRole":"Guest","navPlacement":null,"zones":["MainContent"],"order":0,"owningPackage":"profile-kit"}
 	""";
 
 	protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
@@ -87,7 +87,7 @@ public class DynamicApplicationPageTests : TrackingBunitContext, IAsyncDisposabl
 	private static readonly PortalApplication CharacterHeader = new(
 		"character-header", "Character Header", "Badge", "Widget",
 		"http/profile/schema", "http/profile?objid={objid}", null, "Guest", null,
-		["MainContent"], 0);
+		["MainContent"], 0, OwningPackage: "profile-kit");
 
 	private void Seed(bool loggedIn, IReadOnlyList<CharacterSummary> characters)
 	{
@@ -159,6 +159,20 @@ public class DynamicApplicationPageTests : TrackingBunitContext, IAsyncDisposabl
 		var profileRequest = _requests.Single(r => r.StartsWith("/http/profile?", StringComparison.Ordinal));
 		await Assert.That(profileRequest).IsEqualTo("/http/profile?objid=%235%3A1000");
 		await Assert.That(profileRequest).DoesNotContain("%7Bobjid%7D");
+	}
+
+	[Test]
+	public async Task A_packages_application_is_drawn_inside_its_package_scope()
+	{
+		Seed(loggedIn: true, characters: [new CharacterSummary(5, 1000L, "Alpha", "", IsActing: true)]);
+
+		var cut = RenderApp();
+		cut.WaitForState(() => cut.Markup.Contains("Alpha the Grey"), TimeSpan.FromSeconds(5));
+
+		var scope = cut.Find("[data-package]");
+		await Assert.That(scope.GetAttribute("data-package")).IsEqualTo("profile-kit");
+		await Assert.That(scope.ClassList.Contains("package-scope")).IsTrue();
+		await Assert.That(scope.TextContent).Contains("Alpha the Grey");
 	}
 
 	[Test]

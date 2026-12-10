@@ -1,7 +1,7 @@
-format: "1.20"
+format: "1.28"
 package: casefiles-scene
 title: "Case files: scenes"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "+casefile/scene files a scene into a case file: the case file lists it, linked to its log, and the scene's +scene card names the case file to its members."
 license: MIT
@@ -19,17 +19,25 @@ plugins: [scene]
 # scene's card. Uninstalling it takes the switch and the card line away; the pages keep the scenes they list.
 depends:
   - package: casefiles
-    version: ">=1.0"
+    version: ">=1.2"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/casefiles/
       branch: main
   - package: scene
-    version: ">=1.0"
+    version: ">=1.31"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/scene/
       branch: main
+
+contributes:
+  - slot: scene/card
+    object: scene_card
+    attribute: TRANSFORM`CARD`CASEFILES
+  - slot: casefiles/topics
+    object: scene_help
+    attribute: TOPICS
 
 objects:
   # +casefile/scene <case file>=<scene>, on the Case Files object: one more route and its routine.
@@ -78,17 +86,22 @@ objects:
       SCENE: |-
         The case files each scene went into, by scene id, titles split by |.
 
-  # A filter on the +scene card (+help scene filters): run as the Scene Logger with %# the reader, %0 the card and
+  # A contribution to the +scene card (+help scene filters): run as the Scene Logger with %# the reader, %0 the card and
   # %1 the scene. The line shows only the case files the reader is in, so the card says nothing to anyone else.
   - ref: scene_card
     target: "{{scene/logger}}"
     attributes:
-      FILTER`CARD`CASEFILES: |-
+      TRANSFORM`CARD`CASEFILES: |-
         %0[ulocal({{casefiles/casefiles}}/FUN`SCENE`CARD,%1,%#)]
 
   - ref: scene_help
-    target: "{{casefiles/casefiles_help}}"
+    type: thing
+    name: "Casefiles Scene help"
     attributes:
+      HELP: |-
+        The +help topics casefiles-scene adds to casefiles's.
+      TOPICS: |-
+        {{scene_help}}
       SEE`CASEFILE`SCENE: |-
         scene
       HELP`CASEFILE`SCENE: |-

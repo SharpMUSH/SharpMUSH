@@ -1,7 +1,7 @@
-format: "1.20"
+format: "1.28"
 package: finger-help
 title: "Finger profiles: +help topics"
-version: 1.1.1
+version: 1.2.0
 authors: [SharpMUSH]
 description: "Puts the Finger profiles topics into +help: registers the finger package's help with the +help librarian, and points its messages at +help."
 license: MIT
@@ -16,24 +16,32 @@ requires_server: ">=0.1"
 # uninstalling it takes the topics out of +help, and neither package changes.
 depends:
   - package: finger
-    version: ">=1.5"
+    version: ">=1.10"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/finger/
       branch: main
   - package: plus-help
-    version: ">=1.0"
+    version: ">=1.10"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help/
       branch: main
+
+contributes:
+  - slot: plus-help/sources
+    object: help_registration
+    attribute: SRC`FINGER
+  - slot: finger/hints
+    object: message_hints
+    attribute: HINT`SWITCHES
 
 objects:
   - ref: help_registration
     target: "{{plus-help/librarian}}"
     attributes:
       SRC`FINGER: |-
-        {{finger/finger_help}}
+        {{finger/finger_help}} [iter(get({{finger/finger_help}}/SLOT`TOPICS),u(%i0))]
 
   # Lines the finger package's messages end with when +help is here, through its FUN`HINT: HINT`<message>.
   - ref: message_hints

@@ -39,7 +39,7 @@ public partial class PackageInstallService(
 	EngineVersion engine,
 	Lazy<IPluginManager> plugins,
 	Lazy<IPluginAdministration> pluginAdministration,
-	IPackageWriteTransactionFactory transactions) : IPackageInstallService
+	IPackageWriteTransactionFactory transactions) : IPackageInstallService, IPackageSlotOrderService
 {
 	private static readonly JsonSerializerOptions SnapshotJson = new(JsonSerializerDefaults.Web);
 

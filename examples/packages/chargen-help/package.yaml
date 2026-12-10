@@ -1,7 +1,7 @@
-format: "1.20"
+format: "1.28"
 package: chargen-help
 title: "Character applications: +help topics"
-version: 1.1.1
+version: 1.2.0
 authors: [SharpMUSH]
 description: "Puts the Character applications topics into +help: registers the chargen package's help with the +help librarian, and points its messages at +help."
 license: MIT
@@ -16,17 +16,25 @@ requires_server: ">=0.1"
 # uninstalling it takes the topics out of +help, and neither package changes.
 depends:
   - package: chargen
-    version: ">=2.6"
+    version: ">=2.13"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/chargen/
       branch: main
   - package: plus-help
-    version: ">=1.0"
+    version: ">=1.10"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help/
       branch: main
+
+contributes:
+  - slot: plus-help/sources
+    object: help_registration
+    attribute: SRC`CHARGEN
+  - slot: chargen/hints
+    object: message_hints
+    attribute: HINT`CHARGEN-HELP
 
 objects:
   - ref: help_registration
@@ -39,9 +47,11 @@ objects:
   - ref: message_hints
     target: "{{chargen/chargen}}"
     attributes:
-      HINT`COMMANDS: |-
+      HINT`CHARGEN-HELP: |-
+        chargen-help's entries for chargen/hints, one leaf each.
+      HINT`CHARGEN-HELP`COMMANDS: |-
         +help app lists the commands.
-      HINT`FORM: |-
+      HINT`CHARGEN-HELP`FORM: |-
         +help app form has the rest.
-      HINT`OPTIONS: |-
+      HINT`CHARGEN-HELP`OPTIONS: |-
         +help app form lists them.

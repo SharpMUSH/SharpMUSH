@@ -36,6 +36,7 @@ Functions that sort, such as sort() and setunion(), take one of these sort types
 | `ctime` | dbrefs by their creation time |
 | `mtime` | dbrefs by their modification time |
 | `lattr` | attribute names |
+| `keep` | no sorting; `#5` and `#5:1`, or `#5/A` and `#5:1/a`, are one item |
 
 A minus sign before the type, such as `-a`, reverses the order.
 

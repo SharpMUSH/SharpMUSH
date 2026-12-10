@@ -27,18 +27,18 @@ SharpMUSH.Guide repository, under `Examples/Packages/`.
 
 | Package | Demonstrates |
 |---|---|
-| [`who-where/`](who-where/) | Multiple objects, internal refs, parents, flags, attribute trees (``CMD`WHO``, ``FUN`WHERE`<SWITCH>``), and ``FILTER`WHO`STATUS`` filters that let other packages add a Status column to `+who` |
+| [`who-where/`](who-where/) | Multiple objects, internal refs, parents, flags, attribute trees (``CMD`WHO``, ``FUN`WHERE`<SWITCH>``), and the slot `who-where/status`, which other packages fill to add a Status column to `+who` |
 | [`chargen-app/`](chargen-app/) | An application package (`kind: application`): registers a portal page, depends on a softcode package, configurable role |
 | [`jobs/`](jobs/) + [`jobs-app/`](jobs-app/) | A full softcode system: commands added with `@command/add` and `@hook/override/inline`, roles and permissions declared by the package, per-object hooks, +help topics, and a Dynamic Application driven by the same code |
 | [`scene-help/`](scene-help/) + [`scene-config/`](scene-config/) | Bridges: `scene` keeps its `+help` topics and its settings as its own data and depends on nothing, and each bridge is the one registration that shows them to `+help` or `+config`, so a game without either still runs scenes. Every package with topics or settings has the same pair, named `<package>-help` and `<package>-config` (`jobs-help`, `bboards-config`, ...), and the server installs a bundled one wherever both of its halves are |
 | [`scene-here/`](scene-here/) | Pushes `scene_here` onto a player's context stack as they enter a room with a scene running, so the command palette offers that scene's commands with its number filled in (requires scene and the event handler) |
 | [`typing/`](typing/) | Who in the room is typing. Each `Client.Typing` a client sends over GMCP (or the portal's WebSocket) is passed straight on to the room as `Client.Typing.Local`, from ``SOCKET`GMCP`TYPING`` on the event handler, so another package hears the same message one level below the event; nothing is stored. Two account preferences, share and show. Bridges `typing-help`, `typing-config` and `typing-scene` (to the members focused on the typer's scene, as `Client.Typing.CurrentScene`) |
-| [`scene-safety/`](scene-safety/) | Extends another package's output without editing it: a scene detail on the Scene Logger, and ``FILTER`<point>`<name>`` attributes that `+scene` runs with `chain()` over what it shows (requires scene) |
+| [`scene-safety/`](scene-safety/) | Extends another package's output without editing it: a scene detail on the Scene Logger, and contributions to scene's slots that `+scene` runs with `chain()` over what it shows (requires scene) |
 | [`scene-rooms/`](scene-rooms/) | Reuses another package's verbs by including them (``INC`CREATE``, ``INC`START`ID`` on the Scene Logger), copies a room by an include and an exclude list of attribute patterns, and removes what it made from a ``SCENE`STATUS`` event and an hourly sweep (requires scene and the event handler) |
-| [`highlights/`](highlights/) + [`highlights-app/`](highlights-app/) | A package that keeps its own data beside another's: favourite poses in a store of its own, commands attached to the Scene Logger, a ``FILTER`POSE`RULE`` filter, settings on `+config`, and a portal page whose routes check what the viewer may read, since a route runs as a wizard (requires scene) |
+| [`highlights/`](highlights/) + [`highlights-app/`](highlights-app/) | A package that keeps its own data beside another's: favourite poses in a store of its own, commands attached to the Scene Logger, a contribution to the slot `scene/pose-rule`, settings on `+config`, and a portal page whose routes check what the viewer may read, since a route runs as a wizard (requires scene) |
 | [`bboards/`](bboards/) | Nested bulletin boards kept entirely in attributes: positional post numbers with a guard against a number that moved, comments and replies under a post, board locks for reading, posting and moderating, an `@input` reader, and the boards created by its `AINSTALL` rather than declared as objects |
 | [`bboards-app/`](bboards-app/) | The bulletin boards as a portal page: conversations drawn as threads, pinned posts reordered by dragging, and every write running the same routine the typed command does, as the viewer |
-| [`status/`](status/) | `+status`: whether a player is looking for roleplay (`lfrp`, runs out and ends at logoff) or glad to be asked (`rp_ok`), from a list of statuses the game keeps on the Status Store; shown in who-where's `+who` through a ``FILTER`WHO`STATUS`` filter (requires who-where) |
+| [`status/`](status/) | `+status`: whether a player is looking for roleplay (`lfrp`, runs out and ends at logoff) or glad to be asked (`rp_ok`), from a list of statuses the game keeps on the Status Store; shown in who-where's `+who` through the slot `who-where/status` (requires who-where) |
 | [`watch/`](watch/) | A watch list run from the master room's `ACONNECT`/`ADISCONNECT` that respects page locks, DARK and a player's choice to hide; `+watch` and `+friend` follow Volund's FRIEND global, and `+watch` shows each player's `+who` status (requires who-where) |
 | [`finger/`](finger/) | Character profiles: `+finger` and `+oocfinger` drawn with `lfields()` from a field list kept one attribute per field (``FIELD`<view>`<order>`<KEY>``), values in each player's ``PROFILE`<KEY>`` read with `get()` and hidden per field with the `visual` attribute flag, and fields the game works out from a ``SHOW`<KEY>`` beside them. [`finger-profile`](finger-profile/) makes `+finger` the portal profile (requires finger and profile-handler) |
 | [`time/`](time/) | Time zones and an IC clock: `+time` shows the game's time and the player's own, `+time 8pm Pacific` converts a time (with a Discord timestamp), `+timezone` keeps the player's zone in `TZ` as PennMUSH does, and a Clock object holds the IC calendar settings and the functions other packages read the time through |
@@ -48,7 +48,7 @@ SharpMUSH.Guide repository, under `Examples/Packages/`.
 | [`census/`](census/) | `+census`: counts and lists the characters by dimensions from a `+config` table (an attribute such as ``APP`THEME``, a role, how long since last on or since made, how many characters share the account), with filters and breakdowns joined by `/`, worked out in parts like `+who` so a big game stays under the invocation limit; a package adds a kind of dimension with ``KIND`<NAME>``. [`census-finger`](census-finger/) counts by `+finger` fields (requires census and finger) |
 | [`multidescer/`](multidescer/) + [`multidescer-app/`](multidescer-app/) | `+desc`, `+wear` and `+remove`: whole descriptions and pieces kept on the character under a `wizard`-flagged ``MULTIDESC`` tree, pieces put together into `DESCRIBE` in the order of the player's slots (each with its paragraph, the slots it covers and how many may be worn), which start as a `+config` table and which each player can change, `<slot>` markers in a whole description, outfits as saved sets of pieces, typed text stored as `decompose()` so `look` shows it as typed, and `+shortdesc`, and a portal page at `/apps/descs` that runs the same routines as the commands |
 | [`achievements/`](achievements/) | `+achievements`: plaques staff award, kept on a store of its own keyed by a number that never changes and by objid, so renames change nothing else; each drawn with `box()` in the colour, border and theme staff set. A character features a few with `/feature`, read back filtered to what they hold, which [`achievements-finger`](achievements-finger/) shows on `+oocfinger`; [`achievements-app`](achievements-app/) is the staff page and [`achievements-profile`](achievements-profile/) the profile widget |
-| [`staff/`](staff/) | `+staff`: every character holding a staff role, found with a role lock search rather than a list kept by hand, and the duties each holds from a `+config` table whose entries name their holder by objid; `+staff/on` and `/off` say who is on duty, and ``FILTER`STAFF`STATUS`` filters change that column. [`staff-status`](staff-status/) adds each staff member's `+status` there (requires staff and status) |
+| [`staff/`](staff/) | `+staff`: every character holding a staff role, found with a role lock search rather than a list kept by hand, and the duties each holds from a `+config` table whose entries name their holder by objid; `+staff/on` and `/off` say who is on duty, and packages that fill the slot `staff/status` change that column. [`staff-status`](staff-status/) adds each staff member's `+status` there (requires staff and status) |
 | [`summary/`](summary/) | `+summary`: one line summing up a player's last pose, told to their location with `@remit` so the scene package's pose hooks never record it, kept nowhere, with its length limit a `+config` setting |
 | [`relationships/`](relationships/) | Relationships: `+rel/set` asks, `+rel/confirm` takes the pair of the type (Parent and Child), `+rel/hide` keeps one between the two players and staff, `+rel/note` a private note; the type table is ``DATA`TYPE`<KEY>`` with its pair and tone, a card's lines are ``LINE`<order>`<KEY>`` with ``SHOW`<KEY>``, and the portal reads the web and the card from HTTP routes |
 | [`relationships-scene/`](relationships-scene/) | Last scene together on the `+rel` card and the name card, from `scenelist()`; a package of its own so a game without the Scene System never calls it |
@@ -61,8 +61,8 @@ SharpMUSH.Guide repository, under `Examples/Packages/`.
 | [`notifications/`](notifications/) + [`notifications-app/`](notifications-app/) | The rules behind push notifications: subscriptions to the ``PAGE`MESSAGE`` and ``MAIL`RECEIVED`` events on the event handler call `@push` when the player wants that kind, the same settings are a `+notify` command and a portal form, and other packages add a kind and send it with ``@trigger/args`` on ``API`SEND`` |
 | [`roster/`](roster/) | A character roster: `+roster` lists the characters that can be played, staff add and remove them and give them to accounts with `account()`, `accountchars()` and `@account/link`, and the `player`link`/`player`unlink` events keep it right when an account is changed some other way. It defines no way to apply; a game adds one by setting a ``DATA`ROUTE`<SWITCH>`` on the Roster |
 | [`roster-jobs/`](roster-jobs/) | `+roster/apply` through the job queue: an application is a job in a Roster bucket, and approving it gives the character to the applicant's account (requires roster and jobs) |
-| [`availability/`](availability/) | When characters are free: `+avail/busy` and `+avail/free` keep dates, ranges and repeating patterns (weekly, every 2 weeks, the 2nd Tuesday, until a date, with dates skipped) in the player's own zone, on a store of its own rather than on the characters so notes stay private, and `+avail/find` lists the times a group is all free; another package adds a switch with a ``DATA`ROUTE`` leaf and a footer line with ``FILTER`AVAIL`FIND`` (requires time) |
-| [`scene-availability/`](scene-availability/) | A bridge: `+avail/scene` finds a time a scene's cast is all free, `+avail/find` offers to book the first time as a scene, and a ``FILTER`CARD`` on the Scene Logger shows who of a scheduled scene's cast is free at its time (requires availability and scene) |
+| [`availability/`](availability/) | When characters are free: `+avail/busy` and `+avail/free` keep dates, ranges and repeating patterns (weekly, every 2 weeks, the 2nd Tuesday, until a date, with dates skipped) in the player's own zone, on a store of its own rather than on the characters so notes stay private, and `+avail/find` lists the times a group is all free; another package adds a switch with a ``DATA`ROUTE`` leaf and a footer line through the slot `availability/find` (requires time) |
+| [`scene-availability/`](scene-availability/) | A bridge: `+avail/scene` finds a time a scene's cast is all free, `+avail/find` offers to book the first time as a scene, and a contribution to the slot `scene/card` shows who of a scheduled scene's cast is free at its time (requires availability and scene) |
 | [`gmcp/`](gmcp/) | The standard GMCP modules in the Iron Realms shapes Mudlet reads (Room, Comm, Char.Items, Char), from engine events on the event handler (``OBJECT`MOVE``, ``PLAYER`CONNECT``, ``CHANNEL`MESSAGE``, ``PAGE`MESSAGE``, ``SOCKET`GMCP``), every send through `oob(..., supported)`, one settings table that turns each module on or off. Char watches the attributes it reports with `@attribute/watch` and answers on ``WATCH`<attribute>`GMCP``, so nothing polls |
 | [`gmcp-mudlet/`](gmcp-mudlet/) | A gmcp add-on with what is Mudlet's own: Client.GUI and Client.Map answering ``SOCKET`GMCP``'s Core.Hello, External.Discord.Info and Status, a `+gui on/off` command, and every URL a `+config` setting. Another client's own packages would be another `gmcp-<client>` add-on |
 | [`alts/`](alts/) | Privacy by account: `+alts` reads `account()` and `accountchars()` from a WIZARD object and decides itself who sees what, keeps each account's choices on a store keyed by account rather than on a character, and hears `` PLAYER`UNLINK `` beside other packages through ``PLAYER`UNLINK`ALTS`` on the event handler |
@@ -77,7 +77,7 @@ lines, and crucially **no dbrefs**. Object identity is expressed through
 `{{ref}}` tokens that the install engine resolves to real dbrefs at apply time.
 
 ```yaml
-format: 1                       # manifest format version (omit = 1; 1.2 adds roles, 1.3 settings, 1.4 wiki pages, 1.5 attribute entries, 1.6 the engine range, 1.7 plugins, 1.8 attribute indexes, 1.9 attribute watches, 1.10 category, 1.15 grants, 1.16 title, 1.17 wiki properties, 1.18 text, decimal and date wiki properties, 1.19 function invocation limits, 1.20 subcategory and bridge, 1.21 preferences, 1.22 theme packages, 1.23 a json preference's version, 1.24 commands, 1.25 an object's privilege, 1.26 wiki packages, private pages and images, 1.27 a private page's listed flag)
+format: 1                       # manifest format version (omit = 1; 1.2 adds roles, 1.3 settings, 1.4 wiki pages, 1.5 attribute entries, 1.6 the engine range, 1.7 plugins, 1.8 attribute indexes, 1.9 attribute watches, 1.10 category, 1.15 grants, 1.16 title, 1.17 wiki properties, 1.18 text, decimal and date wiki properties, 1.19 function invocation limits, 1.20 subcategory and bridge, 1.21 preferences, 1.22 theme packages, 1.23 a json preference's version, 1.24 commands, 1.25 an object's privilege, 1.26 wiki packages, private pages and images, 1.27 a private page's listed flag, 1.28 slots and contributions)
 package: myrddins-bbs           # required — id slug: lowercase, digits, hyphens, ≤64 chars
 title: "Bulletin Boards"        # required from format "1.16" — the name people choose the package by; ≤60 chars
 version: 2.4.1                  # required — semantic version
@@ -911,6 +911,229 @@ objects:
       CMD`TIMEZONE: |-
         $+timezone *:@pemit %#=Your zone is %0.
 ```
+
+## Slots and contributions (format 1.28)
+
+A slot is a named place where other packages' code runs inside a package's
+work: the `+scene` info card passing its text through each contribution in
+turn, or a plugin's service wrapped by other plugins. The host declares the slot
+in `slots:`; a package fills it in `contributes:`. A slot's full name is the
+host's package id, a slash, and its name, such as `scene/card`. A slot's own
+name may hold dots (`scene/pose.button`); only the slash separates the host.
+The server's own slots start with `engine/`, so no package may be called
+`engine`.
+
+`slots:` lists the slots a package declares.
+
+- **`name`** - lower-case letters, digits and hyphens, words joined by dots,
+  such as `card` or `scene.pose`.
+- **`kind`** - what happens when several packages contribute:
+  `exclusive` (one owner), `list` (all shown, in order), `pipeline` (each gets
+  the previous one's output, as `chain()` runs them), `listener` (all run, none
+  sees another's result) or `feed` (one sender).
+- **`since`** - the package version that first had the slot, no later than the
+  package's own `version`. A contribution depends on at least this version.
+- **`description`** - what a contribution receives and returns.
+- **`limit`** - for a `list` slot only: how many show before the rest go into a
+  More menu.
+
+A softcode package's slot takes attributes. It names the `object` (a ref under
+`objects:`) and the `attribute` the package manager writes the ordered
+contributions into, as a list of `obj/attr` pairs. The object must not set that
+attribute itself. A plugin's slot takes C# classes; it names the full name of
+the `interface` a contribution implements, from the plugin's Abstractions
+assembly. `accepts: attribute` or `accepts: type` may be written out, and must
+match the package's kind.
+
+`contributes:` lists what a package puts in slots, one entry per slot.
+
+- **`slot`** - the slot's full name. A package may fill a slot of its own,
+  which it must then declare.
+- **`object`** and **`attribute`** - for a softcode package: the attribute on
+  one of its objects that runs in the slot.
+- **`type`** - for a plugin: the full name of the class, with `+` before a
+  nested class.
+
+A contribution does not say where it runs among a slot's other contributions:
+that is the admin's choice. One rule is fixed: a contribution runs after every
+other contribution to the slot from a package it needs, through `depends:` or
+a dependency's dependencies. Within that, a new contribution goes last, and the
+admin moves any of them with `@package/slot/order` or the arrows on the
+portal's Slots tab.
+
+Only softcode packages and plugins have slots or contributions. Below 1.28 both
+blocks are ignored with a warning.
+
+Filling another package's slot makes that package a dependency, as if
+`depends:` named it at any version, so the review proposes installing it and
+uninstalling it proposes removing the package that fills it. The review lists
+each slot the package declares and fills, and an apply, batch or rollback is
+refused when:
+
+- a filled slot's host is not installed, or its version has no such slot;
+- a slot takes the other form (a plugin's classes, or a softcode package's
+  attributes);
+- an `exclusive` or `feed` slot already has a contributor (uninstall that
+  package first, even one this package names in `replaces:`);
+- packages fill each other's slots, or a slot and `depends:` together make a
+  loop;
+- a host's new version, or the revision a rollback goes to, drops a slot
+  another package fills, or changes its kind, its form or its interface.
+
+The package manager keeps each attribute slot's contributions, in the order
+they run, in the attribute the slot names: `<objid>/<attribute>` words,
+space-separated, rewritten on every install, update, rollback and uninstall,
+and cleared when nothing fills the slot. That list is also where the admin's
+order lives: a rewrite keeps the contributions already in it in their places,
+adds new ones at the end, and moves one earlier only to put it after a
+contribution it needs. The package that declares the slot
+runs them with `chain()` (a pipeline), or `map()` or `iter()` (a list or
+listener):
+
+```
+&FUN`CARD logger=chain(v(SLOT`CARD),%0,%1)
+```
+
+Softcode is not always a package, so the bundled hosts also run what a game
+sets on the host object by hand: each ``TRANSFORM`<point>`<name>`` that is not
+already a contribution, in name order, after the packages'. The server knows
+nothing of that pattern; it is the host's own softcode:
+
+```
+&FUN`TRANSFORMS logger=setunion(v(SLOT`%0),iter(lattr(%!/TRANSFORM`%0`*),%!/%i0),,keep)
+&FUN`CARD logger=chain(u(%!/FUN`TRANSFORMS,CARD),%0,%1)
+```
+
+`@package/slots` lists the slots and who fills each; `@package/slot
+<package>/<slot>` shows one, with its contributions in order and what each
+needs. `@package/slot/order <package>/<slot>=<package> [<package> ...]` puts
+the named packages first, in that order, and the rest after them as they were:
+
+```
+@package/slot/order scene/card=card-seal scene-availability
+```
+
+A package named before one it needs runs after it anyway, and the command
+says so.
+
+The engine declares three slots for plugins: `engine/command`
+(`ICommandInterceptor`, pipeline), `engine/connection` (`IConnectionHook`,
+listener) and `engine/object` (`IObjectLifecycleHook`, listener).
+
+```yaml
+format: "1.28"
+package: scene
+version: 1.31.0
+slots:
+  - name: card
+    kind: pipeline
+    since: 1.31.0
+    object: logger
+    attribute: SLOT`CARD
+    description: "The body of a scene's card (+scene <id>). %0 the body so far, %1 the scene; returns the body."
+```
+
+```yaml
+format: "1.28"
+package: casefiles-scene
+contributes:
+  - slot: scene/card
+    object: scene_card
+    attribute: TRANSFORM`CARD`CASEFILES
+```
+
+```yaml
+format: "1.28"
+package: scene-untitled
+kind: plugin
+contributes:
+  - slot: scene/service
+    type: SceneBehavior.UntitledSceneBehavior
+```
+
+## Stylesheets (format 1.28)
+
+`styles:` lists CSS files in the package for what the package puts in the
+portal: its applications, and the widgets those applications place. The portal
+applies them inside that content only, and stops at another package's content
+placed inside it, so a package's rules match nothing on the rest of the page
+and nothing in another package's content. What is inherited still passes down:
+a `color`, `font` or custom property such as `--accent` set on `:scope` reaches
+another package's content placed inside, unless that package sets its own.
+
+```yaml
+format: "1.28"
+package: lore
+styles:
+  - css/lore.css
+```
+
+```css
+/* css/lore.css */
+:scope { display: block; }
+.entry.entry { padding: var(--space-4); border-radius: var(--radius); }
+.entry .title { color: var(--accent); font-size: var(--text-lg); }
+@media (max-width: 600px) { .entry.entry { padding: var(--space-2); } }
+```
+
+- Use the theme's tokens (`var(--accent)`, `var(--space-4)`, `var(--text-lg)`,
+  ...) for colours, spacing and type, so the content follows whatever theme the
+  game and the player choose.
+- `:scope` is the package's own box around its content.
+- The portal's components carry their own rules, written like
+  `.entry[b-1x2y3z]`. To win over one, write the class twice (`.entry.entry`),
+  as a theme's stylesheet does.
+- Refused, because a browser would end the package's `@scope` early and apply
+  the rest to the whole portal: braces, brackets or parentheses that do not
+  balance, a comment or string that is not closed, a string that runs past the
+  end of its line, and a `\` at the end of a line.
+- Shown as warnings on the review, for the admin to decide: at-rules other
+  than `@media`, `@supports`, `@container` and `@starting-style` (`@keyframes`,
+  `@font-face` and `@property` name things for the whole page, `@layer`
+  reorders the cascade); `!important`, which beats the portal's own rules and
+  the theme; `url()`, `image()`, `image-set()` and the other functions that
+  make each player's browser load something; `attr()`; `<`.
+- At most 8 files and 32 KiB of CSS in all. A theme package lists no `styles:`;
+  each of its themes has a `stylesheet`.
+- A plugin's Blazor components do not get their `.razor.css` files in the
+  portal. Ship the CSS under `styles:` instead.
+- A UI package (`kind: ui`) runs its page in a frame
+  of its own and does not get these files. Its page gets the theme's tokens as
+  a `:root` rule at the top of its `<head>`, and again whenever the theme
+  changes, so `var(--accent)` works there too.
+
+### Global stylesheets
+
+`global_styles:` lists CSS files that apply to the whole portal, outside the
+package's own content: a site-wide banner, a font the game's pages share, a
+change to the portal's own layout.
+
+```yaml
+format: "1.28"
+package: harbour-look
+global_styles:
+  - css/site.css
+```
+
+```css
+/* css/site.css */
+@font-face { font-family: "Harbour"; src: local("Georgia"); }
+.portal-header { border-bottom: 2px solid var(--accent); }
+```
+
+- The review warns of every global stylesheet, since it can restyle any page,
+  other packages' content and the game's theme. The admin decides.
+- The checks are those of `styles:`, except that an at-rule is no warning of
+  its own here. Brackets, comments, strings and escapes must still close, so a
+  broken sheet cannot spill into the next package's.
+- Global sheets come before every package's scoped sheet, so a package's own
+  rules win in its own content when the selectors are equal.
+- A file is listed under `styles:` or `global_styles:`, not both. The 8-file and
+  32 KiB limits count both lists together.
+
+The portal reads all installed packages' stylesheets as one file,
+`/api/package-styles.css`, and reads it again after a package is installed,
+updated, rolled back or removed.
 
 ## Application packages (`kind: application`)
 

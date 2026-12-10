@@ -1,7 +1,7 @@
-format: "1.20"
+format: "1.28"
 package: scene-safety-help
 title: "Scene safety tools: +help topics"
-version: 1.1.1
+version: 1.2.0
 authors: [SharpMUSH]
 description: "Puts the Scene safety tools topics into +help: registers the scene-safety package's help with the +help librarian, and points its messages at +help."
 license: MIT
@@ -16,17 +16,25 @@ requires_server: ">=0.1"
 # uninstalling it takes the topics out of +help, and neither package changes.
 depends:
   - package: scene-safety
-    version: ">=1.3"
+    version: ">=1.9"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/scene-safety/
       branch: main
   - package: plus-help
-    version: ">=1.0"
+    version: ">=1.10"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help/
       branch: main
+
+contributes:
+  - slot: plus-help/sources
+    object: help_registration
+    attribute: SRC`SAFETY
+  - slot: scene-safety/hints
+    object: message_hints
+    attribute: HINT`SWITCHES
 
 objects:
   - ref: help_registration

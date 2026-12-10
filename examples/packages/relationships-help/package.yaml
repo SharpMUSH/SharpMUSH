@@ -1,7 +1,7 @@
-format: "1.20"
+format: "1.28"
 package: relationships-help
 title: "Relationships: +help topics"
-version: 1.1.1
+version: 1.2.0
 authors: [SharpMUSH]
 description: "Puts the Relationships topics into +help: registers the relationships package's help with the +help librarian, and points its messages at +help."
 license: MIT
@@ -16,30 +16,40 @@ requires_server: ">=0.1"
 # uninstalling it takes the topics out of +help, and neither package changes.
 depends:
   - package: relationships
-    version: ">=1.4"
+    version: ">=1.7"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/relationships/
       branch: main
   - package: plus-help
-    version: ">=1.0"
+    version: ">=1.10"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help/
       branch: main
+
+contributes:
+  - slot: plus-help/sources
+    object: help_registration
+    attribute: SRC`RELATIONSHIPS
+  - slot: relationships/hints
+    object: message_hints
+    attribute: HINT`RELATIONSHIPS-HELP
 
 objects:
   - ref: help_registration
     target: "{{plus-help/librarian}}"
     attributes:
       SRC`RELATIONSHIPS: |-
-        {{relationships/rel_help}}
+        {{relationships/rel_help}} [iter(get({{relationships/rel_help}}/SLOT`TOPICS),u(%i0))]
 
   # Lines the relationships package's messages end with when +help is here, through its FUN`HINT: HINT`<message>.
   - ref: message_hints
     target: "{{relationships/relationships}}"
     attributes:
-      HINT`SWITCHES: |-
+      HINT`RELATIONSHIPS-HELP: |-
+        relationships-help's entries for relationships/hints, one leaf each.
+      HINT`RELATIONSHIPS-HELP`SWITCHES: |-
         +help rel lists them.
-      HINT`FOOTER: |-
+      HINT`RELATIONSHIPS-HELP`FOOTER: |-
         ·%b+help rel

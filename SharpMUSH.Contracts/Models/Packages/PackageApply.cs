@@ -37,7 +37,7 @@ public sealed record PackageApplySource(string Repo, string? Path, string Commit
 /// <param name="Source">Provenance of the manifest being applied.</param>
 /// <param name="ConfigureAnswers">Configure key → value (objid for dbref-typed params).</param>
 /// <param name="ConflictDecisions">One decision per conflict in the changeset.</param>
-/// <param name="KeepRevisions">Revision retention after this apply (decision 20.13; default 10).</param>
+/// <param name="KeepRevisions">Revision retention after this apply (decision 20.13; default 10). The current revision is always kept: slot lists and rollback read it.</param>
 /// <param name="AllowPluginCode">
 /// The Phase-4 trust gate for <see cref="PackageKind.Plugin"/> packages: the
 /// operator's explicit, per-apply opt-in to deposit and load arbitrary compiled
@@ -114,6 +114,24 @@ public sealed record PackageRevisionSnapshot(
 	/// packages listed their commands.
 	/// </summary>
 	public IReadOnlyList<PackageCommandRecord>? Commands { get; init; }
+
+	/// <summary>The slots declared at this revision; rollback restores them. Null for none, and in legacy snapshots.</summary>
+	public IReadOnlyList<PackageSlotSpec>? Slots { get; init; }
+
+	/// <summary>What the package put in slots at this revision; rollback restores it. Null for none, and in legacy snapshots.</summary>
+	public IReadOnlyList<PackageContributionSpec>? Contributions { get; init; }
+
+	/// <summary>The package's stylesheets at this revision, as one checked sheet; rollback restores them. Null for none.</summary>
+	public string? Styles { get; init; }
+
+	/// <summary>The package's global stylesheets at this revision, as one checked sheet; rollback restores them. Null for none.</summary>
+	public string? GlobalStyles { get; init; }
+
+	/// <summary>
+	/// The dependencies recorded at this revision, declared and implied by its contributions; rollback restores them with
+	/// the contributions. Null in a snapshot recorded before they were kept, where rollback leaves the edges as they are.
+	/// </summary>
+	public IReadOnlyList<PackageDependencyRecord>? Dependencies { get; init; }
 }
 
 /// <summary>One object in a revision snapshot.</summary>

@@ -32,12 +32,14 @@ leaf; finer control is `@lock/command` or `@command/restrict`, not more permissi
 
 ## Giving a package settings
 
-Declare each setting on the object whose code reads it, and attach one leaf to the registry:
+Declare each setting on the object whose code reads it, and fill the `plus-config/systems` slot with one
+``SYSTEM`<system>`` attribute whose value is that object:
 
 ```yaml
+format: "1.28"
 depends:
   - package: plus-config
-    version: ">=1.0"
+    version: ">=1.6"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-config/
@@ -68,13 +70,19 @@ objects:
         Status length
       DATA`CONFIG`HOURS`EXAMPLE: |-
         2h
-
-  - ref: my_config_registration
-    target: "{{plus-config/registry}}"
-    attributes:
       SYSTEM`MY-SYSTEM: |-
         {{my_object}}
+
+contributes:
+  - slot: plus-config/systems
+    object: my_object
+    attribute: SYSTEM`MY-SYSTEM
 ```
+
+The attribute's last name, `MY-SYSTEM`, is the system's name. A bridge package with no object of its
+own attaches the attribute to the registry (`target: "{{plus-config/registry}}"`) and names that
+attached object in `contributes:` instead. `@package/slot plus-config/systems` lists every package
+that registers settings.
 
 The code reads the setting where it lives: `v(DATA`CONFIG`HOURS)` on that object, or
 `get({{my_object}}/DATA`CONFIG`HOURS)` from another. It needs nothing from `plus-config` to read, so

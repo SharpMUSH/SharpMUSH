@@ -1,7 +1,7 @@
-format: "1.20"
+format: "1.28"
 package: gmcp-beip-config
 title: "GMCP for BeipMU: +config settings"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "Puts the GMCP for BeipMU settings into +config: registers them with the +config registry, so staff see and change them with +config gmcp-beip."
 license: MIT
@@ -22,11 +22,16 @@ depends:
       path: examples/packages/gmcp-beip/
       branch: main
   - package: plus-config
-    version: ">=1.0"
+    version: ">=1.6"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-config/
       branch: main
+
+contributes:
+  - slot: plus-config/systems
+    object: config_registration
+    attribute: SYSTEM`GMCP-BEIP
 
 objects:
   - ref: config_registration

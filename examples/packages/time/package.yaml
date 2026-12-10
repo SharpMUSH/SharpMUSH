@@ -1,7 +1,7 @@
-format: "1.25"
+format: "1.28"
 package: time
 title: "Time and time zones"
-version: 1.9.4
+version: 1.10.0
 authors: [SharpMUSH]
 description: "+time and +timezone: the game's time and each player's own, a time converted between zones, and an IC date and clock the game sets."
 license: MIT
@@ -22,6 +22,20 @@ commands:
     object: time
     attribute: CMD`TIMEZONE
 
+slots:
+  - name: screen
+    kind: pipeline
+    since: 1.10.0
+    object: time
+    attribute: SLOT`TIME`SCREEN
+    description: "The +time screen. %0 the screen so far, %1 the player reading, %2 the moment; returns the screen with its own lines added."
+  - name: hints
+    kind: list
+    since: 1.10.0
+    object: time
+    attribute: SLOT`HINTS
+    description: "A line added to one of this package's messages. The contribution is HINT`<MESSAGE>: <MESSAGE> names the message, and the attribute's value is the line, given %1 and on."
+
 objects:
   # The command object, in the master room. WIZARD because it sets the TZ attribute on a player or their
   # account.
@@ -37,7 +51,7 @@ objects:
   #
   # Trees: CMD` the hooked commands, INC`COMMAND` the shared parse and dispatch, INC` one routine per command
   # form. FUN`READ` reads a typed time, FUN`SCREEN` draws each screen, FUN`DISPLAY` the shared pieces.
-  # FILTER`TIME`SCREEN`<name>, when another package adds one, adds to the +time screen.
+  # A package that fills the slot time/screen adds to the +time screen.
   - ref: time
     type: thing
     name: Time
@@ -81,10 +95,11 @@ objects:
         value: |-
           $(?is)^\+timezone(/\S*)?(?\: +(.*))?$:@include/args %!/INC`COMMAND`RUN=word,timezone,table,TIMEZONE,switches,%1,argument,%2
         flags: [regexp, cmdsyntax]
-      # A line a bridge adds to one of this object's messages: HINT`<message>, set here by a bridge such as
-      # time-help. %1 on are passed to it. Nothing when no bridge set one, so the message stands without it.
+      # A line a package adds to one of this object's messages: HINT`<message>, filling the time/hints slot, as
+      # time-help does, or a branch HINT`<package> with one HINT`<package>`<message> leaf each. %1 on are
+      # passed to it. Nothing when no package adds one, so the message stands without it.
       FUN`HINT: |-
-        if(hasattr(%!,HINT`%0),%b[u(%!/HINT`%0,%1,%2)])
+        iter(setunion(v(SLOT`HINTS),iter(lattr(%!/HINT`*),%!/%i0),,keep),iter(if(words(lattr(%i0`*)),iter(lattr(%i0`*),before(%i1,/)/%i0),%i0),if(strmatch(last(%i0,`),%0),%b[u(%i0,%1,%2)]),%b,),%b,)
       # Parses the command into registers every routine shares, checks the switch, and runs the routine.
       INC`COMMAND`RUN:
         value: |-
@@ -146,9 +161,14 @@ objects:
         value: |-
           @pemit %#=u(%!/FUN`SCREEN`NOW)
         flags: [cmdsyntax]
+      # %0 a point: what runs there, in order. The packages that fill its slot (SLOT`<point>, which the package
+      # manager keeps), then each TRANSFORM`<point>`<NAME> set on this object by hand, in name order, that is not one
+      # of theirs.
+      FUN`TRANSFORMS: |-
+        setunion(v(SLOT`%0),iter(lattr(%!/TRANSFORM`%0`*),%!/%i0),,keep)
       FUN`SCREEN`NOW:
         value: |-
-          box(chain(lattr(%!/FILTER`TIME`SCREEN`*),u(%!/FUN`SCREEN`NOWFIELDS),%#,%q<now>)%r[rule()]%r[tone(muted,+time <time> converts a time · +timezone <zone> sets yours)],Time,,u(%!/FUN`DISPLAY`FRAME))
+          box(chain(u(%!/FUN`TRANSFORMS,TIME`SCREEN),u(%!/FUN`SCREEN`NOWFIELDS),%#,%q<now>)%r[rule()]%r[tone(muted,+time <time> converts a time · +timezone <zone> sets yours)],Time,,u(%!/FUN`DISPLAY`FRAME))
         flags: [funsyntax]
       # Game time, your time and, when the game shows one, the IC date, split by a marked separator, %*<|>.
       FUN`SCREEN`NOWFIELDS:
@@ -910,9 +930,9 @@ objects:
 
         ## Adding to +time
 
-        Another package adds lines to the `+time` screen with a filter on the Time object: an attribute named `` FILTER`TIME`SCREEN`<name> ``. Filters run in name order with `chain\(\)`, each given the screen so far as `%%0`, the player reading as `%%1` and the moment as `%%2`, and each returns the screen with its own lines added:
+        Another package adds lines to the `+time` screen by filling the slot `time/screen` under `contributes:` in its manifest. Each contribution, in the order `@package/slot time/screen` lists, is given the screen so far as `%%0`, the player reading as `%%1` and the moment as `%%2`, and returns the screen with its own lines added. A game does the same without a package with an attribute named `` TRANSFORM`TIME`SCREEN`<name> `` on the Time object, which runs after the packages', in name order:
 
-        `` &FILTER`TIME`SCREEN`WEATHER <Time>=%%0%%r\[fields\(,Weather,Light rain\)\] ``
+        `` &TRANSFORM`TIME`SCREEN`WEATHER <Time>=%%0%%r\[fields\(,Weather,Light rain\)\] ``
       HELP`TIMEZONE: |-
         `+timezone` sets your time zone, the one `+time` shows your time in and reads a time you type in.
 

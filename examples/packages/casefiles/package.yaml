@@ -1,7 +1,7 @@
-format: "1.25"
+format: "1.28"
 package: casefiles
 title: "Case files"
-version: 1.1.3
+version: 1.2.0
 authors: [SharpMUSH]
 description: "+casefile: a private wiki page per plot, in the Case Files category. Its lead lets characters and roles in as readers, contributors or leads, and contributors post developments to it."
 license: MIT
@@ -19,6 +19,14 @@ commands:
     object: casefiles
     attribute: CMD`CASEFILE
     nobreak: true
+
+slots:
+  - name: topics
+    kind: list
+    since: 1.2.0
+    object: casefiles_help
+    attribute: SLOT`TOPICS
+    description: "+help topics another package adds to casefiles's. The contribution is an attribute whose value is an object carrying a HELP tree, with SEE and LOCK beside it, as casefiles's own help object does."
 
 objects:
   # The command object, in the master room. WIZARD because it forces the player to run @wiki, and reads who is in

@@ -18,6 +18,7 @@ public class SortService(ILocateService locateService, IConnectionService connec
 		new(StringComparison.OrdinalIgnoreCase);
 	private static readonly MudnameEqualityComparer MudnameComparerInstance = new();
 	private static readonly DbRefEqualityComparer DbRefComparerInstance = new();
+	private static readonly ObjectReferenceEqualityComparer ObjectReferenceComparerInstance = new();
 	private static readonly NumericEqualityComparer IntegerComparerInstance = new(useFloat: false);
 	private static readonly NumericEqualityComparer FloatComparerInstance = new(useFloat: true);
 
@@ -40,6 +41,8 @@ public class SortService(ILocateService locateService, IConnectionService connec
 	///  ctime   Sorts dbrefs by their creation time.
 	///  mtime   Sorts dbrefs by their modification time.
 	///  lattr   Sorts attribute names.
+	///  keep    Does not sort: each item stays where it first appears; a dbref and an objid of one object are the
+	///          same item, alone or before /&lt;attribute&gt;.
 	/// </code>
 	public ISortService.SortInformation StringToSortType(string sortType) =>
 		sortType switch
@@ -62,6 +65,7 @@ public class SortService(ILocateService locateService, IConnectionService connec
 			"mtime" => new ISortService.SortInformation(ISortService.SortType.ModifiedTime, OrderByDirection.Ascending, null),
 			"lattr" => new ISortService.SortInformation(ISortService.SortType.AttributeName, OrderByDirection.Ascending,
 				null),
+			"keep" => new ISortService.SortInformation(ISortService.SortType.KeepOrder, OrderByDirection.Ascending, null),
 
 			"-a" => new ISortService.SortInformation(ISortService.SortType.CasedLexicographically,
 				OrderByDirection.Descending, null),
@@ -84,6 +88,7 @@ public class SortService(ILocateService locateService, IConnectionService connec
 				null),
 			"-lattr" => new ISortService.SortInformation(ISortService.SortType.AttributeName, OrderByDirection.Descending,
 				null),
+			"-keep" => new ISortService.SortInformation(ISortService.SortType.KeepOrder, OrderByDirection.Descending, null),
 
 			// get_list_type_info (src/sort.c) reads the type before the colon without regard to case,
 			// and a leading - reverses it as it does every other type.
@@ -113,7 +118,7 @@ public class SortService(ILocateService locateService, IConnectionService connec
 	public bool IsSortType(string sortType) =>
 		AttributeSortKey(sortType) is ({ }, _, _)
 		|| (sortType.StartsWith('-') ? sortType[1..] : sortType) is "a" or "i" or "d" or "n" or "f" or "m" or "name"
-			or "namei" or "conn" or "idle" or "owner" or "loc" or "ctime" or "mtime" or "lattr";
+			or "namei" or "conn" or "idle" or "owner" or "loc" or "ctime" or "mtime" or "lattr" or "keep";
 
 	public IAsyncEnumerable<MString> Sort(IEnumerable<MString> items,
 		Func<MString, CancellationToken, ValueTask<string>> keySelector,
@@ -130,6 +135,10 @@ public class SortService(ILocateService locateService, IConnectionService connec
 
 		await foreach (var item in sortType switch
 		{
+			// keep: the items as they came, or the other way round under -keep.
+			ISortService.SortType.KeepOrder
+				=> direction == OrderByDirection.Descending ? source.Reverse() : source,
+
 			ISortService.SortType.CasedLexicographically
 				=> source
 					.OrderByAwait((i, ct) => ValueTask.FromResult(i.ToPlainText()), StringComparer.Ordinal, direction),
@@ -310,6 +319,7 @@ public class SortService(ILocateService locateService, IConnectionService connec
 		sortData.Type switch
 		{
 			ISortService.SortType.DbRef => DbRefComparerInstance,
+			ISortService.SortType.KeepOrder => ObjectReferenceComparerInstance,
 			ISortService.SortType.IntegerSort => IntegerComparerInstance,
 			ISortService.SortType.DecimalSort => FloatComparerInstance,
 			ISortService.SortType.CasedLexicographically => StringComparer.Ordinal,
@@ -337,6 +347,34 @@ public class SortService(ILocateService locateService, IConnectionService connec
 
 		public int GetHashCode(string obj) =>
 			DbRefNumber(obj) is >= 0 and var number ? number : MudnameComparerInstance.GetHashCode(obj);
+	}
+
+	/// <summary>
+	/// <c>keep</c>'s equality: <c>#105/ATTR</c> and <c>#105:1/attr</c> are the same item, and so are <c>#105</c> and
+	/// <c>#105:1</c>. Anything that names no object compares as mudname equality does.
+	/// </summary>
+	private sealed class ObjectReferenceEqualityComparer : IEqualityComparer<string>
+	{
+		private static (int Number, string Attribute)? Reference(string text)
+		{
+			var slash = text.IndexOf('/');
+			var number = DbRefNumber(slash < 0 ? text : text[..slash]);
+			return number < 0 ? null : (number, slash < 0 ? string.Empty : text[(slash + 1)..].ToUpperInvariant());
+		}
+
+		public bool Equals(string? x, string? y)
+		{
+			if (ReferenceEquals(x, y)) return true;
+			if (x is null || y is null) return false;
+			return (Reference(x), Reference(y)) switch
+			{
+				(null, null) => MudnameComparerInstance.Equals(x, y),
+				var (a, b) => a == b
+			};
+		}
+
+		public int GetHashCode(string obj) =>
+			Reference(obj) is { } reference ? reference.GetHashCode() : MudnameComparerInstance.GetHashCode(obj);
 	}
 
 	/// <summary>

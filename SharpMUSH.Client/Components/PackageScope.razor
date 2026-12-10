@@ -1,0 +1,19 @@
+@* Marks what a package put on the page, so its stylesheet (styles:, served by api/package-styles.css) applies there
+   and nowhere else: the sheet scopes each package's rules to [data-package="<id>"] and stops at the next
+   [data-package] inside it. The box is display: contents, so it changes no layout. Content with no package (an
+   application staff made in the portal) is drawn as it is. *@
+@if (string.IsNullOrEmpty(Package))
+{
+    @ChildContent
+}
+else
+{
+    <div class="package-scope" data-package="@Package">@ChildContent</div>
+}
+
+@code {
+    /// <summary>The id of the package the content belongs to, or null for none.</summary>
+    [Parameter] public string? Package { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

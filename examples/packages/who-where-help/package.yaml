@@ -1,7 +1,7 @@
-format: "1.20"
+format: "1.28"
 package: who-where-help
 title: "+who and +where: +help topics"
-version: 1.0.1
+version: 1.1.0
 authors: [SharpMUSH]
 description: "Puts the +who and +where topics into +help: registers the who-where package's help with the +help librarian."
 license: MIT
@@ -22,11 +22,16 @@ depends:
       path: examples/packages/who-where/
       branch: main
   - package: plus-help
-    version: ">=1.0"
+    version: ">=1.10"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help/
       branch: main
+
+contributes:
+  - slot: plus-help/sources
+    object: ww_help_registration
+    attribute: SRC`WHO-WHERE
 
 objects:
   - ref: ww_help_registration

@@ -1,7 +1,7 @@
-format: "1.20"
+format: "1.28"
 package: scene-availability
 title: "Availability in scenes"
-version: 2.0.2
+version: 2.1.0
 authors: [SharpMUSH]
 description: "Availability in scenes: +avail/scene finds a time a scene's cast is all free, a scheduled scene's card shows who of its cast is free at its time, and +avail/find offers to book the first time as a scene."
 license: MIT
@@ -21,17 +21,28 @@ plugins: [scene]
 # on the Scene Logger, and a help topic. Uninstalling it takes them all away and leaves +avail as it was.
 depends:
   - package: availability
-    version: ">=1.0"
+    version: ">=1.9"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/availability/
       branch: main
   - package: scene
-    version: ">=1.6"
+    version: ">=1.31"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/scene/
       branch: main
+
+contributes:
+  - slot: availability/find
+    object: availability_scene
+    attribute: TRANSFORM`AVAIL`FIND`SCENE
+  - slot: scene/card
+    object: scene_card
+    attribute: TRANSFORM`CARD`AVAILABILITY
+  - slot: availability/topics
+    object: availability_help_scene
+    attribute: TOPICS
 
 objects:
   # On the Availability object, which runs them: +avail includes INC`<route> with its registers (cmd_left,
@@ -82,21 +93,26 @@ objects:
 
       # +avail/find's footer (FUN`SCREEN`FIND`FOOT): %0 the footer so far, %1 the runs, start:end. Adds the line
       # that books the first time as a scene, written in seconds, which +scene/schedule reads.
-      FILTER`AVAIL`FIND`SCENE: |-
+      TRANSFORM`AVAIL`FIND`SCENE: |-
         %0[if(words(%1),%r[tone(muted,Book the first: +scene/schedule [first(first(%1),:)]/<title>=<pitch>)])]
 
   # A scheduled scene's card shows who of its cast is free at its time (+help scene filters).
   - ref: scene_card
     target: "{{scene/logger}}"
     attributes:
-      FILTER`CARD`AVAILABILITY: |-
+      TRANSFORM`CARD`AVAILABILITY: |-
         %0[u({{availability/availability}}/FUN`SCENE`CARD,%1)]
 
   # The help topic joins +help avail as a subtopic. Bodies are evaluated, so brackets, parentheses and percent
   # signs are escaped.
   - ref: availability_help_scene
-    target: "{{availability/availability_help}}"
+    type: thing
+    name: "Scene Availability help"
     attributes:
+      HELP: |-
+        The +help topics scene-availability adds to availability's.
+      TOPICS: |-
+        {{availability_help_scene}}
       SEE`AVAIL`SCENE: |-
         avail find|scene schedule
       HELP`AVAIL`SCENE: |-

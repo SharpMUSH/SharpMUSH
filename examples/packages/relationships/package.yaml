@@ -1,7 +1,7 @@
-format: "1.25"
+format: "1.28"
 package: relationships
 title: "Relationships"
-version: 1.6.3
+version: 1.7.0
 authors: [SharpMUSH]
 description: "+rel: relationships that both players confirm, a card for any character with your private note about them, and the routes the portal draws the web and the name card from."
 license: MIT
@@ -44,6 +44,26 @@ commands:
   - name: "+rel"
     object: relationships
     attribute: CMD`REL
+
+slots:
+  - name: hints
+    kind: list
+    since: 1.7.0
+    object: relationships
+    attribute: SLOT`HINTS
+    description: "A line added to one of this package's messages. The contribution is HINT`<MESSAGE>: <MESSAGE> names the message, and the attribute's value is the line, given %1 and on."
+  - name: lines
+    kind: list
+    since: 1.7.0
+    object: relationships
+    attribute: SLOT`LINES
+    description: "A line on a relationship card. The contribution is LINE`<order>`<KEY>, whose value is the line's label, with a SHOW leaf that works out its value (%<target> the character, %<viewer> the reader) and an optional LINK leaf for the portal."
+  - name: topics
+    kind: list
+    since: 1.7.0
+    object: rel_help
+    attribute: SLOT`TOPICS
+    description: "+help topics another package adds to relationships's. The contribution is an attribute whose value is an object carrying a HELP tree, with SEE and LOCK beside it, as relationships's own help object does."
 
 objects:
   # The command object, in the master room. WIZARD because it writes both players' attributes when one of them
@@ -307,10 +327,11 @@ objects:
         value: |-
           $(?is)^\+rel(/\S*)?(?\: +(.*))?$:@include/args %!/INC`COMMAND`RUN=switches,%1,argument,%2
         flags: [regexp, cmdsyntax]
-      # A line a bridge adds to one of this object's messages: HINT`<message>, set here by a bridge such as
-      # relationships-help. %1 on are passed to it. Nothing when no bridge set one, so the message stands without it.
+      # A line a package adds to one of this object's messages: HINT`<message>, filling the relationships/hints slot, as
+      # relationships-help does, or a branch HINT`<package> with one HINT`<package>`<message> leaf each. %1 on are
+      # passed to it. Nothing when no package adds one, so the message stands without it.
       FUN`HINT: |-
-        if(hasattr(%!,HINT`%0),%b[u(%!/HINT`%0,%1,%2)])
+        iter(setunion(v(SLOT`HINTS),iter(lattr(%!/HINT`*),%!/%i0),,keep),iter(if(words(lattr(%i0`*)),iter(lattr(%i0`*),before(%i1,/)/%i0),%i0),if(strmatch(last(%i0,`),%0),%b[u(%i0,%1,%2)]),%b,),%b,)
       # Parses the command into registers every routine shares, checks the switch, and runs the routine.
       INC`COMMAND`RUN:
         value: |-
@@ -545,7 +566,7 @@ objects:
           setqm(card_target,%0,
           card_viewer,%1,
           card_fields,filterbool(%!/FUN`CARD`FIELD`SHOWN,ucstr(v(DATA`CONFIG`CARD-FIELDS))),
-          card_lines,filterbool(%!/FUN`CARD`LINE`SHOWN,sort(lattr(%!/LINE`*`*))),
+          card_lines,filterbool(%!/FUN`CARD`LINE`SHOWN,u(%!/FUN`CARD`LINES)),
           card_shown,u(%!/FUN`LIST`SHOWN,%1,%0))
         flags: [funsyntax]
       # %0 a finger key: its label on the Finger object.
@@ -562,10 +583,25 @@ objects:
         value: |-
           cand(u({{finger/finger}}/FUN`FIELD`KEYED,%0),strlen(u(%!/FUN`CARD`FIELD`VALUE,%0)))
         flags: [funsyntax]
-      # %0 a LINE` attribute: its value for the card's reader.
+      # Every line, as <object>/LINE`<order>`<KEY>, by order: the packages that fill relationships/lines, then each
+      # LINE`<order>`<KEY> set here that is not one of theirs.
+      FUN`CARD`LINES:
+        value: |-
+          sortkey(%!/FUN`CARD`LINE`ORDER,setunion(v(SLOT`LINES),iter(lattr(%!/LINE`*`*),%!/%i0),,keep),n)
+        flags: [funsyntax]
+      FUN`CARD`LINE`ORDER:
+        value: |-
+          extract(after(%0,/),2,1,`)
+        flags: [funsyntax]
+      # %0 a line, %1 SHOW or LINK: the attribute that works it out, the leaf under the line or %1`<KEY> here.
+      FUN`CARD`LINE`BY:
+        value: |-
+          if(hasattr(before(%0,/),after(%0,/)`%1),%0`%1,if(hasattr(%!,%1`[last(%0,`)]),%!/%1`[last(%0,`)]))
+        flags: [funsyntax]
+      # %0 a line: its value for the card's reader.
       FUN`CARD`LINE`VALUE:
         value: |-
-          uargs(%!/SHOW`[last(%0,`)],target,%q<card_target>,viewer,%q<card_viewer>)
+          uargs(u(%!/FUN`CARD`LINE`BY,%0,SHOW),target,%q<card_target>,viewer,%q<card_viewer>)
         flags: [funsyntax]
       FUN`CARD`LINE`SHOWN:
         value: |-
@@ -585,7 +621,7 @@ objects:
       # fields are split on a marked delimiter, and unmark() takes one a player stored out of each value.
       FUN`CARD`DRAW:
         value: |-
-          if(words(%q<card_fields> %q<card_lines>),lfields(json(object,cols,1),iter(%q<card_fields>,u(%!/FUN`CARD`FIELD`LABEL,%i0),,%*<|>)[if(cand(words(%q<card_fields>),words(%q<card_lines>)),%*<|>)][iter(%q<card_lines>,get(%!/%i0),,%*<|>)],iter(%q<card_fields>,unmark(u(%!/FUN`CARD`FIELD`VALUE,%i0)),,%*<|>)[if(cand(words(%q<card_fields>),words(%q<card_lines>)),%*<|>)][iter(%q<card_lines>,unmark(u(%!/FUN`CARD`LINE`VALUE,%i0)),,%*<|>)],%*<|>)%r)[rule(Relationships)]%r[if(words(%q<card_shown>),u(%!/FUN`DISPLAY`TABLE,%q<card_target>,%q<card_shown>,%q<card_viewer>),tone(muted,None shown.))]%r[rule()]%r[tone(muted,u(%!/FUN`CARD`FOOTER))]
+          if(words(%q<card_fields> %q<card_lines>),lfields(json(object,cols,1),iter(%q<card_fields>,u(%!/FUN`CARD`FIELD`LABEL,%i0),,%*<|>)[if(cand(words(%q<card_fields>),words(%q<card_lines>)),%*<|>)][iter(%q<card_lines>,get(%i0),,%*<|>)],iter(%q<card_fields>,unmark(u(%!/FUN`CARD`FIELD`VALUE,%i0)),,%*<|>)[if(cand(words(%q<card_fields>),words(%q<card_lines>)),%*<|>)][iter(%q<card_lines>,unmark(u(%!/FUN`CARD`LINE`VALUE,%i0)),,%*<|>)],%*<|>)%r)[rule(Relationships)]%r[if(words(%q<card_shown>),u(%!/FUN`DISPLAY`TABLE,%q<card_target>,%q<card_shown>,%q<card_viewer>),tone(muted,None shown.))]%r[rule()]%r[tone(muted,u(%!/FUN`CARD`FOOTER))]
         flags: [funsyntax]
       FUN`CARD`FOOTER:
         value: |-
@@ -756,12 +792,12 @@ objects:
       # The card: the same LINE` lines +rel <name> shows, one keyvalue each, by label.
       WEB`CARD`SCHEMA:
         value: |-
-          json_fill(v(DATA`TEMPLATE`WEB`CARD`SCHEMA),/pages/0/sections/0/elements/0/fields,json_array(iter(sort(lattr(%!/LINE`*`*)),json(string,get(%!/%i0)),,chr(30)),chr(30)))
+          json_fill(v(DATA`TEMPLATE`WEB`CARD`SCHEMA),/pages/0/sections/0/elements/0/fields,json_array(iter(u(%!/FUN`CARD`LINES),json(string,get(%i0)),,chr(30)),chr(30)))
         flags: [funsyntax]
       WEB`CARD`DATA:
         value: |-
           setqm(card_target,%<target>,
-          card_viewer,%<viewer>)[json(object,fields,fold(%!/FUN`WEB`CARD`LINE,sort(lattr(%!/LINE`*`*)),lit({})))]
+          card_viewer,%<viewer>)[json(object,fields,fold(%!/FUN`WEB`CARD`LINE,u(%!/FUN`CARD`LINES),lit({})))]
         flags: [funsyntax]
       DATA`TEMPLATE`WEB`CARD`LINE: |-
         {"text":"","link":""}
@@ -770,11 +806,11 @@ objects:
       FUN`WEB`CARD`LINE:
         value: |-
           setqm(card_value,u(%!/FUN`CARD`LINE`VALUE,%1),
-          card_link,u(%!/FUN`WEB`CARD`LINK,%1))[json_mod(%0,patch,json(object,get(%!/%1),json(object,value,if(strlen(%q<card_link>),json_fill(v(DATA`TEMPLATE`WEB`CARD`LINE),/text,%q<card_value>,/link,%q<card_link>),json(string,%q<card_value>)),visible,json(boolean,t(strlen(%q<card_value>))))))]
+          card_link,u(%!/FUN`WEB`CARD`LINK,%1))[json_mod(%0,patch,json(object,get(%1),json(object,value,if(strlen(%q<card_link>),json_fill(v(DATA`TEMPLATE`WEB`CARD`LINE),/text,%q<card_value>,/link,%q<card_link>),json(string,%q<card_value>)),visible,json(boolean,t(strlen(%q<card_value>))))))]
         flags: [funsyntax]
       FUN`WEB`CARD`LINK:
         value: |-
-          if(hasattr(%!,LINK`[last(%0,`)]),uargs(%!/LINK`[last(%0,`)],target,%q<card_target>,viewer,%q<card_viewer>))
+          if(strlen(setr(link_by,u(%!/FUN`CARD`LINE`BY,%0,LINK))),uargs(%q<link_by>,target,%q<card_target>,viewer,%q<card_viewer>))
         flags: [funsyntax]
       # %0 typed text: the objid of the player it is, or empty. The routes answer 404 for anything else.
       FUN`WEB`TARGET:
@@ -863,7 +899,7 @@ objects:
 
         `` &SHOW`SEEN <Relationships>=if\(hasflag\(%%<target>,connected\),now,get\(%%<target>/LASTLOGOUT\)\) ``
 
-        The `relationships-scene` package adds Last scene together this way.
+        A package adds a line by filling the `relationships/lines` slot with its own `` LINE`<order>`<KEY> ``, with `` SHOW `` and `` LINK `` leaves under it; `relationships-scene` adds Last scene together this way.
       LOCK`REL`SETTINGS: |-
         perm^config.admin
       HELP`REL`SETTINGS: |-

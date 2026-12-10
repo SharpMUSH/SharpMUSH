@@ -1,7 +1,7 @@
-format: "1.20"
+format: "1.28"
 package: staff-status
 title: "Staff list: +status"
-version: 1.0.1
+version: 1.1.0
 authors: [SharpMUSH]
 description: "Shows a staff member's +status in +staff, beside whether they are on duty: On duty · LFRP."
 license: MIT
@@ -11,12 +11,12 @@ category: Community
 bridge: true
 requires_server: ">=0.1"
 
-# A bridge: it joins two packages that do not know about each other. staff runs every FILTER`STAFF`STATUS`<name>
-# on the Staff List over each row's Status, and status keeps each player's status on the Status Store. This
-# package is that one filter; uninstalling it takes the statuses out of +staff, and neither package changes.
+# A bridge: it joins two packages that do not know about each other. staff runs each contribution to its slot
+# staff/status over each row's Status, and status keeps each player's status on the Status Store. This
+# package fills that slot; uninstalling it takes the statuses out of +staff, and neither package changes.
 depends:
   - package: staff
-    version: ">=1.0"
+    version: ">=1.1"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/staff/
@@ -28,6 +28,11 @@ depends:
       path: examples/packages/status/
       branch: main
 
+contributes:
+  - slot: staff/status
+    object: staff_status_filter
+    attribute: TRANSFORM`STAFF`STATUS`STATUS
+
 objects:
   # %0 the status so far, %1 the character, %2 1 when they are connected: the status, with the character's
   # +status tag after it while they are connected and their status has not run out. Runs as the Staff List,
@@ -35,5 +40,5 @@ objects:
   - ref: staff_status_filter
     target: "{{staff/staff}}"
     attributes:
-      FILTER`STAFF`STATUS`STATUS: |-
+      TRANSFORM`STAFF`STATUS`STATUS: |-
         setq(staff_status_key,PLAYER`[edit(objid(%1),#,,:,_)])[setq(staff_status_name,get({{status/store}}/%q<staff_status_key>`NAME))][setq(staff_status_until,get({{status/store}}/%q<staff_status_key>`UNTIL))][if(cand(%2,strlen(%q<staff_status_name>),hasattr({{status/store}},STATUS`%q<staff_status_name>),cor(not(strlen(%q<staff_status_until>)),gt(%q<staff_status_until>,secs()))),%0 · [firstof(get({{status/store}}/STATUS`%q<staff_status_name>`TAG),%q<staff_status_name>)],%0)]

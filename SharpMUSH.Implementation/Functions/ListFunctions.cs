@@ -1191,6 +1191,8 @@ public partial class Functions
 			"n" => Ordered(i => ArgHelpers.ParseInteger(keys[i])),
 			"f" => Ordered(i => double.TryParse(keys[i], out var f) ? f : 0.0),
 			"i" => Ordered(i => keys[i], StringComparer.OrdinalIgnoreCase),
+			// keep: the list as it came, whatever the keys.
+			"keep" => descending ? indexes.Reverse() : indexes,
 			_ => Ordered(i => keys[i])
 		};
 
@@ -1505,6 +1507,14 @@ public partial class Functions
 			"n" => ArgHelpers.ParseInteger(current) == ArgHelpers.ParseInteger(previous),
 			_ => current == previous
 		};
+
+		// keep: every repeat goes, wherever it is, and the rest stay where they first appear (reversed under -keep).
+		if (sortTypeStr is "keep" or "-keep")
+		{
+			var comparer = SortService.GetEqualityComparer(SortService.StringToSortType(sortTypeStr));
+			var kept = Enumerable.DistinctBy(list, item => item.ToPlainText(), comparer).ToList();
+			return ValueTask.FromResult<CallState>(MarkupText.Join(outputSep, sortTypeStr == "-keep" ? Enumerable.Reverse(kept) : kept));
+		}
 
 		var result = list.Where((item, i) => i == 0 || !SameItem(sortTypeStr, item.Text, list[i - 1].Text));
 

@@ -1,7 +1,7 @@
-format: "1.25"
+format: "1.28"
 package: jobs
 title: "Jobs"
-version: 1.22.0
+version: 1.23.0
 authors: [SharpMUSH]
 description: "Jobs: requests from players to staff, worked in buckets, with the +job/+request commands players of AnomalyJobs and Volund's job system know, and the routes the jobs-app portal application reads."
 license: MIT
@@ -169,6 +169,14 @@ commands:
   - name: "+buckets"
     object: jobs
     attribute: CMD`BUCKET
+
+slots:
+  - name: hints
+    kind: list
+    since: 1.23.0
+    object: jobs
+    attribute: SLOT`HINTS
+    description: "A line added to one of this package's messages. The contribution is HINT`<MESSAGE>: <MESSAGE> names the message, and the attribute's value is the line, given %1 and on."
 
 objects:
   # The command object. WIZARD because it creates and changes the job objects, sets its global
@@ -525,10 +533,11 @@ objects:
       # lists the approvals waiting to be checked.
       FUN`COMMAND`ROUTE: |-
         switch(1,not(strlen(%0)),if(isint(%1),view,list),cand(strmatch(%0,all),isint(%q<cmd_left_side>)),view,cand(strmatch(%0,audit),not(isint(%q<cmd_left_side>))),audits,t(strlen(get({{jobs}}/DATA`ALIAS`%0))),get({{jobs}}/DATA`ALIAS`%0),%0)
-      # A line a bridge adds to one of this object's messages: HINT`<message>, set here by a bridge such as
-      # jobs-help. %1 on are passed to it. Nothing when no bridge set one, so the message stands without it.
+      # A line a package adds to one of this object's messages: HINT`<message>, filling the jobs/hints slot, as
+      # jobs-help does, or a branch HINT`<package> with one HINT`<package>`<message> leaf each. %1 on are
+      # passed to it. Nothing when no package adds one, so the message stands without it.
       FUN`HINT: |-
-        if(hasattr(%!,HINT`%0),%b[u(%!/HINT`%0,%1,%2)])
+        iter(setunion(v(SLOT`HINTS),iter(lattr(%!/HINT`*),%!/%i0),,keep),iter(if(words(lattr(%i0`*)),iter(lattr(%i0`*),before(%i1,/)/%i0),%i0),if(strmatch(last(%i0,`),%0),%b[u(%i0,%1,%2)]),%b,),%b,)
       # %<switch> as typed to %<command>, which has the switches of %<kind> (JOB or BUCKET) and its help
       # in topic %<topic>: the switches it could be short for, or that it is none.
       FUN`ERROR`SWITCH: |-
@@ -987,7 +996,7 @@ objects:
       FUN`DISPLAY`JOB: |-
         setqm(show_staff,u({{jobs}}/FUN`CAN`WORK,get(%<job>/JOB`BUCKET),%<viewer>),
         numbered_entries,u({{jobs}}/FUN`ENTRY`NUMBERED,%<job>,%q<show_staff>),
-        shown_entries,squish(iter(lnum(1,firstof(get(%<job>/JOB`ENTRIES),0)),if(uargs({{jobs}}/FUN`ENTRY`VISIBLE,job,%<job>,entry,%i0,staff,%q<show_staff>,mode,%<mode>),%i0))))[if(strmatch(%<mode>,last:*),setq(shown_entries,revwords(extract(revwords(%q<shown_entries>),1,after(%<mode>,:)))))][box(u({{jobs}}/FUN`DISPLAY`FIELDS,%<job>,%<viewer>,%q<show_staff>)[if(words(u({{jobs}}/FUN`STEP`LIST,%<job>)),%r[rule(Checklist)]%r[u({{jobs}}/FUN`CHECKLIST`SHOW,%<job>,%<viewer>)])][iter(%q<shown_entries>,%r[uargs({{jobs}}/FUN`DISPLAY`ENTRY,job,%<job>,entry,%i0,viewer,%<viewer>,width,max(10,%<width>),number,member(%q<numbered_entries>,%i0))],%b,)]%r[rule()]%r+job/reply [get(%<job>/JOB`NUM)]=<text> answers,Job [get(%<job>/JOB`NUM)]: [get(%<job>/JOB`TITLE)],,u({{jobs}}/FUN`DISPLAY`FRAME))]
+        shown_entries,squish(iter(lnum(1,firstof(get(%<job>/JOB`ENTRIES),0)),if(uargs({{jobs}}/FUN`ENTRY`VISIBLE,job,%<job>,entry,%i0,staff,%q<show_staff>,mode,%<mode>),%i0))))[if(strmatch(%<mode>,last:*),setq(shown_entries,revwords(extract(revwords(%q<shown_entries>),1,after(%<mode>,:)))))][box(u({{jobs}}/FUN`DISPLAY`FIELDS,%<job>,%<viewer>,%q<show_staff>)[if(words(u({{jobs}}/FUN`STEP`LIST,%<job>)),%r[rule(Checklist)]%r[u({{jobs}}/FUN`CHECKLIST`SHOW,%<job>,%<viewer>)][if(cand(%q<show_staff>,not(strmatch(get(%<job>/JOB`STATE),closed))),%r+job/check [get(%<job>/JOB`NUM)]=<step> ticks a step and +job/uncheck [get(%<job>/JOB`NUM)]=<step> unticks it.)])][iter(%q<shown_entries>,%r[uargs({{jobs}}/FUN`DISPLAY`ENTRY,job,%<job>,entry,%i0,viewer,%<viewer>,width,max(10,%<width>),number,member(%q<numbered_entries>,%i0))],%b,)]%r[rule()]%r+job/reply [get(%<job>/JOB`NUM)]=<text> answers,Job [get(%<job>/JOB`NUM)]: [get(%<job>/JOB`TITLE)],,u({{jobs}}/FUN`DISPLAY`FRAME))]
       # Job %0's fields for person %1; %2 is 1 for someone who works its bucket. The keys come from
       # FUN`FIELD`KEYS, so lfields() takes the labels and values as two lists.
       FUN`DISPLAY`FIELDS: |-
@@ -2496,7 +2505,7 @@ objects:
           can undo one, saying why.
         - Staff may leave an **Update** on the job: one line saying where it stands.
         - A bucket can give each job a **checklist**, such as the steps an application goes through. `+job <#>`
-          shows which are done.
+          shows which are done. Staff tick a step with `+job/check <#>=<step>` and untick it with `/uncheck`.
 
         ## Commands
 

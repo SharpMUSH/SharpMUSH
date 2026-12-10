@@ -644,6 +644,41 @@ public class AdminPagesD1Tests : TrackingBunitContext
 	}
 
 	/// <summary>
+	/// A contribution the planner refuses (an ordering loop) is named above the plan with its reason, listed in the
+	/// Slots card, and the apply cannot run.
+	/// </summary>
+	[Test]
+	public async Task PackageReview_NamesARefusedSlotContribution_AndCannotApply()
+	{
+		var changeset = new SharpMUSH.Library.Models.Packages.PackageChangeset("card-stamp", null, "1.0.0",
+			SharpMUSH.Library.Models.Packages.PackageRevisionKind.Install, [], [], [], [], [], [])
+		{
+			Slots =
+			[
+				new("scene/card", true, SharpMUSH.Library.Models.Packages.PackageSlotAction.Blocked,
+					"Its order makes a loop: card-stamp runs after casefiles-scene, casefiles-scene after scene-availability and scene-availability after card-stamp."),
+				new("card-stamp.seal", false, SharpMUSH.Library.Models.Packages.PackageSlotAction.Add),
+			]
+		};
+		_api.Bodies["api/packages/plan"] = System.Text.Json.JsonSerializer.Serialize(
+			new SharpMUSH.Library.API.PlanResponse("card-stamp", "1.0.0", "abc", changeset, [], [], []),
+			new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+		Services.GetRequiredService<NavigationManager>().NavigateTo("admin/packages/review?remote=official&path=card-stamp");
+
+		var cut = RenderPage(typeof(AdminPackageReview));
+
+		cut.WaitForAssertion(() => cut.Find(".pkg-slot-blocked"), TimeSpan.FromSeconds(5));
+		var alert = cut.Find(".pkg-slot-blocked").TextContent;
+		await Assert.That(alert).Contains("scene/card");
+		await Assert.That(alert).Contains("Its order makes a loop");
+		var rows = cut.FindAll(".pkg-slots tbody tr").Select(r => r.TextContent).ToList();
+		await Assert.That(rows.Count).IsEqualTo(2);
+		await Assert.That(rows[0]).Contains("PkgSlotFills");
+		await Assert.That(rows[1]).Contains("PkgSlotDeclares");
+		await Assert.That(cut.FindAll("button").Single(b => b.TextContent.Trim() == "PkgApply").HasAttribute("disabled")).IsTrue();
+	}
+
+	/// <summary>
 	/// A content pack shows its wiki pages instead of empty object and attribute cards, and a page staff changed is
 	/// kept by default, so the apply needs no decision before it can run.
 	/// </summary>

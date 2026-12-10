@@ -1,7 +1,7 @@
-format: "1.20"
+format: "1.28"
 package: autoset-help
 title: "Autoset: +help topics"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "Puts autoset into +help: registers the autoset package's topics with the +help librarian."
 license: MIT
@@ -15,21 +15,26 @@ requires_server: ">=1.0"
 # help object, and plus-help reads any object registered with its librarian. This package is that registration.
 depends:
   - package: autoset
-    version: ">=1.0"
+    version: ">=1.3"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/autoset/
       branch: main
   - package: plus-help
-    version: ">=1.0"
+    version: ">=1.10"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help/
       branch: main
+
+contributes:
+  - slot: plus-help/sources
+    object: help_registration
+    attribute: SRC`AUTOSET
 
 objects:
   - ref: help_registration
     target: "{{plus-help/librarian}}"
     attributes:
       SRC`AUTOSET: |-
-        {{autoset/autoset_help}}
+        {{autoset/autoset_help}} [iter(get({{autoset/autoset_help}}/SLOT`TOPICS),u(%i0))]

@@ -1,7 +1,7 @@
-format: "1.20"
+format: "1.28"
 package: casefiles-help
 title: "Case files: +help topics"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "Puts the case file topics into +help: registers the casefiles package's help with the +help librarian."
 license: MIT
@@ -16,21 +16,26 @@ requires_server: ">=0.1"
 # uninstalling it takes the topics out of +help, and neither package changes.
 depends:
   - package: casefiles
-    version: ">=1.0"
+    version: ">=1.2"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/casefiles/
       branch: main
   - package: plus-help
-    version: ">=1.0"
+    version: ">=1.10"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help/
       branch: main
+
+contributes:
+  - slot: plus-help/sources
+    object: casefiles_help_registration
+    attribute: SRC`CASEFILES
 
 objects:
   - ref: casefiles_help_registration
     target: "{{plus-help/librarian}}"
     attributes:
       SRC`CASEFILES: |-
-        {{casefiles/casefiles_help}}
+        {{casefiles/casefiles_help}} [iter(get({{casefiles/casefiles_help}}/SLOT`TOPICS),u(%i0))]

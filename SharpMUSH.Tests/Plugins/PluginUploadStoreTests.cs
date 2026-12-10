@@ -44,6 +44,8 @@ public class PluginUploadStoreTests
 		("NOTES.txt", "not listed, not kept"u8.ToArray()),
 	];
 
+	private const string Styled = "format: \"1.28\"\ntitle: Upload sample\nstyles:\n  - card.css";
+
 	private static async Task InScratch(Func<PluginDirectories, Task> test)
 	{
 		var directories = PluginPackageFixture.ScratchDirectories();
@@ -56,6 +58,30 @@ public class PluginUploadStoreTests
 			PluginPackageFixture.Delete(directories);
 		}
 	}
+
+	[Test]
+	public Task PluginPackage_KeepsTheStylesheetsItLists() => InScratch(async directories =>
+	{
+		var store = Store(directories);
+		var styled = PluginPackage().ToList();
+		styled[0] = Yaml(PluginPackageFixture.Yaml(Id, relations: Styled));
+		styled.Add(("card.css", ".card { color: var(--text); }"u8.ToArray()));
+		var staged = (await store.StageAsync(Zip([.. styled]), CancellationToken.None)).Expect<PluginUploadResponse>();
+
+		var css = await store.Files(staged.Path)!.ReadFileAsync("card.css");
+		await Assert.That(css is null ? null : Encoding.UTF8.GetString(css)).IsEqualTo(".card { color: var(--text); }");
+	});
+
+	[Test]
+	public Task PluginPackage_MissingAListedStylesheet_IsRefused() => InScratch(async directories =>
+	{
+		var store = Store(directories);
+		var styled = PluginPackage().ToList();
+		styled[0] = Yaml(PluginPackageFixture.Yaml(Id, relations: Styled));
+		var error = (await store.StageAsync(Zip([.. styled]), CancellationToken.None)).Expect<Error<string>>();
+
+		await Assert.That(error.Value).Contains("card.css");
+	});
 
 	[Test]
 	public Task PluginPackage_IsStaged_WithOnlyItsListedFilesAndReadme() => InScratch(async directories =>
