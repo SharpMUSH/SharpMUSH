@@ -15,7 +15,7 @@ public sealed class PoseActionsService(IHttpClientFactory httpClientFactory, Ser
 {
 	private HttpClient Client => httpClientFactory.CreateClient("api");
 
-	private Task<IReadOnlyList<PoseAction>>? _actions;
+	private Task<(IReadOnlyList<PoseAction> Actions, bool Keep)>? _actions;
 
 	private sealed record ActionsDto([property: JsonPropertyName("actions")] IReadOnlyList<PoseAction> Actions);
 
@@ -43,14 +43,26 @@ public sealed class PoseActionsService(IHttpClientFactory httpClientFactory, Ser
 		[property: JsonPropertyName("pose")] string Pose,
 		[property: JsonPropertyName("on")] bool On);
 
-	/// <summary>The pose actions the game's packages add, in the slot's order: asked once per page load, none on a failure.</summary>
-	public Task<IReadOnlyList<PoseAction>> ActionsAsync() => _actions ??= LoadActionsAsync();
+	/// <summary>
+	/// The pose actions the game's packages add, in the slot's order. The list, or a game without scenes, is kept for the
+	/// page load; a failed request gives none and is asked again next time.
+	/// </summary>
+	public async Task<IReadOnlyList<PoseAction>> ActionsAsync()
+	{
+		var load = _actions ??= LoadActionsAsync();
+		var (actions, keep) = await load;
+		if (!keep && ReferenceEquals(_actions, load)) _actions = null;
+		return actions;
+	}
 
-	private async Task<IReadOnlyList<PoseAction>> LoadActionsAsync() =>
+	private async Task<(IReadOnlyList<PoseAction> Actions, bool Keep)> LoadActionsAsync() =>
 		await Client.GetFeatureApiAsync<ActionsDto>(serverInfo, GameFeatures.Scenes, "api/scenes/pose-actions",
-			"The server listed no pose actions.") is ActionsDto { Actions: { } actions }
-			? actions
-			: [];
+			"The server listed no pose actions.") switch
+		{
+			ActionsDto { Actions: { } actions } => (actions, true),
+			ApiFailure { Kind: ApiFailureKind.NotFound } => ([], true),
+			_ => ([], false),
+		};
 
 	/// <summary>
 	/// Every action's state for the viewer in <paramref name="sceneId"/>, as one set the story cascades, or null when no
