@@ -17,6 +17,10 @@ Two version numbers matter:
 
 - The portal draws a pose's buttons from the `scene/pose-actions` slot and no longer asks for `http/highlights/scene` itself, so a game without the highlights package sends no request for it.
 
+### Fixed
+
+- A pose button a package refuses without giving a reason now says the game did not allow it, instead of showing an empty warning or nothing. Moving to another scene while the last one's buttons are still loading no longer leaves the last scene's buttons in place.
+
 [Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.2.0...HEAD
 
 ## [1.2.0] - 2026-12-10

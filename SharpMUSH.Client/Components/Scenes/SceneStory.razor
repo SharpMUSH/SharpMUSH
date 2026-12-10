@@ -34,7 +34,7 @@
     }
     @if (_actions?.Refusal is { } refusal)
     {
-        <MudAlert Severity="Severity.Warning" Dense="true" Class="story-action-refused">@refusal</MudAlert>
+        <MudAlert Severity="Severity.Warning" Dense="true" Class="story-action-refused">@(refusal.Length > 0 ? refusal : Loc["RolPoseActionRefused"])</MudAlert>
     }
     <CascadingValue Value="_actions" IsFixed="false">
     <CascadingValue Value="@StoryDisplay.From(Settings)">

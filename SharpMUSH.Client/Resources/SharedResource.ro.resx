@@ -6251,6 +6251,9 @@
   <data name="RolPoseTypeNotChanged" xml:space="preserve">
     <value>Nu s-a putut modifica. Încearcă din nou peste puțin timp.</value>
   </data>
+  <data name="RolPoseActionRefused" xml:space="preserve">
+    <value>Jocul nu a permis asta.</value>
+  </data>
   <data name="TermOutputLabel" xml:space="preserve">
     <value>Ieșirea jocului</value>
   </data>
