@@ -10495,12 +10495,6 @@
   <data name="RolSceneNotMoved" xml:space="preserve">
     <value>场景未移动。</value>
   </data>
-  <data name="RolPoseFavourite" xml:space="preserve">
-    <value>收藏这条叙述</value>
-  </data>
-  <data name="RolPoseUnfavourite" xml:space="preserve">
-    <value>取消收藏这条叙述</value>
-  </data>
   <data name="RolStoryShowBeside" xml:space="preserve">
     <value>每条叙述旁</value>
   </data>

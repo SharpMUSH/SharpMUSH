@@ -6,7 +6,7 @@
 @inject IAccountAuthState AccountAuth
 @inject GameCommandService Commands
 @inject PoseTypeService PoseTypes
-@inject PoseFavouritesService FavouritesService
+@inject PoseActionsService PoseActions
 @inject PlaySettings Settings
 @inject SceneDetailService SceneDetails
 @inject NavigationManager Navigation
@@ -309,13 +309,13 @@
                     @* The log reads as the live view does (StoryPose): each pose as its type draws it, the other
                        participants' names as mentions, and the types the reader hides folded into one line a run. *@
                     var viewer = AccountAuth.ActiveCharacter?.Name;
-                    @if (_favourites?.Refusal is { } refusal)
+                    @if (_actions?.Refusal is { } refusal)
                     {
-                        <MudAlert Severity="Severity.Warning" Dense="true" Class="story-fav-refused">@refusal</MudAlert>
+                        <MudAlert Severity="Severity.Warning" Dense="true" Class="story-action-refused">@refusal</MudAlert>
                     }
                     <KitCard>
                         <div class="scene-detail-log">
-                            <CascadingValue Value="_favourites" IsFixed="false">
+                            <CascadingValue Value="_actions" IsFixed="false">
                             <CascadingValue Value="@StoryDisplay.From(Settings)">
                             @foreach (var entry in StoryFolds.Fold(visible, PoseTypes.For, key => PoseTypes.IsHidden(key, StoryContext.Reading), _revealed))
                             {
@@ -513,22 +513,22 @@
         PoseTypes.Changed -= OnPoseTypesChanged;
         Settings.Changed -= OnSettingsChanged;
         _reload.Dispose();
-        if (_favourites is not null) _favourites.Changed -= OnFavouritesChanged;
+        if (_actions is not null) _actions.Changed -= OnActionsChanged;
         _stream?.Cancel();
         _stream?.Dispose();
     }
 
-    /// <summary>The reader's favourites in this scene, when the game has the highlights package; else no stars.</summary>
-    private PoseFavourites? _favourites;
+    /// <summary>The packages' pose buttons and their state in this scene; null when no package adds one.</summary>
+    private PoseActionStates? _actions;
 
-    private void ShowFavourites(ApiResult<PoseFavouritesService.SceneFavourites> answer)
+    private void ShowActions(PoseActionStates? actions)
     {
-        if (_favourites is not null) _favourites.Changed -= OnFavouritesChanged;
-        _favourites = answer is PoseFavouritesService.SceneFavourites state ? new PoseFavourites(FavouritesService, state) : null;
-        if (_favourites is not null) _favourites.Changed += OnFavouritesChanged;
+        if (_actions is not null) _actions.Changed -= OnActionsChanged;
+        _actions = actions;
+        if (_actions is not null) _actions.Changed += OnActionsChanged;
     }
 
-    private void OnFavouritesChanged() => _ = InvokeAsync(StateHasChanged);
+    private void OnActionsChanged() => _ = InvokeAsync(StateHasChanged);
 
     /// <summary>Cancels the previous load's pose stream when the scene is read again or the page goes away.</summary>
     private CancellationTokenSource? _stream;
@@ -568,7 +568,7 @@
         var close = acting ? Commands.HoldsPermissionAsync("scene.close") : Task.FromResult<bool?>(false);
         var copy = acting ? Commands.TakesCommandAsync("+scene/start/copy", "CMD`ROOMS`START") : Task.FromResult<bool?>(false);
         var relocate = acting ? Commands.TakesCommandAsync("+scene/relocate", "CMD`RELOCATE") : Task.FromResult<bool?>(false);
-        var favourites = FavouritesService.LoadAsync(Id);
+        var actions = PoseActions.ForSceneAsync(Id);
         var found = await SceneService.GetSceneAsync(Id);
         var invitations = SceneService.GetInvitationsAsync(Id);
         await details;
@@ -581,7 +581,7 @@
         _mayClose = mayClose;
         _mayCopy = mayCopy;
         _mayRelocate = mayRelocate;
-        ShowFavourites(await favourites);
+        ShowActions(await actions);
         if (!_reload.IsCurrent(ticket)) return;
         var invited = await invitations;
         if (!_reload.IsCurrent(ticket)) return;

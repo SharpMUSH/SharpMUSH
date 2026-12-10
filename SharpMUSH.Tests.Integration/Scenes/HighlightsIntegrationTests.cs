@@ -330,10 +330,14 @@ public class HighlightsIntegrationTests
 			}
 
 			Task<JsonElement> Scene(string viewer) => Call("GET", $"/highlights/scene?scene={scene}", "", viewer);
-			Task<JsonElement> Toggle(string pose, bool favourite, string viewer) =>
-				Call("POST", "/highlights/toggle", JsonSerializer.Serialize(new { pose, favourite }), viewer);
+			Task<JsonElement> Toggle(string pose, bool on, string viewer) =>
+				Call("POST", "/highlights/toggle", JsonSerializer.Serialize(new { pose, on }), viewer);
 			static string[] Ids(JsonElement state) =>
-				state.GetProperty("favourites").EnumerateArray().Select(id => id.GetString()!).ToArray();
+				state.GetProperty("on").EnumerateArray().Select(id => id.GetString()!).ToArray();
+
+			var logger = await PackageObjectAsync("scene", "logger");
+			await Assert.That(await Eval($"get({logger}/SLOT`POSE`ACTIONS)")).EndsWith("/ACTION`FAVOURITE")
+				.Because("highlights puts its star in the scene/pose-actions slot");
 
 			var fresh = await Scene(readerObjid);
 			await Assert.That(fresh.GetProperty("may").GetBoolean()).IsTrue();
@@ -342,7 +346,7 @@ public class HighlightsIntegrationTests
 
 			var added = await Toggle(second, true, readerObjid);
 			await Assert.That(added.GetProperty("ok").GetBoolean()).IsTrue().Because(added.ToString());
-			await Assert.That(added.GetProperty("favourite").GetBoolean()).IsTrue();
+			await Assert.That(added.GetProperty("on").GetBoolean()).IsTrue();
 			await Assert.That(await Eval($"get({store}/POSE`{second}`BY)")).IsEqualTo(readerObjid);
 			await Assert.That(Ids(await Scene(readerObjid))).IsEquivalentTo(new[] { second });
 			await Assert.That(await As(reader, "+scene/highlights")).Contains("Highlights")
@@ -354,7 +358,7 @@ public class HighlightsIntegrationTests
 
 			var removed = await Toggle(second, false, readerObjid);
 			await Assert.That(removed.GetProperty("ok").GetBoolean()).IsTrue();
-			await Assert.That(removed.GetProperty("favourite").GetBoolean()).IsFalse();
+			await Assert.That(removed.GetProperty("on").GetBoolean()).IsFalse();
 			await Assert.That(Ids(await Scene(readerObjid))).IsEmpty();
 		}
 		finally

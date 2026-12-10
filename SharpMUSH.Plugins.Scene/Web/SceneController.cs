@@ -24,6 +24,7 @@ namespace SharpMUSH.Plugins.Scene.Web;
 ///   GET /api/scenes/types                 — the pose types, the ones that did not read, and the caller's hidden ones, reading and playing
 ///   GET /api/scenes/details               — the scene details the game defines, and the ones that did not read
 ///   GET /api/scenes/details/values        — the values the listed details have, and how many scenes give each
+///   GET /api/scenes/pose-actions          — the buttons packages put on each pose, and the ones that did not read
 ///   GET /api/scenes/partners?participant=#N[&amp;count=] — who shares the most of those scenes with them
 ///   GET /api/scenes/{id}                  — one scene DTO (404 if missing / not visible)
 ///   GET /api/scenes/{id}/poses[?count=]   — ordered pose DTOs; the whole log is streamed in pages
@@ -286,6 +287,21 @@ public class SceneController(ISceneService sceneService, ISceneReadAccess readAc
 	{
 		var catalogue = await SceneLogger.DetailsAsync(services);
 		return Ok(new SceneDetailsDto(catalogue.Details, catalogue.Problems));
+	}
+
+	/// <summary>The pose actions packages add, and the <c>ACTION`</c> attributes that did not read as one.</summary>
+	public record PoseActionsDto(IReadOnlyList<PoseAction> Actions, IReadOnlyList<PoseActionProblem> Problems);
+
+	/// <summary>
+	/// The buttons the packages filling the scene package's <c>scene/pose-actions</c> slot put on each pose of a
+	/// story, in the slot's order, and the <c>ACTION`</c> attributes that did not read as one. Empty lists when the
+	/// scene package is not installed or no package fills the slot; the portal then draws no buttons.
+	/// </summary>
+	[HttpGet("pose-actions")]
+	public async Task<IActionResult> GetPoseActions([FromServices] IServiceProvider services)
+	{
+		var catalogue = await SceneLogger.PoseActionsAsync(services);
+		return Ok(new PoseActionsDto(catalogue.Actions, catalogue.Problems));
 	}
 
 	/// <summary>One value a listed detail has, and how many scenes the caller may see give it.</summary>

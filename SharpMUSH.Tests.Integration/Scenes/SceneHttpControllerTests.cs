@@ -158,6 +158,41 @@ public class SceneHttpControllerTests(ServerWebAppFactory factory)
 		}
 	}
 
+	private record PoseActionDto(string Key, string Label, string OnLabel, string Icon, string OffIcon, string State, string Toggle);
+	private record PoseActionProblemDto(string Key, string Reason);
+	private record PoseActionsDto(List<PoseActionDto> Actions, List<PoseActionProblemDto> Problems);
+
+	/// <summary>
+	/// The buttons packages put on each pose: an ACTION`&lt;KEY&gt; set on the Scene Logger by hand is listed with the
+	/// slot's, and one that does not read is a problem, not a button. Not in parallel: it changes the game's own list.
+	/// </summary>
+	[Test]
+	[NotInParallel]
+	public async Task GetPoseActions_ListsTheActionsAndWhatDidNotRead()
+	{
+		var registry = (IPackageRegistryService)factory.Services.GetRequiredService<ISharpDatabase>();
+		var logger = DBRef.Parse((await registry.GetPackageObjectsAsync("scene")).Single(o => o.Ref == "logger").Objid);
+		var good = $"a{Guid.NewGuid():N}"[..12];
+		var bad = $"b{Guid.NewGuid():N}"[..12];
+		await Eval($$"""attrib_set(#{{logger.Number}}/ACTION`{{good}},lit({"label":"Pin","on_label":"Unpin","icon":"push_pin","state":"http/pins/scene","toggle":"http/pins/toggle"}))""");
+		await Eval($$"""attrib_set(#{{logger.Number}}/ACTION`{{bad}},lit({"label":"Pin","state":"/api/accounts","toggle":"http/pins/toggle"}))""");
+		try
+		{
+			var response = await CreateClient().GetAsync("api/scenes/pose-actions");
+
+			await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
+			var dto = (await response.Content.ReadFromJsonAsync<PoseActionsDto>())!;
+			await Assert.That(dto.Actions).Contains(new PoseActionDto(good, "Pin", "Unpin", "push_pin", "", "http/pins/scene", "http/pins/toggle"));
+			await Assert.That(dto.Actions.Select(a => a.Key)).DoesNotContain(bad);
+			await Assert.That(dto.Problems.Single(p => p.Key == bad).Reason).Contains("routes on the game's HTTP handler");
+		}
+		finally
+		{
+			await Eval($"attrib_set(#{logger.Number}/ACTION`{good})");
+			await Eval($"attrib_set(#{logger.Number}/ACTION`{bad})");
+		}
+	}
+
 	/// <summary>Lists detail <paramref name="key"/> on the game's catalogue, taking several values, for as long as <paramref name="body"/> runs.</summary>
 	private async Task WithDetailAsync(string key, string json, Func<Task> body)
 	{

@@ -10495,12 +10495,6 @@
   <data name="RolSceneNotMoved" xml:space="preserve">
     <value>Scena nu a fost mutată.</value>
   </data>
-  <data name="RolPoseFavourite" xml:space="preserve">
-    <value>Adaugă replica la favorite</value>
-  </data>
-  <data name="RolPoseUnfavourite" xml:space="preserve">
-    <value>Scoate replica din favorite</value>
-  </data>
   <data name="RolStoryShowBeside" xml:space="preserve">
     <value>Lângă fiecare replică</value>
   </data>

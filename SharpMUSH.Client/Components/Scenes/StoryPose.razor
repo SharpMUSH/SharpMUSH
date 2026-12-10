@@ -16,8 +16,8 @@
    notice  - one dim line.
    Every row carries data-pose-type and its tone as --pose-tone, so a staff stylesheet can restyle one type.
    The portrait and the name open the character: the sheet in Play (OnCharacter), the profile page
-   elsewhere. Resting the pointer on a prose pose's name opens its name card. Where the game has the highlights
-   package, a star beside the time favourites the pose for the viewer or takes it back (PoseFavourites).
+   elsewhere. Resting the pointer on a prose pose's name opens its name card. Beside the time are the buttons packages
+   add to every pose through the scene package's scene/pose-actions slot, such as the highlights package's star.
    The reader may leave out the portraits, the names or the times (StoryDisplay, cascaded by the story); a name left
    out is still read to a screen reader. A band keeps its tile and its name, which stand for the "Name:" its text
    leaves out. *@
@@ -54,7 +54,7 @@
                         <span class="visually-hidden">@From</span>
                     }
                     @TimeShown
-                    @FavouriteStar
+                    @ActionButtons
                     @EditedBadge
                     @if (!_editing)
                     {
@@ -81,7 +81,7 @@
                         <span class="visually-hidden">@Pose.DisplayName</span>
                     }
                     @TimeShown
-                    @FavouriteStar
+                    @ActionButtons
                     @EditedBadge
                     @if (!_editing)
                     {
@@ -104,7 +104,7 @@
                 <span class="@(Shows.Names ? "story-notice-name" : "visually-hidden")">@Pose.DisplayName</span>
                 <span class="story-body">@DeletedNote@Body</span>
                 @TimeShown
-                @FavouriteStar
+                @ActionButtons
                 @EditedBadge
                 @EditButton
             }
@@ -145,7 +145,7 @@
                     }
                     @TypeIcon
                     @TimeShown
-                    @FavouriteStar
+                    @ActionButtons
                     @EditedBadge
                     @if (!_editing)
                     {
@@ -184,21 +184,24 @@
     };
 
     /// <summary>
-    /// The viewer's favourites in this pose's scene, cascaded by the story when the game has the highlights package: a
-    /// star beside the time favourites the pose or takes it back. Without it there is no star.
+    /// The buttons packages put beside each pose (the scene package's <c>scene/pose-actions</c> slot, such as the
+    /// highlights package's star), with their state in this pose's scene, cascaded by the story. Without them there are
+    /// no buttons.
     /// </summary>
-    [CascadingParameter] public PoseFavourites? Favourites { get; set; }
+    [CascadingParameter] public PoseActionStates? Actions { get; set; }
 
-    private RenderFragment FavouriteStar => __builder =>
+    private RenderFragment ActionButtons => __builder =>
     {
-        if (Favourites is { } favourites && favourites.Offers(Pose.Id, Pose.IsDeleted, Mine))
+        if (Actions is null) return;
+        foreach (var state in Actions.States)
         {
-            var lit = favourites.IsFavourite(Pose.Id);
-            var label = lit ? Loc["RolPoseUnfavourite"] : Loc["RolPoseFavourite"];
-            <button type="button" class="story-fav @(lit ? "story-fav--on" : null)" aria-pressed="@(lit ? "true" : "false")"
-                    aria-label="@label" title="@label" disabled="@favourites.IsPending(Pose.Id)"
-                    @onclick="() => favourites.ToggleAsync(Pose.Id)">
-                <MudIcon Icon="@(lit ? Icons.Material.Filled.Star : Icons.Material.Outlined.StarBorder)" Size="Size.Small" />
+            if (!state.Offers(Pose.Id, Pose.IsDeleted, Mine)) continue;
+            var on = state.IsOn(Pose.Id);
+            var label = on ? state.Action.OnLabel : state.Action.Label;
+            <button type="button" class="story-action @(on ? "story-action--on" : null)" data-action="@state.Action.Key"
+                    aria-pressed="@(on ? "true" : "false")" aria-label="@label" title="@label" disabled="@state.IsPending(Pose.Id)"
+                    @onclick="() => state.ToggleAsync(Pose.Id)">
+                <MudIcon Icon="@(on ? AppIcons.Fill(state.Action.Icon, Icons.Material.Filled.Bolt) : AppIcons.Outline(state.Action.OffIcon is { Length: > 0 } off ? off : state.Action.Icon, Icons.Material.Outlined.Bolt))" Size="Size.Small" />
             </button>
         }
     };

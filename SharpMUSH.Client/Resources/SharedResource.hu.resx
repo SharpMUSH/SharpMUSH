@@ -10495,12 +10495,6 @@
   <data name="RolSceneNotMoved" xml:space="preserve">
     <value>A jelenet nem lett áthelyezve.</value>
   </data>
-  <data name="RolPoseFavourite" xml:space="preserve">
-    <value>A póz kedvencnek jelölése</value>
-  </data>
-  <data name="RolPoseUnfavourite" xml:space="preserve">
-    <value>A póz eltávolítása a kedvencek közül</value>
-  </data>
   <data name="RolStoryShowBeside" xml:space="preserve">
     <value>Minden póz mellett</value>
   </data>

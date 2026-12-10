@@ -397,70 +397,76 @@ public class StoryPoseTests : TrackingBunitContext
 		}
 	}
 
-	private (PoseFavourites Favourites, ToggleHandler Handler) Favourites(bool may = true, bool own = false, string[]? ids = null,
-		Func<string, string>? answer = null)
+	private static readonly PoseAction Star = new("favourite", "Favourite this pose", "Take this pose out of your favourites",
+		"star", "star_border", "http/highlights/scene", "http/highlights/toggle");
+
+	private (PoseActionStates Actions, PoseActionState Star, ToggleHandler Handler) Actions(bool may = true, bool own = false,
+		string[]? ids = null, Func<string, string>? answer = null)
 	{
-		var handler = new ToggleHandler(answer ?? (body => body.Contains("\"favourite\":true")
-			? """{"ok":true,"message":"","favourite":true}"""
-			: """{"ok":true,"message":"","favourite":false}"""));
+		var handler = new ToggleHandler(answer ?? (body => body.Contains("\"on\":true")
+			? """{"ok":true,"message":"","on":true}"""
+			: """{"ok":true,"message":"","on":false}"""));
 		var factory = NSubstitute.Substitute.For<IHttpClientFactory>();
 		factory.CreateClient("api").Returns(new HttpClient(handler) { BaseAddress = new Uri("https://localhost/") });
-		var service = new SharpMUSH.Client.Services.PoseFavouritesService(factory);
-		return (new PoseFavourites(service, new SharpMUSH.Client.Services.PoseFavouritesService.SceneFavourites(may, own, ids ?? [])), handler);
+		var service = new SharpMUSH.Client.Services.PoseActionsService(factory);
+		var star = new PoseActionState(service, Star, new SharpMUSH.Client.Services.PoseActionsService.SceneState(may, own, ids ?? []));
+		return (new PoseActionStates([star]), star, handler);
 	}
 
-	private IRenderedComponent<CascadingValue<PoseFavourites>> RenderWith(PoseFavourites favourites, ScenePoseView pose, bool mine = false) =>
-		Render<CascadingValue<PoseFavourites>>(p => p
-			.Add(x => x.Value, favourites)
+	private IRenderedComponent<CascadingValue<PoseActionStates>> RenderWith(PoseActionStates actions, ScenePoseView pose, bool mine = false) =>
+		Render<CascadingValue<PoseActionStates>>(p => p
+			.Add(x => x.Value, actions)
 			.Add(x => x.IsFixed, false)
 			.AddChildContent<StoryPose>(story => story.Add(x => x.Pose, pose).Add(x => x.Mine, mine)));
 
 	[Test]
-	public async Task WithFavourites_APoseHasAStar_ThatFavouritesItAndTakesItBack()
+	public async Task APoseAction_IsAButton_ThatTurnsItOnAndOff_WithTheActionsOwnLabels()
 	{
-		var (favourites, handler) = Favourites();
-		var cut = RenderWith(favourites, Pose());
+		var (actions, star, handler) = Actions();
+		var cut = RenderWith(actions, Pose());
 
-		var star = cut.Find(".story-fav");
-		await Assert.That(star.GetAttribute("aria-pressed")).IsEqualTo("false");
-		await Assert.That(star.GetAttribute("aria-label")).IsEqualTo("Favourite this pose");
+		var button = cut.Find(".story-action[data-action=favourite]");
+		await Assert.That(button.GetAttribute("aria-pressed")).IsEqualTo("false");
+		await Assert.That(button.GetAttribute("aria-label")).IsEqualTo("Favourite this pose");
 
-		await star.ClickAsync();
-		await Assert.That(favourites.IsFavourite("P1")).IsTrue();
-		await Assert.That(cut.Find(".story-fav").GetAttribute("aria-pressed")).IsEqualTo("true");
-		await Assert.That(handler.Bodies[0]).IsEqualTo("""{"pose":"P1","favourite":true}""");
+		await button.ClickAsync();
+		await Assert.That(star.IsOn("P1")).IsTrue();
+		button = cut.Find(".story-action");
+		await Assert.That(button.GetAttribute("aria-pressed")).IsEqualTo("true");
+		await Assert.That(button.GetAttribute("aria-label")).IsEqualTo("Take this pose out of your favourites");
+		await Assert.That(handler.Bodies[0]).IsEqualTo("""{"pose":"P1","on":true}""");
 
-		await cut.Find(".story-fav").ClickAsync();
-		await Assert.That(favourites.IsFavourite("P1")).IsFalse();
-		await Assert.That(handler.Bodies[1]).IsEqualTo("""{"pose":"P1","favourite":false}""");
+		await cut.Find(".story-action").ClickAsync();
+		await Assert.That(star.IsOn("P1")).IsFalse();
+		await Assert.That(handler.Bodies[1]).IsEqualTo("""{"pose":"P1","on":false}""");
 	}
 
 	[Test]
-	public async Task NoStar_WithoutFavourites_ForAViewerWhoMayNot_OnTheirOwnPose_OrADeletedOne()
+	public async Task NoButton_WithoutActions_ForAViewerWhoMayNot_OnTheirOwnPose_OrADeletedOne()
 	{
 		var none = Render<StoryPose>(p => p.Add(x => x.Pose, Pose()));
-		await Assert.That(none.FindAll(".story-fav")).IsEmpty().Because("a game without the highlights package has no stars");
+		await Assert.That(none.FindAll(".story-action")).IsEmpty().Because("a game whose packages add no pose actions has no buttons");
 
-		await Assert.That(RenderWith(Favourites(may: false).Favourites, Pose()).FindAll(".story-fav")).IsEmpty();
-		await Assert.That(RenderWith(Favourites().Favourites, Pose(), mine: true).FindAll(".story-fav")).IsEmpty()
-			.Because("favourites are for other players' poses here");
-		await Assert.That(RenderWith(Favourites(own: true).Favourites, Pose(), mine: true).FindAll(".story-fav").Count).IsEqualTo(1)
-			.Because("this game lets players favourite their own");
-		await Assert.That(RenderWith(Favourites().Favourites, Pose(deleted: true)).FindAll(".story-fav")).IsEmpty();
-		await Assert.That(RenderWith(Favourites(ids: ["P1"]).Favourites, Pose(deleted: true)).FindAll(".story-fav").Count).IsEqualTo(1)
-			.Because("a star already lit stays, so it can be taken back");
+		await Assert.That(RenderWith(Actions(may: false).Actions, Pose()).FindAll(".story-action")).IsEmpty();
+		await Assert.That(RenderWith(Actions().Actions, Pose(), mine: true).FindAll(".story-action")).IsEmpty()
+			.Because("this action is for other players' poses");
+		await Assert.That(RenderWith(Actions(own: true).Actions, Pose(), mine: true).FindAll(".story-action").Count).IsEqualTo(1)
+			.Because("this action is offered on the viewer's own poses too");
+		await Assert.That(RenderWith(Actions().Actions, Pose(deleted: true)).FindAll(".story-action")).IsEmpty();
+		await Assert.That(RenderWith(Actions(ids: ["P1"]).Actions, Pose(deleted: true)).FindAll(".story-action").Count).IsEqualTo(1)
+			.Because("a button already on stays, so it can be turned off");
 	}
 
 	[Test]
-	public async Task ARefusedPress_LeavesTheStarAsItWas_AndSaysWhy()
+	public async Task ARefusedPress_LeavesTheButtonAsItWas_AndSaysWhy()
 	{
-		var (favourites, _) = Favourites(answer: _ => """{"ok":false,"errors":{"_global":"Pose P1 was deleted."}}""");
-		var cut = RenderWith(favourites, Pose());
+		var (actions, star, _) = Actions(answer: _ => """{"ok":false,"errors":{"_global":"Pose P1 was deleted."}}""");
+		var cut = RenderWith(actions, Pose());
 
-		await cut.Find(".story-fav").ClickAsync();
+		await cut.Find(".story-action").ClickAsync();
 
-		await Assert.That(favourites.IsFavourite("P1")).IsFalse();
-		await Assert.That(favourites.Refusal).IsEqualTo("Pose P1 was deleted.");
+		await Assert.That(star.IsOn("P1")).IsFalse();
+		await Assert.That(actions.Refusal).IsEqualTo("Pose P1 was deleted.");
 	}
 
 	[Test]

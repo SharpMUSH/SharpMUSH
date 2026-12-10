@@ -10495,12 +10495,6 @@
   <data name="RolSceneNotMoved" xml:space="preserve">
     <value>Scena nije premještena.</value>
   </data>
-  <data name="RolPoseFavourite" xml:space="preserve">
-    <value>Dodaj pozu u omiljene</value>
-  </data>
-  <data name="RolPoseUnfavourite" xml:space="preserve">
-    <value>Ukloni pozu iz omiljenih</value>
-  </data>
   <data name="RolStoryShowBeside" xml:space="preserve">
     <value>Uz svaku pozu</value>
   </data>

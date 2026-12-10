@@ -86,7 +86,7 @@ public abstract class TrackingBunitContext : BunitContext
 			sp.GetRequiredService<Microsoft.JSInterop.IJSRuntime>(), sp.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>(),
 			NullLogger<CharacterLanguage>.Instance));
 		Services.TryAddSingleton(sp => new SceneDetailService(sp.GetService<IHttpClientFactory>() ?? NoServer()));
-		Services.TryAddSingleton(sp => new PoseFavouritesService(sp.GetService<IHttpClientFactory>() ?? NoServer()));
+		Services.TryAddSingleton(sp => new PoseActionsService(sp.GetService<IHttpClientFactory>() ?? NoServer()));
 		Services.TryAddSingleton(sp => new GameCommandService(sp.GetService<IHttpClientFactory>() ?? NoServer()));
 		Services.TryAddSingleton(sp => new PortalNavigation(
 			sp.GetService<ApplicationRegistryClient>()

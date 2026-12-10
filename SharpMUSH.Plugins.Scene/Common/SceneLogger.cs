@@ -17,6 +17,8 @@ public static class SceneLogger
 	private const string TypePrefix = "TYPE`";
 	private const string DetailPrefix = "DETAIL`";
 	private const string DetailSlot = "SLOT`DETAILS";
+	private const string ActionPrefix = "ACTION`";
+	private const string ActionSlot = "SLOT`POSE`ACTIONS";
 
 	/// <summary>The Scene Logger, or null when the scene package is not installed.</summary>
 	public static async ValueTask<AnySharpObject?> FindAsync(IServiceProvider services)
@@ -75,20 +77,7 @@ public static class SceneLogger
 	{
 		if (await FindAsync(services) is not { } logger) return SceneDetailCatalogue.Empty;
 
-		var attributes = services.GetRequiredService<IAttributeService>();
-		var entries = new List<SharpAttribute>();
-		var filled = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-		foreach (var item in await WordsAsync(services, logger, DetailSlot, lower: false))
-		{
-			entries.AddRange(await SlotEntriesAsync(services, logger, item));
-			if (DbRefAttribute.TryParse(item, out var filler) && filler is { } entry) filled.Add(string.Join("`", entry.Attribute));
-		}
-		// A package that attaches its contribution to the logger is in the slot already: its attribute is not one of the
-		// logger's own details, even when it is the root of several.
-		if (await attributes.GetAttributePatternAsync(logger, logger, DetailPrefix + "*", false, IAttributeService.AttributePatternMode.Wildcard)
-			is SharpAttribute[] own)
-			entries.AddRange(own.Where(attribute => attribute.LongName is { } name && name.StartsWith(DetailPrefix, StringComparison.OrdinalIgnoreCase) && name.IndexOf('`', DetailPrefix.Length) < 0 && !filled.Contains(name)));
-
+		var entries = await SlotAttributesAsync(services, logger, DetailSlot, DetailPrefix);
 		var details = new List<SceneDetail>();
 		var problems = new List<SceneDetailProblem>();
 		var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -111,6 +100,62 @@ public static class SceneLogger
 		return new SceneDetailCatalogue(
 			[.. details.OrderBy(d => d.Order).ThenBy(d => d.Key, StringComparer.Ordinal)],
 			[.. problems.OrderBy(p => p.Key, StringComparer.Ordinal)]);
+	}
+
+	/// <summary>
+	/// Every pose action the scene package's <c>scene/pose-actions</c> slot holds, in the slot's order, and the
+	/// <c>ACTION`</c> attributes that do not read as one: the packages' <c>ACTION`&lt;KEY&gt;</c> attributes listed in the
+	/// logger's <c>SLOT`POSE`ACTIONS</c>, then each <c>ACTION`&lt;KEY&gt;</c> set on the logger by hand whose key none of
+	/// them took. A contribution with leaves under it stands for its leaves.
+	/// </summary>
+	public static async ValueTask<PoseActionCatalogue> PoseActionsAsync(IServiceProvider services)
+	{
+		if (await FindAsync(services) is not { } logger) return PoseActionCatalogue.Empty;
+
+		var actions = new List<PoseAction>();
+		var problems = new List<PoseActionProblem>();
+		var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		foreach (var attribute in await SlotAttributesAsync(services, logger, ActionSlot, ActionPrefix))
+		{
+			var key = attribute.LongName?.Split('`')[^1] ?? string.Empty;
+			if (key.Length == 0 || !seen.Add(key)) continue;
+
+			switch (PoseActions.Read(key, attribute.Value.ToPlainText()))
+			{
+				case PoseAction action:
+					actions.Add(action);
+					break;
+				case Error<string> error:
+					problems.Add(new PoseActionProblem(key.ToLowerInvariant(), error.Value));
+					break;
+			}
+		}
+
+		return new PoseActionCatalogue(actions, [.. problems.OrderBy(p => p.Key, StringComparer.Ordinal)]);
+	}
+
+	/// <summary>
+	/// The attributes a list slot on the logger holds, in its order: each word of <paramref name="slot"/> (or the leaves
+	/// under it), then each <paramref name="prefix"/><c>&lt;KEY&gt;</c> on the logger itself, one level deep, that is
+	/// not one of the words. A package that attaches its contribution to the logger is in the slot already, so its
+	/// attribute is not read twice, even when it is the root of several.
+	/// </summary>
+	private static async ValueTask<List<SharpAttribute>> SlotAttributesAsync(IServiceProvider services, AnySharpObject logger,
+		string slot, string prefix)
+	{
+		var entries = new List<SharpAttribute>();
+		var filled = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		foreach (var item in await WordsAsync(services, logger, slot, lower: false))
+		{
+			entries.AddRange(await SlotEntriesAsync(services, logger, item));
+			if (DbRefAttribute.TryParse(item, out var filler) && filler is { } entry) filled.Add(string.Join("`", entry.Attribute));
+		}
+
+		if (await services.GetRequiredService<IAttributeService>().GetAttributePatternAsync(logger, logger, prefix + "*", false,
+				IAttributeService.AttributePatternMode.Wildcard) is SharpAttribute[] own)
+			entries.AddRange(own.Where(attribute => attribute.LongName is { } name && name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+				&& name.IndexOf('`', prefix.Length) < 0 && !filled.Contains(name)));
+		return entries;
 	}
 
 	/// <summary>
