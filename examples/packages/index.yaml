@@ -19,17 +19,17 @@ packages:
   - path: who-where/
     name: Who/Where
     package: who-where
-    version: 1.10.4
+    version: 1.11.0
     description: +who by name or idle, or matching a name; +where grouped under a line per location, or sorted by location or name; other packages add a Status column to +who with filters
   - path: who-where-help/
     name: +who and +where help
     package: who-where-help
-    version: 1.0.1
+    version: 1.1.0
     description: Registers the who-where topics with +help (requires who-where and plus-help)
   - path: who-where-config/
     name: +who and +where settings
     package: who-where-config
-    version: 1.0.1
+    version: 1.1.0
     description: Registers the who-where settings with +config (requires who-where and plus-config)
   - path: http-handler/
     package: http-handler
@@ -37,7 +37,7 @@ packages:
     description: Inbound HTTP verb routers (attach mode)
   - path: profile-handler/
     package: profile-handler
-    version: 1.3.1
+    version: 1.4.0
     description: Read-only character directory, online list + profile API (requires http-handler)
   - path: room-contents/
     package: room-contents
@@ -49,32 +49,32 @@ packages:
     description: comm.channels/comm.message/comm.who/mail.new OOB v2 pushes — channels, pages only to who received them, live channel member lists, and new @mail — for the portal Play sidebar and new-mail notice (bundled default)
   - path: chargen/
     package: chargen
-    version: 2.12.0
+    version: 2.13.0
     description: Character applications reviewed as drafts, with comments per section, rounds, a public queue and an optional cap (requires http-handler)
   - path: chargen-help/
     name: Character applications help
     package: chargen-help
-    version: 1.1.1
+    version: 1.2.0
     description: Registers the chargen topics with +help (requires chargen and plus-help)
   - path: chargen-config/
     name: Character applications settings
     package: chargen-config
-    version: 1.1.0
+    version: 1.2.0
     description: Registers the chargen settings with +config (requires chargen and plus-config)
   - path: autoset/
     name: Autoset
     package: autoset
-    version: 1.2.3
+    version: 1.3.0
     description: +autoset gives and takes roles when a character is created, logs in, is linked to an account, or gains or loses a role such as approved; rules kept as a +config table
   - path: autoset-help/
     name: Autoset help
     package: autoset-help
-    version: 1.0.0
+    version: 1.1.0
     description: Bridge — the autoset topics in +help (requires autoset and plus-help)
   - path: autoset-config/
     name: Autoset rules in +config
     package: autoset-config
-    version: 1.0.0
+    version: 1.1.0
     description: Bridge — autoset's rules in +config autoset (requires autoset and plus-config)
   - path: chargen-app/
     package: chargen-app
@@ -83,46 +83,46 @@ packages:
   - path: chargen-jobs/
     name: Character applications in the job queue
     package: chargen-jobs
-    version: 1.0.3
+    version: 1.1.0
     description: Each +app submission files or reopens a job in the Applications bucket, and each decision is written on it (requires chargen and jobs)
   - path: chargen-jobs-help/
     name: Character applications in the job queue help
     package: chargen-jobs-help
-    version: 1.0.0
+    version: 1.1.0
     description: Registers the chargen-jobs topic with +help (requires chargen-jobs and plus-help)
   - path: scene/
     package: scene
-    version: 1.30.0
+    version: 1.31.0
     description: Scene Logger — pose/say/semipose capture + the +scene/* player verbs (bundled default)
   - path: plus-help/
     name: "+help"
     package: plus-help
-    version: 1.9.4
+    version: 1.10.0
     description: "+help — aggregates the topics installed packages carry, and keeps the ones the game writes itself (bundled default)"
   - path: plus-config/
     name: "+config"
     package: plus-config
-    version: 1.5.3
+    version: 1.6.0
     description: "+config — one command for the settings softcode systems keep for themselves, checked against the type and limits each declares (bundled default)"
   - path: wiki-reader/
     name: Wiki Reader
     package: wiki-reader
-    version: 1.11.0
+    version: 1.12.0
     description: +wiki — paged listings, a rendered article view, and an editorial audit
   - path: jobs/
     name: Jobs
     package: jobs
-    version: 1.22.1
+    version: 1.23.0
     description: +job, +request and their kin — a request queue with role-worked buckets, due dates and bucket hooks (requires http-handler)
   - path: jobs-help/
     name: Jobs help
     package: jobs-help
-    version: 1.1.1
+    version: 1.2.0
     description: Registers the jobs topics with +help (requires jobs and plus-help)
   - path: jobs-config/
     name: Jobs settings
     package: jobs-config
-    version: 1.1.1
+    version: 1.2.0
     description: Registers the jobs settings with +config (requires jobs and plus-config)
   - path: jobs-app/
     name: Jobs in the portal
@@ -137,12 +137,12 @@ packages:
   - path: scene-help/
     name: Scene help
     package: scene-help
-    version: 1.0.2
+    version: 1.1.0
     description: Registers the scene topics with +help, and points +scene/help at them (requires scene and plus-help)
   - path: scene-config/
     name: Scene settings
     package: scene-config
-    version: 1.0.2
+    version: 1.1.0
     description: Registers the scene settings with +config, so staff change them with +config scene (requires scene and plus-config)
   - path: scene-here/
     name: Scene here
@@ -157,12 +157,12 @@ packages:
   - path: typing-help/
     name: Typing indicators help
     package: typing-help
-    version: 1.0.0
+    version: 1.1.0
     description: Registers the typing topics with +help (requires typing and plus-help)
   - path: typing-config/
     name: Typing indicators settings
     package: typing-config
-    version: 1.0.0
+    version: 1.1.0
     description: Registers the typing settings with +config (requires typing and plus-config)
   - path: typing-scene/
     name: Typing indicators in scenes
@@ -172,37 +172,37 @@ packages:
   - path: scene-safety/
     name: Scene safety
     package: scene-safety
-    version: 1.8.0
+    version: 1.9.0
     description: A content warning on scenes, told to whoever joins; lines and veils on the account, a scene owner's anonymous count of where they touch its content warnings, and +safety/pause and /skip for the owner alone (requires scene)
   - path: scene-safety-help/
     name: Scene safety tools help
     package: scene-safety-help
-    version: 1.1.1
+    version: 1.2.0
     description: Registers the scene-safety topics with +help (requires scene-safety and plus-help)
   - path: scene-safety-config/
     name: Scene safety tools settings
     package: scene-safety-config
-    version: 1.0.1
+    version: 1.1.0
     description: Registers the scene-safety settings with +config (requires scene-safety and plus-config)
   - path: scene-rooms/
     name: Scene room copies
     package: scene-rooms
-    version: 1.1.0
+    version: 1.2.0
     description: +scene/create/copy and +scene/start/copy run a scene in a temporary copy of the room you stand in, with the room's look and none of its map data, removed when the scene ends (requires scene and an event handler)
   - path: scene-rooms-config/
     name: Scene room copies settings
     package: scene-rooms-config
-    version: 1.0.0
+    version: 1.1.0
     description: Registers the scene-rooms settings with +config (requires scene-rooms and plus-config)
   - path: highlights/
     name: Highlights
     package: highlights
-    version: 1.5.0
+    version: 1.6.0
     description: +scene/fav and +scene/highlights — players favourite poses, and the poses favourited most make a highlights list credited to their writers, with no counts (requires scene and http-handler)
   - path: highlights-config/
     name: Favourite poses and highlights settings
     package: highlights-config
-    version: 1.0.1
+    version: 1.1.0
     description: Registers the highlights settings with +config (requires highlights and plus-config)
   - path: highlights-app/
     name: Highlights in the portal
@@ -212,17 +212,17 @@ packages:
   - path: bboards/
     name: BBoards
     package: bboards
-    version: 1.11.3
+    version: 1.12.0
     description: +bbread/+bbpost bulletin boards that nest, with comments and replies, pinned posts, locks and per-reader unread tracking (requires http-handler)
   - path: bboards-help/
     name: Bulletin boards help
     package: bboards-help
-    version: 1.1.1
+    version: 1.2.0
     description: Registers the bboards topics with +help (requires bboards and plus-help)
   - path: bboards-config/
     name: Bulletin boards settings
     package: bboards-config
-    version: 1.1.1
+    version: 1.2.0
     description: Registers the bboards settings with +config (requires bboards and plus-config)
   - path: bboards-app/
     name: BBoards in the portal
@@ -232,82 +232,82 @@ packages:
   - path: status/
     name: Status
     package: status
-    version: 1.7.3
+    version: 1.8.0
     description: +status — LFRP or RP_OK, from a list the game keeps, shown in +who (requires who-where)
   - path: status-help/
     name: Roleplay status help
     package: status-help
-    version: 1.1.1
+    version: 1.2.0
     description: Registers the status topics with +help (requires status and plus-help)
   - path: status-config/
     name: Roleplay status settings
     package: status-config
-    version: 1.1.1
+    version: 1.2.0
     description: Registers the status settings with +config (requires status and plus-config)
   - path: watch/
     name: Watch
     package: watch
-    version: 1.7.3
+    version: 1.8.0
     description: +watch and +friend — hearing when the people you watch connect and leave (requires who-where)
   - path: watch-help/
     name: Watch list help
     package: watch-help
-    version: 1.1.1
+    version: 1.2.0
     description: Registers the watch topics with +help (requires watch and plus-help)
   - path: watch-config/
     name: Watch list settings
     package: watch-config
-    version: 1.0.1
+    version: 1.1.0
     description: Registers the watch settings with +config (requires watch and plus-config)
   - path: finger/
     name: Finger
     package: finger
-    version: 1.9.0
+    version: 1.10.0
     description: +finger and +oocfinger — a character's IC and OOC profile, from a field list the game edits with +config
   - path: finger-help/
     name: Finger profiles help
     package: finger-help
-    version: 1.1.1
+    version: 1.2.0
     description: Registers the finger topics with +help (requires finger and plus-help)
   - path: finger-config/
     name: Finger profiles settings
     package: finger-config
-    version: 1.0.1
+    version: 1.1.0
     description: Registers the finger settings with +config (requires finger and plus-config)
   - path: finger-picture/
     name: Finger picture
     package: finger-picture
-    version: 1.0.0
+    version: 1.1.0
     description: "A character's picture in the top right of their +finger and +oocfinger, for readers whose client draws pictures there (requires finger)"
   - path: summary/
     name: Summary
     package: summary
-    version: 1.4.3
+    version: 1.5.0
     description: +summary — a line summing up your last pose, told to your room only and never recorded by a scene
   - path: summary-help/
     name: Pose summaries help
     package: summary-help
-    version: 1.0.1
+    version: 1.1.0
     description: Registers the summary topics with +help (requires summary and plus-help)
   - path: summary-config/
     name: Pose summaries settings
     package: summary-config
-    version: 1.0.1
+    version: 1.1.0
     description: Registers the summary settings with +config (requires summary and plus-config)
   - path: casefiles/
     name: Case files
     package: casefiles
-    version: 1.1.3
+    version: 1.2.0
     description: +casefile — private wiki pages for plots, with members by character or role, and developments
   - path: casefiles-help/
     name: Case files help
     package: casefiles-help
-    version: 1.0.0
+    version: 1.1.0
     description: Registers the casefiles topics with +help (requires casefiles and plus-help)
   - path: casefiles-scene/
     name: Case files scenes
     package: casefiles-scene
-    version: 1.0.0
+    version: 1.1.0
     description: +casefile/scene files scenes into case files (requires casefiles and the Scene System)
   - path: casefiles-app/
     name: Case files in the portal
@@ -322,12 +322,12 @@ packages:
   - path: lore-help/
     name: Lore help
     package: lore-help
-    version: 1.0.0
+    version: 1.1.0
     description: Registers the lore topics with +help (requires lore and plus-help)
   - path: lore-config/
     name: Lore settings
     package: lore-config
-    version: 1.0.0
+    version: 1.1.0
     description: Registers the lore settings with +config (requires lore and plus-config)
   - path: multidescer/
     name: Multi-descer
@@ -337,12 +337,12 @@ packages:
   - path: multidescer-help/
     name: Multi-descer help
     package: multidescer-help
-    version: 1.0.0
+    version: 1.1.0
     description: Registers the multidescer topics with +help (requires multidescer and plus-help)
   - path: multidescer-config/
     name: Multi-descer settings
     package: multidescer-config
-    version: 1.0.0
+    version: 1.1.0
     description: Registers the multidescer settings with +config (requires multidescer and plus-config)
   - path: multidescer-app/
     name: Descriptions in the portal
@@ -352,22 +352,22 @@ packages:
   - path: achievements/
     name: Achievements
     package: achievements
-    version: 1.2.0
+    version: 1.3.0
     description: "+achievements — plaques staff award to characters, each with a name, a description and its own colour, border and theme, and the ones a character features"
   - path: achievements-help/
     name: Achievements help
     package: achievements-help
-    version: 1.0.0
+    version: 1.1.0
     description: Registers the achievements topics with +help (requires achievements and plus-help)
   - path: achievements-config/
     name: Achievements settings
     package: achievements-config
-    version: 1.0.0
+    version: 1.1.0
     description: Registers the achievements settings with +config (requires achievements and plus-config)
   - path: achievements-finger/
     name: Achievements on +finger
     package: achievements-finger
-    version: 1.0.0
+    version: 1.1.0
     description: "The plaques a character features, as a field on +oocfinger (requires achievements and finger)"
   - path: achievements-app/
     name: Achievements in the portal
@@ -382,117 +382,117 @@ packages:
   - path: staff/
     name: Staff list
     package: staff
-    version: 1.0.5
+    version: 1.1.0
     description: +staff and +stafflist — the characters holding a staff role, the duties each one holds, set as a +config table, and who is on duty
   - path: staff-help/
     name: Staff list help
     package: staff-help
-    version: 1.0.1
+    version: 1.1.0
     description: Registers the staff topics with +help (requires staff and plus-help)
   - path: staff-config/
     name: Staff list settings
     package: staff-config
-    version: 1.0.1
+    version: 1.1.0
     description: Registers the staff settings and duties with +config (requires staff and plus-config)
   - path: staff-status/
     name: Staff list statuses
     package: staff-status
-    version: 1.0.1
+    version: 1.1.0
     description: Shows a staff member's +status beside whether they are on duty in +staff (requires staff and status)
   - path: census/
     name: Census
     package: census
-    version: 1.0.6
+    version: 1.1.0
     description: +census — counts and lists the characters by dimensions staff set in a +config table (attributes, roles, last on, created, account size), with filters and breakdowns that combine
   - path: census-help/
     name: Census help
     package: census-help
-    version: 1.0.1
+    version: 1.1.0
     description: Registers the census topics with +help (requires census and plus-help)
   - path: census-config/
     name: Census settings
     package: census-config
-    version: 1.0.1
+    version: 1.1.0
     description: Registers the census settings and dimensions with +config (requires census and plus-config)
   - path: census-finger/
     name: Census +finger fields
     package: census-finger
-    version: 1.0.1
+    version: 1.1.0
     description: Lets +census count by +finger fields, read as +finger shows them (requires census and finger)
   - path: finger-profile/
     name: Finger portal profile
     package: finger-profile
-    version: 1.0.0
+    version: 1.1.0
     description: Makes +finger the portal profile, its fields read as +finger shows them, in place of the Identity section (requires finger and profile-handler)
   - path: time/
     name: Time
     package: time
-    version: 1.9.4
+    version: 1.10.0
     description: +time and +timezone — the game's time and each player's own, a time converted between zones, and an IC date and clock the game sets
   - path: time-help/
     name: Time and time zones help
     package: time-help
-    version: 1.1.1
+    version: 1.2.0
     description: Registers the time topics with +help (requires time and plus-help)
   - path: time-config/
     name: Time and time zones settings
     package: time-config
-    version: 1.0.1
+    version: 1.1.0
     description: Registers the time settings with +config (requires time and plus-config)
   - path: info/
     name: Info Files
     package: info
-    version: 1.7.0
+    version: 1.8.0
     description: +info, +pinfo and +journal — public and private files on a character, and a journal shared entry by entry
   - path: info-help/
     name: Info files and journals help
     package: info-help
-    version: 1.1.1
+    version: 1.2.0
     description: Registers the info topics with +help (requires info and plus-help)
   - path: info-config/
     name: Info files and journals settings
     package: info-config
-    version: 1.0.1
+    version: 1.1.0
     description: Registers the info settings with +config (requires info and plus-config)
   - path: health/
     name: Health
     package: health
-    version: 1.6.0
+    version: 1.7.0
     description: +health — staff numbers counted from poses and scenes — who posed, who is drifting away, how each month's approvals stayed, rooms used and dead, and when people play
   - path: health-help/
     name: Game health help
     package: health-help
-    version: 1.0.1
+    version: 1.1.0
     description: Registers the health topics with +help (requires health and plus-help)
   - path: health-config/
     name: Game health settings
     package: health-config
-    version: 1.0.1
+    version: 1.1.0
     description: Registers the health settings with +config (requires health and plus-config)
   - path: health-jobs/
     name: Health Staff Load
     package: health-jobs
-    version: 1.1.0
+    version: 1.2.0
     description: +health/staff — open jobs and the oldest waiting on staff, per staffer (requires health and jobs)
   - path: relationships/
     name: Relationships
     package: relationships
-    version: 1.6.3
+    version: 1.7.0
     description: +rel — typed relationships both players confirm, a card for any character with your private note, and the routes the portal draws the web and the name card from
   - path: relationships-help/
     name: Relationships help
     package: relationships-help
-    version: 1.1.1
+    version: 1.2.0
     description: Registers the relationships topics with +help (requires relationships and plus-help)
   - path: relationships-config/
     name: Relationships settings
     package: relationships-config
-    version: 1.0.1
+    version: 1.1.0
     description: Registers the relationships settings with +config (requires relationships and plus-config)
   - path: relationships-scene/
     name: Relationships Scene
     package: relationships-scene
-    version: 1.0.4
+    version: 1.1.0
     description: Adds Last scene together to the +rel card and the portal's name card (requires relationships and scene)
   - path: relationships-app/
     name: Relationships web
@@ -507,17 +507,17 @@ packages:
   - path: timeline/
     name: Timeline
     package: timeline
-    version: 1.3.0
+    version: 1.4.0
     description: IC dates on scenes and a timeline per character — a scene is dated in the IC calendar when it starts, +scene/date dates a flashback, +timeline lists a character's scenes in IC order
   - path: timeline-help/
     name: IC timeline help
     package: timeline-help
-    version: 1.0.1
+    version: 1.1.0
     description: Registers the timeline topics with +help (requires timeline and plus-help)
   - path: timeline-config/
     name: IC timeline settings
     package: timeline-config
-    version: 1.0.1
+    version: 1.1.0
     description: Registers the timeline settings with +config (requires timeline and plus-config)
   - path: discord/
     name: Discord
@@ -532,7 +532,7 @@ packages:
   - path: discord-channels-help/
     name: Discord channel bridge help
     package: discord-channels-help
-    version: 1.0.1
+    version: 1.1.0
     description: Registers the discord-channels topics with +help (requires discord-channels and plus-help)
   - path: discord-scenes/
     name: Discord Scenes
@@ -542,12 +542,12 @@ packages:
   - path: discord-scenes-help/
     name: Discord scheduled scenes help
     package: discord-scenes-help
-    version: 1.0.1
+    version: 1.1.0
     description: Registers the discord-scenes topics with +help (requires discord-scenes and plus-help)
   - path: discord-scenes-config/
     name: Discord scheduled scenes settings
     package: discord-scenes-config
-    version: 1.0.1
+    version: 1.1.0
     description: Registers the discord-scenes settings with +config (requires discord-scenes and plus-config)
   - path: notifications/
     name: Notifications
@@ -557,7 +557,7 @@ packages:
   - path: notifications-help/
     name: Push notifications help
     package: notifications-help
-    version: 1.0.1
+    version: 1.1.0
     description: Registers the notifications topics with +help (requires notifications and plus-help)
   - path: notifications-app/
     name: Notifications in the portal
@@ -567,57 +567,57 @@ packages:
   - path: roster/
     name: Roster
     package: roster
-    version: 1.8.0
+    version: 1.9.0
     description: +roster — characters that can be played, given to accounts and returned, with their history; no approval process of its own
   - path: roster-help/
     name: Roster help
     package: roster-help
-    version: 1.1.1
+    version: 1.2.0
     description: Registers the roster topics with +help (requires roster and plus-help)
   - path: roster-config/
     name: Roster settings
     package: roster-config
-    version: 1.0.1
+    version: 1.1.0
     description: Registers the roster settings with +config (requires roster and plus-config)
   - path: roster-jobs/
     name: Roster applications in jobs
     package: roster-jobs
-    version: 1.4.4
+    version: 1.5.0
     description: +roster/apply files a job in a Roster bucket; approving it gives the character to the applicant's account (requires roster and jobs)
   - path: roster-jobs-help/
     name: Roster applications through jobs help
     package: roster-jobs-help
-    version: 1.0.1
+    version: 1.1.0
     description: Registers the roster-jobs topics with +help (requires roster-jobs and plus-help)
   - path: roster-jobs-config/
     name: Roster applications through jobs settings
     package: roster-jobs-config
-    version: 1.0.1
+    version: 1.1.0
     description: Registers the roster-jobs settings with +config (requires roster-jobs and plus-config)
   - path: availability/
     name: Availability
     package: availability
-    version: 1.8.3
+    version: 1.9.0
     description: +avail — when each character is busy or free, as dates and repeating patterns, and the times a group are all free
   - path: availability-help/
     name: Availability help
     package: availability-help
-    version: 1.1.1
+    version: 1.2.0
     description: Registers the availability topics with +help (requires availability and plus-help)
   - path: availability-config/
     name: Availability settings
     package: availability-config
-    version: 1.0.1
+    version: 1.1.0
     description: Registers the availability settings with +config (requires availability and plus-config)
   - path: availability-alts/
     name: Availability with alts
     package: availability-alts
-    version: 1.0.1
+    version: 1.1.0
     description: Counts the characters an account lists in public with +alts as one person in +avail (requires availability and alts)
   - path: scene-availability/
     name: Scene Availability
     package: scene-availability
-    version: 2.0.2
+    version: 2.1.0
     description: A bridge for +avail in scenes — +avail/scene finds a time a scene's cast is all free, and a scheduled scene's card shows who is free at its time
   - path: gmcp/
     name: GMCP
@@ -627,12 +627,12 @@ packages:
   - path: gmcp-help/
     name: GMCP help
     package: gmcp-help
-    version: 1.0.1
+    version: 1.1.0
     description: Registers the gmcp topics with +help (requires gmcp and plus-help)
   - path: gmcp-config/
     name: GMCP settings
     package: gmcp-config
-    version: 1.0.1
+    version: 1.1.0
     description: Registers the gmcp settings with +config (requires gmcp and plus-config)
   - path: gmcp-mudlet/
     name: GMCP for Mudlet
@@ -642,12 +642,12 @@ packages:
   - path: gmcp-mudlet-help/
     name: GMCP for Mudlet help
     package: gmcp-mudlet-help
-    version: 1.0.1
+    version: 1.1.0
     description: Registers the gmcp-mudlet topics with +help (requires gmcp-mudlet and plus-help)
   - path: gmcp-mudlet-config/
     name: GMCP for Mudlet settings
     package: gmcp-mudlet-config
-    version: 1.0.1
+    version: 1.1.0
     description: Registers the gmcp-mudlet settings with +config (requires gmcp-mudlet and plus-config)
   - path: gmcp-beip/
     name: GMCP for BeipMU
@@ -657,39 +657,39 @@ packages:
   - path: gmcp-beip-help/
     name: GMCP for BeipMU help
     package: gmcp-beip-help
-    version: 1.0.0
+    version: 1.1.0
     description: Registers the gmcp-beip topics with +help (requires gmcp-beip and plus-help)
   - path: gmcp-beip-config/
     name: GMCP for BeipMU settings
     package: gmcp-beip-config
-    version: 1.0.0
+    version: 1.1.0
     description: Registers the gmcp-beip settings with +config (requires gmcp-beip and plus-config)
   - path: alts/
     name: Alts
     package: alts
-    version: 1.6.3
+    version: 1.7.0
     description: +alts — the characters on your account, private until you make the list public, with any one kept off it
   - path: alts-help/
     name: Alts help
     package: alts-help
-    version: 1.1.1
+    version: 1.2.0
     description: Registers the alts topics with +help (requires alts and plus-help)
   - path: onboarding/
     name: Onboarding
     package: onboarding
-    version: 1.4.3
+    version: 1.5.0
     description: +welcome — a getting-started checklist shown at login while a step is open; the game chooses the steps, and other packages add their own
   - path: onboarding-help/
     package: onboarding-help
-    version: 1.0.2
+    version: 1.1.0
     description: Bridge — the checklist's topics in +help, and a step pointing new players at +help (requires onboarding and plus-help)
   - path: onboarding-config/
     package: onboarding-config
-    version: 1.1.1
+    version: 1.2.0
     description: Bridge — the checklist's steps and settings in +config onboarding (requires onboarding and plus-config)
   - path: onboarding-chargen/
     package: onboarding-chargen
-    version: 1.0.2
+    version: 1.1.0
     description: Bridge — the Get approved step says where the player's +app application stands (requires onboarding and chargen)
   - path: world-map/
     name: World map
@@ -699,7 +699,7 @@ packages:
   - path: world-map-help/
     name: World map help
     package: world-map-help
-    version: 1.0.1
+    version: 1.1.0
     description: Registers the world-map topic with +help (requires world-map and plus-help)
   - path: world-grid/
     name: World grid
@@ -709,5 +709,5 @@ packages:
   - path: world-grid-help/
     name: World grid help
     package: world-grid-help
-    version: 1.0.2
+    version: 1.1.0
     description: Registers the world-grid topic with +help (requires world-grid and plus-help)

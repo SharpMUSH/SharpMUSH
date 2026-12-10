@@ -1,7 +1,7 @@
-format: "1.25"
+format: "1.28"
 package: status
 title: "Roleplay status"
-version: 1.7.3
+version: 1.8.0
 authors: [SharpMUSH]
 description: "Status: +status says whether you are looking for roleplay (LFRP) or glad to be asked (RP_OK), shown in +who. The game keeps the list of statuses."
 license: MIT
@@ -12,7 +12,7 @@ requires_server: ">=1.1.2"
 
 depends:
   - package: who-where
-    version: ">=1.3"
+    version: ">=1.11"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/who-where/
@@ -46,6 +46,19 @@ commands:
   - name: "+status"
     object: status
     attribute: CMD`STATUS
+
+contributes:
+  - slot: who-where/status
+    object: who_status
+    attribute: TRANSFORM`WHO`STATUS`STATUS
+
+slots:
+  - name: hints
+    kind: list
+    since: 1.8.0
+    object: status
+    attribute: SLOT`HINTS
+    description: "A line added to one of this package's messages. The contribution is HINT`<MESSAGE>: <MESSAGE> names the message, and the attribute's value is the line, given %1 and on."
 
 objects:
   # The command object, in the master room. WIZARD because it reads every player's connection and idle
@@ -221,10 +234,11 @@ objects:
         value: |-
           $(?is)^\+status(/\S*)?(?\: +(.*))?$:@include/args %!/INC`COMMAND`RUN=word,status,table,STATUS,switches,%1,argument,%2
         flags: [regexp, cmdsyntax]
-      # A line a bridge adds to one of this object's messages: HINT`<message>, set here by a bridge such as
-      # status-help. %1 on are passed to it. Nothing when no bridge set one, so the message stands without it.
+      # A line a package adds to one of this object's messages: HINT`<message>, filling the status/hints slot, as
+      # status-help does, or a branch HINT`<package> with one HINT`<package>`<message> leaf each. %1 on are
+      # passed to it. Nothing when no package adds one, so the message stands without it.
       FUN`HINT: |-
-        if(hasattr(%!,HINT`%0),%b[u(%!/HINT`%0,%1,%2)])
+        iter(setunion(v(SLOT`HINTS),iter(lattr(%!/HINT`*),%!/%i0),,keep),iter(if(words(lattr(%i0`*)),iter(lattr(%i0`*),before(%i1,/)/%i0),%i0),if(strmatch(last(%i0,`),%0),%b[u(%i0,%1,%2)]),%b,),%b,)
       # Parses the command into registers every routine shares, checks the switch and the page, and runs the
       # routine. Only players have a status.
       INC`COMMAND`RUN:
@@ -596,5 +610,5 @@ objects:
   - ref: who_status
     target: "{{who-where/ww_functions}}"
     attributes:
-      FILTER`WHO`STATUS`STATUS: |-
+      TRANSFORM`WHO`STATUS`STATUS: |-
         setq(status_who_key,PLAYER`[edit(objid(%1),#,,:,_)])[setq(status_who_name,get({{store}}/%q<status_who_key>`NAME))][setq(status_who_until,get({{store}}/%q<status_who_key>`UNTIL))][if(cand(strlen(%q<status_who_name>),hasattr({{store}},STATUS`%q<status_who_name>),cor(not(strlen(%q<status_who_until>)),gt(%q<status_who_until>,secs()))),setq(status_who_line,get({{store}}/%q<status_who_key>`LINE))[setq(status_who_text,firstof(get({{store}}/STATUS`%q<status_who_name>`TAG),%q<status_who_name>)[if(strlen(%q<status_who_line>),: %q<status_who_line>)])][if(gt(strlen(%q<status_who_text>),40),left(%q<status_who_text>,37)...,%q<status_who_text>)],%0)]

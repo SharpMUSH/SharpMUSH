@@ -49,6 +49,10 @@ public partial class LightningDatabase
 		WikiLandingPage = package.WikiLandingPage,
 		Preferences = package.Preferences is { Count: > 0 } preferences ? PreferenceGroupsJson.ToJson(preferences) : null,
 		Commands = package.Commands is { Count: > 0 } commands ? [.. commands] : null,
+		Slots = package.Slots is { Count: > 0 } slots ? PackageSlotsJson.ToJson(slots) : null,
+		Contributions = package.Contributions is { Count: > 0 } contributions ? PackageSlotsJson.ToJson(contributions) : null,
+		Styles = package.Styles,
+		GlobalStyles = package.GlobalStyles,
 		Authors = package.Credits is { Authors.Count: > 0 } credits ? [.. credits.Authors] : null,
 		License = package.Credits?.License,
 		Homepage = package.Credits?.Homepage
@@ -70,6 +74,10 @@ public partial class LightningDatabase
 		WikiLandingPage = r.WikiLandingPage,
 		Preferences = r.Preferences is { Length: > 0 } preferences ? PreferenceGroupsJson.FromJson(preferences) : null,
 		Commands = r.Commands is { Length: > 0 } commands ? commands : null,
+		Slots = r.Slots is { Length: > 0 } slots ? PackageSlotsJson.Slots(slots) : null,
+		Contributions = r.Contributions is { Length: > 0 } contributions ? PackageSlotsJson.Contributions(contributions) : null,
+		Styles = r.Styles is { Length: > 0 } styles ? styles : null,
+		GlobalStyles = r.GlobalStyles is { Length: > 0 } global ? global : null,
 		Credits = r is { Authors: null or [], License: null, Homepage: null } ? null : new PackageCredits(r.Authors ?? [], r.License, r.Homepage)
 	};
 

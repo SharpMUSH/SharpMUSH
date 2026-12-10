@@ -1,7 +1,7 @@
-format: "1.25"
+format: "1.28"
 package: chargen
 title: "Character applications"
-version: 2.12.0
+version: 2.13.0
 authors: [SharpMUSH]
 description: "Character applications: +app keeps a character's application as a draft until it is submitted, staff comment on each section and return it or approve it, every submission is kept so a reviewer sees what changed, applicants see their place in the queue and the typical wait, and an optional cap on active characters keeps a waitlist. The routes chargen-app shows in the portal."
 license: MIT
@@ -52,6 +52,56 @@ commands:
   - name: "+apps"
     object: chargen
     attribute: CMD`APPS
+
+slots:
+  - name: hints
+    kind: list
+    since: 2.13.0
+    object: chargen
+    attribute: SLOT`HINTS
+    description: "A line added to one of this package's messages. The contribution is HINT`<MESSAGE>: <MESSAGE> names the message, and the attribute's value is the line, given %1 and on."
+  - name: on-submit
+    kind: listener
+    since: 2.13.0
+    object: chargen
+    attribute: SLOT`ON`SUBMIT
+    description: "Runs at an application's SUBMIT step. The contribution is an ON`SUBMIT`<NAME> attribute, triggered with %0 the character, %1 the actor and %2 the message, and the same as character, actor, message, round and record."
+  - name: on-withdraw
+    kind: listener
+    since: 2.13.0
+    object: chargen
+    attribute: SLOT`ON`WITHDRAW
+    description: "Runs at an application's WITHDRAW step. The contribution is an ON`WITHDRAW`<NAME> attribute, triggered with %0 the character, %1 the actor and %2 the message, and the same as character, actor, message, round and record."
+  - name: on-return
+    kind: listener
+    since: 2.13.0
+    object: chargen
+    attribute: SLOT`ON`RETURN
+    description: "Runs at an application's RETURN step. The contribution is an ON`RETURN`<NAME> attribute, triggered with %0 the character, %1 the actor and %2 the message, and the same as character, actor, message, round and record."
+  - name: on-waitlist
+    kind: listener
+    since: 2.13.0
+    object: chargen
+    attribute: SLOT`ON`WAITLIST
+    description: "Runs at an application's WAITLIST step. The contribution is an ON`WAITLIST`<NAME> attribute, triggered with %0 the character, %1 the actor and %2 the message, and the same as character, actor, message, round and record."
+  - name: on-approve
+    kind: listener
+    since: 2.13.0
+    object: chargen
+    attribute: SLOT`ON`APPROVE
+    description: "Runs at an application's APPROVE step. The contribution is an ON`APPROVE`<NAME> attribute, triggered with %0 the character, %1 the actor and %2 the message, and the same as character, actor, message, round and record."
+  - name: on-retire
+    kind: listener
+    since: 2.13.0
+    object: chargen
+    attribute: SLOT`ON`RETIRE
+    description: "Runs at an application's RETIRE step. The contribution is an ON`RETIRE`<NAME> attribute, triggered with %0 the character, %1 the actor and %2 the message, and the same as character, actor, message, round and record."
+  - name: settings
+    kind: exclusive
+    since: 2.13.0
+    object: chargen
+    attribute: SLOT`SETTINGS
+    description: "How the portal's settings page checks and stores chargen's settings. The contribution is a CONFIG branch: CONFIG`PROBLEM, given %0 the setting and %1 the value, returns what is wrong with it; CONFIG`STORE stores it."
 
 objects:
   # The command object, in the master room. WIZARD because it assigns and removes the approved role,
@@ -267,10 +317,11 @@ objects:
         value: |-
           $(?is)^\+apps(/\S*)?(?\: +(.*))?$:@include/args %!/INC`COMMAND`RUN=word,apps,table,APPS,switches,%1,argument,%2
         flags: [regexp, cmdsyntax]
-      # A line a bridge adds to one of this object's messages: HINT`<message>, set here by a bridge such as
-      # chargen-help. %1 on are passed to it. Nothing when no bridge set one, so the message stands without it.
+      # A line a package adds to one of this object's messages: HINT`<message>, filling the chargen/hints slot, as
+      # chargen-help does, or a branch HINT`<package> with one HINT`<package>`<message> leaf each. %1 on are
+      # passed to it. Nothing when no package adds one, so the message stands without it.
       FUN`HINT: |-
-        if(hasattr(%!,HINT`%0),%b[u(%!/HINT`%0,%1,%2)])
+        iter(setunion(v(SLOT`HINTS),iter(lattr(%!/HINT`*),%!/%i0),,keep),iter(if(words(lattr(%i0`*)),iter(lattr(%i0`*),before(%i1,/)/%i0),%i0),if(strmatch(last(%i0,`),%0),%b[u(%i0,%1,%2)]),%b,),%b,)
       # Parses the command into registers every routine shares, checks the switches and the page, and runs the
       # routine. Only players have applications.
       INC`COMMAND`RUN:
@@ -1643,8 +1694,14 @@ objects:
       # ---- portal: settings and form, for staff --------------------------------------
       # /apps/chargen/settings and /apps/chargen/form, for staff who change the game's configuration
       # (config.admin), as +config chargen and +apps/field are. A setting is checked and stored the way +config
-      # does it, through CONFIG`PROBLEM and CONFIG`STORE, which the chargen-config bridge sets here: without it
-      # the settings page says so and changes nothing.
+      # does it, through the PROBLEM and STORE leaves of the package that fills the chargen/settings slot
+      # (chargen-config), or of a CONFIG set here: without one the settings page says so and changes nothing.
+      #
+      # The CONFIG branch that checks and stores settings: the slot's, else this object's own.
+      FUN`CONFIG`BY:
+        value: |-
+          firstof(first(v(SLOT`SETTINGS)),if(hasattr(%!,CONFIG`STORE),%!/CONFIG))
+        flags: [funsyntax]
       #
       # The settings this object declares: each DATA`CONFIG`<NAME> with a TYPE, by name, lower case.
       FUN`CONFIG`SETTINGS:
@@ -1669,7 +1726,7 @@ objects:
       # %0 the viewer: the settings page.
       WEB`SCHEMA`SETTINGS:
         value: |-
-          switch(0,permission(%0,config.admin),u(%!/WEB`SCHEMA`SAY,Application settings,Only staff who change the game's configuration can change these settings.),hasattr(%!,CONFIG`STORE),u(%!/WEB`SCHEMA`SAY,Application settings,These settings are changed through +config. Install the chargen-config package to change them here.),u(%!/WEB`SCHEMA`DOCUMENT,form,Application settings,u(%!/WEB`FORM`SECTION,,1,u(%!/WEB`FORM`MARKDOWN,How applications are reviewed. These are the settings +config chargen changes%; an empty box goes back to the default.))%r[u(%!/WEB`FORM`SECTION,Settings,2,iter(u(%!/FUN`CONFIG`SETTINGS),u(%!/WEB`FORM`SETTING,%i0),%b,%r))]%r[u(%!/WEB`FORM`SECTION,,90,u(%!/WEB`FORM`BUTTON,Save,settings,,primary))],json(object,act,u(%!/WEB`FORM`ACTION))))
+          switch(0,permission(%0,config.admin),u(%!/WEB`SCHEMA`SAY,Application settings,Only staff who change the game's configuration can change these settings.),t(strlen(u(%!/FUN`CONFIG`BY))),u(%!/WEB`SCHEMA`SAY,Application settings,These settings are changed through +config. Install the chargen-config package to change them here.),u(%!/WEB`SCHEMA`DOCUMENT,form,Application settings,u(%!/WEB`FORM`SECTION,,1,u(%!/WEB`FORM`MARKDOWN,How applications are reviewed. These are the settings +config chargen changes%; an empty box goes back to the default.))%r[u(%!/WEB`FORM`SECTION,Settings,2,iter(u(%!/FUN`CONFIG`SETTINGS),u(%!/WEB`FORM`SETTING,%i0),%b,%r))]%r[u(%!/WEB`FORM`SECTION,,90,u(%!/WEB`FORM`BUTTON,Save,settings,,primary))],json(object,act,u(%!/WEB`FORM`ACTION))))
         flags: [funsyntax]
       # The settings page's data: each setting's value.
       WEB`DATA`SETTINGS:
@@ -1690,7 +1747,7 @@ objects:
       # A change needs the setting's own PERMISSION when it names one, as +config asks.
       WEB`SETTING`PROBLEM:
         value: |-
-          setq(setting_changed,u(%!/WEB`SETTING`CHANGED,%0))[setq(setting_posted,u(%!/WEB`SETTING`POSTED,%0))][cond(cand(%q<setting_changed>,not(permission(%q<viewer_objid>,setr(setting_permission,firstof(get(%!/DATA`CONFIG`%0`PERMISSION),config.admin))))),Changing this needs the %q<setting_permission> permission.,strlen(%q<setting_posted>),u(%!/CONFIG`PROBLEM,%0,%q<setting_posted>))]
+          setq(setting_changed,u(%!/WEB`SETTING`CHANGED,%0))[setq(setting_posted,u(%!/WEB`SETTING`POSTED,%0))][cond(cand(%q<setting_changed>,not(permission(%q<viewer_objid>,setr(setting_permission,firstof(get(%!/DATA`CONFIG`%0`PERMISSION),config.admin))))),Changing this needs the %q<setting_permission> permission.,strlen(%q<setting_posted>),u(u(%!/FUN`CONFIG`BY)`PROBLEM,%0,%q<setting_posted>))]
         flags: [funsyntax]
       WEB`SETTING`WRONG:
         value: |-
@@ -1699,7 +1756,7 @@ objects:
       # %0 a setting: what was posted, in the setting's stored form, or its default for an empty box.
       WEB`SETTING`STORED:
         value: |-
-          setq(setting_posted,u(%!/WEB`SETTING`POSTED,%0))[if(strlen(%q<setting_posted>),u(%!/CONFIG`STORE,%0,%q<setting_posted>),get(%!/DATA`CONFIG`%0`DEFAULT))]
+          setq(setting_posted,u(%!/WEB`SETTING`POSTED,%0))[if(strlen(%q<setting_posted>),u(u(%!/FUN`CONFIG`BY)`STORE,%0,%q<setting_posted>),get(%!/DATA`CONFIG`%0`DEFAULT))]
         flags: [funsyntax]
       WEB`SETTING`CHANGED:
         value: |-
@@ -1714,7 +1771,7 @@ objects:
       # ACONFIG, as +config does.
       WEB`ACT`SETTINGS:
         value: |-
-          @include %!/WEB`NEED`ADMIN; @assert hasattr(%!,CONFIG`STORE)=think setq(web_response,u(%!/WEB`RESULT`ERROR,Install the chargen-config package to change these settings here.)); think setq(web_settings,u(%!/FUN`CONFIG`SETTINGS)); think setq(web_errors,iter(filterbool(%!/WEB`SETTING`WRONG,%q<web_settings>),json(object,%i0,json(string,u(%!/WEB`SETTING`PROBLEM,%i0))),%b,%r)); @assert not(strlen(%q<web_errors>))=think setq(web_response,u(%!/WEB`RESULT`ERRORS,%q<web_errors>)); think setq(web_changed,filterbool(%!/WEB`SETTING`CHANGED,%q<web_settings>)); @dolist/inline %q<web_changed>={@include/args %!/WEB`SETTING`WRITE=setting,##}; think setq(web_response,u(%!/WEB`RESULT`ADMIN,if(words(%q<web_changed>),Saved.,Nothing changed.),settings))
+          @include %!/WEB`NEED`ADMIN; @assert t(strlen(u(%!/FUN`CONFIG`BY)))=think setq(web_response,u(%!/WEB`RESULT`ERROR,Install the chargen-config package to change these settings here.)); think setq(web_settings,u(%!/FUN`CONFIG`SETTINGS)); think setq(web_errors,iter(filterbool(%!/WEB`SETTING`WRONG,%q<web_settings>),json(object,%i0,json(string,u(%!/WEB`SETTING`PROBLEM,%i0))),%b,%r)); @assert not(strlen(%q<web_errors>))=think setq(web_response,u(%!/WEB`RESULT`ERRORS,%q<web_errors>)); think setq(web_changed,filterbool(%!/WEB`SETTING`CHANGED,%q<web_settings>)); @dolist/inline %q<web_changed>={@include/args %!/WEB`SETTING`WRITE=setting,##}; think setq(web_response,u(%!/WEB`RESULT`ADMIN,if(words(%q<web_changed>),Saved.,Nothing changed.),settings))
         flags: [cmdsyntax]
       # %<setting> a setting that changed: stored, and told to ACONFIG with what +config tells it.
       WEB`SETTING`WRITE:
@@ -1854,11 +1911,12 @@ objects:
         flags: [funsyntax]
 
       # ---- hooks ------------------------------------------------------------------
-      # Runs hook ON`%<step>, then every ON`%<step>`<NAME> a bridge set, in name order (chargen-jobs sets
-      # ON`SUBMIT`JOBS and its kin), so a bridge never takes the hook a game fills in.
+      # Runs hook ON`%<step>, then each package's attribute in the chargen/on-<step> slot, in the admin's order
+      # (chargen-jobs fills them with ON`SUBMIT`JOBS and its kin), then every other ON`%<step>`<NAME> set here, in
+      # name order, so a package never takes the hook a game fills in.
       INC`ON`RUN:
         value: |-
-          @dolist/inline [if(hasattr(%!,ON`%<step>),ON`%<step>)] [sort(lattr(%!/ON`%<step>`*))]={@trigger/args %!/##=0,%<character>,1,%<actor>,2,%<message>,character,%<character>,actor,%<actor>,message,%<message>,round,%<round>,record,%<record>}
+          @dolist/inline [if(hasattr(%!,ON`%<step>),%!/ON`%<step>)] [setunion(v(SLOT`ON`%<step>),iter(sort(lattr(%!/ON`%<step>`*)),%!/%i0),,keep)]={@trigger/args ##=0,%<character>,1,%<actor>,2,%<message>,character,%<character>,actor,%<actor>,message,%<message>,round,%<round>,record,%<record>}
         flags: [cmdsyntax]
       # A game fills these in. Each runs as this object after the change, with the names and positions given.
       ON`SUBMIT: |-

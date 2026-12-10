@@ -663,6 +663,10 @@ public sealed class PackageWriteTransaction : IAsyncDisposable
 				leaf.Owner is null ? null : await leaf.Owner.WithCancellation(cancellationToken))
 			: null;
 
+	/// <summary>The value of the attribute at <paramref name="path"/>, or null when it is not set.</summary>
+	public async Task<MString?> ReadAttributeAsync(DBRef dbref, string[] path, CancellationToken cancellationToken)
+		=> (await LeafAsync(dbref, path, cancellationToken))?.Value;
+
 	public async Task SetAttributeAsync(DBRef dbref, string[] path, MString value, SharpPlayer owner, CancellationToken cancellationToken)
 	{
 		using var forward = AdmitWrite();

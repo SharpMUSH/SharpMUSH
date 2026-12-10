@@ -1,7 +1,7 @@
-format: "1.25"
+format: "1.28"
 package: jobs
 title: "Jobs"
-version: 1.22.1
+version: 1.23.0
 authors: [SharpMUSH]
 description: "Jobs: requests from players to staff, worked in buckets, with the +job/+request commands players of AnomalyJobs and Volund's job system know, and the routes the jobs-app portal application reads."
 license: MIT
@@ -169,6 +169,14 @@ commands:
   - name: "+buckets"
     object: jobs
     attribute: CMD`BUCKET
+
+slots:
+  - name: hints
+    kind: list
+    since: 1.23.0
+    object: jobs
+    attribute: SLOT`HINTS
+    description: "A line added to one of this package's messages. The contribution is HINT`<MESSAGE>: <MESSAGE> names the message, and the attribute's value is the line, given %1 and on."
 
 objects:
   # The command object. WIZARD because it creates and changes the job objects, sets its global
@@ -525,10 +533,11 @@ objects:
       # lists the approvals waiting to be checked.
       FUN`COMMAND`ROUTE: |-
         switch(1,not(strlen(%0)),if(isint(%1),view,list),cand(strmatch(%0,all),isint(%q<cmd_left_side>)),view,cand(strmatch(%0,audit),not(isint(%q<cmd_left_side>))),audits,t(strlen(get({{jobs}}/DATA`ALIAS`%0))),get({{jobs}}/DATA`ALIAS`%0),%0)
-      # A line a bridge adds to one of this object's messages: HINT`<message>, set here by a bridge such as
-      # jobs-help. %1 on are passed to it. Nothing when no bridge set one, so the message stands without it.
+      # A line a package adds to one of this object's messages: HINT`<message>, filling the jobs/hints slot, as
+      # jobs-help does, or a branch HINT`<package> with one HINT`<package>`<message> leaf each. %1 on are
+      # passed to it. Nothing when no package adds one, so the message stands without it.
       FUN`HINT: |-
-        if(hasattr(%!,HINT`%0),%b[u(%!/HINT`%0,%1,%2)])
+        iter(setunion(v(SLOT`HINTS),iter(lattr(%!/HINT`*),%!/%i0),,keep),iter(if(words(lattr(%i0`*)),iter(lattr(%i0`*),before(%i1,/)/%i0),%i0),if(strmatch(last(%i0,`),%0),%b[u(%i0,%1,%2)]),%b,),%b,)
       # %<switch> as typed to %<command>, which has the switches of %<kind> (JOB or BUCKET) and its help
       # in topic %<topic>: the switches it could be short for, or that it is none.
       FUN`ERROR`SWITCH: |-

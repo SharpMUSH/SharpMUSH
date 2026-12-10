@@ -70,7 +70,23 @@ public static class PackageBatchPlanner
 		{
 			projected.RemoveAll(p => Same(p.Id, pair.Key));
 			projected.Add(new(pair.Key, pair.Value.Manifest.Version.ToString(), "projection", null,
-				pair.Value.Commit, null, DateTimeOffset.UnixEpoch, 0));
+				pair.Value.Commit, null, DateTimeOffset.UnixEpoch, 0)
+			{
+				Slots = pair.Value.Manifest.DeclaredSlots,
+				Contributions = pair.Value.Manifest.Contributions
+			});
+		}
+
+		// Every package the batch installs or updates, and every one it leaves, must agree on slots once it is done.
+		foreach (var candidate in selected.Values.Where(c => Requested(c.Manifest.Name, PackageBatchAction.Install)))
+		{
+			var others = projected.Where(p => !Same(p.Id, candidate.Manifest.Name)).Select(PackageSlotCheck.Of).ToList();
+			var previous = installed.GetValueOrDefault(candidate.Manifest.Name) is { } current ? PackageSlotCheck.Of(current) : null;
+			foreach (var blocked in PackageSlotCheck.Plan(PackageSlotCheck.Of(candidate.Manifest), previous, others)
+				.Where(change => change.Action == PackageSlotAction.Blocked))
+			{
+				Block(candidate.Manifest.Name, "slot", $"{candidate.Manifest.Name}: slot {blocked.Slot}: {blocked.Detail}");
+			}
 		}
 
 		var running = projection.Plugins.Where(IsRunning).Select(p => p.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -152,7 +168,7 @@ public static class PackageBatchPlanner
 			if (candidate is null) return;
 			selected[id] = candidate;
 			visiting.Add(id);
-			foreach (var dependency in candidate.Manifest.Dependencies.OrderBy(d => d.PackageId, StringComparer.OrdinalIgnoreCase))
+			foreach (var dependency in PackageSlotCheck.EffectiveDependencies(candidate.Manifest).OrderBy(d => d.PackageId, StringComparer.OrdinalIgnoreCase))
 			{
 				if (Requested(dependency.PackageId, PackageBatchAction.Uninstall))
 				{
@@ -225,7 +241,7 @@ public static class PackageBatchPlanner
 			if (desired is null) return false;
 			var stillRequired = pluginRequirement
 				? desired.Manifest.RequiredPlugins.Contains(dependency, StringComparer.OrdinalIgnoreCase)
-				: desired.Manifest.Dependencies.Any(d => Same(d.PackageId, dependency));
+				: PackageSlotCheck.EffectiveDependencies(desired.Manifest).Any(d => Same(d.PackageId, dependency));
 			if (stillRequired) return false;
 			Before(update, after);
 			return true;

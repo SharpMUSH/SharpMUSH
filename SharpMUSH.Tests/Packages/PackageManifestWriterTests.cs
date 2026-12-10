@@ -167,6 +167,27 @@ public class PackageManifestWriterTests
 	}
 
 	[Test]
+	public async Task SlotsAndContributionsRoundTrip()
+	{
+		PackageSlotSpec[] slots =
+		[
+			new("card", PackageSlotKind.Pipeline, PackageSlotForm.Attribute, Version("2.0.0"),
+				"%0 is the card text; return it changed.", "widget", "SLOT`CARD"),
+			new("fields", PackageSlotKind.List, PackageSlotForm.Attribute, Version("2.4.0"),
+				"Return one field: label, then value.", "widget", "SLOT`FIELDS", Limit: 3)
+		];
+		PackageContributionSpec[] contributions =
+		[
+			new("kitchen-sink/card", PackageSlotForm.Attribute, "widget", "MULTILINE"),
+			new("scene/card", PackageSlotForm.Attribute, "hall", "DESCRIBE")
+		];
+		var again = RoundTrip(Maximal() with { Format = new PackageFormatVersion(1, 28), Slots = slots, Contributes = contributions, Title = "Test package" });
+
+		await Assert.That(again.DeclaredSlots).IsEquivalentTo(slots);
+		await Assert.That(again.Contributions).IsEquivalentTo(contributions);
+	}
+
+	[Test]
 	public async Task AttributeEntriesRoundTrip()
 	{
 		PackageAttributeEntrySpec[] entries =

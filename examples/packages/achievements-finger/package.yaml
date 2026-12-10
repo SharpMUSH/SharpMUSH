@@ -1,7 +1,7 @@
-format: "1.20"
+format: "1.28"
 package: achievements-finger
 title: "Achievements: featured plaques on +finger"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "Shows the plaques a character features on their +oocfinger."
 license: MIT
@@ -12,7 +12,7 @@ bridge: true
 requires_server: ">=1.0"
 
 # A bridge: it joins two packages that do not know about each other. achievements keeps which plaques a character
-# features on the character, where only wizards write, and finger works out a field from a SHOW`<KEY> beside it. This package is that field;
+# features on the character, where only wizards write, and a package adds a +finger field by filling finger/profile-fields, with a SHOW leaf that works it out. This package is that field;
 # uninstalling it takes it off +finger, and neither package changes.
 #
 # The field is worked out every time it is read, from the plaques the character holds now: they choose which to
@@ -20,17 +20,25 @@ requires_server: ">=1.0"
 # player cannot set the field with +finger/set, as it is not one of their PROFILE` values.
 depends:
   - package: achievements
-    version: ">=1.0"
+    version: ">=1.3"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/achievements/
       branch: main
   - package: finger
-    version: ">=1.5"
+    version: ">=1.10"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/finger/
       branch: main
+
+contributes:
+  - slot: finger/profile-fields
+    object: achievements_finger_field
+    attribute: FIELD`ACHIEVEMENTS
+  - slot: achievements/topics
+    object: achievements_finger_help
+    attribute: TOPICS
 
 objects:
   # The field, an entry in +finger's field table (staff move or remove it with +config finger/fields like any other),
@@ -45,13 +53,18 @@ objects:
         OOC
       FIELD`ACHIEVEMENTS`ORDER: |-
         60
-      SHOW`ACHIEVEMENTS: |-
+      FIELD`ACHIEVEMENTS`SHOW: |-
         u({{achievements/achievements}}/FUN`FEATURED`NAMES,objid(%<target>))
 
   # The topic, beside the achievements topics: +help achievements finger once achievements-help is installed too.
   - ref: achievements_finger_help
-    target: "{{achievements/achievements_help}}"
+    type: thing
+    name: "Achievements Finger help"
     attributes:
+      HELP: |-
+        The +help topics achievements-finger adds to achievements's.
+      TOPICS: |-
+        {{achievements_finger_help}}
       HELP`ACHIEVEMENTS`FINGER: |-
         The plaques you feature show on your `+oocfinger`, under Plaques, in the order you featured them. Feature one with `+achievements/feature <plaque>`; see `+help achievements`.
 

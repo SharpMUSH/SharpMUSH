@@ -1,7 +1,7 @@
-format: "1.20"
+format: "1.28"
 package: achievements-help
 title: "Achievements: +help topics"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "Puts the Achievements topics into +help: registers the achievements package's help with the +help librarian."
 license: MIT
@@ -16,21 +16,26 @@ requires_server: ">=0.1"
 # uninstalling it takes the topics out of +help, and neither package changes.
 depends:
   - package: achievements
-    version: ">=1.0"
+    version: ">=1.3"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/achievements/
       branch: main
   - package: plus-help
-    version: ">=1.0"
+    version: ">=1.10"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help/
       branch: main
+
+contributes:
+  - slot: plus-help/sources
+    object: achievements_help_registration
+    attribute: SRC`ACHIEVEMENTS
 
 objects:
   - ref: achievements_help_registration
     target: "{{plus-help/librarian}}"
     attributes:
       SRC`ACHIEVEMENTS: |-
-        {{achievements/achievements_help}}
+        {{achievements/achievements_help}} [iter(get({{achievements/achievements_help}}/SLOT`TOPICS),u(%i0))]

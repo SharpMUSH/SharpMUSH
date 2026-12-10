@@ -1,7 +1,7 @@
-format: "1.20"
+format: "1.28"
 package: autoset-config
 title: "Autoset: +config rules"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "Puts autoset's rules into +config: registers the Autoset object with the +config registry, so wizards add, change and remove rules with +config autoset."
 license: MIT
@@ -17,17 +17,25 @@ requires_server: ">=1.0"
 # how to change them.
 depends:
   - package: autoset
-    version: ">=1.0"
+    version: ">=1.3"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/autoset/
       branch: main
   - package: plus-config
-    version: ">=1.0"
+    version: ">=1.6"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-config/
       branch: main
+
+contributes:
+  - slot: plus-config/systems
+    object: config_registration
+    attribute: SYSTEM`AUTOSET
+  - slot: autoset/topics
+    object: config_help
+    attribute: TOPICS
 
 objects:
   - ref: config_registration
@@ -39,8 +47,13 @@ objects:
   # +help autoset config, beside the autoset package's own topics. Bodies are evaluated, so brackets, parentheses and
   # percent signs are escaped.
   - ref: config_help
-    target: "{{autoset/autoset_help}}"
+    type: thing
+    name: "Autoset Config help"
     attributes:
+      HELP: |-
+        The +help topics autoset-config adds to autoset's.
+      TOPICS: |-
+        {{config_help}}
       LOCK`AUTOSET`CONFIG: |-
         perm^roles.admin|perm^config.admin
       HELP`AUTOSET`CONFIG: |-

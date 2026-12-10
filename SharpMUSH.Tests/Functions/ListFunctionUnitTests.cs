@@ -332,6 +332,20 @@ public class ListFunctionUnitTests
 	[Arguments("setunion(#105 #7,#105:1,%b,d)", "#7 #105")]
 	[Arguments("setinter(#105:1 #7,#105,%b,d)", "#105:1")]
 	[Arguments("setunion(apple pear,APPLE,%b,d)", "apple pear")]
+	// keep: first-seen order, an object's dbref and objid are one item, alone or before /<attribute>.
+	[Arguments("setunion(c a b a,b d a,%b,keep)", "c a b d")]
+	[Arguments("setunion(#105:1/B #105:1/A,#105/C #105/a #7/A,%b,keep)", "#105:1/B #105:1/A #105/C #7/A")]
+	[Arguments("setunion(#105 #7,#105:1 #9,%b,keep)", "#105 #7 #9")]
+	[Arguments("setunion(,#5/X #5/X,%b,keep)", "#5/X")]
+	[Arguments("setdiff(#105/B #9/A #105/C,#105:1/b,%b,keep)", "#9/A #105/C")]
+	[Arguments("setinter(z #105:1/X y,y #105/x,%b,keep)", "#105:1/X y")]
+	[Arguments("setunion(c a b,b d,%b,-keep)", "d b a c")]
+	[Arguments("sort(c a b a,keep)", "c a b a")]
+	[Arguments("sort(c a b a,-keep)", "a b a c")]
+	[Arguments("sortkey(#lambda/strlen\\(%0\\),ccc a bb,keep)", "ccc a bb")]
+	[Arguments("sortkey(#lambda/strlen\\(%0\\),ccc a bb,-keep)", "bb a ccc")]
+	[Arguments("unique(c a #5/X b a #5:1/x,keep)", "c a #5/X b")]
+	[Arguments("unique(c a b a,-keep)", "b a c")]
 	// Penn sort.3/sort.4 — ANSI-aware sort. SharpMUSH preserves ANSI through sort
 	// (superior behavior), so sorted output retains formatting. PennMUSH strips it.
 	// Comparison is correct in both — only output representation differs.

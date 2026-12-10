@@ -70,7 +70,9 @@
         {
             @* The application's play session: only the packages it declares, ended when the page goes. *@
             <CascadingValue TValue="IPlaySession" Value="_playSession" IsFixed="true" @key="_playSession">
-                <DynamicComponent Type="_componentType" />
+                <PackageScope Package="@_app.OwningPackage">
+                    <DynamicComponent Type="_componentType" />
+                </PackageScope>
             </CascadingValue>
         }
         else
@@ -93,7 +95,9 @@
     else
     {
         <CascadingValue Name="@SchemaApplicationHost.TrafficApp" Value="_app.Slug" IsFixed="true">
-            <SchemaApplicationHost @key="_generation" Document="_schema" Data="_data" DataUrl="@_dataUrl" />
+            <PackageScope Package="@_app.OwningPackage">
+                <SchemaApplicationHost @key="_generation" Document="_schema" Data="_data" DataUrl="@_dataUrl" />
+            </PackageScope>
         </CascadingValue>
     }
 </div>

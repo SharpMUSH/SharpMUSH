@@ -73,6 +73,16 @@ public partial class PackageInstallService
 		// softcode: there is no plan/changeset to compute. Verify + trust-gate +
 		// deposit the binaries, then record the install (with the deployed file
 		// list) and return. The plugin loads on the next boot.
+		// The package's stylesheets are read once, here, so what is stored is what was checked.
+		switch (await PackageStyleFiles.LoadAsync(manifest, fileSource, cancellationToken))
+		{
+			case PackageStyleLoad loaded:
+				manifest = loaded.Manifest;
+				break;
+			case Error<string> error:
+				return error;
+		}
+
 		if (manifest.Kind is PackageKind.Plugin or PackageKind.Ui)
 		{
 			return await ApplyManagedAsync(manifest, request, fileSource, cancellationToken) switch
@@ -208,6 +218,21 @@ public partial class PackageInstallService
 			return new Error<string>($"Plan is blocked: {string.Join("; ", blockedCommands.Select(c => $"command {c.Name}: {c.Detail}"))}");
 		}
 
+		if (await RefuseSlotsAsync(manifest, inputs.Installed) is { } refusedSlots)
+		{
+			return refusedSlots;
+		}
+
+		if (await RefuseSlotDestinationsAsync(manifest.Name, manifest.DeclaredSlots, run.ObjidByRef) is { } sharedStore)
+		{
+			return sharedStore;
+		}
+
+		if (await RefuseDependencyLoopAsync(manifest.Name, DependencyRecords(manifest)) is { } dependencyLoop)
+		{
+			return dependencyLoop;
+		}
+
 		return await ApplyChangesetAsync(run, application, cancellationToken) switch
 		{
 			PackageApplyResult applied => await AfterCommitAsync(run, applied),
@@ -222,7 +247,7 @@ public partial class PackageInstallService
 	private async Task<CommittedApply> AfterCommitAsync(ApplyRun run, PackageApplyResult applied)
 	{
 		await wiki.DeleteReleasedAsync(run.Writes, run.WikiDeletions, WikiEditor(run.PackageManager), run.Notes);
-		await registry.PrunePackageRevisionsAsync(run.Manifest.Name, run.Request.KeepRevisions);
+		await registry.PrunePackageRevisionsAsync(run.Manifest.Name, Math.Max(1, run.Request.KeepRevisions));
 		await SyncCommandsAsync(run.Inputs.Installed?.Commands, run.Commands, run.Notes);
 		return new CommittedApply(applied, run.Changeset);
 	}
@@ -614,12 +639,15 @@ public partial class PackageInstallService
 			WikiLandingPage = run.WikiLandingPage,
 			Preferences = manifest.Preferences,
 			Commands = run.Commands,
+			Slots = NullIfEmpty(manifest.DeclaredSlots),
+			Contributions = NullIfEmpty(manifest.Contributions),
+			Styles = manifest.StyleSheet,
+			GlobalStyles = manifest.GlobalStyleSheet,
 			Credits = PackageCredits.Of(manifest)
 		});
 
-		await writes.SetPackageDependenciesAsync(manifest.Name, manifest.Dependencies
-			.Select(d => new PackageDependencyRecord(manifest.Name, d.PackageId, d.Constraint.ToString()))
-			.ToList());
+		var dependencies = DependencyRecords(manifest);
+		await writes.SetPackageDependenciesAsync(manifest.Name, dependencies);
 
 		if (application is not null)
 		{
@@ -642,9 +670,20 @@ public partial class PackageInstallService
 			WikiCollectionName = manifest.WikiCollectionName,
 			WikiLandingPage = run.WikiLandingPage,
 			Preferences = manifest.Preferences,
-			Commands = run.Commands ?? []
+			Commands = run.Commands ?? [],
+			Slots = NullIfEmpty(manifest.DeclaredSlots),
+			Contributions = NullIfEmpty(manifest.Contributions),
+			Styles = manifest.StyleSheet,
+			GlobalStyles = manifest.GlobalStyleSheet,
+			Dependencies = dependencies
 		};
 
+		// Where the installed revision kept its slot lists, then the lists themselves, before the revision record: that
+		// write cannot be undone, so it stays the last one before the commit.
+		var retiredStores = await SlotStoresAsync(run.Inputs.Installed);
+		await WriteSlotListsAsync(writes, run.Notes, cancellationToken, retiredStores,
+			pending: (manifest.Name, run.ObjidByRef, run.FinalValues.Keys),
+			before: await ContributionEndpointsAsync(run.Inputs.Installed));
 		await registry.AddPackageRevisionAsync(new PackageRevisionRecord(
 			manifest.Name, revision,
 			run.Inputs.Installed is null ? PackageRevisionKind.Install : PackageRevisionKind.Upgrade,
@@ -687,6 +726,18 @@ public partial class PackageInstallService
 		if (issues.Count > 0)
 		{
 			return Blocked(issues);
+		}
+
+		if (await RefuseSlotsAsync(manifest,
+			await registry.GetInstalledPackageAsync(manifest.Name) is InstalledPackageRecord current ? current : null) is { } refusedSlots)
+		{
+			return refusedSlots;
+		}
+
+		// Before DeployAsync, for the same reason: a plugin's contributions imply edges like a softcode package's do.
+		if (await RefuseDependencyLoopAsync(manifest.Name, DependencyRecords(manifest)) is { } dependencyLoop)
+		{
+			return dependencyLoop;
 		}
 
 		return await managedInstaller.DeployAsync(manifest, request, fileSource, cancellationToken) switch
@@ -758,12 +809,14 @@ public partial class PackageInstallService
 		{
 			WikiCollectionName = manifest.WikiCollectionName,
 			Preferences = manifest.Preferences,
+			Slots = NullIfEmpty(manifest.DeclaredSlots),
+			Contributions = NullIfEmpty(manifest.Contributions),
+			Styles = manifest.StyleSheet,
+			GlobalStyles = manifest.GlobalStyleSheet,
 			Credits = PackageCredits.Of(manifest)
 		});
 
-		await registry.SetPackageDependenciesAsync(manifest.Name, manifest.Dependencies
-			.Select(d => new PackageDependencyRecord(manifest.Name, d.PackageId, d.Constraint.ToString()))
-			.ToList());
+		await registry.SetPackageDependenciesAsync(manifest.Name, DependencyRecords(manifest));
 
 		// A minimal revision snapshot: a managed package has no objects/attributes,
 		// so history retains the version and deployment metadata without an object snapshot.
@@ -771,7 +824,11 @@ public partial class PackageInstallService
 			manifest.Version.ToString(), [], [], [], Readme: request.Readme, Plugins: manifest.Plugins)
 		{
 			WikiCollectionName = manifest.WikiCollectionName,
-			Preferences = manifest.Preferences
+			Preferences = manifest.Preferences,
+			Slots = NullIfEmpty(manifest.DeclaredSlots),
+			Contributions = NullIfEmpty(manifest.Contributions),
+			Styles = manifest.StyleSheet,
+			GlobalStyles = manifest.GlobalStyleSheet
 		};
 		await registry.AddPackageRevisionAsync(new PackageRevisionRecord(
 			manifest.Name, revision,
@@ -781,7 +838,7 @@ public partial class PackageInstallService
 			JsonSerializer.Serialize(request.ConfigureAnswers, SnapshotJson),
 			"[]",
 			DateTimeOffset.UtcNow));
-		await registry.PrunePackageRevisionsAsync(manifest.Name, request.KeepRevisions);
+		await registry.PrunePackageRevisionsAsync(manifest.Name, Math.Max(1, request.KeepRevisions));
 
 		return new PackageApplyResult(revision, new Dictionary<string, string>(StringComparer.Ordinal), notes);
 	}

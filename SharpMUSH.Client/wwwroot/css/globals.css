@@ -180,3 +180,9 @@ h1:focus {
 	outline: 2px solid var(--accent);
 	outline-offset: 2px;
 }
+
+/* The box PackageScope puts around a package's content, which its stylesheet is scoped to. It draws nothing and
+   changes no layout. */
+.package-scope {
+	display: contents;
+}

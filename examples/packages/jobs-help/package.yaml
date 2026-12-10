@@ -1,7 +1,7 @@
-format: "1.20"
+format: "1.28"
 package: jobs-help
 title: "Jobs: +help topics"
-version: 1.1.1
+version: 1.2.0
 authors: [SharpMUSH]
 description: "Puts the Jobs topics into +help: registers the jobs package's help with the +help librarian, and points its messages at +help."
 license: MIT
@@ -16,17 +16,25 @@ requires_server: ">=0.1"
 # uninstalling it takes the topics out of +help, and neither package changes.
 depends:
   - package: jobs
-    version: ">=1.16"
+    version: ">=1.23"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/jobs/
       branch: main
   - package: plus-help
-    version: ">=1.0"
+    version: ">=1.10"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help/
       branch: main
+
+contributes:
+  - slot: plus-help/sources
+    object: help_registration
+    attribute: SRC`JOBS
+  - slot: jobs/hints
+    object: message_hints
+    attribute: HINT`SWITCHES
 
 objects:
   - ref: help_registration

@@ -1,7 +1,7 @@
-format: "1.20"
+format: "1.28"
 package: availability-help
 title: "Availability: +help topics"
-version: 1.1.1
+version: 1.2.0
 authors: [SharpMUSH]
 description: "Puts the Availability topics into +help: registers the availability package's help with the +help librarian, and points its messages at +help."
 license: MIT
@@ -16,30 +16,40 @@ requires_server: ">=0.1"
 # uninstalling it takes the topics out of +help, and neither package changes.
 depends:
   - package: availability
-    version: ">=1.3"
+    version: ">=1.9"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/availability/
       branch: main
   - package: plus-help
-    version: ">=1.0"
+    version: ">=1.10"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help/
       branch: main
+
+contributes:
+  - slot: plus-help/sources
+    object: help_registration
+    attribute: SRC`AVAIL
+  - slot: availability/hints
+    object: message_hints
+    attribute: HINT`AVAILABILITY-HELP
 
 objects:
   - ref: help_registration
     target: "{{plus-help/librarian}}"
     attributes:
       SRC`AVAIL: |-
-        {{availability/availability_help}}
+        {{availability/availability_help}} [iter(get({{availability/availability_help}}/SLOT`TOPICS),u(%i0))]
 
   # Lines the availability package's messages end with when +help is here, through its FUN`HINT: HINT`<message>.
   - ref: message_hints
     target: "{{availability/availability}}"
     attributes:
-      HINT`SWITCHES: |-
+      HINT`AVAILABILITY-HELP: |-
+        availability-help's entries for availability/hints, one leaf each.
+      HINT`AVAILABILITY-HELP`SWITCHES: |-
         +help avail lists them.
-      HINT`WHEN: |-
+      HINT`AVAILABILITY-HELP`WHEN: |-
         +help avail when lists what a time can say.

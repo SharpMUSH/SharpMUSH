@@ -165,3 +165,4 @@
 .pkg-row ::deep .pkg-row-icon.pkg-kind-application { color: var(--info); }
 .pkg-row ::deep .pkg-row-icon.pkg-kind-plugin { color: var(--special); }
 .pkg-row ::deep .pkg-row-icon.pkg-kind-wiki { color: var(--success); }
+.pkg-row ::deep .pkg-row-icon.pkg-kind-slot { color: var(--accent); }

@@ -1,7 +1,7 @@
-format: "1.16"
+format: "1.28"
 package: relationships-scene
 title: "Relationships: last scene together"
-version: 1.0.4
+version: 1.1.0
 authors: [SharpMUSH]
 description: "Adds Last scene together to the +rel card and the portal's name card: the latest scene you and that character both belong to, linked to its log."
 license: MIT
@@ -18,7 +18,7 @@ plugins: [scene]
 # never runs code that calls scenelist().
 depends:
   - package: relationships
-    version: ">=1.0"
+    version: ">=1.7"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/relationships/
@@ -30,6 +30,14 @@ depends:
       path: examples/packages/scene/
       branch: main
 
+contributes:
+  - slot: relationships/lines
+    object: card_line
+    attribute: LINE`030`SCENE
+  - slot: relationships/topics
+    object: card_help
+    attribute: TOPICS
+
 objects:
   # One more card line on the Relationships object, the way its help says lines are added: LINE`<order>`<KEY> is
   # the label, SHOW`<KEY> the value, LINK`<KEY> the portal page it links to. %<viewer> is the reader and
@@ -40,9 +48,9 @@ objects:
     attributes:
       LINE`030`SCENE: |-
         Last scene together
-      SHOW`SCENE: |-
+      LINE`030`SCENE`SHOW: |-
         if(strlen(setr(shared_scene,u(%!/FUN`SCENE`SHARED,%<viewer>,%<target>))),firstof(scene(%q<shared_scene>,title),Scene %q<shared_scene>) · [u(%!/FUN`SCENE`WHEN,%q<shared_scene>)])
-      LINK`SCENE: |-
+      LINE`030`SCENE`LINK: |-
         if(strlen(setr(shared_scene,u(%!/FUN`SCENE`SHARED,%<viewer>,%<target>))),/scenes/%q<shared_scene>)
       # %0 the reader, %1 the character: the id of the latest scene both belong to, or empty. Nothing for the
       # reader's own card or a visitor.
@@ -57,8 +65,13 @@ objects:
         flags: [funsyntax]
 
   - ref: card_help
-    target: "{{relationships/rel_help}}"
+    type: thing
+    name: "Relationships Scene help"
     attributes:
+      HELP: |-
+        The +help topics relationships-scene adds to relationships's.
+      TOPICS: |-
+        {{card_help}}
       HELP`REL`SCENE: |-
         With `relationships-scene` installed, a card shows Last scene together: the latest scene you and that character both belong to, and how long since anyone posed in it. In the portal it links to the scene's log.
 

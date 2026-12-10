@@ -1,7 +1,7 @@
-format: "1.20"
+format: "1.28"
 package: multidescer-help
 title: "Multi-descer: +help topics"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "Puts the Multi-descer topics into +help: registers the multidescer package's help with the +help librarian."
 license: MIT
@@ -22,11 +22,16 @@ depends:
       path: examples/packages/multidescer/
       branch: main
   - package: plus-help
-    version: ">=1.0"
+    version: ">=1.10"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help/
       branch: main
+
+contributes:
+  - slot: plus-help/sources
+    object: multidescer_help_registration
+    attribute: SRC`MULTIDESCER
 
 objects:
   - ref: multidescer_help_registration

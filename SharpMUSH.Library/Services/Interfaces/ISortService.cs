@@ -29,7 +29,12 @@ public interface ISortService
 		UncasedAttributeContent,
 		CasedAttributeContent,
 		/// <summary>Culture-invariant collation, as TinyMUX sorts text: <c>a A b B</c>.</summary>
-		Collated
+		Collated,
+		/// <summary>
+		/// <c>keep</c>: no sorting, each item where it first appears; a dbref and an objid of one object are the same
+		/// item, alone or before <c>/&lt;attribute&gt;</c>.
+		/// </summary>
+		KeepOrder
 	}
 
 	SortInformation StringToSortType(string sortType);

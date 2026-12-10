@@ -1,7 +1,7 @@
-format: "1.20"
+format: "1.28"
 package: bboards-config
 title: "Bulletin boards: +config settings"
-version: 1.1.1
+version: 1.2.0
 authors: [SharpMUSH]
 description: "Puts the Bulletin boards settings into +config: registers them with the +config registry, so staff see and change them with +config bboards, and points its messages at +config."
 license: MIT
@@ -16,17 +16,25 @@ requires_server: ">=0.1"
 # This package is the leaf that tells the +config registry where they are, and the lines that point its messages at +config.
 depends:
   - package: bboards
-    version: ">=1.7"
+    version: ">=1.12"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/bboards/
       branch: main
   - package: plus-config
-    version: ">=1.0"
+    version: ">=1.6"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-config/
       branch: main
+
+contributes:
+  - slot: plus-config/systems
+    object: config_registration
+    attribute: SYSTEM`BBOARDS
+  - slot: bboards/hints
+    object: message_hints
+    attribute: HINT`BBOARDS-CONFIG
 
 objects:
   - ref: config_registration
@@ -39,7 +47,9 @@ objects:
   - ref: message_hints
     target: "{{bboards/bboards}}"
     attributes:
-      HINT`DEFAULTS: |-
+      HINT`BBOARDS-CONFIG: |-
+        bboards-config's entries for bboards/hints, one leaf each.
+      HINT`BBOARDS-CONFIG`DEFAULTS: |-
         ·%b+config bboards changes the defaults.
-      HINT`DEFAULT: |-
+      HINT`BBOARDS-CONFIG`DEFAULT: |-
         +config bboards/default-%0=<value> changes it.

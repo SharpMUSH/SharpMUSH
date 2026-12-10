@@ -1,7 +1,7 @@
-format: "1.20"
+format: "1.28"
 package: lore-config
 title: "Lore: +config settings"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "Puts the lore settings into +config: who shares a circle's lore, whether what you were told can be passed on, whether sharing is done in person, and the channels told of shares and of lore made public."
 license: MIT
@@ -22,11 +22,16 @@ depends:
       path: examples/packages/lore/
       branch: main
   - package: plus-config
-    version: ">=1.0"
+    version: ">=1.6"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-config/
       branch: main
+
+contributes:
+  - slot: plus-config/systems
+    object: config_registration
+    attribute: SYSTEM`LORE
 
 objects:
   - ref: config_registration

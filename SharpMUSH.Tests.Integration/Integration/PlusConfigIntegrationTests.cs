@@ -273,4 +273,18 @@ public class PlusConfigIntegrationTests
 			await As(staff, $"+config/unregister {system}");
 		}
 	}
+
+	/// <summary>
+	/// A package registers its settings by filling the plus-config/systems slot: the manager lists its SYSTEM`&lt;NAME&gt;
+	/// attribute in the registry's SLOT`SYSTEMS, and +config reads the system from there.
+	/// </summary>
+	[Test]
+	public async Task APackageRegistersItsSystemThroughTheSystemsSlot()
+	{
+		var registry = $"#{DBRef.Parse((await WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>().GetPackageObjectsAsync("plus-config")).First(o => o.Ref == "registry").Objid).Number}";
+		var slot = await God($"think get({registry}/SLOT`SYSTEMS)");
+		await Assert.That(slot).Contains("/SYSTEM`SCENE");
+		await Assert.That(await God($"think u({registry}/FUN`SYSTEM`PACKAGED,scene)")).IsEqualTo("1");
+		await Assert.That(await God($"think wordpos(u({registry}/FUN`SYSTEM`ALL),scene)")).IsNotEqualTo("0");
+	}
 }

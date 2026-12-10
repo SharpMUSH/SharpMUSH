@@ -69,6 +69,11 @@
                         @onclick="@(() => _tab = PkgTab.Dependencies)">
                     @Loc["PkgDependencies"]
                 </button>
+                <button type="button" class="pkg-tab @(_tab == PkgTab.Slots ? "active" : "")" aria-pressed="@(_tab == PkgTab.Slots ? "true" : "false")"
+                        @onclick="@(() => _tab = PkgTab.Slots)">
+                    @Loc["PkgSlots"]
+                    <span class="pkg-tab-count">@(_slots?.Count.ToString() ?? "—")</span>
+                </button>
                 <div class="pkg-tabs-spacer"></div>
                 <div class="pkg-search">
                     <MudIcon Icon="@Icons.Material.Outlined.Search" Class="pkg-search-icon" />
@@ -82,6 +87,10 @@
             @if (_tab == PkgTab.Plugins)
             {
                 @PluginList
+            }
+            else if (_tab == PkgTab.Slots)
+            {
+                @SlotList
             }
             else if (_installedFailure is not null)
             {
@@ -206,7 +215,72 @@
 </ConfirmDialog>
 
 @code {
-    private enum PkgTab { Installed, Updates, Plugins, Dependencies }
+    private enum PkgTab { Installed, Updates, Plugins, Dependencies, Slots }
+
+    /// <summary>Every slot and who fills it, read with the installed packages.</summary>
+    private IReadOnlyList<PackageSlotView>? _slots;
+    private ApiFailure? _slotsFailure;
+
+    private async Task ReadSlotsAsync()
+    {
+        // Both fields are set from the same answer, so an earlier failure never outlives a later success.
+        var answer = await Packages.GetSlotsAsync();
+        _slotsFailure = answer is ApiFailure failure ? failure : null;
+        _slots = answer is IReadOnlyList<PackageSlotView> slots ? slots : null;
+    }
+
+    /// <summary>Sends the order the admin set for a slot, says what had to move, and reads the slots again.</summary>
+    private async Task OrderSlotAsync((string Slot, IReadOnlyList<string> Packages) asked)
+    {
+        switch (await Packages.OrderSlotAsync(asked.Slot, asked.Packages))
+        {
+            case PackageSlotOrderResult done:
+                foreach (var note in done.Notes)
+                {
+                    Snackbar.Add(note, Severity.Info);
+                }
+
+                break;
+            case ApiFailure failure:
+                Snackbar.Add(failure.Message, Severity.Error);
+                break;
+        }
+
+        await ReadSlotsAsync();
+    }
+
+    /// <summary>The slots the search finds, by slot name or by a package that declares or fills one.</summary>
+    private IEnumerable<PackageSlotView> FilteredSlots()
+        => string.IsNullOrWhiteSpace(_search)
+            ? _slots ?? []
+            : (_slots ?? []).Where(slot => slot.Name.Contains(_search, StringComparison.OrdinalIgnoreCase)
+                || slot.Fillers.Any(filler => filler.Package.Contains(_search, StringComparison.OrdinalIgnoreCase)));
+
+    private RenderFragment SlotList => __builder =>
+    {
+        if (_slotsFailure is not null)
+        {
+            <MudAlert Severity="Severity.Error" role="alert">@_slotsFailure.Message</MudAlert>
+        }
+        else if (_slots is null)
+        {
+            <SkeletonRows Count="3" Height="64" Gap="8" />
+        }
+        else if (FilteredSlots().ToList() is { Count: > 0 } shown)
+        {
+            <p class="pkg-slots-intro">@Loc["PkgSlotsIntro"]</p>
+            <div class="pkg-rows">
+                @foreach (var slot in shown)
+                {
+                    <SlotRow Slot="slot" OnOrder="OrderSlotAsync" />
+                }
+            </div>
+        }
+        else
+        {
+            <EmptyState Icon="@Icons.Material.Outlined.Input">@(_slots.Count == 0 ? Loc["PkgSlotsNone"] : Loc["PkgNoSearchMatch"])</EmptyState>
+        }
+    };
 
     /// <summary>The largest plugin upload the server accepts (<c>PluginUploadStore.MaxUploadBytes</c>).</summary>
     private const long MaxPluginUploadBytes = 20 * 1024 * 1024;
@@ -334,6 +408,7 @@
         };
 
         await ReloadPluginsAsync();
+        await ReadSlotsAsync();
 
         IReadOnlyList<InstalledPackageDto>? Failed(ApiFailure failure)
         {

@@ -29,6 +29,12 @@ public class PackagePlanService : IPackagePlanService
 			notes.Add($"{verb} application '{app.Slug}' ({app.Kind}) at /apps/{app.Slug}, served from '{app.SchemaUrl}'.");
 		}
 
+		// A package's stylesheets: say which, what they reach, and whether they changed, so the review shows them.
+		StyleNote(manifest.StyleFiles.Where(style => !style.Global).ToList(), manifest.StyleSheet, inputs.Installed?.Styles,
+			"portal stylesheet", "applied only inside the package's own applications and widgets", notes);
+		StyleNote(manifest.StyleFiles.Where(style => style.Global).ToList(), manifest.GlobalStyleSheet, inputs.Installed?.GlobalStyles,
+			"global portal stylesheet", "applied to every page of the portal", notes);
+
 		return new PackageChangeset(
 			manifest.Name,
 			inputs.Installed?.Version,
@@ -46,7 +52,7 @@ public class PackagePlanService : IPackagePlanService
 
 	/// <summary>
 	/// The admission gate every package kind passes before anything is written: each declared
-	/// dependency must be installed at a satisfying version, no declared conflict may be, and each
+	/// dependency, and each package whose slots it fills, must be installed at a satisfying version, no declared conflict may be, and each
 	/// plugin in <c>plugins:</c> must be running. The plan engine reports these as blockers; a managed
 	/// install, which has no plan, calls this directly.
 	/// </summary>
@@ -61,7 +67,7 @@ public class PackagePlanService : IPackagePlanService
 
 		var installedById = allInstalled.ToDictionary(p => p.Id, StringComparer.Ordinal);
 
-		foreach (var dependency in manifest.Dependencies)
+		foreach (var dependency in PackageSlotCheck.EffectiveDependencies(manifest))
 		{
 			if (!installedById.TryGetValue(dependency.PackageId, out var installed))
 			{
@@ -743,5 +749,20 @@ public class PackagePlanService : IPackagePlanService
 		var pattern = CommandDiscoveryService.UnescapePatternSeparator(match.Groups["pattern"].Value);
 		var words = pattern.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 		return string.Join(' ', words).ToLowerInvariant();
+	}
+
+	/// <summary>The review's line for one kind of stylesheet: added, kept, replaced or removed.</summary>
+	private static void StyleNote(IReadOnlyList<PackageStyleFile> files, string? after, string? before, string what, string reach,
+		List<string> notes)
+	{
+		if (files.Count > 0)
+		{
+			var change = before is null ? "Adds" : after is not null && after == before ? "Keeps" : "Replaces";
+			notes.Add($"{change} its {what} ({string.Join(", ", files.Select(style => style.File))}), {reach}.");
+		}
+		else if (before is not null)
+		{
+			notes.Add($"Removes its {what}.");
+		}
 	}
 }

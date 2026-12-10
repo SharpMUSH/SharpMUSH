@@ -1,7 +1,7 @@
-format: "1.16"
+format: "1.28"
 package: who-where
 title: "+who and +where"
-version: 1.10.4
+version: 1.11.0
 authors: [SharpMUSH]
 description: "+who and +where commands drawn with layout functions. +who lists name, alias, idle, connected, gender and location, by name or by idle, or matching a name; +where groups players under a line per location, or lists them by location or by name."
 license: MIT
@@ -10,6 +10,14 @@ keywords: [who, where, social]
 category: Community
 requires_server: ">=0.1"
 
+
+slots:
+  - name: status
+    kind: pipeline
+    since: 1.11.0
+    object: ww_functions
+    attribute: SLOT`WHO`STATUS
+    description: "A player's status in +who. %0 the status so far, %1 the player; returns the status."
 
 objects:
   - ref: ww_global
@@ -160,15 +168,20 @@ objects:
       # setting or longer (screen_idle_after, read once by FUN`SCREEN`START).
       FUN`DISPLAY`NAME: |-
         if(gte(%1,%q<screen_idle_after>),tone(muted,name(%0)),name(%0))
+      # %0 a point: what runs there, in order. The packages that fill its slot (SLOT`<point>, which the package
+      # manager keeps), then each TRANSFORM`<point>`<NAME> set on this object by hand, in name order, that is not one
+      # of theirs.
+      FUN`TRANSFORMS: |-
+        setunion(v(SLOT`%0),iter(lattr(%!/TRANSFORM`%0`*),%!/%i0),,keep)
       # ---- +who ---------------------------------------------------------------------
       # +who: %0 the players, %1 the order (name when empty, or idle), %2 the start of a name, to show only
       # the players whose name or alias starts with it: name, alias, idle, connected, gender and location.
       # A Status column joins the table when some player has a status. Another package fills it without
-      # editing this one: it attaches FILTER`WHO`STATUS`<NAME> to this object, and chain() runs every such
-      # filter in name order, each getting the status so far as %0 and the player as %1.
+      # editing this one: it fills the slot who-where/status, and chain() runs each contribution in order,
+      # each getting the status so far as %0 and the player as %1.
       FUN`WHO: |-
         u(%!/FUN`SCREEN`START,WHO)[setqm(who_prefix,%2,
-        who_filters,lattr(%!/FILTER`WHO`STATUS`*),
+        who_filters,u(%!/FUN`TRANSFORMS,WHO`STATUS),
         screen_parts,u(%!/FUN`PART`SPLIT,u(%!/FUN`ORDER`[firstof(%1,name)],%0),v(DATA`PART`PLAYERS)))]
       # %0 a run of players, or -: their rows, or the screen.
       FUN`WHO`PART: |-
@@ -204,10 +217,10 @@ objects:
       # %0 how many are shown: and of how many when +who <name> left some out.
       FUN`WHO`COUNT: |-
         %0[if(neq(%0,words(mwho())),%bof [words(mwho())])] connected
-      # %0 a point, %1 what would be shown, %2 the player: what every FILTER`<point>`<NAME> on this object
-      # makes of it, in name order. With no filters, %1 unchanged.
+      # %0 a point, %1 what would be shown, %2 the player: what the contributions to that point's slot make of
+      # it, in order (SLOT`<point>, kept by the package manager). With none, %1 unchanged.
       FUN`FILTER`APPLY: |-
-        chain(lattr(%!/FILTER`%0`*),%1,%2)
+        chain(u(%!/FUN`TRANSFORMS,%0),%1,%2)
       # ---- +where -------------------------------------------------------------------
       # One pass groups the players by room: json_group_by() looks up each player's room once and answers
       # {"<room>":["<player>",...],...}, the players under each room in name order. One json_map() pass
@@ -326,18 +339,17 @@ objects:
       LOCK`WHO`FILTERS: |-
         perm^packages.admin
       HELP`WHO`FILTERS: |-
-        A package can put a status in `+who` without editing who-where. It adds a **filter** to the
-        Who-Where Function Object: an attribute named `` FILTER`WHO`STATUS`<name> ``. For each player,
-        `+who` runs every such filter in name order with `chain\(\)`. Each gets the status so far as
-        `%%0`, empty to begin with, and the player as `%%1`, and returns the status to show; the next
-        filter gets that. The Status column appears when any player's status is not empty.
+        A package can put a status in `+who` without editing who-where. It fills the slot
+        `who-where/status` under `contributes:` in its manifest, with an attribute on one of its
+        objects. For each player, `+who` runs every contribution in the order `@package/slot
+        who-where/status` lists. Each gets the status so far as `%%0`, empty to begin with, and the
+        player as `%%1`, and returns the status to show; the next gets that. The Status column appears
+        when any player's status is not empty. To mark staff, a contribution could be
+        `` if\(hasrole\(%%1,wizard\),Staff,%%0\) ``.
 
-        A filter runs as the Who-Where Function Object, with `%%#` the player reading. For example,
-        to mark staff:
-
-        `` &FILTER`WHO`STATUS`STAFF <object>=if\(hasrole\(%%1,wizard\),Staff,%%0\) ``
-
-        A filter a package attaches goes away when the package is uninstalled.
+        A contribution runs as the object it is on, with `%%#` the player reading. A game does the same
+        without a package with `` TRANSFORM`WHO`STATUS`<name> `` on the Who-Where Function Object, which
+        runs after the packages', in name order.
       HELP`WHERE: |-
         `+where` shows where everyone connected is standing.
 

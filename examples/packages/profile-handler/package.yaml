@@ -1,7 +1,7 @@
-format: "1.16"
+format: "1.28"
 package: profile-handler
 title: "Character directory"
-version: 1.3.1
+version: 1.4.0
 authors: [SharpMUSH]
 description: "Read-only character directory, online list, and profile API, served through the HTTP verb routers."
 license: MIT
@@ -20,6 +20,20 @@ depends:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/http-handler/
       branch: main
+
+slots:
+  - name: schema
+    kind: pipeline
+    since: 1.4.0
+    object: handler
+    attribute: SLOT`PROFILE`SCHEMA
+    description: "The profile schema, JSON. %0 the schema, %1 the character reading it (empty for a visitor); returns the schema."
+  - name: data
+    kind: pipeline
+    since: 1.4.0
+    object: handler
+    attribute: SLOT`PROFILE`DATA
+    description: "A character's profile, JSON. %0 the profile, %1 the character's objid, %2 the character reading it; returns the profile."
 
 objects:
   - ref: handler
@@ -111,11 +125,11 @@ objects:
       FUN`PROFILE`CACHED: |-
         setq(profile_cached,cache(me,%0,u(%1),v(DATA`PROFILE`CACHEWINDOW)))[cond(strmatch(%q<profile_cached>,#-1 FUNCTION DISABLED),u(%1),strmatch(%q<profile_cached>,#-1*),[attrib_set(me/%0)]%q<profile_cached>,%q<profile_cached>)]
 
-      # ── Filter points ────────────────────────────────────────────────────
-      # Another package changes the profile by adding an attribute named after itself below one of these, on
-      # this handler; uninstalling it takes the attribute away again. Each runs in name order through chain():
-      #   FILTER`PROFILE`SCHEMA`<NAME>  %0 the schema, %1 the character reading it (empty for a visitor)
-      #   FILTER`PROFILE`DATA`<NAME>    %0 the profile, %1 the character's objid, %2 the character reading it
+      # ── Slots ────────────────────────────────────────────────────────────
+      # Another package changes the profile by filling one of these slots; uninstalling it takes its
+      # contribution away again. Each contribution runs in order through chain():
+      #   profile-handler/schema  %0 the schema, %1 the character reading it (empty for a visitor)
+      #   profile-handler/data    %0 the profile, %1 the character's objid, %2 the character reading it
       # Each returns the JSON to use instead. finger-profile is one: it adds the +finger fields.
 
       # ── Routes (children of http-handler's GET verb) ─────────────────────
@@ -144,6 +158,11 @@ objects:
         json_array(squish(iter(mwho(),u(me/FUN`PROFILE`KEPTENTRY,%i0,FUN`PROFILE`ONLINEVISIBLE),,%r),%r),%r)
       DATA`TEMPLATE`GET`PROFILE: |-
         {"character":"","objid":"","dbref":"","fields":{"created":null,"objid":null,"image":null,"banner":null,"color":null}}
+      # %0 a point: what runs there, in order. The packages that fill its slot (SLOT`<point>, which the package
+      # manager keeps), then each TRANSFORM`<point>`<NAME> set on this object by hand, in name order, that is not one
+      # of theirs.
+      FUN`TRANSFORMS: |-
+        setunion(v(SLOT`%0),iter(lattr(%!/TRANSFORM`%0`*),%!/%i0),,keep)
       # GET /http/profile?objid=#1:123 — one character's public profile.
       # `fields` carries only facts the engine itself knows, so a brand-new character's profile
       # renders real state instead of a table of blanks. Anything a game wants beyond that is a
@@ -161,7 +180,7 @@ objects:
       # stays game-defined and needs no seed — validated by FUN`PROFILE`COLOR to #rrggbb. image and banner go
       # through FUN`PROFILE`PICTURE, so a private one reads as blank. All three are read with get(), never u().
       GET`PROFILE: |-
-        @assert cand(isdbref(%q<form.objid>),hastype(%q<form.objid>,player))=@respond 404 NO SUCH CHARACTER; @respond/type application/json; think chain(lattr(me/FILTER`PROFILE`DATA`*),json_fill(v(DATA`TEMPLATE`GET`PROFILE),/character,name(%q<form.objid>),/objid,objid(%q<form.objid>),/dbref,num(%q<form.objid>),/fields/created,u(FUN`PROFILE`VALUE,ctime(%q<form.objid>)),/fields/objid,u(FUN`PROFILE`VALUE,objid(%q<form.objid>)),/fields/image,u(FUN`PROFILE`VALUE,u(FUN`PROFILE`PICTURE,%q<form.objid>,IMAGE)),/fields/banner,u(FUN`PROFILE`VALUE,u(FUN`PROFILE`PICTURE,%q<form.objid>,IMAGE`BANNER)),/fields/color,u(FUN`PROFILE`VALUE,u(FUN`PROFILE`COLOR,%q<form.objid>))),objid(%q<form.objid>),%<viewer>)
+        @assert cand(isdbref(%q<form.objid>),hastype(%q<form.objid>,player))=@respond 404 NO SUCH CHARACTER; @respond/type application/json; think chain(u(FUN`TRANSFORMS,PROFILE`DATA),json_fill(v(DATA`TEMPLATE`GET`PROFILE),/character,name(%q<form.objid>),/objid,objid(%q<form.objid>),/dbref,num(%q<form.objid>),/fields/created,u(FUN`PROFILE`VALUE,ctime(%q<form.objid>)),/fields/objid,u(FUN`PROFILE`VALUE,objid(%q<form.objid>)),/fields/image,u(FUN`PROFILE`VALUE,u(FUN`PROFILE`PICTURE,%q<form.objid>,IMAGE)),/fields/banner,u(FUN`PROFILE`VALUE,u(FUN`PROFILE`PICTURE,%q<form.objid>,IMAGE`BANNER)),/fields/color,u(FUN`PROFILE`VALUE,u(FUN`PROFILE`COLOR,%q<form.objid>))),objid(%q<form.objid>),%<viewer>)
       # GET /http/profile/schema — the Portal Schema Document the portal renders from
       # (Area 21, kind:"view"). The character profile is the canonical view instance:
       # sections → keyvalue-style field elements; the GET`PROFILE data endpoint supplies
@@ -173,7 +192,7 @@ objects:
       # character, including its own owner, a profile of blank labels. Those fields are a game's
       # choice, not the engine's: README.md, "A richer schema", shows how to opt back into them.
       GET`PROFILE`SCHEMA: |-
-        @respond/type application/json; think chain(lattr(me/FILTER`PROFILE`SCHEMA`*),v(DATA`PROFILE`SCHEMA),%<viewer>)
+        @respond/type application/json; think chain(u(FUN`TRANSFORMS,PROFILE`SCHEMA),v(DATA`PROFILE`SCHEMA),%<viewer>)
       # The schema itself, as JSON: v() returns it without evaluating it, so a schema of any size costs
       # one function call. A route that fills in per-request values reads a template like this one with
       # json_fill().

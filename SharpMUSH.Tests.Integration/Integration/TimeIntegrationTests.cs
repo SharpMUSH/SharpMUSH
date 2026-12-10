@@ -5,6 +5,7 @@ using NSubstitute;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.Commands.Database;
 using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Queries.Database;
@@ -337,9 +338,10 @@ public class TimeIntegrationTests
 			await Assert.That(screen).Contains("Game time").And.Contains("· UTC").And.Contains("Your time").And.Contains("not set")
 				.And.Contains("IC date");
 
-			// Another package adds to the screen with a filter.
-			await God($"&FILTER`TIME`SCREEN`WEATHER {Time}=%0%r[fields(,Weather,Rain)]");
+			// The game adds to the screen by hand, with no package: a TRANSFORM on the Time object.
+			await God($"&TRANSFORM`TIME`SCREEN`WEATHER {Time}=%0%r[fields(,Weather,Rain)]");
 			await Assert.That(await As(ann, "+time")).Contains("Weather: Rain");
+			await God($"&TRANSFORM`TIME`SCREEN`WEATHER {Time}");
 
 			var staff = await Player("ScStaff");
 			await God($"@permission/allow #{staff.DbRef.Number}=config.admin");

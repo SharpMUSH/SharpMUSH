@@ -1,7 +1,7 @@
-format: "1.20"
+format: "1.28"
 package: chargen-config
 title: "Character applications: +config settings"
-version: 1.1.0
+version: 1.2.0
 authors: [SharpMUSH]
 description: "Puts the Character applications settings into +config: registers them with the +config registry, so staff see and change them with +config chargen, and lets the portal's settings page check and store them the way +config does."
 license: MIT
@@ -17,17 +17,25 @@ requires_server: ">=0.1"
 # settings page (/apps/chargen/settings) +config's checks: CONFIG`PROBLEM and CONFIG`STORE on the Chargen object.
 depends:
   - package: chargen
-    version: ">=2.5"
+    version: ">=2.13"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/chargen/
       branch: main
   - package: plus-config
-    version: ">=1.0"
+    version: ">=1.6"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-config/
       branch: main
+
+contributes:
+  - slot: plus-config/systems
+    object: config_registration
+    attribute: SYSTEM`CHARGEN
+  - slot: chargen/settings
+    object: chargen_checks
+    attribute: CONFIG
 
 objects:
   - ref: config_registration
@@ -40,6 +48,8 @@ objects:
   - ref: chargen_checks
     target: "{{chargen/chargen}}"
     attributes:
+      CONFIG: |-
+        How the portal's settings page checks and stores chargen's settings: through +config.
       CONFIG`PROBLEM:
         value: |-
           uargs({{plus-config/registry}}/FUN`VALUE`PROBLEM,object,%!,meta,%0,value,%1,setting,%0)

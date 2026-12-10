@@ -124,6 +124,20 @@ public class PackagesAdminService(IHttpClientFactory httpClientFactory, ServerIn
 		Client.GetApiAsync<IReadOnlyList<InstalledPackageDto>>(
 			"api/packages", "The server returned no package list.");
 
+	/// <summary>Every slot and who fills it, in the order they run.</summary>
+	public Task<ApiResult<IReadOnlyList<PackageSlotView>>> GetSlotsAsync() =>
+		Client.GetApiAsync<IReadOnlyList<PackageSlotView>>("api/packages/slots", "The server returned no slot list.");
+
+	/// <summary>Sets the order <paramref name="slot"/>'s fillers run in; each still runs after the fillers it needs.</summary>
+	public Task<ApiResult<PackageSlotOrderResult>> OrderSlotAsync(string slot, IReadOnlyList<string> packages) =>
+		Client.PutApiAsync<IReadOnlyList<string>, PackageSlotOrderResult>(
+			$"api/packages/slots/{SlotPath(slot)}/order", packages, "The server did not say the new order.");
+
+	/// <summary>A slot's full name as two path segments, its host and its own name, each escaped.</summary>
+	private static string SlotPath(string slot) => slot.IndexOf(PackageSlotNames.Separator) is var at and > 0
+		? $"{Uri.EscapeDataString(slot[..at])}/{Uri.EscapeDataString(slot[(at + 1)..])}"
+		: Uri.EscapeDataString(slot);
+
 	public Task<ApiResult<IReadOnlyList<RevisionDto>>> GetRevisionsAsync(string id) =>
 		Client.GetApiAsync<IReadOnlyList<RevisionDto>>(
 			$"api/packages/{Uri.EscapeDataString(id)}/revisions", "The server returned no revisions.");

@@ -7217,6 +7217,24 @@
   <data name="PkgCommandBlocked" xml:space="preserve">
     <value>Command</value>
   </data>
+  <data name="PkgSlotBlocked" xml:space="preserve">
+    <value>Slot</value>
+  </data>
+  <data name="PkgSlotsCount" xml:space="preserve">
+    <value>Slots ({0})</value>
+  </data>
+  <data name="PkgSlotsSub" xml:space="preserve">
+    <value>The slots this package offers for other packages to fill, and the ones it fills in other packages. @package/slot &lt;name&gt; shows everything that fills a slot, in the order it runs.</value>
+  </data>
+  <data name="PkgSlot" xml:space="preserve">
+    <value>Slot</value>
+  </data>
+  <data name="PkgSlotFills" xml:space="preserve">
+    <value>Fills</value>
+  </data>
+  <data name="PkgSlotDeclares" xml:space="preserve">
+    <value>Offers</value>
+  </data>
   <data name="PkgCommandsCount" xml:space="preserve">
     <value>Commands ({0})</value>
   </data>
@@ -15587,5 +15605,47 @@
   </data>
   <data name="NavPlayPeekProfile" xml:space="preserve">
     <value>Peek profile</value>
+  </data>
+  <data name="PkgSlots" xml:space="preserve">
+    <value>Slots</value>
+  </data>
+  <data name="PkgSlotsIntro" xml:space="preserve">
+    <value>A slot is a place where one package runs other packages' code. The packages that fill each slot are listed in the order they run. Use the arrows to change that order; a package always runs after the packages it needs.</value>
+  </data>
+  <data name="PkgSlotsNone" xml:space="preserve">
+    <value>No slots yet. A package declares slots under slots: in its manifest, and fills them under contributes:.</value>
+  </data>
+  <data name="PkgSlotEmpty" xml:space="preserve">
+    <value>No package fills it.</value>
+  </data>
+  <data name="PkgSlotTakesAttributes" xml:space="preserve">
+    <value>Takes attributes</value>
+  </data>
+  <data name="PkgSlotTakesClasses" xml:space="preserve">
+    <value>Takes classes</value>
+  </data>
+  <data name="PkgSlotAtMost" xml:space="preserve">
+    <value>Shows {0} before More</value>
+  </data>
+  <data name="PkgSlotKeptIn" xml:space="preserve">
+    <value>Kept in {0}</value>
+  </data>
+  <data name="PkgSlotImplements" xml:space="preserve">
+    <value>Classes implementing {0}</value>
+  </data>
+  <data name="PkgSlotSince" xml:space="preserve">
+    <value>Declared by {0}, since {1}</value>
+  </data>
+  <data name="PkgSlotSinceContract" xml:space="preserve">
+    <value>Declared by the server, since plugin contract {0}</value>
+  </data>
+  <data name="PkgSlotNeeds" xml:space="preserve">
+    <value>needs {0}</value>
+  </data>
+  <data name="PkgSlotMoveUp" xml:space="preserve">
+    <value>Run {0} earlier</value>
+  </data>
+  <data name="PkgSlotMoveDown" xml:space="preserve">
+    <value>Run {0} later</value>
   </data>
 </root>

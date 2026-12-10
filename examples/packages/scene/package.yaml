@@ -1,7 +1,7 @@
-format: "1.25"
+format: "1.28"
 package: scene
 title: "Scene System"
-version: 1.30.0
+version: 1.31.0
 authors: [SharpMUSH]
 description: "Scene Logger: pose/say/semipose capture into the Scene System, plus the +scene/* player verbs. Ships the game policy the C# engine deliberately omits, including who may be associated with a scene."
 license: MIT
@@ -87,6 +87,62 @@ grants:
 #   FUN`*      — pure reads / guards (called via u())
 #   CMD`*      — player verbs + capture $-commands (writes go through @scene/*)
 #   INCLUDE`*  — shared command tails composed via @include (keep attrs small)
+slots:
+  - name: card
+    kind: pipeline
+    since: 1.31.0
+    object: logger
+    attribute: SLOT`CARD
+    description: "The body of a scene's card (+scene <id>). %0 the body so far, %1 the scene; returns the body."
+  - name: list-title
+    kind: pipeline
+    since: 1.31.0
+    object: logger
+    attribute: SLOT`LIST`TITLE
+    description: "A scene's title in +scene, /old and /mine. %0 the title so far, %1 the scene; returns the title."
+  - name: log-head
+    kind: pipeline
+    since: 1.31.0
+    object: logger
+    attribute: SLOT`LOG`HEAD
+    description: "The lines over +scene/log. %0 the lines so far, %1 the scene; returns the lines."
+  - name: pose-rule
+    kind: pipeline
+    since: 1.31.0
+    object: logger
+    attribute: SLOT`POSE`RULE
+    description: "The right side of the rule under a pose, plain text. %0 the text so far, %1 the scene, %2 the pose; returns the text."
+  - name: detail-show
+    kind: pipeline
+    since: 1.31.0
+    object: logger
+    attribute: SLOT`DETAIL`SHOW
+    description: "A scene's value for a detail, wherever it is shown. %0 the value so far, %1 the scene, %2 the detail; returns the value."
+  - name: join
+    kind: pipeline
+    since: 1.31.0
+    object: logger
+    attribute: SLOT`JOIN
+    description: "What a player is told when they join. %0 the message so far, %1 the scene, %2 the player; returns the message."
+  - name: help
+    kind: pipeline
+    since: 1.31.0
+    object: logger
+    attribute: SLOT`HELP
+    description: "The command list +scene/help shows. %0 the list so far; returns the list."
+  - name: details
+    kind: list
+    since: 1.31.0
+    object: logger
+    attribute: SLOT`DETAILS
+    description: "A scene detail, such as a content warning. The contribution is DETAIL`<KEY>, a JSON object like the one +scene/detail/add writes; a contribution with leaves under it adds one detail per leaf."
+  - name: topics
+    kind: list
+    since: 1.31.0
+    object: scene_help
+    attribute: SLOT`TOPICS
+    description: "+help topics another package adds to scene's. The contribution is an attribute whose value is an object carrying a HELP tree, with SEE and LOCK beside it, as scene's own help object does."
+
 objects:
   - ref: logger
     type: thing
@@ -439,11 +495,12 @@ objects:
           $(?is)^\+scene/sh(?\:o(?\:w)?)? +([^=]+)(?\:=(.*))?$: think setq(type_key,lcstr(trim(%1)))[setq(type_where,u(%!/FUN`CONTEXTS,%2))]; @assert member(scenetype(),%q<type_key>)=@pemit %#=notice(SCENE,No pose type called %q<type_key>. +scene/types lists them.,warn); @assert strlen(%q<type_where>)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`CONTEXT),warn); @dolist/inline %q<type_where>={&SCENE`SHOW`## %#=setunion(get(%#/SCENE`SHOW`##),%q<type_key>); &SCENE`HIDE`## %#=setdiff(get(%#/SCENE`HIDE`##),%q<type_key>)}; @assert not(words(iter(%q<type_where>,if(member(get(%#/SCENE`SHOW`%i0),%q<type_key>),,%i0))))=@pemit %#=notice(SCENE,Your choice could not be saved on your character.,warn); @pemit %#=notice(SCENE,scenetype(%q<type_key>,label) lines show while [itemize(%q<type_where>)].,ok)
         flags: [REGEXP]
 
-      # ---- filters ----------------------------------------------------------------
-      # Another package changes what +scene shows without editing this one: it attaches FILTER`<POINT>`<NAME> to the
-      # Scene Logger. Where +scene draws a point, chain() runs every filter on it in name order: each gets what would
-      # be shown as %0 and returns what is shown instead, and the next gets that. Uninstalling the package takes its
-      # filters away. A filter runs here, as the Logger, with %# the player reading. The points:
+      # ---- slots ------------------------------------------------------------------
+      # Another package changes what +scene shows without editing this one: it fills one of the slots below, whose
+      # SLOT`<POINT> on the Logger the package manager keeps. Where +scene draws a point, chain() runs each
+      # contribution in order: each gets what would be shown as %0 and returns what is shown instead, and the next
+      # gets that. A contribution runs as its own object, with %# the player reading. After them, each
+      # TRANSFORM`<POINT>`<NAME> a game sets on the Logger by hand runs the same way, in name order. The points:
       #   CARD         %0 the body of a scene's card (+scene <id>), between its title and its last rule; %1 the scene
       #   LIST`TITLE   %0 a scene's title in +scene, /old and /mine, with its listed details; %1 the scene
       #   LOG`HEAD     %0 the lines over +scene/log; %1 the scene
@@ -452,7 +509,12 @@ objects:
       #   JOIN         %0 what a player is told when they join; %1 the scene, %2 the player
       #   HELP         %0 the body of +scene/help, the command list; scene-help adds where to read more
       FUN`FILTER: |-
-        chain(lattr(%!/FILTER`%0`*),%1,%2,%3)
+        chain(u(%!/FUN`TRANSFORMS,%0),%1,%2,%3)
+      # %0 a point: what runs there, in order. The packages that fill its slot (SLOT`<point>, which the package
+      # manager keeps), then each TRANSFORM`<point>`<NAME> set on this object by hand, in name order, that is not one
+      # of theirs.
+      FUN`TRANSFORMS: |-
+        setunion(v(SLOT`%0),iter(lattr(%!/TRANSFORM`%0`*),%!/%i0),,keep)
 
       # ---- scene details ----------------------------------------------------------
       # A scene's details say what it is about beyond its title and pitch: the verse it is set in, the canon it
@@ -1379,7 +1441,7 @@ objects:
 
       # +scene/help is the thing a player actually types when they are lost; issue #860 opens on the bare Huh? it used
       # to give. It lists every switch's usage line, which this package has whatever else is installed, through the
-      # HELP filter point, where scene-help adds the +help topic to read next.
+      # slot scene/help, where scene-help adds the +help topic to read next.
       CMD`HELP:
         value: |-
           $(?is)^\+scene/he(?\:l(?\:p)?)?$: @pemit %#=box(u(%!/FUN`FILTER,HELP,iter(get(%!/DATA`SWITCHES),get(%!/DATA`USAGE`[ucstr(%i0)]),%b,%r)),Scene commands,,u(%!/FUN`FRAME))
@@ -1901,25 +1963,26 @@ objects:
 
         Players may set details the game does not list unless staff turn the scene `open-details` setting off.
       HELP`SCENE`FILTERS: |-
-        A package can change what `+scene` shows without editing the scene package. It adds a **filter**
-        to the Scene Logger: an attribute named `` FILTER`<point>`<name> ``. Where `+scene` draws that
-        point, it runs every filter on it in name order with `chain\(\)`. Each filter gets what would be
-        shown as `%%0` and returns what is shown instead; the next filter gets that.
+        A package can change what `+scene` shows without editing the scene package. It fills one of
+        scene's **slots** under `contributes:` in its manifest, with an attribute on one of its objects.
+        Where `+scene` draws that slot, each contribution in turn gets what would be shown as `%%0` and
+        returns what is shown instead; the next one gets that.
 
-        - `CARD` — the body of `+scene <id>`'s card. `%%1` is the scene
-        - `` LIST`TITLE `` — a scene's title in `+scene`, `+scene/old` and `+scene/mine`. `%%1` is the scene
-        - `` LOG`HEAD `` — the lines over `+scene/log`. `%%1` is the scene
-        - `` POSE`RULE `` — the right side of the line under a pose, plain text. `%%1` is the scene, `%%2` the pose
-        - `` DETAIL`SHOW `` — a scene's value for a detail, wherever it is shown. `%%1` is the scene, `%%2` the detail
-        - `JOIN` — what a player is told when they join. `%%1` is the scene, `%%2` the player
-        - `HELP` — the command list `+scene/help` shows
+        - `scene/card` — the body of `+scene <id>`'s card. `%%1` is the scene
+        - `scene/list-title` — a scene's title in `+scene`, `+scene/old` and `+scene/mine`. `%%1` is the scene
+        - `scene/log-head` — the lines over `+scene/log`. `%%1` is the scene
+        - `scene/pose-rule` — the right side of the line under a pose, plain text. `%%1` is the scene, `%%2` the pose
+        - `scene/detail-show` — a scene's value for a detail, wherever it is shown. `%%1` the scene, `%%2` the detail
+        - `scene/join` — what a player is told when they join. `%%1` is the scene, `%%2` the player
+        - `scene/help` — the command list `+scene/help` shows
 
-        A filter runs as the Scene Logger, with `%%#` the player reading. For example, to show every
-        verse in capitals:
+        A contribution runs as the object it is on, with `%%#` the player reading. `@package/slot
+        scene/card` lists a slot's contributions in the order they run.
 
-        `` &FILTER`DETAIL`SHOW`CAPS <logger>=if\(strmatch\(%%2,verse\),ucstr\(%%0\),%%0\) ``
+        A game does the same without a package: an attribute named `` TRANSFORM`<point>`<name> `` on the
+        Scene Logger, such as `` TRANSFORM`DETAIL`SHOW`CAPS ``, runs after the packages', in name order:
 
-        A filter a package attaches to the Scene Logger goes away when the package is uninstalled.
+        `` &TRANSFORM`DETAIL`SHOW`CAPS <logger>=if\(strmatch\(%%2,verse\),ucstr\(%%0\),%%0\) ``
       HELP`SCENE`PERMISSIONS: |-
         Four permissions decide what a character may do with scenes. A game changes who holds them with
         `@role/allow` and `@role/deny`, like any other permission.

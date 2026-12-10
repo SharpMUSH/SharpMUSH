@@ -1,7 +1,7 @@
-format: "1.25"
+format: "1.28"
 package: scene-safety
 title: "Scene safety tools"
-version: 1.8.0
+version: 1.9.0
 authors: [SharpMUSH]
 description: "Scene safety: a content warning detail on scenes, told to whoever joins; lines and veils kept on your account, never shown to anyone, a scene owner's anonymous count of where they touch the scene's content warnings, and +safety/pause or /skip, which reaches only the scene's owner."
 license: MIT
@@ -18,7 +18,7 @@ plugins: [scene]
 # joining player's own warning are added. scene-safety-help and scene-safety-config put the topics into +help and the settings into +config.
 depends:
   - package: scene
-    version: ">=1.7"
+    version: ">=1.31"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/scene/
@@ -31,6 +31,28 @@ commands:
   - name: "+safety"
     object: safety
     attribute: CMD`SAFETY
+
+contributes:
+  - slot: scene/card
+    object: scene_filters
+    attribute: TRANSFORM`CARD`SAFETY
+  - slot: scene/join
+    object: scene_filters
+    attribute: TRANSFORM`JOIN`SAFETY
+  - slot: scene/details
+    object: scene_filters
+    attribute: DETAIL`WARNING
+  - slot: scene/topics
+    object: warning_help
+    attribute: TOPICS
+
+slots:
+  - name: hints
+    kind: list
+    since: 1.9.0
+    object: safety
+    attribute: SLOT`HINTS
+    description: "A line added to one of this package's messages. The contribution is HINT`<MESSAGE>: <MESSAGE> names the message, and the attribute's value is the line, given %1 and on."
 
 objects:
   # The command object, in the master room. WIZARD because it reads every scene member's account with
@@ -165,10 +187,11 @@ objects:
         value: |-
           $(?is)^\+safety(/\S*)?(?\: +(.*))?$:@include/args %!/INC`COMMAND`RUN=switches,%1,argument,%2
         flags: [regexp, cmdsyntax]
-      # A line a bridge adds to one of this object's messages: HINT`<message>, set here by a bridge such as
-      # scene-safety-help. %1 on are passed to it. Nothing when no bridge set one, so the message stands without it.
+      # A line a package adds to one of this object's messages: HINT`<message>, filling the scene-safety/hints slot, as
+      # scene-safety-help does, or a branch HINT`<package> with one HINT`<package>`<message> leaf each. %1 on are
+      # passed to it. Nothing when no package adds one, so the message stands without it.
       FUN`HINT: |-
-        if(hasattr(%!,HINT`%0),%b[u(%!/HINT`%0,%1,%2)])
+        iter(setunion(v(SLOT`HINTS),iter(lattr(%!/HINT`*),%!/%i0),,keep),iter(if(words(lattr(%i0`*)),iter(lattr(%i0`*),before(%i1,/)/%i0),%i0),if(strmatch(last(%i0,`),%0),%b[u(%i0,%1,%2)]),%b,),%b,)
       # Parses the command into registers every routine shares, checks the switch, and runs the routine. Only
       # players keep lines and veils.
       INC`COMMAND`RUN:
@@ -494,16 +517,21 @@ objects:
       # values, split by |.
       DETAIL`WARNING: |-
         {"label":"Content warning","hint":"What a reader may want to know before joining, such as violence. Split several with |.","many":true,"listed":true,"tone":"warning","order":5}
-      FILTER`CARD`SAFETY: |-
+      TRANSFORM`CARD`SAFETY: |-
         u({{safety}}/FUN`FILTER`CARD,%0,%1)
-      FILTER`JOIN`SAFETY: |-
+      TRANSFORM`JOIN`SAFETY: |-
         u({{safety}}/FUN`FILTER`JOIN,%0,%1,%2)
 
   # +help scene warning, a subtopic of +help scene. Bodies are evaluated, so brackets, parentheses and percent
   # signs are escaped.
   - ref: warning_help
-    target: "{{scene/scene_help}}"
+    type: thing
+    name: "Scene Safety help"
     attributes:
+      HELP: |-
+        The +help topics scene-safety adds to scene's.
+      TOPICS: |-
+        {{warning_help}}
       SEE`SCENE`WARNING: |-
         scene details|scene join
       HELP`SCENE`WARNING: |-
