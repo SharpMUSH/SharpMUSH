@@ -176,26 +176,29 @@ public static partial class TerminalLogExport
 		.ms-rule:empty, .ms-divider:empty { gap: 0; min-height: 1lh; }
 		.ms-table { word-break: normal; overflow-wrap: break-word; }
 		.ms-cmd-link { color: var(--accent, #6af); }
-		.tone-foreground { color: var(--text); }
-		.tone-strong { color: var(--text); font-weight: 700; }
-		.tone-primary, .tone-link { color: var(--accent); }
-		.tone-secondary { color: var(--special); }
-		.tone-tertiary { color: var(--tone-tertiary); }
-		.tone-muted { color: var(--text-dim); }
-		.tone-subtle { color: var(--text-faint); }
+		.tone-foreground { --tone-ink: var(--text); }
+		.tone-strong { --tone-ink: var(--text); font-weight: 700; }
+		.tone-primary, .tone-link { --tone-ink: var(--accent); }
+		.tone-secondary { --tone-ink: var(--special); }
+		.tone-tertiary { --tone-ink: var(--tone-tertiary); }
+		.tone-muted { --tone-ink: var(--text-dim); }
+		.tone-subtle { --tone-ink: var(--text-faint); }
 		.tone-highlight { background-color: var(--highlight); color: var(--text); }
-		.tone-success { color: var(--success); }
-		.tone-warning { color: var(--warn); }
-		.tone-error { color: var(--danger); }
-		.tone-info { color: var(--info); }
-		.tone-red { color: var(--hue-red); }
-		.tone-orange { color: var(--hue-orange); }
-		.tone-yellow { color: var(--hue-yellow); }
-		.tone-green { color: var(--hue-green); }
-		.tone-cyan { color: var(--hue-cyan); }
-		.tone-blue { color: var(--hue-blue); }
-		.tone-purple { color: var(--hue-purple); }
-		.tone-pink { color: var(--hue-pink); }
+		.tone-success { --tone-ink: var(--success); }
+		.tone-warning { --tone-ink: var(--warn); }
+		.tone-error { --tone-ink: var(--danger); }
+		.tone-info { --tone-ink: var(--info); }
+		.tone-red { --tone-ink: var(--hue-red); }
+		.tone-orange { --tone-ink: var(--hue-orange); }
+		.tone-yellow { --tone-ink: var(--hue-yellow); }
+		.tone-green { --tone-ink: var(--hue-green); }
+		.tone-cyan { --tone-ink: var(--hue-cyan); }
+		.tone-blue { --tone-ink: var(--hue-blue); }
+		.tone-purple { --tone-ink: var(--hue-purple); }
+		.tone-pink { --tone-ink: var(--hue-pink); }
+		.tone:not(.tone-highlight) { color: var(--tone-ink); }
+		.tone:not(.tone-highlight, .tone-tint) { --ms-fg: var(--tone-ink); }
+		.ms-invert .tone:not(.tone-highlight, .tone-tint) { color: var(--ms-bg, #000); background-color: var(--tone-ink); }
 		:is(.ms-shaded, .ms-gauge-bar) {
 		  --ms-tone-foreground: var(--text); --ms-tone-primary: var(--accent); --ms-tone-secondary: var(--special);
 		  --ms-tone-tertiary: var(--tone-tertiary); --ms-tone-muted: var(--text-dim); --ms-tone-subtle: var(--text-faint);
