@@ -289,7 +289,7 @@ objects:
       # routes below. The state route answers may, own and on (the scene's poses the viewer favourited); the toggle
       # route takes {"pose","on"} and answers ok and on, or ok false and the refusal.
       ACTION`FAVOURITE: |-
-        {"label":"Favourite this pose","on_label":"Take this pose out of your favourites","icon":"star","state":"http/highlights/scene","toggle":"http/highlights/toggle"}
+        {"label":"Favourite this pose","on_label":"Take this pose out of your favourites","icon":"star","off_icon":"star_border","state":"http/highlights/scene","toggle":"http/highlights/toggle"}
       DATA`TEMPLATE`WEB`SCENE`FAVOURITES: |-
         {"may":false,"own":false,"on":[]}
       # For viewer %<viewer> reading scene %<scene>: whether they may favourite a pose at all, whether their own poses may

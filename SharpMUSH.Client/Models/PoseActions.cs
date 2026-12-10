@@ -9,10 +9,11 @@ namespace SharpMUSH.Client.Models;
 /// <param name="Key">The action's key, lower case.</param>
 /// <param name="Label">What the button says when the action is off.</param>
 /// <param name="OnLabel">What it says when the action is on.</param>
-/// <param name="Icon">A Material icon name, shown filled when on and outlined when off; empty for the default.</param>
+/// <param name="Icon">A Material icon name for the button when on, drawn filled; empty for the default.</param>
+/// <param name="OffIcon">The icon when off; empty to draw <paramref name="Icon"/> outlined.</param>
 /// <param name="State">The package's route answering a scene's state for the viewer.</param>
 /// <param name="Toggle">The package's route turning the action on or off for a pose.</param>
-public sealed record PoseAction(string Key, string Label, string OnLabel, string Icon, string State, string Toggle);
+public sealed record PoseAction(string Key, string Label, string OnLabel, string Icon, string OffIcon, string State, string Toggle);
 
 /// <summary>
 /// One action's state for the viewer in the scene a story shows: which poses it is on, and whether a pose gets the

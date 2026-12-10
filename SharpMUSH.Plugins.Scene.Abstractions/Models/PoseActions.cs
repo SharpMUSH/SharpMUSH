@@ -14,10 +14,11 @@ namespace SharpMUSH.Plugins.Scene.Models;
 /// <param name="Key">The action's key, lower case: the last part of its attribute's name.</param>
 /// <param name="Label">What the button says when the action is off, for screen readers and as its tooltip.</param>
 /// <param name="OnLabel">What it says when the action is on.</param>
-/// <param name="Icon">A Material icon name (<c>star</c>); the button shows it filled when on and outlined when off.</param>
+/// <param name="Icon">A Material icon name (<c>star</c>) for the button when the action is on, drawn filled.</param>
+/// <param name="OffIcon">The icon when the action is off (<c>star_border</c>); empty to draw <see cref="Icon"/> outlined.</param>
 /// <param name="State">The package's route that answers a scene's state, relative to the site, under <c>http/</c>.</param>
 /// <param name="Toggle">The package's route that turns the action on or off for a pose, under <c>http/</c>.</param>
-public sealed record PoseAction(string Key, string Label, string OnLabel, string Icon, string State, string Toggle);
+public sealed record PoseAction(string Key, string Label, string OnLabel, string Icon, string OffIcon, string State, string Toggle);
 
 /// <summary>An <c>ACTION`</c> attribute the catalogue left out, and why.</summary>
 public sealed record PoseActionProblem(string Key, string Reason);
@@ -33,7 +34,7 @@ public sealed record PoseActionCatalogue(IReadOnlyList<PoseAction> Actions, IRea
 public static partial class PoseActions
 {
 	/// <summary>The fields an action's JSON may have.</summary>
-	public const string Fields = "label, on_label, icon, state, toggle";
+	public const string Fields = "label, on_label, icon, off_icon, state, toggle";
 
 	[GeneratedRegex("^[a-z][a-z0-9_-]{0,31}$")]
 	private static partial Regex KeyPattern();
@@ -69,7 +70,7 @@ public static partial class PoseActions
 		{
 			if (document.RootElement.ValueKind != JsonValueKind.Object) return new Error<string>("not a JSON object");
 
-			string? label = null, onLabel = null, icon = null, state = null, toggle = null;
+			string? label = null, onLabel = null, icon = null, offIcon = null, state = null, toggle = null;
 			foreach (var property in document.RootElement.EnumerateObject())
 			{
 				if (property.Value.ValueKind != JsonValueKind.String)
@@ -80,6 +81,7 @@ public static partial class PoseActions
 					case "label": label = text; break;
 					case "on_label": onLabel = text; break;
 					case "icon": icon = text; break;
+					case "off_icon": offIcon = text; break;
 					case "state": state = text; break;
 					case "toggle": toggle = text; break;
 					default: return new Error<string>($"'{property.Name}' is not a field; the fields are {Fields}");
@@ -90,10 +92,11 @@ public static partial class PoseActions
 			{
 				({ Length: 0 } or null, _, _, _) => new Error<string>("label is required"),
 				(_, { } given, _, _) when !IconPattern().IsMatch(given) => new Error<string>("icon must be a Material icon name, such as star"),
+				_ when offIcon is { } off && !IconPattern().IsMatch(off) => new Error<string>("off_icon must be a Material icon name, such as star_border"),
 				(_, _, null, _) or (_, _, _, null) => new Error<string>("state and toggle are required"),
 				(_, _, { } from, { } to) when !IsRoute(from) || !IsRoute(to)
 					=> new Error<string>("state and toggle must be routes on the game's HTTP handler, such as http/highlights/scene"),
-				_ => new PoseAction(normal, label!, onLabel is { Length: > 0 } on ? on : label!, icon ?? "", state!, toggle!),
+				_ => new PoseAction(normal, label!, onLabel is { Length: > 0 } on ? on : label!, icon ?? "", offIcon ?? "", state!, toggle!),
 			};
 		}
 	}

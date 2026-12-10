@@ -158,7 +158,7 @@ public class SceneHttpControllerTests(ServerWebAppFactory factory)
 		}
 	}
 
-	private record PoseActionDto(string Key, string Label, string OnLabel, string Icon, string State, string Toggle);
+	private record PoseActionDto(string Key, string Label, string OnLabel, string Icon, string OffIcon, string State, string Toggle);
 	private record PoseActionProblemDto(string Key, string Reason);
 	private record PoseActionsDto(List<PoseActionDto> Actions, List<PoseActionProblemDto> Problems);
 
@@ -182,7 +182,7 @@ public class SceneHttpControllerTests(ServerWebAppFactory factory)
 
 			await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
 			var dto = (await response.Content.ReadFromJsonAsync<PoseActionsDto>())!;
-			await Assert.That(dto.Actions).Contains(new PoseActionDto(good, "Pin", "Unpin", "push_pin", "http/pins/scene", "http/pins/toggle"));
+			await Assert.That(dto.Actions).Contains(new PoseActionDto(good, "Pin", "Unpin", "push_pin", "", "http/pins/scene", "http/pins/toggle"));
 			await Assert.That(dto.Actions.Select(a => a.Key)).DoesNotContain(bad);
 			await Assert.That(dto.Problems.Single(p => p.Key == bad).Reason).Contains("routes on the game's HTTP handler");
 		}

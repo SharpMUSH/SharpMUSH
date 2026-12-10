@@ -16,9 +16,9 @@ public class PoseActionsTests
 	public async Task EveryFieldIsRead()
 	{
 		var action = Expect<PoseAction>(PoseActions.Read("FAVOURITE",
-			"""{"label":"Favourite this pose","on_label":"Take it back","icon":"star","state":"http/highlights/scene","toggle":"http/highlights/toggle"}"""));
+			"""{"label":"Favourite this pose","on_label":"Take it back","icon":"star","off_icon":"star_border","state":"http/highlights/scene","toggle":"http/highlights/toggle"}"""));
 
-		await Assert.That(action).IsEqualTo(new PoseAction("favourite", "Favourite this pose", "Take it back", "star",
+		await Assert.That(action).IsEqualTo(new PoseAction("favourite", "Favourite this pose", "Take it back", "star", "star_border",
 			"http/highlights/scene", "http/highlights/toggle"));
 	}
 
@@ -29,6 +29,7 @@ public class PoseActionsTests
 
 		await Assert.That(action.OnLabel).IsEqualTo("Pin");
 		await Assert.That(action.Icon).IsEmpty();
+		await Assert.That(action.OffIcon).IsEmpty();
 	}
 
 	[Test]
@@ -39,6 +40,7 @@ public class PoseActionsTests
 	[Arguments("""{"label":"A","state":"https://example.com/x","toggle":"http/a/t"}""", "routes on the game's HTTP handler")]
 	[Arguments("""{"label":"A","state":"http/../api/x","toggle":"http/a/t"}""", "routes on the game's HTTP handler")]
 	[Arguments("""{"label":"A","icon":"<b>","state":"http/a/s","toggle":"http/a/t"}""", "icon must be a Material icon name")]
+	[Arguments("""{"label":"A","off_icon":"Star Border","state":"http/a/s","toggle":"http/a/t"}""", "off_icon must be a Material icon name")]
 	[Arguments("""{"label":"A","colour":"red","state":"http/a/s","toggle":"http/a/t"}""", "'colour' is not a field")]
 	[Arguments("""{"label":1,"state":"http/a/s","toggle":"http/a/t"}""", "label must be text")]
 	[Arguments("""["label"]""", "not a JSON object")]

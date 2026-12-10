@@ -201,7 +201,7 @@
             <button type="button" class="story-action @(on ? "story-action--on" : null)" data-action="@state.Action.Key"
                     aria-pressed="@(on ? "true" : "false")" aria-label="@label" title="@label" disabled="@state.IsPending(Pose.Id)"
                     @onclick="() => state.ToggleAsync(Pose.Id)">
-                <MudIcon Icon="@(on ? AppIcons.Fill(state.Action.Icon, Icons.Material.Filled.Bolt) : AppIcons.Outline(state.Action.Icon, Icons.Material.Outlined.Bolt))" Size="Size.Small" />
+                <MudIcon Icon="@(on ? AppIcons.Fill(state.Action.Icon, Icons.Material.Filled.Bolt) : AppIcons.Outline(state.Action.OffIcon is { Length: > 0 } off ? off : state.Action.Icon, Icons.Material.Outlined.Bolt))" Size="Size.Small" />
             </button>
         }
     };

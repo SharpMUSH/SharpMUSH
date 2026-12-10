@@ -398,7 +398,7 @@ public class StoryPoseTests : TrackingBunitContext
 	}
 
 	private static readonly PoseAction Star = new("favourite", "Favourite this pose", "Take this pose out of your favourites",
-		"star", "http/highlights/scene", "http/highlights/toggle");
+		"star", "star_border", "http/highlights/scene", "http/highlights/toggle");
 
 	private (PoseActionStates Actions, PoseActionState Star, ToggleHandler Handler) Actions(bool may = true, bool own = false,
 		string[]? ids = null, Func<string, string>? answer = null)

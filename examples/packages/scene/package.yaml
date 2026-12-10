@@ -141,7 +141,7 @@ slots:
     since: 1.32.0
     object: logger
     attribute: SLOT`POSE`ACTIONS
-    description: "A button beside each pose of a scene's story in the portal, such as a favourite star. The contribution is ACTION`<KEY>, a JSON object: label, on_label, icon (a Material icon name), state (a route answering a scene's state) and toggle (a route turning it on or off for a pose)."
+    description: "A button beside each pose of a scene's story in the portal, such as a favourite star. The contribution is ACTION`<KEY>, a JSON object: label, on_label, icon (a Material icon name, drawn filled when on), off_icon (the icon when off), state (a route answering a scene's state) and toggle (a route turning it on or off for a pose)."
   - name: topics
     kind: list
     since: 1.31.0
