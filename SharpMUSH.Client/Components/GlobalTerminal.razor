@@ -153,8 +153,9 @@
     /// <summary>
     /// WebSocket endpoint the terminal connects to. When unset, it is derived from the portal's
     /// own origin: <c>wss://&lt;host&gt;/ws</c> on a deployed site (the edge routes <c>/ws</c> to
-    /// the connection server — see deploy/README.md), or <c>ws://localhost:4202/ws</c> when the
-    /// portal itself runs on localhost, where the connection server listens on its own port.
+    /// the connection server — see deploy/README.md). A development build of the portal on localhost
+    /// uses <c>TerminalAddress</c> from appsettings.Development.json instead, because the dev
+    /// connection server listens on its own port (<c>ws://localhost:4202/ws</c>).
     /// </summary>
     [Parameter] public string? DefaultServerUri { get; set; }
 
