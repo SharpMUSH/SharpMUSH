@@ -26,6 +26,7 @@ Two version numbers matter:
 
 ### Fixed
 
+- The portal's terminal connects when the game is published on localhost, as an all-in-one container on `http://localhost:28000` or `http://localhost:8080` is. It reaches the connection server through the portal's own `/ws`; only a development run, which names its separate connection server in `appsettings.Development.json`, goes elsewhere.
 - Closing a character's sheet on Play no longer crashes the page. On a game without the highlights package, the portal asks for pose favourites once per page load instead of once for every scene it shows.
 
 [Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.6...HEAD

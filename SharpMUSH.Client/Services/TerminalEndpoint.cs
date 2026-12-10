@@ -2,20 +2,29 @@ namespace SharpMUSH.Client.Services;
 
 /// <summary>
 /// Derives the terminal WebSocket endpoint from the portal's own origin, so it survives a reverse
-/// proxy. Only the dev launch profiles, which serve the portal on its own loopback ports while the
-/// connection server listens apart on :4202, map to that dev connection server. Any other origin,
-/// loopback included (a container that publishes its front door on localhost), is the connection
-/// server's own front door.
+/// proxy: the connection server is reached at the portal's own <c>/ws</c>. A dev run is the one
+/// exception. Its portal and connection server listen apart, so appsettings.Development.json names
+/// the connection server under <see cref="ConfigurationKey"/>, and a loopback portal uses that. A
+/// published image never loads that file, so a container reached on localhost, on any port, uses its
+/// own front door.
 /// </summary>
 public static class TerminalEndpoint
 {
-	private static readonly HashSet<int> DevPortalPorts = [5284, 7102, 8080, 8081];
+	public const string ConfigurationKey = "TerminalAddress";
 
-	public static string Resolve(string portalBaseUri)
+	private static string? _devAddress;
+
+	/// <summary>Sets the dev connection server, once at startup, from configuration.</summary>
+	public static void UseDevAddress(string? address) =>
+		_devAddress = string.IsNullOrWhiteSpace(address) ? null : address;
+
+	public static string Resolve(string portalBaseUri) => Resolve(portalBaseUri, _devAddress);
+
+	public static string Resolve(string portalBaseUri, string? devAddress)
 	{
 		var baseUri = new Uri(portalBaseUri);
-		if (baseUri.IsLoopback && DevPortalPorts.Contains(baseUri.Port))
-			return "ws://localhost:4202/ws";
+		if (baseUri.IsLoopback && !string.IsNullOrWhiteSpace(devAddress))
+			return devAddress;
 		var scheme = baseUri.Scheme == Uri.UriSchemeHttps ? "wss" : "ws";
 		return $"{scheme}://{baseUri.Authority}/ws";
 	}

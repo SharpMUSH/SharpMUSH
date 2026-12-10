@@ -163,6 +163,9 @@ var apiBaseAddress = ApiBaseAddressResolver.Resolve(
 	builder.Configuration[ApiBaseAddressResolver.ConfigurationKey]);
 // Server file paths (/api/wiki-assets/...) in an <img> resolve against the API, not the page.
 SharpMUSH.Client.Components.Kit.ApiUrl.UseBase(apiBaseAddress);
+// A dev run's connection server listens apart from the portal (appsettings.Development.json); anything
+// else reaches it through the portal's own /ws.
+TerminalEndpoint.UseDevAddress(builder.Configuration[TerminalEndpoint.ConfigurationKey]);
 
 // Bridge Widget-kind Dynamic Applications (Area 21) into the layout palette: load the registry once
 // per page load (anonymous) and register a synthetic widget per app, rendered by SchemaWidget. The
