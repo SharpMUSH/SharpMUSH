@@ -7569,6 +7569,20 @@
         "since": "unreleased"
       },
       {
+        "id": "package-slots",
+        "lookup": "@package slots",
+        "heading": "Slots",
+        "aliases": [],
+        "since": "unreleased"
+      },
+      {
+        "id": "package-slot-order",
+        "lookup": "@package slot order",
+        "heading": "Slot order",
+        "aliases": [],
+        "since": "unreleased"
+      },
+      {
         "id": "package-export",
         "lookup": "@package export",
         "heading": "Exporting objects as a package",
