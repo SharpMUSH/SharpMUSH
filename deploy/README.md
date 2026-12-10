@@ -142,8 +142,9 @@ wss://<your-domain>/ws
 ```
 
 The `Caddyfile` already routes `https://<your-domain>/ws` to the connection server. A proxy of your
-own must route that same path there. A portal opened on `localhost` connects to
-`ws://localhost:4202/ws`, the connection server in local development.
+own must route that same path there, on `localhost` too. Only a development build of the portal
+goes elsewhere: it connects to `ws://localhost:4202/ws`, the connection server in local development,
+named as `TerminalAddress` in the client's `appsettings.Development.json`.
 
 ### Telnet over WebSocket for MUD clients
 

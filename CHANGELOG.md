@@ -36,6 +36,7 @@ Two version numbers matter:
 
 ### Fixed
 
+- The portal's terminal connects when the game is published on localhost, as an all-in-one container on `http://localhost:28000` or `http://localhost:8080` is. It reaches the connection server through the portal's own `/ws`; only a development run, which names its separate connection server in `appsettings.Development.json`, goes elsewhere.
 - jobs 1.22.1: `+job <#>` tells staff how to tick a checklist step (`+job/check <#>=<step>`) and untick it (`/uncheck`) under the job's checklist, and `+help jobs` says so too.
 - Closing a character's sheet on Play no longer crashes the page. On a game without the highlights package, the portal asks for pose favourites once per page load instead of once for every scene it shows.
 
