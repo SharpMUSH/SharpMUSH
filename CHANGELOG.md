@@ -19,6 +19,7 @@ Two version numbers matter:
 
 ### Fixed
 
+- Reverse video on `tone()` text in the portal draws a block in the tone's theme colour, with the text in the terminal's background colour, as telnet does. It no longer draws a pale block with coloured text. This works whichever of `ansi(i,...)` and `tone()` is outside.
 - A pose button a package refuses without giving a reason now says the game did not allow it, instead of showing an empty warning or nothing. Moving to another scene while the last one's buttons are still loading no longer leaves the last scene's buttons in place.
 
 [Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.2.0...HEAD
