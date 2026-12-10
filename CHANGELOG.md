@@ -30,6 +30,7 @@ Two version numbers matter:
 
 ### Changed
 
+- The .NET runtime packages move to 11.0.1, and Microsoft.Bcl.Cryptography, which Microsoft.Data.SqlClient brings in at 10.0.15, is held at 10.0.16 for a high-severity advisory (GHSA-jhxf-6qff-p2jg).
 - The `help-export` branch carries this changelog as well as the help, so sharpmush.com shows it as a page and Sharpie can read it there.
 - The bundled packages draw with the page forms: `+health` shows its figures as tiles (`stat()`), with each change since the days before in the success or warning colour, and health-jobs adds the staff load the same way; scene-safety's content warning and the note about a player's own lines and veils on joining a scene are callouts; an application in `+app` shows where it stands as steps (Write, Staff review, Approved) and what to do next in a callout; `+timeline` lists scenes along a timeline; `+info` and `+journal` listings and achievement plaques are cards; a job's staff-only notes and log entries carry badges; and the long lists of jobs, roster, timeline and info end in a pager whose previous and next pages are links.
 
