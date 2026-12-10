@@ -9,6 +9,10 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+[Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.2.0...HEAD
+
+## [1.2.0] - 2026-12-10
+
 ### Added
 
 - The sort type `keep` leaves a list in its own order (`-keep` reverses it), in `sort()`, `sortkey()`, `unique()` and the set functions. In `unique()` and the set functions, a dbref and an objid of one object, alone or before `/<attribute>`, are the same item, and `unique()` drops every repeat, not only neighbours.
@@ -40,7 +44,7 @@ Two version numbers matter:
 - jobs 1.22.1: `+job <#>` tells staff how to tick a checklist step (`+job/check <#>=<step>`) and untick it (`/uncheck`) under the job's checklist, and `+help jobs` says so too.
 - Closing a character's sheet on Play no longer crashes the page. On a game without the highlights package, the portal asks for pose favourites once per page load instead of once for every scene it shows.
 
-[Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.6...HEAD
+[1.2.0]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.1.6...v1.2.0
 
 ## [1.1.6] - 2026-12-08
 

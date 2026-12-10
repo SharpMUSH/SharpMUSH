@@ -10,7 +10,7 @@
     {"id": "combining", "heading": "How requirements combine", "lookup": "wiki requirements combined"},
     {"id": "requirements", "heading": "Wiki requirements", "lookup": "wiki requirements", "aliases": ["@WIKI/REQUIRE", "@WIKI/ACCESS"]},
     {"id": "private-pages", "heading": "Private pages", "lookup": "wiki private pages", "aliases": ["@WIKI/MEMBER", "@WIKI/PRIVATE", "@WIKI/PUBLIC", "WIKI-MEMBERS"]},
-    {"id": "listed-pages", "heading": "Listed private pages", "lookup": "wiki listed pages", "since": "unreleased", "aliases": ["@WIKI/LISTED"]}
+    {"id": "listed-pages", "heading": "Listed private pages", "lookup": "wiki listed pages", "since": "1.2.0", "aliases": ["@WIKI/LISTED"]}
   ],
   "redirects": {"wiki administration commands": "wiki administration"}
 }

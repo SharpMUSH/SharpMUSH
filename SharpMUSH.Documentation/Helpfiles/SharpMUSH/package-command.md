@@ -10,19 +10,19 @@
       "id": "package-listing",
       "heading": "Listing installed packages",
       "lookup": "@package list",
-      "since": "unreleased"
+      "since": "1.2.0"
     },
     {
       "id": "package-slots",
       "heading": "Slots",
       "lookup": "@package slots",
-      "since": "unreleased"
+      "since": "1.2.0"
     },
     {
       "id": "package-slot-order",
       "heading": "Slot order",
       "lookup": "@package slot order",
-      "since": "unreleased"
+      "since": "1.2.0"
     },
     {
       "id": "package-export",
