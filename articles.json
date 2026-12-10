@@ -7566,21 +7566,21 @@
         "lookup": "@package list",
         "heading": "Listing installed packages",
         "aliases": [],
-        "since": "unreleased"
+        "since": "1.2.0"
       },
       {
         "id": "package-slots",
         "lookup": "@package slots",
         "heading": "Slots",
         "aliases": [],
-        "since": "unreleased"
+        "since": "1.2.0"
       },
       {
         "id": "package-slot-order",
         "lookup": "@package slot order",
         "heading": "Slot order",
         "aliases": [],
-        "since": "unreleased"
+        "since": "1.2.0"
       },
       {
         "id": "package-export",
@@ -19141,7 +19141,7 @@
         "aliases": [
           "@WIKI/LISTED"
         ],
-        "since": "unreleased"
+        "since": "1.2.0"
       }
     ],
     "file": "wiki-administration.md"
