@@ -86,7 +86,9 @@ if [[ "$(git config --get core.sparseCheckout || true)" == "true" ]]; then
 	git -C "$scratch/baseline" sparse-checkout set --no-cone '/*' '!/SharpMUSH.Client/wwwroot/images/sharpie/'
 fi
 git -C "$scratch/baseline" checkout --quiet --detach "$baseline_commit"
-dotnet pack "$scratch/baseline/$library_project" "${pack_args[@]}" -o "$scratch/baseline-pkg" >/dev/null \
+# The baseline is a released commit, packed only to compare its API: an advisory published since against one of its
+# dependencies (NU1901-NU1904, an error under TreatWarningsAsErrors) says nothing about this pull request.
+dotnet pack "$scratch/baseline/$library_project" "${pack_args[@]}" -p:NuGetAudit=false -o "$scratch/baseline-pkg" >/dev/null \
 	|| fail "The baseline commit $baseline_commit did not pack."
 baseline_package="$(ls "$scratch"/baseline-pkg/SharpMUSH.Library.*.nupkg)"
 
