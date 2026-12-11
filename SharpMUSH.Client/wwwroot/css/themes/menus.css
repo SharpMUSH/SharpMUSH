@@ -1,6 +1,6 @@
 /* Theme parts from game menus: how the current line is marked, the cut of a button, what a card is made of, and how a
    bar fills. Each is one attribute on <html> (ThemeStyles.Selection, Buttons, Material, Meters).
-   [data-selection]  the current line in a menu: --select-*, read by .phosphor-nav-link.active (shell.css) and
+   [data-selection]  the current line in a menu: --select-* (--select-mark-mask a drawing the mark is cut from), read by .phosphor-nav-link.active (shell.css) and
                      .kit-row--current (Kit/SidebarRow.razor.css)
    [data-material]   a card's fill under its marks (--card-material) and what it does to the page behind it
                      (--card-backdrop)
@@ -17,6 +17,7 @@
 /* Standard: each menu as it marks its current line already (a glowing bar in the main menu, a raised row in a
    section's sidebar). */
 [data-selection="standard"] {
+	--select-mark-mask: initial;
 	--select-ink-dim: initial;
 	--select-fill: initial;
 	--select-ink: initial;
@@ -34,6 +35,7 @@
 
 /* Bar: a block in the text colour, squared off, with an offset shadow, as on an archive terminal. */
 [data-selection="bar"] {
+	--select-mark-mask: initial;
 	--select-ink-dim: color-mix(in srgb, var(--surface) 78%, var(--text));
 	--select-fill: var(--text);
 	--select-ink: var(--surface);
@@ -51,6 +53,7 @@
 
 /* Skew: a slanted accent plate behind the text with a hard offset shadow, as in a shooter's lobby. */
 [data-selection="skew"] {
+	--select-mark-mask: initial;
 	--select-ink-dim: color-mix(in srgb, var(--accent-on) 82%, var(--accent));
 	--select-fill: transparent;
 	--select-ink: var(--accent-on);
@@ -68,6 +71,7 @@
 
 /* Halo: a soft pool of accent light behind the line, and the words lit by it. */
 [data-selection="halo"] {
+	--select-mark-mask: initial;
 	--select-ink-dim: initial;
 	/* The pool of light sits behind the words, which start at the line's padding, not in the middle of the row. */
 	--select-fill: radial-gradient(4.5em 120% at calc(var(--space-4) + 1.6em) 50%, color-mix(in srgb, var(--accent) 34%, transparent), transparent 100%);
@@ -86,6 +90,7 @@
 
 /* Brackets: four corner ticks in the accent close on the line. */
 [data-selection="brackets"] {
+	--select-mark-mask: initial;
 	--select-ink-dim: initial;
 	--select-fill: color-mix(in srgb, var(--accent) 7%, transparent);
 	--select-ink: var(--accent);
@@ -110,6 +115,7 @@
 
 /* Lift: the line becomes a card in the text colour, raised and tilted off the table. */
 [data-selection="lift"] {
+	--select-mark-mask: initial;
 	--select-ink-dim: color-mix(in srgb, var(--bg) 78%, var(--text));
 	--select-fill: var(--text);
 	--select-ink: var(--bg);
@@ -127,6 +133,7 @@
 
 /* Stroke: a loose brush stroke in the accent under the lower half of the words. */
 [data-selection="stroke"] {
+	--select-mark-mask: initial;
 	--select-ink-dim: initial;
 	--select-fill: transparent;
 	--select-ink: var(--text);
@@ -145,6 +152,7 @@
 /* Lantern: a small lantern in the accent hung at the line's end on a cord in the border colour, a rule in the
    border colour under the words, and a faint accent wash fading to the right. */
 [data-selection="lantern"] {
+	--select-mark-mask: initial;
 	--select-ink-dim: initial;
 	--select-fill: linear-gradient(90deg, color-mix(in srgb, var(--accent) 12%, transparent), transparent 85%);
 	--select-ink: var(--accent);
@@ -166,6 +174,7 @@
 
 /* Pennant: a swallowtail flag in the accent behind the line, on a pole in the second accent at its left. */
 [data-selection="pennant"] {
+	--select-mark-mask: initial;
 	--select-ink-dim: color-mix(in srgb, var(--accent-on) 82%, var(--accent));
 	--select-fill: transparent;
 	--select-ink: var(--accent-on);
@@ -187,6 +196,7 @@
 /* Gate: a beam across the top of the line in the accent, and two posts that fade down from it, with a little of the
    accent's light between them. */
 [data-selection="gate"] {
+	--select-mark-mask: initial;
 	--select-ink-dim: initial;
 	--select-fill: linear-gradient(var(--accent), var(--accent)) left 0 top 0 / 100% 3px no-repeat,
 		linear-gradient(180deg, var(--accent), transparent) left 10px top 3px / 2px 100% no-repeat,
@@ -207,6 +217,7 @@
 
 /* Wash: a pale smear of ink behind the words, as a brush wiped once across the paper. */
 [data-selection="wash"] {
+	--select-mark-mask: initial;
 	--select-ink-dim: initial;
 	--select-fill: radial-gradient(ellipse 58% 46% at 38% 56%, color-mix(in srgb, var(--text) 15%, transparent), color-mix(in srgb, var(--text) 6%, transparent) 70%, transparent 76%);
 	--select-ink: var(--text);
@@ -225,6 +236,7 @@
 /* Platform: a block in the text colour with the line's colour (the second accent) along its left edge, as the current
    stop on a station board. */
 [data-selection="platform"] {
+	--select-mark-mask: initial;
 	--select-ink-dim: color-mix(in srgb, var(--surface) 72%, var(--text));
 	--select-fill: var(--text);
 	--select-ink: var(--surface);
@@ -243,6 +255,7 @@
 /* Trace: a line of light runs under the line from the left and stops short with a bright head, over a faint wash
    of the accent fading to the right. */
 [data-selection="trace"] {
+	--select-mark-mask: initial;
 	--select-ink-dim: initial;
 	--select-fill: linear-gradient(90deg, color-mix(in srgb, var(--accent) 12%, transparent), transparent 85%);
 	--select-ink: var(--accent);
@@ -263,6 +276,7 @@
    beside it, and two reticle corners in the second accent closing on the line's right end, so the line reads as a
    locked target. */
 [data-selection="lockon"] {
+	--select-mark-mask: initial;
 	--select-ink-dim: initial;
 	--select-fill: linear-gradient(90deg, color-mix(in srgb, var(--accent) 16%, transparent), transparent 85%);
 	--select-ink: var(--text);
@@ -280,6 +294,28 @@
 	--select-mark-transform: initial;
 	--select-shadow: initial;
 	--select-lift: initial;
+}
+
+/* Hand: the line steps in and a white pointing glove sits in the space it leaves, as a console role-playing game's
+   menu cursor, over a faint wash in the text colour. The glove is the text colour, cut from a drawing
+   (--select-mark-mask) whose gaps show the fingers and the cuff.
+   The four-corner window fill (material gradient) and the turned rim (frame bevel) below follow materia-ui's menu
+   windows (MIT, Bruce Blay). */
+[data-selection="hand"] {
+	--select-mark-mask: url(/themes/drawings/menus/pointing-hand.svg) center / contain no-repeat;
+	--select-ink-dim: initial;
+	--select-fill: linear-gradient(90deg, color-mix(in srgb, var(--text) 10%, transparent), color-mix(in srgb, var(--text) 3%, transparent) 70%, transparent);
+	--select-ink: var(--text);
+	--select-radius: initial;
+	--select-text-glow: 0 2px 0 rgba(0, 0, 0, 0.6);
+	--select-lift: translateX(30px);
+	--select-mark: var(--text);
+	--select-mark-inset: calc(50% - 9px) auto calc(50% - 9px) -29px;
+	--select-mark-width: 28px;
+	--select-mark-radius: 0px;
+	--select-mark-glow: none;
+	--select-mark-transform: initial;
+	--select-shadow: initial;
 }
 
 /* ── Material ── */
@@ -373,6 +409,17 @@
 	--card-material: radial-gradient(120% 140% at 50% 50%, transparent 62%, color-mix(in srgb, var(--accent) 9%, transparent)),
 		linear-gradient(180deg, color-mix(in srgb, var(--surface) 92%, transparent), color-mix(in srgb, var(--bg) 92%, transparent));
 	--card-backdrop: blur(6px);
+}
+
+/* Gradient: a menu window lit from its four corners, brightest at the top left (surface-2), then the top right
+   (surface), the lower left (surface-3) and the lower right (bg), as materia-ui draws its windows (MIT, Bruce Blay). */
+[data-material="gradient"] {
+	--card-material: radial-gradient(ellipse 95% 95% at 0% 0%, var(--surface-2) 0%, transparent 74%),
+		radial-gradient(ellipse 95% 95% at 100% 0%, var(--surface) 0%, transparent 74%),
+		radial-gradient(ellipse 95% 95% at 0% 100%, var(--surface-3) 0%, transparent 74%),
+		radial-gradient(ellipse 95% 95% at 100% 100%, var(--bg) 0%, transparent 74%),
+		linear-gradient(135deg, var(--surface-2), var(--bg));
+	--card-backdrop: none;
 }
 
 /* ── Buttons ── */
@@ -929,5 +976,24 @@
 }
 [data-meters="brush"] .mud-progress-linear-bar,
 [data-meters="route"] .mud-progress-linear-bar {
+	border-radius: 0;
+}
+
+/* Orbs: ten round sockets with a rim and a glassy shine, the filled ones glowing in the bar's colour, as orbs set into
+   a weapon's slots. */
+[data-meters="orbs"] .mud-progress-linear {
+	height: 16px;
+	border-radius: 0;
+	mask: radial-gradient(circle closest-side, #000 90%, transparent 97%) 0 0 / 10% 100% repeat-x;
+}
+[data-meters="orbs"] .mud-progress-linear::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background: radial-gradient(circle closest-side at 36% 34%, rgba(255, 255, 255, 0.85) 0 12%, rgba(255, 255, 255, 0) 34%) 0 0 / 10% 100% repeat-x,
+		radial-gradient(circle closest-side, rgba(0, 0, 0, 0) 0 46%, rgba(0, 0, 0, 0.4) 72%, color-mix(in srgb, var(--text) 70%, transparent) 80% 88%, rgba(0, 0, 0, 0.6) 92%) 0 0 / 10% 100% repeat-x;
+}
+[data-meters="orbs"] .mud-progress-linear-bar {
 	border-radius: 0;
 }

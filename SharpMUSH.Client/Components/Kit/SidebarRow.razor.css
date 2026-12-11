@@ -76,6 +76,7 @@
 	background: var(--select-mark, transparent);
 	box-shadow: var(--select-mark-glow, none);
 	transform: var(--select-mark-transform, none);
+	mask: var(--select-mark-mask, none);
 	pointer-events: none;
 }
 
