@@ -771,3 +771,14 @@
 [data-frame-shadow="nightboard"] {
 	--card-shadow: 0 20px 44px rgba(0, 0, 0, 0.55), 0 0 18px color-mix(in srgb, var(--accent-2) 10%, transparent);
 }
+
+/* Bevel: a rounded rim in the border colour turned like a metal tube, lit on its outer face and shaded into the card,
+   with a black line round the outside and a deep drop, as materia-ui frames its menu windows (MIT, Bruce Blay). */
+[data-frame-shadow="bevel"] {
+	--card-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border) 64%, var(--bg)),
+		inset 0 0 0 2px color-mix(in srgb, var(--border) 30%, var(--surface)),
+		inset 0 0 0 3px color-mix(in srgb, var(--border) 12%, var(--bg)),
+		0 0 0 1px color-mix(in srgb, var(--border) 52%, var(--bg)),
+		0 0 0 2px color-mix(in srgb, var(--bg) 70%, #000),
+		0 3px 10px rgba(0, 0, 0, 0.75);
+}

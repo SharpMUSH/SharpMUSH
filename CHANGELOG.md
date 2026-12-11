@@ -11,6 +11,7 @@ Two version numbers matter:
 
 ### Added
 
+- Four portal theme choices any theme can use, after console role-playing game menus: the `gradient` card material (a window lit from its four corners), the `bevel` frame (a turned rim with a black line round it), the `hand` current line (a white pointing glove beside the line, which steps in) and `orbs` meters (ten round sockets that glow as they fill). The fill and rim follow materia-ui (MIT).
 - scene 1.32.0 declares the `scene/pose-actions` slot for the buttons other packages put beside each pose in the portal's scene stories. A contribution is an ``ACTION`<KEY>`` attribute holding JSON: the button's label when off and when on, a Material icon for each, and two of the package's own HTTP routes, one answering which of a scene's poses the action is on for the viewer and one turning it on or off for a pose. `GET api/scenes/pose-actions` lists the actions in the slot's order, with any that do not read. highlights 1.7.0 fills the slot with its favourite star, and its routes answer `on` in place of `favourites` and `favourite`.
 
 ### Changed

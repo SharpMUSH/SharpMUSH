@@ -209,7 +209,8 @@ first choice of each, which is how the portal looked before they existed:
   words), `brackets` (corner ticks), `lift` (a raised, tilted card), `stroke` (a brush stroke under the words), `lantern` (a small lantern hung
   beside the line and a rule under it), `pennant` (a swallowtail flag on a pole behind the line), `gate` (a beam over the line on two
   posts), `wash` (a pale ink smear), `platform` (a block in the text colour with a line-coloured edge), `trace`
-  (a line of light with a bright head), `lockon` (a bar of light at the left and reticle corners closing on the right end, like a target lock). The
+  (a line of light with a bright head), `lockon` (a bar of light at the left and reticle corners closing on the right end, like a target lock), `hand`
+  (the line steps in and a white pointing glove sits in the space it leaves, as a console role-playing game's menu cursor). The
   rules set the `--select-*` variables that `.phosphor-nav-link.active` in `shell.css` and `.kit-row--current` in
   `Kit/SidebarRow.razor.css` read.
 - **Buttons** (`buttons`): the cut of the portal's capsule buttons and MudBlazor's filled and outlined ones, and how
@@ -226,12 +227,14 @@ first choice of each, which is how the portal looked before they existed:
 - **Card material** (`material`): what cards are made of, under their frame. `solid`, `glass` (blurs the page behind
   it), `hologram` (accent light and scanlines), `veil` (fades out at the sides), `cardstock`, `felt`, `wood`, `lcd` (a
   fine dot grid, as a handheld's screen), `silk` (a fine weave), `bamboo` (the seams of bound slips), `lacquer` (black
-  lacquer with a soft sheen), `washi` (paper fibre), `lightline` (dark glass lit at the edges). It sets
+  lacquer with a soft sheen), `washi` (paper fibre), `lightline` (dark glass lit at the edges), `gradient` (a menu window lit from its four corners: `surface-2` at the
+  top left, `surface` at the top right, `surface-3` at the lower left and `bg` at the lower right). It sets
   `--card-material`, the fill under `--card-marks`, and `--card-backdrop`.
 - **Meters** (`meters`): MudBlazor's progress bars, such as a loading or import bar. `bar`, `segmented`, `slanted`, `slats` (slanted segments), `pips`,
   `hairline`, `vital` (fat and ringed; a sheet's stat bar turns the warning colour under half and the danger colour
   under a fifth), `abacus` (beads on a rod), `arrows` (a row of arrows), `brush` (a tapering ink stroke), `route` (stops
-  on a line, as on a rail map).
+  on a line, as on a rail map), `orbs` (ten round sockets with a rim and a shine, the filled
+  ones glowing in the bar's colour).
 - **Motion** (`motion`): how cards and menu lines arrive and what loops. `calm` (fades only), `still` (nothing moves,
   not even the atmosphere), `snappy` (cards rise, menu lines slide in), `drift` (the background drifts slowly),
   `wobble` (cards are dealt in, the current line floats and tilts), `bob` (the current line bobs), `unfurl` (cards open downward like a scroll). Arrivals use

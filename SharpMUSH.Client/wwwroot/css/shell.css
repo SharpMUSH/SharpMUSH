@@ -760,6 +760,7 @@
 	background: var(--select-mark, var(--accent));
 	box-shadow: var(--select-mark-glow, 0 0 8px rgba(var(--glow), 0.7));
 	transform: var(--select-mark-transform, none);
+	mask: var(--select-mark-mask, none);
 }
 /* MudBlazor's filled and outlined text buttons in the theme's cut (data-buttons, css/themes/menus.css). Each
    --button-* variable falls back to MudBlazor's own value for that state, so a theme that leaves buttons standard

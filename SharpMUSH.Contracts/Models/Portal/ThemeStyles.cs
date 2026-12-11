@@ -156,6 +156,7 @@ public static class ThemeStyles
 		["nightboard"] = new("nightboard", "line", "nightboard"),
 		["nodes"] = new("nodes", "line", "nodes"),
 		["plate"] = new("plate", "none", "plate"),
+		["bevel"] = new("none", "thick", "bevel"),
 	};
 
 	public static readonly IReadOnlyDictionary<string, OrnamentSet> Ornaments = new Dictionary<string, OrnamentSet>
@@ -288,10 +289,10 @@ public static class ThemeStyles
 		],
 		// How the current line in a menu is marked, the cut of a button, what a card is made of, how a bar fills, how
 		// things arrive and move, and what hangs between the background and the page: one menu each, any theme.
-		[Selection] = ["standard", "bar", "skew", "halo", "brackets", "lift", "stroke", "lantern", "pennant", "gate", "wash", "platform", "trace", "lockon"],
+		[Selection] = ["standard", "bar", "skew", "halo", "brackets", "lift", "stroke", "lantern", "pennant", "gate", "wash", "platform", "trace", "lockon", "hand"],
 		[Buttons] = ["standard", "skew", "keycap", "notch", "bar", "brush", "capsule", "console", "plaque", "seal", "lacquer", "ink", "pill", "lightring", "blade", "neon"],
-		[Material] = ["solid", "glass", "hologram", "veil", "cardstock", "felt", "wood", "lcd", "silk", "bamboo", "lacquer", "washi", "lightline"],
-		[Meters] = ["bar", "segmented", "slanted", "pips", "hairline", "vital", "abacus", "arrows", "brush", "route", "slats"],
+		[Material] = ["solid", "glass", "hologram", "veil", "cardstock", "felt", "wood", "lcd", "silk", "bamboo", "lacquer", "washi", "lightline", "gradient"],
+		[Meters] = ["bar", "segmented", "slanted", "pips", "hairline", "vital", "abacus", "arrows", "brush", "route", "slats", "orbs"],
 		[Motion] = ["calm", "still", "snappy", "drift", "wobble", "bob", "unfurl"],
 		[Atmosphere] = ["none", "vignette", "fog", "embers", "motes", "crt", "slashes", "datastream", "sky-lanterns", "smoke", "petals", "circuit", "heartbeat",
 			"neon-rain", "sweep", "glint", "radar", "orbit", "twinkle", "blink", "starlight", "stage-lights", "beacon", "rays"],

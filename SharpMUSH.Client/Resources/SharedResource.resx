@@ -13551,6 +13551,9 @@
   <data name="AdmThemeStyleFramePrism" xml:space="preserve">
     <value>Prism</value>
   </data>
+  <data name="AdmThemeStyleFrameBevel" xml:space="preserve">
+    <value>Bevel</value>
+  </data>
   <data name="AdmThemeStyleFrameWindow" xml:space="preserve">
     <value>Menu window</value>
   </data>
@@ -13845,6 +13848,9 @@
   <data name="AdmThemeStyleSelectionLockon" xml:space="preserve">
     <value>Lock-on</value>
   </data>
+  <data name="AdmThemeStyleSelectionHand" xml:space="preserve">
+    <value>Pointing hand</value>
+  </data>
   <data name="AdmThemeStyleButtons" xml:space="preserve">
     <value>Buttons</value>
   </data>
@@ -13911,6 +13917,9 @@
   <data name="AdmThemeStyleMaterialLightline" xml:space="preserve">
     <value>Lightline</value>
   </data>
+  <data name="AdmThemeStyleMaterialGradient" xml:space="preserve">
+    <value>Four-corner gradient</value>
+  </data>
   <data name="AdmThemeStyleMeters" xml:space="preserve">
     <value>Meters</value>
   </data>
@@ -13925,6 +13934,9 @@
   </data>
   <data name="AdmThemeStyleMetersSlats" xml:space="preserve">
     <value>Slats</value>
+  </data>
+  <data name="AdmThemeStyleMetersOrbs" xml:space="preserve">
+    <value>Orbs</value>
   </data>
   <data name="AdmThemeStyleMetersPips" xml:space="preserve">
     <value>Pips</value>
