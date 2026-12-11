@@ -3,12 +3,12 @@ name: Publish Templates NuGet
 # Packs and pushes the SharpMUSH.Templates `dotnet new` template pack (sharpmush-softcode /
 # sharpmush-application / sharpmush-plugin) so authors can `dotnet new install SharpMUSH.Templates`.
 #
-# Keyless via NuGet Trusted Publishing (OIDC) — no long-lived API key. Ships at the csproj <Version>,
-# and every version on nuget.org has a sharpmush-templates/vX.Y.Z tag on the commit it was built from
-# (.github/scripts/nuget-release-tag.sh): a GitHub Release tagged sharpmush-templates/vX.Y.Z must match
-# the csproj, and a manual run on main tags the commit when the version is new. Versioned INDEPENDENTLY
-# of the contract packages (SharpMUSH.Library / SharpMUSH.Implementation.Generated), so the templates
-# can ship on their own cadence.
+# Keyless via NuGet Trusted Publishing (OIDC) — no long-lived API key. The pack ships at its csproj
+# <Version>, versioned INDEPENDENTLY of the contract packages (SharpMUSH.Library /
+# SharpMUSH.Implementation.Generated), so the templates can ship on their own cadence. Every version on
+# nuget.org has a sharpmush-templates/vX.Y.Z tag on the commit it was built from: a release must be
+# tagged at the version, and a manual run of a new version runs on main and tags it
+# (.github/scripts/nuget_tag.py).
 #
 # Requires (one-time): a nuget.org Trusted Publishing policy bound to this workflow file
 #   owner=SharpMUSH, repository=SharpMUSH, workflow file=publish-templates.yml
@@ -18,20 +18,17 @@ name: Publish Templates NuGet
 on:
   release:
     types: [published]  # a GitHub Release tagged sharpmush-templates/v1.0.0, say
-  workflow_dispatch:    # run on main; tags the commit when the version is new
+  workflow_dispatch:    # a manual run uses the csproj <Version>
 
 permissions:
   contents: read
-
-concurrency:
-  group: publish-templates
 
 jobs:
   pack-and-push:
     if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'sharpmush-templates/v')
     runs-on: ubuntu-latest
     permissions:
-      contents: write   # checkout, and push the sharpmush-templates/vX.Y.Z tag on a manual run
+      contents: write   # checkout, and tag a manual run's commit
       id-token: write   # mint the GitHub OIDC token for NuGet Trusted Publishing (keyless)
 
     steps:
@@ -44,8 +41,8 @@ jobs:
           global-json-file: global.json
 
       - name: Check the version and its tag
-        id: meta
-        run: .github/scripts/nuget-release-tag.sh SharpMUSH.Templates templates/SharpMUSH.Templates.csproj sharpmush-templates/v
+        id: tag
+        run: python3 .github/scripts/nuget_tag.py sharpmush-templates/v templates/SharpMUSH.Templates.csproj
 
       - name: Pack template pack (SharpMUSH.Templates)
         run: dotnet pack templates/SharpMUSH.Templates.csproj
@@ -55,17 +52,11 @@ jobs:
       - name: List produced packages
         run: ls -la ${{ runner.temp }}/nupkgs
 
-      # Tag before pushing, so a version can't reach nuget.org untagged.
-      - name: Tag the commit this version is built from
-        if: steps.meta.outputs.push_tag == 'true'
+      - name: Tag the commit
+        if: steps.tag.outputs.push == 'true'
         env:
-          TAG: ${{ steps.meta.outputs.tag }}
-          VERSION: ${{ steps.meta.outputs.version }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -a "$TAG" -m "SharpMUSH.Templates $VERSION" "$GITHUB_SHA"
-          git push origin "refs/tags/$TAG"
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: git push origin "HEAD:refs/tags/$TAG"
 
       # Trusted Publishing (OIDC): exchange this job's short-lived GitHub OIDC token for a ~1h
       # nuget.org API key — no long-lived NUGET_API_KEY secret. NUGET_USER is the nuget.org profile name.
