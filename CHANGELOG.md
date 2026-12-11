@@ -12,6 +12,7 @@ Two version numbers matter:
 ### Added
 
 - scene 1.32.0 declares the `scene/pose-actions` slot for the buttons other packages put beside each pose in the portal's scene stories. A contribution is an ``ACTION`<KEY>`` attribute holding JSON: the button's label when off and when on, a Material icon for each, and two of the package's own HTTP routes, one answering which of a scene's poses the action is on for the viewer and one turning it on or off for a pose. `GET api/scenes/pose-actions` lists the actions in the slot's order, with any that do not read. highlights 1.7.0 fills the slot with its favourite star, and its routes answer `on` in place of `favourites` and `favourite`.
+- Each release that is not a prerelease is announced on Discord once its Docker images are pushed, with the first entries of its changelog section and a link to the GitHub Release. The webhook is the `DISCORD_RELEASE_WEBHOOK` repository secret; without it nothing is posted.
 
 ### Changed
 

@@ -4,6 +4,7 @@ name: Publish Docker Images
 # images at that tag and pushes them as :X.Y.Z, plus :X.Y, :X and :latest while it is the newest
 # release under each (.github/scripts/release_images.py). A prerelease pushes :X.Y.Z-rc.N, and
 # move-dev then points :dev at it when it is main's newest commit.
+# A release that is not a prerelease is then announced on Discord (the announce job).
 # Releases with other tags (plugin-nuget/v*, sharpmush-templates/v*) are left to their own workflows.
 on:
   release:
@@ -250,3 +251,33 @@ jobs:
             docker buildx imagetools create -t "sharpmush/sharpmush-$image:dev" "sharpmush/sharpmush-$image:$VERSION"
           done
           echo "\`:dev\` now names $VERSION on every image." >> "$GITHUB_STEP_SUMMARY"
+
+  # A release that is not a prerelease is announced on Discord once its images are pushed: the
+  # version, the first entries of its CHANGELOG.md section and a link to the GitHub Release
+  # (.github/scripts/release_announcement.py). The webhook is the DISCORD_RELEASE_WEBHOOK secret;
+  # without it this job only says so. A manual run never announces, so publishing again posts nothing.
+  announce:
+    needs: [build-and-push]
+    if: github.event_name == 'release' && needs.build-and-push.outputs.prerelease != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      # Cone mode always keeps the files at the root, CHANGELOG.md among them.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+
+      - name: Post to Discord
+        env:
+          VERSION: ${{ needs.build-and-push.outputs.version }}
+          RELEASE_URL: ${{ github.event.release.html_url }}
+          DISCORD_RELEASE_WEBHOOK: ${{ secrets.DISCORD_RELEASE_WEBHOOK }}
+        run: |
+          if [[ -z "$DISCORD_RELEASE_WEBHOOK" ]]; then
+            echo "::notice::No DISCORD_RELEASE_WEBHOOK secret is set, so v$VERSION was not announced."
+            exit 0
+          fi
+          python3 .github/scripts/release_announcement.py "$VERSION" "$RELEASE_URL" > announcement.json
+          curl -sS --fail-with-body --retry 3 -H 'Content-Type: application/json' \
+            --data-binary @announcement.json "$DISCORD_RELEASE_WEBHOOK"
+          echo "Announced v$VERSION on Discord." >> "$GITHUB_STEP_SUMMARY"
