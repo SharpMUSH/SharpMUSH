@@ -29,7 +29,7 @@ SharpMUSH is an open-source MUSH server for collaborative stories, roleplay and 
 
 ## Release Status
 
-The current release is [1.0.0](https://github.com/SharpMUSH/SharpMUSH/releases/tag/v1.0.0). See [CHANGELOG.md](./CHANGELOG.md) for what each release contains.
+The latest release is on the [Releases page](https://github.com/SharpMUSH/SharpMUSH/releases/latest). See [CHANGELOG.md](./CHANGELOG.md) for what each release contains.
 
 ## Docker Deployment
 
