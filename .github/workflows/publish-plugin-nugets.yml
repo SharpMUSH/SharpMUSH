@@ -7,24 +7,29 @@ name: Publish Plugin NuGets
 #     interface, for plugins that build on it; always at its own csproj <Version>, which a version already on
 #     nuget.org skips)
 #
-# Triggered by publishing a GitHub Release tagged like plugin-nuget/v1.0.0. The version after the
-# slash+v is used as the package version, so it should match PluginContractVersion.Current / the
-# csproj <Version>.
+# The contract packages ship at the csproj <Version>, aligned to PluginContractVersion.Current, and every
+# version on nuget.org has a plugin-nuget/vX.Y.Z tag on the commit it was built from
+# (.github/scripts/nuget-release-tag.sh):
+#   - A GitHub Release tagged plugin-nuget/vX.Y.Z publishes that version. The tag must match the csproj.
+#   - A manual run on main publishes the csproj <Version>, and tags the commit when that version is new.
 
 on:
   release:
     types: [published]  # a GitHub Release tagged plugin-nuget/v1.0.0, say
-  workflow_dispatch:    # a manual run uses the csproj <Version>
+  workflow_dispatch:    # run on main; tags the commit when the contract version is new
 
 permissions:
   contents: read
+
+concurrency:
+  group: publish-plugin-nugets
 
 jobs:
   pack-and-push:
     if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'plugin-nuget/v')
     runs-on: ubuntu-latest
     permissions:
-      contents: read    # checkout
+      contents: write   # checkout, and push the plugin-nuget/vX.Y.Z tag on a manual run
       id-token: write   # mint the GitHub OIDC token for NuGet Trusted Publishing (keyless)
 
     steps:
@@ -36,20 +41,15 @@ jobs:
         with:
           global-json-file: global.json
 
-      - name: Derive version from tag
+      - name: Check the contract version and its tag
         id: meta
         run: |
-          # plugin-nuget/v1.0.0 -> 1.0.0 ; on workflow_dispatch leave VERSION empty (csproj default).
-          REF="${GITHUB_REF}"
-          if [[ "$REF" == refs/tags/plugin-nuget/v* ]]; then
-            VERSION="${REF#refs/tags/plugin-nuget/v}"
-            echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-            echo "version_arg=-p:Version=$VERSION" >> "$GITHUB_OUTPUT"
-            echo "Packing plugin NuGets at version: $VERSION"
-          else
-            echo "version=" >> "$GITHUB_OUTPUT"
-            echo "version_arg=" >> "$GITHUB_OUTPUT"
-            echo "Packing plugin NuGets at csproj <Version> (manual run)"
+          .github/scripts/nuget-release-tag.sh SharpMUSH.Library SharpMUSH.Library/SharpMUSH.Library.csproj plugin-nuget/v
+          GENERATED="$(dotnet msbuild SharpMUSH.Implementation.Generated/SharpMUSH.Implementation.Generated.csproj -getProperty:Version)"
+          LIBRARY="$(dotnet msbuild SharpMUSH.Library/SharpMUSH.Library.csproj -getProperty:Version)"
+          if [[ "$GENERATED" != "$LIBRARY" ]]; then
+            echo "::error::SharpMUSH.Library is at $LIBRARY but SharpMUSH.Implementation.Generated is at $GENERATED. They ship together at one version."
+            exit 1
           fi
 
       - name: Restore
@@ -63,13 +63,11 @@ jobs:
         run: dotnet pack SharpMUSH.Library/SharpMUSH.Library.csproj
              --configuration Release
              --output ${{ runner.temp }}/nupkgs
-             ${{ steps.meta.outputs.version_arg }}
 
       - name: Pack analyzer package (SharpMUSH.Implementation.Generated)
         run: dotnet pack SharpMUSH.Implementation.Generated/SharpMUSH.Implementation.Generated.csproj
              --configuration Release
              --output ${{ runner.temp }}/nupkgs
-             ${{ steps.meta.outputs.version_arg }}
 
       - name: Pack plugin interface package (SharpMUSH.Plugins.Scene.Abstractions)
         run: dotnet pack SharpMUSH.Plugins.Scene.Abstractions/SharpMUSH.Plugins.Scene.Abstractions.csproj
@@ -88,6 +86,19 @@ jobs:
 
       - name: List produced packages
         run: ls -la ${{ runner.temp }}/nupkgs
+
+      # Tag before pushing, so a version can't reach nuget.org untagged. If the push then fails, a rerun
+      # finds the tag on this commit and pushes again.
+      - name: Tag the commit this version is built from
+        if: steps.meta.outputs.push_tag == 'true'
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "SharpMUSH.Library and SharpMUSH.Implementation.Generated $VERSION" "$GITHUB_SHA"
+          git push origin "refs/tags/$TAG"
 
       # Trusted Publishing (OIDC): exchange this job's short-lived GitHub OIDC token for a ~1h
       # nuget.org API key — no long-lived NUGET_API_KEY secret. Requires a Trusted Publishing policy
