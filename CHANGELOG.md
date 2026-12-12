@@ -9,6 +9,8 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-12
+
 ### Added
 
 - Four portal theme choices any theme can use, after console role-playing game menus: the `gradient` card material (a window lit from its four corners), the `bevel` frame (a turned rim with a black line round it), the `hand` current line (a white pointing glove beside the line, which steps in) and `orbs` meters (ten round sockets that glow as they fill). The fill and rim follow materia-ui (MIT).
@@ -23,7 +25,8 @@ Two version numbers matter:
 - Reverse video on `tone()` text in the portal draws a block in the tone's theme colour, with the text in the terminal's background colour, as telnet does. It no longer draws a pale block with coloured text. This works whichever of `ansi(i,...)` and `tone()` is outside.
 - A pose button a package refuses without giving a reason now says the game did not allow it, instead of showing an empty warning or nothing. Moving to another scene while the last one's buttons are still loading no longer leaves the last scene's buttons in place.
 
-[Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.2.0...v1.2.1
 
 ## [1.2.0] - 2026-12-10
 
