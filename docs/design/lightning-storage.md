@@ -12,7 +12,7 @@ LightningDB. It is built in layers; each one knows only the layer below it.
         ▼
  Records + Codec + RecordTx          JSON values (Records/), read and written by key
  MetaCounter, MigrationMarks         the id sequences and migration marks kept in the meta table
-        │  ITx: TryGet, Put, Delete, Range, Dups, ...
+        │  ITx: TryGet, Put, Delete, Range, Dups, ...   INativeTx: spans over the mapped page
         ▼
  Tables + Keys                       the schema (Store/Tables.cs) and the byte layout of every key
         ▼
@@ -97,6 +97,45 @@ A new record type gets a `[JsonSerializable]` line on `LightningJsonContext`, wh
 
 Attribute values, mail and feed lines are compressed with zstd dictionaries per kind
 (`LightningDatabase.ValueCompression.cs`); those go through `EncodeValue` and their own readers.
+
+## Reading from the mapped page
+
+LMDB hands a read back as a span over the memory-mapped file, valid until the transaction ends or the next
+write in it. `INativeTx` (`Store/LightningStore.Native.cs`, provider-internal; reach it with `tx.Native()`) exposes
+those spans. It is not on `ITx`, because `ITx` is part of the plugin contract.
+
+| Member | Does |
+|---|---|
+| `TryGetSpan(table, key, out value)` | one value, as a span; no copy |
+| `Scan(table, prefix, from, visit)` | walks keys under a prefix from `from`, handing each key and value to `visit` as spans; `visit` returns `false` to stop |
+| `DupDbrefs(table, key, into)` | every dbref under a key of a fixed-size duplicate table, a whole page per call (`MDB_GET_MULTIPLE`) |
+| `PutInOrder(table, key, value)` | appends a row whose key sorts after every other (`MDB_APPEND`); a key out of order is put normally |
+
+A span never leaves the callback or the statement that read it: decode it or copy it there. Nothing that holds
+one may await or yield.
+
+What uses them:
+
+- `Dups` and the paged duplicate streams read fixed-size duplicate tables (`fixedDuplicates: true`, eight-byte dbrefs) a page at a
+  time. Variable-size duplicates still walk value by value.
+- `FindRecord`, `TryGetRecord`, `GetRecord` and `Records` on a table without duplicates decode JSON straight from the
+  page. `Records` reads in chunks of 64 so the reader is never held across a `yield`.
+- Attribute values are decoded or decompressed from the page (`DecodeValue` over a span).
+- Audit rows, recorded rolls and feed message ids take ids from a counter, so each new key sorts last; they are written
+  with `PutRecordInOrder` / `PutInOrder`.
+
+## Reads and async
+
+LMDB has no asynchronous API: a read is a page fault on the mapped file, and a read transaction is cheap. The
+environment is opened with `MDB_NOTLS`, so LMDB itself would let a reader move between threads, but the store's
+gate (`ReaderWriterLockSlim`) is thread-affine, and a reader held open pins every page it can see, so the file
+grows while it lives. So:
+
+- A read is one `Read(tx => ...)` that returns before any await.
+- A long walk is a paged stream (`RangeMapAsync`, `PagedMapAsync`): each page is its own short read, resumed from
+  the last key. A row written between pages may or may not appear; a row there throughout is read exactly once.
+- A caller that needs one consistent snapshot across awaits (none does today) would run the reader on a thread of
+  its own, feed a bounded channel from it, and close the reader when the consumer finishes or is cancelled.
 
 ## Counters
 

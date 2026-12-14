@@ -15,6 +15,8 @@ Two version numbers matter:
 - The Lightning storage provider reads a missing record as `NotFound` and maps it in one step, reads ranges of records and rewrites a record in place through shared helpers instead of repeating the steps in each area.
 - Every time the Lightning provider and the Scene plugin's storage stamp comes from the server's clock service, so tests can fix it.
 - Each Lightning table declares the record type its rows hold, so reading or writing a row as the wrong type no longer compiles, and records decode through their generated metadata without a lookup per row.
+- The Lightning storage provider uses Lightning.NET 0.25.0 and LMDB 1.0.4. This fixes a native handle leak each time a world was closed.
+- The Lightning storage provider reads fixed-size duplicate lists (locations, owners, attribute and name indexes) a page at a time, decodes records and attribute values straight from the database file instead of copying them first, and appends audit, roll and feed rows at the end of their tables. What it stores is unchanged.
 
 ## [1.2.1] - 2026-12-12
 
