@@ -1058,7 +1058,9 @@ public partial class LightningDatabase
 	/// unreadable value.
 	/// </summary>
 	private byte[]? ReadAttrVal(ITx tx, byte[] key)
-		=> tx.TryGet(Tables.AttrVal, key, out var stored) ? DecodeValue(tx, AttributeValues, stored) ?? stored : null;
+		=> tx.Native().TryGetSpan(Tables.AttrVal, key, out var stored)
+			? DecodeValue(tx, AttributeValues, stored) ?? stored.ToArray()
+			: null;
 
 	/// <summary>
 	/// An attribute value as the UTF-8 JSON the store writes before compressing it (and <c>tools/BundledDictionaries</c>

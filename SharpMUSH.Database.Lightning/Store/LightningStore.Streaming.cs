@@ -114,6 +114,21 @@ public sealed partial class LightningStore
 			}
 		}, pageSize, ct);
 
+	private bool IsFixedDuplicateTable(TableDef table)
+		=> _tableSnapshot.ByName.TryGetValue(table.Name, out var entry)
+			&& (entry.Flags & LightningDB.DatabaseOpenFlags.DuplicatesFixed) == LightningDB.DatabaseOpenFlags.DuplicatesFixed;
+
+	/// <summary>One page of <see cref="PagedMapAsync{T}"/> over a fixed-size duplicate table, read a native page of
+	/// values at a time; the same shape the cursor walk returns.</summary>
+	private static (List<T> Items, int Read, bool Ended, byte[]? Key, byte[]? Value) MapFixedDupPage<T>(ITx tx, TableDef table,
+		byte[] key, byte[]? afterValue, int limit, PageMapper<T> map)
+	{
+		var values = ((Tx)tx).FixedDupPage(table, key, afterValue, limit, out var ended);
+		var mapped = new List<T>(values.Count);
+		foreach (var value in values) map(tx, key, value, mapped);
+		return (mapped, values.Count, ended, values.Count > 0 ? key : null, values.Count > 0 ? values[^1] : null);
+	}
+
 	/// <summary>Maps one entry, adding what it yields (nothing, for an entry the caller skips) to the page.</summary>
 	private delegate void PageMapper<T>(ITx tx, byte[] key, byte[] value, List<T> sink);
 
@@ -129,12 +144,18 @@ public sealed partial class LightningStore
 		byte[]? lastValue = null;
 		var dup = table.Duplicates;
 		var take = Math.Min(FirstMapPageSize, pageSize);
+		var fixedDuplicates = exactKey && IsFixedDuplicateTable(table);
 		while (true)
 		{
 			ct.ThrowIfCancellationRequested();
 			var limit = take;
 			var (items, read, ended, pageKey, pageValue) = Read(tx =>
 			{
+				if (fixedDuplicates)
+				{
+					return MapFixedDupPage(tx, table, prefix, lastValue, limit, map);
+				}
+
 				var mapped = new List<T>();
 				byte[]? k = null;
 				byte[]? v = null;

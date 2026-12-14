@@ -20,8 +20,9 @@ internal interface INativeTx
 	bool TryGetSpan(TableDef table, ReadOnlySpan<byte> key, out ReadOnlySpan<byte> value);
 
 	/// <summary>Every entry whose key starts with <paramref name="prefix"/>, in order, seen in place, until
-	/// <paramref name="visit"/> returns false. Returns how many entries were visited.</summary>
-	int Scan(TableDef table, ReadOnlySpan<byte> prefix, SpanVisitor visit);
+	/// <paramref name="visit"/> returns false. The walk starts at the first key at or after <paramref name="from"/>
+	/// (the prefix itself when empty). Returns how many entries were visited.</summary>
+	int Scan(TableDef table, ReadOnlySpan<byte> prefix, ReadOnlySpan<byte> from, SpanVisitor visit);
 
 	/// <summary>
 	/// The dbrefs stored as duplicates of <paramref name="key"/> in a fixed-size duplicate table, appended to
@@ -57,12 +58,13 @@ public sealed partial class LightningStore
 			return true;
 		}
 
-		public int Scan(TableDef table, ReadOnlySpan<byte> prefix, SpanVisitor visit)
+		public int Scan(TableDef table, ReadOnlySpan<byte> prefix, ReadOnlySpan<byte> from, SpanVisitor visit)
 		{
+			var start = from.IsEmpty || from.SequenceCompareTo(prefix) < 0 ? prefix : from;
 			var cursor = tx.CreateValueCursor(Db(table));
 			try
 			{
-				var positioned = prefix.IsEmpty ? cursor.First() : cursor.SetRange(prefix);
+				var positioned = start.IsEmpty ? cursor.First() : cursor.SetRange(start);
 				if (!FoundNative(positioned, "scan position")) return 0;
 				var visited = 0;
 				do
@@ -110,6 +112,51 @@ public sealed partial class LightningStore
 			if (code == MDBResultCode.KeyExist) code = tx.Put(db, key, value);
 			if (code != MDBResultCode.Success) throw LightningStoreException.From(code, $"put {table}");
 		}
+
+		/// <summary>
+		/// Up to <paramref name="limit"/> duplicate values of <paramref name="key"/> after <paramref name="afterValue"/>
+		/// (from the first when null), copied out, read a page of values per native call. <paramref name="ended"/> is
+		/// true when the key has no more values past the last one returned.
+		/// </summary>
+		internal List<byte[]> FixedDupPage(TableDef table, byte[] key, byte[]? afterValue, int limit, out bool ended)
+		{
+			var values = new List<byte[]>(Math.Min(limit, 256));
+			ended = true;
+			using var cursor = tx.CreateCursor(Db(table));
+			var seek = afterValue is { Length: > 0 } ? cursor.GetBothRange(key, afterValue) : cursor.Set(key);
+			if (!FoundNative(seek, "duplicate page seek")) return values;
+			var (current, _, value) = cursor.GetCurrent();
+			if (!FoundNative(current, "cursor current")) return values;
+			var size = value.AsSpan().Length;
+			var code = cursor.GetMultiple(out var page);
+			if (FoundNative(code, "duplicate page") && page.IsEmpty)
+			{
+				// One value, kept in the node itself (see DupDbrefs).
+				if (After(value.AsSpan(), afterValue)) values.Add(value.CopyToNewArray());
+				return values;
+			}
+
+			while (FoundNative(code, "duplicate page"))
+			{
+				// GET_MULTIPLE hands back the whole page the cursor is on, including values before the resume point.
+				for (var offset = 0; size > 0 && offset + size <= page.Length; offset += size)
+				{
+					var item = page.Slice(offset, size);
+					if (!After(item, afterValue)) continue;
+					if (values.Count == limit)
+					{
+						ended = false;
+						return values;
+					}
+					values.Add(item.ToArray());
+				}
+				code = cursor.NextMultiple(out page);
+			}
+			return values;
+		}
+
+		private static bool After(ReadOnlySpan<byte> value, byte[]? afterValue)
+			=> afterValue is null || value.SequenceCompareTo(afterValue) > 0;
 
 		private bool IsFixedDuplicates(TableDef table)
 			=> (tables.ByName[table.Name].Flags & DatabaseOpenFlags.DuplicatesFixed) == DatabaseOpenFlags.DuplicatesFixed;

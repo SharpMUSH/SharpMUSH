@@ -12,7 +12,8 @@ internal static class RecordTx
 {
 	public static bool TryGetRecord<T>(this ITx tx, RecordTable<T> table, ReadOnlySpan<byte> key, [MaybeNullWhen(false)] out T record)
 	{
-		if (!tx.TryGet(table.Def, key, out var bytes))
+		// Decoded from the page itself: the stored bytes are never copied out.
+		if (!tx.Native().TryGetSpan(table.Def, key, out var bytes))
 		{
 			record = default;
 			return false;
@@ -24,7 +25,7 @@ internal static class RecordTx
 
 	/// <summary>The record under <paramref name="key"/>, or <see langword="null"/> when there is none.</summary>
 	public static T? GetRecord<T>(this ITx tx, RecordTable<T> table, ReadOnlySpan<byte> key) where T : class
-		=> tx.TryGet(table.Def, key, out var bytes) ? table.Decode(bytes) : null;
+		=> tx.TryGetRecord(table, key, out var record) ? record : null;
 
 	/// <summary>The record under <paramref name="key"/>, or <see cref="NotFound"/>; map it with <see cref="FoundQuery"/>.</summary>
 	public static Found<T> FindRecord<T>(this ITx tx, RecordTable<T> table, ReadOnlySpan<byte> key)
@@ -46,8 +47,48 @@ internal static class RecordTx
 
 	/// <summary>Every record whose key starts with <paramref name="prefix"/>, in key order (<c>[]</c> for the whole table).</summary>
 	public static IEnumerable<T> Records<T>(this ITx tx, RecordTable<T> table, byte[] prefix)
+		=> table.Def.Duplicates
+			? tx.Range(table.Def, prefix).Select(entry => table.Decode(entry.Value))
+			: DecodedInChunks(tx.Native(), table, prefix);
+
+	/// <summary>How many records <see cref="Records{T}"/> decodes in place before handing them on: small enough
+	/// that a caller who stops after the first few pays for few, large enough to amortise the reseek.</summary>
+	internal const int RecordChunk = 64;
+
+	/// <summary>
+	/// <see cref="Records{T}"/> for a table with one value per key: each chunk is decoded straight from the pages
+	/// (no key or value is copied out), and the next chunk reseeks just past the last key decoded. A cursor cannot
+	/// be held across a <c>yield</c>, so the chunk is the unit that crosses it. All chunks read the same
+	/// transaction, so the result is the same as one cursor walk.
+	/// </summary>
+	private static IEnumerable<T> DecodedInChunks<T>(INativeTx tx, RecordTable<T> table, byte[] prefix)
 	{
-		foreach (var (_, value) in tx.Range(table.Def, prefix)) yield return table.Decode(value);
+		var records = new List<T>(RecordChunk);
+		byte[]? after = null;
+		while (true)
+		{
+			records.Clear();
+			after = ReadChunk(tx, table, prefix, after, records);
+			foreach (var record in records) yield return record;
+			if (after is null) yield break;
+		}
+	}
+
+	/// <summary>Decodes up to <see cref="RecordChunk"/> records after <paramref name="after"/> (from the start of
+	/// the prefix when null) into <paramref name="into"/>; returns the last key decoded when the chunk filled up, or
+	/// null when the prefix ran out.</summary>
+	private static byte[]? ReadChunk<T>(INativeTx tx, RecordTable<T> table, byte[] prefix, byte[]? after, List<T> into)
+	{
+		byte[]? last = null;
+		tx.Scan(table.Def, prefix, after, (key, value) =>
+		{
+			if (after is not null && key.SequenceEqual(after)) return true;
+			into.Add(table.Decode(value));
+			if (into.Count < RecordChunk) return true;
+			last = key.ToArray();
+			return false;
+		});
+		return last;
 	}
 
 	/// <summary>As <see cref="Records{T}"/>, with each record's key.</summary>
