@@ -45,7 +45,7 @@ public partial class LightningDatabase
 		CoreMigration.InOneWriteJob(1, AttributeCountMigrationId, (_, tx) => MigrateAttributeCounts(tx)),
 		CoreMigration.InOneWriteJob(1, WikiTitleMigrationId, (_, tx) => MigrateWikiTitles(tx)),
 		CoreMigration.InOneWriteJob(1, ReferenceStampMigrationId, (db, tx) => db.MigrateReferenceStamps(tx)),
-		CoreMigration.InOneWriteJob(1, FreeNumberMigrationId, (_, tx) => MigrateFreeNumbers(tx)),
+		CoreMigration.InOneWriteJob(1, FreeNumberMigrationId, (db, tx) => db.MigrateFreeNumbers(tx)),
 		CoreMigration.InOneWriteJob(1, FeedLineMigrationId, (_, tx) => MigrateFeedLines(tx)),
 		CoreMigration.InOneWriteJob(2, AccountBucketMigrationId, (db, tx) => db.MigrateAccountBuckets(tx)),
 		CoreMigration.FormatOnly(2, AttributeLockMigrationId),
@@ -69,7 +69,7 @@ public partial class LightningDatabase
 			{
 				if (MigrationMarks.IsApplied(tx, id)) return;
 				body(db, tx);
-				MigrationMarks.Mark(tx, id);
+				MigrationMarks.Mark(tx, id, db.NowUnixMs());
 			}, ct));
 
 		/// <summary>A migration that changes no row and exists to move the world format, so an older server refuses the world.</summary>
@@ -244,7 +244,7 @@ public partial class LightningDatabase
 	}
 
 	private async ValueTask RecordMigrationAsync(string id, CancellationToken cancellationToken)
-		=> await Store.WriteAsync(tx => MigrationMarks.Mark(tx, id), cancellationToken);
+		=> await Store.WriteAsync(tx => MigrationMarks.Mark(tx, id, NowUnixMs()), cancellationToken);
 
 	/// <summary>Upserts the built-in flag/power/attribute-flag/attribute-entry tables plus any plugin flags. Always runs, keyed by name, so a plugin installed later still lands its flags.</summary>
 	private void UpsertSeedDefinitions(ITx tx)
@@ -349,9 +349,9 @@ public partial class LightningDatabase
 	/// command on. Then the two category lists: the seeded ones into a list with none, and any category a
 	/// role or custom permission names but its list does not have, so nothing sits in a missing category.
 	/// </summary>
-	private static void SeedRoles(ITx tx)
+	private void SeedRoles(ITx tx)
 	{
-		var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+		var now = NowUnixMs();
 		var existing = tx.Range(Tables.Role, []).Select(e => MapRole(Codec.Deserialize<RoleRecord>(e.Value))).ToList();
 		foreach (var role in BuiltInRoles.SeedChanges(existing, now))
 		{
@@ -390,7 +390,7 @@ public partial class LightningDatabase
 	/// by <see cref="InitialMigrationId"/>.</summary>
 	private void ApplyInitialSeed(ITx tx)
 	{
-		var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+		var now = NowUnixMs();
 		foreach (var seedObject in InitialObjectSeed.Objects)
 		{
 			var dbref = seedObject.Dbref;

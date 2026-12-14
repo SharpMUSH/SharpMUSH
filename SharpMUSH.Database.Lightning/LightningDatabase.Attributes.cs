@@ -512,7 +512,7 @@ public partial class LightningDatabase
 		var created = 0;
 		modifies = false;
 		AttributeWriteOutcome outcome = new Success();
-		var now = _clock.GetUtcNow().ToUnixTimeMilliseconds();
+		var now = NowUnixMs();
 
 		for (var level = 0; level < path.Length; level++)
 		{

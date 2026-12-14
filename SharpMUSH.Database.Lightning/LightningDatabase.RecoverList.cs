@@ -52,7 +52,7 @@ public partial class LightningDatabase
 				PermissionReaches = tx.TryGet(Tables.ObjPermissionReach, key, out var reaches) ? reaches : null,
 				Account = tx.TryGet(Tables.AccountChar.Reverse, key, out var account) ? Keys.ReadStr(account) : null,
 				DestroyedBy = destroyedBy?.ToString(),
-				DestroyedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+				DestroyedAt = NowUnixMs(),
 				Bytes = ContentBytes(tx, n)
 			};
 

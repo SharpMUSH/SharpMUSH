@@ -155,7 +155,7 @@ public partial class LightningDatabase
 			? reader.ReadWikiCategoryKeys(Tables.WikiPage, prior.LastCompletedSourceKey, 1, options.MaxKeyBatchBytes, budget) : null;
 		if (keys is { Count: 0, Exhausted: true })
 		{
-			var timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+			var timestamp = NowUnixMs();
 			var done = new WikiCategoryMigrationCheckpoint(WikiCategoryMigrationPhase.Complete, checked(prior.Revision + 1), prior.ClearedRows,
 				prior.CompletedPages, prior.CategoryPuts, [], prior.LastCompletedSourceKey, [], [], 0, timestamp);
 			using var markerWork = budget.ReserveWorking(8192);

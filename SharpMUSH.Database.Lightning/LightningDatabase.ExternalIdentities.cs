@@ -66,12 +66,12 @@ public partial class LightningDatabase
 		=> ValueTask.FromResult<IReadOnlyList<ExternalIdentity>>(Store.Read(tx => ReadExternalIdentities(tx, ParseAccountId(accountId))
 			.Select(row => MapExternalIdentity(row.Digest, row.Record)).OrderBy(row => row.CreatedAt).ToArray()));
 
-	private static ExternalIdentity WriteExternalIdentity(ITx tx, string accountKey, byte[] digest, ExternalIdentityKey key, string? label)
+	private ExternalIdentity WriteExternalIdentity(ITx tx, string accountKey, byte[] digest, ExternalIdentityKey key, string? label)
 	{
 		var record = new ExternalIdentityRecord
 		{
 			AccountKey = accountKey, Registration = key.Registration, Issuer = key.Issuer,
-			Subject = key.Subject, Label = label, CreatedAtMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
+			Subject = key.Subject, Label = label, CreatedAtMs = NowUnixMs()
 		};
 		tx.PutRecord(Tables.ExternalIdentity, digest, record);
 		tx.Put(Tables.ExternalIdentityByAccount, Keys.Str(accountKey), digest);
@@ -91,7 +91,7 @@ public partial class LightningDatabase
 			if (tx.TryGet(Tables.ExternalIdentity, digest, out _)) return new Error<string>("External identity is already registered.");
 			if (tx.TryGet(Tables.AccountUser, Keys.Lower(username), out _)) return new Error<string>("Username is already taken.");
 			var accountKey = AllocateAccountId(tx);
-			var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+			var now = NowUnixMs();
 			var account = new AccountRecord
 			{
 				Username = username, PasswordHash = null, AllowCharacterPasswordAccountLogin = false,

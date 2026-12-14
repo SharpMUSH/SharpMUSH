@@ -19,7 +19,7 @@ public static class SceneSystemServiceCollectionExtensions
 	{
 		// A factory lambda rather than an implementation type, so the host's ValidateOnBuild does not
 		// require the accessor before the provider has registered it.
-		services.AddSingleton(sp => new LightningSceneStorage(sp.GetRequiredService<ILightningStorageAccessor>()));
+		services.AddSingleton(sp => new LightningSceneStorage(sp.GetRequiredService<ILightningStorageAccessor>(), sp.GetService<TimeProvider>()));
 		services.AddSingleton<ISceneStorage>(sp => sp.GetRequiredService<LightningSceneStorage>());
 
 		// Drafts and calendar links: what the portal keeps for a character, apart from the scenes.

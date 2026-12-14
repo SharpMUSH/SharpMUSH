@@ -65,7 +65,7 @@ public partial class LightningDatabase
 
 	public async ValueTask<SharpAccount> CreateAccountAsync(string username, string? email, string hashedPassword, CancellationToken cancellationToken = default)
 	{
-		var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+		var now = NowUnixMs();
 		return await WriteCredentialsAsync(tx =>
 		{
 			if (tx.TryGet(Tables.AccountUser, Keys.Lower(username), out _))
@@ -101,7 +101,7 @@ public partial class LightningDatabase
 		await WriteCredentialsAsync(tx =>
 		{
 			if (!tx.TryGetRecord<AccountRecord>(Tables.Account, Keys.Str(key), out var record)) return;
-			var updated = record with { PasswordHash = newHash, CredentialEpoch = checked(record.CredentialEpoch + 1), UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() };
+			var updated = record with { PasswordHash = newHash, CredentialEpoch = checked(record.CredentialEpoch + 1), UpdatedAt = NowUnixMs() };
 			tx.PutRecord(Tables.Account, Keys.Str(key), updated);
 		}, cancellationToken, accountId: accountId);
 	}
@@ -113,7 +113,7 @@ public partial class LightningDatabase
 		{
 			if (!tx.TryGetRecord<AccountRecord>(Tables.Account, Keys.Str(key), out var record)) return;
 			if (record.MustChangePassword == value) return;
-			var updated = record with { MustChangePassword = value, CredentialEpoch = checked(record.CredentialEpoch + 1), UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() };
+			var updated = record with { MustChangePassword = value, CredentialEpoch = checked(record.CredentialEpoch + 1), UpdatedAt = NowUnixMs() };
 			tx.PutRecord(Tables.Account, Keys.Str(key), updated);
 		}, cancellationToken, accountId: accountId);
 	}
@@ -134,7 +134,7 @@ public partial class LightningDatabase
 			if (newEmail is not null)
 				tx.Put(Tables.AccountEmail, Keys.Lower(newEmail), Keys.Str(key));
 
-			var updated = record with { Email = newEmail, CredentialEpoch = checked(record.CredentialEpoch + 1), UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() };
+			var updated = record with { Email = newEmail, CredentialEpoch = checked(record.CredentialEpoch + 1), UpdatedAt = NowUnixMs() };
 			tx.PutRecord(Tables.Account, Keys.Str(key), updated);
 		}, cancellationToken, accountId: accountId);
 	}
@@ -152,7 +152,7 @@ public partial class LightningDatabase
 			tx.Delete(Tables.AccountUser, Keys.Lower(record.Username));
 			tx.Put(Tables.AccountUser, Keys.Lower(newUsername), Keys.Str(key));
 
-			var updated = record with { Username = newUsername, UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() };
+			var updated = record with { Username = newUsername, UpdatedAt = NowUnixMs() };
 			tx.PutRecord(Tables.Account, Keys.Str(key), updated);
 		}, cancellationToken);
 	}
@@ -217,7 +217,7 @@ public partial class LightningDatabase
 		await WriteCredentialsAsync(tx =>
 		{
 			if (!tx.TryGetRecord<AccountRecord>(Tables.Account, Keys.Str(key), out var record)) return;
-			var updated = record with { Status = status.ToString(), CredentialEpoch = checked(record.CredentialEpoch + 1), UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() };
+			var updated = record with { Status = status.ToString(), CredentialEpoch = checked(record.CredentialEpoch + 1), UpdatedAt = NowUnixMs() };
 			tx.PutRecord(Tables.Account, Keys.Str(key), updated);
 			tx.Delete(Tables.AccountBan, Keys.Str(key));
 		}, cancellationToken, accountId: accountId);
@@ -233,7 +233,7 @@ public partial class LightningDatabase
 			{
 				Status = nameof(AccountStatus.Disabled),
 				CredentialEpoch = checked(record.CredentialEpoch + 1),
-				UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
+				UpdatedAt = NowUnixMs()
 			});
 			tx.PutRecord(Tables.AccountBan, Keys.Str(key), new AccountBanRecord
 			{
@@ -263,7 +263,7 @@ public partial class LightningDatabase
 				{
 					Status = nameof(AccountStatus.Active),
 					CredentialEpoch = checked(record.CredentialEpoch + 1),
-					UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
+					UpdatedAt = NowUnixMs()
 				});
 			}
 			return true;

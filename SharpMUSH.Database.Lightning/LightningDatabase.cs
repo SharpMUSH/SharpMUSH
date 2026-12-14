@@ -64,6 +64,9 @@ public partial class LightningDatabase(
 
 	internal LightningStore Store { get; } = new(options, logger);
 
+	/// <summary>Now, in unix milliseconds, from the clock this instance was given: every time the provider stamps comes from here.</summary>
+	internal long NowUnixMs() => _clock.GetUtcNow().ToUnixTimeMilliseconds();
+
 	/// <summary>
 	/// Closes the store this instance owns — the LMDB environment, its lock file and the writer thread.
 	/// The provider is a singleton, so in the host this runs when the container is disposed at shutdown

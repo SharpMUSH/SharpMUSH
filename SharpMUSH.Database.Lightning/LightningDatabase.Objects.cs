@@ -25,9 +25,9 @@ public partial class LightningDatabase
 	/// object has anyway. No object is created at <see cref="GoneCreationTime"/> or before it, so a lock
 	/// naming a gone object never matches the next holder of its number.
 	/// </summary>
-	private static (long Created, long Modified) Timestamps(long? creationTime, long? modifiedTime)
+	private (long Created, long Modified) Timestamps(long? creationTime, long? modifiedTime)
 	{
-		var created = creationTime is > GoneCreationTime ? creationTime.Value : DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+		var created = creationTime is > GoneCreationTime ? creationTime.Value : NowUnixMs();
 		return (created, modifiedTime ?? created);
 	}
 
@@ -1191,7 +1191,7 @@ public partial class LightningDatabase
 		}
 
 		tx.PutRecord(Tables.Obj, Keys.Dbref(dbref),
-			found.Record with { ModifiedTime = _clock.GetUtcNow().ToUnixTimeMilliseconds() });
+			found.Record with { ModifiedTime = NowUnixMs() });
 	}
 
 	/// <summary>

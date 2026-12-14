@@ -7,13 +7,13 @@ namespace SharpMUSH.Database.Lightning;
 
 public partial class LightningDatabase
 {
-	private static void AdvanceAccountCredentialEpoch(ITx tx, string accountKey)
+	private void AdvanceAccountCredentialEpoch(ITx tx, string accountKey)
 	{
 		if (!tx.TryGetRecord<AccountRecord>(Tables.Account, Keys.Str(accountKey), out var record)) return;
 		tx.PutRecord(Tables.Account, Keys.Str(accountKey), record with
 		{
 			CredentialEpoch = checked(record.CredentialEpoch + 1),
-			UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
+			UpdatedAt = NowUnixMs()
 		});
 	}
 
@@ -42,7 +42,7 @@ public partial class LightningDatabase
 			{
 				AllowCharacterPasswordAccountLogin = enabled,
 				CredentialEpoch = checked(record.CredentialEpoch + 1),
-				UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
+				UpdatedAt = NowUnixMs()
 			});
 		}, cancellationToken, accountId: accountId);
 	}
@@ -61,7 +61,7 @@ public partial class LightningDatabase
 			{
 				PasswordHash = null,
 				CredentialEpoch = checked(record.CredentialEpoch + 1),
-				UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
+				UpdatedAt = NowUnixMs()
 			});
 			return new Success();
 		}, cancellationToken, accountId: accountId);
