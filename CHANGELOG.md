@@ -9,6 +9,10 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Changed
+
+- The Lightning storage provider reads and writes its JSON rows, id counters and migration marks through one helper each, and `docs/design/lightning-storage.md` describes its layers. What it stores and what the server does are unchanged.
+
 ## [1.2.1] - 2026-12-12
 
 ### Added
