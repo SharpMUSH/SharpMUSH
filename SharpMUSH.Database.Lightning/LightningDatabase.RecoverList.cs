@@ -198,7 +198,7 @@ public partial class LightningDatabase
 		=> ReadValueTask(tx =>
 		{
 			long entries = 0, bytes = 0, kept = 0, keptBytes = 0;
-			foreach (var (_, record) in tx.RecordEntries<RecoverRecord>(Tables.Recover, []))
+			foreach (var (_, record) in tx.RecordEntries(Tables.Recover, []))
 			{
 				entries++;
 				bytes += record.Bytes;
@@ -214,7 +214,7 @@ public partial class LightningDatabase
 	internal static bool IsHeldByRecoverEntry(ITx tx, long number) => tx.TryGet(Tables.Recover, Keys.Dbref(number), out _);
 
 	private static RecoverRecord? ReadRecover(ITx tx, long number)
-		=> tx.GetRecord<RecoverRecord>(Tables.Recover, Keys.Dbref(number));
+		=> tx.GetRecord(Tables.Recover, Keys.Dbref(number));
 
 	/// <summary>The objid an object's single-valued relation names, or null when it has none or the target is gone.</summary>
 	private static string? EdgeObjid(ITx tx, TableDef forward, long from)
@@ -233,7 +233,7 @@ public partial class LightningDatabase
 	/// <summary>Lists a restored object's copies of every indexed attribute, as building the index would have.</summary>
 	private void ReindexObjectAttributes(ITx tx, long n, string type)
 	{
-		foreach (var (_, entry) in tx.Range(Tables.AttrEntry, []).ToList().AsRecords<AttributeEntryRecord>())
+		foreach (var (_, entry) in tx.Range(Tables.AttrEntry, []).ToList().AsRecords(Tables.AttrEntry))
 		{
 			if (entry.Index is not { } index) continue;
 

@@ -102,7 +102,7 @@ public partial class LightningDatabase
 
 	public ValueTask<SharpChannel?> GetChannelAsync(string name, CancellationToken cancellationToken = default)
 	{
-		var result = Store.Read(tx => tx.TryGetRecord<ChannelRecord>(Tables.Chan, ChanKey(name), out var record)
+		var result = Store.Read(tx => tx.TryGetRecord(Tables.Chan, ChanKey(name), out var record)
 			? MapRecordToChannel(record)
 			: null);
 		return ValueTask.FromResult(result);
@@ -156,7 +156,7 @@ public partial class LightningDatabase
 
 	private IAsyncEnumerable<SharpChannel> GetMemberChannelsCoreAsync(long dbref, CancellationToken ct)
 		=> Store.DupsMapAsync(Tables.RevChanMember, Keys.Dbref(dbref),
-			(tx, upperNameBytes) => tx.TryGetRecord<ChannelRecord>(Tables.Chan, upperNameBytes, out var record)
+			(tx, upperNameBytes) => tx.TryGetRecord(Tables.Chan, upperNameBytes, out var record)
 				? MapRecordToChannel(record)
 				: null,
 			ct: ct);
@@ -281,7 +281,7 @@ public partial class LightningDatabase
 	{
 		var oldScope = ReadMarkerScope.Channel(oldId);
 		var newScope = ReadMarkerScope.Channel(newId);
-		foreach (var (key, record) in tx.Range(Tables.ReadMarker, []).ToList().AsRecords<ReadMarkerRecord>())
+		foreach (var (key, record) in tx.Range(Tables.ReadMarker, []).ToList().AsRecords(Tables.ReadMarker))
 		{
 			if (!string.Equals(record.Scope, oldScope, StringComparison.Ordinal)) continue;
 

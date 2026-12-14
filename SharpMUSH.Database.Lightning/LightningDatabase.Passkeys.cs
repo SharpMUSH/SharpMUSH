@@ -27,7 +27,7 @@ public partial class LightningDatabase
 
 	/// <summary>The account's passkey under <paramref name="passkeyKey"/>, or null when it is another account's or gone.</summary>
 	private static AccountPasskeyRecord? ReadOwnPasskey(ITx tx, string accountKey, byte[] passkeyKey)
-		=> tx.FindRecord<AccountPasskeyRecord>(Tables.AccountPasskey, passkeyKey)
+		=> tx.FindRecord(Tables.AccountPasskey, passkeyKey)
 			.Where(record => record.AccountKey == accountKey)
 			.OrNull();
 
@@ -64,7 +64,7 @@ public partial class LightningDatabase
 	public ValueTask<AccountPasskey?> GetAccountPasskeyAsync(byte[] credentialId, CancellationToken cancellationToken = default)
 	{
 		var key = PasskeyKey(credentialId);
-		return ReadValueTask(tx => tx.TryGetRecord<AccountPasskeyRecord>(Tables.AccountPasskey, key, out var record)
+		return ReadValueTask(tx => tx.TryGetRecord(Tables.AccountPasskey, key, out var record)
 			? MapToPasskey(record)
 			: null);
 	}
@@ -87,7 +87,7 @@ public partial class LightningDatabase
 		var key = PasskeyKey(credentialId);
 		return await WriteCredentialsAsync(tx =>
 		{
-			if (!tx.TryGetRecord<AccountPasskeyRecord>(Tables.AccountPasskey, key, out var record)) return false;
+			if (!tx.TryGetRecord(Tables.AccountPasskey, key, out var record)) return false;
 			if ((signCount != 0 || record.SignCount != 0) && signCount <= record.SignCount) return false;
 			tx.PutRecord(Tables.AccountPasskey, key, record with
 			{

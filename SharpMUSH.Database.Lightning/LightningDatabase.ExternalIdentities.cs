@@ -46,7 +46,7 @@ public partial class LightningDatabase
 	{
 		foreach (var digest in tx.Dups(Tables.ExternalIdentityByAccount, Keys.Str(accountKey)))
 		{
-			if (!tx.TryGetRecord<ExternalIdentityRecord>(Tables.ExternalIdentity, digest, out var record)) continue;
+			if (!tx.TryGetRecord(Tables.ExternalIdentity, digest, out var record)) continue;
 			if (record.AccountKey == accountKey && digest.SequenceEqual(ExternalIdentityDigest(new(record.Registration, record.Issuer, record.Subject))))
 				yield return (digest, record);
 		}
@@ -57,7 +57,7 @@ public partial class LightningDatabase
 		if (!ValidExternalIdentity(key)) return ValueTask.FromResult<Found<ExternalIdentity>>(new NotFound());
 		var digest = ExternalIdentityDigest(key);
 		return ReadValueTask<Found<ExternalIdentity>>(tx =>
-			from record in tx.FindRecord<ExternalIdentityRecord>(Tables.ExternalIdentity, digest)
+			from record in tx.FindRecord(Tables.ExternalIdentity, digest)
 			where MatchesIdentity(record, key)
 			select MapExternalIdentity(digest, record));
 	}
@@ -113,7 +113,7 @@ public partial class LightningDatabase
 		return await WriteCredentialsAsync<Result<ExternalIdentity>>(tx =>
 		{
 			if (ReadAccountByKey(tx, accountKey) is not { IsActive: true }) return new Error<string>("Account is unavailable.");
-			if (tx.TryGetRecord<ExternalIdentityRecord>(Tables.ExternalIdentity, digest, out var existing))
+			if (tx.TryGetRecord(Tables.ExternalIdentity, digest, out var existing))
 			{
 				return existing.AccountKey == accountKey && MatchesIdentity(existing, key)
 					? MapExternalIdentity(digest, existing)
@@ -151,7 +151,7 @@ public partial class LightningDatabase
 		var digest = ExternalIdentityDigest(key);
 		return await WriteCredentialsAsync<Result<Success>>(tx =>
 		{
-			if (!tx.TryGetRecord<ExternalIdentityRecord>(Tables.ExternalIdentity, digest, out var record)) return new Error<string>("Identity not found.");
+			if (!tx.TryGetRecord(Tables.ExternalIdentity, digest, out var record)) return new Error<string>("Identity not found.");
 			if (record.AccountKey != accountKey || !MatchesIdentity(record, key)) return new Error<string>("Identity not found.");
 			if (!HasSurvivingAccountMethod(tx, accountKey, enabledRegistrations, excludedIdentity: digest))
 				return new Error<string>("The final usable account sign-in method cannot be removed.");

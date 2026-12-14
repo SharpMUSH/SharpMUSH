@@ -85,11 +85,18 @@ public static class Codec
 		Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
 	});
 
+	/// <summary>Every record type's source-generated metadata, for declaring a <see cref="RecordTable{T}"/>.</summary>
+	internal static LightningJsonContext Types => Context;
+
 	public static byte[] Serialize<T>(T value)
 		=> JsonSerializer.SerializeToUtf8Bytes(value, TypeInfoOf<T>.Info);
 
 	public static T Deserialize<T>(ReadOnlySpan<byte> bytes)
 		=> JsonSerializer.Deserialize(bytes, TypeInfoOf<T>.Info)!;
+
+	public static byte[] Serialize<T>(T value, JsonTypeInfo<T> info) => JsonSerializer.SerializeToUtf8Bytes(value, info);
+
+	public static T Deserialize<T>(ReadOnlySpan<byte> bytes, JsonTypeInfo<T> info) => JsonSerializer.Deserialize(bytes, info)!;
 
 	/// <summary>Each record type's metadata, looked up in <see cref="Context"/> once rather than on every call.</summary>
 	private static class TypeInfoOf<T>

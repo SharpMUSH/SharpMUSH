@@ -122,7 +122,7 @@ public partial class LightningDatabase
 		=> await WriteDefinitionAsync(_flagDefinitions, tx =>
 		{
 			var key = Keys.Upper(name);
-			if (!tx.TryGetRecord<FlagRecord>(Tables.Flag, key, out var existing)) return false;
+			if (!tx.TryGetRecord(Tables.Flag, key, out var existing)) return false;
 			if (existing.System) return false;
 
 			tx.PutRecord(Tables.Flag, key, existing with
@@ -140,7 +140,7 @@ public partial class LightningDatabase
 		=> await WriteDefinitionAsync(_flagDefinitions, tx =>
 		{
 			var key = Keys.Upper(name);
-			if (!tx.TryGetRecord<FlagRecord>(Tables.Flag, key, out var existing)) return false;
+			if (!tx.TryGetRecord(Tables.Flag, key, out var existing)) return false;
 			if (existing.System) return false;
 
 			tx.PutRecord(Tables.Flag, key, existing with { Disabled = disabled });
@@ -243,7 +243,7 @@ public partial class LightningDatabase
 		=> await WriteDefinitionAsync(_powerDefinitions, tx =>
 		{
 			var key = Keys.Upper(name);
-			if (!tx.TryGetRecord<PowerRecord>(Tables.Power, key, out var existing)) return false;
+			if (!tx.TryGetRecord(Tables.Power, key, out var existing)) return false;
 			if (existing.System) return false;
 
 			tx.PutRecord(Tables.Power, key, existing with
@@ -262,7 +262,7 @@ public partial class LightningDatabase
 		=> await WriteDefinitionAsync(_powerDefinitions, tx =>
 		{
 			var key = Keys.Upper(name);
-			if (!tx.TryGetRecord<PowerRecord>(Tables.Power, key, out var existing)) return false;
+			if (!tx.TryGetRecord(Tables.Power, key, out var existing)) return false;
 			if (existing.System) return false;
 
 			tx.PutRecord(Tables.Power, key, existing with { Disabled = disabled });

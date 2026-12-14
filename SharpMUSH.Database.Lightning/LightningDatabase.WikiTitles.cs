@@ -72,7 +72,7 @@ public partial class LightningDatabase
 			var pageKey = Keys.ReadDbref(key);
 			WikiTitleEntries(tx, pageKey, string.Empty, Codec.Deserialize<WikiPageRecord>(value).Title, add: true);
 		}
-		foreach (var (_, translation) in tx.RecordEntries<WikiTranslationRecord>(Tables.WikiTr, []))
+		foreach (var (_, translation) in tx.RecordEntries(Tables.WikiTr, []))
 		{
 			if (TryParseWikiPageId(translation.PageId ?? string.Empty, out var pageKey))
 				WikiTitleEntries(tx, pageKey, translation.Locale ?? string.Empty, translation.Title, add: true);

@@ -268,7 +268,7 @@ public partial class LightningDatabase
 		foreach (var (name, aliases, setPerms, unsetPerms) in PowerSeed.Powers)
 		{
 			var key = Keys.Upper(name);
-			var currentPower = tx.GetRecord<PowerRecord>(Tables.Power, key);
+			var currentPower = tx.GetRecord(Tables.Power, key);
 
 			// Same line as UpsertFlag: a power @power/add created is not the seed's to redefine.
 			if (currentPower is { System: false })
@@ -352,16 +352,16 @@ public partial class LightningDatabase
 	private void SeedRoles(ITx tx)
 	{
 		var now = NowUnixMs();
-		var existing = tx.Records<RoleRecord>(Tables.Role, []).Select(MapRole).ToList();
+		var existing = tx.Records(Tables.Role, []).Select(MapRole).ToList();
 		foreach (var role in BuiltInRoles.SeedChanges(existing, now))
 		{
 			tx.PutRecord(Tables.Role, Keys.Str(role.Slug), ToRoleRecord(role));
 		}
 
 		SeedCategories(tx, CategoryKind.Role, now,
-			tx.Records<RoleRecord>(Tables.Role, []).Select(role => role.Category));
+			tx.Records(Tables.Role, []).Select(role => role.Category));
 		SeedCategories(tx, CategoryKind.Permission, now,
-			tx.Records<CustomPermissionRecord>(Tables.CustomPermission, []).Select(permission => permission.Category));
+			tx.Records(Tables.CustomPermission, []).Select(permission => permission.Category));
 	}
 
 	/// <summary>

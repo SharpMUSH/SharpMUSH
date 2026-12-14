@@ -8,7 +8,7 @@ namespace SharpMUSH.Database.Lightning;
 public partial class LightningDatabase
 {
 	private void AdvanceAccountCredentialEpoch(ITx tx, string accountKey)
-		=> tx.UpdateRecord<AccountRecord>(Tables.Account, Keys.Str(accountKey), WithNextCredentialEpoch);
+		=> tx.UpdateRecord(Tables.Account, Keys.Str(accountKey), WithNextCredentialEpoch);
 
 	/// <summary>The account with its credential epoch moved on, so every session minted before now is refused.</summary>
 	private AccountRecord WithNextCredentialEpoch(AccountRecord record)
@@ -33,7 +33,7 @@ public partial class LightningDatabase
 		var accountKey = ParseAccountId(accountId);
 		await WriteCredentialsAsync(tx =>
 		{
-			if (!tx.TryGetRecord<AccountRecord>(Tables.Account, Keys.Str(accountKey), out var record)) return;
+			if (!tx.TryGetRecord(Tables.Account, Keys.Str(accountKey), out var record)) return;
 			if (record.AllowCharacterPasswordAccountLogin == enabled) return;
 			tx.PutRecord(Tables.Account, Keys.Str(accountKey), WithNextCredentialEpoch(record) with { AllowCharacterPasswordAccountLogin = enabled });
 		}, cancellationToken, accountId: accountId);
@@ -45,7 +45,7 @@ public partial class LightningDatabase
 		var accountKey = ParseAccountId(accountId);
 		return await WriteCredentialsAsync<Result<Success>>(tx =>
 		{
-			if (!tx.TryGetRecord<AccountRecord>(Tables.Account, Keys.Str(accountKey), out var record)) return new Error<string>("Account not found.");
+			if (!tx.TryGetRecord(Tables.Account, Keys.Str(accountKey), out var record)) return new Error<string>("Account not found.");
 			if (string.IsNullOrEmpty(record.PasswordHash)) return new Error<string>("Account has no local password.");
 			if (!HasSurvivingAccountMethod(tx, accountKey, enabledRegistrations, excludePassword: true))
 				return new Error<string>("The final usable account sign-in method cannot be removed.");

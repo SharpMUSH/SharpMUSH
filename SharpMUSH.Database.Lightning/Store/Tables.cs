@@ -1,3 +1,6 @@
+using SharpMUSH.Database.Lightning.Records;
+using SharpMUSH.Library.Models.Portal.Navigation;
+using SharpMUSH.Library.Models.Portal.Onboarding;
 using SharpMUSH.Library.Plugins.Storage.Lightning;
 
 namespace SharpMUSH.Database.Lightning.Store;
@@ -11,22 +14,30 @@ namespace SharpMUSH.Database.Lightning.Store;
 public static class Tables
 {
 	public static readonly TableDef Meta = TableDef.Node("meta");
-	public static readonly TableDef Obj = TableDef.Node("obj");
+	/// <summary><see cref="Meta"/>'s <c>mig:&lt;id&gt;</c> rows. See <c>Migration/MigrationMarks.cs</c>.</summary>
+	public static readonly RecordTable<MigrationRecord> MetaMigrations = Meta.Holding(Codec.Types.MigrationRecord);
+	/// <summary><see cref="Meta"/>'s compression dictionary state rows, one per kind. See <c>LightningDatabase.ValueCompression.cs</c>.</summary>
+	public static readonly RecordTable<DictionaryStateRecord> MetaDictionaryStates = Meta.Holding(Codec.Types.DictionaryStateRecord);
+	/// <summary><see cref="Meta"/>'s compression dictionary training runs.</summary>
+	public static readonly RecordTable<DictionaryRunRecord> MetaDictionaryRuns = Meta.Holding(Codec.Types.DictionaryRunRecord);
+	public static readonly RecordTable<ObjectRecord> Obj = TableDef.Node("obj").Holding(Codec.Types.ObjectRecord);
+	/// <summary><see cref="Obj"/> read as the header fields alone, which skips decoding the rest of the row.</summary>
+	public static readonly RecordTable<ObjectHeaderRecord> ObjHeader = Obj.Def.Holding(Codec.Types.ObjectHeaderRecord);
 	public static readonly TableDef ObjName = TableDef.Index("obj.name", duplicates: true, fixedDuplicates: true);
 	/// <summary>Object type + 0x00 → dbref, so enumerating one type (every player) reads only that type's rows.</summary>
 	public static readonly TableDef ObjType = TableDef.Index("obj.type", duplicates: true, fixedDuplicates: true);
 	/// <summary>The recover list: a destroyed object's number → its row and relations (<c>RecoverRecord</c>). Its attributes
 	/// and expanded data stay under the number in their own tables. See <c>LightningDatabase.RecoverList.cs</c>.</summary>
-	public static readonly TableDef Recover = TableDef.Node("recover");
+	public static readonly RecordTable<RecoverRecord> Recover = TableDef.Node("recover").Holding(Codec.Types.RecoverRecord);
 	/// <summary>The free numbers in the order the allocator takes them: freed time (unix ms) then number, both big-endian →
 	/// nothing. See <c>LightningDatabase.FreeNumbers.cs</c>.</summary>
 	public static readonly TableDef FreeByTime = TableDef.Node("free.time");
 	/// <summary>A free number → when it was freed, so taking one by number finds its <see cref="FreeByTime"/> key.</summary>
 	public static readonly TableDef FreeByNumber = TableDef.Node("free.num");
-	public static readonly TableDef AttrMeta = TableDef.Node("attr.meta");
+	public static readonly RecordTable<AttrMetaRecord> AttrMeta = TableDef.Node("attr.meta").Holding(Codec.Types.AttrMetaRecord);
 	public static readonly TableDef AttrVal = TableDef.Node("attr.val");
-	public static readonly TableDef AttrFlag = TableDef.Node("attr.flag");
-	public static readonly TableDef AttrEntry = TableDef.Node("attr.entry");
+	public static readonly RecordTable<AttributeFlagRecord> AttrFlag = TableDef.Node("attr.flag").Holding(Codec.Types.AttributeFlagRecord);
+	public static readonly RecordTable<AttributeEntryRecord> AttrEntry = TableDef.Node("attr.entry").Holding(Codec.Types.AttributeEntryRecord);
 	/// <summary>Dbref → how many attribute nodes (branches included) it holds in <see cref="AttrMeta"/>, for <c>max_attrs_per_obj</c>.</summary>
 	public static readonly TableDef AttrCount = TableDef.Node("attr.count");
 	/// <summary>Attribute indexes: UPPER(long name) + 0x00 + the folded value (cut at a character boundary) → dbref
@@ -39,8 +50,8 @@ public static class Tables
 	/// the JSON as UTF-8. Read only by the migration that moves them onto the accounts' holders
 	/// (<c>LightningDatabase.AccountBucketMigration.cs</c>); a row it could not move stays.</summary>
 	public static readonly TableDef AccountBucket = TableDef.Node("acct.bucket");
-	public static readonly TableDef Flag = TableDef.Node("flag");
-	public static readonly TableDef Power = TableDef.Node("power");
+	public static readonly RecordTable<FlagRecord> Flag = TableDef.Node("flag").Holding(Codec.Types.FlagRecord);
+	public static readonly RecordTable<PowerRecord> Power = TableDef.Node("power").Holding(Codec.Types.PowerRecord);
 
 	public static readonly (TableDef Forward, TableDef Reverse) Location = TableDef.Edge("loc", fixedDuplicates: true);
 	public static readonly (TableDef Forward, TableDef Reverse) Home = TableDef.Edge("home", fixedDuplicates: true);
@@ -61,8 +72,8 @@ public static class Tables
 
 	public static readonly TableDef RevLocation = Location.Reverse;
 
-	public static readonly TableDef Chan = TableDef.Node("chan");
-	public static readonly TableDef ChanMember = TableDef.Node("chan.member");
+	public static readonly RecordTable<ChannelRecord> Chan = TableDef.Node("chan").Holding(Codec.Types.ChannelRecord);
+	public static readonly RecordTable<ChannelMemberRecord> ChanMember = TableDef.Node("chan.member").Holding(Codec.Types.ChannelMemberRecord);
 	public static readonly TableDef RevChanMember = TableDef.Index("r.chan.member", duplicates: true);
 	public static readonly TableDef Mail = TableDef.Node("mail");
 	public static readonly TableDef MailBox = TableDef.Index("mail.box");
@@ -74,44 +85,44 @@ public static class Tables
 	public static readonly TableDef MailSentTo = TableDef.Index("mail.sent.to");
 	/// <summary>Thread id (16 bytes, big-endian) + mail id → empty: every copy of one conversation, id-ordered.</summary>
 	public static readonly TableDef MailThread = TableDef.Index("mail.thread");
-	public static readonly TableDef MailAlias = TableDef.Node("malias");
-	public static readonly TableDef OnboardingProgress = TableDef.Node("onboarding.progress");
-	public static readonly TableDef Account = TableDef.Node("account");
+	public static readonly RecordTable<MailAliasRecord> MailAlias = TableDef.Node("malias").Holding(Codec.Types.MailAliasRecord);
+	public static readonly RecordTable<OnboardingProgress> OnboardingProgress = TableDef.Node("onboarding.progress").Holding(Codec.Types.OnboardingProgress);
+	public static readonly RecordTable<AccountRecord> Account = TableDef.Node("account").Holding(Codec.Types.AccountRecord);
 	/// <summary>Canonical length-prefixed registration/issuer/subject SHA-256 digest to full identity record.</summary>
-	public static readonly TableDef ExternalIdentity = TableDef.Node("acct.external");
+	public static readonly RecordTable<ExternalIdentityRecord> ExternalIdentity = TableDef.Node("acct.external").Holding(Codec.Types.ExternalIdentityRecord);
 	public static readonly TableDef ExternalIdentityByAccount = TableDef.Index("acct.external.acct", duplicates: true);
 	public static readonly TableDef AccountEmail = TableDef.Index("account.email");
 	public static readonly TableDef AccountUser = TableDef.Index("account.user");
 	public static readonly TableDef AccountRole = TableDef.Index("e.acct.role", duplicates: true);
 	/// <summary>Account key → its per-account permission overrides (scope → state), one record per account.</summary>
-	public static readonly TableDef AccountPermission = TableDef.Node("acct.perm");
+	public static readonly RecordTable<Dictionary<string, int>> AccountPermission = TableDef.Node("acct.perm").Holding(Codec.Types.DictionaryStringInt32);
 	/// <summary>Account key → the reach of each of its overrides that has one (scope → role slug), one record per account.</summary>
-	public static readonly TableDef AccountPermissionReach = TableDef.Node("acct.perm.reach");
+	public static readonly RecordTable<Dictionary<string, string>> AccountPermissionReach = TableDef.Node("acct.perm.reach").Holding(Codec.Types.DictionaryStringString);
 	/// <summary>Account key → its ban (reason, who, when, until when); absent when the account is not banned.</summary>
-	public static readonly TableDef AccountBan = TableDef.Node("acct.ban");
+	public static readonly RecordTable<AccountBanRecord> AccountBan = TableDef.Node("acct.ban").Holding(Codec.Types.AccountBanRecord);
 	/// <summary>SHA-256 of a passkey's credential id → the passkey; see <c>LightningDatabase.Passkeys.cs</c>.</summary>
-	public static readonly TableDef AccountPasskey = TableDef.Node("acct.passkey");
+	public static readonly RecordTable<AccountPasskeyRecord> AccountPasskey = TableDef.Node("acct.passkey").Holding(Codec.Types.AccountPasskeyRecord);
 	/// <summary>Account key → the credential-id hashes of its passkeys.</summary>
 	public static readonly TableDef AccountPasskeyByAccount = TableDef.Index("acct.passkey.acct", duplicates: true);
 	/// <summary>SHA-256 of a web push endpoint → the subscription; see <c>LightningDatabase.PushSubscriptions.cs</c>.</summary>
-	public static readonly TableDef PushSubscription = TableDef.Node("push.sub");
+	public static readonly RecordTable<PushSubscriptionRecord> PushSubscription = TableDef.Node("push.sub").Holding(Codec.Types.PushSubscriptionRecord);
 	/// <summary>Account key → the endpoint hashes of its push subscriptions.</summary>
 	public static readonly TableDef PushSubscriptionByAccount = TableDef.Index("push.sub.acct", duplicates: true);
 	/// <summary>Object dbref → the permission overrides set on it (scope → state), one record per object.</summary>
-	public static readonly TableDef ObjPermission = TableDef.Node("obj.perm");
+	public static readonly RecordTable<Dictionary<string, int>> ObjPermission = TableDef.Node("obj.perm").Holding(Codec.Types.DictionaryStringInt32);
 	/// <summary>Object dbref → the reach of each of its overrides that has one (scope → role slug), one record per object.</summary>
-	public static readonly TableDef ObjPermissionReach = TableDef.Node("obj.perm.reach");
-	public static readonly TableDef Session = TableDef.Node("session");
+	public static readonly RecordTable<Dictionary<string, string>> ObjPermissionReach = TableDef.Node("obj.perm.reach").Holding(Codec.Types.DictionaryStringString);
+	public static readonly RecordTable<SessionRecord> Session = TableDef.Node("session").Holding(Codec.Types.SessionRecord);
 	/// <summary>SHA-256 token digest to token-free session authority, updated with the session in the same transaction.</summary>
-	public static readonly TableDef SessionDigest = TableDef.Node("session.digest");
+	public static readonly RecordTable<SessionRecord> SessionDigest = TableDef.Node("session.digest").Holding(Codec.Types.SessionRecord);
 	public static readonly TableDef SessionAccount = TableDef.Index("session.acct", duplicates: true);
 	public static readonly TableDef SessionIp = TableDef.Index("session.ip", duplicates: true);
 	/// <summary>Expiry-ordered session index: big-endian expiry millis + token → empty. The expired-session sweep reads its head.</summary>
 	public static readonly TableDef SessionExpiry = TableDef.Index("session.exp");
 	/// <summary>Client id → a registered app; see <c>LightningDatabase.OAuth.cs</c>.</summary>
-	public static readonly TableDef OAuthClient = TableDef.Node("oauth.client");
+	public static readonly RecordTable<OAuthClientRecord> OAuthClient = TableDef.Node("oauth.client").Holding(Codec.Types.OAuthClientRecord);
 	/// <summary>Grant id → the grant a character gave an app.</summary>
-	public static readonly TableDef OAuthGrant = TableDef.Node("oauth.grant");
+	public static readonly RecordTable<OAuthGrantRecord> OAuthGrant = TableDef.Node("oauth.grant").Holding(Codec.Types.OAuthGrantRecord);
 	/// <summary>Account key → the ids of the grants its characters gave.</summary>
 	public static readonly TableDef OAuthGrantByAccount = TableDef.Index("oauth.grant.acct", duplicates: true);
 	/// <summary>Character objid → the ids of the grants it gave, at most one per app.</summary>
@@ -119,47 +130,47 @@ public static class Tables
 	/// <summary>Client id → the ids of the grants made to it.</summary>
 	public static readonly TableDef OAuthGrantByClient = TableDef.Index("oauth.grant.client", duplicates: true);
 	/// <summary>SHA-256 of a code or token → what it was issued for.</summary>
-	public static readonly TableDef OAuthToken = TableDef.Node("oauth.token");
+	public static readonly RecordTable<OAuthTokenRecord> OAuthToken = TableDef.Node("oauth.token").Holding(Codec.Types.OAuthTokenRecord);
 	/// <summary>Grant id → the hashes of the codes and tokens issued under it.</summary>
 	public static readonly TableDef OAuthTokenByGrant = TableDef.Index("oauth.token.grant", duplicates: true);
 	/// <summary>Expiry-ordered token index: big-endian expiry millis + hash → empty. The sweep reads its head.</summary>
 	public static readonly TableDef OAuthTokenExpiry = TableDef.Index("oauth.token.exp");
-	public static readonly TableDef ReadMarker = TableDef.Node("read.marker");
-	public static readonly TableDef PageLog = TableDef.Node("page.log");
-	public static readonly TableDef PageConversation = TableDef.Node("page.conv");
+	public static readonly RecordTable<ReadMarkerRecord> ReadMarker = TableDef.Node("read.marker").Holding(Codec.Types.ReadMarkerRecord);
+	public static readonly RecordTable<PageLogRecord> PageLog = TableDef.Node("page.log").Holding(Codec.Types.PageLogRecord);
+	public static readonly RecordTable<PageConversationRecord> PageConversation = TableDef.Node("page.conv").Holding(Codec.Types.PageConversationRecord);
 	public static readonly TableDef PageConversationLatest = TableDef.Index("page.conv.latest");
 	public static readonly TableDef PageLogTime = TableDef.Index("page.time");
 	/// <summary>Feed kinds, by name.</summary>
-	public static readonly TableDef FeedKind = TableDef.Node("feed.kind");
+	public static readonly RecordTable<FeedKindRecord> FeedKind = TableDef.Node("feed.kind").Holding(Codec.Types.FeedKindRecord);
 	/// <summary>Feeds, by kind + 0x00 + key.</summary>
-	public static readonly TableDef Feed = TableDef.Node("feed");
+	public static readonly RecordTable<FeedRecord> Feed = TableDef.Node("feed").Holding(Codec.Types.FeedRecord);
 	/// <summary>Feed lines, by kind + 0x00 + key + 0x00 + id, so a feed's lines are one range, oldest first.</summary>
 	public static readonly TableDef FeedMessage = TableDef.Node("feed.msg");
 	/// <summary>A feed line's id → its key in <see cref="FeedMessage"/>, so <c>feedmsg()</c> finds a line by id alone.</summary>
 	public static readonly TableDef FeedMessageId = TableDef.Index("feed.msg.id");
 	/// <summary>Feed members, by kind + 0x00 + key + 0x00 + dbref.</summary>
-	public static readonly TableDef FeedMember = TableDef.Node("feed.member");
+	public static readonly RecordTable<FeedMemberRecord> FeedMember = TableDef.Node("feed.member").Holding(Codec.Types.FeedMemberRecord);
 	/// <summary>dbref + kind + 0x00 + key → nothing: the feeds an object is a member of, and what the object-delete cascade drops.</summary>
 	public static readonly TableDef FeedMemberOf = TableDef.Index("feed.member.of");
 	/// <summary>Taps, by kind (or <c>*</c>) + 0x00 + objid + 0x00 + attribute → nothing.</summary>
 	public static readonly TableDef FeedTap = TableDef.Node("feed.tap");
 	/// <summary>Staff actions: big-endian millis + big-endian sequence → the entry, so the log reads newest first and a date range is one key range.</summary>
-	public static readonly TableDef Audit = TableDef.Node("audit");
+	public static readonly RecordTable<AuditRecord> Audit = TableDef.Node("audit").Holding(Codec.Types.AuditRecord);
 	/// <summary>Recorded rolls: big-endian id → the roll. Ids come from <c>next_roll</c> and only grow, so the table is in the order rolled.</summary>
-	public static readonly TableDef Roll = TableDef.Node("roll");
+	public static readonly RecordTable<RollRecord> Roll = TableDef.Node("roll").Holding(Codec.Types.RollRecord);
 	/// <summary>Poses per character per UTC day: big-endian day number + big-endian dbref → counts, so a date range is one key range.</summary>
-	public static readonly TableDef ActivityPlayer = TableDef.Node("activity.player");
+	public static readonly RecordTable<ActivityPlayerRecord> ActivityPlayer = TableDef.Node("activity.player").Holding(Codec.Types.ActivityPlayerRecord);
 	/// <summary>Poses and scenes per room per UTC day: big-endian day number + big-endian dbref → counts and posers.</summary>
-	public static readonly TableDef ActivityRoom = TableDef.Node("activity.room");
+	public static readonly RecordTable<ActivityRoomRecord> ActivityRoom = TableDef.Node("activity.room").Holding(Codec.Types.ActivityRoomRecord);
 	/// <summary>Big-endian dbref (character or room) → big-endian Unix millis of its latest pose.</summary>
 	public static readonly TableDef ActivityLast = TableDef.Node("activity.last");
-	public static readonly TableDef State = TableDef.Node("state");
+	public static readonly RecordTable<ServerStateRecord> State = TableDef.Node("state").Holding(Codec.Types.ServerStateRecord);
 	public static readonly TableDef ExpandedObj = TableDef.Node("x.obj");
 	public static readonly TableDef ExpandedSrv = TableDef.Node("x.srv");
-	public static readonly TableDef WikiPage = TableDef.Node("wiki.page");
+	public static readonly RecordTable<WikiPageRecord> WikiPage = TableDef.Node("wiki.page").Holding(Codec.Types.WikiPageRecord);
 	public static readonly TableDef WikiSlug = TableDef.Index("wiki.slug");
-	public static readonly TableDef WikiRev = TableDef.Node("wiki.rev");
-	public static readonly TableDef WikiTr = TableDef.Node("wiki.tr");
+	public static readonly RecordTable<WikiRevisionRecord> WikiRev = TableDef.Node("wiki.rev").Holding(Codec.Types.WikiRevisionRecord);
+	public static readonly RecordTable<WikiTranslationRecord> WikiTr = TableDef.Node("wiki.tr").Holding(Codec.Types.WikiTranslationRecord);
 	/// <summary>Wiki list indexes; each value is the page's visibility (published byte + author), so a listing
 	/// filters and pages without decoding a page row. See <c>LightningDatabase.Wiki.cs</c> for the key shapes.</summary>
 	public static readonly TableDef WikiRecent = TableDef.Index("wiki.recent");
@@ -176,36 +187,37 @@ public static class Tables
 	/// <summary>The fact index: property + 0x00 + typed value + page key → empty. See <c>LightningDatabase.WikiFactIndex.cs</c>.</summary>
 	public static readonly TableDef WikiFact = TableDef.Index("wiki.fact");
 	/// <summary>The properties facts may state, keyed by property id. See <c>LightningDatabase.WikiProperties.cs</c>.</summary>
-	public static readonly TableDef WikiProperty = TableDef.Node("wiki.prop");
+	public static readonly RecordTable<WikiPropertyRecord> WikiProperty = TableDef.Node("wiki.prop").Holding(Codec.Types.WikiPropertyRecord);
 	/// <summary>What a namespace, category or page requires, keyed by (scope, key). See <c>LightningDatabase.WikiRequirements.cs</c>.</summary>
-	public static readonly TableDef WikiRequirement = TableDef.Node("wiki.req");
+	public static readonly RecordTable<WikiRequirementRecord> WikiRequirement = TableDef.Node("wiki.req").Holding(Codec.Types.WikiRequirementRecord);
 	/// <summary>The categories pinned to the wiki home, keyed by category key. See <c>LightningDatabase.WikiPins.cs</c>.</summary>
 	public static readonly TableDef WikiPin = TableDef.Node("wiki.pin");
 	public static readonly TableDef Layout = TableDef.Node("layout");
 	/// <summary>The portal navigation layout: one row, <c>main</c>. See <c>LightningDatabase.NavLayout.cs</c>.</summary>
-	public static readonly TableDef NavLayout = TableDef.Node("nav.layout");
-	public static readonly TableDef App = TableDef.Node("app");
-	public static readonly TableDef Role = TableDef.Node("role");
+	public static readonly RecordTable<NavLayout> NavLayout = TableDef.Node("nav.layout").Holding(Codec.Types.NavLayout);
+	public static readonly RecordTable<ApplicationRecord> App = TableDef.Node("app").Holding(Codec.Types.ApplicationRecord);
+	public static readonly RecordTable<RoleRecord> Role = TableDef.Node("role").Holding(Codec.Types.RoleRecord);
 	/// <summary>Custom permissions a game defines, keyed by scope.</summary>
-	public static readonly TableDef CustomPermission = TableDef.Node("perm.def");
+	public static readonly RecordTable<CustomPermissionRecord> CustomPermission = TableDef.Node("perm.def").Holding(Codec.Types.CustomPermissionRecord);
 	/// <summary>Categories of roles and custom permissions, keyed by lowercased name.</summary>
-	public static readonly TableDef RoleCategory = TableDef.Node("role.cat");
-	public static readonly TableDef PermissionCategory = TableDef.Node("perm.cat");
-	public static readonly TableDef Pkg = TableDef.Node("pkg");
-	public static readonly TableDef PkgObj = TableDef.Node("pkg.obj");
-	public static readonly TableDef PkgAttr = TableDef.Node("pkg.attr");
-	public static readonly TableDef PkgStruct = TableDef.Node("pkg.struct");
+	public static readonly RecordTable<RoleCategoryRecord> RoleCategory = TableDef.Node("role.cat").Holding(Codec.Types.RoleCategoryRecord);
+	public static readonly RecordTable<RoleCategoryRecord> PermissionCategory = TableDef.Node("perm.cat").Holding(Codec.Types.RoleCategoryRecord);
+	public static readonly RecordTable<InstalledPackageRecord> Pkg = TableDef.Node("pkg").Holding(Codec.Types.InstalledPackageRecord);
+	public static readonly RecordTable<PackageObjectRecord> PkgObj = TableDef.Node("pkg.obj").Holding(Codec.Types.PackageObjectRecord);
+	public static readonly RecordTable<ManagedAttributeRecord> PkgAttr = TableDef.Node("pkg.attr").Holding(Codec.Types.ManagedAttributeRecord);
+	public static readonly RecordTable<ManagedStructureRecord> PkgStruct = TableDef.Node("pkg.struct").Holding(Codec.Types.ManagedStructureRecord);
 	/// <summary>The wiki pages a package owns, keyed by (package, namespace, slug), each with the fields it last wrote.</summary>
-	public static readonly TableDef PkgWiki = TableDef.Node("pkg.wiki");
-	public static readonly TableDef PkgRemote = TableDef.Node("pkg.remote");
-	public static readonly TableDef PkgRev = TableDef.Node("pkg.rev");
-	public static readonly TableDef PkgDep = TableDef.Index("pkg.dep", duplicates: true);
+	public static readonly RecordTable<PackageWikiPageRecord> PkgWiki = TableDef.Node("pkg.wiki").Holding(Codec.Types.PackageWikiPageRecord);
+	public static readonly RecordTable<PackageRemoteRecord> PkgRemote = TableDef.Node("pkg.remote").Holding(Codec.Types.PackageRemoteRecord);
+	public static readonly RecordTable<PackageRevisionRecord> PkgRev = TableDef.Node("pkg.rev").Holding(Codec.Types.PackageRevisionRecord);
+	public static readonly RecordTable<PackageDependencyRecord> PkgDep = TableDef.Index("pkg.dep", duplicates: true).Holding(Codec.Types.PackageDependencyRecord);
 
 	public static readonly IReadOnlyList<TableDef> All = typeof(Tables)
 		.GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
 		.SelectMany(f => f.GetValue(null) switch
 		{
 			TableDef t => [t],
+			IRecordTable r => [r.Def],
 			ValueTuple<TableDef, TableDef> pair => new[] { pair.Item1, pair.Item2 },
 			_ => Array.Empty<TableDef>()
 		})

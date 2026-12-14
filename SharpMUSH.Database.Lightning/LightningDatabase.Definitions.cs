@@ -128,12 +128,12 @@ internal sealed class DefinitionMap<TRecord>(
 	/// <summary>The first row, in key order, that lists <paramref name="alias"/> among its aliases, ignoring case.</summary>
 	public TRecord? ByAlias(string alias) => byAlias.GetValueOrDefault(alias);
 
-	public static DefinitionMap<TRecord> Read(ITx tx, TableDef table, Func<TRecord, IEnumerable<string>> aliasesOf)
+	public static DefinitionMap<TRecord> Read(ITx tx, RecordTable<TRecord> table, Func<TRecord, IEnumerable<string>> aliasesOf)
 	{
 		var ordered = ImmutableArray.CreateBuilder<TRecord>();
 		var byKey = new Dictionary<string, TRecord>(StringComparer.Ordinal);
 		var byAlias = new Dictionary<string, TRecord>(StringComparer.OrdinalIgnoreCase);
-		foreach (var (key, record) in tx.RecordEntries<TRecord>(table, []))
+		foreach (var (key, record) in tx.RecordEntries(table, []))
 		{
 			ordered.Add(record);
 			byKey[Keys.ReadStr(key)] = record;
@@ -160,7 +160,7 @@ internal sealed class DefinitionMap<TRecord>(
 /// waiting for <see cref="LightningDatabase.ReloadDefinitions"/> to run.
 /// </para>
 /// </summary>
-internal sealed class DefinitionCache<TRecord>(TableDef table, Func<TRecord, IEnumerable<string>> aliasesOf)
+internal sealed class DefinitionCache<TRecord>(RecordTable<TRecord> table, Func<TRecord, IEnumerable<string>> aliasesOf)
 	where TRecord : class
 {
 	private readonly Lock _sync = new();

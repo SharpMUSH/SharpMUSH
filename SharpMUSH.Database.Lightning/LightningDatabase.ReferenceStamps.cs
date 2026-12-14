@@ -48,7 +48,7 @@ public partial class LightningDatabase
 
 	private void MigrateReferenceStamps(ITx tx)
 	{
-		foreach (var (key, record) in tx.Range(Tables.Obj, []).ToList().AsRecords<ObjectRecord>())
+		foreach (var (key, record) in tx.Range(Tables.Obj, []).ToList().AsRecords(Tables.Obj))
 		{
 			var locks = LockNames.Fold(record.Locks);
 			var changed = false;
@@ -63,7 +63,7 @@ public partial class LightningDatabase
 			if (changed) tx.PutRecord(Tables.Obj, key, record with { Locks = locks });
 		}
 
-		foreach (var (key, record) in tx.Range(Tables.Chan, []).ToList().AsRecords<ChannelRecord>())
+		foreach (var (key, record) in tx.Range(Tables.Chan, []).ToList().AsRecords(Tables.Chan))
 		{
 			var stamped = record with
 			{
@@ -76,13 +76,13 @@ public partial class LightningDatabase
 			if (stamped != record) tx.PutRecord(Tables.Chan, key, stamped);
 		}
 
-		foreach (var (key, record) in tx.Range(Tables.FeedKind, []).ToList().AsRecords<FeedKindRecord>())
+		foreach (var (key, record) in tx.Range(Tables.FeedKind, []).ToList().AsRecords(Tables.FeedKind))
 		{
 			if (record.Locks.Count != 0)
 				tx.PutRecord(Tables.FeedKind, key, record with { Locks = StampLockKeys(tx, record.Locks) });
 		}
 
-		foreach (var (key, record) in tx.Range(Tables.Feed, []).ToList().AsRecords<FeedRecord>())
+		foreach (var (key, record) in tx.Range(Tables.Feed, []).ToList().AsRecords(Tables.Feed))
 		{
 			if (record.Locks.Count != 0)
 				tx.PutRecord(Tables.Feed, key, record with { Locks = StampLockKeys(tx, record.Locks) });

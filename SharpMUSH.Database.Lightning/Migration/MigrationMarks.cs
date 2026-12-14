@@ -15,7 +15,7 @@ internal static class MigrationMarks
 	public static bool IsApplied(ITx tx, string id) => tx.TryGet(Tables.Meta, Key(id), out _);
 
 	public static void Mark(ITx tx, string id, long nowUnixMs)
-		=> tx.PutRecord(Tables.Meta, Key(id), new MigrationRecord { Id = id, AppliedUnixMs = nowUnixMs });
+		=> tx.PutRecord(Tables.MetaMigrations, Key(id), new MigrationRecord { Id = id, AppliedUnixMs = nowUnixMs });
 
 	/// <summary>Removes the mark, so the migration runs again on the next start.</summary>
 	public static void Clear(ITx tx, string id) => tx.Delete(Tables.Meta, Key(id));

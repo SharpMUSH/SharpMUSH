@@ -682,7 +682,7 @@ public partial class LightningDatabase : IAttributeIndexStore
 	{
 		var facts = IndexedAttributeFacts.None;
 		long creation = 0;
-		if (tx.TryGetRecord<ObjectRecord>(Tables.Obj, Keys.Dbref(dbref), out var record))
+		if (tx.TryGetRecord(Tables.Obj, Keys.Dbref(dbref), out var record))
 		{
 			creation = record.CreationTime;
 			if (record.Type.Equals(DatabaseConstants.TypePlayer, StringComparison.OrdinalIgnoreCase)) facts |= IndexedAttributeFacts.IsPlayer;
@@ -703,7 +703,7 @@ public partial class LightningDatabase : IAttributeIndexStore
 		foreach (var segment in longName.Split('`'))
 		{
 			level = level.Length == 0 ? segment : $"{level}`{segment}";
-			var levelMeta = tx.GetRecord<AttrMetaRecord>(Tables.AttrMeta, Keys.Attr(dbref, level));
+			var levelMeta = tx.GetRecord(Tables.AttrMeta, Keys.Attr(dbref, level));
 			var flags = levelMeta?.Flags ?? [];
 			if (!flags.Any(flag => flag.Equals("visual", StringComparison.OrdinalIgnoreCase)))
 			{
@@ -731,7 +731,7 @@ public partial class LightningDatabase : IAttributeIndexStore
 	/// </summary>
 	public IReadOnlyList<AttributeIndexUsage> GetAttributeIndexUsage()
 	{
-		var indexes = Store.Read(tx => tx.Records<AttributeEntryRecord>(Tables.AttrEntry, [])
+		var indexes = Store.Read(tx => tx.Records(Tables.AttrEntry, [])
 			.SelectMany(entry => entry.Index is { } index ? [(entry.Name, Index: index)] : Array.Empty<(string Name, AttributeIndexRecord Index)>())
 			.ToList());
 		if (indexes.Count == 0)

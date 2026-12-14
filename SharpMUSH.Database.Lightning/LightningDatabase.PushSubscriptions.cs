@@ -59,7 +59,7 @@ public partial class LightningDatabase
 		{
 			// Only a subscription the account already holds is exempt from its limit; one moving in from another
 			// account counts like a new one.
-			var previous = tx.GetRecord<PushSubscriptionRecord>(Tables.PushSubscription, key);
+			var previous = tx.GetRecord(Tables.PushSubscription, key);
 			if (previous?.AccountKey != accountKey
 				&& tx.Dups(Tables.PushSubscriptionByAccount, Keys.Str(accountKey)).Count() >= maxPerAccount)
 			{
@@ -86,7 +86,7 @@ public partial class LightningDatabase
 			return ValueTask.FromResult<Found<PushSubscription>>(new NotFound());
 		}
 
-		return ReadValueTask<Found<PushSubscription>>(tx => tx.FindRecord<PushSubscriptionRecord>(Tables.PushSubscription, key)
+		return ReadValueTask<Found<PushSubscription>>(tx => tx.FindRecord(Tables.PushSubscription, key)
 			.Select(record => MapToPushSubscription(key, record)));
 	}
 
@@ -95,7 +95,7 @@ public partial class LightningDatabase
 	{
 		var accountKey = ParseAccountId(accountId);
 		var result = Store.Read(tx => tx.Dups(Tables.PushSubscriptionByAccount, Keys.Str(accountKey))
-			.Select(key => tx.FindRecord<PushSubscriptionRecord>(Tables.PushSubscription, key)
+			.Select(key => tx.FindRecord(Tables.PushSubscription, key)
 				.Where(record => record.AccountKey == accountKey)
 				.Select(record => MapToPushSubscription(key, record))
 				.OrNull())
@@ -116,7 +116,7 @@ public partial class LightningDatabase
 		var accountKey = accountId is null ? null : ParseAccountId(accountId);
 		return await Store.WriteAsync(tx =>
 		{
-			if (!tx.TryGetRecord<PushSubscriptionRecord>(Tables.PushSubscription, key, out var record)) return false;
+			if (!tx.TryGetRecord(Tables.PushSubscription, key, out var record)) return false;
 			if (accountKey is not null && record.AccountKey != accountKey) return false;
 			tx.Delete(Tables.PushSubscription, key);
 			tx.Delete(Tables.PushSubscriptionByAccount, Keys.Str(record.AccountKey), key);
@@ -132,7 +132,7 @@ public partial class LightningDatabase
 			return;
 		}
 
-		await Store.WriteAsync(tx => tx.UpdateRecord<PushSubscriptionRecord>(Tables.PushSubscription, key, record => failure is null
+		await Store.WriteAsync(tx => tx.UpdateRecord(Tables.PushSubscription, key, record => failure is null
 			? record with { LastSuccessAtMs = at.ToUnixTimeMilliseconds() }
 			: record with { LastFailureAtMs = at.ToUnixTimeMilliseconds(), LastFailure = failure }), cancellationToken);
 	}

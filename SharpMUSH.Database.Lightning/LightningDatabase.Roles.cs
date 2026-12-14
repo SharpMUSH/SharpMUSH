@@ -46,7 +46,7 @@ public partial class LightningDatabase
 	};
 
 	private static SharpRole? ReadRoleBySlug(ITx tx, string slug)
-		=> tx.TryGetRecord<RoleRecord>(Tables.Role, Keys.Str(slug), out var record) ? MapRole(record) : null;
+		=> tx.TryGetRecord(Tables.Role, Keys.Str(slug), out var record) ? MapRole(record) : null;
 
 	public async Task UpsertRoleAsync(SharpRole role)
 		=> await Store.WriteAsync(tx => tx.PutRecord(Tables.Role, Keys.Str(role.Slug), ToRoleRecord(role)));
@@ -57,14 +57,14 @@ public partial class LightningDatabase
 	public Task<Found<SharpRole>> GetRoleAsync(string slug, CancellationToken cancellationToken)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
-		var role = Store.Read(tx => tx.FindRecord<RoleRecord>(Tables.Role, Keys.Str(slug)).Select(MapRole));
+		var role = Store.Read(tx => tx.FindRecord(Tables.Role, Keys.Str(slug)).Select(MapRole));
 		cancellationToken.ThrowIfCancellationRequested();
 		return Task.FromResult(role);
 	}
 
 	public Task<IReadOnlyList<SharpRole>> GetRolesAsync(CancellationToken cancellationToken = default)
 	{
-		var roles = Store.Read(tx => tx.Records<RoleRecord>(Tables.Role, [])
+		var roles = Store.Read(tx => tx.Records(Tables.Role, [])
 			.Select(MapRole)
 			.OrderByDescending(r => r.Priority)
 			.ThenBy(r => r.Slug, StringComparer.Ordinal)
@@ -142,7 +142,7 @@ public partial class LightningDatabase
 	}
 
 	/// <summary>Sets or clears the reach of one override in the reach record under <paramref name="key"/>.</summary>
-	internal static void WriteReach(ITx tx, TableDef table, byte[] key, string scope, string? reach)
+	internal static void WriteReach(ITx tx, RecordTable<Dictionary<string, string>> table, byte[] key, string scope, string? reach)
 	{
 		var reaches = ReadReaches(tx, table, key);
 		if (reach is null) reaches.Remove(scope);
@@ -151,13 +151,13 @@ public partial class LightningDatabase
 		else tx.PutRecord(table, key, reaches);
 	}
 
-	internal static Dictionary<string, string> ReadReaches(ITx tx, TableDef table, byte[] key)
-		=> tx.TryGetRecord<Dictionary<string, string>>(table, key, out var record)
+	internal static Dictionary<string, string> ReadReaches(ITx tx, RecordTable<Dictionary<string, string>> table, byte[] key)
+		=> tx.TryGetRecord(table, key, out var record)
 			? new Dictionary<string, string>(record, StringComparer.OrdinalIgnoreCase)
 			: new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
 	private static Dictionary<string, int> ReadOverrides(ITx tx, string accountKey)
-		=> tx.TryGetRecord<Dictionary<string, int>>(Tables.AccountPermission, Keys.Str(accountKey), out var record)
+		=> tx.TryGetRecord(Tables.AccountPermission, Keys.Str(accountKey), out var record)
 			? new Dictionary<string, int>(record, StringComparer.OrdinalIgnoreCase)
 			: new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
@@ -227,14 +227,14 @@ public partial class LightningDatabase
 	}
 
 	internal static Dictionary<string, int> ReadObjectOverrides(ITx tx, long number)
-		=> tx.TryGetRecord<Dictionary<string, int>>(Tables.ObjPermission, Keys.Dbref(number), out var record)
+		=> tx.TryGetRecord(Tables.ObjPermission, Keys.Dbref(number), out var record)
 			? new Dictionary<string, int>(record, StringComparer.OrdinalIgnoreCase)
 			: new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
 	public Task<IReadOnlyList<CustomPermission>> GetCustomPermissionsAsync(CancellationToken cancellationToken = default)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
-		var permissions = Store.Read(tx => tx.Records<CustomPermissionRecord>(Tables.CustomPermission, [])
+		var permissions = Store.Read(tx => tx.Records(Tables.CustomPermission, [])
 			.Select(r => new CustomPermission(r.Scope, r.Category, r.Description, r.CreatedAt))
 			.OrderBy(p => p.Scope, StringComparer.Ordinal)
 			.ToList());
@@ -270,13 +270,13 @@ public partial class LightningDatabase
 			PutCategory(tx, kind, renamed);
 
 			if (kind == CategoryKind.Role)
-				foreach (var (key, role) in tx.Range(Tables.Role, []).ToList().AsRecords<RoleRecord>())
+				foreach (var (key, role) in tx.Range(Tables.Role, []).ToList().AsRecords(Tables.Role))
 				{
 					if (string.Equals(role.Category, name, StringComparison.OrdinalIgnoreCase))
 						tx.PutRecord(Tables.Role, key, role with { Category = renamed.Name });
 				}
 			else
-				foreach (var (key, permission) in tx.Range(Tables.CustomPermission, []).ToList().AsRecords<CustomPermissionRecord>())
+				foreach (var (key, permission) in tx.Range(Tables.CustomPermission, []).ToList().AsRecords(Tables.CustomPermission))
 				{
 					if (string.Equals(permission.Category, name, StringComparison.OrdinalIgnoreCase))
 						tx.PutRecord(Tables.CustomPermission, key, permission with { Category = renamed.Name });
@@ -286,7 +286,7 @@ public partial class LightningDatabase
 	public async Task RemoveCategoryAsync(CategoryKind kind, string name)
 		=> await Store.WriteAsync(tx => tx.Delete(CategoryTable(kind), CategoryKey(name)));
 
-	internal static TableDef CategoryTable(CategoryKind kind)
+	internal static RecordTable<RoleCategoryRecord> CategoryTable(CategoryKind kind)
 		=> kind == CategoryKind.Role ? Tables.RoleCategory : Tables.PermissionCategory;
 
 	internal static byte[] CategoryKey(string name) => Keys.Str(name.ToLowerInvariant());
@@ -347,7 +347,7 @@ public partial class LightningDatabase
 		{
 			tx.Delete(Tables.CustomPermission, Keys.Str(scope));
 
-			foreach (var (key, role) in tx.Range(Tables.Role, []).ToList().AsRecords<RoleRecord>())
+			foreach (var (key, role) in tx.Range(Tables.Role, []).ToList().AsRecords(Tables.Role))
 			{
 				var kept = role.Permissions.Where(p => !string.Equals(p.Key, scope, StringComparison.OrdinalIgnoreCase))
 					.ToDictionary(p => p.Key, p => p.Value);

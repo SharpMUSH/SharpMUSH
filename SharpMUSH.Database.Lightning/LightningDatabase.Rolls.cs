@@ -44,7 +44,7 @@ public partial class LightningDatabase : IRollStore
 		=> ReadValueTask<Found<RecordedRoll>>(tx =>
 			id < 0
 				? new NotFound()
-				: tx.FindRecord<RollRecord>(Tables.Roll, Keys.Dbref(id)).Select(record => ToRecordedRoll(id, record)));
+				: tx.FindRecord(Tables.Roll, Keys.Dbref(id)).Select(record => ToRecordedRoll(id, record)));
 
 	private static long AllocateRollId(ITx tx) => Counters.Roll.Take(tx);
 

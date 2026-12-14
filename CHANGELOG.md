@@ -14,6 +14,7 @@ Two version numbers matter:
 - The Lightning storage provider reads and writes its JSON rows, id counters and migration marks through one helper each, and `docs/design/lightning-storage.md` describes its layers. What it stores and what the server does are unchanged.
 - The Lightning storage provider reads a missing record as `NotFound` and maps it in one step, reads ranges of records and rewrites a record in place through shared helpers instead of repeating the steps in each area.
 - Every time the Lightning provider and the Scene plugin's storage stamp comes from the server's clock service, so tests can fix it.
+- Each Lightning table declares the record type its rows hold, so reading or writing a row as the wrong type no longer compiles, and records decode through their generated metadata without a lookup per row.
 
 ## [1.2.1] - 2026-12-12
 

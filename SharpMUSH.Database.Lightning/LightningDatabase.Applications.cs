@@ -75,12 +75,12 @@ public partial class LightningDatabase
 			tx.PutRecord(Tables.App, Keys.Str(application.Slug), ToApplicationRecord(application)));
 
 	public Task<Found<RegisteredApplication>> GetApplicationAsync(string slug)
-		=> ReadTask(tx => tx.FindRecord<ApplicationRecord>(Tables.App, Keys.Str(slug))
+		=> ReadTask(tx => tx.FindRecord(Tables.App, Keys.Str(slug))
 			.Select(MapApplication));
 
 	public Task<IReadOnlyList<RegisteredApplication>> GetApplicationsAsync()
 	{
-		var results = Store.Read(tx => tx.Records<ApplicationRecord>(Tables.App, [])
+		var results = Store.Read(tx => tx.Records(Tables.App, [])
 			.Select(MapApplication)
 			.OrderBy(a => a.Order)
 			.ThenBy(a => a.Slug, StringComparer.Ordinal)

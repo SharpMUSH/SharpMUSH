@@ -13,7 +13,7 @@ public partial class LightningDatabase
 	{
 		cancellationToken.ThrowIfCancellationRequested();
 		var key = OnboardingKey(accountId, journey);
-		return ReadValueTask(tx => tx.GetRecord<OnboardingProgress>(Tables.OnboardingProgress, key)
+		return ReadValueTask(tx => tx.GetRecord(Tables.OnboardingProgress, key)
 			?? new OnboardingProgress());
 	}
 
@@ -29,7 +29,7 @@ public partial class LightningDatabase
 			return new Error<string>("Invalid onboarding progress or unsupported version.");
 		return await Store.WriteAsync<OnboardingSaveResult>(tx =>
 		{
-			var current = tx.GetRecord<OnboardingProgress>(Tables.OnboardingProgress, key)
+			var current = tx.GetRecord(Tables.OnboardingProgress, key)
 				?? new OnboardingProgress();
 			if (current.SchemaVersion != 1 || current.GuideVersion != 1)
 				return new Error<string>("Saved onboarding progress uses an unsupported version.");

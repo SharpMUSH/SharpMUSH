@@ -86,12 +86,12 @@ public partial class LightningDatabase
 			tx.PutRecord(Tables.Pkg, Keys.Str(package.Id), ToInstalledPackageRecord(package)));
 
 	public Task<Found<InstalledPackageRecord>> GetInstalledPackageAsync(string packageId)
-		=> ReadTask(tx => tx.FindRecord<Records.InstalledPackageRecord>(Tables.Pkg, Keys.Str(packageId))
+		=> ReadTask(tx => tx.FindRecord(Tables.Pkg, Keys.Str(packageId))
 			.Select(MapInstalledPackage));
 
 	public Task<IReadOnlyList<InstalledPackageRecord>> GetInstalledPackagesAsync()
 	{
-		var results = Store.Read(tx => tx.Records<Records.InstalledPackageRecord>(Tables.Pkg, [])
+		var results = Store.Read(tx => tx.Records(Tables.Pkg, [])
 			.Select(MapInstalledPackage)
 			.OrderBy(p => p.Id, StringComparer.Ordinal)
 			.ToList());
@@ -144,7 +144,7 @@ public partial class LightningDatabase
 
 	public Task<IReadOnlyList<PackageObjectRecord>> GetPackageObjectsAsync(string packageId)
 	{
-		var results = Store.Read(tx => tx.Records<Records.PackageObjectRecord>(Tables.PkgObj, Keys.Composite(packageId, ""))
+		var results = Store.Read(tx => tx.Records(Tables.PkgObj, Keys.Composite(packageId, ""))
 			.OrderBy(r => r.RefName, StringComparer.Ordinal)
 			.Select(r => new PackageObjectRecord(r.PackageId, r.RefName, r.Objid, r.ObjectType))
 			.ToList());
@@ -181,7 +181,7 @@ public partial class LightningDatabase
 
 	public Task<IReadOnlyList<ManagedAttributeRecord>> GetManagedAttributesAsync(string packageId)
 	{
-		var results = Store.Read(tx => tx.Records<Records.ManagedAttributeRecord>(Tables.PkgAttr, Keys.Composite(packageId, ""))
+		var results = Store.Read(tx => tx.Records(Tables.PkgAttr, Keys.Composite(packageId, ""))
 			.OrderBy(r => r.Objid, StringComparer.Ordinal)
 			.ThenBy(r => r.Attribute, StringComparer.Ordinal)
 			.Select(MapManagedAttribute)
@@ -194,7 +194,7 @@ public partial class LightningDatabase
 
 	public Task<IReadOnlyList<ManagedAttributeRecord>> GetManagedAttributesForObjectAsync(string objid)
 	{
-		var results = Store.Read(tx => tx.Records<Records.ManagedAttributeRecord>(Tables.PkgAttr, [])
+		var results = Store.Read(tx => tx.Records(Tables.PkgAttr, [])
 			.Where(r => r.Objid == objid)
 			.OrderBy(r => r.Attribute, StringComparer.Ordinal)
 			.Select(MapManagedAttribute)
@@ -224,7 +224,7 @@ public partial class LightningDatabase
 
 	public Task<IReadOnlyList<ManagedStructureRecord>> GetManagedStructuresAsync(string packageId)
 	{
-		var results = Store.Read(tx => tx.Records<Records.ManagedStructureRecord>(Tables.PkgStruct, Keys.Composite(packageId, ""))
+		var results = Store.Read(tx => tx.Records(Tables.PkgStruct, Keys.Composite(packageId, ""))
 			.OrderBy(r => r.Objid, StringComparer.Ordinal)
 			.Select(r => new ManagedStructureRecord(r.PackageId, r.Objid, r.StructureJson, r.BaselineVersion))
 			.ToList());
@@ -269,16 +269,16 @@ public partial class LightningDatabase
 
 	public Task<Found<PackageWikiPageRecord>> GetPackageWikiPageAsync(string packageId, string ns, string slug)
 		=> ReadTask<Found<PackageWikiPageRecord>>(tx =>
-			tx.FindRecord<Records.PackageWikiPageRecord>(Tables.PkgWiki, Keys.Composite(packageId, ns, slug))
+			tx.FindRecord(Tables.PkgWiki, Keys.Composite(packageId, ns, slug))
 				.Select(MapPackageWikiPage));
 
 	public Task<IReadOnlyList<PackageWikiPageRecord>> GetPackageWikiPagesAsync(string packageId)
-		=> ReadTask<IReadOnlyList<PackageWikiPageRecord>>(tx => tx.Records<Records.PackageWikiPageRecord>(Tables.PkgWiki, Keys.Composite(packageId, ""))
+		=> ReadTask<IReadOnlyList<PackageWikiPageRecord>>(tx => tx.Records(Tables.PkgWiki, Keys.Composite(packageId, ""))
 			.Select(MapPackageWikiPage)
 			.ToList());
 
 	public Task<IReadOnlyList<PackageWikiPageRecord>> GetAllPackageWikiPagesAsync()
-		=> ReadTask<IReadOnlyList<PackageWikiPageRecord>>(tx => tx.Records<Records.PackageWikiPageRecord>(Tables.PkgWiki, [])
+		=> ReadTask<IReadOnlyList<PackageWikiPageRecord>>(tx => tx.Records(Tables.PkgWiki, [])
 			.Select(MapPackageWikiPage)
 			.ToList());
 
@@ -314,7 +314,7 @@ public partial class LightningDatabase
 
 	public Task<IReadOnlyList<PackageDependencyRecord>> GetPackageDependenciesAsync(string packageId)
 	{
-		var results = Store.Read(tx => tx.DupRecords<Records.PackageDependencyRecord>(Tables.PkgDep, Keys.Str(packageId))
+		var results = Store.Read(tx => tx.DupRecords(Tables.PkgDep, Keys.Str(packageId))
 			.OrderBy(r => r.DependsOnId, StringComparer.Ordinal)
 			.Select(MapDependency)
 			.ToList());
@@ -323,7 +323,7 @@ public partial class LightningDatabase
 
 	public Task<IReadOnlyList<PackageDependencyRecord>> GetPackageDependentsAsync(string packageId)
 	{
-		var results = Store.Read(tx => tx.Records<Records.PackageDependencyRecord>(Tables.PkgDep, [])
+		var results = Store.Read(tx => tx.Records(Tables.PkgDep, [])
 			.Where(r => r.DependsOnId == packageId)
 			.OrderBy(r => r.PackageId, StringComparer.Ordinal)
 			.Select(MapDependency)
@@ -333,7 +333,7 @@ public partial class LightningDatabase
 
 	public Task<IReadOnlyList<PackageDependencyRecord>> GetAllPackageDependenciesAsync()
 	{
-		var results = Store.Read(tx => tx.Records<Records.PackageDependencyRecord>(Tables.PkgDep, [])
+		var results = Store.Read(tx => tx.Records(Tables.PkgDep, [])
 			.OrderBy(r => r.PackageId, StringComparer.Ordinal)
 			.ThenBy(r => r.DependsOnId, StringComparer.Ordinal)
 			.Select(MapDependency)
@@ -362,7 +362,7 @@ public partial class LightningDatabase
 
 	public Task<IReadOnlyList<PackageRemoteRecord>> GetPackageRemotesAsync()
 	{
-		var results = Store.Read(tx => tx.Records<Records.PackageRemoteRecord>(Tables.PkgRemote, [])
+		var results = Store.Read(tx => tx.Records(Tables.PkgRemote, [])
 			.OrderBy(r => r.Name, StringComparer.Ordinal)
 			.Select(MapRemote)
 			.ToList());
@@ -370,7 +370,7 @@ public partial class LightningDatabase
 	}
 
 	public Task<Found<PackageRemoteRecord>> GetPackageRemoteAsync(string name)
-		=> ReadTask(tx => tx.FindRecord<Records.PackageRemoteRecord>(Tables.PkgRemote, Keys.Str(name))
+		=> ReadTask(tx => tx.FindRecord(Tables.PkgRemote, Keys.Str(name))
 			.Select(MapRemote));
 
 	public async Task RemovePackageRemoteAsync(string name)
@@ -405,7 +405,7 @@ public partial class LightningDatabase
 
 	public Task<IReadOnlyList<PackageRevisionRecord>> GetPackageRevisionsAsync(string packageId)
 	{
-		var results = Store.Read(tx => tx.Records<Records.PackageRevisionRecord>(Tables.PkgRev, Keys.Composite(packageId, ""))
+		var results = Store.Read(tx => tx.Records(Tables.PkgRev, Keys.Composite(packageId, ""))
 			.OrderByDescending(r => r.Revision)
 			.Select(MapRevision)
 			.ToList());
@@ -413,14 +413,14 @@ public partial class LightningDatabase
 	}
 
 	public Task<Found<PackageRevisionRecord>> GetPackageRevisionAsync(string packageId, int revision)
-		=> ReadTask(tx => tx.FindRecord<Records.PackageRevisionRecord>(Tables.PkgRev, Keys.Composite(packageId, revision))
+		=> ReadTask(tx => tx.FindRecord(Tables.PkgRev, Keys.Composite(packageId, revision))
 			.Select(MapRevision));
 
 	public async Task PrunePackageRevisionsAsync(string packageId, int keep)
 	{
 		await Store.WriteAsync(tx =>
 		{
-			var toPrune = tx.Records<Records.PackageRevisionRecord>(Tables.PkgRev, Keys.Composite(packageId, ""))
+			var toPrune = tx.Records(Tables.PkgRev, Keys.Composite(packageId, ""))
 				.OrderByDescending(r => r.Revision)
 				.Skip(keep)
 				.ToList();

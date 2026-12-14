@@ -26,7 +26,7 @@ public partial class LightningDatabase : IActivityStore
 			foreach (var day in batch.Players)
 			{
 				var key = DayKey(day.Day, day.Player);
-				var kept = tx.GetRecord<ActivityPlayerRecord>(Tables.ActivityPlayer, key)
+				var kept = tx.GetRecord(Tables.ActivityPlayer, key)
 					?? new ActivityPlayerRecord();
 				tx.PutRecord(Tables.ActivityPlayer, key, new ActivityPlayerRecord
 				{
@@ -38,7 +38,7 @@ public partial class LightningDatabase : IActivityStore
 			foreach (var day in batch.Rooms)
 			{
 				var key = DayKey(day.Day, day.Room);
-				var kept = tx.GetRecord<ActivityRoomRecord>(Tables.ActivityRoom, key)
+				var kept = tx.GetRecord(Tables.ActivityRoom, key)
 					?? new ActivityRoomRecord();
 				tx.PutRecord(Tables.ActivityRoom, key, new ActivityRoomRecord
 				{

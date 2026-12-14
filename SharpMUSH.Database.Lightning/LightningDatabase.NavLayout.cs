@@ -16,7 +16,7 @@ public partial class LightningDatabase
 	public ValueTask<Found<NavLayout>> GetNavLayoutAsync(CancellationToken cancellationToken = default)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
-		return ReadValueTask(tx => tx.FindRecord<NavLayout>(Tables.NavLayout, NavLayoutKey));
+		return ReadValueTask(tx => tx.FindRecord(Tables.NavLayout, NavLayoutKey));
 	}
 
 	public async ValueTask<NavLayoutSaveResult> SaveNavLayoutAsync(NavLayout layout, long expectedVersion,
@@ -32,7 +32,7 @@ public partial class LightningDatabase
 		if (NavLayoutRules.Problem(snapshot) is { } problem) return new Error<string>(problem);
 		return await Store.WriteAsync<NavLayoutSaveResult>(tx =>
 		{
-			var current = tx.TryGetRecord<NavLayout>(Tables.NavLayout, NavLayoutKey, out var record) ? record.Version : 0;
+			var current = tx.TryGetRecord(Tables.NavLayout, NavLayoutKey, out var record) ? record.Version : 0;
 			if (current != expectedVersion) return new NavLayoutConflict(current);
 			var saved = snapshot with { Version = expectedVersion + 1 };
 			tx.PutRecord(Tables.NavLayout, NavLayoutKey, saved);

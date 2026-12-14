@@ -65,7 +65,7 @@ public partial class LightningDatabase
 
 	private static ObjectHeaderRecord IdentityPlayer(ITx tx)
 	{
-		if (!tx.TryGetRecord<ObjectHeaderRecord>(Tables.Obj, Keys.Dbref(1), out var player)) throw new InvalidDataException("Identity mapping requires player #1.");
+		if (!tx.TryGetRecord(Tables.ObjHeader, Keys.Dbref(1), out var player)) throw new InvalidDataException("Identity mapping requires player #1.");
 		if (player.Type != DatabaseConstants.TypePlayer) throw new InvalidDataException("Identity mapping requires player #1.");
 		return player;
 	}
@@ -186,7 +186,7 @@ public partial class LightningDatabase
 			if (!source.TryGet(Tables.Role, roleKey, out var bytes)) throw new InvalidDataException("An account role definition is missing.");
 			var role = Codec.Deserialize<RoleRecord>(bytes);
 			if (role.Slug != Keys.ReadStr(roleKey)) throw new InvalidDataException("An account role definition does not match its key.");
-			if (target.TryGetRecord<RoleRecord>(Tables.Role, roleKey, out var record)
+			if (target.TryGetRecord(Tables.Role, roleKey, out var record)
 				&& target.Dups(Tables.ObjRole.Reverse, roleKey).Any())
 			{
 				var existing = record;

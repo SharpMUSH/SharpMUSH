@@ -1199,7 +1199,7 @@ public partial class LightningDatabase
 	/// time), for a ref projection that needs no object. Null when no such dbref exists.
 	/// </summary>
 	internal static ObjectHeaderRecord? ReadObjectHeader(ITx tx, long dbref)
-		=> tx.GetRecord<ObjectHeaderRecord>(Tables.Obj, Keys.Dbref(dbref));
+		=> tx.GetRecord(Tables.ObjHeader, Keys.Dbref(dbref));
 
 	/// <summary>The full object id (number and creation time) of <paramref name="dbref"/>, or null when it is gone.</summary>
 	internal static DBRef? HeaderRef(ITx tx, long dbref)

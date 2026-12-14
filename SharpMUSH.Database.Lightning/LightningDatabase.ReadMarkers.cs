@@ -16,7 +16,7 @@ public partial class LightningDatabase
 		CancellationToken cancellationToken = default)
 	{
 		var creation = CreationOf(character);
-		IReadOnlyList<SharpReadMarker> markers = Store.Read(tx => tx.Records<ReadMarkerRecord>(Tables.ReadMarker, Keys.Composite(character.Number, ""))
+		IReadOnlyList<SharpReadMarker> markers = Store.Read(tx => tx.Records(Tables.ReadMarker, Keys.Composite(character.Number, ""))
 			.Where(record => record.CharacterCreationTime == creation)
 			.Select(ToMarker)
 			.ToList());
@@ -31,7 +31,7 @@ public partial class LightningDatabase
 		return await Store.WriteAsync(tx =>
 		{
 			// A row left by an earlier holder of this dbref is not this character's, and is replaced.
-			if (tx.TryGetRecord<ReadMarkerRecord>(Tables.ReadMarker, key, out var record)
+			if (tx.TryGetRecord(Tables.ReadMarker, key, out var record)
 				&& record is { } existing
 				&& existing.CharacterCreationTime == creation
 				&& !marker.IsPast(ToMarker(existing)))

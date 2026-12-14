@@ -56,7 +56,7 @@ public class ProviderClockTests
 	public async Task EveryMigrationMarkCarriesTheClocksTime()
 	{
 		var stamps = _db.Store.Read(tx => LightningDatabase.CoreMigrations
-			.Select(m => tx.GetRecord<MigrationRecord>(Tables.Meta, MigrationMarks.Key(m.Id))?.AppliedUnixMs)
+			.Select(m => tx.GetRecord(Tables.MetaMigrations, MigrationMarks.Key(m.Id))?.AppliedUnixMs)
 			.ToArray());
 
 		await Assert.That(stamps).All().Satisfy(s => s.IsEqualTo(Then.ToUnixTimeMilliseconds()));

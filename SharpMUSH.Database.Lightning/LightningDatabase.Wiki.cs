@@ -260,7 +260,7 @@ public partial class LightningDatabase : IWikiStore
 			: default;
 
 	private static WikiPageRecord? TryReadWikiPage(ITx tx, long key)
-		=> tx.GetRecord<WikiPageRecord>(Tables.WikiPage, WikiPageKey(key));
+		=> tx.GetRecord(Tables.WikiPage, WikiPageKey(key));
 
 	/// <summary>Resolves a caller-supplied page id to its key and record, or null when either step misses.</summary>
 	private static (long Key, WikiPageRecord Record)? TryReadWikiPage(ITx tx, string id)
@@ -648,12 +648,12 @@ public partial class LightningDatabase : IWikiStore
 
 	public Task<Found<WikiRevision>> GetRevisionAsync(string pageId, string locale, int revisionNumber)
 		=> ReadTask<Found<WikiRevision>>(tx =>
-			tx.FindRecord<WikiRevisionRecord>(Tables.WikiRev, WikiRevKey(CanonicalWikiPageId(pageId), locale, revisionNumber))
+			tx.FindRecord(Tables.WikiRev, WikiRevKey(CanonicalWikiPageId(pageId), locale, revisionNumber))
 				.Select(MapWikiRevision));
 
 	public Task<IReadOnlyList<WikiTranslationSummary>> GetTranslationSummariesAsync(string pageId)
 		=> ReadTask<IReadOnlyList<WikiTranslationSummary>>(tx =>
-			tx.Records<WikiTranslationRecord>(Tables.WikiTr, WikiPagePrefix(CanonicalWikiPageId(pageId)))
+			tx.Records(Tables.WikiTr, WikiPagePrefix(CanonicalWikiPageId(pageId)))
 				.Select(MapWikiTranslation)
 				.Select(t => new WikiTranslationSummary(t.Locale, t.Title, t.Published, t.UpdatedAt, t.RevisionNumber))
 				.ToList());
@@ -669,7 +669,7 @@ public partial class LightningDatabase : IWikiStore
 
 	public Task<Found<WikiTranslation>> GetTranslationAsync(string pageId, string locale)
 		=> ReadTask<Found<WikiTranslation>>(tx =>
-			tx.FindRecord<WikiTranslationRecord>(Tables.WikiTr, WikiTranslationKey(CanonicalWikiPageId(pageId), locale))
+			tx.FindRecord(Tables.WikiTr, WikiTranslationKey(CanonicalWikiPageId(pageId), locale))
 				.Select(MapWikiTranslation));
 
 	/// <summary>
@@ -690,7 +690,7 @@ public partial class LightningDatabase : IWikiStore
 
 			var canonicalPageId = WikiPageId(found.Key);
 			var key = WikiTranslationKey(canonicalPageId, locale);
-			var existing = tx.GetRecord<WikiTranslationRecord>(Tables.WikiTr, key);
+			var existing = tx.GetRecord(Tables.WikiTr, key);
 
 			int revision;
 			string created;

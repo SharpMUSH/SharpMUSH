@@ -33,7 +33,7 @@ public partial class LightningDatabase
 		};
 
 	private static List<MailAliasRecord> ReadMailAliasRecords(ITx tx)
-		=> [.. tx.Records<MailAliasRecord>(Tables.MailAlias, [])];
+		=> [.. tx.Records(Tables.MailAlias, [])];
 
 	public async IAsyncEnumerable<SharpMailAlias> GetMailAliasesAsync(
 		[System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
@@ -101,7 +101,7 @@ public partial class LightningDatabase
 	public async ValueTask ReleaseMailAliasesAsync(int player, int newOwner, CancellationToken cancellationToken = default)
 		=> await Store.WriteAsync(tx =>
 		{
-			foreach (var (key, record) in tx.Range(Tables.MailAlias, []).ToList().AsRecords<MailAliasRecord>())
+			foreach (var (key, record) in tx.Range(Tables.MailAlias, []).ToList().AsRecords(Tables.MailAlias))
 			{
 				if (record.Owner != player && !record.Members.Contains(player))
 				{

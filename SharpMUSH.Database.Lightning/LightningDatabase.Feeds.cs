@@ -26,14 +26,14 @@ public partial class LightningDatabase
 {
 	public ValueTask<IReadOnlyList<SharpFeedKind>> GetFeedKindsAsync(CancellationToken cancellationToken = default)
 	{
-		IReadOnlyList<SharpFeedKind> kinds = Store.Read(tx => tx.Records<FeedKindRecord>(Tables.FeedKind, [])
+		IReadOnlyList<SharpFeedKind> kinds = Store.Read(tx => tx.Records(Tables.FeedKind, [])
 			.Select(ToKind)
 			.ToList());
 		return ValueTask.FromResult(kinds);
 	}
 
 	public ValueTask<Found<SharpFeedKind>> GetFeedKindAsync(string kind, CancellationToken cancellationToken = default)
-		=> ReadValueTask<Found<SharpFeedKind>>(tx => tx.FindRecord<FeedKindRecord>(Tables.FeedKind, Keys.Str(kind))
+		=> ReadValueTask<Found<SharpFeedKind>>(tx => tx.FindRecord(Tables.FeedKind, Keys.Str(kind))
 			.Select(ToKind));
 
 	public async ValueTask SetFeedKindAsync(SharpFeedKind kind, CancellationToken cancellationToken = default)
@@ -66,7 +66,7 @@ public partial class LightningDatabase
 
 	public ValueTask<IReadOnlyList<SharpFeed>> GetFeedsAsync(string kind, CancellationToken cancellationToken = default)
 	{
-		IReadOnlyList<SharpFeed> feeds = Store.Read(tx => tx.Records<FeedRecord>(Tables.Feed, Keys.Concat(Keys.Str(kind), Keys.Sep))
+		IReadOnlyList<SharpFeed> feeds = Store.Read(tx => tx.Records(Tables.Feed, Keys.Concat(Keys.Str(kind), Keys.Sep))
 			.Select(ToFeed)
 			.ToList());
 		return ValueTask.FromResult(feeds);
@@ -75,7 +75,7 @@ public partial class LightningDatabase
 	public ValueTask<IReadOnlyList<SharpFeedUsage>> GetFeedUsageAsync(CancellationToken cancellationToken = default)
 	{
 		// One pass over the feed rows, which carry their own counts; no line is read.
-		IReadOnlyList<SharpFeedUsage> usage = Store.Read(tx => tx.Records<FeedRecord>(Tables.Feed, [])
+		IReadOnlyList<SharpFeedUsage> usage = Store.Read(tx => tx.Records(Tables.Feed, [])
 			.GroupBy(feed => feed.Kind, StringComparer.Ordinal)
 			.Select(kind => new SharpFeedUsage(kind.Key, kind.Count(), kind.Sum(feed => (long)feed.Messages),
 				kind.Sum(feed => feed.Bytes), kind.Sum(feed => feed.StoredBytes)))
@@ -84,7 +84,7 @@ public partial class LightningDatabase
 	}
 
 	public ValueTask<Found<SharpFeed>> GetFeedAsync(string kind, string key, CancellationToken cancellationToken = default)
-		=> ReadValueTask<Found<SharpFeed>>(tx => tx.FindRecord<FeedRecord>(Tables.Feed, FeedKey(kind, key))
+		=> ReadValueTask<Found<SharpFeed>>(tx => tx.FindRecord(Tables.Feed, FeedKey(kind, key))
 			.Select(ToFeed));
 
 	public async ValueTask SetFeedAsync(SharpFeed feed, CancellationToken cancellationToken = default)
@@ -117,7 +117,7 @@ public partial class LightningDatabase
 			}
 
 			var source = Codec.Deserialize<FeedRecord>(bytes);
-			var target = tx.GetRecord<FeedRecord>(Tables.Feed, FeedKey(kind, to))
+			var target = tx.GetRecord(Tables.Feed, FeedKey(kind, to))
 				?? source with { Key = to, Messages = 0, Bytes = 0, StoredBytes = 0, LastId = 0 };
 
 			// A line keeps its id, so the id index only points at its new key, and lines already under the new
@@ -170,7 +170,7 @@ public partial class LightningDatabase
 	{
 		var creation = MemberCreation(member);
 		return ReadValueTask<Found<SharpFeedMember>>(tx =>
-			from record in tx.FindRecord<FeedMemberRecord>(Tables.FeedMember, MemberKey(kind, key, member.Number))
+			from record in tx.FindRecord(Tables.FeedMember, MemberKey(kind, key, member.Number))
 			where record.CreationTime == creation
 			select ToMember(member.Number, record));
 	}
@@ -190,7 +190,7 @@ public partial class LightningDatabase
 			: Keys.Concat(Keys.Dbref(member.Number), Keys.Str(kind), Keys.Sep);
 		IReadOnlyList<(string, string)> feeds = Store.Read(tx => tx.Range(Tables.FeedMemberOf, prefix)
 			.Select(entry => SplitFeed(entry.Key.AsSpan(8)))
-			.Where(feed => tx.TryGetRecord<FeedMemberRecord>(Tables.FeedMember, MemberKey(feed.Kind, feed.Key, member.Number), out var record)
+			.Where(feed => tx.TryGetRecord(Tables.FeedMember, MemberKey(feed.Kind, feed.Key, member.Number), out var record)
 				&& record.CreationTime == creation)
 			.ToList());
 		return ValueTask.FromResult(feeds);
@@ -329,7 +329,7 @@ public partial class LightningDatabase
 		CancellationToken cancellationToken = default)
 		=> await Store.WriteAsync(tx =>
 		{
-			if (!tx.TryGetRecord<FeedRecord>(Tables.Feed, FeedKey(kind, key), out var feed)) return 0;
+			if (!tx.TryGetRecord(Tables.Feed, FeedKey(kind, key), out var feed)) return 0;
 
 			var cutoff = before?.ToUnixTimeMilliseconds() ?? long.MaxValue;
 			var purged = 0;
@@ -431,7 +431,7 @@ public partial class LightningDatabase
 	private static long StoredSize(byte[] key, ReadOnlySpan<byte> value) => value.Length + key.Length + sizeof(long) + key.Length;
 
 	private static FeedRecord ReadFeed(ITx tx, string kind, string key)
-		=> tx.GetRecord<FeedRecord>(Tables.Feed, FeedKey(kind, key))
+		=> tx.GetRecord(Tables.Feed, FeedKey(kind, key))
 			?? new FeedRecord { Kind = kind, Key = key };
 
 	private static void EnsureFeed(ITx tx, string kind, string key)

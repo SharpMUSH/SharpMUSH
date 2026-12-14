@@ -48,35 +48,52 @@ LightningDB. It is built in layers; each one knows only the layer below it.
 eight bytes big-endian so numeric order is key order, strings are UTF-8, and composites join parts with `0x00`.
 Plugins open their own tables through `ILightningStorageAccessor`; those are not in `Tables`.
 
-## Values: Records, Codec and RecordTx
+## Values: Records, Codec, RecordTable and RecordTx
 
 A row's value is a JSON record from `Records/`, serialized by `Codec` through the source-generated
-`LightningJsonContext`. Read and write a record through the `RecordTx` extensions on `ITx`:
+`LightningJsonContext`. Each table that holds records declares its record type in `Tables` as a `RecordTable<T>`,
+with that type's generated metadata:
+
+```csharp
+public static readonly RecordTable<FeedRecord> Feed = TableDef.Node("feed").Holding(Codec.Types.FeedRecord);
+```
+
+The `RecordTx` helpers on `ITx` take only a `RecordTable<T>`, so the compiler infers the record type from the
+table and refuses a read or write as any other type. A table holding rows of several kinds (`Meta`) stays a plain
+`TableDef` and gets a typed view per kind (`MetaMigrations`, `MetaDictionaryStates`, `MetaDictionaryRuns`); so does a
+partial read of a row (`ObjHeader` reads `Obj` as its header fields). A `RecordTable<T>` converts to its `TableDef`
+for the byte-level calls (`Put`, `Delete`, `Range`, `Dups`).
 
 | Helper | Gives |
 |---|---|
-| `FindRecord<T>(table, key)` | the record or `NotFound`, as a `Found<T>` |
-| `TryGetRecord<T>(table, key, out record)` | the record, for code that goes on to write |
-| `GetRecord<T>(table, key)` | the record or `null`, for a default with `??` |
+| `FindRecord(table, key)` | the record or `NotFound`, as a `Found<T>` |
+| `TryGetRecord(table, key, out record)` | the record, for code that goes on to write |
+| `GetRecord(table, key)` | the record or `null`, for a default with `??` |
 | `PutRecord(table, key, record)` | writes the record |
-| `UpdateRecord<T>(table, key, change)` | rewrites the record if there is one; `false` if not |
-| `Records<T>(table, prefix)` | every record under a key prefix, in key order (`[]` for the whole table) |
-| `DupRecords<T>(table, key)` | every duplicate value under one key, as records |
+| `UpdateRecord(table, key, change)` | rewrites the record if there is one; `false` if not |
+| `Records(table, prefix)` | every record under a key prefix, in key order (`[]` for the whole table) |
+| `RecordEntries(table, prefix)` | the same, with each key |
+| `RecordsReverse(table, prefix)` | the same, last key first |
+| `DupRecords(table, key)` | every duplicate value under one key, as records |
+| `tx.Range(table, prefix).ToList().AsRecords(table)` | a write job's scan of the table it changes: the list holds bytes, decoded one at a time |
 
 A `Found<T>` is mapped, filtered and chained without unpacking it (`FoundQuery`: `Select`, `Where`, `SelectMany`,
 so query syntax works too). A `NotFound` passes through every step:
 
 ```csharp
 public ValueTask<Found<SharpFeed>> GetFeedAsync(string kind, string key, CancellationToken cancellationToken = default)
-	=> ReadValueTask(tx => tx.FindRecord<FeedRecord>(Tables.Feed, FeedKey(kind, key)).Select(ToFeed));
+	=> ReadValueTask(tx => tx.FindRecord(Tables.Feed, FeedKey(kind, key)).Select(ToFeed));
 
-tx.UpdateRecord<AccountRecord>(Tables.Account, Keys.Str(key),
-	record => WithNextCredentialEpoch(record) with { PasswordHash = newHash });
+from record in tx.FindRecord(Tables.FeedMember, MemberKey(kind, key, member.Number))
+where record.CreationTime == creation
+select ToMember(member.Number, record)
 
-var state = tx.GetRecord<ServerStateRecord>(Tables.State, StateKey) ?? new ServerStateRecord();
+tx.UpdateRecord(Tables.Account, Keys.Str(key), record => WithNextCredentialEpoch(record) with { PasswordHash = newHash });
+
+var state = tx.GetRecord(Tables.State, StateKey) ?? new ServerStateRecord();
 ```
 
-A new record type gets a `[JsonSerializable]` line on `LightningJsonContext`. Null fields are left out of the JSON.
+A new record type gets a `[JsonSerializable]` line on `LightningJsonContext`, which is what gives `Codec.Types` its property. Null fields are left out of the JSON.
 
 Attribute values, mail and feed lines are compressed with zstd dictionaries per kind
 (`LightningDatabase.ValueCompression.cs`); those go through `EncodeValue` and their own readers.

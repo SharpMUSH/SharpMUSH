@@ -21,7 +21,7 @@ public partial class LightningDatabase : IAccountHolderStore
 				: new NotFound());
 
 	private static AccountRecord? ReadAccountRecord(ITx tx, int accountKey)
-		=> tx.GetRecord<AccountRecord>(Tables.Account, Keys.Str(accountKey.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+		=> tx.GetRecord(Tables.Account, Keys.Str(accountKey.ToString(System.Globalization.CultureInfo.InvariantCulture)));
 
 	/// <summary>The type an attribute write on <paramref name="n"/> files its index entries under: the object's, or a thing's for a holder whose account exists.</summary>
 	private static string? AttributeHolderType(ITx tx, long n, (long Dbref, ObjectRecord Record)? found)

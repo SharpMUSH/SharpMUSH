@@ -16,7 +16,7 @@ public partial class LightningDatabase
 
 	public ValueTask<SharpServerState> GetServerStateAsync(CancellationToken cancellationToken = default)
 	{
-		var record = Store.Read(tx => tx.GetRecord<ServerStateRecord>(Tables.State, ServerStateKey)
+		var record = Store.Read(tx => tx.GetRecord(Tables.State, ServerStateKey)
 			?? new ServerStateRecord());
 		return ValueTask.FromResult(new SharpServerState { SetupCompleted = record.SetupCompleted });
 	}

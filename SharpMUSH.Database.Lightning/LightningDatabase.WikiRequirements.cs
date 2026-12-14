@@ -18,7 +18,7 @@ public partial class LightningDatabase
 
 	public Task<IReadOnlyList<WikiRequirementSet>> GetRequirementsAsync()
 		=> ReadTask<IReadOnlyList<WikiRequirementSet>>(tx =>
-			tx.Records<WikiRequirementRecord>(Tables.WikiRequirement, [])
+			tx.Records(Tables.WikiRequirement, [])
 				.Select(MapWikiRequirement)
 				.OfType<WikiRequirementSet>()
 				.ToList());
@@ -60,7 +60,7 @@ public partial class LightningDatabase
 	private static WikiRequirementSet Merged(ITx tx, byte[] rowKey, WikiRequirementSet set)
 	{
 		if (set.Keep == WikiRequirementKeep.Nothing) return set.MergedWith(null);
-		var stored = tx.TryGetRecord<WikiRequirementRecord>(Tables.WikiRequirement, rowKey, out var record)
+		var stored = tx.TryGetRecord(Tables.WikiRequirement, rowKey, out var record)
 			? MapWikiRequirement(record)
 			: null;
 		return set.MergedWith(stored);
