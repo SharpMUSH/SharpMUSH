@@ -15,7 +15,7 @@ public class RecordHelperBenchmarks : LightningStoreBenchmark
 	private static readonly byte[] Key = Keys.Str("bench-kind");
 	private static readonly byte[] Prefix = Keys.Str("range-");
 	private LightningStore _store = null!;
-	private int _id = 7;
+	private readonly int _id = 7;
 
 	[GlobalSetup]
 	public async Task Setup()
