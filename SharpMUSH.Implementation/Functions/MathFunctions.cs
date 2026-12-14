@@ -1402,7 +1402,6 @@ public partial class Functions
 		// Apply the inverse trig function (always operates on the ratio directly)
 		var resultRadians = func(ratio);
 
-		// Convert the output from radians to the requested angle type
 		var result = angleType switch
 		{
 			"d" => resultRadians * (180.0 / double.Pi),

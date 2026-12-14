@@ -975,7 +975,6 @@ public partial record ParserState
 		init => _actors = _actors with { HookedCommand = value };
 	}
 
-	/// <summary>The function depth.</summary>
 	public int? ParserFunctionDepth { get; init; }
 
 	/// <summary>Function name being evaluated.</summary>

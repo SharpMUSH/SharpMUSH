@@ -435,7 +435,6 @@ public partial class Functions
 		if (!jsonPath.StartsWith("$"))
 			return null;
 
-		// Remove leading "$"
 		var rest = jsonPath[1..];
 		var segments = new List<string>();
 

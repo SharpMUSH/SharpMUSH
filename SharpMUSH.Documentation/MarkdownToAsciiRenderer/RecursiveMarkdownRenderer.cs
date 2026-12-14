@@ -157,7 +157,6 @@ public partial class RecursiveMarkdownRenderer
 			DelimiterInline delimiter => RenderDelimiter(delimiter),
 			ContainerInline container => RenderContainerInline(container),
 
-			// Default case - try to render children if it's a container block
 			ContainerBlock container => RenderContainerBlock(container),
 
 			_ => MarkupText.Empty

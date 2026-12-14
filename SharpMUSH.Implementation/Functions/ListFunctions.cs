@@ -1881,7 +1881,6 @@ public partial class Functions
 			return ValueTask.FromResult(new CallState(ErrorMessages.Returns.ArgRange));
 		}
 
-		// Set the item at the position (convert to 0-based)
 		items[position - 1] = newValue;
 
 		return ValueTask.FromResult(new CallState(MarkupText.Join(outputDelimiter, items)));

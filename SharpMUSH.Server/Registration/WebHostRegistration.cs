@@ -289,7 +289,6 @@ internal static class WebHostRegistration
 					resource.AddDetector(new ContainerResourceDetector());
 				}
 
-				// Add GKE-specific attributes for Google Cloud Monitoring compatibility
 				if (isGKE)
 				{
 					var projectId = LoggingConfiguration.GetGoogleCloudProjectId();
