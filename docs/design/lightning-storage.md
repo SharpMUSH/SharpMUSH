@@ -24,7 +24,7 @@ LightningDB. It is built in layers; each one knows only the layer below it.
 `LightningStore` owns the environment and every table handle.
 
 - `Read(tx => ...)` runs on the caller's thread in a read-only snapshot. Readers never block the writer or each other.
-  LMDB allows `MaxReaders` (256) at once.
+  LMDB allows `MaxReaders` (1024) at once, counting open streams.
 - `WriteAsync(tx => ...)` hands the job to `LightningWriter`, which runs write jobs one at a time, in the order
   they were submitted. Jobs that queue while a commit is in flight are committed together, up to `MaxBatch` (64),
   each in a nested transaction so one that throws is rolled back alone. A job that finds nothing ahead of it runs
@@ -127,15 +127,20 @@ What uses them:
 ## Reads and async
 
 LMDB has no asynchronous API: a read is a page fault on the mapped file, and a read transaction is cheap. The
-environment is opened with `MDB_NOTLS`, so LMDB itself would let a reader move between threads, but the store's
-gate (`ReaderWriterLockSlim`) is thread-affine, and a reader held open pins every page it can see, so the file
-grows while it lives. So:
+environment is opened with `MDB_NOTLS`, so a read transaction may move between threads, but the store's gate
+(`ReaderWriterLockSlim`) is thread-affine: it is never held across an await.
 
-- A read is one `Read(tx => ...)` that returns before any await.
-- A long walk is a paged stream (`RangeMapAsync`, `PagedMapAsync`): each page is its own short read, resumed from
-  the last key. A row written between pages may or may not appear; a row there throughout is read exactly once.
-- A caller that needs one consistent snapshot across awaits (none does today) would run the reader on a thread of
-  its own, feed a bounded channel from it, and close the reader when the consumer finishes or is cancelled.
+- A read is one `Read(tx => ...)` that returns before any await, and sees one moment.
+- A stream (`RangeAsync`, `RangeMapAsync`, `DupsMapAsync`) takes one read transaction when it begins and reads
+  every page from it, so the whole stream sees the world as it was at that moment, like one `Read`. A write
+  that commits while it runs is in none of it; a write committed before it began is in all of it. Pages start
+  at 16 entries and double, so a consumer that stops early reads little. The gate is taken per page, on
+  whatever thread reads it (`LightningStore.StreamSnapshot.cs`).
+- Closing the world (shutdown, `SwapDirectory`, `WipeDirectory`) ends every open stream's transaction first;
+  the stream's next page throws `ObjectDisposedException` rather than read a different world.
+- Each open stream holds one of the `MaxReaders` slots. A stream never waits for one, since streams nest and
+  waiting could deadlock; past the limit it fails with `ReadersFull` like any read. While a stream is open, LMDB cannot reuse the pages it can still see, so a consumer should finish or dispose
+  its stream promptly (`await foreach` does).
 
 ## Counters
 

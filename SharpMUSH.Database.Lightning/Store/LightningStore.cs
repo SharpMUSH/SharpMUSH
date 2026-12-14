@@ -254,6 +254,7 @@ public sealed partial class LightningStore : IDisposable
 	/// report a failure once its own cleanup is complete.</summary>
 	private MDBResultCode Close()
 	{
+		EndStreamSnapshots();
 		DisposeReaders();
 		foreach (var db in _tables.Values) db.Dispose();
 		_tableSnapshot = TableSnapshot.Empty;
