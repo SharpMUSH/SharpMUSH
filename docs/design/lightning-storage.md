@@ -120,7 +120,8 @@ What uses them:
   time. Variable-size duplicates still walk value by value.
 - `FindRecord`, `TryGetRecord`, `GetRecord` and `Records` on a table without duplicates decode JSON straight from the
   page. `Records` reads in chunks of 64 so the reader is never held across a `yield`.
-- Attribute values are decoded or decompressed from the page (`DecodeValue` over a span).
+- Attribute values are copied before they are decoded: a compressed one may need its dictionary read first, and
+  that read ends the span's lifetime.
 - Audit rows, recorded rolls and feed message ids take ids from a counter, so each new key sorts last; they are written
   with `PutRecordInOrder` / `PutInOrder`.
 

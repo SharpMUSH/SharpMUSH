@@ -115,21 +115,10 @@ public partial class LightningDatabase
 	private byte[]? DecodeValue(ITx tx, CompressedTable table, byte[] stored)
 	{
 		if (!IsCompressed(stored)) return stored;
-		return DecodeCompressed(tx, table, stored);
-	}
-
-	/// <summary>
-	/// <see cref="DecodeValue(ITx, CompressedTable, byte[])"/> for a value read in place: a compressed one is
-	/// decompressed straight from the page, so only the plain bytes are ever copied. A value stored as it is comes
-	/// back as a copy; null when a compressed one cannot be read.
-	/// </summary>
-	private byte[]? DecodeValue(ITx tx, CompressedTable table, ReadOnlySpan<byte> stored)
-		=> IsCompressed(stored) ? DecodeCompressed(tx, table, stored) : stored.ToArray();
-
-	private byte[]? DecodeCompressed(ITx tx, CompressedTable table, ReadOnlySpan<byte> stored)
-		=> Dictionary(tx, table, BinaryPrimitives.ReadUInt16BigEndian(stored[1..])) is { } dictionary
-			? dictionary.Decompress(stored[3..])
+		return Dictionary(tx, table, BinaryPrimitives.ReadUInt16BigEndian(stored.AsSpan(1))) is { } dictionary
+			? dictionary.Decompress(stored.AsSpan(3))
 			: null;
+	}
 
 	private static bool IsCompressed(ReadOnlySpan<byte> stored) => stored.Length > 3 && stored[0] == CompressedValue;
 

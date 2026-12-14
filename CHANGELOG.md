@@ -17,7 +17,7 @@ Two version numbers matter:
 - Each Lightning table declares the record type its rows hold, so reading or writing a row as the wrong type no longer compiles, and records decode through their generated metadata without a lookup per row.
 - A listing the Lightning storage provider streams (all objects, a room's contents, mail, attributes, channel members) now reads the world as it was when the listing began, the same as a single read: a change made while it runs no longer shows up partway through.
 - The Lightning storage provider uses Lightning.NET 0.25.0 and LMDB 1.0.4. This fixes a native handle leak each time a world was closed.
-- The Lightning storage provider reads fixed-size duplicate lists (locations, owners, attribute and name indexes) a page at a time, decodes records and attribute values straight from the database file instead of copying them first, and appends audit, roll and feed rows at the end of their tables. What it stores is unchanged.
+- The Lightning storage provider reads fixed-size duplicate lists (locations, owners, attribute and name indexes) a page at a time, decodes records straight from the database file instead of copying them first, and appends audit, roll and feed rows at the end of their tables. What it stores is unchanged.
 
 ## [1.2.1] - 2026-12-12
 
