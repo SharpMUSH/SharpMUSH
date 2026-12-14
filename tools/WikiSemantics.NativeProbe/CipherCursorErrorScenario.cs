@@ -109,7 +109,7 @@ internal static class CipherCursorErrorScenario
 		{
 			environment.Open();
 			Require(environment.PageSize == 4096, "Unexpected native page size");
-			Require(environment.Version.Major == 1 && environment.Version.Minor == 0 && environment.Version.Patch == 1,
+			Require(environment.Version.Major == 1 && environment.Version.Minor == 0 && environment.Version.Patch == 4,
 				"Unexpected native LMDB version");
 			return environment;
 		}
@@ -242,12 +242,12 @@ internal static class CipherCursorErrorScenario
 		Require(managedHash == ManagedSha256, "Loaded managed assembly differs from the reviewed pinned net11.0 package asset");
 		return new
 		{
-			package = "LightningDB 0.24.0",
+			package = "LightningDB 0.25.0",
 			managedCommit = ManagedCommit,
 			managedAssembly = managed.FullName,
 			managedInformationalVersion = managed.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion,
 			managedSha256 = managedHash,
-			nativeVersion = "1.0.1",
+			nativeVersion = "1.0.4",
 			nativePath = libraries[0],
 			nativeSha256 = nativeHash
 		};

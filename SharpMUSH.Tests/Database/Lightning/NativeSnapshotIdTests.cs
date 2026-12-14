@@ -144,20 +144,20 @@ public class NativeSnapshotIdTests
 
 	private static object Provenance(LightningEnvironment environment)
 	{
-		Require(environment.Version.Major == 1 && environment.Version.Minor == 0 && environment.Version.Patch == 1, "Expected actual native LMDB1.0.1.");
+		Require(environment.Version.Major == 1 && environment.Version.Minor == 0 && environment.Version.Patch == 4, "Expected actual native LMDB1.0.4.");
 		var test = typeof(NativeSnapshotIdTests).Assembly;
 		using var dependencies = JsonDocument.Parse(ReadBounded(Path.Join(AppContext.BaseDirectory, test.GetName().Name + ".deps.json"), 4 << 20));
-		var library = dependencies.RootElement.GetProperty("libraries").GetProperty("LightningDB/0.24.0");
-		Require(library.GetProperty("path").GetString() == "lightningdb/0.24.0", "Unexpected resolved managed package.");
+		var library = dependencies.RootElement.GetProperty("libraries").GetProperty("LightningDB/0.25.0");
+		Require(library.GetProperty("path").GetString() == "lightningdb/0.25.0", "Unexpected resolved managed package.");
 		var assets = dependencies.RootElement.GetProperty("targets").EnumerateObject()
-			.SelectMany(target => target.Value.EnumerateObject()).Where(package => package.Name == "LightningDB/0.24.0")
+			.SelectMany(target => target.Value.EnumerateObject()).Where(package => package.Name == "LightningDB/0.25.0")
 			.SelectMany(package => package.Value.GetProperty("runtime").EnumerateObject())
 			.Select(asset => asset.Name).Where(asset => asset.EndsWith("/LightningDB.dll", StringComparison.Ordinal))
 			.Distinct(StringComparer.Ordinal).ToArray();
 		Require(assets.Length == 1 && assets[0].StartsWith("lib/", StringComparison.Ordinal) && !assets[0].Contains("..", StringComparison.Ordinal), "Expected one resolved managed asset.");
 		var packageRoot = Environment.GetEnvironmentVariable("NUGET_PACKAGES")
 			?? Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget", "packages");
-		var packagePath = Path.Join(packageRoot, "lightningdb", "0.24.0");
+		var packagePath = Path.Join(packageRoot, "lightningdb", "0.25.0");
 		var managed = typeof(LightningEnvironment).Assembly;
 		Require(FileHash(managed.Location) == FileHash(Path.Join(packagePath, assets[0])), "Loaded managed asset differs from resolved package.");
 		using var process = Process.GetCurrentProcess();
@@ -173,7 +173,7 @@ public class NativeSnapshotIdTests
 		}
 		return new
 		{
-			package = "LightningDB/0.24.0",
+			package = "LightningDB/0.25.0",
 			lmdb = new { environment.Version.Major, environment.Version.Minor, environment.Version.Patch, environment.MaxKeySize },
 			managed = AssemblyIdentity(managed),
 			nativePath = modules[0],
