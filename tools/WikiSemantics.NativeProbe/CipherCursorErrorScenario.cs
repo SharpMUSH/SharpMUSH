@@ -10,9 +10,9 @@ using SharpMUSH.Library.Plugins.Storage.Lightning;
 internal static class CipherCursorErrorScenario
 {
 	private const string Scenario = "cipher-cursor-error";
-	private const string ManagedCommit = "204d7e2044fb5704845176495a4e7e05f51462f6";
-	private const string ManagedSha256 = "2f7d4a43fcd6f3a9fe23262e91be93a9f642a5fa096ea91e1c4df753b2d18888";
-	private const string NativeSha256 = "e518ad9bec8fdbc3e856f993edc17e6d476e04a44797d75d87280a400346fcb4";
+	private const string ManagedCommit = "7eb2ce7837f41a355f6ae27c75ab48ccdf67a341";
+	private const string ManagedSha256 = "949082543b8284cebbd0cac23e7d274611c430cc2f5b0745021ee72e573dc4d4";
+	private const string NativeSha256 = "c07463f46f8dd76fd031619d80e87476ab866fb8a9d0dbb23f2fe1a66d5ba9ad";
 	// Independent oracle from the reviewed ReadRange accounting: reservation 64 + owners 192 + array 1056.
 	private const long InitialRangeReservation = 1312;
 	private static readonly TableDef Table = TableDef.Node("prototype.semantic.cipher.rows");
