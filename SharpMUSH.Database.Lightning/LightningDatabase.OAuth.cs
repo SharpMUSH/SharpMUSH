@@ -124,8 +124,8 @@ public partial class LightningDatabase : IOAuthStore
 			.Select(record => MapToOAuthClient(id, record)));
 
 	public ValueTask<IReadOnlyList<OAuthClient>> GetOAuthClientsAsync(CancellationToken cancellationToken = default)
-		=> ReadValueTask<IReadOnlyList<OAuthClient>>(tx => tx.Range(Tables.OAuthClient, [])
-			.Select(entry => MapToOAuthClient(Keys.ReadStr(entry.Key), Codec.Deserialize<OAuthClientRecord>(entry.Value)))
+		=> ReadValueTask<IReadOnlyList<OAuthClient>>(tx => tx.RecordEntries<OAuthClientRecord>(Tables.OAuthClient, [])
+			.Select(entry => MapToOAuthClient(Keys.ReadStr(entry.Key), entry.Record))
 			.OrderBy(client => client.CreatedAt)
 			.ToList());
 

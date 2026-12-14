@@ -27,9 +27,8 @@ public partial class LightningDatabase
 			stored[feed] = stored.GetValueOrDefault(feed) + StoredSize(key, line);
 		}
 
-		foreach (var (key, value) in tx.Range(Tables.Feed, []).ToList())
+		foreach (var (key, feed) in tx.Range(Tables.Feed, []).ToList().AsRecords<FeedRecord>())
 		{
-			var feed = Codec.Deserialize<FeedRecord>(value);
 			tx.PutRecord(Tables.Feed, key, feed with { StoredBytes = stored.GetValueOrDefault((feed.Kind, feed.Key)) });
 		}
 	}

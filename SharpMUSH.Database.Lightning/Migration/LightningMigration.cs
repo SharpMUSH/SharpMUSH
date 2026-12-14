@@ -359,9 +359,9 @@ public partial class LightningDatabase
 		}
 
 		SeedCategories(tx, CategoryKind.Role, now,
-			tx.Range(Tables.Role, []).Select(e => Codec.Deserialize<RoleRecord>(e.Value).Category));
+			tx.Records<RoleRecord>(Tables.Role, []).Select(role => role.Category));
 		SeedCategories(tx, CategoryKind.Permission, now,
-			tx.Range(Tables.CustomPermission, []).Select(e => Codec.Deserialize<CustomPermissionRecord>(e.Value).Category));
+			tx.Records<CustomPermissionRecord>(Tables.CustomPermission, []).Select(permission => permission.Category));
 	}
 
 	/// <summary>
@@ -370,8 +370,8 @@ public partial class LightningDatabase
 	/// </summary>
 	private static void SeedCategories(ITx tx, CategoryKind kind, long now, IEnumerable<string> used)
 	{
-		var categories = tx.Range(CategoryTable(kind), [])
-			.Select(e => Codec.Deserialize<RoleCategoryRecord>(e.Value).Name)
+		var categories = tx.Records<RoleCategoryRecord>(CategoryTable(kind), [])
+			.Select(category => category.Name)
 			.ToHashSet(StringComparer.OrdinalIgnoreCase);
 		if (categories.Count == 0)
 			foreach (var seed in Categories.Seeds(kind))

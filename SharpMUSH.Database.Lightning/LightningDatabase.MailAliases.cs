@@ -101,9 +101,8 @@ public partial class LightningDatabase
 	public async ValueTask ReleaseMailAliasesAsync(int player, int newOwner, CancellationToken cancellationToken = default)
 		=> await Store.WriteAsync(tx =>
 		{
-			foreach (var (key, value) in tx.Range(Tables.MailAlias, []).ToList())
+			foreach (var (key, record) in tx.Range(Tables.MailAlias, []).ToList().AsRecords<MailAliasRecord>())
 			{
-				var record = Codec.Deserialize<MailAliasRecord>(value);
 				if (record.Owner != player && !record.Members.Contains(player))
 				{
 					continue;

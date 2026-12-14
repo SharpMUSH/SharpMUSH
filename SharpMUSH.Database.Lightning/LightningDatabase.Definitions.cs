@@ -133,9 +133,8 @@ internal sealed class DefinitionMap<TRecord>(
 		var ordered = ImmutableArray.CreateBuilder<TRecord>();
 		var byKey = new Dictionary<string, TRecord>(StringComparer.Ordinal);
 		var byAlias = new Dictionary<string, TRecord>(StringComparer.OrdinalIgnoreCase);
-		foreach (var (key, value) in tx.Range(table, []))
+		foreach (var (key, record) in tx.RecordEntries<TRecord>(table, []))
 		{
-			var record = Codec.Deserialize<TRecord>(value);
 			ordered.Add(record);
 			byKey[Keys.ReadStr(key)] = record;
 			foreach (var alias in aliasesOf(record))

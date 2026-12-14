@@ -198,9 +198,8 @@ public partial class LightningDatabase
 		=> ReadValueTask(tx =>
 		{
 			long entries = 0, bytes = 0, kept = 0, keptBytes = 0;
-			foreach (var (_, value) in tx.Range(Tables.Recover, []))
+			foreach (var (_, record) in tx.RecordEntries<RecoverRecord>(Tables.Recover, []))
 			{
-				var record = Codec.Deserialize<RecoverRecord>(value);
 				entries++;
 				bytes += record.Bytes;
 				if (record.KeptBy is null) continue;
@@ -234,9 +233,8 @@ public partial class LightningDatabase
 	/// <summary>Lists a restored object's copies of every indexed attribute, as building the index would have.</summary>
 	private void ReindexObjectAttributes(ITx tx, long n, string type)
 	{
-		foreach (var (_, value) in tx.Range(Tables.AttrEntry, []).ToList())
+		foreach (var (_, entry) in tx.Range(Tables.AttrEntry, []).ToList().AsRecords<AttributeEntryRecord>())
 		{
-			var entry = Codec.Deserialize<AttributeEntryRecord>(value);
 			if (entry.Index is not { } index) continue;
 
 			var longName = entry.Name.ToUpperInvariant();

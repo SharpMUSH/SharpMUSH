@@ -95,11 +95,10 @@ public partial class LightningDatabase
 	{
 		var accountKey = ParseAccountId(accountId);
 		var result = Store.Read(tx => tx.Dups(Tables.PushSubscriptionByAccount, Keys.Str(accountKey))
-			.Select(key => tx.TryGet(Tables.PushSubscription, key, out var bytes)
-				&& Codec.Deserialize<PushSubscriptionRecord>(bytes) is { } record
-				&& record.AccountKey == accountKey
-					? MapToPushSubscription(key, record)
-					: null)
+			.Select(key => tx.FindRecord<PushSubscriptionRecord>(Tables.PushSubscription, key)
+				.Where(record => record.AccountKey == accountKey)
+				.Select(record => MapToPushSubscription(key, record))
+				.OrNull())
 			.OfType<PushSubscription>()
 			.OrderBy(subscription => subscription.CreatedAt)
 			.ToList());

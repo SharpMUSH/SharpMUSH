@@ -86,8 +86,14 @@ public static class Codec
 	});
 
 	public static byte[] Serialize<T>(T value)
-		=> JsonSerializer.SerializeToUtf8Bytes(value, (JsonTypeInfo<T>)Context.GetTypeInfo(typeof(T))!);
+		=> JsonSerializer.SerializeToUtf8Bytes(value, TypeInfoOf<T>.Info);
 
 	public static T Deserialize<T>(ReadOnlySpan<byte> bytes)
-		=> JsonSerializer.Deserialize(bytes, (JsonTypeInfo<T>)Context.GetTypeInfo(typeof(T))!)!;
+		=> JsonSerializer.Deserialize(bytes, TypeInfoOf<T>.Info)!;
+
+	/// <summary>Each record type's metadata, looked up in <see cref="Context"/> once rather than on every call.</summary>
+	private static class TypeInfoOf<T>
+	{
+		public static readonly JsonTypeInfo<T> Info = (JsonTypeInfo<T>)Context.GetTypeInfo(typeof(T))!;
+	}
 }

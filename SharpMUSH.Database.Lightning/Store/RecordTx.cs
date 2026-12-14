@@ -45,9 +45,33 @@ internal static class RecordTx
 
 	/// <summary>Every record whose key starts with <paramref name="prefix"/>, in key order (<c>[]</c> for the whole table).</summary>
 	public static IEnumerable<T> Records<T>(this ITx tx, TableDef table, byte[] prefix)
-		=> tx.Range(table, prefix).Select(entry => Codec.Deserialize<T>(entry.Value));
+	{
+		foreach (var (_, value) in tx.Range(table, prefix)) yield return Codec.Deserialize<T>(value);
+	}
+
+	/// <summary>As <see cref="Records{T}"/>, with each record's key.</summary>
+	public static IEnumerable<(byte[] Key, T Record)> RecordEntries<T>(this ITx tx, TableDef table, byte[] prefix)
+		=> tx.Range(table, prefix).AsRecords<T>();
+
+	/// <summary>
+	/// Decodes each value of entries already read, one at a time. A write job that changes the table it scans reads
+	/// the range into a list first (<c>tx.Range(…).ToList().AsRecords&lt;T&gt;()</c>), so the list holds the stored
+	/// bytes, not every decoded record at once.
+	/// </summary>
+	public static IEnumerable<(byte[] Key, T Record)> AsRecords<T>(this IEnumerable<(byte[] Key, byte[] Value)> entries)
+	{
+		foreach (var (key, value) in entries) yield return (key, Codec.Deserialize<T>(value));
+	}
+
+	/// <summary>As <see cref="Records{T}"/>, newest key first.</summary>
+	public static IEnumerable<T> RecordsReverse<T>(this ITx tx, TableDef table, byte[] prefix)
+	{
+		foreach (var (_, value) in tx.RangeReverse(table, prefix)) yield return Codec.Deserialize<T>(value);
+	}
 
 	/// <summary>Every record stored as a duplicate value under <paramref name="key"/>, in value order.</summary>
 	public static IEnumerable<T> DupRecords<T>(this ITx tx, TableDef table, byte[] key)
-		=> tx.Dups(table, key).Select(value => Codec.Deserialize<T>(value));
+	{
+		foreach (var value in tx.Dups(table, key)) yield return Codec.Deserialize<T>(value);
+	}
 }

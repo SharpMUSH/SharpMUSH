@@ -260,8 +260,8 @@ public partial class LightningDatabase
 	}
 
 	public ValueTask<IReadOnlyList<AccountBan>> GetAccountBansAsync(CancellationToken cancellationToken = default)
-		=> ReadValueTask<IReadOnlyList<AccountBan>>(tx => tx.Range(Tables.AccountBan, [])
-			.Select(e => MapToBan(Keys.ReadStr(e.Key), Codec.Deserialize<AccountBanRecord>(e.Value)))
+		=> ReadValueTask<IReadOnlyList<AccountBan>>(tx => tx.RecordEntries<AccountBanRecord>(Tables.AccountBan, [])
+			.Select(e => MapToBan(Keys.ReadStr(e.Key), e.Record))
 			.ToList());
 
 	private static AccountBan MapToBan(string key, AccountBanRecord record) => new(
@@ -273,8 +273,8 @@ public partial class LightningDatabase
 
 	public ValueTask<IReadOnlyList<SharpAccount>> GetAllAccountsAsync(CancellationToken cancellationToken = default)
 	{
-		var result = Store.Read(tx => tx.Range(Tables.Account, [])
-			.Select(e => MapToSharpAccount(Keys.ReadStr(e.Key), Codec.Deserialize<AccountRecord>(e.Value)))
+		var result = Store.Read(tx => tx.RecordEntries<AccountRecord>(Tables.Account, [])
+			.Select(e => MapToSharpAccount(Keys.ReadStr(e.Key), e.Record))
 			.OrderBy(a => a.Username, StringComparer.Ordinal)
 			.ToList());
 		return ValueTask.FromResult<IReadOnlyList<SharpAccount>>(result);

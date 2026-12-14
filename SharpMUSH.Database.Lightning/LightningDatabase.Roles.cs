@@ -270,16 +270,14 @@ public partial class LightningDatabase
 			PutCategory(tx, kind, renamed);
 
 			if (kind == CategoryKind.Role)
-				foreach (var (key, value) in tx.Range(Tables.Role, []).ToList())
+				foreach (var (key, role) in tx.Range(Tables.Role, []).ToList().AsRecords<RoleRecord>())
 				{
-					var role = Codec.Deserialize<RoleRecord>(value);
 					if (string.Equals(role.Category, name, StringComparison.OrdinalIgnoreCase))
 						tx.PutRecord(Tables.Role, key, role with { Category = renamed.Name });
 				}
 			else
-				foreach (var (key, value) in tx.Range(Tables.CustomPermission, []).ToList())
+				foreach (var (key, permission) in tx.Range(Tables.CustomPermission, []).ToList().AsRecords<CustomPermissionRecord>())
 				{
-					var permission = Codec.Deserialize<CustomPermissionRecord>(value);
 					if (string.Equals(permission.Category, name, StringComparison.OrdinalIgnoreCase))
 						tx.PutRecord(Tables.CustomPermission, key, permission with { Category = renamed.Name });
 				}
@@ -349,9 +347,8 @@ public partial class LightningDatabase
 		{
 			tx.Delete(Tables.CustomPermission, Keys.Str(scope));
 
-			foreach (var (key, value) in tx.Range(Tables.Role, []).ToList())
+			foreach (var (key, role) in tx.Range(Tables.Role, []).ToList().AsRecords<RoleRecord>())
 			{
-				var role = Codec.Deserialize<RoleRecord>(value);
 				var kept = role.Permissions.Where(p => !string.Equals(p.Key, scope, StringComparison.OrdinalIgnoreCase))
 					.ToDictionary(p => p.Key, p => p.Value);
 				if (kept.Count != role.Permissions.Count) tx.PutRecord(Tables.Role, key, role with { Permissions = kept });

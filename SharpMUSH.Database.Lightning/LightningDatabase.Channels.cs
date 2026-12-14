@@ -281,9 +281,8 @@ public partial class LightningDatabase
 	{
 		var oldScope = ReadMarkerScope.Channel(oldId);
 		var newScope = ReadMarkerScope.Channel(newId);
-		foreach (var (key, value) in tx.Range(Tables.ReadMarker, []).ToList())
+		foreach (var (key, record) in tx.Range(Tables.ReadMarker, []).ToList().AsRecords<ReadMarkerRecord>())
 		{
-			var record = Codec.Deserialize<ReadMarkerRecord>(value);
 			if (!string.Equals(record.Scope, oldScope, StringComparison.Ordinal)) continue;
 
 			tx.Delete(Tables.ReadMarker, key);

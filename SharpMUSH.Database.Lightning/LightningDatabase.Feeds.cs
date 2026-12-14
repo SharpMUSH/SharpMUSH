@@ -170,10 +170,9 @@ public partial class LightningDatabase
 	{
 		var creation = MemberCreation(member);
 		return ReadValueTask<Found<SharpFeedMember>>(tx =>
-			tx.TryGet(Tables.FeedMember, MemberKey(kind, key, member.Number), out var bytes)
-			&& Codec.Deserialize<FeedMemberRecord>(bytes) is { } record && record.CreationTime == creation
-				? ToMember(member.Number, record)
-				: new NotFound());
+			from record in tx.FindRecord<FeedMemberRecord>(Tables.FeedMember, MemberKey(kind, key, member.Number))
+			where record.CreationTime == creation
+			select ToMember(member.Number, record));
 	}
 
 	public ValueTask<int> CountFeedMembersAsync(string kind, string key, CancellationToken cancellationToken = default)

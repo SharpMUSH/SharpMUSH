@@ -27,11 +27,9 @@ public partial class LightningDatabase
 
 	/// <summary>The account's passkey under <paramref name="passkeyKey"/>, or null when it is another account's or gone.</summary>
 	private static AccountPasskeyRecord? ReadOwnPasskey(ITx tx, string accountKey, byte[] passkeyKey)
-		=> tx.TryGet(Tables.AccountPasskey, passkeyKey, out var bytes)
-			&& Codec.Deserialize<AccountPasskeyRecord>(bytes) is { } record
-			&& record.AccountKey == accountKey
-				? record
-				: null;
+		=> tx.FindRecord<AccountPasskeyRecord>(Tables.AccountPasskey, passkeyKey)
+			.Where(record => record.AccountKey == accountKey)
+			.OrNull();
 
 	public async ValueTask<PasskeyAddOutcome> AddAccountPasskeyAsync(AccountPasskey passkey, int maxPerAccount,
 		CancellationToken cancellationToken = default)

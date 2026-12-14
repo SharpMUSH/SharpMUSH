@@ -104,8 +104,7 @@ public partial class LightningDatabase
 		var prefix = ConversationPrefix(character.Number, conversation);
 
 		// Newest first, so only the lines asked for are read, however long the conversation has run.
-		var newest = Store.Read(tx => tx.RangeReverse(Tables.PageLog, prefix)
-			.Select(entry => Codec.Deserialize<PageLogRecord>(entry.Value))
+		var newest = Store.Read(tx => tx.RecordsReverse<PageLogRecord>(Tables.PageLog, prefix)
 			.Where(record => record.CharacterCreationTime == creation)
 			.Take(lines > 0 ? lines : int.MaxValue)
 			.Select(ToPage)
@@ -150,8 +149,7 @@ public partial class LightningDatabase
 			.Where(entry => tx.TryGet(Tables.PageConversation, entry.Value, out var bytes)
 				&& Codec.Deserialize<PageConversationRecord>(bytes).CharacterCreationTime == creation)
 			.Take(take)
-			.SelectMany(entry => tx.RangeReverse(Tables.PageLog, Keys.Concat(entry.Value, Keys.Sep))
-				.Select(page => Codec.Deserialize<PageLogRecord>(page.Value))
+			.SelectMany(entry => tx.RecordsReverse<PageLogRecord>(Tables.PageLog, Keys.Concat(entry.Value, Keys.Sep))
 				.Where(record => record.CharacterCreationTime == creation)
 				.Take(take))
 			.OrderByDescending(record => record.Id)
@@ -248,9 +246,8 @@ public partial class LightningDatabase
 	private static void DeletePageLog(ITx tx, long number)
 	{
 		var prefix = Keys.Composite(number, "");
-		foreach (var (_, value) in tx.Range(Tables.PageLog, prefix).ToList())
+		foreach (var (_, record) in tx.Range(Tables.PageLog, prefix).ToList().AsRecords<PageLogRecord>())
 		{
-			var record = Codec.Deserialize<PageLogRecord>(value);
 			tx.Delete(Tables.PageLogTime, PageLogTimeKey(record.TimestampMs, record.Id, number));
 		}
 
