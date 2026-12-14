@@ -1,3 +1,4 @@
+using SharpMUSH.Database.Lightning.Migration;
 using SharpMUSH.Database.Lightning.Records;
 using SharpMUSH.Database.Lightning.Store;
 using SharpMUSH.Library.Models.Wiki;
@@ -65,8 +66,6 @@ public partial class LightningDatabase
 	/// <summary>Builds the index from the page and translation rows, replacing whatever was there.</summary>
 	private static void MigrateWikiTitles(ITx tx)
 	{
-		var marker = Keys.Str("mig:" + WikiTitleMigrationId);
-		if (tx.TryGet(Tables.Meta, marker, out _)) return;
 		tx.DeletePrefix(Tables.WikiTitle, []);
 		foreach (var (key, value) in tx.Range(Tables.WikiPage, []))
 		{
@@ -79,10 +78,6 @@ public partial class LightningDatabase
 			if (TryParseWikiPageId(translation.PageId ?? string.Empty, out var pageKey))
 				WikiTitleEntries(tx, pageKey, translation.Locale ?? string.Empty, translation.Title, add: true);
 		}
-		tx.Put(Tables.Meta, marker, Codec.Serialize(new MigrationRecord
-		{
-			Id = WikiTitleMigrationId, AppliedUnixMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
-		}));
 	}
 
 	public Task<IReadOnlyList<string>> GetPageIdsByCategoryAsync(string category, WikiVisibility visibility)
@@ -107,7 +102,7 @@ public partial class LightningDatabase
 	private static IEnumerable<long> WikiTitleCandidates(ITx tx, string term, WikiVisibility visibility)
 	{
 		var grams = WikiTitleGrams(term).ToList();
-		if (grams.Count == 0 || !tx.TryGet(Tables.Meta, Keys.Str("mig:" + WikiTitleMigrationId), out _))
+		if (grams.Count == 0 || !MigrationMarks.IsApplied(tx, WikiTitleMigrationId))
 			return visibility.IncludedPageIds is { } included
 				? CanonicalWikiPageKeys(included).Distinct().Order()
 				: tx.Range(Tables.WikiSummary, []).Select(entry => Keys.ReadDbref(entry.Key)).ToList();

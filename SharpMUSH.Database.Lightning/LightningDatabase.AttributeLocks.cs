@@ -1,4 +1,3 @@
-using SharpMUSH.Database.Lightning.Records;
 using SharpMUSH.Database.Lightning.Store;
 using SharpMUSH.Library;
 using SharpMUSH.Library.DiscriminatedUnions;
@@ -12,6 +11,10 @@ namespace SharpMUSH.Database.Lightning;
 /// </summary>
 public partial class LightningDatabase : IAttributeLockStore
 {
+	/// <summary>
+	/// Changes no row: entry rows gain two optional keys, which an older server would read past and so grant nobody what
+	/// they grant. The new world format makes such a server refuse the world instead.
+	/// </summary>
 	internal const string AttributeLockMigrationId = "0013_attribute_locks";
 
 	public async ValueTask<Found<SharpAttributeEntry>> SetAttributeEntryLockAsync(string name, AttributeLockKind kind,
@@ -26,23 +29,8 @@ public partial class LightningDatabase : IAttributeLockStore
 			}
 
 			var updated = kind is AttributeLockKind.Read ? record with { ReadLock = stored } : record with { WriteLock = stored };
-			tx.Put(Tables.AttrEntry, Keys.Upper(name), Codec.Serialize(updated));
+			tx.PutRecord(Tables.AttrEntry, Keys.Upper(name), updated);
 			return MapEntry(updated);
 		}, cancellationToken);
-	}
-
-	/// <summary>
-	/// Changes no row: entry rows gain two optional keys, which an older server would read past and so grant nobody what
-	/// they grant. The new world format makes such a server refuse the world instead.
-	/// </summary>
-	private static void MigrateAttributeLocks(ITx tx)
-	{
-		var marker = Keys.Str("mig:" + AttributeLockMigrationId);
-		if (tx.TryGet(Tables.Meta, marker, out _)) return;
-
-		tx.Put(Tables.Meta, marker, Codec.Serialize(new MigrationRecord
-		{
-			Id = AttributeLockMigrationId, AppliedUnixMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
-		}));
 	}
 }

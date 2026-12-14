@@ -59,7 +59,7 @@ public partial class LightningDatabase
 			}
 
 			var sequence = ReadMailAliasRecords(tx).Select(record => record.Sequence).DefaultIfEmpty(0).Max() + 1;
-			tx.Put(Tables.MailAlias, key, Codec.Serialize(MapMailAliasToRecord(alias, sequence)));
+			tx.PutRecord(Tables.MailAlias, key, MapMailAliasToRecord(alias, sequence));
 			return alias;
 		}, cancellationToken);
 
@@ -86,7 +86,7 @@ public partial class LightningDatabase
 			}
 
 			var sequence = Codec.Deserialize<MailAliasRecord>(existing).Sequence;
-			tx.Put(Tables.MailAlias, newKey, Codec.Serialize(MapMailAliasToRecord(alias, sequence)));
+			tx.PutRecord(Tables.MailAlias, newKey, MapMailAliasToRecord(alias, sequence));
 			return alias;
 		}, cancellationToken);
 
@@ -109,11 +109,11 @@ public partial class LightningDatabase
 					continue;
 				}
 
-				tx.Put(Tables.MailAlias, key, Codec.Serialize(record with
+				tx.PutRecord(Tables.MailAlias, key, record with
 				{
 					Owner = record.Owner == player ? newOwner : record.Owner,
 					Members = [.. record.Members.Where(member => member != player)]
-				}));
+				});
 			}
 		}, cancellationToken);
 }

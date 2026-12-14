@@ -1,6 +1,5 @@
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
-using SharpMUSH.Database.Lightning.Records;
 using SharpMUSH.Database.Lightning.Store;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Plugins.Storage.Lightning;
@@ -22,9 +21,6 @@ public partial class LightningDatabase
 	/// </summary>
 	private void MigrateAccountBuckets(ITx tx)
 	{
-		var marker = Keys.Str("mig:" + AccountBucketMigrationId);
-		if (tx.TryGet(Tables.Meta, marker, out _)) return;
-
 		var kept = 0;
 		foreach (var (key, value) in tx.Range(Tables.AccountBucket, []).ToList())
 		{
@@ -47,10 +43,5 @@ public partial class LightningDatabase
 
 		if (kept > 0)
 			_logger.LogWarning("{Count} account bucket(s) could not become account attributes and stay in acct.bucket.", kept);
-
-		tx.Put(Tables.Meta, marker, Codec.Serialize(new MigrationRecord
-		{
-			Id = AccountBucketMigrationId, AppliedUnixMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
-		}));
 	}
 }

@@ -83,12 +83,12 @@ public partial class LightningDatabase
 
 	public async Task UpsertInstalledPackageAsync(InstalledPackageRecord package)
 		=> await Store.WriteAsync(tx =>
-			tx.Put(Tables.Pkg, Keys.Str(package.Id), Codec.Serialize(ToInstalledPackageRecord(package))));
+			tx.PutRecord(Tables.Pkg, Keys.Str(package.Id), ToInstalledPackageRecord(package)));
 
 	public Task<Found<InstalledPackageRecord>> GetInstalledPackageAsync(string packageId)
 	{
-		var result = Store.Read(tx => tx.TryGet(Tables.Pkg, Keys.Str(packageId), out var bytes)
-			? MapInstalledPackage(Codec.Deserialize<Records.InstalledPackageRecord>(bytes))
+		var result = Store.Read(tx => tx.TryGetRecord<Records.InstalledPackageRecord>(Tables.Pkg, Keys.Str(packageId), out var record)
+			? MapInstalledPackage(record)
 			: null);
 		return Task.FromResult<Found<InstalledPackageRecord>>(result is null ? new NotFound() : result);
 	}
@@ -143,7 +143,7 @@ public partial class LightningDatabase
 			ObjectType = record.Type
 		};
 		await Store.WriteAsync(tx =>
-			tx.Put(Tables.PkgObj, Keys.Composite(record.PackageId, record.Ref), Codec.Serialize(stored)));
+			tx.PutRecord(Tables.PkgObj, Keys.Composite(record.PackageId, record.Ref), stored));
 	}
 
 	public Task<IReadOnlyList<PackageObjectRecord>> GetPackageObjectsAsync(string packageId)
@@ -178,7 +178,7 @@ public partial class LightningDatabase
 			BaselineVersion = record.BaselineVersion
 		};
 		await Store.WriteAsync(tx =>
-			tx.Put(Tables.PkgAttr, Keys.Composite(record.PackageId, record.Objid, record.Attribute), Codec.Serialize(stored)));
+			tx.PutRecord(Tables.PkgAttr, Keys.Composite(record.PackageId, record.Objid, record.Attribute), stored));
 	}
 
 	private static ManagedAttributeRecord MapManagedAttribute(Records.ManagedAttributeRecord r) => new(
@@ -226,7 +226,7 @@ public partial class LightningDatabase
 			BaselineVersion = record.BaselineVersion
 		};
 		await Store.WriteAsync(tx =>
-			tx.Put(Tables.PkgStruct, Keys.Composite(record.PackageId, record.Objid), Codec.Serialize(stored)));
+			tx.PutRecord(Tables.PkgStruct, Keys.Composite(record.PackageId, record.Objid), stored));
 	}
 
 	public Task<IReadOnlyList<ManagedStructureRecord>> GetManagedStructuresAsync(string packageId)
@@ -267,7 +267,7 @@ public partial class LightningDatabase
 			Listed = record.Listed && record.Members.Count > 0 ? true : null
 		};
 		await Store.WriteAsync(tx =>
-			tx.Put(Tables.PkgWiki, Keys.Composite(record.PackageId, record.Namespace, record.Slug), Codec.Serialize(stored)));
+			tx.PutRecord(Tables.PkgWiki, Keys.Composite(record.PackageId, record.Namespace, record.Slug), stored));
 	}
 
 	private static PackageWikiPageRecord MapPackageWikiPage(Records.PackageWikiPageRecord r) => new(
@@ -277,8 +277,8 @@ public partial class LightningDatabase
 
 	public Task<Found<PackageWikiPageRecord>> GetPackageWikiPageAsync(string packageId, string ns, string slug)
 		=> Task.FromResult(Store.Read<Found<PackageWikiPageRecord>>(tx =>
-			tx.TryGet(Tables.PkgWiki, Keys.Composite(packageId, ns, slug), out var bytes)
-				? MapPackageWikiPage(Codec.Deserialize<Records.PackageWikiPageRecord>(bytes))
+			tx.TryGetRecord<Records.PackageWikiPageRecord>(Tables.PkgWiki, Keys.Composite(packageId, ns, slug), out var record)
+				? MapPackageWikiPage(record)
 				: new NotFound()));
 
 	public Task<IReadOnlyList<PackageWikiPageRecord>> GetPackageWikiPagesAsync(string packageId)
@@ -313,7 +313,7 @@ public partial class LightningDatabase
 					DependsOnId = dependency.DependsOnId,
 					Constraint = dependency.Constraint
 				};
-				tx.Put(Tables.PkgDep, Keys.Str(packageId), Codec.Serialize(stored));
+				tx.PutRecord(Tables.PkgDep, Keys.Str(packageId), stored);
 			}
 		});
 	}
@@ -366,7 +366,7 @@ public partial class LightningDatabase
 			Trust = remote.Trust.ToString(),
 			Branch = remote.Branch
 		};
-		await Store.WriteAsync(tx => tx.Put(Tables.PkgRemote, Keys.Str(remote.Name), Codec.Serialize(stored)));
+		await Store.WriteAsync(tx => tx.PutRecord(Tables.PkgRemote, Keys.Str(remote.Name), stored));
 	}
 
 	private static PackageRemoteRecord MapRemote(Records.PackageRemoteRecord r) => new(
@@ -384,8 +384,8 @@ public partial class LightningDatabase
 
 	public Task<Found<PackageRemoteRecord>> GetPackageRemoteAsync(string name)
 	{
-		var result = Store.Read(tx => tx.TryGet(Tables.PkgRemote, Keys.Str(name), out var bytes)
-			? MapRemote(Codec.Deserialize<Records.PackageRemoteRecord>(bytes))
+		var result = Store.Read(tx => tx.TryGetRecord<Records.PackageRemoteRecord>(Tables.PkgRemote, Keys.Str(name), out var record)
+			? MapRemote(record)
 			: null);
 		return Task.FromResult<Found<PackageRemoteRecord>>(result is null ? new NotFound() : result);
 	}
@@ -412,7 +412,7 @@ public partial class LightningDatabase
 			AppliedAt = FormatPackageTimestamp(revision.AppliedAt)
 		};
 		await Store.WriteAsync(tx =>
-			tx.Put(Tables.PkgRev, Keys.Composite(revision.PackageId, revision.Revision), Codec.Serialize(stored)));
+			tx.PutRecord(Tables.PkgRev, Keys.Composite(revision.PackageId, revision.Revision), stored));
 	}
 
 	private static PackageRevisionRecord MapRevision(Records.PackageRevisionRecord r) => new(
@@ -432,8 +432,8 @@ public partial class LightningDatabase
 
 	public Task<Found<PackageRevisionRecord>> GetPackageRevisionAsync(string packageId, int revision)
 	{
-		var result = Store.Read(tx => tx.TryGet(Tables.PkgRev, Keys.Composite(packageId, revision), out var bytes)
-			? MapRevision(Codec.Deserialize<Records.PackageRevisionRecord>(bytes))
+		var result = Store.Read(tx => tx.TryGetRecord<Records.PackageRevisionRecord>(Tables.PkgRev, Keys.Composite(packageId, revision), out var record)
+			? MapRevision(record)
 			: null);
 		return Task.FromResult<Found<PackageRevisionRecord>>(result is null ? new NotFound() : result);
 	}

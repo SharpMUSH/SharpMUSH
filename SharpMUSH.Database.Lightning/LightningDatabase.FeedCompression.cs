@@ -45,7 +45,7 @@ public partial class LightningDatabase
 		foreach (var ((kind, key), delta) in changed)
 		{
 			var feed = ReadFeed(tx, kind, key);
-			tx.Put(Tables.Feed, FeedKey(kind, key), Codec.Serialize(feed with { StoredBytes = feed.StoredBytes + delta }));
+			tx.PutRecord(Tables.Feed, FeedKey(kind, key), feed with { StoredBytes = feed.StoredBytes + delta });
 		}
 	}
 }

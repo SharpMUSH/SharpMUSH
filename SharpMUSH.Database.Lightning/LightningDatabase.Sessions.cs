@@ -49,9 +49,8 @@ public partial class LightningDatabase
 		{
 			// Replacing an existing session: drop its old secondary entries first so a token that
 			// changes account or origin IP does not leave a stale token behind under the old key.
-			if (tx.TryGet(Tables.Session, key, out var existingBytes))
+			if (tx.TryGetRecord<SessionRecord>(Tables.Session, key, out var existing))
 			{
-				var existing = Codec.Deserialize<SessionRecord>(existingBytes);
 				tx.Delete(Tables.SessionAccount, Keys.Str(existing.AccountId), key);
 				tx.Delete(Tables.SessionIp, Keys.Str(existing.OriginIp), key);
 				tx.Delete(Tables.SessionExpiry, SessionExpiryKey(existing.ExpiryUnixMs, key));
@@ -67,8 +66,8 @@ public partial class LightningDatabase
 				CharacterCreationTime = session.CharacterCreationTime,
 				Remembered = session.Remembered
 			};
-			tx.Put(Tables.Session, key, Codec.Serialize(record));
-			tx.Put(Tables.SessionDigest, SHA256.HashData(key), Codec.Serialize(record));
+			tx.PutRecord(Tables.Session, key, record);
+			tx.PutRecord(Tables.SessionDigest, SHA256.HashData(key), record);
 			tx.Put(Tables.SessionAccount, Keys.Str(session.AccountId), key);
 			tx.Put(Tables.SessionIp, Keys.Str(session.OriginIp), key);
 			tx.Put(Tables.SessionExpiry, SessionExpiryKey(session.ExpiryUnixMs, key), []);
@@ -77,8 +76,8 @@ public partial class LightningDatabase
 
 	public ValueTask<SharpSession?> GetSessionAsync(string token, CancellationToken cancellationToken = default)
 	{
-		var result = Store.Read(tx => tx.TryGet(Tables.Session, Keys.Str(token), out var bytes)
-			? MapToSharpSession(token, Codec.Deserialize<SessionRecord>(bytes))
+		var result = Store.Read(tx => tx.TryGetRecord<SessionRecord>(Tables.Session, Keys.Str(token), out var record)
+			? MapToSharpSession(token, record)
 			: null);
 		return ValueTask.FromResult(result);
 	}
@@ -89,8 +88,7 @@ public partial class LightningDatabase
 			return ValueTask.FromResult<Found<AccountSessionAuthority>>(new NotFound());
 		return ValueTask.FromResult(Store.Read<Found<AccountSessionAuthority>>(tx =>
 		{
-			if (!tx.TryGet(Tables.SessionDigest, Convert.FromHexString(digest), out var bytes)) return new NotFound();
-			var record = Codec.Deserialize<SessionRecord>(bytes);
+			if (!tx.TryGetRecord<SessionRecord>(Tables.SessionDigest, Convert.FromHexString(digest), out var record)) return new NotFound();
 			return new AccountSessionAuthority(record.AccountId, record.ExpiryUnixMs, record.CharacterKey, record.CharacterCreationTime, record.Remembered);
 		}));
 	}
@@ -105,12 +103,11 @@ public partial class LightningDatabase
 		var key = Keys.Str(token);
 		return await WriteCredentialsAsync(tx =>
 		{
-			if (!tx.TryGet(Tables.Session, key, out var bytes))
+			if (!tx.TryGetRecord<SessionRecord>(Tables.Session, key, out var record))
 				return false;
 
-			var record = Codec.Deserialize<SessionRecord>(bytes);
-			tx.Put(Tables.Session, key, Codec.Serialize(record with { ExpiryUnixMs = expiryUnixMs }));
-			tx.Put(Tables.SessionDigest, SHA256.HashData(key), Codec.Serialize(record with { ExpiryUnixMs = expiryUnixMs }));
+			tx.PutRecord(Tables.Session, key, record with { ExpiryUnixMs = expiryUnixMs });
+			tx.PutRecord(Tables.SessionDigest, SHA256.HashData(key), record with { ExpiryUnixMs = expiryUnixMs });
 			tx.Delete(Tables.SessionExpiry, SessionExpiryKey(record.ExpiryUnixMs, key));
 			tx.Put(Tables.SessionExpiry, SessionExpiryKey(expiryUnixMs, key), []);
 			return true;
@@ -134,9 +131,9 @@ public partial class LightningDatabase
 		{
 			foreach (var token in tx.Dups(Tables.SessionAccount, acctKey).ToList())
 			{
-				if (tx.TryGet(Tables.Session, token, out var bytes))
+				if (tx.TryGetRecord<SessionRecord>(Tables.Session, token, out var record))
 				{
-					DeleteSessionRow(tx, token, Codec.Deserialize<SessionRecord>(bytes));
+					DeleteSessionRow(tx, token, record);
 				}
 				tx.Delete(Tables.SessionAccount, acctKey, token);
 			}
@@ -150,9 +147,9 @@ public partial class LightningDatabase
 		{
 			foreach (var token in tx.Dups(Tables.SessionIp, ipKey).ToList())
 			{
-				if (tx.TryGet(Tables.Session, token, out var bytes))
+				if (tx.TryGetRecord<SessionRecord>(Tables.Session, token, out var record))
 				{
-					DeleteSessionRow(tx, token, Codec.Deserialize<SessionRecord>(bytes));
+					DeleteSessionRow(tx, token, record);
 				}
 				tx.Delete(Tables.SessionIp, ipKey, token);
 			}
@@ -201,8 +198,7 @@ public partial class LightningDatabase
 			{
 				var token = entry[8..];
 				tx.Delete(Tables.SessionExpiry, entry);
-				if (!tx.TryGet(Tables.Session, token, out var bytes)) continue;
-				var record = Codec.Deserialize<SessionRecord>(bytes);
+				if (!tx.TryGetRecord<SessionRecord>(Tables.Session, token, out var record)) continue;
 				// The row is the authority; an index entry that disagrees with it is a leftover, not a verdict.
 				if (record.ExpiryUnixMs > nowUnixMs) continue;
 				DeleteSessionRow(tx, token, record);

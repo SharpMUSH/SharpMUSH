@@ -64,15 +64,13 @@ public partial class LightningDatabase
 				var conversation = PageConversation.Key(with);
 				var key = PageLogKey(owner.Number, conversation, page.Id);
 
-				tx.Put(Tables.PageLog, key, Codec.Serialize(record with { CharacterCreationTime = creation }));
+				tx.PutRecord(Tables.PageLog, key, record with { CharacterCreationTime = creation });
 				tx.Put(Tables.PageLogTime, PageLogTimeKey(record.TimestampMs, page.Id, owner.Number), key);
 
 				// The summary follows the latest page and counts every one; one left by an earlier holder of the
 				// dbref is replaced. A summary written before conversations were counted is counted here, once.
 				var conversationKey = Keys.Composite(owner.Number, conversation);
-				PageConversationRecord? existing = tx.TryGet(Tables.PageConversation, conversationKey, out var bytes)
-					? Codec.Deserialize<PageConversationRecord>(bytes)
-					: null;
+				PageConversationRecord? existing = tx.GetRecord<PageConversationRecord>(Tables.PageConversation, conversationKey);
 				var current = existing?.CharacterCreationTime == creation ? existing : null;
 				var pages = current?.Pages is { } counted
 					? counted + 1
@@ -80,7 +78,7 @@ public partial class LightningDatabase
 				if (current is not null && current.LastId > page.Id)
 				{
 					// An earlier page arriving late: counted, but the latest is still the latest.
-					tx.Put(Tables.PageConversation, conversationKey, Codec.Serialize(current with { Pages = pages }));
+					tx.PutRecord(Tables.PageConversation, conversationKey, current with { Pages = pages });
 					continue;
 				}
 
@@ -124,9 +122,7 @@ public partial class LightningDatabase
 		// Latest first through the latest-order index, reading only the summaries listed.
 		IReadOnlyList<SharpPageConversation> conversations = Store.Read(tx => tx
 			.RangeReverse(Tables.PageConversationLatest, Keys.Dbref(character.Number))
-			.Select(entry => tx.TryGet(Tables.PageConversation, entry.Value, out var bytes)
-				? Codec.Deserialize<PageConversationRecord>(bytes)
-				: null)
+			.Select(entry => tx.GetRecord<PageConversationRecord>(Tables.PageConversation, entry.Value))
 			.OfType<PageConversationRecord>()
 			.Where(record => record.CharacterCreationTime == creation)
 			.Take(limit > 0 ? limit : int.MaxValue)
@@ -213,9 +209,8 @@ public partial class LightningDatabase
 		{
 			var conversationKey = prefix.AsSpan(0, prefix.Length - 1);
 			var newest = tx.RangeReverse(Tables.PageLog, prefix).Select(entry => entry.Value).FirstOrDefault();
-			if (!tx.TryGet(Tables.PageConversation, conversationKey, out var bytes)) continue;
+			if (!tx.TryGetRecord<PageConversationRecord>(Tables.PageConversation, conversationKey, out var summary)) continue;
 
-			var summary = Codec.Deserialize<PageConversationRecord>(bytes);
 			var number = Keys.ReadDbref(prefix);
 			var conversation = Keys.ReadStr(conversationKey[9..]);
 			if (newest is null)
@@ -239,7 +234,7 @@ public partial class LightningDatabase
 			}
 			else
 			{
-				tx.Put(Tables.PageConversation, conversationKey, Codec.Serialize(summary with { Pages = pages }));
+				tx.PutRecord(Tables.PageConversation, conversationKey, summary with { Pages = pages });
 			}
 		}
 
@@ -277,7 +272,7 @@ public partial class LightningDatabase
 			tx.Delete(Tables.PageConversationLatest, PageConversationLatestKey(number, previous.LastId, conversation));
 		}
 
-		tx.Put(Tables.PageConversation, conversationKey, Codec.Serialize(summary));
+		tx.PutRecord(Tables.PageConversation, conversationKey, summary);
 		tx.Put(Tables.PageConversationLatest, PageConversationLatestKey(number, summary.LastId, conversation), conversationKey);
 	}
 

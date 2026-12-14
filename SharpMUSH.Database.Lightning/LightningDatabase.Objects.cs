@@ -44,7 +44,7 @@ public partial class LightningDatabase
 		{
 			var dbref = AllocateDbrefFor(tx, requestedDbref);
 
-			tx.Put(Tables.Obj, Keys.Dbref(dbref), Codec.Serialize(new ObjectRecord
+			tx.PutRecord(Tables.Obj, Keys.Dbref(dbref), new ObjectRecord
 			{
 				Name = name,
 				Type = DatabaseConstants.TypePlayer,
@@ -56,7 +56,7 @@ public partial class LightningDatabase
 				Quota = quota,
 				Warnings = null,
 				Locks = new Dictionary<string, LockRecord>()
-			}));
+			});
 			tx.Put(Tables.ObjName, Keys.Lower(name), Keys.Dbref(dbref));
 			IndexObjectType(tx, DatabaseConstants.TypePlayer, dbref);
 
@@ -109,7 +109,7 @@ public partial class LightningDatabase
 	/// <summary>The room rows themselves, once a dbref has been settled on.</summary>
 	private static DBRef WriteRoom(ITx tx, long dbref, string name, long ownerKey, long now, long modified)
 	{
-		tx.Put(Tables.Obj, Keys.Dbref(dbref), Codec.Serialize(new ObjectRecord
+		tx.PutRecord(Tables.Obj, Keys.Dbref(dbref), new ObjectRecord
 		{
 			Name = name,
 			Type = DatabaseConstants.TypeRoom,
@@ -119,7 +119,7 @@ public partial class LightningDatabase
 			Quota = 0,
 			Warnings = null,
 			Locks = new Dictionary<string, LockRecord>()
-		}));
+		});
 		tx.Put(Tables.ObjName, Keys.Lower(name), Keys.Dbref(dbref));
 		IndexObjectType(tx, DatabaseConstants.TypeRoom, dbref);
 
@@ -174,7 +174,7 @@ public partial class LightningDatabase
 	private static DBRef WriteThing(ITx tx, long dbref, string name, long locKey, long homeKey, long ownerKey,
 		long now, long modified)
 	{
-		tx.Put(Tables.Obj, Keys.Dbref(dbref), Codec.Serialize(new ObjectRecord
+		tx.PutRecord(Tables.Obj, Keys.Dbref(dbref), new ObjectRecord
 		{
 			Name = name,
 			Type = DatabaseConstants.TypeThing,
@@ -184,7 +184,7 @@ public partial class LightningDatabase
 			Quota = 0,
 			Warnings = null,
 			Locks = new Dictionary<string, LockRecord>()
-		}));
+		});
 		tx.Put(Tables.ObjName, Keys.Lower(name), Keys.Dbref(dbref));
 		IndexObjectType(tx, DatabaseConstants.TypeThing, dbref);
 
@@ -239,7 +239,7 @@ public partial class LightningDatabase
 	{
 		// The list as SyncAliases would read it back from ALIAS.
 		aliases = PlayerAliases.Split(string.Join(PlayerAliases.Delimiter, aliases));
-		tx.Put(Tables.Obj, Keys.Dbref(dbref), Codec.Serialize(new ObjectRecord
+		tx.PutRecord(Tables.Obj, Keys.Dbref(dbref), new ObjectRecord
 		{
 			Name = name,
 			Type = DatabaseConstants.TypeExit,
@@ -249,7 +249,7 @@ public partial class LightningDatabase
 			Quota = 0,
 			Warnings = null,
 			Locks = new Dictionary<string, LockRecord>()
-		}));
+		});
 		tx.Put(Tables.ObjName, Keys.Lower(name), Keys.Dbref(dbref));
 		IndexObjectType(tx, DatabaseConstants.TypeExit, dbref);
 		foreach (var alias in aliases)
@@ -337,7 +337,7 @@ public partial class LightningDatabase
 			var locks = LockNames.Fold(found.Record.Locks);
 			locks[LockNames.Canonical(lockName)] =
 				new LockRecord { LockString = StampLockKey(tx, lockData.LockString), Flags = lockData.Flags.ToString(), Creator = lockData.Creator?.ToString() };
-			tx.Put(Tables.Obj, Keys.Dbref(dbref), Codec.Serialize(found.Record with { Locks = locks }));
+			tx.PutRecord(Tables.Obj, Keys.Dbref(dbref), found.Record with { Locks = locks });
 		}, cancellationToken);
 	}
 
@@ -350,7 +350,7 @@ public partial class LightningDatabase
 			// Folding first is what makes @unlock able to clear a lock stored under an old spelling.
 			var locks = LockNames.Fold(found.Record.Locks);
 			locks.Remove(LockNames.Canonical(lockName));
-			tx.Put(Tables.Obj, Keys.Dbref(dbref), Codec.Serialize(found.Record with { Locks = locks }));
+			tx.PutRecord(Tables.Obj, Keys.Dbref(dbref), found.Record with { Locks = locks });
 		}, cancellationToken);
 	}
 
@@ -362,12 +362,12 @@ public partial class LightningDatabase
 			var found = ReadObject(tx, dbref) ?? throw new InvalidOperationException($"Object #{dbref} not found");
 			if (found.Record.Type != DatabaseConstants.TypePlayer || found.Record.CreationTime != player.Object.CreationTime)
 				throw new InvalidOperationException("The player identity changed before the password write.");
-			tx.Put(Tables.Obj, Keys.Dbref(dbref), Codec.Serialize(found.Record with
+			tx.PutRecord(Tables.Obj, Keys.Dbref(dbref), found.Record with
 			{
 				PasswordHash = password,
 				PasswordSalt = salt ?? "",
 				PasswordCredentialEpoch = checked(found.Record.PasswordCredentialEpoch + 1)
-			}));
+			});
 		}, cancellationToken, character: player.Object.DBRef);
 	}
 
@@ -377,7 +377,7 @@ public partial class LightningDatabase
 		await Store.WriteAsync(tx =>
 		{
 			var found = ReadObject(tx, dbref) ?? throw new InvalidOperationException($"Object #{dbref} not found");
-			tx.Put(Tables.Obj, Keys.Dbref(dbref), Codec.Serialize(found.Record with { Quota = quota }));
+			tx.PutRecord(Tables.Obj, Keys.Dbref(dbref), found.Record with { Quota = quota });
 		}, cancellationToken);
 	}
 
@@ -901,7 +901,7 @@ public partial class LightningDatabase
 				tx.Delete(Tables.ObjName, Keys.Lower(found.Record.Name), Keys.Dbref(dbref));
 			}
 
-			tx.Put(Tables.Obj, Keys.Dbref(dbref), Codec.Serialize(found.Record with { Name = plain }));
+			tx.PutRecord(Tables.Obj, Keys.Dbref(dbref), found.Record with { Name = plain });
 			tx.Put(Tables.ObjName, Keys.Lower(plain), Keys.Dbref(dbref));
 		}, cancellationToken);
 	}
@@ -916,8 +916,8 @@ public partial class LightningDatabase
 			var found = ReadObject(tx, dbref) ?? throw new InvalidOperationException($"Object #{dbref} not found");
 			// A stamp at or before GoneCreationTime keeps the one the object has, as Timestamps refuses it.
 			var created = creationTime > GoneCreationTime ? creationTime : found.Record.CreationTime;
-			tx.Put(Tables.Obj, Keys.Dbref(dbref),
-				Codec.Serialize(found.Record with { CreationTime = created, ModifiedTime = modifiedTime ?? created }));
+			tx.PutRecord(Tables.Obj, Keys.Dbref(dbref),
+				found.Record with { CreationTime = created, ModifiedTime = modifiedTime ?? created });
 		}, cancellationToken, character: target);
 	}
 
@@ -965,7 +965,7 @@ public partial class LightningDatabase
 		await Store.WriteAsync(tx =>
 		{
 			var found = ReadObject(tx, dbref) ?? throw new InvalidOperationException($"Object #{dbref} not found");
-			tx.Put(Tables.Obj, Keys.Dbref(dbref), Codec.Serialize(found.Record with { Warnings = ((uint)warnings).ToString() }));
+			tx.PutRecord(Tables.Obj, Keys.Dbref(dbref), found.Record with { Warnings = ((uint)warnings).ToString() });
 		}, cancellationToken);
 	}
 
@@ -1176,7 +1176,7 @@ public partial class LightningDatabase
 
 	/// <summary>Point read of an object's row. Returns <see langword="null"/> when no such dbref exists.</summary>
 	internal (long Dbref, ObjectRecord Record)? ReadObject(ITx tx, long dbref)
-		=> tx.TryGet(Tables.Obj, Keys.Dbref(dbref), out var bytes) ? (dbref, Codec.Deserialize<ObjectRecord>(bytes)) : null;
+		=> tx.TryGetRecord<ObjectRecord>(Tables.Obj, Keys.Dbref(dbref), out var record) ? (dbref, record) : null;
 
 	/// <summary>
 	/// Sets <paramref name="dbref"/>'s modification time to now, inside the write that modified it: PennMUSH's
@@ -1190,8 +1190,8 @@ public partial class LightningDatabase
 			return;
 		}
 
-		tx.Put(Tables.Obj, Keys.Dbref(dbref),
-			Codec.Serialize(found.Record with { ModifiedTime = _clock.GetUtcNow().ToUnixTimeMilliseconds() }));
+		tx.PutRecord(Tables.Obj, Keys.Dbref(dbref),
+			found.Record with { ModifiedTime = _clock.GetUtcNow().ToUnixTimeMilliseconds() });
 	}
 
 	/// <summary>
@@ -1199,7 +1199,7 @@ public partial class LightningDatabase
 	/// time), for a ref projection that needs no object. Null when no such dbref exists.
 	/// </summary>
 	internal static ObjectHeaderRecord? ReadObjectHeader(ITx tx, long dbref)
-		=> tx.TryGet(Tables.Obj, Keys.Dbref(dbref), out var bytes) ? Codec.Deserialize<ObjectHeaderRecord>(bytes) : null;
+		=> tx.GetRecord<ObjectHeaderRecord>(Tables.Obj, Keys.Dbref(dbref));
 
 	/// <summary>The full object id (number and creation time) of <paramref name="dbref"/>, or null when it is gone.</summary>
 	internal static DBRef? HeaderRef(ITx tx, long dbref)

@@ -91,9 +91,7 @@ public partial class LightningDatabase(
 			return free;
 		}
 
-		var current = ReadNextDbref(tx);
-		tx.Put(Tables.Meta, Keys.Str("next_dbref"), Keys.Dbref(current + 1));
-		return current;
+		return Counters.Dbref.Take(tx);
 	}
 
 	/// <summary>
@@ -120,7 +118,7 @@ public partial class LightningDatabase(
 		}
 		else
 		{
-			tx.Put(Tables.Meta, Keys.Str("next_dbref"), Keys.Dbref(requested + 1));
+			Counters.Dbref.Set(tx, requested + 1);
 		}
 
 		return requested;
@@ -144,7 +142,7 @@ public partial class LightningDatabase(
 				?? throw new InvalidOperationException($"#{requested} is not free to take");
 
 	private static long ReadNextDbref(ITx tx)
-		=> tx.TryGet(Tables.Meta, Keys.Str("next_dbref"), out var v) ? Keys.ReadDbref(v) : 0;
+		=> Counters.Dbref.Peek(tx);
 
 	internal static void PutEdge(ITx tx, (TableDef Forward, TableDef Reverse) edge, long from, long to)
 	{
@@ -219,13 +217,7 @@ public partial class LightningDatabase(
 	private static byte[] ArrivalEntry(ulong arrival, long content)
 		=> Keys.Concat(ArrivalBytes(ulong.MaxValue - arrival), Keys.Dbref(content));
 
-	private static ulong NextArrival(ITx tx)
-	{
-		var key = Keys.Str("next_arrival");
-		var next = tx.TryGet(Tables.Meta, key, out var value) ? BinaryPrimitives.ReadUInt64BigEndian(value) : 0;
-		tx.Put(Tables.Meta, key, ArrivalBytes(next + 1));
-		return next;
-	}
+	private static ulong NextArrival(ITx tx) => (ulong)Counters.Arrival.Take(tx);
 
 	internal Task MutateWorldAuthorityAsync(Func<Task> mutation, CancellationToken cancellationToken = default)
 	{
@@ -294,18 +286,11 @@ public partial class LightningDatabase(
 		=> await Store.WriteAsync(tx =>
 		{
 			RecomputeNextDbref(tx);
-			RecomputeCounter(tx, "next_mail", Tables.Mail);
-			RecomputeCounter(tx, "next_wiki", Tables.WikiPage);
-			RecomputeCounter(tx, "next_roll", Tables.Roll);
+			Counters.Mail.Raise(tx, HighestKey(tx, Tables.Mail));
+			Counters.Wiki.Raise(tx, HighestKey(tx, Tables.WikiPage));
+			Counters.Roll.Raise(tx, HighestKey(tx, Tables.Roll));
 			RecomputeAccountCounter(tx);
 		}, ct);
-
-	/// <summary>Raises <paramref name="counterKey"/> to (highest key in <paramref name="table"/>) + 1 when
-	/// that is larger than what is stored — a floor, never a ceiling this lowers. For tables whose keys are
-	/// <see cref="Keys.Dbref"/> blobs; <see cref="Tables.Account"/> is keyed by decimal string instead and
-	/// has <see cref="RecomputeAccountCounter"/>.</summary>
-	private static void RecomputeCounter(ITx tx, string counterKey, TableDef table)
-		=> RaiseCounter(tx, counterKey, HighestKey(tx, table));
 
 	/// <summary>
 	/// The highest <see cref="Keys.Dbref"/> key in <paramref name="table"/>, or -1 when it is empty: one seek to the
@@ -319,7 +304,7 @@ public partial class LightningDatabase(
 		=> await Store.WriteAsync(tx =>
 		{
 			var next = Math.Max(HighestKey(tx, Tables.Obj), HighestKey(tx, Tables.Recover)) + 1;
-			tx.Put(Tables.Meta, Keys.Str("next_dbref"), Keys.Dbref(next));
+			Counters.Dbref.Set(tx, next);
 			ForgetFreeNumbersFrom(tx, next);
 			return (int)next;
 		}, cancellationToken);
@@ -334,15 +319,6 @@ public partial class LightningDatabase(
 			if (long.TryParse(Keys.ReadStr(key), out var id) && id > highest) highest = id;
 		}
 
-		RaiseCounter(tx, "next_account_id", highest);
-	}
-
-	private static void RaiseCounter(ITx tx, string counterKey, long highestUsedId)
-	{
-		var current = tx.TryGet(Tables.Meta, Keys.Str(counterKey), out var v) ? Keys.ReadDbref(v) : 0;
-		if (highestUsedId + 1 > current)
-		{
-			tx.Put(Tables.Meta, Keys.Str(counterKey), Keys.Dbref(highestUsedId + 1));
-		}
+		Counters.Account.Raise(tx, highest);
 	}
 }

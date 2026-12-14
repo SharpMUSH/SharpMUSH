@@ -30,7 +30,7 @@ public partial class LightningDatabase
 
 	/// <summary>The type the index keys a stored property's values by; a keyword's for one not defined.</summary>
 	private static SemanticType StoredFactType(ITx tx, byte[] key)
-		=> tx.TryGet(Tables.WikiProperty, key, out var bytes) ? MapWikiProperty(Codec.Deserialize<WikiPropertyRecord>(bytes)).Type : SemanticType.Keyword;
+		=> tx.TryGetRecord<WikiPropertyRecord>(Tables.WikiProperty, key, out var record) ? MapWikiProperty(record).Type : SemanticType.Keyword;
 
 	public Task<SemanticSchema> GetFactSchemaAsync() => Task.FromResult(Store.Read(ReadFactSchema));
 
@@ -41,7 +41,7 @@ public partial class LightningDatabase
 			{
 				var key = Keys.Str(definition.Id);
 				var was = StoredFactType(tx, key);
-				tx.Put(Tables.WikiProperty, key, Codec.Serialize(WikiPropertyRecordOf(definition)));
+				tx.PutRecord(Tables.WikiProperty, key, WikiPropertyRecordOf(definition));
 				if (was != definition.Type) RetypeFactEntries(tx, definition.Id);
 				return definition;
 			}),

@@ -167,7 +167,7 @@ public partial class LightningDatabase : IWikiStore
 	private static void PutWikiPage(ITx tx, long pageKey, WikiPageRecord? old, WikiPageRecord updated)
 	{
 		if (old is not null) WikiListIndexes(tx, pageKey, old, add: false);
-		tx.Put(Tables.WikiPage, WikiPageKey(pageKey), Codec.Serialize(updated));
+		tx.PutRecord(Tables.WikiPage, WikiPageKey(pageKey), updated);
 		WikiListIndexes(tx, pageKey, updated, add: true);
 	}
 
@@ -250,11 +250,7 @@ public partial class LightningDatabase : IWikiStore
 
 	/// <summary>Reads and increments the <c>next_wiki</c> counter inside a write job, mirroring <see cref="AllocateDbref"/>.</summary>
 	private static long AllocateWikiId(ITx tx)
-	{
-		var current = tx.TryGet(Tables.Meta, Keys.Str("next_wiki"), out var v) ? Keys.ReadDbref(v) : 0;
-		tx.Put(Tables.Meta, Keys.Str("next_wiki"), Keys.Dbref(current + 1));
-		return current;
-	}
+		=> Counters.Wiki.Take(tx);
 
 	private static string WikiTimestamp(DateTimeOffset value) => value.ToString("O", CultureInfo.InvariantCulture);
 
@@ -264,7 +260,7 @@ public partial class LightningDatabase : IWikiStore
 			: default;
 
 	private static WikiPageRecord? TryReadWikiPage(ITx tx, long key)
-		=> tx.TryGet(Tables.WikiPage, WikiPageKey(key), out var bytes) ? Codec.Deserialize<WikiPageRecord>(bytes) : null;
+		=> tx.GetRecord<WikiPageRecord>(Tables.WikiPage, WikiPageKey(key));
 
 	/// <summary>Resolves a caller-supplied page id to its key and record, or null when either step misses.</summary>
 	private static (long Key, WikiPageRecord Record)? TryReadWikiPage(ITx tx, string id)
@@ -358,7 +354,7 @@ public partial class LightningDatabase : IWikiStore
 			EditSummary = editSummary
 		};
 
-		tx.Put(Tables.WikiRev, WikiRevKey(pageId, locale, revisionNumber), Codec.Serialize(record));
+		tx.PutRecord(Tables.WikiRev, WikiRevKey(pageId, locale, revisionNumber), record);
 	}
 
 	public Task<Found<WikiPage>> GetPageBySlugAsync(string ns, string slug)
@@ -652,8 +648,8 @@ public partial class LightningDatabase : IWikiStore
 
 	public Task<Found<WikiRevision>> GetRevisionAsync(string pageId, string locale, int revisionNumber)
 		=> Task.FromResult(Store.Read<Found<WikiRevision>>(tx =>
-			tx.TryGet(Tables.WikiRev, WikiRevKey(CanonicalWikiPageId(pageId), locale, revisionNumber), out var bytes)
-				? MapWikiRevision(Codec.Deserialize<WikiRevisionRecord>(bytes))
+			tx.TryGetRecord<WikiRevisionRecord>(Tables.WikiRev, WikiRevKey(CanonicalWikiPageId(pageId), locale, revisionNumber), out var record)
+				? MapWikiRevision(record)
 				: new NotFound()));
 
 	public Task<IReadOnlyList<WikiTranslationSummary>> GetTranslationSummariesAsync(string pageId)
@@ -674,8 +670,8 @@ public partial class LightningDatabase : IWikiStore
 
 	public Task<Found<WikiTranslation>> GetTranslationAsync(string pageId, string locale)
 		=> Task.FromResult(Store.Read<Found<WikiTranslation>>(tx =>
-			tx.TryGet(Tables.WikiTr, WikiTranslationKey(CanonicalWikiPageId(pageId), locale), out var bytes)
-				? MapWikiTranslation(Codec.Deserialize<WikiTranslationRecord>(bytes))
+			tx.TryGetRecord<WikiTranslationRecord>(Tables.WikiTr, WikiTranslationKey(CanonicalWikiPageId(pageId), locale), out var record)
+				? MapWikiTranslation(record)
 				: new NotFound()));
 
 	/// <summary>
@@ -696,9 +692,7 @@ public partial class LightningDatabase : IWikiStore
 
 			var canonicalPageId = WikiPageId(found.Key);
 			var key = WikiTranslationKey(canonicalPageId, locale);
-			var existing = tx.TryGet(Tables.WikiTr, key, out var bytes)
-				? Codec.Deserialize<WikiTranslationRecord>(bytes)
-				: null;
+			var existing = tx.GetRecord<WikiTranslationRecord>(Tables.WikiTr, key);
 
 			int revision;
 			string created;
@@ -736,7 +730,7 @@ public partial class LightningDatabase : IWikiStore
 
 			if (existing is not null) WikiTitleEntries(tx, found.Key, locale, existing.Title, add: false);
 			WikiTitleEntries(tx, found.Key, locale, title, add: true);
-			tx.Put(Tables.WikiTr, key, Codec.Serialize(record));
+			tx.PutRecord(Tables.WikiTr, key, record);
 			AppendWikiRevision(tx, canonicalPageId, locale, revision, body.Markdown, editorDbref, editSummary, at);
 			return MapWikiTranslation(record);
 		});

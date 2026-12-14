@@ -57,7 +57,7 @@ public partial class LightningDatabase
 			};
 
 			TearDownObject(tx, n, found.Record, keepContent: true);
-			tx.Put(Tables.Recover, key, Codec.Serialize(entry));
+			tx.PutRecord(Tables.Recover, key, entry);
 
 			_logger.LogInformation("Moved object #{DbRef} ({Name}) to the recover list", n, found.Record.Name);
 			return true;
@@ -117,7 +117,7 @@ public partial class LightningDatabase
 				return new Error<string>($"A player named {record.Name} exists.");
 			}
 
-			tx.Put(Tables.Obj, key, Codec.Serialize(record));
+			tx.PutRecord(Tables.Obj, key, record);
 			tx.Put(Tables.ObjName, Keys.Lower(record.Name), key);
 			foreach (var alias in record.Aliases)
 			{
@@ -185,12 +185,12 @@ public partial class LightningDatabase
 				return false;
 			}
 
-			tx.Put(Tables.Recover, Keys.Dbref(n), Codec.Serialize(entry with
+			tx.PutRecord(Tables.Recover, Keys.Dbref(n), entry with
 			{
 				KeptBy = keep?.By.ToString(),
 				KeepReason = keep?.Reason,
 				KeptAt = keep?.At.ToUnixTimeMilliseconds()
-			}));
+			});
 			return true;
 		}, cancellationToken);
 
@@ -215,7 +215,7 @@ public partial class LightningDatabase
 	internal static bool IsHeldByRecoverEntry(ITx tx, long number) => tx.TryGet(Tables.Recover, Keys.Dbref(number), out _);
 
 	private static RecoverRecord? ReadRecover(ITx tx, long number)
-		=> tx.TryGet(Tables.Recover, Keys.Dbref(number), out var bytes) ? Codec.Deserialize<RecoverRecord>(bytes) : null;
+		=> tx.GetRecord<RecoverRecord>(Tables.Recover, Keys.Dbref(number));
 
 	/// <summary>The objid an object's single-valued relation names, or null when it has none or the target is gone.</summary>
 	private static string? EdgeObjid(ITx tx, TableDef forward, long from)

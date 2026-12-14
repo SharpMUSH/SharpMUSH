@@ -16,9 +16,6 @@ public partial class LightningDatabase
 	/// </summary>
 	private static void MigrateFeedLines(ITx tx)
 	{
-		var marker = Keys.Str("mig:" + FeedLineMigrationId);
-		if (tx.TryGet(Tables.Meta, marker, out _)) return;
-
 		var stored = new Dictionary<(string Kind, string Key), long>();
 		foreach (var (key, value) in tx.Range(Tables.FeedMessage, []).ToList())
 		{
@@ -33,13 +30,8 @@ public partial class LightningDatabase
 		foreach (var (key, value) in tx.Range(Tables.Feed, []).ToList())
 		{
 			var feed = Codec.Deserialize<FeedRecord>(value);
-			tx.Put(Tables.Feed, key, Codec.Serialize(feed with { StoredBytes = stored.GetValueOrDefault((feed.Kind, feed.Key)) }));
+			tx.PutRecord(Tables.Feed, key, feed with { StoredBytes = stored.GetValueOrDefault((feed.Kind, feed.Key)) });
 		}
-
-		tx.Put(Tables.Meta, marker, Codec.Serialize(new MigrationRecord
-		{
-			Id = FeedLineMigrationId, AppliedUnixMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
-		}));
 	}
 
 	/// <summary>

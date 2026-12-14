@@ -13,8 +13,8 @@ public partial class LightningDatabase
 	{
 		cancellationToken.ThrowIfCancellationRequested();
 		var key = OnboardingKey(accountId, journey);
-		return ValueTask.FromResult(Store.Read(tx => tx.TryGet(Tables.OnboardingProgress, key, out var bytes)
-			? Codec.Deserialize<OnboardingProgress>(bytes) : new OnboardingProgress()));
+		return ValueTask.FromResult(Store.Read(tx => tx.GetRecord<OnboardingProgress>(Tables.OnboardingProgress, key)
+			?? new OnboardingProgress()));
 	}
 
 	public async ValueTask<OnboardingSaveResult> SaveOnboardingProgressAsync(string accountId, GuideJourney journey,
@@ -29,14 +29,14 @@ public partial class LightningDatabase
 			return new Error<string>("Invalid onboarding progress or unsupported version.");
 		return await Store.WriteAsync<OnboardingSaveResult>(tx =>
 		{
-			var current = tx.TryGet(Tables.OnboardingProgress, key, out var bytes)
-				? Codec.Deserialize<OnboardingProgress>(bytes) : new OnboardingProgress();
+			var current = tx.GetRecord<OnboardingProgress>(Tables.OnboardingProgress, key)
+				?? new OnboardingProgress();
 			if (current.SchemaVersion != 1 || current.GuideVersion != 1)
 				return new Error<string>("Saved onboarding progress uses an unsupported version.");
 			if (current.Revision != expectedRevision)
 				return new OnboardingConflict(current.Revision);
 			var saved = snapshot with { Revision = expectedRevision + 1 };
-			tx.Put(Tables.OnboardingProgress, key, Codec.Serialize(saved));
+			tx.PutRecord(Tables.OnboardingProgress, key, saved);
 			return saved;
 		}, cancellationToken);
 	}

@@ -135,7 +135,7 @@ public partial class LightningDatabase
 	private static int CurrentDictionaryId(ITx tx, CompressedTable table) => ReadDictionaryState(tx, table)?.Id ?? BundledDictionaryId;
 
 	private static DictionaryStateRecord? ReadDictionaryState(ITx tx, CompressedTable table)
-		=> tx.TryGet(Tables.Meta, table.StateKey, out var bytes) ? Codec.Deserialize<DictionaryStateRecord>(bytes) : null;
+		=> tx.GetRecord<DictionaryStateRecord>(Tables.Meta, table.StateKey);
 
 	/// <summary>The dictionary <paramref name="id"/> of a kind, read the first time it is asked for; null if the world has none.</summary>
 	private DictionaryCodec? Dictionary(ITx tx, CompressedTable table, int id)
@@ -174,12 +174,12 @@ public partial class LightningDatabase
 					? new DictionaryStateRecord { Id = kept, Rows = rows }
 					: written with { Rows = rows };
 				if (id is { } newId) tx.Put(Tables.Meta, table.DictionaryKey(newId), dictionary!);
-				tx.Put(Tables.Meta, table.StateKey, Codec.Serialize(next));
-				tx.Put(Tables.Meta, table.RunKey(NextDictionaryRun(tx, table)), Codec.Serialize(new DictionaryRunRecord
+				tx.PutRecord(Tables.Meta, table.StateKey, next);
+				tx.PutRecord(Tables.Meta, table.RunKey(NextDictionaryRun(tx, table)), new DictionaryRunRecord
 				{
 					AtMs = at.ToUnixTimeMilliseconds(), Rows = rows, SampleRows = samples.Count, HeldOutRows = held.Count,
 					CurrentBytes = before, CandidateBytes = after, From = written.Id, Kept = id
-				}));
+				});
 				return (next, id is not null);
 			}, cancellationToken);
 		}
@@ -233,7 +233,7 @@ public partial class LightningDatabase
 			if (id != BundledDictionaryId && !tx.TryGet(Tables.Meta, table.DictionaryKey(id), out _)) return false;
 			// The values its successor was trained on still count, so the world is not retrained straight away.
 			var state = ReadDictionaryState(tx, table) ?? new DictionaryStateRecord { Id = BundledDictionaryId };
-			tx.Put(Tables.Meta, table.StateKey, Codec.Serialize(state with { Id = id, Complete = false }));
+			tx.PutRecord(Tables.Meta, table.StateKey, state with { Id = id, Complete = false });
 			return true;
 		}, cancellationToken);
 		if (!known) return new NotFound();
@@ -252,7 +252,7 @@ public partial class LightningDatabase
 		{
 			var state = ReadDictionaryState(tx, table) ?? new DictionaryStateRecord { Id = BundledDictionaryId };
 			if (state.Id == id)
-				tx.Put(Tables.Meta, table.StateKey, Codec.Serialize(state with { Complete = true }));
+				tx.PutRecord(Tables.Meta, table.StateKey, state with { Complete = true });
 			return true;
 		}, cancellationToken);
 		var epoch = Store.Epoch;

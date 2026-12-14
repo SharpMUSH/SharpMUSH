@@ -66,7 +66,7 @@ public partial class LightningDatabase : IOAuthStore
 	};
 
 	private static OAuthGrantRecord? ReadGrant(ITx tx, string id)
-		=> tx.TryGet(Tables.OAuthGrant, Keys.Str(id), out var bytes) ? Codec.Deserialize<OAuthGrantRecord>(bytes) : null;
+		=> tx.GetRecord<OAuthGrantRecord>(Tables.OAuthGrant, Keys.Str(id));
 
 	/// <summary>Removes a token row and its index entries, inside the caller's write job.</summary>
 	private static void DeleteOAuthTokenRow(ITx tx, byte[] hash, OAuthTokenRecord record)
@@ -80,7 +80,7 @@ public partial class LightningDatabase : IOAuthStore
 	private static void PutOAuthTokenRow(ITx tx, OAuthToken token)
 	{
 		var record = ToRecord(token);
-		tx.Put(Tables.OAuthToken, token.Hash, Codec.Serialize(record));
+		tx.PutRecord(Tables.OAuthToken, token.Hash, record);
 		tx.Put(Tables.OAuthTokenByGrant, Keys.Str(record.GrantId), token.Hash);
 		tx.Put(Tables.OAuthTokenExpiry, OAuthTokenExpiryKey(record.ExpiresAtMs, token.Hash), []);
 	}
@@ -116,12 +116,12 @@ public partial class LightningDatabase : IOAuthStore
 			Status = client.Status == OAuthClientStatus.Allowed && client.MetadataFetchedAt is null ? null : (int)client.Status,
 			MetadataFetchedAtMs = client.MetadataFetchedAt?.ToUnixTimeMilliseconds()
 		};
-		await Store.WriteAsync(tx => tx.Put(Tables.OAuthClient, Keys.Str(client.Id), Codec.Serialize(record)), cancellationToken);
+		await Store.WriteAsync(tx => tx.PutRecord(Tables.OAuthClient, Keys.Str(client.Id), record), cancellationToken);
 	}
 
 	public ValueTask<Found<OAuthClient>> GetOAuthClientAsync(string id, CancellationToken cancellationToken = default)
-		=> ValueTask.FromResult(Store.Read<Found<OAuthClient>>(tx => tx.TryGet(Tables.OAuthClient, Keys.Str(id), out var bytes)
-			? MapToOAuthClient(id, Codec.Deserialize<OAuthClientRecord>(bytes))
+		=> ValueTask.FromResult(Store.Read<Found<OAuthClient>>(tx => tx.TryGetRecord<OAuthClientRecord>(Tables.OAuthClient, Keys.Str(id), out var record)
+			? MapToOAuthClient(id, record)
 			: new NotFound()));
 
 	public ValueTask<IReadOnlyList<OAuthClient>> GetOAuthClientsAsync(CancellationToken cancellationToken = default)
@@ -172,7 +172,7 @@ public partial class LightningDatabase : IOAuthStore
 			};
 
 			var key = Keys.Str(id);
-			tx.Put(Tables.OAuthGrant, key, Codec.Serialize(record));
+			tx.PutRecord(Tables.OAuthGrant, key, record);
 			tx.Put(Tables.OAuthGrantByAccount, Keys.Str(record.AccountKey), key);
 			tx.Put(Tables.OAuthGrantByCharacter, characterKey, key);
 			tx.Put(Tables.OAuthGrantByClient, Keys.Str(record.ClientId), key);
@@ -206,7 +206,7 @@ public partial class LightningDatabase : IOAuthStore
 		=> await Store.WriteAsync(tx =>
 		{
 			if (ReadGrant(tx, id) is not { } record) return;
-			tx.Put(Tables.OAuthGrant, Keys.Str(id), Codec.Serialize(record with { LastUsedAtMs = at.ToUnixTimeMilliseconds() }));
+			tx.PutRecord(Tables.OAuthGrant, Keys.Str(id), record with { LastUsedAtMs = at.ToUnixTimeMilliseconds() });
 		}, cancellationToken);
 
 	public async ValueTask<bool> DeleteOAuthGrantAsync(string id, string? accountId = null, CancellationToken cancellationToken = default)
@@ -249,16 +249,15 @@ public partial class LightningDatabase : IOAuthStore
 		}, cancellationToken);
 
 	public ValueTask<Found<OAuthToken>> GetOAuthTokenAsync(byte[] hash, CancellationToken cancellationToken = default)
-		=> ValueTask.FromResult(Store.Read<Found<OAuthToken>>(tx => tx.TryGet(Tables.OAuthToken, hash, out var bytes)
-			? MapToOAuthToken(hash, Codec.Deserialize<OAuthTokenRecord>(bytes))
+		=> ValueTask.FromResult(Store.Read<Found<OAuthToken>>(tx => tx.TryGetRecord<OAuthTokenRecord>(Tables.OAuthToken, hash, out var record)
+			? MapToOAuthToken(hash, record)
 			: new NotFound()));
 
 	public async ValueTask<bool> RedeemOAuthTokenAsync(byte[] hash, IReadOnlyList<OAuthToken> issued,
 		CancellationToken cancellationToken = default)
 		=> await Store.WriteAsync(tx =>
 		{
-			if (!tx.TryGet(Tables.OAuthToken, hash, out var bytes)) return false;
-			var record = Codec.Deserialize<OAuthTokenRecord>(bytes);
+			if (!tx.TryGetRecord<OAuthTokenRecord>(Tables.OAuthToken, hash, out var record)) return false;
 			DeleteOAuthTokenRow(tx, hash, record);
 			if (ReadGrant(tx, record.GrantId) is null) return false;
 			foreach (var token in issued) PutOAuthTokenRow(tx, token);
@@ -281,9 +280,9 @@ public partial class LightningDatabase : IOAuthStore
 			var deleted = 0;
 			foreach (var hash in tx.Dups(Tables.OAuthTokenByGrant, key).ToList())
 			{
-				if (tx.TryGet(Tables.OAuthToken, hash, out var bytes))
+				if (tx.TryGetRecord<OAuthTokenRecord>(Tables.OAuthToken, hash, out var record))
 				{
-					DeleteOAuthTokenRow(tx, hash, Codec.Deserialize<OAuthTokenRecord>(bytes));
+					DeleteOAuthTokenRow(tx, hash, record);
 					deleted++;
 				}
 
@@ -310,8 +309,7 @@ public partial class LightningDatabase : IOAuthStore
 			{
 				var hash = entry[8..];
 				tx.Delete(Tables.OAuthTokenExpiry, entry);
-				if (!tx.TryGet(Tables.OAuthToken, hash, out var bytes)) continue;
-				var record = Codec.Deserialize<OAuthTokenRecord>(bytes);
+				if (!tx.TryGetRecord<OAuthTokenRecord>(Tables.OAuthToken, hash, out var record)) continue;
 				if (record.ExpiresAtMs > nowMs) continue;
 				DeleteOAuthTokenRow(tx, hash, record);
 				deleted++;

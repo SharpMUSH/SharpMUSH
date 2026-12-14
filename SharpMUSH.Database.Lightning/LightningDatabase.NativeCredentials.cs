@@ -36,12 +36,12 @@ public partial class LightningDatabase
 				return new Error<string>("The active account no longer owns this exact character.");
 			tx.TryGet(Tables.Obj, Keys.Dbref(character.Number), out var bytes);
 			var record = Codec.Deserialize<ObjectRecord>(bytes);
-			tx.Put(Tables.Obj, Keys.Dbref(character.Number), Codec.Serialize(record with
+			tx.PutRecord(Tables.Obj, Keys.Dbref(character.Number), record with
 			{
 				PasswordHash = passwordHash,
 				PasswordSalt = "",
 				PasswordCredentialEpoch = checked(record.PasswordCredentialEpoch + 1)
-			}));
+			});
 			return new Success();
 		}, cancellationToken, accountId: accountId, character: character);
 	}
