@@ -86,9 +86,8 @@ public partial class LightningDatabase
 			return ValueTask.FromResult<Found<PushSubscription>>(new NotFound());
 		}
 
-		return ValueTask.FromResult(Store.Read<Found<PushSubscription>>(tx => tx.TryGetRecord<PushSubscriptionRecord>(Tables.PushSubscription, key, out var record)
-			? MapToPushSubscription(key, record)
-			: new NotFound()));
+		return ReadValueTask<Found<PushSubscription>>(tx => tx.FindRecord<PushSubscriptionRecord>(Tables.PushSubscription, key)
+			.Select(record => MapToPushSubscription(key, record)));
 	}
 
 	public ValueTask<IReadOnlyList<PushSubscription>> GetPushSubscriptionsAsync(string accountId,
@@ -134,13 +133,8 @@ public partial class LightningDatabase
 			return;
 		}
 
-		await Store.WriteAsync(tx =>
-		{
-			if (!tx.TryGetRecord<PushSubscriptionRecord>(Tables.PushSubscription, key, out var record)) return false;
-			tx.PutRecord(Tables.PushSubscription, key, failure is null
-				? record with { LastSuccessAtMs = at.ToUnixTimeMilliseconds() }
-				: record with { LastFailureAtMs = at.ToUnixTimeMilliseconds(), LastFailure = failure });
-			return true;
-		}, cancellationToken);
+		await Store.WriteAsync(tx => tx.UpdateRecord<PushSubscriptionRecord>(Tables.PushSubscription, key, record => failure is null
+			? record with { LastSuccessAtMs = at.ToUnixTimeMilliseconds() }
+			: record with { LastFailureAtMs = at.ToUnixTimeMilliseconds(), LastFailure = failure }), cancellationToken);
 	}
 }

@@ -57,15 +57,15 @@ public partial class LightningDatabase
 	public Task<Found<SharpRole>> GetRoleAsync(string slug, CancellationToken cancellationToken)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
-		var role = Store.Read(tx => ReadRoleBySlug(tx, slug));
+		var role = Store.Read(tx => tx.FindRecord<RoleRecord>(Tables.Role, Keys.Str(slug)).Select(MapRole));
 		cancellationToken.ThrowIfCancellationRequested();
-		return Task.FromResult<Found<SharpRole>>(role is null ? new NotFound() : role);
+		return Task.FromResult(role);
 	}
 
 	public Task<IReadOnlyList<SharpRole>> GetRolesAsync(CancellationToken cancellationToken = default)
 	{
-		var roles = Store.Read(tx => tx.Range(Tables.Role, [])
-			.Select(e => MapRole(Codec.Deserialize<RoleRecord>(e.Value)))
+		var roles = Store.Read(tx => tx.Records<RoleRecord>(Tables.Role, [])
+			.Select(MapRole)
 			.OrderByDescending(r => r.Priority)
 			.ThenBy(r => r.Slug, StringComparer.Ordinal)
 			.ToList());
@@ -138,7 +138,7 @@ public partial class LightningDatabase
 	{
 		cancellationToken.ThrowIfCancellationRequested();
 		var key = Keys.Str(ParseAccountId(accountId));
-		return Task.FromResult<IReadOnlyDictionary<string, string>>(Store.Read(tx => ReadReaches(tx, Tables.AccountPermissionReach, key)));
+		return ReadTask<IReadOnlyDictionary<string, string>>(tx => ReadReaches(tx, Tables.AccountPermissionReach, key));
 	}
 
 	/// <summary>Sets or clears the reach of one override in the reach record under <paramref name="key"/>.</summary>
@@ -164,7 +164,7 @@ public partial class LightningDatabase
 	public Task<IReadOnlyList<string>> GetObjectRolesAsync(int number, CancellationToken cancellationToken = default)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
-		return Task.FromResult<IReadOnlyList<string>>(Store.Read(tx => ReadObjectRoles(tx, number)));
+		return ReadTask<IReadOnlyList<string>>(tx => ReadObjectRoles(tx, number));
 	}
 
 	internal static List<string> ReadObjectRoles(ITx tx, long number)
@@ -234,8 +234,7 @@ public partial class LightningDatabase
 	public Task<IReadOnlyList<CustomPermission>> GetCustomPermissionsAsync(CancellationToken cancellationToken = default)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
-		var permissions = Store.Read(tx => tx.Range(Tables.CustomPermission, [])
-			.Select(e => Codec.Deserialize<CustomPermissionRecord>(e.Value))
+		var permissions = Store.Read(tx => tx.Records<CustomPermissionRecord>(Tables.CustomPermission, [])
 			.Select(r => new CustomPermission(r.Scope, r.Category, r.Description, r.CreatedAt))
 			.OrderBy(p => p.Scope, StringComparer.Ordinal)
 			.ToList());
@@ -254,8 +253,8 @@ public partial class LightningDatabase
 	public Task<IReadOnlyList<RoleCategory>> GetCategoriesAsync(CategoryKind kind, CancellationToken cancellationToken = default)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
-		var categories = Store.Read(tx => tx.Range(CategoryTable(kind), [])
-			.Select(e => MapCategory(Codec.Deserialize<RoleCategoryRecord>(e.Value)))
+		var categories = Store.Read(tx => tx.Records<RoleCategoryRecord>(CategoryTable(kind), [])
+			.Select(MapCategory)
 			.OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
 			.ToList());
 		return Task.FromResult<IReadOnlyList<RoleCategory>>(categories);
@@ -307,7 +306,7 @@ public partial class LightningDatabase
 	public Task<PermissionOverrideHolders> GetOverridesOfAsync(string scope, CancellationToken cancellationToken = default)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
-		return Task.FromResult(Store.Read(tx =>
+		return ReadTask(tx =>
 		{
 			var accounts = new Dictionary<string, PermissionState>(StringComparer.Ordinal);
 			foreach (var (key, value) in tx.Range(Tables.AccountPermission, []))
@@ -338,7 +337,7 @@ public partial class LightningDatabase
 			}
 
 			return new PermissionOverrideHolders(accounts, objects) { AccountReaches = accountReaches, ObjectReaches = objectReaches };
-		}));
+		});
 	}
 
 	private static PermissionState? StateOf(byte[] overrides, string scope)

@@ -17,11 +17,11 @@ public partial class LightningDatabase
 		=> Keys.Composite(scope.ToString().ToLowerInvariant(), key);
 
 	public Task<IReadOnlyList<WikiRequirementSet>> GetRequirementsAsync()
-		=> Task.FromResult<IReadOnlyList<WikiRequirementSet>>(Store.Read(tx =>
-			tx.Range(Tables.WikiRequirement, [])
-				.Select(entry => MapWikiRequirement(Codec.Deserialize<WikiRequirementRecord>(entry.Value)))
+		=> ReadTask<IReadOnlyList<WikiRequirementSet>>(tx =>
+			tx.Records<WikiRequirementRecord>(Tables.WikiRequirement, [])
+				.Select(MapWikiRequirement)
 				.OfType<WikiRequirementSet>()
-				.ToList()));
+				.ToList());
 
 	public async Task<Found<None>> SetRequirementsAsync(WikiRequirementSet set)
 	{

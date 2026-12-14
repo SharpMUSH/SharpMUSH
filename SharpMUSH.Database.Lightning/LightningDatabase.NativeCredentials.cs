@@ -23,8 +23,8 @@ public partial class LightningDatabase
 
 	public ValueTask<Found<NativeCharacterAuthority>> GetNativeCharacterAuthorityAsync(string accountId, DBRef character,
 		CancellationToken cancellationToken = default)
-		=> ValueTask.FromResult(Store.Read<Found<NativeCharacterAuthority>>(tx =>
-			ReadNativeCharacterAuthority(tx, accountId, character) is { } authority ? authority : new NotFound()));
+		=> ReadValueTask<Found<NativeCharacterAuthority>>(tx =>
+			ReadNativeCharacterAuthority(tx, accountId, character) is { } authority ? authority : new NotFound());
 
 	public async ValueTask<Result<Success>> SetOwnedPlayerPasswordAsync(string accountId, DBRef character, string passwordHash,
 		CancellationToken cancellationToken = default)

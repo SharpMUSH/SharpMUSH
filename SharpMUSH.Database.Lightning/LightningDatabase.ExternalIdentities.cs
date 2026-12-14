@@ -56,15 +56,15 @@ public partial class LightningDatabase
 	{
 		if (!ValidExternalIdentity(key)) return ValueTask.FromResult<Found<ExternalIdentity>>(new NotFound());
 		var digest = ExternalIdentityDigest(key);
-		return ValueTask.FromResult(Store.Read<Found<ExternalIdentity>>(tx =>
+		return ReadValueTask<Found<ExternalIdentity>>(tx =>
 			tx.TryGet(Tables.ExternalIdentity, digest, out var bytes)
 			&& Codec.Deserialize<ExternalIdentityRecord>(bytes) is { } record && MatchesIdentity(record, key)
-				? MapExternalIdentity(digest, record) : new NotFound()));
+				? MapExternalIdentity(digest, record) : new NotFound());
 	}
 
 	public ValueTask<IReadOnlyList<ExternalIdentity>> GetExternalIdentitiesAsync(string accountId, CancellationToken cancellationToken = default)
-		=> ValueTask.FromResult<IReadOnlyList<ExternalIdentity>>(Store.Read(tx => ReadExternalIdentities(tx, ParseAccountId(accountId))
-			.Select(row => MapExternalIdentity(row.Digest, row.Record)).OrderBy(row => row.CreatedAt).ToArray()));
+		=> ReadValueTask<IReadOnlyList<ExternalIdentity>>(tx => ReadExternalIdentities(tx, ParseAccountId(accountId))
+			.Select(row => MapExternalIdentity(row.Digest, row.Record)).OrderBy(row => row.CreatedAt).ToArray());
 
 	private ExternalIdentity WriteExternalIdentity(ITx tx, string accountKey, byte[] digest, ExternalIdentityKey key, string? label)
 	{

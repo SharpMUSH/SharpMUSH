@@ -66,9 +66,9 @@ public partial class LightningDatabase
 	public ValueTask<AccountPasskey?> GetAccountPasskeyAsync(byte[] credentialId, CancellationToken cancellationToken = default)
 	{
 		var key = PasskeyKey(credentialId);
-		return ValueTask.FromResult(Store.Read(tx => tx.TryGetRecord<AccountPasskeyRecord>(Tables.AccountPasskey, key, out var record)
+		return ReadValueTask(tx => tx.TryGetRecord<AccountPasskeyRecord>(Tables.AccountPasskey, key, out var record)
 			? MapToPasskey(record)
-			: null));
+			: null);
 	}
 
 	public ValueTask<IReadOnlyList<AccountPasskey>> GetAccountPasskeysAsync(string accountId, CancellationToken cancellationToken = default)

@@ -53,9 +53,25 @@ Plugins open their own tables through `ILightningStorageAccessor`; those are not
 A row's value is a JSON record from `Records/`, serialized by `Codec` through the source-generated
 `LightningJsonContext`. Read and write a record through the `RecordTx` extensions on `ITx`:
 
+| Helper | Gives |
+|---|---|
+| `FindRecord<T>(table, key)` | the record or `NotFound`, as a `Found<T>` |
+| `TryGetRecord<T>(table, key, out record)` | the record, for code that goes on to write |
+| `GetRecord<T>(table, key)` | the record or `null`, for a default with `??` |
+| `PutRecord(table, key, record)` | writes the record |
+| `UpdateRecord<T>(table, key, change)` | rewrites the record if there is one; `false` if not |
+| `Records<T>(table, prefix)` | every record under a key prefix, in key order (`[]` for the whole table) |
+| `DupRecords<T>(table, key)` | every duplicate value under one key, as records |
+
+A `Found<T>` is mapped, filtered and chained without unpacking it (`FoundQuery`: `Select`, `Where`, `SelectMany`,
+so query syntax works too). A `NotFound` passes through every step:
+
 ```csharp
-if (!tx.TryGetRecord<SessionRecord>(Tables.Session, key, out var session)) return false;
-tx.PutRecord(Tables.Session, key, session with { ExpiryUnixMs = expiry });
+public ValueTask<Found<SharpFeed>> GetFeedAsync(string kind, string key, CancellationToken cancellationToken = default)
+	=> ReadValueTask(tx => tx.FindRecord<FeedRecord>(Tables.Feed, FeedKey(kind, key)).Select(ToFeed));
+
+tx.UpdateRecord<AccountRecord>(Tables.Account, Keys.Str(key),
+	record => WithNextCredentialEpoch(record) with { PasswordHash = newHash });
 
 var state = tx.GetRecord<ServerStateRecord>(Tables.State, StateKey) ?? new ServerStateRecord();
 ```
@@ -91,6 +107,8 @@ A change to what the provider stores is a new entry at the end of `CoreMigration
 `LightningDatabase` is one partial class implementing every storage interface. Each `LightningDatabase.<Area>.cs`
 file holds one area: its key layouts, its reads, and its write jobs. Rules every area follows:
 
+- A read that never waits is handed back with `ReadTask` / `ReadValueTask` (`Store.Read` as a finished task).
+- Every time the provider stamps comes from `NowUnixMs()`, the injected `TimeProvider`, never the machine clock.
 - Work that must be atomic is one write job; helpers that take an `ITx` do their part inside the caller's job.
 - Index rows are written and deleted in the same job as the row they point at.
 - Object relations resolve through the host's `IObjectRelationLoader`, so an object handed back is the one the

@@ -120,15 +120,14 @@ public partial class LightningDatabase : IOAuthStore
 	}
 
 	public ValueTask<Found<OAuthClient>> GetOAuthClientAsync(string id, CancellationToken cancellationToken = default)
-		=> ValueTask.FromResult(Store.Read<Found<OAuthClient>>(tx => tx.TryGetRecord<OAuthClientRecord>(Tables.OAuthClient, Keys.Str(id), out var record)
-			? MapToOAuthClient(id, record)
-			: new NotFound()));
+		=> ReadValueTask<Found<OAuthClient>>(tx => tx.FindRecord<OAuthClientRecord>(Tables.OAuthClient, Keys.Str(id))
+			.Select(record => MapToOAuthClient(id, record)));
 
 	public ValueTask<IReadOnlyList<OAuthClient>> GetOAuthClientsAsync(CancellationToken cancellationToken = default)
-		=> ValueTask.FromResult<IReadOnlyList<OAuthClient>>(Store.Read(tx => tx.Range(Tables.OAuthClient, [])
+		=> ReadValueTask<IReadOnlyList<OAuthClient>>(tx => tx.Range(Tables.OAuthClient, [])
 			.Select(entry => MapToOAuthClient(Keys.ReadStr(entry.Key), Codec.Deserialize<OAuthClientRecord>(entry.Value)))
 			.OrderBy(client => client.CreatedAt)
-			.ToList()));
+			.ToList());
 
 	public async ValueTask<bool> DeleteOAuthClientAsync(string id, CancellationToken cancellationToken = default)
 	{
@@ -181,26 +180,26 @@ public partial class LightningDatabase : IOAuthStore
 	}
 
 	public ValueTask<Found<OAuthGrant>> GetOAuthGrantAsync(string id, CancellationToken cancellationToken = default)
-		=> ValueTask.FromResult(Store.Read<Found<OAuthGrant>>(tx => ReadGrant(tx, id) is { } record
+		=> ReadValueTask<Found<OAuthGrant>>(tx => ReadGrant(tx, id) is { } record
 			? MapToOAuthGrant(id, record)
-			: new NotFound()));
+			: new NotFound());
 
 	public ValueTask<Found<OAuthGrant>> FindOAuthGrantAsync(DBRef character, string clientId, CancellationToken cancellationToken = default)
-		=> ValueTask.FromResult(Store.Read<Found<OAuthGrant>>(tx => tx.Dups(Tables.OAuthGrantByCharacter, CharacterKeyOf(character))
+		=> ReadValueTask<Found<OAuthGrant>>(tx => tx.Dups(Tables.OAuthGrantByCharacter, CharacterKeyOf(character))
 			.Select(key => Keys.ReadStr(key))
 			.Select(id => (Id: id, Record: ReadGrant(tx, id)))
 			.FirstOrDefault(pair => pair.Record?.ClientId == clientId) is { Record: { } record } found
 				? MapToOAuthGrant(found.Id, record)
-				: new NotFound()));
+				: new NotFound());
 
 	public ValueTask<IReadOnlyList<OAuthGrant>> GetOAuthGrantsForAccountAsync(string accountId, CancellationToken cancellationToken = default)
-		=> ValueTask.FromResult<IReadOnlyList<OAuthGrant>>(Store.Read(tx => tx.Dups(Tables.OAuthGrantByAccount, Keys.Str(ParseAccountId(accountId)))
+		=> ReadValueTask<IReadOnlyList<OAuthGrant>>(tx => tx.Dups(Tables.OAuthGrantByAccount, Keys.Str(ParseAccountId(accountId)))
 			.Select(key => Keys.ReadStr(key))
 			.Select(id => (Id: id, Record: ReadGrant(tx, id)))
 			.Where(pair => pair.Record is not null)
 			.Select(pair => MapToOAuthGrant(pair.Id, pair.Record!))
 			.OrderBy(grant => grant.CreatedAt)
-			.ToList()));
+			.ToList());
 
 	public async ValueTask TouchOAuthGrantAsync(string id, DateTimeOffset at, CancellationToken cancellationToken = default)
 		=> await Store.WriteAsync(tx =>
@@ -249,9 +248,8 @@ public partial class LightningDatabase : IOAuthStore
 		}, cancellationToken);
 
 	public ValueTask<Found<OAuthToken>> GetOAuthTokenAsync(byte[] hash, CancellationToken cancellationToken = default)
-		=> ValueTask.FromResult(Store.Read<Found<OAuthToken>>(tx => tx.TryGetRecord<OAuthTokenRecord>(Tables.OAuthToken, hash, out var record)
-			? MapToOAuthToken(hash, record)
-			: new NotFound()));
+		=> ReadValueTask<Found<OAuthToken>>(tx => tx.FindRecord<OAuthTokenRecord>(Tables.OAuthToken, hash)
+			.Select(record => MapToOAuthToken(hash, record)));
 
 	public async ValueTask<bool> RedeemOAuthTokenAsync(byte[] hash, IReadOnlyList<OAuthToken> issued,
 		CancellationToken cancellationToken = default)

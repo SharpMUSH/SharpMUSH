@@ -69,7 +69,7 @@ public partial class LightningDatabase : IAuditStore
 
 		var fromMs = filter.From?.ToUnixTimeMilliseconds();
 
-		return ValueTask.FromResult(Store.Read(tx =>
+		return ReadValueTask(tx =>
 		{
 			var rows = before is null
 				? tx.RangeReverse(Tables.Audit, [])
@@ -91,7 +91,7 @@ public partial class LightningDatabase : IAuditStore
 			}
 
 			return new AuditPage(entries, null);
-		}));
+		});
 	}
 
 	private static bool Matches(AuditRecord record, AuditFilter filter)

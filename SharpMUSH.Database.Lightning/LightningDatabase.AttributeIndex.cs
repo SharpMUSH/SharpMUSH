@@ -731,8 +731,7 @@ public partial class LightningDatabase : IAttributeIndexStore
 	/// </summary>
 	public IReadOnlyList<AttributeIndexUsage> GetAttributeIndexUsage()
 	{
-		var indexes = Store.Read(tx => tx.Range(Tables.AttrEntry, [])
-			.Select(entry => Codec.Deserialize<AttributeEntryRecord>(entry.Value))
+		var indexes = Store.Read(tx => tx.Records<AttributeEntryRecord>(Tables.AttrEntry, [])
 			.SelectMany(entry => entry.Index is { } index ? [(entry.Name, Index: index)] : Array.Empty<(string Name, AttributeIndexRecord Index)>())
 			.ToList());
 		if (indexes.Count == 0)

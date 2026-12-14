@@ -25,7 +25,7 @@ public partial class LightningDatabase
 		WikiVisibility visibility)
 	{
 		ArgumentOutOfRangeException.ThrowIfNegativeOrZero(take);
-		return Task.FromResult(Store.Read(tx =>
+		return ReadTask(tx =>
 		{
 			RequireWikiCategoryReady(tx);
 			var prefix = WikiLabelPrefix(category);
@@ -35,17 +35,17 @@ public partial class LightningDatabase
 				key => WikiPageWindows.Encode(key.AsSpan(prefix.Length), WikiCategoryCursorPrefix),
 				entry => WikiTryAdmitCategoryEntry(tx, entry, prefix.Length - 1, visibility, out var key, out var page)
 					? (key, page) : null);
-		}));
+		});
 	}
 
 	public Task<Result<WikiPageWindow>> GetPagesWindowAsync(WikiPageCursor cursor, int take, WikiVisibility visibility)
 	{
 		ArgumentOutOfRangeException.ThrowIfNegativeOrZero(take);
-		return Task.FromResult(Store.Read(tx => WikiWindow(tx, Tables.WikiByNamespace, [], cursor, take,
+		return ReadTask(tx => WikiWindow(tx, Tables.WikiByNamespace, [], cursor, take,
 			token => WikiPageWindows.Decode(token, WikiNamespaceCursorPrefix) is { } key && IsNamespaceKey(key) ? key : null,
 			key => WikiPageWindows.Encode(key, WikiNamespaceCursorPrefix),
 			entry => WikiIndexPageKey(entry.Key) is var key && WikiTryAdmitEntry(tx, key, entry.Value, visibility, out var page)
-				? (key, page) : null)));
+				? (key, page) : null));
 	}
 
 	/// <summary>A title in UTF-16 code units, the two-byte separator, then an eight-byte page key.</summary>

@@ -8,14 +8,11 @@ namespace SharpMUSH.Database.Lightning;
 public partial class LightningDatabase
 {
 	private void AdvanceAccountCredentialEpoch(ITx tx, string accountKey)
-	{
-		if (!tx.TryGetRecord<AccountRecord>(Tables.Account, Keys.Str(accountKey), out var record)) return;
-		tx.PutRecord(Tables.Account, Keys.Str(accountKey), record with
-		{
-			CredentialEpoch = checked(record.CredentialEpoch + 1),
-			UpdatedAt = NowUnixMs()
-		});
-	}
+		=> tx.UpdateRecord<AccountRecord>(Tables.Account, Keys.Str(accountKey), WithNextCredentialEpoch);
+
+	/// <summary>The account with its credential epoch moved on, so every session minted before now is refused.</summary>
+	private AccountRecord WithNextCredentialEpoch(AccountRecord record)
+		=> record with { CredentialEpoch = checked(record.CredentialEpoch + 1), UpdatedAt = NowUnixMs() };
 
 	// Caller supplies the effective enabled registration set. Legacy character fallback never counts as dedicated proof.
 	private static bool HasSurvivingAccountMethod(ITx tx, string accountKey, IReadOnlyCollection<string> enabledRegistrations,
@@ -38,12 +35,7 @@ public partial class LightningDatabase
 		{
 			if (!tx.TryGetRecord<AccountRecord>(Tables.Account, Keys.Str(accountKey), out var record)) return;
 			if (record.AllowCharacterPasswordAccountLogin == enabled) return;
-			tx.PutRecord(Tables.Account, Keys.Str(accountKey), record with
-			{
-				AllowCharacterPasswordAccountLogin = enabled,
-				CredentialEpoch = checked(record.CredentialEpoch + 1),
-				UpdatedAt = NowUnixMs()
-			});
+			tx.PutRecord(Tables.Account, Keys.Str(accountKey), WithNextCredentialEpoch(record) with { AllowCharacterPasswordAccountLogin = enabled });
 		}, cancellationToken, accountId: accountId);
 	}
 
@@ -57,12 +49,7 @@ public partial class LightningDatabase
 			if (string.IsNullOrEmpty(record.PasswordHash)) return new Error<string>("Account has no local password.");
 			if (!HasSurvivingAccountMethod(tx, accountKey, enabledRegistrations, excludePassword: true))
 				return new Error<string>("The final usable account sign-in method cannot be removed.");
-			tx.PutRecord(Tables.Account, Keys.Str(accountKey), record with
-			{
-				PasswordHash = null,
-				CredentialEpoch = checked(record.CredentialEpoch + 1),
-				UpdatedAt = NowUnixMs()
-			});
+			tx.PutRecord(Tables.Account, Keys.Str(accountKey), WithNextCredentialEpoch(record) with { PasswordHash = null });
 			return new Success();
 		}, cancellationToken, accountId: accountId);
 	}

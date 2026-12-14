@@ -68,6 +68,15 @@ public partial class LightningDatabase(
 	internal long NowUnixMs() => _clock.GetUtcNow().ToUnixTimeMilliseconds();
 
 	/// <summary>
+	/// <see cref="LightningStore.Read{T}"/> handed back as a finished task, for an interface member that is
+	/// asynchronous by contract: a read runs on the caller's thread against a snapshot and never waits.
+	/// </summary>
+	private Task<T> ReadTask<T>(Func<ITx, T> read) => Task.FromResult(Store.Read(read));
+
+	/// <inheritdoc cref="ReadTask{T}"/>
+	private ValueTask<T> ReadValueTask<T>(Func<ITx, T> read) => ValueTask.FromResult(Store.Read(read));
+
+	/// <summary>
 	/// Closes the store this instance owns — the LMDB environment, its lock file and the writer thread.
 	/// The provider is a singleton, so in the host this runs when the container is disposed at shutdown
 	/// (<c>ServiceProvider</c> disposes singletons implementing <see cref="IAsyncDisposable"/>); tests own

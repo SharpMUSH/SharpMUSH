@@ -191,11 +191,10 @@ public partial class LightningDatabase
 	public ValueTask<StoredDictionaries> GetDictionariesAsync(CompressedValues values, CancellationToken cancellationToken = default)
 	{
 		var table = TableOf(values);
-		return ValueTask.FromResult(Store.Read(tx =>
+		return ReadValueTask(tx =>
 		{
 			var current = CurrentDictionaryId(tx, table);
-			var runs = tx.Range(Tables.Meta, table.RunPrefix)
-				.Select(entry => Codec.Deserialize<DictionaryRunRecord>(entry.Value))
+			var runs = tx.Records<DictionaryRunRecord>(Tables.Meta, table.RunPrefix)
 				.Select(run => new DictionaryRun(DateTimeOffset.FromUnixTimeMilliseconds(run.AtMs), run.Rows, run.SampleRows,
 					run.HeldOutRows, run.CurrentBytes, run.CandidateBytes, run.From, run.Kept))
 				.ToList();
@@ -220,7 +219,7 @@ public partial class LightningDatabase
 				.. tx.Range(Tables.Meta, table.DictionaryPrefix).Select(entry => Generation(table.DictionaryIdOf(entry.Key), entry.Value.Length))
 			];
 			return new StoredDictionaries(generations, runs, uncompressed);
-		}));
+		});
 	}
 
 	public async ValueTask<Found<long>> UseDictionaryAsync(CompressedValues values, int id, CancellationToken cancellationToken = default)

@@ -33,7 +33,7 @@ public partial class LightningDatabase
 		};
 
 	private static List<MailAliasRecord> ReadMailAliasRecords(ITx tx)
-		=> [.. tx.Range(Tables.MailAlias, []).Select(entry => Codec.Deserialize<MailAliasRecord>(entry.Value))];
+		=> [.. tx.Records<MailAliasRecord>(Tables.MailAlias, [])];
 
 	public async IAsyncEnumerable<SharpMailAlias> GetMailAliasesAsync(
 		[System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)

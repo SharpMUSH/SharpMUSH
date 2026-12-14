@@ -352,7 +352,7 @@ public partial class LightningDatabase
 	private void SeedRoles(ITx tx)
 	{
 		var now = NowUnixMs();
-		var existing = tx.Range(Tables.Role, []).Select(e => MapRole(Codec.Deserialize<RoleRecord>(e.Value))).ToList();
+		var existing = tx.Records<RoleRecord>(Tables.Role, []).Select(MapRole).ToList();
 		foreach (var role in BuiltInRoles.SeedChanges(existing, now))
 		{
 			tx.PutRecord(Tables.Role, Keys.Str(role.Slug), ToRoleRecord(role));

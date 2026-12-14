@@ -358,37 +358,37 @@ public partial class LightningDatabase : IWikiStore
 	}
 
 	public Task<Found<WikiPage>> GetPageBySlugAsync(string ns, string slug)
-		=> Task.FromResult(Store.Read<Found<WikiPage>>(tx =>
+		=> ReadTask<Found<WikiPage>>(tx =>
 		{
 			if (!tx.TryGet(Tables.WikiSlug, WikiSlugKey(ns, slug), out var idBytes)) return new NotFound();
 
 			var pageKey = Keys.ReadDbref(idBytes);
 			return TryReadWikiPage(tx, pageKey) is { } record ? MapWikiPage(pageKey, record) : new NotFound();
-		}));
+		});
 
 	public Task<Found<WikiPage>> GetPageByIdAsync(string id)
-		=> Task.FromResult(Store.Read<Found<WikiPage>>(tx =>
-			TryReadWikiPage(tx, id) is { } found ? MapWikiPage(found.Key, found.Record) : new NotFound()));
+		=> ReadTask<Found<WikiPage>>(tx =>
+			TryReadWikiPage(tx, id) is { } found ? MapWikiPage(found.Key, found.Record) : new NotFound());
 
 	public Task<IReadOnlyList<WikiPage>> GetRecentPagesAsync(int count, WikiVisibility visibility)
 		// Backwards over (UpdatedAt, page): newest first, and within one timestamp tick the newest-created
 		// page first, so two pages written together still order deterministically.
-		=> Task.FromResult<IReadOnlyList<WikiPage>>(Store.Read(tx =>
-			WikiPagesFromIndex(tx, tx.RangeReverse(Tables.WikiRecent, []), visibility, 0, count)));
+		=> ReadTask<IReadOnlyList<WikiPage>>(tx =>
+			WikiPagesFromIndex(tx, tx.RangeReverse(Tables.WikiRecent, []), visibility, 0, count));
 
 	public Task<IReadOnlyList<WikiPage>> GetPagesAsync(string? ns, int skip, int take, WikiVisibility visibility)
-		=> Task.FromResult<IReadOnlyList<WikiPage>>(Store.Read(tx =>
-			WikiPagesFromIndex(tx, WikiNamespaceEntries(tx, ns), visibility, skip, take)));
+		=> ReadTask<IReadOnlyList<WikiPage>>(tx =>
+			WikiPagesFromIndex(tx, WikiNamespaceEntries(tx, ns), visibility, skip, take));
 
 	// `Published ?? true` rather than `== true`, so a row written before the field existed counts the
 	// same way it displays; the index value already carries it that way.
 	public Task<int> CountPagesAsync(string? ns, WikiVisibility visibility)
-		=> Task.FromResult(Store.Read(tx => ns is null && TryTallyWikiPages(tx, visibility, out var tally)
+		=> ReadTask(tx => ns is null && TryTallyWikiPages(tx, visibility, out var tally)
 			? tally.Total
-			: WikiAdmitted(tx, WikiNamespaceEntries(tx, ns), visibility).Count()));
+			: WikiAdmitted(tx, WikiNamespaceEntries(tx, ns), visibility).Count());
 
 	public Task<WikiPageCounts> CountPagesByStateAsync(WikiVisibility visibility)
-		=> Task.FromResult(Store.Read(tx =>
+		=> ReadTask(tx =>
 		{
 			int published = 0, drafts = 0;
 			foreach (var (_, value) in tx.Range(Tables.WikiByNamespace, []).Where(entry => WikiEntryAdmitted(tx, entry, visibility)))
@@ -398,10 +398,10 @@ public partial class LightningDatabase : IWikiStore
 			}
 
 			return new WikiPageCounts(published, drafts);
-		}));
+		});
 
 	public Task<IReadOnlyDictionary<string, int>> CountPagesByCategoryAsync(WikiVisibility visibility)
-		=> Task.FromResult<IReadOnlyDictionary<string, int>>(Store.Read(tx =>
+		=> ReadTask<IReadOnlyDictionary<string, int>>(tx =>
 		{
 			RequireWikiCategoryReady(tx);
 			if (TryTallyWikiPages(tx, visibility, out var tally)) return tally.Categories;
@@ -415,10 +415,10 @@ public partial class LightningDatabase : IWikiStore
 			}
 
 			return counts;
-		}));
+		});
 
 	public Task<IReadOnlyList<WikiPage>> GetPagesByCategoryAsync(string category, int skip, int take, WikiVisibility visibility)
-		=> Task.FromResult<IReadOnlyList<WikiPage>>(Store.Read(tx =>
+		=> ReadTask<IReadOnlyList<WikiPage>>(tx =>
 		{
 			RequireWikiCategoryReady(tx);
 			return WikiCategoryAdmitted(tx, WikiLabelPrefix(category), visibility)
@@ -427,10 +427,10 @@ public partial class LightningDatabase : IWikiStore
 				.Select(entry => entry.Page ?? ReadWikiPage(tx, entry.Key))
 				.OfType<WikiPage>()
 				.ToList();
-		}));
+		});
 
 	public Task<int> CountPagesInCategoryAsync(string category, WikiVisibility visibility)
-		=> Task.FromResult(Store.Read(tx =>
+		=> ReadTask(tx =>
 		{
 			RequireWikiCategoryReady(tx);
 			var prefix = WikiLabelPrefix(category);
@@ -440,7 +440,7 @@ public partial class LightningDatabase : IWikiStore
 				&& TryTallyWikiPages(tx, visibility, out var tally)
 				? tally.Categories.GetValueOrDefault(Keys.ReadStr(prefix.AsSpan(0, prefix.Length - 1)).ToLowerInvariant())
 				: WikiCategoryAdmitted(tx, prefix, visibility).Count();
-		}));
+		});
 
 	public async Task<Result<WikiPage>> CreatePageAsync(WikiPage page, string? editSummary = null)
 	{
@@ -625,12 +625,12 @@ public partial class LightningDatabase : IWikiStore
 	/// <summary>The stream read backwards: its keys end with the big-endian revision number, so key order is
 	/// revision order and a page costs <c>skip + take</c> entries with only <c>take</c> decoded.</summary>
 	public Task<IReadOnlyList<WikiRevision>> GetRevisionsAsync(string pageId, string locale, int skip, int take)
-		=> Task.FromResult<IReadOnlyList<WikiRevision>>(Store.Read(tx =>
+		=> ReadTask<IReadOnlyList<WikiRevision>>(tx =>
 			tx.RangeReverse(Tables.WikiRev, WikiRevPrefix(CanonicalWikiPageId(pageId), locale))
 				.Skip(skip)
 				.Take(take)
 				.Select(entry => MapWikiRevision(Codec.Deserialize<WikiRevisionRecord>(entry.Value)))
-				.ToList()));
+				.ToList());
 
 	/// <summary>The cursor form: one seek to <paramref name="beforeRevisionNumber"/>, then <paramref name="take"/> entries.</summary>
 	public Task<IReadOnlyList<WikiRevision>> GetRevisionsBeforeAsync(string pageId, string locale, int beforeRevisionNumber, int take)
@@ -647,32 +647,30 @@ public partial class LightningDatabase : IWikiStore
 			}));
 
 	public Task<Found<WikiRevision>> GetRevisionAsync(string pageId, string locale, int revisionNumber)
-		=> Task.FromResult(Store.Read<Found<WikiRevision>>(tx =>
-			tx.TryGetRecord<WikiRevisionRecord>(Tables.WikiRev, WikiRevKey(CanonicalWikiPageId(pageId), locale, revisionNumber), out var record)
-				? MapWikiRevision(record)
-				: new NotFound()));
+		=> ReadTask<Found<WikiRevision>>(tx =>
+			tx.FindRecord<WikiRevisionRecord>(Tables.WikiRev, WikiRevKey(CanonicalWikiPageId(pageId), locale, revisionNumber))
+				.Select(MapWikiRevision));
 
 	public Task<IReadOnlyList<WikiTranslationSummary>> GetTranslationSummariesAsync(string pageId)
-		=> Task.FromResult<IReadOnlyList<WikiTranslationSummary>>(Store.Read(tx =>
-			tx.Range(Tables.WikiTr, WikiPagePrefix(CanonicalWikiPageId(pageId)))
-				.Select(entry => MapWikiTranslation(Codec.Deserialize<WikiTranslationRecord>(entry.Value)))
+		=> ReadTask<IReadOnlyList<WikiTranslationSummary>>(tx =>
+			tx.Records<WikiTranslationRecord>(Tables.WikiTr, WikiPagePrefix(CanonicalWikiPageId(pageId)))
+				.Select(MapWikiTranslation)
 				.Select(t => new WikiTranslationSummary(t.Locale, t.Title, t.Published, t.UpdatedAt, t.RevisionNumber))
-				.ToList()));
+				.ToList());
 
 	public Task<IReadOnlyList<WikiTranslation>> GetTranslationsAsync(int skip, int take)
 		// The key is (pageId, locale), so the natural scan order is already "page then locale".
-		=> Task.FromResult<IReadOnlyList<WikiTranslation>>(Store.Read(tx =>
+		=> ReadTask<IReadOnlyList<WikiTranslation>>(tx =>
 			tx.Range(Tables.WikiTr, [])
 				.Skip(skip)
 				.Take(take)
 				.Select(entry => MapWikiTranslation(Codec.Deserialize<WikiTranslationRecord>(entry.Value)))
-				.ToList()));
+				.ToList());
 
 	public Task<Found<WikiTranslation>> GetTranslationAsync(string pageId, string locale)
-		=> Task.FromResult(Store.Read<Found<WikiTranslation>>(tx =>
-			tx.TryGetRecord<WikiTranslationRecord>(Tables.WikiTr, WikiTranslationKey(CanonicalWikiPageId(pageId), locale), out var record)
-				? MapWikiTranslation(record)
-				: new NotFound()));
+		=> ReadTask<Found<WikiTranslation>>(tx =>
+			tx.FindRecord<WikiTranslationRecord>(Tables.WikiTr, WikiTranslationKey(CanonicalWikiPageId(pageId), locale))
+				.Select(MapWikiTranslation));
 
 	/// <summary>
 	/// Writes a translation as a create or a compare-and-swap on the revision the editor loaded.

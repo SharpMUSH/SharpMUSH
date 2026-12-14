@@ -81,19 +81,19 @@ public partial class LightningDatabase
 	}
 
 	public Task<IReadOnlyList<string>> GetPageIdsByCategoryAsync(string category, WikiVisibility visibility)
-		=> Task.FromResult<IReadOnlyList<string>>(Store.Read(tx =>
+		=> ReadTask<IReadOnlyList<string>>(tx =>
 		{
 			RequireWikiCategoryReady(tx);
 			return WikiCategoryAdmitted(tx, WikiLabelPrefix(category), visibility).Select(entry => WikiPageId(entry.Key)).ToList();
-		}));
+		});
 
 	public Task<IReadOnlyList<string>> FindPagesByTitleAsync(string term, WikiVisibility visibility)
-		=> Task.FromResult<IReadOnlyList<string>>(Store.Read(tx =>
+		=> ReadTask<IReadOnlyList<string>>(tx =>
 			WikiTitleCandidates(tx, term, visibility)
 				.Where(key => ReadWikiSummary(tx, key) is { } summary && WikiSummaryAdmitted(visibility, key, summary)
 					&& WikiTitles(tx, key).Any(title => title.Contains(term, StringComparison.OrdinalIgnoreCase)))
 				.Select(WikiPageId)
-				.ToList()));
+				.ToList());
 
 	/// <summary>
 	/// The pages whose titles may hold <paramref name="term"/>: those with every trigram of it, or, for a term with none

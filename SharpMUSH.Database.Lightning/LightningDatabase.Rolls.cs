@@ -41,10 +41,10 @@ public partial class LightningDatabase : IRollStore
 	}
 
 	public ValueTask<Found<RecordedRoll>> GetRollAsync(long id, CancellationToken cancellationToken = default)
-		=> ValueTask.FromResult(Store.Read<Found<RecordedRoll>>(tx =>
-			id >= 0 && tx.TryGetRecord<RollRecord>(Tables.Roll, Keys.Dbref(id), out var record)
-				? ToRecordedRoll(id, record)
-				: new NotFound()));
+		=> ReadValueTask<Found<RecordedRoll>>(tx =>
+			id < 0
+				? new NotFound()
+				: tx.FindRecord<RollRecord>(Tables.Roll, Keys.Dbref(id)).Select(record => ToRecordedRoll(id, record)));
 
 	private static long AllocateRollId(ITx tx) => Counters.Roll.Take(tx);
 

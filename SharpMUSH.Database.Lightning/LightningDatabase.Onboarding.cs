@@ -13,8 +13,8 @@ public partial class LightningDatabase
 	{
 		cancellationToken.ThrowIfCancellationRequested();
 		var key = OnboardingKey(accountId, journey);
-		return ValueTask.FromResult(Store.Read(tx => tx.GetRecord<OnboardingProgress>(Tables.OnboardingProgress, key)
-			?? new OnboardingProgress()));
+		return ReadValueTask(tx => tx.GetRecord<OnboardingProgress>(Tables.OnboardingProgress, key)
+			?? new OnboardingProgress());
 	}
 
 	public async ValueTask<OnboardingSaveResult> SaveOnboardingProgressAsync(string accountId, GuideJourney journey,
@@ -44,8 +44,8 @@ public partial class LightningDatabase
 	public ValueTask<string> GetOnboardingGameIdAsync(CancellationToken cancellationToken = default)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
-		return ValueTask.FromResult(Store.Read(tx => tx.TryGet(Tables.Meta, Keys.Str("onboarding:game-id"), out var value)
-			? Encoding.UTF8.GetString(value) : throw new InvalidOperationException("Onboarding migration has not run.")));
+		return ReadValueTask(tx => tx.TryGet(Tables.Meta, Keys.Str("onboarding:game-id"), out var value)
+			? Encoding.UTF8.GetString(value) : throw new InvalidOperationException("Onboarding migration has not run."));
 	}
 
 	private static byte[] OnboardingKey(string accountId, GuideJourney journey)

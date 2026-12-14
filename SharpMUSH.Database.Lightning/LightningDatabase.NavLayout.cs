@@ -16,8 +16,7 @@ public partial class LightningDatabase
 	public ValueTask<Found<NavLayout>> GetNavLayoutAsync(CancellationToken cancellationToken = default)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
-		var layout = Store.Read(tx => tx.GetRecord<NavLayout>(Tables.NavLayout, NavLayoutKey));
-		return ValueTask.FromResult<Found<NavLayout>>(layout is null ? new NotFound() : layout);
+		return ReadValueTask(tx => tx.FindRecord<NavLayout>(Tables.NavLayout, NavLayoutKey));
 	}
 
 	public async ValueTask<NavLayoutSaveResult> SaveNavLayoutAsync(NavLayout layout, long expectedVersion,

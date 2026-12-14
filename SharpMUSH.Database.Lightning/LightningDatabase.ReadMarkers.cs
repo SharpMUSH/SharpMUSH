@@ -16,8 +16,7 @@ public partial class LightningDatabase
 		CancellationToken cancellationToken = default)
 	{
 		var creation = CreationOf(character);
-		IReadOnlyList<SharpReadMarker> markers = Store.Read(tx => tx.Range(Tables.ReadMarker, Keys.Composite(character.Number, ""))
-			.Select(entry => Codec.Deserialize<ReadMarkerRecord>(entry.Value))
+		IReadOnlyList<SharpReadMarker> markers = Store.Read(tx => tx.Records<ReadMarkerRecord>(Tables.ReadMarker, Keys.Composite(character.Number, ""))
 			.Where(record => record.CharacterCreationTime == creation)
 			.Select(ToMarker)
 			.ToList());

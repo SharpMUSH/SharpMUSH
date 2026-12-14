@@ -86,11 +86,11 @@ public partial class LightningDatabase
 	{
 		if (digest.Length != 64 || digest.Any(c => !char.IsAsciiHexDigit(c)))
 			return ValueTask.FromResult<Found<AccountSessionAuthority>>(new NotFound());
-		return ValueTask.FromResult(Store.Read<Found<AccountSessionAuthority>>(tx =>
+		return ReadValueTask<Found<AccountSessionAuthority>>(tx =>
 		{
 			if (!tx.TryGetRecord<SessionRecord>(Tables.SessionDigest, Convert.FromHexString(digest), out var record)) return new NotFound();
 			return new AccountSessionAuthority(record.AccountId, record.ExpiryUnixMs, record.CharacterKey, record.CharacterCreationTime, record.Remembered);
-		}));
+		});
 	}
 
 	/// <summary>
@@ -209,7 +209,7 @@ public partial class LightningDatabase
 		}, cancellationToken);
 
 	public ValueTask<long> CountExpiredSessionsAsync(long nowUnixMs, CancellationToken cancellationToken = default)
-		=> ValueTask.FromResult(Store.Read(tx => tx.Range(Tables.SessionExpiry, [])
+		=> ReadValueTask(tx => tx.Range(Tables.SessionExpiry, [])
 			.TakeWhile(e => Keys.ReadDbref(e.Key) <= nowUnixMs)
-			.LongCount()));
+			.LongCount());
 }

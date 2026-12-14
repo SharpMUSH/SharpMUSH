@@ -64,9 +64,9 @@ public partial class LightningDatabase
 		}, cancellationToken, character: dbref);
 
 	public ValueTask<Found<RecoverEntry>> GetRecoverEntryAsync(int number, CancellationToken cancellationToken = default)
-		=> ValueTask.FromResult(Store.Read<Found<RecoverEntry>>(tx => ReadRecover(tx, number) is { } record
+		=> ReadValueTask<Found<RecoverEntry>>(tx => ReadRecover(tx, number) is { } record
 			? MapRecoverEntry(number, record)
-			: new NotFound()));
+			: new NotFound());
 
 	public async IAsyncEnumerable<RecoverEntry> GetRecoverEntriesAsync(
 		[EnumeratorCancellation] CancellationToken cancellationToken = default)
@@ -195,7 +195,7 @@ public partial class LightningDatabase
 		}, cancellationToken);
 
 	public ValueTask<RecoverListUsage> MeasureRecoverListAsync(CancellationToken cancellationToken = default)
-		=> ValueTask.FromResult(Store.Read(tx =>
+		=> ReadValueTask(tx =>
 		{
 			long entries = 0, bytes = 0, kept = 0, keptBytes = 0;
 			foreach (var (_, value) in tx.Range(Tables.Recover, []))
@@ -209,7 +209,7 @@ public partial class LightningDatabase
 			}
 
 			return new RecoverListUsage(entries, bytes, kept, keptBytes);
-		}));
+		});
 
 	/// <summary>Whether <paramref name="number"/> is held by a recover entry, which the allocator never hands out.</summary>
 	internal static bool IsHeldByRecoverEntry(ITx tx, long number) => tx.TryGet(Tables.Recover, Keys.Dbref(number), out _);

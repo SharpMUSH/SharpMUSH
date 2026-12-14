@@ -15,10 +15,10 @@ namespace SharpMUSH.Database.Lightning;
 public partial class LightningDatabase : IAccountHolderStore
 {
 	public ValueTask<Found<SharpAccountHolder>> GetAccountHolderAsync(DBRef holder, CancellationToken cancellationToken = default)
-		=> ValueTask.FromResult(Store.Read<Found<SharpAccountHolder>>(tx =>
+		=> ReadValueTask<Found<SharpAccountHolder>>(tx =>
 			holder.IsAccountHolder() && ReadAccountRecord(tx, holder.AccountNumber()) is { } account
 				? BuildAccountHolder(holder, account)
-				: new NotFound()));
+				: new NotFound());
 
 	private static AccountRecord? ReadAccountRecord(ITx tx, int accountKey)
 		=> tx.GetRecord<AccountRecord>(Tables.Account, Keys.Str(accountKey.ToString(System.Globalization.CultureInfo.InvariantCulture)));
@@ -56,9 +56,9 @@ public partial class LightningDatabase : IAccountHolderStore
 			AccountId = accountId,
 			Location = new(_ => Task.FromResult(RoomZero())),
 			Home = new(_ => Task.FromResult(RoomZero())),
-			Characters = new(_ => Task.FromResult<IReadOnlySet<int>>(Store.Read(tx => tx.Dups(Tables.AccountChar.Forward, Keys.Str(key))
+			Characters = new(_ => ReadTask<IReadOnlySet<int>>(tx => tx.Dups(Tables.AccountChar.Forward, Keys.Str(key))
 				.Select(value => (int)Keys.ReadDbref(value))
-				.ToHashSet())))
+				.ToHashSet()))
 		};
 	}
 
