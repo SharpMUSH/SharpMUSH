@@ -961,6 +961,9 @@ public sealed partial class LightningStore : IDisposable
 		}
 
 		public IEnumerable<byte[]> Dups(TableDef table, byte[] key)
+			=> IsFixedDuplicates(table) ? FixedDups(table, key) : VariableDups(table, key);
+
+		private IEnumerable<byte[]> VariableDups(TableDef table, byte[] key)
 		{
 			using var cursor = tx.CreateCursor(Db(table));
 			if (!FoundNative(cursor.Set(key), "duplicates seek")) yield break;
