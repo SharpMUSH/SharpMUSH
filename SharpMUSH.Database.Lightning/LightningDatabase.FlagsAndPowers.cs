@@ -65,7 +65,7 @@ public partial class LightningDatabase
 		{
 			var key = Keys.Upper(name);
 			if (tx.TryGet(Tables.Flag, key, out _)) return false;
-			tx.Put(Tables.Flag, key, Codec.Serialize(record));
+			tx.PutRecord(Tables.Flag, key, record);
 			return true;
 		}, cancellationToken);
 		return created ? MapFlag(record) : null;
@@ -122,18 +122,17 @@ public partial class LightningDatabase
 		=> await WriteDefinitionAsync(_flagDefinitions, tx =>
 		{
 			var key = Keys.Upper(name);
-			if (!tx.TryGet(Tables.Flag, key, out var bytes)) return false;
-			var existing = Codec.Deserialize<FlagRecord>(bytes);
+			if (!tx.TryGetRecord(Tables.Flag, key, out var existing)) return false;
 			if (existing.System) return false;
 
-			tx.Put(Tables.Flag, key, Codec.Serialize(existing with
+			tx.PutRecord(Tables.Flag, key, existing with
 			{
 				Aliases = aliases ?? [],
 				Symbol = symbol,
 				SetPermissions = setPermissions,
 				UnsetPermissions = unsetPermissions,
 				TypeRestrictions = typeRestrictions
-			}));
+			});
 			return true;
 		}, cancellationToken);
 
@@ -141,11 +140,10 @@ public partial class LightningDatabase
 		=> await WriteDefinitionAsync(_flagDefinitions, tx =>
 		{
 			var key = Keys.Upper(name);
-			if (!tx.TryGet(Tables.Flag, key, out var bytes)) return false;
-			var existing = Codec.Deserialize<FlagRecord>(bytes);
+			if (!tx.TryGetRecord(Tables.Flag, key, out var existing)) return false;
 			if (existing.System) return false;
 
-			tx.Put(Tables.Flag, key, Codec.Serialize(existing with { Disabled = disabled }));
+			tx.PutRecord(Tables.Flag, key, existing with { Disabled = disabled });
 			return true;
 		}, cancellationToken);
 
@@ -184,7 +182,7 @@ public partial class LightningDatabase
 		{
 			var key = Keys.Upper(name);
 			if (tx.TryGet(Tables.Power, key, out _)) return false;
-			tx.Put(Tables.Power, key, Codec.Serialize(record));
+			tx.PutRecord(Tables.Power, key, record);
 			return true;
 		}, cancellationToken);
 		return created ? MapPower(record) : null;
@@ -245,11 +243,10 @@ public partial class LightningDatabase
 		=> await WriteDefinitionAsync(_powerDefinitions, tx =>
 		{
 			var key = Keys.Upper(name);
-			if (!tx.TryGet(Tables.Power, key, out var bytes)) return false;
-			var existing = Codec.Deserialize<PowerRecord>(bytes);
+			if (!tx.TryGetRecord(Tables.Power, key, out var existing)) return false;
 			if (existing.System) return false;
 
-			tx.Put(Tables.Power, key, Codec.Serialize(existing with
+			tx.PutRecord(Tables.Power, key, existing with
 			{
 				Alias = string.Empty,
 				Aliases = aliases,
@@ -257,7 +254,7 @@ public partial class LightningDatabase
 				SetPermissions = setPermissions,
 				UnsetPermissions = unsetPermissions,
 				TypeRestrictions = typeRestrictions
-			}));
+			});
 			return true;
 		}, cancellationToken);
 
@@ -265,11 +262,10 @@ public partial class LightningDatabase
 		=> await WriteDefinitionAsync(_powerDefinitions, tx =>
 		{
 			var key = Keys.Upper(name);
-			if (!tx.TryGet(Tables.Power, key, out var bytes)) return false;
-			var existing = Codec.Deserialize<PowerRecord>(bytes);
+			if (!tx.TryGetRecord(Tables.Power, key, out var existing)) return false;
 			if (existing.System) return false;
 
-			tx.Put(Tables.Power, key, Codec.Serialize(existing with { Disabled = disabled }));
+			tx.PutRecord(Tables.Power, key, existing with { Disabled = disabled });
 			return true;
 		}, cancellationToken);
 

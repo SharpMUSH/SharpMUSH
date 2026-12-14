@@ -1,4 +1,3 @@
-using SharpMUSH.Database.Lightning.Records;
 using SharpMUSH.Database.Lightning.Store;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Plugins.Storage.Lightning;
@@ -32,8 +31,6 @@ public partial class LightningDatabase
 	/// <summary>Counts every object's attribute rows once, for a world written before the counts were kept.</summary>
 	private static void MigrateAttributeCounts(ITx tx)
 	{
-		var marker = Keys.Str("mig:" + AttributeCountMigrationId);
-		if (tx.TryGet(Tables.Meta, marker, out _)) return;
 		tx.DeletePrefix(Tables.AttrCount, []);
 		var counts = new Dictionary<long, long>();
 		foreach (var (key, _) in tx.Range(Tables.AttrMeta, []))
@@ -44,9 +41,5 @@ public partial class LightningDatabase
 
 		foreach (var (dbref, count) in counts)
 			tx.Put(Tables.AttrCount, Keys.Dbref(dbref), Keys.Dbref(count));
-		tx.Put(Tables.Meta, marker, Codec.Serialize(new MigrationRecord
-		{
-			Id = AttributeCountMigrationId, AppliedUnixMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
-		}));
 	}
 }

@@ -17,11 +17,7 @@ public partial class LightningDatabase
 
 	/// <summary>Reads and increments the <c>next_account_id</c> counter inside a write job, returning the id allocated to the caller.</summary>
 	private static string AllocateAccountId(ITx tx)
-	{
-		var current = tx.TryGet(Tables.Meta, Keys.Str("next_account_id"), out var v) ? Keys.ReadDbref(v) : 0;
-		tx.Put(Tables.Meta, Keys.Str("next_account_id"), Keys.Dbref(current + 1));
-		return current.ToString();
-	}
+		=> Counters.Account.Take(tx).ToString();
 
 	private static SharpAccount MapToSharpAccount(string key, AccountRecord record) => new()
 	{
@@ -39,7 +35,7 @@ public partial class LightningDatabase
 	};
 
 	private static SharpAccount? ReadAccountByKey(ITx tx, string key)
-		=> tx.TryGet(Tables.Account, Keys.Str(key), out var bytes) ? MapToSharpAccount(key, Codec.Deserialize<AccountRecord>(bytes)) : null;
+		=> tx.TryGetRecord(Tables.Account, Keys.Str(key), out var record) ? MapToSharpAccount(key, record) : null;
 
 	public ValueTask<SharpAccount?> GetAccountByEmailAsync(string email, CancellationToken cancellationToken = default)
 	{
@@ -69,7 +65,7 @@ public partial class LightningDatabase
 
 	public async ValueTask<SharpAccount> CreateAccountAsync(string username, string? email, string hashedPassword, CancellationToken cancellationToken = default)
 	{
-		var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+		var now = NowUnixMs();
 		return await WriteCredentialsAsync(tx =>
 		{
 			if (tx.TryGet(Tables.AccountUser, Keys.Lower(username), out _))
@@ -90,7 +86,7 @@ public partial class LightningDatabase
 				Status = nameof(AccountStatus.Active)
 			};
 
-			tx.Put(Tables.Account, Keys.Str(key), Codec.Serialize(record));
+			tx.PutRecord(Tables.Account, Keys.Str(key), record);
 			tx.Put(Tables.AccountUser, Keys.Lower(username), Keys.Str(key));
 			if (email is not null)
 				tx.Put(Tables.AccountEmail, Keys.Lower(email), Keys.Str(key));
@@ -102,13 +98,8 @@ public partial class LightningDatabase
 	public async ValueTask UpdateAccountPasswordAsync(string accountId, string newHash, CancellationToken cancellationToken = default)
 	{
 		var key = ParseAccountId(accountId);
-		await WriteCredentialsAsync(tx =>
-		{
-			if (!tx.TryGet(Tables.Account, Keys.Str(key), out var bytes)) return;
-			var record = Codec.Deserialize<AccountRecord>(bytes);
-			var updated = record with { PasswordHash = newHash, CredentialEpoch = checked(record.CredentialEpoch + 1), UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() };
-			tx.Put(Tables.Account, Keys.Str(key), Codec.Serialize(updated));
-		}, cancellationToken, accountId: accountId);
+		await WriteCredentialsAsync(tx => tx.UpdateRecord(Tables.Account, Keys.Str(key),
+			record => WithNextCredentialEpoch(record) with { PasswordHash = newHash }), cancellationToken, accountId: accountId);
 	}
 
 	public async ValueTask UpdateAccountMustChangePasswordAsync(string accountId, bool value, CancellationToken cancellationToken = default)
@@ -116,11 +107,9 @@ public partial class LightningDatabase
 		var key = ParseAccountId(accountId);
 		await WriteCredentialsAsync(tx =>
 		{
-			if (!tx.TryGet(Tables.Account, Keys.Str(key), out var bytes)) return;
-			var record = Codec.Deserialize<AccountRecord>(bytes);
+			if (!tx.TryGetRecord(Tables.Account, Keys.Str(key), out var record)) return;
 			if (record.MustChangePassword == value) return;
-			var updated = record with { MustChangePassword = value, CredentialEpoch = checked(record.CredentialEpoch + 1), UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() };
-			tx.Put(Tables.Account, Keys.Str(key), Codec.Serialize(updated));
+			tx.PutRecord(Tables.Account, Keys.Str(key), WithNextCredentialEpoch(record) with { MustChangePassword = value });
 		}, cancellationToken, accountId: accountId);
 	}
 
@@ -129,8 +118,7 @@ public partial class LightningDatabase
 		var key = ParseAccountId(accountId);
 		await WriteCredentialsAsync(tx =>
 		{
-			if (!tx.TryGet(Tables.Account, Keys.Str(key), out var bytes)) return;
-			var record = Codec.Deserialize<AccountRecord>(bytes);
+			if (!tx.TryGetRecord(Tables.Account, Keys.Str(key), out var record)) return;
 			if (string.Equals(record.Email, newEmail, StringComparison.Ordinal)) return;
 
 			if (newEmail is not null && tx.TryGet(Tables.AccountEmail, Keys.Lower(newEmail), out var ownerBytes) && Keys.ReadStr(ownerBytes) != key)
@@ -141,8 +129,7 @@ public partial class LightningDatabase
 			if (newEmail is not null)
 				tx.Put(Tables.AccountEmail, Keys.Lower(newEmail), Keys.Str(key));
 
-			var updated = record with { Email = newEmail, CredentialEpoch = checked(record.CredentialEpoch + 1), UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() };
-			tx.Put(Tables.Account, Keys.Str(key), Codec.Serialize(updated));
+			tx.PutRecord(Tables.Account, Keys.Str(key), WithNextCredentialEpoch(record) with { Email = newEmail });
 		}, cancellationToken, accountId: accountId);
 	}
 
@@ -151,8 +138,7 @@ public partial class LightningDatabase
 		var key = ParseAccountId(accountId);
 		await WriteCredentialsAsync(tx =>
 		{
-			if (!tx.TryGet(Tables.Account, Keys.Str(key), out var bytes)) return;
-			var record = Codec.Deserialize<AccountRecord>(bytes);
+			if (!tx.TryGetRecord(Tables.Account, Keys.Str(key), out var record)) return;
 
 			if (tx.TryGet(Tables.AccountUser, Keys.Lower(newUsername), out var ownerBytes) && Keys.ReadStr(ownerBytes) != key)
 				throw new InvalidOperationException($"Username '{newUsername}' is already taken.");
@@ -160,8 +146,8 @@ public partial class LightningDatabase
 			tx.Delete(Tables.AccountUser, Keys.Lower(record.Username));
 			tx.Put(Tables.AccountUser, Keys.Lower(newUsername), Keys.Str(key));
 
-			var updated = record with { Username = newUsername, UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() };
-			tx.Put(Tables.Account, Keys.Str(key), Codec.Serialize(updated));
+			var updated = record with { Username = newUsername, UpdatedAt = NowUnixMs() };
+			tx.PutRecord(Tables.Account, Keys.Str(key), updated);
 		}, cancellationToken);
 	}
 
@@ -224,10 +210,8 @@ public partial class LightningDatabase
 		var key = ParseAccountId(accountId);
 		await WriteCredentialsAsync(tx =>
 		{
-			if (!tx.TryGet(Tables.Account, Keys.Str(key), out var bytes)) return;
-			var record = Codec.Deserialize<AccountRecord>(bytes);
-			var updated = record with { Status = status.ToString(), CredentialEpoch = checked(record.CredentialEpoch + 1), UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() };
-			tx.Put(Tables.Account, Keys.Str(key), Codec.Serialize(updated));
+			if (!tx.UpdateRecord(Tables.Account, Keys.Str(key),
+				record => WithNextCredentialEpoch(record) with { Status = status.ToString() })) return;
 			tx.Delete(Tables.AccountBan, Keys.Str(key));
 		}, cancellationToken, accountId: accountId);
 	}
@@ -237,21 +221,15 @@ public partial class LightningDatabase
 		var key = ParseAccountId(ban.AccountId);
 		return await WriteCredentialsAsync(tx =>
 		{
-			if (!tx.TryGet(Tables.Account, Keys.Str(key), out var bytes)) return false;
-			var record = Codec.Deserialize<AccountRecord>(bytes);
-			tx.Put(Tables.Account, Keys.Str(key), Codec.Serialize(record with
-			{
-				Status = nameof(AccountStatus.Disabled),
-				CredentialEpoch = checked(record.CredentialEpoch + 1),
-				UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
-			}));
-			tx.Put(Tables.AccountBan, Keys.Str(key), Codec.Serialize(new AccountBanRecord
+			if (!tx.UpdateRecord(Tables.Account, Keys.Str(key),
+				record => WithNextCredentialEpoch(record) with { Status = nameof(AccountStatus.Disabled) })) return false;
+			tx.PutRecord(Tables.AccountBan, Keys.Str(key), new AccountBanRecord
 			{
 				Reason = ban.Reason,
 				BannedBy = ban.BannedBy,
 				AtMs = ban.At.ToUnixTimeMilliseconds(),
 				ExpiresAtMs = ban.ExpiresAt?.ToUnixTimeMilliseconds()
-			}));
+			});
 			return true;
 		}, cancellationToken, accountId: ban.AccountId);
 	}
@@ -267,16 +245,8 @@ public partial class LightningDatabase
 				return false;
 
 			tx.Delete(Tables.AccountBan, Keys.Str(key));
-			if (tx.TryGet(Tables.Account, Keys.Str(key), out var bytes))
-			{
-				var record = Codec.Deserialize<AccountRecord>(bytes);
-				tx.Put(Tables.Account, Keys.Str(key), Codec.Serialize(record with
-				{
-					Status = nameof(AccountStatus.Active),
-					CredentialEpoch = checked(record.CredentialEpoch + 1),
-					UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
-				}));
-			}
+			tx.UpdateRecord(Tables.Account, Keys.Str(key),
+				record => WithNextCredentialEpoch(record) with { Status = nameof(AccountStatus.Active) });
 			return true;
 		}, cancellationToken, accountId: accountId);
 	}
@@ -284,15 +254,15 @@ public partial class LightningDatabase
 	public ValueTask<AccountBan?> GetAccountBanAsync(string accountId, CancellationToken cancellationToken = default)
 	{
 		var key = ParseAccountId(accountId);
-		return ValueTask.FromResult(Store.Read(tx => tx.TryGet(Tables.AccountBan, Keys.Str(key), out var bytes)
-			? MapToBan(key, Codec.Deserialize<AccountBanRecord>(bytes))
-			: null));
+		return ReadValueTask(tx => tx.TryGetRecord(Tables.AccountBan, Keys.Str(key), out var record)
+			? MapToBan(key, record)
+			: null);
 	}
 
 	public ValueTask<IReadOnlyList<AccountBan>> GetAccountBansAsync(CancellationToken cancellationToken = default)
-		=> ValueTask.FromResult<IReadOnlyList<AccountBan>>(Store.Read(tx => tx.Range(Tables.AccountBan, [])
-			.Select(e => MapToBan(Keys.ReadStr(e.Key), Codec.Deserialize<AccountBanRecord>(e.Value)))
-			.ToList()));
+		=> ReadValueTask<IReadOnlyList<AccountBan>>(tx => tx.RecordEntries(Tables.AccountBan, [])
+			.Select(e => MapToBan(Keys.ReadStr(e.Key), e.Record))
+			.ToList());
 
 	private static AccountBan MapToBan(string key, AccountBanRecord record) => new(
 		$"node_accounts/{key}",
@@ -303,8 +273,8 @@ public partial class LightningDatabase
 
 	public ValueTask<IReadOnlyList<SharpAccount>> GetAllAccountsAsync(CancellationToken cancellationToken = default)
 	{
-		var result = Store.Read(tx => tx.Range(Tables.Account, [])
-			.Select(e => MapToSharpAccount(Keys.ReadStr(e.Key), Codec.Deserialize<AccountRecord>(e.Value)))
+		var result = Store.Read(tx => tx.RecordEntries(Tables.Account, [])
+			.Select(e => MapToSharpAccount(Keys.ReadStr(e.Key), e.Record))
 			.OrderBy(a => a.Username, StringComparer.Ordinal)
 			.ToList());
 		return ValueTask.FromResult<IReadOnlyList<SharpAccount>>(result);

@@ -37,7 +37,7 @@ public partial class LightningDatabase
 			WikiPageScanContinuation continuation => WikiScanKey(continuation.Token),
 			_ => Array.Empty<byte>()
 		};
-		return Task.FromResult(Store.Read(tx =>
+		return ReadTask(tx =>
 		{
 			var source = afterKey.Length == 0
 				? tx.Range(Tables.WikiByNamespace, [])
@@ -63,6 +63,6 @@ public partial class LightningDatabase
 			// No lookahead is consumed. An exact-full final batch is followed by a proven empty EOF batch.
 			return new WikiPageScanBatch(pages, new WikiPageScanContinuation(offset,
 				WikiPageScan.Encode(lastKey, WikiScanTokenPrefix)));
-		}));
+		});
 	}
 }

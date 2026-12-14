@@ -17,11 +17,11 @@ public partial class LightningDatabase
 		=> Keys.Composite(scope.ToString().ToLowerInvariant(), key);
 
 	public Task<IReadOnlyList<WikiRequirementSet>> GetRequirementsAsync()
-		=> Task.FromResult<IReadOnlyList<WikiRequirementSet>>(Store.Read(tx =>
-			tx.Range(Tables.WikiRequirement, [])
-				.Select(entry => MapWikiRequirement(Codec.Deserialize<WikiRequirementRecord>(entry.Value)))
+		=> ReadTask<IReadOnlyList<WikiRequirementSet>>(tx =>
+			tx.Records(Tables.WikiRequirement, [])
+				.Select(MapWikiRequirement)
 				.OfType<WikiRequirementSet>()
-				.ToList()));
+				.ToList());
 
 	public async Task<Found<None>> SetRequirementsAsync(WikiRequirementSet set)
 	{
@@ -38,7 +38,7 @@ public partial class LightningDatabase
 				return new None();
 			}
 
-			tx.Put(Tables.WikiRequirement, rowKey, Codec.Serialize(new WikiRequirementRecord
+			tx.PutRecord(Tables.WikiRequirement, rowKey, new WikiRequirementRecord
 			{
 				Scope = set.Target.Scope.ToString().ToLowerInvariant(),
 				Key = key,
@@ -51,7 +51,7 @@ public partial class LightningDatabase
 				Listed = set.IsListed ? true : null,
 				UpdatedBy = set.UpdatedBy,
 				UpdatedAt = set.UpdatedAt.ToUnixTimeMilliseconds(),
-			}));
+			});
 			return new None();
 		});
 	}
@@ -60,8 +60,8 @@ public partial class LightningDatabase
 	private static WikiRequirementSet Merged(ITx tx, byte[] rowKey, WikiRequirementSet set)
 	{
 		if (set.Keep == WikiRequirementKeep.Nothing) return set.MergedWith(null);
-		var stored = tx.TryGet(Tables.WikiRequirement, rowKey, out var bytes)
-			? MapWikiRequirement(Codec.Deserialize<WikiRequirementRecord>(bytes))
+		var stored = tx.TryGetRecord(Tables.WikiRequirement, rowKey, out var record)
+			? MapWikiRequirement(record)
 			: null;
 		return set.MergedWith(stored);
 	}

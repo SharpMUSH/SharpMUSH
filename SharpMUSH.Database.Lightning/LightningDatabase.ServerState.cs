@@ -16,12 +16,11 @@ public partial class LightningDatabase
 
 	public ValueTask<SharpServerState> GetServerStateAsync(CancellationToken cancellationToken = default)
 	{
-		var record = Store.Read(tx => tx.TryGet(Tables.State, ServerStateKey, out var v)
-			? Codec.Deserialize<ServerStateRecord>(v)
-			: new ServerStateRecord());
+		var record = Store.Read(tx => tx.GetRecord(Tables.State, ServerStateKey)
+			?? new ServerStateRecord());
 		return ValueTask.FromResult(new SharpServerState { SetupCompleted = record.SetupCompleted });
 	}
 
 	public async ValueTask SetServerSetupCompletedAsync(bool value, CancellationToken cancellationToken = default)
-		=> await Store.WriteAsync(tx => tx.Put(Tables.State, ServerStateKey, Codec.Serialize(new ServerStateRecord { SetupCompleted = value })), cancellationToken);
+		=> await Store.WriteAsync(tx => tx.PutRecord(Tables.State, ServerStateKey, new ServerStateRecord { SetupCompleted = value }), cancellationToken);
 }

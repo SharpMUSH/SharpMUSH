@@ -1,0 +1,132 @@
+# Lightning storage layers
+
+`SharpMUSH.Database.Lightning` stores a world in one LMDB environment (one directory per world) through
+LightningDB. It is built in layers; each one knows only the layer below it.
+
+```
+ Mediator handlers and services
+        │  IObjectStore, IAttributeStore, IMailStore, ... (SharpMUSH.Library/Stores)
+        ▼
+ LightningDatabase partials          one file per storage area: Objects, Attributes, Mail, Wiki, ...
+        │  Store.Read(tx => ...)  /  await Store.WriteAsync(tx => ...)
+        ▼
+ Records + Codec + RecordTx          JSON values (Records/), read and written by key
+ MetaCounter, MigrationMarks         the id sequences and migration marks kept in the meta table
+        │  ITx: TryGet, Put, Delete, Range, Dups, ...
+        ▼
+ Tables + Keys                       the schema (Store/Tables.cs) and the byte layout of every key
+        ▼
+ LightningStore + LightningWriter    the LMDB environment, read snapshots, the single writer
+```
+
+## LightningStore and LightningWriter
+
+`LightningStore` owns the environment and every table handle.
+
+- `Read(tx => ...)` runs on the caller's thread in a read-only snapshot. Readers never block the writer or each other.
+  LMDB allows `MaxReaders` (256) at once.
+- `WriteAsync(tx => ...)` hands the job to `LightningWriter`, which runs write jobs one at a time, in the order
+  they were submitted. Jobs that queue while a commit is in flight are committed together, up to `MaxBatch` (64),
+  each in a nested transaction so one that throws is rolled back alone. A job that finds nothing ahead of it runs
+  on the caller's thread.
+- Everything a job reads and writes is one transaction. A check and the write that depends on it (a free dbref and
+  the object that takes it, a migration mark and the migration) belong in the same job.
+
+`SHARPMUSH_LIGHTNING_SYNC` sets how hard a commit pushes on the disk (`LightningSyncMode`).
+
+## Tables and Keys
+
+`Store/Tables.cs` declares every core table. A table's name is what LMDB stores, so renaming one is a migration.
+
+| Kind | Declared with | Holds |
+|---|---|---|
+| Node | `TableDef.Node("obj")` | key → one value |
+| Index | `TableDef.Index("obj.name", duplicates: true)` | a lookup key → the key of a node row, kept in step with it |
+| Edge | `TableDef.Edge("loc", ...)` | two tables, `e.loc` (from → to) and `r.loc` (to → from); the object-delete cascade walks every pair |
+
+`Keys` (in `SharpMUSH.Library.Plugins.Storage.Lightning`, part of the plugin contract) builds key bytes: a dbref is
+eight bytes big-endian so numeric order is key order, strings are UTF-8, and composites join parts with `0x00`.
+Plugins open their own tables through `ILightningStorageAccessor`; those are not in `Tables`.
+
+## Values: Records, Codec, RecordTable and RecordTx
+
+A row's value is a JSON record from `Records/`, serialized by `Codec` through the source-generated
+`LightningJsonContext`. Each table that holds records declares its record type in `Tables` as a `RecordTable<T>`,
+with that type's generated metadata:
+
+```csharp
+public static readonly RecordTable<FeedRecord> Feed = TableDef.Node("feed").Holding(Codec.Types.FeedRecord);
+```
+
+The `RecordTx` helpers on `ITx` take only a `RecordTable<T>`, so the compiler infers the record type from the
+table and refuses a read or write as any other type. A table holding rows of several kinds (`Meta`) stays a plain
+`TableDef` and gets a typed view per kind (`MetaMigrations`, `MetaDictionaryStates`, `MetaDictionaryRuns`); so does a
+partial read of a row (`ObjHeader` reads `Obj` as its header fields). A `RecordTable<T>` converts to its `TableDef`
+for the byte-level calls (`Put`, `Delete`, `Range`, `Dups`).
+
+| Helper | Gives |
+|---|---|
+| `FindRecord(table, key)` | the record or `NotFound`, as a `Found<T>` |
+| `TryGetRecord(table, key, out record)` | the record, for code that goes on to write |
+| `GetRecord(table, key)` | the record or `null`, for a default with `??` |
+| `PutRecord(table, key, record)` | writes the record |
+| `UpdateRecord(table, key, change)` | rewrites the record if there is one; `false` if not |
+| `Records(table, prefix)` | every record under a key prefix, in key order (`[]` for the whole table) |
+| `RecordEntries(table, prefix)` | the same, with each key |
+| `RecordsReverse(table, prefix)` | the same, last key first |
+| `DupRecords(table, key)` | every duplicate value under one key, as records |
+| `tx.Range(table, prefix).ToList().AsRecords(table)` | a write job's scan of the table it changes: the list holds bytes, decoded one at a time |
+
+A `Found<T>` is mapped, filtered and chained without unpacking it (`FoundQuery`: `Select`, `Where`, `SelectMany`,
+so query syntax works too). A `NotFound` passes through every step:
+
+```csharp
+public ValueTask<Found<SharpFeed>> GetFeedAsync(string kind, string key, CancellationToken cancellationToken = default)
+	=> ReadValueTask(tx => tx.FindRecord(Tables.Feed, FeedKey(kind, key)).Select(ToFeed));
+
+from record in tx.FindRecord(Tables.FeedMember, MemberKey(kind, key, member.Number))
+where record.CreationTime == creation
+select ToMember(member.Number, record)
+
+tx.UpdateRecord(Tables.Account, Keys.Str(key), record => WithNextCredentialEpoch(record) with { PasswordHash = newHash });
+
+var state = tx.GetRecord(Tables.State, StateKey) ?? new ServerStateRecord();
+```
+
+A new record type gets a `[JsonSerializable]` line on `LightningJsonContext`, which is what gives `Codec.Types` its property. Null fields are left out of the JSON.
+
+Attribute values, mail and feed lines are compressed with zstd dictionaries per kind
+(`LightningDatabase.ValueCompression.cs`); those go through `EncodeValue` and their own readers.
+
+## Counters
+
+Ids that only grow (`next_dbref`, `next_mail`, `next_wiki`, `next_roll`, `next_account_id`, `next_arrival`) are
+`MetaCounter`s in `Counters`. `Take(tx)` hands out the next id inside the caller's write job; `Raise(tx, highest)`
+moves a counter past ids found on disk, as `RecomputeCountersAsync` does after a staged world is promoted. Dbrefs
+come from `AllocateDbref`, which takes a free number before the counter.
+
+## Migrations and the world format
+
+`LightningDatabase.CoreMigrations` lists every core migration in the order it runs, with the world format it brings
+a world to. The world is stamped with the last one's format, and a server refuses a world stamped newer than its own.
+
+- `CoreMigration.InOneWriteJob(format, id, body)` runs the body in one write job, skips it when its mark is
+  there, and writes the mark in the same job.
+- `CoreMigration.FormatOnly(format, id)` changes no row; it moves the format so an older server refuses a world
+  that holds data it would misread.
+- `MigrationMarks` reads and writes the `mig:<id>` rows. Clearing a mark makes its migration run again on the next start.
+
+A change to what the provider stores is a new entry at the end of `CoreMigrations` with the next format.
+`WorldFormatTests` and `UpgradePathTests` hold that rule.
+
+## LightningDatabase
+
+`LightningDatabase` is one partial class implementing every storage interface. Each `LightningDatabase.<Area>.cs`
+file holds one area: its key layouts, its reads, and its write jobs. Rules every area follows:
+
+- A read that never waits is handed back with `ReadTask` / `ReadValueTask` (`Store.Read` as a finished task).
+- Every time the provider stamps comes from `NowUnixMs()`, the injected `TimeProvider`, never the machine clock.
+- Work that must be atomic is one write job; helpers that take an `ITx` do their part inside the caller's job.
+- Index rows are written and deleted in the same job as the row they point at.
+- Object relations resolve through the host's `IObjectRelationLoader`, so an object handed back is the one the
+  Mediator cache holds.

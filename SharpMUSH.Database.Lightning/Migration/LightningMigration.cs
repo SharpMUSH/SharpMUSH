@@ -36,21 +36,21 @@ public partial class LightningDatabase
 	internal static readonly CoreMigration[] CoreMigrations =
 	[
 		new(1, InitialMigrationId, (db, _, ct) => db.ApplyInitialMigrationAsync(ct)),
-		new(1, AccountCredentialMigrationId, (db, _, ct) => db.Store.WriteAsync(MigrateAccountCredentials, ct)),
-		new(1, SessionDigestMigrationId, (db, _, ct) => db.Store.WriteAsync(MigrateSessionDigests, ct)),
-		new(1, OnboardingMigrationId, (db, _, ct) => db.Store.WriteAsync(MigrateOnboarding, ct)),
+		CoreMigration.InOneWriteJob(1, AccountCredentialMigrationId, (_, tx) => MigrateAccountCredentials(tx)),
+		CoreMigration.InOneWriteJob(1, SessionDigestMigrationId, (_, tx) => MigrateSessionDigests(tx)),
+		CoreMigration.InOneWriteJob(1, OnboardingMigrationId, (_, tx) => MigrateOnboarding(tx)),
 		new(1, WikiCategoryCheckpointCodec.MigrationId, (db, options, ct) => db.MigrateWikiCategoryValuesAsync(options, ct)),
-		new(1, WikiCountMigrationId, (db, _, ct) => db.Store.WriteAsync(MigrateWikiCounts, ct)),
-		new(1, ArrivalOrderMigrationId, (db, _, ct) => db.Store.WriteAsync(MigrateArrivalOrder, ct)),
-		new(1, AttributeCountMigrationId, (db, _, ct) => db.Store.WriteAsync(MigrateAttributeCounts, ct)),
-		new(1, WikiTitleMigrationId, (db, _, ct) => db.Store.WriteAsync(MigrateWikiTitles, ct)),
-		new(1, ReferenceStampMigrationId, (db, _, ct) => db.Store.WriteAsync(db.MigrateReferenceStamps, ct)),
-		new(1, FreeNumberMigrationId, (db, _, ct) => db.Store.WriteAsync(MigrateFreeNumbers, ct)),
-		new(1, FeedLineMigrationId, (db, _, ct) => db.Store.WriteAsync(MigrateFeedLines, ct)),
-		new(2, AccountBucketMigrationId, (db, _, ct) => db.Store.WriteAsync(db.MigrateAccountBuckets, ct)),
-		new(2, AttributeLockMigrationId, (db, _, ct) => db.Store.WriteAsync(MigrateAttributeLocks, ct)),
-		new(2, WikiMembersMigrationId, (db, _, ct) => db.Store.WriteAsync(MigrateWikiMembers, ct)),
-		new(3, MailThreadMigrationId, (db, _, ct) => db.Store.WriteAsync(db.MigrateMailThreads, ct)),
+		CoreMigration.InOneWriteJob(1, WikiCountMigrationId, (_, tx) => MigrateWikiCounts(tx)),
+		CoreMigration.InOneWriteJob(1, ArrivalOrderMigrationId, (_, tx) => MigrateArrivalOrder(tx)),
+		CoreMigration.InOneWriteJob(1, AttributeCountMigrationId, (_, tx) => MigrateAttributeCounts(tx)),
+		CoreMigration.InOneWriteJob(1, WikiTitleMigrationId, (_, tx) => MigrateWikiTitles(tx)),
+		CoreMigration.InOneWriteJob(1, ReferenceStampMigrationId, (db, tx) => db.MigrateReferenceStamps(tx)),
+		CoreMigration.InOneWriteJob(1, FreeNumberMigrationId, (db, tx) => db.MigrateFreeNumbers(tx)),
+		CoreMigration.InOneWriteJob(1, FeedLineMigrationId, (_, tx) => MigrateFeedLines(tx)),
+		CoreMigration.InOneWriteJob(2, AccountBucketMigrationId, (db, tx) => db.MigrateAccountBuckets(tx)),
+		CoreMigration.FormatOnly(2, AttributeLockMigrationId),
+		CoreMigration.FormatOnly(2, WikiMembersMigrationId),
+		CoreMigration.InOneWriteJob(3, MailThreadMigrationId, (db, tx) => db.MigrateMailThreads(tx)),
 	];
 
 	/// <summary>The world format this server writes and the newest it opens: the last core migration's.</summary>
@@ -58,7 +58,23 @@ public partial class LightningDatabase
 
 	/// <summary>One core migration: the format it brings a world to, its <c>mig:</c> id, and its body, which skips itself once applied.</summary>
 	internal sealed record CoreMigration(int Format, string Id,
-		Func<LightningDatabase, WikiCategoryMigrationOptions, CancellationToken, ValueTask> Apply);
+		Func<LightningDatabase, WikiCategoryMigrationOptions, CancellationToken, ValueTask> Apply)
+	{
+		/// <summary>
+		/// A migration whose whole body runs in one write job: nothing runs when its mark is already there, and the mark
+		/// is written in the same job as the body, so a crash leaves either both or neither.
+		/// </summary>
+		public static CoreMigration InOneWriteJob(int format, string id, Action<LightningDatabase, ITx> body)
+			=> new(format, id, (db, _, ct) => db.Store.WriteAsync(tx =>
+			{
+				if (MigrationMarks.IsApplied(tx, id)) return;
+				body(db, tx);
+				MigrationMarks.Mark(tx, id, db.NowUnixMs());
+			}, ct));
+
+		/// <summary>A migration that changes no row and exists to move the world format, so an older server refuses the world.</summary>
+		public static CoreMigration FormatOnly(int format, string id) => InOneWriteJob(format, id, (_, _) => { });
+	}
 
 	/// <summary>
 	/// Idempotent world setup, run under <see cref="MigrateLock"/>:
@@ -103,7 +119,7 @@ public partial class LightningDatabase
 
 			foreach (var step in pluginSteps)
 			{
-				var applied = Store.Read(tx => tx.TryGet(Tables.Meta, Keys.Str("mig:" + step.Id), out _));
+				var applied = Store.Read(tx => MigrationMarks.IsApplied(tx, step.Id));
 				if (applied)
 				{
 					continue;
@@ -131,7 +147,7 @@ public partial class LightningDatabase
 	/// <summary>Objects #0-#9 and the ancestor formats, once.</summary>
 	private async ValueTask ApplyInitialMigrationAsync(CancellationToken cancellationToken)
 	{
-		if (Store.Read(tx => tx.TryGet(Tables.Meta, Keys.Str("mig:" + InitialMigrationId), out _))) return;
+		if (Store.Read(tx => MigrationMarks.IsApplied(tx, InitialMigrationId))) return;
 
 		await Store.WriteAsync(ApplyInitialSeed, cancellationToken);
 		// After the object seed because it writes attributes onto #4 owned by #1, and through
@@ -186,12 +202,9 @@ public partial class LightningDatabase
 
 	private static void MigrateOnboarding(ITx tx)
 	{
-		var marker = Keys.Str("mig:" + OnboardingMigrationId);
-		if (tx.TryGet(Tables.Meta, marker, out _)) return;
 		var identity = Keys.Str("onboarding:game-id");
 		if (!tx.TryGet(Tables.Meta, identity, out _))
 			tx.Put(Tables.Meta, identity, Keys.Str(Guid.NewGuid().ToString("N")));
-		tx.Put(Tables.Meta, marker, Codec.Serialize(new MigrationRecord { Id = OnboardingMigrationId, AppliedUnixMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }));
 	}
 
 	/// <summary>
@@ -201,57 +214,37 @@ public partial class LightningDatabase
 	/// </summary>
 	private static void MigrateArrivalOrder(ITx tx)
 	{
-		var marker = Keys.Str("mig:" + ArrivalOrderMigrationId);
-		if (tx.TryGet(Tables.Meta, marker, out _)) return;
 		var placed = tx.Range(Tables.Location.Forward, [])
 			.Select(entry => (Content: Keys.ReadDbref(entry.Key), Container: Keys.ReadDbref(entry.Value)))
 			.ToList();
 		tx.DeletePrefix(Tables.Location.Forward, []);
 		tx.DeletePrefix(Tables.Location.Reverse, []);
-		tx.Delete(Tables.Meta, Keys.Str("next_arrival"));
+		Counters.Arrival.Reset(tx);
 		foreach (var (content, container) in Enumerable.Reverse(placed))
 			SetLocation(tx, content, container);
-		tx.Put(Tables.Meta, marker, Codec.Serialize(new MigrationRecord
-		{
-			Id = ArrivalOrderMigrationId, AppliedUnixMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
-		}));
 	}
 
 	private static void MigrateSessionDigests(ITx tx)
 	{
-		var marker = Keys.Str("mig:" + SessionDigestMigrationId);
-		if (tx.TryGet(Tables.Meta, marker, out _)) return;
 		foreach (var row in tx.Range(Tables.Session, []))
 			tx.Put(Tables.SessionDigest, System.Security.Cryptography.SHA256.HashData(row.Key), row.Value);
-		tx.Put(Tables.Meta, marker, Codec.Serialize(new MigrationRecord
-		{
-			Id = SessionDigestMigrationId, AppliedUnixMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
-		}));
 	}
 
 	private static void MigrateAccountCredentials(ITx tx)
 	{
-		var marker = Keys.Str("mig:" + AccountCredentialMigrationId);
-		if (tx.TryGet(Tables.Meta, marker, out _)) return;
 		foreach (var row in tx.Range(Tables.Account, []).ToArray())
 		{
 			var record = Codec.Deserialize<AccountRecord>(row.Value);
-			tx.Put(Tables.Account, row.Key, Codec.Serialize(record with
+			tx.PutRecord(Tables.Account, row.Key, record with
 			{
 				PasswordHash = string.IsNullOrEmpty(record.PasswordHash) ? null : record.PasswordHash,
 				AllowCharacterPasswordAccountLogin = true
-			}));
+			});
 		}
-		tx.Put(Tables.Meta, marker, Codec.Serialize(new MigrationRecord
-		{
-			Id = AccountCredentialMigrationId, AppliedUnixMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
-		}));
 	}
 
 	private async ValueTask RecordMigrationAsync(string id, CancellationToken cancellationToken)
-		=> await Store.WriteAsync(tx => tx.Put(Tables.Meta, Keys.Str("mig:" + id),
-			Codec.Serialize(new MigrationRecord { Id = id, AppliedUnixMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() })),
-			cancellationToken);
+		=> await Store.WriteAsync(tx => MigrationMarks.Mark(tx, id, NowUnixMs()), cancellationToken);
 
 	/// <summary>Upserts the built-in flag/power/attribute-flag/attribute-entry tables plus any plugin flags. Always runs, keyed by name, so a plugin installed later still lands its flags.</summary>
 	private void UpsertSeedDefinitions(ITx tx)
@@ -268,16 +261,14 @@ public partial class LightningDatabase
 
 		foreach (var (name, symbol, inheritable) in AttributeFlagSeed.Flags)
 		{
-			tx.Put(Tables.AttrFlag, Keys.Upper(name),
-				Codec.Serialize(new AttributeFlagRecord { Name = name, Symbol = symbol, Inheritable = inheritable, System = true }));
+			tx.PutRecord(Tables.AttrFlag, Keys.Upper(name),
+				new AttributeFlagRecord { Name = name, Symbol = symbol, Inheritable = inheritable, System = true });
 		}
 
 		foreach (var (name, aliases, setPerms, unsetPerms) in PowerSeed.Powers)
 		{
 			var key = Keys.Upper(name);
-			var currentPower = tx.TryGet(Tables.Power, key, out var existingPower)
-				? Codec.Deserialize<PowerRecord>(existingPower)
-				: null;
+			var currentPower = tx.GetRecord(Tables.Power, key);
 
 			// Same line as UpsertFlag: a power @power/add created is not the seed's to redefine.
 			if (currentPower is { System: false })
@@ -286,7 +277,7 @@ public partial class LightningDatabase
 			}
 
 			var disabled = currentPower?.Disabled ?? false;
-			tx.Put(Tables.Power, key, Codec.Serialize(new PowerRecord
+			tx.PutRecord(Tables.Power, key, new PowerRecord
 			{
 				Name = name,
 				Aliases = aliases,
@@ -296,7 +287,7 @@ public partial class LightningDatabase
 				TypeRestrictions = [],
 				System = true,
 				Disabled = disabled
-			}));
+			});
 		}
 
 		foreach (var (name, defaultFlags) in AttributeEntrySeed.Entries)
@@ -304,7 +295,7 @@ public partial class LightningDatabase
 			// An index, a watch and the keys are staff's (@attribute/index, /watch, /lock), not the seed's: dropping an index
 			// here would leave its rows unmaintained, and a watch or a key would be lost at the next restart.
 			var stored = ReadAttributeEntryRecord(tx, name);
-			tx.Put(Tables.AttrEntry, Keys.Upper(name), Codec.Serialize(new AttributeEntryRecord
+			tx.PutRecord(Tables.AttrEntry, Keys.Upper(name), new AttributeEntryRecord
 			{
 				Name = name,
 				DefaultFlags = defaultFlags,
@@ -312,7 +303,7 @@ public partial class LightningDatabase
 				Watch = stored?.Watch,
 				ReadLock = stored?.ReadLock,
 				WriteLock = stored?.WriteLock
-			}));
+			});
 		}
 	}
 
@@ -338,7 +329,7 @@ public partial class LightningDatabase
 		}
 
 		var disabled = current?.Disabled ?? false;
-		tx.Put(Tables.Flag, key, Codec.Serialize(new FlagRecord
+		tx.PutRecord(Tables.Flag, key, new FlagRecord
 		{
 			Name = name,
 			Symbol = symbol,
@@ -348,7 +339,7 @@ public partial class LightningDatabase
 			TypeRestrictions = [.. typeRestrictions],
 			System = system,
 			Disabled = disabled
-		}));
+		});
 	}
 
 	/// <summary>
@@ -358,19 +349,19 @@ public partial class LightningDatabase
 	/// command on. Then the two category lists: the seeded ones into a list with none, and any category a
 	/// role or custom permission names but its list does not have, so nothing sits in a missing category.
 	/// </summary>
-	private static void SeedRoles(ITx tx)
+	private void SeedRoles(ITx tx)
 	{
-		var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-		var existing = tx.Range(Tables.Role, []).Select(e => MapRole(Codec.Deserialize<RoleRecord>(e.Value))).ToList();
+		var now = NowUnixMs();
+		var existing = tx.Records(Tables.Role, []).Select(MapRole).ToList();
 		foreach (var role in BuiltInRoles.SeedChanges(existing, now))
 		{
-			tx.Put(Tables.Role, Keys.Str(role.Slug), Codec.Serialize(ToRoleRecord(role)));
+			tx.PutRecord(Tables.Role, Keys.Str(role.Slug), ToRoleRecord(role));
 		}
 
 		SeedCategories(tx, CategoryKind.Role, now,
-			tx.Range(Tables.Role, []).Select(e => Codec.Deserialize<RoleRecord>(e.Value).Category));
+			tx.Records(Tables.Role, []).Select(role => role.Category));
 		SeedCategories(tx, CategoryKind.Permission, now,
-			tx.Range(Tables.CustomPermission, []).Select(e => Codec.Deserialize<CustomPermissionRecord>(e.Value).Category));
+			tx.Records(Tables.CustomPermission, []).Select(permission => permission.Category));
 	}
 
 	/// <summary>
@@ -379,8 +370,8 @@ public partial class LightningDatabase
 	/// </summary>
 	private static void SeedCategories(ITx tx, CategoryKind kind, long now, IEnumerable<string> used)
 	{
-		var categories = tx.Range(CategoryTable(kind), [])
-			.Select(e => Codec.Deserialize<RoleCategoryRecord>(e.Value).Name)
+		var categories = tx.Records<RoleCategoryRecord>(CategoryTable(kind), [])
+			.Select(category => category.Name)
 			.ToHashSet(StringComparer.OrdinalIgnoreCase);
 		if (categories.Count == 0)
 			foreach (var seed in Categories.Seeds(kind))
@@ -399,11 +390,11 @@ public partial class LightningDatabase
 	/// by <see cref="InitialMigrationId"/>.</summary>
 	private void ApplyInitialSeed(ITx tx)
 	{
-		var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+		var now = NowUnixMs();
 		foreach (var seedObject in InitialObjectSeed.Objects)
 		{
 			var dbref = seedObject.Dbref;
-			tx.Put(Tables.Obj, Keys.Dbref(dbref), Codec.Serialize(new ObjectRecord
+			tx.PutRecord(Tables.Obj, Keys.Dbref(dbref), new ObjectRecord
 			{
 				Name = seedObject.Name,
 				Type = seedObject.Type,
@@ -415,7 +406,7 @@ public partial class LightningDatabase
 				Quota = seedObject.Quota,
 				Warnings = null,
 				Locks = new Dictionary<string, LockRecord>()
-			}));
+			});
 			tx.Put(Tables.ObjName, Keys.Lower(seedObject.Name), Keys.Dbref(dbref));
 			IndexObjectType(tx, seedObject.Type, dbref);
 
@@ -451,17 +442,17 @@ public partial class LightningDatabase
 			WriteObjectOverride(tx, room.Dbref, PortalPermission.GamePower("Send_Image"), PermissionState.Allow);
 		}
 
-		tx.Put(Tables.Meta, Keys.Str("next_dbref"), Keys.Dbref(10));
+		Counters.Dbref.Set(tx, 10);
 
 		var admin = new[] { PortalPermission.WikiAdmin };
-		tx.Put(Tables.WikiRequirement, WikiRequirementKey(WikiRuleScope.Namespace, "system"), Codec.Serialize(new WikiRequirementRecord
+		tx.PutRecord(Tables.WikiRequirement, WikiRequirementKey(WikiRuleScope.Namespace, "system"), new WikiRequirementRecord
 		{
 			Scope = "namespace",
 			Key = "system",
 			Required = new() { ["create"] = admin, ["edit"] = admin, ["delete"] = admin },
 			UpdatedBy = "#1",
 			UpdatedAt = now,
-		}));
+		});
 
 		foreach (var category in WikiHelpers.SeededPinnedCategories)
 		{
@@ -480,13 +471,13 @@ public partial class LightningDatabase
 	/// <summary>Raises <c>next_dbref</c> to (highest key in <c>obj</c>) + 1 when that is larger than what is stored — the floor a wiped-and-reimported world needs, never a ceiling this lowers.</summary>
 	/// <summary>Raises <c>next_dbref</c> past every object and every number a recover entry holds.</summary>
 	private static void RecomputeNextDbref(ITx tx)
-		=> RaiseCounter(tx, "next_dbref", Math.Max(HighestKey(tx, Tables.Obj), HighestKey(tx, Tables.Recover)));
+		=> Counters.Dbref.Raise(tx, Math.Max(HighestKey(tx, Tables.Obj), HighestKey(tx, Tables.Recover)));
 
 	private static void EnsureServerState(ITx tx)
 	{
 		if (!tx.TryGet(Tables.State, Keys.Str("state"), out _))
 		{
-			tx.Put(Tables.State, Keys.Str("state"), Codec.Serialize(new ServerStateRecord()));
+			tx.PutRecord(Tables.State, Keys.Str("state"), new ServerStateRecord());
 		}
 	}
 }

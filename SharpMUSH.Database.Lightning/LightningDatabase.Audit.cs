@@ -49,7 +49,7 @@ public partial class LightningDatabase : IAuditStore
 				.Select(entry => BinaryPrimitives.ReadUInt32BigEndian(entry.Key.AsSpan(8)) + 1)
 				.FirstOrDefault();
 			var key = AuditKey(atMs, sequence);
-			tx.Put(Tables.Audit, key, Codec.Serialize(record));
+			tx.PutRecord(Tables.Audit, key, record);
 			return ToEntry(key, record);
 		}, cancellationToken);
 	}
@@ -69,7 +69,7 @@ public partial class LightningDatabase : IAuditStore
 
 		var fromMs = filter.From?.ToUnixTimeMilliseconds();
 
-		return ValueTask.FromResult(Store.Read(tx =>
+		return ReadValueTask(tx =>
 		{
 			var rows = before is null
 				? tx.RangeReverse(Tables.Audit, [])
@@ -91,7 +91,7 @@ public partial class LightningDatabase : IAuditStore
 			}
 
 			return new AuditPage(entries, null);
-		}));
+		});
 	}
 
 	private static bool Matches(AuditRecord record, AuditFilter filter)

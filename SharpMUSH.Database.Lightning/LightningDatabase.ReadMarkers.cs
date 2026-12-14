@@ -16,8 +16,7 @@ public partial class LightningDatabase
 		CancellationToken cancellationToken = default)
 	{
 		var creation = CreationOf(character);
-		IReadOnlyList<SharpReadMarker> markers = Store.Read(tx => tx.Range(Tables.ReadMarker, Keys.Composite(character.Number, ""))
-			.Select(entry => Codec.Deserialize<ReadMarkerRecord>(entry.Value))
+		IReadOnlyList<SharpReadMarker> markers = Store.Read(tx => tx.Records(Tables.ReadMarker, Keys.Composite(character.Number, ""))
 			.Where(record => record.CharacterCreationTime == creation)
 			.Select(ToMarker)
 			.ToList());
@@ -32,21 +31,21 @@ public partial class LightningDatabase
 		return await Store.WriteAsync(tx =>
 		{
 			// A row left by an earlier holder of this dbref is not this character's, and is replaced.
-			if (tx.TryGet(Tables.ReadMarker, key, out var bytes)
-				&& Codec.Deserialize<ReadMarkerRecord>(bytes) is { } existing
+			if (tx.TryGetRecord(Tables.ReadMarker, key, out var record)
+				&& record is { } existing
 				&& existing.CharacterCreationTime == creation
 				&& !marker.IsPast(ToMarker(existing)))
 			{
 				return ToMarker(existing);
 			}
 
-			tx.Put(Tables.ReadMarker, key, Codec.Serialize(new ReadMarkerRecord
+			tx.PutRecord(Tables.ReadMarker, key, new ReadMarkerRecord
 			{
 				CharacterCreationTime = creation,
 				Scope = marker.Scope,
 				LastReadId = marker.LastReadId,
 				LastReadAtMs = marker.LastReadAt.ToUnixTimeMilliseconds()
-			}));
+			});
 			return marker with { LastReadAt = DateTimeOffset.FromUnixTimeMilliseconds(marker.LastReadAt.ToUnixTimeMilliseconds()) };
 		}, cancellationToken);
 	}

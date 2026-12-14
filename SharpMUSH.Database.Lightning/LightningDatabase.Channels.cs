@@ -102,8 +102,8 @@ public partial class LightningDatabase
 
 	public ValueTask<SharpChannel?> GetChannelAsync(string name, CancellationToken cancellationToken = default)
 	{
-		var result = Store.Read(tx => tx.TryGet(Tables.Chan, ChanKey(name), out var bytes)
-			? MapRecordToChannel(Codec.Deserialize<ChannelRecord>(bytes))
+		var result = Store.Read(tx => tx.TryGetRecord(Tables.Chan, ChanKey(name), out var record)
+			? MapRecordToChannel(record)
 			: null);
 		return ValueTask.FromResult(result);
 	}
@@ -131,7 +131,7 @@ public partial class LightningDatabase
 		CancellationToken cancellationToken = default)
 	{
 		var memberKey = ChanMemberKey(channel.Name.ToPlainText().ToUpperInvariant(), member.Number);
-		return ValueTask.FromResult(Store.Read<Found<SharpChannelStatus>>(tx =>
+		return ReadValueTask<Found<SharpChannelStatus>>(tx =>
 		{
 			if (!tx.TryGet(Tables.ChanMember, memberKey, out var bytes)
 				|| ReadObject(tx, member.Number) is not { } found
@@ -141,7 +141,7 @@ public partial class LightningDatabase
 			}
 
 			return MapChannelStatus(Codec.Deserialize<ChannelMemberRecord>(bytes));
-		}));
+		});
 	}
 
 	public ValueTask<int> GetChannelMemberCountAsync(SharpChannel channel, CancellationToken cancellationToken = default)
@@ -150,14 +150,14 @@ public partial class LightningDatabase
 		// No member is decoded or hydrated, but this is still a cursor walk over the channel's membership rows
 		// (ChanMember is not a duplicate table, so there is no O(1) count), plus a point read of each member's
 		// object row: a membership is counted only when its object is there, as the member listing requires.
-		return ValueTask.FromResult(Store.Read(tx => tx.Range(Tables.ChanMember, prefix)
-			.Count(entry => tx.TryGet(Tables.Obj, entry.Key.AsSpan(entry.Key.Length - 8, 8), out _))));
+		return ReadValueTask(tx => tx.Range(Tables.ChanMember, prefix)
+			.Count(entry => tx.TryGet(Tables.Obj, entry.Key.AsSpan(entry.Key.Length - 8, 8), out _)));
 	}
 
 	private IAsyncEnumerable<SharpChannel> GetMemberChannelsCoreAsync(long dbref, CancellationToken ct)
 		=> Store.DupsMapAsync(Tables.RevChanMember, Keys.Dbref(dbref),
-			(tx, upperNameBytes) => tx.TryGet(Tables.Chan, upperNameBytes, out var chanBytes)
-				? MapRecordToChannel(Codec.Deserialize<ChannelRecord>(chanBytes))
+			(tx, upperNameBytes) => tx.TryGetRecord(Tables.Chan, upperNameBytes, out var record)
+				? MapRecordToChannel(record)
 				: null,
 			ct: ct);
 
@@ -192,10 +192,10 @@ public partial class LightningDatabase
 				Buffer = 0,
 				Owner = ownerKey
 			};
-			tx.Put(Tables.Chan, key, Codec.Serialize(record));
+			tx.PutRecord(Tables.Chan, key, record);
 
 			var memberRecord = new ChannelMemberRecord { Gagged = false, Mute = false, Hide = false, Combine = false, Title = "" };
-			tx.Put(Tables.ChanMember, ChanMemberKey(upperName, ownerKey), Codec.Serialize(memberRecord));
+			tx.PutRecord(Tables.ChanMember, ChanMemberKey(upperName, ownerKey), memberRecord);
 			tx.Put(Tables.RevChanMember, Keys.Dbref(ownerKey), key);
 
 			return (ChannelCreationResult)new Success();
@@ -251,7 +251,7 @@ public partial class LightningDatabase
 
 			if (oldKey.AsSpan().SequenceEqual(newKey))
 			{
-				tx.Put(Tables.Chan, oldKey, Codec.Serialize(updated));
+				tx.PutRecord(Tables.Chan, oldKey, updated);
 				return;
 			}
 
@@ -259,7 +259,7 @@ public partial class LightningDatabase
 			// row under the old name, and every reverse-index entry that points at it — otherwise the
 			// channel becomes unreachable under its new name while its members still point at the old one.
 			tx.Delete(Tables.Chan, oldKey);
-			tx.Put(Tables.Chan, newKey, Codec.Serialize(updated));
+			tx.PutRecord(Tables.Chan, newKey, updated);
 
 			var newUpperName = newName.ToUpperInvariant();
 			foreach (var (memberKey, memberValue) in tx.Range(Tables.ChanMember, ChanMemberPrefix(oldKey)).ToList())
@@ -281,14 +281,13 @@ public partial class LightningDatabase
 	{
 		var oldScope = ReadMarkerScope.Channel(oldId);
 		var newScope = ReadMarkerScope.Channel(newId);
-		foreach (var (key, value) in tx.Range(Tables.ReadMarker, []).ToList())
+		foreach (var (key, record) in tx.Range(Tables.ReadMarker, []).ToList().AsRecords(Tables.ReadMarker))
 		{
-			var record = Codec.Deserialize<ReadMarkerRecord>(value);
 			if (!string.Equals(record.Scope, oldScope, StringComparison.Ordinal)) continue;
 
 			tx.Delete(Tables.ReadMarker, key);
-			tx.Put(Tables.ReadMarker, Keys.Composite(Keys.ReadDbref(key), newScope),
-				Codec.Serialize(record with { Scope = newScope }));
+			tx.PutRecord(Tables.ReadMarker, Keys.Composite(Keys.ReadDbref(key), newScope),
+				record with { Scope = newScope });
 		}
 	}
 
@@ -305,7 +304,7 @@ public partial class LightningDatabase
 			}
 
 			var record = Codec.Deserialize<ChannelRecord>(bytes);
-			tx.Put(Tables.Chan, key, Codec.Serialize(record with { Owner = ownerKey }));
+			tx.PutRecord(Tables.Chan, key, record with { Owner = ownerKey });
 		}, cancellationToken);
 	}
 
@@ -335,7 +334,7 @@ public partial class LightningDatabase
 
 		await Store.WriteAsync(tx =>
 		{
-			tx.Put(Tables.ChanMember, ChanMemberKey(channelName.ToUpperInvariant(), memberDbref), Codec.Serialize(memberRecord));
+			tx.PutRecord(Tables.ChanMember, ChanMemberKey(channelName.ToUpperInvariant(), memberDbref), memberRecord);
 			tx.Put(Tables.RevChanMember, Keys.Dbref(memberDbref), key);
 		}, cancellationToken);
 	}
@@ -375,7 +374,7 @@ public partial class LightningDatabase
 				Mute = status.Mute ?? record.Mute,
 				Title = status.Title is not null ? MarkupTextSerializer.Serialize(status.Title) : record.Title
 			};
-			tx.Put(Tables.ChanMember, memberKey, Codec.Serialize(updated));
+			tx.PutRecord(Tables.ChanMember, memberKey, updated);
 		}, cancellationToken);
 	}
 }

@@ -107,7 +107,7 @@ public partial class LightningDatabase
 	}
 
 	public Task<WikiFactIndexStatus> GetFactIndexStatusAsync()
-		=> Task.FromResult(Store.Read(tx => FactIndexStatus(tx, ReadFactIndexState(tx))));
+		=> ReadTask(tx => FactIndexStatus(tx, ReadFactIndexState(tx)));
 
 	private static WikiFactIndexStatus FactIndexStatus(ITx tx, FactIndexState state)
 	{

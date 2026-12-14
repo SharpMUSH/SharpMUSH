@@ -26,28 +26,26 @@ public partial class LightningDatabase : IActivityStore
 			foreach (var day in batch.Players)
 			{
 				var key = DayKey(day.Day, day.Player);
-				var kept = tx.TryGet(Tables.ActivityPlayer, key, out var value)
-					? Codec.Deserialize<ActivityPlayerRecord>(value)
-					: new ActivityPlayerRecord();
-				tx.Put(Tables.ActivityPlayer, key, Codec.Serialize(new ActivityPlayerRecord
+				var kept = tx.GetRecord(Tables.ActivityPlayer, key)
+					?? new ActivityPlayerRecord();
+				tx.PutRecord(Tables.ActivityPlayer, key, new ActivityPlayerRecord
 				{
 					Poses = kept.Poses + day.Poses,
 					Hours = kept.Hours | day.Hours
-				}));
+				});
 			}
 
 			foreach (var day in batch.Rooms)
 			{
 				var key = DayKey(day.Day, day.Room);
-				var kept = tx.TryGet(Tables.ActivityRoom, key, out var value)
-					? Codec.Deserialize<ActivityRoomRecord>(value)
-					: new ActivityRoomRecord();
-				tx.Put(Tables.ActivityRoom, key, Codec.Serialize(new ActivityRoomRecord
+				var kept = tx.GetRecord(Tables.ActivityRoom, key)
+					?? new ActivityRoomRecord();
+				tx.PutRecord(Tables.ActivityRoom, key, new ActivityRoomRecord
 				{
 					Poses = kept.Poses + day.Poses,
 					Scenes = kept.Scenes + day.Scenes,
 					Posers = kept.Posers.Union(day.Posers).Order().ToArray()
-				}));
+				});
 			}
 
 			foreach (var (dbref, at) in batch.LastPoses)
@@ -60,7 +58,7 @@ public partial class LightningDatabase : IActivityStore
 	}
 
 	public ValueTask<ActivityWindow> GetActivityAsync(int fromDay, int toDay, CancellationToken cancellationToken = default)
-		=> ValueTask.FromResult(Store.Read(tx =>
+		=> ReadValueTask(tx =>
 		{
 			var players = new List<ActivityPlayerDay>();
 			foreach (var (key, value) in Days(tx, Tables.ActivityPlayer, fromDay, toDay))
@@ -83,7 +81,7 @@ public partial class LightningDatabase : IActivityStore
 			}
 
 			return new ActivityWindow(players, rooms, last);
-		}));
+		});
 
 	private static IEnumerable<(byte[] Key, byte[] Value)> Days(ITx tx, TableDef table, int fromDay, int toDay)
 		=> tx.RangeFromKey(table, Keys.Dbref(fromDay)).TakeWhile(row => ReadDay(row.Key) <= toDay);

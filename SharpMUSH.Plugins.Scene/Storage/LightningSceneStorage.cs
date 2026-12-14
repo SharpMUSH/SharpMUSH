@@ -110,9 +110,13 @@ public sealed partial class LightningSceneStorage : ISceneStorage
 	private readonly TableDef _meta;
 	private readonly TableDef _objects;
 
-	public LightningSceneStorage(ILightningStorageAccessor accessor)
+	private readonly TimeProvider _clock;
+
+	/// <param name="clock">What pose, edit and scene times are stamped from; the system clock when omitted.</param>
+	public LightningSceneStorage(ILightningStorageAccessor accessor, TimeProvider? clock = null)
 	{
 		_accessor = accessor;
+		_clock = clock ?? TimeProvider.System;
 		_scenes = accessor.OpenTable("scene", duplicates: false);
 		_sceneIdx = accessor.OpenTable("scene.idx", duplicates: true);
 		_participants = accessor.OpenTable("scene.part", duplicates: false);
@@ -1148,7 +1152,7 @@ public sealed partial class LightningSceneStorage : ISceneStorage
 
 	#region Internals — keys, ids and indexes
 
-	private static long UtcMillis() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+	private long UtcMillis() => _clock.GetUtcNow().ToUnixTimeMilliseconds();
 
 	private static byte[] Encode<T>(T value) => JsonSerializer.SerializeToUtf8Bytes(value, JsonOptions);
 

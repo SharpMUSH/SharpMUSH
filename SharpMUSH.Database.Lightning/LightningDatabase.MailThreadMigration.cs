@@ -21,9 +21,6 @@ public partial class LightningDatabase
 
 	private void MigrateMailThreads(ITx tx)
 	{
-		var marker = Keys.Str("mig:" + MailThreadMigrationId);
-		if (tx.TryGet(Tables.Meta, marker, out _)) return;
-
 		var sends = new Dictionary<long, PendingSend>();
 		foreach (var (key, value) in tx.Range(Tables.Mail, []).ToList())
 		{
@@ -44,11 +41,6 @@ public partial class LightningDatabase
 			PutMail(tx, key, record with { Message = send.Id, Thread = send.Id });
 			tx.Put(Tables.MailThread, MailThreadKey(send.Id, mailId), []);
 		}
-
-		tx.Put(Tables.Meta, marker, Codec.Serialize(new MigrationRecord
-		{
-			Id = MailThreadMigrationId, AppliedUnixMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
-		}));
 	}
 
 	/// <summary>

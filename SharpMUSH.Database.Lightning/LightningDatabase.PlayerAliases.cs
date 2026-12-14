@@ -49,6 +49,6 @@ public partial class LightningDatabase
 			tx.Put(Tables.ObjName, Keys.Lower(alias), key);
 		}
 
-		tx.Put(Tables.Obj, key, Codec.Serialize(record with { Aliases = aliases }));
+		tx.PutRecord(Tables.Obj, key, record with { Aliases = aliases });
 	}
 }

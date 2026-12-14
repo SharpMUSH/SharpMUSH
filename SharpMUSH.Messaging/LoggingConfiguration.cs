@@ -40,7 +40,6 @@ public static class LoggingConfiguration
 		}
 
 		// GKE also exposes project ID via GCE metadata server
-		// Check for metadata server availability (indicates GCP environment)
 		if (IsRunningInKubernetes())
 		{
 			try

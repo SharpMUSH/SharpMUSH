@@ -271,7 +271,6 @@ public class SharpMUSHBooleanExpressionVisitor(
 	{
 		var typeText = context.objectType().GetText().ToUpper().Trim();
 
-		// Validate that the type is one of the four valid MUSH object types
 		if (typeText != "PLAYER" && typeText != "THING" && typeText != "EXIT" && typeText != "ROOM")
 		{
 			return False;
@@ -403,7 +402,6 @@ public class SharpMUSHBooleanExpressionVisitor(
 		// Ordinary keys allow identity or direct carry; explicit exact keys allow identity only.
 		return (gatedObj, unlockerObj) =>
 		{
-			// Check if unlocker IS the target
 			if (unlockerObj.Object().DBRef.Matches(lockDbRef))
 				return TrueResult;
 

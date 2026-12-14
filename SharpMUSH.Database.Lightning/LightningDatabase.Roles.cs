@@ -46,10 +46,10 @@ public partial class LightningDatabase
 	};
 
 	private static SharpRole? ReadRoleBySlug(ITx tx, string slug)
-		=> tx.TryGet(Tables.Role, Keys.Str(slug), out var bytes) ? MapRole(Codec.Deserialize<RoleRecord>(bytes)) : null;
+		=> tx.TryGetRecord(Tables.Role, Keys.Str(slug), out var record) ? MapRole(record) : null;
 
 	public async Task UpsertRoleAsync(SharpRole role)
-		=> await Store.WriteAsync(tx => tx.Put(Tables.Role, Keys.Str(role.Slug), Codec.Serialize(ToRoleRecord(role))));
+		=> await Store.WriteAsync(tx => tx.PutRecord(Tables.Role, Keys.Str(role.Slug), ToRoleRecord(role)));
 
 	public Task<Found<SharpRole>> GetRoleAsync(string slug)
 		=> GetRoleAsync(slug, CancellationToken.None);
@@ -57,15 +57,15 @@ public partial class LightningDatabase
 	public Task<Found<SharpRole>> GetRoleAsync(string slug, CancellationToken cancellationToken)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
-		var role = Store.Read(tx => ReadRoleBySlug(tx, slug));
+		var role = Store.Read(tx => tx.FindRecord(Tables.Role, Keys.Str(slug)).Select(MapRole));
 		cancellationToken.ThrowIfCancellationRequested();
-		return Task.FromResult<Found<SharpRole>>(role is null ? new NotFound() : role);
+		return Task.FromResult(role);
 	}
 
 	public Task<IReadOnlyList<SharpRole>> GetRolesAsync(CancellationToken cancellationToken = default)
 	{
-		var roles = Store.Read(tx => tx.Range(Tables.Role, [])
-			.Select(e => MapRole(Codec.Deserialize<RoleRecord>(e.Value)))
+		var roles = Store.Read(tx => tx.Records(Tables.Role, [])
+			.Select(MapRole)
 			.OrderByDescending(r => r.Priority)
 			.ThenBy(r => r.Slug, StringComparer.Ordinal)
 			.ToList());
@@ -129,7 +129,7 @@ public partial class LightningDatabase
 			if (state == PermissionState.Inherit) overrides.Remove(scope);
 			else overrides[scope] = (int)state;
 			if (overrides.Count == 0) tx.Delete(Tables.AccountPermission, Keys.Str(key));
-			else tx.Put(Tables.AccountPermission, Keys.Str(key), Codec.Serialize(overrides));
+			else tx.PutRecord(Tables.AccountPermission, Keys.Str(key), overrides);
 			WriteReach(tx, Tables.AccountPermissionReach, Keys.Str(key), scope, state == PermissionState.Inherit ? null : reach);
 		});
 	}
@@ -138,33 +138,33 @@ public partial class LightningDatabase
 	{
 		cancellationToken.ThrowIfCancellationRequested();
 		var key = Keys.Str(ParseAccountId(accountId));
-		return Task.FromResult<IReadOnlyDictionary<string, string>>(Store.Read(tx => ReadReaches(tx, Tables.AccountPermissionReach, key)));
+		return ReadTask<IReadOnlyDictionary<string, string>>(tx => ReadReaches(tx, Tables.AccountPermissionReach, key));
 	}
 
 	/// <summary>Sets or clears the reach of one override in the reach record under <paramref name="key"/>.</summary>
-	internal static void WriteReach(ITx tx, TableDef table, byte[] key, string scope, string? reach)
+	internal static void WriteReach(ITx tx, RecordTable<Dictionary<string, string>> table, byte[] key, string scope, string? reach)
 	{
 		var reaches = ReadReaches(tx, table, key);
 		if (reach is null) reaches.Remove(scope);
 		else reaches[scope] = reach.ToLowerInvariant();
 		if (reaches.Count == 0) tx.Delete(table, key);
-		else tx.Put(table, key, Codec.Serialize(reaches));
+		else tx.PutRecord(table, key, reaches);
 	}
 
-	internal static Dictionary<string, string> ReadReaches(ITx tx, TableDef table, byte[] key)
-		=> tx.TryGet(table, key, out var bytes)
-			? new Dictionary<string, string>(Codec.Deserialize<Dictionary<string, string>>(bytes), StringComparer.OrdinalIgnoreCase)
+	internal static Dictionary<string, string> ReadReaches(ITx tx, RecordTable<Dictionary<string, string>> table, byte[] key)
+		=> tx.TryGetRecord(table, key, out var record)
+			? new Dictionary<string, string>(record, StringComparer.OrdinalIgnoreCase)
 			: new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
 	private static Dictionary<string, int> ReadOverrides(ITx tx, string accountKey)
-		=> tx.TryGet(Tables.AccountPermission, Keys.Str(accountKey), out var bytes)
-			? new Dictionary<string, int>(Codec.Deserialize<Dictionary<string, int>>(bytes), StringComparer.OrdinalIgnoreCase)
+		=> tx.TryGetRecord(Tables.AccountPermission, Keys.Str(accountKey), out var record)
+			? new Dictionary<string, int>(record, StringComparer.OrdinalIgnoreCase)
 			: new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
 	public Task<IReadOnlyList<string>> GetObjectRolesAsync(int number, CancellationToken cancellationToken = default)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
-		return Task.FromResult<IReadOnlyList<string>>(Store.Read(tx => ReadObjectRoles(tx, number)));
+		return ReadTask<IReadOnlyList<string>>(tx => ReadObjectRoles(tx, number));
 	}
 
 	internal static List<string> ReadObjectRoles(ITx tx, long number)
@@ -215,7 +215,7 @@ public partial class LightningDatabase
 		if (state == PermissionState.Inherit) overrides.Remove(scope);
 		else overrides[scope] = (int)state;
 		if (overrides.Count == 0) tx.Delete(Tables.ObjPermission, Keys.Dbref(number));
-		else tx.Put(Tables.ObjPermission, Keys.Dbref(number), Codec.Serialize(overrides));
+		else tx.PutRecord(Tables.ObjPermission, Keys.Dbref(number), overrides);
 		WriteReach(tx, Tables.ObjPermissionReach, Keys.Dbref(number), scope, state == PermissionState.Inherit ? null : reach);
 	}
 
@@ -227,15 +227,14 @@ public partial class LightningDatabase
 	}
 
 	internal static Dictionary<string, int> ReadObjectOverrides(ITx tx, long number)
-		=> tx.TryGet(Tables.ObjPermission, Keys.Dbref(number), out var bytes)
-			? new Dictionary<string, int>(Codec.Deserialize<Dictionary<string, int>>(bytes), StringComparer.OrdinalIgnoreCase)
+		=> tx.TryGetRecord(Tables.ObjPermission, Keys.Dbref(number), out var record)
+			? new Dictionary<string, int>(record, StringComparer.OrdinalIgnoreCase)
 			: new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
 	public Task<IReadOnlyList<CustomPermission>> GetCustomPermissionsAsync(CancellationToken cancellationToken = default)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
-		var permissions = Store.Read(tx => tx.Range(Tables.CustomPermission, [])
-			.Select(e => Codec.Deserialize<CustomPermissionRecord>(e.Value))
+		var permissions = Store.Read(tx => tx.Records(Tables.CustomPermission, [])
 			.Select(r => new CustomPermission(r.Scope, r.Category, r.Description, r.CreatedAt))
 			.OrderBy(p => p.Scope, StringComparer.Ordinal)
 			.ToList());
@@ -243,19 +242,19 @@ public partial class LightningDatabase
 	}
 
 	public async Task UpsertCustomPermissionAsync(CustomPermission permission)
-		=> await Store.WriteAsync(tx => tx.Put(Tables.CustomPermission, Keys.Str(permission.Scope), Codec.Serialize(new CustomPermissionRecord
+		=> await Store.WriteAsync(tx => tx.PutRecord(Tables.CustomPermission, Keys.Str(permission.Scope), new CustomPermissionRecord
 		{
 			Scope = permission.Scope,
 			Category = permission.Category,
 			Description = permission.Description,
 			CreatedAt = permission.CreatedAt
-		})));
+		}));
 
 	public Task<IReadOnlyList<RoleCategory>> GetCategoriesAsync(CategoryKind kind, CancellationToken cancellationToken = default)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
-		var categories = Store.Read(tx => tx.Range(CategoryTable(kind), [])
-			.Select(e => MapCategory(Codec.Deserialize<RoleCategoryRecord>(e.Value)))
+		var categories = Store.Read(tx => tx.Records<RoleCategoryRecord>(CategoryTable(kind), [])
+			.Select(MapCategory)
 			.OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
 			.ToList());
 		return Task.FromResult<IReadOnlyList<RoleCategory>>(categories);
@@ -271,43 +270,41 @@ public partial class LightningDatabase
 			PutCategory(tx, kind, renamed);
 
 			if (kind == CategoryKind.Role)
-				foreach (var (key, value) in tx.Range(Tables.Role, []).ToList())
+				foreach (var (key, role) in tx.Range(Tables.Role, []).ToList().AsRecords(Tables.Role))
 				{
-					var role = Codec.Deserialize<RoleRecord>(value);
 					if (string.Equals(role.Category, name, StringComparison.OrdinalIgnoreCase))
-						tx.Put(Tables.Role, key, Codec.Serialize(role with { Category = renamed.Name }));
+						tx.PutRecord(Tables.Role, key, role with { Category = renamed.Name });
 				}
 			else
-				foreach (var (key, value) in tx.Range(Tables.CustomPermission, []).ToList())
+				foreach (var (key, permission) in tx.Range(Tables.CustomPermission, []).ToList().AsRecords(Tables.CustomPermission))
 				{
-					var permission = Codec.Deserialize<CustomPermissionRecord>(value);
 					if (string.Equals(permission.Category, name, StringComparison.OrdinalIgnoreCase))
-						tx.Put(Tables.CustomPermission, key, Codec.Serialize(permission with { Category = renamed.Name }));
+						tx.PutRecord(Tables.CustomPermission, key, permission with { Category = renamed.Name });
 				}
 		});
 
 	public async Task RemoveCategoryAsync(CategoryKind kind, string name)
 		=> await Store.WriteAsync(tx => tx.Delete(CategoryTable(kind), CategoryKey(name)));
 
-	internal static TableDef CategoryTable(CategoryKind kind)
+	internal static RecordTable<RoleCategoryRecord> CategoryTable(CategoryKind kind)
 		=> kind == CategoryKind.Role ? Tables.RoleCategory : Tables.PermissionCategory;
 
 	internal static byte[] CategoryKey(string name) => Keys.Str(name.ToLowerInvariant());
 
 	internal static void PutCategory(ITx tx, CategoryKind kind, RoleCategory category)
-		=> tx.Put(CategoryTable(kind), CategoryKey(category.Name), Codec.Serialize(new RoleCategoryRecord
+		=> tx.PutRecord(CategoryTable(kind), CategoryKey(category.Name), new RoleCategoryRecord
 		{
 			Name = category.Name,
 			Description = category.Description,
 			CreatedAt = category.CreatedAt
-		}));
+		});
 
 	private static RoleCategory MapCategory(RoleCategoryRecord r) => new(r.Name, r.Description, r.CreatedAt);
 
 	public Task<PermissionOverrideHolders> GetOverridesOfAsync(string scope, CancellationToken cancellationToken = default)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
-		return Task.FromResult(Store.Read(tx =>
+		return ReadTask(tx =>
 		{
 			var accounts = new Dictionary<string, PermissionState>(StringComparer.Ordinal);
 			foreach (var (key, value) in tx.Range(Tables.AccountPermission, []))
@@ -338,7 +335,7 @@ public partial class LightningDatabase
 			}
 
 			return new PermissionOverrideHolders(accounts, objects) { AccountReaches = accountReaches, ObjectReaches = objectReaches };
-		}));
+		});
 	}
 
 	private static PermissionState? StateOf(byte[] overrides, string scope)
@@ -350,12 +347,11 @@ public partial class LightningDatabase
 		{
 			tx.Delete(Tables.CustomPermission, Keys.Str(scope));
 
-			foreach (var (key, value) in tx.Range(Tables.Role, []).ToList())
+			foreach (var (key, role) in tx.Range(Tables.Role, []).ToList().AsRecords(Tables.Role))
 			{
-				var role = Codec.Deserialize<RoleRecord>(value);
 				var kept = role.Permissions.Where(p => !string.Equals(p.Key, scope, StringComparison.OrdinalIgnoreCase))
 					.ToDictionary(p => p.Key, p => p.Value);
-				if (kept.Count != role.Permissions.Count) tx.Put(Tables.Role, key, Codec.Serialize(role with { Permissions = kept }));
+				if (kept.Count != role.Permissions.Count) tx.PutRecord(Tables.Role, key, role with { Permissions = kept });
 			}
 
 			foreach (var table in new[] { Tables.AccountPermission, Tables.ObjPermission })
@@ -364,7 +360,7 @@ public partial class LightningDatabase
 					var overrides = new Dictionary<string, int>(Codec.Deserialize<Dictionary<string, int>>(value), StringComparer.OrdinalIgnoreCase);
 					if (!overrides.Remove(scope)) continue;
 					if (overrides.Count == 0) tx.Delete(table, key);
-					else tx.Put(table, key, Codec.Serialize(overrides));
+					else tx.PutRecord(table, key, overrides);
 				}
 
 			foreach (var table in new[] { Tables.AccountPermissionReach, Tables.ObjPermissionReach })

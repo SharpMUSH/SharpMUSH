@@ -52,21 +52,21 @@ public partial class LightningDatabase
 				PermissionReaches = tx.TryGet(Tables.ObjPermissionReach, key, out var reaches) ? reaches : null,
 				Account = tx.TryGet(Tables.AccountChar.Reverse, key, out var account) ? Keys.ReadStr(account) : null,
 				DestroyedBy = destroyedBy?.ToString(),
-				DestroyedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+				DestroyedAt = NowUnixMs(),
 				Bytes = ContentBytes(tx, n)
 			};
 
 			TearDownObject(tx, n, found.Record, keepContent: true);
-			tx.Put(Tables.Recover, key, Codec.Serialize(entry));
+			tx.PutRecord(Tables.Recover, key, entry);
 
 			_logger.LogInformation("Moved object #{DbRef} ({Name}) to the recover list", n, found.Record.Name);
 			return true;
 		}, cancellationToken, character: dbref);
 
 	public ValueTask<Found<RecoverEntry>> GetRecoverEntryAsync(int number, CancellationToken cancellationToken = default)
-		=> ValueTask.FromResult(Store.Read<Found<RecoverEntry>>(tx => ReadRecover(tx, number) is { } record
+		=> ReadValueTask<Found<RecoverEntry>>(tx => ReadRecover(tx, number) is { } record
 			? MapRecoverEntry(number, record)
-			: new NotFound()));
+			: new NotFound());
 
 	public async IAsyncEnumerable<RecoverEntry> GetRecoverEntriesAsync(
 		[EnumeratorCancellation] CancellationToken cancellationToken = default)
@@ -117,7 +117,7 @@ public partial class LightningDatabase
 				return new Error<string>($"A player named {record.Name} exists.");
 			}
 
-			tx.Put(Tables.Obj, key, Codec.Serialize(record));
+			tx.PutRecord(Tables.Obj, key, record);
 			tx.Put(Tables.ObjName, Keys.Lower(record.Name), key);
 			foreach (var alias in record.Aliases)
 			{
@@ -185,22 +185,21 @@ public partial class LightningDatabase
 				return false;
 			}
 
-			tx.Put(Tables.Recover, Keys.Dbref(n), Codec.Serialize(entry with
+			tx.PutRecord(Tables.Recover, Keys.Dbref(n), entry with
 			{
 				KeptBy = keep?.By.ToString(),
 				KeepReason = keep?.Reason,
 				KeptAt = keep?.At.ToUnixTimeMilliseconds()
-			}));
+			});
 			return true;
 		}, cancellationToken);
 
 	public ValueTask<RecoverListUsage> MeasureRecoverListAsync(CancellationToken cancellationToken = default)
-		=> ValueTask.FromResult(Store.Read(tx =>
+		=> ReadValueTask(tx =>
 		{
 			long entries = 0, bytes = 0, kept = 0, keptBytes = 0;
-			foreach (var (_, value) in tx.Range(Tables.Recover, []))
+			foreach (var (_, record) in tx.RecordEntries(Tables.Recover, []))
 			{
-				var record = Codec.Deserialize<RecoverRecord>(value);
 				entries++;
 				bytes += record.Bytes;
 				if (record.KeptBy is null) continue;
@@ -209,13 +208,13 @@ public partial class LightningDatabase
 			}
 
 			return new RecoverListUsage(entries, bytes, kept, keptBytes);
-		}));
+		});
 
 	/// <summary>Whether <paramref name="number"/> is held by a recover entry, which the allocator never hands out.</summary>
 	internal static bool IsHeldByRecoverEntry(ITx tx, long number) => tx.TryGet(Tables.Recover, Keys.Dbref(number), out _);
 
 	private static RecoverRecord? ReadRecover(ITx tx, long number)
-		=> tx.TryGet(Tables.Recover, Keys.Dbref(number), out var bytes) ? Codec.Deserialize<RecoverRecord>(bytes) : null;
+		=> tx.GetRecord(Tables.Recover, Keys.Dbref(number));
 
 	/// <summary>The objid an object's single-valued relation names, or null when it has none or the target is gone.</summary>
 	private static string? EdgeObjid(ITx tx, TableDef forward, long from)
@@ -234,9 +233,8 @@ public partial class LightningDatabase
 	/// <summary>Lists a restored object's copies of every indexed attribute, as building the index would have.</summary>
 	private void ReindexObjectAttributes(ITx tx, long n, string type)
 	{
-		foreach (var (_, value) in tx.Range(Tables.AttrEntry, []).ToList())
+		foreach (var (_, entry) in tx.Range(Tables.AttrEntry, []).ToList().AsRecords(Tables.AttrEntry))
 		{
-			var entry = Codec.Deserialize<AttributeEntryRecord>(value);
 			if (entry.Index is not { } index) continue;
 
 			var longName = entry.Name.ToUpperInvariant();

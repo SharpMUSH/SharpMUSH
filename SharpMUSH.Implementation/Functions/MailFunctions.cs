@@ -52,7 +52,6 @@ public partial class Functions
 			}
 		}
 
-		// Convert from 1-indexed to 0-indexed
 		return (folder, messageIndex - 1);
 	}
 

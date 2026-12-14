@@ -31,7 +31,7 @@ public partial class LightningDatabase
 	private sealed record FactConditionSpan(IReadOnlyList<FactSegment> Segments);
 
 	public Task<WikiFactQueryResult> QueryFactsAsync(WikiFactQuery query, WikiVisibility visibility)
-		=> Task.FromResult(Store.Read(tx => QueryFacts(tx, ReadFactSchema(tx), query, visibility)));
+		=> ReadTask(tx => QueryFacts(tx, ReadFactSchema(tx), query, visibility));
 
 	private static WikiFactQueryResult QueryFacts(ITx tx, SemanticSchema schema, WikiFactQuery query, WikiVisibility visibility)
 		=> WikiFactQueries.Check(schema, query) switch

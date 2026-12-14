@@ -59,9 +59,7 @@ public partial class LightningDatabase
 		{
 			// Only a subscription the account already holds is exempt from its limit; one moving in from another
 			// account counts like a new one.
-			var previous = tx.TryGet(Tables.PushSubscription, key, out var bytes)
-				? Codec.Deserialize<PushSubscriptionRecord>(bytes)
-				: null;
+			var previous = tx.GetRecord(Tables.PushSubscription, key);
 			if (previous?.AccountKey != accountKey
 				&& tx.Dups(Tables.PushSubscriptionByAccount, Keys.Str(accountKey)).Count() >= maxPerAccount)
 			{
@@ -75,7 +73,7 @@ public partial class LightningDatabase
 				outcome = PushSubscriptionSaveOutcome.Replaced;
 			}
 
-			tx.Put(Tables.PushSubscription, key, Codec.Serialize(record));
+			tx.PutRecord(Tables.PushSubscription, key, record);
 			tx.Put(Tables.PushSubscriptionByAccount, Keys.Str(accountKey), key);
 			return outcome;
 		}, cancellationToken);
@@ -88,9 +86,8 @@ public partial class LightningDatabase
 			return ValueTask.FromResult<Found<PushSubscription>>(new NotFound());
 		}
 
-		return ValueTask.FromResult(Store.Read<Found<PushSubscription>>(tx => tx.TryGet(Tables.PushSubscription, key, out var bytes)
-			? MapToPushSubscription(key, Codec.Deserialize<PushSubscriptionRecord>(bytes))
-			: new NotFound()));
+		return ReadValueTask<Found<PushSubscription>>(tx => tx.FindRecord(Tables.PushSubscription, key)
+			.Select(record => MapToPushSubscription(key, record)));
 	}
 
 	public ValueTask<IReadOnlyList<PushSubscription>> GetPushSubscriptionsAsync(string accountId,
@@ -98,11 +95,10 @@ public partial class LightningDatabase
 	{
 		var accountKey = ParseAccountId(accountId);
 		var result = Store.Read(tx => tx.Dups(Tables.PushSubscriptionByAccount, Keys.Str(accountKey))
-			.Select(key => tx.TryGet(Tables.PushSubscription, key, out var bytes)
-				&& Codec.Deserialize<PushSubscriptionRecord>(bytes) is { } record
-				&& record.AccountKey == accountKey
-					? MapToPushSubscription(key, record)
-					: null)
+			.Select(key => tx.FindRecord(Tables.PushSubscription, key)
+				.Where(record => record.AccountKey == accountKey)
+				.Select(record => MapToPushSubscription(key, record))
+				.OrNull())
 			.OfType<PushSubscription>()
 			.OrderBy(subscription => subscription.CreatedAt)
 			.ToList());
@@ -120,8 +116,7 @@ public partial class LightningDatabase
 		var accountKey = accountId is null ? null : ParseAccountId(accountId);
 		return await Store.WriteAsync(tx =>
 		{
-			if (!tx.TryGet(Tables.PushSubscription, key, out var bytes)) return false;
-			var record = Codec.Deserialize<PushSubscriptionRecord>(bytes);
+			if (!tx.TryGetRecord(Tables.PushSubscription, key, out var record)) return false;
 			if (accountKey is not null && record.AccountKey != accountKey) return false;
 			tx.Delete(Tables.PushSubscription, key);
 			tx.Delete(Tables.PushSubscriptionByAccount, Keys.Str(record.AccountKey), key);
@@ -137,14 +132,8 @@ public partial class LightningDatabase
 			return;
 		}
 
-		await Store.WriteAsync(tx =>
-		{
-			if (!tx.TryGet(Tables.PushSubscription, key, out var bytes)) return false;
-			var record = Codec.Deserialize<PushSubscriptionRecord>(bytes);
-			tx.Put(Tables.PushSubscription, key, Codec.Serialize(failure is null
-				? record with { LastSuccessAtMs = at.ToUnixTimeMilliseconds() }
-				: record with { LastFailureAtMs = at.ToUnixTimeMilliseconds(), LastFailure = failure }));
-			return true;
-		}, cancellationToken);
+		await Store.WriteAsync(tx => tx.UpdateRecord(Tables.PushSubscription, key, record => failure is null
+			? record with { LastSuccessAtMs = at.ToUnixTimeMilliseconds() }
+			: record with { LastFailureAtMs = at.ToUnixTimeMilliseconds(), LastFailure = failure }), cancellationToken);
 	}
 }

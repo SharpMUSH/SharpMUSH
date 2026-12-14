@@ -33,7 +33,7 @@ public partial class LightningDatabase
 		};
 
 	private static List<MailAliasRecord> ReadMailAliasRecords(ITx tx)
-		=> [.. tx.Range(Tables.MailAlias, []).Select(entry => Codec.Deserialize<MailAliasRecord>(entry.Value))];
+		=> [.. tx.Records(Tables.MailAlias, [])];
 
 	public async IAsyncEnumerable<SharpMailAlias> GetMailAliasesAsync(
 		[System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
@@ -59,7 +59,7 @@ public partial class LightningDatabase
 			}
 
 			var sequence = ReadMailAliasRecords(tx).Select(record => record.Sequence).DefaultIfEmpty(0).Max() + 1;
-			tx.Put(Tables.MailAlias, key, Codec.Serialize(MapMailAliasToRecord(alias, sequence)));
+			tx.PutRecord(Tables.MailAlias, key, MapMailAliasToRecord(alias, sequence));
 			return alias;
 		}, cancellationToken);
 
@@ -86,7 +86,7 @@ public partial class LightningDatabase
 			}
 
 			var sequence = Codec.Deserialize<MailAliasRecord>(existing).Sequence;
-			tx.Put(Tables.MailAlias, newKey, Codec.Serialize(MapMailAliasToRecord(alias, sequence)));
+			tx.PutRecord(Tables.MailAlias, newKey, MapMailAliasToRecord(alias, sequence));
 			return alias;
 		}, cancellationToken);
 
@@ -101,19 +101,18 @@ public partial class LightningDatabase
 	public async ValueTask ReleaseMailAliasesAsync(int player, int newOwner, CancellationToken cancellationToken = default)
 		=> await Store.WriteAsync(tx =>
 		{
-			foreach (var (key, value) in tx.Range(Tables.MailAlias, []).ToList())
+			foreach (var (key, record) in tx.Range(Tables.MailAlias, []).ToList().AsRecords(Tables.MailAlias))
 			{
-				var record = Codec.Deserialize<MailAliasRecord>(value);
 				if (record.Owner != player && !record.Members.Contains(player))
 				{
 					continue;
 				}
 
-				tx.Put(Tables.MailAlias, key, Codec.Serialize(record with
+				tx.PutRecord(Tables.MailAlias, key, record with
 				{
 					Owner = record.Owner == player ? newOwner : record.Owner,
 					Members = [.. record.Members.Where(member => member != player)]
-				}));
+				});
 			}
 		}, cancellationToken);
 }

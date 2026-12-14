@@ -122,7 +122,6 @@ public partial class Functions
 			}
 		}
 
-		// Get suggestion data from expanded server data
 		var suggestionData = await ObjectDataService.GetExpandedServerDataAsync<SuggestionData>();
 		if (suggestionData?.Categories == null || !suggestionData.Categories.ContainsKey(category))
 		{

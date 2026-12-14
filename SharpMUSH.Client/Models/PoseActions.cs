@@ -24,7 +24,6 @@ public sealed class PoseActionState(PoseActionsService service, PoseAction actio
 	private readonly HashSet<string> _on = new(state.On, StringComparer.Ordinal);
 	private readonly HashSet<string> _pending = new(StringComparer.Ordinal);
 
-	/// <summary>The action.</summary>
 	public PoseAction Action => action;
 
 	/// <summary>Why the last press was refused, as the package put it (empty when it gave no reason); null after one that took.</summary>

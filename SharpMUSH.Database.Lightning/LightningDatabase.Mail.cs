@@ -123,11 +123,7 @@ public partial class LightningDatabase : IMailThreadStore
 
 	/// <summary>Reads and increments the <c>next_mail</c> counter inside a write job, mirroring <see cref="AllocateDbref"/>.</summary>
 	private static long AllocateMailId(ITx tx)
-	{
-		var current = tx.TryGet(Tables.Meta, Keys.Str("next_mail"), out var v) ? Keys.ReadDbref(v) : 0;
-		tx.Put(Tables.Meta, Keys.Str("next_mail"), Keys.Dbref(current + 1));
-		return current;
-	}
+		=> Counters.Mail.Take(tx);
 
 	/// <summary>
 	/// The Library model for one mail row. The sender is resolved only when someone asks for

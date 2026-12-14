@@ -19,20 +19,20 @@ namespace SharpMUSH.Database.Lightning;
 public partial class LightningDatabase
 {
 	private static SemanticSchema ReadFactSchema(ITx tx)
-		=> WikiFactProperties.Schema(tx.Range(Tables.WikiProperty, [])
-			.Select(entry => MapWikiProperty(Codec.Deserialize<WikiPropertyRecord>(entry.Value))));
+		=> WikiFactProperties.Schema(tx.Records(Tables.WikiProperty, [])
+			.Select(MapWikiProperty));
 
 	/// <summary>The type of each defined property, by which the index keys its values.</summary>
 	private static Dictionary<string, SemanticType> FactKeyTypes(ITx tx)
-		=> tx.Range(Tables.WikiProperty, [])
-			.Select(entry => MapWikiProperty(Codec.Deserialize<WikiPropertyRecord>(entry.Value)))
+		=> tx.Records(Tables.WikiProperty, [])
+			.Select(MapWikiProperty)
 			.ToDictionary(definition => definition.Id, definition => definition.Type, StringComparer.Ordinal);
 
 	/// <summary>The type the index keys a stored property's values by; a keyword's for one not defined.</summary>
 	private static SemanticType StoredFactType(ITx tx, byte[] key)
-		=> tx.TryGet(Tables.WikiProperty, key, out var bytes) ? MapWikiProperty(Codec.Deserialize<WikiPropertyRecord>(bytes)).Type : SemanticType.Keyword;
+		=> tx.TryGetRecord(Tables.WikiProperty, key, out var record) ? MapWikiProperty(record).Type : SemanticType.Keyword;
 
-	public Task<SemanticSchema> GetFactSchemaAsync() => Task.FromResult(Store.Read(ReadFactSchema));
+	public Task<SemanticSchema> GetFactSchemaAsync() => ReadTask(ReadFactSchema);
 
 	public async Task<Result<PropertyDefinition>> SetFactPropertyAsync(PropertyDefinition property)
 		=> WikiFactProperties.Checked(property) switch
@@ -41,7 +41,7 @@ public partial class LightningDatabase
 			{
 				var key = Keys.Str(definition.Id);
 				var was = StoredFactType(tx, key);
-				tx.Put(Tables.WikiProperty, key, Codec.Serialize(WikiPropertyRecordOf(definition)));
+				tx.PutRecord(Tables.WikiProperty, key, WikiPropertyRecordOf(definition));
 				if (was != definition.Type) RetypeFactEntries(tx, definition.Id);
 				return definition;
 			}),

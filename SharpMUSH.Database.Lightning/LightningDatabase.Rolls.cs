@@ -35,24 +35,18 @@ public partial class LightningDatabase : IRollStore
 		return Store.WriteAsync(tx =>
 		{
 			var id = AllocateRollId(tx);
-			tx.Put(Tables.Roll, Keys.Dbref(id), Codec.Serialize(record));
+			tx.PutRecord(Tables.Roll, Keys.Dbref(id), record);
 			return new RecordedRoll(id, draft);
 		}, cancellationToken);
 	}
 
 	public ValueTask<Found<RecordedRoll>> GetRollAsync(long id, CancellationToken cancellationToken = default)
-		=> ValueTask.FromResult(Store.Read<Found<RecordedRoll>>(tx =>
-			id >= 0 && tx.TryGet(Tables.Roll, Keys.Dbref(id), out var value)
-				? ToRecordedRoll(id, Codec.Deserialize<RollRecord>(value))
-				: new NotFound()));
+		=> ReadValueTask<Found<RecordedRoll>>(tx =>
+			id < 0
+				? new NotFound()
+				: tx.FindRecord(Tables.Roll, Keys.Dbref(id)).Select(record => ToRecordedRoll(id, record)));
 
-	private static long AllocateRollId(ITx tx)
-	{
-		// Ids start at 1, so "roll 0" is never a real one.
-		var next = tx.TryGet(Tables.Meta, Keys.Str("next_roll"), out var v) ? Keys.ReadDbref(v) : 1;
-		tx.Put(Tables.Meta, Keys.Str("next_roll"), Keys.Dbref(next + 1));
-		return next;
-	}
+	private static long AllocateRollId(ITx tx) => Counters.Roll.Take(tx);
 
 	private static RecordedRoll ToRecordedRoll(long id, RollRecord record)
 		=> new(id, new RollDraft(DateTimeOffset.FromUnixTimeMilliseconds(record.AtMs), record.RollerObjid,

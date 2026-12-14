@@ -46,8 +46,7 @@ public partial class LightningDatabase
 	{
 		foreach (var digest in tx.Dups(Tables.ExternalIdentityByAccount, Keys.Str(accountKey)))
 		{
-			if (!tx.TryGet(Tables.ExternalIdentity, digest, out var bytes)) continue;
-			var record = Codec.Deserialize<ExternalIdentityRecord>(bytes);
+			if (!tx.TryGetRecord(Tables.ExternalIdentity, digest, out var record)) continue;
 			if (record.AccountKey == accountKey && digest.SequenceEqual(ExternalIdentityDigest(new(record.Registration, record.Issuer, record.Subject))))
 				yield return (digest, record);
 		}
@@ -57,24 +56,24 @@ public partial class LightningDatabase
 	{
 		if (!ValidExternalIdentity(key)) return ValueTask.FromResult<Found<ExternalIdentity>>(new NotFound());
 		var digest = ExternalIdentityDigest(key);
-		return ValueTask.FromResult(Store.Read<Found<ExternalIdentity>>(tx =>
-			tx.TryGet(Tables.ExternalIdentity, digest, out var bytes)
-			&& Codec.Deserialize<ExternalIdentityRecord>(bytes) is { } record && MatchesIdentity(record, key)
-				? MapExternalIdentity(digest, record) : new NotFound()));
+		return ReadValueTask<Found<ExternalIdentity>>(tx =>
+			from record in tx.FindRecord(Tables.ExternalIdentity, digest)
+			where MatchesIdentity(record, key)
+			select MapExternalIdentity(digest, record));
 	}
 
 	public ValueTask<IReadOnlyList<ExternalIdentity>> GetExternalIdentitiesAsync(string accountId, CancellationToken cancellationToken = default)
-		=> ValueTask.FromResult<IReadOnlyList<ExternalIdentity>>(Store.Read(tx => ReadExternalIdentities(tx, ParseAccountId(accountId))
-			.Select(row => MapExternalIdentity(row.Digest, row.Record)).OrderBy(row => row.CreatedAt).ToArray()));
+		=> ReadValueTask<IReadOnlyList<ExternalIdentity>>(tx => ReadExternalIdentities(tx, ParseAccountId(accountId))
+			.Select(row => MapExternalIdentity(row.Digest, row.Record)).OrderBy(row => row.CreatedAt).ToArray());
 
-	private static ExternalIdentity WriteExternalIdentity(ITx tx, string accountKey, byte[] digest, ExternalIdentityKey key, string? label)
+	private ExternalIdentity WriteExternalIdentity(ITx tx, string accountKey, byte[] digest, ExternalIdentityKey key, string? label)
 	{
 		var record = new ExternalIdentityRecord
 		{
 			AccountKey = accountKey, Registration = key.Registration, Issuer = key.Issuer,
-			Subject = key.Subject, Label = label, CreatedAtMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
+			Subject = key.Subject, Label = label, CreatedAtMs = NowUnixMs()
 		};
-		tx.Put(Tables.ExternalIdentity, digest, Codec.Serialize(record));
+		tx.PutRecord(Tables.ExternalIdentity, digest, record);
 		tx.Put(Tables.ExternalIdentityByAccount, Keys.Str(accountKey), digest);
 		AdvanceAccountCredentialEpoch(tx, accountKey);
 		return MapExternalIdentity(digest, record);
@@ -92,13 +91,13 @@ public partial class LightningDatabase
 			if (tx.TryGet(Tables.ExternalIdentity, digest, out _)) return new Error<string>("External identity is already registered.");
 			if (tx.TryGet(Tables.AccountUser, Keys.Lower(username), out _)) return new Error<string>("Username is already taken.");
 			var accountKey = AllocateAccountId(tx);
-			var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+			var now = NowUnixMs();
 			var account = new AccountRecord
 			{
 				Username = username, PasswordHash = null, AllowCharacterPasswordAccountLogin = false,
 				CreatedAt = now, UpdatedAt = now
 			};
-			tx.Put(Tables.Account, Keys.Str(accountKey), Codec.Serialize(account));
+			tx.PutRecord(Tables.Account, Keys.Str(accountKey), account);
 			tx.Put(Tables.AccountUser, Keys.Lower(username), Keys.Str(accountKey));
 			WriteExternalIdentity(tx, accountKey, digest, key, label);
 			return ReadAccountByKey(tx, accountKey)!;
@@ -114,9 +113,8 @@ public partial class LightningDatabase
 		return await WriteCredentialsAsync<Result<ExternalIdentity>>(tx =>
 		{
 			if (ReadAccountByKey(tx, accountKey) is not { IsActive: true }) return new Error<string>("Account is unavailable.");
-			if (tx.TryGet(Tables.ExternalIdentity, digest, out var bytes))
+			if (tx.TryGetRecord(Tables.ExternalIdentity, digest, out var existing))
 			{
-				var existing = Codec.Deserialize<ExternalIdentityRecord>(bytes);
 				return existing.AccountKey == accountKey && MatchesIdentity(existing, key)
 					? MapExternalIdentity(digest, existing)
 					: new Error<string>("External identity is already registered.");
@@ -137,10 +135,10 @@ public partial class LightningDatabase
 				|| !tx.TryGet(Tables.ExternalIdentity, digest, out var bytes)) return false;
 			var record = Codec.Deserialize<ExternalIdentityRecord>(bytes);
 			if (record.AccountKey != accountKey || !MatchesIdentity(record, key)) return false;
-			tx.Put(Tables.ExternalIdentity, digest, Codec.Serialize(record with
+			tx.PutRecord(Tables.ExternalIdentity, digest, record with
 			{
 				LastUsedAtMs = Math.Max(record.LastUsedAtMs ?? long.MinValue, usedAt.ToUnixTimeMilliseconds())
-			}));
+			});
 			return true;
 		}, cancellationToken);
 	}
@@ -153,8 +151,7 @@ public partial class LightningDatabase
 		var digest = ExternalIdentityDigest(key);
 		return await WriteCredentialsAsync<Result<Success>>(tx =>
 		{
-			if (!tx.TryGet(Tables.ExternalIdentity, digest, out var bytes)) return new Error<string>("Identity not found.");
-			var record = Codec.Deserialize<ExternalIdentityRecord>(bytes);
+			if (!tx.TryGetRecord(Tables.ExternalIdentity, digest, out var record)) return new Error<string>("Identity not found.");
 			if (record.AccountKey != accountKey || !MatchesIdentity(record, key)) return new Error<string>("Identity not found.");
 			if (!HasSurvivingAccountMethod(tx, accountKey, enabledRegistrations, excludedIdentity: digest))
 				return new Error<string>("The final usable account sign-in method cannot be removed.");

@@ -7,16 +7,12 @@ namespace SharpMUSH.Database.Lightning;
 
 public partial class LightningDatabase
 {
-	private static void AdvanceAccountCredentialEpoch(ITx tx, string accountKey)
-	{
-		if (!tx.TryGet(Tables.Account, Keys.Str(accountKey), out var bytes)) return;
-		var record = Codec.Deserialize<AccountRecord>(bytes);
-		tx.Put(Tables.Account, Keys.Str(accountKey), Codec.Serialize(record with
-		{
-			CredentialEpoch = checked(record.CredentialEpoch + 1),
-			UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
-		}));
-	}
+	private void AdvanceAccountCredentialEpoch(ITx tx, string accountKey)
+		=> tx.UpdateRecord(Tables.Account, Keys.Str(accountKey), WithNextCredentialEpoch);
+
+	/// <summary>The account with its credential epoch moved on, so every session minted before now is refused.</summary>
+	private AccountRecord WithNextCredentialEpoch(AccountRecord record)
+		=> record with { CredentialEpoch = checked(record.CredentialEpoch + 1), UpdatedAt = NowUnixMs() };
 
 	// Caller supplies the effective enabled registration set. Legacy character fallback never counts as dedicated proof.
 	private static bool HasSurvivingAccountMethod(ITx tx, string accountKey, IReadOnlyCollection<string> enabledRegistrations,
@@ -37,15 +33,9 @@ public partial class LightningDatabase
 		var accountKey = ParseAccountId(accountId);
 		await WriteCredentialsAsync(tx =>
 		{
-			if (!tx.TryGet(Tables.Account, Keys.Str(accountKey), out var bytes)) return;
-			var record = Codec.Deserialize<AccountRecord>(bytes);
+			if (!tx.TryGetRecord(Tables.Account, Keys.Str(accountKey), out var record)) return;
 			if (record.AllowCharacterPasswordAccountLogin == enabled) return;
-			tx.Put(Tables.Account, Keys.Str(accountKey), Codec.Serialize(record with
-			{
-				AllowCharacterPasswordAccountLogin = enabled,
-				CredentialEpoch = checked(record.CredentialEpoch + 1),
-				UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
-			}));
+			tx.PutRecord(Tables.Account, Keys.Str(accountKey), WithNextCredentialEpoch(record) with { AllowCharacterPasswordAccountLogin = enabled });
 		}, cancellationToken, accountId: accountId);
 	}
 
@@ -55,17 +45,11 @@ public partial class LightningDatabase
 		var accountKey = ParseAccountId(accountId);
 		return await WriteCredentialsAsync<Result<Success>>(tx =>
 		{
-			if (!tx.TryGet(Tables.Account, Keys.Str(accountKey), out var bytes)) return new Error<string>("Account not found.");
-			var record = Codec.Deserialize<AccountRecord>(bytes);
+			if (!tx.TryGetRecord(Tables.Account, Keys.Str(accountKey), out var record)) return new Error<string>("Account not found.");
 			if (string.IsNullOrEmpty(record.PasswordHash)) return new Error<string>("Account has no local password.");
 			if (!HasSurvivingAccountMethod(tx, accountKey, enabledRegistrations, excludePassword: true))
 				return new Error<string>("The final usable account sign-in method cannot be removed.");
-			tx.Put(Tables.Account, Keys.Str(accountKey), Codec.Serialize(record with
-			{
-				PasswordHash = null,
-				CredentialEpoch = checked(record.CredentialEpoch + 1),
-				UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
-			}));
+			tx.PutRecord(Tables.Account, Keys.Str(accountKey), WithNextCredentialEpoch(record) with { PasswordHash = null });
 			return new Success();
 		}, cancellationToken, accountId: accountId);
 	}

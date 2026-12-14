@@ -48,12 +48,8 @@ public partial class LightningDatabase
 
 	private void MigrateReferenceStamps(ITx tx)
 	{
-		var marker = Keys.Str("mig:" + ReferenceStampMigrationId);
-		if (tx.TryGet(Tables.Meta, marker, out _)) return;
-
-		foreach (var (key, value) in tx.Range(Tables.Obj, []).ToList())
+		foreach (var (key, record) in tx.Range(Tables.Obj, []).ToList().AsRecords(Tables.Obj))
 		{
-			var record = Codec.Deserialize<ObjectRecord>(value);
 			var locks = LockNames.Fold(record.Locks);
 			var changed = false;
 			foreach (var (name, data) in locks.ToList())
@@ -64,12 +60,11 @@ public partial class LightningDatabase
 				changed = true;
 			}
 
-			if (changed) tx.Put(Tables.Obj, key, Codec.Serialize(record with { Locks = locks }));
+			if (changed) tx.PutRecord(Tables.Obj, key, record with { Locks = locks });
 		}
 
-		foreach (var (key, value) in tx.Range(Tables.Chan, []).ToList())
+		foreach (var (key, record) in tx.Range(Tables.Chan, []).ToList().AsRecords(Tables.Chan))
 		{
-			var record = Codec.Deserialize<ChannelRecord>(value);
 			var stamped = record with
 			{
 				JoinLock = StampLockKey(tx, record.JoinLock),
@@ -78,21 +73,19 @@ public partial class LightningDatabase
 				HideLock = StampLockKey(tx, record.HideLock),
 				ModLock = StampLockKey(tx, record.ModLock)
 			};
-			if (stamped != record) tx.Put(Tables.Chan, key, Codec.Serialize(stamped));
+			if (stamped != record) tx.PutRecord(Tables.Chan, key, stamped);
 		}
 
-		foreach (var (key, value) in tx.Range(Tables.FeedKind, []).ToList())
+		foreach (var (key, record) in tx.Range(Tables.FeedKind, []).ToList().AsRecords(Tables.FeedKind))
 		{
-			var record = Codec.Deserialize<FeedKindRecord>(value);
 			if (record.Locks.Count != 0)
-				tx.Put(Tables.FeedKind, key, Codec.Serialize(record with { Locks = StampLockKeys(tx, record.Locks) }));
+				tx.PutRecord(Tables.FeedKind, key, record with { Locks = StampLockKeys(tx, record.Locks) });
 		}
 
-		foreach (var (key, value) in tx.Range(Tables.Feed, []).ToList())
+		foreach (var (key, record) in tx.Range(Tables.Feed, []).ToList().AsRecords(Tables.Feed))
 		{
-			var record = Codec.Deserialize<FeedRecord>(value);
 			if (record.Locks.Count != 0)
-				tx.Put(Tables.Feed, key, Codec.Serialize(record with { Locks = StampLockKeys(tx, record.Locks) }));
+				tx.PutRecord(Tables.Feed, key, record with { Locks = StampLockKeys(tx, record.Locks) });
 		}
 
 		foreach (var (key, value) in tx.Range(Tables.Mail, []).ToList())
@@ -101,10 +94,5 @@ public partial class LightningDatabase
 			if (record.SenderCreationTime is null && ReadObjectHeader(tx, record.Sender) is { } sender)
 				PutMail(tx, key, record with { SenderCreationTime = sender.CreationTime });
 		}
-
-		tx.Put(Tables.Meta, marker, Codec.Serialize(new MigrationRecord
-		{
-			Id = ReferenceStampMigrationId, AppliedUnixMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
-		}));
 	}
 }

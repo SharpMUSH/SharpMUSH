@@ -1002,7 +1002,6 @@ internal sealed partial class CommandDispatcher(EvaluationServices services)
 	/// </summary>
 	private async ValueTask<Option<CallState>> RunHuhCommandAsync(IMUSHCodeParser parser, MString src)
 	{
-		// Check for HUH_COMMAND hook before running the built-in HUH_COMMAND
 		var huhHook = await services.HookService.GetHookAsync("HUH_COMMAND", "OVERRIDE");
 		if (huhHook is CommandHook huhOverride)
 		{

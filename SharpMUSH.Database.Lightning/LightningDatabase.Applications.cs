@@ -72,20 +72,16 @@ public partial class LightningDatabase
 
 	public async Task UpsertApplicationAsync(RegisteredApplication application)
 		=> await Store.WriteAsync(tx =>
-			tx.Put(Tables.App, Keys.Str(application.Slug), Codec.Serialize(ToApplicationRecord(application))));
+			tx.PutRecord(Tables.App, Keys.Str(application.Slug), ToApplicationRecord(application)));
 
 	public Task<Found<RegisteredApplication>> GetApplicationAsync(string slug)
-	{
-		var result = Store.Read(tx => tx.TryGet(Tables.App, Keys.Str(slug), out var bytes)
-			? MapApplication(Codec.Deserialize<ApplicationRecord>(bytes))
-			: null);
-		return Task.FromResult<Found<RegisteredApplication>>(result is null ? new NotFound() : result);
-	}
+		=> ReadTask(tx => tx.FindRecord(Tables.App, Keys.Str(slug))
+			.Select(MapApplication));
 
 	public Task<IReadOnlyList<RegisteredApplication>> GetApplicationsAsync()
 	{
-		var results = Store.Read(tx => tx.Range(Tables.App, [])
-			.Select(e => MapApplication(Codec.Deserialize<ApplicationRecord>(e.Value)))
+		var results = Store.Read(tx => tx.Records(Tables.App, [])
+			.Select(MapApplication)
 			.OrderBy(a => a.Order)
 			.ThenBy(a => a.Slug, StringComparer.Ordinal)
 			.ToList());

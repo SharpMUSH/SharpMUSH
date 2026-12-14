@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using SharpMUSH.Database.Lightning.Migration;
 using SharpMUSH.Database.Lightning.Records;
 using SharpMUSH.Database.Lightning.Store;
 using SharpMUSH.Library.Models;
@@ -64,8 +65,7 @@ public partial class LightningDatabase
 
 	private static ObjectHeaderRecord IdentityPlayer(ITx tx)
 	{
-		if (!tx.TryGet(Tables.Obj, Keys.Dbref(1), out var bytes)) throw new InvalidDataException("Identity mapping requires player #1.");
-		var player = Codec.Deserialize<ObjectHeaderRecord>(bytes);
+		if (!tx.TryGetRecord(Tables.ObjHeader, Keys.Dbref(1), out var player)) throw new InvalidDataException("Identity mapping requires player #1.");
 		if (player.Type != DatabaseConstants.TypePlayer) throw new InvalidDataException("Identity mapping requires player #1.");
 		return player;
 	}
@@ -96,7 +96,7 @@ public partial class LightningDatabase
 
 		var dictionaries = new Dictionary<int, DictionaryCodec?>();
 		foreach (var row in source.Range(Tables.AttrMeta, negative).Where(row => HolderRow(row.Key)))
-			target.Put(Tables.AttrMeta, row.Key, Codec.Serialize(ReadAttributeMetadata(row.Value) with { Owner = 1 }));
+			target.PutRecord(Tables.AttrMeta, row.Key, ReadAttributeMetadata(row.Value) with { Owner = 1 });
 		foreach (var row in source.Range(Tables.AttrVal, negative).Where(row => HolderRow(row.Key)))
 			target.Put(Tables.AttrVal, row.Key, Uncompressed(source, row.Value, dictionaries));
 		foreach (var row in source.Range(Tables.AttrCount, negative).Where(row => HolderRow(row.Key)))
@@ -120,7 +120,7 @@ public partial class LightningDatabase
 			moved = true;
 		}
 
-		if (moved) target.Delete(Tables.Meta, Keys.Str("mig:" + AccountBucketMigrationId));
+		if (moved) MigrationMarks.Clear(target, AccountBucketMigrationId);
 	}
 
 	/// <summary>A stored attribute value as it was before compression; unchanged when it was not compressed or its dictionary is gone.</summary>
@@ -159,7 +159,7 @@ public partial class LightningDatabase
 
 		TransferAccountAttributes(source, target);
 
-		var nextId = source.TryGet(Tables.Meta, Keys.Str("next_account_id"), out var next) ? Keys.ReadDbref(next) : 0;
+		var nextId = Counters.Account.Peek(source);
 		foreach (var row in target.Range(Tables.Account, []))
 		{
 			if (!long.TryParse(Keys.ReadStr(row.Key), out var id) || id < 0 || id == long.MaxValue)
@@ -170,7 +170,7 @@ public partial class LightningDatabase
 			PutUniqueIdentityIndex(target, Tables.AccountUser, Keys.Lower(account.Username), row.Key);
 			if (account.Email is not null) PutUniqueIdentityIndex(target, Tables.AccountEmail, Keys.Lower(account.Email), row.Key);
 		}
-		target.Put(Tables.Meta, Keys.Str("next_account_id"), Keys.Dbref(nextId));
+		Counters.Account.Set(target, nextId);
 
 		foreach (var table in new[] { Tables.AccountBan, Tables.AccountPermission, Tables.AccountPermissionReach, Tables.AccountRole })
 			foreach (var row in target.Range(table, [])) RequireAccount(target, Keys.ReadStr(row.Key));
@@ -186,10 +186,10 @@ public partial class LightningDatabase
 			if (!source.TryGet(Tables.Role, roleKey, out var bytes)) throw new InvalidDataException("An account role definition is missing.");
 			var role = Codec.Deserialize<RoleRecord>(bytes);
 			if (role.Slug != Keys.ReadStr(roleKey)) throw new InvalidDataException("An account role definition does not match its key.");
-			if (target.TryGet(Tables.Role, roleKey, out var existingBytes)
+			if (target.TryGetRecord(Tables.Role, roleKey, out var record)
 				&& target.Dups(Tables.ObjRole.Reverse, roleKey).Any())
 			{
-				var existing = Codec.Deserialize<RoleRecord>(existingBytes);
+				var existing = record;
 				if (existing.Priority != role.Priority || existing.IsSystem != role.IsSystem
 					|| existing.Permissions.Count != role.Permissions.Count
 					|| role.Permissions.Any(permission => !existing.Permissions.TryGetValue(permission.Key, out var state) || state != permission.Value))

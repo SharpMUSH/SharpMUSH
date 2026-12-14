@@ -31,10 +31,10 @@ public partial class LightningDatabase : IDropToStore
 			_ => throw new ArgumentOutOfRangeException(nameof(relation), relation, "Not a single-valued object relation.")
 		};
 
-		return ValueTask.FromResult(Store.Read<Found<DBRef>>(tx =>
+		return ReadValueTask<Found<DBRef>>(tx =>
 			IsSubject(tx, subject) && GetSingleEdge(tx, forward, subject.Number) is { } target && HeaderRef(tx, target) is { } found
 				? found
-				: new NotFound()));
+				: new NotFound());
 	}
 
 	public IAsyncEnumerable<SharpObject> GetParentsAsync(string id, CancellationToken cancellationToken = default)
@@ -125,12 +125,12 @@ public partial class LightningDatabase : IDropToStore
 				: null;
 
 	public ValueTask<Found<DBRef>> GetLocationRefAsync(DBRef subject, int depth = 1, CancellationToken cancellationToken = default)
-		=> ValueTask.FromResult(Store.Read<Found<DBRef>>(tx =>
+		=> ReadValueTask<Found<DBRef>>(tx =>
 			ReadObjectHeader(tx, subject.Number) is { } header
 			&& (subject.CreationMilliseconds is null || header.CreationTime == subject.CreationMilliseconds)
 			&& GetLocationRefFromKey(tx, subject.Number, depth) is { } location
 				? location
-				: new NotFound()));
+				: new NotFound());
 
 	/// <summary>
 	/// Walks the location chain from <paramref name="startKey"/>, exactly <paramref name="depth"/> hops

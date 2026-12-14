@@ -123,17 +123,10 @@ public partial class LightningDatabase
 	}
 
 	/// <summary>The first world migration that knew free numbers: the holes already there start a quarantine now.</summary>
-	private static void MigrateFreeNumbers(ITx tx)
+	private void MigrateFreeNumbers(ITx tx)
 	{
-		var marker = Keys.Str("mig:" + FreeNumberMigrationId);
-		if (tx.TryGet(Tables.Meta, marker, out _)) return;
-
-		var now = DateTimeOffset.UtcNow;
+		var now = _clock.GetUtcNow();
 		RecordUntrackedHoles(tx, (now + HoleQuarantine).ToUnixTimeMilliseconds());
-		tx.Put(Tables.Meta, marker, Codec.Serialize(new MigrationRecord
-		{
-			Id = FreeNumberMigrationId, AppliedUnixMs = now.ToUnixTimeMilliseconds()
-		}));
 	}
 
 	/// <summary>Adds <paramref name="number"/> to the free numbers, due at <paramref name="reusableAt"/> (unix ms, or <see cref="Never"/>).</summary>
@@ -156,9 +149,9 @@ public partial class LightningDatabase
 	/// The earliest free number due by now that the allocator may hand out unasked: not protected, and, should the
 	/// tables ever disagree, holding nothing. Null when there is none.
 	/// </summary>
-	internal static long? DueFreeNumber(ITx tx)
+	internal long? DueFreeNumber(ITx tx)
 	{
-		var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+		var now = NowUnixMs();
 		HashSet<long>? protectedNumbers = null;
 		foreach (var (key, _) in tx.Range(Tables.FreeByTime, []))
 		{

@@ -13,9 +13,9 @@ namespace SharpMUSH.Database.Lightning;
 public partial class LightningDatabase : IZoneListStore
 {
 	public ValueTask<IReadOnlyList<DBRef>> GetZoneRefsAsync(DBRef obj, CancellationToken cancellationToken = default)
-		=> ValueTask.FromResult(Store.Read<IReadOnlyList<DBRef>>(tx => IsSubject(tx, obj)
+		=> ReadValueTask<IReadOnlyList<DBRef>>(tx => IsSubject(tx, obj)
 			? ZoneList(tx, obj.Number).Select(zone => HeaderRef(tx, zone)).OfType<DBRef>().ToList()
-			: []));
+			: []);
 
 	public async ValueTask SetZonesAsync(DBRef obj, IReadOnlyList<DBRef> zones, CancellationToken cancellationToken = default)
 		=> await Store.WriteAsync(tx =>

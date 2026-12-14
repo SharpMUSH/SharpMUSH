@@ -26,16 +26,15 @@ public partial class LightningDatabase
 {
 	public ValueTask<IReadOnlyList<SharpFeedKind>> GetFeedKindsAsync(CancellationToken cancellationToken = default)
 	{
-		IReadOnlyList<SharpFeedKind> kinds = Store.Read(tx => tx.Range(Tables.FeedKind, [])
-			.Select(entry => ToKind(Codec.Deserialize<FeedKindRecord>(entry.Value)))
+		IReadOnlyList<SharpFeedKind> kinds = Store.Read(tx => tx.Records(Tables.FeedKind, [])
+			.Select(ToKind)
 			.ToList());
 		return ValueTask.FromResult(kinds);
 	}
 
 	public ValueTask<Found<SharpFeedKind>> GetFeedKindAsync(string kind, CancellationToken cancellationToken = default)
-		=> ValueTask.FromResult(Store.Read<Found<SharpFeedKind>>(tx => tx.TryGet(Tables.FeedKind, Keys.Str(kind), out var bytes)
-			? ToKind(Codec.Deserialize<FeedKindRecord>(bytes))
-			: new NotFound()));
+		=> ReadValueTask<Found<SharpFeedKind>>(tx => tx.FindRecord(Tables.FeedKind, Keys.Str(kind))
+			.Select(ToKind));
 
 	public async ValueTask SetFeedKindAsync(SharpFeedKind kind, CancellationToken cancellationToken = default)
 	{
@@ -46,8 +45,8 @@ public partial class LightningDatabase
 			Description = kind.Description,
 			Settings = ToRecord(kind.Settings)
 		};
-		await Store.WriteAsync(tx => tx.Put(Tables.FeedKind, Keys.Str(kind.Name),
-			Codec.Serialize(record with { Locks = StampLockKeys(tx, kind.Locks) })), cancellationToken);
+		await Store.WriteAsync(tx => tx.PutRecord(Tables.FeedKind, Keys.Str(kind.Name),
+			record with { Locks = StampLockKeys(tx, kind.Locks) }), cancellationToken);
 	}
 
 	public async ValueTask<bool> DeleteFeedKindAsync(string kind, CancellationToken cancellationToken = default)
@@ -67,8 +66,8 @@ public partial class LightningDatabase
 
 	public ValueTask<IReadOnlyList<SharpFeed>> GetFeedsAsync(string kind, CancellationToken cancellationToken = default)
 	{
-		IReadOnlyList<SharpFeed> feeds = Store.Read(tx => tx.Range(Tables.Feed, Keys.Concat(Keys.Str(kind), Keys.Sep))
-			.Select(entry => ToFeed(Codec.Deserialize<FeedRecord>(entry.Value)))
+		IReadOnlyList<SharpFeed> feeds = Store.Read(tx => tx.Records(Tables.Feed, Keys.Concat(Keys.Str(kind), Keys.Sep))
+			.Select(ToFeed)
 			.ToList());
 		return ValueTask.FromResult(feeds);
 	}
@@ -76,8 +75,7 @@ public partial class LightningDatabase
 	public ValueTask<IReadOnlyList<SharpFeedUsage>> GetFeedUsageAsync(CancellationToken cancellationToken = default)
 	{
 		// One pass over the feed rows, which carry their own counts; no line is read.
-		IReadOnlyList<SharpFeedUsage> usage = Store.Read(tx => tx.Range(Tables.Feed, [])
-			.Select(entry => Codec.Deserialize<FeedRecord>(entry.Value))
+		IReadOnlyList<SharpFeedUsage> usage = Store.Read(tx => tx.Records(Tables.Feed, [])
 			.GroupBy(feed => feed.Kind, StringComparer.Ordinal)
 			.Select(kind => new SharpFeedUsage(kind.Key, kind.Count(), kind.Sum(feed => (long)feed.Messages),
 				kind.Sum(feed => feed.Bytes), kind.Sum(feed => feed.StoredBytes)))
@@ -86,19 +84,18 @@ public partial class LightningDatabase
 	}
 
 	public ValueTask<Found<SharpFeed>> GetFeedAsync(string kind, string key, CancellationToken cancellationToken = default)
-		=> ValueTask.FromResult(Store.Read<Found<SharpFeed>>(tx => tx.TryGet(Tables.Feed, FeedKey(kind, key), out var bytes)
-			? ToFeed(Codec.Deserialize<FeedRecord>(bytes))
-			: new NotFound()));
+		=> ReadValueTask<Found<SharpFeed>>(tx => tx.FindRecord(Tables.Feed, FeedKey(kind, key))
+			.Select(ToFeed));
 
 	public async ValueTask SetFeedAsync(SharpFeed feed, CancellationToken cancellationToken = default)
 		=> await Store.WriteAsync(tx =>
 		{
 			var current = ReadFeed(tx, feed.Kind, feed.Key);
-			tx.Put(Tables.Feed, FeedKey(feed.Kind, feed.Key), Codec.Serialize(current with
+			tx.PutRecord(Tables.Feed, FeedKey(feed.Kind, feed.Key), current with
 			{
 				Settings = ToRecord(feed.Settings),
 				Locks = StampLockKeys(tx, feed.Locks)
-			}));
+			});
 		}, cancellationToken);
 
 	public async ValueTask<bool> DeleteFeedAsync(string kind, string key, CancellationToken cancellationToken = default)
@@ -120,9 +117,8 @@ public partial class LightningDatabase
 			}
 
 			var source = Codec.Deserialize<FeedRecord>(bytes);
-			var target = tx.TryGet(Tables.Feed, FeedKey(kind, to), out var targetBytes)
-				? Codec.Deserialize<FeedRecord>(targetBytes)
-				: source with { Key = to, Messages = 0, Bytes = 0, StoredBytes = 0, LastId = 0 };
+			var target = tx.GetRecord(Tables.Feed, FeedKey(kind, to))
+				?? source with { Key = to, Messages = 0, Bytes = 0, StoredBytes = 0, LastId = 0 };
 
 			// A line keeps its id, so the id index only points at its new key, and lines already under the new
 			// key stay in id order with the moved ones. Their stored size counts the key, so it is taken again.
@@ -149,13 +145,13 @@ public partial class LightningDatabase
 			}
 
 			tx.Delete(Tables.Feed, FeedKey(kind, from));
-			tx.Put(Tables.Feed, FeedKey(kind, to), Codec.Serialize(target with
+			tx.PutRecord(Tables.Feed, FeedKey(kind, to), target with
 			{
 				Messages = target.Messages + source.Messages,
 				Bytes = target.Bytes + source.Bytes,
 				StoredBytes = target.StoredBytes + moved,
 				LastId = Math.Max(target.LastId, source.LastId)
-			}));
+			});
 			return true;
 		}, cancellationToken);
 
@@ -173,11 +169,10 @@ public partial class LightningDatabase
 		CancellationToken cancellationToken = default)
 	{
 		var creation = MemberCreation(member);
-		return ValueTask.FromResult(Store.Read<Found<SharpFeedMember>>(tx =>
-			tx.TryGet(Tables.FeedMember, MemberKey(kind, key, member.Number), out var bytes)
-			&& Codec.Deserialize<FeedMemberRecord>(bytes) is { } record && record.CreationTime == creation
-				? ToMember(member.Number, record)
-				: new NotFound()));
+		return ReadValueTask<Found<SharpFeedMember>>(tx =>
+			from record in tx.FindRecord(Tables.FeedMember, MemberKey(kind, key, member.Number))
+			where record.CreationTime == creation
+			select ToMember(member.Number, record));
 	}
 
 	public ValueTask<int> CountFeedMembersAsync(string kind, string key, CancellationToken cancellationToken = default)
@@ -195,8 +190,8 @@ public partial class LightningDatabase
 			: Keys.Concat(Keys.Dbref(member.Number), Keys.Str(kind), Keys.Sep);
 		IReadOnlyList<(string, string)> feeds = Store.Read(tx => tx.Range(Tables.FeedMemberOf, prefix)
 			.Select(entry => SplitFeed(entry.Key.AsSpan(8)))
-			.Where(feed => tx.TryGet(Tables.FeedMember, MemberKey(feed.Kind, feed.Key, member.Number), out var bytes)
-				&& Codec.Deserialize<FeedMemberRecord>(bytes).CreationTime == creation)
+			.Where(feed => tx.TryGetRecord(Tables.FeedMember, MemberKey(feed.Kind, feed.Key, member.Number), out var record)
+				&& record.CreationTime == creation)
 			.ToList());
 		return ValueTask.FromResult(feeds);
 	}
@@ -208,13 +203,13 @@ public partial class LightningDatabase
 		await Store.WriteAsync(tx =>
 		{
 			EnsureFeed(tx, kind, key);
-			tx.Put(Tables.FeedMember, MemberKey(kind, key, member.Member.Number), Codec.Serialize(new FeedMemberRecord
+			tx.PutRecord(Tables.FeedMember, MemberKey(kind, key, member.Member.Number), new FeedMemberRecord
 			{
 				CreationTime = creation,
 				JoinedAt = member.JoinedAt,
 				Gag = member.Gag,
 				LastSeen = member.LastSeen
-			}));
+			});
 			tx.Put(Tables.FeedMemberOf, MemberOfKey(member.Member.Number, kind, key), []);
 		}, cancellationToken);
 	}
@@ -275,7 +270,7 @@ public partial class LightningDatabase
 				tx.Delete(Tables.FeedMessageId, Keys.Dbref(id));
 			}
 
-			tx.Put(Tables.Feed, FeedKey(message.Kind, message.Key), Codec.Serialize(feed));
+			tx.PutRecord(Tables.Feed, FeedKey(message.Kind, message.Key), feed);
 		}, cancellationToken);
 	}
 
@@ -318,7 +313,7 @@ public partial class LightningDatabase
 	}
 
 	public ValueTask<Found<SharpFeedMessage>> GetFeedMessageAsync(long id, CancellationToken cancellationToken = default)
-		=> ValueTask.FromResult(Store.Read<Found<SharpFeedMessage>>(tx =>
+		=> ReadValueTask<Found<SharpFeedMessage>>(tx =>
 		{
 			if (!tx.TryGet(Tables.FeedMessageId, Keys.Dbref(id), out var key)
 				|| !tx.TryGet(Tables.FeedMessage, key, out var bytes))
@@ -328,15 +323,14 @@ public partial class LightningDatabase
 
 			var (kind, feedKey) = SplitFeed(key.AsSpan(0, key.Length - 9));
 			return ToMessage(kind, feedKey, DecodeLine(tx, key, bytes));
-		}));
+		});
 
 	public async ValueTask<int> PurgeFeedAsync(string kind, string key, DateTimeOffset? before,
 		CancellationToken cancellationToken = default)
 		=> await Store.WriteAsync(tx =>
 		{
-			if (!tx.TryGet(Tables.Feed, FeedKey(kind, key), out var bytes)) return 0;
+			if (!tx.TryGetRecord(Tables.Feed, FeedKey(kind, key), out var feed)) return 0;
 
-			var feed = Codec.Deserialize<FeedRecord>(bytes);
 			var cutoff = before?.ToUnixTimeMilliseconds() ?? long.MaxValue;
 			var purged = 0;
 			foreach (var (oldKey, oldValue) in tx.Range(Tables.FeedMessage, FeedPrefix(kind, key)).ToList())
@@ -350,7 +344,7 @@ public partial class LightningDatabase
 				purged++;
 			}
 
-			tx.Put(Tables.Feed, FeedKey(kind, key), Codec.Serialize(feed));
+			tx.PutRecord(Tables.Feed, FeedKey(kind, key), feed);
 			return purged;
 		}, cancellationToken);
 
@@ -367,7 +361,7 @@ public partial class LightningDatabase
 			var feed = Without(ReadFeed(tx, kind, feedKey), DecodeLine(tx, key, bytes), StoredSize(key, bytes));
 			tx.Delete(Tables.FeedMessage, key);
 			tx.Delete(Tables.FeedMessageId, Keys.Dbref(id));
-			tx.Put(Tables.Feed, FeedKey(kind, feedKey), Codec.Serialize(feed));
+			tx.PutRecord(Tables.Feed, FeedKey(kind, feedKey), feed);
 			return true;
 		}, cancellationToken);
 
@@ -437,15 +431,14 @@ public partial class LightningDatabase
 	private static long StoredSize(byte[] key, ReadOnlySpan<byte> value) => value.Length + key.Length + sizeof(long) + key.Length;
 
 	private static FeedRecord ReadFeed(ITx tx, string kind, string key)
-		=> tx.TryGet(Tables.Feed, FeedKey(kind, key), out var bytes)
-			? Codec.Deserialize<FeedRecord>(bytes)
-			: new FeedRecord { Kind = kind, Key = key };
+		=> tx.GetRecord(Tables.Feed, FeedKey(kind, key))
+			?? new FeedRecord { Kind = kind, Key = key };
 
 	private static void EnsureFeed(ITx tx, string kind, string key)
 	{
 		if (!tx.TryGet(Tables.Feed, FeedKey(kind, key), out _))
 		{
-			tx.Put(Tables.Feed, FeedKey(kind, key), Codec.Serialize(new FeedRecord { Kind = kind, Key = key }));
+			tx.PutRecord(Tables.Feed, FeedKey(kind, key), new FeedRecord { Kind = kind, Key = key });
 		}
 	}
 

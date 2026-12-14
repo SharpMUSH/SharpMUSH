@@ -153,7 +153,7 @@ internal static class DatabaseRegistration
 			var logger = sp.GetRequiredService<ILogger<HistoryRetentionService>>();
 			var options = HistoryRetentionOptions.Resolve(stores.Select(s => s.Kind), Environment.GetEnvironmentVariable,
 				logger);
-			return new HistoryRetentionService(stores, options, logger, TimeProvider.System);
+			return new HistoryRetentionService(stores, options, logger, sp.GetService<TimeProvider>() ?? TimeProvider.System);
 		});
 
 	private static void RegisterDatabaseProvider<TProvider>(IServiceCollection services)

@@ -303,7 +303,7 @@ public partial class LightningDatabase
 				ReadLock = stored?.ReadLock,
 				WriteLock = stored?.WriteLock
 			};
-			tx.Put(Tables.AttrEntry, Keys.Upper(name), Codec.Serialize(written));
+			tx.PutRecord(Tables.AttrEntry, Keys.Upper(name), written);
 			return written;
 		}, cancellationToken);
 		return MapEntry(record);
@@ -319,7 +319,7 @@ public partial class LightningDatabase
 		{
 			var key = Keys.Upper(name);
 			if (tx.TryGet(Tables.AttrEntry, key, out _)) return false;
-			tx.Put(Tables.AttrEntry, key, Codec.Serialize(record));
+			tx.PutRecord(Tables.AttrEntry, key, record);
 			return true;
 		}, cancellationToken);
 		return created ? MapEntry(record) : null;
@@ -336,7 +336,7 @@ public partial class LightningDatabase
 			}
 
 			var updated = record with { Watch = pattern };
-			tx.Put(Tables.AttrEntry, Keys.Upper(name), Codec.Serialize(updated));
+			tx.PutRecord(Tables.AttrEntry, Keys.Upper(name), updated);
 			return MapEntry(updated);
 		}, cancellationToken);
 
@@ -364,7 +364,7 @@ public partial class LightningDatabase
 		{
 			if (!tx.TryGet(Tables.AttrMeta, key, out var bytes)) return false;
 			var metadata = ReadAttributeMetadata(bytes);
-			tx.Put(Tables.AttrMeta, key, Codec.Serialize(metadata with { Owner = owner.Object.Key }));
+			tx.PutRecord(Tables.AttrMeta, key, metadata with { Owner = owner.Object.Key });
 			return true;
 		}, cancellationToken);
 	}
@@ -512,7 +512,7 @@ public partial class LightningDatabase
 		var created = 0;
 		modifies = false;
 		AttributeWriteOutcome outcome = new Success();
-		var now = _clock.GetUtcNow().ToUnixTimeMilliseconds();
+		var now = NowUnixMs();
 
 		for (var level = 0; level < path.Length; level++)
 		{
@@ -550,14 +550,14 @@ public partial class LightningDatabase
 				modifies = true;
 			}
 
-			tx.Put(Tables.AttrMeta, key, Codec.Serialize(new AttrMetaRecord
+			tx.PutRecord(Tables.AttrMeta, key, new AttrMetaRecord
 			{
 				Owner = isLeaf || existing is null ? write.Owner : existing.Owner,
 				Flags = [.. flags],
 				Entry = entry?.Name ?? existing?.Entry,
 				// The leaf's value is what changed; a branch on the way keeps its own time.
 				Modified = isLeaf ? NextModified(existing, now) : existing?.Modified
-			}));
+			});
 
 			// A node that already exists keeps its value unless it is the leaf being set.
 			if (isLeaf)
@@ -621,7 +621,7 @@ public partial class LightningDatabase
 
 			foreach (var (key, meta) in owned)
 			{
-				tx.Put(Tables.AttrMeta, key, Codec.Serialize(meta with { Owner = newDbref }));
+				tx.PutRecord(Tables.AttrMeta, key, meta with { Owner = newDbref });
 			}
 		}, cancellationToken);
 	}
@@ -701,7 +701,7 @@ public partial class LightningDatabase
 				tx.Put(Tables.AttrVal, key, empty);
 				// Emptied, the branch holds no value of its own again, so it has no time either: what cache() reads
 				// as "never written".
-				tx.Put(Tables.AttrMeta, key, Codec.Serialize(walk[^1].Meta with { Modified = null }));
+				tx.PutRecord(Tables.AttrMeta, key, walk[^1].Meta with { Modified = null });
 			}
 			else
 			{
@@ -1137,7 +1137,7 @@ public partial class LightningDatabase
 		=> ReadAttributeEntryRecord(tx, name) is { } record ? MapEntry(record) : null;
 
 	private static AttributeEntryRecord? ReadAttributeEntryRecord(ITx tx, string name)
-		=> tx.TryGet(Tables.AttrEntry, Keys.Upper(name), out var bytes) ? Codec.Deserialize<AttributeEntryRecord>(bytes) : null;
+		=> tx.GetRecord<AttributeEntryRecord>(Tables.AttrEntry, Keys.Upper(name));
 
 	/// <summary>The direct children of <paramref name="longName"/>, in key order; see <see cref="DirectChildrenAsync{T}"/>.</summary>
 	private IAsyncEnumerable<SharpAttribute> ChildAttributesCoreAsync(long dbref, string longName, CancellationToken ct)
@@ -1343,7 +1343,7 @@ public partial class LightningDatabase
 		var flags = new List<string>(parent.Flags);
 		if (RemoveFlag(flags, BranchFlag))
 		{
-			tx.Put(Tables.AttrMeta, parentKey, Codec.Serialize(parent with { Flags = [.. flags] }));
+			tx.PutRecord(Tables.AttrMeta, parentKey, parent with { Flags = [.. flags] });
 		}
 	}
 
@@ -1378,7 +1378,7 @@ public partial class LightningDatabase
 		var flags = new List<string>(meta.Flags);
 		if (mutate(flags))
 		{
-			tx.Put(Tables.AttrMeta, Keys.Attr(dbref, longName), Codec.Serialize(meta with { Flags = [.. flags] }));
+			tx.PutRecord(Tables.AttrMeta, Keys.Attr(dbref, longName), meta with { Flags = [.. flags] });
 			ReindexAfterFlagChange(tx, dbref, longName, IsInternal(meta.Flags), flags);
 		}
 	}

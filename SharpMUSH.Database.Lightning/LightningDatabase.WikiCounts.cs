@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Text;
+using SharpMUSH.Database.Lightning.Migration;
 using SharpMUSH.Database.Lightning.Records;
 using SharpMUSH.Database.Lightning.Store;
 using SharpMUSH.Library.Models.Wiki;
@@ -77,17 +78,11 @@ public partial class LightningDatabase
 	/// <summary>Builds the counts from the page rows, replacing whatever was there.</summary>
 	private static void MigrateWikiCounts(ITx tx)
 	{
-		var marker = Keys.Str("mig:" + WikiCountMigrationId);
-		if (tx.TryGet(Tables.Meta, marker, out _)) return;
 		tx.DeletePrefix(Tables.WikiCount, []);
 		tx.DeletePrefix(Tables.WikiSummary, []);
 		tx.DeletePrefix(Tables.WikiDraft, []);
 		foreach (var (key, value) in tx.Range(Tables.WikiPage, []))
 			WikiCountEntries(tx, Keys.ReadDbref(key), Codec.Deserialize<WikiPageRecord>(value), add: true);
-		tx.Put(Tables.Meta, marker, Codec.Serialize(new MigrationRecord
-		{
-			Id = WikiCountMigrationId, AppliedUnixMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
-		}));
 	}
 
 	/// <summary>How many pages a reader may see, in all and in each category (keyed by category key).</summary>
@@ -101,7 +96,7 @@ public partial class LightningDatabase
 	{
 		tally = new WikiTally(0, new Dictionary<string, int>(StringComparer.Ordinal));
 		if (!string.IsNullOrWhiteSpace(visibility.Search)
-			|| !tx.TryGet(Tables.Meta, Keys.Str("mig:" + WikiCountMigrationId), out _))
+			|| !MigrationMarks.IsApplied(tx, WikiCountMigrationId))
 			return false;
 		if (visibility.Hidden?.Everything == true) return true;
 

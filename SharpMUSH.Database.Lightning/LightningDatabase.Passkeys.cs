@@ -27,11 +27,9 @@ public partial class LightningDatabase
 
 	/// <summary>The account's passkey under <paramref name="passkeyKey"/>, or null when it is another account's or gone.</summary>
 	private static AccountPasskeyRecord? ReadOwnPasskey(ITx tx, string accountKey, byte[] passkeyKey)
-		=> tx.TryGet(Tables.AccountPasskey, passkeyKey, out var bytes)
-			&& Codec.Deserialize<AccountPasskeyRecord>(bytes) is { } record
-			&& record.AccountKey == accountKey
-				? record
-				: null;
+		=> tx.FindRecord(Tables.AccountPasskey, passkeyKey)
+			.Where(record => record.AccountKey == accountKey)
+			.OrNull();
 
 	public async ValueTask<PasskeyAddOutcome> AddAccountPasskeyAsync(AccountPasskey passkey, int maxPerAccount,
 		CancellationToken cancellationToken = default)
@@ -56,7 +54,7 @@ public partial class LightningDatabase
 			if (tx.TryGet(Tables.AccountPasskey, key, out _)) return PasskeyAddOutcome.AlreadyRegistered;
 			if (tx.Dups(Tables.AccountPasskeyByAccount, Keys.Str(accountKey)).Count() >= maxPerAccount)
 				return PasskeyAddOutcome.AccountFull;
-			tx.Put(Tables.AccountPasskey, key, Codec.Serialize(record));
+			tx.PutRecord(Tables.AccountPasskey, key, record);
 			tx.Put(Tables.AccountPasskeyByAccount, Keys.Str(accountKey), key);
 			AdvanceAccountCredentialEpoch(tx, accountKey);
 			return PasskeyAddOutcome.Added;
@@ -66,9 +64,9 @@ public partial class LightningDatabase
 	public ValueTask<AccountPasskey?> GetAccountPasskeyAsync(byte[] credentialId, CancellationToken cancellationToken = default)
 	{
 		var key = PasskeyKey(credentialId);
-		return ValueTask.FromResult(Store.Read(tx => tx.TryGet(Tables.AccountPasskey, key, out var bytes)
-			? MapToPasskey(Codec.Deserialize<AccountPasskeyRecord>(bytes))
-			: null));
+		return ReadValueTask(tx => tx.TryGetRecord(Tables.AccountPasskey, key, out var record)
+			? MapToPasskey(record)
+			: null);
 	}
 
 	public ValueTask<IReadOnlyList<AccountPasskey>> GetAccountPasskeysAsync(string accountId, CancellationToken cancellationToken = default)
@@ -89,15 +87,14 @@ public partial class LightningDatabase
 		var key = PasskeyKey(credentialId);
 		return await WriteCredentialsAsync(tx =>
 		{
-			if (!tx.TryGet(Tables.AccountPasskey, key, out var bytes)) return false;
-			var record = Codec.Deserialize<AccountPasskeyRecord>(bytes);
+			if (!tx.TryGetRecord(Tables.AccountPasskey, key, out var record)) return false;
 			if ((signCount != 0 || record.SignCount != 0) && signCount <= record.SignCount) return false;
-			tx.Put(Tables.AccountPasskey, key, Codec.Serialize(record with
+			tx.PutRecord(Tables.AccountPasskey, key, record with
 			{
 				SignCount = signCount,
 				IsBackedUp = isBackedUp,
 				LastUsedAtMs = usedAt.ToUnixTimeMilliseconds()
-			}));
+			});
 			return true;
 		}, cancellationToken);
 	}
@@ -110,7 +107,7 @@ public partial class LightningDatabase
 		return await WriteCredentialsAsync(tx =>
 		{
 			if (ReadOwnPasskey(tx, accountKey, key) is not { } record) return false;
-			tx.Put(Tables.AccountPasskey, key, Codec.Serialize(record with { Name = name }));
+			tx.PutRecord(Tables.AccountPasskey, key, record with { Name = name });
 			return true;
 		}, cancellationToken);
 	}

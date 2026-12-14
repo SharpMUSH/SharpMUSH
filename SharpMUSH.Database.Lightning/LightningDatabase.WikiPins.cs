@@ -35,7 +35,7 @@ public partial class LightningDatabase
 			.ToList();
 
 	public Task<IReadOnlyList<string>> GetPinnedCategoriesAsync()
-		=> Task.FromResult<IReadOnlyList<string>>(Store.Read(tx => ReadWikiPins(tx).Select(pin => pin.Key).ToList()));
+		=> ReadTask<IReadOnlyList<string>>(tx => ReadWikiPins(tx).Select(pin => pin.Key).ToList());
 
 	public async Task<bool> SetCategoryPinnedAsync(string category, bool pinned)
 	{

@@ -359,7 +359,7 @@ public partial class LightningDatabase : IAttributeIndexStore
 			}
 
 			var updated = record with { Index = wanted with { Ready = false, ResumeAt = 0 } };
-			tx.Put(Tables.AttrEntry, Keys.Upper(name), Codec.Serialize(updated));
+			tx.PutRecord(Tables.AttrEntry, Keys.Upper(name), updated);
 			return MapEntry(updated);
 		}, cancellationToken);
 
@@ -372,7 +372,7 @@ public partial class LightningDatabase : IAttributeIndexStore
 			}
 
 			DropIndexRows(tx, name);
-			tx.Put(Tables.AttrEntry, Keys.Upper(name), Codec.Serialize(record with { Index = null }));
+			tx.PutRecord(Tables.AttrEntry, Keys.Upper(name), record with { Index = null });
 			return true;
 		}, cancellationToken);
 
@@ -421,7 +421,7 @@ public partial class LightningDatabase : IAttributeIndexStore
 			}
 
 			var advanced = index with { Ready = next is null, ResumeAt = next ?? 0 };
-			tx.Put(Tables.AttrEntry, Keys.Upper(name), Codec.Serialize(record with { Index = advanced }));
+			tx.PutRecord(Tables.AttrEntry, Keys.Upper(name), record with { Index = advanced });
 			return new AttributeIndexBuildStep(scanned, indexed, advanced.ResumeAt, advanced.Ready, total);
 		}, cancellationToken);
 
@@ -682,9 +682,8 @@ public partial class LightningDatabase : IAttributeIndexStore
 	{
 		var facts = IndexedAttributeFacts.None;
 		long creation = 0;
-		if (tx.TryGet(Tables.Obj, Keys.Dbref(dbref), out var row))
+		if (tx.TryGetRecord(Tables.Obj, Keys.Dbref(dbref), out var record))
 		{
-			var record = Codec.Deserialize<ObjectRecord>(row);
 			creation = record.CreationTime;
 			if (record.Type.Equals(DatabaseConstants.TypePlayer, StringComparison.OrdinalIgnoreCase)) facts |= IndexedAttributeFacts.IsPlayer;
 			if (record.Locks.Keys.Any(name => name.Equals(nameof(LockType.Control), StringComparison.OrdinalIgnoreCase)))
@@ -704,7 +703,7 @@ public partial class LightningDatabase : IAttributeIndexStore
 		foreach (var segment in longName.Split('`'))
 		{
 			level = level.Length == 0 ? segment : $"{level}`{segment}";
-			var levelMeta = tx.TryGet(Tables.AttrMeta, Keys.Attr(dbref, level), out var meta) ? Codec.Deserialize<AttrMetaRecord>(meta) : null;
+			var levelMeta = tx.GetRecord(Tables.AttrMeta, Keys.Attr(dbref, level));
 			var flags = levelMeta?.Flags ?? [];
 			if (!flags.Any(flag => flag.Equals("visual", StringComparison.OrdinalIgnoreCase)))
 			{
@@ -732,8 +731,7 @@ public partial class LightningDatabase : IAttributeIndexStore
 	/// </summary>
 	public IReadOnlyList<AttributeIndexUsage> GetAttributeIndexUsage()
 	{
-		var indexes = Store.Read(tx => tx.Range(Tables.AttrEntry, [])
-			.Select(entry => Codec.Deserialize<AttributeEntryRecord>(entry.Value))
+		var indexes = Store.Read(tx => tx.Records(Tables.AttrEntry, [])
 			.SelectMany(entry => entry.Index is { } index ? [(entry.Name, Index: index)] : Array.Empty<(string Name, AttributeIndexRecord Index)>())
 			.ToList());
 		if (indexes.Count == 0)

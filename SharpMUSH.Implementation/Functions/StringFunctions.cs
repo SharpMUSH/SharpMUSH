@@ -902,7 +902,6 @@ public partial class Functions
 	public ValueTask<CallState> SHA0(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		// SHA-0 is deprecated and not supported in modern .NET/OpenSSL
-		// Return error message per PennMUSH documentation
 		return new ValueTask<CallState>(new CallState(ErrorMessages.Returns.ErrorNotSupported));
 	}
 
