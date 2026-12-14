@@ -12,7 +12,7 @@ public sealed partial class LightningStore
 	internal int OpenStreamSnapshots => _streams.Count;
 
 	/// <summary>
-	/// Begins the one read transaction a stream reads every page from, so every page sees the world as it was
+	/// Takes the one read transaction a stream reads every page from, from the reader pool, so every page sees the world as it was
 	/// when the stream began. The gate is taken only while a page is read, on whatever thread reads it, never
 	/// across the consumer's awaits (it is thread-affine). <see cref="Close"/> ends every open snapshot under the
 	/// gate's write lock; a page read after that throws rather than read a newer world.
@@ -27,7 +27,7 @@ public sealed partial class LightningStore
 		EnterNative();
 		try
 		{
-			var snapshot = new StreamSnapshot(this, _env.BeginTransaction(TransactionBeginFlags.ReadOnly), _tableSnapshot);
+			var snapshot = new StreamSnapshot(this, RentReader(), _tableSnapshot);
 			_streams[snapshot] = 0;
 			return snapshot;
 		}
@@ -83,7 +83,8 @@ public sealed partial class LightningStore
 			store._gate.EnterReadLock();
 			try
 			{
-				_tx?.Dispose();
+				// Back to the pool, like a finished Read's: renewing it is cheaper than beginning a new one.
+				if (_tx is { } live) store.ReturnReader(live);
 				_tx = null;
 			}
 			finally
