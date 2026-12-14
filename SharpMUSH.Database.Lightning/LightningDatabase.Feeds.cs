@@ -235,7 +235,7 @@ public partial class LightningDatabase
 			var feed = ReadFeed(tx, message.Kind, message.Key);
 			var stored = EncodeLine(tx, record);
 			tx.Put(Tables.FeedMessage, key, stored);
-			tx.Put(Tables.FeedMessageId, idKey, key);
+			tx.Native().PutInOrder(Tables.FeedMessageId, idKey, key);
 			feed = feed with
 			{
 				Messages = feed.Messages + 1,
