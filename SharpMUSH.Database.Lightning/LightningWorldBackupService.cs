@@ -8,23 +8,22 @@ using SharpMUSH.Library.Services.Interfaces;
 namespace SharpMUSH.Database.Lightning;
 
 /// <summary>
-/// World backup for the Lightning provider, over
-/// <see cref="ILightningStorageAccessor.CopyToAsync"/> — LMDB's own copy routine, which takes a read
-/// transaction and writes the whole environment out from it. Writes keep landing while it runs and
-/// the copy is the snapshot of that transaction, so the game never stops and the result is a
-/// point-in-time copy by construction, not merely a fast one.
+/// World backup for the Lightning provider. <see cref="CreateAsync(CancellationToken)"/> writes incremental
+/// restore points (<see cref="IncrementalWorldBackupWriter"/>) from LMDB's own uncompacted copy, streamed
+/// through memory: the copy is the snapshot of the read transaction it opens, so writes keep landing while it
+/// runs and every point is a point-in-time image by construction. Only the pages that changed since the last
+/// point reach the disk.
 ///
-/// <para>Reading a live <c>data.mdb</c> with an ordinary file copy is what this exists to replace:
-/// commits move pages under the reader, and the result is not promised to open. A copy taken this
-/// way is a complete environment, and the directory it lands in is what a snapshot tool should
-/// read.</para>
+/// <para>Reading a live <c>data.mdb</c> with an ordinary file copy is what this exists to replace: commits move
+/// pages under the reader, and the result is not promised to open.</para>
 ///
-/// <para>Staging, the <c>latest</c> pointer and retention are <see cref="WorldBackupWriter"/>'s, the
-/// same as every other provider; the only Lightning-specific part is filling the directory.</para>
+/// <para>The copy taken before a portal package operation and the copy a remote backup job uploads are whole
+/// environments instead (<see cref="WorldBackupWriter"/>), compacted unless told otherwise, because each is
+/// read on its own: one to roll a failed operation back, the other by the upload worker.</para>
 /// </summary>
 public sealed class LightningWorldBackupService : IWorldBackupService
 {
-	private readonly WorldBackupWriter _writer;
+	private readonly IncrementalWorldBackupWriter _writer;
 	private readonly Func<Guid, WorldBackupWriter> _remoteWriter;
 
 	// Listing remains available when future package copies are disabled. Construction writes nothing.
@@ -37,25 +36,45 @@ public sealed class LightningWorldBackupService : IWorldBackupService
 	/// </summary>
 	private readonly WorldBackupWriter? _packageOperationWriter;
 
+	/// <param name="database">The provider itself, which supplies the image, its page size and the size estimates.</param>
+	/// <param name="options">Where the backups go, how many chains stay and how often one is taken.</param>
 	/// <param name="compact">
-	/// Whether the copy omits free pages. A compacted copy is smaller — often much smaller on a world
-	/// that has seen a lot of deletion — and slower to produce, because every page is rewritten rather
-	/// than the file being copied through.
+	/// Whether the whole-environment copies (before a package operation, for a remote job) omit free pages. A
+	/// compacted copy is smaller and slower to produce. Incremental points never are: an increment names pages by
+	/// their place in the file.
 	/// </param>
+	/// <param name="logger">Where runs are logged.</param>
+	public LightningWorldBackupService(LightningDatabase database, WorldBackupOptions options, bool compact,
+		ILogger<LightningWorldBackupService> logger)
+		: this(database, database.Store.ReadImageAsync, () => database.Store.PageSize, options, compact, logger,
+			() => database.Store.Usage())
+	{
+	}
+
+	/// <param name="accessor">Copies the whole environment for the package-operation and remote-job copies.</param>
+	/// <param name="image">Streams the uncompacted image the incremental points are taken from.</param>
+	/// <param name="pageSize">The image's page size.</param>
+	/// <param name="options">Where the backups go, how many chains stay and how often one is taken.</param>
+	/// <param name="compact">Whether the whole-environment copies omit free pages.</param>
+	/// <param name="logger">Where runs are logged.</param>
+	/// <param name="usage">The environment's size, for the free-space check before a run; null skips the check.</param>
 	public LightningWorldBackupService(
 		ILightningStorageAccessor accessor,
+		WorldImageReader image,
+		Func<int> pageSize,
 		WorldBackupOptions options,
 		bool compact,
-		ILogger<LightningWorldBackupService> logger)
+		ILogger<LightningWorldBackupService> logger,
+		Func<Store.LightningEnvironmentUsage>? usage = null)
 	{
 		Func<string, CancellationToken, ValueTask> copy = (directory, ct) => accessor.CopyToAsync(directory, compact, ct);
-		// The copy's size is known before it is taken: LMDB writes the live pages for a compacting copy
-		// and the file up to its last page otherwise. An accessor that is not the provider itself (a test
-		// double) gives no estimate, and so no free-space check before the run.
-		Func<long>? estimate = accessor is LightningDatabase database
-			? () => database.Store.Usage().CopyBytes(compact)
-			: null;
-		_writer = new WorldBackupWriter(options, copy, logger) { EstimateCopyBytes = estimate };
+		// The copy's size is known before it is taken: LMDB writes the live pages for a compacting copy and the
+		// file up to its last page otherwise, which is also the most an incremental point can write.
+		Func<long>? estimate = usage is null ? null : () => usage().CopyBytes(compact);
+		_writer = new IncrementalWorldBackupWriter(options, pageSize, image, logger, TimeProvider.System)
+		{
+			EstimateCopyBytes = usage is null ? null : () => usage().CopyBytes(compact: false)
+		};
 		_remoteWriter = id => new WorldBackupWriter(options with
 		{
 			Root = Path.Join(Path.GetFullPath(options.Root) + ".remote-jobs", id.ToString("N")),
@@ -84,7 +103,7 @@ public sealed class LightningWorldBackupService : IWorldBackupService
 	public TimeSpan ScheduledInterval => _writer.ScheduledInterval;
 
 	public ValueTask<Result<WorldBackup>> CreateAsync(CancellationToken ct = default)
-		=> _writer.CreateAsync(ct);
+		=> _writer.CreateAsync(new BackupProvenance("automatic safeguard"), ct);
 
 	public ValueTask<Result<WorldBackup>> CreateAsync(BackupProvenance provenance, CancellationToken ct = default)
 		=> _writer.CreateAsync(provenance, ct);
@@ -95,14 +114,12 @@ public sealed class LightningWorldBackupService : IWorldBackupService
 	public IReadOnlyList<WorldBackup> List() => _writer.List();
 
 	public ValueTask<Result<WorldBackupCheck>> CheckLatestAsync(CancellationToken ct = default)
-	{
-		if (List() is not [var latest, ..])
-			return ValueTask.FromResult<Result<WorldBackupCheck>>(new Error<string>("there is no backup to check yet; run @backup first"));
-		if (!latest.IsRecoverable)
-			return ValueTask.FromResult<Result<WorldBackupCheck>>(new Error<string>(
-				$"newest backup {latest.Name} has invalid or incomplete metadata and is not recoverable; inspect @storage/backups or run @backup"));
-		return new ValueTask<Result<WorldBackupCheck>>(Task.Run(() => LightningBackupCheck.Check(latest, ct), ct));
-	}
+		=> _writer.CheckLatestAsync<WorldBackupCheck>((backup, restored, token) =>
+			LightningBackupCheck.Check(backup with { Path = restored }, token) switch
+			{
+				WorldBackupCheck check => check with { Backup = backup },
+				Error<string> failed => failed
+			}, ct);
 
 	public int PackageOperationKeep => _packageOperationWriter?.Keep ?? 0;
 

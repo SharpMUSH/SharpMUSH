@@ -80,14 +80,11 @@ public class StorageCapacityTests
 	}
 
 	/// <summary>
-	/// The estimate a backup run checks free space against is the size the copy actually comes out at:
-	/// the live pages for a compacting copy, the used file for a plain one. Too low, and the preflight
-	/// passes a run that fills the disk.
+	/// The estimate a backup run checks free space against is the size of a full copy, the image up to its last
+	/// page, since any run may start a new chain. Too low, and the preflight passes a run that fills the disk.
 	/// </summary>
 	[Test]
-	[Arguments(true)]
-	[Arguments(false)]
-	public async Task TheNextCopyEstimateMatchesTheCopy(bool compact)
+	public async Task TheNextCopyEstimateMatchesAFullCopy()
 	{
 		var path = TempPath();
 		var root = TempPath();
@@ -95,11 +92,13 @@ public class StorageCapacityTests
 		try
 		{
 			await db.Migrate();
-			var (backups, capacity) = Services(db, root, compact);
+			var (backups, capacity) = Services(db, root, compact: false);
 			var estimate = capacity.Measure().Backup.NextCopyBytes;
 
+			// A chain's first point carries every page of the image, which is the most any point can write.
 			var copy = (await backups.CreateAsync()).Expect<WorldBackup>();
-			var written = new FileInfo(Path.Join(copy.Path, "data.mdb")).Length;
+			var full = WorldBackupChain.Read(copy.Path).Single().Point;
+			var written = full.ImagePages * full.PageSize;
 			var pageSize = capacity.Measure().PageSize;
 
 			await Assert.That(estimate).IsGreaterThanOrEqualTo(written - 2 * pageSize)

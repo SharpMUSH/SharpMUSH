@@ -8,6 +8,7 @@ using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Secrets;
+using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Server.Services;
 using SharpMUSH.Tests.Secrets;
@@ -251,7 +252,9 @@ public class RemoteBackupLifecycleTests
 			File.WriteAllText(Path.Join(call.Arg<string>(), "data.mdb"), "provider-safe");
 			return ValueTask.CompletedTask;
 		});
-		var backups = new LightningWorldBackupService(accessor, new WorldBackupOptions { Root = root, Keep = 1 }, true, NullLogger<LightningWorldBackupService>.Instance);
+		WorldImageReader image = (consume, ct) => consume(new MemoryStream(new byte[2 * 4096]), ct);
+		var backups = new LightningWorldBackupService(accessor, image, () => 4096, new WorldBackupOptions { Root = root, Keep = 1 }, true,
+			NullLogger<LightningWorldBackupService>.Instance);
 		var id = Guid.NewGuid();
 		try
 		{

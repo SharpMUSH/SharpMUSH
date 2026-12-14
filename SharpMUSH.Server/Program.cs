@@ -9,7 +9,9 @@ using Microsoft.Extensions.Logging;
 using Serilog;
 using SharpMUSH.Library;
 using SharpMUSH.Library.Definitions;
+using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Markup;
+using SharpMUSH.Library.Services;
 using SharpMUSH.Messaging.NATS.Strategy;
 using SharpMUSH.Server.Authentication;
 using SharpMUSH.Server.Hubs;
@@ -37,6 +39,26 @@ public class Program
 		}
 	}
 
+	/// <summary>
+	/// <c>--restore-backup &lt;backup path&gt; &lt;world path&gt; [point]</c>: rebuilds a restore point (the newest
+	/// when none is named) into an empty world directory, offline, and checks it against the image hash the
+	/// point recorded. The server is started on that directory afterwards as on any other world.
+	/// </summary>
+	private static int RestoreBackup(string backupPath, string worldPath, string? point)
+		=> WorldBackupChain.Restore(backupPath, point, worldPath) switch
+		{
+			WorldBackupChain.RestoredWorld restored => Report(Console.Out, 0,
+				$"Restored {restored.Point.Name} into {restored.Path} ({restored.Bytes} bytes, {restored.Applied} file(s) "
+				+ $"applied, SHA-256 {restored.Point.ImageSha256} verified)."),
+			Error<string> failed => Report(Console.Error, 1, $"Nothing was restored: {failed.Value}")
+		};
+
+	private static int Report(TextWriter writer, int exitCode, string line)
+	{
+		writer.WriteLine(line);
+		return exitCode;
+	}
+
 	public static async Task Main(params string[] args)
 	{
 		ConfigureMarkup();
@@ -56,6 +78,12 @@ public class Program
 			recovery.RequestRollback(rollbackId);
 			recovery.ApplyPendingBeforeHostConstruction();
 			Console.WriteLine("Import rollback completed. Start the server normally to reopen the restored world.");
+			return;
+		}
+
+		if (args is ["--restore-backup", var backupPath, var worldPath, .. var rest] && rest.Length <= 1)
+		{
+			Environment.ExitCode = RestoreBackup(backupPath, worldPath, rest is [var point] ? point : null);
 			return;
 		}
 

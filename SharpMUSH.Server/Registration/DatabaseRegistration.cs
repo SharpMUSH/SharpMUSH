@@ -111,13 +111,13 @@ internal static class DatabaseRegistration
 		services.AddSingleton<SharpMUSH.Library.Plugins.Storage.ILightningStorageAccessor>(sp =>
 			sp.GetRequiredService<LightningDatabase>());
 
-		// World backup. SHARPMUSH_BACKUP_{PATH,KEEP,INTERVAL} say where copies go, how many stay and how
-		// often one is taken; SHARPMUSH_BACKUP_PACKAGE_KEEP how many pre-package-operation copies stay;
-		// SHARPMUSH_LIGHTNING_BACKUP_COMPACT turns off omitting free pages.
+		// World backup. SHARPMUSH_BACKUP_{PATH,KEEP,INTERVAL} say where restore points go, how many chains stay
+		// and how often one is taken; SHARPMUSH_BACKUP_PACKAGE_KEEP how many pre-package-operation copies stay;
+		// SHARPMUSH_LIGHTNING_BACKUP_COMPACT turns off omitting free pages from those whole copies.
 		var lightningCompactSetting = Environment.GetEnvironmentVariable("SHARPMUSH_LIGHTNING_BACKUP_COMPACT");
 		var compactBackups = !string.Equals(lightningCompactSetting, "false", StringComparison.OrdinalIgnoreCase);
 		services.AddSingleton<IWorldBackupService>(sp => new LightningWorldBackupService(
-			sp.GetRequiredService<SharpMUSH.Library.Plugins.Storage.ILightningStorageAccessor>(),
+			sp.GetRequiredService<LightningDatabase>(),
 			ResolveBackupOptions(sp.GetRequiredService<LightningWorldPath>().Value, sp.GetRequiredService<ILogger<LightningDatabase>>()),
 			compact: compactBackups,
 			sp.GetRequiredService<ILogger<LightningWorldBackupService>>()));
@@ -125,7 +125,7 @@ internal static class DatabaseRegistration
 		// Capacity reporting (@storage, the sharpmush.storage.* gauges), the audit log, and the provider's own
 		// history kinds (wiki revisions, audit entries).
 		services.AddSingleton<IStorageCapacityService>(sp => new LightningStorageCapacityService(
-			sp.GetRequiredService<LightningDatabase>(), sp.GetRequiredService<IWorldBackupService>(), compactBackups));
+			sp.GetRequiredService<LightningDatabase>(), sp.GetRequiredService<IWorldBackupService>(), compact: false));
 		services.AddSingleton<IHistoryStore>(sp => sp.GetRequiredService<LightningDatabase>().WikiHistory);
 		services.AddSingleton<IAuditStore>(sp => sp.GetRequiredService<LightningDatabase>());
 		services.AddSingleton<IHistoryStore>(sp => sp.GetRequiredService<LightningDatabase>().AuditHistory);

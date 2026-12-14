@@ -73,9 +73,10 @@ public class BackupTests
 			await Assert.That(Path.GetDirectoryName(remote2.Path)).IsEqualTo(Path.Join(root + ".remote-jobs", job2.ToString("N")));
 			await Assert.That(backups.List().Select(copy => copy.Name)).IsEquivalentTo([normal.Name]);
 			await Assert.That(backups.ListPackageOperationBackups().Select(copy => copy.Name)).IsEquivalentTo([package.Name]);
-			await backups.CreateAsync(new BackupProvenance("scheduled"));
+			var scheduled = (await backups.CreateAsync(new BackupProvenance("scheduled"))).Expect<WorldBackup>();
 			await backups.CreateBeforePackageOperationAsync(new BackupProvenance("pre-package", Operation: "uninstall", Package: "example"));
-			await Assert.That(Directory.Exists(normal.Path)).IsFalse();
+			// The scheduled point is an increment on the first point's chain, so both stay restorable.
+			await Assert.That(backups.List().Select(copy => copy.Name)).IsEquivalentTo([scheduled.Name, normal.Name]);
 			await Assert.That(Directory.Exists(package.Path)).IsFalse();
 			await Assert.That(Directory.Exists(remote1.Path)).IsTrue();
 			await Assert.That(Directory.Exists(remote2.Path)).IsTrue();
@@ -84,7 +85,7 @@ public class BackupTests
 			var restarted = new LightningWorldBackupService(db,
 				new WorldBackupOptions { Root = root, Keep = 1, PackageOperationKeep = 1 }, true,
 				NullLogger<LightningWorldBackupService>.Instance);
-			await Assert.That(restarted.List().Count).IsEqualTo(1);
+			await Assert.That(restarted.List().Count).IsEqualTo(2);
 			await Assert.That(restarted.List()[0].Provenance!.Trigger).IsEqualTo("scheduled");
 			await Assert.That(restarted.ListPackageOperationBackups().Count).IsEqualTo(1);
 			await Assert.That(restarted.ListPackageOperationBackups()[0].Provenance!.Operation).IsEqualTo("uninstall");
@@ -166,11 +167,10 @@ public class BackupTests
 			await db.Migrate();
 			var first = (await backups.CreateAsync()).Expect<WorldBackup>();
 			var second = (await backups.CreateAsync()).Expect<WorldBackup>();
-			File.WriteAllText(Path.Join(second.Path, "backup.json"),
-				System.Text.Json.JsonSerializer.Serialize(new WorldBackupMetadata(1, DateTimeOffset.UtcNow, new BackupProvenance("scheduled"), false)));
+			File.Delete(Path.Join(second.Path, second.Name + WorldBackupChain.PagesExtension));
 			await Assert.That(backups.List()[0].IsRecoverable).IsFalse();
 			var error = (await backups.CheckLatestAsync()).Expect<Error<string>>();
-			await Assert.That(error.Value).Contains(second.Name).And.Contains("not recoverable");
+			await Assert.That(error.Value).Contains(second.Name).And.Contains("cannot be restored");
 			await Assert.That(error.Value.Contains(first.Name, StringComparison.Ordinal)).IsFalse();
 		}
 		finally
@@ -224,45 +224,12 @@ public class BackupTests
 			var result = await backups.CreateAsync();
 
 			var backup = result.Expect<WorldBackup>();
-			using var copy = new LightningStore(new LightningStoreOptions { Path = backup.Path, MapSize = 256L << 20 });
+			using var copy = new LightningStore(new LightningStoreOptions { Path = Restored(root, backup), MapSize = 256L << 20 });
 			await Assert.That(copy.Count(Tables.Obj)).IsEqualTo(objects);
 			var godName = copy.Read(tx => tx.TryGet(Tables.Obj, Keys.Dbref(1), out var v)
 				? Codec.Deserialize<ObjectRecord>(v).Name
 				: null);
 			await Assert.That(godName).IsEqualTo("God");
-		}
-		finally
-		{
-			await db.DisposeAsync();
-			Delete(path);
-			Delete(root);
-		}
-	}
-
-	/// <summary>
-	/// <c>SHARPMUSH_LIGHTNING_BACKUP_COMPACT=false</c> trades size for speed. The copy it produces has
-	/// to open and carry the same data as a compacted one, or the setting is a way to make unusable
-	/// backups.
-	/// </summary>
-	[Test]
-	public async Task AnUncompactedCopyOpensWithTheSameDataToo()
-	{
-		var path = TempPath();
-		var root = TempPath();
-		var (db, backups) = Fixture(path, root, compact: false);
-		try
-		{
-			await db.Migrate();
-			var objects = db.Store.Count(Tables.Obj);
-
-			var result = (await backups.CreateAsync()).Expect<WorldBackup>();
-
-			using var copy = new LightningStore(new LightningStoreOptions
-			{
-				Path = result.Path,
-				MapSize = 256L << 20
-			});
-			await Assert.That(copy.Count(Tables.Obj)).IsEqualTo(objects);
 		}
 		finally
 		{
@@ -289,7 +256,7 @@ public class BackupTests
 
 			using var copy = new LightningStore(new LightningStoreOptions
 			{
-				Path = result.Path,
+				Path = Restored(root, result),
 				MapSize = 256L << 20
 			});
 			await Assert.That(copy.Read(tx => tx.TryGet(Tables.Meta, Keys.Str("before"), out _))).IsTrue();
@@ -336,9 +303,9 @@ public class BackupTests
 			await Assert.That(Path.GetDirectoryName(kept[0].Path))
 				.IsEqualTo(Path.Join(root, WorldBackupOptions.PackageOperationDirectory));
 
-			// And the other way round: a scheduled run's retention leaves the pre-package copy alone.
+			// And the other way round: a scheduled run leaves the pre-package copy alone.
 			await backups.CreateAsync();
-			await Assert.That(backups.List().Count).IsEqualTo(2);
+			await Assert.That(backups.List().Count).IsEqualTo(3);
 			await Assert.That(backups.ListPackageOperationBackups().Single().Name).IsEqualTo(before[^1].Name);
 		}
 		finally
@@ -371,8 +338,12 @@ public class BackupTests
 		}
 	}
 
+	/// <summary>
+	/// Keep counts chains. Each run here starts a new one (its predecessor's page hashes are gone, so there is nothing
+	/// to compare against), and only the newest two survive, with every point in them.
+	/// </summary>
 	[Test]
-	public async Task RetentionKeepsTheNewestCopiesAndDeletesTheRest()
+	public async Task RetentionKeepsTheNewestChainsAndDeletesTheRest()
 	{
 		var path = TempPath();
 		var root = TempPath();
@@ -384,17 +355,19 @@ public class BackupTests
 			var names = new List<string>();
 			for (var i = 0; i < 4; i++)
 			{
-				var made = await backups.CreateAsync();
-				names.Add(made.Expect<WorldBackup>().Name);
+				var stale = Directory.Exists(root)
+					? Directory.GetFiles(root, "*" + WorldBackupChain.HashesExtension, SearchOption.AllDirectories)
+					: [];
+				foreach (var hashes in stale) File.Delete(hashes);
+				names.Add((await backups.CreateAsync()).Expect<WorldBackup>().Name);
 			}
 
 			var kept = backups.List().Select(b => b.Name).ToArray();
-			await Assert.That(kept.Length).IsEqualTo(2);
-			// List is newest-first, and the two survivors are the last two taken.
+			await Assert.That(kept).IsEquivalentTo([names[3], names[2]]);
 			await Assert.That(kept[0]).IsEqualTo(names[3]);
-			await Assert.That(kept[1]).IsEqualTo(names[2]);
 			await Assert.That(Directory.Exists(Path.Combine(root, names[0]))).IsFalse();
 			await Assert.That(Directory.Exists(Path.Combine(root, names[1]))).IsFalse();
+			await Assert.That(Directory.Exists(Path.Combine(root, names[3]))).IsTrue();
 		}
 		finally
 		{
@@ -437,10 +410,12 @@ public class BackupTests
 		try
 		{
 			await db.Migrate();
-			await backups.CreateAsync();
-			var second = await backups.CreateAsync();
+			var first = (await backups.CreateAsync()).Expect<WorldBackup>();
+			var second = (await backups.CreateAsync()).Expect<WorldBackup>();
 
-			await Assert.That(ReadLatestPointer(root)).IsEqualTo(second.Expect<WorldBackup>().Name);
+			// Both points are in the first point's chain, which is what the pointer names.
+			await Assert.That(second.Path).IsEqualTo(first.Path);
+			await Assert.That(ReadLatestPointer(root)).IsEqualTo(first.Name);
 		}
 		finally
 		{
@@ -565,8 +540,9 @@ public class BackupTests
 		{
 			await db.Migrate();
 			var backup = (await backups.CreateAsync()).Expect<WorldBackup>();
-			await using (var file = File.OpenWrite(Path.Join(backup.Path, "data.mdb")))
+			await using (var file = File.OpenWrite(Path.Join(backup.Path, backup.Name + WorldBackupChain.PagesExtension)))
 			{
+				file.Position = WorldBackupChain.HeaderBytes + WorldBackupChain.RunHeaderBytes;
 				await file.WriteAsync(new byte[8192]);
 			}
 
@@ -778,6 +754,14 @@ public class BackupTests
 	/// directory symlink where symlinks are permitted, a <c>latest.txt</c> naming the directory
 	/// where they are not.
 	/// </summary>
+	/// <summary>Rebuilds <paramref name="backup"/> into a fresh directory, as the offline restore does, and returns it.</summary>
+	private static string Restored(string root, WorldBackup backup)
+	{
+		var target = TempPath();
+		WorldBackupChain.Restore(root, backup.Name, target).Expect<WorldBackupChain.RestoredWorld>();
+		return target;
+	}
+
 	private static string? ReadLatestPointer(string root)
 	{
 		var link = new DirectoryInfo(Path.Combine(root, "latest"));

@@ -205,10 +205,13 @@ public sealed partial class WorldBackupWriter(
 	/// the directory takes their place: a convenience for whoever is looking, never something the
 	/// backup itself depends on, so failing to write it must not fail the run.
 	/// </summary>
-	private void PointLatestAt(string target)
+	private void PointLatestAt(string target) => PointLatestAt(options.Root, target, logger);
+
+	/// <inheritdoc cref="PointLatestAt(string)"/>
+	internal static void PointLatestAt(string root, string target, ILogger logger)
 	{
 		var name = Path.GetFileName(target);
-		var link = Path.Join(options.Root, LatestName);
+		var link = Path.Join(root, LatestName);
 		try
 		{
 			var existing = new DirectoryInfo(link);
@@ -223,11 +226,11 @@ public sealed partial class WorldBackupWriter(
 				LatestFallbackName);
 			try
 			{
-				File.WriteAllText(Path.Join(options.Root, LatestFallbackName), name);
+				File.WriteAllText(Path.Join(root, LatestFallbackName), name);
 			}
 			catch (Exception fallback) when (fallback is IOException or UnauthorizedAccessException)
 			{
-				logger.LogWarning(fallback, "Could not record the newest backup's name in {Root}", options.Root);
+				logger.LogWarning(fallback, "Could not record the newest backup's name in {Root}", root);
 			}
 		}
 	}
