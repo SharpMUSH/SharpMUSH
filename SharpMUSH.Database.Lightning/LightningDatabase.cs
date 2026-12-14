@@ -264,7 +264,7 @@ public partial class LightningDatabase(
 		_logger.LogInformation("Creating Lightning staging database at {StagingPath}", stagingPath);
 
 		var staging = new LightningStagingDatabase(_logger, _options with { Path = stagingPath }, _passwordService,
-			live: this, stagingId: stagingId, migrationSources: _migrationSources, pluginFlags: _pluginFlags);
+			live: this, stagingId: stagingId, migrationSources: _migrationSources, pluginFlags: _pluginFlags, clock: _clock);
 		try
 		{
 			await staging.Migrate(ct);

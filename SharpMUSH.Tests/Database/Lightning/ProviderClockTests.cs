@@ -11,7 +11,7 @@ namespace SharpMUSH.Tests.Database.Lightning;
 
 /// <summary>
 /// The times the provider stamps (a new object's creation time, a migration's mark) come from the clock it was
-/// given, not the machine's.
+/// given, not the machine's, and a staging world built from it keeps that clock.
 /// </summary>
 public class ProviderClockTests
 {
@@ -60,5 +60,24 @@ public class ProviderClockTests
 			.ToArray());
 
 		await Assert.That(stamps).All().Satisfy(s => s.IsEqualTo(Then.ToUnixTimeMilliseconds()));
+	}
+
+	[Test]
+	public async Task AStagingWorldUsesTheLiveWorldsClock()
+	{
+		var staging = await _db.CreateStagingAsync();
+		try
+		{
+			var god = (await staging.GetObjectNodeAsync(new DBRef(1))).Expect<SharpPlayer>();
+
+			var room = await staging.CreateRoomAsync("Room", god);
+
+			await Assert.That(room.CreationMilliseconds).IsEqualTo(Then.ToUnixTimeMilliseconds());
+		}
+		finally
+		{
+			await staging.AbortAsync();
+			await staging.DisposeAsync();
+		}
 	}
 }
