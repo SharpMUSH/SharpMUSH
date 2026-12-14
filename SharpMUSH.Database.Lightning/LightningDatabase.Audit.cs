@@ -49,7 +49,7 @@ public partial class LightningDatabase : IAuditStore
 				.Select(entry => BinaryPrimitives.ReadUInt32BigEndian(entry.Key.AsSpan(8)) + 1)
 				.FirstOrDefault();
 			var key = AuditKey(atMs, sequence);
-			tx.PutRecord(Tables.Audit, key, record);
+			tx.PutRecordInOrder(Tables.Audit, key, record);
 			return ToEntry(key, record);
 		}, cancellationToken);
 	}

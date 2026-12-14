@@ -254,6 +254,7 @@ public sealed partial class LightningStore : IDisposable
 	/// report a failure once its own cleanup is complete.</summary>
 	private MDBResultCode Close()
 	{
+		EndStreamSnapshots();
 		DisposeReaders();
 		foreach (var db in _tables.Values) db.Dispose();
 		_tableSnapshot = TableSnapshot.Empty;
@@ -961,6 +962,9 @@ public sealed partial class LightningStore : IDisposable
 		}
 
 		public IEnumerable<byte[]> Dups(TableDef table, byte[] key)
+			=> IsFixedDuplicates(table) ? FixedDups(table, key) : VariableDups(table, key);
+
+		private IEnumerable<byte[]> VariableDups(TableDef table, byte[] key)
 		{
 			using var cursor = tx.CreateCursor(Db(table));
 			if (!FoundNative(cursor.Set(key), "duplicates seek")) yield break;

@@ -35,7 +35,7 @@ public partial class LightningDatabase : IRollStore
 		return Store.WriteAsync(tx =>
 		{
 			var id = AllocateRollId(tx);
-			tx.PutRecord(Tables.Roll, Keys.Dbref(id), record);
+			tx.PutRecordInOrder(Tables.Roll, Keys.Dbref(id), record);
 			return new RecordedRoll(id, draft);
 		}, cancellationToken);
 	}

@@ -567,7 +567,9 @@ public partial class LightningDatabase : IAttributeIndexStore
 			}
 
 			var longName = name.ToUpperInvariant();
-			return tx.Dups(Tables.AttrIdx, key).LongCount(dbref => StoredValueHolds(tx, Keys.ReadDbref(dbref), longName, value, index));
+			var holders = new List<long>();
+			tx.Native().DupDbrefs(Tables.AttrIdx, key, holders);
+			return holders.LongCount(dbref => StoredValueHolds(tx, dbref, longName, value, index));
 		}));
 
 	/// <summary>

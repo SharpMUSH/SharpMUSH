@@ -76,7 +76,7 @@ internal static class CategoryCommitFailureScenario
 			var provenance = LoadedProvenance();
 			var pageSize = checked((ulong)db.Store.Usage().PageSize);
 			Check(pageSize > 0, "Invalid actual native page size");
-			var armedSoft = checked(2 * pageSize); // Pinned packaged LMDB_1.0.1 NUM_METAS=2.
+			var armedSoft = checked(2 * pageSize); // Pinned packaged LMDB_1.0.4 NUM_METAS=2.
 			var beforeHash = Snapshot(db, grouped);
 			var sourceBeforeHash = SourceHash(db);
 			await RequireUnready(db);
@@ -162,8 +162,8 @@ internal static class CategoryCommitFailureScenario
 				retryCommits,
 				nativeLibrary = provenance.Path,
 				nativeSha256 = provenance.Hash,
-				lightningPackage = "0.24.0",
-				lmdbSource = "LMDB_1.0.1",
+				lightningPackage = "0.25.0",
+				lmdbSource = "LMDB_1.0.4",
 				metadataPages = 2
 			};
 			// Admit worst-case JSON escaping before serialization, in addition to the nonexpanding output buffer.
@@ -510,15 +510,15 @@ internal static class CategoryCommitFailureScenario
 		Check(loaded.Length <= 1024, "Native module path too long");
 		var deps = Path.Join(AppContext.BaseDirectory, "WikiSemantics.NativeProbe.deps.json");
 		using var manifest = JsonDocument.Parse(ReadBounded(deps, 4 << 20));
-		var library = manifest.RootElement.GetProperty("libraries").GetProperty("LightningDB/0.24.0");
-		Check(library.GetProperty("path").GetString() == "lightningdb/0.24.0", "Wrong resolved LightningDB package");
+		var library = manifest.RootElement.GetProperty("libraries").GetProperty("LightningDB/0.25.0");
+		Check(library.GetProperty("path").GetString() == "lightningdb/0.25.0", "Wrong resolved LightningDB package");
 		var packages = Environment.GetEnvironmentVariable("NUGET_PACKAGES")
 			?? Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget", "packages");
-		var package = Path.Join(packages, "lightningdb", "0.24.0");
+		var package = Path.Join(packages, "lightningdb", "0.25.0");
 		var packagedNative = Path.Join(package, "runtimes", "linux-x64", "native", "liblmdb.so");
 		var hash = Convert.ToHexString(SHA256.HashData(ReadBounded(loaded, 16 << 20)));
 		Check(hash == Convert.ToHexString(SHA256.HashData(ReadBounded(packagedNative, 16 << 20))), "Loaded native module differs from resolved package");
-		Check(Encoding.UTF8.GetString(ReadBounded(Path.Join(package, "wasm", "README.md"), 65536)).Contains("LMDB_1.0.1", StringComparison.Ordinal)
+		Check(Encoding.UTF8.GetString(ReadBounded(Path.Join(package, "wasm", "README.md"), 65536)).Contains("LMDB_1.0.4", StringComparison.Ordinal)
 			&& Encoding.UTF8.GetString(ReadBounded(Path.Join(package, "wasm", "mdb.c"), 2 << 20)).Contains("#define NUM_METAS\t2", StringComparison.Ordinal),
 			"Missing pinned LMDB metadata-page provenance");
 		return (loaded, hash);

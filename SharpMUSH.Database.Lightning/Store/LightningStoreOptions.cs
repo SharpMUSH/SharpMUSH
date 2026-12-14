@@ -9,7 +9,10 @@ public sealed record LightningStoreOptions
 {
 	public required string Path { get; init; }
 	public long MapSize { get; init; } = 64L << 30;
-	public int MaxReaders { get; init; } = 256;
+	/// <summary>LMDB's reader slots: one per read in progress and one per open stream
+	/// (<see cref="LightningStore.RangeAsync"/> and the other paged streams hold theirs until they finish).
+	/// About 64 bytes each in <c>lock.mdb</c>.</summary>
+	public int MaxReaders { get; init; } = 1024;
 	public int PageSize { get; init; } = 16384;
 	/// <summary>
 	/// How many named sub-databases the environment may hold. The default leaves headroom beyond the

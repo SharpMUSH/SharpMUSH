@@ -492,10 +492,17 @@ public partial class LightningDatabase
 	public IAsyncEnumerable<SharpPlayer> GetPlayerByNameOrAliasAsync(string name, CancellationToken cancellationToken = default)
 		=> new FreshAsyncEnumerable<SharpPlayer>(ct => GetPlayerByNameOrAliasCoreAsync(name, ct));
 
+	/// <summary>Every object filed under <paramref name="name"/> in the name index, read a page of dbrefs at a time.</summary>
+	private static List<long> NamedDbrefs(ITx tx, string name)
+	{
+		var dbrefs = new List<long>();
+		tx.Native().DupDbrefs(Tables.ObjName, Keys.Lower(name), dbrefs);
+		return dbrefs;
+	}
+
 	private async IAsyncEnumerable<SharpPlayer> GetPlayerByNameOrAliasCoreAsync(string name, [EnumeratorCancellation] CancellationToken ct)
 	{
-		var players = Store.Read(tx => tx.Dups(Tables.ObjName, Keys.Lower(name))
-			.Select(v => Keys.ReadDbref(v))
+		var players = Store.Read(tx => NamedDbrefs(tx, name)
 			.Select(dbref => ReadObject(tx, dbref))
 			.Where(found => found is not null && found.Value.Record.Type == DatabaseConstants.TypePlayer)
 			.Select(found => HydratePlayer(found!.Value.Dbref, found.Value.Record))

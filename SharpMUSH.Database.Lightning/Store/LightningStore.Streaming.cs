@@ -7,9 +7,10 @@ namespace SharpMUSH.Database.Lightning.Store;
 public sealed partial class LightningStore
 {
 	/// <summary>
-	/// Streams a prefix range without holding a read transaction across the consumer's awaits: each
-	/// page is read in its own transaction and the next page resumes strictly after the last entry.
-	/// Entries written between pages at keys not yet passed are included; entries deleted are skipped.
+	/// Streams a prefix range a page at a time, every page read from one snapshot taken when the stream begins
+	/// (<see cref="BeginStreamSnapshot"/>): what was committed before the first page is all there is, and
+	/// nothing written while the stream runs shows up in it. No gate is held across the consumer's awaits; the
+	/// next page resumes strictly after the last entry.
 	/// </summary>
 	public async IAsyncEnumerable<(byte[] Key, byte[] Value)> RangeAsync(TableDef table, byte[] prefix,
 		int pageSize = 256, [EnumeratorCancellation] CancellationToken ct = default)
@@ -17,10 +18,11 @@ public sealed partial class LightningStore
 		byte[]? lastKey = null;
 		byte[]? lastValue = null;
 		var dup = table.Duplicates;
+		using var snapshot = BeginStreamSnapshot();
 		while (true)
 		{
 			ct.ThrowIfCancellationRequested();
-			var page = Read(tx =>
+			var page = snapshot.Read(tx =>
 				(lastKey is null ? tx.Range(table, prefix) : tx.RangeFrom(table, prefix, lastKey, dup ? lastValue : null))
 					.Take(pageSize).ToList());
 			foreach (var entry in page) yield return entry;
@@ -42,10 +44,11 @@ public sealed partial class LightningStore
 		byte[]? lastKey = null;
 		byte[]? lastValue = null;
 		var dup = table.Duplicates;
+		using var snapshot = BeginStreamSnapshot();
 		while (true)
 		{
 			ct.ThrowIfCancellationRequested();
-			var page = Read(tx =>
+			var page = snapshot.Read(tx =>
 				(lastKey is null ? tx.RangeFromKey(table, startKey) : tx.RangeFrom(table, prefix: [], lastKey, dup ? lastValue : null))
 					.Take(pageSize).ToList());
 			foreach (var entry in page) yield return entry;
@@ -62,16 +65,14 @@ public sealed partial class LightningStore
 	/// <summary>
 	/// <see cref="RangeAsync"/> with each entry turned into its item inside the transaction that read it:
 	/// <paramref name="map"/> gets that page's <see cref="ITx"/> and may read whatever else the item needs (the
-	/// row an index entry names, say) from the same snapshot, so a page costs one transaction rather than one
-	/// per row. An entry mapped to <see langword="null"/> is skipped. No transaction is held across the
-	/// consumer's awaits: pages start at <see cref="FirstMapPageSize"/> entries and double up to
-	/// <paramref name="pageSize"/>, and each resumes strictly after the last entry the previous one read, so the
-	/// order is the table's key (and duplicate) order exactly as one <see cref="ITx.Range"/> would give it.
+	/// row an index entry names, say) from the same snapshot. An entry mapped to <see langword="null"/> is skipped.
+	/// Pages start at <see cref="FirstMapPageSize"/> entries and double up to <paramref name="pageSize"/>, and each
+	/// resumes strictly after the last entry the previous one read, so the order is the table's key (and
+	/// duplicate) order exactly as one <see cref="ITx.Range"/> would give it.
 	/// <para>
-	/// The pages are separate snapshots: an entry written past the resume point between two pages is included,
-	/// one deleted before its page is read is not, and two pages can see different versions of the rows they
-	/// join to. A caller that needs one consistent view of several edges reads them inside a single
-	/// <see cref="Read{T}"/>. <paramref name="map"/> runs inside the transaction, so it decodes and maps only:
+	/// Every page reads the one snapshot the stream took when it began, as <see cref="RangeAsync"/> does: the
+	/// rows a page joins to are the versions the first page would have seen, and a write that commits while the
+	/// stream runs is in none of it. <paramref name="map"/> runs inside the transaction, so it decodes and maps only:
 	/// it must not await, open another read, or run unbounded work, and what it returns must not point into
 	/// the transaction (the store already hands it copies).
 	/// </para>
@@ -114,6 +115,21 @@ public sealed partial class LightningStore
 			}
 		}, pageSize, ct);
 
+	private bool IsFixedDuplicateTable(TableDef table)
+		=> _tableSnapshot.ByName.TryGetValue(table.Name, out var entry)
+			&& (entry.Flags & LightningDB.DatabaseOpenFlags.DuplicatesFixed) == LightningDB.DatabaseOpenFlags.DuplicatesFixed;
+
+	/// <summary>One page of <see cref="PagedMapAsync{T}"/> over a fixed-size duplicate table, read a native page of
+	/// values at a time; the same shape the cursor walk returns.</summary>
+	private static (List<T> Items, int Read, bool Ended, byte[]? Key, byte[]? Value) MapFixedDupPage<T>(ITx tx, TableDef table,
+		byte[] key, byte[]? afterValue, int limit, PageMapper<T> map)
+	{
+		var values = ((Tx)tx).FixedDupPage(table, key, afterValue, limit, out var ended);
+		var mapped = new List<T>(values.Count);
+		foreach (var value in values) map(tx, key, value, mapped);
+		return (mapped, values.Count, ended, values.Count > 0 ? key : null, values.Count > 0 ? values[^1] : null);
+	}
+
 	/// <summary>Maps one entry, adding what it yields (nothing, for an entry the caller skips) to the page.</summary>
 	private delegate void PageMapper<T>(ITx tx, byte[] key, byte[] value, List<T> sink);
 
@@ -129,12 +145,19 @@ public sealed partial class LightningStore
 		byte[]? lastValue = null;
 		var dup = table.Duplicates;
 		var take = Math.Min(FirstMapPageSize, pageSize);
+		var fixedDuplicates = exactKey && IsFixedDuplicateTable(table);
+		using var snapshot = BeginStreamSnapshot();
 		while (true)
 		{
 			ct.ThrowIfCancellationRequested();
 			var limit = take;
-			var (items, read, ended, pageKey, pageValue) = Read(tx =>
+			var (items, read, ended, pageKey, pageValue) = snapshot.Read(tx =>
 			{
+				if (fixedDuplicates)
+				{
+					return MapFixedDupPage(tx, table, prefix, lastValue, limit, map);
+				}
+
 				var mapped = new List<T>();
 				byte[]? k = null;
 				byte[]? v = null;

@@ -12,7 +12,7 @@ LightningDB. It is built in layers; each one knows only the layer below it.
         ▼
  Records + Codec + RecordTx          JSON values (Records/), read and written by key
  MetaCounter, MigrationMarks         the id sequences and migration marks kept in the meta table
-        │  ITx: TryGet, Put, Delete, Range, Dups, ...
+        │  ITx: TryGet, Put, Delete, Range, Dups, ...   INativeTx: spans over the mapped page
         ▼
  Tables + Keys                       the schema (Store/Tables.cs) and the byte layout of every key
         ▼
@@ -24,7 +24,7 @@ LightningDB. It is built in layers; each one knows only the layer below it.
 `LightningStore` owns the environment and every table handle.
 
 - `Read(tx => ...)` runs on the caller's thread in a read-only snapshot. Readers never block the writer or each other.
-  LMDB allows `MaxReaders` (256) at once.
+  LMDB allows `MaxReaders` (1024) at once, counting open streams.
 - `WriteAsync(tx => ...)` hands the job to `LightningWriter`, which runs write jobs one at a time, in the order
   they were submitted. Jobs that queue while a commit is in flight are committed together, up to `MaxBatch` (64),
   each in a nested transaction so one that throws is rolled back alone. A job that finds nothing ahead of it runs
@@ -97,6 +97,51 @@ A new record type gets a `[JsonSerializable]` line on `LightningJsonContext`, wh
 
 Attribute values, mail and feed lines are compressed with zstd dictionaries per kind
 (`LightningDatabase.ValueCompression.cs`); those go through `EncodeValue` and their own readers.
+
+## Reading from the mapped page
+
+LMDB hands a read back as a span over the memory-mapped file, valid until the transaction ends or the next
+write in it. `INativeTx` (`Store/LightningStore.Native.cs`, provider-internal; reach it with `tx.Native()`) exposes
+those spans. It is not on `ITx`, because `ITx` is part of the plugin contract.
+
+| Member | Does |
+|---|---|
+| `TryGetSpan(table, key, out value)` | one value, as a span; no copy |
+| `Scan(table, prefix, from, visit)` | walks keys under a prefix from `from`, handing each key and value to `visit` as spans; `visit` returns `false` to stop |
+| `DupDbrefs(table, key, into)` | every dbref under a key of a fixed-size duplicate table, a whole page per call (`MDB_GET_MULTIPLE`) |
+| `PutInOrder(table, key, value)` | appends a row whose key sorts after every other (`MDB_APPEND`); a key out of order is put normally |
+
+A span never leaves the callback or the statement that read it: decode it or copy it there. Nothing that holds
+one may await or yield.
+
+What uses them:
+
+- `Dups` and the paged duplicate streams read fixed-size duplicate tables (`fixedDuplicates: true`, eight-byte dbrefs) a page at a
+  time. Variable-size duplicates still walk value by value.
+- `FindRecord`, `TryGetRecord`, `GetRecord` and `Records` on a table without duplicates decode JSON straight from the
+  page. `Records` reads in chunks of 64 so the reader is never held across a `yield`.
+- Attribute values are copied before they are decoded: a compressed one may need its dictionary read first, and
+  that read ends the span's lifetime.
+- Audit rows, recorded rolls and feed message ids take ids from a counter, so each new key sorts last; they are written
+  with `PutRecordInOrder` / `PutInOrder`.
+
+## Reads and async
+
+LMDB has no asynchronous API: a read is a page fault on the mapped file, and a read transaction is cheap. The
+environment is opened with `MDB_NOTLS`, so a read transaction may move between threads, but the store's gate
+(`ReaderWriterLockSlim`) is thread-affine: it is never held across an await.
+
+- A read is one `Read(tx => ...)` that returns before any await, and sees one moment.
+- A stream (`RangeAsync`, `RangeMapAsync`, `DupsMapAsync`) takes one read transaction when it begins and reads
+  every page from it, so the whole stream sees the world as it was at that moment, like one `Read`. A write
+  that commits while it runs is in none of it; a write committed before it began is in all of it. Pages start
+  at 16 entries and double, so a consumer that stops early reads little. The gate is taken per page, on
+  whatever thread reads it (`LightningStore.StreamSnapshot.cs`).
+- Closing the world (shutdown, `SwapDirectory`, `WipeDirectory`) ends every open stream's transaction first;
+  the stream's next page throws `ObjectDisposedException` rather than read a different world.
+- Each open stream holds one of the `MaxReaders` slots. A stream never waits for one, since streams nest and
+  waiting could deadlock; past the limit it fails with `ReadersFull` like any read. While a stream is open, LMDB cannot reuse the pages it can still see, so a consumer should finish or dispose
+  its stream promptly (`await foreach` does).
 
 ## Counters
 

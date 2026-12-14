@@ -34,7 +34,7 @@ public class StreamingTests
 	}
 
 	[Test]
-	public async Task RangeAsyncResumesAcrossPagesWhileWritesLand()
+	public async Task RangeAsyncReadsTheWorldAsItWasWhenTheStreamBegan()
 	{
 		using var store = Open();
 		await store.WriteAsync(tx =>
@@ -48,13 +48,13 @@ public class StreamingTests
 			seen.Add(Keys.ParseAttr(entry.Key).LongName);
 			if (i++ == 150) await store.WriteAsync(tx => tx.Put(Tables.AttrMeta, Keys.Attr(1, "A0500X"), Keys.Str("late")));
 		}
-		await Assert.That(seen.Count).IsEqualTo(1001);
+		await Assert.That(seen.Count).IsEqualTo(1000);
 		await Assert.That(seen).IsInOrder();
-		await Assert.That(seen.Distinct().Count()).IsEqualTo(1001);
+		await Assert.That(seen).DoesNotContain("A0500X");
 	}
 
 	/// <summary>
-	/// Exercises the duplicate-table resumption path that <see cref="RangeAsyncResumesAcrossPagesWhileWritesLand"/>
+	/// Exercises the duplicate-table resumption path that <see cref="RangeAsyncReadsTheWorldAsItWasWhenTheStreamBegan"/>
 	/// never touches: <c>Tables.SessionAccount</c> is a duplicate-values table (<c>TableDef.Duplicates</c>
 	/// true), so <c>RangeAsync</c> must resume with <c>afterValue</c> set, and <c>Tx.RangeFrom</c> must
 	/// seek the cursor to <c>afterKey</c> with <c>SetRange</c> and then step forward through that key's
