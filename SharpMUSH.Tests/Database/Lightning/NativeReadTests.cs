@@ -125,17 +125,17 @@ public class NativeReadTests
 		using var store = Open();
 		await store.WriteAsync(tx =>
 		{
-			tx.PutRecord(Tables.Meta, "rows/"u8, Row(-1));
-			for (var i = 0; i < count; i++) tx.PutRecord(Tables.Meta, Keys.Str($"rows/{i:D5}"), Row(i));
-			tx.PutRecord(Tables.Meta, "rowt"u8, Row(-2));
-			tx.PutRecord(Tables.Meta, "rowr"u8, Row(-3));
+			tx.PutRecord(Tables.MetaDictionaryStates, "rows/"u8, Row(-1));
+			for (var i = 0; i < count; i++) tx.PutRecord(Tables.MetaDictionaryStates, Keys.Str($"rows/{i:D5}"), Row(i));
+			tx.PutRecord(Tables.MetaDictionaryStates, "rowt"u8, Row(-2));
+			tx.PutRecord(Tables.MetaDictionaryStates, "rowr"u8, Row(-3));
 			return 0;
 		});
 
 		var (inPlace, copied, firstTwo) = store.Read(tx => (
-			tx.Records<DictionaryStateRecord>(Tables.Meta, Keys.Str("rows/")).ToList(),
+			tx.Records(Tables.MetaDictionaryStates, Keys.Str("rows/")).ToList(),
 			tx.Range(Tables.Meta, Keys.Str("rows/")).Select(e => Codec.Deserialize<DictionaryStateRecord>(e.Value)).ToList(),
-			tx.Records<DictionaryStateRecord>(Tables.Meta, Keys.Str("rows/")).Take(2).ToList()));
+			tx.Records(Tables.MetaDictionaryStates, Keys.Str("rows/")).Take(2).ToList()));
 
 		await Assert.That(inPlace.Count).IsEqualTo(count + 1);
 		await Assert.That(inPlace).IsEquivalentTo(copied, TUnit.Assertions.Enums.CollectionOrdering.Matching);

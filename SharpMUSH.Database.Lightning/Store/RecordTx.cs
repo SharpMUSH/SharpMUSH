@@ -36,8 +36,8 @@ internal static class RecordTx
 
 	/// <summary><see cref="PutRecord{T}"/> for a table whose keys grow (an id or a time first): see
 	/// <see cref="INativeTx.PutInOrder"/>. A key that turns out not to be the largest is written all the same.</summary>
-	public static void PutRecordInOrder<T>(this ITx tx, TableDef table, ReadOnlySpan<byte> key, T record)
-		=> tx.Native().PutInOrder(table, key, Codec.Serialize(record));
+	public static void PutRecordInOrder<T>(this ITx tx, RecordTable<T> table, ReadOnlySpan<byte> key, T record)
+		=> tx.Native().PutInOrder(table.Def, key, table.Encode(record));
 
 	/// <summary>
 	/// Replaces the record under <paramref name="key"/> with what <paramref name="change"/> makes of it. Returns
