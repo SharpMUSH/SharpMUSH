@@ -31,7 +31,7 @@
                         else
                         {
                             <a href="@item.Href" class="phosphor-rail-flyout-item @(current ? "phosphor-rail-flyout-item--on" : null)"
-                               aria-current="@(current ? "page" : null)">
+                               aria-current="@(current ? "page" : null)" @onclick="() => _open = false">
                                 <MudIcon Icon="@item.OutlineIcon" Size="Size.Small" />
                                 <span>@item.Label</span>
                             </a>

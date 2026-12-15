@@ -10588,7 +10588,7 @@
     <value>Layoutstil</value>
   </data>
   <data name="NavLayoutStyleIntro" xml:space="preserve">
-    <value>Wo das Portal Menü, Seiten und Spiel platziert. Deine Wahl wird im Konto gespeichert, für jedes Gerät.</value>
+    <value>Wo das Portal Menü, Seiten und Spiel platziert. Ihre Wahl wird im Konto gespeichert, für jedes Gerät.</value>
   </data>
   <data name="NavLayoutStyleWithdrawn" xml:space="preserve">
     <value>Der gewählte Layoutstil wird nicht mehr angeboten, daher nutzt das Portal den Standard des Spiels.</value>

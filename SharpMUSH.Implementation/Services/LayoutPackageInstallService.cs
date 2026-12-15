@@ -125,13 +125,18 @@ public sealed class LayoutPackageInstallService(
 			return new Error<string>($"Plan is blocked: {string.Join("; ", dependencyIssues.Select(Describe))}");
 		}
 
+		var dependencies = DependencyRecords(manifest);
+		if (await PackageDependencyLoop.RefuseAsync(registry, manifest.Name, dependencies) is { } dependencyLoop)
+		{
+			return dependencyLoop;
+		}
+
 		var plan = PackageLayoutPlan.Compute(await layouts.GetStoredAsync(), manifest.Name, Identities(manifest));
 		if (plan.Where(change => change.Action == PackageThemeAction.Blocked).ToArray() is { Length: > 0 } blocked)
 		{
 			return new Error<string>($"Plan is blocked: {string.Join("; ", blocked.Select(b => $"layout style {b.Id}: {b.Detail}"))}");
 		}
 
-		var previous = await layouts.GetPackageLayoutsAsync(manifest.Name);
 		var credits = PackageCredits.Of(manifest);
 		var built = manifest.PortalLayouts.Select(layout => new StoredLayoutStyle
 		{
@@ -150,6 +155,9 @@ public sealed class LayoutPackageInstallService(
 			PackageHomepage = credits?.Homepage,
 		}).ToList();
 
+		// Read everything the compensation needs before the first write, so a failed read leaves nothing changed.
+		var previousDependencies = await registry.GetPackageDependenciesAsync(manifest.Name);
+		var before = await layouts.GetStoredAsync();
 		switch (await layouts.ReplacePackageLayoutsAsync(manifest.Name, built))
 		{
 			case Success:
@@ -158,10 +166,10 @@ public sealed class LayoutPackageInstallService(
 				return new Error<string>($"Plan is blocked: {error.Value}");
 		}
 
-		var previousDependencies = await registry.GetPackageDependenciesAsync(manifest.Name);
+		PackageApplyResult result;
 		try
 		{
-			return await RecordAsync(manifest, request, installed, plan);
+			result = await RecordAsync(manifest, request, installed, plan, dependencies);
 		}
 		catch
 		{
@@ -175,14 +183,18 @@ public sealed class LayoutPackageInstallService(
 			}
 
 			await registry.SetPackageDependenciesAsync(manifest.Name, previousDependencies);
-			await layouts.ReplacePackageLayoutsAsync(manifest.Name, previous, dropDefault: true);
+			await layouts.RestorePackageLayoutsAsync(manifest.Name, before);
 			throw;
 		}
+
+		// Old revisions go once the new one is recorded; a failed prune leaves the install standing.
+		await registry.PrunePackageRevisionsAsync(manifest.Name, request.KeepRevisions);
+		return result;
 	}
 
 	/// <summary>The install row, its dependencies and a revision, as a managed package records them.</summary>
 	private async Task<PackageApplyResult> RecordAsync(PackageManifest manifest, PackageApplyRequest request,
-		InstalledPackageRecord? installed, IReadOnlyList<PackageLayoutChange> plan)
+		InstalledPackageRecord? installed, IReadOnlyList<PackageLayoutChange> plan, IReadOnlyList<PackageDependencyRecord> dependencies)
 	{
 		var revision = (installed?.CurrentRevision ?? 0) + 1;
 		var notes = plan.Select(change => change.Action switch
@@ -204,9 +216,7 @@ public sealed class LayoutPackageInstallService(
 			request.Source.Commit, request.Source.Branch, DateTimeOffset.UtcNow, revision,
 			Kind: PackageKind.Layout, PastMaximum: pastMaximum)
 		{ Credits = PackageCredits.Of(manifest) });
-		await registry.SetPackageDependenciesAsync(manifest.Name, manifest.Dependencies
-			.Select(d => new PackageDependencyRecord(manifest.Name, d.PackageId, d.Constraint.ToString()))
-			.ToList());
+		await registry.SetPackageDependenciesAsync(manifest.Name, dependencies);
 		var snapshot = new PackageRevisionSnapshot(manifest.Version.ToString(), [], [], [], Readme: request.Readme);
 		await registry.AddPackageRevisionAsync(new PackageRevisionRecord(
 			manifest.Name, revision,
@@ -216,7 +226,6 @@ public sealed class LayoutPackageInstallService(
 			JsonSerializer.Serialize(request.ConfigureAnswers, SnapshotJson),
 			"[]",
 			DateTimeOffset.UtcNow));
-		await registry.PrunePackageRevisionsAsync(manifest.Name, request.KeepRevisions);
 		return new PackageApplyResult(revision, new Dictionary<string, string>(StringComparer.Ordinal), notes);
 	}
 
@@ -241,7 +250,6 @@ public sealed class LayoutPackageInstallService(
 				+ $"or force-remove it and {BuiltInLayoutStyles.Rail.Name} takes its place.");
 		}
 
-		var previous = stored.Layouts.Where(l => l.Package == packageId).ToList();
 		switch (await layouts.ReplacePackageLayoutsAsync(packageId, [], dropDefault: force))
 		{
 			case Success:
@@ -251,7 +259,7 @@ public sealed class LayoutPackageInstallService(
 				}
 				catch
 				{
-					await layouts.ReplacePackageLayoutsAsync(packageId, previous, dropDefault: true);
+					await layouts.RestorePackageLayoutsAsync(packageId, stored);
 					throw;
 				}
 
@@ -262,6 +270,11 @@ public sealed class LayoutPackageInstallService(
 				throw new InvalidOperationException("Unknown layout write result.");
 		}
 	}
+
+	private static List<PackageDependencyRecord> DependencyRecords(PackageManifest manifest)
+		=> manifest.Dependencies
+			.Select(d => new PackageDependencyRecord(manifest.Name, d.PackageId, d.Constraint.ToString()))
+			.ToList();
 
 	private static IReadOnlyList<(string Id, string Name)> Identities(PackageManifest manifest)
 		=> manifest.PortalLayouts.Select(layout => (layout.Id, layout.Name)).ToList();

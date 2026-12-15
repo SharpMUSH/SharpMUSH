@@ -276,6 +276,40 @@ public class PortalLayoutStyleService(IExpandedObjectDataService data) : IPortal
 		return result;
 	}
 
+	/// <summary>
+	/// Puts back what <paramref name="packageId"/> had in <paramref name="before"/>, after a package change that failed
+	/// part way: its layout styles, and the default, choosable entries and account choices that named them, where
+	/// nothing has taken their place since. A layout style the failed change added is forgotten again.
+	/// </summary>
+	public async ValueTask RestorePackageLayoutsAsync(string packageId, PortalLayoutStylesData before)
+	{
+		await ChangeAsync(stored =>
+		{
+			var others = stored.Layouts.Where(l => l.Package != packageId).Select(l => l.Id).ToHashSet(StringComparer.Ordinal);
+			var restored = before.Layouts.Where(l => l.Package == packageId && !others.Contains(l.Id)).ToList();
+			var ids = restored.Select(l => l.Id).ToHashSet(StringComparer.Ordinal);
+			var added = stored.Layouts.Where(l => l.Package == packageId && !ids.Contains(l.Id)).Select(l => l.Id).ToList();
+
+			var index = stored.Layouts.FindIndex(l => l.Package == packageId);
+			stored.Layouts.RemoveAll(l => l.Package == packageId);
+			stored.Layouts.InsertRange(index < 0 ? stored.Layouts.Count : index, restored);
+			Forget(stored, added);
+
+			if (before.DefaultLayoutId is { } wasDefault && ids.Contains(wasDefault) && stored.DefaultLayoutId is null)
+			{
+				stored.DefaultLayoutId = wasDefault;
+			}
+
+			stored.Choosable.AddRange(before.Choosable.Where(id => ids.Contains(id) && !stored.Choosable.Contains(id)));
+			foreach (var (account, id) in before.AccountChoices.Where(choice => ids.Contains(choice.Value)))
+			{
+				stored.AccountChoices.TryAdd(account, id);
+			}
+
+			return true;
+		});
+	}
+
 	internal static bool IsDefault(PortalLayoutStylesData stored, string id)
 		=> (stored.DefaultLayoutId ?? BuiltInLayoutStyles.RailId) == id;
 

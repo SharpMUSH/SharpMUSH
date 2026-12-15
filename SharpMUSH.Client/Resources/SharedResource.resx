@@ -15828,6 +15828,9 @@
   <data name="AdmLayoutStylesSaved" xml:space="preserve">
     <value>Saved {0}.</value>
   </data>
+  <data name="AdmLayoutStylesRefreshFailed" xml:space="preserve">
+    <value>Saved, but the list of layout styles could not be read again: {0}</value>
+  </data>
   <data name="AdmLayoutStylesCopyName" xml:space="preserve">
     <value>{0} copy</value>
   </data>

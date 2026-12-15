@@ -261,6 +261,30 @@
         _draft.Name = layout.Name;
     }
 
+    /// <summary>Reads the list again after a save; a failure offers to read it again, never to save again.</summary>
+    private async Task RefreshAsync()
+    {
+        switch (await Api.GetAsync())
+        {
+            case PortalLayoutStylesResponse state:
+                _state = state;
+                await LayoutStyles.AdoptAsync(state);
+                break;
+            case ApiFailure failure:
+                Snackbar.Add(Loc["AdmLayoutStylesRefreshFailed", failure.Message], Severity.Error, config =>
+                {
+                    config.Action = Loc["Retry"];
+                    config.ActionColor = Color.Primary;
+                    config.OnClick = _ => InvokeAsync(async () =>
+                    {
+                        await RefreshAsync();
+                        StateHasChanged();
+                    });
+                });
+                break;
+        }
+    }
+
     private void CancelEdit()
     {
         _draft = null;
@@ -281,12 +305,7 @@
                 case PortalLayoutStyle saved:
                     Snackbar.Add(Loc["AdmLayoutStylesSaved", saved.Name], Severity.Success);
                     _draft = null;
-                    if (await Api.GetAsync() is PortalLayoutStylesResponse state)
-                    {
-                        _state = state;
-                        await LayoutStyles.AdoptAsync(state);
-                    }
-
+                    await RefreshAsync();
                     break;
                 case ApiFailure failure:
                     _draftError = failure.Message;

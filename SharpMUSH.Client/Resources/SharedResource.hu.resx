@@ -10588,7 +10588,7 @@
     <value>Elrendezési stílus</value>
   </data>
   <data name="NavLayoutStyleIntro" xml:space="preserve">
-    <value>Hová teszi a portál a menüt, az oldalakat és a játékot. A választásod a fiókodon marad, minden eszközön.</value>
+    <value>Hová teszi a portál a menüt, az oldalakat és a játékot. Az Ön választását a fiókja tárolja, minden eszközön.</value>
   </data>
   <data name="NavLayoutStyleWithdrawn" xml:space="preserve">
     <value>A választott elrendezési stílus már nem elérhető, ezért a portál a játék alapértelmezését használja.</value>

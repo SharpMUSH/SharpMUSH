@@ -79,45 +79,8 @@ public partial class PackageInstallService
 	/// packages' own, declared or implied by a contribution, or null when they make none. A package in a loop could
 	/// never be uninstalled, since each would wait on the other.
 	/// </summary>
-	private async Task<Error<string>?> RefuseDependencyLoopAsync(string packageId, IReadOnlyList<PackageDependencyRecord> proposed)
-	{
-		var edges = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
-		{
-			[packageId] = proposed.Select(d => d.DependsOnId).ToList()
-		};
-		foreach (var other in (await registry.GetInstalledPackagesAsync()).Where(p => p.Id != packageId))
-		{
-			edges[other.Id] = (await registry.GetPackageDependenciesAsync(other.Id)).Select(d => d.DependsOnId).ToList();
-		}
-
-		// Breadth first from the package: the first path that comes back to it is the loop to name.
-		var cameFrom = new Dictionary<string, string>(StringComparer.Ordinal);
-		var queue = new Queue<string>([packageId]);
-		while (queue.TryDequeue(out var at))
-		{
-			foreach (var next in edges.GetValueOrDefault(at) ?? [])
-			{
-				if (next == packageId)
-				{
-					var loop = new List<string> { packageId };
-					for (var step = at; step != packageId; step = cameFrom[step])
-					{
-						loop.Insert(1, step);
-					}
-
-					loop.Add(packageId);
-					return new Error<string>($"Plan is blocked: its dependencies make a loop: {PackageSlotCheck.LoopText(loop, "needs", "needs")}.");
-				}
-
-				if (cameFrom.TryAdd(next, at))
-				{
-					queue.Enqueue(next);
-				}
-			}
-		}
-
-		return null;
-	}
+	private Task<Error<string>?> RefuseDependencyLoopAsync(string packageId, IReadOnlyList<PackageDependencyRecord> proposed)
+		=> PackageDependencyLoop.RefuseAsync(registry, packageId, proposed);
 
 	private async Task<IReadOnlyList<PackageSlotCheck.Member>> OtherSlotMembersAsync(string packageId)
 		=> (await registry.GetInstalledPackagesAsync()).Where(p => p.Id != packageId).Select(PackageSlotCheck.Of).ToList();

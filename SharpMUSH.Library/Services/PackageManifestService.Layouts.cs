@@ -127,6 +127,10 @@ public partial class PackageManifestService
 		{
 			case null:
 				break;
+			case Dictionary<object, object> raw when raw.Keys.Any(key => key is not string):
+				issues.Add(PackageManifestIssue.Error($"{path}.settings", "Each setting's name is text, such as width or footer."));
+				ok = false;
+				break;
 			case Dictionary<object, object> raw:
 				var values = raw.ToDictionary(pair => pair.Key.ToString() ?? "", pair => pair.Value?.ToString()?.Trim().ToLowerInvariant() ?? "",
 					StringComparer.Ordinal);

@@ -90,6 +90,21 @@ public class SettingsLayoutStyleTests : TrackingBunitContext
 	}
 
 	[Test]
+	public async Task AChoiceStaffWithdrewKeepsTheRowToSayWhyEvenWithNothingLeftToChoose()
+	{
+		Seed();
+		await OfferAsync("codex");
+		await Services.GetRequiredService<LayoutStyleService>().SetMineAsync("codex");
+		await OfferAsync();
+
+		var cut = Render<SettingsTheme>();
+
+		await Assert.That(cut.Find("#layout-style-note").TextContent.Trim()).IsEqualTo("NavLayoutStyleWithdrawn");
+		var options = cut.FindAll("#layout-style .settings-theme-option").Select(o => o.GetAttribute("data-layout")).ToList();
+		await Assert.That(options).IsEquivalentTo(["default"]);
+	}
+
+	[Test]
 	public async Task TheGameDefaultComesFirstThenTheTickedStyles()
 	{
 		Seed();

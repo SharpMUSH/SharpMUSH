@@ -28,6 +28,7 @@ public sealed class LayoutStyleService : IDisposable
 	private PortalLayoutStyle? _preview;
 	private PortalLayoutStyle _current = BuiltInLayoutStyles.Rail;
 	private string? _applied;
+	private string? _cached;
 	private Task? _initialized;
 
 	/// <summary>Raised when <see cref="Current"/> or the catalogue changes.</summary>
@@ -78,6 +79,7 @@ public sealed class LayoutStyleService : IDisposable
 			if (await _js.GetItemAsync(BrowserStore.Local, CacheKey) is { Length: > 0 } json
 				&& JsonSerializer.Deserialize<Cached>(json) is { Layout: { } layout })
 			{
+				_cached = json;
 				_current = layout;
 				_sidebars.SetDefault(layout.Settings.SectionMenu == LayoutStyleChoices.Folded);
 			}
@@ -104,10 +106,24 @@ public sealed class LayoutStyleService : IDisposable
 				return;
 		}
 
-		_mine = _account.IsLoggedIn
-			&& await client.GetApiAsync<AccountLayoutStyle>("api/layout-styles/mine", "The server did not say.") is AccountLayoutStyle mine
-				? mine.LayoutId
-				: null;
+		if (!_account.IsLoggedIn)
+		{
+			_mine = null;
+		}
+		else
+		{
+			switch (await client.GetApiAsync<AccountLayoutStyle>("api/layout-styles/mine", "The server did not say."))
+			{
+				case AccountLayoutStyle mine:
+					_mine = mine.LayoutId;
+					break;
+				case ApiFailure failure:
+					// The account still holds whatever it chose; keep showing the layout style already on screen.
+					_logger.LogWarning("Could not read the account's layout style: {Message}", failure.Message);
+					break;
+			}
+		}
+
 		await ResolveAsync(force: true);
 	}
 
@@ -148,19 +164,24 @@ public sealed class LayoutStyleService : IDisposable
 		_current = _preview ?? _catalogue.Layouts.FirstOrDefault(l => l.Id == id) ?? BuiltInLayoutStyles.Rail;
 		_sidebars.SetDefault(_current.Settings.SectionMenu == LayoutStyleChoices.Folded);
 		var json = JsonSerializer.Serialize(new Cached(_current));
-		if (json != _applied)
+		try
 		{
-			_applied = json;
-			try
+			if (json != _applied)
 			{
 				await _js.InvokeVoidAsync("sharpmushLayout.applyLayoutStyle", Attributes(_current), _current.Stylesheet ?? "");
-				// A preview is never kept: the next visit shows the layout style that was kept.
-				if (_preview is null) await _js.SetItemAsync(BrowserStore.Local, CacheKey, json);
+				_applied = json;
 			}
-			catch (JSException ex)
+
+			// A preview is never kept: the next visit shows the layout style that was kept.
+			if (_preview is null && json != _cached)
 			{
-				_logger.LogDebug(ex, "Could not place the layout style on the page");
+				await _js.SetItemAsync(BrowserStore.Local, CacheKey, json);
+				_cached = json;
 			}
+		}
+		catch (JSException ex)
+		{
+			_logger.LogDebug(ex, "Could not place the layout style on the page");
 		}
 
 		if (force) Changed?.Invoke();

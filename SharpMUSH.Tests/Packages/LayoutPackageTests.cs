@@ -144,12 +144,14 @@ public class LayoutPackageTests
 		public Dictionary<string, InstalledPackageRecord> Installed { get; } = [];
 		public List<PackageRevisionRecord> Revisions { get; } = [];
 		public IPackageInstallService Inner { get; } = Substitute.For<IPackageInstallService>();
+		public IPackageRegistryService Registry { get; } = Substitute.For<IPackageRegistryService>();
 		public PortalLayoutStyleService Layouts { get; } = new(new InMemoryData());
 		public LayoutPackageInstallService Installer { get; }
 
 		public World()
 		{
-			var registry = Substitute.For<IPackageRegistryService>();
+			var registry = Registry;
+			registry.GetPackageDependenciesAsync(Arg.Any<string>()).Returns(Task.FromResult<IReadOnlyList<PackageDependencyRecord>>([]));
 			registry.GetInstalledPackageAsync(Arg.Any<string>()).Returns(call =>
 				Task.FromResult(Installed.TryGetValue(call.Arg<string>(), out var found) ? new Found<InstalledPackageRecord>(found) : new NotFound()));
 			registry.GetInstalledPackagesAsync().Returns(_ => Task.FromResult<IReadOnlyList<InstalledPackageRecord>>(Installed.Values.ToList()));
@@ -268,6 +270,72 @@ public class LayoutPackageTests
 		await Assert.That(world.Installed).IsEmpty();
 		await world.Inner.DidNotReceiveWithAnyArgs().UninstallAsync(default!);
 	}
+
+	[Test]
+	public async Task AFailedUninstallPutsBackTheDefaultAndThePlayersChoices()
+	{
+		var world = new World();
+		await world.ApplyAsync(Manifest());
+		await world.Layouts.SetDefaultAsync("gazette");
+		await world.Layouts.SetChoosableAsync(["gazette"]);
+		await world.Layouts.SetAccountChoiceAsync("acct-1", "gazette");
+		world.Registry.When(r => r.RemoveInstalledPackageAsync("layout-gazette")).Do(_ => throw new InvalidOperationException("disk full"));
+
+		await Assert.ThrowsAsync<InvalidOperationException>(async () => await world.Installer.UninstallAsync("layout-gazette", force: true));
+
+		var after = await world.Layouts.GetLayoutsAsync();
+		await Assert.That(after.DefaultLayoutId).IsEqualTo("gazette");
+		await Assert.That(after.Choosable).IsEquivalentTo(["gazette"]);
+		await Assert.That((await world.Layouts.GetAccountChoiceAsync("acct-1")).LayoutId).IsEqualTo("gazette");
+	}
+
+	[Test]
+	public async Task AFailedUpgradePutsBackWhatItDroppedAndThePlayersWhoChoseIt()
+	{
+		var world = new World();
+		await world.ApplyAsync(Manifest(layouts: Layout("gazette", "Gazette") + "\n" + Layout("gazette-dark", "Gazette Dark")));
+		await world.Layouts.SetChoosableAsync(["gazette-dark"]);
+		await world.Layouts.SetAccountChoiceAsync("acct-1", "gazette-dark");
+		world.Registry.When(r => r.AddPackageRevisionAsync(Arg.Any<PackageRevisionRecord>())).Do(_ => throw new InvalidOperationException("disk full"));
+
+		await Assert.ThrowsAsync<InvalidOperationException>(async () => await world.ApplyAsync(Manifest("1.1.0", layouts: Layout("gazette", "Gazette"))));
+
+		var after = await world.Layouts.GetLayoutsAsync();
+		await Assert.That(after.Layouts.Select(l => l.Id)).Contains("gazette-dark");
+		await Assert.That(after.Choosable).IsEquivalentTo(["gazette-dark"]);
+		await Assert.That((await world.Layouts.GetAccountChoiceAsync("acct-1")).LayoutId).IsEqualTo("gazette-dark");
+		await Assert.That(world.Installed["layout-gazette"].Version).IsEqualTo("1.0.0");
+	}
+
+	[Test]
+	public async Task ADependencyThatMakesALoopIsRefusedBeforeAnythingIsWritten()
+	{
+		var world = new World();
+		world.Installed["layout-extras"] = new InstalledPackageRecord("layout-extras", "1.0.0", "file:///srv/layouts", "layout-extras/",
+			"abc123", "main", DateTimeOffset.UnixEpoch, 1);
+		world.Registry.GetPackageDependenciesAsync("layout-extras").Returns(Task.FromResult<IReadOnlyList<PackageDependencyRecord>>(
+			[new PackageDependencyRecord("layout-extras", "layout-gazette", ">=1.0")]));
+
+		var error = (await world.ApplyAsync(Manifest(extra: """
+			depends:
+			  - layout-extras: ">=1.0"
+			"""))).Expect<Error<string>>();
+
+		await Assert.That(error.Value).StartsWith("Plan is blocked: its dependencies make a loop:");
+		await Assert.That((await world.Layouts.GetLayoutsAsync()).Layouts.Any(l => l.Package is not null)).IsFalse();
+		await Assert.That(world.Installed.ContainsKey("layout-gazette")).IsFalse();
+	}
+
+	[Test]
+	public async Task ASettingNamedByANumberIsRefused()
+		=> await Assert.That(Errors(Manifest(layouts: """
+			  - id: gazette
+			    name: Gazette
+			    shell: masthead
+			    settings:
+			      !!int 1: full
+			      "1": plain
+			"""))).Contains("layouts[0].settings: Each setting's name is text, such as width or footer.");
 
 	[Test]
 	public async Task ALayoutPackageCannotBeRolledBack()

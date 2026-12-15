@@ -32,7 +32,9 @@ public partial class PackageManifestService
 		// A theme or layout package is told once, by ReadThemes or ReadLayouts, what it ships.
 		if (kind is PackageKind.Theme or PackageKind.Layout)
 		{
-			issues.Add(PackageManifestIssue.Error("images", "A theme package lists its pictures under each theme's 'images'. Remove the top-level 'images'."));
+			issues.Add(PackageManifestIssue.Error("images", kind is PackageKind.Theme
+				? "A theme package lists its pictures under each theme's 'images'. Remove the top-level 'images'."
+				: "A layout package ships no pictures. Remove the top-level 'images'."));
 			return [];
 		}
 

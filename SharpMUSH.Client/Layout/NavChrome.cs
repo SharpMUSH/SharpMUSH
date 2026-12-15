@@ -41,6 +41,7 @@ public abstract class NavChrome : ComponentBase, IDisposable
 	private IReadOnlyList<PortalApplication> _buildApps = [];
 	private Task<AuthenticationState>? _loadedFor;
 	private bool _loaded;
+	private int _load;
 
 	protected bool IsHome => CurrentPath == "/";
 
@@ -73,10 +74,15 @@ public abstract class NavChrome : ComponentBase, IDisposable
 
 	private async Task LoadAsync()
 	{
+		// A load that a newer one overtook keeps nothing: its lists are for the viewer before.
+		var load = ++_load;
 		var user = AuthState is null ? new ClaimsPrincipal() : (await AuthState).User;
-		Menu = await Navigation.ResolveAsync(user);
-		Build = await BuildNavCatalog.VisibleAsync(Authorization, user, ServerInfo);
+		var menu = await Navigation.ResolveAsync(user);
+		var build = await BuildNavCatalog.VisibleAsync(Authorization, user, ServerInfo);
 		var apps = await Registry.ListAsync();
+		if (load != _load) return;
+		Menu = menu;
+		Build = build;
 		_buildApps = [.. PortalNavSections.AppsForSection(apps, user, "Build"), .. PortalNavSections.AppsForSection(apps, user, "Manage")];
 	}
 
