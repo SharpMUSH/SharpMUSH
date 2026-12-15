@@ -625,8 +625,9 @@ html[data-layout-shell="codex"] .boot-rail {
 	background: var(--bg);
 	grid-template-columns: 12% 0 minmax(0, 1fr) 0;
 	grid-template-rows: 0 minmax(0, 1fr) 0;
+	/* Areas must be rectangles: the rail and the contents column run the full height, the empty top row included. */
 	grid-template-areas:
-		"menu menu menu menu"
+		"menu section page toc"
 		"menu section page toc"
 		"dock dock dock dock";
 }
@@ -638,7 +639,12 @@ html[data-layout-shell="codex"] .boot-rail {
 
 .layout-schematic-menu {
 	grid-area: menu;
-	background: var(--rail-bg, var(--surface-3));
+	background:
+		linear-gradient(var(--accent) 0 0) 50% 10% / 46% 7% no-repeat,
+		linear-gradient(var(--border) 0 0) 50% 24% / 40% 6% no-repeat,
+		linear-gradient(var(--border) 0 0) 50% 34% / 40% 6% no-repeat,
+		linear-gradient(var(--border) 0 0) 50% 44% / 40% 6% no-repeat,
+		var(--rail-bg, var(--surface-3));
 	border-right: 1px solid var(--border-soft);
 }
 
@@ -743,4 +749,10 @@ html[data-layout-shell="codex"] .boot-rail {
 	margin: -7% -12% 0;
 	border-radius: 0;
 	background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 55%, var(--surface-2)), var(--surface-2));
+}
+
+.layout-schematic[data-shell="console"] .layout-schematic-menu {
+	background:
+		linear-gradient(var(--accent) 0 0) 3% 50% / 7% 40% no-repeat,
+		var(--rail-bg, var(--surface-3));
 }

@@ -293,8 +293,10 @@ public class PortalLayoutStyleService(IExpandedObjectDataService data) : IPortal
 	}
 
 	/// <summary>The account's choice while players may still choose it; otherwise null, and the default applies.</summary>
+	// Kept while the style exists, even unticked: the portal then places the account in the default and says why, and
+	// ticking the style again brings the account back to it.
 	private static string? Chosen(PortalLayoutStylesData stored, string accountId)
-		=> stored.AccountChoices.TryGetValue(accountId, out var id) && Response(stored).Choosable.Contains(id) ? id : null;
+		=> stored.AccountChoices.TryGetValue(accountId, out var id) && All(stored).Any(l => l.Id == id) ? id : null;
 
 	private static PortalLayoutStylesResponse Response(PortalLayoutStylesData stored)
 	{

@@ -676,6 +676,8 @@ window.sharpmushLayout = {
 				used.add(h.id);
 				return { id: h.id, text: h.textContent.trim(), level: h.tagName === 'H3' ? 3 : 2 };
 			});
+			// A page that lists its own headings (the wiki's "On this page" card) keeps its own; the column stays hidden.
+			list.closest('.phosphor-toc')?.toggleAttribute('hidden', items.length < 2 || !!page.querySelector('.wiki-toc'));
 			const key = JSON.stringify(items);
 			if (key === list.dataset.key) return;
 			list.dataset.key = key;
@@ -692,7 +694,7 @@ window.sharpmushLayout = {
 				li.appendChild(a);
 				return li;
 			}));
-			list.closest('.phosphor-toc')?.toggleAttribute('hidden', items.length < 2);
+
 		};
 		let pending = 0;
 		const observer = new MutationObserver(() => {

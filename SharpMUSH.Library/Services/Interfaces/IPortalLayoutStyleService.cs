@@ -27,7 +27,10 @@ public interface IPortalLayoutStyleService
 	/// <summary>Sets the layout styles players may choose from; an id the game does not have is refused.</summary>
 	ValueTask<Result<PortalLayoutStylesResponse>> SetChoosableAsync(IReadOnlyList<string> ids);
 
-	/// <summary>The account's own layout style, or null when it chose none or its choice is no longer offered.</summary>
+	/// <summary>
+	/// The account's own layout style, or null when it chose none or the style is gone. A style staff stopped offering is
+	/// still returned; the portal places the account in the default and tells the player.
+	/// </summary>
 	ValueTask<AccountLayoutStyle> GetAccountChoiceAsync(string accountId);
 
 	/// <summary>Stores the account's own layout style; null clears it. One players may not choose is refused.</summary>

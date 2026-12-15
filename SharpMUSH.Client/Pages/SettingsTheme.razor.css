@@ -85,6 +85,11 @@
 	color: var(--text-faint);
 }
 
+/* The account's layout style sits in a card of its own, padded like an open character's settings. */
+.settings-layout-field {
+	padding: var(--space-5);
+}
+
 .settings-theme-choices {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));

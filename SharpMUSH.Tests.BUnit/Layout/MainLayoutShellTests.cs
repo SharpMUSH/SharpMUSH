@@ -131,19 +131,40 @@ public class MainLayoutShellTests : TrackingBunitContext
 		await Assert.That(cut.FindAll("aside.phosphor-toc").Count).IsEqualTo(1);
 	}
 
+	private void SignIn()
+	{
+		JSInterop.Setup<string?>("sessionStorage.getItem", "sharpmush.account.loggedOut").SetResult(null);
+		JSInterop.Setup<string?>("sessionStorage.getItem", "sharpmush.account.sessionToken").SetResult("session-token-1");
+		JSInterop.Setup<string?>("sessionStorage.getItem", "sharpmush.account.username").SetResult("iris");
+	}
+
 	[Test]
 	public async Task ConsoleDocksTheGameUnderThePageAndHasNoTabBar()
 	{
+		SignIn();
 		var cut = await RenderAsync("console");
+		cut.WaitForElement(".phosphor-terminal-host--docked", TimeSpan.FromSeconds(5));
 
 		await Assert.That(cut.FindAll("header.phosphor-masthead.phosphor-masthead--strip").Count).IsEqualTo(1);
 		await Assert.That(cut.FindAll(".phosphor-terminal-host--docked").Count).IsEqualTo(1);
+		await Assert.That(cut.FindAll(".phosphor-terminal-host--docked textarea.term-input").Count).IsEqualTo(1)
+			.Because("the docked game takes input on every page");
 		await Assert.That(cut.FindAll("nav.phosphor-bottomnav")).IsEmpty();
+	}
+
+	[Test]
+	public async Task AVisitorUnderConsoleKeepsTheWholeWindow()
+	{
+		var cut = await RenderAsync("console");
+
+		await Assert.That(cut.FindAll("header.phosphor-masthead--strip").Count).IsEqualTo(1);
+		await Assert.That(cut.FindAll(".phosphor-terminal-host--docked")).IsEmpty();
 	}
 
 	[Test]
 	public async Task PlayIsNotDockedUnderItself()
 	{
+		SignIn();
 		var cut = await RenderAsync("console", "/play");
 
 		await Assert.That(cut.FindAll(".phosphor-terminal-host--docked")).IsEmpty();

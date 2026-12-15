@@ -128,15 +128,17 @@ public class PortalLayoutStyleServiceTests
 	}
 
 	[Test]
-	public async Task UntickingALayoutStyleSendsItsPlayersBackToTheDefault()
+	public async Task UntickingALayoutStyleKeepsThePlayersChoiceForWhenItReturns()
 	{
 		var service = NewService();
 		await service.SetChoosableAsync(["codex"]);
 		await service.SetAccountChoiceAsync("acct-1", "codex");
 
-		await service.SetChoosableAsync([]);
+		var unticked = (await service.SetChoosableAsync([])).Expect<PortalLayoutStylesResponse>();
 
-		await Assert.That((await service.GetAccountChoiceAsync("acct-1")).LayoutId).IsNull();
+		await Assert.That(unticked.Choosable).IsEmpty();
+		await Assert.That((await service.GetAccountChoiceAsync("acct-1")).LayoutId).IsEqualTo("codex")
+			.Because("the portal says the style was withdrawn, and ticking it again brings the player back");
 	}
 
 	[Test]

@@ -40,7 +40,7 @@
     @if (LayoutStyles.Choosable.Count > 0)
     {
         <KitCard Class="settings-theme-card settings-layout-card">
-            <div class="settings-theme-field" id="layout-style">
+            <div class="settings-theme-field settings-layout-field" id="layout-style">
                 <span class="settings-theme-label" id="layout-style-label">@Loc["NavLayoutStyle"]</span>
                 <div class="settings-theme-choices" role="radiogroup" aria-labelledby="layout-style-label" aria-describedby="layout-style-note">
                     @LayoutChoice(null, Loc["NavThemeGameDefault", DefaultLayout.Name].Value, DefaultLayout)
