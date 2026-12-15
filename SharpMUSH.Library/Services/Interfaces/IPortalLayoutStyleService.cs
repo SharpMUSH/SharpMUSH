@@ -4,7 +4,7 @@ using SharpMUSH.Library.DiscriminatedUnions;
 namespace SharpMUSH.Library.Services.Interfaces;
 
 /// <summary>
-/// The portal's layout styles (the built-in ones, those staff made and those layout packages installed, stored as
+/// The portal's layout styles (the built-in ones, those staff made and those layout style packages installed, stored as
 /// server data), the game's default, the ones players may choose, and each account's own choice.
 /// </summary>
 public interface IPortalLayoutStyleService

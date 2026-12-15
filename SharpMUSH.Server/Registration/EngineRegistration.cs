@@ -255,7 +255,7 @@ internal static class EngineRegistration
 		services.AddSingleton<PackageInstallService>();
 		services.AddSingleton<IPackagePrivilegeService>(sp => sp.GetRequiredService<PackageInstallService>());
 		services.AddSingleton<IPackageSlotOrderService>(sp => sp.GetRequiredService<PackageInstallService>());
-		// Layout packages (kind: layout) and theme packages (kind: theme) install their layout styles and themes beside the
+		// Layout style packages (kind: layout_style) and theme packages (kind: theme) install their layout styles and themes beside the
 		// game's; every other kind goes on to the installer,
 		// through the step that stores the pictures a package's wiki pages show (images:).
 		services.AddSingleton<IPackageInstallService>(sp => new PermissionNoticePackageInstallService(

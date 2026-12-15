@@ -3,10 +3,10 @@ using SharpMUSH.Library.Models.Portal;
 
 namespace SharpMUSH.Library.Services;
 
-/// <summary>Reads the <c>layouts:</c> block of a <c>kind: layout</c> package (format 1.29).</summary>
+/// <summary>Reads the <c>layout_styles:</c> block of a <c>kind: layout_style</c> package (format 1.29).</summary>
 public partial class PackageManifestService
 {
-	/// <summary>The first format with <c>kind: layout</c> and <c>layouts:</c>.</summary>
+	/// <summary>The first format with <c>kind: layout_style</c> and <c>layout_styles:</c>.</summary>
 	public static PackageFormatVersion LayoutFormat { get; } = new(1, 29);
 
 	/// <summary>The most layout styles one package may ship.</summary>
@@ -23,19 +23,19 @@ public partial class PackageManifestService
 	};
 
 	/// <summary>
-	/// Reads <c>layouts:</c>: required for a layout package, forbidden otherwise. Each entry names its id, name and
+	/// Reads <c>layout_styles:</c>: required for a layout style package, forbidden otherwise. Each entry names its id, name and
 	/// shell, its settings (each from a fixed list) and optionally a stylesheet file, read later
 	/// (<see cref="PackageThemeFiles"/>).
 	/// </summary>
 	private static IReadOnlyList<PackageLayoutSpec> ReadLayouts(
 		Dictionary<string, object?> doc, PackageKind kind, PackageFormatVersion format, List<PackageManifestIssue> issues)
 	{
-		var present = doc.TryGetValue("layouts", out var node) && node is not null;
-		if (kind != PackageKind.Layout)
+		var present = doc.TryGetValue("layout_styles", out var node) && node is not null;
+		if (kind != PackageKind.LayoutStyle)
 		{
 			if (present)
 			{
-				issues.Add(PackageManifestIssue.Error("layouts", "'layouts' is only valid when 'kind: layout'."));
+				issues.Add(PackageManifestIssue.Error("layout_styles", "'layout_styles' is only valid when 'kind: layout_style'."));
 			}
 
 			return [];
@@ -43,34 +43,34 @@ public partial class PackageManifestService
 
 		if (format.Major == LayoutFormat.Major && format.Minor < LayoutFormat.Minor)
 		{
-			issues.Add(PackageManifestIssue.Error("kind", $"'kind: layout' needs format {LayoutFormat} or later; set format: \"{LayoutFormat}\"."));
+			issues.Add(PackageManifestIssue.Error("kind", $"'kind: layout_style' needs format {LayoutFormat} or later; set format: \"{LayoutFormat}\"."));
 		}
 
 		foreach (var key in ThemeForbiddenKeys.Append("themes").Where(doc.ContainsKey))
 		{
-			issues.Add(PackageManifestIssue.Error(key, $"A layout package ships layout styles only. Remove '{key}'."));
+			issues.Add(PackageManifestIssue.Error(key, $"A layout style package ships layout styles only. Remove '{key}'."));
 		}
 
 		if (!present)
 		{
-			issues.Add(PackageManifestIssue.Error("layouts", "A layout package requires a 'layouts' list."));
+			issues.Add(PackageManifestIssue.Error("layout_styles", "A layout style package requires a 'layout_styles' list."));
 			return [];
 		}
 
 		if (node is not List<object> { Count: > 0 } list)
 		{
-			issues.Add(PackageManifestIssue.Error("layouts", "'layouts' must be a list of at least one layout style."));
+			issues.Add(PackageManifestIssue.Error("layout_styles", "'layout_styles' must be a list of at least one layout style."));
 			return [];
 		}
 
 		if (list.Count > MaxPackageLayouts)
 		{
-			issues.Add(PackageManifestIssue.Error("layouts", $"A package ships at most {MaxPackageLayouts} layout styles; this one lists {list.Count}."));
+			issues.Add(PackageManifestIssue.Error("layout_styles", $"A package ships at most {MaxPackageLayouts} layout styles; this one lists {list.Count}."));
 			return [];
 		}
 
 		var layouts = new List<PackageLayoutSpec>();
-		foreach (var (entry, path) in Entries(doc, "layouts", "layouts", KnownLayoutKeys, issues))
+		foreach (var (entry, path) in Entries(doc, "layout_styles", "layout_styles", KnownLayoutKeys, issues))
 		{
 			if (ReadLayout(entry, path, issues) is not { } layout)
 			{

@@ -19,8 +19,8 @@ public partial class PackageManifestService
 			return [];
 		}
 
-		// A theme or layout package is told once, by ReadThemes or ReadLayouts, what it ships.
-		if (kind is PackageKind.Theme or PackageKind.Layout)
+		// A theme or layout style package is told once, by ReadThemes or ReadLayouts, what it ships.
+		if (kind is PackageKind.Theme or PackageKind.LayoutStyle)
 		{
 			return [];
 		}

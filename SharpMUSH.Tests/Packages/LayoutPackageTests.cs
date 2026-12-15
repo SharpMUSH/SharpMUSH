@@ -13,7 +13,7 @@ using SharpMUSH.Library.Services.Interfaces;
 namespace SharpMUSH.Tests.Packages;
 
 /// <summary>
-/// Layout packages (<c>kind: layout</c>, format 1.29): the manifest's <c>layouts:</c>, each one's optional stylesheet,
+/// Layout style packages (<c>kind: layout_style</c>, format 1.29): the manifest's <c>layout_styles:</c>, each one's optional stylesheet,
 /// and installing, upgrading and removing them as layout styles of the game's.
 /// </summary>
 public class LayoutPackageTests
@@ -26,10 +26,10 @@ public class LayoutPackageTests
 			package: layout-gazette
 			title: Gazette
 			version: {version}
-			kind: layout
+			kind: layout_style
 			category: Themes
 			{extra}
-			layouts:
+			layout_styles:
 			{layouts ?? Layout("gazette", "Gazette", stylesheet: "gazette.css")}
 			""";
 
@@ -67,8 +67,8 @@ public class LayoutPackageTests
 	{
 		var manifest = Parse(Manifest()).Expect<ParsedPackageManifest>().Manifest;
 
-		await Assert.That(manifest.Kind).IsEqualTo(PackageKind.Layout);
-		await Assert.That(manifest.Contents).IsEqualTo(PackageContents.Layout);
+		await Assert.That(manifest.Kind).IsEqualTo(PackageKind.LayoutStyle);
+		await Assert.That(manifest.Contents).IsEqualTo(PackageContents.LayoutStyle);
 		var layout = manifest.PortalLayouts.Single();
 		await Assert.That(layout.Id).IsEqualTo("gazette");
 		await Assert.That(layout.Shell).IsEqualTo(LayoutShells.Masthead);
@@ -80,14 +80,22 @@ public class LayoutPackageTests
 
 	[Test]
 	public async Task LayoutKindNeedsFormat129()
-		=> await Assert.That(Errors(Manifest(format: "\"1.28\""))).Contains("kind: 'kind: layout' needs format 1.29 or later; set format: \"1.29\".");
+		=> await Assert.That(Errors(Manifest(format: "\"1.28\""))).Contains("kind: 'kind: layout_style' needs format 1.29 or later; set format: \"1.29\".");
+
+	[Test]
+	public async Task TheKindIsWrittenLayoutStyle()
+	{
+		await Assert.That(PackageKindNames.Text(PackageKind.LayoutStyle)).IsEqualTo("layout_style");
+		await Assert.That(Errors(Manifest().Replace("kind: layout_style", "kind: layout")))
+			.Contains("kind: 'layout' is not a valid package kind (softcode, application, plugin, ui, theme, wiki, layout_style).");
+	}
 
 	[Test]
 	public async Task ASoftcodePackageCannotShipLayoutStyles()
 	{
-		var yaml = Manifest().Replace("kind: layout\n", "") + "\nobjects:\n  - ref: core\n    type: thing\n    name: Core\n";
+		var yaml = Manifest().Replace("kind: layout_style\n", "") + "\nobjects:\n  - ref: core\n    type: thing\n    name: Core\n";
 
-		await Assert.That(Errors(yaml)).Contains("layouts: 'layouts' is only valid when 'kind: layout'.");
+		await Assert.That(Errors(yaml)).Contains("layout_styles: 'layout_styles' is only valid when 'kind: layout_style'.");
 	}
 
 	[Test]
@@ -95,18 +103,18 @@ public class LayoutPackageTests
 	{
 		var errors = Errors(Manifest(extra: "settings:\n  money_name: Coin"));
 
-		await Assert.That(errors).Contains("settings: A layout package ships layout styles only. Remove 'settings'.");
+		await Assert.That(errors).Contains("settings: A layout style package ships layout styles only. Remove 'settings'.");
 	}
 
 	[Test]
 	public async Task AShellThisServerDoesNotHaveIsRefused()
 		=> await Assert.That(Errors(Manifest(layouts: Layout("gazette", "Gazette", shell: "grid"))).Single())
-			.StartsWith("layouts[0].shell: Layout style 'gazette' uses shell 'grid', which this server does not have");
+			.StartsWith("layout_styles[0].shell: Layout style 'gazette' uses shell 'grid', which this server does not have");
 
 	[Test]
 	public async Task ASettingOutsideItsListIsRefused()
 		=> await Assert.That(Errors(Manifest(layouts: Layout("gazette", "Gazette", width: "huge"))).Single())
-			.StartsWith("layouts[0].settings");
+			.StartsWith("layout_styles[0].settings");
 
 	[Test]
 	public async Task TwoLayoutStylesCannotShareAnId()
@@ -182,7 +190,7 @@ public class LayoutPackageTests
 		await Assert.That(listed.Package).IsEqualTo("layout-gazette");
 		await Assert.That(listed.PackageVersion).IsEqualTo("1.0.0");
 		await Assert.That(listed.Stylesheet).IsEqualTo(Css);
-		await Assert.That(world.Installed["layout-gazette"].Kind).IsEqualTo(PackageKind.Layout);
+		await Assert.That(world.Installed["layout-gazette"].Kind).IsEqualTo(PackageKind.LayoutStyle);
 		await Assert.That(world.Revisions.Single().Kind).IsEqualTo(PackageRevisionKind.Install);
 	}
 
@@ -335,7 +343,7 @@ public class LayoutPackageTests
 			    settings:
 			      !!int 1: full
 			      "1": plain
-			"""))).Contains("layouts[0].settings: Each setting's name is text, such as width or footer.");
+			"""))).Contains("layout_styles[0].settings: Each setting's name is text, such as width or footer.");
 
 	[Test]
 	public async Task ALayoutPackageCannotBeRolledBack()
@@ -345,7 +353,7 @@ public class LayoutPackageTests
 
 		var refused = (await world.Installer.RollbackAsync("layout-gazette", 1)).Expect<Error<string>>();
 
-		await Assert.That(refused.Value).StartsWith("Cannot roll back 'layout-gazette': a layout package's revisions do not keep");
+		await Assert.That(refused.Value).StartsWith("Cannot roll back 'layout-gazette': a layout style package's revisions do not keep");
 	}
 
 	[Test]

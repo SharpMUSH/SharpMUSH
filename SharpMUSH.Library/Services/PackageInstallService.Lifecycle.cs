@@ -26,9 +26,9 @@ public partial class PackageInstallService
 			return new Error<string>($"'{packageId}' is not installed.");
 		}
 
-		if (installed.Kind is PackageKind.Theme or PackageKind.Layout)
+		if (installed.Kind is PackageKind.Theme or PackageKind.LayoutStyle)
 		{
-			return new Error<string>($"'{packageId}' is a {installed.Kind.ToString().ToLowerInvariant()} package; the {installed.Kind.ToString().ToLowerInvariant()} package installer removes it.");
+			return new Error<string>($"'{packageId}' is a {PackageKindNames.Text(installed.Kind).Replace('_', ' ')} package; the {PackageKindNames.Text(installed.Kind).Replace('_', ' ')} package installer removes it.");
 		}
 
 		var dependents = await registry.GetPackageDependentsAsync(packageId);
@@ -272,9 +272,9 @@ public partial class PackageInstallService
 			return new Error<string>($"'{packageId}' is not installed.");
 		}
 
-		if (installed.Kind is PackageKind.Theme or PackageKind.Layout)
+		if (installed.Kind is PackageKind.Theme or PackageKind.LayoutStyle)
 		{
-			return new Error<string>($"Cannot roll back '{packageId}': it is a {installed.Kind.ToString().ToLowerInvariant()} package. Install the version you want instead.");
+			return new Error<string>($"Cannot roll back '{packageId}': it is a {PackageKindNames.Text(installed.Kind).Replace('_', ' ')} package. Install the version you want instead.");
 		}
 
 		// A revision snapshot carries version, objects, attributes and structure. A managed package's

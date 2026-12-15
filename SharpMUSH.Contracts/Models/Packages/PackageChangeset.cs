@@ -41,7 +41,7 @@ public sealed record PackageChangeset(
 	/// <summary>What happens to the portal themes a theme package ships or shipped (format 1.22); a blocked one blocks the apply.</summary>
 	public IReadOnlyList<PackageThemeChange>? Themes { get; init; }
 
-	/// <summary>What happens to the portal layout styles a layout package ships or shipped (format 1.29); a blocked one blocks the apply.</summary>
+	/// <summary>What happens to the portal layout styles a layout style package ships or shipped (format 1.29); a blocked one blocks the apply.</summary>
 	public IReadOnlyList<PackageLayoutChange>? Layouts { get; init; }
 
 	/// <summary>What happens to the pictures the package's wiki pages show or showed (<c>images:</c>, format 1.26); null for none.</summary>

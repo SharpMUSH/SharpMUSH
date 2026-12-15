@@ -28,7 +28,7 @@ public partial class PackageManifestService : IPackageManifestService
 		"category", "subcategory", "bridge", "wiki_collection_name", "wiki_landing_page",
 		"convention_prefix", "requires_server", "verified_server", "maximum_server", "replaces", "conflicts", "depends", "configure", "objects",
 		"kind", "application", "binaries", "categories", "permissions", "roles", "settings", "locale", "wiki", "plugins",
-		"attributes", "grants", "wiki_properties", "preferences", "themes", "layouts", "commands", "pin_order", "images", "slots", "contributes", "styles", "global_styles"
+		"attributes", "grants", "wiki_properties", "preferences", "themes", "layout_styles", "commands", "pin_order", "images", "slots", "contributes", "styles", "global_styles"
 	};
 
 	private static readonly IReadOnlySet<string> KnownBinaryFileKeys = new HashSet<string>(StringComparer.Ordinal)
@@ -1014,12 +1014,12 @@ public partial class PackageManifestService : IPackageManifestService
 			return PackageKind.Softcode;
 		}
 
-		if (node is string text && Enum.TryParse<PackageKind>(text, ignoreCase: true, out var kind))
+		if (node is string text && PackageKindNames.TryParse(text, out var kind))
 		{
 			return kind;
 		}
 
-		issues.Add(PackageManifestIssue.Error("kind", $"'{node}' is not a valid package kind (softcode, application, plugin, ui, theme, wiki, layout)."));
+		issues.Add(PackageManifestIssue.Error("kind", $"'{node}' is not a valid package kind ({string.Join(", ", PackageKindNames.All)})."));
 		return PackageKind.Softcode;
 	}
 
@@ -1036,7 +1036,7 @@ public partial class PackageManifestService : IPackageManifestService
 			{
 				PackageKind.Application => "An application package owns no objects — declare the routes in a softcode package and 'depends' on it. Remove 'objects'.",
 				PackageKind.Theme => "A theme package ships portal themes only — it owns no game objects. Remove 'objects'.",
-				PackageKind.Layout => "A layout package ships portal layout styles only — it owns no game objects. Remove 'objects'.",
+				PackageKind.LayoutStyle => "A layout style package ships portal layout styles only — it owns no game objects. Remove 'objects'.",
 				PackageKind.Wiki => "A wiki package ships wiki pages only — it owns no game objects. Put the softcode in a separate package and 'depends' on it. Remove 'objects'.",
 				_ => "A plugin package carries only a compiled DLL — it owns no game objects. Remove 'objects'."
 			}));

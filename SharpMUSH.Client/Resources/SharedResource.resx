@@ -15834,7 +15834,7 @@
   <data name="AdmLayoutStylesCopyName" xml:space="preserve">
     <value>{0} copy</value>
   </data>
-  <data name="PkgKindLayout" xml:space="preserve">
+  <data name="PkgKindLayoutStyle" xml:space="preserve">
     <value>Layout style</value>
   </data>
   <data name="PkgLayoutsCount" xml:space="preserve">

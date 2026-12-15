@@ -8,8 +8,8 @@ using SharpMUSH.Library.Services.Interfaces;
 namespace SharpMUSH.Implementation.Services;
 
 /// <summary>
-/// Installs, upgrades and removes layout packages (<c>kind: layout</c>, format 1.29) and hands every other kind to
-/// <paramref name="inner"/>. A layout package's layout styles become layout styles of the game's
+/// Installs, upgrades and removes layout style packages (<c>kind: layout_style</c>, format 1.29) and hands every other kind to
+/// <paramref name="inner"/>. A layout style package's layout styles become layout styles of the game's
 /// (<see cref="PortalLayoutStyleService"/>), marked with the package. Each operation holds the package-operation gate,
 /// as every other package operation does.
 /// </summary>
@@ -26,7 +26,7 @@ public sealed class LayoutPackageInstallService(
 	public async Task<PackageChangeset> PlanAsync(PackageManifest manifest, IReadOnlyDictionary<string, string>? configureAnswers = null,
 		CancellationToken cancellationToken = default)
 	{
-		if (manifest.Kind != PackageKind.Layout)
+		if (manifest.Kind != PackageKind.LayoutStyle)
 		{
 			return await inner.PlanAsync(manifest, configureAnswers, cancellationToken);
 		}
@@ -35,14 +35,14 @@ public sealed class LayoutPackageInstallService(
 		var issues = new List<PackageManifestIssue>();
 		if (PackageThemeFiles.NeedsFiles(manifest))
 		{
-			issues.Add(PackageManifestIssue.Error("layouts", "The package's layout files have not been read."));
+			issues.Add(PackageManifestIssue.Error("layout_styles", "The package's layout files have not been read."));
 		}
 		else
 		{
-			issues.AddRange(StylesheetProblems(manifest).Select(problem => PackageManifestIssue.Error("layouts", problem)));
+			issues.AddRange(StylesheetProblems(manifest).Select(problem => PackageManifestIssue.Error("layout_styles", problem)));
 		}
 
-		if (installed is not null && installed.Kind != PackageKind.Layout)
+		if (installed is not null && installed.Kind != PackageKind.LayoutStyle)
 		{
 			issues.Add(PackageManifestIssue.Error("kind", "A package upgrade cannot change kind. Uninstall the old package first."));
 		}
@@ -63,20 +63,20 @@ public sealed class LayoutPackageInstallService(
 	/// <inheritdoc />
 	public Task<Result<PackageApplyResult>> ApplyAsync(PackageManifest manifest, PackageApplyRequest request,
 		CancellationToken cancellationToken = default, IPackageFileSource? fileSource = null)
-		=> manifest.Kind != PackageKind.Layout
+		=> manifest.Kind != PackageKind.LayoutStyle
 			? inner.ApplyAsync(manifest, request, cancellationToken, fileSource)
 			: gate.RunAsync(() => ApplyLayoutsAsync(manifest, request, fileSource, cancellationToken), cancellationToken);
 
 	/// <inheritdoc />
 	public async Task<Result<Success>> UninstallAsync(string packageId, bool force = false, CancellationToken cancellationToken = default)
-		=> await registry.GetInstalledPackageAsync(packageId) is InstalledPackageRecord { Kind: PackageKind.Layout }
+		=> await registry.GetInstalledPackageAsync(packageId) is InstalledPackageRecord { Kind: PackageKind.LayoutStyle }
 			? await gate.RunAsync(() => UninstallLayoutsAsync(packageId, force), cancellationToken)
 			: await inner.UninstallAsync(packageId, force, cancellationToken);
 
 	/// <inheritdoc />
 	public async Task<Result<PackageRollbackResult>> RollbackAsync(string packageId, int revision, CancellationToken cancellationToken = default)
-		=> await registry.GetInstalledPackageAsync(packageId) is InstalledPackageRecord { Kind: PackageKind.Layout }
-			? new Error<string>($"Cannot roll back '{packageId}': a layout package's revisions do not keep its stylesheets. "
+		=> await registry.GetInstalledPackageAsync(packageId) is InstalledPackageRecord { Kind: PackageKind.LayoutStyle }
+			? new Error<string>($"Cannot roll back '{packageId}': a layout style package's revisions do not keep its stylesheets. "
 				+ "Install the version you want instead.")
 			: await inner.RollbackAsync(packageId, revision, cancellationToken);
 
@@ -113,7 +113,7 @@ public sealed class LayoutPackageInstallService(
 		}
 
 		var installed = await registry.GetInstalledPackageAsync(manifest.Name) is InstalledPackageRecord found ? found : null;
-		if (installed is not null && installed.Kind != PackageKind.Layout)
+		if (installed is not null && installed.Kind != PackageKind.LayoutStyle)
 		{
 			return new Error<string>("A package upgrade cannot change kind. Uninstall the old package first.");
 		}
@@ -214,7 +214,7 @@ public sealed class LayoutPackageInstallService(
 		await registry.UpsertInstalledPackageAsync(new InstalledPackageRecord(
 			manifest.Name, manifest.Version.ToString(), request.Source.Repo, request.Source.Path,
 			request.Source.Commit, request.Source.Branch, DateTimeOffset.UtcNow, revision,
-			Kind: PackageKind.Layout, PastMaximum: pastMaximum)
+			Kind: PackageKind.LayoutStyle, PastMaximum: pastMaximum)
 		{ Credits = PackageCredits.Of(manifest) });
 		await registry.SetPackageDependenciesAsync(manifest.Name, dependencies);
 		var snapshot = new PackageRevisionSnapshot(manifest.Version.ToString(), [], [], [], Readme: request.Readme);
@@ -231,9 +231,9 @@ public sealed class LayoutPackageInstallService(
 
 	private async Task<Result<Success>> UninstallLayoutsAsync(string packageId, bool force)
 	{
-		if (await registry.GetInstalledPackageAsync(packageId) is not InstalledPackageRecord { Kind: PackageKind.Layout })
+		if (await registry.GetInstalledPackageAsync(packageId) is not InstalledPackageRecord { Kind: PackageKind.LayoutStyle })
 		{
-			return new Error<string>($"'{packageId}' is not an installed layout package.");
+			return new Error<string>($"'{packageId}' is not an installed layout style package.");
 		}
 
 		var dependents = await registry.GetPackageDependentsAsync(packageId);

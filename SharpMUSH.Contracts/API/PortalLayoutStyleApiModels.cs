@@ -20,7 +20,7 @@ public sealed record PortalLayoutStyle(
 	bool BuiltIn = false,
 	string? Stylesheet = null)
 {
-	/// <summary>The layout package that installed this layout style, or null for a built-in or staff-made one.</summary>
+	/// <summary>The layout style package that installed this layout style, or null for a built-in or staff-made one.</summary>
 	public string? Package { get; init; }
 
 	/// <summary>The version of <see cref="Package"/> that installed it, or null.</summary>

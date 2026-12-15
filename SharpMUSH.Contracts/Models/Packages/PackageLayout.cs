@@ -3,7 +3,7 @@ using SharpMUSH.Library.Models.Portal;
 namespace SharpMUSH.Library.Models.Packages;
 
 /// <summary>
-/// One portal layout style a <see cref="PackageKind.Layout"/> package ships (<c>layouts:</c>, format 1.29). It installs
+/// One portal layout style a <see cref="PackageKind.LayoutStyle"/> package ships (<c>layout_styles:</c>, format 1.29). It installs
 /// as a layout style of the game's, which staff can make the default and offer to players, and which only the package
 /// changes. It names one of the server's shells (<see cref="LayoutShells"/>) and its settings; it carries no code.
 /// </summary>

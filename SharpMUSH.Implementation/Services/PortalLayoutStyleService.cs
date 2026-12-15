@@ -38,7 +38,7 @@ public sealed class StoredLayoutStyle
 	/// <summary>The layout style's own stylesheet, or null.</summary>
 	public string? Stylesheet { get; set; }
 
-	/// <summary>The layout package that installed it, or null for one staff made.</summary>
+	/// <summary>The layout style package that installed it, or null for one staff made.</summary>
 	public string? Package { get; set; }
 
 	public string? PackageVersion { get; set; }
@@ -232,7 +232,7 @@ public class PortalLayoutStyleService(IExpandedObjectDataService data) : IPortal
 		return result;
 	}
 
-	/// <summary>The layout styles, default and choices as stored, for planning a layout package against.</summary>
+	/// <summary>The layout styles, default and choices as stored, for planning a layout style package against.</summary>
 	public ValueTask<PortalLayoutStylesData> GetStoredAsync() => LoadAsync();
 
 	/// <summary>The layout styles <paramref name="packageId"/> installed, as stored.</summary>
@@ -419,7 +419,7 @@ public class PortalLayoutStyleService(IExpandedObjectDataService data) : IPortal
 	}
 }
 
-/// <summary>What applying a layout package's layout styles does to each one (mirrors <see cref="PackageThemePlan"/>).</summary>
+/// <summary>What applying a layout style package's layout styles does to each one (mirrors <see cref="PackageThemePlan"/>).</summary>
 public static class PackageLayoutPlan
 {
 	public static IReadOnlyList<PackageLayoutChange> Compute(PortalLayoutStylesData stored, string packageId,
