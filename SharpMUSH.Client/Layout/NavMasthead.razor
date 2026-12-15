@@ -1,0 +1,84 @@
+@inherits NavChrome
+@using SharpMUSH.Library.Models.Portal.Navigation
+@inject IStringLocalizer<SharedResource> Loc
+
+@* The Masthead layout style's site menu, and the Console's strip (Strip): a bar across the top of the window with the
+   game's logo and name (the link home), then the game's navigation groups. An inline group's destinations are links
+   in the bar; a section group is one link, to its first destination; a pop-out group is a drop-down. The bar ends
+   with Build & manage (when anything in it is visible to the viewer), search (the command palette), the language and
+   the account. The Console's strip folds the groups into a Menu button that opens the drawer. Desktop only: touch
+   chrome keeps its header, drawer and tab bar under every layout style. *@
+<header class="phosphor-masthead @(Strip ? "phosphor-masthead--strip" : null)">
+    <a href="/" class="phosphor-masthead-brand @(IsHome ? "phosphor-masthead-brand--on" : null)" aria-current="@(IsHome ? "page" : null)"
+       aria-label="@($"{GameName} · {Loc["Home"]}")">
+        <GameLogo Size="@(Strip ? 22 : 30)" />
+        <span class="phosphor-masthead-name">@GameName</span>
+    </a>
+
+    @if (Strip)
+    {
+        <button type="button" class="phosphor-masthead-link phosphor-masthead-menu" aria-haspopup="dialog" @onclick="OnMenu">
+            <MudIcon Icon="@Icons.Material.Outlined.Menu" Size="Size.Small" />
+            <span>@Loc["NavMenuLabel"]</span>
+        </button>
+    }
+    else
+    {
+        <nav class="phosphor-masthead-nav" aria-label="@Loc["NavSections"]">
+            <ul class="phosphor-masthead-groups">
+                @foreach (var group in Menu.Groups)
+                {
+                    if (group.Mode == NavGroupModes.Inline)
+                    {
+                        foreach (var item in group.Items)
+                        {
+                            <li @key="item.Key">@Link(item.Href, item.Label, item.IsCurrent(CurrentPath), item.External)</li>
+                        }
+                    }
+                    else if (group.Mode == NavGroupModes.Flyout)
+                    {
+                        <li @key="group.Id"><NavMastheadMenu Group="group" Path="@CurrentPath" /></li>
+                    }
+                    else
+                    {
+                        <li @key="group.Id">@Link(group.Items[0].Href, group.Label, group.IsCurrent(CurrentPath), false)</li>
+                    }
+                }
+            </ul>
+        </nav>
+    }
+
+    <div class="phosphor-masthead-tools">
+        @if (Build.Count > 0)
+        {
+            <a href="@Build[0].Href" class="phosphor-masthead-link phosphor-masthead-build @(IsBuildSection ? "phosphor-masthead-link--on" : null)"
+               aria-current="@(IsBuildSection ? "page" : null)" title="@Loc["NavBuildManage"]">
+                <MudIcon Icon="@Icons.Material.Outlined.Construction" Size="Size.Small" />
+                <span class="phosphor-masthead-tool-label">@Loc["NavBuildManage"]</span>
+            </a>
+        }
+        <button type="button" class="phosphor-masthead-search" aria-label="@Loc["NavSearchOpen"]" title="@Loc["NavSearchOpen"]"
+                aria-haspopup="dialog" @onclick="OnSearch">
+            <MudIcon Icon="@Icons.Material.Outlined.Search" Size="Size.Small" />
+            <span class="phosphor-masthead-search-hint">@Loc["NavSearchOpen"]</span>
+        </button>
+        <span class="phosphor-masthead-lang"><LanguagePicker /></span>
+        <AccountButton Compact="true" />
+    </div>
+</header>
+
+@code {
+    /// <summary>Opens the command palette.</summary>
+    [Parameter] public EventCallback OnSearch { get; set; }
+
+    /// <summary>The Console's thin strip: the groups folded into a Menu button.</summary>
+    [Parameter] public bool Strip { get; set; }
+
+    /// <summary>The strip's Menu button: opens the drawer with every group.</summary>
+    [Parameter] public EventCallback OnMenu { get; set; }
+
+    private RenderFragment Link(string href, string label, bool current, bool external) => external
+        ? @<a href="@href" class="phosphor-masthead-link" target="_blank" rel="noopener">@label</a>
+        : @<a href="@href" class="phosphor-masthead-link @(current ? "phosphor-masthead-link--on" : null)"
+              aria-current="@(current ? "page" : null)">@label</a>;
+}

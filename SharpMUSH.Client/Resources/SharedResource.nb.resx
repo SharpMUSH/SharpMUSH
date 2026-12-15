@@ -10581,4 +10581,19 @@
     <value>Kikk på profil</value>
     <comment>MT</comment>
   </data>
+  <data name="NavConsoleOpenPlay" xml:space="preserve">
+    <value>Åpne Spill</value>
+  </data>
+  <data name="NavLayoutStyle" xml:space="preserve">
+    <value>Layoutstil</value>
+  </data>
+  <data name="NavLayoutStyleIntro" xml:space="preserve">
+    <value>Hvor portalen plasserer meny, sider og spill. Valget ditt lagres på kontoen, for alle enheter.</value>
+  </data>
+  <data name="NavLayoutStyleWithdrawn" xml:space="preserve">
+    <value>Layoutstilen du valgte, tilbys ikke lenger, så portalen bruker spillets standard.</value>
+  </data>
+  <data name="NavLayoutStyleSaveFailed" xml:space="preserve">
+    <value>Kunne ikke lagre layoutstilen: {0}</value>
+  </data>
 </root>

@@ -178,7 +178,8 @@ public class ResponsiveConventionsTests
 	[Test]
 	public async Task ViewportQueriesLiveOnlyInTheShellOrTheEscapeHatches()
 	{
-		var permitted = new[] { "shell.css", "globals.css" };
+		// layouts.css is the shell too: where each layout style puts the shell's parts (LayoutStyleService).
+		var permitted = new[] { "shell.css", "layouts.css", "globals.css" };
 
 		var offenders = Directory.EnumerateFiles(ClientSource.CssRoot, "*.css")
 			.Where(f => !permitted.Contains(Path.GetFileName(f)))

@@ -24,6 +24,7 @@
     <link rel="preload" as="style" href="css/themes/layers.css" />
     <link rel="preload" as="style" href="data/markup.css" />
     <link rel="preload" as="style" href="css/shell.css" />
+    <link rel="preload" as="style" href="css/layouts.css" />
     <link rel="preload" as="style" href="css/mush-syntax.css" />
     <link rel="preload" as="style" href="css/globals.css" />
     <link rel="preload" as="style" href="css/utilities.css" />
@@ -58,6 +59,20 @@
                 for (const [name, value] of Object.entries(theme.Parts)) document.documentElement.setAttribute('data-' + name, value);
             }
         } catch { /* storage unavailable or unreadable: tokens.css stands */ }
+        // The layout style this browser last used (LayoutStyleService): its attributes place the boot outline and the
+        // shell, and its own stylesheet applies from the first frame.
+        try {
+            const layout = JSON.parse(localStorage.getItem('sharp-layout') || 'null');
+            if (layout && layout.Attributes) {
+                for (const [name, value] of Object.entries(layout.Attributes)) document.documentElement.setAttribute('data-' + name, value);
+            }
+            if (layout && layout.Layout && typeof layout.Layout.Stylesheet === 'string' && layout.Layout.Stylesheet) {
+                const style = document.createElement('style');
+                style.id = 'sharp-layout-boot';
+                style.textContent = layout.Layout.Stylesheet;
+                document.head.appendChild(style);
+            }
+        } catch { /* storage unavailable or unreadable: the rail stands */ }
     </script>
     <script type="importmap"></script>
 </head>

@@ -10581,4 +10581,19 @@
     <value>Pregledaj profil</value>
     <comment>MT</comment>
   </data>
+  <data name="NavConsoleOpenPlay" xml:space="preserve">
+    <value>Otvori Igraj</value>
+  </data>
+  <data name="NavLayoutStyle" xml:space="preserve">
+    <value>Stil rasporeda</value>
+  </data>
+  <data name="NavLayoutStyleIntro" xml:space="preserve">
+    <value>Gdje portal stavlja izbornik, stranice i igru. Vaš izbor čuva se na računu, za svaki uređaj.</value>
+  </data>
+  <data name="NavLayoutStyleWithdrawn" xml:space="preserve">
+    <value>Stil rasporeda koji ste odabrali više se ne nudi, pa portal koristi zadani za igru.</value>
+  </data>
+  <data name="NavLayoutStyleSaveFailed" xml:space="preserve">
+    <value>Stil rasporeda nije spremljen: {0}</value>
+  </data>
 </root>

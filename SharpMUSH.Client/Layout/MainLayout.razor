@@ -17,6 +17,7 @@
 @inject ILayoutService LayoutService
 @inject IJSRuntime JS
 @inject IServiceProvider Services
+@inject LayoutStyleService LayoutStyles
 
 <MudPopoverProvider />
 <MudDialogProvider />
@@ -35,7 +36,11 @@
     <a class="skip-link skip-link--input" href="#main-content" data-skip="input">@Loc["NavSkipToTextBox"]</a>
 </div>
 
-<div class="phosphor-shell @(_mobileNavOpen ? "phosphor-shell--nav-open" : "") @(_pagebarOpen ? "phosphor-shell--pagebar-open" : "") @(_sheetOpen ? "phosphor-shell--sheet-open" : "") @(_isPlayRoute ? "" : "phosphor-shell--bottomnav")">
+@* The layout style (LayoutStyleService) chooses the shell: which site menu is mounted, and where css/layouts.css puts
+   the parts, keyed on data-shell. Every shell keeps the same parts and the same .phosphor-main > .phosphor-page chain,
+   so pages and the theme's rules read the same under each. /client is a workspace, not a site: it keeps the rail. *@
+<div class="phosphor-shell @(_mobileNavOpen ? "phosphor-shell--nav-open" : "") @(_pagebarOpen ? "phosphor-shell--pagebar-open" : "") @(_sheetOpen ? "phosphor-shell--sheet-open" : "") @(ShowBottomNav ? "phosphor-shell--bottomnav" : "") @(IsHomeRoute ? "phosphor-shell--home" : null)"
+     data-shell="@Shell" data-width="@Width" data-front="@Style.Settings.FrontPage">
 
     <ThemeTexture />
 
@@ -75,13 +80,27 @@
 
     @* D1 §3: the rail on a desktop; the grouped drawer (NavMenu) on touch chrome. shell.css shows one. The client's
        rail holds the account's characters instead of the site's navigation; its logo still goes home. *@
-    @if (_isClientRoute)
+    @switch (Shell)
     {
-        <CharacterRail />
-    }
-    else
-    {
-        <NavRail OnSearch="OpenPalette" />
+        case LayoutShells.Masthead:
+            <NavMasthead OnSearch="OpenPalette" />
+            break;
+        case LayoutShells.Console:
+            <NavMasthead OnSearch="OpenPalette" Strip="true" OnMenu="ToggleMobileNav" />
+            break;
+        case LayoutShells.Codex:
+            <NavCodex OnSearch="OpenPalette" />
+            break;
+        default:
+            if (_isClientRoute)
+            {
+                <CharacterRail />
+            }
+            else
+            {
+                <NavRail OnSearch="OpenPalette" />
+            }
+            break;
     }
     <NavMenu IsCollapsed="false" ShowTools="_isPlayRoute" OnSectionMenu="TogglePagebar" OnSearch="OpenPaletteFromDrawer" />
 
@@ -137,6 +156,10 @@
                     @Body
                 </CascadingValue>
             </div>
+            @if (Style.Settings.Footer && !_isPlayRoute && !_isClientRoute)
+            {
+                <SiteFooter />
+            }
         </main>
 
         @if (_layout is not null && _layout.Settings.FooterEnabled)
@@ -148,9 +171,17 @@
 
         @* Always mounted: it logs the character in on load. Play is where the game is played; the command palette
            shows this one, docked at the bottom, for an advanced user reading what the connection receives. *@
-        <div class="phosphor-terminal-host @(TerminalShown ? "phosphor-terminal-host--shown" : null)" hidden="@(!TerminalShown)"
-             role="@(TerminalShown ? "region" : null)" aria-label="@(TerminalShown ? Loc["NavBackgroundTerminal"].Value : null)">
-            @if (TerminalShown)
+        <div class="phosphor-terminal-host @(TerminalShown ? "phosphor-terminal-host--shown" : null) @(TerminalDocked ? "phosphor-terminal-host--docked" : null)"
+             hidden="@(!TerminalShown)" role="@(TerminalShown ? "region" : null)" aria-label="@(TerminalShown ? Loc["NavBackgroundTerminal"].Value : null)">
+            @if (TerminalDocked)
+            {
+                @* The Console layout style docks the game under every page but Play, where the game is the page. *@
+                <div class="phosphor-terminal-host-bar">
+                    <span>@Loc["NavBackgroundTerminal"]</span>
+                    <a href="/play" class="phosphor-terminal-host-play">@Loc["NavConsoleOpenPlay"]</a>
+                </div>
+            }
+            else if (TerminalShown)
             {
                 <div class="phosphor-terminal-host-bar">
                     <span>@Loc["NavBackgroundTerminal"]</span>
@@ -165,7 +196,7 @@
            research-backed pattern for engagement/discoverability); "Menu" opens the full
            grouped drawer for the long tail. Suppressed on /play so it doesn't fight that
            page's terminal input at the bottom of the screen. *@
-        @if (!_isPlayRoute)
+        @if (ShowBottomNav)
         {
             <nav class="phosphor-bottomnav" aria-label="@Loc["NavBottomNavLabel"]">
                 @BottomTab("/", Icons.Material.Outlined.Home, Loc["Home"], exact: true)
@@ -184,6 +215,11 @@
     </div>
 
     <CommandPalette @bind-Open="_paletteOpen" />
+
+    @if (Shell == LayoutShells.Codex && !_isPlayRoute)
+    {
+        <NavPageToc />
+    }
 
     @if (_layout is not null && _layout.Settings.RightSidebarEnabled && !_isConfigRoute)
     {
@@ -298,13 +334,33 @@
     private BackgroundTerminalView? BackgroundTerminal => _backgroundTerminal ??= Services.GetService<BackgroundTerminalView>();
     private BackgroundTerminalView? _backgroundTerminal;
 
-    private bool TerminalShown => BackgroundTerminal?.Shown == true;
+    private bool TerminalShown => BackgroundTerminal?.Shown == true || TerminalDocked;
+
+    /// <summary>The layout style this tab is placed with.</summary>
+    private PortalLayoutStyle Style => LayoutStyles.Current;
+
+    /// <summary>The shell in use: the layout style's, except on /client, a workspace that keeps the rail.</summary>
+    private string Shell => _isClientRoute ? LayoutShells.Rail : Style.Shell;
+
+    /// <summary>How wide pages run; /client and Play take the whole column under every layout style.</summary>
+    private string Width => _isClientRoute || _isPlayRoute ? LayoutStyleChoices.Full : Style.Settings.Width;
+
+    /// <summary>The Console layout style docks the game's connection under every page but Play.</summary>
+    private bool TerminalDocked => Shell == LayoutShells.Console && !_isPlayRoute;
+
+    /// <summary>The phone tab bar: not on Play, whose input sits at the bottom, nor under Console, whose game does.</summary>
+    private bool ShowBottomNav => !_isPlayRoute && Shell != LayoutShells.Console;
+
+    private bool IsHomeRoute => CurrentPath == "/";
+
+    private void OnLayoutStyleChanged() => _ = InvokeAsync(StateHasChanged);
 
     private void OnBackgroundTerminalChanged() => _ = InvokeAsync(StateHasChanged);
 
     protected override async Task OnInitializedAsync()
     {
         if (BackgroundTerminal is { } view) view.Changed += OnBackgroundTerminalChanged;
+        LayoutStyles.Changed += OnLayoutStyleChanged;
         NavigationManager.LocationChanged += OnLocationChanged;
         // A destination behind a connected character (Mail) can be a tab.
         Terminal.ConnectionStateChanged += OnCharacterConnectionChanged;
@@ -617,5 +673,6 @@
         Navigation.Changed -= OnNavigationChanged;
         ServerInfo.Changed -= OnServerInfoChanged;
         if (_backgroundTerminal is { } view) view.Changed -= OnBackgroundTerminalChanged;
+        LayoutStyles.Changed -= OnLayoutStyleChanged;
     }
 }

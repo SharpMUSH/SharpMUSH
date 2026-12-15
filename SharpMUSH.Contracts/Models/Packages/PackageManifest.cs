@@ -164,6 +164,7 @@ public sealed record PackageManifest(
 			PackageKind.Plugin => PackageContents.Plugin,
 			PackageKind.Ui => PackageContents.Ui,
 			PackageKind.Theme => PackageContents.Theme,
+			PackageKind.Layout => PackageContents.Layout,
 			_ => PackageContents.None
 		};
 
@@ -175,6 +176,15 @@ public sealed record PackageManifest(
 
 	/// <summary>The portal themes the package ships; never null.</summary>
 	public IReadOnlyList<PackageThemeSpec> PortalThemes => Themes ?? [];
+
+	/// <summary>
+	/// The portal layout styles the package ships (<c>layouts:</c>, format 1.29), when <see cref="Kind"/> is
+	/// <see cref="PackageKind.Layout"/>; otherwise null.
+	/// </summary>
+	public IReadOnlyList<PackageLayoutSpec>? Layouts { get; init; }
+
+	/// <summary>The portal layout styles the package ships; never null.</summary>
+	public IReadOnlyList<PackageLayoutSpec> PortalLayouts => Layouts ?? [];
 
 	/// <summary>What the package declares beyond its objects; never null.</summary>
 	public PackageDeclarations Declared => Declarations ?? PackageDeclarations.None;
@@ -223,7 +233,10 @@ public enum PackageContents
 	Ui = 16,
 
 	/// <summary>Portal themes.</summary>
-	Theme = 32
+	Theme = 32,
+
+	/// <summary>Portal layout styles.</summary>
+	Layout = 64
 }
 
 /// <summary>
@@ -266,7 +279,14 @@ public enum PackageKind
 	/// <c>objects:</c>, <c>application:</c>, <c>binaries:</c>, <c>themes:</c>, <c>commands:</c> and the keys that style
 	/// a collection. At most one is installed in a game.
 	/// </summary>
-	Wiki
+	Wiki,
+
+	/// <summary>
+	/// Portal layout styles (format 1.29): which shell places the portal and its settings, and an optional stylesheet
+	/// that applies while the layout style is on. Requires <c>layouts:</c>; forbids <c>objects:</c>, <c>application:</c>,
+	/// <c>binaries:</c>, <c>themes:</c> and the game-content blocks.
+	/// </summary>
+	Layout
 }
 
 /// <summary>
@@ -347,7 +367,7 @@ public enum PackageApplicationDisplay
 public sealed record PackageFormatVersion(int Major, int Minor)
 {
 	/// <summary>The format version this parser implements.</summary>
-	public static PackageFormatVersion Supported { get; } = new(1, 28);
+	public static PackageFormatVersion Supported { get; } = new(1, 29);
 
 	public override string ToString() => Minor == 0 ? $"{Major}" : $"{Major}.{Minor}";
 }

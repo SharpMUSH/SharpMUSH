@@ -10581,4 +10581,19 @@
     <value>Бърз поглед към профила</value>
     <comment>MT</comment>
   </data>
+  <data name="NavConsoleOpenPlay" xml:space="preserve">
+    <value>Отвори Играй</value>
+  </data>
+  <data name="NavLayoutStyle" xml:space="preserve">
+    <value>Оформление</value>
+  </data>
+  <data name="NavLayoutStyleIntro" xml:space="preserve">
+    <value>Къде порталът поставя менюто, страниците и играта. Изборът ви се пази в акаунта, за всяко устройство.</value>
+  </data>
+  <data name="NavLayoutStyleWithdrawn" xml:space="preserve">
+    <value>Избраното от вас оформление вече не се предлага, затова порталът използва това по подразбиране за играта.</value>
+  </data>
+  <data name="NavLayoutStyleSaveFailed" xml:space="preserve">
+    <value>Оформлението не можа да бъде запазено: {0}</value>
+  </data>
 </root>

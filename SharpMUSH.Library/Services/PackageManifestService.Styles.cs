@@ -29,10 +29,11 @@ public partial class PackageManifestService
 				continue;
 			}
 
-			if (kind == PackageKind.Theme)
+			if (kind is PackageKind.Theme or PackageKind.Layout)
 			{
-				issues.Add(PackageManifestIssue.Error(key,
-					$"A theme package styles the portal through each theme's 'stylesheet'. Remove '{key}'."));
+				issues.Add(PackageManifestIssue.Error(key, kind == PackageKind.Theme
+					? $"A theme package styles the portal through each theme's 'stylesheet'. Remove '{key}'."
+					: $"A layout package styles the portal through each layout style's 'stylesheet'. Remove '{key}'."));
 				continue;
 			}
 

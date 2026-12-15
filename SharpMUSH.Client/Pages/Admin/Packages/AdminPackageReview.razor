@@ -105,6 +105,10 @@ else
     {
         <MudAlert Severity="Severity.Error" Class="pkg-theme-blocked">@Loc["PkgThemeBlocked"] <b>@blocked.Name</b>: @blocked.Detail</MudAlert>
     }
+    @foreach (var blocked in (_plan.Changeset.Layouts ?? []).Where(l => l.Action == PackageThemeAction.Blocked))
+    {
+        <MudAlert Severity="Severity.Error" Class="pkg-layout-blocked">@Loc["PkgLayoutBlocked"] <b>@blocked.Name</b>: @blocked.Detail</MudAlert>
+    }
     @switch (_plan.Changeset.Compatibility)
     {
         case { Fit: PackageServerFit.BelowMinimum } below:
@@ -374,6 +378,38 @@ else
                             @if (context.Action != PackageThemeAction.Remove)
                             {
                                 @string.Join(", ", ThemeContents(context))
+                            }
+                        </MudTd>
+                        <MudTd data-label="@Loc["PkgAction"]">
+                            <MudChip T="string" Size="Size.Small" Color="@ThemeActionColor(context.Action)">@ThemeAction(context.Action)</MudChip>
+                        </MudTd>
+                        <MudTd data-label="@Loc["PkgDetails"]">
+                            @if (context.Detail is not null)
+                            {
+                                <MudText Typo="Typo.caption">@context.Detail</MudText>
+                            }
+                        </MudTd>
+                    </RowTemplate>
+                </MudTable>
+            </div>
+        </KitCard>
+    }
+
+    @* ── Layout styles ────────────────────────────────────────────────── *@
+    @if (_plan.Changeset.Layouts is { Count: > 0 } packageLayouts)
+    {
+        <KitCard Title="@Loc["PkgLayoutsCount", packageLayouts.Count]" Sub="@Loc["PkgLayoutsSub"]" Class="pkg-layouts">
+            <div class="pkg-review-body">
+                <MudTable Items="packageLayouts" Dense="true" Elevation="0" Class="pkg-objects-table" id="pkg-layouts">
+                    <HeaderContent>
+                        <MudTh>@Loc["PkgLayout"]</MudTh><MudTh>@Loc["AdmLayoutStylesShell"]</MudTh><MudTh>@Loc["PkgAction"]</MudTh><MudTh>@Loc["PkgDetails"]</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd data-label="@Loc["PkgLayout"]">@context.Name <code>@context.Id</code></MudTd>
+                        <MudTd data-label="@Loc["AdmLayoutStylesShell"]">
+                            @if (context.Shell is { } shell)
+                            {
+                                @Loc[$"AdmLayoutShell_{shell}"]
                             }
                         </MudTd>
                         <MudTd data-label="@Loc["PkgAction"]">

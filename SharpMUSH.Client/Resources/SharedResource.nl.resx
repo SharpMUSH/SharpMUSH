@@ -10581,4 +10581,19 @@
     <value>Profiel bekijken</value>
     <comment>MT</comment>
   </data>
+  <data name="NavConsoleOpenPlay" xml:space="preserve">
+    <value>Spelen openen</value>
+  </data>
+  <data name="NavLayoutStyle" xml:space="preserve">
+    <value>Opmaakstijl</value>
+  </data>
+  <data name="NavLayoutStyleIntro" xml:space="preserve">
+    <value>Waar het portaal menu, pagina's en spel plaatst. Je keuze blijft bij je account, op elk apparaat.</value>
+  </data>
+  <data name="NavLayoutStyleWithdrawn" xml:space="preserve">
+    <value>De opmaakstijl die je koos wordt niet meer aangeboden, dus het portaal gebruikt de standaard van het spel.</value>
+  </data>
+  <data name="NavLayoutStyleSaveFailed" xml:space="preserve">
+    <value>Opmaakstijl kon niet worden opgeslagen: {0}</value>
+  </data>
 </root>

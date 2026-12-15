@@ -30,7 +30,8 @@ public static partial class PackageThemeFiles
 
 	/// <summary>True when a theme's stylesheet or a picture has yet to be read.</summary>
 	public static bool NeedsFiles(PackageManifest manifest)
-		=> manifest.PortalThemes.Any(theme => !theme.Loaded) || manifest.WikiImages.Any(image => image.Content is null);
+		=> manifest.PortalThemes.Any(theme => !theme.Loaded) || manifest.WikiImages.Any(image => image.Content is null)
+			|| manifest.PortalLayouts.Any(layout => !layout.Loaded);
 
 	/// <summary>
 	/// <paramref name="manifest"/> with every theme's stylesheet and pictures read from <paramref name="files"/>, or
@@ -47,7 +48,7 @@ public static partial class PackageThemeFiles
 
 		if (files is null)
 		{
-			return new Error<string>($"{manifest.Name} ships {(manifest.PortalThemes.Count > 0 ? "theme files" : "pictures")}, and there is nothing to read them from.");
+			return new Error<string>($"{manifest.Name} ships {(manifest.PortalThemes.Count > 0 ? "theme files" : manifest.PortalLayouts.Count > 0 ? "layout files" : "pictures")}, and there is nothing to read them from.");
 		}
 
 		var problems = new List<string>();
@@ -141,16 +142,59 @@ public static partial class PackageThemeFiles
 			}
 		}
 
+		var layouts = new List<PackageLayoutSpec>();
+		foreach (var layout in manifest.PortalLayouts)
+		{
+			cancellationToken.ThrowIfCancellationRequested();
+			if (layout.StylesheetFile is not { } sheetFile || layout.Stylesheet is not null)
+			{
+				layouts.Add(layout);
+				continue;
+			}
+
+			switch (await files.ReadFileAsync(sheetFile, ThemeStylesheet.MaxLength * 4L, cancellationToken))
+			{
+				case byte[] bytes:
+					switch (Decode(sheetFile, bytes))
+					{
+						case string css:
+							problems.AddRange(ThemeStylesheet.Validate(css).Select(problem => $"{layout.Id}: {sheetFile}: {problem}"));
+							layouts.Add(layout with { Stylesheet = css });
+							break;
+						case Error<string> error:
+							problems.Add($"{layout.Id}: {error.Value}");
+							break;
+					}
+
+					break;
+				case NotFound:
+					problems.Add($"{layout.Id}: {sheetFile} is not in the package.");
+					break;
+				case PackageFileTooLarge:
+					problems.Add($"{layout.Id}: {sheetFile} is longer than a stylesheet may be ({ThemeStylesheet.MaxLength} characters).");
+					break;
+				case Error<string> error:
+					return new Error<string>($"Layout files cannot be read: {error.Value}");
+			}
+		}
+
+		var what = manifest.PortalThemes.Count > 0 ? "Theme files" : manifest.PortalLayouts.Count > 0 ? "Layout files" : "Pictures";
 		return problems.Count > 0
-			? new Error<string>($"{(manifest.PortalThemes.Count > 0 ? "Theme files" : "Pictures")} cannot be used: {string.Join(" ", problems)}")
-			: manifest with { Themes = manifest.Themes is null ? null : themes, Images = manifest.Images is null ? null : wikiImages };
+			? new Error<string>($"{what} cannot be used: {string.Join(" ", problems)}")
+			: manifest with
+			{
+				Themes = manifest.Themes is null ? null : themes,
+				Images = manifest.Images is null ? null : wikiImages,
+				Layouts = manifest.Layouts is null ? null : layouts
+			};
 	}
 
 	/// <summary>The bytes the manifest's loaded pictures and stylesheets hold, for a bound on what a plan keeps in memory.</summary>
 	public static long LoadedBytes(PackageManifest manifest)
 		=> manifest.PortalThemes.Sum(theme => theme.Images.Sum(image => (long)(image.Content?.Length ?? 0))
 			+ 2L * (theme.Stylesheet?.Length ?? 0))
-			+ manifest.WikiImages.Sum(image => (long)(image.Content?.Length ?? 0));
+			+ manifest.WikiImages.Sum(image => (long)(image.Content?.Length ?? 0))
+			+ manifest.PortalLayouts.Sum(layout => 2L * (layout.Stylesheet?.Length ?? 0));
 
 	/// <summary>
 	/// <paramref name="css"/> with each picture <paramref name="theme"/> carries pointed at <paramref name="address"/>'s

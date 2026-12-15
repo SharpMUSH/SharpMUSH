@@ -15657,4 +15657,196 @@
   <data name="PkgSlotMoveDown" xml:space="preserve">
     <value>Run {0} later</value>
   </data>
+  <data name="NavConsoleOpenPlay" xml:space="preserve">
+    <value>Open Play</value>
+  </data>
+  <data name="NavLayoutStyle" xml:space="preserve">
+    <value>Layout style</value>
+  </data>
+  <data name="NavLayoutStyleIntro" xml:space="preserve">
+    <value>Where the portal puts its menu, pages and game. Your choice is kept on your account, for every device.</value>
+  </data>
+  <data name="NavLayoutStyleWithdrawn" xml:space="preserve">
+    <value>The layout style you chose is no longer offered, so the portal uses the game default.</value>
+  </data>
+  <data name="NavLayoutStyleSaveFailed" xml:space="preserve">
+    <value>Could not save the layout style: {0}</value>
+  </data>
+  <data name="AdmLayoutStylesTitle" xml:space="preserve">
+    <value>Layout styles</value>
+  </data>
+  <data name="AdmCardLayoutStyles" xml:space="preserve">
+    <value>Where the portal puts its menus and pages, and which styles players may pick</value>
+  </data>
+  <data name="AdmLayoutStylesDescription" xml:space="preserve">
+    <value>A layout style places the portal's menus, pages and game; the theme still paints them. Players get the default, or pick from the ones you tick.</value>
+  </data>
+  <data name="AdmLayoutStylesTrying" xml:space="preserve">
+    <value>Trying {0}. Only you see it until you make it the default.</value>
+  </data>
+  <data name="AdmLayoutStylesStop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="AdmLayoutStylesDefault" xml:space="preserve">
+    <value>Default</value>
+  </data>
+  <data name="AdmLayoutStylesBuiltIn" xml:space="preserve">
+    <value>Built in</value>
+  </data>
+  <data name="AdmLayoutStylesPackage" xml:space="preserve">
+    <value>From {0}</value>
+  </data>
+  <data name="AdmLayoutStylesPlayersMayChoose" xml:space="preserve">
+    <value>Players may choose it</value>
+  </data>
+  <data name="AdmLayoutStylesTry" xml:space="preserve">
+    <value>Try it</value>
+  </data>
+  <data name="AdmLayoutStylesMakeDefault" xml:space="preserve">
+    <value>Make default</value>
+  </data>
+  <data name="AdmLayoutStylesMore" xml:space="preserve">
+    <value>More for {0}</value>
+  </data>
+  <data name="AdmLayoutStylesDuplicate" xml:space="preserve">
+    <value>Duplicate</value>
+  </data>
+  <data name="AdmLayoutStylesEdit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="AdmLayoutStylesDelete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="AdmLayoutStylesChooseNote" xml:space="preserve">
+    <value>With none ticked, everyone gets the default and Settings shows no choice.</value>
+  </data>
+  <data name="AdmLayoutStylesZonesNote" xml:space="preserve">
+    <value>Which widgets show on the dashboard is set under Layout; every layout style shows the same ones.</value>
+  </data>
+  <data name="AdmLayoutStylesNewTitle" xml:space="preserve">
+    <value>New layout style</value>
+  </data>
+  <data name="AdmLayoutStylesEditTitle" xml:space="preserve">
+    <value>Edit {0}</value>
+  </data>
+  <data name="AdmLayoutStylesEditorSub" xml:space="preserve">
+    <value>Pick a shell, then its settings. Try it to see the whole portal in it before you save.</value>
+  </data>
+  <data name="AdmLayoutStylesName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="AdmLayoutStylesNamePlaceholder" xml:space="preserve">
+    <value>Gazette</value>
+  </data>
+  <data name="AdmLayoutStylesShell" xml:space="preserve">
+    <value>Shell</value>
+  </data>
+  <data name="AdmLayoutShell_rail" xml:space="preserve">
+    <value>Rail</value>
+  </data>
+  <data name="AdmLayoutShell_masthead" xml:space="preserve">
+    <value>Masthead</value>
+  </data>
+  <data name="AdmLayoutShell_codex" xml:space="preserve">
+    <value>Codex</value>
+  </data>
+  <data name="AdmLayoutShell_console" xml:space="preserve">
+    <value>Console</value>
+  </data>
+  <data name="AdmLayoutShellDesc_rail" xml:space="preserve">
+    <value>Icon rail on the left, section menus beside it.</value>
+  </data>
+  <data name="AdmLayoutShellDesc_masthead" xml:space="preserve">
+    <value>Site menu across the top, like a website.</value>
+  </data>
+  <data name="AdmLayoutShellDesc_codex" xml:space="preserve">
+    <value>Full menu down the left, with "On this page" on the right.</value>
+  </data>
+  <data name="AdmLayoutShellDesc_console" xml:space="preserve">
+    <value>Thin top strip and the game docked along the bottom.</value>
+  </data>
+  <data name="AdmLayoutStylesWidth" xml:space="preserve">
+    <value>Page width</value>
+  </data>
+  <data name="AdmLayoutStylesFrontPage" xml:space="preserve">
+    <value>Front page</value>
+  </data>
+  <data name="AdmLayoutStylesSectionMenu" xml:space="preserve">
+    <value>Section menu</value>
+  </data>
+  <data name="AdmLayoutStylesFooter" xml:space="preserve">
+    <value>Site footer</value>
+  </data>
+  <data name="AdmLayoutChoice_reading" xml:space="preserve">
+    <value>Reading</value>
+  </data>
+  <data name="AdmLayoutChoice_wide" xml:space="preserve">
+    <value>Wide</value>
+  </data>
+  <data name="AdmLayoutChoice_full" xml:space="preserve">
+    <value>Full</value>
+  </data>
+  <data name="AdmLayoutChoice_plain" xml:space="preserve">
+    <value>Plain</value>
+  </data>
+  <data name="AdmLayoutChoice_picture" xml:space="preserve">
+    <value>Big picture</value>
+  </data>
+  <data name="AdmLayoutChoice_open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="AdmLayoutChoice_folded" xml:space="preserve">
+    <value>Folded</value>
+  </data>
+  <data name="AdmLayoutStylesStylesheet" xml:space="preserve">
+    <value>Stylesheet</value>
+  </data>
+  <data name="AdmLayoutStylesStylesheetHelp" xml:space="preserve">
+    <value>Optional CSS, applied only while this layout style is worn. Colours come from the theme.</value>
+  </data>
+  <data name="AdmLayoutStylesCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="AdmLayoutStylesSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="AdmLayoutStylesSummary" xml:space="preserve">
+    <value>Width {0} · front page {1} · section menu {2} · {3}</value>
+  </data>
+  <data name="AdmLayoutStylesFooterOn" xml:space="preserve">
+    <value>footer</value>
+  </data>
+  <data name="AdmLayoutStylesFooterOff" xml:space="preserve">
+    <value>no footer</value>
+  </data>
+  <data name="AdmLayoutStylesMadeDefault" xml:space="preserve">
+    <value>{0} is now the default.</value>
+  </data>
+  <data name="AdmLayoutStylesDeleted" xml:space="preserve">
+    <value>Deleted {0}.</value>
+  </data>
+  <data name="AdmLayoutStylesSaved" xml:space="preserve">
+    <value>Saved {0}.</value>
+  </data>
+  <data name="AdmLayoutStylesCopyName" xml:space="preserve">
+    <value>{0} copy</value>
+  </data>
+  <data name="PkgKindLayout" xml:space="preserve">
+    <value>Layout style</value>
+  </data>
+  <data name="PkgLayoutsCount" xml:space="preserve">
+    <value>Layout styles ({0})</value>
+  </data>
+  <data name="PkgLayoutsSub" xml:space="preserve">
+    <value>Layout styles the package installs. Staff can make one the default, or let players choose it.</value>
+  </data>
+  <data name="PkgLayout" xml:space="preserve">
+    <value>Layout style</value>
+  </data>
+  <data name="PkgLayoutBlocked" xml:space="preserve">
+    <value>Layout style</value>
+  </data>
+  <data name="PkgUninstallLayoutBody" xml:space="preserve">
+    <value>Its layout styles leave the list, and players who chose one get the game's default. It is refused while one of its layout styles is the game's default.</value>
+  </data>
 </root>

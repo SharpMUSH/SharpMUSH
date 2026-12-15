@@ -10581,4 +10581,19 @@
     <value>Podejrzyj profil</value>
     <comment>MT</comment>
   </data>
+  <data name="NavConsoleOpenPlay" xml:space="preserve">
+    <value>Otwórz Graj</value>
+  </data>
+  <data name="NavLayoutStyle" xml:space="preserve">
+    <value>Styl układu</value>
+  </data>
+  <data name="NavLayoutStyleIntro" xml:space="preserve">
+    <value>Gdzie portal umieszcza menu, strony i grę. Twój wybór jest zapisany na koncie, dla każdego urządzenia.</value>
+  </data>
+  <data name="NavLayoutStyleWithdrawn" xml:space="preserve">
+    <value>Wybrany styl układu nie jest już dostępny, więc portal używa domyślnego stylu gry.</value>
+  </data>
+  <data name="NavLayoutStyleSaveFailed" xml:space="preserve">
+    <value>Nie udało się zapisać stylu układu: {0}</value>
+  </data>
 </root>

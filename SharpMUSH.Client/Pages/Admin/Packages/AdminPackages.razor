@@ -187,6 +187,10 @@
         {
             @Loc["PkgUninstallThemeBody"]
         }
+        else if (_uninstallTarget?.Package.Kind == PackageKind.Layout)
+        {
+            @Loc["PkgUninstallLayoutBody"]
+        }
         else if (_uninstallTarget?.Package.Kind == PackageKind.Wiki)
         {
             @Loc["PkgUninstallWikiBody"]

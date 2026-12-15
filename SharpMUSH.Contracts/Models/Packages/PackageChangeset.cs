@@ -41,6 +41,9 @@ public sealed record PackageChangeset(
 	/// <summary>What happens to the portal themes a theme package ships or shipped (format 1.22); a blocked one blocks the apply.</summary>
 	public IReadOnlyList<PackageThemeChange>? Themes { get; init; }
 
+	/// <summary>What happens to the portal layout styles a layout package ships or shipped (format 1.29); a blocked one blocks the apply.</summary>
+	public IReadOnlyList<PackageLayoutChange>? Layouts { get; init; }
+
 	/// <summary>What happens to the pictures the package's wiki pages show or showed (<c>images:</c>, format 1.26); null for none.</summary>
 	public IReadOnlyList<PackageImageChange>? Images { get; init; }
 
@@ -81,6 +84,7 @@ public sealed record PackageChangeset(
 		|| (Settings?.Any(s => s.Action == PackageSettingAction.Blocked) ?? false)
 		|| (Wiki?.Any(w => w.Action == PackageWikiAction.Blocked) ?? false)
 		|| (Themes?.Any(t => t.Action == PackageThemeAction.Blocked) ?? false)
+		|| (Layouts?.Any(l => l.Action == PackageThemeAction.Blocked) ?? false)
 		|| (Commands?.Any(c => c.Action == PackageCommandAction.Blocked) ?? false)
 		|| (Slots?.Any(s => s.Action == PackageSlotAction.Blocked) ?? false)
 		|| Compatibility?.Fit == PackageServerFit.BelowMinimum;

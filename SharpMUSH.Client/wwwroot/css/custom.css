@@ -17,6 +17,9 @@
    shell.css comes after, so its portal-only rules build on them. */
 @import url("../data/markup.css") layer(shell);
 @import url("shell.css") layer(shell);
+/* The layout styles: where the shell puts its parts for each one (LayoutStyleService). Unlayered, so its rules meet
+   the components' own scoped rules on level ground and win by being more particular. */
+@import url("layouts.css");
 @import url("mush-syntax.css") layer(shell);
 @import url("globals.css") layer(shell);
 @import url("utilities.css") layer(utilities);

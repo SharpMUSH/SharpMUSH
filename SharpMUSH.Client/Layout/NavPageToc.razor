@@ -1,0 +1,40 @@
+@inject IStringLocalizer<SharedResource> Loc
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+@* Codex's "On this page": the page's own headings as links, in a column right of the page. layout.js builds the
+   list from the page's h2 and h3 and keeps it current as the page changes; with fewer than two headings the column
+   is hidden. Wide desktops only (css/layouts.css). *@
+<aside class="phosphor-toc" aria-labelledby="phosphor-toc-title" hidden>
+    <h2 class="phosphor-toc-title" id="phosphor-toc-title">@Loc["ResOnThisPage"]</h2>
+    <ul class="phosphor-toc-items" @ref="_list"></ul>
+</aside>
+
+@code {
+    private ElementReference _list;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            await JS.InvokeVoidAsync("sharpmushLayout.watchPageHeadings", _list);
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException)
+        {
+            // No layout script (a test): the column stays hidden.
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("sharpmushLayout.unwatchPageHeadings");
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException)
+        {
+            // The page is going away; so is the watch.
+        }
+    }
+}

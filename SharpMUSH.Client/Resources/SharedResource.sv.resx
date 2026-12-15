@@ -10581,4 +10581,19 @@
     <value>Titta på profil</value>
     <comment>MT</comment>
   </data>
+  <data name="NavConsoleOpenPlay" xml:space="preserve">
+    <value>Öppna Spela</value>
+  </data>
+  <data name="NavLayoutStyle" xml:space="preserve">
+    <value>Layoutstil</value>
+  </data>
+  <data name="NavLayoutStyleIntro" xml:space="preserve">
+    <value>Var portalen placerar meny, sidor och spel. Ditt val sparas på kontot, för alla enheter.</value>
+  </data>
+  <data name="NavLayoutStyleWithdrawn" xml:space="preserve">
+    <value>Layoutstilen du valde erbjuds inte längre, så portalen använder spelets standard.</value>
+  </data>
+  <data name="NavLayoutStyleSaveFailed" xml:space="preserve">
+    <value>Det gick inte att spara layoutstilen: {0}</value>
+  </data>
 </root>

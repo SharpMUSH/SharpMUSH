@@ -97,6 +97,7 @@ builder.Services.AddSingleton<AdminAccountsService>();
 builder.Services.AddSingleton<AdminGuestsService>();
 builder.Services.AddSingleton<GameMessagesService>();
 builder.Services.AddSingleton<PortalThemesAdminService>();
+builder.Services.AddSingleton<LayoutStylesAdminService>();
 builder.Services.AddSingleton<AdminCharactersService>();
 builder.Services.AddSingleton<AdminAuditService>();
 builder.Services.AddSingleton<AdminActivityService>();
@@ -147,6 +148,8 @@ builder.Services.AddSingleton<DatabaseConversionService>();
 builder.Services.AddSingleton<ThemeService>();
 builder.Services.AddSingleton<CharacterLanguage>();
 builder.Services.AddSingleton<IThemeService>(sp => sp.GetRequiredService<ThemeService>());
+// The layout style places the portal's parts as the theme paints them; it sets the section menus' starting fold.
+builder.Services.AddScoped<LayoutStyleService>();
 
 var registry = new WidgetRegistry();
 foreach (var widget in BuiltInWidgets.All)
@@ -299,6 +302,8 @@ _ = serverInfo.GameNameAsync();
 // themes and the character's own accent follow in the background.
 var themeService = app.Services.GetRequiredService<ThemeService>();
 await themeService.InitializeAsync();
+// The same for the layout style: the last one this browser used, then the game's in the background.
+await app.Services.GetRequiredService<LayoutStyleService>().InitializeAsync();
 // Leaving Play lets go of the theme it held for the page (ThemeService.HoldPage); a load straight onto another page
 // in the same tab, typed or bookmarked, never left Play, so it lets go here.
 if (!SharpMUSH.Client.Layout.ShellRouting.IsPlayRoute(app.Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri))

@@ -10581,4 +10581,19 @@
     <value>Echar un vistazo al perfil</value>
     <comment>MT</comment>
   </data>
+  <data name="NavConsoleOpenPlay" xml:space="preserve">
+    <value>Abrir Jugar</value>
+  </data>
+  <data name="NavLayoutStyle" xml:space="preserve">
+    <value>Estilo de diseño</value>
+  </data>
+  <data name="NavLayoutStyleIntro" xml:space="preserve">
+    <value>Dónde coloca el portal su menú, páginas y juego. Tu elección se guarda en tu cuenta, para todos los dispositivos.</value>
+  </data>
+  <data name="NavLayoutStyleWithdrawn" xml:space="preserve">
+    <value>El estilo de diseño que elegiste ya no se ofrece, así que el portal usa el predeterminado del juego.</value>
+  </data>
+  <data name="NavLayoutStyleSaveFailed" xml:space="preserve">
+    <value>No se pudo guardar el estilo de diseño: {0}</value>
+  </data>
 </root>

@@ -1,0 +1,308 @@
+@page "/admin/layout-styles"
+@attribute [Authorize(Policy = "layout.admin")]
+@implements IAsyncDisposable
+@inject IStringLocalizer<SharedResource> Loc
+@inject LayoutStylesAdminService Api
+@inject LayoutStyleService LayoutStyles
+@inject ISnackbar Snackbar
+
+@* Admin › Portal › Layout styles: where the portal puts its menus and pages, under any theme. One card per layout
+   style, drawn small in the theme in use. "Try it" places the whole portal that way for this admin alone until they
+   stop or leave the page; "Make default" is what every visitor and every player who has not chosen sees. Ticking
+   "Players may choose" offers a layout style in Settings › Theme. Built-in and packaged layout styles are read-only;
+   "Duplicate" starts an editable copy. *@
+
+<AdminPageTitle Page="@Loc["AdmLayoutStylesTitle"]" />
+
+<div class="page-stack page-stack--padded adm-layouts">
+    <PageHeader Kicker="@Loc["AdmGroupPortal"]" Title="@Loc["AdmLayoutStylesTitle"]" Description="@Loc["AdmLayoutStylesDescription"]" />
+
+    @if (LayoutStyles.Previewing is { } trying)
+    {
+        <MudAlert Severity="Severity.Info" Class="adm-layouts-trying" id="layout-trying">
+            <span>@Loc["AdmLayoutStylesTrying", trying.Name]</span>
+            <MudButton Size="Size.Small" Variant="Variant.Outlined" OnClick="StopTryingAsync" id="layout-stop">@Loc["AdmLayoutStylesStop"]</MudButton>
+        </MudAlert>
+    }
+
+    <LoadState TValue="PortalLayoutStylesResponse" Value="_state" Loading="@(_state is null && _error is null)" Error="@_error" Context="state">
+        <ul class="adm-layouts-grid">
+            @foreach (var style in state.Layouts)
+            {
+                var isDefault = style.Id == state.DefaultLayoutId;
+                var choosable = state.Choosable.Contains(style.Id);
+                var trying = LayoutStyles.Previewing?.Id == style.Id;
+                <li class="adm-layouts-card @(isDefault ? "adm-layouts-card--default" : null)" data-layout-id="@style.Id" @key="style.Id">
+                    <LayoutSchematic Layout="style" />
+                    <div class="adm-layouts-card-head">
+                        <h2 class="adm-layouts-card-name">@style.Name</h2>
+                        <span class="adm-layouts-tags">
+                            @if (isDefault)
+                            {
+                                <span class="adm-layouts-tag adm-layouts-tag--default">@Loc["AdmLayoutStylesDefault"]</span>
+                            }
+                            @if (style.BuiltIn)
+                            {
+                                <span class="adm-layouts-tag">@Loc["AdmLayoutStylesBuiltIn"]</span>
+                            }
+                            @if (style.Package is { } package)
+                            {
+                                <span class="adm-layouts-tag" title="@package">@Loc["AdmLayoutStylesPackage", package]</span>
+                            }
+                        </span>
+                    </div>
+                    <p class="adm-layouts-card-desc">@Describe(style)</p>
+                    <PackageCreditLine Credits="@style.PackageCredits" ShowHomepage="false" />
+                    <MudCheckBox T="bool" Value="choosable" ValueChanged="v => SetChoosableAsync(style.Id, v)" Dense="true" Size="Size.Small"
+                                 Disabled="_busy" Label="@Loc["AdmLayoutStylesPlayersMayChoose"]" Class="adm-layouts-choose" />
+                    <div class="adm-layouts-actions">
+                        @if (trying)
+                        {
+                            <MudButton Size="Size.Small" Variant="Variant.Outlined" OnClick="StopTryingAsync">@Loc["AdmLayoutStylesStop"]</MudButton>
+                        }
+                        else
+                        {
+                            <MudButton Size="Size.Small" Variant="Variant.Outlined" OnClick="() => TryAsync(style)" Class="adm-layouts-try">@Loc["AdmLayoutStylesTry"]</MudButton>
+                        }
+                        @if (!isDefault)
+                        {
+                            <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy"
+                                       OnClick="() => MakeDefaultAsync(style)" Class="adm-layouts-make-default">@Loc["AdmLayoutStylesMakeDefault"]</MudButton>
+                        }
+                        <MudMenu Icon="@Icons.Material.Outlined.MoreVert" Size="Size.Small" AriaLabel="@Loc["AdmLayoutStylesMore", style.Name]" Dense="true">
+                            <MudMenuItem OnClick="() => Duplicate(style)">@Loc["AdmLayoutStylesDuplicate"]</MudMenuItem>
+                            @if (!style.BuiltIn && style.Package is null)
+                            {
+                                <MudMenuItem OnClick="() => Edit(style)">@Loc["AdmLayoutStylesEdit"]</MudMenuItem>
+                                <MudMenuItem OnClick="() => DeleteAsync(style)" Disabled="isDefault">@Loc["AdmLayoutStylesDelete"]</MudMenuItem>
+                            }
+                        </MudMenu>
+                    </div>
+                </li>
+            }
+        </ul>
+        <p class="adm-layouts-note">@Loc["AdmLayoutStylesChooseNote"]</p>
+        <p class="adm-layouts-note">@Loc["AdmLayoutStylesZonesNote"]</p>
+    </LoadState>
+
+    @if (_draft is not null)
+    {
+        <KitCard Title="@(_draft.Id is null ? Loc["AdmLayoutStylesNewTitle"].Value : Loc["AdmLayoutStylesEditTitle", _draft.Name].Value)"
+                 Sub="@Loc["AdmLayoutStylesEditorSub"]" Class="adm-layouts-editor">
+            <div class="adm-layouts-editor-body" id="layout-editor">
+                <div class="adm-layouts-editor-fields">
+                    <MudTextField T="string" @bind-Value="_draft.Name" Label="@Loc["AdmLayoutStylesName"]" MaxLength="40" Variant="Variant.Outlined"
+                                  Margin="Margin.Dense" id="layout-name" Placeholder="@Loc["AdmLayoutStylesNamePlaceholder"]" />
+                    <fieldset class="adm-layouts-shells">
+                        <legend>@Loc["AdmLayoutStylesShell"]</legend>
+                        @foreach (var shell in LayoutShells.All)
+                        {
+                            <label class="adm-layouts-shell @(_draft.Shell == shell ? "is-on" : null)">
+                                <input type="radio" name="layout-shell" value="@shell" checked="@(_draft.Shell == shell)" @onchange="() => _draft.Shell = shell" />
+                                <span class="adm-layouts-shell-name">@Loc[$"AdmLayoutShell_{shell}"]</span>
+                                <span class="adm-layouts-shell-desc">@Loc[$"AdmLayoutShellDesc_{shell}"]</span>
+                            </label>
+                        }
+                    </fieldset>
+                    <div class="adm-layouts-settings">
+                        <MudSelect T="string" @bind-Value="_draft.Width" Label="@Loc["AdmLayoutStylesWidth"]" Variant="Variant.Outlined" Margin="Margin.Dense" id="layout-width">
+                            @foreach (var choice in LayoutStyleChoices.Widths)
+                            {
+                                <MudSelectItem Value="choice">@Loc[$"AdmLayoutChoice_{choice}"]</MudSelectItem>
+                            }
+                        </MudSelect>
+                        <MudSelect T="string" @bind-Value="_draft.FrontPage" Label="@Loc["AdmLayoutStylesFrontPage"]" Variant="Variant.Outlined" Margin="Margin.Dense" id="layout-front">
+                            @foreach (var choice in LayoutStyleChoices.FrontPages)
+                            {
+                                <MudSelectItem Value="choice">@Loc[$"AdmLayoutChoice_{choice}"]</MudSelectItem>
+                            }
+                        </MudSelect>
+                        <MudSelect T="string" @bind-Value="_draft.SectionMenu" Label="@Loc["AdmLayoutStylesSectionMenu"]" Variant="Variant.Outlined" Margin="Margin.Dense" id="layout-section">
+                            @foreach (var choice in LayoutStyleChoices.SectionMenus)
+                            {
+                                <MudSelectItem Value="choice">@Loc[$"AdmLayoutChoice_{choice}"]</MudSelectItem>
+                            }
+                        </MudSelect>
+                        <MudSwitch T="bool" @bind-Value="_draft.Footer" Color="Color.Primary" Label="@Loc["AdmLayoutStylesFooter"]" id="layout-footer" />
+                    </div>
+                    <MudTextField T="string" @bind-Value="_draft.Stylesheet" Label="@Loc["AdmLayoutStylesStylesheet"]" HelperText="@Loc["AdmLayoutStylesStylesheetHelp"]"
+                                  Lines="6" Variant="Variant.Outlined" Class="adm-layouts-css" id="layout-css"
+                                  Placeholder=".phosphor-masthead { border-bottom-width: 3px; }" />
+                    @if (_draftError is { } problem)
+                    {
+                        <MudAlert Severity="Severity.Error" Dense="true" id="layout-error">@problem</MudAlert>
+                    }
+                </div>
+                <div class="adm-layouts-editor-preview">
+                    <LayoutSchematic Layout="DraftLayout" />
+                    <div class="adm-layouts-actions">
+                        <MudButton Variant="Variant.Outlined" OnClick="() => TryAsync(DraftLayout)">@Loc["AdmLayoutStylesTry"]</MudButton>
+                        <MudButton Variant="Variant.Outlined" OnClick="CancelEdit">@Loc["AdmLayoutStylesCancel"]</MudButton>
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy" OnClick="SaveAsync" id="layout-save">@Loc["AdmLayoutStylesSave"]</MudButton>
+                    </div>
+                </div>
+            </div>
+        </KitCard>
+    }
+</div>
+
+@code {
+    private PortalLayoutStylesResponse? _state;
+    private string? _error;
+    private bool _busy;
+    private Draft? _draft;
+    private string? _draftError;
+
+    /// <summary>The layout style being made or edited.</summary>
+    private sealed class Draft
+    {
+        public string? Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string Shell { get; set; } = LayoutShells.Rail;
+        public string Width { get; set; } = LayoutStyleChoices.Full;
+        public string FrontPage { get; set; } = LayoutStyleChoices.Plain;
+        public string SectionMenu { get; set; } = LayoutStyleChoices.Open;
+        public bool Footer { get; set; }
+        public string? Stylesheet { get; set; }
+
+        public PortalLayoutSettings Settings => new(Width, FrontPage, SectionMenu, Footer);
+    }
+
+    private PortalLayoutStyle DraftLayout => new(_draft!.Id ?? "draft", _draft.Name, _draft.Shell, _draft.Settings, Stylesheet: _draft.Stylesheet);
+
+    protected override async Task OnInitializedAsync()
+    {
+        LayoutStyles.Changed += OnLayoutStyleChanged;
+        switch (await Api.GetAsync())
+        {
+            case PortalLayoutStylesResponse state:
+                _state = state;
+                break;
+            case ApiFailure failure:
+                _error = failure.Message;
+                break;
+        }
+    }
+
+    private void OnLayoutStyleChanged() => _ = InvokeAsync(StateHasChanged);
+
+    /// <summary>What a layout style places, in a sentence: its shell, then each setting that is not the shell's plain one.</summary>
+    private string Describe(PortalLayoutStyle layout)
+    {
+        var parts = new List<string> { Loc[$"AdmLayoutShellDesc_{layout.Shell}"] };
+        parts.Add(Loc["AdmLayoutStylesSummary",
+            Loc[$"AdmLayoutChoice_{layout.Settings.Width}"],
+            Loc[$"AdmLayoutChoice_{layout.Settings.FrontPage}"],
+            Loc[$"AdmLayoutChoice_{layout.Settings.SectionMenu}"],
+            Loc[layout.Settings.Footer ? "AdmLayoutStylesFooterOn" : "AdmLayoutStylesFooterOff"]]);
+        return string.Join(" ", parts);
+    }
+
+    private Task TryAsync(PortalLayoutStyle layout) => LayoutStyles.PreviewAsync(layout);
+
+    private Task StopTryingAsync() => LayoutStyles.PreviewAsync(null);
+
+    private async Task MakeDefaultAsync(PortalLayoutStyle layout)
+        => await RunAsync(() => Api.SetDefaultAsync(layout.Id), Loc["AdmLayoutStylesMadeDefault", layout.Name]);
+
+    private async Task SetChoosableAsync(string id, bool on)
+    {
+        if (_state is null) return;
+        var ids = on ? _state.Choosable.Append(id).Distinct().ToList() : _state.Choosable.Where(c => c != id).ToList();
+        await RunAsync(() => Api.SetChoosableAsync(ids), null);
+    }
+
+    private async Task DeleteAsync(PortalLayoutStyle layout)
+        => await RunAsync(() => Api.DeleteAsync(layout.Id), Loc["AdmLayoutStylesDeleted", layout.Name]);
+
+    /// <summary>Runs a change that answers with every layout style, and lets the portal follow it.</summary>
+    private async Task RunAsync(Func<Task<ApiResult<PortalLayoutStylesResponse>>> change, string? done)
+    {
+        _busy = true;
+        try
+        {
+            switch (await change())
+            {
+                case PortalLayoutStylesResponse state:
+                    _state = state;
+                    await LayoutStyles.AdoptAsync(state);
+                    if (done is not null) Snackbar.Add(done, Severity.Success);
+                    break;
+                case ApiFailure failure:
+                    Snackbar.Add(failure.Message, Severity.Error);
+                    break;
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void Duplicate(PortalLayoutStyle layout)
+    {
+        _draftError = null;
+        _draft = new Draft
+        {
+            Name = Loc["AdmLayoutStylesCopyName", layout.Name],
+            Shell = layout.Shell,
+            Width = layout.Settings.Width,
+            FrontPage = layout.Settings.FrontPage,
+            SectionMenu = layout.Settings.SectionMenu,
+            Footer = layout.Settings.Footer,
+            Stylesheet = layout.Stylesheet,
+        };
+    }
+
+    private void Edit(PortalLayoutStyle layout)
+    {
+        Duplicate(layout);
+        _draft!.Id = layout.Id;
+        _draft.Name = layout.Name;
+    }
+
+    private void CancelEdit()
+    {
+        _draft = null;
+        _draftError = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_draft is null) return;
+        _busy = true;
+        _draftError = null;
+        try
+        {
+            var request = new PortalLayoutStyleRequest(_draft.Name, _draft.Shell, _draft.Settings, _draft.Stylesheet);
+            var result = _draft.Id is { } id ? await Api.SaveAsync(id, request) : await Api.CreateAsync(request);
+            switch (result)
+            {
+                case PortalLayoutStyle saved:
+                    Snackbar.Add(Loc["AdmLayoutStylesSaved", saved.Name], Severity.Success);
+                    _draft = null;
+                    if (await Api.GetAsync() is PortalLayoutStylesResponse state)
+                    {
+                        _state = state;
+                        await LayoutStyles.AdoptAsync(state);
+                    }
+
+                    break;
+                case ApiFailure failure:
+                    _draftError = failure.Message;
+                    break;
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        LayoutStyles.Changed -= OnLayoutStyleChanged;
+        // Trying a layout style lasts while this page is open: leaving it puts the kept one back.
+        if (LayoutStyles.Previewing is not null) await LayoutStyles.PreviewAsync(null);
+    }
+}
