@@ -47,7 +47,7 @@ public sealed class WorkspaceService
 	private readonly IJSRuntime _js;
 	private List<OpenPage> _open = [];
 	private List<OpenPage> _recent = [];
-	private List<string> _lastSeen = [];
+	private readonly List<string> _lastSeen = [];
 	private Setup _setup = new();
 	private Task? _loaded;
 
