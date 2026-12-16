@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
@@ -64,6 +65,11 @@ public class PortalLayoutStyleService(IExpandedObjectDataService data) : IPortal
 
 	// One record holds every layout style and choice: two saves at once must not each drop the other's change.
 	private readonly SemaphoreSlim _writeLock = new(1, 1);
+
+	// Which account last changed its own choice, and when, counted in this process: a failed package change puts back
+	// only the choices nobody has touched since (a cleared choice leaves no entry to tell it apart from a removed one).
+	private readonly ConcurrentDictionary<string, long> _choiceChangedAt = new(StringComparer.Ordinal);
+	private long _choiceChanges;
 
 	/// <inheritdoc />
 	public async ValueTask<PortalLayoutStylesResponse> GetLayoutsAsync() => Response(await LoadAsync());
@@ -229,8 +235,19 @@ public class PortalLayoutStyleService(IExpandedObjectDataService data) : IPortal
 			result = new AccountLayoutStyle(layoutId);
 			return true;
 		});
+		if (result is AccountLayoutStyle)
+		{
+			_choiceChangedAt[accountId] = Interlocked.Increment(ref _choiceChanges);
+		}
+
 		return result;
 	}
+
+	/// <summary>
+	/// Where the count of account choice changes stands. Take it before <see cref="GetStoredAsync"/> and hand it to
+	/// <see cref="RestorePackageLayoutsAsync"/>, so a choice made or cleared after it is left as it is.
+	/// </summary>
+	public long AccountChoiceMark => Interlocked.Read(ref _choiceChanges);
 
 	/// <summary>The layout styles, default and choices as stored, for planning a layout style package against.</summary>
 	public ValueTask<PortalLayoutStylesData> GetStoredAsync() => LoadAsync();
@@ -281,7 +298,7 @@ public class PortalLayoutStyleService(IExpandedObjectDataService data) : IPortal
 	/// part way: its layout styles, and the default, choosable entries and account choices that named them, where
 	/// nothing has taken their place since. A layout style the failed change added is forgotten again.
 	/// </summary>
-	public async ValueTask RestorePackageLayoutsAsync(string packageId, PortalLayoutStylesData before)
+	public async ValueTask RestorePackageLayoutsAsync(string packageId, PortalLayoutStylesData before, long choiceMark)
 	{
 		await ChangeAsync(stored =>
 		{
@@ -311,7 +328,8 @@ public class PortalLayoutStyleService(IExpandedObjectDataService data) : IPortal
 			}
 
 			stored.Choosable.AddRange(before.Choosable.Where(id => reinstated.Contains(id) && !stored.Choosable.Contains(id)));
-			foreach (var (account, id) in before.AccountChoices.Where(choice => reinstated.Contains(choice.Value)))
+			foreach (var (account, id) in before.AccountChoices.Where(choice => reinstated.Contains(choice.Value)
+				&& !(_choiceChangedAt.TryGetValue(choice.Key, out var changed) && changed > choiceMark)))
 			{
 				stored.AccountChoices.TryAdd(account, id);
 			}

@@ -21,6 +21,8 @@ public class LayoutStyleServiceTests : BunitContext
 			{
 				"/api/layout-styles" => Ok(new PortalLayoutStylesResponse(BuiltInLayoutStyles.All, BuiltInLayoutStyles.RailId,
 					[BuiltInLayoutStyles.MastheadId])),
+				"/api/layout-styles/mine" when request.Method == HttpMethod.Put
+					=> Ok(await request.Content!.ReadFromJsonAsync<AccountLayoutStyle>(cancellationToken)),
 				"/api/layout-styles/mine" => Ok(new AccountLayoutStyle(await Mine.Task)),
 				_ => new HttpResponseMessage(HttpStatusCode.NotFound),
 			};
@@ -54,5 +56,21 @@ public class LayoutStyleServiceTests : BunitContext
 
 		await Assert.That(service.Mine).IsNull();
 		await Assert.That(service.Current.Id).IsEqualTo(BuiltInLayoutStyles.RailId);
+	}
+
+	[Test]
+	public async Task AChoiceSavedWhileAReadIsOutOutlivesItsAnswerAndTheCatalogueStillArrives()
+	{
+		var (service, _, handler) = Build();
+		var reading = service.ReloadAsync();
+
+		var saved = await service.SetMineAsync(BuiltInLayoutStyles.MastheadId);
+		handler.Mine.SetResult(null);
+		await reading;
+
+		await Assert.That(saved is AccountLayoutStyle).IsTrue();
+		await Assert.That(service.Mine).IsEqualTo(BuiltInLayoutStyles.MastheadId);
+		await Assert.That(service.Choosable).IsEquivalentTo([BuiltInLayoutStyles.MastheadId]);
+		await Assert.That(service.Current.Id).IsEqualTo(BuiltInLayoutStyles.MastheadId);
 	}
 }

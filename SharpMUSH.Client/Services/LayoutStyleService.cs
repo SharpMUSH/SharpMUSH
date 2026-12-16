@@ -30,6 +30,7 @@ public sealed class LayoutStyleService : IDisposable
 	private string? _applied;
 	private string? _cached;
 	private int _reload;
+	private int _mineSaves;
 	private Task? _initialized;
 
 	/// <summary>Raised when <see cref="Current"/> or the catalogue changes.</summary>
@@ -96,8 +97,9 @@ public sealed class LayoutStyleService : IDisposable
 	/// <summary>Reads the game's layout styles, and the account's own choice, again.</summary>
 	public async Task ReloadAsync()
 	{
-		// A later reload (the account signed in or out) or a saved choice outdates this one; its answers are dropped.
+		// A later reload (the account signed in or out) outdates this one; its answers are dropped.
 		var reload = ++_reload;
+		var mineSaves = _mineSaves;
 		var client = _http.CreateClient("api");
 		var read = await client.GetApiAsync<PortalLayoutStylesResponse>("api/layout-styles", "The server listed no layout styles.");
 		if (reload != _reload) return;
@@ -121,8 +123,11 @@ public sealed class LayoutStyleService : IDisposable
 			if (reload != _reload) return;
 			switch (mine)
 			{
-				case AccountLayoutStyle chosen:
+				// A choice saved while this read was out is newer than its answer.
+				case AccountLayoutStyle chosen when mineSaves == _mineSaves:
 					_mine = chosen.LayoutId;
+					break;
+				case AccountLayoutStyle:
 					break;
 				case ApiFailure failure:
 					// The account still holds whatever it chose; keep showing the layout style already on screen.
@@ -148,7 +153,7 @@ public sealed class LayoutStyleService : IDisposable
 			"api/layout-styles/mine", new AccountLayoutStyle(layoutId), "The server did not say what it stored.");
 		if (result is AccountLayoutStyle stored)
 		{
-			_reload++;
+			_mineSaves++;
 			_mine = stored.LayoutId;
 			_preview = null;
 			await ResolveAsync(force: true);

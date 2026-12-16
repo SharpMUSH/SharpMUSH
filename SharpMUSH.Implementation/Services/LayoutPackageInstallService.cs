@@ -157,6 +157,7 @@ public sealed class LayoutPackageInstallService(
 
 		// Read everything the compensation needs before the first write, so a failed read leaves nothing changed.
 		var previousDependencies = await registry.GetPackageDependenciesAsync(manifest.Name);
+		var choiceMark = layouts.AccountChoiceMark;
 		var before = await layouts.GetStoredAsync();
 		switch (await layouts.ReplacePackageLayoutsAsync(manifest.Name, built))
 		{
@@ -173,7 +174,7 @@ public sealed class LayoutPackageInstallService(
 		}
 		catch (Exception failure)
 		{
-			var undo = await UndoApplyAsync(manifest.Name, installed, previousDependencies, before);
+			var undo = await UndoApplyAsync(manifest.Name, installed, previousDependencies, before, choiceMark);
 			if (undo.Count == 0) throw;
 			throw new AggregateException("The layout style package was not recorded, and putting back what came before failed too.",
 				[failure, .. undo]);
@@ -247,6 +248,7 @@ public sealed class LayoutPackageInstallService(
 				$"Cannot uninstall '{packageId}': {string.Join(", ", dependents.Select(d => d.PackageId))} depend(s) on it. Uninstall them first or force-remove.");
 		}
 
+		var choiceMark = layouts.AccountChoiceMark;
 		var stored = await layouts.GetStoredAsync();
 		if (!force && stored.Layouts.FirstOrDefault(l => l.Package == packageId && PortalLayoutStyleService.IsDefault(stored, l.Id)) is { } inUse)
 		{
@@ -261,9 +263,18 @@ public sealed class LayoutPackageInstallService(
 				{
 					await registry.RemoveInstalledPackageAsync(packageId);
 				}
-				catch
+				catch (Exception failure)
 				{
-					await layouts.RestorePackageLayoutsAsync(packageId, stored);
+					try
+					{
+						await layouts.RestorePackageLayoutsAsync(packageId, stored, choiceMark);
+					}
+					catch (Exception restore)
+					{
+						throw new AggregateException(
+							"The layout style package was not uninstalled, and putting its layout styles back failed too.", failure, restore);
+					}
+
 					throw;
 				}
 
@@ -280,7 +291,7 @@ public sealed class LayoutPackageInstallService(
 	/// runs even when one before it throws; what failed is returned.
 	/// </summary>
 	private async Task<List<Exception>> UndoApplyAsync(string packageId, InstalledPackageRecord? installed,
-		IReadOnlyList<PackageDependencyRecord> previousDependencies, PortalLayoutStylesData before)
+		IReadOnlyList<PackageDependencyRecord> previousDependencies, PortalLayoutStylesData before, long choiceMark)
 	{
 		var failures = new List<Exception>();
 		async Task StepAsync(Func<Task> step)
@@ -307,7 +318,7 @@ public sealed class LayoutPackageInstallService(
 			}
 		});
 		await StepAsync(async () => await registry.SetPackageDependenciesAsync(packageId, previousDependencies));
-		await StepAsync(async () => await layouts.RestorePackageLayoutsAsync(packageId, before));
+		await StepAsync(async () => await layouts.RestorePackageLayoutsAsync(packageId, before, choiceMark));
 		return failures;
 	}
 

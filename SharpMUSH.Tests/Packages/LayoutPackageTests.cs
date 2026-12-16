@@ -357,6 +357,26 @@ public class LayoutPackageTests
 	}
 
 	[Test]
+	public async Task AFailedUpgradeKeepsAChoiceAPlayerClearedAfterItsLayoutStyleWasDropped()
+	{
+		var world = new World();
+		await world.ApplyAsync(Manifest(layouts: Layout("gazette", "Gazette") + "\n" + Layout("gazette-dark", "Gazette Dark")));
+		await world.Layouts.SetChoosableAsync(["gazette-dark"]);
+		await world.Layouts.SetAccountChoiceAsync("acct-1", "gazette-dark");
+		await world.Layouts.SetAccountChoiceAsync("acct-2", "gazette-dark");
+		world.Registry.When(r => r.AddPackageRevisionAsync(Arg.Any<PackageRevisionRecord>())).Do(_ =>
+		{
+			world.Layouts.SetAccountChoiceAsync("acct-1", null).AsTask().GetAwaiter().GetResult();
+			throw new InvalidOperationException("disk full");
+		});
+
+		await Assert.ThrowsAsync<InvalidOperationException>(async () => await world.ApplyAsync(Manifest("1.1.0", layouts: Layout("gazette", "Gazette"))));
+
+		await Assert.That((await world.Layouts.GetAccountChoiceAsync("acct-1")).LayoutId).IsNull();
+		await Assert.That((await world.Layouts.GetAccountChoiceAsync("acct-2")).LayoutId).IsEqualTo("gazette-dark");
+	}
+
+	[Test]
 	public async Task AFailedPruneLeavesTheInstallStandingWithANote()
 	{
 		var world = new World();
