@@ -340,7 +340,7 @@
 }
 
 .phosphor-shell[data-shell="broadsheet"].phosphor-shell--home::after {
-	inset: 12.625rem 0 0 0;
+	inset: 11.5rem 0 0 0;
 }
 
 .phosphor-broadsheet {
