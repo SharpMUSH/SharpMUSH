@@ -30,14 +30,8 @@ file sealed class ShellHandler : HttpMessageHandler
 		});
 }
 
-file sealed class FixedTime(DateTimeOffset now) : TimeProvider
-{
-	public override DateTimeOffset GetUtcNow() => now;
-	public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
-}
-
 /// <summary>
-/// The layout style picks the shell MainLayout hosts: Rail's icon rail, Masthead's top bar, Broadsheet's nameplate and section bar, Codex's contents column
+/// The layout style picks the shell MainLayout hosts: Rail's icon rail, Masthead's top bar, Codex's contents column
 /// with "On this page", or Console's strip with the game docked under the page. Every shell keeps the
 /// .phosphor-main > .phosphor-page chain; /client keeps the rail whatever the style.
 /// </summary>
@@ -80,7 +74,6 @@ public class MainLayoutShellTests : TrackingBunitContext
 		var hostEnv = Substitute.For<Microsoft.AspNetCore.Components.WebAssembly.Hosting.IWebAssemblyHostEnvironment>();
 		hostEnv.Environment.Returns("Production");
 		Services.AddSingleton(hostEnv);
-		Services.AddSingleton<TimeProvider>(new FixedTime(new DateTimeOffset(2026, 3, 14, 12, 0, 0, TimeSpan.Zero)));
 		JSInterop.Mode = JSRuntimeMode.Loose;
 		AddAuthorization();
 	}
@@ -117,30 +110,6 @@ public class MainLayoutShellTests : TrackingBunitContext
 		await Assert.That(Shell(cut).GetAttribute("data-width")).IsEqualTo(LayoutStyleChoices.Wide);
 		await Assert.That(cut.FindAll("header.phosphor-masthead:not(.phosphor-masthead--strip)").Count).IsEqualTo(1);
 		await Assert.That(cut.FindAll(".phosphor-main > .phosphor-sitefooter").Count).IsEqualTo(1);
-	}
-
-	[Test]
-	public async Task BroadsheetSetsTheGameAsANewspaperFrontWithTheDateAndItsPicture()
-	{
-		var cut = await RenderAsync("broadsheet", "/");
-
-		await Assert.That(Shell(cut).GetAttribute("data-shell")).IsEqualTo(LayoutShells.Broadsheet);
-		await Assert.That(Shell(cut).GetAttribute("data-front")).IsEqualTo(LayoutStyleChoices.Picture);
-		await Assert.That(Shell(cut).ClassList).Contains("phosphor-shell--home");
-		await Assert.That(cut.FindAll("header.phosphor-broadsheet.phosphor-broadsheet--front").Count).IsEqualTo(1);
-		await Assert.That(cut.Find(".phosphor-broadsheet-date").GetAttribute("datetime")).IsEqualTo("2026-03-14");
-		await Assert.That(cut.FindAll("nav.phosphor-broadsheet-sections").Count).IsEqualTo(1);
-		await Assert.That(cut.FindAll(".phosphor-masthead, .phosphor-codex").Count).IsEqualTo(0);
-		await Assert.That(cut.FindAll(".phosphor-main > .phosphor-sitefooter").Count).IsEqualTo(1);
-	}
-
-	[Test]
-	public async Task BroadsheetSetsTheNameplateSmallerAwayFromHome()
-	{
-		var cut = await RenderAsync("broadsheet");
-
-		await Assert.That(cut.FindAll("header.phosphor-broadsheet").Count).IsEqualTo(1);
-		await Assert.That(cut.FindAll(".phosphor-broadsheet--front").Count).IsEqualTo(0);
 	}
 
 	[Test]

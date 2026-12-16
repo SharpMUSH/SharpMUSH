@@ -25,20 +25,10 @@ public class PortalLayoutStyleServiceTests
 	{
 		var state = await NewService().GetLayoutsAsync();
 
-		await Assert.That(state.Layouts.Select(l => l.Id)).IsEquivalentTo(["rail", "masthead", "broadsheet", "codex", "console"]);
+		await Assert.That(state.Layouts.Select(l => l.Id)).IsEquivalentTo(["rail", "masthead", "codex", "console"]);
 		await Assert.That(state.Layouts.All(l => l.BuiltIn)).IsTrue();
 		await Assert.That(state.DefaultLayoutId).IsEqualTo(BuiltInLayoutStyles.RailId);
 		await Assert.That(state.Choosable).IsEmpty();
-	}
-
-	[Test]
-	public async Task BroadsheetHasItsOwnShellWithAPictureFrontPageAndAFooter()
-	{
-		var broadsheet = BuiltInLayoutStyles.All.Single(l => l.Id == "broadsheet");
-
-		await Assert.That(broadsheet.Shell).IsEqualTo(LayoutShells.Broadsheet);
-		await Assert.That(broadsheet.Settings.FrontPage).IsEqualTo(LayoutStyleChoices.Picture);
-		await Assert.That(broadsheet.Settings.Footer).IsTrue();
 	}
 
 	[Test]
@@ -78,7 +68,7 @@ public class PortalLayoutStyleServiceTests
 		var shell = (await service.CreateAsync(Request("Odd", shell: "grid"))).Expect<Error<string>>();
 		var width = (await service.CreateAsync(Request("Odd", settings: new PortalLayoutSettings(Width: "huge")))).Expect<Error<string>>();
 
-		await Assert.That(shell.Value).IsEqualTo("A layout style's shell is one of rail, masthead, broadsheet, codex, console, not 'grid'.");
+		await Assert.That(shell.Value).IsEqualTo("A layout style's shell is one of rail, masthead, codex, console, not 'grid'.");
 		await Assert.That(width.Value).Contains("huge");
 	}
 

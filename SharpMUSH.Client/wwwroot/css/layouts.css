@@ -110,10 +110,11 @@
 	white-space: nowrap;
 }
 
-/* The strip's Menu sits at its left edge, above the drawer it opens, with a rule between it and the game's name. */
-.phosphor-masthead--strip .phosphor-masthead-menu + .phosphor-masthead-brand {
-	padding-left: var(--space-3);
-	border-left: 1px solid var(--border-soft);
+/* The strip's Menu sits at its left edge, above the drawer it opens; the game's logo and name sit in the middle. */
+.phosphor-masthead--strip .phosphor-masthead-brand {
+	position: absolute;
+	left: 50%;
+	transform: translateX(-50%);
 }
 
 .phosphor-masthead--strip .phosphor-masthead-name {
@@ -286,213 +287,6 @@
 
 .phosphor-terminal-host-play:hover {
 	text-decoration: underline;
-}
-
-/* ── Broadsheet: a newspaper's front. The folio, nameplate and section bar across the top; under them the page, with
-   the section's own menu as a ruled column on its right, where a paper keeps its index. ── */
-.phosphor-shell[data-shell="broadsheet"] {
-	--rail-w: 0px;
-	display: grid;
-	grid-template-columns: auto minmax(0, 1fr) auto auto;
-	grid-template-rows: auto minmax(0, 1fr);
-}
-
-.phosphor-shell[data-shell="broadsheet"] > .phosphor-broadsheet {
-	grid-column: 1 / -1;
-	grid-row: 1;
-}
-
-.phosphor-shell[data-shell="broadsheet"] > .phosphor-widget-aside {
-	grid-row: 2;
-	grid-column: 1;
-	border-right: 1px solid var(--border);
-}
-
-.phosphor-shell[data-shell="broadsheet"] > .phosphor-content-col {
-	grid-row: 2;
-	grid-column: 2;
-	min-height: 0;
-}
-
-.phosphor-shell[data-shell="broadsheet"] > .phosphor-pagebar {
-	grid-row: 2;
-	grid-column: 3;
-	background: transparent;
-	backdrop-filter: none;
-	border-right: 0;
-	border-left: 1px solid var(--border);
-}
-
-.phosphor-shell[data-shell="broadsheet"] > .phosphor-widget-aside--right {
-	grid-column: 4;
-	border-right: 0;
-	border-left: 1px solid var(--border);
-}
-
-/* On the right, the section menu folds towards the edge: its arrows point the other way. */
-.phosphor-shell[data-shell="broadsheet"] > .phosphor-pagebar .kit-pagebar-toggle .mud-icon-root {
-	transform: scaleX(-1);
-}
-
-/* The letterbox starts under the header: about 10rem tall, and more on Home, where the nameplate is set larger. */
-.phosphor-shell[data-shell="broadsheet"]::after {
-	inset: 10rem 0 0 0;
-}
-
-.phosphor-shell[data-shell="broadsheet"].phosphor-shell--home::after {
-	inset: 11.5rem 0 0 0;
-}
-
-.phosphor-broadsheet {
-	position: relative;
-	z-index: 2;
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	padding: 0 var(--space-6);
-	background: var(--rail-bg, var(--surface-3));
-	color: var(--text);
-}
-
-.phosphor-broadsheet-folio {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: var(--space-4);
-	align-self: stretch;
-	min-height: 2.75rem;
-	border-bottom: 1px solid var(--border-soft);
-}
-
-.phosphor-broadsheet-date {
-	font-family: var(--font-mono);
-	font-size: var(--text-xs);
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
-	color: var(--text-dim);
-	white-space: nowrap;
-}
-
-.phosphor-broadsheet-folio .phosphor-masthead-link,
-.phosphor-broadsheet-folio .phosphor-masthead-search {
-	height: 1.875rem;
-	font-size: var(--text-sm);
-}
-
-/* The nameplate: the game's name set large and centred, a heavy rule and a hairline under it. */
-.phosphor-broadsheet-nameplate {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: var(--space-4);
-	align-self: stretch;
-	padding: var(--space-3) 0;
-	border-bottom: 4px double var(--text-faint);
-	color: var(--title-color, var(--text));
-	text-decoration: none;
-}
-
-.phosphor-broadsheet-name {
-	font-family: var(--font-display);
-	font-size: var(--text-2xl);
-	font-weight: 700;
-	line-height: 1.05;
-	letter-spacing: 0.02em;
-	white-space: nowrap;
-}
-
-.phosphor-broadsheet--front .phosphor-broadsheet-nameplate {
-	padding: var(--space-5) 0 var(--space-4);
-}
-
-.phosphor-broadsheet--front .phosphor-broadsheet-name {
-	font-size: var(--text-3xl);
-}
-
-.phosphor-broadsheet-nameplate:focus-visible {
-	outline: 2px solid var(--rail-accent, var(--accent));
-	outline-offset: -2px;
-}
-
-/* The section bar: the menu groups centred in small capitals, a rule under them. */
-.phosphor-broadsheet-sections {
-	align-self: stretch;
-	border-bottom: 1px solid var(--border);
-}
-
-.phosphor-broadsheet-groups {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: center;
-	align-items: center;
-	gap: 0 var(--space-1);
-	margin: 0;
-	padding: var(--space-1) 0;
-	list-style: none;
-}
-
-.phosphor-broadsheet-groups .phosphor-masthead-link {
-	height: 2rem;
-	padding: 0 var(--space-3);
-	font-size: var(--text-xs);
-	font-weight: 600;
-	letter-spacing: 0.12em;
-	text-transform: uppercase;
-}
-
-.phosphor-broadsheet-groups > li + li {
-	display: flex;
-	align-items: center;
-}
-
-.phosphor-broadsheet-groups > li + li::before {
-	content: "";
-	width: 1px;
-	height: 0.875rem;
-	margin-right: var(--space-1);
-	background: var(--border);
-}
-
-/* Home's lead: the game's picture under the nameplate, which already carries its name, with the tagline set as the
-   picture's caption under it. Section heads run under a heavy rule, as a paper's do. */
-.phosphor-shell[data-shell="broadsheet"].phosphor-shell--home[data-front="picture"] .home-main > .game-hero {
-	margin-top: 0;
-	min-height: clamp(16rem, 40vh, 28rem);
-}
-
-/* The nameplate already sets the game's name and logo, so the picture does not repeat them; the name stays the
-   page's heading for a screen reader. Touch
-   chrome has no nameplate, so the picture keeps them there. */
-@media not ((max-width: 760px) or (pointer: coarse)) {
-	.phosphor-shell[data-shell="broadsheet"].phosphor-shell--home .home-main > .game-hero .game-hero-logo {
-		display: none;
-	}
-
-	.phosphor-shell[data-shell="broadsheet"].phosphor-shell--home .home-main > .game-hero .game-hero-name {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
-	}
-}
-
-.phosphor-shell[data-shell="broadsheet"].phosphor-shell--home .home-section-title {
-	padding-top: var(--space-2);
-	border-top: 3px solid var(--text);
-	font-family: var(--font-display);
-	letter-spacing: 0.01em;
-}
-
-.phosphor-shell[data-shell="broadsheet"].phosphor-shell--home .home-page--aside .home-aside {
-	padding-left: var(--space-5);
-	border-left: 1px solid var(--border);
-}
-
-.phosphor-shell[data-shell="broadsheet"] .phosphor-sitefooter {
-	border-top: 4px double var(--text-faint);
-	background: transparent;
 }
 
 /* ── Codex: a contents column down the left, a section's menu as its open branch, "On this page" on the right. ── */
@@ -777,13 +571,11 @@
    docked at the foot instead). The top bar, the contents and "On this page" are desktop parts. ── */
 @media (max-width: 760px), (pointer: coarse) {
 	.phosphor-masthead,
-	.phosphor-broadsheet,
 	.phosphor-codex,
 	.phosphor-toc { display: none; }
 
 	.phosphor-shell[data-shell="codex"],
 	.phosphor-shell[data-shell="masthead"],
-	.phosphor-shell[data-shell="broadsheet"],
 	.phosphor-shell[data-shell="console"] { --rail-w: 0px; }
 
 	.phosphor-shell[data-shell="console"] .phosphor-terminal-host--docked {
@@ -802,19 +594,16 @@
 
 /* ── Boot outline (index.html), from the attributes on <html>: the top bar or the contents where they will be. ── */
 html[data-layout-shell="masthead"] .boot-rail,
-html[data-layout-shell="broadsheet"] .boot-rail,
 html[data-layout-shell="console"] .boot-rail {
 	display: none;
 }
 
 html[data-layout-shell="masthead"] .boot-shell,
-html[data-layout-shell="broadsheet"] .boot-shell,
 html[data-layout-shell="console"] .boot-shell {
 	flex-direction: column;
 }
 
 html[data-layout-shell="masthead"] .boot-shell::before,
-html[data-layout-shell="broadsheet"] .boot-shell::before,
 html[data-layout-shell="console"] .boot-shell::before {
 	content: "";
 	flex-shrink: 0;
@@ -825,11 +614,6 @@ html[data-layout-shell="console"] .boot-shell::before {
 
 html[data-layout-shell="console"] .boot-shell::before {
 	height: 44px;
-}
-
-html[data-layout-shell="broadsheet"] .boot-shell::before {
-	height: 10rem;
-	border-bottom: 4px double var(--border);
 }
 
 html[data-layout-shell="codex"] .boot-rail {
@@ -934,36 +718,6 @@ html[data-layout-shell="codex"] .boot-rail {
 		"menu menu menu menu"
 		"section section page toc"
 		"dock dock dock dock";
-}
-
-.layout-schematic[data-shell="broadsheet"] {
-	grid-template-areas:
-		"menu menu menu menu"
-		"page page section toc"
-		"dock dock dock dock";
-	grid-template-rows: 22% minmax(0, 1fr) 0;
-}
-
-.layout-schematic[data-shell="broadsheet"][data-section="open"] { grid-template-columns: 0 minmax(0, 1fr) 18% 0; }
-.layout-schematic[data-shell="broadsheet"][data-section="folded"] { grid-template-columns: 0 minmax(0, 1fr) 5% 0; }
-
-.layout-schematic[data-shell="broadsheet"] .layout-schematic-section {
-	border-right: 0;
-	border-left: 1px solid var(--border);
-	background: transparent;
-}
-
-.layout-schematic[data-shell="broadsheet"] .layout-schematic-menu {
-	border-right: 0;
-	border-bottom: 1px solid var(--border);
-	background:
-		linear-gradient(var(--border-soft) 0 0) 50% 22% / 100% 1px no-repeat,
-		linear-gradient(var(--accent) 0 0) 50% 46% / 30% 22% no-repeat,
-		linear-gradient(var(--text-faint) 0 0) 50% 70% / 100% 2px no-repeat,
-		linear-gradient(var(--border) 0 0) 38% 86% / 7% 9% no-repeat,
-		linear-gradient(var(--border) 0 0) 50% 86% / 7% 9% no-repeat,
-		linear-gradient(var(--border) 0 0) 62% 86% / 7% 9% no-repeat,
-		var(--rail-bg, var(--surface-3));
 }
 
 .layout-schematic[data-shell="masthead"] { grid-template-rows: 13% minmax(0, 1fr) 0; }

@@ -14,10 +14,6 @@ public static class LayoutShells
 	/// <summary>A bar across the top with the game's name and its menu groups as drop-downs.</summary>
 	public const string Masthead = "masthead";
 
-	/// <summary>A newspaper's front: the date and tools over the game's name set large, the menu groups in a ruled bar
-	/// under it, and the page between column rules with the section's own menu on its right.</summary>
-	public const string Broadsheet = "broadsheet";
-
 	/// <summary>A contents tree down the left, with the section's own menu under it, like a manual.</summary>
 	public const string Codex = "codex";
 
@@ -25,7 +21,7 @@ public static class LayoutShells
 	public const string Console = "console";
 
 	/// <summary>Every shell, in the order the admin page lists them.</summary>
-	public static readonly IReadOnlyList<string> All = [Rail, Masthead, Broadsheet, Codex, Console];
+	public static readonly IReadOnlyList<string> All = [Rail, Masthead, Codex, Console];
 }
 
 /// <summary>A layout style's settings, each one of a fixed list (<see cref="LayoutStyleChoices"/>).</summary>
@@ -76,7 +72,6 @@ public static class BuiltInLayoutStyles
 	public const string MastheadId = "masthead";
 	public const string CodexId = "codex";
 	public const string ConsoleId = "console";
-	public const string BroadsheetId = "broadsheet";
 
 	public static readonly PortalLayoutStyle Rail = new(RailId, "Rail", LayoutShells.Rail, new PortalLayoutSettings(), BuiltIn: true);
 
@@ -89,12 +84,8 @@ public static class BuiltInLayoutStyles
 	public static readonly PortalLayoutStyle Console = new(ConsoleId, "Console", LayoutShells.Console,
 		new PortalLayoutSettings(SectionMenu: LayoutStyleChoices.Folded), BuiltIn: true);
 
-	/// <summary>A newspaper's front page: its nameplate, a ruled section bar, and the game's picture as Home's lead.</summary>
-	public static readonly PortalLayoutStyle Broadsheet = new(BroadsheetId, "Broadsheet", LayoutShells.Broadsheet,
-		new PortalLayoutSettings(Width: LayoutStyleChoices.Wide, FrontPage: LayoutStyleChoices.Picture, Footer: true), BuiltIn: true);
-
 	/// <summary>Every built-in layout style, the game's first default first.</summary>
-	public static readonly IReadOnlyList<PortalLayoutStyle> All = [Rail, Masthead, Broadsheet, Codex, Console];
+	public static readonly IReadOnlyList<PortalLayoutStyle> All = [Rail, Masthead, Codex, Console];
 
 	public static bool IsBuiltIn(string id) => All.Any(layout => layout.Id == id);
 }
