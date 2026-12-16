@@ -280,4 +280,17 @@ public class MainLayoutShellTests : TrackingBunitContext
 	[Arguments("/scenes?tab=active", "Scenes")]
 	public async Task APageIsNamedFromItsAddressUntilItNamesItself(string href, string expected) =>
 		await Assert.That(WorkspaceService.FallbackTitle(href, "Home")).IsEqualTo(expected);
+
+	[Test]
+	public async Task MovingIntoWindowsHandsTheSectionMenuOverWithoutTwoOutlets()
+	{
+		var cut = await RenderAsync(BuiltInLayoutStyles.RailId);
+		await Assert.That(cut.FindAll(".phosphor-shell > aside.phosphor-pagebar").Count).IsEqualTo(1);
+
+		await cut.InvokeAsync(() => Services.GetRequiredService<LayoutStyleService>().AdoptAsync(
+			new PortalLayoutStylesResponse(BuiltInLayoutStyles.All, BuiltInLayoutStyles.WindowsId, [])));
+
+		cut.WaitForState(() => cut.FindAll(".phosphor-content-col > aside.phosphor-pagebar").Count == 1);
+		await Assert.That(cut.FindAll(".phosphor-shell > aside.phosphor-pagebar")).IsEmpty();
+	}
 }

@@ -1588,8 +1588,8 @@
 	.phosphor-statusbar,
 	.phosphor-desktop,
 	.phosphor-taskbar,
-	.phosphor-shell .phosphor-pane-bar,
-	.phosphor-shell .phosphor-content-col > .phosphor-pagetabs { display: none; }
+	.phosphor-shell[data-shell] .phosphor-pane-bar,
+	.phosphor-shell[data-shell] .phosphor-content-col > .phosphor-pagetabs { display: none; }
 
 	.phosphor-shell[data-shell="codex"],
 	.phosphor-shell[data-shell="masthead"],

@@ -124,7 +124,7 @@
     @* D1 §3 page-sidebar slot: a section's layout fills it through SectionShell. The column shows only
        while a sidebar is mounted (shell.css :has), 232px or the 62px strip; on touch chrome it is the
        off-canvas section panel. *@
-    @if (Shell != LayoutShells.Windows)
+    @if (_sidebarInWindow == false)
     {
         @PageSidebar
     }
@@ -187,7 +187,7 @@
         }
 
         @* Windows: a section's menu sits in the page's window. *@
-        @if (Shell == LayoutShells.Windows)
+        @if (_sidebarInWindow == true)
         {
             @PageSidebar
         }
@@ -363,8 +363,34 @@
         StateHasChanged();
     });
 
+    /// <summary>
+    /// Where the section menu's outlet is: beside the page (false), in the Windows page window (true), or nowhere for
+    /// one render while it moves between them. A section has one outlet; mounting the new one before the old one is
+    /// gone is refused, so a move takes the old one away first and puts the new one in on the next render.
+    /// </summary>
+    private bool? _sidebarInWindow = false;
+
+    private void PlaceSidebar()
+    {
+        var inWindow = Shell == LayoutShells.Windows;
+        if (_sidebarInWindow == inWindow) return;
+        if (_sidebarInWindow is not null)
+        {
+            _sidebarInWindow = null;
+            _ = InvokeAsync(StateHasChanged);
+            return;
+        }
+        _sidebarInWindow = inWindow;
+    }
+
     protected override void OnAfterRender(bool firstRender)
     {
+        if (_sidebarInWindow != (Shell == LayoutShells.Windows))
+        {
+            PlaceSidebar();
+            if (_sidebarInWindow is not null) StateHasChanged();
+        }
+
         if (_pendingHintStrip is null) return;
 
         var target = _pendingHintStrip;
@@ -501,6 +527,7 @@
         AuthStateProvider.AuthenticationStateChanged += OnAuthenticationStateChanged;
         Navigation.Changed += OnNavigationChanged;
         UpdateConfigRouteState();
+        _sidebarInWindow = Shell == LayoutShells.Windows;
         LayoutService.OnLayoutChanged += HandleLayoutChanged;
         ServerInfo.Changed += OnServerInfoChanged;
 
