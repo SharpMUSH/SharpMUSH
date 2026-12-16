@@ -6,7 +6,7 @@
    game's logo and name (the link home), then the game's navigation groups. An inline group's destinations are links
    in the bar; a section group is one link, to its first destination; a pop-out group is a drop-down. The bar ends
    with Build & manage (when anything in it is visible to the viewer), search (the command palette), the language and
-   the account. The Console's strip folds the groups into a Menu button at its left edge, above the drawer it opens, with the logo and name centred. Desktop only: touch
+   the account. The Console's strip folds the groups into a Menu button at its left edge, above the drawer it opens, with the logo and name centred; Build & manage lives in that drawer, so the strip leaves it out. Desktop only: touch
    chrome keeps its header, drawer and tab bar under every layout style. *@
 <header class="phosphor-masthead @(Strip ? "phosphor-masthead--strip" : null)">
     @if (Strip)
@@ -49,7 +49,7 @@
     }
 
     <div class="phosphor-masthead-tools">
-        @if (Build.Count > 0)
+        @if (!Strip && Build.Count > 0)
         {
             <a href="@Build[0].Href" class="phosphor-masthead-link phosphor-masthead-build @(IsBuildSection ? "phosphor-masthead-link--on" : null)"
                aria-current="@(IsBuildSection ? "page" : null)" title="@Loc["NavBuildManage"]">

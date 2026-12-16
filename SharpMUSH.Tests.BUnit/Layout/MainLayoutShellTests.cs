@@ -76,8 +76,10 @@ public class MainLayoutShellTests : TrackingBunitContext
 		hostEnv.Environment.Returns("Production");
 		Services.AddSingleton(hostEnv);
 		JSInterop.Mode = JSRuntimeMode.Loose;
-		AddAuthorization();
+		_auth = AddAuthorization();
 	}
+
+	private readonly BunitAuthorizationContext _auth;
 
 	/// <summary>Renders the portal at <paramref name="path"/> with <paramref name="styleId"/> as the game default.</summary>
 	private async Task<IRenderedComponent<MainLayout>> RenderAsync(string styleId, string path = "/wiki")
@@ -142,6 +144,19 @@ public class MainLayoutShellTests : TrackingBunitContext
 		await Assert.That(cut.FindAll(".phosphor-terminal-host--docked textarea.term-input").Count).IsEqualTo(1)
 			.Because("the docked game takes input on every page");
 		await Assert.That(cut.FindAll("nav.phosphor-bottomnav")).IsEmpty();
+	}
+
+	[Test]
+	[Arguments("masthead", 1)]
+	[Arguments("console", 0)]
+	public async Task BuildAndManageSitsInTheMastheadButInTheConsolesDrawer(string styleId, int inBar)
+	{
+		_auth.SetAuthorized("staff");
+		_auth.SetPolicies("layout.admin");
+		var cut = await RenderAsync(styleId);
+		cut.WaitForState(() => cut.FindAll("nav a[href^='/admin/']").Count > 0, TimeSpan.FromSeconds(5));
+
+		await Assert.That(cut.FindAll("header.phosphor-masthead .phosphor-masthead-build").Count).IsEqualTo(inBar);
 	}
 
 	[Test]
