@@ -46,7 +46,7 @@ public partial class PackageManifestService
 			issues.Add(PackageManifestIssue.Error("kind", $"'kind: layout_style' needs format {LayoutFormat} or later; set format: \"{LayoutFormat}\"."));
 		}
 
-		foreach (var key in ThemeForbiddenKeys.Append("themes").Where(doc.ContainsKey))
+		foreach (var key in ThemeForbiddenKeys.Append("themes").Append("preferences").Where(doc.ContainsKey))
 		{
 			issues.Add(PackageManifestIssue.Error(key, $"A layout style package ships layout styles only. Remove '{key}'."));
 		}

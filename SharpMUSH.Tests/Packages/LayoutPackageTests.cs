@@ -389,6 +389,27 @@ public class LayoutPackageTests
 	}
 
 	[Test]
+	public async Task PreferencesAreRefused()
+		=> await Assert.That(Errors(Manifest(extra: """
+			preferences:
+			  look:
+			    label: Look
+			"""))).Contains("preferences: A layout style package ships layout styles only. Remove 'preferences'.");
+
+	[Test]
+	public async Task AFailedPutBackStillRestoresTheLayoutStylesAndKeepsBothFailures()
+	{
+		var world = new World();
+		world.Registry.When(r => r.AddPackageRevisionAsync(Arg.Any<PackageRevisionRecord>())).Do(_ => throw new InvalidOperationException("disk full"));
+		world.Registry.When(r => r.RemoveInstalledPackageAsync(Arg.Any<string>())).Do(_ => throw new InvalidOperationException("still full"));
+
+		var thrown = await Assert.ThrowsAsync<AggregateException>(async () => await world.ApplyAsync(Manifest()));
+
+		await Assert.That(thrown!.InnerExceptions.Select(e => e.Message)).IsEquivalentTo(["disk full", "still full"]);
+		await Assert.That((await world.Layouts.GetLayoutsAsync()).Layouts.Any(l => l.Package is not null)).IsFalse();
+	}
+
+	[Test]
 	public async Task ASettingNamedByANumberIsRefused()
 		=> await Assert.That(Errors(Manifest(layouts: """
 			  - id: gazette

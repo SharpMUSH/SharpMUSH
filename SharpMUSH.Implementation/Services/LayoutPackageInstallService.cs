@@ -171,20 +171,12 @@ public sealed class LayoutPackageInstallService(
 		{
 			result = await RecordAsync(manifest, request, installed, plan, dependencies);
 		}
-		catch
+		catch (Exception failure)
 		{
-			if (installed is null)
-			{
-				await registry.RemoveInstalledPackageAsync(manifest.Name);
-			}
-			else
-			{
-				await registry.UpsertInstalledPackageAsync(installed);
-			}
-
-			await registry.SetPackageDependenciesAsync(manifest.Name, previousDependencies);
-			await layouts.RestorePackageLayoutsAsync(manifest.Name, before);
-			throw;
+			var undo = await UndoApplyAsync(manifest.Name, installed, previousDependencies, before);
+			if (undo.Count == 0) throw;
+			throw new AggregateException("The layout style package was not recorded, and putting back what came before failed too.",
+				[failure, .. undo]);
 		}
 
 		// Old revisions go once the new one is recorded. The install stands without that, so a failed prune is a note on
@@ -281,6 +273,42 @@ public sealed class LayoutPackageInstallService(
 			default:
 				throw new InvalidOperationException("Unknown layout write result.");
 		}
+	}
+
+	/// <summary>
+	/// Puts back the install row, dependencies and layout styles an apply changed before its record failed. Every step
+	/// runs even when one before it throws; what failed is returned.
+	/// </summary>
+	private async Task<List<Exception>> UndoApplyAsync(string packageId, InstalledPackageRecord? installed,
+		IReadOnlyList<PackageDependencyRecord> previousDependencies, PortalLayoutStylesData before)
+	{
+		var failures = new List<Exception>();
+		async Task StepAsync(Func<Task> step)
+		{
+			try
+			{
+				await step();
+			}
+			catch (Exception ex)
+			{
+				failures.Add(ex);
+			}
+		}
+
+		await StepAsync(async () =>
+		{
+			if (installed is null)
+			{
+				await registry.RemoveInstalledPackageAsync(packageId);
+			}
+			else
+			{
+				await registry.UpsertInstalledPackageAsync(installed);
+			}
+		});
+		await StepAsync(async () => await registry.SetPackageDependenciesAsync(packageId, previousDependencies));
+		await StepAsync(async () => await layouts.RestorePackageLayoutsAsync(packageId, before));
+		return failures;
 	}
 
 	private static List<PackageDependencyRecord> DependencyRecords(PackageManifest manifest)

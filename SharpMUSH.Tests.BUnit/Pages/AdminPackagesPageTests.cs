@@ -19,6 +19,9 @@ internal sealed class AdminPackagesApiHandler : HttpMessageHandler
 {
 	public bool FailInstalled { get; set; }
 
+	/// <summary>Also lists an installed layout style package, <c>layout-gazette</c>.</summary>
+	public bool WithLayoutStylePackage { get; set; }
+
 	/// <summary>The orders the page asked for, by slot.</summary>
 	public List<(string Slot, IReadOnlyList<string> Packages)> Orders { get; } = [];
 
@@ -70,6 +73,16 @@ internal sealed class AdminPackagesApiHandler : HttpMessageHandler
 					Dependents: ["who-where"],
 					Title: "+help")
 			};
+			if (WithLayoutStylePackage)
+			{
+				installed.Add(new(
+					new InstalledPackageRecord("layout-gazette", "1.1.0", "https://example.com/layouts.git", null, "abc123", null,
+						DateTimeOffset.UtcNow, 2, Kind: PackageKind.LayoutStyle),
+					ManagedAttributeCount: 0,
+					ObjectCount: 0,
+					Dependents: []));
+			}
+
 			var okResponse = new HttpResponseMessage(HttpStatusCode.OK)
 			{
 				Content = JsonContent.Create<IReadOnlyList<InstalledPackageDto>>(installed)
@@ -96,6 +109,16 @@ internal sealed class AdminPackagesApiHandler : HttpMessageHandler
 
 		if (request.Method == HttpMethod.Get && path == "api/packages/plugins")
 			return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(new PluginsResponse([], true, false)) });
+
+		if (request.Method == HttpMethod.Get && path.StartsWith("api/packages/", StringComparison.Ordinal) && path.EndsWith("/revisions", StringComparison.Ordinal))
+		{
+			IReadOnlyList<RevisionDto> revisions =
+			[
+				new(2, "Upgrade", "1.1.0", "def456", DateTimeOffset.UnixEpoch.AddDays(1)),
+				new(1, "Install", "1.0.0", "abc123", DateTimeOffset.UnixEpoch),
+			];
+			return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(revisions) });
+		}
 
 		if (request.Method == HttpMethod.Get && path == "api/packages/who-where/readme")
 		{
@@ -303,6 +326,40 @@ public class AdminPackagesPageTests : BunitContext, IAsyncDisposable
 			if (!cut.Markup.Contains("<h1>who-where readme</h1>"))
 				throw new InvalidOperationException("README not shown yet");
 		}, TimeSpan.FromSeconds(5));
+	}
+
+	[TUnit.Core.Test]
+	[TUnit.Core.Arguments("who-where", true)]
+	[TUnit.Core.Arguments("layout-gazette", false)]
+	public async Task History_offers_rollback_only_for_packages_the_server_can_roll_back(string package, bool offered)
+	{
+		api.WithLayoutStylePackage = true;
+		var cut = Render(builder =>
+		{
+			builder.OpenComponent<MudBlazor.MudDialogProvider>(0);
+			builder.CloseComponent();
+			builder.OpenComponent<MudHarness>(1);
+			builder.AddAttribute(2, nameof(MudHarness.ChildContent), (Microsoft.AspNetCore.Components.RenderFragment)(b =>
+			{
+				b.OpenComponent<SharpMUSH.Client.Pages.Admin.Packages.AdminPackages>(0);
+				b.CloseComponent();
+			}));
+			builder.CloseComponent();
+		});
+		var menu = $"button[aria-label='NavRowMore({package})']";
+		cut.WaitForAssertion(() => cut.Find(menu), TimeSpan.FromSeconds(5));
+
+		await cut.Find(menu).ClickAsync();
+		cut.WaitForAssertion(() => cut.FindAll(".kit-rowmenu-item").Single(i => i.TextContent.Contains("PkgRevisionHistory", StringComparison.Ordinal)),
+			TimeSpan.FromSeconds(5));
+		await cut.FindAll(".kit-rowmenu-item").Single(i => i.TextContent.Contains("PkgRevisionHistory", StringComparison.Ordinal)).ClickAsync();
+
+		cut.WaitForAssertion(() =>
+		{
+			if (!cut.Markup.Contains("PkgRevisionLine(1,"))
+				throw new InvalidOperationException("Revisions not shown yet");
+		}, TimeSpan.FromSeconds(5));
+		await Assert.That(cut.FindAll("button").Any(b => b.TextContent.Contains("PkgRollBack", StringComparison.Ordinal))).IsEqualTo(offered);
 	}
 
 	public new async ValueTask DisposeAsync()

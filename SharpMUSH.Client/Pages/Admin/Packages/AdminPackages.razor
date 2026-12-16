@@ -129,7 +129,7 @@
                         <InstalledPackageRow Package="p" Update="update" Busy="_busy"
                                              OnCheck="@(() => CheckUpdateAsync(p.Package.Id))"
                                              OnReadme="@(() => ShowReadmeAsync(p.Title ?? p.Package.Id, p.Package.Id))"
-                                             OnHistory="@(() => OpenHistoryAsync(p.Package.Id))"
+                                             OnHistory="@(() => OpenHistoryAsync(p.Package.Id, p.Package.Kind))"
                                              OnDebug="@(() => Nav.NavigateTo($"/admin/packages/{Uri.EscapeDataString(p.Package.Id)}/debug"))"
                                              OnUninstall="@(() => OpenUninstall(p))" />
                     }
@@ -162,7 +162,7 @@
                                 @rev.AppliedAt.ToString("yyyy-MM-dd HH:mm")
                             </MudText>
                             <MudSpacer />
-                            @if (revision.Revision != _revisions.Max(r => r.Revision))
+                            @if (_historyRollsBack && revision.Revision != _revisions.Max(r => r.Revision))
                             {
                                 <MudButton Variant="Variant.Outlined" Size="Size.Small" Disabled="@_busy"
                                            OnClick="@(() => RollbackAsync(_historyPackage!, rev.Revision))">
@@ -385,6 +385,7 @@
 
     private bool _showHistory;
     private string? _historyPackage;
+    private bool _historyRollsBack;
     private IReadOnlyList<RevisionDto>? _revisions;
 
     private bool _showUninstall;
@@ -438,9 +439,11 @@
         finally { _busy = false; }
     }
 
-    private async Task OpenHistoryAsync(string id)
+    private async Task OpenHistoryAsync(string id, PackageKind kind)
     {
         _historyPackage = id;
+        // The server refuses to roll back a theme or layout style package: its revisions keep no stylesheets.
+        _historyRollsBack = kind is not (PackageKind.Theme or PackageKind.LayoutStyle);
         _revisions = null;
         _showHistory = true;
         _revisions = await Packages.GetRevisionsAsync(id) switch
