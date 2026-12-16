@@ -25,7 +25,7 @@ public class PortalLayoutStyleServiceTests
 	{
 		var state = await NewService().GetLayoutsAsync();
 
-		await Assert.That(state.Layouts.Select(l => l.Id)).IsEquivalentTo(["rail", "masthead", "codex", "console", "workbench", "tabs", "tiles", "windows"]);
+		await Assert.That(state.Layouts.Select(l => l.Id)).IsEquivalentTo(["rail", "masthead", "codex", "console"]);
 		await Assert.That(state.Layouts.All(l => l.BuiltIn)).IsTrue();
 		await Assert.That(state.DefaultLayoutId).IsEqualTo(BuiltInLayoutStyles.RailId);
 		await Assert.That(state.Choosable).IsEmpty();
@@ -68,7 +68,7 @@ public class PortalLayoutStyleServiceTests
 		var shell = (await service.CreateAsync(Request("Odd", shell: "grid"))).Expect<Error<string>>();
 		var width = (await service.CreateAsync(Request("Odd", settings: new PortalLayoutSettings(Width: "huge")))).Expect<Error<string>>();
 
-		await Assert.That(shell.Value).IsEqualTo("A layout style's shell is one of rail, masthead, codex, console, workbench, tabs, tiles, windows, not 'grid'.");
+		await Assert.That(shell.Value).IsEqualTo("A layout style's shell is one of rail, masthead, codex, console, not 'grid'.");
 		await Assert.That(width.Value).Contains("huge");
 	}
 

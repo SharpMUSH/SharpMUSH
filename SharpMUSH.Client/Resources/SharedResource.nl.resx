@@ -10593,22 +10593,4 @@
   <data name="NavLayoutStyleSaveFailed" xml:space="preserve">
     <value>Opmaakstijl kon niet worden opgeslagen: {0}</value>
   </data>
-  <data name="NavOpenPages" xml:space="preserve">
-    <value>Geopende pagina's</value>
-  </data>
-  <data name="NavGamePlacement" xml:space="preserve">
-    <value>Waar het spel staat</value>
-  </data>
-  <data name="NavGamePlacementBeside" xml:space="preserve">
-    <value>Spel ernaast</value>
-  </data>
-  <data name="NavGamePlacementUnder" xml:space="preserve">
-    <value>Spel eronder</value>
-  </data>
-  <data name="NavGamePlacementPage" xml:space="preserve">
-    <value>Alleen de pagina</value>
-  </data>
-  <data name="NavGamePlacementIntro" xml:space="preserve">
-    <value>Workbench en Tiles tonen het spel in een eigen paneel op elke pagina behalve Play. Alleen de pagina houdt het verbonden buiten beeld.</value>
-  </data>
 </root>

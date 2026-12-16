@@ -10593,22 +10593,4 @@
   <data name="NavLayoutStyleSaveFailed" xml:space="preserve">
     <value>Layoutstilen kunne ikke gemmes: {0}</value>
   </data>
-  <data name="NavOpenPages" xml:space="preserve">
-    <value>Åbne sider</value>
-  </data>
-  <data name="NavGamePlacement" xml:space="preserve">
-    <value>Hvor spillet står</value>
-  </data>
-  <data name="NavGamePlacementBeside" xml:space="preserve">
-    <value>Spil ved siden</value>
-  </data>
-  <data name="NavGamePlacementUnder" xml:space="preserve">
-    <value>Spil nedenunder</value>
-  </data>
-  <data name="NavGamePlacementPage" xml:space="preserve">
-    <value>Kun siden</value>
-  </data>
-  <data name="NavGamePlacementIntro" xml:space="preserve">
-    <value>Workbench og Tiles viser spillet i sin egen rude på alle sider undtagen Play. Kun siden holder det forbundet uden for synet.</value>
-  </data>
 </root>

@@ -10593,22 +10593,4 @@
   <data name="NavLayoutStyleSaveFailed" xml:space="preserve">
     <value>Nie udało się zapisać stylu układu: {0}</value>
   </data>
-  <data name="NavOpenPages" xml:space="preserve">
-    <value>Otwarte strony</value>
-  </data>
-  <data name="NavGamePlacement" xml:space="preserve">
-    <value>Gdzie jest gra</value>
-  </data>
-  <data name="NavGamePlacementBeside" xml:space="preserve">
-    <value>Gra obok</value>
-  </data>
-  <data name="NavGamePlacementUnder" xml:space="preserve">
-    <value>Gra pod spodem</value>
-  </data>
-  <data name="NavGamePlacementPage" xml:space="preserve">
-    <value>Tylko strona</value>
-  </data>
-  <data name="NavGamePlacementIntro" xml:space="preserve">
-    <value>Workbench i Tiles pokazują grę we własnym panelu na każdej stronie oprócz Play. Tylko strona utrzymuje połączenie poza widokiem.</value>
-  </data>
 </root>

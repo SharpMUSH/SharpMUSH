@@ -10593,22 +10593,4 @@
   <data name="NavLayoutStyleSaveFailed" xml:space="preserve">
     <value>Stil rasporeda nije spremljen: {0}</value>
   </data>
-  <data name="NavOpenPages" xml:space="preserve">
-    <value>Otvorene stranice</value>
-  </data>
-  <data name="NavGamePlacement" xml:space="preserve">
-    <value>Gdje stoji igra</value>
-  </data>
-  <data name="NavGamePlacementBeside" xml:space="preserve">
-    <value>Igra sa strane</value>
-  </data>
-  <data name="NavGamePlacementUnder" xml:space="preserve">
-    <value>Igra ispod</value>
-  </data>
-  <data name="NavGamePlacementPage" xml:space="preserve">
-    <value>Samo stranica</value>
-  </data>
-  <data name="NavGamePlacementIntro" xml:space="preserve">
-    <value>Workbench i Tiles prikazuju igru u vlastitom oknu na svakoj stranici osim Play. Samo stranica drži je povezanom izvan pogleda.</value>
-  </data>
 </root>

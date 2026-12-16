@@ -10593,22 +10593,4 @@
   <data name="NavLayoutStyleSaveFailed" xml:space="preserve">
     <value>Az elrendezési stílus mentése nem sikerült: {0}</value>
   </data>
-  <data name="NavOpenPages" xml:space="preserve">
-    <value>Megnyitott oldalak</value>
-  </data>
-  <data name="NavGamePlacement" xml:space="preserve">
-    <value>Hol legyen a játék</value>
-  </data>
-  <data name="NavGamePlacementBeside" xml:space="preserve">
-    <value>Játék mellette</value>
-  </data>
-  <data name="NavGamePlacementUnder" xml:space="preserve">
-    <value>Játék alatta</value>
-  </data>
-  <data name="NavGamePlacementPage" xml:space="preserve">
-    <value>Csak az oldal</value>
-  </data>
-  <data name="NavGamePlacementIntro" xml:space="preserve">
-    <value>A Workbench és a Tiles a Play kivételével minden oldalon saját panelen mutatja a játékot. A Csak az oldal rejtve, de kapcsolódva tartja.</value>
-  </data>
 </root>

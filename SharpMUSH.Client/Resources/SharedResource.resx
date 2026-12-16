@@ -15849,46 +15849,4 @@
   <data name="PkgUninstallLayoutBody" xml:space="preserve">
     <value>Its layout styles leave the list, and players who chose one get the game's default. It is refused while one of its layout styles is the game's default.</value>
   </data>
-  <data name="NavOpenPages" xml:space="preserve">
-    <value>Open pages</value>
-  </data>
-  <data name="NavGamePlacement" xml:space="preserve">
-    <value>Where the game sits</value>
-  </data>
-  <data name="NavGamePlacementBeside" xml:space="preserve">
-    <value>Game beside</value>
-  </data>
-  <data name="NavGamePlacementUnder" xml:space="preserve">
-    <value>Game under</value>
-  </data>
-  <data name="NavGamePlacementPage" xml:space="preserve">
-    <value>Page only</value>
-  </data>
-  <data name="NavGamePlacementIntro" xml:space="preserve">
-    <value>Workbench and Tiles show the game in a pane of its own on every page but Play. Page only keeps it connected out of sight.</value>
-  </data>
-  <data name="AdmLayoutShell_workbench" xml:space="preserve">
-    <value>Workbench</value>
-  </data>
-  <data name="AdmLayoutShell_tabs" xml:space="preserve">
-    <value>Tabs</value>
-  </data>
-  <data name="AdmLayoutShell_tiles" xml:space="preserve">
-    <value>Tiles</value>
-  </data>
-  <data name="AdmLayoutShell_windows" xml:space="preserve">
-    <value>Windows</value>
-  </data>
-  <data name="AdmLayoutShellDesc_workbench" xml:space="preserve">
-    <value>Activity bar, side panel and page tabs, the game in a group beside the page, a status bar.</value>
-  </data>
-  <data name="AdmLayoutShellDesc_tabs" xml:space="preserve">
-    <value>A tab strip of open pages with a launcher; the page takes the rest.</value>
-  </data>
-  <data name="AdmLayoutShellDesc_tiles" xml:space="preserve">
-    <value>A toolbar over a board of tiles: the page, the game and the widgets.</value>
-  </data>
-  <data name="AdmLayoutShellDesc_windows" xml:space="preserve">
-    <value>A desktop with the page and the game in windows, and a taskbar.</value>
-  </data>
 </root>

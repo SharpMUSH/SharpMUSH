@@ -9907,22 +9907,4 @@
   <data name="NavLayoutStyleSaveFailed" xml:space="preserve">
     <value>Impossible d'enregistrer le style de mise en page : {0}</value>
   </data>
-  <data name="NavOpenPages" xml:space="preserve">
-    <value>Pages ouvertes</value>
-  </data>
-  <data name="NavGamePlacement" xml:space="preserve">
-    <value>Emplacement du jeu</value>
-  </data>
-  <data name="NavGamePlacementBeside" xml:space="preserve">
-    <value>Jeu à côté</value>
-  </data>
-  <data name="NavGamePlacementUnder" xml:space="preserve">
-    <value>Jeu en dessous</value>
-  </data>
-  <data name="NavGamePlacementPage" xml:space="preserve">
-    <value>Page seule</value>
-  </data>
-  <data name="NavGamePlacementIntro" xml:space="preserve">
-    <value>Workbench et Tiles affichent le jeu dans son propre volet sur toutes les pages sauf Play. Page seule le garde connecté hors de vue.</value>
-  </data>
 </root>

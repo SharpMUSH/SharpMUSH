@@ -10593,22 +10593,4 @@
   <data name="NavLayoutStyleSaveFailed" xml:space="preserve">
     <value>Det gick inte att spara layoutstilen: {0}</value>
   </data>
-  <data name="NavOpenPages" xml:space="preserve">
-    <value>Öppna sidor</value>
-  </data>
-  <data name="NavGamePlacement" xml:space="preserve">
-    <value>Var spelet står</value>
-  </data>
-  <data name="NavGamePlacementBeside" xml:space="preserve">
-    <value>Spel bredvid</value>
-  </data>
-  <data name="NavGamePlacementUnder" xml:space="preserve">
-    <value>Spel under</value>
-  </data>
-  <data name="NavGamePlacementPage" xml:space="preserve">
-    <value>Bara sidan</value>
-  </data>
-  <data name="NavGamePlacementIntro" xml:space="preserve">
-    <value>Workbench och Tiles visar spelet i en egen ruta på alla sidor utom Play. Bara sidan håller det anslutet utom synhåll.</value>
-  </data>
 </root>

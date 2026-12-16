@@ -10593,22 +10593,4 @@
   <data name="NavLayoutStyleSaveFailed" xml:space="preserve">
     <value>Не удалось сохранить стиль раскладки: {0}</value>
   </data>
-  <data name="NavOpenPages" xml:space="preserve">
-    <value>Открытые страницы</value>
-  </data>
-  <data name="NavGamePlacement" xml:space="preserve">
-    <value>Где находится игра</value>
-  </data>
-  <data name="NavGamePlacementBeside" xml:space="preserve">
-    <value>Игра сбоку</value>
-  </data>
-  <data name="NavGamePlacementUnder" xml:space="preserve">
-    <value>Игра снизу</value>
-  </data>
-  <data name="NavGamePlacementPage" xml:space="preserve">
-    <value>Только страница</value>
-  </data>
-  <data name="NavGamePlacementIntro" xml:space="preserve">
-    <value>Workbench и Tiles показывают игру в отдельной панели на каждой странице, кроме Play. «Только страница» держит её подключённой, но скрытой.</value>
-  </data>
 </root>

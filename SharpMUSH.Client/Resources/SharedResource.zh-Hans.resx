@@ -10593,22 +10593,4 @@
   <data name="NavLayoutStyleSaveFailed" xml:space="preserve">
     <value>无法保存布局样式：{0}</value>
   </data>
-  <data name="NavOpenPages" xml:space="preserve">
-    <value>已打开的页面</value>
-  </data>
-  <data name="NavGamePlacement" xml:space="preserve">
-    <value>游戏的位置</value>
-  </data>
-  <data name="NavGamePlacementBeside" xml:space="preserve">
-    <value>游戏在旁</value>
-  </data>
-  <data name="NavGamePlacementUnder" xml:space="preserve">
-    <value>游戏在下</value>
-  </data>
-  <data name="NavGamePlacementPage" xml:space="preserve">
-    <value>仅页面</value>
-  </data>
-  <data name="NavGamePlacementIntro" xml:space="preserve">
-    <value>Workbench 和 Tiles 在 Play 以外的每个页面上把游戏放在单独的窗格中。“仅页面”会让它在看不见的地方保持连接。</value>
-  </data>
 </root>

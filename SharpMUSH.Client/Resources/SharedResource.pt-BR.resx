@@ -10593,22 +10593,4 @@
   <data name="NavLayoutStyleSaveFailed" xml:space="preserve">
     <value>Não foi possível salvar o estilo de layout: {0}</value>
   </data>
-  <data name="NavOpenPages" xml:space="preserve">
-    <value>Páginas abertas</value>
-  </data>
-  <data name="NavGamePlacement" xml:space="preserve">
-    <value>Onde fica o jogo</value>
-  </data>
-  <data name="NavGamePlacementBeside" xml:space="preserve">
-    <value>Jogo ao lado</value>
-  </data>
-  <data name="NavGamePlacementUnder" xml:space="preserve">
-    <value>Jogo abaixo</value>
-  </data>
-  <data name="NavGamePlacementPage" xml:space="preserve">
-    <value>Só a página</value>
-  </data>
-  <data name="NavGamePlacementIntro" xml:space="preserve">
-    <value>Workbench e Tiles mostram o jogo em um painel próprio em todas as páginas, exceto Play. Só a página o mantém conectado fora de vista.</value>
-  </data>
 </root>

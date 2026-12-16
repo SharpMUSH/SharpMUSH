@@ -18,7 +18,6 @@
 @inject IJSRuntime JS
 @inject IServiceProvider Services
 @inject LayoutStyleService LayoutStyles
-@inject WorkspaceService Workspace
 
 <MudPopoverProvider />
 <MudDialogProvider />
@@ -41,8 +40,7 @@
    the parts, keyed on data-shell. Every shell keeps the same parts and the same .phosphor-main > .phosphor-page chain,
    so pages and the theme's rules read the same under each. /client is a workspace, not a site: it keeps the rail. *@
 <div class="phosphor-shell @(_mobileNavOpen ? "phosphor-shell--nav-open" : "") @(_pagebarOpen ? "phosphor-shell--pagebar-open" : "") @(_sheetOpen ? "phosphor-shell--sheet-open" : "") @(ShowBottomNav ? "phosphor-shell--bottomnav" : "") @(IsHomeRoute ? "phosphor-shell--home" : null)"
-     data-shell="@Shell" data-width="@Width" data-front="@Style.Settings.FrontPage"
-     data-board="@(Shell == LayoutShells.Tiles ? Workspace.GamePlacement : null)">
+     data-shell="@Shell" data-width="@Width" data-front="@Style.Settings.FrontPage">
 
     <ThemeTexture />
 
@@ -93,18 +91,6 @@
         case LayoutShells.Codex:
             <NavCodex OnSearch="OpenPalette" />
             break;
-        case LayoutShells.Workbench:
-            <NavWorkbench OnSearch="OpenPalette" />
-            break;
-        case LayoutShells.Tabs:
-            <NavTabs OnSearch="OpenPalette" />
-            break;
-        case LayoutShells.Tiles:
-            <NavTiles OnSearch="OpenPalette" />
-            break;
-        case LayoutShells.Windows:
-            <NavWindows OnSearch="OpenPalette" />
-            break;
         default:
             if (_isClientRoute)
             {
@@ -121,10 +107,9 @@
     @* D1 §3 page-sidebar slot: a section's layout fills it through SectionShell. The column shows only
        while a sidebar is mounted (shell.css :has), 232px or the 62px strip; on touch chrome it is the
        off-canvas section panel. *@
-    @if (_sidebarInWindow == false)
-    {
-        @PageSidebar
-    }
+    <aside class="phosphor-pagebar" aria-label="@Loc["NavSectionMenu"]">
+        <SectionOutlet SectionName="@PageSidebarSlot.Name" />
+    </aside>
 
     @if (_layout is not null && _layout.Settings.LeftSidebarEnabled && !_isConfigRoute)
     {
@@ -165,26 +150,6 @@
             </div>
         }
 
-        @* Workbench and Tabs: the open pages as tabs over the page. Tiles and Windows: the page's tile or window has a bar of its
-           own with its title, which a window is dragged by. *@
-        @if (LayoutShells.KeepsOpenPages(Shell))
-        {
-            <PageTabs />
-        }
-        else if (Shell is LayoutShells.Tiles or LayoutShells.Windows)
-        {
-            <div class="phosphor-pane-bar" data-window="@NavWindows.PageWindow">
-                <MudIcon Icon="@Icons.Material.Outlined.Description" Size="Size.Small" />
-                <span class="phosphor-pane-title">@Workspace.ShownTitle</span>
-            </div>
-        }
-
-        @* Windows: a section's menu sits in the page's window. *@
-        @if (_sidebarInWindow == true)
-        {
-            @PageSidebar
-        }
-
         <main id="main-content" tabindex="-1" class="phosphor-main">
             <div class="phosphor-page">
                 <CascadingValue Value="_shellNavigation" IsFixed="true">
@@ -204,11 +169,29 @@
             </div>
         }
 
-        @* The game's connection: under Windows it is a window of its own, outside the page's, so either can be in front. *@
-        @if (Shell != LayoutShells.Windows)
-        {
-            @TerminalHost
-        }
+        @* Always mounted: it logs the character in on load. Play is where the game is played; the command palette
+           shows this one, docked at the bottom, for an advanced user reading what the connection receives. *@
+        <div class="phosphor-terminal-host @(TerminalShown ? "phosphor-terminal-host--shown" : null) @(TerminalDocked ? "phosphor-terminal-host--docked" : null)"
+             hidden="@(!TerminalShown)" role="@(TerminalShown ? "region" : null)" aria-label="@(TerminalShown ? Loc["NavBackgroundTerminal"].Value : null)">
+            @if (TerminalDocked)
+            {
+                @* The Console layout style docks the game under every page but Play, where the game is the page, and it
+                   still takes input there. *@
+                <div class="phosphor-terminal-host-bar">
+                    <span>@Loc["NavBackgroundTerminal"]</span>
+                </div>
+            }
+            else if (TerminalShown)
+            {
+                <div class="phosphor-terminal-host-bar">
+                    <span>@Loc["NavBackgroundTerminal"]</span>
+                    <MudIconButton Icon="@Icons.Material.Outlined.Close" Size="Size.Small" aria-label="@Loc["NavBackgroundTerminalHide"]"
+                                   title="@Loc["NavBackgroundTerminalHide"]" OnClick="@(() => BackgroundTerminal?.Set(false))" />
+                </div>
+            }
+            @* Docked, it takes input like Play's; keyed so it mounts afresh when it docks or undocks. *@
+            <GlobalTerminal @key="TerminalDocked" Terminal="Terminal" Interactive="TerminalDocked" />
+        </div>
 
         @* Mobile-only hybrid bottom navigation. The primary destinations stay visible (the
            research-backed pattern for engagement/discoverability); "Menu" opens the full
@@ -231,11 +214,6 @@
             </nav>
         }
     </div>
-
-    @if (Shell == LayoutShells.Windows)
-    {
-        @TerminalHost
-    }
 
     <CommandPalette @bind-Open="_paletteOpen" />
 
@@ -287,7 +265,6 @@
             try
             {
                 await JS.InvokeVoidAsync("sharpmushLayout.registerPaletteHotkey", _selfRef);
-                await JS.InvokeVoidAsync("sharpmushLayout.watchTitle", _selfRef);
             }
             catch (JSException)
             {
@@ -296,17 +273,6 @@
         }
 
         await SyncMobilePanelAsync();
-        if (Shell == LayoutShells.Windows)
-        {
-            try
-            {
-                await JS.InvokeVoidAsync("sharpmushLayout.frameWindows");
-            }
-            catch (JSException)
-            {
-                // No layout.js: the windows stay where the stylesheet puts them.
-            }
-        }
     }
 
     /// <summary>The touch-chrome panel layout.js was last told is open: none, the drawer, or the section panel.</summary>
@@ -356,34 +322,8 @@
         StateHasChanged();
     });
 
-    /// <summary>
-    /// Where the section menu's outlet is: beside the page (false), in the Windows page window (true), or nowhere for
-    /// one render while it moves between them. A section has one outlet; mounting the new one before the old one is
-    /// gone is refused, so a move takes the old one away first and puts the new one in on the next render.
-    /// </summary>
-    private bool? _sidebarInWindow = false;
-
-    private void PlaceSidebar()
-    {
-        var inWindow = Shell == LayoutShells.Windows;
-        if (_sidebarInWindow == inWindow) return;
-        if (_sidebarInWindow is not null)
-        {
-            _sidebarInWindow = null;
-            _ = InvokeAsync(StateHasChanged);
-            return;
-        }
-        _sidebarInWindow = inWindow;
-    }
-
     protected override void OnAfterRender(bool firstRender)
     {
-        if (_sidebarInWindow != (Shell == LayoutShells.Windows))
-        {
-            PlaceSidebar();
-            if (_sidebarInWindow is not null) StateHasChanged();
-        }
-
         if (_pendingHintStrip is null) return;
 
         var target = _pendingHintStrip;
@@ -407,73 +347,10 @@
     private string Width => _isClientRoute || _isPlayRoute ? LayoutStyleChoices.Full : Style.Settings.Width;
 
     /// <summary>
-    /// The Console and Windows layout styles dock the game's connection under or beside every page but Play, for someone
-    /// signed in, and Workbench and Tiles unless the player chose the page alone in Settings › Theme; a visitor has no
-    /// character to play, so their pages keep the whole window.
+    /// The Console layout style docks the game's connection under every page but Play, for someone signed in; a visitor
+    /// has no character to play, so their pages keep the whole window.
     /// </summary>
-    private bool TerminalDocked => !_isPlayRoute && AccountAuth.IsLoggedIn && Shell switch
-    {
-        LayoutShells.Console or LayoutShells.Windows => true,
-        LayoutShells.Workbench or LayoutShells.Tiles => Workspace.GamePlacement != GamePlacements.PageOnly,
-        _ => false,
-    };
-
-    private RenderFragment PageSidebar => @<aside class="phosphor-pagebar" aria-label="@Loc["NavSectionMenu"]">
-        <SectionOutlet SectionName="@PageSidebarSlot.Name" />
-    </aside>;
-
-    private RenderFragment TerminalHost => @<text>
-    @* Always mounted: it logs the character in on load. Play is where the game is played; the command palette
-       shows this one, docked at the bottom, for an advanced user reading what the connection receives. *@
-    <div class="phosphor-terminal-host @(TerminalShown ? "phosphor-terminal-host--shown" : null) @(TerminalDocked ? "phosphor-terminal-host--docked" : null)"
-         hidden="@(!TerminalShown)" role="@(TerminalShown ? "region" : null)" aria-label="@(TerminalShown ? Loc["NavBackgroundTerminal"].Value : null)">
-        @if (TerminalDocked && LayoutShells.PanesTheGame(Shell))
-        {
-            @* Workbench, Tiles and Windows give the game a pane or a window of its own beside the page. *@
-            <div class="phosphor-terminal-host-bar phosphor-pane-bar" data-window="@NavWindows.GameWindow">
-                <MudIcon Icon="@Icons.Material.Outlined.Terminal" Size="Size.Small" />
-                <span class="phosphor-pane-title">@GameTitle</span>
-            </div>
-        }
-        else if (TerminalDocked)
-        {
-            @* The Console layout style docks the game under every page but Play, where the game is the page, and it
-               still takes input there. *@
-            <div class="phosphor-terminal-host-bar">
-                <span>@Loc["NavBackgroundTerminal"]</span>
-            </div>
-        }
-        else if (TerminalShown)
-        {
-            <div class="phosphor-terminal-host-bar">
-                <span>@Loc["NavBackgroundTerminal"]</span>
-                <MudIconButton Icon="@Icons.Material.Outlined.Close" Size="Size.Small" aria-label="@Loc["NavBackgroundTerminalHide"]"
-                               title="@Loc["NavBackgroundTerminalHide"]" OnClick="@(() => BackgroundTerminal?.Set(false))" />
-            </div>
-        }
-        @* Docked, it takes input like Play's; keyed so it mounts afresh when it docks or undocks. *@
-        <GlobalTerminal @key="TerminalDocked" Terminal="Terminal" Interactive="TerminalDocked" />
-    </div>
-    </text>;
-
-    /// <summary>The game's pane or window: Play, and who is playing.</summary>
-    private string GameTitle => (Terminal.ConnectedPlayerName ?? AccountAuth.ActiveCharacter?.Name) is { } name
-        ? $"{Loc["Play"]} · {name}"
-        : Loc["Play"];
-
-    private void OnWorkspaceChanged() => _ = InvokeAsync(StateHasChanged);
-
-    /// <summary>The page shown, for the open pages and the title the chrome shows.</summary>
-    private Task ShowPageAsync()
-    {
-        var href = WorkspaceService.PageAt(NavigationManager);
-        return Workspace.ShowAsync(href, WorkspaceService.FallbackTitle(href, Loc["Home"]), LayoutShells.KeepsOpenPages(Shell));
-    }
-
-    /// <summary>The page named itself (its &lt;title&gt;, from layout.js).</summary>
-    [JSInvokable]
-    public Task PageTitleChanged(string title) => InvokeAsync(() =>
-        Workspace.RetitleShownAsync(WorkspaceService.PageAt(NavigationManager), WorkspaceService.PageTitle(title)));
+    private bool TerminalDocked => Shell == LayoutShells.Console && !_isPlayRoute && AccountAuth.IsLoggedIn;
 
     /// <summary>The phone tab bar: not on Play, whose input sits at the bottom, nor under Console, whose game does.</summary>
     private bool ShowBottomNav => !_isPlayRoute && Shell != LayoutShells.Console;
@@ -488,14 +365,12 @@
     {
         if (BackgroundTerminal is { } view) view.Changed += OnBackgroundTerminalChanged;
         LayoutStyles.Changed += OnLayoutStyleChanged;
-        Workspace.Changed += OnWorkspaceChanged;
         NavigationManager.LocationChanged += OnLocationChanged;
         // A destination behind a connected character (Mail) can be a tab.
         Terminal.ConnectionStateChanged += OnCharacterConnectionChanged;
         AuthStateProvider.AuthenticationStateChanged += OnAuthenticationStateChanged;
         Navigation.Changed += OnNavigationChanged;
         UpdateConfigRouteState();
-        _sidebarInWindow = Shell == LayoutShells.Windows;
         LayoutService.OnLayoutChanged += HandleLayoutChanged;
         ServerInfo.Changed += OnServerInfoChanged;
 
@@ -539,7 +414,6 @@
             tabs);
         // The first read went out before the session was restored; a signed-in player's tabs follow who they are.
         await LoadTabsAsync();
-        await ShowPageAsync();
     }
 
     /// <summary>The roster, then the <c>?as=</c> hint that picks a character from it.</summary>
@@ -643,7 +517,6 @@
             _sheetOpen = false;
             UpdateConfigRouteState();
             await EnsureAccountRoutingAsync();
-            await ShowPageAsync();
             // A page change is when an aged-out server answer is asked again (a fresh one costs nothing), so
             // a tab left open follows the guest roster without a reload; a changed answer reaches the menus
             // through ServerInfo.Changed.
@@ -791,7 +664,6 @@
         try
         {
             await JS.InvokeVoidAsync("sharpmushLayout.unregisterPaletteHotkey");
-            await JS.InvokeVoidAsync("sharpmushLayout.unwatchTitle");
             // A page with a layout of its own (login, setup) replaces this one with a panel still open.
             await JS.InvokeVoidAsync("sharpmushLayout.dropPanel");
         }
@@ -806,6 +678,5 @@
         ServerInfo.Changed -= OnServerInfoChanged;
         if (_backgroundTerminal is { } view) view.Changed -= OnBackgroundTerminalChanged;
         LayoutStyles.Changed -= OnLayoutStyleChanged;
-        Workspace.Changed -= OnWorkspaceChanged;
     }
 }

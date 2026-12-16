@@ -32,8 +32,7 @@ file sealed class ShellHandler : HttpMessageHandler
 
 /// <summary>
 /// The layout style picks the shell MainLayout hosts: Rail's icon rail, Masthead's top bar, Codex's contents column
-/// with "On this page", Console's strip with the game docked under the page, or one of the app-like shells (Workbench,
-/// Tabs, Tiles, Windows) that keep open pages and give the game a pane or a window of its own. Every shell keeps the
+/// with "On this page", or Console's strip with the game docked under the page. Every shell keeps the
 /// .phosphor-main > .phosphor-page chain; /client keeps the rail whatever the style.
 /// </summary>
 public class MainLayoutShellTests : TrackingBunitContext
@@ -149,8 +148,6 @@ public class MainLayoutShellTests : TrackingBunitContext
 	[Test]
 	[Arguments("masthead")]
 	[Arguments("console")]
-	[Arguments("tiles")]
-	[Arguments("tabs")]
 	public async Task ATopBarShowsTheNavigationGroupsAndBuildAndManageWithNoMenuOfItsOwn(string styleId)
 	{
 		_auth.SetAuthorized("staff");
@@ -158,7 +155,7 @@ public class MainLayoutShellTests : TrackingBunitContext
 		var cut = await RenderAsync(styleId);
 		cut.WaitForState(() => cut.FindAll("nav a[href^='/admin/']").Count > 0, TimeSpan.FromSeconds(5));
 
-		var bar = cut.Find("header:is(.phosphor-masthead, .phosphor-tilebar, .phosphor-tabstrip)");
+		var bar = cut.Find("header.phosphor-masthead");
 		await Assert.That(bar.QuerySelectorAll("nav.phosphor-masthead-nav").Length).IsEqualTo(1);
 		await Assert.That(bar.QuerySelectorAll(".phosphor-masthead-build").Length).IsEqualTo(1);
 		await Assert.That(bar.TextContent).DoesNotContain("NavMenuLabel")
@@ -191,98 +188,5 @@ public class MainLayoutShellTests : TrackingBunitContext
 
 		await Assert.That(Shell(cut).GetAttribute("data-shell")).IsEqualTo(LayoutShells.Rail);
 		await Assert.That(cut.FindAll(".phosphor-masthead")).IsEmpty();
-	}
-	[Test]
-	public async Task WorkbenchHasAnActivityBarTabsOverThePageTheGameBesideItAndAStatusBar()
-	{
-		SignIn();
-		var cut = await RenderAsync(BuiltInLayoutStyles.WorkbenchId);
-		cut.WaitForElement(".phosphor-terminal-host--docked", TimeSpan.FromSeconds(5));
-
-		await Assert.That(cut.FindAll("nav.phosphor-activitybar").Count).IsEqualTo(1);
-		await Assert.That(cut.FindAll("aside.phosphor-sidepanel").Count).IsEqualTo(1);
-		await Assert.That(cut.FindAll("footer.phosphor-statusbar").Count).IsEqualTo(1);
-		cut.WaitForAssertion(() => cut.Find(".phosphor-content-col > nav.phosphor-pagetabs a[href='/wiki'][aria-current='page']"));
-		await Assert.That(cut.FindAll(".phosphor-terminal-host--docked textarea.term-input").Count).IsEqualTo(1)
-			.Because("the game's group takes input beside every page");
-	}
-
-	[Test]
-	public async Task HidingTheGameInTheWorkbenchKeepsItOutOfThePage()
-	{
-		SignIn();
-		await Services.GetRequiredService<WorkspaceService>().SetGamePlacementAsync(GamePlacements.PageOnly);
-		var cut = await RenderAsync(BuiltInLayoutStyles.WorkbenchId);
-
-		await Assert.That(cut.FindAll(".phosphor-terminal-host--docked")).IsEmpty();
-	}
-
-	[Test]
-	public async Task TabsPutTheOpenPagesOverThePageUnderTheSiteMenu()
-	{
-		var cut = await RenderAsync(BuiltInLayoutStyles.TabsId);
-
-		await Assert.That(Shell(cut).GetAttribute("data-shell")).IsEqualTo(LayoutShells.Tabs);
-		cut.WaitForAssertion(() => cut.Find(".phosphor-content-col > nav.phosphor-pagetabs a[href='/wiki'][aria-current='page']"));
-		await Assert.That(cut.FindAll("header.phosphor-tabstrip nav.phosphor-masthead-nav").Count).IsEqualTo(1);
-		await Assert.That(cut.FindAll(".phosphor-terminal-host--docked")).IsEmpty();
-	}
-
-	[Test]
-	public async Task TilesSetTheGameBesideThePageUntilThePlayerChoosesOtherwise()
-	{
-		SignIn();
-		var cut = await RenderAsync(BuiltInLayoutStyles.TilesId);
-		cut.WaitForElement(".phosphor-terminal-host--docked", TimeSpan.FromSeconds(5));
-
-		await Assert.That(Shell(cut).GetAttribute("data-board")).IsEqualTo(GamePlacements.Beside);
-
-		await cut.InvokeAsync(() => Services.GetRequiredService<WorkspaceService>().SetGamePlacementAsync(GamePlacements.PageOnly));
-
-		cut.WaitForState(() => cut.FindAll(".phosphor-terminal-host--docked").Count == 0);
-		await Assert.That(Shell(cut).GetAttribute("data-board")).IsEqualTo(GamePlacements.PageOnly);
-	}
-
-	[Test]
-	public async Task WindowsPutThePageAndTheGameInWindowsOverATaskbar()
-	{
-		SignIn();
-		var cut = await RenderAsync(BuiltInLayoutStyles.WindowsId);
-		cut.WaitForElement(".phosphor-terminal-host--docked", TimeSpan.FromSeconds(5));
-
-		await Assert.That(cut.FindAll("nav.phosphor-desktop").Count).IsEqualTo(1);
-		await Assert.That(cut.FindAll("footer.phosphor-taskbar a.phosphor-taskbar-start[href='/']").Count).IsEqualTo(1)
-			.Because("the taskbar starts with the link home, not a menu of its own");
-		await Assert.That(cut.FindAll(".phosphor-content-col > .phosphor-pane-bar[data-window='page']").Count).IsEqualTo(1);
-		await Assert.That(cut.FindAll(".phosphor-terminal-host--docked > .phosphor-pane-bar[data-window='game']").Count).IsEqualTo(1);
-		await Assert.That(cut.FindAll(".phosphor-content-col > aside.phosphor-pagebar").Count).IsEqualTo(1)
-			.Because("a section's menu sits in the page's window");
-	}
-
-	[Test]
-	[Arguments("Home — SharpMUSH", "Home")]
-	[Arguments("home — Wiki — SharpMUSH", "home — Wiki")]
-	[Arguments("Play", "Play")]
-	public async Task APageTitleLosesTheGameName(string title, string expected) =>
-		await Assert.That(WorkspaceService.PageTitle(title)).IsEqualTo(expected);
-
-	[Test]
-	[Arguments("/", "Home")]
-	[Arguments("/wiki/main/house-rules", "House rules")]
-	[Arguments("/scenes?tab=active", "Scenes")]
-	public async Task APageIsNamedFromItsAddressUntilItNamesItself(string href, string expected) =>
-		await Assert.That(WorkspaceService.FallbackTitle(href, "Home")).IsEqualTo(expected);
-
-	[Test]
-	public async Task MovingIntoWindowsHandsTheSectionMenuOverWithoutTwoOutlets()
-	{
-		var cut = await RenderAsync(BuiltInLayoutStyles.RailId);
-		await Assert.That(cut.FindAll(".phosphor-shell > aside.phosphor-pagebar").Count).IsEqualTo(1);
-
-		await cut.InvokeAsync(() => Services.GetRequiredService<LayoutStyleService>().AdoptAsync(
-			new PortalLayoutStylesResponse(BuiltInLayoutStyles.All, BuiltInLayoutStyles.WindowsId, [])));
-
-		cut.WaitForState(() => cut.FindAll(".phosphor-content-col > aside.phosphor-pagebar").Count == 1);
-		await Assert.That(cut.FindAll(".phosphor-shell > aside.phosphor-pagebar")).IsEmpty();
 	}
 }

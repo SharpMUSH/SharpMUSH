@@ -10593,22 +10593,4 @@
   <data name="NavLayoutStyleSaveFailed" xml:space="preserve">
     <value>Stilul de aranjare nu a putut fi salvat: {0}</value>
   </data>
-  <data name="NavOpenPages" xml:space="preserve">
-    <value>Pagini deschise</value>
-  </data>
-  <data name="NavGamePlacement" xml:space="preserve">
-    <value>Unde stă jocul</value>
-  </data>
-  <data name="NavGamePlacementBeside" xml:space="preserve">
-    <value>Joc alături</value>
-  </data>
-  <data name="NavGamePlacementUnder" xml:space="preserve">
-    <value>Joc dedesubt</value>
-  </data>
-  <data name="NavGamePlacementPage" xml:space="preserve">
-    <value>Doar pagina</value>
-  </data>
-  <data name="NavGamePlacementIntro" xml:space="preserve">
-    <value>Workbench și Tiles arată jocul într-un panou propriu pe fiecare pagină în afară de Play. Doar pagina îl ține conectat, ascuns.</value>
-  </data>
 </root>

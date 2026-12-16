@@ -150,7 +150,6 @@ builder.Services.AddSingleton<CharacterLanguage>();
 builder.Services.AddSingleton<IThemeService>(sp => sp.GetRequiredService<ThemeService>());
 // The layout style places the portal's parts as the theme paints them; it sets the section menus' starting fold.
 builder.Services.AddScoped<LayoutStyleService>();
-builder.Services.AddScoped<WorkspaceService>();
 
 var registry = new WidgetRegistry();
 foreach (var widget in BuiltInWidgets.All)

@@ -10593,22 +10593,4 @@
   <data name="NavLayoutStyleSaveFailed" xml:space="preserve">
     <value>Layoutstil konnte nicht gespeichert werden: {0}</value>
   </data>
-  <data name="NavOpenPages" xml:space="preserve">
-    <value>Geöffnete Seiten</value>
-  </data>
-  <data name="NavGamePlacement" xml:space="preserve">
-    <value>Wo das Spiel steht</value>
-  </data>
-  <data name="NavGamePlacementBeside" xml:space="preserve">
-    <value>Spiel daneben</value>
-  </data>
-  <data name="NavGamePlacementUnder" xml:space="preserve">
-    <value>Spiel darunter</value>
-  </data>
-  <data name="NavGamePlacementPage" xml:space="preserve">
-    <value>Nur die Seite</value>
-  </data>
-  <data name="NavGamePlacementIntro" xml:space="preserve">
-    <value>Workbench und Tiles zeigen das Spiel auf jeder Seite außer Play in einem eigenen Bereich. „Nur die Seite“ hält es unsichtbar verbunden.</value>
-  </data>
 </root>
