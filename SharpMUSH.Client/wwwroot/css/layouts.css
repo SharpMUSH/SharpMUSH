@@ -66,6 +66,15 @@
 	grid-column: 4;
 }
 
+/* The bar's height, set on the shell so the letterbox below it starts where the bar ends. */
+.phosphor-shell[data-shell="masthead"] {
+	--masthead-h: 64px;
+}
+
+.phosphor-shell[data-shell="console"] {
+	--masthead-h: 44px;
+}
+
 /* The letterbox starts under the bar instead of right of a rail. */
 .phosphor-shell[data-shell="masthead"]::after,
 .phosphor-shell[data-shell="console"]::after {
@@ -73,10 +82,9 @@
 }
 
 .phosphor-masthead {
-	--masthead-h: 64px;
 	position: relative;
 	z-index: 2;
-	height: var(--masthead-h);
+	height: var(--masthead-h, 64px);
 	box-sizing: border-box;
 	display: flex;
 	align-items: center;
@@ -88,7 +96,6 @@
 }
 
 .phosphor-masthead--strip {
-	--masthead-h: 44px;
 	gap: var(--space-3);
 	padding: 0 var(--space-4);
 }
@@ -236,6 +243,12 @@
 	.phosphor-masthead-tool-label,
 	.phosphor-masthead-search-hint { display: none; }
 	.phosphor-masthead-search { min-width: 0; }
+}
+
+/* The docked game closes the page at the bottom, so the page leaves no room there for a theme's lower letterbox bar,
+   which the game covers. */
+.phosphor-shell[data-shell="console"]:has(.phosphor-terminal-host--docked) .phosphor-main {
+	border-bottom-width: 0;
 }
 
 /* The game's connection docked under every page but Play: part of the column, so the page scrolls above it. */
@@ -401,6 +414,9 @@
 	box-sizing: border-box;
 	padding: var(--space-6) var(--space-4);
 	overflow-y: auto;
+	/* The section menu's surface, mirrored: it lies over a theme's letterbox and page art, so its links stay legible. */
+	background: var(--pagebar-bg, color-mix(in srgb, var(--surface-3) 84%, transparent));
+	backdrop-filter: var(--pagebar-glass, none);
 	border-left: 1px solid var(--border-soft);
 }
 
