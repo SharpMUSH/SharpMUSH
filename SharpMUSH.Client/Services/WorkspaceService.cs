@@ -26,7 +26,7 @@ public static class TileBoards
 
 /// <summary>
 /// What the app-like layout styles (Workbench, Tabs, Tiles, Windows) keep for a browser tab: the pages a player has
-/// open and those they closed lately (this tab only, in sessionStorage), and how they set out the game (in
+/// open (this tab only, in sessionStorage), and how they set out the game (in
 /// localStorage, for every tab): shown or hidden beside the page, the board the Tiles style uses, and which windows
 /// are minimised or maximised. The portal shows one page at a time; an open page is a place to go back to, and the
 /// game's connection stays up whichever page is shown.
@@ -39,14 +39,11 @@ public sealed class WorkspaceService
 	/// <summary>How many pages stay open; opening one more closes the one looked at longest ago.</summary>
 	public const int MaxOpen = 12;
 
-	/// <summary>How many closed pages the launcher offers again.</summary>
-	public const int MaxRecent = 6;
 
 	private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
 	private readonly IJSRuntime _js;
 	private List<OpenPage> _open = [];
-	private List<OpenPage> _recent = [];
 	private readonly List<string> _lastSeen = [];
 	private Setup _setup = new();
 	private Task? _loaded;
@@ -58,9 +55,6 @@ public sealed class WorkspaceService
 
 	/// <summary>The open pages, in the order they were opened.</summary>
 	public IReadOnlyList<OpenPage> Open => _open;
-
-	/// <summary>Pages closed lately, the latest first.</summary>
-	public IReadOnlyList<OpenPage> Recent => _recent;
 
 	/// <summary>The title of the page shown, without the game's name: the status bar's, a tile's and a window's.</summary>
 	public string ShownTitle { get; private set; } = "";
@@ -136,7 +130,6 @@ public sealed class WorkspaceService
 				&& JsonSerializer.Deserialize<Pages>(pages, Json) is { } kept)
 			{
 				_open = [.. kept.Open.Where(Valid)];
-				_recent = [.. kept.Recent.Where(Valid)];
 			}
 
 			if (await _js.GetItemAsync(BrowserStore.Local, SetupKey) is { Length: > 0 } setup
@@ -163,7 +156,6 @@ public sealed class WorkspaceService
 		if (_open.Any(page => page.Href == href)) return;
 
 		_open.Add(new OpenPage(href, title));
-		_recent.RemoveAll(page => page.Href == href);
 		while (_open.Count > MaxOpen)
 		{
 			var oldest = _open.OrderBy(page => _lastSeen.IndexOf(page.Href)).First(page => page.Href != href);
@@ -188,12 +180,8 @@ public sealed class WorkspaceService
 	{
 		var at = _open.FindIndex(page => page.Href == href);
 		if (at < 0) return null;
-		var closed = _open[at];
 		_open.RemoveAt(at);
 		_lastSeen.Remove(href);
-		_recent.RemoveAll(page => page.Href == href);
-		_recent.Insert(0, closed);
-		if (_recent.Count > MaxRecent) _recent.RemoveRange(MaxRecent, _recent.Count - MaxRecent);
 		await SavePagesAsync();
 
 		if (href != shown) return null;
@@ -227,7 +215,7 @@ public sealed class WorkspaceService
 	private async Task SavePagesAsync()
 	{
 		Changed?.Invoke();
-		await _js.SetItemAsync(BrowserStore.Session, PagesKey, JsonSerializer.Serialize(new Pages(_open, _recent), Json));
+		await _js.SetItemAsync(BrowserStore.Session, PagesKey, JsonSerializer.Serialize(new Pages(_open), Json));
 	}
 
 	private async Task SaveSetupAsync(Setup setup)
@@ -238,7 +226,7 @@ public sealed class WorkspaceService
 		await _js.SetItemAsync(BrowserStore.Local, SetupKey, JsonSerializer.Serialize(_setup, Json));
 	}
 
-	private sealed record Pages(List<OpenPage> Open, List<OpenPage> Recent);
+	private sealed record Pages(List<OpenPage> Open);
 
 	private sealed record Setup(bool GameShown = true, string Board = TileBoards.Beside, List<string>? Minimised = null, string? Maximised = null)
 	{

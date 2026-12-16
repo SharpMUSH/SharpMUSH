@@ -10602,12 +10602,6 @@
   <data name="NavClosePage" xml:space="preserve">
     <value>{0} bezárása</value>
   </data>
-  <data name="NavLauncher" xml:space="preserve">
-    <value>Oldal megnyitása</value>
-  </data>
-  <data name="NavRecentlyClosed" xml:space="preserve">
-    <value>Nemrég bezárt</value>
-  </data>
   <data name="NavGameBeside" xml:space="preserve">
     <value>Játék az oldal mellett</value>
   </data>

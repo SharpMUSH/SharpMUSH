@@ -10602,12 +10602,6 @@
   <data name="NavClosePage" xml:space="preserve">
     <value>Zatvori {0}</value>
   </data>
-  <data name="NavLauncher" xml:space="preserve">
-    <value>Otvori stranicu</value>
-  </data>
-  <data name="NavRecentlyClosed" xml:space="preserve">
-    <value>Nedavno zatvoreno</value>
-  </data>
   <data name="NavGameBeside" xml:space="preserve">
     <value>Igra uz stranicu</value>
   </data>

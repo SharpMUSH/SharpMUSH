@@ -5,8 +5,8 @@
 @inject AccountAuthService AccountAuth
 
 @* The Workbench layout style's chrome, three parts of the shell: an activity bar down the left, a side panel beside it
-   and a status bar along the bottom. The activity bar's first button shows the open pages in the side panel, and one
-   button per navigation group shows that group's destinations; pressing the lit one folds the panel away. The game's
+   and a status bar along the bottom. The activity bar has one button per navigation group, which shows that group's
+   destinations in the side panel (the page's own group to begin with); pressing the lit one folds the panel away. The game's
    logo (the link home) heads the bar; Build & manage, search and the account sit at its foot. The status bar says who
    is playing and whether they are connected, names the page shown, and shows or hides the game beside the page.
    Desktop only: touch chrome keeps its header, drawer and tab bar. *@
@@ -15,7 +15,6 @@
         <GameLogo Size="26" />
     </a>
     <ul class="phosphor-activitybar-list">
-        <li>@Activity(OpenPagesPanel, Icons.Material.Outlined.Tab, Loc["NavOpenPages"], false)</li>
         @foreach (var group in Menu.Groups)
         {
             <li @key="group.Id">@Activity(group.Id, group.OutlineIcon, group.Label, group.IsCurrent(CurrentPath))</li>
@@ -37,27 +36,10 @@
     </div>
 </nav>
 
-@if (_panel is { } panel)
+@if (Panel is { } panel)
 {
     <aside class="phosphor-sidepanel" aria-labelledby="workbench-panel-title">
-        @if (panel == OpenPagesPanel)
-        {
-            <h2 class="phosphor-sidepanel-title" id="workbench-panel-title">@Loc["NavOpenPages"]</h2>
-            <ul class="phosphor-sidepanel-items">
-                @foreach (var open in Workspace.Open)
-                {
-                    var current = open.Href == Shown;
-                    <li @key="open.Href">
-                        <a href="@open.Href" class="phosphor-sidepanel-item @(current ? "phosphor-sidepanel-item--on" : null)"
-                           aria-current="@(current ? "page" : null)">
-                            <MudIcon Icon="@Icons.Material.Outlined.Description" Size="Size.Small" />
-                            <span>@open.Title</span>
-                        </a>
-                    </li>
-                }
-            </ul>
-        }
-        else if (Menu.Groups.FirstOrDefault(group => group.Id == panel) is { } group)
+        @if (Menu.Groups.FirstOrDefault(group => group.Id == panel) is { } group)
         {
             <h2 class="phosphor-sidepanel-title" id="workbench-panel-title">@group.Label</h2>
             <ul class="phosphor-sidepanel-items">
@@ -99,12 +81,12 @@
     /// <summary>Opens the command palette.</summary>
     [Parameter] public EventCallback OnSearch { get; set; }
 
-    private const string OpenPagesPanel = "open-pages";
+    /// <summary>The group the side panel shows, or null when it is folded away; it opens on the page's group.</summary>
+    private string? _panel;
 
-    /// <summary>What the side panel shows: the open pages, a group's id, or null when it is folded away.</summary>
-    private string? _panel = OpenPagesPanel;
+    private bool _panelChosen;
 
-    private string Shown => WorkspaceService.PageAt(Nav);
+    private string? Panel => _panelChosen ? _panel : Menu.Groups.FirstOrDefault(group => group.IsCurrent(CurrentPath))?.Id;
 
     private string? Player => Terminal.ConnectedPlayerName ?? AccountAuth.ActiveCharacter?.Name;
 
@@ -119,9 +101,9 @@
     private void OnWorkspaceChanged() => _ = InvokeAsync(StateHasChanged);
 
     private RenderFragment Activity(string panel, string icon, string label, bool current) =>
-        @<button type="button" class="phosphor-activitybar-btn @(_panel == panel ? "phosphor-activitybar-btn--on" : null) @(current ? "phosphor-activitybar-btn--current" : null)"
-                 aria-pressed="@(_panel == panel ? "true" : "false")" aria-label="@label" title="@label"
-                 @onclick="() => _panel = _panel == panel ? null : panel">
+        @<button type="button" class="phosphor-activitybar-btn @(Panel == panel ? "phosphor-activitybar-btn--on" : null) @(current ? "phosphor-activitybar-btn--current" : null)"
+                 aria-pressed="@(Panel == panel ? "true" : "false")" aria-label="@label" title="@label"
+                 @onclick="() => { _panel = Panel == panel ? null : panel; _panelChosen = true; }">
             <MudIcon Icon="@icon" />
         </button>;
 

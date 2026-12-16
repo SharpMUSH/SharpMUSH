@@ -91,7 +91,7 @@
             <NavMasthead OnSearch="OpenPalette" />
             break;
         case LayoutShells.Console:
-            <NavMasthead OnSearch="OpenPalette" Strip="true" OnMenu="ToggleMobileNav" />
+            <NavMasthead OnSearch="OpenPalette" Strip="true" />
             break;
         case LayoutShells.Codex:
             <NavCodex OnSearch="OpenPalette" />
@@ -103,7 +103,7 @@
             <NavTabs OnSearch="OpenPalette" />
             break;
         case LayoutShells.Tiles:
-            <NavTiles OnSearch="OpenPalette" OnMenu="ToggleMobileNav" />
+            <NavTiles OnSearch="OpenPalette" />
             break;
         case LayoutShells.Windows:
             <NavWindows OnSearch="OpenPalette" />
@@ -168,9 +168,9 @@
             </div>
         }
 
-        @* Workbench: the open pages as tabs over the page. Tiles and Windows: the page's tile or window has a bar of its
+        @* Workbench and Tabs: the open pages as tabs over the page. Tiles and Windows: the page's tile or window has a bar of its
            own, with its title, and a window's buttons. *@
-        @if (Shell == LayoutShells.Workbench)
+        @if (LayoutShells.KeepsOpenPages(Shell))
         {
             <PageTabs />
         }

@@ -10602,12 +10602,6 @@
   <data name="NavClosePage" xml:space="preserve">
     <value>Stäng {0}</value>
   </data>
-  <data name="NavLauncher" xml:space="preserve">
-    <value>Öppna en sida</value>
-  </data>
-  <data name="NavRecentlyClosed" xml:space="preserve">
-    <value>Nyligen stängda</value>
-  </data>
   <data name="NavGameBeside" xml:space="preserve">
     <value>Spelet bredvid sidan</value>
   </data>

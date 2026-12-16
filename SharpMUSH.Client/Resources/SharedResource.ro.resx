@@ -10602,12 +10602,6 @@
   <data name="NavClosePage" xml:space="preserve">
     <value>Închide {0}</value>
   </data>
-  <data name="NavLauncher" xml:space="preserve">
-    <value>Deschide o pagină</value>
-  </data>
-  <data name="NavRecentlyClosed" xml:space="preserve">
-    <value>Închise recent</value>
-  </data>
   <data name="NavGameBeside" xml:space="preserve">
     <value>Jocul lângă pagină</value>
   </data>

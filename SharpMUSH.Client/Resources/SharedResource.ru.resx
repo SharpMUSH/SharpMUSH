@@ -10602,12 +10602,6 @@
   <data name="NavClosePage" xml:space="preserve">
     <value>Закрыть «{0}»</value>
   </data>
-  <data name="NavLauncher" xml:space="preserve">
-    <value>Открыть страницу</value>
-  </data>
-  <data name="NavRecentlyClosed" xml:space="preserve">
-    <value>Недавно закрытые</value>
-  </data>
   <data name="NavGameBeside" xml:space="preserve">
     <value>Игра рядом со страницей</value>
   </data>

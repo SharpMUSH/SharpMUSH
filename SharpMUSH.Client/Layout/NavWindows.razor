@@ -4,8 +4,9 @@
 @inject WorkspaceService Workspace
 @inject AccountAuthService AccountAuth
 
-@* The Windows layout style's desktop, two parts of the shell: shortcuts to every destination on the wallpaper (the
-   theme's own art), and a taskbar along the bottom. The taskbar's Start button opens every navigation group; then one
+@* The Windows layout style's desktop, two parts of the shell: shortcuts to every destination and to Build & manage
+   on the wallpaper (the theme's own art), and a taskbar along the bottom. The taskbar starts with the game's logo and
+   name (the link home); then one
    button for the page's window and, for someone signed in away from Play, one for the game's, each bringing its window
    back or minimising it; search, who is connected, the language and the account end it. The windows themselves are
    the page's column and the game's docked connection (MainLayout), which layout.js lets the player drag and resize.
@@ -21,51 +22,24 @@
                 </a>
             </li>
         }
+        @if (Build.Count > 0)
+        {
+            <li>
+                <a href="@Build[0].Href" class="phosphor-desktop-icon" aria-current="@(IsBuildSection ? "page" : null)">
+                    <span class="phosphor-desktop-glyph"><MudIcon Icon="@Icons.Material.Outlined.Construction" /></span>
+                    <span class="phosphor-desktop-label">@Loc["NavBuildManage"]</span>
+                </a>
+            </li>
+        }
     </ul>
 </nav>
 
 <footer class="phosphor-taskbar">
-    <PopoverMenu Class="phosphor-startmenu" AnchorOrigin="Origin.TopLeft" TransformOrigin="Origin.BottomLeft" ArrowKeys="true"
-                 Open="_start" OpenChanged="v => _start = v">
-        <Activator>
-            <button type="button" class="phosphor-taskbar-start" aria-expanded="@(_start ? "true" : "false")"
-                    aria-controls="@(_start ? "windows-start" : null)" @onclick="() => _start = !_start" @onkeydown="CloseOnEscape">
-                <GameLogo Size="20" />
-                <span>@GameName</span>
-            </button>
-        </Activator>
-        <ChildContent>
-            <div id="windows-start" class="phosphor-startmenu-panel">
-                <a href="/" class="phosphor-startmenu-item" @onclick="() => _start = false">
-                    <MudIcon Icon="@Icons.Material.Outlined.Home" Size="Size.Small" />
-                    <span>@Loc["Home"]</span>
-                </a>
-                @foreach (var group in Menu.Groups)
-                {
-                    <h2 class="phosphor-startmenu-heading" id="@($"start-{group.Id}")">@group.Label</h2>
-                    <ul class="phosphor-startmenu-items" aria-labelledby="@($"start-{group.Id}")">
-                        @foreach (var item in group.Items)
-                        {
-                            <li @key="item.Key">
-                                <a href="@item.Href" class="phosphor-startmenu-item" target="@(item.External ? "_blank" : null)"
-                                   rel="@(item.External ? "noopener" : null)" @onclick="() => _start = false">
-                                    <MudIcon Icon="@item.OutlineIcon" Size="Size.Small" />
-                                    <span>@item.Label</span>
-                                </a>
-                            </li>
-                        }
-                    </ul>
-                }
-                @if (Build.Count > 0)
-                {
-                    <a href="@Build[0].Href" class="phosphor-startmenu-item" @onclick="() => _start = false">
-                        <MudIcon Icon="@Icons.Material.Outlined.Construction" Size="Size.Small" />
-                        <span>@Loc["NavBuildManage"]</span>
-                    </a>
-                }
-            </div>
-        </ChildContent>
-    </PopoverMenu>
+    <a href="/" class="phosphor-taskbar-start @(IsHome ? "phosphor-taskbar-start--on" : null)" aria-current="@(IsHome ? "page" : null)"
+       aria-label="@($"{GameName} · {Loc["Home"]}")">
+        <GameLogo Size="20" />
+        <span>@GameName</span>
+    </a>
 
     <ul class="phosphor-taskbar-windows" aria-label="@Loc["NavWindows"]">
         <li>@Window(PageWindow, Icons.Material.Outlined.Description, PageTitleShown)</li>
@@ -95,8 +69,6 @@
     public const string PageWindow = "page";
     public const string GameWindow = "game";
 
-    private bool _start;
-
     private bool GameWindowOpen => AccountAuth.IsLoggedIn && !IsUnder("/play");
 
     private string? Player => Terminal.ConnectedPlayerName ?? AccountAuth.ActiveCharacter?.Name;
@@ -109,14 +81,7 @@
         Workspace.Changed += OnWorkspaceChanged;
     }
 
-    protected override void OnPageChanged() => _start = false;
-
     private void OnWorkspaceChanged() => _ = InvokeAsync(StateHasChanged);
-
-    private void CloseOnEscape(KeyboardEventArgs e)
-    {
-        if (e.Key == "Escape") _start = false;
-    }
 
     private RenderFragment Window(string window, string icon, string label)
     {

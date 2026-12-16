@@ -15858,12 +15858,6 @@
   <data name="NavClosePage" xml:space="preserve">
     <value>Close {0}</value>
   </data>
-  <data name="NavLauncher" xml:space="preserve">
-    <value>Open a page</value>
-  </data>
-  <data name="NavRecentlyClosed" xml:space="preserve">
-    <value>Recently closed</value>
-  </data>
   <data name="NavGameBeside" xml:space="preserve">
     <value>Game beside the page</value>
   </data>

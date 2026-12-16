@@ -147,16 +147,22 @@ public class MainLayoutShellTests : TrackingBunitContext
 	}
 
 	[Test]
-	[Arguments("masthead", 1)]
-	[Arguments("console", 0)]
-	public async Task BuildAndManageSitsInTheMastheadButInTheConsolesDrawer(string styleId, int inBar)
+	[Arguments("masthead")]
+	[Arguments("console")]
+	[Arguments("tiles")]
+	[Arguments("tabs")]
+	public async Task ATopBarShowsTheNavigationGroupsAndBuildAndManageWithNoMenuOfItsOwn(string styleId)
 	{
 		_auth.SetAuthorized("staff");
 		_auth.SetPolicies("layout.admin");
 		var cut = await RenderAsync(styleId);
 		cut.WaitForState(() => cut.FindAll("nav a[href^='/admin/']").Count > 0, TimeSpan.FromSeconds(5));
 
-		await Assert.That(cut.FindAll("header.phosphor-masthead .phosphor-masthead-build").Count).IsEqualTo(inBar);
+		var bar = cut.Find("header:is(.phosphor-masthead, .phosphor-tilebar, .phosphor-tabstrip)");
+		await Assert.That(bar.QuerySelectorAll("nav.phosphor-masthead-nav").Length).IsEqualTo(1);
+		await Assert.That(bar.QuerySelectorAll(".phosphor-masthead-build").Length).IsEqualTo(1);
+		await Assert.That(bar.TextContent).DoesNotContain("NavMenuLabel")
+			.Because("the groups are the menu; the bar adds no Menu button of its own");
 	}
 
 	[Test]
@@ -212,13 +218,13 @@ public class MainLayoutShellTests : TrackingBunitContext
 	}
 
 	[Test]
-	public async Task TabsPutTheOpenPagesInAStripAcrossTheTop()
+	public async Task TabsPutTheOpenPagesOverThePageUnderTheSiteMenu()
 	{
 		var cut = await RenderAsync(BuiltInLayoutStyles.TabsId);
 
 		await Assert.That(Shell(cut).GetAttribute("data-shell")).IsEqualTo(LayoutShells.Tabs);
-		cut.WaitForAssertion(() => cut.Find("header.phosphor-tabstrip nav.phosphor-pagetabs a[href='/wiki'][aria-current='page']"));
-		await Assert.That(cut.FindAll("header.phosphor-tabstrip button.phosphor-tabstrip-add").Count).IsEqualTo(1);
+		cut.WaitForAssertion(() => cut.Find(".phosphor-content-col > nav.phosphor-pagetabs a[href='/wiki'][aria-current='page']"));
+		await Assert.That(cut.FindAll("header.phosphor-tabstrip nav.phosphor-masthead-nav").Count).IsEqualTo(1);
 		await Assert.That(cut.FindAll(".phosphor-terminal-host--docked")).IsEmpty();
 	}
 
@@ -234,7 +240,6 @@ public class MainLayoutShellTests : TrackingBunitContext
 
 		cut.WaitForState(() => new Uri(nav.Uri).AbsolutePath == "/wiki");
 		await Assert.That(cut.FindAll(".phosphor-pagetab a[href='/mail']")).IsEmpty();
-		await Assert.That(Services.GetRequiredService<WorkspaceService>().Recent.Select(p => p.Href)).Contains("/mail");
 	}
 
 	[Test]
@@ -261,6 +266,8 @@ public class MainLayoutShellTests : TrackingBunitContext
 		cut.WaitForElement(".phosphor-terminal-host--docked", TimeSpan.FromSeconds(5));
 
 		await Assert.That(cut.FindAll("nav.phosphor-desktop").Count).IsEqualTo(1);
+		await Assert.That(cut.FindAll("footer.phosphor-taskbar a.phosphor-taskbar-start[href='/']").Count).IsEqualTo(1)
+			.Because("the taskbar starts with the link home, not a menu of its own");
 		await Assert.That(cut.FindAll("footer.phosphor-taskbar .phosphor-taskbar-window").Count).IsEqualTo(2);
 		await Assert.That(cut.FindAll(".phosphor-content-col > .phosphor-pane-bar[data-window='page']").Count).IsEqualTo(1);
 		await Assert.That(cut.FindAll(".phosphor-terminal-host--docked > .phosphor-pane-bar[data-window='game']").Count).IsEqualTo(1);

@@ -10602,12 +10602,6 @@
   <data name="NavClosePage" xml:space="preserve">
     <value>Lukk {0}</value>
   </data>
-  <data name="NavLauncher" xml:space="preserve">
-    <value>Åpne en side</value>
-  </data>
-  <data name="NavRecentlyClosed" xml:space="preserve">
-    <value>Nylig lukket</value>
-  </data>
   <data name="NavGameBeside" xml:space="preserve">
     <value>Spillet ved siden av siden</value>
   </data>

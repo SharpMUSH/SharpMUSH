@@ -4,9 +4,8 @@
 @inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Loc
 
-@* The pages a player has open, as tabs: the Tabs layout style's strip across the top, and the Workbench's over its
-   page. Each tab is a link to its page with a button that closes it; closing the page shown goes to the tab beside
-   it. A list of links, not an ARIA tablist: each one goes to a page of its own. *@
+@* The pages a player has open, as tabs over the page in the Tabs and Workbench layout styles. Each tab is a link to
+   its page with a button that closes it; closing the page shown goes to the tab beside it. A list of links, not an ARIA tablist: each one goes to a page of its own. *@
 <nav class="phosphor-pagetabs" aria-label="@Loc["NavOpenPages"]">
     <ul class="phosphor-pagetabs-list">
         @foreach (var open in Workspace.Open)
@@ -23,13 +22,9 @@
             </li>
         }
     </ul>
-    @ChildContent
 </nav>
 
 @code {
-    /// <summary>What follows the tabs in the strip: the Tabs style's launcher.</summary>
-    [Parameter] public RenderFragment? ChildContent { get; set; }
-
     /// <summary>The page shown, as the tabs keep it: a path with any query.</summary>
     private string Shown => WorkspaceService.PageAt(Nav);
 

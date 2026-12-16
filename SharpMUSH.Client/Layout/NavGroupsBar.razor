@@ -1,0 +1,37 @@
+@inherits NavChrome
+@using SharpMUSH.Library.Models.Portal.Navigation
+@inject IStringLocalizer<SharedResource> Loc
+
+@* The game's navigation groups laid along a bar, as staff arranged them at Admin › Navigation: an inline group's
+   destinations are links, a section group is one link to its first destination, a pop-out group is a drop-down. The
+   Masthead, the Console strip, the Tiles toolbar and the Tabs strip all show the groups through this; a layout style
+   places the navigation and adds no buttons of its own. *@
+<nav class="phosphor-masthead-nav" aria-label="@Loc["NavSections"]">
+    <ul class="phosphor-masthead-groups">
+        @foreach (var group in Menu.Groups)
+        {
+            if (group.Mode == NavGroupModes.Inline)
+            {
+                foreach (var item in group.Items)
+                {
+                    <li @key="item.Key">@Link(item.Href, item.Label, item.IsCurrent(CurrentPath), item.External)</li>
+                }
+            }
+            else if (group.Mode == NavGroupModes.Flyout)
+            {
+                <li @key="group.Id"><NavMastheadMenu Group="group" Path="@CurrentPath" /></li>
+            }
+            else
+            {
+                <li @key="group.Id">@Link(group.Items[0].Href, group.Label, group.IsCurrent(CurrentPath), false)</li>
+            }
+        }
+    </ul>
+</nav>
+
+@code {
+    private RenderFragment Link(string href, string label, bool current, bool external) => external
+        ? @<a href="@href" class="phosphor-masthead-link" target="_blank" rel="noopener">@label</a>
+        : @<a href="@href" class="phosphor-masthead-link @(current ? "phosphor-masthead-link--on" : null)"
+              aria-current="@(current ? "page" : null)">@label</a>;
+}
