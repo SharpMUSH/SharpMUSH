@@ -66,6 +66,18 @@
 	grid-column: 4;
 }
 
+/* Masthead's bar and Codex's columns are painted in the rail's colour, so their text takes the rail's ink: a light
+   theme with a dark rail (Directive Light) would otherwise set dark text on them. */
+.phosphor-masthead,
+.phosphor-codex,
+.phosphor-shell[data-shell="codex"] > .phosphor-pagebar {
+	--text: var(--rail-ink, var(--text));
+	--text-dim: var(--rail-ink, var(--text-dim));
+	--text-faint: color-mix(in srgb, var(--rail-ink, var(--text-faint)) 75%, var(--rail-bg, var(--surface-3)));
+	--title-color: var(--rail-ink, var(--text));
+	--accent: var(--rail-accent, var(--accent));
+}
+
 /* The bar's height, set on the shell so the letterbox below it starts where the bar ends. */
 .phosphor-shell[data-shell="masthead"] {
 	--masthead-h: 64px;
@@ -243,12 +255,6 @@
 	.phosphor-masthead-tool-label,
 	.phosphor-masthead-search-hint { display: none; }
 	.phosphor-masthead-search { min-width: 0; }
-}
-
-/* The docked game closes the page at the bottom, so the page leaves no room there for a theme's lower letterbox bar,
-   which the game covers. */
-.phosphor-shell[data-shell="console"]:has(.phosphor-terminal-host--docked) .phosphor-main {
-	border-bottom-width: 0;
 }
 
 /* The game's connection docked under every page but Play: part of the column, so the page scrolls above it. */

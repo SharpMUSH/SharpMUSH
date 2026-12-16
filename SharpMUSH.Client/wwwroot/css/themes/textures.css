@@ -758,21 +758,21 @@
 }
 
 /* Haze: a title screen. Smoke drifting through a room lit from above, a vignette, letterbox bars across the top and
-   bottom of the page (--letterbox-h, drawn by the shell; charcoal in the rail's colour on a light page, pale grey on a
-   dark one, each shading toward the page at its inner edge and ending on a hairline, with a yellow slab and a run of
+   bottom of the page behind it (--letterbox-h, drawn by the shell; a faint band of the rail's colour on a light page and
+   of the text colour on a dark one, each shading toward the page at its inner edge and ending on a hairline, with a yellow slab and a run of
    ticks at opposite ends), a faint grid of dots
    with a register cross, a few printer's marks (one strip of hatching, rules, arrowheads) across a pale diagonal
    band, and a wireframe shell hanging from the top of the page with a smaller one far off, both in accent-2. The shells
    turn slowly (haze-wire-turning.svg, one turn in three minutes and in a minute and a half); under reduced motion,
    the browser's or the player's own, they hold still in haze-wire.svg, the turning drawing's first frame. */
 [data-texture="haze"] {
-	--letterbox: color-mix(in srgb, var(--text) 72%, var(--bg));
+	--letterbox: color-mix(in srgb, var(--text) 14%, var(--bg));
 	--letterbox-h: 48px;
 	/* The section sidebar is dense glass over the bars and the page. */
 	--pagebar-bg: color-mix(in srgb, var(--surface-3) 72%, transparent);
 	--pagebar-glass: blur(16px) saturate(1.3);
 	--letterbox-mark: color-mix(in srgb, var(--accent-2) 62%, #000);
-	--letterbox-ink: color-mix(in srgb, var(--letterbox) 55%, var(--bg));
+	--letterbox-ink: color-mix(in srgb, var(--text) 26%, var(--bg));
 	--letterbox-bg: linear-gradient(var(--letterbox-ink), var(--letterbox-ink)) 0 47px / 100% 1px no-repeat,
 		linear-gradient(var(--letterbox-ink), var(--letterbox-ink)) left 0 bottom 47px / 100% 1px no-repeat,
 		linear-gradient(var(--letterbox-mark), var(--letterbox-mark)) 24px 41px / 112px 4px no-repeat,
@@ -808,7 +808,7 @@
 	--texture-mask-accent-3: url(/themes/drawings/textures/haze-wire.svg) center top / 1440px 720px no-repeat;
 }
 [data-scheme="light"][data-texture="haze"] {
-	--letterbox: var(--rail-bg);
+	--letterbox: color-mix(in srgb, var(--rail-bg) 16%, var(--bg));
 	--letterbox-mark: var(--accent-2);
 	--texture: radial-gradient(60% 55% at 50% 30%, color-mix(in srgb, #fff 85%, transparent), transparent 70%),
 		radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(0, 0, 0, 0.16) 100%),
