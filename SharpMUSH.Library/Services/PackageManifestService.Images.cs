@@ -29,10 +29,12 @@ public partial class PackageManifestService
 			return [];
 		}
 
-		// A theme package is told once, by ReadThemes, that it ships themes only.
-		if (kind == PackageKind.Theme)
+		// A theme or layout style package is told once, by ReadThemes or ReadLayouts, what it ships.
+		if (kind is PackageKind.Theme or PackageKind.LayoutStyle)
 		{
-			issues.Add(PackageManifestIssue.Error("images", "A theme package lists its pictures under each theme's 'images'. Remove the top-level 'images'."));
+			issues.Add(PackageManifestIssue.Error("images", kind is PackageKind.Theme
+				? "A theme package lists its pictures under each theme's 'images'. Remove the top-level 'images'."
+				: "A layout style package ships no pictures. Remove the top-level 'images'."));
 			return [];
 		}
 

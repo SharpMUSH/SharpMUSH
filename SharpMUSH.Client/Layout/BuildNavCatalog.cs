@@ -111,6 +111,7 @@ public static class BuildNavCatalog
 		new("/admin/applications", Icons.Material.Outlined.Apps, "AdmApplicationsTitle", "AdmCardApplications", Group.Portal, ["applications.admin"]),
 		new("/admin/layout", Icons.Material.Outlined.Dashboard, "AdmLayoutTitle", "AdmCardLayout", Group.Portal, ["layout.admin"]),
 		new("/admin/themes", Icons.Material.Outlined.Palette, "AdmThemesTitle", "AdmCardThemes", Group.Portal, ["layout.admin"]),
+		new("/admin/layout-styles", Icons.Material.Outlined.ViewQuilt, "AdmLayoutStylesTitle", "AdmCardLayoutStyles", Group.Portal, ["layout.admin"]),
 		new("/admin/navigation", Icons.Material.Outlined.Menu, "AdmNavTitle", "AdmCardNavigation", Group.Portal, ["layout.admin"]),
 		new("/admin/packages", Icons.Material.Outlined.Inventory2, "PkgPackages", "AdmCardPackages", Group.Portal, ["packages.admin"]),
 		new("/admin/profiles", Icons.Material.Outlined.Badge, "ProfileHandler", "AdmCardProfiles", Group.Portal, ["players.moderate"]),

@@ -638,6 +638,79 @@ window.sharpmushLayout = {
 
 	// ThemeProvider: the theme's parts as data attributes on <html> (data-texture="galaxy", ...), which the rules in
 	// css/themes/ match. A theme sets every part, so each call replaces the last one's values.
+	// LayoutStyleService: the layout style's data attributes on <html>, which css/layouts.css matches, and its own
+	// stylesheet, which applies only while it is on. Laid after the theme's, so a layout style's rule wins.
+	applyLayoutStyle: function (attributes, css) {
+		for (const [name, value] of Object.entries(attributes)) {
+			document.documentElement.setAttribute('data-' + name, value);
+		}
+		document.getElementById('sharp-layout-boot')?.remove();
+		let style = document.getElementById('sharp-layout');
+		if (!css) {
+			style?.remove();
+			return;
+		}
+		if (!style) {
+			style = document.createElement('style');
+			style.id = 'sharp-layout';
+			document.head.appendChild(style);
+		}
+		style.textContent = css;
+	},
+
+	// Codex: "On this page", the current page's headings as links, beside the page. A heading without an id is
+	// given one from its text. Rebuilt whenever the page's content changes; hidden with fewer than two headings.
+	watchPageHeadings: function (list) {
+		this.unwatchPageHeadings();
+		const page = document.querySelector('.phosphor-page');
+		if (!page || !list) return;
+		const build = () => {
+			const headings = [...page.querySelectorAll('h2, h3')].filter(h => h.textContent.trim() && !h.closest('.phosphor-toc, [hidden], .visually-hidden'));
+			const used = new Set();
+			const items = headings.map(h => {
+				if (!h.id) {
+					let id = 'h-' + h.textContent.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+					while (used.has(id) || document.getElementById(id)) id += '-';
+					h.id = id;
+				}
+				used.add(h.id);
+				return { id: h.id, text: h.textContent.trim(), level: h.tagName === 'H3' ? 3 : 2 };
+			});
+			// A page that lists its own headings (the wiki's "On this page" card) keeps its own; the column stays hidden.
+			list.closest('.phosphor-toc')?.toggleAttribute('hidden', items.length < 2 || !!page.querySelector('.wiki-toc'));
+			const key = JSON.stringify(items);
+			if (key === list.dataset.key) return;
+			list.dataset.key = key;
+			list.replaceChildren(...items.map(item => {
+				const li = document.createElement('li');
+				li.className = 'phosphor-toc-item phosphor-toc-item--' + item.level;
+				const a = document.createElement('a');
+				a.href = '#' + item.id;
+				a.textContent = item.text;
+				a.addEventListener('click', event => {
+					event.preventDefault();
+					document.getElementById(item.id)?.scrollIntoView({ block: 'start' });
+				});
+				li.appendChild(a);
+				return li;
+			}));
+
+		};
+		let pending = 0;
+		const observer = new MutationObserver(() => {
+			if (pending) return;
+			pending = requestAnimationFrame(() => { pending = 0; build(); });
+		});
+		observer.observe(page, { childList: true, subtree: true, characterData: true });
+		build();
+		this._headingWatch = observer;
+	},
+
+	unwatchPageHeadings: function () {
+		this._headingWatch?.disconnect();
+		this._headingWatch = null;
+	},
+
 	applyThemeParts: function (parts) {
 		for (const [name, value] of Object.entries(parts)) {
 			document.documentElement.setAttribute('data-' + name, value);

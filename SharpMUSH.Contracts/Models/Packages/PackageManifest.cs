@@ -164,6 +164,7 @@ public sealed record PackageManifest(
 			PackageKind.Plugin => PackageContents.Plugin,
 			PackageKind.Ui => PackageContents.Ui,
 			PackageKind.Theme => PackageContents.Theme,
+			PackageKind.LayoutStyle => PackageContents.LayoutStyle,
 			_ => PackageContents.None
 		};
 
@@ -175,6 +176,15 @@ public sealed record PackageManifest(
 
 	/// <summary>The portal themes the package ships; never null.</summary>
 	public IReadOnlyList<PackageThemeSpec> PortalThemes => Themes ?? [];
+
+	/// <summary>
+	/// The portal layout styles the package ships (<c>layout_styles:</c>, format 1.29), when <see cref="Kind"/> is
+	/// <see cref="PackageKind.LayoutStyle"/>; otherwise null.
+	/// </summary>
+	public IReadOnlyList<PackageLayoutSpec>? Layouts { get; init; }
+
+	/// <summary>The portal layout styles the package ships; never null.</summary>
+	public IReadOnlyList<PackageLayoutSpec> PortalLayouts => Layouts ?? [];
 
 	/// <summary>What the package declares beyond its objects; never null.</summary>
 	public PackageDeclarations Declared => Declarations ?? PackageDeclarations.None;
@@ -223,7 +233,10 @@ public enum PackageContents
 	Ui = 16,
 
 	/// <summary>Portal themes.</summary>
-	Theme = 32
+	Theme = 32,
+
+	/// <summary>Portal layout styles.</summary>
+	LayoutStyle = 64
 }
 
 /// <summary>
@@ -266,7 +279,44 @@ public enum PackageKind
 	/// <c>objects:</c>, <c>application:</c>, <c>binaries:</c>, <c>themes:</c>, <c>commands:</c> and the keys that style
 	/// a collection. At most one is installed in a game.
 	/// </summary>
-	Wiki
+	Wiki,
+
+	/// <summary>
+	/// Portal layout styles (format 1.29), written <c>kind: layout_style</c>: which shell places the portal and its
+	/// settings, and an optional stylesheet that applies while the layout style is on. Requires <c>layout_styles:</c>;
+	/// forbids <c>objects:</c>, <c>application:</c>, <c>binaries:</c>, <c>themes:</c> and the game-content blocks.
+	/// </summary>
+	LayoutStyle
+}
+
+/// <summary>How a manifest writes each <see cref="PackageKind"/>: one lower-case word, or snake_case for two.</summary>
+public static class PackageKindNames
+{
+	/// <summary>The kind as <c>kind:</c> writes it, such as <c>theme</c> or <c>layout_style</c>.</summary>
+	public static string Text(PackageKind kind) => kind switch
+	{
+		PackageKind.LayoutStyle => "layout_style",
+		_ => kind.ToString().ToLowerInvariant()
+	};
+
+	/// <summary>Every kind, as <c>kind:</c> writes it, in declaration order.</summary>
+	public static IReadOnlyList<string> All { get; } = Enum.GetValues<PackageKind>().Select(Text).ToList();
+
+	/// <summary>The kind <paramref name="text"/> names, ignoring case; false for anything else.</summary>
+	public static bool TryParse(string text, out PackageKind kind)
+	{
+		foreach (var candidate in Enum.GetValues<PackageKind>())
+		{
+			if (string.Equals(Text(candidate), text.Trim(), StringComparison.OrdinalIgnoreCase))
+			{
+				kind = candidate;
+				return true;
+			}
+		}
+
+		kind = PackageKind.Softcode;
+		return false;
+	}
 }
 
 /// <summary>
@@ -347,7 +397,7 @@ public enum PackageApplicationDisplay
 public sealed record PackageFormatVersion(int Major, int Minor)
 {
 	/// <summary>The format version this parser implements.</summary>
-	public static PackageFormatVersion Supported { get; } = new(1, 28);
+	public static PackageFormatVersion Supported { get; } = new(1, 29);
 
 	public override string ToString() => Minor == 0 ? $"{Major}" : $"{Major}.{Minor}";
 }

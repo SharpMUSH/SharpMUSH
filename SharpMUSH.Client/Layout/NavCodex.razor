@@ -1,0 +1,66 @@
+@inherits NavChrome
+@using SharpMUSH.Library.Models.Portal.Navigation
+@inject IStringLocalizer<SharedResource> Loc
+
+@* The Codex layout style's site menu: a contents column down the left, like a manual's. The game's logo and name
+   (the link home) and search head it; each navigation group is a titled list of its destinations, with the current
+   page's lit; Build & manage follows when anything in it is visible to the viewer; the language and the account sit
+   at its foot. A section's own menu (the page-sidebar slot) stands right beside it as the open branch. Desktop only:
+   touch chrome keeps its header, drawer and tab bar. *@
+<nav class="phosphor-codex" aria-label="@Loc["NavSections"]">
+    <a href="/" class="phosphor-codex-brand @(IsHome ? "phosphor-codex-brand--on" : null)" aria-current="@(IsHome ? "page" : null)"
+       aria-label="@($"{GameName} · {Loc["Home"]}")">
+        <GameLogo Size="28" />
+        <span class="phosphor-codex-name">@GameName</span>
+    </a>
+    <button type="button" class="phosphor-codex-search" aria-haspopup="dialog" @onclick="OnSearch">
+        <MudIcon Icon="@Icons.Material.Outlined.Search" Size="Size.Small" />
+        <span>@Loc["NavSearchOpen"]</span>
+    </button>
+
+    <div class="phosphor-codex-groups">
+        @foreach (var group in Menu.Groups)
+        {
+            <section class="phosphor-codex-group" @key="group.Id">
+                <h2 class="phosphor-codex-group-label" id="@($"codex-group-{group.Id}")">@group.Label</h2>
+                <ul class="phosphor-codex-items" aria-labelledby="@($"codex-group-{group.Id}")">
+                    @foreach (var item in group.Items)
+                    {
+                        var current = item.IsCurrent(CurrentPath);
+                        <li @key="item.Key">
+                            <a href="@item.Href" class="phosphor-codex-item @(current ? "phosphor-codex-item--on" : null)"
+                               aria-current="@(current ? "page" : null)" target="@(item.External ? "_blank" : null)" rel="@(item.External ? "noopener" : null)">
+                                <MudIcon Icon="@(current ? item.FillIcon : item.OutlineIcon)" Size="Size.Small" />
+                                <span>@item.Label</span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+        @if (Build.Count > 0)
+        {
+            <section class="phosphor-codex-group">
+                <ul class="phosphor-codex-items">
+                    <li>
+                        <a href="@Build[0].Href" class="phosphor-codex-item @(IsBuildSection ? "phosphor-codex-item--on" : null)"
+                           aria-current="@(IsBuildSection ? "page" : null)">
+                            <MudIcon Icon="@Icons.Material.Outlined.Construction" Size="Size.Small" />
+                            <span>@Loc["NavBuildManage"]</span>
+                        </a>
+                    </li>
+                </ul>
+            </section>
+        }
+    </div>
+
+    <div class="phosphor-codex-foot">
+        <span class="phosphor-codex-lang"><LanguagePicker /></span>
+        <AccountButton Compact="true" />
+    </div>
+</nav>
+
+@code {
+    /// <summary>Opens the command palette.</summary>
+    [Parameter] public EventCallback OnSearch { get; set; }
+}

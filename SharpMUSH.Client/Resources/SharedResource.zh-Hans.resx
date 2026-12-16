@@ -10581,4 +10581,16 @@
     <value>速览资料</value>
     <comment>MT</comment>
   </data>
+  <data name="NavLayoutStyle" xml:space="preserve">
+    <value>布局样式</value>
+  </data>
+  <data name="NavLayoutStyleIntro" xml:space="preserve">
+    <value>门户放置菜单、页面和游戏的位置。您的选择保存在账户中，所有设备通用。</value>
+  </data>
+  <data name="NavLayoutStyleWithdrawn" xml:space="preserve">
+    <value>您选择的布局样式已不再提供，因此门户使用游戏默认样式。</value>
+  </data>
+  <data name="NavLayoutStyleSaveFailed" xml:space="preserve">
+    <value>无法保存布局样式：{0}</value>
+  </data>
 </root>

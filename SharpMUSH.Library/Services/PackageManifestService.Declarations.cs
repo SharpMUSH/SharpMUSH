@@ -25,8 +25,8 @@ public partial class PackageManifestService
 	private static PackageDeclarations ReadDeclarations(
 		Dictionary<string, object?> doc, PackageKind kind, List<PackageManifestIssue> issues)
 	{
-		// A theme package is told once, by ReadThemes, that it ships themes only.
-		if (kind == PackageKind.Theme)
+		// A theme or layout style package is told once, by ReadThemes or ReadLayouts, what it ships.
+		if (kind is PackageKind.Theme or PackageKind.LayoutStyle)
 		{
 			return PackageDeclarations.None;
 		}

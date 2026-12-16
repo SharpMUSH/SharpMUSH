@@ -23,9 +23,9 @@
 
 
 /* A theme's letterbox: bars across the top and bottom of the window right of the rail, --letterbox-h high (none
-   unless a theme sets it), drawn by --letterbox-bg's background layers. They lie over the page texture and under
-   the section sidebar and the page, so the sidebar sliding in and out passes over them and they never move. The
-   main column leaves room for them. Desktop only. */
+   unless a theme sets it), drawn by --letterbox-bg's background layers. They are part of the background: they lie
+   over the page texture and under the section sidebar and the page, which takes the whole column and scrolls over
+   them, so they never move and never take room from the page. Desktop only. */
 .phosphor-shell::after {
 	content: "";
 	position: absolute;
@@ -137,8 +137,6 @@
 	flex: 1;
 	min-height: 0;
 	overflow-y: auto;
-	/* Room for a theme's letterbox (.phosphor-shell::after), so the page scrolls between its bars. */
-	border-block: var(--letterbox-h, 0px) solid transparent;
 }
 /* The page takes the whole content column at every width, so a page's left edge always sits against the
    sidebar. A page that reads better narrower caps its own block (a form, an article's measure). */

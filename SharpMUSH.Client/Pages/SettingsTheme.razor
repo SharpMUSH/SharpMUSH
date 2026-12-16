@@ -8,6 +8,7 @@
 @inject ISnackbar Snackbar
 @inject IJSRuntime JS
 @inject NavigationManager Navigation
+@inject LayoutStyleService LayoutStyles
 
 @* Each of the account's characters with its own colour vision, theme, accent and image filters. The look is stored with the character, so
    it follows the player to every device, and the acting character's is the one the portal wears. An accent
@@ -34,6 +35,25 @@
                 <CapsuleButton Icon="@Icons.Material.Outlined.Close" OnClick="StopTrying" Disabled="keeping" Class="settings-theme-stop">@Loc["NavThemeTryStop"]</CapsuleButton>
             </span>
         </div>
+    }
+
+    @if (LayoutStyles.Choosable.Count > 0 || LayoutStyles.MineWithdrawn)
+    {
+        <KitCard Class="settings-theme-card settings-layout-card">
+            <div class="settings-theme-field settings-layout-field" id="layout-style">
+                <span class="settings-theme-label" id="layout-style-label">@Loc["NavLayoutStyle"]</span>
+                <div class="settings-theme-choices" role="radiogroup" aria-labelledby="layout-style-label" aria-describedby="layout-style-note">
+                    @LayoutChoice(null, Loc["NavThemeGameDefault", DefaultLayout.Name].Value, DefaultLayout)
+                    @foreach (var choice in LayoutStyles.Layouts.Where(l => LayoutStyles.Choosable.Contains(l.Id)))
+                    {
+                        @LayoutChoice(choice.Id, choice.Name, choice)
+                    }
+                </div>
+                <span class="settings-theme-note" id="layout-style-note">
+                    @Loc[LayoutStyles.MineWithdrawn ? "NavLayoutStyleWithdrawn" : "NavLayoutStyleIntro"]
+                </span>
+            </div>
+        </KitCard>
     }
 
     @if (AccountAuth.Characters.Count == 0)
@@ -242,6 +262,42 @@
     /// <summary>"deutan" is "NavThemeVisionDeutan".</summary>
     private static string VisionKey(string vision) => "NavThemeVision" + char.ToUpperInvariant(vision[0]) + vision[1..];
 
+    private bool _savingLayout;
+
+    private PortalLayoutStyle DefaultLayout =>
+        LayoutStyles.Layouts.FirstOrDefault(l => l.Id == LayoutStyles.DefaultLayoutId) ?? BuiltInLayoutStyles.Rail;
+
+    // A layout style drawn small in the theme in use, named under it. Choosing one saves it to the account and the
+    // portal moves into it at once, so there is nothing to try first; the game default follows staff's choice.
+    private RenderFragment LayoutChoice(string? layoutId, string label, PortalLayoutStyle layout) => __builder =>
+    {
+        var on = LayoutStyles.Mine == layoutId;
+        <div class="settings-theme-option" data-layout="@(layoutId ?? "default")">
+            <button type="button" role="radio" class="settings-theme-choice @(on ? "is-on" : null)" aria-checked="@(on ? "true" : "false")"
+                    disabled="@_savingLayout" @onclick="() => ChooseLayoutAsync(layoutId)">
+                <LayoutSchematic Layout="layout" />
+                <span class="settings-theme-choice-name">@label</span>
+            </button>
+        </div>
+    };
+
+    private async Task ChooseLayoutAsync(string? layoutId)
+    {
+        if (_savingLayout || LayoutStyles.Mine == layoutId && !LayoutStyles.MineWithdrawn) return;
+        _savingLayout = true;
+        try
+        {
+            if (await LayoutStyles.SetMineAsync(layoutId) is ApiFailure failure)
+            {
+                Snackbar.Add(Loc["NavLayoutStyleSaveFailed", failure.Message], Severity.Error);
+            }
+        }
+        finally
+        {
+            _savingLayout = false;
+        }
+    }
+
     protected override void OnInitialized()
     {
         // The account's character list links to a character's settings as /settings/theme#theme-7.
@@ -253,6 +309,7 @@
 
         Themes.OnThemeChanged += Changed;
         AccountAuth.AppearanceChanged += Changed;
+        LayoutStyles.Changed += Changed;
     }
 
     protected override async Task OnInitializedAsync() => await AccountAuth.GetCharactersAsync();
@@ -393,5 +450,6 @@
 
         Themes.OnThemeChanged -= Changed;
         AccountAuth.AppearanceChanged -= Changed;
+        LayoutStyles.Changed -= Changed;
     }
 }

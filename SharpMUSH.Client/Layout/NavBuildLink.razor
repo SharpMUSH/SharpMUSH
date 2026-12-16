@@ -1,0 +1,13 @@
+@inherits NavChrome
+@inject IStringLocalizer<SharedResource> Loc
+
+@* Build & manage as a bar's tool, for a viewer who may open anything in it: the Masthead, Console, Tiles and Tabs
+   bars end with it, beside search. *@
+@if (Build.Count > 0)
+{
+    <a href="@Build[0].Href" class="phosphor-masthead-link phosphor-masthead-build @(IsBuildSection ? "phosphor-masthead-link--on" : null)"
+       aria-current="@(IsBuildSection ? "page" : null)" title="@Loc["NavBuildManage"]">
+        <MudIcon Icon="@Icons.Material.Outlined.Construction" Size="Size.Small" />
+        <span class="phosphor-masthead-tool-label">@Loc["NavBuildManage"]</span>
+    </a>
+}

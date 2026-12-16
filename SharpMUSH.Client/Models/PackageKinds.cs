@@ -9,7 +9,7 @@ public static class PackageKinds
 {
 	/// <summary>The order the tags are listed in.</summary>
 	public static IReadOnlyList<PackageContents> Order { get; } =
-		[PackageContents.Softcode, PackageContents.Wiki, PackageContents.Application, PackageContents.Plugin, PackageContents.Ui, PackageContents.Theme];
+		[PackageContents.Softcode, PackageContents.Wiki, PackageContents.Application, PackageContents.Plugin, PackageContents.Ui, PackageContents.Theme, PackageContents.LayoutStyle];
 
 	/// <summary>What an installed package ships, from its kind and what it installed: objects or attributes are softcode.</summary>
 	public static PackageContents Of(PackageKind kind, int objectCount, int attributeCount, int wikiPageCount) =>
@@ -21,12 +21,13 @@ public static class PackageKinds
 			PackageKind.Plugin => PackageContents.Plugin,
 			PackageKind.Ui => PackageContents.Ui,
 			PackageKind.Theme => PackageContents.Theme,
+			PackageKind.LayoutStyle => PackageContents.LayoutStyle,
 			_ => PackageContents.None
 		};
 
 	/// <summary>The one kind a package's icon shows: what it mainly is.</summary>
 	public static PackageContents Primary(PackageContents contents) =>
-		new[] { PackageContents.Plugin, PackageContents.Application, PackageContents.Ui, PackageContents.Theme, PackageContents.Softcode, PackageContents.Wiki }
+		new[] { PackageContents.Plugin, PackageContents.Application, PackageContents.Ui, PackageContents.Theme, PackageContents.LayoutStyle, PackageContents.Softcode, PackageContents.Wiki }
 			.FirstOrDefault(kind => contents.HasFlag(kind), PackageContents.Softcode);
 
 	public static string Icon(PackageContents kind) => kind switch
@@ -36,6 +37,7 @@ public static class PackageKinds
 		PackageContents.Plugin => Icons.Material.Outlined.Extension,
 		PackageContents.Ui => Icons.Material.Outlined.WebAsset,
 		PackageContents.Theme => Icons.Material.Outlined.Palette,
+		PackageContents.LayoutStyle => Icons.Material.Outlined.ViewQuilt,
 		_ => Icons.Material.Outlined.Code
 	};
 
@@ -46,6 +48,7 @@ public static class PackageKinds
 		PackageContents.Plugin => localizer["PkgKindPlugin"],
 		PackageContents.Ui => "UI",
 		PackageContents.Theme => localizer["PkgKindTheme"],
+		PackageContents.LayoutStyle => localizer["PkgKindLayoutStyle"],
 		_ => localizer["PkgKindSoftcode"]
 	};
 }

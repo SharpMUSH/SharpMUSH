@@ -10581,4 +10581,16 @@
     <value>Aruncă o privire la profil</value>
     <comment>MT</comment>
   </data>
+  <data name="NavLayoutStyle" xml:space="preserve">
+    <value>Stil de aranjare</value>
+  </data>
+  <data name="NavLayoutStyleIntro" xml:space="preserve">
+    <value>Unde pune portalul meniul, paginile și jocul. Alegerea dumneavoastră rămâne pe cont, pe orice dispozitiv.</value>
+  </data>
+  <data name="NavLayoutStyleWithdrawn" xml:space="preserve">
+    <value>Stilul de aranjare ales nu mai este oferit, așa că portalul folosește implicitul jocului.</value>
+  </data>
+  <data name="NavLayoutStyleSaveFailed" xml:space="preserve">
+    <value>Stilul de aranjare nu a putut fi salvat: {0}</value>
+  </data>
 </root>

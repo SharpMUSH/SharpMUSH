@@ -1,0 +1,25 @@
+@inherits NavChrome
+@inject IStringLocalizer<SharedResource> Loc
+
+@* The site footer a layout style can turn on (footer: on): the game's name, then each navigation group's
+   destinations, under the page, as a newspaper's or a manual's back page lists its sections. *@
+<footer class="phosphor-sitefooter">
+    <a href="/" class="phosphor-sitefooter-brand">
+        <GameLogo Size="22" />
+        <span>@GameName</span>
+    </a>
+    @foreach (var group in Menu.Groups)
+    {
+        <section class="phosphor-sitefooter-group" @key="group.Id">
+            <h2 class="phosphor-sitefooter-label">@group.Label</h2>
+            <ul>
+                @foreach (var item in group.Items)
+                {
+                    <li @key="item.Key">
+                        <a href="@item.Href" target="@(item.External ? "_blank" : null)" rel="@(item.External ? "noopener" : null)">@item.Label</a>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+</footer>

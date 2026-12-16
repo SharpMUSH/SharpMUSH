@@ -64,6 +64,8 @@ public class SettingsRoutesTests : BunitContext
 		themes.Themes.Returns(BuiltInThemes.All);
 		themes.Defaults.Returns(new SharpMUSH.Library.API.PortalThemeDefaults(BuiltInThemes.PhosphorId, BuiltInThemes.DaylightId));
 		Services.AddSingleton(themes);
+		Services.AddSingleton(new LayoutStyleService(JSInterop.JSRuntime, Substitute.For<IHttpClientFactory>(),
+			Substitute.For<IAccountAuthState>(), new SidebarCollapseService(JSInterop.JSRuntime), NullLogger<LayoutStyleService>.Instance));
 
 		var cut = Render<SettingsTheme>();
 

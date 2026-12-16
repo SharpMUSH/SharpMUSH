@@ -10581,4 +10581,16 @@
     <value>Взглянуть на профиль</value>
     <comment>MT</comment>
   </data>
+  <data name="NavLayoutStyle" xml:space="preserve">
+    <value>Стиль раскладки</value>
+  </data>
+  <data name="NavLayoutStyleIntro" xml:space="preserve">
+    <value>Где портал размещает меню, страницы и игру. Выбор хранится в учётной записи, для всех устройств.</value>
+  </data>
+  <data name="NavLayoutStyleWithdrawn" xml:space="preserve">
+    <value>Выбранный стиль раскладки больше не предлагается, поэтому портал использует стиль по умолчанию в игре.</value>
+  </data>
+  <data name="NavLayoutStyleSaveFailed" xml:space="preserve">
+    <value>Не удалось сохранить стиль раскладки: {0}</value>
+  </data>
 </root>

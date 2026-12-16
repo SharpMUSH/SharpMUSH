@@ -9895,4 +9895,16 @@
     <value>Aperçu du profil</value>
     <comment>MT</comment>
   </data>
+  <data name="NavLayoutStyle" xml:space="preserve">
+    <value>Style de mise en page</value>
+  </data>
+  <data name="NavLayoutStyleIntro" xml:space="preserve">
+    <value>Où le portail place son menu, ses pages et le jeu. Votre choix est gardé sur votre compte, pour chaque appareil.</value>
+  </data>
+  <data name="NavLayoutStyleWithdrawn" xml:space="preserve">
+    <value>Le style de mise en page choisi n'est plus proposé ; le portail utilise celui par défaut du jeu.</value>
+  </data>
+  <data name="NavLayoutStyleSaveFailed" xml:space="preserve">
+    <value>Impossible d'enregistrer le style de mise en page : {0}</value>
+  </data>
 </root>

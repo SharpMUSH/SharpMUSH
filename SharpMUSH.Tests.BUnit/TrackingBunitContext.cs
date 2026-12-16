@@ -63,6 +63,10 @@ public abstract class TrackingBunitContext : BunitContext
 	/// An avatar finds a character's picture in the <see cref="CharacterDirectoryService"/> a test registers;
 	/// without one, nobody has a picture.
 	/// </para>
+	/// <para>
+	/// The shell is placed by <see cref="LayoutStyleService"/>; until something loads the game's layout styles it is
+	/// Rail, as on a game nobody has chosen one for.
+	/// </para>
 	/// </summary>
 	protected TrackingBunitContext()
 	{
@@ -101,6 +105,10 @@ public abstract class TrackingBunitContext : BunitContext
 		Services.TryAddSingleton(sp => new PreferencesService(sp.GetService<IHttpClientFactory>() ?? NoServer()));
 		Services.TryAddSingleton<PlaySettings>();
 		Services.TryAddSingleton<ConversationArchive>();
+		Services.TryAddSingleton(sp => new LayoutStyleService(sp.GetRequiredService<Microsoft.JSInterop.IJSRuntime>(),
+			sp.GetService<IHttpClientFactory>() ?? NoServer(), sp.GetRequiredService<IAccountAuthState>(),
+			sp.GetService<SidebarCollapseService>() ?? new SidebarCollapseService(sp.GetRequiredService<Microsoft.JSInterop.IJSRuntime>()),
+			NullLogger<LayoutStyleService>.Instance));
 		Services.TryAddSingleton(sp => new MailWatch(sp.GetRequiredService<MailService>(),
 			sp.GetService<ITerminalService>() ?? Substitute.For<ITerminalService>(), sp.GetRequiredService<IAccountAuthState>()));
 	}

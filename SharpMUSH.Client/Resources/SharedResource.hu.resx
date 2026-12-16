@@ -10581,4 +10581,16 @@
     <value>Profil gyors megtekintése</value>
     <comment>MT</comment>
   </data>
+  <data name="NavLayoutStyle" xml:space="preserve">
+    <value>Elrendezési stílus</value>
+  </data>
+  <data name="NavLayoutStyleIntro" xml:space="preserve">
+    <value>Hová teszi a portál a menüt, az oldalakat és a játékot. Az Ön választását a fiókja tárolja, minden eszközön.</value>
+  </data>
+  <data name="NavLayoutStyleWithdrawn" xml:space="preserve">
+    <value>A választott elrendezési stílus már nem elérhető, ezért a portál a játék alapértelmezését használja.</value>
+  </data>
+  <data name="NavLayoutStyleSaveFailed" xml:space="preserve">
+    <value>Az elrendezési stílus mentése nem sikerült: {0}</value>
+  </data>
 </root>

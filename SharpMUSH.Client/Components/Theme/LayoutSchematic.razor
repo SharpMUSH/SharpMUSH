@@ -1,0 +1,20 @@
+@* A layout style drawn small, in the theme in use: where its site menu, a section's menu, the page and (where it has
+   them) the docked game, "On this page" and the site footer go. For the layout style choosers, which show what each
+   one places before it is tried. *@
+<span class="layout-schematic" data-shell="@Layout.Shell" data-width="@Layout.Settings.Width" data-front="@Layout.Settings.FrontPage"
+      data-footer="@(Layout.Settings.Footer ? "on" : "off")" data-section="@Layout.Settings.SectionMenu" aria-hidden="true">
+    <i class="layout-schematic-menu"></i>
+    <i class="layout-schematic-section"></i>
+    <span class="layout-schematic-page">
+        <i class="layout-schematic-head"></i>
+        <i class="layout-schematic-line"></i>
+        <i class="layout-schematic-line layout-schematic-line--short"></i>
+        <i class="layout-schematic-foot"></i>
+    </span>
+    <i class="layout-schematic-toc"></i>
+    <i class="layout-schematic-dock"></i>
+</span>
+
+@code {
+    [Parameter, EditorRequired] public PortalLayoutStyle Layout { get; set; } = null!;
+}

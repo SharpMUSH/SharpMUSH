@@ -1,0 +1,71 @@
+@using SharpMUSH.Client.Services
+@inject IStringLocalizer<SharedResource> Loc
+
+@* A pop-out group in the Masthead's bar, a disclosure (not a menu): its button opens its links under the bar. A click
+   opens it, never a hover; Escape and a click outside close it and hand focus back, and following a link closes it.
+   Up and Down move between the links. *@
+<PopoverMenu Class="phosphor-masthead-dropdown" AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft" ArrowKeys="true"
+             Open="_open" OpenChanged="v => _open = v">
+    <Activator>
+        <button type="button" class="phosphor-masthead-link @(Current ? "phosphor-masthead-link--on" : null)"
+                aria-expanded="@(_open ? "true" : "false")" aria-controls="@(_open ? PanelId : null)"
+                aria-label="@Name" @onclick="() => _open = !_open" @onkeydown="CloseOnEscape">
+            <span>@Group.Label</span>
+            <MudIcon Icon="@Icons.Material.Outlined.ExpandMore" Size="Size.Small" />
+        </button>
+    </Activator>
+    <ChildContent>
+        <div id="@PanelId" class="phosphor-rail-flyout-panel">
+            <ul class="phosphor-rail-flyout-items" aria-label="@Group.Label">
+                @foreach (var item in Group.Items)
+                {
+                    var current = item.IsCurrent(Path);
+                    <li @key="item.Key">
+                        @if (item.External)
+                        {
+                            <a href="@item.Href" class="phosphor-rail-flyout-item" target="_blank" rel="noopener" @onclick="() => _open = false">
+                                <MudIcon Icon="@item.OutlineIcon" Size="Size.Small" />
+                                <span>@item.Label</span>
+                            </a>
+                        }
+                        else
+                        {
+                            <a href="@item.Href" class="phosphor-rail-flyout-item @(current ? "phosphor-rail-flyout-item--on" : null)"
+                               aria-current="@(current ? "page" : null)" @onclick="() => _open = false">
+                                <MudIcon Icon="@item.OutlineIcon" Size="Size.Small" />
+                                <span>@item.Label</span>
+                            </a>
+                        }
+                    </li>
+                }
+            </ul>
+        </div>
+    </ChildContent>
+</PopoverMenu>
+
+@code {
+    [Parameter, EditorRequired] public ResolvedNavGroup Group { get; set; } = null!;
+
+    /// <summary>The page shown. A new one closes the list.</summary>
+    [Parameter, EditorRequired] public string Path { get; set; } = "/";
+
+    private bool _open;
+    private string? _shownAt;
+
+    private bool Current => Group.IsCurrent(Path);
+
+    private string PanelId => $"masthead-menu-{Group.Id}";
+
+    private string Name => Current ? Loc["NavFlyoutHoldsCurrent", Group.Label].Value : Group.Label;
+
+    protected override void OnParametersSet()
+    {
+        if (_shownAt is not null && _shownAt != Path) _open = false;
+        _shownAt = Path;
+    }
+
+    private void CloseOnEscape(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") _open = false;
+    }
+}

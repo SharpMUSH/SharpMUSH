@@ -12,7 +12,24 @@ public sealed class SidebarCollapseService(IJSRuntime js)
 {
 	private const string KeyPrefix = "sharpmush.sidebar.";
 
-	private readonly Dictionary<string, bool> _known = new(StringComparer.OrdinalIgnoreCase);
+	private readonly Dictionary<string, bool?> _known = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>Whether a section the player has not folded or opened starts folded: the layout style's section menu.</summary>
+	private bool _default;
+
+	/// <summary>
+	/// Sets whether a section the player has not folded or opened starts folded (the layout style's <c>section_menu</c>);
+	/// every section that follows it is told.
+	/// </summary>
+	public void SetDefault(bool folded)
+	{
+		if (_default == folded) return;
+		_default = folded;
+		foreach (var section in _known.Where(known => known.Value is null).Select(known => known.Key).ToList())
+		{
+			Changed?.Invoke(section);
+		}
+	}
 
 	/// <summary>Raised with the section key after its state changes.</summary>
 	public event Action<string>? Changed;
@@ -22,13 +39,13 @@ public sealed class SidebarCollapseService(IJSRuntime js)
 	{
 		if (_known.TryGetValue(section, out var known))
 		{
-			return known;
+			return known ?? _default;
 		}
 
 		var stored = await js.GetItemAsync(BrowserStore.Local, KeyPrefix + section);
-		var collapsed = string.Equals(stored, "1", StringComparison.Ordinal);
+		bool? collapsed = stored switch { "1" => true, "0" => false, _ => null };
 		_known[section] = collapsed;
-		return collapsed;
+		return collapsed ?? _default;
 	}
 
 	/// <summary>Sets and remembers <paramref name="section"/>'s state.</summary>

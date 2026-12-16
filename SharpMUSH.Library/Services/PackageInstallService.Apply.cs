@@ -52,9 +52,9 @@ public partial class PackageInstallService
 		IPackageFileSource? fileSource,
 		CancellationToken cancellationToken)
 	{
-		if (manifest.Kind == PackageKind.Theme)
+		if (manifest.Kind is PackageKind.Theme or PackageKind.LayoutStyle)
 		{
-			return new Error<string>($"{manifest.Name} is a theme package; the theme package installer applies it.");
+			return new Error<string>($"{manifest.Name} is a {PackageKindNames.Text(manifest.Kind).Replace('_', ' ')} package; the {PackageKindNames.Text(manifest.Kind).Replace('_', ' ')} package installer applies it.");
 		}
 
 		var manifestIssues = PackageManifestService.ValidateWikiLandingPage(manifest);

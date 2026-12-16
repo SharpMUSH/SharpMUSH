@@ -116,7 +116,7 @@ public static class PackageManifestWriter
 
 		if (manifest.Kind != PackageKind.Softcode)
 		{
-			yaml.Append("kind: ").AppendLine(manifest.Kind.ToString().ToLowerInvariant());
+			yaml.Append("kind: ").AppendLine(PackageKindNames.Text(manifest.Kind));
 		}
 
 		if (manifest.Authors.Count > 0)
