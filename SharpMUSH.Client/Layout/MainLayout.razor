@@ -211,48 +211,11 @@
             </div>
         }
 
-        @* Always mounted: it logs the character in on load. Play is where the game is played; the command palette
-           shows this one, docked at the bottom, for an advanced user reading what the connection receives. *@
-        <div class="phosphor-terminal-host @(TerminalShown ? "phosphor-terminal-host--shown" : null) @(TerminalDocked ? "phosphor-terminal-host--docked" : null)"
-             hidden="@(!TerminalShown)" role="@(TerminalShown ? "region" : null)" aria-label="@(TerminalShown ? Loc["NavBackgroundTerminal"].Value : null)">
-            @if (TerminalDocked && LayoutShells.PanesTheGame(Shell))
-            {
-                @* Workbench, Tiles and Windows give the game a pane or a window of its own beside the page. *@
-                <div class="phosphor-terminal-host-bar phosphor-pane-bar" data-window="@NavWindows.GameWindow">
-                    <MudIcon Icon="@Icons.Material.Outlined.Terminal" Size="Size.Small" />
-                    <span class="phosphor-pane-title">@GameTitle</span>
-                    <a href="/play" class="phosphor-terminal-host-play">@Loc["NavConsoleOpenPlay"]</a>
-                    @if (Shell == LayoutShells.Windows)
-                    {
-                        @WindowButtons(NavWindows.GameWindow)
-                    }
-                    else if (Shell == LayoutShells.Workbench)
-                    {
-                        <MudIconButton Icon="@Icons.Material.Outlined.Close" Size="Size.Small" aria-label="@Loc["NavGameHide"]"
-                                       title="@Loc["NavGameHide"]" OnClick="@(() => Workspace.ShowGameAsync(false))" />
-                    }
-                </div>
-            }
-            else if (TerminalDocked)
-            {
-                @* The Console layout style docks the game under every page but Play, where the game is the page, and it
-                   still takes input there. *@
-                <div class="phosphor-terminal-host-bar">
-                    <span>@Loc["NavBackgroundTerminal"]</span>
-                    <a href="/play" class="phosphor-terminal-host-play">@Loc["NavConsoleOpenPlay"]</a>
-                </div>
-            }
-            else if (TerminalShown)
-            {
-                <div class="phosphor-terminal-host-bar">
-                    <span>@Loc["NavBackgroundTerminal"]</span>
-                    <MudIconButton Icon="@Icons.Material.Outlined.Close" Size="Size.Small" aria-label="@Loc["NavBackgroundTerminalHide"]"
-                                   title="@Loc["NavBackgroundTerminalHide"]" OnClick="@(() => BackgroundTerminal?.Set(false))" />
-                </div>
-            }
-            @* Docked, it takes input like Play's; keyed so it mounts afresh when it docks or undocks. *@
-            <GlobalTerminal @key="TerminalDocked" Terminal="Terminal" Interactive="TerminalDocked" />
-        </div>
+        @* The game's connection: under Windows it is a window of its own, outside the page's, so either can be in front. *@
+        @if (Shell != LayoutShells.Windows)
+        {
+            @TerminalHost
+        }
 
         @* Mobile-only hybrid bottom navigation. The primary destinations stay visible (the
            research-backed pattern for engagement/discoverability); "Menu" opens the full
@@ -275,6 +238,11 @@
             </nav>
         }
     </div>
+
+    @if (Shell == LayoutShells.Windows)
+    {
+        @TerminalHost
+    }
 
     <CommandPalette @bind-Open="_paletteOpen" />
 
@@ -434,6 +402,51 @@
     private RenderFragment PageSidebar => @<aside class="phosphor-pagebar" aria-label="@Loc["NavSectionMenu"]">
         <SectionOutlet SectionName="@PageSidebarSlot.Name" />
     </aside>;
+
+    private RenderFragment TerminalHost => @<text>
+    @* Always mounted: it logs the character in on load. Play is where the game is played; the command palette
+       shows this one, docked at the bottom, for an advanced user reading what the connection receives. *@
+    <div class="phosphor-terminal-host @(TerminalShown ? "phosphor-terminal-host--shown" : null) @(TerminalDocked ? "phosphor-terminal-host--docked" : null)"
+         hidden="@(!TerminalShown)" role="@(TerminalShown ? "region" : null)" aria-label="@(TerminalShown ? Loc["NavBackgroundTerminal"].Value : null)">
+        @if (TerminalDocked && LayoutShells.PanesTheGame(Shell))
+        {
+            @* Workbench, Tiles and Windows give the game a pane or a window of its own beside the page. *@
+            <div class="phosphor-terminal-host-bar phosphor-pane-bar" data-window="@NavWindows.GameWindow">
+                <MudIcon Icon="@Icons.Material.Outlined.Terminal" Size="Size.Small" />
+                <span class="phosphor-pane-title">@GameTitle</span>
+                <a href="/play" class="phosphor-terminal-host-play">@Loc["NavConsoleOpenPlay"]</a>
+                @if (Shell == LayoutShells.Windows)
+                {
+                    @WindowButtons(NavWindows.GameWindow)
+                }
+                else if (Shell == LayoutShells.Workbench)
+                {
+                    <MudIconButton Icon="@Icons.Material.Outlined.Close" Size="Size.Small" aria-label="@Loc["NavGameHide"]"
+                                   title="@Loc["NavGameHide"]" OnClick="@(() => Workspace.ShowGameAsync(false))" />
+                }
+            </div>
+        }
+        else if (TerminalDocked)
+        {
+            @* The Console layout style docks the game under every page but Play, where the game is the page, and it
+               still takes input there. *@
+            <div class="phosphor-terminal-host-bar">
+                <span>@Loc["NavBackgroundTerminal"]</span>
+                <a href="/play" class="phosphor-terminal-host-play">@Loc["NavConsoleOpenPlay"]</a>
+            </div>
+        }
+        else if (TerminalShown)
+        {
+            <div class="phosphor-terminal-host-bar">
+                <span>@Loc["NavBackgroundTerminal"]</span>
+                <MudIconButton Icon="@Icons.Material.Outlined.Close" Size="Size.Small" aria-label="@Loc["NavBackgroundTerminalHide"]"
+                               title="@Loc["NavBackgroundTerminalHide"]" OnClick="@(() => BackgroundTerminal?.Set(false))" />
+            </div>
+        }
+        @* Docked, it takes input like Play's; keyed so it mounts afresh when it docks or undocks. *@
+        <GlobalTerminal @key="TerminalDocked" Terminal="Terminal" Interactive="TerminalDocked" />
+    </div>
+    </text>;
 
     /// <summary>The game's pane or window: Play, and who is playing.</summary>
     private string GameTitle => (Terminal.ConnectedPlayerName ?? AccountAuth.ActiveCharacter?.Name) is { } name
