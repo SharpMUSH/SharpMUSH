@@ -1,0 +1,76 @@
+@inherits NavChrome
+@using System.Globalization
+@using SharpMUSH.Library.Models.Portal.Navigation
+@inject IStringLocalizer<SharedResource> Loc
+@inject TimeProvider Time
+
+@* The Broadsheet layout style's site menu, set like a newspaper's front: a folio line with today's date and the tools
+   (Build & manage, search, the language, the account), the game's logo and name centred as the nameplate (the link
+   home, set largest on Home), and a ruled bar of the game's navigation groups under it. An inline group's
+   destinations are links in the bar; a section group is one link, to its first destination; a pop-out group is a
+   drop-down. Desktop only: touch chrome keeps its header, drawer and tab bar under every layout style. *@
+<header class="phosphor-broadsheet @(IsHome ? "phosphor-broadsheet--front" : null)">
+    <div class="phosphor-broadsheet-folio">
+        <time class="phosphor-broadsheet-date" datetime="@Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">
+            @Today.ToString("D", CultureInfo.CurrentCulture)
+        </time>
+        <div class="phosphor-masthead-tools">
+            @if (Build.Count > 0)
+            {
+                <a href="@Build[0].Href" class="phosphor-masthead-link phosphor-masthead-build @(IsBuildSection ? "phosphor-masthead-link--on" : null)"
+                   aria-current="@(IsBuildSection ? "page" : null)" title="@Loc["NavBuildManage"]">
+                    <MudIcon Icon="@Icons.Material.Outlined.Construction" Size="Size.Small" />
+                    <span class="phosphor-masthead-tool-label">@Loc["NavBuildManage"]</span>
+                </a>
+            }
+            <button type="button" class="phosphor-masthead-search" aria-label="@Loc["NavSearchOpen"]" title="@Loc["NavSearchOpen"]"
+                    aria-haspopup="dialog" @onclick="OnSearch">
+                <MudIcon Icon="@Icons.Material.Outlined.Search" Size="Size.Small" />
+                <span class="phosphor-masthead-search-hint">@Loc["NavSearchOpen"]</span>
+            </button>
+            <span class="phosphor-masthead-lang"><LanguagePicker /></span>
+            <AccountButton Compact="true" />
+        </div>
+    </div>
+
+    <a href="/" class="phosphor-broadsheet-nameplate" aria-current="@(IsHome ? "page" : null)" aria-label="@($"{GameName} · {Loc["Home"]}")">
+        <GameLogo Size="@(IsHome ? 46 : 30)" />
+        <span class="phosphor-broadsheet-name">@GameName</span>
+    </a>
+
+    <nav class="phosphor-broadsheet-sections" aria-label="@Loc["NavSections"]">
+        <ul class="phosphor-broadsheet-groups">
+            @foreach (var group in Menu.Groups)
+            {
+                if (group.Mode == NavGroupModes.Inline)
+                {
+                    foreach (var item in group.Items)
+                    {
+                        <li @key="item.Key">@Link(item.Href, item.Label, item.IsCurrent(CurrentPath), item.External)</li>
+                    }
+                }
+                else if (group.Mode == NavGroupModes.Flyout)
+                {
+                    <li @key="group.Id"><NavMastheadMenu Group="group" Path="@CurrentPath" /></li>
+                }
+                else
+                {
+                    <li @key="group.Id">@Link(group.Items[0].Href, group.Label, group.IsCurrent(CurrentPath), false)</li>
+                }
+            }
+        </ul>
+    </nav>
+</header>
+
+@code {
+    /// <summary>Opens the command palette.</summary>
+    [Parameter] public EventCallback OnSearch { get; set; }
+
+    /// <summary>The reader's date, for the folio line.</summary>
+    private DateTime Today => Time.GetLocalNow().Date;
+
+    private RenderFragment Link(string href, string label, bool current, bool external) => external
+        ? @<a href="@href" class="phosphor-masthead-link" target="_blank" rel="noopener">@label</a>
+        : @<a href="@href" class="phosphor-masthead-link @(current ? "phosphor-masthead-link--on" : null)"
+              aria-current="@(current ? "page" : null)">@label</a>;
+}

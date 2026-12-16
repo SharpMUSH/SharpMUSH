@@ -6,15 +6,9 @@
    game's logo and name (the link home), then the game's navigation groups. An inline group's destinations are links
    in the bar; a section group is one link, to its first destination; a pop-out group is a drop-down. The bar ends
    with Build & manage (when anything in it is visible to the viewer), search (the command palette), the language and
-   the account. The Console's strip folds the groups into a Menu button that opens the drawer. Desktop only: touch
+   the account. The Console's strip folds the groups into a Menu button at its left edge, above the drawer it opens. Desktop only: touch
    chrome keeps its header, drawer and tab bar under every layout style. *@
 <header class="phosphor-masthead @(Strip ? "phosphor-masthead--strip" : null)">
-    <a href="/" class="phosphor-masthead-brand @(IsHome ? "phosphor-masthead-brand--on" : null)" aria-current="@(IsHome ? "page" : null)"
-       aria-label="@($"{GameName} · {Loc["Home"]}")">
-        <GameLogo Size="@(Strip ? 22 : 30)" />
-        <span class="phosphor-masthead-name">@GameName</span>
-    </a>
-
     @if (Strip)
     {
         <button type="button" class="phosphor-masthead-link phosphor-masthead-menu" aria-haspopup="dialog" @onclick="OnMenu">
@@ -22,7 +16,13 @@
             <span>@Loc["NavMenuLabel"]</span>
         </button>
     }
-    else
+    <a href="/" class="phosphor-masthead-brand @(IsHome ? "phosphor-masthead-brand--on" : null)" aria-current="@(IsHome ? "page" : null)"
+       aria-label="@($"{GameName} · {Loc["Home"]}")">
+        <GameLogo Size="@(Strip ? 22 : 30)" />
+        <span class="phosphor-masthead-name">@GameName</span>
+    </a>
+
+    @if (!Strip)
     {
         <nav class="phosphor-masthead-nav" aria-label="@Loc["NavSections"]">
             <ul class="phosphor-masthead-groups">

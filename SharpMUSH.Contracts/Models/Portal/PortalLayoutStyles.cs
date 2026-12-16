@@ -14,6 +14,10 @@ public static class LayoutShells
 	/// <summary>A bar across the top with the game's name and its menu groups as drop-downs.</summary>
 	public const string Masthead = "masthead";
 
+	/// <summary>A newspaper's front: the date and tools over the game's name set large, the menu groups in a ruled bar
+	/// under it, and the page between column rules with the section's own menu on its right.</summary>
+	public const string Broadsheet = "broadsheet";
+
 	/// <summary>A contents tree down the left, with the section's own menu under it, like a manual.</summary>
 	public const string Codex = "codex";
 
@@ -21,7 +25,7 @@ public static class LayoutShells
 	public const string Console = "console";
 
 	/// <summary>Every shell, in the order the admin page lists them.</summary>
-	public static readonly IReadOnlyList<string> All = [Rail, Masthead, Codex, Console];
+	public static readonly IReadOnlyList<string> All = [Rail, Masthead, Broadsheet, Codex, Console];
 }
 
 /// <summary>A layout style's settings, each one of a fixed list (<see cref="LayoutStyleChoices"/>).</summary>
@@ -85,8 +89,8 @@ public static class BuiltInLayoutStyles
 	public static readonly PortalLayoutStyle Console = new(ConsoleId, "Console", LayoutShells.Console,
 		new PortalLayoutSettings(SectionMenu: LayoutStyleChoices.Folded), BuiltIn: true);
 
-	/// <summary>Masthead with the game's banner across Home, like a newspaper's front page.</summary>
-	public static readonly PortalLayoutStyle Broadsheet = new(BroadsheetId, "Broadsheet", LayoutShells.Masthead,
+	/// <summary>A newspaper's front page: its nameplate, a ruled section bar, and the game's picture as Home's lead.</summary>
+	public static readonly PortalLayoutStyle Broadsheet = new(BroadsheetId, "Broadsheet", LayoutShells.Broadsheet,
 		new PortalLayoutSettings(Width: LayoutStyleChoices.Wide, FrontPage: LayoutStyleChoices.Picture, Footer: true), BuiltIn: true);
 
 	/// <summary>Every built-in layout style, the game's first default first.</summary>

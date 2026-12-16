@@ -11,7 +11,7 @@ Two version numbers matter:
 
 ### Added
 
-- Layout styles for the portal: where it puts its menus, pages and game, under any theme. Rail is the icon rail the portal has always had; Masthead puts the site menu across the top, Broadsheet is a Masthead with a big front-page picture and a site footer, Codex lists the menu down the left with "On this page" on the right, and Console keeps a thin top strip with the game docked along the bottom. Staff pick the default and which ones players may choose in Admin › Portal › Layout styles, and can make their own from a shell, page width, front page, section menu, footer and an optional stylesheet. Players choose in Settings › Theme, kept on their account for every device. The multi-character client keeps the rail.
+- Layout styles for the portal: where it puts its menus, pages and game, under any theme. Rail is the icon rail the portal has always had; Masthead puts the site menu across the top, Broadsheet is set like a newspaper's front page, the game's name large over a ruled section bar, its picture leading Home and the section menu on the right, Codex lists the menu down the left with "On this page" on the right, and Console keeps a thin top strip, its Menu at the left edge, with the game docked along the bottom. Staff pick the default and which ones players may choose in Admin › Portal › Layout styles, and can make their own from a shell, page width, front page, section menu, footer and an optional stylesheet. Players choose in Settings › Theme, kept on their account for every device. The multi-character client keeps the rail.
 - Layout style packages (`kind: layout_style`, listed under `layout_styles:`, package format 1.29) install layout styles the same way theme packages install themes.
 
 ### Changed

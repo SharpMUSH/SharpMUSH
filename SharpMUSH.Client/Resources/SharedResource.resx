@@ -15747,6 +15747,9 @@
   <data name="AdmLayoutShell_masthead" xml:space="preserve">
     <value>Masthead</value>
   </data>
+  <data name="AdmLayoutShell_broadsheet" xml:space="preserve">
+    <value>Broadsheet</value>
+  </data>
   <data name="AdmLayoutShell_codex" xml:space="preserve">
     <value>Codex</value>
   </data>
@@ -15758,6 +15761,9 @@
   </data>
   <data name="AdmLayoutShellDesc_masthead" xml:space="preserve">
     <value>Site menu across the top, like a website.</value>
+  </data>
+  <data name="AdmLayoutShellDesc_broadsheet" xml:space="preserve">
+    <value>Newspaper front: the game's name large over a ruled section bar, the section menu on the right.</value>
   </data>
   <data name="AdmLayoutShellDesc_codex" xml:space="preserve">
     <value>Full menu down the left, with "On this page" on the right.</value>
