@@ -109,6 +109,7 @@ public abstract class TrackingBunitContext : BunitContext
 			sp.GetService<IHttpClientFactory>() ?? NoServer(), sp.GetRequiredService<IAccountAuthState>(),
 			sp.GetService<SidebarCollapseService>() ?? new SidebarCollapseService(sp.GetRequiredService<Microsoft.JSInterop.IJSRuntime>()),
 			NullLogger<LayoutStyleService>.Instance));
+		Services.TryAddSingleton(sp => new WorkspaceService(sp.GetRequiredService<Microsoft.JSInterop.IJSRuntime>()));
 		Services.TryAddSingleton(sp => new MailWatch(sp.GetRequiredService<MailService>(),
 			sp.GetService<ITerminalService>() ?? Substitute.For<ITerminalService>(), sp.GetRequiredService<IAccountAuthState>()));
 	}

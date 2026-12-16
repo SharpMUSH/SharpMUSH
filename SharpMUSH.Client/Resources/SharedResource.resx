@@ -15852,4 +15852,70 @@
   <data name="PkgUninstallLayoutBody" xml:space="preserve">
     <value>Its layout styles leave the list, and players who chose one get the game's default. It is refused while one of its layout styles is the game's default.</value>
   </data>
+  <data name="NavOpenPages" xml:space="preserve">
+    <value>Open pages</value>
+  </data>
+  <data name="NavClosePage" xml:space="preserve">
+    <value>Close {0}</value>
+  </data>
+  <data name="NavLauncher" xml:space="preserve">
+    <value>Open a page</value>
+  </data>
+  <data name="NavRecentlyClosed" xml:space="preserve">
+    <value>Recently closed</value>
+  </data>
+  <data name="NavGameBeside" xml:space="preserve">
+    <value>Game beside the page</value>
+  </data>
+  <data name="NavGameHide" xml:space="preserve">
+    <value>Hide the game</value>
+  </data>
+  <data name="NavTileBoard" xml:space="preserve">
+    <value>Board</value>
+  </data>
+  <data name="NavTileBoardBeside" xml:space="preserve">
+    <value>Game beside</value>
+  </data>
+  <data name="NavTileBoardUnder" xml:space="preserve">
+    <value>Game under</value>
+  </data>
+  <data name="NavTileBoardPage" xml:space="preserve">
+    <value>Page only</value>
+  </data>
+  <data name="NavWindows" xml:space="preserve">
+    <value>Open windows</value>
+  </data>
+  <data name="NavWindowMinimise" xml:space="preserve">
+    <value>Minimise</value>
+  </data>
+  <data name="NavWindowMaximise" xml:space="preserve">
+    <value>Maximise</value>
+  </data>
+  <data name="NavWindowRestore" xml:space="preserve">
+    <value>Restore</value>
+  </data>
+  <data name="AdmLayoutShell_workbench" xml:space="preserve">
+    <value>Workbench</value>
+  </data>
+  <data name="AdmLayoutShell_tabs" xml:space="preserve">
+    <value>Tabs</value>
+  </data>
+  <data name="AdmLayoutShell_tiles" xml:space="preserve">
+    <value>Tiles</value>
+  </data>
+  <data name="AdmLayoutShell_windows" xml:space="preserve">
+    <value>Windows</value>
+  </data>
+  <data name="AdmLayoutShellDesc_workbench" xml:space="preserve">
+    <value>Activity bar, side panel and page tabs, the game in a group beside the page, a status bar.</value>
+  </data>
+  <data name="AdmLayoutShellDesc_tabs" xml:space="preserve">
+    <value>A tab strip of open pages with a launcher; the page takes the rest.</value>
+  </data>
+  <data name="AdmLayoutShellDesc_tiles" xml:space="preserve">
+    <value>A toolbar over a board of tiles: the page, the game and the widgets.</value>
+  </data>
+  <data name="AdmLayoutShellDesc_windows" xml:space="preserve">
+    <value>A desktop with the page and the game in windows, and a taskbar.</value>
+  </data>
 </root>

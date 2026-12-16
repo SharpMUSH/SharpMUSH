@@ -10596,4 +10596,46 @@
   <data name="NavLayoutStyleSaveFailed" xml:space="preserve">
     <value>Не удалось сохранить стиль раскладки: {0}</value>
   </data>
+  <data name="NavOpenPages" xml:space="preserve">
+    <value>Открытые страницы</value>
+  </data>
+  <data name="NavClosePage" xml:space="preserve">
+    <value>Закрыть «{0}»</value>
+  </data>
+  <data name="NavLauncher" xml:space="preserve">
+    <value>Открыть страницу</value>
+  </data>
+  <data name="NavRecentlyClosed" xml:space="preserve">
+    <value>Недавно закрытые</value>
+  </data>
+  <data name="NavGameBeside" xml:space="preserve">
+    <value>Игра рядом со страницей</value>
+  </data>
+  <data name="NavGameHide" xml:space="preserve">
+    <value>Скрыть игру</value>
+  </data>
+  <data name="NavTileBoard" xml:space="preserve">
+    <value>Доска</value>
+  </data>
+  <data name="NavTileBoardBeside" xml:space="preserve">
+    <value>Игра сбоку</value>
+  </data>
+  <data name="NavTileBoardUnder" xml:space="preserve">
+    <value>Игра снизу</value>
+  </data>
+  <data name="NavTileBoardPage" xml:space="preserve">
+    <value>Только страница</value>
+  </data>
+  <data name="NavWindows" xml:space="preserve">
+    <value>Открытые окна</value>
+  </data>
+  <data name="NavWindowMinimise" xml:space="preserve">
+    <value>Свернуть</value>
+  </data>
+  <data name="NavWindowMaximise" xml:space="preserve">
+    <value>Развернуть</value>
+  </data>
+  <data name="NavWindowRestore" xml:space="preserve">
+    <value>Восстановить</value>
+  </data>
 </root>

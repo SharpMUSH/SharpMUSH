@@ -1,0 +1,69 @@
+@inherits NavChrome
+@using SharpMUSH.Client.Services
+@inject IStringLocalizer<SharedResource> Loc
+@inject WorkspaceService Workspace
+@inject AccountAuthService AccountAuth
+
+@* The Tiles layout style's toolbar across the top: Menu (the drawer with every group) at its left edge, the game's logo
+   and name (the link home), then the board, which sets out the tiles under it: the game beside the page, the game
+   under the page, or the page alone. A visitor has no game to set out and sees no board. Search, the language and the
+   account end the bar. Desktop only: touch chrome keeps its header, drawer and tab bar. *@
+<header class="phosphor-tilebar">
+    <button type="button" class="phosphor-masthead-link phosphor-masthead-menu" aria-haspopup="dialog" @onclick="OnMenu">
+        <MudIcon Icon="@Icons.Material.Outlined.Menu" Size="Size.Small" />
+        <span>@Loc["NavMenuLabel"]</span>
+    </button>
+    <a href="/" class="phosphor-masthead-brand" aria-label="@($"{GameName} · {Loc["Home"]}")">
+        <GameLogo Size="22" />
+        <span class="phosphor-tilebar-name">@GameName</span>
+    </a>
+
+    @if (AccountAuth.IsLoggedIn && !IsUnder("/play"))
+    {
+        <div class="phosphor-tilebar-board" role="group" aria-label="@Loc["NavTileBoard"]">
+            @Board(TileBoards.Beside, Icons.Material.Outlined.VerticalSplit, Loc["NavTileBoardBeside"])
+            @Board(TileBoards.Under, Icons.Material.Outlined.HorizontalSplit, Loc["NavTileBoardUnder"])
+            @Board(TileBoards.PageOnly, Icons.Material.Outlined.CropSquare, Loc["NavTileBoardPage"])
+        </div>
+    }
+
+    <div class="phosphor-masthead-tools">
+        <button type="button" class="phosphor-masthead-search" aria-label="@Loc["NavSearchOpen"]" title="@Loc["NavSearchOpen"]"
+                aria-haspopup="dialog" @onclick="OnSearch">
+            <MudIcon Icon="@Icons.Material.Outlined.Search" Size="Size.Small" />
+            <span class="phosphor-masthead-search-hint">@Loc["NavSearchOpen"]</span>
+        </button>
+        <span class="phosphor-masthead-lang"><LanguagePicker /></span>
+        <AccountButton Compact="true" />
+    </div>
+</header>
+
+@code {
+    /// <summary>Opens the command palette.</summary>
+    [Parameter] public EventCallback OnSearch { get; set; }
+
+    /// <summary>Menu: opens the drawer with every group.</summary>
+    [Parameter] public EventCallback OnMenu { get; set; }
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        Workspace.Changed += OnWorkspaceChanged;
+    }
+
+    private void OnWorkspaceChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private RenderFragment Board(string board, string icon, string label) =>
+        @<button type="button" class="phosphor-tilebar-choice @(Workspace.Board == board ? "phosphor-tilebar-choice--on" : null)"
+                 aria-pressed="@(Workspace.Board == board ? "true" : "false")" title="@label"
+                 @onclick="() => Workspace.SetBoardAsync(board)">
+            <MudIcon Icon="@icon" Size="Size.Small" />
+            <span>@label</span>
+        </button>;
+
+    public override void Dispose()
+    {
+        Workspace.Changed -= OnWorkspaceChanged;
+        base.Dispose();
+    }
+}

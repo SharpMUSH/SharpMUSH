@@ -10596,4 +10596,46 @@
   <data name="NavLayoutStyleSaveFailed" xml:space="preserve">
     <value>No se pudo guardar el estilo de diseño: {0}</value>
   </data>
+  <data name="NavOpenPages" xml:space="preserve">
+    <value>Páginas abiertas</value>
+  </data>
+  <data name="NavClosePage" xml:space="preserve">
+    <value>Cerrar {0}</value>
+  </data>
+  <data name="NavLauncher" xml:space="preserve">
+    <value>Abrir una página</value>
+  </data>
+  <data name="NavRecentlyClosed" xml:space="preserve">
+    <value>Cerradas recientemente</value>
+  </data>
+  <data name="NavGameBeside" xml:space="preserve">
+    <value>Juego junto a la página</value>
+  </data>
+  <data name="NavGameHide" xml:space="preserve">
+    <value>Ocultar el juego</value>
+  </data>
+  <data name="NavTileBoard" xml:space="preserve">
+    <value>Tablero</value>
+  </data>
+  <data name="NavTileBoardBeside" xml:space="preserve">
+    <value>Juego al lado</value>
+  </data>
+  <data name="NavTileBoardUnder" xml:space="preserve">
+    <value>Juego debajo</value>
+  </data>
+  <data name="NavTileBoardPage" xml:space="preserve">
+    <value>Solo la página</value>
+  </data>
+  <data name="NavWindows" xml:space="preserve">
+    <value>Ventanas abiertas</value>
+  </data>
+  <data name="NavWindowMinimise" xml:space="preserve">
+    <value>Minimizar</value>
+  </data>
+  <data name="NavWindowMaximise" xml:space="preserve">
+    <value>Maximizar</value>
+  </data>
+  <data name="NavWindowRestore" xml:space="preserve">
+    <value>Restaurar</value>
+  </data>
 </root>

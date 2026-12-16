@@ -1,0 +1,90 @@
+@inherits NavChrome
+@using SharpMUSH.Client.Services
+@inject IStringLocalizer<SharedResource> Loc
+@inject WorkspaceService Workspace
+
+@* The Tabs layout style's site menu: a browser's tab strip across the top of the window. The game's logo (the link
+   home) leads it; the pages the player has open follow as tabs; the plus button after them opens the launcher, every
+   destination the viewer may open as a grid of apps with the pages they closed lately under it. Search, the language
+   and the account end the strip. Desktop only: touch chrome keeps its header, drawer and tab bar. *@
+<header class="phosphor-tabstrip">
+    <a href="/" class="phosphor-tabstrip-brand" aria-label="@($"{GameName} · {Loc["Home"]}")" title="@GameName">
+        <GameLogo Size="22" />
+    </a>
+
+    <PageTabs>
+        <PopoverMenu Class="phosphor-launcher" AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft" ArrowKeys="true"
+                     Open="_open" OpenChanged="v => _open = v">
+            <Activator>
+                <button type="button" class="phosphor-tabstrip-add" aria-expanded="@(_open ? "true" : "false")"
+                        aria-controls="@(_open ? "tabs-launcher" : null)" aria-label="@Loc["NavLauncher"]" title="@Loc["NavLauncher"]"
+                        @onclick="() => _open = !_open" @onkeydown="CloseOnEscape">
+                    <MudIcon Icon="@Icons.Material.Outlined.Add" Size="Size.Small" />
+                </button>
+            </Activator>
+            <ChildContent>
+                <div id="tabs-launcher" class="phosphor-launcher-panel">
+                    <ul class="phosphor-launcher-apps" aria-label="@Loc["NavSections"]">
+                        @foreach (var item in Menu.Shown)
+                        {
+                            <li @key="item.Key">
+                                <a href="@item.Href" class="phosphor-launcher-app" target="@(item.External ? "_blank" : null)"
+                                   rel="@(item.External ? "noopener" : null)" @onclick="() => _open = false">
+                                    <MudIcon Icon="@item.FillIcon" Class="phosphor-launcher-icon" />
+                                    <span>@item.Label</span>
+                                </a>
+                            </li>
+                        }
+                        @if (Build.Count > 0)
+                        {
+                            <li>
+                                <a href="@Build[0].Href" class="phosphor-launcher-app" @onclick="() => _open = false">
+                                    <MudIcon Icon="@Icons.Material.Outlined.Construction" Class="phosphor-launcher-icon" />
+                                    <span>@Loc["NavBuildManage"]</span>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                    @if (Workspace.Recent.Count > 0)
+                    {
+                        <h2 class="phosphor-launcher-heading" id="tabs-launcher-recent">@Loc["NavRecentlyClosed"]</h2>
+                        <ul class="phosphor-launcher-recent" aria-labelledby="tabs-launcher-recent">
+                            @foreach (var open in Workspace.Recent)
+                            {
+                                <li @key="open.Href">
+                                    <a href="@open.Href" class="phosphor-launcher-page" @onclick="() => _open = false">
+                                        <MudIcon Icon="@Icons.Material.Outlined.History" Size="Size.Small" />
+                                        <span>@open.Title</span>
+                                    </a>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </ChildContent>
+        </PopoverMenu>
+    </PageTabs>
+
+    <div class="phosphor-tabstrip-tools">
+        <button type="button" class="phosphor-icon-btn" aria-label="@Loc["NavSearchOpen"]" title="@Loc["NavSearchOpen"]"
+                aria-haspopup="dialog" @onclick="OnSearch">
+            <MudIcon Icon="@Icons.Material.Outlined.Search" Size="Size.Small" />
+        </button>
+        <span class="phosphor-masthead-lang"><LanguagePicker /></span>
+        <AccountButton Compact="true" />
+    </div>
+</header>
+
+@code {
+    /// <summary>Opens the command palette.</summary>
+    [Parameter] public EventCallback OnSearch { get; set; }
+
+    private bool _open;
+
+    protected override void OnPageChanged() => _open = false;
+
+    private void CloseOnEscape(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") _open = false;
+    }
+}

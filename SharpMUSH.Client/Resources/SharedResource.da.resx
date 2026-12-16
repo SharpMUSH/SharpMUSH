@@ -10596,4 +10596,46 @@
   <data name="NavLayoutStyleSaveFailed" xml:space="preserve">
     <value>Layoutstilen kunne ikke gemmes: {0}</value>
   </data>
+  <data name="NavOpenPages" xml:space="preserve">
+    <value>Åbne sider</value>
+  </data>
+  <data name="NavClosePage" xml:space="preserve">
+    <value>Luk {0}</value>
+  </data>
+  <data name="NavLauncher" xml:space="preserve">
+    <value>Åbn en side</value>
+  </data>
+  <data name="NavRecentlyClosed" xml:space="preserve">
+    <value>Lukket for nylig</value>
+  </data>
+  <data name="NavGameBeside" xml:space="preserve">
+    <value>Spillet ved siden af siden</value>
+  </data>
+  <data name="NavGameHide" xml:space="preserve">
+    <value>Skjul spillet</value>
+  </data>
+  <data name="NavTileBoard" xml:space="preserve">
+    <value>Tavle</value>
+  </data>
+  <data name="NavTileBoardBeside" xml:space="preserve">
+    <value>Spil ved siden</value>
+  </data>
+  <data name="NavTileBoardUnder" xml:space="preserve">
+    <value>Spil nedenunder</value>
+  </data>
+  <data name="NavTileBoardPage" xml:space="preserve">
+    <value>Kun siden</value>
+  </data>
+  <data name="NavWindows" xml:space="preserve">
+    <value>Åbne vinduer</value>
+  </data>
+  <data name="NavWindowMinimise" xml:space="preserve">
+    <value>Minimér</value>
+  </data>
+  <data name="NavWindowMaximise" xml:space="preserve">
+    <value>Maksimér</value>
+  </data>
+  <data name="NavWindowRestore" xml:space="preserve">
+    <value>Gendan</value>
+  </data>
 </root>

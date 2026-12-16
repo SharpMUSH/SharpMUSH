@@ -10596,4 +10596,46 @@
   <data name="NavLayoutStyleSaveFailed" xml:space="preserve">
     <value>Az elrendezési stílus mentése nem sikerült: {0}</value>
   </data>
+  <data name="NavOpenPages" xml:space="preserve">
+    <value>Megnyitott oldalak</value>
+  </data>
+  <data name="NavClosePage" xml:space="preserve">
+    <value>{0} bezárása</value>
+  </data>
+  <data name="NavLauncher" xml:space="preserve">
+    <value>Oldal megnyitása</value>
+  </data>
+  <data name="NavRecentlyClosed" xml:space="preserve">
+    <value>Nemrég bezárt</value>
+  </data>
+  <data name="NavGameBeside" xml:space="preserve">
+    <value>Játék az oldal mellett</value>
+  </data>
+  <data name="NavGameHide" xml:space="preserve">
+    <value>Játék elrejtése</value>
+  </data>
+  <data name="NavTileBoard" xml:space="preserve">
+    <value>Elrendezés</value>
+  </data>
+  <data name="NavTileBoardBeside" xml:space="preserve">
+    <value>Játék mellette</value>
+  </data>
+  <data name="NavTileBoardUnder" xml:space="preserve">
+    <value>Játék alatta</value>
+  </data>
+  <data name="NavTileBoardPage" xml:space="preserve">
+    <value>Csak az oldal</value>
+  </data>
+  <data name="NavWindows" xml:space="preserve">
+    <value>Megnyitott ablakok</value>
+  </data>
+  <data name="NavWindowMinimise" xml:space="preserve">
+    <value>Kis méret</value>
+  </data>
+  <data name="NavWindowMaximise" xml:space="preserve">
+    <value>Teljes méret</value>
+  </data>
+  <data name="NavWindowRestore" xml:space="preserve">
+    <value>Visszaállítás</value>
+  </data>
 </root>

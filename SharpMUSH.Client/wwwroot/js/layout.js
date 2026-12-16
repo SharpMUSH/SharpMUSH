@@ -658,6 +658,91 @@ window.sharpmushLayout = {
 		style.textContent = css;
 	},
 
+	// The app-like layout styles name the page shown in their chrome (a tab, the status bar, a tile, a window): the
+	// title the page gives the browser, sent to MainLayout whenever it changes.
+	watchTitle: function (dotnetRef) {
+		this.unwatchTitle();
+		let last = null;
+		const send = () => {
+			if (document.title === last) return;
+			last = document.title;
+			dotnetRef.invokeMethodAsync('PageTitleChanged', last).catch(() => { });
+		};
+		this._titleWatch = new MutationObserver(send);
+		this._titleWatch.observe(document.head, { subtree: true, childList: true, characterData: true });
+		send();
+	},
+
+	unwatchTitle: function () {
+		this._titleWatch?.disconnect();
+		this._titleWatch = null;
+	},
+
+	// Windows: the page's column and the game's docked connection are windows on the desktop. Dragging a window's bar
+	// moves it, its corner resizes it (CSS resize), and a pointer down anywhere in it brings it to the front. Where each
+	// window sits is kept in localStorage per window, as --win-x/-y/-w/-h on it; a window is framed once, so calling
+	// this after every render costs a query.
+	frameWindows: function () {
+		const shell = document.querySelector('.phosphor-shell[data-shell="windows"]');
+		if (!shell) return;
+		const windows = [
+			['page', shell.querySelector(':scope > .phosphor-content-col')],
+			['game', shell.querySelector('.phosphor-terminal-host--docked')],
+		];
+		for (const [name, win] of windows) {
+			if (!win || win.dataset.framed) continue;
+			win.dataset.framed = name;
+			const key = 'sharp-window-' + name;
+			const place = (box) => {
+				for (const [part, value] of Object.entries(box)) win.style.setProperty('--win-' + part, Math.round(value) + 'px');
+			};
+			try {
+				const kept = JSON.parse(localStorage.getItem(key) || 'null');
+				if (kept && [kept.x, kept.y, kept.w, kept.h].every(Number.isFinite)) place(kept);
+			} catch { /* nothing kept: the stylesheet's place */ }
+			const keep = () => {
+				const r = win.getBoundingClientRect();
+				try { localStorage.setItem(key, JSON.stringify({ x: r.left, y: r.top, w: r.width, h: r.height })); } catch { }
+			};
+			const raise = () => {
+				for (const other of shell.querySelectorAll('[data-framed]')) other.classList.toggle('phosphor-window--front', other === win);
+			};
+			win.addEventListener('pointerdown', raise);
+			const bar = win.querySelector('.phosphor-pane-bar[data-window="' + name + '"]');
+			bar?.addEventListener('pointerdown', (event) => {
+				if (event.button !== 0 || event.target.closest('button, a') || shell.dataset.maximised === name) return;
+				const start = win.getBoundingClientRect();
+				const dx = event.clientX - start.left;
+				const dy = event.clientY - start.top;
+				bar.setPointerCapture(event.pointerId);
+				const move = (e) => {
+					const x = Math.min(Math.max(e.clientX - dx, -start.width + 96), window.innerWidth - 96);
+					const y = Math.min(Math.max(e.clientY - dy, 0), window.innerHeight - 96);
+					place({ x, y, w: start.width, h: start.height });
+				};
+				const end = () => {
+					bar.removeEventListener('pointermove', move);
+					bar.removeEventListener('pointerup', end);
+					bar.removeEventListener('pointercancel', end);
+					keep();
+				};
+				bar.addEventListener('pointermove', move);
+				bar.addEventListener('pointerup', end);
+				bar.addEventListener('pointercancel', end);
+			});
+			let resized = null;
+			new ResizeObserver(() => {
+				if (shell.dataset.maximised === name || win.offsetParent === null) return;
+				clearTimeout(resized);
+				resized = setTimeout(() => {
+					const r = win.getBoundingClientRect();
+					place({ x: r.left, y: r.top, w: r.width, h: r.height });
+					keep();
+				}, 200);
+			}).observe(win);
+		}
+	},
+
 	// Codex: "On this page", the current page's headings as links, beside the page. A heading without an id is
 	// given one from its text. Rebuilt whenever the page's content changes; hidden with fewer than two headings.
 	watchPageHeadings: function (list) {

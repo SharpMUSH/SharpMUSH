@@ -1,0 +1,137 @@
+@inherits NavChrome
+@using SharpMUSH.Client.Services
+@inject IStringLocalizer<SharedResource> Loc
+@inject WorkspaceService Workspace
+@inject AccountAuthService AccountAuth
+
+@* The Windows layout style's desktop, two parts of the shell: shortcuts to every destination on the wallpaper (the
+   theme's own art), and a taskbar along the bottom. The taskbar's Start button opens every navigation group; then one
+   button for the page's window and, for someone signed in away from Play, one for the game's, each bringing its window
+   back or minimising it; search, who is connected, the language and the account end it. The windows themselves are
+   the page's column and the game's docked connection (MainLayout), which layout.js lets the player drag and resize.
+   Desktop only: touch chrome keeps its header, drawer and tab bar. *@
+<nav class="phosphor-desktop" aria-label="@Loc["NavSections"]">
+    <ul class="phosphor-desktop-icons">
+        @foreach (var item in Menu.Shown)
+        {
+            <li @key="item.Key">
+                <a href="@item.Href" class="phosphor-desktop-icon" target="@(item.External ? "_blank" : null)" rel="@(item.External ? "noopener" : null)">
+                    <span class="phosphor-desktop-glyph"><MudIcon Icon="@item.FillIcon" /></span>
+                    <span class="phosphor-desktop-label">@item.Label</span>
+                </a>
+            </li>
+        }
+    </ul>
+</nav>
+
+<footer class="phosphor-taskbar">
+    <PopoverMenu Class="phosphor-startmenu" AnchorOrigin="Origin.TopLeft" TransformOrigin="Origin.BottomLeft" ArrowKeys="true"
+                 Open="_start" OpenChanged="v => _start = v">
+        <Activator>
+            <button type="button" class="phosphor-taskbar-start" aria-expanded="@(_start ? "true" : "false")"
+                    aria-controls="@(_start ? "windows-start" : null)" @onclick="() => _start = !_start" @onkeydown="CloseOnEscape">
+                <GameLogo Size="20" />
+                <span>@GameName</span>
+            </button>
+        </Activator>
+        <ChildContent>
+            <div id="windows-start" class="phosphor-startmenu-panel">
+                <a href="/" class="phosphor-startmenu-item" @onclick="() => _start = false">
+                    <MudIcon Icon="@Icons.Material.Outlined.Home" Size="Size.Small" />
+                    <span>@Loc["Home"]</span>
+                </a>
+                @foreach (var group in Menu.Groups)
+                {
+                    <h2 class="phosphor-startmenu-heading" id="@($"start-{group.Id}")">@group.Label</h2>
+                    <ul class="phosphor-startmenu-items" aria-labelledby="@($"start-{group.Id}")">
+                        @foreach (var item in group.Items)
+                        {
+                            <li @key="item.Key">
+                                <a href="@item.Href" class="phosphor-startmenu-item" target="@(item.External ? "_blank" : null)"
+                                   rel="@(item.External ? "noopener" : null)" @onclick="() => _start = false">
+                                    <MudIcon Icon="@item.OutlineIcon" Size="Size.Small" />
+                                    <span>@item.Label</span>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                }
+                @if (Build.Count > 0)
+                {
+                    <a href="@Build[0].Href" class="phosphor-startmenu-item" @onclick="() => _start = false">
+                        <MudIcon Icon="@Icons.Material.Outlined.Construction" Size="Size.Small" />
+                        <span>@Loc["NavBuildManage"]</span>
+                    </a>
+                }
+            </div>
+        </ChildContent>
+    </PopoverMenu>
+
+    <ul class="phosphor-taskbar-windows" aria-label="@Loc["NavWindows"]">
+        <li>@Window(PageWindow, Icons.Material.Outlined.Description, PageTitleShown)</li>
+        @if (GameWindowOpen)
+        {
+            <li>@Window(GameWindow, Icons.Material.Outlined.Terminal, Player is { } name ? $"{Loc["Play"]} · {name}" : Loc["Play"])</li>
+        }
+    </ul>
+
+    <span class="phosphor-taskbar-spacer"></span>
+    <button type="button" class="phosphor-icon-btn" aria-label="@Loc["NavSearchOpen"]" title="@Loc["NavSearchOpen"]"
+            aria-haspopup="dialog" @onclick="OnSearch">
+        <MudIcon Icon="@Icons.Material.Outlined.Search" Size="Size.Small" />
+    </button>
+    <span class="phosphor-taskbar-conn @(Terminal.IsConnected ? "phosphor-taskbar-conn--on" : null)">
+        <MudIcon Icon="@(Terminal.IsConnected ? Icons.Material.Filled.Circle : Icons.Material.Outlined.Circle)" Size="Size.Small" />
+        <span>@(Terminal.IsConnected ? Loc["NavOnline"] : Loc["NavOffline"])</span>
+    </span>
+    <span class="phosphor-masthead-lang"><LanguagePicker /></span>
+    <AccountButton Compact="true" />
+</footer>
+
+@code {
+    /// <summary>Opens the command palette.</summary>
+    [Parameter] public EventCallback OnSearch { get; set; }
+
+    public const string PageWindow = "page";
+    public const string GameWindow = "game";
+
+    private bool _start;
+
+    private bool GameWindowOpen => AccountAuth.IsLoggedIn && !IsUnder("/play");
+
+    private string? Player => Terminal.ConnectedPlayerName ?? AccountAuth.ActiveCharacter?.Name;
+
+    private string PageTitleShown => Workspace.ShownTitle;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        Workspace.Changed += OnWorkspaceChanged;
+    }
+
+    protected override void OnPageChanged() => _start = false;
+
+    private void OnWorkspaceChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private void CloseOnEscape(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") _start = false;
+    }
+
+    private RenderFragment Window(string window, string icon, string label)
+    {
+        var down = Workspace.IsMinimised(window);
+        return @<button type="button" class="phosphor-taskbar-window @(down ? null : "phosphor-taskbar-window--on")"
+                        aria-pressed="@(down ? "false" : "true")" title="@label"
+                        @onclick="() => Workspace.MinimiseAsync(window, !down)">
+            <MudIcon Icon="@icon" Size="Size.Small" />
+            <span>@label</span>
+        </button>;
+    }
+
+    public override void Dispose()
+    {
+        Workspace.Changed -= OnWorkspaceChanged;
+        base.Dispose();
+    }
+}
