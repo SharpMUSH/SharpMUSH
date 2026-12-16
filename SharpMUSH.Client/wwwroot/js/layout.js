@@ -717,7 +717,9 @@ window.sharpmushLayout = {
 				bar.setPointerCapture(event.pointerId);
 				const move = (e) => {
 					const x = Math.min(Math.max(e.clientX - dx, -start.width + 96), window.innerWidth - 96);
-					const y = Math.min(Math.max(e.clientY - dy, 0), window.innerHeight - 96);
+					// Its bar stays on screen; its bottom stays above the taskbar while it fits.
+					const taskbar = shell.querySelector('.phosphor-taskbar')?.offsetHeight ?? 0;
+					const y = Math.min(Math.max(e.clientY - dy, 0), Math.max(0, window.innerHeight - taskbar - start.height));
 					place({ x, y, w: start.width, h: start.height });
 				};
 				const end = () => {
