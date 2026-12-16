@@ -710,7 +710,7 @@ window.sharpmushLayout = {
 			win.addEventListener('pointerdown', raise);
 			const bar = win.querySelector('.phosphor-pane-bar[data-window="' + name + '"]');
 			bar?.addEventListener('pointerdown', (event) => {
-				if (event.button !== 0 || event.target.closest('button, a') || shell.dataset.maximised === name) return;
+				if (event.button !== 0 || event.target.closest('button, a')) return;
 				const start = win.getBoundingClientRect();
 				const dx = event.clientX - start.left;
 				const dy = event.clientY - start.top;
@@ -734,7 +734,7 @@ window.sharpmushLayout = {
 			});
 			let resized = null;
 			new ResizeObserver(() => {
-				if (shell.dataset.maximised === name || win.offsetParent === null) return;
+				if (win.offsetParent === null) return;
 				clearTimeout(resized);
 				resized = setTimeout(() => {
 					const r = win.getBoundingClientRect();

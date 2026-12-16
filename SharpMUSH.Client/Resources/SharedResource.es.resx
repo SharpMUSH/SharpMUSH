@@ -10581,9 +10581,6 @@
     <value>Echar un vistazo al perfil</value>
     <comment>MT</comment>
   </data>
-  <data name="NavConsoleOpenPlay" xml:space="preserve">
-    <value>Abrir Jugar</value>
-  </data>
   <data name="NavLayoutStyle" xml:space="preserve">
     <value>Estilo de diseño</value>
   </data>
@@ -10599,37 +10596,19 @@
   <data name="NavOpenPages" xml:space="preserve">
     <value>Páginas abiertas</value>
   </data>
-  <data name="NavClosePage" xml:space="preserve">
-    <value>Cerrar {0}</value>
+  <data name="NavGamePlacement" xml:space="preserve">
+    <value>Dónde va el juego</value>
   </data>
-  <data name="NavGameBeside" xml:space="preserve">
-    <value>Juego junto a la página</value>
-  </data>
-  <data name="NavGameHide" xml:space="preserve">
-    <value>Ocultar el juego</value>
-  </data>
-  <data name="NavTileBoard" xml:space="preserve">
-    <value>Tablero</value>
-  </data>
-  <data name="NavTileBoardBeside" xml:space="preserve">
+  <data name="NavGamePlacementBeside" xml:space="preserve">
     <value>Juego al lado</value>
   </data>
-  <data name="NavTileBoardUnder" xml:space="preserve">
+  <data name="NavGamePlacementUnder" xml:space="preserve">
     <value>Juego debajo</value>
   </data>
-  <data name="NavTileBoardPage" xml:space="preserve">
+  <data name="NavGamePlacementPage" xml:space="preserve">
     <value>Solo la página</value>
   </data>
-  <data name="NavWindows" xml:space="preserve">
-    <value>Ventanas abiertas</value>
-  </data>
-  <data name="NavWindowMinimise" xml:space="preserve">
-    <value>Minimizar</value>
-  </data>
-  <data name="NavWindowMaximise" xml:space="preserve">
-    <value>Maximizar</value>
-  </data>
-  <data name="NavWindowRestore" xml:space="preserve">
-    <value>Restaurar</value>
+  <data name="NavGamePlacementIntro" xml:space="preserve">
+    <value>Workbench y Tiles muestran el juego en su propio panel en todas las páginas salvo Play. Solo la página lo mantiene conectado fuera de la vista.</value>
   </data>
 </root>

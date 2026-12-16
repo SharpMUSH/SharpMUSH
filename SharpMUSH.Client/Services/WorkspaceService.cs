@@ -9,8 +9,11 @@ namespace SharpMUSH.Client.Services;
 /// <param name="Title">Its title, without the game's name.</param>
 public sealed record OpenPage(string Href, string Title);
 
-/// <summary>How the Tiles layout style arranges the page and the game.</summary>
-public static class TileBoards
+/// <summary>
+/// Where the layout styles that give the game a pane of its own (Workbench, Tiles) put it: a player's choice in
+/// Settings › Theme. Workbench offers beside and page only; Tiles all three.
+/// </summary>
+public static class GamePlacements
 {
 	/// <summary>The game in a tile beside the page.</summary>
 	public const string Beside = "beside";
@@ -26,9 +29,8 @@ public static class TileBoards
 
 /// <summary>
 /// What the app-like layout styles (Workbench, Tabs, Tiles, Windows) keep for a browser tab: the pages a player has
-/// open (this tab only, in sessionStorage), and how they set out the game (in
-/// localStorage, for every tab): shown or hidden beside the page, the board the Tiles style uses, and which windows
-/// are minimised or maximised. The portal shows one page at a time; an open page is a place to go back to, and the
+/// open (this tab only, in sessionStorage), and where the game sits (<see cref="GamePlacements"/>, in localStorage,
+/// for every tab). The portal shows one page at a time; an open page is a place to go back to, and the
 /// game's connection stays up whichever page is shown.
 /// </summary>
 public sealed class WorkspaceService
@@ -80,17 +82,8 @@ public sealed class WorkspaceService
 		Changed?.Invoke();
 	}
 
-	/// <summary>Whether the game shows in its own pane or window beside the page.</summary>
-	public bool GameShown => _setup.GameShown;
-
-	/// <summary>The Tiles board (<see cref="TileBoards"/>).</summary>
-	public string Board => TileBoards.All.Contains(_setup.Board) ? _setup.Board : TileBoards.Beside;
-
-	/// <summary>Whether the Windows window <paramref name="window"/> ("page" or "game") is minimised to the taskbar.</summary>
-	public bool IsMinimised(string window) => _setup.Down.Contains(window);
-
-	/// <summary>The Windows window that fills the desktop, or null.</summary>
-	public string? Maximised => _setup.Maximised;
+	/// <summary>Where the game sits (<see cref="GamePlacements"/>).</summary>
+	public string GamePlacement => GamePlacements.All.Contains(_setup.Game) ? _setup.Game : GamePlacements.Beside;
 
 	/// <summary>The page <paramref name="nav"/> shows, as an open page's <see cref="OpenPage.Href"/>: a path with any query.</summary>
 	public static string PageAt(NavigationManager nav) => "/" + nav.ToBaseRelativePath(nav.Uri).Split('#')[0];
@@ -172,45 +165,8 @@ public sealed class WorkspaceService
 		await SavePagesAsync();
 	}
 
-	/// <summary>
-	/// Closes the open page at <paramref name="href"/>. Returns where to go when it was the page shown
-	/// (<paramref name="shown"/>): the open page beside it, else Home; null when another page was shown.
-	/// </summary>
-	public async Task<string?> CloseAsync(string href, string shown)
-	{
-		var at = _open.FindIndex(page => page.Href == href);
-		if (at < 0) return null;
-		_open.RemoveAt(at);
-		_lastSeen.Remove(href);
-		await SavePagesAsync();
-
-		if (href != shown) return null;
-		return _open.Count == 0 ? "/" : _open[Math.Min(at, _open.Count - 1)].Href;
-	}
-
-	public Task ShowGameAsync(bool shown) => SaveSetupAsync(_setup with { GameShown = shown });
-
-	public Task SetBoardAsync(string board) =>
-		TileBoards.All.Contains(board) ? SaveSetupAsync(_setup with { Board = board }) : Task.CompletedTask;
-
-	/// <summary>Minimises the window, or brings it back.</summary>
-	public Task MinimiseAsync(string window, bool minimised)
-	{
-		var set = new List<string>(_setup.Down.Where(w => w != window));
-		if (minimised) set.Add(window);
-		return SaveSetupAsync(_setup with
-		{
-			Minimised = set,
-			Maximised = minimised && _setup.Maximised == window ? null : _setup.Maximised,
-		});
-	}
-
-	/// <summary>Lets the window fill the desktop, or puts it back where it was.</summary>
-	public Task MaximiseAsync(string window, bool maximised) => SaveSetupAsync(_setup with
-	{
-		Maximised = maximised ? window : _setup.Maximised == window ? null : _setup.Maximised,
-		Minimised = maximised ? [.. _setup.Down.Where(w => w != window)] : _setup.Minimised,
-	});
+	public Task SetGamePlacementAsync(string placement) =>
+		GamePlacements.All.Contains(placement) ? SaveSetupAsync(_setup with { Game = placement }) : Task.CompletedTask;
 
 	private async Task SavePagesAsync()
 	{
@@ -228,8 +184,5 @@ public sealed class WorkspaceService
 
 	private sealed record Pages(List<OpenPage> Open);
 
-	private sealed record Setup(bool GameShown = true, string Board = TileBoards.Beside, List<string>? Minimised = null, string? Maximised = null)
-	{
-		public IEnumerable<string> Down => Minimised ?? [];
-	}
+	private sealed record Setup(string Game = GamePlacements.Beside);
 }

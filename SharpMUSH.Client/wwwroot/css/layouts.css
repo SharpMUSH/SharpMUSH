@@ -252,16 +252,6 @@
 	background: var(--code-bg, var(--surface-3));
 }
 
-.phosphor-terminal-host-play {
-	color: var(--accent);
-	font-size: var(--text-sm);
-	text-decoration: none;
-}
-
-.phosphor-terminal-host-play:hover {
-	text-decoration: underline;
-}
-
 /* ── Codex: a contents column down the left, a section's menu as its open branch, "On this page" on the right. ── */
 .phosphor-shell[data-shell="codex"] {
 	--rail-w: 15rem;
@@ -543,7 +533,7 @@
 /* ═══ The app-like layout styles: Tabs, Workbench, Tiles and Windows. The portal reads like an application: its pages
    are tabs, panes or windows, and the game keeps a pane or a window of its own beside the page. ═══ */
 
-/* A pane's or a window's bar: its icon, its title, then its buttons. */
+/* A pane's or a window's bar: its icon and its title. */
 .phosphor-pane-bar {
 	display: none;
 	align-items: center;
@@ -572,11 +562,6 @@
 .phosphor-shell[data-shell="windows"] .phosphor-pane-bar,
 .phosphor-shell[data-shell="workbench"] .phosphor-terminal-host-bar.phosphor-pane-bar {
 	display: flex;
-}
-
-.phosphor-window-buttons {
-	display: inline-flex;
-	gap: var(--space-1);
 }
 
 /* The game in a pane or a window: part of the layout, not the palette's sheet over the page. */
@@ -655,27 +640,6 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-}
-
-.phosphor-pagetab-close {
-	display: grid;
-	place-items: center;
-	width: 1.5rem;
-	height: 1.5rem;
-	margin-right: var(--space-1);
-	padding: 0;
-	border: none;
-	border-radius: calc(var(--radius) - 3px);
-	background: none;
-	color: inherit;
-	cursor: pointer;
-	opacity: 0.6;
-}
-
-.phosphor-pagetab-close:hover,
-.phosphor-pagetab-close:focus-visible {
-	opacity: 1;
-	background: color-mix(in srgb, var(--text) 10%, transparent);
 }
 
 /* ── Tabs and Tiles: a bar across the top, everything else in the row under it. ── */
@@ -789,36 +753,6 @@
 	font-size: var(--text-lg);
 	font-weight: 600;
 	white-space: nowrap;
-}
-
-.phosphor-tilebar-board {
-	display: inline-flex;
-	gap: var(--space-1);
-	margin-left: var(--space-4);
-	padding: var(--space-1);
-	border: 1px solid var(--border-soft);
-	border-radius: var(--radius);
-	background: color-mix(in srgb, var(--text) 4%, transparent);
-}
-
-.phosphor-tilebar-choice {
-	display: inline-flex;
-	align-items: center;
-	gap: var(--space-1);
-	padding: var(--space-1) var(--space-3);
-	border: none;
-	border-radius: calc(var(--radius) - 2px);
-	background: none;
-	color: var(--text-dim);
-	font: inherit;
-	font-size: var(--text-sm);
-	cursor: pointer;
-}
-
-.phosphor-tilebar-choice--on {
-	background: var(--bg);
-	color: var(--text);
-	box-shadow: 0 0 0 1px var(--border-soft);
 }
 
 .phosphor-shell[data-shell="tiles"] > .phosphor-pagebar,
@@ -1098,24 +1032,6 @@
 	flex: 1;
 }
 
-.phosphor-statusbar-btn {
-	padding: 0 var(--space-2);
-	height: 100%;
-	border: none;
-	background: none;
-	color: inherit;
-	font: inherit;
-	cursor: pointer;
-}
-
-.phosphor-statusbar-btn[aria-pressed="false"] {
-	opacity: 0.7;
-}
-
-.phosphor-statusbar-btn:hover {
-	background: color-mix(in srgb, var(--bg) 18%, transparent);
-}
-
 .phosphor-statusbar .mud-icon-root {
 	font-size: var(--text-sm);
 }
@@ -1262,26 +1178,6 @@
 	grid-row: 3;
 }
 
-.phosphor-shell[data-shell="windows"][data-maximised="page"] > .phosphor-content-col,
-.phosphor-shell[data-shell="windows"][data-maximised="game"] .phosphor-terminal-host--docked {
-	inset: 0 0 var(--taskbar-h) 0;
-	width: auto;
-	height: auto;
-	max-height: none;
-	border-radius: 0;
-	resize: none;
-	z-index: 5;
-}
-
-.phosphor-shell[data-shell="windows"][data-page-down] > .phosphor-content-col,
-.phosphor-shell[data-shell="windows"][data-game-down] .phosphor-terminal-host--docked {
-	visibility: hidden;
-}
-
-.phosphor-shell[data-shell="windows"][data-page-down] .phosphor-terminal-host--docked:not([hidden]) {
-	visibility: visible;
-}
-
 .phosphor-shell[data-shell="windows"] > .phosphor-widget-aside {
 	position: absolute;
 	top: var(--space-4);
@@ -1327,58 +1223,6 @@
 .phosphor-taskbar-start:hover,
 .phosphor-taskbar-start--on {
 	background: color-mix(in srgb, var(--accent) 28%, transparent);
-}
-
-.phosphor-taskbar-windows {
-	display: flex;
-	gap: var(--space-1);
-	min-width: 0;
-	margin: 0 0 0 var(--space-2);
-	padding: 0;
-	list-style: none;
-}
-
-.phosphor-taskbar-window {
-	position: relative;
-	display: flex;
-	align-items: center;
-	gap: var(--space-2);
-	max-width: 14rem;
-	height: calc(var(--taskbar-h) - 0.5rem);
-	padding: 0 var(--space-3);
-	border: none;
-	border-radius: var(--radius);
-	background: none;
-	color: var(--text-dim);
-	font: inherit;
-	font-size: var(--text-sm);
-	cursor: pointer;
-}
-
-.phosphor-taskbar-window span {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.phosphor-taskbar-window:hover {
-	background: color-mix(in srgb, var(--text) 7%, transparent);
-}
-
-.phosphor-taskbar-window--on {
-	color: var(--text);
-	background: color-mix(in srgb, var(--text) 9%, transparent);
-}
-
-.phosphor-taskbar-window--on::after {
-	content: "";
-	position: absolute;
-	left: 30%;
-	right: 30%;
-	bottom: 2px;
-	height: 2px;
-	border-radius: 1px;
-	background: var(--accent);
 }
 
 .phosphor-taskbar-spacer {

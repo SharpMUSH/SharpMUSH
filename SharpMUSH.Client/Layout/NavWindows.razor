@@ -1,15 +1,11 @@
 @inherits NavChrome
-@using SharpMUSH.Client.Services
 @inject IStringLocalizer<SharedResource> Loc
-@inject WorkspaceService Workspace
-@inject AccountAuthService AccountAuth
 
 @* The Windows layout style's desktop, two parts of the shell: shortcuts to every destination and to Build & manage
    on the wallpaper (the theme's own art), and a taskbar along the bottom. The taskbar starts with the game's logo and
-   name (the link home); then one
-   button for the page's window and, for someone signed in away from Play, one for the game's, each bringing its window
-   back or minimising it; search, who is connected, the language and the account end it. The windows themselves are
-   the page's column and the game's docked connection (MainLayout), which layout.js lets the player drag and resize.
+   name (the link home); search, who is connected, the language and the account end it. The windows are the page's
+   column and the game's docked connection (MainLayout), which layout.js lets the player drag by the title bar and
+   resize by the corner.
    Desktop only: touch chrome keeps its header, drawer and tab bar. *@
 <nav class="phosphor-desktop" aria-label="@Loc["NavSections"]">
     <ul class="phosphor-desktop-icons">
@@ -41,14 +37,6 @@
         <span>@GameName</span>
     </a>
 
-    <ul class="phosphor-taskbar-windows" aria-label="@Loc["NavWindows"]">
-        <li>@Window(PageWindow, Icons.Material.Outlined.Description, PageTitleShown)</li>
-        @if (GameWindowOpen)
-        {
-            <li>@Window(GameWindow, Icons.Material.Outlined.Terminal, Player is { } name ? $"{Loc["Play"]} · {name}" : Loc["Play"])</li>
-        }
-    </ul>
-
     <span class="phosphor-taskbar-spacer"></span>
     <button type="button" class="phosphor-icon-btn" aria-label="@Loc["NavSearchOpen"]" title="@Loc["NavSearchOpen"]"
             aria-haspopup="dialog" @onclick="OnSearch">
@@ -68,35 +56,4 @@
 
     public const string PageWindow = "page";
     public const string GameWindow = "game";
-
-    private bool GameWindowOpen => AccountAuth.IsLoggedIn && !IsUnder("/play");
-
-    private string? Player => Terminal.ConnectedPlayerName ?? AccountAuth.ActiveCharacter?.Name;
-
-    private string PageTitleShown => Workspace.ShownTitle;
-
-    protected override void OnInitialized()
-    {
-        base.OnInitialized();
-        Workspace.Changed += OnWorkspaceChanged;
-    }
-
-    private void OnWorkspaceChanged() => _ = InvokeAsync(StateHasChanged);
-
-    private RenderFragment Window(string window, string icon, string label)
-    {
-        var down = Workspace.IsMinimised(window);
-        return @<button type="button" class="phosphor-taskbar-window @(down ? null : "phosphor-taskbar-window--on")"
-                        aria-pressed="@(down ? "false" : "true")" title="@label"
-                        @onclick="() => Workspace.MinimiseAsync(window, !down)">
-            <MudIcon Icon="@icon" Size="Size.Small" />
-            <span>@label</span>
-        </button>;
-    }
-
-    public override void Dispose()
-    {
-        Workspace.Changed -= OnWorkspaceChanged;
-        base.Dispose();
-    }
 }

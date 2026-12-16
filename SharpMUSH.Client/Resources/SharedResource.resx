@@ -15657,9 +15657,6 @@
   <data name="PkgSlotMoveDown" xml:space="preserve">
     <value>Run {0} later</value>
   </data>
-  <data name="NavConsoleOpenPlay" xml:space="preserve">
-    <value>Open Play</value>
-  </data>
   <data name="NavLayoutStyle" xml:space="preserve">
     <value>Layout style</value>
   </data>
@@ -15855,38 +15852,20 @@
   <data name="NavOpenPages" xml:space="preserve">
     <value>Open pages</value>
   </data>
-  <data name="NavClosePage" xml:space="preserve">
-    <value>Close {0}</value>
+  <data name="NavGamePlacement" xml:space="preserve">
+    <value>Where the game sits</value>
   </data>
-  <data name="NavGameBeside" xml:space="preserve">
-    <value>Game beside the page</value>
-  </data>
-  <data name="NavGameHide" xml:space="preserve">
-    <value>Hide the game</value>
-  </data>
-  <data name="NavTileBoard" xml:space="preserve">
-    <value>Board</value>
-  </data>
-  <data name="NavTileBoardBeside" xml:space="preserve">
+  <data name="NavGamePlacementBeside" xml:space="preserve">
     <value>Game beside</value>
   </data>
-  <data name="NavTileBoardUnder" xml:space="preserve">
+  <data name="NavGamePlacementUnder" xml:space="preserve">
     <value>Game under</value>
   </data>
-  <data name="NavTileBoardPage" xml:space="preserve">
+  <data name="NavGamePlacementPage" xml:space="preserve">
     <value>Page only</value>
   </data>
-  <data name="NavWindows" xml:space="preserve">
-    <value>Open windows</value>
-  </data>
-  <data name="NavWindowMinimise" xml:space="preserve">
-    <value>Minimise</value>
-  </data>
-  <data name="NavWindowMaximise" xml:space="preserve">
-    <value>Maximise</value>
-  </data>
-  <data name="NavWindowRestore" xml:space="preserve">
-    <value>Restore</value>
+  <data name="NavGamePlacementIntro" xml:space="preserve">
+    <value>Workbench and Tiles show the game in a pane of its own on every page but Play. Page only keeps it connected out of sight.</value>
   </data>
   <data name="AdmLayoutShell_workbench" xml:space="preserve">
     <value>Workbench</value>

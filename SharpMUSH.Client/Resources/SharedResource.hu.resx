@@ -10581,9 +10581,6 @@
     <value>Profil gyors megtekintése</value>
     <comment>MT</comment>
   </data>
-  <data name="NavConsoleOpenPlay" xml:space="preserve">
-    <value>Játék megnyitása</value>
-  </data>
   <data name="NavLayoutStyle" xml:space="preserve">
     <value>Elrendezési stílus</value>
   </data>
@@ -10599,37 +10596,19 @@
   <data name="NavOpenPages" xml:space="preserve">
     <value>Megnyitott oldalak</value>
   </data>
-  <data name="NavClosePage" xml:space="preserve">
-    <value>{0} bezárása</value>
+  <data name="NavGamePlacement" xml:space="preserve">
+    <value>Hol legyen a játék</value>
   </data>
-  <data name="NavGameBeside" xml:space="preserve">
-    <value>Játék az oldal mellett</value>
-  </data>
-  <data name="NavGameHide" xml:space="preserve">
-    <value>Játék elrejtése</value>
-  </data>
-  <data name="NavTileBoard" xml:space="preserve">
-    <value>Elrendezés</value>
-  </data>
-  <data name="NavTileBoardBeside" xml:space="preserve">
+  <data name="NavGamePlacementBeside" xml:space="preserve">
     <value>Játék mellette</value>
   </data>
-  <data name="NavTileBoardUnder" xml:space="preserve">
+  <data name="NavGamePlacementUnder" xml:space="preserve">
     <value>Játék alatta</value>
   </data>
-  <data name="NavTileBoardPage" xml:space="preserve">
+  <data name="NavGamePlacementPage" xml:space="preserve">
     <value>Csak az oldal</value>
   </data>
-  <data name="NavWindows" xml:space="preserve">
-    <value>Megnyitott ablakok</value>
-  </data>
-  <data name="NavWindowMinimise" xml:space="preserve">
-    <value>Kis méret</value>
-  </data>
-  <data name="NavWindowMaximise" xml:space="preserve">
-    <value>Teljes méret</value>
-  </data>
-  <data name="NavWindowRestore" xml:space="preserve">
-    <value>Visszaállítás</value>
+  <data name="NavGamePlacementIntro" xml:space="preserve">
+    <value>A Workbench és a Tiles a Play kivételével minden oldalon saját panelen mutatja a játékot. A Csak az oldal rejtve, de kapcsolódva tartja.</value>
   </data>
 </root>

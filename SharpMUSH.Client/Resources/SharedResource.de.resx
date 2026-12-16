@@ -10581,9 +10581,6 @@
     <value>Profil ansehen</value>
     <comment>MT</comment>
   </data>
-  <data name="NavConsoleOpenPlay" xml:space="preserve">
-    <value>Spielen öffnen</value>
-  </data>
   <data name="NavLayoutStyle" xml:space="preserve">
     <value>Layoutstil</value>
   </data>
@@ -10599,37 +10596,19 @@
   <data name="NavOpenPages" xml:space="preserve">
     <value>Geöffnete Seiten</value>
   </data>
-  <data name="NavClosePage" xml:space="preserve">
-    <value>{0} schließen</value>
+  <data name="NavGamePlacement" xml:space="preserve">
+    <value>Wo das Spiel steht</value>
   </data>
-  <data name="NavGameBeside" xml:space="preserve">
-    <value>Spiel neben der Seite</value>
-  </data>
-  <data name="NavGameHide" xml:space="preserve">
-    <value>Spiel ausblenden</value>
-  </data>
-  <data name="NavTileBoard" xml:space="preserve">
-    <value>Anordnung</value>
-  </data>
-  <data name="NavTileBoardBeside" xml:space="preserve">
+  <data name="NavGamePlacementBeside" xml:space="preserve">
     <value>Spiel daneben</value>
   </data>
-  <data name="NavTileBoardUnder" xml:space="preserve">
+  <data name="NavGamePlacementUnder" xml:space="preserve">
     <value>Spiel darunter</value>
   </data>
-  <data name="NavTileBoardPage" xml:space="preserve">
+  <data name="NavGamePlacementPage" xml:space="preserve">
     <value>Nur die Seite</value>
   </data>
-  <data name="NavWindows" xml:space="preserve">
-    <value>Geöffnete Fenster</value>
-  </data>
-  <data name="NavWindowMinimise" xml:space="preserve">
-    <value>Minimieren</value>
-  </data>
-  <data name="NavWindowMaximise" xml:space="preserve">
-    <value>Maximieren</value>
-  </data>
-  <data name="NavWindowRestore" xml:space="preserve">
-    <value>Wiederherstellen</value>
+  <data name="NavGamePlacementIntro" xml:space="preserve">
+    <value>Workbench und Tiles zeigen das Spiel auf jeder Seite außer Play in einem eigenen Bereich. „Nur die Seite“ hält es unsichtbar verbunden.</value>
   </data>
 </root>

@@ -10581,9 +10581,6 @@
     <value>Aruncă o privire la profil</value>
     <comment>MT</comment>
   </data>
-  <data name="NavConsoleOpenPlay" xml:space="preserve">
-    <value>Deschide Joc</value>
-  </data>
   <data name="NavLayoutStyle" xml:space="preserve">
     <value>Stil de aranjare</value>
   </data>
@@ -10599,37 +10596,19 @@
   <data name="NavOpenPages" xml:space="preserve">
     <value>Pagini deschise</value>
   </data>
-  <data name="NavClosePage" xml:space="preserve">
-    <value>Închide {0}</value>
+  <data name="NavGamePlacement" xml:space="preserve">
+    <value>Unde stă jocul</value>
   </data>
-  <data name="NavGameBeside" xml:space="preserve">
-    <value>Jocul lângă pagină</value>
-  </data>
-  <data name="NavGameHide" xml:space="preserve">
-    <value>Ascunde jocul</value>
-  </data>
-  <data name="NavTileBoard" xml:space="preserve">
-    <value>Panou</value>
-  </data>
-  <data name="NavTileBoardBeside" xml:space="preserve">
+  <data name="NavGamePlacementBeside" xml:space="preserve">
     <value>Joc alături</value>
   </data>
-  <data name="NavTileBoardUnder" xml:space="preserve">
+  <data name="NavGamePlacementUnder" xml:space="preserve">
     <value>Joc dedesubt</value>
   </data>
-  <data name="NavTileBoardPage" xml:space="preserve">
+  <data name="NavGamePlacementPage" xml:space="preserve">
     <value>Doar pagina</value>
   </data>
-  <data name="NavWindows" xml:space="preserve">
-    <value>Ferestre deschise</value>
-  </data>
-  <data name="NavWindowMinimise" xml:space="preserve">
-    <value>Minimizează</value>
-  </data>
-  <data name="NavWindowMaximise" xml:space="preserve">
-    <value>Maximizează</value>
-  </data>
-  <data name="NavWindowRestore" xml:space="preserve">
-    <value>Restabilește</value>
+  <data name="NavGamePlacementIntro" xml:space="preserve">
+    <value>Workbench și Tiles arată jocul într-un panou propriu pe fiecare pagină în afară de Play. Doar pagina îl ține conectat, ascuns.</value>
   </data>
 </root>

@@ -8,7 +8,7 @@
    and a status bar along the bottom. The activity bar has one button per navigation group, which shows that group's
    destinations in the side panel (the page's own group to begin with); pressing the lit one folds the panel away. The game's
    logo (the link home) heads the bar; Build & manage, search and the account sit at its foot. The status bar says who
-   is playing and whether they are connected, names the page shown, and shows or hides the game beside the page.
+   is playing and whether they are connected, and names the page shown.
    Desktop only: touch chrome keeps its header, drawer and tab bar. *@
 <nav class="phosphor-activitybar" aria-label="@Loc["NavSections"]">
     <a href="/" class="phosphor-activitybar-brand" aria-label="@($"{GameName} · {Loc["Home"]}")" title="@GameName">
@@ -66,14 +66,6 @@
     </span>
     <span class="phosphor-statusbar-item phosphor-statusbar-page">@ShownTitle</span>
     <span class="phosphor-statusbar-spacer"></span>
-    @if (AccountAuth.IsLoggedIn && !IsUnder("/play"))
-    {
-        <button type="button" class="phosphor-statusbar-item phosphor-statusbar-btn" aria-pressed="@(Workspace.GameShown ? "true" : "false")"
-                @onclick="() => Workspace.ShowGameAsync(!Workspace.GameShown)">
-            <MudIcon Icon="@Icons.Material.Outlined.VerticalSplit" Size="Size.Small" />
-            <span>@Loc["NavGameBeside"]</span>
-        </button>
-    }
     <span class="phosphor-statusbar-item phosphor-masthead-lang"><LanguagePicker /></span>
 </footer>
 

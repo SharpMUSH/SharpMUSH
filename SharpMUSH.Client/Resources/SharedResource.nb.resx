@@ -10581,9 +10581,6 @@
     <value>Kikk på profil</value>
     <comment>MT</comment>
   </data>
-  <data name="NavConsoleOpenPlay" xml:space="preserve">
-    <value>Åpne Spill</value>
-  </data>
   <data name="NavLayoutStyle" xml:space="preserve">
     <value>Layoutstil</value>
   </data>
@@ -10599,37 +10596,19 @@
   <data name="NavOpenPages" xml:space="preserve">
     <value>Åpne sider</value>
   </data>
-  <data name="NavClosePage" xml:space="preserve">
-    <value>Lukk {0}</value>
+  <data name="NavGamePlacement" xml:space="preserve">
+    <value>Hvor spillet står</value>
   </data>
-  <data name="NavGameBeside" xml:space="preserve">
-    <value>Spillet ved siden av siden</value>
-  </data>
-  <data name="NavGameHide" xml:space="preserve">
-    <value>Skjul spillet</value>
-  </data>
-  <data name="NavTileBoard" xml:space="preserve">
-    <value>Tavle</value>
-  </data>
-  <data name="NavTileBoardBeside" xml:space="preserve">
+  <data name="NavGamePlacementBeside" xml:space="preserve">
     <value>Spill ved siden</value>
   </data>
-  <data name="NavTileBoardUnder" xml:space="preserve">
+  <data name="NavGamePlacementUnder" xml:space="preserve">
     <value>Spill under</value>
   </data>
-  <data name="NavTileBoardPage" xml:space="preserve">
+  <data name="NavGamePlacementPage" xml:space="preserve">
     <value>Bare siden</value>
   </data>
-  <data name="NavWindows" xml:space="preserve">
-    <value>Åpne vinduer</value>
-  </data>
-  <data name="NavWindowMinimise" xml:space="preserve">
-    <value>Minimer</value>
-  </data>
-  <data name="NavWindowMaximise" xml:space="preserve">
-    <value>Maksimer</value>
-  </data>
-  <data name="NavWindowRestore" xml:space="preserve">
-    <value>Gjenopprett</value>
+  <data name="NavGamePlacementIntro" xml:space="preserve">
+    <value>Workbench og Tiles viser spillet i en egen rute på alle sider unntatt Play. Bare siden holder det tilkoblet utenfor synet.</value>
   </data>
 </root>

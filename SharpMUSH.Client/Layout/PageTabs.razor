@@ -5,7 +5,7 @@
 @inject IStringLocalizer<SharedResource> Loc
 
 @* The pages a player has open, as tabs over the page in the Tabs and Workbench layout styles. Each tab is a link to
-   its page with a button that closes it; closing the page shown goes to the tab beside it. A list of links, not an ARIA tablist: each one goes to a page of its own. *@
+   its page; past twelve, the page seen longest ago gives way. A list of links, not an ARIA tablist: each one goes to a page of its own. *@
 <nav class="phosphor-pagetabs" aria-label="@Loc["NavOpenPages"]">
     <ul class="phosphor-pagetabs-list">
         @foreach (var open in Workspace.Open)
@@ -15,10 +15,6 @@
                 <a href="@open.Href" class="phosphor-pagetab-link" aria-current="@(current ? "page" : null)" title="@open.Title">
                     <span class="phosphor-pagetab-title">@open.Title</span>
                 </a>
-                <button type="button" class="phosphor-pagetab-close" aria-label="@Loc["NavClosePage", open.Title]"
-                        title="@Loc["NavClosePage", open.Title]" @onclick="() => CloseAsync(open)">
-                    <MudIcon Icon="@Icons.Material.Outlined.Close" Size="Size.Small" />
-                </button>
             </li>
         }
     </ul>
@@ -38,12 +34,6 @@
 
     private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) =>
         _ = InvokeAsync(StateHasChanged);
-
-    private async Task CloseAsync(OpenPage open)
-    {
-        if (await Workspace.CloseAsync(open.Href, Shown) is { } next)
-            Nav.NavigateTo(next);
-    }
 
     public void Dispose()
     {

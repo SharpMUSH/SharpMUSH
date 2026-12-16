@@ -9,6 +9,7 @@
 @inject IJSRuntime JS
 @inject NavigationManager Navigation
 @inject LayoutStyleService LayoutStyles
+@inject WorkspaceService Workspace
 
 @* Each of the account's characters with its own colour vision, theme, accent and image filters. The look is stored with the character, so
    it follows the player to every device, and the acting character's is the one the portal wears. An accent
@@ -52,6 +53,19 @@
                 <span class="settings-theme-note" id="layout-style-note">
                     @Loc[LayoutStyles.MineWithdrawn ? "NavLayoutStyleWithdrawn" : "NavLayoutStyleIntro"]
                 </span>
+            </div>
+        </KitCard>
+    }
+
+    @if (GamePlacementChoices is { } placements)
+    {
+        @* Workbench and Tiles give the game a pane of its own; where it sits is the player's, kept in this browser. *@
+        <KitCard Class="settings-theme-card settings-layout-card">
+            <div class="settings-theme-field settings-layout-field" id="game-placement">
+                <span class="settings-theme-label" id="game-placement-label">@Loc["NavGamePlacement"]</span>
+                <TypeChips Items="placements" Selected="@Workspace.GamePlacement" AriaLabel="@Loc["NavGamePlacement"]"
+                           SelectedChanged="Workspace.SetGamePlacementAsync" />
+                <span class="settings-theme-note">@Loc["NavGamePlacementIntro"]</span>
             </div>
         </KitCard>
     }
@@ -264,6 +278,15 @@
 
     private bool _savingLayout;
 
+    /// <summary>Where the game may sit under the layout style in use: Workbench's two places, Tiles' three, else none.</summary>
+    private IReadOnlyList<(string Key, string Label)>? GamePlacementChoices => LayoutStyles.Current.Shell switch
+    {
+        LayoutShells.Workbench => [(GamePlacements.Beside, Loc["NavGamePlacementBeside"]), (GamePlacements.PageOnly, Loc["NavGamePlacementPage"])],
+        LayoutShells.Tiles => [(GamePlacements.Beside, Loc["NavGamePlacementBeside"]), (GamePlacements.Under, Loc["NavGamePlacementUnder"]),
+            (GamePlacements.PageOnly, Loc["NavGamePlacementPage"])],
+        _ => null,
+    };
+
     private PortalLayoutStyle DefaultLayout =>
         LayoutStyles.Layouts.FirstOrDefault(l => l.Id == LayoutStyles.DefaultLayoutId) ?? BuiltInLayoutStyles.Rail;
 
@@ -310,6 +333,7 @@
         Themes.OnThemeChanged += Changed;
         AccountAuth.AppearanceChanged += Changed;
         LayoutStyles.Changed += Changed;
+        Workspace.Changed += Changed;
     }
 
     protected override async Task OnInitializedAsync() => await AccountAuth.GetCharactersAsync();
@@ -451,5 +475,6 @@
         Themes.OnThemeChanged -= Changed;
         AccountAuth.AppearanceChanged -= Changed;
         LayoutStyles.Changed -= Changed;
+        Workspace.Changed -= Changed;
     }
 }

@@ -109,6 +109,26 @@ public class SettingsThemePickerTests : TrackingBunitContext
 	}
 
 	[Test]
+	[Arguments("tiles", 3)]
+	[Arguments("workbench", 2)]
+	[Arguments("masthead", 0)]
+	public async Task WhereTheGameSitsIsOfferedUnderTheStylesThatPaneIt(string styleId, int places)
+	{
+		Seed();
+		await Services.GetRequiredService<LayoutStyleService>().AdoptAsync(
+			new PortalLayoutStylesResponse(BuiltInLayoutStyles.All, styleId, []));
+		var cut = Render<SettingsTheme>();
+		cut.WaitForElement(Option("default"));
+
+		await Assert.That(cut.FindAll("#game-placement [role='radio']").Count).IsEqualTo(places);
+		if (places == 0) return;
+
+		await cut.Find("#game-placement [role='radio']:last-child").ClickAsync();
+		cut.WaitForState(() => Services.GetRequiredService<WorkspaceService>().GamePlacement == GamePlacements.PageOnly);
+		await Assert.That(cut.Find("#game-placement [aria-checked='true']").TextContent).IsEqualTo("NavGamePlacementPage");
+	}
+
+	[Test]
 	public async Task AThemeFromAPackageNamesWhoMadeItAndABuiltInOneDoesNot()
 	{
 		var packaged = BuiltInThemes.Phosphor with { Id = "sierra-nostalgia", Name = "Sierra Nostalgia", BuiltIn = false }

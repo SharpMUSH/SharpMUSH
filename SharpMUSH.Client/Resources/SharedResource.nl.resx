@@ -10581,9 +10581,6 @@
     <value>Profiel bekijken</value>
     <comment>MT</comment>
   </data>
-  <data name="NavConsoleOpenPlay" xml:space="preserve">
-    <value>Spelen openen</value>
-  </data>
   <data name="NavLayoutStyle" xml:space="preserve">
     <value>Opmaakstijl</value>
   </data>
@@ -10599,37 +10596,19 @@
   <data name="NavOpenPages" xml:space="preserve">
     <value>Geopende pagina's</value>
   </data>
-  <data name="NavClosePage" xml:space="preserve">
-    <value>{0} sluiten</value>
+  <data name="NavGamePlacement" xml:space="preserve">
+    <value>Waar het spel staat</value>
   </data>
-  <data name="NavGameBeside" xml:space="preserve">
-    <value>Spel naast de pagina</value>
-  </data>
-  <data name="NavGameHide" xml:space="preserve">
-    <value>Spel verbergen</value>
-  </data>
-  <data name="NavTileBoard" xml:space="preserve">
-    <value>Indeling</value>
-  </data>
-  <data name="NavTileBoardBeside" xml:space="preserve">
+  <data name="NavGamePlacementBeside" xml:space="preserve">
     <value>Spel ernaast</value>
   </data>
-  <data name="NavTileBoardUnder" xml:space="preserve">
+  <data name="NavGamePlacementUnder" xml:space="preserve">
     <value>Spel eronder</value>
   </data>
-  <data name="NavTileBoardPage" xml:space="preserve">
+  <data name="NavGamePlacementPage" xml:space="preserve">
     <value>Alleen de pagina</value>
   </data>
-  <data name="NavWindows" xml:space="preserve">
-    <value>Geopende vensters</value>
-  </data>
-  <data name="NavWindowMinimise" xml:space="preserve">
-    <value>Minimaliseren</value>
-  </data>
-  <data name="NavWindowMaximise" xml:space="preserve">
-    <value>Maximaliseren</value>
-  </data>
-  <data name="NavWindowRestore" xml:space="preserve">
-    <value>Herstellen</value>
+  <data name="NavGamePlacementIntro" xml:space="preserve">
+    <value>Workbench en Tiles tonen het spel in een eigen paneel op elke pagina behalve Play. Alleen de pagina houdt het verbonden buiten beeld.</value>
   </data>
 </root>

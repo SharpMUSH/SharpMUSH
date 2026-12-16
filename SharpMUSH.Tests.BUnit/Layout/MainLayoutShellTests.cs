@@ -211,7 +211,7 @@ public class MainLayoutShellTests : TrackingBunitContext
 	public async Task HidingTheGameInTheWorkbenchKeepsItOutOfThePage()
 	{
 		SignIn();
-		await Services.GetRequiredService<WorkspaceService>().ShowGameAsync(false);
+		await Services.GetRequiredService<WorkspaceService>().SetGamePlacementAsync(GamePlacements.PageOnly);
 		var cut = await RenderAsync(BuiltInLayoutStyles.WorkbenchId);
 
 		await Assert.That(cut.FindAll(".phosphor-terminal-host--docked")).IsEmpty();
@@ -229,33 +229,18 @@ public class MainLayoutShellTests : TrackingBunitContext
 	}
 
 	[Test]
-	public async Task ClosingTheTabShownGoesToTheTabBesideIt()
-	{
-		var cut = await RenderAsync(BuiltInLayoutStyles.TabsId);
-		var nav = Services.GetRequiredService<BunitNavigationManager>();
-		nav.NavigateTo("/mail");
-		cut.WaitForAssertion(() => cut.Find(".phosphor-pagetab--on a[href='/mail']"));
-
-		await cut.Find(".phosphor-pagetab--on .phosphor-pagetab-close").ClickAsync();
-
-		cut.WaitForState(() => new Uri(nav.Uri).AbsolutePath == "/wiki");
-		await Assert.That(cut.FindAll(".phosphor-pagetab a[href='/mail']")).IsEmpty();
-	}
-
-	[Test]
-	public async Task TilesSetTheGameBesideThePageUntilTheBoardSaysOtherwise()
+	public async Task TilesSetTheGameBesideThePageUntilThePlayerChoosesOtherwise()
 	{
 		SignIn();
 		var cut = await RenderAsync(BuiltInLayoutStyles.TilesId);
 		cut.WaitForElement(".phosphor-terminal-host--docked", TimeSpan.FromSeconds(5));
 
-		await Assert.That(Shell(cut).GetAttribute("data-board")).IsEqualTo(TileBoards.Beside);
-		await Assert.That(cut.FindAll("header.phosphor-tilebar [aria-pressed='true']").Count).IsEqualTo(1);
+		await Assert.That(Shell(cut).GetAttribute("data-board")).IsEqualTo(GamePlacements.Beside);
 
-		await cut.InvokeAsync(() => Services.GetRequiredService<WorkspaceService>().SetBoardAsync(TileBoards.PageOnly));
+		await cut.InvokeAsync(() => Services.GetRequiredService<WorkspaceService>().SetGamePlacementAsync(GamePlacements.PageOnly));
 
 		cut.WaitForState(() => cut.FindAll(".phosphor-terminal-host--docked").Count == 0);
-		await Assert.That(Shell(cut).GetAttribute("data-board")).IsEqualTo(TileBoards.PageOnly);
+		await Assert.That(Shell(cut).GetAttribute("data-board")).IsEqualTo(GamePlacements.PageOnly);
 	}
 
 	[Test]
@@ -268,25 +253,10 @@ public class MainLayoutShellTests : TrackingBunitContext
 		await Assert.That(cut.FindAll("nav.phosphor-desktop").Count).IsEqualTo(1);
 		await Assert.That(cut.FindAll("footer.phosphor-taskbar a.phosphor-taskbar-start[href='/']").Count).IsEqualTo(1)
 			.Because("the taskbar starts with the link home, not a menu of its own");
-		await Assert.That(cut.FindAll("footer.phosphor-taskbar .phosphor-taskbar-window").Count).IsEqualTo(2);
 		await Assert.That(cut.FindAll(".phosphor-content-col > .phosphor-pane-bar[data-window='page']").Count).IsEqualTo(1);
 		await Assert.That(cut.FindAll(".phosphor-terminal-host--docked > .phosphor-pane-bar[data-window='game']").Count).IsEqualTo(1);
 		await Assert.That(cut.FindAll(".phosphor-content-col > aside.phosphor-pagebar").Count).IsEqualTo(1)
 			.Because("a section's menu sits in the page's window");
-	}
-
-	[Test]
-	public async Task MinimisingAWindowMarksTheShell()
-	{
-		SignIn();
-		var cut = await RenderAsync(BuiltInLayoutStyles.WindowsId);
-		cut.WaitForElement(".phosphor-terminal-host--docked", TimeSpan.FromSeconds(5));
-
-		await cut.Find(".phosphor-pane-bar[data-window='game'] button[aria-label='NavWindowMinimise']").ClickAsync();
-
-		cut.WaitForState(() => Shell(cut).GetAttribute("data-game-down") == "true");
-		await Assert.That(cut.FindAll(".phosphor-terminal-host--docked").Count).IsEqualTo(1)
-			.Because("a minimised game stays connected");
 	}
 
 	[Test]

@@ -10581,9 +10581,6 @@
     <value>Взглянуть на профиль</value>
     <comment>MT</comment>
   </data>
-  <data name="NavConsoleOpenPlay" xml:space="preserve">
-    <value>Открыть «Играть»</value>
-  </data>
   <data name="NavLayoutStyle" xml:space="preserve">
     <value>Стиль раскладки</value>
   </data>
@@ -10599,37 +10596,19 @@
   <data name="NavOpenPages" xml:space="preserve">
     <value>Открытые страницы</value>
   </data>
-  <data name="NavClosePage" xml:space="preserve">
-    <value>Закрыть «{0}»</value>
+  <data name="NavGamePlacement" xml:space="preserve">
+    <value>Где находится игра</value>
   </data>
-  <data name="NavGameBeside" xml:space="preserve">
-    <value>Игра рядом со страницей</value>
-  </data>
-  <data name="NavGameHide" xml:space="preserve">
-    <value>Скрыть игру</value>
-  </data>
-  <data name="NavTileBoard" xml:space="preserve">
-    <value>Доска</value>
-  </data>
-  <data name="NavTileBoardBeside" xml:space="preserve">
+  <data name="NavGamePlacementBeside" xml:space="preserve">
     <value>Игра сбоку</value>
   </data>
-  <data name="NavTileBoardUnder" xml:space="preserve">
+  <data name="NavGamePlacementUnder" xml:space="preserve">
     <value>Игра снизу</value>
   </data>
-  <data name="NavTileBoardPage" xml:space="preserve">
+  <data name="NavGamePlacementPage" xml:space="preserve">
     <value>Только страница</value>
   </data>
-  <data name="NavWindows" xml:space="preserve">
-    <value>Открытые окна</value>
-  </data>
-  <data name="NavWindowMinimise" xml:space="preserve">
-    <value>Свернуть</value>
-  </data>
-  <data name="NavWindowMaximise" xml:space="preserve">
-    <value>Развернуть</value>
-  </data>
-  <data name="NavWindowRestore" xml:space="preserve">
-    <value>Восстановить</value>
+  <data name="NavGamePlacementIntro" xml:space="preserve">
+    <value>Workbench и Tiles показывают игру в отдельной панели на каждой странице, кроме Play. «Только страница» держит её подключённой, но скрытой.</value>
   </data>
 </root>

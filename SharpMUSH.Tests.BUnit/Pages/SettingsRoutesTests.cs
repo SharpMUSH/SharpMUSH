@@ -66,6 +66,7 @@ public class SettingsRoutesTests : BunitContext
 		Services.AddSingleton(themes);
 		Services.AddSingleton(new LayoutStyleService(JSInterop.JSRuntime, Substitute.For<IHttpClientFactory>(),
 			Substitute.For<IAccountAuthState>(), new SidebarCollapseService(JSInterop.JSRuntime), NullLogger<LayoutStyleService>.Instance));
+		Services.AddSingleton(new WorkspaceService(JSInterop.JSRuntime));
 
 		var cut = Render<SettingsTheme>();
 
