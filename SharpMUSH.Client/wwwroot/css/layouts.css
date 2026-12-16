@@ -572,11 +572,16 @@
 	.phosphor-shell[data-shell="console"] { --rail-w: 0px; }
 
 	.phosphor-shell[data-shell="console"] .phosphor-terminal-host--docked {
-		height: 34svh;
+		height: clamp(9rem, 26svh, 14rem);
 	}
 
 	.phosphor-shell--home[data-front="picture"] .home-main > .game-hero {
 		min-height: 15rem;
+	}
+
+	/* Large, but still small enough that the game's name stays on one line on a phone. */
+	.phosphor-shell--home[data-front="picture"] .home-main > .game-hero .game-hero-name {
+		font-size: var(--text-2xl);
 	}
 }
 
