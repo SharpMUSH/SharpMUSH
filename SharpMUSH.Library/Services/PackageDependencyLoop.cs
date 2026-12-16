@@ -14,14 +14,12 @@ public static class PackageDependencyLoop
 	public static async Task<Error<string>?> RefuseAsync(IPackageRegistryService registry, string packageId,
 		IReadOnlyList<PackageDependencyRecord> proposed)
 	{
-		var edges = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
-		{
-			[packageId] = proposed.Select(d => d.DependsOnId).ToList()
-		};
-		foreach (var other in (await registry.GetInstalledPackagesAsync()).Where(p => p.Id != packageId))
-		{
-			edges[other.Id] = (await registry.GetPackageDependenciesAsync(other.Id)).Select(d => d.DependsOnId).ToList();
-		}
+		var installed = (await registry.GetInstalledPackagesAsync()).Select(p => p.Id).ToHashSet(StringComparer.Ordinal);
+		var edges = (await registry.GetAllPackageDependenciesAsync())
+			.Where(d => d.PackageId != packageId && installed.Contains(d.PackageId))
+			.GroupBy(d => d.PackageId, StringComparer.Ordinal)
+			.ToDictionary(g => g.Key, g => (IReadOnlyList<string>)g.Select(d => d.DependsOnId).ToList(), StringComparer.Ordinal);
+		edges[packageId] = proposed.Select(d => d.DependsOnId).ToList();
 
 		// Breadth first from the package: the first path that comes back to it is the loop to name.
 		var cameFrom = new Dictionary<string, string>(StringComparer.Ordinal);

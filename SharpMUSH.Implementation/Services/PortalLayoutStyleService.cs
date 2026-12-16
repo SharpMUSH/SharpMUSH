@@ -285,23 +285,33 @@ public class PortalLayoutStyleService(IExpandedObjectDataService data) : IPortal
 	{
 		await ChangeAsync(stored =>
 		{
-			var others = stored.Layouts.Where(l => l.Package != packageId).Select(l => l.Id).ToHashSet(StringComparer.Ordinal);
-			var restored = before.Layouts.Where(l => l.Package == packageId && !others.Contains(l.Id)).ToList();
+			// A layout style made since, outside the package, keeps its id and its name.
+			var others = stored.Layouts.Where(l => l.Package != packageId).ToList();
+			var otherIds = others.Select(l => l.Id).ToHashSet(StringComparer.Ordinal);
+			var otherNames = others.Select(l => l.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+			var restored = before.Layouts
+				.Where(l => l.Package == packageId && !otherIds.Contains(l.Id) && !otherNames.Contains(l.Name))
+				.ToList();
 			var ids = restored.Select(l => l.Id).ToHashSet(StringComparer.Ordinal);
 			var added = stored.Layouts.Where(l => l.Package == packageId && !ids.Contains(l.Id)).Select(l => l.Id).ToList();
+
+			// Only a layout style the failed change took away lost its default, choosable entry and choices to it. One
+			// still here was never touched, so whatever staff or players did to it since stands, a cleared choice too.
+			var present = stored.Layouts.Where(l => l.Package == packageId).Select(l => l.Id).ToHashSet(StringComparer.Ordinal);
+			var reinstated = ids.Where(id => !present.Contains(id)).ToHashSet(StringComparer.Ordinal);
 
 			var index = stored.Layouts.FindIndex(l => l.Package == packageId);
 			stored.Layouts.RemoveAll(l => l.Package == packageId);
 			stored.Layouts.InsertRange(index < 0 ? stored.Layouts.Count : index, restored);
 			Forget(stored, added);
 
-			if (before.DefaultLayoutId is { } wasDefault && ids.Contains(wasDefault) && stored.DefaultLayoutId is null)
+			if (before.DefaultLayoutId is { } wasDefault && reinstated.Contains(wasDefault) && stored.DefaultLayoutId is null)
 			{
 				stored.DefaultLayoutId = wasDefault;
 			}
 
-			stored.Choosable.AddRange(before.Choosable.Where(id => ids.Contains(id) && !stored.Choosable.Contains(id)));
-			foreach (var (account, id) in before.AccountChoices.Where(choice => ids.Contains(choice.Value)))
+			stored.Choosable.AddRange(before.Choosable.Where(id => reinstated.Contains(id) && !stored.Choosable.Contains(id)));
+			foreach (var (account, id) in before.AccountChoices.Where(choice => reinstated.Contains(choice.Value)))
 			{
 				stored.AccountChoices.TryAdd(account, id);
 			}

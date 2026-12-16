@@ -29,6 +29,7 @@ public sealed class LayoutStyleService : IDisposable
 	private PortalLayoutStyle _current = BuiltInLayoutStyles.Rail;
 	private string? _applied;
 	private string? _cached;
+	private int _reload;
 	private Task? _initialized;
 
 	/// <summary>Raised when <see cref="Current"/> or the catalogue changes.</summary>
@@ -95,8 +96,12 @@ public sealed class LayoutStyleService : IDisposable
 	/// <summary>Reads the game's layout styles, and the account's own choice, again.</summary>
 	public async Task ReloadAsync()
 	{
+		// A later reload (the account signed in or out) or a saved choice outdates this one; its answers are dropped.
+		var reload = ++_reload;
 		var client = _http.CreateClient("api");
-		switch (await client.GetApiAsync<PortalLayoutStylesResponse>("api/layout-styles", "The server listed no layout styles."))
+		var read = await client.GetApiAsync<PortalLayoutStylesResponse>("api/layout-styles", "The server listed no layout styles.");
+		if (reload != _reload) return;
+		switch (read)
 		{
 			case PortalLayoutStylesResponse catalogue:
 				_catalogue = catalogue;
@@ -112,10 +117,12 @@ public sealed class LayoutStyleService : IDisposable
 		}
 		else
 		{
-			switch (await client.GetApiAsync<AccountLayoutStyle>("api/layout-styles/mine", "The server did not say."))
+			var mine = await client.GetApiAsync<AccountLayoutStyle>("api/layout-styles/mine", "The server did not say.");
+			if (reload != _reload) return;
+			switch (mine)
 			{
-				case AccountLayoutStyle mine:
-					_mine = mine.LayoutId;
+				case AccountLayoutStyle chosen:
+					_mine = chosen.LayoutId;
 					break;
 				case ApiFailure failure:
 					// The account still holds whatever it chose; keep showing the layout style already on screen.
@@ -141,6 +148,7 @@ public sealed class LayoutStyleService : IDisposable
 			"api/layout-styles/mine", new AccountLayoutStyle(layoutId), "The server did not say what it stored.");
 		if (result is AccountLayoutStyle stored)
 		{
+			_reload++;
 			_mine = stored.LayoutId;
 			_preview = null;
 			await ResolveAsync(force: true);

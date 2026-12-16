@@ -160,6 +160,7 @@ public class LayoutPackageTests
 		{
 			var registry = Registry;
 			registry.GetPackageDependenciesAsync(Arg.Any<string>()).Returns(Task.FromResult<IReadOnlyList<PackageDependencyRecord>>([]));
+			registry.GetAllPackageDependenciesAsync().Returns(Task.FromResult<IReadOnlyList<PackageDependencyRecord>>([]));
 			registry.GetInstalledPackageAsync(Arg.Any<string>()).Returns(call =>
 				Task.FromResult(Installed.TryGetValue(call.Arg<string>(), out var found) ? new Found<InstalledPackageRecord>(found) : new NotFound()));
 			registry.GetInstalledPackagesAsync().Returns(_ => Task.FromResult<IReadOnlyList<InstalledPackageRecord>>(Installed.Values.ToList()));
@@ -316,12 +317,65 @@ public class LayoutPackageTests
 	}
 
 	[Test]
+	public async Task AFailedUpgradeKeepsALayoutStyleStaffMadeWithTheDroppedName()
+	{
+		var world = new World();
+		await world.ApplyAsync(Manifest(layouts: Layout("gazette", "Gazette") + "\n" + Layout("dark-gazette", "Gazette Dark")));
+		world.Registry.When(r => r.AddPackageRevisionAsync(Arg.Any<PackageRevisionRecord>())).Do(_ =>
+		{
+			world.Layouts.CreateAsync(new PortalLayoutStyleRequest("gazette dark", LayoutShells.Codex, new PortalLayoutSettings()))
+				.AsTask().GetAwaiter().GetResult().Expect<PortalLayoutStyle>();
+			throw new InvalidOperationException("disk full");
+		});
+
+		await Assert.ThrowsAsync<InvalidOperationException>(async () => await world.ApplyAsync(Manifest("1.1.0", layouts: Layout("gazette", "Gazette"))));
+
+		var named = (await world.Layouts.GetLayoutsAsync()).Layouts
+			.Where(l => string.Equals(l.Name, "Gazette Dark", StringComparison.OrdinalIgnoreCase)).ToList();
+		await Assert.That(named).Count().IsEqualTo(1);
+		await Assert.That(named[0].Package).IsNull();
+	}
+
+	[Test]
+	public async Task AFailedUpgradeKeepsAChoiceAPlayerClearedMeanwhile()
+	{
+		var world = new World();
+		await world.ApplyAsync(Manifest());
+		await world.Layouts.SetChoosableAsync(["gazette"]);
+		await world.Layouts.SetAccountChoiceAsync("acct-1", "gazette");
+		world.Registry.When(r => r.AddPackageRevisionAsync(Arg.Any<PackageRevisionRecord>())).Do(_ =>
+		{
+			world.Layouts.SetAccountChoiceAsync("acct-1", null).AsTask().GetAwaiter().GetResult();
+			world.Layouts.SetChoosableAsync([]).AsTask().GetAwaiter().GetResult();
+			throw new InvalidOperationException("disk full");
+		});
+
+		await Assert.ThrowsAsync<InvalidOperationException>(async () => await world.ApplyAsync(Manifest("1.1.0")));
+
+		await Assert.That((await world.Layouts.GetAccountChoiceAsync("acct-1")).LayoutId).IsNull();
+		await Assert.That((await world.Layouts.GetLayoutsAsync()).Choosable).IsEmpty();
+	}
+
+	[Test]
+	public async Task AFailedPruneLeavesTheInstallStandingWithANote()
+	{
+		var world = new World();
+		world.Registry.PrunePackageRevisionsAsync(Arg.Any<string>(), Arg.Any<int>())
+			.Returns(Task.FromException(new InvalidOperationException("disk full")));
+
+		var applied = (await world.ApplyAsync(Manifest())).Expect<PackageApplyResult>();
+
+		await Assert.That(applied.Notes).Contains("Installed, but older revisions could not be removed: disk full");
+		await Assert.That(world.Installed["layout-gazette"].Version).IsEqualTo("1.0.0");
+	}
+
+	[Test]
 	public async Task ADependencyThatMakesALoopIsRefusedBeforeAnythingIsWritten()
 	{
 		var world = new World();
 		world.Installed["layout-extras"] = new InstalledPackageRecord("layout-extras", "1.0.0", "file:///srv/layouts", "layout-extras/",
 			"abc123", "main", DateTimeOffset.UnixEpoch, 1);
-		world.Registry.GetPackageDependenciesAsync("layout-extras").Returns(Task.FromResult<IReadOnlyList<PackageDependencyRecord>>(
+		world.Registry.GetAllPackageDependenciesAsync().Returns(Task.FromResult<IReadOnlyList<PackageDependencyRecord>>(
 			[new PackageDependencyRecord("layout-extras", "layout-gazette", ">=1.0")]));
 
 		var error = (await world.ApplyAsync(Manifest(extra: """

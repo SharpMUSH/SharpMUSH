@@ -187,8 +187,20 @@ public sealed class LayoutPackageInstallService(
 			throw;
 		}
 
-		// Old revisions go once the new one is recorded; a failed prune leaves the install standing.
-		await registry.PrunePackageRevisionsAsync(manifest.Name, request.KeepRevisions);
+		// Old revisions go once the new one is recorded. The install stands without that, so a failed prune is a note on
+		// the result, never a failure of the apply.
+		try
+		{
+			await registry.PrunePackageRevisionsAsync(manifest.Name, request.KeepRevisions);
+		}
+		catch (Exception ex) when (ex is not OperationCanceledException)
+		{
+			return result with
+			{
+				Notes = [.. result.Notes, $"Installed, but older revisions could not be removed: {ex.Message}"]
+			};
+		}
+
 		return result;
 	}
 
