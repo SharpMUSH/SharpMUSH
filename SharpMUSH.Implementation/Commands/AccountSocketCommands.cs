@@ -371,7 +371,7 @@ public partial class Commands
 		if (await created.HasFlag("SUSPECT"))
 		{
 			await GameBroadcastService.BroadcastToFlagAsync("WIZARD",
-				string.Format(ErrorMessages.Notifications.GameSuspectCreated, foundPlayer.Object.Name));
+				GameNotice.Of(string.Format(ErrorMessages.Notifications.GameSuspectCreated, foundPlayer.Object.Name)));
 		}
 
 		await CompletePlayerLoginAsync(parser, handle, foundPlayer, playerDbRef);

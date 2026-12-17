@@ -1,3 +1,4 @@
+using SharpMUSH.Library.Markup;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SharpMUSH.Library.Definitions;
@@ -31,7 +32,7 @@ public sealed class ServerRestartService(
 		}
 
 		logger.LogWarning("Restart requested by {RequestedBy}.", requestedBy);
-		await broadcast.BroadcastAsync(string.Format(ErrorMessages.Notifications.GameRebootBy, requestedBy));
+		await broadcast.BroadcastAsync(GameNotice.Of(string.Format(ErrorMessages.Notifications.GameRebootBy, requestedBy)));
 		_ = Task.Run(async () =>
 		{
 			await Task.Delay(Grace);

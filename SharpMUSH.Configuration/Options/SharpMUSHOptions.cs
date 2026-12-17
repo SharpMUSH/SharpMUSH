@@ -185,8 +185,8 @@ public record SharpMUSHOptions
 		),
 		Dump = new DumpOptions(
 			PurgeInterval: "10m1s",
-			DumpMessage: "GAME: Backing up the database.",
-			DumpComplete: "GAME: Backup complete.",
+			DumpMessage: "Backing up the database.",
+			DumpComplete: "Backup complete.",
 			DumpWarning5Min: "",
 			DumpWarning1Min: "",
 			RecoverKeepPlayers: RecoverRetention.Forever,

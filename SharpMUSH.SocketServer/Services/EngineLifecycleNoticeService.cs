@@ -11,7 +11,7 @@ namespace SharpMUSH.SocketServer.Services;
 /// separate NATS subjects, so they are ordered here before any socket hears one.
 /// </summary>
 /// <remarks>
-/// A notice is a <c>GAME:</c> line, as the engine's own broadcasts are (shutdown, backups, connections), and goes
+/// A notice is a <c>[GAME]</c> notice (<see cref="GameNotice"/>), as every game-wide notice is, and goes
 /// out the way the engine's output does: a browser gets a markup frame, a terminal its rendering. While the
 /// rendering worker cannot answer, a terminal is sent the plain text instead (<see cref="Broadcast"/>).
 /// </remarks>
@@ -21,8 +21,8 @@ public sealed class EngineLifecycleNoticeService(
 	IOutputTransformService transform,
 	ILogger<EngineLifecycleNoticeService> logger)
 {
-	/// <summary>The word the notices start with, as every <c>GAME:</c> broadcast does.</summary>
-	public const string Source = "GAME";
+	/// <summary>The badge the notices carry.</summary>
+	public const string Source = GameNotice.Source;
 
 	public const string Restarting = "The game is restarting. Your connection will remain open; please wait.";
 	public const string Ready = "The game is ready. You may continue.";
@@ -40,7 +40,7 @@ public sealed class EngineLifecycleNoticeService(
 	private DateTimeOffset _lastEvent = DateTimeOffset.MinValue;
 
 	/// <summary>The notice for a restart (<paramref name="ready"/> false) or for the game being back.</summary>
-	public static MarkupText Notice(bool ready) => MarkupText.Plain($"{Source}: {(ready ? Ready : Restarting)}");
+	public static MarkupText Notice(bool ready) => GameNotice.Of(ready ? Ready : Restarting);
 
 	public async Task NotifyAsync(DateTimeOffset timestamp, bool ready, CancellationToken ct = default)
 	{
@@ -123,12 +123,12 @@ public sealed class EngineLifecycleNoticeService(
 		}
 
 		/// <summary>
-		/// The notice as the worker would write it with no styling, with the line break a Pueblo client needs to keep
-		/// it off the next message's line.
+		/// The notice as the worker would write it with no styling: as a screen reader is sent it to one, and with
+		/// the line break a Pueblo client needs to keep it off the next message's line.
 		/// </summary>
 		private byte[] Plain(ConnectionServerService.ConnectionData connection)
 		{
-			var text = notice.ToPlainText();
+			var text = NoticeMarkup.ForTelnet(notice, connection.Capabilities.ReadsAloud).ToPlainText();
 			if (connection.Capabilities.Format == OutputFormat.Pueblo) text += "<BR>";
 			return connection.EncodingFunction().GetBytes(text);
 		}

@@ -13,7 +13,7 @@ public record DumpOptions(
 	[property: SharpConfig(
 		Name = "dump_message",
 		Category = "Dump",
-		Description = "Shown to connected wizards and royalty when a backup of the world starts (@backup, @dump or the backup schedule). Empty shows nothing",
+		Description = "Shown to connected wizards and royalty, after the [GAME] lead, when a backup of the world starts (@backup, @dump or the backup schedule). Empty shows nothing",
 		Group = "Database Maintenance",
 		Order = 2)]
 	string? DumpMessage,
@@ -21,7 +21,7 @@ public record DumpOptions(
 	[property: SharpConfig(
 		Name = "dump_complete",
 		Category = "Dump",
-		Description = "Shown to connected wizards and royalty when a backup of the world is written. Empty shows nothing",
+		Description = "Shown to connected wizards and royalty, after the [GAME] lead, when a backup of the world is written. Empty shows nothing",
 		Group = "Database Maintenance",
 		Order = 3)]
 	string? DumpComplete,
@@ -29,19 +29,19 @@ public record DumpOptions(
 	[property: SharpConfig(
 		Name = "dump_warning_5min",
 		Category = "Dump",
-		Description = "Shown to connected wizards and royalty five minutes before a scheduled backup. Empty, the default, shows nothing",
+		Description = "Shown to connected wizards and royalty, after the [GAME] lead, five minutes before a scheduled backup. Empty, the default, shows nothing",
 		Group = "Database Maintenance",
 		Order = 4,
-		Example = "GAME: Backing up the database in 5 minutes.")]
+		Example = "Backing up the database in 5 minutes.")]
 	string? DumpWarning5Min,
 
 	[property: SharpConfig(
 		Name = "dump_warning_1min",
 		Category = "Dump",
-		Description = "Shown to connected wizards and royalty one minute before a scheduled backup. Empty, the default, shows nothing",
+		Description = "Shown to connected wizards and royalty, after the [GAME] lead, one minute before a scheduled backup. Empty, the default, shows nothing",
 		Group = "Database Maintenance",
 		Order = 5,
-		Example = "GAME: Backing up the database in 1 minute.")]
+		Example = "Backing up the database in 1 minute.")]
 	string? DumpWarning1Min,
 
 	[property: SharpConfig(

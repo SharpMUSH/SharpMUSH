@@ -59,6 +59,6 @@ public class SuspectSiteTests
 		await Assert.That(Connections.Get(handle)?.Ref).IsNotNull();
 		await Assert.That(await IsSuspect(Connections.Get(handle)!.Ref!.Value)).IsTrue();
 		await Assert.That(WebAppFactoryArg.Notifications.ForHandle(wizard.Handle))
-			.Contains($"GAME: Suspect {name} created.");
+			.Contains($"[GAME] Suspect {name} created.");
 	}
 }

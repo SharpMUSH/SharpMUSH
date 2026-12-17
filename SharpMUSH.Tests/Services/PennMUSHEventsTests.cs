@@ -33,6 +33,13 @@ public class PennMUSHEventsTests
 
 	private static readonly DateTimeOffset Start = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
+	/// <summary>A <c>[GAME]</c> notice reading <paramref name="text"/> after its lead.</summary>
+	private static SharpMessage Notice(string text) =>
+		Arg.Is<SharpMessage>(message => IsNotice(message, text));
+
+	private static bool IsNotice(SharpMessage message, string text) =>
+		message is MString notice && notice.ToPlainText() == "[GAME] " + text;
+
 	private static IOptionsWrapper<SharpMUSHOptions> Options(Func<SharpMUSHOptions, SharpMUSHOptions>? mutate = null)
 	{
 		var defaults = SharpMUSHOptions.Default();
@@ -135,8 +142,8 @@ public class PennMUSHEventsTests
 		{
 			Dump = o.Dump with
 			{
-				DumpWarning5Min = "GAME: Backing up the database in 5 minutes.",
-				DumpWarning1Min = "GAME: Backing up the database in 1 minute."
+				DumpWarning5Min = "Backing up the database in 5 minutes.",
+				DumpWarning1Min = "Backing up the database in 1 minute."
 			}
 		});
 		var runner = new BackupRunner(Substitute.For<IWorldBackupService>(), events, broadcast, options,
@@ -147,10 +154,10 @@ public class PennMUSHEventsTests
 
 		Received.InOrder(() =>
 		{
-			events.TriggerEventAsync(SharpEvents.Dump5Min, null, "GAME: Backing up the database in 5 minutes.", "0");
-			broadcast.BroadcastToFlagAsync(BackupRunner.Staff, "", "GAME: Backing up the database in 5 minutes.");
-			events.TriggerEventAsync(SharpEvents.Dump1Min, null, "GAME: Backing up the database in 1 minute.", "0");
-			broadcast.BroadcastToFlagAsync(BackupRunner.Staff, "", "GAME: Backing up the database in 1 minute.");
+			events.TriggerEventAsync(SharpEvents.Dump5Min, null, "Backing up the database in 5 minutes.", "0");
+			broadcast.BroadcastToFlagAsync(BackupRunner.Staff, "", Notice("Backing up the database in 5 minutes."));
+			events.TriggerEventAsync(SharpEvents.Dump1Min, null, "Backing up the database in 1 minute.", "0");
+			broadcast.BroadcastToFlagAsync(BackupRunner.Staff, "", Notice("Backing up the database in 1 minute."));
 		});
 	}
 
@@ -168,10 +175,10 @@ public class PennMUSHEventsTests
 		await Assert.That(result.Expect<WorldBackup>()).IsEqualTo(Written);
 		Received.InOrder(() =>
 		{
-			broadcast.BroadcastToFlagAsync(BackupRunner.Staff, "", "GAME: Backing up the database.");
+			broadcast.BroadcastToFlagAsync(BackupRunner.Staff, "", Notice("Backing up the database."));
 			events.TriggerEventAsync(SharpEvents.BackupComplete, new DBRef(1), Written.Name, "4096");
-			events.TriggerEventAsync(SharpEvents.DumpComplete, new DBRef(1), "GAME: Backup complete.", "0");
-			broadcast.BroadcastToFlagAsync(BackupRunner.Staff, "", "GAME: Backup complete.");
+			events.TriggerEventAsync(SharpEvents.DumpComplete, new DBRef(1), "Backup complete.", "0");
+			broadcast.BroadcastToFlagAsync(BackupRunner.Staff, "", Notice("Backup complete."));
 		});
 		await broadcast.DidNotReceive().BroadcastAsync(Arg.Any<SharpMessage>());
 	}
@@ -190,8 +197,8 @@ public class PennMUSHEventsTests
 		await events.Received(1).TriggerEventAsync(SharpEvents.BackupError, null, "disk full");
 		await events.Received(1).TriggerEventAsync(SharpEvents.DumpError, null, BackupRunner.SaveFailed, "0", "PERROR disk full");
 		await events.DidNotReceive().TriggerEventAsync(SharpEvents.DumpComplete, Arg.Any<DBRef?>(), Arg.Any<string[]>());
-		await broadcast.Received(1).BroadcastToFlagAsync(Arg.Is<IReadOnlyCollection<string>>(flags => flags.SequenceEqual(new[] { "WIZARD", "ROYALTY" })), "", BackupRunner.SaveFailed);
-		await broadcast.DidNotReceive().BroadcastToFlagAsync(Arg.Any<IReadOnlyCollection<string>?>(), Arg.Any<string>(), "GAME: Backup complete.");
+		await broadcast.Received(1).BroadcastToFlagAsync(Arg.Is<IReadOnlyCollection<string>>(flags => flags.SequenceEqual(new[] { "WIZARD", "ROYALTY" })), "", Notice("Error: " + BackupRunner.SaveFailed));
+		await broadcast.DidNotReceive().BroadcastToFlagAsync(Arg.Any<IReadOnlyCollection<string>?>(), Arg.Any<string>(), Notice("Backup complete."));
 	}
 
 	/// <summary>A play connection whose last input was at the Unix epoch: idle past any limit.</summary>

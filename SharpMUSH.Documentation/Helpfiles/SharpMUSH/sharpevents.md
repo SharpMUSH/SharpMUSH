@@ -11,7 +11,7 @@ A SharpMUSH game writes every change to disk as it happens, so its dump is a bac
 - **dump\`error** (*message*, *forking*, *status*)
 - A backup could not be written. You might want this to alert any admin on.
 
-*<message>* is the message connected wizards and royalty are shown: dump_warning_5min, dump_warning_1min, dump_complete, or for dump\`error "GAME: ERROR! Database backup failed!". dump\`5min and dump\`1min are raised even when their message is empty, as it is by default. *<forking>* is always 0: a backup never forks. *<status>* is "PERROR " followed by the reason the backup failed.
+*<message>* is the message connected wizards and royalty are shown: dump_warning_5min, dump_warning_1min, dump_complete, or for dump\`error "Database backup failed.". dump\`5min and dump\`1min are raised even when their message is empty, as it is by default. *<forking>* is always 0: a backup never forks. *<status>* is "PERROR " followed by the reason the backup failed.
 
 The standard messages are still shown when these events are set. To turn one off, set it to an empty string with `@config/set` or in mush.cnf. %# is whoever ran `@backup` or `@dump`, or #1 for a scheduled backup. backup\`complete and backup\`error are raised alongside, with the copy's name and size.
 
@@ -102,7 +102,7 @@ If these attributes exist, then SharpMUSH will **NOT** perform what it usually d
 
 To announce a restart to every connected player first, and dump on USR2:
 ```sharp
-&SIGNAL`USR1 #9=@nspemit/list lwho()=GAME: Reboot w/o disconnect from game account, please wait. ; @shutdown/reboot
+&SIGNAL`USR1 #9=@nspemit/list lwho()=[notice(GAME,Reboot w/o disconnect from game account\, please wait.)] ; @shutdown/reboot
 &SIGNAL`USR2 #9=@dump
 ```
 
