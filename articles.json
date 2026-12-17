@@ -2506,6 +2506,14 @@
         ]
       },
       {
+        "id": "conflicts",
+        "lookup": "@config conflicts",
+        "heading": "What a tighter value finds",
+        "aliases": [
+          "@config/preview"
+        ]
+      },
+      {
         "id": "stored",
         "lookup": "@config stored",
         "heading": "The stored configuration",
