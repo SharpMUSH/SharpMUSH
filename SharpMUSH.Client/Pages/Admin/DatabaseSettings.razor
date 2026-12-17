@@ -45,18 +45,19 @@
                             @foreach (var character in settings.Allowed)
                             {
                                 var on = _wanted.Contains(character);
+                                var noteId = $"dbset-sep-note-{(int)character}";
                                 <button type="button" class="dbset-sep @(on ? "dbset-sep--on" : "")" aria-pressed="@(on ? "true" : "false")"
-                                        aria-label="@string.Format(Loc["AdmDbSepToggle"], character, $"DATA{character}NAME")"
+                                        aria-label="@string.Format(Loc["AdmDbSepToggle"], character, $"DATA{character}NAME")" aria-describedby="@noteId"
                                         @onclick="@(() => ToggleAsync(settings, character))">
                                     <span class="dbset-sep-char" aria-hidden="true">@character</span>
                                     <span class="dbset-sep-example" aria-hidden="true">DATA@(character)NAME</span>
                                     @if (_busy && on != settings.TreeSeparators.Contains(character))
                                     {
-                                        <span class="dbset-sep-note" aria-hidden="true">@Loc["AdmDbSepChecking"]</span>
+                                        <span class="dbset-sep-note" id="@noteId">@Loc["AdmDbSepChecking"]</span>
                                     }
                                     else if (on != settings.TreeSeparators.Contains(character))
                                     {
-                                        <span class="dbset-sep-note" aria-hidden="true">@(on ? Loc["AdmDbSepAdding"] : Loc["AdmDbSepRemoving"])</span>
+                                        <span class="dbset-sep-note" id="@noteId">@(on ? Loc["AdmDbSepAdding"] : Loc["AdmDbSepRemoving"])</span>
                                     }
                                 </button>
                             }
