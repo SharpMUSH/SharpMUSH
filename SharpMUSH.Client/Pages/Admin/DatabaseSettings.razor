@@ -127,10 +127,14 @@
     private async Task LoadAsync()
     {
         var asked = ++_loads;
-        switch (await Settings.GetAsync())
+        var answer = await Settings.GetAsync();
+        if (asked != _loads)
         {
-            case DatabaseSettingsDto when asked != _loads:
-                break;
+            return;
+        }
+
+        switch (answer)
+        {
             case DatabaseSettingsDto settings:
                 _settings = settings;
                 break;

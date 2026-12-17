@@ -2296,7 +2296,7 @@ public partial class Commands : ICommandRestrictionApplier
 			return usage;
 		}
 
-		var newName = AttributeTreeSeparators.Typed(parser.CurrentState.ArgumentList[1].Message.ToPlainText(), Configuration.CurrentValue);
+		var newName = await TypedEntryNameAsync(parser.CurrentState.ArgumentList[1].Message.ToPlainText(), false);
 		if (string.IsNullOrEmpty(newName))
 		{
 			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.AttributeCommandMustSpecifyNewName), executor);
