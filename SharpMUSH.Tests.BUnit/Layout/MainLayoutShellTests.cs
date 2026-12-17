@@ -32,7 +32,7 @@ file sealed class ShellHandler : HttpMessageHandler
 
 /// <summary>
 /// The layout style picks the shell MainLayout hosts: Rail's icon rail, Masthead's top bar, Codex's contents column
-/// with "On this page", or Console's strip with the game docked under the page. Every shell keeps the
+/// with "On this page", or Console's strip with a shown background terminal docked under the page. Every shell keeps the
 /// .phosphor-main > .phosphor-page chain; /client keeps the rail whatever the style.
 /// </summary>
 public class MainLayoutShellTests : TrackingBunitContext
@@ -65,6 +65,7 @@ public class MainLayoutShellTests : TrackingBunitContext
 		Services.AddSingleton<ConfigurationSearchClient>();
 		Services.AddSingleton<PaletteContext>();
 		Services.AddSingleton<ClientCharacters>();
+		Services.AddSingleton(_backgroundTerminal);
 		var terminal = new TerminalServiceHost(() => Substitute.For<ITerminalService>());
 		Services.AddSingleton(terminal);
 		Services.AddSingleton<ITerminalService>(terminal);
@@ -79,6 +80,7 @@ public class MainLayoutShellTests : TrackingBunitContext
 	}
 
 	private readonly BunitAuthorizationContext _auth;
+	private readonly BackgroundTerminalView _backgroundTerminal = new();
 
 	/// <summary>Renders the portal at <paramref name="path"/> with <paramref name="styleId"/> as the game default.</summary>
 	private async Task<IRenderedComponent<MainLayout>> RenderAsync(string styleId, string path = "/wiki")
@@ -132,9 +134,22 @@ public class MainLayoutShellTests : TrackingBunitContext
 	}
 
 	[Test]
-	public async Task ConsoleDocksTheGameUnderThePageAndHasNoTabBar()
+	public async Task ConsoleShowsNoTerminalUntilThePlayerShowsIt()
 	{
 		SignIn();
+		var cut = await RenderAsync("console");
+
+		await Assert.That(cut.Find(".phosphor-terminal-host").HasAttribute("hidden")).IsTrue()
+			.Because("only the player's own choice shows the background terminal");
+		await Assert.That(cut.FindAll(".phosphor-terminal-host--docked")).IsEmpty();
+		await Assert.That(cut.FindAll("nav.phosphor-bottomnav").Count).IsEqualTo(1);
+	}
+
+	[Test]
+	public async Task ConsoleDocksTheShownTerminalUnderThePageAndHasNoTabBar()
+	{
+		SignIn();
+		_backgroundTerminal.Set(true);
 		var cut = await RenderAsync("console");
 		cut.WaitForElement(".phosphor-terminal-host--docked", TimeSpan.FromSeconds(5));
 
@@ -175,6 +190,7 @@ public class MainLayoutShellTests : TrackingBunitContext
 	public async Task PlayIsNotDockedUnderItself()
 	{
 		SignIn();
+		_backgroundTerminal.Set(true);
 		var cut = await RenderAsync("console", "/play");
 
 		await Assert.That(cut.FindAll(".phosphor-terminal-host--docked")).IsEmpty();
