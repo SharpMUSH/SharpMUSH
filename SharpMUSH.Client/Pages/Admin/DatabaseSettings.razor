@@ -37,7 +37,7 @@
                     <div class="dbset-form">
                         <MudTextField T="string" Value="@_wanted" ValueChanged="@WantedChanged"
                                       Label="@Loc["AdmDbSepField"]" Placeholder="."
-                                      HelperText="@string.Format(Loc["AdmDbSepAllowed"], settings.Allowed)"
+                                      HelperText="@Loc["AdmDbSepAllowed"]"
                                       Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true"
                                       Disabled="@Running" Class="dbset-field" />
                         <CapsuleButton Icon="@Icons.Material.Outlined.Preview" Disabled="@(_busy || Running)"

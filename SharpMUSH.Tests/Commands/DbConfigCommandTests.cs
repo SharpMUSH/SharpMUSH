@@ -58,12 +58,12 @@ public class DbConfigCommandTests
 	public async ValueTask PreviewCountsWithoutRenaming()
 	{
 		var holder = await TestIsolationHelpers.CreateTestThingAsync(Parser, ConnectionService, "DbCfgPreview");
-		await Parser.CommandParse(1, ConnectionService, MarkupText.Plain($"&PREVIEW!ME {holder}=kept"));
+		await Parser.CommandParse(1, ConnectionService, MarkupText.Plain($"&PREVIEW-ME {holder}=kept"));
 
-		var messages = await AsGod("@dbconfig/preview attribute_tree_separators=!");
+		var messages = await AsGod("@dbconfig/preview attribute_tree_separators=-");
 
 		await Assert.That(string.Join("\n", messages)).Contains("Attributes renamed");
-		await Assert.That((await WebAppFactoryArg.FunctionParser.FunctionParse(MarkupText.Plain($"get({holder}/PREVIEW!ME)")))!
+		await Assert.That((await WebAppFactoryArg.FunctionParser.FunctionParse(MarkupText.Plain($"get({holder}/PREVIEW-ME)")))!
 			.Message.ToPlainText()).IsEqualTo("kept");
 	}
 

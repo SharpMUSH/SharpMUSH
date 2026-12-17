@@ -14425,7 +14425,7 @@
     <value>Extra separators</value>
   </data>
   <data name="AdmDbSepAllowed" xml:space="preserve">
-    <value>Any of {0}. Leave empty for ` only.</value>
+    <value>Use . or -, or both. Leave empty for ` only.</value>
   </data>
   <data name="AdmDbSepPreview" xml:space="preserve">
     <value>Preview</value>

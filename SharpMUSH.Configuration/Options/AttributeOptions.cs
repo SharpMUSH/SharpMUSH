@@ -126,7 +126,7 @@ public record AttributeOptions(
 		Name = "attribute_tree_separators",
 		Category = "Attribute",
 		Description = "Extra characters that separate attribute tree levels, as ` does",
-		ValidationPattern = @"^[!""#$&'+,\-.;<=>@|~]*$",
+		ValidationPattern = @"^[.\-]*$",
 		Group = "Behavior",
 		Order = 6,
 		Tooltip = "Example: . makes DATA.NAME mean DATA`NAME. Blank for none.")]

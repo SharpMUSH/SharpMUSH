@@ -17,10 +17,13 @@ public static class AttributeTreeSeparators
 	public const char Stored = '`';
 
 	/// <summary>
-	/// The characters that may separate a tree as well: punctuation an attribute name may hold, less the
-	/// wildcards <c>*</c> and <c>?</c>, <c>`</c> itself, and <c>/</c>, which ends the object half of <c>obj/attr</c>.
+	/// The characters that may separate a tree as well: <c>.</c> and <c>-</c>, the punctuation an attribute name
+	/// may hold that means nothing else to the parser. The rest do: <c>;</c> ends a command, <c>,</c> an argument,
+	/// <c>=</c> the left side, <c>#</c> starts a dbref, <c>@</c> is dropped from a name's front, <c>&amp;</c> and
+	/// <c>$</c> start attribute sets and commands, <c>|</c> is the enum delimiter, quotes and <c>&lt; &gt;</c> are read by
+	/// say, locks and comparisons.
 	/// </summary>
-	public const string Allowed = "!\"#$&'+,-.;<=>@|~";
+	public const string Allowed = ".-";
 
 	/// <summary>
 	/// <paramref name="separators"/> as a set, each character once and in the order given; null when one of them
