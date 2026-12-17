@@ -285,15 +285,16 @@ public partial class Commands
 			}
 
 			var dbref = obj.Object().DBRef;
-			run.Matched.Add($"#{dbref.Number}/{attr.LongName}");
+			var shown = AttributeTreeSeparators.Shown(attr.LongName, Configuration.CurrentValue);
+			run.Matched.Add($"#{dbref.Number}/{shown}");
 
 			if (byObject.TryGetValue(dbref, out var attributes))
 			{
-				attributes.Add(attr.LongName);
+				attributes.Add(shown);
 				continue;
 			}
 
-			attributes = [attr.LongName];
+			attributes = [shown];
 			byObject[dbref] = attributes;
 			grouped.Add((obj, attributes));
 		}
@@ -1130,13 +1131,13 @@ public partial class Commands
 		}
 		else
 		{
-			var attrNames = string.Join(" ", matchingAttributes.Select(a => a.Attribute.LongName));
+			var attrNames = string.Join(" ", matchingAttributes.Select(a => AttributeTreeSeparators.Shown(a.Attribute.LongName, Configuration.CurrentValue)));
 			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.GrepMatchesFormat), executor,
 				pattern, targetObject.Object().Name, targetObject.Object().DBRef.Number, attrNames);
 		}
 
 		// The attribute list grep() gives, whichever way the matches were shown.
-		return new CallState(string.Join(" ", matchingAttributes.Select(a => a.Attribute.LongName)));
+		return new CallState(string.Join(" ", matchingAttributes.Select(a => AttributeTreeSeparators.Shown(a.Attribute.LongName, Configuration.CurrentValue))));
 	}
 
 	private static readonly (GrepFailure TimedOut, GrepFailure Invalid) GrepRegexpFailures = (
@@ -1196,7 +1197,7 @@ public partial class Commands
 			};
 
 			await NotifyService.Notify(executor,
-				MarkupText.Concat(MarkupText.Plain($"{attr.LongName}: ").Hilight(), displayValue), executor);
+				MarkupText.Concat(MarkupText.Plain($"{AttributeTreeSeparators.Shown(attr.LongName, Configuration.CurrentValue)}: ").Hilight(), displayValue), executor);
 		}
 	}
 

@@ -648,7 +648,7 @@ public partial class Commands
 
 				// examine_helper (look.c:327-357): the owner, then the flag letters, as [#3$].
 				var inheritedFrom = readFrom.Number == viewing.Object().DBRef.Number ? "" : $"#{readFrom.Number}/";
-				var header = MarkupText.Plain($"{inheritedFrom}{attr.LongName} [#{attrOwner!.Object.DBRef.Number}{attrFlagsStr}]: ").Hilight();
+				var header = MarkupText.Plain($"{inheritedFrom}{AttributeTreeSeparators.Shown(attr.LongName, Configuration.CurrentValue)} [#{attrOwner!.Object.DBRef.Number}{attrFlagsStr}]: ").Hilight();
 				var parseType = attr.SyntaxParseType();
 
 				if (parseType is null)

@@ -72,6 +72,23 @@ public static class AttributeTreeSeparators
 	public static string Typed(string name, SharpMUSHOptions? options)
 		=> Typed(name, options?.Attribute?.TreeSeparators);
 
+	/// <summary>
+	/// <paramref name="name"/> as a listing shows it: each <see cref="Stored"/> written as <paramref name="display"/>
+	/// when that is one of <paramref name="extra"/>, which a typed name reads back as <see cref="Stored"/>; else the
+	/// name as stored.
+	/// </summary>
+	public static string Shown(string name, string? display, string? extra)
+		=> display is [var shown] && shown != Stored && (extra ?? string.Empty).Contains(shown)
+			? name.Replace(Stored, shown)
+			: name;
+
+	/// <summary>
+	/// <paramref name="name"/> as the game in <paramref name="options"/> lists it (<c>attribute_tree_display</c>):
+	/// <see cref="Shown(string, string?, string?)"/>.
+	/// </summary>
+	public static string Shown(string name, SharpMUSHOptions? options)
+		=> Shown(name, options?.Attribute?.TreeDisplay, options?.Attribute?.TreeSeparators);
+
 	/// <summary>The levels of a typed attribute name: <see cref="Typed(string, SharpMUSHOptions)"/>, split.</summary>
 	public static string[] TypedPath(string name, SharpMUSHOptions? options)
 		=> Typed(name, options).Split(Stored);

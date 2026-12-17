@@ -152,7 +152,7 @@ public static class SetHelpers
 				var stored = await AttributeTreeSeparators.TypedOnAsync(parser.ServiceProvider.GetRequiredService<IMediator>(),
 					found.Object().DBRef, attribute, options, ExecutionBudget.CurrentToken);
 				await notifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.AttributeSet), executor,
-					found.Object().Name, stored.ToUpperInvariant());
+					found.Object().Name, AttributeTreeSeparators.Shown(stored, options).ToUpperInvariant());
 			}
 
 			return new CallState(string.Empty);

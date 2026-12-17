@@ -152,7 +152,7 @@ public partial class Commands
 				{
 					WrittenAttribute => (
 						string.Format(ErrorMessages.Notifications.AttributeSet, realLocated.Object().Name,
-							storedName.ToUpperInvariant()),
+							AttributeTreeSeparators.Shown(storedName, Configuration.CurrentValue).ToUpperInvariant()),
 						$"{realLocated.Object().Name}/{attrNameParsed}"),
 					Error<string> failure => (failure.Value, string.Empty)
 				};

@@ -131,4 +131,14 @@ public record AttributeOptions(
 		Order = 6,
 		Tooltip = "Example: . makes DATA.NAME mean DATA`NAME. Blank for none.")]
 	public string? TreeSeparators { get; init; }
+
+	[SharpConfig(
+		Name = "attribute_tree_display",
+		Category = "Attribute",
+		Description = "The separator listings show attribute trees with: one of attribute_tree_separators, or blank for `",
+		ValidationPattern = @"^[.\-]?$",
+		Group = "Behavior",
+		Order = 7,
+		Tooltip = "Example: . lists DATA`NAME as DATA.NAME. Only takes effect while attribute_tree_separators holds it.")]
+	public string? TreeDisplay { get; init; }
 }

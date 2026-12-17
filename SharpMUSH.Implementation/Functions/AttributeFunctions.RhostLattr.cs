@@ -99,7 +99,7 @@ public partial class Functions
 	}
 
 	/// <summary>The names RhostMUSH's <c>&lt;type&gt;</c> keeps, or the summary it asks for.</summary>
-	private static async ValueTask<CallState> RhostLattrSelectAsync(IAsyncEnumerable<LazySharpAttribute> matched,
+	private async ValueTask<CallState> RhostLattrSelectAsync(IAsyncEnumerable<LazySharpAttribute> matched,
 		char lookup, string type, string flagLetters)
 	{
 		try
@@ -156,7 +156,7 @@ public partial class Functions
 					}
 				}
 
-				kept.Add(attribute.LongName);
+				kept.Add(AttributeTreeSeparators.Shown(attribute.LongName, Configuration.CurrentValue));
 			}
 
 			return lookup == 'l'

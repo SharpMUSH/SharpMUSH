@@ -25,6 +25,9 @@ public class AttributeTreeSeparatorTests
 	private static IDisposable Separators(string? extra)
 		=> TestOptionsOverride.Scope(o => o with { Attribute = o.Attribute with { TreeSeparators = extra } });
 
+	private static IDisposable Display(string? extra, string? display)
+		=> TestOptionsOverride.Scope(o => o with { Attribute = o.Attribute with { TreeSeparators = extra, TreeDisplay = display } });
+
 	private async Task<string> EvalAsync(string expression)
 		=> (await FunctionParser.FunctionParse(MarkupText.Plain(expression)))!.Message.ToPlainText();
 
@@ -37,6 +40,37 @@ public class AttributeTreeSeparatorTests
 	[Arguments("DATA.*", ".", "DATA`*")]
 	public async Task ATypedNameReadsEachExtraSeparatorAsABacktick(string typed, string? extra, string expected)
 		=> await Assert.That(AttributeTreeSeparators.Typed(typed, extra)).IsEqualTo(expected);
+
+	[Test]
+	[Arguments("DATA`NAME", ".", ".", "DATA.NAME")]
+	[Arguments("A`B`C", ".-", "-", "A-B-C")]
+	[Arguments("DATA`NAME", ".", null, "DATA`NAME")]
+	[Arguments("DATA`NAME", ".", "`", "DATA`NAME")]
+	[Arguments("DATA`NAME", null, ".", "DATA`NAME")]
+	[Arguments("DATA`NAME", "-", ".", "DATA`NAME")]
+	public async Task AListingShowsTreesWithTheDisplaySeparatorOnlyWhileItIsOneOfTheSeparators(string stored,
+		string? extra, string? display, string expected)
+		=> await Assert.That(AttributeTreeSeparators.Shown(stored, display, extra)).IsEqualTo(expected);
+
+	[Test]
+	public async Task ListingsShowTheDisplaySeparatorAndItsNamesReadBack()
+	{
+		var holder = await TestIsolationHelpers.CreateTestThingAsync(CommandParser, ConnectionService, "TreeSepShow");
+
+		using (Display(".", "."))
+		{
+			await EvalAsync($"attrib_set({holder}/SHOW.NAME,Ada)");
+			await Assert.That(await EvalAsync($"lattr({holder}/**)")).IsEqualTo("SHOW SHOW.NAME");
+			await Assert.That(await EvalAsync($"xattr({holder}/**,1,2)")).IsEqualTo("SHOW SHOW.NAME");
+			await Assert.That(await EvalAsync($"grep({holder},SHOW**,Ada)")).IsEqualTo("SHOW.NAME");
+			await Assert.That(await EvalAsync($"iter(lattr({holder}/SHOW.*),get({holder}/##))")).IsEqualTo("Ada");
+		}
+
+		using (Display(".", null))
+		{
+			await Assert.That(await EvalAsync($"lattr({holder}/**)")).IsEqualTo("SHOW SHOW`NAME");
+		}
+	}
 
 	[Test]
 	public async Task WithTheOptionOffADotIsPartOfTheName()

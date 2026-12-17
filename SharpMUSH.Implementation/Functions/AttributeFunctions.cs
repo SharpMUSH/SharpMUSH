@@ -649,12 +649,12 @@ public partial class Functions
 			});
 	}
 
-	private static async ValueTask<CallState> ProjectNamesAsync(IAsyncEnumerable<LazySharpAttribute> matched,
+	private async ValueTask<CallState> ProjectNamesAsync(IAsyncEnumerable<LazySharpAttribute> matched,
 		Func<IAsyncEnumerable<string>, ValueTask<CallState>> project)
 	{
 		try
 		{
-			return await project(matched.Select(x => x.LongName));
+			return await project(matched.Select(x => AttributeTreeSeparators.Shown(x.LongName, Configuration.CurrentValue)));
 		}
 		catch (System.Text.RegularExpressions.RegexParseException)
 		{

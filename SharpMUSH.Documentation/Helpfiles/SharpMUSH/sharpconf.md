@@ -15,7 +15,8 @@ These options control some attribute behavior.
 - `obj_pronoun_attr=<dbref>/<attribute>`: The same for the objective pronoun (%o).
 - `poss_pronoun_attr=<dbref>/<attribute>`: The same for the possessive pronoun (%p).
 - `abs_pronoun_attr=<dbref>/<attribute>`: The same for the absolute possessive pronoun (%a).
-- `attribute_tree_separators=<characters>`: Extra attribute tree separators besides \`, such as `.`. Set with [@dbconfig]; see [attribute trees separators].
+- `attribute_tree_separators=<chars>`: See [attribute trees separators].
+- `attribute_tree_display=<char>`: See [attribute trees display].
 
 # @config chat
 These options control chat system settings.
