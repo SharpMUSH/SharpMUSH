@@ -3535,6 +3535,12 @@
     <value>Opret ting</value>
     <comment>MT</comment>
   </data>
+  <data name="TermAttributeReadOnly" xml:space="preserve">
+    <value>Skrivebeskyttet</value>
+  </data>
+  <data name="TermAttributeReadOnlyTooltip" xml:space="preserve">
+    <value>Du kan ikke ændre denne attribut.</value>
+  </data>
   <data name="TermDeletedAttribute" xml:space="preserve">
     <value>Slettede &amp;{0}.</value>
     <comment>MT</comment>

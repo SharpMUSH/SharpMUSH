@@ -3535,6 +3535,12 @@
     <value>Creare obiect</value>
     <comment>MT</comment>
   </data>
+  <data name="TermAttributeReadOnly" xml:space="preserve">
+    <value>Doar citire</value>
+  </data>
+  <data name="TermAttributeReadOnlyTooltip" xml:space="preserve">
+    <value>Nu poți modifica acest atribut.</value>
+  </data>
   <data name="TermDeletedAttribute" xml:space="preserve">
     <value>S-a șters &amp;{0}.</value>
     <comment>MT</comment>

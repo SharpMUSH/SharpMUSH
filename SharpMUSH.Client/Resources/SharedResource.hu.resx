@@ -3535,6 +3535,12 @@
     <value>Tárgy létrehozása</value>
     <comment>MT</comment>
   </data>
+  <data name="TermAttributeReadOnly" xml:space="preserve">
+    <value>Csak olvasható</value>
+  </data>
+  <data name="TermAttributeReadOnlyTooltip" xml:space="preserve">
+    <value>Ezt az attribútumot nem módosíthatod.</value>
+  </data>
   <data name="TermDeletedAttribute" xml:space="preserve">
     <value>&amp;{0} törölve.</value>
     <comment>MT</comment>

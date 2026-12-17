@@ -17,6 +17,9 @@ public sealed class SoftcodeTab(MushObject obj, MushAttribute attr)
 	/// </remarks>
 	public string WorkingContent { get; internal set; } = attr.Value;
 
+	/// <summary>Whether the acting character may save this attribute, as the server said when it was last read.</summary>
+	public bool Writable { get; internal set; } = attr.Writable;
+
 	/// <summary>What the database holds.</summary>
 	public string SavedContent { get; internal set; } = attr.Value;
 
@@ -160,6 +163,7 @@ public sealed class SoftcodeTabs
 			}
 
 			tab.SavedContent = refreshed.Value;
+			tab.Writable = refreshed.Writable;
 		}
 	}
 }

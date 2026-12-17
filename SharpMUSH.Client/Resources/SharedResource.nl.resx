@@ -3535,6 +3535,12 @@
     <value>Ding aanmaken</value>
     <comment>MT</comment>
   </data>
+  <data name="TermAttributeReadOnly" xml:space="preserve">
+    <value>Alleen-lezen</value>
+  </data>
+  <data name="TermAttributeReadOnlyTooltip" xml:space="preserve">
+    <value>Je kunt dit attribuut niet wijzigen.</value>
+  </data>
   <data name="TermDeletedAttribute" xml:space="preserve">
     <value>&amp;{0} verwijderd.</value>
     <comment>MT</comment>

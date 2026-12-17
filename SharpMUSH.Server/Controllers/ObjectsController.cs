@@ -231,7 +231,7 @@ public class ObjectsController(
 
 		return result switch
 		{
-			SharpAttribute[] attributes => Ok(attributes.Select(ToDto).ToList()),
+			SharpAttribute[] attributes => Ok(await ToDtosAsync(executor, target, attributes)),
 			Error<string> error => StatusCode(StatusCodes.Status403Forbidden, new ApiErrorDto(error.Value))
 		};
 	}
@@ -249,7 +249,7 @@ public class ObjectsController(
 
 		return result switch
 		{
-			SharpAttribute[] attributes => Ok(ToDto(attributes.Last())),
+			SharpAttribute[] attributes => Ok((await ToDtosAsync(executor, target, attributes))[^1]),
 			None => NotFound(),
 			Error<string> error => StatusCode(StatusCodes.Status403Forbidden, new ApiErrorDto(error.Value))
 		};
@@ -358,6 +358,20 @@ public class ObjectsController(
 			&& await reality.CanPerceiveAsync(executor.Object().DBRef, target.Object().DBRef, ct)
 				? target
 				: null;
+	}
+
+	/// <summary>
+	/// The attributes as sent, each marked with whether the executor may write it. The attribute service answers
+	/// that with the gates its write applies, so the editor and the write cannot disagree.
+	/// </summary>
+	private async Task<List<AttributeDto>> ToDtosAsync(AnySharpObject executor, AnySharpObject target,
+		SharpAttribute[] attributes)
+	{
+		var dtos = attributes.Select(ToDto).ToList();
+		if (attributeService is not IAttributeWriteAccess access) return dtos;
+
+		var writable = await access.WritableAttributesAsync(executor, target, attributes);
+		return [.. dtos.Select(dto => dto with { Writable = writable.Contains(dto.Name) })];
 	}
 
 	private static AttributeDto ToDto(SharpAttribute attribute) => new(
