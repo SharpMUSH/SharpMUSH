@@ -32,7 +32,7 @@
 /* A pointer nudging back and forth at what it points to. */
 @keyframes theme-nudge {
 	0%, 100% { translate: 0 0; }
-	50% { translate: -4px 0; }
+	50% { translate: -2px 0; }
 }
 
 @keyframes theme-bob {
@@ -179,7 +179,7 @@
 	--card-enter: theme-rise var(--duration-enter) var(--ease-enter) both;
 	--nav-enter: none;
 	--select-motion: none;
-	--select-mark-motion: theme-nudge 1.2s ease-in-out infinite;
+	--select-mark-motion: theme-nudge 1.8s ease-in-out infinite;
 	--texture-motion: none;
 	--ambient-play: running;
 	--ambient-flow: initial;
