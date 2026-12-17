@@ -27,9 +27,9 @@ public partial class Commands
 	public async ValueTask<Option<CallState>> DbConfig(IMUSHCodeParser parser, SharpCommandAttribute _2)
 	{
 		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
-		if (!await executor.Can(PortalPermission.ConfigAdmin))
+		if (await PermissionService.Check(executor, Requires.Any(PortalPermission.ConfigAdmin)) is PermissionRefusal refused)
 		{
-			return await NotifyService.PermissionDenied(executor, ErrorMessages.Notifications.ConfigCantRemakeWorld);
+			return await NotifyService.PermissionDenied(executor, refused);
 		}
 
 		var switches = parser.CurrentState.Switches;

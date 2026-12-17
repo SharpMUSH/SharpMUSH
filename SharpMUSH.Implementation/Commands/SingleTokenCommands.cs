@@ -1,4 +1,5 @@
-﻿using SharpMUSH.Library.Attributes;
+﻿using SharpMUSH.Library;
+using SharpMUSH.Library.Attributes;
 using SharpMUSH.Implementation.Common;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
@@ -149,7 +150,7 @@ public partial class Commands
 				{
 					WrittenAttribute => (
 						string.Format(ErrorMessages.Notifications.AttributeSet, realLocated.Object().Name,
-							attrName.ToUpperInvariant()),
+							AttributeTreeSeparators.Typed(attrName, Configuration.CurrentValue).ToUpperInvariant()),
 						$"{realLocated.Object().Name}/{attrNameParsed}"),
 					Error<string> failure => (failure.Value, string.Empty)
 				};

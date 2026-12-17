@@ -1,4 +1,5 @@
-﻿using SharpMUSH.Library;
+﻿using SharpMUSH.Configuration.Options;
+using SharpMUSH.Library;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Extensions;
@@ -42,7 +43,8 @@ public static class SetHelpers
 		AnySharpObject executor,
 		MString objectAndOptionalAttribute,
 		MString flagOrAttributeValue,
-		bool quiet = false)
+		bool quiet = false,
+		SharpMUSHOptions? options = null)
 	{
 		if (HelperFunctions.SplitDbRefAndOptionalAttr(objectAndOptionalAttribute.ToPlainText()) is not { Object: var name, Attribute: var maybeAttribute })
 		{
@@ -146,7 +148,7 @@ public static class SetHelpers
 			if (!areQuiet && !await AttributeWriteReport.IsSuppressedAsync(executor, found, written))
 			{
 				await notifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.AttributeSet), executor,
-					found.Object().Name, attribute.ToUpperInvariant());
+					found.Object().Name, AttributeTreeSeparators.Typed(attribute, options).ToUpperInvariant());
 			}
 
 			return new CallState(string.Empty);

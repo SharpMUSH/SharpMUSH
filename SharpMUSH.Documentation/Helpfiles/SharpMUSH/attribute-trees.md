@@ -97,7 +97,7 @@ With `.` in it, a typed name or wildcard reads each `.` as \`, so these name the
 
 ```sharp
 > &STAT.STR me=14
-Mira/STAT.STR - Set.
+Mira/STAT`STR - Set.
 > think get(me/STAT`STR) and [get(me/stat.str)]
 14 and 14
 > think lattr(me/STAT.*)

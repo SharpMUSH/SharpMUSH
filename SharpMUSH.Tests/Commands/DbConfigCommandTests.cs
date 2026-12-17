@@ -1,7 +1,11 @@
+using Mediator;
 using Microsoft.Extensions.DependencyInjection;
+using SharpMUSH.Library.Commands.Database;
 using SharpMUSH.Library.Definitions;
+using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
+using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.Services.Interfaces;
 
 namespace SharpMUSH.Tests.Commands;
@@ -61,5 +65,21 @@ public class DbConfigCommandTests
 		await Assert.That(string.Join("\n", messages)).Contains("Attributes renamed");
 		await Assert.That((await WebAppFactoryArg.FunctionParser.FunctionParse(MarkupText.Plain($"get({holder}/PREVIEW!ME)")))!
 			.Message.ToPlainText()).IsEqualTo("kept");
+	}
+
+	[Test]
+	public async ValueTask APlayerWithoutConfigAdminIsToldWhatIsMissing()
+	{
+		var mediator = WebAppFactoryArg.Services.GetRequiredService<IMediator>();
+		var god = (await mediator.Send(new GetObjectNodeQuery(God))).Expect<AnySharpObject>().Expect<SharpPlayer>();
+		var home = await mediator.Send(new CreateRoomCommand(TestIsolationHelpers.GenerateUniqueName("DbCfgMortalRoom"), god));
+		var mortal = await TestIsolationHelpers.CreateTestPlayerWithHandleAsync(WebAppFactoryArg.Services, mediator,
+			ConnectionService, "DbCfgMortal", home);
+
+		var before = WebAppFactoryArg.Notifications.CountFor(mortal.DbRef);
+		await Parser.CommandParse(mortal.Handle, ConnectionService, MarkupText.Plain("@dbconfig"));
+
+		await Assert.That(WebAppFactoryArg.Notifications.For(mortal.DbRef).Skip(before))
+			.Contains("Permission denied. You need the config.admin permission.");
 	}
 }

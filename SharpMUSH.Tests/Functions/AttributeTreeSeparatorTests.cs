@@ -73,8 +73,15 @@ public class AttributeTreeSeparatorTests
 
 		using (Separators("."))
 		{
+			var before = WebAppFactoryArg.Notifications.CountFor(WebAppFactoryArg.ExecutorDBRef);
 			await CommandParser.CommandParse(1, ConnectionService, MarkupText.Plain($"&colour.eyes {holder}=grey"));
+			await CommandParser.CommandParse(1, ConnectionService, MarkupText.Plain($"@set {holder}=colour.hair:black"));
 			await Assert.That(await EvalAsync($"get({holder}/COLOUR`EYES)")).IsEqualTo("grey");
+			await Assert.That(await EvalAsync($"get({holder}/COLOUR`HAIR)")).IsEqualTo("black");
+
+			var heard = WebAppFactoryArg.Notifications.For(WebAppFactoryArg.ExecutorDBRef).Skip(before).ToList();
+			await Assert.That(heard.Any(line => line.EndsWith("/COLOUR`EYES - Set."))).IsTrue();
+			await Assert.That(heard.Any(line => line.EndsWith("/COLOUR`HAIR - Set."))).IsTrue();
 		}
 	}
 

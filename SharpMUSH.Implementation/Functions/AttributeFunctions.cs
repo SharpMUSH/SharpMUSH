@@ -1079,7 +1079,8 @@ public partial class Functions
 		var result = await SetHelpers.DoSet(parser, LocateService, AttributeService, FlagAndPowerService,
 			NotifyService, PermissionService, executor,
 			parser.CurrentState.ArgumentList[0].Message,
-			parser.CurrentState.ArgumentList[1].Message);
+			parser.CurrentState.ArgumentList[1].Message,
+			options: Configuration.CurrentValue);
 
 		// fun_set (src/fundb.c) hands do_set the call and writes NOTHING to buff afterwards, whatever
 		// do_set made of it — "This function returns nothing" (help set()). do_set has already told the

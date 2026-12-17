@@ -14463,11 +14463,14 @@
   <data name="AdmDbSepConfirmTitle" xml:space="preserve">
     <value>Rename {0} attributes?</value>
   </data>
+  <data name="AdmDbSepConfirmTitleOne" xml:space="preserve">
+    <value>Rename 1 attribute?</value>
+  </data>
   <data name="AdmDbSepConfirmBody" xml:space="preserve">
     <value>The new separators take effect now, and attributes are renamed in the background. Taking a separator away later does not rename them back.</value>
   </data>
   <data name="AdmDbSepApplied" xml:space="preserve">
-    <value>Separators set to {0}.</value>
+    <value>Separators in use: {0}</value>
   </data>
   <data name="AdmDbSepRunningTitle" xml:space="preserve">
     <value>Renaming attributes</value>

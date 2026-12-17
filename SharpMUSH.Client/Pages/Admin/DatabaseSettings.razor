@@ -189,7 +189,7 @@
     private async Task ApplyAsync(TreeSeparatorPreviewDto preview)
     {
         if (preview.Renames > 0 && !await DialogService.ConfirmAsync(Loc,
-                string.Format(Loc["AdmDbSepConfirmTitle"], preview.Renames),
+                preview.Renames == 1 ? Loc["AdmDbSepConfirmTitleOne"] : string.Format(Loc["AdmDbSepConfirmTitle"], preview.Renames),
                 Loc["AdmDbSepConfirmBody"], Loc["AdmDbSepApply"]))
         {
             return;
