@@ -29,17 +29,19 @@ public record DumpOptions(
 	[property: SharpConfig(
 		Name = "dump_warning_5min",
 		Category = "Dump",
-		Description = "Shown to connected wizards and royalty five minutes before a scheduled backup. Empty shows nothing",
+		Description = "Shown to connected wizards and royalty five minutes before a scheduled backup. Empty, the default, shows nothing",
 		Group = "Database Maintenance",
-		Order = 4)]
+		Order = 4,
+		Example = "GAME: Backing up the database in 5 minutes.")]
 	string? DumpWarning5Min,
 
 	[property: SharpConfig(
 		Name = "dump_warning_1min",
 		Category = "Dump",
-		Description = "Shown to connected wizards and royalty one minute before a scheduled backup. Empty shows nothing",
+		Description = "Shown to connected wizards and royalty one minute before a scheduled backup. Empty, the default, shows nothing",
 		Group = "Database Maintenance",
-		Order = 5)]
+		Order = 5,
+		Example = "GAME: Backing up the database in 1 minute.")]
 	string? DumpWarning1Min,
 
 	[property: SharpConfig(

@@ -587,10 +587,10 @@ forking_dump yes
 # Leaving these undefined lets the game use the default, translated
 # messages.
 # OPTIONAL
-# dump_warning_5min GAME: Database save in 5 minutes.
-# dump_warning_1min GAME: Database save in 1 minute.
-# dump_message GAME: Saving database.
-# dump_complete GAME: Save complete. 
+# dump_warning_5min GAME: Backing up the database in 5 minutes.
+# dump_warning_1min GAME: Backing up the database in 1 minute.
+# dump_message GAME: Backing up the database.
+# dump_complete GAME: Backup complete.
 
 
 ### 

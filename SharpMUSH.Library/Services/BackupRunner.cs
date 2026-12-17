@@ -15,8 +15,8 @@ public class BackupRunner(
 	IOptionsWrapper<SharpMUSHOptions> options,
 	ILogger<BackupRunner> logger) : IBackupRunner
 {
-	/// <summary>PennMUSH's own text for a failed save (src/game.c:344), shown to wizards and royalty.</summary>
-	public const string SaveFailed = "GAME: ERROR! Database save failed!";
+	/// <summary>PennMUSH's notice of a failed save (src/game.c:344), for the backup a save is here; shown to wizards and royalty.</summary>
+	public const string SaveFailed = "GAME: ERROR! Database backup failed!";
 
 	/// <summary>Who hears the save notices: connected wizards and royalty, never other players.</summary>
 	public static readonly IReadOnlyCollection<string> Staff = ["WIZARD", "ROYALTY"];

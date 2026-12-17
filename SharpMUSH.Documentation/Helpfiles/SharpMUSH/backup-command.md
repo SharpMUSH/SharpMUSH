@@ -25,7 +25,7 @@ Wizard-only. `@backup` takes a copy of the world, into a timestamped directory u
 
 ## How a copy is taken
 
-Connected wizards and royalty see dump_message as the copy starts and dump_complete when it is written, or "GAME: ERROR! Database save failed!" if it fails; other players see nothing. The dump and backup events are raised (see [event dump] and [event backup]).
+Connected wizards and royalty see dump_message as the copy starts and dump_complete when it is written, or "GAME: ERROR! Database backup failed!" if it fails; other players see nothing. The dump and backup events are raised (see [event dump] and [event backup]).
 
 The game keeps running throughout. The copy holds the world as it was the moment the copy started: everything saved before then is in it, nothing after. It is written aside and moved into place only once complete, so a backup tool reading the directory never sees a half-written one.
 

@@ -53,24 +53,24 @@ public class LifecycleNoticeTests
 			await Assert.That(line).DoesNotContain("\r");
 			await Assert.That(line).DoesNotContain("\n");
 		}
-		await Assert.That(StripAnsi(lines[0])).IsEqualTo("[GAME] " + EngineLifecycleNoticeService.Restarting);
-		await Assert.That(StripAnsi(lines[1])).IsEqualTo("[GAME] " + EngineLifecycleNoticeService.Ready);
+		await Assert.That(StripAnsi(lines[0])).IsEqualTo("GAME: " + EngineLifecycleNoticeService.Restarting);
+		await Assert.That(StripAnsi(lines[1])).IsEqualTo("GAME: " + EngineLifecycleNoticeService.Ready);
 	}
 
-	/// <summary>The notices are styled as the engine's own notices are: the <c>[GAME]</c> badge, bold.</summary>
+	/// <summary>
+	/// The notices read as the engine's other broadcasts do (shutdown, backups, connections): a plain
+	/// <c>GAME:</c> line, with no styling of its own.
+	/// </summary>
 	[Test]
-	public async Task TerminalNoticesCarryTheNoticeBadgeStyling()
+	public async Task TerminalNoticesAreGameLinesLikeTheOtherBroadcasts()
 	{
 		var output = await NoticesSentTo("telnet", new ProtocolCapabilities(Format: OutputFormat.Ansi));
-		var expected = new MarkupOutputRenderer().Render(
-			MarkupTextSerializer.Serialize(NoticeMarkup.Message("GAME", EngineLifecycleNoticeService.Ready)),
-			Connection("telnet")).Data;
 
-		await Assert.That(Encoding.UTF8.GetString(output[1])).IsEqualTo(Encoding.UTF8.GetString(expected));
-		await Assert.That(Encoding.UTF8.GetString(output[1])).StartsWith("\u001b[");
+		await Assert.That(Encoding.UTF8.GetString(output[0])).IsEqualTo("GAME: " + EngineLifecycleNoticeService.Restarting);
+		await Assert.That(Encoding.UTF8.GetString(output[1])).IsEqualTo("GAME: " + EngineLifecycleNoticeService.Ready);
 	}
 
-	/// <summary>A browser gets a markup frame, as the engine's output is sent, and draws the badge itself.</summary>
+	/// <summary>A browser gets a markup frame, as the engine's output is sent.</summary>
 	[Test]
 	public async Task WebSocketNoticesAreMarkupFrames()
 	{
@@ -98,8 +98,8 @@ public class LifecycleNoticeTests
 
 		await Assert.That(output.Select(Encoding.ASCII.GetString).ToList()).IsEquivalentTo(new[]
 		{
-			"[GAME] " + EngineLifecycleNoticeService.Restarting,
-			"[GAME] " + EngineLifecycleNoticeService.Ready
+			"GAME: " + EngineLifecycleNoticeService.Restarting,
+			"GAME: " + EngineLifecycleNoticeService.Ready
 		});
 	}
 
@@ -120,8 +120,8 @@ public class LifecycleNoticeTests
 		await Assert.That(output.Count).IsEqualTo(128);
 		await Assert.That(output.Select(Encoding.UTF8.GetString).Distinct().ToList()).IsEquivalentTo(new[]
 		{
-			"[GAME] " + EngineLifecycleNoticeService.Restarting,
-			"[GAME] " + EngineLifecycleNoticeService.Ready
+			"GAME: " + EngineLifecycleNoticeService.Restarting,
+			"GAME: " + EngineLifecycleNoticeService.Ready
 		});
 		await renderer.ReceivedWithAnyArgs(2).RenderAsync(default!, default!, default, default);
 	}
@@ -136,7 +136,7 @@ public class LifecycleNoticeTests
 
 		var output = await NoticesSentTo("telnet", new ProtocolCapabilities(Format: OutputFormat.Pueblo), renderer);
 
-		await Assert.That(Encoding.UTF8.GetString(output[1])).IsEqualTo("[GAME] " + EngineLifecycleNoticeService.Ready + "<BR>");
+		await Assert.That(Encoding.UTF8.GetString(output[1])).IsEqualTo("GAME: " + EngineLifecycleNoticeService.Ready + "<BR>");
 	}
 
 	private static string StripAnsi(string text) => System.Text.RegularExpressions.Regex.Replace(text, "\u001b\\[[0-9;]*m", string.Empty);

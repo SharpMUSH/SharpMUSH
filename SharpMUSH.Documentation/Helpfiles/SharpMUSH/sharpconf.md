@@ -72,10 +72,10 @@ These are database options.
 # @config dump
 These options affect database saves and other periodic checks.
 
-- `dump_message=<string>`: Shown when a backup of the world starts.
-- `dump_complete=<string>`: Shown when a backup of the world is written.
-- `dump_warning_1min=<string>`: Shown one minute before a scheduled backup.
-- `dump_warning_5min=<string>`: Shown five minutes before a scheduled backup.
+- `dump_message=<string>`: Shown when a backup of the world starts. Default: `GAME: Backing up the database.`
+- `dump_complete=<string>`: Shown when a backup of the world is written. Default: `GAME: Backup complete.`
+- `dump_warning_1min=<string>`: Shown one minute before a scheduled backup. Default: empty, so no warning.
+- `dump_warning_5min=<string>`: Shown five minutes before a scheduled backup. Default: empty, so no warning.
 
 These four go to connected wizards and royalty only. An empty one shows nothing.
 - `warn_interval=<time>`: Seconds between automatic @wchecks.
