@@ -36,6 +36,11 @@ public class DynamicConfigPageTests : TrackingBunitContext
 		/// <summary>What a save (PATCH) answers; null answers it as a read, with <see cref="Json"/>.</summary>
 		public (HttpStatusCode Status, string Body)? Save { get; set; }
 
+		/// <summary>What a conflict check (<c>POST api/configuration/conflicts</c>) answers, and the bodies it was sent.</summary>
+		public ConfigConflictReport[] Conflicts { get; set; } = [];
+
+		public List<string> ConflictChecks { get; } = [];
+
 		/// <summary>What the media library (<c>api/wiki-assets</c>) lists.</summary>
 		public WikiAssetInfo[] Assets { get; set; } = [];
 	}
@@ -47,7 +52,9 @@ public class DynamicConfigPageTests : TrackingBunitContext
 	public DynamicConfigPageTests()
 	{
 		var client = Track(new HttpClient(new RouteHandler((method, path) =>
-			path == "api/wiki-assets"
+			path == "api/configuration/conflicts"
+				? new HttpResponseMessage(HttpStatusCode.OK) { Content = System.Net.Http.Json.JsonContent.Create(_served.Conflicts) }
+			: path == "api/wiki-assets"
 				? new HttpResponseMessage(HttpStatusCode.OK) { Content = System.Net.Http.Json.JsonContent.Create(_served.Assets) }
 			: method == HttpMethod.Patch && _served.Save is var (status, body)
 				? new HttpResponseMessage(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") }
@@ -421,5 +428,56 @@ public class DynamicConfigPageTests : TrackingBunitContext
 
 		await Assert.That(Row(cut, "Cosmetic.PortalLogo").QuerySelector("button[aria-expanded]")).IsNull();
 		await Assert.That(Row(cut, "Cosmetic.PortalLogo").QuerySelector("input.cfg-text")).IsNotNull();
+	}
+
+	/// <summary>
+	/// Lowering the page log's retention asks the server what it would delete, and says so under the option before
+	/// anything is saved; putting the value back takes the callout away.
+	/// </summary>
+	[Test]
+	public async Task TighterRetention_CallsOutThePagesItWouldDelete_BeforeSaving()
+	{
+		_served.Conflicts =
+		[
+			new ConfigConflictReport("page_log_retention_days", "Chat.PageLogRetentionDays", ConfigConflictKind.PageLogRetention,
+				"7", 3, [])
+		];
+		var cut = RenderChat();
+		var row = cut.Find(".cfg-row[data-config-option='Chat.PageLogRetentionDays']");
+		var original = row.QuerySelector("input.cfg-num")!.GetAttribute("value");
+
+		await row.QuerySelector("input.cfg-num")!.ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = "7" });
+
+		cut.WaitForAssertion(() => cut.Find(".cfg-row[data-config-option='Chat.PageLogRetentionDays'] .cfg-conflict"));
+		var callout = cut.Find(".cfg-row[data-config-option='Chat.PageLogRetentionDays'] .cfg-conflict");
+		await Assert.That(callout.TextContent).Contains("3 logged pages are older than 7 days.");
+		await Assert.That(cut.Find(".cfg-row[data-config-option='Chat.PageLogRetentionDays'] input.cfg-num").GetAttribute("aria-describedby"))
+			.Contains(callout.Id!);
+		await Assert.That(cut.FindAll(".cfg-row[data-config-option='Chat.MaxChannels'] .cfg-conflict").Count).IsEqualTo(0);
+
+		await cut.Find(".cfg-row[data-config-option='Chat.PageLogRetentionDays'] input.cfg-num")
+			.ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = original });
+
+		cut.WaitForState(() => cut.FindAll(".cfg-conflict").Count == 0, TimeSpan.FromSeconds(5));
+	}
+
+	/// <summary>The callout lists the largest offenders it was given, with what they measure, and counts the rest.</summary>
+	[Test]
+	public async Task Callout_ListsTheExamples_AndCountsTheRest()
+	{
+		var report = new ConfigConflictReport("max_attribute_value_length", "Limit.MaxAttributeValueLength",
+			ConfigConflictKind.AttributeValueLength, "1000", 12,
+			[new ConfigConflictExample("Notice Board(#45)", "POST`1", 4096), new ConfigConflictExample("Wizard(#1)", "LOG", 1001)]);
+
+		var cut = Render<ConfigConflictCallout>(p => p.Add(x => x.Report, report));
+
+		await Assert.That(cut.Find(".cfg-conflict-summary").TextContent)
+			.IsEqualTo("12 attribute values are already longer than 1000 bytes. They keep their values; a write longer than 1000 bytes is refused.");
+		var items = cut.FindAll(".cfg-conflict-list li");
+		await Assert.That(items.Count).IsEqualTo(2);
+		await Assert.That(items[0].TextContent).Contains("Notice Board(#45)");
+		await Assert.That(items[0].QuerySelector(".cfg-conflict-attribute")!.TextContent).IsEqualTo("POST`1");
+		await Assert.That(items[0].QuerySelector(".cfg-conflict-measure")!.TextContent).IsEqualTo("4096 bytes");
+		await Assert.That(cut.Find(".cfg-conflict-more").TextContent).IsEqualTo("and 10 more");
 	}
 }

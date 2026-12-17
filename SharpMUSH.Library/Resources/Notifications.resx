@@ -2130,6 +2130,33 @@
   <data name="ConfigInvalidValueFormat" xml:space="preserve">
     <value>'{1}' is not a valid value for {0}.</value>
   </data>
+  <data name="ConfigPreviewUsage" xml:space="preserve">
+    <value>Usage: @config/preview &lt;option&gt;=&lt;value&gt;</value>
+  </data>
+  <data name="ConfigConflictNotCheckedFormat" xml:space="preserve">
+    <value>{0} has nothing to check: a tighter value finds nothing already stored.</value>
+  </data>
+  <data name="ConfigConflictNoneFormat" xml:space="preserve">
+    <value>Nothing already in the game conflicts with {0}={1}.</value>
+  </data>
+  <data name="ConfigConflictMoreFormat" xml:space="preserve">
+    <value>... and {0} more.</value>
+  </data>
+  <data name="ConfigConflictNameSpacesFormat" xml:space="preserve">
+    <value>Players with a space in their name: {0}. They keep their names; from now on only a wizard can name a player with a space.</value>
+  </data>
+  <data name="ConfigConflictNameLengthFormat" xml:space="preserve">
+    <value>Players with names longer than {1} characters: {0}. They keep their names; new names and renames must fit.</value>
+  </data>
+  <data name="ConfigConflictAttributeCountFormat" xml:space="preserve">
+    <value>Objects with more than {1} attributes: {0}. They keep them all, but get no new attribute until they hold fewer than {1}.</value>
+  </data>
+  <data name="ConfigConflictValueLengthFormat" xml:space="preserve">
+    <value>Attribute values longer than {1} bytes: {0}. They keep their values; a write longer than {1} bytes is refused.</value>
+  </data>
+  <data name="ConfigConflictPageLogFormat" xml:space="preserve">
+    <value>Logged pages older than {1} days: {0}. Once set, the hourly purge deletes them, everyone's copy.</value>
+  </data>
   <data name="ConfigOptionEnabled" xml:space="preserve">
     <value>Enabled.</value>
   </data>

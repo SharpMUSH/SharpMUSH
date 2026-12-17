@@ -13395,6 +13395,42 @@
   <data name="AuthRemovePasswordConfirm" xml:space="preserve">
     <value>You will sign in with a passkey or a linked service instead. You can set a password again later.</value>
   </data>
+  <data name="AdmCfgConflictPlayerNameSpaces" xml:space="preserve">
+    <value>{count, plural, one {# player already has a space in their name} other {# players already have a space in their name}}. They keep their names; from now on only a wizard can name a player with a space.</value>
+    <comment>ICU MessageFormat. Named args: count.</comment>
+  </data>
+  <data name="AdmCfgConflictPlayerNameLength" xml:space="preserve">
+    <value>{count, plural, one {# player already has a name longer than {limit} characters} other {# players already have names longer than {limit} characters}}. They keep their names; new names and renames must fit.</value>
+    <comment>ICU MessageFormat. Named args: count, limit.</comment>
+  </data>
+  <data name="AdmCfgConflictAttributesPerObject" xml:space="preserve">
+    <value>{count, plural, one {# object already holds more than {limit} attributes} other {# objects already hold more than {limit} attributes}}. They keep them all, but get no new attribute until they hold fewer than {limit}.</value>
+    <comment>ICU MessageFormat. Named args: count, limit.</comment>
+  </data>
+  <data name="AdmCfgConflictAttributeValueLength" xml:space="preserve">
+    <value>{count, plural, one {# attribute value is already longer than {limit} bytes} other {# attribute values are already longer than {limit} bytes}}. They keep their values; a write longer than {limit} bytes is refused.</value>
+    <comment>ICU MessageFormat. Named args: count, limit.</comment>
+  </data>
+  <data name="AdmCfgConflictPageLogRetention" xml:space="preserve">
+    <value>{count, plural, one {# logged page is older than {limit} days} other {# logged pages are older than {limit} days}}. Once you save, the hourly purge deletes them, everyone's copy.</value>
+    <comment>ICU MessageFormat. Named args: count, limit.</comment>
+  </data>
+  <data name="AdmCfgConflictMore" xml:space="preserve">
+    <value>{count, plural, one {and # more} other {and # more}}</value>
+    <comment>ICU MessageFormat. Named args: count.</comment>
+  </data>
+  <data name="AdmCfgConflictCharacters" xml:space="preserve">
+    <value>{count, plural, one {# character} other {# characters}}</value>
+    <comment>ICU MessageFormat. Named args: count.</comment>
+  </data>
+  <data name="AdmCfgConflictAttributes" xml:space="preserve">
+    <value>{count, plural, one {# attribute} other {# attributes}}</value>
+    <comment>ICU MessageFormat. Named args: count.</comment>
+  </data>
+  <data name="AdmCfgConflictBytes" xml:space="preserve">
+    <value>{count, plural, one {# byte} other {# bytes}}</value>
+    <comment>ICU MessageFormat. Named args: count.</comment>
+  </data>
   <data name="AdmCfgShowKeys" xml:space="preserve">
     <value>Show keys</value>
   </data>

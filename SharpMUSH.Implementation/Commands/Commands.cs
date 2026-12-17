@@ -112,6 +112,7 @@ public partial class Commands : ILibraryProvider<CommandDefinition>, IConfigured
 
 	private IGameMessageService MessageService { get; }
 	private IConfigOptionWriter ConfigWriter { get; }
+	private IConfigConflictService ConfigConflicts { get; }
 
 	private ISecretStore Secrets { get; }
 
@@ -193,6 +194,7 @@ public partial class Commands : ILibraryProvider<CommandDefinition>, IConfigured
 		IConnectionTrafficService connectionTraffic,
 		IGameMessageService gameMessages,
 		IConfigOptionWriter configWriter,
+		IConfigConflictService configConflicts,
 		ISecretStore secrets,
 		IWebPushService webPush,
 		Library.Email.IEmailService email,
@@ -266,6 +268,7 @@ public partial class Commands : ILibraryProvider<CommandDefinition>, IConfigured
 		ConnectionTraffic = connectionTraffic;
 		MessageService = gameMessages;
 		ConfigWriter = configWriter;
+		ConfigConflicts = configConflicts;
 		Secrets = secrets;
 		WebPush = webPush;
 		Email = email;

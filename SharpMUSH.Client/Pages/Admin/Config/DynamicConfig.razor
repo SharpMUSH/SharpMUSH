@@ -70,7 +70,7 @@
                     <KitCard>
                         @foreach (var prop in _categoryProperties.Values.OrderBy(p => p.Name))
                         {
-                            <ConfigFieldRow Property="prop" Draft="_draft" ShowKey="_showKeys" OnChanged="OnDraftChanged" />
+                            <ConfigFieldRow Property="prop" Draft="_draft" ShowKey="_showKeys" Conflict="@_conflicts.GetValueOrDefault(prop.Path)" OnChanged="OnDraftChanged" />
                         }
                     </KitCard>
                 </div>
@@ -86,7 +86,7 @@
                         <KitCard>
                             @foreach (var prop in groupProperties)
                             {
-                                <ConfigFieldRow Property="prop" Draft="_draft" ShowKey="_showKeys" OnChanged="OnDraftChanged" />
+                                <ConfigFieldRow Property="prop" Draft="_draft" ShowKey="_showKeys" Conflict="@_conflicts.GetValueOrDefault(prop.Path)" OnChanged="OnDraftChanged" />
                             }
                         </KitCard>
                     </div>
@@ -332,12 +332,18 @@
         }
     }
 
-    private void ResetChanges() => _draft.ResetChanges();
+    private void ResetChanges()
+    {
+        _draft.ResetChanges();
+        _conflictCheck++;
+        _conflicts = new(StringComparer.Ordinal);
+    }
 
-    private void ResetToDefaults()
+    private async Task ResetToDefaults()
     {
         _draft.ResetToDefaults(_categoryProperties.Values);
         Snackbar.Add(Loc["DefaultsRestored"].Value, Severity.Info);
+        await OnDraftChanged();
     }
 
     private IEnumerable<PropertyMetadata> GetPropertiesInGroup(string groupName)
@@ -346,8 +352,31 @@
             (p.Group ?? "General").Equals(groupName, StringComparison.OrdinalIgnoreCase));
     }
 
-    /// <summary>A row's edit landed in the draft; redraw the unsaved bar.</summary>
-    private void OnDraftChanged()
+    /// <summary>
+    /// What the unsaved values find already in the game, by property path: the callout under each option they make
+    /// tighter. Kept after a save, since what it lists is still there; cleared by the next edit's answer or a reset.
+    /// </summary>
+    private Dictionary<string, ConfigConflictReport> _conflicts = new(StringComparer.Ordinal);
+
+    /// <summary>Counts the checks sent, so an answer to an older draft never replaces a newer one's.</summary>
+    private int _conflictCheck;
+
+    /// <summary>A row's edit landed in the draft; redraw the unsaved bar and check what the new values conflict with.</summary>
+    private async Task OnDraftChanged()
     {
+        var check = ++_conflictCheck;
+        var changes = _draft.Changes();
+        if (changes.Count == 0)
+        {
+            _conflicts = new(StringComparer.Ordinal);
+            return;
+        }
+
+        var found = await AdminConfigService.FindConflictsAsync(changes);
+        if (check != _conflictCheck) return;
+
+        // A failed check leaves the callouts as they were: it says nothing about what is in the game.
+        if (found is List<ConfigConflictReport> reports)
+            _conflicts = reports.ToDictionary(report => report.Path, StringComparer.Ordinal);
     }
 }

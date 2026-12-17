@@ -1,4 +1,5 @@
 @using SharpMUSH.Client.Models.Configuration
+@using SharpMUSH.Library.API
 @inject IStringLocalizer<SharedResource> Loc
 
 @* One property of a config section (README §6.4): its name, key and help on the left, the kit control
@@ -32,6 +33,10 @@
         @if (ErrorId is not null)
         {
             <div class="cfg-row-error" id="@ErrorId">@ErrorText</div>
+        }
+        @if (Conflict is { } conflict)
+        {
+            <ConfigConflictCallout Report="conflict" Id="@ConflictId" />
         }
     </div>
     <div class="cfg-row-control @(Stacked ? "cfg-row-control--full" : "")">
@@ -148,6 +153,10 @@
     [Parameter]
     public bool ShowKey { get; set; }
 
+    /// <summary>What the option's unsaved value finds already in the game that breaks it; null when nothing does.</summary>
+    [Parameter]
+    public ConfigConflictReport? Conflict { get; set; }
+
     /// <summary>Raised after an edit lands in <see cref="Draft"/>, so the page can redraw its unsaved bar.</summary>
     [Parameter]
     public EventCallback OnChanged { get; set; }
@@ -168,12 +177,14 @@
     /// <summary>What decides the option instead, when SharpMUSH does not act on it.</summary>
     private string? UnusedId => Property.Unused is null ? null : "cfg-unused-" + ConfigNaming.Slug(Property.Path);
 
-    /// <summary>The help, the unused note and the refusal, by id, for the control's <c>aria-describedby</c>; null when it has none.</summary>
+    private string? ConflictId => Conflict is null ? null : "cfg-conflict-" + ConfigNaming.Slug(Property.Path);
+
+    /// <summary>The help, the unused note, the refusal and the conflicts, by id, for the control's <c>aria-describedby</c>; null when it has none.</summary>
     private string? DescribedBy
     {
         get
         {
-            var ids = string.Join(' ', new[] { HelpId, UnusedId, ErrorId }.Where(id => id is not null));
+            var ids = string.Join(' ', new[] { HelpId, UnusedId, ErrorId, ConflictId }.Where(id => id is not null));
             return ids.Length == 0 ? null : ids;
         }
     }
