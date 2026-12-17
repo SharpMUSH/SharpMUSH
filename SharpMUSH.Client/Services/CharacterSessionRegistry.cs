@@ -51,6 +51,11 @@ public sealed class CharacterSessionRegistry
 	/// <summary>Raised when a session opens or closes, the focus moves, or a session in the background hears something.</summary>
 	public event Action? Changed;
 
+	/// <summary>
+	/// Raised when a session opens or closes: for what depends on the list of sessions only, not on what they hear.
+	/// </summary>
+	public event Action? SessionListChanged;
+
 	/// <summary>The session playing <paramref name="identity"/>.</summary>
 	public Found<CharacterSession> For(TerminalIdentity identity) =>
 		_sessions.FirstOrDefault(session => session.Identity == identity) is { } found ? found : new NotFound();
@@ -63,6 +68,7 @@ public sealed class CharacterSessionRegistry
 
 		var session = _open();
 		Track(session);
+		SessionListChanged?.Invoke();
 		Changed?.Invoke();
 		return session;
 	}
@@ -90,6 +96,7 @@ public sealed class CharacterSessionRegistry
 		if (!_sessions.Remove(session)) return;
 
 		if (_heard.Remove(session, out var heard)) session.Terminal.LineReceived -= heard;
+		SessionListChanged?.Invoke();
 		Changed?.Invoke();
 
 		try

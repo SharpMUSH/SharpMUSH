@@ -190,7 +190,7 @@
                 </div>
             }
             @* Docked, it takes input like Play's; keyed so it mounts afresh when it docks or undocks. *@
-            <GlobalTerminal @key="TerminalDocked" Terminal="Terminal" Interactive="TerminalDocked" />
+            <GlobalTerminal @key="TerminalDocked" Terminal="Terminal" Interactive="TerminalDocked" OutputShown="TerminalShown" />
         </div>
 
         @* Mobile-only hybrid bottom navigation. The primary destinations stay visible (the
