@@ -25,6 +25,10 @@ Two version numbers matter:
 - The Lightning storage provider uses Lightning.NET 0.25.0 and LMDB 1.0.4. This fixes a native handle leak each time a world was closed.
 - The Lightning storage provider reads fixed-size duplicate lists (locations, owners, attribute and name indexes) a page at a time, decodes records straight from the database file instead of copying them first, and appends audit, roll and feed rows at the end of their tables. What it stores is unchanged.
 
+### Fixed
+
+- Typing in the multi-character client no longer stalls while characters behind the one in front hear a lot. A line one of them hears no longer redraws every character's Play page or saves the list of connected characters again, and output out of sight redraws at most every 300 ms (#3118).
+
 ## [1.2.1] - 2026-12-12
 
 ### Added
