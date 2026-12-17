@@ -173,15 +173,7 @@
            shows this one, docked at the bottom, for an advanced user reading what the connection receives. *@
         <div class="phosphor-terminal-host @(TerminalShown ? "phosphor-terminal-host--shown" : null) @(TerminalDocked ? "phosphor-terminal-host--docked" : null)"
              hidden="@(!TerminalShown)" role="@(TerminalShown ? "region" : null)" aria-label="@(TerminalShown ? Loc["NavBackgroundTerminal"].Value : null)">
-            @if (TerminalDocked)
-            {
-                @* The Console layout style docks the game under every page but Play, where the game is the page, and it
-                   still takes input there. *@
-                <div class="phosphor-terminal-host-bar">
-                    <span>@Loc["NavBackgroundTerminal"]</span>
-                </div>
-            }
-            else if (TerminalShown)
+            @if (TerminalShown)
             {
                 <div class="phosphor-terminal-host-bar">
                     <span>@Loc["NavBackgroundTerminal"]</span>
@@ -335,7 +327,7 @@
     private BackgroundTerminalView? BackgroundTerminal => _backgroundTerminal ??= Services.GetService<BackgroundTerminalView>();
     private BackgroundTerminalView? _backgroundTerminal;
 
-    private bool TerminalShown => BackgroundTerminal?.Shown == true || TerminalDocked;
+    private bool TerminalShown => BackgroundTerminal?.Shown == true;
 
     /// <summary>The layout style this tab is placed with.</summary>
     private PortalLayoutStyle Style => LayoutStyles.Current;
@@ -347,13 +339,14 @@
     private string Width => _isClientRoute || _isPlayRoute ? LayoutStyleChoices.Full : Style.Settings.Width;
 
     /// <summary>
-    /// The Console layout style docks the game's connection under every page but Play, for someone signed in; a visitor
-    /// has no character to play, so their pages keep the whole window.
+    /// Under the Console layout style the background terminal, once the player shows it, docks under every page but Play
+    /// and takes input; a visitor has no character to play, so their pages keep the whole window.
     /// </summary>
-    private bool TerminalDocked => Shell == LayoutShells.Console && !_isPlayRoute && AccountAuth.IsLoggedIn;
+    private bool TerminalDocked => BackgroundTerminal?.Shown == true && Shell == LayoutShells.Console && !_isPlayRoute
+        && AccountAuth.IsLoggedIn;
 
-    /// <summary>The phone tab bar: not on Play, whose input sits at the bottom, nor under Console, whose game does.</summary>
-    private bool ShowBottomNav => !_isPlayRoute && Shell != LayoutShells.Console;
+    /// <summary>The phone tab bar: not on Play, whose input sits at the bottom, nor under a docked game, whose input does.</summary>
+    private bool ShowBottomNav => !_isPlayRoute && !TerminalDocked;
 
     private bool IsHomeRoute => CurrentPath == "/";
 
