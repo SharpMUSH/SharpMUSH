@@ -587,10 +587,11 @@ forking_dump yes
 # Leaving these undefined lets the game use the default, translated
 # messages.
 # OPTIONAL
-# dump_warning_5min GAME: Database save in 5 minutes.
-# dump_warning_1min GAME: Database save in 1 minute.
-# dump_message GAME: Saving database.
-# dump_complete GAME: Save complete. 
+# Each is shown after the [GAME] lead, so it does not start with GAME: itself.
+# dump_warning_5min Backing up the database in 5 minutes.
+# dump_warning_1min Backing up the database in 1 minute.
+# dump_message Backing up the database.
+# dump_complete Backup complete.
 
 
 ### 
@@ -784,6 +785,10 @@ function_side_effects yes
 
 # default whisper to whisper/noisy instead of whisper/silent
 noisy_whisper no
+
+# treat a curly double quote at the start of a line (the one a phone
+# keyboard types for ") as the say shortcut, as " is
+smart_quote_say yes
 
 # default @cemit to @cemit/noisy instead of @cemit/silent
 noisy_cemit no

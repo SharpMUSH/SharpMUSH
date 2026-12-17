@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Markup;
 using SharpMUSH.Library.Services.Interfaces;
 
 namespace SharpMUSH.Server.Services;
@@ -157,7 +158,7 @@ public sealed partial class ComponentUpdateCoordinator(string? token, TimeProvid
 		if (job.SocketNotBefore is null) return job;
 		try
 		{
-			await broadcast.BroadcastAsync(SocketWarning(request.SocketDelaySeconds));
+			await broadcast.BroadcastAsync(GameNotice.Of(SocketWarning(request.SocketDelaySeconds)));
 		}
 		catch
 		{
@@ -182,16 +183,19 @@ public sealed partial class ComponentUpdateCoordinator(string? token, TimeProvid
 		return taken ? job : new Error<string>("The update agent did not take the update.");
 	}
 
-	/// <summary>The broadcast players get before the socket server is replaced.</summary>
+	/// <summary>The broadcast players get before the socket server is replaced, shown as a <see cref="GameNotice"/>.</summary>
 	public static string SocketWarning(int delaySeconds) => delaySeconds switch
 	{
-		<= 0 => "GAME: The connection server is being updated now. You will be disconnected; reconnect in a minute.",
-		< 120 => $"GAME: The connection server will be updated in {delaySeconds} seconds. You will be disconnected; reconnect a minute later.",
-		_ => $"GAME: The connection server will be updated in {delaySeconds / 60} minutes. You will be disconnected; reconnect a minute later.",
+		<= 0 => "The connection server is being updated now. You will be disconnected; reconnect in a minute.",
+		< 120 => $"The connection server will be updated in {delaySeconds} seconds. You will be disconnected; reconnect a minute later.",
+		_ => $"The connection server will be updated in {delaySeconds / 60} minutes. You will be disconnected; reconnect a minute later.",
 	};
 
-	/// <summary>The broadcast players get when an update they were warned about stops before the socket server.</summary>
-	public const string SocketCalledOff = "GAME: The connection server update was called off. You will stay connected.";
+	/// <summary>
+	/// The broadcast players get when an update they were warned about stops before the socket server, shown as a
+	/// <see cref="GameNotice"/>.
+	/// </summary>
+	public const string SocketCalledOff = "The connection server update was called off. You will stay connected.";
 
 	/// <summary>
 	/// Whether the game may move from the tag it follows to <paramref name="target"/>. A server refuses a world
@@ -301,7 +305,7 @@ public sealed partial class ComponentUpdateCoordinator(string? token, TimeProvid
 	/// <summary>Sends a notice queued under the lock, outside it.</summary>
 	private void Announce()
 	{
-		if (Interlocked.Exchange(ref _notice, null) is { } notice) _ = broadcast.BroadcastAsync(notice).AsTask();
+		if (Interlocked.Exchange(ref _notice, null) is { } notice) _ = broadcast.BroadcastAsync(GameNotice.Of(notice)).AsTask();
 	}
 
 	/// <summary>A release tag (<c>1.2.3</c>, <c>1.2.3-rc.1</c>) or one of the moving tags.</summary>

@@ -79,6 +79,7 @@ public class ObjectApiService(IHttpClientFactory httpClientFactory)
 				Name = a.Name,
 				Value = a.Value,
 				AttributeFlags = [.. a.Flags],
+				Writable = a.Writable,
 			}).ToList(),
 			ApiFailure failure => failure
 		};

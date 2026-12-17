@@ -83,4 +83,13 @@ public record CommandOptions(
 		Order = 3,
 		Min = 0)]
 	uint ProbateJudge
-);
+)
+{
+	[SharpConfig(
+		Name = "smart_quote_say",
+		Category = "Command",
+		Description = "Treat a curly double quote at the start of a line as the say shortcut, as a straight one is",
+		Group = "Communication",
+		Order = 2)]
+	public bool SmartQuoteSay { get; init; } = true;
+}

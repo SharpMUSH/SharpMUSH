@@ -550,24 +550,24 @@
     <value>You do not have the power over body and mind!</value>
   </data>
 
-  <!-- GAME: broadcast notifications -->
+  <!-- Game-wide notices, each shown as a [GAME] notice (GameNotice) -->
   <data name="GameShutdownBy" xml:space="preserve">
-    <value>GAME: Shutdown by {0}</value>
+    <value>Shutdown by {0}</value>
   </data>
   <data name="GameShutdownExternal" xml:space="preserve">
-    <value>GAME: Shutdown by external signal</value>
+    <value>Shutdown by external signal</value>
   </data>
   <data name="GameSavingDatabase" xml:space="preserve">
-    <value>GAME: Saving database.</value>
+    <value>Backing up the database.</value>
   </data>
   <data name="GameSaveComplete" xml:space="preserve">
-    <value>GAME: Save complete.</value>
+    <value>Backup complete.</value>
   </data>
   <data name="GameSaveIn1Minute" xml:space="preserve">
-    <value>GAME: Database save in 1 minute.</value>
+    <value>Backing up the database in 1 minute.</value>
   </data>
   <data name="GameSaveIn5Minutes" xml:space="preserve">
-    <value>GAME: Database save in 5 minutes.</value>
+    <value>Backing up the database in 5 minutes.</value>
   </data>
   <data name="GameHasConnected" xml:space="preserve">
     <value>has connected.</value>
@@ -582,30 +582,30 @@
     <value>has partially disconnected.</value>
   </data>
   <data name="GameRebootBy" xml:space="preserve">
-    <value>GAME: Reboot w/o disconnect by {0}, please wait.</value>
+    <value>Reboot w/o disconnect by {0}, please wait.</value>
   </data>
   <data name="GameRebootFinished" xml:space="preserve">
-    <value>GAME: Reboot finished.</value>
+    <value>Reboot finished.</value>
   </data>
   <data name="GameRebootFailed" xml:space="preserve">
-    <value>GAME: Reboot failed.</value>
+    <value>Reboot failed.</value>
   </data>
   <data name="GameDbSaveFailed" xml:space="preserve">
-    <value>GAME: ERROR! Database save failed!</value>
+    <value>Database backup failed.</value>
   </data>
   <data name="GameDbConsistencyCheck" xml:space="preserve">
-    <value>GAME: Performing database consistency check.</value>
+    <value>Performing database consistency check.</value>
   </data>
   <data name="GameDbConsistencyDone" xml:space="preserve">
-    <value>GAME: Database consistency check complete.</value>
+    <value>Database consistency check complete.</value>
   </data>
   <data name="GameSuspectCreated" xml:space="preserve">
-    <value>GAME: Suspect {0} created.</value>
+    <value>Suspect {0} created.</value>
   </data>
 
   <!-- Reboot / shutdown broadcast -->
   <data name="GameRebootNoDisconnect" xml:space="preserve">
-    <value>GAME: Reboot w/o disconnect from game account, please wait.</value>
+    <value>Reboot w/o disconnect from game account, please wait.</value>
   </data>
 
   <!-- Pueblo protocol (value includes trailing CRLF per protocol spec) -->
@@ -2129,6 +2129,33 @@
   </data>
   <data name="ConfigInvalidValueFormat" xml:space="preserve">
     <value>'{1}' is not a valid value for {0}.</value>
+  </data>
+  <data name="ConfigPreviewUsage" xml:space="preserve">
+    <value>Usage: @config/preview &lt;option&gt;=&lt;value&gt;</value>
+  </data>
+  <data name="ConfigConflictNotCheckedFormat" xml:space="preserve">
+    <value>{0} has nothing to check: a tighter value finds nothing already stored.</value>
+  </data>
+  <data name="ConfigConflictNoneFormat" xml:space="preserve">
+    <value>Nothing already in the game conflicts with {0}={1}.</value>
+  </data>
+  <data name="ConfigConflictMoreFormat" xml:space="preserve">
+    <value>... and {0} more.</value>
+  </data>
+  <data name="ConfigConflictNameSpacesFormat" xml:space="preserve">
+    <value>Players with a space in their name: {0}. They keep their names; from now on only a wizard can name a player with a space.</value>
+  </data>
+  <data name="ConfigConflictNameLengthFormat" xml:space="preserve">
+    <value>Players with names longer than {1} characters: {0}. They keep their names; new names and renames must fit.</value>
+  </data>
+  <data name="ConfigConflictAttributeCountFormat" xml:space="preserve">
+    <value>Objects with more than {1} attributes: {0}. They keep them all, but get no new attribute until they hold fewer than {1}.</value>
+  </data>
+  <data name="ConfigConflictValueLengthFormat" xml:space="preserve">
+    <value>Attribute values longer than {1} bytes: {0}. They keep their values; a write longer than {1} bytes is refused.</value>
+  </data>
+  <data name="ConfigConflictPageLogFormat" xml:space="preserve">
+    <value>Logged pages older than {1} days: {0}. Once set, the hourly purge deletes them, everyone's copy.</value>
   </data>
   <data name="ConfigOptionEnabled" xml:space="preserve">
     <value>Enabled.</value>

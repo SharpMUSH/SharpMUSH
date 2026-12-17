@@ -35,7 +35,8 @@ public sealed class ClientCharacters
 		_navigation = navigation;
 		_js = js;
 		_logger = logger;
-		_sessions.Changed += Remember;
+		// A line heard in the background changes nothing it remembers.
+		_sessions.SessionListChanged += Remember;
 	}
 
 	/// <summary>

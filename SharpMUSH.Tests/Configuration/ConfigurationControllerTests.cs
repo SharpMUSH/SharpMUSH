@@ -21,18 +21,50 @@ namespace SharpMUSH.Tests.Configuration;
 public class ConfigurationControllerTests
 {
 	private static (ConfigurationController Controller, IExpandedDataStore Store, ConfigurationReloadService Reload) Create()
+		=> Create(Substitute.For<IConfigConflictService>());
+
+	private static (ConfigurationController Controller, IExpandedDataStore Store, ConfigurationReloadService Reload) Create(
+		IConfigConflictService conflicts)
 	{
 		var options = new TestSharpMushOptions.FixedWrapper(TestSharpMushOptions.Create());
 		var store = Substitute.For<IExpandedDataStore>();
 		var reload = new ConfigurationReloadService();
 
 		var config = StoreConfigOptionWriter.Create(store, options, reload);
-		return (new ConfigurationController(options, config,
+		return (new ConfigurationController(options, config, conflicts,
 			new MushCnfImportService(config, store, Substitute.For<ISecretStore>(), NullLogger<MushCnfImportService>.Instance),
 			Substitute.For<IAuditLog>(), NullLogger<ConfigurationController>.Instance)
 		{
 			ControllerContext = new() { HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext() }
 		}, store, reload);
+	}
+
+	/// <summary>
+	/// <c>POST api/configuration/conflicts</c> applies the unsaved updates to the stored options, the way
+	/// <c>PATCH</c> would, hands both to the conflict check, and stores nothing.
+	/// </summary>
+	[Test]
+	public async Task FindConflicts_ChecksTheUpdatesAgainstTheStoredOptions_AndStoresNothing()
+	{
+		var conflicts = Substitute.For<IConfigConflictService>();
+		IReadOnlyList<ConfigConflictReport> found =
+			[new ConfigConflictReport("player_name_len", "Limit.PlayerNameLen", ConfigConflictKind.PlayerNameLength, "10", 1, [])];
+		conflicts.FindAsync(Arg.Any<SharpMUSHOptions>(), Arg.Any<SharpMUSHOptions>(), Arg.Any<CancellationToken>())
+			.Returns(found);
+		var (controller, store, _) = Create(conflicts);
+		var updates = new Dictionary<string, System.Text.Json.JsonElement>
+		{
+			["Limit.PlayerNameLen"] = System.Text.Json.JsonDocument.Parse("10").RootElement
+		};
+
+		var result = await controller.FindConflicts(updates, CancellationToken.None);
+
+		await Assert.That((result.Result as Microsoft.AspNetCore.Mvc.OkObjectResult)?.Value).IsEqualTo(found);
+		await conflicts.Received(1).FindAsync(
+			Arg.Is<SharpMUSHOptions>(current => current.Limit.PlayerNameLen != 10),
+			Arg.Is<SharpMUSHOptions>(proposed => proposed.Limit.PlayerNameLen == 10),
+			Arg.Any<CancellationToken>());
+		await store.DidNotReceiveWithAnyArgs().SetExpandedServerData(default!, default!, default);
 	}
 
 	[Test]

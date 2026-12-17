@@ -3535,6 +3535,12 @@
     <value>Създай нещо</value>
     <comment>MT</comment>
   </data>
+  <data name="TermAttributeReadOnly" xml:space="preserve">
+    <value>Само за четене</value>
+  </data>
+  <data name="TermAttributeReadOnlyTooltip" xml:space="preserve">
+    <value>Не можете да променяте този атрибут.</value>
+  </data>
   <data name="TermDeletedAttribute" xml:space="preserve">
     <value>Изтрито: &amp;{0}</value>
     <comment>MT — `&amp;` attribute prefix kept as MUSH syntax; colon avoids participle agreement</comment>

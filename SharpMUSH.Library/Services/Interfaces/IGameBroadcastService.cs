@@ -3,9 +3,9 @@ using SharpMUSH.Library.DiscriminatedUnions;
 namespace SharpMUSH.Library.Services.Interfaces;
 
 /// <summary>
-/// Handles GAME:-prefixed broadcast messages sent to all connected players.
+/// Sends game-wide messages to connected players, each a <c>[GAME]</c> notice (<c>GameNotice</c>).
 /// Mirrors PennMUSH's broadcast() / flag_broadcast() from src/bsd.c.
-/// Examples: "GAME: Shutdown by {name}", "GAME: Save complete.", connect/disconnect messages.
+/// Examples: "[GAME] Shutdown by {name}", "[GAME] Backup complete.", connect/disconnect messages.
 /// </summary>
 public interface IGameBroadcastService
 {

@@ -27,7 +27,7 @@ public class ConfigurationControllerTests
 		var reloadService = new ConfigurationReloadService();
 		var logger = Substitute.For<ILogger<ConfigurationController>>();
 		var config = StoreConfigOptionWriter.Create(database, wrapper, reloadService);
-		return new ConfigurationController(wrapper, config,
+		return new ConfigurationController(wrapper, config, Substitute.For<IConfigConflictService>(),
 			new MushCnfImportService(config, database, Substitute.For<ISecretStore>(), NullLogger<MushCnfImportService>.Instance), Substitute.For<IAuditLog>(), logger)
 		{
 			ControllerContext = new() { HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext() }
@@ -234,7 +234,7 @@ public class ConfigurationControllerTests
 		wrapper.CurrentValue.Returns(CreateDefaultOptions());
 		var config = StoreConfigOptionWriter.Create(database, wrapper, new ConfigurationReloadService());
 		var controller = new ConfigurationController(
-			wrapper, config,
+			wrapper, config, Substitute.For<IConfigConflictService>(),
 			new MushCnfImportService(config, database, Substitute.For<ISecretStore>(), NullLogger<MushCnfImportService>.Instance),
 			Substitute.For<IAuditLog>(),
 			Substitute.For<ILogger<ConfigurationController>>());

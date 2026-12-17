@@ -3535,6 +3535,12 @@
     <value>Utwórz rzecz</value>
     <comment>MT</comment>
   </data>
+  <data name="TermAttributeReadOnly" xml:space="preserve">
+    <value>Tylko do odczytu</value>
+  </data>
+  <data name="TermAttributeReadOnlyTooltip" xml:space="preserve">
+    <value>Nie możesz zmienić tego atrybutu.</value>
+  </data>
   <data name="TermDeletedAttribute" xml:space="preserve">
     <value>Usunięto &amp;{0}.</value>
     <comment>MT — '&amp;' attribute syntax kept as-is</comment>

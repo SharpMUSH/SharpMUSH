@@ -74,7 +74,8 @@ public class SoftcodeEditorTabsTests : BunitContext
 			[
 				new AttributeDto("DESCRIBE", "A widget.", []),
 				new AttributeDto("FN", "", []),
-				new AttributeDto("FN`GREET", "Hello, %0.", []),
+				// One the acting character may read but not write, as a wizard-only attribute on their own character.
+				new AttributeDto("FN`GREET", "Hello, %0.", []) { Writable = false },
 			]);
 		// Held in a field and disposed at teardown; disposing the client disposes the handler with it.
 		_api = new HttpClient(handler) { BaseAddress = new Uri("https://localhost:8081/") };
@@ -282,6 +283,29 @@ public class SoftcodeEditorTabsTests : BunitContext
 			async () => await Assert.That(cut.Find(".sc-tab--on .sc-tab-label").TextContent.Trim()).IsEqualTo("#8/FN`GREET"),
 			TimeSpan.FromSeconds(5));
 		await Assert.That(AttributeRowNames(cut)).IsEquivalentTo(["DESCRIBE", "FN", "GREET"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+	}
+
+	[TUnit.Core.Test]
+	public async Task AnAttributeTheCharacterCannotWriteOpensReadOnly()
+	{
+		var cut = await RenderWithObjectSelectedAsync();
+		await cut.Find(".sc-tree-toggle").ClickAsync();
+		await cut.Find(".sc-attr-item[title='FN`GREET']").ClickAsync();
+		cut.WaitForElement(".sc-tab", TimeSpan.FromSeconds(5));
+
+		await Assert.That(cut.Find(".sc-read-only").TextContent.Trim()).IsEqualTo("TermAttributeReadOnly");
+		await Assert.That(cut.Find(".sc-save").HasAttribute("disabled")).IsTrue();
+		await Assert.That(cut.Find(".sc-delete").HasAttribute("disabled")).IsTrue();
+		await Assert.That(cut.Find(".sc-eval").HasAttribute("disabled")).IsFalse()
+			.Because("reading and running an attribute needs no write");
+
+		// A writable one beside it keeps both.
+		await cut.Find(".sc-attr-item[title='DESCRIBE']").ClickAsync();
+		await cut.WaitForAssertionAsync(
+			async () => await Assert.That(cut.FindAll(".sc-read-only")).IsEmpty(),
+			TimeSpan.FromSeconds(5));
+		await Assert.That(cut.Find(".sc-save").HasAttribute("disabled")).IsFalse();
+		await Assert.That(cut.Find(".sc-delete").HasAttribute("disabled")).IsFalse();
 	}
 
 	/// <summary>Disposes the HttpClient this fixture owns; the handler goes with it.</summary>

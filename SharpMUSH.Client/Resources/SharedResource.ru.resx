@@ -3535,6 +3535,12 @@
     <value>Создать предмет</value>
     <comment>MT</comment>
   </data>
+  <data name="TermAttributeReadOnly" xml:space="preserve">
+    <value>Только чтение</value>
+  </data>
+  <data name="TermAttributeReadOnlyTooltip" xml:space="preserve">
+    <value>Вы не можете изменить этот атрибут.</value>
+  </data>
   <data name="TermDeletedAttribute" xml:space="preserve">
     <value>Удалено: &amp;{0}.</value>
     <comment>MT — restructured to an impersonal statement with the attribute name after a colon so no gender/case agreement with {0} is needed.</comment>

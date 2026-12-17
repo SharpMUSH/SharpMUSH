@@ -1,0 +1,59 @@
+@using SharpMUSH.Library.API
+@inject IStringLocalizer<SharedResource> Loc
+
+@* What an unsaved, tighter value finds already in the game: the same report @config/preview prints. The
+   largest come first; logged pages are only counted, since only their owners may read them. *@
+<div class="cfg-conflict" id="@Id" role="status">
+    <MudIcon Icon="@Icons.Material.Outlined.WarningAmber" Size="Size.Small" Class="cfg-conflict-icon" />
+    <div class="cfg-conflict-body">
+        <p class="cfg-conflict-summary">@Summary</p>
+        @if (Report.Examples.Count > 0)
+        {
+            <ul class="cfg-conflict-list">
+                @foreach (var example in Report.Examples)
+                {
+                    <li>
+                        <span class="cfg-conflict-object">@example.Object</span>
+                        @if (example.Attribute is not null)
+                        {
+                            <code class="cfg-conflict-attribute">@example.Attribute</code>
+                        }
+                        @if (Report.Kind != ConfigConflictKind.PlayerNameSpaces)
+                        {
+                            <span class="cfg-conflict-measure">@Measure(example.Measure)</span>
+                        }
+                    </li>
+                }
+            </ul>
+            @if (Report.Total > Report.Examples.Count)
+            {
+                <p class="cfg-conflict-more">@Loc.Plural("AdmCfgConflictMore", "count", Report.Total - Report.Examples.Count)</p>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public ConfigConflictReport Report { get; set; } = default!;
+
+    /// <summary>The callout's id, which the option's control names in <c>aria-describedby</c>.</summary>
+    [Parameter]
+    public string? Id { get; set; }
+
+    private string Summary => Loc.Plural(Report.Kind switch
+    {
+        ConfigConflictKind.PlayerNameSpaces => "AdmCfgConflictPlayerNameSpaces",
+        ConfigConflictKind.PlayerNameLength => "AdmCfgConflictPlayerNameLength",
+        ConfigConflictKind.AttributesPerObject => "AdmCfgConflictAttributesPerObject",
+        ConfigConflictKind.AttributeValueLength => "AdmCfgConflictAttributeValueLength",
+        _ => "AdmCfgConflictPageLogRetention"
+    }, "count", Report.Total, "limit", Report.Value);
+
+    private string Measure(long measure) => Loc.Plural(Report.Kind switch
+    {
+        ConfigConflictKind.AttributesPerObject => "AdmCfgConflictAttributes",
+        ConfigConflictKind.AttributeValueLength => "AdmCfgConflictBytes",
+        _ => "AdmCfgConflictCharacters"
+    }, "count", measure);
+}

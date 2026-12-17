@@ -3535,6 +3535,12 @@
     <value>Skapa sak</value>
     <comment>MT — corpus renders thing as 'sak'.</comment>
   </data>
+  <data name="TermAttributeReadOnly" xml:space="preserve">
+    <value>Skrivskyddad</value>
+  </data>
+  <data name="TermAttributeReadOnlyTooltip" xml:space="preserve">
+    <value>Du kan inte ändra det här attributet.</value>
+  </data>
   <data name="TermDeletedAttribute" xml:space="preserve">
     <value>Tog bort &amp;{0}.</value>
     <comment>MT</comment>

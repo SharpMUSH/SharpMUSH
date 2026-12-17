@@ -44,3 +44,9 @@ public class GetRecentPagesQueryHandler(IPageLogStore store) : IQueryHandler<Get
 	public ValueTask<IReadOnlyList<SharpPage>> Handle(GetRecentPagesQuery query, CancellationToken cancellationToken)
 		=> store.GetRecentPagesAsync(query.Character, query.Lines, cancellationToken);
 }
+
+public class CountPageLogBeforeQueryHandler(IPageLogAgeStore store) : IQueryHandler<CountPageLogBeforeQuery, int>
+{
+	public ValueTask<int> Handle(CountPageLogBeforeQuery query, CancellationToken cancellationToken)
+		=> store.CountPageLogBeforeAsync(query.Before, cancellationToken);
+}

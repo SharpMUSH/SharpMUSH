@@ -11,9 +11,11 @@ Two version numbers matter:
 
 ### Added
 
-- Layout styles for the portal: where it puts its menus, pages and game, under any theme. Rail is the icon rail the portal has always had; Masthead puts the site menu across the top, Codex lists the menu down the left with "On this page" on the right, and Console keeps the site menu in a thin top strip with the game docked along the bottom. Every style shows the menu staff arranged and adds no buttons of its own. On a phone they keep the usual touch header, drawer and tab bar. Staff pick the default and which ones players may choose in Admin › Portal › Layout styles, and can make their own from a shell, page width, front page, section menu, footer and an optional stylesheet. Players choose in Settings › Theme, kept on their account for every device. The multi-character client keeps the rail.
+- Layout styles for the portal: where it puts its menus, pages and game, under any theme. Rail is the icon rail the portal has always had; Masthead puts the site menu across the top, Codex lists the menu down the left with "On this page" on the right, and Console keeps the site menu in a thin top strip; there the background terminal, once a player shows it, docks along the bottom and takes input. Every style shows the menu staff arranged and adds no buttons of its own. On a phone they keep the usual touch header, drawer and tab bar. Staff pick the default and which ones players may choose in Admin › Portal › Layout styles, and can make their own from a shell, page width, front page, section menu, footer and an optional stylesheet. Players choose in Settings › Theme, kept on their account for every device. The multi-character client keeps the rail.
 - Themes with top and bottom bars (Directive) draw them as a faint band behind the page, which scrolls over them, instead of taking room from it.
 - A Nudge motion choice for portal themes: cards rise, and the marker on the current menu line nudges back and forth toward it, like a pointing hand showing what it points at. It stops under reduced motion.
+- A line that starts with a curly double quote, as phone keyboards type for `"`, is the say shortcut too. The `smart_quote_say` option turns it off; it is on by default (#3119).
+- Making a name rule, a limit or the page log's retention tighter says what is already in the game that breaks it: players whose names have a space or are too long, objects with too many attributes, attribute values that are too long, or how many logged pages the next purge deletes. `@config/set` lists them after setting, `@config/preview <option>=<value>` lists them without setting, and the portal's configuration page shows them under the option before saving.
 - Layout style packages (`kind: layout_style`, listed under `layout_styles:`, package format 1.29) install layout styles the same way theme packages install themes.
 
 ### Changed
@@ -25,6 +27,18 @@ Two version numbers matter:
 - A listing the Lightning storage provider streams (all objects, a room's contents, mail, attributes, channel members) now reads the world as it was when the listing began, the same as a single read: a change made while it runs no longer shows up partway through.
 - The Lightning storage provider uses Lightning.NET 0.25.0 and LMDB 1.0.4. This fixes a native handle leak each time a world was closed.
 - The Lightning storage provider reads fixed-size duplicate lists (locations, owners, attribute and name indexes) a page at a time, decodes records straight from the database file instead of copying them first, and appends audit, roll and feed rows at the end of their tables. What it stores is unchanged.
+- Every game-wide notice is a `[GAME]` notice, as `notice(GAME, ...)` writes it: the lead in the reader's theme info colour and bold, read as "GAME:" by a screen reader. That covers shutdown and reboot, the restart and ready notices, backups (a failed backup is an error notice: `[GAME] Error: Database backup failed.`), HEAR_CONNECT and SUSPECT connection notices, and connection server updates. They used to be plain `GAME:` lines, apart from the restart notices.
+- The backup notices say what happens: `dump_message` defaults to "Backing up the database." and `dump_complete` to "Backup complete.", each shown after the `[GAME]` lead. The five- and one-minute warnings before a scheduled backup (`dump_warning_5min`, `dump_warning_1min`) are empty by default, so they are off; their events are still raised. A PennMUSH `mush.cnf` import leaves out the `GAME:` its dump messages start with. These are new defaults: a game keeps the texts it has stored (one that still starts with `GAME:` shows it twice), and `@config/set` or the portal's Database Maintenance options change them.
+- `@shutdown/paranoid` tells everyone the game is shutting down, as `@shutdown` does, instead of telling staff the database is being saved, which it never was.
+
+### Fixed
+
+- Typing in the multi-character client no longer stalls while characters behind the one in front hear a lot. A line one of them hears no longer redraws every character's Play page or saves the list of connected characters again, and output out of sight redraws at most every 300 ms (#3118).
+- The Softcode Editor shows an attribute the character can read but not change, such as a wizard-only attribute on their own character, as read-only: the tab says so, the text cannot be edited, and Save and Delete are off, in the toolbar and the command palette (#3117).
+
+### Fixed
+
+- God's `say`, `pose`, semipose and `@emit` reach the room on a game with the scene package (1.32.1). Its Scene Logger sends each line with the speaker's `FORMAT` attribute, which a wizard object may not run for God, so every line God spoke was refused and nobody heard it. The Logger now uses the plain line when it may not run the speaker's format.
 
 ## [1.2.1] - 2026-12-12
 

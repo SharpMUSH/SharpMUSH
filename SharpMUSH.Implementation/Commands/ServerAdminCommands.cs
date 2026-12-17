@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using SharpMUSH.Implementation.Common;
 using SharpMUSH.Implementation.Handlers;
 using SharpMUSH.Library;
+using SharpMUSH.Library.API;
 using SharpMUSH.Library.Attributes;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
@@ -71,7 +72,8 @@ public partial class Commands
 		}
 		else if (switches.Contains("PARANOID"))
 		{
-			await GameBroadcastService.BroadcastToFlagAsync(Library.Services.BackupRunner.Staff, "", ErrorMessages.Notifications.GameSavingDatabase);
+			// The world is always on disk, so there is nothing to save first: the game is shutting down, and says so.
+			await GameBroadcastService.BroadcastShutdownAsync(executorName, isReboot: false);
 			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.ShutdownParanoidInitiated), executor);
 			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.ShutdownParanoidDatabase), executor);
 			Logger.LogWarning("PARANOID SHUTDOWN requested by {Executor}", executorName);
@@ -618,18 +620,26 @@ public partial class Commands
 			return new CallState(ErrorMessages.Returns.InvalidType);
 		}
 
+		var before = await ConfigWriter.CurrentAsync();
 		return await ConfigWriter.SetAsync(property, enable) switch
 		{
-			SharpMUSHOptions => await ConfigToggledAsync(executor, name, enable),
+			SharpMUSHOptions updated => await ConfigToggledAsync(executor, name, enable, before, updated, parser.HouseLook()),
 			Error<string> error => await ConfigRefusedAsync(executor, name, enable ? "yes" : "no", error.Value)
 		};
 	}
 
-	private async ValueTask<CallState> ConfigToggledAsync(AnySharpObject executor, string name, bool enable)
+	/// <summary>Reports the option toggled, then, as <c>@config/set</c> does, what its tighter value finds already in the game.</summary>
+	private async ValueTask<CallState> ConfigToggledAsync(AnySharpObject executor, string name, bool enable,
+		SharpMUSHOptions before, SharpMUSHOptions updated, LayoutTheme look)
 	{
 		Logger.LogInformation("{Option} {State} by {Executor}", name, enable ? "ENABLED" : "DISABLED", executor.Object().Name);
 		await NotifyService.NotifyLocalized(executor,
 			enable ? nameof(ErrorMessages.Notifications.ConfigOptionEnabled) : nameof(ErrorMessages.Notifications.ConfigOptionDisabled), executor);
+		foreach (var report in await ConfigConflicts.FindAsync(before, updated, ExecutionBudget.CurrentToken))
+		{
+			await NotifyConflictsAsync(executor, report, look);
+		}
+
 		return new CallState(enable ? "1" : "0");
 	}
 
@@ -639,7 +649,7 @@ public partial class Commands
 	/// option's type, and store it.
 	/// </summary>
 	private async ValueTask<CallState> SetConfigOptionAsync(AnySharpObject executor,
-		string optionName, string? value, bool save)
+		string optionName, string? value, bool save, LayoutTheme look)
 	{
 		// config_set's restrict_command pseudo-option (conf.c:866-896), which cmd_config reaches on its
 		// second try (cmds.c:334-335).
@@ -666,13 +676,139 @@ public partial class Commands
 			return await ConfigRefusedAsync(executor, name, value, reason: null);
 		}
 
+		var before = await ConfigWriter.CurrentAsync();
 		return await ConfigWriter.SetAsync(property, parsed) switch
 		{
-			SharpMUSHOptions updated => await ConfigSetAsync(executor, name, AppliedText(updated, property, parsed, value),
-				save),
+			SharpMUSHOptions updated => await ConfigSetWithConflictsAsync(executor, name,
+				AppliedText(updated, property, parsed, value), save, before, updated, look),
 			Error<string> error => await ConfigRefusedAsync(executor, name, value, error.Value)
 		};
 	}
+
+	/// <summary>
+	/// Reports the option set, then what is already in the world that its tighter value conflicts with: names,
+	/// attribute counts and values kept from before, or logged pages the next purge deletes.
+	/// </summary>
+	private async ValueTask<CallState> ConfigSetWithConflictsAsync(AnySharpObject executor, string name, string value,
+		bool save, SharpMUSHOptions before, SharpMUSHOptions updated, LayoutTheme look)
+	{
+		var result = await ConfigSetAsync(executor, name, value, save);
+		foreach (var report in await ConfigConflicts.FindAsync(before, updated, ExecutionBudget.CurrentToken))
+		{
+			await NotifyConflictsAsync(executor, report, look);
+		}
+
+		return result;
+	}
+
+	/// <summary>
+	/// <c>@config/preview &lt;option&gt;=&lt;value&gt;</c> (a SharpMUSH extension): what already in the world would
+	/// conflict with the value, without setting it. Answers the number found.
+	/// </summary>
+	private async ValueTask<CallState> PreviewConfigOptionAsync(AnySharpObject executor, string optionName, string? value,
+		LayoutTheme look)
+	{
+		if (optionName.Length == 0 || value is null)
+		{
+			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.ConfigPreviewUsage), executor);
+			return new CallState(ErrorMessages.Returns.InvalidArguments);
+		}
+
+		if (ConfigWriter.PropertyFor(optionName) is not { } property)
+		{
+			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.ConfigCouldntSet), executor);
+			return new CallState(ErrorMessages.Returns.NoSuchConfigOption);
+		}
+
+		var name = ConfigGenerated.ConfigMetadata.PropertyMetadata[property].Name;
+		if (!ConfigConflicts.CheckedProperties.Contains(property))
+		{
+			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.ConfigConflictNotCheckedFormat), executor, name);
+			return new CallState(ErrorMessages.Returns.InvalidArguments);
+		}
+
+		if (!ConfigWriter.TryParse(property, value, out var parsed))
+		{
+			return await ConfigRefusedAsync(executor, name, value, reason: null);
+		}
+
+		return await ConfigWriter.PreviewAsync(property, parsed) switch
+		{
+			SharpMUSHOptions proposed => await ConfigConflicts.MeasureAsync(property, proposed, ExecutionBudget.CurrentToken) switch
+			{
+				ConfigConflictReport report => await PreviewedAsync(executor, report, look),
+				NotFound => new CallState(ErrorMessages.Returns.InvalidArguments)
+			},
+			Error<string> error => await ConfigRefusedAsync(executor, name, value, error.Value)
+		};
+	}
+
+	private async ValueTask<CallState> PreviewedAsync(AnySharpObject executor, ConfigConflictReport report, LayoutTheme look)
+	{
+		if (report.Total == 0)
+		{
+			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.ConfigConflictNoneFormat), executor,
+				report.Option, report.Value);
+		}
+		else
+		{
+			await NotifyConflictsAsync(executor, report, look);
+		}
+
+		return new CallState(report.Total.ToString(System.Globalization.CultureInfo.InvariantCulture));
+	}
+
+	/// <summary>
+	/// One report: a line saying what conflicts and what happens to it, then a table of the largest of them (none for
+	/// logged pages, which only their owners may read), then how many more there are.
+	/// </summary>
+	private async ValueTask NotifyConflictsAsync(AnySharpObject executor, ConfigConflictReport report, LayoutTheme look)
+	{
+		await NotifyService.NotifyLocalized(executor, ConflictMessageKey(report.Kind), executor, report.Total, report.Value);
+		if (report.Examples.Count == 0) return;
+
+		var measure = report.Kind switch
+		{
+			ConfigConflictKind.AttributesPerObject => "Attributes",
+			ConfigConflictKind.AttributeValueLength => "Bytes",
+			_ => "Characters"
+		};
+		// A name with a space is listed by name alone: its length says nothing about the rule it breaks.
+		var size = (TableColumn?)(report.Kind == ConfigConflictKind.PlayerNameSpaces
+			? null
+			: new TableColumn(MarkupText.Plain(measure)) { Alignment = Alignment.Right, Wrap = false });
+		var attributes = report.Kind == ConfigConflictKind.AttributeValueLength;
+		ImmutableArray<TableColumn> columns =
+		[
+			new TableColumn(MarkupText.Plain("Object")) { Min = 8 },
+			.. attributes ? [new TableColumn(MarkupText.Plain("Attribute")) { Min = 8 }] : Array.Empty<TableColumn>(),
+			.. size is null ? Array.Empty<TableColumn>() : [size]
+		];
+		var rows = report.Examples.Select(example => (IEnumerable<string>)
+		[
+			example.Object,
+			.. attributes ? [example.Attribute ?? ""] : Array.Empty<string>(),
+			.. size is null ? Array.Empty<string>() : [example.Measure.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)]
+		]);
+		await NotifyService.Notify(executor, ServerLayout.Build(ServerLayout.Panel(
+			MarkupText.Plain($"{report.Option}={report.Value}"),
+			ServerLayout.Listing(columns, rows)), 78, look), executor);
+
+		if (report.Total > report.Examples.Count)
+		{
+			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.ConfigConflictMoreFormat), executor,
+				report.Total - report.Examples.Count);
+		}
+	}
+
+	private static string ConflictMessageKey(ConfigConflictKind kind) => kind switch
+	{
+		ConfigConflictKind.PlayerNameSpaces => nameof(ErrorMessages.Notifications.ConfigConflictNameSpacesFormat),
+		ConfigConflictKind.PlayerNameLength => nameof(ErrorMessages.Notifications.ConfigConflictNameLengthFormat),
+		ConfigConflictKind.AttributesPerObject => nameof(ErrorMessages.Notifications.ConfigConflictAttributeCountFormat),
+		ConfigConflictKind.AttributeValueLength => nameof(ErrorMessages.Notifications.ConfigConflictValueLengthFormat),
+		_ => nameof(ErrorMessages.Notifications.ConfigConflictPageLogFormat)
+	};
 
 	/// <summary>
 	/// <c>@config/set restrict_command=&lt;command&gt; &lt;restriction&gt;</c>: the command's name up to the
@@ -1088,7 +1224,7 @@ public partial class Commands
 		return CallState.Empty;
 	}
 
-	[SharpCommand(Name = "@CONFIG", Output = CommandOutput.Value, Switches = ["SET", "SAVE", "LOWERCASE", "LIST"], Behavior = CB.Default | CB.EqSplit,
+	[SharpCommand(Name = "@CONFIG", Output = CommandOutput.Value, Switches = ["SET", "SAVE", "LOWERCASE", "LIST", "PREVIEW"], Behavior = CB.Default | CB.EqSplit,
 		MinArgs = 0, MaxArgs = 2, ParameterNames = ["option", "value"])]
 	public async ValueTask<Option<CallState>> Config(IMUSHCodeParser parser, SharpCommandAttribute _2)
 	{
@@ -1126,7 +1262,20 @@ public partial class Commands
 				return new CallState(ErrorMessages.Returns.InvalidArguments);
 			}
 
-			return await SetConfigOptionAsync(executor, optionName, args.GetValueOrDefault("1")?.Message.ToPlainText(), save);
+			return await SetConfigOptionAsync(executor, optionName, args.GetValueOrDefault("1")?.Message.ToPlainText(), save,
+				parser.HouseLook());
+		}
+
+		if (switches.Contains("PREVIEW"))
+		{
+			if (!await executor.Can(PortalPermission.ConfigAdmin))
+			{
+				await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.ConfigCantRemakeWorld), executor);
+				return new CallState(ErrorMessages.Returns.PermissionDenied);
+			}
+
+			return await PreviewConfigOptionAsync(executor, args.GetValueOrDefault("0")?.Message.ToPlainText().Trim() ?? "",
+				args.GetValueOrDefault("1")?.Message.ToPlainText(), parser.HouseLook());
 		}
 
 		if (args.Count == 0)

@@ -6,14 +6,14 @@ public static partial class ErrorMessages
 {
 	public static partial class Notifications
 	{
-		// --- GAME: broadcast notifications (PennMUSH src/bsd.c, src/game.c, src/conf.c) ---
+		// --- Game-wide notices, each shown as a [GAME] notice (GameNotice; PennMUSH src/bsd.c, src/game.c, src/conf.c) ---
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string GameShutdownBy = "GAME: Shutdown by {0}";
-		public const string GameShutdownExternal = "GAME: Shutdown by external signal";
-		public const string GameSavingDatabase = "GAME: Saving database.";
-		public const string GameSaveComplete = "GAME: Save complete.";
-		public const string GameSaveIn1Minute = "GAME: Database save in 1 minute.";
-		public const string GameSaveIn5Minutes = "GAME: Database save in 5 minutes.";
+		public const string GameShutdownBy = "Shutdown by {0}";
+		public const string GameShutdownExternal = "Shutdown by external signal";
+		public const string GameSavingDatabase = "Backing up the database.";
+		public const string GameSaveComplete = "Backup complete.";
+		public const string GameSaveIn1Minute = "Backing up the database in 1 minute.";
+		public const string GameSaveIn5Minutes = "Backing up the database in 5 minutes.";
 		public const string GameHasConnected = "has connected.";
 		public const string GameHasReconnected = "has reconnected.";
 		public const string GameHasDisconnected = "has disconnected.";
@@ -24,18 +24,18 @@ public static partial class ErrorMessages
 		public const string GameHasPartiallyHiddenDisconnected = "has partially HIDDEN-disconnected.";
 		public const string YouHavePartiallyDisconnected = "You have partially disconnected.";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string GameRebootBy = "GAME: Reboot w/o disconnect by {0}, please wait.";
-		public const string GameRebootFinished = "GAME: Reboot finished.";
-		public const string GameRebootFailed = "GAME: Reboot failed.";
-		public const string GameDbSaveFailed = "GAME: ERROR! Database save failed!";
-		public const string GameDbConsistencyCheck = "GAME: Performing database consistency check.";
-		public const string GameDbConsistencyDone = "GAME: Database consistency check complete.";
+		public const string GameRebootBy = "Reboot w/o disconnect by {0}, please wait.";
+		public const string GameRebootFinished = "Reboot finished.";
+		public const string GameRebootFailed = "Reboot failed.";
+		public const string GameDbSaveFailed = "Database backup failed.";
+		public const string GameDbConsistencyCheck = "Performing database consistency check.";
+		public const string GameDbConsistencyDone = "Database consistency check complete.";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string GameSuspectCreated = "GAME: Suspect {0} created.";
+		public const string GameSuspectCreated = "Suspect {0} created.";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string GameSuspectActivity = "GAME: Suspect {0}";
+		public const string GameSuspectActivity = "Suspect {0}";
 
-		public const string GameRebootNoDisconnect = "GAME: Reboot w/o disconnect from game account, please wait.";
+		public const string GameRebootNoDisconnect = "Reboot w/o disconnect from game account, please wait.";
 
 		// --- SOCKSET / @SOCKSET (PennMUSH src/bsd.c sockset()) ---
 		public const string SocksetNotConnected = "You are not connected?";
@@ -111,6 +111,23 @@ public static partial class ErrorMessages
 		public const string ConfigOptionNotSettableFormat = "{0} cannot be set from inside the game.";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
 		public const string ConfigInvalidValueFormat = "'{1}' is not a valid value for {0}.";
+		public const string ConfigPreviewUsage = "Usage: @config/preview <option>=<value>";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string ConfigConflictNotCheckedFormat = "{0} has nothing to check: a tighter value finds nothing already stored.";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string ConfigConflictNoneFormat = "Nothing already in the game conflicts with {0}={1}.";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string ConfigConflictMoreFormat = "... and {0} more.";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string ConfigConflictNameSpacesFormat = "Players with a space in their name: {0}. They keep their names; from now on only a wizard can name a player with a space.";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string ConfigConflictNameLengthFormat = "Players with names longer than {1} characters: {0}. They keep their names; new names and renames must fit.";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string ConfigConflictAttributeCountFormat = "Objects with more than {1} attributes: {0}. They keep them all, but get no new attribute until they hold fewer than {1}.";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string ConfigConflictValueLengthFormat = "Attribute values longer than {1} bytes: {0}. They keep their values; a write longer than {1} bytes is refused.";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string ConfigConflictPageLogFormat = "Logged pages older than {1} days: {0}. Once set, the hourly purge deletes them, everyone's copy.";
 		public const string ConfigOptionEnabled = "Enabled.";
 		public const string ConfigOptionDisabled = "Disabled.";
 		public const string ConfigCategoriesHeader = "Configuration categories";

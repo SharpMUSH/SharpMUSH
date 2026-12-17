@@ -2157,7 +2157,7 @@ You can use this command to set yourself or any of your objects to be male, fema
 
 `@shutdown/reboot` restarts the game engine without disconnecting anyone: connections are held by the connection server while the engine stops and starts again. Everyone connected is told first. The engine is started again by whatever runs it, such as Docker's restart policy; run by hand, it just stops. A restart is what starts or stops a plugin after [@plugin] changes it. It needs the `server.operate` permission.
 
-`@shutdown/paranoid` announces that the database is being saved and logs the request; it writes nothing, because the world is always on disk.
+`@shutdown/paranoid` does the same as `@shutdown`, logged as paranoid. It writes nothing first, because the world is always on disk.
 # @slave
 <!-- since: 0.9.0 -->
 `@slave/restart [info|ssl]`
@@ -2946,6 +2946,8 @@ Says `<message>` out loud. The message will be enclosed in double-quotes. A sing
 If you have a SPEECHMOD attribute set, it will be evaluated with `<message>` passed as %0 or `%<message>` and " (a double-quote) passed as %1 or `%<type>`. The result is shown instead of `<message>`, as long as it evaluates to a non-empty string.
 
 If `<message>` begins with a double-quote and the chat_strip_quote @config option is on, the leading " will be stripped.
+
+Phone keyboards often turn " into a curly double quote. While the smart_quote_say @config option is on (the default), a line that starts with either curly double quote (the opening or the closing one) says the rest too.
 
 
 ::: seealso
