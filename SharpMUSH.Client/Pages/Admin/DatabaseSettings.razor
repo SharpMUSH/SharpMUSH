@@ -34,15 +34,35 @@
                         <span class="dbset-label">@Loc["AdmDbSepNow"]</span>
                         <code class="dbset-value">@SeparatorsText(settings.TreeSeparators)</code>
                     </div>
-                    <div class="dbset-form">
-                        <MudTextField T="string" Value="@_wanted" ValueChanged="@WantedChanged"
-                                      Label="@Loc["AdmDbSepField"]" Placeholder="."
-                                      HelperText="@Loc["AdmDbSepAllowed"]"
-                                      Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true"
-                                      Disabled="@Running" Class="dbset-field" />
-                        <CapsuleButton Icon="@Icons.Material.Outlined.Preview" Disabled="@(_busy || Running)"
-                                       OnClick="PreviewAsync" Class="dbset-preview">@Loc["AdmDbSepPreview"]</CapsuleButton>
-                    </div>
+                    <fieldset class="dbset-picker" disabled="@Running">
+                        <legend class="dbset-label">@Loc["AdmDbSepField"]</legend>
+                        <div class="dbset-seps">
+                            <span class="dbset-sep dbset-sep--on dbset-sep--fixed" title="@Loc["AdmDbSepAlways"]">
+                                <span class="dbset-sep-char" aria-hidden="true">`</span>
+                                <span class="dbset-sep-example">DATA`NAME</span>
+                                <span class="dbset-sep-note">@Loc["AdmDbSepAlways"]</span>
+                            </span>
+                            @foreach (var character in settings.Allowed)
+                            {
+                                var on = _wanted.Contains(character);
+                                <button type="button" class="dbset-sep @(on ? "dbset-sep--on" : "")" aria-pressed="@(on ? "true" : "false")"
+                                        aria-label="@string.Format(Loc["AdmDbSepToggle"], character, $"DATA{character}NAME")"
+                                        @onclick="@(() => ToggleAsync(settings, character))">
+                                    <span class="dbset-sep-char" aria-hidden="true">@character</span>
+                                    <span class="dbset-sep-example" aria-hidden="true">DATA@(character)NAME</span>
+                                    @if (_busy && on != settings.TreeSeparators.Contains(character))
+                                    {
+                                        <span class="dbset-sep-note" aria-hidden="true">@Loc["AdmDbSepChecking"]</span>
+                                    }
+                                    else if (on != settings.TreeSeparators.Contains(character))
+                                    {
+                                        <span class="dbset-sep-note" aria-hidden="true">@(on ? Loc["AdmDbSepAdding"] : Loc["AdmDbSepRemoving"])</span>
+                                    }
+                                </button>
+                            }
+                        </div>
+                        <p class="dbset-text dbset-text--dim">@Loc["AdmDbSepAllowed"]</p>
+                    </fieldset>
                     @if (Running)
                     {
                         <p class="dbset-text dbset-text--dim">@Loc["AdmDbSepRunningLocked"]</p>
@@ -170,15 +190,26 @@
         }
     }
 
-    private void WantedChanged(string? value)
+    // Counts picks, so a preview answered after a later pick is dropped.
+    private int _revision;
+
+    /// <summary>
+    /// Turns one character on or off and previews the result at once; picking the set in force again clears the
+    /// preview, since there is nothing to apply.
+    /// </summary>
+    private async Task ToggleAsync(DatabaseSettingsDto settings, char character)
     {
-        _wanted = value ?? string.Empty;
+        _wanted = new string(settings.Allowed.Where(allowed => allowed == character ^ _wanted.Contains(allowed)).ToArray());
         _preview = null;
         _revision++;
-    }
+        if (_wanted != new string(settings.Allowed.Where(settings.TreeSeparators.Contains).ToArray()))
+        {
+            await PreviewAsync();
+            return;
+        }
 
-    // Counts edits of the field, so a preview answered after the field changed is dropped.
-    private int _revision;
+        _busy = false;
+    }
 
     private async Task PreviewAsync()
     {
@@ -186,7 +217,7 @@
         var asked = _revision;
         try
         {
-            switch (await Settings.PreviewTreeSeparatorsAsync(_wanted.Trim()))
+            switch (await Settings.PreviewTreeSeparatorsAsync(_wanted))
             {
                 case TreeSeparatorPreviewDto preview when asked == _revision:
                     _preview = preview;
@@ -200,7 +231,8 @@
         }
         finally
         {
-            _busy = false;
+            // A later pick that is still being previewed keeps the page busy.
+            _busy = asked != _revision && _busy;
         }
     }
 

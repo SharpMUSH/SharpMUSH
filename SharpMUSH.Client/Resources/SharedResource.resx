@@ -14464,10 +14464,22 @@
     <value>Extra separators</value>
   </data>
   <data name="AdmDbSepAllowed" xml:space="preserve">
-    <value>Use one or more of . - _ ~ '. Leave empty for ` only.</value>
+    <value>Pick any of these. The preview shows what a pick would rename before anything changes.</value>
   </data>
-  <data name="AdmDbSepPreview" xml:space="preserve">
-    <value>Preview</value>
+  <data name="AdmDbSepAlways" xml:space="preserve">
+    <value>Always</value>
+  </data>
+  <data name="AdmDbSepToggle" xml:space="preserve">
+    <value>Separate with {0}, as in {1}</value>
+  </data>
+  <data name="AdmDbSepChecking" xml:space="preserve">
+    <value>Checking…</value>
+  </data>
+  <data name="AdmDbSepAdding" xml:space="preserve">
+    <value>Adding</value>
+  </data>
+  <data name="AdmDbSepRemoving" xml:space="preserve">
+    <value>Removing</value>
   </data>
   <data name="AdmDbSepRunningLocked" xml:space="preserve">
     <value>A change is renaming attributes. You can make another once it has finished.</value>
