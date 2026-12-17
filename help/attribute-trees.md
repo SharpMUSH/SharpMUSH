@@ -35,6 +35,18 @@
       "lookup": "attribute trees compatibility"
     },
     {
+      "id": "separators",
+      "heading": "Other separator characters",
+      "lookup": "attribute trees separators",
+      "since": "unreleased"
+    },
+    {
+      "id": "display",
+      "heading": "Showing trees with another character",
+      "lookup": "attribute trees display",
+      "since": "unreleased"
+    },
+    {
       "id": "clone-veiled",
       "heading": "Why no_clone and veiled stay put",
       "lookup": "attribute trees veiled"
@@ -68,6 +80,8 @@ CHAR`SKILLS`PHYSICAL
 
 Attribute names may not start or end with the backtick, and may not contain two backticks in a row.
 
+A game may let other characters, such as `.`, separate levels too; see [attribute trees separators].
+
 All attributes are either branch attributes or leaf attributes. A branch attribute is an attribute that has other branches or leaves beneath it; a leaf attribute is one that does not. Any attribute may act as a branch. If you try to create an unsupported leaf, branch attributes will be created as needed to support it.
 
 ## Objids in attribute names
@@ -80,6 +94,40 @@ An attribute name may not contain a colon or a `/`, which ends the object in `<o
 ```
 
 Output: the objid's two numbers as two levels of a tree, such as DATA\`30\`171943\`NAME.
+
+## Other separator characters
+
+The `attribute_tree_separators` database setting lists extra characters that separate tree levels, as \` does. It is blank by default, as in PennMUSH. Set it with [@dbconfig]; `@config` shows it.
+
+With `.` in it, a typed name or wildcard reads each `.` as \`, so these name the same attribute:
+
+```sharp
+> &STAT.STR me=14
+Mira/STAT`STR - Set.
+> think get(me/STAT`STR) and [get(me/stat.str)]
+14 and 14
+> think lattr(me/STAT.*)
+STAT`STR
+```
+
+Names are always stored with \`, and listed with it unless `attribute_tree_display` says otherwise; see [attribute trees display]. The extra characters apply wherever a name is typed: attribute commands, functions such as get(), u() and lattr(), `@search` and `@wait` semaphores. A regular expression, as in reglattr(), is never changed, since `.` means something there.
+
+When the setting changes, attributes already stored with a new character in their names are renamed to use \`. One whose new name is taken keeps its name, and is still reached by that name in full. See [@dbconfig set].
+
+## Showing trees with another character
+
+The `attribute_tree_display` option makes listings show trees with one of the extra separators instead of \`. Set it with `@config/set`; it only takes effect while `attribute_tree_separators` holds the same character.
+
+```sharp
+> @config/set attribute_tree_display=.
+Option set.
+> think lattr(me/STAT.*)
+STAT.STR
+```
+
+It changes lattr(), lattrp(), xattr(), reglattr(), grep() and wildgrep(), examine, `@grep`, `@scan` and the `- Set.` line. Names are still stored with \`, and a listed name reads back when typed, so `iter(lattr(me/STAT.*),get(me/##))` keeps working. `@decompile` keeps \`, so its output also loads on a game without the setting.
+
+An attribute kept by a rename with a separator in its own name, such as `STAT.DEX` beside ``STAT`DEX``, is shown the same as the tree. Rename one of them with [@mvattr] to tell them apart.
 
 ## Browsing trees
 

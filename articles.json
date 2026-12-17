@@ -623,6 +623,20 @@
         "aliases": []
       },
       {
+        "id": "separators",
+        "lookup": "attribute trees separators",
+        "heading": "Other separator characters",
+        "aliases": [],
+        "since": "unreleased"
+      },
+      {
+        "id": "display",
+        "lookup": "attribute trees display",
+        "heading": "Showing trees with another character",
+        "aliases": [],
+        "since": "unreleased"
+      },
+      {
         "id": "clone-veiled",
         "lookup": "attribute trees veiled",
         "heading": "Why no_clone and veiled stay put",
@@ -3118,6 +3132,52 @@
     ],
     "file": "dateparse-function.md",
     "since": "0.9.0"
+  },
+  {
+    "id": "dbconfig-command",
+    "lookup": "@dbconfig",
+    "title": "@dbconfig",
+    "aliases": [],
+    "sections": [
+      {
+        "id": "preview",
+        "lookup": "@dbconfig preview",
+        "heading": "Previewing a change",
+        "aliases": [
+          "@dbconfig/preview"
+        ]
+      },
+      {
+        "id": "set",
+        "lookup": "@dbconfig set",
+        "heading": "Making a change",
+        "aliases": [
+          "@dbconfig/set"
+        ]
+      },
+      {
+        "id": "status",
+        "lookup": "@dbconfig status",
+        "heading": "Following a change",
+        "aliases": [
+          "@dbconfig/status"
+        ]
+      },
+      {
+        "id": "examples",
+        "lookup": "@dbconfig examples",
+        "heading": "Examples",
+        "aliases": []
+      },
+      {
+        "id": "kept-example",
+        "lookup": "@dbconfig kept example",
+        "heading": "Moving a kept attribute",
+        "aliases": []
+      }
+    ],
+    "file": "dbconfig-command.md",
+    "since": "unreleased"
   },
   {
     "id": "dbg-command",

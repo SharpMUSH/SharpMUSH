@@ -14,7 +14,7 @@ These topics are for the people who run the game: wizards, royalty and anyone a 
 |           |                               |                    |                  |
 |-----------|-------------------------------|--------------------|------------------|
 | Settings: | [@config]                     | [@secret]          | [@sitelock]      |
-|           | [@disable]                    | [@motd]            |                  |
+|           | [@dbconfig]                   | [@disable]         | [@motd]          |
 | Players:  | [@pcreate]                    | [@newpassword]     | [@boot]          |
 |           | [@account]                    | [@quota]           | [accounts staff] |
 | Roles:    | [roles]                       | [@role]            | [@permission]    |
