@@ -786,6 +786,10 @@ function_side_effects yes
 # default whisper to whisper/noisy instead of whisper/silent
 noisy_whisper no
 
+# treat a curly double quote at the start of a line (the one a phone
+# keyboard types for ") as the say shortcut, as " is
+smart_quote_say yes
+
 # default @cemit to @cemit/noisy instead of @cemit/silent
 noisy_cemit no
 

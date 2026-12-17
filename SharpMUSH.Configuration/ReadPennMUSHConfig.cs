@@ -167,7 +167,10 @@ public static partial class ReadPennMushConfig
 				Boolean(Get(nameof(CommandOptions.ReallySafe)), d.Command.ReallySafe),
 				Boolean(Get(nameof(CommandOptions.DestroyPossessions)), d.Command.DestroyPossessions),
 				RequiredDatabaseReference(Get(nameof(CommandOptions.ProbateJudge)), d.Command.ProbateJudge)
-			),
+			)
+			{
+				SmartQuoteSay = Boolean(Get(nameof(CommandOptions.SmartQuoteSay)), d.Command.SmartQuoteSay)
+			},
 			Compatibility = new CompatibilityOptions(
 				Boolean(Get(nameof(CompatibilityOptions.NullEqualsZero)), d.Compatibility.NullEqualsZero),
 				Boolean(Get(nameof(CompatibilityOptions.TinyBooleans)), d.Compatibility.TinyBooleans),
