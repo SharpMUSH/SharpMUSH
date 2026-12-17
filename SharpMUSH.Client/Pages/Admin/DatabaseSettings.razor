@@ -105,7 +105,7 @@
     private TreeSeparatorPreviewDto? _preview;
     private string _wanted = string.Empty;
     private PeriodicTimer? _refresh;
-    private CancellationTokenSource _disposed = new();
+    private readonly CancellationTokenSource _disposed = new();
 
     private bool Running => _settings?.Change is { Running: true };
 
@@ -154,8 +154,9 @@
                 await InvokeAsync(StateHasChanged);
             }
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (_disposed.IsCancellationRequested)
         {
+            // The page closed; nothing is left to refresh.
         }
     }
 

@@ -177,6 +177,29 @@ public class AttributeTreeSeparatorTests
 	}
 
 	[Test]
+	public async Task TwoNamesThatWouldShareANewNameKeepTheSecond()
+	{
+		var holder = await TestIsolationHelpers.CreateTestThingAsync(CommandParser, ConnectionService, "TreeSepShare");
+		using (Separators(null))
+		{
+			await EvalAsync($"attrib_set({holder}/PAIR.NAME,dotted)");
+			await EvalAsync($"attrib_set({holder}/PAIR-NAME,dashed)");
+		}
+
+		var (renamed, skipped) = await Conversion.RenameObjectAsync(await ObjectAsync(holder), ".-");
+
+		await Assert.That(renamed).IsEqualTo(1);
+		await Assert.That(skipped).Count().IsEqualTo(1);
+		using (Separators(null))
+		{
+			var kept = skipped[0].Attribute;
+			var moved = kept == "PAIR.NAME" ? "dashed" : "dotted";
+			await Assert.That(await EvalAsync($"get({holder}/PAIR`NAME)")).IsEqualTo(moved);
+			await Assert.That(await EvalAsync($"get({holder}/{kept})")).IsEqualTo(kept == "PAIR.NAME" ? "dotted" : "dashed");
+		}
+	}
+
+	[Test]
 	public async Task ANameTheChangeKeptIsStillReachedByItsOwnName()
 	{
 		var holder = await TestIsolationHelpers.CreateTestThingAsync(CommandParser, ConnectionService, "TreeSepLiteral");

@@ -92,12 +92,11 @@ public sealed class AttributeTreeSeparatorConversion(
 			var job = new AttributeTreeSeparatorJob(wanted, adding, 0, 0, total, 0, 0, [], startedBy, now,
 				adding.Length == 0 ? now : null);
 
-			// In force from the start, so nothing written while the job runs is named the old way.
-			await store.SetExpandedServerData(AttributeTreeSeparatorJob.StorageKey, job, cancellationToken);
-			await config.UpdateAsync(options => options with
-			{
-				Attribute = options.Attribute with { TreeSeparators = wanted.Length == 0 ? null : wanted }
-			}, cancellationToken);
+			// In force from the start, so nothing written while the job runs is named the old way. The job and the
+			// setting are stored together, whatever happens to the request that asked; a resume puts the setting
+			// right if the process stopped between the two.
+			await store.SetExpandedServerData(AttributeTreeSeparatorJob.StorageKey, job, CancellationToken.None);
+			await ApplySettingAsync(wanted);
 			logger.LogInformation("Attribute tree separators set to '{Separators}' by {By}; {Renaming}.",
 				wanted, startedBy, adding.Length == 0 ? "no attribute needs renaming" : $"renaming names holding '{adding}'");
 
@@ -122,6 +121,11 @@ public sealed class AttributeTreeSeparatorConversion(
 			if (await StoredAsync(cancellationToken) is { Running: true } job && _completion.IsCompleted)
 			{
 				logger.LogInformation("Resuming the attribute tree separator change from #{Next}.", job.NextObject);
+				if (((await config.CurrentAsync()).Attribute.TreeSeparators ?? string.Empty) != job.Separators)
+				{
+					await ApplySettingAsync(job.Separators);
+				}
+
 				Run(job);
 			}
 		}
@@ -130,6 +134,12 @@ public sealed class AttributeTreeSeparatorConversion(
 			_starting.Release();
 		}
 	}
+
+	private async ValueTask ApplySettingAsync(string separators)
+		=> await config.UpdateAsync(options => options with
+		{
+			Attribute = options.Attribute with { TreeSeparators = separators.Length == 0 ? null : separators }
+		}, CancellationToken.None);
 
 	private void Run(AttributeTreeSeparatorJob job)
 	{
@@ -220,12 +230,12 @@ public sealed class AttributeTreeSeparatorConversion(
 		}
 
 		var objectOwner = await obj.Owner.WithCancellation(cancellationToken);
-		var moved = new List<SharpAttribute>();
+		var moved = new List<(SharpAttribute Attribute, string[] Path)>();
 		foreach (var (attribute, path) in plan.Renames)
 		{
 			if (await CopyAsync(obj.DBRef, attribute, path, objectOwner, cancellationToken))
 			{
-				moved.Add(attribute);
+				moved.Add((attribute, path));
 				continue;
 			}
 
@@ -233,8 +243,9 @@ public sealed class AttributeTreeSeparatorConversion(
 		}
 
 		// Leaves first, so a branch is never cleared while an old leaf is still under it.
-		foreach (var attribute in moved.OrderByDescending(attribute => attribute.LongName.Count(c => c == '`')))
+		foreach (var (attribute, path) in moved.OrderByDescending(move => move.Attribute.LongName.Count(c => c == '`')))
 		{
+			await CarryLaterWriteAsync(obj.DBRef, attribute, path, objectOwner, cancellationToken);
 			await mediator.Send(new ClearAttributeCommand(obj.DBRef, attribute.LongName.Split('`')), cancellationToken);
 		}
 
@@ -245,6 +256,12 @@ public sealed class AttributeTreeSeparatorConversion(
 	private async ValueTask<bool> CopyAsync(DBRef dbref, SharpAttribute attribute, string[] path, SharpPlayer objectOwner,
 		CancellationToken cancellationToken)
 	{
+		// Written since the plan was made: the name is taken, so this attribute keeps its own.
+		if (await ExistsAsync(dbref, string.Join('`', path), cancellationToken))
+		{
+			return false;
+		}
+
 		var owner = await attribute.Owner.WithCancellation(cancellationToken) ?? objectOwner;
 		if (!await mediator.Send(new SetAttributeCommand(dbref, path, attribute.Value, owner, null, attribute.StoredValue),
 				cancellationToken))
@@ -273,6 +290,30 @@ public sealed class AttributeTreeSeparatorConversion(
 		return true;
 	}
 
+	/// <summary>
+	/// A value written to <paramref name="attribute"/>'s old name after it was copied goes to the new name too, so
+	/// clearing the old name loses nothing.
+	/// </summary>
+	private async ValueTask CarryLaterWriteAsync(DBRef dbref, SharpAttribute attribute, string[] path,
+		SharpPlayer objectOwner, CancellationToken cancellationToken)
+	{
+		if (await mediator.CreateStream(new GetAttributeQuery(dbref, attribute.LongName.Split('`')), cancellationToken)
+				.LastOrDefaultAsync(cancellationToken) is not { } now
+			|| !now.LongName.Equals(attribute.LongName, StringComparison.OrdinalIgnoreCase)
+			|| Same(now, attribute))
+		{
+			return;
+		}
+
+		var owner = await now.Owner.WithCancellation(cancellationToken) ?? objectOwner;
+		await mediator.Send(new SetAttributeCommand(dbref, path, now.Value, owner, null, now.StoredValue), cancellationToken);
+	}
+
+	private static bool Same(SharpAttribute now, SharpAttribute then)
+		=> now.StoredValue is { } stored && then.StoredValue is { } was
+			? stored.Serialized == was.Serialized
+			: now.Value.Equals(then.Value);
+
 	private sealed record ObjectPlan(List<(SharpAttribute Attribute, string[] Path)> Renames, List<AttributeTreeRenameSkip> Skipped);
 
 	/// <summary>
@@ -293,6 +334,7 @@ public sealed class AttributeTreeSeparatorConversion(
 		}
 
 		var kept = new List<string>();
+		var planned = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 		var target = $"#{dbref.Number}";
 		foreach (var attribute in affected.OrderBy(attribute => attribute.LongName.Count(c => c == '`')))
 		{
@@ -302,12 +344,15 @@ public sealed class AttributeTreeSeparatorConversion(
 				? $"its branch {branch} keeps its name"
 				: !AttributeTreeSeparators.WellFormed(renamed)
 					? $"{renamed} would have an empty level"
-					: await ExistsAsync(dbref, renamed, cancellationToken)
-						? $"{renamed} already exists"
-						: null;
+					: planned.TryGetValue(renamed, out var first)
+						? $"{first} takes the name {renamed}"
+						: await ExistsAsync(dbref, renamed, cancellationToken)
+							? $"{renamed} already exists"
+							: null;
 
 			if (reason is null)
 			{
+				planned[renamed] = attribute.LongName;
 				plan.Renames.Add((attribute, renamed.Split('`')));
 				continue;
 			}
