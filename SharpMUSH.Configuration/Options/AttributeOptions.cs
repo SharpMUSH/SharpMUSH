@@ -135,7 +135,8 @@ public record AttributeOptions(
 	[SharpConfig(
 		Name = "attribute_tree_display",
 		Category = "Attribute",
-		Description = "The separator listings show attribute trees with: one of attribute_tree_separators, or blank for `",
+		Description = "Shows attribute trees in listings with this separator instead of `",
+		Example = ".",
 		ValidationPattern = @"^[.\-]?$",
 		Group = "Behavior",
 		Order = 7,
