@@ -158,7 +158,6 @@ public static partial class ReadPennMushConfig
 			),
 			Command = new CommandOptions(
 				Boolean(Get(nameof(CommandOptions.NoisyWhisper)), d.Command.NoisyWhisper),
-				Boolean(Get(nameof(CommandOptions.SmartQuoteSay)), d.Command.SmartQuoteSay),
 				Boolean(Get(nameof(CommandOptions.PossessiveGet)), d.Command.PossessiveGet),
 				Boolean(Get(nameof(CommandOptions.PossessiveGetD)), d.Command.PossessiveGetD),
 				Boolean(Get(nameof(CommandOptions.LinkToObject)), d.Command.LinkToObject),
@@ -168,7 +167,10 @@ public static partial class ReadPennMushConfig
 				Boolean(Get(nameof(CommandOptions.ReallySafe)), d.Command.ReallySafe),
 				Boolean(Get(nameof(CommandOptions.DestroyPossessions)), d.Command.DestroyPossessions),
 				RequiredDatabaseReference(Get(nameof(CommandOptions.ProbateJudge)), d.Command.ProbateJudge)
-			),
+			)
+			{
+				SmartQuoteSay = Boolean(Get(nameof(CommandOptions.SmartQuoteSay)), d.Command.SmartQuoteSay)
+			},
 			Compatibility = new CompatibilityOptions(
 				Boolean(Get(nameof(CompatibilityOptions.NullEqualsZero)), d.Compatibility.NullEqualsZero),
 				Boolean(Get(nameof(CompatibilityOptions.TinyBooleans)), d.Compatibility.TinyBooleans),

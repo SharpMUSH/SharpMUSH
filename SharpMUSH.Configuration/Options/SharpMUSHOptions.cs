@@ -96,7 +96,6 @@ public record SharpMUSHOptions
 			PossessiveGetD: false,
 			ProbateJudge: 1,
 			ReallySafe: true,
-			SmartQuoteSay: true,
 			WizardNoAEnter: false
 		),
 		Compatibility = new CompatibilityOptions(
