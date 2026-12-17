@@ -1,6 +1,6 @@
 # Dump Events
 # Event Dump
-A SharpMUSH game writes every change to disk as it happens, so its dump is a backup: `@backup` and `@dump` take one at once, and the server takes one every SHARPMUSH_BACKUP_INTERVAL when that is set, warning everyone five minutes and one minute before. Each warning is given only when the interval is longer than it.
+A SharpMUSH game writes every change to disk as it happens, so its dump is a backup: `@backup` and `@dump` take one at once, and the server takes one every SHARPMUSH_BACKUP_INTERVAL when that is set, raising dump\`5min and dump\`1min five minutes and one minute before. Each is raised only when the interval is longer than it. Their messages, dump_warning_5min and dump_warning_1min, are empty by default; set, they go to connected wizards and royalty.
 
 - **dump\`5min** (*message*, *forking*)
 - A scheduled backup will be taken in 5 minutes.
