@@ -16026,4 +16026,7 @@
   <data name="AdmDbSepNamed" xml:space="preserve">
     <value>{0} ({1})</value>
   </data>
+  <data name="AdmDbSepAnnounce" xml:space="preserve">
+    <value>If the separators were {0}: {1} attributes renamed.</value>
+  </data>
 </root>

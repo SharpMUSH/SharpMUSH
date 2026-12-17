@@ -27,6 +27,7 @@
         }
         else if (_settings is { } settings)
         {
+            <LiveAnnouncer @ref="_announcer" Label="@Loc["AdmDbSepTitle"]" />
             <KitCard Title="@Loc["AdmDbSepTitle"]">
                 <div class="dbset-body">
                     <p class="dbset-text">@Loc["AdmDbSepExplain"]</p>
@@ -123,6 +124,8 @@
     private bool _busy;
     // Set while a change is being started, so no pick or second Apply slips in before the page knows it runs.
     private bool _applying;
+    // Reads each preview's result out, since it lands below the tile that has focus.
+    private LiveAnnouncer? _announcer;
     private bool _forbidden;
     private DatabaseSettingsDto? _settings;
     private TreeSeparatorPreviewDto? _preview;
@@ -224,6 +227,7 @@
             {
                 case TreeSeparatorPreviewDto preview when asked == _revision:
                     _preview = preview;
+                    _announcer?.Announce(string.Format(Loc["AdmDbSepAnnounce"], SeparatorsText(preview.Separators), preview.Renames));
                     break;
                 case TreeSeparatorPreviewDto:
                     break;
