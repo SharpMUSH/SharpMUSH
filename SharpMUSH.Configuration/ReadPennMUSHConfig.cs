@@ -158,6 +158,7 @@ public static partial class ReadPennMushConfig
 			),
 			Command = new CommandOptions(
 				Boolean(Get(nameof(CommandOptions.NoisyWhisper)), d.Command.NoisyWhisper),
+				Boolean(Get(nameof(CommandOptions.SmartQuoteSay)), d.Command.SmartQuoteSay),
 				Boolean(Get(nameof(CommandOptions.PossessiveGet)), d.Command.PossessiveGet),
 				Boolean(Get(nameof(CommandOptions.PossessiveGetD)), d.Command.PossessiveGetD),
 				Boolean(Get(nameof(CommandOptions.LinkToObject)), d.Command.LinkToObject),

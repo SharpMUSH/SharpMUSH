@@ -10,6 +10,14 @@ public record CommandOptions(
 	bool NoisyWhisper,
 
 	[property: SharpConfig(
+		Name = "smart_quote_say",
+		Category = "Command",
+		Description = "Treat a curly double quote at the start of a line as the say shortcut, as a straight one is",
+		Group = "Communication",
+		Order = 2)]
+	bool SmartQuoteSay,
+
+	[property: SharpConfig(
 		Name = "possessive_get",
 		Category = "Command",
 		Description = "Allow 'get <container>'s <object>' to take from a container or player",
