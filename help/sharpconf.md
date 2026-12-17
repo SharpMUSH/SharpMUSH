@@ -33,6 +33,7 @@ These options control chat system settings.
 These options affect command behavior.
 
 - `noisy_whisper=<boolean>`: Does whisper default to whisper/noisy?
+- `smart_quote_say=<boolean>`: Does a line that starts with a curly double quote (the opening or closing one a phone keyboard types for ") say the rest, as " does? On by default; set it to no so only " is the say shortcut. See [say]
 - `possessive_get=<boolean>`: Does "get container's object" work?
 - `possessive_get_d=<boolean>`: Does it work on disconnected players?
 - `link_to_object=<boolean>`: Can exits have objects as their destination?
