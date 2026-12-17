@@ -34,7 +34,7 @@ The "monikers" `@config` option is a list of places where a name is shown with i
       unparse - In examine, which shows Name(#123flags)
           who - In WHO, DOING and SESSION
        system - Other messages the game writes with a name in them
-announcements - Connection messages and GAME: announcements
+announcements - Connection messages and game-wide notices
    everywhere - All of the above
 ```
 

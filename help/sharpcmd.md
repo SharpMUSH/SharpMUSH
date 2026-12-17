@@ -2161,7 +2161,7 @@ You can use this command to set yourself or any of your objects to be male, fema
 
 `@shutdown/reboot` restarts the game engine without disconnecting anyone: connections are held by the connection server while the engine stops and starts again. Everyone connected is told first. The engine is started again by whatever runs it, such as Docker's restart policy; run by hand, it just stops. A restart is what starts or stops a plugin after [@plugin] changes it. It needs the `server.operate` permission.
 
-`@shutdown/paranoid` announces that the database is being saved and logs the request; it writes nothing, because the world is always on disk.
+`@shutdown/paranoid` does the same as `@shutdown`, logged as paranoid. It writes nothing first, because the world is always on disk.
 # @slave
 <!-- since: 0.9.0 -->
 `@slave/restart [info|ssl]`
