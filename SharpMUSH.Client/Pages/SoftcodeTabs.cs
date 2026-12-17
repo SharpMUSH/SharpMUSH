@@ -96,6 +96,8 @@ public sealed class SoftcodeTabs
 		if (existing >= 0)
 		{
 			ActiveIndex = existing;
+			// The attribute was read again since the tab opened; whether it may be written follows that read.
+			_tabs[existing].Writable = attr.Writable;
 		}
 		else
 		{
