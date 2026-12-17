@@ -1059,6 +1059,32 @@ public class SceneRoleplayIntegrationTests
 	}
 
 	/// <summary>
+	/// God's speech goes out through the capture hooks like anyone's. The Logger is a WIZARD thing, which may not run
+	/// God's attributes (safer_ufun), so it may not run the FORMAT God inherits from the Ancestor Player either: God's
+	/// lines use the hooks' default literals instead of being refused and lost.
+	/// </summary>
+	[Test]
+	public async Task SceneCapture_GodSpeaks_OutsideAScene()
+	{
+		var (lena, _) = await CreatePlayerAsync($"Lena_{Tag}", "pw_lena_123");
+		await God1($"@tel {lena}=[loc(#1)]");
+		foreach (var (command, god, others) in new[]
+		{
+			($"say God speaks {Tag}", $"You say, \"God speaks {Tag}\"", $"God says, \"God speaks {Tag}\""),
+			($"pose waves {Tag}", $"God waves {Tag}", $"God waves {Tag}"),
+			($";'s semipose {Tag}", $"God's semipose {Tag}", $"God's semipose {Tag}"),
+			($"@emit God emits {Tag}", $"God emits {Tag}", $"God emits {Tag}"),
+		})
+		{
+			var notes = (await RunAndCollectNotificationsAs(1, command)).Where(n => n.Message.Contains(Tag)).ToList();
+			await Assert.That(notes.Where(n => n.Recipient == "#1").Select(n => n.Message).ToList()).IsEquivalentTo(new[] { god })
+				.Because($"God hears their own line ({command})");
+			await Assert.That(notes.Where(n => n.Recipient == Num(lena)).Select(n => n.Message).ToList()).IsEquivalentTo(new[] { others })
+				.Because($"the room hears God's line ({command})");
+		}
+	}
+
+	/// <summary>
 	/// Without a FORMAT`SAY, the hooked say still matches PennMUSH's do_say (src/speech.c): the speaker
 	/// hears <c>You say, "…"</c> and everyone else in the room hears <c>Name says, "…"</c>, for both the
 	/// <c>say</c> command and the <c>"</c> shortcut. The say is still captured in the scene.

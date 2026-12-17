@@ -25,6 +25,10 @@ Two version numbers matter:
 - The Lightning storage provider uses Lightning.NET 0.25.0 and LMDB 1.0.4. This fixes a native handle leak each time a world was closed.
 - The Lightning storage provider reads fixed-size duplicate lists (locations, owners, attribute and name indexes) a page at a time, decodes records straight from the database file instead of copying them first, and appends audit, roll and feed rows at the end of their tables. What it stores is unchanged.
 
+### Fixed
+
+- God's `say`, `pose`, semipose and `@emit` reach the room on a game with the scene package (1.32.1). Its Scene Logger sends each line with the speaker's `FORMAT` attribute, which a wizard object may not run for God, so every line God spoke was refused and nobody heard it. The Logger now uses the plain line when it may not run the speaker's format.
+
 ## [1.2.1] - 2026-12-12
 
 ### Added
