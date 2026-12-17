@@ -111,6 +111,22 @@ public static partial class ErrorMessages
 		public const string ConfigOptionNotSettableFormat = "{0} cannot be set from inside the game.";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
 		public const string ConfigInvalidValueFormat = "'{1}' is not a valid value for {0}.";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string ConfigOptionIsDatabaseSettingFormat = "{0} renames stored attributes, so it is set with @dbconfig/set {0}=<value>.";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string DbConfigNoSuchSettingFormat = "There is no database setting named {0}. @dbconfig lists them.";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string DbConfigStartedFormat = "{0} is now '{1}'. Attributes named with {2} are being renamed; @dbconfig/status shows how far it has got.";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string DbConfigSetFormat = "{0} is now '{1}'. No stored attribute needs renaming.";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string DbConfigRefusedFormat = "{0} was not changed: {1}";
+		public const string DbConfigNoChangeYet = "No database setting has been changed on this world.";
+		public const string DbConfigHeader = "Database settings";
+		public const string DbConfigListHelp = "These rename stored data, so they are set with @dbconfig/set and not @config/set. @dbconfig/preview <setting>=<value> shows what would change.";
+		public const string DbConfigStatusHeader = "Database setting change";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string DbConfigPreviewHeaderFormat = "If {0} were '{1}'";
 		public const string ConfigPreviewUsage = "Usage: @config/preview <option>=<value>";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
 		public const string ConfigConflictNotCheckedFormat = "{0} has nothing to check: a tighter value finds nothing already stored.";

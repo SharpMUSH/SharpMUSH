@@ -648,7 +648,7 @@ public partial class Commands
 
 				// examine_helper (look.c:327-357): the owner, then the flag letters, as [#3$].
 				var inheritedFrom = readFrom.Number == viewing.Object().DBRef.Number ? "" : $"#{readFrom.Number}/";
-				var header = MarkupText.Plain($"{inheritedFrom}{attr.LongName} [#{attrOwner!.Object.DBRef.Number}{attrFlagsStr}]: ").Hilight();
+				var header = MarkupText.Plain($"{inheritedFrom}{AttributeTreeSeparators.Shown(attr.LongName, Configuration.CurrentValue)} [#{attrOwner!.Object.DBRef.Number}{attrFlagsStr}]: ").Hilight();
 				var parseType = attr.SyntaxParseType();
 
 				if (parseType is null)
@@ -704,10 +704,15 @@ public partial class Commands
 		AnySharpObject executor, AnySharpObject viewing, string pattern)
 	{
 		var viewingRef = viewing.Object().DBRef;
+		// The service reads an exact name as typed itself, a kept literal name first.
+		var typed = pattern;
+		pattern = AttributeTreeSeparators.Typed(pattern, Configuration.CurrentValue);
+		var keptLiteral = pattern != typed
+			&& await AttributeTreeSeparators.TypedOnAsync(Mediator, viewingRef, typed, Configuration.CurrentValue) == typed;
 
-		if (!pattern.Contains('*') && !pattern.Contains('?') && !pattern.EndsWith('`'))
+		if (keptLiteral || (!pattern.Contains('*') && !pattern.Contains('?') && !pattern.EndsWith('`')))
 		{
-			if (await AttributeService.GetAttributeAsync(executor, viewing, pattern, IAttributeService.AttributeMode.Read,
+			if (await AttributeService.GetAttributeAsync(executor, viewing, typed, IAttributeService.AttributeMode.Read,
 					parent: true) is not SharpAttribute[] chain)
 			{
 				return [];

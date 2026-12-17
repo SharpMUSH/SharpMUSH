@@ -1,3 +1,4 @@
+using SharpMUSH.Library;
 using SharpMUSH.Library.Attributes;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
@@ -57,7 +58,7 @@ public partial class Functions
 				{
 					Error<string> error => error,
 					IAsyncEnumerable<LazySharpAttribute> matched => string.Join(" ", await MatchingValuesAsync(matched,
-						value => value.Contains(substring, comparison), static attr => attr.LongName))
+						value => value.Contains(substring, comparison), attr => AttributeTreeSeparators.Shown(attr.LongName, Configuration.CurrentValue)))
 				};
 			});
 	}
@@ -113,7 +114,7 @@ public partial class Functions
 					}
 
 					var matchingAttributes = await MatchingValuesAsync(matched,
-						value => value is { Length: > 0 } && regex.IsMatch(value), static attr => attr.LongName);
+						value => value is { Length: > 0 } && regex.IsMatch(value), attr => AttributeTreeSeparators.Shown(attr.LongName, Configuration.CurrentValue));
 
 					return new CallState(string.Join(" ", matchingAttributes));
 				});
@@ -170,7 +171,7 @@ public partial class Functions
 					{
 						Error<string> error => error,
 						IAsyncEnumerable<LazySharpAttribute> matched => string.Join(" ", await MatchingValuesAsync(matched,
-							value => regex.IsMatch(value), static attr => attr.LongName))
+							value => regex.IsMatch(value), attr => AttributeTreeSeparators.Shown(attr.LongName, Configuration.CurrentValue)))
 					};
 				});
 		}

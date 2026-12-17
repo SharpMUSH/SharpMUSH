@@ -46,12 +46,12 @@ public class AttributeService(
 
 	public async ValueTask<Result<Success>> SetAttributeAsync(AnySharpObject executor, AnySharpObject obj,
 		string attribute, MString value)
-		=> AttributeWriter.Succeeded(await _writer.WriteAsync(executor, obj, await DialectNameAsync(mediator, obj, attribute), value));
+		=> AttributeWriter.Succeeded(await _writer.WriteAsync(executor, obj, await TypedNameAsync(obj, attribute), value));
 
 	/// <inheritdoc/>
 	public async ValueTask<Result<WrittenAttribute>> SetAttributeForReportAsync(AnySharpObject executor, AnySharpObject obj,
 		string attribute, MString value)
-		=> await _writer.WriteAsync(executor, obj, await DialectNameAsync(mediator, obj, attribute), value);
+		=> await _writer.WriteAsync(executor, obj, await TypedNameAsync(obj, attribute), value);
 
 	/// <inheritdoc/>
 	public async ValueTask<Result<Success>> SetAttributeAsync(AnySharpObject executor, AnySharpObject obj,
@@ -192,7 +192,14 @@ public class AttributeService(
 		string attribute, IAttributeService.AttributeMode mode, bool parent, AttributeReadShape<T> shape) where T : class
 	{
 		FoundResult<T[]> read;
-		try { read = await ReadAttributeCoreAsync(executor, obj, await DialectNameAsync(mediator, obj, attribute), mode, parent, shape); }
+		try
+		{
+			read = await ReadAttributeCoreAsync(executor, obj, await TypedNameAsync(obj, attribute), mode, parent, shape);
+			if (read is NotFound && NotRenamedYet(attribute))
+			{
+				read = await ReadAttributeCoreAsync(executor, obj, await DialectNameAsync(mediator, obj, attribute), mode, parent, shape);
+			}
+		}
 		catch (InvalidDataException) { read = new Error<string>("Attribute access metadata is unreadable."); }
 
 		if (AttributeReadLog.Recording && mode is IAttributeService.AttributeMode.Read or IAttributeService.AttributeMode.Execute)
@@ -390,7 +397,33 @@ public class AttributeService(
 	/// an alias is a whole name, so a wildcard pattern that is one is that name, and a regular expression never is.
 	/// </summary>
 	private ValueTask<string> DialectPatternAsync(AnySharpObject obj, string pattern, IAttributeService.AttributePatternMode mode)
-		=> mode == IAttributeService.AttributePatternMode.Regex ? ValueTask.FromResult(pattern) : DialectNameAsync(mediator, obj, pattern);
+		=> mode == IAttributeService.AttributePatternMode.Regex
+			? ValueTask.FromResult(pattern)
+			: TypedNameAsync(obj, pattern);
+
+	/// <summary>
+	/// Whether <paramref name="name"/> holds a separator a running change (<c>@dbconfig/set</c>) is still renaming
+	/// stored names for: until the change reaches its object, the attribute may still have the name as typed.
+	/// </summary>
+	private bool NotRenamedYet(string name)
+		=> (_separatorChange ??= (IAttributeTreeSeparatorConversion?)serviceProvider.GetService(typeof(IAttributeTreeSeparatorConversion))) is { Pending: { Length: > 0 } pending }
+			&& name.AsSpan().IndexOfAny(pending) >= 0;
+
+	private IAttributeTreeSeparatorConversion? _separatorChange;
+
+	/// <summary>
+	/// A name as someone typed it: its extra tree separators read as <c>`</c> (<see cref="AttributeTreeSeparators"/>),
+	/// then named in the dialect in force (<see cref="DialectNameAsync"/>). An attribute <paramref name="obj"/> holds
+	/// under the name exactly as typed keeps it, so one a separator change kept (its new name was taken) stays reachable.
+	/// </summary>
+	private async ValueTask<string> TypedNameAsync(AnySharpObject obj, string name)
+	{
+		var typed = await AttributeTreeSeparators.TypedOnAsync(mediator, obj.Object().DBRef, name, configuration.CurrentValue,
+			ExecutionBudget.CurrentToken);
+		return ReferenceEquals(typed, name) && AttributeTreeSeparators.Typed(name, configuration.CurrentValue) != name
+			? name
+			: await DialectNameAsync(mediator, obj, typed);
+	}
 
 	/// <summary>PennMUSH's built-in attribute aliases (<c>attralias</c>, <c>hdrs/atr_tab.h</c>).</summary>
 	public static readonly IReadOnlyDictionary<string, string> StandardAttributeAliases =

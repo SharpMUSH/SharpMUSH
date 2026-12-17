@@ -139,7 +139,7 @@ public class ConfigIndexTests : TrackingBunitContext
 		var cut = RenderHome();
 		var card = cut.Find("a.config-cat-card[href='/admin/config/attribute']");
 		await Assert.That(card.QuerySelectorAll(".config-cat-chip").Length).IsEqualTo(4);
-		await Assert.That(card.QuerySelector(".config-cat-more")!.TextContent).Contains("4");
+		await Assert.That(card.QuerySelector(".config-cat-more")!.TextContent).Contains("5");
 		var server = cut.Find("a.config-cat-card[href='/admin/config/net']");
 		await Assert.That(server.QuerySelectorAll(".config-cat-more").Length).IsEqualTo(0);
 	}

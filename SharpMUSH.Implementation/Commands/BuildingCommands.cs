@@ -146,7 +146,7 @@ public partial class Commands
 
 		return await SetHelpers.DoSet(parser, LocateService, AttributeService, FlagAndPowerService,
 			NotifyService, PermissionService, executor, args["0"].Message, args["1"].Message,
-			quiet: parser.CurrentState.Switches.Contains("QUIET"));
+			quiet: parser.CurrentState.Switches.Contains("QUIET"), options: Configuration.CurrentValue);
 	}
 
 	[SharpCommand(Name = "@DESTROY", Switches = ["OVERRIDE", "INSTANT"], Behavior = CB.Default, MinArgs = 1, MaxArgs = 1, ParameterNames = ["object"])]

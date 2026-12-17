@@ -1,0 +1,170 @@
+using SharpMUSH.Configuration.Options;
+using SharpMUSH.Library;
+using SharpMUSH.Library.Attributes;
+using SharpMUSH.Library.Authorization;
+using SharpMUSH.Library.Definitions;
+using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Extensions;
+using SharpMUSH.Library.Markup;
+using SharpMUSH.Library.Models;
+using SharpMUSH.Library.ParserInterfaces;
+using SharpMUSH.Library.Services.Interfaces;
+using CB = SharpMUSH.Library.Definitions.CommandBehavior;
+
+namespace SharpMUSH.Implementation.Commands;
+
+public partial class Commands
+{
+	/// <summary>The one database setting so far, as <c>@dbconfig</c> names it.</summary>
+	private const string TreeSeparatorsSetting = "attribute_tree_separators";
+
+	/// <summary>
+	/// <c>@dbconfig</c>: settings that rename stored data when they change. Each change runs as a background job
+	/// with a preview first and progress after; <c>@config/set</c> refuses these and names this command.
+	/// </summary>
+	[SharpCommand(Name = "@DBCONFIG", Switches = ["SET", "PREVIEW", "STATUS"], Behavior = CB.Default | CB.EqSplit,
+		MinArgs = 0, MaxArgs = 2, ParameterNames = ["setting", "value"])]
+	public async ValueTask<Option<CallState>> DbConfig(IMUSHCodeParser parser, SharpCommandAttribute _2)
+	{
+		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
+		if (await PermissionService.Check(executor, Requires.Any(PortalPermission.ConfigAdmin)) is PermissionRefusal refused)
+		{
+			return await NotifyService.PermissionDenied(executor, refused);
+		}
+
+		var switches = parser.CurrentState.Switches;
+		var args = parser.CurrentState.ArgumentList;
+		var setting = args.GetValueOrDefault("0")?.Message.ToPlainText().Trim() ?? string.Empty;
+		var value = args.GetValueOrDefault("1")?.Message.ToPlainText().Trim() ?? string.Empty;
+
+		if (switches.Contains("STATUS"))
+		{
+			return await DbConfigStatusAsync(parser, executor);
+		}
+
+		if (!switches.Contains("SET") && !switches.Contains("PREVIEW"))
+		{
+			return await DbConfigListAsync(parser, executor);
+		}
+
+		if (!setting.Equals(TreeSeparatorsSetting, StringComparison.OrdinalIgnoreCase))
+		{
+			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.DbConfigNoSuchSettingFormat), executor,
+				setting.Length == 0 ? "''" : setting);
+			return new CallState(ErrorMessages.Returns.NoSuchConfigOption);
+		}
+
+		return switches.Contains("PREVIEW")
+			? await DbConfigPreviewAsync(parser, executor, value)
+			: await DbConfigSetAsync(executor, value);
+	}
+
+	private async ValueTask<CallState> DbConfigListAsync(IMUSHCodeParser parser, AnySharpObject executor)
+	{
+		var current = Configuration.CurrentValue.Attribute.TreeSeparators;
+		var job = await SeparatorChange.StatusAsync();
+		var settings = ServerLayout.KeyValues([
+			(TreeSeparatorsSetting, MarkupText.Plain(SeparatorsText(current) + (job is { Running: true } ? " (renaming)" : string.Empty)))
+		]);
+		await NotifyService.Notify(executor, ServerLayout.Build(ServerLayout.Panel(
+			MarkupText.Plain(ErrorMessages.Notifications.DbConfigHeader),
+			settings,
+			new Rule(),
+			new TextBlock(MarkupText.Plain(ErrorMessages.Notifications.DbConfigListHelp))), 78, parser.HouseLook()), executor);
+		return new CallState(current ?? string.Empty);
+	}
+
+	private async ValueTask<CallState> DbConfigPreviewAsync(IMUSHCodeParser parser, AnySharpObject executor, string value)
+	{
+		switch (await SeparatorChange.PreviewAsync(value))
+		{
+			case Error<string> refused:
+				await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.DbConfigRefusedFormat), executor,
+					TreeSeparatorsSetting, refused.Value);
+				return new CallState(ErrorMessages.Returns.InvalidArguments);
+			case AttributeTreeSeparatorPreview preview:
+				var fields = ServerLayout.KeyValues([
+					("Now", MarkupText.Plain(SeparatorsText(Configuration.CurrentValue.Attribute.TreeSeparators))),
+					("Renames names with", MarkupText.Plain(preview.Adding.Length == 0 ? "nothing" : preview.Adding)),
+					("Attributes renamed", MarkupText.Plain(preview.Renames.ToString())),
+					("On objects", MarkupText.Plain(preview.Objects.ToString())),
+					("Keeping their names", MarkupText.Plain(preview.SkippedCount.ToString()))
+				]);
+				await NotifyService.Notify(executor, ServerLayout.Build(ServerLayout.Panel(
+					MarkupText.Plain(string.Format(ErrorMessages.Notifications.DbConfigPreviewHeaderFormat, TreeSeparatorsSetting,
+						preview.Separators)),
+					[fields, .. SkippedBlocks(preview.Skipped, preview.SkippedCount)]), 78, parser.HouseLook()), executor);
+				return new CallState(preview.Renames.ToString());
+			default:
+				return CallState.Empty;
+		}
+	}
+
+	private async ValueTask<CallState> DbConfigSetAsync(AnySharpObject executor, string value)
+	{
+		var by = $"{executor.Object().Name}(#{executor.Object().Key})";
+		switch (await SeparatorChange.StartAsync(value, by))
+		{
+			case Error<string> refused:
+				await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.DbConfigRefusedFormat), executor,
+					TreeSeparatorsSetting, refused.Value);
+				return new CallState(ErrorMessages.Returns.InvalidArguments);
+			case AttributeTreeSeparatorJob job:
+				await Audit.RecordAsync(executor, AuditActions.ConfigSet, AuditTargets.Of(AuditTargetKinds.Setting, TreeSeparatorsSetting),
+					job.Separators);
+				await (job.Running
+					? NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.DbConfigStartedFormat), executor,
+						TreeSeparatorsSetting, job.Separators, job.Adding)
+					: NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.DbConfigSetFormat), executor,
+						TreeSeparatorsSetting, job.Separators));
+				return new CallState(job.Separators);
+			default:
+				return CallState.Empty;
+		}
+	}
+
+	private async ValueTask<CallState> DbConfigStatusAsync(IMUSHCodeParser parser, AnySharpObject executor)
+	{
+		if (await SeparatorChange.StatusAsync() is not { } job)
+		{
+			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.DbConfigNoChangeYet), executor);
+			return CallState.Empty;
+		}
+
+		var state = job.Running
+			? $"Renaming: {job.Scanned} of {job.Total} objects looked at"
+			: $"Done {job.FinishedAt:yyyy-MM-dd HH:mm} UTC";
+		var fields = ServerLayout.KeyValues([
+			("Setting", MarkupText.Plain(TreeSeparatorsSetting)),
+			("Set to", MarkupText.Plain(SeparatorsText(job.Separators))),
+			("Renaming names with", MarkupText.Plain(job.Adding.Length == 0 ? "nothing" : job.Adding)),
+			("Started", MarkupText.Plain($"{job.StartedAt:yyyy-MM-dd HH:mm} UTC by {job.StartedBy}")),
+			("State", MarkupText.Plain(state)),
+			("Renamed", MarkupText.Plain(job.Renamed.ToString())),
+			("Kept their names", MarkupText.Plain(job.SkippedCount.ToString()))
+		]);
+		await NotifyService.Notify(executor, ServerLayout.Build(ServerLayout.Panel(
+			MarkupText.Plain(ErrorMessages.Notifications.DbConfigStatusHeader),
+			[fields, .. SkippedBlocks(job.Skipped, job.SkippedCount)]), 78, parser.HouseLook()), executor);
+		return new CallState(job.Running ? "running" : "done");
+	}
+
+	private static string SeparatorsText(string? separators)
+		=> string.IsNullOrEmpty(separators) ? "` only" : $"` and {separators}";
+
+	/// <summary>The attributes a change leaves with their old names, as a listing; nothing when there are none.</summary>
+	private static Block[] SkippedBlocks(IReadOnlyList<AttributeTreeRenameSkip> skipped, int count)
+	{
+		if (count == 0)
+		{
+			return [];
+		}
+
+		Block listing = ServerLayout.Listing(
+			[new TableColumn(MarkupText.Plain("Object")), new TableColumn(MarkupText.Plain("Attribute")), new TableColumn(MarkupText.Plain("Kept because"))],
+			skipped.Select(skip => (IEnumerable<string>)[skip.Object, skip.Attribute, skip.Reason]));
+		return count > skipped.Count
+			? [new Rule(), listing, new TextBlock(MarkupText.Plain($"... and {count - skipped.Count} more."))]
+			: [new Rule(), listing];
+	}
+}

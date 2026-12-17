@@ -182,6 +182,9 @@ public class ConfigurationController(
 		List<ConfigBoundCorrection> corrections) =>
 		ResolvePropertyPath(path) switch
 		{
+			// It renames stored attributes: the Database settings page changes it, as a job with a preview.
+			string property when ConfigOptionWriter.DatabaseSettings.Contains(property)
+				=> new Error<string>($"{ConfigMetadata.PropertyMetadata[property].Name} renames stored attributes; change it on the Database settings page."),
 			string property => ApplyValue(current, property, value, corrections),
 			Error<string> error => error
 		};

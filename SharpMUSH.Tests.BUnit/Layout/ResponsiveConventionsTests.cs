@@ -90,6 +90,8 @@ public class ResponsiveConventionsTests
 			"renders only the kit header and <AdminKeyValueList>, whose own stylesheet carries the tiers",
 		["Pages/Admin/AdminServer.razor.css"] =
 			"a row of <AdminStat> tiles in <AdminStats>, which reflows by track count; only the note under it is styled",
+		["Pages/Admin/DatabaseSettings.razor.css"] =
+			"a wrapping flex form and an auto-fit grid of figures, which reflow on their own; nothing else is laid out",
 		["Pages/Admin/Dashboard.razor.css"] =
 			"an auto-fill grid of <LinkCard>s, which reflows on its own; the card carries the narrow tier",
 		["Pages/Admin/Restrictions.razor.css"] =

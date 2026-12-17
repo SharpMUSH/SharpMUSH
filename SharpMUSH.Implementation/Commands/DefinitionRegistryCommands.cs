@@ -1861,14 +1861,14 @@ public partial class Commands : ICommandRestrictionApplier
 				: await DecompileAttributesAsync(executor, args.GetValueOrDefault("0")?.Message.ToPlainText(), switches.Contains("RETROACTIVE"));
 		}
 
-		var attrName = args.Count == 0 ? null : args["0"].Message.ToPlainText();
+		var action = AttributeActionSwitches.FirstOrDefault(switches.Contains);
+		var attrName = args.Count == 0 ? null : await TypedEntryNameAsync(args["0"].Message.ToPlainText(), action == "ENUM");
 		if (string.IsNullOrEmpty(attrName))
 		{
 			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.AttributeCommandMustSpecifyAttribute), executor);
 			return new CallState(ErrorMessages.Returns.NoAttributeSpecified);
 		}
 
-		var action = AttributeActionSwitches.FirstOrDefault(switches.Contains);
 		if (action is null)
 		{
 			return await DescribeAttributeEntryAsync(executor, attrName);
@@ -1894,6 +1894,27 @@ public partial class Commands : ICommandRestrictionApplier
 				args.GetValueOrDefault("1")?.Message.ToPlainText() ?? string.Empty, isEnum: action == "ENUM")
 		};
 	}
+
+	/// <summary>
+	/// A typed <c>@attribute</c> name as the table holds it: an entry literally named so (one a separator change
+	/// kept) first, else read with the game's tree separators. An <c>/enum</c> delimiter (<c>| NAME</c>) stays as typed.
+	/// </summary>
+	private async ValueTask<string> TypedEntryNameAsync(string typed, bool isEnum)
+	{
+		if (isEnum && typed.Length > 2 && typed[1] == ' ')
+		{
+			return typed[..2] + await TypedEntryNameAsync(typed[2..], false);
+		}
+
+		var name = AttributeTreeSeparators.Typed(typed, Configuration.CurrentValue);
+		return !ReferenceEquals(name, typed) && await EntryExistsAsync(typed)
+			? typed
+			: name;
+	}
+
+	/// <summary>Whether the attribute table holds <paramref name="typed"/>, read as its handlers read a name.</summary>
+	private async ValueTask<bool> EntryExistsAsync(string typed)
+		=> await Mediator.Send(new GetAttributeEntryQuery(typed.Trim().TrimStart('@').ToUpperInvariant())) is not null;
 
 	/// <summary>The <c>@attribute</c> switches that change the table, in the order they are tried; each is Wizard.</summary>
 	private static readonly string[] AttributeActionSwitches = ["ACCESS", "DELETE", "RENAME", "INDEX", "WATCH", "LOCK", "LIMIT", "ENUM"];
@@ -1956,7 +1977,13 @@ public partial class Commands : ICommandRestrictionApplier
 	/// </summary>
 	private async ValueTask<Option<CallState>> DecompileAttributesAsync(AnySharpObject executor, string? given, bool retroactive)
 	{
-		var pattern = given is { Length: > 0 } ? given : "*";
+		var pattern = given switch
+		{
+			null or "" => "*",
+			// An entry a separator change kept is named as it is.
+			_ when given.IndexOfAny(['*', '?']) < 0 && await EntryExistsAsync(given) => given,
+			_ => AttributeTreeSeparators.Typed(given, Configuration.CurrentValue)
+		};
 
 		// quick_wild over the whole name (src/atr_tab.c:1017): the general MUSH wildcard, caseless.
 		var matcher = SoftcodeRegex.Wildcard(pattern);
@@ -2269,7 +2296,7 @@ public partial class Commands : ICommandRestrictionApplier
 			return usage;
 		}
 
-		var newName = parser.CurrentState.ArgumentList[1].Message.ToPlainText();
+		var newName = await TypedEntryNameAsync(parser.CurrentState.ArgumentList[1].Message.ToPlainText(), false);
 		if (string.IsNullOrEmpty(newName))
 		{
 			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.AttributeCommandMustSpecifyNewName), executor);

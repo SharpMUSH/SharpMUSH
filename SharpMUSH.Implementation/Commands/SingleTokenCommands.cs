@@ -1,4 +1,5 @@
-﻿using SharpMUSH.Library.Attributes;
+﻿using SharpMUSH.Library;
+using SharpMUSH.Library.Attributes;
 using SharpMUSH.Implementation.Common;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
@@ -145,11 +146,13 @@ public partial class Commands
 				// Notifications go to executor so softcoded WIZARD objects don't leak confirmations to players.
 				var setResult =
 					await AttributeService.SetAttributeForReportAsync(executor, realLocated, attrName, contents);
+				var storedName = await AttributeTreeSeparators.TypedOnAsync(Mediator, realLocated.Object().DBRef, attrName,
+					Configuration.CurrentValue, ExecutionBudget.CurrentToken);
 				var (setMessage, stored) = setResult switch
 				{
 					WrittenAttribute => (
 						string.Format(ErrorMessages.Notifications.AttributeSet, realLocated.Object().Name,
-							attrName.ToUpperInvariant()),
+							AttributeTreeSeparators.Shown(storedName, Configuration.CurrentValue).ToUpperInvariant()),
 						$"{realLocated.Object().Name}/{attrNameParsed}"),
 					Error<string> failure => (failure.Value, string.Empty)
 				};

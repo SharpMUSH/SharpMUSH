@@ -95,6 +95,7 @@ public partial class Commands : ILibraryProvider<CommandDefinition>, IConfigured
 	private IStorageCapacityService StorageCapacity { get; }
 
 	private IAttributeIndexBuilder AttributeIndexBuilder { get; }
+	private IAttributeTreeSeparatorConversion SeparatorChange { get; }
 
 	private IHistoryRetentionService HistoryRetention { get; }
 
@@ -185,6 +186,7 @@ public partial class Commands : ILibraryProvider<CommandDefinition>, IConfigured
 		Lazy<IPluginAdministration> pluginAdministration,
 		IStorageCapacityService storageCapacity,
 		IAttributeIndexBuilder attributeIndexBuilder,
+		IAttributeTreeSeparatorConversion separatorChange,
 		IHistoryRetentionService historyRetention,
 		IBooleanExpressionParser booleanExpressionParser,
 		IPageLogService pageLog,
@@ -259,6 +261,7 @@ public partial class Commands : ILibraryProvider<CommandDefinition>, IConfigured
 		PluginAdministration = pluginAdministration;
 		StorageCapacity = storageCapacity;
 		AttributeIndexBuilder = attributeIndexBuilder;
+		SeparatorChange = separatorChange;
 		HistoryRetention = historyRetention;
 		BooleanExpressionParser = booleanExpressionParser;
 		PageLog = pageLog;

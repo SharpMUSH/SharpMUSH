@@ -14439,6 +14439,105 @@
   <data name="NavPlayScenesStartCopy" xml:space="preserve">
     <value>Start a scene in a copy of this room</value>
   </data>
+  <data name="AdmDbSettings" xml:space="preserve">
+    <value>Database settings</value>
+  </data>
+  <data name="AdmDbSettingsDescription" xml:space="preserve">
+    <value>Settings that rename stored data. Preview a change first; it then runs in the background while the game stays up.</value>
+  </data>
+  <data name="AdmDbSettingsForbidden" xml:space="preserve">
+    <value>You need the config.admin permission to change database settings.</value>
+  </data>
+  <data name="AdmDbSettingsLoadFailed" xml:space="preserve">
+    <value>Could not load the database settings: {0}</value>
+  </data>
+  <data name="AdmDbSepTitle" xml:space="preserve">
+    <value>Attribute tree separators</value>
+  </data>
+  <data name="AdmDbSepExplain" xml:space="preserve">
+    <value>` always separates the levels of an attribute tree. Characters added here do too: with . added, DATA.NAME is the attribute DATA`NAME. Attributes already named with an added character are renamed to use `.</value>
+  </data>
+  <data name="AdmDbSepNow" xml:space="preserve">
+    <value>In use now</value>
+  </data>
+  <data name="AdmDbSepField" xml:space="preserve">
+    <value>Extra separators</value>
+  </data>
+  <data name="AdmDbSepAllowed" xml:space="preserve">
+    <value>Use one or more of . - _ ~ '. Leave empty for ` only.</value>
+  </data>
+  <data name="AdmDbSepPreview" xml:space="preserve">
+    <value>Preview</value>
+  </data>
+  <data name="AdmDbSepRunningLocked" xml:space="preserve">
+    <value>A change is renaming attributes. You can make another once it has finished.</value>
+  </data>
+  <data name="AdmDbSepPreviewTitle" xml:space="preserve">
+    <value>If the separators were {0}</value>
+  </data>
+  <data name="AdmDbSepRenamesWith" xml:space="preserve">
+    <value>Renames names with</value>
+  </data>
+  <data name="AdmDbSepNothing" xml:space="preserve">
+    <value>nothing</value>
+  </data>
+  <data name="AdmDbSepRenamed" xml:space="preserve">
+    <value>Attributes renamed</value>
+  </data>
+  <data name="AdmDbSepObjects" xml:space="preserve">
+    <value>On objects</value>
+  </data>
+  <data name="AdmDbSepKept" xml:space="preserve">
+    <value>Keeping their names</value>
+  </data>
+  <data name="AdmDbSepKeptList" xml:space="preserve">
+    <value>Keeping their names</value>
+  </data>
+  <data name="AdmDbSepKeptMore" xml:space="preserve">
+    <value>... and {0} more.</value>
+  </data>
+  <data name="AdmDbSepApply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="AdmDbSepConfirmTitle" xml:space="preserve">
+    <value>Rename {0} attributes?</value>
+  </data>
+  <data name="AdmDbSepConfirmTitleOne" xml:space="preserve">
+    <value>Rename 1 attribute?</value>
+  </data>
+  <data name="AdmDbSepConfirmBody" xml:space="preserve">
+    <value>The new separators take effect now, and attributes are renamed in the background. Taking a separator away later does not rename them back.</value>
+  </data>
+  <data name="AdmDbSepApplied" xml:space="preserve">
+    <value>Separators in use: {0}</value>
+  </data>
+  <data name="AdmDbSepRunningTitle" xml:space="preserve">
+    <value>Renaming attributes</value>
+  </data>
+  <data name="AdmDbSepLastTitle" xml:space="preserve">
+    <value>Last change</value>
+  </data>
+  <data name="AdmDbSepProgress" xml:space="preserve">
+    <value>{0} of {1} objects looked at.</value>
+  </data>
+  <data name="AdmDbSepSetTo" xml:space="preserve">
+    <value>Set to</value>
+  </data>
+  <data name="AdmDbSepStarted" xml:space="preserve">
+    <value>Started</value>
+  </data>
+  <data name="AdmDbSepStartedBy" xml:space="preserve">
+    <value>{0} by {1}</value>
+  </data>
+  <data name="AdmDbSepFinished" xml:space="preserve">
+    <value>Finished</value>
+  </data>
+  <data name="AdmDbSepBacktickOnly" xml:space="preserve">
+    <value>` only</value>
+  </data>
+  <data name="AdmDbSepBacktickAnd" xml:space="preserve">
+    <value>` and {0}</value>
+  </data>
   <data name="AdmAttrKeys" xml:space="preserve">
     <value>Attribute keys</value>
   </data>

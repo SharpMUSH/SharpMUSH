@@ -27,6 +27,9 @@ public sealed class ConfigOptionWriter(
 		nameof(NetOptions.SqlUsername), nameof(NetOptions.SqlDatabase)
 	};
 
+	/// <inheritdoc cref="API.OptionHelper.DatabaseSettings"/>
+	public static IReadOnlySet<string> DatabaseSettings => API.OptionHelper.DatabaseSettings;
+
 	// Every write reads the stored options, changes part of them and stores them all: two at once must not
 	// each drop the other's change. Every writer of the options document goes through this lock.
 	private readonly SemaphoreSlim _writeLock = new(1, 1);
@@ -51,6 +54,7 @@ public sealed class ConfigOptionWriter(
 	/// <inheritdoc cref="IConfigOptionWriter.IsSettable"/>
 	public static bool Settable(string property)
 		=> !GodOnlyOptions.Contains(property)
+			&& !DatabaseSettings.Contains(property)
 			&& ConfigAccessor.GetCategoryForProperty(property) is not "File"
 			&& ConfigAccessor.GetPropertyType(property) is { } type
 			&& (Nullable.GetUnderlyingType(type) ?? type) is var scalar

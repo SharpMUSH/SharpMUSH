@@ -73,6 +73,7 @@ public static class ConfigSections
 			new(ConfigurationOptionRoutes.ForCategory("Debug"), "Debug", Icons.Material.Outlined.BugReport, "Debug"),
 			new(ConfigurationOptionRoutes.ForCategory("Function"), "Function", Icons.Material.Outlined.Functions, "Functions"),
 			new(ConfigurationOptionRoutes.ForCategory("Warning"), "Warning", Icons.Material.Outlined.Warning, "Warnings"),
+			new(ConfigurationOptionRoutes.ForCategory("DbSettings"), "DbSettings", Icons.Material.Outlined.DriveFileRenameOutline, "AdmDbSettings"),
 		]),
 	];
 

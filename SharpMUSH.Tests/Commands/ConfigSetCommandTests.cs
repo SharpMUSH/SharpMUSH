@@ -170,6 +170,20 @@ public class ConfigSetCommandTests
 			await Assert.That(await StoredJson()).IsEqualTo(before);
 		});
 
+	/// <summary><c>attribute_tree_separators</c> renames stored attributes, so <c>@dbconfig/set</c> changes it.</summary>
+	[Test]
+	public async ValueTask Set_RefusesADatabaseSettingAndNamesDbConfig()
+		=> await Restoring(async () =>
+		{
+			var before = await StoredJson();
+
+			var messages = await AsGod("@config/set attribute_tree_separators=.");
+
+			await Assert.That(messages).Contains(string.Format(ErrorMessages.Notifications.ConfigOptionIsDatabaseSettingFormat,
+				"attribute_tree_separators"));
+			await Assert.That(await StoredJson()).IsEqualTo(before);
+		});
+
 	[Test]
 	public async ValueTask Set_UnknownOptionCannotBeSet()
 	{
