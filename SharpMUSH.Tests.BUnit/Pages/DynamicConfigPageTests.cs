@@ -15,10 +15,17 @@ using SharpMUSH.Tests.BUnit.Layout;
 namespace SharpMUSH.Tests.BUnit.Pages;
 
 /// <summary>Answers each request from its method and the path it asked for.</summary>
-file sealed class RouteHandler(Func<HttpMethod, string, HttpResponseMessage> respond) : HttpMessageHandler
+file sealed class RouteHandler(Func<HttpMethod, string, HttpResponseMessage> respond,
+	Action<HttpMethod, string, string>? sent = null) : HttpMessageHandler
 {
-	protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-		Task.FromResult(respond(request.Method, request.RequestUri!.AbsolutePath.TrimStart('/')));
+	protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,
+		CancellationToken cancellationToken)
+	{
+		var path = request.RequestUri!.AbsolutePath.TrimStart('/');
+		var body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken);
+		sent?.Invoke(request.Method, path, body);
+		return respond(request.Method, path);
+	}
 }
 
 /// <summary>
@@ -39,7 +46,11 @@ public class DynamicConfigPageTests : TrackingBunitContext
 		/// <summary>What a conflict check (<c>POST api/configuration/conflicts</c>) answers, and the bodies it was sent.</summary>
 		public ConfigConflictReport[] Conflicts { get; set; } = [];
 
-		public List<string> ConflictChecks { get; } = [];
+		/// <summary>Each conflict check sent, as its method and body.</summary>
+		public List<(HttpMethod Method, string Body)> ConflictChecks { get; } = [];
+
+		/// <summary>When set, a conflict check fails with this status instead of answering <see cref="Conflicts"/>.</summary>
+		public HttpStatusCode? ConflictFailure { get; set; }
 
 		/// <summary>What the media library (<c>api/wiki-assets</c>) lists.</summary>
 		public WikiAssetInfo[] Assets { get; set; } = [];
@@ -53,7 +64,9 @@ public class DynamicConfigPageTests : TrackingBunitContext
 	{
 		var client = Track(new HttpClient(new RouteHandler((method, path) =>
 			path == "api/configuration/conflicts"
-				? new HttpResponseMessage(HttpStatusCode.OK) { Content = System.Net.Http.Json.JsonContent.Create(_served.Conflicts) }
+				? _served.ConflictFailure is { } failure
+					? new HttpResponseMessage(failure)
+					: new HttpResponseMessage(HttpStatusCode.OK) { Content = System.Net.Http.Json.JsonContent.Create(_served.Conflicts) }
 			: path == "api/wiki-assets"
 				? new HttpResponseMessage(HttpStatusCode.OK) { Content = System.Net.Http.Json.JsonContent.Create(_served.Assets) }
 			: method == HttpMethod.Patch && _served.Save is var (status, body)
@@ -61,7 +74,11 @@ public class DynamicConfigPageTests : TrackingBunitContext
 				: new HttpResponseMessage(HttpStatusCode.OK)
 				{
 					Content = new StringContent(_served.Json, Encoding.UTF8, "application/json")
-				}))
+				},
+			(method, path, body) =>
+			{
+				if (path == "api/configuration/conflicts") _served.ConflictChecks.Add((method, body));
+			}))
 		{ BaseAddress = new Uri("https://localhost:8081/") });
 		var factory = Substitute.For<IHttpClientFactory>();
 		factory.CreateClient("api").Returns(client);
@@ -451,6 +468,10 @@ public class DynamicConfigPageTests : TrackingBunitContext
 		cut.WaitForAssertion(() => cut.Find(".cfg-row[data-config-option='Chat.PageLogRetentionDays'] .cfg-conflict"));
 		var callout = cut.Find(".cfg-row[data-config-option='Chat.PageLogRetentionDays'] .cfg-conflict");
 		await Assert.That(callout.TextContent).Contains("3 logged pages are older than 7 days.");
+		var (method, body) = _served.ConflictChecks[^1];
+		await Assert.That(method).IsEqualTo(HttpMethod.Post);
+		await Assert.That(System.Text.Json.JsonDocument.Parse(body).RootElement
+			.GetProperty("Chat.PageLogRetentionDays").ToString()).IsEqualTo("7");
 		await Assert.That(cut.Find(".cfg-row[data-config-option='Chat.PageLogRetentionDays'] input.cfg-num").GetAttribute("aria-describedby"))
 			.Contains(callout.Id!);
 		await Assert.That(cut.FindAll(".cfg-row[data-config-option='Chat.MaxChannels'] .cfg-conflict").Count).IsEqualTo(0);
@@ -459,6 +480,54 @@ public class DynamicConfigPageTests : TrackingBunitContext
 			.ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = original });
 
 		cut.WaitForState(() => cut.FindAll(".cfg-conflict").Count == 0, TimeSpan.FromSeconds(5));
+	}
+
+	/// <summary>
+	/// Moving to another category drops the draft, and the callout with it: back on the first category the option
+	/// shows its stored value and no warning about a change that is no longer there.
+	/// </summary>
+	[Test]
+	public async Task AnotherCategory_DropsTheCallout_WithTheDraft()
+	{
+		_served.Conflicts =
+		[
+			new ConfigConflictReport("page_log_retention_days", "Chat.PageLogRetentionDays", ConfigConflictKind.PageLogRetention,
+				"7", 3, [])
+		];
+		var cut = RenderChat();
+		await cut.Find(".cfg-row[data-config-option='Chat.PageLogRetentionDays'] input.cfg-num")
+			.ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = "7" });
+		cut.WaitForAssertion(() => cut.Find(".cfg-row[data-config-option='Chat.PageLogRetentionDays'] .cfg-conflict"));
+
+		cut.Render(p => p.Add(x => x.Category, "limit"));
+		cut.WaitForAssertion(() => cut.Find(".cfg-row[data-config-option^='Limit.']"), TimeSpan.FromSeconds(5));
+		cut.Render(p => p.Add(x => x.Category, "chat"));
+		cut.WaitForAssertion(() => cut.Find(".cfg-row[data-config-option='Chat.PageLogRetentionDays']"), TimeSpan.FromSeconds(5));
+
+		await Assert.That(cut.FindAll(".cfg-conflict").Count).IsEqualTo(0);
+	}
+
+	/// <summary>A check that fails shows no callout: an older answer would describe a value no longer in the draft.</summary>
+	[Test]
+	public async Task FailedCheck_ShowsNoCallout()
+	{
+		_served.Conflicts =
+		[
+			new ConfigConflictReport("page_log_retention_days", "Chat.PageLogRetentionDays", ConfigConflictKind.PageLogRetention,
+				"7", 3, [])
+		];
+		var cut = RenderChat();
+		await cut.Find(".cfg-row[data-config-option='Chat.PageLogRetentionDays'] input.cfg-num")
+			.ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = "7" });
+		cut.WaitForAssertion(() => cut.Find(".cfg-row[data-config-option='Chat.PageLogRetentionDays'] .cfg-conflict"));
+
+		_served.ConflictFailure = HttpStatusCode.InternalServerError;
+		await cut.Find(".cfg-row[data-config-option='Chat.PageLogRetentionDays'] input.cfg-num")
+			.ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = "3" });
+
+		cut.WaitForState(() => cut.FindAll(".cfg-conflict").Count == 0, TimeSpan.FromSeconds(5));
+		await Assert.That(cut.Find(".cfg-row[data-config-option='Chat.PageLogRetentionDays'] input.cfg-num")
+			.GetAttribute("value")).IsEqualTo("3");
 	}
 
 	/// <summary>The callout lists the largest offenders it was given, with what they measure, and counts the rest.</summary>

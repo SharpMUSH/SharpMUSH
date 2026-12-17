@@ -111,7 +111,11 @@ public sealed class ConfigConflictService(IMediator mediator, TimeProvider time)
 		foreach (var obj in objects)
 		{
 			var count = await mediator.Send(new GetAttributeCountQuery(obj.DBRef), cancellationToken);
-			if (count > limit) found.Add(new ConfigConflictExample(Label(obj), null, count));
+			// MANY_ATTRIBS lifts the limit for its holder, as AttributeWriter does on a write.
+			if (count > limit && !await obj.HasPower("MANY_ATTRIBS", cancellationToken))
+			{
+				found.Add(new ConfigConflictExample(Label(obj), null, count));
+			}
 		}
 
 		return found.Result;

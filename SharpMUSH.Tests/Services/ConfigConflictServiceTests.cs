@@ -111,6 +111,27 @@ public class ConfigConflictServiceTests
 	}
 
 	[Test]
+	public async Task AttributesPerObject_LeavesOutAnObjectWithManyAttribs()
+	{
+		var god = await God();
+		var name = TestIsolationHelpers.GenerateUniqueName("CfgMany");
+		var room = await ObjId(await Mediator.Send(new CreateRoomCommand(name, god)));
+		var floor = Current with { Limit = Current.Limit with { MaxAttributesPerObj = 10 } };
+		var busiest = (await Conflicts.MeasureAsync(AttributeCount, floor)).Expect<ConfigConflictReport>()
+			.Examples.Select(example => example.Measure).DefaultIfEmpty(10).Max();
+
+		for (var i = 0; i <= busiest; i++)
+			await Mediator.Send(new SetAttributeCommand(room, [$"CROWD{i}"], MarkupText.Plain("x"), god));
+		await Factory.CommandParser.CommandParse(1, Get<IConnectionService>(),
+			MarkupText.Plain($"@power #{room.Number}=MANY_ATTRIBS"));
+		var proposed = Current with { Limit = Current.Limit with { MaxAttributesPerObj = (uint)busiest } };
+
+		var report = (await Conflicts.MeasureAsync(AttributeCount, proposed)).Expect<ConfigConflictReport>();
+
+		await Assert.That(report.Examples.Select(example => example.Object)).DoesNotContain(Label(room, name));
+	}
+
+	[Test]
 	public async Task AttributeValueLength_FindsTheLongValue()
 	{
 		var god = await God();

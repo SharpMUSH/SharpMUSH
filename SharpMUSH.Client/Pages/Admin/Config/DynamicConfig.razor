@@ -237,6 +237,8 @@
     {
         _loading = true;
         _draft.Clear();
+        _conflictCheck++;
+        _conflicts = new(StringComparer.Ordinal);
 
         try
         {
@@ -354,7 +356,8 @@
 
     /// <summary>
     /// What the unsaved values find already in the game, by property path: the callout under each option they make
-    /// tighter. Kept after a save, since what it lists is still there; cleared by the next edit's answer or a reset.
+    /// tighter. Kept after a save, since what it lists is still there; cleared by the next edit's answer, a failed
+    /// check, a reset or a move to another category.
     /// </summary>
     private Dictionary<string, ConfigConflictReport> _conflicts = new(StringComparer.Ordinal);
 
@@ -375,8 +378,9 @@
         var found = await AdminConfigService.FindConflictsAsync(changes);
         if (check != _conflictCheck) return;
 
-        // A failed check leaves the callouts as they were: it says nothing about what is in the game.
-        if (found is List<ConfigConflictReport> reports)
-            _conflicts = reports.ToDictionary(report => report.Path, StringComparer.Ordinal);
+        // A failed check shows no callout: an older answer describes a value no longer in the draft.
+        _conflicts = found is List<ConfigConflictReport> reports
+            ? reports.ToDictionary(report => report.Path, StringComparer.Ordinal)
+            : new(StringComparer.Ordinal);
     }
 }
