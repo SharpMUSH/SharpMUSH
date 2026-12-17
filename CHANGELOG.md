@@ -33,6 +33,10 @@ Two version numbers matter:
 - Typing in the multi-character client no longer stalls while characters behind the one in front hear a lot. A line one of them hears no longer redraws every character's Play page or saves the list of connected characters again, and output out of sight redraws at most every 300 ms (#3118).
 - The Softcode Editor shows an attribute the character can read but not change, such as a wizard-only attribute on their own character, as read-only: the tab says so, the text cannot be edited, and Save and Delete are off, in the toolbar and the command palette (#3117).
 
+### Fixed
+
+- God's `say`, `pose`, semipose and `@emit` reach the room on a game with the scene package (1.32.1). Its Scene Logger sends each line with the speaker's `FORMAT` attribute, which a wizard object may not run for God, so every line God spoke was refused and nobody heard it. The Logger now uses the plain line when it may not run the speaker's format.
+
 ## [1.2.1] - 2026-12-12
 
 ### Added
