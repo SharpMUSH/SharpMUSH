@@ -34,7 +34,7 @@
                         <span class="dbset-label">@Loc["AdmDbSepNow"]</span>
                         <code class="dbset-value">@SeparatorsText(settings.TreeSeparators)</code>
                     </div>
-                    <fieldset class="dbset-picker" disabled="@Running">
+                    <fieldset class="dbset-picker" disabled="@(Running || _applying)">
                         <legend class="dbset-label">@Loc["AdmDbSepField"]</legend>
                         <div class="dbset-seps">
                             <span class="dbset-sep dbset-sep--on dbset-sep--fixed" title="@Loc["AdmDbSepAlways"]">
@@ -82,7 +82,7 @@
                         </div>
                         @KeptList(preview.Skipped, preview.SkippedCount)
                         <div class="dbset-actions">
-                            <CapsuleButton Primary="true" Icon="@Icons.Material.Outlined.PlayArrow" Disabled="@_busy"
+                            <CapsuleButton Primary="true" Icon="@Icons.Material.Outlined.PlayArrow" Disabled="@(_busy || _applying)"
                                            OnClick="@(() => ApplyAsync(preview))">@Loc["AdmDbSepApply"]</CapsuleButton>
                         </div>
                     </div>
@@ -120,6 +120,8 @@
 @code {
     private bool _loading = true;
     private bool _busy;
+    // Set while a change is being started, so no pick or second Apply slips in before the page knows it runs.
+    private bool _applying;
     private bool _forbidden;
     private DatabaseSettingsDto? _settings;
     private TreeSeparatorPreviewDto? _preview;
@@ -224,8 +226,10 @@
                     break;
                 case TreeSeparatorPreviewDto:
                     break;
-                case ApiFailure failure:
+                case ApiFailure failure when asked == _revision:
                     Snackbar.Add(failure.Message, Severity.Error);
+                    break;
+                case ApiFailure:
                     break;
             }
         }
@@ -246,6 +250,7 @@
         }
 
         _busy = true;
+        _applying = true;
         try
         {
             switch (await Settings.SetTreeSeparatorsAsync(preview.Separators))
@@ -269,6 +274,7 @@
         finally
         {
             _busy = false;
+            _applying = false;
         }
     }
 
