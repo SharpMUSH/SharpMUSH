@@ -13,6 +13,7 @@ Two version numbers matter:
 
 - Layout styles for the portal: where it puts its menus, pages and game, under any theme. Rail is the icon rail the portal has always had; Masthead puts the site menu across the top, Codex lists the menu down the left with "On this page" on the right, and Console keeps the site menu in a thin top strip with the game docked along the bottom. Every style shows the menu staff arranged and adds no buttons of its own. On a phone they keep the usual touch header, drawer and tab bar. Staff pick the default and which ones players may choose in Admin › Portal › Layout styles, and can make their own from a shell, page width, front page, section menu, footer and an optional stylesheet. Players choose in Settings › Theme, kept on their account for every device. The multi-character client keeps the rail.
 - Themes with top and bottom bars (Directive) draw them as a faint band behind the page, which scrolls over them, instead of taking room from it.
+- A Nudge motion choice for portal themes: cards rise, and the marker on the current menu line nudges back and forth toward it, like a pointing hand showing what it points at. It stops under reduced motion.
 - Layout style packages (`kind: layout_style`, listed under `layout_styles:`, package format 1.29) install layout styles the same way theme packages install themes.
 
 ### Changed

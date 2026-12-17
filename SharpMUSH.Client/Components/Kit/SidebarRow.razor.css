@@ -77,6 +77,8 @@
 	box-shadow: var(--select-mark-glow, none);
 	transform: var(--select-mark-transform, none);
 	mask: var(--select-mark-mask, none);
+	animation: var(--select-mark-motion, none);
+	animation-play-state: var(--ambient-play, running);
 	pointer-events: none;
 }
 
