@@ -3535,6 +3535,12 @@
     <value>Objekt erstellen</value>
     <comment>MT</comment>
   </data>
+  <data name="TermAttributeReadOnly" xml:space="preserve">
+    <value>Schreibgeschützt</value>
+  </data>
+  <data name="TermAttributeReadOnlyTooltip" xml:space="preserve">
+    <value>Du kannst dieses Attribut nicht ändern.</value>
+  </data>
   <data name="TermDeletedAttribute" xml:space="preserve">
     <value>&amp;{0} gelöscht.</value>
     <comment>MT — the &amp; sigil stays glued to the placeholder; German word order puts the verb last.</comment>

@@ -25,6 +25,10 @@ Two version numbers matter:
 - The Lightning storage provider uses Lightning.NET 0.25.0 and LMDB 1.0.4. This fixes a native handle leak each time a world was closed.
 - The Lightning storage provider reads fixed-size duplicate lists (locations, owners, attribute and name indexes) a page at a time, decodes records straight from the database file instead of copying them first, and appends audit, roll and feed rows at the end of their tables. What it stores is unchanged.
 
+### Fixed
+
+- The Softcode Editor shows an attribute the character can read but not change, such as a wizard-only attribute on their own character, as read-only: the tab says so, the text cannot be edited, and Save and Delete are off, in the toolbar and the command palette (#3117).
+
 ## [1.2.1] - 2026-12-12
 
 ### Added

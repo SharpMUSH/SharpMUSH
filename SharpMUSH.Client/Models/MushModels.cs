@@ -31,6 +31,9 @@ public class MushAttribute
 	public string Name { get; set; } = string.Empty;
 	public string Value { get; set; } = string.Empty;
 	public List<string> AttributeFlags { get; set; } = [];
+
+	/// <summary>Whether the acting character may give this attribute a new value; the server answers it.</summary>
+	public bool Writable { get; set; } = true;
 }
 
 public enum MushObjectType

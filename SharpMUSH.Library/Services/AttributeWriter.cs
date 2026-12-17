@@ -486,6 +486,50 @@ internal sealed class AttributeWriter(
 	/// </summary>
 	private async ValueTask<bool> CanWriteAsync(AnySharpObject executor, AnySharpObject obj, string longName,
 		IReadOnlyDictionary<string, SharpAttribute> known)
+		=> await PathAsync(obj, longName, known) is { } path && await permissionService.CanSet(executor, obj, path);
+
+	/// <summary>
+	/// Which of <paramref name="attributes"/>, stored on <paramref name="obj"/>, <paramref name="executor"/> may give a
+	/// new value: <see cref="WriteCoreAsync"/>'s permission gates for an attribute that already exists, control or the
+	/// write key and then the flags of every level of the path.
+	/// </summary>
+	public async ValueTask<IReadOnlySet<string>> WritableAsync(AnySharpObject executor, AnySharpObject obj,
+		IReadOnlyCollection<SharpAttribute> attributes)
+	{
+		var known = AttributeService.IndexByLongName(attributes, static x => x.LongName ?? x.Name);
+		var controls = await permissionService.Controls(executor, obj);
+		var writable = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+		foreach (var longName in known.Keys)
+		{
+			try
+			{
+				if (!controls && !await permissionService.ControlsOrPassesWriteKey(executor, obj, longName.ToUpperInvariant()))
+				{
+					continue;
+				}
+
+				if (await PathAsync(obj, longName, known) is { } path
+						&& await permissionService.CanSetValueOnceAllowed(executor, obj, path))
+				{
+					writable.Add(longName);
+				}
+			}
+			catch (InvalidDataException)
+			{
+				// The write refuses an attribute whose access metadata is unreadable (WriteGuardedAsync); so does this.
+			}
+		}
+
+		return writable;
+	}
+
+	/// <summary>
+	/// Every level of the path from the root to <paramref name="longName"/>, or null when a level does not exist.
+	/// Levels in <paramref name="known"/> are used without a query.
+	/// </summary>
+	private async ValueTask<SharpAttribute[]?> PathAsync(AnySharpObject obj, string longName,
+		IReadOnlyDictionary<string, SharpAttribute> known)
 	{
 		var dbref = obj.Object().DBRef;
 		var segments = longName.Split('`');
@@ -504,13 +548,13 @@ internal sealed class AttributeWriter(
 			var fetched = await mediator.CreateStream(new GetAttributeQuery(dbref, segments[..(i + 1)])).LastOrDefaultAsync();
 			if (fetched is null)
 			{
-				return false;
+				return null;
 			}
 
 			path[i] = fetched;
 		}
 
-		return await permissionService.CanSet(executor, obj, path);
+		return path;
 	}
 
 	/// <summary>
