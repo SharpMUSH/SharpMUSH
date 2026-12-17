@@ -1907,10 +1907,14 @@ public partial class Commands : ICommandRestrictionApplier
 		}
 
 		var name = AttributeTreeSeparators.Typed(typed, Configuration.CurrentValue);
-		return !ReferenceEquals(name, typed) && await Mediator.Send(new GetAttributeEntryQuery(typed.ToUpperInvariant())) is not null
+		return !ReferenceEquals(name, typed) && await EntryExistsAsync(typed)
 			? typed
 			: name;
 	}
+
+	/// <summary>Whether the attribute table holds <paramref name="typed"/>, read as its handlers read a name.</summary>
+	private async ValueTask<bool> EntryExistsAsync(string typed)
+		=> await Mediator.Send(new GetAttributeEntryQuery(typed.Trim().TrimStart('@').ToUpperInvariant())) is not null;
 
 	/// <summary>The <c>@attribute</c> switches that change the table, in the order they are tried; each is Wizard.</summary>
 	private static readonly string[] AttributeActionSwitches = ["ACCESS", "DELETE", "RENAME", "INDEX", "WATCH", "LOCK", "LIMIT", "ENUM"];
@@ -1973,7 +1977,13 @@ public partial class Commands : ICommandRestrictionApplier
 	/// </summary>
 	private async ValueTask<Option<CallState>> DecompileAttributesAsync(AnySharpObject executor, string? given, bool retroactive)
 	{
-		var pattern = given is { Length: > 0 } ? AttributeTreeSeparators.Typed(given, Configuration.CurrentValue) : "*";
+		var pattern = given switch
+		{
+			null or "" => "*",
+			// An entry a separator change kept is named as it is.
+			_ when given.IndexOfAny(['*', '?']) < 0 && await EntryExistsAsync(given) => given,
+			_ => AttributeTreeSeparators.Typed(given, Configuration.CurrentValue)
+		};
 
 		// quick_wild over the whole name (src/atr_tab.c:1017): the general MUSH wildcard, caseless.
 		var matcher = SoftcodeRegex.Wildcard(pattern);

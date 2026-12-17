@@ -5,7 +5,8 @@ using SharpMUSH.Library.Models;
 
 namespace SharpMUSH.Implementation.Handlers.Database;
 
-public class RenameAttributeEntryCommandHandler(IAttributeStore database, IAttributeIndexStore indexes) : ICommandHandler<RenameAttributeEntryCommand, SharpAttributeEntry?>
+public class RenameAttributeEntryCommandHandler(IAttributeStore database, IAttributeIndexStore indexes, IAttributeLockStore locks)
+	: ICommandHandler<RenameAttributeEntryCommand, SharpAttributeEntry?>
 {
 	public async ValueTask<SharpAttributeEntry?> Handle(RenameAttributeEntryCommand request, CancellationToken cancellationToken)
 	{
@@ -17,18 +18,46 @@ public class RenameAttributeEntryCommandHandler(IAttributeStore database, IAttri
 		}
 
 		await database.DeleteAttributeEntryAsync(request.OldName, cancellationToken);
+		return await AttributeEntryCopy.WriteAsync(database, indexes, locks, oldEntry, request.NewName, cancellationToken);
+	}
+}
 
+public class CopyAttributeEntryCommandHandler(IAttributeStore database, IAttributeIndexStore indexes, IAttributeLockStore locks)
+	: ICommandHandler<CopyAttributeEntryCommand, SharpAttributeEntry?>
+{
+	public async ValueTask<SharpAttributeEntry?> Handle(CopyAttributeEntryCommand request, CancellationToken cancellationToken)
+		=> await database.GetSharpAttributeEntry(request.OldName, cancellationToken) is { } oldEntry
+			? await AttributeEntryCopy.WriteAsync(database, indexes, locks, oldEntry, request.NewName, cancellationToken)
+			: null;
+}
+
+/// <summary>Writes an attribute table entry's settings under another name: what a rename or a copy of it keeps.</summary>
+internal static class AttributeEntryCopy
+{
+	public static async ValueTask<SharpAttributeEntry?> WriteAsync(IAttributeStore database, IAttributeIndexStore indexes,
+		IAttributeLockStore locks, SharpAttributeEntry oldEntry, string newName, CancellationToken cancellationToken)
+	{
 		var renamed = await database.CreateOrUpdateAttributeEntryAsync(
-			request.NewName,
+			newName,
 			oldEntry.DefaultFlags,
 			oldEntry.Limit,
 			oldEntry.Enum,
 			oldEntry.EnumDelimiter,
 			cancellationToken);
 
+		// The locks move with the entry, so the attributes it names are guarded as they were.
+		foreach (var (kind, key) in new[] { (AttributeLockKind.Read, oldEntry.ReadLock), (AttributeLockKind.Write, oldEntry.WriteLock) })
+		{
+			if (renamed is not null && key is not null
+				&& await locks.SetAttributeEntryLockAsync(newName, kind, key, cancellationToken) is SharpAttributeEntry locked)
+			{
+				renamed = locked;
+			}
+		}
+
 		// A watch moves with the entry: copies of the new name are watched, under the same pattern.
 		if (renamed is not null && oldEntry.Watch is { } watch
-			&& await database.SetAttributeWatchAsync(request.NewName, watch, cancellationToken) is SharpAttributeEntry watched)
+			&& await database.SetAttributeWatchAsync(newName, watch, cancellationToken) is SharpAttributeEntry watched)
 		{
 			renamed = watched;
 		}
@@ -37,7 +66,7 @@ public class RenameAttributeEntryCommandHandler(IAttributeStore database, IAttri
 		// of the new one. The caller starts the build.
 		if (renamed is not null && oldEntry.Index is { } index)
 		{
-			return await indexes.SetAttributeIndexAsync(request.NewName, index.Options, cancellationToken) switch
+			return await indexes.SetAttributeIndexAsync(newName, index.Options, cancellationToken) switch
 			{
 				SharpAttributeEntry indexed => indexed,
 				_ => renamed

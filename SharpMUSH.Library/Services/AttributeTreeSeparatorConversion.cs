@@ -19,7 +19,8 @@ public sealed class AttributeTreeSeparatorConversion(
 	IExpandedDataStore store,
 	IConfigOptionWriter config,
 	TimeProvider time,
-	ILogger<AttributeTreeSeparatorConversion> logger) : IAttributeTreeSeparatorConversion, IDisposable
+	ILogger<AttributeTreeSeparatorConversion> logger,
+	IAttributeIndexBuilder? indexBuilder = null) : IAttributeTreeSeparatorConversion, IDisposable
 {
 	/// <summary>Objects between two saves of the job's progress.</summary>
 	public const int BatchSize = 100;
@@ -200,6 +201,8 @@ public sealed class AttributeTreeSeparatorConversion(
 				}
 			}
 
+			// An index copied with its entry builds over the renamed attributes once they all have their new names.
+			await BuildCopiedIndexesAsync(job.Adding, cancellationToken);
 			job = job with { FinishedAt = time.GetUtcNow() };
 			await store.SetExpandedServerData(AttributeTreeSeparatorJob.StorageKey, job, cancellationToken);
 			logger.LogInformation(
@@ -249,7 +252,10 @@ public sealed class AttributeTreeSeparatorConversion(
 				Skipped = [.. job.Skipped.Concat(skipped).Take(AttributeTreeSeparatorJob.SkippedListed)]
 			};
 
-	/// <summary>Renames the attribute table's entries whose names hold one of the job's characters.</summary>
+	/// <summary>
+	/// Writes the attribute table's entries whose names hold one of the job's characters again under their new names,
+	/// rules and locks included. The old entries stay, for any attribute that keeps its old name.
+	/// </summary>
 	private async ValueTask<AttributeTreeSeparatorJob> RenameEntriesAsync(AttributeTreeSeparatorJob job,
 		CancellationToken cancellationToken)
 	{
@@ -257,7 +263,7 @@ public sealed class AttributeTreeSeparatorConversion(
 		var renamed = 0;
 		foreach (var (from, to) in plan.Renames)
 		{
-			if (await mediator.Send(new RenameAttributeEntryCommand(from, to), CancellationToken.None) is null)
+			if (await mediator.Send(new CopyAttributeEntryCommand(from, to), CancellationToken.None) is null)
 			{
 				plan.Skipped.Add(new AttributeTreeRenameSkip(EntryTarget, from, "it could not be renamed"));
 				continue;
@@ -269,6 +275,23 @@ public sealed class AttributeTreeSeparatorConversion(
 		return Skip(job with { Renamed = job.Renamed + renamed }, plan.Skipped);
 	}
 
+	private async ValueTask BuildCopiedIndexesAsync(string adding, CancellationToken cancellationToken)
+	{
+		if (indexBuilder is null)
+		{
+			return;
+		}
+
+		await foreach (var entry in mediator.CreateStream(new GetAllAttributeEntriesQuery(), cancellationToken))
+		{
+			if (entry.Index is { Ready: false } && AttributeTreeSeparators.Typed(entry.Name, adding) == entry.Name
+				&& entry.Name.Contains(AttributeTreeSeparators.Stored))
+			{
+				indexBuilder.Build(entry.Name);
+			}
+		}
+	}
+
 	/// <summary>What <c>@attribute</c> calls the attribute table, as a skipped entry's place.</summary>
 	private const string EntryTarget = "@attribute";
 
@@ -277,25 +300,41 @@ public sealed class AttributeTreeSeparatorConversion(
 	{
 		var renames = new List<(string, string)>();
 		var skipped = new List<AttributeTreeRenameSkip>();
-		var names = await mediator.CreateStream(new GetAllAttributeEntriesQuery(), cancellationToken)
-			.Select(entry => entry.Name)
-			.ToListAsync(cancellationToken);
-		var taken = names.ToHashSet(StringComparer.OrdinalIgnoreCase);
-		foreach (var name in names.Where(name => name.AsSpan().IndexOfAny(adding) >= 0).Order(StringComparer.Ordinal))
+		var entries = await mediator.CreateStream(new GetAllAttributeEntriesQuery(), cancellationToken)
+			.ToDictionaryAsync(entry => entry.Name, StringComparer.OrdinalIgnoreCase, cancellationToken);
+		var planned = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		foreach (var (name, entry) in entries.Where(pair => pair.Key.AsSpan().IndexOfAny(adding) >= 0)
+			.OrderBy(pair => pair.Key, StringComparer.Ordinal))
 		{
 			var renamed = AttributeTreeSeparators.Typed(name, adding);
-			if (!AttributeTreeSeparators.WellFormed(renamed) || !taken.Add(renamed))
+			string? reason = !AttributeTreeSeparators.WellFormed(renamed)
+				? $"{renamed} would have an empty level"
+				: entries.TryGetValue(renamed, out var existing)
+					// A copy an earlier, interrupted run already made is done, not taken.
+					? SameRules(existing, entry) ? string.Empty : $"{renamed} already exists"
+					: !planned.Add(renamed)
+						? $"{renamed} already exists"
+						: null;
+			switch (reason)
 			{
-				skipped.Add(new AttributeTreeRenameSkip(EntryTarget, name,
-					AttributeTreeSeparators.WellFormed(renamed) ? $"{renamed} already exists" : $"{renamed} would have an empty level"));
-				continue;
+				case null:
+					renames.Add((name, renamed));
+					break;
+				case { Length: > 0 }:
+					skipped.Add(new AttributeTreeRenameSkip(EntryTarget, name, reason));
+					break;
 			}
-
-			renames.Add((name, renamed));
 		}
 
 		return (renames, skipped);
 	}
+
+	private static bool SameRules(SharpAttributeEntry copy, SharpAttributeEntry source)
+		=> copy.DefaultFlags.Order().SequenceEqual(source.DefaultFlags.Order())
+			&& copy.Limit == source.Limit
+			&& (copy.Enum ?? []).SequenceEqual(source.Enum ?? [])
+			&& copy.ReadLock == source.ReadLock
+			&& copy.WriteLock == source.WriteLock;
 
 	private async ValueTask<AttributeTreeSeparatorJob> RenameAsync(AttributeTreeSeparatorJob job, SharpObject obj,
 		CancellationToken cancellationToken)
@@ -398,6 +437,13 @@ public sealed class AttributeTreeSeparatorConversion(
 		await mediator.Send(new SetAttributeCommand(dbref, path, now.Value, owner, null, now.StoredValue), cancellationToken);
 	}
 
+	/// <summary>Whether <paramref name="copy"/> is <paramref name="source"/> written again: value, flags and owner.</summary>
+	private static async ValueTask<bool> IsCopyAsync(SharpAttribute copy, SharpAttribute source, CancellationToken cancellationToken)
+		=> Same(copy, source)
+			&& copy.Flags.Select(flag => flag.Name).Order().SequenceEqual(source.Flags.Select(flag => flag.Name).Order())
+			&& (await copy.Owner.WithCancellation(cancellationToken))?.Object.DBRef
+				== (await source.Owner.WithCancellation(cancellationToken))?.Object.DBRef;
+
 	private static bool Same(SharpAttribute now, SharpAttribute then)
 		=> now.StoredValue is { } stored && then.StoredValue is { } was
 			? stored.Serialized == was.Serialized
@@ -438,8 +484,7 @@ public sealed class AttributeTreeSeparatorConversion(
 		{
 			var renamed = AttributeTreeSeparators.Typed(attribute.LongName, adding);
 			var existing = await ExistingAsync(dbref, renamed, cancellationToken);
-			var copied = existing is not null && Same(existing, attribute)
-				&& existing.Flags.Select(flag => flag.Name).Order().SequenceEqual(attribute.Flags.Select(flag => flag.Name).Order());
+			var copied = existing is not null && await IsCopyAsync(existing, attribute, cancellationToken);
 			string? reason = kept.FirstOrDefault(branch => attribute.LongName.StartsWith(branch + "`", StringComparison.Ordinal))
 				is { } branch
 				? $"its branch {branch} keeps its name"

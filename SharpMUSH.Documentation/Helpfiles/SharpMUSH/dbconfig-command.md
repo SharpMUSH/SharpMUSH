@@ -63,7 +63,7 @@ For `attribute_tree_separators`, the value is every extra character you want, to
 ! " # $ & ' + , - . ; < = > @ | ~
 ```
 
-The new value takes effect at once: from then on, a typed attribute name reads each extra character as \`. Attributes already stored with that character in their name are then renamed in the background, keeping their value, owner and flags, and so are [@attribute] entries, so their rules follow the attributes they name. The game stays open while it runs, and until an object's turn comes, its old names still answer. If the server restarts during a change, it carries on where it stopped.
+The new value takes effect at once: from then on, a typed attribute name reads each extra character as \`. Attributes already stored with that character in their name are then renamed in the background, keeping their value, owner and flags, and [@attribute] entries are written again under their new names, locks included, so their rules follow the attributes they name. The old entry stays for any attribute that keeps its name; delete it with `@attribute/delete` once none does. The game stays open while it runs, and until an object's turn comes, its old names still answer. If the server restarts during a change, it carries on where it stopped.
 
 Taking a character out of the value renames nothing: the names were stored with \` all along.
 

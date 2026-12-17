@@ -121,10 +121,16 @@
         _ = RefreshWhileRunningAsync();
     }
 
+    // Counts reads and starts, so a read answered after a later one, or after a change was started, is dropped.
+    private int _loads;
+
     private async Task LoadAsync()
     {
+        var asked = ++_loads;
         switch (await Settings.GetAsync())
         {
+            case DatabaseSettingsDto when asked != _loads:
+                break;
             case DatabaseSettingsDto settings:
                 _settings = settings;
                 break;
@@ -210,6 +216,7 @@
             {
                 case TreeSeparatorChangeDto change:
                     // Kept even if the read below fails, so the page follows the change it started.
+                    _loads++;
                     _settings = _settings is { } settings
                         ? settings with { TreeSeparators = change.Separators, Change = change }
                         : _settings;

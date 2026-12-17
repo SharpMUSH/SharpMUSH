@@ -707,8 +707,10 @@ public partial class Commands
 		// The service reads an exact name as typed itself, a kept literal name first.
 		var typed = pattern;
 		pattern = AttributeTreeSeparators.Typed(pattern, Configuration.CurrentValue);
+		var keptLiteral = pattern != typed
+			&& await AttributeTreeSeparators.TypedOnAsync(Mediator, viewingRef, typed, Configuration.CurrentValue) == typed;
 
-		if (!pattern.Contains('*') && !pattern.Contains('?') && !pattern.EndsWith('`'))
+		if (keptLiteral || (!pattern.Contains('*') && !pattern.Contains('?') && !pattern.EndsWith('`')))
 		{
 			if (await AttributeService.GetAttributeAsync(executor, viewing, typed, IAttributeService.AttributeMode.Read,
 					parent: true) is not SharpAttribute[] chain)

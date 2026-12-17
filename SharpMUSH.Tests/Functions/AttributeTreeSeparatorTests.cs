@@ -263,6 +263,20 @@ public class AttributeTreeSeparatorTests
 	}
 
 	[Test]
+	public async Task ARenamedEntryKeepsItsLocks()
+	{
+		var name = TestIsolationHelpers.GenerateUniqueName("SEPLOCK").ToUpperInvariant();
+		await CommandParser.CommandParse(1, ConnectionService, MarkupText.Plain($"@attribute/access {name}=no_command"));
+		await CommandParser.CommandParse(1, ConnectionService, MarkupText.Plain($"@attribute/lock/write {name}=#1"));
+		await CommandParser.CommandParse(1, ConnectionService, MarkupText.Plain($"@attribute/rename {name}={name}X"));
+
+		var entry = await WebAppFactoryArg.Services.GetRequiredService<Mediator.IMediator>()
+			.Send(new GetAttributeEntryQuery($"{name}X"));
+		await Assert.That(entry).IsNotNull();
+		await Assert.That(entry!.WriteLock).IsNotNull();
+	}
+
+	[Test]
 	public async Task ANameTheChangeKeptIsStillReachedByItsOwnName()
 	{
 		var holder = await TestIsolationHelpers.CreateTestThingAsync(CommandParser, ConnectionService, "TreeSepLiteral");
