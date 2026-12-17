@@ -14016,6 +14016,9 @@
   <data name="AdmThemeStyleMotionUnfurl" xml:space="preserve">
     <value>Unfurl</value>
   </data>
+  <data name="AdmThemeStyleMotionNudge" xml:space="preserve">
+    <value>Nudge</value>
+  </data>
   <data name="AdmThemeStyleAtmosphere" xml:space="preserve">
     <value>Atmosphere</value>
   </data>

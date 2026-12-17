@@ -854,8 +854,9 @@
 	--card-backdrop: none;
 	/* How the current line in a menu is marked (data-selection, css/themes/menus.css) is read with fallbacks where it
 	   is drawn (shell.css, Kit/SidebarRow.razor.css), so a theme that leaves it standard keeps each menu's own look.
-	   Only the loop it plays is declared here, so data-motion can set it. */
+	   Only the loops it and its marker play are declared here, so data-motion can set them. */
 	--select-motion: none;
+	--select-mark-motion: none;
 	/* How things arrive and move (data-motion): a card and a menu line as they appear, the page texture's drift, and
 	   whether the atmosphere plays. Reduced motion stops all of them (globals.css). */
 	--card-enter: none;

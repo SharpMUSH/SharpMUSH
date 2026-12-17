@@ -1,6 +1,6 @@
 /* Theme parts: motion and atmosphere (ThemeStyles.Motion, Atmosphere).
    [data-motion]      how a card and a menu line arrive (--card-enter, --nav-enter), a loop the current line plays
-                      (--select-motion), the texture's drift (--texture-motion), and whether the atmosphere plays
+                      (--select-motion) and one its marker plays (--select-mark-motion), the texture's drift (--texture-motion), and whether the atmosphere plays
                       (--ambient-play; --ambient-flow is --no-drawing where nothing may move, which takes away a drawing that
                       animates itself). Arrivals take --duration-enter, which reduced motion zeroes; the loops stop
                       under reduced motion too (globals.css).
@@ -27,6 +27,12 @@
 @keyframes theme-wobble {
 	0%, 100% { rotate: -1.5deg; translate: 0 0; }
 	50% { rotate: 1.5deg; translate: 0 -3px; }
+}
+
+/* A pointer nudging back and forth at what it points to. */
+@keyframes theme-nudge {
+	0%, 100% { translate: 0 0; }
+	50% { translate: -2px 0; }
 }
 
 @keyframes theme-bob {
@@ -86,6 +92,7 @@
 	--card-enter: none;
 	--nav-enter: none;
 	--select-motion: none;
+	--select-mark-motion: none;
 	--texture-motion: none;
 	--ambient-play: running;
 	--ambient-flow: initial;
@@ -97,6 +104,7 @@
 	--card-enter: none;
 	--nav-enter: none;
 	--select-motion: none;
+	--select-mark-motion: none;
 	--texture-motion: none;
 	--ambient-play: paused;
 	--ambient-flow: var(--no-drawing);
@@ -112,6 +120,7 @@
 	--card-enter: theme-rise var(--duration-enter) var(--ease-enter) both;
 	--nav-enter: theme-slide var(--duration-enter) var(--ease-enter) both;
 	--select-motion: none;
+	--select-mark-motion: none;
 	--texture-motion: none;
 	--ambient-play: running;
 	--ambient-flow: initial;
@@ -123,6 +132,7 @@
 	--card-enter: theme-rise calc(var(--duration-enter) * 2) var(--ease-standard) both;
 	--nav-enter: none;
 	--select-motion: none;
+	--select-mark-motion: none;
 	--texture-motion: theme-drift 40s ease-in-out infinite alternate;
 	--ambient-play: running;
 	--ambient-flow: initial;
@@ -134,6 +144,7 @@
 	--card-enter: theme-deal var(--duration-enter) var(--ease-enter) both;
 	--nav-enter: none;
 	--select-motion: theme-wobble 3.2s ease-in-out infinite;
+	--select-mark-motion: none;
 	--texture-motion: none;
 	--ambient-play: running;
 	--ambient-flow: initial;
@@ -145,6 +156,7 @@
 	--card-enter: theme-rise var(--duration-enter) var(--ease-enter) both;
 	--nav-enter: none;
 	--select-motion: theme-bob 2.8s ease-in-out infinite;
+	--select-mark-motion: none;
 	--texture-motion: none;
 	--ambient-play: running;
 	--ambient-flow: initial;
@@ -156,8 +168,22 @@
 	--card-enter: theme-unfurl calc(var(--duration-enter) * 2) var(--ease-enter) backwards;
 	--nav-enter: none;
 	--select-motion: none;
+	--select-mark-motion: none;
 	--texture-motion: none;
 	--ambient-play: running;
+}
+
+/* Nudge: cards rise, and the current line's marker nudges back and forth toward it, as a pointer showing what it points
+   at. Best with the hand, but any marker moves. */
+[data-motion="nudge"] {
+	--card-enter: theme-rise var(--duration-enter) var(--ease-enter) both;
+	--nav-enter: none;
+	--select-motion: none;
+	--select-mark-motion: theme-nudge 1.8s ease-in-out infinite;
+	--texture-motion: none;
+	--ambient-play: running;
+	--ambient-flow: initial;
+	--ambient-rest: var(--no-drawing);
 }
 
 /* ── Atmosphere ── */
