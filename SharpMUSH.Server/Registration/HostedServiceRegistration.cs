@@ -44,6 +44,8 @@ internal static class HostedServiceRegistration
 		services.AddHostedService<Services.StartupAttributeBootstrapService>();
 		// Attribute indexes a restart interrupted carry on building where they stopped.
 		services.AddHostedService<Services.AttributeIndexResumeService>();
+		// A change of attribute tree separators a restart interrupted carries on renaming.
+		services.AddHostedService<Services.AttributeTreeSeparatorResumeService>();
 		// The wiki's fact index builds, or carries on building, in the background.
 		services.AddHostedService<Services.WikiFactIndexStartupService>();
 		services.AddHostedService<Services.ProtectedNumbersService>();

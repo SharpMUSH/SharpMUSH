@@ -1,3 +1,4 @@
+using SharpMUSH.Library;
 using SharpMUSH.Library.Attributes;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
@@ -24,7 +25,8 @@ public partial class Functions
 	public async ValueTask<CallState> Indexed(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var args = parser.CurrentState.ArgumentList;
-		var name = args["0"].Message.ToPlainText().Trim().ToUpperInvariant();
+		var name = AttributeTreeSeparators.Typed(args["0"].Message.ToPlainText().Trim(), Configuration.CurrentValue)
+			.ToUpperInvariant();
 		var opText = args["1"].Message.ToPlainText().Trim().ToLowerInvariant();
 		var value = args.TryGetValue("2", out var valueArg) ? valueArg.Message.ToPlainText() : string.Empty;
 

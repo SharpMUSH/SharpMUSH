@@ -1,0 +1,250 @@
+@page "/admin/config/dbsettings"
+@layout ConfigLayout
+@attribute [Authorize(Policy = "config.admin")]
+@implements IAsyncDisposable
+@using SharpMUSH.Client.Services
+@using SharpMUSH.Library.API
+@inject DatabaseSettingsService Settings
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject IStringLocalizer<SharedResource> Loc
+
+<AdminPageTitle Page="@Loc["AdmDbSettings"]" />
+
+@* Settings that rename stored data. Each change is previewed first, then runs in the background; @dbconfig is the
+   same thing in game. *@
+<div class="config-section-page">
+    <PageHeader Kicker="@Loc["ResConfigSectionKicker"]" Title="@Loc["AdmDbSettings"]" Description="@Loc["AdmDbSettingsDescription"]" />
+
+    <div class="page-stack">
+        @if (_loading)
+        {
+            <SkeletonRows Count="3" Height="56" Gap="8" />
+        }
+        else if (_forbidden)
+        {
+            <p class="dbset-empty">@Loc["AdmDbSettingsForbidden"]</p>
+        }
+        else if (_settings is { } settings)
+        {
+            <KitCard Title="@Loc["AdmDbSepTitle"]">
+                <div class="dbset-body">
+                    <p class="dbset-text">@Loc["AdmDbSepExplain"]</p>
+                    <div class="dbset-now">
+                        <span class="dbset-label">@Loc["AdmDbSepNow"]</span>
+                        <code class="dbset-value">@SeparatorsText(settings.TreeSeparators)</code>
+                    </div>
+                    <div class="dbset-form">
+                        <MudTextField T="string" Value="@_wanted" ValueChanged="@WantedChanged"
+                                      Label="@Loc["AdmDbSepField"]" Placeholder="."
+                                      HelperText="@string.Format(Loc["AdmDbSepAllowed"], settings.Allowed)"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true"
+                                      Disabled="@Running" Class="dbset-field" />
+                        <CapsuleButton Icon="@Icons.Material.Outlined.Preview" Disabled="@(_busy || Running)"
+                                       OnClick="PreviewAsync" Class="dbset-preview">@Loc["AdmDbSepPreview"]</CapsuleButton>
+                    </div>
+                    @if (Running)
+                    {
+                        <p class="dbset-text dbset-text--dim">@Loc["AdmDbSepRunningLocked"]</p>
+                    }
+                </div>
+            </KitCard>
+
+            @if (_preview is { } preview && !Running)
+            {
+                <KitCard Title="@string.Format(Loc["AdmDbSepPreviewTitle"], SeparatorsText(preview.Separators))">
+                    <div class="dbset-body">
+                        <div class="dbset-stats">
+                            <div class="dbset-stat"><span>@Loc["AdmDbSepRenamesWith"]</span><strong>@(preview.Adding.Length == 0 ? Loc["AdmDbSepNothing"] : preview.Adding)</strong></div>
+                            <div class="dbset-stat"><span>@Loc["AdmDbSepRenamed"]</span><strong>@preview.Renames</strong></div>
+                            <div class="dbset-stat"><span>@Loc["AdmDbSepObjects"]</span><strong>@preview.Objects</strong></div>
+                            <div class="dbset-stat"><span>@Loc["AdmDbSepKept"]</span><strong>@preview.SkippedCount</strong></div>
+                        </div>
+                        @KeptList(preview.Skipped, preview.SkippedCount)
+                        <div class="dbset-actions">
+                            <CapsuleButton Primary="true" Icon="@Icons.Material.Outlined.PlayArrow" Disabled="@_busy"
+                                           OnClick="@(() => ApplyAsync(preview))">@Loc["AdmDbSepApply"]</CapsuleButton>
+                        </div>
+                    </div>
+                </KitCard>
+            }
+
+            @if (settings.Change is { } change)
+            {
+                <KitCard Title="@(change.Running ? Loc["AdmDbSepRunningTitle"] : Loc["AdmDbSepLastTitle"])">
+                    <div class="dbset-body">
+                        @if (change.Running)
+                        {
+                            <MudProgressLinear Value="@Percent(change)" Color="Color.Primary" Size="Size.Large" />
+                            <p class="dbset-text">@string.Format(Loc["AdmDbSepProgress"], change.Scanned, change.Total)</p>
+                        }
+                        <div class="dbset-stats">
+                            <div class="dbset-stat"><span>@Loc["AdmDbSepSetTo"]</span><strong><code>@SeparatorsText(change.Separators)</code></strong></div>
+                            <div class="dbset-stat"><span>@Loc["AdmDbSepRenamesWith"]</span><strong>@(change.Adding.Length == 0 ? Loc["AdmDbSepNothing"] : change.Adding)</strong></div>
+                            <div class="dbset-stat"><span>@Loc["AdmDbSepRenamed"]</span><strong>@change.Renamed</strong></div>
+                            <div class="dbset-stat"><span>@Loc["AdmDbSepKept"]</span><strong>@change.SkippedCount</strong></div>
+                            <div class="dbset-stat"><span>@Loc["AdmDbSepStarted"]</span><strong>@string.Format(Loc["AdmDbSepStartedBy"], change.StartedAt.ToLocalTime().ToString("g"), change.StartedBy)</strong></div>
+                            @if (change.FinishedAt is { } finished)
+                            {
+                                <div class="dbset-stat"><span>@Loc["AdmDbSepFinished"]</span><strong>@finished.ToLocalTime().ToString("g")</strong></div>
+                            }
+                        </div>
+                        @KeptList(change.Skipped, change.SkippedCount)
+                    </div>
+                </KitCard>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    private bool _loading = true;
+    private bool _busy;
+    private bool _forbidden;
+    private DatabaseSettingsDto? _settings;
+    private TreeSeparatorPreviewDto? _preview;
+    private string _wanted = string.Empty;
+    private PeriodicTimer? _refresh;
+    private CancellationTokenSource _disposed = new();
+
+    private bool Running => _settings?.Change is { Running: true };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+        _loading = false;
+        if (_settings is { } settings)
+        {
+            _wanted = settings.TreeSeparators;
+        }
+
+        _ = RefreshWhileRunningAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        switch (await Settings.GetAsync())
+        {
+            case DatabaseSettingsDto settings:
+                _settings = settings;
+                break;
+            case ApiFailure { Kind: ApiFailureKind.Forbidden or ApiFailureKind.Unauthenticated }:
+                _forbidden = true;
+                break;
+            case ApiFailure failure:
+                Snackbar.Add(string.Format(Loc["AdmDbSettingsLoadFailed"], failure.Message), Severity.Error);
+                break;
+        }
+    }
+
+    /// <summary>While a change runs, its progress is read again every two seconds; the page pulls, nothing pushes.</summary>
+    private async Task RefreshWhileRunningAsync()
+    {
+        _refresh = new PeriodicTimer(TimeSpan.FromSeconds(2));
+        try
+        {
+            while (await _refresh.WaitForNextTickAsync(_disposed.Token))
+            {
+                if (!Running)
+                {
+                    continue;
+                }
+
+                await LoadAsync();
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private void WantedChanged(string? value)
+    {
+        _wanted = value ?? string.Empty;
+        _preview = null;
+    }
+
+    private async Task PreviewAsync()
+    {
+        _busy = true;
+        try
+        {
+            switch (await Settings.PreviewTreeSeparatorsAsync(_wanted.Trim()))
+            {
+                case TreeSeparatorPreviewDto preview:
+                    _preview = preview;
+                    break;
+                case ApiFailure failure:
+                    Snackbar.Add(failure.Message, Severity.Error);
+                    break;
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task ApplyAsync(TreeSeparatorPreviewDto preview)
+    {
+        if (preview.Renames > 0 && !await DialogService.ConfirmAsync(Loc,
+                string.Format(Loc["AdmDbSepConfirmTitle"], preview.Renames),
+                Loc["AdmDbSepConfirmBody"], Loc["AdmDbSepApply"]))
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            switch (await Settings.SetTreeSeparatorsAsync(preview.Separators))
+            {
+                case TreeSeparatorChangeDto:
+                    Snackbar.Add(string.Format(Loc["AdmDbSepApplied"], SeparatorsText(preview.Separators)), Severity.Success);
+                    _preview = null;
+                    break;
+                case ApiFailure failure:
+                    Snackbar.Add(failure.Message, Severity.Error);
+                    break;
+            }
+
+            await LoadAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private string SeparatorsText(string separators)
+        => separators.Length == 0 ? Loc["AdmDbSepBacktickOnly"] : string.Format(Loc["AdmDbSepBacktickAnd"], separators);
+
+    /// <summary>The attributes a change leaves with their old names, and why; nothing when there are none.</summary>
+    private RenderFragment KeptList(IReadOnlyList<TreeSeparatorSkipDto> skipped, int count) => @<text>
+        @if (count > 0)
+        {
+            <SectionLabel Class="dbset-label">@Loc["AdmDbSepKeptList"]</SectionLabel>
+            <ul class="dbset-kept">
+                @foreach (var skip in skipped)
+                {
+                    <li><code>@skip.Object/@skip.Attribute</code> <span class="dbset-reason">@skip.Reason</span></li>
+                }
+            </ul>
+            @if (count > skipped.Count)
+            {
+                <p class="dbset-text dbset-text--dim">@string.Format(Loc["AdmDbSepKeptMore"], count - skipped.Count)</p>
+            }
+        }
+    </text>;
+
+    private static double Percent(TreeSeparatorChangeDto change)
+        => change.Total == 0 ? 0 : Math.Min(100, 100.0 * change.Scanned / change.Total);
+
+    public async ValueTask DisposeAsync()
+    {
+        await _disposed.CancelAsync();
+        _refresh?.Dispose();
+        _disposed.Dispose();
+    }
+}

@@ -68,7 +68,8 @@ public record PennMushConfigImport(SharpMUSHOptions Options, IReadOnlyList<strin
 	/// Those three name objects in this world, and their defaults name the seeded #7-#9. A PennMUSH
 	/// <c>mush.cnf</c> usually names none of them, so taking the defaults pointed a game imported from
 	/// PennMUSH — where #8 and #9 are the source's own objects — at whatever those happen to be, and a
-	/// game that had moved its handlers back at the seeded ones. Every other option keeps PennMUSH's meaning:
+	/// game that had moved its handlers back at the seeded ones. <c>attribute_tree_separators</c> is the game's too: it
+	/// renames stored attributes, which only <c>@dbconfig/set</c> does. Every other option keeps PennMUSH's meaning:
 	/// one the file leaves out is the default.
 	/// </remarks>
 	public SharpMUSHOptions Over(SharpMUSHOptions current)
@@ -76,6 +77,8 @@ public record PennMushConfigImport(SharpMUSHOptions Options, IReadOnlyList<strin
 		var database = Options.Database;
 		return Options with
 		{
+			// It renames stored attributes, so only @dbconfig/set changes it.
+			Attribute = Options.Attribute with { TreeSeparators = current.Attribute.TreeSeparators },
 			Database = database with
 			{
 				HttpHandler = Kept(nameof(DatabaseOptions.HttpHandler), database.HttpHandler, current.Database.HttpHandler),

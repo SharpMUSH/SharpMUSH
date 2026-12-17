@@ -120,4 +120,15 @@ public record AttributeOptions(
 		Order = 5,
 		Tooltip = "Format: #dbref/attributename")]
 	string? SubjectivePronounAttribute
-);
+)
+{
+	[SharpConfig(
+		Name = "attribute_tree_separators",
+		Category = "Attribute",
+		Description = "Extra characters that separate attribute tree levels, as ` does",
+		ValidationPattern = @"^[!""#$&'+,\-.;<=>@|~]*$",
+		Group = "Behavior",
+		Order = 6,
+		Tooltip = "Example: . makes DATA.NAME mean DATA`NAME. Blank for none.")]
+	public string? TreeSeparators { get; init; }
+}

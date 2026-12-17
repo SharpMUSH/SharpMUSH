@@ -363,7 +363,7 @@ public partial class Commands
 
 		return await SearchSpecEngine.ExecuteResultAsync(
 				parser, Mediator, LocateService, AttributeService, BooleanExpressionParser, PermissionService,
-				executor, ownerFilter, pairs, useRegex: false) switch
+				executor, ownerFilter, pairs, useRegex: false, Configuration.CurrentValue.Attribute.TreeSeparators) switch
 		{
 			SearchSpecEngine.SearchResult search => await ReportSearchResultAsync(executor, search),
 			Error<string> rejected => await RejectSearchAsync(executor, rejected.Value)

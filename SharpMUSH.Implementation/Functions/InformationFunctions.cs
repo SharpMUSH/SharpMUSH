@@ -358,7 +358,7 @@ public partial class Functions
 
 				var query = attr is null
 					? new ScheduleSemaphoreQuery(found.Object().DBRef)
-					: new ScheduleSemaphoreQuery(new DbRefAttribute(found.Object().DBRef, attr.Split('`')));
+					: new ScheduleSemaphoreQuery(new DbRefAttribute(found.Object().DBRef, AttributeTreeSeparators.TypedPath(attr, Configuration.CurrentValue)));
 				var pids = Mediator.CreateStream(query).Select(x => x.Pid);
 				return string.Join(' ', await pids.ToArrayAsync());
 			});

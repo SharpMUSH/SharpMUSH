@@ -1861,7 +1861,7 @@ public partial class Commands : ICommandRestrictionApplier
 				: await DecompileAttributesAsync(executor, args.GetValueOrDefault("0")?.Message.ToPlainText(), switches.Contains("RETROACTIVE"));
 		}
 
-		var attrName = args.Count == 0 ? null : args["0"].Message.ToPlainText();
+		var attrName = args.Count == 0 ? null : AttributeTreeSeparators.Typed(args["0"].Message.ToPlainText(), Configuration.CurrentValue);
 		if (string.IsNullOrEmpty(attrName))
 		{
 			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.AttributeCommandMustSpecifyAttribute), executor);
@@ -2269,7 +2269,7 @@ public partial class Commands : ICommandRestrictionApplier
 			return usage;
 		}
 
-		var newName = parser.CurrentState.ArgumentList[1].Message.ToPlainText();
+		var newName = AttributeTreeSeparators.Typed(parser.CurrentState.ArgumentList[1].Message.ToPlainText(), Configuration.CurrentValue);
 		if (string.IsNullOrEmpty(newName))
 		{
 			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.AttributeCommandMustSpecifyNewName), executor);

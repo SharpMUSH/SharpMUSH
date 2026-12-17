@@ -1,0 +1,190 @@
+using Microsoft.Extensions.DependencyInjection;
+using SharpMUSH.Library;
+using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Models;
+using SharpMUSH.Library.ParserInterfaces;
+using SharpMUSH.Library.Queries.Database;
+using SharpMUSH.Library.Services;
+using SharpMUSH.Library.Services.Interfaces;
+
+namespace SharpMUSH.Tests.Functions;
+
+/// <summary>
+/// <c>attribute_tree_separators</c>: extra characters a typed attribute name or wildcard pattern may use where
+/// <c>`</c> goes. Each is read as <c>`</c> before the name is stored or looked up, so only <c>`</c> is ever stored.
+/// </summary>
+public class AttributeTreeSeparatorTests
+{
+	[ClassDataSource<ServerWebAppFactory>(Shared = SharedType.PerTestSession)]
+	public required ServerWebAppFactory WebAppFactoryArg { get; init; }
+
+	private IMUSHCodeParser FunctionParser => WebAppFactoryArg.FunctionParser;
+	private IMUSHCodeParser CommandParser => WebAppFactoryArg.CommandParser;
+	private IConnectionService ConnectionService => WebAppFactoryArg.Services.GetRequiredService<IConnectionService>();
+
+	private static IDisposable Separators(string? extra)
+		=> TestOptionsOverride.Scope(o => o with { Attribute = o.Attribute with { TreeSeparators = extra } });
+
+	private async Task<string> EvalAsync(string expression)
+		=> (await FunctionParser.FunctionParse(MarkupText.Plain(expression)))!.Message.ToPlainText();
+
+	[Test]
+	[Arguments("DATA.NAME", ".", "DATA`NAME")]
+	[Arguments("DATA.NAME", null, "DATA.NAME")]
+	[Arguments("DATA.NAME", "", "DATA.NAME")]
+	[Arguments("A.B-C", ".-", "A`B`C")]
+	[Arguments("DATA`NAME", ".", "DATA`NAME")]
+	[Arguments("DATA.*", ".", "DATA`*")]
+	public async Task ATypedNameReadsEachExtraSeparatorAsABacktick(string typed, string? extra, string expected)
+		=> await Assert.That(AttributeTreeSeparators.Typed(typed, extra)).IsEqualTo(expected);
+
+	[Test]
+	public async Task WithTheOptionOffADotIsPartOfTheName()
+	{
+		var holder = await TestIsolationHelpers.CreateTestThingAsync(CommandParser, ConnectionService, "TreeSepOff");
+
+		using (Separators(null))
+		{
+			await EvalAsync($"attrib_set({holder}/OFFDATA.NAME,plain)");
+			await Assert.That(await EvalAsync($"lattr({holder}/OFFDATA*)")).IsEqualTo("OFFDATA.NAME");
+			await Assert.That(await EvalAsync($"get({holder}/OFFDATA`NAME)")).IsEqualTo(string.Empty);
+		}
+	}
+
+	[Test]
+	public async Task WithADotSetADottedNameIsStoredAsATree()
+	{
+		var holder = await TestIsolationHelpers.CreateTestThingAsync(CommandParser, ConnectionService, "TreeSepSet");
+
+		using (Separators("."))
+		{
+			await EvalAsync($"attrib_set({holder}/data.name,Ada)");
+			await Assert.That(await EvalAsync($"lattr({holder}/**)")).IsEqualTo("DATA DATA`NAME");
+			await Assert.That(await EvalAsync($"get({holder}/data`name)")).IsEqualTo("Ada");
+			await Assert.That(await EvalAsync($"get({holder}/data.name)")).IsEqualTo("Ada");
+			await Assert.That(await EvalAsync($"hasattr({holder}/data.name)")).IsEqualTo("1");
+		}
+	}
+
+	[Test]
+	public async Task AnAmpersandCommandWithADottedNameWritesTheTree()
+	{
+		var holder = await TestIsolationHelpers.CreateTestThingAsync(CommandParser, ConnectionService, "TreeSepAmp");
+
+		using (Separators("."))
+		{
+			await CommandParser.CommandParse(1, ConnectionService, MarkupText.Plain($"&colour.eyes {holder}=grey"));
+			await Assert.That(await EvalAsync($"get({holder}/COLOUR`EYES)")).IsEqualTo("grey");
+		}
+	}
+
+	[Test]
+	public async Task AWildcardPatternUsesTheExtraSeparatorAsATreeLevel()
+	{
+		var holder = await TestIsolationHelpers.CreateTestThingAsync(CommandParser, ConnectionService, "TreeSepPat");
+
+		using (Separators("."))
+		{
+			await EvalAsync($"attrib_set({holder}/STAT`STR,3)");
+			await EvalAsync($"attrib_set({holder}/STAT`STR`BONUS,1)");
+			await Assert.That(await EvalAsync($"lattr({holder}/stat.*)")).IsEqualTo("STAT`STR");
+			await Assert.That(await EvalAsync($"lattr({holder}/stat.**)")).IsEqualTo("STAT`STR STAT`STR`BONUS");
+		}
+	}
+
+	[Test]
+	public async Task ARegularExpressionKeepsItsDot()
+	{
+		var holder = await TestIsolationHelpers.CreateTestThingAsync(CommandParser, ConnectionService, "TreeSepRegex");
+
+		using (Separators("."))
+		{
+			await EvalAsync($"attrib_set({holder}/DOTA,1)");
+			await Assert.That(await EvalAsync($"reglattr({holder}/^D.TA$)")).IsEqualTo("DOTA");
+		}
+	}
+
+	[Test]
+	public async Task UFindsADottedNameAsATree()
+	{
+		var holder = await TestIsolationHelpers.CreateTestThingAsync(CommandParser, ConnectionService, "TreeSepU");
+
+		using (Separators("."))
+		{
+			await CommandParser.CommandParse(1, ConnectionService, MarkupText.Plain($"&FN`DOUBLE {holder}=mul(%0,2)"));
+			await Assert.That(await EvalAsync($"u({holder}/fn.double,21)")).IsEqualTo("42");
+		}
+	}
+
+	private AttributeTreeSeparatorConversion Conversion
+		=> (AttributeTreeSeparatorConversion)WebAppFactoryArg.Services.GetRequiredService<IAttributeTreeSeparatorConversion>();
+
+	private async Task<SharpObject> ObjectAsync(DBRef dbref)
+		=> (await WebAppFactoryArg.Services.GetRequiredService<Mediator.IMediator>().Send(new GetObjectNodeQuery(dbref)))
+			.Expect<AnySharpObject>().Object();
+
+	[Test]
+	public async Task TheChangeRenamesAnAttributeAndItsLeavesKeepingValueAndFlags()
+	{
+		var holder = await TestIsolationHelpers.CreateTestThingAsync(CommandParser, ConnectionService, "TreeSepMove");
+		using (Separators(null))
+		{
+			await EvalAsync($"attrib_set({holder}/OLD.NAME,first)");
+			await EvalAsync($"attrib_set({holder}/OLD.NAME`LEAF,second)");
+			await CommandParser.CommandParse(1, ConnectionService, MarkupText.Plain($"@set {holder}/OLD.NAME=no_command"));
+		}
+
+		var (renamed, skipped) = await Conversion.RenameObjectAsync(await ObjectAsync(holder), ".");
+
+		await Assert.That(renamed).IsEqualTo(2);
+		await Assert.That(skipped).IsEmpty();
+		using (Separators(null))
+		{
+			await Assert.That(await EvalAsync($"lattr({holder}/**)")).IsEqualTo("OLD OLD`NAME OLD`NAME`LEAF");
+			await Assert.That(await EvalAsync($"get({holder}/OLD`NAME)")).IsEqualTo("first");
+			await Assert.That(await EvalAsync($"get({holder}/OLD`NAME`LEAF)")).IsEqualTo("second");
+			await Assert.That(await EvalAsync($"hasflag({holder}/OLD`NAME,no_command)")).IsEqualTo("1");
+		}
+	}
+
+	[Test]
+	public async Task TheChangeKeepsANameWhoseNewNameIsTakenOrHasAnEmptyLevel()
+	{
+		var holder = await TestIsolationHelpers.CreateTestThingAsync(CommandParser, ConnectionService, "TreeSepKeep");
+		using (Separators(null))
+		{
+			await EvalAsync($"attrib_set({holder}/TAKEN.NAME,dotted)");
+			await EvalAsync($"attrib_set({holder}/TAKEN`NAME,tree)");
+			await EvalAsync($"attrib_set({holder}/ENDS.,dot)");
+		}
+
+		var (renamed, skipped) = await Conversion.RenameObjectAsync(await ObjectAsync(holder), ".");
+
+		await Assert.That(renamed).IsEqualTo(0);
+		await Assert.That(skipped.Select(skip => skip.Attribute)).IsEquivalentTo(["TAKEN.NAME", "ENDS."]);
+		using (Separators(null))
+		{
+			await Assert.That(await EvalAsync($"get({holder}/TAKEN.NAME)")).IsEqualTo("dotted");
+			await Assert.That(await EvalAsync($"get({holder}/TAKEN`NAME)")).IsEqualTo("tree");
+		}
+	}
+
+	[Test]
+	public async Task ANameTheChangeKeptIsStillReachedByItsOwnName()
+	{
+		var holder = await TestIsolationHelpers.CreateTestThingAsync(CommandParser, ConnectionService, "TreeSepLiteral");
+		using (Separators(null))
+		{
+			await EvalAsync($"attrib_set({holder}/KEPT.NAME,dotted)");
+			await EvalAsync($"attrib_set({holder}/KEPT`NAME,tree)");
+		}
+
+		using (Separators("."))
+		{
+			await Assert.That(await EvalAsync($"get({holder}/KEPT.NAME)")).IsEqualTo("dotted");
+			await EvalAsync($"wipe({holder}/KEPT.NAME)");
+			await Assert.That(await EvalAsync($"get({holder}/KEPT`NAME)")).IsEqualTo("tree");
+			await Assert.That(await EvalAsync($"get({holder}/KEPT.NAME)")).IsEqualTo("tree");
+		}
+	}
+}

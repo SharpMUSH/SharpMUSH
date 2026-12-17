@@ -655,6 +655,12 @@ public partial class Commands
 		}
 
 		var name = ConfigGenerated.ConfigMetadata.PropertyMetadata[property].Name;
+		if (ConfigOptionWriter.DatabaseSettings.Contains(property))
+		{
+			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.ConfigOptionIsDatabaseSettingFormat), executor, name);
+			return new CallState(ErrorMessages.Returns.PermissionDenied);
+		}
+
 		if (!ConfigWriter.IsSettable(property))
 		{
 			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.ConfigOptionNotSettableFormat), executor, name);

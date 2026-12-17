@@ -1,0 +1,72 @@
+using SharpMUSH.Configuration.Options;
+
+namespace SharpMUSH.Library;
+
+/// <summary>
+/// The characters that separate the levels of an attribute tree. <c>`</c> is the only one stored: the
+/// <c>attribute_tree_separators</c> option lists extra characters a typed name or pattern may use in its place,
+/// and each is read as <c>`</c> before the name reaches storage, a lookup or a permission check. So
+/// <c>DATA.NAME</c> and <c>DATA`NAME</c> are one attribute, and every rule that holds for a tree holds for both.
+/// </summary>
+public static class AttributeTreeSeparators
+{
+	/// <summary>The separator an attribute tree is stored with.</summary>
+	public const char Stored = '`';
+
+	/// <summary>
+	/// The characters that may separate a tree as well: punctuation an attribute name may hold, less the
+	/// wildcards <c>*</c> and <c>?</c>, <c>`</c> itself, and <c>/</c>, which ends the object half of <c>obj/attr</c>.
+	/// </summary>
+	public const string Allowed = "!\"#$&'+,-.;<=>@|~";
+
+	/// <summary>
+	/// <paramref name="separators"/> as a set, each character once and in the order given; null when one of them
+	/// is not in <see cref="Allowed"/>. Blank means none.
+	/// </summary>
+	public static string? Normalized(string? separators)
+	{
+		var text = (separators ?? string.Empty).Replace(" ", string.Empty);
+		return text.All(Allowed.Contains) ? new string(text.Distinct().ToArray()) : null;
+	}
+
+	/// <summary>The characters in <paramref name="next"/> that <paramref name="current"/> does not hold.</summary>
+	public static string Added(string? current, string next)
+		=> new(next.Where(character => !(current ?? string.Empty).Contains(character)).ToArray());
+
+	/// <summary>Whether <paramref name="name"/> is a well-formed tree name: no empty level.</summary>
+	public static bool WellFormed(string name)
+		=> name.Length > 0 && name[0] != Stored && name[^1] != Stored && !name.Contains("``");
+
+	/// <summary>
+	/// <paramref name="name"/> with each of <paramref name="extra"/>'s characters read as <see cref="Stored"/>:
+	/// the name itself when it holds none of them, or no extra characters are set.
+	/// </summary>
+	public static string Typed(string name, string? extra)
+	{
+		if (string.IsNullOrEmpty(extra) || name.AsSpan().IndexOfAny(extra) < 0)
+		{
+			return name;
+		}
+
+		return string.Create(name.Length, (name, extra), static (span, state) =>
+		{
+			for (var i = 0; i < span.Length; i++)
+			{
+				var character = state.name[i];
+				span[i] = state.extra.Contains(character) ? Stored : character;
+			}
+		});
+	}
+
+	/// <summary>
+	/// <paramref name="name"/> as the game in <paramref name="options"/> reads a typed attribute name or wildcard
+	/// pattern (<see cref="Typed(string, string?)"/>). A regular expression is not typed this way: its <c>.</c> and
+	/// the rest keep their regex meaning. Options not yet loaded (<see langword="null"/>) add no separator.
+	/// </summary>
+	public static string Typed(string name, SharpMUSHOptions? options)
+		=> Typed(name, options?.Attribute?.TreeSeparators);
+
+	/// <summary>The levels of a typed attribute name: <see cref="Typed(string, SharpMUSHOptions)"/>, split.</summary>
+	public static string[] TypedPath(string name, SharpMUSHOptions? options)
+		=> Typed(name, options).Split(Stored);
+}

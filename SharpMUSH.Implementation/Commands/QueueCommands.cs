@@ -551,7 +551,7 @@ public partial class Commands
 			}
 		}
 
-		var dbRefAttribute = new DbRefAttribute(objectToNotify.Object().DBRef, attribute.Split("`"));
+		var dbRefAttribute = new DbRefAttribute(objectToNotify.Object().DBRef, AttributeTreeSeparators.TypedPath(attribute, Configuration.CurrentValue));
 		var validation = await ValidateSemaphoreAttribute(objectToNotify, dbRefAttribute.Attribute);
 		if (validation is Error<string> validationError) return await ReportSemaphoreCommandError(executor, validationError.Value);
 		var semaphores = parser.ServiceProvider.GetRequiredService<ISemaphoreQueue>();
@@ -692,7 +692,7 @@ public partial class Commands
 
 			case 2:
 				{
-					var customSemaphoreAttr = splitBySlashes[1].Split('`');
+					var customSemaphoreAttr = AttributeTreeSeparators.TypedPath(splitBySlashes[1], Configuration.CurrentValue);
 					var validation = await ValidateSemaphoreAttribute(foundObject, customSemaphoreAttr);
 
 					if (validation is Error<string> error)
@@ -713,7 +713,7 @@ public partial class Commands
 			// methods. If the attribute value is not a valid integer, an error is returned.
 			case 3 when switches.Contains("UNTIL"):
 				{
-					var customSemaphoreAttr = splitBySlashes[1].Split('`');
+					var customSemaphoreAttr = AttributeTreeSeparators.TypedPath(splitBySlashes[1], Configuration.CurrentValue);
 					var validation = await ValidateSemaphoreAttribute(foundObject, customSemaphoreAttr);
 
 					if (validation is Error<string> error)
@@ -729,7 +729,7 @@ public partial class Commands
 
 			case 3:
 				{
-					var customSemaphoreAttr = splitBySlashes[1].Split('`');
+					var customSemaphoreAttr = AttributeTreeSeparators.TypedPath(splitBySlashes[1], Configuration.CurrentValue);
 					var validation = await ValidateSemaphoreAttribute(foundObject, customSemaphoreAttr);
 
 					if (validation is Error<string> error)
@@ -869,7 +869,7 @@ public partial class Commands
 		{
 			return await NotifyService.PermissionDeniedNotControlledNorFlag(executor, objectToDrain, "LINK_OK");
 		}
-		var attribute = maybeAttribute?.Split("`") ?? DefaultSemaphoreAttributeArray;
+		var attribute = maybeAttribute is null ? DefaultSemaphoreAttributeArray : AttributeTreeSeparators.TypedPath(maybeAttribute, Configuration.CurrentValue);
 		var hasAll = switches.Contains("ALL");
 		var hasAny = switches.Contains("ANY");
 

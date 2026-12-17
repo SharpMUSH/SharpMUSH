@@ -2127,6 +2127,36 @@
   <data name="ConfigOptionNotSettableFormat" xml:space="preserve">
     <value>{0} cannot be set from inside the game.</value>
   </data>
+  <data name="ConfigOptionIsDatabaseSettingFormat" xml:space="preserve">
+    <value>{0} renames stored attributes, so it is set with @dbconfig/set {0}=&lt;value&gt;.</value>
+  </data>
+  <data name="DbConfigNoSuchSettingFormat" xml:space="preserve">
+    <value>There is no database setting named {0}. @dbconfig lists them.</value>
+  </data>
+  <data name="DbConfigStartedFormat" xml:space="preserve">
+    <value>{0} is now '{1}'. Attributes named with {2} are being renamed; @dbconfig/status shows how far it has got.</value>
+  </data>
+  <data name="DbConfigSetFormat" xml:space="preserve">
+    <value>{0} is now '{1}'. No stored attribute needs renaming.</value>
+  </data>
+  <data name="DbConfigRefusedFormat" xml:space="preserve">
+    <value>{0} was not changed: {1}</value>
+  </data>
+  <data name="DbConfigNoChangeYet" xml:space="preserve">
+    <value>No database setting has been changed on this world.</value>
+  </data>
+  <data name="DbConfigHeader" xml:space="preserve">
+    <value>Database settings</value>
+  </data>
+  <data name="DbConfigListHelp" xml:space="preserve">
+    <value>These rename stored data, so they are set with @dbconfig/set and not @config/set. @dbconfig/preview &lt;setting&gt;=&lt;value&gt; shows what would change.</value>
+  </data>
+  <data name="DbConfigStatusHeader" xml:space="preserve">
+    <value>Database setting change</value>
+  </data>
+  <data name="DbConfigPreviewHeaderFormat" xml:space="preserve">
+    <value>If {0} were '{1}'</value>
+  </data>
   <data name="ConfigInvalidValueFormat" xml:space="preserve">
     <value>'{1}' is not a valid value for {0}.</value>
   </data>

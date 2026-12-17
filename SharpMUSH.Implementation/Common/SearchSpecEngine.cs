@@ -46,7 +46,8 @@ public static class SearchSpecEngine
 		AnySharpObject executor,
 		DBRef? ownerFilter,
 		IReadOnlyList<SearchPair> pairs,
-		bool useRegex)
+		bool useRegex,
+		string? treeSeparators = null)
 	{
 		var hadErrors = false;
 		var types = new List<string>();
@@ -142,7 +143,7 @@ public static class SearchSpecEngine
 					break;
 				// SharpMUSH's own class: candidates come from an attribute index (@attribute/index), never a scan.
 				case "INDEX":
-					switch (await IndexProbeAsync(mediator, restriction))
+					switch (await IndexProbeAsync(mediator, restriction, treeSeparators))
 					{
 						case AttributeIndexProbe probe:
 							indexProbe = probe;
@@ -380,10 +381,13 @@ public static class SearchSpecEngine
 	/// the notification that rejects the spec. There is no fall back to a scan: a building index answers
 	/// <c>#-1 INDEX BUILDING</c> from <c>lsearch()</c>.
 	/// </summary>
-	private static async ValueTask<Result<AttributeIndexProbe>> IndexProbeAsync(IMediator mediator, string restriction)
+	private static async ValueTask<Result<AttributeIndexProbe>> IndexProbeAsync(IMediator mediator, string restriction,
+		string? treeSeparators)
 	{
 		var colon = restriction.IndexOf(':');
-		var name = colon > 0 ? restriction[..colon].Trim().ToUpperInvariant() : string.Empty;
+		var name = colon > 0
+			? AttributeTreeSeparators.Typed(restriction[..colon].Trim(), treeSeparators).ToUpperInvariant()
+			: string.Empty;
 		if (name.Length == 0)
 		{
 			return new Error<string>(nameof(ErrorMessages.Notifications.SearchIndexSyntax));

@@ -637,7 +637,7 @@ public partial class Functions
 		{
 			outcome = await SearchSpecEngine.ExecuteResultAsync(
 				parser, Mediator, LocateService, AttributeService, BooleanExpressionParser, PermissionService,
-				executor, owner, pairs, useRegex);
+				executor, owner, pairs, useRegex, Configuration.CurrentValue.Attribute.TreeSeparators);
 		}
 		catch (System.Text.RegularExpressions.RegexParseException) when (useRegex)
 		{

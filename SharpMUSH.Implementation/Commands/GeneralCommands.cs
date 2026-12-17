@@ -704,6 +704,7 @@ public partial class Commands
 		AnySharpObject executor, AnySharpObject viewing, string pattern)
 	{
 		var viewingRef = viewing.Object().DBRef;
+		pattern = AttributeTreeSeparators.Typed(pattern, Configuration.CurrentValue);
 
 		if (!pattern.Contains('*') && !pattern.Contains('?') && !pattern.EndsWith('`'))
 		{

@@ -103,6 +103,10 @@ internal static class EngineRegistration
 		services.AddSingleton<IExpandedObjectDataService, ExpandedObjectDataService>();
 		services.AddSingleton<IAttributeService, AttributeService>();
 		services.AddSingleton<IAttributeIndexBuilder, AttributeIndexBuilder>();
+		services.AddSingleton<IAttributeTreeSeparatorConversion>(sp => new AttributeTreeSeparatorConversion(
+			sp.GetRequiredService<Mediator.IMediator>(), sp.GetRequiredService<SharpMUSH.Library.IExpandedDataStore>(),
+			sp.GetRequiredService<IConfigOptionWriter>(), sp.GetService<TimeProvider>() ?? TimeProvider.System,
+			sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<AttributeTreeSeparatorConversion>>()));
 		services.AddSingleton<IWikiFactIndexBuilder, WikiFactIndexBuilder>();
 		services.AddSingleton<IEngineCommandInvoker, EngineCommandInvoker>();
 		services.AddSingleton<IRelationshipCycleChecker, RelationshipCycleChecker>();

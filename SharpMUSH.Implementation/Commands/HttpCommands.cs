@@ -111,7 +111,7 @@ public partial class Commands
 				var requestUri = uri;
 				var requestBody = isGet ? null : dataArg?.Message.ToPlainText();
 				var outputLimit = parser.CurrentState.OutputLimit;
-				var dbRefAttribute = new DbRefAttribute(found.Object()!.DBRef, attrName.Split("`"));
+				var dbRefAttribute = new DbRefAttribute(found.Object()!.DBRef, AttributeTreeSeparators.TypedPath(attrName, Configuration.CurrentValue));
 				// Capture the caller before the request runs; its later mutations belong to its own entry.
 				var callbackState = parser.CurrentState.SnapshotForQueuedAction();
 
