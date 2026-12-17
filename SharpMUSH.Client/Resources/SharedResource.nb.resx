@@ -10599,4 +10599,22 @@
   <data name="NavLayoutStyleSaveFailed" xml:space="preserve">
     <value>Kunne ikke lagre layoutstilen: {0}</value>
   </data>
+  <data name="AdmDbSepNameBacktick" xml:space="preserve">
+    <value>Backtick</value>
+  </data>
+  <data name="AdmDbSepNameDot" xml:space="preserve">
+    <value>Punktum</value>
+  </data>
+  <data name="AdmDbSepNameDash" xml:space="preserve">
+    <value>Bindestrek</value>
+  </data>
+  <data name="AdmDbSepNameUnderscore" xml:space="preserve">
+    <value>Understrek</value>
+  </data>
+  <data name="AdmDbSepNameTilde" xml:space="preserve">
+    <value>Tilde</value>
+  </data>
+  <data name="AdmDbSepNameApostrophe" xml:space="preserve">
+    <value>Apostrof</value>
+  </data>
 </root>

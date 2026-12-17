@@ -34,7 +34,6 @@
 	color: var(--text-dim);
 }
 
-.dbset-value,
 .dbset-kept code {
 	font-family: var(--font-mono);
 }
@@ -154,4 +153,16 @@
 	letter-spacing: 0.04em;
 	text-transform: uppercase;
 	color: var(--accent);
+}
+
+.dbset-sep-head {
+	display: flex;
+	align-items: baseline;
+	gap: var(--space-3);
+}
+
+.dbset-sep-name {
+	font-size: var(--text-sm);
+	font-weight: 600;
+	color: var(--text);
 }

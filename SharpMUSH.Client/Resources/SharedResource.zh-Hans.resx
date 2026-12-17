@@ -10599,4 +10599,22 @@
   <data name="NavLayoutStyleSaveFailed" xml:space="preserve">
     <value>无法保存布局样式：{0}</value>
   </data>
+  <data name="AdmDbSepNameBacktick" xml:space="preserve">
+    <value>反引号</value>
+  </data>
+  <data name="AdmDbSepNameDot" xml:space="preserve">
+    <value>句点</value>
+  </data>
+  <data name="AdmDbSepNameDash" xml:space="preserve">
+    <value>连字符</value>
+  </data>
+  <data name="AdmDbSepNameUnderscore" xml:space="preserve">
+    <value>下划线</value>
+  </data>
+  <data name="AdmDbSepNameTilde" xml:space="preserve">
+    <value>波浪号</value>
+  </data>
+  <data name="AdmDbSepNameApostrophe" xml:space="preserve">
+    <value>撇号</value>
+  </data>
 </root>

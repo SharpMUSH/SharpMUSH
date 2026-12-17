@@ -14545,10 +14545,10 @@
     <value>Finished</value>
   </data>
   <data name="AdmDbSepBacktickOnly" xml:space="preserve">
-    <value>` only</value>
+    <value>{0} only</value>
   </data>
   <data name="AdmDbSepBacktickAnd" xml:space="preserve">
-    <value>` and {0}</value>
+    <value>{0} and {1}</value>
   </data>
   <data name="AdmAttrKeys" xml:space="preserve">
     <value>Attribute keys</value>
@@ -16004,5 +16004,26 @@
   </data>
   <data name="PkgUninstallLayoutBody" xml:space="preserve">
     <value>Its layout styles leave the list, and players who chose one get the game's default. It is refused while one of its layout styles is the game's default.</value>
+  </data>
+  <data name="AdmDbSepNameBacktick" xml:space="preserve">
+    <value>Backtick</value>
+  </data>
+  <data name="AdmDbSepNameDot" xml:space="preserve">
+    <value>Dot</value>
+  </data>
+  <data name="AdmDbSepNameDash" xml:space="preserve">
+    <value>Dash</value>
+  </data>
+  <data name="AdmDbSepNameUnderscore" xml:space="preserve">
+    <value>Underscore</value>
+  </data>
+  <data name="AdmDbSepNameTilde" xml:space="preserve">
+    <value>Tilde</value>
+  </data>
+  <data name="AdmDbSepNameApostrophe" xml:space="preserve">
+    <value>Apostrophe</value>
+  </data>
+  <data name="AdmDbSepNamed" xml:space="preserve">
+    <value>{0} ({1})</value>
   </data>
 </root>
