@@ -457,7 +457,7 @@ Audit actions: `plugin.enable`, `plugin.disable`, `plugin.upload`, `plugin.insta
 
 `@shutdown/reboot` (needs `server.operate`) and the **Restart** button on the Plugins tab
 (`POST api/server/restart`) restart the engine. Everyone is told
-`GAME: Reboot w/o disconnect by <name>, please wait.`, then the process stops and its supervisor starts it
+`[GAME] Reboot w/o disconnect by <name>, please wait.`, then the process stops and its supervisor starts it
 again (Docker `restart: unless-stopped`, which every shipped compose file sets; Kubernetes; systemd). Client
 connections stay open because the connection server holds them. Run by hand without a supervisor, the server
 simply stops.

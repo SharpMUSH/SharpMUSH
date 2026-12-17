@@ -6,14 +6,14 @@ public static partial class ErrorMessages
 {
 	public static partial class Notifications
 	{
-		// --- GAME: broadcast notifications (PennMUSH src/bsd.c, src/game.c, src/conf.c) ---
+		// --- Game-wide notices, each shown as a [GAME] notice (GameNotice; PennMUSH src/bsd.c, src/game.c, src/conf.c) ---
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string GameShutdownBy = "GAME: Shutdown by {0}";
-		public const string GameShutdownExternal = "GAME: Shutdown by external signal";
-		public const string GameSavingDatabase = "GAME: Saving database.";
-		public const string GameSaveComplete = "GAME: Save complete.";
-		public const string GameSaveIn1Minute = "GAME: Database save in 1 minute.";
-		public const string GameSaveIn5Minutes = "GAME: Database save in 5 minutes.";
+		public const string GameShutdownBy = "Shutdown by {0}";
+		public const string GameShutdownExternal = "Shutdown by external signal";
+		public const string GameSavingDatabase = "Backing up the database.";
+		public const string GameSaveComplete = "Backup complete.";
+		public const string GameSaveIn1Minute = "Backing up the database in 1 minute.";
+		public const string GameSaveIn5Minutes = "Backing up the database in 5 minutes.";
 		public const string GameHasConnected = "has connected.";
 		public const string GameHasReconnected = "has reconnected.";
 		public const string GameHasDisconnected = "has disconnected.";
@@ -24,18 +24,18 @@ public static partial class ErrorMessages
 		public const string GameHasPartiallyHiddenDisconnected = "has partially HIDDEN-disconnected.";
 		public const string YouHavePartiallyDisconnected = "You have partially disconnected.";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string GameRebootBy = "GAME: Reboot w/o disconnect by {0}, please wait.";
-		public const string GameRebootFinished = "GAME: Reboot finished.";
-		public const string GameRebootFailed = "GAME: Reboot failed.";
-		public const string GameDbSaveFailed = "GAME: ERROR! Database save failed!";
-		public const string GameDbConsistencyCheck = "GAME: Performing database consistency check.";
-		public const string GameDbConsistencyDone = "GAME: Database consistency check complete.";
+		public const string GameRebootBy = "Reboot w/o disconnect by {0}, please wait.";
+		public const string GameRebootFinished = "Reboot finished.";
+		public const string GameRebootFailed = "Reboot failed.";
+		public const string GameDbSaveFailed = "Database backup failed.";
+		public const string GameDbConsistencyCheck = "Performing database consistency check.";
+		public const string GameDbConsistencyDone = "Database consistency check complete.";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string GameSuspectCreated = "GAME: Suspect {0} created.";
+		public const string GameSuspectCreated = "Suspect {0} created.";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string GameSuspectActivity = "GAME: Suspect {0}";
+		public const string GameSuspectActivity = "Suspect {0}";
 
-		public const string GameRebootNoDisconnect = "GAME: Reboot w/o disconnect from game account, please wait.";
+		public const string GameRebootNoDisconnect = "Reboot w/o disconnect from game account, please wait.";
 
 		// --- SOCKSET / @SOCKSET (PennMUSH src/bsd.c sockset()) ---
 		public const string SocksetNotConnected = "You are not connected?";

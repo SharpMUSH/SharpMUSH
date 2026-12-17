@@ -550,24 +550,24 @@
     <value>You do not have the power over body and mind!</value>
   </data>
 
-  <!-- GAME: broadcast notifications -->
+  <!-- Game-wide notices, each shown as a [GAME] notice (GameNotice) -->
   <data name="GameShutdownBy" xml:space="preserve">
-    <value>GAME: Shutdown by {0}</value>
+    <value>Shutdown by {0}</value>
   </data>
   <data name="GameShutdownExternal" xml:space="preserve">
-    <value>GAME: Shutdown by external signal</value>
+    <value>Shutdown by external signal</value>
   </data>
   <data name="GameSavingDatabase" xml:space="preserve">
-    <value>GAME: Saving database.</value>
+    <value>Backing up the database.</value>
   </data>
   <data name="GameSaveComplete" xml:space="preserve">
-    <value>GAME: Save complete.</value>
+    <value>Backup complete.</value>
   </data>
   <data name="GameSaveIn1Minute" xml:space="preserve">
-    <value>GAME: Database save in 1 minute.</value>
+    <value>Backing up the database in 1 minute.</value>
   </data>
   <data name="GameSaveIn5Minutes" xml:space="preserve">
-    <value>GAME: Database save in 5 minutes.</value>
+    <value>Backing up the database in 5 minutes.</value>
   </data>
   <data name="GameHasConnected" xml:space="preserve">
     <value>has connected.</value>
@@ -582,30 +582,30 @@
     <value>has partially disconnected.</value>
   </data>
   <data name="GameRebootBy" xml:space="preserve">
-    <value>GAME: Reboot w/o disconnect by {0}, please wait.</value>
+    <value>Reboot w/o disconnect by {0}, please wait.</value>
   </data>
   <data name="GameRebootFinished" xml:space="preserve">
-    <value>GAME: Reboot finished.</value>
+    <value>Reboot finished.</value>
   </data>
   <data name="GameRebootFailed" xml:space="preserve">
-    <value>GAME: Reboot failed.</value>
+    <value>Reboot failed.</value>
   </data>
   <data name="GameDbSaveFailed" xml:space="preserve">
-    <value>GAME: ERROR! Database save failed!</value>
+    <value>Database backup failed.</value>
   </data>
   <data name="GameDbConsistencyCheck" xml:space="preserve">
-    <value>GAME: Performing database consistency check.</value>
+    <value>Performing database consistency check.</value>
   </data>
   <data name="GameDbConsistencyDone" xml:space="preserve">
-    <value>GAME: Database consistency check complete.</value>
+    <value>Database consistency check complete.</value>
   </data>
   <data name="GameSuspectCreated" xml:space="preserve">
-    <value>GAME: Suspect {0} created.</value>
+    <value>Suspect {0} created.</value>
   </data>
 
   <!-- Reboot / shutdown broadcast -->
   <data name="GameRebootNoDisconnect" xml:space="preserve">
-    <value>GAME: Reboot w/o disconnect from game account, please wait.</value>
+    <value>Reboot w/o disconnect from game account, please wait.</value>
   </data>
 
   <!-- Pueblo protocol (value includes trailing CRLF per protocol spec) -->

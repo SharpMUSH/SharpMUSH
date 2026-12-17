@@ -71,7 +71,8 @@ public partial class Commands
 		}
 		else if (switches.Contains("PARANOID"))
 		{
-			await GameBroadcastService.BroadcastToFlagAsync(Library.Services.BackupRunner.Staff, "", ErrorMessages.Notifications.GameSavingDatabase);
+			// The world is always on disk, so there is nothing to save first: the game is shutting down, and says so.
+			await GameBroadcastService.BroadcastShutdownAsync(executorName, isReboot: false);
 			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.ShutdownParanoidInitiated), executor);
 			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.ShutdownParanoidDatabase), executor);
 			Logger.LogWarning("PARANOID SHUTDOWN requested by {Executor}", executorName);

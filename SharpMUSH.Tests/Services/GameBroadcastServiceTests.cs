@@ -200,7 +200,7 @@ public class GameBroadcastServiceTests
 
 		var service = new GameBroadcastService(connectionService, notifyService, mediator);
 
-		await service.BroadcastToFlagAsync(BackupRunner.Staff, "", "GAME: Saving database.");
+		await service.BroadcastToFlagAsync(BackupRunner.Staff, "", "GAME: Backing up the database.");
 
 		await notifyService.Received(1).Notify(1, Arg.Any<SharpMessage>());
 		await notifyService.Received(1).Notify(2, Arg.Any<SharpMessage>());

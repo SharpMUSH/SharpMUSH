@@ -42,4 +42,14 @@ public class ReadPennMushConfigDumpTests
 
 		await Assert.That(dump.DumpMessage).IsEqualTo("Second.");
 	}
+
+	/// <summary>PennMUSH's messages start with their own <c>GAME:</c>; SharpMUSH shows each after the <c>[GAME]</c> lead.</summary>
+	[Test]
+	public async Task PennMushsGameLeadIsLeftToTheBadge()
+	{
+		var dump = Import("dump_message GAME: Saving database. Game may freeze for a few moments.", "dump_complete Done saving.").Options.Dump;
+
+		await Assert.That(dump.DumpMessage).IsEqualTo("Saving database. Game may freeze for a few moments.");
+		await Assert.That(dump.DumpComplete).IsEqualTo("Done saving.");
+	}
 }

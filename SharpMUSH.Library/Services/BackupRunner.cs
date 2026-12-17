@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using SharpMUSH.Configuration.Options;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Markup;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Services.Interfaces;
 
@@ -15,8 +16,8 @@ public class BackupRunner(
 	IOptionsWrapper<SharpMUSHOptions> options,
 	ILogger<BackupRunner> logger) : IBackupRunner
 {
-	/// <summary>PennMUSH's own text for a failed save (src/game.c:344), shown to wizards and royalty.</summary>
-	public const string SaveFailed = "GAME: ERROR! Database save failed!";
+	/// <summary>PennMUSH's notice of a failed save (src/game.c:344), for the backup a save is here; shown to wizards and royalty.</summary>
+	public const string SaveFailed = ErrorMessages.Notifications.GameDbSaveFailed;
 
 	/// <summary>Who hears the save notices: connected wizards and royalty, never other players.</summary>
 	public static readonly IReadOnlyCollection<string> Staff = ["WIZARD", "ROYALTY"];
@@ -74,7 +75,7 @@ public class BackupRunner(
 		logger.LogError("World backup failed: {Reason}", error.Value);
 		await events.TriggerEventAsync(SharpEvents.BackupError, enactor, error.Value);
 		await events.TriggerEventAsync(SharpEvents.DumpError, enactor, SaveFailed, NoFork, $"PERROR {error.Value}");
-		await broadcast.BroadcastToFlagAsync(Staff, "", SaveFailed);
+		await broadcast.BroadcastToFlagAsync(Staff, "", GameNotice.Of(SaveFailed, NoticeKind.Error));
 		return error;
 	}
 
@@ -86,7 +87,7 @@ public class BackupRunner(
 	{
 		if (!string.IsNullOrEmpty(message))
 		{
-			await broadcast.BroadcastToFlagAsync(Staff, "", message);
+			await broadcast.BroadcastToFlagAsync(Staff, "", GameNotice.Of(message));
 		}
 	}
 }

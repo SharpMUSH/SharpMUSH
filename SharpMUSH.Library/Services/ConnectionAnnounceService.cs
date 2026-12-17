@@ -8,6 +8,7 @@ using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Commands.Database;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.Extensions;
+using SharpMUSH.Library.Markup;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Notifications;
 using SharpMUSH.Library.ParserInterfaces;
@@ -51,10 +52,10 @@ public class ConnectionAnnounceService(
 			if (await player.HasFlag("SUSPECT"))
 			{
 				await gameBroadcastService.BroadcastToFlagAsync(
-					"WIZARD", MarkupText.Concat(MarkupText.Plain(string.Format(ErrorMessages.Notifications.GameSuspectActivity, string.Empty)), fullMessage));
+					"WIZARD", GameNotice.Of(MarkupText.Concat(MarkupText.Plain(string.Format(ErrorMessages.Notifications.GameSuspectActivity, string.Empty)), fullMessage)));
 			}
 
-			var gameLine = MarkupText.Concat(MarkupText.Plain("GAME: "), fullMessage);
+			var gameLine = GameNotice.Of(fullMessage);
 			if (isDark)
 			{
 				await gameBroadcastService.BroadcastToFlagAsync(["ROYALTY", "WIZARD"], "HEAR_CONNECT", gameLine);
@@ -211,10 +212,10 @@ public class ConnectionAnnounceService(
 		if (await player.HasFlag("SUSPECT"))
 		{
 			await gameBroadcastService.BroadcastToFlagAsync(
-				"WIZARD", MarkupText.Concat(MarkupText.Plain(string.Format(ErrorMessages.Notifications.GameSuspectActivity, string.Empty)), fullMessage));
+				"WIZARD", GameNotice.Of(MarkupText.Concat(MarkupText.Plain(string.Format(ErrorMessages.Notifications.GameSuspectActivity, string.Empty)), fullMessage)));
 		}
 
-		var gameLine = MarkupText.Concat(MarkupText.Plain("GAME: "), fullMessage);
+		var gameLine = GameNotice.Of(fullMessage);
 		if (isDark)
 		{
 			await gameBroadcastService.BroadcastToFlagAsync(["ROYALTY", "WIZARD"], "HEAR_CONNECT", gameLine);
