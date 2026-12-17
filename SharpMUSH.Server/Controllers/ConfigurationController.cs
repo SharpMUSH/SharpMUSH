@@ -24,6 +24,7 @@ namespace SharpMUSH.Server.Controllers;
 public class ConfigurationController(
 	IOptionsWrapper<SharpMUSHOptions> options,
 	IConfigOptionWriter config,
+	IConfigConflictService conflicts,
 	MushCnfImportService mushCnf,
 	IAuditLog audit,
 	ILogger<ConfigurationController> logger)
@@ -124,6 +125,24 @@ public class ConfigurationController(
 			logger.LogError(ex, "Error updating configuration");
 			return BadRequest(new { errors = new Dictionary<string, string> { ["_global"] = ex.Message } });
 		}
+	}
+
+	/// <summary>
+	/// What already in the world the unsaved <paramref name="updates"/> (the body <c>PATCH</c> takes) would
+	/// conflict with: one report for each option they make tighter that finds something. Stores nothing.
+	/// </summary>
+	[HttpPost("conflicts")]
+	public async Task<ActionResult<IReadOnlyList<ConfigConflictReport>>> FindConflicts(
+		[FromBody] Dictionary<string, JsonElement> updates, CancellationToken cancellationToken)
+	{
+		var current = await config.CurrentAsync();
+		var proposed = ApplyUpdates(current, updates, [], out var errors);
+		if (errors.Count > 0)
+		{
+			return BadRequest(new { errors });
+		}
+
+		return Ok(await conflicts.FindAsync(current, proposed, cancellationToken));
 	}
 
 	/// <summary>

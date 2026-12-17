@@ -36,6 +36,20 @@ public class AdminConfigService(ILogger<AdminConfigService> logger, IHttpClientF
 		return result;
 	}
 
+	/// <summary>
+	/// What already in the game the unsaved <paramref name="changes"/> would conflict with: one report for each name
+	/// rule, limit or page log retention they make tighter that finds something. Stores nothing.
+	/// </summary>
+	public async Task<ApiResult<List<ConfigConflictReport>>> FindConflictsAsync(Dictionary<string, object?> changes)
+	{
+		var result = await Client.PostApiAsync<Dictionary<string, object?>, List<ConfigConflictReport>>(
+			"/api/configuration/conflicts", changes, "The server returned no conflict report.");
+		if (result is ApiFailure failure)
+			logger.LogWarning("Checking the unsaved configuration for conflicts failed: {Reason}", failure.Message);
+
+		return result;
+	}
+
 	/// <summary>Sends the changed values; the server answers with the configuration it now runs with.</summary>
 	/// <remarks>
 	/// Not on <see cref="ApiCall"/>, deliberately: a refused save answers

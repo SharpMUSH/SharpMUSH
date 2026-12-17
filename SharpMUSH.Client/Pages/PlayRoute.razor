@@ -53,7 +53,7 @@ else
     {
         Sessions.FocusChanged += OnFocusChanged;
         // A character the tab opens or closes gains or loses its page.
-        Sessions.Changed += OnSessionsChanged;
+        Sessions.SessionListChanged += OnSessionsChanged;
         // /play and /client are one page: going from one to the other keeps it and sets no parameter, so the route is
         // read again here rather than in OnParametersSet.
         Navigation.LocationChanged += OnLocationChanged;
@@ -94,7 +94,7 @@ else
         // Every other page wears the theme of the character being played.
         Themes.ReleasePage();
         Sessions.FocusChanged -= OnFocusChanged;
-        Sessions.Changed -= OnSessionsChanged;
+        Sessions.SessionListChanged -= OnSessionsChanged;
         Navigation.LocationChanged -= OnLocationChanged;
     }
 }

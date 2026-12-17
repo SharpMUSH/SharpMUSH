@@ -152,6 +152,28 @@ public class ClientCharactersTests : TrackingBunitContext
 	}
 
 	[Test]
+	public async Task A_line_heard_behind_does_not_write_the_connected_characters_again()
+	{
+		var rig = await BuildAsync(Ash, Brin);
+		rig.Sessions.KeepsSessions = true;
+		await rig.Characters.ConnectAllAsync();
+		rig.Opened[0].IsConnected.Returns(true);
+		rig.Opened[0].Identity.Returns(new TerminalIdentity("headwiz", "#6:1"));
+		rig.Opened[0].ConnectionStateChanged += Raise.Event<Action<bool>>(true);
+		var before = Writes();
+
+		for (var i = 0; i < 24; i++)
+			rig.Opened[0].LineReceived += Raise.Event<Action<SharpMUSH.Client.Models.TerminalLine>>(
+				new SharpMUSH.Client.Models.TerminalLine(DateTime.UnixEpoch, $"line {i}", SharpMUSH.Client.Models.TerminalLineSource.Server));
+
+		await Assert.That(rig.Sessions.Sessions[1].Unseen).IsEqualTo(24);
+		await Assert.That(Writes()).IsEqualTo(before);
+
+		int Writes() => JSInterop.Invocations.Count(call => call.Identifier == "sessionStorage.setItem"
+			&& (string?)call.Arguments[0] == ClientCharacters.RememberedKey);
+	}
+
+	[Test]
 	public async Task Connect_all_connects_every_character_but_the_one_in_front()
 	{
 		var rig = await BuildAsync(Ash, Brin, Cole);

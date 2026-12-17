@@ -1,7 +1,7 @@
 format: "1.28"
 package: scene
 title: "Scene System"
-version: 1.32.0
+version: 1.32.1
 authors: [SharpMUSH]
 description: "Scene Logger: pose/say/semipose capture into the Scene System, plus the +scene/* player verbs. Ships the game policy the C# engine deliberately omits, including who may be associated with a scene."
 license: MIT
@@ -344,6 +344,15 @@ objects:
       # when it gives nothing, as the built-in speech commands read it (PennMUSH do_say, do_pose, do_emit).
       FUN`SPEECHMOD: |-
         [setq(speechmod,uargs(%0/SPEECHMOD,message,%1,type,%2))][if(strlen(%q<speechmod>),%q<speechmod>,%1)]
+      # 1 when the Logger may run speaker %0's FORMAT`%1, own or inherited from the Ancestor Player. Under safer_ufun
+      # a WIZARD object may not run God's attributes (PennMUSH CanEval), and @message refuses a format it may not run
+      # and sends nothing. message() with no recipients answers that refusal without running the format.
+      FUN`FORMAT`RUNS: |-
+        not(strmatch(message(,,%0/FORMAT`%1),#-1*))
+      # The <obj>/<attr> a hook gives @message for speaker %0's line of kind %1: their FORMAT`%1, or the Logger's own
+      # FORMAT`%1, which it does not have, so the line is the hook's default literal, when it may not run theirs.
+      FUN`FORMAT: |-
+        [if(u(%!/FUN`FORMAT`RUNS,%0,%1),%0,%!)]/FORMAT`%1
       # 1 when type %0 is drawn under a rule: any type but a band, message or notice, a removed one included.
       FUN`TYPE`FRAMED: |-
         not(match(band message notice,scenetype(lcstr(%0),presentation)))
@@ -642,7 +651,9 @@ objects:
       #                via the @message `##` recipient token, as PennMUSH's unparse_dbref), and
       #                %# = the speaker. To split "You…" vs "Name…", strmatch(%1,%#) is true only
       #                for the speaker's own copy. FORMAT`<TYPE>` defaults are seeded by the
-      #                Ancestor Player; absent it, the <default> literal is used.
+      #                Ancestor Player; absent it, the <default> literal is used. FUN`FORMAT picks
+      #                it, and names the Logger instead when the Logger may not run the speaker's
+      #                format (God's, under safer_ufun), so that speaker still hears the default.
       #   commas inside the <default> literal use [chr(44)] (NOT a literal `,`): @message is
       #   CB.RSArgs and splits its RHS on commas BEFORE evaluating each arg, and a backslash-escaped
       #   `\,` does not survive the $-command body parse + RSArgs split (it shifts the obj/attr arg,
@@ -719,12 +730,12 @@ objects:
       # a line no scene records; the room then gets the rule as it is before the line, and the footer after it. Named arguments
       # belong to this one call, so nothing left over from the speaker's own code can leak in.
       INC`CAPTURE`LINE: |-
-        think setq(pose_id,last(sceneposes(%<scene>))); @if hasattrval(%#,FORMAT`%<verb>)={@if u(%!/FUN`TYPE`FRAMED,%<type>)={@remit %<room>=u(%!/FUN`POSE`RULE,%<scene>,%q<pose_id>)}; @if strlen(%<self>)={think message(%#,%<self>,%#/FORMAT`%<verb>,%<words>,##,,,,,,,,,spoof %<speech>)}; think message(%<hearers>,%<heard>,%#/FORMAT`%<verb>,%<words>,##,,,,,,,,,spoof %<speech>); @if u(%!/FUN`TYPE`FRAMED,%<type>)={@remit %<room>=u(%!/FUN`POSE`FOOTER,%<scene>,%q<pose_id>)}},{@if strlen(%<self>)={think message(%#,%<self>,%!/FUN`POSE`DRAW,%<type>,%q<pose_id>,%<self>,%<scene>,##,,,,,,spoof %<speech>)}; think message(%<hearers>,%<heard>,%!/FUN`POSE`DRAW,%<type>,%q<pose_id>,%<line>,%<scene>,##,,,,,,spoof %<speech>)}
+        think setq(pose_id,last(sceneposes(%<scene>))); @if cand(hasattrval(%#,FORMAT`%<verb>),u(%!/FUN`FORMAT`RUNS,%#,%<verb>))={@if u(%!/FUN`TYPE`FRAMED,%<type>)={@remit %<room>=u(%!/FUN`POSE`RULE,%<scene>,%q<pose_id>)}; @if strlen(%<self>)={think message(%#,%<self>,%#/FORMAT`%<verb>,%<words>,##,,,,,,,,,spoof %<speech>)}; think message(%<hearers>,%<heard>,%#/FORMAT`%<verb>,%<words>,##,,,,,,,,,spoof %<speech>); @if u(%!/FUN`TYPE`FRAMED,%<type>)={@remit %<room>=u(%!/FUN`POSE`FOOTER,%<scene>,%q<pose_id>)}},{@if strlen(%<self>)={think message(%#,%<self>,%!/FUN`POSE`DRAW,%<type>,%q<pose_id>,%<self>,%<scene>,##,,,,,,spoof %<speech>)}; think message(%<hearers>,%<heard>,%!/FUN`POSE`DRAW,%<type>,%q<pose_id>,%<line>,%<scene>,##,,,,,,spoof %<speech>)}
 
       # Built-in POSE (MoreCommands.Pose) emits: "<name> <message>" to the room.
       CMD`CAPTURE`POSE:
         value: |-
-          $(?is)^(pose |\:)(.*)$: think setq(words,u(%!/FUN`SPEECHMOD,%#,%2,:)); @include %!/INC`CAPTURE`DECIDE; @if %q<will_capture>={@scene/addpose %q<scene_id>=%#,[scenemember(%q<scene_id>,%#,showas)],%q<room_id>,ic,pose,,%q<poser_name> %q<words>; @include/args %!/INC`CAPTURE`LINE=type,IC,verb,POSE,speech,pose,self,,words,%q<words>,line,%q<poser_name> %q<words>,heard,%q<poser_name> %q<words>,hearers,%q<hearers>,scene,%q<scene_id>,room,%q<room_id>},{@message/spoof/pose %q<hearers>=%q<poser_name> %q<words>,%#/FORMAT`POSE,%q<words>,##}
+          $(?is)^(pose |\:)(.*)$: think setq(words,u(%!/FUN`SPEECHMOD,%#,%2,:))[setq(format,u(%!/FUN`FORMAT,%#,POSE))]; @include %!/INC`CAPTURE`DECIDE; @if %q<will_capture>={@scene/addpose %q<scene_id>=%#,[scenemember(%q<scene_id>,%#,showas)],%q<room_id>,ic,pose,,%q<poser_name> %q<words>; @include/args %!/INC`CAPTURE`LINE=type,IC,verb,POSE,speech,pose,self,,words,%q<words>,line,%q<poser_name> %q<words>,heard,%q<poser_name> %q<words>,hearers,%q<hearers>,scene,%q<scene_id>,room,%q<room_id>},{@message/spoof/pose %q<hearers>=%q<poser_name> %q<words>,%q<format>,%q<words>,##}
         flags: [REGEXP]
 
       # Built-in SAY (MoreCommands.Say) emits "You say, \"<msg>\"" to the speaker
@@ -734,19 +745,19 @@ objects:
       # lcon() (the speaker is filtered out by dbref number, since lcon() may list objids).
       CMD`CAPTURE`SAY:
         value: |-
-          $(?is)^(say |")(.*)$: think setq(words,u(%!/FUN`SPEECHMOD,%#,%2,")); @include %!/INC`CAPTURE`DECIDE; @if %q<will_capture>={@scene/addpose %q<scene_id>=%#,[scenemember(%q<scene_id>,%#,showas)],%q<room_id>,ic,say,,%q<poser_name> says\, "%q<words>"; @include/args %!/INC`CAPTURE`LINE=type,IC,verb,SAY,speech,say,self,You say[chr(44)] "%q<words>",words,%q<words>,line,%q<poser_name> says[chr(44)] "%q<words>",heard,%q<poser_name> says[chr(44)] "%q<words>",hearers,[iter(%q<hearers>,if(strmatch(before(%i0,:),%#),,%i0))],scene,%q<scene_id>,room,%q<room_id>},{@message/spoof/say [iter(%q<hearers>,if(strmatch(before(%i0,:),%#),,%i0))]=%q<poser_name> says[chr(44)] "%q<words>",%#/FORMAT`SAY,%q<words>,##; @if %q<may_speak>={@message/spoof/say %#=You say[chr(44)] "%q<words>",%#/FORMAT`SAY,%q<words>,##}}
+          $(?is)^(say |")(.*)$: think setq(words,u(%!/FUN`SPEECHMOD,%#,%2,"))[setq(format,u(%!/FUN`FORMAT,%#,SAY))]; @include %!/INC`CAPTURE`DECIDE; @if %q<will_capture>={@scene/addpose %q<scene_id>=%#,[scenemember(%q<scene_id>,%#,showas)],%q<room_id>,ic,say,,%q<poser_name> says\, "%q<words>"; @include/args %!/INC`CAPTURE`LINE=type,IC,verb,SAY,speech,say,self,You say[chr(44)] "%q<words>",words,%q<words>,line,%q<poser_name> says[chr(44)] "%q<words>",heard,%q<poser_name> says[chr(44)] "%q<words>",hearers,[iter(%q<hearers>,if(strmatch(before(%i0,:),%#),,%i0))],scene,%q<scene_id>,room,%q<room_id>},{@message/spoof/say [iter(%q<hearers>,if(strmatch(before(%i0,:),%#),,%i0))]=%q<poser_name> says[chr(44)] "%q<words>",%q<format>,%q<words>,##; @if %q<may_speak>={@message/spoof/say %#=You say[chr(44)] "%q<words>",%q<format>,%q<words>,##}}
         flags: [REGEXP]
 
       # Built-in SEMIPOSE (MoreCommands.SemiPose) emits "<name><message>" (no space).
       CMD`CAPTURE`SEMI:
         value: |-
-          $(?is)^(semipose |;)(.*)$: think setq(words,u(%!/FUN`SPEECHMOD,%#,%2,chr(59))); @include %!/INC`CAPTURE`DECIDE; @if %q<will_capture>={@scene/addpose %q<scene_id>=%#,[scenemember(%q<scene_id>,%#,showas)],%q<room_id>,ic,semipose,,%q<poser_name>%q<words>; @include/args %!/INC`CAPTURE`LINE=type,IC,verb,SEMIPOSE,speech,semipose,self,,words,%q<words>,line,%q<poser_name>%q<words>,heard,%q<poser_name>%q<words>,hearers,%q<hearers>,scene,%q<scene_id>,room,%q<room_id>},{@message/spoof/semipose %q<hearers>=%q<poser_name>%q<words>,%#/FORMAT`SEMIPOSE,%q<words>,##}
+          $(?is)^(semipose |;)(.*)$: think setq(words,u(%!/FUN`SPEECHMOD,%#,%2,chr(59)))[setq(format,u(%!/FUN`FORMAT,%#,SEMIPOSE))]; @include %!/INC`CAPTURE`DECIDE; @if %q<will_capture>={@scene/addpose %q<scene_id>=%#,[scenemember(%q<scene_id>,%#,showas)],%q<room_id>,ic,semipose,,%q<poser_name>%q<words>; @include/args %!/INC`CAPTURE`LINE=type,IC,verb,SEMIPOSE,speech,semipose,self,,words,%q<words>,line,%q<poser_name>%q<words>,heard,%q<poser_name>%q<words>,hearers,%q<hearers>,scene,%q<scene_id>,room,%q<room_id>},{@message/spoof/semipose %q<hearers>=%q<poser_name>%q<words>,%q<format>,%q<words>,##}
         flags: [REGEXP]
 
       # Built-in @EMIT emits "<message>" verbatim (no name) to the room.
       CMD`CAPTURE`EMIT:
         value: |-
-          $(?is)^@emit (.*)$: think setq(words,u(%!/FUN`SPEECHMOD,%#,%1,|)); @include %!/INC`CAPTURE`DECIDE; @if %q<will_capture>={@scene/addpose %q<scene_id>=%#,[scenemember(%q<scene_id>,%#,showas)],%q<room_id>,ic,emit,,%q<words>; @include/args %!/INC`CAPTURE`LINE=type,IC,verb,EMIT,speech,emit,self,,words,%q<words>,line,%q<words>,heard,%q<words>,hearers,%q<hearers>,scene,%q<scene_id>,room,%q<room_id>},{@message/spoof/emit %q<hearers>=%q<words>,%#/FORMAT`EMIT,%q<words>,##}
+          $(?is)^@emit (.*)$: think setq(words,u(%!/FUN`SPEECHMOD,%#,%1,|))[setq(format,u(%!/FUN`FORMAT,%#,EMIT))]; @include %!/INC`CAPTURE`DECIDE; @if %q<will_capture>={@scene/addpose %q<scene_id>=%#,[scenemember(%q<scene_id>,%#,showas)],%q<room_id>,ic,emit,,%q<words>; @include/args %!/INC`CAPTURE`LINE=type,IC,verb,EMIT,speech,emit,self,,words,%q<words>,line,%q<words>,heard,%q<words>,hearers,%q<hearers>,scene,%q<scene_id>,room,%q<room_id>},{@message/spoof/emit %q<hearers>=%q<words>,%q<format>,%q<words>,##}
         flags: [REGEXP]
 
       # ---- web compose ----------------------------------------------------------

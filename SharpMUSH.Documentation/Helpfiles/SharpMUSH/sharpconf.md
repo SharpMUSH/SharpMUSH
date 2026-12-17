@@ -35,6 +35,7 @@ These options control chat system settings.
 These options affect command behavior.
 
 - `noisy_whisper=<boolean>`: Does whisper default to whisper/noisy?
+- `smart_quote_say=<boolean>`: Does a line that starts with a curly double quote (the opening or closing one a phone keyboard types for ") say the rest, as " does? On by default; set it to no so only " is the say shortcut. See [say]
 - `possessive_get=<boolean>`: Does "get container's object" work?
 - `possessive_get_d=<boolean>`: Does it work on disconnected players?
 - `link_to_object=<boolean>`: Can exits have objects as their destination?
@@ -74,12 +75,12 @@ These are database options.
 # @config dump
 These options affect database saves and other periodic checks.
 
-- `dump_message=<string>`: Shown when a backup of the world starts.
-- `dump_complete=<string>`: Shown when a backup of the world is written.
-- `dump_warning_1min=<string>`: Shown one minute before a scheduled backup.
-- `dump_warning_5min=<string>`: Shown five minutes before a scheduled backup.
+- `dump_message=<string>`: Shown when a backup of the world starts. Default: `Backing up the database.`
+- `dump_complete=<string>`: Shown when a backup of the world is written. Default: `Backup complete.`
+- `dump_warning_1min=<string>`: Shown one minute before a scheduled backup. Default: empty, so no warning.
+- `dump_warning_5min=<string>`: Shown five minutes before a scheduled backup. Default: empty, so no warning.
 
-These four go to connected wizards and royalty only. An empty one shows nothing.
+These four go to connected wizards and royalty only, each after the `[GAME]` lead, as in `[GAME] Backing up the database.` An empty one shows nothing.
 - `warn_interval=<time>`: Seconds between automatic @wchecks.
 - `purge_interval=<time>`: Seconds between automatic @purges.
 - `recover_keep_players=<time>`: How long a destroyed character stays on the recover list: `forever`, or a time such as `90d`. Default: `forever`

@@ -105,6 +105,32 @@ public class CharacterSessionRegistrationTests
 		await Assert.That(brinSession.Unseen).IsEqualTo(0);
 	}
 
+	/// <summary>
+	/// What depends on the list of sessions (Play's page per character, the remembered roster) is told when one opens or
+	/// closes, never for a line a character behind hears (#3118).
+	/// </summary>
+	[Test]
+	public async Task The_session_list_changes_when_a_session_opens_or_closes_and_not_when_one_behind_hears()
+	{
+		var ash = Substitute.For<IPlayTerminalService>();
+		var brin = Substitute.For<IPlayTerminalService>();
+		var registry = new CharacterSessionRegistry(Session(Host(ash)), () => Session(Host(brin)));
+		var listChanged = 0;
+		registry.SessionListChanged += () => listChanged++;
+
+		var brinSession = registry.Open();
+		await Assert.That(listChanged).IsEqualTo(1);
+
+		brin.LineReceived += Raise.Event<Action<TerminalLine>>(Line("one"));
+		brin.LineReceived += Raise.Event<Action<TerminalLine>>(Line("two"));
+		registry.Focus(brinSession);
+		registry.Focus(registry.Sessions[0]);
+		await Assert.That(listChanged).IsEqualTo(1);
+
+		await registry.CloseAsync(brinSession);
+		await Assert.That(listChanged).IsEqualTo(2);
+	}
+
 	[Test]
 	public async Task The_comm_feed_follows_the_focus()
 	{

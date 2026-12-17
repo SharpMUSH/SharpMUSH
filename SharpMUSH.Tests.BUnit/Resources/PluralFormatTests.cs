@@ -141,7 +141,8 @@ public class PluralFormatTests
 		["servers"] = 2,
 		["keys"] = 2,
 		["leads"] = 2,
-		["escape"] = "/"
+		["escape"] = "/",
+		["limit"] = "10"
 	};
 
 	/// <summary>The ICU-bearing keys, read from the neutral resource rather than restated here.</summary>

@@ -11,7 +11,7 @@ namespace SharpMUSH.SocketServer.Services;
 /// separate NATS subjects, so they are ordered here before any socket hears one.
 /// </summary>
 /// <remarks>
-/// A notice is a <c>[GAME]</c> notice (<see cref="NoticeMarkup"/>), as the engine's own notices are, and goes
+/// A notice is a <c>[GAME]</c> notice (<see cref="GameNotice"/>), as every game-wide notice is, and goes
 /// out the way the engine's output does: a browser gets a markup frame, a terminal its rendering. While the
 /// rendering worker cannot answer, a terminal is sent the plain text instead (<see cref="Broadcast"/>).
 /// </remarks>
@@ -22,7 +22,7 @@ public sealed class EngineLifecycleNoticeService(
 	ILogger<EngineLifecycleNoticeService> logger)
 {
 	/// <summary>The badge the notices carry.</summary>
-	public const string Source = "GAME";
+	public const string Source = GameNotice.Source;
 
 	public const string Restarting = "The game is restarting. Your connection will remain open; please wait.";
 	public const string Ready = "The game is ready. You may continue.";
@@ -40,7 +40,7 @@ public sealed class EngineLifecycleNoticeService(
 	private DateTimeOffset _lastEvent = DateTimeOffset.MinValue;
 
 	/// <summary>The notice for a restart (<paramref name="ready"/> false) or for the game being back.</summary>
-	public static MarkupText Notice(bool ready) => NoticeMarkup.Message(Source, ready ? Ready : Restarting);
+	public static MarkupText Notice(bool ready) => GameNotice.Of(ready ? Ready : Restarting);
 
 	public async Task NotifyAsync(DateTimeOffset timestamp, bool ready, CancellationToken ct = default)
 	{

@@ -77,6 +77,39 @@ public class SpeechCommandParityTests
 		await Assert.That(theirs).Contains($"{_speakerName} says, \"hello\"");
 	}
 
+	// SharpMUSH extension (#3119), smart_quote_say on by default: a phone keyboard's curly double quote, opening
+	// or closing, is the say token too.
+	[Test]
+	[Arguments("\u201Chello")]
+	[Arguments("\u201Dhello")]
+	public async ValueTask SmartQuoteToken_RoutesToSay(string line)
+	{
+		var (mine, theirs) = await Speak(line);
+		await Assert.That(mine).Contains("You say, \"hello\"");
+		await Assert.That(theirs).Contains($"{_speakerName} says, \"hello\"");
+	}
+
+	// With smart_quote_say off only " is the token, so the curly quote starts an unknown command.
+	[Test]
+	public async ValueTask SmartQuoteToken_WhenOff_IsNotSay()
+	{
+		using var off = TestOptionsOverride.Scope(options => options with
+		{
+			Command = options.Command with { SmartQuoteSay = false }
+		});
+		var (mine, theirs) = await Speak("\u201Chello");
+		await Assert.That(mine).DoesNotContain("You say, \"hello\"");
+		await Assert.That(theirs).DoesNotContain($"{_speakerName} says, \"hello\"");
+	}
+
+	// Only the first character is the token: curly quotes inside the message are kept as typed.
+	[Test]
+	public async ValueTask SmartQuoteToken_KeepsQuotesInsideTheMessage()
+	{
+		var (mine, _) = await Speak("\u201CI said \u201Chi\u201D");
+		await Assert.That(mine).Contains("You say, \"I said \u201Chi\u201D\"");
+	}
+
 	// PennMUSH: `:waves` -> One waves
 	[Test]
 	public async ValueTask PoseToken_RoutesToPose()

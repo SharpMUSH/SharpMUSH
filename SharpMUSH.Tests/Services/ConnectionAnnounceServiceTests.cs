@@ -247,7 +247,7 @@ public class ConnectionAnnounceServiceTests
 			null, null);
 
 		await gameBroadcastService.Received(1).BroadcastToFlagAsync(
-			null, "HEAR_CONNECT", Says("GAME: Bob has connected."));
+			null, "HEAR_CONNECT", Says("[GAME] Bob has connected."));
 	}
 
 	[Test]
@@ -267,7 +267,7 @@ public class ConnectionAnnounceServiceTests
 		await service.AnnounceConnectAsync(player, connectionCount: 2, isHiddenConnection: false);
 
 		await gameBroadcastService.Received(1).BroadcastToFlagAsync(
-			null, "HEAR_CONNECT", Says("GAME: Bob has reconnected."));
+			null, "HEAR_CONNECT", Says("[GAME] Bob has reconnected."));
 	}
 
 	[Test]
@@ -522,7 +522,7 @@ public class ConnectionAnnounceServiceTests
 
 		await service.AnnounceDisconnectAsync(player, remainingConnections: 0, isHiddenConnection: false);
 
-		await gameBroadcastService.Received(1).BroadcastToFlagAsync(null, "HEAR_CONNECT", Says("GAME: Bob has disconnected."));
+		await gameBroadcastService.Received(1).BroadcastToFlagAsync(null, "HEAR_CONNECT", Says("[GAME] Bob has disconnected."));
 		await mediator.Received(1).Send(
 			Arg.Is<SetAttributeCommand>(c =>
 				c.DBRef.Equals(player.Object().DBRef) &&
@@ -548,7 +548,7 @@ public class ConnectionAnnounceServiceTests
 
 		await service.AnnounceDisconnectAsync(player, remainingConnections: 1, isHiddenConnection: false);
 
-		await gameBroadcastService.Received(1).BroadcastToFlagAsync(null, "HEAR_CONNECT", Says("GAME: Bob has partially disconnected."));
+		await gameBroadcastService.Received(1).BroadcastToFlagAsync(null, "HEAR_CONNECT", Says("[GAME] Bob has partially disconnected."));
 		await mediator.DidNotReceive().Send(Arg.Any<SetAttributeCommand>(), Arg.Any<CancellationToken>());
 	}
 
@@ -570,8 +570,8 @@ public class ConnectionAnnounceServiceTests
 		await service.AnnounceHeldAsync(FakeConnectedPlayer("Bob"), isHiddenConnection: false);
 		await service.AnnounceReturnedAsync(FakeConnectedPlayer("Bob"), isHiddenConnection: false);
 
-		await gameBroadcastService.Received(1).BroadcastToFlagAsync(null, "HEAR_CONNECT", Says("GAME: Bob has partially disconnected."));
-		await gameBroadcastService.Received(1).BroadcastToFlagAsync(null, "HEAR_CONNECT", Says("GAME: Bob has reconnected."));
+		await gameBroadcastService.Received(1).BroadcastToFlagAsync(null, "HEAR_CONNECT", Says("[GAME] Bob has partially disconnected."));
+		await gameBroadcastService.Received(1).BroadcastToFlagAsync(null, "HEAR_CONNECT", Says("[GAME] Bob has reconnected."));
 		await attributeService.DidNotReceive().GetAttributeAsync(Arg.Any<AnySharpObject>(), Arg.Any<AnySharpObject>(),
 			Arg.Any<string>(), Arg.Any<IAttributeService.AttributeMode>(), Arg.Any<bool>());
 		await mediator.DidNotReceive().Send(Arg.Any<SetAttributeCommand>(), Arg.Any<CancellationToken>());
@@ -595,8 +595,8 @@ public class ConnectionAnnounceServiceTests
 
 		await service.AnnounceHeldEndedAsync(FakeConnectedPlayer("Bob"), remaining, isHiddenConnection: false);
 
-		await gameBroadcastService.DidNotReceive().BroadcastToFlagAsync(null, "HEAR_CONNECT", Says("GAME: Bob has partially disconnected."));
-		await gameBroadcastService.Received(says ? 1 : 0).BroadcastToFlagAsync(null, "HEAR_CONNECT", Says("GAME: Bob has disconnected."));
+		await gameBroadcastService.DidNotReceive().BroadcastToFlagAsync(null, "HEAR_CONNECT", Says("[GAME] Bob has partially disconnected."));
+		await gameBroadcastService.Received(says ? 1 : 0).BroadcastToFlagAsync(null, "HEAR_CONNECT", Says("[GAME] Bob has disconnected."));
 		await attributeService.Received().GetAttributeAsync(Arg.Any<AnySharpObject>(), Arg.Any<AnySharpObject>(),
 			"ADISCONNECT", Arg.Any<IAttributeService.AttributeMode>(), Arg.Any<bool>());
 	}
@@ -772,7 +772,7 @@ public class ConnectionAnnounceServiceTests
 		await service.AnnounceConnectAsync(player, connectionCount: 1, isHiddenConnection: true);
 
 		await gameBroadcastService.Received(1).BroadcastToFlagAsync(
-			null, "HEAR_CONNECT", Says("GAME: Bob has HIDDEN-connected."));
+			null, "HEAR_CONNECT", Says("[GAME] Bob has HIDDEN-connected."));
 	}
 
 	/// <summary>
@@ -796,7 +796,7 @@ public class ConnectionAnnounceServiceTests
 		await service.AnnounceDisconnectAsync(player, remainingConnections: 0, isHiddenConnection: true);
 
 		await gameBroadcastService.Received(1).BroadcastToFlagAsync(
-			null, "HEAR_CONNECT", Says("GAME: Bob has HIDDEN-disconnected."));
+			null, "HEAR_CONNECT", Says("[GAME] Bob has HIDDEN-disconnected."));
 	}
 
 	/// <summary>

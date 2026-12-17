@@ -221,6 +221,13 @@
     [Parameter] public bool Interactive { get; set; } = true;
 
     /// <summary>
+    /// Whether the output is on screen. Off (a character behind the one in front on /client, the command terminal while
+    /// its drawer is closed), lines are kept as they arrive and the output redraws at most once every
+    /// <see cref="HiddenRefreshMs"/>, so a busy character in the background does not hold up typing in front.
+    /// </summary>
+    [Parameter] public bool OutputShown { get; set; } = true;
+
+    /// <summary>
     /// The player's preferred terminal width in character columns (min 78). When set (the
     /// /play terminal), the font is auto-scaled so this many columns fill the available
     /// width — bigger on a roomy screen, smaller on a tight one. Once the font reaches its cap
@@ -792,8 +799,33 @@
         // The player's own command is not read back: they have just typed it.
         if (ScreenReader.On && line.Source != TerminalLineSource.Client && Shown(line) && Spoken(line) is { Length: > 0 } said)
             _announcer?.Announce(said);
-        StateHasChanged();
+        if (OutputShown) StateHasChanged();
+        else RefreshHiddenOutput();
     });
+
+    /// <summary>How often output out of sight redraws while lines arrive.</summary>
+    private const int HiddenRefreshMs = 300;
+
+    private bool _hiddenRefreshPending;
+
+    /// <summary>One redraw for every line heard out of sight in the next <see cref="HiddenRefreshMs"/>.</summary>
+    private void RefreshHiddenOutput()
+    {
+        if (_hiddenRefreshPending || _disposed) return;
+        _hiddenRefreshPending = true;
+        _ = RefreshHiddenOutputAsync();
+    }
+
+    private async Task RefreshHiddenOutputAsync()
+    {
+        await Task.Delay(HiddenRefreshMs);
+        if (_disposed) return;
+        await InvokeAsync(() =>
+        {
+            _hiddenRefreshPending = false;
+            if (!_disposed) StateHasChanged();
+        });
+    }
 
     // From the receive loop, like a line; the row redraws only when the prompt's HTML differs.
     private void OnPromptChanged() => _ = InvokeAsync(() =>

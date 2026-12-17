@@ -167,7 +167,10 @@ public static partial class ReadPennMushConfig
 				Boolean(Get(nameof(CommandOptions.ReallySafe)), d.Command.ReallySafe),
 				Boolean(Get(nameof(CommandOptions.DestroyPossessions)), d.Command.DestroyPossessions),
 				RequiredDatabaseReference(Get(nameof(CommandOptions.ProbateJudge)), d.Command.ProbateJudge)
-			),
+			)
+			{
+				SmartQuoteSay = Boolean(Get(nameof(CommandOptions.SmartQuoteSay)), d.Command.SmartQuoteSay)
+			},
 			Compatibility = new CompatibilityOptions(
 				Boolean(Get(nameof(CompatibilityOptions.NullEqualsZero)), d.Compatibility.NullEqualsZero),
 				Boolean(Get(nameof(CompatibilityOptions.TinyBooleans)), d.Compatibility.TinyBooleans),
@@ -520,13 +523,16 @@ public static partial class ReadPennMushConfig
 		string Get(string key) => configDictionary[propertyDictionary[key]];
 
 		// A dump message line with nothing after it turns the message off, as in PennMUSH; only a missing line keeps
-		// the default.
+		// the default. PennMUSH's messages carry their own "GAME:"; SharpMUSH shows each after the [GAME] lead.
 		string? Message(string property, string? fallback)
 		{
 			var key = propertyDictionary[property];
 			var lines = text.Where(line => line.Trim().Split([' ', '\t'], 2)[0] == key).ToArray();
-			return lines is [.., var last] ? DirectiveValue(last) : fallback;
+			return lines is [.., var last] ? WithoutGameLead(DirectiveValue(last)) : fallback;
 		}
+
+		static string WithoutGameLead(string message) =>
+			message.StartsWith(DumpGameLead, StringComparison.Ordinal) ? message[DumpGameLead.Length..].TrimStart() : message;
 	}
 
 	/// <summary>
@@ -845,6 +851,9 @@ public static partial class ReadPennMushConfig
 		var space = trimmed.IndexOfAny([' ', '\t']);
 		return space < 0 ? trimmed : trimmed[..space];
 	}
+
+	/// <summary>The lead PennMUSH writes at the start of its dump messages, which SharpMUSH draws as its <c>[GAME]</c> badge.</summary>
+	private const string DumpGameLead = "GAME:";
 
 	/// <summary>
 	/// What follows a directive line's first word, as <c>config_file_startup</c> cuts it: a <c>#</c> not

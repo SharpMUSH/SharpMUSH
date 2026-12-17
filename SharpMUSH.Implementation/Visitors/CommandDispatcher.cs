@@ -126,7 +126,7 @@ internal sealed partial class CommandDispatcher(EvaluationServices services)
 			if (tokenText.ToPlainText().StartsWith('[') && parser.CommandLibrary.ContainsKey("WARN_ON_MISSING"))
 				return await RedispatchAsync(parser, MarkupText.Concat(MarkupText.Plain("WARN_ON_MISSING "), tokenText));
 
-			if (SpeechTokenCommand(tokenText) is { } speechReplacer)
+			if (SpeechTokenCommand(tokenText, visitor.Configuration.CurrentValue.Command.SmartQuoteSay) is { } speechReplacer)
 				return await RedispatchSpeechAsync(parser, speechReplacer, tokenText);
 
 			if (await ForcePrefixCommand(parser, command, tokenText) is { } forced)
@@ -674,7 +674,7 @@ internal sealed partial class CommandDispatcher(EvaluationServices services)
 	/// <c>;</c>, <c>\</c>) included; <see langword="null"/> when it reaches none.
 	/// </summary>
 	internal static string? BuiltInNameFor(IMUSHCodeParser parser, string name, string? gameDialect)
-		=> name.Length == 1 && SpeechTokenCommand(MarkupText.Plain(name)) is { } token
+		=> name.Length == 1 && SpeechTokenCommand(MarkupText.Plain(name), smartQuoteSay: false) is { } token
 			? token
 			: FindBuiltIn(parser, name, gameDialect).Definition?.Attribute?.Name;
 
@@ -1112,9 +1112,11 @@ internal sealed partial class CommandDispatcher(EvaluationServices services)
 	/// <summary>
 	/// The command a leading speech token stands for, or <see langword="null"/> when the line does not
 	/// begin with one. Mirrors the <c>switch (*p)</c> in PennMUSH's <c>command_parse</c>
-	/// (src/command.c), including its special case that <c>';'</c> followed by a space is POSE.
+	/// (src/command.c), including its special case that <c>';'</c> followed by a space is POSE. With
+	/// <paramref name="smartQuoteSay"/> (<c>smart_quote_say</c>), the curly double quotes a phone keyboard
+	/// types in place of <c>"</c> (U+201C, U+201D) are SAY too.
 	/// </summary>
-	private static string? SpeechTokenCommand(MString commandText)
+	private static string? SpeechTokenCommand(MString commandText, bool smartQuoteSay)
 	{
 		var text = commandText.ToPlainText();
 		if (text.Length == 0)
@@ -1125,6 +1127,7 @@ internal sealed partial class CommandDispatcher(EvaluationServices services)
 		return text[0] switch
 		{
 			'"' => "SAY",
+			'\u201C' or '\u201D' when smartQuoteSay => "SAY",
 			':' => "POSE",
 			';' => text.Length > 1 && text[1] == ' ' ? "POSE" : "SEMIPOSE",
 			'\\' => "@EMIT",

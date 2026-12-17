@@ -1,5 +1,6 @@
 using Mediator;
 using SharpMUSH.Library.Definitions;
+using SharpMUSH.Library.Markup;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Queries.Database;
@@ -8,7 +9,7 @@ using SharpMUSH.Library.Services.Interfaces;
 namespace SharpMUSH.Library.Services;
 
 /// <summary>
-/// Broadcasts GAME:-prefixed messages to all connected players.
+/// Broadcasts game-wide messages to connected players; a game-wide notice is a <see cref="GameNotice"/>.
 /// Mirrors PennMUSH's broadcast() / flag_broadcast() from src/bsd.c.
 /// </summary>
 public class GameBroadcastService(
@@ -77,6 +78,6 @@ public class GameBroadcastService(
 			? string.Format(ErrorMessages.Notifications.GameRebootBy, adminName)
 			: string.Format(ErrorMessages.Notifications.GameShutdownBy, adminName);
 
-		await BroadcastAsync(message);
+		await BroadcastAsync(GameNotice.Of(message));
 	}
 }

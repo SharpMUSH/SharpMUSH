@@ -93,7 +93,7 @@ public class ComponentUpdateCoordinatorTests
 			.Expect<UpdateJobStatus>();
 		await Assert.That(job.SocketNotBefore).IsEqualTo(clock.Now.AddMinutes(5));
 		var sent = broadcast.ReceivedCalls().Single().GetArguments().Single();
-		await Assert.That(sent is SharpMessage message && message is string text && text == ComponentUpdateCoordinator.SocketWarning(300)).IsTrue();
+		await Assert.That(sent is SharpMessage message && message is MString notice && notice.ToPlainText() == "[GAME] " + ComponentUpdateCoordinator.SocketWarning(300)).IsTrue();
 		await Assert.That(ComponentUpdateCoordinator.SocketWarning(300)).Contains("5 minutes");
 	}
 
@@ -250,7 +250,7 @@ public class ComponentUpdateCoordinatorTests
 
 		var sent = broadcast.ReceivedCalls().Select(call => call.GetArguments().Single()).ToList();
 		await Assert.That(sent.Count).IsEqualTo(2);
-		await Assert.That(sent[1] is SharpMessage message && message is string text && text == ComponentUpdateCoordinator.SocketCalledOff).IsTrue();
+		await Assert.That(sent[1] is SharpMessage message && message is MString notice && notice.ToPlainText() == "[GAME] " + ComponentUpdateCoordinator.SocketCalledOff).IsTrue();
 	}
 
 	[Test]
@@ -309,6 +309,6 @@ public class ComponentUpdateCoordinatorTests
 		await Assert.That(result.Expect<Error<string>>().Value).Contains("did not take");
 		var messages = broadcast.ReceivedCalls().Select(call => call.GetArguments().Single()).ToList();
 		await Assert.That(messages.Count).IsEqualTo(2);
-		await Assert.That(messages[1] is SharpMessage message && message is string text && text == ComponentUpdateCoordinator.SocketCalledOff).IsTrue();
+		await Assert.That(messages[1] is SharpMessage message && message is MString notice && notice.ToPlainText() == "[GAME] " + ComponentUpdateCoordinator.SocketCalledOff).IsTrue();
 	}
 }
