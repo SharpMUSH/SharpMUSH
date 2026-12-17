@@ -180,6 +180,37 @@ public class ObjectsControllerPermissionTests(ServerWebAppFactory factory)
 		await Assert.That(((ObjectResult)result).StatusCode).IsEqualTo(StatusCodes.Status403Forbidden);
 	}
 
+	/// <summary>
+	/// The editor shows an attribute read-only from the listing's <see cref="AttributeDto.Writable"/>, so the listing must
+	/// agree with the write: a wizard-flagged attribute on the actor's own character is visible but not writable, and an
+	/// ordinary one beside it is both.
+	/// </summary>
+	[Test]
+	public async Task ListAttributes_MarksWhatTheActorMayWrite()
+	{
+		var actor = await NewPlayerAsync("ObjApiWritable");
+		var god = (await Mediator.Send(new GetObjectNodeQuery(new DBRef(1)))).Expect<AnySharpObject>();
+		var actorObject = (await Mediator.Send(new GetObjectNodeQuery(actor))).Expect<AnySharpObject>();
+
+		await AttributeService.SetAttributeAsync(god, actorObject, "COUNTER_KEPT", MarkupText.Plain("7"));
+		await AttributeService.SetAttributeFlagAsync(god, actorObject, "COUNTER_KEPT", "wizard");
+		var controller = await ControllerAs(actor);
+		await controller.SetAttribute(actor.Number, "OWN_NOTE", new SetAttributeRequest("mine"), CancellationToken.None);
+
+		var listing = await controller.ListAttributes(actor.Number, depth: null, CancellationToken.None);
+		var attributes = (List<AttributeDto>)((OkObjectResult)listing).Value!;
+
+		await Assert.That(attributes.Single(a => a.Name == "COUNTER_KEPT").Writable).IsFalse();
+		await Assert.That(attributes.Single(a => a.Name == "OWN_NOTE").Writable).IsTrue();
+
+		var single = await controller.GetAttribute(actor.Number, "COUNTER_KEPT", CancellationToken.None);
+		await Assert.That(((AttributeDto)((OkObjectResult)single).Value!).Writable).IsFalse();
+
+		var write = await controller.SetAttribute(actor.Number, "COUNTER_KEPT", new SetAttributeRequest("0"), CancellationToken.None);
+		await Assert.That(((ObjectResult)write).StatusCode).IsEqualTo(StatusCodes.Status403Forbidden)
+			.Because("what the listing calls read-only, the write refuses");
+	}
+
 	[Test]
 	public async Task NoCharacterClaim_IsUnauthorized()
 	{

@@ -27,7 +27,14 @@ public sealed record ObjectSummaryDto(
 public sealed record AttributeDto(
 	string Name,
 	string Value,
-	IReadOnlyList<string> Flags);
+	IReadOnlyList<string> Flags)
+{
+	/// <summary>
+	/// Whether the acting character may give the attribute a new value. An editor shows the attribute read-only when
+	/// this is false; the write is still checked when it is made.
+	/// </summary>
+	public bool Writable { get; init; } = true;
+}
 
 /// <param name="Value">
 /// The value to store, verbatim. An empty value clears the attribute unless

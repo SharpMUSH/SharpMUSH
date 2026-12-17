@@ -23,7 +23,7 @@ public class AttributeService(
 	IServiceProvider serviceProvider,
 	Microsoft.Extensions.Logging.ILogger<AttributeService> logger,
 	IUserDefinedFunctionService? userFunctions = null)
-	: IAttributeService, IAttributeFunctionResultService
+	: IAttributeService, IAttributeFunctionResultService, IAttributeWriteAccess
 {
 	private readonly NaturalSortComparer _attributeSort = new NaturalSortComparer(StringComparison.CurrentCulture);
 
@@ -57,6 +57,11 @@ public class AttributeService(
 	public async ValueTask<Result<Success>> SetAttributeAsync(AnySharpObject executor, AnySharpObject obj,
 		string attribute, MString value, SharpPlayer creator)
 		=> AttributeWriter.Succeeded(await _writer.WriteAsync(executor, obj, attribute, value, creator, isCopy: true));
+
+	/// <inheritdoc/>
+	public ValueTask<IReadOnlySet<string>> WritableAttributesAsync(AnySharpObject executor, AnySharpObject obj,
+		IReadOnlyCollection<SharpAttribute> attributes)
+		=> _writer.WritableAsync(executor, obj, attributes);
 
 	/// <inheritdoc/>
 	public async ValueTask<Result<Success>> ClearAttributeAsync(AnySharpObject executor, AnySharpObject obj,

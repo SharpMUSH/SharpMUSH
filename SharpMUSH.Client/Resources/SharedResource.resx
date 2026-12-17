@@ -2190,6 +2190,12 @@
   <data name="TermSavedAttribute" xml:space="preserve">
     <value>Saved &amp;{0} on #{1}.</value>
   </data>
+  <data name="TermAttributeReadOnly" xml:space="preserve">
+    <value>Read-only</value>
+  </data>
+  <data name="TermAttributeReadOnlyTooltip" xml:space="preserve">
+    <value>You cannot change this attribute.</value>
+  </data>
   <data name="TermDeletedAttribute" xml:space="preserve">
     <value>Deleted &amp;{0}.</value>
   </data>

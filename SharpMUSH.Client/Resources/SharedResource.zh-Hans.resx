@@ -3535,6 +3535,12 @@
     <value>创建物品</value>
     <comment>MT</comment>
   </data>
+  <data name="TermAttributeReadOnly" xml:space="preserve">
+    <value>只读</value>
+  </data>
+  <data name="TermAttributeReadOnlyTooltip" xml:space="preserve">
+    <value>你不能更改此属性。</value>
+  </data>
   <data name="TermDeletedAttribute" xml:space="preserve">
     <value>已删除 &amp;{0}。</value>
     <comment>MT</comment>

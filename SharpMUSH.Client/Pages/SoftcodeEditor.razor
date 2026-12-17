@@ -203,6 +203,14 @@
             {
                 <MudText Style="font-size:var(--text-sm);color:var(--text-faint);">@Loc["TermNoAttributeSelected"]</MudText>
             }
+            @if (ActiveTab is { Writable: false })
+            {
+                <MudTooltip Text="@Loc["TermAttributeReadOnlyTooltip"]">
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Outlined.Lock"
+                             Class="sc-read-only"
+                             Style="height:18px;font-size:var(--text-xs);padding:0 var(--space-2);border-color:var(--border);">@Loc["TermAttributeReadOnly"]</MudChip>
+                </MudTooltip>
+            }
             <MudSpacer />
             <MudTooltip Text="@RunTooltip">
                 <MudIconButton Icon="@Icons.Material.Outlined.PlayArrow" Size="Size.Small"
@@ -219,12 +227,12 @@
                the attribute's name. The tooltip and aria-label still name them. *@
             <MudTooltip Text="@Loc["Save"]">
                 <MudIconButton Icon="@Icons.Material.Outlined.Save" Variant="Variant.Filled" Color="Color.Primary"
-                               Size="Size.Small" OnClick="SaveAsync" Disabled="@(ActiveTab is null)"
+                               Size="Size.Small" OnClick="SaveAsync" Disabled="@(ActiveTab is not { Writable: true })"
                                aria-label="@Loc["Save"]" Class="sc-save" />
             </MudTooltip>
             <MudTooltip Text="@Loc["Delete"]">
                 <MudIconButton Icon="@Icons.Material.Outlined.Delete" Variant="Variant.Outlined" Color="Color.Error"
-                               Size="Size.Small" OnClick="DeleteAsync" Disabled="@(ActiveTab is null)"
+                               Size="Size.Small" OnClick="DeleteAsync" Disabled="@(ActiveTab is not { Writable: true })"
                                aria-label="@Loc["Delete"]" Class="sc-delete" />
             </MudTooltip>
             <MudTooltip Text="@Loc["TermMushHelp"]">
@@ -332,13 +340,16 @@
     private MushObject? _selectedObject;
 
     // The buffer's own actions, offered while an attribute is open.
-    private IReadOnlyList<PaletteRow> PaletteRows => ActiveTab is null
-        ? []
-        :
-        [
-            PaletteRow.Page("editor-run", Icons.Material.Outlined.PlayArrow, Loc["NavPaletteRunBuffer"], RunBufferAsync, RunTooltip),
-            PaletteRow.Page("editor-save", Icons.Material.Outlined.Save, Loc["Save"], SaveAsync)
-        ];
+    // Save is offered only for an attribute the character may write.
+    private IReadOnlyList<PaletteRow> PaletteRows => ActiveTab switch
+    {
+        null => [],
+        { Writable: false } => [RunPaletteRow],
+        _ => [RunPaletteRow, PaletteRow.Page("editor-save", Icons.Material.Outlined.Save, Loc["Save"], SaveAsync)]
+    };
+
+    private PaletteRow RunPaletteRow =>
+        PaletteRow.Page("editor-run", Icons.Material.Outlined.PlayArrow, Loc["NavPaletteRunBuffer"], RunBufferAsync, RunTooltip);
     private bool _loadingAttrs;
     private string? _saveMessage;
     private Severity _saveSeverity = Severity.Success;
@@ -457,6 +468,7 @@
         Theme = "vs-dark",
         AutomaticLayout = true,
         Value = ActiveTab?.WorkingContent ?? string.Empty,
+        ReadOnly = ActiveTab is { Writable: false },
         FontFamily = "var(--font-mono)",
         FontSize = 13,
         LineNumbers = "on",
@@ -484,6 +496,8 @@
     {
         if (_monacoEditor is null) return;
         await _monacoEditor.SetValue(value);
+        // Every tab change passes through here, so the editor follows the active tab's writability.
+        await _monacoEditor.UpdateOptions(new EditorUpdateOptions { ReadOnly = ActiveTab is { Writable: false } });
     }
 
     /// <summary>
@@ -634,7 +648,7 @@
 
     private async Task SaveAsync()
     {
-        if (ActiveTab is null || _monacoEditor is null) return;
+        if (ActiveTab is not { Writable: true } || _monacoEditor is null) return;
 
         // The tab itself is captured, not just its name and dbref: the user can switch tabs while
         // the PUT is in flight, and the result belongs to the tab that initiated it. Writing back
@@ -678,7 +692,7 @@
 
     private async Task DeleteAsync()
     {
-        if (ActiveTab is null) return;
+        if (ActiveTab is not { Writable: true }) return;
 
         // Captured for the same reason as SaveAsync: on return we must close the tab we deleted
         // from, not whichever one the user switched to meanwhile.
