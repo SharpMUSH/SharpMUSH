@@ -42,6 +42,26 @@ public class AttributeTreeSeparatorTests
 		=> await Assert.That(AttributeTreeSeparators.Typed(typed, extra)).IsEqualTo(expected);
 
 	[Test]
+	[Arguments(".", ".")]
+	[Arguments("_~'", "_~'")]
+	[Arguments(". - .", ".-")]
+	[Arguments("", "")]
+	[Arguments("a", null)]
+	[Arguments("1", null)]
+	[Arguments(";", null)]
+	[Arguments(",", null)]
+	[Arguments("*", null)]
+	[Arguments("\"", null)]
+	[Arguments("|", null)]
+	public async Task OnlyPunctuationNothingElseReadsMayBeASeparator(string requested, string? expected)
+		=> await Assert.That(AttributeTreeSeparators.Normalized(requested)).IsEqualTo(expected);
+
+	[Test]
+	[Arguments("A_B~C'D", "_~'", "A`B`C`D")]
+	public async Task TheOtherSeparatorsReadAsABacktickToo(string typed, string extra, string expected)
+		=> await Assert.That(AttributeTreeSeparators.Typed(typed, extra)).IsEqualTo(expected);
+
+	[Test]
 	[Arguments("DATA`NAME", ".", ".", "DATA.NAME")]
 	[Arguments("A`B`C", ".-", "-", "A-B-C")]
 	[Arguments("DATA`NAME", ".", null, "DATA`NAME")]

@@ -126,7 +126,7 @@ public record AttributeOptions(
 		Name = "attribute_tree_separators",
 		Category = "Attribute",
 		Description = "Extra characters that separate attribute tree levels, as ` does",
-		ValidationPattern = @"^[.\-]*$",
+		ValidationPattern = @"^[.\-_~']*$",
 		Group = "Behavior",
 		Order = 6,
 		Tooltip = "Example: . makes DATA.NAME mean DATA`NAME. Blank for none.")]
@@ -137,7 +137,7 @@ public record AttributeOptions(
 		Category = "Attribute",
 		Description = "Shows attribute trees in listings with this separator instead of `",
 		Example = ".",
-		ValidationPattern = @"^[.\-]?$",
+		ValidationPattern = @"^[.\-_~']?$",
 		Group = "Behavior",
 		Order = 7,
 		Tooltip = "Example: . lists DATA`NAME as DATA.NAME. Only takes effect while attribute_tree_separators holds it.")]

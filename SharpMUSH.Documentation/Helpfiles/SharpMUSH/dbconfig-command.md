@@ -57,7 +57,7 @@ Packages may use one of the characters in their own attribute names. Preview fir
 
 Sets `<setting>` to `<value>`, and renames stored data to match. A value that the setting does not take is refused, and nothing changes.
 
-For `attribute_tree_separators`, the value is every extra character you want, together, such as `.` or `.-`. A blank value turns it off. The characters allowed are `.` and `-`: other punctuation already means something to the parser, such as `;` between commands, `,` between arguments and `=` before a value.
+For `attribute_tree_separators`, the value is every extra character you want, together, such as `.` or `.-`. A blank value turns it off. The characters allowed are `.` `-` `_` `~` and `'`. Other punctuation already means something to the parser, locks or wildcards, such as `;` between commands, `,` between arguments, `=` before a value and `*` in a pattern. Letters, digits and spaces are never separators.
 
 The new value takes effect at once: from then on, a typed attribute name reads each extra character as \`. Attributes already stored with that character in their name are then renamed in the background, keeping their value, owner and flags, and [@attribute] entries are written again under their new names, locks included, so their rules follow the attributes they name. The old entry stays for any attribute that keeps its name; delete it with `@attribute/delete` once none does. The game stays open while it runs, and until an object's turn comes, its old names still answer. If the server restarts during a change, it carries on where it stopped.
 

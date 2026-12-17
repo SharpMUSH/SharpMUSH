@@ -523,7 +523,7 @@ public sealed class AttributeTreeSeparatorConversion(
 				: null;
 
 	private static Error<string> Refusal()
-		=> new($"Tree separators may only be {string.Join(" or ", AttributeTreeSeparators.Allowed.Select(character => $"'{character}'"))}.");
+		=> new($"Tree separators may only be these characters: {string.Join(' ', AttributeTreeSeparators.Allowed.ToCharArray())}");
 
 	public void Dispose()
 	{
