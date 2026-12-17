@@ -1,5 +1,6 @@
 using SharpMUSH.Database.Lightning.Records;
 using SharpMUSH.Database.Lightning.Store;
+using SharpMUSH.Library;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Plugins.Storage.Lightning;
 
@@ -24,7 +25,7 @@ namespace SharpMUSH.Database.Lightning;
 /// The conversation is the others' objids (<see cref="PageConversation.Key"/>); an objid holds neither a
 /// space nor 0x00, so no conversation's prefix is another's.
 /// </summary>
-public partial class LightningDatabase
+public partial class LightningDatabase : IPageLogAgeStore
 {
 	/// <summary>How many copies one purge transaction deletes, so a long-unpurged log does not hold the writer.</summary>
 	private const int PageLogPurgeBatch = 2000;
@@ -169,6 +170,15 @@ public partial class LightningDatabase
 	/// <summary>A conversation's copies' common key prefix: dbref + 0x00 + conversation + 0x00.</summary>
 	private static byte[] ConversationPrefix(long number, string conversation) =>
 		Keys.Concat(Keys.Dbref(number), Keys.Sep, Keys.Str(conversation), Keys.Sep);
+
+	/// <summary>Counts through the time index, oldest first, and stops at the first copy sent at or after the cutoff.</summary>
+	public ValueTask<int> CountPageLogBeforeAsync(DateTimeOffset before, CancellationToken cancellationToken = default)
+	{
+		var cutoff = before.ToUnixTimeMilliseconds();
+		return ValueTask.FromResult(Store.Read(tx => tx.Range(Tables.PageLogTime, [])
+			.TakeWhile(entry => Keys.ReadDbref(entry.Key) < cutoff)
+			.Count()));
+	}
 
 	public async ValueTask<int> PurgePageLogAsync(DateTimeOffset before, CancellationToken cancellationToken = default)
 	{

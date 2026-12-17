@@ -333,6 +333,7 @@ internal static class EngineRegistration
 		services.AddSingleton<IWarningService, WarningService>();
 		services.AddSingleton<IChannelMessageIdSource, ChannelMessageIdSource>();
 		services.AddSingleton<IPageLogService, PageLogService>();
+		services.AddSingleton<IConfigConflictService, ConfigConflictService>();
 		services.AddSingleton<IAuditLog, AuditLog>();
 		services.AddSingleton<IChannelBufferService, FeedChannelBufferService>();
 		services.AddSingleton<IListenPatternMatcher, ListenPatternMatcher>();

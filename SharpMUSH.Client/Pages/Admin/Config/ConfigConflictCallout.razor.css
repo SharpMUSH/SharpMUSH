@@ -1,0 +1,63 @@
+.cfg-conflict {
+	display: flex;
+	gap: var(--space-3);
+	margin-top: var(--space-3);
+	padding: var(--space-3) var(--space-4);
+	border-radius: var(--radius-row);
+	background: var(--warn-tint);
+	color: var(--text);
+	font-size: var(--text-sm);
+}
+
+::deep .cfg-conflict-icon {
+	flex-shrink: 0;
+	color: var(--warn);
+	margin-top: 1px;
+}
+
+.cfg-conflict-body {
+	min-width: 0;
+}
+
+.cfg-conflict-summary,
+.cfg-conflict-more {
+	margin: 0;
+}
+
+.cfg-conflict-more {
+	margin-top: var(--space-2);
+	color: var(--text-dim);
+}
+
+.cfg-conflict-list {
+	margin: var(--space-2) 0 0;
+	padding: 0;
+	list-style: none;
+	display: grid;
+	gap: var(--space-1);
+}
+
+.cfg-conflict-list li {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: var(--space-2);
+	min-width: 0;
+}
+
+.cfg-conflict-object {
+	font-weight: 600;
+	overflow-wrap: anywhere;
+}
+
+.cfg-conflict-attribute {
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+	color: var(--text-dim);
+	overflow-wrap: anywhere;
+}
+
+.cfg-conflict-measure {
+	color: var(--text-dim);
+	font-variant-numeric: tabular-nums;
+}
