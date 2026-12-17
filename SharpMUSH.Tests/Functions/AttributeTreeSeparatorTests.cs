@@ -200,6 +200,69 @@ public class AttributeTreeSeparatorTests
 	}
 
 	[Test]
+	public async Task ARenameCutShortIsFinishedByTheNextRun()
+	{
+		var holder = await TestIsolationHelpers.CreateTestThingAsync(CommandParser, ConnectionService, "TreeSepHalf");
+		using (Separators(null))
+		{
+			// The copy made before the cut, and the old name not yet cleared.
+			await EvalAsync($"attrib_set({holder}/HALF.DONE,same)");
+			await EvalAsync($"attrib_set({holder}/HALF`DONE,same)");
+		}
+
+		var (renamed, skipped) = await Conversion.RenameObjectAsync(await ObjectAsync(holder), ".");
+
+		await Assert.That(renamed).IsEqualTo(1);
+		await Assert.That(skipped).IsEmpty();
+		using (Separators(null))
+		{
+			await Assert.That(await EvalAsync($"lattr({holder}/**)")).IsEqualTo("HALF HALF`DONE");
+			await Assert.That(await EvalAsync($"get({holder}/HALF`DONE)")).IsEqualTo("same");
+		}
+	}
+
+	[Test]
+	public async Task SettingAKeptNameNamesItInTheReply()
+	{
+		var holder = await TestIsolationHelpers.CreateTestThingAsync(CommandParser, ConnectionService, "TreeSepKeptSet");
+		using (Separators(null))
+		{
+			await EvalAsync($"attrib_set({holder}/KEEP.ME,dotted)");
+			await EvalAsync($"attrib_set({holder}/KEEP`ME,tree)");
+		}
+
+		using (Separators("."))
+		{
+			var before = WebAppFactoryArg.Notifications.CountFor(WebAppFactoryArg.ExecutorDBRef);
+			await CommandParser.CommandParse(1, ConnectionService, MarkupText.Plain($"&keep.me {holder}=changed"));
+			var heard = WebAppFactoryArg.Notifications.For(WebAppFactoryArg.ExecutorDBRef).Skip(before).ToList();
+			await Assert.That(heard.Any(line => line.EndsWith("/KEEP.ME - Set."))).IsTrue();
+		}
+
+		using (Separators(null))
+		{
+			await Assert.That(await EvalAsync($"get({holder}/KEEP.ME)")).IsEqualTo("changed");
+			await Assert.That(await EvalAsync($"get({holder}/KEEP`ME)")).IsEqualTo("tree");
+		}
+	}
+
+	[Test]
+	public async Task AnEnumDelimiterIsNotReadAsASeparator()
+	{
+		var name = TestIsolationHelpers.GenerateUniqueName("SEPENUM").ToUpperInvariant();
+		using (Separators("."))
+		{
+			await CommandParser.CommandParse(1, ConnectionService, MarkupText.Plain($"@attribute/access {name}.KIND=no_command"));
+			await CommandParser.CommandParse(1, ConnectionService, MarkupText.Plain($"@attribute/enum . {name}.KIND=red.blue"));
+		}
+
+		var entry = await WebAppFactoryArg.Services.GetRequiredService<Mediator.IMediator>()
+			.Send(new GetAttributeEntryQuery($"{name}`KIND"));
+		await Assert.That(entry).IsNotNull();
+		await Assert.That(entry!.Enum).IsEquivalentTo(["red", "blue"]);
+	}
+
+	[Test]
 	public async Task ANameTheChangeKeptIsStillReachedByItsOwnName()
 	{
 		var holder = await TestIsolationHelpers.CreateTestThingAsync(CommandParser, ConnectionService, "TreeSepLiteral");

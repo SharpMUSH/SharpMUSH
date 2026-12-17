@@ -418,16 +418,11 @@ public class AttributeService(
 	/// </summary>
 	private async ValueTask<string> TypedNameAsync(AnySharpObject obj, string name)
 	{
-		var typed = AttributeTreeSeparators.Typed(name, configuration.CurrentValue);
-		if (!ReferenceEquals(typed, name)
-			&& await mediator.CreateStream(new GetLazyAttributeQuery(obj.Object().DBRef, name.Split('`')), ExecutionBudget.CurrentToken)
-				.LastOrDefaultAsync(ExecutionBudget.CurrentToken) is { } literal
-			&& literal.LongName.Equals(name, StringComparison.OrdinalIgnoreCase))
-		{
-			return name;
-		}
-
-		return await DialectNameAsync(mediator, obj, typed);
+		var typed = await AttributeTreeSeparators.TypedOnAsync(mediator, obj.Object().DBRef, name, configuration.CurrentValue,
+			ExecutionBudget.CurrentToken);
+		return ReferenceEquals(typed, name) && AttributeTreeSeparators.Typed(name, configuration.CurrentValue) != name
+			? name
+			: await DialectNameAsync(mediator, obj, typed);
 	}
 
 	/// <summary>PennMUSH's built-in attribute aliases (<c>attralias</c>, <c>hdrs/atr_tab.h</c>).</summary>

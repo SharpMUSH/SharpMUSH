@@ -1,8 +1,8 @@
 namespace SharpMUSH.Library.Models;
 
 /// <summary>
-/// The world's change to a new set of attribute tree separators (<c>@attribute/separators</c>): every stored
-/// attribute name holding one of <see cref="Adding"/> is renamed to use <c>`</c> in its place, an object at a time.
+/// The world's change to a new set of attribute tree separators (<c>@dbconfig/set attribute_tree_separators</c>): every stored
+/// attribute name, and every <c>@attribute</c> entry name, holding one of <see cref="Adding"/> is renamed to use <c>`</c> in its place, an object at a time.
 /// Kept in the server data, so a restart carries on from <see cref="NextObject"/>.
 /// </summary>
 /// <param name="Separators">The separators in force once the job is done, and from the moment it starts.</param>

@@ -44,8 +44,10 @@ There is one database setting:
 Shows what `@dbconfig/set` with the same value would do, and changes nothing. For `attribute_tree_separators` it counts the attributes that would be renamed and the objects they are on, and lists the attributes that would keep their names, with the reason:
 
 - the new name is already taken: `STAT.DEX` stays when `` STAT`DEX `` exists
+- another attribute on the object takes the new name first: with `.-`, `A.B` and `A-B` both become `` A`B ``, so one stays
 - the new name would have an empty level, as `STAT.` or `A..B` would
 - its branch keeps its name, so its leaves keep theirs
+- a task is waiting on it with [@wait], so [@notify] still finds it
 
 Packages may use one of the characters in their own attribute names. Preview first, and look at the count: a character that renames many attributes is one the game's code already uses another way.
 
@@ -61,7 +63,7 @@ For `attribute_tree_separators`, the value is every extra character you want, to
 ! " # $ & ' + , - . ; < = > @ | ~
 ```
 
-The new value takes effect at once: from then on, a typed attribute name reads each extra character as \`. Attributes already stored with that character in their name are then renamed in the background, keeping their value, owner and flags. The game stays open while it runs, and until an object's turn comes, its old names still answer. If the server restarts during a change, it carries on where it stopped.
+The new value takes effect at once: from then on, a typed attribute name reads each extra character as \`. Attributes already stored with that character in their name are then renamed in the background, keeping their value, owner and flags, and so are [@attribute] entries, so their rules follow the attributes they name. The game stays open while it runs, and until an object's turn comes, its old names still answer. If the server restarts during a change, it carries on where it stopped.
 
 Taking a character out of the value renames nothing: the names were stored with \` all along.
 

@@ -704,11 +704,13 @@ public partial class Commands
 		AnySharpObject executor, AnySharpObject viewing, string pattern)
 	{
 		var viewingRef = viewing.Object().DBRef;
+		// The service reads an exact name as typed itself, a kept literal name first.
+		var typed = pattern;
 		pattern = AttributeTreeSeparators.Typed(pattern, Configuration.CurrentValue);
 
 		if (!pattern.Contains('*') && !pattern.Contains('?') && !pattern.EndsWith('`'))
 		{
-			if (await AttributeService.GetAttributeAsync(executor, viewing, pattern, IAttributeService.AttributeMode.Read,
+			if (await AttributeService.GetAttributeAsync(executor, viewing, typed, IAttributeService.AttributeMode.Read,
 					parent: true) is not SharpAttribute[] chain)
 			{
 				return [];

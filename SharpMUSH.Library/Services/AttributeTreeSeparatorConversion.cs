@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using SharpMUSH.Library.Commands.Database;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
+using SharpMUSH.Library.Queries;
 using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.Services.Interfaces;
 
@@ -56,6 +57,10 @@ public sealed class AttributeTreeSeparatorConversion(
 		var skipped = new List<AttributeTreeRenameSkip>();
 		if (adding.Length > 0)
 		{
+			var entries = await PlanEntriesAsync(adding, cancellationToken);
+			renames += entries.Renames.Count;
+			skippedCount += entries.Skipped.Count;
+			skipped.AddRange(entries.Skipped.Take(AttributeTreeSeparatorJob.SkippedListed));
 			await foreach (var obj in mediator.CreateStream(new GetAllObjectsQuery(), cancellationToken))
 			{
 				var plan = await PlanAsync(obj.DBRef, adding, cancellationToken);
@@ -95,8 +100,20 @@ public sealed class AttributeTreeSeparatorConversion(
 			// In force from the start, so nothing written while the job runs is named the old way. The job and the
 			// setting are stored together, whatever happens to the request that asked; a resume puts the setting
 			// right if the process stopped between the two.
+			var previous = await StoredAsync(CancellationToken.None);
 			await store.SetExpandedServerData(AttributeTreeSeparatorJob.StorageKey, job, CancellationToken.None);
-			await ApplySettingAsync(wanted);
+			try
+			{
+				await ApplySettingAsync(wanted);
+			}
+			catch
+			{
+				// The setting did not change, so neither does anything else: no job is left running for it.
+				await store.SetExpandedServerData(AttributeTreeSeparatorJob.StorageKey,
+					previous ?? job with { Separators = current ?? string.Empty, Adding = string.Empty, FinishedAt = now },
+					CancellationToken.None);
+				throw;
+			}
 			logger.LogInformation("Attribute tree separators set to '{Separators}' by {By}; {Renaming}.",
 				wanted, startedBy, adding.Length == 0 ? "no attribute needs renaming" : $"renaming names holding '{adding}'");
 
@@ -158,6 +175,9 @@ public sealed class AttributeTreeSeparatorConversion(
 		try
 		{
 			var sinceSave = 0;
+			// The attribute table first: its entries' names are what each renamed attribute's rules are found by.
+			// Renaming them is safe to repeat, so a resumed job does it again.
+			job = await RenameEntriesAsync(job, cancellationToken);
 			// Read before any rename: a listing holds the world as it was when it began, and a write may not wait on it.
 			var next = job.NextObject;
 			var objects = await mediator.CreateStream(new GetAllObjectsQuery(), cancellationToken)
@@ -165,7 +185,7 @@ public sealed class AttributeTreeSeparatorConversion(
 				.ToListAsync(cancellationToken);
 			foreach (var obj in objects)
 			{
-				job = await RenameAsync(job, obj, cancellationToken) with
+				job = await RenameOrSkipAsync(job, obj, cancellationToken) with
 				{
 					NextObject = obj.Key + 1,
 					Scanned = job.Scanned + 1
@@ -186,7 +206,7 @@ public sealed class AttributeTreeSeparatorConversion(
 				"Attribute tree separator change done: {Renamed} attributes renamed, {Skipped} kept their names, {Scanned} objects.",
 				job.Renamed, job.SkippedCount, job.Scanned);
 		}
-		catch (OperationCanceledException)
+		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
 		{
 			// Stopped at shutdown: what was saved is where the next start carries on.
 		}
@@ -202,18 +222,86 @@ public sealed class AttributeTreeSeparatorConversion(
 		}
 	}
 
+	/// <summary>
+	/// <see cref="RenameAsync"/>, with an object that cannot be renamed recorded as kept and the job carrying on, so
+	/// one bad object never holds the change open.
+	/// </summary>
+	private async ValueTask<AttributeTreeSeparatorJob> RenameOrSkipAsync(AttributeTreeSeparatorJob job, SharpObject obj,
+		CancellationToken cancellationToken)
+	{
+		try
+		{
+			return await RenameAsync(job, obj, cancellationToken);
+		}
+		catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+		{
+			logger.LogError(ex, "The attribute tree separator change could not rename #{Object}'s attributes.", obj.Key);
+			return Skip(job, [new AttributeTreeRenameSkip($"#{obj.Key}", "*", $"it could not be read or written: {ex.Message}")]);
+		}
+	}
+
+	private static AttributeTreeSeparatorJob Skip(AttributeTreeSeparatorJob job, IReadOnlyList<AttributeTreeRenameSkip> skipped)
+		=> skipped.Count == 0
+			? job
+			: job with
+			{
+				SkippedCount = job.SkippedCount + skipped.Count,
+				Skipped = [.. job.Skipped.Concat(skipped).Take(AttributeTreeSeparatorJob.SkippedListed)]
+			};
+
+	/// <summary>Renames the attribute table's entries whose names hold one of the job's characters.</summary>
+	private async ValueTask<AttributeTreeSeparatorJob> RenameEntriesAsync(AttributeTreeSeparatorJob job,
+		CancellationToken cancellationToken)
+	{
+		var plan = await PlanEntriesAsync(job.Adding, cancellationToken);
+		var renamed = 0;
+		foreach (var (from, to) in plan.Renames)
+		{
+			if (await mediator.Send(new RenameAttributeEntryCommand(from, to), CancellationToken.None) is null)
+			{
+				plan.Skipped.Add(new AttributeTreeRenameSkip(EntryTarget, from, "it could not be renamed"));
+				continue;
+			}
+
+			renamed++;
+		}
+
+		return Skip(job with { Renamed = job.Renamed + renamed }, plan.Skipped);
+	}
+
+	/// <summary>What <c>@attribute</c> calls the attribute table, as a skipped entry's place.</summary>
+	private const string EntryTarget = "@attribute";
+
+	private async ValueTask<(List<(string From, string To)> Renames, List<AttributeTreeRenameSkip> Skipped)> PlanEntriesAsync(
+		string adding, CancellationToken cancellationToken)
+	{
+		var renames = new List<(string, string)>();
+		var skipped = new List<AttributeTreeRenameSkip>();
+		var names = await mediator.CreateStream(new GetAllAttributeEntriesQuery(), cancellationToken)
+			.Select(entry => entry.Name)
+			.ToListAsync(cancellationToken);
+		var taken = names.ToHashSet(StringComparer.OrdinalIgnoreCase);
+		foreach (var name in names.Where(name => name.AsSpan().IndexOfAny(adding) >= 0).Order(StringComparer.Ordinal))
+		{
+			var renamed = AttributeTreeSeparators.Typed(name, adding);
+			if (!AttributeTreeSeparators.WellFormed(renamed) || !taken.Add(renamed))
+			{
+				skipped.Add(new AttributeTreeRenameSkip(EntryTarget, name,
+					AttributeTreeSeparators.WellFormed(renamed) ? $"{renamed} already exists" : $"{renamed} would have an empty level"));
+				continue;
+			}
+
+			renames.Add((name, renamed));
+		}
+
+		return (renames, skipped);
+	}
+
 	private async ValueTask<AttributeTreeSeparatorJob> RenameAsync(AttributeTreeSeparatorJob job, SharpObject obj,
 		CancellationToken cancellationToken)
 	{
 		var (renamed, skipped) = await RenameObjectAsync(obj, job.Adding, cancellationToken);
-		return renamed == 0 && skipped.Count == 0
-			? job
-			: job with
-			{
-				Renamed = job.Renamed + renamed,
-				SkippedCount = job.SkippedCount + skipped.Count,
-				Skipped = [.. job.Skipped.Concat(skipped).Take(AttributeTreeSeparatorJob.SkippedListed)]
-			};
+		return Skip(job with { Renamed = job.Renamed + renamed }, skipped);
 	}
 
 	/// <summary>
@@ -231,9 +319,9 @@ public sealed class AttributeTreeSeparatorConversion(
 
 		var objectOwner = await obj.Owner.WithCancellation(cancellationToken);
 		var moved = new List<(SharpAttribute Attribute, string[] Path)>();
-		foreach (var (attribute, path) in plan.Renames)
+		foreach (var (attribute, path, copied) in plan.Renames)
 		{
-			if (await CopyAsync(obj.DBRef, attribute, path, objectOwner, cancellationToken))
+			if (copied || await CopyAsync(obj.DBRef, attribute, path, objectOwner, cancellationToken))
 			{
 				moved.Add((attribute, path));
 				continue;
@@ -242,11 +330,12 @@ public sealed class AttributeTreeSeparatorConversion(
 			plan.Skipped.Add(new AttributeTreeRenameSkip($"#{obj.Key}", attribute.LongName, "it could not be written under its new name"));
 		}
 
-		// Leaves first, so a branch is never cleared while an old leaf is still under it.
+		// Leaves first, so a branch is never cleared while an old leaf is still under it. Once copied, the old names
+		// are cleared even at shutdown; one left behind is finished by the next start (a copy already made).
 		foreach (var (attribute, path) in moved.OrderByDescending(move => move.Attribute.LongName.Count(c => c == '`')))
 		{
-			await CarryLaterWriteAsync(obj.DBRef, attribute, path, objectOwner, cancellationToken);
-			await mediator.Send(new ClearAttributeCommand(obj.DBRef, attribute.LongName.Split('`')), cancellationToken);
+			await CarryLaterWriteAsync(obj.DBRef, attribute, path, objectOwner, CancellationToken.None);
+			await mediator.Send(new ClearAttributeCommand(obj.DBRef, attribute.LongName.Split('`')), CancellationToken.None);
 		}
 
 		return (moved.Count, plan.Skipped);
@@ -314,7 +403,12 @@ public sealed class AttributeTreeSeparatorConversion(
 			? stored.Serialized == was.Serialized
 			: now.Value.Equals(then.Value);
 
-	private sealed record ObjectPlan(List<(SharpAttribute Attribute, string[] Path)> Renames, List<AttributeTreeRenameSkip> Skipped);
+	/// <summary>
+	/// An object's renames, each with whether its new name already holds the same value (an interrupted run's copy,
+	/// so only the old name is left to clear), and the attributes that keep their names.
+	/// </summary>
+	private sealed record ObjectPlan(List<(SharpAttribute Attribute, string[] Path, bool Copied)> Renames,
+		List<AttributeTreeRenameSkip> Skipped);
 
 	/// <summary>
 	/// Which of <paramref name="dbref"/>'s attributes take a new name, branches before their leaves, and which keep
@@ -333,27 +427,36 @@ public sealed class AttributeTreeSeparatorConversion(
 			return plan;
 		}
 
+		// A task waiting on an attribute names it as it is; renaming it would leave the task unreachable by @notify.
+		var waitedOn = await mediator.CreateStream(new ScheduleSemaphoreQuery(dbref), cancellationToken)
+			.Select(task => string.Join('`', task.SemaphoreSource.Attribute))
+			.ToHashSetAsync(StringComparer.OrdinalIgnoreCase, cancellationToken);
 		var kept = new List<string>();
 		var planned = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 		var target = $"#{dbref.Number}";
 		foreach (var attribute in affected.OrderBy(attribute => attribute.LongName.Count(c => c == '`')))
 		{
 			var renamed = AttributeTreeSeparators.Typed(attribute.LongName, adding);
+			var existing = await ExistingAsync(dbref, renamed, cancellationToken);
+			var copied = existing is not null && Same(existing, attribute)
+				&& existing.Flags.Select(flag => flag.Name).Order().SequenceEqual(attribute.Flags.Select(flag => flag.Name).Order());
 			string? reason = kept.FirstOrDefault(branch => attribute.LongName.StartsWith(branch + "`", StringComparison.Ordinal))
 				is { } branch
 				? $"its branch {branch} keeps its name"
 				: !AttributeTreeSeparators.WellFormed(renamed)
 					? $"{renamed} would have an empty level"
-					: planned.TryGetValue(renamed, out var first)
-						? $"{first} takes the name {renamed}"
-						: await ExistsAsync(dbref, renamed, cancellationToken)
-							? $"{renamed} already exists"
-							: null;
+					: waitedOn.Contains(attribute.LongName)
+						? "tasks are waiting on it"
+						: planned.TryGetValue(renamed, out var first)
+							? $"{first} takes the name {renamed}"
+							: existing is not null && !copied
+								? $"{renamed} already exists"
+								: null;
 
 			if (reason is null)
 			{
 				planned[renamed] = attribute.LongName;
-				plan.Renames.Add((attribute, renamed.Split('`')));
+				plan.Renames.Add((attribute, renamed.Split('`'), copied));
 				continue;
 			}
 
@@ -365,9 +468,14 @@ public sealed class AttributeTreeSeparatorConversion(
 	}
 
 	private async ValueTask<bool> ExistsAsync(DBRef dbref, string name, CancellationToken cancellationToken)
+		=> await ExistingAsync(dbref, name, cancellationToken) is not null;
+
+	private async ValueTask<SharpAttribute?> ExistingAsync(DBRef dbref, string name, CancellationToken cancellationToken)
 		=> await mediator.CreateStream(new GetAttributeQuery(dbref, name.Split('`')), cancellationToken)
 			.LastOrDefaultAsync(cancellationToken) is { } found
-			&& found.LongName.Equals(name, StringComparison.OrdinalIgnoreCase);
+			&& found.LongName.Equals(name, StringComparison.OrdinalIgnoreCase)
+				? found
+				: null;
 
 	private static Error<string> Refusal()
 		=> new($"Tree separators may only be these characters: {AttributeTreeSeparators.Allowed}");

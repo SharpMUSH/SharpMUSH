@@ -257,7 +257,8 @@ public partial class Commands
 			var targetAttrName = string.IsNullOrEmpty(destAttr)
 				? SoftcodeDialectScope.Current?.AttributeFor(sourceName) is null ? sourceName : sourceLeaf.LongName ?? sourceName
 				: await Library.Services.AttributeService.DialectNameAsync(Mediator, destObject,
-					AttributeTreeSeparators.Typed(destAttr, Configuration.CurrentValue));
+					await AttributeTreeSeparators.TypedOnAsync(Mediator, destObject.Object().DBRef, destAttr,
+						Configuration.CurrentValue, ExecutionBudget.CurrentToken));
 
 			// PennMUSH do_cpattr (src/set.c:751-753) skips a destination that is the source attribute itself:
 			// counting it would let @mvattr clear the only copy.

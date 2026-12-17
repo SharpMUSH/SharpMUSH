@@ -164,17 +164,24 @@
     {
         _wanted = value ?? string.Empty;
         _preview = null;
+        _revision++;
     }
+
+    // Counts edits of the field, so a preview answered after the field changed is dropped.
+    private int _revision;
 
     private async Task PreviewAsync()
     {
         _busy = true;
+        var asked = _revision;
         try
         {
             switch (await Settings.PreviewTreeSeparatorsAsync(_wanted.Trim()))
             {
-                case TreeSeparatorPreviewDto preview:
+                case TreeSeparatorPreviewDto preview when asked == _revision:
                     _preview = preview;
+                    break;
+                case TreeSeparatorPreviewDto:
                     break;
                 case ApiFailure failure:
                     Snackbar.Add(failure.Message, Severity.Error);
@@ -201,7 +208,11 @@
         {
             switch (await Settings.SetTreeSeparatorsAsync(preview.Separators))
             {
-                case TreeSeparatorChangeDto:
+                case TreeSeparatorChangeDto change:
+                    // Kept even if the read below fails, so the page follows the change it started.
+                    _settings = _settings is { } settings
+                        ? settings with { TreeSeparators = change.Separators, Change = change }
+                        : _settings;
                     Snackbar.Add(string.Format(Loc["AdmDbSepApplied"], SeparatorsText(preview.Separators)), Severity.Success);
                     _preview = null;
                     break;

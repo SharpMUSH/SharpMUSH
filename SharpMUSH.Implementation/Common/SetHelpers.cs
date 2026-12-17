@@ -1,4 +1,6 @@
-﻿using SharpMUSH.Configuration.Options;
+﻿using Mediator;
+using Microsoft.Extensions.DependencyInjection;
+using SharpMUSH.Configuration.Options;
 using SharpMUSH.Library;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
@@ -147,8 +149,10 @@ public static class SetHelpers
 		{
 			if (!areQuiet && !await AttributeWriteReport.IsSuppressedAsync(executor, found, written))
 			{
+				var stored = await AttributeTreeSeparators.TypedOnAsync(parser.ServiceProvider.GetRequiredService<IMediator>(),
+					found.Object().DBRef, attribute, options, ExecutionBudget.CurrentToken);
 				await notifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.AttributeSet), executor,
-					found.Object().Name, AttributeTreeSeparators.Typed(attribute, options).ToUpperInvariant());
+					found.Object().Name, stored.ToUpperInvariant());
 			}
 
 			return new CallState(string.Empty);

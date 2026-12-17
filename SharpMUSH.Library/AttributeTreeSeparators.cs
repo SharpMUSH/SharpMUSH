@@ -1,4 +1,7 @@
+using Mediator;
 using SharpMUSH.Configuration.Options;
+using SharpMUSH.Library.Models;
+using SharpMUSH.Library.Queries.Database;
 
 namespace SharpMUSH.Library;
 
@@ -69,4 +72,25 @@ public static class AttributeTreeSeparators
 	/// <summary>The levels of a typed attribute name: <see cref="Typed(string, SharpMUSHOptions)"/>, split.</summary>
 	public static string[] TypedPath(string name, SharpMUSHOptions? options)
 		=> Typed(name, options).Split(Stored);
+
+	/// <summary>
+	/// <paramref name="name"/> as typed on <paramref name="dbref"/>: the name itself when the object holds an
+	/// attribute literally named so (one a separator change kept), else <see cref="Typed(string, SharpMUSHOptions)"/>.
+	/// </summary>
+	public static async ValueTask<string> TypedOnAsync(IMediator mediator, DBRef dbref, string name,
+		SharpMUSHOptions? options, CancellationToken cancellationToken = default)
+	{
+		var typed = Typed(name, options);
+		return !ReferenceEquals(typed, name)
+			&& await mediator.CreateStream(new GetLazyAttributeQuery(dbref, name.Split(Stored)), cancellationToken)
+				.LastOrDefaultAsync(cancellationToken) is { } literal
+			&& literal.LongName.Equals(name, StringComparison.OrdinalIgnoreCase)
+				? name
+				: typed;
+	}
+
+	/// <summary>The levels of <see cref="TypedOnAsync"/>.</summary>
+	public static async ValueTask<string[]> TypedPathOnAsync(IMediator mediator, DBRef dbref, string name,
+		SharpMUSHOptions? options, CancellationToken cancellationToken = default)
+		=> (await TypedOnAsync(mediator, dbref, name, options, cancellationToken)).Split(Stored);
 }
