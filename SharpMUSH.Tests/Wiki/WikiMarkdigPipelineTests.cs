@@ -690,6 +690,32 @@ public class WikiMarkdigPipelineTests
 		await Assert.That(html).DoesNotContain("<img");
 	}
 
+	/// <summary>The pictures a README shows from its package: each relative image URL once, as written; addresses are not.</summary>
+	[Test]
+	public async Task ReadmePictureUrls_ListsThePackagesOwnPictures()
+	{
+		var urls = Pipeline().ReadmePictureUrls(
+			"![Board](shots/board.png) ![Again](shots/board.png) [![Logo](./logo.svg)](docs/logo.md) "
+			+ "![Remote](https://example.com/a.png) [not a picture](shots/board.png)");
+
+		await Assert.That(urls).IsEquivalentTo(["shots/board.png", "./logo.svg"]);
+	}
+
+	/// <summary>A README picture the package carries is shown; one it does not becomes its description.</summary>
+	[Test]
+	public async Task RenderReadmeToHtml_ShowsThePicturesItIsGiven()
+	{
+		var html = Pipeline().RenderReadmeToHtml(
+			"![The board](shots/board.png) and ![a missing one](gone.png) in [a link](shots/board.png).",
+			url => url == "shots/board.png" ? "data:image/png;base64,iVBORw0KGgo=" : null);
+
+		await Assert.That(html).Contains("src=\"data:image/png;base64,iVBORw0KGgo=\"");
+		await Assert.That(html).Contains("alt=\"The board\"");
+		await Assert.That(html).Contains("a missing one");
+		await Assert.That(html).DoesNotContain("gone.png");
+		await Assert.That(html).Contains("in a link.");
+	}
+
 	/// <summary>A callout's title in a README keeps only the links a README may.</summary>
 	[Test]
 	public async Task RenderReadmeToHtml_UnlinksPathsInACalloutTitle()

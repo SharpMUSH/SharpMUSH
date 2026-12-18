@@ -669,6 +669,7 @@ public partial class PackageInstallService
 		{
 			WikiCollectionName = manifest.WikiCollectionName,
 			WikiLandingPage = run.WikiLandingPage,
+			ReadmePictures = NullIfEmpty(run.Request.ReadmePictures ?? []),
 			Preferences = manifest.Preferences,
 			Commands = run.Commands ?? [],
 			Slots = NullIfEmpty(manifest.DeclaredSlots),
@@ -824,6 +825,7 @@ public partial class PackageInstallService
 			manifest.Version.ToString(), [], [], [], Readme: request.Readme, Plugins: manifest.Plugins)
 		{
 			WikiCollectionName = manifest.WikiCollectionName,
+			ReadmePictures = NullIfEmpty(request.ReadmePictures ?? []),
 			Preferences = manifest.Preferences,
 			Slots = NullIfEmpty(manifest.DeclaredSlots),
 			Contributions = NullIfEmpty(manifest.Contributions),

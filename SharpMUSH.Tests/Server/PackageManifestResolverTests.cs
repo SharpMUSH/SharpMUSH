@@ -136,4 +136,35 @@ public class PackageManifestResolverTests
 		var second = (await f.Resolver.ResolveAsync(new("test", "sample"), false, CancellationToken.None)).Expect<ResolvedPackageManifest>();
 		await Assert.That(first.Fingerprint).IsNotEqualTo(second.Fingerprint);
 	}
+
+	private sealed class ReadmeFiles(Dictionary<string, byte[]> files) : IPackageFileSource
+	{
+		public Task<byte[]?> ReadFileAsync(string path, CancellationToken cancellationToken = default)
+			=> Task.FromResult(files.GetValueOrDefault(path));
+	}
+
+	/// <summary>
+	/// The README's pictures are read with it and are part of what was reviewed: a changed picture changes the
+	/// fingerprint, and one that cannot be shown is a warning on the review.
+	/// </summary>
+	[Test]
+	public async Task ReadsTheReadmesPictures_IntoTheReview()
+	{
+		using var f = new Fixture();
+		byte[] png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1];
+		var files = new Dictionary<string, byte[]>
+		{
+			["README.md"] = System.Text.Encoding.UTF8.GetBytes("# Sample\n\n![Board](shots/board.png) ![Gone](gone.png)\n"),
+			["shots/board.png"] = png
+		};
+		f.Source.GetFileSourceAsync(Remote, "sample", "new", Arg.Any<CancellationToken>()).Returns(new ReadmeFiles(files));
+
+		var first = (await f.Resolver.ResolveAsync(new("test", "sample"), false, CancellationToken.None)).Expect<ResolvedPackageManifest>();
+		await Assert.That(first.ReadmePictures.Select(p => p.Path)).IsEquivalentTo(["shots/board.png"]);
+		await Assert.That(first.Warnings).Contains("README picture gone.png is left out: it is not in the package.");
+
+		files["shots/board.png"] = [.. png, 2];
+		var second = (await f.Resolver.ResolveAsync(new("test", "sample"), false, CancellationToken.None)).Expect<ResolvedPackageManifest>();
+		await Assert.That(second.Fingerprint).IsNotEqualTo(first.Fingerprint);
+	}
 }

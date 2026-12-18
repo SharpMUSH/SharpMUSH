@@ -231,3 +231,177 @@ public static class PackageReadme
 		}
 	}
 }
+
+/// <summary>The pictures a package's README read, and why the ones it names but could not show were left out.</summary>
+/// <param name="Pictures">Each picture read, by its path in the package.</param>
+/// <param name="Warnings">One line per picture left out, naming it and the reason.</param>
+public sealed record PackageReadmePictureRead(IReadOnlyList<PackageReadmePicture> Pictures, IReadOnlyList<string> Warnings);
+
+/// <summary>
+/// The pictures a package's README shows from the package's own files (<c>![Board](shots/board.png)</c>). They are read
+/// with the README, from the same source, and the revision keeps them with it, so the README of an installed package
+/// shows its pictures with no remote. Each is checked as a theme's picture is (<see cref="PackageThemeFiles.PictureProblem"/>);
+/// one that cannot be shown is left out, and the README shows its description in its place.
+/// </summary>
+public static class PackageReadmePictures
+{
+	/// <summary>The most pictures one README may show from the package.</summary>
+	public const int MaxPictures = 32;
+
+	/// <summary>The most bytes a README's pictures may hold in all.</summary>
+	public const long MaxTotalBytes = 8L * 1024 * 1024;
+
+	/// <summary>
+	/// The path in the package that <paramref name="url"/>, an image URL as a README writes it, names: <c>./</c>, a query
+	/// and a fragment left off and <c>%20</c>-style escapes read. Null when it is not a path inside the package.
+	/// </summary>
+	public static string? PathOf(string url)
+	{
+		var end = url.IndexOfAny(['?', '#']);
+		var path = end < 0 ? url : url[..end];
+		try
+		{
+			path = Uri.UnescapeDataString(path);
+		}
+		catch (UriFormatException)
+		{
+			return null;
+		}
+
+		while (path.StartsWith("./", StringComparison.Ordinal))
+		{
+			path = path[2..];
+		}
+
+		return PackageFilePath.Normalize(path);
+	}
+
+	/// <summary>
+	/// The pictures the image URLs <paramref name="urls"/> (<see cref="WikiMarkdigPipeline.ReadmePictureUrls"/>) name in
+	/// <paramref name="files"/>, each path once. A picture that is missing, not a picture its name says, larger than
+	/// <see cref="PackageThemeFiles.MaxImageBytes"/>, past <see cref="MaxPictures"/> or past <see cref="MaxTotalBytes"/>
+	/// in all is left out with a warning; a package installs either way.
+	/// </summary>
+	public static async Task<PackageReadmePictureRead> ReadAsync(IReadOnlyList<string> urls, IPackageFileSource? files,
+		CancellationToken cancellationToken = default)
+	{
+		var paths = urls.Select(PathOf).OfType<string>().Distinct(StringComparer.Ordinal).ToList();
+		if (paths.Count == 0 || files is null)
+		{
+			return new PackageReadmePictureRead([], files is null && paths.Count > 0
+				? [$"The README's pictures cannot be read: there is nothing to read them from."]
+				: []);
+		}
+
+		var pictures = new List<PackageReadmePicture>();
+		var warnings = new List<string>();
+		var remaining = MaxTotalBytes;
+		foreach (var path in paths)
+		{
+			cancellationToken.ThrowIfCancellationRequested();
+			if (pictures.Count == MaxPictures)
+			{
+				warnings.Add($"README picture {path} is left out: a README shows at most {MaxPictures} pictures from the package.");
+				continue;
+			}
+
+			if (PackageThemeImageTypes.For(path) is not { } type)
+			{
+				warnings.Add($"README picture {path} is left out: it is not a PNG, JPEG, GIF, WebP, AVIF or SVG picture.");
+				continue;
+			}
+
+			switch (await files.ReadFileAsync(path, Math.Min(PackageThemeFiles.MaxImageBytes, remaining), cancellationToken))
+			{
+				case byte[] bytes when PackageThemeFiles.PictureProblem(path, bytes) is { } problem:
+					warnings.Add($"README picture {path} is left out: {problem}");
+					break;
+				case byte[] bytes:
+					remaining -= bytes.LongLength;
+					pictures.Add(new PackageReadmePicture(path, type, bytes));
+					break;
+				case NotFound:
+					warnings.Add($"README picture {path} is left out: it is not in the package.");
+					break;
+				case PackageFileTooLarge large when large.Length > PackageThemeFiles.MaxImageBytes:
+					warnings.Add($"README picture {path} is left out: it is larger than {PackageThemeFiles.MaxImageBytes / (1024 * 1024)} MB.");
+					break;
+				case PackageFileTooLarge:
+					warnings.Add($"README picture {path} is left out: the README's pictures are larger than {MaxTotalBytes / (1024 * 1024)} MB in all.");
+					break;
+				case Error<string> error:
+					warnings.Add($"README picture {path} is left out: {error.Value}");
+					break;
+			}
+		}
+
+		return new PackageReadmePictureRead(pictures, warnings);
+	}
+
+	/// <summary>
+	/// For <see cref="WikiMarkdigPipeline.RenderReadmeToHtml(string, Func{string, string?})"/>: the picture of
+	/// <paramref name="pictures"/> an image URL names, as a <c>data:</c> URL the page shows without asking the server
+	/// again, or null. Each answer counts every time it is given, so a README that names one picture many times still
+	/// embeds at most <see cref="MaxTotalBytes"/> of pictures in all; past that an image gets null and shows its
+	/// description. One function serves one render.
+	/// </summary>
+	public static Func<string, string?> Addresses(IReadOnlyList<PackageReadmePicture>? pictures)
+	{
+		if (pictures is not { Count: > 0 })
+		{
+			return _ => null;
+		}
+
+		var byPath = pictures.GroupBy(picture => picture.Path, StringComparer.Ordinal)
+			.ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
+		var addresses = new Dictionary<string, string>(StringComparer.Ordinal);
+		var remaining = MaxTotalBytes;
+		return url =>
+		{
+			if (PathOf(url) is not { } path || !byPath.TryGetValue(path, out var picture)
+				|| picture.Content.LongLength > remaining)
+			{
+				return null;
+			}
+
+			remaining -= picture.Content.LongLength;
+			if (!addresses.TryGetValue(path, out var address))
+			{
+				address = $"data:{picture.ContentType};base64,{Convert.ToBase64String(picture.Content)}";
+				addresses[path] = address;
+			}
+
+			return address;
+		};
+	}
+}
+
+/// <summary>A package's README and the pictures it shows from the package's own files.</summary>
+/// <param name="Markdown">The README as written.</param>
+/// <param name="Pictures">The pictures read with it (<see cref="PackageReadmePictures"/>).</param>
+public sealed record PackageReadmeContent(string Markdown, IReadOnlyList<PackageReadmePicture> Pictures);
+
+/// <summary>The README an installed package was applied with, as its current revision kept it.</summary>
+public static class InstalledPackageReadme
+{
+	private static readonly System.Text.Json.JsonSerializerOptions SnapshotJson = new(System.Text.Json.JsonSerializerDefaults.Web);
+
+	/// <summary>
+	/// The README and pictures <paramref name="packageId"/>'s current revision kept, or <see cref="NotFound"/> when it is
+	/// not installed or was applied without a README.
+	/// </summary>
+	public static async Task<Found<PackageReadmeContent>> ReadAsync(IPackageRegistryService registry, string packageId)
+	{
+		if (await registry.GetInstalledPackageAsync(packageId) is not InstalledPackageRecord installed
+			|| await registry.GetPackageRevisionAsync(packageId, installed.CurrentRevision) is not PackageRevisionRecord revision)
+		{
+			return new NotFound();
+		}
+
+		return System.Text.Json.JsonSerializer.Deserialize<PackageRevisionSnapshot>(revision.ManifestSnapshotJson, SnapshotJson) switch
+		{
+			{ Readme: { Length: > 0 } readme } snapshot => new PackageReadmeContent(readme, snapshot.ReadmePictures ?? []),
+			_ => new NotFound()
+		};
+	}
+}

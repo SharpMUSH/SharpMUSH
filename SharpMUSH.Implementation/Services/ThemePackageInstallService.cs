@@ -283,7 +283,10 @@ public sealed class ThemePackageInstallService(
 		await registry.SetPackageDependenciesAsync(manifest.Name, manifest.Dependencies
 			.Select(d => new PackageDependencyRecord(manifest.Name, d.PackageId, d.Constraint.ToString()))
 			.ToList());
-		var snapshot = new PackageRevisionSnapshot(manifest.Version.ToString(), [], [], [], Readme: request.Readme);
+		var snapshot = new PackageRevisionSnapshot(manifest.Version.ToString(), [], [], [], Readme: request.Readme)
+		{
+			ReadmePictures = request.ReadmePictures is { Count: > 0 } pictures ? pictures : null
+		};
 		await registry.AddPackageRevisionAsync(new PackageRevisionRecord(
 			manifest.Name, revision,
 			installed is null ? PackageRevisionKind.Install : PackageRevisionKind.Upgrade,
