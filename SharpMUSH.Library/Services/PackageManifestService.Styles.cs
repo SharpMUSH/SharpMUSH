@@ -29,11 +29,14 @@ public partial class PackageManifestService
 				continue;
 			}
 
-			if (kind is PackageKind.Theme or PackageKind.LayoutStyle)
+			if (kind is PackageKind.Theme or PackageKind.LayoutStyle or PackageKind.SoundPack)
 			{
-				issues.Add(PackageManifestIssue.Error(key, kind == PackageKind.Theme
-					? $"A theme package styles the portal through each theme's 'stylesheet'. Remove '{key}'."
-					: $"A layout style package styles the portal through each layout style's 'stylesheet'. Remove '{key}'."));
+				issues.Add(PackageManifestIssue.Error(key, kind switch
+				{
+					PackageKind.Theme => $"A theme package styles the portal through each theme's 'stylesheet'. Remove '{key}'.",
+					PackageKind.LayoutStyle => $"A layout style package styles the portal through each layout style's 'stylesheet'. Remove '{key}'.",
+					_ => $"A sound pack package ships sounds only. Remove '{key}'."
+				}));
 				continue;
 			}
 

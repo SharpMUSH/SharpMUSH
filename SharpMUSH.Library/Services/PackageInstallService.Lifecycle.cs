@@ -26,7 +26,7 @@ public partial class PackageInstallService
 			return new Error<string>($"'{packageId}' is not installed.");
 		}
 
-		if (installed.Kind is PackageKind.Theme or PackageKind.LayoutStyle)
+		if (installed.Kind is PackageKind.Theme or PackageKind.LayoutStyle or PackageKind.SoundPack)
 		{
 			return new Error<string>($"'{packageId}' is a {PackageKindNames.Text(installed.Kind).Replace('_', ' ')} package; the {PackageKindNames.Text(installed.Kind).Replace('_', ' ')} package installer removes it.");
 		}
@@ -272,7 +272,7 @@ public partial class PackageInstallService
 			return new Error<string>($"'{packageId}' is not installed.");
 		}
 
-		if (installed.Kind is PackageKind.Theme or PackageKind.LayoutStyle)
+		if (installed.Kind is PackageKind.Theme or PackageKind.LayoutStyle or PackageKind.SoundPack)
 		{
 			return new Error<string>($"Cannot roll back '{packageId}': it is a {PackageKindNames.Text(installed.Kind).Replace('_', ' ')} package. Install the version you want instead.");
 		}

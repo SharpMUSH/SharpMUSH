@@ -10150,6 +10150,24 @@
   <data name="TermHlSoundKnock" xml:space="preserve">
     <value>敲门</value>
   </data>
+  <data name="TermHlSoundBell" xml:space="preserve">
+    <value>钟声</value>
+  </data>
+  <data name="TermHlSoundPop" xml:space="preserve">
+    <value>啵</value>
+  </data>
+  <data name="TermHlSoundRise" xml:space="preserve">
+    <value>上扬</value>
+  </data>
+  <data name="TermHlSoundChirp" xml:space="preserve">
+    <value>啁啾</value>
+  </data>
+  <data name="TermHlSoundTweet" xml:space="preserve">
+    <value>叽喳</value>
+  </data>
+  <data name="TermHlSoundWarble" xml:space="preserve">
+    <value>颤鸣</value>
+  </data>
   <data name="TermHlPreviewSound" xml:space="preserve">
     <value>播放声音</value>
   </data>

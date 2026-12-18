@@ -109,6 +109,10 @@ else
     {
         <MudAlert Severity="Severity.Error" Class="pkg-layout-blocked">@Loc["PkgLayoutBlocked"] <b>@blocked.Name</b>: @blocked.Detail</MudAlert>
     }
+    @foreach (var blocked in (_plan.Changeset.SoundPacks ?? []).Where(p => p.Action == PackageThemeAction.Blocked))
+    {
+        <MudAlert Severity="Severity.Error" Class="pkg-sound-pack-blocked">@Loc["PkgSoundPackBlocked"] <b>@blocked.Name</b>: @blocked.Detail</MudAlert>
+    }
     @switch (_plan.Changeset.Compatibility)
     {
         case { Fit: PackageServerFit.BelowMinimum } below:
@@ -410,6 +414,38 @@ else
                             @if (context.Shell is { } shell)
                             {
                                 @Loc[$"AdmLayoutShell_{shell}"]
+                            }
+                        </MudTd>
+                        <MudTd data-label="@Loc["PkgAction"]">
+                            <MudChip T="string" Size="Size.Small" Color="@ThemeActionColor(context.Action)">@ThemeAction(context.Action)</MudChip>
+                        </MudTd>
+                        <MudTd data-label="@Loc["PkgDetails"]">
+                            @if (context.Detail is not null)
+                            {
+                                <MudText Typo="Typo.caption">@context.Detail</MudText>
+                            }
+                        </MudTd>
+                    </RowTemplate>
+                </MudTable>
+            </div>
+        </KitCard>
+    }
+
+    @* ── Sound packs ──────────────────────────────────────────────────── *@
+    @if (_plan.Changeset.SoundPacks is { Count: > 0 } packageSoundPacks)
+    {
+        <KitCard Title="@Loc["PkgSoundPacksCount", packageSoundPacks.Count]" Sub="@Loc["PkgSoundPacksSub"]" Class="pkg-sound-packs">
+            <div class="pkg-review-body">
+                <MudTable Items="packageSoundPacks" Dense="true" Elevation="0" Class="pkg-objects-table" id="pkg-sound-packs">
+                    <HeaderContent>
+                        <MudTh>@Loc["PkgSoundPack"]</MudTh><MudTh>@Loc["PkgSoundPackSounds"]</MudTh><MudTh>@Loc["PkgAction"]</MudTh><MudTh>@Loc["PkgDetails"]</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd data-label="@Loc["PkgSoundPack"]">@context.Name <code>@context.Id</code></MudTd>
+                        <MudTd data-label="@Loc["PkgSoundPackSounds"]">
+                            @if (context.Action != PackageThemeAction.Remove)
+                            {
+                                @context.Sounds
                             }
                         </MudTd>
                         <MudTd data-label="@Loc["PkgAction"]">

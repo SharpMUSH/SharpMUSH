@@ -10150,6 +10150,24 @@
   <data name="TermHlSoundKnock" xml:space="preserve">
     <value>Pukanie</value>
   </data>
+  <data name="TermHlSoundBell" xml:space="preserve">
+    <value>Dzwon</value>
+  </data>
+  <data name="TermHlSoundPop" xml:space="preserve">
+    <value>Pyknięcie</value>
+  </data>
+  <data name="TermHlSoundRise" xml:space="preserve">
+    <value>Wznoszenie</value>
+  </data>
+  <data name="TermHlSoundChirp" xml:space="preserve">
+    <value>Ćwierkanie</value>
+  </data>
+  <data name="TermHlSoundTweet" xml:space="preserve">
+    <value>Pisk</value>
+  </data>
+  <data name="TermHlSoundWarble" xml:space="preserve">
+    <value>Tryl</value>
+  </data>
   <data name="TermHlPreviewSound" xml:space="preserve">
     <value>Odtwórz dźwięk</value>
   </data>

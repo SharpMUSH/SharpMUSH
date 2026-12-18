@@ -52,7 +52,7 @@ public partial class PackageInstallService
 		IPackageFileSource? fileSource,
 		CancellationToken cancellationToken)
 	{
-		if (manifest.Kind is PackageKind.Theme or PackageKind.LayoutStyle)
+		if (manifest.Kind is PackageKind.Theme or PackageKind.LayoutStyle or PackageKind.SoundPack)
 		{
 			return new Error<string>($"{manifest.Name} is a {PackageKindNames.Text(manifest.Kind).Replace('_', ' ')} package; the {PackageKindNames.Text(manifest.Kind).Replace('_', ' ')} package installer applies it.");
 		}

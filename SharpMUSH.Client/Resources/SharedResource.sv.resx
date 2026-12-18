@@ -10150,6 +10150,24 @@
   <data name="TermHlSoundKnock" xml:space="preserve">
     <value>Knack</value>
   </data>
+  <data name="TermHlSoundBell" xml:space="preserve">
+    <value>Klocka</value>
+  </data>
+  <data name="TermHlSoundPop" xml:space="preserve">
+    <value>Plopp</value>
+  </data>
+  <data name="TermHlSoundRise" xml:space="preserve">
+    <value>Stigning</value>
+  </data>
+  <data name="TermHlSoundChirp" xml:space="preserve">
+    <value>Kvitter</value>
+  </data>
+  <data name="TermHlSoundTweet" xml:space="preserve">
+    <value>Pip</value>
+  </data>
+  <data name="TermHlSoundWarble" xml:space="preserve">
+    <value>Drill</value>
+  </data>
   <data name="TermHlPreviewSound" xml:space="preserve">
     <value>Spela ljudet</value>
   </data>
