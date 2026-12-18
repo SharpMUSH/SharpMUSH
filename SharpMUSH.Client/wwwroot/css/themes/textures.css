@@ -9,6 +9,9 @@
                                         texture's own), and the point a turning light turns about
      --texture-layer-motion             a loop for the drawn layers, as a readout rolling upward
    Drawings are black on clear; only their shape and transparency count. Every colour comes from the theme.
+   A large noise drawing is a pre-drawn WebP rather than an SVG filter, which WebKit redraws at every size it is
+   used at: shared/mottle.webp is <feTurbulence type='fractalNoise' baseFrequency='0.004 0.009' numOctaves='5'
+   seed='7'> on 900 x 900, its alpha scaled by 2.6 less 0.75.
    [data-texture-strength] fades the whole texture. A drawing that animates itself names a still one beside it:
    var(--ambient-flow, <moving>), var(--ambient-rest, <still>), so only the still one shows where nothing may move. */
 
@@ -553,7 +556,7 @@
 		linear-gradient(90deg, rgba(0, 0, 0, .3) 0 300px, #000 460px);
 	--texture-ink-accent-3: linear-gradient(180deg, color-mix(in srgb, var(--accent-3) 30%, var(--bg)), var(--bg) 160px) left 0 top calc(100% - 280px) / 100% 100% no-repeat, var(--bg);
 	--texture-mask-accent-2: url(/themes/drawings/textures/skyward-accent-2.svg) center bottom / 1600px 900px no-repeat,
-		url(/themes/drawings/shared/mottle.svg) 0 0 / 1600px 600px intersect, linear-gradient(180deg, transparent 20%, rgba(0, 0, 0, .5) 50%, transparent 75%);
+		url(/themes/drawings/shared/mottle.webp) 0 0 / 1600px 600px intersect, linear-gradient(180deg, transparent 20%, rgba(0, 0, 0, .5) 50%, transparent 75%);
 	--texture-ink-accent-2: color-mix(in srgb, var(--accent-2) 30%, transparent);
 	--texture-mask-accent: repeating-conic-gradient(from -80deg at 64% 72%, #000 0 3deg, transparent 3deg 10deg) intersect,
 		radial-gradient(ellipse 55% 65% at 64% 72%, rgba(0, 0, 0, .8), transparent 72%);
@@ -599,9 +602,9 @@
 	--texture-ink-text: color-mix(in srgb, var(--warn) 60%, transparent);
 	--texture-mask-accent-3: url(/themes/drawings/textures/spires-accent-3.svg) right 8vw top 6vh / 220px 220px no-repeat;
 	--texture-ink-accent-3: radial-gradient(circle 240px at calc(100% - 8vw - 110px) calc(6vh + 110px), color-mix(in srgb, var(--accent-3) 34%, transparent), color-mix(in srgb, var(--accent-3) 14%, transparent));
-	--texture-mask-accent-2: url(/themes/drawings/shared/mottle.svg) 0 0 / 1400px 900px intersect, linear-gradient(180deg, rgba(0, 0, 0, .9), transparent 50%);
+	--texture-mask-accent-2: url(/themes/drawings/shared/mottle.webp) 0 0 / 1400px 900px intersect, linear-gradient(180deg, rgba(0, 0, 0, .9), transparent 50%);
 	--texture-ink-accent-2: color-mix(in srgb, var(--text) 9%, transparent);
-	--texture-mask-accent: url(/themes/drawings/shared/mottle.svg) 300px 200px / 1100px 700px intersect, linear-gradient(0deg, #000, transparent 300px);
+	--texture-mask-accent: url(/themes/drawings/shared/mottle.webp) 300px 200px / 1100px 700px intersect, linear-gradient(0deg, #000, transparent 300px);
 	--texture-ink-accent: color-mix(in srgb, var(--accent) 24%, transparent);
 }
 
@@ -617,7 +620,7 @@
 	--texture-mask-accent-2: url(/themes/drawings/textures/dragonflight-accent-2.svg) center bottom / 1600px 1000px no-repeat;
 	--texture-ink-accent-2: color-mix(in srgb, var(--accent-2) 30%, transparent);
 	--texture-mask-accent-3: url(/themes/drawings/textures/dragonflight-accent-3.svg) center bottom / 1600px 1000px no-repeat,
-		url(/themes/drawings/shared/mottle.svg) 0 0 / 1500px 1000px intersect, linear-gradient(180deg, rgba(0, 0, 0, .4), transparent 65%);
+		url(/themes/drawings/shared/mottle.webp) 0 0 / 1500px 1000px intersect, linear-gradient(180deg, rgba(0, 0, 0, .4), transparent 65%);
 	--texture-ink-accent-3: color-mix(in srgb, var(--accent-3) 30%, transparent);
 	--texture-mask-text: url(/themes/drawings/textures/dragonflight-text.svg) center bottom / 1600px 1000px no-repeat;
 	--texture-ink-text: color-mix(in srgb, var(--text) 24%, transparent);
@@ -659,9 +662,9 @@
 	--texture-mask-text: url(/themes/drawings/textures/seance-text.svg) right -120px center / 820px 820px no-repeat;
 	--texture-ink-text: color-mix(in srgb, var(--text) 32%, transparent);
 	--texture-mask-accent-2: url(/themes/drawings/textures/seance-accent-2.svg) right -120px center / 820px 820px no-repeat,
-		url(/themes/drawings/shared/mottle.svg) 100% 0 / 900px 1400px intersect, radial-gradient(ellipse 30% 60% at calc(100% - 290px) 60%, rgba(0, 0, 0, .6), transparent);
+		url(/themes/drawings/shared/mottle.webp) 100% 0 / 900px 1400px intersect, radial-gradient(ellipse 30% 60% at calc(100% - 290px) 60%, rgba(0, 0, 0, .6), transparent);
 	--texture-ink-accent-2: color-mix(in srgb, var(--accent-2) 18%, transparent);
-	--texture-mask-accent-3: url(/themes/drawings/shared/mottle.svg) 0 0 / 1100px 800px intersect, radial-gradient(circle 70vh at 0% 0%, rgba(0, 0, 0, .8), transparent);
+	--texture-mask-accent-3: url(/themes/drawings/shared/mottle.webp) 0 0 / 1100px 800px intersect, radial-gradient(circle 70vh at 0% 0%, rgba(0, 0, 0, .8), transparent);
 	--texture-ink-accent-3: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
@@ -680,7 +683,7 @@
 	--texture-ink-border: linear-gradient(0deg, color-mix(in srgb, var(--border) 55%, var(--bg)), color-mix(in srgb, var(--accent) 30%, var(--border)) 260px);
 	--texture-mask-text: url(/themes/drawings/textures/dunes-text.svg) right 4vw top 2vh / 420px 280px no-repeat;
 	--texture-ink-text: color-mix(in srgb, var(--accent-3) 26%, transparent);
-	--texture-mask-accent-2: url(/themes/drawings/shared/mottle.svg) 0 40% / 1600px 500px intersect, linear-gradient(0deg, transparent 15%, rgba(0, 0, 0, .8) 45%, transparent 75%);
+	--texture-mask-accent-2: url(/themes/drawings/shared/mottle.webp) 0 40% / 1600px 500px intersect, linear-gradient(0deg, transparent 15%, rgba(0, 0, 0, .8) 45%, transparent 75%);
 	--texture-ink-accent-2: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
@@ -698,7 +701,7 @@
 	--texture-ink-accent: color-mix(in srgb, var(--accent) 80%, transparent);
 	--texture-mask-border: url(/themes/drawings/textures/candles-border.svg) left top / 1600px 460px repeat-x;
 	--texture-ink-border: color-mix(in srgb, var(--accent) 9%, transparent);
-	--texture-mask-accent-3: url(/themes/drawings/shared/mottle.svg) 0 0 / 1400px 900px intersect, linear-gradient(180deg, rgba(0, 0, 0, .5), transparent 40%, transparent 70%, #000);
+	--texture-mask-accent-3: url(/themes/drawings/shared/mottle.webp) 0 0 / 1400px 900px intersect, linear-gradient(180deg, rgba(0, 0, 0, .5), transparent 40%, transparent 70%, #000);
 	--texture-ink-accent-3: color-mix(in srgb, var(--accent-3) 12%, transparent);
 }
 
@@ -720,7 +723,7 @@
 	--texture-ink-accent-3: color-mix(in srgb, var(--accent-3) 22%, transparent);
 	--texture-mask-accent-2: url(/themes/drawings/textures/gears-accent-2.svg) left calc(var(--rail-w) + var(--side-w) - 200px) bottom -230px / 760px 760px no-repeat;
 	--texture-ink-accent-2: color-mix(in srgb, var(--accent-2) 18%, transparent);
-	--texture-mask-text: url(/themes/drawings/shared/mottle.svg) 0 0 / 1200px 800px intersect, radial-gradient(ellipse 45% 55% at 30% 90%, rgba(0, 0, 0, .8), transparent), radial-gradient(ellipse 40% 45% at 92% 8%, rgba(0, 0, 0, .7), transparent);
+	--texture-mask-text: url(/themes/drawings/shared/mottle.webp) 0 0 / 1200px 800px intersect, radial-gradient(ellipse 45% 55% at 30% 90%, rgba(0, 0, 0, .8), transparent), radial-gradient(ellipse 40% 45% at 92% 8%, rgba(0, 0, 0, .7), transparent);
 	--texture-ink-text: color-mix(in srgb, var(--text) 9%, transparent);
 }
 
@@ -735,7 +738,7 @@
 	--texture-ink-accent-2: linear-gradient(0deg, color-mix(in srgb, var(--accent-2) 18%, transparent), color-mix(in srgb, var(--accent-2) 34%, transparent) 360px);
 	--texture-mask-accent-3: url(/themes/drawings/textures/mesa-accent-3.svg) left bottom / 1600px 500px repeat-x;
 	--texture-ink-accent-3: color-mix(in srgb, var(--accent-3) 34%, transparent);
-	--texture-mask-text: url(/themes/drawings/shared/grit.svg) 0 0 / 240px 240px, url(/themes/drawings/shared/mottle.svg) 0 0 / 1600px 700px intersect, linear-gradient(180deg, rgba(0, 0, 0, .4), transparent 45%);
+	--texture-mask-text: url(/themes/drawings/shared/grit.svg) 0 0 / 240px 240px, url(/themes/drawings/shared/mottle.webp) 0 0 / 1600px 700px intersect, linear-gradient(180deg, rgba(0, 0, 0, .4), transparent 45%);
 	--texture-ink-text: color-mix(in srgb, var(--accent-2) 7%, transparent);
 }
 
@@ -751,9 +754,9 @@
 	--texture-ink-accent-3: linear-gradient(0deg, color-mix(in srgb, var(--accent-3) 14%, transparent), color-mix(in srgb, var(--accent-3) 32%, transparent) 500px);
 	--texture-mask-text: url(/themes/drawings/textures/ruins-text.svg) left bottom / 1600px 560px repeat-x;
 	--texture-ink-text: color-mix(in srgb, var(--text) 14%, transparent);
-	--texture-mask-accent: url(/themes/drawings/shared/mottle.svg) 0 0 / 1500px 1000px intersect, linear-gradient(0deg, transparent 10%, rgba(0, 0, 0, .9) 40%, transparent 85%);
+	--texture-mask-accent: url(/themes/drawings/shared/mottle.webp) 0 0 / 1500px 1000px intersect, linear-gradient(0deg, transparent 10%, rgba(0, 0, 0, .9) 40%, transparent 85%);
 	--texture-ink-accent: color-mix(in srgb, var(--accent) 11%, transparent);
-	--texture-mask-border: url(/themes/drawings/shared/mottle.svg) 500px 0 / 700px 1300px intersect, linear-gradient(0deg, transparent 25%, #000 60%, transparent);
+	--texture-mask-border: url(/themes/drawings/shared/mottle.webp) 500px 0 / 700px 1300px intersect, linear-gradient(0deg, transparent 25%, #000 60%, transparent);
 	--texture-ink-border: color-mix(in srgb, var(--text) 7%, transparent);
 }
 
