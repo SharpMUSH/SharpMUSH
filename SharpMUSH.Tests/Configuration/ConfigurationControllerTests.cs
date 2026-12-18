@@ -33,10 +33,20 @@ public class ConfigurationControllerTests
 		var config = StoreConfigOptionWriter.Create(store, options, reload);
 		return (new ConfigurationController(options, config, conflicts,
 			new MushCnfImportService(config, store, Substitute.For<ISecretStore>(), NullLogger<MushCnfImportService>.Instance),
-			Substitute.For<IAuditLog>(), NullLogger<ConfigurationController>.Instance)
+			Substitute.For<IAuditLog>(), new ConfigHelpTopicIndex(HelpResolver()), NullLogger<ConfigurationController>.Instance)
 		{
 			ControllerContext = new() { HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext() }
 		}, store, reload);
+	}
+
+	/// <summary>A help corpus of one topic that documents the port option.</summary>
+	private static IHelpTopicResolver HelpResolver()
+	{
+		var resolver = Substitute.For<IHelpTopicResolver>();
+		resolver.ListTopicsAsync("help").Returns(ValueTask.FromResult<IReadOnlyList<string>>(["@config net"]));
+		resolver.GetExactAsync("help", "@config net").Returns(ValueTask.FromResult<HelpEntry?>(
+			new HelpEntry("@config net", "- `port=<number>`: The port the game listens on.")));
+		return resolver;
 	}
 
 	/// <summary>
@@ -165,7 +175,7 @@ public class ConfigurationControllerTests
 	{
 		var (controller, _, _) = Create();
 
-		var result = controller.GetConfiguration();
+		var result = await controller.GetConfiguration();
 
 		await Assert.That(result.Result).IsTypeOf<OkObjectResult>();
 
@@ -174,5 +184,30 @@ public class ConfigurationControllerTests
 
 		await Assert.That(response.Configuration).IsNotNull();
 		await Assert.That(response.Metadata).IsNotNull();
+	}
+
+	/// <summary>The topics follow the help as it stands, so help that goes away takes its links with it.</summary>
+	[Test]
+	public async Task HelpTopicsFollowTheHelpAsItChanges()
+	{
+		var resolver = HelpResolver();
+		var index = new ConfigHelpTopicIndex(resolver);
+		await Assert.That((await index.TopicsAsync())["port"]).IsEqualTo("@config net");
+
+		resolver.ListTopicsAsync("help").Returns(ValueTask.FromResult<IReadOnlyList<string>>([]));
+
+		await Assert.That((await index.TopicsAsync()).ContainsKey("port")).IsFalse();
+	}
+
+	/// <summary>Each option carries the help topic that documents it, so the portal can link to it.</summary>
+	[Test]
+	public async Task GetConfiguration_NamesEachOptionsHelpTopic()
+	{
+		var (controller, _, _) = Create();
+
+		var response = (ConfigurationResponse)((OkObjectResult)(await controller.GetConfiguration()).Result!).Value!;
+
+		await Assert.That(response.Schema.Properties["Net.Port"].HelpTopic).IsEqualTo("@config net");
+		await Assert.That(response.Schema.Properties["Net.MudName"].HelpTopic).IsNull();
 	}
 }

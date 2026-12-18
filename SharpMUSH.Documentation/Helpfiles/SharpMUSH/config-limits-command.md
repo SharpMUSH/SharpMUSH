@@ -52,6 +52,8 @@ Limits and other constants.
 - `mail_limit=<number>`: How many @mail messages the folder new mail arrives in may hold. New mail is refused when that folder is full. Messages filed into other folders do not count, so this is not a limit on all the mail a player keeps. Mail stays until it is deleted and purged.
 - `max_depth=<number>`: How deep indirect @lock chains can go.
 - `player_queue_limit=<number>`: The number of commands a player can have queued at once.
+- `global_queue_limit=<number>`: How many jobs all the queues together may hold, running ones included. 10000 by default. See [queue budgets].
+- `command_burst_size=<number>`: How many typed lines one connection may have waiting or running. Typed lines never count against player_queue_limit. 100 by default. See [queue budgets typed input limits].
 - `queue_loss=<number>`: Accepted but ignored; SharpMUSH has no money.
 - `queue_chunk=<number>`: Accepted but ignored; the queue does not run in batches.
 

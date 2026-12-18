@@ -1,5 +1,6 @@
 @using SharpMUSH.Client.Models.Configuration
 @using SharpMUSH.Library.API
+@using SharpMUSH.Client.Components.Help
 @inject IStringLocalizer<SharedResource> Loc
 
 @* One property of a config section (README §6.4): its name, key and help on the left, the kit control
@@ -20,6 +21,10 @@
             @if (Property.Unused is not null)
             {
                 <span class="cfg-row-unused">@Loc["AdmCfgUnused"]</span>
+            }
+            @if (Property.HelpTopic is { } topic)
+            {
+                <HelpTopicLink Topic="@topic" Subject="@DisplayName" />
             }
         </div>
         @if (HelpId is not null)

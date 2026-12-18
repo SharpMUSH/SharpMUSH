@@ -1,0 +1,17 @@
+@inject IStringLocalizer<SharedResource> Loc
+
+@* A link to the help topic that explains a setting. It opens in a new tab, so an unsaved change on the
+   settings page stays where it is. *@
+<a class="help-topic-link" href="/help/@Uri.EscapeDataString(Topic)" target="_blank" rel="noopener"
+   aria-label="@string.Format(Loc["AdmCfgHelpFor"], Subject)" title="@string.Format(Loc["AdmCfgHelpTopic"], Topic)">
+    <MudIcon Icon="@Icons.Material.Outlined.HelpOutline" Size="Size.Small" />
+    <span>@Loc["AdmCfgHelp"]</span>
+</a>
+
+@code {
+    /// <summary>The help topic, as <c>help &lt;topic&gt;</c> reads it.</summary>
+    [Parameter, EditorRequired] public string Topic { get; set; } = string.Empty;
+
+    /// <summary>What the help explains, named for screen readers ("Help for &lt;subject&gt;").</summary>
+    [Parameter, EditorRequired] public string Subject { get; set; } = string.Empty;
+}

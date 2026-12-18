@@ -68,6 +68,9 @@ These are database options.
 - `ancestor_player=<dbref>`: As ancestor_room for players.
 - `base_room=<dbref>`: The starting room used to determine if other rooms are disconnected.
 - `default_home=<dbref>`: The room to send things to when they're homeless.
+- `event_handler=<dbref>`: The wizard object whose attributes handle game events. The seeded Event Handler, #9, by default. See [events].
+- `package_manager=<dbref>`: The wizard object that owns the objects softcode packages create. #7 by default.
+- `messages_object=<dbref>`: See [messages object].
 - `exits_connect_rooms=<boolean>`: Is a room with any exit of its own counted as connected, so `@dbck` and the scheduled purge don't warn its owner about it? See [FLOATING].
 - `zone_control_zmp_only=<boolean>`: Do we only perform control checks on ZMPs, or do we check ZMOs and ZMRs too?
 - `allow_browser_code=<boolean>`: May plugins ship compiled components that run in visitors' browsers as part of the web portal? Off by default. Turn it on only for plugins you trust.
@@ -120,5 +123,4 @@ These options affect logging.
 - `log_commands=<boolean>`: Should every command be written to the command log? Commands by SUSPECT players are always written, and commands by NO_LOG objects never are. Passwords are starred out.
 - `log_forces=<boolean>`: Should @force by wizards, and @force of wizard-owned objects, be written to the wizard log?
 - `use_connlog=<boolean>`: Can connlog(), connrecord() and addrlog() read the connection log? On by default; when it is off they return `#-1 CONNECTION LOG DISABLED`.
-
-The server writes its logs through Serilog, set in the Serilog section of its appsettings.json. These options are accepted but ignored: `use_syslog`, `error_log`, `command_log`, `wizard_log`, `checkpt_log`, `trace_log`, `connect_log` and `mem_check`. Staff actions are kept in the audit log as well.
+- `use_syslog`, `error_log`, `command_log`, `wizard_log`, `checkpt_log`, `trace_log`, `connect_log` and `mem_check`: Accepted but ignored. The server writes its logs through Serilog, set in the Serilog section of its appsettings.json, and keeps staff actions in the audit log as well.

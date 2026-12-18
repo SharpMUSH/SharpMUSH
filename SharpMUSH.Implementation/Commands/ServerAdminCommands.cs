@@ -3,6 +3,7 @@ using Humanizer;
 using Microsoft.Extensions.Logging;
 using SharpMUSH.Implementation.Common;
 using SharpMUSH.Implementation.Handlers;
+using SharpMUSH.Implementation.Services;
 using SharpMUSH.Library;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.Attributes;
@@ -1321,7 +1322,7 @@ public partial class Commands
 				: new Fields([.. categoryOptions.Select(opt =>
 				{
 					var name = useLowercase ? opt.ConfigAttr.Name.ToLower() : opt.ConfigAttr.Name;
-					return new Field(ServerLayout.CommandLink(name, $"@config {name}"), ConfigValueBlock(opt.Value, opt.ConfigAttr));
+					return new Field(ServerLayout.CommandLink(name, $"@config {name}"), DescribedValueBlock(opt.PropertyName, opt.Value, opt.ConfigAttr));
 				})]);
 			await NotifyService.Notify(executor, ServerLayout.Build(ServerLayout.Panel(
 				MarkupText.Plain(string.Format(ErrorMessages.Notifications.ConfigOptionsInCategoryFormat, matchingCategory)),
@@ -1344,13 +1345,18 @@ public partial class Commands
 				.ToList();
 		}
 
+		if (matchingOptions.Count == 1)
+		{
+			return await ConfigOptionDetailAsync(executor, matchingOptions[0], useLowercase, parser.HouseLook());
+		}
+
 		if (matchingOptions.Count > 0)
 		{
 			// Laid out as the category listing is, with links under it to the categories the options are in.
 			var options = new Fields([.. matchingOptions.Select(opt =>
 			{
 				var name = useLowercase ? opt.ConfigAttr.Name.ToLower() : opt.ConfigAttr.Name;
-				return new Field(ServerLayout.CommandLink(name, $"@config {name}"), ConfigValueBlock(opt.Value, opt.ConfigAttr));
+				return new Field(ServerLayout.CommandLink(name, $"@config {name}"), DescribedValueBlock(opt.PropertyName, opt.Value, opt.ConfigAttr));
 			})]);
 			var links = matchingOptions
 				.Select(opt => opt.Category)
@@ -1364,13 +1370,79 @@ public partial class Commands
 				new Rule(),
 				new TextBlock(MarkupText.Join(MarkupText.Plain(" · "), links))), 78, parser.HouseLook()), executor);
 
-			return new CallState(matchingOptions.Count == 1
-				? ConfigValueDisplay.Format(matchingOptions[0].Value, matchingOptions[0].ConfigAttr)
-				: string.Empty);
+			return CallState.Empty;
 		}
 
 		await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.ConfigNoCategoryOrOptionFormat), executor, searchTerm);
 		return new CallState(ErrorMessages.Returns.NotFound);
+	}
+
+	/// <summary>What an option does, as a listing shows it under the option's value.</summary>
+	private static string DescribeOption(string property, SharpConfigAttribute option)
+	{
+		var description = CompatibilityServers.Describe(option, ConfigGenerated.ConfigAccessor.GetPropertyType(property) == typeof(bool));
+		return option.Unused is null ? description : $"{description} ({ErrorMessages.Notifications.ConfigHelpNotUsed})";
+	}
+
+	/// <summary>An option's value in a listing, with what the option does under it in the muted tone.</summary>
+	private static Block DescribedValueBlock(string property, object? value, SharpConfigAttribute option)
+		=> new MarkupString.Layout.Stack([
+			ConfigValueBlock(value, option),
+			new TextBlock(ToneMarkup.Build(ToneMarkup.Tones["muted"], MarkupText.Plain(DescribeOption(property, option)),
+				ToneMarkup.Standard(ThemeRole.Muted)))]);
+
+	/// <summary>
+	/// <c>@config &lt;option&gt;</c> when one option matches: what it does, its value and default, the values
+	/// it takes, and a link to its help topic. Outputs the value, as <c>config()</c> returns it.
+	/// </summary>
+	private async ValueTask<Option<CallState>> ConfigOptionDetailAsync(AnySharpObject executor,
+		(string Category, string PropertyName, SharpConfigAttribute ConfigAttr, object? Value) option, bool useLowercase, LayoutTheme look)
+	{
+		var (category, property, attribute, value) = option;
+		var name = useLowercase ? attribute.Name.ToLower() : attribute.Name;
+		var map = value is IDictionary;
+		var details = new List<(MarkupText Label, MarkupText Value)>();
+		if (!map)
+		{
+			details.Add((MarkupText.Plain(ErrorMessages.Notifications.ConfigHelpValue), ConfigValueText(value, attribute)));
+			details.Add((MarkupText.Plain(ErrorMessages.Notifications.ConfigHelpDefault),
+				ConfigValueText(ConfigGenerated.ConfigAccessor.GetValue(SharpMUSHOptions.Default(), property), attribute)));
+		}
+		details.Add((MarkupText.Plain(ErrorMessages.Notifications.ConfigHelpCategory), ServerLayout.CommandLink(category, $"@config {category}")));
+		if (attribute.Choices is { Length: > 0 } choices)
+		{
+			details.Add((MarkupText.Plain(ErrorMessages.Notifications.ConfigHelpChoices), MarkupText.Plain(string.Join(", ", choices))));
+		}
+		if (attribute.Min is not null || attribute.Max is not null)
+		{
+			details.Add((MarkupText.Plain(ErrorMessages.Notifications.ConfigHelpRange), MarkupText.Plain((attribute.Min, attribute.Max) switch
+			{
+				({ } min, { } max) => string.Format(ErrorMessages.Notifications.ConfigHelpRangeFormat, min, max),
+				({ } min, null) => string.Format(ErrorMessages.Notifications.ConfigHelpAtLeastFormat, min),
+				(_, var max) => string.Format(ErrorMessages.Notifications.ConfigHelpAtMostFormat, max)
+			})));
+		}
+		if (attribute.Unused is { } unused)
+		{
+			details.Add((MarkupText.Plain(ErrorMessages.Notifications.ConfigHelpNotUsed), MarkupText.Plain(unused)));
+		}
+		if (ConfigOptionHelp.TopicFor(attribute, await ConfigOptionHelp.TopicsAsync(HelpTopicResolver)) is { } topic)
+		{
+			details.Add((MarkupText.Plain(ErrorMessages.Notifications.ConfigHelpMore), ServerLayout.CommandLink($"help {topic}", $"help {topic}")));
+		}
+
+		Block[] parts = map
+			? [ServerLayout.Body(MarkupText.Plain(DescribeOption(property, attribute))), new Rule(), ConfigValueBlock(value, attribute), new Rule(), ServerLayout.KeyValues(details)]
+			: [ServerLayout.Body(MarkupText.Plain(DescribeOption(property, attribute))), new Rule(), ServerLayout.KeyValues(details)];
+		await NotifyService.Notify(executor, ServerLayout.Build(ServerLayout.Panel(MarkupText.Plain(name), parts), 78, look), executor);
+		return new CallState(ConfigValueDisplay.Format(value, attribute));
+	}
+
+	/// <summary>An option's value as one line of text, a flag list without the leading space <c>cf_flag</c> stores.</summary>
+	private static MarkupText ConfigValueText(object? value, SharpConfigAttribute option)
+	{
+		var text = ConfigValueDisplay.Format(value, option);
+		return MarkupText.Plain(option.Flag ? text.TrimStart(' ') : text);
 	}
 
 	/// <summary>
