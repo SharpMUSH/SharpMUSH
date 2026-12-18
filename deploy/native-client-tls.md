@@ -189,8 +189,22 @@ remove the TLS overlay as a workaround while advertising 4203 as secure.
 The game reports 4203 in MSSP as soon as the listener is open, so open it only once a
 certificate is in place. Game-directory secure Telnet entries must agree with the actual
 listener. Grapevine's web client prefers a configured secure Telnet entry; an unavailable
-4203 can prevent play even when plaintext 4201 works. To publish the listener on another
-outside port, set `ConnectionServer__TelnetSslPublicPort` to that port.
+4203 can prevent play even when plaintext 4201 works.
+
+To publish the listener on another outside port as well, add a Compose override after the TLS
+overlay. The port mapping publishes the outside port, and `ConnectionServer__TelnetSslPublicPort`
+makes the game report it instead of 4203. Compose adds the mapping to the overlay's `4203:4203`
+rather than replacing it.
+
+```yaml
+# docker-compose.telnet-tls-port.yml
+services:
+  socketserver:
+    environment:
+      ConnectionServer__TelnetSslPublicPort: "31458"
+    ports:
+      - "31458:4203"
+```
 
 ## 4. Renew and restart deliberately
 
