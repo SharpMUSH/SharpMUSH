@@ -211,7 +211,7 @@
 	/* The title takes the first line beside the tag and the new mark; a zero-height break sends the time and what
 	   it answers to the line under them. */
 	.schema-timeline-head {
-		gap: 2px var(--space-2);
+		gap: var(--space-1) var(--space-2);
 		align-items: flex-start;
 		margin-bottom: 4px;
 	}
