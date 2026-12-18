@@ -1,0 +1,55 @@
+/* A formatted option: the field, styled as the config page's text fields, with the format button beside it. */
+.cfg-markup {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--space-2);
+	width: 100%;
+	min-width: 0;
+}
+
+.cfg-markup ::deep .cfg-markup-field {
+	flex: 1;
+	min-width: 0;
+}
+
+.cfg-markup ::deep .cfg-markup-input {
+	width: 100%;
+	min-height: 36px;
+	margin: 0;
+	padding: var(--space-2) var(--space-4);
+	background: var(--surface-3);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-row);
+	color: var(--text);
+	font: inherit;
+	font-size: var(--text-base);
+	line-height: 1.4;
+	box-sizing: border-box;
+	resize: none;
+}
+
+.cfg-markup ::deep .cfg-markup-input:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+	border-color: var(--accent);
+}
+
+.cfg-markup ::deep .cfg-markup-tool {
+	width: 36px;
+	height: 36px;
+	flex-shrink: 0;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: var(--radius-row);
+	border: 1px solid var(--border);
+	background: transparent;
+	color: var(--text-dim);
+	cursor: pointer;
+}
+
+.cfg-markup ::deep .cfg-markup-tool:hover,
+.cfg-markup ::deep .cfg-markup-tool:focus-visible {
+	color: var(--text);
+	border-color: var(--accent);
+}

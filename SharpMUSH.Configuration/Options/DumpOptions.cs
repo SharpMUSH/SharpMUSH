@@ -13,6 +13,7 @@ public record DumpOptions(
 	[property: SharpConfig(
 		Name = "dump_message",
 		Category = "Dump",
+		Markup = true,
 		Description = "Shown to connected wizards and royalty, after the [GAME] lead, when a backup of the world starts (@backup, @dump or the backup schedule). Empty shows nothing",
 		Group = "Database Maintenance",
 		Order = 2)]
@@ -21,6 +22,7 @@ public record DumpOptions(
 	[property: SharpConfig(
 		Name = "dump_complete",
 		Category = "Dump",
+		Markup = true,
 		Description = "Shown to connected wizards and royalty, after the [GAME] lead, when a backup of the world is written. Empty shows nothing",
 		Group = "Database Maintenance",
 		Order = 3)]
@@ -29,6 +31,7 @@ public record DumpOptions(
 	[property: SharpConfig(
 		Name = "dump_warning_5min",
 		Category = "Dump",
+		Markup = true,
 		Description = "Shown to connected wizards and royalty, after the [GAME] lead, five minutes before a scheduled backup. Empty, the default, shows nothing",
 		Group = "Database Maintenance",
 		Order = 4,
@@ -38,6 +41,7 @@ public record DumpOptions(
 	[property: SharpConfig(
 		Name = "dump_warning_1min",
 		Category = "Dump",
+		Markup = true,
 		Description = "Shown to connected wizards and royalty, after the [GAME] lead, one minute before a scheduled backup. Empty, the default, shows nothing",
 		Group = "Database Maintenance",
 		Order = 5,

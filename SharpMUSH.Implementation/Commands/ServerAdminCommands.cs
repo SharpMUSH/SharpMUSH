@@ -869,8 +869,20 @@ public partial class Commands
 		await Audit.RecordAsync(executor, AuditActions.ConfigSet, AuditTargets.Of(AuditTargetKinds.Setting, name), value);
 		await NotifyService.NotifyLocalized(executor,
 			save ? nameof(ErrorMessages.Notifications.ConfigOptionSetAndSaved) : nameof(ErrorMessages.Notifications.ConfigOptionSet), executor);
-		return new CallState(value);
+		return new CallState(ConfigWriter.PropertyFor(name) is { } property && IsMarkupOption(property) ? ConfigMarkup.Read(value) : MarkupText.Plain(value));
 	}
+
+	/// <summary>
+	/// The text <c>@config/set</c> stores for <paramref name="value"/>: a formatted option (<c>SharpConfig Markup</c>)
+	/// keeps its formatting (<see cref="ConfigMarkup.Store"/>), any other option takes the plain text.
+	/// </summary>
+	private string? ConfigInput(string optionName, MString? value)
+		=> value is null ? null
+			: ConfigWriter.PropertyFor(optionName) is { } property && IsMarkupOption(property) ? ConfigMarkup.Store(value)
+			: value.ToPlainText();
+
+	private static bool IsMarkupOption(string property)
+		=> ConfigGenerated.ConfigMetadata.PropertyMetadata.TryGetValue(property, out var option) && option.Markup;
 
 	private async ValueTask<CallState> ConfigRefusedAsync(AnySharpObject executor, string name, string value, string? reason)
 	{
@@ -1274,7 +1286,7 @@ public partial class Commands
 				return new CallState(ErrorMessages.Returns.InvalidArguments);
 			}
 
-			return await SetConfigOptionAsync(executor, optionName, args.GetValueOrDefault("1")?.Message.ToPlainText(), save,
+			return await SetConfigOptionAsync(executor, optionName, ConfigInput(optionName, args.GetValueOrDefault("1")?.Message), save,
 				parser.HouseLook());
 		}
 
@@ -1286,8 +1298,9 @@ public partial class Commands
 				return new CallState(ErrorMessages.Returns.PermissionDenied);
 			}
 
-			return await PreviewConfigOptionAsync(executor, args.GetValueOrDefault("0")?.Message.ToPlainText().Trim() ?? "",
-				args.GetValueOrDefault("1")?.Message.ToPlainText(), parser.HouseLook());
+			var previewed = args.GetValueOrDefault("0")?.Message.ToPlainText().Trim() ?? "";
+			return await PreviewConfigOptionAsync(executor, previewed,
+				ConfigInput(previewed, args.GetValueOrDefault("1")?.Message), parser.HouseLook());
 		}
 
 		if (args.Count == 0)
@@ -1440,15 +1453,14 @@ public partial class Commands
 			? [ServerLayout.Body(MarkupText.Plain(DescribeOption(property, attribute))), new Rule(), ConfigValueBlock(value, attribute), new Rule(), ServerLayout.KeyValues(details)]
 			: [ServerLayout.Body(MarkupText.Plain(DescribeOption(property, attribute))), new Rule(), ServerLayout.KeyValues(details)];
 		await NotifyService.Notify(executor, ServerLayout.Build(ServerLayout.Panel(MarkupText.Plain(name), parts), 78, look), executor);
-		return new CallState(ConfigValueDisplay.Format(value, attribute));
+		return new CallState(ConfigMarkup.Display(value, attribute));
 	}
 
-	/// <summary>An option's value as one line of text, a flag list without the leading space <c>cf_flag</c> stores.</summary>
+	/// <summary>An option's value as one line of text, formatted where the option takes formatting, a flag list without the leading space <c>cf_flag</c> stores.</summary>
 	private static MarkupText ConfigValueText(object? value, SharpConfigAttribute option)
-	{
-		var text = ConfigValueDisplay.Format(value, option);
-		return MarkupText.Plain(option.Flag ? text.TrimStart(' ') : text);
-	}
+		=> option.Flag
+			? MarkupText.Plain(ConfigValueDisplay.Format(value, option).TrimStart(' '))
+			: ConfigMarkup.Display(value, option);
 
 	/// <summary>
 	/// The compatibility options as one table: each option, linked to its help, with its value, the servers it
@@ -1466,7 +1478,7 @@ public partial class Commands
 				options.Select(entry => ImmutableArray.Create<Block>(
 					new TextBlock(ServerLayout.CommandLink(useLowercase ? entry.Option.Name.ToLower() : entry.Option.Name,
 						$"help {entry.Option.HelpTopic ?? entry.Option.Name}")),
-					new TextBlock(MarkupText.Plain(ConfigValueDisplay.Format(entry.Value, entry.Option))),
+					new TextBlock(ConfigMarkup.Display(entry.Value, entry.Option)),
 					new TextBlock(MarkupText.Plain(string.Join(", ", CompatibilityServers.Names(entry.Option.Emulates)))),
 					new TextBlock(MarkupText.Plain(string.Join(", ", CompatibilityServers.Names(entry.Option.SetBy))))))),
 			new TextBlock(MarkupText.Plain(ErrorMessages.Notifications.ConfigCompatibilityHelp))]);
@@ -1484,8 +1496,7 @@ public partial class Commands
 			return ServerLayout.KeyValues(ConfigValueDisplay.Entries(map).Select(entry => (entry.Key, MarkupText.Plain(entry.Values))));
 		}
 
-		var text = ConfigValueDisplay.Format(value, metadata);
-		var shown = ServerLayout.Body(MarkupText.Plain(metadata.Flag ? text.TrimStart(' ') : text));
+		var shown = ServerLayout.Body(ConfigValueText(value, metadata));
 		return metadata.Choices is { Length: > 0 } choices
 			? new MarkupString.Layout.Stack([
 				shown,

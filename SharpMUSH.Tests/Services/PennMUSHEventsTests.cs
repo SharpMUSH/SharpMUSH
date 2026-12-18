@@ -34,6 +34,10 @@ public class PennMUSHEventsTests
 	private static readonly DateTimeOffset Start = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
 	/// <summary>A <c>[GAME]</c> notice reading <paramref name="text"/> after its lead.</summary>
+	/// <summary>Event arguments that keep their markup (the dump messages are formatted options), matched by their text.</summary>
+	private static IReadOnlyList<MString> EventArgs(params string[] texts)
+		=> Arg.Is<IReadOnlyList<MString>>(args => args.Select(arg => arg.ToPlainText()).SequenceEqual(texts));
+
 	private static SharpMessage Notice(string text) =>
 		Arg.Is<SharpMessage>(message => IsNotice(message, text));
 
@@ -127,8 +131,8 @@ public class PennMUSHEventsTests
 
 		Received.InOrder(() =>
 		{
-			events.TriggerEventAsync(SharpEvents.Dump5Min, null, "", "0");
-			events.TriggerEventAsync(SharpEvents.Dump1Min, null, "", "0");
+			events.TriggerEventAsync(SharpEvents.Dump5Min, null, EventArgs("", "0"));
+			events.TriggerEventAsync(SharpEvents.Dump1Min, null, EventArgs("", "0"));
 		});
 		await broadcast.DidNotReceiveWithAnyArgs().BroadcastToFlagAsync(default, default!, default!);
 	}
@@ -154,9 +158,9 @@ public class PennMUSHEventsTests
 
 		Received.InOrder(() =>
 		{
-			events.TriggerEventAsync(SharpEvents.Dump5Min, null, "Backing up the database in 5 minutes.", "0");
+			events.TriggerEventAsync(SharpEvents.Dump5Min, null, EventArgs("Backing up the database in 5 minutes.", "0"));
 			broadcast.BroadcastToFlagAsync(BackupRunner.Staff, "", Notice("Backing up the database in 5 minutes."));
-			events.TriggerEventAsync(SharpEvents.Dump1Min, null, "Backing up the database in 1 minute.", "0");
+			events.TriggerEventAsync(SharpEvents.Dump1Min, null, EventArgs("Backing up the database in 1 minute.", "0"));
 			broadcast.BroadcastToFlagAsync(BackupRunner.Staff, "", Notice("Backing up the database in 1 minute."));
 		});
 	}
@@ -177,7 +181,7 @@ public class PennMUSHEventsTests
 		{
 			broadcast.BroadcastToFlagAsync(BackupRunner.Staff, "", Notice("Backing up the database."));
 			events.TriggerEventAsync(SharpEvents.BackupComplete, new DBRef(1), Written.Name, "4096");
-			events.TriggerEventAsync(SharpEvents.DumpComplete, new DBRef(1), "Backup complete.", "0");
+			events.TriggerEventAsync(SharpEvents.DumpComplete, new DBRef(1), EventArgs("Backup complete.", "0"));
 			broadcast.BroadcastToFlagAsync(BackupRunner.Staff, "", Notice("Backup complete."));
 		});
 		await broadcast.DidNotReceive().BroadcastAsync(Arg.Any<SharpMessage>());
@@ -196,7 +200,7 @@ public class PennMUSHEventsTests
 
 		await events.Received(1).TriggerEventAsync(SharpEvents.BackupError, null, "disk full");
 		await events.Received(1).TriggerEventAsync(SharpEvents.DumpError, null, BackupRunner.SaveFailed, "0", "PERROR disk full");
-		await events.DidNotReceive().TriggerEventAsync(SharpEvents.DumpComplete, Arg.Any<DBRef?>(), Arg.Any<string[]>());
+		await events.DidNotReceive().TriggerEventAsync(SharpEvents.DumpComplete, Arg.Any<DBRef?>(), Arg.Any<IReadOnlyList<MString>>());
 		await broadcast.Received(1).BroadcastToFlagAsync(Arg.Is<IReadOnlyCollection<string>>(flags => flags.SequenceEqual(new[] { "WIZARD", "ROYALTY" })), "", Notice("Error: " + BackupRunner.SaveFailed));
 		await broadcast.DidNotReceive().BroadcastToFlagAsync(Arg.Any<IReadOnlyCollection<string>?>(), Arg.Any<string>(), Notice("Backup complete."));
 	}

@@ -1,0 +1,78 @@
+@using SharpMUSH.Client.Models.Configuration
+@using SharpMUSH.Client.Services
+@using SharpMUSH.Library.API
+@using SharpMUSH.Library.Markup
+@implements IDisposable
+
+@* A formatted option (SharpConfig Markup), such as wall_prefix: a one-line field showing the text in its colours,
+   with the format menu beside it. The draft holds the stored text (ConfigMarkup.Store), so unformatted text stays
+   as typed and the unsaved bar counts a change only when the text or its formatting differs. *@
+<div class="cfg-markup">
+    <FormattedInput @ref="_field" Draft="_composer" Class="cfg-markup-field" InputClass="cfg-markup-input"
+                    Placeholder="@Property.Example" AriaLabel="@Label" />
+    @if (_field is not null && !Property.ReadOnly)
+    {
+        <FormatMenu Target="_field" ButtonClass="cfg-markup-tool" Placement="down" />
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public PropertyMetadata Property { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public ConfigDraft Draft { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = string.Empty;
+
+    /// <summary>Raised after an edit lands in <see cref="Draft"/>.</summary>
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    private readonly ComposerDraft _composer = new();
+    private FormattedInput? _field;
+    private bool _loading;
+
+    protected override void OnInitialized() => _composer.Changed += OnComposerChanged;
+
+    /// <summary>Takes the draft's value whenever it moved without this field: a load, a discard or a save.</summary>
+    protected override void OnParametersSet()
+    {
+        var stored = Draft.String(Property);
+        if (ConfigMarkup.Store(_composer.Text) != stored)
+        {
+            _loading = true;
+            _composer.Load(ConfigMarkup.Read(stored), raw: false);
+            _loading = false;
+        }
+    }
+
+    /// <summary>The format menu needs the field it formats, which exists only after a render: render once more for it.</summary>
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            StateHasChanged();
+        }
+    }
+
+    private void OnComposerChanged()
+    {
+        if (_loading)
+        {
+            return;
+        }
+
+        var stored = ConfigMarkup.Store(_composer.Text);
+        if (stored == Draft.String(Property))
+        {
+            return;
+        }
+
+        Draft.Set(Property, stored);
+        _ = InvokeAsync(OnChanged.InvokeAsync);
+    }
+
+    public void Dispose() => _composer.Changed -= OnComposerChanged;
+}

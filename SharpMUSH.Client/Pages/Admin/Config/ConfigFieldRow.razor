@@ -139,6 +139,10 @@
         {
             <ConfigImageField Property="Property" Draft="Draft" Label="@DisplayName" DescribedBy="@DescribedBy" OnChanged="OnChanged" />
         }
+        else if (Property.Component == "markup")
+        {
+            <ConfigMarkupField Property="Property" Draft="Draft" Label="@DisplayName" OnChanged="OnChanged" />
+        }
         else
         {
             var single = ConfigNaming.IsSingleChar(Property);
@@ -174,7 +178,7 @@
 
     private bool IsChanged => Draft.IsChanged(Property.Path);
 
-    private bool Stacked => Property.Component is "stringlist" or "dictionary" or "image";
+    private bool Stacked => Property.Component is "stringlist" or "dictionary" or "image" or "markup";
 
     private string? HelpId =>
         string.IsNullOrEmpty(Property.Description) ? null : "cfg-help-" + ConfigNaming.Slug(Property.Path);

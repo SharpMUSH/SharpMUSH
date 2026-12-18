@@ -1026,7 +1026,7 @@ public partial class Functions
 		{
 			var value = ConfigGenerated.ConfigAccessor.GetValue(Configuration.CurrentValue, matchingProperty.Key);
 			var metadata = ConfigGenerated.ConfigMetadata.PropertyMetadata[matchingProperty.Key];
-			return ValueTask.FromResult<CallState>(ConfigValueDisplay.Format(value, metadata));
+			return ValueTask.FromResult(new CallState(ConfigMarkup.Display(value, metadata)));
 		}
 
 		return ValueTask.FromResult<CallState>(ErrorMessages.Returns.NoSuchOption);

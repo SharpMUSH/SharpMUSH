@@ -83,7 +83,7 @@ These options affect database saves and other periodic checks.
 - `dump_warning_1min=<string>`: Shown one minute before a scheduled backup. Default: empty, so no warning.
 - `dump_warning_5min=<string>`: Shown five minutes before a scheduled backup. Default: empty, so no warning.
 
-These four go to connected wizards and royalty only, each after the `[GAME]` lead, as in `[GAME] Backing up the database.` An empty one shows nothing.
+These four go to connected wizards and royalty only, each after the `[GAME]` lead, as in `[GAME] Backing up the database.` An empty one shows nothing. Each keeps the colours it is set with; see [@config formatted].
 - `warn_interval=<time>`: Seconds between automatic @wchecks.
 - `purge_interval=<time>`: Seconds between automatic @purges.
 - `recover_keep_players=<time>`: How long a destroyed character stays on the recover list: `forever`, or a time such as `90d`. Default: `forever`
