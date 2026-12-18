@@ -204,8 +204,8 @@
 		margin-top: var(--space-2);
 	}
 
-	.schema-timeline-entry--unread.schema-timeline-entry--reply,
-	.schema-timeline-entry--unread:not(.schema-timeline-entry--grouped) {
+	/* Every tile stands alone, so every unread one carries the accent, a conversation's first entry too. */
+	.schema-timeline-entry--unread {
 		box-shadow: inset 3px 0 0 var(--accent);
 	}
 
