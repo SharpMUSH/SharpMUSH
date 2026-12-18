@@ -162,6 +162,14 @@ public class SoundPackPackageTests
 			.StartsWith("sound_packs[0].sounds[0].emoji: 'storm' is not an emoji");
 
 	[Test]
+	public async Task AKeycapEmojiIsAnEmojiButABareDigitIsNot()
+	{
+		var keycap = Parse(Tagged("\"1\uFE0F\u20E3\"", "[]")).Expect<ParsedPackageManifest>();
+		await Assert.That(keycap.Manifest.PackedSounds.Single().Sounds.Single().Emoji).IsEqualTo("1\uFE0F\u20E3");
+		await Assert.That(Errors(Tagged("\"7\"", "[]")).Single()).StartsWith("sound_packs[0].sounds[0].emoji: '7' is not an emoji");
+	}
+
+	[Test]
 	public async Task ASoundGivesAtMostEightSearchWords()
 		=> await Assert.That(Errors(Tagged("\"⛈️\"", "[a, b, c, d, e, f, g, h, i]")).Single())
 			.IsEqualTo("sound_packs[0].sounds[0].tags: A sound gives at most 8 search words.");

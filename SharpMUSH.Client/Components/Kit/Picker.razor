@@ -153,9 +153,14 @@
             // A dialog's own focus trap takes the focus as it opens, so the search takes it back here.
             if (AutoFocus && _search is not null) await FocusSearchAsync();
         }
-        if (!_restart) return;
-        _restart = false;
-        await CallAsync("SharpMUSH.Picker.start", _root);
+        if (_restart)
+        {
+            _restart = false;
+            await CallAsync("SharpMUSH.Picker.start", _root);
+            return;
+        }
+        // Any other render may have changed the tiles: one stays in the Tab order, and the focus stays in the picker.
+        if (!firstRender) await CallAsync("SharpMUSH.Picker.keep", _root);
     }
 
     private Task ShowAsync(string key) => CallAsync("SharpMUSH.Picker.show", _root, key);

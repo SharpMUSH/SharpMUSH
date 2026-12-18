@@ -49,3 +49,46 @@ test('a tile action runs from the key it names, Space included, without case', (
     assert.equal(actionFor(tile, 'g'), null);
     assert.equal(actionFor(null, ' '), null);
 });
+
+// A root holding tiles that can be removed: just enough DOM for keep.
+function board(count) {
+    const doc = { activeElement: null };
+    const made = Array.from({ length: count }, (_, i) => ({
+        name: `t${i}`, tabIndex: -1, matches: () => true, focus() { doc.activeElement = this; }
+    }));
+    const root = {
+        ownerDocument: doc, list: made.slice(),
+        querySelectorAll() { return this.list; },
+        contains(el) { return this.list.includes(el); }
+    };
+    return { root, doc, made };
+}
+
+test('after the tiles change, one stays in the Tab order and a lost focus comes back to the same place', () => {
+    const { keep } = window.SharpMUSH.Picker;
+    const { root, doc, made } = board(4);
+    made[2].focus();
+    made[2].tabIndex = 0;
+    root.__focused = made[2];
+    root.__focusedAt = 2;
+
+    root.list = [made[0], made[1], made[3]];
+    doc.activeElement = { name: 'body' };
+    keep(root);
+
+    assert.equal(doc.activeElement, made[3], 'the tile now standing where the removed one stood takes the focus');
+    assert.deepEqual(root.list.map(t => t.tabIndex), [-1, -1, 0]);
+});
+
+test('keep leaves the focus alone when it is still in the picker', () => {
+    const { keep } = window.SharpMUSH.Picker;
+    const { root, doc, made } = board(3);
+    made[0].tabIndex = 0;
+    root.__focused = made[1];
+    root.__focusedAt = 1;
+    root.list = [made[0], made[2]];
+    doc.activeElement = made[0];
+    keep(root);
+    assert.equal(doc.activeElement, made[0]);
+    assert.deepEqual(root.list.map(t => t.tabIndex), [0, -1]);
+});

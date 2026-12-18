@@ -193,10 +193,11 @@ public partial class PackageManifestService
 		}
 
 		var emoji = (entry.GetValueOrDefault("emoji") as string)?.Trim();
-		if (emoji is not null && (emoji.Length is 0 or > MaxSoundEmojiLength || emoji.Any(c => char.IsWhiteSpace(c) || char.IsAsciiLetterOrDigit(c))))
+		if (emoji is not null && (emoji.Length is 0 or > MaxSoundEmojiLength || !EmojiCharacters(emoji)))
 		{
 			issues.Add(PackageManifestIssue.Error($"{path}.emoji",
-				$"'{emoji}' is not an emoji: one emoji, at most {MaxSoundEmojiLength} characters, no letters, digits or spaces."));
+				$"'{emoji}' is not an emoji: one emoji, at most {MaxSoundEmojiLength} characters, no letters, digits or spaces "
+				+ "(a digit only as a keycap, such as 1️⃣)."));
 			ok = false;
 		}
 
@@ -228,4 +229,23 @@ public partial class PackageManifestService
 
 	private static string Collapse(string? text)
 		=> string.Join(' ', (text ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+	/// <summary>
+	/// No letters, spaces or bare digits: a digit is allowed only as the start of a keycap emoji (1️⃣, a digit then
+	/// U+20E3, with U+FE0F between them or not).
+	/// </summary>
+	private static bool EmojiCharacters(string emoji)
+	{
+		for (var i = 0; i < emoji.Length; i++)
+		{
+			var c = emoji[i];
+			if (char.IsWhiteSpace(c) || char.IsAsciiLetter(c)) return false;
+			if (char.IsAsciiDigit(c) && !IsKeycap(emoji, i + 1)) return false;
+		}
+
+		return true;
+
+		static bool IsKeycap(string text, int at)
+			=> at < text.Length && (text[at] == '\u20E3' || (text[at] == '\uFE0F' && at + 1 < text.Length && text[at + 1] == '\u20E3'));
+	}
 }
