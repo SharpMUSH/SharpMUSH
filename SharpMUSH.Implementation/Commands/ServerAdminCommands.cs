@@ -332,8 +332,7 @@ public partial class Commands
 
 		if (switches.Contains("ME"))
 		{
-			if (parser.CurrentState.Handle is { } h)
-				targetHandles.Add(h);
+			return await BootIdleSelves(executor, silent);
 		}
 		else if (switches.Contains("PORT"))
 		{
@@ -437,6 +436,41 @@ public partial class Commands
 				await MessageBus.Publish(new DisconnectConnectionMessage(handle, "BOOT"));
 			}
 		}
+
+		return CallState.Empty;
+	}
+
+	/// <summary>
+	/// PennMUSH's <c>@boot/me</c> (<c>boot_player</c> with <c>idleonly</c>): the player's least idle connection
+	/// stays, and every other one of theirs idle for more than a minute is closed.
+	/// </summary>
+	private async ValueTask<Option<CallState>> BootIdleSelves(AnySharpObject executor, bool silent)
+	{
+		var connections = await ConnectionService.Get(executor.Object().DBRef).ToListAsync();
+		var keep = connections.MinBy(connection => connection.Idle ?? TimeSpan.MaxValue);
+		var idle = connections
+			.Where(connection => connection.Handle != keep?.Handle && connection.Idle > TimeSpan.FromSeconds(60))
+			.ToList();
+
+		foreach (var connection in idle)
+		{
+			if (!silent)
+			{
+				await NotifyService.NotifyLocalized(connection.Handle, nameof(ErrorMessages.Notifications.YouHaveBeenDisconnected));
+			}
+			await ConnectionService.Disconnect(connection.Handle);
+			if (MessageBus != null)
+			{
+				await MessageBus.Publish(new DisconnectConnectionMessage(connection.Handle, "BOOT"));
+			}
+		}
+
+		await (idle.Count switch
+		{
+			0 => NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.BootNoIdleSelves), executor),
+			1 => NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.BootIdleSelf), executor),
+			var count => NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.BootIdleSelvesFormat), executor, count)
+		});
 
 		return CallState.Empty;
 	}

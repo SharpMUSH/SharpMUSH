@@ -215,6 +215,10 @@ public static partial class ErrorMessages
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
 		public const string BootNoSuchDescriptorFormat = "No such descriptor: {0}.";
 		public const string BootUsage = "Usage: @boot <player> | @boot/me | @boot/port <descriptor>";
+		public const string BootIdleSelf = "You boot an idle self.";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string BootIdleSelvesFormat = "You boot {0} idle selves.";
+		public const string BootNoIdleSelves = "None of your connections are idle. If you want to quit, use QUIT.";
 
 		public const string ShutdownOnlyGodPanic = "Only God can perform a panic shutdown.";
 		public const string ShutdownPanicInitiated = "PANIC SHUTDOWN initiated by God.";

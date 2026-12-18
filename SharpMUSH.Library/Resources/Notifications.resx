@@ -2926,6 +2926,15 @@
   <data name="BootUsage" xml:space="preserve">
     <value>Usage: @boot &lt;player&gt; | @boot/me | @boot/port &lt;descriptor&gt;</value>
   </data>
+  <data name="BootIdleSelf" xml:space="preserve">
+    <value>You boot an idle self.</value>
+  </data>
+  <data name="BootIdleSelvesFormat" xml:space="preserve">
+    <value>You boot {0} idle selves.</value>
+  </data>
+  <data name="BootNoIdleSelves" xml:space="preserve">
+    <value>None of your connections are idle. If you want to quit, use QUIT.</value>
+  </data>
   <data name="PlayerNotConnected" xml:space="preserve">
     <value>That player is not connected.</value>
   </data>
