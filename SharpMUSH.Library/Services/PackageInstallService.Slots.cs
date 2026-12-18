@@ -131,7 +131,7 @@ public partial class PackageInstallService
 			{
 				if (HelperFunctions.ParseDbRef(objid) is DBRef writtenStore)
 				{
-					kept.Add((writtenStore, attribute.ToUpperInvariant()));
+					kept.Add((writtenStore, TypedName(attribute).ToUpperInvariant()));
 				}
 			}
 		}
@@ -161,7 +161,7 @@ public partial class PackageInstallService
 					}
 				}
 
-				kept.Add((store, slot.Attribute!.ToUpperInvariant()));
+				kept.Add((store, TypedName(slot.Attribute!).ToUpperInvariant()));
 				var path = await StoredPathAsync(store, slot.Attribute!, cancellationToken);
 				var current = (await writes.ReadAttributeAsync(store, path, cancellationToken))?.ToPlainText() ?? "";
 				// The list as it stands is the admin's order; the fillers keep it, each after what it needs.
@@ -191,7 +191,7 @@ public partial class PackageInstallService
 			}
 		}
 
-		foreach (var (store, attribute) in retired.Where(r => !kept.Contains((r.Store, r.Attribute.ToUpperInvariant()))))
+		foreach (var (store, attribute) in retired.Where(r => !kept.Contains((r.Store, TypedName(r.Attribute).ToUpperInvariant()))))
 		{
 			var path = await StoredPathAsync(store, attribute, cancellationToken);
 			if (await writes.ReadAttributeAsync(store, path, cancellationToken) is not null)

@@ -445,6 +445,7 @@ public partial class PackageInstallService
 		var pmWizard = writes.PackageManager;
 		var notes = new List<string>();
 		var restoredKeys = new HashSet<(string, string)>();
+		var restoredTrees = new HashSet<(string, string)>();
 
 		foreach (var stale in objects.Stale)
 		{
@@ -476,6 +477,7 @@ public partial class PackageInstallService
 				packageId, attribute.Objid, attribute.Attribute.ToUpperInvariant(),
 				attribute.Value, ContentHash.Sha256Hex(attribute.Value), snapshot.Version));
 			restoredKeys.Add((attribute.Objid, attribute.Attribute.ToUpperInvariant()));
+			restoredTrees.Add((attribute.Objid, TypedName(attribute.Attribute).ToUpperInvariant()));
 		}
 
 		// Attributes managed now but absent from the snapshot: remove to match the old state.
@@ -483,7 +485,9 @@ public partial class PackageInstallService
 			.Where(m => !restoredKeys.Contains((m.Objid, m.Attribute.ToUpperInvariant()))))
 		{
 			var shared = sharedAttributes.Contains((managed.Objid, TypedName(managed.Attribute).ToUpperInvariant()));
-			if (HelperFunctions.ParseDbRef(managed.Objid) is DBRef dbref && !shared)
+			// Another spelling of an attribute just restored, such as FN.TWO for FN`TWO: only its record goes.
+			var restoredAs = restoredTrees.Contains((managed.Objid, TypedName(managed.Attribute).ToUpperInvariant()));
+			if (HelperFunctions.ParseDbRef(managed.Objid) is DBRef dbref && !shared && !restoredAs)
 			{
 				await writes.ClearAttributeAsync(dbref, await StoredPathAsync(dbref, managed.Attribute, cancellationToken), cancellationToken);
 			}
@@ -491,7 +495,9 @@ public partial class PackageInstallService
 			await writes.RemoveManagedAttributeAsync(packageId, managed.Objid, managed.Attribute);
 			notes.Add(shared
 				? $"Released ownership of shared attribute {managed.Objid}/{managed.Attribute}; its value was retained."
-				: $"Removed {managed.Objid}/{managed.Attribute} (not present in revision {revision}).");
+				: restoredAs
+					? $"Dropped the record of {managed.Objid}/{managed.Attribute}; revision {revision} names the same attribute another way."
+					: $"Removed {managed.Objid}/{managed.Attribute} (not present in revision {revision}).");
 		}
 
 		await RestoreStructureAsync(writes, packageId, snapshot, sharedAttributes, notes, cancellationToken);
