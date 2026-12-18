@@ -89,11 +89,16 @@
 
     // Synchronous on purpose: an await here would let the next keystroke's event apply first, and this older
     // value would then undo it.
-    private void OnInput(ChangeEventArgs e) => Draft.ApplyInput(e.Value?.ToString() ?? string.Empty, Selection()?.End);
+    private void OnInput(ChangeEventArgs e)
+    {
+        if (ReadOnly) return;
+        Draft.ApplyInput(e.Value?.ToString() ?? string.Empty, Selection()?.End);
+    }
 
     /// <summary>Applies a format to the textarea's selection and puts the selection back over the same text.</summary>
     public void Apply(ComposerFormat format)
     {
+        if (ReadOnly) return;
         var (start, end) = Selection() ?? (Draft.Value.Length, Draft.Value.Length);
         _restore = Draft.Apply(format, start, end);
     }
@@ -134,6 +139,7 @@
     [JSInvokable]
     public Task Shortcut(string action, int start, int end) => InvokeAsync(() =>
     {
+        if (ReadOnly) return;
         switch (action)
         {
             case "undo":

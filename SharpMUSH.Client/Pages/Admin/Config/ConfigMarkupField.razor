@@ -36,20 +36,25 @@
     private readonly ComposerDraft _composer = new();
     private FormattedInput? _field;
     private bool _loading;
+    private string? _synced;
 
     protected override void OnInitialized() => _composer.Changed += OnComposerChanged;
 
     /// <summary>Takes the draft's value whenever it moved without this field: a load, a discard or a save.</summary>
     protected override void OnParametersSet()
     {
-        var stored = ConfigMarkup.Read(Draft.String(Property));
-        // Compared as read rather than as stored, so a payload that serializes differently does not reload on every render.
-        if (stored.Text != _composer.Text.Text || stored.Render(MarkupFormat.Ansi) != _composer.Text.Render(MarkupFormat.Ansi))
+        // Reloads whenever the draft holds a value this field neither loaded nor wrote, so markup that renders
+        // alike (a theme span beside bold) is never taken for the value already shown.
+        var raw = Draft.String(Property);
+        if (raw == _synced)
         {
-            _loading = true;
-            _composer.Load(stored, raw: false);
-            _loading = false;
+            return;
         }
+
+        _synced = raw;
+        _loading = true;
+        _composer.Load(ConfigMarkup.Read(raw), raw: false);
+        _loading = false;
     }
 
     /// <summary>The format menu needs the field it formats, which exists only after a render: render once more for it.</summary>
@@ -75,6 +80,7 @@
         }
 
         Draft.Set(Property, stored);
+        _synced = stored;
         _ = InvokeAsync(async () =>
         {
             try

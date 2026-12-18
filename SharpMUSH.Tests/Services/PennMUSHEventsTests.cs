@@ -9,6 +9,7 @@ using NSubstitute;
 using SharpMUSH.Configuration.Options;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Markup;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Secrets;
 using SharpMUSH.Library.Services;
@@ -163,6 +164,21 @@ public class PennMUSHEventsTests
 			events.TriggerEventAsync(SharpEvents.Dump1Min, null, EventArgs("Backing up the database in 1 minute.", "0"));
 			broadcast.BroadcastToFlagAsync(BackupRunner.Staff, "", Notice("Backing up the database in 1 minute."));
 		});
+	}
+
+	[Test]
+	public async Task AFormattedWarningKeepsItsFormattingInItsDumpEvent()
+	{
+		var warning = MarkupText.Wrap(AnsiMarkup.Create(foreground: new AnsiColor.Standard(1, false)), "Backing up soon.");
+		var events = Substitute.For<IEventService>();
+		var options = Options(o => o with { Dump = o.Dump with { DumpWarning5Min = ConfigMarkup.Store(warning) } });
+		var runner = new BackupRunner(Substitute.For<IWorldBackupService>(), events, Substitute.For<IGameBroadcastService>(),
+			options, NullLogger<BackupRunner>.Instance);
+
+		await runner.WarnAsync(5);
+
+		await events.Received(1).TriggerEventAsync(SharpEvents.Dump5Min, null,
+			Arg.Is<IReadOnlyList<MString>>(args => args[0].Render(MarkupFormat.Ansi) == warning.Render(MarkupFormat.Ansi)));
 	}
 
 	[Test]
