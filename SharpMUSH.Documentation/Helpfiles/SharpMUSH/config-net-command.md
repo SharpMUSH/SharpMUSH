@@ -7,6 +7,7 @@
   "sections": [
     {"id": "web", "heading": "Game name and web", "lookup": "@config net web"},
     {"id": "logins", "heading": "Logins and clients", "lookup": "@config net logins"},
+    {"id": "ports", "heading": "Telnet ports", "lookup": "@config net ports"},
     {"id": "sql", "heading": "SQL and SSL", "lookup": "@config net sql"},
     {"id": "email", "heading": "Email", "lookup": "@config net email"},
     {"id": "ignored", "heading": "Options with no effect", "lookup": "@config net ignored"}
@@ -19,6 +20,7 @@ Networking and connection-related options.
 
 - [@config net web]: the game's name, its web address, and HTTP requests
 - [@config net logins]: logins, guests, DNS, Pueblo and client media
+- [@config net ports]: the telnet ports, and where to change them
 - [@config net sql]: the SQL server and SSL client certificates
 - [@config net ignored]: listening addresses, ports and other options that are accepted and ignored
 
@@ -41,6 +43,27 @@ Networking and connection-related options.
 - `mxp=<boolean>`: Does the MSSP report say the game speaks MXP? Every new telnet connection is asked about MXP whatever this says.
 - `negotiation_wait_ms=<number>`: How many milliseconds a new telnet connection waits for its client's protocol replies before the connect screen. Login commands typed meanwhile wait their turn. 0 skips the wait; 400 by default.
 - `media_base_url=<string>`: The web address a GMCP client such as Mudlet fetches the game's sounds and music from, when [sound()] or [music()] names a file rather than a full address. It is sent as GMCP Client.Media.Default when a client agrees to GMCP, and to every such client when it changes; a `/` is added if it does not end in one. Empty sends nothing, and such a client then needs full addresses.
+
+## Telnet ports
+
+These two options are read-only. They show the telnet ports players connect to, which the game tells MUD crawlers (MSSP) and directories. They are set where the game is installed, not in the game.
+
+- `port=<number>`: The telnet port.
+- `ssl_port=<number>`: The TLS telnet port, 0 while the game has no TLS telnet.
+
+To change them, follow the guide for how your game is installed:
+
+- Docker Compose, which a one-click install on a VPS also uses: https://sharpmush.com/guides/deployment/#ports
+- Fly.io or Railway: the host picks the telnet address players use, and the game reports it: https://sharpmush.com/guides/one-click-hosting/
+- Running from source: https://sharpmush.com/guides/local-install/#settings-you-might-change
+
+Example:
+
+```sharp
+> @config/set port=4000
+port cannot be set from inside the game.
+This port comes from the connection server's settings. See help @config net ports.
+```
 
 ## SQL and SSL
 

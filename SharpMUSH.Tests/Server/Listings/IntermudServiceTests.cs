@@ -114,6 +114,32 @@ public class IntermudServiceTests
 		await Assert.That((await harness.ServerData.GetExpandedServerDataAsync<IntermudListingData>())!.MudlistId).IsEqualTo(42L);
 	}
 
+	/// <summary>
+	/// A game whose <c>port</c> changes after it joined (the connection server reported where players reach it) starts its
+	/// session again, so the router lists the port players use. The same port again changes nothing.
+	/// </summary>
+	[Test]
+	public async Task AChangedPortStartsTheSessionAgainWithTheNewPort()
+	{
+		await using var harness = new Harness();
+		await harness.Service.StartAsync(CancellationToken.None);
+		await harness.Service.JoinAsync();
+
+		using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+		using var first = await harness.Router.AcceptTcpClientAsync(timeout.Token);
+		var startup = (List<object?>)(await MudMode.ReadPacketAsync(first.GetStream(), timeout.Token))!;
+		await Assert.That(startup[9]).IsEqualTo(4201L);
+
+		harness.Service.PortChanged(4201);
+		harness.Options = harness.Options with { Net = harness.Options.Net with { Port = 4000 } };
+		harness.Service.PortChanged(4000);
+
+		using var second = await harness.Router.AcceptTcpClientAsync(timeout.Token);
+		var again = (List<object?>)(await MudMode.ReadPacketAsync(second.GetStream(), timeout.Token))!;
+		await Assert.That(again[0]).IsEqualTo("startup-req-3");
+		await Assert.That(again[9]).IsEqualTo(4000L);
+	}
+
 	[Test]
 	public async Task ARefusedStartupStopsAndShowsTheRoutersReason()
 	{

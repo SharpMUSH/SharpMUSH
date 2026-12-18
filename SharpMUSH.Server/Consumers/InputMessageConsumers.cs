@@ -612,6 +612,26 @@ public class MSSPReportRequestConsumer(Services.MsspReportPublisher publisher) :
 	}
 }
 
+/// <summary>
+/// The telnet ports players reach a connection server on, stored as the game's read-only <c>port</c> and
+/// <c>ssl_port</c>. A change to them sends the MSSP report again (its publisher follows the options) and tells the
+/// Intermud-3 router the new port.
+/// </summary>
+public class TelnetListenersConsumer(IConfigOptionWriter config, Services.Listings.Intermud.IntermudService intermud)
+	: IMessageConsumer<TelnetListenersMessage>
+{
+	public async Task HandleAsync(TelnetListenersMessage message, CancellationToken cancellationToken = default)
+	{
+		var port = (uint)Math.Clamp(message.TelnetPort, 1, 65535);
+		var sslPort = (uint)Math.Clamp(message.TelnetSslPort, 0, 65535);
+		var updated = await config.UpdateAsync(current =>
+			current.Net.Port == port && current.Net.SslPort == sslPort
+				? current
+				: current with { Net = current.Net with { Port = port, SslPort = sslPort } }, cancellationToken);
+		intermud.PortChanged(updated.Net.Port);
+	}
+}
+
 /// <summary>The connection server's byte counts, for the <c>SESSION</c> waiting on them.</summary>
 public class ConnectionTrafficReportConsumer(IConnectionTrafficService traffic) : IMessageConsumer<ConnectionTrafficReportMessage>
 {

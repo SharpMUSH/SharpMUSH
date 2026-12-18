@@ -42,7 +42,7 @@ public static partial class SchemaBuilder
 				SharpMUSH.Library.Models.Portal.Applications.ConfigurationOptionRoutes.ForCategory(attribute.Category),
 				new(path, FormatPropertyDisplayName(attribute.Name),
 					CompatibilityServers.Describe(attribute, ConfigAccessor.GetPropertyType(property) == typeof(bool)),
-					[attribute.Name, property], ReadOnlyReason: attribute.Unused));
+					[attribute.Name, property], ReadOnlyReason: attribute.Unused ?? attribute.ReadOnly));
 		}).ToArray();
 
 	private static List<CategoryMetadata> BuildCategoriesFromProperties(List<PropertyMetadata> properties)
@@ -119,9 +119,10 @@ public static partial class SchemaBuilder
 				Required = !IsNullable(type),
 				Tooltip = attr.Tooltip,
 				Example = attr.Example,
-				ReadOnly = false,
+				ReadOnly = attr.ReadOnly is not null,
 				Path = path,
-				Unused = attr.Unused
+				Unused = attr.Unused,
+				SetBy = attr.ReadOnly
 			});
 		}
 

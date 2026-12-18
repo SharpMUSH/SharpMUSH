@@ -41,6 +41,20 @@ public class ConnectionServerOptions
 	public int TelnetSslPort { get; set; } = 0;
 
 	/// <summary>
+	/// The port players reach <see cref="TelnetPort"/> on from outside, where a port mapping in front of this server
+	/// makes it differ (a TCP proxy such as Railway's), or 0 when it is <see cref="TelnetPort"/>. The game reports it as
+	/// its read-only <c>port</c> option. It opens nothing.
+	/// </summary>
+	public int TelnetPublicPort { get; set; } = 0;
+
+	/// <summary>
+	/// The port players reach <see cref="TelnetSslPort"/> on from outside, where a port mapping in front of this server
+	/// makes it differ, or 0 when it is <see cref="TelnetSslPort"/>. The game reports it as its read-only
+	/// <c>ssl_port</c> option. It opens nothing, and is not reported while <see cref="TelnetSslPort"/> is 0.
+	/// </summary>
+	public int TelnetSslPublicPort { get; set; } = 0;
+
+	/// <summary>
 	/// PEM certificate (leaf, then its intermediates) for <see cref="TelnetSslPort"/>, read from disk
 	/// instead of Kestrel's default certificate. Set, the listener opens even before the file exists
 	/// and refuses handshakes until it does, and a renewed file is picked up by the next handshake, so

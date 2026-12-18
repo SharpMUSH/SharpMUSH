@@ -123,6 +123,13 @@ public class PropertyMetadata
 	public string? Unused { get; set; }
 
 	/// <summary>
+	/// Where the option is set instead, when it reports a value set outside the game and is <see cref="ReadOnly"/>;
+	/// null otherwise.
+	/// </summary>
+	[JsonPropertyName("setBy")]
+	public string? SetBy { get; set; }
+
+	/// <summary>
 	/// The help topic that explains this option, or null when the help names none.
 	/// </summary>
 	[JsonPropertyName("helpTopic")]

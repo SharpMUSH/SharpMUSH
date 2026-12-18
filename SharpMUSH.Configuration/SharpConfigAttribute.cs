@@ -83,6 +83,13 @@ public class SharpConfigAttribute : Attribute
 	public string? Unused { get; set; }
 
 	/// <summary>
+	/// The option reports a value set outside the game, so nothing in the game changes it: <c>@config/set</c>, the
+	/// configuration page and a <c>mush.cnf</c> import leave it alone. Set when that is so, to the sentence naming
+	/// where it is set instead.
+	/// </summary>
+	public string? ReadOnly { get; set; }
+
+	/// <summary>
 	/// For a compatibility option: the servers whose behaviour it gives. Every option in the
 	/// <c>Compatibility</c> category names at least one.
 	/// </summary>

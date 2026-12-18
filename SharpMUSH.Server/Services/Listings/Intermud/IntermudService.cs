@@ -58,6 +58,7 @@ public sealed class IntermudService(
 	private int _whoAnswered;
 	private string? _problem;
 	private IntermudListingData? _refusedFor;
+	private uint? _sentPort;
 
 	/// <summary>
 	/// <c>mud_name</c> values a game starts with. A game still called one of these is not joined: the
@@ -144,6 +145,32 @@ public sealed class IntermudService(
 		return await StatusAsync();
 	}
 
+	/// <summary>
+	/// The game's <c>port</c> is now <paramref name="port"/>. The router keeps the port the startup packet named, so a
+	/// session that named another one starts again and names the new one.
+	/// </summary>
+	public void PortChanged(uint port)
+	{
+		lock (_gate)
+		{
+			if (_sentPort is not { } sent || sent == port)
+			{
+				return;
+			}
+
+			_sentPort = null;
+			_retry = FirstRetry;
+			try
+			{
+				_session?.Cancel();
+			}
+			catch (ObjectDisposedException)
+			{
+				// Between sessions: the next one reads the new port anyway.
+			}
+		}
+	}
+
 	protected override async Task ExecuteAsync(CancellationToken stoppingToken)
 	{
 		while (!stoppingToken.IsCancellationRequested)
@@ -191,6 +218,7 @@ public sealed class IntermudService(
 		var router = IntermudRouter.Parse(settings.Router) ?? IntermudRouter.Default;
 		lock (_gate)
 		{
+			_sentPort = null;
 			Become(IntermudConnectionState.Connecting);
 		}
 
@@ -204,8 +232,15 @@ public sealed class IntermudService(
 			}
 
 			await using var stream = tcp.GetStream();
-			await stream.WriteAsync(MudMode.Frame(IntermudPackets.StartupRequest(await IdentityAsync(settings), router)),
-				cancellationToken);
+			var identity = await IdentityAsync(settings);
+			await stream.WriteAsync(MudMode.Frame(IntermudPackets.StartupRequest(identity, router)), cancellationToken);
+			lock (_gate)
+			{
+				_sentPort = (uint)identity.PlayerPort;
+			}
+
+			// A change that arrived between reading the port and sending it found no port sent yet.
+			PortChanged(options.CurrentValue.Net.Port);
 
 			await ReadAsync(stream, settings, router, cancellationToken);
 		}

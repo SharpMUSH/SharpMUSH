@@ -146,10 +146,12 @@ if [ "$ROLE" = all ]; then
 	unset Rendering__Address
 fi
 
+# Railway's TCP proxy publishes telnet on a port of its own; the game reports that one as its port.
 start_connection() {
 	(cd /app/connection && exec env \
 		NATS_URL=nats://127.0.0.1:4222 \
 		ConnectionServer__TelnetPort="$TELNET_PORT" \
+		ConnectionServer__TelnetPublicPort="${ConnectionServer__TelnetPublicPort:-${RAILWAY_TCP_PROXY_PORT:-0}}" \
 		ForwardedHeaders__KnownProxies__0=127.0.0.1 \
 		"${APP[@]}" ./SharpMUSH.SocketServer) &
 	pid[connection]=$!
