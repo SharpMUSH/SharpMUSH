@@ -51,7 +51,7 @@ Shows what `@dbconfig/set` with the same value would do, and changes nothing. Fo
 - its branch keeps its name, so its leaves keep theirs
 - a task is waiting on it with [@wait], so [@notify] still finds it
 
-Packages may use one of the characters in their own attribute names. Preview first, and look at the count: a character that renames many attributes is one the game's code already uses another way.
+Packages may use one of the characters in their own attribute names. Renaming can break code on the renamed objects, installed packages included, that puts the character in attribute names or splits names on it, so the preview and `@dbconfig/set` both warn whenever something is renamed. Preview first, and look at the count: a character that renames many attributes is one the game's code already uses another way.
 
 ## Making a change
 

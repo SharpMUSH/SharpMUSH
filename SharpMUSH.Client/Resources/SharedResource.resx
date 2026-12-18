@@ -14527,7 +14527,10 @@
     <value>Rename 1 attribute?</value>
   </data>
   <data name="AdmDbSepConfirmBody" xml:space="preserve">
-    <value>The new separators take effect now, and attributes are renamed in the background. Taking a separator away later does not rename them back.</value>
+    <value>The new separators take effect now, and attributes are renamed in the background. Renaming can break code on those objects, installed packages included, that puts these characters in attribute names or splits names on them. Taking a separator away later does not rename them back.</value>
+  </data>
+  <data name="AdmDbSepRenameWarning" xml:space="preserve">
+    <value>Renaming can break code on these objects, installed packages included, that puts {0} in attribute names or splits names on it. Taking a separator away later does not rename them back.</value>
   </data>
   <data name="AdmDbSepUses" xml:space="preserve">
     <value>{0} attributes on {1} objects still name attributes with {2} between their levels. Nothing is renamed back, so that code stops finding them.</value>
