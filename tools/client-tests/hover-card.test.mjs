@@ -122,15 +122,15 @@ test('focus inside the host opens the card and keeps it while it moves to the ca
 });
 
 test('Escape closes the open card, stops there, and the card stays shut until the pointer comes back', () => {
-    const { document, host, button, card, outside, fire, flush } = boot();
+    const { document, host, button, card, go, outside, fire, flush } = boot();
     fire('focusin', { target: button });
     document.activeElement = button;
     const esc = { key: 'Escape', target: button };
     fire('keydown:capture', esc);
     assert.equal(card.open, false);
     assert.equal(esc.stopped, true, 'the sheet behind keeps its own Escape for the next press');
-    fire('pointerover', { target: button });
-    assert.equal(card.open, false);
+    fire('pointerover', { target: button, relatedTarget: go });
+    assert.equal(card.open, false, 'moving between the host\'s parts does not bring it back');
     fire('focusout', { target: button, relatedTarget: outside });
     document.activeElement = outside;
     flush();
@@ -153,6 +153,16 @@ test('a touch opens nothing, by hover or by the focus a tap gives; a key press b
     assert.equal(card.open, false);
     fire('keydown:capture', { key: 'Tab', target: button });
     fire('focusin', { target: button });
+    assert.equal(card.open, true);
+});
+
+test('a card Escape closed opens again when the pointer comes back while focus stays in the host', () => {
+    const { document, button, card, outside, fire } = boot();
+    fire('focusin', { target: button });
+    document.activeElement = button;
+    fire('keydown:capture', { key: 'Escape', target: button });
+    assert.equal(card.open, false);
+    fire('pointerover', { target: button, relatedTarget: outside });
     assert.equal(card.open, true);
 });
 

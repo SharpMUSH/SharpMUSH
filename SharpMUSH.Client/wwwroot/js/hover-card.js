@@ -12,7 +12,7 @@
 // The card stays while the pointer crosses from the host to it (it is inside the host, so the pointer never left), and
 // closes a moment after the pointer and focus have both gone (--delay-hover-leave), so a path that grazes the edge does
 // not close it. Escape closes the card in front (the one opened last, wherever focus is), and it stays closed until
-// the pointer or focus comes back. A touch opens nothing, by hover or by the focus a tap gives a control: a tap goes
+// the pointer or focus comes back into the host. A touch opens nothing, by hover or by the focus a tap gives a control: a tap goes
 // straight to the control. Without anchor positioning a placed card does not follow its host, so a scroll or a resize
 // closes it.
 (function () {
@@ -119,10 +119,17 @@
         }, delay);
     }
 
+    // The pointer or focus came into the host from outside it, not from one of its parts to another: a card
+    // Escape closed may open again.
+    function enter(host, e) {
+        if (!(e.relatedTarget && host.contains(e.relatedTarget))) host.__hoverDismissed = false;
+        show(host);
+    }
+
     document.addEventListener('pointerover', function (e) {
         if (e.pointerType === 'touch') return;
         var host = hostOf(e.target);
-        if (host) show(host);
+        if (host) enter(host, e);
     });
 
     document.addEventListener('pointerout', function (e) {
@@ -138,7 +145,7 @@
     document.addEventListener('focusin', function (e) {
         if (lastPress === 'touch') return;
         var host = hostOf(e.target);
-        if (host) show(host);
+        if (host) enter(host, e);
     });
 
     document.addEventListener('focusout', function (e) {
