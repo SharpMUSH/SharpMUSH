@@ -39,6 +39,7 @@ Two version numbers matter:
 
 ### Fixed
 
+- Busy channels no longer stall typing in Play. Channel panes, badges and unread counts refresh at most once every 150 ms while lines arrive, instead of once a line; pages still show at once (#3118).
 - `@config/preview` with a value outside the option's range says what `@config/set` would use instead of saying it was already used, and names an option that does not exist instead of answering "Couldn't set that option."
 - Typing on an iPad no longer stalls under the Gaslight Occult, Wasteland and Gothic Punk themes. Their mottled background is a pre-drawn image instead of a noise filter the browser redrew, so every theme that uses it looks as it did and draws faster (#3118).
 - `@boot/me` keeps the connection you are using, as PennMUSH does: it closes only your other connections idle for more than a minute, and says how many it closed, or that none were idle (#3136).
