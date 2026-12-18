@@ -9,11 +9,12 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-18
+
 ### Added
 
 - The wall prefixes (`wall_prefix`, `rwall_prefix`, `wizwall_prefix`) and the backup messages (`dump_message`, `dump_complete`, `dump_warning_1min`, `dump_warning_5min`) keep the colours they are set with: `@config/set wall_prefix=[ansi(hr,Announcement:)]` shows a red prefix on every `@wall`, and `config()` returns it formatted. The portal's configuration page edits them with the format menu. See `help @config formatted`.
 - The wall prefixes default to `[ANNOUNCEMENT]` (`@wall`), `[ADMIN]` (`@rwall`) and `[BROADCAST]` (`@wizwall`), bold in each reader's info colour, so a wall reads like a `[GAME]` notice. New games start with them; a game whose configuration has been saved keeps the prefixes it has.
-
 - Layout styles for the portal: where it puts its menus, pages and game, under any theme. Rail is the icon rail the portal has always had; Masthead puts the site menu across the top, Codex lists the menu down the left with "On this page" on the right, and Console keeps the site menu in a thin top strip; there the background terminal, once a player shows it, docks along the bottom and takes input. Every style shows the menu staff arranged and adds no buttons of its own. On a phone they keep the usual touch header, drawer and tab bar. Staff pick the default and which ones players may choose in Admin › Portal › Layout styles, and can make their own from a shell, page width, front page, section menu, footer and an optional stylesheet. Players choose in Settings › Theme, kept on their account for every device. The multi-character client keeps the rail.
 - Themes with top and bottom bars (Directive) draw them as a faint band behind the page, which scrolls over them, instead of taking room from it.
 - Extra attribute tree separators: the `attribute_tree_separators` setting lists characters that separate the levels of an attribute tree as `` ` `` does, so with `.` added, `DATA.NAME` is the attribute `` DATA`NAME `` in every command, function and wildcard pattern (regular expressions keep their `.`). The characters it takes are `.` `-` `_` `~` and `'`, the punctuation in attribute names that the parser, locks and wildcards give no other meaning. It is off by default. Because it renames stored data it is a database setting: `@dbconfig/preview` shows what a change would rename, `@dbconfig/set` puts it in force and renames existing attributes in the background (skipping any whose new name is taken), `@dbconfig/status` shows progress, and Admin › Configuration › Database settings does the same in the portal, where each character is a tile to switch on or off and the preview follows each pick. Whenever a change renames attributes, the preview, `@dbconfig/set` and the portal warn that renaming can break code on those objects, installed packages included. `@config/set` and the configuration editor refuse it. `attribute_tree_display` makes listings show trees with one of those characters instead.
@@ -52,9 +53,6 @@ Two version numbers matter:
 - `max_dbref` stops building once the next object would take a number above it ("Sorry, there is no more room in the database."), and `max_logins` lets only wizards and Login power holders log in once that many connections have a player, showing `@motd/full` to the rest. `max_logins` is 0 (no limit) unless a game sets it. Turning `only_ascii_in_names` off lets names use letters outside ASCII.
 - Typing in the multi-character client no longer stalls while characters behind the one in front hear a lot. A line one of them hears no longer redraws every character's Play page or saves the list of connected characters again, and output out of sight redraws at most every 300 ms (#3118).
 - The Softcode Editor shows an attribute the character can read but not change, such as a wizard-only attribute on their own character, as read-only: the tab says so, the text cannot be edited, and Save and Delete are off, in the toolbar and the command palette (#3117).
-
-### Fixed
-
 - God's `say`, `pose`, semipose and `@emit` reach the room on a game with the scene package (1.32.1). Its Scene Logger sends each line with the speaker's `FORMAT` attribute, which a wizard object may not run for God, so every line God spoke was refused and nobody heard it. The Logger now uses the plain line when it may not run the speaker's format.
 
 ## [1.2.1] - 2026-12-12
@@ -73,7 +71,8 @@ Two version numbers matter:
 - Reverse video on `tone()` text in the portal draws a block in the tone's theme colour, with the text in the terminal's background colour, as telnet does. It no longer draws a pale block with coloured text. This works whichever of `ansi(i,...)` and `tone()` is outside.
 - A pose button a package refuses without giving a reason now says the game did not allow it, instead of showing an empty warning or nothing. Moving to another scene while the last one's buttons are still loading no longer leaves the last scene's buttons in place.
 
-[Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.2.1...HEAD
+[Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.2.0...v1.2.1
 
 ## [1.2.0] - 2026-12-10
