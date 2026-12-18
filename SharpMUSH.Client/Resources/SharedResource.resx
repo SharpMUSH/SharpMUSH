@@ -15355,7 +15355,10 @@
     <value>Hear the sound for {0}</value>
   </data>
   <data name="PrefPlaySoundMissing" xml:space="preserve">
-    <value>{0}, no longer installed: the usual sound plays</value>
+    <value>Not installed</value>
+  </data>
+  <data name="PrefPlaySoundMissingNote" xml:space="preserve">
+    <value>The game no longer has {0}, so the usual sound plays.</value>
   </data>
   <data name="PrefPlaySoundQuiet" xml:space="preserve">
     <value>Quiet time</value>

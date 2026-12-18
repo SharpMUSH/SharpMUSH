@@ -207,30 +207,36 @@
         <li class="play-prefs-item" data-key="@name">
             <div class="play-prefs-text">
                 <span class="play-prefs-name">@label</span>
-            </div>
-            <MudSelect T="string" Value="sound" ValueChanged="@(v => SaveSoundAsync(key, v))" Disabled="@(!sounds.On)"
-                       Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="play-prefs-control"
-                       ToStringFunc="SoundLabel"
-                       UserAttributes="@(new Dictionary<string, object?> { ["name"] = name, ["aria-label"] = label })">
-                @foreach (var choice in Enum.GetValues<HighlightSound>())
-                {
-                    <MudSelectItem Value="@choice.ToString()">@Loc[$"TermHlSound{choice}"]</MudSelectItem>
-                }
-                @foreach (var pack in Packs.Packs)
-                {
-                    @foreach (var packSound in pack.Sounds)
-                    {
-                        <MudSelectItem Value="@($"{pack.Id}/{packSound.Id}")">@($"{pack.Name}: {packSound.Name}")</MudSelectItem>
-                    }
-                }
                 @if (missing)
                 {
-                    <MudSelectItem Value="sound">@SoundLabel(sound)</MudSelectItem>
+                    <span class="play-prefs-note">@Loc["PrefPlaySoundMissingNote", sound]</span>
                 }
-            </MudSelect>
-            <MudIconButton Icon="@Icons.Material.Outlined.PlayArrow" Size="Size.Small" Disabled="@(!sounds.On || sound == SoundChoice.None)"
-                           OnClick="() => Alerts.PreviewAsync(sound, sounds.Volume)"
-                           aria-label="@Loc["PrefPlaySoundPreview", label]" title="@Loc["PrefPlaySoundPreview", label]" />
+            </div>
+            <div class="play-prefs-control play-prefs-sound">
+                <MudSelect T="string" Value="sound" ValueChanged="@(v => SaveSoundAsync(key, v))" Disabled="@(!sounds.On)"
+                           Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="play-prefs-sound-choice"
+                           ToStringFunc="SoundLabel"
+                           UserAttributes="@(new Dictionary<string, object?> { ["name"] = name, ["aria-label"] = label })">
+                    @foreach (var choice in Enum.GetValues<HighlightSound>())
+                    {
+                        <MudSelectItem Value="@choice.ToString()">@Loc[$"TermHlSound{choice}"]</MudSelectItem>
+                    }
+                    @foreach (var pack in Packs.Packs)
+                    {
+                        @foreach (var packSound in pack.Sounds)
+                        {
+                            <MudSelectItem Value="@($"{pack.Id}/{packSound.Id}")">@($"{pack.Name}: {packSound.Name}")</MudSelectItem>
+                        }
+                    }
+                    @if (missing)
+                    {
+                        <MudSelectItem Value="sound">@SoundLabel(sound)</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudIconButton Icon="@Icons.Material.Outlined.PlayArrow" Size="Size.Small" Disabled="@(!sounds.On || sound == SoundChoice.None)"
+                               OnClick="() => Alerts.PreviewAsync(sound, sounds.Volume)"
+                               aria-label="@Loc["PrefPlaySoundPreview", label]" title="@Loc["PrefPlaySoundPreview", label]" />
+            </div>
         </li>
     };
 
@@ -241,7 +247,7 @@
         var (packId, _) = SoundChoice.PackPart(choice)!.Value;
         return Packs.Packs.FirstOrDefault(p => p.Id == packId) is { } pack && Packs.Find(choice) is { } found
             ? $"{pack.Name}: {found.Name}"
-            : Loc["PrefPlaySoundMissing", choice!];
+            : Loc["PrefPlaySoundMissing"];
     }
 
     private async Task SaveSoundAsync(string key, string sound)

@@ -24,8 +24,16 @@ namespace SharpMUSH.Tests.BUnit.Pages;
 /// </summary>
 public class SettingsPreferencesTests : BunitContext
 {
-	/// <summary>Answers <c>api/preferences</c> with two groups.</summary>
-	private sealed class Groups : HttpMessageHandler
+	/// <summary>Whether the game still has its sound pack: a test takes it away to stand for an uninstall.</summary>
+	private sealed class PackShelf
+	{
+		public bool Installed { get; set; } = true;
+	}
+
+	private readonly PackShelf _shelf = new();
+
+	/// <summary>Answers <c>api/preferences</c> with two groups, and <c>api/sound-packs</c> with the shelf's pack.</summary>
+	private sealed class Groups(PackShelf shelf) : HttpMessageHandler
 	{
 		private static PreferenceResponse Switch(string key, string label) =>
 			new(key, "boolean", label, string.Empty, JsonSerializer.SerializeToElement(true),
@@ -53,7 +61,7 @@ public class SettingsPreferencesTests : BunitContext
 			Task.FromResult(request.RequestUri!.AbsolutePath switch
 			{
 				"/api/preferences" => Json(All),
-				"/api/sound-packs" => Json(Packs),
+				"/api/sound-packs" => Json(shelf.Installed ? Packs : new SoundPacksResponse([])),
 				_ => new HttpResponseMessage(HttpStatusCode.NotFound)
 			});
 
@@ -69,7 +77,7 @@ public class SettingsPreferencesTests : BunitContext
 		Services.AddSingleton<IStringLocalizer<SharedResource>, EchoLocalizer<SharedResource>>();
 		Services.AddSingleton(Substitute.For<IAccountAuthState>());
 		Services.AddHttpClient("api", client => client.BaseAddress = new Uri("https://game.example/"))
-			.ConfigurePrimaryHttpMessageHandler(() => new Groups());
+			.ConfigurePrimaryHttpMessageHandler(() => new Groups(_shelf));
 		Services.AddSingleton<PreferencesService>();
 		Services.AddSingleton(sp => new AccountAuthService(sp.GetRequiredService<IHttpClientFactory>(),
 			sp.GetRequiredService<IJSRuntime>(), NullLogger<AccountAuthService>.Instance, []));
@@ -185,6 +193,29 @@ public class SettingsPreferencesTests : BunitContext
 
 		await Assert.That(choices()).IsEquivalentTo(
 			new[] { "None", "Chime", "Ping", "Knock", "Bell", "Pop", "Rise", "Chirp", "Tweet", "Warble", "rain/thunder", "rain/drip" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+	}
+
+	[Test]
+	public async Task ASoundTheGameNoLongerHas_StaysChosen_AndSaysTheUsualSoundPlays()
+	{
+		var first = Render<SettingsPreferences>(p => p.Add(x => x.Package, "portal").Add(x => x.Name, "play"));
+		var channels = () => first.FindComponents<MudSelect<string>>()
+			.Single(s => s.Instance.UserAttributes.TryGetValue("name", out var name) && (string?)name == "sound-channels");
+		first.WaitForState(() => channels().FindComponents<MudSelectItem<string>>().Any(i => i.Instance.Value == "rain/thunder"));
+		await first.InvokeAsync(() => channels().Instance.ValueChanged.InvokeAsync("rain/thunder"));
+		await Assert.That(first.Find(".play-prefs-item[data-key=sound-channels]").TextContent).DoesNotContain("PrefPlaySoundMissingNote");
+
+		_shelf.Installed = false;
+		var cut = Render<SettingsPreferences>(p => p.Add(x => x.Package, "portal").Add(x => x.Name, "play"));
+		cut.WaitForAssertion(() => cut.Find(".play-prefs-item[data-key=sound-channels]").TextContent
+			.Contains("PrefPlaySoundMissingNote").ShouldBeTrue());
+
+		var row = cut.Find(".play-prefs-item[data-key=sound-channels]").TextContent;
+		await Assert.That(row).Contains("rain/thunder").Because("the note names the sound the game no longer has");
+		await Assert.That(cut.FindComponents<MudSelect<string>>()
+				.Single(s => s.Instance.UserAttributes.TryGetValue("name", out var name) && (string?)name == "sound-channels")
+				.Instance.Value)
+			.IsEqualTo("rain/thunder").Because("the choice is kept, so the sound comes back if the pack does");
 	}
 
 	[Test]
