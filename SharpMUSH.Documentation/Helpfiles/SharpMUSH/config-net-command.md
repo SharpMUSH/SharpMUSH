@@ -7,6 +7,7 @@
   "sections": [
     {"id": "web", "heading": "Game name and web", "lookup": "@config net web"},
     {"id": "logins", "heading": "Logins and clients", "lookup": "@config net logins"},
+    {"id": "ports", "heading": "Telnet ports", "lookup": "@config net ports"},
     {"id": "sql", "heading": "SQL and SSL", "lookup": "@config net sql"},
     {"id": "email", "heading": "Email", "lookup": "@config net email"},
     {"id": "ignored", "heading": "Options with no effect", "lookup": "@config net ignored"}
@@ -19,6 +20,7 @@ Networking and connection-related options.
 
 - [@config net web]: the game's name, its web address, and HTTP requests
 - [@config net logins]: logins, guests, DNS, Pueblo and client media
+- [@config net ports]: the telnet ports crawlers and directories are told
 - [@config net sql]: the SQL server and SSL client certificates
 - [@config net ignored]: listening addresses, ports and other options that are accepted and ignored
 
@@ -37,6 +39,22 @@ Networking and connection-related options.
 - `guests=<boolean>`: Are guest logins allowed?
 - `pueblo=<boolean>`: Does a new telnet connection get the Pueblo hello, so a Pueblo client turns on its links and pictures? A client without Pueblo shows the hello as one line of text at the top of the login screen.
 - `media_base_url=<string>`: The web address a GMCP client such as Mudlet fetches the game's sounds and music from, when [sound()] or [music()] names a file rather than a full address. It is sent as GMCP Client.Media.Default when a client agrees to GMCP, and to every such client when it changes; a `/` is added if it does not end in one. Empty sends nothing, and such a client then needs full addresses.
+
+## Telnet ports
+
+The connection server decides which telnet ports are open. These two options say which ports players reach them on, for the MSSP report crawlers read and for the directories the game is listed in. At 0, the default, each follows the connection server.
+
+- `port=<number>`: The telnet port. 0 is the port the connection server listens on (ConnectionServer:TelnetPort). Set it only where a port mapping in front of the connection server makes the outside port differ, such as a TCP proxy.
+- `ssl_port=<number>`: The TLS telnet port. 0 is the port of the connection server's TLS listener (ConnectionServer:TelnetSslPort). Set it only where a port mapping makes the outside port differ. While the connection server has no TLS listener, no TLS port is reported, whatever this says.
+
+Example: a TCP proxy publishes the telnet port as 31457.
+
+```sharp
+> @config/set port=31457
+Option set.
+```
+
+MSSP's PORT is then 31457, and `@config/set port=0` makes it follow the connection server again.
 
 ## SQL and SSL
 

@@ -44,8 +44,11 @@ http_handler 8
 # quota is not spent only by outside callers. Raise it further if the portal is busy.
 http_per_second 60
 
-# The port it's running on. See also ssl_port, later.
-port 4203
+# The telnet port players reach the game on, as MUD crawlers and directories
+# are told. 0 follows the port the connection server listens on
+# (ConnectionServer:TelnetPort). Set it only where a port mapping in front of
+# the connection server makes the outside port differ. See also ssl_port, later.
+port 0
 
 # Should we listen only on a specific IP address? If your host has
 # multiple IP addresses, put the ip address to listen on here.
@@ -227,9 +230,11 @@ attr_compression none
 ### SSL support
 ###
 
-# The port to listen on for SSL connections. This must be an unused
-# port other than the standard connection port. To disable SSL
-# connections, leave this set to 0.
+# The TLS telnet port players reach the game on, as MUD crawlers are told.
+# 0 follows the port of the connection server's TLS listener
+# (ConnectionServer:TelnetSslPort). Set it only where a port mapping makes the
+# outside port differ. No TLS port is reported while the connection server has
+# no TLS listener.
 ssl_port 0
 
 # The ip address to bind to for the SSL port, if one is specified. 

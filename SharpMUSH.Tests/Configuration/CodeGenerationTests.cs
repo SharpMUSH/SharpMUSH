@@ -114,11 +114,11 @@ public class CodeGenerationTests
 		var port = ConfigMetadata.PropertyMetadata["Port"];
 		await Assert.That(port.Group).IsEqualTo("Connection Settings");
 		await Assert.That(port.ValidationPattern).IsEqualTo(@"^\d+$");
-		await Assert.That(port.Min).IsEqualTo(1);
+		await Assert.That(port.Min).IsEqualTo(0);
 		await Assert.That(port.Max).IsEqualTo(65535);
 
 		var sslPort = ConfigMetadata.PropertyMetadata["SslPort"];
-		await Assert.That(sslPort.Tooltip).IsEqualTo("0 reports no TLS port");
+		await Assert.That(sslPort.Tooltip).IsEqualTo("0 follows the connection server");
 
 		await Assert.That(ConfigMetadata.PropertyMetadata["PortalPort"].Unused).Contains("ASPNETCORE_URLS");
 		await Assert.That(port.Unused).IsNull();

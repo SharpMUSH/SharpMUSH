@@ -34,6 +34,7 @@ Two version numbers matter:
 
 ### Fixed
 
+- The game's `port` and `ssl_port` follow the telnet ports the connection server listens on: at 0, the new default, MSSP and the directory listings report its ports, and a TLS port is reported only while it has a TLS listener open, so a game without TLS no longer advertises 4203. A non-zero value still names the outside port where a port mapping, such as a TCP proxy, makes it differ.
 - Typing in the multi-character client no longer stalls while characters behind the one in front hear a lot. A line one of them hears no longer redraws every character's Play page or saves the list of connected characters again, and output out of sight redraws at most every 300 ms (#3118).
 - The Softcode Editor shows an attribute the character can read but not change, such as a wizard-only attribute on their own character, as read-only: the tab says so, the text cannot be edited, and Save and Delete are off, in the toolbar and the command palette (#3117).
 

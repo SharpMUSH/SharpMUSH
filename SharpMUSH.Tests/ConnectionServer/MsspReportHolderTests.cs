@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using SharpMUSH.Messaging.Abstractions;
 using SharpMUSH.Messaging.Messages;
+using SharpMUSH.SocketServer.Configuration;
 using SharpMUSH.SocketServer.Services;
 
 namespace SharpMUSH.Tests.ConnectionServer;
@@ -9,6 +10,8 @@ namespace SharpMUSH.Tests.ConnectionServer;
 /// <summary>The connection server answers the MSSP telnet option with the report the main process sent.</summary>
 public class MsspReportHolderTests
 {
+	private static readonly ConnectionServerOptions Listening = new() { TelnetPort = 4000, TelnetSslPort = 4443 };
+
 	[Test]
 	public async Task TheTelnetOptionReportsWhatTheMainProcessSent()
 	{
@@ -57,7 +60,7 @@ public class MsspReportHolderTests
 
 				return Task.CompletedTask;
 			});
-		using var service = new MsspReportRequestService(bus, holder, settings, NullLogger<MsspReportRequestService>.Instance);
+		using var service = new MsspReportRequestService(bus, holder, settings, Listening, NullLogger<MsspReportRequestService>.Instance);
 
 		await service.StartAsync(CancellationToken.None);
 		await holder.Received.WaitAsync(TimeSpan.FromSeconds(10));
@@ -66,6 +69,16 @@ public class MsspReportHolderTests
 
 		await Assert.That(asked).IsEqualTo(2);
 		await Assert.That(holder.Current.Variables["NAME"]).IsEquivalentTo(new[] { "Test Game" });
+		await bus.Received(2).Publish(new TelnetListenersMessage(4000, 4443), Arg.Any<CancellationToken>());
+	}
+
+	/// <summary>A TelnetSslPort below 0 opens no TLS listener, so it is told as 0.</summary>
+	[Test]
+	public async Task NoTlsListenerIsToldAsZero()
+	{
+		var listeners = MsspReportRequestService.Listeners(new ConnectionServerOptions { TelnetPort = 23, TelnetSslPort = -1 });
+
+		await Assert.That(listeners).IsEqualTo(new TelnetListenersMessage(23, 0));
 	}
 
 	/// <summary>
@@ -87,7 +100,7 @@ public class MsspReportHolderTests
 				if (count == 2) settings.Replace(new OutputSettingsMessage(new Dictionary<string, string> { ["·"] = "-" }));
 				return Task.CompletedTask;
 			});
-		using var service = new MsspReportRequestService(bus, holder, settings, NullLogger<MsspReportRequestService>.Instance);
+		using var service = new MsspReportRequestService(bus, holder, settings, Listening, NullLogger<MsspReportRequestService>.Instance);
 
 		await service.StartAsync(CancellationToken.None);
 		await service.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(10));

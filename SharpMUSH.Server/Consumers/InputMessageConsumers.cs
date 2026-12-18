@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using SharpMUSH.Library.Common;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.ParserInterfaces;
+using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Library.Utilities;
 using SharpMUSH.Messaging.Messages;
@@ -608,6 +609,24 @@ public class MSSPReportRequestConsumer(Services.MsspReportPublisher publisher) :
 	public Task HandleAsync(MSSPReportRequestMessage message, CancellationToken cancellationToken = default)
 	{
 		publisher.RequestSend();
+		return Task.CompletedTask;
+	}
+}
+
+/// <summary>
+/// Where a connection server listens. The game's <c>port</c> and <c>ssl_port</c> follow it, so the MSSP report is
+/// sent again at once when it moved.
+/// </summary>
+public class TelnetListenersConsumer(TelnetListeners listeners, Services.MsspReportPublisher publisher)
+	: IMessageConsumer<TelnetListenersMessage>
+{
+	public Task HandleAsync(TelnetListenersMessage message, CancellationToken cancellationToken = default)
+	{
+		if (listeners.Record((uint)Math.Max(0, message.TelnetPort), (uint)Math.Max(0, message.TelnetSslPort)))
+		{
+			publisher.RequestSend();
+		}
+
 		return Task.CompletedTask;
 	}
 }

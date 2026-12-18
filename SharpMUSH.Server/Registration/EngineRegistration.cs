@@ -96,6 +96,7 @@ internal static class EngineRegistration
 		services.AddSingleton<IMoveService, MoveService>();
 		services.AddSingleton<IDidItService, DidItService>();
 		services.AddSingleton<IMsspReportService, Implementation.Services.MsspReportService>();
+		services.AddSingleton<TelnetListeners>();
 		services.AddSingleton<IConnectionTrafficService, Implementation.Services.ConnectionTrafficService>();
 		services.AddSingleton<ILookService, LookService>();
 		services.AddSingleton<IObjectDestructionService, ObjectDestructionService>();
@@ -547,6 +548,7 @@ internal static class EngineRegistration
 				x.AddConsumer<Consumers.TerminalReportConsumer, TerminalReportMessage>();
 				x.AddConsumer<Consumers.TelnetNegotiatedConsumer, TelnetNegotiatedMessage>();
 				x.AddConsumer<Consumers.MSSPReportRequestConsumer, MSSPReportRequestMessage>();
+				x.AddConsumer<Consumers.TelnetListenersConsumer, TelnetListenersMessage>();
 				x.AddConsumer<Consumers.ConnectionTrafficReportConsumer, ConnectionTrafficReportMessage>();
 			});
 

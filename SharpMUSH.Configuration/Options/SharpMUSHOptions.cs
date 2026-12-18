@@ -283,7 +283,8 @@ public record SharpMUSHOptions
 			// SharpMUSH-only; MXP is negotiated per client, so this only says whether to offer it.
 			Mxp: true,
 			PlayerCreation: true,
-			Port: 4201,
+			// 0 follows the connection server's listeners (TelnetListeners).
+			Port: 0,
 			PortalPort: 5117,
 			// PennMUSH's support_pueblo defaults to 0 (conf.c:1247), as does the shipped mushcnf.dst.
 			Pueblo: true,
@@ -294,7 +295,7 @@ public record SharpMUSHOptions
 			SqlDatabase: null,
 			SqlUsername: null,
 			SslIpAddr: null,
-			SslPort: 4203,
+			SslPort: 0,
 			SslRequireClientCert: false,
 			UseDns: true,
 			UseWebsockets: true,

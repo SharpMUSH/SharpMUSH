@@ -24,7 +24,8 @@ public sealed class MsspReportService(
 	IOptionsWrapper<SharpMUSHOptions> options,
 	IConnectionService connections,
 	IMediator mediator,
-	IExpandedObjectDataService serverData) : IMsspReportService
+	IExpandedObjectDataService serverData,
+	TelnetListeners listeners) : IMsspReportService
 {
 	/// <summary>
 	/// What the connection server negotiates on every telnet connection, so a game cannot switch it off
@@ -39,6 +40,7 @@ public sealed class MsspReportService(
 		var net = current.Net;
 		var uptime = await serverData.GetExpandedServerDataAsync<UptimeData>();
 		var players = await ConnectedPlayers.CountAsync(connections, mediator, current.Cosmetic.CountAll);
+		var ports = listeners.Advertised(net);
 
 		var server = new Dictionary<string, string[]>(StringComparer.Ordinal)
 		{
@@ -47,16 +49,16 @@ public sealed class MsspReportService(
 			["UPTIME"] = [Number((uptime?.StartTime ?? DateTimeOffset.UtcNow).ToUnixTimeSeconds())],
 			["CODEBASE"] = [$"SharpMUSH {Generated.VersionInfo.SharpMUSHVersion}"],
 			["FAMILY"] = ["TinyMUD"],
-			["PORT"] = [Number(net.Port)],
+			["PORT"] = [Number(ports.Telnet)],
 			// Preferred last, as the CHARSET option offers them (TelnetServer.WithCharsetOrder).
 			["CHARSET"] = ["ISO-8859-1", "UTF-8"],
 			["MXP"] = [Flag(net.Mxp)],
 			["PUEBLO"] = [Flag(net.Pueblo)]
 		};
 
-		if (net.SslPort != 0)
+		if (ports.Tls is { } tls)
 		{
-			server["SSL"] = [Number(net.SslPort)];
+			server["SSL"] = [Number(tls)];
 		}
 
 		if (!string.IsNullOrWhiteSpace(net.MudUrl))

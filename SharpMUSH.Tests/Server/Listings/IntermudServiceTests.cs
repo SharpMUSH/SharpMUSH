@@ -6,6 +6,7 @@ using SharpMUSH.Configuration.Options;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.ExpandedObjectData;
 using SharpMUSH.Library.Secrets;
+using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Server.Services.Listings.Intermud;
 
@@ -37,7 +38,7 @@ public class IntermudServiceTests
 			connections.GetAll().Returns(_ => AsyncEnumerable.Empty<IConnectionService.ConnectionData>());
 
 			Service = new IntermudService(ServerData, Secrets, wrapper, connections, Substitute.For<Mediator.IMediator>(),
-				TimeProvider.System, NullLogger<IntermudService>.Instance)
+				TimeProvider.System, new TelnetListeners(), NullLogger<IntermudService>.Instance)
 			{
 				Router = new IntermudRouter("*test", "127.0.0.1", ((IPEndPoint)Router.LocalEndpoint).Port)
 			};

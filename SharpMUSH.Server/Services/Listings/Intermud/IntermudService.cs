@@ -11,6 +11,7 @@ using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.ExpandedObjectData;
 using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.Secrets;
+using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
 
 namespace SharpMUSH.Server.Services.Listings.Intermud;
@@ -40,6 +41,7 @@ public sealed class IntermudService(
 	IConnectionService connections,
 	IMediator mediator,
 	TimeProvider clock,
+	TelnetListeners listeners,
 	ILogger<IntermudService> logger) : BackgroundService
 {
 	private static readonly TimeSpan FirstRetry = TimeSpan.FromSeconds(30);
@@ -345,7 +347,7 @@ public sealed class IntermudService(
 		var contact = mssp.TryGetValue("CONTACT", out var contacts) && contacts is [.., var address] ? address : "";
 
 		return new IntermudIdentity(settings.MudName, password, password == 0 ? 0 : settings.MudlistId,
-			(int)current.Net.Port, $"SharpMUSH {Implementation.Generated.VersionInfo.SharpMUSHVersion}", "open", contact);
+			(int)listeners.Advertised(current.Net).Telnet, $"SharpMUSH {Implementation.Generated.VersionInfo.SharpMUSHVersion}", "open", contact);
 	}
 
 	private async ValueTask<Result<long>> KeepPasswordAsync(long password)

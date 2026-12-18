@@ -8,6 +8,7 @@ using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.ExpandedObjectData;
+using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Tests.Server;
 
@@ -21,8 +22,14 @@ public class MsspReportServiceTests
 {
 	private static async Task<IReadOnlyList<MsspReportedVariable>> BuildAsync(
 		Func<SharpMUSHOptions, SharpMUSHOptions> configure, DateTimeOffset? started = null,
-		DateTimeOffset? worldCreated = null, bool onIntermud = false)
+		DateTimeOffset? worldCreated = null, bool onIntermud = false, (uint Telnet, uint Tls)? listening = null)
 	{
+		var listeners = new TelnetListeners();
+		if (listening is { } ports)
+		{
+			listeners.Record(ports.Telnet, ports.Tls);
+		}
+
 		var options = new TestSharpMushOptions.FixedWrapper(configure(TestSharpMushOptions.Create()));
 		var connections = Substitute.For<IConnectionService>();
 		connections.GetAll().Returns(Array.Empty<IConnectionService.ConnectionData>().ToAsyncEnumerable());
@@ -66,7 +73,7 @@ public class MsspReportServiceTests
 				.Returns(new AnyOptionalSharpObject(new AnySharpObject(roomZero)));
 		}
 
-		return await new MsspReportService(options, connections, mediator, serverData).BuildAsync();
+		return await new MsspReportService(options, connections, mediator, serverData, listeners).BuildAsync();
 	}
 
 	private static IReadOnlyList<string>? Values(IReadOnlyList<MsspReportedVariable> report, string name)
@@ -76,7 +83,8 @@ public class MsspReportServiceTests
 	public async Task TheServerReportsWhatItKnows()
 	{
 		var started = new DateTimeOffset(2026, 10, 1, 0, 0, 0, TimeSpan.Zero);
-		var report = await BuildAsync(o => o with { Net = o.Net with { MudName = "Test Game", Port = 4000, SslPort = 4001, MudUrl = "https://example.com", Pueblo = true } }, started);
+		var report = await BuildAsync(o => o with { Net = o.Net with { MudName = "Test Game", Port = 4000, SslPort = 4001, MudUrl = "https://example.com", Pueblo = true } }, started,
+			listening: (4201, 4203));
 
 		await Assert.That(Values(report, "NAME")).IsEquivalentTo(new[] { "Test Game" });
 		await Assert.That(Values(report, "PLAYERS")).IsEquivalentTo(new[] { "0" });
@@ -94,11 +102,43 @@ public class MsspReportServiceTests
 	[Test]
 	public async Task NoTlsPortAndNoWebsiteAreLeftOut()
 	{
-		var report = await BuildAsync(o => o with { Net = o.Net with { SslPort = 0, MudUrl = null } });
+		var report = await BuildAsync(o => o with { Net = o.Net with { SslPort = 0, MudUrl = null } }, listening: (4201, 0));
 
 		await Assert.That(Values(report, "SSL")).IsNull();
 		await Assert.That(Values(report, "WEBSITE")).IsNull();
 		await Assert.That(Values(report, "WEBSOCKET")).IsNull();
+	}
+
+	/// <summary>While <c>port</c> and <c>ssl_port</c> are 0 they report where the connection server listens.</summary>
+	[Test]
+	public async Task PortsOfZeroFollowTheConnectionServer()
+	{
+		var report = await BuildAsync(o => o with { Net = o.Net with { Port = 0, SslPort = 0 } }, listening: (4000, 4443));
+
+		await Assert.That(Values(report, "PORT")).IsEquivalentTo(new[] { "4000" });
+		await Assert.That(Values(report, "SSL")).IsEquivalentTo(new[] { "4443" });
+	}
+
+	/// <summary>An <c>ssl_port</c> is not reported while the connection server opens no TLS listener.</summary>
+	[Test]
+	public async Task NoTlsListenerReportsNoTlsPortWhateverSslPortSays()
+	{
+		var report = await BuildAsync(o => o with { Net = o.Net with { SslPort = 4203 } }, listening: (4201, 0));
+
+		await Assert.That(Values(report, "SSL")).IsNull();
+	}
+
+	/// <summary>
+	/// Before a connection server has said where it listens, a <c>port</c> of 0 reports its default and no TLS port is
+	/// reported, since none is known to be open.
+	/// </summary>
+	[Test]
+	public async Task BeforeTheConnectionServerReportsItsDefaultPortStandsIn()
+	{
+		var report = await BuildAsync(o => o with { Net = o.Net with { Port = 0, SslPort = 4203 } });
+
+		await Assert.That(Values(report, "PORT")).IsEquivalentTo(new[] { "4201" });
+		await Assert.That(Values(report, "SSL")).IsNull();
 	}
 
 	[Test]

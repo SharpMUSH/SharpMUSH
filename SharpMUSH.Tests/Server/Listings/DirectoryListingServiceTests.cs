@@ -2,6 +2,7 @@ using System.Net;
 using NSubstitute;
 using SharpMUSH.Configuration.Options;
 using SharpMUSH.Library.API;
+using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Server.Services.Listings;
 using SharpMUSH.Server.Services.Listings.Intermud;
@@ -20,7 +21,7 @@ public class DirectoryListingServiceTests
 	private static readonly DateTimeOffset Now = new(2026, 11, 30, 12, 0, 0, TimeSpan.Zero);
 
 	private sealed record Harness(DirectoryListingService Service, FakeMuIndex MuIndex, IConfigOptionWriter Config,
-		Func<SharpMUSHOptions> Options);
+		Func<SharpMUSHOptions> Options, TelnetListeners Listeners);
 
 	private static Harness Create(string? hostname = "play.example.org", string? website = null)
 	{
@@ -46,11 +47,12 @@ public class DirectoryListingServiceTests
 		var muIndex = new FakeMuIndex();
 		var serverData = MemoryServerData.Create();
 		var clock = new FixedTime(Now);
+		var listeners = new TelnetListeners();
 		var intermud = new IntermudService(serverData, new MemorySecrets(), wrapper, Substitute.For<IConnectionService>(),
-			Substitute.For<Mediator.IMediator>(), clock, NullLogger<IntermudService>.Instance);
+			Substitute.For<Mediator.IMediator>(), clock, listeners, NullLogger<IntermudService>.Instance);
 
-		return new Harness(new DirectoryListingService(wrapper, config, serverData, muIndex.Client(), intermud, clock),
-			muIndex, config, () => current);
+		return new Harness(new DirectoryListingService(wrapper, config, serverData, muIndex.Client(), intermud, listeners, clock),
+			muIndex, config, () => current, listeners);
 	}
 
 	[Test]
@@ -59,6 +61,16 @@ public class DirectoryListingServiceTests
 		var address = Create().Service.Address();
 
 		await Assert.That(address).IsEqualTo(new ListingAddress("play.example.org", 4201, false));
+	}
+
+	/// <summary>The port follows where the connection server listens while <c>port</c> is 0.</summary>
+	[Test]
+	public async Task ThePortIsWhereTheConnectionServerListens()
+	{
+		var harness = Create();
+		harness.Listeners.Record(4000, 0);
+
+		await Assert.That(harness.Service.Address().Port).IsEqualTo(4000);
 	}
 
 	[Test]
