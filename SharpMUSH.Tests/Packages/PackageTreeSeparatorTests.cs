@@ -102,14 +102,18 @@ public class PackageTreeSeparatorTests
 	}
 
 	[Test]
-	[Arguments("u(FN.ROLL,1)", ".", "FN.ROLL")]
-	[Arguments("u(fn.roll,1)", ".", "fn.roll")]
-	[Arguments("@include me/INC.NEED.STAFF", ".", "INC.NEED.STAFF")]
-	[Arguments("u(FN.OTHER,1)", ".", null)]
-	[Arguments("Done. Then more.", ".", null)]
-	[Arguments("u(FN_ROLL)", "_", "FN_ROLL")]
-	[Arguments("u(FN_ROLL)", ".", null)]
-	public async Task CodeCountsWhenItNamesAStoredTreeWithTheSeparatorGoingAway(string code, string removing, string? expected)
-		=> await Assert.That(AttributeTreeSeparatorConversion.FirstTypedTree(code, removing,
-			new HashSet<string>(["FN`ROLL", "INC`NEED`STAFF"], StringComparer.OrdinalIgnoreCase))).IsEqualTo(expected);
+	[Arguments("u(FN.ROLL,1)", ".", ".", "FN.ROLL")]
+	[Arguments("u(fn.roll,1)", ".", ".", "fn.roll")]
+	[Arguments("@include me/INC.NEED.STAFF", ".", ".", "INC.NEED.STAFF")]
+	[Arguments("u(FN`TABLE.ROLL)", ".", ".", "FN`TABLE.ROLL")]
+	[Arguments("u(FN-TABLE.ROLL)", ".", ".-", "FN-TABLE.ROLL")]
+	[Arguments("u(FN`ROLL)", ".", ".", null)]
+	[Arguments("u(FN.OTHER,1)", ".", ".", null)]
+	[Arguments("Done. Then more.", ".", ".", null)]
+	[Arguments("u(FN_ROLL)", "_", "_", "FN_ROLL")]
+	[Arguments("u(FN_ROLL)", ".", ".", null)]
+	public async Task CodeCountsWhenItNamesAStoredTreeWithTheSeparatorGoingAway(string code, string removing, string separating,
+		string? expected)
+		=> await Assert.That(AttributeTreeSeparatorConversion.FirstTypedTree(code, removing, separating,
+			new HashSet<string>(["FN`ROLL", "INC`NEED`STAFF", "FN`TABLE`ROLL"], StringComparer.OrdinalIgnoreCase))).IsEqualTo(expected);
 }

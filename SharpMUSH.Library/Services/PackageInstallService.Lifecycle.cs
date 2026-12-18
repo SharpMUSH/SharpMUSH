@@ -165,7 +165,7 @@ public partial class PackageInstallService
 			// An attribute another package also manages stays: it is still that package's.
 			var otherManaged = (await registry.GetManagedAttributesForObjectAsync(group.Key))
 				.Where(a => a.PackageId != packageId)
-				.Select(a => a.Attribute).ToHashSet(StringComparer.OrdinalIgnoreCase);
+				.Select(a => TypedName(a.Attribute)).ToHashSet(StringComparer.OrdinalIgnoreCase);
 			if (HelperFunctions.ParseDbRef(group.Key) is not DBRef dbref)
 			{
 				continue;
@@ -173,7 +173,7 @@ public partial class PackageInstallService
 
 			// Leaves first: clearing a branch that still has a leaf only empties it, so a branch cleared before its
 			// leaves would stay behind, empty, and conflict with the next install that attaches it.
-			foreach (var managed in group.Where(a => !otherManaged.Contains(a.Attribute))
+			foreach (var managed in group.Where(a => !otherManaged.Contains(TypedName(a.Attribute)))
 				.OrderByDescending(a => TypedName(a.Attribute).Count(c => c == AttributeTreeSeparators.Stored)))
 			{
 				await writes.ClearAttributeAsync(dbref, await StoredPathAsync(dbref, managed.Attribute, cancellationToken), cancellationToken);
@@ -337,13 +337,13 @@ public partial class PackageInstallService
 			foreach (var shared in (await registry.GetManagedAttributesForObjectAsync(objid))
 				.Where(a => a.PackageId != packageId))
 			{
-				sharedAttributes.Add((objid, shared.Attribute.ToUpperInvariant()));
+				sharedAttributes.Add((objid, TypedName(shared.Attribute).ToUpperInvariant()));
 			}
 		}
 
 		// Validate restores of attributes another package also manages before writing even the first one.
 		// A rollback must not change what another package relies on, such as a ref to our historical resolution.
-		foreach (var attribute in snapshot.Attributes.Where(a => sharedAttributes.Contains((a.Objid, a.Attribute.ToUpperInvariant()))))
+		foreach (var attribute in snapshot.Attributes.Where(a => sharedAttributes.Contains((a.Objid, TypedName(a.Attribute).ToUpperInvariant()))))
 		{
 			if (HelperFunctions.ParseDbRef(attribute.Objid) is not DBRef dbref
 				|| (await database.GetObjectNodeAsync(dbref, cancellationToken)).IsNone)
@@ -482,7 +482,7 @@ public partial class PackageInstallService
 		foreach (var managed in managedAttributes
 			.Where(m => !restoredKeys.Contains((m.Objid, m.Attribute.ToUpperInvariant()))))
 		{
-			var shared = sharedAttributes.Contains((managed.Objid, managed.Attribute.ToUpperInvariant()));
+			var shared = sharedAttributes.Contains((managed.Objid, TypedName(managed.Attribute).ToUpperInvariant()));
 			if (HelperFunctions.ParseDbRef(managed.Objid) is DBRef dbref && !shared)
 			{
 				await writes.ClearAttributeAsync(dbref, await StoredPathAsync(dbref, managed.Attribute, cancellationToken), cancellationToken);
@@ -616,7 +616,7 @@ public partial class PackageInstallService
 
 			foreach (var change in StructureRollbackChanges(objid, have, want)
 				.Where(c => !(c is { Kind: PackageStructureKind.AttributeFlag, Action: PackageStructureAction.Remove, Attribute: { } attribute }
-					&& sharedAttributes.Contains((objid, attribute.ToUpperInvariant())))))
+					&& sharedAttributes.Contains((objid, TypedName(attribute).ToUpperInvariant())))))
 			{
 				var error = await ApplyStructureChangeAsync(writes, change, objid, noDecisions, notes, cancellationToken);
 				if (error is not null)

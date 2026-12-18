@@ -107,7 +107,10 @@ public sealed class AttributeTreeSeparatorConversion(
 			return AttributeTreeSeparatorUses.None;
 		}
 
-		var typedName = TypedNamePattern(removing);
+		// Every character that separates trees until the change, so a name mixing them is read whole.
+		var separating = new string(((await config.CurrentAsync()).Attribute.TreeSeparators ?? string.Empty)
+			.Concat(removing).Where(AttributeTreeSeparators.Allowed.Contains).Distinct().ToArray());
+		var typedName = TypedNamePattern(separating);
 		var (count, objects) = (0, 0);
 		var listed = new List<AttributeTreeSeparatorUse>();
 		await foreach (var obj in mediator.CreateStream(new GetAllObjectsQuery(), cancellationToken))
@@ -115,7 +118,7 @@ public sealed class AttributeTreeSeparatorConversion(
 			var usedHere = false;
 			await foreach (var found in AllAttributesAsync(obj.DBRef, cancellationToken))
 			{
-				var named = FirstTypedTree(found.Value.ToPlainText(), removing, trees, typedName);
+				var named = FirstTypedTree(found.Value.ToPlainText(), removing, separating, trees, typedName);
 				if (named is null)
 				{
 					continue;
@@ -137,31 +140,34 @@ public sealed class AttributeTreeSeparatorConversion(
 
 	/// <summary>
 	/// The first name in <paramref name="code"/> typed with one of <paramref name="removing"/>'s characters between
-	/// its levels that, read with <c>`</c> there, is one of <paramref name="trees"/>; null when there is none.
+	/// its levels that, read with <c>`</c> for each of <paramref name="separating"/>'s characters (the separators in
+	/// force, <paramref name="removing"/>'s among them), is one of <paramref name="trees"/>; null when there is none.
+	/// A name may mix separators, such as <c>FN`TABLE.ROLL</c>.
 	/// </summary>
-	public static string? FirstTypedTree(string code, string removing, IReadOnlySet<string> trees)
-		=> FirstTypedTree(code, removing, trees, TypedNamePattern(removing));
+	public static string? FirstTypedTree(string code, string removing, string separating, IReadOnlySet<string> trees)
+		=> FirstTypedTree(code, removing, separating, trees, TypedNamePattern(separating));
 
-	private static string? FirstTypedTree(string code, string removing, IReadOnlySet<string> trees,
+	private static string? FirstTypedTree(string code, string removing, string separating, IReadOnlySet<string> trees,
 		System.Text.RegularExpressions.Regex typedName)
 		=> typedName.Matches(code)
 			.Select(match => match.Value)
-			.FirstOrDefault(name => trees.Contains(AttributeTreeSeparators.Typed(name, removing)));
+			.FirstOrDefault(name => name.AsSpan().IndexOfAny(removing) >= 0
+				&& trees.Contains(AttributeTreeSeparators.Typed(name, separating)));
 
 	private IAsyncEnumerable<SharpAttribute> AllAttributesAsync(DBRef dbref, CancellationToken cancellationToken)
 		=> mediator.CreateStream(new GetAttributesQuery(dbref, ".*", false, IAttributeService.AttributePatternMode.Regex), cancellationToken)
 			.Select(found => found.Attribute);
 
 	/// <summary>
-	/// A name typed with <paramref name="removing"/>'s characters between its levels, such as <c>FN.TABLE.ROLL</c>:
-	/// levels of letters, digits and whichever of <c>_ - ~ '</c> stay plain characters.
+	/// A name typed with <c>`</c> or <paramref name="separating"/>'s characters between its levels, such as
+	/// <c>FN.TABLE.ROLL</c>: levels of letters, digits and whichever of <c>_ - ~ '</c> stay plain characters.
 	/// </summary>
-	private static System.Text.RegularExpressions.Regex TypedNamePattern(string removing)
+	private static System.Text.RegularExpressions.Regex TypedNamePattern(string separating)
 	{
 		var plain = System.Text.RegularExpressions.Regex.Escape(new string(AttributeTreeSeparators.Allowed
-			.Where(character => character != '.' && !removing.Contains(character)).ToArray())).Replace("-", "\\-");
+			.Where(character => character != '.' && !separating.Contains(character)).ToArray())).Replace("-", "\\-");
 		var level = $"[A-Za-z0-9{plain}]+";
-		var between = $"[{System.Text.RegularExpressions.Regex.Escape(removing).Replace("-", "\\-")}]";
+		var between = $"[`{System.Text.RegularExpressions.Regex.Escape(separating).Replace("-", "\\-")}]";
 		return new System.Text.RegularExpressions.Regex($"{level}(?:{between}{level})+",
 			System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 	}
