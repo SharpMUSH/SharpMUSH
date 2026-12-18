@@ -10,7 +10,7 @@ namespace SharpMUSH.Client.Services;
 public sealed class SoundPackCatalog(IHttpClientFactory http, ILogger<SoundPackCatalog> logger)
 {
 	private IReadOnlyList<SoundPack> _packs = [];
-	private Task? _loaded;
+	private Task<bool>? _loaded;
 
 	/// <summary>Every installed pack; empty until the first read answers.</summary>
 	public IReadOnlyList<SoundPack> Packs => _packs;
@@ -18,21 +18,30 @@ public sealed class SoundPackCatalog(IHttpClientFactory http, ILogger<SoundPackC
 	/// <summary>The packs changed.</summary>
 	public event Action? Changed;
 
-	/// <summary>Reads the packs, once; later calls wait on the same read.</summary>
-	public Task LoadAsync() => _loaded ??= ReloadAsync();
+	/// <summary>
+	/// Reads the packs, once; later calls wait on the same read. A read that fails is forgotten, so the next call reads
+	/// again.
+	/// </summary>
+	public async Task LoadAsync()
+	{
+		var read = _loaded ??= ReloadAsync();
+		if (!await read && ReferenceEquals(_loaded, read)) _loaded = null;
+	}
 
-	/// <summary>Reads the packs again.</summary>
-	public async Task ReloadAsync()
+	/// <summary>Reads the packs again. False when the server did not answer with them.</summary>
+	public async Task<bool> ReloadAsync()
 	{
 		switch (await http.CreateClient("api").GetApiAsync<SoundPacksResponse>("api/sound-packs", "The server listed no sound packs."))
 		{
 			case SoundPacksResponse read:
 				_packs = read.Packs;
 				Changed?.Invoke();
-				break;
+				return true;
 			case ApiFailure failure:
 				logger.LogWarning("Could not read the game's sound packs: {Message}", failure.Message);
-				break;
+				return false;
+			default:
+				return false;
 		}
 	}
 

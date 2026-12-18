@@ -39,7 +39,7 @@ public sealed class TerminalAlerts(IJSRuntime js, SoundPackCatalog? packs = null
 	public async Task AlertAsync(HighlightHit hit, string text, string? who, int volume = 100)
 	{
 		if (await PlayableAsync(hit.Sound, RuleFallback) is { } sound)
-			await CallAsync<bool>("SharpMUSH.Alerts.play", sound, volume);
+			await CallAsync<bool>("SharpMUSH.Alerts.play", sound, volume, Playable(RuleFallback));
 		if (hit.Notify)
 			await CallAsync<bool>("SharpMUSH.Alerts.notify", string.IsNullOrWhiteSpace(who) ? "Play" : who, Body(text), $"sharpmush-hl-{hit.Rule.Id}");
 	}
@@ -49,12 +49,14 @@ public sealed class TerminalAlerts(IJSRuntime js, SoundPackCatalog? packs = null
 	/// say, unless that kind arrived within the quiet time or, with <see cref="NotificationSoundSettings.OutOfSightOnly"/>,
 	/// the line's character is in sight.
 	/// </summary>
-	/// <param name="shown">The line's character is the one the tab shows.</param>
-	public async Task CueAsync(TerminalLineComm comm, NotificationSoundSettings settings, bool shown)
+	/// <param name="shown">Whether the line's character is the one the tab shows; asked once the sound is known, since
+	/// the packs may be read first. Null counts as shown.</param>
+	public async Task CueAsync(TerminalLineComm comm, NotificationSoundSettings settings, Func<bool>? shown)
 	{
-		if (await PlayableAsync(settings.For(comm), NotificationSoundSettings.DefaultFor(comm)) is not { } sound) return;
+		var fallback = NotificationSoundSettings.DefaultFor(comm);
+		if (await PlayableAsync(settings.For(comm), fallback) is not { } sound) return;
 		await CallAsync<bool>("SharpMUSH.Alerts.cue", NotificationSoundSettings.KindOf(comm), sound,
-			(int)settings.Quiet.TotalMilliseconds, settings.Volume, settings.OutOfSightOnly, shown);
+			(int)settings.Quiet.TotalMilliseconds, settings.Volume, settings.OutOfSightOnly, shown?.Invoke() ?? true, Playable(fallback));
 	}
 
 	/// <summary>Plays the <see cref="SoundChoice"/> <paramref name="choice"/> now, for the sound picker, the rule editor and the sound settings.</summary>

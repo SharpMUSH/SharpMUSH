@@ -213,11 +213,12 @@ public class SoundPackPackageTests
 		public string AssetRoot { get; } = Path.Join(Path.GetTempPath(), "sound-pack-tests-" + Guid.NewGuid().ToString("N"));
 		public FileSystemWikiAssetService Assets { get; }
 		public SoundPackPackageInstallService Installer { get; }
+		public IPackageRegistryService Registry { get; } = Substitute.For<IPackageRegistryService>();
 
 		public World()
 		{
 			Assets = new FileSystemWikiAssetService(AssetRoot);
-			var registry = Substitute.For<IPackageRegistryService>();
+			var registry = Registry;
 			registry.GetPackageDependenciesAsync(Arg.Any<string>()).Returns(Task.FromResult<IReadOnlyList<PackageDependencyRecord>>([]));
 			registry.GetInstalledPackageAsync(Arg.Any<string>()).Returns(call =>
 				Task.FromResult(Installed.TryGetValue(call.Arg<string>(), out var found) ? new Found<InstalledPackageRecord>(found) : new NotFound()));
@@ -293,6 +294,54 @@ public class SoundPackPackageTests
 		await Assert.That(packs[0].Sounds.Count).IsEqualTo(2);
 		await Assert.That((await world.StoredSoundsAsync()).Count).IsEqualTo(2).Because("the old version's files are deleted");
 		await Assert.That(world.Revisions.Last().Kind).IsEqualTo(PackageRevisionKind.Upgrade);
+	}
+
+	[Test]
+	public async Task AFailedPruneLeavesTheInstallStandingWithANote()
+	{
+		using var world = new World();
+		world.Registry.PrunePackageRevisionsAsync(Arg.Any<string>(), Arg.Any<int>())
+			.Returns(Task.FromException(new InvalidOperationException("disk full")));
+
+		var applied = (await world.ApplyAsync(Manifest())).Expect<PackageApplyResult>();
+
+		await Assert.That(applied.Notes).Contains("Installed, but older revisions could not be removed: disk full");
+		await Assert.That(world.Installed["rain-sounds"].Version).IsEqualTo("1.0.0");
+		await Assert.That((await world.Packs.GetPacksAsync()).Packs.Count).IsEqualTo(1);
+	}
+
+	[Test]
+	public async Task ADependencyThatMakesALoopIsRefusedBeforeAnythingIsWritten()
+	{
+		using var world = new World();
+		world.Installed["rain-extras"] = new InstalledPackageRecord("rain-extras", "1.0.0", "file:///srv/sounds", "rain-extras/",
+			"abc123", "main", DateTimeOffset.UnixEpoch, 1);
+		world.Registry.GetAllPackageDependenciesAsync().Returns(Task.FromResult<IReadOnlyList<PackageDependencyRecord>>(
+			[new PackageDependencyRecord("rain-extras", "rain-sounds", ">=1.0")]));
+
+		var error = (await world.ApplyAsync(Manifest(extra: """
+			depends:
+			  - rain-extras: ">=1.0"
+			"""))).Expect<Error<string>>();
+
+		await Assert.That(error.Value).StartsWith("Plan is blocked: its dependencies make a loop:");
+		await Assert.That((await world.Packs.GetPacksAsync()).Packs).IsEmpty();
+		await Assert.That(await world.StoredSoundsAsync()).IsEmpty();
+		await Assert.That(world.Installed.ContainsKey("rain-sounds")).IsFalse();
+	}
+
+	[Test]
+	public async Task AFailedPutBackStillRestoresThePacksAndKeepsBothFailures()
+	{
+		using var world = new World();
+		world.Registry.When(r => r.AddPackageRevisionAsync(Arg.Any<PackageRevisionRecord>())).Do(_ => throw new InvalidOperationException("disk full"));
+		world.Registry.When(r => r.RemoveInstalledPackageAsync(Arg.Any<string>())).Do(_ => throw new InvalidOperationException("still full"));
+
+		var thrown = await Assert.ThrowsAsync<AggregateException>(async () => await world.ApplyAsync(Manifest()));
+
+		await Assert.That(thrown!.InnerExceptions.Select(e => e.Message)).IsEquivalentTo(["disk full", "still full"]);
+		await Assert.That((await world.Packs.GetPacksAsync()).Packs).IsEmpty();
+		await Assert.That(await world.StoredSoundsAsync()).IsEmpty().Because("the new version's files go once its packs are gone");
 	}
 
 	[Test]

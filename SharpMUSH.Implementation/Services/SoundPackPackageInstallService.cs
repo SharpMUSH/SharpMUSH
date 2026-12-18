@@ -68,10 +68,12 @@ public sealed class SoundPackPackageInstallService(
 			: gate.RunAsync(() => ApplyPacksAsync(manifest, request, fileSource, cancellationToken), cancellationToken);
 
 	/// <inheritdoc />
-	public async Task<Result<Success>> UninstallAsync(string packageId, bool force = false, CancellationToken cancellationToken = default)
-		=> await registry.GetInstalledPackageAsync(packageId) is InstalledPackageRecord { Kind: PackageKind.SoundPack }
-			? await gate.RunAsync(() => UninstallPacksAsync(packageId, force), cancellationToken)
-			: await inner.UninstallAsync(packageId, force, cancellationToken);
+	public Task<Result<Success>> UninstallAsync(string packageId, bool force = false, CancellationToken cancellationToken = default)
+		// The kind is read inside the gate, so another operation cannot change the package between the read and the uninstall.
+		// The gate is reentrant: the inner installer takes it again without waiting.
+		=> gate.RunAsync(async () => await registry.GetInstalledPackageAsync(packageId) is InstalledPackageRecord { Kind: PackageKind.SoundPack }
+			? await UninstallPacksAsync(packageId, force)
+			: await inner.UninstallAsync(packageId, force, cancellationToken), cancellationToken);
 
 	/// <inheritdoc />
 	public async Task<Result<PackageRollbackResult>> RollbackAsync(string packageId, int revision, CancellationToken cancellationToken = default)
@@ -120,12 +122,22 @@ public sealed class SoundPackPackageInstallService(
 			return new Error<string>($"Plan is blocked: {string.Join("; ", dependencyIssues.Select(Describe))}");
 		}
 
+		var dependencies = manifest.Dependencies
+			.Select(d => new PackageDependencyRecord(manifest.Name, d.PackageId, d.Constraint.ToString()))
+			.ToList();
+		if (await PackageDependencyLoop.RefuseAsync(registry, manifest.Name, dependencies) is { } dependencyLoop)
+		{
+			return dependencyLoop;
+		}
+
 		var plan = SoundPackPlan.Compute(await packs.GetStoredAsync(), manifest.Name, Identities(manifest));
 		if (plan.Where(change => change.Action == PackageThemeAction.Blocked).ToArray() is { Length: > 0 } blocked)
 		{
 			return new Error<string>($"Plan is blocked: {string.Join("; ", blocked.Select(b => $"sound pack {b.Id}: {b.Detail}"))}");
 		}
 
+		// Read everything the compensation needs before the first write, so a failed read leaves nothing changed.
+		var previousDependencies = await registry.GetPackageDependenciesAsync(manifest.Name);
 		var previous = await packs.GetPackagePacksAsync(manifest.Name);
 		var saved = new List<string>();
 		var built = new List<StoredSoundPack>();
@@ -145,7 +157,8 @@ public sealed class SoundPackPackageInstallService(
 		switch (await packs.ReplacePackagePacksAsync(manifest.Name, built))
 		{
 			case IReadOnlyList<string> released:
-				return await RecordOrRestoreAsync(manifest, request, installed, plan, previous, saved, released);
+				return await RecordOrRestoreAsync(manifest, request, installed, plan, dependencies, previous, previousDependencies, saved,
+					released);
 			case Error<string> error:
 				await DeleteAsync(saved);
 				return new Error<string>($"Plan is blocked: {error.Value}");
@@ -160,38 +173,86 @@ public sealed class SoundPackPackageInstallService(
 	/// once both are written.
 	/// </summary>
 	private async Task<Result<PackageApplyResult>> RecordOrRestoreAsync(PackageManifest manifest, PackageApplyRequest request,
-		InstalledPackageRecord? installed, IReadOnlyList<PackageSoundPackChange> plan, IReadOnlyList<StoredSoundPack> previous,
+		InstalledPackageRecord? installed, IReadOnlyList<PackageSoundPackChange> plan, IReadOnlyList<PackageDependencyRecord> dependencies,
+		IReadOnlyList<StoredSoundPack> previous, IReadOnlyList<PackageDependencyRecord> previousDependencies,
 		IReadOnlyList<string> saved, IReadOnlyList<string> released)
 	{
-		var previousDependencies = await registry.GetPackageDependenciesAsync(manifest.Name);
 		PackageApplyResult result;
 		try
 		{
-			result = await RecordAsync(manifest, request, installed, plan);
+			result = await RecordAsync(manifest, request, installed, plan, dependencies);
 		}
-		catch
+		catch (Exception failure)
+		{
+			var undo = await UndoApplyAsync(manifest.Name, installed, previousDependencies, previous, saved);
+			if (undo.Count == 0) throw;
+			throw new AggregateException("The sound pack package was not recorded, and putting back what came before failed too.",
+				[failure, .. undo]);
+		}
+
+		await DeleteAsync(released);
+
+		// Old revisions go once the new one is recorded. The install stands without that, so a failed prune is a note on
+		// the result, never a failure of the apply.
+		try
+		{
+			await registry.PrunePackageRevisionsAsync(manifest.Name, request.KeepRevisions);
+		}
+		catch (Exception ex) when (ex is not OperationCanceledException)
+		{
+			return result with
+			{
+				Notes = [.. result.Notes, $"Installed, but older revisions could not be removed: {ex.Message}"]
+			};
+		}
+
+		return result;
+	}
+
+	/// <summary>
+	/// Puts back the install row, the dependencies and the packs that came before, each tried whatever the others do. The
+	/// new version's sounds are deleted only once its packs are no longer stored.
+	/// </summary>
+	private async Task<List<Exception>> UndoApplyAsync(string packageId, InstalledPackageRecord? installed,
+		IReadOnlyList<PackageDependencyRecord> previousDependencies, IReadOnlyList<StoredSoundPack> previous, IReadOnlyList<string> saved)
+	{
+		var failures = new List<Exception>();
+		async Task StepAsync(Func<Task> step)
+		{
+			try
+			{
+				await step();
+			}
+			catch (Exception ex)
+			{
+				failures.Add(ex);
+			}
+		}
+
+		await StepAsync(async () =>
 		{
 			if (installed is null)
 			{
-				await registry.RemoveInstalledPackageAsync(manifest.Name);
+				await registry.RemoveInstalledPackageAsync(packageId);
 			}
 			else
 			{
 				await registry.UpsertInstalledPackageAsync(installed);
 			}
-
-			await registry.SetPackageDependenciesAsync(manifest.Name, previousDependencies);
-			if (await packs.ReplacePackagePacksAsync(manifest.Name, previous) is IReadOnlyList<string>)
+		});
+		await StepAsync(async () => await registry.SetPackageDependenciesAsync(packageId, previousDependencies));
+		await StepAsync(async () =>
+		{
+			switch (await packs.ReplacePackagePacksAsync(packageId, previous))
 			{
-				// The new version's sounds are in use only while its packs are stored.
-				await DeleteAsync(saved);
+				case IReadOnlyList<string>:
+					await DeleteAsync(saved);
+					break;
+				case Error<string> error:
+					throw new InvalidOperationException($"The previous sound packs could not be put back: {error.Value}");
 			}
-
-			throw;
-		}
-
-		await DeleteAsync(released);
-		return result;
+		});
+		return failures;
 	}
 
 	/// <summary><paramref name="pack"/> as the game stores it: its sounds saved with the game's media, under the Package Manager.</summary>
@@ -245,7 +306,7 @@ public sealed class SoundPackPackageInstallService(
 
 	/// <summary>The install row, its dependencies and a revision, as a managed package records them.</summary>
 	private async Task<PackageApplyResult> RecordAsync(PackageManifest manifest, PackageApplyRequest request,
-		InstalledPackageRecord? installed, IReadOnlyList<PackageSoundPackChange> plan)
+		InstalledPackageRecord? installed, IReadOnlyList<PackageSoundPackChange> plan, IReadOnlyList<PackageDependencyRecord> dependencies)
 	{
 		var revision = (installed?.CurrentRevision ?? 0) + 1;
 		var notes = plan.Select(change => change.Action switch
@@ -267,9 +328,7 @@ public sealed class SoundPackPackageInstallService(
 			request.Source.Commit, request.Source.Branch, DateTimeOffset.UtcNow, revision,
 			Kind: PackageKind.SoundPack, PastMaximum: pastMaximum)
 		{ Credits = PackageCredits.Of(manifest) });
-		await registry.SetPackageDependenciesAsync(manifest.Name, manifest.Dependencies
-			.Select(d => new PackageDependencyRecord(manifest.Name, d.PackageId, d.Constraint.ToString()))
-			.ToList());
+		await registry.SetPackageDependenciesAsync(manifest.Name, dependencies);
 		var snapshot = new PackageRevisionSnapshot(manifest.Version.ToString(), [], [], [], Readme: request.Readme);
 		await registry.AddPackageRevisionAsync(new PackageRevisionRecord(
 			manifest.Name, revision,
@@ -279,7 +338,6 @@ public sealed class SoundPackPackageInstallService(
 			JsonSerializer.Serialize(request.ConfigureAnswers, SnapshotJson),
 			"[]",
 			DateTimeOffset.UtcNow));
-		await registry.PrunePackageRevisionsAsync(manifest.Name, request.KeepRevisions);
 		return new PackageApplyResult(revision, new Dictionary<string, string>(StringComparer.Ordinal), notes);
 	}
 

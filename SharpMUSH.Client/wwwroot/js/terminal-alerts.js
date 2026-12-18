@@ -18,6 +18,8 @@
     var lastCue = {};
     // Two sounds of different kinds closer than this play as one.
     var cueGapMs = 300;
+    // When a pack sound waiting on its file last started, so sounds that waited on the same file start as one.
+    var lastLate = -Infinity;
 
     function audio() {
         if (context) return context;
@@ -101,15 +103,22 @@
     }
 
     // What plays a named sound: one of the portal's own, or a pack sound by address. A pack sound not yet loaded plays
-    // once it has (a moment late, the first time only). Null for a name that is neither.
-    function maker(name) {
+    // once it has (a moment late, the first time only), unless another late sound started within cueGapMs. A pack
+    // sound that will not load (the game removed it) plays fallback, one of the portal's own, instead. Null for a name
+    // that is neither.
+    function maker(name, fallback) {
         if (sounds.hasOwnProperty(name)) return sounds[name];
         if (!isFile(name)) return null;
+        var instead = typeof fallback === "string" && sounds.hasOwnProperty(fallback) ? sounds[fallback] : null;
         return function (ctx, t, v) {
             var held = files[name];
             if (held && held.buffer) { playBuffer(ctx, held.buffer, t, v); return; }
             load(ctx, name).then(function (loaded) {
+                var now = Date.now();
+                if (now - lastLate < cueGapMs) return;
+                lastLate = now;
                 if (loaded && loaded.buffer) playBuffer(ctx, loaded.buffer, ctx.currentTime + 0.01, v);
+                else if (instead) instead(ctx, ctx.currentTime + 0.01, v);
             });
         };
     }
@@ -128,10 +137,11 @@
     window.SharpMUSH.Alerts = {
         minGapMs: 1000,
 
-        // Plays the named sound. False when it was skipped (too soon after the last) or the browser has no
-        // Web Audio, or will not play before the page has been clicked.
-        play: function (name, volume) {
-            var make = maker(name);
+        // Plays the named sound; fallback, one of the portal's own, plays if a pack sound will not load. False when
+        // it was skipped (too soon after the last) or the browser has no Web Audio, or will not play before the page
+        // has been clicked.
+        play: function (name, volume, fallback) {
+            var make = maker(name, fallback);
             var ctx = make ? audio() : null;
             if (!ctx || level(volume) <= 0) return false;
             // A browser keeps audio suspended until the page has been clicked (after a reload, say). Notes scheduled
@@ -150,10 +160,10 @@
         // A new line of one kind ("page", "channel", "activity") arrived: plays its sound, unless that kind has
         // arrived within quietMs, another sound has just played, or, with outOfSightOnly, the line's character is in
         // sight (shown, in a tab in front). Every line that could sound restarts its kind's quiet time, so a steady
-        // stream plays once, at its start. A line in sight does not: looking away, the next one sounds. False when
-        // nothing played.
-        cue: function (kind, name, quietMs, volume, outOfSightOnly, shown) {
-            var make = maker(name);
+        // stream plays once, at its start. A line in sight does not: looking away, the next one sounds. fallback, one
+        // of the portal's own, plays if a pack sound will not load. False when nothing played.
+        cue: function (kind, name, quietMs, volume, outOfSightOnly, shown, fallback) {
+            var make = maker(name, fallback);
             if (!make) return false;
             if (outOfSightOnly && shown && inFront()) return false;
             var now = Date.now();

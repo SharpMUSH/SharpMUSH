@@ -1,5 +1,6 @@
 @typeparam TItem
 @inject IJSRuntime JS
+@inject ILogger<Picker<TItem>> Logger
 @implements IAsyncDisposable
 
 @* A picker for choosing one thing out of many, as a board rather than a list: a search across the top, a column of
@@ -167,11 +168,10 @@
         {
             await _search!.FocusAsync();
         }
-        catch (JSException)
+        catch (Exception ex) when (ex is JSException or InvalidOperationException)
         {
-        }
-        catch (InvalidOperationException)
-        {
+            // The search is still there to click into.
+            Logger.LogDebug(ex, "The picker's search could not take the focus.");
         }
     }
 
@@ -182,14 +182,9 @@
         {
             await JS.InvokeVoidAsync(identifier, args);
         }
-        catch (JSException)
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException)
         {
-        }
-        catch (JSDisconnectedException)
-        {
-        }
-        catch (InvalidOperationException)
-        {
+            Logger.LogDebug(ex, "The picker's script call {Identifier} did not run.", identifier);
         }
     }
 }

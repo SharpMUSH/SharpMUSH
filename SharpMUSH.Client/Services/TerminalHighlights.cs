@@ -76,7 +76,7 @@ public sealed class TerminalHighlights(
 		if (cues)
 		{
 			_cued = line.Seq;
-			_ = alerts.Value.CueAsync(line.Comm, settings, shown?.Invoke() ?? true);
+			_ = alerts.Value.CueAsync(line.Comm, settings, shown);
 		}
 	}
 

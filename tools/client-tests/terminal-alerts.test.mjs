@@ -267,3 +267,21 @@ test('a preview of a pack sound loads it first, then plays it at once', async ()
     assert.equal(await alerts.preview('/s/b.wav', 80), true);
     assert.equal(started.length, 1);
 });
+
+test('a pack sound that will not load plays the usual sound instead', async () => {
+    const { alerts, notes, started } = boot({ now: () => 10_000 });
+    assert.equal(alerts.cue('page', '/gone.ogg', 5000, 60, false, false, 'Ping'), true);
+    await settle();
+    assert.equal(started.length, 0);
+    assert.deepEqual(notes, [1318.5]);
+});
+
+test('two sounds waiting on the same file start as one', async () => {
+    let clock = 10_000;
+    const { alerts, started } = boot({ now: () => clock, files: { '/s/a.mp3': 'a' } });
+    assert.equal(alerts.cue('page', '/s/a.mp3', 5000, 60, false, false), true);
+    clock += 1000;
+    assert.equal(alerts.cue('channel', '/s/a.mp3', 5000, 60, false, false), true);
+    await settle();
+    assert.equal(started.length, 1);
+});

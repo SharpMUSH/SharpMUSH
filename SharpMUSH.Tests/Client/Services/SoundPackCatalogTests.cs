@@ -21,10 +21,13 @@ public class SoundPackCatalogTests : IDisposable
 	private sealed class Handler : HttpMessageHandler
 	{
 		public int Requests;
+		public int Failures;
 
 		protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
 		{
 			Interlocked.Increment(ref Requests);
+			if (Failures > 0 && Interlocked.Decrement(ref Failures) >= 0)
+				return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
 			return Task.FromResult(request.RequestUri?.AbsolutePath == "/api/sound-packs"
 				? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Packs, Encoding.UTF8, "application/json") }
 				: new HttpResponseMessage(HttpStatusCode.NotFound));
@@ -46,6 +49,22 @@ public class SoundPackCatalogTests : IDisposable
 		var factory = Substitute.For<IHttpClientFactory>();
 		factory.CreateClient("api").Returns(http);
 		return (new SoundPackCatalog(factory, NullLogger<SoundPackCatalog>.Instance), handler);
+	}
+
+	[Test]
+	public async Task A_failed_read_is_tried_again_and_a_good_one_is_kept()
+	{
+		var (catalog, handler) = Build();
+		handler.Failures = 1;
+
+		await catalog.LoadAsync();
+		await Assert.That(catalog.Packs).IsEmpty();
+
+		await catalog.LoadAsync();
+		await catalog.LoadAsync();
+
+		await Assert.That(catalog.Packs.Count).IsEqualTo(1);
+		await Assert.That(handler.Requests).IsEqualTo(2).Because("the failed read is read again once, then the answer is kept");
 	}
 
 	[Test]

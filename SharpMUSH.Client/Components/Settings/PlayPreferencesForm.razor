@@ -216,18 +216,21 @@
         </li>
     };
 
+    // Each saves before its preview plays: a pack sound's preview can wait on the pack list, and a later choice must
+    // not be saved before an earlier one.
     private async Task SaveSoundAsync(string key, string sound)
     {
-        await Alerts.PreviewAsync(sound, Sounds.Current.Volume);
+        var volume = Sounds.Current.Volume;
         await SaveAsync(key, sound);
+        await Alerts.PreviewAsync(sound, volume);
     }
 
     /// <summary>Saves the volume, playing the page sound at it so the player hears what they chose.</summary>
     private async Task SaveVolumeAsync(int volume)
     {
         var sounds = Sounds.Current;
-        await Alerts.PreviewAsync(sounds.Pages != SoundChoice.None ? sounds.Pages : "Ping", volume);
         await SaveAsync(PlayPreferences.SoundVolume, volume);
+        await Alerts.PreviewAsync(sounds.Pages != SoundChoice.None ? sounds.Pages : "Ping", volume);
     }
 
     /// <summary>Saves a setting on the account, saying so when it was not saved, with a way to try again.</summary>
