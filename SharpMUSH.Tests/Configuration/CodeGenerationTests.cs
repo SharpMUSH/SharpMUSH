@@ -119,8 +119,8 @@ public class CodeGenerationTests
 
 		var sslPort = ConfigMetadata.PropertyMetadata["SslPort"];
 		await Assert.That(sslPort.Tooltip).IsEqualTo("0 is no TLS listener");
-		await Assert.That(port.ReadOnly).Contains("ConnectionServer:TelnetPort");
-		await Assert.That(sslPort.ReadOnly).Contains("ConnectionServer:TelnetSslPort");
+		await Assert.That(port.ReadOnly).Contains("help @config net ports");
+		await Assert.That(sslPort.ReadOnly).Contains("help @config net ports");
 		await Assert.That(ConfigMetadata.PropertyMetadata["MudName"].ReadOnly).IsNull();
 
 		await Assert.That(ConfigMetadata.PropertyMetadata["PortalPort"].Unused).Contains("ASPNETCORE_URLS");

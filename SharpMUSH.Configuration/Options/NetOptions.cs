@@ -23,10 +23,10 @@ public record NetOptions(
 	[property: SharpConfig(Name = "ssl_ip_addr", Category = "Net", Description = "IP address to bind to for SSL connections", Group = "Connection Settings", Order = 5, Unused = "The connection server listens on every address; there is no setting for one.")]
 	string? SslIpAddr,
 
-	[property: SharpConfig(Name = "port", Category = "Net", Description = "The telnet port players reach the game on, as MUD crawlers (MSSP and MSSP-REQUEST) and directories are told", ValidationPattern = @"^\d+$", Group = "Connection Settings", Order = 1, Min = 1, Max = 65535, ReadOnly = "Set by the connection server: ConnectionServer:TelnetPort, or ConnectionServer:TelnetPublicPort where a port mapping in front of it makes the outside port differ.")]
+	[property: SharpConfig(Name = "port", Category = "Net", Description = "The telnet port players reach the game on, as MUD crawlers (MSSP and MSSP-REQUEST) and directories are told", ValidationPattern = @"^\d+$", Group = "Connection Settings", Order = 1, Min = 1, Max = 65535, ReadOnly = "Set where the game is installed, not in the game: see help @config net ports.")]
 	uint Port,
 
-	[property: SharpConfig(Name = "ssl_port", Category = "Net", Description = "The TLS telnet port players reach the game on, as MUD crawlers (MSSP and MSSP-REQUEST) are told. 0 while the connection server has no TLS listener", ValidationPattern = @"^\d+$", Group = "Connection Settings", Order = 2, Min = 0, Max = 65535, Tooltip = "0 is no TLS listener", ReadOnly = "Set by the connection server: ConnectionServer:TelnetSslPort, or ConnectionServer:TelnetSslPublicPort where a port mapping in front of it makes the outside port differ.")]
+	[property: SharpConfig(Name = "ssl_port", Category = "Net", Description = "The TLS telnet port players reach the game on, as MUD crawlers (MSSP and MSSP-REQUEST) are told. 0 while the connection server has no TLS listener", ValidationPattern = @"^\d+$", Group = "Connection Settings", Order = 2, Min = 0, Max = 65535, Tooltip = "0 is no TLS listener", ReadOnly = "Set where the game is installed, not in the game: see help @config net ports.")]
 	uint SslPort,
 
 	[property: SharpConfig(Name = "portal_port", Category = "Net", Description = "Port for portal connections", ValidationPattern = @"^\d+$", Group = "Connection Settings", Order = 6, Min = 0, Max = 65535, Unused = "The web portal listens where SharpMUSH.Server's Kestrel addresses say (ASPNETCORE_URLS).")]

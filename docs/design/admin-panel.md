@@ -98,7 +98,7 @@ marked "Not used", each with what sets it instead (the ConnectionServer settings
 the server's Kestrel addresses), via `SharpConfigAttribute.Unused`. `port` and
 `ssl_port` are read-only (`SharpConfigAttribute.ReadOnly`): the connection server sets
 them to the ports players reach it on (`TelnetListenersMessage`), the field cannot be
-edited, and a note under it names the ConnectionServer settings that set them. No other option
+edited, and a note under it points to `help @config net ports`, which links the install guide for each way of running the game. No other option
 needs a restart, so there is no restart marker (#1565).
 
 ### MSSP (`/admin/config/mssp`) — `config.admin`

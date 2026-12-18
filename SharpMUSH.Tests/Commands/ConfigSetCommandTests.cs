@@ -172,9 +172,9 @@ public class ConfigSetCommandTests
 
 	/// <summary><c>port</c> and <c>ssl_port</c> are read-only: the connection server sets them, and the refusal says where.</summary>
 	[Test]
-	[Arguments("port", "ConnectionServer:TelnetPort")]
-	[Arguments("ssl_port", "ConnectionServer:TelnetSslPort")]
-	public async ValueTask Set_RefusesAReadOnlyOptionAndNamesWhereItIsSet(string option, string setting)
+	[Arguments("port")]
+	[Arguments("ssl_port")]
+	public async ValueTask Set_RefusesAReadOnlyOptionAndNamesWhereItIsSet(string option)
 		=> await Restoring(async () =>
 		{
 			var before = await StoredJson();
@@ -182,7 +182,7 @@ public class ConfigSetCommandTests
 			var messages = await AsGod($"@config/set {option}=4000");
 
 			await Assert.That(messages).Contains(string.Format(ErrorMessages.Notifications.ConfigOptionNotSettableFormat, option));
-			await Assert.That(messages.Any(message => message.Contains(setting))).IsTrue();
+			await Assert.That(messages.Any(message => message.Contains("help @config net ports"))).IsTrue();
 			await Assert.That(await StoredJson()).IsEqualTo(before);
 		});
 

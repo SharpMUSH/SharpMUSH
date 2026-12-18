@@ -20,7 +20,7 @@ Networking and connection-related options.
 
 - [@config net web]: the game's name, its web address, and HTTP requests
 - [@config net logins]: logins, guests, DNS, Pueblo and client media
-- [@config net ports]: the telnet ports, which the connection server sets
+- [@config net ports]: the telnet ports, and where to change them
 - [@config net sql]: the SQL server and SSL client certificates
 - [@config net ignored]: listening addresses, ports and other options that are accepted and ignored
 
@@ -42,19 +42,23 @@ Networking and connection-related options.
 
 ## Telnet ports
 
-These two options are read-only. The connection server sets them when it starts, to the ports players reach it on, and the game tells MUD crawlers (MSSP) and directories those ports. Change them in the connection server's settings, then restart it.
+These two options are read-only. They show the telnet ports players connect to, which the game tells MUD crawlers (MSSP) and directories. They are set where the game is installed, not in the game.
 
-- `port=<number>`: The telnet port. It is ConnectionServer:TelnetPort, or ConnectionServer:TelnetPublicPort where a port mapping in front of the connection server, such as a TCP proxy, makes the outside port differ.
-- `ssl_port=<number>`: The TLS telnet port, 0 while the connection server has no TLS listener. It is ConnectionServer:TelnetSslPort, or ConnectionServer:TelnetSslPublicPort where a port mapping makes the outside port differ.
+- `port=<number>`: The telnet port.
+- `ssl_port=<number>`: The TLS telnet port, 0 while the game has no TLS telnet.
 
-In Docker Compose these are environment variables of the `socketserver` service, written with `__` for `:`, such as `ConnectionServer__TelnetSslPort: "4203"`.
+To change them, follow the guide for how your game is installed:
+
+- One-click install on a VPS, Fly.io or Railway: https://sharpmush.com/guides/one-click-hosting/#encrypted-telnet
+- Docker Compose from the deploy folder: https://sharpmush.com/guides/deployment/#ports
+- Running from source: https://sharpmush.com/guides/local-install/#settings-you-might-change
 
 Example:
 
 ```sharp
 > @config/set port=4000
 port cannot be set from inside the game.
-Set by the connection server: ConnectionServer:TelnetPort, or ConnectionServer:TelnetPublicPort where a port mapping in front of it makes the outside port differ.
+Set where the game is installed, not in the game: see help @config net ports.
 ```
 
 ## SQL and SSL

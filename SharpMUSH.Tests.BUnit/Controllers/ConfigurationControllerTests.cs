@@ -149,7 +149,7 @@ public class ConfigurationControllerTests
 		var result = await controller.UpdateConfiguration(updates);
 
 		var bad = (BadRequestObjectResult)result.Result!;
-		await Assert.That(JsonSerializer.Serialize(bad.Value)).Contains("port is read-only").And.Contains("ConnectionServer:TelnetPort");
+		await Assert.That(JsonSerializer.Serialize(bad.Value)).Contains("port is read-only").And.Contains("help @config net ports");
 	}
 
 	/// <summary>A property that does not exist in the named category is rejected, not silently ignored.</summary>
