@@ -267,10 +267,37 @@
 
 	.schema-timeline-actions {
 		margin-top: var(--space-2);
+		column-gap: var(--space-4);
 	}
 
 	.schema-timeline-link {
 		padding: 0;
+	}
+
+	/* An action reads like the links beside it: the same accent words at the same size, with no box. */
+	.schema-timeline-actions ::deep .schema-timeline-action {
+		min-width: 0;
+		height: auto;
+		padding: 0;
+		border: 0;
+		background: none;
+		box-shadow: none;
+		font-family: inherit;
+		font-size: var(--text-sm);
+		font-weight: inherit;
+		letter-spacing: normal;
+		line-height: inherit;
+		text-transform: none;
+		color: var(--accent);
+	}
+
+	.schema-timeline-actions ::deep .schema-timeline-action:hover {
+		background: none;
+		text-decoration: underline;
+	}
+
+	.schema-timeline-actions ::deep .schema-timeline-action.mud-button-disabled {
+		color: var(--text-dim);
 	}
 }
 
