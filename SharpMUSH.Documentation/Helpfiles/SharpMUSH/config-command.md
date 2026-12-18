@@ -85,7 +85,7 @@ The wizard-only `/set` switch changes the value of `<option>` to `<value>`. Bool
 
 ## Formatted options
 
-Most options keep only the text of `<value>`. The wall prefixes (`wall_prefix`, `rwall_prefix`, `wizwall_prefix`) and the backup messages (`dump_message`, `dump_complete`, `dump_warning_1min`, `dump_warning_5min`) keep its colours too, so a value built with ansi() or tone() is shown as it was set. `config()` returns the value with its colours. The portal's configuration page edits these options with the format menu.
+Most options keep only the text of `<value>`. The wall prefixes (`wall_prefix`, `rwall_prefix`, `wizwall_prefix`) and the backup messages (`dump_message`, `dump_complete`, `dump_warning_1min`, `dump_warning_5min`) keep its colours too, so a value built with ansi() or tone() is shown as it was set. `config()` returns the value with its colours. The wall prefixes start as `[ANNOUNCEMENT]`, `[ADMIN]` and `[BROADCAST]`, drawn as the `[GAME]` notices are. The portal's configuration page edits these options with the format menu.
 
 ```sharp
 > @config/set wall_prefix=[ansi(hr,Announcement:)]

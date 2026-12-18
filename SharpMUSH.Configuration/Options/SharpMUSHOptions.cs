@@ -144,9 +144,11 @@ public record SharpMUSHOptions
 			OnlyAsciiInNames: true,
 			PageAliases: false,
 			PlayerNameSpaces: true,
-			RoyaltyWallPrefix: "Admin:",
-			WallPrefix: "Announcement:",
-			WizardWallPrefix: "Broadcast:"
+			// The wall prefixes are notice leads, as the [GAME] notices are: [ADMIN], [ANNOUNCEMENT] and [BROADCAST],
+			// bold in the reader's info colour. Stored text (ConfigMarkup), pinned by ConfigMarkupTests.
+			RoyaltyWallPrefix: """{"t":"[ADMIN]","p":[null,[{"k":"html","h":"span","a":"aria-hidden=\"true\""},{"k":"html","h":"span","a":"class=\"notice\""},{"k":"ansi","bo":1},{"k":"html","h":"span","a":"class=\"tone tone-info\" color=\"14\""}],[{"k":"html","h":"span","a":"class=\"notice\""},{"k":"ansi","bo":1},{"k":"html","h":"span","a":"class=\"tone tone-info\" color=\"14\""}]],"r":[1,1,5,2,1,1]}""",
+			WallPrefix: """{"t":"[ANNOUNCEMENT]","p":[null,[{"k":"html","h":"span","a":"aria-hidden=\"true\""},{"k":"html","h":"span","a":"class=\"notice\""},{"k":"ansi","bo":1},{"k":"html","h":"span","a":"class=\"tone tone-info\" color=\"14\""}],[{"k":"html","h":"span","a":"class=\"notice\""},{"k":"ansi","bo":1},{"k":"html","h":"span","a":"class=\"tone tone-info\" color=\"14\""}]],"r":[1,1,12,2,1,1]}""",
+			WizardWallPrefix: """{"t":"[BROADCAST]","p":[null,[{"k":"html","h":"span","a":"aria-hidden=\"true\""},{"k":"html","h":"span","a":"class=\"notice\""},{"k":"ansi","bo":1},{"k":"html","h":"span","a":"class=\"tone tone-info\" color=\"14\""}],[{"k":"html","h":"span","a":"class=\"notice\""},{"k":"ansi","bo":1},{"k":"html","h":"span","a":"class=\"tone tone-info\" color=\"14\""}]],"r":[1,1,9,2,1,1]}"""
 		),
 		Cost = new CostOptions(
 			ExitCost: 1,

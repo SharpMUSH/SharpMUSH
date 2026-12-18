@@ -550,7 +550,7 @@ public class WizardCommandTests
 		await Parser.CommandParse(1, ConnectionService, MarkupText.Plain($"@wall {token}"));
 
 		await Assert.That(NotifyService.Recorded().CountForHandle(executor.Number, msg =>
-				TestHelpers.MessagePlainTextEquals(msg, $"Announcement: {token}"))).IsEqualTo(1);
+				TestHelpers.MessagePlainTextEquals(msg, $"[ANNOUNCEMENT] {token}"))).IsEqualTo(1);
 	}
 
 	[Test]
@@ -562,7 +562,7 @@ public class WizardCommandTests
 		await Parser.CommandParse(1, ConnectionService, MarkupText.Plain($"@wizwall {token}"));
 
 		await Assert.That(NotifyService.Recorded().CountForHandle(executor.Number, msg =>
-				TestHelpers.MessagePlainTextEquals(msg, $"Broadcast: {token}"))).IsEqualTo(1);
+				TestHelpers.MessagePlainTextEquals(msg, $"[BROADCAST] {token}"))).IsEqualTo(1);
 	}
 
 	/// <summary>
@@ -614,7 +614,7 @@ public class WizardCommandTests
 				mortalMessages = await HandleMessagesWhile(mortal.Handle, async () =>
 					await Parser.CommandParse(1, ConnectionService, MarkupText.Plain($"@wizwall {token}")))));
 
-		await Assert.That(wizardMessages).Contains($"Broadcast: {token}");
+		await Assert.That(wizardMessages).Contains($"[BROADCAST] {token}");
 		await Assert.That(royalMessages.Any(x => x.Contains(token, StringComparison.Ordinal))).IsFalse();
 		await Assert.That(mortalMessages.Any(x => x.Contains(token, StringComparison.Ordinal))).IsFalse();
 	}
@@ -636,8 +636,8 @@ public class WizardCommandTests
 				mortalMessages = await HandleMessagesWhile(mortal.Handle, async () =>
 					await Parser.CommandParse(1, ConnectionService, MarkupText.Plain($"@rwall {token}")))));
 
-		await Assert.That(wizardMessages).Contains($"Admin: {token}");
-		await Assert.That(royalMessages).Contains($"Admin: {token}");
+		await Assert.That(wizardMessages).Contains($"[ADMIN] {token}");
+		await Assert.That(royalMessages).Contains($"[ADMIN] {token}");
 		await Assert.That(mortalMessages.Any(x => x.Contains(token, StringComparison.Ordinal))).IsFalse();
 	}
 
@@ -655,9 +655,9 @@ public class WizardCommandTests
 				mortalMessages = await HandleMessagesWhile(mortal.Handle, async () =>
 					await Parser.CommandParse(1, ConnectionService, MarkupText.Plain($"@wall {token}")))));
 
-		await Assert.That(mortalMessages).Contains($"Announcement: {token}");
-		await Assert.That(royalMessages).Contains($"Announcement: {token}");
-		await Assert.That(wizardMessages).Contains($"Announcement: {token}");
+		await Assert.That(mortalMessages).Contains($"[ANNOUNCEMENT] {token}");
+		await Assert.That(royalMessages).Contains($"[ANNOUNCEMENT] {token}");
+		await Assert.That(wizardMessages).Contains($"[ANNOUNCEMENT] {token}");
 	}
 
 	/// <summary>
@@ -675,8 +675,8 @@ public class WizardCommandTests
 		var literal = await HandleMessagesWhile(1,
 			() => Parser.CommandParse(1, ConnectionService, MarkupText.Plain($"@wall/noeval {token}[add(1,2)]")).AsTask());
 
-		await Assert.That(evaluated).Contains($"Announcement: {token}3");
-		await Assert.That(literal).Contains($"Announcement: {token}[add(1,2)]");
+		await Assert.That(evaluated).Contains($"[ANNOUNCEMENT] {token}3");
+		await Assert.That(literal).Contains($"[ANNOUNCEMENT] {token}[add(1,2)]");
 	}
 
 	[Test]
