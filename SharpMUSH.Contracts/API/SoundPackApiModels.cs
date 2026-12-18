@@ -7,15 +7,15 @@ namespace SharpMUSH.Library.API;
 /// Play's notification sounds and alert rules, beside the ones the portal makes itself.
 /// </summary>
 /// <param name="Id">The pack's id: what a choice of one of its sounds starts with (<c>pack/sound</c>).</param>
-/// <param name="Name">The name the sound lists show above its sounds.</param>
+/// <param name="Name">The heading of its section in the sound picker.</param>
 /// <param name="Package">The package that installed it, and the only thing that changes it.</param>
-/// <param name="Sounds">Its sounds, in the order the lists show them.</param>
+/// <param name="Sounds">Its sounds, in the order the sound picker shows them.</param>
 /// <param name="Credits">Who made it and under what licence, as the package says; null when it says nothing.</param>
 public sealed record SoundPack(string Id, string Name, string Package, IReadOnlyList<PackSound> Sounds, PackageCredits? Credits = null);
 
 /// <summary>One sound in an installed sound pack.</summary>
 /// <param name="Id">Its id within the pack.</param>
-/// <param name="Name">The name the sound lists show.</param>
+/// <param name="Name">The name its tile in the sound picker shows.</param>
 /// <param name="Address">Where the game serves the audio file.</param>
 /// <param name="Emoji">The emoji the sound picker's tile shows; null when the pack gives none.</param>
 /// <param name="Tags">Words the sound picker's search finds it by besides its name.</param>

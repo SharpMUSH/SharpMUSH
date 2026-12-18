@@ -16135,7 +16135,7 @@
     <value>Sound pack</value>
   </data>
   <data name="PkgUninstallSoundPackBody" xml:space="preserve">
-    <value>Its sounds leave the sound lists, and players who chose one hear the usual sound instead.</value>
+    <value>Its sounds leave the sound picker, and players who chose one hear the usual sound instead.</value>
   </data>
   <data name="PkgSoundPacksCount" xml:space="preserve">
     <value>Sound packs ({0})</value>

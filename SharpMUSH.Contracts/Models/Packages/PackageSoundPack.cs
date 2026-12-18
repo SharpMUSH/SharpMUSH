@@ -6,8 +6,8 @@ namespace SharpMUSH.Library.Models.Packages;
 /// itself, and only the package changes it.
 /// </summary>
 /// <param name="Id">The pack's id, a lower-case slug: the first half of what a player's choice names (<c>pack/sound</c>).</param>
-/// <param name="Name">The name the sound lists show above the pack's sounds.</param>
-/// <param name="Sounds">Its sounds, in the order the lists show them.</param>
+/// <param name="Name">The heading of the pack's section in the sound picker.</param>
+/// <param name="Sounds">Its sounds, in the order the sound picker shows them.</param>
 public sealed record PackageSoundPackSpec(string Id, string Name, IReadOnlyList<PackageSoundSpec> Sounds)
 {
 	/// <summary>Whether every sound has been read from the package.</summary>
@@ -16,7 +16,7 @@ public sealed record PackageSoundPackSpec(string Id, string Name, IReadOnlyList<
 
 /// <summary>One sound in a packaged sound pack.</summary>
 /// <param name="Id">Its id within the pack, a lower-case slug: the second half of what a player's choice names.</param>
-/// <param name="Name">The name the sound lists show.</param>
+/// <param name="Name">The name its tile in the sound picker shows.</param>
 /// <param name="File">Its audio file's path in the package.</param>
 public sealed record PackageSoundSpec(string Id, string Name, string File)
 {

@@ -38,8 +38,8 @@ public partial class PackageManifestService
 
 	/// <summary>
 	/// Reads <c>sound_packs:</c>: required for a sound pack package, forbidden otherwise. Each pack names its id and
-	/// name and lists its sounds, each with an id, a name and an audio file in the package, read later
-	/// (<see cref="PackageThemeFiles"/>).
+	/// name and lists its sounds, each with an id, a name, an audio file in the package (read later,
+	/// <see cref="PackageThemeFiles"/>), and optionally an emoji and search words for the sound picker.
 	/// </summary>
 	private static IReadOnlyList<PackageSoundPackSpec> ReadSoundPacks(
 		Dictionary<string, object?> doc, PackageKind kind, PackageFormatVersion format, List<PackageManifestIssue> issues)
