@@ -814,7 +814,7 @@ public partial class Commands
 	/// </summary>
 	private async ValueTask<bool> LoginsClosedAsync()
 		=> !Configuration.CurrentValue.Net.Logins
-			|| await ConnectedPlayers.IsGameFullAsync(ConnectionService, Configuration.CurrentValue.Limit.MaxLogins);
+			|| await ConnectedPlayers.IsGameFullAsync(ConnectionService, Mediator, Configuration.CurrentValue.Limit.MaxLogins);
 
 	/// <summary>
 	/// PennMUSH's refusal of a login (<c>dump_messages</c>): while logins are off, the down message, then

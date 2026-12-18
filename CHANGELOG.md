@@ -35,6 +35,8 @@ Two version numbers matter:
 ### Fixed
 
 - `@config` and the portal show `reverse_shs`, `chan_cost`, `money_singular`, `money_plural`, `queue_loss`, `queue_chunk`, `chunk_migrate`, `colors_file`, `safer_ufun`, `enable_markdown_rendering` and `ssl_require_client_cert` as not used, with the reason, since nothing reads them. `log_commands` and `log_forces` can be set in the portal again: they do take effect.
+- `@channel/add <channel>` with no privileges gives the channel the privileges `channel_flags` lists, which is none by default. `comma_exit_list` off lists a room's exits two spaces apart instead of as `North, East, and West`. `ansi_names` off shows names beside their dbref without the hilight. `json_unsafe_unescape` shows as not used.
+- `max_dbref` stops building once the next object would take a number above it ("Sorry, there is no more room in the database."), and `max_logins` lets only wizards and Login power holders log in once that many connections have a player, showing `@motd/full` to the rest. `max_logins` is 0 (no limit) unless a game sets it. Turning `only_ascii_in_names` off lets names use letters outside ASCII.
 - Typing in the multi-character client no longer stalls while characters behind the one in front hear a lot. A line one of them hears no longer redraws every character's Play page or saves the list of connected characters again, and output out of sight redraws at most every 300 ms (#3118).
 - The Softcode Editor shows an attribute the character can read but not change, such as a wizard-only attribute on their own character, as read-only: the tab says so, the text cannot be edited, and Save and Delete are off, in the toolbar and the command palette (#3117).
 
@@ -55,8 +57,6 @@ Two version numbers matter:
 
 ### Fixed
 
-- `@channel/add <channel>` with no privileges gives the channel the privileges `channel_flags` lists, which is none by default. `comma_exit_list` off lists a room's exits two spaces apart instead of as `North, East, and West`. `ansi_names` off shows names beside their dbref without the hilight. `json_unsafe_unescape` shows as not used.
-- `max_dbref` stops building once the next object would take a number above it ("Sorry, there is no more room in the database."), and `max_logins` lets only wizards and Login power holders log in once that many connections have a player, showing `@motd/full` to the rest. `max_logins` is 0 (no limit) unless a game sets it. Turning `only_ascii_in_names` off lets names use letters outside ASCII.
 - Reverse video on `tone()` text in the portal draws a block in the tone's theme colour, with the text in the terminal's background colour, as telnet does. It no longer draws a pale block with coloured text. This works whichever of `ansi(i,...)` and `tone()` is outside.
 - A pose button a package refuses without giving a reason now says the game did not allow it, instead of showing an empty warning or nothing. Moving to another scene while the last one's buttons are still loading no longer leaves the last scene's buttons in place.
 

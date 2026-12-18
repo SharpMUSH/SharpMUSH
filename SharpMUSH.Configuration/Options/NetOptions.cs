@@ -74,7 +74,7 @@ public record NetOptions(
 	[property: SharpConfig(Name = "sql_username", Category = "Net", Description = "SQL database username", Group = "Database", Order = 4)]
 	string? SqlUsername,
 
-	[property: SharpConfig(Name = "json_unsafe_unescape", Category = "Net", Description = "Allow unsafe JSON unescaping", Group = "Advanced", Order = 1, Unused = "json_query(..., unescape) always returns the string as it is.")]
+	[property: SharpConfig(Name = "json_unsafe_unescape", Category = "Net", Description = "Allow unsafe JSON unescaping", Group = "Advanced", Order = 1, Unused = "json_query(..., unescape) decodes every escape in the string, whatever this is set to.")]
 	bool JsonUnsafeUnescape,
 
 	[property: SharpConfig(Name = "ssl_require_client_cert", Category = "Net", Description = "Require clients to present valid SSL certificates", Group = "Connection Settings", Order = 3, Unused = "TLS telnet uses Kestrel's certificate (Kestrel:Certificates:Default) on ConnectionServer:TelnetSslPort and asks for no client certificate.")]

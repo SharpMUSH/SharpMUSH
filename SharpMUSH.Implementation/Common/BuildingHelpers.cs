@@ -645,7 +645,7 @@ public static class BuildingHelpers
 		AnySharpObject executor,
 		Func<ValueTask<Result<DBRef>>> build)
 	{
-		switch (await WithBuildingQuotaAsync(mediator, configuration, notifyService, executor, build))
+		switch (await WithBuildingQuotaAsync(mediator, configuration, notifyService, executor, build, takesFreeSlot: true))
 		{
 			case Result<DBRef> and DBRef created:
 				return created;
@@ -761,14 +761,17 @@ public static class BuildingHelpers
 	/// <para>The money half of <c>can_pay_fees</c> is deliberately absent: SharpMUSH tracks no
 	/// pennies. The database-size ceiling (<c>predicat.c:444-447</c>) applies to everyone: once the
 	/// next creation would take a number above <c>max_dbref</c>, nothing more is built. A number freed
-	/// for reuse is below it, so a full database still builds while one is free.</para>
+	/// for reuse is below it, so a full database still builds while one is free. A build at a dbref the
+	/// command names (<paramref name="takesFreeSlot"/>) takes a free number below the counter, which Penn's
+	/// <c>do_create</c> and <c>do_open</c> push onto the free list first, so the ceiling never refuses it.</para>
 	/// </summary>
 	public static async ValueTask<Result<T>> WithBuildingQuotaAsync<T>(
 		IMediator mediator,
 		IOptionsWrapper<SharpMUSHOptions> configuration,
 		INotifyService notifyService,
 		AnySharpObject executor,
-		Func<ValueTask<T>> build)
+		Func<ValueTask<T>> build,
+		bool takesFreeSlot = false)
 	{
 		if (await executor.IsGuest())
 		{
@@ -776,7 +779,8 @@ public static class BuildingHelpers
 			return new Error<string>(ErrorMessages.Returns.PermissionDenied);
 		}
 
-		if (configuration.CurrentValue.Limit.MaxDbReference is > 0 and var maxDbref
+		if (!takesFreeSlot
+			&& configuration.CurrentValue.Limit.MaxDbReference is > 0 and var maxDbref
 			&& await mediator.Send(new GetNextDbrefQuery()) > maxDbref)
 		{
 			await notifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.DatabaseFull), executor);
