@@ -2262,6 +2262,9 @@
   <data name="ConfigNoCategoryOrOptionFormat" xml:space="preserve">
     <value>No configuration category or option named '{0}'.</value>
   </data>
+  <data name="ConfigNoOptionFormat" xml:space="preserve">
+    <value>No configuration option named '{0}'.</value>
+  </data>
 
   <!-- examine command -->
   <data name="ExamineNoMatchingAttributes" xml:space="preserve">

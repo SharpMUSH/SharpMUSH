@@ -728,7 +728,7 @@ public partial class Commands
 
 		if (ConfigWriter.PropertyFor(optionName) is not { } property)
 		{
-			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.ConfigCouldntSet), executor);
+			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.ConfigNoOptionFormat), executor, optionName);
 			return new CallState(ErrorMessages.Returns.NoSuchConfigOption);
 		}
 

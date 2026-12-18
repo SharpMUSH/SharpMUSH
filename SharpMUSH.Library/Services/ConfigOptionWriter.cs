@@ -151,9 +151,14 @@ public sealed class ConfigOptionWriter(
 		var corrections = new List<ConfigBoundCorrection>();
 		var updated = ConfigAccessor.WithValue(await CurrentAsync(), property, value, corrections.Add);
 		return corrections.Count > 0
-			? new Error<string>(string.Join(" ", corrections.Select(c => c.ToString())))
+			? new Error<string>(string.Join(" ", corrections.Select(PreviewRefusal)))
 			: Validated(updated);
 	}
+
+	/// <summary>Why a preview refuses a value outside the option's range, and what <see cref="SetAsync"/> would store.</summary>
+	private static string PreviewRefusal(ConfigBoundCorrection correction)
+		=> string.Create(CultureInfo.InvariantCulture,
+			$"{correction.Given} is {(correction.BelowMinimum ? "below its minimum" : "above its maximum")} of {correction.Applied}; @config/set would use {correction.Applied}.");
 
 	/// <inheritdoc />
 	public async ValueTask<Result<SharpMUSHOptions>> SetAsync(string property, object? value)

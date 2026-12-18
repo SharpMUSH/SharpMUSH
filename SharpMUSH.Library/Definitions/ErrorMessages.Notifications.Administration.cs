@@ -179,6 +179,7 @@ public static partial class ErrorMessages
 		public const string ConfigOptionChoicesFormat = "One of: {0}";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
 		public const string ConfigNoCategoryOrOptionFormat = "No configuration category or option named '{0}'.";
+		public const string ConfigNoOptionFormat = "No configuration option named '{0}'.";
 
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
 		public const string StatsObjectCountsFormat = "{0} objects = {1} rooms, {2} exits, {3} things, {4} players.";
