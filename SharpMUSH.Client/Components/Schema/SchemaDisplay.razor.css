@@ -174,7 +174,8 @@
 
 /* A narrow timeline (Play's sidebar, a phone) gives its width to the words: each entry is a soft tile of its own
    with no rule beside it, the tag stands beside the title with the time under it, and a code body drops its box.
-   A reply's tile sits in a little under the entry it answers; an unread one carries the accent down its edge. */
+   Every tile starts at the same edge, a reply too (its tag names what it answers); an unread one carries the accent
+   down its edge. */
 .schema-timeline-box {
 	container: schema-timeline / inline-size;
 	min-width: 0;
@@ -195,7 +196,7 @@
 	}
 
 	.schema-timeline-entry--reply {
-		margin-left: var(--space-3);
+		margin-left: 0;
 	}
 
 	.schema-timeline-entry--starts {
