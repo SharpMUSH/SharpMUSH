@@ -85,6 +85,14 @@ public class SoundPackPackageTests
 	}
 
 	[Test]
+	public async Task ASoundPackPackageReadsWithoutWarnings()
+	{
+		var parsed = Parse(Manifest()).Expect<ParsedPackageManifest>();
+
+		await Assert.That(parsed.Warnings.Select(i => $"{i.Path}: {i.Message}")).IsEmpty();
+	}
+
+	[Test]
 	public async Task TheKindIsWrittenSoundPack()
 		=> await Assert.That(PackageKindNames.Text(PackageKind.SoundPack)).IsEqualTo("sound_pack");
 
