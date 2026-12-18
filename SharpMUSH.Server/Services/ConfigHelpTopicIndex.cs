@@ -9,10 +9,27 @@ namespace SharpMUSH.Server.Services;
 /// </summary>
 public sealed class ConfigHelpTopicIndex(IHelpTopicResolver resolver)
 {
-	private readonly Lazy<Task<IReadOnlyDictionary<string, string>>> _topics = new(() => ReadAsync(resolver));
+	private IReadOnlyDictionary<string, string>? _topics;
 
-	/// <summary>Option name (as <c>@config</c> spells it) to help topic.</summary>
-	public Task<IReadOnlyDictionary<string, string>> TopicsAsync() => _topics.Value;
+	/// <summary>
+	/// Option name (as <c>@config</c> spells it) to help topic. A map read before the help was indexed
+	/// is empty and is not kept, so a later request reads the help again.
+	/// </summary>
+	public async Task<IReadOnlyDictionary<string, string>> TopicsAsync()
+	{
+		if (_topics is { } topics)
+		{
+			return topics;
+		}
+
+		var read = await ReadAsync(resolver);
+		if (read.Count > 0)
+		{
+			_topics = read;
+		}
+
+		return read;
+	}
 
 	private static async Task<IReadOnlyDictionary<string, string>> ReadAsync(IHelpTopicResolver resolver)
 	{
