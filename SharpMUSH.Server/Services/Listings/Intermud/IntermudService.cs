@@ -222,6 +222,7 @@ public sealed class IntermudService(
 		var router = IntermudRouter.Parse(settings.Router) ?? IntermudRouter.Default;
 		lock (_gate)
 		{
+			_sentPort = null;
 			Become(IntermudConnectionState.Connecting);
 		}
 
@@ -235,8 +236,15 @@ public sealed class IntermudService(
 			}
 
 			await using var stream = tcp.GetStream();
-			await stream.WriteAsync(MudMode.Frame(IntermudPackets.StartupRequest(await IdentityAsync(settings), router)),
-				cancellationToken);
+			var identity = await IdentityAsync(settings);
+			await stream.WriteAsync(MudMode.Frame(IntermudPackets.StartupRequest(identity, router)), cancellationToken);
+			lock (_gate)
+			{
+				_sentPort = (uint)identity.PlayerPort;
+			}
+
+			// A report that arrived between reading the port and sending it found no port sent yet.
+			ListenersChanged();
 
 			await ReadAsync(stream, settings, router, cancellationToken);
 		}
@@ -375,14 +383,8 @@ public sealed class IntermudService(
 		var mssp = MsspCatalog.Normalize(current.Mssp.Variables, out _);
 		var contact = mssp.TryGetValue("CONTACT", out var contacts) && contacts is [.., var address] ? address : "";
 
-		var port = listeners.Advertised(current.Net).Telnet;
-		lock (_gate)
-		{
-			_sentPort = port;
-		}
-
 		return new IntermudIdentity(settings.MudName, password, password == 0 ? 0 : settings.MudlistId,
-			(int)port, $"SharpMUSH {Implementation.Generated.VersionInfo.SharpMUSHVersion}", "open", contact);
+			(int)listeners.Advertised(current.Net).Telnet, $"SharpMUSH {Implementation.Generated.VersionInfo.SharpMUSHVersion}", "open", contact);
 	}
 
 	private async ValueTask<Result<long>> KeepPasswordAsync(long password)
