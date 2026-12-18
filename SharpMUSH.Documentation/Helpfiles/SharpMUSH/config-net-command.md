@@ -49,8 +49,8 @@ These two options are read-only. They show the telnet ports players connect to, 
 
 To change them, follow the guide for how your game is installed:
 
-- One-click install on a VPS, Fly.io or Railway: https://sharpmush.com/guides/one-click-hosting/#encrypted-telnet
-- Docker Compose from the deploy folder: https://sharpmush.com/guides/deployment/#ports
+- Docker Compose, which a one-click install on a VPS also uses: https://sharpmush.com/guides/deployment/#ports
+- Fly.io or Railway: the host picks the telnet address players use, and the game reports it: https://sharpmush.com/guides/one-click-hosting/
 - Running from source: https://sharpmush.com/guides/local-install/#settings-you-might-change
 
 Example:
