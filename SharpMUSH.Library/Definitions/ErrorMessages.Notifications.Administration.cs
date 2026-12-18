@@ -120,9 +120,9 @@ public static partial class ErrorMessages
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
 		public const string DbConfigSetFormat = "{0} is now '{1}'. No stored attribute needs renaming.";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string DbConfigUsesWarningFormat = "Warning: {0} attributes on {1} objects still name attributes with {2} between their levels. Nothing is renamed back, so that code stops finding them. @dbconfig/set {3}={4} puts {2} back.";
+		public const string DbConfigUsesWarningFormat = "{0} attributes on {1} objects still name attributes with {2} between their levels. Nothing is renamed back, so that code stops finding them. @dbconfig/set {3}={4} puts {2} back.";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string DbConfigRenameWarningFormat = "Warning: renaming can break code on those objects, installed packages included, that puts {0} in attribute names or splits names on it. Taking {0} away later does not rename them back.";
+		public const string DbConfigRenameWarningFormat = "Renaming can break code on those objects, installed packages included, that puts {0} in attribute names or splits names on it. Taking {0} away later does not rename them back.";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
 		public const string DbConfigRefusedFormat = "{0} was not changed: {1}";
 		public const string DbConfigNoChangeYet = "No database setting has been changed on this world.";

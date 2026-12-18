@@ -83,7 +83,7 @@ public class DbConfigCommandTests
 		await Parser.CommandParse(wizard.Handle, ConnectionService, MarkupText.Plain("@dbconfig/preview attribute_tree_separators=-"));
 
 		await Assert.That(string.Join("\n", WebAppFactoryArg.Notifications.For(wizard.DbRef).Skip(before)))
-			.Contains("renaming can break code on those objects");
+			.Contains("[DATABASE] Warning: Renaming can break code on those objects");
 	}
 
 	[Test]

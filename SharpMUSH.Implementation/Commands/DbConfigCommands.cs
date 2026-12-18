@@ -130,14 +130,14 @@ public partial class Commands
 						TreeSeparatorsSetting, job.Separators));
 				if (job.Running)
 				{
-					await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.DbConfigRenameWarningFormat), executor,
-						job.Adding);
+					await NotifyService.Notify(executor, RenameWarning(job.Adding), executor);
 				}
 
 				if (uses.Count > 0)
 				{
-					await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.DbConfigUsesWarningFormat), executor,
-						uses.Count, uses.Objects, removing, TreeSeparatorsSetting, before);
+					await NotifyService.Notify(executor, NoticeMarkup.Message(WarningSource,
+						string.Format(ErrorMessages.Notifications.DbConfigUsesWarningFormat, uses.Count, uses.Objects, removing, TreeSeparatorsSetting,
+							before), NoticeKind.Warn), executor);
 				}
 
 				return new CallState(job.Separators);
@@ -179,7 +179,14 @@ public partial class Commands
 	private static Block[] RenameWarningBlocks(AttributeTreeSeparatorPreview preview)
 		=> preview.Renames == 0
 			? []
-			: [new Rule(), new TextBlock(MarkupText.Plain(string.Format(ErrorMessages.Notifications.DbConfigRenameWarningFormat, preview.Adding)))];
+			: [new Rule(), new TextBlock(RenameWarning(preview.Adding))];
+
+	/// <summary>The source a warning from @dbconfig names in its lead, as a [GAME] notice names the game.</summary>
+	private const string WarningSource = "DATABASE";
+
+	/// <summary>The warning that renaming attributes named with <paramref name="adding"/> can break code, as a warning notice.</summary>
+	private static MarkupText RenameWarning(string adding)
+		=> NoticeMarkup.Message(WarningSource, string.Format(ErrorMessages.Notifications.DbConfigRenameWarningFormat, adding), NoticeKind.Warn);
 
 	/// <summary>The attributes a change leaves with their old names, as a listing; nothing when there are none.</summary>
 	private static Block[] SkippedBlocks(IReadOnlyList<AttributeTreeRenameSkip> skipped, int count)
