@@ -43,6 +43,28 @@
 	--letterbox-bg: none;
 }
 
+/* Hover cards (hover-card.js): an exit's preview, a guide tip. Each is a popover, shown in the browser's top
+   layer, so it is drawn above the whole page and no box around it (a scrolling aside, a card's clip-path or mask,
+   a filter, a transform, a theme's z-index) can hide or cut it. Its containing block is the window, whatever
+   query container or transformed box it sits in. The component's stylesheet anchors it (top/right/left from
+   anchor(), position-try-fallbacks) and draws it; this sets every popover default the browser would otherwise
+   apply, so the card looks the same in every browser and every theme. */
+[data-hover-card] {
+	position: fixed;
+	inset: auto;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: var(--text);
+	overflow: visible;
+	position-visibility: anchors-visible;
+}
+
+[data-hover-card]:not(:popover-open) {
+	display: none;
+}
+
 /* Content column: topbar + scrollable main + footer/terminal */
 .phosphor-content-col {
 	flex: 1;

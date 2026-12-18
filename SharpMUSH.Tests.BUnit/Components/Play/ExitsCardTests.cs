@@ -165,6 +165,21 @@ public class ExitsCardTests : BunitContext
 	}
 
 	[Test]
+	public async Task ThePreview_IsAHoverCard_InTheTopLayer_AndTheRowsHaveNone()
+	{
+		// In the top layer, a theme's clip, mask or stacking on the aside and its cards cannot hide the preview.
+		var tile = Tile(RenderExits([Row]), "Harbour Row");
+		await Assert.That(tile.HasAttribute("data-hover-host")).IsTrue();
+		var preview = tile.QuerySelector(".exit-preview")!;
+		await Assert.That(preview.GetAttribute("popover")).IsEqualTo("manual");
+		await Assert.That(preview.GetAttribute("data-hover-card")).IsEqualTo("start");
+
+		var row = Tile(RenderExits([Row], rows: true), "Harbour Row");
+		await Assert.That(row.HasAttribute("data-hover-host")).IsFalse();
+		await Assert.That(row.QuerySelector(".exit-preview")).IsNull();
+	}
+
+	[Test]
 	public async Task AliasKeys_AreRegistered_ForSingleCharacterKeycaps_AndGo()
 	{
 		var ran = new List<string>();

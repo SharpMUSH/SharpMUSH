@@ -1,0 +1,176 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+// hover-card.js: a hover card opens in the top layer while its host is hovered or focused, stays while the pointer
+// crosses into it, closes a moment after both have gone, and Escape closes it until the pointer or focus comes back.
+const source = readFileSync(new URL('../../SharpMUSH.Client/wwwroot/js/hover-card.js', import.meta.url), 'utf8');
+
+class El {
+    constructor(parent = null, attrs = {}) {
+        this.parent = parent;
+        this.attrs = { ...attrs };
+        this.children = [];
+        this.style = { props: {}, setProperty(k, v) { this.props[k] = v; } };
+        this.open = false;
+        this.hovered = false;
+        if (parent) parent.children.push(this);
+    }
+    has(selector) {
+        return selector.startsWith('[') && Object.hasOwn(this.attrs, selector.slice(1, -1));
+    }
+    matches(selector) {
+        if (selector === ':popover-open') return this.open;
+        if (selector === ':hover') return this.hovered;
+        return this.has(selector);
+    }
+    closest(selector) {
+        for (let el = this; el; el = el.parent) if (el.has(selector)) return el;
+        return null;
+    }
+    contains(other) {
+        for (let el = other; el; el = el.parent) if (el === this) return true;
+        return false;
+    }
+    querySelector(selector) {
+        for (const child of this.children) {
+            if (child.has(selector)) return child;
+            const found = child.querySelector(selector);
+            if (found) return found;
+        }
+        return null;
+    }
+    getAttribute(name) { return Object.hasOwn(this.attrs, name) ? this.attrs[name] : null; }
+    getBoundingClientRect() { return this.rect; }
+    showPopover() { this.open = true; }
+    hidePopover() { this.open = false; }
+}
+
+function boot({ anchors = true } = {}) {
+    const listeners = {};
+    const timers = [];
+    const document = {
+        activeElement: null,
+        addEventListener: (name, handler, capture) => { listeners[capture ? `${name}:capture` : name] = handler; },
+    };
+    const window = {
+        innerWidth: 1000,
+        innerHeight: 800,
+        CSS: { supports: () => anchors },
+        getComputedStyle: () => ({ getPropertyValue: name => (name === '--delay-hover-leave' ? '0.25s' : '') }),
+    };
+    vm.runInNewContext(source, {
+        window, document,
+        setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
+        clearTimeout: id => { if (id) timers[id - 1] = null; },
+    });
+    const page = new El();
+    const host = new El(page, { 'data-hover-host': '' });
+    const button = new El(host);
+    const card = new El(host, { 'data-hover-card': 'start', popover: 'manual' });
+    const go = new El(card);
+    const outside = new El(page);
+    const fire = (name, event) => listeners[name](Object.assign(event, {
+        pointerType: event.pointerType ?? 'mouse',
+        stopPropagation() { this.stopped = true; },
+    }));
+    const flush = () => { const due = timers.splice(0).filter(Boolean); due.forEach(t => t.fn()); return due.map(t => t.ms); };
+    return { window, document, host, button, card, go, outside, fire, flush, api: window.SharpMUSH.HoverCard };
+}
+
+test('hovering the host opens its card, anchored to the host by a name of its own', () => {
+    const { host, button, card, fire } = boot();
+    fire('pointerover', { target: button });
+    assert.equal(card.open, true);
+    assert.match(host.style.props['anchor-name'], /^--hover-host-\d+$/);
+    assert.equal(card.style.props['position-anchor'], host.style.props['anchor-name']);
+});
+
+test('crossing from the host into its card keeps it open; leaving both closes it after the delay', () => {
+    const { host, button, card, go, outside, fire, flush } = boot();
+    fire('pointerover', { target: button });
+    fire('pointerout', { target: button, relatedTarget: go });
+    assert.deepEqual(flush(), [], 'the pointer never left the host');
+    fire('pointerout', { target: go, relatedTarget: outside });
+    assert.equal(card.open, true, 'not at once: a path that grazes the edge does not close it');
+    assert.deepEqual(flush(), [250]);
+    assert.equal(card.open, false);
+});
+
+test('a pointer that comes back before the delay keeps the card', () => {
+    const { host, button, card, outside, fire, flush } = boot();
+    fire('pointerover', { target: button });
+    fire('pointerout', { target: button, relatedTarget: outside });
+    host.hovered = true;
+    flush();
+    assert.equal(card.open, true);
+});
+
+test('focus inside the host opens the card and keeps it while it moves to the card', () => {
+    const { document, button, card, go, outside, fire, flush } = boot();
+    fire('focusin', { target: button });
+    assert.equal(card.open, true);
+    fire('focusout', { target: button, relatedTarget: go });
+    assert.deepEqual(flush(), []);
+    fire('focusout', { target: go, relatedTarget: outside });
+    document.activeElement = outside;
+    flush();
+    assert.equal(card.open, false);
+});
+
+test('Escape closes the open card, stops there, and the card stays shut until the pointer comes back', () => {
+    const { document, host, button, card, outside, fire, flush } = boot();
+    fire('focusin', { target: button });
+    document.activeElement = button;
+    const esc = { key: 'Escape', target: button };
+    fire('keydown:capture', esc);
+    assert.equal(card.open, false);
+    assert.equal(esc.stopped, true, 'the sheet behind keeps its own Escape for the next press');
+    fire('pointerover', { target: button });
+    assert.equal(card.open, false);
+    fire('focusout', { target: button, relatedTarget: outside });
+    document.activeElement = outside;
+    flush();
+    fire('pointerover', { target: button });
+    assert.equal(card.open, true);
+
+    const again = { key: 'Escape', target: outside };
+    host.hovered = false;
+    card.open = false;
+    fire('keydown:capture', again);
+    assert.equal(again.stopped, undefined, 'with no card open, Escape is left to the page');
+});
+
+test('a touch opens nothing', () => {
+    const { button, card, fire } = boot();
+    fire('pointerover', { target: button, pointerType: 'touch' });
+    assert.equal(card.open, false);
+});
+
+test('without anchor positioning the card is placed from the host box', () => {
+    const { host, button, card, fire } = boot({ anchors: false });
+    host.rect = { left: 900, right: 1000, top: 300, bottom: 360 };
+    card.rect = { width: 312, height: 200 };
+    fire('pointerover', { target: button });
+    assert.equal(card.style.left, '588px');
+    assert.equal(card.style.top, '300px');
+});
+
+test('place keeps a card on the screen', () => {
+    const { api } = boot();
+    const view = { width: 1000, height: 800 };
+    const card = { width: 312, height: 200 };
+    assert.deepEqual({ ...api.place('start', { left: 900, right: 1000, top: 700, bottom: 760 }, card, view) }, { left: 588, top: 600 });
+    assert.deepEqual({ ...api.place('start', { left: 100, right: 200, top: 10, bottom: 70 }, card, view) }, { left: 0, top: 10 });
+    assert.deepEqual({ ...api.place('below', { left: 50, right: 90, top: 10, bottom: 40 }, card, view) }, { left: 50, top: 40 });
+    assert.deepEqual({ ...api.place('below-end', { left: 900, right: 990, top: 700, bottom: 740 }, card, view) }, { left: 678, top: 500 });
+});
+
+test('the leave delay is read as CSS writes it', () => {
+    const { api } = boot();
+    assert.equal(api.parseDelay('0.25s'), 250);
+    assert.equal(api.parseDelay(' 120ms '), 120);
+    assert.equal(api.parseDelay(''), 250);
+    assert.equal(api.parseDelay('soon'), 250);
+});

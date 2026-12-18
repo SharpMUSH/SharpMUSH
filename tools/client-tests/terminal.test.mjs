@@ -31,6 +31,8 @@ function boot({ documentExtra = {}, ...extra } = {}) {
     }
     const context = vm.createContext({ ResizeObserver, getComputedStyle: () => ({ lineHeight: '20px' }), ...extra, window: { addEventListener: (name) => windowListeners.push(name) }, document: {
         getElementById: id => id === 'output' ? output : null,
+        // Page-wide listeners (hover-card.js) that these tests do not exercise.
+        addEventListener: () => {},
         ...documentExtra
     }});
     const html = readFileSync(new URL('index.html', root), 'utf8');
