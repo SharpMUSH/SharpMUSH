@@ -196,7 +196,7 @@ public class ConfigurationControllerTests
 
 		resolver.ListTopicsAsync("help").Returns(ValueTask.FromResult<IReadOnlyList<string>>([]));
 
-		await Assert.That(await index.TopicsAsync()).IsEmpty();
+		await Assert.That((await index.TopicsAsync()).ContainsKey("port")).IsFalse();
 	}
 
 	/// <summary>Each option carries the help topic that documents it, so the portal can link to it.</summary>

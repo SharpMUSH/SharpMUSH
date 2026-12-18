@@ -51,6 +51,51 @@ public class ConfigCommandTests
 		await Assert.That(shown[0]).Contains("mud_name");
 	}
 
+	/// <summary><c>@config/help &lt;option&gt;</c> says what one option does, its value and default, and where its help is.</summary>
+	[Test]
+	public async ValueTask ConfigHelp_Option_ShowsDescriptionDefaultAndHelpTopic()
+	{
+		var shown = await AsWizard("@config/help mud_name");
+
+		await Assert.That(shown).Count().IsEqualTo(1);
+		await Assert.That(shown[0]).Contains("About mud_name");
+		await Assert.That(shown[0]).Contains("Name of your MUSH as displayed to players");
+		await Assert.That(shown[0]).Contains("Default");
+		await Assert.That(shown[0]).Contains("help @config net web");
+	}
+
+	/// <summary>An option with a fixed set of values lists them.</summary>
+	[Test]
+	public async ValueTask ConfigHelp_OptionWithChoices_ListsThem()
+	{
+		var shown = await AsWizard("@config/help image_hosts");
+
+		await Assert.That(shown).Count().IsEqualTo(1);
+		await Assert.That(shown[0]).Contains("One of");
+		await Assert.That(shown[0]).Contains("any, allow, block, off");
+	}
+
+	/// <summary><c>@config/help &lt;category&gt;</c> lists each option in it with what it does.</summary>
+	[Test]
+	public async ValueTask ConfigHelp_Category_ListsEachOptionWithItsDescription()
+	{
+		var shown = await AsWizard("@config/help Net");
+
+		await Assert.That(shown).Count().IsEqualTo(1);
+		await Assert.That(shown[0]).Contains("About the Net options");
+		await Assert.That(shown[0]).Contains("mud_name");
+		await Assert.That(shown[0]).Contains("Name of your MUSH as displayed to players");
+	}
+
+	[Test]
+	public async ValueTask ConfigHelp_Unknown_SaysSo()
+	{
+		var shown = await AsWizard("@config/help no_such_option_here");
+
+		await Assert.That(shown).Count().IsEqualTo(1);
+		await Assert.That(shown[0]).Contains("No configuration category or option named 'no_such_option_here'.");
+	}
+
 	/// <summary>
 	/// Runs <paramref name="command"/> as a fresh Wizard and returns everything it heard. The Wizard
 	/// stands in a room of its own: in the shared start room it also hears other tests' players

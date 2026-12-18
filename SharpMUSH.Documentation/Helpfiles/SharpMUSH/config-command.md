@@ -7,6 +7,7 @@
   "aliases": [],
   "sections": [
     {"id": "listing", "heading": "Listing options", "lookup": "@config listing"},
+    {"id": "help", "heading": "What options do", "lookup": "@config help", "aliases": ["@config/help"]},
     {"id": "set", "heading": "Changing an option", "lookup": "@config set", "aliases": ["@config/set"]},
     {"id": "conflicts", "heading": "What a tighter value finds", "lookup": "@config conflicts", "aliases": ["@config/preview"]},
     {"id": "stored", "heading": "The stored configuration", "lookup": "@config stored", "aliases": ["@config/save"]}
@@ -19,7 +20,8 @@
 `@config [<category>|<option>]`<br>
 `@config/set <option>=<value>`<br>
 `@config/save <option>=<value>`<br>
-`@config/preview <option>=<value>`
+`@config/preview <option>=<value>`<br>
+`@config/help <category>|<option>`
 
 With no arguments, @config lists the categories of configuration options for the MUSH. With an argument, @config lists the options in the given `<category>`, or the options whose names match `<option>`; see [@config listing].
 
@@ -32,6 +34,7 @@ For information about parameters, see [@config parameters].
 `/list` and `/lowercase` are accepted, as in PennMUSH, and list the same way as `@config` alone.
 
 - [@config listing]: what a listing shows
+- [@config help]: what each option does, its default and its help
 - [@config set]: which values an option takes, and what cannot be set
 - [@config conflicts]: what a tighter name rule, limit or page log retention finds already in the game
 - [@config stored]: where a change is kept, and options the game does not read
@@ -51,6 +54,24 @@ For information about parameters, see [@config parameters].
 | image_host_list:                                                           |
 +============================================================================+
 | Cosmetic * All categories                                                  |
++============================================================================+
+```
+
+## What options do
+
+`@config/help <category>|<option>`
+
+`@config/help` says what options do. Given a category, or a word several option names hold, it lists each option with a short description. Given one option, it shows the description, the value, the default, the values it takes and the help topic that explains it.
+
+```sharp
+> @config/help mud_name
++=============================< About mud_name >=============================+
+| Name of your MUSH as displayed to players                                  |
++============================================================================+
+| Value:    SharpMUSH                                                        |
+| Default:  SharpMUSH                                                        |
+| Category: Net                                                              |
+| More:     help @config net web                                             |
 +============================================================================+
 ```
 

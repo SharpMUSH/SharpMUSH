@@ -1,6 +1,7 @@
 using SharpMUSH.Client.Pages.Admin;
 using SharpMUSH.Configuration.Generated;
 using SharpMUSH.Documentation;
+using SharpMUSH.Implementation.Services;
 
 namespace SharpMUSH.Tests.Documentation;
 
@@ -22,8 +23,9 @@ public class ConfigHelpTopicsTests
 	{
 		var (help, topics) = Read();
 
-		var missing = ConfigMetadata.PropertyMetadata.Values.Select(option => option.Name)
-			.Where(name => !topics.TryGetValue(name, out var topic) || help.FindEntry(topic) is null)
+		var missing = ConfigMetadata.PropertyMetadata.Values
+			.Where(option => ConfigOptionHelp.TopicFor(option, topics) is not { } topic || help.FindEntry(topic) is null)
+			.Select(option => option.Name)
 			.Order(StringComparer.Ordinal)
 			.ToList();
 

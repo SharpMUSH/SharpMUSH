@@ -3,6 +3,7 @@ using Humanizer;
 using Microsoft.Extensions.Logging;
 using SharpMUSH.Implementation.Common;
 using SharpMUSH.Implementation.Handlers;
+using SharpMUSH.Implementation.Services;
 using SharpMUSH.Library;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.Attributes;
@@ -1230,7 +1231,7 @@ public partial class Commands
 		return CallState.Empty;
 	}
 
-	[SharpCommand(Name = "@CONFIG", Output = CommandOutput.Value, Switches = ["SET", "SAVE", "LOWERCASE", "LIST", "PREVIEW"], Behavior = CB.Default | CB.EqSplit,
+	[SharpCommand(Name = "@CONFIG", Output = CommandOutput.Value, Switches = ["SET", "SAVE", "LOWERCASE", "LIST", "PREVIEW", "HELP"], Behavior = CB.Default | CB.EqSplit,
 		MinArgs = 0, MaxArgs = 2, ParameterNames = ["option", "value"])]
 	public async ValueTask<Option<CallState>> Config(IMUSHCodeParser parser, SharpCommandAttribute _2)
 	{
@@ -1284,6 +1285,12 @@ public partial class Commands
 				args.GetValueOrDefault("1")?.Message.ToPlainText(), parser.HouseLook());
 		}
 
+		if (switches.Contains("HELP") && args.Count > 0)
+		{
+			return await ConfigHelpAsync(executor, args.GetValueOrDefault("0")?.Message.ToPlainText().Trim() ?? "",
+				[.. getAllOptions()], allCategories, useLowercase, parser.HouseLook());
+		}
+
 		if (args.Count == 0)
 		{
 			var counts = getAllOptions().CountBy(opt => opt.Category).ToDictionary(StringComparer.OrdinalIgnoreCase);
@@ -1294,7 +1301,7 @@ public partial class Commands
 				MarkupText.Plain(ErrorMessages.Notifications.ConfigCategoriesHeader),
 				categories,
 				new Rule(),
-				new TextBlock(MarkupText.Plain($"{ErrorMessages.Notifications.ConfigUseCategoryHelp}\n{ErrorMessages.Notifications.ConfigUseOptionHelp}"))), 78, parser.HouseLook()), executor);
+				new TextBlock(MarkupText.Plain($"{ErrorMessages.Notifications.ConfigUseCategoryHelp}\n{ErrorMessages.Notifications.ConfigUseOptionHelp}\n{ErrorMessages.Notifications.ConfigUseHelpSwitch}"))), 78, parser.HouseLook()), executor);
 			return CallState.Empty;
 		}
 
@@ -1371,6 +1378,87 @@ public partial class Commands
 
 		await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.ConfigNoCategoryOrOptionFormat), executor, searchTerm);
 		return new CallState(ErrorMessages.Returns.NotFound);
+	}
+
+	/// <summary>
+	/// <c>@config/help</c>: what options do. A category, or a word that several option names hold, lists
+	/// each option with its description; a single option shows its description, value, default, the values
+	/// it takes, and a link to its help topic.
+	/// </summary>
+	private async ValueTask<Option<CallState>> ConfigHelpAsync(AnySharpObject executor, string searchTerm,
+		List<(string Category, string PropertyName, SharpConfigAttribute ConfigAttr, object? Value)> options,
+		List<string> categories, bool useLowercase, LayoutTheme look)
+	{
+		string Name(SharpConfigAttribute option) => useLowercase ? option.Name.ToLower() : option.Name;
+		string Describe(string property, SharpConfigAttribute option) =>
+			CompatibilityServers.Describe(option, ConfigGenerated.ConfigAccessor.GetPropertyType(property) == typeof(bool));
+
+		var category = categories.FirstOrDefault(c => c.Equals(searchTerm, StringComparison.OrdinalIgnoreCase));
+		var matching = category is not null
+			? options.Where(opt => opt.Category.Equals(category, StringComparison.OrdinalIgnoreCase)).OrderBy(opt => opt.ConfigAttr.Name).ToList()
+			: options.Where(opt => opt.ConfigAttr.Name.Equals(searchTerm, StringComparison.OrdinalIgnoreCase)).ToList() is { Count: > 0 } exact
+				? exact
+				: options.Where(opt => opt.ConfigAttr.Name.StartsWith(searchTerm, StringComparison.OrdinalIgnoreCase)).ToList() is { Count: > 0 } prefixed
+					? prefixed
+					: [.. options.Where(opt => opt.ConfigAttr.Name.Contains(searchTerm, StringComparison.OrdinalIgnoreCase))];
+
+		if (matching.Count == 0)
+		{
+			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.ConfigNoCategoryOrOptionFormat), executor, searchTerm);
+			return new CallState(ErrorMessages.Returns.NotFound);
+		}
+
+		if (category is not null || matching.Count > 1)
+		{
+			var listing = new Fields([.. matching.Select(opt => new Field(
+				ServerLayout.CommandLink(Name(opt.ConfigAttr), $"@config/help {Name(opt.ConfigAttr)}"),
+				ServerLayout.Body(MarkupText.Plain(opt.ConfigAttr.Unused is null
+					? Describe(opt.PropertyName, opt.ConfigAttr)
+					: $"{Describe(opt.PropertyName, opt.ConfigAttr)} ({ErrorMessages.Notifications.ConfigHelpNotUsed})"))))]);
+			var title = category is not null
+				? string.Format(ErrorMessages.Notifications.ConfigHelpCategoryHeaderFormat, category)
+				: string.Format(ErrorMessages.Notifications.ConfigHelpMatchingHeaderFormat, searchTerm);
+			await NotifyService.Notify(executor, ServerLayout.Build(ServerLayout.Panel(MarkupText.Plain(title), listing), 78, look), executor);
+			return CallState.Empty;
+		}
+
+		var (optionCategory, property, attribute, value) = matching[0];
+		var name = Name(attribute);
+		var details = new List<(MarkupText Label, MarkupText Value)>
+		{
+			(MarkupText.Plain(ErrorMessages.Notifications.ConfigHelpValue), MarkupText.Plain(ConfigValueDisplay.Format(value, attribute))),
+			(MarkupText.Plain(ErrorMessages.Notifications.ConfigHelpDefault),
+				MarkupText.Plain(ConfigValueDisplay.Format(ConfigGenerated.ConfigAccessor.GetValue(SharpMUSHOptions.Default(), property), attribute))),
+			(MarkupText.Plain(ErrorMessages.Notifications.ConfigHelpCategory), ServerLayout.CommandLink(optionCategory, $"@config/help {optionCategory}"))
+		};
+		if (attribute.Choices is { Length: > 0 } choices)
+		{
+			details.Add((MarkupText.Plain(ErrorMessages.Notifications.ConfigHelpChoices), MarkupText.Plain(string.Join(", ", choices))));
+		}
+		if (attribute.Min is not null || attribute.Max is not null)
+		{
+			details.Add((MarkupText.Plain(ErrorMessages.Notifications.ConfigHelpRange), MarkupText.Plain((attribute.Min, attribute.Max) switch
+			{
+				({ } min, { } max) => string.Format(ErrorMessages.Notifications.ConfigHelpRangeFormat, min, max),
+				({ } min, null) => string.Format(ErrorMessages.Notifications.ConfigHelpAtLeastFormat, min),
+				(_, var max) => string.Format(ErrorMessages.Notifications.ConfigHelpAtMostFormat, max)
+			})));
+		}
+		if (attribute.Unused is { } unused)
+		{
+			details.Add((MarkupText.Plain(ErrorMessages.Notifications.ConfigHelpNotUsed), MarkupText.Plain(unused)));
+		}
+		if (ConfigOptionHelp.TopicFor(attribute, await ConfigOptionHelp.TopicsAsync(HelpTopicResolver)) is { } topic)
+		{
+			details.Add((MarkupText.Plain(ErrorMessages.Notifications.ConfigHelpMore), ServerLayout.CommandLink($"help {topic}", $"help {topic}")));
+		}
+
+		await NotifyService.Notify(executor, ServerLayout.Build(ServerLayout.Panel(
+			MarkupText.Plain(string.Format(ErrorMessages.Notifications.ConfigHelpHeaderFormat, name)),
+			ServerLayout.Body(MarkupText.Plain(Describe(property, attribute))),
+			new Rule(),
+			ServerLayout.KeyValues(details)), 78, look), executor);
+		return CallState.Empty;
 	}
 
 	/// <summary>
