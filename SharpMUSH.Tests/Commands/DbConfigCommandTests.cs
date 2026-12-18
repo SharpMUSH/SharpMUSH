@@ -68,6 +68,17 @@ public class DbConfigCommandTests
 	}
 
 	[Test]
+	public async ValueTask PreviewWarnsThatRenamingCanBreakCode()
+	{
+		var holder = await TestIsolationHelpers.CreateTestThingAsync(Parser, ConnectionService, "DbCfgWarn");
+		await Parser.CommandParse(1, ConnectionService, MarkupText.Plain($"&WARN-ME {holder}=kept"));
+
+		var messages = await AsGod("@dbconfig/preview attribute_tree_separators=-");
+
+		await Assert.That(string.Join("\n", messages).Replace("\n", " ")).Contains("renaming can break code on those objects");
+	}
+
+	[Test]
 	public async ValueTask APlayerWithoutConfigAdminIsToldWhatIsMissing()
 	{
 		var mediator = WebAppFactoryArg.Services.GetRequiredService<IMediator>();
