@@ -3,7 +3,8 @@
 // last, and Enter picks the tile (the browser's own click). A tile's action button that names a key
 // (data-picker-key, such as " " for Space or "f") runs when that key is pressed on the tile. Down from the search box
 // goes to the first tile. One tile at a time is in the Tab order, the one last moved to, so Tab leaves the grid rather
-// than walking every tile.
+// than walking every tile. On a screen with nothing to hover with, the picker is marked picker-touch, so the tiles'
+// actions show without a hover.
 (function () {
     'use strict';
     window.SharpMUSH = window.SharpMUSH || {};
@@ -90,6 +91,9 @@
             if (!root || root.__picker) return;
             root.__picker = function (e) { onKey(root, e); };
             root.addEventListener('keydown', root.__picker);
+            // With nothing to hover with (a touch screen), a tile's actions show without hovering.
+            var touch = window.matchMedia && window.matchMedia('(hover: none)').matches;
+            if (touch && root.classList) root.classList.add('picker-touch');
         },
 
         detach: function (root) {

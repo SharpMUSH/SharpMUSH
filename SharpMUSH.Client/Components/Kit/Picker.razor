@@ -8,9 +8,9 @@
    data-picker-key (" " for Space, "f") also runs from that key on the tile. The arrow keys move between tiles as
    they are laid out (js/picker.js). Sections with no item the search finds are left out. *@
 <div class="@($"picker {Class}")" @ref="_root">
-    <MudTextField T="string" Value="_query" ValueChanged="SearchAsync" Immediate="true" Placeholder="@SearchLabel"
+    <MudTextField @ref="_search" T="string" Value="_query" ValueChanged="SearchAsync" Immediate="true" Placeholder="@SearchLabel"
                   Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start"
-                  AdornmentIcon="@Icons.Material.Outlined.Search" Class="picker-search" AutoFocus="@AutoFocus"
+                  AdornmentIcon="@Icons.Material.Outlined.Search" Class="picker-search"
                   UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = SearchLabel, ["name"] = "picker-search" })" />
     @{ var sections = Visible().ToList(); }
     <div class="picker-body">
@@ -117,12 +117,14 @@
     /// <summary>A line under the board naming its keys; null for none.</summary>
     [Parameter] public string? KeysHint { get; set; }
 
+    /// <summary>Whether the search takes the focus as the picker opens.</summary>
     [Parameter] public bool AutoFocus { get; set; } = true;
 
     [Parameter] public string? Class { get; set; }
 
     private readonly string _id = Guid.NewGuid().ToString("N")[..8];
     private ElementReference _root;
+    private MudTextField<string>? _search;
     private string? _query;
     private bool _restart = true;
 
@@ -144,7 +146,12 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender) await CallAsync("SharpMUSH.Picker.attach", _root);
+        if (firstRender)
+        {
+            await CallAsync("SharpMUSH.Picker.attach", _root);
+            // A dialog's own focus trap takes the focus as it opens, so the search takes it back here.
+            if (AutoFocus && _search is not null) await FocusSearchAsync();
+        }
         if (!_restart) return;
         _restart = false;
         await CallAsync("SharpMUSH.Picker.start", _root);
@@ -153,6 +160,20 @@
     private Task ShowAsync(string key) => CallAsync("SharpMUSH.Picker.show", _root, key);
 
     public async ValueTask DisposeAsync() => await CallAsync("SharpMUSH.Picker.detach", _root);
+
+    private async Task FocusSearchAsync()
+    {
+        try
+        {
+            await _search!.FocusAsync();
+        }
+        catch (JSException)
+        {
+        }
+        catch (InvalidOperationException)
+        {
+        }
+    }
 
     // The keys and the jumps are extras: a picker whose script is missing or gone still picks by click.
     private async Task CallAsync(string identifier, params object?[] args)

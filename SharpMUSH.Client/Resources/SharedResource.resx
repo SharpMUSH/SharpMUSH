@@ -15363,6 +15363,12 @@
   <data name="SoundChoiceOpen" xml:space="preserve">
     <value>{0}: {1}. Choose a sound</value>
   </data>
+  <data name="SoundPickerTitle" xml:space="preserve">
+    <value>Choose a sound: {0}</value>
+  </data>
+  <data name="SoundPickerRuleTitle" xml:space="preserve">
+    <value>Choose a sound for this rule</value>
+  </data>
   <data name="SoundPickerSearch" xml:space="preserve">
     <value>Search sounds</value>
   </data>

@@ -107,7 +107,7 @@
                             <div class="hl-sound">
                                 <span class="hl-sound-label">@Loc["TermHlSound"]</span>
                                 <SoundChoiceButton Value="@rule.Sound" ValueChanged="v => SetSoundAsync(rule, v)" Label="@Loc["TermHlSound"]"
-                                                   Volume="Sounds.Current.Volume" Name="rule-sound" />
+                                                   Title="@Loc["SoundPickerRuleTitle"]" Volume="Sounds.Current.Volume" Name="rule-sound" />
                             </div>
                             <MudCheckBox T="bool" Value="rule.Notify" ValueChanged="v => SetNotifyAsync(rule, v)" Dense="true" Label="@Loc["TermHlNotify"]" Class="hl-check" />
                         </div>

@@ -30,6 +30,9 @@
     /// <summary>What the sound is for, such as "Page sound": the picker's title and the buttons' names.</summary>
     [Parameter, EditorRequired] public string Label { get; set; } = "";
 
+    /// <summary>The picker's title; null for "Choose a sound:" and <see cref="Label"/>.</summary>
+    [Parameter] public string? Title { get; set; }
+
     /// <summary>How loud the play buttons play, from 0 to 100.</summary>
     [Parameter] public int Volume { get; set; } = 100;
 
@@ -56,7 +59,7 @@
 
     private async Task OpenAsync()
     {
-        var dialog = await DialogService.ShowAsync<SoundPicker>(Label,
+        var dialog = await DialogService.ShowAsync<SoundPicker>(Title ?? Loc["SoundPickerTitle", Label],
             new DialogParameters<SoundPicker> { { p => p.Current, Value }, { p => p.Volume, Volume } },
             new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium, CloseOnEscapeKey = true });
         if (await dialog.Result is { Canceled: false, Data: string chosen })

@@ -82,12 +82,13 @@
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
     gap: var(--space-3);
 }
 
-/* A tile: the button that picks it fills it, and its actions sit on its right edge, faint until the tile is hovered or
-   focused, so a touch screen still shows them. */
+/* A tile: the button that picks it fills it. Its actions fade in over its right edge while it is hovered or focused,
+   so the name has the whole tile otherwise. A screen with nothing to hover with shows them always (picker.js marks
+   the picker picker-touch). */
 .picker-tile {
     position: relative;
     display: flex;
@@ -112,9 +113,9 @@
     min-width: 0;
     display: flex;
     align-items: center;
+    justify-content: flex-start;
     gap: var(--space-3);
     padding: var(--space-3);
-    padding-right: 3.75rem;
     border: 0;
     border-radius: var(--radius);
     background: transparent;
@@ -130,26 +131,43 @@
     outline-offset: 1px;
 }
 
+/* The current tile's check sits in its top left corner, clear of the name and the actions. */
 .picker-tile-choose ::deep .picker-tile-check {
     position: absolute;
-    top: var(--space-2);
-    right: var(--space-2);
-    color: var(--accent);
+    top: var(--space-1);
+    left: var(--space-1);
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--accent-on);
+    font-size: 0.875rem;
+    padding: 1px;
 }
 
 .picker-tile-actions {
     position: absolute;
-    right: var(--space-2);
-    bottom: var(--space-2);
+    top: 0;
+    right: 0;
+    bottom: 0;
     display: flex;
-    gap: var(--space-1);
-    opacity: 0.45;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0 var(--space-3) 0 var(--space-6);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    background: linear-gradient(to right, transparent, var(--surface-2) var(--space-5));
+    opacity: 0;
+    pointer-events: none;
     transition: opacity var(--motion-fade);
 }
 
+.picker-tile-current .picker-tile-actions {
+    background: linear-gradient(to right, transparent, color-mix(in srgb, var(--accent) 12%, var(--surface-2)) var(--space-5));
+}
+
 .picker-tile:hover .picker-tile-actions,
-.picker-tile:focus-within .picker-tile-actions {
+.picker-tile:focus-within .picker-tile-actions,
+.picker-touch .picker-tile-actions {
     opacity: 1;
+    pointer-events: auto;
 }
 
 .picker-sr {
@@ -159,4 +177,9 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+}
+
+/* The keys line names keyboard keys, which a touch screen has none of. */
+.picker-touch .picker-keys {
+    display: none;
 }
