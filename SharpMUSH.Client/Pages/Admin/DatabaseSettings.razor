@@ -3,6 +3,7 @@
 @attribute [Authorize(Policy = "config.admin")]
 @implements IAsyncDisposable
 @using SharpMUSH.Client.Services
+@using SharpMUSH.Client.Components.Help
 @using SharpMUSH.Library.API
 @inject DatabaseSettingsService Settings
 @inject IDialogService DialogService
@@ -29,47 +30,52 @@
         {
             <LiveAnnouncer @ref="_announcer" Label="@Loc["AdmDbSepTitle"]" />
             <KitCard Title="@Loc["AdmDbSepTitle"]">
-                <div class="dbset-body">
-                    <p class="dbset-text">@Loc["AdmDbSepExplain"]</p>
-                    <div class="dbset-now">
-                        <span class="dbset-label">@Loc["AdmDbSepNow"]</span>
-                        <strong class="dbset-value">@SeparatorsText(settings.TreeSeparators)</strong>
-                    </div>
-                    <fieldset class="dbset-picker" disabled="@(Running || _applying)">
-                        <legend class="dbset-label">@Loc["AdmDbSepField"]</legend>
-                        <div class="dbset-seps">
-                            <span class="dbset-sep dbset-sep--on dbset-sep--fixed" title="@Loc["AdmDbSepAlways"]">
-                                <span class="dbset-sep-head"><span class="dbset-sep-char" aria-hidden="true">`</span><span class="dbset-sep-name">@CharName('`')</span></span>
-                                <span class="dbset-sep-example">DATA`NAME</span>
-                                <span class="dbset-sep-note">@Loc["AdmDbSepAlways"]</span>
-                            </span>
-                            @foreach (var character in settings.Allowed)
-                            {
-                                var on = _wanted.Contains(character);
-                                var noteId = $"dbset-sep-note-{(int)character}";
-                                <button type="button" class="dbset-sep @(on ? "dbset-sep--on" : "")" aria-pressed="@(on ? "true" : "false")"
-                                        aria-label="@string.Format(Loc["AdmDbSepToggle"], Named(character), $"DATA{character}NAME")" aria-describedby="@noteId"
-                                        @onclick="@(() => ToggleAsync(settings, character))">
-                                    <span class="dbset-sep-head" aria-hidden="true"><span class="dbset-sep-char">@character</span><span class="dbset-sep-name">@CharName(character)</span></span>
-                                    <span class="dbset-sep-example" aria-hidden="true">DATA@(character)NAME</span>
-                                    @if (_busy && on != settings.TreeSeparators.Contains(character))
-                                    {
-                                        <span class="dbset-sep-note" id="@noteId">@Loc["AdmDbSepChecking"]</span>
-                                    }
-                                    else if (on != settings.TreeSeparators.Contains(character))
-                                    {
-                                        <span class="dbset-sep-note" id="@noteId">@(on ? Loc["AdmDbSepAdding"] : Loc["AdmDbSepRemoving"])</span>
-                                    }
-                                </button>
-                            }
+                <Controls>
+                    <HelpTopicLink Topic="@HelpTopic" Subject="@Loc["AdmDbSepTitle"]" />
+                </Controls>
+                <ChildContent>
+                    <div class="dbset-body">
+                        <p class="dbset-text">@Loc["AdmDbSepExplain"]</p>
+                        <div class="dbset-now">
+                            <span class="dbset-label">@Loc["AdmDbSepNow"]</span>
+                            <strong class="dbset-value">@SeparatorsText(settings.TreeSeparators)</strong>
                         </div>
-                        <p class="dbset-text dbset-text--dim">@Loc["AdmDbSepAllowed"]</p>
-                    </fieldset>
-                    @if (Running)
-                    {
-                        <p class="dbset-text dbset-text--dim">@Loc["AdmDbSepRunningLocked"]</p>
-                    }
-                </div>
+                        <fieldset class="dbset-picker" disabled="@(Running || _applying)">
+                            <legend class="dbset-label">@Loc["AdmDbSepField"]</legend>
+                            <div class="dbset-seps">
+                                <span class="dbset-sep dbset-sep--on dbset-sep--fixed" title="@Loc["AdmDbSepAlways"]">
+                                    <span class="dbset-sep-head"><span class="dbset-sep-char" aria-hidden="true">`</span><span class="dbset-sep-name">@CharName('`')</span></span>
+                                    <span class="dbset-sep-example">DATA`NAME</span>
+                                    <span class="dbset-sep-note">@Loc["AdmDbSepAlways"]</span>
+                                </span>
+                                @foreach (var character in settings.Allowed)
+                                {
+                                    var on = _wanted.Contains(character);
+                                    var noteId = $"dbset-sep-note-{(int)character}";
+                                    <button type="button" class="dbset-sep @(on ? "dbset-sep--on" : "")" aria-pressed="@(on ? "true" : "false")"
+                                            aria-label="@string.Format(Loc["AdmDbSepToggle"], Named(character), $"DATA{character}NAME")" aria-describedby="@noteId"
+                                            @onclick="@(() => ToggleAsync(settings, character))">
+                                        <span class="dbset-sep-head" aria-hidden="true"><span class="dbset-sep-char">@character</span><span class="dbset-sep-name">@CharName(character)</span></span>
+                                        <span class="dbset-sep-example" aria-hidden="true">DATA@(character)NAME</span>
+                                        @if (_busy && on != settings.TreeSeparators.Contains(character))
+                                        {
+                                            <span class="dbset-sep-note" id="@noteId">@Loc["AdmDbSepChecking"]</span>
+                                        }
+                                        else if (on != settings.TreeSeparators.Contains(character))
+                                        {
+                                            <span class="dbset-sep-note" id="@noteId">@(on ? Loc["AdmDbSepAdding"] : Loc["AdmDbSepRemoving"])</span>
+                                        }
+                                    </button>
+                                }
+                            </div>
+                            <p class="dbset-text dbset-text--dim">@Loc["AdmDbSepAllowed"]</p>
+                        </fieldset>
+                        @if (Running)
+                        {
+                            <p class="dbset-text dbset-text--dim">@Loc["AdmDbSepRunningLocked"]</p>
+                        }
+                    </div>
+                </ChildContent>
             </KitCard>
 
             @if (_preview is { } preview && !Running)
@@ -120,6 +126,9 @@
 </div>
 
 @code {
+    /// <summary>The help topic for the tree separators, which @config's help hands on to.</summary>
+    public const string HelpTopic = "attribute trees separators";
+
     private bool _loading = true;
     private bool _busy;
     // Set while a change is being started, so no pick or second Apply slips in before the page knows it runs.

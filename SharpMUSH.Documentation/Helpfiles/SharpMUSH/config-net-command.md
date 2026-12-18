@@ -25,6 +25,8 @@ Networking and connection-related options.
 ## Game name and web
 
 - `mud_name=<string>`: The name of the mush for mudname() and @version and the like.
+- `port=<number>`: The telnet port MSSP reports to MUD crawlers. The connection server listens where its own TelnetPort setting says, which can differ behind a port mapping.
+- `ssl_port=<number>`: The TLS telnet port MSSP reports to MUD crawlers; 0 reports none. The connection server listens where its own TelnetSslPort setting says.
 - `mud_url=<string>`: The game's web address, returned by mudurl(), shown by @version and sent as the MSSP WEBSITE, with WEBSOCKET at its `/telnet`. First-run setup fills it in with the address the web portal was reached at, unless that is the server's own machine. An MXP or Pueblo client is sent the game's own pictures, such as the connect screen's logo, at this address; while it is unset, such a client is shown their text instead.
 - `http_handler=<dbref/number>`: If this is set, it handles HTTP requests sent to /http/ on the web server.
 - `http_per_second=<number>`: If this is set, limit HTTP requests allowed per second.
@@ -36,6 +38,8 @@ Networking and connection-related options.
 - `player_creation=<boolean>`: Can `register` and `create` be used from the login screen?
 - `guests=<boolean>`: Are guest logins allowed?
 - `pueblo=<boolean>`: Does a new telnet connection get the Pueblo hello, so a Pueblo client turns on its links and pictures? A client without Pueblo shows the hello as one line of text at the top of the login screen.
+- `mxp=<boolean>`: Does the MSSP report say the game speaks MXP? Every new telnet connection is asked about MXP whatever this says.
+- `negotiation_wait_ms=<number>`: How many milliseconds a new telnet connection waits for its client's protocol replies before the connect screen. Login commands typed meanwhile wait their turn. 0 skips the wait; 400 by default.
 - `media_base_url=<string>`: The web address a GMCP client such as Mudlet fetches the game's sounds and music from, when [sound()] or [music()] names a file rather than a full address. It is sent as GMCP Client.Media.Default when a client agrees to GMCP, and to every such client when it changes; a `/` is added if it does not end in one. Empty sends nothing, and such a client then needs full addresses.
 
 ## SQL and SSL

@@ -27,16 +27,22 @@ public class ConfigurationController(
 	IConfigConflictService conflicts,
 	MushCnfImportService mushCnf,
 	IAuditLog audit,
+	ConfigHelpTopicIndex helpTopics,
 	ILogger<ConfigurationController> logger)
 	: ControllerBase
 {
 	[HttpGet]
-	public ActionResult<ConfigurationResponse> GetConfiguration()
+	public async Task<ActionResult<ConfigurationResponse>> GetConfiguration()
 	{
 		try
 		{
 			var configuration = options.CurrentValue;
 			var converted = OptionHelper.OptionsToConfigurationResponse(configuration);
+			var topics = await helpTopics.TopicsAsync();
+			foreach (var property in converted.Schema.Properties.Values)
+			{
+				property.HelpTopic = topics.GetValueOrDefault(ConfigMetadata.PropertyMetadata[property.Name].Name);
+			}
 
 			return Ok(converted);
 		}

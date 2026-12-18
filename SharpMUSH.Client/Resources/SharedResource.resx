@@ -2790,6 +2790,15 @@
   <data name="AdmCfgUnused" xml:space="preserve">
     <value>Not used</value>
   </data>
+  <data name="AdmCfgHelp" xml:space="preserve">
+    <value>Help</value>
+  </data>
+  <data name="AdmCfgHelpFor" xml:space="preserve">
+    <value>Help for {0} (opens in a new tab)</value>
+  </data>
+  <data name="AdmCfgHelpTopic" xml:space="preserve">
+    <value>help {0}</value>
+  </data>
   <data name="AdmCfgImageDefault" xml:space="preserve">
     <value>Empty for the default</value>
   </data>
