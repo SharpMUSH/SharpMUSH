@@ -2512,6 +2512,12 @@
         "aliases": []
       },
       {
+        "id": "option",
+        "lookup": "@config option",
+        "heading": "One option",
+        "aliases": []
+      },
+      {
         "id": "set",
         "lookup": "@config set",
         "heading": "Changing an option",
