@@ -3,7 +3,7 @@
   "corpus": "help",
   "id": "dbconfig-command",
   "lookup": "@dbconfig",
-  "since": "unreleased",
+  "since": "1.2.2",
   "aliases": [],
   "sections": [
     {"id": "preview", "heading": "Previewing a change", "lookup": "@dbconfig preview", "aliases": ["@dbconfig/preview"]},
