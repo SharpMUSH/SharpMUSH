@@ -62,7 +62,7 @@ Example:
 ```sharp
 > @config/set port=4000
 port cannot be set from inside the game.
-Set where the game is installed, not in the game: see help @config net ports.
+This port comes from the connection server's settings. See help @config net ports.
 ```
 
 ## SQL and SSL
