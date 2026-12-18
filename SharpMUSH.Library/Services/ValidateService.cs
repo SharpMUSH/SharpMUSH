@@ -210,5 +210,6 @@ public partial class ValidateService(
 		=> configuration.CurrentValue.BannedNames.BannedNames
 			.Any(pattern => MushText.IsWildcardMatch(MarkupText.Plain(name), pattern));
 
-	private static bool ValidateName(MString value) => ObjectNames.IsLegal(value.ToPlainText());
+	private bool ValidateName(MString value)
+		=> ObjectNames.IsLegal(value.ToPlainText(), isExit: false, asciiOnly: configuration.CurrentValue.Cosmetic.OnlyAsciiInNames);
 }

@@ -25,13 +25,16 @@ namespace SharpMUSH.Tests.Internal;
 /// </summary>
 public class ValidateNameTests
 {
-	private static ValidateService Service() => new(
-		Substitute.For<IMediator>(),
-		Substitute.For<IOptionsWrapper<SharpMUSHOptions>>(),
-		Substitute.For<ILockService>());
+	private static ValidateService Service(bool onlyAsciiInNames = true)
+	{
+		var defaults = SharpMUSHOptions.Default();
+		var options = Substitute.For<IOptionsWrapper<SharpMUSHOptions>>();
+		options.CurrentValue.Returns(defaults with { Cosmetic = defaults.Cosmetic with { OnlyAsciiInNames = onlyAsciiInNames } });
+		return new ValidateService(Substitute.For<IMediator>(), options, Substitute.For<ILockService>());
+	}
 
-	private static async ValueTask<bool> IsValid(string name)
-		=> await Service().Valid(IValidateService.ValidationType.Name, MarkupText.Plain(name), new None());
+	private static async ValueTask<bool> IsValid(string name, bool onlyAsciiInNames = true)
+		=> await Service(onlyAsciiInNames).Valid(IValidateService.ValidationType.Name, MarkupText.Plain(name), new None());
 
 	[Test]
 	[Arguments("TestName")]
@@ -138,4 +141,16 @@ public class ValidateNameTests
 	[Test]
 	public async Task RejectsNonAsciiNames()
 		=> await Assert.That(await IsValid("Café")).IsFalse();
+
+	/// <summary>With <c>only_ascii_in_names</c> off, a name may use letters outside ASCII, as PennMUSH's <c>ok_name</c> allows.</summary>
+	[Test]
+	[Arguments("Café")]
+	[Arguments("Zoë")]
+	[Arguments("北京")]
+	public async Task AcceptsNonAsciiNamesWhenOnlyAsciiIsOff(string name)
+		=> await Assert.That(await IsValid(name, onlyAsciiInNames: false)).IsTrue();
+
+	[Test]
+	public async Task NonAsciiNamesStillFollowTheOtherRules()
+		=> await Assert.That(await IsValid("Café]", onlyAsciiInNames: false)).IsFalse();
 }

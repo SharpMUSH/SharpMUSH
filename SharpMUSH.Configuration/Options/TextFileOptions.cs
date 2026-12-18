@@ -14,7 +14,8 @@ public record TextFileOptions(
 		Category = "TextFile",
 		Description = "Enable automatic markdown to ANSI rendering",
 		Group = "Rendering",
-		Order = 1)]
+		Order = 1,
+		Unused = "Text files written in Markdown are always rendered.")]
 	bool EnableMarkdownRendering,
 
 	[property: SharpConfig(

@@ -93,6 +93,32 @@ public partial class SpeechTransformationTests
 			.IsEqualTo((monikered ? name : plain.Hilight()).Render(MarkupFormat.Ansi));
 	}
 
+	/// <summary>
+	/// <c>ansi_names</c>: an unparsed name with no moniker shown is hilighted while it is on and plain while it is off,
+	/// and a monikered one keeps its moniker either way (PennMUSH <c>real_unparse</c>, <c>src/unparse.c</c>).
+	/// </summary>
+	[Test]
+	[Arguments(true, "")]
+	[Arguments(false, "")]
+	[Arguments(true, "players look")]
+	[Arguments(false, "players look")]
+	public async Task AnsiNamesDecidesWhetherUnparsedNamesAreHilighted(bool ansiNames, string monikers)
+	{
+		var actor = await Player();
+		await Admin($"@moniker {actor.DbRef}=[ansi(r,x)]");
+		var configuration = new FixedOptions(Options with { Cosmetic = Options.Cosmetic with { AnsiNames = ansiNames, MonikerList = monikers } });
+		var names = new NameFormatter(Attributes, configuration);
+		var node = await Node(actor.DbRef);
+		var plain = node.Object().Name;
+
+		var unparsed = await names.UnparseNameAsync(node, MonikerPlace.Look);
+
+		var expected = monikers.Length > 0 ? await names.NameAsync(node, MonikerPlace.Look)
+			: ansiNames ? plain.Hilight() : MarkupText.Plain(plain);
+		await Assert.That(unparsed.Render(MarkupFormat.Ansi)).IsEqualTo(expected.Render(MarkupFormat.Ansi));
+		await Assert.That(unparsed.Runs.Length > 0).IsEqualTo(ansiNames || monikers.Length > 0);
+	}
+
 	/// <summary>The MONIKER flag shows an object's moniker in the listed places whatever its type.</summary>
 	[Test]
 	public async Task MonikerFlagStandsInForTheType()
