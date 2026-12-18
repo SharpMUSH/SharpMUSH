@@ -61,7 +61,11 @@ else
             <MudPaper Outlined="true" Class="pa-4 mb-4">
                 @if (!string.IsNullOrWhiteSpace(section.Name))
                 {
-                    <MudText Typo="Typo.h6" Class="mb-2">@section.Name</MudText>
+                    <MudText Typo="Typo.h6" Class="@(string.IsNullOrWhiteSpace(section.Note) ? "mb-2" : null)">@section.Name</MudText>
+                    @if (!string.IsNullOrWhiteSpace(section.Note))
+                    {
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary mb-2">@section.Note</MudText>
+                    }
                 }
                 @if (section.Columns > 1)
                 {

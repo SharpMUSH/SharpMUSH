@@ -49,6 +49,15 @@ public class SchemaFunctionTests
 	}
 
 	[Test]
+	public async Task A_sections_note_follows_its_heading()
+	{
+		var noted = Sheet.Replace("\"name\":\"About\"", "\"name\":\"About\",\"note\":\"Next 24 hours\"");
+		var drawn = await Evaluate($"schemarender({Encoded(noted)},{Encoded(Data)},{Encoded("""{"width":78}""")})");
+
+		await Assert.That(drawn).Contains("About · Next 24 hours");
+	}
+
+	[Test]
 	public async Task A_named_page_is_the_one_drawn()
 	{
 		var drawn = await Evaluate($"schemarender({Encoded(Sheet)},{Encoded(Data)},{Encoded("""{"width":78,"page":"log"}""")})");

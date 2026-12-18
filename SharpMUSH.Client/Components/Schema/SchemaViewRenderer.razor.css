@@ -39,6 +39,20 @@
 	-webkit-mask-box-image: none;
 }
 
+/* A section's note sits on the label's line in plain dim text, and drops under it when the panel has no room. */
+.kit-card--aside .schema-view ::deep .schema-section > .kit-card-head .kit-card-titles {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	column-gap: var(--space-2);
+}
+
+.kit-card--aside .schema-view ::deep .schema-section > .kit-card-head .kit-card-sub {
+	margin: 0;
+	font-size: var(--text-xs);
+	color: var(--text-dim);
+}
+
 .kit-card--aside .schema-view ::deep .schema-section > .kit-card-head .kit-card-title {
 	padding: 0;
 	background: none;

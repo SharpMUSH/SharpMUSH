@@ -547,6 +547,9 @@
                     <p class="bld-settings-kind">@Loc["LayBldSection"]</p>
                     <MudTextField T="string" Label="@Loc["LayBldSectionName"]" Variant="Variant.Outlined" Margin="Margin.Dense"
                                   Value="@((string?)_section["name"])" ValueChanged='v => { _section["name"] = v; Changed(); }' Immediate="true" />
+                    <MudTextField T="string" Label="@Loc["LayBldSectionNote"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                  HelperText="@Loc["LayBldSectionNoteHelp"]" Value="@((string?)_section["note"])"
+                                  ValueChanged='v => { if (string.IsNullOrWhiteSpace(v)) _section.Remove("note"); else _section["note"] = v; Changed(); }' Immediate="true" />
                     <MudNumericField T="int" Label="@Loc["LayBldSectionColumns"]" Variant="Variant.Outlined" Margin="Margin.Dense" Min="1" Max="4"
                                      HelperText="@Loc["LayBldSectionColumnsHelp"]" Value="SectionColumns(_section)"
                                      ValueChanged='v => { if (v <= 1) _section.Remove("columns"); else _section["columns"] = v; Changed(); }' />
