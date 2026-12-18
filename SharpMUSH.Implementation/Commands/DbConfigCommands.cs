@@ -110,6 +110,9 @@ public partial class Commands
 	{
 		var by = $"{executor.Object().Name}(#{executor.Object().Key})";
 		var before = Configuration.CurrentValue.Attribute.TreeSeparators ?? string.Empty;
+		// Read before the change: once it starts, the rename for what it adds is already changing the trees being matched.
+		var removing = AttributeTreeSeparators.Normalized(value) is { } wanted ? AttributeTreeSeparators.Added(wanted, before) : string.Empty;
+		var uses = removing.Length > 0 ? await SeparatorChange.UsesAsync(removing) : AttributeTreeSeparatorUses.None;
 		switch (await SeparatorChange.StartAsync(value, by))
 		{
 			case Error<string> refused:
@@ -124,8 +127,7 @@ public partial class Commands
 						TreeSeparatorsSetting, job.Separators, job.Adding)
 					: NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.DbConfigSetFormat), executor,
 						TreeSeparatorsSetting, job.Separators));
-				if (AttributeTreeSeparators.Added(job.Separators, before) is { Length: > 0 } removing
-					&& await SeparatorChange.UsesAsync(removing) is { Count: > 0 } uses)
+				if (uses.Count > 0)
 				{
 					await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.DbConfigUsesWarningFormat), executor,
 						uses.Count, uses.Objects, removing, TreeSeparatorsSetting, before);

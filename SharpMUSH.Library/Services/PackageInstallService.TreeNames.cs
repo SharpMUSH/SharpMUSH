@@ -29,6 +29,13 @@ public partial class PackageInstallService
 			: typed.Split(AttributeTreeSeparators.Stored);
 	}
 
+	/// <summary>
+	/// The attribute <paramref name="name"/> reaches on <paramref name="dbref"/>, upper case: two spellings are one key only
+	/// when they reach the same stored attribute, so a literal <c>FN.TWO</c> kept beside <c>FN`TWO</c> stays apart.
+	/// </summary>
+	private async ValueTask<string> StoredKeyAsync(DBRef dbref, string name, CancellationToken cancellationToken)
+		=> string.Join(AttributeTreeSeparators.Stored, await StoredPathAsync(dbref, name, cancellationToken)).ToUpperInvariant();
+
 	/// <summary><paramref name="name"/> with each extra tree separator read as <c>`</c>.</summary>
 	private string TypedName(string name) => AttributeTreeSeparators.Typed(name, configuration.CurrentValue);
 }

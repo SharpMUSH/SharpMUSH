@@ -49,6 +49,22 @@ public class PackageTreeSeparatorTests
 		PackageManifestFailure failure => throw new InvalidOperationException(string.Join("; ", failure.Issues))
 	};
 
+	private PackageManifest OneAttribute(string package, string version, string name, string value) => Manifests.ParseManifest($$"""
+		package: {{package}}
+		version: "{{version}}"
+		objects:
+		  - ref: kit
+		    type: thing
+		    name: {{package}} kit
+		    attributes:
+		      {{name}}: |-
+		        {{value}}
+		""") switch
+	{
+		ParsedPackageManifest parsed => parsed.Manifest,
+		PackageManifestFailure failure => throw new InvalidOperationException(string.Join("; ", failure.Issues))
+	};
+
 	private async Task<string?> StoredAsync(DBRef dbref, params string[] path)
 		=> await Database.GetAttributeAsync(dbref, path).LastOrDefaultAsync() is { } found
 			&& found.LongName.Equals(string.Join('`', path), StringComparison.OrdinalIgnoreCase)
@@ -99,6 +115,34 @@ public class PackageTreeSeparatorTests
 			await Assert.That(await StoredAsync(kit, "FN", "TWO")).IsEqualTo("two");
 			await Assert.That(await StoredAsync(kit, "FN.TWO")).IsNull();
 		}
+	}
+
+	[Test, NotInParallel]
+	public async Task ARollbackClearsALiteralNameKeptBesideTheTreeItRestores()
+	{
+		var package = $"tree-sep-clash-{Guid.NewGuid():N}"[..27];
+		DBRef kit;
+		using (Separators("-"))
+		{
+			var installed = (await Installer.ApplyAsync(OneAttribute(package, "1.0", "FN-TWO", "tree"), Request("one")))
+				.Expect<PackageApplyResult>();
+			kit = DBRef.Parse(installed.CreatedObjects["kit"]);
+		}
+
+		using (Separators(null))
+		{
+			(await Installer.ApplyAsync(OneAttribute(package, "1.1", "FN.TWO", "literal"), Request("two"))).Expect<PackageApplyResult>();
+			await Assert.That(await StoredAsync(kit, "FN.TWO")).IsEqualTo("literal");
+		}
+
+		using (Separators(".-"))
+		{
+			(await Installer.RollbackAsync(package, 1)).Expect<PackageRollbackResult>();
+		}
+
+		await Assert.That(await StoredAsync(kit, "FN", "TWO")).IsEqualTo("tree");
+		await Assert.That(await StoredAsync(kit, "FN.TWO")).IsNull()
+			.Because("the literal FN.TWO is a different attribute from the FN`TWO tree the rollback restored");
 	}
 
 	[Test]

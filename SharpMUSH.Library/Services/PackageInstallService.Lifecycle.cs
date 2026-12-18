@@ -477,7 +477,7 @@ public partial class PackageInstallService
 				packageId, attribute.Objid, attribute.Attribute.ToUpperInvariant(),
 				attribute.Value, ContentHash.Sha256Hex(attribute.Value), snapshot.Version));
 			restoredKeys.Add((attribute.Objid, attribute.Attribute.ToUpperInvariant()));
-			restoredTrees.Add((attribute.Objid, TypedName(attribute.Attribute).ToUpperInvariant()));
+			restoredTrees.Add((attribute.Objid, await StoredKeyAsync(dbref, attribute.Attribute, cancellationToken)));
 		}
 
 		// Attributes managed now but absent from the snapshot: remove to match the old state.
@@ -486,10 +486,12 @@ public partial class PackageInstallService
 		{
 			var shared = sharedAttributes.Contains((managed.Objid, TypedName(managed.Attribute).ToUpperInvariant()));
 			// Another spelling of an attribute just restored, such as FN.TWO for FN`TWO: only its record goes.
-			var restoredAs = restoredTrees.Contains((managed.Objid, TypedName(managed.Attribute).ToUpperInvariant()));
-			if (HelperFunctions.ParseDbRef(managed.Objid) is DBRef dbref && !shared && !restoredAs)
+			var dbref = HelperFunctions.ParseDbRef(managed.Objid);
+			var restoredAs = dbref is DBRef restoredOn
+				&& restoredTrees.Contains((managed.Objid, await StoredKeyAsync(restoredOn, managed.Attribute, cancellationToken)));
+			if (dbref is DBRef clearOn && !shared && !restoredAs)
 			{
-				await writes.ClearAttributeAsync(dbref, await StoredPathAsync(dbref, managed.Attribute, cancellationToken), cancellationToken);
+				await writes.ClearAttributeAsync(clearOn, await StoredPathAsync(clearOn, managed.Attribute, cancellationToken), cancellationToken);
 			}
 
 			await writes.RemoveManagedAttributeAsync(packageId, managed.Objid, managed.Attribute);

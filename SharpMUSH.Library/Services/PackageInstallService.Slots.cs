@@ -131,7 +131,7 @@ public partial class PackageInstallService
 			{
 				if (HelperFunctions.ParseDbRef(objid) is DBRef writtenStore)
 				{
-					kept.Add((writtenStore, TypedName(attribute).ToUpperInvariant()));
+					kept.Add((writtenStore, await StoredKeyAsync(writtenStore, attribute, cancellationToken)));
 				}
 			}
 		}
@@ -161,8 +161,8 @@ public partial class PackageInstallService
 					}
 				}
 
-				kept.Add((store, TypedName(slot.Attribute!).ToUpperInvariant()));
 				var path = await StoredPathAsync(store, slot.Attribute!, cancellationToken);
+				kept.Add((store, string.Join(AttributeTreeSeparators.Stored, path).ToUpperInvariant()));
 				var current = (await writes.ReadAttributeAsync(store, path, cancellationToken))?.ToPlainText() ?? "";
 				// The list as it stands is the admin's order; the fillers keep it, each after what it needs.
 				// A word may still name where the changed package filled the slot before this change, so it keeps its place.
@@ -191,9 +191,14 @@ public partial class PackageInstallService
 			}
 		}
 
-		foreach (var (store, attribute) in retired.Where(r => !kept.Contains((r.Store, TypedName(r.Attribute).ToUpperInvariant()))))
+		foreach (var (store, attribute) in retired)
 		{
 			var path = await StoredPathAsync(store, attribute, cancellationToken);
+			if (kept.Contains((store, string.Join(AttributeTreeSeparators.Stored, path).ToUpperInvariant())))
+			{
+				continue;
+			}
+
 			if (await writes.ReadAttributeAsync(store, path, cancellationToken) is not null)
 			{
 				await writes.ClearAttributeAsync(store, path, cancellationToken);
