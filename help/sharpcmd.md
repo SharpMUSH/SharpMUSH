@@ -647,7 +647,7 @@ The `/port` switch disconnects a particular descriptor (as shown under "Des" in 
 
 If the `/silent` switch is given, the message telling `<player>` he was booted is suppressed.
 
-The `/me` switch disconnects the connection you typed the command on.
+The `/me` switch disconnects your own connections that have been idle for more than a minute. Your least idle connection always stays, so it is safe in a client's connect script.
 
 Anyone may @boot their own connections. Only holders of `players.moderate` and those with the "boot" power can @boot other players, and each time they do it is recorded in the audit log.
 
