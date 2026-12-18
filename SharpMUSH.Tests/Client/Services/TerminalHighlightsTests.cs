@@ -124,6 +124,18 @@ public class TerminalHighlightsTests
 	}
 
 	[Test]
+	public async Task A_fresh_session_alerts_for_a_frame_numbered_like_one_the_old_session_alerted_for()
+	{
+		var rig = await ConnectedAsync();
+		Receive(rig, 10, LineFrame("Ann waves to you."));
+
+		rig.Ws.ResumeRefused += Raise.Event<EventHandler>(rig.Ws, EventArgs.Empty);
+		Receive(rig, 10, LineFrame("Ann waves to you again."));
+
+		await Assert.That(rig.Alerts.Count("SharpMUSH.Alerts.play")).IsEqualTo(2);
+	}
+
+	[Test]
 	public async Task A_line_no_rule_matches_is_left_alone()
 	{
 		var rig = await ConnectedAsync();

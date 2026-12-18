@@ -40,6 +40,12 @@ public sealed class TerminalHighlights(
 	private long _cued;
 	private long _sentAt = long.MinValue;
 
+	/// <summary>
+	/// The server started a fresh session, whose frames number from 1 again: the frames this terminal claimed and
+	/// alerted for were the old session's, and a new frame with the same number is still new.
+	/// </summary>
+	public void Restarted() => _claimed = _ruleAlerted = _cued = 0;
+
 	/// <summary>The player sent a line: what comes back in the next moments is mostly its echo, and plays no kind's sound.</summary>
 	public void Sent() => _sentAt = _time.GetTimestamp();
 

@@ -10151,7 +10151,7 @@
     <value>敲门</value>
   </data>
   <data name="TermHlSoundBell" xml:space="preserve">
-    <value>铃声</value>
+    <value>钟声</value>
   </data>
   <data name="TermHlSoundPop" xml:space="preserve">
     <value>啵</value>

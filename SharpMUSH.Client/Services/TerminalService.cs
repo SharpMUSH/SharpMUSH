@@ -496,6 +496,7 @@ public partial class TerminalService(IWebSocketClientService wsService, ILogger<
 	private void HandleResumeRefused(object? sender, EventArgs e)
 	{
 		_oob.Signal(OobSessionSignal.ResumeRefused);
+		highlights?.Restarted();
 		if (wsService.ResumeSlot is not { } slot) return;
 		// The prompt belonged to the session that ended; the fresh one asks its own.
 		_ = slot.TakePrompt();
