@@ -34,6 +34,9 @@
 	background: none;
 	border-bottom: 1px solid var(--border-soft);
 	border-radius: 0;
+	-webkit-mask: none;
+	mask: none;
+	-webkit-mask-box-image: none;
 }
 
 .kit-card--aside .schema-view ::deep .schema-section > .kit-card-head .kit-card-title {
@@ -81,9 +84,10 @@
 	min-width: 0;
 }
 
-/* undeclared columns: as many ~10rem columns as fit (four in a profile's main column) */
+/* undeclared columns: as many ~10rem columns as fit (four in a profile's main column), and one as wide as the grid
+   when it is narrower than that (a framed panel in Play's sidebar), so nothing runs out past its edge */
 .schema-grid--auto {
-	grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(min(10rem, 100%), 1fr));
 }
 
 .schema-grid--cols {
