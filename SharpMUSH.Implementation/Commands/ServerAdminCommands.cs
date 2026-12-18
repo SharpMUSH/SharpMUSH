@@ -726,6 +726,13 @@ public partial class Commands
 			return new CallState(ErrorMessages.Returns.InvalidArguments);
 		}
 
+		// restrict_command is @config/set's pseudo-option: it restricts a command and leaves nothing stored to conflict.
+		if (optionName.Equals("restrict_command", StringComparison.OrdinalIgnoreCase))
+		{
+			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.ConfigConflictNotCheckedFormat), executor, "restrict_command");
+			return new CallState(ErrorMessages.Returns.InvalidArguments);
+		}
+
 		if (ConfigWriter.PropertyFor(optionName) is not { } property)
 		{
 			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.ConfigNoOptionFormat), executor, optionName);

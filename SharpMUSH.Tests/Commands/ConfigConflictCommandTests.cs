@@ -117,6 +117,14 @@ public class ConfigConflictCommandTests
 	}
 
 	[Test]
+	public async ValueTask Preview_RestrictCommand_HasNothingToCheck()
+	{
+		var (messages, _) = await AsGod("@config/preview restrict_command=look wizard");
+
+		await Assert.That(messages).Contains("restrict_command has nothing to check: a tighter value finds nothing already stored.");
+	}
+
+	[Test]
 	public async ValueTask Preview_NeedsConfigAdmin()
 	{
 		var player = await TestIsolationHelpers.CreateTestPlayerWithHandleAsync(WebAppFactoryArg.Services, Mediator,
