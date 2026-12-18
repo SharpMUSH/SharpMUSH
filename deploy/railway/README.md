@@ -66,8 +66,9 @@ it reaches NATS at the edge's private name. With one set, neither comes up.
 The setup link in the edge's deploy log uses the generated domain (`RAILWAY_PUBLIC_DOMAIN`), and the
 log names the TCP proxy's host and port (`RAILWAY_TCP_PROXY_DOMAIN`, `RAILWAY_TCP_PROXY_PORT`).
 Players connect there. Railway picks both, for example `shortline.proxy.rlwy.net` port `31457`.
-Set the game's `port` to that port (`@config/set port=31457`, or Net settings in the portal), so MUD
-crawlers and directories are told where players connect rather than the port inside Railway.
+Set the game's `port` to that port (`@config/set port=31457`, or Net settings in the portal), and
+`HOSTNAME` on the portal's MSSP page to that host, so MUD crawlers and directories are told where players
+connect rather than the web domain and the port inside Railway.
 
 ## Updates
 
