@@ -69,10 +69,17 @@ public record PennMushConfigImport(SharpMUSHOptions Options, IReadOnlyList<strin
 	/// <c>mush.cnf</c> usually names none of them, so taking the defaults pointed a game imported from
 	/// PennMUSH — where #8 and #9 are the source's own objects — at whatever those happen to be, and a
 	/// game that had moved its handlers back at the seeded ones. <c>attribute_tree_separators</c> is the game's too: it
-	/// renames stored attributes, which only <c>@dbconfig/set</c> does. Every other option keeps PennMUSH's meaning:
-	/// one the file leaves out is the default.
+	/// renames stored attributes, which only <c>@dbconfig/set</c> does. A read-only option
+	/// (<see cref="SharpConfigAttribute.ReadOnly"/>, such as <c>port</c>) keeps the game's value too: it is set outside
+	/// the game. Every other option keeps PennMUSH's meaning: one the file leaves out is the default.
 	/// </remarks>
 	public SharpMUSHOptions Over(SharpMUSHOptions current)
+		=> ConfigMetadata.PropertyMetadata
+			.Where(entry => entry.Value.ReadOnly is not null)
+			.Aggregate(WithHandlersOf(current),
+				(options, entry) => ConfigAccessor.WithValue(options, entry.Key, ConfigAccessor.GetValue(current, entry.Key)));
+
+	private SharpMUSHOptions WithHandlersOf(SharpMUSHOptions current)
 	{
 		var database = Options.Database;
 		return Options with

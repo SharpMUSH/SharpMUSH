@@ -101,12 +101,12 @@ public class ConfigurationControllerTests
 	}
 
 	[TUnit.Core.Test]
-	public async Task UpdateConfiguration_ValidNetPort_ReturnsOkWithUpdatedConfig()
+	public async Task UpdateConfiguration_ValidNetEmailPort_ReturnsOkWithUpdatedConfig()
 	{
 		var controller = CreateController();
 		var updates = new Dictionary<string, JsonElement>
 		{
-			["Net.Port"] = JsonSerializer.SerializeToElement(9999)
+			["Net.EmailPort"] = JsonSerializer.SerializeToElement(9999)
 		};
 
 		var result = await controller.UpdateConfiguration(updates);
@@ -116,18 +116,18 @@ public class ConfigurationControllerTests
 
 		var ok = (OkObjectResult)result.Result!;
 		var response = (ConfigurationResponse)ok.Value!;
-		await Assert.That((int)response.Configuration.Net.Port).IsEqualTo(9999);
+		await Assert.That((int)response.Configuration.Net.EmailPort).IsEqualTo(9999);
 	}
 
 	/// <summary>
 	/// A path is matched case-insensitively in both halves. It used to disagree with itself: updates were
 	/// grouped by category with an OrdinalIgnoreCase dictionary but the category was then resolved with a
-	/// case-sensitive GetProperty, so "net.Port" reported an unknown category while "Net.port" applied.
+	/// case-sensitive GetProperty, so "net.EmailPort" reported an unknown category while "Net.emailport" applied.
 	/// </summary>
 	[TUnit.Core.Test]
-	[Arguments("net.Port")]
-	[Arguments("Net.port")]
-	[Arguments("NET.PORT")]
+	[Arguments("net.EmailPort")]
+	[Arguments("Net.emailport")]
+	[Arguments("NET.EMAILPORT")]
 	public async Task UpdateConfiguration_PathIsCaseInsensitive(string path)
 	{
 		var controller = CreateController();
@@ -141,7 +141,23 @@ public class ConfigurationControllerTests
 			throw new Exception("BadRequest: " + System.Text.Json.JsonSerializer.Serialize(bad.Value));
 
 		var ok = (OkObjectResult)result.Result!;
-		await Assert.That((int)((ConfigurationResponse)ok.Value!).Configuration.Net.Port).IsEqualTo(9998);
+		await Assert.That((int)((ConfigurationResponse)ok.Value!).Configuration.Net.EmailPort).IsEqualTo(9998);
+	}
+
+	/// <summary>port is read-only: the connection server sets it, and the refusal says where it is set.</summary>
+	[TUnit.Core.Test]
+	public async Task UpdateConfiguration_ReadOnlyPort_ReturnsBadRequestNamingWhereItIsSet()
+	{
+		var controller = CreateController();
+		var updates = new Dictionary<string, JsonElement>
+		{
+			["Net.Port"] = JsonSerializer.SerializeToElement(9999)
+		};
+
+		var result = await controller.UpdateConfiguration(updates);
+
+		var bad = (BadRequestObjectResult)result.Result!;
+		await Assert.That(JsonSerializer.Serialize(bad.Value)).Contains("port is read-only").And.Contains("help @config net ports");
 	}
 
 	/// <summary>A property that does not exist in the named category is rejected, not silently ignored.</summary>
@@ -185,8 +201,8 @@ public class ConfigurationControllerTests
 		var controller = CreateController();
 		var updates = new Dictionary<string, JsonElement>
 		{
-			["Net.Port"] = JsonSerializer.SerializeToElement(8888),
-			["Net.SslPort"] = JsonSerializer.SerializeToElement(8443)
+			["Net.EmailPort"] = JsonSerializer.SerializeToElement(8888),
+			["Net.PortalPort"] = JsonSerializer.SerializeToElement(8443)
 		};
 
 		var result = await controller.UpdateConfiguration(updates);
@@ -194,8 +210,8 @@ public class ConfigurationControllerTests
 
 		var ok = (OkObjectResult)result.Result!;
 		var response = (ConfigurationResponse)ok.Value!;
-		await Assert.That((int)response.Configuration.Net.Port).IsEqualTo(8888);
-		await Assert.That((int)response.Configuration.Net.SslPort).IsEqualTo(8443);
+		await Assert.That((int)response.Configuration.Net.EmailPort).IsEqualTo(8888);
+		await Assert.That((int)response.Configuration.Net.PortalPort).IsEqualTo(8443);
 	}
 
 	[TUnit.Core.Test]
@@ -221,7 +237,7 @@ public class ConfigurationControllerTests
 		var controller = CreateController();
 		var updates = new Dictionary<string, JsonElement>
 		{
-			["Net.Port"] = JsonSerializer.SerializeToElement(7777),
+			["Net.EmailPort"] = JsonSerializer.SerializeToElement(7777),
 			["Log.LogCommands"] = JsonSerializer.SerializeToElement(true)
 		};
 
@@ -230,7 +246,7 @@ public class ConfigurationControllerTests
 
 		var ok = (OkObjectResult)result.Result!;
 		var response = (ConfigurationResponse)ok.Value!;
-		await Assert.That((int)response.Configuration.Net.Port).IsEqualTo(7777);
+		await Assert.That((int)response.Configuration.Net.EmailPort).IsEqualTo(7777);
 		await Assert.That(response.Configuration.Log.LogCommands).IsTrue();
 	}
 
@@ -250,7 +266,7 @@ public class ConfigurationControllerTests
 
 		var updates = new Dictionary<string, JsonElement>
 		{
-			["Net.Port"] = JsonSerializer.SerializeToElement(5555)
+			["Net.EmailPort"] = JsonSerializer.SerializeToElement(5555)
 		};
 
 		await controller.UpdateConfiguration(updates);

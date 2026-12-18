@@ -548,6 +548,7 @@ internal static class EngineRegistration
 				x.AddConsumer<Consumers.TerminalReportConsumer, TerminalReportMessage>();
 				x.AddConsumer<Consumers.TelnetNegotiatedConsumer, TelnetNegotiatedMessage>();
 				x.AddConsumer<Consumers.MSSPReportRequestConsumer, MSSPReportRequestMessage>();
+				x.AddConsumer<Consumers.TelnetListenersConsumer, TelnetListenersMessage>();
 				x.AddConsumer<Consumers.ConnectionTrafficReportConsumer, ConnectionTrafficReportMessage>();
 			});
 

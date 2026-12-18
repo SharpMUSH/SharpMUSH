@@ -96,8 +96,9 @@ The listener options a `mush.cnf` carries that nothing reads (`portal_port`,
 `ssl_portal_port`, `ip_addr`, `ssl_ip_addr`, `socket_file`, `use_ws`, `ws_url`) are
 marked "Not used", each with what sets it instead (the ConnectionServer settings, or
 the server's Kestrel addresses), via `SharpConfigAttribute.Unused`. `port` and
-`ssl_port` open no listener either, but MSSP reports them, so their
-descriptions say so instead. No other option
+`ssl_port` are read-only (`SharpConfigAttribute.ReadOnly`): the connection server sets
+them to the ports players reach it on (`TelnetListenersMessage`), the field cannot be
+edited, and a note under it points to `help @config net ports`, which links the install guide for each way of running the game. No other option
 needs a restart, so there is no restart marker (#1565).
 
 ### MSSP (`/admin/config/mssp`) — `config.admin`

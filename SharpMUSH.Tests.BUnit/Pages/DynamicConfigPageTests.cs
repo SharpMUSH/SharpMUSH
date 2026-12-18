@@ -196,11 +196,15 @@ public class DynamicConfigPageTests : TrackingBunitContext
 			"Net.WebsocketUrl" })
 			await Assert.That(Row(key).QuerySelector(".cfg-row-unused")).IsNotNull().Because(key);
 
-		// port and ssl_port open no listener, but MSSP-REQUEST reports them, so they take effect.
+		// port and ssl_port are read-only: they are set where the game is installed, and the row says where to look.
 		foreach (var key in new[] { "Net.Port", "Net.SslPort" })
 		{
-			await Assert.That(Row(key).QuerySelector(".cfg-row-unused")).IsNull().Because(key);
-			await Assert.That(Row(key).QuerySelector(".cfg-row-help")!.TextContent).Contains("MSSP-REQUEST").Because(key);
+			var row = Row(key);
+			await Assert.That(row.QuerySelector(".cfg-row-unused")).IsNull().Because(key);
+			await Assert.That(row.QuerySelector("input")!.HasAttribute("readonly")).IsTrue().Because(key);
+			var setBy = row.QuerySelector($"#cfg-setby-{key.Replace('.', '-').ToLowerInvariant()}")!;
+			await Assert.That(setBy.TextContent).Contains("help @config net ports").Because(key);
+			await Assert.That(row.QuerySelector("input")!.GetAttribute("aria-describedby")!.Split(' ')).Contains(setBy.Id!).Because(key);
 		}
 		await Assert.That(Row("Net.MudName").QuerySelector(".cfg-row-unused")).IsNull();
 	}

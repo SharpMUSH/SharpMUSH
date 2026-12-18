@@ -191,6 +191,9 @@ public class ConfigurationController(
 			// It renames stored attributes: the Database settings page changes it, as a job with a preview.
 			string property when ConfigOptionWriter.DatabaseSettings.Contains(property)
 				=> new Error<string>($"{ConfigMetadata.PropertyMetadata[property].Name} renames stored attributes; change it on the Database settings page."),
+			// Set outside the game: the reason names where.
+			string property when ConfigMetadata.PropertyMetadata[property].ReadOnly is { } setBy
+				=> new Error<string>($"{ConfigMetadata.PropertyMetadata[property].Name} is read-only. {setBy}"),
 			string property => ApplyValue(current, property, value, corrections),
 			Error<string> error => error
 		};

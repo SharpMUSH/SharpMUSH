@@ -675,6 +675,11 @@ public partial class Commands
 		if (!ConfigWriter.IsSettable(property))
 		{
 			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.ConfigOptionNotSettableFormat), executor, name);
+			if (ConfigGenerated.ConfigMetadata.PropertyMetadata[property].ReadOnly is { } setBy)
+			{
+				await NotifyService.Notify(executor, setBy, executor);
+			}
+
 			return new CallState(ErrorMessages.Returns.PermissionDenied);
 		}
 

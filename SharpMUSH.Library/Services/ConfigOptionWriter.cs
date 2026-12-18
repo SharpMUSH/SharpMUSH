@@ -55,6 +55,7 @@ public sealed class ConfigOptionWriter(
 	public static bool Settable(string property)
 		=> !GodOnlyOptions.Contains(property)
 			&& !DatabaseSettings.Contains(property)
+			&& ConfigMetadata.PropertyMetadata[property].ReadOnly is null
 			&& ConfigAccessor.GetCategoryForProperty(property) is not "File"
 			&& ConfigAccessor.GetPropertyType(property) is { } type
 			&& (Nullable.GetUnderlyingType(type) ?? type) is var scalar

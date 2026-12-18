@@ -16,7 +16,8 @@ or remove the unwanted mapping, and verify reachability from outside the host.
 
 TLS terminates in `socketserver`, not a TCP proxy, so the game retains the socket's client
 address. Caddy/Cloudflare continue to handle only web HTTPS and the existing `/ws` route.
-The game's `ssl_port` setting advertises the MSSP port; it does not enable the listener.
+The game reports the TLS port in MSSP while this listener is open, and stops when it is closed;
+its read-only `ssl_port` shows the port it reports.
 
 ## 1. Prepare certificates on the Docker host
 
@@ -185,10 +186,25 @@ If startup fails, inspect the socket owner's logs and verify the exact paths, pe
 matching key, certificate chain and validity dates. Fix the cause before retrying. Do not
 remove the TLS overlay as a workaround while advertising 4203 as secure.
 
-Set the game's MSSP `ssl_port` to the published TLS port only after this succeeds.
-Game-directory secure Telnet entries must agree with the actual listener. Grapevine's
-web client prefers a configured secure Telnet entry; an unavailable 4203 can prevent
-play even when plaintext 4201 works. `ssl_port` advertises a port and cannot open it.
+The game reports 4203 in MSSP as soon as the listener is open, so open it only once a
+certificate is in place. Game-directory secure Telnet entries must agree with the actual
+listener. Grapevine's web client prefers a configured secure Telnet entry; an unavailable
+4203 can prevent play even when plaintext 4201 works.
+
+To publish the listener on another outside port as well, add a Compose override after the TLS
+overlay. The port mapping publishes the outside port, and `ConnectionServer__TelnetSslPublicPort`
+makes the game report it instead of 4203. Compose adds the mapping to the overlay's `4203:4203`
+rather than replacing it.
+
+```yaml
+# docker-compose.telnet-tls-port.yml
+services:
+  socketserver:
+    environment:
+      ConnectionServer__TelnetSslPublicPort: "31458"
+    ports:
+      - "31458:4203"
+```
 
 ## 4. Renew and restart deliberately
 

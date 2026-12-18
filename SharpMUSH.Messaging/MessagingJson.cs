@@ -64,6 +64,7 @@ public static class MessagingJson
 [JsonSerializable(typeof(MSDPUpdateMessage))]
 [JsonSerializable(typeof(MSSPReportMessage))]
 [JsonSerializable(typeof(MSSPReportRequestMessage))]
+[JsonSerializable(typeof(TelnetListenersMessage))]
 [JsonSerializable(typeof(MainProcessReadyMessage))]
 [JsonSerializable(typeof(MainProcessReconnectedMessage))]
 [JsonSerializable(typeof(MainProcessShutdownMessage))]
