@@ -120,6 +120,8 @@ public static partial class ErrorMessages
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
 		public const string DbConfigSetFormat = "{0} is now '{1}'. No stored attribute needs renaming.";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string DbConfigUsesWarningFormat = "Warning: {0} attributes on {1} objects still name attributes with {2} between their levels. Nothing is renamed back, so that code stops finding them. @dbconfig/set {3}={4} puts {2} back.";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
 		public const string DbConfigRefusedFormat = "{0} was not changed: {1}";
 		public const string DbConfigNoChangeYet = "No database setting has been changed on this world.";
 		public const string DbConfigHeader = "Database settings";

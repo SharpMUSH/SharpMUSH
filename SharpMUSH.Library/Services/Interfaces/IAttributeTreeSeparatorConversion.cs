@@ -26,6 +26,13 @@ public interface IAttributeTreeSeparatorConversion
 	ValueTask<Result<AttributeTreeSeparatorJob>> StartAsync(string separators, string startedBy,
 		CancellationToken cancellationToken = default);
 
+	/// <summary>
+	/// The attributes whose values still name a stored attribute with one of <paramref name="removing"/>'s characters
+	/// as its separator, such as <c>u(FN.ROLL)</c> for <c>FN`ROLL</c>: code that stops finding what it names once
+	/// those characters are no longer separators, since nothing is renamed back.
+	/// </summary>
+	ValueTask<AttributeTreeSeparatorUses> UsesAsync(string removing, CancellationToken cancellationToken = default);
+
 	/// <summary>Carries on a change a restart stopped.</summary>
 	ValueTask ResumeAsync(CancellationToken cancellationToken = default);
 
@@ -40,10 +47,30 @@ public interface IAttributeTreeSeparatorConversion
 /// <param name="Renames">Attributes that would be renamed.</param>
 /// <param name="SkippedCount">Attributes that would keep their names.</param>
 /// <param name="Skipped">The first of those, with why.</param>
+/// <param name="Removing">The characters that would stop separating trees.</param>
+/// <param name="Uses">The code that names attributes with those characters (<see cref="IAttributeTreeSeparatorConversion.UsesAsync"/>).</param>
 public sealed record AttributeTreeSeparatorPreview(
 	string Separators,
 	string Adding,
 	int Objects,
 	int Renames,
 	int SkippedCount,
-	IReadOnlyList<AttributeTreeRenameSkip> Skipped);
+	IReadOnlyList<AttributeTreeRenameSkip> Skipped,
+	string Removing,
+	AttributeTreeSeparatorUses Uses);
+
+/// <summary>Attributes whose values name a stored attribute with a separator that is going away.</summary>
+/// <param name="Count">How many attributes.</param>
+/// <param name="Objects">On how many objects.</param>
+/// <param name="Listed">The first of them.</param>
+public sealed record AttributeTreeSeparatorUses(int Count, int Objects, IReadOnlyList<AttributeTreeSeparatorUse> Listed)
+{
+	/// <summary>No code to warn about.</summary>
+	public static readonly AttributeTreeSeparatorUses None = new(0, 0, []);
+}
+
+/// <summary>One attribute whose value names <paramref name="Names"/>, an attribute stored as a tree.</summary>
+/// <param name="Object">The object, as <c>#number</c>.</param>
+/// <param name="Attribute">The attribute holding the code.</param>
+/// <param name="Names">The first name it types with the separator going away.</param>
+public sealed record AttributeTreeSeparatorUse(string Object, string Attribute, string Names);

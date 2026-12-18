@@ -14529,6 +14529,18 @@
   <data name="AdmDbSepConfirmBody" xml:space="preserve">
     <value>The new separators take effect now, and attributes are renamed in the background. Taking a separator away later does not rename them back.</value>
   </data>
+  <data name="AdmDbSepUses" xml:space="preserve">
+    <value>{0} attributes on {1} objects still name attributes with {2} between their levels. Nothing is renamed back, so that code stops finding them.</value>
+  </data>
+  <data name="AdmDbSepUsesList" xml:space="preserve">
+    <value>Code that stops finding attributes</value>
+  </data>
+  <data name="AdmDbSepUsesNames" xml:space="preserve">
+    <value>names {0}</value>
+  </data>
+  <data name="AdmDbSepUsesConfirmTitle" xml:space="preserve">
+    <value>Stop using {0} as a separator?</value>
+  </data>
   <data name="AdmDbSepApplied" xml:space="preserve">
     <value>Separators in use: {0}</value>
   </data>

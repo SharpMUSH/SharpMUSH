@@ -43,7 +43,9 @@ public class DatabaseSettingsController(
 		=> await conversion.PreviewAsync(request.Separators ?? string.Empty, ct) switch
 		{
 			AttributeTreeSeparatorPreview preview => Ok(new TreeSeparatorPreviewDto(preview.Separators, preview.Adding,
-				preview.Objects, preview.Renames, preview.SkippedCount, [.. preview.Skipped.Select(Dto)])),
+				preview.Objects, preview.Renames, preview.SkippedCount, [.. preview.Skipped.Select(Dto)], preview.Removing,
+				preview.Uses.Count, preview.Uses.Objects,
+				[.. preview.Uses.Listed.Select(use => new TreeSeparatorUseDto(use.Object, use.Attribute, use.Names))])),
 			Error<string> refused => BadRequest(new ApiErrorDto(refused.Value))
 		};
 

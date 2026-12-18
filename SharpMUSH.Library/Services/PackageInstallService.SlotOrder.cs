@@ -71,7 +71,7 @@ public partial class PackageInstallService
 		IEnumerable<string> DependenciesOf(string id) => dependencies.GetValueOrDefault(id) ?? [];
 
 		await using var writes = await BeginWritesAsync(cancellationToken);
-		var path = spec.Attribute.Split('`');
+		var path = await StoredPathAsync(store, spec.Attribute, cancellationToken);
 		var current = (await writes.ReadAttributeAsync(store, path, cancellationToken))?.ToPlainText() ?? "";
 		var preferred = packages.Concat(PackageSlotCheck.ListedPackages(current, placed)).Distinct(StringComparer.Ordinal).ToList();
 		var listed = fillers.Where(f => placed.Any(p => p.Package == f.Package)).ToList();

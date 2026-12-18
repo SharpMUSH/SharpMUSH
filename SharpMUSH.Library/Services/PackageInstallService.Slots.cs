@@ -162,7 +162,7 @@ public partial class PackageInstallService
 				}
 
 				kept.Add((store, slot.Attribute!.ToUpperInvariant()));
-				var path = slot.Attribute!.Split('`');
+				var path = await StoredPathAsync(store, slot.Attribute!, cancellationToken);
 				var current = (await writes.ReadAttributeAsync(store, path, cancellationToken))?.ToPlainText() ?? "";
 				// The list as it stands is the admin's order; the fillers keep it, each after what it needs.
 				// A word may still name where the changed package filled the slot before this change, so it keeps its place.
@@ -193,7 +193,7 @@ public partial class PackageInstallService
 
 		foreach (var (store, attribute) in retired.Where(r => !kept.Contains((r.Store, r.Attribute.ToUpperInvariant()))))
 		{
-			var path = attribute.Split('`');
+			var path = await StoredPathAsync(store, attribute, cancellationToken);
 			if (await writes.ReadAttributeAsync(store, path, cancellationToken) is not null)
 			{
 				await writes.ClearAttributeAsync(store, path, cancellationToken);

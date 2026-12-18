@@ -101,7 +101,7 @@ public partial class PackageInstallService
 			case PackageStructureKind.AttributeFlag:
 				var attributeFlag = await attributeStore.GetAttributeFlagAsync(change.Element.ToUpperInvariant(), cancellationToken)
 					?? await attributeStore.GetAttributeFlagAsync(change.Element, cancellationToken);
-				var path = change.Attribute!.Split('`');
+				var path = await StoredPathAsync(node.Object().DBRef, change.Attribute!, cancellationToken);
 				if (attributeFlag is null)
 				{
 					notes.Add($"{change.TargetRef}/{change.Attribute}: unknown attribute flag '{change.Element}' skipped.");

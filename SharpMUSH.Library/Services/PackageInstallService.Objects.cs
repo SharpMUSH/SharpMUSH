@@ -141,7 +141,7 @@ public partial class PackageInstallService
 			return $"Internal error: invalid objid '{objid}'.";
 		}
 
-		var path = change.Attribute.Split('`');
+		var path = await StoredPathAsync(target, change.Attribute, cancellationToken);
 
 		async Task WriteAsync(string value)
 		{

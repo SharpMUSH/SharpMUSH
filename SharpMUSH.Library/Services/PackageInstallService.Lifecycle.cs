@@ -174,9 +174,9 @@ public partial class PackageInstallService
 			// Leaves first: clearing a branch that still has a leaf only empties it, so a branch cleared before its
 			// leaves would stay behind, empty, and conflict with the next install that attaches it.
 			foreach (var managed in group.Where(a => !otherManaged.Contains(a.Attribute))
-				.OrderByDescending(a => a.Attribute.Count(c => c == '`')))
+				.OrderByDescending(a => TypedName(a.Attribute).Count(c => c == AttributeTreeSeparators.Stored)))
 			{
-				await writes.ClearAttributeAsync(dbref, managed.Attribute.Split('`'), cancellationToken);
+				await writes.ClearAttributeAsync(dbref, await StoredPathAsync(dbref, managed.Attribute, cancellationToken), cancellationToken);
 			}
 		}
 
@@ -350,7 +350,7 @@ public partial class PackageInstallService
 			{
 				continue;
 			}
-			var live = await attributeStore.GetAttributeAsync(dbref, attribute.Attribute.Split('`'), cancellationToken)
+			var live = await attributeStore.GetAttributeAsync(dbref, await StoredPathAsync(dbref, attribute.Attribute, cancellationToken), cancellationToken)
 				.LastOrDefaultAsync(cancellationToken);
 			if (live?.Value.ToPlainText() != attribute.Value)
 			{
@@ -471,7 +471,7 @@ public partial class PackageInstallService
 			}
 
 			await writes.SetAttributeAsync(
-				dbref, attribute.Attribute.Split('`'), MarkupText.Plain(attribute.Value), pmWizard, cancellationToken);
+				dbref, await StoredPathAsync(dbref, attribute.Attribute, cancellationToken), MarkupText.Plain(attribute.Value), pmWizard, cancellationToken);
 			await writes.UpsertManagedAttributeAsync(new ManagedAttributeRecord(
 				packageId, attribute.Objid, attribute.Attribute.ToUpperInvariant(),
 				attribute.Value, ContentHash.Sha256Hex(attribute.Value), snapshot.Version));
@@ -485,7 +485,7 @@ public partial class PackageInstallService
 			var shared = sharedAttributes.Contains((managed.Objid, managed.Attribute.ToUpperInvariant()));
 			if (HelperFunctions.ParseDbRef(managed.Objid) is DBRef dbref && !shared)
 			{
-				await writes.ClearAttributeAsync(dbref, managed.Attribute.Split('`'), cancellationToken);
+				await writes.ClearAttributeAsync(dbref, await StoredPathAsync(dbref, managed.Attribute, cancellationToken), cancellationToken);
 			}
 
 			await writes.RemoveManagedAttributeAsync(packageId, managed.Objid, managed.Attribute);

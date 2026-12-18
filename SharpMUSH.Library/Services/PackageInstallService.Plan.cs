@@ -307,7 +307,7 @@ public partial class PackageInstallService
 		foreach (var attribute in attributes)
 		{
 			var leaf = await attributeStore
-				.GetAttributeAsync(dbref, attribute.Split('`'), cancellationToken)
+				.GetAttributeAsync(dbref, await StoredPathAsync(dbref, attribute, cancellationToken), cancellationToken)
 				.LastOrDefaultAsync(cancellationToken);
 			if (leaf is not null)
 			{

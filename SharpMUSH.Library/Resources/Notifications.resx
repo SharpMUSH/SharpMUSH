@@ -2142,6 +2142,9 @@
   <data name="DbConfigSetFormat" xml:space="preserve">
     <value>{0} is now '{1}'. No stored attribute needs renaming.</value>
   </data>
+  <data name="DbConfigUsesWarningFormat" xml:space="preserve">
+    <value>Warning: {0} attributes on {1} objects still name attributes with {2} between their levels. Nothing is renamed back, so that code stops finding them. @dbconfig/set {3}={4} puts {2} back.</value>
+  </data>
   <data name="DbConfigRefusedFormat" xml:space="preserve">
     <value>{0} was not changed: {1}</value>
   </data>

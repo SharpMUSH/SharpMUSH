@@ -88,12 +88,18 @@ public partial class Commands
 					("Renames names with", MarkupText.Plain(preview.Adding.Length == 0 ? "nothing" : preview.Adding)),
 					("Attributes renamed", MarkupText.Plain(preview.Renames.ToString())),
 					("On objects", MarkupText.Plain(preview.Objects.ToString())),
-					("Keeping their names", MarkupText.Plain(preview.SkippedCount.ToString()))
+					("Keeping their names", MarkupText.Plain(preview.SkippedCount.ToString())),
+					.. preview.Removing.Length == 0
+						? []
+						: (IEnumerable<(string, MarkupText)>)[
+							("Stops separating", MarkupText.Plain(preview.Removing)),
+							("Code naming them", MarkupText.Plain($"{preview.Uses.Count} attributes on {preview.Uses.Objects} objects"))
+						]
 				]);
 				await NotifyService.Notify(executor, ServerLayout.Build(ServerLayout.Panel(
 					MarkupText.Plain(string.Format(ErrorMessages.Notifications.DbConfigPreviewHeaderFormat, TreeSeparatorsSetting,
 						preview.Separators)),
-					[fields, .. SkippedBlocks(preview.Skipped, preview.SkippedCount)]), 78, parser.HouseLook()), executor);
+					[fields, .. SkippedBlocks(preview.Skipped, preview.SkippedCount), .. UsesBlocks(preview.Uses)]), 78, parser.HouseLook()), executor);
 				return new CallState(preview.Renames.ToString());
 			default:
 				return CallState.Empty;
@@ -103,6 +109,7 @@ public partial class Commands
 	private async ValueTask<CallState> DbConfigSetAsync(AnySharpObject executor, string value)
 	{
 		var by = $"{executor.Object().Name}(#{executor.Object().Key})";
+		var before = Configuration.CurrentValue.Attribute.TreeSeparators ?? string.Empty;
 		switch (await SeparatorChange.StartAsync(value, by))
 		{
 			case Error<string> refused:
@@ -117,6 +124,13 @@ public partial class Commands
 						TreeSeparatorsSetting, job.Separators, job.Adding)
 					: NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.DbConfigSetFormat), executor,
 						TreeSeparatorsSetting, job.Separators));
+				if (AttributeTreeSeparators.Added(job.Separators, before) is { Length: > 0 } removing
+					&& await SeparatorChange.UsesAsync(removing) is { Count: > 0 } uses)
+				{
+					await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.DbConfigUsesWarningFormat), executor,
+						uses.Count, uses.Objects, removing, TreeSeparatorsSetting, before);
+				}
+
 				return new CallState(job.Separators);
 			default:
 				return CallState.Empty;
@@ -165,6 +179,25 @@ public partial class Commands
 			skipped.Select(skip => (IEnumerable<string>)[skip.Object, skip.Attribute, skip.Reason]));
 		return count > skipped.Count
 			? [new Rule(), listing, new TextBlock(MarkupText.Plain($"... and {count - skipped.Count} more."))]
+			: [new Rule(), listing];
+	}
+
+	/// <summary>
+	/// The code that names stored trees with a separator this change takes away, as a listing; nothing when there is
+	/// none. Nothing is renamed back, so that code stops finding what it names.
+	/// </summary>
+	private static Block[] UsesBlocks(AttributeTreeSeparatorUses uses)
+	{
+		if (uses.Count == 0)
+		{
+			return [];
+		}
+
+		Block listing = ServerLayout.Listing(
+			[new TableColumn(MarkupText.Plain("Object")), new TableColumn(MarkupText.Plain("Attribute")), new TableColumn(MarkupText.Plain("Names"))],
+			uses.Listed.Select(use => (IEnumerable<string>)[use.Object, use.Attribute, use.Names]));
+		return uses.Count > uses.Listed.Count
+			? [new Rule(), listing, new TextBlock(MarkupText.Plain($"... and {uses.Count - uses.Listed.Count} more."))]
 			: [new Rule(), listing];
 	}
 }
