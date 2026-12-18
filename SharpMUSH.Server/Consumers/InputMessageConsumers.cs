@@ -614,10 +614,11 @@ public class MSSPReportRequestConsumer(Services.MsspReportPublisher publisher) :
 }
 
 /// <summary>
-/// Where a connection server listens. The game's <c>port</c> and <c>ssl_port</c> follow it, so the MSSP report is
-/// sent again at once when it moved.
+/// Where a connection server listens. The game's <c>port</c> and <c>ssl_port</c> follow it, so when it moved the MSSP
+/// report is sent again at once and the Intermud-3 router is told the new port.
 /// </summary>
-public class TelnetListenersConsumer(TelnetListeners listeners, Services.MsspReportPublisher publisher)
+public class TelnetListenersConsumer(TelnetListeners listeners, Services.MsspReportPublisher publisher,
+	Services.Listings.Intermud.IntermudService intermud)
 	: IMessageConsumer<TelnetListenersMessage>
 {
 	public Task HandleAsync(TelnetListenersMessage message, CancellationToken cancellationToken = default)
@@ -625,6 +626,7 @@ public class TelnetListenersConsumer(TelnetListeners listeners, Services.MsspRep
 		if (listeners.Record((uint)Math.Max(0, message.TelnetPort), (uint)Math.Max(0, message.TelnetSslPort)))
 		{
 			publisher.RequestSend();
+			intermud.ListenersChanged();
 		}
 
 		return Task.CompletedTask;

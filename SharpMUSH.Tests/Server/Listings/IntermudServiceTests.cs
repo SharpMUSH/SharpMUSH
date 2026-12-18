@@ -20,6 +20,7 @@ public class IntermudServiceTests
 		public readonly TcpListener Router = new(IPAddress.Loopback, 0);
 		public readonly MemorySecrets Secrets = new();
 		public readonly IExpandedObjectDataService ServerData = MemoryServerData.Create();
+		public readonly TelnetListeners Listeners = new();
 		public readonly IntermudService Service;
 		public SharpMUSHOptions Options;
 
@@ -38,7 +39,7 @@ public class IntermudServiceTests
 			connections.GetAll().Returns(_ => AsyncEnumerable.Empty<IConnectionService.ConnectionData>());
 
 			Service = new IntermudService(ServerData, Secrets, wrapper, connections, Substitute.For<Mediator.IMediator>(),
-				TimeProvider.System, new TelnetListeners(), NullLogger<IntermudService>.Instance)
+				TimeProvider.System, Listeners, NullLogger<IntermudService>.Instance)
 			{
 				Router = new IntermudRouter("*test", "127.0.0.1", ((IPEndPoint)Router.LocalEndpoint).Port)
 			};
@@ -113,6 +114,33 @@ public class IntermudServiceTests
 		await Assert.That(status.MudsOnNetwork).IsEqualTo(2);
 		await Assert.That(harness.Secrets.Values[SecretDefinition.IntermudPassword.Name]).IsEqualTo("987654");
 		await Assert.That((await harness.ServerData.GetExpandedServerDataAsync<IntermudListingData>())!.MudlistId).IsEqualTo(42L);
+	}
+
+	/// <summary>
+	/// A game that joined on the port it stood in for (4201, before the connection server reported) starts its session
+	/// again once the connection server says it listens elsewhere, so the router lists the port players use.
+	/// </summary>
+	[Test]
+	public async Task AMovedListenerStartsTheSessionAgainWithTheNewPort()
+	{
+		await using var harness = new Harness();
+		await harness.Service.StartAsync(CancellationToken.None);
+		await harness.Service.JoinAsync();
+
+		using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+		using var first = await harness.Router.AcceptTcpClientAsync(timeout.Token);
+		var startup = (List<object?>)(await MudMode.ReadPacketAsync(first.GetStream(), timeout.Token))!;
+		await Assert.That(startup[9]).IsEqualTo(4201L);
+
+		harness.Listeners.Record(4201, 0);
+		harness.Service.ListenersChanged();
+		harness.Listeners.Record(4000, 0);
+		harness.Service.ListenersChanged();
+
+		using var second = await harness.Router.AcceptTcpClientAsync(timeout.Token);
+		var again = (List<object?>)(await MudMode.ReadPacketAsync(second.GetStream(), timeout.Token))!;
+		await Assert.That(again[0]).IsEqualTo("startup-req-3");
+		await Assert.That(again[9]).IsEqualTo(4000L);
 	}
 
 	[Test]

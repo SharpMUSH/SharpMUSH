@@ -60,6 +60,7 @@ public sealed class IntermudService(
 	private int _whoAnswered;
 	private string? _problem;
 	private IntermudListingData? _refusedFor;
+	private uint? _sentPort;
 
 	/// <summary>
 	/// <c>mud_name</c> values a game starts with. A game still called one of these is not joined: the
@@ -144,6 +145,34 @@ public sealed class IntermudService(
 		}
 
 		return await StatusAsync();
+	}
+
+	/// <summary>
+	/// The connection server said where it listens. The router keeps the port the startup packet named, so a session
+	/// that named another one starts again and names the new one: the game may have joined on the 4201 a <c>port</c> of 0
+	/// stands for before the connection server reported, or the listener may have moved.
+	/// </summary>
+	public void ListenersChanged()
+	{
+		var port = listeners.Advertised(options.CurrentValue.Net).Telnet;
+		lock (_gate)
+		{
+			if (_sentPort is not { } sent || sent == port)
+			{
+				return;
+			}
+
+			_sentPort = null;
+			_retry = FirstRetry;
+			try
+			{
+				_session?.Cancel();
+			}
+			catch (ObjectDisposedException)
+			{
+				// Between sessions: the next one reads the new port anyway.
+			}
+		}
 	}
 
 	protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -346,8 +375,14 @@ public sealed class IntermudService(
 		var mssp = MsspCatalog.Normalize(current.Mssp.Variables, out _);
 		var contact = mssp.TryGetValue("CONTACT", out var contacts) && contacts is [.., var address] ? address : "";
 
+		var port = listeners.Advertised(current.Net).Telnet;
+		lock (_gate)
+		{
+			_sentPort = port;
+		}
+
 		return new IntermudIdentity(settings.MudName, password, password == 0 ? 0 : settings.MudlistId,
-			(int)listeners.Advertised(current.Net).Telnet, $"SharpMUSH {Implementation.Generated.VersionInfo.SharpMUSHVersion}", "open", contact);
+			(int)port, $"SharpMUSH {Implementation.Generated.VersionInfo.SharpMUSHVersion}", "open", contact);
 	}
 
 	private async ValueTask<Result<long>> KeepPasswordAsync(long password)
