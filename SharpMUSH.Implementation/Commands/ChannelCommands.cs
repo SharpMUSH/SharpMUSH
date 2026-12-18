@@ -213,7 +213,7 @@ public partial class Commands
 
 			if (joinCheck.Warning is not null)
 			{
-				await NotifyService.Notify(executor, joinCheck.Warning, executor);
+				await NotifyService.Notify(executor, NoticeMarkup.Message("CHAT", joinCheck.Warning, NoticeKind.Warn), executor);
 			}
 
 			await Mediator.Send(new AddUserToChannelCommand(channel, executor));

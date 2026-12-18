@@ -1,7 +1,7 @@
 format: "1.28"
 package: info
 title: "Info files and journals"
-version: 1.8.0
+version: 1.8.1
 authors: [SharpMUSH]
 description: "+info and +pinfo files, and a journal per character whose entries can be shared."
 license: MIT
@@ -842,7 +842,7 @@ objects:
         > 
         > Nobody followed. She was sure of it.
         > .done
-        Done: Journal entry 3, The night market, is written. ...
+        [INFO] Done: Journal entry 3, The night market, is written. ...
         ```
       HELP`PINFO: |-
         `+pinfo` keeps private files, which only the character and staff read. It takes every switch `+info` does: `+pinfo`, `+pinfo <file>`, `+pinfo <file>=<text>`, `+pinfo/write`, `/get`, `/rename` and `/delete`. See `+help info`.

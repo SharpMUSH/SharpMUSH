@@ -29,10 +29,10 @@ public static partial class ErrorMessages
 		public const string ChatJoinDenied = "Permission to join denied.";
 		/// <summary>PennMUSH src/extchat.c:1355.</summary>
 		public const string ChatJoinOverrideSelf =
-			"CHAT: Warning: You don't meet channel join permissions! (joining anyway)";
+			"You don't meet channel join permissions! (joining anyway)";
 		/// <summary>PennMUSH src/extchat.c:1263.</summary>
 		public const string ChatJoinOverrideTarget =
-			"CHAT: Warning: Target does not meet channel join permissions! (joining anyway)";
+			"Target does not meet channel join permissions! (joining anyway)";
 		/// <summary>PennMUSH src/extchat.c:1541.</summary>
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
 		public const string ChatNotAllowedToSpeak = "Sorry, you're not allowed to speak on channel <{0}>.";
@@ -49,7 +49,7 @@ public static partial class ErrorMessages
 		/// <summary>PennMUSH src/extchat.c:1833.</summary>
 		public const string ChatCannotMakeThatType = "You can't make channels that type.";
 		/// <summary>PennMUSH src/extchat.c:1836.</summary>
-		public const string ChatChannelWillBeDisabled = "Warning: channel will be disabled.";
+		public const string ChatChannelWillBeDisabled = "Channel will be disabled.";
 		/// <summary>PennMUSH src/extchat.c:1049 — <c>list_partial_matches</c>, the header the ambiguity
 		/// refusal is followed by. Each matching channel name is appended after a space.</summary>
 		public const string ChatPartialMatchesAre = "CHAT: Partial matches are:";

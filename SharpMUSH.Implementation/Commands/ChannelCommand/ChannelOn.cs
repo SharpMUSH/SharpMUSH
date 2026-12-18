@@ -1,6 +1,7 @@
 using Mediator;
 using SharpMUSH.Library;
 using SharpMUSH.Library.Commands.Database;
+using SharpMUSH.Library.Markup;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Library.Definitions;
@@ -92,7 +93,7 @@ public static class ChannelOn
 
 		if (joinCheck.Warning is not null)
 		{
-			await NotifyService.Notify(executor, joinCheck.Warning, executor);
+			await NotifyService.Notify(executor, NoticeMarkup.Message("CHAT", joinCheck.Warning, NoticeKind.Warn), executor);
 		}
 
 		// Channel join/leave announcements are handled by the channel system

@@ -272,7 +272,7 @@ public class MailThreadTests
 
 		var heard = await Heard(player, () => Run(player, "@mail/reply/quick 1=Hi"));
 
-		await Assert.That(heard).Contains("Error: Too many switches passed to @mail.");
+		await Assert.That(heard).Contains("[MAIL] Error: Too many switches passed to @mail.");
 	}
 
 	[Test]

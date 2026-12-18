@@ -1048,7 +1048,8 @@ public partial class Commands
 			if (number == 0 && await MailDelivery.MailLimitAsync(AttributeService, Configuration, player) is var limit
 					&& mail.Length + 5 > limit)
 			{
-				await NotifyService.Notify(player.Object.DBRef, $"MAIL: Warning! Limit on inbox messages is {limit}!");
+				await NotifyService.Notify(player.Object.DBRef,
+					NoticeMarkup.Message("MAIL", $"Limit on inbox messages is {limit}!", NoticeKind.Warn));
 			}
 		}
 	}

@@ -326,7 +326,8 @@ public partial class Commands : ICommandRestrictionApplier
 	{
 		if (switches.Contains("NOEVAL"))
 		{
-			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.CommandNoevalNoLongerNoparse), executor);
+			await NotifyService.NotifyLocalizedNotice(executor, nameof(ErrorMessages.Notifications.CommandNoevalNoLongerNoparse), executor,
+				"COMMAND", NoticeKind.Warn);
 		}
 
 		if (await PermissionService.Check(executor, Requires.Any(PortalPermission.ConfigAdmin)) is PermissionRefusal refused)

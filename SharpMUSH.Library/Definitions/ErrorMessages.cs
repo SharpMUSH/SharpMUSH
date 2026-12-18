@@ -587,7 +587,8 @@ public static partial class ErrorMessages
 		/// <summary>PennMUSH <c>do_clone</c> (<c>src/create.c:712</c>): /PRESERVE is wizard-only, and refused rather than downgraded.</summary>
 		public const string ClonePreserveWizardOnly = "You cannot @CLONE/PRESERVE. Use normal @CLONE instead.";
 		/// <summary>PennMUSH <c>clone_object</c> (<c>src/create.c:653-654</c>), on what /PRESERVE actually carried across.</summary>
-		public const string ClonePreserveCarriedPrivileges = "Warning: @CLONE/PRESERVE on an object with WIZ, ROY, @powers, or @warnings.";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string ClonePreserveCarriedPrivileges = "{0} @CLONE/PRESERVE on an object with WIZ, ROY, @powers, or @warnings.";
 		public const string CannotCloneThisObjectType = "Cannot clone this object type.";
 		public const string NotMarkedForDestruction = "That object is not marked for destruction.";
 
@@ -994,7 +995,8 @@ public static partial class ErrorMessages
 		/// <summary>PennMUSH: when object is marked SAFE (standard mode).</summary>
 		public const string SafeObjectUseNuke = "That object is marked SAFE. Use @nuke to destroy it.";
 		/// <summary>PennMUSH do_destroy: @nuke of a SAFE object when REALLY_SAFE is off.</summary>
-		public const string SafeTargetScheduledAnyway = "Warning: Target is set SAFE, but scheduling for destruction anyway.";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string SafeTargetScheduledAnyway = "{0} Target is set SAFE, but scheduling for destruction anyway.";
 		/// <summary>PennMUSH what_to_destroy: plain @destroy of an object the actor does not own.</summary>
 		public const string NotYoursUseNuke = "That object does not belong to you. Use @nuke to destroy it.";
 		/// <summary>PennMUSH what_to_destroy: plain @destroy of a WIZARD thing.</summary>
@@ -1050,7 +1052,7 @@ public static partial class ErrorMessages
 		/// </summary>
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
 		public const string ZoneShouldHaveMoreSecureLockFormat =
-			"Zone {0} really should have a more secure zone-lock.";
+			"{0} Zone {1} really should have a more secure zone-lock.";
 		/// <summary>
 		/// <c>check_zone_lock</c>'s loose-lock advisory (<c>src/lock.c:983-987</c>): the lock passes for the
 		/// player's location, which is what <c>@lock/zone &lt;zone&gt;=player</c> rather than
@@ -1058,13 +1060,16 @@ public static partial class ErrorMessages
 		/// </summary>
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
 		public const string ZoneMayHaveLooseLockFormat =
-			"Warning: Zone {0} may have loose zone lock. Lock zones to =player, not player";
+			"{0} Zone {1} may have loose zone lock. Lock zones to =player, not player";
 		/// <summary><c>do_chzone</c>'s admin-owned warning (<c>src/set.c:453-456</c>).</summary>
-		public const string ChzoningAdminOwnedObject = "Warning: @chzoning admin-owned object!";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string ChzoningAdminOwnedObject = "{0} @chzoning admin-owned object!";
 		/// <summary><c>do_chzone</c>'s warning for a target that keeps its privileges (<c>src/set.c:479</c>).</summary>
-		public const string ChzoningPrivilegedPlayer = "Warning: @chzoning a privileged player.";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string ChzoningPrivilegedPlayer = "{0} @chzoning a privileged player.";
 		/// <summary><c>do_chzone</c>'s warning for a target that keeps TRUST (<c>src/set.c:481</c>).</summary>
-		public const string ChzoningTrustPlayer = "Warning: @chzoning a TRUST player.";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string ChzoningTrustPlayer = "{0} @chzoning a TRUST player.";
 
 		// --- Lock/Unlock messages aligned with PennMUSH src/lock.c ---
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
@@ -1293,7 +1298,7 @@ public static partial class ErrorMessages
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
 		public const string UsageAtCommandFormat = "Usage: @{0} <object>=<value>";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string ErrorDetailFormat = "Error: {0}";
+		public const string ErrorDetailFormat = "{0} {1}";
 		public const string UsageAddcom = "Usage: addcom <alias>=<channel>";
 		public const string AliasNameCannotBeEmpty = "Alias name cannot be empty.";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
@@ -1606,7 +1611,8 @@ public static partial class ErrorMessages
 		public const string IncludeErrorExecutingFormat = "Error executing included attribute: {0}";
 
 		public const string MailNoSuchUniquePlayer = "No such unique player: {0}.";
-		public const string MailTooManySwitches = "Error: Too many switches passed to @mail.";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string MailTooManySwitches = "{0} Too many switches passed to @mail.";
 		public const string MailBadArguments = "MAIL: Bad arguments to @mail. See 'help @mail' for usage.";
 
 		public const string PasswordOnlyPlayersHavePasswords = "Only players have passwords.";

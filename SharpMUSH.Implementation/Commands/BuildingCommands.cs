@@ -9,6 +9,7 @@ using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.ExpandedObjectData;
 using SharpMUSH.Library.Extensions;
+using SharpMUSH.Library.Markup;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Plugins;
@@ -342,7 +343,8 @@ public partial class Commands
 
 		if (safe && !reallySafe)
 		{
-			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.SafeTargetScheduledAnyway), executor);
+			await NotifyService.NotifyLocalizedNotice(executor, nameof(ErrorMessages.Notifications.SafeTargetScheduledAnyway), executor,
+				"DESTROY", NoticeKind.Warn);
 		}
 
 		await NotifyScheduledAsync(executor, obj, destroyOk, reallySafe);

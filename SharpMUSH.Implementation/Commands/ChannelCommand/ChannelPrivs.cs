@@ -2,6 +2,7 @@ using Mediator;
 using SharpMUSH.Library;
 using SharpMUSH.Library.Extensions;
 using SharpMUSH.Library.Commands.Database;
+using SharpMUSH.Library.Markup;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Library.Definitions;
@@ -73,7 +74,8 @@ public static class ChannelPrivs
 		// extchat.c:1836
 		if (privileges.HasPriv("Disabled"))
 		{
-			await NotifyService.Notify(executor, ErrorMessages.Notifications.ChatChannelWillBeDisabled, executor);
+			await NotifyService.Notify(executor,
+				NoticeMarkup.Message("CHAT", ErrorMessages.Notifications.ChatChannelWillBeDisabled, NoticeKind.Warn), executor);
 		}
 
 		await Mediator.Send(new UpdateChannelCommand(channel,

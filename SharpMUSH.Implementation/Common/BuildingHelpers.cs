@@ -10,6 +10,7 @@ using SharpMUSH.Library.Commands.Database;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Extensions;
+using SharpMUSH.Library.Markup;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Plugins;
@@ -1420,8 +1421,8 @@ public static class BuildingHelpers
 			|| clonedObj.Object().Warnings != WarningType.None
 			|| await clonedObj.Object().Powers.Value.AnyAsync())
 		{
-			await notifyService.NotifyLocalized(executor,
-				nameof(ErrorMessages.Notifications.ClonePreserveCarriedPrivileges), executor);
+			await notifyService.NotifyLocalizedNotice(executor,
+				nameof(ErrorMessages.Notifications.ClonePreserveCarriedPrivileges), executor, "CLONE", NoticeKind.Warn);
 		}
 	}
 

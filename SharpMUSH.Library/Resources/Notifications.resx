@@ -92,7 +92,7 @@
     <value>You cannot @CLONE/PRESERVE. Use normal @CLONE instead.</value>
   </data>
   <data name="ClonePreserveCarriedPrivileges" xml:space="preserve">
-    <value>Warning: @CLONE/PRESERVE on an object with WIZ, ROY, @powers, or @warnings.</value>
+    <value>{0} @CLONE/PRESERVE on an object with WIZ, ROY, @powers, or @warnings.</value>
   </data>
   <data name="CannotCloneThisObjectType" xml:space="preserve">
     <value>Cannot clone this object type.</value>
@@ -729,7 +729,7 @@
     <value>That object is marked SAFE. Use @nuke to destroy it.</value>
   </data>
   <data name="SafeTargetScheduledAnyway" xml:space="preserve">
-    <value>Warning: Target is set SAFE, but scheduling for destruction anyway.</value>
+    <value>{0} Target is set SAFE, but scheduling for destruction anyway.</value>
   </data>
   <data name="NotYoursUseNuke" xml:space="preserve">
     <value>That object does not belong to you. Use @nuke to destroy it.</value>
@@ -776,19 +776,19 @@
     <value>Unlocked zone {0} - automatically zone-locking to itself</value>
   </data>
   <data name="ZoneShouldHaveMoreSecureLockFormat" xml:space="preserve">
-    <value>Zone {0} really should have a more secure zone-lock.</value>
+    <value>{0} Zone {1} really should have a more secure zone-lock.</value>
   </data>
   <data name="ZoneMayHaveLooseLockFormat" xml:space="preserve">
-    <value>Warning: Zone {0} may have loose zone lock. Lock zones to =player, not player</value>
+    <value>{0} Zone {1} may have loose zone lock. Lock zones to =player, not player</value>
   </data>
   <data name="ChzoningAdminOwnedObject" xml:space="preserve">
-    <value>Warning: @chzoning admin-owned object!</value>
+    <value>{0} @chzoning admin-owned object!</value>
   </data>
   <data name="ChzoningPrivilegedPlayer" xml:space="preserve">
-    <value>Warning: @chzoning a privileged player.</value>
+    <value>{0} @chzoning a privileged player.</value>
   </data>
   <data name="ChzoningTrustPlayer" xml:space="preserve">
-    <value>Warning: @chzoning a TRUST player.</value>
+    <value>{0} @chzoning a TRUST player.</value>
   </data>
 
   <!-- Channel messages (CHAT: prefix) - note angle brackets require XML escaping -->
@@ -1261,7 +1261,7 @@
     <value>Usage: @{0} &lt;object&gt;=&lt;value&gt;</value>
   </data>
   <data name="ErrorDetailFormat" xml:space="preserve">
-    <value>Error: {0}</value>
+    <value>{0} {1}</value>
   </data>
 
   <!-- Channel management (addcom/delcom/comtitle) -->
@@ -1876,7 +1876,7 @@
     <value>Bad command name.</value>
   </data>
   <data name="CommandNoevalNoLongerNoparse" xml:space="preserve">
-    <value>WARNING: /NOEVAL no longer creates a Noparse command. Use /NOPARSE if that's what you meant.</value>
+    <value>{0} /NOEVAL no longer creates a Noparse command. Use /NOPARSE if that's what you meant.</value>
   </data>
   <data name="CommandAliasBadName" xml:space="preserve">
     <value>I can't alias a command to that!</value>
@@ -2401,7 +2401,7 @@
     <value>No such unique player: {0}.</value>
   </data>
   <data name="MailTooManySwitches" xml:space="preserve">
-    <value>Error: Too many switches passed to @mail.</value>
+    <value>{0} Too many switches passed to @mail.</value>
   </data>
   <data name="MailBadArguments" xml:space="preserve">
     <value>MAIL: Bad arguments to @mail. See 'help @mail' for usage.</value>

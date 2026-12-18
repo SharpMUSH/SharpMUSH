@@ -2,6 +2,7 @@ using SharpMUSH.Implementation.Commands.MailCommand;
 using SharpMUSH.Library.Attributes;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Markup;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
 using System.Collections.Immutable;
@@ -37,7 +38,8 @@ public partial class Commands
 				? switches.Except([.. replySwitches, "REPLY", "REPLYALL"]).Any()
 				: switches.Except(sendSwitches).Any() && switches.Length > 1)
 		{
-			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.MailTooManySwitches), executor);
+			await NotifyService.NotifyLocalizedNotice(executor, nameof(ErrorMessages.Notifications.MailTooManySwitches), executor, "MAIL",
+				NoticeKind.Error);
 			return new CallState(ErrorMessages.Returns.TooManySwitches);
 		}
 
