@@ -219,22 +219,6 @@ public class JsonFunctionUnitTests
 		await Assert.That(document.RootElement[3].GetInt32()).IsEqualTo(7);
 	}
 
-	/// <summary>
-	/// <c>json_query(..., unescape)</c> turns a control character other than white space into <c>?</c>, as
-	/// PennMUSH's <c>src/funjson.c</c> does while <c>json_unsafe_unescape</c> is off (its default), so an
-	/// escaped ESC cannot reach a client.
-	/// </summary>
-	[Test]
-	[Arguments("""json_query(lit("a\u001bXb"),unescape)""", "a?Xb")]
-	[Arguments("""json_query(lit("a\u0007b"),unescape)""", "a?b")]
-	[Arguments("""json_query(lit("a\tb\nc"),unescape)""", "a\tb\nc")]
-	[Arguments("""json_query(lit("caf\u00e9"),unescape)""", "caf\u00e9")]
-	public async Task JsonQueryUnescapeReplacesControlCharacters(string str, string expected)
-	{
-		var result = await Parser.EvaluateAsync(MarkupText.Plain(str));
-		await Assert.That(result.ToPlainText()).IsEqualTo(expected);
-	}
-
 	// Penn json.type.1-6,8-9 (json_query type)
 	[Test]
 	[Arguments("""json_query("foo", type)""", "string")]

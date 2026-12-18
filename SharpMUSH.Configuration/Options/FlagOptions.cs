@@ -70,7 +70,7 @@ public record FlagOptions(
 		public const string Room = "no_command";
 		public const string Thing = "no_command";
 		public const string Exit = "";
-		public const string Channel = "player";
+		public const string Channel = "";
 
 		/// <summary>The same lists, already split, for callers that build options directly.</summary>
 		public static string[] Split(string flags) =>

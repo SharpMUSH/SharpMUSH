@@ -1117,7 +1117,8 @@ thing_flags no_command
 #
 # For example, you might want:
 # channel_flags player quiet open hide_ok
-channel_flags player
+# With none listed, @channel/add with no privileges makes a channel with none.
+channel_flags
 
 
 # PennMUSH supports MSSP (Mud Server Status Protocol) which tells connecting
