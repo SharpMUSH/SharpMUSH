@@ -186,6 +186,19 @@ public class ConfigurationControllerTests
 		await Assert.That(response.Metadata).IsNotNull();
 	}
 
+	/// <summary>The topics follow the help as it stands, so help that goes away takes its links with it.</summary>
+	[Test]
+	public async Task HelpTopicsFollowTheHelpAsItChanges()
+	{
+		var resolver = HelpResolver();
+		var index = new ConfigHelpTopicIndex(resolver);
+		await Assert.That((await index.TopicsAsync())["port"]).IsEqualTo("@config net");
+
+		resolver.ListTopicsAsync("help").Returns(ValueTask.FromResult<IReadOnlyList<string>>([]));
+
+		await Assert.That(await index.TopicsAsync()).IsEmpty();
+	}
+
 	/// <summary>Each option carries the help topic that documents it, so the portal can link to it.</summary>
 	[Test]
 	public async Task GetConfiguration_NamesEachOptionsHelpTopic()
