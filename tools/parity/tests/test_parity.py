@@ -120,6 +120,18 @@ class NormalizeTests(unittest.TestCase):
         self.assertNotEqual(normalize("Player Name          On For   Idle  Doing\nAlice                    2s     0s"),
                             normalize("Player Name            On For   Idle  Doing\nAlice                      2s     0s"))
 
+    def test_notice_leads_compare_by_their_text(self):
+        self.assertEqual(normalize("[MAIL] Done: You sent your message to Alice."),
+                         normalize("MAIL: You sent your message to Alice."))
+        self.assertEqual(normalize("[bob] [MAIL] You have a new message (2) from Alice."),
+                         "[bob] <NOTICE> You have a new message (2) from Alice.")
+        self.assertEqual(normalize("[ZONE] Warning: @chzoning admin-owned object!"),
+                         normalize("Warning: @chzoning admin-owned object!"))
+
+    def test_a_notice_lead_on_one_side_only_still_differs(self):
+        self.assertNotEqual(normalize("[MAIL] You have no mail."), normalize("You have no mail."))
+        self.assertNotEqual(normalize("[MAIL] You have no mail."), normalize("MAIL: You have mail."))
+
     def test_other_text_is_untouched(self):
         self.assertEqual(normalize("a  b\tc"), "a  b\tc")
 

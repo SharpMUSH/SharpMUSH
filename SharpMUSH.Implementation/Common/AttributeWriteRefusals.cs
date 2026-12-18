@@ -39,8 +39,7 @@ internal static class AttributeWriteRefusals
 			{ } connection when key == nameof(ErrorMessages.Notifications.ErrorDetailFormat)
 				=> notifyService.NotifyLocalizedNotice(connection, key, executor, UnexplainedSource, NoticeKind.Error, MarkupText.Plain(error)),
 			{ } connection => notifyService.NotifyLocalized(connection, key, executor, args),
-			null when key == nameof(ErrorMessages.Notifications.ErrorDetailFormat)
-				=> notifyService.NotifyLocalizedNotice(executor, key, executor, UnexplainedSource, NoticeKind.Error, MarkupText.Plain(error)),
+			null when key == nameof(ErrorMessages.Notifications.ErrorDetailFormat) => notifyService.Notify(executor, error, executor),
 			null => notifyService.NotifyLocalized(executor, key, executor, args)
 		});
 
