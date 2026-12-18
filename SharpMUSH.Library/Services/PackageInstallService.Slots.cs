@@ -41,7 +41,7 @@ public partial class PackageInstallService
 	private async Task<Error<string>?> RefuseSlotDestinationsAsync(string packageId, IReadOnlyList<PackageSlotSpec> slots,
 		IReadOnlyDictionary<string, string> objidByRef)
 	{
-		// Keyed by the parsed reference, so two spellings of one object are one place.
+		// Keyed by the parsed reference and the name as the game reads it, so two spellings of one place are one place.
 		var taken = new Dictionary<(DBRef Store, string Attribute), string>();
 		foreach (var other in (await registry.GetInstalledPackagesAsync()).Where(p => p.Id != packageId))
 		{
@@ -50,7 +50,7 @@ public partial class PackageInstallService
 			{
 				if (HelperFunctions.ParseDbRef(byRef.GetValueOrDefault(slot.Ref!) ?? "") is DBRef store)
 				{
-					taken.TryAdd((store, slot.Attribute!.ToUpperInvariant()), PackageSlotNames.Full(other.Id, slot.Name));
+					taken.TryAdd((store, TypedName(slot.Attribute!).ToUpperInvariant()), PackageSlotNames.Full(other.Id, slot.Name));
 				}
 			}
 		}
@@ -64,7 +64,7 @@ public partial class PackageInstallService
 			}
 
 			var name = PackageSlotNames.Full(packageId, slot.Name);
-			var key = (store, slot.Attribute!.ToUpperInvariant());
+			var key = (store, TypedName(slot.Attribute!).ToUpperInvariant());
 			if (!taken.TryAdd(key, name))
 			{
 				clashes.Add($"slot {name}: {objid}/{slot.Attribute} already keeps slot {taken[key]}");
