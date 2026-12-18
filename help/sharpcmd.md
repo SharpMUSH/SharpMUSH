@@ -1432,7 +1432,7 @@ Whu? What is 'sdfsdf ert'?
 > &cmd.huh #0=$huh_command *: &typos %#=add(default(%#/typos,0),1) ; @pemit/sil %#=Huh? %b(Type "help" for help.) ; @break mod(get(%#/typos),10) ; @wall %n wins %p [ordinal(div(get(%#/typos),10))] typo trophy!
 > asfdsf (10 times)
 Huh? (Type "help" for help.) (10 times)
-Announcement: Room Zero shouts, "Dunce wins his first typo trophy!"
+[ANNOUNCEMENT] Room Zero shouts, "Dunce wins his first typo trophy!"
 ```
 
 

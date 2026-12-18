@@ -2526,6 +2526,12 @@
         ]
       },
       {
+        "id": "formatted",
+        "lookup": "@config formatted",
+        "heading": "Formatted options",
+        "aliases": []
+      },
+      {
         "id": "conflicts",
         "lookup": "@config conflicts",
         "heading": "What a tighter value finds",

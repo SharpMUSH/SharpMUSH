@@ -9,6 +9,7 @@
     {"id": "listing", "heading": "Listing options", "lookup": "@config listing"},
     {"id": "option", "heading": "One option", "lookup": "@config option"},
     {"id": "set", "heading": "Changing an option", "lookup": "@config set", "aliases": ["@config/set"]},
+    {"id": "formatted", "heading": "Formatted options", "lookup": "@config formatted"},
     {"id": "conflicts", "heading": "What a tighter value finds", "lookup": "@config conflicts", "aliases": ["@config/preview"]},
     {"id": "stored", "heading": "The stored configuration", "lookup": "@config stored", "aliases": ["@config/save"]}
   ]
@@ -35,6 +36,7 @@ For information about parameters, see [@config parameters].
 - [@config listing]: what a listing shows
 - [@config option]: one option's description, default and help
 - [@config set]: which values an option takes, and what cannot be set
+- [@config formatted]: options that keep colours, such as wall_prefix
 - [@config conflicts]: what a tighter name rule, limit or page log retention finds already in the game
 - [@config stored]: where a change is kept, and options the game does not read
 
@@ -80,6 +82,19 @@ When exactly one option matches, `@config` shows it on its own: what it does, it
 `@config/set <option>=<value>`
 
 The wizard-only `/set` switch changes the value of `<option>` to `<value>`. Booleans take yes/no, true/false or 1/0; numbers may be written with a leading `#`; an object option takes -1 for none. A value that does not fit the option, or that the configuration's own checks reject, is refused and nothing changes. Options naming files (the File and Message categories), the SQL credentials, and list-valued options (banned names, sitelock rules, restrictions; see [@sitelock]) cannot be set this way. Database settings, which rename stored data, are listed but set with [@dbconfig].
+
+## Formatted options
+
+Most options keep only the text of `<value>`. The wall prefixes (`wall_prefix`, `rwall_prefix`, `wizwall_prefix`) and the backup messages (`dump_message`, `dump_complete`, `dump_warning_1min`, `dump_warning_5min`) keep its colours too, so a value built with ansi() or tone() is shown as it was set. `config()` returns the value with its colours. The wall prefixes start as `[ANNOUNCEMENT]`, `[ADMIN]` and `[BROADCAST]`, drawn as the `[GAME]` notices are. The portal's configuration page edits these options with the format menu.
+
+```sharp
+> @config/set wall_prefix=[ansi(hr,Announcement:)]
+Option set.
+> @wall The game restarts in five minutes.
+Announcement: The game restarts in five minutes.
+```
+
+Output: the wall, with "Announcement:" in bright red.
 
 ## What a tighter value finds
 

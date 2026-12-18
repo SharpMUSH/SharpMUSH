@@ -44,9 +44,11 @@ More cosmetic options.
 - `page_aliases=<boolean>`: Are aliases included in page listings? For example, Foo(F) pages: Blah
 - `flags_on_examine=<boolean>`: Are flag names included when examining objects?
 - `ex_public_attribs=<boolean>`: Show visual attributes when examining objects you don't control?
-- `wizwall_prefix=<string>`: Prefix for @wizwall messages.
-- `rwall_prefix=<string>`: Prefix for @rwall messages.
-- `wall_prefix=<string>`: Prefix for @wall messages.
+- `wizwall_prefix=<string>`: Prefix for @wizwall messages. Default: `[BROADCAST]`.
+- `rwall_prefix=<string>`: Prefix for @rwall messages. Default: `[ADMIN]`.
+- `wall_prefix=<string>`: Prefix for @wall messages. Default: `[ANNOUNCEMENT]`.
+
+The three prefixes keep their colours (see [@config formatted]). Their defaults are drawn as the `[GAME]` notices are, bold in each reader's info colour.
 - `announce_connects=<boolean>`: Should (dis)connects be announced to non-HEAR_CONNECT players and to channels?
 - `chat_strip_quote=<boolean>`: Does +chan "foo strip the "?
 - `only_ascii_in_names=<boolean>`: Whether names may use only ASCII characters. On by default; off, a name may also use letters outside ASCII.
