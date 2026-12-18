@@ -86,6 +86,33 @@ public static class PlayPreferences
 	/// <summary>The longest the shortcut lists may be when written out.</summary>
 	public const int ShortcutsMaxLength = 16384;
 
+	/// <summary>Whether Play and the client play a sound when a new line arrives, as the <c>sound_</c> keys say.</summary>
+	public const string Sounds = "sounds";
+
+	/// <summary>The sound a new page plays.</summary>
+	public const string SoundPages = "sound_pages";
+
+	/// <summary>The sound a new channel line plays.</summary>
+	public const string SoundChannels = "sound_channels";
+
+	/// <summary>The sound any other new line plays: the room, emits, the game's replies.</summary>
+	public const string SoundActivity = "sound_activity";
+
+	/// <summary>
+	/// How many seconds a kind of line (pages, channel lines, the rest) must have been quiet before its sound plays
+	/// again, so a busy scene, a long listing or a replay after a reconnect plays one sound rather than one a line.
+	/// </summary>
+	public const string SoundQuiet = "sound_quiet";
+
+	/// <summary>How loud the sounds play, alert rules' included, from 0 to 100.</summary>
+	public const string SoundVolume = "sound_volume";
+
+	/// <summary>Whether the sounds play only while the character is out of sight: the tab is not in front, or the client shows another character.</summary>
+	public const string SoundBackground = "sound_background";
+
+	/// <summary>The sounds a kind of line can play, <c>None</c> first. They are made in the browser, so they need no files.</summary>
+	public static IReadOnlyList<string> SoundNames { get; } = ["None", "Chime", "Ping", "Knock", "Bell", "Pop", "Rise"];
+
 	/// <summary>The group's declaration.</summary>
 	public static PackagePreferenceGroupSpec Group { get; } = new(
 		GroupName,
@@ -109,11 +136,29 @@ public static class PlayPreferences
 			Json(CommGroups, "[]", 32768, "Channel groups", "Named sets of channels, each shown as one view with every line labelled with its channel."),
 			Json(Shortcuts, "[]", ShortcutsMaxLength, "Input shortcut keys", "Function and number pad keys that run a command line on Play."),
 			Json(ChannelLeads, "[]", ShortcutsMaxLength, "Channel leads", "Short leads that send the rest of a typed line to a channel."),
-			Text(Escape, "/", 1, "Escape character", "A line that starts with it skips the channel leads and goes as typed.")
+			Text(Escape, "/", 1, "Escape character", "A line that starts with it skips the channel leads and goes as typed."),
+			Boolean(Sounds, false, "Notification sounds", "Play a sound when a new page, channel line or other line arrives in Play or the client."),
+			Sound(SoundPages, "Chime", "Page sound", "The sound a new page plays."),
+			Sound(SoundChannels, "None", "Channel sound", "The sound a new channel line plays."),
+			Sound(SoundActivity, "Ping", "Activity sound", "The sound any other new line plays: the room, emits, the game's replies."),
+			Integer(SoundQuiet, 5, 1, 120, "Quiet time",
+				"Seconds a kind of line must have been quiet before its sound plays again, so a burst of lines plays one sound."),
+			Integer(SoundVolume, 60, 0, 100, "Sound volume", "How loud the sounds play, alert rules' included, from 0 to 100."),
+			Boolean(SoundBackground, true, "Only while out of sight",
+				"Play the sounds only while the character is out of sight: the tab is not in front, or the client shows another character.")
 		]);
 
 	private static PackagePreferenceSpec Boolean(string key, bool fallback, string label, string description)
 		=> new(key, PreferenceType.Boolean, fallback ? "1" : "0", [], null, null, Preferences.DefaultMaxLength, label, description);
+
+	/// <summary>One of <see cref="SoundNames"/>.</summary>
+	private static PackagePreferenceSpec Sound(string key, string fallback, string label, string description)
+		=> new(key, PreferenceType.Choice, fallback, SoundNames, null, null, Preferences.DefaultMaxLength, label, description);
+
+	/// <summary>A whole number from <paramref name="min"/> to <paramref name="max"/>.</summary>
+	private static PackagePreferenceSpec Integer(string key, int fallback, int min, int max, string label, string description)
+		=> new(key, PreferenceType.Integer, fallback.ToString(System.Globalization.CultureInfo.InvariantCulture), [], min, max,
+			Preferences.DefaultMaxLength, label, description);
 
 	/// <summary>A text preference holding at most <paramref name="maxLength"/> characters.</summary>
 	private static PackagePreferenceSpec Text(string key, string fallback, int maxLength, string label, string description)

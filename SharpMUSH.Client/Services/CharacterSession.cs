@@ -48,8 +48,10 @@ public sealed class CharacterSession(PlayTerminalServiceHost terminal, ICommFeed
 	internal void Seen() => Unseen = 0;
 
 	/// <summary>A new play connection, not yet connected: what a session is built over.</summary>
-	public static PlayTerminalServiceHost NewTerminal(IServiceProvider services) => new(
-		() => new PlayTerminalService(
+	public static PlayTerminalServiceHost NewTerminal(IServiceProvider services)
+	{
+		PlayTerminalServiceHost? host = null;
+		host = new PlayTerminalServiceHost(() => new PlayTerminalService(
 			ActivatorUtilities.CreateInstance<PlayWebSocketClientService>(services),
 			services.GetRequiredService<ILogger<TerminalService>>(),
 			services.GetRequiredService<ITerminalLoginTokens>(),
@@ -60,8 +62,27 @@ public sealed class CharacterSession(PlayTerminalServiceHost terminal, ICommFeed
 			services.GetService<IServiceProviderIsService>()?.IsService(typeof(HighlightRules)) is true
 				? new TerminalHighlights(
 					new Lazy<IHighlightMatcherSource>(services.GetRequiredService<HighlightRules>, LazyThreadSafetyMode.PublicationOnly),
-					new Lazy<TerminalAlerts>(services.GetRequiredService<TerminalAlerts>, LazyThreadSafetyMode.PublicationOnly))
+					new Lazy<TerminalAlerts>(services.GetRequiredService<TerminalAlerts>, LazyThreadSafetyMode.PublicationOnly),
+					new Lazy<INotificationSoundSource>(() => (INotificationSoundSource?)services.GetService<NotificationSounds>()
+						?? new FixedSounds(NotificationSoundSettings.Default), LazyThreadSafetyMode.PublicationOnly),
+					() => Shown(services, host),
+					services.GetService<TimeProvider>())
 				: null));
+		return host;
+	}
+
+	/// <summary>
+	/// Whether <paramref name="host"/> is the play connection the tab shows: on <c>/client</c>, a character in the
+	/// background is out of sight though the tab is in front.
+	/// </summary>
+	private static bool Shown(IServiceProvider services, PlayTerminalServiceHost? host)
+		=> services.GetService<CharacterSessionRegistry>() is not { } registry || ReferenceEquals(registry.Focused.Terminal, host);
+
+	/// <summary>Sounds that never change, for a host with no account settings.</summary>
+	private sealed class FixedSounds(NotificationSoundSettings settings) : INotificationSoundSource
+	{
+		public NotificationSoundSettings Current => settings;
+	}
 
 	/// <summary>A session over a new play connection: what <see cref="CharacterSessionRegistry"/> opens.</summary>
 	public static CharacterSession Open(IServiceProvider services) => Over(NewTerminal(services), services);

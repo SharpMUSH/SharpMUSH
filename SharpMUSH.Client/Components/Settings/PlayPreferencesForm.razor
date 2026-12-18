@@ -6,6 +6,8 @@
 @inject IStringLocalizer<SharedResource> Loc
 @inject PlaySettings Settings
 @inject HighlightRules Rules
+@inject NotificationSounds Sounds
+@inject TerminalAlerts Alerts
 @inject PlayInputShortcutStore Shortcuts
 @inject CommGroups Groups
 @inject ScreenReaderMode ScreenReader
@@ -15,7 +17,7 @@
 @implements IDisposable
 
 @* Play's group of Game preferences, in plain controls: switches that save as they change (how Play shows the output,
-   and how a scene's story and a channel or conversation show their lines), and the editors Play opens
+   and how a scene's story and a channel or conversation show their lines), the notification sounds, and the editors Play opens
    for the alerts, the input shortcuts and the channel groups, each with what it holds now. Then what belongs to this
    browser alone: screen reader mode and the saved log. The page offers the group's raw values, JSON included, under
    its advanced editing instead. *@
@@ -45,6 +47,38 @@
                 on => SaveAsync(PlayPreferences.CommTimes, on))
             @Switch("comm-classic", Loc["PrefPlayCommClassic"], Loc["PrefPlayCommClassicNote"], Settings.Get(PlayPreferences.CommClassic, false),
                 on => SaveAsync(PlayPreferences.CommClassic, on))
+        </ul>
+    </KitCard>
+
+    <KitCard Title="@Loc["PrefPlaySounds"]" Sub="@Loc["PrefOnAccountNote"]">
+        @{ var sounds = Sounds.Current; }
+        <ul class="play-prefs-list" data-group="sounds">
+            @Switch("sounds", Loc["PrefPlaySoundsOn"], Loc["PrefPlaySoundsOnNote"], sounds.On,
+                on => SaveAsync(PlayPreferences.Sounds, on))
+            @SoundRow("sound-pages", PlayPreferences.SoundPages, Loc["PrefPlaySoundPages"], sounds.Pages, sounds)
+            @SoundRow("sound-channels", PlayPreferences.SoundChannels, Loc["PrefPlaySoundChannels"], sounds.Channels, sounds)
+            @SoundRow("sound-activity", PlayPreferences.SoundActivity, Loc["PrefPlaySoundActivity"], sounds.Activity, sounds)
+            <li class="play-prefs-item" data-key="sound-quiet">
+                <div class="play-prefs-text">
+                    <span class="play-prefs-name">@Loc["PrefPlaySoundQuiet"]</span>
+                    <span class="play-prefs-note">@Loc["PrefPlaySoundQuietNote"]</span>
+                </div>
+                <MudNumericField T="int" Value="@((int)sounds.Quiet.TotalSeconds)" ValueChanged="@(v => SaveAsync(PlayPreferences.SoundQuiet, Math.Clamp(v, 1, 120)))"
+                                 Min="1" Max="120" Disabled="@(!sounds.On)" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                 Adornment="Adornment.End" AdornmentText="@Loc["PrefPlaySoundSeconds"]" Class="play-prefs-control"
+                                 UserAttributes="@(new Dictionary<string, object?> { ["name"] = "sound-quiet", ["aria-label"] = Loc["PrefPlaySoundQuiet"].Value })" />
+            </li>
+            <li class="play-prefs-item" data-key="sound-volume">
+                <div class="play-prefs-text">
+                    <span class="play-prefs-name" id="play-prefs-volume">@Loc["PrefPlaySoundVolume"]</span>
+                    <span class="play-prefs-note">@Loc["PrefPlaySoundVolumeNote"]</span>
+                </div>
+                <MudSlider T="int" Value="sounds.Volume" ValueChanged="@(v => SaveVolumeAsync(v))" Min="0" Max="100" Step="5"
+                           Disabled="@(!sounds.On)" Color="Color.Primary" ValueLabel="true" Immediate="false" Class="play-prefs-control"
+                           UserAttributes="@(new Dictionary<string, object?> { ["aria-labelledby"] = "play-prefs-volume" })" />
+            </li>
+            @Switch("sound-background", Loc["PrefPlaySoundBackground"], Loc["PrefPlaySoundBackgroundNote"], sounds.OutOfSightOnly,
+                on => SaveAsync(PlayPreferences.SoundBackground, on))
         </ul>
     </KitCard>
 
@@ -121,6 +155,7 @@
     {
         Settings.Changed += OnSettingChanged;
         Rules.Changed += Refresh;
+        Sounds.Changed += Refresh;
         Shortcuts.Changed += Refresh;
         Groups.Changed += Refresh;
         ScreenReader.Changed += Refresh;
@@ -133,6 +168,7 @@
     {
         Settings.Changed -= OnSettingChanged;
         Rules.Changed -= Refresh;
+        Sounds.Changed -= Refresh;
         Shortcuts.Changed -= Refresh;
         Groups.Changed -= Refresh;
         ScreenReader.Changed -= Refresh;
@@ -155,14 +191,52 @@
         </li>
     };
 
-    /// <summary>Saves a setting on the account, saying so when it was not saved, with a way to try again.</summary>
-    private async Task SaveAsync(string key, bool on)
+    /// <summary>
+    /// A kind of line's sound: its name, the sounds to choose from, and a button that plays the one chosen. Choosing
+    /// one plays it, since the click that chose it lets the browser play.
+    /// </summary>
+    private RenderFragment SoundRow(string name, string key, string label, HighlightSound sound, NotificationSoundSettings sounds) => __builder =>
     {
-        if (await Settings.SetAsync(key, on)) return;
+        <li class="play-prefs-item" data-key="@name">
+            <div class="play-prefs-text">
+                <span class="play-prefs-name">@label</span>
+            </div>
+            <MudSelect T="HighlightSound" Value="sound" ValueChanged="@(v => SaveSoundAsync(key, v))" Disabled="@(!sounds.On)"
+                       Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="play-prefs-control"
+                       UserAttributes="@(new Dictionary<string, object?> { ["name"] = name, ["aria-label"] = label })">
+                @foreach (var choice in Enum.GetValues<HighlightSound>())
+                {
+                    <MudSelectItem Value="choice">@Loc[$"TermHlSound{choice}"]</MudSelectItem>
+                }
+            </MudSelect>
+            <MudIconButton Icon="@Icons.Material.Outlined.PlayArrow" Size="Size.Small" Disabled="@(!sounds.On || sound == HighlightSound.None)"
+                           OnClick="() => Alerts.PreviewAsync(sound, sounds.Volume)"
+                           aria-label="@Loc["PrefPlaySoundPreview", label]" title="@Loc["PrefPlaySoundPreview", label]" />
+        </li>
+    };
+
+    private async Task SaveSoundAsync(string key, HighlightSound sound)
+    {
+        await Alerts.PreviewAsync(sound, Sounds.Current.Volume);
+        await SaveAsync(key, sound.ToString());
+    }
+
+    /// <summary>Saves the volume, playing the page sound at it so the player hears what they chose.</summary>
+    private async Task SaveVolumeAsync(int volume)
+    {
+        var sounds = Sounds.Current;
+        await Alerts.PreviewAsync(sounds.Pages != HighlightSound.None ? sounds.Pages : HighlightSound.Ping, volume);
+        await SaveAsync(PlayPreferences.SoundVolume, volume);
+    }
+
+    /// <summary>Saves a setting on the account, saying so when it was not saved, with a way to try again.</summary>
+    private async Task SaveAsync<T>(string key, T value)
+    {
+        if (await Settings.SetAsync(key, value)) return;
         Snackbar.Add(Loc["ResSaveFailedShort"], MudBlazor.Severity.Error, options =>
         {
             options.Action = Loc["Retry"];
-            options.OnClick = _ => SaveAsync(key, on);
+            options.OnClick = _ => SaveAsync(key, value);
         });
     }
 

@@ -9464,6 +9464,15 @@
   <data name="TermHlSoundKnock" xml:space="preserve">
     <value>Toc-toc</value>
   </data>
+  <data name="TermHlSoundBell" xml:space="preserve">
+    <value>Cloche</value>
+  </data>
+  <data name="TermHlSoundPop" xml:space="preserve">
+    <value>Pop</value>
+  </data>
+  <data name="TermHlSoundRise" xml:space="preserve">
+    <value>Montée</value>
+  </data>
   <data name="TermHlPreviewSound" xml:space="preserve">
     <value>Jouer le son</value>
   </data>

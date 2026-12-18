@@ -16,7 +16,8 @@ public enum NotificationPermission
 }
 
 /// <summary>
-/// The sounds and browser notifications Play's highlight rules raise, through <c>js/terminal-alerts.js</c>.
+/// The sounds and browser notifications Play's highlight rules raise, and the notification sound each kind of line
+/// plays (<see cref="NotificationSounds"/>), through <c>js/terminal-alerts.js</c>.
 /// </summary>
 /// <remarks>
 /// A burst of matching lines plays one sound, and leaves one notification per rule (the script's
@@ -30,17 +31,31 @@ public sealed class TerminalAlerts(IJSRuntime js)
 
 	/// <summary>Plays the rule's sound and raises its notification, as <paramref name="hit"/> says.</summary>
 	/// <param name="who">The character the line came to, which titles the notification.</param>
-	public async Task AlertAsync(HighlightHit hit, string text, string? who)
+	/// <param name="volume">How loud the sound plays, from 0 to 100.</param>
+	public async Task AlertAsync(HighlightHit hit, string text, string? who, int volume = 100)
 	{
 		if (hit.Sound != HighlightSound.None)
-			await CallAsync<bool>("SharpMUSH.Alerts.play", hit.Sound.ToString());
+			await CallAsync<bool>("SharpMUSH.Alerts.play", hit.Sound.ToString(), volume);
 		if (hit.Notify)
 			await CallAsync<bool>("SharpMUSH.Alerts.notify", string.IsNullOrWhiteSpace(who) ? "Play" : who, Body(text), $"sharpmush-hl-{hit.Rule.Id}");
 	}
 
-	/// <summary>Plays <paramref name="sound"/> now, for the rule editor.</summary>
-	public Task PreviewAsync(HighlightSound sound) =>
-		sound == HighlightSound.None ? Task.CompletedTask : CallAsync<bool>("SharpMUSH.Alerts.preview", sound.ToString());
+	/// <summary>
+	/// Plays the notification sound for a new line of <paramref name="comm"/>'s kind, as <paramref name="settings"/>
+	/// say, unless that kind arrived within the quiet time or, with <see cref="NotificationSoundSettings.OutOfSightOnly"/>,
+	/// the line's character is in sight.
+	/// </summary>
+	/// <param name="shown">The line's character is the one the tab shows.</param>
+	public Task CueAsync(TerminalLineComm comm, NotificationSoundSettings settings, bool shown) =>
+		settings.For(comm) is var sound && sound == HighlightSound.None
+			? Task.CompletedTask
+			: CallAsync<bool>("SharpMUSH.Alerts.cue", NotificationSoundSettings.KindOf(comm), sound.ToString(),
+				(int)settings.Quiet.TotalMilliseconds, settings.Volume, settings.OutOfSightOnly, shown);
+
+	/// <summary>Plays <paramref name="sound"/> now, for the rule editor and the sound settings.</summary>
+	/// <param name="volume">How loud it plays, from 0 to 100.</param>
+	public Task PreviewAsync(HighlightSound sound, int volume = 100) =>
+		sound == HighlightSound.None ? Task.CompletedTask : CallAsync<bool>("SharpMUSH.Alerts.preview", sound.ToString(), volume);
 
 	public async Task<NotificationPermission> PermissionAsync() =>
 		Parse(await CallAsync<string?>("SharpMUSH.Alerts.permission"));

@@ -10150,6 +10150,15 @@
   <data name="TermHlSoundKnock" xml:space="preserve">
     <value>Почукване</value>
   </data>
+  <data name="TermHlSoundBell" xml:space="preserve">
+    <value>Звънец</value>
+  </data>
+  <data name="TermHlSoundPop" xml:space="preserve">
+    <value>Пукване</value>
+  </data>
+  <data name="TermHlSoundRise" xml:space="preserve">
+    <value>Възход</value>
+  </data>
   <data name="TermHlPreviewSound" xml:space="preserve">
     <value>Пусни звука</value>
   </data>

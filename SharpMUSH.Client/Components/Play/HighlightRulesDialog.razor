@@ -5,6 +5,7 @@
 @inject IStringLocalizer<SharedResource> Loc
 @inject HighlightRules Rules
 @inject TerminalAlerts Alerts
+@inject NotificationSounds Sounds
 
 @* Play's highlight rules, as a list the player edits and then saves to the account (HighlightRules). Each rule is a
    card: what to look for and how to read it, which lines, and what a match does. A line typed in "Try a line",
@@ -111,7 +112,7 @@
                                     }
                                 </MudSelect>
                                 <MudIconButton Icon="@Icons.Material.Outlined.PlayArrow" Size="Size.Small" Disabled="@(rule.Sound == HighlightSound.None)"
-                                               OnClick="() => Alerts.PreviewAsync(rule.Sound)" aria-label="@Loc["TermHlPreviewSound"]" title="@Loc["TermHlPreviewSound"]" />
+                                               OnClick="() => Alerts.PreviewAsync(rule.Sound, Sounds.Current.Volume)" aria-label="@Loc["TermHlPreviewSound"]" title="@Loc["TermHlPreviewSound"]" />
                             </div>
                             <MudCheckBox T="bool" Value="rule.Notify" ValueChanged="v => SetNotifyAsync(rule, v)" Dense="true" Label="@Loc["TermHlNotify"]" Class="hl-check" />
                         </div>
@@ -221,7 +222,7 @@
     {
         rule.Sound = sound;
         // Choosing a sound plays it: the click that chose it lets the browser play.
-        await Alerts.PreviewAsync(sound);
+        await Alerts.PreviewAsync(sound, Sounds.Current.Volume);
     }
 
     private async Task SetNotifyAsync(Draft rule, bool notify)

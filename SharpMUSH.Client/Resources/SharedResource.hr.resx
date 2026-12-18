@@ -10150,6 +10150,15 @@
   <data name="TermHlSoundKnock" xml:space="preserve">
     <value>Kucanje</value>
   </data>
+  <data name="TermHlSoundBell" xml:space="preserve">
+    <value>Zvono</value>
+  </data>
+  <data name="TermHlSoundPop" xml:space="preserve">
+    <value>Pucanj</value>
+  </data>
+  <data name="TermHlSoundRise" xml:space="preserve">
+    <value>Uspon</value>
+  </data>
   <data name="TermHlPreviewSound" xml:space="preserve">
     <value>Pusti zvuk</value>
   </data>

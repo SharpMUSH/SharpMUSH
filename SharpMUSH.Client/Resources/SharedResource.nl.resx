@@ -10150,6 +10150,15 @@
   <data name="TermHlSoundKnock" xml:space="preserve">
     <value>Klop</value>
   </data>
+  <data name="TermHlSoundBell" xml:space="preserve">
+    <value>Bel</value>
+  </data>
+  <data name="TermHlSoundPop" xml:space="preserve">
+    <value>Plop</value>
+  </data>
+  <data name="TermHlSoundRise" xml:space="preserve">
+    <value>Stijging</value>
+  </data>
   <data name="TermHlPreviewSound" xml:space="preserve">
     <value>Geluid afspelen</value>
   </data>

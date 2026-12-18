@@ -10150,6 +10150,15 @@
   <data name="TermHlSoundKnock" xml:space="preserve">
     <value>Batida</value>
   </data>
+  <data name="TermHlSoundBell" xml:space="preserve">
+    <value>Sino</value>
+  </data>
+  <data name="TermHlSoundPop" xml:space="preserve">
+    <value>Estalo</value>
+  </data>
+  <data name="TermHlSoundRise" xml:space="preserve">
+    <value>Subida</value>
+  </data>
   <data name="TermHlPreviewSound" xml:space="preserve">
     <value>Tocar o som</value>
   </data>

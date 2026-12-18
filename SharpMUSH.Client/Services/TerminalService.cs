@@ -308,6 +308,7 @@ public partial class TerminalService(IWebSocketClientService wsService, ILogger<
 				PromptCleared();
 		}
 		AddLine(command, TerminalLineSource.Client);
+		highlights?.Sent();
 		await wsService.SendAsync(command);
 	}
 

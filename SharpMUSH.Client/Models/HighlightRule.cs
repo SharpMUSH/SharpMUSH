@@ -116,7 +116,10 @@ public enum HighlightColour
 	Danger
 }
 
-/// <summary>The sounds a rule can play. Made in the browser (Web Audio), so they need no files.</summary>
+/// <summary>
+/// The sounds a rule, or a kind of line (<see cref="Services.NotificationSounds"/>), can play. Made in the browser (Web
+/// Audio), so they need no files. The names are those of <c>PlayPreferences.SoundNames</c>, in the same order.
+/// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<HighlightSound>))]
 public enum HighlightSound
 {
@@ -129,7 +132,16 @@ public enum HighlightSound
 	Ping,
 
 	/// <summary>Two low taps.</summary>
-	Knock
+	Knock,
+
+	/// <summary>One bright note that rings on.</summary>
+	Bell,
+
+	/// <summary>A short note that drops in pitch.</summary>
+	Pop,
+
+	/// <summary>Three quick notes, each higher.</summary>
+	Rise
 }
 
 /// <summary>What a rule's look and rewrite apply to.</summary>

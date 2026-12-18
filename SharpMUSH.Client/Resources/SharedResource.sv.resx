@@ -10150,6 +10150,15 @@
   <data name="TermHlSoundKnock" xml:space="preserve">
     <value>Knack</value>
   </data>
+  <data name="TermHlSoundBell" xml:space="preserve">
+    <value>Klocka</value>
+  </data>
+  <data name="TermHlSoundPop" xml:space="preserve">
+    <value>Plopp</value>
+  </data>
+  <data name="TermHlSoundRise" xml:space="preserve">
+    <value>Stigning</value>
+  </data>
   <data name="TermHlPreviewSound" xml:space="preserve">
     <value>Spela ljudet</value>
   </data>

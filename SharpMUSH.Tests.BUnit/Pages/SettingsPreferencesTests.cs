@@ -64,6 +64,7 @@ public class SettingsPreferencesTests : BunitContext
 		Services.AddSingleton<PlaySettings>();
 		Services.AddSingleton<HighlightRules>();
 		Services.AddSingleton<TerminalAlerts>();
+		Services.AddSingleton<NotificationSounds>();
 		Services.AddSingleton<PlayInputShortcutStore>();
 		Services.AddSingleton<ICommGroupStore, PlayCommGroupStore>();
 		Services.AddSingleton<CommGroups>();
@@ -124,8 +125,12 @@ public class SettingsPreferencesTests : BunitContext
 
 		await Assert.That(cut.FindAll(".play-prefs-item").Select(li => li.GetAttribute("data-key")).ToList())
 			.IsEquivalentTo(["echo", "hide-pages", "hide-channels", "input-examples", "story-portraits", "story-names", "story-times",
-				"comm-times", "comm-classic", "highlights", "shortcuts", "commgroups", "screen-reader", "keep-logs"]);
+				"comm-times", "comm-classic", "sounds", "sound-pages", "sound-channels", "sound-activity", "sound-quiet", "sound-volume",
+				"sound-background", "highlights", "shortcuts", "commgroups", "screen-reader", "keep-logs"]);
 		await Assert.That(cut.Find("input[name=echo]").HasAttribute("checked")).IsFalse().Because("echo starts off");
+		await Assert.That(cut.Find("input[name=sounds]").HasAttribute("checked")).IsFalse().Because("notification sounds start off");
+		await Assert.That(cut.Find("input[name=sound-background]").HasAttribute("checked")).IsTrue()
+			.Because("turned on, they sound only for a character out of sight");
 		await Assert.That(cut.FindAll("textarea")).IsEmpty();
 		await Assert.That(cut.FindAll(".settings-prefs-item")).IsEmpty();
 
@@ -133,6 +138,25 @@ public class SettingsPreferencesTests : BunitContext
 
 		cut.WaitForElement(".settings-prefs-item[data-key=echo]");
 		await Assert.That(cut.FindAll(".play-prefs")).IsEmpty();
+	}
+
+	[Test]
+	public async Task TheSoundChoices_WaitForTheSoundsToBeTurnedOn()
+	{
+		var cut = Render<SettingsPreferences>(p => p.Add(x => x.Package, "portal").Add(x => x.Name, "play"));
+		cut.WaitForElement(".play-prefs-item[data-key=sound-pages]");
+		var preview = () => cut.Find(".play-prefs-item[data-key=sound-pages] button.mud-icon-button");
+
+		await Assert.That(preview().HasAttribute("disabled")).IsTrue().Because("the sounds start off");
+
+		await cut.Find("input[name=sounds]").ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = true });
+
+		cut.WaitForState(() => !preview().HasAttribute("disabled"));
+		await preview().ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+		var played = JSInterop.Invocations.Where(i => i.Identifier == "SharpMUSH.Alerts.preview").ToList();
+		await Assert.That(played.Count).IsEqualTo(1);
+		await Assert.That(played[0].Arguments[0]).IsEqualTo("Chime").Because("a page chimes until another sound is chosen");
+		await Assert.That(played[0].Arguments[1]).IsEqualTo(60);
 	}
 
 	[Test]

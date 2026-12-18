@@ -44,13 +44,42 @@ public class TerminalHighlightsTests
 
 	private sealed record Rig(TerminalService Terminal, IWebSocketClientService Ws, FakeAlertsJs Alerts);
 
-	private static async Task<Rig> ConnectedAsync(TerminalResumeSlot? slot = null, params HighlightRule[] rules)
+	private sealed class Sounds(NotificationSoundSettings settings) : INotificationSoundSource
+	{
+		public NotificationSoundSettings Current { get; } = settings;
+	}
+
+	/// <summary>A clock that moves only when told.</summary>
+	private sealed class ManualClock : TimeProvider
+	{
+		public long Ticks { get; set; } = 1_000_000;
+
+		public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
+		public override long GetTimestamp() => Ticks;
+
+		public void Advance(TimeSpan by) => Ticks += by.Ticks;
+	}
+
+	/// <summary>Sounds on: a chime for pages, a knock for channel lines, a ping for the rest.</summary>
+	private static readonly NotificationSoundSettings SoundsOn = NotificationSoundSettings.Default with
+	{
+		On = true,
+		Channels = HighlightSound.Knock
+	};
+
+	private static Task<Rig> ConnectedAsync(TerminalResumeSlot? slot = null, params HighlightRule[] rules)
+		=> ConnectedAsync(slot, null, null, null, rules);
+
+	private static async Task<Rig> ConnectedAsync(TerminalResumeSlot? slot, NotificationSoundSettings? sounds,
+		Func<bool>? shown, TimeProvider? time, params HighlightRule[] rules)
 	{
 		var ws = Substitute.For<IWebSocketClientService>();
 		ws.ResumeSlot.Returns(slot);
 		var alerts = new FakeAlertsJs();
 		var highlights = new TerminalHighlights(new Lazy<IHighlightMatcherSource>(new Rules(rules.Length == 0 ? [AnnRule] : rules)),
-			new Lazy<TerminalAlerts>(new TerminalAlerts(alerts)));
+			new Lazy<TerminalAlerts>(new TerminalAlerts(alerts)),
+			sounds is null ? null : new Lazy<INotificationSoundSource>(new Sounds(sounds)), shown, time);
 		var svc = new TerminalService(ws, Substitute.For<ILogger<TerminalService>>(), highlights: highlights);
 		await svc.ConnectAsync("ws://localhost:4202/ws");
 		svc.ConnectedPlayerName = "Bob";
@@ -259,5 +288,149 @@ public class TerminalHighlightsTests
 
 		await Assert.That(Last(rig).Hidden).IsTrue();
 		await Assert.That(rig.Alerts.Count("SharpMUSH.Alerts.play")).IsEqualTo(1);
+	}
+
+	private static readonly HighlightRule Quiet = new("q", "nothing matches this", Colour: HighlightColour.Warn);
+
+	private static (string Kind, string Sound, object? Quiet, object? Volume, bool OutOfSight, bool Shown)[] Cues(Rig rig) =>
+		rig.Alerts.Calls.Where(c => c.Call == "SharpMUSH.Alerts.cue")
+			.Select(c => ((string)c.Args[0]!, (string)c.Args[1]!, c.Args[2], c.Args[3], c.Args[4] is true, c.Args[5] is true)).ToArray();
+
+	[Test]
+	public async Task With_sounds_off_no_line_cues()
+	{
+		var rig = await ConnectedAsync(null, NotificationSoundSettings.Default, null, null, Quiet);
+
+		Receive(rig, 1, LineFrame("Ann pages: hi", "page"));
+		Receive(rig, 2, LineFrame("Ann waves."));
+
+		await Assert.That(rig.Alerts.Calls).IsEmpty();
+	}
+
+	[Test]
+	public async Task Each_kind_of_line_cues_its_own_sound()
+	{
+		var rig = await ConnectedAsync(null, SoundsOn, null, null, Quiet);
+
+		Receive(rig, 1, LineFrame("Ann pages: hi", "page"));
+		Receive(rig, 2, LineFrame("[Public] Ann says, \"hi\"", "channel"));
+		Receive(rig, 3, LineFrame("Ann waves."));
+
+		var cues = Cues(rig);
+		await Assert.That(cues.Select(c => (c.Kind, c.Sound)).ToArray())
+			.IsEquivalentTo([("page", "Chime"), ("channel", "Knock"), ("activity", "Ping")]);
+		await Assert.That(cues[0].Quiet).IsEqualTo(5000);
+		await Assert.That(cues[0].Volume).IsEqualTo(60);
+		await Assert.That(cues[0].OutOfSight).IsTrue();
+		await Assert.That(cues[0].Shown).IsTrue();
+	}
+
+	[Test]
+	public async Task A_kind_set_to_no_sound_cues_nothing()
+	{
+		var rig = await ConnectedAsync(null, SoundsOn with { Activity = HighlightSound.None }, null, null, Quiet);
+
+		Receive(rig, 1, LineFrame("Ann waves."));
+
+		await Assert.That(Cues(rig)).IsEmpty();
+	}
+
+	[Test]
+	public async Task One_frame_of_several_lines_cues_once()
+	{
+		var rig = await ConnectedAsync(null, SoundsOn, null, null, Quiet);
+
+		Receive(rig, 1, LineFrame("A long listing\nof many lines\nall in one frame"));
+
+		await Assert.That(Cues(rig).Length).IsEqualTo(1);
+	}
+
+	[Test]
+	public async Task A_frame_cued_for_is_not_cued_again_after_a_reload()
+	{
+		var store = new TerminalResumeStore(new FakeResumeJs());
+		var before = await store.OpenAsync("play", Alice);
+		await before.SaveAsync(new TerminalResumePoint("tok", 3));
+		var first = await ConnectedAsync(before, SoundsOn, null, null, Quiet);
+		Receive(first, 4, LineFrame("Ann waves."));
+
+		var second = await ConnectedAsync(await store.OpenAsync("play", Alice), SoundsOn, null, null, Quiet);
+		Receive(second, 4, LineFrame("Ann waves."));
+		Receive(second, 5, LineFrame("Ann sits."));
+
+		await Assert.That(Cues(first).Length).IsEqualTo(1);
+		await Assert.That(Cues(second).Length).IsEqualTo(1).Because("frame 4 was claimed before the reload; frame 5 is new");
+	}
+
+	[Test]
+	public async Task A_restored_screen_never_cues()
+	{
+		var rig = await ConnectedAsync(null, SoundsOn, null, null, Quiet);
+
+		rig.Terminal.MarkEarlier([new TerminalLine(DateTime.Now, "Ann waves.", TerminalLineSource.Server) { Seq = 3 }]);
+
+		await Assert.That(Cues(rig)).IsEmpty();
+	}
+
+	[Test]
+	public async Task A_rule_with_its_own_sound_plays_that_rather_than_the_kinds()
+	{
+		var rig = await ConnectedAsync(null, SoundsOn, null, null, AnnRule);
+
+		Receive(rig, 1, LineFrame("Ann pages: hi", "page"));
+
+		await Assert.That(rig.Alerts.Count("SharpMUSH.Alerts.play")).IsEqualTo(1);
+		var play = rig.Alerts.Calls.Single(c => c.Call == "SharpMUSH.Alerts.play");
+		await Assert.That(play.Args[0]).IsEqualTo("Chime");
+		await Assert.That(play.Args[1]).IsEqualTo(60).Because("the rule's sound plays at the player's volume");
+		await Assert.That(Cues(rig)).IsEmpty();
+	}
+
+	[Test]
+	public async Task A_rule_that_only_notifies_leaves_the_kinds_sound()
+	{
+		var rig = await ConnectedAsync(null, SoundsOn, null, null, AnnRule with { Sound = HighlightSound.None });
+
+		Receive(rig, 1, LineFrame("Ann pages: hi", "page"));
+
+		await Assert.That(rig.Alerts.Count("SharpMUSH.Alerts.notify")).IsEqualTo(1);
+		await Assert.That(Cues(rig).Select(c => c.Sound).ToArray()).IsEquivalentTo(["Chime"]);
+	}
+
+	[Test]
+	public async Task A_line_a_rule_hides_plays_no_kinds_sound()
+	{
+		var rig = await ConnectedAsync(null, SoundsOn, null, null, new HighlightRule("h", "spam", Colour: HighlightColour.None, Hide: true));
+
+		Receive(rig, 1, LineFrame("spam spam spam"));
+
+		await Assert.That(Cues(rig)).IsEmpty();
+	}
+
+	[Test]
+	public async Task Lines_just_after_the_player_sends_are_its_echo_and_play_no_kinds_sound()
+	{
+		var clock = new ManualClock();
+		var rig = await ConnectedAsync(null, SoundsOn, null, clock, Quiet);
+
+		await rig.Terminal.SendAsync("say hi");
+		Receive(rig, 1, LineFrame("You say, \"hi\""));
+		clock.Advance(TerminalHighlights.EchoWindow);
+		Receive(rig, 2, LineFrame("Ann says, \"hello\""));
+
+		await Assert.That(Cues(rig).Length).IsEqualTo(1);
+	}
+
+	[Test]
+	public async Task A_character_the_tab_does_not_show_cues_as_out_of_sight()
+	{
+		var shown = false;
+		var rig = await ConnectedAsync(null, SoundsOn, () => shown, null, Quiet);
+
+		Receive(rig, 1, LineFrame("Ann waves."));
+		shown = true;
+		Receive(rig, 2, LineFrame("Ann sits."));
+
+		await Assert.That(Cues(rig).Select(c => c.Shown).ToArray()).IsEquivalentTo([false, true], TUnit.Assertions.Enums.CollectionOrdering.Matching);
 	}
 }

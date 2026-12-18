@@ -10150,6 +10150,15 @@
   <data name="TermHlSoundKnock" xml:space="preserve">
     <value>Bătaie</value>
   </data>
+  <data name="TermHlSoundBell" xml:space="preserve">
+    <value>Clopoțel</value>
+  </data>
+  <data name="TermHlSoundPop" xml:space="preserve">
+    <value>Pocnet</value>
+  </data>
+  <data name="TermHlSoundRise" xml:space="preserve">
+    <value>Urcare</value>
+  </data>
   <data name="TermHlPreviewSound" xml:space="preserve">
     <value>Redă sunetul</value>
   </data>

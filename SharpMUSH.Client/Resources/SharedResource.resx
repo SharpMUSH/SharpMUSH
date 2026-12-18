@@ -15057,6 +15057,15 @@
   <data name="TermHlSoundKnock" xml:space="preserve">
     <value>Knock</value>
   </data>
+  <data name="TermHlSoundBell" xml:space="preserve">
+    <value>Bell</value>
+  </data>
+  <data name="TermHlSoundPop" xml:space="preserve">
+    <value>Pop</value>
+  </data>
+  <data name="TermHlSoundRise" xml:space="preserve">
+    <value>Rise</value>
+  </data>
   <data name="TermHlPreviewSound" xml:space="preserve">
     <value>Play the sound</value>
   </data>
@@ -15314,6 +15323,48 @@
   </data>
   <data name="PrefPlayTools" xml:space="preserve">
     <value>Alerts, shortcuts and channel groups</value>
+  </data>
+  <data name="PrefPlaySounds" xml:space="preserve">
+    <value>Notification sounds</value>
+  </data>
+  <data name="PrefPlaySoundsOn" xml:space="preserve">
+    <value>Play sounds</value>
+  </data>
+  <data name="PrefPlaySoundsOnNote" xml:space="preserve">
+    <value>Play a sound when something new arrives in Play or the client: a page, a channel message, or anything else.</value>
+  </data>
+  <data name="PrefPlaySoundPages" xml:space="preserve">
+    <value>Pages</value>
+  </data>
+  <data name="PrefPlaySoundChannels" xml:space="preserve">
+    <value>Channel messages</value>
+  </data>
+  <data name="PrefPlaySoundActivity" xml:space="preserve">
+    <value>Everything else</value>
+  </data>
+  <data name="PrefPlaySoundPreview" xml:space="preserve">
+    <value>Hear the sound for {0}</value>
+  </data>
+  <data name="PrefPlaySoundQuiet" xml:space="preserve">
+    <value>Quiet time</value>
+  </data>
+  <data name="PrefPlaySoundQuietNote" xml:space="preserve">
+    <value>Each kind plays its sound again only once it has been quiet this long, so a busy scene or a long listing plays one sound.</value>
+  </data>
+  <data name="PrefPlaySoundSeconds" xml:space="preserve">
+    <value>seconds</value>
+  </data>
+  <data name="PrefPlaySoundVolume" xml:space="preserve">
+    <value>Volume</value>
+  </data>
+  <data name="PrefPlaySoundVolumeNote" xml:space="preserve">
+    <value>How loud the sounds play, the alert sounds included.</value>
+  </data>
+  <data name="PrefPlaySoundBackground" xml:space="preserve">
+    <value>Only while out of sight</value>
+  </data>
+  <data name="PrefPlaySoundBackgroundNote" xml:space="preserve">
+    <value>Stay quiet while you are looking at the character. Sounds play when the tab is in the background, or the client shows another character.</value>
   </data>
   <data name="PrefPlayAlertsNote" xml:space="preserve">
     <value>Colour, hide or rewrite lines from the game, or play a sound or raise a notification when one matches.</value>
