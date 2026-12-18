@@ -28,17 +28,25 @@ public class ConfigurationControllerTests
 		var logger = Substitute.For<ILogger<ConfigurationController>>();
 		var config = StoreConfigOptionWriter.Create(database, wrapper, reloadService);
 		return new ConfigurationController(wrapper, config, Substitute.For<IConfigConflictService>(),
-			new MushCnfImportService(config, database, Substitute.For<ISecretStore>(), NullLogger<MushCnfImportService>.Instance), Substitute.For<IAuditLog>(), logger)
+			new MushCnfImportService(config, database, Substitute.For<ISecretStore>(), NullLogger<MushCnfImportService>.Instance), Substitute.For<IAuditLog>(), new ConfigHelpTopicIndex(NoHelp()), logger)
 		{
 			ControllerContext = new() { HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext() }
 		};
+	}
+
+	/// <summary>A help corpus with no topics.</summary>
+	private static IHelpTopicResolver NoHelp()
+	{
+		var resolver = Substitute.For<IHelpTopicResolver>();
+		resolver.ListTopicsAsync(Arg.Any<string>()).Returns(ValueTask.FromResult<IReadOnlyList<string>>([]));
+		return resolver;
 	}
 
 	[TUnit.Core.Test]
 	public async Task GetConfiguration_ReturnsOk()
 	{
 		var controller = CreateController();
-		var result = controller.GetConfiguration();
+		var result = await controller.GetConfiguration();
 
 		await Assert.That(result.Result).IsTypeOf<OkObjectResult>();
 		var ok = (OkObjectResult)result.Result!;
@@ -253,6 +261,7 @@ public class ConfigurationControllerTests
 			wrapper, config, Substitute.For<IConfigConflictService>(),
 			new MushCnfImportService(config, database, Substitute.For<ISecretStore>(), NullLogger<MushCnfImportService>.Instance),
 			Substitute.For<IAuditLog>(),
+			new ConfigHelpTopicIndex(NoHelp()),
 			Substitute.For<ILogger<ConfigurationController>>());
 
 		var updates = new Dictionary<string, JsonElement>

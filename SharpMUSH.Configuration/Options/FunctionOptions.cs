@@ -6,7 +6,8 @@ public record FunctionOptions(
 		Category = "Function",
 		Description = "Enable additional security checks for user-defined functions",
 		Group = "Security",
-		Order = 1)]
+		Order = 1,
+		Unused = "The privilege rule described in help u() always applies.")]
 	bool SaferUserFunctions,
 
 	[property: SharpConfig(

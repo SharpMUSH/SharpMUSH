@@ -3,6 +3,7 @@
 @attribute [Authorize(Policy = "config.admin")]
 @implements IAsyncDisposable
 @using SharpMUSH.Client.Services
+@using SharpMUSH.Client.Components.Help
 @using SharpMUSH.Library.API
 @inject DatabaseSettingsService Settings
 @inject IDialogService DialogService
@@ -27,27 +28,54 @@
         }
         else if (_settings is { } settings)
         {
+            <LiveAnnouncer @ref="_announcer" Label="@Loc["AdmDbSepTitle"]" />
             <KitCard Title="@Loc["AdmDbSepTitle"]">
-                <div class="dbset-body">
-                    <p class="dbset-text">@Loc["AdmDbSepExplain"]</p>
-                    <div class="dbset-now">
-                        <span class="dbset-label">@Loc["AdmDbSepNow"]</span>
-                        <code class="dbset-value">@SeparatorsText(settings.TreeSeparators)</code>
+                <Controls>
+                    <HelpTopicLink Topic="@HelpTopic" Subject="@Loc["AdmDbSepTitle"]" />
+                </Controls>
+                <ChildContent>
+                    <div class="dbset-body">
+                        <p class="dbset-text">@Loc["AdmDbSepExplain"]</p>
+                        <div class="dbset-now">
+                            <span class="dbset-label">@Loc["AdmDbSepNow"]</span>
+                            <strong class="dbset-value">@SeparatorsText(settings.TreeSeparators)</strong>
+                        </div>
+                        <fieldset class="dbset-picker" disabled="@(Running || _applying)">
+                            <legend class="dbset-label">@Loc["AdmDbSepField"]</legend>
+                            <div class="dbset-seps">
+                                <span class="dbset-sep dbset-sep--on dbset-sep--fixed" title="@Loc["AdmDbSepAlways"]">
+                                    <span class="dbset-sep-head"><span class="dbset-sep-char" aria-hidden="true">`</span><span class="dbset-sep-name">@CharName('`')</span></span>
+                                    <span class="dbset-sep-example">DATA`NAME</span>
+                                    <span class="dbset-sep-note">@Loc["AdmDbSepAlways"]</span>
+                                </span>
+                                @foreach (var character in settings.Allowed)
+                                {
+                                    var on = _wanted.Contains(character);
+                                    var noteId = $"dbset-sep-note-{(int)character}";
+                                    <button type="button" class="dbset-sep @(on ? "dbset-sep--on" : "")" aria-pressed="@(on ? "true" : "false")"
+                                            aria-label="@string.Format(Loc["AdmDbSepToggle"], Named(character), $"DATA{character}NAME")" aria-describedby="@noteId"
+                                            @onclick="@(() => ToggleAsync(settings, character))">
+                                        <span class="dbset-sep-head" aria-hidden="true"><span class="dbset-sep-char">@character</span><span class="dbset-sep-name">@CharName(character)</span></span>
+                                        <span class="dbset-sep-example" aria-hidden="true">DATA@(character)NAME</span>
+                                        @if (_busy && on != settings.TreeSeparators.Contains(character))
+                                        {
+                                            <span class="dbset-sep-note" id="@noteId">@Loc["AdmDbSepChecking"]</span>
+                                        }
+                                        else if (on != settings.TreeSeparators.Contains(character))
+                                        {
+                                            <span class="dbset-sep-note" id="@noteId">@(on ? Loc["AdmDbSepAdding"] : Loc["AdmDbSepRemoving"])</span>
+                                        }
+                                    </button>
+                                }
+                            </div>
+                            <p class="dbset-text dbset-text--dim">@Loc["AdmDbSepAllowed"]</p>
+                        </fieldset>
+                        @if (Running)
+                        {
+                            <p class="dbset-text dbset-text--dim">@Loc["AdmDbSepRunningLocked"]</p>
+                        }
                     </div>
-                    <div class="dbset-form">
-                        <MudTextField T="string" Value="@_wanted" ValueChanged="@WantedChanged"
-                                      Label="@Loc["AdmDbSepField"]" Placeholder="."
-                                      HelperText="@Loc["AdmDbSepAllowed"]"
-                                      Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true"
-                                      Disabled="@Running" Class="dbset-field" />
-                        <CapsuleButton Icon="@Icons.Material.Outlined.Preview" Disabled="@(_busy || Running)"
-                                       OnClick="PreviewAsync" Class="dbset-preview">@Loc["AdmDbSepPreview"]</CapsuleButton>
-                    </div>
-                    @if (Running)
-                    {
-                        <p class="dbset-text dbset-text--dim">@Loc["AdmDbSepRunningLocked"]</p>
-                    }
-                </div>
+                </ChildContent>
             </KitCard>
 
             @if (_preview is { } preview && !Running)
@@ -55,14 +83,14 @@
                 <KitCard Title="@string.Format(Loc["AdmDbSepPreviewTitle"], SeparatorsText(preview.Separators))">
                     <div class="dbset-body">
                         <div class="dbset-stats">
-                            <div class="dbset-stat"><span>@Loc["AdmDbSepRenamesWith"]</span><strong>@(preview.Adding.Length == 0 ? Loc["AdmDbSepNothing"] : preview.Adding)</strong></div>
+                            <div class="dbset-stat"><span>@Loc["AdmDbSepRenamesWith"]</span><strong>@(preview.Adding.Length == 0 ? Loc["AdmDbSepNothing"] : NamedList(preview.Adding))</strong></div>
                             <div class="dbset-stat"><span>@Loc["AdmDbSepRenamed"]</span><strong>@preview.Renames</strong></div>
                             <div class="dbset-stat"><span>@Loc["AdmDbSepObjects"]</span><strong>@preview.Objects</strong></div>
                             <div class="dbset-stat"><span>@Loc["AdmDbSepKept"]</span><strong>@preview.SkippedCount</strong></div>
                         </div>
                         @KeptList(preview.Skipped, preview.SkippedCount)
                         <div class="dbset-actions">
-                            <CapsuleButton Primary="true" Icon="@Icons.Material.Outlined.PlayArrow" Disabled="@_busy"
+                            <CapsuleButton Primary="true" Icon="@Icons.Material.Outlined.PlayArrow" Disabled="@(_busy || _applying)"
                                            OnClick="@(() => ApplyAsync(preview))">@Loc["AdmDbSepApply"]</CapsuleButton>
                         </div>
                     </div>
@@ -79,8 +107,8 @@
                             <p class="dbset-text">@string.Format(Loc["AdmDbSepProgress"], change.Scanned, change.Total)</p>
                         }
                         <div class="dbset-stats">
-                            <div class="dbset-stat"><span>@Loc["AdmDbSepSetTo"]</span><strong><code>@SeparatorsText(change.Separators)</code></strong></div>
-                            <div class="dbset-stat"><span>@Loc["AdmDbSepRenamesWith"]</span><strong>@(change.Adding.Length == 0 ? Loc["AdmDbSepNothing"] : change.Adding)</strong></div>
+                            <div class="dbset-stat"><span>@Loc["AdmDbSepSetTo"]</span><strong>@SeparatorsText(change.Separators)</strong></div>
+                            <div class="dbset-stat"><span>@Loc["AdmDbSepRenamesWith"]</span><strong>@(change.Adding.Length == 0 ? Loc["AdmDbSepNothing"] : NamedList(change.Adding))</strong></div>
                             <div class="dbset-stat"><span>@Loc["AdmDbSepRenamed"]</span><strong>@change.Renamed</strong></div>
                             <div class="dbset-stat"><span>@Loc["AdmDbSepKept"]</span><strong>@change.SkippedCount</strong></div>
                             <div class="dbset-stat"><span>@Loc["AdmDbSepStarted"]</span><strong>@string.Format(Loc["AdmDbSepStartedBy"], change.StartedAt.ToLocalTime().ToString("g"), change.StartedBy)</strong></div>
@@ -98,8 +126,15 @@
 </div>
 
 @code {
+    /// <summary>The help topic for the tree separators, which @config's help hands on to.</summary>
+    public const string HelpTopic = "attribute trees separators";
+
     private bool _loading = true;
     private bool _busy;
+    // Set while a change is being started, so no pick or second Apply slips in before the page knows it runs.
+    private bool _applying;
+    // Reads each preview's result out, since it lands below the tile that has focus.
+    private LiveAnnouncer? _announcer;
     private bool _forbidden;
     private DatabaseSettingsDto? _settings;
     private TreeSeparatorPreviewDto? _preview;
@@ -170,15 +205,26 @@
         }
     }
 
-    private void WantedChanged(string? value)
+    // Counts picks, so a preview answered after a later pick is dropped.
+    private int _revision;
+
+    /// <summary>
+    /// Turns one character on or off and previews the result at once; picking the set in force again clears the
+    /// preview, since there is nothing to apply.
+    /// </summary>
+    private async Task ToggleAsync(DatabaseSettingsDto settings, char character)
     {
-        _wanted = value ?? string.Empty;
+        _wanted = new string(settings.Allowed.Where(allowed => allowed == character ^ _wanted.Contains(allowed)).ToArray());
         _preview = null;
         _revision++;
-    }
+        if (_wanted != new string(settings.Allowed.Where(settings.TreeSeparators.Contains).ToArray()))
+        {
+            await PreviewAsync();
+            return;
+        }
 
-    // Counts edits of the field, so a preview answered after the field changed is dropped.
-    private int _revision;
+        _busy = false;
+    }
 
     private async Task PreviewAsync()
     {
@@ -186,21 +232,25 @@
         var asked = _revision;
         try
         {
-            switch (await Settings.PreviewTreeSeparatorsAsync(_wanted.Trim()))
+            switch (await Settings.PreviewTreeSeparatorsAsync(_wanted))
             {
                 case TreeSeparatorPreviewDto preview when asked == _revision:
                     _preview = preview;
+                    _announcer?.Announce(string.Format(Loc["AdmDbSepAnnounce"], SeparatorsText(preview.Separators), preview.Renames));
                     break;
                 case TreeSeparatorPreviewDto:
                     break;
-                case ApiFailure failure:
+                case ApiFailure failure when asked == _revision:
                     Snackbar.Add(failure.Message, Severity.Error);
+                    break;
+                case ApiFailure:
                     break;
             }
         }
         finally
         {
-            _busy = false;
+            // A later pick that is still being previewed keeps the page busy.
+            _busy = asked != _revision && _busy;
         }
     }
 
@@ -214,6 +264,7 @@
         }
 
         _busy = true;
+        _applying = true;
         try
         {
             switch (await Settings.SetTreeSeparatorsAsync(preview.Separators))
@@ -237,11 +288,31 @@
         finally
         {
             _busy = false;
+            _applying = false;
         }
     }
 
     private string SeparatorsText(string separators)
-        => separators.Length == 0 ? Loc["AdmDbSepBacktickOnly"] : string.Format(Loc["AdmDbSepBacktickAnd"], separators);
+        => separators.Length == 0
+            ? string.Format(Loc["AdmDbSepBacktickOnly"], Named('`'))
+            : string.Format(Loc["AdmDbSepBacktickAnd"], Named('`'), NamedList(separators));
+
+    /// <summary>A separator's name in the reader's language, since a lone <c>.</c> or <c>'</c> is easy to miss.</summary>
+    private string CharName(char character) => character switch
+    {
+        '`' => Loc["AdmDbSepNameBacktick"],
+        '.' => Loc["AdmDbSepNameDot"],
+        '-' => Loc["AdmDbSepNameDash"],
+        '_' => Loc["AdmDbSepNameUnderscore"],
+        '~' => Loc["AdmDbSepNameTilde"],
+        '\'' => Loc["AdmDbSepNameApostrophe"],
+        _ => character.ToString()
+    };
+
+    /// <summary>The character followed by its name, as in <c>. (dot)</c>.</summary>
+    private string Named(char character) => string.Format(Loc["AdmDbSepNamed"], character, CharName(character));
+
+    private string NamedList(string characters) => string.Join(", ", characters.Select(Named));
 
     /// <summary>The attributes a change leaves with their old names, and why; nothing when there are none.</summary>
     private RenderFragment KeptList(IReadOnlyList<TreeSeparatorSkipDto> skipped, int count) => @<text>

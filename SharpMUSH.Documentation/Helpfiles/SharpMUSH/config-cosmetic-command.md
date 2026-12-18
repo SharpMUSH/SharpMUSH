@@ -23,10 +23,10 @@
 
 These are cosmetic options of various sorts.
 
-- `money_singular=<string>`: What is one penny called?
-- `money_plural=<string>`: What are many pennies called?
+- `money_singular=<string>`: Accepted but ignored; SharpMUSH has no money.
+- `money_plural=<string>`: Accepted but ignored; SharpMUSH has no money.
 - `player_name_spaces=<boolean>`: Can player names have spaces in them?
-- `ansi_names=<boolean>`: Are names in look hilighted?
+- `ansi_names=<boolean>`: Are object names hilighted where they are shown with their dbref, as in look, examine and @scan? On by default. A name that a @moniker colours keeps its colours either way.
 - `monikers=<list>`: Where should @monikers be displayed? See [monikers]
 - `float_precision=<numbers>`: How many digits after the decimal point in floating point numbers are kept when formatting the result of a floating point function?
 - `comma_exit_list=<boolean>`: Do exits show up like North, East, and West or as North East West?
@@ -49,12 +49,14 @@ More cosmetic options.
 - `wall_prefix=<string>`: Prefix for @wall messages.
 - `announce_connects=<boolean>`: Should (dis)connects be announced to non-HEAR_CONNECT players and to channels?
 - `chat_strip_quote=<boolean>`: Does +chan "foo strip the "?
-- `only_ascii_in_names=<boolean>`: Names are ascii-only or are extended characters permitted?
+- `only_ascii_in_names=<boolean>`: Whether names may use only ASCII characters. On by default; off, a name may also use letters outside ASCII.
 
 ## Pictures
 
 - `image_hosts=<string>`: Which pictures [image()] and [figure()] may show: `any` (every host), `allow` (only the hosts on image_host_list), `block` (every host but those) or `off` (none). The game's own pictures, given as a relative address, are shown unless it is `off`. A refused picture shows its text art or description.
 - `image_host_list=<string>`: The hosts image_hosts allows or blocks, separated by spaces, such as `i.imgur.com *.example.com`. A `*.` entry covers every subdomain.
+- `max_picture_columns=<number>`: The widest a picture is drawn for a telnet or MXP client, in character cells. 200 by default.
+- `max_picture_rows=<number>`: The tallest a picture is drawn for a telnet or MXP client, in character cells; it keeps its shape. 100 by default.
 
 ## The web portal
 

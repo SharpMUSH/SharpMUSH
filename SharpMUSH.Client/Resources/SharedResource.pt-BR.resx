@@ -10599,4 +10599,22 @@
   <data name="NavLayoutStyleSaveFailed" xml:space="preserve">
     <value>Não foi possível salvar o estilo de layout: {0}</value>
   </data>
+  <data name="AdmDbSepNameBacktick" xml:space="preserve">
+    <value>Crase</value>
+  </data>
+  <data name="AdmDbSepNameDot" xml:space="preserve">
+    <value>Ponto</value>
+  </data>
+  <data name="AdmDbSepNameDash" xml:space="preserve">
+    <value>Hífen</value>
+  </data>
+  <data name="AdmDbSepNameUnderscore" xml:space="preserve">
+    <value>Sublinhado</value>
+  </data>
+  <data name="AdmDbSepNameTilde" xml:space="preserve">
+    <value>Til</value>
+  </data>
+  <data name="AdmDbSepNameApostrophe" xml:space="preserve">
+    <value>Apóstrofo</value>
+  </data>
 </root>

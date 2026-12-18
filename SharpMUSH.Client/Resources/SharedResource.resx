@@ -2790,6 +2790,15 @@
   <data name="AdmCfgUnused" xml:space="preserve">
     <value>Not used</value>
   </data>
+  <data name="AdmCfgHelp" xml:space="preserve">
+    <value>Help</value>
+  </data>
+  <data name="AdmCfgHelpFor" xml:space="preserve">
+    <value>Help for {0} (opens in a new tab)</value>
+  </data>
+  <data name="AdmCfgHelpTopic" xml:space="preserve">
+    <value>help {0}</value>
+  </data>
   <data name="AdmCfgImageDefault" xml:space="preserve">
     <value>Empty for the default</value>
   </data>
@@ -14464,10 +14473,22 @@
     <value>Extra separators</value>
   </data>
   <data name="AdmDbSepAllowed" xml:space="preserve">
-    <value>Use one or more of . - _ ~ '. Leave empty for ` only.</value>
+    <value>Pick any of these. The preview shows what a pick would rename before anything changes.</value>
   </data>
-  <data name="AdmDbSepPreview" xml:space="preserve">
-    <value>Preview</value>
+  <data name="AdmDbSepAlways" xml:space="preserve">
+    <value>Always</value>
+  </data>
+  <data name="AdmDbSepToggle" xml:space="preserve">
+    <value>Separate with {0}, as in {1}</value>
+  </data>
+  <data name="AdmDbSepChecking" xml:space="preserve">
+    <value>Checking…</value>
+  </data>
+  <data name="AdmDbSepAdding" xml:space="preserve">
+    <value>Adding</value>
+  </data>
+  <data name="AdmDbSepRemoving" xml:space="preserve">
+    <value>Removing</value>
   </data>
   <data name="AdmDbSepRunningLocked" xml:space="preserve">
     <value>A change is renaming attributes. You can make another once it has finished.</value>
@@ -14533,10 +14554,10 @@
     <value>Finished</value>
   </data>
   <data name="AdmDbSepBacktickOnly" xml:space="preserve">
-    <value>` only</value>
+    <value>{0} only</value>
   </data>
   <data name="AdmDbSepBacktickAnd" xml:space="preserve">
-    <value>` and {0}</value>
+    <value>{0} and {1}</value>
   </data>
   <data name="AdmAttrKeys" xml:space="preserve">
     <value>Attribute keys</value>
@@ -15992,5 +16013,29 @@
   </data>
   <data name="PkgUninstallLayoutBody" xml:space="preserve">
     <value>Its layout styles leave the list, and players who chose one get the game's default. It is refused while one of its layout styles is the game's default.</value>
+  </data>
+  <data name="AdmDbSepNameBacktick" xml:space="preserve">
+    <value>Backtick</value>
+  </data>
+  <data name="AdmDbSepNameDot" xml:space="preserve">
+    <value>Dot</value>
+  </data>
+  <data name="AdmDbSepNameDash" xml:space="preserve">
+    <value>Dash</value>
+  </data>
+  <data name="AdmDbSepNameUnderscore" xml:space="preserve">
+    <value>Underscore</value>
+  </data>
+  <data name="AdmDbSepNameTilde" xml:space="preserve">
+    <value>Tilde</value>
+  </data>
+  <data name="AdmDbSepNameApostrophe" xml:space="preserve">
+    <value>Apostrophe</value>
+  </data>
+  <data name="AdmDbSepNamed" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="AdmDbSepAnnounce" xml:space="preserve">
+    <value>If the separators were {0}: {1} attributes renamed.</value>
   </data>
 </root>

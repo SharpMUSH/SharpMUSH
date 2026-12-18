@@ -28,3 +28,9 @@ Options which take a *<time>* accept a plain number of seconds, such as `5400`; 
 *<dbref>* options can be given with or without the leading '#', so '1' and '#1' are the same.
 
 A few options map names to lists of words, such as `command_aliases`, `command_restrictions`, `sitelock_rules` and `mssp`. `@config <category>` and `@config <option>` show one entry per line, the name followed by its words.
+
+- `ascii_translations`: See [@ascii].
+- `banned_names`: See [@sitelock names].
+- `sitelock_rules`: See [@sitelock rules].
+- `command_restrictions` and `function_restrictions`: See [restrict].
+- `mssp`: See [MSSP-REQUEST].

@@ -560,6 +560,24 @@ public class ChannelMatchRecallTests
 		await Assert.That(await Mediator.Send(new GetChannelQuery(name))).IsNotNull();
 	}
 
+	/// <summary>
+	/// <c>@channel/add</c> with no privileges takes the <c>channel_flags</c> option's, <c>player</c> in the
+	/// test world (PennMUSH <c>do_channel_admin</c>, <c>src/extchat.c</c>).
+	/// </summary>
+	[Test]
+	[Arguments("")]
+	[Arguments("=")]
+	public async Task ChannelAdd_WithNoPrivilegesTakesChannelFlags(string suffix)
+	{
+		var name = UniqueChannel("Dflt");
+
+		await GodParser.CommandParse(1, ConnectionService, MarkupText.Plain($"@channel/add {name}{suffix}"));
+
+		var channel = await Mediator.Send(new GetChannelQuery(name));
+		await Assert.That(channel).IsNotNull();
+		await Assert.That(channel!.Privs).Contains("Player");
+	}
+
 	// --- do_chan_decompile ------------------------------------------------------------------------
 
 	/// <summary>

@@ -9913,4 +9913,22 @@
   <data name="NavLayoutStyleSaveFailed" xml:space="preserve">
     <value>Impossible d'enregistrer le style de mise en page : {0}</value>
   </data>
+  <data name="AdmDbSepNameBacktick" xml:space="preserve">
+    <value>Accent grave</value>
+  </data>
+  <data name="AdmDbSepNameDot" xml:space="preserve">
+    <value>Point</value>
+  </data>
+  <data name="AdmDbSepNameDash" xml:space="preserve">
+    <value>Tiret</value>
+  </data>
+  <data name="AdmDbSepNameUnderscore" xml:space="preserve">
+    <value>Tiret bas</value>
+  </data>
+  <data name="AdmDbSepNameTilde" xml:space="preserve">
+    <value>Tilde</value>
+  </data>
+  <data name="AdmDbSepNameApostrophe" xml:space="preserve">
+    <value>Apostrophe</value>
+  </data>
 </root>

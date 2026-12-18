@@ -6,7 +6,8 @@ public record CosmeticOptions(
 		Category = "Cosmetic",
 		Description = "Singular form of money (e.g., 'penny')",
 		Group = "Currency",
-		Order = 1)]
+		Order = 1,
+		Unused = "SharpMUSH has no money: pennies are never counted or charged.")]
 	string MoneySingular,
 
 	[property: SharpConfig(
@@ -14,7 +15,8 @@ public record CosmeticOptions(
 		Category = "Cosmetic",
 		Description = "Plural form of money (e.g., 'pennies')",
 		Group = "Currency",
-		Order = 2)]
+		Order = 2,
+		Unused = "SharpMUSH has no money: pennies are never counted or charged.")]
 	string MoneyPlural,
 
 	[property: SharpConfig(
@@ -28,7 +30,7 @@ public record CosmeticOptions(
 	[property: SharpConfig(
 		Name = "ansi_names",
 		Category = "Cosmetic",
-		Description = "Allow ANSI color codes in player names",
+		Description = "Hilight object names shown with their dbref, as in look and examine, unless a @moniker colours them",
 		Group = "Names",
 		Order = 2)]
 	bool AnsiNames,

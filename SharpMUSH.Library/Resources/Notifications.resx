@@ -85,6 +85,9 @@
   <data name="BuildingQuotaExhausted" xml:space="preserve">
     <value>Sorry, your building quota has run out.</value>
   </data>
+  <data name="DatabaseFull" xml:space="preserve">
+    <value>Sorry, there is no more room in the database.</value>
+  </data>
   <data name="ClonePreserveWizardOnly" xml:space="preserve">
     <value>You cannot @CLONE/PRESERVE. Use normal @CLONE instead.</value>
   </data>
@@ -2204,6 +2207,36 @@
   </data>
   <data name="ConfigUseOptionHelp" xml:space="preserve">
     <value>Use '@config &lt;option&gt;' to see the value of an option.</value>
+  </data>
+  <data name="ConfigHelpValue" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="ConfigHelpDefault" xml:space="preserve">
+    <value>Default</value>
+  </data>
+  <data name="ConfigHelpChoices" xml:space="preserve">
+    <value>One of</value>
+  </data>
+  <data name="ConfigHelpRange" xml:space="preserve">
+    <value>Range</value>
+  </data>
+  <data name="ConfigHelpRangeFormat" xml:space="preserve">
+    <value>{0} to {1}</value>
+  </data>
+  <data name="ConfigHelpAtLeastFormat" xml:space="preserve">
+    <value>{0} or more</value>
+  </data>
+  <data name="ConfigHelpAtMostFormat" xml:space="preserve">
+    <value>{0} or less</value>
+  </data>
+  <data name="ConfigHelpNotUsed" xml:space="preserve">
+    <value>Not used</value>
+  </data>
+  <data name="ConfigHelpCategory" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="ConfigHelpMore" xml:space="preserve">
+    <value>More</value>
   </data>
   <data name="ConfigCompatibilityHelp" xml:space="preserve">
     <value>Each option is a link to its help; 'help &lt;option&gt;' shows it too.</value>

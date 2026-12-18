@@ -38,11 +38,11 @@ public record LimitOptions(
 	[property: SharpConfig(
 		Name = "max_logins",
 		Category = "Limit",
-		Description = "Maximum number of simultaneous logins allowed",
+		Description = "Most connections with a player logged in at once; past it only wizards and Login power holders may log in (0 for no limit)",
 		ValidationPattern = @"^\d+$",
 		Group = "Connections",
 		Order = 1,
-		Min = 1,
+		Min = 0,
 		Max = 10000)]
 	uint MaxLogins,
 
@@ -242,12 +242,13 @@ public record LimitOptions(
 	[property: SharpConfig(
 		Name = "queue_loss",
 		Category = "Limit",
-		Description = "Percentage chance commands are lost under heavy load",
+		Description = "Chance, one in this many, that a queued command costs a penny",
 		ValidationPattern = @"^\d+$",
 		Group = "Performance",
 		Order = 6,
 		Min = 0,
-		Max = 100)]
+		Max = 100,
+		Unused = "SharpMUSH has no money: pennies are never counted or charged.")]
 	uint QueueLoss,
 
 	[property: SharpConfig(
@@ -258,7 +259,8 @@ public record LimitOptions(
 		Group = "Performance",
 		Order = 7,
 		Min = 1,
-		Max = 1000)]
+		Max = 1000,
+		Unused = "The scheduler does not run queued commands in batches, so there is no batch size to set.")]
 	uint QueueChunk,
 
 	[property: SharpConfig(
@@ -332,7 +334,8 @@ public record LimitOptions(
 		Group = "Database",
 		Order = 5,
 		Min = 1,
-		Max = 10000)]
+		Max = 10000,
+		Unused = "There is no PennMUSH chunk cache: every attribute is in the database file.")]
 	uint ChunkMigrate,
 
 	[property: SharpConfig(

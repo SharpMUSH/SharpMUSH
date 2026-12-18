@@ -51,6 +51,12 @@ public static partial class ErrorMessages
 		public const string BuildingQuotaExhausted = "#-1 BUILDING QUOTA EXHAUSTED";
 
 		/// <summary>
+		/// <c>can_pay_fees</c> refusing because the database has reached <c>max_dbref</c>
+		/// (<c>src/predicat.c:444-447</c>).
+		/// </summary>
+		public const string DatabaseFull = "#-1 NO MORE ROOM IN THE DATABASE";
+
+		/// <summary>
 		/// PennMUSH <c>fun_ssl</c> / <c>fun_terminfo</c> (src/bsd.c) when <c>lookup_desc</c> finds no
 		/// descriptor. The rest of the connection family answers a miss with a bare <c>#-1</c> or
 		/// <c>-1</c> instead; the wording is per-function and not a house style.
@@ -767,6 +773,8 @@ public static partial class ErrorMessages
 		public const string GuestCantBuild = "Sorry, you aren't allowed to build.";
 		/// <summary>PennMUSH <c>can_pay_fees</c> (<c>src/predicat.c:455</c>) when <c>pay_quota</c> refuses.</summary>
 		public const string BuildingQuotaExhausted = "Sorry, your building quota has run out.";
+		/// <summary>PennMUSH <c>can_pay_fees</c> (<c>src/predicat.c:444-447</c>) when the database has reached <c>max_dbref</c>.</summary>
+		public const string DatabaseFull = "Sorry, there is no more room in the database.";
 		public const string DestroyGodBlasphemous = "Destroying God would be blasphemous.";
 		public const string TooSpecialToDestroy = "That is too special to be destroyed.";
 		public const string FloorDisappearsNothingness =

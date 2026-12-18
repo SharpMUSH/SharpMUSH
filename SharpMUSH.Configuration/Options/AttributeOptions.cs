@@ -60,9 +60,10 @@ public record AttributeOptions(
 	[property: SharpConfig(
 		Name = "reverse_shs",
 		Category = "Attribute",
-		Description = "Reverse scanning for setunion/setinter/setdiff",
+		Description = "Byte order of PennMUSH's legacy SHA password hashes",
 		Group = "Behavior",
-		Order = 4)]
+		Order = 4,
+		Unused = "Imported PennMUSH SHA passwords are checked in both byte orders, so either setting matches.")]
 	bool ReverseShs,
 
 	[property: SharpConfig(

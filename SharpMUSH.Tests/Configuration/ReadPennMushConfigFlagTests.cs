@@ -100,7 +100,8 @@ public class ReadPennMushConfigFlagTests
 	/// The default flags for each type, as PennMUSH's own <c>game/mushcnf.dst</c> ships them:
 	/// NO_COMMAND on players, rooms and things, and nothing on exits. NO_COMMAND keeps an object out
 	/// of the $-command search, which is why it is a default at all — rooms and things were being
-	/// created without it, so every one of them was searched on every command.
+	/// created without it, so every one of them was searched on every command. Channels get none: a
+	/// channel added with no privileges has none, as it had before <c>channel_flags</c> was read.
 	/// </summary>
 	[Test]
 	public async Task OmittedFlagLines_FallBackToThePennMushDefaults()
@@ -114,7 +115,7 @@ public class ReadPennMushConfigFlagTests
 			await Assert.That(flags.RoomFlags).IsEquivalentTo(new[] { "no_command" });
 			await Assert.That(flags.ThingFlags).IsEquivalentTo(new[] { "no_command" });
 			await Assert.That(flags.ExitFlags!).IsEmpty();
-			await Assert.That(flags.ChannelFlags).IsEquivalentTo(new[] { "player" });
+			await Assert.That(flags.ChannelFlags!).IsEmpty();
 		}
 		finally
 		{

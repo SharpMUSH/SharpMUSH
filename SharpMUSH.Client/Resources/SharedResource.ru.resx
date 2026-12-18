@@ -10599,4 +10599,22 @@
   <data name="NavLayoutStyleSaveFailed" xml:space="preserve">
     <value>Не удалось сохранить стиль раскладки: {0}</value>
   </data>
+  <data name="AdmDbSepNameBacktick" xml:space="preserve">
+    <value>Обратный апостроф</value>
+  </data>
+  <data name="AdmDbSepNameDot" xml:space="preserve">
+    <value>Точка</value>
+  </data>
+  <data name="AdmDbSepNameDash" xml:space="preserve">
+    <value>Дефис</value>
+  </data>
+  <data name="AdmDbSepNameUnderscore" xml:space="preserve">
+    <value>Подчёркивание</value>
+  </data>
+  <data name="AdmDbSepNameTilde" xml:space="preserve">
+    <value>Тильда</value>
+  </data>
+  <data name="AdmDbSepNameApostrophe" xml:space="preserve">
+    <value>Апостроф</value>
+  </data>
 </root>

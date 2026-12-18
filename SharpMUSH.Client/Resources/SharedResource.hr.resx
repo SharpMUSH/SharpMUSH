@@ -10599,4 +10599,22 @@
   <data name="NavLayoutStyleSaveFailed" xml:space="preserve">
     <value>Stil rasporeda nije spremljen: {0}</value>
   </data>
+  <data name="AdmDbSepNameBacktick" xml:space="preserve">
+    <value>Obrnuti apostrof</value>
+  </data>
+  <data name="AdmDbSepNameDot" xml:space="preserve">
+    <value>Točka</value>
+  </data>
+  <data name="AdmDbSepNameDash" xml:space="preserve">
+    <value>Crtica</value>
+  </data>
+  <data name="AdmDbSepNameUnderscore" xml:space="preserve">
+    <value>Podvlaka</value>
+  </data>
+  <data name="AdmDbSepNameTilde" xml:space="preserve">
+    <value>Tilda</value>
+  </data>
+  <data name="AdmDbSepNameApostrophe" xml:space="preserve">
+    <value>Apostrof</value>
+  </data>
 </root>

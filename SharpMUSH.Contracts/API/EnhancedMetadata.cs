@@ -128,6 +128,12 @@ public class PropertyMetadata
 	/// </summary>
 	[JsonPropertyName("setBy")]
 	public string? SetBy { get; set; }
+
+	/// <summary>
+	/// The help topic that explains this option, or null when the help names none.
+	/// </summary>
+	[JsonPropertyName("helpTopic")]
+	public string? HelpTopic { get; set; }
 }
 
 /// <summary>
