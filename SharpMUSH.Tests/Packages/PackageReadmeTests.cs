@@ -189,6 +189,37 @@ public class PackageReadmeTests
 	}
 
 	/// <summary>
+	/// A README that names one picture over and over embeds it only until the README's total is used up; the rest show
+	/// their description.
+	/// </summary>
+	[Test]
+	public async Task Addresses_CountEveryUse_TowardTheTotal()
+	{
+		var big = new byte[3 * 1024 * 1024];
+		Png.CopyTo(big, 0);
+		var address = PackageReadmePictures.Addresses([new PackageReadmePicture("shots/big.png", "image/png", big)]);
+
+		var answers = Enumerable.Range(0, 5).Select(_ => address("shots/big.png")).ToList();
+
+		await Assert.That(answers.Count(answer => answer is not null)).IsEqualTo(2);
+		await Assert.That(answers[2]).IsNull();
+	}
+
+	/// <summary>The rendered README holds a repeated picture only as many times as the total allows.</summary>
+	[Test]
+	public async Task RenderedReadme_RepeatsAPictureOnlyWithinTheTotal()
+	{
+		var big = new byte[3 * 1024 * 1024];
+		Png.CopyTo(big, 0);
+		var markdown = string.Concat(Enumerable.Repeat("![Board](shots/big.png)\n\n", 10));
+		var html = new WikiMarkdigPipeline().RenderReadmeToHtml(markdown,
+			PackageReadmePictures.Addresses([new PackageReadmePicture("shots/big.png", "image/png", big)]));
+
+		await Assert.That(html.Split("data:image/png;base64,").Length - 1).IsEqualTo(2);
+		await Assert.That(html.Split("Board").Length - 1).IsEqualTo(10);
+	}
+
+	/// <summary>
 	/// The revision keeps the README's pictures with its text: an upgrade replaces them, and a rollback brings back the
 	/// ones that revision was applied with.
 	/// </summary>

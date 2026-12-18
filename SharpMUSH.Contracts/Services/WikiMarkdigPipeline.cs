@@ -111,13 +111,12 @@ public sealed class WikiMarkdigPipeline
 		ArgumentNullException.ThrowIfNull(markdown);
 		ArgumentNullException.ThrowIfNull(picture);
 		var document = Markdown.Parse(markdown, _pipeline);
-		foreach (var image in LocalImages(document))
+		foreach (var (image, address) in LocalImages(document).ToList()
+			.Select(image => (image, address: picture(image.Url!)))
+			.Where(found => found.address is { Length: > 0 }))
 		{
-			if (picture(image.Url!) is { Length: > 0 } address)
-			{
-				image.Url = address;
-				image.SetData(PictureKey, true);
-			}
+			image.Url = address;
+			image.SetData(PictureKey, true);
 		}
 
 		UnlinkUnreachable(document);

@@ -341,7 +341,9 @@ public static class PackageReadmePictures
 	/// <summary>
 	/// For <see cref="WikiMarkdigPipeline.RenderReadmeToHtml(string, Func{string, string?})"/>: the picture of
 	/// <paramref name="pictures"/> an image URL names, as a <c>data:</c> URL the page shows without asking the server
-	/// again, or null.
+	/// again, or null. Each answer counts every time it is given, so a README that names one picture many times still
+	/// embeds at most <see cref="MaxTotalBytes"/> of pictures in all; past that an image gets null and shows its
+	/// description. One function serves one render.
 	/// </summary>
 	public static Func<string, string?> Addresses(IReadOnlyList<PackageReadmePicture>? pictures)
 	{
@@ -352,9 +354,25 @@ public static class PackageReadmePictures
 
 		var byPath = pictures.GroupBy(picture => picture.Path, StringComparer.Ordinal)
 			.ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
-		return url => PathOf(url) is { } path && byPath.TryGetValue(path, out var picture)
-			? $"data:{picture.ContentType};base64,{Convert.ToBase64String(picture.Content)}"
-			: null;
+		var addresses = new Dictionary<string, string>(StringComparer.Ordinal);
+		var remaining = MaxTotalBytes;
+		return url =>
+		{
+			if (PathOf(url) is not { } path || !byPath.TryGetValue(path, out var picture)
+				|| picture.Content.LongLength > remaining)
+			{
+				return null;
+			}
+
+			remaining -= picture.Content.LongLength;
+			if (!addresses.TryGetValue(path, out var address))
+			{
+				address = $"data:{picture.ContentType};base64,{Convert.ToBase64String(picture.Content)}";
+				addresses[path] = address;
+			}
+
+			return address;
+		};
 	}
 }
 

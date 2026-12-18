@@ -103,9 +103,11 @@ public class GitPackageSourceServiceTests
 		File.WriteAllText(Path.Combine(RepoDir, "community", "broken.yaml"), "name: only-a-name\n");
 		File.WriteAllText(Path.Combine(RepoDir, "community", "_template.yaml"), "name: TEMPLATE\n");
 		File.WriteAllText(Path.Combine(RepoDir, "README.md"), "# Fixture Repo\n\nRoot readme.\n");
-		File.WriteAllText(Path.Combine(RepoDir, "who-where", "README.md"), "# who-where\n\nPackage readme.\n\n![Board](shots/board.png)\n");
-		Directory.CreateDirectory(Path.Combine(RepoDir, "who-where", "shots"));
-		File.WriteAllBytes(Path.Combine(RepoDir, "who-where", "shots", "board.png"), BoardPng);
+		var whoWhere = Path.Join(RepoDir, "who-where");
+		var shots = Path.Join(whoWhere, "shots");
+		File.WriteAllText(Path.Join(whoWhere, "README.md"), "# who-where\n\nPackage readme.\n\n![Board](shots/board.png)\n");
+		Directory.CreateDirectory(shots);
+		File.WriteAllBytes(Path.Join(shots, "board.png"), BoardPng);
 		Git("add", "-A");
 		Git("commit", "-m", "community + readmes");
 
