@@ -9,6 +9,7 @@ using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Library.Queries.Database;
 using System.Globalization;
 using DotNext.Threading;
+using SharpMUSH.Library.Markup;
 
 namespace SharpMUSH.Implementation.Commands.MailCommand;
 
@@ -195,7 +196,7 @@ public static class SendMail
 			: null;
 
 		return original is null
-			? await RefuseReplyAsync(notifyService, sender, "MAIL: You can't reply to nonexistent mail.")
+			? await RefuseReplyAsync(notifyService, sender, "You can't reply to nonexistent mail.", NoticeKind.Warn)
 			: await AnsweredAsync(notifyService, sender, original);
 	}
 
@@ -205,18 +206,18 @@ public static class SendMail
 	{
 		if (original.Anonymous)
 		{
-			return await RefuseReplyAsync(notifyService, replier, "MAIL: You can't reply to anonymous mail.");
+			return await RefuseReplyAsync(notifyService, replier, "You can't reply to anonymous mail.", NoticeKind.Error);
 		}
 
 		return await original.From.WithCancellation(CancellationToken.None) is AnySharpObject and SharpPlayer from
 			? new Answered(original, from)
-			: await RefuseReplyAsync(notifyService, replier, "MAIL: The sender of that message no longer exists.");
+			: await RefuseReplyAsync(notifyService, replier, "The sender of that message no longer exists.", NoticeKind.Warn);
 	}
 
 	private static async ValueTask<Found<Answered>> RefuseReplyAsync(INotifyService notifyService, AnySharpObject replier,
-		string refusal)
+		string refusal, NoticeKind kind)
 	{
-		await notifyService.Notify(replier, refusal, replier);
+		await notifyService.Notify(replier, MailNotice.Of(refusal, kind), replier);
 		return new NotFound();
 	}
 }

@@ -8,14 +8,14 @@ public static partial class ErrorMessages
 	{
 		// --- Channel messages aligned with PennMUSH src/extchat.c (CHAT: prefix) ---
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string ChatNotOnChannel = "CHAT: You are not on channel <{0}>.";
+		public const string ChatNotOnChannel = "You are not on channel <{0}>.";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string ChatChannelDescSet = "CHAT: Channel <{0}> description set.";
+		public const string ChatChannelDescSet = "Channel <{0}> description set.";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string ChatChannelDescCleared = "CHAT: Channel <{0}> description cleared.";
+		public const string ChatChannelDescCleared = "Channel <{0}> description cleared.";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string ChatResizingBuffer = "CHAT: Resizing buffer of channel <{0}>";
-		public const string ChatGuestsCantModify = "CHAT: Guests may not modify channels.";
+		public const string ChatResizingBuffer = "Resizing buffer of channel <{0}>";
+		public const string ChatGuestsCantModify = "Guests may not modify channels.";
 		public const string ChatGuestsCantJoin = "Guests are not allowed to join channels.";
 		/// <summary>PennMUSH src/extchat.c:1237 / :1252 / :1290.</summary>
 		public const string ChatInvalidTarget = "Invalid target.";
@@ -40,7 +40,7 @@ public static partial class ErrorMessages
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
 		public const string ChatNotAllowedToCemit = "Sorry, you're not allowed to @cemit on channel <{0}>.";
 		/// <summary>PennMUSH src/extchat.c:1545.</summary>
-		public const string ChatNoSuchChannel = "CHAT: No such channel.";
+		public const string ChatNoSuchChannel = "No such channel.";
 		/// <summary>PennMUSH src/extchat.c:2002.</summary>
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
 		public const string ChatCannotHideOnChannel = "You are not permitted to hide on channel <{0}>.";
@@ -52,30 +52,30 @@ public static partial class ErrorMessages
 		public const string ChatChannelWillBeDisabled = "Channel will be disabled.";
 		/// <summary>PennMUSH src/extchat.c:1049 — <c>list_partial_matches</c>, the header the ambiguity
 		/// refusal is followed by. Each matching channel name is appended after a space.</summary>
-		public const string ChatPartialMatchesAre = "CHAT: Partial matches are:";
+		public const string ChatPartialMatchesAre = "Partial matches are:";
 		/// <summary>PennMUSH src/extchat.c:1294.</summary>
 		public const string ChatGuestsCantLeave = "Guests are not allowed to leave channels.";
 		/// <summary>PennMUSH src/extchat.c:1332.</summary>
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string ChatAlreadyOnChannel = "CHAT: You are already on channel <{0}>.";
+		public const string ChatAlreadyOnChannel = "You are already on channel <{0}>.";
 		/// <summary>PennMUSH src/extchat.c:1367.</summary>
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string ChatYouJoinChannel = "CHAT: You join channel <{0}>.";
+		public const string ChatYouJoinChannel = "You join channel <{0}>.";
 		/// <summary>PennMUSH src/extchat.c:1404.</summary>
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string ChatYouLeaveChannel = "CHAT: You leave channel <{0}>.";
+		public const string ChatYouLeaveChannel = "You leave channel <{0}>.";
 		/// <summary>PennMUSH src/extchat.c:1274 — sent to the player who did the joining.</summary>
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string ChatYouJoinTargetToChannel = "CHAT: You join {0} to channel <{1}>.";
+		public const string ChatYouJoinTargetToChannel = "You join {0} to channel <{1}>.";
 		/// <summary>PennMUSH src/extchat.c:1272 — sent to the player who was joined.</summary>
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string ChatJoinsYouToChannel = "CHAT: {0} joins you to channel <{1}>.";
+		public const string ChatJoinsYouToChannel = "{0} joins you to channel <{1}>.";
 		/// <summary>PennMUSH src/extchat.c:1305 — sent to the player who did the removing.</summary>
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string ChatYouRemoveTargetFromChannel = "CHAT: You remove {0} from channel <{1}>.";
+		public const string ChatYouRemoveTargetFromChannel = "You remove {0} from channel <{1}>.";
 		/// <summary>PennMUSH src/extchat.c:1303 — sent to the player who was removed.</summary>
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string ChatRemovesYouFromChannel = "CHAT: {0} removes you from channel <{1}>.";
+		public const string ChatRemovesYouFromChannel = "{0} removes you from channel <{1}>.";
 		/// <summary>PennMUSH src/extchat.c:1283 / :1309.</summary>
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
 		public const string ChatTargetAlreadyOnChannel = "{0} is already on channel <{1}>.";
@@ -84,18 +84,18 @@ public static partial class ErrorMessages
 		public const string ChatTargetNotOnChannel = "{0} is not on channel <{1}>.";
 		/// <summary>PennMUSH src/extchat.c:4072.</summary>
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string ChatRecallFromChannel = "CHAT: Recall from channel <{0}>";
+		public const string ChatRecallFromChannel = "Recall from channel <{0}>";
 		/// <summary>PennMUSH src/extchat.c:4092.</summary>
-		public const string ChatEndRecall = "CHAT: End recall";
+		public const string ChatEndRecall = "End recall";
 		/// <summary>PennMUSH src/extchat.c:4095.</summary>
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
 		public const string ChatRecallEntireBuffer =
-			"CHAT: To recall the entire buffer, use @chan/recall {0}=0";
+			"To recall the entire buffer, use @chan/recall {0}=0";
 		/// <summary>PennMUSH src/extchat.c:4062.</summary>
-		public const string ChatNothingToRecall = "CHAT: Nothing to recall.";
+		public const string ChatNothingToRecall = "Nothing to recall.";
 		/// <summary>PennMUSH src/extchat.c:4051.</summary>
 		public const string ChatMustBeAbleToJoinToRecall =
-			"CHAT: You must be able to join a channel to recall from it.";
+			"You must be able to join a channel to recall from it.";
 		/// <summary>PennMUSH src/extchat.c:4030 — <c>@channel/recall</c> with a non-numeric line count.</summary>
 		public const string ChatHowManyLinesToRecall = "How many lines did you want to recall?";
 		/// <summary>PennMUSH src/extchat.c:4009.</summary>
@@ -107,7 +107,7 @@ public static partial class ErrorMessages
 		public const string ChatMembersOfChannelAre = "Members of channel <{0}> are:";
 		/// <summary>PennMUSH src/extchat.c:2698 — the one-line form of @channel/list/quiet.</summary>
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string ChatChannelList = "CHAT: Channel list: {0}";
+		public const string ChatChannelList = "Channel list: {0}";
 		/// <summary>PennMUSH src/extchat.c:2696.</summary>
 		public const string ChatNone = "(None)";
 
@@ -172,15 +172,15 @@ public static partial class ErrorMessages
 		public const string ChatInvalidCharacterInTitle = "Invalid character in title.";
 		/// <summary>PennMUSH src/extchat.c:2828.</summary>
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string ChatCannotDecompile = "CHAT: You don't have permission to decompile <{0}>.";
+		public const string ChatCannotDecompile = "You don't have permission to decompile <{0}>.";
 		/// <summary>PennMUSH src/extchat.c:2247 — the refusal on @channel/wipe, verbatim.</summary>
-		public const string ChatWipeThatSillyGrin = "CHAT: Wipe that silly grin off your face instead.";
+		public const string ChatWipeThatSillyGrin = "Wipe that silly grin off your face instead.";
 		/// <summary>PennMUSH src/extchat.c:2251.</summary>
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string ChatChannelWiped = "CHAT: Channel <{0}> wiped.";
+		public const string ChatChannelWiped = "Channel <{0}> wiped.";
 		/// <summary>PennMUSH src/extchat.c:2226 — told to each member that was removed.</summary>
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string ChatRemovedAllUsers = "CHAT: {0} has removed all users from <{1}>.";
+		public const string ChatRemovedAllUsers = "{0} has removed all users from <{1}>.";
 		/// <summary>PennMUSH src/extchat.c:1557.</summary>
 		public const string ChatMustBeOnChannelToSpeak = "You must be on that channel to speak on it.";
 		/// <summary>PennMUSH src/extchat.c:1560.</summary>
@@ -188,37 +188,37 @@ public static partial class ErrorMessages
 		/// <summary>PennMUSH src/extchat.c:1680.</summary>
 		public const string ChatWhatToEmit = "What do you want to emit?";
 
-		public const string ChatAlreadyExists = "CHAT: Channel already exists.";
+		public const string ChatAlreadyExists = "Channel already exists.";
 		/// <summary>PennMUSH src/extchat.c:4277, a comsys command while use_muxcomm is off.</summary>
 		public const string CommandDisabled = "Command disabled.";
 		public const string ChatNoRoomForChannels = "No more room for channels.";
 		public const string ChatOwnTooManyChannels = "You already own too many channels.";
-		public const string ChatChannelCreationFailed = "CHAT: The channel could not be created.";
-		public const string ChatInvalidChannelNameShort = "CHAT: Invalid channel name.";
+		public const string ChatChannelCreationFailed = "The channel could not be created.";
+		public const string ChatInvalidChannelNameShort = "Invalid channel name.";
 		public const string ChatChannelCreated = "Channel has been created.";
-		public const string ChatYesOrNoOnly = "CHAT: Yes or No are the only valid options.";
+		public const string ChatYesOrNoOnly = "Yes or No are the only valid options.";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string ChatNotMemberFormat = "CHAT: You are not a member of {0}.";
+		public const string ChatNotMemberFormat = "You are not a member of {0}.";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string ChatCombinedChannelsOnFormat = "CHAT: Combined channels turned on for {0}.";
+		public const string ChatCombinedChannelsOnFormat = "Combined channels turned on for {0}.";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string ChatCombinedChannelsOffFormat = "CHAT: Combined channels turned off for {0}.";
+		public const string ChatCombinedChannelsOffFormat = "Combined channels turned off for {0}.";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string ChatAlreadyInGagStateFormat = "CHAT: You are already in that gag state on {0}.";
+		public const string ChatAlreadyInGagStateFormat = "You are already in that gag state on {0}.";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string ChatGaggedOnFormat = "CHAT: You have been gagged on {0}.";
+		public const string ChatGaggedOnFormat = "You have been gagged on {0}.";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string ChatUngaggedOnFormat = "CHAT: You have been ungagged on {0}.";
+		public const string ChatUngaggedOnFormat = "You have been ungagged on {0}.";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string ChatAlreadyInHideStateFormat = "CHAT: You are already in that hide state on {0}.";
+		public const string ChatAlreadyInHideStateFormat = "You are already in that hide state on {0}.";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string ChatHiddenOnChannelFormat = "CHAT: You have been hidden on {0}.";
+		public const string ChatHiddenOnChannelFormat = "You have been hidden on {0}.";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string ChatUnhiddenOnChannelFormat = "CHAT: You have been unhidden on {0}.";
+		public const string ChatUnhiddenOnChannelFormat = "You have been unhidden on {0}.";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string ChatPlayerRemovedFromChannelFormat = "CHAT: {0} has been removed from {1}.";
+		public const string ChatPlayerRemovedFromChannelFormat = "{0} has been removed from {1}.";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string ChatPlayerAddedToChannelFormat = "CHAT: {0} has been added to {1}.";
-		public const string ChatChannelRenamed = "CHAT: Renamed channel.";
+		public const string ChatPlayerAddedToChannelFormat = "{0} has been added to {1}.";
+		public const string ChatChannelRenamed = "Renamed channel.";
 	}
 }

@@ -94,7 +94,7 @@ public class MailCommandTests
 		await parser.CommandParse(player.Handle, ConnectionService, MarkupText.Plain("@mail/purge"));
 		var afterPurge = NotificationsTo(player.DbRef).Skip(beforePurge).ToArray();
 
-		await Assert.That(afterPurge).Contains("MAIL: Mailbox purged.");
+		await Assert.That(afterPurge).Contains("[MAIL] Done: Mailbox purged.");
 		var mailbox = (await Mediator.Send(new GetObjectNodeQuery(player.DbRef))).Expect<SharpPlayer>();
 		var remaining = await Mediator.CreateStream(new GetAllMailListQuery(mailbox))
 			.Select(mail => mail.Subject.ToPlainText()).ToListAsync();
@@ -195,10 +195,10 @@ public class MailCommandTests
 		// Mailing yourself produces both halves of the exchange: the send confirmation and the
 		// delivery notice. The original expectation of exactly one is what kept this skipped.
 		await Assert.That(NotifyService.Recorded().Count(executor, msg =>
-				TestHelpers.MessagePlainTextStartsWith(msg, "MAIL: You sent your message"), sender: executor, type: INotifyService.NotificationType.Announce)).IsGreaterThanOrEqualTo(1);
+				TestHelpers.MessagePlainTextStartsWith(msg, "[MAIL] Done: You sent your message"), sender: executor, type: INotifyService.NotificationType.Announce)).IsGreaterThanOrEqualTo(1);
 
 		await Assert.That(NotifyService.Recorded().Count(executor, msg =>
-				TestHelpers.MessagePlainTextStartsWith(msg, "MAIL: You have a new message"), sender: executor, type: INotifyService.NotificationType.Announce)).IsGreaterThanOrEqualTo(1);
+				TestHelpers.MessagePlainTextStartsWith(msg, "[MAIL] You have a new message"), sender: executor, type: INotifyService.NotificationType.Announce)).IsGreaterThanOrEqualTo(1);
 	}
 
 	/// <summary>
@@ -217,8 +217,8 @@ public class MailCommandTests
 
 		var notifications = NotificationsTo(player.DbRef);
 
-		await Assert.That(notifications).Contains(m => m!.StartsWith("MAIL: You sent your message to "));
-		await Assert.That(notifications).Contains(m => m!.StartsWith("MAIL: You have a new message"));
+		await Assert.That(notifications).Contains(m => m!.StartsWith("[MAIL] Done: You sent your message to "));
+		await Assert.That(notifications).Contains(m => m!.StartsWith("[MAIL] You have a new message"));
 	}
 
 	/// <summary>extmail.c:1382 — an unmatched name is reported, not dropped.</summary>
@@ -239,7 +239,7 @@ public class MailCommandTests
 			player.DbRef)).IsTrue();
 
 		await Assert.That(NotificationsTo(player.DbRef))
-			.DoesNotContain(m => m!.StartsWith("MAIL: You sent your message to "));
+			.DoesNotContain(m => m!.StartsWith("[MAIL] Done: You sent your message to "));
 	}
 
 	/// <summary>extmail.c:1337 — a doubled cookie is a literal, so a subject may contain a slash.</summary>
@@ -301,7 +301,7 @@ public class MailCommandTests
 			MarkupText.Plain($"@mail/silent #{target.DbRef.Number}=Quiet/Body."));
 
 		await Assert.That(NotificationsTo(sender.DbRef))
-			.DoesNotContain(m => m!.StartsWith("MAIL: You sent"));
+			.DoesNotContain(m => m!.StartsWith("[MAIL] Done: You sent"));
 		await Assert.That(NotificationsTo(target.DbRef))
 			.Contains(m => m!.Contains("You have"));
 	}
@@ -345,7 +345,7 @@ public class MailCommandTests
 			MarkupText.Plain($"think [mailsend(#{target.DbRef.Number},Fn Subject/Fn body.)]"));
 
 		await Assert.That(NotificationsTo(target.DbRef)).Contains(m => m!.Contains("You have"));
-		await Assert.That(NotificationsTo(sender.DbRef)).DoesNotContain(m => m!.StartsWith("MAIL: You sent"));
+		await Assert.That(NotificationsTo(sender.DbRef)).DoesNotContain(m => m!.StartsWith("[MAIL] Done: You sent"));
 	}
 
 	/// <summary>nosig is 0 at the fun_mailsend call site, so MAILSIGNATURE applies.</summary>

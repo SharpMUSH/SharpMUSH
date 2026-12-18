@@ -6,6 +6,7 @@ using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.Models;
+using SharpMUSH.Library.Markup;
 
 namespace SharpMUSH.Implementation.Commands.MailCommand;
 
@@ -42,7 +43,7 @@ public static class ReadMail
 		var messages = await MessageListHelper.WithPositionsAsync(mediator, player, folders, list);
 		if (messages.Count == 0)
 		{
-			await notifyService.Notify(executor, "MAIL: You don't have that many matching messages!", executor);
+			await notifyService.Notify(executor, MailNotice.Of("You don't have that many matching messages!", NoticeKind.Warn), executor);
 			return MarkupText.Plain(ErrorMessages.Returns.NoSuchMail);
 		}
 

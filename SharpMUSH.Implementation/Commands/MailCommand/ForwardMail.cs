@@ -6,6 +6,7 @@ using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Markup;
 
 namespace SharpMUSH.Implementation.Commands.MailCommand;
 
@@ -58,14 +59,14 @@ public static class ForwardMail
 		if (string.IsNullOrWhiteSpace(targets))
 		{
 			// extmail.c:1239
-			await notifyService.Notify(executor, "MAIL: To whom should I forward?", executor);
+			await notifyService.Notify(executor, MailNotice.Of("To whom should I forward?", NoticeKind.Warn), executor);
 			return MarkupText.Plain(ErrorMessages.Returns.NoSuchPlayer);
 		}
 
 		if (!await mediator.CreateStream(new GetAllMailListQuery(executor)).AnyAsync())
 		{
 			// extmail.c:1249
-			await notifyService.Notify(executor, "MAIL: You have no messages to forward.", executor);
+			await notifyService.Notify(executor, MailNotice.Of("You have no messages to forward.", NoticeKind.Warn), executor);
 			return MarkupText.Plain(ErrorMessages.Returns.MailNotFound);
 		}
 
@@ -104,7 +105,7 @@ public static class ForwardMail
 			}
 		}
 
-		await notifyService.Notify(executor, $"MAIL: {attempts} messages forwarded.", executor);
+		await notifyService.Notify(executor, MailNotice.Of($"{attempts} messages forwarded.", NoticeKind.Ok), executor);
 
 		// As for @mail: a caller that sees only this return value can tell no match from a refusal.
 		if (delivered.Count == 0)
@@ -133,13 +134,13 @@ public static class ForwardMail
 			var replyTo = number > 0 ? await mediator.Send(new GetMailQuery(executor, number - 1, currentFolder)) : null;
 			if (replyTo is null)
 			{
-				await notifyService.Notify(executor, "MAIL: You can't reply to nonexistant mail.", executor);
+				await notifyService.Notify(executor, MailNotice.Of("You can't reply to nonexistant mail.", NoticeKind.Warn), executor);
 				return new AnyOptionalSharpObject(new None());
 			}
 
 			if (replyTo.Anonymous)
 			{
-				await notifyService.Notify(executor, "MAIL: You can't reply to anonymous mail.", executor);
+				await notifyService.Notify(executor, MailNotice.Of("You can't reply to anonymous mail.", NoticeKind.Error), executor);
 				return new AnyOptionalSharpObject(new None());
 			}
 

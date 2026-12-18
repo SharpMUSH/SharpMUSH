@@ -46,7 +46,7 @@ public class MailAliasCommandTests
 		var alias = UniqueAlias("A");
 
 		var created = await RunAsync(owner, $"@malias {alias}=#{owner.DbRef.Number} #{member.DbRef.Number}");
-		await Assert.That(created).Contains($"MAIL: Alias set '{alias}' defined.");
+		await Assert.That(created).Contains($"[MAIL] Done: Alias set '{alias}' defined.");
 
 		return (owner, member, outsider, alias);
 	}
@@ -59,18 +59,18 @@ public class MailAliasCommandTests
 
 		var output = await RunAsync(owner, $"@malias/create {alias}=me NoSuchPlayerHere");
 
-		await Assert.That(output).Contains(m => m.StartsWith("MAIL: ") && m.EndsWith($" added to alias {alias}"));
-		await Assert.That(output).Contains("MAIL: No such player 'NoSuchPlayerHere'.");
-		await Assert.That(output).Contains($"MAIL: Alias set '{alias}' defined.");
+		await Assert.That(output).Contains(m => m.StartsWith("[MAIL] Done: ") && m.EndsWith($" added to alias {alias}"));
+		await Assert.That(output).Contains("[MAIL] Warning: No such player 'NoSuchPlayerHere'.");
+		await Assert.That(output).Contains($"[MAIL] Done: Alias set '{alias}' defined.");
 
 		await Assert.That(await RunAsync(owner, $"@malias {alias}=me"))
-			.Contains($"MAIL: Mail Alias '{alias}' already exists.");
+			.Contains($"[MAIL] Warning: Mail Alias '{alias}' already exists.");
 		await Assert.That(await RunAsync(owner, "@malias NoToken=me"))
-			.Contains("MAIL: All Mail aliases must begin with '+'.");
+			.Contains("[MAIL] Warning: All Mail aliases must begin with '+'.");
 		await Assert.That(await RunAsync(owner, "@malias +bad!name=me"))
-			.Contains("MAIL: Invalid character in mail alias.");
+			.Contains("[MAIL] Warning: Invalid character in mail alias.");
 		await Assert.That(await RunAsync(owner, $"@malias {UniqueAlias("N")}=NobodyAtAll"))
-			.Contains("MAIL: No valid recipients for alias-list!");
+			.Contains("[MAIL] Warning: No valid recipients for alias-list!");
 	}
 
 	/// <summary>
@@ -88,10 +88,10 @@ public class MailAliasCommandTests
 		var output = await RunAsync(owner,
 			$"@malias/create {alias}=*{member.Name} *#{member.DbRef.Number} **{member.Name}");
 
-		await Assert.That(output).Contains(m => m.StartsWith("MAIL: ") && m.EndsWith($" added to alias {alias}"));
-		await Assert.That(output).Contains($"MAIL: No such player '*#{member.DbRef.Number}'.");
-		await Assert.That(output).Contains($"MAIL: No such player '**{member.Name}'.");
-		await Assert.That(output).Contains($"MAIL: Alias set '{alias}' defined.");
+		await Assert.That(output).Contains(m => m.StartsWith("[MAIL] Done: ") && m.EndsWith($" added to alias {alias}"));
+		await Assert.That(output).Contains($"[MAIL] Warning: No such player '*#{member.DbRef.Number}'.");
+		await Assert.That(output).Contains($"[MAIL] Warning: No such player '**{member.Name}'.");
+		await Assert.That(output).Contains($"[MAIL] Done: Alias set '{alias}' defined.");
 	}
 
 	/// <summary>
@@ -104,9 +104,9 @@ public class MailAliasCommandTests
 		var (owner, member, outsider, alias) = await AliasAsync("MalSee");
 
 		await Assert.That(await RunAsync(owner, $"@malias/members {alias}"))
-			.Contains($"MAIL: Alias {alias}: {owner.Name}, {member.Name}");
-		await Assert.That(await RunAsync(member, $"@malias {alias}")).Contains($"MAIL: Permission denied. {alias} does not show its members to you.");
-		await Assert.That(await RunAsync(outsider, $"@malias/who {alias}")).Contains($"MAIL: Alias '{alias}' not found.");
+			.Contains($"[MAIL] Alias {alias}: {owner.Name}, {member.Name}");
+		await Assert.That(await RunAsync(member, $"@malias {alias}")).Contains($"[MAIL] Error: Permission denied. {alias} does not show its members to you.");
+		await Assert.That(await RunAsync(outsider, $"@malias/who {alias}")).Contains($"[MAIL] Warning: Alias '{alias}' not found.");
 
 		await Assert.That(await EvaluateAsync(owner, $"malias({alias})"))
 			.IsEqualTo($"#{owner.DbRef.Number} #{member.DbRef.Number}");
@@ -144,9 +144,9 @@ public class MailAliasCommandTests
 		var output = await RunAsync(member, $"@mail {alias}=Alias subject/Alias body");
 
 		await Assert.That(output).Contains($"You sent your message to the '{alias[1..]}' alias");
-		await Assert.That(output).DoesNotContain(m => m.StartsWith($"MAIL: You sent your message to {owner.Name}"));
-		await Assert.That(NotificationsTo(owner.DbRef)).Contains(m => m.StartsWith("MAIL: You have a new message"));
-		await Assert.That(NotificationsTo(member.DbRef)).Contains(m => m.StartsWith("MAIL: You have a new message"));
+		await Assert.That(output).DoesNotContain(m => m.StartsWith($"[MAIL] Done: You sent your message to {owner.Name}"));
+		await Assert.That(NotificationsTo(owner.DbRef)).Contains(m => m.StartsWith("[MAIL] You have a new message"));
+		await Assert.That(NotificationsTo(member.DbRef)).Contains(m => m.StartsWith("[MAIL] You have a new message"));
 	}
 
 	[Test]
@@ -156,7 +156,7 @@ public class MailAliasCommandTests
 
 		var output = await RunAsync(owner, $"@mail {alias}=Owner subject/Owner body");
 
-		await Assert.That(output).Contains($"MAIL: You sent your message to {member.Name}.");
+		await Assert.That(output).Contains($"[MAIL] Done: You sent your message to {member.Name}.");
 		await Assert.That(output).DoesNotContain(m => m.Contains("' alias"));
 	}
 
@@ -164,13 +164,13 @@ public class MailAliasCommandTests
 	public async ValueTask AnOutsiderCannotMailTheAlias()
 	{
 		var (_, member, outsider, alias) = await AliasAsync("MalDeny");
-		var memberMailBefore = NotificationsTo(member.DbRef).Count(m => m.StartsWith("MAIL: You have a new message"));
+		var memberMailBefore = NotificationsTo(member.DbRef).Count(m => m.StartsWith("[MAIL] You have a new message"));
 
 		var output = await RunAsync(outsider, $"@mail {alias}=Denied/Denied body");
 
 		await Assert.That(output).Contains($"No such unique player: {alias}.");
-		await Assert.That(output).DoesNotContain(m => m.StartsWith("MAIL: You sent your message to"));
-		await Assert.That(NotificationsTo(member.DbRef).Count(m => m.StartsWith("MAIL: You have a new message")))
+		await Assert.That(output).DoesNotContain(m => m.StartsWith("[MAIL] Done: You sent your message to"));
+		await Assert.That(NotificationsTo(member.DbRef).Count(m => m.StartsWith("[MAIL] You have a new message")))
 			.IsEqualTo(memberMailBefore);
 	}
 
@@ -180,13 +180,13 @@ public class MailAliasCommandTests
 	{
 		var (owner, _, outsider, alias) = await AliasAsync("MalUse");
 
-		await Assert.That(await RunAsync(outsider, $"@malias/useflag {alias}=")).Contains("MAIL: I cannot find that alias!");
+		await Assert.That(await RunAsync(outsider, $"@malias/useflag {alias}=")).Contains("[MAIL] Warning: I cannot find that alias!");
 		await Assert.That(await RunAsync(owner, $"@malias/useflag {alias}=M"))
-			.Contains($"MAIL: Permission to see/use alias '{alias}' changed to Members");
+			.Contains($"[MAIL] Done: Permission to see/use alias '{alias}' changed to Members");
 		await Assert.That(await RunAsync(owner, $"@malias/seeflag {alias}=admin !owner members"))
-			.Contains($"MAIL: Permission to see/use alias '{alias}' changed to Admin Members");
+			.Contains($"[MAIL] Done: Permission to see/use alias '{alias}' changed to Admin Members");
 		await Assert.That(await RunAsync(owner, $"@malias/useflag {alias}="))
-			.Contains(m => m.TrimEnd() == $"MAIL: Permission to see/use alias '{alias}' changed to");
+			.Contains(m => m.TrimEnd() == $"[MAIL] Done: Permission to see/use alias '{alias}' changed to");
 
 		var output = await RunAsync(outsider, $"@mail {alias}=Open/Open body");
 
@@ -200,14 +200,14 @@ public class MailAliasCommandTests
 		var (owner, member, outsider, alias) = await AliasAsync("MalEdit");
 
 		var notYours = $"Permission denied. {alias} is not yours, and you need the chat.admin permission.";
-		await Assert.That(await RunAsync(member, $"@malias/add {alias}=#{outsider.DbRef.Number}")).Contains(notYours);
-		await Assert.That(await RunAsync(member, $"@malias/describe {alias}=Mine now")).Contains($"MAIL: {notYours}");
-		await Assert.That(await RunAsync(member, $"@malias/destroy {alias}")).Contains($"MAIL: {notYours}");
-		await Assert.That(await RunAsync(member, $"@malias/chown {alias}=me")).Contains("MAIL: You cannot do that!");
+		await Assert.That(await RunAsync(member, $"@malias/add {alias}=#{outsider.DbRef.Number}")).Contains($"[MAIL] Error: {notYours}");
+		await Assert.That(await RunAsync(member, $"@malias/describe {alias}=Mine now")).Contains($"[MAIL] Error: {notYours}");
+		await Assert.That(await RunAsync(member, $"@malias/destroy {alias}")).Contains($"[MAIL] Error: {notYours}");
+		await Assert.That(await RunAsync(member, $"@malias/chown {alias}=me")).Contains("[MAIL] Error: You cannot do that!");
 
 		var added = await RunAsync(owner, $"@malias/add {alias}=#{outsider.DbRef.Number} #{member.DbRef.Number}");
-		await Assert.That(added).Contains($"MAIL: player '#{member.DbRef.Number}' exists already in alias {alias}.");
-		await Assert.That(added).Contains($"MAIL: Alias set '{alias}' redefined.");
+		await Assert.That(added).Contains($"[MAIL] Warning: player '#{member.DbRef.Number}' exists already in alias {alias}.");
+		await Assert.That(added).Contains($"[MAIL] Done: Alias set '{alias}' redefined.");
 		await Assert.That(await EvaluateAsync(owner, $"malias({alias})"))
 			.IsEqualTo($"#{owner.DbRef.Number} #{member.DbRef.Number} #{outsider.DbRef.Number}");
 
@@ -217,12 +217,12 @@ public class MailAliasCommandTests
 		await Assert.That(await EvaluateAsync(owner, $"malias({alias})"))
 			.IsEqualTo($"#{outsider.DbRef.Number} #{member.DbRef.Number}");
 
-		await Assert.That(await RunAsync(owner, $"@malias/describe {alias}=The edit crew")).Contains("MAIL: Description changed.");
+		await Assert.That(await RunAsync(owner, $"@malias/describe {alias}=The edit crew")).Contains("[MAIL] Done: Description changed.");
 
 		var renamed = UniqueAlias("R");
-		await Assert.That(await RunAsync(owner, $"@malias/rename {alias}={renamed}")).Contains("MAIL: Mail Alias renamed.");
-		await Assert.That(await RunAsync(owner, $"@malias/members {alias}")).Contains($"MAIL: Alias '{alias}' not found.");
-		await Assert.That(await RunAsync(owner, $"@malias/destroy {renamed}")).Contains("MAIL: Alias Destroyed.");
+		await Assert.That(await RunAsync(owner, $"@malias/rename {alias}={renamed}")).Contains("[MAIL] Done: Mail Alias renamed.");
+		await Assert.That(await RunAsync(owner, $"@malias/members {alias}")).Contains($"[MAIL] Warning: Alias '{alias}' not found.");
+		await Assert.That(await RunAsync(owner, $"@malias/destroy {renamed}")).Contains("[MAIL] Done: Alias Destroyed.");
 		await Assert.That(await EvaluateAsync(owner, $"malias({renamed})")).IsEqualTo("#-1 NO MATCH");
 	}
 
@@ -232,15 +232,15 @@ public class MailAliasCommandTests
 	{
 		var (owner, member, outsider, alias) = await AliasAsync("MalShort");
 
-		await Assert.That(await RunAsync(owner, $"@malias/desc {alias}=Short crew")).Contains("MAIL: Description changed.");
+		await Assert.That(await RunAsync(owner, $"@malias/desc {alias}=Short crew")).Contains("[MAIL] Done: Description changed.");
 		await Assert.That(await RunAsync(owner, $"@malias/see {alias}=members"))
-			.Contains($"MAIL: Permission to see/use alias '{alias}' changed to Members");
+			.Contains($"[MAIL] Done: Permission to see/use alias '{alias}' changed to Members");
 		await Assert.That(await RunAsync(member, $"@malias/members {alias}"))
-			.Contains($"MAIL: Alias {alias}: {owner.Name}, {member.Name}");
+			.Contains($"[MAIL] Alias {alias}: {owner.Name}, {member.Name}");
 		await Assert.That(await RunAsync(owner, $"@malias/use {alias}="))
-			.Contains(m => m.StartsWith($"MAIL: Permission to see/use alias '{alias}' changed to"));
+			.Contains(m => m.StartsWith($"[MAIL] Done: Permission to see/use alias '{alias}' changed to"));
 		await Assert.That((await EvaluateAsync(outsider, "malias()")).Split(' ')).Contains(alias);
-		await Assert.That(await RunAsync(outsider, "@malias/stat")).Contains("MAIL: Permission denied. You need one of these permissions: game.wizard, game.royalty.");
+		await Assert.That(await RunAsync(outsider, "@malias/stat")).Contains("[MAIL] Error: Permission denied. You need one of these permissions: game.wizard, game.royalty.");
 	}
 
 	[Test]
@@ -248,9 +248,9 @@ public class MailAliasCommandTests
 	{
 		var mortal = await PlayerAsync("MalMortal");
 
-		await Assert.That(await RunAsync(mortal, "@malias/stats")).Contains("MAIL: Permission denied. You need one of these permissions: game.wizard, game.royalty.");
-		await Assert.That(await RunAsync(mortal, "@malias/nuke")).Contains("MAIL: Only god can do that!");
-		await Assert.That(await RunAsync(mortal, "@malias =me")).Contains("MAIL: Invalid malias command.");
+		await Assert.That(await RunAsync(mortal, "@malias/stats")).Contains("[MAIL] Error: Permission denied. You need one of these permissions: game.wizard, game.royalty.");
+		await Assert.That(await RunAsync(mortal, "@malias/nuke")).Contains("[MAIL] Error: Only god can do that!");
+		await Assert.That(await RunAsync(mortal, "@malias =me")).Contains("[MAIL] Warning: Invalid malias command.");
 	}
 
 	/// <summary>The recipient-keyed recorder: the shared substitute's ReceivedCalls() is unsafe while parallel tests record.</summary>

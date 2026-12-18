@@ -8,6 +8,7 @@ using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.Services.Interfaces;
+using SharpMUSH.Library.Markup;
 
 namespace SharpMUSH.Implementation.Commands.MailCommand;
 
@@ -39,10 +40,10 @@ public static class AdminMail
 
 					if (totalCount % 100 == 0)
 					{
-						await notifyService!.Notify(executor, $"MAIL: Deleted {totalCount} messages so far...");
+						await notifyService!.Notify(executor, MailNotice.Of($"Deleted {totalCount} messages so far...", NoticeKind.Info));
 					}
 				}
-				await notifyService!.Notify(executor, $"MAIL: All mail deleted from system. Total: {totalCount}");
+				await notifyService!.Notify(executor, MailNotice.Of($"All mail deleted from system. Total: {totalCount}", NoticeKind.Ok));
 				return MarkupText.Plain(totalCount.ToString());
 			default:
 				await notifyService!.Notify(executor, "Invalid arguments for @mail admin command.");

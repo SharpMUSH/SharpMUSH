@@ -21,15 +21,8 @@ public static class StatusMail
 		{
 			IAsyncEnumerable<SharpMail> actualList => await UpdateAsync(mediator, notifyService, executor, actualList,
 				arg1?.ToPlainText().ToUpper(), sw),
-			Error<string> error => await RefuseAsync(notifyService, executor, error.Value)
+			Error<string> error => await MessageListHelper.RefuseAsync(notifyService, executor, error.Value)
 		};
-	}
-
-	private static async ValueTask<MString> RefuseAsync(INotifyService notifyService, AnySharpObject executor,
-		string error)
-	{
-		await notifyService.Notify(executor, $"#-1 {error}", executor);
-		return MarkupText.Plain(error);
 	}
 
 	/// <summary>Applies the status <paramref name="sw"/> names to each message in the list.</summary>

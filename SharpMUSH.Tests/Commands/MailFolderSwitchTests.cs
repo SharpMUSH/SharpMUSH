@@ -51,7 +51,7 @@ public class MailFolderSwitchTests
 		var told = WebAppFactoryArg.Notifications.For(player.DbRef);
 
 		await Assert.That(told).DoesNotContain(m => m.Contains("INVALID SWITCH", StringComparison.OrdinalIgnoreCase));
-		await Assert.That(told).Contains(m => m.Contains($"MAIL: Folder 1 now named '{renamed}'", StringComparison.Ordinal));
+		await Assert.That(told).Contains(m => m.Contains($"[MAIL] Done: Folder 1 now named '{renamed}'", StringComparison.Ordinal));
 	}
 
 	/// <summary>

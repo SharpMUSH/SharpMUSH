@@ -42,7 +42,7 @@ public static class ThreadMail
 		var text = arg0?.ToPlainText().Trim() ?? string.Empty;
 		if (text.Length == 0)
 		{
-			return new Error<string>("MAIL: Which message's conversation do you want to see?");
+			return new Error<string>("Which message's conversation do you want to see?");
 		}
 
 		if (Guid.TryParse(text, out var thread))
@@ -56,9 +56,9 @@ public static class ThreadMail
 			{
 				[{ Thread: { } found }] => found,
 				[{ Message: { } own }] => own,
-				[_] => new Error<string>("MAIL: That message is in no conversation."),
-				[] => new Error<string>("MAIL: You don't have that many matching messages!"),
-				_ => new Error<string>("MAIL: Name one message to see its conversation.")
+				[_] => new Error<string>("That message is in no conversation."),
+				[] => new Error<string>("You don't have that many matching messages!"),
+				_ => new Error<string>("Name one message to see its conversation.")
 			},
 			Error<string> error => error
 		};
@@ -71,7 +71,7 @@ public static class ThreadMail
 		var messages = await MailThreads.ReadAsync(objectDataService, mediator, player, thread);
 		if (messages.Count == 0)
 		{
-			await notifyService.Notify(executor, "MAIL: You have no mail in that conversation.", executor);
+			await notifyService.Notify(executor, MailNotice.Of("You have no mail in that conversation.", NoticeKind.Warn), executor);
 			return MarkupText.Plain(ErrorMessages.Returns.NoSuchMail);
 		}
 

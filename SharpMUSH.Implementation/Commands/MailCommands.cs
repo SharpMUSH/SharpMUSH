@@ -150,7 +150,7 @@ public partial class Commands
 
 	private async ValueTask<MString> NotifyAndReturnBadMailArguments(AnySharpObject executor)
 	{
-		await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.MailBadArguments), executor);
+		await NotifyService.NotifyLocalizedNotice(executor, nameof(ErrorMessages.Notifications.MailBadArguments), executor, "MAIL", NoticeKind.Warn);
 		return MarkupText.Plain(ErrorMessages.Returns.BadArgumentsToMailCommand);
 	}
 

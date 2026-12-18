@@ -7,6 +7,7 @@ using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.Services.Interfaces;
+using SharpMUSH.Library.Markup;
 
 namespace SharpMUSH.Implementation.Commands.MailCommand;
 
@@ -99,8 +100,9 @@ public static class MessageListHelper
 	public static async ValueTask<MString> RefuseAsync(INotifyService notifyService, AnySharpObject executor,
 		string error)
 	{
-		await notifyService.Notify(executor, error);
-		return MarkupText.Plain(error);
+		var refusal = MailNotice.Of(error, NoticeKind.Warn);
+		await notifyService.Notify(executor, refusal);
+		return refusal;
 	}
 
 	public static async ValueTask<ErrorOrMailList> Handle(IMUSHCodeParser parser, IExpandedObjectDataService objectDataService, IMediator? mediator, INotifyService? notifyService, MString? arg0, AnySharpObject executor)
@@ -120,7 +122,7 @@ public static class MessageListHelper
 			// parse_msglist takes "all" with strcasecmp (extmail.c:3000), as it does every keyword below.
 			if (MailFolders.Resolve(await MailFolders.LoadAsync(objectDataService, player), folderSplit[0]) is not MailFolder folder)
 			{
-				return new Error<string>("MAIL: Invalid message specification");
+				return new Error<string>("Invalid message specification");
 			}
 
 			mailList = mediator!.CreateStream(new GetMailListQuery(player, folder.Name));
@@ -141,7 +143,7 @@ public static class MessageListHelper
 		ErrorOrMailList filteredList = msgList switch
 		{
 			_ when msgList.Contains(' ')
-				=> new Error<string>("MAIL: Invalid message specification"),
+				=> new Error<string>("Invalid message specification"),
 			['*', .. var person] => await FilterMailByPerson(parser, executor, mailList, person),
 			['~', .. var days] when int.TryParse(days, out var exactDay)
 				=> ErrorOrMailList.FromAsyncEnumerable(mailList.Where(x => x.DateSent >= DateTimeOffset.UtcNow.AddDays(-exactDay - 1)
@@ -175,7 +177,7 @@ public static class MessageListHelper
 				=> ErrorOrMailList.FromAsyncEnumerable(mailList.Skip(Math.Max(0, specificMessage - 1)).Take(1)),
 			[] when msgList.Length == 0
 				=> ErrorOrMailList.FromAsyncEnumerable(mailList),
-			_ => new Error<string>("MAIL: Invalid message specification")
+			_ => new Error<string>("Invalid message specification")
 		};
 
 		return filteredList;
@@ -203,7 +205,7 @@ public static class MessageListHelper
 		ErrorOrMailList filteredList = msgList switch
 		{
 			_ when msgList.Contains(' ')
-				=> new Error<string>("MAIL: Invalid message specification"),
+				=> new Error<string>("Invalid message specification"),
 			['~', .. var days] when int.TryParse(days, out var exactDay)
 				=> ErrorOrMailList.FromAsyncEnumerable(mailList.Where(x => x.DateSent >= DateTimeOffset.UtcNow.AddDays(-exactDay - 1)
 																																	 && x.DateSent <= DateTimeOffset.UtcNow.AddDays(-exactDay))),
@@ -236,7 +238,7 @@ public static class MessageListHelper
 				=> ErrorOrMailList.FromAsyncEnumerable(mailList.Skip(Math.Max(0, specificMessage - 1)).Take(1)),
 			[] when msgList.Length == 0
 				=> ErrorOrMailList.FromAsyncEnumerable(mailList),
-			_ => new Error<string>("MAIL: Invalid message specification")
+			_ => new Error<string>("Invalid message specification")
 		};
 
 		return filteredList;

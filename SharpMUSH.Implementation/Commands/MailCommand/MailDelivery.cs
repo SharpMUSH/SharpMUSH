@@ -13,6 +13,7 @@ using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.Services.Interfaces;
 using System.Globalization;
 using System.Text.RegularExpressions;
+using SharpMUSH.Library.Markup;
 
 namespace SharpMUSH.Implementation.Commands.MailCommand;
 
@@ -132,8 +133,8 @@ public static partial class MailDelivery
 		if (!silent)
 		{
 			await services.Notify.Notify(sender, delivered.Count > 0
-				? $"MAIL: You sent your message to {target.Object.Name}."
-				: $"MAIL: Your message was not sent to {target.Object.Name} due to a mail forwarding problem.", sender);
+				? MailNotice.Of($"You sent your message to {target.Object.Name}.", NoticeKind.Ok)
+				: MailNotice.Of($"Your message was not sent to {target.Object.Name} due to a mail forwarding problem.", NoticeKind.Error), sender);
 		}
 
 		return [.. delivered];
@@ -193,7 +194,7 @@ public static partial class MailDelivery
 		// extmail.c:1570 — unconditional, silent or not.
 		if (letter.Body.ToPlainText().Equals("clear", StringComparison.OrdinalIgnoreCase))
 		{
-			await services.Notify.Notify(sender, "MAIL: You probably don't wanna send mail saying 'clear'.", sender);
+			await services.Notify.Notify(sender, MailNotice.Of("You probably don't wanna send mail saying 'clear'.", NoticeKind.Warn), sender);
 			return false;
 		}
 
@@ -202,7 +203,7 @@ public static partial class MailDelivery
 		if (!await sender.IsPriv() && !await services.Permissions.PassesLock(sender, recipient, LockType.Mail))
 		{
 			await services.DidIt.FailLock(parser, sender, recipient, LockType.Mail,
-				silent ? null : MarkupText.Plain($"MAIL: {target.Object.Name} is not accepting mail from you right now."));
+				silent ? null : MailNotice.Of($"{target.Object.Name} is not accepting mail from you right now.", NoticeKind.Error));
 			return false;
 		}
 
@@ -234,7 +235,7 @@ public static partial class MailDelivery
 		{
 			if (!silent)
 			{
-				await services.Notify.Notify(sender, $"MAIL: {target.Object.Name}'s mailbox is full. Can't send.", sender);
+				await services.Notify.Notify(sender, MailNotice.Of($"{target.Object.Name}'s mailbox is full. Can't send.", NoticeKind.Error), sender);
 			}
 
 			return false;
@@ -245,12 +246,12 @@ public static partial class MailDelivery
 			// extmail.c:1680 — can_mail_to(target, player): would a reply get back?
 			var canReply = await recipient.IsPriv() || await services.Permissions.PassesLock(recipient, sender, LockType.Mail);
 			await services.Notify.Notify(sender, canReply
-				? $"MAIL: You sent your message to {target.Object.Name}."
-				: $"MAIL: You sent your message to {target.Object.Name}, but they can't mail you!", sender);
+				? MailNotice.Of($"You sent your message to {target.Object.Name}.", NoticeKind.Ok)
+				: MailNotice.Of($"You sent your message to {target.Object.Name}, but they can't mail you!", NoticeKind.Warn), sender);
 		}
 
 		await services.Notify.Notify(target,
-			$"MAIL: You have a new message ({admission.Number}) from {sender.Object().Name}.", sender);
+			MailNotice.Of($"You have a new message ({admission.Number}) from {sender.Object().Name}.", NoticeKind.Info), sender);
 
 		// SharpMUSH's own: who received what, so the handler can tell the player elsewhere (push, Discord).
 		await services.Events.TriggerEventAsync(SharpEvents.MailReceived, sender.Object().DBRef,
@@ -279,10 +280,10 @@ public static partial class MailDelivery
 					}
 				}) is MailFolder folder:
 				await services.Notify.Notify(target,
-					$"MAIL: Msg 0:{admission.Number} filed in folder {folder.Number} [{folder.DisplayName}]");
+					MailNotice.Of($"Msg 0:{admission.Number} filed in folder {folder.Number} [{folder.DisplayName}]", NoticeKind.Ok));
 				break;
 			case FilterOutcome.Filed or FilterOutcome.NoSuchFolder:
-				await services.Notify.Notify(target, "MAIL: Invalid folder specification");
+				await services.Notify.Notify(target, MailNotice.Of("Invalid folder specification", NoticeKind.Warn));
 				break;
 		}
 

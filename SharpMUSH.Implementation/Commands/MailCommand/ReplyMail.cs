@@ -7,6 +7,7 @@ using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.Services.Interfaces;
+using SharpMUSH.Library.Markup;
 
 namespace SharpMUSH.Implementation.Commands.MailCommand;
 
@@ -34,7 +35,7 @@ public static class ReplyMail
 				.FirstOrDefaultAsync(mail => mail.Message == id) switch
 			{
 				{ } original => await ReplyAsync(parser, mediator, notifyService, delivery, player, original, message, switches),
-				null => await MessageListHelper.RefuseAsync(notifyService, executor, "MAIL: You can't reply to nonexistent mail.")
+				null => await MessageListHelper.RefuseAsync(notifyService, executor, "You can't reply to nonexistent mail.")
 			};
 		}
 
@@ -54,8 +55,8 @@ public static class ReplyMail
 		=> await list.Take(2).ToListAsync() switch
 		{
 			[var original] => original,
-			[] => new Error<string>("MAIL: You can't reply to nonexistent mail."),
-			_ => new Error<string>("MAIL: You can only reply to one message at a time.")
+			[] => new Error<string>("You can't reply to nonexistent mail."),
+			_ => new Error<string>("You can only reply to one message at a time.")
 		};
 
 	private static async ValueTask<MString> ReplyAsync(IMUSHCodeParser parser, IMediator mediator,
@@ -105,7 +106,7 @@ public static class ReplyMail
 
 			if (recipients.Count == 0)
 			{
-				await notifyService.Notify(self, "MAIL: There is no one else to reply to.", self);
+				await notifyService.Notify(self, MailNotice.Of("There is no one else to reply to.", NoticeKind.Warn), self);
 				return MarkupText.Plain(ErrorMessages.Returns.NoSuchPlayer);
 			}
 		}

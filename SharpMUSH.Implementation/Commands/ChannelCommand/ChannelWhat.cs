@@ -87,7 +87,7 @@ public static class ChannelWhat
 
 		if (panels.Count == 0)
 		{
-			await notifyService.Notify(executor, ErrorMessages.Notifications.DontRecognizeThatChannel, executor);
+			await notifyService.Notify(executor, ChannelHelper.Notice(ErrorMessages.Notifications.DontRecognizeThatChannel, NoticeKind.Warn), executor);
 			return new CallState(ErrorMessages.Returns.NoSuchChannel);
 		}
 

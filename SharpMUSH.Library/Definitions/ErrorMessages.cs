@@ -750,8 +750,8 @@ public static partial class ErrorMessages
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
 		public const string CouldNotFindDestination = "Could not find destination: {0}";
 
-		public const string DontRecognizeThatChannel = "CHAT: I don't recognize that channel.";
-		public const string DontKnowWhichChannel = "CHAT: I don't know which channel you mean.";
+		public const string DontRecognizeThatChannel = "I don't recognize that channel.";
+		public const string DontKnowWhichChannel = "I don't know which channel you mean.";
 
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
 		public const string DontThinkWantsToHearFrom = "I don't think #{0} wants to hear from {1}.";
@@ -1613,7 +1613,8 @@ public static partial class ErrorMessages
 		public const string MailNoSuchUniquePlayer = "No such unique player: {0}.";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
 		public const string MailTooManySwitches = "{0} Too many switches passed to @mail.";
-		public const string MailBadArguments = "MAIL: Bad arguments to @mail. See 'help @mail' for usage.";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string MailBadArguments = "{0} Bad arguments to @mail. See 'help @mail' for usage.";
 
 		public const string PasswordOnlyPlayersHavePasswords = "Only players have passwords.";
 		// do_password (pennmush/src/player.c).

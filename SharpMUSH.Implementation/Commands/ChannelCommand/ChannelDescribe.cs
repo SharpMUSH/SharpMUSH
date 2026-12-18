@@ -6,6 +6,7 @@ using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services.Interfaces;
+using SharpMUSH.Library.Markup;
 
 namespace SharpMUSH.Implementation.Commands.ChannelCommand;
 
@@ -16,7 +17,7 @@ public static class ChannelDescribe
 		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
 		if (await executor.IsGuest())
 		{
-			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.ChatGuestsCantModify), executor);
+			await NotifyService.Notify(executor, ChannelHelper.Notice(ErrorMessages.Notifications.ChatGuestsCantModify, NoticeKind.Error), executor);
 			return new CallState(ErrorMessages.Returns.GuestsCannotModifyChannels);
 		}
 
@@ -51,7 +52,7 @@ public static class ChannelDescribe
 			null));
 
 		var describeResult = string.Format(ErrorMessages.Notifications.ChatChannelDescSet, channel.Name.ToPlainText());
-		await NotifyService.Notify(executor, describeResult, executor);
+		await NotifyService.Notify(executor, ChannelHelper.Notice(describeResult, NoticeKind.Ok), executor);
 		return new CallState(describeResult);
 	}
 }

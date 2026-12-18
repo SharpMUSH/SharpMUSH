@@ -78,7 +78,7 @@ public class MailDeliveryTests
 
 		var heard = await Heard(target, () => Run(sender, $"@mail/fwd 1=#{target.DbRef.Number}"));
 
-		await Assert.That(heard).Contains(m => m.StartsWith($"MAIL: You have a new message (1) from {sender.Name}."));
+		await Assert.That(heard).Contains(m => m.StartsWith($"[MAIL] You have a new message (1) from {sender.Name}."));
 	}
 
 	/// <summary>
@@ -118,7 +118,7 @@ public class MailDeliveryTests
 
 		var heard = await Heard(sender, () => Run(sender, $"@mail/fwd 1={target.Name}"));
 
-		await Assert.That(heard).Contains("MAIL: 1 messages forwarded.");
+		await Assert.That(heard).Contains("[MAIL] Done: 1 messages forwarded.");
 		await Assert.That(heard).DoesNotContain("I can't see that here.");
 		await Assert.That(await Mailbox(target)).Count().IsEqualTo(1);
 	}
@@ -137,7 +137,7 @@ public class MailDeliveryTests
 		var heard = await Heard(sender, async () => result = await Run(sender, "@mail/fwd 1=MdFwdNoSuchPlayer"));
 
 		await Assert.That(heard).IsEquivalentTo(
-			["No such unique player: MdFwdNoSuchPlayer.", "MAIL: 0 messages forwarded."]);
+			["No such unique player: MdFwdNoSuchPlayer.", "[MAIL] Done: 0 messages forwarded."]);
 		// Nobody matched, which is not the same answer as a recipient refusing the mail.
 		await Assert.That(result!.Message.ToPlainText()).IsEqualTo(ErrorMessages.Returns.NoSuchPlayer);
 	}
@@ -156,7 +156,7 @@ public class MailDeliveryTests
 
 		var heard = await Heard(sender, () => Run(sender, $"@mail/fwd 1={first.Name} {second.Name}"));
 
-		await Assert.That(heard).Contains("MAIL: 2 messages forwarded.");
+		await Assert.That(heard).Contains("[MAIL] Done: 2 messages forwarded.");
 		await Assert.That(await Mailbox(first)).Count().IsEqualTo(1);
 		await Assert.That(await Mailbox(second)).Count().IsEqualTo(1);
 	}
@@ -178,8 +178,8 @@ public class MailDeliveryTests
 		var range = await Heard(sender, () => Run(sender, $"@mail/fwd 2-3={target.Name}"));
 		var inFolder = await Heard(sender, () => Run(sender, $"@mail/forward 0:1=#{target.DbRef.Number}"));
 
-		await Assert.That(range).IsEquivalentTo(["MAIL: 2 messages forwarded."]);
-		await Assert.That(inFolder).IsEquivalentTo(["MAIL: 1 messages forwarded."]);
+		await Assert.That(range).IsEquivalentTo(["[MAIL] Done: 2 messages forwarded."]);
+		await Assert.That(inFolder).IsEquivalentTo(["[MAIL] Done: 1 messages forwarded."]);
 		await Assert.That((await Mailbox(target)).Select(mail => mail.Subject.ToPlainText()))
 			.IsEquivalentTo(["Fwd: Second", "Fwd: Third", "Fwd: First"]);
 	}
@@ -200,7 +200,7 @@ public class MailDeliveryTests
 		await Assert.That(heard).IsEquivalentTo([
 			"No such unique player: MdFwdRangeNoSuchPlayer.",
 			"No such unique player: MdFwdRangeNoSuchPlayer.",
-			"MAIL: 0 messages forwarded."
+			"[MAIL] Done: 0 messages forwarded."
 		]);
 	}
 
@@ -219,11 +219,11 @@ public class MailDeliveryTests
 		var heard = await Heard(sender, () => Run(sender, "@mail/fwd 1=2"));
 		var missing = await Heard(sender, () => Run(sender, "@mail/fwd 1=9"));
 
-		await Assert.That(heard).IsEquivalentTo(["MAIL: 1 messages forwarded."]);
+		await Assert.That(heard).IsEquivalentTo(["[MAIL] Done: 1 messages forwarded."]);
 		await Assert.That((await Mailbox(other)).Select(mail => mail.Subject.ToPlainText()))
 			.IsEquivalentTo(["Fwd: Pass on"]);
 		await Assert.That(missing).IsEquivalentTo(
-			["MAIL: You can't reply to nonexistant mail.", "MAIL: 0 messages forwarded."]);
+			["[MAIL] Warning: You can't reply to nonexistant mail.", "[MAIL] Done: 0 messages forwarded."]);
 	}
 
 	/// <summary>
@@ -241,9 +241,9 @@ public class MailDeliveryTests
 		var badList = await Heard(sender, () => Run(sender, $"@mail/fwd bogus={target.Name}"));
 		var noOne = await Heard(sender, () => Run(sender, "@mail/fwd 1"));
 
-		await Assert.That(empty).IsEquivalentTo(["MAIL: You have no messages to forward."]);
-		await Assert.That(badList).IsEquivalentTo(["MAIL: Invalid message specification"]);
-		await Assert.That(noOne).IsEquivalentTo(["MAIL: To whom should I forward?"]);
+		await Assert.That(empty).IsEquivalentTo(["[MAIL] Warning: You have no messages to forward."]);
+		await Assert.That(badList).IsEquivalentTo(["[MAIL] Warning: Invalid message specification"]);
+		await Assert.That(noOne).IsEquivalentTo(["[MAIL] Warning: To whom should I forward?"]);
 	}
 
 	/// <summary><c>extmail.c:1621</c> — the prefix is added only if the subject does not already carry it.</summary>
@@ -276,7 +276,7 @@ public class MailDeliveryTests
 		await Run(target, "&MAIL_LOCK`FAILURE me=custom forward failure");
 		var custom = await Heard(sender, () => Run(sender, $"@mail/fwd 1=#{target.DbRef.Number}"));
 
-		await Assert.That(plain).IsEquivalentTo(["MAIL: 1 messages forwarded."]);
+		await Assert.That(plain).IsEquivalentTo(["[MAIL] Done: 1 messages forwarded."]);
 		await Assert.That(custom).Contains("custom forward failure");
 		await Assert.That(custom).DoesNotContain(m => m.Contains("is not accepting mail"));
 		await Assert.That(await Mailbox(target)).IsEmpty();
@@ -298,7 +298,7 @@ public class MailDeliveryTests
 		var heard = await Heard(sender, () => Run(sender, $"@mail/fwd 1={target.Name} {sender.Name}"));
 
 		await Assert.That(heard).IsEquivalentTo(
-			["MAIL: You have a new message (2) from " + sender.Name + ".", "MAIL: 2 messages forwarded."]);
+			["[MAIL] You have a new message (2) from " + sender.Name + ".", "[MAIL] Done: 2 messages forwarded."]);
 	}
 
 	/// <summary>
@@ -317,7 +317,7 @@ public class MailDeliveryTests
 		await Run(target, "&MAIL_LOCK`FAILURE me=custom mail failure");
 		var custom = await Heard(sender, () => Run(sender, $"@mail #{target.DbRef.Number}=Locked/Body."));
 
-		await Assert.That(plain).Contains($"MAIL: {target.Name} is not accepting mail from you right now.");
+		await Assert.That(plain).Contains($"[MAIL] Error: {target.Name} is not accepting mail from you right now.");
 		await Assert.That(custom).Contains("custom mail failure");
 		await Assert.That(custom).DoesNotContain(m => m.Contains("is not accepting mail"));
 		await Assert.That(await Mailbox(target)).IsEmpty();
@@ -353,7 +353,7 @@ public class MailDeliveryTests
 
 		var heard = await Heard(sender, () => Run(sender, $"@mail #{target.DbRef.Number}=One way/Body."));
 
-		await Assert.That(heard).Contains($"MAIL: You sent your message to {target.Name}, but they can't mail you!");
+		await Assert.That(heard).Contains($"[MAIL] Warning: You sent your message to {target.Name}, but they can't mail you!");
 	}
 
 	/// <summary><c>extmail.c:1570</c> — a message reading only <c>clear</c> is taken as a typo for <c>@mail/clear</c>.</summary>
@@ -364,7 +364,7 @@ public class MailDeliveryTests
 
 		var heard = await Heard(sender, () => Run(sender, "@mail me=clear"));
 
-		await Assert.That(heard).Contains("MAIL: You probably don't wanna send mail saying 'clear'.");
+		await Assert.That(heard).Contains("[MAIL] Warning: You probably don't wanna send mail saying 'clear'.");
 		await Assert.That(await Mailbox(sender)).IsEmpty();
 	}
 
@@ -473,12 +473,12 @@ public class MailDeliveryTests
 			var targetHeard = await Heard(target, async () =>
 			{
 				var senderHeard = await Heard(sender, () => Run(sender, $"@mail #{owner.DbRef.Number}=Forwarded/Body."));
-				await Assert.That(senderHeard).Contains($"MAIL: You sent your message to {owner.Name}.");
+				await Assert.That(senderHeard).Contains($"[MAIL] Done: You sent your message to {owner.Name}.");
 			});
-			await Assert.That(targetHeard).Contains($"MAIL: You have a new message (1) from {sender.Name}.");
+			await Assert.That(targetHeard).Contains($"[MAIL] You have a new message (1) from {sender.Name}.");
 		});
 
-		await Assert.That(ownerHeard).DoesNotContain(m => m.StartsWith("MAIL: You have a new message"));
+		await Assert.That(ownerHeard).DoesNotContain(m => m.StartsWith("[MAIL] You have a new message"));
 		await Assert.That(await Mailbox(owner)).IsEmpty();
 		await Assert.That(await Mailbox(target)).Count().IsEqualTo(1);
 	}
@@ -516,7 +516,7 @@ public class MailDeliveryTests
 		});
 
 		await Assert.That(senderHeard)
-			.Contains($"MAIL: Your message was not sent to {owner.Name} due to a mail forwarding problem.");
+			.Contains($"[MAIL] Error: Your message was not sent to {owner.Name} due to a mail forwarding problem.");
 		await Assert.That(silentOwnerHeard).Contains($"Failed attempt to forward @mail to #{target.DbRef.Number}");
 		await Assert.That(await Mailbox(owner)).IsEmpty();
 		await Assert.That(await Mailbox(target)).IsEmpty();
@@ -586,7 +586,7 @@ public class MailDeliveryTests
 		var heard = await Heard(sender, () => Run(sender, $"@mail #{owner.DbRef.Number}=Target locked/Body."));
 
 		await Assert.That(heard)
-			.Contains($"MAIL: Your message was not sent to {owner.Name} due to a mail forwarding problem.");
+			.Contains($"[MAIL] Error: Your message was not sent to {owner.Name} due to a mail forwarding problem.");
 		await Assert.That(heard).DoesNotContain(m => m.Contains("is not accepting mail"));
 		await Assert.That(await Mailbox(target)).Count().IsEqualTo(1);
 	}
@@ -677,8 +677,8 @@ public class MailDeliveryTests
 			await Run(sender, $"@mail #{target.DbRef.Number}=Plain/Body.");
 		});
 
-		await Assert.That(heard).Contains($"MAIL: You have a new message (1) from {sender.Name}.");
-		await Assert.That(heard).Contains("MAIL: Msg 0:1 filed in folder 1 [URGENT]");
+		await Assert.That(heard).Contains($"[MAIL] You have a new message (1) from {sender.Name}.");
+		await Assert.That(heard).Contains("[MAIL] Done: Msg 0:1 filed in folder 1 [URGENT]");
 		await Assert.That((await Mailbox(target)).Select(m => m.Subject.ToPlainText())).IsEquivalentTo(["Plain"]);
 		await Assert.That((await Mailbox(target, "Urgent")).Select(m => m.Subject.ToPlainText()))
 			.IsEquivalentTo(["Not urgent at all"]);
@@ -750,7 +750,7 @@ public class MailDeliveryTests
 
 		var heard = await Heard(target, () => Run(sender, $"@mail #{target.DbRef.Number}=Stays/Body."));
 
-		await Assert.That(heard).Contains("MAIL: Invalid folder specification");
+		await Assert.That(heard).Contains("[MAIL] Warning: Invalid folder specification");
 		await Assert.That(await Mailbox(target)).Count().IsEqualTo(1);
 	}
 
@@ -805,8 +805,8 @@ public class MailDeliveryTests
 
 		var heard = await Heard(target, () => Run(sender, $"@mail #{target.DbRef.Number}=Start/Body."));
 
-		await Assert.That(heard).Contains($"MAIL: You have a new message (1) from {sender.Name}.");
-		await Assert.That(heard).Contains($"MAIL: You have a new message (2) from {target.Name}.");
+		await Assert.That(heard).Contains($"[MAIL] You have a new message (1) from {sender.Name}.");
+		await Assert.That(heard).Contains($"[MAIL] You have a new message (2) from {target.Name}.");
 		await Assert.That((await Mailbox(target)).Select(m => m.Subject.ToPlainText()))
 			.IsEquivalentTo(["Start", "Filler"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
 	}
@@ -849,8 +849,8 @@ public class MailDeliveryTests
 		var wizardHeard = await Heard(wizard, () => Run(wizard, $"@mail #{target.DbRef.Number}=Wizard/Body."));
 		var silentHeard = await Heard(sender, () => Run(sender, $"think [mailsend(#{target.DbRef.Number},Third/Body.)]"));
 
-		await Assert.That(senderHeard).Contains($"MAIL: {target.Name}'s mailbox is full. Can't send.");
-		await Assert.That(wizardHeard).Contains($"MAIL: {target.Name}'s mailbox is full. Can't send.");
+		await Assert.That(senderHeard).Contains($"[MAIL] Error: {target.Name}'s mailbox is full. Can't send.");
+		await Assert.That(wizardHeard).Contains($"[MAIL] Error: {target.Name}'s mailbox is full. Can't send.");
 		await Assert.That(silentHeard).DoesNotContain(m => m.Contains("mailbox is full"));
 		await Assert.That((await Mailbox(target)).Select(m => m.Subject.ToPlainText())).IsEquivalentTo(["First"]);
 	}
@@ -896,7 +896,7 @@ public class MailDeliveryTests
 		await Run(sender, $"@mail #{target.DbRef.Number}=First/Body.");
 		var heard = await Heard(sender, () => Run(sender, $"@mail #{target.DbRef.Number}=Second/Body."));
 
-		await Assert.That(heard).Contains($"MAIL: {target.Name}'s mailbox is full. Can't send.");
+		await Assert.That(heard).Contains($"[MAIL] Error: {target.Name}'s mailbox is full. Can't send.");
 		await Assert.That(await Mailbox(target)).Count().IsEqualTo(1);
 	}
 
@@ -960,7 +960,7 @@ public class MailDeliveryTests
 		var heard = await Heard(sender, () => Run(sender, $"@mail #{owner.DbRef.Number}=Second/Body."));
 
 		await Assert.That(heard)
-			.Contains($"MAIL: Your message was not sent to {owner.Name} due to a mail forwarding problem.");
+			.Contains($"[MAIL] Error: Your message was not sent to {owner.Name} due to a mail forwarding problem.");
 		await Assert.That(heard).DoesNotContain(m => m.Contains("mailbox is full"));
 		await Assert.That(await Mailbox(target)).Count().IsEqualTo(1);
 	}
@@ -984,7 +984,7 @@ public class MailDeliveryTests
 			Task.WhenAll(senders.Select(sender => Run(sender, $"@mail #{target.DbRef.Number}=Race/Body."))));
 
 		var numbers = heard
-			.Select(m => System.Text.RegularExpressions.Regex.Match(m, @"^MAIL: You have a new message \((\d+)\)"))
+			.Select(m => System.Text.RegularExpressions.Regex.Match(m, @"^\[MAIL\] You have a new message \((\d+)\)"))
 			.Where(match => match.Success)
 			.Select(match => int.Parse(match.Groups[1].Value));
 
@@ -1026,7 +1026,7 @@ public class MailDeliveryTests
 
 		var heard = await Heard(sender, () => Run(sender, $"@mail #{owner.DbRef.Number}=Delivered/Body."));
 
-		await Assert.That(heard).Contains($"MAIL: You sent your message to {owner.Name}.");
+		await Assert.That(heard).Contains($"[MAIL] Done: You sent your message to {owner.Name}.");
 		await Assert.That(await Mailbox(owner)).Count().IsEqualTo(1);
 	}
 

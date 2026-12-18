@@ -83,7 +83,7 @@ public class LoginReportTests : ServerTestBase
 		await LogInAsync(handle, name, Password);
 		try
 		{
-			await Assert.That(Notifications.For(player)).Contains("\nMAIL: You have no mail.");
+			await Assert.That(Notifications.For(player)).Contains("\n[MAIL] You have no mail.");
 		}
 		finally
 		{
@@ -101,8 +101,8 @@ public class LoginReportTests : ServerTestBase
 		try
 		{
 			var heard = Notifications.For(player);
-			await Assert.That(heard).Contains("MAIL: 1 messages in folder 0 [INBOX] (1 unread, 0 cleared).");
-			await Assert.That(heard).DoesNotContain("\nMAIL: You have no mail.");
+			await Assert.That(heard).Contains("[MAIL] 1 messages in folder 0 [INBOX] (1 unread, 0 cleared).");
+			await Assert.That(heard).DoesNotContain("\n[MAIL] You have no mail.");
 		}
 		finally
 		{

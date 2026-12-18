@@ -6,6 +6,7 @@ using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Library.Definitions;
+using SharpMUSH.Library.Markup;
 
 namespace SharpMUSH.Implementation.Commands.ChannelCommand;
 
@@ -16,7 +17,7 @@ public static class ChannelChown
 		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
 		if (await executor.IsGuest())
 		{
-			await NotifyService.Notify(executor, ErrorMessages.Notifications.ChatGuestsCantModify, executor);
+			await NotifyService.Notify(executor, ChannelHelper.Notice(ErrorMessages.Notifications.ChatGuestsCantModify, NoticeKind.Error), executor);
 			return new CallState(ErrorMessages.Returns.GuestsCannotModifyChannels);
 		}
 
@@ -55,7 +56,8 @@ public static class ChannelChown
 	{
 		await Mediator.Send(new UpdateChannelOwnerCommand(channel, newOwnerObject));
 
-		var output = MarkupText.Concat([MarkupText.Plain("CHAT: "), MarkupText.Plain(newOwnerObject.Object.Name), MarkupText.Plain(" is the new owner of "), channel.Name]);
+		var output = NoticeMarkup.Message("CHAT",
+			MarkupText.Concat([MarkupText.Plain(newOwnerObject.Object.Name), MarkupText.Plain(" is the new owner of "), channel.Name]), NoticeKind.Ok);
 		await NotifyService.Notify(executor, output, executor);
 		return new CallState(string.Empty);
 	}

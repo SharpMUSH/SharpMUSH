@@ -7,6 +7,7 @@ using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
+using SharpMUSH.Library.Markup;
 
 namespace SharpMUSH.Implementation.Commands.ChannelCommand;
 
@@ -44,7 +45,7 @@ public static class ChannelTitle
 		if (memberStatus is null)
 		{
 			var notOn = string.Format(ErrorMessages.Notifications.ChatNotOnChannel, channelLabel);
-			await NotifyService.Notify(executor, notOn, executor);
+			await NotifyService.Notify(executor, ChannelHelper.Notice(notOn, NoticeKind.Warn), executor);
 			return new CallState(notOn);
 		}
 

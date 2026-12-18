@@ -96,7 +96,7 @@ public class MailThreadTests
 
 		var heard = await Heard(target, () => Run(target, "@mail/reply 1=Yes, I'll be there."));
 
-		await Assert.That(heard).Contains($"MAIL: You sent your message to {sender.Name}.");
+		await Assert.That(heard).Contains($"[MAIL] Done: You sent your message to {sender.Name}.");
 		var reply = (await Mailbox(sender)).Single();
 		await Assert.That(reply.Subject.ToPlainText()).IsEqualTo("Re: Dinner");
 		await Assert.That(reply.Content.ToPlainText()).IsEqualTo("Yes, I'll be there.");
@@ -151,7 +151,7 @@ public class MailThreadTests
 
 		var heard = await Heard(player, () => Run(player, "@mail 7=Hello?"));
 
-		await Assert.That(heard).Contains("MAIL: You can't reply to nonexistent mail.");
+		await Assert.That(heard).Contains("[MAIL] Warning: You can't reply to nonexistent mail.");
 	}
 
 	[Test]
@@ -226,7 +226,7 @@ public class MailThreadTests
 
 		var heard = await Heard(target, () => Run(target, "@mail/reply 1=Who is this?"));
 
-		await Assert.That(heard).Contains("MAIL: You can't reply to anonymous mail.");
+		await Assert.That(heard).Contains("[MAIL] Error: You can't reply to anonymous mail.");
 		await Assert.That(await Mailbox(sender)).IsEmpty();
 	}
 
@@ -261,7 +261,7 @@ public class MailThreadTests
 
 		var heard = await Heard(target, () => Run(target, "@mail/reply 1-2=Both?"));
 
-		await Assert.That(heard).Contains("MAIL: You can only reply to one message at a time.");
+		await Assert.That(heard).Contains("[MAIL] Warning: You can only reply to one message at a time.");
 		await Assert.That(await Mailbox(sender)).IsEmpty();
 	}
 
@@ -361,7 +361,7 @@ public class MailThreadTests
 
 		var heard = await Heard(sender, () => Run(sender, "@mail +1=Not a reply/Hi."));
 
-		await Assert.That(heard).DoesNotContain($"MAIL: You sent your message to {target.Name}.");
+		await Assert.That(heard).DoesNotContain($"[MAIL] Done: You sent your message to {target.Name}.");
 		await Assert.That(await Mailbox(target)).IsEmpty();
 	}
 
@@ -403,7 +403,7 @@ public class MailThreadTests
 
 		var heard = await Heard(outsider, () => Run(outsider, $"@mail/thread {thread}"));
 
-		await Assert.That(heard).Contains("MAIL: You have no mail in that conversation.");
+		await Assert.That(heard).Contains("[MAIL] Warning: You have no mail in that conversation.");
 	}
 
 	[Test]

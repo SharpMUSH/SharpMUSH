@@ -108,7 +108,7 @@ public static class ChannelList
 			// extchat.c:2696 — the quiet form is one line, and says so when nothing matched.
 			var quiet = string.Format(ErrorMessages.Notifications.ChatChannelList,
 				names.Count == 0 ? ErrorMessages.Notifications.ChatNone : string.Join(", ", names));
-			await NotifyService.Notify(executor, quiet, executor);
+			await NotifyService.Notify(executor, ChannelHelper.Notice(quiet, NoticeKind.Info), executor);
 			return new CallState(quiet);
 		}
 

@@ -4,6 +4,7 @@ using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.Services.Interfaces;
+using SharpMUSH.Library.Markup;
 
 namespace SharpMUSH.Implementation.Commands.MailCommand;
 
@@ -27,7 +28,7 @@ public static class PurgeMail
 			}
 		}
 
-		await notifyService.Notify(executor, "MAIL: Mailbox purged.", executor);
+		await notifyService.Notify(executor, MailNotice.Of("Mailbox purged.", NoticeKind.Ok), executor);
 		return MarkupText.Plain(purged.ToString());
 	}
 }

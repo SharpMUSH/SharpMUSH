@@ -7,6 +7,7 @@ using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Queries;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Library.Utilities;
+using SharpMUSH.Library.Markup;
 
 namespace SharpMUSH.Implementation.Commands.ChannelCommand;
 
@@ -120,7 +121,7 @@ public static class ChannelRecall
 		if (!await MayRecallAsync(permissionService, mediator, executor, channel))
 		{
 			return await Refuse(notifyService, executor, notify,
-				ErrorMessages.Notifications.ChatMustBeAbleToJoinToRecall, ErrorMessages.Returns.NotAMember);
+				ErrorMessages.Notifications.ChatMustBeAbleToJoinToRecall, ErrorMessages.Returns.NotAMember, NoticeKind.Error);
 		}
 
 		var buffered = await mediator
@@ -133,7 +134,7 @@ public static class ChannelRecall
 		if (effectiveStart >= buffered.Count)
 		{
 			return await Refuse(notifyService, executor, notify,
-				ErrorMessages.Notifications.ChatNothingToRecall, string.Empty);
+				ErrorMessages.Notifications.ChatNothingToRecall, string.Empty, NoticeKind.Info);
 		}
 
 		// The window is taken from the buffer and THEN filtered, as Penn does (extchat.c:4083 decrements
@@ -175,12 +176,12 @@ public static class ChannelRecall
 		// shown, which is exactly when the window started at the top and reached the end.
 		MString[] framed =
 		[
-			MarkupText.Plain(string.Format(ErrorMessages.Notifications.ChatRecallFromChannel, channelLabel)),
+			ChannelHelper.Notice(string.Format(ErrorMessages.Notifications.ChatRecallFromChannel, channelLabel)),
 			.. body,
-			MarkupText.Plain(ErrorMessages.Notifications.ChatEndRecall),
+			ChannelHelper.Notice(ErrorMessages.Notifications.ChatEndRecall),
 			.. showedEverything
 				? Array.Empty<MString>()
-				: [MarkupText.Plain(string.Format(ErrorMessages.Notifications.ChatRecallEntireBuffer, channelLabel))]
+				: [ChannelHelper.Notice(string.Format(ErrorMessages.Notifications.ChatRecallEntireBuffer, channelLabel))]
 		];
 
 		var message = MarkupText.Join(MarkupText.NewLine, framed);
@@ -200,14 +201,15 @@ public static class ChannelRecall
 	/// <summary>
 	/// A refusal in both registers: the command says it to the player, the function returns it to
 	/// softcode. <paramref name="returns"/> empty means the function answers with nothing, which is what
-	/// <c>fun_crecall</c> does when there is nothing in the window (<c>src/extchat.c:3548</c>).
+	/// <c>fun_crecall</c> does when there is nothing in the window (<c>src/extchat.c:3548</c>). Given a
+	/// <paramref name="kind"/>, the player is told it as a <c>[CHAT]</c> notice of that kind.
 	/// </summary>
 	private static async ValueTask<CallState> Refuse(INotifyService notifyService, AnySharpObject executor,
-		bool notify, string message, string returns)
+		bool notify, string message, string returns, NoticeKind? kind = null)
 	{
 		if (notify)
 		{
-			await notifyService.Notify(executor, message, executor);
+			await notifyService.Notify(executor, kind is { } chat ? ChannelHelper.Notice(message, chat) : message, executor);
 			return new CallState(message);
 		}
 

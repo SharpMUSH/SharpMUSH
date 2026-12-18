@@ -174,10 +174,14 @@ public static class MailAliases
 		(["NUKE"], (services, executor, _, _) => NukeAsync(services, executor)),
 	];
 
-	private static ValueTask Tell(Services services, AnySharpObject executor, string message)
+	private static ValueTask Tell(Services services, AnySharpObject executor, MString message)
 		=> services.Notify.Notify(executor, message, executor);
 
-	private static async ValueTask TellAllAsync(Services services, AnySharpObject executor, IEnumerable<string> lines)
+	/// <summary>Tells <paramref name="executor"/> <paramref name="message"/> as a <c>[MAIL]</c> notice of <paramref name="kind"/>.</summary>
+	private static ValueTask Tell(Services services, AnySharpObject executor, string message, NoticeKind kind)
+		=> Tell(services, executor, MailNotice.Of(message, kind));
+
+	private static async ValueTask TellAllAsync(Services services, AnySharpObject executor, IEnumerable<MString> lines)
 	{
 		foreach (var line in lines)
 		{
@@ -192,7 +196,7 @@ public static class MailAliases
 		{
 			if (right.Length > 0)
 			{
-				await Tell(services, executor, "MAIL: Invalid malias command.");
+				await Tell(services, executor, "Invalid malias command.", NoticeKind.Warn);
 				return;
 			}
 
@@ -276,13 +280,13 @@ public static class MailAliases
 	{
 		if (await FindAsync(services, executor, name) is not { } alias)
 		{
-			await Tell(services, executor, $"MAIL: Alias '{name}' not found.");
+			await Tell(services, executor, $"Alias '{name}' not found.", NoticeKind.Warn);
 			return;
 		}
 
 		if (!await MaySeeMembersAsync(alias, executor))
 		{
-			await Tell(services, executor, $"MAIL: {string.Format(ErrorMessages.Notifications.PermissionDeniedAliasMembers, Token + alias.Name)}");
+			await Tell(services, executor, string.Format(ErrorMessages.Notifications.PermissionDeniedAliasMembers, Token + alias.Name), NoticeKind.Error);
 			return;
 		}
 
@@ -292,7 +296,7 @@ public static class MailAliases
 			names.Add(await OwnerNameAsync(services, member));
 		}
 
-		await Tell(services, executor, $"MAIL: Alias {Token}{alias.Name}: {string.Join(", ", names)}");
+		await Tell(services, executor, $"Alias {Token}{alias.Name}: {string.Join(", ", names)}", NoticeKind.Info);
 	}
 
 	/// <summary>do_malias_create.</summary>
@@ -300,31 +304,31 @@ public static class MailAliases
 	{
 		if (!executor.IsPlayer)
 		{
-			await Tell(services, executor, "MAIL: Only players may create mail aliases.");
+			await Tell(services, executor, "Only players may create mail aliases.", NoticeKind.Error);
 			return;
 		}
 
 		if (name.Length == 0 || list.Length == 0)
 		{
-			await Tell(services, executor, "MAIL: What alias do you want to create?");
+			await Tell(services, executor, "What alias do you want to create?", NoticeKind.Warn);
 			return;
 		}
 
 		if (name[0] != Token)
 		{
-			await Tell(services, executor, $"MAIL: All Mail aliases must begin with '{Token}'.");
+			await Tell(services, executor, $"All Mail aliases must begin with '{Token}'.", NoticeKind.Warn);
 			return;
 		}
 
 		if (name.Skip(1).Any(c => !char.IsAsciiLetterOrDigit(c) && !LegalPunctuation.Contains(c)))
 		{
-			await Tell(services, executor, "MAIL: Invalid character in mail alias.");
+			await Tell(services, executor, "Invalid character in mail alias.", NoticeKind.Warn);
 			return;
 		}
 
 		if (await FindAsync(services, null, name) is not null)
 		{
-			await Tell(services, executor, $"MAIL: Mail Alias '{name}' already exists.");
+			await Tell(services, executor, $"Mail Alias '{name}' already exists.", NoticeKind.Warn);
 			return;
 		}
 
@@ -342,12 +346,12 @@ public static class MailAliases
 
 		if (created is not SharpMailAlias)
 		{
-			await Tell(services, executor, $"MAIL: Mail Alias '{name}' already exists.");
+			await Tell(services, executor, $"Mail Alias '{name}' already exists.", NoticeKind.Warn);
 			return;
 		}
 
 		await TellAllAsync(services, executor, lines);
-		await Tell(services, executor, $"MAIL: Alias set '{name}' defined.");
+		await Tell(services, executor, $"Alias set '{name}' defined.", NoticeKind.Ok);
 	}
 
 	/// <summary>do_malias_set: replaces the member list.</summary>
@@ -355,19 +359,19 @@ public static class MailAliases
 	{
 		if (await FindAsync(services, executor, name) is not { } alias)
 		{
-			await Tell(services, executor, $"MAIL: Not a valid alias. Remember to prefix the alias name with {Token}.");
+			await Tell(services, executor, $"Not a valid alias. Remember to prefix the alias name with {Token}.", NoticeKind.Warn);
 			return;
 		}
 
 		if (list.Length == 0)
 		{
-			await Tell(services, executor, "MAIL: You must set the alias to a non-empty list.");
+			await Tell(services, executor, "You must set the alias to a non-empty list.", NoticeKind.Warn);
 			return;
 		}
 
 		if (!await MayManageAsync(alias, executor))
 		{
-			await Tell(services, executor, $"MAIL: {NotYours(alias)}");
+			await Tell(services, executor, NotYours(alias), NoticeKind.Error);
 			return;
 		}
 
@@ -384,7 +388,7 @@ public static class MailAliases
 		}
 
 		await TellAllAsync(services, executor, lines);
-		await Tell(services, executor, "MAIL: Alias list set.");
+		await Tell(services, executor, "Alias list set.", NoticeKind.Ok);
 	}
 
 	/// <summary>
@@ -399,7 +403,7 @@ public static class MailAliases
 			return true;
 		}
 
-		await Tell(services, executor, $"MAIL: Mail Alias '{Token}{alias.Name}' not found.");
+		await Tell(services, executor, $"Mail Alias '{Token}{alias.Name}' not found.", NoticeKind.Warn);
 		return false;
 	}
 
@@ -416,17 +420,17 @@ public static class MailAliases
 	{
 		if (await FindAsync(services, executor, name) is not { } alias)
 		{
-			await Tell(services, executor, $"MAIL: Not a valid alias. Remember to prefix the alias name with {Token}.");
+			await Tell(services, executor, $"Not a valid alias. Remember to prefix the alias name with {Token}.", NoticeKind.Warn);
 			return;
 		}
 
 		if (!await MayManageAsync(alias, executor))
 		{
-			await Tell(services, executor, $"MAIL: {NotYours(alias)}");
+			await Tell(services, executor, NotYours(alias), NoticeKind.Error);
 			return;
 		}
 
-		await Tell(services, executor, "MAIL: Alias Destroyed.");
+		await Tell(services, executor, "Alias Destroyed.", NoticeKind.Ok);
 		await services.Mediator.Send(new DeleteMailAliasCommand(alias.Name));
 	}
 
@@ -435,13 +439,13 @@ public static class MailAliases
 	{
 		if (await FindAsync(services, executor, name) is not { } alias)
 		{
-			await Tell(services, executor, $"MAIL: Mail Alias '{name}' not found.");
+			await Tell(services, executor, $"Mail Alias '{name}' not found.", NoticeKind.Warn);
 			return;
 		}
 
 		if (!await MayManageAsync(alias, executor))
 		{
-			await Tell(services, executor, NotYours(alias));
+			await Tell(services, executor, NotYours(alias), NoticeKind.Error);
 			return;
 		}
 
@@ -459,7 +463,7 @@ public static class MailAliases
 		}
 
 		await TellAllAsync(services, executor, lines);
-		await Tell(services, executor, $"MAIL: Alias set '{name}' redefined.");
+		await Tell(services, executor, $"Alias set '{name}' redefined.", NoticeKind.Ok);
 	}
 
 	/// <summary>do_malias_remove: Penn moves the last member into a removed one's place, and so does this.</summary>
@@ -467,37 +471,37 @@ public static class MailAliases
 	{
 		if (await FindAsync(services, executor, name) is not { } alias)
 		{
-			await Tell(services, executor, $"MAIL: Mail Alias '{name}' not found.");
+			await Tell(services, executor, $"Mail Alias '{name}' not found.", NoticeKind.Warn);
 			return;
 		}
 
 		if (!await MayManageAsync(alias, executor))
 		{
-			await Tell(services, executor, NotYours(alias));
+			await Tell(services, executor, NotYours(alias), NoticeKind.Error);
 			return;
 		}
 
 		// Penn tells each line as it goes; these wait for the write, so a lost race claims no removal.
 		var members = alias.Members.ToList();
-		var lines = new List<string>();
+		var lines = new List<MString>();
 		foreach (var entry in SplitList(list))
 		{
 			if (await ResolvePlayerAsync(services, executor, entry) is not { } target)
 			{
-				lines.Add($"MAIL: No such player '{entry}'.");
+				lines.Add(MailNotice.Of($"No such player '{entry}'.", NoticeKind.Warn));
 				continue;
 			}
 
 			var index = members.IndexOf(target.Object.DBRef.Number);
 			if (index < 0)
 			{
-				lines.Add($"MAIL: player '{entry}' is not in alias {name}.");
+				lines.Add(MailNotice.Of($"player '{entry}' is not in alias {name}.", NoticeKind.Warn));
 				continue;
 			}
 
 			members[index] = members[^1];
 			members.RemoveAt(members.Count - 1);
-			lines.Add($"MAIL: {await UnparseAsync(services, executor, target)} removed from alias {name}");
+			lines.Add(MailNotice.Of($"{await UnparseAsync(services, executor, target)} removed from alias {name}", NoticeKind.Ok));
 		}
 
 		if (!await UpdateAsync(services, executor, alias, alias with { Members = [.. members] }))
@@ -506,7 +510,7 @@ public static class MailAliases
 		}
 
 		await TellAllAsync(services, executor, lines);
-		await Tell(services, executor, $"MAIL: Alias set '{name}' redefined.");
+		await Tell(services, executor, $"Alias set '{name}' redefined.", NoticeKind.Ok);
 	}
 
 	/// <summary>do_malias_desc.</summary>
@@ -515,13 +519,13 @@ public static class MailAliases
 	{
 		if (await FindAsync(services, executor, name) is not { } alias)
 		{
-			await Tell(services, executor, $"MAIL: Alias {name} not found.");
+			await Tell(services, executor, $"Alias {name} not found.", NoticeKind.Warn);
 			return;
 		}
 
 		if (!await MayManageAsync(alias, executor))
 		{
-			await Tell(services, executor, $"MAIL: {NotYours(alias)}");
+			await Tell(services, executor, NotYours(alias), NoticeKind.Error);
 			return;
 		}
 
@@ -530,7 +534,7 @@ public static class MailAliases
 			return;
 		}
 
-		await Tell(services, executor, "MAIL: Description changed.");
+		await Tell(services, executor, "Description changed.", NoticeKind.Ok);
 	}
 
 	/// <summary>do_malias_rename. Penn checks only the token of the new name, not its characters.</summary>
@@ -538,35 +542,35 @@ public static class MailAliases
 	{
 		if (await FindAsync(services, executor, name) is not { } alias)
 		{
-			await Tell(services, executor, "MAIL: I cannot find that alias!");
+			await Tell(services, executor, "I cannot find that alias!", NoticeKind.Warn);
 			return;
 		}
 
 		if (newName.Length == 0 || newName[0] != Token)
 		{
-			await Tell(services, executor, $"MAIL: Bad alias. Aliases must start with '{Token}'.");
+			await Tell(services, executor, $"Bad alias. Aliases must start with '{Token}'.", NoticeKind.Warn);
 			return;
 		}
 
 		if (await FindAsync(services, null, newName) is not null)
 		{
-			await Tell(services, executor, "MAIL: That name already exists!");
+			await Tell(services, executor, "That name already exists!", NoticeKind.Warn);
 			return;
 		}
 
 		if (!await MayManageAsync(alias, executor))
 		{
-			await Tell(services, executor, $"MAIL: {NotYours(alias)}");
+			await Tell(services, executor, NotYours(alias), NoticeKind.Error);
 			return;
 		}
 
 		var renamed = await services.Mediator.Send(new UpdateMailAliasCommand(alias.Name, alias with { Name = newName[1..] }));
 		// A failed rename lost a race: either the alias went away or another took the new name first.
 		await Tell(services, executor, renamed is SharpMailAlias
-			? "MAIL: Mail Alias renamed."
+			? MailNotice.Of("Mail Alias renamed.", NoticeKind.Ok)
 			: await FindAsync(services, null, $"{Token}{alias.Name}") is null
-				? "MAIL: I cannot find that alias!"
-				: "MAIL: That name already exists!");
+				? MailNotice.Of("I cannot find that alias!", NoticeKind.Warn)
+				: MailNotice.Of("That name already exists!", NoticeKind.Warn));
 	}
 
 	/// <summary>do_malias_stats. Penn's "allocated slots" is its array's capacity; here it is the count.</summary>
@@ -574,13 +578,13 @@ public static class MailAliases
 	{
 		if (!await executor.IsPriv())
 		{
-			await Tell(services, executor, $"MAIL: {PermissionRefusal.Needs(PortalPermission.GameWizard, PortalPermission.GameRoyalty).Text}");
+			await Tell(services, executor, PermissionRefusal.Needs(PortalPermission.GameWizard, PortalPermission.GameRoyalty).Text, NoticeKind.Error);
 			return;
 		}
 
 		var count = await AllAsync(services).CountAsync();
-		await Tell(services, executor, $"MAIL: Number of mail aliases defined: {count}");
-		await Tell(services, executor, $"MAIL: Allocated slots {count}");
+		await Tell(services, executor, $"Number of mail aliases defined: {count}", NoticeKind.Info);
+		await Tell(services, executor, $"Allocated slots {count}", NoticeKind.Info);
 	}
 
 	/// <summary>do_malias_chown: wizards only, to a player lookup_player finds.</summary>
@@ -588,19 +592,19 @@ public static class MailAliases
 	{
 		if (await FindAsync(services, executor, name) is not { } alias)
 		{
-			await Tell(services, executor, $"MAIL: Alias {name} not found.");
+			await Tell(services, executor, $"Alias {name} not found.", NoticeKind.Warn);
 			return;
 		}
 
 		if (!await executor.Can(PortalPermission.ChatAdmin))
 		{
-			await Tell(services, executor, "MAIL: You cannot do that!");
+			await Tell(services, executor, "You cannot do that!", NoticeKind.Error);
 			return;
 		}
 
 		if (await LookupPlayerAsync(services, owner) is not { } newOwner)
 		{
-			await Tell(services, executor, "MAIL: I cannot find that player.");
+			await Tell(services, executor, "I cannot find that player.", NoticeKind.Warn);
 			return;
 		}
 
@@ -610,7 +614,7 @@ public static class MailAliases
 			return;
 		}
 
-		await Tell(services, executor, "MAIL: Owner changed for alias.");
+		await Tell(services, executor, "Owner changed for alias.", NoticeKind.Ok);
 	}
 
 	/// <summary>do_malias_privs: /useflag sets who may use the alias, /seeflag who may see its members.</summary>
@@ -619,13 +623,13 @@ public static class MailAliases
 	{
 		if (await FindAsync(services, executor, name) is not { } alias)
 		{
-			await Tell(services, executor, "MAIL: I cannot find that alias!");
+			await Tell(services, executor, "I cannot find that alias!", NoticeKind.Warn);
 			return;
 		}
 
 		if (!await MayManageAsync(alias, executor))
 		{
-			await Tell(services, executor, $"MAIL: {NotYours(alias)}");
+			await Tell(services, executor, NotYours(alias), NoticeKind.Error);
 			return;
 		}
 
@@ -638,7 +642,7 @@ public static class MailAliases
 		}
 
 		await Tell(services, executor,
-			$"MAIL: Permission to see/use alias '{name}' changed to {PrivilegesToString(parsed)}");
+			$"Permission to see/use alias '{name}' changed to {PrivilegesToString(parsed)}", NoticeKind.Ok);
 	}
 
 	/// <summary>do_malias_nuke: God only.</summary>
@@ -646,12 +650,12 @@ public static class MailAliases
 	{
 		if (!executor.IsGod())
 		{
-			await Tell(services, executor, "MAIL: Only god can do that!");
+			await Tell(services, executor, "Only god can do that!", NoticeKind.Error);
 			return;
 		}
 
 		await services.Mediator.Send(new DeleteAllMailAliasesCommand());
-		await Tell(services, executor, "MAIL: All mail aliases destroyed!");
+		await Tell(services, executor, "All mail aliases destroyed!", NoticeKind.Ok);
 	}
 
 	/// <summary>
@@ -732,11 +736,11 @@ public static class MailAliases
 	/// <paramref name="existing"/>, a player already on it is refused (do_malias_add). The caller tells the
 	/// lines once the alias is written, so a lost race claims no member; with no members, it tells them at once.
 	/// </summary>
-	private static async ValueTask<(List<int> Members, List<string> Lines)> ResolveListAsync(Services services,
+	private static async ValueTask<(List<int> Members, List<MString> Lines)> ResolveListAsync(Services services,
 		AnySharpObject executor, string name, string list, SharpMailAlias? existing)
 	{
 		var members = new List<int>();
-		var lines = new List<string>();
+		var lines = new List<MString>();
 		var entries = SplitList(list).ToList();
 		var consumed = 0;
 
@@ -745,15 +749,15 @@ public static class MailAliases
 			consumed++;
 			if (await ResolvePlayerAsync(services, executor, entry) is not { } target)
 			{
-				lines.Add($"MAIL: No such player '{entry}'.");
+				lines.Add(MailNotice.Of($"No such player '{entry}'.", NoticeKind.Warn));
 			}
 			else if (existing is not null && existing.Members.Contains(target.Object.DBRef.Number))
 			{
-				lines.Add($"MAIL: player '{entry}' exists already in alias {name}.");
+				lines.Add(MailNotice.Of($"player '{entry}' exists already in alias {name}.", NoticeKind.Warn));
 			}
 			else
 			{
-				lines.Add($"MAIL: {await UnparseAsync(services, executor, target)} added to alias {name}");
+				lines.Add(MailNotice.Of($"{await UnparseAsync(services, executor, target)} added to alias {name}", NoticeKind.Ok));
 				members.Add(target.Object.DBRef.Number);
 			}
 
@@ -762,12 +766,12 @@ public static class MailAliases
 
 		if (consumed < entries.Count)
 		{
-			lines.Add("MAIL: Alias list is restricted to maximal 100 entries!");
+			lines.Add(MailNotice.Of("Alias list is restricted to maximal 100 entries!", NoticeKind.Warn));
 		}
 
 		if (members.Count == 0)
 		{
-			lines.Add("MAIL: No valid recipients for alias-list!");
+			lines.Add(MailNotice.Of("No valid recipients for alias-list!", NoticeKind.Warn));
 		}
 
 		return (members, lines);

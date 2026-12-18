@@ -62,8 +62,8 @@ public static class ListMail
 			return MarkupText.Empty;
 		}
 
-		await notifyService.Notify(executor, "MAIL: You have no matching mail in that mail folder.");
-		return MarkupText.Plain("MAIL: You have no matching mail in that mail folder.");
+		await notifyService.Notify(executor, MailNotice.Of("You have no matching mail in that mail folder."));
+		return MarkupText.Plain("You have no matching mail in that mail folder.");
 	}
 
 	private static string Counted(int count, string noun) => count == 1 ? $"1 {noun}" : $"{count} {noun}s";

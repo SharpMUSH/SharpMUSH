@@ -89,7 +89,7 @@ public static class StatsMail
 		var cleared = stats.Count(x => x.Cleared);
 
 		await notifyService.Notify(executor,
-			$"MAIL: {stats.Length} messages in folder [{currentFolder}] ({unread} unread, {cleared} cleared).", executor);
+			MailNotice.Of($"{stats.Length} messages in folder [{currentFolder}] ({unread} unread, {cleared} cleared).", NoticeKind.Info), executor);
 
 		return MarkupText.Empty;
 	}

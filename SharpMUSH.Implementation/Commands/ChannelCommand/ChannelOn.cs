@@ -93,7 +93,7 @@ public static class ChannelOn
 
 		if (joinCheck.Warning is not null)
 		{
-			await NotifyService.Notify(executor, NoticeMarkup.Message("CHAT", joinCheck.Warning, NoticeKind.Warn), executor);
+			await NotifyService.Notify(executor, ChannelHelper.Notice(joinCheck.Warning, NoticeKind.Warn), executor);
 		}
 
 		// Channel join/leave announcements are handled by the channel system
@@ -105,17 +105,17 @@ public static class ChannelOn
 		if (target.Id() == executor.Id())
 		{
 			var joined = string.Format(ErrorMessages.Notifications.ChatYouJoinChannel, channelLabel);
-			await NotifyService.Notify(executor, joined, executor);
+			await NotifyService.Notify(executor, ChannelHelper.Notice(joined, NoticeKind.Ok), executor);
 			return new CallState(joined);
 		}
 
 		await NotifyService.Notify(target,
-			string.Format(ErrorMessages.Notifications.ChatJoinsYouToChannel, executor.Object().Name, channelLabel),
+			ChannelHelper.Notice(string.Format(ErrorMessages.Notifications.ChatJoinsYouToChannel, executor.Object().Name, channelLabel), NoticeKind.Info),
 			executor);
 
 		var joinedTarget = string.Format(ErrorMessages.Notifications.ChatYouJoinTargetToChannel,
 			target.Object().Name, channelLabel);
-		await NotifyService.Notify(executor, joinedTarget, executor);
+		await NotifyService.Notify(executor, ChannelHelper.Notice(joinedTarget, NoticeKind.Ok), executor);
 		return new CallState(joinedTarget);
 	}
 
@@ -137,8 +137,8 @@ public static class ChannelOn
 
 		if (match.Kind == ChannelHelper.ChannelMatchKind.Ambiguous)
 		{
-			await notifyService.Notify(executor, ErrorMessages.Notifications.DontKnowWhichChannel, executor);
-			await notifyService.Notify(executor, ChannelHelper.PartialMatchList(match.Candidates), executor);
+			await notifyService.Notify(executor, ChannelHelper.Notice(ErrorMessages.Notifications.DontKnowWhichChannel, NoticeKind.Warn), executor);
+			await notifyService.Notify(executor, ChannelHelper.Notice(ChannelHelper.PartialMatchList(match.Candidates), NoticeKind.Info), executor);
 			return ChannelHelper.AmbiguousChannel();
 		}
 
@@ -149,11 +149,11 @@ public static class ChannelOn
 		{
 			var alreadyOn = string.Format(ErrorMessages.Notifications.ChatAlreadyOnChannel,
 				already.Channel!.Name.ToPlainText());
-			await notifyService.Notify(executor, alreadyOn, executor);
+			await notifyService.Notify(executor, ChannelHelper.Notice(alreadyOn, NoticeKind.Warn), executor);
 			return ChannelHelper.NoSuchChannel(alreadyOn);
 		}
 
-		await notifyService.Notify(executor, ErrorMessages.Notifications.DontRecognizeThatChannel, executor);
+		await notifyService.Notify(executor, ChannelHelper.Notice(ErrorMessages.Notifications.DontRecognizeThatChannel, NoticeKind.Warn), executor);
 		return ChannelHelper.NoSuchChannel();
 	}
 }

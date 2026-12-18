@@ -5,6 +5,7 @@ using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
+using SharpMUSH.Library.Markup;
 
 namespace SharpMUSH.Implementation.Commands.MailCommand;
 
@@ -44,7 +45,7 @@ public static class RetractMail
 		{
 			if (!mail.Fresh)
 			{
-				await notifyService.Notify(executor, "MAIL: Mail already read.", executor);
+				await notifyService.Notify(executor, MailNotice.Of("Mail already read.", NoticeKind.Warn), executor);
 				continue;
 			}
 

@@ -4,6 +4,7 @@ using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services.Interfaces;
+using SharpMUSH.Library.Markup;
 
 namespace SharpMUSH.Implementation.Commands.ChannelCommand;
 
@@ -44,7 +45,7 @@ public static class ChannelDecompile
 		if (!await PermissionService.ChannelCanDecomposeAsync(executor, channel))
 		{
 			var refusal = string.Format(ErrorMessages.Notifications.ChatCannotDecompile, name);
-			await NotifyService.Notify(executor, refusal, executor);
+			await NotifyService.Notify(executor, ChannelHelper.Notice(refusal, NoticeKind.Error), executor);
 			return new CallState(ErrorMessages.Returns.PermissionDenied);
 		}
 
