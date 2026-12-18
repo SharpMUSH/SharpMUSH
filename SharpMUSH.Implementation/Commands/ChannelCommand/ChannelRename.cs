@@ -8,6 +8,7 @@ using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Notifications;
+using SharpMUSH.Library.Markup;
 
 namespace SharpMUSH.Implementation.Commands.ChannelCommand;
 
@@ -26,7 +27,7 @@ public static class ChannelRename
 		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
 		if (await executor.IsGuest())
 		{
-			await NotifyService.Notify(executor, ErrorMessages.Notifications.ChatGuestsCantModify, executor);
+			await NotifyService.Notify(executor, ChannelHelper.Notice(ErrorMessages.Notifications.ChatGuestsCantModify, NoticeKind.Error), executor);
 			return new CallState(ErrorMessages.Returns.GuestsCannotModifyChannels);
 		}
 
@@ -52,7 +53,7 @@ public static class ChannelRename
 		var isValid = ChannelHelper.IsValidChannelName(Configuration, newChannelName);
 		if (!isValid)
 		{
-			await NotifyService.Notify(executor, "CHAT: Invalid channel name.", executor);
+			await NotifyService.Notify(executor, ChannelHelper.Notice(ErrorMessages.Notifications.ChatInvalidChannelNameShort, NoticeKind.Warn), executor);
 			return new CallState(ErrorMessages.Returns.InvalidChannelName);
 		}
 
@@ -81,7 +82,7 @@ public static class ChannelRename
 			await Mediator.Publish(new ChannelMembershipChangedNotification(member, newChannelName.ToPlainText(), "rename"));
 		}
 
-		await NotifyService.Notify(executor, "CHAT: Renamed channel.", executor);
+		await NotifyService.Notify(executor, ChannelHelper.Notice(ErrorMessages.Notifications.ChatChannelRenamed, NoticeKind.Ok), executor);
 		return new CallState("Renamed channel.");
 	}
 }

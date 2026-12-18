@@ -465,7 +465,7 @@ public class PlaySidebarD1Tests : TrackingBunitContext
 	[Test]
 	public async Task BrowseChannels_TheSwitchJoins_AndShowsItBeforeThePushArrives()
 	{
-		var sent = CaptureCommands("ON", "CHAT: You join channel <Public>.");
+		var sent = CaptureCommands("ON", "[CHAT] Done: You join channel <Public>.");
 		_feed.ChannelList = TwoChannels;
 		var cut = RenderSidebar();
 		await cut.Find(".play-side-browse").ClickAsync();
@@ -485,7 +485,7 @@ public class PlaySidebarD1Tests : TrackingBunitContext
 	[Test]
 	public async Task BrowseChannels_TheBellGags_AndARefusalSaysWhy()
 	{
-		var sent = CaptureCommands("ON", "CHAT: You can't do that.");
+		var sent = CaptureCommands("ON", "[CHAT] Error: You can't do that.");
 		_feed.ChannelList = [new CommChannel("Public", 0, Members: 13)];
 		var cut = RenderSidebar();
 		await cut.Find(".play-side-browse").ClickAsync();

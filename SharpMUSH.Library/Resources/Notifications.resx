@@ -92,7 +92,7 @@
     <value>You cannot @CLONE/PRESERVE. Use normal @CLONE instead.</value>
   </data>
   <data name="ClonePreserveCarriedPrivileges" xml:space="preserve">
-    <value>Warning: @CLONE/PRESERVE on an object with WIZ, ROY, @powers, or @warnings.</value>
+    <value>{0} @CLONE/PRESERVE on an object with WIZ, ROY, @powers, or @warnings.</value>
   </data>
   <data name="CannotCloneThisObjectType" xml:space="preserve">
     <value>Cannot clone this object type.</value>
@@ -421,10 +421,10 @@
 
   <!-- Channel notifications -->
   <data name="DontRecognizeThatChannel" xml:space="preserve">
-    <value>CHAT: I don't recognize that channel.</value>
+    <value>I don't recognize that channel.</value>
   </data>
   <data name="DontKnowWhichChannel" xml:space="preserve">
-    <value>CHAT: I don't know which channel you mean.</value>
+    <value>I don't know which channel you mean.</value>
   </data>
 
   <!-- Mail and communication notifications -->
@@ -729,7 +729,7 @@
     <value>That object is marked SAFE. Use @nuke to destroy it.</value>
   </data>
   <data name="SafeTargetScheduledAnyway" xml:space="preserve">
-    <value>Warning: Target is set SAFE, but scheduling for destruction anyway.</value>
+    <value>{0} Target is set SAFE, but scheduling for destruction anyway.</value>
   </data>
   <data name="NotYoursUseNuke" xml:space="preserve">
     <value>That object does not belong to you. Use @nuke to destroy it.</value>
@@ -776,36 +776,36 @@
     <value>Unlocked zone {0} - automatically zone-locking to itself</value>
   </data>
   <data name="ZoneShouldHaveMoreSecureLockFormat" xml:space="preserve">
-    <value>Zone {0} really should have a more secure zone-lock.</value>
+    <value>{0} Zone {1} really should have a more secure zone-lock.</value>
   </data>
   <data name="ZoneMayHaveLooseLockFormat" xml:space="preserve">
-    <value>Warning: Zone {0} may have loose zone lock. Lock zones to =player, not player</value>
+    <value>{0} Zone {1} may have loose zone lock. Lock zones to =player, not player</value>
   </data>
   <data name="ChzoningAdminOwnedObject" xml:space="preserve">
-    <value>Warning: @chzoning admin-owned object!</value>
+    <value>{0} @chzoning admin-owned object!</value>
   </data>
   <data name="ChzoningPrivilegedPlayer" xml:space="preserve">
-    <value>Warning: @chzoning a privileged player.</value>
+    <value>{0} @chzoning a privileged player.</value>
   </data>
   <data name="ChzoningTrustPlayer" xml:space="preserve">
-    <value>Warning: @chzoning a TRUST player.</value>
+    <value>{0} @chzoning a TRUST player.</value>
   </data>
 
   <!-- Channel messages (CHAT: prefix) - note angle brackets require XML escaping -->
   <data name="ChatNotOnChannel" xml:space="preserve">
-    <value>CHAT: You are not on channel &lt;{0}&gt;.</value>
+    <value>You are not on channel &lt;{0}&gt;.</value>
   </data>
   <data name="ChatChannelDescSet" xml:space="preserve">
-    <value>CHAT: Channel &lt;{0}&gt; description set.</value>
+    <value>Channel &lt;{0}&gt; description set.</value>
   </data>
   <data name="ChatChannelDescCleared" xml:space="preserve">
-    <value>CHAT: Channel &lt;{0}&gt; description cleared.</value>
+    <value>Channel &lt;{0}&gt; description cleared.</value>
   </data>
   <data name="ChatResizingBuffer" xml:space="preserve">
-    <value>CHAT: Resizing buffer of channel &lt;{0}&gt;</value>
+    <value>Resizing buffer of channel &lt;{0}&gt;</value>
   </data>
   <data name="ChatGuestsCantModify" xml:space="preserve">
-    <value>CHAT: Guests may not modify channels.</value>
+    <value>Guests may not modify channels.</value>
   </data>
 
   <!-- Lock/Unlock messages -->
@@ -1261,57 +1261,57 @@
     <value>Usage: @{0} &lt;object&gt;=&lt;value&gt;</value>
   </data>
   <data name="ErrorDetailFormat" xml:space="preserve">
-    <value>Error: {0}</value>
+    <value>{0} {1}</value>
   </data>
 
   <!-- Channel management (addcom/delcom/comtitle) -->
   <data name="ChatAlreadyExists" xml:space="preserve">
-    <value>CHAT: Channel already exists.</value>
+    <value>Channel already exists.</value>
   </data>
   <data name="ChatInvalidChannelNameShort" xml:space="preserve">
-    <value>CHAT: Invalid channel name.</value>
+    <value>Invalid channel name.</value>
   </data>
   <data name="ChatChannelCreated" xml:space="preserve">
     <value>Channel has been created.</value>
   </data>
   <data name="ChatYesOrNoOnly" xml:space="preserve">
-    <value>CHAT: Yes or No are the only valid options.</value>
+    <value>Yes or No are the only valid options.</value>
   </data>
   <data name="ChatNotMemberFormat" xml:space="preserve">
-    <value>CHAT: You are not a member of {0}.</value>
+    <value>You are not a member of {0}.</value>
   </data>
   <data name="ChatCombinedChannelsOnFormat" xml:space="preserve">
-    <value>CHAT: Combined channels turned on for {0}.</value>
+    <value>Combined channels turned on for {0}.</value>
   </data>
   <data name="ChatCombinedChannelsOffFormat" xml:space="preserve">
-    <value>CHAT: Combined channels turned off for {0}.</value>
+    <value>Combined channels turned off for {0}.</value>
   </data>
   <data name="ChatAlreadyInGagStateFormat" xml:space="preserve">
-    <value>CHAT: You are already in that gag state on {0}.</value>
+    <value>You are already in that gag state on {0}.</value>
   </data>
   <data name="ChatGaggedOnFormat" xml:space="preserve">
-    <value>CHAT: You have been gagged on {0}.</value>
+    <value>You have been gagged on {0}.</value>
   </data>
   <data name="ChatUngaggedOnFormat" xml:space="preserve">
-    <value>CHAT: You have been ungagged on {0}.</value>
+    <value>You have been ungagged on {0}.</value>
   </data>
   <data name="ChatAlreadyInHideStateFormat" xml:space="preserve">
-    <value>CHAT: You are already in that hide state on {0}.</value>
+    <value>You are already in that hide state on {0}.</value>
   </data>
   <data name="ChatHiddenOnChannelFormat" xml:space="preserve">
-    <value>CHAT: You have been hidden on {0}.</value>
+    <value>You have been hidden on {0}.</value>
   </data>
   <data name="ChatUnhiddenOnChannelFormat" xml:space="preserve">
-    <value>CHAT: You have been unhidden on {0}.</value>
+    <value>You have been unhidden on {0}.</value>
   </data>
   <data name="ChatPlayerRemovedFromChannelFormat" xml:space="preserve">
-    <value>CHAT: {0} has been removed from {1}.</value>
+    <value>{0} has been removed from {1}.</value>
   </data>
   <data name="ChatPlayerAddedToChannelFormat" xml:space="preserve">
-    <value>CHAT: {0} has been added to {1}.</value>
+    <value>{0} has been added to {1}.</value>
   </data>
   <data name="ChatChannelRenamed" xml:space="preserve">
-    <value>CHAT: Renamed channel.</value>
+    <value>Renamed channel.</value>
   </data>
   <data name="UsageAddcom" xml:space="preserve">
     <value>Usage: addcom &lt;alias&gt;=&lt;channel&gt;</value>
@@ -1876,7 +1876,7 @@
     <value>Bad command name.</value>
   </data>
   <data name="CommandNoevalNoLongerNoparse" xml:space="preserve">
-    <value>WARNING: /NOEVAL no longer creates a Noparse command. Use /NOPARSE if that's what you meant.</value>
+    <value>{0} /NOEVAL no longer creates a Noparse command. Use /NOPARSE if that's what you meant.</value>
   </data>
   <data name="CommandAliasBadName" xml:space="preserve">
     <value>I can't alias a command to that!</value>
@@ -2407,10 +2407,10 @@
     <value>No such unique player: {0}.</value>
   </data>
   <data name="MailTooManySwitches" xml:space="preserve">
-    <value>Error: Too many switches passed to @mail.</value>
+    <value>{0} Too many switches passed to @mail.</value>
   </data>
   <data name="MailBadArguments" xml:space="preserve">
-    <value>MAIL: Bad arguments to @mail. See 'help @mail' for usage.</value>
+    <value>{0} Bad arguments to @mail. See 'help @mail' for usage.</value>
   </data>
 
   <!-- @password command -->

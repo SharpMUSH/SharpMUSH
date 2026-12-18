@@ -58,7 +58,7 @@ public static class FolderMail
 					folderInfo, renamed, newName);
 
 			case ["UNFOLDER"] when folderSpec.Length == 0:
-				await notifyService!.Notify(executor, "MAIL: You must specify a folder name or number");
+				await notifyService!.Notify(executor, MailNotice.Of("You must specify a folder name or number", NoticeKind.Warn));
 				return MarkupText.Empty;
 
 			case ["UNFOLDER"] when named is int unnamed:
@@ -79,7 +79,7 @@ public static class FolderMail
 
 	private static async ValueTask<MString> WhatFolder(INotifyService notifyService, AnySharpObject executor)
 	{
-		await notifyService.Notify(executor, "MAIL: What folder is that?");
+		await notifyService.Notify(executor, MailNotice.Of("What folder is that?", NoticeKind.Warn));
 		return MarkupText.Empty;
 	}
 
@@ -117,13 +117,13 @@ public static class FolderMail
 					}
 				}) is not MailFolder target)
 		{
-			await notifyService.Notify(executor, "MAIL: Invalid folder specification");
+			await notifyService.Notify(executor, MailNotice.Of("Invalid folder specification", NoticeKind.Warn));
 			return MarkupText.Empty;
 		}
 
 		if (messages.Count == 0)
 		{
-			await notifyService.Notify(executor, "MAIL: You don't have any matching messages!");
+			await notifyService.Notify(executor, MailNotice.Of("You don't have any matching messages!", NoticeKind.Warn));
 			return MarkupText.Empty;
 		}
 
@@ -132,13 +132,13 @@ public static class FolderMail
 			if (!all)
 			{
 				await notifyService.Notify(executor,
-					$"MAIL: Msg {origin} filed in folder {target.Number} [{target.DisplayName}]");
+					MailNotice.Of($"Msg {origin} filed in folder {target.Number} [{target.DisplayName}]", NoticeKind.Ok));
 			}
 		}
 
 		if (all)
 		{
-			await notifyService.Notify(executor, $"MAIL: All messages filed in folder {target.Number} [{target.DisplayName}]");
+			await notifyService.Notify(executor, MailNotice.Of($"All messages filed in folder {target.Number} [{target.DisplayName}]", NoticeKind.Ok));
 		}
 
 		return MarkupText.Plain(target.Number.ToString());
@@ -154,7 +154,7 @@ public static class FolderMail
 			await MailFolders.RenameAsync(objectDataService, mediator, player, number, null);
 		}
 
-		await notifyService.Notify(executor, $"MAIL: Folder {number} now has no name");
+		await notifyService.Notify(executor, MailNotice.Of($"Folder {number} now has no name", NoticeKind.Ok));
 		return MarkupText.Empty;
 	}
 
@@ -168,7 +168,7 @@ public static class FolderMail
 	{
 		if (newName.Length > FolderNameLength)
 		{
-			await notifyService.Notify(executor, "MAIL: Folder name too long");
+			await notifyService.Notify(executor, MailNotice.Of("Folder name too long", NoticeKind.Warn));
 			return MarkupText.Empty;
 		}
 
@@ -176,25 +176,25 @@ public static class FolderMail
 		// INBOX is folder 0's.
 		if (!newName.All(char.IsAsciiLetterOrDigit) || newName.Length == 0 || char.IsAsciiDigit(newName[0]))
 		{
-			await notifyService.Notify(executor, "MAIL: Illegal folder name");
+			await notifyService.Notify(executor, MailNotice.Of("Illegal folder name", NoticeKind.Warn));
 			return MarkupText.Empty;
 		}
 
 		if (number == 0)
 		{
-			await notifyService.Notify(executor, "MAIL: You cannot rename the INBOX folder.");
+			await notifyService.Notify(executor, MailNotice.Of("You cannot rename the INBOX folder.", NoticeKind.Error));
 			return MarkupText.Plain(ErrorMessages.Returns.CannotRenameInbox);
 		}
 
 		// Messages are stored under their folder's name, so two folders cannot share one.
 		if (folderInfo.Resolve(newName) is int holder && holder != number)
 		{
-			await notifyService.Notify(executor, $"MAIL: Folder {holder} is already named '{newName}'");
+			await notifyService.Notify(executor, MailNotice.Of($"Folder {holder} is already named '{newName}'", NoticeKind.Warn));
 			return MarkupText.Empty;
 		}
 
 		await MailFolders.RenameAsync(objectDataService, mediator, player, number, newName);
-		await notifyService.Notify(executor, $"MAIL: Folder {number} now named '{newName}'");
+		await notifyService.Notify(executor, MailNotice.Of($"Folder {number} now named '{newName}'", NoticeKind.Ok));
 		return MarkupText.Empty;
 	}
 
@@ -202,7 +202,7 @@ public static class FolderMail
 		INotifyService notifyService, AnySharpObject executor, SharpPlayer player, int number)
 	{
 		var folder = await MailFolders.SetCurrentAsync(objectDataService, player, number);
-		await notifyService.Notify(executor, $"MAIL: Current folder set to {folder.Number} [{folder.DisplayName}].");
+		await notifyService.Notify(executor, MailNotice.Of($"Current folder set to {folder.Number} [{folder.DisplayName}].", NoticeKind.Ok));
 		return MarkupText.Plain(folder.Number.ToString());
 	}
 

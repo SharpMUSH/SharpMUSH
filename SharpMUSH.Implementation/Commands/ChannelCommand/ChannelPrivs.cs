@@ -2,6 +2,7 @@ using Mediator;
 using SharpMUSH.Library;
 using SharpMUSH.Library.Extensions;
 using SharpMUSH.Library.Commands.Database;
+using SharpMUSH.Library.Markup;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Library.Definitions;
@@ -17,7 +18,7 @@ public static class ChannelPrivs
 		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
 		if (await executor.IsGuest())
 		{
-			await NotifyService.Notify(executor, ErrorMessages.Notifications.ChatGuestsCantModify, executor);
+			await NotifyService.Notify(executor, ChannelHelper.Notice(ErrorMessages.Notifications.ChatGuestsCantModify, NoticeKind.Error), executor);
 			return new CallState(ErrorMessages.Returns.GuestsCannotModifyChannels);
 		}
 
@@ -55,7 +56,7 @@ public static class ChannelPrivs
 		AnySharpObject executor, string[] invalid)
 	{
 		await NotifyService.Notify(executor,
-			$"CHAT: Invalid channel privileges(s):  {string.Join(",", invalid)}", executor);
+			ChannelHelper.Notice($"Invalid channel privileges(s):  {string.Join(",", invalid)}", NoticeKind.Warn), executor);
 		return new CallState(ErrorMessages.Returns.InvalidPrivileges);
 	}
 
@@ -73,7 +74,8 @@ public static class ChannelPrivs
 		// extchat.c:1836
 		if (privileges.HasPriv("Disabled"))
 		{
-			await NotifyService.Notify(executor, ErrorMessages.Notifications.ChatChannelWillBeDisabled, executor);
+			await NotifyService.Notify(executor,
+				ChannelHelper.Notice(ErrorMessages.Notifications.ChatChannelWillBeDisabled, NoticeKind.Warn), executor);
 		}
 
 		await Mediator.Send(new UpdateChannelCommand(channel,
@@ -88,7 +90,7 @@ public static class ChannelPrivs
 			null,
 			null));
 
-		await NotifyService.Notify(executor, "CHAT: Channel privileges have been updated.", executor);
-		return new CallState("CHAT: Channel privileges have been updated.");
+		await NotifyService.Notify(executor, ChannelHelper.Notice("Channel privileges have been updated.", NoticeKind.Ok), executor);
+		return new CallState("Channel privileges have been updated.");
 	}
 }

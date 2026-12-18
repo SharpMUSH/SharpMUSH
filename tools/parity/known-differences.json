@@ -60,8 +60,8 @@
       "tracking": "#1134",
       "profile": "Folders are named freely and created on delivery",
       "command": "@dolist/inline 1=@mail/clear 1:1;@mail/purge",
-      "sharp": "Mail 1 updated.\nMAIL: Mailbox purged.",
-      "penn": "MAIL: You don't have any matching messages!\nMAIL: Mailbox purged."
+      "sharp": "Mail 1 updated.\n<NOTICE> Mailbox purged.",
+      "penn": "<NOTICE> You don't have any matching messages!\n<NOTICE> Mailbox purged."
     },
     {
       "id": "KD-0007",

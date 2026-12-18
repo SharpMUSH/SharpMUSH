@@ -4,6 +4,7 @@ using SharpMUSH.Library.Authorization;
 using SharpMUSH.Library.Commands.Database;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Markup;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
@@ -88,12 +89,12 @@ public partial class Commands
 		}
 		else if (asked < 0)
 		{
-			await NotifyService.Notify(executor, "@livewire: Warning -- Negative values not allowed. value reset to 0");
+			await NotifyService.Notify(executor, LiveWireWarning("Negative values not allowed. Value reset to 0."));
 			limit = 0;
 		}
 		else if (asked > LiveWire.MaximumLimit)
 		{
-			await NotifyService.Notify(executor, "@livewire: Warning -- Value greater than 1,000,000,000. Reset to max");
+			await NotifyService.Notify(executor, LiveWireWarning("Value greater than 1,000,000,000. Reset to max."));
 			limit = LiveWire.MaximumLimit;
 		}
 		else
@@ -129,7 +130,7 @@ public partial class Commands
 		}
 		else if (asked < 0)
 		{
-			await NotifyService.Notify(executor, "@livewire: Warning -- Negative values not allowed. value reset to 0");
+			await NotifyService.Notify(executor, LiveWireWarning("Negative values not allowed. Value reset to 0."));
 			overriding = false;
 		}
 		else
@@ -164,6 +165,9 @@ public partial class Commands
 		var owner = await target.Object().Owner.WithCancellation(token);
 		await Mediator.Send(new SetAttributeCommand(dbref, [LiveWire.AttributeName], MarkupText.Plain(wire.ToString()), owner), token);
 	}
+
+	/// <summary>A warning from <c>@livewire</c>, <c>[LIVEWIRE] Warning: &lt;text&gt;</c>.</summary>
+	private static MString LiveWireWarning(string text) => NoticeMarkup.Message("LIVEWIRE", text, NoticeKind.Warn);
 
 	private static string Described(AnySharpObject target)
 		=> $"{target.Object().Name}(#{target.Object().DBRef.Number})";

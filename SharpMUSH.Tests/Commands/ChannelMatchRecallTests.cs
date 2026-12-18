@@ -135,9 +135,9 @@ public class ChannelMatchRecallTests
 
 		var messages = await MessagesWhile(mortal.DbRef, () => Run(mortal, $"@channel/on {stem}"));
 
-		await Assert.That(messages).Contains(ErrorMessages.Notifications.DontKnowWhichChannel);
+		await Assert.That(messages).Contains("[CHAT] Warning: " + ErrorMessages.Notifications.DontKnowWhichChannel);
 		await Assert.That(messages).Contains(
-			$"{ErrorMessages.Notifications.ChatPartialMatchesAre} {stem}Alpha {stem}Beta");
+			$"[CHAT] {ErrorMessages.Notifications.ChatPartialMatchesAre} {stem}Alpha {stem}Beta");
 		await Assert.That(await IsMember($"{stem}Alpha", mortal.DbRef)).IsFalse();
 		await Assert.That(await IsMember($"{stem}Beta", mortal.DbRef)).IsFalse();
 	}
@@ -178,7 +178,7 @@ public class ChannelMatchRecallTests
 		var messages = await MessagesWhile(mortal.DbRef, () => Run(mortal, $"@channel/on {name[..10]}"));
 
 		await Assert.That(messages).Contains(
-			string.Format(ErrorMessages.Notifications.ChatAlreadyOnChannel, name));
+			"[CHAT] Warning: " + string.Format(ErrorMessages.Notifications.ChatAlreadyOnChannel, name));
 	}
 
 	/// <summary>
@@ -196,7 +196,7 @@ public class ChannelMatchRecallTests
 		var messages = await MessagesWhile(mortal.DbRef, () => Run(mortal, $"@channel/off {name[..9]}"));
 
 		await Assert.That(messages).Contains(
-			string.Format(ErrorMessages.Notifications.ChatNotOnChannel, name));
+			"[CHAT] Warning: " + string.Format(ErrorMessages.Notifications.ChatNotOnChannel, name));
 	}
 
 	/// <summary>

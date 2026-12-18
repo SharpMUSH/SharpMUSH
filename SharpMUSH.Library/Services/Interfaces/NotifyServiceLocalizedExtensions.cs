@@ -1,4 +1,5 @@
 using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Markup;
 using SharpMUSH.Library.Models;
 
 namespace SharpMUSH.Library.Services.Interfaces;
@@ -35,4 +36,18 @@ public static class NotifyServiceLocalizedExtensions
 	public static ValueTask NotifyLocalizedMarkup(this INotifyService notifyService, AnySharpObject who, string key,
 		AnySharpObject? sender, params MString[] args)
 		=> notifyService.NotifyLocalizedMarkup(who.Object().DBRef, key, sender, args);
+
+	/// <summary>
+	/// Sends a locale-aware notice, as <c>notice()</c> writes one: the lead for <paramref name="source"/> and
+	/// <paramref name="kind"/> (<see cref="NoticeMarkup.Heading"/>), <c>[ZONE] Warning:</c>, then the resource text of
+	/// <paramref name="key"/>. That text holds the lead at <c>{0}</c>; <paramref name="args"/> fill <c>{1}</c> onwards.
+	/// </summary>
+	public static ValueTask NotifyLocalizedNotice(this INotifyService notifyService, AnySharpObject who, string key,
+		AnySharpObject? sender, string source, NoticeKind kind, params MString[] args)
+		=> notifyService.NotifyLocalizedMarkup(who.Object().DBRef, key, sender, [NoticeMarkup.Heading(source, kind), .. args]);
+
+	/// <summary>Sends a locale-aware notice to a single connection handle, as the object form does.</summary>
+	public static ValueTask NotifyLocalizedNotice(this INotifyService notifyService, long handle, string key,
+		AnySharpObject? sender, string source, NoticeKind kind, params MString[] args)
+		=> notifyService.NotifyLocalizedMarkup(handle, key, sender, [NoticeMarkup.Heading(source, kind), .. args]);
 }

@@ -5,6 +5,7 @@ using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
+using SharpMUSH.Library.Markup;
 
 namespace SharpMUSH.Implementation.Commands.MailCommand;
 
@@ -21,7 +22,7 @@ public static class ReviewMail
 		{
 			if (!string.IsNullOrWhiteSpace(msgListArg?.ToPlainText()))
 			{
-				await notifyService.Notify(executor, "MAIL: You must specify a player.", executor);
+				await notifyService.Notify(executor, MailNotice.Of("You must specify a player.", NoticeKind.Warn), executor);
 				return MarkupText.Empty;
 			}
 
@@ -39,7 +40,7 @@ public static class ReviewMail
 
 		if (actualPlayer is not (AnySharpObject and SharpPlayer recipient))
 		{
-			await notifyService.Notify(executor, $"MAIL: {name} not found.", executor);
+			await notifyService.Notify(executor, MailNotice.Of($"{name} not found.", NoticeKind.Warn), executor);
 			return MarkupText.Plain(ErrorMessages.Returns.NoSuchPlayer);
 		}
 

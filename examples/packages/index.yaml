@@ -442,7 +442,7 @@ packages:
   - path: info/
     name: Info Files
     package: info
-    version: 1.8.0
+    version: 1.8.1
     description: +info, +pinfo and +journal — public and private files on a character, and a journal shared entry by entry
   - path: info-help/
     name: Info files and journals help

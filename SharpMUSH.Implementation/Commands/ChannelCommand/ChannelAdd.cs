@@ -9,6 +9,7 @@ using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Notifications;
+using SharpMUSH.Library.Markup;
 
 namespace SharpMUSH.Implementation.Commands.ChannelCommand;
 
@@ -26,7 +27,7 @@ public static class ChannelAdd
 		var executorOwner = await executor.Object().Owner.WithCancellation(CancellationToken.None);
 		if (await executor.IsGuest())
 		{
-			await NotifyService.Notify(executor, ErrorMessages.Notifications.ChatGuestsCantModify, executor);
+			await NotifyService.Notify(executor, ChannelHelper.Notice(ErrorMessages.Notifications.ChatGuestsCantModify, NoticeKind.Error), executor);
 			return new CallState(ErrorMessages.Returns.GuestsCannotModifyChannels);
 		}
 
@@ -49,7 +50,7 @@ public static class ChannelAdd
 		var maybeChannel = await ChannelHelper.GetChannelOrError(Mediator, channelName);
 		if (!maybeChannel.IsError)
 		{
-			await NotifyService.Notify(executor, ErrorMessages.Notifications.ChatAlreadyExists, executor);
+			await NotifyService.Notify(executor, ChannelHelper.Notice(ErrorMessages.Notifications.ChatAlreadyExists, NoticeKind.Warn), executor);
 			return new CallState(ErrorMessages.Returns.ChannelAlreadyExists);
 		}
 
@@ -117,13 +118,13 @@ public static class ChannelAdd
 
 		if (creation.IsNameTaken)
 		{
-			await NotifyService.Notify(executor, ErrorMessages.Notifications.ChatAlreadyExists, executor);
+			await NotifyService.Notify(executor, ChannelHelper.Notice(ErrorMessages.Notifications.ChatAlreadyExists, NoticeKind.Warn), executor);
 			return new CallState(ErrorMessages.Returns.ChannelAlreadyExists);
 		}
 
 		if (creation.IsError)
 		{
-			await NotifyService.Notify(executor, ErrorMessages.Notifications.ChatChannelCreationFailed, executor);
+			await NotifyService.Notify(executor, ChannelHelper.Notice(ErrorMessages.Notifications.ChatChannelCreationFailed, NoticeKind.Error), executor);
 			return new CallState(ErrorMessages.Returns.ChannelCreationFailed);
 		}
 

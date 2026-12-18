@@ -4,6 +4,7 @@ using SharpMUSH.Library.Attributes;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.ExpandedObjectData;
 using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Markup;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Queries.Database;
@@ -242,7 +243,7 @@ public partial class Functions
 
 	private async ValueTask<CallState> MailListRefused(SharpPlayer mailbox, string error)
 	{
-		await NotifyService.Notify(new AnySharpObject(mailbox), error);
+		await NotifyService.Notify(new AnySharpObject(mailbox), MailNotice.Of(error, NoticeKind.Warn));
 		return new CallState(ErrorMessages.Returns.OutOfRange);
 	}
 

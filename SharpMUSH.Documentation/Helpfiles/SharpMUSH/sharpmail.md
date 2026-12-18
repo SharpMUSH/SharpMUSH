@@ -113,8 +113,8 @@ Both switches also take the id of a message you hold in place of *<msg #>*, as t
 ### Example
 ```
 > @mail/replyall 4=Count me in.
-MAIL: You sent your message to Bob.
-MAIL: You sent your message to Ann.
+[MAIL] Done: You sent your message to Bob.
+[MAIL] Done: You sent your message to Ann.
 ```
 
 # Mail Threads

@@ -71,8 +71,8 @@ Each line you type is added to the message exactly as typed. Nothing in it is ev
 
 ```
 > .send
-MAIL: You sent your message to Alice.
-MAIL: You sent your message to Carol Ann.
+[MAIL] Done: You sent your message to Alice.
+[MAIL] Done: You sent your message to Carol Ann.
 ```
 
 Output: Alice and Carol Ann each get the message from you, as you wrote it.

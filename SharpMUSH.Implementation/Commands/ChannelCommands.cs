@@ -213,7 +213,7 @@ public partial class Commands
 
 			if (joinCheck.Warning is not null)
 			{
-				await NotifyService.Notify(executor, joinCheck.Warning, executor);
+				await NotifyService.Notify(executor, ChannelHelper.Notice(joinCheck.Warning, NoticeKind.Warn), executor);
 			}
 
 			await Mediator.Send(new AddUserToChannelCommand(channel, executor));
@@ -490,7 +490,7 @@ public partial class Commands
 		// /quiet only pairs with /list or /recall — it is invalid alongside anything else.
 		if (switches.Contains("QUIET") && !switches.Contains("LIST") && !switches.Contains("RECALL"))
 		{
-			await NotifyService.Notify(executor, "CHAT: Incorrect combination of switches.", executor);
+			await NotifyService.Notify(executor, ChannelHelper.Notice("Incorrect combination of switches.", NoticeKind.Warn), executor);
 			return new CallState("CHAT: INCORRECT COMBINATION OF SWITCHES");
 		}
 
@@ -637,7 +637,7 @@ public partial class Commands
 		{
 			if (await BooleanExpressionParser.BindAsync(lockKey, executor, ExecutionBudget.CurrentToken) is not string bound)
 			{
-				await NotifyService.Notify(executor, "CHAT: I don't understand that key.", executor);
+				await NotifyService.Notify(executor, ChannelHelper.Notice("I don't understand that key.", NoticeKind.Warn), executor);
 				return new CallState(ErrorMessages.Returns.InvalidLock);
 			}
 			lockKey = bound;

@@ -11,6 +11,7 @@ using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.Services.Interfaces;
 using System.Collections.ObjectModel;
 using SharpMUSH.Library.Definitions;
+using SharpMUSH.Library.Markup;
 
 namespace SharpMUSH.Implementation.Commands.ChannelCommand;
 
@@ -448,6 +449,13 @@ public static class ChannelHelper
 		=> new(new Error<CallState>(new CallState(returns ?? ErrorMessages.Returns.NoSuchChannel)));
 
 	/// <summary>
+	/// A channel system notice, as <c>notice(CHAT, ...)</c> writes it: <c>[CHAT]</c> and the word for
+	/// <paramref name="kind"/> before <paramref name="text"/>, in the reader's theme colour for it, where PennMUSH
+	/// writes a plain <c>CHAT:</c>.
+	/// </summary>
+	public static MString Notice(string text, NoticeKind kind = NoticeKind.Info) => NoticeMarkup.Message("CHAT", text, kind);
+
+	/// <summary>
 	/// PennMUSH <c>list_partial_matches</c> (<c>src/extchat.c:1035</c>): the possibilities an ambiguous
 	/// abbreviation could have meant, appended to the header one space apart. Only channels that already
 	/// passed the visibility gate reach here, so this cannot name a channel the viewer may not see.
@@ -493,8 +501,8 @@ public static class ChannelHelper
 		{
 			if (notify)
 			{
-				await notifyService.Notify(viewer, ErrorMessages.Notifications.DontKnowWhichChannel, viewer);
-				await notifyService.Notify(viewer, PartialMatchList(match.Candidates), viewer);
+				await notifyService.Notify(viewer, Notice(ErrorMessages.Notifications.DontKnowWhichChannel, NoticeKind.Warn), viewer);
+				await notifyService.Notify(viewer, Notice(PartialMatchList(match.Candidates), NoticeKind.Info), viewer);
 			}
 
 			return AmbiguousChannel();
@@ -502,7 +510,7 @@ public static class ChannelHelper
 
 		if (notify)
 		{
-			await notifyService.Notify(viewer, ErrorMessages.Notifications.DontRecognizeThatChannel, viewer);
+			await notifyService.Notify(viewer, Notice(ErrorMessages.Notifications.DontRecognizeThatChannel, NoticeKind.Warn), viewer);
 		}
 
 		return NoSuchChannel();
@@ -574,12 +582,12 @@ public static class ChannelHelper
 	/// <c>LOUD</c> bypasses. A speaker who cannot even see the channel is told it does not exist rather
 	/// than that they may not speak on it.
 	/// </summary>
-	public static async ValueTask<string?> SpeechRefusal(IChannelPermissionService permissionService, AnySharpObject who,
+	public static async ValueTask<MString?> SpeechRefusal(IChannelPermissionService permissionService, AnySharpObject who,
 		SharpChannel channel)
 	{
 		if (WrongTypeRefusal(permissionService, who, channel) is { } wrongType)
 		{
-			return wrongType;
+			return MarkupText.Plain(wrongType);
 		}
 
 		if (await who.IsLoud() || await permissionService.ChannelCanSpeak(who, channel))
@@ -588,8 +596,8 @@ public static class ChannelHelper
 		}
 
 		return await permissionService.ChannelCanSeeAsync(who, channel)
-			? string.Format(ErrorMessages.Notifications.ChatNotAllowedToSpeak, channel.Name.ToPlainText())
-			: ErrorMessages.Notifications.ChatNoSuchChannel;
+			? MarkupText.Plain(string.Format(ErrorMessages.Notifications.ChatNotAllowedToSpeak, channel.Name.ToPlainText()))
+			: Notice(ErrorMessages.Notifications.ChatNoSuchChannel, NoticeKind.Warn);
 	}
 
 	/// <summary>

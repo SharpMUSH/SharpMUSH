@@ -1031,9 +1031,10 @@ public partial class Commands
 
 		if (counts.Length == 0)
 		{
-			// Penn's "\nMAIL: You have no mail.\n": a line's own trailing newline is not sent, so the blank line after
-			// it is a line of its own.
-			await NotifyService.Notify(player.Object.DBRef, "\nMAIL: You have no mail.");
+			// Penn's "\nMAIL: You have no mail.\n", as a [MAIL] notice: a line's own trailing newline is not sent, so the
+			// blank line after it is a line of its own.
+			await NotifyService.Notify(player.Object.DBRef,
+				MarkupText.Concat([MarkupText.NewLine, NoticeMarkup.Message("MAIL", "You have no mail.")]));
 			await NotifyService.Notify(player.Object.DBRef, " ");
 			return;
 		}
@@ -1043,12 +1044,13 @@ public partial class Commands
 			var unread = mail.Count(message => !message.Cleared && !message.Read);
 			var cleared = mail.Count(message => message.Cleared);
 			await NotifyService.Notify(player.Object.DBRef,
-				$"MAIL: {mail.Length} messages in folder {number} [{folders.DisplayName(number)}] ({unread} unread, {cleared} cleared).");
+				MailNotice.Of($"{mail.Length} messages in folder {number} [{folders.DisplayName(number)}] ({unread} unread, {cleared} cleared).", NoticeKind.Info));
 
 			if (number == 0 && await MailDelivery.MailLimitAsync(AttributeService, Configuration, player) is var limit
 					&& mail.Length + 5 > limit)
 			{
-				await NotifyService.Notify(player.Object.DBRef, $"MAIL: Warning! Limit on inbox messages is {limit}!");
+				await NotifyService.Notify(player.Object.DBRef,
+					NoticeMarkup.Message("MAIL", $"Limit on inbox messages is {limit}!", NoticeKind.Warn));
 			}
 		}
 	}

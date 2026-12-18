@@ -6,6 +6,7 @@ using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
+using SharpMUSH.Library.Markup;
 
 namespace SharpMUSH.Implementation.Commands.ChannelCommand;
 
@@ -23,7 +24,7 @@ public static class ChannelWipe
 		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
 		if (await executor.IsGuest())
 		{
-			await NotifyService.Notify(executor, ErrorMessages.Notifications.ChatGuestsCantModify, executor);
+			await NotifyService.Notify(executor, ChannelHelper.Notice(ErrorMessages.Notifications.ChatGuestsCantModify, NoticeKind.Error), executor);
 			return new CallState(ErrorMessages.Returns.GuestsCannotModifyChannels);
 		}
 
@@ -40,7 +41,7 @@ public static class ChannelWipe
 	{
 		if (!await PermissionService.ChannelCanModifyAsync(executor, channel))
 		{
-			await NotifyService.Notify(executor, ErrorMessages.Notifications.ChatWipeThatSillyGrin, executor);
+			await NotifyService.Notify(executor, ChannelHelper.Notice(ErrorMessages.Notifications.ChatWipeThatSillyGrin, NoticeKind.Error), executor);
 			return new CallState(ErrorMessages.Returns.YouCannotModifyThisChannel);
 		}
 
@@ -52,12 +53,12 @@ public static class ChannelWipe
 		{
 			await Mediator.Send(new RemoveUserFromChannelCommand(channel, member));
 			await NotifyService.Notify(member,
-				string.Format(ErrorMessages.Notifications.ChatRemovedAllUsers, executor.Object().Name, channelLabel),
+				ChannelHelper.Notice(string.Format(ErrorMessages.Notifications.ChatRemovedAllUsers, executor.Object().Name, channelLabel), NoticeKind.Info),
 				executor);
 		}
 
 		var wiped = string.Format(ErrorMessages.Notifications.ChatChannelWiped, channelLabel);
-		await NotifyService.Notify(executor, wiped, executor);
+		await NotifyService.Notify(executor, ChannelHelper.Notice(wiped, NoticeKind.Ok), executor);
 		return new CallState(wiped);
 	}
 }

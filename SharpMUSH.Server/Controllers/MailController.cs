@@ -448,10 +448,10 @@ public class MailController(
 			return StatusCode(StatusCodes.Status403Forbidden, new { error = message });
 		}
 
-		// The command's own refusal, in its words: anonymous mail, a sender since destroyed.
-		if (message.StartsWith("MAIL:", StringComparison.Ordinal))
+		// The command's own refusal, a [MAIL] notice, in its words without the lead: anonymous mail, a sender since destroyed.
+		if (message.StartsWith("[MAIL]", StringComparison.Ordinal))
 		{
-			return BadRequest(new { error = message });
+			return BadRequest(new { error = message[(message.IndexOf(": ", StringComparison.Ordinal) + 2)..] });
 		}
 
 		if (string.IsNullOrWhiteSpace(message) || message.StartsWith("#-1", StringComparison.Ordinal))

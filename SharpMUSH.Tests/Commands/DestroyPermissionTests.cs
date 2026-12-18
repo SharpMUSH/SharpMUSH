@@ -197,7 +197,7 @@ public class DestroyPermissionTests
 		await As(owner, $"@nuke {thing}");
 
 		await Assert.That(await IsGoingAsync(thing)).IsTrue();
-		await Assert.That(WasTold(owner.DbRef, ErrorMessages.Notifications.SafeTargetScheduledAnyway)).IsTrue();
+		await Assert.That(WasTold(owner.DbRef, "[DESTROY] Warning: Target is set SAFE, but scheduling for destruction anyway.")).IsTrue();
 	}
 
 	[Test]

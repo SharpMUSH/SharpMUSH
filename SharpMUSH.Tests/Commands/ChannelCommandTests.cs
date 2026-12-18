@@ -135,7 +135,7 @@ public class ChannelCommandTests
 		await Parser.CommandParse(1, ConnectionService, MarkupText.Plain($"@channel/{switchName} {before}={after}"));
 
 		await Assert.That(NotifyService.Recorded().Count(executor, msg =>
-					TestHelpers.MessagePlainTextEquals(msg, "CHAT: Renamed channel."), sender: executor, type: INotifyService.NotificationType.Announce)).IsGreaterThanOrEqualTo(1);
+					TestHelpers.MessagePlainTextEquals(msg, "[CHAT] Done: Renamed channel."), sender: executor, type: INotifyService.NotificationType.Announce)).IsGreaterThanOrEqualTo(1);
 
 		await Assert.That(await Mediator.Send(new GetChannelQuery(after))).IsNotNull();
 	}

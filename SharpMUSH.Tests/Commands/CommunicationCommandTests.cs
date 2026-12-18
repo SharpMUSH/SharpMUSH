@@ -539,7 +539,7 @@ public class CommunicationCommandTests
 		await NotifiedWhile(testPlayer, "addcom test_alias_ADDCOM3=NonExistentChannel");
 
 		await Assert.That(WebAppFactoryArg.Notifications.DeliveriesFor(testPlayer.DbRef).Count(delivery =>
-				delivery.Message == ErrorMessages.Notifications.DontRecognizeThatChannel
+				delivery.Message == "[CHAT] Warning: " + ErrorMessages.Notifications.DontRecognizeThatChannel
 				&& delivery.Sender == testPlayer.DbRef
 				&& delivery.Type == INotifyService.NotificationType.Announce))
 			.IsEqualTo(1);

@@ -1,5 +1,6 @@
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Markup;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
@@ -35,6 +36,8 @@ internal static class AttributeWriteRefusals
 
 		await (handle switch
 		{
+			{ } connection when key == nameof(ErrorMessages.Notifications.ErrorDetailFormat)
+				=> notifyService.NotifyLocalizedNotice(connection, key, executor, UnexplainedSource, NoticeKind.Error, MarkupText.Plain(error)),
 			{ } connection => notifyService.NotifyLocalized(connection, key, executor, args),
 			null when key == nameof(ErrorMessages.Notifications.ErrorDetailFormat) => notifyService.Notify(executor, error, executor),
 			null => notifyService.NotifyLocalized(executor, key, executor, args)
@@ -42,4 +45,7 @@ internal static class AttributeWriteRefusals
 
 		return new CallState(error);
 	}
+
+	/// <summary>The source a refusal no sentence explains names in its lead: <c>[ATTRIBUTE] Error: #-1 …</c>.</summary>
+	private const string UnexplainedSource = "ATTRIBUTE";
 }

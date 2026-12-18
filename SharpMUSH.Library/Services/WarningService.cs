@@ -2,6 +2,7 @@ using Mediator;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Extensions;
+using SharpMUSH.Library.Markup;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.Services.Interfaces;
@@ -368,7 +369,7 @@ public class WarningService(
 	private async Task Complain(AnySharpObject checker, AnySharpObject target, ObjectWarning warning)
 	{
 		var targetObj = target.Object();
-		await notifyService.Notify(checker, $"Warning '{warning.Name}' for {targetObj.Name}(#{targetObj.Key}):");
-		await notifyService.Notify(checker, warning.Message);
+		await notifyService.Notify(checker,
+			NoticeMarkup.Message("WCHECK", $"{targetObj.Name}(#{targetObj.Key}), {warning.Name}: {warning.Message}", NoticeKind.Warn));
 	}
 }

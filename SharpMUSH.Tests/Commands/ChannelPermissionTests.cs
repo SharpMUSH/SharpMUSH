@@ -667,7 +667,7 @@ public class ChannelPermissionTests
 		var afterMissing = await DeliveriesWhile(mortal.DbRef, () => Run(mortal, $"@channel/on {missing}"));
 
 		await Assert.That(afterInvisible).IsEquivalentTo(afterMissing);
-		await Assert.That(Texts(afterInvisible)).Contains(ErrorMessages.Notifications.DontRecognizeThatChannel);
+		await Assert.That(Texts(afterInvisible)).Contains("[CHAT] Warning: " + ErrorMessages.Notifications.DontRecognizeThatChannel);
 		await Assert.That(Texts(afterInvisible)).DoesNotContain("Channel not found.");
 	}
 
@@ -942,8 +942,8 @@ public class ChannelPermissionTests
 			() => Run(mortal, $"@clock/join {missing}=#{mortal.DbRef.Number}"));
 
 		await Assert.That(afterHidden).IsEquivalentTo(afterMissing);
-		await Assert.That(Texts(afterHidden)).Contains(ErrorMessages.Notifications.DontRecognizeThatChannel);
-		await Assert.That(Texts(afterMissing)).Contains(ErrorMessages.Notifications.DontRecognizeThatChannel);
+		await Assert.That(Texts(afterHidden)).Contains("[CHAT] Warning: " + ErrorMessages.Notifications.DontRecognizeThatChannel);
+		await Assert.That(Texts(afterMissing)).Contains("[CHAT] Warning: " + ErrorMessages.Notifications.DontRecognizeThatChannel);
 
 		// The lock must not have been set either.
 		// A channel that was never given a lock reads back null, not "".
@@ -1009,7 +1009,7 @@ public class ChannelPermissionTests
 			() => Run(mortal, $"@channel/{switchName} {missing}{rhs}"));
 
 		await Assert.That(afterHidden).IsEquivalentTo(afterMissing);
-		await Assert.That(Texts(afterHidden)).Contains(ErrorMessages.Notifications.DontRecognizeThatChannel);
+		await Assert.That(Texts(afterHidden)).Contains("[CHAT] Warning: " + ErrorMessages.Notifications.DontRecognizeThatChannel);
 
 		// The hidden channel must still be there — /delete and /wipe are in this list.
 		await Assert.That(await Mediator.Send(new GetChannelQuery(hidden))).IsNotNull();

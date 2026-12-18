@@ -20,6 +20,12 @@ _CONNINFO = re.compile(r"^(CONNINFO \[[^\]]*\]:) \d+ \d+ \d+ \d+ \d+$", re.MULTI
 _WHO_HEADER = re.compile(r"^Player Name +.*On For +Idle")
 # One elapsed time in a WHO row's On For or Idle cell (`2s`, `1m 5s`, `01:02`), with the spaces before it.
 _WHO_TIME = re.compile(r" +(?:\d+[ywdhms](?: \d+[ywdhms])*|\d+:\d\d)(?![^ ])")
+# The lead of an engine notice, after any `[name] ` session tag: SharpMUSH's `[MAIL]`, `[CHAT] Warning:` or
+# `[ZONE] Done:`, and PennMUSH's `MAIL:`, `CHAT:`, `GAME:` and `Warning:` for the same messages.
+_NOTICE_LEAD = re.compile(
+    r"^((?:\[[a-z][^\]]*\] )?)"
+    r"(?:\[[A-Z][A-Z0-9_]*\](?: (?:Warning|Error|Done):)?|(?:MAIL|CHAT|GAME):(?: Warning:)?|Warning:) ",
+    re.MULTILINE)
 
 
 def _who_times(text: str) -> str:
@@ -64,6 +70,11 @@ RULES: list[Rule] = [
     Rule("who-times", "In a WHO, DOING or SESSION listing, each On For and Idle time becomes <T>, right-aligned "
                       "in the same width, so the columns are still compared; they are wall-clock figures.",
          _who_times),
+    Rule("notice-lead", "The lead of an engine notice becomes <NOTICE>: SharpMUSH writes it as a bracketed source "
+                        "with a kind ('[MAIL] Done:', '[ZONE] Warning:'), PennMUSH as a plain 'MAIL:', 'CHAT:', "
+                        "'GAME:' or 'Warning:'. The text after the lead is still compared, and a line with a lead "
+                        "on one side only still differs.",
+         lambda t: _NOTICE_LEAD.sub(r"\1<NOTICE> ", t)),
     Rule("sync-token", "The harness's own sync sentinels never appear in transcripts; if one leaks "
                        "into a line it becomes <SYNC>.",
          lambda t: _TOKEN.sub("<SYNC>", t)),

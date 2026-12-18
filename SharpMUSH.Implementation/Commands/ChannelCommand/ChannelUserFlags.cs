@@ -8,6 +8,7 @@ using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.Services.Interfaces;
+using SharpMUSH.Library.Markup;
 
 namespace SharpMUSH.Implementation.Commands.ChannelCommand;
 
@@ -77,7 +78,7 @@ public static class ChannelUserFlags
 					setting = false;
 					break;
 				default:
-					await NotifyService.Notify(executor, ErrorMessages.Notifications.ChatYesOrNoOnly, executor);
+					await NotifyService.Notify(executor, ChannelHelper.Notice(ErrorMessages.Notifications.ChatYesOrNoOnly, NoticeKind.Warn), executor);
 					return new CallState(ErrorMessages.Returns.InvalidOption);
 			}
 		}
@@ -130,7 +131,7 @@ public static class ChannelUserFlags
 				if (!silent)
 				{
 					await NotifyService.Notify(executor,
-						string.Format(ErrorMessages.Notifications.ChatNotOnChannel, channel.Name.ToPlainText()), executor);
+						ChannelHelper.Notice(string.Format(ErrorMessages.Notifications.ChatNotOnChannel, channel.Name.ToPlainText()), NoticeKind.Warn), executor);
 				}
 
 				continue;

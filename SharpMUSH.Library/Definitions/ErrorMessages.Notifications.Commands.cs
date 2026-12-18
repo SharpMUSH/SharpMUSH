@@ -14,7 +14,8 @@ public static partial class ErrorMessages
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
 		public const string CommandAlreadyExistsFormat = "Command {0} already exists.";
 		public const string CommandBadName = "Bad command name.";
-		public const string CommandNoevalNoLongerNoparse = "WARNING: /NOEVAL no longer creates a Noparse command. Use /NOPARSE if that's what you meant.";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string CommandNoevalNoLongerNoparse = "{0} /NOEVAL no longer creates a Noparse command. Use /NOPARSE if that's what you meant.";
 		public const string CommandAliasBadName = "I can't alias a command to that!";
 		public const string CommandAliasFailed = "Unable to set alias.";
 		public const string CommandAliasSet = "Alias set.";

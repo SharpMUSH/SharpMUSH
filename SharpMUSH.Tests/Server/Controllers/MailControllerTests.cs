@@ -538,7 +538,7 @@ public class MailControllerTests
 		var mediator = Substitute.For<IMediator>();
 		mediator.Send(Arg.Any<SharpMUSH.Library.Queries.Database.GetMailQuery>(), Arg.Any<CancellationToken>())
 			.Returns(new ValueTask<SharpMail?>(original));
-		var controller = CreateController(InvokerReturning("MAIL: You can only reply to one message at a time."), mediator: mediator);
+		var controller = CreateController(InvokerReturning("[MAIL] Warning: You can only reply to one message at a time."), mediator: mediator);
 
 		var result = await controller.Reply("INBOX", 1,
 			new MailController.ReplyMailRequest("Hi", false, false, Message: original.Message), CancellationToken.None);

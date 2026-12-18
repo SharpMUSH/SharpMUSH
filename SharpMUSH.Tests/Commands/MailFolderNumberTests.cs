@@ -58,7 +58,7 @@ public class MailFolderNumberTests
 		await Assert.That(await eval("mailsubject(16:1)")).IsEqualTo("#-1");
 
 		var told = WebAppFactoryArg.Notifications.For(player.DbRef);
-		await Assert.That(told).Contains(m => m.Contains("MAIL: Msg 0:2 filed in folder 3 [unnamed]", StringComparison.Ordinal));
+		await Assert.That(told).Contains(m => m.Contains("[MAIL] Done: Msg 0:2 filed in folder 3 [unnamed]", StringComparison.Ordinal));
 	}
 
 	[Test]
@@ -82,9 +82,9 @@ public class MailFolderNumberTests
 		await Assert.That(await eval("maillist(all)")).IsEqualTo("5:1");
 
 		var told = WebAppFactoryArg.Notifications.For(player.DbRef);
-		await Assert.That(told).Contains(m => m.Contains("MAIL: Folder 5 now named 'Kept'", StringComparison.Ordinal));
-		await Assert.That(told).Contains(m => m.Contains("MAIL: Current folder set to 5 [KEPT].", StringComparison.Ordinal));
-		await Assert.That(told).Contains(m => m.Contains("MAIL: Folder 5 now has no name", StringComparison.Ordinal));
+		await Assert.That(told).Contains(m => m.Contains("[MAIL] Done: Folder 5 now named 'Kept'", StringComparison.Ordinal));
+		await Assert.That(told).Contains(m => m.Contains("[MAIL] Done: Current folder set to 5 [KEPT].", StringComparison.Ordinal));
+		await Assert.That(told).Contains(m => m.Contains("[MAIL] Done: Folder 5 now has no name", StringComparison.Ordinal));
 	}
 
 	/// <summary>A name no folder has yet makes a folder with the lowest number not in use.</summary>
@@ -101,7 +101,7 @@ public class MailFolderNumberTests
 		await Assert.That(await eval("maillist(all)")).IsEqualTo("2:1 1:1");
 
 		var told = WebAppFactoryArg.Notifications.For(player.DbRef);
-		await Assert.That(told).Contains(m => m.Contains("MAIL: Msg 0:1 filed in folder 2 [LATER]", StringComparison.Ordinal));
+		await Assert.That(told).Contains(m => m.Contains("[MAIL] Done: Msg 0:1 filed in folder 2 [LATER]", StringComparison.Ordinal));
 	}
 
 	[Test]
@@ -123,10 +123,10 @@ public class MailFolderNumberTests
 	}
 
 	[Test]
-	[Arguments("@mail/file 1=16", "MAIL: Invalid folder specification")]
-	[Arguments("@mail/folder 16", "MAIL: What folder is that?")]
-	[Arguments("@mail/folder NoSuchFolder", "MAIL: What folder is that?")]
-	[Arguments("@mail/read 16:1", "MAIL: Invalid message specification")]
+	[Arguments("@mail/file 1=16", "[MAIL] Warning: Invalid folder specification")]
+	[Arguments("@mail/folder 16", "[MAIL] Warning: What folder is that?")]
+	[Arguments("@mail/folder NoSuchFolder", "[MAIL] Warning: What folder is that?")]
+	[Arguments("@mail/read 16:1", "[MAIL] Warning: Invalid message specification")]
 	public async Task AFolderOutOfRangeIsRefused(string command, string refusal)
 	{
 		var (player, run, eval) = await Mailbox("MailFldBad");

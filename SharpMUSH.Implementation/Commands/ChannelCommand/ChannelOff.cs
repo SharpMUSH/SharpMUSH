@@ -6,6 +6,7 @@ using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
+using SharpMUSH.Library.Markup;
 
 namespace SharpMUSH.Implementation.Commands.ChannelCommand;
 
@@ -88,17 +89,17 @@ public static class ChannelOff
 		if (target.Id() == executor.Id())
 		{
 			var left = string.Format(ErrorMessages.Notifications.ChatYouLeaveChannel, channelLabel);
-			await NotifyService.Notify(executor, left, executor);
+			await NotifyService.Notify(executor, ChannelHelper.Notice(left, NoticeKind.Ok), executor);
 			return new CallState(left);
 		}
 
 		await NotifyService.Notify(target,
-			string.Format(ErrorMessages.Notifications.ChatRemovesYouFromChannel, executor.Object().Name, channelLabel),
+			ChannelHelper.Notice(string.Format(ErrorMessages.Notifications.ChatRemovesYouFromChannel, executor.Object().Name, channelLabel), NoticeKind.Info),
 			executor);
 
 		var removed = string.Format(ErrorMessages.Notifications.ChatYouRemoveTargetFromChannel,
 			target.Object().Name, channelLabel);
-		await NotifyService.Notify(executor, removed, executor);
+		await NotifyService.Notify(executor, ChannelHelper.Notice(removed, NoticeKind.Ok), executor);
 		return new CallState(removed);
 	}
 
@@ -120,8 +121,8 @@ public static class ChannelOff
 
 		if (match.Kind == ChannelHelper.ChannelMatchKind.Ambiguous)
 		{
-			await notifyService.Notify(executor, ErrorMessages.Notifications.DontKnowWhichChannel, executor);
-			await notifyService.Notify(executor, ChannelHelper.PartialMatchList(match.Candidates), executor);
+			await notifyService.Notify(executor, ChannelHelper.Notice(ErrorMessages.Notifications.DontKnowWhichChannel, NoticeKind.Warn), executor);
+			await notifyService.Notify(executor, ChannelHelper.Notice(ChannelHelper.PartialMatchList(match.Candidates), NoticeKind.Info), executor);
 			return ChannelHelper.AmbiguousChannel();
 		}
 
@@ -132,11 +133,11 @@ public static class ChannelOff
 		{
 			var notOn = string.Format(ErrorMessages.Notifications.ChatNotOnChannel,
 				elsewhere.Channel!.Name.ToPlainText());
-			await notifyService.Notify(executor, notOn, executor);
+			await notifyService.Notify(executor, ChannelHelper.Notice(notOn, NoticeKind.Warn), executor);
 			return ChannelHelper.NoSuchChannel(notOn);
 		}
 
-		await notifyService.Notify(executor, ErrorMessages.Notifications.DontRecognizeThatChannel, executor);
+		await notifyService.Notify(executor, ChannelHelper.Notice(ErrorMessages.Notifications.DontRecognizeThatChannel, NoticeKind.Warn), executor);
 		return ChannelHelper.NoSuchChannel();
 	}
 }
