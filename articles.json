@@ -627,14 +627,14 @@
         "lookup": "attribute trees separators",
         "heading": "Other separator characters",
         "aliases": [],
-        "since": "unreleased"
+        "since": "1.2.2"
       },
       {
         "id": "display",
         "lookup": "attribute trees display",
         "heading": "Showing trees with another character",
         "aliases": [],
-        "since": "unreleased"
+        "since": "1.2.2"
       },
       {
         "id": "clone-veiled",
@@ -3201,7 +3201,7 @@
       }
     ],
     "file": "dbconfig-command.md",
-    "since": "unreleased"
+    "since": "1.2.2"
   },
   {
     "id": "dbg-command",
