@@ -930,7 +930,8 @@ count_all no
 exits_connect_rooms no
 
 # Prefixes for various broadcast messages
-# Leaving these commented lets the game use the translated default messages.
+# Leaving these commented keeps the defaults: [BROADCAST], [ADMIN] and [ANNOUNCEMENT],
+# bold in each reader's info colour, as the [GAME] notices are.
 # OPTIONAL
 # wizwall_prefix Broadcast:
 # rwall_prefix Admin:

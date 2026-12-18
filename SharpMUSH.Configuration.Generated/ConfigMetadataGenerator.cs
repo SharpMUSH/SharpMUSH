@@ -146,6 +146,7 @@ public class ConfigMetadataGenerator : IIncrementalGenerator
 			+ $"Dbref = {(Named(attr, "Dbref") is true ? "true" : "false")}, "
 			+ $"Flag = {(Named(attr, "Flag") is true ? "true" : "false")}, "
 			+ $"Image = {(Named(attr, "Image") is true ? "true" : "false")}, "
+			+ $"Markup = {(Named(attr, "Markup") is true ? "true" : "false")}, "
 			+ $"Unused = {Emit.Quote(unused) ?? "null"}, "
 			+ $"ReadOnly = {Emit.Quote(Named(attr, "ReadOnly") as string) ?? "null"}, "
 			+ $"Emulates = (SharpMUSH.Configuration.CompatibilityServer){(Named(attr, "Emulates") is int emulates ? emulates : 0)}, "

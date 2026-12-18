@@ -50,7 +50,7 @@ public class PropertyMetadata
 	public string Type { get; set; } = "string";
 
 	/// <summary>
-	/// Suggested UI component (switch, numeric, text, select, stringlist, dictionary, image)
+	/// Suggested UI component (switch, numeric, text, select, stringlist, dictionary, image, markup)
 	/// </summary>
 	[JsonPropertyName("component")]
 	public string Component { get; set; } = "text";

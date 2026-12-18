@@ -10,6 +10,9 @@ using NSubstitute;
 using SharpMUSH.Client.Pages.Admin.Config;
 using SharpMUSH.Client.Services;
 using SharpMUSH.Library.API;
+using MarkupString;
+using MarkupString.Ansi;
+using SharpMUSH.Library.Markup;
 using SharpMUSH.Tests.BUnit.Layout;
 
 namespace SharpMUSH.Tests.BUnit.Pages;
@@ -421,6 +424,33 @@ public class DynamicConfigPageTests : TrackingBunitContext
 
 	private static AngleSharp.Dom.IElement Row(IRenderedComponent<DynamicConfig> cut, string key) =>
 		cut.Find($".cfg-row[data-config-option='{key}']");
+
+	/// <summary>
+	/// A formatted option (wall_prefix) is a field showing its text, with the format menu beside it; a stored
+	/// formatted value shows as its words, and typing stores what was typed as an unsaved change.
+	/// </summary>
+	[Test]
+	public async Task FormattedOption_IsEditedWithTheFormatMenu()
+	{
+		var options = SharpMUSH.Configuration.Options.SharpMUSHOptions.Default();
+		var red = MarkupText.Wrap(AnsiMarkup.Create(foreground: new AnsiColor.Standard(1, false)), "Notice:");
+		_served.Json = System.Text.Json.JsonSerializer.Serialize(new ConfigurationResponse
+		{
+			Configuration = options with { Cosmetic = options.Cosmetic with { WallPrefix = ConfigMarkup.Store(red) } },
+			Schema = SchemaBuilder.BuildSchema()
+		});
+		var cut = RenderCosmetic();
+		AngleSharp.Dom.IElement Field() => Row(cut, "Cosmetic.WallPrefix").QuerySelector("textarea")!;
+
+		await Assert.That(Field().GetAttribute("value") ?? Field().TextContent).IsEqualTo("Notice:");
+		await Assert.That(Row(cut, "Cosmetic.WallPrefix").QuerySelector(".fm-toggle")).IsNotNull();
+		await Assert.That(Row(cut, "Cosmetic.WallPrefix").QuerySelector("input.cfg-text")).IsNull();
+
+		await Field().InputAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = "Notice!" });
+
+		await Assert.That(Row(cut, "Cosmetic.WallPrefix").QuerySelector(".cfg-row-changed")).IsNotNull();
+		await Assert.That(cut.Find(".cfg-unsaved .cfg-count").TextContent).Contains("1");
+	}
 
 	/// <summary>An empty favicon previews what the tab shows: the portal logo being drafted, else the SharpMUSH logo.</summary>
 	[Test]

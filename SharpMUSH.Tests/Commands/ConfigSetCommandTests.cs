@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using SharpMUSH.Configuration.Options;
 using SharpMUSH.Library;
 using SharpMUSH.Library.Definitions;
+using SharpMUSH.Library.Markup;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services;
@@ -96,6 +97,50 @@ public class ConfigSetCommandTests
 			await Assert.That(messages).Contains("Option set.");
 			await Assert.That(Configuration.CurrentValue.Net.MudUrl).IsEqualTo(url);
 			await Assert.That(AfterRestart().Net.MudUrl).IsEqualTo(url).Because("the stored document is what a restart reads");
+		});
+
+	/// <summary>
+	/// A formatted option (<c>wall_prefix</c>) keeps the colours it is set with: the stored value reads back
+	/// formatted, <c>config()</c> gives it formatted, and <c>@wall</c> shows it. The engine reads the session's
+	/// fixed options, so the stored value is handed to it through <see cref="TestOptionsOverride"/>.
+	/// </summary>
+	[Test]
+	public async ValueTask Set_FormattedOptionKeepsItsFormatting()
+		=> await Restoring(async () =>
+		{
+			var token = TestIsolationHelpers.GenerateUniqueName("FmtWall");
+
+			await AsGod("@config/set wall_prefix=[ansi(hr,Notice:)]");
+			var stored = Configuration.CurrentValue.Cosmetic.WallPrefix;
+
+			await Assert.That(stored).IsNotEqualTo("Notice:").Because("formatted text is stored serialized");
+			await Assert.That(ConfigMarkup.Read(stored).ToPlainText()).IsEqualTo("Notice:");
+			await Assert.That(ConfigMarkup.Read(AfterRestart().Cosmetic.WallPrefix).Runs.IsEmpty).IsFalse();
+
+			using var _ = TestOptionsOverride.Scope(options => options with { Cosmetic = options.Cosmetic with { WallPrefix = stored } });
+			var config = (await WebAppFactoryArg.FunctionParser.FunctionParse(MarkupText.Plain("config(wall_prefix)")))!.Message!;
+			var wall = (await Parser.CommandParse(1, ConnectionService, MarkupText.Plain($"@wall/emit {token}"))).Message!;
+			var shout = (await Parser.CommandParse(1, ConnectionService, MarkupText.Plain($"@wall {token}"))).Message!;
+
+			await Assert.That(config.ToPlainText()).IsEqualTo("Notice:");
+			await Assert.That(config.Runs.IsEmpty).IsFalse();
+			await Assert.That(shout.ToPlainText()).IsEqualTo($"Notice: {token}");
+			await Assert.That(shout.Render(MarkupFormat.Ansi)).StartsWith(ConfigMarkup.Read(stored).Render(MarkupFormat.Ansi));
+			await Assert.That(wall.ToPlainText()).IsEqualTo(token);
+		});
+
+	/// <summary>Unformatted text in a formatted option is stored as typed, and an unformatted option drops formatting.</summary>
+	[Test]
+	public async ValueTask Set_UnformattedTextIsStoredAsTyped()
+		=> await Restoring(async () =>
+		{
+			var url = $"https://{Guid.NewGuid():N}.test/";
+
+			await AsGod("@config/set wall_prefix=Announcement:");
+			await AsGod($"@config/set mud_url=[ansi(hr,{url})]");
+
+			await Assert.That(Configuration.CurrentValue.Cosmetic.WallPrefix).IsEqualTo("Announcement:");
+			await Assert.That(Configuration.CurrentValue.Net.MudUrl).IsEqualTo(url);
 		});
 
 	/// <summary>A value outside the option's range is stored at the bound, and the command answers with what was stored.</summary>

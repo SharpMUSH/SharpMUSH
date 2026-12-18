@@ -33,12 +33,12 @@ public class BackupRunner(
 		// src/timer.c:209 dbsave_warn_event: the event, then the message (to staff; see ShowAsync).
 		if (minutes == 5)
 		{
-			await events.TriggerEventAsync(SharpEvents.Dump5Min, null, dump.DumpWarning5Min ?? "", NoFork);
+			await events.TriggerEventAsync(SharpEvents.Dump5Min, null, [ConfigMarkup.Read(dump.DumpWarning5Min), MarkupText.Plain(NoFork)]);
 			await ShowAsync(dump.DumpWarning5Min);
 		}
 		else
 		{
-			await events.TriggerEventAsync(SharpEvents.Dump1Min, null, dump.DumpWarning1Min ?? "", NoFork);
+			await events.TriggerEventAsync(SharpEvents.Dump1Min, null, [ConfigMarkup.Read(dump.DumpWarning1Min), MarkupText.Plain(NoFork)]);
 			await ShowAsync(dump.DumpWarning1Min);
 		}
 	}
@@ -64,7 +64,7 @@ public class BackupRunner(
 	private async ValueTask<Result<WorldBackup>> WrittenAsync(DBRef? enactor, string? message, WorldBackup written)
 	{
 		await events.TriggerEventAsync(SharpEvents.BackupComplete, enactor, written.Name, written.SizeBytes.ToString());
-		await events.TriggerEventAsync(SharpEvents.DumpComplete, enactor, message ?? "", NoFork);
+		await events.TriggerEventAsync(SharpEvents.DumpComplete, enactor, [ConfigMarkup.Read(message), MarkupText.Plain(NoFork)]);
 		await ShowAsync(message);
 		return written;
 	}
@@ -87,7 +87,7 @@ public class BackupRunner(
 	{
 		if (!string.IsNullOrEmpty(message))
 		{
-			await broadcast.BroadcastToFlagAsync(Staff, "", GameNotice.Of(message));
+			await broadcast.BroadcastToFlagAsync(Staff, "", GameNotice.Of(ConfigMarkup.Read(message)));
 		}
 	}
 }

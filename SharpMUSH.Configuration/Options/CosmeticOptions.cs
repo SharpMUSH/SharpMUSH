@@ -113,6 +113,7 @@ public record CosmeticOptions(
 	[property: SharpConfig(
 		Name = "wizwall_prefix",
 		Category = "Cosmetic",
+		Markup = true,
 		Description = "Prefix text for wizard wall messages",
 		Group = "Announcements",
 		Order = 1)]
@@ -121,6 +122,7 @@ public record CosmeticOptions(
 	[property: SharpConfig(
 		Name = "rwall_prefix",
 		Category = "Cosmetic",
+		Markup = true,
 		Description = "Prefix text for royalty wall messages",
 		Group = "Announcements",
 		Order = 2)]
@@ -129,6 +131,7 @@ public record CosmeticOptions(
 	[property: SharpConfig(
 		Name = "wall_prefix",
 		Category = "Cosmetic",
+		Markup = true,
 		Description = "Prefix text for general wall messages",
 		Group = "Announcements",
 		Order = 3)]

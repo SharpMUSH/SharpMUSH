@@ -9,6 +9,7 @@ using SharpMUSH.Library.Commands.Database;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Extensions;
+using SharpMUSH.Library.Markup;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Queries.Database;
@@ -967,7 +968,7 @@ public partial class Commands
 
 		if (!switches.Contains("EMIT"))
 		{
-			shout = MarkupText.Concat(MarkupText.Plain(prefix + " "), shout);
+			shout = MarkupText.Concat([ConfigMarkup.Read(prefix), MarkupText.Plain(" "), shout]);
 		}
 
 		await foreach (var connection in ConnectionService.GetAll())

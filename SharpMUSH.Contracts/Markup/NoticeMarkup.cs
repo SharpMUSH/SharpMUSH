@@ -62,6 +62,13 @@ public static class NoticeMarkup
 	/// <see cref="NoticeKind.Muted"/>.
 	/// </summary>
 	public static MarkupText Message(string source, MarkupText text, NoticeKind kind = NoticeKind.Info)
+		=> MarkupText.Concat([Heading(source, kind), MarkupText.Space, text]);
+
+	/// <summary>
+	/// The lead alone of a <see cref="Message(string, MarkupText, NoticeKind)"/>, <c>[source]</c> in the kind's theme
+	/// colour: what the wall prefixes are by default, so an <c>@wall</c> reads like a <c>[GAME]</c> notice.
+	/// </summary>
+	public static MarkupText Heading(string source, NoticeKind kind = NoticeKind.Info)
 	{
 		var (role, word) = kind switch
 		{
@@ -71,8 +78,7 @@ public static class NoticeMarkup
 			NoticeKind.Muted => (ThemeRole.Muted, null),
 			_ => (ThemeRole.Info, null),
 		};
-		var lead = ToneMarkup.Build(role, Build(MarkupText.Plain(source), word, kind == NoticeKind.Muted ? null : Bold), ToneMarkup.Standard(role));
-		return MarkupText.Concat([lead, MarkupText.Space, text]);
+		return ToneMarkup.Build(role, Build(MarkupText.Plain(source), word, kind == NoticeKind.Muted ? null : Bold), ToneMarkup.Standard(role));
 	}
 
 	/// <inheritdoc cref="Message(string, MarkupText, NoticeKind)"/>

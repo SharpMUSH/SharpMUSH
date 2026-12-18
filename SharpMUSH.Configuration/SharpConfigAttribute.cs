@@ -76,6 +76,13 @@ public class SharpConfigAttribute : Attribute
 	public bool Image { get; set; }
 
 	/// <summary>
+	/// The option holds formatted text, which <c>@config/set</c> stores with its colours and the configuration page
+	/// edits with the format menu. Text with no formatting is stored as itself; formatted text as a serialized
+	/// MarkupString (<c>ConfigMarkup</c>), which <c>config()</c> and the option's readers give back formatted.
+	/// </summary>
+	public bool Markup { get; set; }
+
+	/// <summary>
 	/// SharpMUSH reads the option from <c>mush.cnf</c> and acts on nothing it says; set when that is so,
 	/// to the sentence naming what decides it instead (a deployment setting, or a fixed value). The
 	/// configuration page marks the field with it.

@@ -120,11 +120,11 @@ public static class EventCatalogue
 	/// <summary>Every event, in the order <c>help event list</c> gives them.</summary>
 	public static readonly IReadOnlyList<EventDefinition> All =
 	[
-		new(SharpEvents.Dump5Min, Args(("message", T), ("forking", B)), Nobody,
+		new(SharpEvents.Dump5Min, Args(("message", M), ("forking", B)), Nobody,
 			"A scheduled backup of the world will be taken in five minutes.", EventPrivacy.Public, false, Penn),
-		new(SharpEvents.Dump1Min, Args(("message", T), ("forking", B)), Nobody,
+		new(SharpEvents.Dump1Min, Args(("message", M), ("forking", B)), Nobody,
 			"A scheduled backup of the world will be taken in one minute.", EventPrivacy.Public, false, Penn),
-		new(SharpEvents.DumpComplete, Args(("message", T), ("forking", B)), "Whoever ran @backup or @dump, or God (#1) for a scheduled backup",
+		new(SharpEvents.DumpComplete, Args(("message", M), ("forking", B)), "Whoever ran @backup or @dump, or God (#1) for a scheduled backup",
 			"A backup of the world was written.", EventPrivacy.Public, false, Penn),
 		new(SharpEvents.DumpError, Args(("message", T), ("forking", B), ("status", T)), "Whoever ran @backup or @dump, or God (#1) for a scheduled backup",
 			"A backup of the world could not be written.", EventPrivacy.Public, false, Penn),

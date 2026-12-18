@@ -110,7 +110,7 @@ public static partial class SchemaBuilder
 				Group = attr.Group,
 				Order = attr.Order,
 				Type = GetPropertyTypeName(type),
-				Component = attr.Image ? "image" : attr.Choices is { Length: > 0 } ? "select" : InferComponentType(type),
+				Component = attr.Image ? "image" : attr.Markup ? "markup" : attr.Choices is { Length: > 0 } ? "select" : InferComponentType(type),
 				DefaultValue = ConfigAccessor.GetValue(defaults, propertyName),
 				Min = attr.Min,
 				Max = attr.Max,
