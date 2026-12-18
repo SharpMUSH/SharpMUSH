@@ -30,7 +30,7 @@ public record CosmeticOptions(
 	[property: SharpConfig(
 		Name = "ansi_names",
 		Category = "Cosmetic",
-		Description = "Allow ANSI color codes in player names",
+		Description = "Hilight object names shown with their dbref, as in look and examine, unless a @moniker colours them",
 		Group = "Names",
 		Order = 2)]
 	bool AnsiNames,

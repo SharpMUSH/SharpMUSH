@@ -51,7 +51,7 @@ Action...    Returns...<br>
 exists       For arrays and objects, returns 1 if there is an object found by following the path specified in `<arg>`... and 0 if not. If the current arg is an integer and the current json element is an array, uses the `<arg>`th index of the array (Starting at 0) as the new current element. Otherwise, if the current json element is an object, treats the current `<arg>` as a key into the object and its value as the new current element.  Returns #-1 for other types.<br>
 get          For arrays and objects, returns the json element found by following the path laid out in `<args>`... as described above. If no such element exists, returns an empty string. Returns #-1 for other JSON types.<br>
 extract      Like get, but takes a single combined path arg as described in [JSON PATHS]. Some caveats: Returns 0 for false, 1 for true, and strings are unquoted.<br>
-unescape     Only valid for JSON strings; returns the unescaped form of `<json>`.
+unescape     Only valid for JSON strings; returns the unescaped form of `<json>`, with each control character other than white space turned into `?` unless `json_unsafe_unescape` is on.
 
 ## Types and array queries
 

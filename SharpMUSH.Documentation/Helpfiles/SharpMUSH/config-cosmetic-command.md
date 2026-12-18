@@ -26,7 +26,7 @@ These are cosmetic options of various sorts.
 - `money_singular=<string>`: Accepted but ignored; SharpMUSH has no money.
 - `money_plural=<string>`: Accepted but ignored; SharpMUSH has no money.
 - `player_name_spaces=<boolean>`: Can player names have spaces in them?
-- `ansi_names=<boolean>`: Are names in look hilighted?
+- `ansi_names=<boolean>`: Are object names hilighted where they are shown with their dbref, as in look, examine and @scan? On by default. A name that a @moniker colours keeps its colours either way.
 - `monikers=<list>`: Where should @monikers be displayed? See [monikers]
 - `float_precision=<numbers>`: How many digits after the decimal point in floating point numbers are kept when formatting the result of a floating point function?
 - `comma_exit_list=<boolean>`: Do exits show up like North, East, and West or as North East West?

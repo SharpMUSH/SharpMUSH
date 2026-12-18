@@ -13,7 +13,7 @@
 -->
 # @channel admin
 
-- `@channel/add <channel>=<privlist>`
+- `@channel/add <channel>[=<privlist>]`
 - `@channel/delete <channel>`
 - `@channel/mogrifier <channel>=<object>`
 - `@channel/chown <channel>=<player>`
@@ -31,7 +31,7 @@
 
 ## Creating, deleting and wiping
 
-`@channel/add` creates a new channel with the privileges in *<privlist>*, the same list `@channel/privs` takes, and it is required. You may not own more channels than the `max_player_chans` limit allows unless you are staff, and nobody may create one once the game has `max_channels`.
+`@channel/add` creates a new channel with the privileges in *<privlist>*, the same list `@channel/privs` takes. Without one, the channel takes the privileges the `channel_flags` option lists (`player` unless the game changes it). You may not own more channels than the `max_player_chans` limit allows unless you are staff, and nobody may create one once the game has `max_channels`.
 
 `@channel/delete` removes a channel. Only channel admins can do this.
 

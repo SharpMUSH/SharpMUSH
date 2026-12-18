@@ -37,10 +37,12 @@ public sealed class NameFormatter(IAttributeService attributes, IOptionsWrapper<
 
 	/// <summary>
 	/// The name as PennMUSH's <c>real_unparse</c> writes it: coloured by its <c>@moniker</c> where
-	/// <paramref name="place"/> shows one, hilighted otherwise.
+	/// <paramref name="place"/> shows one, otherwise hilighted while <c>ansi_names</c> is on and plain while it is off.
 	/// </summary>
 	public async ValueTask<MString> UnparseNameAsync(AnySharpObject obj, MonikerPlace place)
-		=> await MonikerAsync(obj, place, obj.Object().Name) is (var styled, true) ? styled : obj.Object().Name.Hilight();
+		=> await MonikerAsync(obj, place, obj.Object().Name) is (var styled, true) ? styled
+			: configuration.CurrentValue.Cosmetic.AnsiNames ? obj.Object().Name.Hilight()
+			: MString.Plain(obj.Object().Name);
 
 	/// <summary>Whether the <c>monikers</c> option shows <paramref name="obj"/>'s moniker in <paramref name="place"/>.</summary>
 	public async ValueTask<bool> ShowsMonikerAsync(AnySharpObject obj, MonikerPlace place)

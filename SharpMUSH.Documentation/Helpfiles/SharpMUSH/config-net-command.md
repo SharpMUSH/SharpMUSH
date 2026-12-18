@@ -17,7 +17,7 @@
 
 Networking and connection-related options.
 
-- [@config net web]: the game's name, its web address, and HTTP requests
+- [@config net web]: the game's name, its web address, HTTP requests and JSON
 - [@config net logins]: logins, guests, DNS, Pueblo and client media
 - [@config net sql]: the SQL server and SSL client certificates
 - [@config net ignored]: listening addresses, ports and other options that are accepted and ignored
@@ -28,6 +28,7 @@ Networking and connection-related options.
 - `mud_url=<string>`: The game's web address, returned by mudurl(), shown by @version and sent as the MSSP WEBSITE, with WEBSOCKET at its `/telnet`. First-run setup fills it in with the address the web portal was reached at, unless that is the server's own machine. An MXP or Pueblo client is sent the game's own pictures, such as the connect screen's logo, at this address; while it is unset, such a client is shown their text instead.
 - `http_handler=<dbref/number>`: If this is set, it handles HTTP requests sent to /http/ on the web server.
 - `http_per_second=<number>`: If this is set, limit HTTP requests allowed per second.
+- `json_unsafe_unescape=<boolean>`: Does `json_query(..., unescape)` return control characters such as ESC as they are? Off by default, which turns each one other than spaces, tabs and newlines into `?`, so JSON from outside the game cannot send a client terminal codes.
 
 ## Logins and clients
 
@@ -68,4 +69,3 @@ These options are accepted and ignored. Where the servers listen is set where th
 - `portal_port=<number>` and `ssl_portal_port=<number>`: the web portal listens where the server's ASPNETCORE_URLS setting says.
 - `socket_file=<string>`: there is no separate SSL process. TLS telnet runs on the connection server's TLS port, with the certificate it is given.
 - `use_ws=<boolean>` and `ws_url=<string>`: WebSocket connections are always on, at `/ws` on the connection server's HTTP port.
-- `json_unsafe_unescape=<boolean>`: accepted and ignored.

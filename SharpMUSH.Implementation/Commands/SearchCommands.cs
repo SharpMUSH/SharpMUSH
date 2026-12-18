@@ -313,6 +313,7 @@ public partial class Commands
 	{
 		var executor = run.Executor;
 		var flagView = await FlagView.ForAsync(executor, ConnectionService);
+		var names = new NameFormatter(AttributeService, Configuration);
 		foreach (var (obj, attributes) in matches)
 		{
 			var dbref = obj.Object().DBRef.Number;
@@ -321,7 +322,8 @@ public partial class Commands
 			var attributeList = string.Concat(attributes.Select(attribute => $" #{dbref}/{attribute}"));
 
 			await NotifyService.NotifyLocalizedMarkup(executor, key, executor,
-				await MessageFormatting.FormatObjectWithDbrefMString(obj.Object(), flagView),
+				await MessageFormatting.FormatObjectWithDbrefMString(obj.Object(), flagView,
+					name: await names.UnparseNameAsync(obj, MonikerPlace.Unparse)),
 				MarkupText.Plain(attributes.Count.ToString()),
 				MarkupText.Plain(attributeList));
 		}

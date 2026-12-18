@@ -549,8 +549,7 @@ public class LookService(
 			? MarkupText.Empty
 			: isTransparent
 			? await TransparentExitListAsync(look.Looker, visibleExits)
-			: MarkupText.Concat(MarkupText.Plain("Obvious exits:\n"),
-				MessageFormatting.FormatMStringsWithOxfordComma(await ExitLinksAsync(visibleExits)));
+			: MarkupText.Concat(MarkupText.Plain("Obvious exits:\n"), ExitList(await ExitLinksAsync(visibleExits)));
 
 		var formattedExits = await SkipsFormatAsync(look, "EXITFORMAT")
 			? defaultExits
@@ -570,6 +569,17 @@ public class LookService(
 			await notifyService.Notify(look.Looker, formattedExits, look.Looker);
 		}
 	}
+
+	/// <summary>
+	/// An opaque room's exit names: <c>North, East, and West</c> while <c>comma_exit_list</c> is on, else
+	/// <c>North  East  West</c>, two spaces apart (PennMUSH <c>look_exits</c>, <c>src/look.c</c>).
+	/// </summary>
+	private MString ExitList(List<MString> links) => ExitList(links, configuration.CurrentValue.Cosmetic.CommaExitList);
+
+	internal static MString ExitList(List<MString> links, bool commaExitList)
+		=> commaExitList
+			? MessageFormatting.FormatMStringsWithOxfordComma(links)
+			: MarkupText.Join(MarkupText.Plain("  "), links);
 
 	/// <summary>A transparent room's exits, one per line, each with where it leads unless it is opaque.</summary>
 	private async ValueTask<MString> TransparentExitListAsync(AnySharpObject looker, List<AnySharpContent> visibleExits)

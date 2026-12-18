@@ -553,7 +553,7 @@ public partial class Functions
 
 			if (action == "unescape")
 				return rootElement.ValueKind == JsonValueKind.String
-					? new CallState(rootElement.GetString() ?? string.Empty)
+					? new CallState(Unescaped(rootElement.GetString() ?? string.Empty))
 					: new CallState(ErrorMessages.Returns.InvalidType);
 
 			return new CallState(ErrorMessages.Returns.InvalidAction);
@@ -563,6 +563,22 @@ public partial class Functions
 			return new CallState(string.Format(ErrorMessages.Returns.BadArgumentFormat, "json_query"));
 		}
 	}
+
+	/// <summary>
+	/// <c>json_query(..., unescape)</c>'s string: PennMUSH (<c>src/funjson.c</c>) turns each control character
+	/// other than white space into <c>?</c>, so an escape such as <c>\u001b</c> cannot reach a client, unless
+	/// <c>json_unsafe_unescape</c> is on.
+	/// </summary>
+	private string Unescaped(string text)
+		=> Configuration.CurrentValue.Net.JsonUnsafeUnescape
+			? text
+			: string.Create(text.Length, text, static (span, source) =>
+			{
+				for (var i = 0; i < source.Length; i++)
+				{
+					span[i] = char.IsControl(source[i]) && !char.IsWhiteSpace(source[i]) ? '?' : source[i];
+				}
+			});
 
 	[SharpFunction(Name = "oob", MinArgs = 2, MaxArgs = 4, Flags = FunctionFlags.Regular | FunctionFlags.HasSideFX | FunctionFlags.StripAnsi, ParameterNames = ["players", "package", "message", "supported"])]
 	public async ValueTask<CallState> oob(IMUSHCodeParser parser, SharpFunctionAttribute _2)
