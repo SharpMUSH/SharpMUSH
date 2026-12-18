@@ -62,7 +62,20 @@ public sealed record PackageApplyRequest(
 	int KeepRevisions = 10,
 	bool AllowPluginCode = false,
 	bool AllowPastMaximum = false,
-	string? Readme = null);
+	string? Readme = null)
+{
+	/// <summary>
+	/// The pictures <see cref="Readme"/> shows from the package's own files, read from the same source; the revision
+	/// keeps them with the README. Null when it shows none.
+	/// </summary>
+	public IReadOnlyList<PackageReadmePicture>? ReadmePictures { get; init; }
+}
+
+/// <summary>A picture a package's README shows from the package's own files (<c>![Board](shots/board.png)</c>).</summary>
+/// <param name="Path">Its path in the package, with <c>/</c> between folders.</param>
+/// <param name="ContentType">The type it is served as, from its name.</param>
+/// <param name="Content">Its bytes.</param>
+public sealed record PackageReadmePicture(string Path, string ContentType, byte[] Content);
 
 /// <summary>Result of a successful apply.</summary>
 /// <param name="Revision">The revision number this apply recorded.</param>
@@ -132,6 +145,9 @@ public sealed record PackageRevisionSnapshot(
 	/// the contributions. Null in a snapshot recorded before they were kept, where rollback leaves the edges as they are.
 	/// </summary>
 	public IReadOnlyList<PackageDependencyRecord>? Dependencies { get; init; }
+
+	/// <summary>The pictures <see cref="Readme"/> shows from the package's own files. Null for none, and in legacy snapshots.</summary>
+	public IReadOnlyList<PackageReadmePicture>? ReadmePictures { get; init; }
 }
 
 /// <summary>One object in a revision snapshot.</summary>

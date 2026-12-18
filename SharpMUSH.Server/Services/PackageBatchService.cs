@@ -138,7 +138,8 @@ public sealed class PackageBatchService(PackageManifestResolver resolver, IPacka
 										return Stop(index, PackageBatchStepState.NeedsReview, "Current content needs a fresh review.");
 									var apply = new PackageApplyRequest(new(fetched.Remote.Url, fetched.ApplyPath, fetched.Source.Commit, fetched.Remote.Branch),
 										review.ConfigureAnswers ?? new(), review.Decisions ?? [], review.KeepRevisions,
-										review.AllowPluginCode, review.AllowPastMaximum, fetched.Readme);
+										review.AllowPluginCode, review.AllowPastMaximum, fetched.Readme)
+									{ ReadmePictures = fetched.ReadmePictures };
 									if (await installer.ApplyAsync(fetched.Manifest, apply, token, fetched.Files) is not PackageApplyResult)
 										return Stop(index, PackageBatchStepState.NeedsReview, "The installer refused the current content. Review again.");
 									committed = true;
@@ -317,6 +318,7 @@ public sealed class PackageBatchService(PackageManifestResolver resolver, IPacka
 			payloadBytes += resolved.BinaryBytes + 2L * (resolved.Source.ManifestYaml.Length + (long)(resolved.Readme?.Length ?? 0)
 				+ resolved.Manifest.WikiPages.Sum(page => (long)(page.Markdown?.Length ?? 0))
 				+ PackageThemeFiles.LoadedBytes(resolved.Manifest) / 2
+				+ resolved.ReadmePictures.Sum(picture => (long)picture.Content.Length) / 2
 				+ resolved.Warnings.Sum(warning => (long)warning.Length));
 			if (payloadBytes > MaxBatchPayloadBytes) { Block(intent.TargetId, "batch-payload-limit", "A batch may retain at most 64 MiB of source payloads, including loaded text and binaries."); break; }
 			var canonical = new PackageBatchSource(resolved.Remote.Name, resolved.ApplyPath, source.Version);

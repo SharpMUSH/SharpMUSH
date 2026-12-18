@@ -22,6 +22,8 @@ public class GitPackageSourceServiceTests
 	private static PackageRemoteRecord Remote => new(
 		"Fixture", RepoDir, PackageRemoteTrust.Community, "main");
 
+	private static readonly byte[] BoardPng = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13];
+
 	private GitPackageSourceService NewService() => new(new PackageManifestService(), CacheDir);
 
 	private static void Git(params string[] args)
@@ -101,7 +103,11 @@ public class GitPackageSourceServiceTests
 		File.WriteAllText(Path.Combine(RepoDir, "community", "broken.yaml"), "name: only-a-name\n");
 		File.WriteAllText(Path.Combine(RepoDir, "community", "_template.yaml"), "name: TEMPLATE\n");
 		File.WriteAllText(Path.Combine(RepoDir, "README.md"), "# Fixture Repo\n\nRoot readme.\n");
-		File.WriteAllText(Path.Combine(RepoDir, "who-where", "README.md"), "# who-where\n\nPackage readme.\n");
+		var whoWhere = Path.Join(RepoDir, "who-where");
+		var shots = Path.Join(whoWhere, "shots");
+		File.WriteAllText(Path.Join(whoWhere, "README.md"), "# who-where\n\nPackage readme.\n\n![Board](shots/board.png)\n");
+		Directory.CreateDirectory(shots);
+		File.WriteAllBytes(Path.Join(shots, "board.png"), BoardPng);
 		Git("add", "-A");
 		Git("commit", "-m", "community + readmes");
 
@@ -201,6 +207,26 @@ public class GitPackageSourceServiceTests
 		await Assert.That(tagged.Value).IsTypeOf<string>();
 		var missing = await service.GetReadmeAsync(Remote, "who-where", "1.0.0");
 		await Assert.That(missing.Value).IsTypeOf<Error<string>>();
+	}
+
+	/// <summary>A README comes with the files of its folder at the same commit, for the pictures it shows.</summary>
+	[Test, NotInParallel(nameof(GitPackageSourceServiceTests))]
+	public async Task ReadmeFiles_CarryTheFolderBesideTheReadme()
+	{
+		var service = NewService();
+
+		var package = (await service.GetReadmeFilesAsync(Remote, "who-where")).Expect<PackageReadmeFiles>();
+		await Assert.That(package.Markdown).Contains("![Board](shots/board.png)");
+		await Assert.That(await package.Files.ReadFileAsync("shots/board.png")).IsEquivalentTo(BoardPng);
+
+		var tagged = (await service.GetReadmeFilesAsync(Remote, "who-where", "1.1.0")).Expect<PackageReadmeFiles>();
+		await Assert.That(await tagged.Files.ReadFileAsync("shots/board.png")).IsEquivalentTo(BoardPng);
+
+		var root = (await service.GetReadmeFilesAsync(Remote, "")).Expect<PackageReadmeFiles>();
+		await Assert.That(root.Markdown).Contains("Fixture Repo");
+
+		var missing = (await service.GetReadmeFilesAsync(Remote, "who-where", "1.0.0")).Expect<Error<string>>();
+		await Assert.That(missing.Value).Contains("No README.md");
 	}
 
 	[Test, NotInParallel(nameof(GitPackageSourceServiceTests))]

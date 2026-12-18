@@ -275,6 +275,12 @@ public static partial class PackageThemeFiles
 	private static bool IsPackagePath(string target)
 		=> target.Length > 0 && !target.StartsWith('/') && !target.StartsWith('#') && !target.Contains(':');
 
+	/// <summary>
+	/// Why <paramref name="bytes"/> cannot be the picture <paramref name="file"/> says it is (empty, not that kind of
+	/// picture, or an SVG that is not UTF-8 or holds script), or null.
+	/// </summary>
+	public static string? PictureProblem(string file, byte[] bytes) => Problem(file, bytes);
+
 	/// <summary>Why <paramref name="bytes"/> cannot be the picture <paramref name="file"/> says it is, or null.</summary>
 	private static string? Problem(string file, byte[] bytes)
 	{

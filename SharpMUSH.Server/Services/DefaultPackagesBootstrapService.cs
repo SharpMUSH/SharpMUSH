@@ -4,6 +4,7 @@ using SharpMUSH.Configuration.Options;
 using SharpMUSH.Implementation.Services;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models.Packages;
+using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
 
 namespace SharpMUSH.Server.Services;
@@ -35,6 +36,9 @@ public class DefaultPackagesBootstrapService(
 	IPackageOperationGate gate,
 	ILogger<DefaultPackagesBootstrapService> logger) : IHostedService, IBundledPackageBootstrap
 {
+	/// <summary>Finds the pictures a bundled README names; the pipeline is immutable.</summary>
+	private static readonly WikiMarkdigPipeline Readmes = new();
+
 	public async Task StartAsync(CancellationToken cancellationToken)
 	{
 		// Not gated by SHARPMUSH_BOOTSTRAP_BUNDLED_PACKAGES either: a remote installs nothing.
@@ -315,9 +319,14 @@ public class DefaultPackagesBootstrapService(
 		};
 		// A bundled UI package is this build's own HTML and JavaScript, so the trust confirmation an administrator gives a
 		// UI package from elsewhere is not asked for; the catalogue never carries a compiled plugin.
+		var files = BundledPackages.Files(packageId);
+		var pictures = readme is null
+			? []
+			: (await PackageReadmePictures.ReadAsync(Readmes.ReadmePictureUrls(readme), files, cancellationToken)).Pictures;
 		var result = await installer.ApplyAsync(manifest, new PackageApplyRequest(
-				source, new Dictionary<string, string>(), decisions, AllowPluginCode: manifest.Kind is PackageKind.Ui, Readme: readme),
-			cancellationToken, BundledPackages.Files(packageId));
+				source, new Dictionary<string, string>(), decisions, AllowPluginCode: manifest.Kind is PackageKind.Ui, Readme: readme)
+		{ ReadmePictures = pictures },
+			cancellationToken, files);
 
 		switch (result)
 		{

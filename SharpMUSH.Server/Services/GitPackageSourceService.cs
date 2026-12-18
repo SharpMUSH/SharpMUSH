@@ -26,7 +26,7 @@ public class GitPackageSourceService(
 	string? cacheRoot = null,
 	ISecretStore? secrets = null,
 	IPackageRegistryService? registry = null,
-	IPackageOperationGate? packageGate = null) : IPackageSourceService
+	IPackageOperationGate? packageGate = null) : IPackageSourceService, IPackageReadmeSource
 {
 	private readonly string _cacheRoot = cacheRoot
 		?? Path.Combine(Path.GetTempPath(), "sharpmush-packages");
@@ -244,6 +244,38 @@ public class GitPackageSourceService(
 			return new Result<string>(new Error<string>(
 				$"No README.md under '{(directory.Length == 0 ? "repo root" : directory)}' on remote '{remote.Name}'."));
 		}, cancellationToken);
+	}
+
+	/// <inheritdoc />
+	public async Task<Result<PackageReadmeFiles>> GetReadmeFilesAsync(
+		PackageRemoteRecord remote, string path, string? version = null, CancellationToken cancellationToken = default)
+	{
+		// The README and its pictures come from one commit, so a branch that moves between reads cannot pair them wrongly.
+		var commit = await WithRepoAsync(remote, repository => (version is null
+				? ResolveTip(repository, remote.Branch)
+				: repository.Tags[TagNameFor(path, version)]?.PeeledTarget as Commit) is { } found
+			? new Result<string>(found.Sha)
+			: new Result<string>(new Error<string>(
+				$"Remote '{remote.Name}': {(version is null ? "branch tip" : $"release tag for {version}")} not found.")), cancellationToken);
+		if (commit is not string sha)
+		{
+			return commit is Error<string> error ? error : new Error<string>($"Remote '{remote.Name}' cannot be read.");
+		}
+
+		if (await GetFileSourceAsync(remote, path, sha, cancellationToken) is not IPackageFileSource files)
+		{
+			return new Error<string>($"Remote '{remote.Name}': '{path}' cannot be read.");
+		}
+
+		if (await PackageReadme.ReadAsync(files, cancellationToken) is string markdown)
+		{
+			return new PackageReadmeFiles(markdown, files);
+		}
+
+		// The plain read says why there is none: missing, too large, or not UTF-8.
+		return await GetReadmeAsync(remote, path, version, cancellationToken) is Error<string> missing
+			? missing
+			: new Error<string>($"No readable README.md under '{(path.TrimEnd('/') is { Length: > 0 } dir ? dir : "repo root")}' on remote '{remote.Name}'.");
 	}
 
 	public async Task<Result<IPackageFileSource>> GetFileSourceAsync(
