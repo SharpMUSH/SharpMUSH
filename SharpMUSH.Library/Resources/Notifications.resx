@@ -2205,18 +2205,6 @@
   <data name="ConfigUseOptionHelp" xml:space="preserve">
     <value>Use '@config &lt;option&gt;' to see the value of an option.</value>
   </data>
-  <data name="ConfigUseHelpSwitch" xml:space="preserve">
-    <value>Use '@config/help &lt;category|option&gt;' to see what options do.</value>
-  </data>
-  <data name="ConfigHelpHeaderFormat" xml:space="preserve">
-    <value>About {0}</value>
-  </data>
-  <data name="ConfigHelpCategoryHeaderFormat" xml:space="preserve">
-    <value>About the {0} options</value>
-  </data>
-  <data name="ConfigHelpMatchingHeaderFormat" xml:space="preserve">
-    <value>About options matching '{0}'</value>
-  </data>
   <data name="ConfigHelpValue" xml:space="preserve">
     <value>Value</value>
   </data>

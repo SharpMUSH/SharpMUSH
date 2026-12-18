@@ -1231,7 +1231,7 @@ public partial class Commands
 		return CallState.Empty;
 	}
 
-	[SharpCommand(Name = "@CONFIG", Output = CommandOutput.Value, Switches = ["SET", "SAVE", "LOWERCASE", "LIST", "PREVIEW", "HELP"], Behavior = CB.Default | CB.EqSplit,
+	[SharpCommand(Name = "@CONFIG", Output = CommandOutput.Value, Switches = ["SET", "SAVE", "LOWERCASE", "LIST", "PREVIEW"], Behavior = CB.Default | CB.EqSplit,
 		MinArgs = 0, MaxArgs = 2, ParameterNames = ["option", "value"])]
 	public async ValueTask<Option<CallState>> Config(IMUSHCodeParser parser, SharpCommandAttribute _2)
 	{
@@ -1285,12 +1285,6 @@ public partial class Commands
 				args.GetValueOrDefault("1")?.Message.ToPlainText(), parser.HouseLook());
 		}
 
-		if (switches.Contains("HELP") && args.Count > 0)
-		{
-			return await ConfigHelpAsync(executor, args.GetValueOrDefault("0")?.Message.ToPlainText().Trim() ?? "",
-				[.. getAllOptions()], allCategories, useLowercase, parser.HouseLook());
-		}
-
 		if (args.Count == 0)
 		{
 			var counts = getAllOptions().CountBy(opt => opt.Category).ToDictionary(StringComparer.OrdinalIgnoreCase);
@@ -1301,7 +1295,7 @@ public partial class Commands
 				MarkupText.Plain(ErrorMessages.Notifications.ConfigCategoriesHeader),
 				categories,
 				new Rule(),
-				new TextBlock(MarkupText.Plain($"{ErrorMessages.Notifications.ConfigUseCategoryHelp}\n{ErrorMessages.Notifications.ConfigUseOptionHelp}\n{ErrorMessages.Notifications.ConfigUseHelpSwitch}"))), 78, parser.HouseLook()), executor);
+				new TextBlock(MarkupText.Plain($"{ErrorMessages.Notifications.ConfigUseCategoryHelp}\n{ErrorMessages.Notifications.ConfigUseOptionHelp}"))), 78, parser.HouseLook()), executor);
 			return CallState.Empty;
 		}
 
@@ -1328,7 +1322,7 @@ public partial class Commands
 				: new Fields([.. categoryOptions.Select(opt =>
 				{
 					var name = useLowercase ? opt.ConfigAttr.Name.ToLower() : opt.ConfigAttr.Name;
-					return new Field(ServerLayout.CommandLink(name, $"@config {name}"), ConfigValueBlock(opt.Value, opt.ConfigAttr));
+					return new Field(ServerLayout.CommandLink(name, $"@config {name}"), DescribedValueBlock(opt.PropertyName, opt.Value, opt.ConfigAttr));
 				})]);
 			await NotifyService.Notify(executor, ServerLayout.Build(ServerLayout.Panel(
 				MarkupText.Plain(string.Format(ErrorMessages.Notifications.ConfigOptionsInCategoryFormat, matchingCategory)),
@@ -1351,13 +1345,18 @@ public partial class Commands
 				.ToList();
 		}
 
+		if (matchingOptions.Count == 1)
+		{
+			return await ConfigOptionDetailAsync(executor, matchingOptions[0], useLowercase, parser.HouseLook());
+		}
+
 		if (matchingOptions.Count > 0)
 		{
 			// Laid out as the category listing is, with links under it to the categories the options are in.
 			var options = new Fields([.. matchingOptions.Select(opt =>
 			{
 				var name = useLowercase ? opt.ConfigAttr.Name.ToLower() : opt.ConfigAttr.Name;
-				return new Field(ServerLayout.CommandLink(name, $"@config {name}"), ConfigValueBlock(opt.Value, opt.ConfigAttr));
+				return new Field(ServerLayout.CommandLink(name, $"@config {name}"), DescribedValueBlock(opt.PropertyName, opt.Value, opt.ConfigAttr));
 			})]);
 			var links = matchingOptions
 				.Select(opt => opt.Category)
@@ -1371,66 +1370,45 @@ public partial class Commands
 				new Rule(),
 				new TextBlock(MarkupText.Join(MarkupText.Plain(" · "), links))), 78, parser.HouseLook()), executor);
 
-			return new CallState(matchingOptions.Count == 1
-				? ConfigValueDisplay.Format(matchingOptions[0].Value, matchingOptions[0].ConfigAttr)
-				: string.Empty);
+			return CallState.Empty;
 		}
 
 		await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.ConfigNoCategoryOrOptionFormat), executor, searchTerm);
 		return new CallState(ErrorMessages.Returns.NotFound);
 	}
 
-	/// <summary>
-	/// <c>@config/help</c>: what options do. A category, or a word that several option names hold, lists
-	/// each option with its description; a single option shows its description, value, default, the values
-	/// it takes, and a link to its help topic.
-	/// </summary>
-	private async ValueTask<Option<CallState>> ConfigHelpAsync(AnySharpObject executor, string searchTerm,
-		List<(string Category, string PropertyName, SharpConfigAttribute ConfigAttr, object? Value)> options,
-		List<string> categories, bool useLowercase, LayoutTheme look)
+	/// <summary>What an option does, as a listing shows it under the option's value.</summary>
+	private static string DescribeOption(string property, SharpConfigAttribute option)
 	{
-		string Name(SharpConfigAttribute option) => useLowercase ? option.Name.ToLower() : option.Name;
-		string Describe(string property, SharpConfigAttribute option) =>
-			CompatibilityServers.Describe(option, ConfigGenerated.ConfigAccessor.GetPropertyType(property) == typeof(bool));
+		var description = CompatibilityServers.Describe(option, ConfigGenerated.ConfigAccessor.GetPropertyType(property) == typeof(bool));
+		return option.Unused is null ? description : $"{description} ({ErrorMessages.Notifications.ConfigHelpNotUsed})";
+	}
 
-		var category = categories.FirstOrDefault(c => c.Equals(searchTerm, StringComparison.OrdinalIgnoreCase));
-		var matching = category is not null
-			? options.Where(opt => opt.Category.Equals(category, StringComparison.OrdinalIgnoreCase)).OrderBy(opt => opt.ConfigAttr.Name).ToList()
-			: options.Where(opt => opt.ConfigAttr.Name.Equals(searchTerm, StringComparison.OrdinalIgnoreCase)).ToList() is { Count: > 0 } exact
-				? exact
-				: options.Where(opt => opt.ConfigAttr.Name.StartsWith(searchTerm, StringComparison.OrdinalIgnoreCase)).ToList() is { Count: > 0 } prefixed
-					? prefixed
-					: [.. options.Where(opt => opt.ConfigAttr.Name.Contains(searchTerm, StringComparison.OrdinalIgnoreCase))];
+	/// <summary>An option's value in a listing, with what the option does under it in the muted tone.</summary>
+	private static Block DescribedValueBlock(string property, object? value, SharpConfigAttribute option)
+		=> new MarkupString.Layout.Stack([
+			ConfigValueBlock(value, option),
+			new TextBlock(ToneMarkup.Build(ToneMarkup.Tones["muted"], MarkupText.Plain(DescribeOption(property, option)),
+				ToneMarkup.Standard(ThemeRole.Muted)))]);
 
-		if (matching.Count == 0)
+	/// <summary>
+	/// <c>@config &lt;option&gt;</c> when one option matches: what it does, its value and default, the values
+	/// it takes, and a link to its help topic. Outputs the value, as <c>config()</c> returns it.
+	/// </summary>
+	private async ValueTask<Option<CallState>> ConfigOptionDetailAsync(AnySharpObject executor,
+		(string Category, string PropertyName, SharpConfigAttribute ConfigAttr, object? Value) option, bool useLowercase, LayoutTheme look)
+	{
+		var (category, property, attribute, value) = option;
+		var name = useLowercase ? attribute.Name.ToLower() : attribute.Name;
+		var map = value is IDictionary;
+		var details = new List<(MarkupText Label, MarkupText Value)>();
+		if (!map)
 		{
-			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.ConfigNoCategoryOrOptionFormat), executor, searchTerm);
-			return new CallState(ErrorMessages.Returns.NotFound);
+			details.Add((MarkupText.Plain(ErrorMessages.Notifications.ConfigHelpValue), ConfigValueText(value, attribute)));
+			details.Add((MarkupText.Plain(ErrorMessages.Notifications.ConfigHelpDefault),
+				ConfigValueText(ConfigGenerated.ConfigAccessor.GetValue(SharpMUSHOptions.Default(), property), attribute)));
 		}
-
-		if (category is not null || matching.Count > 1)
-		{
-			var listing = new Fields([.. matching.Select(opt => new Field(
-				ServerLayout.CommandLink(Name(opt.ConfigAttr), $"@config/help {Name(opt.ConfigAttr)}"),
-				ServerLayout.Body(MarkupText.Plain(opt.ConfigAttr.Unused is null
-					? Describe(opt.PropertyName, opt.ConfigAttr)
-					: $"{Describe(opt.PropertyName, opt.ConfigAttr)} ({ErrorMessages.Notifications.ConfigHelpNotUsed})"))))]);
-			var title = category is not null
-				? string.Format(ErrorMessages.Notifications.ConfigHelpCategoryHeaderFormat, category)
-				: string.Format(ErrorMessages.Notifications.ConfigHelpMatchingHeaderFormat, searchTerm);
-			await NotifyService.Notify(executor, ServerLayout.Build(ServerLayout.Panel(MarkupText.Plain(title), listing), 78, look), executor);
-			return CallState.Empty;
-		}
-
-		var (optionCategory, property, attribute, value) = matching[0];
-		var name = Name(attribute);
-		var details = new List<(MarkupText Label, MarkupText Value)>
-		{
-			(MarkupText.Plain(ErrorMessages.Notifications.ConfigHelpValue), MarkupText.Plain(ConfigValueDisplay.Format(value, attribute))),
-			(MarkupText.Plain(ErrorMessages.Notifications.ConfigHelpDefault),
-				MarkupText.Plain(ConfigValueDisplay.Format(ConfigGenerated.ConfigAccessor.GetValue(SharpMUSHOptions.Default(), property), attribute))),
-			(MarkupText.Plain(ErrorMessages.Notifications.ConfigHelpCategory), ServerLayout.CommandLink(optionCategory, $"@config/help {optionCategory}"))
-		};
+		details.Add((MarkupText.Plain(ErrorMessages.Notifications.ConfigHelpCategory), ServerLayout.CommandLink(category, $"@config {category}")));
 		if (attribute.Choices is { Length: > 0 } choices)
 		{
 			details.Add((MarkupText.Plain(ErrorMessages.Notifications.ConfigHelpChoices), MarkupText.Plain(string.Join(", ", choices))));
@@ -1453,12 +1431,18 @@ public partial class Commands
 			details.Add((MarkupText.Plain(ErrorMessages.Notifications.ConfigHelpMore), ServerLayout.CommandLink($"help {topic}", $"help {topic}")));
 		}
 
-		await NotifyService.Notify(executor, ServerLayout.Build(ServerLayout.Panel(
-			MarkupText.Plain(string.Format(ErrorMessages.Notifications.ConfigHelpHeaderFormat, name)),
-			ServerLayout.Body(MarkupText.Plain(Describe(property, attribute))),
-			new Rule(),
-			ServerLayout.KeyValues(details)), 78, look), executor);
-		return CallState.Empty;
+		Block[] parts = map
+			? [ServerLayout.Body(MarkupText.Plain(DescribeOption(property, attribute))), new Rule(), ConfigValueBlock(value, attribute), new Rule(), ServerLayout.KeyValues(details)]
+			: [ServerLayout.Body(MarkupText.Plain(DescribeOption(property, attribute))), new Rule(), ServerLayout.KeyValues(details)];
+		await NotifyService.Notify(executor, ServerLayout.Build(ServerLayout.Panel(MarkupText.Plain(name), parts), 78, look), executor);
+		return new CallState(ConfigValueDisplay.Format(value, attribute));
+	}
+
+	/// <summary>An option's value as one line of text, a flag list without the leading space <c>cf_flag</c> stores.</summary>
+	private static MarkupText ConfigValueText(object? value, SharpConfigAttribute option)
+	{
+		var text = ConfigValueDisplay.Format(value, option);
+		return MarkupText.Plain(option.Flag ? text.TrimStart(' ') : text);
 	}
 
 	/// <summary>

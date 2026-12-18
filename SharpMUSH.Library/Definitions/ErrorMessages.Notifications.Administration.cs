@@ -150,13 +150,6 @@ public static partial class ErrorMessages
 		public const string ConfigAllCategories = "All categories";
 		public const string ConfigUseCategoryHelp = "Use '@config <category>' to see options in a category.";
 		public const string ConfigUseOptionHelp = "Use '@config <option>' to see the value of an option.";
-		public const string ConfigUseHelpSwitch = "Use '@config/help <category|option>' to see what options do.";
-		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string ConfigHelpHeaderFormat = "About {0}";
-		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string ConfigHelpCategoryHeaderFormat = "About the {0} options";
-		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string ConfigHelpMatchingHeaderFormat = "About options matching '{0}'";
 		public const string ConfigHelpValue = "Value";
 		public const string ConfigHelpDefault = "Default";
 		public const string ConfigHelpChoices = "One of";

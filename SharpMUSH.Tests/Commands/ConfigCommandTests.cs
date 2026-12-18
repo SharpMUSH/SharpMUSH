@@ -47,53 +47,30 @@ public class ConfigCommandTests
 		var shown = await AsWizard("@config mud_name");
 
 		await Assert.That(shown).Count().IsEqualTo(1);
-		await Assert.That(shown[0]).Contains("Configuration options matching 'mud_name'");
-		await Assert.That(shown[0]).Contains("mud_name");
+		await Assert.That(shown[0]).Contains("< mud_name >");
+		await Assert.That(shown[0]).Contains("| Value:    ");
 	}
 
-	/// <summary><c>@config/help &lt;option&gt;</c> says what one option does, its value and default, and where its help is.</summary>
+	/// <summary>One option on its own says what it does, its value and default, and where its help is.</summary>
 	[Test]
-	public async ValueTask ConfigHelp_Option_ShowsDescriptionDefaultAndHelpTopic()
+	public async ValueTask ConfigCommand_OneOption_ShowsDescriptionDefaultAndHelpTopic()
 	{
-		var shown = await AsWizard("@config/help mud_name");
+		var shown = await AsWizard("@config mud_name");
 
 		await Assert.That(shown).Count().IsEqualTo(1);
-		await Assert.That(shown[0]).Contains("About mud_name");
 		await Assert.That(shown[0]).Contains("Name of your MUSH as displayed to players");
-		await Assert.That(shown[0]).Contains("Default");
+		await Assert.That(shown[0]).Contains("Default:");
 		await Assert.That(shown[0]).Contains("help @config net web");
 	}
 
-	/// <summary>An option with a fixed set of values lists them.</summary>
+	/// <summary>A category lists what each option does under its value.</summary>
 	[Test]
-	public async ValueTask ConfigHelp_OptionWithChoices_ListsThem()
+	public async ValueTask ConfigCommand_Category_DescribesEachOption()
 	{
-		var shown = await AsWizard("@config/help image_hosts");
+		var shown = await AsWizard("@config Net");
 
 		await Assert.That(shown).Count().IsEqualTo(1);
-		await Assert.That(shown[0]).Contains("One of");
-		await Assert.That(shown[0]).Contains("any, allow, block, off");
-	}
-
-	/// <summary><c>@config/help &lt;category&gt;</c> lists each option in it with what it does.</summary>
-	[Test]
-	public async ValueTask ConfigHelp_Category_ListsEachOptionWithItsDescription()
-	{
-		var shown = await AsWizard("@config/help Net");
-
-		await Assert.That(shown).Count().IsEqualTo(1);
-		await Assert.That(shown[0]).Contains("About the Net options");
-		await Assert.That(shown[0]).Contains("mud_name");
 		await Assert.That(shown[0]).Contains("Name of your MUSH as displayed to players");
-	}
-
-	[Test]
-	public async ValueTask ConfigHelp_Unknown_SaysSo()
-	{
-		var shown = await AsWizard("@config/help no_such_option_here");
-
-		await Assert.That(shown).Count().IsEqualTo(1);
-		await Assert.That(shown[0]).Contains("No configuration category or option named 'no_such_option_here'.");
 	}
 
 	/// <summary>
@@ -113,24 +90,17 @@ public class ConfigCommandTests
 	}
 
 	/// <summary>
-	/// <c>do_config_list</c> (<c>src/conf.c:1584-1621</c>) shows every option whose name starts with
-	/// the word. They are drawn as the category listing is: a titled panel, with the option's category
-	/// linked under it.
+	/// <c>do_config_list</c> (<c>src/conf.c:1584-1621</c>) matches every option whose name starts with
+	/// the word; when that is one option, it is shown on its own.
 	/// </summary>
 	[Test]
-	public async ValueTask ConfigCommand_OptionPrefix_ListsMatchingOptionsInAPanel()
+	public async ValueTask ConfigCommand_OptionPrefix_OneMatchIsShownOnItsOwn()
 	{
 		var shown = await AsWizard("@config names_f");
 
 		await Assert.That(shown).Count().IsEqualTo(1);
-		await Assert.That(shown[0].Split('\n')).IsEquivalentTo(new[]
-		{
-			"+================< Configuration options matching 'names_f' >================+",
-			"| names_file: names.cnf                                                      |",
-			"+============================================================================+",
-			"| File · All categories                                                      |",
-			"+============================================================================+"
-		}, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+		await Assert.That(shown[0]).Contains("< names_file >");
+		await Assert.That(shown[0]).Contains("| Value:    names.cnf ");
 	}
 
 	/// <summary>The option names a panel lists, in the order it lists them.</summary>
@@ -168,7 +138,7 @@ public class ConfigCommandTests
 	{
 		var shown = await AsWizard("@config room_flags");
 
-		await Assert.That(shown[0]).Contains("| room_flags: no_command ");
+		await Assert.That(shown[0]).Contains("| Value:    no_command ");
 	}
 
 	/// <summary>An option that takes one of a fixed set lists the set under its value.</summary>
@@ -177,8 +147,8 @@ public class ConfigCommandTests
 	{
 		var shown = await AsWizard("@config layout_border");
 
-		await Assert.That(shown[0]).Contains("| layout_border: mush ");
-		await Assert.That(shown[0]).Contains("|                One of: double, single, heavy, rounded, mush, ascii, none ");
+		await Assert.That(shown[0]).Contains("| Value:    mush ");
+		await Assert.That(shown[0]).Contains("| One of:   double, single, heavy, rounded, mush, ascii, none ");
 	}
 
 	/// <summary>
@@ -190,8 +160,8 @@ public class ConfigCommandTests
 	{
 		var shown = await AsWizard("@config command_aliases");
 
-		await Assert.That(shown[0]).Contains("| command_aliases: @ATRCHOWN: @attrchown ");
-		await Assert.That(shown[0]).Contains($"|{new string(' ', 18)}@ATRLOCK:  @attrlock ");
+		await Assert.That(shown[0]).Contains("| @ATRCHOWN: @attrchown ");
+		await Assert.That(shown[0]).Contains("| @ATRLOCK:  @attrlock ");
 		await Assert.That(shown[0]).DoesNotContain("System.");
 	}
 
@@ -224,8 +194,7 @@ public class ConfigCommandTests
 	{
 		var shown = await AsWizard("@config names");
 
-		await Assert.That(ListedOptions(shown[0])).Contains("names_file");
-		await Assert.That(shown[0]).Contains("| names_file:");
+		await Assert.That(shown[0]).Contains("names_file");
 	}
 
 	[Test]

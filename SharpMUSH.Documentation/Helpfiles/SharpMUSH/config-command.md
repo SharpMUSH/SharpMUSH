@@ -7,7 +7,7 @@
   "aliases": [],
   "sections": [
     {"id": "listing", "heading": "Listing options", "lookup": "@config listing"},
-    {"id": "help", "heading": "What options do", "lookup": "@config help", "aliases": ["@config/help"]},
+    {"id": "option", "heading": "One option", "lookup": "@config option"},
     {"id": "set", "heading": "Changing an option", "lookup": "@config set", "aliases": ["@config/set"]},
     {"id": "conflicts", "heading": "What a tighter value finds", "lookup": "@config conflicts", "aliases": ["@config/preview"]},
     {"id": "stored", "heading": "The stored configuration", "lookup": "@config stored", "aliases": ["@config/save"]}
@@ -20,8 +20,7 @@
 `@config [<category>|<option>]`<br>
 `@config/set <option>=<value>`<br>
 `@config/save <option>=<value>`<br>
-`@config/preview <option>=<value>`<br>
-`@config/help <category>|<option>`
+`@config/preview <option>=<value>`
 
 With no arguments, @config lists the categories of configuration options for the MUSH. With an argument, @config lists the options in the given `<category>`, or the options whose names match `<option>`; see [@config listing].
 
@@ -34,7 +33,7 @@ For information about parameters, see [@config parameters].
 `/list` and `/lowercase` are accepted, as in PennMUSH, and list the same way as `@config` alone.
 
 - [@config listing]: what a listing shows
-- [@config help]: what each option does, its default and its help
+- [@config option]: one option's description, default and help
 - [@config set]: which values an option takes, and what cannot be set
 - [@config conflicts]: what a tighter name rule, limit or page log retention finds already in the game
 - [@config stored]: where a change is kept, and options the game does not read
@@ -44,28 +43,29 @@ For information about parameters, see [@config parameters].
 `@config <category>`<br>
 `@config <option>`
 
-`@config <category>` lists the options in that category. `@config <option>` lists every option whose name starts with `<option>`, or, if none does, every option whose name contains it, and links the categories they are in. Each option's name, which runs `@config <name>` when clicked, stands beside its value; an option that takes one of a fixed set lists the set under it.
+`@config <category>` lists a category's options. `@config <option>` lists the options whose names start with `<option>`, or else contain it, with links to their categories. Each name runs `@config <name>` when clicked; beside it is the value, and under it what the option does and any fixed set of values it takes. One match is shown on its own: see [@config option].
 
 ```sharp
-> @config image
-+=================< Configuration options matching 'image' >=================+
-| image_hosts:     any                                                       |
-|                  One of: any, allow, block, off                            |
-| image_host_list:                                                           |
+> @config chan_
++=================< Configuration options matching 'chan_' >=================+
+| chan_cost:      1000                                                       |
+|                 Cost in pennies to create a new channel                    |
+| chan_title_len: 80                                                         |
+|                 Maximum length of channel titles                           |
 +============================================================================+
-| Cosmetic * All categories                                                  |
+| Chat * All categories                                                      |
 +============================================================================+
 ```
 
-## What options do
+## One option
 
-`@config/help <category>|<option>`
+`@config <option>`
 
-`@config/help` says what options do. Given a category, or a word several option names hold, it lists each option with a short description. Given one option, it shows the description, the value, the default, the values it takes and the help topic that explains it.
+When exactly one option matches, `@config` shows it on its own: what it does, its value and default, its category, the values it takes, and the help topic that explains it. It outputs the value, as `config()` returns it.
 
 ```sharp
-> @config/help mud_name
-+=============================< About mud_name >=============================+
+> @config mud_name
++================================< mud_name >================================+
 | Name of your MUSH as displayed to players                                  |
 +============================================================================+
 | Value:    SharpMUSH                                                        |
