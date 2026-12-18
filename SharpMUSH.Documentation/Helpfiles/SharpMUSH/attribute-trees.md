@@ -38,13 +38,13 @@
       "id": "separators",
       "heading": "Other separator characters",
       "lookup": "attribute trees separators",
-      "since": "1.3.0"
+      "since": "1.2.2"
     },
     {
       "id": "display",
       "heading": "Showing trees with another character",
       "lookup": "attribute trees display",
-      "since": "1.3.0"
+      "since": "1.2.2"
     },
     {
       "id": "clone-veiled",
