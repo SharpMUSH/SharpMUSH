@@ -99,6 +99,32 @@ public class ConfigConflictCommandTests
 	}
 
 	[Test]
+	public async ValueTask Preview_AValueOutsideTheRange_SaysWhatSetWouldUse()
+	{
+		var (messages, _) = await AsGod("@config/preview player_name_len=2");
+
+		await Assert.That(messages).Contains("'2' is not a valid value for player_name_len.");
+		await Assert.That(messages).Contains("2 is below its minimum of 3; @config/set would use 3.");
+		await Assert.That(messages.Any(line => line.Contains("was used instead"))).IsFalse();
+	}
+
+	[Test]
+	public async ValueTask Preview_AnUnknownOption_SaysThereIsNone()
+	{
+		var (messages, _) = await AsGod("@config/preview no_such_option_here=1");
+
+		await Assert.That(messages).Contains("No configuration option named 'no_such_option_here'.");
+	}
+
+	[Test]
+	public async ValueTask Preview_RestrictCommand_HasNothingToCheck()
+	{
+		var (messages, _) = await AsGod("@config/preview restrict_command=look wizard");
+
+		await Assert.That(messages).Contains("restrict_command has nothing to check: a tighter value finds nothing already stored.");
+	}
+
+	[Test]
 	public async ValueTask Preview_NeedsConfigAdmin()
 	{
 		var player = await TestIsolationHelpers.CreateTestPlayerWithHandleAsync(WebAppFactoryArg.Services, Mediator,

@@ -88,6 +88,13 @@
                             <div class="dbset-stat"><span>@Loc["AdmDbSepObjects"]</span><strong>@preview.Objects</strong></div>
                             <div class="dbset-stat"><span>@Loc["AdmDbSepKept"]</span><strong>@preview.SkippedCount</strong></div>
                         </div>
+                        @if (preview.Renames > 0)
+                        {
+                            <div class="dbset-warning" role="note">
+                                <MudIcon Icon="@Icons.Material.Outlined.WarningAmber" Size="Size.Small" />
+                                <p class="dbset-text">@string.Format(Loc["AdmDbSepRenameWarning"], NamedList(preview.Adding))</p>
+                            </div>
+                        }
                         @KeptList(preview.Skipped, preview.SkippedCount)
                         @UsesList(preview)
                         <div class="dbset-actions">
