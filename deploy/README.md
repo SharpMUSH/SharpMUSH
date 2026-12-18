@@ -195,8 +195,8 @@ the client's peer address. It works with either base stack and leaves 4201 enabl
 
 Follow [Native-client TLS](native-client-tls.md) for trusted PEM certificates, permissions,
 verification and renewal. Set `ConnectionServer__TelnetSslPort` to open the listener. The game
-reports it in MSSP while it is open; `ssl_port` in the game configuration only names a different
-outside port where a port mapping needs one, and cannot open a listener.
+reports it in MSSP while it is open, as its read-only `ssl_port`; where the published port differs,
+set `ConnectionServer__TelnetSslPublicPort` to the published one.
 Without the overlay, `TelnetSslPort` defaults to `0` and there is no TLS listener.
 
 Caddy and Cloudflare provide HTTPS for the web portal and WebSocket terminal only. This overlay

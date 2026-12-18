@@ -81,6 +81,27 @@ public class MsspReportHolderTests
 		await Assert.That(listeners).IsEqualTo(new TelnetListenersMessage(23, 0));
 	}
 
+	/// <summary>Behind a port mapping, the public ports are the ones players reach.</summary>
+	[Test]
+	public async Task PublicPortsAreToldInsteadOfTheListeners()
+	{
+		var listeners = MsspReportRequestService.Listeners(new ConnectionServerOptions
+		{
+			TelnetPort = 4201, TelnetPublicPort = 31457, TelnetSslPort = 4203, TelnetSslPublicPort = 31458
+		});
+
+		await Assert.That(listeners).IsEqualTo(new TelnetListenersMessage(31457, 31458));
+	}
+
+	/// <summary>A TLS public port without a TLS listener reaches nothing, so no TLS port is told.</summary>
+	[Test]
+	public async Task ATlsPublicPortWithoutAListenerIsToldAsZero()
+	{
+		var listeners = MsspReportRequestService.Listeners(new ConnectionServerOptions { TelnetPort = 4201, TelnetSslPublicPort = 31458 });
+
+		await Assert.That(listeners).IsEqualTo(new TelnetListenersMessage(4201, 0));
+	}
+
 	/// <summary>
 	/// The settings and the report reach this server through consumers of their own, so the report arriving
 	/// first does not stop the asking while the settings are still missed.

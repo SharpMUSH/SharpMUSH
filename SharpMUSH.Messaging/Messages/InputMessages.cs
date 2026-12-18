@@ -52,12 +52,14 @@ public record MSDPUpdateMessage(long Handle, Dictionary<string, string> Variable
 public record MSSPReportRequestMessage(DateTimeOffset Timestamp);
 
 /// <summary>
-/// Message sent from ConnectionServer to MainProcess with the telnet ports it listens on, which the game's
-/// <c>port</c> and <c>ssl_port</c> options follow. Sent when it starts, with each <see cref="MSSPReportRequestMessage"/>,
-/// and again when the main process starts (<see cref="MainProcessReadyMessage"/>), since the main process keeps it in memory.
+/// Message sent from ConnectionServer to MainProcess with the telnet ports players reach it on, which the game stores
+/// as its read-only <c>port</c> and <c>ssl_port</c> options. Sent when it starts, with each
+/// <see cref="MSSPReportRequestMessage"/>, and again when the main process starts (<see cref="MainProcessReadyMessage"/>).
 /// </summary>
-/// <param name="TelnetPort">ConnectionServer:TelnetPort.</param>
-/// <param name="TelnetSslPort">ConnectionServer:TelnetSslPort, 0 when it opens no TLS listener.</param>
+/// <param name="TelnetPort">ConnectionServer:TelnetPublicPort, else ConnectionServer:TelnetPort.</param>
+/// <param name="TelnetSslPort">
+/// ConnectionServer:TelnetSslPublicPort, else ConnectionServer:TelnetSslPort; 0 when it opens no TLS listener.
+/// </param>
 public record TelnetListenersMessage(int TelnetPort, int TelnetSslPort);
 
 /// <summary>

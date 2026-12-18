@@ -11,7 +11,6 @@ using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.ExpandedObjectData;
 using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.Secrets;
-using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
 
 namespace SharpMUSH.Server.Services.Listings.Intermud;
@@ -41,7 +40,6 @@ public sealed class IntermudService(
 	IConnectionService connections,
 	IMediator mediator,
 	TimeProvider clock,
-	TelnetListeners listeners,
 	ILogger<IntermudService> logger) : BackgroundService
 {
 	private static readonly TimeSpan FirstRetry = TimeSpan.FromSeconds(30);
@@ -148,13 +146,11 @@ public sealed class IntermudService(
 	}
 
 	/// <summary>
-	/// The connection server said where it listens. The router keeps the port the startup packet named, so a session
-	/// that named another one starts again and names the new one: the game may have joined on the 4201 a <c>port</c> of 0
-	/// stands for before the connection server reported, or the listener may have moved.
+	/// The game's <c>port</c> is now <paramref name="port"/>. The router keeps the port the startup packet named, so a
+	/// session that named another one starts again and names the new one.
 	/// </summary>
-	public void ListenersChanged()
+	public void PortChanged(uint port)
 	{
-		var port = listeners.Advertised(options.CurrentValue.Net).Telnet;
 		lock (_gate)
 		{
 			if (_sentPort is not { } sent || sent == port)
@@ -243,8 +239,8 @@ public sealed class IntermudService(
 				_sentPort = (uint)identity.PlayerPort;
 			}
 
-			// A report that arrived between reading the port and sending it found no port sent yet.
-			ListenersChanged();
+			// A change that arrived between reading the port and sending it found no port sent yet.
+			PortChanged(options.CurrentValue.Net.Port);
 
 			await ReadAsync(stream, settings, router, cancellationToken);
 		}
@@ -384,7 +380,7 @@ public sealed class IntermudService(
 		var contact = mssp.TryGetValue("CONTACT", out var contacts) && contacts is [.., var address] ? address : "";
 
 		return new IntermudIdentity(settings.MudName, password, password == 0 ? 0 : settings.MudlistId,
-			(int)listeners.Advertised(current.Net).Telnet, $"SharpMUSH {Implementation.Generated.VersionInfo.SharpMUSHVersion}", "open", contact);
+			(int)current.Net.Port, $"SharpMUSH {Implementation.Generated.VersionInfo.SharpMUSHVersion}", "open", contact);
 	}
 
 	private async ValueTask<Result<long>> KeepPasswordAsync(long password)

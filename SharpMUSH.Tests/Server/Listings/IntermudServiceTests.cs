@@ -6,7 +6,6 @@ using SharpMUSH.Configuration.Options;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.ExpandedObjectData;
 using SharpMUSH.Library.Secrets;
-using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Server.Services.Listings.Intermud;
 
@@ -20,7 +19,6 @@ public class IntermudServiceTests
 		public readonly TcpListener Router = new(IPAddress.Loopback, 0);
 		public readonly MemorySecrets Secrets = new();
 		public readonly IExpandedObjectDataService ServerData = MemoryServerData.Create();
-		public readonly TelnetListeners Listeners = new();
 		public readonly IntermudService Service;
 		public SharpMUSHOptions Options;
 
@@ -39,7 +37,7 @@ public class IntermudServiceTests
 			connections.GetAll().Returns(_ => AsyncEnumerable.Empty<IConnectionService.ConnectionData>());
 
 			Service = new IntermudService(ServerData, Secrets, wrapper, connections, Substitute.For<Mediator.IMediator>(),
-				TimeProvider.System, Listeners, NullLogger<IntermudService>.Instance)
+				TimeProvider.System, NullLogger<IntermudService>.Instance)
 			{
 				Router = new IntermudRouter("*test", "127.0.0.1", ((IPEndPoint)Router.LocalEndpoint).Port)
 			};
@@ -117,11 +115,11 @@ public class IntermudServiceTests
 	}
 
 	/// <summary>
-	/// A game that joined on the port it stood in for (4201, before the connection server reported) starts its session
-	/// again once the connection server says it listens elsewhere, so the router lists the port players use.
+	/// A game whose <c>port</c> changes after it joined (the connection server reported where players reach it) starts its
+	/// session again, so the router lists the port players use. The same port again changes nothing.
 	/// </summary>
 	[Test]
-	public async Task AMovedListenerStartsTheSessionAgainWithTheNewPort()
+	public async Task AChangedPortStartsTheSessionAgainWithTheNewPort()
 	{
 		await using var harness = new Harness();
 		await harness.Service.StartAsync(CancellationToken.None);
@@ -132,10 +130,9 @@ public class IntermudServiceTests
 		var startup = (List<object?>)(await MudMode.ReadPacketAsync(first.GetStream(), timeout.Token))!;
 		await Assert.That(startup[9]).IsEqualTo(4201L);
 
-		harness.Listeners.Record(4201, 0);
-		harness.Service.ListenersChanged();
-		harness.Listeners.Record(4000, 0);
-		harness.Service.ListenersChanged();
+		harness.Service.PortChanged(4201);
+		harness.Options = harness.Options with { Net = harness.Options.Net with { Port = 4000 } };
+		harness.Service.PortChanged(4000);
 
 		using var second = await harness.Router.AcceptTcpClientAsync(timeout.Token);
 		var again = (List<object?>)(await MudMode.ReadPacketAsync(second.GetStream(), timeout.Token))!;

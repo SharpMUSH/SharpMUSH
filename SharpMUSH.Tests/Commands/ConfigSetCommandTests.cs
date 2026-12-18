@@ -170,6 +170,22 @@ public class ConfigSetCommandTests
 			await Assert.That(await StoredJson()).IsEqualTo(before);
 		});
 
+	/// <summary><c>port</c> and <c>ssl_port</c> are read-only: the connection server sets them, and the refusal says where.</summary>
+	[Test]
+	[Arguments("port", "ConnectionServer:TelnetPort")]
+	[Arguments("ssl_port", "ConnectionServer:TelnetSslPort")]
+	public async ValueTask Set_RefusesAReadOnlyOptionAndNamesWhereItIsSet(string option, string setting)
+		=> await Restoring(async () =>
+		{
+			var before = await StoredJson();
+
+			var messages = await AsGod($"@config/set {option}=4000");
+
+			await Assert.That(messages).Contains(string.Format(ErrorMessages.Notifications.ConfigOptionNotSettableFormat, option));
+			await Assert.That(messages.Any(message => message.Contains(setting))).IsTrue();
+			await Assert.That(await StoredJson()).IsEqualTo(before);
+		});
+
 	/// <summary><c>attribute_tree_separators</c> renames stored attributes, so <c>@dbconfig/set</c> changes it.</summary>
 	[Test]
 	public async ValueTask Set_RefusesADatabaseSettingAndNamesDbConfig()

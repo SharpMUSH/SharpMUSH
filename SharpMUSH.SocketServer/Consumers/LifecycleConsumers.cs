@@ -6,8 +6,8 @@ using SharpMUSH.Messaging.Abstractions;
 namespace SharpMUSH.SocketServer.Consumers;
 
 /// <summary>
-/// The main process started: players hear so, and it is told again where this server listens, since it keeps that in
-/// memory (<see cref="TelnetListenersMessage"/>).
+/// The main process started: players hear so, and it is told again which telnet ports players reach this server on
+/// (<see cref="TelnetListenersMessage"/>), in case it missed the last report.
 /// </summary>
 public class MainProcessReadyConsumer(EngineLifecycleNoticeService notices, IMessageBus bus, ConnectionServerOptions options,
 	ILogger<MainProcessReadyConsumer> logger)
@@ -22,7 +22,7 @@ public class MainProcessReadyConsumer(EngineLifecycleNoticeService notices, IMes
 		}
 		catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
 		{
-			// The notice went out; until this reaches the main process, a port of 0 reports the connection server's default.
+			// The notice went out; the next MSSP report request carries the ports again.
 			logger.LogWarning(ex, "Could not tell the main process which telnet ports this server listens on");
 		}
 	}

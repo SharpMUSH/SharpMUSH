@@ -121,6 +121,13 @@ public class PropertyMetadata
 	/// </summary>
 	[JsonPropertyName("unused")]
 	public string? Unused { get; set; }
+
+	/// <summary>
+	/// Where the option is set instead, when it reports a value set outside the game and is <see cref="ReadOnly"/>;
+	/// null otherwise.
+	/// </summary>
+	[JsonPropertyName("setBy")]
+	public string? SetBy { get; set; }
 }
 
 /// <summary>

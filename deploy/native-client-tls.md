@@ -17,7 +17,7 @@ or remove the unwanted mapping, and verify reachability from outside the host.
 TLS terminates in `socketserver`, not a TCP proxy, so the game retains the socket's client
 address. Caddy/Cloudflare continue to handle only web HTTPS and the existing `/ws` route.
 The game reports the TLS port in MSSP while this listener is open, and stops when it is closed;
-its `ssl_port` setting only names a different outside port where a port mapping needs one.
+its read-only `ssl_port` shows the port it reports.
 
 ## 1. Prepare certificates on the Docker host
 
@@ -189,8 +189,8 @@ remove the TLS overlay as a workaround while advertising 4203 as secure.
 The game reports 4203 in MSSP as soon as the listener is open, so open it only once a
 certificate is in place. Game-directory secure Telnet entries must agree with the actual
 listener. Grapevine's web client prefers a configured secure Telnet entry; an unavailable
-4203 can prevent play even when plaintext 4201 works. Publish the listener on another
-outside port only with the game's `ssl_port` set to that port.
+4203 can prevent play even when plaintext 4201 works. To publish the listener on another
+outside port, set `ConnectionServer__TelnetSslPublicPort` to that port.
 
 ## 4. Renew and restart deliberately
 

@@ -10,7 +10,7 @@ namespace SharpMUSH.SocketServer.Services;
 /// each time, until both arrive: the first request can be answered before this server's consumers exist
 /// (its first start, or a recreated stream), each consumer is created on its own, and an unchanged report
 /// is not sent again on its own. Each request goes with the telnet ports this server listens on
-/// (<see cref="TelnetListenersMessage"/>), which the game's <c>port</c> and <c>ssl_port</c> follow.
+/// (<see cref="TelnetListenersMessage"/>), which the game stores as its read-only <c>port</c> and <c>ssl_port</c>.
 /// </summary>
 public sealed class MsspReportRequestService(
 	IMessageBus bus,
@@ -23,9 +23,13 @@ public sealed class MsspReportRequestService(
 	private static readonly TimeSpan FirstRetry = TimeSpan.FromSeconds(2);
 	private static readonly TimeSpan LongestRetry = TimeSpan.FromMinutes(1);
 
-	/// <summary>The telnet ports <paramref name="options"/> opens: TelnetSslPort only when it is above 0, as Program does.</summary>
+	/// <summary>
+	/// The telnet ports players reach this server on: each public port where one is set, else the port it listens on.
+	/// No TLS port while TelnetSslPort is 0, since Program opens no TLS listener then.
+	/// </summary>
 	public static TelnetListenersMessage Listeners(ConnectionServerOptions options) =>
-		new(options.TelnetPort, Math.Max(0, options.TelnetSslPort));
+		new(options.TelnetPublicPort > 0 ? options.TelnetPublicPort : options.TelnetPort,
+			options.TelnetSslPort <= 0 ? 0 : options.TelnetSslPublicPort > 0 ? options.TelnetSslPublicPort : options.TelnetSslPort);
 
 	protected override async Task ExecuteAsync(CancellationToken stoppingToken)
 	{

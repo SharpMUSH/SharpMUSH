@@ -34,7 +34,7 @@ Two version numbers matter:
 
 ### Fixed
 
-- The game's `port` and `ssl_port` follow the telnet ports the connection server listens on: at 0, the new default, MSSP and the directory listings report its ports, and a TLS port is reported only while it has a TLS listener open, so a game without TLS no longer advertises 4203. A non-zero value still names the outside port where a port mapping, such as a TCP proxy, makes it differ.
+- The game's `port` and `ssl_port` are read-only and set by the connection server, to the telnet ports players reach it on: ConnectionServer:TelnetPort and TelnetSslPort, or the new TelnetPublicPort and TelnetSslPublicPort behind a port mapping. MSSP, the directory listings and Intermud-3 report those ports, and a game without a TLS listener reports no TLS port instead of 4203. `@config/set`, the configuration page and a `mush.cnf` import leave them alone, and the page and help name where they are set. On Railway the TCP proxy's port is reported.
 - Typing in the multi-character client no longer stalls while characters behind the one in front hear a lot. A line one of them hears no longer redraws every character's Play page or saves the list of connected characters again, and output out of sight redraws at most every 300 ms (#3118).
 - The Softcode Editor shows an attribute the character can read but not change, such as a wizard-only attribute on their own character, as read-only: the tab says so, the text cannot be edited, and Save and Delete are off, in the toolbar and the command palette (#3117).
 

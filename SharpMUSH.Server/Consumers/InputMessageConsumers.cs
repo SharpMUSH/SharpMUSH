@@ -3,7 +3,6 @@ using Microsoft.Extensions.Logging;
 using SharpMUSH.Library.Common;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.ParserInterfaces;
-using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Library.Utilities;
 using SharpMUSH.Messaging.Messages;
@@ -614,22 +613,22 @@ public class MSSPReportRequestConsumer(Services.MsspReportPublisher publisher) :
 }
 
 /// <summary>
-/// Where a connection server listens. The game's <c>port</c> and <c>ssl_port</c> follow it, so when it moved the MSSP
-/// report is sent again at once and the Intermud-3 router is told the new port.
+/// The telnet ports players reach a connection server on, stored as the game's read-only <c>port</c> and
+/// <c>ssl_port</c>. A change to them sends the MSSP report again (its publisher follows the options) and tells the
+/// Intermud-3 router the new port.
 /// </summary>
-public class TelnetListenersConsumer(TelnetListeners listeners, Services.MsspReportPublisher publisher,
-	Services.Listings.Intermud.IntermudService intermud)
+public class TelnetListenersConsumer(IConfigOptionWriter config, Services.Listings.Intermud.IntermudService intermud)
 	: IMessageConsumer<TelnetListenersMessage>
 {
-	public Task HandleAsync(TelnetListenersMessage message, CancellationToken cancellationToken = default)
+	public async Task HandleAsync(TelnetListenersMessage message, CancellationToken cancellationToken = default)
 	{
-		if (listeners.Record((uint)Math.Max(0, message.TelnetPort), (uint)Math.Max(0, message.TelnetSslPort)))
-		{
-			publisher.RequestSend();
-			intermud.ListenersChanged();
-		}
-
-		return Task.CompletedTask;
+		var port = (uint)Math.Clamp(message.TelnetPort, 1, 65535);
+		var sslPort = (uint)Math.Clamp(message.TelnetSslPort, 0, 65535);
+		var updated = await config.UpdateAsync(current =>
+			current.Net.Port == port && current.Net.SslPort == sslPort
+				? current
+				: current with { Net = current.Net with { Port = port, SslPort = sslPort } }, cancellationToken);
+		intermud.PortChanged(updated.Net.Port);
 	}
 }
 

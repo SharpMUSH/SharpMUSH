@@ -20,7 +20,7 @@ Networking and connection-related options.
 
 - [@config net web]: the game's name, its web address, and HTTP requests
 - [@config net logins]: logins, guests, DNS, Pueblo and client media
-- [@config net ports]: the telnet ports crawlers and directories are told
+- [@config net ports]: the telnet ports, which the connection server sets
 - [@config net sql]: the SQL server and SSL client certificates
 - [@config net ignored]: listening addresses, ports and other options that are accepted and ignored
 
@@ -42,19 +42,20 @@ Networking and connection-related options.
 
 ## Telnet ports
 
-The connection server decides which telnet ports are open. These two options say which ports players reach them on, for the MSSP report crawlers read and for the directories the game is listed in. At 0, the default, each follows the connection server.
+These two options are read-only. The connection server sets them when it starts, to the ports players reach it on, and the game tells MUD crawlers (MSSP) and directories those ports. Change them in the connection server's settings, then restart it.
 
-- `port=<number>`: The telnet port. 0 is the port the connection server listens on (ConnectionServer:TelnetPort). Set it only where a port mapping in front of the connection server makes the outside port differ, such as a TCP proxy.
-- `ssl_port=<number>`: The TLS telnet port. 0 is the port of the connection server's TLS listener (ConnectionServer:TelnetSslPort). Set it only where a port mapping makes the outside port differ. While the connection server has no TLS listener, no TLS port is reported, whatever this says.
+- `port=<number>`: The telnet port. It is ConnectionServer:TelnetPort, or ConnectionServer:TelnetPublicPort where a port mapping in front of the connection server, such as a TCP proxy, makes the outside port differ.
+- `ssl_port=<number>`: The TLS telnet port, 0 while the connection server has no TLS listener. It is ConnectionServer:TelnetSslPort, or ConnectionServer:TelnetSslPublicPort where a port mapping makes the outside port differ.
 
-Example: a TCP proxy publishes the telnet port as 31457.
+In Docker Compose these are environment variables of the `socketserver` service, written with `__` for `:`, such as `ConnectionServer__TelnetSslPort: "4203"`.
+
+Example:
 
 ```sharp
-> @config/set port=31457
-Option set.
+> @config/set port=4000
+port cannot be set from inside the game.
+Set by the connection server: ConnectionServer:TelnetPort, or ConnectionServer:TelnetPublicPort where a port mapping in front of it makes the outside port differ.
 ```
-
-MSSP's PORT is then 31457, and `@config/set port=0` makes it follow the connection server again.
 
 ## SQL and SSL
 

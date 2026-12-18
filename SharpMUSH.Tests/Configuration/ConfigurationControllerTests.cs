@@ -88,8 +88,10 @@ public class ConfigurationControllerTests
 		var response = (ConfigurationResponse)okResult.Value!;
 
 		await Assert.That(response.Configuration.Net.MudName).IsEqualTo("Test MUSH API Return");
-		await Assert.That(response.Configuration.Net.Port).IsEqualTo((uint)4207);
-		await Assert.That(response.Configuration.Net.SslPort).IsEqualTo((uint)4206);
+		// Read-only: the connection server sets them, so the file's values are not taken.
+		var running = TestSharpMushOptions.Create().Net;
+		await Assert.That(response.Configuration.Net.Port).IsEqualTo(running.Port);
+		await Assert.That(response.Configuration.Net.SslPort).IsEqualTo(running.SslPort);
 
 		await store.Received(1).SetExpandedServerData(
 			nameof(SharpMUSHOptions),

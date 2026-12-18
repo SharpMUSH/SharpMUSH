@@ -121,7 +121,7 @@ public class SchemaBuilderTests
 		var schema = BuildSchema();
 
 		await Assert.That(schema.Properties["Net.MudName"].DefaultValue).IsEqualTo("SharpMUSH");
-		await Assert.That(schema.Properties["Net.Port"].DefaultValue).IsEqualTo(0u);
+		await Assert.That(schema.Properties["Net.Port"].DefaultValue).IsEqualTo(4201u);
 		await Assert.That((bool?)schema.Properties["Database.AllowBrowserCode"].DefaultValue).IsFalse();
 
 		// Neither declares a parameter default on its record.

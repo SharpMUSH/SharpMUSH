@@ -3,7 +3,6 @@ using SharpMUSH.Configuration.Options;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.ExpandedObjectData;
-using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Server.Services.Listings.Intermud;
 
@@ -11,7 +10,7 @@ namespace SharpMUSH.Server.Services.Listings;
 
 /// <summary>The telnet address directories are given.</summary>
 /// <param name="Host">MSSP HOSTNAME, else the host of <c>mud_url</c>; null when neither is set.</param>
-/// <param name="Port">The telnet port the game advertises (<see cref="TelnetListeners"/>).</param>
+/// <param name="Port">The telnet port.</param>
 /// <param name="FromWebsite">True when <paramref name="Host"/> came from <c>mud_url</c>.</param>
 public sealed record ListingAddress(string? Host, int Port, bool FromWebsite);
 
@@ -26,7 +25,6 @@ public sealed class DirectoryListingService(
 	IExpandedObjectDataService serverData,
 	MuIndexClient muIndex,
 	IntermudService intermud,
-	TelnetListeners listeners,
 	TimeProvider clock)
 {
 	/// <summary>The MSSP variable mu*index reads as "stop crawling this port".</summary>
@@ -42,7 +40,7 @@ public sealed class DirectoryListingService(
 	public ListingAddress Address()
 	{
 		var current = options.CurrentValue;
-		var port = (int)listeners.Advertised(current.Net).Telnet;
+		var port = (int)current.Net.Port;
 		var settings = MsspCatalog.Normalize(current.Mssp.Variables, out _);
 
 		if (settings.TryGetValue("HOSTNAME", out var hostnames) && hostnames is [.., var hostname]

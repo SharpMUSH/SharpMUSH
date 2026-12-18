@@ -30,6 +30,10 @@
         {
             <div class="cfg-row-help cfg-row-unused-note" id="@UnusedId">@Property.Unused</div>
         }
+        @if (SetById is not null)
+        {
+            <div class="cfg-row-help" id="@SetById">@Property.SetBy</div>
+        }
         @if (ErrorId is not null)
         {
             <div class="cfg-row-error" id="@ErrorId">@ErrorText</div>
@@ -176,6 +180,7 @@
 
     /// <summary>What decides the option instead, when SharpMUSH does not act on it.</summary>
     private string? UnusedId => Property.Unused is null ? null : "cfg-unused-" + ConfigNaming.Slug(Property.Path);
+    private string? SetById => Property.SetBy is null ? null : "cfg-setby-" + ConfigNaming.Slug(Property.Path);
 
     private string? ConflictId => Conflict is null ? null : "cfg-conflict-" + ConfigNaming.Slug(Property.Path);
 
@@ -184,7 +189,7 @@
     {
         get
         {
-            var ids = string.Join(' ', new[] { HelpId, UnusedId, ErrorId, ConflictId }.Where(id => id is not null));
+            var ids = string.Join(' ', new[] { HelpId, UnusedId, SetById, ErrorId, ConflictId }.Where(id => id is not null));
             return ids.Length == 0 ? null : ids;
         }
     }

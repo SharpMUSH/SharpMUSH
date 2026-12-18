@@ -173,8 +173,8 @@ public static class MsspCatalog
 		new("UPTIME", MsspGroup.Required, MsspValueKind.Number, "When the server started, as Unix time.", MsspSource.Live),
 
 		new("CODEBASE", MsspGroup.Generic, MsspValueKind.List, "The codebase and its version.", MsspSource.Server),
-		new("PORT", MsspGroup.Generic, MsspValueKind.Number, "The telnet port: where the connection server listens, unless port names the outside port of a mapping.", MsspSource.Option, "port"),
-		new("SSL", MsspGroup.Generic, MsspValueKind.Number, "The TLS telnet port: where the connection server's TLS listener is, unless ssl_port names the outside port of a mapping. Not reported while there is no TLS listener.", MsspSource.Option, "ssl_port"),
+		new("PORT", MsspGroup.Generic, MsspValueKind.Number, "The telnet port.", MsspSource.Option, "port"),
+		new("SSL", MsspGroup.Generic, MsspValueKind.Number, "The TLS telnet port. Not reported while it is 0.", MsspSource.Option, "ssl_port"),
 		new("WEBSITE", MsspGroup.Generic, MsspValueKind.Text, "The game's website. Not reported while it is unset.", MsspSource.Option, "mud_url"),
 		new("WEBSOCKET", MsspGroup.Generic, MsspValueKind.Text,
 			"Where MUD clients reach telnet over WebSocket: /telnet at the website's address, wss:// for https. Not reported while the website is unset.",
