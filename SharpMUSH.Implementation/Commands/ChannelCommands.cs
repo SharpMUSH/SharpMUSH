@@ -550,9 +550,10 @@ public partial class Commands
 			// nothing after it, which clears the title (do_chan_title's rhs_present, src/extchat.c:3145).
 			["TITLE"] when arg0 is not null => await ChannelTitle.Handle(parser, LocateService, ChannelPermissions,
 				Mediator, NotifyService, Configuration, arg0, arg1),
-			["ADD"] when arg0 is not null && arg1 is not null
+			// With no privileges, the channel takes channel_flags (do_channel_admin, src/extchat.c).
+			["ADD"] when arg0 is not null
 				=> await ChannelAdd.Handle(parser, LocateService, ChannelPermissions, Mediator, NotifyService,
-					Configuration, arg0, arg1),
+					Configuration, arg0, arg1 ?? MarkupText.Empty),
 			["PRIVS"] when arg0 is not null && arg1 is not null
 				=> await ChannelPrivs.Handle(parser, LocateService, ChannelPermissions, Mediator, NotifyService,
 					arg0, arg1),

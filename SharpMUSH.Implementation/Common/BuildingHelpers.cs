@@ -591,7 +591,7 @@ public static class BuildingHelpers
 		}
 
 		// create.c:119-121.
-		if (ExitNameAndAliases(exitName.ToPlainText()) is not (string name, string[] aliases))
+		if (ExitNameAndAliases(exitName.ToPlainText(), configuration.CurrentValue.Cosmetic.OnlyAsciiInNames) is not (string name, string[] aliases))
 		{
 			await notifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.StrangeExitName), executor);
 			return new Error<string>(ErrorMessages.Returns.BadObjectName);
@@ -619,17 +619,17 @@ public static class BuildingHelpers
 	/// <c>;</c>, then each alias with its leading spaces dropped. Each must be a legal name, and an empty
 	/// alias may only come last. <see langword="null"/> when Penn would refuse the name.
 	/// </summary>
-	private static (string Name, string[] Aliases)? ExitNameAndAliases(string requested)
+	private static (string Name, string[] Aliases)? ExitNameAndAliases(string requested, bool asciiOnly)
 	{
 		var parts = requested.Split(';');
-		if (!ObjectNames.IsLegal(parts[0], isExit: true))
+		if (!ObjectNames.IsLegal(parts[0], isExit: true, asciiOnly))
 		{
 			return null;
 		}
 
 		var aliases = parts[1..].Select(alias => alias.TrimStart(' ')).ToArray();
 		var empty = Array.IndexOf(aliases, string.Empty);
-		return (empty < 0 || empty == aliases.Length - 1) && aliases.All(alias => alias.Length == 0 || ObjectNames.IsLegal(alias, isExit: true))
+		return (empty < 0 || empty == aliases.Length - 1) && aliases.All(alias => alias.Length == 0 || ObjectNames.IsLegal(alias, isExit: true, asciiOnly))
 			? (parts[0], aliases.Where(alias => alias.Length > 0).ToArray())
 			: null;
 	}
@@ -645,7 +645,7 @@ public static class BuildingHelpers
 		AnySharpObject executor,
 		Func<ValueTask<Result<DBRef>>> build)
 	{
-		switch (await WithBuildingQuotaAsync(mediator, configuration, notifyService, executor, build))
+		switch (await WithBuildingQuotaAsync(mediator, configuration, notifyService, executor, build, takesFreeSlot: true))
 		{
 			case Result<DBRef> and DBRef created:
 				return created;
@@ -759,20 +759,32 @@ public static class BuildingHelpers
 	/// (<c>create.c:480</c>) and each exit is charged again inside <c>do_real_open</c>
 	/// (<c>:130</c>), so a dig that runs out mid-way keeps what it had already paid for.</para>
 	/// <para>The money half of <c>can_pay_fees</c> is deliberately absent: SharpMUSH tracks no
-	/// pennies. The database-size ceiling is absent for the same reason — there is no
-	/// <c>max_dbref</c> option to bound it with.</para>
+	/// pennies. The database-size ceiling (<c>predicat.c:444-447</c>) applies to everyone: once the
+	/// next creation would take a number above <c>max_dbref</c>, nothing more is built. A number freed
+	/// for reuse is below it, so a full database still builds while one is free. A build at a dbref the
+	/// command names (<paramref name="takesFreeSlot"/>) takes a free number below the counter, which Penn's
+	/// <c>do_create</c> and <c>do_open</c> push onto the free list first, so the ceiling never refuses it.</para>
 	/// </summary>
 	public static async ValueTask<Result<T>> WithBuildingQuotaAsync<T>(
 		IMediator mediator,
 		IOptionsWrapper<SharpMUSHOptions> configuration,
 		INotifyService notifyService,
 		AnySharpObject executor,
-		Func<ValueTask<T>> build)
+		Func<ValueTask<T>> build,
+		bool takesFreeSlot = false)
 	{
 		if (await executor.IsGuest())
 		{
 			await notifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.GuestCantBuild), executor);
 			return new Error<string>(ErrorMessages.Returns.PermissionDenied);
+		}
+
+		if (!takesFreeSlot
+			&& configuration.CurrentValue.Limit.MaxDbReference is > 0 and var maxDbref
+			&& await mediator.Send(new GetNextDbrefQuery()) > maxDbref)
+		{
+			await notifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.DatabaseFull), executor);
+			return new Error<string>(ErrorMessages.Returns.DatabaseFull);
 		}
 
 		var owner = await executor.Object().Owner.WithCancellation(CancellationToken.None);

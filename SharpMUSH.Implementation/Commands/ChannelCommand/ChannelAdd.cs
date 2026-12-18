@@ -77,7 +77,12 @@ public static class ChannelAdd
 			return new CallState(ErrorMessages.Returns.TooManyChannels);
 		}
 
-		return ChannelHelper.StringToChannelPrivileges(privileges, []) switch
+		// do_channel_admin (src/extchat.c): a channel added with no privileges takes channel_flags.
+		var requested = privileges.ToPlainText().Trim().Length == 0
+			? MarkupText.Plain(string.Join(' ', Configuration.CurrentValue.Flag.ChannelFlags ?? []))
+			: privileges;
+
+		return ChannelHelper.StringToChannelPrivileges(requested, []) switch
 		{
 			string[] parsedPrivileges => await CreateAsync(PermissionService, Mediator, NotifyService, executor,
 				executorOwner, channelName, parsedPrivileges),

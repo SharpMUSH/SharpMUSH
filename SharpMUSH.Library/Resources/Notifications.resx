@@ -85,6 +85,9 @@
   <data name="BuildingQuotaExhausted" xml:space="preserve">
     <value>Sorry, your building quota has run out.</value>
   </data>
+  <data name="DatabaseFull" xml:space="preserve">
+    <value>Sorry, there is no more room in the database.</value>
+  </data>
   <data name="ClonePreserveWizardOnly" xml:space="preserve">
     <value>You cannot @CLONE/PRESERVE. Use normal @CLONE instead.</value>
   </data>

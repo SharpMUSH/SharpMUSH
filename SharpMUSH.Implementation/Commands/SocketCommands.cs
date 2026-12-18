@@ -478,7 +478,7 @@ public partial class Commands
 			return new CallState(ErrorMessages.Returns.PermissionDenied);
 		}
 
-		if (!Configuration.CurrentValue.Net.Logins
+		if (await LoginsClosedAsync()
 			&& !await PermissionService.CanLogin(new AnySharpObject(foundDB)))
 		{
 			// check_connect records a connect logins_disabled refuses as a failed one (src/bsd.c).
@@ -604,7 +604,7 @@ public partial class Commands
 			return new CallState(ErrorMessages.Returns.PermissionDenied);
 		}
 
-		if (!Configuration.CurrentValue.Net.Logins
+		if (await LoginsClosedAsync()
 			&& !await PermissionService.CanLogin(new AnySharpObject(foundPlayer)))
 		{
 			await NotifyLoginsDisabledAsync(handle, new AnySharpObject(foundPlayer));
@@ -649,7 +649,7 @@ public partial class Commands
 			return new CallState(ErrorMessages.Returns.PermissionDenied);
 		}
 
-		if (!Configuration.CurrentValue.Net.Logins)
+		if (await LoginsClosedAsync())
 		{
 			await NotifyLoginsDisabledAsync(handle);
 			return new CallState(ErrorMessages.Returns.PermissionDenied);
@@ -809,11 +809,31 @@ public partial class Commands
 	}
 
 	/// <summary>
-	/// PennMUSH's refusal while logins are off (<c>check_connect</c>): the down message, then <c>@motd/down</c>'s,
-	/// then the line that says why. <paramref name="player"/> is who was refused, when a password named one.
+	/// Whether a login now needs a character that may log in while the game is closed: logins are off, or
+	/// <c>max_logins</c> connections already have a player logged in (<see cref="ConnectedPlayers.IsGameFullAsync"/>).
+	/// </summary>
+	private async ValueTask<bool> LoginsClosedAsync()
+		=> !Configuration.CurrentValue.Net.Logins
+			|| await ConnectedPlayers.IsGameFullAsync(ConnectionService, Mediator, Configuration.CurrentValue.Limit.MaxLogins);
+
+	/// <summary>
+	/// PennMUSH's refusal of a login (<c>dump_messages</c>): while logins are off, the down message, then
+	/// <c>@motd/down</c>'s, then the line that says why; while the game is full, <c>@motd/full</c>'s and the line
+	/// that says so. <paramref name="player"/> is who was refused, when a password named one.
 	/// </summary>
 	private async ValueTask NotifyLoginsDisabledAsync(long handle, AnySharpObject? player = null)
 	{
+		if (Configuration.CurrentValue.Net.Logins)
+		{
+			if ((await ObjectDataService.GetExpandedServerDataAsync<MotdData>())?.FullMotd is { Length: > 0 } fullMotd)
+			{
+				await NotifyService.Notify(handle, fullMotd);
+			}
+
+			await NotifyService.Notify(handle, "The game is full. Try again later.");
+			return;
+		}
+
 		if (await MessageService.RenderAsync(GameMessage.Down, handle, player) is MString downText)
 		{
 			await NotifyService.Notify(handle, downText);

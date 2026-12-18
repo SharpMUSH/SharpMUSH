@@ -15,8 +15,7 @@ public record LogOptions(
 		Category = "Log",
 		Description = "Log all commands executed by players",
 		Group = "Log Content",
-		Order = 1,
-		Unused = "Logging goes through Serilog, set in appsettings.json's Serilog section.")]
+		Order = 1)]
 	bool LogCommands,
 
 	[property: SharpConfig(
@@ -24,8 +23,7 @@ public record LogOptions(
 		Category = "Log",
 		Description = "Log all @force commands and their results",
 		Group = "Log Content",
-		Order = 2,
-		Unused = "Logging goes through Serilog, set in appsettings.json's Serilog section.")]
+		Order = 2)]
 	bool LogForces,
 
 	[property: SharpConfig(
