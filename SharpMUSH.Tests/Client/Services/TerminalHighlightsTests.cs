@@ -65,7 +65,7 @@ public class TerminalHighlightsTests
 	private static readonly NotificationSoundSettings SoundsOn = NotificationSoundSettings.Default with
 	{
 		On = true,
-		Channels = HighlightSound.Knock
+		Channels = "Knock"
 	};
 
 	private static Task<Rig> ConnectedAsync(TerminalResumeSlot? slot = null, params HighlightRule[] rules)
@@ -328,7 +328,7 @@ public class TerminalHighlightsTests
 	[Test]
 	public async Task A_kind_set_to_no_sound_cues_nothing()
 	{
-		var rig = await ConnectedAsync(null, SoundsOn with { Activity = HighlightSound.None }, null, null, Quiet);
+		var rig = await ConnectedAsync(null, SoundsOn with { Activity = SoundChoice.None }, null, null, Quiet);
 
 		Receive(rig, 1, LineFrame("Ann waves."));
 

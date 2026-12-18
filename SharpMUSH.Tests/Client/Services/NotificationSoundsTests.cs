@@ -23,9 +23,9 @@ public class NotificationSoundsTests
 		string Default(string key) => PlayPreferences.Group.Find(key) is PackagePreferenceSpec spec ? spec.Default ?? "" : "";
 
 		await Assert.That(Default(PlayPreferences.Sounds)).IsEqualTo(fallback.On ? "1" : "0");
-		await Assert.That(Default(PlayPreferences.SoundPages)).IsEqualTo(fallback.Pages.ToString());
-		await Assert.That(Default(PlayPreferences.SoundChannels)).IsEqualTo(fallback.Channels.ToString());
-		await Assert.That(Default(PlayPreferences.SoundActivity)).IsEqualTo(fallback.Activity.ToString());
+		await Assert.That(Default(PlayPreferences.SoundPages)).IsEqualTo(fallback.Pages);
+		await Assert.That(Default(PlayPreferences.SoundChannels)).IsEqualTo(fallback.Channels);
+		await Assert.That(Default(PlayPreferences.SoundActivity)).IsEqualTo(fallback.Activity);
 		await Assert.That(Default(PlayPreferences.SoundQuiet)).IsEqualTo(((int)fallback.Quiet.TotalSeconds).ToString());
 		await Assert.That(Default(PlayPreferences.SoundVolume)).IsEqualTo(fallback.Volume.ToString());
 		await Assert.That(Default(PlayPreferences.SoundBackground)).IsEqualTo(fallback.OutOfSightOnly ? "1" : "0");
@@ -34,12 +34,12 @@ public class NotificationSoundsTests
 	[Test]
 	public async Task Each_kind_of_line_plays_its_own_sound_and_none_while_off()
 	{
-		var on = NotificationSoundSettings.Default with { On = true, Channels = HighlightSound.Knock };
+		var on = NotificationSoundSettings.Default with { On = true, Channels = "Knock" };
 
-		await Assert.That(on.For(TerminalLineComm.Page)).IsEqualTo(HighlightSound.Chime);
-		await Assert.That(on.For(TerminalLineComm.Channel)).IsEqualTo(HighlightSound.Knock);
-		await Assert.That(on.For(TerminalLineComm.None)).IsEqualTo(HighlightSound.Ping);
-		await Assert.That((on with { On = false }).For(TerminalLineComm.Page)).IsEqualTo(HighlightSound.None);
+		await Assert.That(on.For(TerminalLineComm.Page)).IsEqualTo("Chime");
+		await Assert.That(on.For(TerminalLineComm.Channel)).IsEqualTo("Knock");
+		await Assert.That(on.For(TerminalLineComm.None)).IsEqualTo("Ping");
+		await Assert.That((on with { On = false }).For(TerminalLineComm.Page)).IsEqualTo(SoundChoice.None);
 	}
 
 	[Test]
@@ -51,5 +51,29 @@ public class NotificationSoundsTests
 	public async Task A_stored_name_reads_as_its_sound_or_the_default(string? stored, HighlightSound expected)
 	{
 		await Assert.That(NotificationSounds.Sound(stored, HighlightSound.Chime)).IsEqualTo(expected);
+	}
+
+	[Test]
+	[Arguments("bell", "Bell")]
+	[Arguments("rain-pack/thunder", "rain-pack/thunder")]
+	[Arguments("Rain/thunder", "Chime")]
+	[Arguments("rain/thunder/extra", "Chime")]
+	[Arguments("rain/", "Chime")]
+	[Arguments("/api/wiki-assets/a/b.ogg", "Chime")]
+	[Arguments("3", "Chime")]
+	[Arguments(null, "Chime")]
+	public async Task A_stored_choice_keeps_a_pack_sound_and_names_a_built_in_sound_its_own_way(string? stored, string expected)
+	{
+		await Assert.That(SoundChoice.Normalize(stored, "Chime")).IsEqualTo(expected);
+	}
+
+	[Test]
+	public async Task A_pack_sound_choice_fits_the_stored_length()
+	{
+		var longest = $"{new string('a', 40)}/{new string('b', 40)}";
+
+		await Assert.That(SoundChoice.IsPack(longest)).IsTrue();
+		await Assert.That(longest.Length).IsEqualTo(PlayPreferences.SoundMaxLength);
+		await Assert.That(SoundChoice.IsPack($"{new string('a', 41)}/b")).IsFalse();
 	}
 }

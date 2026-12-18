@@ -57,7 +57,7 @@ public sealed class TerminalHighlights(
 
 		var settings = sounds?.Value.Current ?? NotificationSoundSettings.Default;
 		var alerting = hit is { } rule && (rule.Sound != HighlightSound.None || rule.Notify) && _ruleAlerted != line.Seq ? hit : null;
-		var cues = settings.For(line.Comm) != HighlightSound.None && _cued != line.Seq
+		var cues = settings.For(line.Comm) != SoundChoice.None && _cued != line.Seq
 			&& hit is not ({ Hide: true } or { Sound: not HighlightSound.None }) && !JustSent();
 		if ((alerting is null && !cues) || !Claim(line.Seq, slot)) return;
 

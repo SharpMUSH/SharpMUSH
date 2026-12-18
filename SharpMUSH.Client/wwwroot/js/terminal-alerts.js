@@ -1,7 +1,9 @@
 // Play's sounds and notifications: the sound and browser notification an alert rule raises, and the notification
 // sound a kind of line (pages, channel lines, the rest) plays. TerminalAlerts is the C# side.
 //
-// The sounds are made here with Web Audio, so there are no files to fetch or license. A burst of matching lines
+// The portal's own sounds are made here with Web Audio, so there are no files to fetch or license. A sound from a
+// sound pack the game installed is named by its address on this site (a path starting with one "/"): it is fetched
+// and decoded once, then kept. A burst of matching lines
 // (a replay after a reconnect, a busy channel) plays one sound, not one for each line: a rule's sound inside
 // minGapMs of the last sound is skipped, and a kind of line plays again only once it has been quiet for the
 // player's quiet time (cue). A notification is raised only while the tab is not in front, and each rule's
@@ -53,6 +55,57 @@
         }
     };
 
+    // Pack sounds by address: the decoded audio once it has arrived, or the promise of it while it is on its way.
+    var files = {};
+
+    // An address on this site; never another site's, so a setting cannot make the page fetch from elsewhere.
+    function isFile(name) {
+        return typeof name === "string" && name.charAt(0) === "/" && name.charAt(1) !== "/" && name.indexOf("\\") < 0;
+    }
+
+    // Fetches and decodes a pack sound once. Resolves to the decoded audio, or null when it would not load.
+    function load(ctx, url) {
+        var held = files[url];
+        if (held) return held.buffer ? Promise.resolve(held) : held;
+        files[url] = fetch(url, { credentials: "same-origin" })
+            .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); })
+            .then(function (bytes) {
+                return new Promise(function (done, fail) {
+                    // The callback form too, for Safari before 14.1.
+                    var decoding = ctx.decodeAudioData(bytes, done, fail);
+                    if (decoding && typeof decoding.then === "function") decoding.then(done, fail);
+                });
+            })
+            .then(function (buffer) { files[url] = { buffer: buffer }; return files[url]; },
+                // Not kept, so a later sound tries again.
+                function () { delete files[url]; return null; });
+        return files[url];
+    }
+
+    // Plays a decoded pack sound at level, from 0 to 1.
+    function playBuffer(ctx, buffer, at, v) {
+        var source = ctx.createBufferSource();
+        var gain = ctx.createGain();
+        source.buffer = buffer;
+        gain.gain.setValueAtTime(v, at);
+        source.connect(gain).connect(ctx.destination);
+        source.start(at);
+    }
+
+    // What plays a named sound: one of the portal's own, or a pack sound by address. A pack sound not yet loaded plays
+    // once it has (a moment late, the first time only). Null for a name that is neither.
+    function maker(name) {
+        if (sounds.hasOwnProperty(name)) return sounds[name];
+        if (!isFile(name)) return null;
+        return function (ctx, t, v) {
+            var held = files[name];
+            if (held && held.buffer) { playBuffer(ctx, held.buffer, t, v); return; }
+            load(ctx, name).then(function (loaded) {
+                if (loaded && loaded.buffer) playBuffer(ctx, loaded.buffer, ctx.currentTime + 0.01, v);
+            });
+        };
+    }
+
     // A volume from 0 to 100 as a level from 0 to 1; anything else is full.
     function level(volume) {
         return typeof volume === "number" && isFinite(volume) ? Math.min(Math.max(volume, 0), 100) / 100 : 1;
@@ -70,7 +123,7 @@
         // Plays the named sound. False when it was skipped (too soon after the last) or the browser has no
         // Web Audio, or will not play before the page has been clicked.
         play: function (name, volume) {
-            var make = sounds[name];
+            var make = maker(name);
             var ctx = make ? audio() : null;
             if (!ctx || level(volume) <= 0) return false;
             // A browser keeps audio suspended until the page has been clicked (after a reload, say). Notes scheduled
@@ -92,7 +145,8 @@
         // stream plays once, at its start. A line in sight does not: looking away, the next one sounds. False when
         // nothing played.
         cue: function (kind, name, quietMs, volume, outOfSightOnly, shown) {
-            if (!sounds[name]) return false;
+            var make = maker(name);
+            if (!make) return false;
             if (outOfSightOnly && shown && inFront()) return false;
             var now = Date.now();
             var last = lastCue[kind];
@@ -106,7 +160,7 @@
                 return false;
             }
             lastSound = now;
-            sounds[name](ctx, ctx.currentTime + 0.01, level(volume));
+            make(ctx, ctx.currentTime + 0.01, level(volume));
             return true;
         },
 
@@ -139,10 +193,12 @@
         // For the rule editor's preview: plays a sound however recently the last one played. It runs from a click,
         // so suspended audio is woken first and the sound played once it runs.
         preview: async function (name, volume) {
-            var ctx = sounds[name] ? audio() : null;
+            var ctx = maker(name) ? audio() : null;
             if (ctx && ctx.state !== "running") {
                 try { await ctx.resume(); } catch (e) { return false; }
             }
+            // A pack sound is loaded first, so the preview plays it at once rather than after the fetch.
+            if (ctx && isFile(name)) await load(ctx, name);
             lastSound = -Infinity;
             return window.SharpMUSH.Alerts.play(name, volume);
         }

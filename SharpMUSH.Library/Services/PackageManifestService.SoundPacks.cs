@@ -1,0 +1,194 @@
+using SharpMUSH.Library.Models.Packages;
+
+namespace SharpMUSH.Library.Services;
+
+/// <summary>Reads the <c>sound_packs:</c> block of a <c>kind: sound_pack</c> package (format 1.30).</summary>
+public partial class PackageManifestService
+{
+	/// <summary>The first format with <c>kind: sound_pack</c> and <c>sound_packs:</c>.</summary>
+	public static PackageFormatVersion SoundPackFormat { get; } = new(1, 30);
+
+	/// <summary>The most sound packs one package may ship.</summary>
+	public const int MaxPackageSoundPacks = 10;
+
+	/// <summary>The most sounds one pack may carry.</summary>
+	public const int MaxPackSounds = 40;
+
+	/// <summary>The longest name a sound may have.</summary>
+	public const int MaxSoundNameLength = 40;
+
+	private static readonly IReadOnlySet<string> KnownSoundPackKeys = new HashSet<string>(StringComparer.Ordinal)
+	{
+		"id", "name", "sounds"
+	};
+
+	private static readonly IReadOnlySet<string> KnownSoundKeys = new HashSet<string>(StringComparer.Ordinal)
+	{
+		"id", "name", "file"
+	};
+
+	/// <summary>
+	/// Reads <c>sound_packs:</c>: required for a sound pack package, forbidden otherwise. Each pack names its id and
+	/// name and lists its sounds, each with an id, a name and an audio file in the package, read later
+	/// (<see cref="PackageThemeFiles"/>).
+	/// </summary>
+	private static IReadOnlyList<PackageSoundPackSpec> ReadSoundPacks(
+		Dictionary<string, object?> doc, PackageKind kind, PackageFormatVersion format, List<PackageManifestIssue> issues)
+	{
+		var present = doc.TryGetValue("sound_packs", out var node) && node is not null;
+		if (kind != PackageKind.SoundPack)
+		{
+			if (present)
+			{
+				issues.Add(PackageManifestIssue.Error("sound_packs", "'sound_packs' is only valid when 'kind: sound_pack'."));
+			}
+
+			return [];
+		}
+
+		if (format.Major == SoundPackFormat.Major && format.Minor < SoundPackFormat.Minor)
+		{
+			issues.Add(PackageManifestIssue.Error("kind",
+				$"'kind: sound_pack' needs format {SoundPackFormat} or later; set format: \"{SoundPackFormat}\"."));
+		}
+
+		foreach (var key in ThemeForbiddenKeys.Concat(["themes", "layout_styles", "preferences", "commands", "slots", "contributes"])
+			.Where(doc.ContainsKey))
+		{
+			issues.Add(PackageManifestIssue.Error(key, $"A sound pack package ships sounds only. Remove '{key}'."));
+		}
+
+		if (!present)
+		{
+			issues.Add(PackageManifestIssue.Error("sound_packs", "A sound pack package requires a 'sound_packs' list."));
+			return [];
+		}
+
+		if (node is not List<object> { Count: > 0 } list)
+		{
+			issues.Add(PackageManifestIssue.Error("sound_packs", "'sound_packs' must be a list of at least one sound pack."));
+			return [];
+		}
+
+		if (list.Count > MaxPackageSoundPacks)
+		{
+			issues.Add(PackageManifestIssue.Error("sound_packs",
+				$"A package ships at most {MaxPackageSoundPacks} sound packs; this one lists {list.Count}."));
+			return [];
+		}
+
+		var packs = new List<PackageSoundPackSpec>();
+		foreach (var (entry, path) in Entries(doc, "sound_packs", "sound_packs", KnownSoundPackKeys, issues))
+		{
+			if (ReadSoundPack(entry, path, issues) is not { } pack)
+			{
+				continue;
+			}
+
+			if (packs.Any(p => p.Id == pack.Id))
+			{
+				issues.Add(PackageManifestIssue.Error($"{path}.id", $"Sound pack '{pack.Id}' is listed twice."));
+				continue;
+			}
+
+			if (packs.Any(p => string.Equals(p.Name, pack.Name, StringComparison.OrdinalIgnoreCase)))
+			{
+				issues.Add(PackageManifestIssue.Error($"{path}.name", $"Two sound packs are named '{pack.Name}'."));
+				continue;
+			}
+
+			packs.Add(pack);
+		}
+
+		return packs;
+	}
+
+	private static PackageSoundPackSpec? ReadSoundPack(Dictionary<string, object?> entry, string path, List<PackageManifestIssue> issues)
+	{
+		var ok = true;
+		var id = (entry.GetValueOrDefault("id") as string)?.Trim();
+		if (!IsSoundId(id))
+		{
+			issues.Add(PackageManifestIssue.Error($"{path}.id",
+				$"'{id}' is not a sound pack id: lower-case letters, digits and hyphens, starting with a letter, at most {MaxThemeIdLength} long."));
+			ok = false;
+		}
+
+		var name = Collapse(entry.GetValueOrDefault("name") as string);
+		if (name.Length is 0 or > PortalThemeNameLimit)
+		{
+			issues.Add(PackageManifestIssue.Error($"{path}.name", $"A sound pack's name is 1 to {PortalThemeNameLimit} characters."));
+			ok = false;
+		}
+
+		if (entry.GetValueOrDefault("sounds") is not List<object> { Count: > 0 } list)
+		{
+			issues.Add(PackageManifestIssue.Error($"{path}.sounds", "'sounds' must be a list of at least one sound."));
+			return null;
+		}
+
+		if (list.Count > MaxPackSounds)
+		{
+			issues.Add(PackageManifestIssue.Error($"{path}.sounds", $"A sound pack carries at most {MaxPackSounds} sounds; this one lists {list.Count}."));
+			return null;
+		}
+
+		var sounds = new List<PackageSoundSpec>();
+		foreach (var (raw, soundPath) in Entries(entry, "sounds", $"{path}.sounds", KnownSoundKeys, issues))
+		{
+			if (ReadSound(raw, soundPath, issues) is not { } sound)
+			{
+				ok = false;
+				continue;
+			}
+
+			if (sounds.Any(s => s.Id == sound.Id))
+			{
+				issues.Add(PackageManifestIssue.Error($"{soundPath}.id", $"Sound '{sound.Id}' is listed twice in the pack."));
+				ok = false;
+				continue;
+			}
+
+			sounds.Add(sound);
+		}
+
+		return ok ? new PackageSoundPackSpec(id!, name, sounds) : null;
+	}
+
+	private static PackageSoundSpec? ReadSound(Dictionary<string, object?> entry, string path, List<PackageManifestIssue> issues)
+	{
+		var ok = true;
+		var id = (entry.GetValueOrDefault("id") as string)?.Trim();
+		if (!IsSoundId(id))
+		{
+			issues.Add(PackageManifestIssue.Error($"{path}.id",
+				$"'{id}' is not a sound id: lower-case letters, digits and hyphens, starting with a letter, at most {MaxThemeIdLength} long."));
+			ok = false;
+		}
+
+		var name = Collapse(entry.GetValueOrDefault("name") as string);
+		if (name.Length is 0 or > MaxSoundNameLength)
+		{
+			issues.Add(PackageManifestIssue.Error($"{path}.name", $"A sound's name is 1 to {MaxSoundNameLength} characters."));
+			ok = false;
+		}
+
+		var fileNode = entry.GetValueOrDefault("file");
+		var file = PackageFilePath.Normalize(fileNode as string);
+		if (file is null || PackageSoundTypes.For(file) is null || !PackageThemeFiles.SafePath().IsMatch(file))
+		{
+			issues.Add(PackageManifestIssue.Error($"{path}.file",
+				$"'{fileNode}' is not an audio file in the package: a relative path of {SafePathCharacters} ending in "
+				+ $"{string.Join(", ", PackageSoundTypes.ByExtension.Keys.Select(e => "." + e))}."));
+			ok = false;
+		}
+
+		return ok ? new PackageSoundSpec(id!, name, file!) : null;
+	}
+
+	private static bool IsSoundId(string? id)
+		=> !string.IsNullOrEmpty(id) && ThemeIdRegex().IsMatch(id) && id.Length <= MaxThemeIdLength;
+
+	private static string Collapse(string? text)
+		=> string.Join(' ', (text ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+}

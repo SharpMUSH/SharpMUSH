@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.JSInterop;
+using MudBlazor;
 using MudBlazor.Services;
 using NSubstitute;
 using SharpMUSH.Client.Pages;
@@ -42,13 +43,24 @@ public class SettingsPreferencesTests : BunitContext
 						JsonSerializer.SerializeToElement(Array.Empty<string>()), false, [], null, null, 4096)], null)
 		];
 
+		private static readonly SoundPacksResponse Packs = new(
+		[
+			new SoundPack("rain", "Rain", "rain-sounds",
+				[new PackSound("thunder", "Thunder", "/api/wiki-assets/a1/thunder.ogg"), new PackSound("drip", "Drip", "/api/wiki-assets/a2/drip.mp3")])
+		]);
+
 		protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-			Task.FromResult(request.RequestUri!.AbsolutePath == "/api/preferences"
-				? new HttpResponseMessage(HttpStatusCode.OK)
-				{
-					Content = new StringContent(JsonSerializer.Serialize(All, JsonSerializerOptions.Web), Encoding.UTF8, "application/json")
-				}
-				: new HttpResponseMessage(HttpStatusCode.NotFound));
+			Task.FromResult(request.RequestUri!.AbsolutePath switch
+			{
+				"/api/preferences" => Json(All),
+				"/api/sound-packs" => Json(Packs),
+				_ => new HttpResponseMessage(HttpStatusCode.NotFound)
+			});
+
+		private static HttpResponseMessage Json<T>(T body) => new(HttpStatusCode.OK)
+		{
+			Content = new StringContent(JsonSerializer.Serialize(body, JsonSerializerOptions.Web), Encoding.UTF8, "application/json")
+		};
 	}
 
 	public SettingsPreferencesTests()
@@ -65,6 +77,7 @@ public class SettingsPreferencesTests : BunitContext
 		Services.AddSingleton<HighlightRules>();
 		Services.AddSingleton<TerminalAlerts>();
 		Services.AddSingleton<NotificationSounds>();
+		Services.AddSingleton<SoundPackCatalog>();
 		Services.AddSingleton<PlayInputShortcutStore>();
 		Services.AddSingleton<ICommGroupStore, PlayCommGroupStore>();
 		Services.AddSingleton<CommGroups>();
@@ -157,6 +170,21 @@ public class SettingsPreferencesTests : BunitContext
 		await Assert.That(played.Count).IsEqualTo(1);
 		await Assert.That(played[0].Arguments[0]).IsEqualTo("Chime").Because("a page chimes until another sound is chosen");
 		await Assert.That(played[0].Arguments[1]).IsEqualTo(60);
+	}
+
+	[Test]
+	public async Task EachSoundChoice_ListsTheInstalledPacksSoundsAfterPlaysOwn()
+	{
+		var cut = Render<SettingsPreferences>(p => p.Add(x => x.Package, "portal").Add(x => x.Name, "play"));
+		cut.WaitForElement(".play-prefs-item[data-key=sound-channels]");
+		var choices = () => cut.FindComponents<MudSelect<string>>()
+			.Single(s => s.Instance.UserAttributes.TryGetValue("name", out var name) && (string?)name == "sound-channels")
+			.FindComponents<MudSelectItem<string>>().Select(item => item.Instance.Value).ToArray();
+
+		cut.WaitForState(() => choices().Contains("rain/thunder"));
+
+		await Assert.That(choices()).IsEquivalentTo(
+			new[] { "None", "Chime", "Ping", "Knock", "Bell", "Pop", "Rise", "rain/thunder", "rain/drip" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
 	}
 
 	[Test]

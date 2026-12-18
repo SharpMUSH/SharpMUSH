@@ -191,6 +191,10 @@
         {
             @Loc["PkgUninstallLayoutBody"]
         }
+        else if (_uninstallTarget?.Package.Kind == PackageKind.SoundPack)
+        {
+            @Loc["PkgUninstallSoundPackBody"]
+        }
         else if (_uninstallTarget?.Package.Kind == PackageKind.Wiki)
         {
             @Loc["PkgUninstallWikiBody"]
@@ -442,8 +446,8 @@
     private async Task OpenHistoryAsync(string id, PackageKind kind)
     {
         _historyPackage = id;
-        // The server refuses to roll back a theme or layout style package: its revisions keep no stylesheets.
-        _historyRollsBack = kind is not (PackageKind.Theme or PackageKind.LayoutStyle);
+        // The server refuses to roll back a theme, layout style or sound pack package: its revisions keep no stylesheets or audio.
+        _historyRollsBack = kind is not (PackageKind.Theme or PackageKind.LayoutStyle or PackageKind.SoundPack);
         _revisions = null;
         _showHistory = true;
         _revisions = await Packages.GetRevisionsAsync(id) switch

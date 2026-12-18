@@ -24,7 +24,8 @@ public enum NotificationPermission
 /// <c>minGapMs</c>, and the rule's id as the notification's tag). A notification shows only while the tab is
 /// not in front: in front, the line and its sound are already there.
 /// </remarks>
-public sealed class TerminalAlerts(IJSRuntime js)
+/// <param name="packs">The game's sound packs, for a pack sound chosen as a notification sound; none plays only the portal's own.</param>
+public sealed class TerminalAlerts(IJSRuntime js, SoundPackCatalog? packs = null)
 {
 	/// <summary>The longest notification text; a longer line is cut with an ellipsis.</summary>
 	public const int MaxBodyLength = 180;
@@ -46,16 +47,37 @@ public sealed class TerminalAlerts(IJSRuntime js)
 	/// the line's character is in sight.
 	/// </summary>
 	/// <param name="shown">The line's character is the one the tab shows.</param>
-	public Task CueAsync(TerminalLineComm comm, NotificationSoundSettings settings, bool shown) =>
-		settings.For(comm) is var sound && sound == HighlightSound.None
-			? Task.CompletedTask
-			: CallAsync<bool>("SharpMUSH.Alerts.cue", NotificationSoundSettings.KindOf(comm), sound.ToString(),
-				(int)settings.Quiet.TotalMilliseconds, settings.Volume, settings.OutOfSightOnly, shown);
+	public async Task CueAsync(TerminalLineComm comm, NotificationSoundSettings settings, bool shown)
+	{
+		if (await PlayableAsync(settings.For(comm), NotificationSoundSettings.DefaultFor(comm)) is not { } sound) return;
+		await CallAsync<bool>("SharpMUSH.Alerts.cue", NotificationSoundSettings.KindOf(comm), sound,
+			(int)settings.Quiet.TotalMilliseconds, settings.Volume, settings.OutOfSightOnly, shown);
+	}
 
 	/// <summary>Plays <paramref name="sound"/> now, for the rule editor and the sound settings.</summary>
 	/// <param name="volume">How loud it plays, from 0 to 100.</param>
-	public Task PreviewAsync(HighlightSound sound, int volume = 100) =>
-		sound == HighlightSound.None ? Task.CompletedTask : CallAsync<bool>("SharpMUSH.Alerts.preview", sound.ToString(), volume);
+	public Task PreviewAsync(HighlightSound sound, int volume = 100) => PreviewAsync(sound.ToString(), volume);
+
+	/// <summary>Plays the <see cref="SoundChoice"/> <paramref name="choice"/> now, for the sound settings.</summary>
+	/// <param name="volume">How loud it plays, from 0 to 100.</param>
+	public async Task PreviewAsync(string choice, int volume = 100)
+	{
+		if (await PlayableAsync(choice, null) is { } sound)
+			await CallAsync<bool>("SharpMUSH.Alerts.preview", sound, volume);
+	}
+
+	// What the script plays for a choice: a built-in name or a pack sound's address. The packs are read the first time
+	// a pack sound is wanted; until they answer, or once the game no longer has it, the fallback plays.
+	private async Task<string?> PlayableAsync(string choice, string? fallback)
+	{
+		if (packs is null)
+			return SoundChoice.IsPack(choice) ? Playable(fallback) : Playable(choice);
+		if (SoundChoice.IsPack(choice)) await packs.LoadAsync();
+		return packs.Playable(choice, fallback);
+	}
+
+	private static string? Playable(string? choice)
+		=> SoundChoice.BuiltIn(choice) is var sound && sound == HighlightSound.None ? null : sound.ToString();
 
 	public async Task<NotificationPermission> PermissionAsync() =>
 		Parse(await CallAsync<string?>("SharpMUSH.Alerts.permission"));

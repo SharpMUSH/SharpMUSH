@@ -178,6 +178,7 @@ public partial class PackageManifestService : IPackageManifestService
 		var kind = ReadKind(doc, issues);
 		var themes = ReadThemes(doc, kind, format, issues);
 		var layouts = ReadLayouts(doc, kind, format, issues);
+		var soundPacks = ReadSoundPacks(doc, kind, format, issues);
 		CheckWikiKind(doc, kind, format, issues);
 
 		// A softcode package requires objects and forbids an application/binaries
@@ -281,6 +282,7 @@ public partial class PackageManifestService : IPackageManifestService
 			Contributes = contributions.Count == 0 ? null : contributions,
 			Themes = themes.Count == 0 ? null : themes,
 			Layouts = layouts.Count == 0 ? null : layouts,
+			SoundPacks = soundPacks.Count == 0 ? null : soundPacks,
 			PinOrder = pinOrder.Count == 0 ? null : pinOrder,
 			Images = images.Count == 0 ? null : images,
 			Styles = styles.Count == 0 ? null : styles
@@ -1037,6 +1039,7 @@ public partial class PackageManifestService : IPackageManifestService
 				PackageKind.Application => "An application package owns no objects — declare the routes in a softcode package and 'depends' on it. Remove 'objects'.",
 				PackageKind.Theme => "A theme package ships portal themes only — it owns no game objects. Remove 'objects'.",
 				PackageKind.LayoutStyle => "A layout style package ships portal layout styles only — it owns no game objects. Remove 'objects'.",
+				PackageKind.SoundPack => "A sound pack package ships sounds only — it owns no game objects. Remove 'objects'.",
 				PackageKind.Wiki => "A wiki package ships wiki pages only — it owns no game objects. Put the softcode in a separate package and 'depends' on it. Remove 'objects'.",
 				_ => "A plugin package carries only a compiled DLL — it owns no game objects. Remove 'objects'."
 			}));

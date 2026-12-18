@@ -8,34 +8,41 @@ namespace SharpMUSH.Client.Services;
 /// line plays, the quiet time, the volume, and whether only a character out of sight sounds.
 /// </summary>
 /// <param name="On">Off, no line plays a kind's sound. An alert rule's sound still plays.</param>
-/// <param name="Pages">The sound a new page plays.</param>
-/// <param name="Channels">The sound a new channel line plays.</param>
-/// <param name="Activity">The sound any other new line plays.</param>
+/// <param name="Pages">The sound a new page plays, as a <see cref="SoundChoice"/>.</param>
+/// <param name="Channels">The sound a new channel line plays, as a <see cref="SoundChoice"/>.</param>
+/// <param name="Activity">The sound any other new line plays, as a <see cref="SoundChoice"/>.</param>
 /// <param name="Quiet">How long a kind of line must have been quiet before its sound plays again.</param>
 /// <param name="Volume">How loud every sound plays, from 0 to 100, alert rules' included.</param>
 /// <param name="OutOfSightOnly">Only a line for a character out of sight sounds: the tab is not in front, or the client shows another character.</param>
 public sealed record NotificationSoundSettings(
 	bool On,
-	HighlightSound Pages,
-	HighlightSound Channels,
-	HighlightSound Activity,
+	string Pages,
+	string Channels,
+	string Activity,
 	TimeSpan Quiet,
 	int Volume,
 	bool OutOfSightOnly)
 {
 	/// <summary>Play's defaults: off, and what turning them on starts with.</summary>
-	public static NotificationSoundSettings Default { get; } = new(false, HighlightSound.Chime, HighlightSound.None,
-		HighlightSound.Ping, TimeSpan.FromSeconds(5), 60, true);
+	public static NotificationSoundSettings Default { get; } = new(false, "Chime", SoundChoice.None, "Ping", TimeSpan.FromSeconds(5), 60, true);
 
 	/// <summary>The sound a new line of <paramref name="comm"/>'s kind plays: none while the sounds are off.</summary>
-	public HighlightSound For(TerminalLineComm comm) => !On
-		? HighlightSound.None
+	public string For(TerminalLineComm comm) => !On
+		? SoundChoice.None
 		: comm switch
 		{
 			TerminalLineComm.Page => Pages,
 			TerminalLineComm.Channel => Channels,
 			_ => Activity
 		};
+
+	/// <summary>The sound <see cref="Default"/> gives <paramref name="comm"/>'s kind: what a pack sound the game no longer has plays instead.</summary>
+	public static string DefaultFor(TerminalLineComm comm) => comm switch
+	{
+		TerminalLineComm.Page => Default.Pages,
+		TerminalLineComm.Channel => Default.Channels,
+		_ => Default.Activity
+	};
 
 	/// <summary>The name <c>js/terminal-alerts.js</c> keeps each kind's quiet time under.</summary>
 	public static string KindOf(TerminalLineComm comm) => comm switch
@@ -93,9 +100,9 @@ public sealed class NotificationSounds : INotificationSoundSource, IDisposable
 		var fallback = NotificationSoundSettings.Default;
 		return new NotificationSoundSettings(
 			settings.Get(PlayPreferences.Sounds, fallback.On),
-			Sound(settings.Get<string?>(PlayPreferences.SoundPages, null), fallback.Pages),
-			Sound(settings.Get<string?>(PlayPreferences.SoundChannels, null), fallback.Channels),
-			Sound(settings.Get<string?>(PlayPreferences.SoundActivity, null), fallback.Activity),
+			SoundChoice.Normalize(settings.Get<string?>(PlayPreferences.SoundPages, null), fallback.Pages),
+			SoundChoice.Normalize(settings.Get<string?>(PlayPreferences.SoundChannels, null), fallback.Channels),
+			SoundChoice.Normalize(settings.Get<string?>(PlayPreferences.SoundActivity, null), fallback.Activity),
 			TimeSpan.FromSeconds(Math.Clamp(settings.Get(PlayPreferences.SoundQuiet, (int)fallback.Quiet.TotalSeconds), 1, 120)),
 			Math.Clamp(settings.Get(PlayPreferences.SoundVolume, fallback.Volume), 0, 100),
 			settings.Get(PlayPreferences.SoundBackground, fallback.OutOfSightOnly));

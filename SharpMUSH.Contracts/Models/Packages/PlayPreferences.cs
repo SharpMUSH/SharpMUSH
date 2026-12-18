@@ -110,8 +110,14 @@ public static class PlayPreferences
 	/// <summary>Whether the sounds play only while the character is out of sight: the tab is not in front, or the client shows another character.</summary>
 	public const string SoundBackground = "sound_background";
 
-	/// <summary>The sounds a kind of line can play, <c>None</c> first. They are made in the browser, so they need no files.</summary>
+	/// <summary>
+	/// The portal's own sounds, <c>None</c> first. They are made in the browser, so they need no files. A kind of line
+	/// can also play a sound from an installed sound pack, named <c>pack/sound</c> (<see cref="SoundMaxLength"/>).
+	/// </summary>
 	public static IReadOnlyList<string> SoundNames { get; } = ["None", "Chime", "Ping", "Knock", "Bell", "Pop", "Rise"];
+
+	/// <summary>The longest sound choice: a pack id, a slash and a sound id, each id at most 40 characters.</summary>
+	public const int SoundMaxLength = 81;
 
 	/// <summary>The group's declaration.</summary>
 	public static PackagePreferenceGroupSpec Group { get; } = new(
@@ -138,7 +144,7 @@ public static class PlayPreferences
 			Json(ChannelLeads, "[]", ShortcutsMaxLength, "Channel leads", "Short leads that send the rest of a typed line to a channel."),
 			Text(Escape, "/", 1, "Escape character", "A line that starts with it skips the channel leads and goes as typed."),
 			Boolean(Sounds, false, "Notification sounds", "Play a sound when a new page, channel line or other line arrives in Play or the client."),
-			Sound(SoundPages, "Chime", "Page sound", "The sound a new page plays."),
+			Sound(SoundPages, "Chime", "Page sound", "The sound a new page plays: one of Play's own, or an installed sound pack's as pack/sound."),
 			Sound(SoundChannels, "None", "Channel sound", "The sound a new channel line plays."),
 			Sound(SoundActivity, "Ping", "Activity sound", "The sound any other new line plays: the room, emits, the game's replies."),
 			Integer(SoundQuiet, 5, 1, 120, "Quiet time",
@@ -151,9 +157,9 @@ public static class PlayPreferences
 	private static PackagePreferenceSpec Boolean(string key, bool fallback, string label, string description)
 		=> new(key, PreferenceType.Boolean, fallback ? "1" : "0", [], null, null, Preferences.DefaultMaxLength, label, description);
 
-	/// <summary>One of <see cref="SoundNames"/>.</summary>
+	/// <summary>One of <see cref="SoundNames"/>, or an installed sound pack's sound as <c>pack/sound</c>; Play reads anything else as the default.</summary>
 	private static PackagePreferenceSpec Sound(string key, string fallback, string label, string description)
-		=> new(key, PreferenceType.Choice, fallback, SoundNames, null, null, Preferences.DefaultMaxLength, label, description);
+		=> new(key, PreferenceType.Text, fallback, [], null, null, SoundMaxLength, label, description);
 
 	/// <summary>A whole number from <paramref name="min"/> to <paramref name="max"/>.</summary>
 	private static PackagePreferenceSpec Integer(string key, int fallback, int min, int max, string label, string description)

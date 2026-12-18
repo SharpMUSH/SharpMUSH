@@ -145,6 +145,7 @@ builder.Services.AddSingleton<ConversationArchive>();
 // notification sound each kind of line plays. The play terminal takes them when they are registered
 // (CharacterSession.NewTerminal).
 builder.Services.AddSingleton<HighlightRules>();
+builder.Services.AddSingleton<SoundPackCatalog>();
 builder.Services.AddSingleton<TerminalAlerts>();
 builder.Services.AddSingleton<NotificationSounds>();
 builder.Services.AddSingleton<DatabaseConversionService>();

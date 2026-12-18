@@ -7,8 +7,10 @@ import vm from 'node:vm';
 // while the tab is not in front, and only once the browser allows it.
 const root = new URL('../../SharpMUSH.Client/wwwroot/', import.meta.url);
 
-function boot({ permission = 'granted', visible = 'hidden', focused = false, now = () => 0, audio = true, audioState = 'running', resumes = false } = {}) {
+function boot({ permission = 'granted', visible = 'hidden', focused = false, now = () => 0, audio = true, audioState = 'running', resumes = false, files = {} } = {}) {
     const notes = [];
+    const fetched = [];
+    const started = [];
     const peaks = [];
     const shown = [];
     class FakeAudioContext {
@@ -22,6 +24,10 @@ function boot({ permission = 'granted', visible = 'hidden', focused = false, now
         createGain() {
             return { gain: { setValueAtTime() { }, exponentialRampToValueAtTime: v => peaks.push(v) }, connect: n => n };
         }
+        createBufferSource() {
+            return { buffer: null, connect: n => n, start() { started.push(this.buffer); } };
+        }
+        decodeAudioData(bytes) { return Promise.resolve({ decoded: bytes }); }
         resume() {
             if (!resumes) return Promise.reject(new Error('not allowed yet'));
             this.state = 'running';
@@ -37,9 +43,16 @@ function boot({ permission = 'granted', visible = 'hidden', focused = false, now
     const window = { Notification: FakeNotification, focus() { } };
     if (audio) window.AudioContext = FakeAudioContext;
     const document = { visibilityState: visible, hasFocus: () => focused };
-    const context = vm.createContext({ window, document, Date: { now }, Promise });
+    // A fetch that answers from files (an address to its bytes); any other address is a 404.
+    const fetch = url => {
+        fetched.push(url);
+        return Promise.resolve(url in files
+            ? { ok: true, status: 200, arrayBuffer: () => Promise.resolve(files[url]) }
+            : { ok: false, status: 404 });
+    };
+    const context = vm.createContext({ window, document, Date: { now }, Promise, fetch });
     vm.runInContext(readFileSync(new URL('js/terminal-alerts.js', root), 'utf8'), context);
-    return { alerts: window.SharpMUSH.Alerts, notes, peaks, shown, FakeNotification, audioState };
+    return { alerts: window.SharpMUSH.Alerts, notes, peaks, shown, FakeNotification, audioState, fetched, started };
 }
 
 test('a sound plays its notes', () => {
@@ -204,4 +217,53 @@ test('a cue waits for the browser to let the page play', () => {
     const { alerts, notes } = boot({ audioState: 'suspended' });
     assert.equal(alerts.cue('page', 'Ping', 5000, 60, false, true), false);
     assert.equal(notes.length, 0);
+});
+
+const settle = () => new Promise(resolve => setImmediate(resolve));
+
+test('a pack sound plays its file once fetched, and is fetched only once', async () => {
+    let clock = 10_000;
+    const { alerts, fetched, started } = boot({ now: () => clock, files: { '/api/wiki-assets/a1/knock.ogg': 'bytes' } });
+    assert.equal(alerts.play('/api/wiki-assets/a1/knock.ogg', 60), true);
+    await settle();
+    assert.equal(started.length, 1);
+    assert.deepEqual(started[0], { decoded: 'bytes' });
+    clock += 5000;
+    assert.equal(alerts.play('/api/wiki-assets/a1/knock.ogg', 60), true);
+    await settle();
+    assert.equal(started.length, 2);
+    assert.deepEqual(fetched, ['/api/wiki-assets/a1/knock.ogg']);
+});
+
+test('a kind of line can play a pack sound', async () => {
+    const { alerts, started } = boot({ now: () => 10_000, files: { '/s/a.mp3': 'a' } });
+    assert.equal(alerts.cue('page', '/s/a.mp3', 5000, 60, false, false), true);
+    await settle();
+    assert.equal(started.length, 1);
+});
+
+test('another site\'s address plays nothing and is never fetched', () => {
+    const { alerts, fetched } = boot();
+    for (const name of ['//elsewhere.example/a.mp3', 'https://elsewhere.example/a.mp3', '/\\elsewhere.example/a.mp3', 'a.mp3'])
+        assert.equal(alerts.play(name), false, name);
+    assert.equal(alerts.cue('page', 'https://elsewhere.example/a.mp3', 0, 60, false, false), false);
+    assert.deepEqual(fetched, []);
+});
+
+test('a pack sound that will not load plays nothing, and is tried again later', async () => {
+    let clock = 10_000;
+    const { alerts, fetched, started } = boot({ now: () => clock });
+    alerts.play('/gone.ogg');
+    await settle();
+    clock += 5000;
+    alerts.play('/gone.ogg');
+    await settle();
+    assert.equal(started.length, 0);
+    assert.equal(fetched.length, 2);
+});
+
+test('a preview of a pack sound loads it first, then plays it at once', async () => {
+    const { alerts, started } = boot({ now: () => 5000, files: { '/s/b.wav': 'b' } });
+    assert.equal(await alerts.preview('/s/b.wav', 80), true);
+    assert.equal(started.length, 1);
 });
