@@ -10159,6 +10159,15 @@
   <data name="TermHlSoundRise" xml:space="preserve">
     <value>Uspon</value>
   </data>
+  <data name="TermHlSoundChirp" xml:space="preserve">
+    <value>Cvrkut</value>
+  </data>
+  <data name="TermHlSoundTweet" xml:space="preserve">
+    <value>Pijuk</value>
+  </data>
+  <data name="TermHlSoundWarble" xml:space="preserve">
+    <value>Triler</value>
+  </data>
   <data name="TermHlPreviewSound" xml:space="preserve">
     <value>Pusti zvuk</value>
   </data>

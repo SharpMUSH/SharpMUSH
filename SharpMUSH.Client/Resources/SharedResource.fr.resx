@@ -9473,6 +9473,15 @@
   <data name="TermHlSoundRise" xml:space="preserve">
     <value>Montée</value>
   </data>
+  <data name="TermHlSoundChirp" xml:space="preserve">
+    <value>Gazouillis</value>
+  </data>
+  <data name="TermHlSoundTweet" xml:space="preserve">
+    <value>Pépiement</value>
+  </data>
+  <data name="TermHlSoundWarble" xml:space="preserve">
+    <value>Trille</value>
+  </data>
   <data name="TermHlPreviewSound" xml:space="preserve">
     <value>Jouer le son</value>
   </data>

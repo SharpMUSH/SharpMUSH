@@ -10159,6 +10159,15 @@
   <data name="TermHlSoundRise" xml:space="preserve">
     <value>Urcare</value>
   </data>
+  <data name="TermHlSoundChirp" xml:space="preserve">
+    <value>Ciripit</value>
+  </data>
+  <data name="TermHlSoundTweet" xml:space="preserve">
+    <value>Piuit</value>
+  </data>
+  <data name="TermHlSoundWarble" xml:space="preserve">
+    <value>Tril</value>
+  </data>
   <data name="TermHlPreviewSound" xml:space="preserve">
     <value>Redă sunetul</value>
   </data>

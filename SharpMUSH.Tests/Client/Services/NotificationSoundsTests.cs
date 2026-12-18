@@ -45,6 +45,7 @@ public class NotificationSoundsTests
 	[Test]
 	[Arguments("bell", HighlightSound.Bell)]
 	[Arguments("Rise", HighlightSound.Rise)]
+	[Arguments("warble", HighlightSound.Warble)]
 	[Arguments("Siren", HighlightSound.Chime)]
 	[Arguments("3", HighlightSound.Chime)]
 	[Arguments(null, HighlightSound.Chime)]

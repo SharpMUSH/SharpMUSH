@@ -114,7 +114,7 @@ public static class PlayPreferences
 	/// The portal's own sounds, <c>None</c> first. They are made in the browser, so they need no files. A kind of line
 	/// can also play a sound from an installed sound pack, named <c>pack/sound</c> (<see cref="SoundMaxLength"/>).
 	/// </summary>
-	public static IReadOnlyList<string> SoundNames { get; } = ["None", "Chime", "Ping", "Knock", "Bell", "Pop", "Rise"];
+	public static IReadOnlyList<string> SoundNames { get; } = ["None", "Chime", "Ping", "Knock", "Bell", "Pop", "Rise", "Chirp", "Tweet", "Warble"];
 
 	/// <summary>The longest sound choice: a pack id, a slash and a sound id, each id at most 40 characters.</summary>
 	public const int SoundMaxLength = 81;

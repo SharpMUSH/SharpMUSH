@@ -50,6 +50,14 @@
         Knock: function (ctx, t, v) { note(ctx, 196, t, 0.12, 0.3, v); note(ctx, 196, t + 0.16, 0.12, 0.3, v); },
         Bell: function (ctx, t, v) { note(ctx, 880, t, 1.1, 0.12, v, "triangle"); note(ctx, 1760, t, 0.6, 0.04, v); },
         Pop: function (ctx, t, v) { note(ctx, 740, t, 0.14, 0.22, v, "sine", 330); },
+        // Bird calls: quick sine glides high up, soft and short, so they sit under a scene rather than over it.
+        Chirp: function (ctx, t, v) { note(ctx, 2600, t, 0.09, 0.08, v, "sine", 4200); },
+        Tweet: function (ctx, t, v) {
+            note(ctx, 3000, t, 0.07, 0.07, v, "sine", 4400); note(ctx, 3200, t + 0.13, 0.08, 0.07, v, "sine", 4600);
+        },
+        Warble: function (ctx, t, v) {
+            for (var i = 0; i < 5; i++) note(ctx, i % 2 ? 3600 : 3000, t + i * 0.055, 0.05, 0.05, v, "sine", i % 2 ? 3000 : 3600);
+        },
         Rise: function (ctx, t, v) {
             note(ctx, 523.25, t, 0.18, 0.13, v); note(ctx, 659.25, t + 0.09, 0.18, 0.13, v); note(ctx, 783.99, t + 0.18, 0.3, 0.13, v);
         }

@@ -184,7 +184,7 @@ public class SettingsPreferencesTests : BunitContext
 		cut.WaitForState(() => choices().Contains("rain/thunder"));
 
 		await Assert.That(choices()).IsEquivalentTo(
-			new[] { "None", "Chime", "Ping", "Knock", "Bell", "Pop", "Rise", "rain/thunder", "rain/drip" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+			new[] { "None", "Chime", "Ping", "Knock", "Bell", "Pop", "Rise", "Chirp", "Tweet", "Warble", "rain/thunder", "rain/drip" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
 	}
 
 	[Test]

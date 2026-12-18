@@ -15066,6 +15066,15 @@
   <data name="TermHlSoundRise" xml:space="preserve">
     <value>Rise</value>
   </data>
+  <data name="TermHlSoundChirp" xml:space="preserve">
+    <value>Chirp</value>
+  </data>
+  <data name="TermHlSoundTweet" xml:space="preserve">
+    <value>Tweet</value>
+  </data>
+  <data name="TermHlSoundWarble" xml:space="preserve">
+    <value>Warble</value>
+  </data>
   <data name="TermHlPreviewSound" xml:space="preserve">
     <value>Play the sound</value>
   </data>

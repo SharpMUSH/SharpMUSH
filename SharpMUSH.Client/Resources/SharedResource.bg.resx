@@ -10159,6 +10159,15 @@
   <data name="TermHlSoundRise" xml:space="preserve">
     <value>Възход</value>
   </data>
+  <data name="TermHlSoundChirp" xml:space="preserve">
+    <value>Чуруликане</value>
+  </data>
+  <data name="TermHlSoundTweet" xml:space="preserve">
+    <value>Цвърчене</value>
+  </data>
+  <data name="TermHlSoundWarble" xml:space="preserve">
+    <value>Трел</value>
+  </data>
   <data name="TermHlPreviewSound" xml:space="preserve">
     <value>Пусни звука</value>
   </data>

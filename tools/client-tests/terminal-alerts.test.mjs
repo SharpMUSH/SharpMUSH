@@ -143,7 +143,7 @@ test('without notifications the page says so', async () => {
 });
 
 test('every sound a setting can name plays', () => {
-    for (const name of ['Chime', 'Ping', 'Knock', 'Bell', 'Pop', 'Rise']) {
+    for (const name of ['Chime', 'Ping', 'Knock', 'Bell', 'Pop', 'Rise', 'Chirp', 'Tweet', 'Warble']) {
         const { alerts, notes } = boot();
         assert.equal(alerts.play(name), true, name);
         assert.ok(notes.length > 0, name);

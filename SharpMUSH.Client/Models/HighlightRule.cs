@@ -141,7 +141,16 @@ public enum HighlightSound
 	Pop,
 
 	/// <summary>Three quick notes, each higher.</summary>
-	Rise
+	Rise,
+
+	/// <summary>One quick rising chirp, like a small bird's.</summary>
+	Chirp,
+
+	/// <summary>Two quick chirps.</summary>
+	Tweet,
+
+	/// <summary>A short bird's trill.</summary>
+	Warble
 }
 
 /// <summary>What a rule's look and rewrite apply to.</summary>

@@ -10159,6 +10159,15 @@
   <data name="TermHlSoundRise" xml:space="preserve">
     <value>Ascenso</value>
   </data>
+  <data name="TermHlSoundChirp" xml:space="preserve">
+    <value>Gorjeo</value>
+  </data>
+  <data name="TermHlSoundTweet" xml:space="preserve">
+    <value>Pío</value>
+  </data>
+  <data name="TermHlSoundWarble" xml:space="preserve">
+    <value>Trino</value>
+  </data>
   <data name="TermHlPreviewSound" xml:space="preserve">
     <value>Reproducir el sonido</value>
   </data>
