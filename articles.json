@@ -2648,6 +2648,12 @@
         "aliases": []
       },
       {
+        "id": "ports",
+        "lookup": "@config net ports",
+        "heading": "Telnet ports",
+        "aliases": []
+      },
+      {
         "id": "sql",
         "lookup": "@config net sql",
         "heading": "SQL and SSL",
