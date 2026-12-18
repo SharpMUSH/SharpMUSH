@@ -13,7 +13,11 @@ public partial class ThemePartsCssTests
 	private static string PartsCss() => Comment().Replace(
 		string.Join("\n", Directory.EnumerateFiles(ClientSource.ThemePartsRoot, "*.css").Select(File.ReadAllText)), "");
 
-	private static IEnumerable<string> Drawings() => Directory.EnumerateFiles(ClientSource.DrawingsRoot, "*.svg", SearchOption.AllDirectories);
+	// A large noise drawing is pre-drawn (WebP), since WebKit redraws an SVG filter at every size it is used at.
+	private static IEnumerable<string> Drawings() => Directory.EnumerateFiles(ClientSource.DrawingsRoot, "*.*", SearchOption.AllDirectories)
+		.Where(f => Path.GetExtension(f) is ".svg" or ".webp");
+
+	private static IEnumerable<string> SvgDrawings() => Drawings().Where(f => Path.GetExtension(f) == ".svg");
 
 	private static string DrawingPath(string file) => Path.GetRelativePath(ClientSource.DrawingsRoot, file).Replace('\\', '/');
 
@@ -70,7 +74,7 @@ public partial class ThemePartsCssTests
 	public async Task DrawingsAreBlackOnClear()
 	{
 		var offenders = new List<string>();
-		foreach (var file in Drawings())
+		foreach (var file in SvgDrawings())
 		{
 			var svg = File.ReadAllText(file);
 			// White only cuts a shape out through the drawing's own <mask>, which paints nothing.
