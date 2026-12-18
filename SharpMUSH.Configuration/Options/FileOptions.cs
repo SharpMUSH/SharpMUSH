@@ -68,6 +68,7 @@ public record FileOptions(
 		Category = "File",
 		Description = "JSON file defining color codes and mappings",
 		Group = "Resource Files",
-		Order = 2)]
+		Order = 2,
+		Unused = "Colour names come from the colors.json file beside the server.")]
 	string? ColorsFile
 );

@@ -6,7 +6,8 @@ public record CosmeticOptions(
 		Category = "Cosmetic",
 		Description = "Singular form of money (e.g., 'penny')",
 		Group = "Currency",
-		Order = 1)]
+		Order = 1,
+		Unused = "SharpMUSH has no money: pennies are never counted or charged.")]
 	string MoneySingular,
 
 	[property: SharpConfig(
@@ -14,7 +15,8 @@ public record CosmeticOptions(
 		Category = "Cosmetic",
 		Description = "Plural form of money (e.g., 'pennies')",
 		Group = "Currency",
-		Order = 2)]
+		Order = 2,
+		Unused = "SharpMUSH has no money: pennies are never counted or charged.")]
 	string MoneyPlural,
 
 	[property: SharpConfig(

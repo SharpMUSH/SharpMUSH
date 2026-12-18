@@ -34,6 +34,7 @@ Two version numbers matter:
 
 ### Fixed
 
+- `@config` and the portal show `reverse_shs`, `chan_cost`, `money_singular`, `money_plural`, `queue_loss`, `queue_chunk`, `chunk_migrate`, `colors_file`, `safer_ufun`, `enable_markdown_rendering` and `ssl_require_client_cert` as not used, with the reason, since nothing reads them. `log_commands` and `log_forces` can be set in the portal again: they do take effect. Help documents `max_picture_columns` and `max_picture_rows`.
 - Typing in the multi-character client no longer stalls while characters behind the one in front hear a lot. A line one of them hears no longer redraws every character's Play page or saves the list of connected characters again, and output out of sight redraws at most every 300 ms (#3118).
 - The Softcode Editor shows an attribute the character can read but not change, such as a wizard-only attribute on their own character, as read-only: the tab says so, the text cannot be edited, and Save and Delete are off, in the toolbar and the command palette (#3117).
 

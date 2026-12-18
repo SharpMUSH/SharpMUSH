@@ -23,8 +23,8 @@
 
 These are cosmetic options of various sorts.
 
-- `money_singular=<string>`: What is one penny called?
-- `money_plural=<string>`: What are many pennies called?
+- `money_singular=<string>`: Accepted but ignored; SharpMUSH has no money.
+- `money_plural=<string>`: Accepted but ignored; SharpMUSH has no money.
 - `player_name_spaces=<boolean>`: Can player names have spaces in them?
 - `ansi_names=<boolean>`: Are names in look hilighted?
 - `monikers=<list>`: Where should @monikers be displayed? See [monikers]
@@ -55,6 +55,8 @@ More cosmetic options.
 
 - `image_hosts=<string>`: Which pictures [image()] and [figure()] may show: `any` (every host), `allow` (only the hosts on image_host_list), `block` (every host but those) or `off` (none). The game's own pictures, given as a relative address, are shown unless it is `off`. A refused picture shows its text art or description.
 - `image_host_list=<string>`: The hosts image_hosts allows or blocks, separated by spaces, such as `i.imgur.com *.example.com`. A `*.` entry covers every subdomain.
+- `max_picture_columns=<number>`: The widest a picture is drawn for a client that draws pictures as text or as MXP images, in character cells (default 200).
+- `max_picture_rows=<number>`: The tallest such a picture is drawn, in character cells (default 100). A picture larger than either limit is scaled down to fit and keeps its shape.
 
 ## The web portal
 

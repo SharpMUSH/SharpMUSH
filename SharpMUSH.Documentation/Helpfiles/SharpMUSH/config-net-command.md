@@ -44,7 +44,7 @@ Networking and connection-related options.
 - `sql_host=<string>`: What is the hostname or IP address of the SQL server?
 - `sql_database=<string>`: The name of the database on the SQL server. Only God sees it.
 - `sql_username=<string>`: The user name to log in to the SQL server with. Only God sees it. The password is the `sql.password` secret: see [@secret].
-- `ssl_require_client_cert=<boolean>`: Are client certificates verified in SSL connections?
+- `ssl_require_client_cert=<boolean>`: Accepted but ignored; TLS telnet asks for no client certificate.
 
 ## Email
 

@@ -46,14 +46,14 @@ Limits and other constants.
 
 - `whisper_loudness=<number>`: The percentage chance of a whisper/noisy being heard.
 - `starting_quota=<number>`: How much quota new players get.
-- `starting_money=<number>`: How many pennies new players get.
-- `paycheck=<number>`: How many pennies players get each day they log on.
-- `max_pennies=<number>`: The maximum pennies an object can have.
+- `starting_money=<number>`: Accepted but ignored; SharpMUSH has no money.
+- `paycheck=<number>`: Accepted but ignored; SharpMUSH has no money.
+- `max_pennies=<number>`: Accepted but ignored; SharpMUSH has no money.
 - `mail_limit=<number>`: How many @mail messages the folder new mail arrives in may hold. New mail is refused when that folder is full. Messages filed into other folders do not count, so this is not a limit on all the mail a player keeps. Mail stays until it is deleted and purged.
 - `max_depth=<number>`: How deep indirect @lock chains can go.
 - `player_queue_limit=<number>`: The number of commands a player can have queued at once.
-- `queue_loss=<number>`: One in <number> times, queuing a command will cost an extra penny that doesn't get refunded.
-- `queue_chunk=<number>`: How many queued commands get executed in a row before checking for network activity.
+- `queue_loss=<number>`: Accepted but ignored; SharpMUSH has no money.
+- `queue_chunk=<number>`: Accepted but ignored; the queue does not run in batches.
 
 ## Evaluation and queue limits
 
@@ -63,8 +63,8 @@ Limits and other constants.
 - `memo_max_entries=<number>`: The most answers [memo()] may keep. Past it the least recently used answers are dropped; 0 keeps none.
 - `memo_window=<number>`: The most seconds a [memo()] answer is kept; 0 for no time limit. An attribute it read changing drops it sooner.
 - `guest_output_limit=<number>`: The most characters one function may produce while a guest's input is evaluated, from 1024 to 5242880; 65536 by default. Everyone else may produce 5242880.
-- `guest_paycheck=<number>`: How many pennies guests get each day.
-- `max_guest_pennies=<number>`: The maximum pennies a guest can have.
+- `guest_paycheck=<number>`: Accepted but ignored; SharpMUSH has no money.
+- `max_guest_pennies=<number>`: Accepted but ignored; SharpMUSH has no money.
 - `player_name_len=<number>`: The maximum length of a player name.
 - `queue_entry_cpu_time=<number>`: The maximum number of milliseconds a queue entry can take to run.
 - `use_quota=<boolean>`: Controls if quotas are used to limit the number of objects a player can own.
@@ -79,4 +79,4 @@ Limits and other constants.
 - `keepalive_timeout=<time>`: How long a KEEPALIVE player's telnet connection can go without output before it is sent a telnet NOP, to stop routers dropping idle connections. See [KEEPALIVE].
 - `max_parents=<number>`: The maximum number of levels of parenting allowed.
 - `call_limit=<number>`: The maximum number of times the parser can be called recursively for any one expression.
-- `chunk_migrate=<number>`: Maximum number of attributes that can be moved to disk cache per second.
+- `chunk_migrate=<number>`: Accepted but ignored; every attribute is kept in the database file.

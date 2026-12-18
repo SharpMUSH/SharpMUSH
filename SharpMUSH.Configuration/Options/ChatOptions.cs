@@ -48,7 +48,8 @@ public record ChatOptions(
 		Group = "Economy",
 		Order = 1,
 		Min = 0,
-		Max = 100000)]
+		Max = 100000,
+		Unused = "SharpMUSH has no money: pennies are never counted or charged.")]
 	uint ChannelCost,
 
 	[property: SharpConfig(
