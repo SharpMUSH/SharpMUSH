@@ -33,11 +33,11 @@ public class PennMUSHEventsTests
 
 	private static readonly DateTimeOffset Start = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
-	/// <summary>A <c>[GAME]</c> notice reading <paramref name="text"/> after its lead.</summary>
 	/// <summary>Event arguments that keep their markup (the dump messages are formatted options), matched by their text.</summary>
 	private static IReadOnlyList<MString> EventArgs(params string[] texts)
 		=> Arg.Is<IReadOnlyList<MString>>(args => args.Select(arg => arg.ToPlainText()).SequenceEqual(texts));
 
+	/// <summary>A <c>[GAME]</c> notice reading <paramref name="text"/> after its lead.</summary>
 	private static SharpMessage Notice(string text) =>
 		Arg.Is<SharpMessage>(message => IsNotice(message, text));
 

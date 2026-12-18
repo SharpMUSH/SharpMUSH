@@ -9,7 +9,7 @@
    as typed and the unsaved bar counts a change only when the text or its formatting differs. *@
 <div class="cfg-markup">
     <FormattedInput @ref="_field" Draft="_composer" Class="cfg-markup-field" InputClass="cfg-markup-input"
-                    Placeholder="@Property.Example" AriaLabel="@Label" />
+                    Placeholder="@Property.Example" AriaLabel="@Label" AriaDescribedBy="@DescribedBy" ReadOnly="Property.ReadOnly" />
     @if (_field is not null && !Property.ReadOnly)
     {
         <FormatMenu Target="_field" ButtonClass="cfg-markup-tool" Placement="down" />
@@ -26,6 +26,9 @@
     [Parameter, EditorRequired]
     public string Label { get; set; } = string.Empty;
 
+    [Parameter]
+    public string? DescribedBy { get; set; }
+
     /// <summary>Raised after an edit lands in <see cref="Draft"/>.</summary>
     [Parameter]
     public EventCallback OnChanged { get; set; }
@@ -39,11 +42,12 @@
     /// <summary>Takes the draft's value whenever it moved without this field: a load, a discard or a save.</summary>
     protected override void OnParametersSet()
     {
-        var stored = Draft.String(Property);
-        if (ConfigMarkup.Store(_composer.Text) != stored)
+        var stored = ConfigMarkup.Read(Draft.String(Property));
+        // Compared as read rather than as stored, so a payload that serializes differently does not reload on every render.
+        if (stored.Text != _composer.Text.Text || stored.Render(MarkupFormat.Ansi) != _composer.Text.Render(MarkupFormat.Ansi))
         {
             _loading = true;
-            _composer.Load(ConfigMarkup.Read(stored), raw: false);
+            _composer.Load(stored, raw: false);
             _loading = false;
         }
     }
@@ -71,7 +75,17 @@
         }
 
         Draft.Set(Property, stored);
-        _ = InvokeAsync(OnChanged.InvokeAsync);
+        _ = InvokeAsync(async () =>
+        {
+            try
+            {
+                await OnChanged.InvokeAsync();
+            }
+            catch (Exception ex)
+            {
+                await DispatchExceptionAsync(ex);
+            }
+        });
     }
 
     public void Dispose() => _composer.Changed -= OnComposerChanged;

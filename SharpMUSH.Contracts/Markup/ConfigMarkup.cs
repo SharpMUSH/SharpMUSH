@@ -1,4 +1,3 @@
-using System.Text.Json;
 using MarkupString;
 using SharpMUSH.Configuration;
 
@@ -31,7 +30,10 @@ public static class ConfigMarkup
 	public static MarkupText Display(object? value, SharpConfigAttribute option)
 		=> option.Markup ? Read(value as string) : MarkupText.Plain(ConfigValueDisplay.Format(value, option));
 
-	/// <summary>The formatted text stored as <paramref name="stored"/>; text that is not a serialized value, as written.</summary>
+	/// <summary>
+	/// The formatted text stored as <paramref name="stored"/>; text that is not a serialized value, or a damaged one,
+	/// as written. Never throws: a prefix or a backup notice must not stop a wall or a backup.
+	/// </summary>
 	public static MarkupText Read(string? stored)
 	{
 		if (string.IsNullOrEmpty(stored))
@@ -44,14 +46,8 @@ public static class ConfigMarkup
 			return MarkupText.Plain(stored);
 		}
 
-		try
-		{
-			return MarkupTextSerializer.Deserialize(stored);
-		}
-		// Not JSON (JsonException), or JSON that is not an object (InvalidOperationException).
-		catch (Exception ex) when (ex is JsonException or InvalidOperationException)
-		{
-			return MarkupText.Plain(stored);
-		}
+		return MarkupTextSerializer.Inspect(stored) is { Status: not MarkupReadStatus.Damaged, Value: { } value }
+			? value
+			: MarkupText.Plain(stored);
 	}
 }

@@ -12,7 +12,8 @@
    the page, a click in the output and the skip link bring the reader to it, and Autofocus focuses it when it
    comes on screen. *@
 <div class="fi @Class @(Draft.Raw ? "fi--raw" : "fi--rich") @(Wrap ? null : "fi--nowrap")">
-    <textarea name="text" @ref="_input" class="fi-input @InputClass" rows="@Rows" aria-label="@AriaLabel" placeholder="@Placeholder"
+    <textarea name="text" @ref="_input" class="fi-input @InputClass" rows="@Rows" aria-label="@AriaLabel" aria-describedby="@AriaDescribedBy"
+              readonly="@ReadOnly" placeholder="@Placeholder"
               wrap="@(Wrap ? "soft" : "off")" data-primary-input="@Primary" enterkeyhint="@EnterKeyHint"
               value="@Draft.Value" @oninput="OnInput" @onkeydown="OnKeyDown" spellcheck="true"></textarea>
     @if (!Draft.Raw)
@@ -34,6 +35,12 @@
     [Parameter] public string? Placeholder { get; set; }
 
     [Parameter] public string? AriaLabel { get; set; }
+
+    /// <summary>The ids of the help, notes and errors that describe the field, for <c>aria-describedby</c>.</summary>
+    [Parameter] public string? AriaDescribedBy { get; set; }
+
+    /// <summary>Whether the text can be read but not changed.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
 
     [Parameter] public int Rows { get; set; } = 1;
 
