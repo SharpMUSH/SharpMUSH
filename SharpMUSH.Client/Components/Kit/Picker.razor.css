@@ -139,8 +139,7 @@
     border-radius: 50%;
     background: var(--accent);
     color: var(--accent-on);
-    font-size: 0.875rem;
-    padding: 1px;
+    font-size: var(--text-sm);
 }
 
 .picker-tile-actions {

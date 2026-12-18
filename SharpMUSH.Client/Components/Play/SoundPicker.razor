@@ -31,7 +31,7 @@
                     <button type="button" class="sound-tile-play" tabindex="-1" data-picker-key=" "
                             aria-label="@Loc["SoundPickerPlay", name]" title="@Loc["SoundPickerPlay", name]"
                             @onclick="() => Alerts.PreviewAsync(entry.Choice, Volume)">
-                        <MudIcon Icon="@Icons.Material.Filled.PlayArrow" Size="Size.Small" />
+                        <MudIcon Icon="@Icons.Material.Outlined.PlayArrow" Size="Size.Small" />
                     </button>
                     <button type="button" class="@($"sound-tile-star{(favorite ? " sound-tile-star-on" : "")}")" tabindex="-1" data-picker-key="f"
                             aria-pressed="@(favorite ? "true" : "false")" aria-label="@Loc["SoundPickerStar", name]" title="@Loc["SoundPickerStar", name]"
@@ -43,7 +43,7 @@
         </Picker>
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="Cancel">@Loc["Cancel"]</MudButton>
+        <MudButton Variant="Variant.Outlined" OnClick="Cancel">@Loc["Cancel"]</MudButton>
     </DialogActions>
 </MudDialog>
 
