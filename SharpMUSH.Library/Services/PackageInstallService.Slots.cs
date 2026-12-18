@@ -41,7 +41,7 @@ public partial class PackageInstallService
 	private async Task<Error<string>?> RefuseSlotDestinationsAsync(string packageId, IReadOnlyList<PackageSlotSpec> slots,
 		IReadOnlyDictionary<string, string> objidByRef)
 	{
-		// Keyed by the parsed reference, so two spellings of one object are one place.
+		// Keyed by the parsed reference and the name as the game reads it, so two spellings of one place are one place.
 		var taken = new Dictionary<(DBRef Store, string Attribute), string>();
 		foreach (var other in (await registry.GetInstalledPackagesAsync()).Where(p => p.Id != packageId))
 		{
@@ -50,7 +50,7 @@ public partial class PackageInstallService
 			{
 				if (HelperFunctions.ParseDbRef(byRef.GetValueOrDefault(slot.Ref!) ?? "") is DBRef store)
 				{
-					taken.TryAdd((store, slot.Attribute!.ToUpperInvariant()), PackageSlotNames.Full(other.Id, slot.Name));
+					taken.TryAdd((store, TypedName(slot.Attribute!).ToUpperInvariant()), PackageSlotNames.Full(other.Id, slot.Name));
 				}
 			}
 		}
@@ -64,7 +64,7 @@ public partial class PackageInstallService
 			}
 
 			var name = PackageSlotNames.Full(packageId, slot.Name);
-			var key = (store, slot.Attribute!.ToUpperInvariant());
+			var key = (store, TypedName(slot.Attribute!).ToUpperInvariant());
 			if (!taken.TryAdd(key, name))
 			{
 				clashes.Add($"slot {name}: {objid}/{slot.Attribute} already keeps slot {taken[key]}");
@@ -131,7 +131,7 @@ public partial class PackageInstallService
 			{
 				if (HelperFunctions.ParseDbRef(objid) is DBRef writtenStore)
 				{
-					kept.Add((writtenStore, attribute.ToUpperInvariant()));
+					kept.Add((writtenStore, await StoredKeyAsync(writtenStore, attribute, cancellationToken)));
 				}
 			}
 		}
@@ -161,8 +161,8 @@ public partial class PackageInstallService
 					}
 				}
 
-				kept.Add((store, slot.Attribute!.ToUpperInvariant()));
-				var path = slot.Attribute!.Split('`');
+				var path = await StoredPathAsync(store, slot.Attribute!, cancellationToken);
+				kept.Add((store, string.Join(AttributeTreeSeparators.Stored, path).ToUpperInvariant()));
 				var current = (await writes.ReadAttributeAsync(store, path, cancellationToken))?.ToPlainText() ?? "";
 				// The list as it stands is the admin's order; the fillers keep it, each after what it needs.
 				// A word may still name where the changed package filled the slot before this change, so it keeps its place.
@@ -191,9 +191,14 @@ public partial class PackageInstallService
 			}
 		}
 
-		foreach (var (store, attribute) in retired.Where(r => !kept.Contains((r.Store, r.Attribute.ToUpperInvariant()))))
+		foreach (var (store, attribute) in retired)
 		{
-			var path = attribute.Split('`');
+			var path = await StoredPathAsync(store, attribute, cancellationToken);
+			if (kept.Contains((store, string.Join(AttributeTreeSeparators.Stored, path).ToUpperInvariant())))
+			{
+				continue;
+			}
+
 			if (await writes.ReadAttributeAsync(store, path, cancellationToken) is not null)
 			{
 				await writes.ClearAttributeAsync(store, path, cancellationToken);

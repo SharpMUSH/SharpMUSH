@@ -89,6 +89,7 @@
                             <div class="dbset-stat"><span>@Loc["AdmDbSepKept"]</span><strong>@preview.SkippedCount</strong></div>
                         </div>
                         @KeptList(preview.Skipped, preview.SkippedCount)
+                        @UsesList(preview)
                         <div class="dbset-actions">
                             <CapsuleButton Primary="true" Icon="@Icons.Material.Outlined.PlayArrow" Disabled="@(_busy || _applying)"
                                            OnClick="@(() => ApplyAsync(preview))">@Loc["AdmDbSepApply"]</CapsuleButton>
@@ -256,6 +257,13 @@
 
     private async Task ApplyAsync(TreeSeparatorPreviewDto preview)
     {
+        if (preview.CodeUses > 0 && !await DialogService.ConfirmAsync(Loc,
+                string.Format(Loc["AdmDbSepUsesConfirmTitle"], NamedList(preview.Removing)),
+                UsesText(preview), Loc["AdmDbSepApply"]))
+        {
+            return;
+        }
+
         if (preview.Renames > 0 && !await DialogService.ConfirmAsync(Loc,
                 preview.Renames == 1 ? Loc["AdmDbSepConfirmTitleOne"] : string.Format(Loc["AdmDbSepConfirmTitle"], preview.Renames),
                 Loc["AdmDbSepConfirmBody"], Loc["AdmDbSepApply"]))
@@ -331,6 +339,34 @@
             }
         }
     </text>;
+
+    /// <summary>
+    /// The code that still names trees with a separator this change takes away: nothing is renamed back, so it
+    /// stops finding them.
+    /// </summary>
+    private RenderFragment UsesList(TreeSeparatorPreviewDto preview) => @<text>
+        @if (preview.CodeUses > 0)
+        {
+            <div class="dbset-warning" role="note">
+                <MudIcon Icon="@Icons.Material.Outlined.WarningAmber" Size="Size.Small" />
+                <p class="dbset-text">@UsesText(preview)</p>
+            </div>
+            <SectionLabel Class="dbset-label">@Loc["AdmDbSepUsesList"]</SectionLabel>
+            <ul class="dbset-kept">
+                @foreach (var use in preview.Uses)
+                {
+                    <li><code>@use.Object/@use.Attribute</code> <span class="dbset-reason">@string.Format(Loc["AdmDbSepUsesNames"], use.Names)</span></li>
+                }
+            </ul>
+            @if (preview.CodeUses > preview.Uses.Count)
+            {
+                <p class="dbset-text dbset-text--dim">@string.Format(Loc["AdmDbSepKeptMore"], preview.CodeUses - preview.Uses.Count)</p>
+            }
+        }
+    </text>;
+
+    private string UsesText(TreeSeparatorPreviewDto preview)
+        => string.Format(Loc["AdmDbSepUses"], preview.CodeUses, preview.CodeObjects, NamedList(preview.Removing));
 
     private static double Percent(TreeSeparatorChangeDto change)
         => change.Total == 0 ? 0 : Math.Min(100, 100.0 * change.Scanned / change.Total);

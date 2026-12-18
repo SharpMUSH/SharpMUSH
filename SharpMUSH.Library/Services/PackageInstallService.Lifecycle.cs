@@ -165,7 +165,7 @@ public partial class PackageInstallService
 			// An attribute another package also manages stays: it is still that package's.
 			var otherManaged = (await registry.GetManagedAttributesForObjectAsync(group.Key))
 				.Where(a => a.PackageId != packageId)
-				.Select(a => a.Attribute).ToHashSet(StringComparer.OrdinalIgnoreCase);
+				.Select(a => TypedName(a.Attribute)).ToHashSet(StringComparer.OrdinalIgnoreCase);
 			if (HelperFunctions.ParseDbRef(group.Key) is not DBRef dbref)
 			{
 				continue;
@@ -173,10 +173,10 @@ public partial class PackageInstallService
 
 			// Leaves first: clearing a branch that still has a leaf only empties it, so a branch cleared before its
 			// leaves would stay behind, empty, and conflict with the next install that attaches it.
-			foreach (var managed in group.Where(a => !otherManaged.Contains(a.Attribute))
-				.OrderByDescending(a => a.Attribute.Count(c => c == '`')))
+			foreach (var managed in group.Where(a => !otherManaged.Contains(TypedName(a.Attribute)))
+				.OrderByDescending(a => TypedName(a.Attribute).Count(c => c == AttributeTreeSeparators.Stored)))
 			{
-				await writes.ClearAttributeAsync(dbref, managed.Attribute.Split('`'), cancellationToken);
+				await writes.ClearAttributeAsync(dbref, await StoredPathAsync(dbref, managed.Attribute, cancellationToken), cancellationToken);
 			}
 		}
 
@@ -337,20 +337,20 @@ public partial class PackageInstallService
 			foreach (var shared in (await registry.GetManagedAttributesForObjectAsync(objid))
 				.Where(a => a.PackageId != packageId))
 			{
-				sharedAttributes.Add((objid, shared.Attribute.ToUpperInvariant()));
+				sharedAttributes.Add((objid, TypedName(shared.Attribute).ToUpperInvariant()));
 			}
 		}
 
 		// Validate restores of attributes another package also manages before writing even the first one.
 		// A rollback must not change what another package relies on, such as a ref to our historical resolution.
-		foreach (var attribute in snapshot.Attributes.Where(a => sharedAttributes.Contains((a.Objid, a.Attribute.ToUpperInvariant()))))
+		foreach (var attribute in snapshot.Attributes.Where(a => sharedAttributes.Contains((a.Objid, TypedName(a.Attribute).ToUpperInvariant()))))
 		{
 			if (HelperFunctions.ParseDbRef(attribute.Objid) is not DBRef dbref
 				|| (await database.GetObjectNodeAsync(dbref, cancellationToken)).IsNone)
 			{
 				continue;
 			}
-			var live = await attributeStore.GetAttributeAsync(dbref, attribute.Attribute.Split('`'), cancellationToken)
+			var live = await attributeStore.GetAttributeAsync(dbref, await StoredPathAsync(dbref, attribute.Attribute, cancellationToken), cancellationToken)
 				.LastOrDefaultAsync(cancellationToken);
 			if (live?.Value.ToPlainText() != attribute.Value)
 			{
@@ -445,6 +445,7 @@ public partial class PackageInstallService
 		var pmWizard = writes.PackageManager;
 		var notes = new List<string>();
 		var restoredKeys = new HashSet<(string, string)>();
+		var restoredTrees = new HashSet<(string, string)>();
 
 		foreach (var stale in objects.Stale)
 		{
@@ -471,27 +472,34 @@ public partial class PackageInstallService
 			}
 
 			await writes.SetAttributeAsync(
-				dbref, attribute.Attribute.Split('`'), MarkupText.Plain(attribute.Value), pmWizard, cancellationToken);
+				dbref, await StoredPathAsync(dbref, attribute.Attribute, cancellationToken), MarkupText.Plain(attribute.Value), pmWizard, cancellationToken);
 			await writes.UpsertManagedAttributeAsync(new ManagedAttributeRecord(
 				packageId, attribute.Objid, attribute.Attribute.ToUpperInvariant(),
 				attribute.Value, ContentHash.Sha256Hex(attribute.Value), snapshot.Version));
 			restoredKeys.Add((attribute.Objid, attribute.Attribute.ToUpperInvariant()));
+			restoredTrees.Add((attribute.Objid, await StoredKeyAsync(dbref, attribute.Attribute, cancellationToken)));
 		}
 
 		// Attributes managed now but absent from the snapshot: remove to match the old state.
 		foreach (var managed in managedAttributes
 			.Where(m => !restoredKeys.Contains((m.Objid, m.Attribute.ToUpperInvariant()))))
 		{
-			var shared = sharedAttributes.Contains((managed.Objid, managed.Attribute.ToUpperInvariant()));
-			if (HelperFunctions.ParseDbRef(managed.Objid) is DBRef dbref && !shared)
+			var shared = sharedAttributes.Contains((managed.Objid, TypedName(managed.Attribute).ToUpperInvariant()));
+			// Another spelling of an attribute just restored, such as FN.TWO for FN`TWO: only its record goes.
+			var dbref = HelperFunctions.ParseDbRef(managed.Objid);
+			var restoredAs = dbref is DBRef restoredOn
+				&& restoredTrees.Contains((managed.Objid, await StoredKeyAsync(restoredOn, managed.Attribute, cancellationToken)));
+			if (dbref is DBRef clearOn && !shared && !restoredAs)
 			{
-				await writes.ClearAttributeAsync(dbref, managed.Attribute.Split('`'), cancellationToken);
+				await writes.ClearAttributeAsync(clearOn, await StoredPathAsync(clearOn, managed.Attribute, cancellationToken), cancellationToken);
 			}
 
 			await writes.RemoveManagedAttributeAsync(packageId, managed.Objid, managed.Attribute);
 			notes.Add(shared
 				? $"Released ownership of shared attribute {managed.Objid}/{managed.Attribute}; its value was retained."
-				: $"Removed {managed.Objid}/{managed.Attribute} (not present in revision {revision}).");
+				: restoredAs
+					? $"Dropped the record of {managed.Objid}/{managed.Attribute}; revision {revision} names the same attribute another way."
+					: $"Removed {managed.Objid}/{managed.Attribute} (not present in revision {revision}).");
 		}
 
 		await RestoreStructureAsync(writes, packageId, snapshot, sharedAttributes, notes, cancellationToken);
@@ -616,7 +624,7 @@ public partial class PackageInstallService
 
 			foreach (var change in StructureRollbackChanges(objid, have, want)
 				.Where(c => !(c is { Kind: PackageStructureKind.AttributeFlag, Action: PackageStructureAction.Remove, Attribute: { } attribute }
-					&& sharedAttributes.Contains((objid, attribute.ToUpperInvariant())))))
+					&& sharedAttributes.Contains((objid, TypedName(attribute).ToUpperInvariant())))))
 			{
 				var error = await ApplyStructureChangeAsync(writes, change, objid, noDecisions, notes, cancellationToken);
 				if (error is not null)

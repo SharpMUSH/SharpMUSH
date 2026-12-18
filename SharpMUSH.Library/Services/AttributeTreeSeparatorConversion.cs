@@ -25,6 +25,9 @@ public sealed class AttributeTreeSeparatorConversion(
 	/// <summary>Objects between two saves of the job's progress.</summary>
 	public const int BatchSize = 100;
 
+	/// <summary>How many of the attributes <see cref="UsesAsync"/> finds it names; the rest are counted.</summary>
+	public const int UsesListed = 20;
+
 	private readonly SemaphoreSlim _starting = new(1, 1);
 	private readonly CancellationTokenSource _stopping = new();
 	private volatile string _pending = string.Empty;
@@ -53,7 +56,9 @@ public sealed class AttributeTreeSeparatorConversion(
 			return Refusal();
 		}
 
-		var adding = AttributeTreeSeparators.Added((await config.CurrentAsync()).Attribute.TreeSeparators, wanted);
+		var current = (await config.CurrentAsync()).Attribute.TreeSeparators ?? string.Empty;
+		var adding = AttributeTreeSeparators.Added(current, wanted);
+		var removing = AttributeTreeSeparators.Added(wanted, current);
 		var (objects, renames, skippedCount) = (0, 0, 0);
 		var skipped = new List<AttributeTreeRenameSkip>();
 		if (adding.Length > 0)
@@ -72,7 +77,99 @@ public sealed class AttributeTreeSeparatorConversion(
 			}
 		}
 
-		return new AttributeTreeSeparatorPreview(wanted, adding, objects, renames, skippedCount, skipped);
+		return new AttributeTreeSeparatorPreview(wanted, adding, objects, renames, skippedCount, skipped, removing,
+			removing.Length == 0 ? AttributeTreeSeparatorUses.None : await UsesAsync(removing, cancellationToken));
+	}
+
+	public async ValueTask<AttributeTreeSeparatorUses> UsesAsync(string removing, CancellationToken cancellationToken = default)
+	{
+		removing = new string(removing.Where(AttributeTreeSeparators.Allowed.Contains).Distinct().ToArray());
+		if (removing.Length == 0)
+		{
+			return AttributeTreeSeparatorUses.None;
+		}
+
+		// Every tree name the world stores, so a name in code counts only when it is one of them typed the other way.
+		var trees = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		await foreach (var obj in mediator.CreateStream(new GetAllObjectsQuery(), cancellationToken))
+		{
+			await foreach (var found in AllAttributesAsync(obj.DBRef, cancellationToken))
+			{
+				if (found.LongName.Contains(AttributeTreeSeparators.Stored))
+				{
+					trees.Add(found.LongName);
+				}
+			}
+		}
+
+		if (trees.Count == 0)
+		{
+			return AttributeTreeSeparatorUses.None;
+		}
+
+		// Every character that separates trees until the change, so a name mixing them is read whole.
+		var separating = new string(((await config.CurrentAsync()).Attribute.TreeSeparators ?? string.Empty)
+			.Concat(removing).Where(AttributeTreeSeparators.Allowed.Contains).Distinct().ToArray());
+		var typedName = TypedNamePattern(separating);
+		var (count, objects) = (0, 0);
+		var listed = new List<AttributeTreeSeparatorUse>();
+		await foreach (var obj in mediator.CreateStream(new GetAllObjectsQuery(), cancellationToken))
+		{
+			var usedHere = false;
+			await foreach (var found in AllAttributesAsync(obj.DBRef, cancellationToken))
+			{
+				var named = FirstTypedTree(found.Value.ToPlainText(), removing, separating, trees, typedName);
+				if (named is null)
+				{
+					continue;
+				}
+
+				count++;
+				usedHere = true;
+				if (listed.Count < UsesListed)
+				{
+					listed.Add(new AttributeTreeSeparatorUse($"#{obj.DBRef.Number}", found.LongName, named));
+				}
+			}
+
+			objects += usedHere ? 1 : 0;
+		}
+
+		return new AttributeTreeSeparatorUses(count, objects, listed);
+	}
+
+	/// <summary>
+	/// The first name in <paramref name="code"/> typed with one of <paramref name="removing"/>'s characters between
+	/// its levels that, read with <c>`</c> for each of <paramref name="separating"/>'s characters (the separators in
+	/// force, <paramref name="removing"/>'s among them), is one of <paramref name="trees"/>; null when there is none.
+	/// A name may mix separators, such as <c>FN`TABLE.ROLL</c>.
+	/// </summary>
+	public static string? FirstTypedTree(string code, string removing, string separating, IReadOnlySet<string> trees)
+		=> FirstTypedTree(code, removing, separating, trees, TypedNamePattern(separating));
+
+	private static string? FirstTypedTree(string code, string removing, string separating, IReadOnlySet<string> trees,
+		System.Text.RegularExpressions.Regex typedName)
+		=> typedName.Matches(code)
+			.Select(match => match.Value)
+			.FirstOrDefault(name => name.AsSpan().IndexOfAny(removing) >= 0
+				&& trees.Contains(AttributeTreeSeparators.Typed(name, separating)));
+
+	private IAsyncEnumerable<SharpAttribute> AllAttributesAsync(DBRef dbref, CancellationToken cancellationToken)
+		=> mediator.CreateStream(new GetAttributesQuery(dbref, ".*", false, IAttributeService.AttributePatternMode.Regex), cancellationToken)
+			.Select(found => found.Attribute);
+
+	/// <summary>
+	/// A name typed with <c>`</c> or <paramref name="separating"/>'s characters between its levels, such as
+	/// <c>FN.TABLE.ROLL</c>: levels of letters, digits and whichever of <c>_ - ~ '</c> stay plain characters.
+	/// </summary>
+	private static System.Text.RegularExpressions.Regex TypedNamePattern(string separating)
+	{
+		var plain = System.Text.RegularExpressions.Regex.Escape(new string(AttributeTreeSeparators.Allowed
+			.Where(character => character != '.' && !separating.Contains(character)).ToArray())).Replace("-", "\\-");
+		var level = $"[A-Za-z0-9{plain}]+";
+		var between = $"[`{System.Text.RegularExpressions.Regex.Escape(separating).Replace("-", "\\-")}]";
+		return new System.Text.RegularExpressions.Regex($"{level}(?:{between}{level})+",
+			System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 	}
 
 	public async ValueTask<Result<AttributeTreeSeparatorJob>> StartAsync(string separators, string startedBy,

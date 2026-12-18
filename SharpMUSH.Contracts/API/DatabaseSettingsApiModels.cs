@@ -23,14 +23,25 @@ public sealed record TreeSeparatorChangeDto(
 	DateTimeOffset StartedAt,
 	DateTimeOffset? FinishedAt);
 
-/// <summary>What a change of tree separators would do, changing nothing.</summary>
+/// <summary>
+/// What a change of tree separators would do, changing nothing. <paramref name="Removing"/> are the characters that
+/// would stop separating trees; <paramref name="CodeUses"/> attributes on <paramref name="CodeObjects"/> objects still
+/// name a stored tree with one of them, and <paramref name="Uses"/> are the first.
+/// </summary>
 public sealed record TreeSeparatorPreviewDto(
 	string Separators,
 	string Adding,
 	int Objects,
 	int Renames,
 	int SkippedCount,
-	IReadOnlyList<TreeSeparatorSkipDto> Skipped);
+	IReadOnlyList<TreeSeparatorSkipDto> Skipped,
+	string Removing,
+	int CodeUses,
+	int CodeObjects,
+	IReadOnlyList<TreeSeparatorUseDto> Uses);
+
+/// <summary>An attribute whose code names <paramref name="Names"/>, a tree typed with a separator going away.</summary>
+public sealed record TreeSeparatorUseDto(string Object, string Attribute, string Names);
 
 /// <summary>An attribute that keeps its name, and why.</summary>
 public sealed record TreeSeparatorSkipDto(string Object, string Attribute, string Reason);
