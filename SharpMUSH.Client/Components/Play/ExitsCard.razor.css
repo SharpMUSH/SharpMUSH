@@ -4,10 +4,9 @@
 	gap: var(--space-4);
 }
 
-/* Not positioned, and a grid: the preview's static position is then this tile's top-left, and its
-   containing block lies outside the scrolling aside, which would otherwise clip it. minmax(0, 1fr): an
-   auto column grows to the tile's min-content, the whole unwrapped name beside its pill, and pushes the
-   pill and the hint past the narrow aside's edge; this keeps the tile to the card's width. */
+/* A grid. minmax(0, 1fr): an auto column grows to the tile's min-content, the whole unwrapped name beside
+   its pill, and pushes the pill and the hint past the narrow aside's edge; this keeps the tile to the
+   card's width. */
 .exit {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
@@ -200,25 +199,19 @@
 	font-weight: 600;
 }
 
-/* hover / focus preview (board 10), beside the aside. The wrapper reaches back to the tile: its
-   right padding is the gap the panel keeps, so the pointer stays over this .exit while crossing to Go
-   and Look. Hiding waits a moment, so a diagonal path that grazes the edge does not close it. */
+/* hover / focus preview (board 10), beside the aside: a hover card (hover-card.js, shell.css), shown in
+   the top layer and anchored to its tile, so the aside's scrolling, the card's clip and any theme's
+   stacking leave it whole. Left of the tile, top edges level; moved up to end level with the tile where
+   the screen runs out below. Its right padding is the gap the panel keeps from the tile; the padding is
+   part of the card, so the pointer is still over this .exit while crossing it to Go and Look. */
 .exit-preview {
-	display: none;
-	position: absolute;
-	transform: translateX(-100%);
+	right: anchor(left);
+	top: anchor(top);
+	position-try-fallbacks: flip-block;
 	width: 312px;
+	max-width: calc(100vw - var(--space-4));
 	padding-right: var(--space-4);
 	box-sizing: border-box;
-	z-index: 5;
-	transition: display 0s var(--delay-hover-leave) allow-discrete;
-}
-
-.exit:hover .exit-preview,
-.exit:focus-within .exit-preview {
-	display: block;
-	z-index: 6;
-	transition-delay: 0s;
 }
 
 .exit-preview-panel {

@@ -9,6 +9,10 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Fixed
+
+- Hovering an exit in Play's sidebar shows its whole preview beside the sidebar, over the game's output, in every theme. The preview and the guide's button tips open above the page, so no theme, frame or scrolling panel can cover or cut them.
+
 ## [1.2.2] - 2026-12-18
 
 ### Added
