@@ -42,6 +42,12 @@ namespace SharpMUSH.Client.Services;
 /// it drops, with nothing left to read (a new connection, or a character switch through
 /// <see cref="OobChannelStoreProxy"/>), and the feed drops everything with it, <see cref="Viewing"/>
 /// included, and raises <see cref="Changed"/> once.</para>
+/// <para><b>Refreshing.</b> Given a channel refresh window, a channel line that arrives raises
+/// <see cref="Changed"/> once the window has passed rather than at once, and every line that arrives in it shares
+/// that one raise; the window starts at the first, so a steady stream still refreshes once a window. Everything
+/// else a line does (history, unread counts, read markers) happens as it arrives. A page, a new channel list, a
+/// clear, or anything else that raises <see cref="Changed"/> does so at once and takes a pending raise with it. Busy
+/// channels would otherwise redraw every view of the feed once a line, which stalls typing on a slow device.</para>
 /// <para>It assumes, as the store does, a single-threaded dispatcher (Blazor WASM).</para>
 /// </remarks>
 public sealed class OobCommFeed : ICommFeed, IDisposable
@@ -62,6 +68,12 @@ public sealed class OobCommFeed : ICommFeed, IDisposable
 	private readonly TimeProvider _time;
 
 	private readonly ICommHistory? _server;
+
+	/// <summary>How long a channel line may wait to raise <see cref="Changed"/>; null raises it at once.</summary>
+	private readonly TimeSpan? _channelRefresh;
+
+	/// <summary>The raise of <see cref="Changed"/> that channel lines are waiting on, while one is.</summary>
+	private ITimer? _pendingRefresh;
 
 	private readonly Dictionary<string, List<CommMessage>> _history = new(StringComparer.OrdinalIgnoreCase);
 	private readonly Dictionary<string, int> _unread = new(StringComparer.OrdinalIgnoreCase);
@@ -121,9 +133,14 @@ public sealed class OobCommFeed : ICommFeed, IDisposable
 	/// sent while it was down is replayed, so after a drop the next <c>comm.channels</c> (sent on connect) pulls
 	/// every channel and conversation again, back to its marker.
 	/// </param>
+	/// <param name="channelRefresh">
+	/// How long a channel line may wait before <see cref="Changed"/> is raised for it, sharing the raise with the
+	/// lines that arrive meanwhile; null, the default, raises it for each line at once.
+	/// </param>
 	public OobCommFeed(IOobChannelStore store, TimeProvider? time = null, ICommHistory? history = null,
-		ITerminalService? connection = null)
+		ITerminalService? connection = null, TimeSpan? channelRefresh = null)
 	{
+		_channelRefresh = channelRefresh;
 		_store = store;
 		_time = time ?? TimeProvider.System;
 		_server = history;
@@ -186,7 +203,7 @@ public sealed class OobCommFeed : ICommFeed, IDisposable
 			var dropped = false;
 			foreach (var key in left.Where(key => !IsViewing(key)))
 				dropped |= DropIfUnused(key);
-			if (dropped) Changed?.Invoke();
+			if (dropped) RaiseChanged();
 			foreach (var key in _viewed) MarkRead(key);
 		}
 	}
@@ -213,7 +230,7 @@ public sealed class OobCommFeed : ICommFeed, IDisposable
 		_conversations[key] = new Conversation(participants, _time.GetUtcNow(), recency);
 		_started.Add(key);
 		DropLeastRecentConversations();
-		Changed?.Invoke();
+		RaiseChanged();
 		return key;
 	}
 
@@ -236,7 +253,7 @@ public sealed class OobCommFeed : ICommFeed, IDisposable
 
 	public void MarkRead(string key)
 	{
-		if (_unread.Remove(key)) Changed?.Invoke();
+		if (_unread.Remove(key)) RaiseChanged();
 		AdvanceMarker(key);
 	}
 
@@ -266,7 +283,7 @@ public sealed class OobCommFeed : ICommFeed, IDisposable
 		if (Merge(key, lines.Select(line => new CommMessage(CommPayloadParser.ChannelKind, key, [], line.From,
 				line.FromObjid, line.Text, DateTimeOffset.FromUnixTimeMilliseconds(line.Ts), line.Id, line.Markup, line.Picture,
 				line.Style.ToLowerInvariant())).ToList()))
-			Changed?.Invoke();
+			RaiseChanged();
 		return true;
 	}
 
@@ -300,7 +317,7 @@ public sealed class OobCommFeed : ICommFeed, IDisposable
 		{
 			var turnedOff = _pageLogging is not false;
 			_pageLogging = false;
-			if (ForgetLoggedHistory() || turnedOff) Changed?.Invoke();
+			if (ForgetLoggedHistory() || turnedOff) RaiseChanged();
 			return;
 		}
 
@@ -313,7 +330,7 @@ public sealed class OobCommFeed : ICommFeed, IDisposable
 		var fromTheLog = PulledOnly(key);
 		fromTheLog.UnionWith(lines.Select(line => line.Id).OfType<long>().Where(id => !held.Contains(id)));
 		var merged = Merge(key, lines);
-		if (merged || turnedOn) Changed?.Invoke();
+		if (merged || turnedOn) RaiseChanged();
 	}
 
 	/// <summary>The read of the markers and the pulls that follow it, once started; completed otherwise.</summary>
@@ -324,6 +341,7 @@ public sealed class OobCommFeed : ICommFeed, IDisposable
 
 	public void Dispose()
 	{
+		CancelPendingRefresh();
 		_store.ChannelUpdated -= OnChannelUpdated;
 		if (_connection is not null) _connection.ConnectionStateChanged -= OnConnectionStateChanged;
 	}
@@ -343,10 +361,46 @@ public sealed class OobCommFeed : ICommFeed, IDisposable
 			return;
 		}
 
-		var changed = package == CommPayloadParser.ChannelsPackage
-			? ReplaceChannels(json)
-			: Add(json);
-		if (changed) Changed?.Invoke();
+		if (package == CommPayloadParser.ChannelsPackage)
+		{
+			if (ReplaceChannels(json)) RaiseChanged();
+			return;
+		}
+
+		switch (Add(json))
+		{
+			case Added.ChannelLine when _channelRefresh is { } window:
+				RaiseChangedWithin(window);
+				break;
+			case Added.ChannelLine or Added.Page:
+				RaiseChanged();
+				break;
+		}
+	}
+
+	/// <summary>Raises <see cref="Changed"/> now, which covers a raise channel lines were waiting on.</summary>
+	private void RaiseChanged()
+	{
+		CancelPendingRefresh();
+		Changed?.Invoke();
+	}
+
+	/// <summary>Raises <see cref="Changed"/> once <paramref name="window"/> has passed, unless a raise is already due.</summary>
+	private void RaiseChangedWithin(TimeSpan window) =>
+		_pendingRefresh ??= _time.CreateTimer(_ => RaiseChanged(), null, window, Timeout.InfiniteTimeSpan);
+
+	private void CancelPendingRefresh()
+	{
+		_pendingRefresh?.Dispose();
+		_pendingRefresh = null;
+	}
+
+	/// <summary>What a pushed <c>comm.message</c> added: nothing (unreadable, or already held), a channel line or a page.</summary>
+	private enum Added
+	{
+		Nothing,
+		ChannelLine,
+		Page
 	}
 
 	/// <summary>The channels the viewer is on: the ones whose history the feed pulls and counts.</summary>
@@ -443,7 +497,7 @@ public sealed class OobCommFeed : ICommFeed, IDisposable
 		ApplyMarkers(markers, viewer);
 		await PullAsync(JoinedNames.ToArray());
 		await RebuildConversationsAsync(server, viewer, generation);
-		Changed?.Invoke();
+		RaiseChanged();
 	}
 
 	/// <summary>
@@ -467,7 +521,7 @@ public sealed class OobCommFeed : ICommFeed, IDisposable
 		ApplyMarkers(markers, viewer);
 		await PullAsync(channels);
 		if (!_conversationsListed) await RebuildConversationsAsync(server, viewer, generation);
-		Changed?.Invoke();
+		RaiseChanged();
 	}
 
 	/// <summary>
@@ -723,9 +777,9 @@ public sealed class OobCommFeed : ICommFeed, IDisposable
 	private static bool IsFrom(CommMessage line, CommParticipant? viewer) =>
 		viewer is not null && IsSame(new CommParticipant(line.From, line.FromObjId), viewer);
 
-	private bool Add(string json)
+	private Added Add(string json)
 	{
-		if (CommPayloadParser.ParseMessage(json, _time.GetUtcNow()) is not { } entry) return false;
+		if (CommPayloadParser.ParseMessage(json, _time.GetUtcNow()) is not { } entry) return Added.Nothing;
 
 		var message = entry.Message;
 		var viewer = Viewer();
@@ -740,7 +794,7 @@ public sealed class OobCommFeed : ICommFeed, IDisposable
 
 		// Already held — pulled from the server, or pushed before and replayed on a resumed connection.
 		if (message.Id is { } id && _history.TryGetValue(key, out var held) && held.Any(line => line.Id == id))
-			return false;
+			return Added.Nothing;
 
 		if (!_history.TryGetValue(key, out var lines)) _history[key] = lines = [];
 		lines.Add(message);
@@ -752,8 +806,10 @@ public sealed class OobCommFeed : ICommFeed, IDisposable
 			_unread[key] = UnreadFor(key) + 1;
 		if (viewing) AdvanceMarker(key);
 
-		if (message.Channel is null) DropLeastRecentConversations();
-		return true;
+		if (message.Channel is not null) return Added.ChannelLine;
+
+		DropLeastRecentConversations();
+		return Added.Page;
 	}
 
 	/// <summary>Files a page under its conversation, updating who it is with and when it last spoke.</summary>
@@ -859,7 +915,7 @@ public sealed class OobCommFeed : ICommFeed, IDisposable
 		_unread.Clear();
 		_kept.Clear();
 		_conversations.Clear();
-		Changed?.Invoke();
+		RaiseChanged();
 	}
 
 	/// <summary>Where a key was read up to: its last line's id where lines have ids, and its time.</summary>

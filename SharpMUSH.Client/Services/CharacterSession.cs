@@ -66,6 +66,9 @@ public sealed class CharacterSession(PlayTerminalServiceHost terminal, ICommFeed
 	/// <summary>A session over a new play connection: what <see cref="CharacterSessionRegistry"/> opens.</summary>
 	public static CharacterSession Open(IServiceProvider services) => Over(NewTerminal(services), services);
 
+	/// <summary>How long a channel line may wait to refresh the views of a session's comm feed.</summary>
+	public static readonly TimeSpan ChannelRefresh = TimeSpan.FromMilliseconds(150);
+
 	/// <summary>
 	/// A session over <paramref name="terminal"/>, with its own feeds. They are built here, not on first use, so
 	/// they listen before the connection carries anything (see
@@ -79,11 +82,13 @@ public sealed class CharacterSession(PlayTerminalServiceHost terminal, ICommFeed
 			CommHistoryService server => server.For(() => terminal.Identity?.Character),
 			var other => other
 		};
+		var time = services.GetService<TimeProvider>() ?? TimeProvider.System;
 		// The play connection too: a reconnect logs in again without replaying what was missed, so the feed pulls
-		// it from the server.
-		var comms = new OobCommFeed(terminal.OobChannels, history: history, connection: terminal);
+		// it from the server. Channel lines refresh the views at most once a ChannelRefresh, so a busy channel does
+		// not redraw Play once a line while the player types.
+		var comms = new OobCommFeed(terminal.OobChannels, time, history, terminal, ChannelRefresh);
 		var who = new ChannelWhoFeed(terminal.OobChannels, history);
-		var typing = new TypingRoster(terminal.OobChannels, services.GetService<TimeProvider>() ?? TimeProvider.System);
+		var typing = new TypingRoster(terminal.OobChannels, time);
 		// A closed connection is told nothing more, so whoever it showed typing is gone with it.
 		terminal.ConnectionStateChanged += connected =>
 		{
