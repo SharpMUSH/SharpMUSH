@@ -76,6 +76,13 @@
     color: var(--text-dim);
 }
 
+/* A sound, the quiet time and the volume sit beside their names, one width so they line up. */
+.play-prefs-list ::deep .play-prefs-control {
+    flex: 0 0 16rem;
+    width: 16rem;
+    margin: 0;
+}
+
 @container page (max-width: 48rem) {
     .play-prefs-list {
         padding: var(--space-2) var(--space-4) var(--space-4);

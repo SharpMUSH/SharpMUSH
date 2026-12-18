@@ -5,23 +5,51 @@ namespace SharpMUSH.Client.Services;
 /// <summary>
 /// Runs the player's highlight rules (<see cref="HighlightRules"/>) over the play terminal's lines: gives every
 /// server line a rule matches its look, marks and rewrites (<see cref="HighlightHtml"/>), hides it when a rule
-/// says to, and plays the sound or raises the notification once per frame.
+/// says to, and plays the sound or raises the notification once per frame. Then plays the notification sound for
+/// the line's kind (<see cref="NotificationSounds"/>): a page, a channel line, or anything else.
 /// </summary>
 /// <remarks>
 /// <para>The look is applied to every line that comes through the terminal, the screen a reload restores
-/// included, so a highlight survives a reload. An alert fires only for a line from a numbered frame the session
-/// has not alerted for before (<see cref="TerminalResumeSlot.TryClaimAlert"/>): a restored screen carries no
-/// frame number, a replay after a reconnect or a reload skips the frames already claimed, and earlier lines
+/// included, so a highlight survives a reload. A sound or a notification plays only for a line from a numbered frame
+/// the session has not alerted for before (<see cref="TerminalResumeSlot.TryClaimAlert"/>): a restored screen carries
+/// no frame number, a replay after a reconnect or a reload skips the frames already claimed, and earlier lines
 /// brought back from the kept log come through as not live (<see cref="ITerminalService.MarkEarlier"/>).</para>
-/// <para>One frame can hold several lines; the first that alerts claims the frame, so a frame alerts once.</para>
+/// <para>One frame can hold several lines. A frame raises one rule alert, from its first line a rule alerts for, and
+/// one kind's sound, from its first line with one. A kind's sound is left out for a line whose rule plays a sound of
+/// its own or hides it, and for lines that arrive just after the player sent something (<see cref="Sent"/>), which are
+/// mostly the game echoing it back.</para>
 /// </remarks>
 /// <param name="rules">Resolved on the first server line, so building the terminal does not build the account's services.</param>
-public sealed class TerminalHighlights(Lazy<IHighlightMatcherSource> rules, Lazy<TerminalAlerts> alerts)
+/// <param name="sounds">The notification sounds; none, and only the rules alert.</param>
+/// <param name="shown">Whether the terminal's character is the one the tab shows; none, and it always is.</param>
+public sealed class TerminalHighlights(
+	Lazy<IHighlightMatcherSource> rules,
+	Lazy<TerminalAlerts> alerts,
+	Lazy<INotificationSoundSource>? sounds = null,
+	Func<bool>? shown = null,
+	TimeProvider? time = null)
 {
-	// For a terminal with no resume slot (a guest): the frame last alerted for, so one frame alerts once.
-	private long _lastAlerted;
+	/// <summary>How long after the player sends a line the game's lines play no kind's sound.</summary>
+	public static readonly TimeSpan EchoWindow = TimeSpan.FromSeconds(2);
 
-	/// <summary>Marks <paramref name="line"/> and alerts for it, as the rules say.</summary>
+	private readonly TimeProvider _time = time ?? TimeProvider.System;
+
+	// The frame this terminal last claimed: its later lines may still alert, each kind once.
+	private long _claimed;
+	private long _ruleAlerted;
+	private long _cued;
+	private long _sentAt = long.MinValue;
+
+	/// <summary>
+	/// The server started a fresh session, whose frames number from 1 again: the frames this terminal claimed and
+	/// alerted for were the old session's, and a new frame with the same number is still new.
+	/// </summary>
+	public void Restarted() => _claimed = _ruleAlerted = _cued = 0;
+
+	/// <summary>The player sent a line: what comes back in the next moments is mostly its echo, and plays no kind's sound.</summary>
+	public void Sent() => _sentAt = _time.GetTimestamp();
+
+	/// <summary>Marks <paramref name="line"/> and alerts for it, as the rules and the sounds say.</summary>
 	/// <param name="live">The line just arrived from the server, rather than being shown again.</param>
 	/// <param name="slot">Where the session keeps the frame it last alerted for, when it keeps one.</param>
 	/// <param name="who">The character the terminal plays, for the notification's title.</param>
@@ -29,22 +57,46 @@ public sealed class TerminalHighlights(Lazy<IHighlightMatcherSource> rules, Lazy
 	{
 		if (line.Source != TerminalLineSource.Server) return;
 		var matcher = rules.Value.Matcher;
-		if (matcher.IsEmpty || matcher.Match(line.Text, line.Comm) is not HighlightHit hit) return;
+		var hit = !matcher.IsEmpty && matcher.Match(line.Text, line.Comm) is HighlightHit found ? found : null;
+		if (hit is not null) Mark(line, hit);
+		if (!live || line.Seq <= 0) return;
 
+		var settings = sounds?.Value.Current ?? NotificationSoundSettings.Default;
+		var alerting = hit is { } rule && (rule.Sound != SoundChoice.None || rule.Notify) && _ruleAlerted != line.Seq ? hit : null;
+		var cues = settings.For(line.Comm) != SoundChoice.None && _cued != line.Seq
+			&& hit is not ({ Hide: true } or { Sound: not SoundChoice.None }) && !JustSent();
+		if ((alerting is null && !cues) || !Claim(line.Seq, slot)) return;
+
+		if (alerting is not null)
+		{
+			_ruleAlerted = line.Seq;
+			_ = alerts.Value.AlertAsync(alerting, line.Text, who, settings.Volume);
+		}
+
+		if (cues)
+		{
+			_cued = line.Seq;
+			_ = alerts.Value.CueAsync(line.Comm, settings, shown);
+		}
+	}
+
+	private static void Mark(TerminalLine line, HighlightHit hit)
+	{
 		line.Highlight = hit.Line;
 		line.Hidden = hit.Hide;
 		// A line whose shown text is not its plain text (a picture, a drawn table) takes no marks: none can be placed.
 		if (!hit.KeepsText && HighlightHtml.Apply(line.Html, line.Text, hit) is string marked) line.MarkedHtml = marked;
-		if (!live || line.Seq <= 0 || (hit.Sound == HighlightSound.None && !hit.Notify) || !Claim(line.Seq, slot)) return;
-		_ = alerts.Value.AlertAsync(hit, line.Text, who);
 	}
+
+	private bool JustSent() => _sentAt != long.MinValue && _time.GetElapsedTime(_sentAt) < EchoWindow;
 
 	private bool Claim(long seq, TerminalResumeSlot? slot)
 	{
-		if (slot is { Revoked: false }) return slot.TryClaimAlert(seq);
-		// A fresh session numbers from 1 again, so any frame but the one just alerted for is new.
-		if (seq == _lastAlerted) return false;
-		_lastAlerted = seq;
+		// A frame claimed already is this terminal's: its later lines may still alert, as the frame's first did not.
+		if (seq == _claimed) return true;
+		// A fresh session numbers from 1 again, so with no slot any frame but the one claimed is new.
+		if (slot is { Revoked: false } && !slot.TryClaimAlert(seq)) return false;
+		_claimed = seq;
 		return true;
 	}
 }

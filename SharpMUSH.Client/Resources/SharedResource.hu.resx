@@ -10150,6 +10150,24 @@
   <data name="TermHlSoundKnock" xml:space="preserve">
     <value>Kopogás</value>
   </data>
+  <data name="TermHlSoundBell" xml:space="preserve">
+    <value>Harang</value>
+  </data>
+  <data name="TermHlSoundPop" xml:space="preserve">
+    <value>Pattanás</value>
+  </data>
+  <data name="TermHlSoundRise" xml:space="preserve">
+    <value>Emelkedés</value>
+  </data>
+  <data name="TermHlSoundChirp" xml:space="preserve">
+    <value>Csiripelés</value>
+  </data>
+  <data name="TermHlSoundTweet" xml:space="preserve">
+    <value>Csipogás</value>
+  </data>
+  <data name="TermHlSoundWarble" xml:space="preserve">
+    <value>Trilla</value>
+  </data>
   <data name="TermHlPreviewSound" xml:space="preserve">
     <value>Hang lejátszása</value>
   </data>

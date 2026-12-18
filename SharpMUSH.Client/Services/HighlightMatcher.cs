@@ -43,7 +43,7 @@ public sealed record HighlightMark(int Start, int Length, HighlightLook Look, st
 /// <param name="Marks">The parts of the line rules target, in order along the line.</param>
 /// <param name="Rewrite">The text shown in place of the whole line, or none.</param>
 /// <param name="Hide">The line is not shown.</param>
-public sealed record HighlightHit(HighlightRule Rule, HighlightLook Line, IReadOnlyList<HighlightMark> Marks, HighlightSound Sound,
+public sealed record HighlightHit(HighlightRule Rule, HighlightLook Line, IReadOnlyList<HighlightMark> Marks, string Sound,
 	bool Notify, bool Hide = false, string? Rewrite = null)
 {
 	/// <summary>The line is shown as it was sent, apart from its look.</summary>
@@ -89,14 +89,14 @@ public sealed class HighlightMatcher
 		var line = HighlightLook.None;
 		string? lineRewrite = null;
 		var marks = new List<HighlightMark>();
-		var sound = HighlightSound.None;
+		var sound = SoundChoice.None;
 		var notify = false;
 		var hide = false;
 		foreach (var (rule, regex) in _rules)
 		{
 			if (!Applies(rule.Lines, comm) || Find(regex, plain) is not System.Text.RegularExpressions.Match match) continue;
 			first ??= rule;
-			if (sound == HighlightSound.None) sound = rule.Sound;
+			if (sound == SoundChoice.None) sound = rule.Sound;
 			notify |= rule.Notify;
 			hide |= rule.Hide;
 			var look = new HighlightLook(rule.Colour, rule.Paint, rule.Style);

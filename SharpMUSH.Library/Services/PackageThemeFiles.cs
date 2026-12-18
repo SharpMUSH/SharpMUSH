@@ -9,8 +9,8 @@ using SharpMUSH.Library.Services.Interfaces;
 namespace SharpMUSH.Library.Services;
 
 /// <summary>
-/// Reads the stylesheets and pictures a theme package's themes name (format 1.22), and the pictures a package's wiki
-/// pages show (<c>images:</c>, format 1.26), once, before the manifest is planned: the plan carries them, so the review
+/// Reads the stylesheets and pictures a theme package's themes name (format 1.22), the pictures a package's wiki
+/// pages show (<c>images:</c>, format 1.26), and the sounds a sound pack carries (format 1.30), once, before the manifest is planned: the plan carries them, so the review
 /// screen and the apply see the same files. Each stylesheet is checked as a staff-written one is
 /// (<see cref="ThemeStylesheet.Validate"/>), with its pictures named by their path in the package.
 /// </summary>
@@ -19,7 +19,10 @@ public static partial class PackageThemeFiles
 	/// <summary>The largest picture a theme may carry.</summary>
 	public const int MaxImageBytes = 4 * 1024 * 1024;
 
-	/// <summary>The most picture bytes one package may carry in all.</summary>
+	/// <summary>The largest sound a sound pack may carry.</summary>
+	public const int MaxSoundBytes = 2 * 1024 * 1024;
+
+	/// <summary>The most picture or sound bytes one package may carry in all.</summary>
 	public const long MaxTotalBytes = 32L * 1024 * 1024;
 
 	/// <summary>
@@ -31,7 +34,7 @@ public static partial class PackageThemeFiles
 	/// <summary>True when a theme's stylesheet or a picture has yet to be read.</summary>
 	public static bool NeedsFiles(PackageManifest manifest)
 		=> manifest.PortalThemes.Any(theme => !theme.Loaded) || manifest.WikiImages.Any(image => image.Content is null)
-			|| manifest.PortalLayouts.Any(layout => !layout.Loaded);
+			|| manifest.PortalLayouts.Any(layout => !layout.Loaded) || manifest.PackedSounds.Any(pack => !pack.Loaded);
 
 	/// <summary>
 	/// <paramref name="manifest"/> with every theme's stylesheet and pictures read from <paramref name="files"/>, or
@@ -48,7 +51,7 @@ public static partial class PackageThemeFiles
 
 		if (files is null)
 		{
-			return new Error<string>($"{manifest.Name} ships {(manifest.PortalThemes.Count > 0 ? "theme files" : manifest.PortalLayouts.Count > 0 ? "layout files" : "pictures")}, and there is nothing to read them from.");
+			return new Error<string>($"{manifest.Name} ships {(manifest.PortalThemes.Count > 0 ? "theme files" : manifest.PortalLayouts.Count > 0 ? "layout files" : manifest.PackedSounds.Count > 0 ? "sounds" : "pictures")}, and there is nothing to read them from.");
 		}
 
 		var problems = new List<string>();
@@ -178,14 +181,51 @@ public static partial class PackageThemeFiles
 			}
 		}
 
-		var what = manifest.PortalThemes.Count > 0 ? "Theme files" : manifest.PortalLayouts.Count > 0 ? "Layout files" : "Pictures";
+		var packs = new List<PackageSoundPackSpec>();
+		foreach (var pack in manifest.PackedSounds)
+		{
+			var sounds = new List<PackageSoundSpec>();
+			foreach (var sound in pack.Sounds)
+			{
+				cancellationToken.ThrowIfCancellationRequested();
+				switch (await files.ReadFileAsync(sound.File, Math.Min(MaxSoundBytes, remaining), cancellationToken))
+				{
+					case byte[] bytes when SoundProblem(sound.File, bytes) is { } problem:
+						problems.Add($"{pack.Id}: {problem}");
+						break;
+					case byte[] bytes:
+						remaining -= bytes.LongLength;
+						sounds.Add(sound with { Content = bytes });
+						break;
+					case NotFound:
+						problems.Add($"{pack.Id}: {sound.File} is not in the package.");
+						break;
+					case PackageFileTooLarge large when large.Length > MaxSoundBytes:
+						problems.Add($"{pack.Id}: {sound.File} is larger than {MaxSoundBytes / (1024 * 1024)} MB.");
+						break;
+					case PackageFileTooLarge:
+						return new Error<string>(
+							$"Sounds cannot be read: the package's sounds are larger than {MaxTotalBytes / (1024 * 1024)} MB in all.");
+					case Error<string> error:
+						return new Error<string>($"Sounds cannot be read: {error.Value}");
+				}
+			}
+
+			packs.Add(pack with { Sounds = sounds });
+		}
+
+		var what = manifest.PortalThemes.Count > 0 ? "Theme files"
+			: manifest.PortalLayouts.Count > 0 ? "Layout files"
+			: manifest.PackedSounds.Count > 0 ? "Sounds"
+			: "Pictures";
 		return problems.Count > 0
 			? new Error<string>($"{what} cannot be used: {string.Join(" ", problems)}")
 			: manifest with
 			{
 				Themes = manifest.Themes is null ? null : themes,
 				Images = manifest.Images is null ? null : wikiImages,
-				Layouts = manifest.Layouts is null ? null : layouts
+				Layouts = manifest.Layouts is null ? null : layouts,
+				SoundPacks = manifest.SoundPacks is null ? null : packs
 			};
 	}
 
@@ -194,7 +234,8 @@ public static partial class PackageThemeFiles
 		=> manifest.PortalThemes.Sum(theme => theme.Images.Sum(image => (long)(image.Content?.Length ?? 0))
 			+ 2L * (theme.Stylesheet?.Length ?? 0))
 			+ manifest.WikiImages.Sum(image => (long)(image.Content?.Length ?? 0))
-			+ manifest.PortalLayouts.Sum(layout => 2L * (layout.Stylesheet?.Length ?? 0));
+			+ manifest.PortalLayouts.Sum(layout => 2L * (layout.Stylesheet?.Length ?? 0))
+			+ manifest.PackedSounds.Sum(pack => pack.Sounds.Sum(sound => (long)(sound.Content?.Length ?? 0)));
 
 	/// <summary>
 	/// <paramref name="css"/> with each picture <paramref name="theme"/> carries pointed at <paramref name="address"/>'s
@@ -263,6 +304,12 @@ public static partial class PackageThemeFiles
 		return Matches(type, bytes) ? null : $"{file} is not the kind of picture its name says.";
 	}
 
+	/// <summary>Why <paramref name="bytes"/> cannot be the sound <paramref name="file"/> says it is, or null.</summary>
+	private static string? SoundProblem(string file, byte[] bytes)
+		=> bytes.Length == 0 ? $"{file} is empty."
+			: Matches(PackageSoundTypes.For(file), bytes) ? null
+			: $"{file} is not the kind of audio file its name says.";
+
 	/// <summary>Whether <paramref name="bytes"/> start the way a file of <paramref name="type"/> does.</summary>
 	private static bool Matches(string? type, byte[] bytes)
 	{
@@ -277,6 +324,13 @@ public static partial class PackageThemeFiles
 			"image/gif" => At(0, "GIF87a") || At(0, "GIF89a"),
 			"image/webp" => At(0, "RIFF") && At(8, "WEBP"),
 			"image/avif" => At(4, "ftyp") && (At(8, "avif") || At(8, "avis")),
+			// An MP3 opens with its ID3 tag or straight on a frame, whose first 11 bits are set.
+			"audio/mpeg" => At(0, "ID3") || (bytes.Length >= 2 && bytes[0] == 0xFF && (bytes[1] & 0xE0) == 0xE0),
+			"audio/ogg" => At(0, "OggS"),
+			"audio/wav" => At(0, "RIFF") && At(8, "WAVE"),
+			"audio/mp4" => At(4, "ftyp"),
+			"audio/webm" => Starts(0x1A, 0x45, 0xDF, 0xA3),
+			"audio/flac" => At(0, "fLaC"),
 			_ => false
 		};
 	}

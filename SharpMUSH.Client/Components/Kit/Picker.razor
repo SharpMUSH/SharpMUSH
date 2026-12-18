@@ -1,0 +1,195 @@
+@typeparam TItem
+@inject IJSRuntime JS
+@inject ILogger<Picker<TItem>> Logger
+@implements IAsyncDisposable
+
+@* A picker for choosing one thing out of many, as a board rather than a list: a search across the top, a column of
+   buttons down the side that jumps to each section, and the items as tiles, section by section. Clicking a tile, or
+   Enter on it, picks it. A tile can carry action buttons beside it (TileActions); one that names a key with
+   data-picker-key (" " for Space, "f") also runs from that key on the tile. The arrow keys move between tiles as
+   they are laid out (js/picker.js). Sections with no item the search finds are left out. *@
+<div class="@($"picker {Class}")" @ref="_root">
+    <MudTextField @ref="_search" T="string" Value="_query" ValueChanged="SearchAsync" Immediate="true" Placeholder="@SearchLabel"
+                  Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start"
+                  AdornmentIcon="@Icons.Material.Outlined.Search" Class="picker-search"
+                  UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = SearchLabel, ["name"] = "picker-search" })" />
+    @{ var sections = Visible().ToList(); }
+    <div class="picker-body">
+        @if (sections.Count > 1)
+        {
+            <nav class="picker-rail" aria-label="@SectionsLabel">
+                @foreach (var section in sections)
+                {
+                    <button type="button" class="picker-rail-button" title="@section.Title" aria-label="@section.Title"
+                            data-rail="@section.Key" @onclick="() => ShowAsync(section.Key)">
+                        @if (section.Icon is { } icon)
+                        {
+                            <MudIcon Icon="@icon" Size="Size.Small" />
+                        }
+                        else
+                        {
+                            <span aria-hidden="true">@section.Mark</span>
+                        }
+                    </button>
+                }
+            </nav>
+        }
+        <div class="picker-sections">
+            @if (sections.Count == 0)
+            {
+                <p class="picker-empty" role="status">@NoMatch(_query ?? "")</p>
+            }
+            @foreach (var section in sections)
+            {
+                <section class="picker-section" data-section="@section.Key" aria-labelledby="@($"picker-{_id}-{section.Key}")">
+                    <h3 class="picker-heading" id="@($"picker-{_id}-{section.Key}")">@section.Title</h3>
+                    @if (section.Note is { } note)
+                    {
+                        <p class="picker-note">@note</p>
+                    }
+                    <ul class="picker-grid">
+                        @foreach (var item in section.Items)
+                        {
+                            var key = Key(item);
+                            var current = key == Current;
+                            <li class="@($"picker-tile{(current ? " picker-tile-current" : "")}")" data-key="@key">
+                                <button type="button" class="picker-tile-choose" tabindex="-1" aria-current="@(current ? "true" : null)"
+                                        title="@(TileTitle?.Invoke(item))" @onclick="() => OnPick.InvokeAsync(item)">
+                                    @TileContent(item)
+                                    @if (current)
+                                    {
+                                        <MudIcon Icon="@Icons.Material.Outlined.Check" Size="Size.Small" Class="picker-tile-check" aria-hidden="true" />
+                                        <span class="picker-sr">@CurrentLabel</span>
+                                    }
+                                </button>
+                                @if (TileActions is not null)
+                                {
+                                    <span class="picker-tile-actions">@TileActions(item)</span>
+                                }
+                            </li>
+                        }
+                    </ul>
+                </section>
+            }
+        </div>
+    </div>
+    @if (KeysHint is not null)
+    {
+        <p class="picker-keys">@KeysHint</p>
+    }
+</div>
+
+@code {
+    /// <summary>The sections, in the order the column lists them.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<PickerSection<TItem>> Sections { get; set; } = [];
+
+    /// <summary>An item's key, stable among the picker's items; the same item may sit in more than one section.</summary>
+    [Parameter, EditorRequired] public Func<TItem, string> Key { get; set; } = default!;
+
+    /// <summary>Whether an item answers the search; it gets the search as typed, never empty.</summary>
+    [Parameter, EditorRequired] public Func<TItem, string, bool> Matches { get; set; } = default!;
+
+    /// <summary>What a tile shows, inside the button that picks it.</summary>
+    [Parameter, EditorRequired] public RenderFragment<TItem> TileContent { get; set; } = default!;
+
+    /// <summary>Buttons beside a tile's own, such as play or star; give them <c>tabindex="-1"</c> and a key to run from.</summary>
+    [Parameter] public RenderFragment<TItem>? TileActions { get; set; }
+
+    /// <summary>A tile's tooltip.</summary>
+    [Parameter] public Func<TItem, string?>? TileTitle { get; set; }
+
+    /// <summary>The key of the item chosen now, marked on its tiles.</summary>
+    [Parameter] public string? Current { get; set; }
+
+    /// <summary>An item was picked.</summary>
+    [Parameter] public EventCallback<TItem> OnPick { get; set; }
+
+    [Parameter, EditorRequired] public string SearchLabel { get; set; } = "";
+
+    /// <summary>The column of section buttons' name, for a screen reader.</summary>
+    [Parameter, EditorRequired] public string SectionsLabel { get; set; } = "";
+
+    /// <summary>What a screen reader hears on the current item's tile.</summary>
+    [Parameter, EditorRequired] public string CurrentLabel { get; set; } = "";
+
+    /// <summary>What shows when the search finds nothing, given the search.</summary>
+    [Parameter, EditorRequired] public Func<string, string> NoMatch { get; set; } = default!;
+
+    /// <summary>A line under the board naming its keys; null for none.</summary>
+    [Parameter] public string? KeysHint { get; set; }
+
+    /// <summary>Whether the search takes the focus as the picker opens.</summary>
+    [Parameter] public bool AutoFocus { get; set; } = true;
+
+    [Parameter] public string? Class { get; set; }
+
+    private readonly string _id = Guid.NewGuid().ToString("N")[..8];
+    private ElementReference _root;
+    private MudTextField<string>? _search;
+    private string? _query;
+    private bool _restart = true;
+
+    private IEnumerable<PickerSection<TItem>> Visible()
+    {
+        var query = _query?.Trim();
+        if (string.IsNullOrEmpty(query)) return Sections.Where(section => section.Items.Count > 0);
+        return Sections
+            .Select(section => section with { Items = section.Items.Where(item => Matches(item, query)).ToList() })
+            .Where(section => section.Items.Count > 0);
+    }
+
+    private Task SearchAsync(string? query)
+    {
+        _query = query;
+        _restart = true;
+        return Task.CompletedTask;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await CallAsync("SharpMUSH.Picker.attach", _root);
+            // A dialog's own focus trap takes the focus as it opens, so the search takes it back here.
+            if (AutoFocus && _search is not null) await FocusSearchAsync();
+        }
+        if (_restart)
+        {
+            _restart = false;
+            await CallAsync("SharpMUSH.Picker.start", _root);
+            return;
+        }
+        // Any other render may have changed the tiles: one stays in the Tab order, and the focus stays in the picker.
+        if (!firstRender) await CallAsync("SharpMUSH.Picker.keep", _root);
+    }
+
+    private Task ShowAsync(string key) => CallAsync("SharpMUSH.Picker.show", _root, key);
+
+    public async ValueTask DisposeAsync() => await CallAsync("SharpMUSH.Picker.detach", _root);
+
+    private async Task FocusSearchAsync()
+    {
+        try
+        {
+            await _search!.FocusAsync();
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException)
+        {
+            // The search is still there to click into.
+            Logger.LogDebug(ex, "The picker's search could not take the focus.");
+        }
+    }
+
+    // The keys and the jumps are extras: a picker whose script is missing or gone still picks by click.
+    private async Task CallAsync(string identifier, params object?[] args)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync(identifier, args);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException)
+        {
+            Logger.LogDebug(ex, "The picker's script call {Identifier} did not run.", identifier);
+        }
+    }
+}

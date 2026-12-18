@@ -1,0 +1,38 @@
+/* A sound's tile: its emoji large, its name beside it, and small round play and star buttons. */
+.sound-tile-emoji {
+    flex: none;
+    font-size: var(--text-xl);
+    line-height: 1;
+}
+
+.sound-tile-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sound-tile-play,
+.sound-tile-star {
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: color var(--motion-fade), border-color var(--motion-fade);
+}
+
+.sound-tile-play:hover,
+.sound-tile-star:hover {
+    color: var(--accent);
+    border-color: var(--accent-dim);
+}
+
+.sound-tile-star-on {
+    color: var(--accent);
+}

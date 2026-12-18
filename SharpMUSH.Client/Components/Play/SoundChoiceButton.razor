@@ -1,0 +1,68 @@
+@using SharpMUSH.Client.Services
+@inject IStringLocalizer<SharedResource> Loc
+@inject SoundShelf Shelf
+@inject SoundPackCatalog Packs
+@inject TerminalAlerts Alerts
+@inject IDialogService DialogService
+@implements IDisposable
+
+@* A sound setting's control: the sound chosen, as a button that opens the sound picker, and a button that plays it. A
+   pack sound the game no longer has reads as not installed. *@
+<div class="@($"sound-choice {Class}")">
+    <MudButton Variant="Variant.Outlined" Size="Size.Small" Disabled="Disabled" OnClick="OpenAsync" Class="sound-choice-open"
+               EndIcon="@Icons.Material.Outlined.ExpandMore"
+               UserAttributes="@(new Dictionary<string, object?> { ["name"] = Name, ["aria-haspopup"] = "dialog", ["aria-label"] = Loc["SoundChoiceOpen", Label, Describe()].Value })">
+        <span class="sound-choice-emoji" aria-hidden="true">@(Shelf.Find(Value)?.Emoji ?? "⚠")</span>
+        <span class="sound-choice-name">@Describe()</span>
+    </MudButton>
+    <MudIconButton Icon="@Icons.Material.Outlined.PlayArrow" Size="Size.Small" Disabled="@(Disabled || Value == SoundChoice.None)"
+                   OnClick="() => Alerts.PreviewAsync(Value, Volume)"
+                   aria-label="@Loc["PrefPlaySoundPreview", Label]" title="@Loc["PrefPlaySoundPreview", Label]" />
+</div>
+
+@code {
+    /// <summary>The sound chosen, as a <see cref="SoundChoice"/>.</summary>
+    [Parameter] public string Value { get; set; } = SoundChoice.None;
+
+    /// <summary>A sound was chosen in the picker.</summary>
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    /// <summary>What the sound is for, such as "Page sound": the picker's title and the buttons' names.</summary>
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+
+    /// <summary>The picker's title; null for "Choose a sound:" and <see cref="Label"/>.</summary>
+    [Parameter] public string? Title { get; set; }
+
+    /// <summary>How loud the play buttons play, from 0 to 100.</summary>
+    [Parameter] public int Volume { get; set; } = 100;
+
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>The open button's name attribute.</summary>
+    [Parameter] public string? Name { get; set; }
+
+    [Parameter] public string? Class { get; set; }
+
+    protected override void OnInitialized() => Packs.Changed += Refresh;
+
+    public void Dispose() => Packs.Changed -= Refresh;
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    /// <summary>The chosen sound's name: a pack sound's own, or "Not installed" once the game no longer has it.</summary>
+    private string Describe() => Shelf.Find(Value) switch
+    {
+        { Name: { } name } => name,
+        { } builtIn => Loc[$"TermHlSound{builtIn.Choice}"],
+        null => Loc["PrefPlaySoundMissing"]
+    };
+
+    private async Task OpenAsync()
+    {
+        var dialog = await DialogService.ShowAsync<SoundPicker>(Title ?? Loc["SoundPickerTitle", Label],
+            new DialogParameters<SoundPicker> { { p => p.Current, Value }, { p => p.Volume, Volume } },
+            new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium, CloseOnEscapeKey = true });
+        if (await dialog.Result is { Canceled: false, Data: string chosen })
+            await ValueChanged.InvokeAsync(chosen);
+    }
+}

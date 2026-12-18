@@ -15063,6 +15063,24 @@
   <data name="TermHlSoundKnock" xml:space="preserve">
     <value>Knock</value>
   </data>
+  <data name="TermHlSoundBell" xml:space="preserve">
+    <value>Bell</value>
+  </data>
+  <data name="TermHlSoundPop" xml:space="preserve">
+    <value>Pop</value>
+  </data>
+  <data name="TermHlSoundRise" xml:space="preserve">
+    <value>Rise</value>
+  </data>
+  <data name="TermHlSoundChirp" xml:space="preserve">
+    <value>Chirp</value>
+  </data>
+  <data name="TermHlSoundTweet" xml:space="preserve">
+    <value>Tweet</value>
+  </data>
+  <data name="TermHlSoundWarble" xml:space="preserve">
+    <value>Warble</value>
+  </data>
   <data name="TermHlPreviewSound" xml:space="preserve">
     <value>Play the sound</value>
   </data>
@@ -15320,6 +15338,108 @@
   </data>
   <data name="PrefPlayTools" xml:space="preserve">
     <value>Alerts, shortcuts and channel groups</value>
+  </data>
+  <data name="PrefPlaySounds" xml:space="preserve">
+    <value>Notification sounds</value>
+  </data>
+  <data name="PrefPlaySoundsOn" xml:space="preserve">
+    <value>Play sounds</value>
+  </data>
+  <data name="PrefPlaySoundsOnNote" xml:space="preserve">
+    <value>Play a sound when something new arrives in Play or the client: a page, a channel message, or anything else.</value>
+  </data>
+  <data name="PrefPlaySoundPages" xml:space="preserve">
+    <value>Pages</value>
+  </data>
+  <data name="PrefPlaySoundChannels" xml:space="preserve">
+    <value>Channel messages</value>
+  </data>
+  <data name="PrefPlaySoundActivity" xml:space="preserve">
+    <value>Everything else</value>
+  </data>
+  <data name="PrefPlaySoundPreview" xml:space="preserve">
+    <value>Hear the sound for {0}</value>
+  </data>
+  <data name="PrefPlaySoundMissing" xml:space="preserve">
+    <value>Not installed</value>
+  </data>
+  <data name="PrefPlaySoundMissingNote" xml:space="preserve">
+    <value>The game no longer has {0}, so the usual sound plays.</value>
+  </data>
+  <data name="SoundChoiceOpen" xml:space="preserve">
+    <value>{0}: {1}. Choose a sound</value>
+  </data>
+  <data name="SoundPickerTitle" xml:space="preserve">
+    <value>Choose a sound: {0}</value>
+  </data>
+  <data name="SoundPickerRuleTitle" xml:space="preserve">
+    <value>Choose a sound for this rule</value>
+  </data>
+  <data name="SoundPickerSearch" xml:space="preserve">
+    <value>Search sounds</value>
+  </data>
+  <data name="SoundPickerSections" xml:space="preserve">
+    <value>Sound sections</value>
+  </data>
+  <data name="SoundPickerFavorites" xml:space="preserve">
+    <value>Favorites</value>
+  </data>
+  <data name="SoundPickerRecent" xml:space="preserve">
+    <value>Recently used</value>
+  </data>
+  <data name="SoundPickerBuiltIn" xml:space="preserve">
+    <value>Built-in</value>
+  </data>
+  <data name="SoundPickerBuiltInNote" xml:space="preserve">
+    <value>Made by your browser, so they play on every game.</value>
+  </data>
+  <data name="SoundPickerNoMatch" xml:space="preserve">
+    <value>No sound matches “{0}”.</value>
+  </data>
+  <data name="SoundPickerChosen" xml:space="preserve">
+    <value>Chosen</value>
+  </data>
+  <data name="SoundPickerPlay" xml:space="preserve">
+    <value>Play {0}</value>
+  </data>
+  <data name="SoundPickerStar" xml:space="preserve">
+    <value>Favorite {0}</value>
+  </data>
+  <data name="SoundPickerFromPack" xml:space="preserve">
+    <value>{0} from {1}</value>
+  </data>
+  <data name="SoundPickerCreditBoth" xml:space="preserve">
+    <value>By {0} · {1}</value>
+  </data>
+  <data name="SoundPickerCreditBy" xml:space="preserve">
+    <value>By {0}</value>
+  </data>
+  <data name="SoundPickerCreditLicense" xml:space="preserve">
+    <value>License: {0}</value>
+  </data>
+  <data name="SoundPickerKeys" xml:space="preserve">
+    <value>Click a sound to choose it. On a sound, Enter chooses, Space plays it, F adds it to Favorites.</value>
+  </data>
+  <data name="PrefPlaySoundQuiet" xml:space="preserve">
+    <value>Quiet time</value>
+  </data>
+  <data name="PrefPlaySoundQuietNote" xml:space="preserve">
+    <value>Each kind plays its sound again only once it has been quiet this long, so a busy scene or a long listing plays one sound.</value>
+  </data>
+  <data name="PrefPlaySoundSeconds" xml:space="preserve">
+    <value>seconds</value>
+  </data>
+  <data name="PrefPlaySoundVolume" xml:space="preserve">
+    <value>Volume</value>
+  </data>
+  <data name="PrefPlaySoundVolumeNote" xml:space="preserve">
+    <value>How loud the sounds play, the alert sounds included.</value>
+  </data>
+  <data name="PrefPlaySoundBackground" xml:space="preserve">
+    <value>Only while out of sight</value>
+  </data>
+  <data name="PrefPlaySoundBackgroundNote" xml:space="preserve">
+    <value>Stay quiet while you are looking at the character. Sounds play when the tab is in the background, or the client shows another character.</value>
   </data>
   <data name="PrefPlayAlertsNote" xml:space="preserve">
     <value>Colour, hide or rewrite lines from the game, or play a sound or raise a notification when one matches.</value>
@@ -16016,6 +16136,27 @@
   </data>
   <data name="AdmLayoutStylesCopyName" xml:space="preserve">
     <value>{0} copy</value>
+  </data>
+  <data name="PkgKindSoundPack" xml:space="preserve">
+    <value>Sound pack</value>
+  </data>
+  <data name="PkgUninstallSoundPackBody" xml:space="preserve">
+    <value>Its sounds leave the sound picker, and players who chose one hear the usual sound instead.</value>
+  </data>
+  <data name="PkgSoundPacksCount" xml:space="preserve">
+    <value>Sound packs ({0})</value>
+  </data>
+  <data name="PkgSoundPacksSub" xml:space="preserve">
+    <value>Sounds the package installs. Players choose them for the notification sounds in Play and the client.</value>
+  </data>
+  <data name="PkgSoundPack" xml:space="preserve">
+    <value>Sound pack</value>
+  </data>
+  <data name="PkgSoundPackSounds" xml:space="preserve">
+    <value>Sounds</value>
+  </data>
+  <data name="PkgSoundPackBlocked" xml:space="preserve">
+    <value>Sound pack</value>
   </data>
   <data name="PkgKindLayoutStyle" xml:space="preserve">
     <value>Layout style</value>

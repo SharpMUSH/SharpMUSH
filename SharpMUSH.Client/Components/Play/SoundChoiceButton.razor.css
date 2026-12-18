@@ -1,0 +1,37 @@
+/* The chosen sound fills the control beside the button that plays it. */
+.sound-choice {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+}
+
+.sound-choice ::deep .sound-choice-open {
+    flex: 1;
+    min-width: 0;
+    justify-content: flex-start;
+    text-transform: none;
+}
+
+.sound-choice ::deep .sound-choice-open .mud-button-label {
+    min-width: 0;
+    justify-content: flex-start;
+}
+
+.sound-choice ::deep .sound-choice-open .mud-button-icon-end {
+    margin-left: auto;
+}
+
+.sound-choice-emoji {
+    flex: none;
+    margin-right: var(--space-3);
+    font-size: var(--text-md);
+    line-height: 1;
+}
+
+.sound-choice-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

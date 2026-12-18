@@ -165,6 +165,7 @@ public sealed record PackageManifest(
 			PackageKind.Ui => PackageContents.Ui,
 			PackageKind.Theme => PackageContents.Theme,
 			PackageKind.LayoutStyle => PackageContents.LayoutStyle,
+			PackageKind.SoundPack => PackageContents.SoundPack,
 			_ => PackageContents.None
 		};
 
@@ -185,6 +186,15 @@ public sealed record PackageManifest(
 
 	/// <summary>The portal layout styles the package ships; never null.</summary>
 	public IReadOnlyList<PackageLayoutSpec> PortalLayouts => Layouts ?? [];
+
+	/// <summary>
+	/// The sound packs the package ships (<c>sound_packs:</c>, format 1.30), when <see cref="Kind"/> is
+	/// <see cref="PackageKind.SoundPack"/>; otherwise null.
+	/// </summary>
+	public IReadOnlyList<PackageSoundPackSpec>? SoundPacks { get; init; }
+
+	/// <summary>The sound packs the package ships; never null.</summary>
+	public IReadOnlyList<PackageSoundPackSpec> PackedSounds => SoundPacks ?? [];
 
 	/// <summary>What the package declares beyond its objects; never null.</summary>
 	public PackageDeclarations Declared => Declarations ?? PackageDeclarations.None;
@@ -236,7 +246,10 @@ public enum PackageContents
 	Theme = 32,
 
 	/// <summary>Portal layout styles.</summary>
-	LayoutStyle = 64
+	LayoutStyle = 64,
+
+	/// <summary>Sound packs for Play's sounds.</summary>
+	SoundPack = 128
 }
 
 /// <summary>
@@ -286,7 +299,14 @@ public enum PackageKind
 	/// settings, and an optional stylesheet that applies while the layout style is on. Requires <c>layout_styles:</c>;
 	/// forbids <c>objects:</c>, <c>application:</c>, <c>binaries:</c>, <c>themes:</c> and the game-content blocks.
 	/// </summary>
-	LayoutStyle
+	LayoutStyle,
+
+	/// <summary>
+	/// Sound packs (format 1.30), written <c>kind: sound_pack</c>: audio files a player can choose for Play's notification
+	/// sounds and alert rules. Requires <c>sound_packs:</c>; forbids <c>objects:</c>, <c>application:</c>,
+	/// <c>binaries:</c>, <c>themes:</c>, <c>layout_styles:</c> and the game-content blocks.
+	/// </summary>
+	SoundPack
 }
 
 /// <summary>How a manifest writes each <see cref="PackageKind"/>: one lower-case word, or snake_case for two.</summary>
@@ -296,6 +316,7 @@ public static class PackageKindNames
 	public static string Text(PackageKind kind) => kind switch
 	{
 		PackageKind.LayoutStyle => "layout_style",
+		PackageKind.SoundPack => "sound_pack",
 		_ => kind.ToString().ToLowerInvariant()
 	};
 
@@ -397,7 +418,7 @@ public enum PackageApplicationDisplay
 public sealed record PackageFormatVersion(int Major, int Minor)
 {
 	/// <summary>The format version this parser implements.</summary>
-	public static PackageFormatVersion Supported { get; } = new(1, 29);
+	public static PackageFormatVersion Supported { get; } = new(1, 30);
 
 	public override string ToString() => Minor == 0 ? $"{Major}" : $"{Major}.{Minor}";
 }
