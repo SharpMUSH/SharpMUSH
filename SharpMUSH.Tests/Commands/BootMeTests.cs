@@ -84,6 +84,19 @@ public class BootMeTests : ServerTestBase
 	}
 
 	[Test]
+	public async Task OnlyConnectionsPastTheMinuteClose()
+	{
+		var player = await Player("BootMeMinute");
+		var under = await Duplicate(player.DbRef, TimeSpan.FromSeconds(59));
+		var over = await Duplicate(player.DbRef, TimeSpan.FromSeconds(61));
+
+		await BootMe(player);
+
+		await Assert.That(Connected(under)).IsTrue();
+		await Assert.That(Connected(over)).IsFalse();
+	}
+
+	[Test]
 	public async Task AnotherPlayersConnectionsAreUntouched()
 	{
 		var player = await Player("BootMeSelf");
