@@ -91,7 +91,8 @@ public class GuideMascotTests : TrackingBunitContext
 		var cut = Render<GuidePanel>(p => p.Add(x => x.Lesson, GuideCatalog.Player(GuidePath.Discord)[0]));
 		await Assert.That(cut.FindAll("img").Count).IsEqualTo(1);
 		await Assert.That(cut.Markup).Contains("help say");
-		await Assert.That(cut.Find(".guide-panel-heading").TextContent.Trim()).IsEqualTo("");
+		await Assert.That(cut.Find(".guide-panel-heading .guide-host").TextContent.Trim()).IsEqualTo("")
+			.Because("the heading shows Sharpie and the stop button, and the button's tip is a hover card shown only on hover");
 		await Assert.That(cut.Find(".guide-panel-heading button").GetAttribute("aria-label")).IsEqualTo("Stop this guide");
 		await Assert.That(cut.Markup).Contains("Read how a specific command works");
 		await Assert.That(cut.Find("img").GetAttribute("src")).Contains("sharpie-minimal.svg");

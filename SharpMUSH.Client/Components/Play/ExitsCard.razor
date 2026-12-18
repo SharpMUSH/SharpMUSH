@@ -9,8 +9,8 @@
    leaves the scene (asks first, in the payload's words), no image (the fallback tile). Dark exits
    are never sent, so none is invented. The keycap is the first alias; pressing a one-letter keycap
    goes, except while typing. Clicking Go or Look leaves focus in the input line (data-keeps-input). The destination's name shows under the exit's when they differ. Hover or
-   focus shows a preview with Go and Look, which stays while the pointer crosses to it. Rows is the
-   mobile Room sheet's list. *@
+   focus shows a preview with Go and Look, which stays while the pointer crosses to it: a hover card
+   (hover-card.js), in the top layer, so no theme or layout box can hide it. Rows is the mobile Room sheet's list. *@
 @if (Bare)
 {
     @Body
@@ -53,7 +53,7 @@ else
                 var e = exit;
                 var key = KeyOf(e);
                 var pictured = ImageUrlPolicy.IsRenderable(e.Dest?.Image?.Url);
-                <div class="exit exit--@StateName(e) @(pictured ? null : "exit--plain")">
+                <div class="exit exit--@StateName(e) @(pictured ? null : "exit--plain")" data-hover-host="@(!Rows)">
                     <button type="button" class="exit-go" data-keeps-input disabled="@string.IsNullOrWhiteSpace(e.Cmd)"
                             aria-keyshortcuts="@(KeysOn && IsSingleKey(key) ? key : null)" title="@(KeysOn && IsSingleKey(key) ? Loc["NavPlayExitKey", key!].Value : null)"
                             @onclick="() => TakeAsync(e)">
@@ -89,7 +89,7 @@ else
                     </button>
                     @if (!Rows)
                     {
-                        <div class="exit-preview" role="group" aria-label="@NameOf(e)">
+                        <div class="exit-preview" role="group" aria-label="@NameOf(e)" popover="manual" data-hover-card="start">
                             <div class="exit-preview-panel">
                                 @if (ImageUrlPolicy.IsRenderable(e.Dest?.Image?.Url))
                                 {

@@ -13,6 +13,10 @@ Two version numbers matter:
 
 - Package READMEs show their pictures: an image a `README.md` names by its path in the package (`![The sound picker](shots/picker.png)`) is read from the package with the README and shown in the README dialog, under Installed, Browse, a remote's README and a community collection's. An installed package keeps its README's pictures with its revision, so they show with no network and follow upgrades and rollbacks. PNG, JPEG, GIF, WebP, AVIF and SVG are shown, up to 4 MB each, 8 MB and 32 pictures per README; a picture that is missing or not what its name says is named in the install review and the README shows its description instead.
 
+### Fixed
+
+- Hovering an exit in Play's sidebar shows its whole preview beside the sidebar, over the game's output, in every theme. The preview and the guide's button tips open above the page, so no theme, frame or scrolling panel can cover or cut them.
+
 ## [1.2.2] - 2026-12-18
 
 ### Added
