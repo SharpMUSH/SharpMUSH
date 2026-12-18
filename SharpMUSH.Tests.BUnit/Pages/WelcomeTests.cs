@@ -106,30 +106,28 @@ public class WelcomeTests : BunitContext
 		await Assert.That(panel.FindAll("img").Count).IsEqualTo(0);
 	}
 
+	// Shown on hover and focus and closed by Escape in the browser (hover-card.js, tools/client-tests/hover-card.test.mjs):
+	// here, that the tip is a hover card in the top layer, under its control or lined up with its end.
 	[Test]
-	public async Task GuideTooltipSupportsFocusHoverAndEscapeWithoutActivatingControl()
+	public async Task GuideTooltipIsAHoverCardUnderItsControl()
 	{
-		var clicked = 0;
 		var tip = Render<GuideTooltip>(p => p
 			.Add(x => x.Text, "Stop this guide")
 			.AddChildContent(builder =>
 			{
 				builder.OpenElement(0, "button");
 				builder.AddAttribute(1, "aria-label", "Stop this guide");
-				builder.AddAttribute(2, "onclick", Microsoft.AspNetCore.Components.EventCallback.Factory.Create(this, () => clicked++));
 				builder.CloseElement();
 			}));
-		await Assert.That(tip.FindAll(".guide-tooltip-label").Count).IsEqualTo(0);
-		await tip.Find(".guide-tooltip").FocusInAsync();
-		await Assert.That(tip.Find(".guide-tooltip-label").TextContent).IsEqualTo("Stop this guide");
-		await tip.Find(".guide-tooltip").KeyDownAsync(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Escape" });
-		await Assert.That(tip.FindAll(".guide-tooltip-label").Count).IsEqualTo(0);
-		await Assert.That(clicked).IsEqualTo(0);
-		await tip.Find(".guide-tooltip").FocusOutAsync();
-		await tip.Find(".guide-tooltip").MouseEnterAsync();
-		await Assert.That(tip.FindAll(".guide-tooltip-label").Count).IsEqualTo(1);
-		await tip.Find(".guide-tooltip").MouseLeaveAsync();
-		await Assert.That(tip.FindAll(".guide-tooltip-label").Count).IsEqualTo(0);
+		var label = tip.Find(".guide-tooltip-label");
+		await Assert.That(tip.Find(".guide-tooltip").HasAttribute("data-hover-host")).IsTrue();
+		await Assert.That(label.GetAttribute("popover")).IsEqualTo("manual");
+		await Assert.That(label.GetAttribute("data-hover-card")).IsEqualTo("below");
+		await Assert.That(label.GetAttribute("aria-hidden")).IsEqualTo("true");
+		await Assert.That(label.TextContent).IsEqualTo("Stop this guide");
+
+		var end = Render<GuideTooltip>(p => p.Add(x => x.Text, "Open").Add(x => x.AlignEnd, true));
+		await Assert.That(end.Find(".guide-tooltip-label").GetAttribute("data-hover-card")).IsEqualTo("below-end");
 	}
 
 	[Test]

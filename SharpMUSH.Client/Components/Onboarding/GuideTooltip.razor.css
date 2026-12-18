@@ -1,19 +1,21 @@
-.guide-tooltip { position: relative; display: inline-flex; }
+.guide-tooltip { display: inline-flex; }
+
+/* A hover card (hover-card.js, shell.css) under its control and anchored to it; above it where the screen runs
+   out below, and turned the other way where it runs out at the side. */
 .guide-tooltip-label {
-    position: absolute;
-    top: 100%;
-    inset-inline-start: 0;
-    z-index: 5;
+    top: anchor(bottom);
+    left: anchor(left);
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    margin-top: var(--space-2);
     width: max-content;
     max-width: min(13rem, 65vw);
     padding: var(--space-3) var(--space-4);
     border: 1px solid var(--border);
     border-radius: 6px;
     background: var(--surface);
-    color: var(--text);
     font-size: var(--text-base);
     line-height: 1.4;
     white-space: normal;
     box-shadow: var(--shadow-pop);
 }
-.guide-tooltip-end .guide-tooltip-label { inset-inline-start: auto; inset-inline-end: 0; }
+.guide-tooltip-label[data-hover-card="below-end"] { left: auto; right: anchor(right); }

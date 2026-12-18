@@ -9,16 +9,23 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Added
+
+- A portal application section takes a `note`, a short line shown with its heading, such as the window a list covers ("Next 24 hours"): beside the heading in a Play sidebar panel, wrapping under it when the panel is narrow, and under it elsewhere. The app builder sets it as the section's Note, and the game's text view of an application shows it after the heading.
+
 ### Changed
 
 - Timelines in narrow places, such as an application's panel in Play's sidebar or a phone, draw each entry as a soft tile with the tag beside the title, the time under it and nothing indenting it; a code body drops its box, and an entry's action buttons read like its links, as accent words of the same size. An application panel in Play's sidebar heads its sections with small labels instead of nesting a card in the panel. Wide timelines, such as job messages and board comments, keep their layout.
 - Text in a narrow application panel, such as one in Play's sidebar under a framed theme, stays inside the panel instead of running past its edge.
 
+### Fixed
+
+- Hovering an exit in Play's sidebar shows its whole preview beside the sidebar, over the game's output, in every theme. The preview and the guide's button tips open above the page, so no theme, frame or scrolling panel can cover or cut them.
+
 ## [1.2.2] - 2026-12-18
 
 ### Added
 
-- A portal application section takes a `note`, a short line shown with its heading, such as the window a list covers ("Next 24 hours"): beside the heading in a Play sidebar panel, wrapping under it when the panel is narrow, and under it elsewhere. The app builder sets it as the section's Note, and the game's text view of an application shows it after the heading.
 - Notification sounds on Play and the multi-character client: Game preferences › Play has a Notification sounds card that turns them on and picks the sound for pages, for channel messages and for everything else (Chime, Ping, Knock, Bell, Pop, Rise, the soft bird calls Chirp, Tweet and Warble, or none), with a play button beside each. Each sound opens a sound picker: a search box, a column of buttons that jumps to Favorites, Recently used, Built-in and each installed pack, and the sounds as tiles with an emoji and a name. Clicking a tile chooses its sound; its play button (or Space) plays it without choosing, and its star (or F) adds it to Favorites. The arrow keys move between tiles. Favorites and recently used sounds are kept on the account. A burst of lines plays one sound: each kind sounds again only once it has been quiet for the quiet time (5 seconds by default). A volume slider sets how loud they play, alert rule sounds included, and "Only while out of sight" (on by default) keeps them quiet while you are looking at the character, so they play when the tab is in the background or the client shows another character. Lines that come straight back after you send something, and lines an alert rule hides or gives its own sound, play no kind's sound. Kept on the account, off until turned on. Alert rules choose their sound in the same picker, so a rule can play any installed pack's sound too.
 - Sound pack packages (`kind: sound_pack`, package format 1.30): staff install a package of audio files (mp3, ogg, opus, wav, m4a, webm or flac, up to 2 MB each) like a theme, and its sounds join the sound picker as a section of their own. Each sound can give an `emoji` for its tile and search words (`tags`). `GET api/sound-packs` lists the installed packs to anyone. A sound a player chose from a pack that is later removed plays the usual sound instead. Each file is checked to be the kind of audio its name says; a pack id another package already uses blocks the install, and these packages cannot be rolled back.
 - The wall prefixes (`wall_prefix`, `rwall_prefix`, `wizwall_prefix`) and the backup messages (`dump_message`, `dump_complete`, `dump_warning_1min`, `dump_warning_5min`) keep the colours they are set with: `@config/set wall_prefix=[ansi(hr,Announcement:)]` shows a red prefix on every `@wall`, and `config()` returns it formatted. The portal's configuration page edits them with the format menu. See `help @config formatted`.
