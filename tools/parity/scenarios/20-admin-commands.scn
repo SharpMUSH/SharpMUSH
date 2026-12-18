@@ -75,3 +75,9 @@ think [config(exits_connect_rooms)] [config(zone_control_zmp_only)] [config(nois
 ::as god
 @command/restrict @find=!FLAG^GAGGED
 ::as wiz
+
+::case admin.boot-me  @boot/me keeps a player's only connection (#3136)
+# PennMUSH boots only the player's other connections idle for over a minute (boot_player, bsd.c).
+::as alice
+@boot/me
+think still connected
