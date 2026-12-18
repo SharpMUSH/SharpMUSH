@@ -329,7 +329,10 @@ public sealed class SoundPackPackageInstallService(
 			Kind: PackageKind.SoundPack, PastMaximum: pastMaximum)
 		{ Credits = PackageCredits.Of(manifest) });
 		await registry.SetPackageDependenciesAsync(manifest.Name, dependencies);
-		var snapshot = new PackageRevisionSnapshot(manifest.Version.ToString(), [], [], [], Readme: request.Readme);
+		var snapshot = new PackageRevisionSnapshot(manifest.Version.ToString(), [], [], [], Readme: request.Readme)
+		{
+			ReadmePictures = request.ReadmePictures is { Count: > 0 } pictures ? pictures : null
+		};
 		await registry.AddPackageRevisionAsync(new PackageRevisionRecord(
 			manifest.Name, revision,
 			installed is null ? PackageRevisionKind.Install : PackageRevisionKind.Upgrade,

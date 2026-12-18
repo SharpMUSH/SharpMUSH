@@ -20,6 +20,9 @@ public sealed record ResolvedPackageManifest(PackageManifest Manifest, IReadOnly
 {
 	/// <summary>Actual snapshot bytes, for enforcing the batch's aggregate retention budget.</summary>
 	public long BinaryBytes { get; init; }
+
+	/// <summary>The pictures <see cref="Readme"/> shows from the package's own files, read with it.</summary>
+	public IReadOnlyList<PackageReadmePicture> ReadmePictures { get; init; } = [];
 }
 
 /// <summary>One source resolution path for ordinary and reviewed batch package operations.</summary>
@@ -27,6 +30,9 @@ public sealed class PackageManifestResolver(IPackageRegistryService registry, IP
 	IPackageManifestService manifests, PluginUploadStore uploads)
 {
 	private const long MaxBinaryBytes = 64 * 1024 * 1024;
+
+	/// <summary>Finds the pictures a README names; the pipeline is immutable, so one serves every resolution.</summary>
+	private static readonly WikiMarkdigPipeline Readmes = new();
 
 	/// <summary>Batch reviews refresh remote refs; ordinary operations may use their existing fetched snapshot.</summary>
 	public async Task<PackageManifestResolution> ResolveAsync(PackageBatchSource requested, bool refresh, CancellationToken cancellationToken)
@@ -100,6 +106,13 @@ public sealed class PackageManifestResolver(IPackageRegistryService registry, IP
 		if (catalogue && BundledPackages.Find(manifest.Name) is BundledPackages.Descriptor descriptor)
 			readme = BundledPackages.Readme(descriptor, manifest);
 		else if (await PackageReadme.ReadAsync(files, cancellationToken) is string text) readme = text;
+		IReadOnlyList<PackageReadmePicture> readmePictures = [];
+		if (readme is not null)
+		{
+			var pictures = await PackageReadmePictures.ReadAsync(Readmes.ReadmePictureUrls(readme), files, cancellationToken);
+			readmePictures = pictures.Pictures;
+			warnings.AddRange(pictures.Warnings);
+		}
 
 		if (PackageWikiBodies.NeedsFiles(manifest))
 		{
@@ -176,9 +189,16 @@ public sealed class PackageManifestResolver(IPackageRegistryService registry, IP
 			hash.AppendData(BitConverter.GetBytes(pair.Value.LongLength));
 			hash.AppendData(pair.Value);
 		}
+		// A README picture that changes is a change to what was reviewed, as the README's own text is.
+		foreach (var picture in readmePictures)
+		{
+			Add(picture.Path);
+			hash.AppendData(BitConverter.GetBytes(picture.Content.LongLength));
+			hash.AppendData(picture.Content);
+		}
 		return new ResolvedPackageManifest(manifest, warnings, fetched, remote, applyPath, files, readme,
 			Convert.ToHexStringLower(hash.GetHashAndReset()))
-		{ BinaryBytes = binaries.Values.Sum(bytes => bytes.LongLength) };
+		{ BinaryBytes = binaries.Values.Sum(bytes => bytes.LongLength), ReadmePictures = readmePictures };
 
 		void Add(string value)
 		{

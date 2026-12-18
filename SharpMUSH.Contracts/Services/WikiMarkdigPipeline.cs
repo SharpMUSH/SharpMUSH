@@ -99,10 +99,27 @@ public sealed class WikiMarkdigPipeline
 	/// that is not served here: the link becomes its text and the image its description. Absolute
 	/// <c>http</c>/<c>https</c>/<c>mailto</c> links, in-page <c>#</c> anchors and <c>[[wiki links]]</c> stay.
 	/// </summary>
-	public string RenderReadmeToHtml(string markdown)
+	public string RenderReadmeToHtml(string markdown) => RenderReadmeToHtml(markdown, _ => null);
+
+	/// <summary>
+	/// Renders a package's README as <see cref="RenderReadmeToHtml(string)"/> does, except that an image whose URL is a
+	/// path in the package shows the picture at <paramref name="picture"/>'s answer for that URL as written. An image it
+	/// has no answer for becomes its description.
+	/// </summary>
+	public string RenderReadmeToHtml(string markdown, Func<string, string?> picture)
 	{
 		ArgumentNullException.ThrowIfNull(markdown);
+		ArgumentNullException.ThrowIfNull(picture);
 		var document = Markdown.Parse(markdown, _pipeline);
+		foreach (var image in LocalImages(document))
+		{
+			if (picture(image.Url!) is { Length: > 0 } address)
+			{
+				image.Url = address;
+				image.SetData(PictureKey, true);
+			}
+		}
+
 		UnlinkUnreachable(document);
 		// A callout's or spoiler's title is Markdown the container renderer reads on its own; it keeps the same rule.
 		foreach (var container in document.Descendants<CustomContainer>())
@@ -113,10 +130,26 @@ public sealed class WikiMarkdigPipeline
 		return document.ToHtml(_pipeline);
 	}
 
+	/// <summary>
+	/// The URLs, as written, of the images a package's README shows from the package's own files: every image whose URL
+	/// is not an address, each once, in the order they appear.
+	/// </summary>
+	public IReadOnlyList<string> ReadmePictureUrls(string markdown)
+	{
+		ArgumentNullException.ThrowIfNull(markdown);
+		return LocalImages(Markdown.Parse(markdown, _pipeline)).Select(image => image.Url!).Distinct(StringComparer.Ordinal).ToList();
+	}
+
+	/// <summary>Marks an image whose package path <see cref="RenderReadmeToHtml(string, Func{string, string?})"/> pointed at its picture.</summary>
+	private static readonly object PictureKey = new();
+
+	private static IEnumerable<LinkInline> LocalImages(MarkdownDocument document)
+		=> document.Descendants<LinkInline>().Where(link => link.IsImage && link.Url is { Length: > 0 } && !Reachable(link.Url));
+
 	/// <summary>Turns every link in <paramref name="block"/> whose URL a README cannot reach into its text.</summary>
 	internal static void UnlinkUnreachable(ContainerBlock block)
 	{
-		foreach (var link in block.Descendants<LinkInline>().Where(l => !Reachable(l.Url)).ToList())
+		foreach (var link in block.Descendants<LinkInline>().Where(l => l.GetData(PictureKey) is not true && !Reachable(l.Url)).ToList())
 		{
 			Unlink(link);
 		}

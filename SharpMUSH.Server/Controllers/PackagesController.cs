@@ -132,11 +132,7 @@ public class PackagesController(
 		var remote = configured ?? new PackageRemoteRecord(
 			accepted!.Name, accepted.Url, PackageRemoteTrust.Community, accepted.Branch);
 
-		return await source.GetReadmeAsync(remote, "", null, cancellationToken) switch
-		{
-			string markdown => Ok(new ReadmeResponse(markdown, Markdown.RenderReadmeToHtml(markdown))),
-			Error<string> error => NotFound(error.Value)
-		};
+		return await RemoteReadmeAsync(remote, "", null, cancellationToken);
 	}
 
 	/// <summary>Scans selected live objects: attrs, flags, parents, and external dbrefs needing classification.</summary>
@@ -247,9 +243,9 @@ public class PackagesController(
 	/// </summary>
 	[HttpGet("{id}/readme")]
 	public async Task<ActionResult<ReadmeResponse>> GetInstalledReadme(string id)
-		=> await installer.GetReadmeAsync(id) switch
+		=> await InstalledPackageReadme.ReadAsync(registry, id) switch
 		{
-			string markdown => Ok(new ReadmeResponse(markdown, Markdown.RenderReadmeToHtml(markdown))),
+			PackageReadmeContent readme => Ok(RenderReadme(readme.Markdown, readme.Pictures)),
 			Library.DiscriminatedUnions.NotFound => NotFound($"'{id}' is not installed with a README.")
 		};
 
@@ -656,7 +652,8 @@ public class PackagesController(
 		var remote = fetched.Remote;
 		var applyRequest = new PackageApplyRequest(new(remote.Url, fetched.ApplyPath, fetched.Source.Commit, remote.Branch),
 			request.ConfigureAnswers ?? new Dictionary<string, string>(), request.Decisions ?? [], request.KeepRevisions,
-			request.AllowPluginCode, request.AllowPastMaximum, fetched.Readme);
+			request.AllowPluginCode, request.AllowPastMaximum, fetched.Readme)
+		{ ReadmePictures = fetched.ReadmePictures };
 		var outcome = await operations.RunAsync("apply", token => installer.ApplyAsync(manifest, applyRequest, token, fetched.Files),
 			cancellationToken, async _ => new BackupProvenance("pre-package", User?.FindFirstValue(ClaimTypes.NameIdentifier),
 				await registry.GetInstalledPackageAsync(manifest.Name) is InstalledPackageRecord ? "update" : "install",
@@ -803,9 +800,10 @@ public class PackagesController(
 		if (BundledPackages.IsCatalogueRemote(name))
 		{
 			var markdown = CatalogueReadme(path);
+			var packageId = (path ?? "").Trim().Trim('/');
 			return markdown is null
 				? NotFound($"'{path}' is not shipped with this server.")
-				: Ok(new ReadmeResponse(markdown, Markdown.RenderReadmeToHtml(markdown)));
+				: Ok(await RenderReadmeAsync(markdown, packageId.Length == 0 ? null : BundledPackages.Files(packageId), cancellationToken));
 		}
 
 		if (await registry.GetPackageRemoteAsync(name) is not PackageRemoteRecord remote)
@@ -813,10 +811,39 @@ public class PackagesController(
 			return NotFound($"No configured remote named '{name}'.");
 		}
 
-		return await source.GetReadmeAsync(remote, path ?? "", version, cancellationToken) switch
+		return await RemoteReadmeAsync(remote, path ?? "", version, cancellationToken);
+	}
+
+	/// <summary>
+	/// A README from <paramref name="remote"/> with the pictures it shows from the folder it is in, read at the same
+	/// commit; a source that cannot read the folder's files gives the README with each picture's description.
+	/// </summary>
+	private async Task<ActionResult<ReadmeResponse>> RemoteReadmeAsync(PackageRemoteRecord remote, string path, string? version,
+		CancellationToken cancellationToken)
+	{
+		if (source is IPackageReadmeSource pictured)
 		{
-			string markdown => Ok(new ReadmeResponse(markdown, Markdown.RenderReadmeToHtml(markdown))),
+			return await pictured.GetReadmeFilesAsync(remote, path, version, cancellationToken) switch
+			{
+				PackageReadmeFiles found => Ok(await RenderReadmeAsync(found.Markdown, found.Files, cancellationToken)),
+				Error<string> error => NotFound(error.Value)
+			};
+		}
+
+		return await source.GetReadmeAsync(remote, path, version, cancellationToken) switch
+		{
+			string markdown => Ok(RenderReadme(markdown, [])),
 			Error<string> error => NotFound(error.Value)
 		};
 	}
+
+	/// <summary><paramref name="markdown"/> rendered with the pictures it names that <paramref name="files"/> holds.</summary>
+	private static async Task<ReadmeResponse> RenderReadmeAsync(string markdown, IPackageFileSource? files,
+		CancellationToken cancellationToken)
+		=> RenderReadme(markdown,
+			(await PackageReadmePictures.ReadAsync(Markdown.ReadmePictureUrls(markdown), files, cancellationToken)).Pictures);
+
+	/// <summary><paramref name="markdown"/> rendered with <paramref name="pictures"/> in place of the images that name them.</summary>
+	private static ReadmeResponse RenderReadme(string markdown, IReadOnlyList<PackageReadmePicture> pictures)
+		=> new(markdown, Markdown.RenderReadmeToHtml(markdown, PackageReadmePictures.Addresses(pictures)));
 }
