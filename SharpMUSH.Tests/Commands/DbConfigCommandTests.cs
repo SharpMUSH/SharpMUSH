@@ -70,12 +70,20 @@ public class DbConfigCommandTests
 	[Test]
 	public async ValueTask PreviewWarnsThatRenamingCanBreakCode()
 	{
+		var mediator = WebAppFactoryArg.Services.GetRequiredService<IMediator>();
+		var god = (await mediator.Send(new GetObjectNodeQuery(God))).Expect<AnySharpObject>().Expect<SharpPlayer>();
+		var home = await mediator.Send(new CreateRoomCommand(TestIsolationHelpers.GenerateUniqueName("DbCfgWarnRoom"), god));
+		var wizard = await TestIsolationHelpers.CreateTestPlayerWithHandleAsync(WebAppFactoryArg.Services, mediator,
+			ConnectionService, "DbCfgWarnWiz", home);
+		await Parser.CommandParse(1, ConnectionService, MarkupText.Plain($"@set #{wizard.DbRef.Number}=WIZARD"));
 		var holder = await TestIsolationHelpers.CreateTestThingAsync(Parser, ConnectionService, "DbCfgWarn");
 		await Parser.CommandParse(1, ConnectionService, MarkupText.Plain($"&WARN-ME {holder}=kept"));
 
-		var messages = await AsGod("@dbconfig/preview attribute_tree_separators=-");
+		var before = WebAppFactoryArg.Notifications.CountFor(wizard.DbRef);
+		await Parser.CommandParse(wizard.Handle, ConnectionService, MarkupText.Plain("@dbconfig/preview attribute_tree_separators=-"));
 
-		await Assert.That(string.Join("\n", messages).Replace("\n", " ")).Contains("renaming can break code on those objects");
+		await Assert.That(string.Join("\n", WebAppFactoryArg.Notifications.For(wizard.DbRef).Skip(before)))
+			.Contains("renaming can break code on those objects");
 	}
 
 	[Test]
