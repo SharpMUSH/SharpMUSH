@@ -55,6 +55,7 @@ Two version numbers matter:
 
 ### Fixed
 
+- `max_dbref` stops building once the next object would take a number above it ("Sorry, there is no more room in the database."), and `max_logins` lets only wizards and Login power holders log in once that many connections have a player, showing `@motd/full` to the rest. `max_logins` is 0 (no limit) unless a game sets it. Turning `only_ascii_in_names` off lets names use letters outside ASCII.
 - Reverse video on `tone()` text in the portal draws a block in the tone's theme colour, with the text in the terminal's background colour, as telnet does. It no longer draws a pale block with coloured text. This works whichever of `ansi(i,...)` and `tone()` is outside.
 - A pose button a package refuses without giving a reason now says the game did not allow it, instead of showing an empty warning or nothing. Moving to another scene while the last one's buttons are still loading no longer leaves the last scene's buttons in place.
 

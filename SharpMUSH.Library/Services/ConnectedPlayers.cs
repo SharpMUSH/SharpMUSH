@@ -31,4 +31,13 @@ public static class ConnectedPlayers
 
 		return count;
 	}
+
+	/// <summary>
+	/// Whether <paramref name="maxLogins"/> connections already have a player logged in, so the next login
+	/// would be over <c>max_logins</c>; never, when it is 0. PennMUSH's <c>dump_messages</c> (<c>src/bsd.c</c>)
+	/// counts every connection with a player, hidden ones included, and the login being made, so the
+	/// one after the limit is the first refused.
+	/// </summary>
+	public static async ValueTask<bool> IsGameFullAsync(IConnectionService connections, uint maxLogins)
+		=> maxLogins > 0 && await connections.GetAll().CountAsync(connection => connection.Ref is not null) >= maxLogins;
 }

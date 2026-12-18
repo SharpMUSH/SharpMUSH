@@ -240,7 +240,7 @@ public record SharpMUSHOptions
 			MaxDepth: 10,
 			MaxGuestPennies: 1000000000,
 			MaxGuests: -1,
-			MaxLogins: 120,
+			MaxLogins: 0,
 			MaxNamedQRegisters: 50,
 			MaxParents: 10,
 			MaxPennies: 1000000000,

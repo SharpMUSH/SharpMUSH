@@ -32,7 +32,7 @@ These messages are intended for temporary announcements. A /connect or /wizard M
 | --- | --- |
 | /connect | all players on connect |
 | /wizard | connecting Wizards and Royalty |
-| /full | players failing to connect because all available connections are in use |
+| /full | players refused a login because `max_logins` players are already connected |
 | /down | mortals failing to connect when logins are disabled |
 
 @listmotd also says where the game reads its messages from: the stored texts or the Messages object.

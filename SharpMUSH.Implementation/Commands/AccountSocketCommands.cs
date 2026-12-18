@@ -188,7 +188,7 @@ public partial class Commands
 
 	private async ValueTask<Option<CallState>> AccountLoggedInAsync(long handle, SharpAccount account)
 	{
-		if (!Configuration.CurrentValue.Net.Logins)
+		if (await LoginsClosedAsync())
 		{
 			var linked = await AccountService.GetCharactersAsync(account.Id!);
 			if (!await AnyCharacterMayLoginAsync(linked))
@@ -290,7 +290,7 @@ public partial class Commands
 		}
 
 		// A new character holds no Login power, and CREATE puts it straight into play.
-		if (!Configuration.CurrentValue.Net.Logins)
+		if (await LoginsClosedAsync())
 		{
 			await NotifyLoginsDisabledAsync(handle);
 			return new None();
@@ -441,7 +441,7 @@ public partial class Commands
 			return new None();
 		}
 
-		if (!Configuration.CurrentValue.Net.Logins && !await PermissionService.CanLogin(new AnySharpObject(character)))
+		if (await LoginsClosedAsync() && !await PermissionService.CanLogin(new AnySharpObject(character)))
 		{
 			await NotifyLoginsDisabledAsync(handle, new AnySharpObject(character));
 			return new None();
@@ -601,7 +601,7 @@ public partial class Commands
 	}
 
 	/// <summary>
-	/// While <c>Net.Logins</c> is off, an account reaches its menu when any linked character passes PennMUSH's
+	/// While logins are off or the game is full, an account reaches its menu when any linked character passes PennMUSH's
 	/// <c>Can_Login</c> (a wizard, or a holder of the Login power); PLAY then asks it of the character played.
 	/// </summary>
 	private async ValueTask<bool> AnyCharacterMayLoginAsync(IReadOnlyList<SharpPlayer> characters) =>

@@ -40,8 +40,16 @@ public static partial class ObjectNames
 	/// An exit may be called <c>me</c> (PennMUSH <c>ok_name</c>'s <c>is_exit</c>).
 	/// </summary>
 	public static bool IsLegal(string name, bool isExit = false)
+		=> IsLegal(name, isExit, asciiOnly: true);
+
+	/// <summary>
+	/// Whether <paramref name="name"/> is a legal name, as <see cref="IsLegal(string, bool)"/> says, except that
+	/// letters outside ASCII are allowed unless <paramref name="asciiOnly"/> (the game's <c>only_ascii_in_names</c>,
+	/// PennMUSH <c>ok_name</c>, <c>src/predicat.c</c>).
+	/// </summary>
+	public static bool IsLegal(string name, bool isExit, bool asciiOnly)
 		=> NamePattern().IsMatch(name)
 			&& !name.StartsWith("#acct:", StringComparison.OrdinalIgnoreCase)
 			&& !(MagicCookies.Contains(name) && !(isExit && name.Equals("me", StringComparison.OrdinalIgnoreCase)))
-			&& name.EnumerateRunes().All(rune => rune.IsAscii);
+			&& (!asciiOnly || name.EnumerateRunes().All(rune => rune.IsAscii));
 }

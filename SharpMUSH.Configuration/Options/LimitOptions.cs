@@ -38,11 +38,11 @@ public record LimitOptions(
 	[property: SharpConfig(
 		Name = "max_logins",
 		Category = "Limit",
-		Description = "Maximum number of simultaneous logins allowed",
+		Description = "Most connections with a player logged in at once; past it only wizards and Login power holders may log in (0 for no limit)",
 		ValidationPattern = @"^\d+$",
 		Group = "Connections",
 		Order = 1,
-		Min = 1,
+		Min = 0,
 		Max = 10000)]
 	uint MaxLogins,
 

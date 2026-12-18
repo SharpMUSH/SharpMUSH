@@ -353,12 +353,10 @@ unconnected_idle_timeout 5m
 # flag and the IDLE command.
 keepalive_timeout 5m
 
-# Should there be a limit on the number of logins the MUSH
-# can accept? If your operating system has a limited number of
-# file descriptors per process, you should set this to 
-# that number - 8. If not, or if you like to live dangerously,
-# set this to 0.
-max_logins 120
+# The most connections that may have a player logged in at once.
+# Past it, only wizards and holders of the Login power may log in,
+# and others are shown @motd/full. 0 means no limit.
+max_logins 0
 
 # Should there be a limit on the number of concurrent guest logins the MUSH
 # will allow? This option can take 3 values:

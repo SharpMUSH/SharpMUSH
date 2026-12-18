@@ -35,7 +35,7 @@ Limits and other constants.
 - `max_dbref=<dbref>`: The highest dbref an object can have. If 0, there is no limit on database size.
 - `max_attrs_per_obj=<number>`: The most attributes an object can have, branches included. A set that would create more fails with `#-1 TOO MANY ATTRIBUTES`. From 10 to 1000000; 100000 by default.
 - `max_attribute_value_length=<number>`: The longest attribute value, in UTF-8 bytes of its plain text, that `valid(attrvalue, ...)` accepts. From 100 to 1000000; 65536 by default.
-- `max_logins=<number>`: The maximum number of connected players.
+- `max_logins=<number>`: The most connections that may have a player logged in at once. Past it, only wizards and holders of the Login power may log in, and anyone else is shown the full message (see [@motd]). 0, the default, is no limit.
 - `max_guests=<number>`: The maximum number of connected guests. If 0, no limit. If -1, limited by the number of guest players in the db.
 - `max_named_qregs=<number>`: Accepted but ignored: SharpMUSH does not limit named q-registers.
 - `connect_fail_limit=<count>`: Once an IP address has failed this many logins in ten minutes, its login attempts are refused until the oldest failure is ten minutes old, from 1 to 100.

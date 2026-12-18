@@ -331,7 +331,7 @@ keepalive_timeout 5m
 # file descriptors per process, you should set this to 
 # that number - 8. If not, or if you like to live dangerously,
 # set this to 0.
-max_logins 120
+max_logins 0
 
 # Should there be a limit on the number of concurrent guest logins the MUSH
 # will allow? This option can take 3 values:
