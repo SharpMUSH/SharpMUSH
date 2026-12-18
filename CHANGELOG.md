@@ -9,6 +9,10 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Changed
+
+- Timelines in narrow places, such as an application's panel in Play's sidebar or a phone, draw each entry as a soft tile with the tag beside the title, the time under it and nothing indenting it; a code body drops its box. An application panel in Play's sidebar heads its sections with small labels instead of nesting a card in the panel. Wide timelines, such as job messages and board comments, keep their layout.
+
 ## [1.2.2] - 2026-12-18
 
 ### Added

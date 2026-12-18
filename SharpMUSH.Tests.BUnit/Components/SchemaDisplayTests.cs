@@ -439,6 +439,24 @@ public class SchemaDisplayTests : BunitContext
 		}
 	}
 
+	/// <summary>
+	/// A timeline lays its entries out for its own width, so it sits in a box that is its query container: an element
+	/// is never its own container, and the page's width says nothing about a sidebar.
+	/// </summary>
+	[Test]
+	public async Task A_timeline_sits_in_the_box_its_narrow_layout_measures()
+	{
+		var cut = RenderDisplay(new SchemaElement(Kind: "timeline", RowsField: "entries"), Rows("entries", """
+			[{"author":"Ada","body":"one"}]
+			"""));
+
+		await Assert.That(cut.FindAll(".schema-timeline-box > ol.schema-timeline").Count).IsEqualTo(1);
+
+		var css = File.ReadAllText(Path.Join(ClientSource.RazorRoot, "Components/Schema/SchemaDisplay.razor.css"));
+		await Assert.That(css).Contains("container: schema-timeline / inline-size;");
+		await Assert.That(css).Contains("@container schema-timeline (max-width: 22rem)");
+	}
+
 	[Test]
 	public async Task An_mstring_timeline_body_draws_its_markup_and_a_plain_one_is_encoded()
 	{

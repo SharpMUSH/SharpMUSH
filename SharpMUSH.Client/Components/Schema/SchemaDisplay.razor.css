@@ -172,6 +172,100 @@
 	font-size: var(--text-sm);
 }
 
+/* A narrow timeline (Play's sidebar, a phone) gives its width to the words: each entry is a soft tile of its own
+   with no rule beside it, the tag stands beside the title with the time under it, and a code body drops its box.
+   A reply's tile sits in a little under the entry it answers; an unread one carries the accent down its edge. */
+.schema-timeline-box {
+	container: schema-timeline / inline-size;
+	min-width: 0;
+}
+
+@container schema-timeline (max-width: 22rem) {
+	.schema-timeline {
+		gap: var(--space-3);
+	}
+
+	.schema-timeline-entry,
+	.schema-timeline-entry--grouped,
+	.schema-timeline-entry--reply {
+		border-left: 0;
+		padding: var(--space-3);
+		background: var(--surface-2);
+		border-radius: 10px;
+	}
+
+	.schema-timeline-entry--reply {
+		margin-left: var(--space-3);
+	}
+
+	.schema-timeline-entry--starts {
+		border-top: 0;
+		margin-top: var(--space-2);
+	}
+
+	.schema-timeline-entry--unread.schema-timeline-entry--reply,
+	.schema-timeline-entry--unread:not(.schema-timeline-entry--grouped) {
+		box-shadow: inset 3px 0 0 var(--accent);
+	}
+
+	/* The title takes the first line beside the tag and the new mark; a zero-height break sends the time and what
+	   it answers to the line under them. */
+	.schema-timeline-head {
+		gap: 2px var(--space-2);
+		align-items: flex-start;
+		margin-bottom: 4px;
+	}
+
+	.schema-timeline-head::after {
+		content: "";
+		order: 3;
+		flex-basis: 100%;
+	}
+
+	.schema-timeline-author {
+		flex: 1 1 0;
+		min-width: 0;
+		font-size: var(--text-sm);
+		overflow-wrap: anywhere;
+	}
+
+	.schema-timeline-head ::deep .schema-timeline-tag {
+		order: 1;
+		height: 20px;
+		margin: 0;
+		padding: 0 var(--space-3);
+		font-size: var(--text-xs);
+	}
+
+	.schema-timeline-new {
+		order: 2;
+	}
+
+	.schema-timeline-time,
+	.schema-timeline-replyto {
+		order: 4;
+		font-size: var(--text-xs);
+	}
+
+	.schema-timeline-body {
+		font-size: var(--text-sm);
+	}
+
+	.schema-timeline-code {
+		padding: 0;
+		background: none;
+		font-size: var(--text-xs);
+	}
+
+	.schema-timeline-actions {
+		margin-top: var(--space-2);
+	}
+
+	.schema-timeline-link {
+		padding: 0;
+	}
+}
+
 .schema-markup {
 	font-family: var(--font-mono);
 	white-space: pre-wrap;

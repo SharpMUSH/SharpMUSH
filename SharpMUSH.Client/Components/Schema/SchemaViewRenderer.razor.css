@@ -10,6 +10,51 @@
 	padding: var(--space-5) var(--space-5) var(--space-5);
 }
 
+/* Inside an aside card (an application's panel in Play's sidebar) the panel is the card: its sections lose their own
+   frame, surface and theme marks and are headed by a small label in the body face, so the content keeps the width. */
+.kit-card--aside .schema-view ::deep .schema-section {
+	background: none;
+	backdrop-filter: none;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+	clip-path: none;
+	animation: none;
+}
+
+.kit-card--aside .schema-view ::deep .schema-section::after,
+.kit-card--aside .schema-view ::deep .schema-section > .theme-marks {
+	display: none;
+}
+
+.kit-card--aside .schema-view ::deep .schema-section > .kit-card-head {
+	min-height: 0;
+	margin: 0;
+	padding: 0 0 var(--space-2);
+	background: none;
+	border-bottom: 1px solid var(--border-soft);
+	border-radius: 0;
+}
+
+.kit-card--aside .schema-view ::deep .schema-section > .kit-card-head .kit-card-title {
+	padding: 0;
+	background: none;
+	box-shadow: none;
+	clip-path: none;
+	font-family: var(--font-ui);
+	font-size: var(--text-xs);
+	font-weight: 600;
+	font-style: normal;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--text-dim);
+	text-shadow: none;
+}
+
+.kit-card--aside .schema-view ::deep .schema-section > .kit-card-body {
+	padding: var(--space-3) 0 0;
+}
+
 .schema-title {
 	margin: 0;
 	font-size: var(--text-lg);
