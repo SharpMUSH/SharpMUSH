@@ -20,6 +20,12 @@ public sealed record PackageSoundPackSpec(string Id, string Name, IReadOnlyList<
 /// <param name="File">Its audio file's path in the package.</param>
 public sealed record PackageSoundSpec(string Id, string Name, string File)
 {
+	/// <summary>The emoji its tile shows (<c>emoji:</c>); null for the picker's own mark.</summary>
+	public string? Emoji { get; init; }
+
+	/// <summary>Words a search finds it by besides its name (<c>tags:</c>), lower case.</summary>
+	public IReadOnlyList<string> Tags { get; init; } = [];
+
 	/// <summary>The file's bytes, read before the package is planned; null until then.</summary>
 	public byte[]? Content { get; init; }
 

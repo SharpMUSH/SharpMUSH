@@ -148,6 +148,7 @@ builder.Services.AddSingleton<HighlightRules>();
 builder.Services.AddSingleton<SoundPackCatalog>();
 builder.Services.AddSingleton<TerminalAlerts>();
 builder.Services.AddSingleton<NotificationSounds>();
+builder.Services.AddSingleton<SoundShelf>();
 builder.Services.AddSingleton<DatabaseConversionService>();
 builder.Services.AddSingleton<ThemeService>();
 builder.Services.AddSingleton<CharacterLanguage>();

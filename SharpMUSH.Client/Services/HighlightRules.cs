@@ -82,10 +82,10 @@ public sealed class HighlightRules : IHighlightMatcherSource, IDisposable
 			if (rules.Count == HighlightRule.MaxRules) break;
 			if (Parse(element) is { Id.Length: > 0, Pattern: not null } rule
 				&& Enum.IsDefined(rule.Match) && Enum.IsDefined(rule.Lines)
-				&& Enum.IsDefined(rule.Colour) && Enum.IsDefined(rule.Sound)
+				&& Enum.IsDefined(rule.Colour) && SoundChoice.Normalize(rule.Sound, "") is { Length: > 0 } sound
 				&& Enum.IsDefined(rule.Target) && Enum.IsDefined(rule.Paint) && (rule.Style & ~HighlightStyle.All) == 0
 				&& ids.Add(rule.Id))
-				rules.Add(rule);
+				rules.Add(rule with { Sound = sound });
 		}
 		return rules;
 	}

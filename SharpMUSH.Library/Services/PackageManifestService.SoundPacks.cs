@@ -17,6 +17,15 @@ public partial class PackageManifestService
 	/// <summary>The longest name a sound may have.</summary>
 	public const int MaxSoundNameLength = 40;
 
+	/// <summary>The longest emoji a sound may show, in UTF-16 units: room for a joined sequence such as 🧑‍🚀.</summary>
+	public const int MaxSoundEmojiLength = 16;
+
+	/// <summary>The most search words one sound may give.</summary>
+	public const int MaxSoundTags = 8;
+
+	/// <summary>The longest search word.</summary>
+	public const int MaxSoundTagLength = 24;
+
 	private static readonly IReadOnlySet<string> KnownSoundPackKeys = new HashSet<string>(StringComparer.Ordinal)
 	{
 		"id", "name", "sounds"
@@ -24,7 +33,7 @@ public partial class PackageManifestService
 
 	private static readonly IReadOnlySet<string> KnownSoundKeys = new HashSet<string>(StringComparer.Ordinal)
 	{
-		"id", "name", "file"
+		"id", "name", "file", "emoji", "tags"
 	};
 
 	/// <summary>
@@ -183,7 +192,35 @@ public partial class PackageManifestService
 			ok = false;
 		}
 
-		return ok ? new PackageSoundSpec(id!, name, file!) : null;
+		var emoji = (entry.GetValueOrDefault("emoji") as string)?.Trim();
+		if (emoji is not null && (emoji.Length is 0 or > MaxSoundEmojiLength || emoji.Any(c => char.IsWhiteSpace(c) || char.IsAsciiLetterOrDigit(c))))
+		{
+			issues.Add(PackageManifestIssue.Error($"{path}.emoji",
+				$"'{emoji}' is not an emoji: one emoji, at most {MaxSoundEmojiLength} characters, no letters, digits or spaces."));
+			ok = false;
+		}
+
+		var tags = new List<string>();
+		foreach (var tag in ReadStringList(entry, "tags", issues).Select(tag => Collapse(tag).ToLowerInvariant()))
+		{
+			if (tag.Length is 0 or > MaxSoundTagLength)
+			{
+				issues.Add(PackageManifestIssue.Error($"{path}.tags", $"A search word is 1 to {MaxSoundTagLength} characters."));
+				ok = false;
+			}
+			else if (!tags.Contains(tag))
+			{
+				tags.Add(tag);
+			}
+		}
+
+		if (tags.Count > MaxSoundTags)
+		{
+			issues.Add(PackageManifestIssue.Error($"{path}.tags", $"A sound gives at most {MaxSoundTags} search words."));
+			ok = false;
+		}
+
+		return ok ? new PackageSoundSpec(id!, name, file!) { Emoji = emoji, Tags = tags } : null;
 	}
 
 	private static bool IsSoundId(string? id)

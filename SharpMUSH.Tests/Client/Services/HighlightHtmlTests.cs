@@ -11,7 +11,7 @@ public class HighlightHtmlTests
 	private static readonly HighlightLook BoldText = new(HighlightColour.Warn, HighlightPaint.Text, HighlightStyle.Bold);
 
 	private static HighlightHit Hit(params HighlightMark[] marks) =>
-		new(new HighlightRule("r", "x"), HighlightLook.None, marks, HighlightSound.None, false);
+		new(new HighlightRule("r", "x"), HighlightLook.None, marks, nameof(HighlightSound.None), false);
 
 	[Test]
 	public async Task A_mark_wraps_its_text_and_counts_an_entity_as_one_character()

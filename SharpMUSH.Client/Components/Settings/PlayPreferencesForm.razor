@@ -197,9 +197,8 @@
     };
 
     /// <summary>
-    /// A kind of line's sound: its name, the sounds to choose from (the portal's own, then each installed sound pack's,
-    /// named with the pack), and a button that plays the one chosen. Choosing one plays it, since the click that chose
-    /// it lets the browser play. A pack sound the game no longer has stays listed as chosen, saying so.
+    /// A kind of line's sound: its name, the sound chosen as a button that opens the sound picker, and a button that
+    /// plays it. Choosing one plays it. A pack sound the game no longer has stays chosen, saying so.
     /// </summary>
     private RenderFragment SoundRow(string name, string key, string label, string sound, NotificationSoundSettings sounds) => __builder =>
     {
@@ -212,43 +211,10 @@
                     <span class="play-prefs-note">@Loc["PrefPlaySoundMissingNote", sound]</span>
                 }
             </div>
-            <div class="play-prefs-control play-prefs-sound">
-                <MudSelect T="string" Value="sound" ValueChanged="@(v => SaveSoundAsync(key, v))" Disabled="@(!sounds.On)"
-                           Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="play-prefs-sound-choice"
-                           ToStringFunc="SoundLabel"
-                           UserAttributes="@(new Dictionary<string, object?> { ["name"] = name, ["aria-label"] = label })">
-                    @foreach (var choice in Enum.GetValues<HighlightSound>())
-                    {
-                        <MudSelectItem Value="@choice.ToString()">@Loc[$"TermHlSound{choice}"]</MudSelectItem>
-                    }
-                    @foreach (var pack in Packs.Packs)
-                    {
-                        @foreach (var packSound in pack.Sounds)
-                        {
-                            <MudSelectItem Value="@($"{pack.Id}/{packSound.Id}")">@($"{pack.Name}: {packSound.Name}")</MudSelectItem>
-                        }
-                    }
-                    @if (missing)
-                    {
-                        <MudSelectItem Value="sound">@SoundLabel(sound)</MudSelectItem>
-                    }
-                </MudSelect>
-                <MudIconButton Icon="@Icons.Material.Outlined.PlayArrow" Size="Size.Small" Disabled="@(!sounds.On || sound == SoundChoice.None)"
-                               OnClick="() => Alerts.PreviewAsync(sound, sounds.Volume)"
-                               aria-label="@Loc["PrefPlaySoundPreview", label]" title="@Loc["PrefPlaySoundPreview", label]" />
-            </div>
+            <SoundChoiceButton Value="@sound" ValueChanged="@(v => SaveSoundAsync(key, v))" Label="@label" Volume="sounds.Volume"
+                               Disabled="@(!sounds.On)" Name="@name" Class="play-prefs-control" />
         </li>
     };
-
-    /// <summary>How a sound choice reads in its list: a built-in sound's name, or a pack's name and the sound's.</summary>
-    private string SoundLabel(string? choice)
-    {
-        if (!SoundChoice.IsPack(choice)) return Loc[$"TermHlSound{SoundChoice.BuiltIn(choice)}"];
-        var (packId, _) = SoundChoice.PackPart(choice)!.Value;
-        return Packs.Packs.FirstOrDefault(p => p.Id == packId) is { } pack && Packs.Find(choice) is { } found
-            ? $"{pack.Name}: {found.Name}"
-            : Loc["PrefPlaySoundMissing"];
-    }
 
     private async Task SaveSoundAsync(string key, string sound)
     {

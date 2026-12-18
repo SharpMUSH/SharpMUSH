@@ -30,13 +30,16 @@ public sealed class TerminalAlerts(IJSRuntime js, SoundPackCatalog? packs = null
 	/// <summary>The longest notification text; a longer line is cut with an ellipsis.</summary>
 	public const int MaxBodyLength = 180;
 
+	/// <summary>What a rule's pack sound plays once the game no longer has it.</summary>
+	public const string RuleFallback = nameof(HighlightSound.Chime);
+
 	/// <summary>Plays the rule's sound and raises its notification, as <paramref name="hit"/> says.</summary>
 	/// <param name="who">The character the line came to, which titles the notification.</param>
 	/// <param name="volume">How loud the sound plays, from 0 to 100.</param>
 	public async Task AlertAsync(HighlightHit hit, string text, string? who, int volume = 100)
 	{
-		if (hit.Sound != HighlightSound.None)
-			await CallAsync<bool>("SharpMUSH.Alerts.play", hit.Sound.ToString(), volume);
+		if (await PlayableAsync(hit.Sound, RuleFallback) is { } sound)
+			await CallAsync<bool>("SharpMUSH.Alerts.play", sound, volume);
 		if (hit.Notify)
 			await CallAsync<bool>("SharpMUSH.Alerts.notify", string.IsNullOrWhiteSpace(who) ? "Play" : who, Body(text), $"sharpmush-hl-{hit.Rule.Id}");
 	}
@@ -54,11 +57,7 @@ public sealed class TerminalAlerts(IJSRuntime js, SoundPackCatalog? packs = null
 			(int)settings.Quiet.TotalMilliseconds, settings.Volume, settings.OutOfSightOnly, shown);
 	}
 
-	/// <summary>Plays <paramref name="sound"/> now, for the rule editor and the sound settings.</summary>
-	/// <param name="volume">How loud it plays, from 0 to 100.</param>
-	public Task PreviewAsync(HighlightSound sound, int volume = 100) => PreviewAsync(sound.ToString(), volume);
-
-	/// <summary>Plays the <see cref="SoundChoice"/> <paramref name="choice"/> now, for the sound settings.</summary>
+	/// <summary>Plays the <see cref="SoundChoice"/> <paramref name="choice"/> now, for the sound picker, the rule editor and the sound settings.</summary>
 	/// <param name="volume">How loud it plays, from 0 to 100.</param>
 	public async Task PreviewAsync(string choice, int volume = 100)
 	{

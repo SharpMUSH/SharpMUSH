@@ -214,7 +214,14 @@ public sealed class SoundPackPackageInstallService(
 				case WikiAsset asset:
 					saved.Add(asset.Id);
 					ids.Add(asset.Id);
-					sounds.Add(new StoredSound { Id = sound.Id, Name = sound.Name, Address = $"/api/wiki-assets/{asset.Id}/{asset.FileName}" });
+					sounds.Add(new StoredSound
+					{
+						Id = sound.Id,
+						Name = sound.Name,
+						Address = $"/api/wiki-assets/{asset.Id}/{asset.FileName}",
+						Emoji = sound.Emoji,
+						Tags = sound.Tags is [] ? null : [.. sound.Tags]
+					});
 					break;
 				case Error<string> error:
 					return new Error<string>($"Sound pack {pack.Id}: {sound.File} could not be stored: {error.Value}");

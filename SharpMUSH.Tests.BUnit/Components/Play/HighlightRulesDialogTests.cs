@@ -38,6 +38,9 @@ public class HighlightRulesDialogTests : TrackingBunitContext
 		await highlights.SaveAsync(rules);
 		Services.AddSingleton(highlights);
 		Services.AddSingleton(new NotificationSounds(settings));
+		var packs = new SoundPackCatalog(factory, NullLogger<SoundPackCatalog>.Instance);
+		Services.AddSingleton(packs);
+		Services.AddSingleton(new SoundShelf(settings, packs));
 
 		var provider = Render<MudDialogProvider>();
 		var dialogs = Services.GetRequiredService<IDialogService>();

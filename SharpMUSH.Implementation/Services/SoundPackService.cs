@@ -30,7 +30,7 @@ public sealed class StoredSoundPack
 	public List<string> Assets { get; set; } = [];
 
 	public SoundPack ToPack() => new(Id, Name, Package,
-		Sounds.Select(sound => new PackSound(sound.Id, sound.Name, sound.Address)).ToList(),
+		Sounds.Select(sound => new PackSound(sound.Id, sound.Name, sound.Address, sound.Emoji, sound.Tags is null or [] ? null : sound.Tags)).ToList(),
 		PackageAuthors is null or [] && PackageLicense is null && PackageHomepage is null
 			? null
 			: new PackageCredits(PackageAuthors ?? [], PackageLicense, PackageHomepage));
@@ -44,6 +44,12 @@ public sealed class StoredSound
 
 	/// <summary>Where the game serves the audio file.</summary>
 	public string Address { get; set; } = string.Empty;
+
+	/// <summary>The emoji its tile shows; null when the pack gives none.</summary>
+	public string? Emoji { get; set; }
+
+	/// <summary>Its search words.</summary>
+	public List<string>? Tags { get; set; }
 }
 
 /// <summary>

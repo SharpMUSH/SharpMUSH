@@ -17,7 +17,9 @@ public sealed record SoundPack(string Id, string Name, string Package, IReadOnly
 /// <param name="Id">Its id within the pack.</param>
 /// <param name="Name">The name the sound lists show.</param>
 /// <param name="Address">Where the game serves the audio file.</param>
-public sealed record PackSound(string Id, string Name, string Address);
+/// <param name="Emoji">The emoji the sound picker's tile shows; null when the pack gives none.</param>
+/// <param name="Tags">Words the sound picker's search finds it by besides its name.</param>
+public sealed record PackSound(string Id, string Name, string Address, string? Emoji = null, IReadOnlyList<string>? Tags = null);
 
 /// <summary>Every sound pack the game has installed, in the order they were installed.</summary>
 public sealed record SoundPacksResponse(IReadOnlyList<SoundPack> Packs);

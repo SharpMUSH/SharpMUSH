@@ -1,0 +1,123 @@
+@using SharpMUSH.Client.Components.Kit
+@using SharpMUSH.Client.Models
+@using SharpMUSH.Client.Services
+@using SharpMUSH.Library.API
+@inject IStringLocalizer<SharedResource> Loc
+@inject SoundShelf Shelf
+@inject SoundPackCatalog Packs
+@inject TerminalAlerts Alerts
+@inject ISnackbar Snackbar
+@implements IDisposable
+
+@* Every sound a player can choose, as a soundboard (a Picker): the starred sounds, the ones chosen last, the portal's
+   own, then each installed pack's. Clicking a tile chooses its sound and closes the picker; its play button, or
+   Space, only plays it, and its star, or F, keeps it in Favorites. *@
+<MudDialog Class="sound-picker-dialog">
+    <DialogContent>
+        <Picker TItem="SoundEntry" Class="sound-picker" Sections="Sections()" Key="entry => entry.Choice" Current="@Current"
+                Matches="Answers" OnPick="Choose" TileTitle="TitleOf"
+                SearchLabel="@Loc["SoundPickerSearch"]" SectionsLabel="@Loc["SoundPickerSections"]"
+                CurrentLabel="@Loc["SoundPickerChosen"]" NoMatch="NoMatch"
+                KeysHint="@Loc["SoundPickerKeys"]">
+            <TileContent Context="entry">
+                <span class="sound-tile-emoji" aria-hidden="true">@entry.Emoji</span>
+                <span class="sound-tile-name">@Name(entry)</span>
+            </TileContent>
+            <TileActions Context="entry">
+                @if (entry.Choice != SoundChoice.None)
+                {
+                    var name = Name(entry);
+                    var favorite = Shelf.IsFavorite(entry.Choice);
+                    <button type="button" class="sound-tile-play" tabindex="-1" data-picker-key=" "
+                            aria-label="@Loc["SoundPickerPlay", name]" title="@Loc["SoundPickerPlay", name]"
+                            @onclick="() => Alerts.PreviewAsync(entry.Choice, Volume)">
+                        <MudIcon Icon="@Icons.Material.Filled.PlayArrow" Size="Size.Small" />
+                    </button>
+                    <button type="button" class="@($"sound-tile-star{(favorite ? " sound-tile-star-on" : "")}")" tabindex="-1" data-picker-key="f"
+                            aria-pressed="@(favorite ? "true" : "false")" aria-label="@Loc["SoundPickerStar", name]" title="@Loc["SoundPickerStar", name]"
+                            @onclick="() => StarAsync(entry)">
+                        <MudIcon Icon="@(favorite ? Icons.Material.Filled.Star : Icons.Material.Outlined.StarOutline)" Size="Size.Small" />
+                    </button>
+                }
+            </TileActions>
+        </Picker>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">@Loc["Cancel"]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    /// <summary>The sound chosen now, marked on its tiles.</summary>
+    [Parameter] public string Current { get; set; } = SoundChoice.None;
+
+    /// <summary>How loud a tile's play button plays, from 0 to 100.</summary>
+    [Parameter] public int Volume { get; set; } = 100;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Packs.Changed += Refresh;
+        await Packs.LoadAsync();
+    }
+
+    public void Dispose() => Packs.Changed -= Refresh;
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    /// <summary>The sections, in the order the column lists them.</summary>
+    private IReadOnlyList<PickerSection<SoundEntry>> Sections()
+    {
+        var sections = new List<PickerSection<SoundEntry>>
+        {
+            new("favorites", Loc["SoundPickerFavorites"], Shelf.Favorites, Icons.Material.Outlined.StarOutline),
+            new("recent", Loc["SoundPickerRecent"], Shelf.Recent, Icons.Material.Outlined.History),
+            new("builtin", Loc["SoundPickerBuiltIn"], SoundShelf.BuiltInEntries, Icons.Material.Outlined.GraphicEq, Note: Loc["SoundPickerBuiltInNote"])
+        };
+        foreach (var pack in Shelf.Packs)
+        {
+            var sounds = Shelf.PackEntries(pack).ToList();
+            sections.Add(new($"pack-{pack.Id}", pack.Name, sounds, Mark: sounds.FirstOrDefault()?.Emoji ?? SoundShelf.PackEmoji, Note: Credit(pack)));
+        }
+        return sections;
+    }
+
+    /// <summary>A sound's name: the portal's own name for one of its sounds, the pack's for a pack's.</summary>
+    private string Name(SoundEntry entry) => entry.Name ?? Loc[$"TermHlSound{entry.Choice}"];
+
+    private bool Answers(SoundEntry entry, string query) => SoundShelf.Matches(entry, Name(entry), query);
+
+    private string? TitleOf(SoundEntry entry)
+        => entry.Pack is { } pack ? Loc["SoundPickerFromPack", Name(entry), pack.Name] : Name(entry);
+
+    private string NoMatch(string query) => Loc["SoundPickerNoMatch", query];
+
+    private string? Credit(SoundPack pack)
+    {
+        if (pack.Credits is not { } credits) return null;
+        var by = string.Join(", ", credits.Authors);
+        return (by, credits.License) switch
+        {
+            ({ Length: > 0 }, { Length: > 0 } license) => Loc["SoundPickerCreditBoth", by, license].Value,
+            ({ Length: > 0 }, _) => Loc["SoundPickerCreditBy", by].Value,
+            (_, { Length: > 0 } license) => Loc["SoundPickerCreditLicense", license].Value,
+            _ => null
+        };
+    }
+
+    private void Choose(SoundEntry entry)
+    {
+        // Kept for the next time; the choice itself does not wait on it.
+        _ = Shelf.NoteChosenAsync(entry.Choice);
+        MudDialog.Close(DialogResult.Ok(entry.Choice));
+    }
+
+    private async Task StarAsync(SoundEntry entry)
+    {
+        if (!await Shelf.ToggleFavoriteAsync(entry.Choice))
+            Snackbar.Add(Loc["ResSaveFailedShort"], MudBlazor.Severity.Error);
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+}

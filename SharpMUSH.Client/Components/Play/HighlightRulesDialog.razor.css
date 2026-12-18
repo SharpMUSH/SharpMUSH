@@ -79,11 +79,17 @@
 .hl-sound {
     display: flex;
     align-items: center;
-    gap: var(--space-1);
-    flex: 1 1 10rem;
+    gap: var(--space-3);
+    flex: 1 1 14rem;
 }
 
-.hl-sound > ::deep .mud-input-control {
+.hl-sound-label {
+    color: var(--text-dim);
+    font-size: var(--text-sm);
+    white-space: nowrap;
+}
+
+.hl-sound > ::deep .sound-choice {
     flex: 1;
 }
 

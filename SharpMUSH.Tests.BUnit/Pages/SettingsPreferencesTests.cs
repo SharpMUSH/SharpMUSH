@@ -86,6 +86,7 @@ public class SettingsPreferencesTests : BunitContext
 		Services.AddSingleton<TerminalAlerts>();
 		Services.AddSingleton<NotificationSounds>();
 		Services.AddSingleton<SoundPackCatalog>();
+		Services.AddSingleton<SoundShelf>();
 		Services.AddSingleton<PlayInputShortcutStore>();
 		Services.AddSingleton<ICommGroupStore, PlayCommGroupStore>();
 		Services.AddSingleton<CommGroups>();
@@ -180,41 +181,135 @@ public class SettingsPreferencesTests : BunitContext
 		await Assert.That(played[0].Arguments[1]).IsEqualTo(60);
 	}
 
-	[Test]
-	public async Task EachSoundChoice_ListsTheInstalledPacksSoundsAfterPlaysOwn()
+	/// <summary>Play's preferences with the sounds on, and the dialogs they open.</summary>
+	private async Task<(IRenderedComponent<SettingsPreferences> Page, IRenderedComponent<MudDialogProvider> Dialogs)> SoundsOnAsync()
 	{
-		var cut = Render<SettingsPreferences>(p => p.Add(x => x.Package, "portal").Add(x => x.Name, "play"));
-		cut.WaitForElement(".play-prefs-item[data-key=sound-channels]");
-		var choices = () => cut.FindComponents<MudSelect<string>>()
-			.Single(s => s.Instance.UserAttributes.TryGetValue("name", out var name) && (string?)name == "sound-channels")
-			.FindComponents<MudSelectItem<string>>().Select(item => item.Instance.Value).ToArray();
+		var dialogs = Render<MudDialogProvider>();
+		var page = Render<SettingsPreferences>(p => p.Add(x => x.Package, "portal").Add(x => x.Name, "play"));
+		page.WaitForElement("input[name=sounds]");
+		await page.Find("input[name=sounds]").ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = true });
+		page.WaitForState(() => !page.Find("button[name=sound-channels]").HasAttribute("disabled"));
+		return (page, dialogs);
+	}
 
-		cut.WaitForState(() => choices().Contains("rain/thunder"));
+	/// <summary>Opens the channel sound's picker, once the game's packs are read.</summary>
+	private static Task OpenChannelPickerAsync(IRenderedComponent<SettingsPreferences> page, IRenderedComponent<MudDialogProvider> dialogs)
+	{
+		// Not awaited: the click's handler waits on the picker until it closes.
+		_ = page.Find("button[name=sound-channels]").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+		dialogs.WaitForState(() => dialogs.FindAll(".picker-tile[data-key='rain/thunder']").Count > 0);
+		return Task.CompletedTask;
+	}
 
-		await Assert.That(choices()).IsEquivalentTo(
-			new[] { "None", "Chime", "Ping", "Knock", "Bell", "Pop", "Rise", "Chirp", "Tweet", "Warble", "rain/thunder", "rain/drip" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+	private static string[] Sections(IRenderedComponent<MudDialogProvider> dialogs)
+		=> dialogs.FindAll(".picker-section").Select(s => s.GetAttribute("data-section")!).ToArray();
+
+	private static string[] Tiles(IRenderedComponent<MudDialogProvider> dialogs, string section)
+		=> dialogs.FindAll($".picker-section[data-section={section}] .picker-tile").Select(t => t.GetAttribute("data-key")!).ToArray();
+
+	[Test]
+	public async Task TheSoundPicker_ShowsPlaysOwnSounds_ThenEachInstalledPacks_WithTheChosenOneMarked()
+	{
+		var (page, dialogs) = await SoundsOnAsync();
+		await OpenChannelPickerAsync(page, dialogs);
+
+		await Assert.That(Sections(dialogs)).IsEquivalentTo(new[] { "builtin", "pack-rain" }, TUnit.Assertions.Enums.CollectionOrdering.Matching)
+			.Because("nothing is starred or chosen yet");
+		await Assert.That(Tiles(dialogs, "builtin")).IsEquivalentTo(
+			new[] { "None", "Chime", "Ping", "Knock", "Bell", "Pop", "Rise", "Chirp", "Tweet", "Warble" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+		await Assert.That(Tiles(dialogs, "pack-rain")).IsEquivalentTo(new[] { "rain/thunder", "rain/drip" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+		await Assert.That(dialogs.FindAll(".picker-tile-choose[aria-current=true]").Select(b => b.ParentElement!.GetAttribute("data-key")).ToArray())
+			.IsEquivalentTo(new[] { "None" }).Because("a channel line plays nothing until a sound is chosen");
+		await Assert.That(dialogs.FindAll(".picker-rail-button").Count).IsEqualTo(2);
+	}
+
+	[Test]
+	public async Task TheSoundPickersSearch_FindsASoundByItsNameOrItsPack()
+	{
+		var (page, dialogs) = await SoundsOnAsync();
+		await OpenChannelPickerAsync(page, dialogs);
+
+		await dialogs.InvokeAsync(() => dialogs.FindComponents<MudTextField<string>>().Single(f => f.Instance.Class == "picker-search")
+			.Instance.ValueChanged.InvokeAsync("bird"));
+		await Assert.That(Sections(dialogs)).IsEquivalentTo(new[] { "builtin" });
+		await Assert.That(Tiles(dialogs, "builtin")).IsEquivalentTo(new[] { "Chirp", "Tweet", "Warble" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+
+		await dialogs.InvokeAsync(() => dialogs.FindComponents<MudTextField<string>>().Single(f => f.Instance.Class == "picker-search")
+			.Instance.ValueChanged.InvokeAsync("rain"));
+		await Assert.That(Tiles(dialogs, "pack-rain")).IsEquivalentTo(new[] { "rain/thunder", "rain/drip" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+
+		await dialogs.InvokeAsync(() => dialogs.FindComponents<MudTextField<string>>().Single(f => f.Instance.Class == "picker-search")
+			.Instance.ValueChanged.InvokeAsync("zzz"));
+		await Assert.That(dialogs.Find(".picker-empty").TextContent).IsEqualTo("SoundPickerNoMatch(zzz)");
+	}
+
+	[Test]
+	public async Task ATilesPlayButton_PlaysTheSound_WithoutChoosingIt()
+	{
+		var (page, dialogs) = await SoundsOnAsync();
+		await OpenChannelPickerAsync(page, dialogs);
+
+		await dialogs.Find(".picker-tile[data-key='rain/thunder'] .sound-tile-play").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+
+		var played = JSInterop.Invocations.Where(i => i.Identifier == "SharpMUSH.Alerts.preview").ToList();
+		await Assert.That(played.Select(p => p.Arguments[0]).ToArray()).IsEquivalentTo(new object?[] { "/api/wiki-assets/a1/thunder.ogg" });
+		await Assert.That(dialogs.FindAll(".picker").Count).IsEqualTo(1).Because("playing a sound leaves the picker open");
+		await Assert.That(Services.GetRequiredService<NotificationSounds>().Current.Channels).IsEqualTo("None");
+	}
+
+	[Test]
+	public async Task ClickingATile_ChoosesItsSound_ClosesThePicker_AndListsItAsRecentlyUsed()
+	{
+		var (page, dialogs) = await SoundsOnAsync();
+		await OpenChannelPickerAsync(page, dialogs);
+
+		await dialogs.Find(".picker-tile[data-key='rain/thunder'] .picker-tile-choose").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+
+		dialogs.WaitForState(() => dialogs.FindAll(".picker").Count == 0);
+		await Assert.That(Services.GetRequiredService<NotificationSounds>().Current.Channels).IsEqualTo("rain/thunder");
+		page.WaitForAssertion(() => page.Find("button[name=sound-channels]").TextContent.Contains("Thunder").ShouldBeTrue());
+
+		await OpenChannelPickerAsync(page, dialogs);
+		await Assert.That(Sections(dialogs)[0]).IsEqualTo("recent");
+		await Assert.That(Tiles(dialogs, "recent")).IsEquivalentTo(new[] { "rain/thunder" });
+	}
+
+	[Test]
+	public async Task ATilesStar_KeepsTheSoundInFavorites_FirstInThePicker()
+	{
+		var (page, dialogs) = await SoundsOnAsync();
+		await OpenChannelPickerAsync(page, dialogs);
+
+		await dialogs.Find(".picker-section[data-section=builtin] .picker-tile[data-key=Warble] .sound-tile-star")
+			.ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+
+		dialogs.WaitForState(() => Sections(dialogs).FirstOrDefault() == "favorites");
+		await Assert.That(Tiles(dialogs, "favorites")).IsEquivalentTo(new[] { "Warble" });
+		await Assert.That(dialogs.Find(".picker-section[data-section=favorites] .sound-tile-star").GetAttribute("aria-pressed")).IsEqualTo("true");
+
+		await dialogs.Find(".picker-section[data-section=favorites] .sound-tile-star").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+		dialogs.WaitForState(() => !Sections(dialogs).Contains("favorites"));
 	}
 
 	[Test]
 	public async Task ASoundTheGameNoLongerHas_StaysChosen_AndSaysTheUsualSoundPlays()
 	{
-		var first = Render<SettingsPreferences>(p => p.Add(x => x.Package, "portal").Add(x => x.Name, "play"));
-		var channels = () => first.FindComponents<MudSelect<string>>()
-			.Single(s => s.Instance.UserAttributes.TryGetValue("name", out var name) && (string?)name == "sound-channels");
-		first.WaitForState(() => channels().FindComponents<MudSelectItem<string>>().Any(i => i.Instance.Value == "rain/thunder"));
-		await first.InvokeAsync(() => channels().Instance.ValueChanged.InvokeAsync("rain/thunder"));
+		var (first, dialogs) = await SoundsOnAsync();
+		await OpenChannelPickerAsync(first, dialogs);
+		await dialogs.Find(".picker-tile[data-key='rain/thunder'] .picker-tile-choose").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+		dialogs.WaitForState(() => dialogs.FindAll(".picker").Count == 0);
 		await Assert.That(first.Find(".play-prefs-item[data-key=sound-channels]").TextContent).DoesNotContain("PrefPlaySoundMissingNote");
 
 		_shelf.Installed = false;
+		await Services.GetRequiredService<SoundPackCatalog>().ReloadAsync();
 		var cut = Render<SettingsPreferences>(p => p.Add(x => x.Package, "portal").Add(x => x.Name, "play"));
 		cut.WaitForAssertion(() => cut.Find(".play-prefs-item[data-key=sound-channels]").TextContent
 			.Contains("PrefPlaySoundMissingNote").ShouldBeTrue());
 
 		var row = cut.Find(".play-prefs-item[data-key=sound-channels]").TextContent;
 		await Assert.That(row).Contains("rain/thunder").Because("the note names the sound the game no longer has");
-		await Assert.That(cut.FindComponents<MudSelect<string>>()
-				.Single(s => s.Instance.UserAttributes.TryGetValue("name", out var name) && (string?)name == "sound-channels")
-				.Instance.Value)
+		await Assert.That(cut.Find("button[name=sound-channels]").TextContent).Contains("PrefPlaySoundMissing");
+		await Assert.That(Services.GetRequiredService<NotificationSounds>().Current.Channels)
 			.IsEqualTo("rain/thunder").Because("the choice is kept, so the sound comes back if the pack does");
 	}
 

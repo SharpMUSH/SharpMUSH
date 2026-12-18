@@ -6,6 +6,7 @@
 @inject HighlightRules Rules
 @inject TerminalAlerts Alerts
 @inject NotificationSounds Sounds
+@inject SoundShelf Shelf
 
 @* Play's highlight rules, as a list the player edits and then saves to the account (HighlightRules). Each rule is a
    card: what to look for and how to read it, which lines, and what a match does. A line typed in "Try a line",
@@ -104,15 +105,9 @@
                                 }
                             </div>
                             <div class="hl-sound">
-                                <MudSelect T="HighlightSound" Value="rule.Sound" ValueChanged="v => SetSoundAsync(rule, v)" Label="@Loc["TermHlSound"]"
-                                           Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
-                                    @foreach (var sound in Enum.GetValues<HighlightSound>())
-                                    {
-                                        <MudSelectItem Value="sound">@SoundName(sound)</MudSelectItem>
-                                    }
-                                </MudSelect>
-                                <MudIconButton Icon="@Icons.Material.Outlined.PlayArrow" Size="Size.Small" Disabled="@(rule.Sound == HighlightSound.None)"
-                                               OnClick="() => Alerts.PreviewAsync(rule.Sound, Sounds.Current.Volume)" aria-label="@Loc["TermHlPreviewSound"]" title="@Loc["TermHlPreviewSound"]" />
+                                <span class="hl-sound-label">@Loc["TermHlSound"]</span>
+                                <SoundChoiceButton Value="@rule.Sound" ValueChanged="v => SetSoundAsync(rule, v)" Label="@Loc["TermHlSound"]"
+                                                   Volume="Sounds.Current.Volume" Name="rule-sound" />
                             </div>
                             <MudCheckBox T="bool" Value="rule.Notify" ValueChanged="v => SetNotifyAsync(rule, v)" Dense="true" Label="@Loc["TermHlNotify"]" Class="hl-check" />
                         </div>
@@ -218,7 +213,7 @@
 
     private void Remove(int at) => _draft.RemoveAt(at);
 
-    private async Task SetSoundAsync(Draft rule, HighlightSound sound)
+    private async Task SetSoundAsync(Draft rule, string sound)
     {
         rule.Sound = sound;
         // Choosing a sound plays it: the click that chose it lets the browser play.
@@ -264,7 +259,12 @@
 
     private string ColourName(HighlightColour colour) => Loc[$"TermHlColour{colour}"];
 
-    private string SoundName(HighlightSound sound) => Loc[$"TermHlSound{sound}"];
+    private string SoundName(string sound) => Shelf.Find(sound) switch
+    {
+        { Name: { } name } => name,
+        { } builtIn => Loc[$"TermHlSound{builtIn.Choice}"],
+        null => Loc["PrefPlaySoundMissing"]
+    };
 
     private static readonly HighlightStyle[] Styles = [HighlightStyle.Bold, HighlightStyle.Italic, HighlightStyle.Underline, HighlightStyle.Strike];
 
@@ -293,7 +293,7 @@
             colour == HighlightColour.None ? null : ColourName(colour),
             styled ? Loc["TermHlEffectStyled"].Value : null,
             hit.Rewrite is not null || hit.Marks.Any(m => m.Rewrite is not null) ? Loc["TermHlEffectRewritten"].Value : null,
-            hit.Sound == HighlightSound.None ? null : SoundName(hit.Sound),
+            hit.Sound == SoundChoice.None ? null : SoundName(hit.Sound),
             hit.Notify ? Loc["TermHlNotify"].Value : null,
             hit.Hide ? Loc["TermHlEffectHidden"].Value : null
         }.OfType<string>());
@@ -308,7 +308,7 @@
         public bool CaseSensitive { get; set; }
         public HighlightLines Lines { get; set; }
         public HighlightColour Colour { get; set; }
-        public HighlightSound Sound { get; set; }
+        public string Sound { get; set; } = SoundChoice.None;
         public bool Notify { get; set; }
         public bool Enabled { get; set; }
         public HighlightTarget Target { get; set; }

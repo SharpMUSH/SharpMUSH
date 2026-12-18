@@ -110,6 +110,18 @@ public static class PlayPreferences
 	/// <summary>Whether the sounds play only while the character is out of sight: the tab is not in front, or the client shows another character.</summary>
 	public const string SoundBackground = "sound_background";
 
+	/// <summary>The sounds the player starred in the sound picker: a JSON list of sound choices, kept first in it.</summary>
+	public const string SoundFavorites = "sound_favorites";
+
+	/// <summary>The sounds the player chose last in the sound picker: a JSON list of sound choices, newest first.</summary>
+	public const string SoundRecent = "sound_recent";
+
+	/// <summary>The most sounds the favourites keep.</summary>
+	public const int SoundFavoritesMax = 40;
+
+	/// <summary>The most sounds the recently chosen keep.</summary>
+	public const int SoundRecentMax = 8;
+
 	/// <summary>
 	/// The portal's own sounds, <c>None</c> first. They are made in the browser, so they need no files. A kind of line
 	/// can also play a sound from an installed sound pack, named <c>pack/sound</c> (<see cref="SoundMaxLength"/>).
@@ -151,7 +163,11 @@ public static class PlayPreferences
 				"Seconds a kind of line must have been quiet before its sound plays again, so a burst of lines plays one sound."),
 			Integer(SoundVolume, 60, 0, 100, "Sound volume", "How loud the sounds play, alert rules' included, from 0 to 100."),
 			Boolean(SoundBackground, true, "Only while out of sight",
-				"Play the sounds only while the character is out of sight: the tab is not in front, or the client shows another character.")
+				"Play the sounds only while the character is out of sight: the tab is not in front, or the client shows another character."),
+			Json(SoundFavorites, "[]", (SoundMaxLength + 3) * SoundFavoritesMax + 2, "Favorite sounds",
+				"Sounds starred in the sound picker, shown first there, as a list of sound names or pack/sound."),
+			Json(SoundRecent, "[]", (SoundMaxLength + 3) * SoundRecentMax + 2, "Recently chosen sounds",
+				"The sounds last chosen in the sound picker, newest first.")
 		]);
 
 	private static PackagePreferenceSpec Boolean(string key, bool fallback, string label, string description)

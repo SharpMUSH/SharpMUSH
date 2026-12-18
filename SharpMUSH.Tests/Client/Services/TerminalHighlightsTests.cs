@@ -40,7 +40,7 @@ public class TerminalHighlightsTests
 	}
 
 	private static readonly HighlightRule AnnRule =
-		new("r1", "Ann", Colour: HighlightColour.Warn, Sound: HighlightSound.Chime, Notify: true);
+		new("r1", "Ann", Colour: HighlightColour.Warn, Sound: nameof(HighlightSound.Chime), Notify: true);
 
 	private sealed record Rig(TerminalService Terminal, IWebSocketClientService Ws, FakeAlertsJs Alerts);
 
@@ -293,7 +293,7 @@ public class TerminalHighlightsTests
 	[Test]
 	public async Task A_hidden_line_is_kept_and_still_alerts()
 	{
-		var rule = new HighlightRule("h", "spam", Colour: HighlightColour.None, Sound: HighlightSound.Ping, Hide: true);
+		var rule = new HighlightRule("h", "spam", Colour: HighlightColour.None, Sound: nameof(HighlightSound.Ping), Hide: true);
 		var rig = await ConnectedAsync(null, rule);
 
 		Receive(rig, 1, LineFrame("<Public> spam spam"));
@@ -401,7 +401,7 @@ public class TerminalHighlightsTests
 	[Test]
 	public async Task A_rule_that_only_notifies_leaves_the_kinds_sound()
 	{
-		var rig = await ConnectedAsync(null, SoundsOn, null, null, AnnRule with { Sound = HighlightSound.None });
+		var rig = await ConnectedAsync(null, SoundsOn, null, null, AnnRule with { Sound = nameof(HighlightSound.None) });
 
 		Receive(rig, 1, LineFrame("Ann pages: hi", "page"));
 

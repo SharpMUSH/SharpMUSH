@@ -9,7 +9,7 @@ public class HighlightMatcherTests
 {
 	private static HighlightRule Rule(string pattern, HighlightMatch match = HighlightMatch.Words, bool caseSensitive = false,
 		HighlightLines lines = HighlightLines.All, HighlightColour colour = HighlightColour.Accent,
-		HighlightSound sound = HighlightSound.None, bool notify = false, bool enabled = true) =>
+		string sound = nameof(HighlightSound.None), bool notify = false, bool enabled = true) =>
 		new(pattern, pattern, match, caseSensitive, lines, colour, sound, notify, enabled);
 
 	private static Found<HighlightHit> Match(HighlightRule rule, string text, TerminalLineComm comm = TerminalLineComm.None) =>
@@ -93,15 +93,15 @@ public class HighlightMatcherTests
 		var matcher = new HighlightMatcher(
 		[
 			Rule("Ann", colour: HighlightColour.Danger),
-			Rule("waves", colour: HighlightColour.Info, sound: HighlightSound.Ping),
-			Rule("Ann", colour: HighlightColour.None, sound: HighlightSound.Knock, notify: true)
+			Rule("waves", colour: HighlightColour.Info, sound: nameof(HighlightSound.Ping)),
+			Rule("Ann", colour: HighlightColour.None, sound: nameof(HighlightSound.Knock), notify: true)
 		]);
 
 		var hit = matcher.Match("Ann waves.", TerminalLineComm.None).Expect<HighlightHit>();
 
 		await Assert.That(hit.Rule.Pattern).IsEqualTo("Ann");
 		await Assert.That(hit.Line.Colour).IsEqualTo(HighlightColour.Danger);
-		await Assert.That(hit.Sound).IsEqualTo(HighlightSound.Ping);
+		await Assert.That(hit.Sound).IsEqualTo(nameof(HighlightSound.Ping));
 		await Assert.That(hit.Notify).IsTrue();
 	}
 
@@ -159,7 +159,7 @@ public class HighlightMatcherTests
 		await Assert.That(rules.Select(r => r.Id)).IsEquivalentTo(new[] { "a", "e" });
 		await Assert.That(rules[0].Colour).IsEqualTo(HighlightColour.Warn);
 		await Assert.That(rules[1]).IsEqualTo(new HighlightRule("e", "Dee", HighlightMatch.Glob, false, HighlightLines.Pages,
-			HighlightColour.Accent, HighlightSound.None, true, true));
+			HighlightColour.Accent, nameof(HighlightSound.None), true, true));
 	}
 
 	[Test]
@@ -270,13 +270,13 @@ public class HighlightMatcherTests
 		var matcher = new HighlightMatcher(
 		[
 			Rule("Bob", colour: HighlightColour.None) with { Stop = true },
-			Rule("waves", sound: HighlightSound.Ping)
+			Rule("waves", sound: nameof(HighlightSound.Ping))
 		]);
 
 		var stopped = matcher.Match("Bob waves.", TerminalLineComm.None).Expect<HighlightHit>();
-		await Assert.That(stopped.Sound).IsEqualTo(HighlightSound.None);
+		await Assert.That(stopped.Sound).IsEqualTo(nameof(HighlightSound.None));
 		await Assert.That(stopped.Line.IsNone).IsTrue();
-		await Assert.That(matcher.Match("Ann waves.", TerminalLineComm.None).Expect<HighlightHit>().Sound).IsEqualTo(HighlightSound.Ping);
+		await Assert.That(matcher.Match("Ann waves.", TerminalLineComm.None).Expect<HighlightHit>().Sound).IsEqualTo(nameof(HighlightSound.Ping));
 	}
 
 	[Test]

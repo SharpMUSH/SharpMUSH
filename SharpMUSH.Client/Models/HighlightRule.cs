@@ -12,7 +12,8 @@ namespace SharpMUSH.Client.Models;
 /// <param name="CaseSensitive">Letters must match in case; off, they match either way.</param>
 /// <param name="Lines">Which lines the rule looks at, by the engine's own marking of them.</param>
 /// <param name="Colour">The colour the line is marked with, or none.</param>
-/// <param name="Sound">The sound played when a new line matches, or none.</param>
+/// <param name="Sound">The sound played when a new line matches, as a <see cref="Services.SoundChoice"/>: one of the
+/// portal's own sounds by name, an installed sound pack's as <c>pack/sound</c>, or <c>None</c>.</param>
 /// <param name="Notify">A new matching line raises a browser notification while the tab is not in front.</param>
 /// <param name="Enabled">Off keeps the rule without using it.</param>
 /// <param name="Target">What <paramref name="Colour"/>, <paramref name="Style"/> and <paramref name="Rewrite"/> apply to: the
@@ -31,7 +32,7 @@ public sealed record HighlightRule(
 	bool CaseSensitive = false,
 	HighlightLines Lines = HighlightLines.All,
 	HighlightColour Colour = HighlightColour.Accent,
-	HighlightSound Sound = HighlightSound.None,
+	string Sound = Services.SoundChoice.None,
 	bool Notify = false,
 	bool Enabled = true,
 	HighlightTarget Target = HighlightTarget.Line,
@@ -56,7 +57,7 @@ public sealed record HighlightRule(
 
 	/// <summary>The rule does something to a line it matches.</summary>
 	[JsonIgnore]
-	public bool HasEffect => HasLook || Sound != HighlightSound.None || Notify || Hide || Stop || !string.IsNullOrEmpty(Rewrite);
+	public bool HasEffect => HasLook || Sound != Services.SoundChoice.None || Notify || Hide || Stop || !string.IsNullOrEmpty(Rewrite);
 
 	/// <summary>The rule changes how the text it targets looks.</summary>
 	[JsonIgnore]

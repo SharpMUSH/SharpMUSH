@@ -133,6 +133,39 @@ public class SoundPackPackageTests
 		=> await Assert.That(Errors(Manifest(packs: Pack("rain", "Rain", ("thunder", "Thunder", "sounds/thunder.ogg"),
 			("thunder", "Again", "sounds/drip.mp3")))).Single()).Contains("Sound 'thunder' is listed twice in the pack.");
 
+	private static string Tagged(string emoji, string tags)
+		=> Manifest(packs: $"""
+			  - id: rain
+			    name: Rain
+			    sounds:
+			      - id: thunder
+			        name: Thunder
+			        file: sounds/thunder.ogg
+			        emoji: {emoji}
+			        tags: {tags}
+			""");
+
+	[Test]
+	public async Task ASoundCanGiveAnEmojiAndSearchWords()
+	{
+		var parsed = Parse(Tagged("\"⛈️\"", "[Storm, loud, storm]")).Expect<ParsedPackageManifest>();
+
+		var sound = parsed.Manifest.PackedSounds.Single().Sounds.Single();
+		await Assert.That(sound.Emoji).IsEqualTo("⛈️");
+		await Assert.That(sound.Tags).IsEquivalentTo(["storm", "loud"]).Because("search words are kept lower case, once each");
+		await Assert.That(parsed.Warnings.Select(i => $"{i.Path}: {i.Message}")).IsEmpty();
+	}
+
+	[Test]
+	public async Task ASoundsEmojiCannotBeWords()
+		=> await Assert.That(Errors(Tagged("storm", "[]")).Single())
+			.StartsWith("sound_packs[0].sounds[0].emoji: 'storm' is not an emoji");
+
+	[Test]
+	public async Task ASoundGivesAtMostEightSearchWords()
+		=> await Assert.That(Errors(Tagged("\"⛈️\"", "[a, b, c, d, e, f, g, h, i]")).Single())
+			.IsEqualTo("sound_packs[0].sounds[0].tags: A sound gives at most 8 search words.");
+
 	// ── The files ───────────────────────────────────────────────────────────
 
 	[Test]
@@ -230,6 +263,18 @@ public class SoundPackPackageTests
 			.IsEquivalentTo(stored.Select(a => $"/api/wiki-assets/{a.Id}/{a.FileName}").ToArray());
 		await Assert.That(world.Installed["rain-sounds"].Kind).IsEqualTo(PackageKind.SoundPack);
 		await Assert.That(world.Revisions.Single().Kind).IsEqualTo(PackageRevisionKind.Install);
+	}
+
+	[Test]
+	public async Task AnInstalledSoundKeepsItsEmojiAndSearchWordsForThePicker()
+	{
+		using var world = new World();
+
+		(await world.ApplyAsync(Tagged("\"⛈️\"", "[storm]"))).Expect<PackageApplyResult>();
+
+		var sound = (await world.Packs.GetPacksAsync()).Packs.Single().Sounds.Single();
+		await Assert.That(sound.Emoji).IsEqualTo("⛈️");
+		await Assert.That(sound.Tags).IsEquivalentTo(["storm"]);
 	}
 
 	[Test]
