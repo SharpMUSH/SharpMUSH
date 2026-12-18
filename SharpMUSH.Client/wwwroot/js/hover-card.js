@@ -11,8 +11,10 @@
 //
 // The card stays while the pointer crosses from the host to it (it is inside the host, so the pointer never left), and
 // closes a moment after the pointer and focus have both gone (--delay-hover-leave), so a path that grazes the edge does
-// not close it. Escape closes the card in front, and it stays closed until the pointer or focus comes back. A touch
-// opens nothing: a tap goes straight to the control.
+// not close it. Escape closes the card in front (the one opened last, wherever focus is), and it stays closed until
+// the pointer or focus comes back. A touch opens nothing, by hover or by the focus a tap gives a control: a tap goes
+// straight to the control. Without anchor positioning a placed card does not follow its host, so a scroll or a resize
+// closes it.
 (function () {
     'use strict';
     window.SharpMUSH = window.SharpMUSH || {};
@@ -21,6 +23,10 @@
     var CARD = '[data-hover-card]';
     var DEFAULT_DELAY = 250;
     var anchors = 0;
+    // The hosts whose cards are open, in the order they opened; the last is the one in front.
+    var open = [];
+    // How the reader last pressed: 'touch' between a tap and the next key, so the focus a tap gives opens nothing.
+    var lastPress = '';
 
     function hostOf(node) {
         return node && node.closest ? node.closest(HOST) : null;
@@ -74,6 +80,7 @@
         }
         card.style.setProperty('position-anchor', host.__hoverAnchor);
         try { card.showPopover(); } catch (e) { return; }
+        open.push(host);
         if (!supportsAnchors()) {
             var spot = place(card.getAttribute('data-hover-card'), host.getBoundingClientRect(), card.getBoundingClientRect(),
                 { width: window.innerWidth, height: window.innerHeight });
@@ -85,6 +92,8 @@
     function hide(host) {
         clearTimeout(host.__hoverHide);
         host.__hoverHide = 0;
+        var at = open.indexOf(host);
+        if (at >= 0) open.splice(at, 1);
         var card = cardOf(host);
         if (card && isOpen(card)) {
             try { card.hidePopover(); } catch (e) { /* already gone */ }
@@ -122,7 +131,12 @@
         if (host && !(e.relatedTarget && host.contains(e.relatedTarget))) leave(host);
     });
 
+    document.addEventListener('pointerdown', function (e) {
+        lastPress = e.pointerType || '';
+    }, true);
+
     document.addEventListener('focusin', function (e) {
+        if (lastPress === 'touch') return;
         var host = hostOf(e.target);
         if (host) show(host);
     });
@@ -134,14 +148,23 @@
 
     // Capture, so the Escape that closes a card is not also the one that closes the sheet or dialog behind it.
     document.addEventListener('keydown', function (e) {
+        lastPress = '';
         if (e.key !== 'Escape') return;
-        var host = hostOf(e.target) || hostOf(document.activeElement);
-        var card = host && cardOf(host);
-        if (!card || !isOpen(card)) return;
+        while (open.length && !(cardOf(open[open.length - 1]) && isOpen(cardOf(open[open.length - 1])))) open.pop();
+        var host = open[open.length - 1];
+        if (!host) return;
         host.__hoverDismissed = true;
         hide(host);
         e.stopPropagation();
     }, true);
+
+    function closePlaced() {
+        if (supportsAnchors()) return;
+        open.slice().forEach(hide);
+    }
+
+    window.addEventListener('scroll', closePlaced, true);
+    window.addEventListener('resize', closePlaced);
 
     window.SharpMUSH.HoverCard = { parseDelay: parseDelay, place: place };
 })();

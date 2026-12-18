@@ -54,7 +54,9 @@ function boot({ anchors = true } = {}) {
         activeElement: null,
         addEventListener: (name, handler, capture) => { listeners[capture ? `${name}:capture` : name] = handler; },
     };
+    const windowListeners = {};
     const window = {
+        addEventListener: (name, handler) => { windowListeners[name] = handler; },
         innerWidth: 1000,
         innerHeight: 800,
         CSS: { supports: () => anchors },
@@ -76,7 +78,7 @@ function boot({ anchors = true } = {}) {
         stopPropagation() { this.stopped = true; },
     }));
     const flush = () => { const due = timers.splice(0).filter(Boolean); due.forEach(t => t.fn()); return due.map(t => t.ms); };
-    return { window, document, host, button, card, go, outside, fire, flush, api: window.SharpMUSH.HoverCard };
+    return { window, windowListeners, document, host, button, card, go, outside, fire, flush, api: window.SharpMUSH.HoverCard };
 }
 
 test('hovering the host opens its card, anchored to the host by a name of its own', () => {
@@ -88,7 +90,7 @@ test('hovering the host opens its card, anchored to the host by a name of its ow
 });
 
 test('crossing from the host into its card keeps it open; leaving both closes it after the delay', () => {
-    const { host, button, card, go, outside, fire, flush } = boot();
+    const { button, card, go, outside, fire, flush } = boot();
     fire('pointerover', { target: button });
     fire('pointerout', { target: button, relatedTarget: go });
     assert.deepEqual(flush(), [], 'the pointer never left the host');
@@ -142,10 +144,41 @@ test('Escape closes the open card, stops there, and the card stays shut until th
     assert.equal(again.stopped, undefined, 'with no card open, Escape is left to the page');
 });
 
-test('a touch opens nothing', () => {
+test('a touch opens nothing, by hover or by the focus a tap gives; a key press brings focus back to opening it', () => {
     const { button, card, fire } = boot();
     fire('pointerover', { target: button, pointerType: 'touch' });
     assert.equal(card.open, false);
+    fire('pointerdown:capture', { target: button, pointerType: 'touch' });
+    fire('focusin', { target: button });
+    assert.equal(card.open, false);
+    fire('keydown:capture', { key: 'Tab', target: button });
+    fire('focusin', { target: button });
+    assert.equal(card.open, true);
+});
+
+test('Escape closes a hovered card while focus is somewhere else', () => {
+    const { document, button, card, outside, fire } = boot();
+    document.activeElement = outside;
+    fire('pointerover', { target: button });
+    const esc = { key: 'Escape', target: outside };
+    fire('keydown:capture', esc);
+    assert.equal(card.open, false);
+    assert.equal(esc.stopped, true);
+});
+
+test('without anchor positioning a scroll or a resize closes a placed card; with it the card follows its host', () => {
+    const placed = boot({ anchors: false });
+    placed.host.rect = { left: 900, right: 1000, top: 300, bottom: 360 };
+    placed.card.rect = { width: 312, height: 200 };
+    placed.fire('pointerover', { target: placed.button });
+    placed.windowListeners.scroll();
+    assert.equal(placed.card.open, false);
+
+    const anchored = boot();
+    anchored.fire('pointerover', { target: anchored.button });
+    anchored.windowListeners.scroll();
+    anchored.windowListeners.resize();
+    assert.equal(anchored.card.open, true);
 });
 
 test('without anchor positioning the card is placed from the host box', () => {
