@@ -32,7 +32,7 @@
             <CapsuleButton Icon="@Icons.Material.Outlined.SystemUpdate" OnClick="CheckAllForUpdatesAsync"
                            Disabled="@(_busy || _checking > 0 || _installed is null)">@Loc["PkgCheckAll"]</CapsuleButton>
             <CapsuleButton Icon="@Icons.Material.Outlined.Upgrade" OnClick="UpdateAll"
-                           Disabled="@(_busy || !Updatable().Any())">@Loc["PkgUpdateAll"]</CapsuleButton>
+                           Disabled="@(_busy || _checking > 0 || !Updatable().Any())">@Loc["PkgUpdateAll"]</CapsuleButton>
             <CapsuleButton Icon="@Icons.Material.Outlined.Refresh" AriaLabel="@Loc["Refresh"]" OnClick="ReloadAsync" Disabled="_busy" />
         </Actions>
     </PageHeader>
@@ -488,10 +488,14 @@
             {
                 var result = await Packages.CheckForUpdateAsync(id);
                 if (round != _checkRound) return;
-                if (result is PackageUpdateInfo update)
-                    _updates[id] = update;
-                else
-                    _checkFailed.Add(id);
+                // A Check pressed on the row while this was out has answered already, and its answer is the newer one.
+                if (!_updates.ContainsKey(id))
+                {
+                    if (result is PackageUpdateInfo update)
+                        _updates[id] = update;
+                    else
+                        _checkFailed.Add(id);
+                }
                 _checking--;
                 StateHasChanged();
             }
