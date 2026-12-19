@@ -65,7 +65,7 @@ public class AppUnreadCountsTests
 		public void Tick() => _tick!(null);
 	}
 
-	private static (AppUnreadCounts Counts, HeldReads Reads, ManualClock Clock, IAccountAuthState Auth) Build()
+	private static (AppUnreadCounts Counts, HeldReads Reads, ManualClock Clock, IAccountAuthState Auth, HttpClient Client) Build()
 	{
 		var client = new HttpClient(new Registry()) { BaseAddress = new Uri("https://game.example/") };
 		var factory = Substitute.For<IHttpClientFactory>();
@@ -76,7 +76,7 @@ public class AppUnreadCountsTests
 		var clock = new ManualClock();
 		var counts = new AppUnreadCounts(new ApplicationRegistryClient(factory, NullLogger<ApplicationRegistryClient>.Instance),
 			reads, auth, time: clock);
-		return (counts, reads, clock, auth);
+		return (counts, reads, clock, auth, client);
 	}
 
 	private static async Task Until(Func<bool> condition)
@@ -87,8 +87,9 @@ public class AppUnreadCountsTests
 	[Test]
 	public async Task ATick_WhileAReadIsUnanswered_LeavesItToFinish_AndItsCountShows()
 	{
-		var (counts, reads, clock, _) = Build();
+		var (counts, reads, clock, _, client) = Build();
 		using var _ = counts;
+		using var __ = client;
 		await Until(() => reads.Count == 1);
 
 		clock.Tick();
@@ -108,8 +109,9 @@ public class AppUnreadCountsTests
 	[Test]
 	public async Task AnotherCharacter_DropsTheCountsAtOnce_BeforeItsOwnAreRead()
 	{
-		var (counts, reads, _, auth) = Build();
+		var (counts, reads, _, auth, client) = Build();
 		using var _ = counts;
+		using var __ = client;
 		await Until(() => reads.Count == 1);
 		reads.Answer(0, 3);
 		await Until(() => counts.Count("boards") is not null);
