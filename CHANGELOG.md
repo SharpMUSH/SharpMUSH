@@ -9,6 +9,10 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Added
+
+- The packages that ship with SharpMUSH show a logo and screenshots in their README, on the Packages page under Installed and Browse, and every main bundled package has a README: what it does, its commands, and its add-ons. A bundled package's README can name pictures in folders of the package, such as `shots/sheet.webp`.
+
 ### Fixed
 
 - A time `+scene/schedule`, `/reschedule` or `/pause` can't read is refused in plain words (scene 1.32.2): the warning says what to change, such as a day given without a clock time or a time zone it doesn't know, instead of ending with `dateparse()`'s `#-1` error text.
