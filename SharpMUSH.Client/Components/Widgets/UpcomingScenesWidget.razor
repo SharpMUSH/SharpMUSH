@@ -93,6 +93,8 @@
             using var timer = new PeriodicTimer(RefreshInterval, Clock);
             while (await timer.WaitForNextTickAsync(closed))
             {
+                // Out of sight, the list is not read again until the tab is back in view.
+                if (Provider.GetService<IPortalVisibility>() is { IsVisible: false }) continue;
                 await InvokeAsync(async () => { await LoadAsync(); StateHasChanged(); });
             }
         }

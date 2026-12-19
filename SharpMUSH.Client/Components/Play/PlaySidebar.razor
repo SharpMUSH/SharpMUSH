@@ -447,6 +447,8 @@
             using var timer = new PeriodicTimer(OnlineInterval, Provider.GetService<TimeProvider>() ?? TimeProvider.System);
             do
             {
+                // Out of sight, the rows are not read again until the tab is back in view.
+                if (Provider.GetService<IPortalVisibility>() is { IsVisible: false }) continue;
                 var online = await Directory.ListOnlineAsync(closed);
                 if (closed.IsCancellationRequested) return;
                 _online = online is IReadOnlyList<CharacterDirectoryService.CharacterSummary> here ? here : null;

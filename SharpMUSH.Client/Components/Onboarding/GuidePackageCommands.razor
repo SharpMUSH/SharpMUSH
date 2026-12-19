@@ -63,7 +63,8 @@
             while (await timer.WaitForNextTickAsync(stopToken))
                 await InvokeAsync(async () =>
                 {
-                    if (_disposed || _pending is not null) return;
+                    // Out of sight, the check waits until the tab is back in view.
+                    if (_disposed || _pending is not null || Services.GetService<IPortalVisibility>() is { IsVisible: false }) return;
                     await Check(background: true);
                     // Disposal can run while the HTTP request is awaited.
                     if (!_disposed) StateHasChanged();
