@@ -300,7 +300,10 @@ objects:
       # act on, one plain sentence on it goes between the refusal and the examples. The #-1 text itself is for
       # code and is never shown; an answer not listed here gets the refusal and the examples alone.
       FUN`DENY`BADTIME: |-
-        get(%!/DATA`DENY`BADTIME)[setq(badtime_why,switch(%0,*CLOCK TIME REQUIRED*,NOCLOCK,*NUMERIC DATE ORDER*,ORDER,*TIMEZONE ABBREVIATION*,ZONENAME,*INVALID TIMEZONE*,ZONE,*DST GAP*,GAP,*DST FOLD*,FOLD,*RECURRENCES*,REPEAT,*TIME RANGES*,RANGE))][if(strlen(%q<badtime_why>),%b[get(%!/DATA`DENY`BADTIME`%q<badtime_why>)])]%b[get(%!/DATA`DENY`BADTIME`HOW)]
+        [get(%!/DATA`DENY`BADTIME)] [trim([default(%!/DATA`DENY`BADTIME`[u(%!/FUN`DENY`BADTIME`WHY,%0)],)] [get(%!/DATA`DENY`BADTIME`HOW)])]
+      # The DATA`DENY`BADTIME`<key> sentence for dateparse()'s answer %0, or NONE, which has no sentence.
+      FUN`DENY`BADTIME`WHY: |-
+        switch(%0,*CLOCK TIME REQUIRED*,NOCLOCK,*NUMERIC DATE ORDER*,ORDER,*TIMEZONE ABBREVIATION*,ZONENAME,*INVALID TIMEZONE*,ZONE,*DST GAP*,GAP,*DST FOLD*,FOLD,*RECURRENCES*,REPEAT,*TIME RANGES*,RANGE,NONE)
       DATA`DENY`BADTIME`NOCLOCK: |-
         That names a day but no clock time.
       DATA`DENY`BADTIME`ORDER: |-
