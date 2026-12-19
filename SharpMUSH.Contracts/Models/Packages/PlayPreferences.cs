@@ -131,6 +131,21 @@ public static class PlayPreferences
 	/// <summary>The longest sound choice: a pack id, a slash and a sound id, each id at most 40 characters.</summary>
 	public const int SoundMaxLength = 81;
 
+	/// <summary>
+	/// Whether the browser tab marks lines that arrived while it was out of sight: a dot on the tab's icon and the
+	/// installed app's icon, and a mark in the tab's title, until the player comes back to the tab.
+	/// </summary>
+	public const string Badge = "badge";
+
+	/// <summary>Which new lines the mark counts, as one of <see cref="BadgeCounts"/>; the rest only show the dot.</summary>
+	public const string BadgeCount = "badge_count";
+
+	/// <summary>
+	/// What <see cref="BadgeCount"/> takes: <c>pages</c>, <c>pages_channels</c> (pages and channel lines),
+	/// <c>all</c> (every line), or <c>none</c> (only the dot).
+	/// </summary>
+	public static IReadOnlyList<string> BadgeCounts { get; } = ["pages", "pages_channels", "all", "none"];
+
 	/// <summary>The group's declaration.</summary>
 	public static PackagePreferenceGroupSpec Group { get; } = new(
 		GroupName,
@@ -164,6 +179,10 @@ public static class PlayPreferences
 			Integer(SoundVolume, 60, 0, 100, "Sound volume", "How loud the sounds play, alert rules' included, from 0 to 100."),
 			Boolean(SoundBackground, true, "Only while out of sight",
 				"Play the sounds only while the character is out of sight: the tab is not in front, or the client shows another character."),
+			Boolean(Badge, true, "Unread mark on the tab",
+				"While the tab is out of sight, mark new lines with a dot on the tab's icon and a count in its title, until you come back to it."),
+			Choice(BadgeCount, "pages", BadgeCounts, "What the tab counts",
+				"Which new lines the tab's count holds: pages, pages and channel lines, every line, or none (only the dot)."),
 			Json(SoundFavorites, "[]", (SoundMaxLength + 3) * SoundFavoritesMax + 2, "Favorite sounds",
 				"Sounds starred in the sound picker, shown first there, as a list of sound names or pack/sound."),
 			Json(SoundRecent, "[]", (SoundMaxLength + 3) * SoundRecentMax + 2, "Recently chosen sounds",
@@ -172,6 +191,10 @@ public static class PlayPreferences
 
 	private static PackagePreferenceSpec Boolean(string key, bool fallback, string label, string description)
 		=> new(key, PreferenceType.Boolean, fallback ? "1" : "0", [], null, null, Preferences.DefaultMaxLength, label, description);
+
+	/// <summary>One of <paramref name="values"/>.</summary>
+	private static PackagePreferenceSpec Choice(string key, string fallback, IReadOnlyList<string> values, string label, string description)
+		=> new(key, PreferenceType.Choice, fallback, values, null, null, Preferences.DefaultMaxLength, label, description);
 
 	/// <summary>One of <see cref="SoundNames"/>, or an installed sound pack's sound as <c>pack/sound</c>; Play reads anything else as the default.</summary>
 	private static PackagePreferenceSpec Sound(string key, string fallback, string label, string description)

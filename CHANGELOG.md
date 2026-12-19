@@ -9,6 +9,10 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Added
+
+- An unread mark on the browser tab for Play and the multi-character client: while you are away from the tab, new lines put a dot on the tab's icon and a count in front of its title, such as "(3) Play", and an installed portal app shows the count on its icon. It clears when you come back to the tab. Game preferences › Play has an "Unread mark on the tab" card that turns it off and picks what the count holds: pages (the default), pages and channel lines, every line, or nothing so only the dot shows. A replay after a reconnect and lines an alert rule hides add nothing. Kept on the account, on by default. Safari keeps the tab's first icon, so there the title and the app icon carry the mark.
+
 ### Fixed
 
 - A time `+scene/schedule`, `/reschedule` or `/pause` can't read is refused in plain words (scene 1.32.2): the warning says what to change, such as a day given without a clock time or a time zone it doesn't know, instead of ending with `dateparse()`'s `#-1` error text.

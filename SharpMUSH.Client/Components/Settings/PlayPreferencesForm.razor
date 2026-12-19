@@ -7,6 +7,7 @@
 @inject PlaySettings Settings
 @inject HighlightRules Rules
 @inject NotificationSounds Sounds
+@inject TabBadge Badge
 @inject TerminalAlerts Alerts
 @inject SoundPackCatalog Packs
 @inject PlayInputShortcutStore Shortcuts
@@ -18,7 +19,8 @@
 @implements IDisposable
 
 @* Play's group of Game preferences, in plain controls: switches that save as they change (how Play shows the output,
-   and how a scene's story and a channel or conversation show their lines), the notification sounds, and the editors Play opens
+   and how a scene's story and a channel or conversation show their lines), the notification sounds, the unread mark
+   on the tab, and the editors Play opens
    for the alerts, the input shortcuts and the channel groups, each with what it holds now. Then what belongs to this
    browser alone: screen reader mode and the saved log. The page offers the group's raw values, JSON included, under
    its advanced editing instead. *@
@@ -80,6 +82,28 @@
             </li>
             @Switch("sound-background", Loc["PrefPlaySoundBackground"], Loc["PrefPlaySoundBackgroundNote"], sounds.OutOfSightOnly,
                 on => SaveAsync(PlayPreferences.SoundBackground, on))
+        </ul>
+    </KitCard>
+
+    <KitCard Title="@Loc["PrefPlayBadge"]" Sub="@Loc["PrefOnAccountNote"]">
+        @{ var badge = Badge.Current; }
+        <ul class="play-prefs-list" data-group="badge">
+            @Switch("badge", Loc["PrefPlayBadgeOn"], Loc["PrefPlayBadgeOnNote"], badge.On,
+                on => SaveAsync(PlayPreferences.Badge, on))
+            <li class="play-prefs-item" data-key="badge-count">
+                <div class="play-prefs-text">
+                    <span class="play-prefs-name" id="play-prefs-badge-count">@Loc["PrefPlayBadgeCount"]</span>
+                    <span class="play-prefs-note">@Loc["PrefPlayBadgeCountNote"]</span>
+                </div>
+                <MudSelect T="TabBadgeCount" Value="badge.Count" ValueChanged="@(v => SaveAsync(PlayPreferences.BadgeCount, TabBadgeSettings.Stored(v)))"
+                           Disabled="@(!badge.On)" Variant="Variant.Outlined" Margin="Margin.Dense" Class="play-prefs-control"
+                           UserAttributes="@(new Dictionary<string, object?> { ["name"] = "badge-count", ["aria-labelledby"] = "play-prefs-badge-count" })">
+                    <MudSelectItem T="TabBadgeCount" Value="TabBadgeCount.Pages">@Loc["PrefPlayBadgeCountPages"]</MudSelectItem>
+                    <MudSelectItem T="TabBadgeCount" Value="TabBadgeCount.PagesAndChannels">@Loc["PrefPlayBadgeCountPagesChannels"]</MudSelectItem>
+                    <MudSelectItem T="TabBadgeCount" Value="TabBadgeCount.All">@Loc["PrefPlayBadgeCountAll"]</MudSelectItem>
+                    <MudSelectItem T="TabBadgeCount" Value="TabBadgeCount.None">@Loc["PrefPlayBadgeCountNone"]</MudSelectItem>
+                </MudSelect>
+            </li>
         </ul>
     </KitCard>
 
@@ -157,6 +181,7 @@
         Settings.Changed += OnSettingChanged;
         Rules.Changed += Refresh;
         Sounds.Changed += Refresh;
+        Badge.Changed += Refresh;
         Packs.Changed += Refresh;
         Shortcuts.Changed += Refresh;
         Groups.Changed += Refresh;
@@ -173,6 +198,7 @@
         Settings.Changed -= OnSettingChanged;
         Rules.Changed -= Refresh;
         Sounds.Changed -= Refresh;
+        Badge.Changed -= Refresh;
         Packs.Changed -= Refresh;
         Shortcuts.Changed -= Refresh;
         Groups.Changed -= Refresh;

@@ -85,6 +85,7 @@ public class SettingsPreferencesTests : BunitContext
 		Services.AddSingleton<HighlightRules>();
 		Services.AddSingleton<TerminalAlerts>();
 		Services.AddSingleton<NotificationSounds>();
+		Services.AddSingleton<TabBadge>();
 		Services.AddSingleton<SoundPackCatalog>();
 		Services.AddSingleton<SoundShelf>();
 		Services.AddSingleton<PlayInputShortcutStore>();
@@ -148,7 +149,7 @@ public class SettingsPreferencesTests : BunitContext
 		await Assert.That(cut.FindAll(".play-prefs-item").Select(li => li.GetAttribute("data-key")).ToList())
 			.IsEquivalentTo(["echo", "hide-pages", "hide-channels", "input-examples", "story-portraits", "story-names", "story-times",
 				"comm-times", "comm-classic", "sounds", "sound-pages", "sound-channels", "sound-activity", "sound-quiet", "sound-volume",
-				"sound-background", "highlights", "shortcuts", "commgroups", "screen-reader", "keep-logs"]);
+				"sound-background", "badge", "badge-count", "highlights", "shortcuts", "commgroups", "screen-reader", "keep-logs"]);
 		await Assert.That(cut.Find("input[name=echo]").HasAttribute("checked")).IsFalse().Because("echo starts off");
 		await Assert.That(cut.Find("input[name=sounds]").HasAttribute("checked")).IsFalse().Because("notification sounds start off");
 		await Assert.That(cut.Find("input[name=sound-background]").HasAttribute("checked")).IsTrue()
@@ -179,6 +180,24 @@ public class SettingsPreferencesTests : BunitContext
 		await Assert.That(played.Count).IsEqualTo(1);
 		await Assert.That(played[0].Arguments[0]).IsEqualTo("Chime").Because("a page chimes until another sound is chosen");
 		await Assert.That(played[0].Arguments[1]).IsEqualTo(60);
+	}
+
+	[Test]
+	public async Task TheTabsUnreadMark_StartsOnCountingPages_AndTurningItOffClearsIt()
+	{
+		var cut = Render<SettingsPreferences>(p => p.Add(x => x.Package, "portal").Add(x => x.Name, "play"));
+		cut.WaitForElement("input[name=badge]");
+		var badge = Services.GetRequiredService<TabBadge>();
+
+		await Assert.That(cut.Find("input[name=badge]").HasAttribute("checked")).IsTrue().Because("the mark starts on");
+		await Assert.That(badge.Current).IsEqualTo(TabBadgeSettings.Default);
+
+		await cut.Find("input[name=badge]").ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = false });
+
+		cut.WaitForState(() => !badge.Current.On);
+		await Assert.That(JSInterop.Invocations.Count(i => i.Identifier == "SharpMUSH.TabBadge.clear")).IsEqualTo(1)
+			.Because("a mark already on the tab goes as soon as it is turned off");
+		cut.WaitForAssertion(() => cut.FindComponents<MudSelect<TabBadgeCount>>().Single().Instance.Disabled.ShouldBeTrue());
 	}
 
 	/// <summary>Play's preferences with the sounds on, and the dialogs they open.</summary>

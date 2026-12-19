@@ -15441,6 +15441,33 @@
   <data name="PrefPlaySoundBackgroundNote" xml:space="preserve">
     <value>Stay quiet while you are looking at the character. Sounds play when the tab is in the background, or the client shows another character.</value>
   </data>
+  <data name="PrefPlayBadge" xml:space="preserve">
+    <value>Unread mark on the tab</value>
+  </data>
+  <data name="PrefPlayBadgeOn" xml:space="preserve">
+    <value>Mark the tab for new lines</value>
+  </data>
+  <data name="PrefPlayBadgeOnNote" xml:space="preserve">
+    <value>While you are away from the tab, new lines put a dot on the tab's icon and a count in its title. An installed app shows the count on its icon. It clears when you come back.</value>
+  </data>
+  <data name="PrefPlayBadgeCount" xml:space="preserve">
+    <value>What the tab counts</value>
+  </data>
+  <data name="PrefPlayBadgeCountNote" xml:space="preserve">
+    <value>Lines the count leaves out still show the dot.</value>
+  </data>
+  <data name="PrefPlayBadgeCountPages" xml:space="preserve">
+    <value>Pages</value>
+  </data>
+  <data name="PrefPlayBadgeCountPagesChannels" xml:space="preserve">
+    <value>Pages and channel lines</value>
+  </data>
+  <data name="PrefPlayBadgeCountAll" xml:space="preserve">
+    <value>Every line</value>
+  </data>
+  <data name="PrefPlayBadgeCountNone" xml:space="preserve">
+    <value>Nothing, only the dot</value>
+  </data>
   <data name="PrefPlayAlertsNote" xml:space="preserve">
     <value>Colour, hide or rewrite lines from the game, or play a sound or raise a notification when one matches.</value>
   </data>
