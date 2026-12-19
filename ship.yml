@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=https://letsship.ai/schema/ship.yml.json
+version: 1
+
+deployments: {}
+
+agents:
+  planner:
+    harness: claude-code
+    model: "claude-opus-5-5"
+  builder:
+    harness: claude-code
+    model: "claude-opus-5-5"
+  reviewer:
+    harness: claude-code
+    model: "claude-opus-5-5"
+  qa:
+    harness: claude-code
+    model: "claude-opus-5-5"
