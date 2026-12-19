@@ -799,9 +799,47 @@
         // The player's own command is not read back: they have just typed it.
         if (ScreenReader.On && line.Source != TerminalLineSource.Client && Shown(line) && Spoken(line) is { Length: > 0 } said)
             _announcer?.Announce(said);
-        if (OutputShown) StateHasChanged();
+        if (OutputShown) RefreshShownOutput();
         else RefreshHiddenOutput();
     });
+
+    /// <summary>
+    /// The least time between two redraws for arriving lines. A line after a quiet spell is drawn at once; the
+    /// lines of a burst (a long help page, a busy room) that arrive sooner are drawn together, a frame's worth at a
+    /// time, rather than one redraw and one scroll to the bottom for every line.
+    /// </summary>
+    public static readonly TimeSpan LineRedrawGap = TimeSpan.FromMilliseconds(16);
+
+    private TimeProvider Clock => _clock ??= Services.GetService<TimeProvider>() ?? TimeProvider.System;
+    private TimeProvider? _clock;
+    private long _lineDrawnAt;
+    private bool _shownRefreshPending;
+
+    private void RefreshShownOutput()
+    {
+        if (_shownRefreshPending || _disposed) return;
+        var since = _lineDrawnAt == 0 ? LineRedrawGap : Clock.GetElapsedTime(_lineDrawnAt);
+        if (since >= LineRedrawGap)
+        {
+            _lineDrawnAt = Clock.GetTimestamp();
+            StateHasChanged();
+            return;
+        }
+        _shownRefreshPending = true;
+        _ = RefreshShownOutputAsync(LineRedrawGap - since);
+    }
+
+    private async Task RefreshShownOutputAsync(TimeSpan wait)
+    {
+        await Task.Delay(wait, Clock);
+        if (_disposed) return;
+        await InvokeAsync(() =>
+        {
+            _shownRefreshPending = false;
+            _lineDrawnAt = Clock.GetTimestamp();
+            if (!_disposed) StateHasChanged();
+        });
+    }
 
     /// <summary>How often output out of sight redraws while lines arrive.</summary>
     private const int HiddenRefreshMs = 300;

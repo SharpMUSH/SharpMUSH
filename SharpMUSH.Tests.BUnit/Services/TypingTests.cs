@@ -14,6 +14,11 @@ internal sealed class SteppedClock(DateTimeOffset start) : TimeProvider
 
 	public override DateTimeOffset GetUtcNow() => Now;
 
+	// Elapsed time is measured on the same clock, so it too moves only when the test says.
+	public override long GetTimestamp() => Now.UtcTicks;
+
+	public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
 	public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
 	{
 		var timer = new Timer(this, callback, state);
