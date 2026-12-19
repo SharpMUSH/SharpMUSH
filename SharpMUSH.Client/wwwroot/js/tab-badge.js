@@ -2,6 +2,10 @@
 // mail or an application's unread count, marks it (TabBadge is the C# side). The mark is a dot on the tab's icon, the count (or a dot) in front of the tab's title, and the
 // installed app's icon badge where the browser has one. It clears once the tab is back in front.
 //
+// Tabs showing the same character share its connection (terminal-share.js), and are one place to the player: while
+// one of them is in front, what arrives marks none of the others, and bringing one to the front clears the others'
+// marks. Each tab tells the shared connection whether it is in front.
+//
 // There is no standard for marking a tab's icon: the icon is drawn again as an SVG, with the dot, and the page's icon
 // link pointed at the drawing. Chrome, Edge and Firefox show the change at once; Safari keeps the icon it first read,
 // so there only the title and the app badge show the mark. The app badge (navigator.setAppBadge) shows only for an
@@ -151,19 +155,34 @@
         writeTitle();
     }
 
-    function clearIfInFront() {
-        if (inFront()) clear();
+    function shared() {
+        return window.SharpMUSH.SharedTerminal || null;
     }
 
-    document.addEventListener("visibilitychange", clearIfInFront);
-    window.addEventListener("focus", clearIfInFront);
-    window.addEventListener("pageshow", clearIfInFront);
+    // Whether another tab sharing this tab's connection is in front: what arrives is in front of the player there.
+    function seenElsewhere() {
+        var terminal = shared();
+        return !!(terminal && terminal.seenElsewhere());
+    }
+
+    function onFrontChanged() {
+        var front = inFront();
+        if (front) clear();
+        var terminal = shared();
+        if (terminal) terminal.front(front);
+    }
+
+    document.addEventListener("visibilitychange", onFrontChanged);
+    window.addEventListener("focus", onFrontChanged);
+    window.addEventListener("blur", onFrontChanged);
+    window.addEventListener("pageshow", onFrontChanged);
 
     window.SharpMUSH.TabBadge = {
         // Something new arrived, `n` of it (one line, or how far mail's or an application's unread count rose): marks
-        // the tab, adding n to its count when counts, unless the tab is in front. False when it was in front.
+        // the tab, adding n to its count when counts, unless the tab, or another tab showing the same character, is in
+        // front. False when one was.
         note: function (counts, n) {
-            if (inFront()) return false;
+            if (inFront() || seenElsewhere()) return false;
             watchTitle();
             marked = true;
             if (counts) count += n > 0 ? Math.floor(n) : 1;
@@ -173,8 +192,12 @@
             return true;
         },
 
-        // Takes the mark away now, as coming back to the tab does.
+        // Takes the mark away now, as coming back to the tab does, or as another tab showing the same character
+        // coming to the front does.
         clear: clear,
+
+        // Whether this tab is in front, for the shared connection to tell the other tabs that hold it.
+        inFront: inFront,
 
         // What the mark holds, for tests: whether it is shown and its count.
         state: function () { return { marked: marked, count: count }; }

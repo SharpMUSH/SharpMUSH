@@ -14,7 +14,7 @@
 
     // Raised when the messages between the page and the worker change, so a page never talks to a worker of
     // another version still running for older tabs.
-    var VERSION = 2;
+    var VERSION = 3;
     var PING_MS = 5000;
     var ATTACH_TIMEOUT_MS = 30000;
 
@@ -109,6 +109,12 @@
         return local;
     }
 
+    // Whether this tab is in front, as the tab's unread mark judges it.
+    function inFrontNow() {
+        var badge = window.SharpMUSH.TabBadge;
+        return !!(badge && badge.inFront());
+    }
+
     function portOf(id) {
         var held = attachments[id];
         return held ? held.port : null;
@@ -138,6 +144,14 @@
             case "holders":
                 deliver(message.id, "Holders", message.count);
                 return;
+            case "fronts":
+                // How many other tabs holding this socket are in front (tab-badge.js reads it).
+                if (attachments[message.id]) attachments[message.id].othersInFront = message.count;
+                return;
+            case "seen":
+                // Another tab holding this socket came to the front: what this tab marked was seen there.
+                if (window.SharpMUSH.TabBadge) window.SharpMUSH.TabBadge.clear();
+                return;
             case "closed":
                 deliver(message.id, "Closed");
                 if (attachments[message.id] && attachments[message.id].started) delete attachments[message.id];
@@ -162,6 +176,8 @@
                     if (!opened) {
                         delete attachments[id];
                         p.postMessage({ op: "detach", id: id, linger: false });
+                    } else {
+                        p.postMessage({ op: "front", id: id, front: inFrontNow() });
                     }
                     resolve({
                         id: id,
@@ -208,6 +224,21 @@
                 else held.dotnet.invokeMethodAsync(queue[i][0], queue[i][1]);
             }
             if (held.closed) delete attachments[id];
+        },
+
+        // This tab came to the front or went out of sight: the worker tells the other tabs holding the same sockets.
+        front: function (front) {
+            for (var id in attachments) {
+                if (Object.prototype.hasOwnProperty.call(attachments, id)) attachments[id].port.postMessage({ op: "front", id: Number(id), front: !!front });
+            }
+        },
+
+        // Whether another tab holding one of this tab's sockets is in front.
+        seenElsewhere: function () {
+            for (var id in attachments) {
+                if (Object.prototype.hasOwnProperty.call(attachments, id) && attachments[id].othersInFront > 0) return true;
+            }
+            return false;
         },
 
         send: function (id, text) {

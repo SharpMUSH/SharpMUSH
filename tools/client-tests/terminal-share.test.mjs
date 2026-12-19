@@ -223,6 +223,35 @@ test('a tab that finds the socket dead drops it for every tab, and the next atta
     assert.equal(sockets.length, 2, 'not joined to the dead socket');
 });
 
+test('a tab that comes to the front tells the others holding its socket, which hear how many are in front', () => {
+    const { tab, sockets } = worker();
+    const a = tab();
+    a.say({ op: 'attach', id: 1, key: 'ann', url: 'ws://game/ws' });
+    sockets[0].open();
+    a.say({ op: 'send', id: 1, text: '{"type":"hello"}' });
+    const b = tab();
+    b.say({ op: 'attach', id: 2, key: 'ann', url: 'ws://game/ws' });
+    const c = tab();
+    c.say({ op: 'attach', id: 3, key: 'bea', url: 'ws://game/ws' });
+
+    b.say({ op: 'front', id: 2, front: true });
+
+    assert.equal(a.heard.filter(m => m.op === 'seen').length, 1, 'what a marked was seen in b');
+    assert.equal(a.last('fronts').count, 1);
+    assert.equal(b.last('fronts').count, 0, 'a tab does not count itself');
+    assert.equal(c.heard.filter(m => m.op === 'seen' || m.op === 'fronts').length, 0, 'another character is another place');
+
+    b.say({ op: 'front', id: 2, front: true });
+    assert.equal(a.heard.filter(m => m.op === 'seen').length, 1, 'staying in front is not coming to it again');
+
+    b.say({ op: 'front', id: 2, front: false });
+    assert.equal(a.last('fronts').count, 0);
+
+    b.say({ op: 'front', id: 2, front: true });
+    b.say({ op: 'detach', id: 2, linger: false });
+    assert.equal(a.last('fronts').count, 0, 'a tab that let go is in front of nothing');
+});
+
 test('a pong is passed to the tabs but kept out of the backlog', () => {
     const { tab, sockets } = worker();
     const a = tab();
@@ -271,7 +300,7 @@ function page({ shared = true } = {}) {
     const document = { baseURI: 'http://portal.test/' };
     vm.runInContext(pageSource, vm.createContext({ window, document, URL, Promise, Object, WebSocket: PageWebSocket }));
     const answer = message => port.onmessage({ data: message });
-    return { api: window.SharpMUSH.SharedTerminal, posted, answer, sockets };
+    return { api: window.SharpMUSH.SharedTerminal, window, posted, answer, sockets };
 }
 
 function dotnet() {
@@ -394,4 +423,25 @@ test('the opener letting go while its socket is still opening closes it, and the
     assert.equal(sockets[0].readyState, 3);
     a.say({ op: 'attach', id: 2, key: 'k', url: 'ws://game/ws' });
     assert.equal(sockets.length, 2);
+});
+
+test('a joined tab says whether it is in front, clears its mark when another holder comes to the front, and knows when one is', async () => {
+    const { api, window, posted, answer } = page();
+    let cleared = 0;
+    window.SharpMUSH.TabBadge = { inFront: () => false, clear: () => { cleared++; } };
+    const attaching = api.attach('ann', 'ws://game/ws', dotnet(), 't');
+    const id = posted.find(m => m.op === 'attach').id;
+    answer({ op: 'opened', id, joined: true, token: 't1', holders: 2, backlog: [] });
+    await attaching;
+
+    assert.deepEqual(plain(posted.at(-1)), { op: 'front', id, front: false });
+    assert.equal(api.seenElsewhere(), false);
+
+    answer({ op: 'seen', id });
+    answer({ op: 'fronts', id, count: 1 });
+    assert.equal(cleared, 1);
+    assert.equal(api.seenElsewhere(), true);
+
+    api.front(true);
+    assert.deepEqual(plain(posted.at(-1)), { op: 'front', id, front: true });
 });

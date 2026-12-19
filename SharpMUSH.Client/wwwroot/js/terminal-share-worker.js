@@ -15,7 +15,7 @@ var BACKLOG = 1000;
 var LINGER_MS = 10000;
 var STALE_MS = 20000;
 
-// key -> { key, url, ws, opener, holders: [{ port, id }], backlog: [text], token, tokenFrame, waiting: [fn], linger,
+// key -> { key, url, ws, opener, holders: [{ port, id, front }], backlog: [text], token, tokenFrame, waiting: [fn], linger,
 //          opened, greeted }
 var sessions = {};
 // port -> last time it was heard from
@@ -39,6 +39,16 @@ function post(holder, message) {
 function announce(session) {
     for (var i = 0; i < session.holders.length; i++) {
         post(session.holders[i], { op: "holders", count: session.holders.length });
+    }
+    fronts(session);
+}
+
+// Tells each tab how many of the others holding the socket are in front, for the tab's unread mark.
+function fronts(session) {
+    var inFront = 0;
+    for (var i = 0; i < session.holders.length; i++) if (session.holders[i].front) inFront++;
+    for (var j = 0; j < session.holders.length; j++) {
+        post(session.holders[j], { op: "fronts", count: inFront - (session.holders[j].front ? 1 : 0) });
     }
 }
 
@@ -192,6 +202,21 @@ function handle(port, message) {
             }
             held.session.ws.send(message.text);
             if (!held.session.greeted && held.session.holders[held.index] === held.session.opener) greet(held.session);
+            return;
+        }
+        case "front": {
+            // A tab came to the front or went out of sight. One that came to the front saw what the others marked.
+            var shown = find(port, message.id);
+            if (!shown) return;
+            var holder = shown.session.holders[shown.index];
+            var was = !!holder.front;
+            holder.front = !!message.front;
+            if (holder.front && !was) {
+                for (var i = 0; i < shown.session.holders.length; i++) {
+                    if (shown.session.holders[i] !== holder) post(shown.session.holders[i], { op: "seen" });
+                }
+            }
+            fronts(shown.session);
             return;
         }
         case "drop": {

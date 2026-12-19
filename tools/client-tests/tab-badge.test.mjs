@@ -13,7 +13,7 @@ function drawing(link) {
     return decodeURIComponent(link.href.slice('data:image/svg+xml,'.length));
 }
 
-function boot({ visible = 'hidden', focused = false, title = 'Play', loads = () => true, appBadge = true } = {}) {
+function boot({ visible = 'hidden', focused = false, title = 'Play', loads = () => true, appBadge = true, elsewhere = false } = {}) {
     const listeners = {};
     const observers = [];
     const badges = [];
@@ -57,7 +57,12 @@ function boot({ visible = 'hidden', focused = false, title = 'Play', loads = () 
     const navigator = appBadge
         ? { setAppBadge: n => { badges.push(n === undefined ? 'flag' : n); return Promise.resolve(); }, clearAppBadge: () => { badges.push('clear'); return Promise.resolve(); } }
         : {};
-    const window = { addEventListener: (name, fn) => { (listeners[name] ??= []).push(fn); } };
+    const fronts = [];
+    const window = {
+        addEventListener: (name, fn) => { (listeners[name] ??= []).push(fn); },
+        // The shared connection: another tab showing the character may be in front.
+        SharpMUSH: { SharedTerminal: { seenElsewhere: () => elsewhere, front: f => fronts.push(f) } }
+    };
     const context = vm.createContext({
         window, document, navigator, fetch, btoa, Uint8Array, MutationObserver: FakeMutationObserver, URL, Promise,
         getComputedStyle: () => ({ getPropertyValue: () => ' #ff8a8a ' })
@@ -68,7 +73,7 @@ function boot({ visible = 'hidden', focused = false, title = 'Play', loads = () 
     const pageSets = v => { titleValue = v; for (const o of observers) o(); };
     const pageSetsQuietly = v => { titleValue = v; };
     const settle = () => new Promise(r => setTimeout(r, 0));
-    return { badge: window.SharpMUSH.TabBadge, document, link, attributes, badges, loaded, fire, pageSets, pageSetsQuietly, settle };
+    return { badge: window.SharpMUSH.TabBadge, document, link, attributes, fronts, badges, loaded, fire, pageSets, pageSetsQuietly, settle };
 }
 
 test('a counted line out of sight counts in the title, dots the icon and badges the app', async () => {
@@ -236,4 +241,26 @@ test('a rise in a count adds that many to the title', async () => {
 
     assert.equal(document.title, '(4) Play');
     assert.deepEqual(badges, [3, 4]);
+});
+
+test('a line seen in another tab showing the same character marks nothing here', async () => {
+    const { badge, document, badges, settle } = boot({ elsewhere: true });
+
+    assert.equal(badge.note(true), false);
+    await settle();
+
+    assert.equal(document.title, 'Play');
+    assert.deepEqual(badges, []);
+});
+
+test('the tab tells the shared connection when it comes to the front and when it leaves', () => {
+    const { document, fronts, fire } = boot();
+
+    document.visibilityState = 'visible';
+    document.hasFocus = () => true;
+    fire('focus');
+    document.hasFocus = () => false;
+    fire('blur');
+
+    assert.deepEqual(fronts, [true, false]);
 });
