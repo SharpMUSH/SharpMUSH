@@ -9,6 +9,7 @@
 @inject ISnackbar Snackbar
 @inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Loc
+@implements IDisposable
 
 <AdminPageTitle Page="@Loc["PkgPackages"]" />
 
@@ -419,7 +420,16 @@
     private bool _showUninstall;
     private InstalledPackageDto? _uninstallTarget;
 
-    protected override async Task OnInitializedAsync() => await ReloadAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        // A row's queued update follows the change queue, which the queue below this page also edits.
+        Packages.Batch.Changed += OnBatchChanged;
+        await ReloadAsync();
+    }
+
+    private void OnBatchChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Packages.Batch.Changed -= OnBatchChanged;
 
     private ApiFailure? _installedFailure;
 
@@ -501,7 +511,9 @@
             return null;
         if (_remotes.FirstOrDefault(r => string.Equals(r.Url, package.Package.SourceRepo, StringComparison.OrdinalIgnoreCase)) is not { } remote)
             return null;
-        var path = package.Package.SourcePath?.Trim().Trim('/') is { Length: > 0 } sourcePath ? sourcePath : package.Package.Id;
+        // A package at a repository's root has an empty path; the bundled catalogue finds a package by its id.
+        var path = package.Package.SourcePath?.Trim().Trim('/') ?? "";
+        if (path.Length == 0 && BundledPackageSource.IsCatalogueRemote(remote.Name)) path = package.Package.Id;
         return new PackageBatchSource(remote.Name, path, latest);
     }
 

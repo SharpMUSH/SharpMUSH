@@ -295,7 +295,8 @@ public class AdminPackagesPageTests : BunitContext, IAsyncDisposable
 		var host = Render<MudHarness>(p => p.AddChildContent<SharpMUSH.Client.Pages.Admin.Packages.AdminPackages>());
 		host.WaitForAssertion(() => host.Find(".pkg-row-update"));
 
-		// The newer release already says the branch moved on.
+		// who-where sits at its repository's root, so the update is queued from the root. The newer release already says
+		// the branch moved on.
 		await Assert.That(host.Markup).DoesNotContain("PkgDevDrift");
 		await Assert.That(host.Find(".pkg-row-update").TextContent.Trim()).IsEqualTo("PkgQueueUpdate(1.3.0)");
 
@@ -303,9 +304,18 @@ public class AdminPackagesPageTests : BunitContext, IAsyncDisposable
 		var intent = service.Batch.Intents.Single();
 		await Assert.That(intent.TargetId).IsEqualTo("who-where");
 		await Assert.That(intent.Action).IsEqualTo(PackageBatchAction.Install);
-		await Assert.That(intent.Source).IsEqualTo(new PackageBatchSource("who", "who-where", "1.3.0"));
+		await Assert.That(intent.Source).IsEqualTo(new PackageBatchSource("who", "", "1.3.0"));
 		await Assert.That(host.Find(".pkg-row-update").TextContent.Trim()).IsEqualTo("PkgUpdateQueued(1.3.0)");
 		await Assert.That(host.Find(".pkg-row-update").HasAttribute("disabled")).IsTrue();
+
+		// Taking it out of the queue, as the queue's own remove button does, offers it again.
+		service.Batch.Remove(intent.ClientIntentId!);
+		host.WaitForAssertion(() =>
+		{
+			if (host.Find(".pkg-row-update").HasAttribute("disabled"))
+				throw new InvalidOperationException("row still shows the update queued");
+		});
+		await Assert.That(host.Find(".pkg-row-update").TextContent.Trim()).IsEqualTo("PkgQueueUpdate(1.3.0)");
 	}
 
 	[TUnit.Core.Test]
