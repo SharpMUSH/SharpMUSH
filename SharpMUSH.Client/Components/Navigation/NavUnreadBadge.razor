@@ -7,8 +7,9 @@
 
 @* The unread count on a nav destination of the rail, the drawer and the tab bar: Mail's unread inbox, or a page
    application's own count (its unread_url). A small accent pill, and the same count in words for a screen reader.
-   Nothing while nothing is unread, and nothing on a destination that keeps no count. *@
-@if (Unread(Key) is > 0 and var unread)
+   A group's button (a rail section or pop-out, a phone tab that opens a sheet) shows the sum of its destinations'
+   counts. Nothing while nothing is unread, and nothing on a destination that keeps no count. *@
+@if (Unread(Keys ?? [Key], Watch, Apps) is > 0 and var unread)
 {
     <span class="nav-unread-badge @Class" aria-hidden="true">@(unread > 99 ? "99+" : unread.ToString(System.Globalization.CultureInfo.CurrentCulture))</span>
     <span class="visually-hidden">@Loc.Plural("NavUnreadCount", "count", unread)</span>
@@ -16,7 +17,10 @@
 
 @code {
     /// <summary>The destination's nav key: <c>core:mail</c>, or <c>app:&lt;slug&gt;</c> for an application.</summary>
-    [Parameter, EditorRequired] public string Key { get; set; } = "";
+    [Parameter] public string Key { get; set; } = "";
+
+    /// <summary>A group's destinations' nav keys, in place of <see cref="Key"/>: the badge shows their sum.</summary>
+    [Parameter] public IEnumerable<string>? Keys { get; set; }
 
     /// <summary>Where it sits: <c>nav-unread-badge--rail</c>, <c>--nav</c> or <c>--tab</c>.</summary>
     [Parameter] public string? Class { get; set; }
@@ -29,7 +33,11 @@
         : key.StartsWith(NavKeys.AppPrefix, StringComparison.OrdinalIgnoreCase) ? apps.Count(key[NavKeys.AppPrefix.Length..])
         : null;
 
-    private int? Unread(string key) => Unread(key, Watch, Apps);
+    /// <summary>
+    /// The sum of what the destinations <paramref name="keys"/> show, or null when none of them keeps a count.
+    /// </summary>
+    public static int? Unread(IEnumerable<string> keys, MailWatch mail, AppUnreadCounts apps) =>
+        keys.Select(key => Unread(key, mail, apps)).Aggregate((int?)null, (sum, count) => count is int n ? (sum ?? 0) + n : sum);
 
     protected override void OnInitialized()
     {

@@ -53,7 +53,7 @@
                 }
                 else
                 {
-                    @Item(group.Items[0].Href, group.OutlineIcon, group.Label, group.IsCurrent(_path))
+                    @Section(group)
                 }
             </li>
         }
@@ -141,6 +141,23 @@
             {
                 <span class="phosphor-rail-dot @(_playUnread ? "phosphor-rail-dot--unread" : null)" aria-hidden="true"></span>
             }
+        </a>;
+    }
+
+    /// <summary>A section group's one button, carrying the sum of its destinations' unread counts where they keep one.</summary>
+    private RenderFragment Section(ResolvedNavGroup group)
+    {
+        var current = group.IsCurrent(_path);
+        var keys = group.Items.Select(item => item.Key).ToArray();
+        if (NavUnreadBadge.Unread(keys, MailWatch, AppUnread) is not { } unread)
+        {
+            return Item(group.Items[0].Href, group.OutlineIcon, group.Label, current);
+        }
+        var label = unread > 0 ? $"{group.Label} · {Loc.Plural("NavUnreadCount", "count", unread)}" : group.Label;
+        return @<a href="@group.Items[0].Href" class="phosphor-rail-item @(current ? "phosphor-rail-item--on" : null)"
+                   aria-current="@(current ? "page" : null)" aria-label="@label" title="@label">
+            <MudIcon Icon="@group.OutlineIcon" />
+            <NavUnreadBadge Keys="@keys" Class="nav-unread-badge--rail" />
         </a>;
     }
 

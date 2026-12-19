@@ -80,4 +80,17 @@ public class NavUnreadBadgeTests : TrackingBunitContext
 		await Assert.That(cut.FindAll(".nav-unread-badge").Count).IsEqualTo(0);
 		await Assert.That(NavUnreadBadge.Unread(NavKeys.Core("scenes"), Services.GetRequiredService<MailWatch>(), counts)).IsNull();
 	}
+
+	[Test]
+	public async Task AGroupsButton_ShowsTheSumOfItsDestinationsCounts_AndNoneWhenNoneKeepsOne()
+	{
+		var counts = Services.GetRequiredService<AppUnreadCounts>();
+		var mail = Services.GetRequiredService<MailWatch>();
+
+		var cut = Render<NavUnreadBadge>(p => p.Add(x => x.Keys, new[] { NavKeys.App("wiki-tools"), NavKeys.App("boards"), NavKeys.Core("scenes") }));
+		cut.WaitForState(() => cut.FindAll(".nav-unread-badge").Count > 0);
+
+		await Assert.That(cut.Find(".nav-unread-badge").TextContent).IsEqualTo("3");
+		await Assert.That(NavUnreadBadge.Unread([NavKeys.App("wiki-tools"), NavKeys.Core("scenes")], mail, counts)).IsNull();
+	}
 }

@@ -1,4 +1,5 @@
 @using SharpMUSH.Client.Services
+@using SharpMUSH.Client.Components.Navigation
 @inject IStringLocalizer<SharedResource> Loc
 @inject IJSRuntime JS
 @implements IAsyncDisposable
@@ -28,6 +29,7 @@
                     }
                 </span>
             }
+            <NavUnreadBadge Keys="@Group.Items.Select(item => item.Key)" Class="nav-unread-badge--rail" />
         </button>
     </Activator>
     <ChildContent>
@@ -51,6 +53,7 @@
                                aria-current="@(current ? "page" : null)">
                                 <MudIcon Icon="@item.OutlineIcon" Size="Size.Small" />
                                 <span>@item.Label</span>
+                                <NavUnreadBadge Key="@item.Key" Class="nav-unread-badge--nav" />
                             </a>
                         }
                     </li>
