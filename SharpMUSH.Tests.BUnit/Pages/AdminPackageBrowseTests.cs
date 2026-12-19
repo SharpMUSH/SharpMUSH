@@ -234,6 +234,22 @@ public class AdminPackageBrowseTests : BunitContext
 	}
 
 	[Test]
+	public async Task The_remotes_show_while_the_community_directory_is_still_loading()
+	{
+		api.CommunityHeld = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		var cut = RenderRemotes();
+		await Assert.That(cut.Find(".pkg-remotes-table").TextContent).Contains("official");
+		await Assert.That(cut.Markup).DoesNotContain("PkgNoCommunityRepos");
+
+		api.CommunityHeld.SetResult();
+		cut.WaitForAssertion(() =>
+		{
+			if (!cut.Markup.Contains("PkgNoCommunityRepos"))
+				throw new InvalidOperationException("community directory not shown yet");
+		});
+	}
+
+	[Test]
 	public async Task A_remote_without_a_token_reads_as_public()
 	{
 		var cut = RenderRemotes();
@@ -373,6 +389,9 @@ public class AdminPackageBrowseTests : BunitContext
 		public bool FailRemotes { get; set; }
 		public bool FailCommunity { get; set; }
 		public bool FailTokens { get; set; }
+
+		/// <summary>When set, the community directory answers only once this completes.</summary>
+		public TaskCompletionSource? CommunityHeld { get; set; }
 		public string? PackageId { get; set; } = "tools";
 		public IReadOnlyList<PackageRepoEntry>? Packages { get; set; }
 		public IReadOnlyList<PackageRepoEntry> Catalogue { get; set; } = [];
@@ -384,6 +403,13 @@ public class AdminPackageBrowseTests : BunitContext
 		protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
 		{
 			var path = request.RequestUri!.AbsolutePath;
+			if (CommunityHeld is { } held)
+			{
+				// Every answer arrives later than the page asks, as over a network, so the page renders in between.
+				await Task.Yield();
+				if (path == "/api/packages/community")
+					await held.Task.WaitAsync(cancellationToken);
+			}
 			if (request.Method == HttpMethod.Put && path == "/api/packages/remotes/official/token")
 			{
 				SavedToken = (await request.Content!.ReadFromJsonAsync<RemoteTokenRequest>(cancellationToken))!.Value;

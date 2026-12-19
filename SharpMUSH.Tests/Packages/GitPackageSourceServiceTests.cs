@@ -288,4 +288,40 @@ public class GitPackageSourceServiceTests
 		await Assert.That(info.PathChangedAtHead).IsTrue();
 		await Assert.That(info.InstalledTagMoved).IsFalse();
 	}
+
+	private sealed class StepClock : TimeProvider
+	{
+		public DateTimeOffset Now { get; set; } = DateTimeOffset.UnixEpoch;
+		public override DateTimeOffset GetUtcNow() => Now;
+	}
+
+	/// <summary>
+	/// Within the reuse window a read answers from the last fetch, so a page asking one remote several things fetches
+	/// it once; past the window the next read fetches again and sees what changed.
+	/// </summary>
+	[Test, NotInParallel(nameof(GitPackageSourceServiceTests))]
+	public async Task A_fetch_answers_reads_within_the_reuse_window_and_not_after()
+	{
+		var clock = new StepClock();
+		// A cache of its own, so the tag made here never reaches the clone the other tests read.
+		var service = new GitPackageSourceService(new PackageManifestService(), Path.Combine(FixtureRoot, "cache-reuse"),
+			fetchReuse: TimeSpan.FromSeconds(30), clock: clock);
+		static string[] Versions(PackageRepoSnapshot snapshot)
+			=> snapshot.Packages.Single(p => p.Path == "who-where").Versions.Select(v => v.Version).ToArray();
+
+		await Assert.That(Versions((await service.RefreshAsync(Remote)).Expect<PackageRepoSnapshot>())).DoesNotContain("9.9.0");
+		Git("tag", "who-where/v9.9.0", "main");
+		try
+		{
+			clock.Now += TimeSpan.FromSeconds(29);
+			await Assert.That(Versions((await service.RefreshAsync(Remote)).Expect<PackageRepoSnapshot>())).DoesNotContain("9.9.0");
+
+			clock.Now += TimeSpan.FromSeconds(2);
+			await Assert.That(Versions((await service.RefreshAsync(Remote)).Expect<PackageRepoSnapshot>())).Contains("9.9.0");
+		}
+		finally
+		{
+			Git("tag", "-d", "who-where/v9.9.0");
+		}
+	}
 }

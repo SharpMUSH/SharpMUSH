@@ -20,6 +20,7 @@ Two version numbers matter:
 
 - Tabs showing the same character share the reads the portal repeats: the browser's shared worker reads each application's unread count and who is online once, on its own timer, and every tab hears the answer.
 - Play and the multi-character client draw no new output while their browser tab is behind another or the phone is in another app; what arrived meanwhile is drawn at once when you come back. The connection, sounds and reads go on as before.
+- Package remotes read faster: the Remotes page shows the configured remotes without waiting for the community directory, one fetch of a remote answers the reads that follow it for 30 seconds (with the same access token), and Browse reads the remote's release tags once rather than once per package.
 
 ### Fixed
 

@@ -207,8 +207,12 @@
 
     protected override async Task OnInitializedAsync()
     {
+        // The community directory reads the library's git repo, which can take a while; the configured remotes are
+        // a local read. Both start together, and the remotes show as soon as they are in.
+        var community = LoadCommunityAsync();
         _remotes = await Remotes();
-        await LoadCommunityAsync();
+        StateHasChanged();
+        await community;
     }
 
     private async Task LoadCommunityAsync()
