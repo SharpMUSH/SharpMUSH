@@ -1,7 +1,7 @@
 format: "1.28"
 package: profile-handler
 title: "Character directory"
-version: 1.4.0
+version: 1.4.1
 authors: [SharpMUSH]
 description: "Read-only character directory, online list, and profile API, served through the HTTP verb routers."
 license: MIT

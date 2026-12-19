@@ -1,7 +1,7 @@
 format: "1.28"
 package: finger
 title: "Finger profiles"
-version: 1.10.0
+version: 1.10.1
 authors: [SharpMUSH]
 description: "+finger and +oocfinger: a character's IC and OOC profile, from a field list the game edits with +config."
 license: MIT

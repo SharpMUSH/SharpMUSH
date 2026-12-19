@@ -1,3 +1,5 @@
+![GMCP for Mudlet logo](logo.webp)
+
 # gmcp-mudlet
 
 Mudlet's own GMCP packages: an interface package (`Client.GUI`), the game's map (`Client.Map`), and

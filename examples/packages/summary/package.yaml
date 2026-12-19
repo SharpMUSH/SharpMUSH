@@ -1,7 +1,7 @@
 format: "1.28"
 package: summary
 title: "Pose summaries"
-version: 1.5.0
+version: 1.5.1
 authors: [SharpMUSH]
 description: "+summary: a line that sums up your last pose, told to the room you are in and kept nowhere."
 license: MIT

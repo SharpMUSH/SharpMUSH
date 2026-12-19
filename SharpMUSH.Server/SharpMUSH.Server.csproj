@@ -276,87 +276,24 @@
     <EmbeddedResource Include="Mudlet\config.lua;Mudlet\sharpmush-ui.lua">
       <LogicalName>SharpMUSH.Server.Mudlet.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
-    <!-- The READMEs of the bundled packages that have one: the Packages page shows them
-         (BundledPackages.Readme). A bundled package without one gets a README written from its manifest. -->
-    <EmbeddedResource Include="..\examples\packages\relationships\README.md">
-      <Link>BundledPackages\relationships.README.md</Link>
-      <LogicalName>SharpMUSH.Server.BundledPackages.relationships.README.md</LogicalName>
+    <!-- Each bundled package's README, and the pictures beside it (logo.webp, the small logo.svg icon and
+         shots/): the Packages page shows the README (BundledPackages.Readme) with the pictures it names, which
+         BundledPackages.Files reads as <id>.files.<path>, a folder separator as a dot. A bundled package without
+         a README gets one written from its manifest. -->
+    <EmbeddedResource Include="..\examples\packages\**\README.md" Exclude="..\examples\packages\README.md">
+      <PackageId>$([System.String]::Copy('%(RecursiveDir)').TrimEnd('\/'))</PackageId>
+      <Link>BundledPackages\%(PackageId).README.md</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.%(PackageId).README.md</LogicalName>
     </EmbeddedResource>
-    <EmbeddedResource Include="..\examples\packages\http-handler\README.md">
-      <Link>BundledPackages\http-handler.README.md</Link>
-      <LogicalName>SharpMUSH.Server.BundledPackages.http-handler.README.md</LogicalName>
+    <EmbeddedResource Include="..\examples\packages\**\logo.svg;..\examples\packages\**\logo.webp">
+      <PackageId>$([System.String]::Copy('%(RecursiveDir)').TrimEnd('\/'))</PackageId>
+      <Link>BundledPackages\%(PackageId)\%(Filename)%(Extension)</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.%(PackageId).files.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
-    <EmbeddedResource Include="..\examples\packages\profile-handler\README.md">
-      <Link>BundledPackages\profile-handler.README.md</Link>
-      <LogicalName>SharpMUSH.Server.BundledPackages.profile-handler.README.md</LogicalName>
-    </EmbeddedResource>
-    <EmbeddedResource Include="..\examples\packages\room-contents\README.md">
-      <Link>BundledPackages\room-contents.README.md</Link>
-      <LogicalName>SharpMUSH.Server.BundledPackages.room-contents.README.md</LogicalName>
-    </EmbeddedResource>
-    <EmbeddedResource Include="..\examples\packages\chargen-app\README.md">
-      <Link>BundledPackages\chargen-app.README.md</Link>
-      <LogicalName>SharpMUSH.Server.BundledPackages.chargen-app.README.md</LogicalName>
-    </EmbeddedResource>
-    <EmbeddedResource Include="..\examples\packages\comm-feed\README.md">
-      <Link>BundledPackages\comm-feed.README.md</Link>
-      <LogicalName>SharpMUSH.Server.BundledPackages.comm-feed.README.md</LogicalName>
-    </EmbeddedResource>
-    <EmbeddedResource Include="..\examples\packages\plus-help\README.md">
-      <Link>BundledPackages\plus-help.README.md</Link>
-      <LogicalName>SharpMUSH.Server.BundledPackages.plus-help.README.md</LogicalName>
-    </EmbeddedResource>
-    <EmbeddedResource Include="..\examples\packages\plus-config\README.md">
-      <Link>BundledPackages\plus-config.README.md</Link>
-      <LogicalName>SharpMUSH.Server.BundledPackages.plus-config.README.md</LogicalName>
-    </EmbeddedResource>
-    <EmbeddedResource Include="..\examples\packages\messages\README.md">
-      <Link>BundledPackages\messages.README.md</Link>
-      <LogicalName>SharpMUSH.Server.BundledPackages.messages.README.md</LogicalName>
-    </EmbeddedResource>
-    <EmbeddedResource Include="..\examples\packages\summary\README.md">
-      <Link>BundledPackages\summary.README.md</Link>
-      <LogicalName>SharpMUSH.Server.BundledPackages.summary.README.md</LogicalName>
-    </EmbeddedResource>
-    <EmbeddedResource Include="..\examples\packages\multidescer\README.md">
-      <Link>BundledPackages\multidescer.README.md</Link>
-      <LogicalName>SharpMUSH.Server.BundledPackages.multidescer.README.md</LogicalName>
-    </EmbeddedResource>
-    <EmbeddedResource Include="..\examples\packages\multidescer-app\README.md">
-      <Link>BundledPackages\multidescer-app.README.md</Link>
-      <LogicalName>SharpMUSH.Server.BundledPackages.multidescer-app.README.md</LogicalName>
-    </EmbeddedResource>
-    <EmbeddedResource Include="..\examples\packages\staff\README.md">
-      <Link>BundledPackages\staff.README.md</Link>
-      <LogicalName>SharpMUSH.Server.BundledPackages.staff.README.md</LogicalName>
-    </EmbeddedResource>
-    <EmbeddedResource Include="..\examples\packages\census\README.md">
-      <Link>BundledPackages\census.README.md</Link>
-      <LogicalName>SharpMUSH.Server.BundledPackages.census.README.md</LogicalName>
-    </EmbeddedResource>
-    <EmbeddedResource Include="..\examples\packages\who-where\README.md">
-      <Link>BundledPackages\who-where.README.md</Link>
-      <LogicalName>SharpMUSH.Server.BundledPackages.who-where.README.md</LogicalName>
-    </EmbeddedResource>
-    <EmbeddedResource Include="..\examples\packages\gmcp\README.md">
-      <Link>BundledPackages\gmcp.README.md</Link>
-      <LogicalName>SharpMUSH.Server.BundledPackages.gmcp.README.md</LogicalName>
-    </EmbeddedResource>
-    <EmbeddedResource Include="..\examples\packages\gmcp-mudlet\README.md">
-      <Link>BundledPackages\gmcp-mudlet.README.md</Link>
-      <LogicalName>SharpMUSH.Server.BundledPackages.gmcp-mudlet.README.md</LogicalName>
-    </EmbeddedResource>
-    <EmbeddedResource Include="..\examples\packages\gmcp-beip\README.md">
-      <Link>BundledPackages\gmcp-beip.README.md</Link>
-      <LogicalName>SharpMUSH.Server.BundledPackages.gmcp-beip.README.md</LogicalName>
-    </EmbeddedResource>
-    <EmbeddedResource Include="..\examples\packages\alts\README.md">
-      <Link>BundledPackages\alts.README.md</Link>
-      <LogicalName>SharpMUSH.Server.BundledPackages.alts.README.md</LogicalName>
-    </EmbeddedResource>
-    <EmbeddedResource Include="..\examples\packages\onboarding\README.md">
-      <Link>BundledPackages\onboarding.README.md</Link>
-      <LogicalName>SharpMUSH.Server.BundledPackages.onboarding.README.md</LogicalName>
+    <EmbeddedResource Include="..\examples\packages\**\shots\*.webp">
+      <PackageId>$([System.String]::Copy('%(RecursiveDir)').Replace('\','/').TrimEnd('/').Replace('/shots',''))</PackageId>
+      <Link>BundledPackages\%(PackageId)\shots\%(Filename)%(Extension)</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.%(PackageId).files.shots.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="..\examples\packages\softcode-editor\package.yaml">
       <Link>BundledPackages\softcode-editor.package.yaml</Link>
@@ -654,10 +591,6 @@
       <Link>BundledPackages\multidescer-app.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.multidescer-app.package.yaml</LogicalName>
     </EmbeddedResource>
-    <EmbeddedResource Include="..\examples\packages\achievements\README.md">
-      <Link>BundledPackages\achievements.README.md</Link>
-      <LogicalName>SharpMUSH.Server.BundledPackages.achievements.README.md</LogicalName>
-    </EmbeddedResource>
     <EmbeddedResource Include="..\examples\packages\achievements\package.yaml">
       <Link>BundledPackages\achievements.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.achievements.package.yaml</LogicalName>
@@ -938,15 +871,11 @@
       <Link>BundledPackages\world-grid-help.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.world-grid-help.package.yaml</LogicalName>
     </EmbeddedResource>
-    <!-- builder-graph is a UI package: beside its manifest and README it carries the files the portal hosts, which
+    <!-- builder-graph is a UI package: beside its manifest it carries the files the portal hosts, which
          BundledPackages.Files reads by name. -->
     <EmbeddedResource Include="..\examples\packages\builder-graph\package.yaml">
       <Link>BundledPackages\builder-graph.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.builder-graph.package.yaml</LogicalName>
-    </EmbeddedResource>
-    <EmbeddedResource Include="..\examples\packages\builder-graph\README.md">
-      <Link>BundledPackages\builder-graph.README.md</Link>
-      <LogicalName>SharpMUSH.Server.BundledPackages.builder-graph.README.md</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="..\examples\packages\builder-graph\ui.json;..\examples\packages\builder-graph\index.html;..\examples\packages\builder-graph\graph.js;..\examples\packages\builder-graph\graph.css">
       <Link>BundledPackages\builder-graph\%(Filename)%(Extension)</Link>

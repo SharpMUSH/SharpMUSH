@@ -1,7 +1,13 @@
+![Staff list logo](logo.webp)
+
 # staff
 
 `+staff` and `+stafflist`: the game's staff, each with the duties they hold, their staff role, whether they
 are on duty and how long they have been idle.
+
+![The staff list with `+staff`](shots/staff.webp)
+
+*The staff list with `+staff`.*
 
 ```
 > +staff

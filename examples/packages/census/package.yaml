@@ -1,7 +1,7 @@
 format: "1.28"
 package: census
 title: "Census"
-version: 1.1.0
+version: 1.1.1
 authors: [SharpMUSH]
 description: "+census: counts and lists the game's characters by what staff choose to count, such as theme, gender, role or how long since they were last on, with filters and breakdowns that combine."
 license: MIT

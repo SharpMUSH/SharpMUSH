@@ -1,3 +1,5 @@
+![Room feed logo](logo.webp)
+
 # room-contents
 
 The `` ROOM`CONTENTS `` event handler, delivered as an attach-mode package

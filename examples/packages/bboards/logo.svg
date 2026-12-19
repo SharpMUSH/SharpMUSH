@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="0 0 112 112" role="img" aria-label="Notice board">
+<title>Notice board</title>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f97316"/><stop offset="1" stop-color="#7c2d12"/></linearGradient></defs>
+<rect x="2" y="2" width="108" height="108" rx="26" fill="url(#bg)"/>
+<rect x="2.5" y="2.5" width="107" height="107" rx="25.5" fill="none" stroke="#fff" stroke-opacity=".18"/>
+<g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<rect x="20" y="24" width="72" height="56" rx="6"/><path d="M34 40h30M34 52h44M34 64h22"/><path d="M48 80l-6 14M64 80l6 14"/>
+</g>
+</svg>

@@ -1,7 +1,7 @@
 format: "1.28"
 package: availability
 title: "Availability"
-version: 1.9.0
+version: 1.9.1
 authors: [SharpMUSH]
 description: "+avail: when each character is busy or free, as dates, ranges and repeating patterns like an office calendar, and the times a group of players are all free."
 license: MIT

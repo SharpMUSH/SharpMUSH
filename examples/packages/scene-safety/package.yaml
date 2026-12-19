@@ -1,7 +1,7 @@
 format: "1.28"
 package: scene-safety
 title: "Scene safety tools"
-version: 1.9.0
+version: 1.9.1
 authors: [SharpMUSH]
 description: "Scene safety: a content warning detail on scenes, told to whoever joins; lines and veils kept on your account, never shown to anyone, a scene owner's anonymous count of where they touch the scene's content warnings, and +safety/pause or /skip, which reaches only the scene's owner."
 license: MIT
