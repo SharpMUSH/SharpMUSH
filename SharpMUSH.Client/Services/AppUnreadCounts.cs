@@ -108,9 +108,8 @@ public sealed class AppUnreadCounts : IDisposable
 
 		var fresh = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 		_live = wanted.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
-		foreach (var app in apps)
+		foreach (var app in apps.Where(a => !_watched.ContainsKey(a.Slug)).ToList())
 		{
-			if (_watched.ContainsKey(app.Slug)) continue;
 			var slug = app.Slug;
 			fresh.Add(slug);
 			// A watch may hear its first answer before it is stored.

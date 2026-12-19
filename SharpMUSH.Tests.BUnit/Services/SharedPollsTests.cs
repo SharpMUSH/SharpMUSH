@@ -25,9 +25,17 @@ public class SharedPollsTests : BunitContext
 		_auth.AccountSessionToken.Returns("token-1");
 	}
 
+	private readonly HttpClient _client = new() { BaseAddress = new Uri("https://game.example/") };
+
+	protected override void Dispose(bool disposing)
+	{
+		if (disposing) _client.Dispose();
+		base.Dispose(disposing);
+	}
+
 	private SharedPolls Polls()
 	{
-		var client = new HttpClient { BaseAddress = new Uri("https://game.example/") };
+		var client = _client;
 		var factory = Substitute.For<IHttpClientFactory>();
 		factory.CreateClient(Arg.Any<string>()).Returns(client);
 		return new SharedPolls(JSInterop.JSRuntime, factory, _auth);
