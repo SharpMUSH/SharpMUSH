@@ -444,4 +444,8 @@ test('a joined tab says whether it is in front, clears its mark when another hol
 
     api.front(true);
     assert.deepEqual(plain(posted.at(-1)), { op: 'front', id, front: true });
+
+    api.detach(id, false);
+    answer({ op: 'seen', id });
+    assert.equal(cleared, 1, 'a hold let go of clears nothing');
 });

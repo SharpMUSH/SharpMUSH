@@ -150,7 +150,8 @@
                 return;
             case "seen":
                 // Another tab holding this socket came to the front: what this tab marked was seen there.
-                if (window.SharpMUSH.TabBadge) window.SharpMUSH.TabBadge.clear();
+                // A hold this tab let go of since says nothing about what it marks now.
+                if (attachments[message.id] && window.SharpMUSH.TabBadge) window.SharpMUSH.TabBadge.clear();
                 return;
             case "closed":
                 deliver(message.id, "Closed");

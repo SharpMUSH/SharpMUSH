@@ -70,13 +70,23 @@ public class AppUnreadCountsTests
 		var client = new HttpClient(new Registry()) { BaseAddress = new Uri("https://game.example/") };
 		var factory = Substitute.For<IHttpClientFactory>();
 		factory.CreateClient(Arg.Any<string>()).Returns(client);
+		// No character yet, so nothing is read until the test starts the first read itself and can await it.
 		var auth = Substitute.For<IAccountAuthState>();
-		auth.ActiveCharacter.Returns(new AccountAuthService.CharacterSummary(5, 1, "Ann", "PLAYER", IsActing: true));
 		var reads = new HeldReads(factory);
 		var clock = new ManualClock();
 		var counts = new AppUnreadCounts(new ApplicationRegistryClient(factory, NullLogger<ApplicationRegistryClient>.Instance),
 			reads, auth, time: clock);
 		return (counts, reads, clock, auth, client);
+	}
+
+	/// <summary>Ann plays, and her counts are read and answered with <paramref name="count"/>, to the end of the read.</summary>
+	private static async Task FirstRead(AppUnreadCounts counts, HeldReads reads, IAccountAuthState auth, int count)
+	{
+		auth.ActiveCharacter.Returns(new AccountAuthService.CharacterSummary(5, 1, "Ann", "PLAYER", IsActing: true));
+		var first = counts.RefreshAsync();
+		await Until(() => reads.Count == 1);
+		reads.Answer(0, count);
+		await first;
 	}
 
 	private static async Task Until(Func<bool> condition)
@@ -87,9 +97,11 @@ public class AppUnreadCountsTests
 	[Test]
 	public async Task ATick_WhileAReadIsUnanswered_LeavesItToFinish_AndItsCountShows()
 	{
-		var (counts, reads, clock, _, client) = Build();
+		var (counts, reads, clock, auth, client) = Build();
 		using var _ = counts;
 		using var __ = client;
+		auth.ActiveCharacter.Returns(new AccountAuthService.CharacterSummary(5, 1, "Ann", "PLAYER", IsActing: true));
+		var first = counts.RefreshAsync();
 		await Until(() => reads.Count == 1);
 
 		clock.Tick();
@@ -98,7 +110,7 @@ public class AppUnreadCountsTests
 		await Assert.That(reads.Count).IsEqualTo(1).Because("a tick does not replace a read still under way");
 
 		reads.Answer(0, 4);
-		await Until(() => counts.Count("boards") is not null);
+		await first;
 		await Assert.That(counts.Count("boards")).IsEqualTo(4);
 
 		clock.Tick();
@@ -112,9 +124,8 @@ public class AppUnreadCountsTests
 		var (counts, reads, _, auth, client) = Build();
 		using var _ = counts;
 		using var __ = client;
-		await Until(() => reads.Count == 1);
-		reads.Answer(0, 3);
-		await Until(() => counts.Count("boards") is not null);
+		await FirstRead(counts, reads, auth, 3);
+		await Assert.That(counts.Count("boards")).IsEqualTo(3);
 		var changes = 0;
 		counts.Changed += () => changes++;
 
