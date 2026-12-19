@@ -47,14 +47,14 @@
         });
     }
 
-    // img (none, and only the dot) with the dot in its top right corner, cut clear of the icon so it reads on any
+    // img (none, and only the dot) with the dot in its bottom right corner, cut clear of the icon so it reads on any
     // picture, as a data: address. Throws when img cannot be drawn (another site's, or a picture the browser will not paint).
     function paint(img) {
         var canvas = document.createElement("canvas");
         canvas.width = canvas.height = size;
         var ctx = canvas.getContext("2d");
         if (img) ctx.drawImage(img, 0, 0, size, size);
-        var r = size * 0.22, x = size - r - 1, y = r + 1;
+        var r = size * 0.22, x = size - r - 1, y = size - r - 1;
         ctx.globalCompositeOperation = "destination-out";
         ctx.beginPath(); ctx.arc(x, y, r + size * 0.07, 0, Math.PI * 2); ctx.fill();
         ctx.globalCompositeOperation = "source-over";
