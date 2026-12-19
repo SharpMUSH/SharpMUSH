@@ -22,6 +22,9 @@ internal sealed class AdminPackagesApiHandler : HttpMessageHandler
 	/// <summary>Also lists an installed layout style package, <c>layout-gazette</c>.</summary>
 	public bool WithLayoutStylePackage { get; set; }
 
+	/// <summary>What <c>api/packages/{id}/update</c> answers, by package; a package not listed gets a 502.</summary>
+	public Dictionary<string, PackageUpdateInfo> Updates { get; } = new(StringComparer.Ordinal);
+
 	/// <summary>The orders the page asked for, by slot.</summary>
 	public List<(string Slot, IReadOnlyList<string> Packages)> Orders { get; } = [];
 
@@ -88,6 +91,24 @@ internal sealed class AdminPackagesApiHandler : HttpMessageHandler
 				Content = JsonContent.Create<IReadOnlyList<InstalledPackageDto>>(installed)
 			};
 			return Task.FromResult(okResponse);
+		}
+
+		if (request.Method == HttpMethod.Get && path.StartsWith("api/packages/", StringComparison.Ordinal) && path.EndsWith("/update", StringComparison.Ordinal))
+		{
+			var id = Uri.UnescapeDataString(path["api/packages/".Length..^"/update".Length]);
+			return Task.FromResult(Updates.TryGetValue(id, out var update)
+				? new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(update) }
+				: new HttpResponseMessage(HttpStatusCode.BadGateway));
+		}
+
+		if (request.Method == HttpMethod.Get && path == "api/packages/remotes")
+		{
+			IReadOnlyList<PackageRemoteRecord> remotes =
+			[
+				new(BundledPackageSource.RemoteName, BundledPackageSource.SourceRepo, PackageRemoteTrust.Official, null),
+				new("who", "https://example.com/who-where.git", PackageRemoteTrust.Official, null)
+			];
+			return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(remotes) });
 		}
 
 		if (request.Method == HttpMethod.Get && path == "api/packages/slots")
@@ -221,6 +242,87 @@ public class AdminPackagesPageTests : BunitContext, IAsyncDisposable
 		await host.Find("button[aria-label='PkgBatchRemoveNamed(WHO-WHERE)']").ClickAsync();
 		await Assert.That(service.Batch.Intents.Count).IsEqualTo(0);
 		await Assert.That(host.Markup).Contains("PkgBatchEmpty");
+	}
+
+	[TUnit.Core.Test]
+	public async Task Opening_the_page_checks_every_installed_package_for_an_update()
+	{
+		api.Updates["who-where"] = new("1.2.0", "1.3.0", "def456", UpdateAvailable: true, PathChangedAtHead: false, InstalledTagMoved: false);
+		var host = Render<MudHarness>(p => p.AddChildContent<SharpMUSH.Client.Pages.Admin.Packages.AdminPackages>());
+
+		host.WaitForAssertion(() =>
+		{
+			if (host.FindAll("[data-stat='updates'] .adm-stat-sub").SingleOrDefault()?.TextContent != "PkgUpdatesNotChecked(1)")
+				throw new InvalidOperationException("update checks not finished yet");
+		});
+		await Assert.That(host.Find("[data-stat='updates'] .adm-stat-value").TextContent).IsEqualTo("1");
+		await Assert.That(host.Find("[data-stat='updates']").ClassList).Contains("adm-stat--warn");
+		await Assert.That(host.Markup).Contains("PkgVersionAvailable(1.3.0)");
+
+		await host.FindAll(".pkg-tab").Single(button => button.TextContent.Contains("PkgUpdates")).ClickAsync();
+		await Assert.That(host.FindAll(".pkg-row").Count).IsEqualTo(1);
+		await Assert.That(host.Find(".pkg-row").TextContent).Contains("who-where");
+	}
+
+	[TUnit.Core.Test]
+	public async Task Check_for_updates_asks_every_package_again()
+	{
+		var host = Render<MudHarness>(p => p.AddChildContent<SharpMUSH.Client.Pages.Admin.Packages.AdminPackages>());
+		host.WaitForAssertion(() =>
+		{
+			if (host.FindAll("[data-stat='updates'] .adm-stat-sub").SingleOrDefault()?.TextContent != "PkgUpdatesNotChecked(2)")
+				throw new InvalidOperationException("first checks not finished yet");
+		});
+
+		api.Updates["plus-help"] = new("1.0.0", "1.1.0", "def456", UpdateAvailable: true, PathChangedAtHead: false, InstalledTagMoved: false);
+		api.Updates["who-where"] = new("1.2.0", "1.2.0", "abc123", UpdateAvailable: false, PathChangedAtHead: false, InstalledTagMoved: false);
+		await host.FindAll("button").Single(button => button.TextContent.Contains("PkgCheckAll")).ClickAsync();
+
+		host.WaitForAssertion(() =>
+		{
+			if (host.Find("[data-stat='updates'] .adm-stat-value").TextContent != "1")
+				throw new InvalidOperationException("second checks not finished yet");
+		});
+		await Assert.That(host.FindAll("[data-stat='updates'] .adm-stat-sub")).IsEmpty();
+		await Assert.That(host.Find("[data-stat='updates']").ClassList).DoesNotContain("adm-stat--warn");
+	}
+
+	[TUnit.Core.Test]
+	public async Task A_row_with_a_newer_release_queues_it_from_the_remote_it_came_from()
+	{
+		api.Updates["who-where"] = new("1.2.0", "1.3.0", "def456", UpdateAvailable: true, PathChangedAtHead: true, InstalledTagMoved: false);
+		var service = Services.GetRequiredService<PackagesAdminService>();
+		var host = Render<MudHarness>(p => p.AddChildContent<SharpMUSH.Client.Pages.Admin.Packages.AdminPackages>());
+		host.WaitForAssertion(() => host.Find(".pkg-row-update"));
+
+		// The newer release already says the branch moved on.
+		await Assert.That(host.Markup).DoesNotContain("PkgDevDrift");
+		await Assert.That(host.Find(".pkg-row-update").TextContent.Trim()).IsEqualTo("PkgQueueUpdate(1.3.0)");
+
+		await host.Find(".pkg-row-update").ClickAsync();
+		var intent = service.Batch.Intents.Single();
+		await Assert.That(intent.TargetId).IsEqualTo("who-where");
+		await Assert.That(intent.Action).IsEqualTo(PackageBatchAction.Install);
+		await Assert.That(intent.Source).IsEqualTo(new PackageBatchSource("who", "who-where", "1.3.0"));
+		await Assert.That(host.Find(".pkg-row-update").TextContent.Trim()).IsEqualTo("PkgUpdateQueued(1.3.0)");
+		await Assert.That(host.Find(".pkg-row-update").HasAttribute("disabled")).IsTrue();
+	}
+
+	[TUnit.Core.Test]
+	public async Task Update_all_queues_every_newer_release_and_opens_the_review()
+	{
+		api.Updates["who-where"] = new("1.2.0", "1.3.0", "def456", UpdateAvailable: true, PathChangedAtHead: false, InstalledTagMoved: false);
+		// No remote serves help.git any more, so there is nowhere to update it from.
+		api.Updates["plus-help"] = new("1.0.0", "1.1.0", "def456", UpdateAvailable: true, PathChangedAtHead: false, InstalledTagMoved: false);
+		var service = Services.GetRequiredService<PackagesAdminService>();
+		var host = Render<MudHarness>(p => p.AddChildContent<SharpMUSH.Client.Pages.Admin.Packages.AdminPackages>());
+		host.WaitForAssertion(() => host.Find(".pkg-row-update"));
+
+		await host.FindAll("button").Single(button => button.TextContent.Contains("PkgUpdateAll")).ClickAsync();
+
+		await Assert.That(service.Batch.Intents.Select(i => i.TargetId)).IsEquivalentTo(["who-where"]);
+		await Assert.That(Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri)
+			.EndsWith("/admin/packages/batch");
 	}
 
 	[TUnit.Core.Test]

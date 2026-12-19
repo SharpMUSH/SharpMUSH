@@ -28,7 +28,9 @@
             {
                 <Pill Tag="true">@Loc["PkgCurrent"]</Pill>
             }
-            @if (Update.PathChangedAtHead)
+            @* Files changed on the branch past the installed commit. A newer release says so already, so the mark is
+               for a package with no newer release whose branch has moved on: the dev channel. *@
+            @if (Update.PathChangedAtHead && !Update.UpdateAvailable)
             {
                 <Pill Tag="true" Warn="true">@Loc["PkgDevDrift"]</Pill>
             }
@@ -51,6 +53,14 @@
         }
     </Meta>
     <Actions>
+        @if (OnUpdate.HasDelegate && Update?.LatestVersion is { } latest)
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" Class="pkg-row-update"
+                       Disabled="@(Busy || UpdateQueued)"
+                       OnClick="@OnUpdate">
+                @(UpdateQueued ? Loc["PkgUpdateQueued", latest] : Loc["PkgQueueUpdate", latest])
+            </MudButton>
+        }
         @if (Update is null)
         {
             <MudButton Variant="Variant.Outlined" Size="Size.Small"
@@ -77,6 +87,12 @@
     [Parameter] public bool Busy { get; set; }
 
     [Parameter] public EventCallback OnCheck { get; set; }
+
+    /// <summary>Queues the newer version the check found; left unset where there is nothing to queue it from.</summary>
+    [Parameter] public EventCallback OnUpdate { get; set; }
+
+    /// <summary>True when that update is already in the change queue.</summary>
+    [Parameter] public bool UpdateQueued { get; set; }
     [Parameter] public EventCallback OnReadme { get; set; }
     [Parameter] public EventCallback OnHistory { get; set; }
     [Parameter] public EventCallback OnDebug { get; set; }
