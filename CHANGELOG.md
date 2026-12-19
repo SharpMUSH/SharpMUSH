@@ -18,6 +18,7 @@ Two version numbers matter:
 - While the server restarts during an update, the portal says the server is not answering and may be restarting instead of printing the proxy's whole HTML error page (a Cloudflare 502, for one). Any 502, 503 or 504 that carries no reason from the game reads this way, and an HTML body is never shown as a reason.
 - A time `+scene/schedule`, `/reschedule` or `/pause` can't read is refused in plain words (scene 1.32.2): the warning says what to change, such as a day given without a clock time or a time zone it doesn't know, instead of ending with `dateparse()`'s `#-1` error text.
 - A long burst of game output, such as a big help page or a busy room, no longer freezes the portal while it arrives: Play draws the lines that arrive within a frame of each other together, instead of redrawing and scrolling once for every line. A burst of 2,000 lines took about a sixth of the browser's time it used to.
+- The Heartbeat atmosphere costs the browser about a third of the time it did: its flowing lanes are drawn as 137 animated paths instead of 696, by grouping lanes that pulse together. It looks the same; a dash may start up to 0.05 s earlier or later.
 
 ## [1.2.3] - 2026-12-19
 
