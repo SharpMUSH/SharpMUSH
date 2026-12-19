@@ -1,8 +1,13 @@
 # yaml-language-server: $schema=https://letsship.ai/schema/ship.yml.json
 version: 1
 
+# Pull requests merge into main (origin/HEAD); stated here rather than inferred.
+baseBranch: main
+
 deployments: {}
 
+# Every role runs on Claude Code, which loads CLAUDE.md (and the Stop hook in
+# .claude/settings.json). AGENTS.md is the Codex copy of the same guidance.
 agents:
   planner:
     harness: claude-code
