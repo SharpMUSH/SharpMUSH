@@ -39,6 +39,9 @@ public class PlaySettingsTests : TrackingBunitContext
 		/// <summary>When set, every write is refused.</summary>
 		public bool RefuseWrites;
 
+		/// <summary>When set, every read is refused.</summary>
+		public bool RefuseReads;
+
 		protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
 		{
 			if (request.Method == HttpMethod.Get) Reads++;
@@ -52,6 +55,8 @@ public class PlaySettingsTests : TrackingBunitContext
 
 			if (path != group)
 				return new HttpResponseMessage(HttpStatusCode.NotFound);
+			if (request.Method == HttpMethod.Get && RefuseReads)
+				return new HttpResponseMessage(HttpStatusCode.InternalServerError);
 			if (request.Method == HttpMethod.Put && RefuseWrites)
 				return new HttpResponseMessage(HttpStatusCode.InternalServerError);
 			if (request.Method == HttpMethod.Put)
@@ -495,6 +500,24 @@ public class PlaySettingsTests : TrackingBunitContext
 
 		await Assert.That(badge.Current.On).IsFalse();
 		await Assert.That(Marks()).IsEqualTo(0).Because("the account keeps the mark off");
+	}
+
+	[Test]
+	public async Task ARefusedRead_MarksNothing_BeforeOrAfter()
+	{
+		_server.Stored[PlayPreferences.Badge] = JsonSerializer.SerializeToElement(false);
+		_server.RefuseReads = true;
+		var settings = await Unread(signedIn: true);
+		using var badge = new TabBadge(JSInterop.JSRuntime, settings);
+
+		badge.Note(TerminalLineComm.Page);
+		await settings.LoadAsync();
+		badge.Note(TerminalLineComm.Page);
+		await settings.LoadAsync();
+		await Task.Delay(50);
+
+		await Assert.That(settings.Loaded).IsFalse();
+		await Assert.That(Marks()).IsEqualTo(0).Because("the fallback is not the account's choice");
 	}
 
 	[Test]
