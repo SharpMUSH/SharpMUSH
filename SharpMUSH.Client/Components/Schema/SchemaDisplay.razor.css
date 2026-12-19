@@ -36,7 +36,7 @@
 
 .schema-kv {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(min(10rem, 100%), 1fr));
 	gap: var(--space-5) var(--space-5);
 	margin: 0;
 }
@@ -172,6 +172,135 @@
 	font-size: var(--text-sm);
 }
 
+/* A narrow timeline (Play's sidebar, a phone) gives its width to the words: each entry is a soft tile of its own
+   with no rule beside it, the tag stands beside the title with the time under it, and a code body drops its box.
+   Every tile starts at the same edge, a reply too (its tag names what it answers); an unread one carries the accent
+   down its edge. */
+.schema-timeline-box {
+	container: schema-timeline / inline-size;
+	min-width: 0;
+}
+
+@container schema-timeline (max-width: 22rem) {
+	.schema-timeline {
+		gap: var(--space-3);
+	}
+
+	.schema-timeline-entry,
+	.schema-timeline-entry--grouped,
+	.schema-timeline-entry--reply {
+		border-left: 0;
+		padding: var(--space-3);
+		background: var(--surface-2);
+		border-radius: 10px;
+	}
+
+	.schema-timeline-entry--reply {
+		margin-left: 0;
+	}
+
+	.schema-timeline-entry--starts {
+		border-top: 0;
+		margin-top: var(--space-2);
+	}
+
+	/* Every tile stands alone, so every unread one carries the accent, a conversation's first entry too. */
+	.schema-timeline-entry--unread {
+		box-shadow: inset 3px 0 0 var(--accent);
+	}
+
+	/* The title takes the first line beside the tag and the new mark; a zero-height break sends the time and what
+	   it answers to the line under them. */
+	.schema-timeline-head {
+		gap: var(--space-1) var(--space-2);
+		align-items: flex-start;
+		margin-bottom: 4px;
+	}
+
+	.schema-timeline-head::after {
+		content: "";
+		order: 3;
+		flex-basis: 100%;
+	}
+
+	.schema-timeline-author {
+		flex: 1 1 0;
+		min-width: 0;
+		font-size: var(--text-sm);
+		overflow-wrap: anywhere;
+	}
+
+	.schema-timeline-head ::deep .schema-timeline-tag {
+		order: 1;
+		height: 20px;
+		margin: 0;
+		padding: 0 var(--space-3);
+		font-size: var(--text-xs);
+	}
+
+	.schema-timeline-new {
+		order: 2;
+	}
+
+	.schema-timeline-time,
+	.schema-timeline-replyto {
+		order: 4;
+		font-size: var(--text-xs);
+	}
+
+	/* On a tile the tag's own fill would vanish into the tile's, so it is outlined instead. */
+	.schema-timeline-replyto {
+		background: none;
+		box-shadow: inset 0 0 0 1px var(--border);
+	}
+
+	.schema-timeline-body {
+		font-size: var(--text-sm);
+	}
+
+	.schema-timeline-code {
+		padding: 0;
+		background: none;
+		box-shadow: none;
+		font-size: var(--text-xs);
+	}
+
+	.schema-timeline-actions {
+		margin-top: var(--space-2);
+		column-gap: var(--space-4);
+	}
+
+	.schema-timeline-link {
+		padding: 0;
+	}
+
+	/* An action reads like the links beside it: the same accent words at the same size, with no box. */
+	.schema-timeline-actions ::deep .schema-timeline-action {
+		min-width: 0;
+		height: auto;
+		padding: 0;
+		border: 0;
+		background: none;
+		box-shadow: none;
+		font-family: inherit;
+		font-size: var(--text-sm);
+		font-weight: inherit;
+		letter-spacing: normal;
+		line-height: inherit;
+		text-transform: none;
+		color: var(--accent);
+	}
+
+	.schema-timeline-actions ::deep .schema-timeline-action:hover {
+		background: none;
+		text-decoration: underline;
+	}
+
+	.schema-timeline-actions ::deep .schema-timeline-action.mud-button-disabled {
+		color: var(--text-dim);
+	}
+}
+
 .schema-markup {
 	font-family: var(--font-mono);
 	white-space: pre-wrap;
@@ -203,7 +332,7 @@
 /* Stat tiles: a large value under a small label, its tone from the row's colour. */
 .schema-stats {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(min(7.5rem, 100%), 1fr));
 	gap: var(--space-4);
 }
 

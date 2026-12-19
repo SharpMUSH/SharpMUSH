@@ -100,4 +100,22 @@ public class SchemaViewRendererTests : BunitContext
 		await Assert.That(cut.FindAll(".schema-page-title").Count).IsEqualTo(2);
 		await Assert.That(cut.Markup).Contains("Second page");
 	}
+
+	[TUnit.Core.Test]
+	public async Task A_sections_note_is_shown_with_its_heading()
+	{
+		var document = JsonSerializer.Deserialize<PortalSchemaDocument>("""
+			{"kind":"view","schema_version":1,"pages":[{"key":"main","order":1,"sections":[
+				{"name":"Upcoming","note":"Next 24 hours","order":1,"elements":[{"kind":"markdown","value":"Nothing yet."}]},
+				{"name":"Running now","order":2,"elements":[{"kind":"markdown","value":"Nothing yet."}]}]}]}
+			""", SchemaJson.Options)!;
+
+		var cut = Render<SchemaViewRenderer>(parameters => parameters.Add(p => p.Document, document));
+
+		var heads = cut.FindAll(".schema-section .kit-card-titles");
+		await Assert.That(heads.Count).IsEqualTo(2);
+		await Assert.That(heads[0].QuerySelector(".kit-card-title")!.TextContent).IsEqualTo("Upcoming");
+		await Assert.That(heads[0].QuerySelector(".kit-card-sub")!.TextContent).IsEqualTo("Next 24 hours");
+		await Assert.That(heads[1].QuerySelector(".kit-card-sub")).IsNull();
+	}
 }

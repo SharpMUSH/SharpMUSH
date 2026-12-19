@@ -68,6 +68,7 @@ public sealed record SchemaPage(
 /// A section grouping related elements. <c>Columns</c> controls layout: 1 (default) stacks elements
 /// one per row; 2+ lays them out side-by-side in an N-column responsive grid (single column on
 /// mobile). An element's <see cref="SchemaElement.Span"/> lets it occupy more than one column.
+/// <c>Note</c> is a short line shown with the heading, such as the window a list covers ("Next 24 hours").
 /// </summary>
 public sealed record SchemaSection(
 	string? Name,
@@ -75,7 +76,8 @@ public sealed record SchemaSection(
 	[property: JsonPropertyName("visible_to")] string? VisibleTo,
 	IReadOnlyList<SchemaElement>? Elements,
 	int Columns = 1,
-	string? Key = null);
+	string? Key = null,
+	string? Note = null);
 
 /// <summary>
 /// A single element. <c>Kind</c> discriminates: "field" (an input/value) or a display element

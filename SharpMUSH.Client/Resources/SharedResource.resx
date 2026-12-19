@@ -12093,6 +12093,12 @@
   <data name="LayBldSectionName" xml:space="preserve">
     <value>Heading</value>
   </data>
+  <data name="LayBldSectionNote" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="LayBldSectionNoteHelp" xml:space="preserve">
+    <value>A short line shown with the heading, such as "Next 24 hours".</value>
+  </data>
   <data name="LayBldSectionColumns" xml:space="preserve">
     <value>Columns</value>
   </data>

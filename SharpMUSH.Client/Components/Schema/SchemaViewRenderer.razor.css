@@ -10,6 +10,68 @@
 	padding: var(--space-5) var(--space-5) var(--space-5);
 }
 
+/* Inside an aside card (an application's panel in Play's sidebar) the panel is the card: its sections lose their own
+   frame, surface and theme marks and are headed by a small label in the body face, so the content keeps the width. */
+.kit-card--aside .schema-view ::deep .schema-section {
+	background: none;
+	backdrop-filter: none;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+	clip-path: none;
+	animation: none;
+}
+
+.kit-card--aside .schema-view ::deep .schema-section::after,
+.kit-card--aside .schema-view ::deep .schema-section > .theme-marks {
+	display: none;
+}
+
+.kit-card--aside .schema-view ::deep .schema-section > .kit-card-head {
+	min-height: 0;
+	margin: 0;
+	padding: 0 0 var(--space-2);
+	background: none;
+	border-bottom: 1px solid var(--border-soft);
+	border-radius: 0;
+	-webkit-mask: none;
+	mask: none;
+	-webkit-mask-box-image: none;
+}
+
+/* A section's note sits on the label's line in plain dim text, and drops under it when the panel has no room. */
+.kit-card--aside .schema-view ::deep .schema-section > .kit-card-head .kit-card-titles {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	column-gap: var(--space-2);
+}
+
+.kit-card--aside .schema-view ::deep .schema-section > .kit-card-head .kit-card-sub {
+	margin: 0;
+	font-size: var(--text-xs);
+	color: var(--text-dim);
+}
+
+.kit-card--aside .schema-view ::deep .schema-section > .kit-card-head .kit-card-title {
+	padding: 0;
+	background: none;
+	box-shadow: none;
+	clip-path: none;
+	font-family: var(--font-ui);
+	font-size: var(--text-xs);
+	font-weight: 600;
+	font-style: normal;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--text-dim);
+	text-shadow: none;
+}
+
+.kit-card--aside .schema-view ::deep .schema-section > .kit-card-body {
+	padding: var(--space-3) 0 0;
+}
+
 .schema-title {
 	margin: 0;
 	font-size: var(--text-lg);
@@ -36,9 +98,10 @@
 	min-width: 0;
 }
 
-/* undeclared columns: as many ~10rem columns as fit (four in a profile's main column) */
+/* undeclared columns: as many ~10rem columns as fit (four in a profile's main column), and one as wide as the grid
+   when it is narrower than that (a framed panel in Play's sidebar), so nothing runs out past its edge */
 .schema-grid--auto {
-	grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(min(10rem, 100%), 1fr));
 }
 
 .schema-grid--cols {

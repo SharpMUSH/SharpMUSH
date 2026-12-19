@@ -581,69 +581,72 @@
             return;
         }
 
-        <ol class="schema-timeline">
-            @for (var i = 0; i < entries.Count; i++)
-            {
-                var entry = entries[i];
-                // A row continues a conversation when the row before it holds the same group.
-                var reply = entry.Group is not null && i > 0 && entries[i - 1].Group == entry.Group;
-                var starts = entry.Group is not null && !reply && i > 0;
-                <li class="@EntryClass(entry, reply, starts)" id="@entry.Anchor">
-                    <div class="schema-timeline-head">
-                        <span class="schema-timeline-author">@entry.Author</span>
-                        @if (!string.IsNullOrEmpty(entry.Time))
-                        {
-                            <span class="schema-timeline-time">@entry.Time</span>
-                        }
-                        @if (entry.ReplyTo is not null)
-                        {
-                            <span class="schema-timeline-replyto">@entry.ReplyTo</span>
-                        }
-                        @if (entry.Tag is not null)
-                        {
-                            <MudChip T="string" Size="Size.Small" Color="entry.TagColor" Class="schema-timeline-tag">@entry.Tag</MudChip>
-                        }
-                        @if (entry.Unread)
-                        {
-                            <span class="schema-timeline-new">@Loc["WidTimelineNew"]</span>
-                        }
-                    </div>
-                    @if (entry.IsCode)
-                    {
-                        <pre class="schema-timeline-body schema-timeline-code"><code>@entry.Body</code></pre>
-                    }
-                    else if (entry.IsMarkup)
-                    {
-                        <div class="schema-timeline-body schema-markup">@((MarkupString)SchemaRendering.MarkupToHtml(entry.Body))</div>
-                    }
-                    else
-                    {
-                        <div class="schema-timeline-body schema-markdown">@((MarkupString)SchemaRendering.MarkdownToHtml(entry.Body))</div>
-                    }
-                    @if (entry.Actions.Count > 0 || entry.Links is { Count: > 0 })
-                    {
-                        <div class="schema-timeline-actions">
-                            @foreach (var link in entry.Links ?? [])
+        @* The box is the timeline's container, so a narrow one (Play's sidebar) lays its entries out for the room it has. *@
+        <div class="schema-timeline-box">
+            <ol class="schema-timeline">
+                @for (var i = 0; i < entries.Count; i++)
+                {
+                    var entry = entries[i];
+                    // A row continues a conversation when the row before it holds the same group.
+                    var reply = entry.Group is not null && i > 0 && entries[i - 1].Group == entry.Group;
+                    var starts = entry.Group is not null && !reply && i > 0;
+                    <li class="@EntryClass(entry, reply, starts)" id="@entry.Anchor">
+                        <div class="schema-timeline-head">
+                            <span class="schema-timeline-author">@entry.Author</span>
+                            @if (!string.IsNullOrEmpty(entry.Time))
                             {
-                                <a class="schema-link schema-timeline-link" href="@link.Href">@link.Label</a>
+                                <span class="schema-timeline-time">@entry.Time</span>
                             }
-                            @foreach (var action in entry.Actions)
+                            @if (entry.ReplyTo is not null)
                             {
-                                <MudButton Variant="Variant.Outlined" Size="Size.Small" Class="schema-timeline-action"
-                                           OnClick="@(() => RequestAsync(action.Action, action.Values, action.Confirm, action.Label))"
-                                           Disabled="@(Busy || _pending || !CanDispatch(action.Action))">
-                                    @action.Label
-                                </MudButton>
+                                <span class="schema-timeline-replyto">@entry.ReplyTo</span>
+                            }
+                            @if (entry.Tag is not null)
+                            {
+                                <MudChip T="string" Size="Size.Small" Color="entry.TagColor" Class="schema-timeline-tag">@entry.Tag</MudChip>
+                            }
+                            @if (entry.Unread)
+                            {
+                                <span class="schema-timeline-new">@Loc["WidTimelineNew"]</span>
                             }
                         </div>
-                    }
-                    @if (entry.ChildrenHidden > 0 && entry.More is not null)
-                    {
-                        <a class="schema-link schema-timeline-more" href="@entry.More">@Loc.Plural("WidTimelineMore", "count", entry.ChildrenHidden)</a>
-                    }
-                </li>
-            }
-        </ol>
+                        @if (entry.IsCode)
+                        {
+                            <pre class="schema-timeline-body schema-timeline-code"><code>@entry.Body</code></pre>
+                        }
+                        else if (entry.IsMarkup)
+                        {
+                            <div class="schema-timeline-body schema-markup">@((MarkupString)SchemaRendering.MarkupToHtml(entry.Body))</div>
+                        }
+                        else
+                        {
+                            <div class="schema-timeline-body schema-markdown">@((MarkupString)SchemaRendering.MarkdownToHtml(entry.Body))</div>
+                        }
+                        @if (entry.Actions.Count > 0 || entry.Links is { Count: > 0 })
+                        {
+                            <div class="schema-timeline-actions">
+                                @foreach (var link in entry.Links ?? [])
+                                {
+                                    <a class="schema-link schema-timeline-link" href="@link.Href">@link.Label</a>
+                                }
+                                @foreach (var action in entry.Actions)
+                                {
+                                    <MudButton Variant="Variant.Outlined" Size="Size.Small" Class="schema-timeline-action"
+                                               OnClick="@(() => RequestAsync(action.Action, action.Values, action.Confirm, action.Label))"
+                                               Disabled="@(Busy || _pending || !CanDispatch(action.Action))">
+                                        @action.Label
+                                    </MudButton>
+                                }
+                            </div>
+                        }
+                        @if (entry.ChildrenHidden > 0 && entry.More is not null)
+                        {
+                            <a class="schema-link schema-timeline-more" href="@entry.More">@Loc.Plural("WidTimelineMore", "count", entry.ChildrenHidden)</a>
+                        }
+                    </li>
+                }
+            </ol>
+        </div>
     };
 
     private static string EntryClass(SchemaRendering.TimelineEntry entry, bool reply, bool starts)

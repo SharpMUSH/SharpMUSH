@@ -111,7 +111,8 @@ public partial class Functions
 			{
 				var blocks = Section(section).ToList();
 				if (blocks.Count == 0) continue;
-				if (PortalSchema.Text(section, "name") is { Length: > 0 } name) yield return new Rule(MarkupText.Plain(name));
+				if (PortalSchema.Text(section, "name") is { Length: > 0 } name)
+					yield return new Rule(MarkupText.Plain(PortalSchema.Text(section, "note") is { Length: > 0 } note ? $"{name} · {note}" : name));
 				var columns = section["columns"] is JsonValue c && c.TryGetValue<int>(out var n) ? n : 1;
 				if (columns < 2 || blocks.Count < 2)
 				{
