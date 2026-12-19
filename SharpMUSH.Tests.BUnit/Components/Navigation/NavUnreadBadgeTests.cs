@@ -2,10 +2,13 @@ using System.Net;
 using System.Net.Http.Json;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
+using MudBlazor.Services;
 using NSubstitute;
 using SharpMUSH.Client.Components.Navigation;
 using SharpMUSH.Client.Models.Applications;
+using SharpMUSH.Client.Layout;
 using SharpMUSH.Client.Services;
+using SharpMUSH.Client.Services.Navigation;
 using SharpMUSH.Library.Models.Portal.Navigation;
 using SharpMUSH.Tests.BUnit.Resources;
 
@@ -49,6 +52,7 @@ public class NavUnreadBadgeTests : TrackingBunitContext
 		Services.AddHttpClient("api", client => client.BaseAddress = new Uri("https://game.example/"))
 			.ConfigurePrimaryHttpMessageHandler(() => _game);
 		Services.AddEchoLocalizer();
+		Services.AddMudServices();
 		AddAuthorization();
 		JSInterop.Mode = JSRuntimeMode.Loose;
 	}
@@ -92,5 +96,18 @@ public class NavUnreadBadgeTests : TrackingBunitContext
 
 		await Assert.That(cut.Find(".nav-unread-badge").TextContent).IsEqualTo("3");
 		await Assert.That(NavUnreadBadge.Unread([NavKeys.App("wiki-tools"), NavKeys.Core("scenes")], mail, counts)).IsNull();
+	}
+
+	[Test]
+	public async Task APopOutsButtonName_SaysHowManyItsDestinationsHaveUnread()
+	{
+		var boards = new NavDestination(NavKeys.App("boards"), "/apps/boards", "o", "f", "Boards", [], null, 0, _ => true);
+		var group = new ResolvedNavGroup("community", "Community", NavGroupModes.Flyout, "o", "f", [boards]);
+
+		var cut = Render<SharpMUSH.Tests.BUnit.Components.MudHarness>(p => p.AddChildContent<NavRailFlyout>(f => f
+			.Add(x => x.Group, group).Add(x => x.Path, "/")));
+		cut.WaitForState(() => cut.FindAll(".nav-unread-badge").Count > 0);
+
+		await Assert.That(cut.Find("button.phosphor-rail-flyout-btn").GetAttribute("aria-label")).StartsWith("Community · NavUnreadCount");
 	}
 }

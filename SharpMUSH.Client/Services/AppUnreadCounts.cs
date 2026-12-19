@@ -31,6 +31,9 @@ public sealed class AppUnreadCounts : IDisposable
 	/// <summary>Only the latest read may write: reads land in any order.</summary>
 	private long _ticket;
 
+	/// <summary>Reads started and not yet finished; a timer tick waits for them rather than replacing them.</summary>
+	private int _reading;
+
 	private Dictionary<string, int> _counts = new(StringComparer.OrdinalIgnoreCase);
 
 	public AppUnreadCounts(ApplicationRegistryClient registry, SchemaAppService schema, IAccountAuthState auth,
@@ -41,7 +44,7 @@ public sealed class AppUnreadCounts : IDisposable
 		// Signing in or out, or a role change, changes which applications the viewer may open.
 		if (_authState is not null) _authState.AuthenticationStateChanged += OnAuthenticationChanged;
 		if (_nav is not null) _nav.LocationChanged += OnLocationChanged;
-		_timer = (time ?? TimeProvider.System).CreateTimer(_ => _ = RefreshAsync(), null, RefreshEvery, RefreshEvery);
+		_timer = (time ?? TimeProvider.System).CreateTimer(_ => OnTick(), null, RefreshEvery, RefreshEvery);
 		if (_auth.ActiveCharacter is not null) _ = RefreshAsync();
 	}
 
@@ -67,6 +70,19 @@ public sealed class AppUnreadCounts : IDisposable
 			return;
 		}
 
+		_reading++;
+		try
+		{
+			await ReadAsync(ticket);
+		}
+		finally
+		{
+			_reading--;
+		}
+	}
+
+	private async Task ReadAsync(long ticket)
+	{
 		var user = _authState is null ? null : (await _authState.GetAuthenticationStateAsync()).User;
 		var apps = (await _registry.ListAsync())
 			.Where(a => a.KindEnum == Library.Models.Portal.Applications.ApplicationKind.Page)
@@ -92,7 +108,24 @@ public sealed class AppUnreadCounts : IDisposable
 		if (!same) Changed?.Invoke();
 	}
 
-	private void OnActingChanged() => _ = RefreshAsync();
+	/// <summary>
+	/// A read slower than <see cref="RefreshEvery"/> is left to finish: a tick that replaced it would discard every
+	/// read and no count would ever show.
+	/// </summary>
+	private void OnTick()
+	{
+		if (_reading == 0) _ = RefreshAsync();
+	}
+
+	/// <summary>
+	/// Another character's counts are not this one's: they go at once, so the new character's first counts are a
+	/// starting point rather than a rise.
+	/// </summary>
+	private void OnActingChanged()
+	{
+		Set(Applications, new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase));
+		_ = RefreshAsync();
+	}
 
 	private void OnAuthenticationChanged(Task<AuthenticationState> state) => _ = RefreshAsync();
 

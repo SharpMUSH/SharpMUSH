@@ -133,19 +133,17 @@
     }
 
     function clear() {
+        // The app badge belongs to the installed app, not the page: one set before a reload is still shown.
+        hideAppBadge();
         if (!marked) return;
         marked = false;
         count = 0;
         hideIcon();
         writeTitle();
-        hideAppBadge();
     }
 
     function clearIfInFront() {
-        if (!inFront()) return;
-        // The installed app's badge can outlast the page that set it, so it goes even when this page marked nothing.
-        if (!marked) hideAppBadge();
-        clear();
+        if (inFront()) clear();
     }
 
     document.addEventListener("visibilitychange", clearIfInFront);

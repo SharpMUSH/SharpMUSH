@@ -182,6 +182,15 @@ test('clear takes the mark away at once', async () => {
     assert.equal(link.href, 'https://game.example/api/server-info/favicon');
 });
 
+test('clear takes away an app badge a page before this one left, with nothing marked here', async () => {
+    const { badge, badges, settle } = boot();
+
+    badge.clear();
+    await settle();
+
+    assert.deepEqual(badges, ['clear']);
+});
+
 test('a title the page set just before a line is the one the mark goes in front of', () => {
     const { badge, document, pageSetsQuietly } = boot();
     badge.note(true);

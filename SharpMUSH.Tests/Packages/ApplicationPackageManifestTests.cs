@@ -129,6 +129,17 @@ public class ApplicationPackageManifestTests
 	}
 
 	[Test]
+	public async Task ApplicationUnreadUrl_BeforeFormat131_IsIgnoredWithAWarning_WhateverItHolds()
+	{
+		var yaml = string.Format(BoardsWithUnread, "1.30", "page").Replace("unread_url: http/boards/unread", "unread_url: [http/boards/unread]");
+
+		var parsed = _service.ParseManifest(yaml).Expect<ParsedPackageManifest>();
+
+		await Assert.That(parsed.Warnings.Any(w => w.Path == "application.unread_url")).IsTrue();
+		await Assert.That(parsed.Manifest.Application!.UnreadUrl).IsNull();
+	}
+
+	[Test]
 	public async Task ApplicationUnreadUrl_OnAWidget_IsRefused()
 	{
 		var failure = _service.ParseManifest(string.Format(BoardsWithUnread, "1.31", "widget")).Expect<PackageManifestFailure>();

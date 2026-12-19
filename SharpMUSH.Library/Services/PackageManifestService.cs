@@ -1312,12 +1312,14 @@ public partial class PackageManifestService : IPackageManifestService
 
 		string? ReadUnreadUrl()
 		{
-			if (AppString("unread_url") is not { } url) return null;
+			// An older format ignores the key whatever it holds, so the format is asked before the value is read.
+			if (app.GetValueOrDefault("unread_url") is null) return null;
 			if (format.Major == UnreadUrlFormat.Major && format.Minor < UnreadUrlFormat.Minor)
 			{
 				issues.Add(PackageManifestIssue.Warning("application.unread_url", $"'unread_url' needs format {UnreadUrlFormat} or later and is ignored."));
 				return null;
 			}
+			if (AppString("unread_url") is not { } url) return null;
 			if (displayKind != PackageApplicationDisplay.Page)
 			{
 				issues.Add(PackageManifestIssue.Error("application.unread_url", "Only a page application keeps an unread count."));
