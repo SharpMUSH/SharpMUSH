@@ -93,8 +93,46 @@ public sealed class TabBadge : ITabBadge, IDisposable
 
 	public void Note(TerminalLineComm comm)
 	{
+		if (!_settings.Loaded)
+		{
+			Defer(comm);
+			return;
+		}
 		if (Current is not { On: true } settings) return;
 		_ = CallAsync("SharpMUSH.TabBadge.note", settings.Counts(comm));
+	}
+
+	/// <summary>Lines that arrived before the settings were read, by kind: marked once they are, by what they say.</summary>
+	private readonly Dictionary<TerminalLineComm, int> _deferred = [];
+
+	private void Defer(TerminalLineComm comm)
+	{
+		var first = _deferred.Count == 0;
+		_deferred[comm] = _deferred.GetValueOrDefault(comm) + 1;
+		if (first) _ = MarkDeferredAsync();
+	}
+
+	/// <summary>
+	/// Reads the settings, then marks the tab for the lines held meanwhile. A read that fails marks nothing: the
+	/// fallback is not the player's choice.
+	/// </summary>
+	private async Task MarkDeferredAsync()
+	{
+		try
+		{
+			await _settings.LoadAsync();
+		}
+		catch (Exception)
+		{
+			// Without the player's settings the tab stays as it is.
+		}
+		var held = _deferred.ToArray();
+		_deferred.Clear();
+		if (!_settings.Loaded) return;
+		Current = Read(_settings);
+		foreach (var (comm, lines) in held)
+			for (var i = 0; i < lines; i++)
+				Note(comm);
 	}
 
 	private void OnSettingChanged(string key)

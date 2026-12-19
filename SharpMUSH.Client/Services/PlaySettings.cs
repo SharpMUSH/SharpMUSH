@@ -68,6 +68,9 @@ public sealed class PlaySettings(PreferencesService preferences, IAccountAuthSta
 	/// <summary>Whether the settings are kept on the account, rather than in this browser.</summary>
 	public bool OnAccount => _loadedFor is { Length: > 0 };
 
+	/// <summary>Whether the settings were read for the account signed in now, so <see cref="Get{T}"/> answers with them rather than its fallback.</summary>
+	public bool Loaded => _loadedFor == Owner && _loading is { IsCompleted: true };
+
 	/// <summary>
 	/// Reads the settings, unless they were already read for the account signed in now. Safe to call from every
 	/// page that shows Play; callers share one read.

@@ -142,7 +142,10 @@
     }
 
     function clearIfInFront() {
-        if (inFront()) clear();
+        if (!inFront()) return;
+        // The installed app's badge can outlast the page that set it, so it goes even when this page marked nothing.
+        if (!marked) hideAppBadge();
+        clear();
     }
 
     document.addEventListener("visibilitychange", clearIfInFront);

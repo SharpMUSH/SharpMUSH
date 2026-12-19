@@ -474,4 +474,44 @@ public class PlaySettingsTests : TrackingBunitContext
 		await Assert.That(archive.IsArchived(tomas)).IsFalse().Because("the account did not keep it");
 		await Assert.That(archive.IsArchived(wren)).IsTrue();
 	}
+	/// <summary>How many times the tab was marked.</summary>
+	private int Marks() => JSInterop.Invocations.Count(i => i.Identifier == "SharpMUSH.TabBadge.note");
+
+	[Test]
+	public async Task ALineBeforeTheSettingsAreRead_DoesNotMarkTheTabOfAnAccountThatTurnedTheMarkOff()
+	{
+		_server.Stored[PlayPreferences.Badge] = JsonSerializer.SerializeToElement(false);
+		var hold = new TaskCompletionSource();
+		_server.HoldReads = hold.Task;
+		var settings = await Unread(signedIn: true);
+		using var badge = new TabBadge(JSInterop.JSRuntime, settings);
+
+		badge.Note(TerminalLineComm.Page);
+		badge.Note(TerminalLineComm.Page);
+		await Assert.That(Marks()).IsEqualTo(0).Because("the account's settings are not read yet");
+		hold.SetResult();
+		await settings.LoadAsync();
+		for (var wait = 0; wait < 50 && badge.Current.On; wait++) await Task.Delay(10);
+
+		await Assert.That(badge.Current.On).IsFalse();
+		await Assert.That(Marks()).IsEqualTo(0).Because("the account keeps the mark off");
+	}
+
+	[Test]
+	public async Task ALineBeforeTheSettingsAreRead_MarksTheTabOnceTheyAre()
+	{
+		var hold = new TaskCompletionSource();
+		_server.HoldReads = hold.Task;
+		var settings = await Unread(signedIn: true);
+		using var badge = new TabBadge(JSInterop.JSRuntime, settings);
+
+		badge.Note(TerminalLineComm.Page);
+		badge.Note(TerminalLineComm.Channel);
+		await Assert.That(Marks()).IsEqualTo(0);
+		hold.SetResult();
+		await settings.LoadAsync();
+		for (var wait = 0; wait < 50 && Marks() < 2; wait++) await Task.Delay(10);
+
+		await Assert.That(Marks()).IsEqualTo(2).Because("both lines are marked by the settings the account keeps");
+	}
 }

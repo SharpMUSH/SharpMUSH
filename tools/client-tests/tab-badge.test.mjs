@@ -192,3 +192,14 @@ test('a title the page set just before a line is the one the mark goes in front 
 
     assert.equal(document.title, '(2) Scenes');
 });
+
+test('coming back clears an app badge a page before this one left', async () => {
+    const { document, badges, fire, settle } = boot();
+
+    document.visibilityState = 'visible';
+    document.hasFocus = () => true;
+    fire('pageshow');
+    await settle();
+
+    assert.deepEqual(badges, ['clear']);
+});
