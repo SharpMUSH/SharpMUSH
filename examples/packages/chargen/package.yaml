@@ -1,7 +1,7 @@
 format: "1.28"
 package: chargen
 title: "Character applications"
-version: 2.13.0
+version: 2.13.1
 authors: [SharpMUSH]
 description: "Character applications: +app keeps a character's application as a draft until it is submitted, staff comment on each section and return it or approve it, every submission is kept so a reviewer sees what changed, applicants see their place in the queue and the typical wait, and an optional cap on active characters keeps a waitlist. The routes chargen-app shows in the portal."
 license: MIT

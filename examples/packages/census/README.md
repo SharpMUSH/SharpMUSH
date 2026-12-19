@@ -1,9 +1,15 @@
+![Census logo](logo.webp)
+
 # census
 
 `+census`: how many of the game's characters hold each value of something staff choose to count, such as
 theme, gender, role or how long since they were last on, and who they are. Filters and breakdowns join with
 `/`, so `+census theme=Marvel/offline>30d` lists the Marvel characters nobody has seen for a month and
 `+census role=approved/gender` counts the approved characters by gender.
+
+![The dimensions staff count, with `+census`](shots/census.webp)
+
+*The dimensions staff count, with `+census`.*
 
 ```
 > +census theme/gender

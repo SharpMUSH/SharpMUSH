@@ -18,7 +18,10 @@ public enum ApiFailureKind
 	/// <summary>The engine refused: the acting character lacks the permission.</summary>
 	Forbidden,
 
-	/// <summary>The request never got an answer — unreachable server, dropped connection, timeout.</summary>
+	/// <summary>
+	/// The request never got an answer from the game — unreachable server, dropped connection, timeout, or a
+	/// gateway status (502/503/504) from the proxy in front of it.
+	/// </summary>
 	Transport,
 
 	/// <summary>An answer arrived but was not one we can use: 5xx, or a body we could not read.</summary>
@@ -59,6 +62,12 @@ public sealed record ApiFailure(ApiFailureKind Kind, string Message, HttpStatusC
 	public static ApiFailure FromStatus(HttpStatusCode status, string? body) =>
 		ForStatus(status, ServerSentence(body));
 
+	/// <summary>
+	/// What a gateway status says when the game itself sent no reason: the proxy in front of it (Caddy, a
+	/// Cloudflare tunnel) could not reach it, which is what a restart during an update looks like.
+	/// </summary>
+	public const string NotAnswering = "The server is not answering right now. It may be restarting; try again in a moment.";
+
 	private static ApiFailure ForStatus(HttpStatusCode status, string? serverMessage) => status switch
 	{
 		HttpStatusCode.NotFound => new ApiFailure(ApiFailureKind.NotFound, serverMessage ?? "Not found.", status),
@@ -66,6 +75,8 @@ public sealed record ApiFailure(ApiFailureKind Kind, string Message, HttpStatusC
 			new ApiFailure(ApiFailureKind.Unauthenticated, serverMessage ?? "Your session has expired.", status),
 		HttpStatusCode.Forbidden =>
 			new ApiFailure(ApiFailureKind.Forbidden, serverMessage ?? "Permission denied.", status),
+		HttpStatusCode.BadGateway or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout =>
+			new ApiFailure(ApiFailureKind.Transport, serverMessage ?? NotAnswering, status),
 		_ => new ApiFailure(ApiFailureKind.Unexpected, serverMessage ?? $"Request failed ({(int)status}).", status)
 	};
 
@@ -76,7 +87,8 @@ public sealed record ApiFailure(ApiFailureKind Kind, string Message, HttpStatusC
 	/// The server words a refusal four ways, and the pages put this straight into a snackbar: an
 	/// <c>{ "error": "…" }</c> object, a <c>{ "message": "…", "issues": [...] }</c> object (an invalid
 	/// package manifest), plain text (or a JSON string), and — from a bare
-	/// <c>NotFound()</c> or <c>Forbid()</c> — ProblemDetails or no body at all. ProblemDetails'
+	/// <c>NotFound()</c> or <c>Forbid()</c> — ProblemDetails or no body at all. An HTML body is an error page
+	/// from something in front of the game, so it yields <see langword="null"/> as well. ProblemDetails'
 	/// <c>title</c> is only the status restated, so it is not a reason; its <c>detail</c> is. An
 	/// object naming no reason yields <see langword="null"/> rather than its JSON.
 	/// </remarks>
@@ -85,6 +97,8 @@ public sealed record ApiFailure(ApiFailureKind Kind, string Message, HttpStatusC
 		if (string.IsNullOrWhiteSpace(body)) return null;
 
 		var trimmed = body.Trim();
+		// An HTML page is a proxy's or host's error page, never the game's own refusal.
+		if (trimmed[0] == '<') return null;
 		if (trimmed[0] is not ('{' or '"')) return trimmed;
 
 		try

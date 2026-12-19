@@ -1,7 +1,7 @@
 format: "1.25"
 package: notifications
 title: "Push notifications"
-version: 1.3.4
+version: 1.3.5
 authors: [SharpMUSH]
 description: "Notifications: a page or @mail sends a push notification to the player's phone or browser while they are away, as each player chooses with +notify."
 license: MIT

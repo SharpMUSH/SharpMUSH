@@ -1,7 +1,7 @@
 format: "1.28"
 package: plus-help
 title: "+help"
-version: 1.10.0
+version: 1.10.1
 authors: [SharpMUSH]
 description: "+help — the game's own help. Aggregates the topics installed packages carry and keeps the ones the game writes itself."
 license: MIT

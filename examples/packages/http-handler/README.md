@@ -1,3 +1,5 @@
+![HTTP routes logo](logo.webp)
+
 # http-handler
 
 The inbound HTTP **verb routers** (`GET`/`POST`/`PUT`/`DELETE`/`PATCH`/`HEAD`),

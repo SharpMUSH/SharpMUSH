@@ -59,11 +59,9 @@ public sealed record TabBadgeSettings(bool On, IReadOnlyDictionary<string, bool>
 	{
 		var sources = new Dictionary<string, bool>(StringComparer.Ordinal);
 		if (stored is not { ValueKind: JsonValueKind.Object } value) return sources;
-		foreach (var property in value.EnumerateObject())
-		{
-			if (property.Value.ValueKind is JsonValueKind.True or JsonValueKind.False && property.Name.Length > 0)
-				sources[property.Name] = property.Value.GetBoolean();
-		}
+		foreach (var property in value.EnumerateObject()
+			.Where(p => p.Name.Length > 0 && p.Value.ValueKind is JsonValueKind.True or JsonValueKind.False))
+			sources[property.Name] = property.Value.GetBoolean();
 		return sources;
 	}
 }
@@ -194,8 +192,10 @@ public sealed class TabBadge : ITabBadge, IDisposable
 	{
 		var now = new Dictionary<string, int>(StringComparer.Ordinal);
 		if (_mail?.InboxUnread is int mail) now[TabBadgeSources.Mail] = mail;
-		foreach (var app in _apps?.Applications ?? [])
-			if (_apps!.Count(app.Slug) is int count) now[TabBadgeSources.App(app.Slug)] = count;
+		if (_apps is { } apps)
+			foreach (var (slug, count) in apps.Applications.Select(app => (app.Slug, Count: apps.Count(app.Slug)))
+				.Where(app => app.Count.HasValue))
+				now[TabBadgeSources.App(slug)] = count.GetValueOrDefault();
 
 		var marking = mark && _settings.Loaded && Current.On;
 		foreach (var (source, count) in now)

@@ -1,3 +1,5 @@
+![GMCP logo](logo.webp)
+
 # gmcp
 
 Sends MUD clients the standard GMCP modules, in the Iron Realms shapes Mudlet reads and

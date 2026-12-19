@@ -1,7 +1,7 @@
 format: "1.16"
 package: comm-feed
 title: "Channel and page feed"
-version: 1.5.0
+version: 1.5.1
 authors: [SharpMUSH]
 description: "Pushes comm.channels, comm.message, comm.who and mail.new OOB v2 updates — the channels a player may see and which they are on, each channel line or page to exactly the players who received it, who comes onto or goes off a channel's member list, and each @mail a player receives — the data source for the portal Play sidebar's Channels and Pages and the portal's new-mail notice."
 license: MIT

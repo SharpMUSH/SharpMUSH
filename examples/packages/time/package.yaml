@@ -1,7 +1,7 @@
 format: "1.28"
 package: time
 title: "Time and time zones"
-version: 1.10.0
+version: 1.10.1
 authors: [SharpMUSH]
 description: "+time and +timezone: the game's time and each player's own, a time converted between zones, and an IC date and clock the game sets."
 license: MIT

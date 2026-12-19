@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="0 0 112 112" role="img" aria-label="Linked chats">
+<title>Linked chats</title>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b6ee1"/><stop offset="1" stop-color="#1e1b4b"/></linearGradient></defs>
+<rect x="2" y="2" width="108" height="108" rx="26" fill="url(#bg)"/>
+<rect x="2.5" y="2.5" width="107" height="107" rx="25.5" fill="none" stroke="#fff" stroke-opacity=".18"/>
+<g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M20 36h40v26H38l-10 10V62h-8z"/><path d="M52 54h40v26h-8v10L74 80H52z" stroke-opacity=".75"/>
+</g>
+</svg>

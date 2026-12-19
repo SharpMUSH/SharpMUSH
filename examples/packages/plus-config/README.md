@@ -1,3 +1,5 @@
+![+config logo](logo.webp)
+
 # plus-config
 
 `+config` — one command for the settings the game's softcode systems keep for themselves. A system

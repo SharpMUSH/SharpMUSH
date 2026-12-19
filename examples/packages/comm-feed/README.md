@@ -1,3 +1,5 @@
+![Channel and page feed logo](logo.webp)
+
 # comm-feed
 
 The ``CHANNEL`MESSAGE``, ``PAGE`MESSAGE``, ``PLAYER`CHANNELS``,

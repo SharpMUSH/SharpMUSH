@@ -1,7 +1,7 @@
 format: "1.16"
 package: builder-graph
 title: "Builder graph"
-version: 0.3.4
+version: 0.3.5
 kind: ui
 authors: [SharpMUSH]
 description: Builder topology in the reusable HTML/JavaScript host, with coordinates, checks, export, import and drag-to-place.

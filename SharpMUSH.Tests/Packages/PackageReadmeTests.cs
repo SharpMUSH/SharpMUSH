@@ -66,18 +66,45 @@ public class PackageReadmeTests
 		}
 	}
 
+	/// <summary>
+	/// Every picture a bundled package's README names, its logo and its screenshots under <c>shots/</c>, ships in the
+	/// image and reads back from the package's files without a warning.
+	/// </summary>
+	[Test]
+	public async Task BundledPackages_ReadTheirReadmePictures()
+	{
+		var pipeline = new WikiMarkdigPipeline();
+		var pictured = 0;
+		foreach (var descriptor in BundledPackages.All)
+		{
+			if (BundledPackages.EmbeddedReadme(descriptor.PackageId) is not string readme)
+			{
+				continue;
+			}
+
+			var urls = pipeline.ReadmePictureUrls(readme);
+			var read = await PackageReadmePictures.ReadAsync(urls, BundledPackages.Files(descriptor.PackageId));
+
+			await Assert.That(read.Warnings).IsEmpty().Because($"{descriptor.PackageId}'s README pictures must all be embedded");
+			await Assert.That(read.Pictures.Count).IsEqualTo(urls.Count);
+			pictured += urls.Count > 0 ? 1 : 0;
+		}
+
+		await Assert.That(pictured).IsGreaterThan(0);
+	}
+
 	/// <summary>A bundled package with no README of its own gets one written from its manifest.</summary>
 	[Test]
 	public async Task BundledPackage_WithoutReadme_IsDescribedFromItsManifest()
 	{
-		var descriptor = BundledPackages.Find("wiki-reader").Expect<BundledPackages.Descriptor>();
-		await Assert.That(BundledPackages.EmbeddedReadme("wiki-reader").Value).IsTypeOf<NotFound>();
+		var descriptor = BundledPackages.Find("jobs-help").Expect<BundledPackages.Descriptor>();
+		await Assert.That(BundledPackages.EmbeddedReadme("jobs-help").Value).IsTypeOf<NotFound>();
 
-		var manifest = new PackageManifestService().ParseManifest(BundledPackages.ManifestYaml("wiki-reader"))
+		var manifest = new PackageManifestService().ParseManifest(BundledPackages.ManifestYaml("jobs-help"))
 			.Expect<ParsedPackageManifest>().Manifest;
 		var readme = BundledPackages.Readme(descriptor, manifest);
 
-		await Assert.That(readme).StartsWith($"# wiki-reader {manifest.Version}");
+		await Assert.That(readme).StartsWith($"# jobs-help {manifest.Version}");
 		await Assert.That(readme).Contains("Shipped with this server and not installed automatically.");
 	}
 
@@ -85,10 +112,11 @@ public class PackageReadmeTests
 	[Test]
 	public async Task DescribedReadme_ListsCreatedObjectsOnly()
 	{
-		var descriptor = BundledPackages.Find("scene-safety").Expect<BundledPackages.Descriptor>();
-		var manifest = new PackageManifestService().ParseManifest(BundledPackages.ManifestYaml("scene-safety"))
+		var descriptor = BundledPackages.Find("casefiles-scene").Expect<BundledPackages.Descriptor>();
+		var manifest = new PackageManifestService().ParseManifest(BundledPackages.ManifestYaml("casefiles-scene"))
 			.Expect<ParsedPackageManifest>().Manifest;
-		await Assert.That(manifest.Objects.Any(o => o.IsAttach)).IsTrue().Because("scene-safety attaches its detail and filters to the scene package's logger");
+		await Assert.That(BundledPackages.EmbeddedReadme("casefiles-scene").Value).IsTypeOf<NotFound>();
+		await Assert.That(manifest.Objects.Any(o => o.IsAttach)).IsTrue().Because("casefiles-scene attaches to another package's object");
 
 		var creates = BundledPackages.Readme(descriptor, manifest).Split("## Creates\n")[1].Split('\n');
 

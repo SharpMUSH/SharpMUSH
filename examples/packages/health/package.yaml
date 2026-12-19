@@ -1,7 +1,7 @@
 format: "1.28"
 package: health
 title: "Game health"
-version: 1.7.0
+version: 1.7.1
 authors: [SharpMUSH]
 description: "+health: staff numbers on how the game is doing, counted from poses and scenes: who posed, who is drifting away, how each month's new players stayed, which rooms are used, and when people play."
 license: MIT

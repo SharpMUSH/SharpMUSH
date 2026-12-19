@@ -1,7 +1,13 @@
+![Relationships logo](logo.webp)
+
 # relationships
 
 `+rel`: relationships between characters that both players confirm, a card for any character, and the
 routes the portal draws the relationship web and the name card from.
+
+![A character's relationships with `+rel`](shots/relationships.webp)
+
+*A character's relationships with `+rel`.*
 
 | Command | What |
 |---|---|

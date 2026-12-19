@@ -1,7 +1,7 @@
 format: "1.28"
 package: casefiles
 title: "Case files"
-version: 1.2.0
+version: 1.2.1
 authors: [SharpMUSH]
 description: "+casefile: a private wiki page per plot, in the Case Files category. Its lead lets characters and roles in as readers, contributors or leads, and contributors post developments to it."
 license: MIT
