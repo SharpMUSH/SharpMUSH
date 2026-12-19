@@ -19,6 +19,7 @@ Two version numbers matter:
 ### Changed
 
 - Tabs showing the same character share the reads the portal repeats: the browser's shared worker reads each application's unread count and who is online once, on its own timer, and every tab hears the answer.
+- The portal's menus (row "More" menus, the language menu, Play's settings, the text format menu, the rail and masthead menus) open in the browser's own top layer, hung from their button: nothing on the page can clip or cover them, a click outside closes the menu and also reaches what was clicked, and a menu taller than the space beside its button stays on the screen. The tips in Play's settings menu open on a tap as well as on hover or focus.
 - Play and the multi-character client draw no new output while their browser tab is behind another or the phone is in another app; what arrived meanwhile is drawn at once when you come back. The connection, sounds and reads go on as before.
 - Package remotes read faster: the Remotes page shows the configured remotes without waiting for the community directory, one fetch of a remote answers the reads that follow it for 30 seconds (with the same access token), and Browse reads the remote's release tags once rather than once per package.
 
