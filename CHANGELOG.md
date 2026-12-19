@@ -11,6 +11,7 @@ Two version numbers matter:
 
 ### Fixed
 
+- While the server restarts during an update, the portal says the server is not answering and may be restarting instead of printing the proxy's whole HTML error page (a Cloudflare 502, for one). Any 502, 503 or 504 that carries no reason from the game reads this way, and an HTML body is never shown as a reason.
 - A time `+scene/schedule`, `/reschedule` or `/pause` can't read is refused in plain words (scene 1.32.2): the warning says what to change, such as a day given without a clock time or a time zone it doesn't know, instead of ending with `dateparse()`'s `#-1` error text.
 
 ## [1.2.3] - 2026-12-19
