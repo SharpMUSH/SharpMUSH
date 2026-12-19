@@ -118,16 +118,20 @@ public sealed class TabBadge : ITabBadge, IDisposable
 	/// </summary>
 	private async Task MarkDeferredAsync()
 	{
+		KeyValuePair<TerminalLineComm, int>[] held;
 		try
 		{
 			await _settings.LoadAsync();
 		}
-		catch (Exception)
+		catch (JSException)
 		{
-			// Without the player's settings the tab stays as it is.
+			// The browser would not give up what it keeps for Play: without the player's settings the tab stays as it is.
 		}
-		var held = _deferred.ToArray();
-		_deferred.Clear();
+		finally
+		{
+			held = _deferred.ToArray();
+			_deferred.Clear();
+		}
 		if (!_settings.Loaded) return;
 		Current = Read(_settings);
 		foreach (var (comm, lines) in held)
