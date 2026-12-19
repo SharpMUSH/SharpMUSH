@@ -318,6 +318,7 @@ RegisteredApplication {
   oobPackage?,        // OOB package whose latest push is the data, in place of dataUrl (package key `oob_package`)
   permission?,        // permission scope the viewer must also hold (package key `permission`)
   navUrl?,            // GET → the page app's own sidebar links for the viewer (package key `nav_url`)
+  unreadUrl?,         // GET → { count } new for the viewer; nav entry number and tab mark (package key `unread_url`)
   order
 }
 ```

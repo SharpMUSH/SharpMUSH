@@ -131,6 +131,22 @@ public static class PlayPreferences
 	/// <summary>The longest sound choice: a pack id, a slash and a sound id, each id at most 40 characters.</summary>
 	public const int SoundMaxLength = 81;
 
+	/// <summary>
+	/// Whether the browser tab marks lines that arrived while it was out of sight: a dot on the tab's icon and the
+	/// installed app's icon, and a mark in the tab's title, until the player comes back to the tab.
+	/// </summary>
+	public const string Badge = "badge";
+
+	/// <summary>
+	/// What the mark counts, one switch per source, as a JSON object of source to <c>true</c> or <c>false</c>:
+	/// <c>pages</c>, <c>channels</c>, <c>mail</c>, and <c>app:&lt;slug&gt;</c> for each application that keeps an unread
+	/// count. A source left out keeps its default; what the count leaves out only shows the dot.
+	/// </summary>
+	public const string BadgeSources = "badge_sources";
+
+	/// <summary>The longest <see cref="BadgeSources"/> value.</summary>
+	public const int BadgeSourcesMaxLength = 4096;
+
 	/// <summary>The group's declaration.</summary>
 	public static PackagePreferenceGroupSpec Group { get; } = new(
 		GroupName,
@@ -164,6 +180,10 @@ public static class PlayPreferences
 			Integer(SoundVolume, 60, 0, 100, "Sound volume", "How loud the sounds play, alert rules' included, from 0 to 100."),
 			Boolean(SoundBackground, true, "Only while out of sight",
 				"Play the sounds only while the character is out of sight: the tab is not in front, or the client shows another character."),
+			Boolean(Badge, true, "Unread mark on the tab",
+				"While the tab is out of sight, mark new lines with a dot on the tab's icon and a count in its title, until you come back to it."),
+			Json(BadgeSources, "{}", BadgeSourcesMaxLength, "What the tab counts",
+				"One switch per source the tab's count holds: pages, channel lines, mail and each application that keeps an unread count. Pages, mail and applications count unless turned off; channel lines only once turned on."),
 			Json(SoundFavorites, "[]", (SoundMaxLength + 3) * SoundFavoritesMax + 2, "Favorite sounds",
 				"Sounds starred in the sound picker, shown first there, as a list of sound names or pack/sound."),
 			Json(SoundRecent, "[]", (SoundMaxLength + 3) * SoundRecentMax + 2, "Recently chosen sounds",

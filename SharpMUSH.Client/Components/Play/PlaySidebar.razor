@@ -440,8 +440,22 @@
 
     private readonly CancellationTokenSource _closed = new();
 
+    /// <summary>Who is connected, read once for every tab showing the character, where the reads are shared.</summary>
+    private ISharedPoll? _onlinePoll;
+
     private async Task WatchOnlineAsync(CancellationToken closed)
     {
+        if (Provider.GetService<ISharedPolls>() is { } polls)
+        {
+            _onlinePoll = polls.Watch(CharacterDirectoryService.OnlineRoute, OnlineInterval, CharacterDirectoryService.Parse,
+                () => Directory.ListOnlineAsync(closed), online => _ = InvokeAsync(() =>
+                {
+                    _online = online is IReadOnlyList<CharacterDirectoryService.CharacterSummary> here ? here : null;
+                    StateHasChanged();
+                }));
+            return;
+        }
+
         try
         {
             using var timer = new PeriodicTimer(OnlineInterval, Provider.GetService<TimeProvider>() ?? TimeProvider.System);
@@ -469,6 +483,7 @@
         Feed.Changed -= OnFeedChanged;
         Groups.Changed -= OnFeedChanged;
         Settings.Changed -= OnSettingsChanged;
+        _onlinePoll?.Dispose();
         _closed.Cancel();
         _closed.Dispose();
     }

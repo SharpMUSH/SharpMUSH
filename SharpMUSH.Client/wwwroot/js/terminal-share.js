@@ -14,7 +14,7 @@
 
     // Raised when the messages between the page and the worker change, so a page never talks to a worker of
     // another version still running for older tabs.
-    var VERSION = 2;
+    var VERSION = 4;
     var PING_MS = 5000;
     var ATTACH_TIMEOUT_MS = 30000;
 
@@ -23,6 +23,9 @@
     var nextId = 1;
     var attachments = {};
     var pending = {};
+    // id -> { port, dotnet, key, url, every, token }: this tab's watches (shared-polls.js).
+    var watches = {};
+    var localPolls = null;
 
     function workerUrl() {
         return new URL("js/terminal-share-worker.js", document.baseURI).href;
@@ -48,8 +51,35 @@
                     delete attachments[id];
                 }
             }
+            port.postMessage({ op: "forget" });
         });
         return port;
+    }
+
+    // Polls of the tab's own, where there is no shared worker: the same reads, made for this tab alone.
+    function pollsHere() {
+        if (localPolls !== null) return localPolls;
+        var engine = window.SharpMUSHSharedPolls({
+            fetch: function (url, init) { return window.fetch(url, init); },
+            setInterval: function (fn, ms) { return window.setInterval(fn, ms); },
+            clearInterval: function (id) { window.clearInterval(id); },
+            now: function () { return Date.now(); }
+        });
+        var here = { postMessage: function (message) { receive(message); } };
+        localPolls = {
+            postMessage: function (message) {
+                switch (message.op) {
+                    case "watch": engine.watch(here, message.id, message.key, message.url, message.every, message.token); return;
+                    case "refresh": engine.refresh(here, message.id, message.token, message.within); return;
+                    case "unwatch": engine.unwatch(here, message.id); return;
+                }
+            }
+        };
+        return localPolls;
+    }
+
+    function watchMessage(id, watch) {
+        return { op: "watch", id: id, key: watch.key, url: watch.url, every: watch.every, token: watch.token };
     }
 
     // Sockets of the tab's own, answering as the worker does.
@@ -73,7 +103,7 @@
                         sockets[id] = held;
                         ws.onopen = function () {
                             held.opened = true;
-                            reply({ op: "opened", id: id, joined: false, token: null, holders: 1, backlog: [] });
+                            reply({ op: "opened", id: id, joined: false, token: null, holders: 1, backlog: [], heard: [] });
                         };
                         ws.onmessage = function (event) {
                             if (typeof event.data === "string") reply({ op: "message", id: id, text: event.data });
@@ -109,23 +139,36 @@
         return local;
     }
 
+    // Whether this tab is in front, as the tab's unread mark judges it.
+    function inFrontNow() {
+        var badge = window.SharpMUSH.TabBadge;
+        return !!(badge && badge.inFront());
+    }
+
     function portOf(id) {
         var held = attachments[id];
         return held ? held.port : null;
     }
 
-    function deliver(id, method, arg) {
+    function deliver(id, method) {
         var held = attachments[id];
         if (!held) return;
+        var call = Array.prototype.slice.call(arguments, 1);
         if (!held.started) {
-            held.queue.push([method, arg]);
+            held.queue.push(call);
             return;
         }
-        if (arg === undefined) held.dotnet.invokeMethodAsync(method);
-        else held.dotnet.invokeMethodAsync(method, arg);
+        held.dotnet.invokeMethodAsync.apply(held.dotnet, call);
     }
 
     function receive(message) {
+        if (message && message.op === "forgotten") {
+            // The worker let go of this page while it was frozen: its watches go to it again.
+            for (var w in watches) {
+                if (Object.prototype.hasOwnProperty.call(watches, w) && watches[w].port === port) port.postMessage(watchMessage(Number(w), watches[w]));
+            }
+            return;
+        }
         if (!message || typeof message.id !== "number") return;
         switch (message.op) {
             case "opened":
@@ -133,11 +176,26 @@
                 if (pending[message.id]) pending[message.id](message);
                 return;
             case "message":
-                deliver(message.id, "Message", message.text);
+                // heard: another tab holding the socket sounds, notifies and keeps the log for this frame.
+                deliver(message.id, "Message", message.text, !!message.heard);
                 return;
             case "holders":
                 deliver(message.id, "Holders", message.count);
                 return;
+            case "fronts":
+                // How many other tabs holding this socket are in front (tab-badge.js reads it).
+                if (attachments[message.id]) attachments[message.id].othersInFront = message.count;
+                return;
+            case "seen":
+                // Another tab holding this socket came to the front: what this tab marked was seen there.
+                // A hold this tab let go of since says nothing about what it marks now.
+                if (attachments[message.id] && window.SharpMUSH.TabBadge) window.SharpMUSH.TabBadge.clear();
+                return;
+            case "polled": {
+                var watch = watches[message.id];
+                if (watch) watch.dotnet.invokeMethodAsync("Polled", message.status, message.body === undefined ? null : message.body);
+                return;
+            }
             case "closed":
                 deliver(message.id, "Closed");
                 if (attachments[message.id] && attachments[message.id].started) delete attachments[message.id];
@@ -162,6 +220,8 @@
                     if (!opened) {
                         delete attachments[id];
                         p.postMessage({ op: "detach", id: id, linger: false });
+                    } else {
+                        p.postMessage({ op: "front", id: id, front: inFrontNow() });
                     }
                     resolve({
                         id: id,
@@ -169,7 +229,8 @@
                         joined: !!message.joined,
                         token: message.token || null,
                         holders: message.holders || 1,
-                        backlog: message.backlog || []
+                        backlog: message.backlog || [],
+                        heard: message.heard || []
                     });
                 }
                 answer.ticket = ticket;
@@ -203,11 +264,50 @@
             held.started = true;
             var queue = held.queue;
             held.queue = [];
-            for (var i = 0; i < queue.length; i++) {
-                if (queue[i][1] === undefined) held.dotnet.invokeMethodAsync(queue[i][0]);
-                else held.dotnet.invokeMethodAsync(queue[i][0], queue[i][1]);
-            }
+            for (var i = 0; i < queue.length; i++) held.dotnet.invokeMethodAsync.apply(held.dotnet, queue[i]);
             if (held.closed) delete attachments[id];
+        },
+
+        // This tab came to the front or went out of sight: the worker tells the other tabs holding the same sockets.
+        front: function (front) {
+            for (var id in attachments) {
+                if (Object.prototype.hasOwnProperty.call(attachments, id)) attachments[id].port.postMessage({ op: "front", id: Number(id), front: !!front });
+            }
+        },
+
+        // Whether another tab holding one of this tab's sockets is in front.
+        seenElsewhere: function () {
+            for (var id in attachments) {
+                if (Object.prototype.hasOwnProperty.call(attachments, id) && attachments[id].othersInFront > 0) return true;
+            }
+            return false;
+        },
+
+        // Watches url (an absolute address) for the character key every ms, with the tab's session token: once for
+        // every tab of the browser that watches it, through the shared worker. dotnet hears Polled(status, body), with
+        // status 0 when the server was not reached. Answers the watch's id.
+        watch: function (key, url, every, token, dotnet) {
+            var p = connect() || pollsHere();
+            var id = nextId++;
+            var watch = { port: p, dotnet: dotnet, key: key, url: url, every: every, token: token || null };
+            watches[id] = watch;
+            p.postMessage(watchMessage(id, watch));
+            return id;
+        },
+
+        // Reads it now for every tab watching, unless an answer younger than within ms is there.
+        refresh: function (id, token, within) {
+            var watch = watches[id];
+            if (!watch) return;
+            if (token) watch.token = token;
+            watch.port.postMessage({ op: "refresh", id: id, token: token || null, within: within || 0 });
+        },
+
+        unwatch: function (id) {
+            var watch = watches[id];
+            if (!watch) return;
+            delete watches[id];
+            watch.port.postMessage({ op: "unwatch", id: id });
         },
 
         send: function (id, text) {

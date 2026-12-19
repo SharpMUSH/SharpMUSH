@@ -1,7 +1,7 @@
-format: "1.16"
+format: "1.31"
 package: bboards-app
 title: "Boards in the portal"
-version: 1.0.6
+version: 1.1.0
 kind: application
 authors: [SharpMUSH]
 description: "Registers the bulletin boards (the bboards package) as a portal page at /apps/boards: every board by category, each board's posts, each post with its comments as conversations, and forms to post, comment, reply and edit."
@@ -18,7 +18,7 @@ requires_server: ">=0.1"
 # read the signed-in character as the named argument %<viewer>.
 depends:
   - package: bboards
-    version: ">=1.2"
+    version: ">=1.13"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/bboards/
@@ -27,7 +27,8 @@ depends:
 # Every player may open it. {path} is what follows /apps/boards/: nothing (every board), a number
 # path as +bbread takes it (5, 5/3, 5/3/2 for a comment's conversation), "unread" or "new"; the
 # page's query string (?page=, ?edit=1, ?board=) is passed on to both routes. The Community
-# section's sidebar comes from nav_url: What's new with its count, then the boards the viewer follows.
+# section's sidebar comes from nav_url: What's new with its count, then the boards the viewer follows. unread_url
+# answers that count on its own, for the Boards entry in the nav and the browser tab's unread mark.
 application:
   slug: boards
   display_name: Boards
@@ -39,4 +40,5 @@ application:
   minimum_role: player
   nav_placement: Community
   nav_url: http/boards/nav
+  unread_url: http/boards/unread
   order: 30

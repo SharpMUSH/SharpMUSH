@@ -66,7 +66,10 @@ public sealed class CharacterSession(PlayTerminalServiceHost terminal, ICommFeed
 					new Lazy<INotificationSoundSource>(() => (INotificationSoundSource?)services.GetService<NotificationSounds>()
 						?? new FixedSounds(NotificationSoundSettings.Default), LazyThreadSafetyMode.PublicationOnly),
 					() => Shown(services, host),
-					services.GetService<TimeProvider>())
+					services.GetService<TimeProvider>(),
+					services.GetService<IServiceProviderIsService>()?.IsService(typeof(TabBadge)) is true
+						? new Lazy<ITabBadge>(services.GetRequiredService<TabBadge>, LazyThreadSafetyMode.PublicationOnly)
+						: null)
 				: null));
 		return host;
 	}

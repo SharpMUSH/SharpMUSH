@@ -11,10 +11,19 @@ Two version numbers matter:
 
 ### Added
 
+- An unread mark on the browser tab for Play and the multi-character client: while you are away from the tab, what is new puts a dot at the bottom right of the tab's icon and a count in front of its title, such as "(3) Play", and an installed portal app shows the count on its icon. It clears when you come back to the tab. Tabs showing the same character count as one place: while one of them is in front, the others are not marked, and bringing one to the front clears the others. Game preferences › Play has an "Unread mark on the tab" card that turns it off and has a switch for each thing the count holds: pages, channel lines, mail, and each application that keeps an unread count, such as Boards. All but channel lines are on by default. Whatever is switched off still shows the dot. Mail and applications mark the tab when their count of unread items rises. A replay after a reconnect and lines an alert rule hides add nothing. Kept on the account, on by default. Safari keeps the tab's first icon, so there the title and the app icon carry the mark.
+- Applications can keep an unread count (package format 1.31, `unread_url`): a route that answers `{ "count": n }` for the viewer. The portal shows the number beside the application's nav entry, as it does beside Mail, and a menu section or group adds up the counts of what it holds. The bundled Boards application (bboards 1.13.0, bboards-app 1.1.0) counts unread posts.
 - The packages that ship with SharpMUSH show a logo and screenshots in their README, on the Packages page under Installed and Browse, and every main bundled package has a README: what it does, its commands, and its add-ons. A bundled package's README can name pictures in folders of the package, such as `shots/sheet.webp`.
+
+### Changed
+
+- Tabs showing the same character share the reads the portal repeats: the browser's shared worker reads each application's unread count and who is online once, on its own timer, and every tab hears the answer.
+- Play and the multi-character client draw no new output while their browser tab is behind another or the phone is in another app; what arrived meanwhile is drawn at once when you come back. The connection, sounds and reads go on as before.
 
 ### Fixed
 
+- The installed portal app and its push notifications show the SharpMUSH logo; the portal no longer ships the Blazor template's icons.
+- Several tabs showing one character play each sound, raise each notification and keep each line in the saved log once, not once per tab: one tab does it for all of them, the one in front if there is one. Opening another tab no longer sounds or logs again for the lines it catches up on.
 - While the server restarts during an update, the portal says the server is not answering and may be restarting instead of printing the proxy's whole HTML error page (a Cloudflare 502, for one). Any 502, 503 or 504 that carries no reason from the game reads this way, and an HTML body is never shown as a reason.
 - A time `+scene/schedule`, `/reschedule` or `/pause` can't read is refused in plain words (scene 1.32.2): the warning says what to change, such as a day given without a clock time or a time zone it doesn't know, instead of ending with `dateparse()`'s `#-1` error text.
 - A long burst of game output, such as a big help page or a busy room, no longer freezes the portal while it arrives: Play draws the lines that arrive within a frame of each other together, instead of redrawing and scrolling once for every line. A burst of 2,000 lines took about a sixth of the browser's time it used to.

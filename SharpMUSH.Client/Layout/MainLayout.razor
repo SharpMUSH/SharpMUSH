@@ -1,4 +1,5 @@
 @using SharpMUSH.Client.Components.Mail
+@using SharpMUSH.Client.Components.Navigation
 @using SharpMUSH.Client.Components
 @using Microsoft.AspNetCore.Components.Sections
 @using SharpMUSH.Client.Services
@@ -70,6 +71,7 @@
                             <a href="@item.Href" class="phosphor-tabsheet-item @(current ? "phosphor-tabsheet-item--on" : null)" aria-current="@(current ? "page" : null)">
                                 <MudIcon Icon="@item.FillIcon" Class="phosphor-tabsheet-icon" />
                                 <span>@item.Label</span>
+                                <NavUnreadBadge Key="@item.Key" Class="nav-unread-badge--nav" />
                             </a>
                         }
                     </li>
@@ -534,19 +536,17 @@
 
     private RenderFragment Tab(NavTab tab) => tab switch
     {
-        NavDestination destination when string.Equals(destination.Key, SharpMUSH.Library.Models.Portal.Navigation.NavKeys.Core("mail"), StringComparison.OrdinalIgnoreCase) =>
-            MailTab(destination),
-        NavDestination destination => BottomTab(destination.Href, destination.FillIcon, destination.Label),
+        NavDestination destination => CountedTab(destination),
         ResolvedNavGroup group => GroupTab(group),
     };
 
-    /// <summary>The Mail tab carries the inbox's unread count.</summary>
-    private RenderFragment MailTab(NavDestination destination) =>
+    /// <summary>A destination's tab, carrying its unread count where it keeps one (Mail, a page application).</summary>
+    private RenderFragment CountedTab(NavDestination destination) =>
         @<a href="@destination.Href" class="phosphor-bottomtab @(IsNavActive(destination.Href, false) ? "phosphor-bottomtab--on" : "")"
             aria-current="@(IsNavActive(destination.Href, false) ? "page" : null)">
             <span class="phosphor-bottomtab-iconwrap">
                 <MudIcon Icon="@destination.FillIcon" Class="phosphor-bottomtab-icon" />
-                <MailUnreadBadge Class="mail-unread-badge--tab" />
+                <NavUnreadBadge Key="@destination.Key" Class="nav-unread-badge--tab" />
             </span>
             <span class="phosphor-bottomtab-label">@destination.Label</span>
         </a>;
@@ -558,7 +558,10 @@
         return @<button type="button" class="phosphor-bottomtab @(open || group.IsCurrent(CurrentPath) ? "phosphor-bottomtab--on" : "")"
                         aria-expanded="@(open ? "true" : "false")" aria-controls="@(open ? "nav-tabsheet" : null)"
                         @onclick="() => ToggleSheet(group)">
-            <MudIcon Icon="@group.FillIcon" Class="phosphor-bottomtab-icon" />
+            <span class="phosphor-bottomtab-iconwrap">
+                <MudIcon Icon="@group.FillIcon" Class="phosphor-bottomtab-icon" />
+                <NavUnreadBadge Keys="@group.Items.Select(item => item.Key)" Class="nav-unread-badge--tab" />
+            </span>
             <span class="phosphor-bottomtab-label">@group.Label</span>
         </button>;
     }

@@ -250,6 +250,9 @@ public class WebSocketClientService : IWebSocketClientService
 	/// <inheritdoc/>
 	public long FrameSeq { get; private set; }
 
+	/// <inheritdoc/>
+	public bool FrameHeardElsewhere { get; private set; }
+
 	// What the socket server of this connection says it reads; null until its resume token frame comes, and from
 	// a socket server that lists nothing.
 	private IReadOnlySet<string>? _reads;
@@ -978,7 +981,15 @@ public class WebSocketClientService : IWebSocketClientService
 				}
 
 				if (ReferenceEquals(socket, _webSocket)) Heard();
-				await SurfaceMessageAsync(message);
+				FrameHeardElsewhere = socket.HeardElsewhere;
+				try
+				{
+					await SurfaceMessageAsync(message);
+				}
+				finally
+				{
+					FrameHeardElsewhere = false;
+				}
 			}
 		}
 		catch (OperationCanceledException)

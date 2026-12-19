@@ -9,17 +9,28 @@
 // going away (a reload comes back to it). A tab that stops pinging is taken to have gone: it is told its hold was let
 // go, so a page that was only frozen (a phone in another app) reconnects when it wakes rather than talking to nothing.
 // A tab that finds the socket dead (its ping went unanswered) drops it for every tab, which all connect again.
+//
+// The reads the portal repeats for a character (shared-polls.js) run here too, once for the browser's tabs.
 "use strict";
+
+importScripts("shared-polls.js");
 
 var BACKLOG = 1000;
 var LINGER_MS = 10000;
 var STALE_MS = 20000;
 
-// key -> { key, url, ws, opener, holders: [{ port, id }], backlog: [text], token, tokenFrame, waiting: [fn], linger,
-//          opened, greeted }
+// key -> { key, url, ws, opener, holders: [{ port, id, front }], backlog: [{ text, heard }], token, tokenFrame,
+//          waiting: [fn], linger, opened, greeted }
 var sessions = {};
 // port -> last time it was heard from
 var ports = new Map();
+
+var polls = self.SharpMUSHSharedPolls({
+    fetch: function (url, init) { return fetch(url, init); },
+    setInterval: function (fn, ms) { return setInterval(fn, ms); },
+    clearInterval: function (id) { clearInterval(id); },
+    now: function () { return Date.now(); }
+});
 
 function frameType(text) {
     if (typeof text !== "string" || text.charAt(0) !== "{") return null;
@@ -40,11 +51,37 @@ function announce(session) {
     for (var i = 0; i < session.holders.length; i++) {
         post(session.holders[i], { op: "holders", count: session.holders.length });
     }
+    fronts(session);
+}
+
+// Tells each tab how many of the others holding the socket are in front, for the tab's unread mark.
+function fronts(session) {
+    var inFront = 0;
+    for (var i = 0; i < session.holders.length; i++) if (session.holders[i].front) inFront++;
+    for (var j = 0; j < session.holders.length; j++) {
+        post(session.holders[j], { op: "fronts", count: inFront - (session.holders[j].front ? 1 : 0) });
+    }
+}
+
+// The one tab that sounds, notifies and keeps the saved log for a frame, so tabs showing one character do it once: a
+// tab in front if there is one (there the player sees the line, and an out-of-sight sound stays quiet), else the
+// longest holding. Every tab still shows every frame.
+// A tab still waiting for its answer reads the frame in its backlog, as heard, so it is never the one.
+function keeper(session) {
+    var first = null;
+    for (var i = 0; i < session.holders.length; i++) {
+        var holder = session.holders[i];
+        if (!holder.answered) continue;
+        if (holder.front) return holder;
+        if (first === null) first = holder;
+    }
+    return first;
 }
 
 // The frames a joining tab needs: the resume token frame says what the socket server reads and which session this
-// is; the rest is the session's output. Neither reattached nor bye is kept: they are answers to the tab that opened.
-function remember(session, text) {
+// is; the rest is the session's output, each with whether a tab has heard it (alerted and logged it). Neither
+// reattached nor bye is kept: they are answers to the tab that opened.
+function remember(session, text, heard) {
     var frame = frameType(text);
     if (frame !== null) {
         if (frame.type === "resumeToken") {
@@ -54,7 +91,7 @@ function remember(session, text) {
         }
         if (frame.type === "reattached" || frame.type === "bye" || frame.type === "pong") return;
     }
-    session.backlog.push(text);
+    session.backlog.push({ text: text, heard: heard });
     if (session.backlog.length > BACKLOG) session.backlog.splice(0, session.backlog.length - BACKLOG);
 }
 
@@ -67,12 +104,21 @@ function join(session, port, id) {
     session.holders.push(holder);
     var reply = function () {
         holder.answered = true;
+        var backlog = session.tokenFrame !== null ? [session.tokenFrame] : [];
+        var heard = session.tokenFrame !== null ? [true] : [];
+        for (var i = 0; i < session.backlog.length; i++) {
+            backlog.push(session.backlog[i].text);
+            heard.push(session.backlog[i].heard);
+            // A frame that came while no tab held the socket (a reload's linger) is this tab's to alert for.
+            session.backlog[i].heard = true;
+        }
         post(holder, {
             op: "opened",
             joined: true,
             token: session.token,
             holders: session.holders.length,
-            backlog: (session.tokenFrame !== null ? [session.tokenFrame] : []).concat(session.backlog)
+            backlog: backlog,
+            heard: heard
         });
         announce(session);
     };
@@ -103,8 +149,11 @@ function open(key, url, port, id) {
     };
     ws.onmessage = function (event) {
         if (typeof event.data !== "string") return;
-        remember(session, event.data);
-        for (var i = 0; i < session.holders.length; i++) post(session.holders[i], { op: "message", text: event.data });
+        var keeps = keeper(session);
+        remember(session, event.data, keeps !== null);
+        for (var i = 0; i < session.holders.length; i++) {
+            post(session.holders[i], { op: "message", text: event.data, heard: session.holders[i] !== keeps });
+        }
     };
     ws.onclose = function () {
         if (sessions[key] === session) delete sessions[key];
@@ -194,6 +243,21 @@ function handle(port, message) {
             if (!held.session.greeted && held.session.holders[held.index] === held.session.opener) greet(held.session);
             return;
         }
+        case "front": {
+            // A tab came to the front or went out of sight. One that came to the front saw what the others marked.
+            var shown = find(port, message.id);
+            if (!shown) return;
+            var holder = shown.session.holders[shown.index];
+            var was = !!holder.front;
+            holder.front = !!message.front;
+            if (holder.front && !was) {
+                for (var i = 0; i < shown.session.holders.length; i++) {
+                    if (shown.session.holders[i] !== holder) post(shown.session.holders[i], { op: "seen" });
+                }
+            }
+            fronts(shown.session);
+            return;
+        }
         case "drop": {
             var dead = find(port, message.id);
             if (dead) drop(dead.session);
@@ -204,6 +268,18 @@ function handle(port, message) {
             if (holding) letGo(holding.session, holding.index, !!message.linger);
             return;
         }
+        case "watch":
+            polls.watch(port, message.id, message.key, message.url, message.every, message.token);
+            return;
+        case "refresh":
+            polls.refresh(port, message.id, message.token, message.within);
+            return;
+        case "unwatch":
+            polls.unwatch(port, message.id);
+            return;
+        case "forget":
+            polls.forget(port);
+            return;
     }
 }
 
@@ -213,6 +289,9 @@ function sweep() {
     ports.forEach(function (seen, port) {
         if (now - seen < STALE_MS) return;
         ports.delete(port);
+        polls.forget(port);
+        // Queued on the port: a frozen page reads it when it wakes and watches again.
+        try { port.postMessage({ op: "forgotten" }); } catch (e) { /* gone */ }
         for (var key in sessions) {
             if (!Object.prototype.hasOwnProperty.call(sessions, key)) continue;
             var session = sessions[key];

@@ -71,15 +71,20 @@ public class TerminalHighlightsTests
 	private static Task<Rig> ConnectedAsync(TerminalResumeSlot? slot = null, params HighlightRule[] rules)
 		=> ConnectedAsync(slot, null, null, null, rules);
 
-	private static async Task<Rig> ConnectedAsync(TerminalResumeSlot? slot, NotificationSoundSettings? sounds,
+	private static Task<Rig> ConnectedAsync(TerminalResumeSlot? slot, NotificationSoundSettings? sounds,
 		Func<bool>? shown, TimeProvider? time, params HighlightRule[] rules)
+		=> ConnectedAsync(slot, sounds, shown, time, null, rules);
+
+	private static async Task<Rig> ConnectedAsync(TerminalResumeSlot? slot, NotificationSoundSettings? sounds,
+		Func<bool>? shown, TimeProvider? time, ITabBadge? badge, params HighlightRule[] rules)
 	{
 		var ws = Substitute.For<IWebSocketClientService>();
 		ws.ResumeSlot.Returns(slot);
 		var alerts = new FakeAlertsJs();
 		var highlights = new TerminalHighlights(new Lazy<IHighlightMatcherSource>(new Rules(rules.Length == 0 ? [AnnRule] : rules)),
 			new Lazy<TerminalAlerts>(new TerminalAlerts(alerts)),
-			sounds is null ? null : new Lazy<INotificationSoundSource>(new Sounds(sounds)), shown, time);
+			sounds is null ? null : new Lazy<INotificationSoundSource>(new Sounds(sounds)), shown, time,
+			badge is null ? null : new Lazy<ITabBadge>(badge));
 		var svc = new TerminalService(ws, Substitute.For<ILogger<TerminalService>>(), highlights: highlights);
 		await svc.ConnectAsync("ws://localhost:4202/ws");
 		svc.ConnectedPlayerName = "Bob";
@@ -121,6 +126,26 @@ public class TerminalHighlightsTests
 		await Assert.That(notify.Args[0]).IsEqualTo("Bob");
 		await Assert.That(notify.Args[1]).IsEqualTo("Ann waves to you.");
 		await Assert.That(notify.Args[2]).IsEqualTo("sharpmush-hl-r1");
+	}
+
+	[Test]
+	public async Task A_line_another_tab_alerts_for_is_coloured_but_neither_sounds_nor_notifies_here()
+	{
+		var rig = await ConnectedAsync(null, SoundsOn, null, null, AnnRule);
+
+		rig.Ws.FrameHeardElsewhere.Returns(true);
+		Receive(rig, 1, LineFrame("Ann waves to you."));
+		Receive(rig, 2, LineFrame("Bea says, \"Hi.\""));
+		rig.Ws.FrameHeardElsewhere.Returns(false);
+
+		await Assert.That(Last(rig).HeardElsewhere).IsTrue();
+		await Assert.That(rig.Terminal.Lines.First(l => l.Text.StartsWith("Ann")).Highlight.Colour).IsEqualTo(HighlightColour.Warn);
+		await Assert.That(rig.Alerts.Count("SharpMUSH.Alerts.play")).IsEqualTo(0);
+		await Assert.That(rig.Alerts.Count("SharpMUSH.Alerts.notify")).IsEqualTo(0);
+		await Assert.That(rig.Alerts.Count("SharpMUSH.Alerts.cue")).IsEqualTo(0);
+
+		Receive(rig, 3, LineFrame("Ann waves again."));
+		await Assert.That(rig.Alerts.Count("SharpMUSH.Alerts.notify")).IsEqualTo(1);
 	}
 
 	[Test]
@@ -444,5 +469,82 @@ public class TerminalHighlightsTests
 		Receive(rig, 2, LineFrame("Ann sits."));
 
 		await Assert.That(Cues(rig).Select(c => c.Shown).ToArray()).IsEquivalentTo([false, true], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+	}
+
+	/// <summary>Records the kinds of line that marked the tab.</summary>
+	private sealed class FakeBadge(TabBadgeSettings settings) : ITabBadge
+	{
+		public List<TerminalLineComm> Noted { get; } = [];
+
+		public TabBadgeSettings Current { get; } = settings;
+
+		public void Note(TerminalLineComm comm) => Noted.Add(comm);
+	}
+
+	[Test]
+	public async Task Each_new_line_marks_the_tab_once_per_kind_in_its_frame()
+	{
+		var badge = new FakeBadge(TabBadgeSettings.Default);
+		var rig = await ConnectedAsync(null, null, null, null, badge, Quiet);
+
+		Receive(rig, 1, LineFrame("Ann pages: hi", "page"));
+		Receive(rig, 2, LineFrame("[Public] Ann says, \"hi\"", "channel"));
+		Receive(rig, 3, "Ann arrives.\nAnn waves.\nAnn sits.");
+
+		await Assert.That(badge.Noted).IsEquivalentTo([TerminalLineComm.Page, TerminalLineComm.Channel, TerminalLineComm.None],
+			TUnit.Assertions.Enums.CollectionOrdering.Matching);
+	}
+
+	[Test]
+	public async Task With_the_mark_off_no_line_marks_the_tab()
+	{
+		var badge = new FakeBadge(TabBadgeSettings.Default with { On = false });
+		var rig = await ConnectedAsync(null, null, null, null, badge, Quiet);
+
+		Receive(rig, 1, LineFrame("Ann pages: hi", "page"));
+
+		await Assert.That(badge.Noted).IsEmpty();
+	}
+
+	[Test]
+	public async Task A_line_a_rule_hides_does_not_mark_the_tab()
+	{
+		var badge = new FakeBadge(TabBadgeSettings.Default);
+		var rig = await ConnectedAsync(null, null, null, null, badge, new HighlightRule("h", "spam", Colour: HighlightColour.None, Hide: true));
+
+		Receive(rig, 1, LineFrame("spam spam spam"));
+
+		await Assert.That(badge.Noted).IsEmpty();
+	}
+
+	[Test]
+	public async Task A_restored_screen_does_not_mark_the_tab()
+	{
+		var badge = new FakeBadge(TabBadgeSettings.Default);
+		var rig = await ConnectedAsync(null, null, null, null, badge, Quiet);
+
+		Receive(rig, 0, LineFrame("Ann waves."));
+		rig.Terminal.MarkEarlier([new TerminalLine(DateTime.Now, "Ann sits.", TerminalLineSource.Server) { Seq = 3 }]);
+
+		await Assert.That(badge.Noted).IsEmpty();
+	}
+
+	[Test]
+	public async Task A_frame_that_marked_the_tab_before_a_reload_does_not_mark_it_again()
+	{
+		var store = new TerminalResumeStore(new FakeResumeJs());
+		var before = await store.OpenAsync("play", Alice);
+		await before.SaveAsync(new TerminalResumePoint("tok", 3));
+		var firstBadge = new FakeBadge(TabBadgeSettings.Default);
+		var first = await ConnectedAsync(before, null, null, null, firstBadge, Quiet);
+		Receive(first, 4, LineFrame("Ann pages: hi", "page"));
+
+		var secondBadge = new FakeBadge(TabBadgeSettings.Default);
+		var second = await ConnectedAsync(await store.OpenAsync("play", Alice), null, null, null, secondBadge, Quiet);
+		Receive(second, 4, LineFrame("Ann pages: hi", "page"));
+		Receive(second, 5, LineFrame("Ann pages: again", "page"));
+
+		await Assert.That(firstBadge.Noted.Count).IsEqualTo(1);
+		await Assert.That(secondBadge.Noted.Count).IsEqualTo(1).Because("frame 4 was claimed before the reload; frame 5 is new");
 	}
 }

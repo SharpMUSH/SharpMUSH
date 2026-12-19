@@ -32,6 +32,12 @@ public class SchemaAppService(IHttpClientFactory httpClientFactory, ILogger<Sche
 			.GetApiAsync<AppNav>(navUrl, "The sidebar route returned nothing.", SchemaJson.Options),
 			"sidebar", navUrl);
 
+	/// <summary>Reads how many things in a page application the viewer has not read, from its <c>unread_url</c>.</summary>
+	public virtual Task<ApiResult<AppUnread>> GetUnreadAsync(string unreadUrl, ApplicationTraffic? traffic = null) =>
+		LoggedAsync(traffic, () => httpClientFactory.CreateClient("api")
+			.GetApiAsync<AppUnread>(unreadUrl, "The unread route returned nothing.", SchemaJson.Options),
+			"unread count", unreadUrl);
+
 	private async Task<ApiResult<T>> LoggedAsync<T>(ApplicationTraffic? traffic, Func<Task<ApiResult<T>>> read, string what, string url)
 	{
 		ApiResult<T> result;

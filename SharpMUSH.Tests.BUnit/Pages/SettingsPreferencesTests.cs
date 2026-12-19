@@ -9,6 +9,7 @@ using Microsoft.JSInterop;
 using MudBlazor;
 using MudBlazor.Services;
 using NSubstitute;
+using SharpMUSH.Client.Models.Applications;
 using SharpMUSH.Client.Pages;
 using SharpMUSH.Client.Resources;
 using SharpMUSH.Client.Services;
@@ -62,8 +63,18 @@ public class SettingsPreferencesTests : BunitContext
 			{
 				"/api/preferences" => Json(All),
 				"/api/sound-packs" => Json(shelf.Installed ? Packs : new SoundPacksResponse([])),
+				"/api/applications" => Json(Applications),
+				"/http/boards/unread" => Json(new { count = 3 }),
 				_ => new HttpResponseMessage(HttpStatusCode.NotFound)
 			});
+
+		/// <summary>A Boards application that keeps an unread count, and one that keeps none.</summary>
+		private static readonly PortalApplication[] Applications =
+		[
+			new("boards", "Boards", "forum", "Page", "http/boards/schema", null, null, "Guest", "Community", [], 30,
+				UnreadUrl: "http/boards/unread"),
+			new("wiki-tools", "Wiki tools", null, "Page", "http/wt/schema", null, null, "Guest", "Build", [], 40)
+		];
 
 		private static HttpResponseMessage Json<T>(T body) => new(HttpStatusCode.OK)
 		{
@@ -75,7 +86,11 @@ public class SettingsPreferencesTests : BunitContext
 	{
 		Services.AddMudServices();
 		Services.AddSingleton<IStringLocalizer<SharedResource>, EchoLocalizer<SharedResource>>();
-		Services.AddSingleton(Substitute.For<IAccountAuthState>());
+		var auth = Substitute.For<IAccountAuthState>();
+		auth.ActiveCharacter.Returns(new AccountAuthService.CharacterSummary(5, 1, "Ann", "PLAYER", IsActing: true));
+		Services.AddSingleton(auth);
+		// Signed in as nobody in particular: the applications admit guests, and the counts are read for the acting character.
+		AddAuthorization();
 		Services.AddHttpClient("api", client => client.BaseAddress = new Uri("https://game.example/"))
 			.ConfigurePrimaryHttpMessageHandler(() => new Groups(_shelf));
 		Services.AddSingleton<PreferencesService>();
@@ -85,6 +100,10 @@ public class SettingsPreferencesTests : BunitContext
 		Services.AddSingleton<HighlightRules>();
 		Services.AddSingleton<TerminalAlerts>();
 		Services.AddSingleton<NotificationSounds>();
+		Services.AddSingleton<ApplicationRegistryClient>();
+		Services.AddSingleton<SchemaAppService>();
+		Services.AddSingleton<AppUnreadCounts>();
+		Services.AddSingleton<TabBadge>();
 		Services.AddSingleton<SoundPackCatalog>();
 		Services.AddSingleton<SoundShelf>();
 		Services.AddSingleton<PlayInputShortcutStore>();
@@ -148,7 +167,7 @@ public class SettingsPreferencesTests : BunitContext
 		await Assert.That(cut.FindAll(".play-prefs-item").Select(li => li.GetAttribute("data-key")).ToList())
 			.IsEquivalentTo(["echo", "hide-pages", "hide-channels", "input-examples", "story-portraits", "story-names", "story-times",
 				"comm-times", "comm-classic", "sounds", "sound-pages", "sound-channels", "sound-activity", "sound-quiet", "sound-volume",
-				"sound-background", "highlights", "shortcuts", "commgroups", "screen-reader", "keep-logs"]);
+				"sound-background", "badge", "badge-sources", "highlights", "shortcuts", "commgroups", "screen-reader", "keep-logs"]);
 		await Assert.That(cut.Find("input[name=echo]").HasAttribute("checked")).IsFalse().Because("echo starts off");
 		await Assert.That(cut.Find("input[name=sounds]").HasAttribute("checked")).IsFalse().Because("notification sounds start off");
 		await Assert.That(cut.Find("input[name=sound-background]").HasAttribute("checked")).IsTrue()
@@ -179,6 +198,53 @@ public class SettingsPreferencesTests : BunitContext
 		await Assert.That(played.Count).IsEqualTo(1);
 		await Assert.That(played[0].Arguments[0]).IsEqualTo("Chime").Because("a page chimes until another sound is chosen");
 		await Assert.That(played[0].Arguments[1]).IsEqualTo(60);
+	}
+
+	/// <summary>The sources the card offers a switch for, by key, and whether each is on.</summary>
+	private static (string Source, bool On, bool Disabled)[] Sources(IRenderedComponent<SettingsPreferences> cut)
+		=> cut.FindAll("[data-key=badge-sources] [data-source]")
+			.Select(li => (li.GetAttribute("data-source")!, li.QuerySelector("input")!.HasAttribute("checked"), li.QuerySelector("input")!.HasAttribute("disabled")))
+			.ToArray();
+
+	[Test]
+	public async Task TheTabsUnreadMark_StartsOn_WithASwitchPerSource_AndTurningItOffClearsIt()
+	{
+		var cut = Render<SettingsPreferences>(p => p.Add(x => x.Package, "portal").Add(x => x.Name, "play"));
+		cut.WaitForElement("input[name=badge]");
+		cut.WaitForState(() => cut.FindAll("[data-source='app:boards']").Count > 0);
+		var badge = Services.GetRequiredService<TabBadge>();
+
+		await Assert.That(cut.Find("input[name=badge]").HasAttribute("checked")).IsTrue().Because("the mark starts on");
+		await Assert.That(Sources(cut)).IsEquivalentTo(new[]
+		{
+			("pages", true, false), ("channels", false, false), ("mail", true, false), ("app:boards", true, false)
+		}, TUnit.Assertions.Enums.CollectionOrdering.Matching).Because("an application that keeps no count gets no switch");
+
+		await cut.Find("input[name=badge]").ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = false });
+
+		cut.WaitForState(() => !badge.Current.On);
+		await Assert.That(JSInterop.Invocations.Count(i => i.Identifier == "SharpMUSH.TabBadge.clear")).IsEqualTo(1)
+			.Because("a mark already on the tab goes as soon as it is turned off");
+		cut.WaitForAssertion(() => Sources(cut).All(s => s.Disabled).ShouldBeTrue());
+	}
+
+	[Test]
+	public async Task ASourceSwitch_SavesThatSourceAlone()
+	{
+		var cut = Render<SettingsPreferences>(p => p.Add(x => x.Package, "portal").Add(x => x.Name, "play"));
+		cut.WaitForState(() => cut.FindAll("[data-source='app:boards']").Count > 0);
+		var badge = Services.GetRequiredService<TabBadge>();
+
+		await cut.Find("input[name='badge-source-channels']").ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = true });
+		cut.WaitForState(() => badge.Current.Counts(TabBadgeSources.Channels));
+		await cut.Find("input[name='badge-source-app:boards']").ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = false });
+		cut.WaitForState(() => !badge.Current.Counts(TabBadgeSources.App("boards")));
+
+		await Assert.That(badge.Current.Sources).IsEquivalentTo(new Dictionary<string, bool> { ["channels"] = true, ["app:boards"] = false });
+		await Assert.That(Sources(cut).Select(s => (s.Source, s.On)).ToArray()).IsEquivalentTo(new[]
+		{
+			("pages", true), ("channels", true), ("mail", true), ("app:boards", false)
+		}, TUnit.Assertions.Enums.CollectionOrdering.Matching);
 	}
 
 	/// <summary>Play's preferences with the sounds on, and the dialogs they open.</summary>

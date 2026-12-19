@@ -1,6 +1,9 @@
 @using SharpMUSH.Client.Services
+@using SharpMUSH.Client.Components.Navigation
 @inject IStringLocalizer<SharedResource> Loc
 @inject IJSRuntime JS
+@inject MailWatch MailWatch
+@inject AppUnreadCounts AppUnread
 @implements IAsyncDisposable
 
 @* A pop-out on the rail, a disclosure (not a menu): one button opens a list of links beside the rail. A click
@@ -28,6 +31,7 @@
                     }
                 </span>
             }
+            <NavUnreadBadge Keys="@Group.Items.Select(item => item.Key)" Class="nav-unread-badge--rail" />
         </button>
     </Activator>
     <ChildContent>
@@ -51,6 +55,7 @@
                                aria-current="@(current ? "page" : null)">
                                 <MudIcon Icon="@item.OutlineIcon" Size="Size.Small" />
                                 <span>@item.Label</span>
+                                <NavUnreadBadge Key="@item.Key" Class="nav-unread-badge--nav" />
                             </a>
                         }
                     </li>
@@ -80,7 +85,17 @@
 
     private string PanelId => $"rail-flyout-{Group.Id}";
 
-    private string Name => Current ? Loc["NavFlyoutHoldsCurrent", Group.Label].Value : Group.Label;
+    /// <summary>The button's name: the group, whether it holds the page shown, and its destinations' unread sum.</summary>
+    private string Name
+    {
+        get
+        {
+            var name = Current ? Loc["NavFlyoutHoldsCurrent", Group.Label].Value : Group.Label;
+            return NavUnreadBadge.Unread(Group.Items.Select(item => item.Key), MailWatch, AppUnread) is > 0 and var unread
+                ? $"{name} · {Loc.Plural("NavUnreadCount", "count", unread)}"
+                : name;
+        }
+    }
 
     protected override void OnParametersSet()
     {

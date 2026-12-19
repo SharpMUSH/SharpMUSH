@@ -36,6 +36,7 @@ public partial class LightningDatabase
 		Subscribes = application.Subscribes.Count == 0 ? null : [.. application.Subscribes],
 		Permission = application.Permission,
 		NavUrl = application.NavUrl,
+		UnreadUrl = application.UnreadUrl,
 		DefinitionId = application.DefinitionId,
 		ConfigVersion = application.ConfigVersion,
 		Config = application.Config?.Clone(),
@@ -67,7 +68,8 @@ public partial class LightningDatabase
 		r.Config?.Clone(),
 		r.ConfigurationTile)
 	{
-		Subscribes = r.Subscribes ?? []
+		Subscribes = r.Subscribes ?? [],
+		UnreadUrl = r.UnreadUrl
 	};
 
 	public async Task UpsertApplicationAsync(RegisteredApplication application)

@@ -13,6 +13,24 @@ public class SharedTerminalSocketTests : BunitContext
 	private static readonly Uri Server = new("ws://game.test/ws");
 
 	[Test]
+	public async Task Each_frame_says_whether_another_tab_alerts_for_it()
+	{
+		JSInterop.Setup<SharedTerminalSocket.Attachment?>("SharpMUSH.SharedTerminal.attach", _ => true)
+			.SetResult(new SharedTerminalSocket.Attachment(3, true, true, "tok-1", 2, ["one", "two"], [true, false]));
+		JSInterop.SetupVoid("SharpMUSH.SharedTerminal.start", 3).SetVoidResult();
+		var socket = new SharedTerminalSocket(JSInterop.JSRuntime, "key");
+
+		await socket.ConnectAsync(Server, CancellationToken.None);
+		socket.Message("three", true);
+		socket.Message("four", false);
+
+		var heard = new List<(string?, bool)>();
+		for (var i = 0; i < 4; i++) heard.Add((await socket.ReceiveAsync(CancellationToken.None), socket.HeardElsewhere));
+
+		await Assert.That(heard).IsEquivalentTo(new List<(string?, bool)> { ("one", true), ("two", false), ("three", true), ("four", false) });
+	}
+
+	[Test]
 	public async Task A_joined_socket_reads_its_backlog_before_what_comes_live()
 	{
 		JSInterop.Setup<SharedTerminalSocket.Attachment?>("SharpMUSH.SharedTerminal.attach", _ => true)
@@ -21,7 +39,7 @@ public class SharedTerminalSocketTests : BunitContext
 		var socket = new SharedTerminalSocket(JSInterop.JSRuntime, "key");
 
 		await socket.ConnectAsync(Server, CancellationToken.None);
-		socket.Message("two");
+		socket.Message("two", false);
 
 		await Assert.That(socket.State).IsEqualTo(WebSocketState.Open);
 		await Assert.That(socket.Joined).IsTrue();

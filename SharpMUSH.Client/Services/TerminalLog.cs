@@ -66,6 +66,8 @@ public sealed class TerminalLog(IJSRuntime js)
 	/// </param>
 	public async Task AppendAsync(TerminalIdentity identity, TerminalLine line, TerminalResumeSlot? slot = null)
 	{
+		// Another tab showing the character keeps it: the log is the browser's, one per account and character.
+		if (line.HeardElsewhere) return;
 		// Claimed before anything is awaited, against the session the line arrived in: a slot cleared meanwhile starts a
 		// fresh session, which this line's mark must not move.
 		var claim = slot?.ClaimLog(line.Seq) ?? new LogClaim(true, null);
@@ -147,6 +149,25 @@ public sealed class TerminalLog(IJSRuntime js)
 	private static long At(TerminalLine line) => new DateTimeOffset(line.Timestamp).ToUnixTimeMilliseconds();
 
 	private async Task LoadCoreAsync()
+	{
+		await ReadSettingAsync();
+		// Tabs showing one character leave the log to one of them (TerminalLine.HeardElsewhere), so a choice made in
+		// another tab must reach this one.
+		try
+		{
+			await js.InvokeVoidAsync("SharpMUSH.TerminalLog.watchSetting", StorageKey, DotNetObjectReference.Create(this));
+		}
+		catch (Exception ex) when (ex is not OperationCanceledException)
+		{
+			// No script (a test host): this tab hears only its own choices.
+		}
+	}
+
+	/// <summary>Another tab of this browser turned the log on or off.</summary>
+	[JSInvokable]
+	public Task SettingChanged() => ReadSettingAsync();
+
+	private async Task ReadSettingAsync()
 	{
 		var on = await js.GetItemAsync(BrowserStore.Local, StorageKey) != "off";
 		if (on == On) return;

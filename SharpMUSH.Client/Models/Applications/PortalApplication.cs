@@ -39,7 +39,8 @@ public sealed record PortalApplication(
 	int ConfigVersion = 1,
 	System.Text.Json.JsonElement? Config = null,
 	ApplicationConfigurationTile? ConfigurationTile = null,
-	string[]? Subscribes = null)
+	string[]? Subscribes = null,
+	string? UnreadUrl = null)
 {
 	/// <summary>True when this app is rendered by a plugin-shipped compiled component (not the schema renderer).</summary>
 	public bool IsHosted => string.Equals(RenderKind, ApplicationRenderKind.Hosted, StringComparison.OrdinalIgnoreCase);

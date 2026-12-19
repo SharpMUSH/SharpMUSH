@@ -62,6 +62,9 @@ builder.Services.AddSingleton<DiscordAdminService>();
 builder.Services.AddSingleton<MailService>();
 // The inbox's unread count and new-mail notices, for the navigation and the Mail sidebar.
 builder.Services.AddSingleton<MailWatch>();
+// Reads repeated for the acting character, made once for every tab showing it (js/shared-polls.js).
+builder.Services.AddSingleton<ISharedPolls, SharedPolls>();
+builder.Services.AddSingleton<AppUnreadCounts>();
 builder.Services.AddSingleton<ICommHistory, CommHistoryService>();
 // Scene data is served by the server API; the WASM client has no local ISceneService
 // implementation — reads go through this HTTP service, writes go through a game command.
@@ -141,13 +144,14 @@ builder.Services.AddSingleton<AccountPushService>();
 builder.Services.AddSingleton<PreferencesService>();
 builder.Services.AddSingleton<PlaySettings>();
 builder.Services.AddSingleton<ConversationArchive>();
-// Play's alert rules, kept with its settings on the account, the sounds and notifications they raise, and the
-// notification sound each kind of line plays. The play terminal takes them when they are registered
-// (CharacterSession.NewTerminal).
+// Play's alert rules, kept with its settings on the account, the sounds and notifications they raise, the
+// notification sound each kind of line plays, and the unread mark on the tab. The play terminal takes them when they
+// are registered (CharacterSession.NewTerminal).
 builder.Services.AddSingleton<HighlightRules>();
 builder.Services.AddSingleton<SoundPackCatalog>();
 builder.Services.AddSingleton<TerminalAlerts>();
 builder.Services.AddSingleton<NotificationSounds>();
+builder.Services.AddSingleton<TabBadge>();
 builder.Services.AddSingleton<SoundShelf>();
 builder.Services.AddSingleton<DatabaseConversionService>();
 builder.Services.AddSingleton<ThemeService>();
@@ -252,6 +256,10 @@ var app = builder.Build();
 app.Services.AttachPlayTerminalFeeds();
 // Listening before the command terminal connects, so the first mail.new is not missed.
 app.Services.GetRequiredService<MailWatch>();
+// Reading application counts from the start, so the nav and the tab have them before a page asks.
+app.Services.GetRequiredService<AppUnreadCounts>();
+// The tab's mark watches mail and application counts rise from the start, not from the first line Play hears.
+app.Services.GetRequiredService<TabBadge>();
 
 var jsRuntime = app.Services.GetRequiredService<IJSRuntime>();
 var storedLocale = await jsRuntime.GetItemAsync(BrowserStore.Local, CharacterLanguage.StorageKey);

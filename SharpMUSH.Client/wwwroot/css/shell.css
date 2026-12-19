@@ -442,8 +442,8 @@
 }
 
 
-/* The inbox's unread count on the Mail destination (MailUnreadBadge): a small accent pill. */
-.mail-unread-badge {
+/* The unread count on a nav destination, Mail or a page application (NavUnreadBadge): a small accent pill. */
+.nav-unread-badge {
 	display: inline-grid;
 	place-items: center;
 	min-width: 1.15rem;
@@ -459,16 +459,16 @@
 	line-height: 1;
 	font-variant-numeric: tabular-nums;
 }
-.mail-unread-badge--rail {
+.nav-unread-badge--rail {
 	position: absolute;
 	top: 3px;
 	right: 2px;
 	box-shadow: 0 0 6px rgba(var(--glow), 0.6);
 }
-.mail-unread-badge--nav {
+.nav-unread-badge--nav {
 	margin-inline-start: auto;
 }
-.mail-unread-badge--tab {
+.nav-unread-badge--tab {
 	position: absolute;
 	top: -0.35rem;
 	inset-inline-end: -0.75rem;

@@ -46,6 +46,9 @@ public sealed class PlaySettings(PreferencesService preferences, IAccountAuthSta
 	/// <summary>The version of the shape each JSON setting's value was written to, where it was read with one.</summary>
 	private Dictionary<string, int> _versions = new(StringComparer.OrdinalIgnoreCase);
 	private string? _loadedFor;
+
+	/// <summary>The account whose settings a store last answered with; null until one has.</summary>
+	private string? _answeredFor;
 	private DateTimeOffset _loadedAt;
 	private Task? _loading;
 	private bool _watching;
@@ -67,6 +70,12 @@ public sealed class PlaySettings(PreferencesService preferences, IAccountAuthSta
 
 	/// <summary>Whether the settings are kept on the account, rather than in this browser.</summary>
 	public bool OnAccount => _loadedFor is { Length: > 0 };
+
+	/// <summary>
+	/// Whether a store answered with the settings of the account signed in now, so <see cref="Get{T}"/> answers with
+	/// them rather than its fallback. A read the server could not answer leaves this false until one succeeds.
+	/// </summary>
+	public bool Loaded => _answeredFor is { } answered && answered == Owner;
 
 	/// <summary>
 	/// Reads the settings, unless they were already read for the account signed in now. Safe to call from every
@@ -192,6 +201,7 @@ public sealed class PlaySettings(PreferencesService preferences, IAccountAuthSta
 			_loadedAt = _time.GetUtcNow();
 			if (_loadedFor != owner) return;
 			Apply(read);
+			if (read.Answered) _answeredFor = owner;
 		}
 		finally
 		{
@@ -209,7 +219,7 @@ public sealed class PlaySettings(PreferencesService preferences, IAccountAuthSta
 		{
 			// The server could not say: keep showing what was in effect.
 			return new Snapshot(new Dictionary<string, JsonElement>(_values, StringComparer.OrdinalIgnoreCase),
-				new Dictionary<string, int>(_versions, StringComparer.OrdinalIgnoreCase));
+				new Dictionary<string, int>(_versions, StringComparer.OrdinalIgnoreCase), Answered: false);
 		}
 
 		var kept = await KeptHereAsync();
@@ -313,12 +323,15 @@ public sealed class PlaySettings(PreferencesService preferences, IAccountAuthSta
 	/// <summary>A write's answer, applied unless the account signed in changed while it was under way.</summary>
 	private bool Took(PreferenceGroupResponse group, string? owner)
 	{
-		if (_loadedFor == owner && Owner == owner) Apply(Values(group));
+		if (_loadedFor != owner || Owner != owner) return true;
+		Apply(Values(group));
+		_answeredFor = owner;
 		return true;
 	}
 
 	/// <summary>The settings as one store holds them: each key's value, and each JSON value's version.</summary>
-	private sealed record Snapshot(Dictionary<string, JsonElement> Values, Dictionary<string, int> Versions);
+	/// <param name="Answered">False when the store could not say, and the values are only what was in effect.</param>
+	private sealed record Snapshot(Dictionary<string, JsonElement> Values, Dictionary<string, int> Versions, bool Answered = true);
 
 	/// <summary>
 	/// Takes <paramref name="values"/> as the settings, telling listeners which keys changed. A key changed here whose
@@ -326,7 +339,7 @@ public sealed class PlaySettings(PreferencesService preferences, IAccountAuthSta
 	/// </summary>
 	private void Apply(Snapshot read)
 	{
-		var (values, versions) = read;
+		var (values, versions, _) = read;
 		foreach (var key in _pending.Keys)
 		{
 			if (_values.TryGetValue(key, out var mine)) values[key] = mine;

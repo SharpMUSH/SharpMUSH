@@ -611,6 +611,7 @@ public static class PackageManifestWriter
 		AppendOptional(yaml, "oob_package", application.OobPackage, "  ");
 		AppendOptional(yaml, "permission", application.Permission, "  ");
 		AppendOptional(yaml, "nav_url", application.NavUrl, "  ");
+		AppendOptional(yaml, "unread_url", application.UnreadUrl, "  ");
 		if (application.ConfigurationTile is { } tile)
 		{
 			yaml.AppendLine("  configuration_tile:");

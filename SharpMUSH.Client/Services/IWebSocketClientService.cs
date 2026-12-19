@@ -129,6 +129,12 @@ public interface IWebSocketClientService : IAsyncDisposable
 	long FrameSeq => 0;
 
 	/// <summary>
+	/// While <see cref="MessageReceived"/> runs, whether another tab holding the same session sounds, notifies and keeps
+	/// the saved log for the frame it hands over (<see cref="ITerminalSocket.HeardElsewhere"/>).
+	/// </summary>
+	bool FrameHeardElsewhere => false;
+
+	/// <summary>
 	/// Whether the socket server acts on a control frame of this <c>type</c>: one its resume token frame lists, or,
 	/// from a socket server that lists none, one every released socket server reads
 	/// (<see cref="ControlFrames.ReadByEveryRelease"/>). A frame it does not read is never sent, since an older socket
