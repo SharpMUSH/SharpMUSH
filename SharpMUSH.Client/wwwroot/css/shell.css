@@ -68,8 +68,21 @@
 /* Menus (PopoverMenu): a popover="auto" panel in the top layer, hung from its button with anchor positioning
    (layout.js sets the anchor and the sides from the menu's Origin pair) and turned to the other side where the
    screen runs out. It sits inside its button's wrapper, so it starts from the page's own text styles, not the bar's
-   or the row's it is opened from; its paper and shadow are MudBlazor's (mud-paper, mud-elevation-8). */
+   or the row's it is opened from; its paper and shadow are MudBlazor's (mud-paper, mud-elevation-8). A region that
+   recolours its own text (a header over a picture, a rail in its own ink) redefines the colour tokens, and they
+   would reach the menu by inheritance, so the menu takes the page's: :root holds a copy of each, resolved there. */
+:root {
+	--page-text: var(--text);
+	--page-text-dim: var(--text-dim);
+	--page-text-faint: var(--text-faint);
+	--page-accent: var(--accent);
+}
+
 .kit-popmenu-panel {
+	--text: var(--page-text);
+	--text-dim: var(--page-text-dim);
+	--text-faint: var(--page-text-faint);
+	--accent: var(--page-accent);
 	position: fixed;
 	inset: auto;
 	margin: 0;
