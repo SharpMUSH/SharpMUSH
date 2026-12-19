@@ -121,33 +121,144 @@ window.sharpmushLayout = {
 		this._panelKey = null;
 	},
 
-	// PopoverMenu: the panel is drawn at the page's root, so it is not next in the tab order. Opened with
-	// focus on its button (the keyboard, or a click that focused the button), focus moves to the panel's
-	// first control; a click that kept focus in a text field (the format menu's mousedown is prevented)
-	// leaves it there. Closed with focus in the panel, or lost to the page, focus goes back to the button.
-	// Each open panel is kept, innermost last, for the Escape key (_popoverEscape).
-	popoverOpened: function (wrap, panel, dotnetRef) {
-		if (panel && dotnetRef) {
-			this._forgetPopover(panel);
-			this._popovers.push({ panel, dotnetRef, unfit: this._fitPlaySettings(wrap, panel) });
-			if (!this._popoverKey) {
-				this._popoverKey = event => this._popoverEscape(event);
-				window.addEventListener('keydown', this._popoverKey, true);
+	// PopoverMenu: the panel (popover="auto") opens in the top layer, hung from its button by CSS anchor positioning.
+	// Opened with focus on its button (the keyboard, or a click that focused the button), focus moves to the panel's
+	// first control; a click that kept focus in a text field (the format menu's mousedown is prevented) leaves it there.
+	// Closed with focus in the panel, or lost to the page, focus goes back to the button. The browser closes the panel
+	// itself on a click outside it (light dismiss) and tells dotnetRef's CloseFromBrowser. Each open panel is kept,
+	// innermost last, for the Escape key and the button (_menuKey, _menuPress).
+	menuOpen: function (wrap, panel, dotnetRef) {
+		if (!wrap || !panel || typeof panel.showPopover !== 'function') return;
+		const button = this._menuButton(wrap, panel);
+		if (!panel._menuToggle) {
+			panel._menuToggle = event => {
+				if (event.newState !== 'closed') return;
+				this._forgetPopover(panel);
+				if (panel._menuClosing) return;
+				const pending = panel._menuRef && panel._menuRef.invokeMethodAsync('CloseFromBrowser');
+				if (pending && typeof pending.catch === 'function') pending.catch(() => { });
+			};
+			panel.addEventListener('beforetoggle', panel._menuToggle);
+		}
+		panel._menuRef = dotnetRef;
+		if (!panel.matches(':popover-open')) {
+			try {
+				panel.showPopover(button ? { source: button } : undefined);
+			} catch (e) {
+				return;
 			}
 		}
-		if (!wrap || !panel || !wrap.contains(document.activeElement)) return;
-		const first = panel.querySelector('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled])');
+		this._placeMenu(panel, button);
+		this._forgetPopover(panel);
+		this._popovers.push({ panel, button, unfit: this._fitPlaySettings(wrap, panel) });
+		if (!this._popoverKey) {
+			this._popoverKey = event => this._menuKey(event);
+			this._popoverScroll = event => this._menuScroll(event);
+			window.addEventListener('keydown', this._popoverKey, true);
+			window.addEventListener('scroll', this._popoverScroll, true);
+			window.addEventListener('resize', this._popoverScroll);
+		}
+		// Kept for the page's life: the click after a press that closed the last menu still has to be stopped.
+		if (!this._popoverPress) {
+			this._popoverPress = event => this._menuPress(event);
+			window.addEventListener('pointerdown', this._popoverPress, true);
+			window.addEventListener('click', event => this._menuClick(event), true);
+		}
+		if (!wrap.contains(document.activeElement) || panel.contains(document.activeElement)) return;
+		// A tip's button (the (i) beside an option, popovertarget) is not where the menu starts.
+		const first = Array.from(panel.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled])'))
+			.find(control => !control.hasAttribute('popovertarget'));
 		if (first) first.focus();
 	},
 
-	popoverClosed: function (wrap, panel) {
-		this._forgetPopover(panel);
-		if (!wrap) return;
+	menuClose: function (wrap, panel) {
+		if (!panel) return;
 		const active = document.activeElement;
-		const lost = !active || active === document.body || (panel && panel.contains(active));
-		if (!lost) return;
-		const button = wrap.querySelector('button');
+		const lost = !active || active === document.body || panel.contains(active);
+		if (panel.matches && panel.matches(':popover-open')) {
+			panel._menuClosing = true;
+			try { panel.hidePopover(); } catch (e) { /* already closed */ }
+			panel._menuClosing = false;
+		}
+		this._forgetPopover(panel);
+		if (!wrap || !lost) return;
+		const button = this._menuButton(wrap, panel);
 		if (button) button.focus();
+	},
+
+	// The menu's own button: the wrapper's first button outside the panel.
+	_menuButton: function (wrap, panel) {
+		return Array.from(wrap.querySelectorAll('button')).find(b => !panel.contains(b)) || null;
+	},
+
+	// Where an Origin pair (data-anchor-origin, data-transform-origin: "bottom-right") puts the panel: the point
+	// on the button the first names meets the panel's point the second names. With anchor positioning the browser
+	// follows the button and turns the panel round where the screen runs out (shell.css); without it the panel is
+	// placed once from the button's box, kept on the screen, and closes on a scroll or a resize (_menuScroll).
+	_placeMenu: function (panel, button) {
+		if (!button) return;
+		const [ay, ax] = (panel.dataset.anchorOrigin || 'bottom-right').split('-');
+		const [ty, tx] = (panel.dataset.transformOrigin || 'top-right').split('-');
+		const vertical = { top: 'top', center: 'center', bottom: 'bottom' };
+		const horizontal = { left: 'left', center: 'center', right: 'right' };
+		const style = panel.style;
+		['top', 'bottom', 'left', 'right', 'translate'].forEach(name => style.removeProperty(name));
+		if (this.supportsAnchors()) {
+			if (!button._menuAnchor) {
+				button._menuAnchor = '--kit-menu-' + (++this._menuAnchors);
+				button.style.setProperty('anchor-name', button._menuAnchor);
+			}
+			style.setProperty('position-anchor', button._menuAnchor);
+			style.setProperty(ty === 'bottom' ? 'bottom' : 'top', `anchor(${vertical[ay] || 'bottom'})`);
+			style.setProperty(tx === 'right' ? 'right' : 'left', `anchor(${horizontal[ax] || 'right'})`);
+			const shift = [tx === 'center' ? '-50%' : '0px', ty === 'center' ? '-50%' : '0px'];
+			if (tx === 'center' || ty === 'center') style.setProperty('translate', shift.join(' '));
+			// A panel that fits on neither side of its button (a tall list beside a button low on the screen) is
+			// moved just enough to be on the screen, as MudPopover did.
+			const frame = window.requestAnimationFrame || (callback => callback());
+			frame(() => {
+				if (!panel.matches(':popover-open') || typeof panel.getBoundingClientRect !== 'function') return;
+				const box = panel.getBoundingClientRect();
+				const edge = 8;
+				const nudge = (start, end, room) => start < edge ? edge - start : end > room - edge ? Math.max(edge - start, room - edge - end) : 0;
+				const dx = nudge(box.left, box.right, window.innerWidth);
+				const dy = nudge(box.top, box.bottom, window.innerHeight);
+				if (dx || dy) style.setProperty('translate', `calc(${shift[0]} + ${Math.round(dx)}px) calc(${shift[1]} + ${Math.round(dy)}px)`);
+			});
+			return;
+		}
+		const spot = this.menuSpot(ay, ax, ty, tx, button.getBoundingClientRect(), panel.getBoundingClientRect(),
+			{ width: window.innerWidth, height: window.innerHeight });
+		style.setProperty('left', spot.left + 'px');
+		style.setProperty('top', spot.top + 'px');
+	},
+
+	_menuAnchors: 0,
+
+	supportsAnchors: function () {
+		return !!(window.CSS && window.CSS.supports && window.CSS.supports('anchor-name: --a'));
+	},
+
+	// Without anchor positioning: the panel's top left corner for an Origin pair, turned to the other side of the
+	// button where it would run off the screen, then kept on it.
+	menuSpot: function (ay, ax, ty, tx, button, panel, view) {
+		const point = (side, start, size) => side === 'start' ? start : side === 'end' ? start + size : start + size / 2;
+		const offset = (side, length) => side === 'start' ? 0 : side === 'end' ? length : length / 2;
+		const mirror = { start: 'end', end: 'start', center: 'center' };
+		const axis = (anchor, transform, start, size, length, room) => {
+			let spot = point(anchor, start, size) - offset(transform, length);
+			if (spot < 0 || spot + length > room) {
+				const other = point(mirror[anchor], start, size) - offset(mirror[transform], length);
+				if (other >= 0 && other + length <= room) spot = other;
+			}
+			return Math.max(0, Math.min(spot, room - length));
+		};
+		const v = { top: 'start', center: 'center', bottom: 'end' };
+		const h = { left: 'start', center: 'center', right: 'end' };
+		return {
+			top: axis(v[ay] || 'end', v[ty] || 'start', button.top, button.height, panel.height, view.height),
+			left: axis(h[ax] || 'end', h[tx] || 'end', button.left, button.width, panel.width, view.width),
+		};
 	},
 
 	// Play's settings menu (data-fit-play-settings) scrolls inside the part of the screen still visible below it, and
@@ -210,28 +321,74 @@ window.sharpmushLayout = {
 		});
 		if (this._popovers.length === 0 && this._popoverKey) {
 			window.removeEventListener('keydown', this._popoverKey, true);
+			window.removeEventListener('scroll', this._popoverScroll, true);
+			window.removeEventListener('resize', this._popoverScroll);
 			this._popoverKey = null;
 		}
 	},
 
-	// Escape closes the innermost open popover wherever focus is: a menu opened with the pointer can leave focus
-	// in a text field or the terminal (the format menu keeps it there on purpose, and Safari does not focus a
-	// clicked button), where the key would otherwise go to the field and the menu would stay open. Taken before
-	// anything else sees it, so only that one menu closes: not an outer menu, a drawer, or Play's channel view.
-	// Focus inside that menu's panel is left to the panel's own Escape, and a dialog over the page to the dialog.
-	_popoverEscape: function (event) {
-		if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented) return;
+	_topMenu: function () {
 		this._forgetPopover(null);
-		const top = this._popovers[this._popovers.length - 1];
+		return this._popovers[this._popovers.length - 1] || null;
+	},
+
+	// Escape closes the innermost open menu wherever focus is: a menu opened with the pointer can leave focus in a
+	// text field or the terminal (the format menu keeps it there on purpose, and Safari does not focus a clicked
+	// button), where the key would otherwise go to the field as well. Taken before anything else sees it, so only that
+	// one menu closes: not an outer menu, a drawer, or Play's channel view. Focus inside that menu's panel is left to
+	// the panel's own Escape, a tip open in it (a hover card) to hover-card.js, and a dialog over the page to the dialog.
+	_menuKey: function (event) {
+		if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented) return;
+		const top = this._topMenu();
 		if (!top) return;
 		const target = event.target;
 		if (target && typeof target.closest === 'function') {
 			if (top.panel.contains(target)) return;
 			if (target.closest('[role="dialog"], .mud-dialog-container')) return;
 		}
+		if (top.panel.querySelector('[data-hover-card]:popover-open')) return;
 		event.preventDefault();
 		event.stopPropagation();
-		top.dotnetRef.invokeMethodAsync('CloseFromEscape').catch(() => { });
+		const wrap = top.panel.parentElement;
+		const pending = top.panel._menuRef && top.panel._menuRef.invokeMethodAsync('CloseFromBrowser');
+		if (pending && typeof pending.catch === 'function') pending.catch(() => { });
+		this.menuClose(wrap, top.panel);
+	},
+
+	// A press on an open menu's own button closes it here, and the click that follows is not passed on, so the
+	// button's own handler does not open it again. Any other press outside a menu is the browser's light dismiss.
+	_menuPress: function (event) {
+		this._menuSwallow = null;
+		const target = event.target;
+		const entry = (this._popovers || []).find(e => e.button && e.button.contains(target));
+		if (!entry) return;
+		this._menuSwallow = entry.button;
+		const pending = entry.panel._menuRef && entry.panel._menuRef.invokeMethodAsync('CloseFromBrowser');
+		if (pending && typeof pending.catch === 'function') pending.catch(() => { });
+		entry.panel._menuClosing = true;
+		try { entry.panel.hidePopover(); } catch (e) { /* already closed */ }
+		entry.panel._menuClosing = false;
+		this._forgetPopover(entry.panel);
+	},
+
+	_menuClick: function (event) {
+		const button = this._menuSwallow;
+		this._menuSwallow = null;
+		if (!button || !button.contains(event.target)) return;
+		event.preventDefault();
+		event.stopPropagation();
+	},
+
+	// Without anchor positioning a placed panel does not follow its button: a scroll outside it, or a resize, closes it.
+	_menuScroll: function (event) {
+		if (this.supportsAnchors()) return;
+		const target = event && event.target;
+		(this._popovers || []).slice().forEach(entry => {
+			if (target && target.nodeType === 1 && entry.panel.contains(target)) return;
+			const pending = entry.panel._menuRef && entry.panel._menuRef.invokeMethodAsync('CloseFromBrowser');
+			if (pending && typeof pending.catch === 'function') pending.catch(() => { });
+			this.menuClose(null, entry.panel);
+		});
 	},
 
 	// What a screen reader should hear for a line of game output: its markup read the way a page is read, not its

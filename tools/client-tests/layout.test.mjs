@@ -853,13 +853,17 @@ test('an open pop-out stays while its button shows, and closes once the rail scr
     layout.closeOnRailScroll({ closest: () => null }, 'x', ref).dispose();
 });
 
-// PopoverMenu's Escape (layout.js, _popoverEscape): taken on the window before anything else, so it closes the
-// menu on top wherever focus is, and nothing under it.
+// PopoverMenu (layout.js, menuOpen): the panel opens as a popover hung from its button. Escape is taken on the window
+// before anything else, so it closes the menu on top wherever focus is, and nothing under it; a press on an open
+// menu's button closes it and the click after it is stopped, so the button does not open it again.
 function bootPopovers() {
     const windowListeners = [];
     const context = vm.createContext({
         window: {
             matchMedia: () => ({ matches: false }),
+            innerWidth: 1000,
+            innerHeight: 800,
+            CSS: { supports: () => true },
             addEventListener: (name, handler, capture) => windowListeners.push({ name, handler, capture }),
             removeEventListener: (name, handler) => {
                 const at = windowListeners.findIndex(entry => entry.name === name && entry.handler === handler);
@@ -870,26 +874,52 @@ function bootPopovers() {
         HTMLElement: class {}
     });
     vm.runInContext(readFileSync(new URL('js/layout.js', root), 'utf8'), context, { filename: 'js/layout.js' });
-    const press = (target, init = {}) => {
+    const fire = (name, init) => {
         let prevented = false, stopped = false;
         const event = {
-            key: 'Escape', isComposing: false, defaultPrevented: false, target, ...init,
+            isComposing: false, defaultPrevented: false, ...init,
             preventDefault: () => { prevented = true; }, stopPropagation: () => { stopped = true; }
         };
-        windowListeners.filter(entry => entry.name === 'keydown').forEach(entry => entry.handler(event));
+        windowListeners.filter(entry => entry.name === name).forEach(entry => entry.handler(event));
         return { prevented, stopped };
     };
-    return { layout: context.window.sharpmushLayout, windowListeners, press };
+    const press = (target, init = {}) => fire('keydown', { key: 'Escape', target, ...init });
+    return { layout: context.window.sharpmushLayout, windowListeners, press, fire, document: context.document };
 }
 
 function element(inside = [], dialog = false) {
     const node = {
         isConnected: true,
+        open: false,
+        toggles: [],
+        dataset: {},
+        style: { props: {}, setProperty(name, value) { this.props[name] = value; }, removeProperty(name) { delete this.props[name]; } },
         querySelector: () => null,
-        contains: other => other === node || inside.includes(other),
-        closest: selector => dialog && selector.includes('dialog') ? {} : null
+        querySelectorAll: () => inside.filter(child => child.tagName === 'BUTTON'),
+        contains: other => other === node || inside.some(child => child === other || (child.contains && child !== node && child.contains(other))),
+        closest: selector => dialog && selector.includes('dialog') ? {} : null,
+        matches: selector => selector === ':popover-open' && node.open,
+        addEventListener: (name, handler) => { if (name === 'beforetoggle') node.toggles.push(handler); },
+        showPopover: () => { node.open = true; node.toggles.forEach(handler => handler({ newState: 'open' })); },
+        hidePopover: () => { node.toggles.forEach(handler => handler({ newState: 'closed' })); node.open = false; },
+        focus: () => { }
     };
     return node;
+}
+
+function button() {
+    const node = element();
+    node.tagName = 'BUTTON';
+    node.getBoundingClientRect = () => ({ top: 100, left: 600, width: 40, height: 30, bottom: 130, right: 640 });
+    return node;
+}
+
+// A menu's wrapper: its button, then its panel.
+function wrapped() {
+    const activator = button();
+    const panel = element();
+    const wrap = element([activator, panel]);
+    return { wrap, panel, activator };
 }
 
 function menu() {
@@ -897,41 +927,129 @@ function menu() {
     return { calls, dotnetRef: { invokeMethodAsync: name => { calls.push(name); return Promise.resolve(); } } };
 }
 
+test('a menu opens as a popover hung from its button by the sides its Origin pair names', () => {
+    const { layout } = bootPopovers();
+    const { wrap, panel, activator } = wrapped();
+    panel.dataset.anchorOrigin = 'bottom-right';
+    panel.dataset.transformOrigin = 'top-right';
+    layout.menuOpen(wrap, panel, menu().dotnetRef);
+
+    assert.equal(panel.open, true);
+    assert.match(activator.style.props['anchor-name'], /^--kit-menu-\d+$/);
+    assert.equal(panel.style.props['position-anchor'], activator.style.props['anchor-name']);
+    assert.equal(panel.style.props.top, 'anchor(bottom)');
+    assert.equal(panel.style.props.right, 'anchor(right)');
+    assert.equal(panel.style.props.translate, undefined);
+});
+
+test('a centred side shifts the panel by half its size', () => {
+    const { layout } = bootPopovers();
+    const { wrap, panel } = wrapped();
+    panel.dataset.anchorOrigin = 'center-right';
+    panel.dataset.transformOrigin = 'center-left';
+    layout.menuOpen(wrap, panel, menu().dotnetRef);
+
+    assert.equal(panel.style.props.top, 'anchor(center)');
+    assert.equal(panel.style.props.left, 'anchor(right)');
+    assert.equal(panel.style.props.translate, '0px -50%');
+});
+
+test('a panel that fits on neither side of its button is moved just enough to be on the screen', () => {
+    const { layout } = bootPopovers();
+    const { wrap, panel } = wrapped();
+    panel.dataset.anchorOrigin = 'center-right';
+    panel.dataset.transformOrigin = 'center-left';
+    panel.getBoundingClientRect = () => ({ top: 550, bottom: 1025, left: 62, right: 222 });
+    layout.menuOpen(wrap, panel, menu().dotnetRef);
+
+    assert.equal(panel.style.props.translate, 'calc(0px + 0px) calc(-50% + -233px)');
+});
+
+test('without anchor positioning the panel is placed from the button, and turned over where the screen runs out', () => {
+    const { layout } = bootPopovers();
+    const view = { width: 1000, height: 800 };
+    const at = { top: 100, left: 600, width: 40, height: 30 };
+    const below = layout.menuSpot('bottom', 'right', 'top', 'right', at, { width: 200, height: 300 }, view);
+    assert.equal(below.top, 130);
+    assert.equal(below.left, 440);
+
+    const low = { top: 700, left: 600, width: 40, height: 30 };
+    const above = layout.menuSpot('bottom', 'right', 'top', 'right', low, { width: 200, height: 300 }, view);
+    assert.equal(above.top, 400);
+
+    const edge = { top: 100, left: 10, width: 40, height: 30 };
+    const kept = layout.menuSpot('bottom', 'right', 'top', 'right', edge, { width: 200, height: 300 }, view);
+    assert.equal(kept.left, 10);
+});
+
+test('the browser closing the panel (a click outside) tells the menu, and closing it ourselves does not', () => {
+    const { layout } = bootPopovers();
+    const { wrap, panel } = wrapped();
+    const open = menu();
+    layout.menuOpen(wrap, panel, open.dotnetRef);
+    panel.hidePopover();
+    assert.deepEqual(open.calls, ['CloseFromBrowser']);
+
+    layout.menuOpen(wrap, panel, open.dotnetRef);
+    layout.menuClose(wrap, panel);
+    assert.equal(panel.open, false);
+    assert.deepEqual(open.calls, ['CloseFromBrowser']);
+});
+
+test('a press on an open menu\'s button closes it, and the click after it is not passed on', () => {
+    const { layout, fire } = bootPopovers();
+    const { wrap, panel, activator } = wrapped();
+    const open = menu();
+    layout.menuOpen(wrap, panel, open.dotnetRef);
+
+    fire('pointerdown', { target: activator });
+    assert.equal(panel.open, false);
+    assert.deepEqual(open.calls, ['CloseFromBrowser']);
+    const click = fire('click', { target: activator });
+    assert.equal(click.prevented, true);
+    assert.equal(click.stopped, true);
+
+    assert.equal(fire('click', { target: activator }).stopped, false);
+    assert.equal(fire('pointerdown', { target: element() }).stopped, false);
+});
+
 test('Escape with focus left in a field closes the open menu, and the field never sees the key', () => {
     const { layout, press } = bootPopovers();
-    const panel = element();
+    const { wrap, panel } = wrapped();
     const format = menu();
-    layout.popoverOpened(null, panel, format.dotnetRef);
+    layout.menuOpen(wrap, panel, format.dotnetRef);
 
     const result = press(element());
 
-    assert.deepEqual(format.calls, ['CloseFromEscape']);
+    assert.deepEqual(format.calls, ['CloseFromBrowser']);
+    assert.equal(panel.open, false);
     assert.equal(result.prevented, true);
     assert.equal(result.stopped, true);
 });
 
 test('with one menu over another, Escape closes only the one on top', () => {
     const { layout, press } = bootPopovers();
-    const outerPanel = element(), innerPanel = element();
+    const outerMenu = wrapped(), innerMenu = wrapped();
     const outer = menu(), inner = menu();
-    layout.popoverOpened(null, outerPanel, outer.dotnetRef);
-    layout.popoverOpened(null, innerPanel, inner.dotnetRef);
+    layout.menuOpen(outerMenu.wrap, outerMenu.panel, outer.dotnetRef);
+    layout.menuOpen(innerMenu.wrap, innerMenu.panel, inner.dotnetRef);
 
     press(element());
-    assert.deepEqual(inner.calls, ['CloseFromEscape']);
+    assert.deepEqual(inner.calls, ['CloseFromBrowser']);
     assert.deepEqual(outer.calls, []);
 
-    layout.popoverClosed(null, innerPanel);
     press(element());
-    assert.deepEqual(outer.calls, ['CloseFromEscape']);
+    assert.deepEqual(outer.calls, ['CloseFromBrowser']);
 });
 
 test('focus in the top panel, a dialog, a composition or another handler keeps its own Escape', () => {
     const { layout, press } = bootPopovers();
     const field = element();
+    const activator = button();
     const panel = element([field]);
+    const wrap = element([activator, panel]);
     const open = menu();
-    layout.popoverOpened(null, panel, open.dotnetRef);
+    layout.menuOpen(wrap, panel, open.dotnetRef);
 
     assert.equal(press(field).stopped, false);
     assert.equal(press(element([], true)).stopped, false);
@@ -941,20 +1059,20 @@ test('focus in the top panel, a dialog, a composition or another handler keeps i
     assert.deepEqual(open.calls, []);
 });
 
-test('with every menu closed or gone, Escape is left alone and the listener goes', () => {
+test('with every menu closed or gone, Escape is left alone and its listener goes', () => {
     const { layout, windowListeners, press } = bootPopovers();
-    const panel = element(), gone = element();
+    const kept = wrapped(), gone = wrapped();
     const open = menu(), removed = menu();
-    layout.popoverOpened(null, panel, open.dotnetRef);
-    layout.popoverOpened(null, gone, removed.dotnetRef);
-    gone.isConnected = false;
+    layout.menuOpen(kept.wrap, kept.panel, open.dotnetRef);
+    layout.menuOpen(gone.wrap, gone.panel, removed.dotnetRef);
+    gone.panel.isConnected = false;
 
     press(element());
     assert.deepEqual(removed.calls, []);
-    assert.deepEqual(open.calls, ['CloseFromEscape']);
+    assert.deepEqual(open.calls, ['CloseFromBrowser']);
 
-    layout.popoverClosed(null, panel);
-    assert.equal(windowListeners.length, 0);
+    layout.menuClose(null, kept.panel);
+    assert.equal(windowListeners.some(entry => entry.name === 'keydown'), false);
     assert.equal(press(element()).stopped, false);
 });
 
@@ -983,16 +1101,23 @@ function bootFit({ iPad, viewport, innerHeight = 800 }) {
         getBoundingClientRect: () => ({ top: 350 + (Number.parseFloat(body.style.translate.split(' ')[1]) || 0) })
     };
     const panel = {
-        isConnected: true, contains: () => false,
+        isConnected: true, contains: () => false, open: false, dataset: {},
+        style: { setProperty: () => { }, removeProperty: () => { } },
+        matches: selector => selector === ':popover-open' && panel.open,
+        showPopover: () => { panel.open = true; },
+        hidePopover: () => { panel.open = false; },
         querySelector: selector => selector === '[data-fit-play-settings]' ? body : null,
-        addEventListener: on('panel'), removeEventListener: off('panel')
+        querySelectorAll: () => [],
+        // The menu's own toggle listener stays with the panel for its life; the fitting ones are what is counted.
+        addEventListener: (event, handler) => { if (event !== 'beforetoggle') on('panel')(event, handler); },
+        removeEventListener: off('panel')
     };
     return { layout: context.window.sharpmushLayout, panel, body, properties, listeners };
 }
 
 test('with the keyboard up, the settings menu scrolls within what is still visible below it', () => {
     const { layout, panel, body, properties } = bootFit({ iPad: false, viewport: { height: 400, offsetTop: 300, scale: 1 } });
-    layout.popoverOpened({ contains: () => false }, panel, menu().dotnetRef);
+    layout.menuOpen({ contains: () => false, querySelectorAll: () => [] }, panel, menu().dotnetRef);
 
     assert.equal(body.style.translate, '');
     assert.equal(properties.get('--play-settings-height'), '338px');
@@ -1000,13 +1125,14 @@ test('with the keyboard up, the settings menu scrolls within what is still visib
 
 test('on an iPad in landscape the settings menu moves up above the keyboard, and closing puts it back', () => {
     const { layout, panel, body, properties, listeners } = bootFit({ iPad: true, viewport: { height: 400, offsetTop: 300, scale: 1 } });
-    layout.popoverOpened({ contains: () => false }, panel, menu().dotnetRef);
+    layout.menuOpen({ contains: () => false, querySelectorAll: () => [] }, panel, menu().dotnetRef);
 
     assert.equal(body.style.translate, '0px -102px');
     assert.equal(properties.get('--play-settings-height'), '84px');
 
-    layout.popoverClosed(null, panel);
+    layout.menuClose(null, panel);
     assert.equal(body.style.translate, '');
     assert.equal(properties.size, 0);
-    assert.equal(listeners.size, 0);
+    // Only the page-long press and click listeners are left (_menuPress).
+    assert.deepEqual([...listeners].sort(), ['window:click', 'window:pointerdown']);
 });

@@ -29,7 +29,7 @@ public class LanguagePickerTests : TrackingBunitContext
 		await Assert.That(cut.FindAll("[role='button']").Count).IsEqualTo(0);
 		await Assert.That(button.GetAttribute("aria-expanded")).IsEqualTo("false");
 		await button.ClickAsync();
-		cut.WaitForAssertion(() => cut.Find(".mud-popover-open"), TimeSpan.FromSeconds(5));
+		cut.WaitForAssertion(() => cut.Find(".kit-popmenu-panel--open"), TimeSpan.FromSeconds(5));
 		await Assert.That(cut.Find(".kit-popmenu > button").GetAttribute("aria-expanded")).IsEqualTo("true");
 		await Assert.That(cut.FindAll(".lang-item[aria-current='true']").Count).IsEqualTo(1);
 
@@ -37,8 +37,8 @@ public class LanguagePickerTests : TrackingBunitContext
 
 		cut.WaitForAssertion(() =>
 		{
-			if (cut.FindAll(".mud-popover-open").Count > 0) throw new InvalidOperationException("menu still open");
+			if (cut.FindAll(".kit-popmenu-panel--open").Count > 0) throw new InvalidOperationException("menu still open");
 		}, TimeSpan.FromSeconds(5));
-		await Assert.That(cut.FindAll(".mud-popover-open").Count).IsEqualTo(0);
+		await Assert.That(cut.FindAll(".kit-popmenu-panel--open").Count).IsEqualTo(0);
 	}
 }

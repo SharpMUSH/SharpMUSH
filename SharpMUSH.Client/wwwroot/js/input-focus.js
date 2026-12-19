@@ -37,7 +37,7 @@
 	const nativeControls = 'select, input, textarea, [contenteditable]';
 
 	// Something the reader has open over the page: a modal, an open menu or picker. Tooltips are not.
-	const overlay = '[aria-modal="true"], dialog[open], .mud-dialog-container, .mud-popover-open:not(.mud-tooltip)';
+	const overlay = '[aria-modal="true"], dialog[open], .mud-dialog-container, .mud-popover-open:not(.mud-tooltip), .kit-popmenu-panel--open';
 
 	const api = {
 		_focused: new WeakSet(),
