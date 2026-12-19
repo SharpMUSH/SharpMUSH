@@ -73,6 +73,12 @@ public abstract class MudBlazorTestContext : BunitContext
 			sp.GetRequiredService<AccountAuthService>(),
 			sp.GetRequiredService<ITerminalService>(),
 			sp.GetRequiredService<IStringLocalizer<SharedResource>>()));
+		// Each nav link's unread count: no character, so no counts. Built by the container, which disposes them.
+		Services.AddSingleton(sp => new MailWatch(new MailService(StubFactoryReturningEmptyList(), sp.GetRequiredService<AccountAuthService>()),
+			sp.GetRequiredService<ITerminalService>(), sp.GetRequiredService<AccountAuthService>()));
+		Services.AddSingleton(sp => new AppUnreadCounts(sp.GetRequiredService<ApplicationRegistryClient>(),
+			new SchemaAppService(StubFactoryReturningEmptyList(), NullLogger<SchemaAppService>.Instance),
+			sp.GetRequiredService<AccountAuthService>()));
 	}
 
 	private IHttpClientFactory StubFactoryReturningEmptyList() => StubFactoryReturning("[]");
