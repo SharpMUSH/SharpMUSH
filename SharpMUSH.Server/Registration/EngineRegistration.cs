@@ -301,7 +301,8 @@ internal static class EngineRegistration
 			new Services.GitPackageSourceService(sp.GetRequiredService<IPackageManifestService>(),
 				secrets: sp.GetRequiredService<ISecretStore>(),
 				registry: sp.GetRequiredService<IPackageRegistryService>(),
-				packageGate: sp.GetRequiredService<IPackageOperationGate>()));
+				packageGate: sp.GetRequiredService<IPackageOperationGate>(),
+				fetchReuse: Services.GitPackageSourceService.ServerFetchReuse));
 		services.AddSingleton<ICommunicationService, CommunicationService>();
 		services.AddSingleton<SpeechService>();
 		services.AddSingleton<ILockService, LockService>();

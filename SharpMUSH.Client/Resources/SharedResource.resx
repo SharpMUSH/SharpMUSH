@@ -1541,6 +1541,24 @@
   <data name="PkgForceRemoval" xml:space="preserve">
     <value>Force removal anyway</value>
   </data>
+  <data name="PkgCheckAll" xml:space="preserve">
+    <value>Check for updates</value>
+  </data>
+  <data name="PkgUpdateAll" xml:space="preserve">
+    <value>Update all</value>
+  </data>
+  <data name="PkgQueueUpdate" xml:space="preserve">
+    <value>Queue update to v{0}</value>
+  </data>
+  <data name="PkgUpdateQueued" xml:space="preserve">
+    <value>v{0} queued</value>
+  </data>
+  <data name="PkgUpdatesChecking" xml:space="preserve">
+    <value>Checking for updates…</value>
+  </data>
+  <data name="PkgUpdatesNotChecked" xml:space="preserve">
+    <value>{0} could not be checked</value>
+  </data>
   <data name="PkgUpdateCheckFailed" xml:space="preserve">
     <value>Update check failed — is the source repo reachable?</value>
   </data>

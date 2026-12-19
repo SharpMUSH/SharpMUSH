@@ -21,15 +21,32 @@ namespace SharpMUSH.Server.Services;
 /// without one is read anonymously, and a sign-in request from it is answered with an error that says a token is
 /// needed rather than libgit2's own text.
 /// </remarks>
+/// <param name="fetchReuse">
+/// How long a fetch of a remote answers later reads of it with the same sign-in, so a page that asks several questions
+/// of one remote (an update check per package, a browse, its READMEs) fetches it once. Zero fetches on every read.
+/// </param>
 public class GitPackageSourceService(
 	IPackageManifestService manifests,
 	string? cacheRoot = null,
 	ISecretStore? secrets = null,
 	IPackageRegistryService? registry = null,
-	IPackageOperationGate? packageGate = null) : IPackageSourceService, IPackageReadmeSource
+	IPackageOperationGate? packageGate = null,
+	TimeSpan fetchReuse = default,
+	TimeProvider? clock = null) : IPackageSourceService, IPackageReadmeSource
 {
+	/// <summary>The <c>fetchReuse</c> the server runs with.</summary>
+	public static readonly TimeSpan ServerFetchReuse = TimeSpan.FromSeconds(30);
+
 	private readonly string _cacheRoot = cacheRoot
 		?? Path.Combine(Path.GetTempPath(), "sharpmush-packages");
+
+	private readonly TimeProvider _clock = clock ?? TimeProvider.System;
+
+	/// <summary>
+	/// When each remote was last fetched, by URL and sign-in: a read with another token, or none, fetches for itself,
+	/// so a clone a token filled is never read without that token having been accepted.
+	/// </summary>
+	private readonly ConcurrentDictionary<string, DateTimeOffset> _fetchedAt = new(StringComparer.Ordinal);
 
 	private static readonly ConcurrentDictionary<string, SemaphoreSlim> RepoLocks = new(StringComparer.Ordinal);
 
@@ -52,10 +69,12 @@ public class GitPackageSourceService(
 			}
 
 			var paths = DiscoverPackagePaths(tip);
+			// One pass over the tags for every package: a pass per package walks every tag of the repo each time.
+			var tags = ReadTags(repository);
 			var entries = new List<PackageRepoEntry>();
 			foreach (var path in paths.Order(StringComparer.Ordinal))
 			{
-				entries.Add(BuildEntry(repository, tip, path));
+				entries.Add(BuildEntry(tags, tip, path));
 			}
 
 			return new PackageRepoSnapshot(remote.Name, remote.Url, tip.Sha, entries);
@@ -114,7 +133,7 @@ public class GitPackageSourceService(
 					new Error<string>($"Remote '{remote.Name}': branch not found."));
 			}
 
-			var versions = CollectVersionTags(repository, path);
+			var versions = CollectVersionTags(ReadTags(repository), path);
 			var latest = versions.FirstOrDefault();
 
 			var updateAvailable = false;
@@ -528,13 +547,19 @@ public class GitPackageSourceService(
 					}
 
 					using var repository = new Repository(directory);
-					signIn = new RemoteSignIn(token);
-					// TagFetchMode.None disables libgit2's opportunistic tag
-					// following (which refuses to move existing tags) so the
-					// explicit forced tag refspec wins — moved tags MUST become
-					// visible for the trust check.
-					Commands.Fetch(repository, "origin", FetchRefSpecs,
-						new FetchOptions { TagFetchMode = TagFetchMode.None, CredentialsProvider = signIn.Provide }, null);
+					var fetchKey = FetchKey(remote.Url, token);
+					if (!FetchedRecently(fetchKey))
+					{
+						signIn = new RemoteSignIn(token);
+						// TagFetchMode.None disables libgit2's opportunistic tag
+						// following (which refuses to move existing tags) so the
+						// explicit forced tag refspec wins — moved tags MUST become
+						// visible for the trust check.
+						Commands.Fetch(repository, "origin", FetchRefSpecs,
+							new FetchOptions { TagFetchMode = TagFetchMode.None, CredentialsProvider = signIn.Provide }, null);
+						_fetchedAt[fetchKey] = _clock.GetUtcNow();
+					}
+
 					return action(repository);
 				}
 				catch (LibGit2SharpException ex)
@@ -640,6 +665,17 @@ public class GitPackageSourceService(
 	/// <summary>Thrown to libgit2 from a credentials request that gets no credentials; libgit2 stops the fetch with it.</summary>
 	private sealed class SignInStopped() : Exception("Sign-in stopped.");
 
+	private bool FetchedRecently(string key)
+		=> fetchReuse > TimeSpan.Zero
+			&& _fetchedAt.TryGetValue(key, out var at)
+			&& _clock.GetUtcNow() - at < fetchReuse;
+
+	/// <summary>The URL and a hash of the token it was read with; the token itself is never kept.</summary>
+	private static string FetchKey(string url, PackageRemoteToken? token)
+		=> token is null
+			? url
+			: $"{url}\n{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{token.UserName}\n{token.Token}")))}";
+
 	private string CacheDirectoryFor(string url) => Path.Combine(
 		_cacheRoot,
 		Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(url)))[..16].ToLowerInvariant());
@@ -687,32 +723,36 @@ public class GitPackageSourceService(
 		}
 	}
 
-	private PackageRepoEntry BuildEntry(Repository repository, Commit tip, string path)
+	private PackageRepoEntry BuildEntry(IReadOnlyList<(string Name, Commit? Commit)> tags, Commit tip, string path)
 	{
-		var versions = CollectVersionTags(repository, path);
+		var versions = CollectVersionTags(tags, path);
 		return ReadBlob(tip, ManifestPathFor(path)) is { } yaml
 			&& manifests.ParseManifest(yaml) is ParsedPackageManifest { Manifest: var manifest }
 			? PackageRepoEntry.From(path, manifest, versions)
 			: new PackageRepoEntry(path, null, null, null, versions);
 	}
 
+	/// <summary>Every tag of the repo, with the commit it points at (none for a tag on anything else).</summary>
+	private static List<(string Name, Commit? Commit)> ReadTags(Repository repository)
+		=> repository.Tags.Select(tag => (tag.FriendlyName, tag.PeeledTarget as Commit)).ToList();
+
 	/// <summary>Release tags for a package path, newest version first.</summary>
-	private static List<PackageVersionTag> CollectVersionTags(Repository repository, string path)
+	private static List<PackageVersionTag> CollectVersionTags(IEnumerable<(string Name, Commit? Commit)> repoTags, string path)
 	{
 		var prefix = path.Length == 0 ? "v" : $"{path}/v";
 		var tags = new List<(PackageVersion Version, PackageVersionTag Tag)>();
-		foreach (var tag in repository.Tags.Where(tag => tag.FriendlyName.StartsWith(prefix, StringComparison.Ordinal)))
+		foreach (var (name, target) in repoTags.Where(tag => tag.Name.StartsWith(prefix, StringComparison.Ordinal)))
 		{
-			var versionText = tag.FriendlyName[prefix.Length..];
+			var versionText = name[prefix.Length..];
 			// Reject deeper paths that share the prefix (e.g. "bbs/v1" vs "bbs/extras/v1").
 			if (versionText.Contains('/') || !PackageVersion.TryParse(versionText, out var version))
 			{
 				continue;
 			}
 
-			if (tag.PeeledTarget is Commit commit)
+			if (target is { } commit)
 			{
-				tags.Add((version, new PackageVersionTag(version.ToString(), tag.FriendlyName, commit.Sha)));
+				tags.Add((version, new PackageVersionTag(version.ToString(), name, commit.Sha)));
 			}
 		}
 

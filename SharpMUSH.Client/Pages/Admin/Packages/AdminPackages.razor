@@ -9,6 +9,7 @@
 @inject ISnackbar Snackbar
 @inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Loc
+@implements IDisposable
 
 <AdminPageTitle Page="@Loc["PkgPackages"]" />
 
@@ -28,6 +29,10 @@
                     </CustomContent>
                 </MudFileUpload>
             }
+            <CapsuleButton Icon="@Icons.Material.Outlined.SystemUpdate" OnClick="CheckAllForUpdatesAsync"
+                           Disabled="@(_busy || _checking > 0 || _installed is null)">@Loc["PkgCheckAll"]</CapsuleButton>
+            <CapsuleButton Icon="@Icons.Material.Outlined.Upgrade" OnClick="UpdateAll"
+                           Disabled="@(_busy || _checking > 0 || !Updatable().Any())">@Loc["PkgUpdateAll"]</CapsuleButton>
             <CapsuleButton Icon="@Icons.Material.Outlined.Refresh" AriaLabel="@Loc["Refresh"]" OnClick="ReloadAsync" Disabled="_busy" />
         </Actions>
     </PageHeader>
@@ -39,7 +44,8 @@
         <AdminStat Key="installed" Icon="@Icons.Material.Outlined.Archive" Label="@Loc["PkgInstalled"]"
                    Value="@(_installed?.Count.ToString() ?? "—")" />
         <AdminStat Key="updates" Icon="@Icons.Material.Outlined.SystemUpdate" Label="@Loc["PkgUpdatesAvailable"]"
-                   Value="@(_installed is null ? "—" : updatesAvailable.ToString())" />
+                   Value="@(_installed is null ? "—" : updatesAvailable.ToString())"
+                   Sub="@UpdatesSub()" Warn="@(_checking == 0 && _checkFailed.Count > 0)" />
         <AdminStat Key="remotes" Icon="@Icons.Material.Outlined.Cloud" Label="@Loc["PkgRemotes"]"
                    Value="@(_remoteCount?.ToString() ?? "—")" />
         <AdminStat Key="objects" Icon="@Icons.Material.Outlined.DataObject" Label="@Loc["PkgObjects"]"
@@ -126,7 +132,10 @@
                     @foreach (var p in visible)
                     {
                         _updates.TryGetValue(p.Package.Id, out var update);
+                        var updateSource = UpdateSource(p);
                         <InstalledPackageRow Package="p" Update="update" Busy="_busy"
+                                             UpdateQueued="@(updateSource is not null && Queued(p.Package.Id, updateSource))"
+                                             OnUpdate="@(updateSource is null ? default : EventCallback.Factory.Create(this, () => QueueUpdate(p.Package.Id, updateSource)))"
                                              OnCheck="@(() => CheckUpdateAsync(p.Package.Id))"
                                              OnReadme="@(() => ShowReadmeAsync(p.Title ?? p.Package.Id, p.Package.Id))"
                                              OnHistory="@(() => OpenHistoryAsync(p.Package.Id, p.Package.Kind))"
@@ -344,7 +353,23 @@
 
     /// <summary>How many remotes are configured; null until read, or when the read failed.</summary>
     private int? _remoteCount;
+
+    /// <summary>The remotes, the bundled catalogue first, which name where an update is queued from.</summary>
+    private IReadOnlyList<PackageRemoteRecord> _remotes = [];
     private readonly Dictionary<string, PackageUpdateInfo> _updates = new();
+
+    /// <summary>The installed packages whose update check failed since the page last read the list.</summary>
+    private readonly HashSet<string> _checkFailed = new(StringComparer.Ordinal);
+
+    /// <summary>How many update checks are still out; the count above stays partial until this is zero.</summary>
+    private int _checking;
+
+    /// <summary>Bumped by each read of the installed list, so a check from an earlier read does not land in this one.</summary>
+    private int _checkRound;
+
+    /// <summary>How many update checks run at once; checks against the same remote wait for each other on the server.</summary>
+    private const int ConcurrentUpdateChecks = 4;
+
     private bool _busy;
 
     private PkgTab _tab = PkgTab.Installed;
@@ -395,7 +420,16 @@
     private bool _showUninstall;
     private InstalledPackageDto? _uninstallTarget;
 
-    protected override async Task OnInitializedAsync() => await ReloadAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        // A row's queued update follows the change queue, which the queue below this page also edits.
+        Packages.Batch.Changed += OnBatchChanged;
+        await ReloadAsync();
+    }
+
+    private void OnBatchChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Packages.Batch.Changed -= OnBatchChanged;
 
     private ApiFailure? _installedFailure;
 
@@ -410,14 +444,18 @@
 
         // The remotes tile used to read "—" whatever was configured: nothing ever asked. A failed read
         // leaves it at "—" without a snackbar; the installed list above is what the page is for.
-        _remoteCount = await Packages.GetRemotesAsync() switch
+        _remotes = await Packages.GetRemotesAsync() switch
         {
-            IReadOnlyList<PackageRemoteRecord> remotes => remotes.Count,
-            ApiFailure => null
+            IReadOnlyList<PackageRemoteRecord> remotes => remotes,
+            ApiFailure => []
         };
+        _remoteCount = _remotes.Count == 0 ? null : _remotes.Count;
+
+        var checks = CheckAllForUpdatesAsync();
 
         await ReloadPluginsAsync();
         await ReadSlotsAsync();
+        await checks;
 
         IReadOnlyList<InstalledPackageDto>? Failed(ApiFailure failure)
         {
@@ -425,6 +463,91 @@
             return null;
         }
     }
+
+    /// <summary>
+    /// Asks every installed package's source for a newer version, so the updates count and the Updates tab say what is
+    /// out there rather than only what was checked by hand. A failure marks the row as unchecked, which keeps its Check
+    /// button, and is counted under the tile instead of raising one notice per package.
+    /// </summary>
+    private async Task CheckAllForUpdatesAsync()
+    {
+        var round = ++_checkRound;
+        _updates.Clear();
+        _checkFailed.Clear();
+        var ids = _installed?.Select(p => p.Package.Id).ToList() ?? [];
+        _checking = ids.Count;
+        if (ids.Count == 0) return;
+
+        using var slots = new SemaphoreSlim(ConcurrentUpdateChecks);
+        await Task.WhenAll(ids.Select(CheckOneAsync));
+
+        async Task CheckOneAsync(string id)
+        {
+            await slots.WaitAsync();
+            try
+            {
+                var result = await Packages.CheckForUpdateAsync(id);
+                if (round != _checkRound) return;
+                // A Check pressed on the row while this was out has answered already, and its answer is the newer one.
+                if (!_updates.ContainsKey(id))
+                {
+                    if (result is PackageUpdateInfo update)
+                        _updates[id] = update;
+                    else
+                        _checkFailed.Add(id);
+                }
+                _checking--;
+                StateHasChanged();
+            }
+            finally { slots.Release(); }
+        }
+    }
+
+    /// <summary>
+    /// Where the newer version of <paramref name="package"/> is installed from: the remote it came from, at the release
+    /// its check found. None when no newer release was found, when the installed version's tag moved (that needs a
+    /// person to look first), or when no remote names the package's source any more.
+    /// </summary>
+    private PackageBatchSource? UpdateSource(InstalledPackageDto package)
+    {
+        if (!_updates.TryGetValue(package.Package.Id, out var update)
+            || update is not { UpdateAvailable: true, InstalledTagMoved: false, LatestVersion: { } latest })
+            return null;
+        if (_remotes.FirstOrDefault(r => string.Equals(r.Url, package.Package.SourceRepo, StringComparison.OrdinalIgnoreCase)) is not { } remote)
+            return null;
+        // A package at a repository's root has an empty path; the bundled catalogue finds a package by its id.
+        var path = package.Package.SourcePath?.Trim().Trim('/') ?? "";
+        if (path.Length == 0 && BundledPackageSource.IsCatalogueRemote(remote.Name)) path = package.Package.Id;
+        return new PackageBatchSource(remote.Name, path, latest);
+    }
+
+    private bool Queued(string id, PackageBatchSource source) => Packages.Batch.Intents.Any(i =>
+        i.Action == PackageBatchAction.Install && string.Equals(i.TargetId, id, StringComparison.OrdinalIgnoreCase) && i.Source == source);
+
+    /// <summary>Every installed package with a newer release to queue, and where it comes from.</summary>
+    private IEnumerable<(string Id, PackageBatchSource Source)> Updatable() =>
+        (_installed ?? []).Select(p => (p.Package.Id, Source: UpdateSource(p)))
+            .Where(u => u.Source is not null)
+            .Select(u => (u.Id, u.Source!));
+
+    private void QueueUpdate(string id, PackageBatchSource source)
+        => Packages.Batch.Queue(new(id, PackageBatchAction.Install, source));
+
+    /// <summary>Queues every update found and opens the review, where the whole set is applied together.</summary>
+    private void UpdateAll()
+    {
+        foreach (var (id, source) in Updatable().ToList())
+            QueueUpdate(id, source);
+        Nav.NavigateTo("/admin/packages/batch");
+    }
+
+    private string? UpdatesSub() => (_installed, _checking, _checkFailed.Count) switch
+    {
+        (null, _, _) => null,
+        (_, > 0, _) => Loc["PkgUpdatesChecking"].Value,
+        (_, _, > 0) => Loc["PkgUpdatesNotChecked", _checkFailed.Count].Value,
+        _ => null
+    };
 
     private async Task CheckUpdateAsync(string id)
     {
@@ -436,6 +559,7 @@
             else
             {
                 _updates[id] = update;
+                _checkFailed.Remove(id);
                 if (update.InstalledTagMoved)
                     Snackbar.Add(Loc["PkgTrustWarningTagMoved", id, update.InstalledVersion], Severity.Error);
             }
