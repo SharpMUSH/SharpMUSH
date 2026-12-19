@@ -2,7 +2,7 @@
 // mail or an application's unread count, marks it (TabBadge is the C# side). The mark is a dot on the tab's icon, the count (or a dot) in front of the tab's title, and the
 // installed app's icon badge where the browser has one. It clears once the tab is back in front.
 //
-// There is no standard for marking a tab's icon: the icon is redrawn on a canvas, with the dot, and the page's icon
+// There is no standard for marking a tab's icon: the icon is drawn again as an SVG, with the dot, and the page's icon
 // link pointed at the drawing. Chrome, Edge and Firefox show the change at once; Safari keeps the icon it first read,
 // so there only the title and the app badge show the mark. The app badge (navigator.setAppBadge) shows only for an
 // installed app.
@@ -15,6 +15,7 @@
     var marked = false;
     // The icon link's address before it was marked, and the drawing of the icon with the dot, once made.
     var plainIcon = null;
+    var plainType = null;
     var drawn = null;
     var drawing = null;
     // The title the page set, and the one written over it, so a title the page sets later is taken as its own.
@@ -36,62 +37,70 @@
         return colour || "#ff8a8a";
     }
 
-    function loadImage(url) {
-        return new Promise(function (done, fail) {
-            var img = new Image();
-            // An icon on another site can be drawn only if that site allows it; one that does not falls back below.
-            img.crossOrigin = "anonymous";
-            img.onload = function () { done(img); };
-            img.onerror = fail;
-            img.src = url;
+    // The picture at url as a data: address, so the drawing can hold it: an SVG used as an icon loads nothing from
+    // elsewhere. Fails for a picture on another site that does not allow it to be read.
+    function inline(url) {
+        return fetch(url, { mode: "cors", credentials: "omit" }).then(function (response) {
+            if (!response.ok) throw new Error("icon " + response.status);
+            var type = (response.headers.get("content-type") || "").split(";")[0].trim();
+            if (type.indexOf("image/") !== 0) throw new Error("not a picture");
+            return response.arrayBuffer().then(function (bytes) {
+                var view = new Uint8Array(bytes), text = "";
+                for (var i = 0; i < view.length; i += 0x8000)
+                    text += String.fromCharCode.apply(null, view.subarray(i, i + 0x8000));
+                return "data:" + type + ";base64," + btoa(text);
+            });
         });
     }
 
-    // img (none, and only the dot) with the dot in its bottom right corner, cut clear of the icon so it reads on any
-    // picture, as a data: address. Throws when img cannot be drawn (another site's, or a picture the browser will not paint).
-    function paint(img) {
-        var canvas = document.createElement("canvas");
-        canvas.width = canvas.height = size;
-        var ctx = canvas.getContext("2d");
-        if (img) ctx.drawImage(img, 0, 0, size, size);
-        var r = size * 0.22, x = size - r - 1, y = size - r - 1;
-        ctx.globalCompositeOperation = "destination-out";
-        ctx.beginPath(); ctx.arc(x, y, r + size * 0.07, 0, Math.PI * 2); ctx.fill();
-        ctx.globalCompositeOperation = "source-over";
-        ctx.fillStyle = dotColour();
-        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-        return canvas.toDataURL("image/png");
+    function escapeAttribute(text) {
+        return text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
     }
 
-    // The game's icon with the dot. The game's icon may be on another site that will not let it be drawn; then the
+    // The icon (picture, a data: address, or none for the dot alone) with the dot in its bottom right corner, cut
+    // clear of the icon so it reads on any picture. The drawing is an SVG, so the dot stays sharp at any size the
+    // browser draws the icon, and an SVG icon stays sharp beneath it.
+    function compose(picture) {
+        function n(value) { return +value.toFixed(2); }
+        var r = n(size * 0.22), x = n(size - r - 1), y = x, gap = n(r + size * 0.07);
+        var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '">';
+        if (picture) {
+            svg += '<mask id="cut"><rect width="' + size + '" height="' + size + '" fill="#fff"/>'
+                + '<circle cx="' + x + '" cy="' + y + '" r="' + gap + '" fill="#000"/></mask>'
+                + '<image href="' + escapeAttribute(picture) + '" width="' + size + '" height="' + size + '" mask="url(#cut)"/>';
+        }
+        svg += '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + escapeAttribute(dotColour()) + '"/></svg>';
+        return "data:image/svg+xml," + encodeURIComponent(svg);
+    }
+
+    // The game's icon with the dot. The game's icon may be on another site that will not let it be read; then the
     // SharpMUSH logo carries the dot, and failing that the dot stands alone.
     function drawIcon(url) {
         var fallback = new URL("assets/Logo.svg", document.baseURI).href;
-        function tryDraw(src) {
-            return loadImage(src).then(function (img) { return paint(img); });
-        }
-        return tryDraw(url)
-            .catch(function () { return tryDraw(fallback); })
-            .catch(function () { return paint(null); });
+        return inline(url)
+            .catch(function () { return inline(fallback); })
+            .then(compose, function () { return compose(null); });
     }
 
     function showIcon() {
         var link = iconLink();
         if (!link) return;
-        if (plainIcon === null) plainIcon = link.href;
-        if (drawn) { if (link.href !== drawn) link.href = drawn; return; }
+        if (plainIcon === null) { plainIcon = link.href; plainType = link.getAttribute("type"); }
+        if (drawn) { if (link.href !== drawn) { link.setAttribute("type", "image/svg+xml"); link.href = drawn; } return; }
         if (drawing) return;
         drawing = drawIcon(plainIcon).then(function (url) {
             drawing = null;
             drawn = url;
             // Cleared while it was being drawn, the plain icon stays.
-            if (marked && iconLink()) iconLink().href = url;
+            if (marked && iconLink()) { iconLink().setAttribute("type", "image/svg+xml"); iconLink().href = url; }
         });
     }
 
     function hideIcon() {
         var link = iconLink();
-        if (link && plainIcon !== null && link.href !== plainIcon) link.href = plainIcon;
+        if (!link || plainIcon === null || link.href === plainIcon) return;
+        if (plainType === null) link.removeAttribute("type"); else link.setAttribute("type", plainType);
+        link.href = plainIcon;
     }
 
     // What goes in front of the page's title: the count, at most 99+, or a dot when nothing counted arrived.

@@ -7,12 +7,24 @@ import vm from 'node:vm';
 // count in its title, and set the installed app's badge; coming back to the tab clears all three.
 const root = new URL('../../SharpMUSH.Client/wwwroot/', import.meta.url);
 
+// The SVG the icon link points at while marked.
+function drawing(link) {
+    assert.ok(link.href.startsWith('data:image/svg+xml,'), link.href);
+    return decodeURIComponent(link.href.slice('data:image/svg+xml,'.length));
+}
+
 function boot({ visible = 'hidden', focused = false, title = 'Play', loads = () => true, appBadge = true } = {}) {
     const listeners = {};
     const observers = [];
     const badges = [];
     const loaded = [];
-    const link = { href: 'https://game.example/api/server-info/favicon' };
+    const attributes = { type: 'image/png' };
+    const link = {
+        href: 'https://game.example/api/server-info/favicon',
+        getAttribute: name => attributes[name] ?? null,
+        setAttribute: (name, value) => { attributes[name] = value; },
+        removeAttribute: name => { delete attributes[name]; }
+    };
     const document = {
         visibilityState: visible,
         hasFocus: () => focused,
@@ -21,27 +33,23 @@ function boot({ visible = 'hidden', focused = false, title = 'Play', loads = () 
         documentElement: {},
         querySelector: q => (q === "link[rel~='icon']" ? link : null),
         addEventListener: (name, fn) => { (listeners[name] ??= []).push(fn); },
-        createElement: () => ({
-            width: 0, height: 0,
-            getContext: () => ({
-                drawImage() { }, beginPath() { }, arc() { }, fill() { }, globalCompositeOperation: '', fillStyle: ''
-            }),
-            toDataURL: () => 'data:image/png;base64,MARKED'
-        })
     };
     let titleValue = title;
     Object.defineProperty(document, 'title', {
         get: () => titleValue,
         set: v => { titleValue = v; for (const o of observers) o(); }
     });
-    class FakeImage {
-        set src(url) {
-            loaded.push(url);
-            this._src = url;
-            queueMicrotask(() => (loads(url) ? this.onload() : this.onerror(new Error('no'))));
-        }
-        get src() { return this._src; }
-    }
+    // The icon's bytes: 'PIC' for a picture that may be read, a refusal (another site's) otherwise.
+    const fetch = url => {
+        loaded.push(url);
+        return loads(url)
+            ? Promise.resolve({
+                ok: true,
+                headers: { get: () => (url.endsWith('.svg') ? 'image/svg+xml' : 'image/png') },
+                arrayBuffer: () => Promise.resolve(new TextEncoder().encode('PIC').buffer)
+            })
+            : Promise.reject(new TypeError('blocked'));
+    };
     class FakeMutationObserver {
         constructor(fn) { this.fn = fn; }
         observe() { observers.push(() => this.fn([])); }
@@ -51,7 +59,7 @@ function boot({ visible = 'hidden', focused = false, title = 'Play', loads = () 
         : {};
     const window = { addEventListener: (name, fn) => { (listeners[name] ??= []).push(fn); } };
     const context = vm.createContext({
-        window, document, navigator, Image: FakeImage, MutationObserver: FakeMutationObserver, URL, Promise,
+        window, document, navigator, fetch, btoa, Uint8Array, MutationObserver: FakeMutationObserver, URL, Promise,
         getComputedStyle: () => ({ getPropertyValue: () => ' #ff8a8a ' })
     });
     vm.runInContext(readFileSync(new URL('js/tab-badge.js', root), 'utf8'), context);
@@ -60,18 +68,21 @@ function boot({ visible = 'hidden', focused = false, title = 'Play', loads = () 
     const pageSets = v => { titleValue = v; for (const o of observers) o(); };
     const pageSetsQuietly = v => { titleValue = v; };
     const settle = () => new Promise(r => setTimeout(r, 0));
-    return { badge: window.SharpMUSH.TabBadge, document, link, badges, loaded, fire, pageSets, pageSetsQuietly, settle };
+    return { badge: window.SharpMUSH.TabBadge, document, link, attributes, badges, loaded, fire, pageSets, pageSetsQuietly, settle };
 }
 
 test('a counted line out of sight counts in the title, dots the icon and badges the app', async () => {
-    const { badge, document, link, badges, settle } = boot();
+    const { badge, document, link, attributes, badges, settle } = boot();
 
     assert.equal(badge.note(true), true);
     assert.equal(badge.note(true), true);
     await settle();
 
     assert.equal(document.title, '(2) Play');
-    assert.equal(link.href, 'data:image/png;base64,MARKED');
+    const svg = drawing(link);
+    assert.match(svg, /<image href="data:image\/png;base64,UElD"[^>]* mask="url\(#cut\)"\/>/);
+    assert.match(svg, /<circle cx="48\.92" cy="48\.92" r="14\.08" fill="#ff8a8a"\/><\/svg>$/);
+    assert.equal(attributes.type, 'image/svg+xml');
     assert.deepEqual(badges, [1, 2]);
 });
 
@@ -150,7 +161,7 @@ test('an icon that cannot be drawn falls back to the SharpMUSH logo', async () =
     await settle();
 
     assert.deepEqual(loaded, ['https://game.example/api/server-info/favicon', 'https://game.example/assets/Logo.svg']);
-    assert.equal(link.href, 'data:image/png;base64,MARKED');
+    assert.match(drawing(link), /<image href="data:image\/svg\+xml;base64,UElD"/);
 });
 
 test('with no picture to draw the dot stands alone', async () => {
@@ -159,7 +170,9 @@ test('with no picture to draw the dot stands alone', async () => {
     badge.note(false);
     await settle();
 
-    assert.equal(link.href, 'data:image/png;base64,MARKED');
+    const svg = drawing(link);
+    assert.doesNotMatch(svg, /<image/);
+    assert.match(svg, /<circle [^>]*fill="#ff8a8a"\/>/);
 });
 
 test('a browser with no app badge still marks the tab', async () => {
@@ -172,7 +185,7 @@ test('a browser with no app badge still marks the tab', async () => {
 });
 
 test('clear takes the mark away at once', async () => {
-    const { badge, document, link, settle } = boot();
+    const { badge, document, link, attributes, settle } = boot();
     badge.note(true);
     await settle();
 
@@ -180,6 +193,7 @@ test('clear takes the mark away at once', async () => {
 
     assert.equal(document.title, 'Play');
     assert.equal(link.href, 'https://game.example/api/server-info/favicon');
+    assert.equal(attributes.type, 'image/png');
 });
 
 test('clear takes away an app badge a page before this one left, with nothing marked here', async () => {
