@@ -1,7 +1,7 @@
 format: "1.28"
 package: scene
 title: "Scene System"
-version: 1.32.1
+version: 1.32.2
 authors: [SharpMUSH]
 description: "Scene Logger: pose/say/semipose capture into the Scene System, plus the +scene/* player verbs. Ships the game policy the C# engine deliberately omits, including who may be associated with a scene."
 license: MIT
@@ -293,7 +293,30 @@ objects:
         A pose can't be left empty. Use +scene/delete <pose> to remove it.
       # The two ways a time given to +scene/schedule, /reschedule or /pause is refused (FUN`SCHEDULE`WHEN).
       DATA`DENY`BADTIME: |-
-        I can't read that as a time. Give a date and time, such as 2026-12-31 20:00, tomorrow 7pm or next Tuesday 18:30, or a time from now, such as +3d, +12h or +1w.
+        I can't read that as a time.
+      DATA`DENY`BADTIME`HOW: |-
+        Give a date and time, such as 2026-12-31 20:00, tomorrow 7pm or next Tuesday 18:30, or a time from now, such as +3d, +12h or +1w.
+      # FUN`DENY`BADTIME: the refusal for dateparse()'s answer %0. When the answer names a reason a player can
+      # act on, one plain sentence on it goes between the refusal and the examples. The #-1 text itself is for
+      # code and is never shown; an answer not listed here gets the refusal and the examples alone.
+      FUN`DENY`BADTIME: |-
+        get(%!/DATA`DENY`BADTIME)[setq(badtime_why,switch(%0,*CLOCK TIME REQUIRED*,NOCLOCK,*NUMERIC DATE ORDER*,ORDER,*TIMEZONE ABBREVIATION*,ZONENAME,*INVALID TIMEZONE*,ZONE,*DST GAP*,GAP,*DST FOLD*,FOLD,*RECURRENCES*,REPEAT,*TIME RANGES*,RANGE))][if(strlen(%q<badtime_why>),%b[get(%!/DATA`DENY`BADTIME`%q<badtime_why>)])]%b[get(%!/DATA`DENY`BADTIME`HOW)]
+      DATA`DENY`BADTIME`NOCLOCK: |-
+        That names a day but no clock time.
+      DATA`DENY`BADTIME`ORDER: |-
+        A date like 03/04 could be 3 April or 4 March; write 2026-03-04 or 4 March.
+      DATA`DENY`BADTIME`ZONE: |-
+        That time zone isn't one I know; use a name such as America/Chicago, UTC, or an offset such as -05:00.
+      DATA`DENY`BADTIME`ZONENAME: |-
+        That zone abbreviation means more than one place; use a name such as America/Chicago or an offset such as -05:00.
+      DATA`DENY`BADTIME`GAP: |-
+        That clock time is skipped in that time zone when the clocks go forward; pick another time.
+      DATA`DENY`BADTIME`FOLD: |-
+        That clock time happens twice in that time zone when the clocks go back; add an offset such as -05:00.
+      DATA`DENY`BADTIME`REPEAT: |-
+        A scene takes one time, not a repeating one.
+      DATA`DENY`BADTIME`RANGE: |-
+        A scene takes one start time, not a range.
       DATA`DENY`PASTTIME: |-
         That time has already passed. Give one to come, such as +3d.
       # The name a member poses under in scene %0: the persona they set there with +scene/as, or their own.
@@ -922,7 +945,7 @@ objects:
       # +scene/pause: sets %q<pause_when> (after = in %1), %q<pause_at>, the time it is rescheduled for, and
       # %q<pause_ref>, and stops unless that time is valid and still to come.
       INC`PAUSE`WHEN: |-
-        think setq(pause_ref,secs(f),pause_when,trim(after(%1,chr(61))))[setq(pause_at,if(strlen(%q<pause_when>),u(%!/FUN`SCHEDULE`WHEN,%q<pause_when>,firstof(u(%!/FUN`ZONE,%#),UTC),%q<pause_ref>)))]; @assert cor(not(strlen(%q<pause_when>)),isint(%q<pause_at>))=@pemit %#=notice(SCENE,[get(%!/DATA`DENY`BADTIME)] %q<pause_at>,warn); @assert cor(not(strlen(%q<pause_when>)),gt(%q<pause_at>,mul(%q<pause_ref>,1000)))=@pemit %#=notice(SCENE,get(%!/DATA`DENY`PASTTIME),warn)
+        think setq(pause_ref,secs(f),pause_when,trim(after(%1,chr(61))))[setq(pause_at,if(strlen(%q<pause_when>),u(%!/FUN`SCHEDULE`WHEN,%q<pause_when>,firstof(u(%!/FUN`ZONE,%#),UTC),%q<pause_ref>)))]; @assert cor(not(strlen(%q<pause_when>)),isint(%q<pause_at>))=@pemit %#=notice(SCENE,u(%!/FUN`DENY`BADTIME,%q<pause_at>),warn); @assert cor(not(strlen(%q<pause_when>)),gt(%q<pause_at>,mul(%q<pause_ref>,1000)))=@pemit %#=notice(SCENE,get(%!/DATA`DENY`PASTTIME),warn)
 
       # +scene/relocate [<id>]: binds a paused scene, the focused one or the one named, to the room its owner stands in,
       # keeping its id, log, cast, invitations, cap and settings. Nobody is moved: the characters walk over as usual,
@@ -1289,10 +1312,10 @@ objects:
       # %q<schedule_cut>, %q<schedule_zone>, %q<schedule_at> and %q<schedule_ref>, and stops unless that time is valid
       # and still to come.
       INC`SCHEDULE`WHEN: |-
-        @assert cand(pos(chr(61),%2),pos(/,setr(schedule_head,before(%2,chr(61)))),strlen(trim(setr(schedule_pitch,after(%2,chr(61))))))=@pemit %#=notice(SCENE,get(%!/DATA`USAGE`SCHEDULE),warn); think setq(schedule_ref,secs(f),schedule_zone,firstof(u(%!/FUN`ZONE,%#),UTC)); @assert isint(setr(schedule_cut,u(%!/FUN`SCHEDULE`SPLIT,%q<schedule_head>,%q<schedule_zone>,%q<schedule_ref>)))=@pemit %#=notice(SCENE,[get(%!/DATA`DENY`BADTIME)] %q<schedule_cut>,warn); @assert strlen(setr(schedule_title,trim(extract(%q<schedule_head>,add(%q<schedule_cut>,1),words(%q<schedule_head>,/),/))))=@pemit %#=notice(SCENE,get(%!/DATA`USAGE`SCHEDULE),warn); @assert isint(setr(schedule_at,u(%!/FUN`SCHEDULE`WHEN,extract(%q<schedule_head>,1,%q<schedule_cut>,/),%q<schedule_zone>,%q<schedule_ref>)))=@pemit %#=notice(SCENE,[get(%!/DATA`DENY`BADTIME)] %q<schedule_at>,warn); @assert gt(%q<schedule_at>,mul(%q<schedule_ref>,1000))=@pemit %#=notice(SCENE,get(%!/DATA`DENY`PASTTIME),warn)
+        @assert cand(pos(chr(61),%2),pos(/,setr(schedule_head,before(%2,chr(61)))),strlen(trim(setr(schedule_pitch,after(%2,chr(61))))))=@pemit %#=notice(SCENE,get(%!/DATA`USAGE`SCHEDULE),warn); think setq(schedule_ref,secs(f),schedule_zone,firstof(u(%!/FUN`ZONE,%#),UTC)); @assert isint(setr(schedule_cut,u(%!/FUN`SCHEDULE`SPLIT,%q<schedule_head>,%q<schedule_zone>,%q<schedule_ref>)))=@pemit %#=notice(SCENE,u(%!/FUN`DENY`BADTIME,%q<schedule_cut>),warn); @assert strlen(setr(schedule_title,trim(extract(%q<schedule_head>,add(%q<schedule_cut>,1),words(%q<schedule_head>,/),/))))=@pemit %#=notice(SCENE,get(%!/DATA`USAGE`SCHEDULE),warn); @assert isint(setr(schedule_at,u(%!/FUN`SCHEDULE`WHEN,extract(%q<schedule_head>,1,%q<schedule_cut>,/),%q<schedule_zone>,%q<schedule_ref>)))=@pemit %#=notice(SCENE,u(%!/FUN`DENY`BADTIME,%q<schedule_at>),warn); @assert gt(%q<schedule_at>,mul(%q<schedule_ref>,1000))=@pemit %#=notice(SCENE,get(%!/DATA`DENY`PASTTIME),warn)
       CMD`RESCHEDULE:
         value: |-
-          $(?is)^\+scene/res(?\:c(?\:h(?\:e(?\:d(?\:u(?\:l(?\:e)?)?)?)?)?)?)?(?\: +(.*))?$: @assert u(%!/FUN`MAY,%#,scene.create)=@pemit %#=notice(SCENE,u(%!/FUN`DENY,scene.create),error); @include %!/INC`RESCHEDULE`CHECK; @assert isint(setr(schedule_at,u(%!/FUN`SCHEDULE`WHEN,after(%1,chr(61)),firstof(u(%!/FUN`ZONE,%#),UTC),setr(schedule_ref,secs(f)))))=@pemit %#=notice(SCENE,[get(%!/DATA`DENY`BADTIME)] %q<schedule_at>,warn); @assert gt(%q<schedule_at>,mul(%q<schedule_ref>,1000))=@pemit %#=notice(SCENE,get(%!/DATA`DENY`PASTTIME),warn); @scene/set %q<scene_id>/scheduledfor=%q<schedule_at>; @scene/set %q<scene_id>/status=switch(%q<scene_status>,active,paused,%q<scene_status>); @trigger %!/HERE`SYNC=scene(%q<scene_id>,room); @trigger %!/TRIG`ANNOUNCE=%q<scene_id>,%q<scene_status>,%#; @pemit %#=notice(SCENE,Rescheduled scene %q<scene_id> for [u(%!/FUN`SCHEDULE`DISPLAY,after(%1,chr(61)),%q<schedule_at>,firstof(u(%!/FUN`ZONE,%#),UTC),%q<schedule_ref>)].[if(strmatch(%q<scene_status>,active),%bIt is paused until +scene/start %q<scene_id> resumes it.)],ok)
+          $(?is)^\+scene/res(?\:c(?\:h(?\:e(?\:d(?\:u(?\:l(?\:e)?)?)?)?)?)?)?(?\: +(.*))?$: @assert u(%!/FUN`MAY,%#,scene.create)=@pemit %#=notice(SCENE,u(%!/FUN`DENY,scene.create),error); @include %!/INC`RESCHEDULE`CHECK; @assert isint(setr(schedule_at,u(%!/FUN`SCHEDULE`WHEN,after(%1,chr(61)),firstof(u(%!/FUN`ZONE,%#),UTC),setr(schedule_ref,secs(f)))))=@pemit %#=notice(SCENE,u(%!/FUN`DENY`BADTIME,%q<schedule_at>),warn); @assert gt(%q<schedule_at>,mul(%q<schedule_ref>,1000))=@pemit %#=notice(SCENE,get(%!/DATA`DENY`PASTTIME),warn); @scene/set %q<scene_id>/scheduledfor=%q<schedule_at>; @scene/set %q<scene_id>/status=switch(%q<scene_status>,active,paused,%q<scene_status>); @trigger %!/HERE`SYNC=scene(%q<scene_id>,room); @trigger %!/TRIG`ANNOUNCE=%q<scene_id>,%q<scene_status>,%#; @pemit %#=notice(SCENE,Rescheduled scene %q<scene_id> for [u(%!/FUN`SCHEDULE`DISPLAY,after(%1,chr(61)),%q<schedule_at>,firstof(u(%!/FUN`ZONE,%#),UTC),%q<schedule_ref>)].[if(strmatch(%q<scene_status>,active),%bIt is paused until +scene/start %q<scene_id> resumes it.)],ok)
         flags: [REGEXP]
       # +scene/reschedule: sets %q<scene_id> and %q<scene_status> from %1, and stops unless the player owns that scene
       # and it is still to come.

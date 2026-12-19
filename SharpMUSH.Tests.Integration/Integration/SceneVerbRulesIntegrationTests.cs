@@ -116,8 +116,25 @@ public class SceneVerbRulesIntegrationTests
 		var before = await RunAs(handle, "think words(scenelist(mine))");
 		var said = await RunAs(handle, $"+scene/schedule {when}/Title / extra=Pitch / extra");
 		await Assert.That(said).Contains("can't read that as a time");
+		await Assert.That(said).DoesNotContain("#-1").Because("dateparse()'s error code is for softcode, not the player");
 		await Assert.That(said).DoesNotContain("Scheduled scene");
 		await Assert.That(await RunAs(handle, "think words(scenelist(mine))")).IsEqualTo(before);
+	}
+
+	[Test]
+	[Arguments("next Tuesday", "names a day but no clock time")]
+	[Arguments("03/04", "could be 3 April or 4 March")]
+	[Arguments("tomorrow 7pm America/Chicagoo", "time zone isn't one I know")]
+	[Arguments("garbage", "Give a date and time")]
+	public async Task ScheduleRefusalSaysWhatToChangeInWords(string when, string expected)
+	{
+		await PutLoggerInMasterRoomAsync();
+		var (_, handle) = await CreatePlayerAsync(TestIsolationHelpers.GenerateUniqueName("NatWhy"));
+		var said = await RunAs(handle, $"+scene/schedule {when}/Title=Pitch");
+		await Assert.That(said).Contains("I can't read that as a time.");
+		await Assert.That(said).Contains(expected);
+		await Assert.That(said).Contains("such as +3d, +12h or +1w.");
+		await Assert.That(said).DoesNotContain("#-1");
 	}
 
 	[Test]
