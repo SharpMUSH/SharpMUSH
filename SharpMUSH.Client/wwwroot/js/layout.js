@@ -213,6 +213,11 @@ window.sharpmushLayout = {
 			style.setProperty(tx === 'right' ? 'right' : 'left', `anchor(${horizontal[ax] || 'right'})`);
 			const shift = [tx === 'center' ? '-50%' : '0px', ty === 'center' ? '-50%' : '0px'];
 			if (tx === 'center' || ty === 'center') style.setProperty('translate', shift.join(' '));
+			// A panel centred on its button along an axis is not turned over along it: the flip would move it to the
+			// far side of the screen, away from the button (the language list beside the rail's globe). It is moved
+			// onto the screen below instead, staying beside the button.
+			const flips = [ty === 'center' ? null : 'flip-block', tx === 'center' ? null : 'flip-inline'].filter(Boolean);
+			style.setProperty('position-try-fallbacks', flips.length === 2 ? 'flip-block, flip-inline, flip-block flip-inline' : flips[0] || 'none');
 			// A panel that fits on neither side of its button (a tall list beside a button low on the screen) is
 			// moved just enough to be on the screen, as MudPopover did.
 			const frame = window.requestAnimationFrame || (callback => callback());

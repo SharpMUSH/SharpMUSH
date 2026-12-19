@@ -940,6 +940,7 @@ test('a menu opens as a popover hung from its button by the sides its Origin pai
     assert.equal(panel.style.props.top, 'anchor(bottom)');
     assert.equal(panel.style.props.right, 'anchor(right)');
     assert.equal(panel.style.props.translate, undefined);
+    assert.equal(panel.style.props['position-try-fallbacks'], 'flip-block, flip-inline, flip-block flip-inline');
 });
 
 test('a centred side shifts the panel by half its size', () => {
@@ -952,6 +953,7 @@ test('a centred side shifts the panel by half its size', () => {
     assert.equal(panel.style.props.top, 'anchor(center)');
     assert.equal(panel.style.props.left, 'anchor(right)');
     assert.equal(panel.style.props.translate, '0px -50%');
+    assert.equal(panel.style.props['position-try-fallbacks'], 'flip-inline');
 });
 
 test('a panel that fits on neither side of its button is moved just enough to be on the screen', () => {
