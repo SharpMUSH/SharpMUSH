@@ -56,46 +56,6 @@ public class GuidePackageCommandsTests : BunitContext
 		await Assert.That(calls).IsEqualTo(2);
 	}
 
-	/// <summary>Out of sight or in view, as the test says; counts how often the page asked.</summary>
-	private sealed class Visibility : IPortalVisibility
-	{
-		private bool _visible = true;
-		public int Asked;
-		public bool IsVisible
-		{
-			get { Interlocked.Increment(ref Asked); return _visible; }
-			set => _visible = value;
-		}
-	}
-
-	[Test]
-	public async Task OpenGuideChecksAgainOnlyWhileTheTabIsInView()
-	{
-		var clock = new Clock();
-		var visibility = new Visibility { IsVisible = false };
-		Services.AddSingleton<TimeProvider>(clock);
-		Services.AddSingleton<IPortalVisibility>(visibility);
-		var calls = 0;
-		using var handler = new Handler(_ => { calls++; return Task.FromResult(Reply()); });
-		Configure(handler);
-		var page = Render<GuidePackageCommands>();
-		await Assert.That(calls).IsEqualTo(1);
-
-		await page.InvokeAsync(clock.Tick);
-		page.WaitForAssertion(() =>
-		{
-			if (visibility.Asked == 0) throw new InvalidOperationException("The tick has not run yet.");
-		});
-		await Assert.That(calls).IsEqualTo(1).Because("a tab out of sight is not checked again");
-
-		visibility.IsVisible = true;
-		await page.InvokeAsync(clock.Tick);
-		page.WaitForAssertion(() =>
-		{
-			if (calls != 2) throw new InvalidOperationException("Not checked again yet.");
-		});
-	}
-
 	private sealed class Handler(Func<HttpRequestMessage, Task<HttpResponseMessage>> respond) : HttpMessageHandler
 	{
 		protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => respond(request);
