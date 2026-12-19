@@ -86,6 +86,12 @@ public static partial class TerminalScrollback
 	/// <summary>The HTML without the elements that act when rendered.</summary>
 	private static string Inert(string html) => EmptyActionElement().Replace(MediaOrLink().Replace(html, string.Empty), string.Empty);
 
+	/// <summary>
+	/// Whether the HTML holds an element that acts when it is drawn (a sound, its stop, a bell, a clear screen, an
+	/// expiry, a video or a link), so a terminal held back from drawing still draws it when it comes.
+	/// </summary>
+	public static bool ActsWhenRendered(string html) => MediaOrLink().IsMatch(html) || EmptyActionElement().IsMatch(html);
+
 	private static bool HasVisibleElement(string html) => html.Contains("<img", StringComparison.OrdinalIgnoreCase);
 
 	[GeneratedRegex(@"<(audio|video)\b[^>]*>.*?</\1\s*>|<(audio|video|link)\b[^>]*/?>", RegexOptions.IgnoreCase | RegexOptions.Singleline)]

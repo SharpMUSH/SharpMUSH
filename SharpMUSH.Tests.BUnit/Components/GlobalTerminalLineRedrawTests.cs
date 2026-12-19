@@ -107,6 +107,23 @@ public class GlobalTerminalLineRedrawTests : BunitContext
 		});
 	}
 
+	[Test]
+	public async Task A_sound_that_arrives_while_the_tab_is_away_is_drawn_at_once()
+	{
+		var page = Substitute.For<IPageLifecycle>();
+		page.Visible.Returns(false);
+		Services.AddSingleton(page);
+		var terminal = Substitute.For<ITerminalService>();
+		terminal.IsConnected.Returns(true);
+		terminal.Lines.Returns([]);
+		var cut = Render<GlobalTerminal>(p => p.Add(g => g.Terminal, terminal));
+
+		await cut.InvokeAsync(() => terminal.LineReceived += Raise.Event<Action<TerminalLine>>(
+			new TerminalLine(DateTime.UtcNow, "", "<span class=\"ms-sound\" data-src=\"bell.ogg\"></span>", TerminalLineSource.Server)));
+
+		await Assert.That(cut.Markup).Contains("ms-sound").Because("a sound plays when it is drawn");
+	}
+
 	// On the renderer's dispatcher, as the terminal's receive loop reaches it, so the line is handled before this returns.
 	private static Task Receive(IRenderedComponent<GlobalTerminal> cut, ITerminalService terminal, string text)
 		=> cut.InvokeAsync(() => terminal.LineReceived += Raise.Event<Action<TerminalLine>>(

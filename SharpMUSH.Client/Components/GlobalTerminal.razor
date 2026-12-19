@@ -800,7 +800,8 @@
         // The player's own command is not read back: they have just typed it.
         if (ScreenReader.On && line.Source != TerminalLineSource.Client && Shown(line) && Spoken(line) is { Length: > 0 } said)
             _announcer?.Announce(said);
-        if (PageAway) _heldWhileAway = true;
+        // A sound or its stop acts when drawn, so a line carrying one is drawn even while the tab is away.
+        if (PageAway && !TerminalScrollback.ActsWhenRendered(line.Html)) _heldWhileAway = true;
         else if (OutputShown) RefreshShownOutput();
         else RefreshHiddenOutput();
     });
@@ -811,7 +812,8 @@
     /// <summary>
     /// The browser tab is behind another or the phone is in another app: lines are kept as they arrive and drawn
     /// once, when the tab is back (<see cref="OnPageReturned"/>), so a tab no one is looking at spends nothing on
-    /// drawing. Polling and the socket go on as before.
+    /// drawing. A line that acts when drawn (a sound, its stop) is drawn as it comes. Polling and the socket go on as
+    /// before.
     /// </summary>
     private bool PageAway => Page is { Visible: false };
 

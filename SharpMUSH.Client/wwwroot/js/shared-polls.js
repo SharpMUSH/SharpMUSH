@@ -12,6 +12,9 @@
 (function (scope) {
     "use strict";
 
+    // How long a read waits for its answer.
+    var TIMEOUT_MS = 30000;
+
     scope.SharpMUSHSharedPolls = function (env) {
         // key + "\n" + url -> { url, every, timer, last: { status, body, at }, reading, watchers: [watcher], token }
         var routes = {};
@@ -54,7 +57,10 @@
             var headers = token ? { Authorization: "Bearer " + token } : {};
             var request;
             try {
-                request = Promise.resolve(env.fetch(route.url, { headers: headers, credentials: "include", cache: "no-store" }));
+                var init = { headers: headers, credentials: "include", cache: "no-store" };
+                // A read that never settles would hold every later read of the route: it gives up as unanswered.
+                if (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function") init.signal = AbortSignal.timeout(TIMEOUT_MS);
+                request = Promise.resolve(env.fetch(route.url, init));
             } catch (e) {
                 request = Promise.reject(e);
             }

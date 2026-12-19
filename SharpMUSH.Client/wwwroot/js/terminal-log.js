@@ -180,6 +180,13 @@
     }
 
     window.SharpMUSH.TerminalLog = {
+        // Tells dotnet (SettingChanged) when another tab of this browser changes the setting kept under key.
+        watchSetting: function (key, dotnet) {
+            window.addEventListener('storage', function (event) {
+                if (event.key === key || event.key === null) dotnet.invokeMethodAsync('SettingChanged');
+            });
+        },
+
         delayMs: 250,
         pruneEvery: 200,
 

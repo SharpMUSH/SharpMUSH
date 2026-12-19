@@ -39,6 +39,22 @@ public class TerminalLogTests : BunitContext
 	}
 
 	[Test]
+	public async Task TurnedOnInAnotherTab_IsHeardHere()
+	{
+		var stored = JSInterop.Setup<string?>("localStorage.getItem", _ => true);
+		stored.SetResult("off");
+		var log = new TerminalLog(JSInterop.JSRuntime);
+		await log.LoadAsync();
+		await Assert.That(log.On).IsFalse();
+		await Assert.That(JSInterop.Invocations.Any(i => i.Identifier == "SharpMUSH.TerminalLog.watchSetting")).IsTrue();
+
+		JSInterop.Setup<string?>("localStorage.getItem", _ => true).SetResult(null);
+		await log.SettingChanged();
+
+		await Assert.That(log.On).IsTrue().Because("this tab may be the one that keeps the log for both");
+	}
+
+	[Test]
 	public async Task ALineAnotherTabKeeps_IsNotKeptTwice()
 	{
 		var log = new TerminalLog(JSInterop.JSRuntime);

@@ -150,6 +150,25 @@ public sealed class TerminalLog(IJSRuntime js)
 
 	private async Task LoadCoreAsync()
 	{
+		await ReadSettingAsync();
+		// Tabs showing one character leave the log to one of them (TerminalLine.HeardElsewhere), so a choice made in
+		// another tab must reach this one.
+		try
+		{
+			await js.InvokeVoidAsync("SharpMUSH.TerminalLog.watchSetting", StorageKey, DotNetObjectReference.Create(this));
+		}
+		catch (Exception ex) when (ex is not OperationCanceledException)
+		{
+			// No script (a test host): this tab hears only its own choices.
+		}
+	}
+
+	/// <summary>Another tab of this browser turned the log on or off.</summary>
+	[JSInvokable]
+	public Task SettingChanged() => ReadSettingAsync();
+
+	private async Task ReadSettingAsync()
+	{
 		var on = await js.GetItemAsync(BrowserStore.Local, StorageKey) != "off";
 		if (on == On) return;
 		On = on;

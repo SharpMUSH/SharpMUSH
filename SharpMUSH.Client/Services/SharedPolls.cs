@@ -155,10 +155,14 @@ public sealed class SharedPolls(IJSRuntime js, IHttpClientFactory http, IAccount
 		public async Task Polled(int status, string? body)
 		{
 			if (_disposed || _here) return;
+			var watch = _watch;
 			if (status == (int)HttpStatusCode.Unauthorized && _auth.AccountSessionToken is { } token && token != _renewed)
 			{
 				_renewed = token;
-				if (await _auth.RenewSessionAsync(token) is { } renewed && _id > 0)
+				var renewed = await _auth.RenewSessionAsync(token);
+				// Another character's watch started meanwhile: this refusal is not its answer.
+				if (watch != _watch || _disposed) return;
+				if (renewed is not null && _id > 0)
 				{
 					await CallAsync("SharpMUSH.SharedTerminal.refresh", _id, renewed, 0L);
 					return;
