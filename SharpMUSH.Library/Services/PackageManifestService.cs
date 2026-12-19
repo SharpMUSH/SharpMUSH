@@ -42,7 +42,7 @@ public partial class PackageManifestService : IPackageManifestService
 	private static readonly IReadOnlySet<string> KnownApplicationKeys = new HashSet<string>(StringComparer.Ordinal)
 	{
 		"slug", "display_name", "icon", "type", "schema_url", "data_url", "submit_route",
-		"minimum_role", "nav_placement", "zones", "order", "scope", "oob_package", "permission", "nav_url", "configuration_tile"
+		"minimum_role", "nav_placement", "zones", "order", "scope", "oob_package", "permission", "nav_url", "configuration_tile", "unread_url"
 	};
 
 	private static readonly IReadOnlySet<string> ReservedManifestKeys = new HashSet<string>(StringComparer.Ordinal)
@@ -1305,8 +1305,30 @@ public partial class PackageManifestService : IPackageManifestService
 			AppString("oob_package"),
 			AppString("permission"),
 			AppString("nav_url"),
-			configurationTile);
+			configurationTile)
+		{
+			UnreadUrl = ReadUnreadUrl()
+		};
+
+		string? ReadUnreadUrl()
+		{
+			if (AppString("unread_url") is not { } url) return null;
+			if (format.Major == UnreadUrlFormat.Major && format.Minor < UnreadUrlFormat.Minor)
+			{
+				issues.Add(PackageManifestIssue.Warning("application.unread_url", $"'unread_url' needs format {UnreadUrlFormat} or later and is ignored."));
+				return null;
+			}
+			if (displayKind != PackageApplicationDisplay.Page)
+			{
+				issues.Add(PackageManifestIssue.Error("application.unread_url", "Only a page application keeps an unread count."));
+				return null;
+			}
+			return url.Trim() is { Length: > 0 } trimmed ? trimmed : null;
+		}
 	}
+
+	/// <summary>The format that brought an application's <c>unread_url</c>.</summary>
+	public static PackageFormatVersion UnreadUrlFormat { get; } = new(1, 31);
 
 	private static IReadOnlyList<SharpMUSH.Library.Models.Portal.Applications.ConfigurationOption>? ReadConfigurationOptions(
 		Dictionary<string, object?> fields, PackageFormatVersion format, List<PackageManifestIssue> issues)
@@ -1851,7 +1873,7 @@ public partial class PackageManifestService : IPackageManifestService
 				("submit_route", application.SubmitRoute), ("minimum_role", application.MinimumRole),
 				("nav_placement", application.NavPlacement), ("scope", application.Scope),
 				("oob_package", application.OobPackage), ("permission", application.Permission),
-				("nav_url", application.NavUrl)
+				("nav_url", application.NavUrl), ("unread_url", application.UnreadUrl)
 			];
 			foreach (var (fieldName, value) in appFields)
 			{

@@ -1,4 +1,4 @@
-using SharpMUSH.Client.Models;
+using SharpMUSH.Client.Models.Applications;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -42,11 +42,20 @@ public class PlaySettingsTests : TrackingBunitContext
 		/// <summary>When set, every read is refused.</summary>
 		public bool RefuseReads;
 
+		/// <summary>The Boards application's unread count, as its route answers it; null answers 404.</summary>
+		public int? BoardsUnread;
+
 		protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
 		{
-			if (request.Method == HttpMethod.Get) Reads++;
 			const string group = "/api/preferences/portal.play";
 			var path = request.RequestUri!.AbsolutePath;
+			if (path == "/api/applications")
+				return new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(new[] { Boards }) };
+			if (path == "/http/boards/unread")
+				return BoardsUnread is { } unread
+					? new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(new { count = unread }) }
+					: new HttpResponseMessage(HttpStatusCode.NotFound);
+			if (request.Method == HttpMethod.Get) Reads++;
 			if (request.Method == HttpMethod.Delete && path.StartsWith(group + "/", StringComparison.Ordinal))
 			{
 				Stored.Remove(path[(group.Length + 1)..]);
@@ -106,6 +115,9 @@ public class PlaySettingsTests : TrackingBunitContext
 		public DateTimeOffset Now = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 		public override DateTimeOffset GetUtcNow() => Now;
 	}
+
+	private static readonly PortalApplication Boards = new("boards", "Boards", "forum", "Page", "http/boards/schema", null, null,
+		"Guest", "Community", [], 30, UnreadUrl: "http/boards/unread");
 
 	private readonly AccountGroup _server = new();
 	private readonly Clock _clock = new();
@@ -536,5 +548,64 @@ public class PlaySettingsTests : TrackingBunitContext
 		for (var wait = 0; wait < 50 && Marks() < 2; wait++) await Task.Delay(10);
 
 		await Assert.That(Marks()).IsEqualTo(2).Because("both lines are marked by the settings the account keeps");
+	}
+
+	/// <summary>The application counts, read for an acting character, on the fake server's client.</summary>
+	private AppUnreadCounts Counts()
+	{
+		var client = Track(new HttpClient(_server) { BaseAddress = new Uri("https://localhost:8081/") });
+		var factory = Substitute.For<IHttpClientFactory>();
+		factory.CreateClient(Arg.Any<string>()).Returns(client);
+		var acting = Substitute.For<IAccountAuthState>();
+		acting.ActiveCharacter.Returns(new AccountAuthService.CharacterSummary(5, 1, "Ann", "PLAYER", IsActing: true));
+		return new AppUnreadCounts(new ApplicationRegistryClient(factory, NullLogger<ApplicationRegistryClient>.Instance),
+			new SchemaAppService(factory, NullLogger<SchemaAppService>.Instance), acting, time: _clock);
+	}
+
+	/// <summary>The marks made, as (counts, how many).</summary>
+	private (bool Counts, int Lines)[] Notes() => JSInterop.Invocations.Where(i => i.Identifier == "SharpMUSH.TabBadge.note")
+		.Select(i => ((bool)i.Arguments[0]!, (int)i.Arguments[1]!)).ToArray();
+
+	[Test]
+	public async Task AnApplicationsCountThatRises_MarksTheTabByTheRise_AndOneThatFallsMarksNothing()
+	{
+		_server.BoardsUnread = 2;
+		var settings = await Settings(signedIn: true);
+		using var counts = Counts();
+		await counts.RefreshAsync();
+		using var badge = new TabBadge(JSInterop.JSRuntime, settings, apps: counts);
+
+		_server.BoardsUnread = 5;
+		await counts.RefreshAsync();
+		_server.BoardsUnread = 1;
+		await counts.RefreshAsync();
+		_server.BoardsUnread = 2;
+		await counts.RefreshAsync();
+
+		await Assert.That(counts.Count("boards")).IsEqualTo(2);
+		await Assert.That(Notes()).IsEquivalentTo(new[] { (true, 3), (true, 1) }, TUnit.Assertions.Enums.CollectionOrdering.Matching)
+			.Because("the count it had when the badge started is not news, and reading posts only moves where a rise is measured from");
+	}
+
+	[Test]
+	public async Task AnApplicationSwitchedOff_OnlyShowsTheDot_AndAFailedReadStartsAfresh()
+	{
+		_server.Stored[PlayPreferences.BadgeSources] = JsonSerializer.SerializeToElement(new Dictionary<string, bool> { ["app:boards"] = false });
+		_server.BoardsUnread = 2;
+		var settings = await Settings(signedIn: true);
+		using var counts = Counts();
+		await counts.RefreshAsync();
+		using var badge = new TabBadge(JSInterop.JSRuntime, settings, apps: counts);
+
+		_server.BoardsUnread = 4;
+		await counts.RefreshAsync();
+		_server.BoardsUnread = null;
+		await counts.RefreshAsync();
+		_server.BoardsUnread = 9;
+		await counts.RefreshAsync();
+
+		await Assert.That(counts.Count("boards")).IsEqualTo(9);
+		await Assert.That(Notes()).IsEquivalentTo(new[] { (false, 2) }, TUnit.Assertions.Enums.CollectionOrdering.Matching)
+			.Because("a count read after a failed one has nothing to rise from");
 	}
 }

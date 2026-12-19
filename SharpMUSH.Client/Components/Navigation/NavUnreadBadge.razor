@@ -1,23 +1,47 @@
 @using SharpMUSH.Client.Services
+@using SharpMUSH.Library.Models.Portal.Navigation
 @inject MailWatch Watch
+@inject AppUnreadCounts Apps
 @inject IStringLocalizer<SharedResource> Loc
 @implements IDisposable
 
-@* The inbox's unread count on the Mail destination of the rail, the drawer and the tab bar: a small
-   accent pill, and the same count in words for a screen reader. Nothing while nothing is unread. *@
-@if (Watch.InboxUnread is > 0 and var unread)
+@* The unread count on a nav destination of the rail, the drawer and the tab bar: Mail's unread inbox, or a page
+   application's own count (its unread_url). A small accent pill, and the same count in words for a screen reader.
+   Nothing while nothing is unread, and nothing on a destination that keeps no count. *@
+@if (Unread(Key) is > 0 and var unread)
 {
-    <span class="mail-unread-badge @Class" aria-hidden="true">@(unread > 99 ? "99+" : unread.ToString(System.Globalization.CultureInfo.CurrentCulture))</span>
+    <span class="nav-unread-badge @Class" aria-hidden="true">@(unread > 99 ? "99+" : unread.ToString(System.Globalization.CultureInfo.CurrentCulture))</span>
     <span class="visually-hidden">@Loc.Plural("NavUnreadCount", "count", unread)</span>
 }
 
 @code {
-    /// <summary>Where it sits: <c>mail-unread-badge--rail</c>, <c>--nav</c> or <c>--tab</c>.</summary>
+    /// <summary>The destination's nav key: <c>core:mail</c>, or <c>app:&lt;slug&gt;</c> for an application.</summary>
+    [Parameter, EditorRequired] public string Key { get; set; } = "";
+
+    /// <summary>Where it sits: <c>nav-unread-badge--rail</c>, <c>--nav</c> or <c>--tab</c>.</summary>
     [Parameter] public string? Class { get; set; }
 
-    protected override void OnInitialized() => Watch.Changed += OnChanged;
+    /// <summary>
+    /// The count the destination <paramref name="key"/> shows, or null for one that keeps none or has not read it.
+    /// </summary>
+    public static int? Unread(string key, MailWatch mail, AppUnreadCounts apps) =>
+        string.Equals(key, NavKeys.Core("mail"), StringComparison.OrdinalIgnoreCase) ? mail.InboxUnread
+        : key.StartsWith(NavKeys.AppPrefix, StringComparison.OrdinalIgnoreCase) ? apps.Count(key[NavKeys.AppPrefix.Length..])
+        : null;
+
+    private int? Unread(string key) => Unread(key, Watch, Apps);
+
+    protected override void OnInitialized()
+    {
+        Watch.Changed += OnChanged;
+        Apps.Changed += OnChanged;
+    }
 
     private void OnChanged() => InvokeAsync(StateHasChanged);
 
-    public void Dispose() => Watch.Changed -= OnChanged;
+    public void Dispose()
+    {
+        Watch.Changed -= OnChanged;
+        Apps.Changed -= OnChanged;
+    }
 }

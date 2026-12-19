@@ -397,7 +397,14 @@ public sealed record PackageApplicationSpec(
 	string? OobPackage = null,
 	string? Permission = null,
 	string? NavUrl = null,
-	SharpMUSH.Library.Models.Portal.Applications.ApplicationConfigurationTile? ConfigurationTile = null);
+	SharpMUSH.Library.Models.Portal.Applications.ApplicationConfigurationTile? ConfigurationTile = null)
+{
+	/// <summary>
+	/// Relative route answering how many things in the page app the viewer has not read, as <c>{"count": n}</c>, or
+	/// null (format 1.31).
+	/// </summary>
+	public string? UnreadUrl { get; init; }
+}
 
 /// <summary>How an application surfaces in the portal (mirrors <c>ApplicationKind</c>).</summary>
 public enum PackageApplicationDisplay
@@ -418,7 +425,7 @@ public enum PackageApplicationDisplay
 public sealed record PackageFormatVersion(int Major, int Minor)
 {
 	/// <summary>The format version this parser implements.</summary>
-	public static PackageFormatVersion Supported { get; } = new(1, 30);
+	public static PackageFormatVersion Supported { get; } = new(1, 31);
 
 	public override string ToString() => Minor == 0 ? $"{Major}" : $"{Major}.{Minor}";
 }

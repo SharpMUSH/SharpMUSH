@@ -93,6 +93,49 @@ public class ApplicationPackageManifestTests
 		await Assert.That(parsed.Manifest.Application!.NavUrl).IsEqualTo("http/jobs/nav");
 	}
 
+	private const string BoardsWithUnread =
+		"""
+		format: "{0}"
+		package: boards-app
+		title: "Boards in the portal"
+		version: 1.0.0
+		kind: application
+		application:
+		  slug: boards
+		  display_name: Boards
+		  schema_url: http/boards/schema
+		  minimum_role: player
+		  nav_placement: Community
+		  type: {1}
+		  unread_url: http/boards/unread
+		""";
+
+	[Test]
+	public async Task ApplicationUnreadUrl_ParsesFromFormat131()
+	{
+		var parsed = _service.ParseManifest(string.Format(BoardsWithUnread, "1.31", "page")).Expect<ParsedPackageManifest>();
+
+		await Assert.That(parsed.Warnings.Count).IsEqualTo(0).Because("unread_url is a known application key");
+		await Assert.That(parsed.Manifest.Application!.UnreadUrl).IsEqualTo("http/boards/unread");
+	}
+
+	[Test]
+	public async Task ApplicationUnreadUrl_BeforeFormat131_IsIgnoredWithAWarning()
+	{
+		var parsed = _service.ParseManifest(string.Format(BoardsWithUnread, "1.30", "page")).Expect<ParsedPackageManifest>();
+
+		await Assert.That(parsed.Warnings.Any(w => w.Path == "application.unread_url")).IsTrue();
+		await Assert.That(parsed.Manifest.Application!.UnreadUrl).IsNull();
+	}
+
+	[Test]
+	public async Task ApplicationUnreadUrl_OnAWidget_IsRefused()
+	{
+		var failure = _service.ParseManifest(string.Format(BoardsWithUnread, "1.31", "widget")).Expect<PackageManifestFailure>();
+
+		await Assert.That(failure.Errors.Any(e => e.Path == "application.unread_url")).IsTrue();
+	}
+
 	[Test]
 	public async Task ApplicationPermission_ParsesLiteralAndConfigureRef()
 	{

@@ -2,6 +2,8 @@
 @using SharpMUSH.Client.Services
 @using SharpMUSH.Library.Models.Portal.Applications
 @using Microsoft.AspNetCore.Components.Routing
+@using SharpMUSH.Client.Components.Navigation
+@using SharpMUSH.Library.Models.Portal.Navigation
 @inject ApplicationRegistryClient Registry
 
 @* Dynamic nav links for registered full-page applications the current user may access, placed under the
@@ -17,6 +19,7 @@
         {
             <span class="phosphor-nav-text">@app.DisplayName</span>
         }
+        <NavUnreadBadge Key="@NavKeys.App(app.Slug)" Class="@(IsCollapsed ? "nav-unread-badge--rail" : "nav-unread-badge--nav")" />
     </NavLink>
 }
 

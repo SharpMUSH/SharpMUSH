@@ -64,7 +64,8 @@ public class ApplicationsController(
 		int ConfigVersion = 1,
 		JsonElement? Config = null,
 		ApplicationConfigurationTile? ConfigurationTile = null,
-		string[]? Subscribes = null);
+		string[]? Subscribes = null,
+		string? UnreadUrl = null);
 
 	// Reads are anonymous: these records are nav/widget metadata (the actual data and actions are
 	// authorized by the in-game handler), and the portal needs them to render widgets on public pages
@@ -203,7 +204,8 @@ public class ApplicationsController(
 			hosted ? dto.Config?.Clone() : builtConfig,
 			dto.ConfigurationTile)
 		{
-			Subscribes = SubscribedPackages(dto.Subscribes)
+			Subscribes = SubscribedPackages(dto.Subscribes),
+			UnreadUrl = string.IsNullOrWhiteSpace(dto.UnreadUrl) ? null : dto.UnreadUrl.Trim()
 		};
 
 		await registry.UpsertApplicationAsync(application);
@@ -305,7 +307,8 @@ public class ApplicationsController(
 		a.NavUrl,
 		a.DefinitionId,
 		a.ConfigVersion,
-		Subscribes: [.. a.Subscribes]);
+		Subscribes: [.. a.Subscribes],
+		UnreadUrl: a.UnreadUrl);
 
 	/// <summary>
 	/// The package patterns an application declares, tidied: trimmed, without duplicates, anything

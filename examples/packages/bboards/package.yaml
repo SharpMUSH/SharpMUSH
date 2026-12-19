@@ -1,7 +1,7 @@
 format: "1.28"
 package: bboards
 title: "Bulletin boards"
-version: 1.12.0
+version: 1.13.0
 authors: [SharpMUSH]
 description: "BBoards: bulletin boards that nest, with posts, comments and replies, pinned posts and per-reader unread tracking, using the +bbread/+bbpost commands Myrddin's board players know."
 license: MIT
@@ -2448,6 +2448,10 @@ objects:
         @include {{bboards}}/WEB`ACT`BOARDONLY
       WEB`ACT`NEWPOST: |-
         @include {{bboards}}/WEB`NEED`BOARD;@assert u({{bboards}}/FUN`PERMISSION`CAN,%q<web_board_key>,post,%<viewer>)=think setq(out,u({{bboards}}/WEB`RESULT`ERROR,u({{bboards}}/FUN`PERMISSION`WHY,%q<web_board_key>,post,%<viewer>)));think setq(out,u({{bboards}}/WEB`RESULT`GOTO,,/apps/boards/new?board=%q<web_board_path>))
+      # The viewer's unread count for the portal ({"count":n}): what the sidebar's What's new shows, beside the Boards
+      # entry and on the browser tab.
+      WEB`UNREAD: |-
+        json(object,count,json(number,if(strlen(%0),ulocal({{bboards}}/FUN`READING`NEWBELOW,{{store}},%0),0)))
       WEB`NAV: |-
         json(object,groups,if(strlen(%0),u({{bboards}}/WEB`JSON`ARRAY,u({{bboards}}/WEB`NAV`MAIN,%0)%r[u({{bboards}}/WEB`NAV`BOARDS,%0)]),json_array()))
       DATA`TEMPLATE`WEB`NAV`MAIN: |-
@@ -2766,8 +2770,8 @@ objects:
   # Routes on the HTTP handler, as children of http-handler's GET and POST verbs. The portal's Boards
   # application (the bboards-app package) reads /http/boards/schema and /http/boards/data with ?at=
   # set to the address after /apps/boards/ (and ?page=, ?edit=1, ?board= as the page asks), reads its
-  # sidebar from /http/boards/nav, and posts its buttons to /http/boards/act. %<viewer> is the
-  # character the portal signed in as, and %<body> what was posted. The handler must be WIZARD (the
+  # sidebar from /http/boards/nav and its unread count from /http/boards/unread, and posts its buttons
+  # to /http/boards/act. %<viewer> is the character the portal signed in as, and %<body> what was posted. The handler must be WIZARD (the
   # seeded one is) to @trigger the BBoards object's routines, which run as that object so its "Set."
   # lines never land in the response; /inline hands %q<out> back and /quiet leaves out "Triggered.".
   # The routine is handed the viewer and the body by name.
@@ -2778,6 +2782,8 @@ objects:
         @respond/type application/json; think uargs({{bboards}}/WEB`SCHEMA,viewer,%<viewer>,at,%q<form.at>,page,%q<form.page>,edit,%q<form.edit>,board,%q<form.board>)
       GET`BOARDS`NAV: |-
         @respond/type application/json; think u({{bboards}}/WEB`NAV,%<viewer>)
+      GET`BOARDS`UNREAD: |-
+        @respond/type application/json; think u({{bboards}}/WEB`UNREAD,%<viewer>)
       GET`BOARDS`DATA: |-
         @trigger/inline/quiet/nobreak/args {{bboards}}/WEB`DATA=viewer,%<viewer>,body,%<body>; @respond/type application/json; think %q<out>
       POST`BOARDS`ACT: |-

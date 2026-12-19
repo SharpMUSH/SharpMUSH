@@ -100,6 +100,13 @@ public sealed record RegisteredApplication(
 	/// (<c>myapp.*</c>). Empty receives lifecycle events only. Added in plugin contract 4.1.0.
 	/// </summary>
 	public IReadOnlyList<string> Subscribes { get; init; } = [];
+
+	/// <summary>
+	/// For Page apps: an optional relative route answering how many things in the app the viewer has not read yet,
+	/// as <c>{"count": n}</c>. The portal shows it beside the app's nav entry, and the browser tab can count it.
+	/// Null when the app keeps no unread count.
+	/// </summary>
+	public string? UnreadUrl { get; init; }
 }
 
 /// <summary>

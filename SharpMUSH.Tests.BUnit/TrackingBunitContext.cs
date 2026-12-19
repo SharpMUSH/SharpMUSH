@@ -45,7 +45,8 @@ public abstract class TrackingBunitContext : BunitContext
 	/// no stored layout when it registers none) and the terminal it registers (no character connected when none).
 	/// </para>
 	/// <para>
-	/// The Mail button's unread count and the new-mail notice read <see cref="MailWatch"/>, over the
+	/// The nav's unread counts read <see cref="AppUnreadCounts"/>, over the applications the test's server lists (none
+	/// when it fakes no server). The Mail button's unread count and the new-mail notice read <see cref="MailWatch"/>, over the
 	/// <see cref="MailService"/> and terminal a test registers (an empty inbox and no terminal when none). The notice
 	/// reads the Notices preference through the <see cref="PreferencesService"/> a test registers; without one, over the
 	/// server the test fakes, or none.
@@ -111,6 +112,13 @@ public abstract class TrackingBunitContext : BunitContext
 			NullLogger<LayoutStyleService>.Instance));
 		Services.TryAddSingleton(sp => new MailWatch(sp.GetRequiredService<MailService>(),
 			sp.GetService<ITerminalService>() ?? Substitute.For<ITerminalService>(), sp.GetRequiredService<IAccountAuthState>()));
+		Services.TryAddSingleton(sp => new AppUnreadCounts(
+			sp.GetService<ApplicationRegistryClient>()
+				?? new ApplicationRegistryClient(sp.GetService<IHttpClientFactory>() ?? NoServer(), NullLogger<ApplicationRegistryClient>.Instance),
+			sp.GetService<SchemaAppService>() ?? new SchemaAppService(sp.GetService<IHttpClientFactory>() ?? NoServer(), NullLogger<SchemaAppService>.Instance),
+			sp.GetRequiredService<IAccountAuthState>(),
+			sp.GetService<Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider>(),
+			sp.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>()));
 	}
 
 	/// <summary>

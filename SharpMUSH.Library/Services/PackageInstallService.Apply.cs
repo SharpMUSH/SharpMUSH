@@ -898,7 +898,10 @@ public partial class PackageInstallService
 			OobPackage: Sub(spec.OobPackage),
 			Permission: Sub(spec.Permission)?.Trim() is { Length: > 0 } permission ? permission : null,
 			NavUrl: Sub(spec.NavUrl),
-			ConfigurationTile: spec.ConfigurationTile);
+			ConfigurationTile: spec.ConfigurationTile)
+		{
+			UnreadUrl = Sub(spec.UnreadUrl)
+		};
 
 		return application;
 	}

@@ -27,7 +27,14 @@ public abstract class NavSectionsTestBase : BunitContext
 		// ApplicationNavLinks resolves ApplicationRegistryClient even when Applications is pre-supplied (it
 		// only calls it when Applications is null); register a stub so DI is satisfied.
 		var factory = Substitute.For<IHttpClientFactory>();
-		Services.AddSingleton(new ApplicationRegistryClient(factory, NullLogger<ApplicationRegistryClient>.Instance));
+		var registry = new ApplicationRegistryClient(factory, NullLogger<ApplicationRegistryClient>.Instance);
+		Services.AddSingleton(registry);
+		// Each link's unread count: no character, so no counts.
+		var auth = Substitute.For<IAccountAuthState>();
+		Services.AddSingleton(new MailWatch(new MailService(factory, auth), Substitute.For<ITerminalService>(), auth));
+		Services.AddSingleton(new AppUnreadCounts(registry, new SchemaAppService(factory, NullLogger<SchemaAppService>.Instance), auth));
+		Services.AddSingleton<Microsoft.Extensions.Localization.IStringLocalizer<SharpMUSH.Client.Resources.SharedResource>,
+			SharpMUSH.Tests.BUnit.Resources.EchoLocalizer<SharpMUSH.Client.Resources.SharedResource>>();
 		Auth = AddAuthorization();
 		JSInterop.Mode = JSRuntimeMode.Loose;
 	}

@@ -1,4 +1,4 @@
-@using SharpMUSH.Client.Components.Mail
+@using SharpMUSH.Client.Components.Navigation
 @using SharpMUSH.Client.Services
 @using SharpMUSH.Client.Models.Applications
 @using SharpMUSH.Library.Authorization
@@ -15,6 +15,7 @@
 @inject PortalNavigation Navigation
 @inject IJSRuntime JS
 @inject MailWatch MailWatch
+@inject AppUnreadCounts AppUnread
 @implements IDisposable
 
 @* D1 §3 rail (desktop): 72px, the logo (the link home), the game's navigation groups (PortalNavigation:
@@ -119,13 +120,13 @@
                 <MudIcon Icon="@item.OutlineIcon" />
             </a>;
         }
-        if (string.Equals(item.Key, MailKey, StringComparison.OrdinalIgnoreCase))
+        if (NavUnreadBadge.Unread(item.Key, MailWatch, AppUnread) is not null)
         {
-            var mailLabel = MailWatch.InboxUnread is > 0 and var unread ? $"{item.Label} · {Loc.Plural("NavUnreadCount", "count", unread)}" : item.Label;
+            var unreadLabel = NavUnreadBadge.Unread(item.Key, MailWatch, AppUnread) is > 0 and var unread ? $"{item.Label} · {Loc.Plural("NavUnreadCount", "count", unread)}" : item.Label;
             return @<a href="@item.Href" class="phosphor-rail-item @(current ? "phosphor-rail-item--on" : null)"
-                       aria-current="@(current ? "page" : null)" aria-label="@mailLabel" title="@mailLabel">
+                       aria-current="@(current ? "page" : null)" aria-label="@unreadLabel" title="@unreadLabel">
                 <MudIcon Icon="@item.OutlineIcon" />
-                <MailUnreadBadge Class="mail-unread-badge--rail" />
+                <NavUnreadBadge Key="@item.Key" Class="nav-unread-badge--rail" />
             </a>;
         }
         if (!string.Equals(item.Key, PlayKey, StringComparison.OrdinalIgnoreCase))
@@ -162,14 +163,13 @@
         PlayTerminal.ConnectionStateChanged += OnPlayConnectionChanged;
         PlayTerminal.LineReceived += OnPlayLine;
         Nav.LocationChanged += OnLocationChanged;
-        MailWatch.Changed += OnMailUnreadChanged;
+        MailWatch.Changed += OnUnreadChanged;
+        AppUnread.Changed += OnUnreadChanged;
         Locate();
     }
 
-    private static readonly string MailKey = NavKeys.Core("mail");
-
     /// <summary>The Mail button's label says how many are unread.</summary>
-    private void OnMailUnreadChanged() => InvokeAsync(StateHasChanged);
+    private void OnUnreadChanged() => InvokeAsync(StateHasChanged);
 
     private Task<AuthenticationState>? _gatesFor;
     private bool _gatesKnown;
@@ -256,7 +256,8 @@
         PlayTerminal.ConnectionStateChanged -= OnPlayConnectionChanged;
         PlayTerminal.LineReceived -= OnPlayLine;
         Nav.LocationChanged -= OnLocationChanged;
-        MailWatch.Changed -= OnMailUnreadChanged;
+        MailWatch.Changed -= OnUnreadChanged;
+        AppUnread.Changed -= OnUnreadChanged;
         ServerInfo.Changed -= OnServerInfoChanged;
         Navigation.Changed -= OnNavigationChanged;
     }

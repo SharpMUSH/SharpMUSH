@@ -203,3 +203,14 @@ test('coming back clears an app badge a page before this one left', async () => 
 
     assert.deepEqual(badges, ['clear']);
 });
+
+test('a rise in a count adds that many to the title', async () => {
+    const { badge, document, badges, settle } = boot();
+
+    assert.equal(badge.note(true, 3), true);
+    assert.equal(badge.note(true), true);
+    await settle();
+
+    assert.equal(document.title, '(4) Play');
+    assert.deepEqual(badges, [3, 4]);
+});

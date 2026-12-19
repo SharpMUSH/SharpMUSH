@@ -11,7 +11,8 @@ Two version numbers matter:
 
 ### Added
 
-- An unread mark on the browser tab for Play and the multi-character client: while you are away from the tab, new lines put a dot on the tab's icon and a count in front of its title, such as "(3) Play", and an installed portal app shows the count on its icon. It clears when you come back to the tab. Game preferences › Play has an "Unread mark on the tab" card that turns it off and picks what the count holds: pages (the default), pages and channel lines, every line, or nothing so only the dot shows. A replay after a reconnect and lines an alert rule hides add nothing. Kept on the account, on by default. Safari keeps the tab's first icon, so there the title and the app icon carry the mark.
+- An unread mark on the browser tab for Play and the multi-character client: while you are away from the tab, what is new puts a dot at the bottom right of the tab's icon and a count in front of its title, such as "(3) Play", and an installed portal app shows the count on its icon. It clears when you come back to the tab. Game preferences › Play has an "Unread mark on the tab" card that turns it off and has a switch for each thing the count holds: pages, channel lines, mail, and each application that keeps an unread count, such as Boards. All but channel lines are on by default. Whatever is switched off still shows the dot. Mail and applications mark the tab when their count of unread items rises. A replay after a reconnect and lines an alert rule hides add nothing. Kept on the account, on by default. Safari keeps the tab's first icon, so there the title and the app icon carry the mark.
+- Applications can keep an unread count (package format 1.31, `unread_url`): a route that answers `{ "count": n }` for the viewer. The portal shows the number beside the application's nav entry, as it does beside Mail. The bundled Boards application (bboards 1.13.0, bboards-app 1.1.0) counts unread posts.
 
 ### Fixed
 

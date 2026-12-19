@@ -62,6 +62,7 @@ builder.Services.AddSingleton<DiscordAdminService>();
 builder.Services.AddSingleton<MailService>();
 // The inbox's unread count and new-mail notices, for the navigation and the Mail sidebar.
 builder.Services.AddSingleton<MailWatch>();
+builder.Services.AddSingleton<AppUnreadCounts>();
 builder.Services.AddSingleton<ICommHistory, CommHistoryService>();
 // Scene data is served by the server API; the WASM client has no local ISceneService
 // implementation — reads go through this HTTP service, writes go through a game command.
@@ -253,6 +254,10 @@ var app = builder.Build();
 app.Services.AttachPlayTerminalFeeds();
 // Listening before the command terminal connects, so the first mail.new is not missed.
 app.Services.GetRequiredService<MailWatch>();
+// Reading application counts from the start, so the nav and the tab have them before a page asks.
+app.Services.GetRequiredService<AppUnreadCounts>();
+// The tab's mark watches mail and application counts rise from the start, not from the first line Play hears.
+app.Services.GetRequiredService<TabBadge>();
 
 var jsRuntime = app.Services.GetRequiredService<IJSRuntime>();
 var storedLocale = await jsRuntime.GetItemAsync(BrowserStore.Local, CharacterLanguage.StorageKey);

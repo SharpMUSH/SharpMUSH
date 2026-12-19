@@ -8,6 +8,7 @@
 @inject HighlightRules Rules
 @inject NotificationSounds Sounds
 @inject TabBadge Badge
+@inject AppUnreadCounts Unread
 @inject TerminalAlerts Alerts
 @inject SoundPackCatalog Packs
 @inject PlayInputShortcutStore Shortcuts
@@ -90,19 +91,20 @@
         <ul class="play-prefs-list" data-group="badge">
             @Switch("badge", Loc["PrefPlayBadgeOn"], Loc["PrefPlayBadgeOnNote"], badge.On,
                 on => SaveAsync(PlayPreferences.Badge, on))
-            <li class="play-prefs-item" data-key="badge-count">
+            <li class="play-prefs-item play-prefs-item--group" data-key="badge-sources">
                 <div class="play-prefs-text">
-                    <span class="play-prefs-name" id="play-prefs-badge-count">@Loc["PrefPlayBadgeCount"]</span>
+                    <span class="play-prefs-name" id="play-prefs-badge-sources">@Loc["PrefPlayBadgeCount"]</span>
                     <span class="play-prefs-note">@Loc["PrefPlayBadgeCountNote"]</span>
                 </div>
-                <MudSelect T="TabBadgeCount" Value="badge.Count" ValueChanged="@(v => SaveAsync(PlayPreferences.BadgeCount, TabBadgeSettings.Stored(v)))"
-                           Disabled="@(!badge.On)" Variant="Variant.Outlined" Margin="Margin.Dense" Class="play-prefs-control"
-                           UserAttributes="@(new Dictionary<string, object?> { ["name"] = "badge-count", ["aria-labelledby"] = "play-prefs-badge-count" })">
-                    <MudSelectItem T="TabBadgeCount" Value="TabBadgeCount.Pages">@Loc["PrefPlayBadgeCountPages"]</MudSelectItem>
-                    <MudSelectItem T="TabBadgeCount" Value="TabBadgeCount.PagesAndChannels">@Loc["PrefPlayBadgeCountPagesChannels"]</MudSelectItem>
-                    <MudSelectItem T="TabBadgeCount" Value="TabBadgeCount.All">@Loc["PrefPlayBadgeCountAll"]</MudSelectItem>
-                    <MudSelectItem T="TabBadgeCount" Value="TabBadgeCount.None">@Loc["PrefPlayBadgeCountNone"]</MudSelectItem>
-                </MudSelect>
+                <ul class="play-prefs-sublist" aria-labelledby="play-prefs-badge-sources">
+                    @BadgeSource(TabBadgeSources.Pages, Loc["PrefPlayBadgeCountPages"], badge)
+                    @BadgeSource(TabBadgeSources.Channels, Loc["PrefPlayBadgeCountChannels"], badge)
+                    @BadgeSource(TabBadgeSources.Mail, Loc["PrefPlayBadgeCountMail"], badge)
+                    @foreach (var app in Unread.Applications)
+                    {
+                        @BadgeSource(TabBadgeSources.App(app.Slug), app.DisplayName, badge)
+                    }
+                </ul>
             </li>
         </ul>
     </KitCard>
@@ -182,6 +184,7 @@
         Rules.Changed += Refresh;
         Sounds.Changed += Refresh;
         Badge.Changed += Refresh;
+        Unread.Changed += Refresh;
         Packs.Changed += Refresh;
         Shortcuts.Changed += Refresh;
         Groups.Changed += Refresh;
@@ -199,6 +202,7 @@
         Rules.Changed -= Refresh;
         Sounds.Changed -= Refresh;
         Badge.Changed -= Refresh;
+        Unread.Changed -= Refresh;
         Packs.Changed -= Refresh;
         Shortcuts.Changed -= Refresh;
         Groups.Changed -= Refresh;
@@ -219,6 +223,19 @@
                            UserAttributes="@(new Dictionary<string, object?> { ["name"] = name })" />
                 <span class="play-prefs-note">@note</span>
             </div>
+        </li>
+    };
+
+    /// <summary>
+    /// One source's switch in "What the tab counts": on, what it brings adds to the count; off, it only shows the dot.
+    /// Greyed out while the mark is off.
+    /// </summary>
+    private RenderFragment BadgeSource(string source, string label, TabBadgeSettings badge) => __builder =>
+    {
+        <li class="play-prefs-subitem" data-source="@source">
+            <MudSwitch T="bool" Value="badge.Counts(source)" Disabled="@(!badge.On)" Color="Color.Primary" Label="@label"
+                       ValueChanged="@(v => SaveAsync(PlayPreferences.BadgeSources, badge.With(source, v)))"
+                       UserAttributes="@(new Dictionary<string, object?> { ["name"] = "badge-source-" + source })" />
         </li>
     };
 

@@ -402,6 +402,17 @@ public class PackageManifestWriterTests
 	}
 
 	[Test]
+	public async Task ApplicationUnreadUrlRoundTrips()
+	{
+		var manifest = ApplicationManifest(null, null);
+		var page = manifest.Application! with { Kind = PackageApplicationDisplay.Page, Zones = [], NavPlacement = "Community" };
+		var again = RoundTrip(manifest with { Application = page with { UnreadUrl = "http/weather/unread" } });
+
+		await Assert.That(again.Application!.UnreadUrl).IsEqualTo("http/weather/unread");
+		await Assert.That(RoundTrip(manifest).Application!.UnreadUrl).IsNull();
+	}
+
+	[Test]
 	public async Task ApplicationNavUrlRoundTrips()
 	{
 		var manifest = ApplicationManifest(null, null);

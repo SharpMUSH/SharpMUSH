@@ -1,51 +1,63 @@
+using System.Text.Json;
 using SharpMUSH.Client.Models;
 using SharpMUSH.Client.Services;
 using SharpMUSH.Library.Models.Packages;
 
 namespace SharpMUSH.Tests.Client.Services;
 
-/// <summary>The unread mark's settings: which lines the tab's count holds, and the values the account keeps them as.</summary>
+/// <summary>The unread mark's settings: which sources the tab's count holds, and the value the account keeps them as.</summary>
 public class TabBadgeTests
 {
 	private static string Default(string key) => PlayPreferences.Group.Find(key) is PackagePreferenceSpec spec ? spec.Default ?? "" : "";
+
+	private static JsonElement Json(string text) => JsonDocument.Parse(text).RootElement.Clone();
 
 	[Test]
 	public async Task The_declared_defaults_are_the_ones_play_starts_with()
 	{
 		await Assert.That(Default(PlayPreferences.Badge)).IsEqualTo(TabBadgeSettings.Default.On ? "1" : "0");
-		await Assert.That(Default(PlayPreferences.BadgeCount)).IsEqualTo(TabBadgeSettings.Stored(TabBadgeSettings.Default.Count));
+		await Assert.That(TabBadgeSettings.Parse(Json(Default(PlayPreferences.BadgeSources)))).IsEmpty();
 	}
 
 	[Test]
-	public async Task Every_count_is_a_declared_value_and_reads_back_as_itself()
+	public async Task Pages_mail_and_applications_count_until_turned_off_and_channel_lines_once_turned_on()
 	{
-		var stored = Enum.GetValues<TabBadgeCount>().Select(TabBadgeSettings.Stored).ToArray();
+		var settings = TabBadgeSettings.Default;
 
-		await Assert.That(stored).IsEquivalentTo(PlayPreferences.BadgeCounts);
-		foreach (var count in Enum.GetValues<TabBadgeCount>())
-			await Assert.That(TabBadgeSettings.Parse(TabBadgeSettings.Stored(count))).IsEqualTo(count);
+		await Assert.That(settings.Counts(TabBadgeSources.Pages)).IsTrue();
+		await Assert.That(settings.Counts(TabBadgeSources.Mail)).IsTrue();
+		await Assert.That(settings.Counts(TabBadgeSources.App("boards"))).IsTrue();
+		await Assert.That(settings.Counts(TabBadgeSources.Channels)).IsFalse();
 	}
 
 	[Test]
-	[Arguments("ALL", TabBadgeCount.All)]
-	[Arguments("everything", TabBadgeCount.Pages)]
-	[Arguments(null, TabBadgeCount.Pages)]
-	public async Task A_stored_value_reads_as_its_count_or_the_default(string? stored, TabBadgeCount expected)
+	public async Task A_switch_reads_back_as_set_and_leaves_the_others_as_they_were()
 	{
-		await Assert.That(TabBadgeSettings.Parse(stored)).IsEqualTo(expected);
+		var stored = TabBadgeSettings.Default.With(TabBadgeSources.Channels, true);
+		var settings = TabBadgeSettings.Default with { Sources = TabBadgeSettings.Parse(stored) };
+		var again = settings with { Sources = TabBadgeSettings.Parse(settings.With(TabBadgeSources.App("boards"), false)) };
+
+		await Assert.That(again.Counts(TabBadgeSources.Channels)).IsTrue();
+		await Assert.That(again.Counts(TabBadgeSources.App("boards"))).IsFalse();
+		await Assert.That(again.Counts(TabBadgeSources.Pages)).IsTrue();
 	}
 
 	[Test]
-	[Arguments(TabBadgeCount.Pages, true, false, false)]
-	[Arguments(TabBadgeCount.PagesAndChannels, true, true, false)]
-	[Arguments(TabBadgeCount.All, true, true, true)]
-	[Arguments(TabBadgeCount.None, false, false, false)]
-	public async Task Each_setting_counts_its_kinds_of_line(TabBadgeCount count, bool pages, bool channels, bool rest)
+	[Arguments("[]")]
+	[Arguments("\"pages\"")]
+	[Arguments("{\"pages\":1,\"mail\":\"no\",\"\":false}")]
+	public async Task A_stored_value_that_is_not_switches_reads_as_none_set(string stored)
 	{
-		var settings = TabBadgeSettings.Default with { Count = count };
+		await Assert.That(TabBadgeSettings.Parse(Json(stored))).IsEmpty();
+	}
 
-		await Assert.That(settings.Counts(TerminalLineComm.Page)).IsEqualTo(pages);
-		await Assert.That(settings.Counts(TerminalLineComm.Channel)).IsEqualTo(channels);
-		await Assert.That(settings.Counts(TerminalLineComm.None)).IsEqualTo(rest);
+	[Test]
+	public async Task Lines_count_by_their_source_and_every_other_line_only_shows_the_dot()
+	{
+		var settings = TabBadgeSettings.Default with { Sources = TabBadgeSettings.Parse(Json("{\"pages\":false,\"channels\":true}")) };
+
+		await Assert.That(settings.Counts(TerminalLineComm.Page)).IsFalse();
+		await Assert.That(settings.Counts(TerminalLineComm.Channel)).IsTrue();
+		await Assert.That(settings.Counts(TerminalLineComm.None)).IsFalse();
 	}
 }

@@ -1,5 +1,5 @@
-// The unread mark on the browser tab: while the tab is out of sight, each new line Play hears marks it (TabBadge is
-// the C# side). The mark is a dot on the tab's icon, the count (or a dot) in front of the tab's title, and the
+// The unread mark on the browser tab: while the tab is out of sight, each new line Play hears, and each rise in the
+// mail or an application's unread count, marks it (TabBadge is the C# side). The mark is a dot on the tab's icon, the count (or a dot) in front of the tab's title, and the
 // installed app's icon badge where the browser has one. It clears once the tab is back in front.
 //
 // There is no standard for marking a tab's icon: the icon is redrawn on a canvas, with the dot, and the page's icon
@@ -153,13 +153,13 @@
     window.addEventListener("pageshow", clearIfInFront);
 
     window.SharpMUSH.TabBadge = {
-        // A new line arrived: marks the tab, adding one to its count when counts, unless the tab is in front. False
-        // when it was in front.
-        note: function (counts) {
+        // Something new arrived, `n` of it (one line, or how far mail's or an application's unread count rose): marks
+        // the tab, adding n to its count when counts, unless the tab is in front. False when it was in front.
+        note: function (counts, n) {
             if (inFront()) return false;
             watchTitle();
             marked = true;
-            if (counts) count++;
+            if (counts) count += n > 0 ? Math.floor(n) : 1;
             showIcon();
             writeTitle();
             showAppBadge();
