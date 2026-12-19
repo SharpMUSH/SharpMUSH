@@ -84,6 +84,29 @@ public class GlobalTerminalLineRedrawTests : BunitContext
 		await Assert.That(cut.Markup).Contains("a later line");
 	}
 
+	[Test]
+	public async Task Lines_that_arrive_while_the_tab_is_away_are_drawn_when_it_is_back()
+	{
+		var page = Substitute.For<IPageLifecycle>();
+		page.Visible.Returns(false);
+		Services.AddSingleton(page);
+		var terminal = Substitute.For<ITerminalService>();
+		terminal.IsConnected.Returns(true);
+		terminal.Lines.Returns([]);
+		var cut = Render<GlobalTerminal>(p => p.Add(g => g.Terminal, terminal));
+
+		await Receive(cut, terminal, "said while away");
+		_clock.Advance(TimeSpan.FromSeconds(5));
+		await Assert.That(cut.Markup).DoesNotContain("said while away").Because("no one is looking at the tab");
+
+		page.Visible.Returns(true);
+		page.Returned += Raise.Event<Action>();
+		cut.WaitForAssertion(() =>
+		{
+			if (!cut.Markup.Contains("said while away")) throw new InvalidOperationException("Not drawn yet.");
+		});
+	}
+
 	// On the renderer's dispatcher, as the terminal's receive loop reaches it, so the line is handled before this returns.
 	private static Task Receive(IRenderedComponent<GlobalTerminal> cut, ITerminalService terminal, string text)
 		=> cut.InvokeAsync(() => terminal.LineReceived += Raise.Event<Action<TerminalLine>>(

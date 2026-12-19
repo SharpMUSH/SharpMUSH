@@ -18,6 +18,7 @@ Two version numbers matter:
 ### Changed
 
 - Tabs showing the same character share the reads the portal repeats: the browser's shared worker reads each application's unread count and who is online once, on its own timer, and every tab hears the answer.
+- Play and the multi-character client draw no new output while their browser tab is behind another or the phone is in another app; what arrived meanwhile is drawn at once when you come back. The connection, sounds and reads go on as before.
 
 ### Fixed
 
