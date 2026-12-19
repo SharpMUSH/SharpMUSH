@@ -114,7 +114,7 @@ public partial class ButtonKindTests : TrackingBunitContext
 		await Assert.That(chosen).IsEqualTo(1);
 		cut.WaitForAssertion(() =>
 		{
-			if (cut.FindAll(".mud-popover-open").Count > 0) throw new InvalidOperationException("menu still open");
+			if (cut.FindAll(".kit-popmenu-panel--open").Count > 0) throw new InvalidOperationException("menu still open");
 		}, TimeSpan.FromSeconds(5));
 	}
 

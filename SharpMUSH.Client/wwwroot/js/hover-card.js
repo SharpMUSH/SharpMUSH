@@ -158,12 +158,24 @@
         lastPress = '';
         if (e.key !== 'Escape') return;
         while (open.length && !(cardOf(open[open.length - 1]) && isOpen(cardOf(open[open.length - 1])))) open.pop();
-        var host = open[open.length - 1];
+        // A card opened by its own button (popovertarget, the tap that opens a Play settings tip) never went through
+        // show(); the one open last in the page is the one in front.
+        var host = open[open.length - 1] || openedNatively();
         if (!host) return;
         host.__hoverDismissed = true;
         hide(host);
+        // Cancelled too: an Escape left to the browser is also a close request, which would close the menu
+        // (popover="auto") the card sits in.
+        e.preventDefault();
         e.stopPropagation();
     }, true);
+
+    function openedNatively() {
+        if (typeof document.querySelectorAll !== 'function') return null;
+        var cards = document.querySelectorAll(CARD + ':popover-open');
+        var card = cards[cards.length - 1];
+        return card && typeof card.closest === 'function' ? card.closest(HOST) : null;
+    }
 
     function closePlaced() {
         if (supportsAnchors()) return;

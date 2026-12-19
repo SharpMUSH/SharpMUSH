@@ -65,6 +65,63 @@
 	display: none;
 }
 
+/* Menus (PopoverMenu): a popover="auto" panel in the top layer, hung from its button with anchor positioning
+   (layout.js sets the anchor and the sides from the menu's Origin pair) and turned to the other side where the
+   screen runs out. It sits inside its button's wrapper, so it starts from the page's own text styles, not the bar's
+   or the row's it is opened from; its paper and shadow are MudBlazor's (mud-paper, mud-elevation-8). A region that
+   recolours its own text (a header over a picture, a rail in its own ink) redefines the colour tokens, and they
+   would reach the menu by inheritance, so the menu takes the page's: :root holds a copy of each, resolved there. */
+:root {
+	--page-text: var(--text);
+	--page-text-dim: var(--text-dim);
+	--page-text-faint: var(--text-faint);
+	--page-accent: var(--accent);
+}
+
+.kit-popmenu-panel {
+	--text: var(--page-text);
+	--text-dim: var(--page-text-dim);
+	--text-faint: var(--page-text-faint);
+	--accent: var(--page-accent);
+	position: fixed;
+	inset: auto;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	overflow: visible;
+	width: max-content;
+	height: max-content;
+	position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+	color: var(--mud-palette-text-primary);
+	font-family: var(--mud-typography-default-family);
+	font-size: var(--mud-typography-default-size);
+	font-weight: var(--mud-typography-default-weight);
+	font-style: normal;
+	line-height: var(--mud-typography-default-lineheight);
+	letter-spacing: var(--mud-typography-default-letterspacing);
+	text-transform: var(--mud-typography-default-text-transform);
+	text-align: start;
+	text-indent: 0;
+	text-shadow: none;
+	white-space: normal;
+	word-spacing: normal;
+	cursor: auto;
+	opacity: 1;
+	transition: opacity var(--duration-effect) var(--ease-standard), display var(--duration-effect) allow-discrete,
+		overlay var(--duration-effect) allow-discrete;
+}
+
+@starting-style {
+	.kit-popmenu-panel:popover-open {
+		opacity: 0;
+	}
+}
+
+.kit-popmenu-panel:not(:popover-open) {
+	display: none;
+	opacity: 0;
+}
+
 /* Content column: topbar + scrollable main + footer/terminal */
 .phosphor-content-col {
 	flex: 1;
@@ -2561,10 +2618,3 @@ pre.ms-preformatted:has(> [style*="background-color"]) {
 	}
 }
 
-/* The details behind an (i) in Play's terminal settings: wrapped, not one long line (the tooltip renders outside
-   the component, so its scoped CSS cannot reach it). */
-.play-cfg-tip {
-    max-width: 18rem;
-    white-space: normal;
-    text-align: left;
-}

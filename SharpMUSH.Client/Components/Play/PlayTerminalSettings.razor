@@ -203,23 +203,23 @@
     /// <summary>The id of an option's details, which its control is described by.</summary>
     private string What(string name) => $"play-cfg-{name}-what-{Menu}";
 
+    /// <summary>The id of an option's (i) tip, which its button opens with a tap.</summary>
+    private string Tip(string name) => $"play-cfg-{name}-tip-{Menu}";
+
     /// <summary>
-    /// The (i) beside an option's name: its details in a tooltip on hover, focus or a tap, and in a hidden copy the
-    /// option's control is described by, so a screen reader still reads them.
+    /// The (i) beside an option's name: its details in a tip on hover, focus or a tap, and in a hidden copy the option's
+    /// control is described by, so a screen reader still reads them. The tip is a hover card (hover-card.js) that a tap
+    /// also opens (popovertarget, show only, so a click after hovering keeps it open), in the top layer above the menu.
     /// </summary>
     private RenderFragment Info(string name, string details) => __builder =>
     {
         <span class="visually-hidden" id="@What(name)">@details</span>
-        <MudTooltip Placement="Placement.Bottom" ShowOnHover="true" ShowOnFocus="true" ShowOnClick="true">
-            <ChildContent>
-                <span class="play-cfg-info" tabindex="0" role="img" aria-label="@details">
-                    <MudIcon Icon="@Icons.Material.Outlined.Info" />
-                </span>
-            </ChildContent>
-            <TooltipContent>
-                <div class="play-cfg-tip">@details</div>
-            </TooltipContent>
-        </MudTooltip>
+        <span class="play-cfg-tiphost" data-hover-host>
+            <button type="button" class="play-cfg-info" aria-label="@details" popovertarget="@Tip(name)" popovertargetaction="show">
+                <MudIcon Icon="@Icons.Material.Outlined.Info" />
+            </button>
+            <span class="play-cfg-tip" id="@Tip(name)" aria-hidden="true" popover="auto" data-hover-card="below">@details</span>
+        </span>
     };
 
     /// <summary>A checkbox option: its name, its (i), and the box.</summary>
@@ -239,17 +239,13 @@
     private RenderFragment Toggle(string name, string label, string details, string icon, bool on, EventCallback<bool> changed) => __builder =>
     {
         <span class="visually-hidden" id="@What(name)">@details</span>
-        <MudTooltip Placement="Placement.Left" ShowOnHover="true" ShowOnFocus="true">
-            <ChildContent>
-                <button type="button" id="@Id(name)" name="@name" class="play-cfg-toggle" aria-pressed="@(on ? "true" : "false")"
-                        aria-label="@label" aria-describedby="@What(name)" @onclick="() => changed.InvokeAsync(!on)">
-                    <MudIcon Icon="@icon" Style="font-size:var(--text-md);" />
-                </button>
-            </ChildContent>
-            <TooltipContent>
-                <div class="play-cfg-tip"><strong>@label</strong><br />@details</div>
-            </TooltipContent>
-        </MudTooltip>
+        <span class="play-cfg-tiphost" data-hover-host>
+            <button type="button" id="@Id(name)" name="@name" class="play-cfg-toggle" aria-pressed="@(on ? "true" : "false")"
+                    aria-label="@label" aria-describedby="@What(name)" @onclick="() => changed.InvokeAsync(!on)">
+                <MudIcon Icon="@icon" Style="font-size:var(--text-md);" />
+            </button>
+            <span class="play-cfg-tip" aria-hidden="true" popover="manual" data-hover-card="start"><strong>@label</strong><br />@details</span>
+        </span>
     };
 
     /// <summary>
@@ -260,26 +256,22 @@
     private RenderFragment Shown(string name, string hideLabel, string showLabel, string details, string icon, bool hidden, EventCallback<bool> changed) => __builder =>
     {
         <span class="visually-hidden" id="@What(name)">@details</span>
-        <MudTooltip Placement="Placement.Bottom" ShowOnHover="true" ShowOnFocus="true">
-            <ChildContent>
-                <button type="button" id="@Id(name)" name="@name" class="play-cfg-shown" aria-pressed="@(hidden ? "true" : "false")"
-                        aria-label="@hideLabel" aria-describedby="@What(name)" @onclick="() => changed.InvokeAsync(!hidden)">
-                    <MudIcon Icon="@icon" Style="font-size:var(--text-md);" />
-                </button>
-            </ChildContent>
-            <TooltipContent>
-                <div class="play-cfg-tip">
-                    @if (hidden)
-                    {
-                        <strong>@showLabel</strong>
-                    }
-                    else
-                    {
-                        <strong>@hideLabel</strong><br />@details
-                    }
-                </div>
-            </TooltipContent>
-        </MudTooltip>
+        <span class="play-cfg-tiphost" data-hover-host>
+            <button type="button" id="@Id(name)" name="@name" class="play-cfg-shown" aria-pressed="@(hidden ? "true" : "false")"
+                    aria-label="@hideLabel" aria-describedby="@What(name)" @onclick="() => changed.InvokeAsync(!hidden)">
+                <MudIcon Icon="@icon" Style="font-size:var(--text-md);" />
+            </button>
+            <span class="play-cfg-tip" aria-hidden="true" popover="manual" data-hover-card="below">
+                @if (hidden)
+                {
+                    <strong>@showLabel</strong>
+                }
+                else
+                {
+                    <strong>@hideLabel</strong><br />@details
+                }
+            </span>
+        </span>
     };
 
     private Task CloseOnEscape(KeyboardEventArgs e) => e.Key == "Escape" ? OnEscape.InvokeAsync() : Task.CompletedTask;
