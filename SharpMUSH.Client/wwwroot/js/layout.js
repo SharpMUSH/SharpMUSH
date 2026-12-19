@@ -218,18 +218,9 @@ window.sharpmushLayout = {
 			// onto the screen below instead, staying beside the button.
 			const flips = [ty === 'center' ? null : 'flip-block', tx === 'center' ? null : 'flip-inline'].filter(Boolean);
 			style.setProperty('position-try-fallbacks', flips.length === 2 ? 'flip-block, flip-inline, flip-block flip-inline' : flips[0] || 'none');
-			// A panel that fits on neither side of its button (a tall list beside a button low on the screen) is
-			// moved just enough to be on the screen, as MudPopover did.
+			panel._menuShift = shift;
 			const frame = window.requestAnimationFrame || (callback => callback());
-			frame(() => {
-				if (!panel.matches(':popover-open') || typeof panel.getBoundingClientRect !== 'function') return;
-				const box = panel.getBoundingClientRect();
-				const edge = 8;
-				const nudge = (start, end, room) => start < edge ? edge - start : end > room - edge ? Math.max(edge - start, room - edge - end) : 0;
-				const dx = nudge(box.left, box.right, window.innerWidth);
-				const dy = nudge(box.top, box.bottom, window.innerHeight);
-				if (dx || dy) style.setProperty('translate', `calc(${shift[0]} + ${Math.round(dx)}px) calc(${shift[1]} + ${Math.round(dy)}px)`);
-			});
+			frame(() => this._nudgeMenu(panel));
 			return;
 		}
 		const spot = this.menuSpot(ay, ax, ty, tx, button.getBoundingClientRect(), panel.getBoundingClientRect(),
@@ -385,8 +376,35 @@ window.sharpmushLayout = {
 	},
 
 	// Without anchor positioning a placed panel does not follow its button: a scroll outside it, or a resize, closes it.
+	// A panel that fits on neither side of its button (a tall list beside a button low on the screen) is moved just
+	// enough to be on the screen, as MudPopover did. Measured from where the browser hangs it, so it is measured
+	// again whenever the button moves (_menuScroll).
+	_nudgeMenu: function (panel) {
+		if (!panel.matches(':popover-open') || typeof panel.getBoundingClientRect !== 'function') return;
+		const shift = panel._menuShift || ['0px', '0px'];
+		const style = panel.style;
+		if (shift[0] === '0px' && shift[1] === '0px') style.removeProperty('translate');
+		else style.setProperty('translate', shift.join(' '));
+		const box = panel.getBoundingClientRect();
+		const edge = 8;
+		const nudge = (start, end, room) => start < edge ? edge - start : end > room - edge ? Math.max(edge - start, room - edge - end) : 0;
+		const dx = nudge(box.left, box.right, window.innerWidth);
+		const dy = nudge(box.top, box.bottom, window.innerHeight);
+		if (dx || dy) style.setProperty('translate', `calc(${shift[0]} + ${Math.round(dx)}px) calc(${shift[1]} + ${Math.round(dy)}px)`);
+	},
+
 	_menuScroll: function (event) {
-		if (this.supportsAnchors()) return;
+		if (this.supportsAnchors()) {
+			// The browser keeps an open menu on its button; the nudge that kept it on the screen is worked out again.
+			if (this._menuRenudge) return;
+			this._menuRenudge = true;
+			const frame = window.requestAnimationFrame || (callback => callback());
+			frame(() => {
+				this._menuRenudge = false;
+				(this._popovers || []).forEach(entry => this._nudgeMenu(entry.panel));
+			});
+			return;
+		}
 		const target = event && event.target;
 		(this._popovers || []).slice().forEach(entry => {
 			if (target && target.nodeType === 1 && entry.panel.contains(target)) return;

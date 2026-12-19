@@ -155,9 +155,15 @@ a.play-cfg-item {
 .play-cfg-tip[data-hover-card="start"] {
     top: anchor(center);
     right: anchor(left);
-    translate: 0 -50%;
     margin-right: var(--space-2);
     position-try-fallbacks: flip-inline;
+}
+/* Centred on its switch only where the browser hangs it from the switch; elsewhere hover-card.js has already
+   placed its top on the screen. */
+@supports (anchor-name: --a) {
+    .play-cfg-tip[data-hover-card="start"] {
+        translate: 0 -50%;
+    }
 }
 .play-cfg-info {
     padding: 0;

@@ -967,6 +967,21 @@ test('a panel that fits on neither side of its button is moved just enough to be
     assert.equal(panel.style.props.translate, 'calc(0px + 0px) calc(-50% + -233px)');
 });
 
+test('when its button moves, an open panel is moved onto the screen again from where the browser hangs it', () => {
+    const { layout, fire } = bootPopovers();
+    const { wrap, panel } = wrapped();
+    panel.dataset.anchorOrigin = 'center-right';
+    panel.dataset.transformOrigin = 'center-left';
+    panel.getBoundingClientRect = () => ({ top: 550, bottom: 1025, left: 62, right: 222 });
+    layout.menuOpen(wrap, panel, menu().dotnetRef);
+    assert.equal(panel.style.props.translate, 'calc(0px + 0px) calc(-50% + -233px)');
+
+    // The page scrolls: the button is higher, and the panel hung from it fits as it is.
+    panel.getBoundingClientRect = () => ({ top: 63, bottom: 538, left: 62, right: 222 });
+    fire('scroll', { target: {} });
+    assert.equal(panel.style.props.translate, '0px -50%');
+});
+
 test('without anchor positioning the panel is placed from the button, and turned over where the screen runs out', () => {
     const { layout } = bootPopovers();
     const view = { width: 1000, height: 800 };

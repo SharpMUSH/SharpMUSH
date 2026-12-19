@@ -73,9 +73,11 @@ function boot({ anchors = true } = {}) {
     const card = new El(host, { 'data-hover-card': 'start', popover: 'manual' });
     const go = new El(card);
     const outside = new El(page);
+    document.querySelectorAll = selector => selector === '[data-hover-card]:popover-open' && card.open ? [card] : [];
     const fire = (name, event) => listeners[name](Object.assign(event, {
         pointerType: event.pointerType ?? 'mouse',
         stopPropagation() { this.stopped = true; },
+        preventDefault() { this.prevented = true; },
     }));
     const flush = () => { const due = timers.splice(0).filter(Boolean); due.forEach(t => t.fn()); return due.map(t => t.ms); };
     return { window, windowListeners, document, host, button, card, go, outside, fire, flush, api: window.SharpMUSH.HoverCard };
@@ -129,6 +131,7 @@ test('Escape closes the open card, stops there, and the card stays shut until th
     fire('keydown:capture', esc);
     assert.equal(card.open, false);
     assert.equal(esc.stopped, true, 'the sheet behind keeps its own Escape for the next press');
+    assert.equal(esc.prevented, true, 'nor does the browser take it as a request to close the menu the card is in');
     fire('pointerover', { target: button, relatedTarget: go });
     assert.equal(card.open, false, 'moving between the host\'s parts does not bring it back');
     fire('focusout', { target: button, relatedTarget: outside });
@@ -142,6 +145,7 @@ test('Escape closes the open card, stops there, and the card stays shut until th
     card.open = false;
     fire('keydown:capture', again);
     assert.equal(again.stopped, undefined, 'with no card open, Escape is left to the page');
+    assert.equal(again.prevented, undefined);
 });
 
 test('a touch opens nothing, by hover or by the focus a tap gives; a key press brings focus back to opening it', () => {
@@ -164,6 +168,16 @@ test('a card Escape closed opens again when the pointer comes back while focus s
     assert.equal(card.open, false);
     fire('pointerover', { target: button, relatedTarget: outside });
     assert.equal(card.open, true);
+});
+
+test('Escape closes a card its button opened (a tap on popovertarget), and only that card', () => {
+    const { card, outside, fire } = boot();
+    card.showPopover();
+    const esc = { key: 'Escape', target: outside };
+    fire('keydown:capture', esc);
+    assert.equal(card.open, false);
+    assert.equal(esc.stopped, true, 'the menu the card sits in keeps its own Escape for the next press');
+    assert.equal(esc.prevented, true);
 });
 
 test('Escape closes a hovered card while focus is somewhere else', () => {
