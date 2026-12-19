@@ -252,6 +252,52 @@ test('a tab that comes to the front tells the others holding its socket, which h
     assert.equal(a.last('fronts').count, 0, 'a tab that let go is in front of nothing');
 });
 
+test('one tab alerts for each frame: one in front, else the one holding longest', () => {
+    const { tab, sockets } = worker();
+    const a = tab();
+    a.say({ op: 'attach', id: 1, key: 'k', url: 'ws://game/ws' });
+    sockets[0].open();
+    a.say({ op: 'send', id: 1, text: '{"type":"hello"}' });
+    const b = tab();
+    b.say({ op: 'attach', id: 2, key: 'k', url: 'ws://game/ws' });
+    const heard = () => [a.last('message').heard, b.last('message').heard];
+
+    sockets[0].receive(seq(1, 'one'));
+    assert.deepEqual(heard(), [false, true], 'neither in front: the opener');
+
+    b.say({ op: 'front', id: 2, front: true });
+    sockets[0].receive(seq(2, 'two'));
+    assert.deepEqual(heard(), [true, false], 'the tab in front');
+
+    b.say({ op: 'front', id: 2, front: false });
+    a.say({ op: 'detach', id: 1, linger: false });
+    sockets[0].receive(seq(3, 'three'));
+    assert.equal(b.last('message').heard, false, 'the tab left');
+});
+
+test('a joining tab hears which backlog frames a tab alerted for, and alerts for those that came while none held the socket', () => {
+    const { tab, sockets } = worker();
+    const a = tab();
+    a.say({ op: 'attach', id: 1, key: 'k', url: 'ws://game/ws' });
+    sockets[0].open();
+    a.say({ op: 'send', id: 1, text: '{"type":"hello"}' });
+    sockets[0].receive(token('t1'));
+    sockets[0].receive(seq(1, 'one'));
+    // A reload: the page goes, the socket lingers, and a page arrives meanwhile.
+    a.say({ op: 'detach', id: 1, linger: true });
+    sockets[0].receive(seq(2, 'two'));
+
+    const b = tab();
+    b.say({ op: 'attach', id: 1, key: 'k', url: 'ws://game/ws' });
+    const opened = b.last('opened');
+    assert.deepEqual(plain(opened.backlog), [token('t1'), seq(1, 'one'), seq(2, 'two')]);
+    assert.deepEqual(plain(opened.heard), [true, true, false]);
+
+    const c = tab();
+    c.say({ op: 'attach', id: 1, key: 'k', url: 'ws://game/ws' });
+    assert.deepEqual(plain(c.last('opened').heard), [true, true, true], 'b alerted for it');
+});
+
 test('a pong is passed to the tabs but kept out of the backlog', () => {
     const { tab, sockets } = worker();
     const a = tab();
@@ -314,12 +360,12 @@ test('without a shared worker the page holds a socket for the tab alone, and fra
     const attaching = api.attach('k', 'ws://game/ws', net, 't');
     sockets[0].open();
     const attached = await attaching;
-    assert.deepEqual(plain(attached), { id: attached.id, opened: true, joined: false, token: null, holders: 1, backlog: [] });
+    assert.deepEqual(plain(attached), { id: attached.id, opened: true, joined: false, token: null, holders: 1, backlog: [], heard: [] });
     api.start(attached.id);
     api.send(attached.id, '{"type":"hello"}');
     sockets[0].receive(token('t1'));
     assert.deepEqual(plain(sockets[0].sent), ['{"type":"hello"}']);
-    assert.deepEqual(net.calls, [['Message', token('t1')]]);
+    assert.deepEqual(net.calls, [['Message', token('t1'), false]]);
     sockets[0].close(1006);
     assert.deepEqual(net.calls.at(-1), ['Closed']);
 });
@@ -362,12 +408,12 @@ test('live frames wait for start, behind the backlog the C# side queues', async 
     const id = posted[0].id;
     answer({ op: 'opened', id, joined: true, token: 't1', holders: 2, backlog: [token('t1')] });
     const attached = await attaching;
-    assert.deepEqual(plain(attached), { id, opened: true, joined: true, token: 't1', holders: 2, backlog: [token('t1')] });
+    assert.deepEqual(plain(attached), { id, opened: true, joined: true, token: 't1', holders: 2, backlog: [token('t1')], heard: [] });
 
-    answer({ op: 'message', id, text: seq(5, 'five') });
+    answer({ op: 'message', id, text: seq(5, 'five'), heard: true });
     assert.deepEqual(net.calls, [], 'held until start');
     api.start(id);
-    assert.deepEqual(net.calls, [['Message', seq(5, 'five')]]);
+    assert.deepEqual(net.calls, [['Message', seq(5, 'five'), true]], 'with whether another tab alerts for it');
 
     answer({ op: 'holders', id, count: 1 });
     answer({ op: 'closed', id });

@@ -129,6 +129,26 @@ public class TerminalHighlightsTests
 	}
 
 	[Test]
+	public async Task A_line_another_tab_alerts_for_is_coloured_but_neither_sounds_nor_notifies_here()
+	{
+		var rig = await ConnectedAsync(null, SoundsOn, null, null, AnnRule);
+
+		rig.Ws.FrameHeardElsewhere.Returns(true);
+		Receive(rig, 1, LineFrame("Ann waves to you."));
+		Receive(rig, 2, LineFrame("Bea says, \"Hi.\""));
+		rig.Ws.FrameHeardElsewhere.Returns(false);
+
+		await Assert.That(Last(rig).HeardElsewhere).IsTrue();
+		await Assert.That(rig.Terminal.Lines.First(l => l.Text.StartsWith("Ann")).Highlight.Colour).IsEqualTo(HighlightColour.Warn);
+		await Assert.That(rig.Alerts.Count("SharpMUSH.Alerts.play")).IsEqualTo(0);
+		await Assert.That(rig.Alerts.Count("SharpMUSH.Alerts.notify")).IsEqualTo(0);
+		await Assert.That(rig.Alerts.Count("SharpMUSH.Alerts.cue")).IsEqualTo(0);
+
+		Receive(rig, 3, LineFrame("Ann waves again."));
+		await Assert.That(rig.Alerts.Count("SharpMUSH.Alerts.notify")).IsEqualTo(1);
+	}
+
+	[Test]
 	public async Task A_fresh_session_alerts_for_a_frame_numbered_like_one_the_old_session_alerted_for()
 	{
 		var rig = await ConnectedAsync();

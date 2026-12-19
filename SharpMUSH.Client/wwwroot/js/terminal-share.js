@@ -14,7 +14,7 @@
 
     // Raised when the messages between the page and the worker change, so a page never talks to a worker of
     // another version still running for older tabs.
-    var VERSION = 3;
+    var VERSION = 4;
     var PING_MS = 5000;
     var ATTACH_TIMEOUT_MS = 30000;
 
@@ -73,7 +73,7 @@
                         sockets[id] = held;
                         ws.onopen = function () {
                             held.opened = true;
-                            reply({ op: "opened", id: id, joined: false, token: null, holders: 1, backlog: [] });
+                            reply({ op: "opened", id: id, joined: false, token: null, holders: 1, backlog: [], heard: [] });
                         };
                         ws.onmessage = function (event) {
                             if (typeof event.data === "string") reply({ op: "message", id: id, text: event.data });
@@ -120,15 +120,15 @@
         return held ? held.port : null;
     }
 
-    function deliver(id, method, arg) {
+    function deliver(id, method) {
         var held = attachments[id];
         if (!held) return;
+        var call = Array.prototype.slice.call(arguments, 1);
         if (!held.started) {
-            held.queue.push([method, arg]);
+            held.queue.push(call);
             return;
         }
-        if (arg === undefined) held.dotnet.invokeMethodAsync(method);
-        else held.dotnet.invokeMethodAsync(method, arg);
+        held.dotnet.invokeMethodAsync.apply(held.dotnet, call);
     }
 
     function receive(message) {
@@ -139,7 +139,8 @@
                 if (pending[message.id]) pending[message.id](message);
                 return;
             case "message":
-                deliver(message.id, "Message", message.text);
+                // heard: another tab holding the socket sounds, notifies and keeps the log for this frame.
+                deliver(message.id, "Message", message.text, !!message.heard);
                 return;
             case "holders":
                 deliver(message.id, "Holders", message.count);
@@ -186,7 +187,8 @@
                         joined: !!message.joined,
                         token: message.token || null,
                         holders: message.holders || 1,
-                        backlog: message.backlog || []
+                        backlog: message.backlog || [],
+                        heard: message.heard || []
                     });
                 }
                 answer.ticket = ticket;
@@ -220,10 +222,7 @@
             held.started = true;
             var queue = held.queue;
             held.queue = [];
-            for (var i = 0; i < queue.length; i++) {
-                if (queue[i][1] === undefined) held.dotnet.invokeMethodAsync(queue[i][0]);
-                else held.dotnet.invokeMethodAsync(queue[i][0], queue[i][1]);
-            }
+            for (var i = 0; i < queue.length; i++) held.dotnet.invokeMethodAsync.apply(held.dotnet, queue[i]);
             if (held.closed) delete attachments[id];
         },
 

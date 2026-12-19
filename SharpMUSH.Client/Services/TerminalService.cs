@@ -368,14 +368,15 @@ public partial class TerminalService(IWebSocketClientService wsService, ILogger<
 						AddLine(new TerminalLine(DateTime.Now, frame.Plain, frame.Html, TerminalLineSource.Server)
 						{
 							Comm = frame.Comm,
-							Seq = wsService.FrameSeq
+							Seq = wsService.FrameSeq,
+							HeardElsewhere = wsService.FrameHeardElsewhere
 						});
 					return;
 				}
 
 			case TerminalFrameKind.Html:
 				if (!string.IsNullOrEmpty(frame.Html))
-					AddLine(new TerminalLine(DateTime.Now, frame.Plain, frame.Html, TerminalLineSource.Server) { Seq = wsService.FrameSeq });
+					AddLine(new TerminalLine(DateTime.Now, frame.Plain, frame.Html, TerminalLineSource.Server) { Seq = wsService.FrameSeq, HeardElsewhere = wsService.FrameHeardElsewhere });
 				return;
 
 			case TerminalFrameKind.Oob:
@@ -396,7 +397,7 @@ public partial class TerminalService(IWebSocketClientService wsService, ILogger<
 			default:
 				// Plain text (banners / pre-markup server text): its ANSI is decoded and shown, line by line.
 				foreach (var line in TerminalFrameRenderer.DecodePlainText(message))
-					AddLine(new TerminalLine(DateTime.Now, line.Plain, line.Html, TerminalLineSource.Server) { Seq = wsService.FrameSeq });
+					AddLine(new TerminalLine(DateTime.Now, line.Plain, line.Html, TerminalLineSource.Server) { Seq = wsService.FrameSeq, HeardElsewhere = wsService.FrameHeardElsewhere });
 				return;
 		}
 	}

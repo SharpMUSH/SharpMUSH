@@ -73,8 +73,10 @@ public sealed class TerminalHighlights(
 		if (!live || line.Seq <= 0) return;
 
 		var settings = sounds?.Value.Current ?? NotificationSoundSettings.Default;
-		var alerting = hit is { } rule && (rule.Sound != SoundChoice.None || rule.Notify) && _ruleAlerted != line.Seq ? hit : null;
-		var cues = settings.For(line.Comm) != SoundChoice.None && _cued != line.Seq
+		// Another tab showing the character sounds and notifies for this line; this tab still marks its own tab.
+		var alerting = hit is { } rule && (rule.Sound != SoundChoice.None || rule.Notify) && _ruleAlerted != line.Seq
+			&& !line.HeardElsewhere ? hit : null;
+		var cues = settings.For(line.Comm) != SoundChoice.None && _cued != line.Seq && !line.HeardElsewhere
 			&& hit is not ({ Hide: true } or { Sound: not SoundChoice.None }) && !JustSent();
 		var marks = badge?.Value.Current.On is true && _badged[BadgeSlot(line.Comm)] != line.Seq && hit is not { Hide: true };
 		if ((alerting is null && !cues && !marks) || !Claim(line.Seq, slot)) return;

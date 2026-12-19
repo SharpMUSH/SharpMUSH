@@ -66,6 +66,8 @@ public sealed class TerminalLog(IJSRuntime js)
 	/// </param>
 	public async Task AppendAsync(TerminalIdentity identity, TerminalLine line, TerminalResumeSlot? slot = null)
 	{
+		// Another tab showing the character keeps it: the log is the browser's, one per account and character.
+		if (line.HeardElsewhere) return;
 		// Claimed before anything is awaited, against the session the line arrived in: a slot cleared meanwhile starts a
 		// fresh session, which this line's mark must not move.
 		var claim = slot?.ClaimLog(line.Seq) ?? new LogClaim(true, null);

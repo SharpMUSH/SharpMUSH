@@ -29,7 +29,10 @@ public sealed class SharedTerminalSocket(IJSRuntime js, string? key) : ITerminal
 	/// <summary>Names this socket's attach to the page script, so giving it up gives up this one only.</summary>
 	private readonly string _ticket = Guid.NewGuid().ToString("N");
 
-	private readonly Channel<string?> _inbox = Channel.CreateUnbounded<string?>(new UnboundedChannelOptions { SingleReader = true });
+	/// <summary>A frame, and whether another tab holding the socket alerts for it and logs it; a null text once closed.</summary>
+	private readonly record struct Received(string? Text, bool Heard);
+
+	private readonly Channel<Received> _inbox = Channel.CreateUnbounded<Received>(new UnboundedChannelOptions { SingleReader = true });
 	private DotNetObjectReference<SharedTerminalSocket>? _self;
 	private OwnTerminalSocket? _own;
 	private int _id;
@@ -37,7 +40,8 @@ public sealed class SharedTerminalSocket(IJSRuntime js, string? key) : ITerminal
 	private WebSocketState _state = WebSocketState.None;
 
 	/// <summary>What the page script answers an attach with; null without the page script's sockets.</summary>
-	public sealed record Attachment(int Id, bool Opened, bool Joined, string? Token, int Holders, string[]? Backlog);
+	/// <param name="Heard">For each frame of <paramref name="Backlog"/>, whether a tab has heard it already.</param>
+	public sealed record Attachment(int Id, bool Opened, bool Joined, string? Token, int Holders, string[]? Backlog, bool[]? Heard = null);
 
 	public WebSocketState State => _own?.State ?? _state;
 
@@ -46,6 +50,8 @@ public sealed class SharedTerminalSocket(IJSRuntime js, string? key) : ITerminal
 	public string? JoinedToken { get; private set; }
 
 	public bool SharedWithOtherTabs => _own is null && _state == WebSocketState.Open && _holders > 1;
+
+	public bool HeardElsewhere { get; private set; }
 
 	public async Task ConnectAsync(Uri uri, CancellationToken cancellationToken)
 	{
@@ -85,7 +91,9 @@ public sealed class SharedTerminalSocket(IJSRuntime js, string? key) : ITerminal
 		Joined = attached.Joined;
 		JoinedToken = attached.Token;
 		_holders = attached.Holders;
-		foreach (var frame in attached.Backlog ?? []) _inbox.Writer.TryWrite(frame);
+		var backlog = attached.Backlog ?? [];
+		for (var i = 0; i < backlog.Length; i++)
+			_inbox.Writer.TryWrite(new Received(backlog[i], attached.Heard is { } heard && i < heard.Length && heard[i]));
 		_state = WebSocketState.Open;
 		// Live frames wait in the page script until the backlog is queued ahead of them.
 		try
@@ -112,15 +120,16 @@ public sealed class SharedTerminalSocket(IJSRuntime js, string? key) : ITerminal
 	}
 
 	/// <summary>A frame from the server, from the worker.</summary>
+	/// <param name="heard">Another tab holding the socket alerts for this frame and keeps it in the saved log.</param>
 	[JSInvokable]
-	public void Message(string text) => _inbox.Writer.TryWrite(text);
+	public void Message(string text, bool heard) => _inbox.Writer.TryWrite(new Received(text, heard));
 
 	/// <summary>The socket closed: the server went, or the worker closed it.</summary>
 	[JSInvokable]
 	public void Closed()
 	{
 		_state = WebSocketState.Closed;
-		_inbox.Writer.TryWrite(null);
+		_inbox.Writer.TryWrite(new Received(null, false));
 	}
 
 	/// <summary>How many tabs hold the socket now, this one included.</summary>
@@ -149,7 +158,9 @@ public sealed class SharedTerminalSocket(IJSRuntime js, string? key) : ITerminal
 	public async Task<string?> ReceiveAsync(CancellationToken cancellationToken)
 	{
 		if (_own is { } own) return await own.ReceiveAsync(cancellationToken);
-		return await _inbox.Reader.ReadAsync(cancellationToken);
+		var received = await _inbox.Reader.ReadAsync(cancellationToken);
+		HeardElsewhere = received.Heard;
+		return received.Text;
 	}
 
 	public async Task CloseAsync(CancellationToken cancellationToken)

@@ -18,6 +18,7 @@ Two version numbers matter:
 ### Fixed
 
 - The installed portal app and its push notifications show the SharpMUSH logo; the portal no longer ships the Blazor template's icons.
+- Several tabs showing one character play each sound, raise each notification and keep each line in the saved log once, not once per tab: one tab does it for all of them, the one in front if there is one. Opening another tab no longer sounds or logs again for the lines it catches up on.
 - While the server restarts during an update, the portal says the server is not answering and may be restarting instead of printing the proxy's whole HTML error page (a Cloudflare 502, for one). Any 502, 503 or 504 that carries no reason from the game reads this way, and an HTML body is never shown as a reason.
 - A time `+scene/schedule`, `/reschedule` or `/pause` can't read is refused in plain words (scene 1.32.2): the warning says what to change, such as a day given without a clock time or a time zone it doesn't know, instead of ending with `dateparse()`'s `#-1` error text.
 

@@ -25,6 +25,12 @@ public interface ITerminalSocket : IDisposable
 	/// <summary>Whether another tab of this browser holds the same session open now.</summary>
 	bool SharedWithOtherTabs => false;
 
+	/// <summary>
+	/// Whether another tab holding the same session sounds, notifies and keeps the saved log for the frame
+	/// <see cref="ReceiveAsync"/> returned last, so tabs showing one character do each once. This tab still shows it.
+	/// </summary>
+	bool HeardElsewhere => false;
+
 	Task ConnectAsync(Uri uri, CancellationToken cancellationToken);
 
 	/// <summary>Sends one text frame.</summary>

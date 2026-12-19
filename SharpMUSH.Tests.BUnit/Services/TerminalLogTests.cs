@@ -39,6 +39,17 @@ public class TerminalLogTests : BunitContext
 	}
 
 	[Test]
+	public async Task ALineAnotherTabKeeps_IsNotKeptTwice()
+	{
+		var log = new TerminalLog(JSInterop.JSRuntime);
+		var line = new TerminalLine(Noon, "You say, \"hi\"", TerminalLineSource.Server) { Seq = 4, HeardElsewhere = true };
+
+		await log.AppendAsync(Ada, line);
+
+		await Assert.That(Appends).IsEqualTo(0).Because("the other tab showing the character keeps it in the same log");
+	}
+
+	[Test]
 	public async Task TurningItOff_DeletesWhatWasKept_AndKeepsNothingMore()
 	{
 		var log = new TerminalLog(JSInterop.JSRuntime);

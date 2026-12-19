@@ -15,8 +15,8 @@ var BACKLOG = 1000;
 var LINGER_MS = 10000;
 var STALE_MS = 20000;
 
-// key -> { key, url, ws, opener, holders: [{ port, id, front }], backlog: [text], token, tokenFrame, waiting: [fn], linger,
-//          opened, greeted }
+// key -> { key, url, ws, opener, holders: [{ port, id, front }], backlog: [{ text, heard }], token, tokenFrame,
+//          waiting: [fn], linger, opened, greeted }
 var sessions = {};
 // port -> last time it was heard from
 var ports = new Map();
@@ -52,9 +52,25 @@ function fronts(session) {
     }
 }
 
+// The one tab that sounds, notifies and keeps the saved log for a frame, so tabs showing one character do it once: a
+// tab in front if there is one (there the player sees the line, and an out-of-sight sound stays quiet), else the
+// longest holding. Every tab still shows every frame.
+// A tab still waiting for its answer reads the frame in its backlog, as heard, so it is never the one.
+function keeper(session) {
+    var first = null;
+    for (var i = 0; i < session.holders.length; i++) {
+        var holder = session.holders[i];
+        if (!holder.answered) continue;
+        if (holder.front) return holder;
+        if (first === null) first = holder;
+    }
+    return first;
+}
+
 // The frames a joining tab needs: the resume token frame says what the socket server reads and which session this
-// is; the rest is the session's output. Neither reattached nor bye is kept: they are answers to the tab that opened.
-function remember(session, text) {
+// is; the rest is the session's output, each with whether a tab has heard it (alerted and logged it). Neither
+// reattached nor bye is kept: they are answers to the tab that opened.
+function remember(session, text, heard) {
     var frame = frameType(text);
     if (frame !== null) {
         if (frame.type === "resumeToken") {
@@ -64,7 +80,7 @@ function remember(session, text) {
         }
         if (frame.type === "reattached" || frame.type === "bye" || frame.type === "pong") return;
     }
-    session.backlog.push(text);
+    session.backlog.push({ text: text, heard: heard });
     if (session.backlog.length > BACKLOG) session.backlog.splice(0, session.backlog.length - BACKLOG);
 }
 
@@ -77,12 +93,21 @@ function join(session, port, id) {
     session.holders.push(holder);
     var reply = function () {
         holder.answered = true;
+        var backlog = session.tokenFrame !== null ? [session.tokenFrame] : [];
+        var heard = session.tokenFrame !== null ? [true] : [];
+        for (var i = 0; i < session.backlog.length; i++) {
+            backlog.push(session.backlog[i].text);
+            heard.push(session.backlog[i].heard);
+            // A frame that came while no tab held the socket (a reload's linger) is this tab's to alert for.
+            session.backlog[i].heard = true;
+        }
         post(holder, {
             op: "opened",
             joined: true,
             token: session.token,
             holders: session.holders.length,
-            backlog: (session.tokenFrame !== null ? [session.tokenFrame] : []).concat(session.backlog)
+            backlog: backlog,
+            heard: heard
         });
         announce(session);
     };
@@ -113,8 +138,11 @@ function open(key, url, port, id) {
     };
     ws.onmessage = function (event) {
         if (typeof event.data !== "string") return;
-        remember(session, event.data);
-        for (var i = 0; i < session.holders.length; i++) post(session.holders[i], { op: "message", text: event.data });
+        var keeps = keeper(session);
+        remember(session, event.data, keeps !== null);
+        for (var i = 0; i < session.holders.length; i++) {
+            post(session.holders[i], { op: "message", text: event.data, heard: session.holders[i] !== keeps });
+        }
     };
     ws.onclose = function () {
         if (sessions[key] === session) delete sessions[key];

@@ -47,6 +47,12 @@ public class TerminalLine
 	/// </summary>
 	public long Seq { get; init; }
 
+	/// <summary>
+	/// Another tab showing the same character sounds, notifies and keeps the saved log for this line, so this tab only
+	/// shows it (and marks its own tab).
+	/// </summary>
+	public bool HeardElsewhere { get; init; }
+
 	/// <summary>How the player's highlight rules (<see cref="HighlightRule"/>) made the whole line look.</summary>
 	public HighlightLook Highlight { get; set; } = HighlightLook.None;
 
