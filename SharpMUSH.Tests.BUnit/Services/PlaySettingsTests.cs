@@ -132,7 +132,10 @@ public class PlaySettingsTests : TrackingBunitContext
 	}
 
 	/// <summary>The settings, not read yet.</summary>
-	private async Task<PlaySettings> Unread(bool signedIn)
+	private async Task<PlaySettings> Unread(bool signedIn) => (await UnreadWithAuth(signedIn)).Settings;
+
+	/// <summary><see cref="Unread"/>, with the account service, to sign another account in.</summary>
+	private async Task<(PlaySettings Settings, AccountAuthService Auth)> UnreadWithAuth(bool signedIn)
 	{
 		var client = Track(new HttpClient(_server) { BaseAddress = new Uri("https://localhost:8081/") });
 		var factory = Substitute.For<IHttpClientFactory>();
@@ -143,7 +146,7 @@ public class PlaySettingsTests : TrackingBunitContext
 		JSInterop.Setup<string?>("sessionStorage.getItem", "sharpmush.account.mustChangePassword").SetResult(bool.FalseString);
 		var auth = new AccountAuthService(factory, JSInterop.JSRuntime, NullLogger<AccountAuthService>.Instance, []);
 		await auth.InitAsync();
-		return new PlaySettings(new PreferencesService(factory), auth, JSInterop.JSRuntime, _clock);
+		return (new PlaySettings(new PreferencesService(factory), auth, JSInterop.JSRuntime, _clock), auth);
 	}
 
 	[Test]
@@ -548,6 +551,24 @@ public class PlaySettingsTests : TrackingBunitContext
 		for (var wait = 0; wait < 50 && Marks() < 2; wait++) await Task.Delay(10);
 
 		await Assert.That(Marks()).IsEqualTo(2).Because("both lines are marked by the settings the account keeps");
+	}
+
+	[Test]
+	public async Task LinesHeldWhileAnotherAccountSignsIn_AreMarkedOnceThatAccountsSettingsAreRead()
+	{
+		var hold = new TaskCompletionSource();
+		_server.HoldReads = hold.Task;
+		var (settings, auth) = await UnreadWithAuth(signedIn: true);
+		using var badge = new TabBadge(JSInterop.JSRuntime, settings);
+
+		badge.Note(TerminalLineComm.Page);
+		await auth.AdoptExternalSessionAsync(new AccountApiClient.LoginResponse("acct-2", "second", [], "token-2", false, null, null));
+		badge.Note(TerminalLineComm.Page);
+		hold.SetResult();
+		for (var wait = 0; wait < 100 && Marks() < 2; wait++) await Task.Delay(10);
+
+		await Assert.That(settings.Loaded).IsTrue();
+		await Assert.That(Marks()).IsEqualTo(2).Because("the held lines wait for the settings of the account signed in now");
 	}
 
 	/// <summary>The application counts, read for an acting character, on the fake server's client.</summary>

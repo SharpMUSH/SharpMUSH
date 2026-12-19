@@ -1145,8 +1145,9 @@ owns **no objects of its own**. Instead it `depends:` on the softcode package
 that provides its HTTP-handler routes (the schema/data/submit attributes).
 
 ```yaml
-format: 1.1
+format: "1.31"
 package: chargen-app
+title: Character Application
 kind: application                 # softcode (default) | application
 version: 1.0.0
 depends:

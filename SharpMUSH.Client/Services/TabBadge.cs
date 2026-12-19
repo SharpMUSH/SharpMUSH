@@ -139,6 +139,9 @@ public sealed class TabBadge : ITabBadge, IDisposable
 	/// <summary>Lines that arrived before the settings were read, by kind: marked once they are, by what they say.</summary>
 	private readonly Dictionary<TerminalLineComm, int> _deferred = [];
 
+	/// <summary>How many reads held lines wait through while accounts keep changing, before they are marked by what is known.</summary>
+	private const int MaxReadsWhileHeld = 4;
+
 	private void Defer(TerminalLineComm comm)
 	{
 		var first = _deferred.Count == 0;
@@ -155,7 +158,15 @@ public sealed class TabBadge : ITabBadge, IDisposable
 		KeyValuePair<TerminalLineComm, int>[] held;
 		try
 		{
-			await _settings.LoadAsync();
+			// A read can finish for the account signed in before: then the lines are another account's, and its
+			// settings are read in turn. A read already done for the account signed in now returns at once.
+			var read = _settings.LoadAsync();
+			for (var reads = 0; !read.IsCompleted && reads < MaxReadsWhileHeld; reads++)
+			{
+				await read;
+				read = _settings.LoadAsync();
+			}
+			await read;
 		}
 		catch (JSException)
 		{
