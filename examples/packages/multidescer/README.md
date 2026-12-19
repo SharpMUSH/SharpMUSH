@@ -1,7 +1,17 @@
+![Multi-descer logo](logo.svg)
+
 # multidescer
 
 `+desc`, `+wear` and `+remove`: more than one description per character, either whole descriptions swapped in
 and out or pieces worn by slot and put together, plus `+shortdesc`.
+
+![The pieces a character wears, with `+desc`](shots/multidescer.webp)
+
+*The pieces a character wears, with `+desc`.*
+
+![Wearing pieces in the web portal, from `multidescer-app`](shots/app-descs.webp)
+
+*Wearing pieces in the web portal, from `multidescer-app`.*
 
 ```
 > +desc winter=A tall woman bundled in grey wool.

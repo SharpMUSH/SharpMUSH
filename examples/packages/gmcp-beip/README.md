@@ -1,3 +1,5 @@
+![GMCP for BeipMU logo](logo.svg)
+
 # gmcp-beip
 
 An add-on to [`gmcp`](../gmcp/) for [BeipMU](https://github.com/BeipDev/BeipMU), which lists `Beip.Id`,

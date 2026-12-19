@@ -1,7 +1,7 @@
 format: "1.25"
 package: mail-composer
 title: "Mail composer"
-version: 1.0.3
+version: 1.0.4
 authors: [SharpMUSH]
 description: "+compose: write a mail message a line at a time from any client, prompted for who it is to and the subject, with commands to proofread, edit a line, and send or stop."
 license: MIT

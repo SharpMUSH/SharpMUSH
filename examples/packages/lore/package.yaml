@@ -1,7 +1,7 @@
 format: "1.25"
 package: lore
 title: "Lore and knowledge"
-version: 1.0.0
+version: 1.0.1
 authors: [SharpMUSH]
 description: "+lore: who knows what. Public lore is any wiki page; a circle's lore is the private wiki pages in that circle's category, readable by the circle's role. Characters can share what they know when the game allows it, an oath can bind what they learn, staff can make a secret public, and every change is in a ledger."
 license: MIT

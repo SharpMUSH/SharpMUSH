@@ -1,7 +1,17 @@
+![Achievements logo](logo.svg)
+
 # achievements
 
 `+achievements`: plaques staff award to characters. A plaque is a name on a pill of its own colours, style and
 typeface, with a description. A character holds as many as they are given, and picks a few to feature.
+
+![A character's plaques with `+achievements`](shots/achievements.webp)
+
+*A character's plaques with `+achievements`.*
+
+![The plaques in the web portal, from `achievements-app`](shots/app-achievements.webp)
+
+*The plaques in the web portal, from `achievements-app`.*
 
 ```
 > +achievements/create Hero of the Siege=Held the north gate through the night.

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="0 0 112 112" role="img" aria-label="Client with gauges">
+<title>Client with gauges</title>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dc2626"/><stop offset="1" stop-color="#450a0a"/></linearGradient></defs>
+<rect x="2" y="2" width="108" height="108" rx="26" fill="url(#bg)"/>
+<rect x="2.5" y="2.5" width="107" height="107" rx="25.5" fill="none" stroke="#fff" stroke-opacity=".18"/>
+<g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<rect x="18" y="24" width="76" height="60" rx="8"/><path d="M18 40h76"/><path d="M30 54h20M30 66h32M66 54v20M78 60v14" />
+</g>
+</svg>

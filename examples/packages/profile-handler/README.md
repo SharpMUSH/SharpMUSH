@@ -1,3 +1,5 @@
+![Character directory logo](logo.svg)
+
 # profile-handler
 
 The read-only **character directory and profile API**, delivered as an

@@ -1,7 +1,7 @@
 format: "1.28"
 package: wiki-reader
 title: "In-game wiki reader"
-version: 1.12.0
+version: 1.12.1
 authors: [SharpMUSH]
 description: "+wiki — a reading front end for @wiki: paged listings, a rendered article view, and an editorial audit for staff."
 license: MIT

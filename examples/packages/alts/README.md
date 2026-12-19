@@ -1,7 +1,13 @@
+![Alts logo](logo.svg)
+
 # alts
 
 `+alts` lists the characters on your account. The list is private until you make it public, and you can keep
 any one character off the public list.
+
+![Your alts and whether each is on your public list, with `+alts`](shots/alts.webp)
+
+*Your alts and whether each is on your public list, with `+alts`.*
 
 ## Commands
 

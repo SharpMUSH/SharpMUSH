@@ -1,4 +1,14 @@
+![+who and +where logo](logo.svg)
+
 # who-where
+
+![`+who` with each player's status](shots/who.webp)
+
+*`+who` with each player's status.*
+
+![`+where` grouped by location](shots/where.webp)
+
+*`+where` grouped by location.*
 
 `+who` and `+where` commands. Demonstrates the standard two-object shape:
 

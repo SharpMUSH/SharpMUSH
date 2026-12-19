@@ -1,7 +1,7 @@
 format: "1.19"
 package: http-handler
 title: "HTTP routes"
-version: 1.0.7
+version: 1.0.8
 authors: [SharpMUSH]
 description: "Inbound HTTP verb routers (GET/POST/…) for the configured http_handler object."
 license: MIT

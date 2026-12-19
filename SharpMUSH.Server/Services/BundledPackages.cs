@@ -456,7 +456,8 @@ public static class BundledPackages
 
 	/// <summary>
 	/// The files a bundled package carries beside its manifest, such as a UI package's HTML and scripts, read from the
-	/// resources this build embeds as <c>SharpMUSH.Server.BundledPackages.&lt;id&gt;.files.&lt;name&gt;</c>.
+	/// resources this build embeds as <c>SharpMUSH.Server.BundledPackages.&lt;id&gt;.files.&lt;path&gt;</c>, with each <c>/</c> of the
+	/// path written as a dot: a README's <c>shots/sheet.webp</c> is <c>&lt;id&gt;.files.shots.sheet.webp</c>.
 	/// </summary>
 	public static IPackageFileSource Files(string packageId) => new EmbeddedFiles(packageId);
 
@@ -464,13 +465,13 @@ public static class BundledPackages
 	{
 		public async Task<byte[]?> ReadFileAsync(string path, CancellationToken cancellationToken = default)
 		{
-			if (PackageFilePath.Normalize(path) is not { } normalized || normalized.Contains('/'))
+			if (PackageFilePath.Normalize(path) is not { } normalized)
 			{
 				return null;
 			}
 
 			await using var stream = Assembly.GetExecutingAssembly()
-				.GetManifestResourceStream($"SharpMUSH.Server.BundledPackages.{packageId}.files.{normalized}");
+				.GetManifestResourceStream($"SharpMUSH.Server.BundledPackages.{packageId}.files.{normalized.Replace('/', '.')}");
 			if (stream is null)
 			{
 				return null;

@@ -1,3 +1,5 @@
+![Pose summaries logo](logo.svg)
+
 # summary
 
 `+summary <text>`: a line that sums up your last pose, told to the people in the room with you and kept

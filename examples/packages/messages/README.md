@@ -1,3 +1,5 @@
+![Messages object logo](logo.svg)
+
 # messages
 
 The Messages object: one attribute for each message the server shows a connection at a fixed point.

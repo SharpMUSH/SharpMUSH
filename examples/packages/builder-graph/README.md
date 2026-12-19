@@ -1,3 +1,5 @@
+![Builder graph logo](logo.svg)
+
 # Builder graph
 
 A map of a set of rooms for builders: where each room sits, where each exit leads, and what `@wcheck` would say about them, with an export of the rooms as a file you can keep and diff, and an import that builds what you change in it. One reusable definition, several independently configured page applications. This package carries HTML, CSS and classic JavaScript, with no DLL, Node server, world objects or softcode.

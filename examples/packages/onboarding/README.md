@@ -1,3 +1,5 @@
+![Getting-started checklist logo](logo.svg)
+
 # onboarding
 
 `+welcome`: a getting-started checklist for new characters. It shows at login while a step is still open and any

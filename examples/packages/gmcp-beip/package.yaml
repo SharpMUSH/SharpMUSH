@@ -1,7 +1,7 @@
 format: "1.16"
 package: gmcp-beip
 title: "GMCP for BeipMU"
-version: 1.0.0
+version: 1.0.1
 authors: [SharpMUSH]
 description: "A gmcp add-on for BeipMU: the speaker's portrait beside each line they say, pose or emit (Beip.Line.Id and Beip.Ids), the vitals and status gmcp sends as a BeipMU stat pane (Beip.Stats), and a portal page docked in the client (WebView.Open)."
 license: MIT

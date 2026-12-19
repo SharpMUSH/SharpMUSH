@@ -1,3 +1,5 @@
+![+help logo](logo.svg)
+
 # plus-help
 
 `+help` — the game's own help. It aggregates the topics installed packages carry and keeps the

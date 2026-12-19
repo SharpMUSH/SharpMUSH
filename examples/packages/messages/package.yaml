@@ -1,7 +1,7 @@
 format: "1.16"
 package: messages
 title: "Messages object"
-version: 1.4.3
+version: 1.4.4
 authors: [SharpMUSH]
 description: "The Messages object: the connect screen, the MOTDs and the other server messages as softcode."
 license: MIT

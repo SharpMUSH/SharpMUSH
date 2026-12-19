@@ -1,3 +1,5 @@
+![Channel and page feed logo](logo.svg)
+
 # comm-feed
 
 The ``CHANNEL`MESSAGE``, ``PAGE`MESSAGE``, ``PLAYER`CHANNELS``,
