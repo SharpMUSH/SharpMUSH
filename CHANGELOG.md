@@ -24,6 +24,7 @@ Two version numbers matter:
 
 ### Fixed
 
+- Under the Field guide card frame (Wild Tamer), the buttons in a card's coloured heading band, such as Refresh on the account page, take the band's ink and read on it.
 - The installed portal app and its push notifications show the SharpMUSH logo; the portal no longer ships the Blazor template's icons.
 - Several tabs showing one character play each sound, raise each notification and keep each line in the saved log once, not once per tab: one tab does it for all of them, the one in front if there is one. Opening another tab no longer sounds or logs again for the lines it catches up on.
 - While the server restarts during an update, the portal says the server is not answering and may be restarting instead of printing the proxy's whole HTML error page (a Cloudflare 502, for one). Any 502, 503 or 504 that carries no reason from the game reads this way, and an HTML body is never shown as a reason.
