@@ -1,4 +1,4 @@
-![Builder graph logo](logo.svg)
+![Builder graph logo](logo.webp)
 
 # Builder graph
 

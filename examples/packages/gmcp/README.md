@@ -1,4 +1,4 @@
-![GMCP logo](logo.svg)
+![GMCP logo](logo.webp)
 
 # gmcp
 

@@ -1,4 +1,4 @@
-![IC timeline logo](logo.svg)
+![IC timeline logo](logo.webp)
 
 # IC timeline
 

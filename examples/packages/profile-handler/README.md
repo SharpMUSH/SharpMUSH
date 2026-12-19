@@ -1,4 +1,4 @@
-![Character directory logo](logo.svg)
+![Character directory logo](logo.webp)
 
 # profile-handler
 

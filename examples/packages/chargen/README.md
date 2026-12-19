@@ -1,4 +1,4 @@
-![Character applications logo](logo.svg)
+![Character applications logo](logo.webp)
 
 # Character applications
 

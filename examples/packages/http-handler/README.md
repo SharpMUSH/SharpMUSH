@@ -1,4 +1,4 @@
-![HTTP routes logo](logo.svg)
+![HTTP routes logo](logo.webp)
 
 # http-handler
 

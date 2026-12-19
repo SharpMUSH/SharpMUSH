@@ -1,4 +1,4 @@
-![Pose summaries logo](logo.svg)
+![Pose summaries logo](logo.webp)
 
 # summary
 

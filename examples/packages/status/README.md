@@ -1,4 +1,4 @@
-![Roleplay status logo](logo.svg)
+![Roleplay status logo](logo.webp)
 
 # Roleplay status
 

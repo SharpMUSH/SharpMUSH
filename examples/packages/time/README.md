@@ -1,4 +1,4 @@
-![Time and time zones logo](logo.svg)
+![Time and time zones logo](logo.webp)
 
 # Time and time zones
 

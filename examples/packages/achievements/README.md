@@ -1,4 +1,4 @@
-![Achievements logo](logo.svg)
+![Achievements logo](logo.webp)
 
 # achievements
 

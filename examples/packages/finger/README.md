@@ -1,4 +1,4 @@
-![Finger profiles logo](logo.svg)
+![Finger profiles logo](logo.webp)
 
 # Finger profiles
 

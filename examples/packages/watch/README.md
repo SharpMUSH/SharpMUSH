@@ -1,4 +1,4 @@
-![Watch list logo](logo.svg)
+![Watch list logo](logo.webp)
 
 # Watch list
 

@@ -1,4 +1,4 @@
-![Mail composer logo](logo.svg)
+![Mail composer logo](logo.webp)
 
 # Mail composer
 

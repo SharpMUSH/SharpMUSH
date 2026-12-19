@@ -1,4 +1,4 @@
-![GMCP for BeipMU logo](logo.svg)
+![GMCP for BeipMU logo](logo.webp)
 
 # gmcp-beip
 

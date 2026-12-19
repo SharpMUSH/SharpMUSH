@@ -1,4 +1,4 @@
-![Room feed logo](logo.svg)
+![Room feed logo](logo.webp)
 
 # room-contents
 

@@ -1,4 +1,4 @@
-![Scene System logo](logo.svg)
+![Scene System logo](logo.webp)
 
 # Scene System
 

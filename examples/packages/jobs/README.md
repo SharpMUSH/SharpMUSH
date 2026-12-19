@@ -1,4 +1,4 @@
-![Jobs logo](logo.svg)
+![Jobs logo](logo.webp)
 
 # Jobs
 

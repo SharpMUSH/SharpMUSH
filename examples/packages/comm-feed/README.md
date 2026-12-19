@@ -1,4 +1,4 @@
-![Channel and page feed logo](logo.svg)
+![Channel and page feed logo](logo.webp)
 
 # comm-feed
 

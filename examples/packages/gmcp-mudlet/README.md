@@ -1,4 +1,4 @@
-![GMCP for Mudlet logo](logo.svg)
+![GMCP for Mudlet logo](logo.webp)
 
 # gmcp-mudlet
 

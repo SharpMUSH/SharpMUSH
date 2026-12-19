@@ -1,4 +1,4 @@
-![Roster logo](logo.svg)
+![Roster logo](logo.webp)
 
 # Roster
 

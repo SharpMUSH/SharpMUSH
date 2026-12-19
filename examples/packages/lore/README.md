@@ -1,4 +1,4 @@
-![Lore and knowledge logo](logo.svg)
+![Lore and knowledge logo](logo.webp)
 
 # Lore and knowledge
 

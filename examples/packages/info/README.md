@@ -1,4 +1,4 @@
-![Info files and journals logo](logo.svg)
+![Info files and journals logo](logo.webp)
 
 # Info files and journals
 

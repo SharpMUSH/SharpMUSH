@@ -1,4 +1,4 @@
-![Availability logo](logo.svg)
+![Availability logo](logo.webp)
 
 # Availability
 

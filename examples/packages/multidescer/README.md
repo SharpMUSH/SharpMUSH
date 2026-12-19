@@ -1,4 +1,4 @@
-![Multi-descer logo](logo.svg)
+![Multi-descer logo](logo.webp)
 
 # multidescer
 

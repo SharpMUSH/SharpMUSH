@@ -1,4 +1,4 @@
-![Getting-started checklist logo](logo.svg)
+![Getting-started checklist logo](logo.webp)
 
 # onboarding
 

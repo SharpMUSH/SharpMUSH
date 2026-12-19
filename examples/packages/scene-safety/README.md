@@ -1,4 +1,4 @@
-![Scene safety tools logo](logo.svg)
+![Scene safety tools logo](logo.webp)
 
 # Scene safety tools
 

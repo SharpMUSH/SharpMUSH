@@ -1,4 +1,4 @@
-![Messages object logo](logo.svg)
+![Messages object logo](logo.webp)
 
 # messages
 

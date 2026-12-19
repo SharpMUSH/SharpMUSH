@@ -1,4 +1,4 @@
-![Staff list logo](logo.svg)
+![Staff list logo](logo.webp)
 
 # staff
 

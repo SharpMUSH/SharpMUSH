@@ -1,4 +1,4 @@
-![Softcode line editor logo](logo.svg)
+![Softcode line editor logo](logo.webp)
 
 # Softcode line editor
 

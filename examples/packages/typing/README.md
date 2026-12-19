@@ -1,4 +1,4 @@
-![Typing indicators logo](logo.svg)
+![Typing indicators logo](logo.webp)
 
 # Typing indicators
 

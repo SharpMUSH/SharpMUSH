@@ -1,4 +1,4 @@
-![Case files logo](logo.svg)
+![Case files logo](logo.webp)
 
 # Case files
 

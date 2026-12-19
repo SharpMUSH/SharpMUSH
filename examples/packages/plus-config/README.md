@@ -1,4 +1,4 @@
-![+config logo](logo.svg)
+![+config logo](logo.webp)
 
 # plus-config
 

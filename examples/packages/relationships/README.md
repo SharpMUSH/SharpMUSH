@@ -1,4 +1,4 @@
-![Relationships logo](logo.svg)
+![Relationships logo](logo.webp)
 
 # relationships
 

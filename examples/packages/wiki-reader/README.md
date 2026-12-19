@@ -1,4 +1,4 @@
-![In-game wiki reader logo](logo.svg)
+![In-game wiki reader logo](logo.webp)
 
 # In-game wiki reader
 

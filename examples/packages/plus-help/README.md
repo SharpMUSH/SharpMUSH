@@ -1,4 +1,4 @@
-![+help logo](logo.svg)
+![+help logo](logo.webp)
 
 # plus-help
 

@@ -1,4 +1,4 @@
-![Push notifications logo](logo.svg)
+![Push notifications logo](logo.webp)
 
 # Push notifications
 

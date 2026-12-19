@@ -1,4 +1,4 @@
-![Bulletin boards logo](logo.svg)
+![Bulletin boards logo](logo.webp)
 
 # Bulletin boards
 

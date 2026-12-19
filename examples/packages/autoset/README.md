@@ -1,4 +1,4 @@
-![Roles on game events logo](logo.svg)
+![Roles on game events logo](logo.webp)
 
 # Roles on game events
 

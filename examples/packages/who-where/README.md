@@ -1,4 +1,4 @@
-![+who and +where logo](logo.svg)
+![+who and +where logo](logo.webp)
 
 # who-where
 

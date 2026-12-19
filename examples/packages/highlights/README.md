@@ -1,4 +1,4 @@
-![Favourite poses and highlights logo](logo.svg)
+![Favourite poses and highlights logo](logo.webp)
 
 # Favourite poses and highlights
 

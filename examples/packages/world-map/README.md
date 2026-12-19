@@ -1,4 +1,4 @@
-![World map logo](logo.svg)
+![World map logo](logo.webp)
 
 # World map
 

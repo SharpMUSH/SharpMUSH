@@ -276,19 +276,19 @@
     <EmbeddedResource Include="Mudlet\config.lua;Mudlet\sharpmush-ui.lua">
       <LogicalName>SharpMUSH.Server.Mudlet.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
-    <!-- Each bundled package's README, and the pictures beside it (logo.svg and shots/): the Packages page shows the
-         README (BundledPackages.Readme) with the pictures it names, which BundledPackages.Files reads as
-         <id>.files.<path>, a folder separator as a dot. A bundled package without a README gets one written from
-         its manifest. -->
+    <!-- Each bundled package's README, and the pictures beside it (logo.webp, the small logo.svg icon and
+         shots/): the Packages page shows the README (BundledPackages.Readme) with the pictures it names, which
+         BundledPackages.Files reads as <id>.files.<path>, a folder separator as a dot. A bundled package without
+         a README gets one written from its manifest. -->
     <EmbeddedResource Include="..\examples\packages\**\README.md" Exclude="..\examples\packages\README.md">
       <PackageId>$([System.String]::Copy('%(RecursiveDir)').TrimEnd('\/'))</PackageId>
       <Link>BundledPackages\%(PackageId).README.md</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.%(PackageId).README.md</LogicalName>
     </EmbeddedResource>
-    <EmbeddedResource Include="..\examples\packages\*\logo.svg">
+    <EmbeddedResource Include="..\examples\packages\**\logo.svg;..\examples\packages\**\logo.webp">
       <PackageId>$([System.String]::Copy('%(RecursiveDir)').TrimEnd('\/'))</PackageId>
-      <Link>BundledPackages\%(PackageId)\logo.svg</Link>
-      <LogicalName>SharpMUSH.Server.BundledPackages.%(PackageId).files.logo.svg</LogicalName>
+      <Link>BundledPackages\%(PackageId)\%(Filename)%(Extension)</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.%(PackageId).files.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="..\examples\packages\**\shots\*.webp">
       <PackageId>$([System.String]::Copy('%(RecursiveDir)').Replace('\','/').TrimEnd('/').Replace('/shots',''))</PackageId>

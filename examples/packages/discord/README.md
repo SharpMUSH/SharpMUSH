@@ -1,4 +1,4 @@
-![Discord link logo](logo.svg)
+![Discord link logo](logo.webp)
 
 # Discord link
 

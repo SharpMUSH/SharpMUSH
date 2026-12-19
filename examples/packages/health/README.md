@@ -1,4 +1,4 @@
-![Game health logo](logo.svg)
+![Game health logo](logo.webp)
 
 # Game health
 

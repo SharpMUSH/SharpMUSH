@@ -1,4 +1,4 @@
-![Census logo](logo.svg)
+![Census logo](logo.webp)
 
 # census
 

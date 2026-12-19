@@ -1,4 +1,4 @@
-![Alts logo](logo.svg)
+![Alts logo](logo.webp)
 
 # alts
 

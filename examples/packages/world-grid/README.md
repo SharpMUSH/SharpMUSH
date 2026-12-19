@@ -1,4 +1,4 @@
-![World grid logo](logo.svg)
+![World grid logo](logo.webp)
 
 # World grid
 
