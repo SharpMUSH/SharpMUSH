@@ -9,7 +9,11 @@
 // going away (a reload comes back to it). A tab that stops pinging is taken to have gone: it is told its hold was let
 // go, so a page that was only frozen (a phone in another app) reconnects when it wakes rather than talking to nothing.
 // A tab that finds the socket dead (its ping went unanswered) drops it for every tab, which all connect again.
+//
+// The reads the portal repeats for a character (shared-polls.js) run here too, once for the browser's tabs.
 "use strict";
+
+importScripts("shared-polls.js");
 
 var BACKLOG = 1000;
 var LINGER_MS = 10000;
@@ -20,6 +24,13 @@ var STALE_MS = 20000;
 var sessions = {};
 // port -> last time it was heard from
 var ports = new Map();
+
+var polls = self.SharpMUSHSharedPolls({
+    fetch: function (url, init) { return fetch(url, init); },
+    setInterval: function (fn, ms) { return setInterval(fn, ms); },
+    clearInterval: function (id) { clearInterval(id); },
+    now: function () { return Date.now(); }
+});
 
 function frameType(text) {
     if (typeof text !== "string" || text.charAt(0) !== "{") return null;
@@ -257,6 +268,18 @@ function handle(port, message) {
             if (holding) letGo(holding.session, holding.index, !!message.linger);
             return;
         }
+        case "watch":
+            polls.watch(port, message.id, message.key, message.url, message.every, message.token);
+            return;
+        case "refresh":
+            polls.refresh(port, message.id, message.token, message.within);
+            return;
+        case "unwatch":
+            polls.unwatch(port, message.id);
+            return;
+        case "forget":
+            polls.forget(port);
+            return;
     }
 }
 
@@ -266,6 +289,9 @@ function sweep() {
     ports.forEach(function (seen, port) {
         if (now - seen < STALE_MS) return;
         ports.delete(port);
+        polls.forget(port);
+        // Queued on the port: a frozen page reads it when it wakes and watches again.
+        try { port.postMessage({ op: "forgotten" }); } catch (e) { /* gone */ }
         for (var key in sessions) {
             if (!Object.prototype.hasOwnProperty.call(sessions, key)) continue;
             var session = sessions[key];

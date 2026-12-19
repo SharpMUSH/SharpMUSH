@@ -15,6 +15,10 @@ Two version numbers matter:
 - Applications can keep an unread count (package format 1.31, `unread_url`): a route that answers `{ "count": n }` for the viewer. The portal shows the number beside the application's nav entry, as it does beside Mail, and a menu section or group adds up the counts of what it holds. The bundled Boards application (bboards 1.13.0, bboards-app 1.1.0) counts unread posts.
 - The packages that ship with SharpMUSH show a logo and screenshots in their README, on the Packages page under Installed and Browse, and every main bundled package has a README: what it does, its commands, and its add-ons. A bundled package's README can name pictures in folders of the package, such as `shots/sheet.webp`.
 
+### Changed
+
+- Tabs showing the same character share the reads the portal repeats: the browser's shared worker reads each application's unread count and who is online once, on its own timer, and every tab hears the answer.
+
 ### Fixed
 
 - The installed portal app and its push notifications show the SharpMUSH logo; the portal no longer ships the Blazor template's icons.

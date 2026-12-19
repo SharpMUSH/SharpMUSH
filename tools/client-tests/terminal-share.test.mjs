@@ -9,6 +9,7 @@ import vm from 'node:vm';
 const root = new URL('../../SharpMUSH.Client/wwwroot/js/', import.meta.url);
 const workerSource = readFileSync(new URL('terminal-share-worker.js', root), 'utf8');
 const pageSource = readFileSync(new URL('terminal-share.js', root), 'utf8');
+const pollsSource = readFileSync(new URL('shared-polls.js', root), 'utf8');
 
 // Objects made in the scripts' own contexts: compared by what they hold.
 const plain = v => JSON.parse(JSON.stringify(v));
@@ -36,7 +37,7 @@ function clock() {
     };
 }
 
-function worker() {
+function worker({ fetch } = {}) {
     const time = clock();
     const sockets = [];
     class FakeWebSocket {
@@ -50,8 +51,13 @@ function worker() {
     const self = {};
     const context = vm.createContext({
         self, WebSocket: FakeWebSocket, JSON, Date: { now: time.now }, Object, Map,
-        setTimeout: time.setTimeout, clearTimeout: time.clearTimeout, setInterval: time.setInterval
+        setTimeout: time.setTimeout, clearTimeout: time.clearTimeout, setInterval: time.setInterval,
+        clearInterval: time.clearTimeout, Promise, fetch
     });
+    context.importScripts = name => {
+        assert.equal(name, 'shared-polls.js');
+        vm.runInContext(pollsSource, context);
+    };
     vm.runInContext(workerSource, context);
     const tab = () => {
         const heard = [];
@@ -296,6 +302,108 @@ test('a joining tab hears which backlog frames a tab alerted for, and alerts for
     const c = tab();
     c.say({ op: 'attach', id: 1, key: 'k', url: 'ws://game/ws' });
     assert.deepEqual(plain(c.last('opened').heard), [true, true, true], 'b alerted for it');
+});
+
+// A fetch the test answers: each call waits until answer(status, body).
+function server() {
+    const asked = [];
+    const fetch = (url, init) => new Promise(resolve => asked.push({
+        url, auth: init.headers.Authorization ?? null,
+        answer: (status, body) => resolve({ status, text: () => Promise.resolve(body) })
+    }));
+    return { asked, fetch };
+}
+
+const settle = () => new Promise(resolve => setImmediate(resolve));
+
+test('the worker reads a watched route once for every tab watching it, and hands each the answer', async () => {
+    const game = server();
+    const { tab, time } = worker({ fetch: game.fetch });
+    const a = tab();
+    const b = tab();
+    a.say({ op: 'watch', id: 1, key: 'ann', url: 'https://game/http/online', every: 30000, token: 'ta' });
+    b.say({ op: 'watch', id: 4, key: 'ann', url: 'https://game/http/online', every: 30000, token: 'tb' });
+    assert.equal(game.asked.length, 1, 'b waits for the read a started');
+    game.asked[0].answer(200, '[1]');
+    await settle();
+    assert.deepEqual(plain(a.last('polled')), { op: 'polled', id: 1, status: 200, body: '[1]' });
+    assert.deepEqual(plain(b.last('polled')), { op: 'polled', id: 4, status: 200, body: '[1]' });
+
+    // The tabs ping while they live, as a page does.
+    const live = ms => { for (let t = 0; t < ms; t += 5000) { a.say({ op: 'ping' }); b.say({ op: 'ping' }); time.advance(5000); } };
+    live(30000);
+    assert.equal(game.asked.length, 2, 'one read on the timer for both');
+    live(30000);
+    assert.equal(game.asked.length, 2, 'a tick while a read is under way leaves it to finish');
+    game.asked[1].answer(200, '[2]');
+    await settle();
+    assert.equal(a.last('polled').body, '[2]');
+    assert.equal(b.last('polled').body, '[2]');
+
+    const c = tab();
+    c.say({ op: 'watch', id: 2, key: 'bea', url: 'https://game/http/online', every: 30000, token: 'tc' });
+    assert.equal(game.asked.length, 3, 'another character is another read');
+});
+
+test('a tab that watches later is answered from the last read while it is fresh, and a refresh reads for everyone', async () => {
+    const game = server();
+    const { tab, time } = worker({ fetch: game.fetch });
+    const a = tab();
+    a.say({ op: 'watch', id: 1, key: 'ann', url: 'u', every: 60000, token: 'ta' });
+    game.asked[0].answer(200, '{"count":3}');
+    await settle();
+
+    time.advance(10000);
+    const b = tab();
+    b.say({ op: 'watch', id: 1, key: 'ann', url: 'u', every: 60000, token: 'tb' });
+    assert.equal(game.asked.length, 1);
+    assert.equal(b.last('polled').body, '{"count":3}');
+
+    b.say({ op: 'refresh', id: 1, token: 'tb', within: 60000 });
+    assert.equal(game.asked.length, 1, 'an answer within the minute will do');
+    b.say({ op: 'refresh', id: 1, token: 'tb', within: 0 });
+    assert.equal(game.asked.length, 2);
+    assert.equal(game.asked[1].auth, 'Bearer tb', 'with the token given last');
+    game.asked[1].answer(200, '{"count":0}');
+    await settle();
+    assert.equal(a.last('polled').body, '{"count":0}', 'a hears what b asked for');
+});
+
+test('a token the server refuses is tried with another watching tab\'s before the refusal is passed on', async () => {
+    const game = server();
+    const { tab } = worker({ fetch: game.fetch });
+    const a = tab();
+    const b = tab();
+    a.say({ op: 'watch', id: 1, key: 'ann', url: 'u', every: 0, token: 'ta' });
+    game.asked[0].answer(200, 'x');
+    await settle();
+    b.say({ op: 'refresh', id: 1, token: null, within: 0 });
+    b.say({ op: 'watch', id: 1, key: 'ann', url: 'u', every: 0, token: 'tb' });
+    b.say({ op: 'refresh', id: 1, token: 'tb', within: 0 });
+    assert.equal(game.asked[1].auth, 'Bearer tb');
+    game.asked[1].answer(401, '');
+    await settle();
+    assert.equal(game.asked[2].auth, 'Bearer ta');
+    game.asked[2].answer(200, 'y');
+    await settle();
+    assert.equal(b.last('polled').status, 200);
+});
+
+test('the timer stops once no tab watches, and a page let go of is told to watch again', async () => {
+    const game = server();
+    const { tab, time } = worker({ fetch: game.fetch });
+    const a = tab();
+    a.say({ op: 'watch', id: 1, key: 'ann', url: 'u', every: 1000, token: 't' });
+    game.asked[0].answer(200, 'x');
+    await settle();
+    a.say({ op: 'unwatch', id: 1 });
+    time.advance(5000);
+    assert.equal(game.asked.length, 1);
+
+    const b = tab();
+    b.say({ op: 'watch', id: 2, key: 'ann', url: 'u', every: 1000, token: 't' });
+    time.advance(20000);
+    assert.ok(b.heard.some(m => m.op === 'forgotten'), 'a page that stopped pinging hears it on waking');
 });
 
 test('a pong is passed to the tabs but kept out of the backlog', () => {

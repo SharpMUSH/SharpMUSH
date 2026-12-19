@@ -14,7 +14,8 @@ public class CharacterDirectoryService(IHttpClientFactory httpClientFactory, ILo
 	: ICharacterPictures
 {
 	private const string CharactersRoute = "http/characters";
-	private const string OnlineRoute = "http/online";
+	/// <summary>The route of who is connected.</summary>
+	public const string OnlineRoute = "http/online";
 
 	// Each read is a softcode iteration over every player, draws on the softcode HTTP rate limit, and one
 	// page has several readers (the page, the sidebar, the aside widgets, the wiki's mentions, the home
@@ -113,7 +114,7 @@ public class CharacterDirectoryService(IHttpClientFactory httpClientFactory, ILo
 	/// other unanswered request; a caller's own cancellation never reaches here, because the shared
 	/// request carries no caller's token.
 	/// </remarks>
-	private static ApiResult<IReadOnlyList<CharacterSummary>> Parse(string body)
+	public static ApiResult<IReadOnlyList<CharacterSummary>> Parse(string body)
 	{
 		try
 		{

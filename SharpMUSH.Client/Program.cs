@@ -62,6 +62,8 @@ builder.Services.AddSingleton<DiscordAdminService>();
 builder.Services.AddSingleton<MailService>();
 // The inbox's unread count and new-mail notices, for the navigation and the Mail sidebar.
 builder.Services.AddSingleton<MailWatch>();
+// Reads repeated for the acting character, made once for every tab showing it (js/shared-polls.js).
+builder.Services.AddSingleton<ISharedPolls, SharedPolls>();
 builder.Services.AddSingleton<AppUnreadCounts>();
 builder.Services.AddSingleton<ICommHistory, CommHistoryService>();
 // Scene data is served by the server API; the WASM client has no local ISceneService

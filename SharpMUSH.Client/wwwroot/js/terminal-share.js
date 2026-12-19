@@ -23,6 +23,9 @@
     var nextId = 1;
     var attachments = {};
     var pending = {};
+    // id -> { port, dotnet, key, url, every, token }: this tab's watches (shared-polls.js).
+    var watches = {};
+    var localPolls = null;
 
     function workerUrl() {
         return new URL("js/terminal-share-worker.js", document.baseURI).href;
@@ -48,8 +51,35 @@
                     delete attachments[id];
                 }
             }
+            port.postMessage({ op: "forget" });
         });
         return port;
+    }
+
+    // Polls of the tab's own, where there is no shared worker: the same reads, made for this tab alone.
+    function pollsHere() {
+        if (localPolls !== null) return localPolls;
+        var engine = window.SharpMUSHSharedPolls({
+            fetch: function (url, init) { return window.fetch(url, init); },
+            setInterval: function (fn, ms) { return window.setInterval(fn, ms); },
+            clearInterval: function (id) { window.clearInterval(id); },
+            now: function () { return Date.now(); }
+        });
+        var here = { postMessage: function (message) { receive(message); } };
+        localPolls = {
+            postMessage: function (message) {
+                switch (message.op) {
+                    case "watch": engine.watch(here, message.id, message.key, message.url, message.every, message.token); return;
+                    case "refresh": engine.refresh(here, message.id, message.token, message.within); return;
+                    case "unwatch": engine.unwatch(here, message.id); return;
+                }
+            }
+        };
+        return localPolls;
+    }
+
+    function watchMessage(id, watch) {
+        return { op: "watch", id: id, key: watch.key, url: watch.url, every: watch.every, token: watch.token };
     }
 
     // Sockets of the tab's own, answering as the worker does.
@@ -132,6 +162,13 @@
     }
 
     function receive(message) {
+        if (message && message.op === "forgotten") {
+            // The worker let go of this page while it was frozen: its watches go to it again.
+            for (var w in watches) {
+                if (Object.prototype.hasOwnProperty.call(watches, w) && watches[w].port === port) port.postMessage(watchMessage(Number(w), watches[w]));
+            }
+            return;
+        }
         if (!message || typeof message.id !== "number") return;
         switch (message.op) {
             case "opened":
@@ -154,6 +191,11 @@
                 // A hold this tab let go of since says nothing about what it marks now.
                 if (attachments[message.id] && window.SharpMUSH.TabBadge) window.SharpMUSH.TabBadge.clear();
                 return;
+            case "polled": {
+                var watch = watches[message.id];
+                if (watch) watch.dotnet.invokeMethodAsync("Polled", message.status, message.body === undefined ? null : message.body);
+                return;
+            }
             case "closed":
                 deliver(message.id, "Closed");
                 if (attachments[message.id] && attachments[message.id].started) delete attachments[message.id];
@@ -239,6 +281,33 @@
                 if (Object.prototype.hasOwnProperty.call(attachments, id) && attachments[id].othersInFront > 0) return true;
             }
             return false;
+        },
+
+        // Watches url (an absolute address) for the character key every ms, with the tab's session token: once for
+        // every tab of the browser that watches it, through the shared worker. dotnet hears Polled(status, body), with
+        // status 0 when the server was not reached. Answers the watch's id.
+        watch: function (key, url, every, token, dotnet) {
+            var p = connect() || pollsHere();
+            var id = nextId++;
+            var watch = { port: p, dotnet: dotnet, key: key, url: url, every: every, token: token || null };
+            watches[id] = watch;
+            p.postMessage(watchMessage(id, watch));
+            return id;
+        },
+
+        // Reads it now for every tab watching, unless an answer younger than within ms is there.
+        refresh: function (id, token, within) {
+            var watch = watches[id];
+            if (!watch) return;
+            if (token) watch.token = token;
+            watch.port.postMessage({ op: "refresh", id: id, token: token || null, within: within || 0 });
+        },
+
+        unwatch: function (id) {
+            var watch = watches[id];
+            if (!watch) return;
+            delete watches[id];
+            watch.port.postMessage({ op: "unwatch", id: id });
         },
 
         send: function (id, text) {
