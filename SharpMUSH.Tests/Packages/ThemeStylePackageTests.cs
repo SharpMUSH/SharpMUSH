@@ -292,6 +292,12 @@ public class ThemeStylePackageTests
 			.IsEqualTo("@keyframes p--steps { to { opacity: .5; } } :scope { animation: p--steps 1s steps(2, end); }");
 
 	[Test]
+	public async Task ASelectorThatLooksLikeAnAnimationDeclarationIsLeftAlone()
+		=> await Assert.That(ThemeStyleChoiceCss.OwnKeyframes(
+				":scope .animation:empty { animation: empty 1s; } @keyframes empty { to { opacity: 0; } }", "p--"))
+			.IsEqualTo(":scope .animation:empty { animation: p--empty 1s; } @keyframes p--empty { to { opacity: 0; } }");
+
+	[Test]
 	public async Task AStylesheetDeclaringNoAnimationIsUnchanged()
 		=> await Assert.That(ThemeStyleChoiceCss.OwnKeyframes(Sparks, "choice-selection-sparks--")).IsEqualTo(Sparks);
 

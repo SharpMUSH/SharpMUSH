@@ -101,6 +101,7 @@ public static class ThemeStyleChoiceCss
 		var important = false;
 		var keyframes = new HashSet<string>(StringComparer.Ordinal);
 		var idents = new List<(int, int)>();
+		var pending = new List<(int, int)>();
 		var atRules = new List<string>();
 		var unnamedKeyframes = new List<string>();
 		var afterKeyframes = false;
@@ -177,10 +178,14 @@ public static class ThemeStyleChoiceCss
 				var function = At(css, i) == '(';
 				if (!escaped && !unit && (afterKeyframes || (animationValue && !function)))
 				{
-					idents.Add((start, length));
 					if (afterKeyframes)
 					{
+						idents.Add((start, length));
 						keyframes.Add(css.Substring(start, length));
+					}
+					else
+					{
+						pending.Add((start, length));
 					}
 				}
 
@@ -197,6 +202,13 @@ public static class ThemeStyleChoiceCss
 			}
 			else if (c is ';' or '{' or '}')
 			{
+				// A declaration ends at ';' or '}'; a '{' shows the "property:" was a selector such as .animation:empty.
+				if (c != '{')
+				{
+					idents.AddRange(pending);
+				}
+
+				pending.Clear();
 				animationValue = false;
 			}
 
@@ -209,6 +221,8 @@ public static class ThemeStyleChoiceCss
 			i++;
 		}
 
+		idents.AddRange(pending);
+		idents.Sort();
 		return new Scanned(important, atRules, keyframes, unnamedKeyframes, idents);
 	}
 
