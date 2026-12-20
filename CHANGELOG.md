@@ -11,6 +11,7 @@ Two version numbers matter:
 
 ### Added
 
+- New players are basic-locked to themselves (`@lock me==me`), so nobody else can pick them up with `get`. The `player_basic_lock` option (`help @config player lock`) sets the lock; empty sets none, and a key that is not a lock is refused. Imported players keep their own locks.
 - Themes can colour the band across the top of every card (Card heading, in the theme editor's Complex and Custom modes, or `--card-head` in a stylesheet's `:root`). The portal works out the card's title, secondary text, links and buttons on the band so they read on it, and the editor shows the band with them. A stylesheet's button fill and ink (`--button-fill`, `--button-press-fill`, `--button-ink`) reach every primary filled button whatever the button style, and `--kicker-ink` colours the line above a page title.
 - Themes can set their own status colours (danger, success, info, special, secret) in the theme editor or a stylesheet's `:root`; each is moved until it reads, and a reader's colour vision still wins. A stylesheet can also lay a picture behind the page (`--page-backdrop`), over the rail, phone top bar and phone sidebar (`--rail-fill`, `--topbar-fill`, `--sidebar-fill`, with glass and edge settings), frame every card (`--card-frame`), set an emblem beside page titles (`--page-emblem`) and draw dividers (`--divider`).
 - A theme stylesheet that sets a colour where the contrast report cannot read it (outside a plain `:root` rule, or not as `#rrggbb`) saves with a warning instead of being refused.

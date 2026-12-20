@@ -12098,6 +12098,14 @@
     "file": "sharpconf.md"
   },
   {
+    "id": "legacy:@config player lock",
+    "lookup": "@config player lock",
+    "title": "@config player lock",
+    "aliases": [],
+    "sections": [],
+    "file": "sharpconf.md"
+  },
+  {
     "id": "legacy:@config funcs",
     "lookup": "@config funcs",
     "title": "@config funcs",
