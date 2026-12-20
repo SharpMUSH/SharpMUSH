@@ -25,7 +25,7 @@ Two version numbers matter:
 
 ### Fixed
 
-- On a phone or tablet, the multi-character client no longer flickers under a theme with moving light, such as Cyberpunk's neon rain: the page's own background, hidden under Play, stops drawing behind it.
+- Cyberpunk's neon rain no longer makes a phone flicker. The rain falls without the browser redrawing the window on every frame, and it looks the same as before. On a phone or tablet the multi-character client also stops drawing the page's own background, which Play covers completely.
 - The installed portal app and its push notifications show the SharpMUSH logo; the portal no longer ships the Blazor template's icons.
 - Several tabs showing one character play each sound, raise each notification and keep each line in the saved log once, not once per tab: one tab does it for all of them, the one in front if there is one. Opening another tab no longer sounds or logs again for the lines it catches up on.
 - While the server restarts during an update, the portal says the server is not answering and may be restarting instead of printing the proxy's whole HTML error page (a Cloudflare 502, for one). Any 502, 503 or 504 that carries no reason from the game reads this way, and an HTML body is never shown as a reason.
