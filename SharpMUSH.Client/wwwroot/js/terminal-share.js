@@ -8,17 +8,30 @@
 // phone that changed networks under it) would hold up every later one. Live frames wait here until start(), so the backlog the
 // C# side queues comes ahead of them. A tab pings the worker while it lives and lets go of its sockets when it is
 // hidden for good (pagehide), so the worker knows when no tab is left.
+//
+// A shared worker can end under a page without a word: Chrome on Android ends one when the browser goes to the
+// background and comes back. The page's port then takes every message and answers none, so every attach would wait
+// out its timeout, every try after it too, and only a reload would connect. So an attach asks the worker for a pong as
+// it goes; a worker that does not answer within WORKER_ANSWER_MS is let go of, and what waited on it goes to a new
+// worker, or, when the new one does not answer either, to sockets of the tab's own.
 (function () {
     "use strict";
     window.SharpMUSH = window.SharpMUSH || {};
 
     // Raised when the messages between the page and the worker change, so a page never talks to a worker of
     // another version still running for older tabs.
-    var VERSION = 4;
+    var VERSION = 5;
     var PING_MS = 5000;
     var ATTACH_TIMEOUT_MS = 30000;
+    var WORKER_ANSWER_MS = 2000;
 
     var port = null;
+    var pinger = null;
+    // The timer of a check of the worker under way: any message from the worker ends it.
+    var checking = null;
+    // Workers that went without answering; after two, the tab keeps to sockets and reads of its own.
+    var lostWorkers = 0;
+    var pageHideHooked = false;
     var local = null;
     var nextId = 1;
     var attachments = {};
@@ -33,27 +46,91 @@
 
     function connect() {
         if (port !== null) return port;
-        if (typeof window.SharedWorker !== "function") return null;
+        if (typeof window.SharedWorker !== "function" || lostWorkers >= 2) return null;
+        var opened;
         try {
             var worker = new window.SharedWorker(workerUrl(), { name: "sharpmush-terminal-" + VERSION });
-            port = worker.port;
+            opened = worker.port;
         } catch (e) {
             return null;
         }
-        port.onmessage = function (event) { receive(event.data); };
-        port.start();
-        window.setInterval(function () { port.postMessage({ op: "ping" }); }, PING_MS);
-        window.addEventListener("pagehide", function (event) {
-            if (event.persisted) return;
-            for (var id in attachments) {
-                if (Object.prototype.hasOwnProperty.call(attachments, id) && attachments[id].port === port) {
-                    port.postMessage({ op: "detach", id: Number(id), linger: true });
-                    delete attachments[id];
+        port = opened;
+        opened.onmessage = function (event) {
+            // A worker let go of that answers after all: what it says went to nobody this tab still listens for.
+            if (opened !== port) return;
+            heard();
+            receive(event.data);
+        };
+        opened.start();
+        pinger = window.setInterval(function () { opened.postMessage({ op: "ping" }); }, PING_MS);
+        if (!pageHideHooked) {
+            pageHideHooked = true;
+            window.addEventListener("pagehide", function (event) {
+                if (event.persisted || port === null) return;
+                for (var id in attachments) {
+                    if (Object.prototype.hasOwnProperty.call(attachments, id) && attachments[id].port === port) {
+                        port.postMessage({ op: "detach", id: Number(id), linger: true });
+                        delete attachments[id];
+                    }
                 }
-            }
-            port.postMessage({ op: "forget" });
-        });
+                port.postMessage({ op: "forget" });
+            });
+        }
         return port;
+    }
+
+    // The worker said something: it is there.
+    function heard() {
+        if (checking === null) return;
+        window.clearTimeout(checking);
+        checking = null;
+    }
+
+    // Asks the worker to answer; one that stays silent is let go of (lost).
+    function check() {
+        if (port === null || checking !== null) return;
+        checking = window.setTimeout(function () {
+            checking = null;
+            lost();
+        }, WORKER_ANSWER_MS);
+        port.postMessage({ op: "ping" });
+    }
+
+    // The worker went without a word. Its sockets went with it: an attach still waiting is asked again of the next
+    // worker (or of the tab itself), one already answered hears its socket closed, so its connection is made again,
+    // and the watches go to whatever reads for the tab now.
+    function lost() {
+        var gone = port;
+        if (gone === null) return;
+        port = null;
+        lostWorkers++;
+        if (pinger !== null) window.clearInterval(pinger);
+        pinger = null;
+        // Should it be only slow, it lets go of what it holds for this tab.
+        try { gone.postMessage({ op: "forget" }); } catch (e) { /* gone */ }
+        var next = connect() || localPort();
+        if (next === port) check();
+        for (var id in attachments) {
+            if (!Object.prototype.hasOwnProperty.call(attachments, id)) continue;
+            var held = attachments[id];
+            if (held.port !== gone) continue;
+            try { gone.postMessage({ op: "detach", id: Number(id), linger: false }); } catch (e) { /* gone */ }
+            if (pending[id]) {
+                held.port = next;
+                next.postMessage({ op: "attach", id: Number(id), key: held.key, url: held.url });
+                continue;
+            }
+            deliver(Number(id), "Closed");
+            if (held.started) delete attachments[id];
+            else held.closed = true;
+        }
+        var reads = null;
+        for (var w in watches) {
+            if (!Object.prototype.hasOwnProperty.call(watches, w) || watches[w].port !== gone) continue;
+            reads = reads || connect() || pollsHere();
+            watches[w].port = reads;
+            reads.postMessage(watchMessage(Number(w), watches[w]));
+        }
     }
 
     // Polls of the tab's own, where there is no shared worker: the same reads, made for this tab alone.
@@ -210,18 +287,21 @@
         attach: function (key, url, dotnet, ticket) {
             var p = (key === null || key === undefined) ? localPort() : (connect() || localPort());
             var id = nextId++;
-            attachments[id] = { dotnet: dotnet, port: p, started: false, queue: [], closed: false, ticket: ticket };
+            var held = { dotnet: dotnet, port: p, started: false, queue: [], closed: false, ticket: ticket, key: key, url: url };
+            attachments[id] = held;
             return new Promise(function (resolve) {
                 var timer = window.setTimeout(function () { answer({ op: "failed" }); }, ATTACH_TIMEOUT_MS);
                 function answer(message) {
                     window.clearTimeout(timer);
                     delete pending[id];
                     var opened = message.op === "opened";
+                    // Asked again of another worker, or of the tab, if the one first asked went meanwhile.
+                    var at = held.port;
                     if (!opened) {
                         delete attachments[id];
-                        p.postMessage({ op: "detach", id: id, linger: false });
+                        at.postMessage({ op: "detach", id: id, linger: false });
                     } else {
-                        p.postMessage({ op: "front", id: id, front: inFrontNow() });
+                        at.postMessage({ op: "front", id: id, front: inFrontNow() });
                     }
                     resolve({
                         id: id,
@@ -236,6 +316,8 @@
                 answer.ticket = ticket;
                 pending[id] = answer;
                 p.postMessage({ op: "attach", id: id, key: key, url: url });
+                // The worker may have gone while the page was away: it must answer, or the attach goes elsewhere.
+                if (p === port) check();
             });
         },
 
