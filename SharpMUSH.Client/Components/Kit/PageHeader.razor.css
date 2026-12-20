@@ -5,6 +5,17 @@
 	flex-wrap: wrap;
 	align-items: flex-end;
 	gap: var(--space-4) var(--space-5);
+	/* A theme's emblem at the right of every page title (--page-emblem: background layers, such as
+	   url(...) right center / 64px no-repeat), with --page-emblem-room kept clear for it. Phones leave it out. */
+	background: var(--page-emblem, none);
+	padding-right: var(--page-emblem-room, 0px);
+}
+
+@media (max-width: 760px) {
+	.kit-page-head {
+		background: none;
+		padding-right: 0;
+	}
 }
 
 .kit-page-text {

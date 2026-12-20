@@ -252,6 +252,21 @@
                                                          OnChange="value => SetToken(token, value)" />
                                     }
                                 </div>
+                                <h4 class="adm-theme-subtitle">@Loc["AdmThemesStatus"]</h4>
+                                <p class="adm-theme-hint">@Loc["AdmThemesStatusHint"]</p>
+                                <div class="adm-theme-tokens" id="theme-status">
+                                    @foreach (var token in ThemeTokens.Status)
+                                    {
+                                        <ThemeTokenInput Token="@token" Label="@Loc[TokenKey(token)]" Value="@DecorativeValue(token)" Disabled="locked"
+                                                         OnChange="value => SetToken(token, value)" />
+                                    }
+                                    @if (ThemeTokens.Status.Any(_draft.Tokens.ContainsKey))
+                                    {
+                                        <MudButton Variant="Variant.Text" Size="Size.Small" Disabled="locked" OnClick="ResetStatus" id="theme-status-reset">
+                                            @Loc["AdmThemesStatusReset"]
+                                        </MudButton>
+                                    }
+                                </div>
                                 <h4 class="adm-theme-subtitle">@Loc["AdmThemesCardHead"]</h4>
                                 <p class="adm-theme-hint">@Loc["AdmThemesCardHeadHint"]</p>
                                 <div class="adm-theme-tokens" id="theme-card-head">
@@ -692,6 +707,17 @@
         if (SharpMUSH.Library.Models.Portal.ThemeColor.TryParse(value, out var color))
         {
             _draft!.Tokens[token] = color.Hex;
+        }
+
+        Edited();
+    }
+
+    /// <summary>The theme goes back to the portal's status colours.</summary>
+    private void ResetStatus()
+    {
+        foreach (var token in ThemeTokens.Status)
+        {
+            _draft!.Tokens.Remove(token);
         }
 
         Edited();

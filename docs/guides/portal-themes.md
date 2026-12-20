@@ -148,6 +148,11 @@ portal draws the band in that colour and works out the title (`--card-title-ink`
 4.5:1 and otherwise moved toward white or black until it does. The page then carries `data-card-head="filled"`
 (`plain` otherwise), which re-inks the buttons in the band. The editor shows the band with its three inks.
 
+The status colours (`danger`, `success`, `info`, `special`, `secret`) are optional too, under **Status colours**. A
+theme that sets one starts from it instead of the portal's; either way it is moved until it reads on the page and its
+surfaces at 4.5:1, and MudBlazor's matching colours follow. A reader who chose a colour vision gets the colours made
+for it, whatever the theme sets.
+
 ### Generating colours
 
 The **Generate colours** panel makes all thirteen from a MarkupString `ThemePalette`, the same palettes the game's
@@ -297,7 +302,8 @@ The editor has three modes, stored as the `mode` style token:
 
 - **Simple**: one menu per setting. A texture, frame, ornament or effect picks all its parts
   (`ThemeStyles.Frames`, `Ornaments`, `Effects`); a theme's own part values are ignored.
-- **Complex**: a menu per part (`ThemeStyles.PartKeys`), the two decorative colours, and the card heading colour.
+- **Complex**: a menu per part (`ThemeStyles.PartKeys`), the two decorative colours, the status colours and the card
+  heading colour.
 - **Custom**: Complex, and the theme's stylesheet. Only a Custom theme's stylesheet applies; a theme with a
   stylesheet and no mode counts as Custom.
 
@@ -336,11 +342,11 @@ the sign to double it.
 | Text | `--text`, `--text-dim`, `--text-faint`, `--rail-ink` (rail icons, derived from `--text-dim` so they read on the rail), `--title-color`, `--code-text`, `--card-title-ink`, `--card-head-ink`, `--card-head-link` (a card's title, secondary text and buttons, and links on its heading band; derived from `--card-head` when that is set), `--kicker-ink` (the line above a page title; `--text-faint` by default) |
 | Lines | `--border`, `--border-soft` |
 | Accent | `--accent`, `--accent-dim`, `--accent-on` (text on an accent fill), `--rail-accent` (the accent on the icon rail, derived so it stands out from the rail), `--accent-2`, `--accent-3` (decorative, drawings only) |
-| Status | `--warn`, `--link-missing`, `--danger`, `--success`, `--info`, `--special`, `--secret` |
+| Status | `--warn`, `--link-missing`, `--danger`, `--success`, `--info`, `--special`, `--secret` (each optional; set in `:root`, the theme's starts from it) |
 | Syntax | `--syntax-command`, `--syntax-function`, `--syntax-substitution`, `--syntax-dbref`, `--syntax-reference`, `--syntax-at-command`, `--syntax-danger` (softcode); `--syntax-string`, `--syntax-link`, `--syntax-heading`, `--syntax-emphasis` (help) |
 | Shape | `--radius`, `--radius-lg`, `--radius-card`, `--radius-row`, `--card-border-style`, `--card-border-width`, `--card-shadow`, `--elev-1` (a lifted card's shadow), `--shadow`, `--button-fill`, `--button-ink`, `--button-shadow` (primary filled buttons' fill layers, words and edge) |
 | Type | `--font-ui`, `--font-display`, `--font-mono`, `--font-kicker` (the small uppercase labels), `--kicker-tracking`, `--font-title-weight`, `--title-transform`, `--title-tracking`, `--title-style` |
-| Decoration | `--texture`, `--texture-size`, `--texture-opacity`, `--texture-mask-<colour>` and `--texture-ink-<colour>` (colour: `text`, `accent`, `accent-2`, `accent-3`, `border`), `--letterbox-h` and `--letterbox-bg` (bars across the top and bottom of the window right of the rail that stay put while the page scrolls, under the section sidebar, and the background layers drawn in them; wide screens only), `--pagebar-bg` and `--pagebar-glass` (the section sidebar's background and the backdrop-filter behind it), `--card-marks`, `--hero-marks` (over the Home hero), `--card-mask-<colour>` and `--card-ink-<colour>` (also `grain`), `--logo-inner` (the SharpMUSH mark's inner strokes), `--ornament-before`, `--ornament-after`, `--title-underline`, `--title-underline-height`, `--title-underline-pad`, `--title-shadow`, `--image-filter` |
+| Decoration | `--page-backdrop` (layers over the page, under everything), `--rail-fill` and `--rail-glass`, `--topbar-fill`, `--topbar-glass` and `--topbar-edge`, `--sidebar-fill` and `--sidebar-edge` (layers over the rail, the phone top bar and the phone sidebar, their backdrop-filter and their rule), `--card-frame` (a border-image framing every card), `--page-emblem` and `--page-emblem-room` (a picture at the right of page titles, left out on phones, and the room kept for it), `--divider` and `--divider-width` (a border-image along dividers and wiki rules), `--texture`, `--texture-size`, `--texture-opacity`, `--texture-mask-<colour>` and `--texture-ink-<colour>` (colour: `text`, `accent`, `accent-2`, `accent-3`, `border`), `--letterbox-h` and `--letterbox-bg` (bars across the top and bottom of the window right of the rail that stay put while the page scrolls, under the section sidebar, and the background layers drawn in them; wide screens only), `--pagebar-bg` and `--pagebar-glass` (the section sidebar's background and the backdrop-filter behind it), `--card-marks`, `--hero-marks` (over the Home hero), `--card-mask-<colour>` and `--card-ink-<colour>` (also `grain`), `--logo-inner` (the SharpMUSH mark's inner strokes), `--ornament-before`, `--ornament-after`, `--title-underline`, `--title-underline-height`, `--title-underline-pad`, `--title-shadow`, `--image-filter` |
 
 `ThemeStylesheet.Variables` is the list the starter is written from.
 

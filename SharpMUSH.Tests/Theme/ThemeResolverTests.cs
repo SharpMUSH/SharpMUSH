@@ -464,4 +464,28 @@ public class ThemeResolverTests
 		await Assert.That(ThemeResolver.Validate(tokens)).IsEmpty();
 		await Assert.That(ThemeResolver.Resolve(BuiltInThemes.Phosphor with { Tokens = tokens }).Token("card-head-bg")).IsEqualTo("#dcbd88");
 	}
+
+	[Test]
+	public async Task AThemesOwnStatusColourIsWhereItsColourStarts()
+	{
+		var tokens = new Dictionary<string, string>(BuiltInThemes.Daylight.Tokens) { ["info"] = "#2a4f78", ["danger"] = "#ffeeee" };
+		var theme = ThemeResolver.Resolve(BuiltInThemes.Daylight with { Tokens = tokens });
+		var page = ThemeColor.Parse(theme.Token(ThemeTokens.Background));
+
+		await Assert.That(ThemeResolver.Validate(tokens)).IsEmpty();
+		await Assert.That(theme.Token("info")).IsEqualTo("#2a4f78");
+		// Too pale for a light page: moved until it reads.
+		await Assert.That(theme.Token("danger")).IsNotEqualTo("#ffeeee");
+		await Assert.That(ThemeColor.Contrast(ThemeColor.Parse(theme.Token("danger")), page)).IsGreaterThanOrEqualTo(ThemeTokens.TextContrast);
+		await Assert.That(theme.Token("success")).IsEqualTo(ThemeResolver.Resolve(BuiltInThemes.Daylight).Token("success"));
+	}
+
+	[Test]
+	public async Task AReadersColourVisionWinsOverAThemesStatusColours()
+	{
+		var theme = BuiltInThemes.Daylight with { Tokens = new Dictionary<string, string>(BuiltInThemes.Daylight.Tokens) { ["info"] = "#2a4f78" } };
+
+		await Assert.That(ThemeResolver.Resolve(theme, vision: ThemeVision.Deutan).Token("info"))
+			.IsEqualTo(ThemeResolver.Resolve(BuiltInThemes.Daylight, vision: ThemeVision.Deutan).Token("info"));
+	}
 }

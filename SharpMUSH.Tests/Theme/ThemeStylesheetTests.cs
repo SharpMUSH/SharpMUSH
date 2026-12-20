@@ -276,4 +276,11 @@ public class ThemeStylesheetTests
 		};
 		await Assert.That(ThemeResolver.Resolve(theme).Parts[ThemeStyles.CardHead]).IsEqualTo(ThemeStyles.CardHeadFilled);
 	}
+
+	[Test]
+	public async Task AStylesheetsStatusColourIsReadFromRootAndAllowedElsewhere()
+	{
+		await Assert.That(ThemeStylesheet.ColorOverrides(":root { --info: #2a4f78; }")["info"]).IsEqualTo("#2a4f78");
+		await Assert.That(ThemeStylesheet.Validate("body { --info: #2a4f78; }")).IsEmpty();
+	}
 }

@@ -8,6 +8,9 @@
 	box-shadow: var(--card-shadow);
 	animation: var(--card-enter);
 	clip-path: var(--card-clip, none);
+	/* A theme's frame picture: a border-image (a nine-slice picture with its slice, width and outset), drawn over
+	   the card's border. */
+	border-image: var(--card-frame, none);
 	display: flex;
 	flex-direction: column;
 	min-width: 0;

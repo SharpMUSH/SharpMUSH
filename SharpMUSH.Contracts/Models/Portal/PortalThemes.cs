@@ -110,6 +110,17 @@ public static class ThemeTokens
 	/// </summary>
 	public static readonly IReadOnlyList<string> Grounds = [CardHead];
 
+	/// <summary>
+	/// The status colours (deletes and denials, allows and results, notices, roles and forms, secret boxes). Each is
+	/// optional: a theme that leaves one out gets the portal's, and a theme that sets one starts from it instead. Either
+	/// way it is moved, as far as it needs, until it reads on the page and its surfaces, and a reader who chose a colour
+	/// vision gets the colours made for it. A stylesheet may set them in a plain <c>:root</c> rule.
+	/// </summary>
+	public static readonly IReadOnlyList<string> Status = ["danger", "success", "info", "special", "secret"];
+
+	/// <summary>The colours a theme may leave out: <see cref="Decorative"/>, <see cref="Grounds"/> and <see cref="Status"/>.</summary>
+	public static readonly IReadOnlyList<string> Optional = [.. Decorative, .. Grounds, .. Status];
+
 	/// <summary>WCAG AA for body text (1.4.3).</summary>
 	public const double TextContrast = 4.5;
 
@@ -875,7 +886,7 @@ public static class ThemeResolver
 						problems.Add($"Style '{name}' is one of {string.Join(", ", choices)}, not '{value}'.");
 					}
 				}
-				else if (ThemeTokens.Decorative.Contains(name) || ThemeTokens.Grounds.Contains(name))
+				else if (ThemeTokens.Optional.Contains(name))
 				{
 					if (!ThemeColor.TryParse(value, out _))
 					{
@@ -917,7 +928,7 @@ public static class ThemeResolver
 				: BuiltInThemes.Phosphor.Tokens[name];
 		}
 
-		foreach (var name in ThemeTokens.Decorative.Concat(ThemeTokens.Grounds))
+		foreach (var name in ThemeTokens.Optional)
 		{
 			if (tokens.TryGetValue(name, out var value) && ThemeColor.TryParse(value, out var color))
 			{
@@ -1088,9 +1099,12 @@ public static class ThemeResolver
 		// and syntax colours of help, the softcode console and highlighted softcode: each readable on the surfaces
 		// it is drawn on, starting from Phosphor's and moved toward white or black as the theme needs.
 		ThemeColor[] grounds = [bg, surface, surface3];
+		// A theme's own status colour is where its colour starts, unless the reader chose a colour vision.
+		var own = ThemeVision.Chosen(vision) is null;
 		foreach (var (name, hex) in ThemeVision.StatusColors(vision, dark))
 		{
-			tokens[name] = ReadableAgainst(ThemeColor.Parse(hex), dark, ThemeTokens.TextContrast, grounds).Hex;
+			var start = own && tokens.TryGetValue(name, out var set) ? set : hex;
+			tokens[name] = ReadableAgainst(ThemeColor.Parse(start), dark, ThemeTokens.TextContrast, grounds).Hex;
 		}
 
 		// tone()'s tertiary colour, the theme's third decorative colour made readable, and its highlight, a background the

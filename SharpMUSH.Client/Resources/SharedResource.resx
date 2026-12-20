@@ -8477,6 +8477,30 @@
   <data name="AdmThemesDecorativeHint" xml:space="preserve">
     <value>Two more colours the drawings use. They never carry text, so they need no contrast.</value>
   </data>
+  <data name="AdmThemesStatus" xml:space="preserve">
+    <value>Status colours</value>
+  </data>
+  <data name="AdmThemesStatusHint" xml:space="preserve">
+    <value>Deletes and denials, allows and results, notices, roles and forms, secret boxes. Each starts from the colour set here and is moved until it reads on the page and its surfaces. A reader who chose a colour vision gets the colours made for it.</value>
+  </data>
+  <data name="AdmThemesStatusReset" xml:space="preserve">
+    <value>Use the portal's status colours</value>
+  </data>
+  <data name="AdmThemeTokenDanger" xml:space="preserve">
+    <value>Danger</value>
+  </data>
+  <data name="AdmThemeTokenSuccess" xml:space="preserve">
+    <value>Success</value>
+  </data>
+  <data name="AdmThemeTokenInfo" xml:space="preserve">
+    <value>Info</value>
+  </data>
+  <data name="AdmThemeTokenSpecial" xml:space="preserve">
+    <value>Special</value>
+  </data>
+  <data name="AdmThemeTokenSecret" xml:space="preserve">
+    <value>Secret</value>
+  </data>
   <data name="AdmThemesCardHead" xml:space="preserve">
     <value>Card heading</value>
   </data>
