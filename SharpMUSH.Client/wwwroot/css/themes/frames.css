@@ -17,7 +17,8 @@
 
 
 /* A card keeps its whole shape unless its marks cut it (--card-clip), and its plain head unless its marks band it
-   (--card-head-*); a preview inside the page starts uncut and unbanded, as do the sidebar's edge and the stat tiles. */
+   (--card-head-*); a preview inside the page starts uncut and unbanded, as do the sidebar's edge and the stat tiles,
+   and it takes none of the page theme's stylesheet hooks (kicker, backdrop, bar fills, frame, emblem, divider). */
 [data-frame-marks] {
 	--card-clip: none;
 	--card-head-bg: initial;
@@ -35,6 +36,28 @@
 	--rail-edge: initial;
 	--tile-edge: initial;
 	--tile-shadow: initial;
+	--kicker-ink: initial;
+	--page-backdrop: initial;
+	--rail-fill: initial;
+	--rail-glass: initial;
+	--topbar-fill: initial;
+	--topbar-glass: initial;
+	--topbar-edge: initial;
+	--sidebar-fill: initial;
+	--sidebar-edge: initial;
+	--card-frame: initial;
+	--page-emblem: initial;
+	--page-emblem-room: initial;
+	--divider: initial;
+	--divider-width: initial;
+}
+/* A theme that colours its card heading band (the card-head token) gets the band from the portal (--card-head-bg) with
+   the title, text and links on it worked out to read on it (--card-title-ink, --card-head-ink, --card-head-link). Here
+   the band takes the card's top corners and runs out to a side card's edges. A frame's own rules, below, may shape it
+   otherwise. */
+[data-card-head="filled"] {
+	--card-head-radius: calc(var(--radius-card) - var(--card-border-width)) calc(var(--radius-card) - var(--card-border-width)) 0 0;
+	--card-head-bleed: var(--space-4);
 }
 [data-frame-marks="none"] { --card-marks: none; }
 [data-frame-shadow="none"] { --card-shadow: none; }
@@ -657,6 +680,14 @@
 	--card-title-plate-shadow: inset 0 -2px 0 var(--accent);
 	--card-title-plate-clip: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
 }
+/* A theme that colours its card heading band sets the title straight on that band, in the ink worked out for it:
+   the pale plate would sit under that ink and lose it. */
+[data-frame-marks="plate"][data-card-head="filled"] {
+	--card-title-plate: none;
+	--card-title-plate-pad: 0;
+	--card-title-plate-shadow: none;
+	--card-title-plate-clip: none;
+}
 /* Plate: a deep shadow, and a faint accent light inside, as a lit cockpit panel. */
 [data-frame-shadow="plate"] {
 	--card-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), inset 0 0 22px color-mix(in srgb, var(--accent) 6%, transparent);
@@ -690,11 +721,15 @@
 	--tile-edge: var(--card-border-width) solid var(--text);
 	--tile-shadow: var(--card-shadow);
 }
-/* Field guide: the buttons a card sets in its head (Refresh, Edit) sit on the band too, so they take its ink rather
-   than the page's, which is chosen for the card's surface. */
-[data-frame-marks="field-guide"] .kit-card-head .mud-button-root:is(.mud-button-outlined, .mud-button-text, .mud-icon-button):not(:disabled, .mud-disabled) {
+/* A coloured heading band (Field guide, or a theme's card-head colour): the buttons a card sets in its head (Refresh,
+   Edit) and its links sit on the band too, so they take its ink rather than the page's, which is chosen for the
+   card's surface. */
+:is([data-frame-marks="field-guide"], [data-card-head="filled"]) .kit-card-head .mud-button-root:is(.mud-button-outlined, .mud-button-text, .mud-icon-button):not(:disabled, .mud-disabled) {
 	color: var(--card-head-ink);
 	border-color: color-mix(in srgb, var(--card-head-ink) 70%, transparent);
+}
+[data-card-head="filled"] .kit-card-head a:not(.mud-button-root) {
+	color: var(--card-head-link);
 }
 
 /* Device: three lights along the top of the bezel, the first one lit in the accent, as on a handheld partner device. */

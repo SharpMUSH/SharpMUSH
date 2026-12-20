@@ -107,8 +107,16 @@ public sealed class MarkupOutputRenderer(TerminalPictureStore? pictureStore, Con
 	/// Whether an MXP client renders <c>&lt;IMAGE&gt;</c>: it said so, or has not been asked yet, which the MXP
 	/// render already treats as every element (<see cref="MxpWireFor"/>).
 	/// </summary>
-	private static bool MxpDrawsImages(string? supported) =>
-		supported is null || supported.Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains("IMAGE", StringComparer.OrdinalIgnoreCase);
+	private static bool MxpDrawsImages(string? supported) => MxpSupports(supported, "IMAGE");
+
+	/// <summary>Whether a client follows command links: Pueblo's <c>XCH_CMD</c>, or MXP's <c>&lt;SEND&gt;</c> where it supports it.</summary>
+	private static bool FollowsLinks(ProtocolCapabilities capabilities) =>
+		capabilities.Format == OutputFormat.Pueblo
+		|| capabilities.Format == OutputFormat.Mxp && MxpSupports(capabilities.MxpSupported, "SEND");
+
+	/// <summary>Whether an MXP client renders <paramref name="element"/>: it said so, or has not been asked yet.</summary>
+	private static bool MxpSupports(string? supported, string element) =>
+		supported is null || supported.Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains(element, StringComparer.OrdinalIgnoreCase);
 
 	private static RenderedOutput Render(string markup, RenderContext connection, bool prompt, RenderPictureSource? pictures,
 		CommOutput comm = CommOutput.None)
@@ -212,15 +220,17 @@ public sealed class MarkupOutputRenderer(TerminalPictureStore? pictureStore, Con
 	/// for this client: an automatic-width block at the width it reported, box drawing as ASCII and its text
 	/// folded (<paramref name="fold"/>) for a client without UTF-8, the content alone in reading order for a
 	/// screen reader, and under the player's <c>@theme</c>, which sits over the game's look and under a
-	/// layout's own theme, and colours a gradient stop that names one of its colours. The browser lays blocks
-	/// out itself, so this is for every other connection.
+	/// layout's own theme, and colours a gradient stop that names one of its colours. A Pueblo client, and an MXP client
+	/// that follows <c>&lt;SEND&gt;</c>, are shown what <c>iflink()</c> keeps for clients that follow links. The browser
+	/// lays blocks out itself, so this is for every other connection.
 	/// </summary>
 	private static MarkupText Relayout(MarkupText text, ProtocolCapabilities capabilities, ReaderLook? reader,
 		Func<ImageMarkup, int, PictureCells?>? pictures, AsciiFold? fold)
 	{
 		if (text.Runs.IsDefaultOrEmpty) return text;
 
-		var context = fold is not null || capabilities.ReadsAloud || reader is not null || pictures is not null
+		var links = FollowsLinks(capabilities);
+		var context = fold is not null || capabilities.ReadsAloud || reader is not null || pictures is not null || links
 			? new LayoutContext
 			{
 				AsciiOnly = fold is not null,
@@ -228,7 +238,8 @@ public sealed class MarkupOutputRenderer(TerminalPictureStore? pictureStore, Con
 				Linear = capabilities.ReadsAloud,
 				Theme = reader?.Look ?? LayoutTheme.Default,
 				Tones = reader?.Tones,
-				Pictures = pictures
+				Pictures = pictures,
+				Links = links
 			}
 			: LayoutContext.Default;
 		return BlockLayout.Relayout(text, capabilities.Width, context);

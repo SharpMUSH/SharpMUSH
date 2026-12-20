@@ -23,7 +23,8 @@ public static class ListMail
 
 		return await MessageListHelper.Handle(parser, objectDataService, mediator, notifyService, arg0, executor) switch
 		{
-			IAsyncEnumerable<SharpMail> list => await ListAsync(parser.HouseLook(), notifyService!, executor, folders, list),
+			IAsyncEnumerable<SharpMail> list => await ListAsync(parser.HouseLook(), notifyService!, executor, folders,
+				executor is SharpPlayer mailbox ? await MessageListHelper.WithPositionsAsync(mediator!, mailbox, folders, list) : []),
 			Error<string> error => await MessageListHelper.RefuseAsync(notifyService!, executor, error.Value)
 		};
 	}
@@ -39,15 +40,15 @@ public static class ListMail
 	];
 
 	private static async ValueTask<MString> ListAsync(LayoutTheme look, INotifyService notifyService, AnySharpObject executor,
-		ExpandedMailData folders, IAsyncEnumerable<SharpMail> list)
+		ExpandedMailData folders, List<MailPosition> list)
 	{
 		var foundAny = false;
-		await foreach (var folder in list.GroupBy(x => x.Folder))
+		foreach (var folder in list.GroupBy(x => x.Mail.Folder))
 		{
 			// do_mail_list (extmail.c:762) heads the list with the folder's number.
 			var title = folders.NumberOf(folder.Key) is int number ? $"Mail, folder {number} ({folder.Key})" : $"Mail, folder {folder.Key}";
-			var rows = await folder.ToAsyncEnumerable().Select((mail, index, _) => Row(mail, index)).ToArrayAsync();
-			var unread = folder.Count(mail => !mail.Read);
+			var rows = await folder.ToAsyncEnumerable().Select((MailPosition held, CancellationToken _) => Row(held)).ToArrayAsync();
+			var unread = folder.Count(held => !held.Mail.Read);
 
 			await notifyService.Notify(executor, ServerLayout.Build(ServerLayout.Section(MarkupText.Plain(title),
 				ServerLayout.Listing(Columns, rows),
@@ -68,9 +69,13 @@ public static class ListMail
 
 	private static string Counted(int count, string noun) => count == 1 ? $"1 {noun}" : $"{count} {noun}s";
 
-	/// <summary>A message's row: its number, the flags it has set, sender, subject and when it was sent.</summary>
-	private static async ValueTask<ImmutableArray<Block>> Row(SharpMail mail, int index)
+	/// <summary>
+	/// A message's row: its number in its folder, the flags it has set, sender, subject and when it was sent. The number
+	/// reads the message; the subject is a menu of what can be done with it.
+	/// </summary>
+	private static async ValueTask<ImmutableArray<Block>> Row(MailPosition held)
 	{
+		var mail = held.Mail;
 		var flags = string.Concat(
 			mail.Read ? "" : "N",
 			mail.Urgent ? "U" : "",
@@ -80,10 +85,10 @@ public static class ListMail
 		var from = await MailLayout.SenderName(mail);
 		return
 		[
-			MarkupText.Plain((index + 1).ToString(CultureInfo.InvariantCulture)),
+			ServerLayout.CommandLink(held.Index.ToString(CultureInfo.InvariantCulture), MailLinks.Read(held)),
 			MarkupText.Plain(flags),
 			MarkupText.Plain(from),
-			mail.Subject,
+			MailLinks.Menu(held, mail.Subject),
 			MarkupText.Plain(mail.DateSent.ToString("ddd MMM dd HH:mm", CultureInfo.InvariantCulture)),
 		];
 	}

@@ -102,12 +102,40 @@
 	animation-play-state: var(--ambient-play);
 }
 
-.theme-atmosphere-deep {
+/* A falling layer (neon rain): the deep and moving layers move whole, by transform, which the browser moves
+   without drawing them again, where moving their mask would draw the whole window every frame. The layer reaches
+   past the window (--atmosphere-*-reach) by as far as one loop carries it, so it never runs out, and its light
+   (--atmosphere-fall-light, a ::before over its own colour, cut to the same drawing) holds still against the fall
+   (--atmosphere-*-hold-motion), so a drop shows the light it passes. */
+.theme-atmosphere > .theme-atmosphere-deep {
+	inset: var(--atmosphere-deep-reach, 0);
 	background: var(--atmosphere-deep);
 	mask: var(--atmosphere-deep-mask);
+	animation: var(--atmosphere-deep-motion);
+	animation-play-state: var(--ambient-play);
 }
 
-.theme-atmosphere-moving {
+.theme-atmosphere-deep::before,
+.theme-atmosphere-moving::before {
+	content: "";
+	position: absolute;
+	background: var(--atmosphere-fall-light, none);
+}
+
+.theme-atmosphere-deep::before {
+	inset: var(--atmosphere-deep-hold, 0);
+	animation: var(--atmosphere-deep-hold-motion);
+	animation-play-state: var(--ambient-play);
+}
+
+.theme-atmosphere-moving::before {
+	inset: var(--atmosphere-moving-hold, 0);
+	animation: var(--atmosphere-moving-hold-motion);
+	animation-play-state: var(--ambient-play);
+}
+
+.theme-atmosphere > .theme-atmosphere-moving {
+	inset: var(--atmosphere-moving-reach, 0);
 	background: var(--atmosphere-moving);
 	background-size: var(--atmosphere-size);
 	background-position: var(--atmosphere-position);
@@ -118,7 +146,7 @@
 }
 
 /* The lit layer, on top: light that shows only through its mask, often the texture's own drawings
-   (--texture-lit-mask), so rain takes the colour of the sign behind it and a radar beam lights only its contacts.
+   (--texture-lit-mask), so a radar beam lights only its contacts.
    Cut to the texture's drawings, it also moves as they do (--atmosphere-lit-follow: the texture's drift and its
    layers' loop), so the light stays on them. */
 .theme-atmosphere-lit {

@@ -55,7 +55,7 @@
 	font-size: 0.75em;
 	letter-spacing: var(--kicker-tracking);
 	text-transform: uppercase;
-	color: var(--text-faint);
+	color: var(--kicker-ink, var(--text-faint));
 }
 
 .theme-preview-title {
@@ -119,6 +119,15 @@
 	text-transform: var(--title-transform);
 	color: var(--title-color);
 	text-shadow: var(--title-shadow);
+}
+
+/* A theme with a card heading colour draws the title on its band, in the ink worked out for it. */
+.theme-preview[data-card-head="filled"] .theme-preview-card-title {
+	margin: -0.6em -0.7em 0.1em;
+	padding: 0.35em 0.7em;
+	border-radius: calc(min(var(--radius-card), 10px) - 1px) calc(min(var(--radius-card), 10px) - 1px) 0 0;
+	background: var(--card-head-bg);
+	color: var(--card-title-ink);
 }
 
 .theme-preview-text {

@@ -58,6 +58,15 @@ public static class ThemeStyles
 	/// <summary>The attribute that says whether the theme is dark or light, for parts that differ between the two.</summary>
 	public const string Scheme = "scheme";
 
+	/// <summary>
+	/// A part every resolved theme carries, never chosen: <see cref="CardHeadFilled"/> when the theme colours its card
+	/// heading band (<see cref="ThemeTokens.CardHead"/>), so the buttons in it take the band's ink; otherwise
+	/// <see cref="CardHeadPlain"/>.
+	/// </summary>
+	public const string CardHead = "card-head";
+	public const string CardHeadFilled = "filled";
+	public const string CardHeadPlain = "plain";
+
 	/// <summary>Faces for titles. All but <c>ui</c> are self-hosted under <c>wwwroot/fonts</c>; <c>faces.css</c> sets each one's stack and title weight.</summary>
 	public static readonly IReadOnlyList<string> DisplayFaces =
 	[

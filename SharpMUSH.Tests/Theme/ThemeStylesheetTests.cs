@@ -51,12 +51,6 @@ public class ThemeStylesheetTests
 	[Arguments(".x { color: red; } }", "Braces")]
 	[Arguments(".x { color: red; } /* not closed", "comment")]
 	[Arguments(".x { background: url(/a.png; }", "not closed")]
-	[Arguments(":root { --text: rgb(255 255 255); }", "--text")]
-	[Arguments(":root { --text: white; }", "--text")]
-	[Arguments("html { --bg: #000000; }", "--bg")]
-	[Arguments(":root, .x { --bg: #000000; }", "--bg")]
-	[Arguments(":root:lang(zh) { --accent: #ff0000; }", "--accent")]
-	[Arguments(":root { --text: #ffffff; } body { --text: #000000; }", "--text")]
 	public async Task AnythingThatLoadsFromElsewhereOrEscapesItsStyleIsRefused(string css, string because)
 	{
 		var problems = ThemeStylesheet.Validate(css);
@@ -64,6 +58,23 @@ public class ThemeStylesheetTests
 		await Assert.That(problems).IsNotEmpty();
 		await Assert.That(problems.Any(p => p.Contains(because, StringComparison.OrdinalIgnoreCase))).IsTrue()
 			.Because($"expected a problem naming '{because}', got: {string.Join(" | ", problems)}");
+	}
+
+	[Test]
+	[Arguments(":root { --text: rgb(255 255 255); }", "--text")]
+	[Arguments(":root { --text: white; }", "--text")]
+	[Arguments("html { --bg: #000000; }", "--bg")]
+	[Arguments(":root, .x { --bg: #000000; }", "--bg")]
+	[Arguments(":root:lang(zh) { --accent: #ff0000; }", "--accent")]
+	[Arguments(":root { --text: #ffffff; } body { --text: #000000; }", "--text")]
+	[Arguments(".kit-card { --card-head: #dcbd88; }", "--card-head")]
+	[Arguments(":root { --danger: red; }", "--danger")]
+	[Arguments("@media print { :root { --card-head: #dcbd88; } }", "--card-head")]
+	public async Task AColourTheContrastReportCannotReadIsAWarningNotARefusal(string css, string token)
+	{
+		await Assert.That(ThemeStylesheet.Validate(css)).IsEmpty();
+		await Assert.That(ThemeStylesheet.Warnings(css).Any(w => w.Contains(token, StringComparison.Ordinal))).IsTrue()
+			.Because($"expected a warning naming {token}, got: {string.Join(" | ", ThemeStylesheet.Warnings(css))}");
 	}
 
 	[Test]
@@ -259,5 +270,29 @@ public class ThemeStylesheetTests
 		}
 
 		await Assert.That(theme.Token("code-bg")).IsEqualTo("#0c0b0a");
+	}
+
+	[Test]
+	public async Task AStylesheetMaySetTheCardHeadingBandInAPlainRootRule()
+	{
+		await Assert.That(ThemeStylesheet.ColorOverrides(":root { --card-head: #dcbd88; }")[ThemeTokens.CardHead]).IsEqualTo("#dcbd88");
+		await Assert.That(ThemeStylesheet.Validate(":root { --card-head: #dcbd88; --card-head-bg: url(/x.webp), var(--card-head); }")).IsEmpty();
+		await Assert.That(ThemeStylesheet.Warnings(":root { --card-head: #dcbd88; }")).IsEmpty();
+
+		var theme = BuiltInThemes.Phosphor with
+		{
+			Tokens = new Dictionary<string, string>(BuiltInThemes.Phosphor.Tokens) { [ThemeStyles.Mode] = ThemeStyles.Custom },
+			Stylesheet = ":root { --card-head: #dcbd88; }",
+		};
+		await Assert.That(ThemeResolver.Resolve(theme).Parts[ThemeStyles.CardHead]).IsEqualTo(ThemeStyles.CardHeadFilled);
+	}
+
+	[Test]
+	public async Task AStylesheetsStatusColourIsReadFromRootAndAllowedElsewhere()
+	{
+		await Assert.That(ThemeStylesheet.ColorOverrides(":root { --info: #2a4f78; }")["info"]).IsEqualTo("#2a4f78");
+		await Assert.That(ThemeStylesheet.Validate("body { --info: #2a4f78; }")).IsEmpty();
+		await Assert.That(ThemeStylesheet.Warnings("body { --info: #2a4f78; }")).IsEmpty();
+		await Assert.That(ThemeStylesheet.ColorOverrides("@media print { :root { --info: #2a4f78; } }")).IsEmpty();
 	}
 }

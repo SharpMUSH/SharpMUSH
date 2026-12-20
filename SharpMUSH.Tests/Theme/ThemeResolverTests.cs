@@ -225,7 +225,7 @@ public class ThemeResolverTests
 			var resolved = ThemeResolver.Resolve(theme);
 			await Assert.That(resolved.Css).DoesNotContain("url(").Because(theme.Id);
 			await Assert.That(resolved.Css).DoesNotContain("--texture").Because(theme.Id);
-			await Assert.That(resolved.Parts.Keys).IsEquivalentTo(ThemeStyles.PartKeys.Append(ThemeStyles.Scheme)).Because(theme.Id);
+			await Assert.That(resolved.Parts.Keys).IsEquivalentTo(ThemeStyles.PartKeys.Append(ThemeStyles.Scheme).Append(ThemeStyles.CardHead)).Because(theme.Id);
 		}
 	}
 
@@ -409,5 +409,83 @@ public class ThemeResolverTests
 	{
 		await Assert.That(ThemeColor.Contrast(ThemeColor.Black, ThemeColor.White)).IsEqualTo(21.0).Within(0.01);
 		await Assert.That(ThemeColor.Contrast(ThemeColor.Parse("#777777"), ThemeColor.White)).IsEqualTo(4.48).Within(0.01);
+	}
+
+	public static IEnumerable<Func<(string ThemeId, string Band)>> CardHeadBands()
+		=> from id in (string[])[BuiltInThemes.PhosphorId, BuiltInThemes.DaylightId]
+			 from band in (string[])["#dcbd88", "#780000", "#777777", "#f4e1c4", "#121110", "#00f5b7"]
+			 select (Func<(string, string)>)(() => (id, band));
+
+	[Test]
+	[MethodDataSource(nameof(CardHeadBands))]
+	public async Task ACardHeadingBandGetsInksThatReadOnIt(string themeId, string band)
+	{
+		var built = BuiltIn(themeId);
+		var theme = ThemeResolver.Resolve(built with { Tokens = new Dictionary<string, string>(built.Tokens) { [ThemeTokens.CardHead] = band } });
+		var ground = ThemeColor.Parse(band);
+
+		await Assert.That(theme.Token("card-head-bg")).IsEqualTo(band);
+		await Assert.That(theme.Parts[ThemeStyles.CardHead]).IsEqualTo(ThemeStyles.CardHeadFilled);
+		foreach (var ink in (string[])["card-title-ink", "card-head-ink", "card-head-link"])
+		{
+			await Assert.That(ThemeColor.Contrast(ThemeColor.Parse(theme.Token(ink)), ground))
+				.IsGreaterThanOrEqualTo(ThemeTokens.TextContrast).Because($"{themeId}: {ink} on {band}");
+		}
+	}
+
+	[Test]
+	public async Task ACardHeadingBandThatAlreadyReadsKeepsTheThemesOwnInk()
+	{
+		var theme = ThemeResolver.Resolve(BuiltInThemes.Phosphor with
+		{
+			Tokens = new Dictionary<string, string>(BuiltInThemes.Phosphor.Tokens) { [ThemeTokens.CardHead] = "#1d1b19" }
+		});
+
+		await Assert.That(theme.Token("card-title-ink")).IsEqualTo(theme.Token(ThemeTokens.Text));
+	}
+
+	[Test]
+	public async Task AThemeWithoutACardHeadingBandLeavesTheBandToItsFrame()
+	{
+		var theme = ThemeResolver.Resolve(BuiltInThemes.Phosphor);
+
+		await Assert.That(theme.Tokens.ContainsKey("card-head-bg")).IsFalse();
+		await Assert.That(theme.Tokens.ContainsKey("card-title-ink")).IsFalse();
+		await Assert.That(theme.Parts[ThemeStyles.CardHead]).IsEqualTo(ThemeStyles.CardHeadPlain);
+	}
+
+	[Test]
+	public async Task ACardHeadingBandIsAColour()
+	{
+		var tokens = new Dictionary<string, string>(BuiltInThemes.Phosphor.Tokens) { [ThemeTokens.CardHead] = "parchment" };
+
+		await Assert.That(ThemeResolver.Validate(tokens)).Contains("Token 'card-head' is not a #rrggbb colour: 'parchment'.");
+		tokens[ThemeTokens.CardHead] = "#DCBD88";
+		await Assert.That(ThemeResolver.Validate(tokens)).IsEmpty();
+		await Assert.That(ThemeResolver.Resolve(BuiltInThemes.Phosphor with { Tokens = tokens }).Token("card-head-bg")).IsEqualTo("#dcbd88");
+	}
+
+	[Test]
+	public async Task AThemesOwnStatusColourIsWhereItsColourStarts()
+	{
+		var tokens = new Dictionary<string, string>(BuiltInThemes.Daylight.Tokens) { ["info"] = "#2a4f78", ["danger"] = "#ffeeee" };
+		var theme = ThemeResolver.Resolve(BuiltInThemes.Daylight with { Tokens = tokens });
+		var page = ThemeColor.Parse(theme.Token(ThemeTokens.Background));
+
+		await Assert.That(ThemeResolver.Validate(tokens)).IsEmpty();
+		await Assert.That(theme.Token("info")).IsEqualTo("#2a4f78");
+		// Too pale for a light page: moved until it reads.
+		await Assert.That(theme.Token("danger")).IsNotEqualTo("#ffeeee");
+		await Assert.That(ThemeColor.Contrast(ThemeColor.Parse(theme.Token("danger")), page)).IsGreaterThanOrEqualTo(ThemeTokens.TextContrast);
+		await Assert.That(theme.Token("success")).IsEqualTo(ThemeResolver.Resolve(BuiltInThemes.Daylight).Token("success"));
+	}
+
+	[Test]
+	public async Task AReadersColourVisionWinsOverAThemesStatusColours()
+	{
+		var theme = BuiltInThemes.Daylight with { Tokens = new Dictionary<string, string>(BuiltInThemes.Daylight.Tokens) { ["info"] = "#2a4f78" } };
+
+		await Assert.That(ThemeResolver.Resolve(theme, vision: ThemeVision.Deutan).Token("info"))
+			.IsEqualTo(ThemeResolver.Resolve(BuiltInThemes.Daylight, vision: ThemeVision.Deutan).Token("info"));
 	}
 }

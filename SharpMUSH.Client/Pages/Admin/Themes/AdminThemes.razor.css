@@ -402,3 +402,16 @@
 		padding: var(--space-4);
 	}
 }
+
+/* The card heading band as the theme draws it: its title, a line and a link in the inks worked out for it. */
+.adm-theme-contrast-sample.adm-theme-card-head-sample {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-3);
+	align-items: baseline;
+	place-items: initial;
+	width: auto;
+	height: auto;
+	padding: var(--space-2) var(--space-3);
+	font-weight: 400;
+}

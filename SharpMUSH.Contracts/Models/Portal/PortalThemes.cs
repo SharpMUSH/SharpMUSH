@@ -81,6 +81,7 @@ public static class ThemeTokens
 	public const string LinkMissing = "link-missing";
 	public const string Accent2 = "accent-2";
 	public const string Accent3 = "accent-3";
+	public const string CardHead = "card-head";
 
 	/// <summary>
 	/// Every token a theme carries, in the order the editor lists them. Each is the name of a CSS custom property
@@ -100,6 +101,25 @@ public static class ThemeTokens
 	/// <see cref="Warn"/> colours.
 	/// </summary>
 	public static readonly IReadOnlyList<string> Decorative = [Accent2, Accent3];
+
+	/// <summary>
+	/// Grounds a theme may colour where the portal otherwise draws on the card's own surface. Each is optional; where a
+	/// theme sets one, the portal works out the text, links and buttons drawn on it so they read at
+	/// <see cref="TextContrast"/>, and a stylesheet may set it in a plain <c>:root</c> rule as it may an
+	/// <see cref="Editable"/> colour. <see cref="CardHead"/> is the band across the top of every card, behind its title.
+	/// </summary>
+	public static readonly IReadOnlyList<string> Grounds = [CardHead];
+
+	/// <summary>
+	/// The status colours (deletes and denials, allows and results, notices, roles and forms, secret boxes). Each is
+	/// optional: a theme that leaves one out gets the portal's, and a theme that sets one starts from it instead. Either
+	/// way it is moved, as far as it needs, until it reads on the page and its surfaces, and a reader who chose a colour
+	/// vision gets the colours made for it. A stylesheet may set them in a plain <c>:root</c> rule.
+	/// </summary>
+	public static readonly IReadOnlyList<string> Status = ["danger", "success", "info", "special", "secret"];
+
+	/// <summary>The colours a theme may leave out: <see cref="Decorative"/>, <see cref="Grounds"/> and <see cref="Status"/>.</summary>
+	public static readonly IReadOnlyList<string> Optional = [.. Decorative, .. Grounds, .. Status];
 
 	/// <summary>WCAG AA for body text (1.4.3).</summary>
 	public const double TextContrast = 4.5;
@@ -822,6 +842,8 @@ public static class ThemeResolver
 		Derive(tokens, theme.Dark, accentColor, ThemeVision.Of(style));
 
 		var parts = ThemeStyles.Parts(style, mode, theme.Dark, catalog);
+		parts[ThemeStyles.CardHead] = tokens.ContainsKey(ThemeTokens.CardHead) ? ThemeStyles.CardHeadFilled : ThemeStyles.CardHeadPlain;
+
 		return new ResolvedTheme(theme.Id, theme.Name, theme.Dark, accentColor.Hex, requested?.Hex,
 			requested is { } asked && asked != accentColor, tokens, style, parts, stylesheet)
 		{
@@ -890,7 +912,7 @@ public static class ThemeResolver
 						problems.Add($"Style '{name}' is one of {string.Join(", ", choices)}, not '{value}'.");
 					}
 				}
-				else if (ThemeTokens.Decorative.Contains(name))
+				else if (ThemeTokens.Optional.Contains(name))
 				{
 					if (!ThemeColor.TryParse(value, out _))
 					{
@@ -937,7 +959,7 @@ public static class ThemeResolver
 				: BuiltInThemes.Phosphor.Tokens[name];
 		}
 
-		foreach (var name in ThemeTokens.Decorative)
+		foreach (var name in ThemeTokens.Optional)
 		{
 			if (tokens.TryGetValue(name, out var value) && ThemeColor.TryParse(value, out var color))
 			{
@@ -1040,6 +1062,12 @@ public static class ThemeResolver
 		return page;
 	}
 
+	/// <summary>WCAG AAA for text (1.4.6): a card title on a coloured heading band.</summary>
+	private const double TitleContrast = 7.0;
+
+	/// <summary>Secondary text, buttons and links on a coloured heading band: AA with room for a texture over the band.</summary>
+	private const double BandContrast = 6.0;
+
 	private static void Derive(Dictionary<string, string> tokens, bool dark, ThemeColor accent, string vision)
 	{
 		ThemeColor Get(string name) => ThemeColor.Parse(tokens[name]);
@@ -1066,6 +1094,20 @@ public static class ThemeResolver
 		// The accent where it is drawn on the rail (an unread dot, a focus ring): moved, as the rail's icons are, until it
 		// stands out from the rail at the 3:1 a non-text mark needs. A light theme may pair a dark accent with a dark rail.
 		tokens["rail-accent"] = ReadableAgainst(accent, ThemeColor.Contrast(ThemeColor.White, rail) > ThemeColor.Contrast(ThemeColor.Black, rail), 3.0, rail).Hex;
+		// A card heading band in a colour of its own: the band, and the title, secondary text and links on it, each moved
+		// from the theme's own as far as it needs toward whichever of white or black the band sets off better. The title
+		// is the band's one strong mark, so it is held to 7:1 (WCAG AAA) where the band allows; the rest to 6:1, which
+		// leaves room for a texture or picture a stylesheet draws over the band's colour.
+		if (tokens.TryGetValue(ThemeTokens.CardHead, out var cardHeadHex))
+		{
+			var cardHead = ThemeColor.Parse(cardHeadHex);
+			var onDark = ThemeColor.Contrast(ThemeColor.White, cardHead) > ThemeColor.Contrast(ThemeColor.Black, cardHead);
+			tokens["card-head-bg"] = cardHead.Hex;
+			tokens["card-title-ink"] = ReadableAgainst(text, onDark, TitleContrast, cardHead).Hex;
+			tokens["card-head-ink"] = ReadableAgainst(textDim, onDark, BandContrast, cardHead).Hex;
+			tokens["card-head-link"] = ReadableAgainst(accent, onDark, BandContrast, cardHead).Hex;
+		}
+
 		tokens["mud-palette-navbar-gradient"] = $"linear-gradient(90deg, {surface3.Hex} 0%, {surface3.Mix(rail, 0.5).Hex} 100%)";
 
 		if (dark)
@@ -1092,9 +1134,12 @@ public static class ThemeResolver
 		// and syntax colours of help, the softcode console and highlighted softcode: each readable on the surfaces
 		// it is drawn on, starting from Phosphor's and moved toward white or black as the theme needs.
 		ThemeColor[] grounds = [bg, surface, surface3];
+		// A theme's own status colour is where its colour starts, unless the reader chose a colour vision.
+		var own = ThemeVision.Chosen(vision) is null;
 		foreach (var (name, hex) in ThemeVision.StatusColors(vision, dark))
 		{
-			tokens[name] = ReadableAgainst(ThemeColor.Parse(hex), dark, ThemeTokens.TextContrast, grounds).Hex;
+			var start = own && tokens.TryGetValue(name, out var set) ? set : hex;
+			tokens[name] = ReadableAgainst(ThemeColor.Parse(start), dark, ThemeTokens.TextContrast, grounds).Hex;
 		}
 
 		// tone()'s tertiary colour, the theme's third decorative colour made readable, and its highlight, a background the

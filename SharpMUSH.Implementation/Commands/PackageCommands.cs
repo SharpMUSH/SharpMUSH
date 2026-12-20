@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
@@ -324,13 +325,11 @@ public partial class Commands
 				new TableColumn(MarkupText.Plain("By")) { Min = 10 },
 				new TableColumn(MarkupText.Plain("License")) { Wrap = false, Priority = 2 },
 			],
-			installed.Select(package => new[]
-			{
-				package.Id,
-				package.Version,
-				package.Credits is { Authors.Count: > 0 } credits ? credits.AuthorList : "-",
-				package.Credits?.LicenseName ?? "-"
-			}));
+			installed.Select(package => ImmutableArray.Create<Block>(
+				new TextBlock(ServerLayout.CommandLink(package.Id, $"@package/info {package.Id}")),
+				new TextBlock(MarkupText.Plain(package.Version)),
+				new TextBlock(MarkupText.Plain(package.Credits is { Authors.Count: > 0 } credits ? credits.AuthorList : "-")),
+				new TextBlock(MarkupText.Plain(package.Credits?.LicenseName ?? "-")))));
 		return ServerLayout.Build(ServerLayout.Panel(MarkupText.Plain("Installed packages"), table), 78, parser.HouseLook());
 	}
 

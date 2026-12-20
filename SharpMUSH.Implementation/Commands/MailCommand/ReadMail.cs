@@ -48,9 +48,10 @@ public static class ReadMail
 		}
 
 		var outputs = new List<MString>();
-		foreach (var (actualMail, folder, number) in messages)
+		foreach (var held in messages)
 		{
-			var output = await MailLayout.Message(look, actualMail, $"Message {folder}:{number}");
+			var actualMail = held.Mail;
+			var output = await MailLayout.Message(look, actualMail, $"Message {held}", held);
 			await notifyService.Notify(executor, output, executor);
 			outputs.Add(output);
 

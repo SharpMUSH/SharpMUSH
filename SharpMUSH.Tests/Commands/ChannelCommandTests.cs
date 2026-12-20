@@ -84,6 +84,72 @@ public class ChannelCommandTests
 				TestHelpers.MessagePlainTextContains(msg, "Channels"), sender: executor, type: INotifyService.NotificationType.Announce)).IsGreaterThanOrEqualTo(1);
 	}
 
+	/// <summary>
+	/// A channel's name in <c>@channel/list</c> is a menu: on a channel you are on, a click recalls it, and the menu
+	/// offers who is on it, what it is, gagging it and leaving.
+	/// </summary>
+	[Test]
+	public async ValueTask ChannelListNameIsAMenuOfWhatYouCanDo()
+	{
+		var executor = WebAppFactoryArg.ExecutorDBRef;
+		var before = WebAppFactoryArg.Notifications.RawCountFor(executor);
+		await Parser.CommandParse(1, ConnectionService, MarkupText.Plain($"@channel/list {TestChannelName}"));
+
+		var listed = string.Join("\n", WebAppFactoryArg.Notifications.RawFor(executor).Skip(before)
+			.Select(message => message switch { MString markup => markup.Render(MarkupFormat.Mxp), string text => text }));
+
+		await Assert.That(listed).Contains(
+			$"HREF=\"@channel/recall {TestChannelName}|@channel/who {TestChannelName}|@channel/what {TestChannelName}|@channel/gag {TestChannelName}=yes|@channel/off {TestChannelName}\"");
+	}
+
+	/// <summary>
+	/// On a channel you have gagged, the menu offers Ungag in place of Gag.
+	/// </summary>
+	[Test]
+	public async ValueTask ChannelListMenuOffersUngagOnAGaggedChannel()
+	{
+		var executor = WebAppFactoryArg.ExecutorDBRef;
+		var channelName = $"Gag{Guid.NewGuid():N}"[..12];
+		await Mediator.Send(new CreateChannelCommand(MarkupText.Plain(channelName), TestChannelPrivileges, _testPlayer!));
+		var channel = await Mediator.Send(new GetChannelQuery(channelName));
+		await Mediator.Send(new AddUserToChannelCommand(channel!, _testPlayer!));
+		await Parser.CommandParse(1, ConnectionService, MarkupText.Plain($"@channel/gag {channelName}=yes"));
+
+		var before = WebAppFactoryArg.Notifications.RawCountFor(executor);
+		await Parser.CommandParse(1, ConnectionService, MarkupText.Plain($"@channel/list {channelName}"));
+		var listed = string.Join("\n", WebAppFactoryArg.Notifications.RawFor(executor).Skip(before)
+			.Select(message => message switch { MString markup => markup.Render(MarkupFormat.Mxp), string text => text }));
+
+		await Assert.That(listed).Contains($"|@channel/gag {channelName}=no|@channel/off {channelName}\"");
+	}
+
+	/// <summary>
+	/// <c>@channel</c> evaluates its argument, so a name with brackets goes into the menu escaped, and the command it
+	/// builds reaches that channel.
+	/// </summary>
+	[Test]
+	public async ValueTask ChannelListMenuEscapesTheName()
+	{
+		var executor = WebAppFactoryArg.ExecutorDBRef;
+		var channelName = $"Tea=[{Guid.NewGuid():N}"[..12] + "]";
+		await Mediator.Send(new CreateChannelCommand(MarkupText.Plain(channelName), TestChannelPrivileges, _testPlayer!));
+		var channel = await Mediator.Send(new GetChannelQuery(channelName));
+		await Mediator.Send(new AddUserToChannelCommand(channel!, _testPlayer!));
+		var escaped = channelName.Replace("[", "\\[").Replace("]", "\\]").Replace("=", "\\=");
+
+		var before = WebAppFactoryArg.Notifications.RawCountFor(executor);
+		await Parser.CommandParse(1, ConnectionService, MarkupText.Plain($"@channel/list {escaped}"));
+		var listed = string.Join("\n", WebAppFactoryArg.Notifications.RawFor(executor).Skip(before)
+			.Select(message => message switch { MString markup => markup.Render(MarkupFormat.Mxp), string text => text }));
+		await Assert.That(listed).Contains($"@channel/who {escaped}|");
+
+		var whoBefore = WebAppFactoryArg.Notifications.RawCountFor(executor);
+		await Parser.CommandParse(1, ConnectionService, MarkupText.Plain($"@channel/who {escaped}"));
+		var who = string.Join("\n", WebAppFactoryArg.Notifications.RawFor(executor).Skip(whoBefore)
+			.Select(message => message switch { MString markup => markup.ToPlainText(), string text => text }));
+		await Assert.That(who).Contains($"Members of channel <{channelName}>");
+	}
+
 	[Test]
 	public async ValueTask CemitCommand()
 	{

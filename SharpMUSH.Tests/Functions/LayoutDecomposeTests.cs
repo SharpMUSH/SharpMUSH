@@ -53,6 +53,7 @@ public class LayoutDecomposeTests
 	[Arguments("callout(note,)", "[callout(note,)]")]
 	[Arguments("details(More,)", "[details(More,)]")]
 	[Arguments("box(Name%r[ifpicture(figure(,A cat,=^.^=),No picture)]%rAge,,20)", "[box(Name%r[ifpicture([figure(,A cat,=\\^.\\^=)],No picture)]%rAge,,20)]")]
+	[Arguments("box(Name%r[iflink(Reply,No link)]%rAge,,20)", "[box(Name%r[iflink(Reply,No link)]%rAge,,20)]")]
 	[Arguments("datatable({{\"stripe\":true}},A,1,2)", "[datatable({{\"stripe\":true}},A,1,2)]")]
 	[Arguments("card(Body,Title,Footer,{{\"width\":30,\"background\":\"info\"}})", "[card(Body,Title,Footer,{{\"width\":30,\"background\":\"info\"}})]")]
 	[Arguments("card(Body)", "[card(Body)]")]

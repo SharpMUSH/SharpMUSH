@@ -89,6 +89,14 @@ public static class ServerLayout
 	public static MarkupText CommandLink(string text, string command) =>
 		MarkupText.Wrap(AnsiMarkup.Create(linkUrl: command, linkKind: LinkKind.Command, linkText: command), text);
 
+	/// <summary>
+	/// <paramref name="text"/> as a menu of <paramref name="choices"/>: a click runs the first, and a client with menus
+	/// (MXP's right-click, the portal) offers each by its label. Pueblo gets a link to the first; any other client sees
+	/// the text alone.
+	/// </summary>
+	public static MarkupText CommandMenu(MarkupText text, params IReadOnlyList<CommandChoice> choices) =>
+		MarkupText.Wrap(new CommandMenuMarkup(choices), text);
+
 	/// <summary>Text as one block: the layouts in it kept as layouts, the text between them as text.</summary>
 	public static Block Body(MarkupText text)
 	{

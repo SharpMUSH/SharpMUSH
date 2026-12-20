@@ -126,10 +126,12 @@ public partial class Commands
 
 	/// <summary>
 	/// <c>do_mail</c> (<c>extmail.c:2028</c>): a bare <c>@mail &lt;list&gt;</c> reads when the list starts with a digit
-	/// and names no range, so <c>@mail 3</c> and <c>@mail 1:3</c> read while <c>@mail 1:</c> and <c>@mail 1-3</c> list.
+	/// and names no range, so <c>@mail 3</c> and <c>@mail 1:3</c> read while <c>@mail 1:</c> and <c>@mail 1-3</c> list. A
+	/// message id names one message, so it reads too.
 	/// </summary>
 	private static bool ReadsMessages(MString? arg0)
-		=> arg0?.ToPlainText() is [>= '0' and <= '9', ..] list && !list.Contains('-') && !list.EndsWith(':');
+		=> arg0?.ToPlainText() is { } list
+			&& ((list is [>= '0' and <= '9', ..] && !list.Contains('-') && !list.EndsWith(':')) || Guid.TryParse(list.Trim(), out _));
 
 	/// <summary>
 	/// TinyMUX's <c>@mail/quick &lt;players&gt;/&lt;subject&gt;=&lt;message&gt;</c>: the players, and the subject

@@ -435,9 +435,11 @@ test('the backlog keeps the latest thousand frames', () => {
     assert.equal(backlog[0], seq(201, 'x'));
 });
 
-function page({ shared = true } = {}) {
+function page({ shared = true, time = null } = {}) {
     const posted = [];
     const sockets = [];
+    // Each worker the page makes gets a port of its own; posted holds what the page sent to any of them.
+    const ports = [];
     class PageWebSocket {
         constructor(url) { this.url = url; this.readyState = 0; this.sent = []; this.closedWith = null; sockets.push(this); }
         send(text) { this.sent.push(text); }
@@ -445,16 +447,23 @@ function page({ shared = true } = {}) {
         open() { this.readyState = 1; this.onopen?.(); }
         receive(text) { this.onmessage?.({ data: text }); }
     }
-    const port = { onmessage: null, start() {}, postMessage: m => posted.push(m) };
+    const makePort = () => {
+        const port = { onmessage: null, posted: [], start() {}, postMessage: m => { port.posted.push(m); posted.push(m); } };
+        ports.push(port);
+        return port;
+    };
     const window = {
-        setTimeout, clearTimeout, setInterval: () => 0,
+        setTimeout: time ? time.setTimeout : setTimeout,
+        clearTimeout: time ? time.clearTimeout : clearTimeout,
+        setInterval: () => 0, clearInterval: () => {},
         addEventListener: () => {},
-        SharedWorker: shared ? function () { this.port = port; } : undefined
+        SharedWorker: shared ? function () { this.port = makePort(); } : undefined
     };
     const document = { baseURI: 'http://portal.test/' };
     vm.runInContext(pageSource, vm.createContext({ window, document, URL, Promise, Object, WebSocket: PageWebSocket }));
-    const answer = message => port.onmessage({ data: message });
-    return { api: window.SharpMUSH.SharedTerminal, window, posted, answer, sockets };
+    // From the newest worker, unless another is named.
+    const answer = (message, port = ports.at(-1)) => port.onmessage({ data: message });
+    return { api: window.SharpMUSH.SharedTerminal, window, posted, answer, sockets, ports };
 }
 
 function dotnet() {
@@ -602,4 +611,75 @@ test('a joined tab says whether it is in front, clears its mark when another hol
     api.detach(id, false);
     answer({ op: 'seen', id });
     assert.equal(cleared, 1, 'a hold let go of clears nothing');
+});
+
+test('a worker answers a ping with a pong', () => {
+    const { tab } = worker();
+    const a = tab();
+    a.say({ op: 'ping' });
+    assert.equal(a.last('pong').op, 'pong');
+});
+
+test('an attach to a worker that stopped answering is asked again of a new worker', async () => {
+    const time = clock();
+    const { api, ports, answer } = page({ time });
+    const net = dotnet();
+    const attaching = api.attach('k', 'ws://game/ws', net, 't');
+    const id = ports[0].posted.find(m => m.op === 'attach').id;
+    assert.ok(ports[0].posted.some(m => m.op === 'ping'), 'the worker is asked to answer');
+
+    time.advance(2000);
+    assert.equal(ports.length, 2, 'a new worker');
+    assert.deepEqual(plain(ports[0].posted.filter(m => m.op === 'detach')), [{ op: 'detach', id, linger: false }]);
+    assert.deepEqual(plain(ports[1].posted.find(m => m.op === 'attach')), { op: 'attach', id, key: 'k', url: 'ws://game/ws' });
+
+    answer({ op: 'pong' });
+    answer({ op: 'opened', id, joined: false, token: null, holders: 1, backlog: [] });
+    assert.equal((await attaching).opened, true);
+    assert.deepEqual(plain(ports[1].posted.at(-1)), { op: 'front', id, front: false }, 'told to the worker that answered');
+
+    answer({ op: 'message', id, text: 'late' }, ports[0]);
+    api.start(id);
+    assert.deepEqual(net.calls, [], 'nothing from the worker let go of');
+});
+
+test('a worker that answers keeps its attach', async () => {
+    const time = clock();
+    const { api, ports, answer } = page({ time });
+    api.attach('k', 'ws://game/ws', dotnet(), 't');
+    answer({ op: 'pong' });
+    time.advance(5000);
+    assert.equal(ports.length, 1);
+});
+
+test('when the new worker does not answer either, the tab opens a socket of its own', async () => {
+    const time = clock();
+    const { api, ports, sockets } = page({ time });
+    const attaching = api.attach('k', 'ws://game/ws', dotnet(), 't');
+    time.advance(2000);
+    time.advance(2000);
+    assert.equal(ports.length, 2);
+    assert.equal(sockets.length, 1, 'a socket of the tab\'s own');
+    sockets[0].open();
+    assert.equal((await attaching).opened, true);
+
+    api.attach('k2', 'ws://game/ws', dotnet(), 'u');
+    assert.equal(sockets.length, 2, 'and the next attach keeps to the tab too');
+});
+
+test('a started socket on a worker that went is closed for the C# side, which connects again', async () => {
+    const time = clock();
+    const { api, ports, answer } = page({ time });
+    const net = dotnet();
+    const first = api.attach('k', 'ws://game/ws', net, 't');
+    const id = ports[0].posted.find(m => m.op === 'attach').id;
+    answer({ op: 'pong' });
+    answer({ op: 'opened', id, joined: false, token: null, holders: 1, backlog: [] });
+    await first;
+    api.start(id);
+
+    // The browser ended the worker while the page was away: the next attach finds it silent.
+    api.attach('k2', 'ws://game/ws', dotnet(), 'u');
+    time.advance(2000);
+    assert.deepEqual(net.calls, [['Closed']]);
 });

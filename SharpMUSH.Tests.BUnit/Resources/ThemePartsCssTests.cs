@@ -42,8 +42,10 @@ public partial class ThemePartsCssTests
 	{
 		var unknown = PartSelector().Matches(PartsCss())
 			.Select(m => (Key: m.Groups["key"].Value, Value: m.Groups["value"].Value))
-			// The player's own reduced motion is a part too, set from the character rather than the theme.
+			// The player's own reduced motion is a part too, set from the character rather than the theme, and the card
+			// heading part follows the theme's card-head colour.
 			.Where(p => p.Key != ThemeStyles.Scheme && p.Key != SharpMUSH.Client.Services.ThemeService.ReduceMotionPart
+				&& !(p.Key == ThemeStyles.CardHead && p.Value is ThemeStyles.CardHeadFilled or ThemeStyles.CardHeadPlain)
 				&& !ThemeStyles.IsValid(p.Key, p.Value))
 			.Select(p => $"{p.Key}={p.Value}")
 			.Distinct()
