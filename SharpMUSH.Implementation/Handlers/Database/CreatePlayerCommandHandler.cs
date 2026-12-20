@@ -46,11 +46,12 @@ public class CreatePlayerCommandHandler(
 		}
 
 		// The option is validated as a lock when it is set, but a name in it can still find nothing from here.
+		// Then the player is locked to themselves rather than left open.
 		if (await booleanParser.BindAsync(key, player, cancellationToken) is not string bound)
 		{
-			logger.LogWarning("player_basic_lock {Key} could not be set on new player {Player}: it names nothing it can find",
+			logger.LogWarning("player_basic_lock {Key} names nothing found for new player {Player}; locked to the player instead",
 				key, created);
-			return;
+			bound = $"={player.Object().DBRef}";
 		}
 
 		var name = nameof(LockType.Basic);

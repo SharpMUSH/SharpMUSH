@@ -1,8 +1,12 @@
 using Mediator;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using SharpMUSH.Configuration;
 using SharpMUSH.Configuration.Options;
+using SharpMUSH.Implementation.Handlers.Database;
 using SharpMUSH.Implementation.Services;
+using SharpMUSH.Library;
+using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Commands.Database;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
@@ -45,6 +49,34 @@ public class PlayerBasicLockDefaultTests
 
 		await Assert.That(await locks.Evaluate(LockType.Basic, player, player)).IsTrue();
 		await Assert.That(await locks.Evaluate(LockType.Basic, player, other)).IsFalse();
+	}
+
+	[Test]
+	public async Task AKeyNamingNoOneLocksThePlayerToThemselves()
+	{
+		var services = WebAppFactoryArg.Services;
+		var current = services.GetRequiredService<IOptionsWrapper<SharpMUSHOptions>>().CurrentValue;
+		var options = new FixedOptions(current with
+		{
+			Flag = current.Flag with { PlayerBasicLock = $"={TestIsolationHelpers.GenerateUniqueName("Nobody")}" }
+		});
+		var store = services.GetRequiredService<IObjectStore>();
+		var handler = new CreatePlayerCommandHandler(store,
+			services.GetRequiredService<IFlagAndPowerStore>(), services.GetRequiredService<IBooleanExpressionParser>(),
+			services.GetRequiredService<ILockService>(), options, NullLogger<CreatePlayerCommandHandler>.Instance);
+
+		var created = await handler.Handle(new CreatePlayerCommand(TestIsolationHelpers.GenerateUniqueName("BLock"), "password",
+			new DBRef(0), new DBRef(0), 100), CancellationToken.None);
+		// Read from the store: the handler ran outside the Mediator, so nothing dropped the cached player.
+		var player = (await store.GetObjectNodeAsync(created)).Expect<SharpPlayer>();
+
+		await Assert.That(player.Object.Locks[nameof(LockType.Basic)].LockString)
+			.IsEqualTo($"=#{player.Object.DBRef.Number}:{player.Object.CreationTime}");
+	}
+
+	private sealed class FixedOptions(SharpMUSHOptions value) : IOptionsWrapper<SharpMUSHOptions>
+	{
+		public SharpMUSHOptions CurrentValue => value;
 	}
 
 	[Test]
@@ -93,6 +125,10 @@ public class PlayerBasicLockDefaultTests
 	[Arguments(new[] { "player_flags enter_ok" }, "=me")]
 	[Arguments(new[] { "player_basic_lock" }, "")]
 	[Arguments(new[] { "player_basic_lock =me|=#1" }, "=me|=#1")]
+	[Arguments(new[] { "player_basic_lock #FALSE" }, "#FALSE")]
+	[Arguments(new[] { "player_basic_lock =me | #true  # anyone may pick them up" }, "=me | #true")]
+	[Arguments(new[] { "player_basic_lock =me # only themselves" }, "=me")]
+	[Arguments(new[] { "player_basic_lock # none" }, "")]
 	public async Task MushCnfReadsTheLockAndAnEmptyLineTurnsItOff(string[] lines, string expected)
 	{
 		var path = Path.Combine(Path.GetTempPath(), $"sharpmush-cnf-{Guid.NewGuid():N}.cnf");

@@ -293,7 +293,7 @@ public static partial class ReadPennMushConfig
 			)
 			{
 				// A line with nothing after it leaves new players unlocked; only a missing line keeps the default.
-				PlayerBasicLock = LastLine(nameof(FlagOptions.PlayerBasicLock)) ?? d.Flag.PlayerBasicLock
+				PlayerBasicLock = LastLine(nameof(FlagOptions.PlayerBasicLock), LockDirectiveValue) ?? d.Flag.PlayerBasicLock
 			},
 			Function = new FunctionOptions(
 				SaferUserFunctions: Boolean(Get(nameof(FunctionOptions.SaferUserFunctions)), d.Function.SaferUserFunctions),
@@ -529,14 +529,14 @@ public static partial class ReadPennMushConfig
 		// A dump message line with nothing after it turns the message off, as in PennMUSH; only a missing line keeps
 		// the default. PennMUSH's messages carry their own "GAME:"; SharpMUSH shows each after the [GAME] lead.
 		string? Message(string property, string? fallback)
-			=> LastLine(property) is { } message ? WithoutGameLead(message) : fallback;
+			=> LastLine(property, DirectiveValue) is { } message ? WithoutGameLead(message) : fallback;
 
 		// The value of the option's last line, empty when nothing follows its name; null when no line names it.
-		string? LastLine(string property)
+		string? LastLine(string property, Func<string, string> read)
 		{
 			var key = propertyDictionary[property];
 			var lines = text.Where(line => line.Trim().Split([' ', '\t'], 2)[0] == key).ToArray();
-			return lines is [.., var last] ? DirectiveValue(last) : null;
+			return lines is [.., var last] ? read(last) : null;
 		}
 
 		static string WithoutGameLead(string message) =>
@@ -868,7 +868,9 @@ public static partial class ReadPennMushConfig
 	/// followed by a digit starts a comment (a <c>#</c> followed by one is a dbref), and trailing space
 	/// goes.
 	/// </summary>
-	private static string DirectiveValue(string line)
+	private static string DirectiveValue(string line) => DirectiveValue(line, comment: true);
+
+	private static string DirectiveValue(string line, bool comment)
 	{
 		var trimmed = line.Trim();
 		var space = trimmed.IndexOfAny([' ', '\t']);
@@ -877,8 +879,32 @@ public static partial class ReadPennMushConfig
 			return "";
 		}
 
-		return WithoutComment(trimmed[(space + 1)..].TrimStart());
+		var value = trimmed[(space + 1)..].TrimStart();
+		return comment ? WithoutComment(value) : value;
 	}
+
+	/// <summary>
+	/// A lock directive's value. A lock uses <c>#</c> for dbrefs and for <c>#TRUE</c> and <c>#FALSE</c>, so a
+	/// comment here is a <c>#</c> at the start of the value or after a space that is followed by neither.
+	/// </summary>
+	private static string LockDirectiveValue(string line)
+	{
+		var value = DirectiveValue(line, comment: false);
+		for (var i = 0; i < value.Length; i++)
+		{
+			if (value[i] == '#' && (i == 0 || char.IsWhiteSpace(value[i - 1])) && !IsLockHash(value.AsSpan(i + 1)))
+			{
+				return value[..i].TrimEnd();
+			}
+		}
+
+		return value;
+	}
+
+	private static bool IsLockHash(ReadOnlySpan<char> after) =>
+		after is [var first, ..] && (char.IsDigit(first) || first == '-')
+		|| after.StartsWith("TRUE", StringComparison.OrdinalIgnoreCase)
+		|| after.StartsWith("FALSE", StringComparison.OrdinalIgnoreCase);
 
 	/// <summary>
 	/// A value with its trailing comment cut, as <see cref="DirectiveValue"/> describes. With
