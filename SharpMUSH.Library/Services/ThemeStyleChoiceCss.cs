@@ -3,26 +3,43 @@ using System.Text;
 namespace SharpMUSH.Library.Services;
 
 /// <summary>
-/// The rules a theme style choice's stylesheet keeps beyond any package stylesheet's: it may not use <c>!important</c>,
-/// and the animations it declares are its own.
+/// The rules a theme style choice's stylesheet keeps beyond any package stylesheet's: it may not use <c>!important</c>
+/// or an at-rule that names something for the whole page, and the animations it declares are its own.
 /// </summary>
 public static class ThemeStyleChoiceCss
 {
-	/// <summary>Why a choice's stylesheet is refused: <see cref="PackageStyles.Check"/>'s errors, and <c>!important</c>.</summary>
+	/// <summary>
+	/// Why a choice's stylesheet is refused: <see cref="PackageStyles.Check"/>'s errors, <c>!important</c>, and any
+	/// at-rule but the conditional ones and <c>@keyframes</c> (which <see cref="OwnKeyframes"/> makes the choice's own).
+	/// The portal loads every installed choice whether a theme picks it or not, so an <c>@property</c> or
+	/// <c>@font-face</c> in one would change every theme.
+	/// </summary>
 	public static IReadOnlyList<string> Problems(string css)
 	{
 		var problems = PackageStyles.Check(css, global: true).Errors.ToList();
-		if (problems.Count == 0 && Scan(css).Important)
+		if (problems.Count > 0)
+		{
+			return problems;
+		}
+
+		var scanned = Scan(css);
+		if (scanned.Important)
 		{
 			problems.Add("!important is not allowed in a theme style choice: it would beat the portal's Reduce motion.");
 		}
 
+		problems.AddRange(scanned.AtRules
+			.Where(rule => !PackageStyles.AllowedAtRules.Contains(rule) && rule is not ("keyframes" or "-webkit-keyframes"))
+			.Distinct()
+			.Select(rule => $"@{rule} is not allowed in a theme style choice: it applies to the whole page, not only to the themes that pick the choice."));
 		return problems;
 	}
 
 	/// <summary>
 	/// <paramref name="css"/> with every <c>@keyframes</c> it declares renamed to start with <paramref name="prefix"/>,
-	/// and every use of those names in it renamed to match. Keyframe names are global even inside <c>@scope</c>, so
+	/// and every use of those names in an animation's value (<c>animation</c>, <c>animation-name</c> or a custom
+	/// property such as <c>--select-mark-motion</c>) renamed to match; the same word as a property name, a selector or a
+	/// unit is left alone. Keyframe names are global even inside <c>@scope</c>, so
 	/// without this two choices that both declare <c>@keyframes pulse</c> would play whichever came last, and a choice
 	/// could replace one of the portal's own animations. Names the sheet uses but does not declare, such as the
 	/// portal's <c>theme-rise</c>, are left as they are.
@@ -53,19 +70,23 @@ public static class ThemeStyleChoiceCss
 	/// <summary>The prefix <see cref="OwnKeyframes"/> gives a choice's animations: its setting and name.</summary>
 	public static string PrefixFor(string setting, string name) => $"choice-{setting}-{name}--";
 
-	private sealed record Scanned(bool Important, IReadOnlySet<string> Keyframes, IReadOnlyList<(int Start, int Length)> Idents);
+	private sealed record Scanned(bool Important, IReadOnlyList<string> AtRules, IReadOnlySet<string> Keyframes, IReadOnlyList<(int Start, int Length)> Idents);
 
 	/// <summary>
-	/// Reads the sheet as a browser tokenizes it, far enough to find its plain identifiers (outside comments, strings,
-	/// <c>url()</c> and <c>#</c> hashes), the names its <c>@keyframes</c> rules declare, and any <c>!important</c>.
-	/// An identifier with an escape in it is skipped, so it is never renamed.
+	/// Reads the sheet as a browser tokenizes it, far enough to find its at-rules, the names its <c>@keyframes</c> rules
+	/// declare, any <c>!important</c>, and the plain identifiers that could name an animation: those in the value of
+	/// <c>animation</c>, <c>animation-name</c> or a custom property (outside comments, strings, <c>url()</c>, <c>#</c>
+	/// hashes and a number's unit). An identifier with an escape in it is skipped, so it is never renamed.
 	/// </summary>
 	private static Scanned Scan(string css)
 	{
 		var important = false;
 		var keyframes = new HashSet<string>(StringComparer.Ordinal);
 		var idents = new List<(int, int)>();
+		var atRules = new List<string>();
 		var afterKeyframes = false;
+		string? lastIdent = null;
+		var animationValue = false;
 		var i = 0;
 		while (i < css.Length)
 		{
@@ -81,6 +102,7 @@ public static class ThemeStyleChoiceCss
 			{
 				i = SkipString(css, i);
 				afterKeyframes = false;
+				lastIdent = null;
 				continue;
 			}
 
@@ -88,8 +110,10 @@ public static class ThemeStyleChoiceCss
 			{
 				i++;
 				var (start, length, _) = ReadIdent(css, ref i);
-				var name = css.Substring(start, length);
-				afterKeyframes = name.EndsWith("keyframes", StringComparison.OrdinalIgnoreCase);
+				var name = Unescape(css.Substring(start, length)).ToLowerInvariant();
+				atRules.Add(name);
+				afterKeyframes = name.EndsWith("keyframes", StringComparison.Ordinal);
+				lastIdent = null;
 				continue;
 			}
 
@@ -97,6 +121,7 @@ public static class ThemeStyleChoiceCss
 			{
 				i++;
 				ReadIdent(css, ref i);
+				lastIdent = null;
 				continue;
 			}
 
@@ -105,6 +130,7 @@ public static class ThemeStyleChoiceCss
 				i = SkipSpaceAndComments(css, i + 1);
 				var (start, length, _) = ReadIdent(css, ref i);
 				important |= string.Equals(Unescape(css.Substring(start, length)), "important", StringComparison.OrdinalIgnoreCase);
+				lastIdent = null;
 				continue;
 			}
 
@@ -117,7 +143,8 @@ public static class ThemeStyleChoiceCss
 					continue;
 				}
 
-				if (!escaped)
+				var unit = start > 0 && (char.IsAsciiDigit(css[start - 1]) || css[start - 1] == '.');
+				if (!escaped && !unit && (afterKeyframes || animationValue))
 				{
 					idents.Add((start, length));
 					if (afterKeyframes)
@@ -126,19 +153,32 @@ public static class ThemeStyleChoiceCss
 					}
 				}
 
+				lastIdent = escaped ? Unescape(css.Substring(start, length)) : css.Substring(start, length);
 				afterKeyframes = false;
 				continue;
+			}
+
+			if (c == ':' && !animationValue && lastIdent is { } property)
+			{
+				animationValue = property.StartsWith("--", StringComparison.Ordinal)
+					|| property.Equals("animation", StringComparison.OrdinalIgnoreCase)
+					|| property.Equals("animation-name", StringComparison.OrdinalIgnoreCase);
+			}
+			else if (c is ';' or '{' or '}')
+			{
+				animationValue = false;
 			}
 
 			if (!char.IsWhiteSpace(c))
 			{
 				afterKeyframes = false;
+				lastIdent = null;
 			}
 
 			i++;
 		}
 
-		return new Scanned(important, keyframes, idents);
+		return new Scanned(important, atRules, keyframes, idents);
 	}
 
 	private static (int Start, int Length, bool Escaped) ReadIdent(string css, ref int i)

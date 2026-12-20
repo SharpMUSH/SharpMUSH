@@ -239,6 +239,36 @@ public class ThemeStylePackageTests
 	}
 
 	[Test]
+	public async Task OnlyAnimationValuesTakeTheRenamedName()
+	{
+		const string css = ":scope { animation: scale 2s; --select-mark-motion: scale 1s infinite; }\n"
+			+ ":scope scale, :scope .scale { width: 2scale; }\n"
+			+ "@keyframes scale { 50% { scale: 1.2; } }";
+
+		var own = ThemeStyleChoiceCss.OwnKeyframes(css, "choice-motion-grow--");
+
+		await Assert.That(own).IsEqualTo(":scope { animation: choice-motion-grow--scale 2s; --select-mark-motion: choice-motion-grow--scale 1s infinite; }\n"
+			+ ":scope scale, :scope .scale { width: 2scale; }\n"
+			+ "@keyframes choice-motion-grow--scale { 50% { scale: 1.2; } }");
+	}
+
+	[Test]
+	[Arguments("@property --radius { syntax: \"*\"; inherits: false; initial-value: 0px; }", "property")]
+	[Arguments("@font-face { font-family: Inter; src: url(fonts/a.woff2); }", "font-face")]
+	[Arguments("@counter-style stars { system: cyclic; symbols: \"*\"; }", "counter-style")]
+	[Arguments("@layer top { :scope { color: red; } }", "layer")]
+	public async Task AGlobalAtRuleIsRefused(string css, string rule)
+		=> await Assert.That(ThemeStyleChoiceCss.Problems(css))
+			.Contains($"@{rule} is not allowed in a theme style choice: it applies to the whole page, not only to the themes that pick the choice.");
+
+	[Test]
+	[Arguments("@media (prefers-color-scheme: dark) { :scope { --x: 1; } }")]
+	[Arguments("@supports (scale: 1) { :scope { --x: 1; } }")]
+	[Arguments("@keyframes spin { to { rotate: 1turn; } }")]
+	public async Task ConditionalRulesAndKeyframesAreAllowed(string css)
+		=> await Assert.That(ThemeStyleChoiceCss.Problems(css)).IsEmpty();
+
+	[Test]
 	public async Task AStylesheetDeclaringNoAnimationIsUnchanged()
 		=> await Assert.That(ThemeStyleChoiceCss.OwnKeyframes(Sparks, "choice-selection-sparks--")).IsEqualTo(Sparks);
 
