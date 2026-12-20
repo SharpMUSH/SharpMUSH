@@ -1034,6 +1034,9 @@ public static class ThemeResolver
 	/// <summary>WCAG AAA for text (1.4.6): a card title on a coloured heading band.</summary>
 	private const double TitleContrast = 7.0;
 
+	/// <summary>Secondary text, buttons and links on a coloured heading band: AA with room for a texture over the band.</summary>
+	private const double BandContrast = 6.0;
+
 	private static void Derive(Dictionary<string, string> tokens, bool dark, ThemeColor accent, string vision)
 	{
 		ThemeColor Get(string name) => ThemeColor.Parse(tokens[name]);
@@ -1062,15 +1065,16 @@ public static class ThemeResolver
 		tokens["rail-accent"] = ReadableAgainst(accent, ThemeColor.Contrast(ThemeColor.White, rail) > ThemeColor.Contrast(ThemeColor.Black, rail), 3.0, rail).Hex;
 		// A card heading band in a colour of its own: the band, and the title, secondary text and links on it, each moved
 		// from the theme's own as far as it needs toward whichever of white or black the band sets off better. The title
-		// is the band's one strong mark, so it is held to 7:1 (WCAG AAA) where the band allows; the rest to 4.5:1.
+		// is the band's one strong mark, so it is held to 7:1 (WCAG AAA) where the band allows; the rest to 6:1, which
+		// leaves room for a texture or picture a stylesheet draws over the band's colour.
 		if (tokens.TryGetValue(ThemeTokens.CardHead, out var cardHeadHex))
 		{
 			var cardHead = ThemeColor.Parse(cardHeadHex);
 			var onDark = ThemeColor.Contrast(ThemeColor.White, cardHead) > ThemeColor.Contrast(ThemeColor.Black, cardHead);
 			tokens["card-head-bg"] = cardHead.Hex;
 			tokens["card-title-ink"] = ReadableAgainst(text, onDark, TitleContrast, cardHead).Hex;
-			tokens["card-head-ink"] = ReadableAgainst(textDim, onDark, ThemeTokens.TextContrast, cardHead).Hex;
-			tokens["card-head-link"] = ReadableAgainst(accent, onDark, ThemeTokens.TextContrast, cardHead).Hex;
+			tokens["card-head-ink"] = ReadableAgainst(textDim, onDark, BandContrast, cardHead).Hex;
+			tokens["card-head-link"] = ReadableAgainst(accent, onDark, BandContrast, cardHead).Hex;
 		}
 
 		tokens["mud-palette-navbar-gradient"] = $"linear-gradient(90deg, {surface3.Hex} 0%, {surface3.Mix(rail, 0.5).Hex} 100%)";

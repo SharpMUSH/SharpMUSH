@@ -1704,9 +1704,10 @@ pre.ms-preformatted:has(> [style*="background-color"]) {
     margin: 1.5em 0;
 }
 
-/* A theme's divider: --divider a border-image drawn along the rule (such as a gradient and its slice,
-   linear-gradient(...) 1), --divider-width how thick. MudBlazor's dividers take it too. */
-.mud-divider:not(.mud-divider-vertical) {
+/* A theme's divider: --divider a border-image drawn along the rule (a gradient read top to bottom across the rule's
+   thickness takes the slice 100% 0 0: linear-gradient(...) 100% 0 0), --divider-width how thick. MudBlazor's
+   dividers and the rules in wiki pages and help take it too. */
+:is(.mud-divider:not(.mud-divider-vertical), .wiki-content hr, .wiki-article-body hr, .mush-help-md hr) {
     border-top-width: var(--divider-width, 1px);
     border-image: var(--divider, none);
 }

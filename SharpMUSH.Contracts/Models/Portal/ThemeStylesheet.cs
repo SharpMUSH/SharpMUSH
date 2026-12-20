@@ -159,7 +159,7 @@ public static partial class ThemeStylesheet
 			("card-marks", "Gradient layers drawn on every card, over its surface."),
 			("card-frame", "A picture framing every card: a border-image (url(...) slice / width / outset stretch)."),
 			("page-emblem", "A picture at the right of every page title (url(...) right center / 64px no-repeat); phones leave it out. --page-emblem-room: the space kept clear for it."),
-			("divider", "A drawing along dividers and wiki rules: a border-image, such as linear-gradient(...) 1. --divider-width: how thick."),
+			("divider", "A drawing along dividers and wiki rules: a border-image, such as linear-gradient(...) 100% 0 0 (the gradient across the rule's thickness). --divider-width: how thick."),
 			("card-mask-text", "A drawing on every card filled with the text colour; -accent, -accent-2, -accent-3, -border and -grain likewise."),
 			("hero-marks", "Gradient layers drawn on the Home hero, over its card."),
 			("logo-inner", "The SharpMUSH mark's two inner strokes; its body is the accent."),
