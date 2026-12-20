@@ -1,7 +1,8 @@
 /* Theme parts from game menus: how the current line is marked, the cut of a button, what a card is made of, and how a
    bar fills. Each is one attribute on <html> (ThemeStyles.Selection, Buttons, Material, Meters).
-   [data-selection]  the current line in a menu: --select-* (--select-mark-mask a drawing the mark is cut from), read by .phosphor-nav-link.active (shell.css) and
-                     .kit-row--current (Kit/SidebarRow.razor.css)
+   [data-selection]  the current line in a menu: --select-* (--select-mark-mask a drawing the mark is cut from,
+                     --select-step how far the line steps in, which narrows it so it stays inside its menu), read by
+                     .phosphor-nav-link.active (shell.css) and .kit-row--current (Kit/SidebarRow.razor.css)
    [data-material]   a card's fill under its marks (--card-material) and what it does to the page behind it
                      (--card-backdrop)
    [data-buttons]    the cut of a button: --button-* (read by Kit/CapsuleButton.razor.css and shell.css)
@@ -27,6 +28,7 @@
 	--select-mark-width: initial;
 	--select-shadow: initial;
 	--select-lift: initial;
+	--select-step: initial;
 	--select-text-glow: initial;
 	--select-mark-radius: initial;
 	--select-mark-glow: initial;
@@ -46,6 +48,7 @@
 	--select-mark-width: 0px;
 	--select-mark-glow: none;
 	--select-lift: initial;
+	--select-step: initial;
 	--select-text-glow: initial;
 	--select-mark-radius: initial;
 	--select-mark-transform: initial;
@@ -66,6 +69,7 @@
 	--select-radius: initial;
 	--select-shadow: initial;
 	--select-lift: initial;
+	--select-step: initial;
 	--select-text-glow: initial;
 }
 
@@ -83,6 +87,7 @@
 	--select-radius: initial;
 	--select-shadow: initial;
 	--select-lift: initial;
+	--select-step: initial;
 	--select-mark-inset: initial;
 	--select-mark-radius: initial;
 	--select-mark-transform: initial;
@@ -110,6 +115,7 @@
 	--select-mark-glow: none;
 	--select-shadow: initial;
 	--select-lift: initial;
+	--select-step: initial;
 	--select-mark-transform: initial;
 }
 
@@ -121,6 +127,7 @@
 	--select-ink: var(--bg);
 	--select-shadow: 0 5px 0 rgba(0, 0, 0, 0.35);
 	--select-lift: translateY(-3px) rotate(-1.5deg);
+	--select-step: initial;
 	--select-mark: transparent;
 	--select-mark-width: 0px;
 	--select-mark-glow: none;
@@ -146,6 +153,7 @@
 	--select-radius: initial;
 	--select-shadow: initial;
 	--select-lift: initial;
+	--select-step: initial;
 	--select-text-glow: initial;
 }
 
@@ -168,6 +176,7 @@
 	--select-radius: 0px;
 	--select-shadow: initial;
 	--select-lift: initial;
+	--select-step: initial;
 	--select-text-glow: initial;
 	--select-mark-transform: initial;
 }
@@ -189,6 +198,7 @@
 	--select-radius: 0px;
 	--select-shadow: initial;
 	--select-lift: initial;
+	--select-step: initial;
 	--select-text-glow: initial;
 	--select-mark-transform: initial;
 }
@@ -209,6 +219,7 @@
 	--select-mark-glow: none;
 	--select-shadow: initial;
 	--select-lift: initial;
+	--select-step: initial;
 	--select-text-glow: initial;
 	--select-mark-inset: initial;
 	--select-mark-radius: initial;
@@ -227,6 +238,7 @@
 	--select-mark-glow: none;
 	--select-shadow: initial;
 	--select-lift: initial;
+	--select-step: initial;
 	--select-text-glow: initial;
 	--select-mark-inset: initial;
 	--select-mark-radius: initial;
@@ -248,6 +260,7 @@
 	--select-mark-glow: none;
 	--select-shadow: 0 6px 14px -6px color-mix(in srgb, var(--text) 50%, transparent);
 	--select-lift: initial;
+	--select-step: initial;
 	--select-text-glow: initial;
 	--select-mark-transform: initial;
 }
@@ -270,6 +283,7 @@
 	--select-mark-transform: initial;
 	--select-shadow: initial;
 	--select-lift: initial;
+	--select-step: initial;
 }
 
 /* Lockon: a wash of the accent fading to the right, a bar of light in the accent down the left edge with a haze
@@ -294,6 +308,7 @@
 	--select-mark-transform: initial;
 	--select-shadow: initial;
 	--select-lift: initial;
+	--select-step: initial;
 }
 
 /* Hand: the line steps in and a white pointing glove sits in the space it leaves, as a console role-playing game's
@@ -308,7 +323,8 @@
 	--select-ink: var(--text);
 	--select-radius: initial;
 	--select-text-glow: 0 2px 0 rgba(0, 0, 0, 0.6);
-	--select-lift: translateX(30px);
+	--select-lift: initial;
+	--select-step: 30px;
 	--select-mark: var(--text);
 	--select-mark-inset: calc(50% - 9px) auto calc(50% - 9px) -29px;
 	--select-mark-width: 28px;
@@ -316,6 +332,13 @@
 	--select-mark-glow: none;
 	--select-mark-transform: initial;
 	--select-shadow: initial;
+}
+
+/* A section's sidebar collapsed to its strip has no room for the glove: the line keeps its wash and does not step in.
+   The :not() keeps a preview inside the page with another selection out of it. */
+[data-selection="hand"] .kit-row--collapsed:not([data-selection]:not([data-selection="hand"]) *) {
+	--select-step: initial;
+	--select-mark-width: 0px;
 }
 
 /* ── Material ── */
