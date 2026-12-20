@@ -7,8 +7,9 @@
 	inset: 0;
 	display: flex;
 	overflow: hidden;
-	background: var(--bg);
-	background-image: var(--mud-palette-background-gradient);
+	/* A theme's backdrop (--page-backdrop: background layers with no colour, such as a scrim gradient over a picture,
+	   url(...) center / cover) lies over the page's own gradient. */
+	background: var(--page-backdrop, none), var(--mud-palette-background-gradient) var(--bg);
 }
 
 /* The page texture (ThemeTexture, css/themes/layers.css) is pinned to the window over the page's surface; the
@@ -139,10 +140,12 @@
 	align-items: center;
 	gap: var(--space-4);
 	padding: 0 var(--space-5);
-	border-bottom: 1px solid var(--border-soft);
-	background: color-mix(in srgb, var(--surface-3) 80%, transparent);
-	backdrop-filter: blur(8px);
-	-webkit-backdrop-filter: blur(8px);
+	/* A theme may lay layers over the bar (--topbar-fill: background layers with no colour), change its glass
+	   (--topbar-glass, a backdrop-filter) and its rule (--topbar-edge, a border). */
+	border-bottom: var(--topbar-edge, 1px solid var(--border-soft));
+	background: var(--topbar-fill, none) color-mix(in srgb, var(--surface-3) 80%, transparent);
+	backdrop-filter: var(--topbar-glass, blur(8px));
+	-webkit-backdrop-filter: var(--topbar-glass, blur(8px));
 	position: relative;
 	z-index: 5;
 }
@@ -258,7 +261,10 @@
 	gap: var(--space-3);
 	padding: var(--space-5) 0;
 	box-sizing: border-box;
-	background: var(--rail-bg);
+	/* --rail-fill: background layers with no colour over the rail's colour (cloth, a picture); --rail-glass: a
+	   backdrop-filter behind it. */
+	background: var(--rail-fill, none) var(--rail-bg);
+	backdrop-filter: var(--rail-glass, none);
 	border-right: var(--rail-edge, 1px solid var(--border-soft));
 	overflow-y: auto;
 	scrollbar-width: none;
@@ -647,8 +653,9 @@
 	display: none; /* touch chrome only: a desktop has the rail */
 	flex-direction: column;
 	overflow: hidden;
-	background: var(--surface-3);
-	border-right: 1px solid var(--border-soft);
+	/* --sidebar-fill: background layers with no colour over the sidebar's; --sidebar-edge: its border. */
+	background: var(--sidebar-fill, none) var(--surface-3);
+	border-right: var(--sidebar-edge, 1px solid var(--border-soft));
 }
 .phosphor-sidebar--collapsed {
 	width: 62px;
@@ -869,6 +876,19 @@
 }
 .mud-button-root.mud-button-outlined:not(.mud-icon-button) {
 	box-shadow: var(--button-plain-shadow, none);
+}
+/* A theme's button fill (--button-fill: a background, as on the portal's capsule buttons) and ink (--button-ink) reach
+   MudBlazor's primary filled buttons whatever the cut, as they do the portal's own capsule buttons; pressed, the fill
+   is --button-press-fill where the theme sets one. Left unset, MudBlazor's own fill and ink show. */
+.mud-button-root.mud-button-filled.mud-button-filled-primary:not(.mud-icon-button, :disabled, .mud-disabled) {
+	background: var(--button-fill, var(--mud-palette-primary));
+	color: var(--button-ink, var(--mud-palette-primary-text));
+}
+.mud-button-root.mud-button-filled.mud-button-filled-primary:not(.mud-icon-button, :disabled, .mud-disabled):hover {
+	background: var(--button-fill, var(--mud-palette-primary-darken));
+}
+.mud-button-root.mud-button-filled.mud-button-filled-primary:not(.mud-icon-button, :disabled, .mud-disabled):active {
+	background: var(--button-press-fill, var(--button-fill, var(--mud-palette-primary-darken)));
 }
 /* A cut that clips the button (notch) would clip a focus ring drawn outside it too, so the ring moves inside. */
 .mud-button-root:is(.mud-button-filled, .mud-button-outlined):not(.mud-icon-button):focus-visible {
@@ -1682,8 +1702,17 @@ pre.ms-preformatted:has(> [style*="background-color"]) {
 /* Horizontal rules */
 .WikiContent .mud-card-content hr {
     border: none;
-    border-top: 1px solid var(--border);
+    border-top: var(--divider-width, 1px) solid var(--border);
+    border-image: var(--divider, none);
     margin: 1.5em 0;
+}
+
+/* A theme's divider: --divider a border-image drawn along the rule (a gradient read top to bottom across the rule's
+   thickness takes the slice 100% 0 0: linear-gradient(...) 100% 0 0), --divider-width how thick. MudBlazor's
+   dividers and the rules in wiki pages and help take it too. */
+:is(.mud-divider:not(.mud-divider-vertical), .wiki-content hr, .wiki-article-body hr, .mush-help-md hr) {
+    border-top-width: var(--divider-width, 1px);
+    border-image: var(--divider, none);
 }
 
 /* ── Hero mode (home page) ── */

@@ -137,4 +137,24 @@ public class AdminThemesModesTests : TrackingBunitContext
 				throw new InvalidOperationException("preview not redrawn");
 		});
 	}
+
+	[Test]
+	public async Task TheCardHeadingBandIsNoneUntilGivenAColourAndThenShowsItsInks()
+	{
+		var cut = RenderEditor();
+		await ChooseAsync(cut, ThemeStyles.Complex);
+		var hex = $"#theme-card-head [data-token='{ThemeTokens.CardHead}'] .adm-theme-hex";
+		await Assert.That(cut.WaitForElement(hex).GetAttribute("value")).IsEqualTo("none");
+		await Assert.That(cut.FindAll("#theme-card-head [data-sample='card-head']")).IsEmpty();
+
+		await cut.Find(hex).ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = "#dcbd88" });
+
+		await Assert.That(cut.Find(hex).GetAttribute("value")).IsEqualTo("#dcbd88");
+		await Assert.That(cut.Find("#theme-card-head [data-sample='card-head']").GetAttribute("style")).Contains("background:");
+
+		await cut.Find(hex).ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = "inherit" });
+
+		await Assert.That(cut.FindAll("#theme-card-head [data-sample='card-head']")).IsEmpty();
+		await Assert.That(cut.Find(hex).GetAttribute("value")).IsEqualTo("none");
+	}
 }

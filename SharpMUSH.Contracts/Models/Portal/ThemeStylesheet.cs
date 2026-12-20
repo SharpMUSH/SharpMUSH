@@ -64,6 +64,8 @@ public static partial class ThemeStylesheet
 			(ThemeTokens.Surface3, "Sidebars and the top bar."),
 			(ThemeTokens.Rail, "The icon rail."),
 			("card-bg", "A card's background; may be a gradient or layered images."),
+			(ThemeTokens.CardHead, "The band across the top of a card, behind its title. Optional; set, the title, text, links and buttons on it are worked out to read on it."),
+			("card-head-bg", "The band's background layers; the card-head colour when that is set. May be a gradient or layered images over var(--card-head)."),
 			("code-bg", "Code blocks, help examples and the softcode console."),
 		]),
 		("Text", [
@@ -73,6 +75,10 @@ public static partial class ThemeStylesheet
 			("rail-ink", "Icons on the icon rail; derived from secondary text so it reads on the rail."),
 			("title-color", "Page and card titles."),
 			("code-text", "Text in code blocks."),
+			("card-title-ink", "A card's title; derived from body text so it reads on the card-head band when that is set."),
+			("card-head-ink", "Secondary text and buttons on the card-head band; derived from secondary text."),
+			("card-head-link", "Links on the card-head band; derived from the accent."),
+			("kicker-ink", "The small line above a page title; hints' colour by default."),
 		]),
 		("Lines", [
 			(ThemeTokens.Border, "Borders and table lines."),
@@ -89,7 +95,7 @@ public static partial class ThemeStylesheet
 		("Status", [
 			(ThemeTokens.Warn, "Unsaved and changed."),
 			(ThemeTokens.LinkMissing, "Wiki links to pages that do not exist, and alerts."),
-			("danger", "Deletes, denials and errors."),
+			("danger", "Deletes, denials and errors. Each status colour is optional; set in :root, it is where the portal's starts, moved until it reads."),
 			("success", "Allows and results."),
 			("info", "Notices."),
 			("special", "Roles, forms and other marked kinds."),
@@ -116,6 +122,9 @@ public static partial class ThemeStylesheet
 			("card-border-style", "A card's border style."),
 			("card-border-width", "A card's border width."),
 			("card-shadow", "A card's shadow."),
+			("button-fill", "Primary filled buttons' background, as a background value: a colour, gradients or pictures."),
+			("button-ink", "The words on primary filled buttons."),
+			("button-shadow", "Filled buttons' shadow and edge."),
 			("elev-1", "The shadow a lifted card stands on."),
 			("shadow", "The general raised shadow."),
 		]),
@@ -131,6 +140,7 @@ public static partial class ThemeStylesheet
 			("title-style", "Titles' style: normal or italic."),
 		]),
 		("Decoration", [
+			("page-backdrop", "Background layers over the page, under everything (a scrim gradient over a picture, say); no colour."),
 			("texture", "The page texture's gradient layers, over the background."),
 			("texture-size", "Their background-size."),
 			("texture-opacity", "How strongly the whole texture shows."),
@@ -141,9 +151,15 @@ public static partial class ThemeStylesheet
 			("texture-mask-border", "The same, filled with the border colour."),
 			("letterbox-h", "The height of bars across the top and bottom of the page, which stay put while it scrolls; none by default. Wide screens only."),
 			("letterbox-bg", "Background layers drawn in those bars, across the window right of the rail and under the section sidebar."),
+			("rail-fill", "Background layers over the icon rail's colour (cloth, a picture); no colour. --rail-glass: a backdrop-filter behind it."),
+			("topbar-fill", "Background layers over the top bar on phones; no colour. --topbar-glass: its backdrop-filter; --topbar-edge: its rule."),
+			("sidebar-fill", "Background layers over the main navigation sidebar on phones; no colour. --sidebar-edge: its border."),
 			("pagebar-bg", "The section sidebar's background; thinner for glass."),
 			("pagebar-glass", "The backdrop-filter behind the section sidebar, such as blur(16px)."),
 			("card-marks", "Gradient layers drawn on every card, over its surface."),
+			("card-frame", "A picture framing every card: a border-image (url(...) slice / width / outset stretch)."),
+			("page-emblem", "A picture at the right of every page title (url(...) right center / 64px no-repeat); phones leave it out. --page-emblem-room: the space kept clear for it."),
+			("divider", "A drawing along dividers and wiki rules: a border-image, such as linear-gradient(...) 100% 0 0 (the gradient across the rule's thickness). --divider-width: how thick."),
 			("card-mask-text", "A drawing on every card filled with the text colour; -accent, -accent-2, -accent-3, -border and -grain likewise."),
 			("hero-marks", "Gradient layers drawn on the Home hero, over its card."),
 			("logo-inner", "The SharpMUSH mark's two inner strokes; its body is the accent."),
@@ -153,6 +169,12 @@ public static partial class ThemeStylesheet
 			("title-shadow", "Titles' glow or emboss."),
 			("image-filter", "The tone banners and covers take."),
 		]),
+	];
+
+	// The properties nothing sets unless the theme does: the starter lists them as not set rather than as a part's.
+	private static readonly HashSet<string> Unset =
+	[
+		ThemeTokens.CardHead, "card-head-link", "page-backdrop", "rail-fill", "topbar-fill", "sidebar-fill", "card-frame", "page-emblem", "divider",
 	];
 
 	// tokens.css's values for the properties a resolved theme does not set itself.
@@ -165,6 +187,7 @@ public static partial class ThemeStylesheet
 		["font-title-weight"] = "700",
 		["font-kicker"] = "var(--font-ui)",
 		["kicker-tracking"] = "0.12em",
+		["kicker-ink"] = "var(--text-faint)",
 		["elev-1"] = "inset 0 1px 0 rgba(255, 240, 220, 0.05), 0 1px 2px rgba(0, 0, 0, 0.5), 0 10px 28px -8px rgba(0, 0, 0, 0.6)",
 		["logo-inner"] = "color-mix(in srgb, var(--accent) 70%, var(--text))",
 	};
@@ -228,23 +251,40 @@ public static partial class ThemeStylesheet
 			problems.Add("Braces do not balance: every { needs its }.");
 		}
 
-		// A colour token the contrast report cannot read (another selector, or a colour that is not #rrggbb) would
-		// paint the page with one colour while the report, the derived shades and MudBlazor's palette use another.
+		return problems;
+	}
+
+	/// <summary>
+	/// What staff should know about <paramref name="css"/> that does not stop it being saved: a colour token set where
+	/// the contrast report cannot read it (another selector, or a colour that is not <c>#rrggbb</c>). The page then
+	/// wears that colour while the report, the derived shades and MudBlazor's palette use the theme's own.
+	/// </summary>
+	public static IReadOnlyList<string> Warnings(string? css)
+	{
+		if (string.IsNullOrEmpty(css) || css.Length > MaxLength || !TryStripComments(css, out var bare))
+		{
+			return [];
+		}
+
 		var declared = Unescape(bare);
 		var readable = Readable(declared);
-		var unreadable = TokenDeclarationPattern().Matches(declared)
+		// A status colour set outside :root (on body, say) is the stylesheet's own; one in a :root rule is meant for the
+		// report, so it is counted like any other colour token.
+		var inRoot = RootRulePattern().Matches(declared)
+			.SelectMany(root => TokenDeclarationPattern().Matches(root.Groups["body"].Value))
 			.Select(m => m.Groups["name"].Value)
-			.Where(ThemeTokens.Editable.Contains)
+			.Where(ThemeTokens.Status.Contains);
+		var notChecked = TokenDeclarationPattern().Matches(declared)
+			.Select(m => m.Groups["name"].Value)
+			.Where(name => IsColorToken(name) && !ThemeTokens.Status.Contains(name))
+			.Concat(inRoot)
 			.GroupBy(name => name)
 			.Where(g => g.Count() > readable.GetValueOrDefault(g.Key))
 			.Select(g => $"--{g.Key}")
 			.ToList();
-		if (unreadable.Count > 0)
-		{
-			problems.Add($"Set {string.Join(", ", unreadable)} only in a plain :root rule, as a #rrggbb colour, so the contrast report can check it.");
-		}
-
-		return problems;
+		return notChecked is []
+			? []
+			: [$"The contrast report cannot check {string.Join(", ", notChecked)}: it reads a colour token only from a plain :root rule, as a #rrggbb colour."];
 	}
 
 	/// <summary>
@@ -267,21 +307,39 @@ public static partial class ThemeStylesheet
 		return found;
 	}
 
-	/// <summary>Each colour token set to a <c>#rrggbb</c> or <c>#rgb</c> colour in a <c>:root</c> rule, in order.</summary>
+	/// <summary>Each colour token set to a <c>#rrggbb</c> or <c>#rgb</c> colour in a top-level <c>:root</c> rule, in order.</summary>
 	private static IEnumerable<(string Name, string Hex)> RootColors(string bare)
 	{
-		foreach (Match root in RootRulePattern().Matches(bare))
+		// Only a top-level :root rule: one inside @media or @supports holds only when its condition does, and the report
+		// cannot tell when that is.
+		foreach (Match root in RootRulePattern().Matches(bare).Where(root => TopLevel(bare, root.Index)))
 		{
 			foreach (Match declaration in ColorDeclarationPattern().Matches(root.Groups["body"].Value))
 			{
 				var name = declaration.Groups["name"].Value;
-				if (ThemeTokens.Editable.Contains(name) && ThemeColor.TryParse(declaration.Groups["value"].Value, out var color))
+				if (IsColorToken(name) && ThemeColor.TryParse(declaration.Groups["value"].Value, out var color))
 				{
 					yield return (name, color.Hex);
 				}
 			}
 		}
 	}
+
+	/// <summary>Whether <paramref name="index"/> in <paramref name="bare"/> sits outside every block.</summary>
+	private static bool TopLevel(string bare, int index)
+	{
+		var depth = 0;
+		for (var i = 0; i < index; i++)
+		{
+			depth += bare[i] switch { '{' => 1, '}' => -1, _ => 0 };
+		}
+
+		return depth == 0;
+	}
+
+	/// <summary>A colour token the contrast report reads from a stylesheet: one of the theme's colours, grounds or status colours.</summary>
+	private static bool IsColorToken(string name)
+		=> ThemeTokens.Editable.Contains(name) || ThemeTokens.Grounds.Contains(name) || ThemeTokens.Status.Contains(name);
 
 	/// <summary>How many times each colour token is set where <see cref="ColorOverrides"/> reads it.</summary>
 	private static Dictionary<string, int> Readable(string bare)
@@ -349,7 +407,9 @@ public static partial class ThemeStylesheet
 					: SheetDefaults.GetValueOrDefault(name);
 				css.Append(CultureInfo.InvariantCulture, $"\t/* {what} */\n");
 				// A part's variables are set by the rules under the theme's parts, below; name them here.
-				css.Append(value is null || value.Length > 120 || value.Contains("*/", StringComparison.Ordinal)
+				css.Append(value is null && Unset.Contains(name)
+					? $"\t/* --{name}: (not set); */\n"
+					: value is null || value.Length > 120 || value.Contains("*/", StringComparison.Ordinal)
 					? $"\t/* --{name}: (set by the theme's parts); */\n"
 					: $"\t/* --{name}: {value}; */\n");
 			}

@@ -5,6 +5,17 @@
 	flex-wrap: wrap;
 	align-items: flex-end;
 	gap: var(--space-4) var(--space-5);
+	/* A theme's emblem at the right of every page title (--page-emblem: background layers, such as
+	   url(...) right center / 64px no-repeat), with --page-emblem-room kept clear for it. A narrow page leaves it out. */
+	background: var(--page-emblem, none);
+	padding-right: var(--page-emblem-room, 0px);
+}
+
+@container page (max-width: 48rem) {
+	.kit-page-head {
+		background: none;
+		padding-right: 0;
+	}
 }
 
 .kit-page-text {
@@ -18,7 +29,7 @@
 	font-size: var(--text-xs);
 	letter-spacing: var(--kicker-tracking);
 	text-transform: uppercase;
-	color: var(--text-faint);
+	color: var(--kicker-ink, var(--text-faint));
 }
 
 .kit-page-title {
