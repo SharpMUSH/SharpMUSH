@@ -4,14 +4,14 @@ using SharpMUSH.Library.Models;
 
 namespace SharpMUSH.Library.Commands.Database;
 
-/// <summary>Creates a player and stamps the configured default player flags on it.</summary>
+/// <summary>Creates a player and stamps the configured default player flags and basic lock on it.</summary>
 /// <param name="Salt">
 /// <c>null</c> for a new player, whose <paramref name="Password"/> is plaintext and is hashed. Any other
 /// value, empty included, stores <paramref name="Password"/> verbatim: how an import keeps a source
 /// database's stored passwords (see <c>IObjectStore.CreatePlayerAsync</c>).
 /// </param>
 /// <param name="ApplyDefaultFlags">
-/// Whether the configured default player flags are stamped on the new player. False for an import,
+/// Whether the configured default player flags and <c>player_basic_lock</c> are stamped on the new player. False for an import,
 /// whose players are the source database's rather than new ones here.
 /// </param>
 /// <param name="CreationTime">
