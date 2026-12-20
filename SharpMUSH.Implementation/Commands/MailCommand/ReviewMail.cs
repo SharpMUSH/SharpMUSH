@@ -29,6 +29,12 @@ public static class ReviewMail
 			return await ReviewSentAsync(parser.HouseLook(), notifyService, mediator, executor, msgListArg, recipient: null);
 		}
 
+		// A message id on its own names one message the executor sent, as @mail/thread links it.
+		if (Guid.TryParse(name.Trim(), out _) && string.IsNullOrWhiteSpace(msgListArg?.ToPlainText()))
+		{
+			return await ReviewSentAsync(parser.HouseLook(), notifyService, mediator, executor, arg0, recipient: null);
+		}
+
 		// extmail.c's lookup_player resolves "#1" as readily as a name, so a dbref must match too.
 		var actualPlayer = await locateService.LocateAndNotifyIfInvalid(parser,
 			executor, executor, name,

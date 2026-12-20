@@ -219,6 +219,43 @@ public class LayoutFunctionTests
 	}
 
 	/// <summary>
+	/// An iflink() section of a box is left out, with no line of its own, for a client that follows no links, and is a
+	/// section of the box for one that does. The portal shows it.
+	/// </summary>
+	[Test]
+	public async Task IfLink_IsASectionOfTheBoxOnlyForAReaderThatFollowsLinks()
+	{
+		var card = await Eval("box(Count me in.%r[iflink([rule()]%r[cmdlink(Reply,@mail/reply 1=)])],,20,{{\"border\":\"ascii\"}})");
+
+		await Assert.That(TrimLines(card)).IsEqualTo(Lines(
+			"+------------------+",
+			"| Count me in.     |",
+			"+------------------+"));
+
+		var linked = BlockLayout.Relayout(card, 20, new LayoutContext { Links = true });
+		await Assert.That(TrimLines(linked)).IsEqualTo(Lines(
+			"+------------------+",
+			"| Count me in.     |",
+			"+------------------+",
+			"| Reply            |",
+			"+------------------+"));
+
+		await Assert.That(card.Render(MarkupFormat.Html)).Contains("Reply");
+	}
+
+	/// <summary>On its own, iflink() shows its second argument, or nothing and no line, to a reader that follows no links.</summary>
+	[Test]
+	public async Task IfLink_OnItsOwnShowsTheOtherTextOrNothing()
+	{
+		var withOther = await Eval("iflink(cmdlink(Reply,@mail/reply 1=),Type @mail/reply 1=)");
+		var alone = await Eval("Before%r[iflink(cmdlink(Reply,@mail/reply 1=))]%rAfter");
+
+		await Assert.That(BlockLayout.Relayout(withOther, 40, LayoutContext.Default).ToPlainText().TrimEnd()).IsEqualTo("Type @mail/reply 1=");
+		await Assert.That(BlockLayout.Relayout(alone, 40, LayoutContext.Default).ToPlainText()).IsEqualTo("Before\nAfter");
+		await Assert.That(TrimLines(BlockLayout.Relayout(alone, 40, new LayoutContext { Links = true }))).IsEqualTo(Lines("Before", "Reply", "After"));
+	}
+
+	/// <summary>
 	/// A callout is its kind's icon and word, its title and its body beside a bar: <c>|</c> and a letter for the icon
 	/// to a client without UTF-8, the kind's colour on all of it, and a coloured strip beside a box in the portal.
 	/// </summary>

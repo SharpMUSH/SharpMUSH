@@ -94,7 +94,7 @@ public partial class Commands
 			});
 	}
 
-	/// <summary><c>@theme/list</c>: every theme the game knows, whether it is offered, and an added one's JSON.</summary>
+	/// <summary><c>@theme/list</c>: every theme the game knows and whether it is offered; an offered one's name sets it as your own.</summary>
 	private async ValueTask<Option<CallState>> ThemeListAsync(AnySharpObject executor)
 	{
 		var table = ServerLayout.Listing(
@@ -103,12 +103,10 @@ public partial class Commands
 				new TableColumn(MarkupText.Plain("Kind")) { Wrap = false, Priority = 2 },
 				new TableColumn(MarkupText.Plain("Status")) { Wrap = false },
 			],
-			LayoutThemeService.List().Select(theme => new[]
-			{
-				theme.Name,
-				theme.BuiltIn ? "built-in" : "added",
-				theme.Disabled ? "disabled" : "offered",
-			}));
+			LayoutThemeService.List().Select(theme => ImmutableArray.Create<Block>(
+				new TextBlock(theme.Disabled ? MarkupText.Plain(theme.Name) : ServerLayout.CommandLink(theme.Name, $"@theme me={theme.Name}")),
+				new TextBlock(MarkupText.Plain(theme.BuiltIn ? "built-in" : "added")),
+				new TextBlock(MarkupText.Plain(theme.Disabled ? "disabled" : "offered")))));
 		var output = ServerLayout.Build(ServerLayout.Panel(MarkupText.Plain("Layout themes"), table), 78, HouseLook.Look);
 		await NotifyService.Notify(executor, output, executor);
 		return new CallState(string.Join(' ', LayoutThemeService.Names));

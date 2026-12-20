@@ -29,6 +29,7 @@ A *<player-list>* is a space-separated list of recipients, which may be:
 - [MAIL-SENDING]
 - [MAIL-REPLYING]
 - [MAIL-READING]
+- [MAIL-LINKS]
 - [MAIL-FOLDERS]
 - [@mail/fwd]
 - [MAIL-OTHER]
@@ -62,6 +63,25 @@ A *<player-list>* is a space-separated list of recipients, which may be:
 
 `@mail/cstats`
 * Shows how many messages you have, in the same format as the automatic mail check when you connect.
+
+See [MAIL-LINKS] for reading mail by clicking.
+
+# Mail Links
+# Mail-links
+
+In a client that shows links (the website, MXP, Pueblo), mail can be read by clicking:
+* In a list, a message's number reads it. Its subject also reads it, and in a client with menus offers Thread and Clear (Restore for a cleared message).
+* In a message you are reading, the subject is a menu with Thread and Clear (Restore for a cleared message).
+* In [@mail/thread], each line opens its message: your copy, or with `@mail/review` one you sent and do not hold.
+* In [@mail/folder], a folder's number makes it the current folder and its name lists its mail.
+* The new-mail notice reads the new message, and the mail check when you connect lists each folder.
+
+Links name a message by its id, so a link still reaches its message after other mail is filed or purged: `@mail <id>` reads your copy wherever it is filed. Other commands that take a *<msg-list>* take an id for that one message too, except [@mail/thread], where an id names a thread; its links use the thread's id.
+
+::: seealso
+- [MAIL-READING]
+- [@mail/reply]
+:::
 
 # Sending Mail
 # Mail-sending
@@ -126,7 +146,7 @@ Both switches also take the id of a message you hold in place of *<msg #>*, as t
 
 Every message belongs to a conversation, called a thread. A message sent to several players is one message in one thread. A reply joins the thread of the message it answers. A new message starts a thread of its own, and so does a forward.
 
-`@mail/thread` lists the thread a message is in: every message in it that you sent or received, with each reply under the message it answers. A number such as `0:13` is the folder and number of your copy. A message without one is mail you sent and do not hold. Replies you were not sent are not shown. The last line gives the thread's id, which [mailthread()] also returns and `@mail/thread` takes in place of a message number.
+`@mail/thread` lists the thread a message is in: every message in it that you sent or received, with replies indented below what they reply to. Mail you hold shows its folder and number, such as `0:13`. Replies you were not sent are not shown. In a client that shows links, each line opens its message; one you sent and do not hold opens with `@mail/review`. `@mail/thread` also takes the id [mailthread()] returns.
 
 ### Example
 Ann and Bob reply to each other on their own, then Ann replies to everyone:
@@ -138,7 +158,7 @@ Ann and Bob reply to each other on their own, then Ann replies to everyone:
 |  `- 0:14 Bob to Ann * Sat Nov 28 00:46
 `- Ann to Bob, Cy * Sat Nov 28 00:46
 ===============================================================
-4 messages. Thread 01a21f9d-5ec1-7700-b6a9-ed0b1fdef88b
+4 messages.
 ```
 Cy sees only `0:8 Bob to Ann, Cy` and Ann's reply to everyone under it.
 
@@ -151,7 +171,7 @@ Cy sees only `0:8 Bob to Ann, Cy` and Ann's reply to everyone under it.
 The MUSH mail system allows each player 16 folders, numbered from 0 to 15. Mail can only be in 1 folder at a time. Folder 0 is the "inbox" where new mail is received. Most @mail commands operate on only the current folder.
 
 - `@mail/folder`
-* This commands lists all folders which contain mail, telling how many messages are in each, and what the current folder is.
+* This commands lists all folders which contain mail, telling how many messages are in each, and what the current folder is. See [MAIL-LINKS] for its links.
 
 - `@mail/folder <folder#|foldername>`
 * This command sets your current folder to *<folder#>*.
@@ -181,6 +201,9 @@ The MUSH mail system allows each player 16 folders, numbered from 0 to 15. Mail 
 
 - `@mail/review <player>=<msglist>`
 * Reads the messages you have sent to *<player>*.
+
+- `@mail/review <message id>`
+* Reads one message you sent, by its id.
 
 - `@mail/retract <player>=<msglist>`
 * Retracts (deletes) unread messages you have sent to *<player>*.

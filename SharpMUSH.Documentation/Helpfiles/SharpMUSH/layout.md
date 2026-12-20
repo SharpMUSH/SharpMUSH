@@ -92,6 +92,7 @@ The l-prefixed forms take their items as one list instead of an argument each, f
 | [TREE()], [LTREE()], [NODE()] and [LNODE()] | items under their parents |
 | [FIGURE()] | a picture, with text art for a terminal |
 | [IFPICTURE()] | a section only clients that draw its pictures there see |
+| [IFLINK()] | a section only clients that follow command links see |
 | [GAUGE()] | a bar filled to a value |
 | [BULLETS()] | a bulleted or numbered list |
 | [GRID()] | short items in as many columns as fit |
@@ -138,6 +139,7 @@ Layouts nest. A `flex()`, `fields()` or `tree()` on a line of its own inside a `
 - [TREE()]
 - [FIGURE()]
 - [IFPICTURE()]
+- [IFLINK()]
 - [GAUGE()]
 - [BULLETS()]
 - [GRID()]
