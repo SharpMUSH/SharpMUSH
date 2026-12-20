@@ -452,9 +452,9 @@ else
                             <MudChip T="string" Size="Size.Small" Color="@ThemeActionColor(context.Action)">@ThemeAction(context.Action)</MudChip>
                         </MudTd>
                         <MudTd data-label="@Loc["PkgDetails"]">
-                            @if (context.Detail is not null)
+                            @if ((context.Detail ?? context.Description) is { } detail)
                             {
-                                <MudText Typo="Typo.caption">@context.Detail</MudText>
+                                <MudText Typo="Typo.caption">@detail</MudText>
                             }
                         </MudTd>
                     </RowTemplate>
@@ -861,9 +861,14 @@ else
 
     private bool IsPlugin => _plan?.Kind is PackageKind.Plugin or PackageKind.Ui;
 
-    /// <summary>A content pack ships wiki pages and nothing else, so it has no objects or attributes to show.</summary>
+    /// <summary>
+    /// A content pack ships wiki pages, or portal themes, layout styles, sounds or theme style choices, and nothing else,
+    /// so it has no objects or attributes to show.
+    /// </summary>
     private bool IsContentPack =>
-        _plan is { Changeset: { Objects.Count: 0, Attributes.Count: 0, Wiki.Count: > 0 } };
+        _plan is { Changeset: { Objects.Count: 0, Attributes.Count: 0 } changeset }
+        && (changeset.Wiki is { Count: > 0 }
+            || _plan.Kind is PackageKind.Theme or PackageKind.LayoutStyle or PackageKind.SoundPack or PackageKind.ThemeStyle);
 
     private bool IsUpload => string.Equals(_remote, "upload", StringComparison.OrdinalIgnoreCase);
 

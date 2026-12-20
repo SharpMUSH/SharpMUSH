@@ -58,7 +58,12 @@ public sealed class ThemeStylePackageInstallService(
 			[], [])
 		{
 			ManifestIssues = issues,
-			StyleChoices = ThemeStyleChoicePlan.Compute(await choices.GetStoredAsync(), manifest.Name, Identities(manifest), await ThemesAsync()),
+			StyleChoices = ThemeStyleChoicePlan.Compute(await choices.GetStoredAsync(), manifest.Name, Identities(manifest), await ThemesAsync())
+				.Select(change => change with
+				{
+					Description = manifest.PackagedStyleChoices.FirstOrDefault(c => c.Setting == change.Setting && c.Name == change.Name)?.Description
+				})
+				.ToList(),
 			Compatibility = PackageServerCompatibility.Check(manifest, engine.Current)
 		};
 	}
@@ -307,6 +312,7 @@ public sealed class ThemeStylePackageInstallService(
 			Description = choice.Description,
 			Css = stylesheet,
 			Package = manifest.Name,
+			PackageTitle = manifest.Title,
 			PackageVersion = manifest.Version.ToString(),
 			Assets = ids
 		};

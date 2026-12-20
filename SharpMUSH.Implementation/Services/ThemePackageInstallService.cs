@@ -55,7 +55,6 @@ public sealed class ThemePackageInstallService(
 		}
 
 		var catalog = await themes.GetStyleCatalogAsync();
-		issues.AddRange(MissingChoices(manifest, catalog).Select(problem => PackageManifestIssue.Error("themes", problem)));
 		var stored = await themes.GetStoredAsync();
 		return new PackageChangeset(manifest.Name, installed?.Version, manifest.Version.ToString(),
 			installed is null ? PackageRevisionKind.Install : PackageRevisionKind.Upgrade,
@@ -141,9 +140,10 @@ public sealed class ThemePackageInstallService(
 		}
 
 		var catalog = await themes.GetStyleCatalogAsync();
-		if (MissingChoices(manifest, catalog) is [_, ..] missing)
+		if (manifest.PortalThemes.Select(theme => MissingChoices(theme, catalog) is { } missing ? $"{theme.Id}: {missing}" : null)
+			.OfType<string>().ToList() is [_, ..] missing)
 		{
-			return new Error<string>($"Plan is blocked: {string.Join("; ", missing)}");
+			return new Error<string>($"Plan is blocked: {string.Join(" ", missing)}");
 		}
 
 		var previous = await themes.GetPackageThemesAsync(manifest.Name);
@@ -374,16 +374,21 @@ public sealed class ThemePackageInstallService(
 		=> manifest.PortalThemes.Select(theme => (theme.Id, theme.Name, theme.Dark)).ToList();
 
 	/// <summary>
-	/// Each theme style package choice a theme names that the game does not have: the manifest reader takes any
-	/// well-formed name, and only the game knows which packages are installed.
+	/// Why <paramref name="theme"/> cannot be installed yet, when it names a theme style package choice the game does not
+	/// have (the manifest reader takes any well-formed name, and only the game knows which packages are installed); null
+	/// when it names none.
 	/// </summary>
-	private static IReadOnlyList<string> MissingChoices(PackageManifest manifest, ThemeStyleCatalog catalog)
-		=> manifest.PortalThemes
-			.SelectMany(theme => ThemeStyles.Extensible
-				.Where(setting => theme.Tokens.TryGetValue(setting, out var value) && !catalog.IsValid(setting, value))
-				.Select(setting => $"theme {theme.Id} uses the {setting} choice '{theme.Tokens[setting]}', which no installed theme style package adds. "
-					+ "Install the package that adds it first, and name it under depends"))
-			.ToList();
+	private static string? MissingChoices(PackageThemeSpec theme, ThemeStyleCatalog catalog)
+		=> ThemeStyles.Extensible
+			.Where(setting => theme.Tokens.TryGetValue(setting, out var value) && !catalog.IsValid(setting, value))
+			.Select(setting => $"the {setting} choice '{theme.Tokens[setting]}'")
+			.ToList() switch
+		{
+			[] => null,
+			[var one] => $"No installed theme style package adds {one}. Install the package that adds it first, and name it under depends.",
+			var several => $"No installed theme style package adds {string.Join(" or ", several)}. Install the packages that add them first, "
+				+ "and name them under depends."
+		};
 
 	private static IReadOnlyList<string> StylesheetProblems(PackageManifest manifest)
 		=> manifest.PortalThemes
@@ -397,6 +402,8 @@ public sealed class ThemePackageInstallService(
 		=> plan.Select(change => manifest.PortalThemes.FirstOrDefault(theme => theme.Id == change.Id) is { } theme
 			? change with
 			{
+				Action = MissingChoices(theme, catalog) is null ? change.Action : PackageThemeAction.Blocked,
+				Detail = MissingChoices(theme, catalog) ?? change.Detail,
 				Tokens = PortalThemeService.CompleteTokens(theme.Tokens, catalog),
 				Images = theme.Images.Count,
 				StylesheetLength = theme.Stylesheet?.Length ?? 0

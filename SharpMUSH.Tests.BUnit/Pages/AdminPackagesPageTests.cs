@@ -10,6 +10,7 @@ using SharpMUSH.Client.Services;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.Authorization;
 using SharpMUSH.Library.Models.Packages;
+using SharpMUSH.Library.Models.Portal;
 using SharpMUSH.Tests.BUnit.Components;
 using SharpMUSH.Tests.BUnit.Resources;
 
@@ -24,6 +25,9 @@ internal sealed class AdminPackagesApiHandler : HttpMessageHandler
 
 	/// <summary>What <c>api/packages/{id}/update</c> answers, by package; a package not listed gets a 502.</summary>
 	public Dictionary<string, PackageUpdateInfo> Updates { get; } = new(StringComparer.Ordinal);
+
+	/// <summary>Also lists an installed theme style package, <c>gentle-motion</c>, whose motion choice the Dusk theme uses.</summary>
+	public bool WithThemeStylePackage { get; set; }
 
 	/// <summary>The orders the page asked for, by slot.</summary>
 	public List<(string Slot, IReadOnlyList<string> Packages)> Orders { get; } = [];
@@ -86,6 +90,16 @@ internal sealed class AdminPackagesApiHandler : HttpMessageHandler
 					Dependents: []));
 			}
 
+			if (WithThemeStylePackage)
+			{
+				installed.Add(new(
+					new InstalledPackageRecord("gentle-motion", "1.0.0", "https://example.com/styles.git", null, "abc123", null,
+						DateTimeOffset.UtcNow, 1, Kind: PackageKind.ThemeStyle),
+					ManagedAttributeCount: 0,
+					ObjectCount: 0,
+					Dependents: []));
+			}
+
 			var okResponse = new HttpResponseMessage(HttpStatusCode.OK)
 			{
 				Content = JsonContent.Create<IReadOnlyList<InstalledPackageDto>>(installed)
@@ -99,6 +113,20 @@ internal sealed class AdminPackagesApiHandler : HttpMessageHandler
 			return Task.FromResult(Updates.TryGetValue(id, out var update)
 				? new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(update) }
 				: new HttpResponseMessage(HttpStatusCode.BadGateway));
+		}
+
+		if (request.Method == HttpMethod.Get && path == "api/themes")
+		{
+			var phosphor = BuiltInThemes.Phosphor;
+			var response = new PortalThemesResponse([
+				phosphor,
+				new PortalTheme("dusk", "Dusk", true, true, new Dictionary<string, string>(phosphor.Tokens) { [ThemeStyles.Motion] = "sway" }),
+				new PortalTheme("dawn", "Dawn", false, true, BuiltInThemes.Daylight.Tokens)
+			], "phosphor", "daylight")
+			{
+				StyleChoices = [new ThemeStyleChoice("motion", "sway", "Sway", "gentle-motion")]
+			};
+			return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(response) });
 		}
 
 		if (request.Method == HttpMethod.Get && path == "api/packages/remotes")
@@ -171,6 +199,7 @@ file static class AdminPackagesTestServices
 			.AddSingleton(factory)
 			.AddSingleton(sp => new PackagesAdminService(sp.GetRequiredService<IHttpClientFactory>(),
 				new StubServerInfoService(guestsEnabled: true)))
+			.AddSingleton<PortalThemesAdminService>()
 			.AddSingleton<IStringLocalizer<SharedResource>, EchoLocalizer<SharedResource>>();
 
 		ctx.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -472,6 +501,34 @@ public class AdminPackagesPageTests : BunitContext, IAsyncDisposable
 				throw new InvalidOperationException("Revisions not shown yet");
 		}, TimeSpan.FromSeconds(5));
 		await Assert.That(cut.FindAll("button").Any(b => b.TextContent.Contains("PkgRollBack", StringComparison.Ordinal))).IsEqualTo(offered);
+	}
+
+	[TUnit.Core.Test]
+	public async Task Uninstalling_a_theme_style_package_names_the_themes_that_use_its_choices()
+	{
+		api.WithThemeStylePackage = true;
+		var cut = Render(builder =>
+		{
+			builder.OpenComponent<MudBlazor.MudDialogProvider>(0);
+			builder.CloseComponent();
+			builder.OpenComponent<MudHarness>(1);
+			builder.AddAttribute(2, nameof(MudHarness.ChildContent), (Microsoft.AspNetCore.Components.RenderFragment)(b =>
+			{
+				b.OpenComponent<SharpMUSH.Client.Pages.Admin.Packages.AdminPackages>(0);
+				b.CloseComponent();
+			}));
+			builder.CloseComponent();
+		});
+		var menu = "button[aria-label='NavRowMore(gentle-motion)']";
+		cut.WaitForAssertion(() => cut.Find(menu), TimeSpan.FromSeconds(5));
+
+		await cut.Find(menu).ClickAsync();
+		cut.WaitForAssertion(() => cut.FindAll(".kit-rowmenu-item").Single(i => i.TextContent.Contains("PkgUninstall", StringComparison.Ordinal)),
+			TimeSpan.FromSeconds(5));
+		await cut.FindAll(".kit-rowmenu-item").Single(i => i.TextContent.Contains("PkgUninstall", StringComparison.Ordinal)).ClickAsync();
+
+		cut.WaitForAssertion(() => cut.Find("#pkg-uninstall-theme-users"), TimeSpan.FromSeconds(5));
+		await Assert.That(cut.Find("#pkg-uninstall-theme-users").TextContent).IsEqualTo("PkgUninstallThemeStyleUsers(Dusk)");
 	}
 
 	public new async ValueTask DisposeAsync()

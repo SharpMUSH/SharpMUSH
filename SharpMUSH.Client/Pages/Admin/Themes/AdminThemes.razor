@@ -234,7 +234,7 @@
                                                 }
                                                 else if (Themes.StyleCatalog.Find(key, choice) is { } added)
                                                 {
-                                                    @added.Label <span class="adm-theme-choice-package">· @added.Package</span>
+                                                    @added.Label <span class="adm-theme-choice-package">· @(added.PackageTitle ?? added.Package)</span>
                                                 }
                                                 else
                                                 {
@@ -251,7 +251,7 @@
                                     @foreach (var added in inUse)
                                     {
                                         <li data-setting="@added.Setting">
-                                            @Loc["AdmThemesPackageChoice", Loc[StyleKey(added.Setting)], added.Label, added.Package]
+                                            @Loc["AdmThemesPackageChoice", Loc[StyleKey(added.Setting)], added.Label, added.PackageTitle ?? added.Package]
                                             @if (added.Description is { } description)
                                             {
                                                 <span class="adm-theme-choice-what">@description</span>

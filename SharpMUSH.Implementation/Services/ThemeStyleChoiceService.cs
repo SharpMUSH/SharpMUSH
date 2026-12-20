@@ -26,12 +26,15 @@ public sealed class StoredStyleChoice
 	/// <summary>The package that installed it.</summary>
 	public string Package { get; set; } = string.Empty;
 
+	/// <summary>The package's title, as staff know it.</summary>
+	public string? PackageTitle { get; set; }
+
 	public string? PackageVersion { get; set; }
 
 	/// <summary>The stored pictures' asset ids, so removing the choice deletes them.</summary>
 	public List<string> Assets { get; set; } = [];
 
-	public ThemeStyleChoice ToChoice() => new(Setting, Name, Label, Package) { Description = Description, Css = Css };
+	public ThemeStyleChoice ToChoice() => new(Setting, Name, Label, Package) { Description = Description, Css = Css, PackageTitle = PackageTitle };
 }
 
 /// <summary>

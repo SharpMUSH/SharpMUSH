@@ -28,6 +28,9 @@ public sealed partial record ThemeStyleChoice(string Setting, string Name, strin
 	/// <summary>One sentence on what the choice does, for the theme editor; null for none.</summary>
 	public string? Description { get; init; }
 
+	/// <summary>The title of the package that adds it, as staff know it; null where only its id is known.</summary>
+	public string? PackageTitle { get; init; }
+
 	/// <summary>
 	/// The choice's stylesheet as the package wrote it, its pictures pointed at where the game serves them. It applies
 	/// only inside <see cref="ScopedCss"/>, where <c>:scope</c> is the element that carries the choice.

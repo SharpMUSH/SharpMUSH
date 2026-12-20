@@ -375,6 +375,37 @@ public class ThemeStylePackageTests
 	}
 
 	[Test]
+	public async Task AThemePackageNamingAMissingChoiceIsBlockedUntilItsPackageIsInstalled()
+	{
+		using var world = new World();
+		var themeInstaller = new ThemePackageInstallService(world.Inner, world.Registry, new PackageOperationGate(), world.Themes, world.Assets,
+			new EngineVersion(new PackageVersion(1, 3, 0)), Substitute.For<IOptionsWrapper<SharpMUSHOptions>>());
+		var tokens = string.Join(", ", ThemeTokens.Editable.Select(name => $"{name}: \"{BuiltInThemes.Phosphor.Tokens[name]}\""));
+		var dusk = Parse($$"""
+			format: "1.32"
+			package: dusk
+			title: Dusk
+			version: 1.0.0
+			kind: theme
+			themes:
+			  - id: dusk
+			    name: Dusk
+			    dark: true
+			    tokens: { {{tokens}}, motion: sway }
+			""").Expect<ParsedPackageManifest>().Manifest;
+
+		var before = (await themeInstaller.PlanAsync(dusk)).Themes!.Single();
+		await Assert.That(before.Action).IsEqualTo(PackageThemeAction.Blocked);
+		await Assert.That(before.Detail).IsEqualTo(
+			"No installed theme style package adds the motion choice 'sway'. Install the package that adds it first, and name it under depends.");
+
+		(await world.ApplyAsync(Manifest())).Expect<PackageApplyResult>();
+		var after = (await themeInstaller.PlanAsync(dusk)).Themes!.Single();
+		await Assert.That(after.Action).IsEqualTo(PackageThemeAction.Add);
+		await Assert.That(after.Tokens![ThemeStyles.Motion]).IsEqualTo("sway");
+	}
+
+	[Test]
 	public async Task AThemeStylePackageCannotBeRolledBack()
 	{
 		using var world = new World();

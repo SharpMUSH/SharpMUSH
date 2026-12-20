@@ -71,6 +71,7 @@ public class AdminPagesD1Tests : TrackingBunitContext
 			.AddSingleton<ApplicationRegistryClient>()
 			.AddSingleton<DatabaseConversionService>()
 			.AddSingleton<PackagesAdminService>()
+			.AddSingleton<PortalThemesAdminService>()
 			.AddSingleton<RoleRegistryClient>()
 			.AddSingleton<SitelockService>()
 			.AddSingleton<BannedNamesService>()

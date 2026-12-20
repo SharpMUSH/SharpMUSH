@@ -16201,7 +16201,10 @@
     <value>Theme style</value>
   </data>
   <data name="PkgUninstallThemeStyleBody" xml:space="preserve">
-    <value>Its choices leave the theme editor's menus, and a theme that uses one shows that setting's first choice instead.</value>
+    <value>Its choices leave the theme editor's menus, and a theme that uses one shows the setting's default instead.</value>
+  </data>
+  <data name="PkgUninstallThemeStyleUsers" xml:space="preserve">
+    <value>Themes that use them: {0}.</value>
   </data>
   <data name="PkgStyleChoicesCount" xml:space="preserve">
     <value>Theme style choices ({0})</value>

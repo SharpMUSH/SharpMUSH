@@ -6,6 +6,7 @@
 @using SharpMUSH.Library.API
 @using SharpMUSH.Library.Models.Packages
 @inject PackagesAdminService Packages
+@inject PortalThemesAdminService ThemesApi
 @inject ISnackbar Snackbar
 @inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Loc
@@ -207,6 +208,10 @@
         else if (_uninstallTarget?.Package.Kind == PackageKind.ThemeStyle)
         {
             @Loc["PkgUninstallThemeStyleBody"]
+            @if (_uninstallThemeUsers is [_, ..] users)
+            {
+                <br /><span id="pkg-uninstall-theme-users">@Loc["PkgUninstallThemeStyleUsers", string.Join(", ", users)]</span>
+            }
         }
         else if (_uninstallTarget?.Package.Kind == PackageKind.Wiki)
         {
@@ -423,6 +428,7 @@
 
     private bool _showUninstall;
     private InstalledPackageDto? _uninstallTarget;
+    private IReadOnlyList<string> _uninstallThemeUsers = [];
 
     protected override async Task OnInitializedAsync()
     {
@@ -614,10 +620,30 @@
         finally { _busy = false; }
     }
 
-    private void OpenUninstall(InstalledPackageDto target)
+    private async Task OpenUninstall(InstalledPackageDto target)
     {
         _uninstallTarget = target;
+        _uninstallThemeUsers = [];
         _showUninstall = true;
+        if (target.Package.Kind == PackageKind.ThemeStyle)
+        {
+            _uninstallThemeUsers = await ThemesUsingChoicesOfAsync(target.Package.Id);
+        }
+    }
+
+    /// <summary>The names of the game's themes that pick a choice <paramref name="packageId"/> adds, which uninstalling changes.</summary>
+    private async Task<IReadOnlyList<string>> ThemesUsingChoicesOfAsync(string packageId)
+    {
+        if (await ThemesApi.GetAsync() is not PortalThemesResponse all)
+        {
+            return [];
+        }
+
+        var catalog = all.StyleCatalog();
+        return all.Themes
+            .Where(theme => theme.Tokens.Any(token => catalog.Find(token.Key, token.Value)?.Package == packageId))
+            .Select(theme => theme.Name)
+            .ToList();
     }
 
     private Task UninstallAsync()

@@ -35,4 +35,8 @@ public sealed record PackageThemeStyleSpec(
 /// <param name="Label">Its label: the new version's, or the installed one's for a removal.</param>
 /// <param name="Action">What the apply does with it.</param>
 /// <param name="Detail">Why it is blocked, or which themes a removal changes.</param>
-public sealed record PackageThemeStyleChange(string Setting, string Name, string Label, PackageThemeAction Action, string? Detail = null);
+public sealed record PackageThemeStyleChange(string Setting, string Name, string Label, PackageThemeAction Action, string? Detail = null)
+{
+	/// <summary>The package's sentence on what the choice does, for a choice it adds or updates.</summary>
+	public string? Description { get; init; }
+}
