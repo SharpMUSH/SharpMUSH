@@ -251,24 +251,34 @@ public static partial class ThemeStylesheet
 			problems.Add("Braces do not balance: every { needs its }.");
 		}
 
-		// A colour token the contrast report cannot read (another selector, or a colour that is not #rrggbb) would
-		// paint the page with one colour while the report, the derived shades and MudBlazor's palette use another.
+		return problems;
+	}
+
+	/// <summary>
+	/// What staff should know about <paramref name="css"/> that does not stop it being saved: a colour token set where
+	/// the contrast report cannot read it (another selector, or a colour that is not <c>#rrggbb</c>). The page then
+	/// wears that colour while the report, the derived shades and MudBlazor's palette use the theme's own.
+	/// </summary>
+	public static IReadOnlyList<string> Warnings(string? css)
+	{
+		if (string.IsNullOrEmpty(css) || css.Length > MaxLength || !TryStripComments(css, out var bare))
+		{
+			return [];
+		}
+
 		var declared = Unescape(bare);
 		var readable = Readable(declared);
-		var unreadable = TokenDeclarationPattern().Matches(declared)
+		var notChecked = TokenDeclarationPattern().Matches(declared)
 			.Select(m => m.Groups["name"].Value)
-			// A status colour set elsewhere (on body, say) is allowed as the stylesheet's own; only a :root one is read.
+			// A status colour set elsewhere (on body, say) is the stylesheet's own; only a :root one is read.
 			.Where(name => IsColorToken(name) && !ThemeTokens.Status.Contains(name))
 			.GroupBy(name => name)
 			.Where(g => g.Count() > readable.GetValueOrDefault(g.Key))
 			.Select(g => $"--{g.Key}")
 			.ToList();
-		if (unreadable.Count > 0)
-		{
-			problems.Add($"Set {string.Join(", ", unreadable)} only in a plain :root rule, as a #rrggbb colour, so the contrast report can check it.");
-		}
-
-		return problems;
+		return notChecked is []
+			? []
+			: [$"The contrast report cannot check {string.Join(", ", notChecked)}: it reads a colour token only from a plain :root rule, as a #rrggbb colour."];
 	}
 
 	/// <summary>

@@ -260,22 +260,25 @@
                                         <ThemeTokenInput Token="@token" Label="@Loc[TokenKey(token)]" Value="@DecorativeValue(token)" Disabled="locked"
                                                          OnChange="value => SetToken(token, value)" />
                                     }
-                                    @if (ThemeTokens.Status.Any(_draft.Tokens.ContainsKey))
-                                    {
-                                        <MudButton Variant="Variant.Outlined" Size="Size.Small" Disabled="locked" OnClick="ResetStatus" id="theme-status-reset">
+                                </div>
+                                @if (ThemeTokens.Status.Any(_draft.Tokens.ContainsKey))
+                                {
+                                    <div class="adm-theme-sheet-bar">
+                                        <span class="adm-theme-spacer"></span>
+                                        <MudButton Variant="Variant.Outlined" Disabled="locked" OnClick="ResetStatus" id="theme-status-reset">
                                             @Loc["AdmThemesStatusReset"]
                                         </MudButton>
-                                    }
-                                </div>
+                                    </div>
+                                }
                                 <h4 class="adm-theme-subtitle">@Loc["AdmThemesCardHead"]</h4>
                                 <p class="adm-theme-hint">@Loc["AdmThemesCardHeadHint"]</p>
                                 <div class="adm-theme-tokens" id="theme-card-head">
-                                    <MudSwitch T="bool" Value="@_draft.Tokens.ContainsKey(ThemeTokens.CardHead)" ValueChanged="SetCardHeadOn"
-                                               Label="@Loc["AdmThemesCardHeadOn"]" Color="Color.Primary" Disabled="locked" id="theme-card-head-on" />
-                                    @if (_draft.Tokens.TryGetValue(ThemeTokens.CardHead, out var cardHead))
+                                    <ThemeTokenInput Token="@ThemeTokens.CardHead" Label="@Loc[TokenKey(ThemeTokens.CardHead)]"
+                                                     Value="@_draft.Tokens.GetValueOrDefault(ThemeTokens.CardHead)" NoneText="none"
+                                                     PickerFallback="@Draft.Token(ThemeTokens.Surface2)" Disabled="locked"
+                                                     OnChange="SetCardHead" />
+                                    @if (_draft.Tokens.ContainsKey(ThemeTokens.CardHead))
                                     {
-                                        <ThemeTokenInput Token="@ThemeTokens.CardHead" Label="@Loc[TokenKey(ThemeTokens.CardHead)]" Value="@cardHead" Disabled="locked"
-                                                         OnChange="value => SetToken(ThemeTokens.CardHead, value)" />
                                         var resolved = Draft;
                                         <span class="adm-theme-contrast-sample adm-theme-card-head-sample" data-sample="card-head"
                                               style="@($"background:{resolved.Token("card-head-bg")};border-color:{resolved.Token(ThemeTokens.Border)}")">
@@ -331,6 +334,15 @@
                                             <li>@problem</li>
                                         }
                                     </ul>
+                                }
+                                @if (ThemeStylesheet.Warnings(_draft.Stylesheet) is { Count: > 0 } warnings)
+                                {
+                                    <MudAlert Severity="Severity.Warning" Dense="true" id="theme-sheet-warnings">
+                                        @foreach (var warning in warnings)
+                                        {
+                                            <div>@warning</div>
+                                        }
+                                    </MudAlert>
                                 }
                             </section>
                         }
@@ -723,19 +735,17 @@
         Edited();
     }
 
-    /// <summary>On, the card heading band starts in the theme's raised-row colour; off, the theme leaves the band to its frame.</summary>
-    private void SetCardHeadOn(bool on)
+    /// <summary>A colour sets the card heading band; none (or inherit, or nothing) leaves the band to the theme's frame.</summary>
+    private void SetCardHead(string? value)
     {
-        if (on)
-        {
-            _draft!.Tokens.TryAdd(ThemeTokens.CardHead, Draft.Token(ThemeTokens.Surface2));
-        }
-        else
+        if (string.IsNullOrWhiteSpace(value) || value.Trim() is var word && (word.Equals("none", StringComparison.OrdinalIgnoreCase) || word.Equals("inherit", StringComparison.OrdinalIgnoreCase)))
         {
             _draft!.Tokens.Remove(ThemeTokens.CardHead);
+            Edited();
+            return;
         }
 
-        Edited();
+        SetToken(ThemeTokens.CardHead, value);
     }
 
     private void SetStylesheet(string? css)

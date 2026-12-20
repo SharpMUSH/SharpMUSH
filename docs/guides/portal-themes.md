@@ -142,7 +142,8 @@ The thirteen colour tokens:
 The contrast report lists every pair that must reach 4.5:1 (WCAG AA for text) and flags any that fall short.
 
 A theme may also colour the band across the top of every card, behind its title (`card-head`, in Complex and Custom,
-under **Card heading**). It is optional: a theme that leaves it out keeps the band its frame draws, or none. Set, the
+under **Card heading**). It is optional: `none` (or `inherit`, or an empty field) leaves the band to the frame, which
+draws its own or none. Set, the
 portal draws the band in that colour and works out the title (`--card-title-ink`), the secondary text and buttons
 (`--card-head-ink`) and the links (`--card-head-link`) on it, each the theme's own colour where it already reads (7:1
 for the title, 6:1 for the rest, which leaves room for a texture drawn over the band) and otherwise moved toward white
@@ -382,9 +383,12 @@ escapes (a disguised `\75 rl(` is `url(`):
   handed to one;
 - `image-set()` and `src()` (use `url()`), `expression()`, `javascript:` and `vbscript:` URLs, `behavior`,
   `-moz-binding`;
-- one of the thirteen colour tokens set anywhere but a plain `:root` rule, or to anything but a `#rrggbb` or `#rgb`
-  colour: the contrast report could not read it, so the page would wear one colour while the report checked another;
 - braces that do not balance, a comment that is not closed, and more than 64 KiB.
+
+A colour token (one of the theme's colours, `--card-head` or a status colour) set anywhere but a plain `:root` rule,
+or to anything but a `#rrggbb` or `#rgb` colour, saves, with a warning under the stylesheet: the contrast report
+cannot read it, so the page wears that colour while the report checks the theme's own. A status colour set on `body`
+gets no warning; packages use that to keep their own.
 
 ## Themes from packages
 

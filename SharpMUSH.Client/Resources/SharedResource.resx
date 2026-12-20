@@ -8505,10 +8505,7 @@
     <value>Card heading</value>
   </data>
   <data name="AdmThemesCardHeadHint" xml:space="preserve">
-    <value>A colour for the band across the top of every card. The title, text, links and buttons on it are worked out to read on it.</value>
-  </data>
-  <data name="AdmThemesCardHeadOn" xml:space="preserve">
-    <value>Colour the card heading band</value>
+    <value>A colour for the band across the top of every card, or none to leave it to the frame. The title, text, links and buttons on it are worked out to read on it.</value>
   </data>
   <data name="AdmThemeTokenCardHead" xml:space="preserve">
     <value>Card heading band</value>

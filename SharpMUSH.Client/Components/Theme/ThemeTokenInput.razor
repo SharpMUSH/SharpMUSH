@@ -1,10 +1,12 @@
-@* One colour of a theme being edited: a colour picker and the same colour as hex, either of which sets it. *@
+@* One colour of a theme being edited: a colour picker and the same colour as hex, either of which sets it. A colour
+   that may be left unset (NoneText) shows that word in the hex field while unset, and takes it there to unset it. *@
 <label class="adm-theme-token" data-token="@Token">
-    <input name="colour" type="color" class="adm-theme-color" value="@Value" disabled="@Disabled"
+    <input name="colour" type="color" class="adm-theme-color" value="@(Value ?? PickerFallback)" disabled="@Disabled"
            aria-label="@Label" @onchange="e => OnChange.InvokeAsync(e.Value?.ToString())" />
     <span class="adm-theme-token-text">
         <span class="adm-theme-token-name">@Label</span>
-        <input type="text" class="adm-theme-hex" value="@Value" disabled="@Disabled" spellcheck="false" maxlength="7" id="@HexId"
+        <input type="text" class="adm-theme-hex" value="@(Value ?? NoneText)" disabled="@Disabled" spellcheck="false" maxlength="@(NoneText is null ? 7 : 16)" id="@HexId"
+               placeholder="@NoneText"
                aria-label="@($"{Label} (hex)")" @onchange="e => OnChange.InvokeAsync(e.Value?.ToString())" />
     </span>
 </label>
@@ -18,6 +20,12 @@
     [Parameter] public string? Token { get; set; }
 
     [Parameter] public string? HexId { get; set; }
+
+    /// <summary>For a colour that may be unset: the word the hex field shows while it is, and takes to unset it.</summary>
+    [Parameter] public string? NoneText { get; set; }
+
+    /// <summary>The colour the picker opens on while the colour is unset.</summary>
+    [Parameter] public string? PickerFallback { get; set; }
 
     /// <summary>Called with the colour the picker or the hex field was changed to.</summary>
     [Parameter] public EventCallback<string?> OnChange { get; set; }
