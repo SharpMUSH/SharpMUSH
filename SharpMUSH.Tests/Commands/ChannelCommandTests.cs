@@ -84,6 +84,24 @@ public class ChannelCommandTests
 				TestHelpers.MessagePlainTextContains(msg, "Channels"), sender: executor, type: INotifyService.NotificationType.Announce)).IsGreaterThanOrEqualTo(1);
 	}
 
+	/// <summary>
+	/// A channel's name in <c>@channel/list</c> is a menu: on a channel you are on, a click recalls it, and the menu
+	/// offers who is on it, what it is and leaving.
+	/// </summary>
+	[Test]
+	public async ValueTask ChannelListNameIsAMenuOfWhatYouCanDo()
+	{
+		var executor = WebAppFactoryArg.ExecutorDBRef;
+		var before = WebAppFactoryArg.Notifications.RawCountFor(executor);
+		await Parser.CommandParse(1, ConnectionService, MarkupText.Plain($"@channel/list {TestChannelName}"));
+
+		var listed = string.Join("\n", WebAppFactoryArg.Notifications.RawFor(executor).Skip(before)
+			.Select(message => message switch { MString markup => markup.Render(MarkupFormat.Mxp), var other => other.ToString() ?? string.Empty }));
+
+		await Assert.That(listed).Contains(
+			$"HREF=\"@channel/recall {TestChannelName}|@channel/who {TestChannelName}|@channel/what {TestChannelName}|@channel/off {TestChannelName}\"");
+	}
+
 	[Test]
 	public async ValueTask CemitCommand()
 	{

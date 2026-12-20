@@ -251,7 +251,10 @@ public static partial class MailDelivery
 		}
 
 		await services.Notify.Notify(target,
-			MailNotice.Of($"You have a new message ({admission.Number}) from {sender.Object().Name}.", NoticeKind.Info), sender);
+			NoticeMarkup.Message("MAIL", MarkupText.Concat([
+				MarkupText.Plain("You have a "),
+				ServerLayout.CommandLink($"new message ({admission.Number})", $"@mail {letter.Send.Message}"),
+				MarkupText.Plain($" from {sender.Object().Name}.")])), sender);
 
 		// SharpMUSH's own: who received what, so the handler can tell the player elsewhere (push, Discord).
 		await services.Events.TriggerEventAsync(SharpEvents.MailReceived, sender.Object().DBRef,
@@ -280,7 +283,9 @@ public static partial class MailDelivery
 					}
 				}) is MailFolder folder:
 				await services.Notify.Notify(target,
-					MailNotice.Of($"Msg 0:{admission.Number} filed in folder {folder.Number} [{folder.DisplayName}]", NoticeKind.Ok));
+					NoticeMarkup.Message("MAIL", MarkupText.Concat([
+						MarkupText.Plain($"Msg 0:{admission.Number} filed in "),
+						ServerLayout.CommandLink($"folder {folder.Number} [{folder.DisplayName}]", MailLinks.List(folder.Number))]), NoticeKind.Ok));
 				break;
 			case FilterOutcome.Filed or FilterOutcome.NoSuchFolder:
 				await services.Notify.Notify(target, MailNotice.Of("Invalid folder specification", NoticeKind.Warn));

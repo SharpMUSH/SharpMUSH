@@ -579,6 +579,17 @@
     }
 
     /// <summary>
+    /// Invoked from JS when a link that fills the input line (a command menu marked prompt, such as @mail's Reply) is
+    /// clicked: the command goes on the input line for the player to finish, in place of any draft there.
+    /// </summary>
+    [JSInvokable]
+    public async Task PromptCommandLinkAsync(string command)
+    {
+        if (string.IsNullOrEmpty(command) || !CanType) return;
+        await SetInputAsync(command);
+    }
+
+    /// <summary>
     /// Invoked from JS (via SharpMUSH.Metrics.observe) when the terminal output
     /// element is resized. Sends a NAWS control frame so the server knows the
     /// client's character-grid dimensions.

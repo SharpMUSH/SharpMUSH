@@ -29,6 +29,7 @@ A *<player-list>* is a space-separated list of recipients, which may be:
 - [MAIL-SENDING]
 - [MAIL-REPLYING]
 - [MAIL-READING]
+- [MAIL-LINKS]
 - [MAIL-FOLDERS]
 - [@mail/fwd]
 - [MAIL-OTHER]
@@ -62,6 +63,25 @@ A *<player-list>* is a space-separated list of recipients, which may be:
 
 `@mail/cstats`
 * Shows how many messages you have, in the same format as the automatic mail check when you connect.
+
+See [MAIL-LINKS] for reading mail by clicking.
+
+# Mail Links
+# Mail-links
+
+In a client that shows links (the website, MXP, Pueblo), mail can be read by clicking:
+* In a list, a message's number reads it. Its subject also reads it, and in a client with menus offers Thread and Clear (Restore for a cleared message).
+* A message ends with Reply, Reply all, Forward, Thread and Clear. Reply, Reply all and Forward put the command on your input line, such as `@mail/reply 0:3=`, for you to type the rest. Anonymous mail, and mail whose sender no longer exists, has no Reply.
+* In [@mail/thread], the number of a message you hold reads it.
+* In [@mail/folder], a folder's number makes it the current folder and its name lists its mail.
+* The new-mail notice reads the new message, and the mail check when you connect lists each folder.
+
+The new-mail notice names the message by its id: `@mail <id>` reads your copy wherever it is filed. Other commands that take a *<msg-list>* take an id for that one message too, except [@mail/thread], where an id names a thread.
+
+::: seealso
+- [MAIL-READING]
+- [@mail/reply]
+:::
 
 # Sending Mail
 # Mail-sending
@@ -151,7 +171,7 @@ Cy sees only `0:8 Bob to Ann, Cy` and Ann's reply to everyone under it.
 The MUSH mail system allows each player 16 folders, numbered from 0 to 15. Mail can only be in 1 folder at a time. Folder 0 is the "inbox" where new mail is received. Most @mail commands operate on only the current folder.
 
 - `@mail/folder`
-* This commands lists all folders which contain mail, telling how many messages are in each, and what the current folder is.
+* This commands lists all folders which contain mail, telling how many messages are in each, and what the current folder is. See [MAIL-LINKS] for its links.
 
 - `@mail/folder <folder#|foldername>`
 * This command sets your current folder to *<folder#>*.

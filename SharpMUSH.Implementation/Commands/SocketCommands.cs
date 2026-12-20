@@ -1044,7 +1044,10 @@ public partial class Commands
 			var unread = mail.Count(message => !message.Cleared && !message.Read);
 			var cleared = mail.Count(message => message.Cleared);
 			await NotifyService.Notify(player.Object.DBRef,
-				MailNotice.Of($"{mail.Length} messages in folder {number} [{folders.DisplayName(number)}] ({unread} unread, {cleared} cleared).", NoticeKind.Info));
+				NoticeMarkup.Message("MAIL", MarkupText.Concat([
+					MarkupText.Plain($"{mail.Length} messages in "),
+					ServerLayout.CommandLink($"folder {number} [{folders.DisplayName(number)}]", MailLinks.List(number)),
+					MarkupText.Plain($" ({unread} unread, {cleared} cleared).")])));
 
 			if (number == 0 && await MailDelivery.MailLimitAsync(AttributeService, Configuration, player) is var limit
 					&& mail.Length + 5 > limit)

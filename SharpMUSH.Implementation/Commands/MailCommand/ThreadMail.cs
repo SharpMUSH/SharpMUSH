@@ -115,9 +115,10 @@ public static class ThreadMail
 	/// </summary>
 	private static TextBlock Line(MailThreads.Message message, string topic)
 	{
-		string[] where = message.Position is { } position ? [position.ToString()] : [];
-		var head = MarkupText.Plain(string.Join(" ", [.. where, message.From, "to", string.Join(", ", message.To), "·",
-			message.First.DateSent.ToString("ddd MMM dd HH:mm", CultureInfo.InvariantCulture)]));
+		// The number where the reader keeps a copy reads it.
+		MarkupText[] where = message.Position is { } position ? [ServerLayout.CommandLink(position.ToString(), MailLinks.Read(position))] : [];
+		var head = MarkupText.Join(MarkupText.Space, [.. where, MarkupText.Plain(string.Join(" ", [message.From, "to", string.Join(", ", message.To), "·",
+			message.First.DateSent.ToString("ddd MMM dd HH:mm", CultureInfo.InvariantCulture)]))]);
 		return new TextBlock(Topic(message.First.Subject.ToPlainText()) == topic
 			? head
 			: MarkupText.Concat([head, MarkupText.Plain("\n"), message.First.Subject]));

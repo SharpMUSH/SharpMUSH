@@ -795,6 +795,11 @@
                 if (cmd) dotNetRef.invokeMethodAsync('RunCommandLinkAsync', cmd);
             }
 
+            // A prompt menu (.ms-prompt) puts its command on the input line for the player to finish.
+            function promptCommand(cmd) {
+                if (cmd) dotNetRef.invokeMethodAsync('PromptCommandLinkAsync', cmd);
+            }
+
             function choicesOf(menu) {
                 try {
                     var parsed = JSON.parse(menu.getAttribute('data-commands') || '[]');
@@ -821,7 +826,8 @@
                 var choices = choicesOf(menu);
                 if (choices.length === 0) return;
                 closeMenu();
-                if (choices.length === 1) { runCommand(choices[0].command); return; }
+                var choose = menu.classList.contains('ms-prompt') ? promptCommand : runCommand;
+                if (choices.length === 1) { choose(choices[0].command); return; }
                 popup = document.createElement('div');
                 popup.className = 'ms-menu-popup';
                 popup.setAttribute('role', 'menu');
@@ -835,7 +841,7 @@
                     item.addEventListener('click', function (e) {
                         e.preventDefault();
                         closeMenu();
-                        runCommand(choice.command);
+                        choose(choice.command);
                     });
                     popup.appendChild(item);
                 });

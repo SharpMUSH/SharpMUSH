@@ -18,6 +18,8 @@ Two version numbers matter:
 - Applications can keep an unread count (package format 1.31, `unread_url`): a route that answers `{ "count": n }` for the viewer. The portal shows the number beside the application's nav entry, as it does beside Mail, and a menu section or group adds up the counts of what it holds. The bundled Boards application (bboards 1.13.0, bboards-app 1.1.0) counts unread posts.
 - The packages that ship with SharpMUSH show a logo and screenshots in their README, on the Packages page under Installed and Browse, and every main bundled package has a README: what it does, its commands, and its add-ons. A bundled package's README can name pictures in folders of the package, such as `shots/sheet.webp`.
 - The Packages page checks every installed package for a newer release when it opens, so its updates count and Updates tab say what is out there; the tile says when checks are still running or could not reach a source. "Check for updates" at the top asks again, a row with a newer release has a "Queue update" button, and "Update all" queues every update found and opens the review. A row marks dev drift only when no newer release covers it.
+- `@mail` and `@channel/list` output has links for clients that show them (the website, MXP, Pueblo). In a mail list a message's number reads it and its subject is a menu with Thread and Clear; a message ends with Reply, Reply all, Forward, Thread and Clear, where Reply, Reply all and Forward put the command on the input line to finish; `@mail/folder`, the new-mail notice and the mail check at login link folders to their lists, and `@mail/thread` numbers read the message. A channel's name in `@channel/list` joins it, or recalls it when you are on it, with Who, About and Leave in its menu. The website's terminal now puts a prompt link's command on the input line instead of running it.
+- A message list can name a message by its id (`@mail <id>`), which finds your copy wherever it is filed.
 
 ### Changed
 
@@ -28,6 +30,7 @@ Two version numbers matter:
 
 ### Fixed
 
+- `@mail/list` with a message list that picks some messages (`unread`, `*Alice`, a range) numbers each message by its place in its folder, the number `@mail` reads it by, instead of counting the rows shown.
 - With the Hand selection style (Materia Epic), the current line in a sidebar no longer makes the sidebar scroll sideways. The line steps in by narrowing, so it stays inside the sidebar and a long name ends in an ellipsis. In a sidebar collapsed to its icon strip, the current line shows no hand and does not step in.
 - Cyberpunk's neon rain no longer makes a phone flicker. The rain falls without the browser redrawing the window on every frame, and it looks the same as before. On a phone or tablet the multi-character client also stops drawing the page's own background, which Play covers completely.
 - Under the Field guide card frame (Wild Tamer), the buttons in a card's coloured heading band, such as Refresh on the account page, take the band's ink and read on it.

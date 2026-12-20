@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Globalization;
 using SharpMUSH.Library.Markup;
 using Mediator;
@@ -223,14 +224,17 @@ public static class FolderMail
 
 		var current = folderInfo.NumberOf(folderInfo.ActiveFolder ?? ExpandedMailData.Inbox) is int active ? active : 0;
 		var currentFolder = MailFolders.Folder(folderInfo, current);
-		var rows = new List<string[]>();
+		// A folder's number makes it the current folder; its name lists its mail.
+		var rows = new List<ImmutableArray<Block>>();
 		for (var number = 0; number <= ExpandedMailData.MaxFolder; number++)
 		{
 			var folder = MailFolders.Folder(folderInfo, number);
 			if (tallies.TryGetValue(folder.Name, out var tally))
 			{
-				rows.Add([number.ToString(CultureInfo.InvariantCulture), folder.DisplayName,
-					tally.Total.ToString(CultureInfo.InvariantCulture), tally.Unread.ToString(CultureInfo.InvariantCulture), tally.Cleared.ToString(CultureInfo.InvariantCulture)]);
+				var shown = number.ToString(CultureInfo.InvariantCulture);
+				rows.Add([ServerLayout.CommandLink(shown, $"@mail/folder {shown}"), ServerLayout.CommandLink(folder.DisplayName, MailLinks.List(number)),
+					MarkupText.Plain(tally.Total.ToString(CultureInfo.InvariantCulture)), MarkupText.Plain(tally.Unread.ToString(CultureInfo.InvariantCulture)),
+					MarkupText.Plain(tally.Cleared.ToString(CultureInfo.InvariantCulture))]);
 			}
 		}
 

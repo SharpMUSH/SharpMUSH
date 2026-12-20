@@ -93,7 +93,7 @@ public static class ChannelList
 
 			rows.Add(
 			[
-				channel.Name,
+				NameMenu(channel, channelName, status),
 				MarkupText.Plain(users.ToString(CultureInfo.InvariantCulture)),
 				MarkupText.Plain(messageCount.ToString(CultureInfo.InvariantCulture)),
 				MarkupText.Plain(ChannelTypeColumn(channel)),
@@ -119,6 +119,22 @@ public static class ChannelList
 		await NotifyService.Notify(executor, result, executor);
 		return new CallState(result);
 	}
+
+	/// <summary>
+	/// A channel's name as a menu of what the reader can do with it. On the channel, a click recalls what was said and the
+	/// menu offers who is on it and leaving; off it, a click joins.
+	/// </summary>
+	private static MString NameMenu(SharpChannel channel, string name, SharpChannel.MemberAndStatus? status) =>
+		status is null
+			? ServerLayout.CommandMenu(channel.Name,
+				new CommandChoice("Join", $"@channel/on {name}"),
+				new CommandChoice("Who", $"@channel/who {name}"),
+				new CommandChoice("About", $"@channel/what {name}"))
+			: ServerLayout.CommandMenu(channel.Name,
+				new CommandChoice("Recall", $"@channel/recall {name}"),
+				new CommandChoice("Who", $"@channel/who {name}"),
+				new CommandChoice("About", $"@channel/what {name}"),
+				new CommandChoice("Leave", $"@channel/off {name}"));
 
 	/// <summary>
 	/// The seven privilege characters of the "Chan Type" column (<c>src/extchat.c:2673-2679</c>). Admin

@@ -18,11 +18,13 @@ internal static class MailLayout
 
 	/// <summary>
 	/// <paramref name="mail"/> in a section titled <paramref name="title"/>: who sent it, when, its status and
-	/// subject over a divider, then the message itself.
+	/// subject over a divider, then the message itself. A message the reader holds (<paramref name="held"/>) ends with
+	/// links to answer, forward, follow and clear it (<see cref="MailLinks.Actions"/>).
 	/// </summary>
-	public static async ValueTask<MString> Message(LayoutTheme look, SharpMail mail, string title)
+	public static async ValueTask<MString> Message(LayoutTheme look, SharpMail mail, string title, MailPosition? held = null)
 	{
-		var from = await SenderName(mail);
+		var sender = mail.Anonymous ? null : (await mail.From.WithCancellation(CancellationToken.None)).Object();
+		var from = mail.Anonymous ? "Anonymous" : sender?.Name ?? "!Purged!";
 		var status = string.Join(", ", new[]
 		{
 			mail.Read ? "Read" : "Unread",
@@ -32,15 +34,22 @@ internal static class MailLayout
 			mail.Tagged ? "Tagged" : null,
 		}.OfType<string>());
 
+		Block[] actions = held is { } position
+			? [new Rule(), new TextBlock(MailLinks.Actions(position, answerable: sender is not null))]
+			: [];
+
 		return ServerLayout.Build(ServerLayout.Section(MarkupText.Plain(title),
-			ServerLayout.KeyValues(
 			[
-				("From", MarkupText.Plain(from)),
-				("Date", MarkupText.Plain(mail.DateSent.ToString("ddd MMM dd HH:mm yyyy", CultureInfo.InvariantCulture))),
-				("Status", MarkupText.Plain(status)),
-				("Subject", mail.Subject),
-			]),
-			new Rule(),
-			ServerLayout.Body(mail.Content)), 78, look);
+				ServerLayout.KeyValues(
+				[
+					("From", MarkupText.Plain(from)),
+					("Date", MarkupText.Plain(mail.DateSent.ToString("ddd MMM dd HH:mm yyyy", CultureInfo.InvariantCulture))),
+					("Status", MarkupText.Plain(status)),
+					("Subject", mail.Subject),
+				]),
+				new Rule(),
+				ServerLayout.Body(mail.Content),
+				.. actions,
+			]), 78, look);
 	}
 }

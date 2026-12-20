@@ -113,6 +113,14 @@ public static class MessageListHelper
 		}
 
 		var msgList = arg0?.ToPlainText().Trim() ?? "folder";
+
+		// SharpMUSH's own: a message's id (SharpMail.Message) names the reader's copy of it in whatever folder and at
+		// whatever number it is now, which is how a new-mail notice links to the message a mail filter may yet move.
+		if (Guid.TryParse(msgList, out var id))
+		{
+			return ErrorOrMailList.FromAsyncEnumerable(mediator!.CreateStream(new GetAllMailListQuery(player)).Where(mail => mail.Message == id));
+		}
+
 		var folderSplit = msgList.Split(':');
 		IAsyncEnumerable<SharpMail> mailList;
 
