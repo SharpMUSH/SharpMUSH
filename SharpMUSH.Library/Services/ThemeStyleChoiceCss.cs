@@ -38,6 +38,9 @@ public static class ThemeStyleChoiceCss
 		problems.AddRange(scanned.Keyframes
 			.Where(name => ReservedKeyframeNames.Contains(name))
 			.Select(name => $"@keyframes {name} is not allowed in a style choice: '{name}' is also a word of the animation property, so name it another way."));
+		problems.AddRange(scanned.UnnamedAnimations
+			.Distinct()
+			.Select(name => $"{name} is not allowed in an animation value of a style choice: name the animation with a plain word, as its @keyframes is named."));
 		return problems;
 	}
 
@@ -91,7 +94,7 @@ public static class ThemeStyleChoiceCss
 	/// </summary>
 	public static string PrefixFor(string setting, string package, string name) => $"choice-{setting}_{package}_{name}--";
 
-	private sealed record Scanned(bool Important, IReadOnlyList<string> AtRules, IReadOnlySet<string> Keyframes, IReadOnlyList<string> UnnamedKeyframes, IReadOnlyList<(int Start, int Length)> Idents);
+	private sealed record Scanned(bool Important, IReadOnlyList<string> AtRules, IReadOnlySet<string> Keyframes, IReadOnlyList<string> UnnamedKeyframes, IReadOnlyList<string> UnnamedAnimations, IReadOnlyList<(int Start, int Length)> Idents);
 
 	/// <summary>
 	/// Reads the sheet as a browser tokenizes it, far enough to find its at-rules, the names its <c>@keyframes</c> rules
@@ -107,9 +110,12 @@ public static class ThemeStyleChoiceCss
 		var pending = new List<(int, int)>();
 		var atRules = new List<string>();
 		var unnamedKeyframes = new List<string>();
+		var unnamedAnimations = new List<string>();
+		var pendingUnnamed = new List<string>();
 		var afterKeyframes = false;
 		string? lastIdent = null;
 		var animationValue = false;
+		var animationProperty = false;
 		var i = 0;
 		while (i < css.Length)
 		{
@@ -128,6 +134,10 @@ public static class ThemeStyleChoiceCss
 				if (afterKeyframes)
 				{
 					unnamedKeyframes.Add(css[stringStart..i]);
+				}
+				else if (animationProperty)
+				{
+					pendingUnnamed.Add(css[stringStart..i]);
 				}
 
 				afterKeyframes = false;
@@ -176,6 +186,10 @@ public static class ThemeStyleChoiceCss
 				{
 					unnamedKeyframes.Add(css.Substring(start, length));
 				}
+				else if (escaped && animationProperty)
+				{
+					pendingUnnamed.Add(css.Substring(start, length));
+				}
 
 				var unit = start > 0 && (char.IsAsciiDigit(css[start - 1]) || css[start - 1] == '.');
 				var function = At(css, i) == '(';
@@ -199,9 +213,9 @@ public static class ThemeStyleChoiceCss
 
 			if (c == ':' && !animationValue && lastIdent is { } property)
 			{
-				animationValue = property.StartsWith("--", StringComparison.Ordinal)
-					|| property.Equals("animation", StringComparison.OrdinalIgnoreCase)
+				animationProperty = property.Equals("animation", StringComparison.OrdinalIgnoreCase)
 					|| property.Equals("animation-name", StringComparison.OrdinalIgnoreCase);
+				animationValue = animationProperty || property.StartsWith("--", StringComparison.Ordinal);
 			}
 			else if (c is ';' or '{' or '}')
 			{
@@ -209,10 +223,13 @@ public static class ThemeStyleChoiceCss
 				if (c != '{')
 				{
 					idents.AddRange(pending);
+					unnamedAnimations.AddRange(pendingUnnamed);
 				}
 
 				pending.Clear();
+				pendingUnnamed.Clear();
 				animationValue = false;
+				animationProperty = false;
 			}
 
 			if (!char.IsWhiteSpace(c))
@@ -225,8 +242,9 @@ public static class ThemeStyleChoiceCss
 		}
 
 		idents.AddRange(pending);
+		unnamedAnimations.AddRange(pendingUnnamed);
 		idents.Sort();
-		return new Scanned(important, atRules, keyframes, unnamedKeyframes, idents);
+		return new Scanned(important, atRules, keyframes, unnamedKeyframes, unnamedAnimations, idents);
 	}
 
 	private static (int Start, int Length, bool Escaped) ReadIdent(string css, ref int i)

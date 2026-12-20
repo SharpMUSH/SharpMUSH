@@ -277,6 +277,21 @@ public class ThemeStylePackageTests
 			.Contains($"@keyframes {name} is not allowed in a style choice: name it with a plain word, such as @keyframes glow, so it stays the choice's own.");
 
 	[Test]
+	[Arguments(":scope { animation: \"pulse\" 1s; }", "\"pulse\"")]
+	[Arguments(":scope { animation-name: 'pulse'; }", "'pulse'")]
+	[Arguments(":scope { animation: p\\75 lse 1s; }", "p\\75 lse")]
+	public async Task AQuotedOrEscapedAnimationNameIsRefused(string css, string name)
+		=> await Assert.That(ThemeStyleChoiceCss.Problems($"@keyframes pulse {{ to {{ opacity: 0; }} }} {css}"))
+			.Contains($"{name} is not allowed in an animation value of a style choice: name the animation with a plain word, as its @keyframes is named.");
+
+	[Test]
+	[Arguments(":scope { --label: \"pulse\"; }")]
+	[Arguments(":scope .animation:hover[title=\"pulse\"] { opacity: 1; }")]
+	[Arguments(":scope { content: \"animation: 'pulse'\"; }")]
+	public async Task AStringOutsideAnAnimationValueIsAllowed(string css)
+		=> await Assert.That(ThemeStyleChoiceCss.Problems(css)).IsEmpty();
+
+	[Test]
 	[Arguments("ease")]
 	[Arguments("infinite")]
 	[Arguments("both")]
