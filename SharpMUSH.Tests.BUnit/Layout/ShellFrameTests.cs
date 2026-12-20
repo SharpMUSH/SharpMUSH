@@ -150,6 +150,17 @@ public class ShellFrameTests
 	}
 
 	[Test]
+	public async Task ClientsPlayArea_UnderTouchChrome_TakesThePagesTextureAndAtmosphereAway()
+	{
+		// Under touch chrome the character theme area fills the window, so the page's own texture and atmosphere
+		// (ThemeTexture, children of the shell) are covered; animating them unseen under the area's made a phone flicker.
+		const string client = ".phosphor-shell:has(> .phosphor-content-col > .phosphor-main > .phosphor-page > .character-theme-area > .play-route:not([hidden]) > .kit-section-body > .play)";
+		var touch = MediaBlock(Shell(), "(max-width: 760px), (pointer: coarse) {\n\t.phosphor-shell:has");
+		await Assert.That(Regex.IsMatch(touch, Regex.Escape(client) + @"\s*>\s*:is\(\.theme-texture, \.theme-atmosphere\)\s*\{[^}]*display:\s*none")).IsTrue();
+		await Assert.That(Layout()).Contains("<ThemeTexture />");
+	}
+
+	[Test]
 	public async Task PlaysShellChain_NamesTheRootsPlayRouteRenders()
 	{
 		// The shell's Play rules match a child chain, so it has to name the elements PlayRoute actually puts between

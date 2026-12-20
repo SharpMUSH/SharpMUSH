@@ -204,6 +204,14 @@
 	--atmosphere-lit-mask: none;
 	--atmosphere-lit-motion: none;
 	--atmosphere-lit-follow: none;
+	--atmosphere-deep-reach: 0;
+	--atmosphere-deep-motion: none;
+	--atmosphere-moving-reach: 0;
+	--atmosphere-fall-light: none;
+	--atmosphere-deep-hold: 0;
+	--atmosphere-deep-hold-motion: none;
+	--atmosphere-moving-hold: 0;
+	--atmosphere-moving-hold-motion: none;
 }
 
 /* None: nothing between the texture and the page. */
@@ -391,9 +399,17 @@
 /* ── Living atmospheres: slow light that moves behind the page and never on it. Each mask loop moves its tiles by whole
    tiles, so it never jumps. ── */
 
-@keyframes theme-rain-fall {
-	from { mask-position: 0 0, 0 0; }
-	to { mask-position: -200px 940px, -360px 1695px; }
+@keyframes theme-rain-far {
+	to { translate: -200px 940px; }
+}
+@keyframes theme-rain-far-hold {
+	to { translate: 200px -940px; }
+}
+@keyframes theme-rain-near {
+	to { translate: -360px 1695px; }
+}
+@keyframes theme-rain-near-hold {
+	to { translate: 360px -1695px; }
 }
 @keyframes theme-flicker {
 	0%, 40%, 43%, 46%, 77%, 80%, 100% { opacity: 1; }
@@ -403,7 +419,8 @@
 }
 
 /* Neon rain: signs far off in the city, out of focus in the accent colours and flickering now and then, and rain
-   falling past them in two depths; a drop shows the colour of the light behind it. */
+   falling past them in two depths, far (the deep layer) and near (the moving one); a drop shows the colour of the
+   light behind it. Each depth falls by whole tiles of its drawing every loop, so it never jumps. */
 [data-atmosphere="neon-rain"] {
 	--rain-lights:
 		radial-gradient(circle 70px at 16% 28%, var(--rl-1), transparent),
@@ -420,11 +437,20 @@
 	--rl-street: color-mix(in srgb, var(--accent) 10%, transparent);
 	--atmosphere-still: var(--rain-lights);
 	--atmosphere-still-motion: theme-flicker 14s linear infinite;
+	--atmosphere-deep: color-mix(in srgb, var(--text) 13%, transparent);
+	--atmosphere-deep-mask: url(/themes/drawings/atmosphere/rain-far.svg) 0 0 / 200px 235px;
+	--atmosphere-deep-reach: -940px -200px 0 0;
+	--atmosphere-deep-motion: theme-rain-far 3.6s linear infinite;
+	--atmosphere-deep-hold: 940px 200px 0 0;
+	--atmosphere-deep-hold-motion: theme-rain-far-hold 3.6s linear infinite;
 	--atmosphere-moving: color-mix(in srgb, var(--text) 13%, transparent);
-	--atmosphere-moving-mask: url(/themes/drawings/atmosphere/rain-far.svg) 0 0 / 200px 235px, url(/themes/drawings/atmosphere/rain-near.svg) 0 0 / 360px 339px;
+	--atmosphere-moving-mask: url(/themes/drawings/atmosphere/rain-near.svg) 0 0 / 360px 339px;
+	--atmosphere-moving-reach: -1695px -360px 0 0;
 	--atmosphere-size: auto;
-	--atmosphere-motion: theme-rain-fall 3.6s linear infinite;
-	--atmosphere-lit:
+	--atmosphere-motion: theme-rain-near 3.6s linear infinite;
+	--atmosphere-moving-hold: 1695px 360px 0 0;
+	--atmosphere-moving-hold-motion: theme-rain-near-hold 3.6s linear infinite;
+	--atmosphere-fall-light:
 		radial-gradient(circle 150px at 16% 28%, color-mix(in srgb, var(--accent) 60%, transparent), transparent),
 		radial-gradient(circle 100px at 27% 18%, color-mix(in srgb, var(--accent-2) 60%, transparent), transparent),
 		radial-gradient(circle 200px at 71% 20%, color-mix(in srgb, var(--accent-3) 50%, transparent), transparent),
@@ -433,8 +459,6 @@
 		radial-gradient(circle 180px at 40% 62%, color-mix(in srgb, var(--accent) 60%, transparent), transparent),
 		radial-gradient(circle 120px at 92% 74%, color-mix(in srgb, var(--accent-2) 60%, transparent), transparent),
 		radial-gradient(80% 34% at 50% 108%, color-mix(in srgb, var(--accent) 60%, transparent), transparent);
-	--atmosphere-lit-mask: var(--atmosphere-moving-mask);
-	--atmosphere-lit-motion: theme-rain-fall 3.6s linear infinite;
 }
 
 @property --turn { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
