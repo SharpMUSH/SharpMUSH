@@ -446,7 +446,7 @@ else
                         <MudTh>@Loc["PkgStyleChoice"]</MudTh><MudTh>@Loc["PkgStyleChoiceSetting"]</MudTh><MudTh>@Loc["PkgAction"]</MudTh><MudTh>@Loc["PkgDetails"]</MudTh>
                     </HeaderContent>
                     <RowTemplate>
-                        <MudTd data-label="@Loc["PkgStyleChoice"]">@context.Label <code>@context.Name</code></MudTd>
+                        <MudTd data-label="@Loc["PkgStyleChoice"]">@context.Label</MudTd>
                         <MudTd data-label="@Loc["PkgStyleChoiceSetting"]">@StyleSettingName(context.Setting)</MudTd>
                         <MudTd data-label="@Loc["PkgAction"]">
                             <MudChip T="string" Size="Size.Small" Color="@ThemeActionColor(context.Action)">@ThemeAction(context.Action)</MudChip>
