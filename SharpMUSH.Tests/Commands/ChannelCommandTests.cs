@@ -96,10 +96,37 @@ public class ChannelCommandTests
 		await Parser.CommandParse(1, ConnectionService, MarkupText.Plain($"@channel/list {TestChannelName}"));
 
 		var listed = string.Join("\n", WebAppFactoryArg.Notifications.RawFor(executor).Skip(before)
-			.Select(message => message switch { MString markup => markup.Render(MarkupFormat.Mxp), var other => other.ToString() ?? string.Empty }));
+			.Select(message => message switch { MString markup => markup.Render(MarkupFormat.Mxp), string text => text }));
 
 		await Assert.That(listed).Contains(
 			$"HREF=\"@channel/recall {TestChannelName}|@channel/who {TestChannelName}|@channel/what {TestChannelName}|@channel/off {TestChannelName}\"");
+	}
+
+	/// <summary>
+	/// <c>@channel</c> evaluates its argument, so a name with brackets goes into the menu escaped, and the command it
+	/// builds reaches that channel.
+	/// </summary>
+	[Test]
+	public async ValueTask ChannelListMenuEscapesTheName()
+	{
+		var executor = WebAppFactoryArg.ExecutorDBRef;
+		var channelName = $"Tea[{Guid.NewGuid():N}"[..12] + "]";
+		await Mediator.Send(new CreateChannelCommand(MarkupText.Plain(channelName), TestChannelPrivileges, _testPlayer!));
+		var channel = await Mediator.Send(new GetChannelQuery(channelName));
+		await Mediator.Send(new AddUserToChannelCommand(channel!, _testPlayer!));
+		var escaped = channelName.Replace("[", "\\[").Replace("]", "\\]");
+
+		var before = WebAppFactoryArg.Notifications.RawCountFor(executor);
+		await Parser.CommandParse(1, ConnectionService, MarkupText.Plain($"@channel/list {escaped}"));
+		var listed = string.Join("\n", WebAppFactoryArg.Notifications.RawFor(executor).Skip(before)
+			.Select(message => message switch { MString markup => markup.Render(MarkupFormat.Mxp), string text => text }));
+		await Assert.That(listed).Contains($"@channel/who {escaped}|");
+
+		var whoBefore = WebAppFactoryArg.Notifications.RawCountFor(executor);
+		await Parser.CommandParse(1, ConnectionService, MarkupText.Plain($"@channel/who {escaped}"));
+		var who = string.Join("\n", WebAppFactoryArg.Notifications.RawFor(executor).Skip(whoBefore)
+			.Select(message => message switch { MString markup => markup.ToPlainText(), string text => text }));
+		await Assert.That(who).Contains($"Members of channel <{channelName}>");
 	}
 
 	[Test]

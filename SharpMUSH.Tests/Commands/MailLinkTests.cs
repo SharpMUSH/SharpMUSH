@@ -30,7 +30,7 @@ public class MailLinkTests
 		var before = WebAppFactoryArg.Notifications.RawCountFor(player.DbRef);
 		await parser.CommandParse(player.Handle, ConnectionService, MarkupText.Plain(command));
 		return [.. WebAppFactoryArg.Notifications.RawFor(player.DbRef).Skip(before)
-			.Select(message => message switch { MString markup => markup.Render(MarkupFormat.Html), var other => other.ToString() ?? string.Empty })];
+			.Select(message => message switch { MString markup => markup.Render(MarkupFormat.Html), string text => text })];
 	}
 
 	/// <summary>

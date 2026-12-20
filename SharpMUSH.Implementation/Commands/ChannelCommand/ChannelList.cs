@@ -122,10 +122,13 @@ public static class ChannelList
 
 	/// <summary>
 	/// A channel's name as a menu of what the reader can do with it. On the channel, a click recalls what was said and the
-	/// menu offers who is on it and leaving; off it, a click joins.
+	/// menu offers who is on it and leaving; off it, a click joins. The name is escaped, because <c>@channel</c> evaluates
+	/// its argument and a channel may be called <c>Tea[1]</c>.
 	/// </summary>
-	private static MString NameMenu(SharpChannel channel, string name, SharpChannel.MemberAndStatus? status) =>
-		status is null
+	private static MString NameMenu(SharpChannel channel, string channelName, SharpChannel.MemberAndStatus? status)
+	{
+		var name = SoftcodeDecomposer.SoftcodeSpecial().Replace(channelName, @"\$0");
+		return status is null
 			? ServerLayout.CommandMenu(channel.Name,
 				new CommandChoice("Join", $"@channel/on {name}"),
 				new CommandChoice("Who", $"@channel/who {name}"),
@@ -135,6 +138,7 @@ public static class ChannelList
 				new CommandChoice("Who", $"@channel/who {name}"),
 				new CommandChoice("About", $"@channel/what {name}"),
 				new CommandChoice("Leave", $"@channel/off {name}"));
+	}
 
 	/// <summary>
 	/// The seven privilege characters of the "Chan Type" column (<c>src/extchat.c:2673-2679</c>). Admin
