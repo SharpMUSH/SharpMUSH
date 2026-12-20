@@ -280,11 +280,14 @@ public class ThemeStylePackageTests
 	[Arguments(":scope { animation: \"pulse\" 1s; }", "\"pulse\"")]
 	[Arguments(":scope { animation-name: 'pulse'; }", "'pulse'")]
 	[Arguments(":scope { animation: p\\75 lse 1s; }", "p\\75 lse")]
+	[Arguments(":scope { --select-mark-motion: \"pulse\" 1s; }", "\"pulse\"")]
+	[Arguments(":scope { --select-mark-motion: p\\75 lse 1s; }", "p\\75 lse")]
 	public async Task AQuotedOrEscapedAnimationNameIsRefused(string css, string name)
 		=> await Assert.That(ThemeStyleChoiceCss.Problems($"@keyframes pulse {{ to {{ opacity: 0; }} }} {css}"))
 			.Contains($"{name} is not allowed in an animation value of a style choice: name the animation with a plain word, as its @keyframes is named.");
 
 	[Test]
+	[Arguments("@keyframes pulse { to { opacity: 0; } } :scope { --label: \"glow\"; --select-mark-motion: pulse 1s; }")]
 	[Arguments(":scope { --label: \"pulse\"; }")]
 	[Arguments(":scope .animation:hover[title=\"pulse\"] { opacity: 1; }")]
 	[Arguments(":scope { content: \"animation: 'pulse'\"; }")]

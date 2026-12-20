@@ -98,7 +98,7 @@ public static class ThemeStyleChoiceCss
 
 	/// <summary>
 	/// Reads the sheet as a browser tokenizes it, far enough to find its at-rules, the names its <c>@keyframes</c> rules
-	/// declare, any <c>!important</c>, and the plain identifiers that could name an animation: those in the value of
+	/// declare, any <c>!important</c>, quoted or escaped names in an animation value (in a custom property only those naming one of its own <c>@keyframes</c>), and the plain identifiers that could name an animation: those in the value of
 	/// <c>animation</c>, <c>animation-name</c> or a custom property (outside comments, strings, <c>url()</c>, <c>#</c>
 	/// hashes, a number's unit and a function's name, such as <c>steps(</c>). An identifier with an escape in it is skipped, so it is never renamed.
 	/// </summary>
@@ -110,8 +110,8 @@ public static class ThemeStyleChoiceCss
 		var pending = new List<(int, int)>();
 		var atRules = new List<string>();
 		var unnamedKeyframes = new List<string>();
-		var unnamedAnimations = new List<string>();
-		var pendingUnnamed = new List<string>();
+		var unnamedAnimations = new List<(string Raw, string? Name)>();
+		var pendingUnnamed = new List<(string Raw, string? Name)>();
 		var afterKeyframes = false;
 		string? lastIdent = null;
 		var animationValue = false;
@@ -135,9 +135,10 @@ public static class ThemeStyleChoiceCss
 				{
 					unnamedKeyframes.Add(css[stringStart..i]);
 				}
-				else if (animationProperty)
+				else if (animationValue)
 				{
-					pendingUnnamed.Add(css[stringStart..i]);
+					// Null: animation and animation-name refuse every quoted name; a custom property only one naming its own @keyframes.
+					pendingUnnamed.Add((css[stringStart..i], animationProperty ? null : Unescape(css[(stringStart + 1)..Math.Max(stringStart + 1, i - 1)])));
 				}
 
 				afterKeyframes = false;
@@ -182,17 +183,17 @@ public static class ThemeStyleChoiceCss
 					continue;
 				}
 
+				var unit = start > 0 && (char.IsAsciiDigit(css[start - 1]) || css[start - 1] == '.');
+				var function = At(css, i) == '(';
 				if (escaped && afterKeyframes)
 				{
 					unnamedKeyframes.Add(css.Substring(start, length));
 				}
-				else if (escaped && animationProperty)
+				else if (escaped && animationValue && !function)
 				{
-					pendingUnnamed.Add(css.Substring(start, length));
+					pendingUnnamed.Add((css.Substring(start, length), animationProperty ? null : Unescape(css.Substring(start, length))));
 				}
 
-				var unit = start > 0 && (char.IsAsciiDigit(css[start - 1]) || css[start - 1] == '.');
-				var function = At(css, i) == '(';
 				if (!escaped && !unit && (afterKeyframes || (animationValue && !function)))
 				{
 					if (afterKeyframes)
@@ -244,7 +245,11 @@ public static class ThemeStyleChoiceCss
 		idents.AddRange(pending);
 		unnamedAnimations.AddRange(pendingUnnamed);
 		idents.Sort();
-		return new Scanned(important, atRules, keyframes, unnamedKeyframes, unnamedAnimations, idents);
+		var refused = unnamedAnimations
+			.Where(reference => reference.Name is not { } name || keyframes.Contains(name))
+			.Select(reference => reference.Raw)
+			.ToList();
+		return new Scanned(important, atRules, keyframes, unnamedKeyframes, refused, idents);
 	}
 
 	private static (int Start, int Length, bool Escaped) ReadIdent(string css, ref int i)
