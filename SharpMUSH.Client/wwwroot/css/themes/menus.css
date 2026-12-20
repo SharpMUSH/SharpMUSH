@@ -334,6 +334,13 @@
 	--select-shadow: initial;
 }
 
+/* A section's sidebar collapsed to its strip has no room for the glove: the line keeps its wash and does not step in.
+   The :not() keeps a preview inside the page with another selection out of it. */
+[data-selection="hand"] .kit-row--collapsed:not([data-selection]:not([data-selection="hand"]) *) {
+	--select-step: initial;
+	--select-mark-width: 0px;
+}
+
 /* ── Material ── */
 
 /* Solid: the surface, as it is. */
