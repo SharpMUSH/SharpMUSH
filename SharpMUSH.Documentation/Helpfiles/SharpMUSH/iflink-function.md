@@ -42,7 +42,7 @@ On a line of its own in a [BOX()] body, iflink() is a section of the box, as [IF
 Each reader's client is checked when the text is sent to them:
 
 - The web portal and a Pueblo client see *<content>*.
-- An MXP client sees *<content>* when it supports `SEND`, or has not said which elements it supports.
+- An MXP client sees *<content>* once it has said it supports `SEND`. Until it answers, it sees *<otherwise>*.
 - A plain telnet client sees *<otherwise>*.
 
 A screen reader is treated like its client: in the portal it hears *<content>*.
@@ -56,4 +56,4 @@ A screen reader is treated like its client: in the portal it hears *<content>*.
 +------------------+
 ```
 
-Output: what a plain telnet client sees. The portal, Pueblo and MXP show a divider and the two links under the message.
+Output: what a plain telnet client sees. The portal, Pueblo, and MXP clients that support `SEND` show a divider and the two links under the message.

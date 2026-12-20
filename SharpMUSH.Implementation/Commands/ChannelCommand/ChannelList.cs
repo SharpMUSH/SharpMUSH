@@ -127,7 +127,8 @@ public static class ChannelList
 	/// </summary>
 	private static MString NameMenu(SharpChannel channel, string channelName, SharpChannel.MemberAndStatus? status)
 	{
-		var name = SoftcodeDecomposer.SoftcodeSpecial().Replace(channelName, @"\$0");
+		// @channel splits its argument at the first =, so an = in the name is escaped too.
+		var name = SoftcodeDecomposer.SoftcodeSpecial().Replace(channelName, @"\$0").Replace("=", @"\=");
 		return status is null
 			? ServerLayout.CommandMenu(channel.Name,
 				new CommandChoice("Join", $"@channel/on {name}"),

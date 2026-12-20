@@ -586,6 +586,7 @@
     public async Task PromptCommandLinkAsync(string command)
     {
         if (string.IsNullOrEmpty(command) || !CanType) return;
+        _historyWalk.Reset();
         await SetInputAsync(command);
     }
 
