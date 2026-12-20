@@ -680,6 +680,14 @@
 	--card-title-plate-shadow: inset 0 -2px 0 var(--accent);
 	--card-title-plate-clip: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
 }
+/* A theme that colours its card heading band sets the title straight on that band, in the ink worked out for it:
+   the pale plate would sit under that ink and lose it. */
+[data-frame-marks="plate"][data-card-head="filled"] {
+	--card-title-plate: none;
+	--card-title-plate-pad: 0;
+	--card-title-plate-shadow: none;
+	--card-title-plate-clip: none;
+}
 /* Plate: a deep shadow, and a faint accent light inside, as a lit cockpit panel. */
 [data-frame-shadow="plate"] {
 	--card-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), inset 0 0 22px color-mix(in srgb, var(--accent) 6%, transparent);
