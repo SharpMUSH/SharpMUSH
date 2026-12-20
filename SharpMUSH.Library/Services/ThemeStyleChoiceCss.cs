@@ -113,8 +113,7 @@ public static class ThemeStyleChoiceCss
 				var (start, length, escaped) = ReadIdent(css, ref i);
 				if (At(css, i) == '(' && string.Equals(css.Substring(start, length), "url", StringComparison.OrdinalIgnoreCase))
 				{
-					var close = css.IndexOf(')', i);
-					i = close < 0 ? css.Length : close + 1;
+					i = SkipUrl(css, i + 1);
 					continue;
 				}
 
@@ -180,6 +179,31 @@ public static class ThemeStyleChoiceCss
 		}
 
 		return (start, i - start, escaped);
+	}
+
+	/// <summary>
+	/// The position after an unquoted <c>url(</c>'s closing parenthesis, as a browser reads it, or <paramref name="i"/>
+	/// itself when the address is quoted: then it is a string inside a plain function, read like any other.
+	/// </summary>
+	private static int SkipUrl(string css, int i)
+	{
+		var at = i;
+		while (at < css.Length && char.IsWhiteSpace(css[at]))
+		{
+			at++;
+		}
+
+		if (At(css, at) is '"' or '\'')
+		{
+			return i;
+		}
+
+		while (at < css.Length && css[at] != ')')
+		{
+			at += css[at] == '\\' ? 2 : 1;
+		}
+
+		return Math.Min(css.Length, at + 1);
 	}
 
 	/// <summary>The first position at or after <paramref name="i"/> that is neither white space nor inside a comment.</summary>

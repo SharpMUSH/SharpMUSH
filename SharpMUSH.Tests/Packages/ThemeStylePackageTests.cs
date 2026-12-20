@@ -198,17 +198,20 @@ public class ThemeStylePackageTests
 	}
 
 	[Test]
-	[Arguments("!important")]
-	[Arguments("! IMPORTANT")]
-	[Arguments("!/**/important")]
-	[Arguments("! /* why */ important")]
-	[Arguments("!\\69 mportant")]
-	[Arguments("!\\000069mportant")]
-	[Arguments("!imp\\ortant")]
-	public async Task AStylesheetWithImportantIsRefused(string important)
+	[Arguments("!important", "none")]
+	[Arguments("! IMPORTANT", "none")]
+	[Arguments("!/**/important", "none")]
+	[Arguments("! /* why */ important", "none")]
+	[Arguments("!\\69 mportant", "none")]
+	[Arguments("!\\000069mportant", "none")]
+	[Arguments("!imp\\ortant", "none")]
+	[Arguments("!important", "url(\"#)\")")]
+	[Arguments("!important", "url( '#)' )")]
+	[Arguments("!important", "url(images/a\\).svg)")]
+	public async Task AStylesheetWithImportantIsRefused(string important, string before)
 	{
 		var manifest = Parse(Manifest()).Expect<ParsedPackageManifest>().Manifest;
-		var css = $":scope {{ --ambient-play: running {important}; }}";
+		var css = $":scope {{ --mark: {before}; --ambient-play: running {important}; }}";
 
 		var error = (await PackageThemeFiles.LoadAsync(manifest, Source(css))).Expect<Error<string>>();
 
