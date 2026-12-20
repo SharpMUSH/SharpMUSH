@@ -38,9 +38,11 @@
 }
 /* A theme that colours its card heading band (the card-head token) gets the band from the portal (--card-head-bg) with
    the title, text and links on it worked out to read on it (--card-title-ink, --card-head-ink, --card-head-link). Here
-   the band takes the card's top corners. A frame's own rules, below, may shape it otherwise. */
+   the band takes the card's top corners and runs out to a side card's edges. A frame's own rules, below, may shape it
+   otherwise. */
 [data-card-head="filled"] {
 	--card-head-radius: calc(var(--radius-card) - var(--card-border-width)) calc(var(--radius-card) - var(--card-border-width)) 0 0;
+	--card-head-bleed: var(--space-4);
 }
 [data-frame-marks="none"] { --card-marks: none; }
 [data-frame-shadow="none"] { --card-shadow: none; }
