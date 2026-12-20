@@ -14091,9 +14091,6 @@
   <data name="AdmThemeStyleMotionUnfurl" xml:space="preserve">
     <value>Unfurl</value>
   </data>
-  <data name="AdmThemeStyleMotionNudge" xml:space="preserve">
-    <value>Nudge</value>
-  </data>
   <data name="AdmThemeStyleAtmosphere" xml:space="preserve">
     <value>Atmosphere</value>
   </data>
@@ -16241,6 +16238,39 @@
   </data>
   <data name="PkgSoundPackBlocked" xml:space="preserve">
     <value>Sound pack</value>
+  </data>
+  <data name="PkgKindThemeStyle" xml:space="preserve">
+    <value>Style pack</value>
+  </data>
+  <data name="PkgUninstallThemeStyleBody" xml:space="preserve">
+    <value>Its choices leave the theme editor's menus, and a theme that uses one shows the setting's default instead.</value>
+  </data>
+  <data name="PkgUninstallThemeStyleUsers" xml:space="preserve">
+    <value>Themes that use them: {0}.</value>
+  </data>
+  <data name="PkgUninstallThemeStyleUsersFailed" xml:space="preserve">
+    <value>The themes that use them could not be read ({0}), so check Admin › Themes before you uninstall.</value>
+  </data>
+  <data name="PkgStyleChoicesCount" xml:space="preserve">
+    <value>Style choices ({0})</value>
+  </data>
+  <data name="PkgStyleChoicesSub" xml:space="preserve">
+    <value>Choices the package adds to the theme editor's style settings. A theme shows one only once staff choose it for that theme.</value>
+  </data>
+  <data name="PkgStyleChoice" xml:space="preserve">
+    <value>Choice</value>
+  </data>
+  <data name="PkgStyleChoiceSetting" xml:space="preserve">
+    <value>Setting</value>
+  </data>
+  <data name="PkgStyleChoiceBlocked" xml:space="preserve">
+    <value>Style choice</value>
+  </data>
+  <data name="AdmThemesPackageChoice" xml:space="preserve">
+    <value>{0}: {1}, from the {2} package.</value>
+  </data>
+  <data name="AdmThemesBuiltInChoices" xml:space="preserve">
+    <value>Built-in</value>
   </data>
   <data name="PkgKindLayoutStyle" xml:space="preserve">
     <value>Layout style</value>

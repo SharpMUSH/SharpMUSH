@@ -260,10 +260,11 @@ internal static class EngineRegistration
 		services.AddSingleton<PackageInstallService>();
 		services.AddSingleton<IPackagePrivilegeService>(sp => sp.GetRequiredService<PackageInstallService>());
 		services.AddSingleton<IPackageSlotOrderService>(sp => sp.GetRequiredService<PackageInstallService>());
-		// Sound pack packages (kind: sound_pack), layout style packages (kind: layout_style) and theme packages (kind: theme) install
+		// Theme style packages (kind: theme_style) add choices to the theme editor's style settings. Sound pack packages (kind: sound_pack), layout style packages (kind: layout_style) and theme packages (kind: theme) install
 		// their sound packs, layout styles and themes beside the game's; every other kind goes on to the installer,
 		// through the step that stores the pictures a package's wiki pages show (images:).
 		services.AddSingleton<IPackageInstallService>(sp => new PermissionNoticePackageInstallService(
+			new Implementation.Services.ThemeStylePackageInstallService(
 			new Implementation.Services.SoundPackPackageInstallService(
 			new Implementation.Services.LayoutPackageInstallService(
 			new Implementation.Services.ThemePackageInstallService(
@@ -293,6 +294,14 @@ internal static class EngineRegistration
 				sp.GetRequiredService<EngineVersion>(),
 				sp.GetRequiredService<IOptionsWrapper<SharpMUSHOptions>>(),
 				sp.GetRequiredService<ILogger<Implementation.Services.SoundPackPackageInstallService>>()),
+				sp.GetRequiredService<IPackageRegistryService>(),
+				sp.GetRequiredService<IPackageOperationGate>(),
+				sp.GetRequiredService<Implementation.Services.ThemeStyleChoiceService>(),
+				sp.GetRequiredService<Implementation.Services.PortalThemeService>(),
+				sp.GetRequiredService<IWikiAssetService>(),
+				sp.GetRequiredService<EngineVersion>(),
+				sp.GetRequiredService<IOptionsWrapper<SharpMUSHOptions>>(),
+				sp.GetRequiredService<ILogger<Implementation.Services.ThemeStylePackageInstallService>>()),
 			sp.GetRequiredService<PortalPermissionNotices>()));
 		// Portal package operations run as queue entries, after a pre-operation backup (#1332, #1333).
 		services.AddSingleton<IPackageOperationRunner, PackageOperationRunner>();
@@ -312,6 +321,7 @@ internal static class EngineRegistration
 		services.AddSingleton<IConnectionHoldAnnounceService>(sp => sp.GetRequiredService<ConnectionAnnounceService>());
 		services.AddSingleton<IChannelBroadcastService, Implementation.Services.ChannelBroadcastService>();
 		services.AddSingleton<IGameMessageService, Implementation.Services.GameMessageService>();
+		services.AddSingleton<Implementation.Services.ThemeStyleChoiceService>();
 		services.AddSingleton<Implementation.Services.PortalThemeService>();
 		services.AddSingleton<IPortalThemeService>(sp => sp.GetRequiredService<Implementation.Services.PortalThemeService>());
 		services.AddSingleton<Implementation.Services.PortalLayoutStyleService>();

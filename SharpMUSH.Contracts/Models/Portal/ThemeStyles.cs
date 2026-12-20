@@ -302,7 +302,7 @@ public static class ThemeStyles
 		[Buttons] = ["standard", "skew", "keycap", "notch", "bar", "brush", "capsule", "console", "plaque", "seal", "lacquer", "ink", "pill", "lightring", "blade", "neon"],
 		[Material] = ["solid", "glass", "hologram", "veil", "cardstock", "felt", "wood", "lcd", "silk", "bamboo", "lacquer", "washi", "lightline", "gradient"],
 		[Meters] = ["bar", "segmented", "slanted", "pips", "hairline", "vital", "abacus", "arrows", "brush", "route", "slats", "orbs"],
-		[Motion] = ["calm", "still", "snappy", "drift", "wobble", "bob", "unfurl", "nudge"],
+		[Motion] = ["calm", "still", "snappy", "drift", "wobble", "bob", "unfurl"],
 		[Atmosphere] = ["none", "vignette", "fog", "embers", "motes", "crt", "slashes", "datastream", "sky-lanterns", "smoke", "petals", "circuit", "heartbeat",
 			"neon-rain", "sweep", "glint", "radar", "orbit", "twinkle", "blink", "starlight", "stage-lights", "beacon", "rays"],
 		// Light on the page itself: the page title's loop and a still lit edge on cards; never motion on a card.
@@ -337,6 +337,16 @@ public static class ThemeStyles
 		Selection, Buttons, Material, Meters, Motion, Atmosphere, Highlight,
 	];
 
+	/// <summary>
+	/// The settings a theme style package may add choices to (<see cref="ThemeStyleCatalog"/>): each is one data
+	/// attribute on the page, so a new choice is one more value of it. A frame, ornament or effect brings several parts
+	/// and the faces bring font files, so they take no package choices.
+	/// </summary>
+	public static readonly IReadOnlyList<string> Extensible =
+	[
+		Corners, Texture, Titles, Imagery, Selection, Buttons, Material, Meters, Motion, Atmosphere, Highlight,
+	];
+
 	/// <summary>Each setting's and part's first choice: what any one a theme leaves out falls back to.</summary>
 	public static readonly IReadOnlyDictionary<string, string> Defaults = Choices.ToDictionary(c => c.Key, c => c.Value[0]);
 
@@ -352,8 +362,15 @@ public static class ThemeStyles
 	/// Simple setting brings.
 	/// </summary>
 	public static Dictionary<string, string> PartsOf(IReadOnlyDictionary<string, string> style, string mode)
+		=> PartsOf(style, mode, ThemeStyleCatalog.BuiltIn);
+
+	/// <summary>
+	/// <see cref="PartsOf(IReadOnlyDictionary{string, string}, string)"/> on a game whose theme style packages add the
+	/// choices in <paramref name="catalog"/>.
+	/// </summary>
+	public static Dictionary<string, string> PartsOf(IReadOnlyDictionary<string, string> style, string mode, ThemeStyleCatalog catalog)
 	{
-		string Pick(string key) => style.TryGetValue(key, out var v) && IsValid(key, v) ? v : Defaults[key];
+		string Pick(string key) => style.TryGetValue(key, out var v) && catalog.IsValid(key, v) ? v : Defaults[key];
 		string Own(string key, string fromSimple) => mode != Simple && style.TryGetValue(key, out var v) && IsValid(key, v) ? v : fromSimple;
 
 		var frame = Frames[Pick(Frame)];
@@ -390,8 +407,12 @@ public static class ThemeStyles
 	/// The rules in <c>css/themes/</c> match these.
 	/// </summary>
 	public static Dictionary<string, string> Parts(IReadOnlyDictionary<string, string> style, string mode, bool dark)
+		=> Parts(style, mode, dark, ThemeStyleCatalog.BuiltIn);
+
+	/// <summary><see cref="Parts(IReadOnlyDictionary{string, string}, string, bool)"/> with the choices in <paramref name="catalog"/>.</summary>
+	public static Dictionary<string, string> Parts(IReadOnlyDictionary<string, string> style, string mode, bool dark, ThemeStyleCatalog catalog)
 	{
-		var parts = PartsOf(style, mode);
+		var parts = PartsOf(style, mode, catalog);
 		parts[Scheme] = dark ? "dark" : "light";
 		return parts;
 	}

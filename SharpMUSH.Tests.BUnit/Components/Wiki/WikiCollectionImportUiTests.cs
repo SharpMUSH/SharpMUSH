@@ -30,7 +30,7 @@ public class WikiCollectionImportUiTests : TrackingBunitContext
 		api.CollectionRows = pages.RootElement.EnumerateArray().Select(row => row.GetRawText()).ToArray();
 		api.NavigationResult = navigation;
 		Services.AddSingleton(PortalLocalizer.Create());
-		var theme = Substitute.For<IThemeService>();
+		var theme = ThemeServiceSubstitute.Create();
 		theme.Current.Returns(ThemeResolver.Resolve(BuiltInThemes.Phosphor));
 		Services.AddSingleton(theme);
 		var nav = Services.GetRequiredService<BunitNavigationManager>();

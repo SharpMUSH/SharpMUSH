@@ -77,7 +77,8 @@ public sealed class PortalAppearanceData
 }
 
 /// <inheritdoc cref="IPortalThemeService"/>
-public class PortalThemeService(IExpandedObjectDataService data) : IPortalThemeService
+/// <param name="styles">The choices the game's theme style packages add; null on a game that has none.</param>
+public class PortalThemeService(IExpandedObjectDataService data, ThemeStyleChoiceService? styles = null) : IPortalThemeService
 {
 	public const int MaxNameLength = 40;
 
@@ -86,21 +87,28 @@ public class PortalThemeService(IExpandedObjectDataService data) : IPortalThemeS
 
 	/// <inheritdoc />
 	public async ValueTask<PortalThemesResponse> GetThemesAsync(bool includeUnpublished)
-		=> Response(await LoadAsync(), includeUnpublished);
+		=> Response(await LoadAsync(), includeUnpublished, await ChoicesAsync());
+
+	/// <summary>The choices the game's theme style packages add.</summary>
+	private async ValueTask<IReadOnlyList<ThemeStyleChoice>> ChoicesAsync() => styles is null ? [] : await styles.GetChoicesAsync();
+
+	/// <summary>The choices every theme on this game may use.</summary>
+	public async ValueTask<ThemeStyleCatalog> GetStyleCatalogAsync() => styles is null ? ThemeStyleCatalog.BuiltIn : await styles.GetCatalogAsync();
 
 	/// <inheritdoc />
 	public async ValueTask<Result<PortalTheme>> CreateAsync(PortalThemeRequest request)
 	{
 		Result<PortalTheme> result = new Error<string>("Not saved.");
+		var catalog = await GetStyleCatalogAsync();
 		await ChangeAsync(stored =>
 		{
-			if (Invalid(request, stored, exceptId: null) is { } problem)
+			if (Invalid(request, stored, exceptId: null, catalog) is { } problem)
 			{
 				result = new Error<string>(problem);
 				return false;
 			}
 
-			var theme = Store(new StoredPortalTheme { Id = NewId(request.Name, stored) }, request);
+			var theme = Store(new StoredPortalTheme { Id = NewId(request.Name, stored) }, request, catalog);
 			stored.Themes.Add(theme);
 			result = theme.ToTheme();
 			return true;
@@ -112,6 +120,7 @@ public class PortalThemeService(IExpandedObjectDataService data) : IPortalThemeS
 	public async ValueTask<FoundResult<PortalTheme>> UpdateAsync(string id, PortalThemeRequest request)
 	{
 		FoundResult<PortalTheme> result = new NotFound();
+		var catalog = await GetStyleCatalogAsync();
 		await ChangeAsync(stored =>
 		{
 			if (BuiltIn(id))
@@ -131,7 +140,7 @@ public class PortalThemeService(IExpandedObjectDataService data) : IPortalThemeS
 				return false;
 			}
 
-			if (Invalid(request, stored, exceptId: id) is { } problem)
+			if (Invalid(request, stored, exceptId: id, catalog) is { } problem)
 			{
 				result = new Error<string>(problem);
 				return false;
@@ -149,7 +158,7 @@ public class PortalThemeService(IExpandedObjectDataService data) : IPortalThemeS
 				return false;
 			}
 
-			result = Store(theme, request).ToTheme();
+			result = Store(theme, request, catalog).ToTheme();
 			return true;
 		});
 		return result;
@@ -159,6 +168,7 @@ public class PortalThemeService(IExpandedObjectDataService data) : IPortalThemeS
 	public async ValueTask<FoundResult<PortalThemesResponse>> DeleteAsync(string id)
 	{
 		FoundResult<PortalThemesResponse> result = new NotFound();
+		var choices = await ChoicesAsync();
 		await ChangeAsync(stored =>
 		{
 			if (BuiltIn(id))
@@ -185,7 +195,7 @@ public class PortalThemeService(IExpandedObjectDataService data) : IPortalThemeS
 			}
 
 			stored.Themes.Remove(theme);
-			result = Response(stored, includeUnpublished: true);
+			result = Response(stored, includeUnpublished: true, choices);
 			return true;
 		});
 		return result;
@@ -195,6 +205,7 @@ public class PortalThemeService(IExpandedObjectDataService data) : IPortalThemeS
 	public async ValueTask<FoundResult<PortalThemesResponse>> SetDefaultAsync(string id)
 	{
 		FoundResult<PortalThemesResponse> result = new NotFound();
+		var choices = await ChoicesAsync();
 		await ChangeAsync(stored =>
 		{
 			if (All(stored).FirstOrDefault(t => t.Id == id) is not { } theme)
@@ -217,7 +228,7 @@ public class PortalThemeService(IExpandedObjectDataService data) : IPortalThemeS
 				stored.DefaultLightThemeId = id;
 			}
 
-			result = Response(stored, includeUnpublished: true);
+			result = Response(stored, includeUnpublished: true, choices);
 			return true;
 		});
 		return result;
@@ -333,15 +344,18 @@ public class PortalThemeService(IExpandedObjectDataService data) : IPortalThemeS
 	internal static IEnumerable<PortalTheme> All(PortalThemesData stored)
 		=> BuiltInThemes.All.Concat(stored.Themes.Select(t => t.ToTheme()));
 
-	private static PortalThemesResponse Response(PortalThemesData stored, bool includeUnpublished)
+	private static PortalThemesResponse Response(PortalThemesData stored, bool includeUnpublished, IReadOnlyList<ThemeStyleChoice>? choices = null)
 	{
 		var themes = All(stored).Where(t => includeUnpublished || t.Published).ToList();
 		string Usable(string? id, string fallback) => themes.Any(t => t.Id == id && t.Published) ? id! : fallback;
 		return new PortalThemesResponse(themes,
-			Usable(stored.DefaultThemeId, BuiltInThemes.PhosphorId), Usable(stored.DefaultLightThemeId, BuiltInThemes.DaylightId));
+			Usable(stored.DefaultThemeId, BuiltInThemes.PhosphorId), Usable(stored.DefaultLightThemeId, BuiltInThemes.DaylightId))
+		{
+			StyleChoices = choices ?? []
+		};
 	}
 
-	private static string? Invalid(PortalThemeRequest request, PortalThemesData stored, string? exceptId)
+	private static string? Invalid(PortalThemeRequest request, PortalThemesData stored, string? exceptId, ThemeStyleCatalog catalog)
 	{
 		var name = request.Name?.Trim() ?? string.Empty;
 		if (name.Length is 0 or > MaxNameLength)
@@ -354,24 +368,28 @@ public class PortalThemeService(IExpandedObjectDataService data) : IPortalThemeS
 			return $"There is already a theme named '{name}'.";
 		}
 
-		return ThemeResolver.Validate(request.Tokens) is [var first, ..] ? first
+		return ThemeResolver.Validate(request.Tokens, catalog) is [var first, ..] ? first
 			: ThemeStylesheet.Validate(request.Stylesheet) is [var sheet, ..] ? sheet
 			: null;
 	}
 
 	/// <summary>A theme's colours and style choices as stored: every colour normalised, and every style choice set.</summary>
 	public static Dictionary<string, string> CompleteTokens(IReadOnlyDictionary<string, string> tokens)
+		=> CompleteTokens(tokens, ThemeStyleCatalog.BuiltIn);
+
+	/// <summary><see cref="CompleteTokens(IReadOnlyDictionary{string, string})"/>, keeping the choices in <paramref name="catalog"/>.</summary>
+	public static Dictionary<string, string> CompleteTokens(IReadOnlyDictionary<string, string> tokens, ThemeStyleCatalog catalog)
 	{
-		var (colors, style) = ThemeResolver.Complete(tokens);
+		var (colors, style) = ThemeResolver.Complete(tokens, catalog);
 		return colors.Concat(style).ToDictionary();
 	}
 
-	private static StoredPortalTheme Store(StoredPortalTheme theme, PortalThemeRequest request)
+	private static StoredPortalTheme Store(StoredPortalTheme theme, PortalThemeRequest request, ThemeStyleCatalog catalog)
 	{
 		theme.Name = request.Name.Trim();
 		theme.Dark = request.Dark;
 		theme.Published = request.Published;
-		theme.Tokens = CompleteTokens(request.Tokens);
+		theme.Tokens = CompleteTokens(request.Tokens, catalog);
 		theme.Stylesheet = string.IsNullOrWhiteSpace(request.Stylesheet) ? null : request.Stylesheet;
 		return theme;
 	}

@@ -35,7 +35,7 @@
                     var current = _draft?.Id == theme.Id;
                     <button type="button" class="adm-theme-item @(current ? "adm-theme-item--current" : null)" data-theme="@theme.Id"
                             aria-current="@(current ? "true" : null)" @onclick="() => Select(theme)">
-                        <ThemeSwatch Theme="ThemeResolver.Resolve(theme)" />
+                        <ThemeSwatch Theme="ThemeResolver.Resolve(theme, null, null, Catalog)" />
                         <span class="adm-theme-item-text">
                             <span class="adm-theme-item-name">@theme.Name</span>
                             <span class="adm-theme-item-tags">
@@ -225,6 +225,10 @@
                                 {
                                     <MudSelect T="string" Value="@StyleValue(key)" ValueChanged="v => SetStyle(key, v)" Label="@Loc[StyleKey(key)]"
                                                Disabled="locked" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" id="@($"theme-style-{key}")">
+                                        @if (Catalog.ByPackage(key) is { Count: > 0 } packs)
+                                        {
+                                            <ChoiceGroupHeading>@Loc["AdmThemesBuiltInChoices"]</ChoiceGroupHeading>
+                                        }
                                         @foreach (var choice in ThemeStyles.Choices[key])
                                         {
                                             <MudSelectItem T="string" Value="@choice">
@@ -238,9 +242,32 @@
                                                 }
                                             </MudSelectItem>
                                         }
+                                        @foreach (var pack in Catalog.ByPackage(key))
+                                        {
+                                            <ChoiceGroupHeading Pack="@pack.Key">@(pack.First().PackageTitle ?? pack.Key)</ChoiceGroupHeading>
+                                            @foreach (var added in pack)
+                                            {
+                                                <MudSelectItem T="string" Value="@added.Value">@added.Label</MudSelectItem>
+                                            }
+                                        }
                                     </MudSelect>
                                 }
                             </div>
+                            @if (PackageChoicesInUse() is { Count: > 0 } inUse)
+                            {
+                                <ul class="adm-theme-choice-notes" id="theme-package-choices">
+                                    @foreach (var added in inUse)
+                                    {
+                                        <li data-setting="@added.Setting">
+                                            @Loc["AdmThemesPackageChoice", Loc[StyleKey(added.Setting)], added.Label, added.PackageTitle ?? added.Package]
+                                            @if (added.Description is { } description)
+                                            {
+                                                <span class="adm-theme-choice-what">@description</span>
+                                            }
+                                        </li>
+                                    }
+                                </ul>
+                            }
                             @if (Mode != ThemeStyles.Simple)
                             {
                                 <h4 class="adm-theme-subtitle">@Loc["AdmThemesDecorative"]</h4>
@@ -404,7 +431,7 @@
         /// <summary>The theme's own stylesheet, or null while it has none (the editor then shows the starter).</summary>
         public string? Stylesheet { get; set; }
 
-        public static ThemeDraft From(PortalTheme theme) => new()
+        public static ThemeDraft From(PortalTheme theme, ThemeStyleCatalog catalog) => new()
         {
             Id = theme.Id,
             Name = theme.Name,
@@ -414,7 +441,7 @@
             Package = theme.Package,
             PackageVersion = theme.PackageVersion,
             PackageCredits = theme.PackageCredits,
-            Tokens = ThemeResolver.Complete(theme.Tokens) is var (colors, style) ? colors.Concat(style).ToDictionary() : [],
+            Tokens = ThemeResolver.Complete(theme.Tokens, catalog) is var (colors, style) ? colors.Concat(style).ToDictionary() : [],
             Stylesheet = theme.Stylesheet,
         };
 
@@ -432,6 +459,29 @@
     ];
 
     private PortalThemesResponse? _state;
+    private PortalThemesResponse? _catalogFrom;
+    private ThemeStyleCatalog _catalog = ThemeStyleCatalog.BuiltIn;
+
+    // The choices this editor's own answer lists, so a draft never depends on whether the portal's theme reload has
+    // finished: a draft built from the built-in choices alone would drop a package choice on save.
+    private ThemeStyleCatalog Catalog
+    {
+        get
+        {
+            if (_state is null)
+            {
+                return Themes.StyleCatalog;
+            }
+
+            if (!ReferenceEquals(_catalogFrom, _state))
+            {
+                _catalog = _state.StyleCatalog();
+                _catalogFrom = _state;
+            }
+
+            return _catalog;
+        }
+    }
     private ThemeDraft? _draft;
     private bool _dirty;
     private bool _busy;
@@ -445,7 +495,14 @@
     private string? _paletteJson;
     private string? _paletteError;
 
-    private ResolvedTheme Draft => ThemeResolver.Resolve(_draft!.ToTheme());
+    private ResolvedTheme Draft => ThemeResolver.Resolve(_draft!.ToTheme(), null, null, Catalog);
+
+    /// <summary>The theme style package choices the draft's menus show, in the order the menus list them.</summary>
+    private IReadOnlyList<ThemeStyleChoice> PackageChoicesInUse()
+        => (Mode == ThemeStyles.Simple ? ThemeStyles.Keys : ThemeStyles.PartKeys)
+            .Select(key => Catalog.Find(key, StyleValue(key)))
+            .OfType<ThemeStyleChoice>()
+            .ToList();
 
     /// <summary>What the stylesheet box shows: the theme's own, or the starter while it has none.</summary>
     private string SheetText => _draft?.Stylesheet ?? (_draft is null ? string.Empty : ThemeStylesheet.Starter(Draft, _partsCss));
@@ -505,7 +562,8 @@
 
     /// <summary>What a menu shows: the draft's own value, or for a part it leaves unset, what its Simple setting brings.</summary>
     private string StyleValue(string key)
-        => _draft!.Tokens.TryGetValue(key, out var value) ? value : ThemeStyles.PartsOf(_draft.Tokens, Mode)[key];
+        => _draft!.Tokens.TryGetValue(key, out var value) && Catalog.IsValid(key, value) ? value
+            : ThemeStyles.PartsOf(_draft.Tokens, Mode, Catalog)[key];
 
     /// <summary>A decorative colour: the draft's own, or the one the theme derives when it sets none.</summary>
     private string DecorativeValue(string token)
@@ -616,7 +674,7 @@
 
     private void Select(PortalTheme theme)
     {
-        _draft = ThemeDraft.From(theme);
+        _draft = ThemeDraft.From(theme, Catalog);
         _dirty = false;
         Refresh(dirty: false);
     }
@@ -627,7 +685,7 @@
 
     private void StartCopy(PortalTheme source, string name)
     {
-        _draft = ThemeDraft.From(source with { Name = name, Published = false, BuiltIn = false, Package = null, PackageVersion = null, PackageCredits = null });
+        _draft = ThemeDraft.From(source with { Name = name, Published = false, BuiltIn = false, Package = null, PackageVersion = null, PackageCredits = null }, Catalog);
         _draft.Id = null;
         _draft.BuiltIn = false;
         _draft.Package = null;
@@ -672,8 +730,8 @@
 
         if (mode == ThemeStyles.Simple)
         {
-            var parts = ThemeStyles.PartsOf(_draft.Tokens, from);
-            if (!parts.SequenceEqual(ThemeStyles.PartsOf(_draft.Tokens, ThemeStyles.Simple))
+            var parts = ThemeStyles.PartsOf(_draft.Tokens, from, Catalog);
+            if (!parts.SequenceEqual(ThemeStyles.PartsOf(_draft.Tokens, ThemeStyles.Simple, Catalog))
                 && !await ConfirmAsync("AdmThemesLeaveComplexTitle", "AdmThemesLeaveComplexBody"))
             {
                 return;
@@ -686,7 +744,7 @@
         }
         else
         {
-            foreach (var (key, value) in ThemeStyles.PartsOf(_draft.Tokens, from))
+            foreach (var (key, value) in ThemeStyles.PartsOf(_draft.Tokens, from, Catalog))
             {
                 _draft.Tokens[key] = value;
             }
@@ -706,7 +764,7 @@
 
     private void SetStyle(string key, string? value)
     {
-        if (ThemeStyles.IsValid(key, value))
+        if (Catalog.IsValid(key, value))
         {
             _draft!.Tokens[key] = value!;
         }

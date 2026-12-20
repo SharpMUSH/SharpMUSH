@@ -6,6 +6,7 @@
 @using SharpMUSH.Library.API
 @using SharpMUSH.Library.Models.Packages
 @inject PackagesAdminService Packages
+@inject PortalThemesAdminService ThemesApi
 @inject ISnackbar Snackbar
 @inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Loc
@@ -203,6 +204,18 @@
         else if (_uninstallTarget?.Package.Kind == PackageKind.SoundPack)
         {
             @Loc["PkgUninstallSoundPackBody"]
+        }
+        else if (_uninstallTarget?.Package.Kind == PackageKind.ThemeStyle)
+        {
+            @Loc["PkgUninstallThemeStyleBody"]
+            @if (_uninstallThemeUsers is [_, ..] users)
+            {
+                <br /><span id="pkg-uninstall-theme-users">@Loc["PkgUninstallThemeStyleUsers", string.Join(", ", users)]</span>
+            }
+            @if (_uninstallThemeUsersError is { } usersError)
+            {
+                <br /><span id="pkg-uninstall-theme-users-error">@Loc["PkgUninstallThemeStyleUsersFailed", usersError]</span>
+            }
         }
         else if (_uninstallTarget?.Package.Kind == PackageKind.Wiki)
         {
@@ -419,6 +432,8 @@
 
     private bool _showUninstall;
     private InstalledPackageDto? _uninstallTarget;
+    private IReadOnlyList<string> _uninstallThemeUsers = [];
+    private string? _uninstallThemeUsersError;
 
     protected override async Task OnInitializedAsync()
     {
@@ -570,8 +585,8 @@
     private async Task OpenHistoryAsync(string id, PackageKind kind)
     {
         _historyPackage = id;
-        // The server refuses to roll back a theme, layout style or sound pack package: its revisions keep no stylesheets or audio.
-        _historyRollsBack = kind is not (PackageKind.Theme or PackageKind.LayoutStyle or PackageKind.SoundPack);
+        // The server refuses to roll back a theme, layout style, sound pack or theme style package: its revisions keep no stylesheets, pictures or audio.
+        _historyRollsBack = kind is not (PackageKind.Theme or PackageKind.LayoutStyle or PackageKind.SoundPack or PackageKind.ThemeStyle);
         _revisions = null;
         _showHistory = true;
         _revisions = await Packages.GetRevisionsAsync(id) switch
@@ -610,10 +625,37 @@
         finally { _busy = false; }
     }
 
-    private void OpenUninstall(InstalledPackageDto target)
+    private async Task OpenUninstall(InstalledPackageDto target)
     {
         _uninstallTarget = target;
+        _uninstallThemeUsers = [];
+        _uninstallThemeUsersError = null;
         _showUninstall = true;
+        if (target.Package.Kind == PackageKind.ThemeStyle)
+        {
+            _uninstallThemeUsers = await ThemesUsingChoicesOfAsync(target.Package.Id);
+        }
+    }
+
+    /// <summary>The names of the game's themes that pick a choice <paramref name="packageId"/> adds, which uninstalling changes.</summary>
+    private async Task<IReadOnlyList<string>> ThemesUsingChoicesOfAsync(string packageId)
+    {
+        var answer = await ThemesApi.GetAsync();
+        if (answer is ApiFailure failure)
+        {
+            _uninstallThemeUsersError = failure.Message;
+        }
+
+        if (answer is not PortalThemesResponse all)
+        {
+            return [];
+        }
+
+        var catalog = all.StyleCatalog();
+        return all.Themes
+            .Where(theme => theme.Tokens.Any(token => catalog.Find(token.Key, token.Value)?.Package == packageId))
+            .Select(theme => theme.Name)
+            .ToList();
     }
 
     private Task UninstallAsync()

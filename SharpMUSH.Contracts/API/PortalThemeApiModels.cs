@@ -1,3 +1,5 @@
+using SharpMUSH.Library.Models.Portal;
+
 namespace SharpMUSH.Library.API;
 
 /// <summary>
@@ -44,6 +46,12 @@ public sealed record PortalTheme(
 public sealed record PortalThemesResponse(IReadOnlyList<PortalTheme> Themes, string DefaultThemeId, string DefaultLightThemeId)
 {
 	public PortalThemeDefaults Defaults => new(DefaultThemeId, DefaultLightThemeId);
+
+	/// <summary>The choices the game's theme style packages add to the theme editor's style settings, in install order.</summary>
+	public IReadOnlyList<ThemeStyleChoice> StyleChoices { get; init; } = [];
+
+	/// <summary>The style choices every theme on this game may use: the built-in ones and <see cref="StyleChoices"/>.</summary>
+	public ThemeStyleCatalog StyleCatalog() => StyleChoices.Count == 0 ? ThemeStyleCatalog.BuiltIn : new ThemeStyleCatalog(StyleChoices);
 }
 
 /// <summary>The game's default theme for a browser that prefers dark, and for one that prefers light.</summary>

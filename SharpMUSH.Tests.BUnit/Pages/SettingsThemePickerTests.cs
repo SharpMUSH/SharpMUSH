@@ -48,7 +48,7 @@ internal sealed class LookApiHandler(string? themeId, string? accent, bool actin
 /// </summary>
 public class SettingsThemePickerTests : TrackingBunitContext
 {
-	private readonly IThemeService _themes = Substitute.For<IThemeService>();
+	private readonly IThemeService _themes = ThemeServiceSubstitute.Create();
 
 	private LookApiHandler Seed(string? themeId = null, string? accent = null, bool acting = true, PortalTheme? packaged = null)
 	{

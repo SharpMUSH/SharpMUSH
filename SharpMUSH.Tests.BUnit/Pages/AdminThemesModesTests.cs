@@ -5,6 +5,7 @@ using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using MudBlazor;
 using MudBlazor.Services;
 using NSubstitute;
 using SharpMUSH.Client.Pages.Admin.Themes;
@@ -33,6 +34,81 @@ file sealed class ThemesHandler(string themes) : HttpMessageHandler
 }
 
 /// <summary>
+/// The theme editor on a game with a theme style package: the package's choice joins its setting's menu, and a theme
+/// that uses it says which package the choice comes from.
+/// </summary>
+public class AdminThemesPackageChoiceTests : TrackingBunitContext
+{
+	private static readonly ThemeStyleChoice Sway = new(ThemeStyles.Motion, "sway", "Sway", "gentle-motion")
+	{
+		Description = "The current line's marker rocks gently.",
+		Css = ":scope { --select-mark-motion: none; }"
+	};
+
+	public AdminThemesPackageChoiceTests()
+	{
+		var own = BuiltInThemes.Fantasy with
+		{
+			Id = "own",
+			Name = "Own",
+			BuiltIn = false,
+			Tokens = new Dictionary<string, string>(BuiltInThemes.Fantasy.Tokens) { [ThemeStyles.Motion] = "gentle-motion/sway" }
+		};
+		var json = JsonSerializer.Serialize(new PortalThemesResponse([own], "own", "own") { StyleChoices = [Sway] }, JsonSerializerOptions.Web);
+		var handler = new ThemesHandler(json);
+		var api = Track(new HttpClient(handler) { BaseAddress = new Uri("https://localhost:8081/") });
+		var files = Track(new HttpClient(handler) { BaseAddress = new Uri("https://localhost:8081/") });
+		var factory = Substitute.For<IHttpClientFactory>();
+		factory.CreateClient("api").Returns(api);
+		factory.CreateClient("help").Returns(files);
+		var themes = Substitute.For<IThemeService>();
+		// The portal's own reload has not brought the package's choices yet: the editor reads them from its own answer.
+		themes.StyleCatalog.Returns(ThemeStyleCatalog.BuiltIn);
+		themes.Current.Returns(ThemeResolver.Resolve(BuiltInThemes.Phosphor));
+		Services.AddMudServices()
+			.AddSingleton(factory)
+			.AddSingleton(themes)
+			.AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance)
+			.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>))
+			.AddEchoLocalizer()
+			.AddSingleton<PortalThemesAdminService>();
+		JSInterop.Mode = JSRuntimeMode.Loose;
+		AddAuthorization().SetAuthorized("staff");
+	}
+
+	[Test]
+	public async Task AThemeUsingAPackageChoiceNamesThePackage()
+	{
+		var cut = Render<MudHarness>(p => p.AddChildContent<AdminThemes>());
+
+		var note = cut.WaitForElement("#theme-package-choices li[data-setting='motion']");
+
+		await Assert.That(note.TextContent).Contains("The current line's marker rocks gently.");
+		await Assert.That(note.TextContent).Contains("AdmThemesPackageChoice");
+		await Assert.That(note.TextContent).Contains("gentle-motion");
+	}
+
+	[Test]
+	public async Task TheMenuListsBuiltInChoicesThenEachPacksUnderItsName()
+	{
+		var cut = Render<MudHarness>(p => p.AddChildContent<AdminThemes>());
+		cut.WaitForElement("#theme-package-choices");
+
+		var motion = cut.FindComponents<MudSelect<string>>()
+			.Single(select => select.FindComponents<MudSelectItem<string>>().Any(item => item.Instance.Value == "gentle-motion/sway"));
+
+		await Assert.That(motion.FindComponents<MudSelectItem<string>>().Select(item => item.Instance.Value))
+			.IsEquivalentTo((string[])[.. ThemeStyles.Choices[ThemeStyles.Motion], "gentle-motion/sway"]);
+		await Assert.That(cut.FindAll(".adm-theme-choice-group")).IsEmpty().Because("a closed menu shows no headings on the page");
+
+		await cut.InvokeAsync(() => motion.Instance.OpenMenu());
+
+		await Assert.That(cut.FindAll(".adm-theme-choice-group").Select(group => (group.GetAttribute("data-pack"), group.TextContent.Trim())))
+			.IsEquivalentTo([("", "AdmThemesBuiltInChoices"), ("gentle-motion", "gentle-motion")]);
+	}
+}
+
+/// <summary>
 /// The theme editor's three modes: Simple shows a menu per setting, Complex a menu per part with the decorative
 /// colours, Custom those and the stylesheet, its starter listing the rules the theme's parts apply.
 /// </summary>
@@ -48,7 +124,7 @@ public class AdminThemesModesTests : TrackingBunitContext
 		var factory = Substitute.For<IHttpClientFactory>();
 		factory.CreateClient("api").Returns(api);
 		factory.CreateClient("help").Returns(files);
-		var themes = Substitute.For<IThemeService>();
+		var themes = ThemeServiceSubstitute.Create();
 		themes.Current.Returns(ThemeResolver.Resolve(BuiltInThemes.Phosphor));
 		Services.AddMudServices()
 			.AddSingleton(factory)

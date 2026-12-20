@@ -113,6 +113,10 @@ else
     {
         <MudAlert Severity="Severity.Error" Class="pkg-sound-pack-blocked">@Loc["PkgSoundPackBlocked"] <b>@blocked.Name</b>: @blocked.Detail</MudAlert>
     }
+    @foreach (var blocked in (_plan.Changeset.StyleChoices ?? []).Where(c => c.Action == PackageThemeAction.Blocked))
+    {
+        <MudAlert Severity="Severity.Error" Class="pkg-style-choice-blocked">@Loc["PkgStyleChoiceBlocked"] <b>@blocked.Label</b>: @blocked.Detail</MudAlert>
+    }
     @switch (_plan.Changeset.Compatibility)
     {
         case { Fit: PackageServerFit.BelowMinimum } below:
@@ -372,7 +376,8 @@ else
                             <span class="pkg-theme-name">
                                 @if (context.Tokens is { } tokens)
                                 {
-                                    <ThemeSwatch Theme="ThemeResolver.Resolve(new PortalTheme(context.Id, context.Name, context.Dark, true, tokens))" Still="true" />
+                                    @* Any theme style choice it names is kept: the page draws those the game has installed. *@
+                                    <ThemeSwatch Theme="ThemeResolver.Resolve(new PortalTheme(context.Id, context.Name, context.Dark, true, tokens), null, null, ThemeStyleCatalog.AnyAdded)" Still="true" />
                                 }
                                 <span>@context.Name <code>@context.Id</code></span>
                             </span>
@@ -423,6 +428,33 @@ else
                             @if (context.Detail is not null)
                             {
                                 <MudText Typo="Typo.caption">@context.Detail</MudText>
+                            }
+                        </MudTd>
+                    </RowTemplate>
+                </MudTable>
+            </div>
+        </KitCard>
+    }
+
+    @* ── Theme style choices ────────────────────────────────────────────── *@
+    @if (_plan.Changeset.StyleChoices is { Count: > 0 } packageStyleChoices)
+    {
+        <KitCard Title="@Loc["PkgStyleChoicesCount", packageStyleChoices.Count]" Sub="@Loc["PkgStyleChoicesSub"]" Class="pkg-style-choices">
+            <div class="pkg-review-body">
+                <MudTable Items="packageStyleChoices" Dense="true" Elevation="0" Class="pkg-objects-table" id="pkg-style-choices">
+                    <HeaderContent>
+                        <MudTh>@Loc["PkgStyleChoice"]</MudTh><MudTh>@Loc["PkgStyleChoiceSetting"]</MudTh><MudTh>@Loc["PkgAction"]</MudTh><MudTh>@Loc["PkgDetails"]</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd data-label="@Loc["PkgStyleChoice"]">@context.Label</MudTd>
+                        <MudTd data-label="@Loc["PkgStyleChoiceSetting"]">@StyleSettingName(context.Setting)</MudTd>
+                        <MudTd data-label="@Loc["PkgAction"]">
+                            <MudChip T="string" Size="Size.Small" Color="@ThemeActionColor(context.Action)">@ThemeAction(context.Action)</MudChip>
+                        </MudTd>
+                        <MudTd data-label="@Loc["PkgDetails"]">
+                            @if ((context.Detail ?? context.Description) is { } detail)
+                            {
+                                <MudText Typo="Typo.caption">@detail</MudText>
                             }
                         </MudTd>
                     </RowTemplate>
@@ -829,9 +861,14 @@ else
 
     private bool IsPlugin => _plan?.Kind is PackageKind.Plugin or PackageKind.Ui;
 
-    /// <summary>A content pack ships wiki pages and nothing else, so it has no objects or attributes to show.</summary>
+    /// <summary>
+    /// A content pack ships wiki pages, or portal themes, layout styles, sounds or theme style choices, and nothing else,
+    /// so it has no objects or attributes to show.
+    /// </summary>
     private bool IsContentPack =>
-        _plan is { Changeset: { Objects.Count: 0, Attributes.Count: 0, Wiki.Count: > 0 } };
+        _plan is { Changeset: { Objects.Count: 0, Attributes.Count: 0 } changeset }
+        && (changeset.Wiki is { Count: > 0 }
+            || _plan.Kind is PackageKind.Theme or PackageKind.LayoutStyle or PackageKind.SoundPack or PackageKind.ThemeStyle);
 
     private bool IsUpload => string.Equals(_remote, "upload", StringComparison.OrdinalIgnoreCase);
 
@@ -1221,6 +1258,10 @@ else
         PackageThemeAction.Remove => Loc["PkgThemeRemove"],
         _ => Loc["PkgThemeBlockedChip"]
     };
+
+    /// <summary>A theme style setting's name, as the theme editor's menu shows it: "motion" is AdmThemeStyleMotion.</summary>
+    private string StyleSettingName(string setting)
+        => Loc["AdmThemeStyle" + string.Concat(setting.Split('-').Select(p => char.ToUpperInvariant(p[0]) + p[1..]))];
 
     private static Color ThemeActionColor(PackageThemeAction action) => action switch
     {

@@ -1,0 +1,16 @@
+@* A heading inside a theme style menu: over the built-in choices, or over one style pack's. MudSelect also renders
+   its items once outside the menu, to know them while it is closed; there no MudList cascades, and the heading draws
+   nothing, so it shows only in the open menu. *@
+@if (List is not null)
+{
+    <MudListSubheader Class="adm-theme-choice-group" data-pack="@Pack">@ChildContent</MudListSubheader>
+}
+
+@code {
+    [CascadingParameter] public MudList<string>? List { get; set; }
+
+    /// <summary>The style pack's id, or empty for the built-in choices.</summary>
+    [Parameter] public string Pack { get; set; } = string.Empty;
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

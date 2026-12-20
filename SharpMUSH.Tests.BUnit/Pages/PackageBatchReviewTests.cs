@@ -35,7 +35,7 @@ public class PackageBatchReviewTests : BunitContext, IAsyncDisposable
 		factory.CreateClient("api").Returns(client);
 		accountAuth = new(factory, JSInterop.JSRuntime, NullLogger<AccountAuthService>.Instance, []);
 		packages = new(factory, new StubServerInfoService(guestsEnabled: true), accountAuth);
-		Services.AddMudServices().AddSingleton(packages)
+		Services.AddMudServices().AddSingleton(packages).AddSingleton(new PortalThemesAdminService(factory))
 			.AddSingleton<IStringLocalizer<SharedResource>, EchoLocalizer<SharedResource>>();
 		JSInterop.Mode = JSRuntimeMode.Loose;
 	}
