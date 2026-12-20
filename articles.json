@@ -5148,6 +5148,28 @@
     "since": "0.9.0"
   },
   {
+    "id": "iflink-function",
+    "lookup": "iflink()",
+    "title": "iflink()",
+    "aliases": [],
+    "sections": [
+      {
+        "id": "who-sees",
+        "lookup": "iflink() who sees it",
+        "heading": "Who sees it",
+        "aliases": []
+      },
+      {
+        "id": "example",
+        "lookup": "iflink() example",
+        "heading": "Example",
+        "aliases": []
+      }
+    ],
+    "file": "iflink-function.md",
+    "since": "unreleased"
+  },
+  {
     "id": "ifpicture-function",
     "lookup": "ifpicture()",
     "title": "ifpicture()",
@@ -16684,6 +16706,16 @@
       "@mail/read",
       "@mail/list",
       "@mail/cstats"
+    ],
+    "sections": [],
+    "file": "sharpmail.md"
+  },
+  {
+    "id": "legacy:Mail Links",
+    "lookup": "Mail Links",
+    "title": "Mail Links",
+    "aliases": [
+      "Mail-links"
     ],
     "sections": [],
     "file": "sharpmail.md"

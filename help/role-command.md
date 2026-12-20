@@ -70,7 +70,7 @@ Every role is in a role category, which must exist before a role goes in it (see
 `@role[/info] <role>`<br>
 `@role/player [<object>]`
 
-`@role` and `@role/list` list every role, highest priority first, with its category. `@role <role>` shows one role: its category, priority, colour, and what it allows and denies. `@permission` lists the permissions a role can allow.
+`@role` and `@role/list` list every role, highest priority first, with its category. `@role <role>` shows one role: its category, priority, colour, and what it allows and denies. In a client that shows links, a role's name in the list shows that role. `@permission` lists the permissions a role can allow.
 
 `@role/player` shows your own roles and where each comes from, the overrides on you and on your account, and the permissions you hold and lack. `@role/player <object>` shows another object's, and needs the `players.view` or `roles.admin` permission, or that you may examine the object. `examine` also shows an object's roles and overrides.
 
