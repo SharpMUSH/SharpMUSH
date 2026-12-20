@@ -153,7 +153,7 @@ Public                            12      843 [-P----o -----*] [On     ]   1
 Admin                              3       17 [-P-A--- js---- ] [Off    ]   0
 ```
 
-- **Name** is the channel's name, padded to 30 columns. A longer name overflows the column rather than being truncated. In a client that shows links, the name is a link: on a channel you are on it recalls the channel, and on one you are not on it joins. A client with menus also offers Who, About (`@channel/what`) and, on a channel you are on, Leave.
+- **Name** is the channel's name, padded to 30 columns. A longer name overflows the column rather than being truncated. In a client that shows links, the name is a link: on a channel you are on it recalls the channel, and on one you are not on it joins. A client with menus also offers Who, About (`@channel/what`) and, on a channel you are on, Gag (Ungag when you have gagged it) and Leave.
 - **Users** is how many of its members are listed by [@channel joining]: connected players, things, and members hiding on the channel only if you may see them.
 - **Msgs** is how many messages the channel's recall buffer holds.
 - **Chan Type** is two groups in one bracket. The first seven characters are the channel's privileges, a `-` where the privilege is absent: `D`isabled, `P`layer, Object (`T`), `A`dmin or `W`izard, `Q`uiet, `H`ide_ok, `o`pen. The next six are its locks and your relationship to it: `j`oin, `s`peak, `m`od, see (`v`), `h`ide, and `*` if you own the channel.

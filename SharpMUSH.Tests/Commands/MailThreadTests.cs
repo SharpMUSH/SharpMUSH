@@ -347,7 +347,6 @@ public class MailThreadTests
 			[("Meet at noon.", 0), ("Noon works for both of us.", 1)], TUnit.Assertions.Enums.CollectionOrdering.Matching);
 
 		var heard = string.Join("\n", await Heard(bob, () => Run(bob, "@mail/thread 1")));
-		await Assert.That(heard).Contains("Each reply is under the message it answers.");
 		await Assert.That(heard).Contains($"└─ 0:2 {ann.Name} to {bob.Name}");
 	}
 
@@ -389,7 +388,7 @@ public class MailThreadTests
 		var heard = string.Join("\n", await Heard(sender, () => Run(sender, $"@mail/thread {thread}")));
 
 		await Assert.That(heard).Contains("Mail thread: Plans");
-		await Assert.That(heard).Contains($"Thread {thread}");
+		await Assert.That(heard).DoesNotContain(thread);
 	}
 
 	[Test]

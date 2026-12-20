@@ -99,6 +99,30 @@ public class MailLinkTests
 		await Assert.That((await HeldAsync(player, "Left alone")).Cleared).IsFalse();
 	}
 
+	/// <summary>
+	/// Every message in a thread opens from it: the reader's own copy by <c>@mail</c>, and a message they sent and do not
+	/// hold by <c>@mail/review</c>, which shows what they sent.
+	/// </summary>
+	[Test]
+	public async ValueTask EveryMessageInAThreadOpens()
+	{
+		var (sender, senderParser) = await PlayerAsync("MailLinkThreadA");
+		var (other, otherParser) = await PlayerAsync("MailLinkThreadB");
+		await senderParser.CommandParse(sender.Handle, ConnectionService, MarkupText.Plain($"@mail #{other.DbRef.Number}=Boat trip/Bring a coat."));
+		await otherParser.CommandParse(other.Handle, ConnectionService, MarkupText.Plain("@mail/reply 1=Will do."));
+		var sent = await HeldAsync(other, "Boat trip");
+		var reply = await HeldAsync(sender, "Re: Boat trip");
+
+		var thread = string.Join("\n", await RenderedAfterAsync(sender, senderParser, "@mail/thread 1"));
+
+		await Assert.That(thread).Contains($"@mail/review {sent.Message}");
+		await Assert.That(thread).Contains($"@mail {reply.Message}");
+		await Assert.That(thread).DoesNotContain("Thread ");
+
+		var reviewed = string.Join("\n", await RenderedAfterAsync(sender, senderParser, $"@mail/review {sent.Message}"));
+		await Assert.That(reviewed).Contains("Bring a coat.");
+	}
+
 	private async ValueTask<SharpMail> HeldAsync(TestIsolationHelpers.TestPlayer player, string subject) =>
 		await Mediator.CreateStream(new GetAllMailListQuery((await Mediator.Send(new GetObjectNodeQuery(player.DbRef))).Expect<SharpPlayer>()))
 			.SingleAsync(held => held.Subject.ToPlainText() == subject);

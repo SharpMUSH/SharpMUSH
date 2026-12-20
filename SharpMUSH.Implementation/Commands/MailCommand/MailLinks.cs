@@ -19,6 +19,9 @@ internal static class MailLinks
 	/// <summary><c>@mail &lt;message&gt;</c>, which reads the message.</summary>
 	public static string Read(MailPosition held) => $"@mail {Target(held)}";
 
+	/// <summary>Shows a message the reader sent, by its id; none for old mail without one.</summary>
+	public static string? Review(SharpMail sent) => sent.Message is { } id ? $"@mail/review {id}" : null;
+
 	/// <summary><c>@mail/list &lt;folder&gt;:</c>, which lists a folder's mail.</summary>
 	public static string List(int folder) => $"@mail/list {folder}:";
 

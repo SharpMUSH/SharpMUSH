@@ -214,6 +214,9 @@ public static class MessageListHelper
 		{
 			_ when msgList.Contains(' ')
 				=> new Error<string>("Invalid message specification"),
+			// A message id: one copy of that send, since every copy carries the same text.
+			_ when Guid.TryParse(msgList, out var message)
+				=> ErrorOrMailList.FromAsyncEnumerable(mailList.Where(x => x.Message == message).Take(1)),
 			['~', .. var days] when int.TryParse(days, out var exactDay)
 				=> ErrorOrMailList.FromAsyncEnumerable(mailList.Where(x => x.DateSent >= DateTimeOffset.UtcNow.AddDays(-exactDay - 1)
 																																	 && x.DateSent <= DateTimeOffset.UtcNow.AddDays(-exactDay))),

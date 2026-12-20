@@ -122,7 +122,7 @@ public static class ChannelList
 
 	/// <summary>
 	/// A channel's name as a menu of what the reader can do with it. On the channel, a click recalls what was said and the
-	/// menu offers who is on it and leaving; off it, a click joins. The name is escaped, because <c>@channel</c> evaluates
+	/// menu offers who is on it, gagging it (ungagging when gagged) and leaving; off it, a click joins. The name is escaped, because <c>@channel</c> evaluates
 	/// its argument and a channel may be called <c>Tea[1]</c>.
 	/// </summary>
 	private static MString NameMenu(SharpChannel channel, string channelName, SharpChannel.MemberAndStatus? status)
@@ -138,6 +138,9 @@ public static class ChannelList
 				new CommandChoice("Recall", $"@channel/recall {name}"),
 				new CommandChoice("Who", $"@channel/who {name}"),
 				new CommandChoice("About", $"@channel/what {name}"),
+				(status.Status.Gagged ?? false)
+					? new CommandChoice("Ungag", $"@channel/gag {name}=no")
+					: new CommandChoice("Gag", $"@channel/gag {name}=yes"),
 				new CommandChoice("Leave", $"@channel/off {name}"));
 	}
 

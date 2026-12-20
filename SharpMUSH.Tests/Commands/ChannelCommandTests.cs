@@ -86,7 +86,7 @@ public class ChannelCommandTests
 
 	/// <summary>
 	/// A channel's name in <c>@channel/list</c> is a menu: on a channel you are on, a click recalls it, and the menu
-	/// offers who is on it, what it is and leaving.
+	/// offers who is on it, what it is, gagging it and leaving.
 	/// </summary>
 	[Test]
 	public async ValueTask ChannelListNameIsAMenuOfWhatYouCanDo()
@@ -99,7 +99,28 @@ public class ChannelCommandTests
 			.Select(message => message switch { MString markup => markup.Render(MarkupFormat.Mxp), string text => text }));
 
 		await Assert.That(listed).Contains(
-			$"HREF=\"@channel/recall {TestChannelName}|@channel/who {TestChannelName}|@channel/what {TestChannelName}|@channel/off {TestChannelName}\"");
+			$"HREF=\"@channel/recall {TestChannelName}|@channel/who {TestChannelName}|@channel/what {TestChannelName}|@channel/gag {TestChannelName}=yes|@channel/off {TestChannelName}\"");
+	}
+
+	/// <summary>
+	/// On a channel you have gagged, the menu offers Ungag in place of Gag.
+	/// </summary>
+	[Test]
+	public async ValueTask ChannelListMenuOffersUngagOnAGaggedChannel()
+	{
+		var executor = WebAppFactoryArg.ExecutorDBRef;
+		var channelName = $"Gag{Guid.NewGuid():N}"[..12];
+		await Mediator.Send(new CreateChannelCommand(MarkupText.Plain(channelName), TestChannelPrivileges, _testPlayer!));
+		var channel = await Mediator.Send(new GetChannelQuery(channelName));
+		await Mediator.Send(new AddUserToChannelCommand(channel!, _testPlayer!));
+		await Parser.CommandParse(1, ConnectionService, MarkupText.Plain($"@channel/gag {channelName}=yes"));
+
+		var before = WebAppFactoryArg.Notifications.RawCountFor(executor);
+		await Parser.CommandParse(1, ConnectionService, MarkupText.Plain($"@channel/list {channelName}"));
+		var listed = string.Join("\n", WebAppFactoryArg.Notifications.RawFor(executor).Skip(before)
+			.Select(message => message switch { MString markup => markup.Render(MarkupFormat.Mxp), string text => text }));
+
+		await Assert.That(listed).Contains($"|@channel/gag {channelName}=no|@channel/off {channelName}\"");
 	}
 
 	/// <summary>

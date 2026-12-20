@@ -81,7 +81,7 @@ public static class ThreadMail
 			MarkupText.Concat([MarkupText.Plain("Mail thread: "), messages[0].First.Subject]),
 			new Tree(Items(messages, topic)),
 			new Rule(),
-			new TextBlock(MarkupText.Plain($"{count}. Thread {thread}\nEach reply is under the message it answers. A number is where you keep\nthat message; one without is mail you sent and do not hold."))),
+			new TextBlock(MarkupText.Plain($"{count}."))),
 			78, look), executor);
 
 		return MarkupText.Plain(thread.ToString());
@@ -110,15 +110,17 @@ public static class ThreadMail
 	}
 
 	/// <summary>
-	/// One message: where the reader keeps it, when they do, who wrote to whom and when, and its subject when it is not the
-	/// conversation's own.
+	/// One message: its number when the reader holds it, who wrote to whom and when, and its subject when it is not the
+	/// conversation's own. The line opens the message: the reader's copy, or what they sent.
 	/// </summary>
 	private static TextBlock Line(MailThreads.Message message, string topic)
 	{
-		// The number where the reader keeps a copy reads it.
-		MarkupText[] where = message.Position is { } position ? [ServerLayout.CommandLink(position.ToString(), MailLinks.Read(position))] : [];
-		var head = MarkupText.Join(MarkupText.Space, [.. where, MarkupText.Plain(string.Join(" ", [message.From, "to", string.Join(", ", message.To), "·",
-			message.First.DateSent.ToString("ddd MMM dd HH:mm", CultureInfo.InvariantCulture)]))]);
+		var text = string.Join(" ", [
+			.. message.Position is { } position ? [position.ToString()] : Array.Empty<string>(),
+			message.From, "to", string.Join(", ", message.To), "·",
+			message.First.DateSent.ToString("ddd MMM dd HH:mm", CultureInfo.InvariantCulture)]);
+		var open = message.Position is { } held ? MailLinks.Read(held) : MailLinks.Review(message.First);
+		var head = open is null ? MarkupText.Plain(text) : ServerLayout.CommandLink(text, open);
 		return new TextBlock(Topic(message.First.Subject.ToPlainText()) == topic
 			? head
 			: MarkupText.Concat([head, MarkupText.Plain("\n"), message.First.Subject]));
