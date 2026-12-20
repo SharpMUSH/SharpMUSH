@@ -17,7 +17,8 @@
 
 
 /* A card keeps its whole shape unless its marks cut it (--card-clip), and its plain head unless its marks band it
-   (--card-head-*); a preview inside the page starts uncut and unbanded, as do the sidebar's edge and the stat tiles. */
+   (--card-head-*); a preview inside the page starts uncut and unbanded, as do the sidebar's edge and the stat tiles,
+   and it takes none of the page theme's stylesheet hooks (kicker, backdrop, bar fills, frame, emblem, divider). */
 [data-frame-marks] {
 	--card-clip: none;
 	--card-head-bg: initial;
@@ -35,6 +36,20 @@
 	--rail-edge: initial;
 	--tile-edge: initial;
 	--tile-shadow: initial;
+	--kicker-ink: initial;
+	--page-backdrop: initial;
+	--rail-fill: initial;
+	--rail-glass: initial;
+	--topbar-fill: initial;
+	--topbar-glass: initial;
+	--topbar-edge: initial;
+	--sidebar-fill: initial;
+	--sidebar-edge: initial;
+	--card-frame: initial;
+	--page-emblem: initial;
+	--page-emblem-room: initial;
+	--divider: initial;
+	--divider-width: initial;
 }
 /* A theme that colours its card heading band (the card-head token) gets the band from the portal (--card-head-bg) with
    the title, text and links on it worked out to read on it (--card-title-ink, --card-head-ink, --card-head-link). Here
