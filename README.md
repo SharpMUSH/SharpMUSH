@@ -9,4 +9,4 @@ The general help as the game serves it, exported from SharpMUSH main by
   in, and the plugin it came from.
 - `CHANGELOG.md`: SharpMUSH's changelog as it stands on main, releases and Unreleased.
 
-Exported from 75c2a62b6b77f3b0e080c21df43e5f83337b50eb.
+Exported from 26f568b3efb5b788e66d57a82f13643781342fc5.
