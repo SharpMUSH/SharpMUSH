@@ -54,6 +54,8 @@ public sealed class ThemePackageInstallService(
 			issues.Add(PackageManifestIssue.Error("kind", "A package upgrade cannot change kind. Uninstall the old package first."));
 		}
 
+		var catalog = await themes.GetStyleCatalogAsync();
+		issues.AddRange(MissingChoices(manifest, catalog).Select(problem => PackageManifestIssue.Error("themes", problem)));
 		var stored = await themes.GetStoredAsync();
 		return new PackageChangeset(manifest.Name, installed?.Version, manifest.Version.ToString(),
 			installed is null ? PackageRevisionKind.Install : PackageRevisionKind.Upgrade,
@@ -62,7 +64,7 @@ public sealed class ThemePackageInstallService(
 			[], [])
 		{
 			ManifestIssues = issues,
-			Themes = Describe(manifest, PackageThemePlan.Compute(stored, manifest.Name, Identities(manifest))),
+			Themes = Describe(manifest, PackageThemePlan.Compute(stored, manifest.Name, Identities(manifest)), catalog),
 			Compatibility = PackageServerCompatibility.Check(manifest, engine.Current)
 		};
 	}
@@ -138,12 +140,18 @@ public sealed class ThemePackageInstallService(
 			return new Error<string>($"Plan is blocked: {string.Join("; ", blocked.Select(b => $"theme {b.Id}: {b.Detail}"))}");
 		}
 
+		var catalog = await themes.GetStyleCatalogAsync();
+		if (MissingChoices(manifest, catalog) is [_, ..] missing)
+		{
+			return new Error<string>($"Plan is blocked: {string.Join("; ", missing)}");
+		}
+
 		var previous = await themes.GetPackageThemesAsync(manifest.Name);
 		var saved = new List<string>();
 		var built = new List<StoredPortalTheme>();
 		foreach (var theme in manifest.PortalThemes)
 		{
-			switch (await StoreAsync(manifest, theme, saved, cancellationToken))
+			switch (await StoreAsync(manifest, theme, catalog, saved, cancellationToken))
 			{
 				case StoredPortalTheme stored:
 					built.Add(stored);
@@ -211,8 +219,8 @@ public sealed class ThemePackageInstallService(
 	/// <paramref name="theme"/> as the game stores it: its pictures saved with the game's media, under the Package
 	/// Manager, and its stylesheet pointed at where they are served and checked once more as it will be stored.
 	/// </summary>
-	private async Task<Result<StoredPortalTheme>> StoreAsync(PackageManifest manifest, PackageThemeSpec theme, List<string> saved,
-		CancellationToken cancellationToken)
+	private async Task<Result<StoredPortalTheme>> StoreAsync(PackageManifest manifest, PackageThemeSpec theme, ThemeStyleCatalog catalog,
+		List<string> saved, CancellationToken cancellationToken)
 	{
 		var addresses = new Dictionary<string, string>(StringComparer.Ordinal);
 		var owner = $"#{DatabaseOptions.PackageManagerOrSeeded(configuration.CurrentValue.Database.PackageManager)}";
@@ -245,7 +253,7 @@ public sealed class ThemePackageInstallService(
 			Name = theme.Name,
 			Dark = theme.Dark,
 			Published = true,
-			Tokens = PortalThemeService.CompleteTokens(theme.Tokens),
+			Tokens = PortalThemeService.CompleteTokens(theme.Tokens, catalog),
 			Stylesheet = stylesheet,
 			Package = manifest.Name,
 			PackageVersion = manifest.Version.ToString(),
@@ -365,6 +373,18 @@ public sealed class ThemePackageInstallService(
 	private static IReadOnlyList<(string Id, string Name, bool Dark)> Identities(PackageManifest manifest)
 		=> manifest.PortalThemes.Select(theme => (theme.Id, theme.Name, theme.Dark)).ToList();
 
+	/// <summary>
+	/// Each theme style package choice a theme names that the game does not have: the manifest reader takes any
+	/// well-formed name, and only the game knows which packages are installed.
+	/// </summary>
+	private static IReadOnlyList<string> MissingChoices(PackageManifest manifest, ThemeStyleCatalog catalog)
+		=> manifest.PortalThemes
+			.SelectMany(theme => ThemeStyles.Extensible
+				.Where(setting => theme.Tokens.TryGetValue(setting, out var value) && !catalog.IsValid(setting, value))
+				.Select(setting => $"theme {theme.Id} uses the {setting} choice '{theme.Tokens[setting]}', which no installed theme style package adds. "
+					+ "Install the package that adds it first, and name it under depends"))
+			.ToList();
+
 	private static IReadOnlyList<string> StylesheetProblems(PackageManifest manifest)
 		=> manifest.PortalThemes
 			.Where(theme => theme.Stylesheet is not null)
@@ -372,11 +392,12 @@ public sealed class ThemePackageInstallService(
 			.ToList();
 
 	/// <summary>The plan's lines with what the review screen shows of each new theme: its colours, pictures and stylesheet.</summary>
-	private static IReadOnlyList<PackageThemeChange> Describe(PackageManifest manifest, IReadOnlyList<PackageThemeChange> plan)
+	private static IReadOnlyList<PackageThemeChange> Describe(PackageManifest manifest, IReadOnlyList<PackageThemeChange> plan,
+		ThemeStyleCatalog catalog)
 		=> plan.Select(change => manifest.PortalThemes.FirstOrDefault(theme => theme.Id == change.Id) is { } theme
 			? change with
 			{
-				Tokens = PortalThemeService.CompleteTokens(theme.Tokens),
+				Tokens = PortalThemeService.CompleteTokens(theme.Tokens, catalog),
 				Images = theme.Images.Count,
 				StylesheetLength = theme.Stylesheet?.Length ?? 0
 			}

@@ -52,6 +52,7 @@ public sealed class ThemeService : IThemeService, IDisposable
 
 	private IReadOnlyList<PortalTheme> _themes = BuiltInThemes.All;
 	private PortalThemeDefaults _defaults = new(BuiltInThemes.PhosphorId, BuiltInThemes.DaylightId);
+	private ThemeStyleCatalog _catalog = ThemeStyleCatalog.BuiltIn;
 	private bool _loaded;
 	private bool _prefersLight;
 	private ResolvedTheme _resolved = ThemeResolver.Resolve(BuiltInThemes.Phosphor);
@@ -78,6 +79,8 @@ public sealed class ThemeService : IThemeService, IDisposable
 	public IReadOnlyList<PortalTheme> Themes => _themes;
 
 	public PortalThemeDefaults Defaults => _defaults;
+
+	public ThemeStyleCatalog StyleCatalog => _catalog;
 
 	public bool PrefersLight => _prefersLight;
 
@@ -143,6 +146,7 @@ public sealed class ThemeService : IThemeService, IDisposable
 		{
 			_themes = themes.Themes;
 			_defaults = themes.Defaults;
+			_catalog = themes.StyleCatalog();
 			_loaded = true;
 			// The catalogue changed even when the resolved theme did not: the theme chooser lists it.
 			if (!Resolve())
@@ -203,7 +207,7 @@ public sealed class ThemeService : IThemeService, IDisposable
 	{
 		var published = _themes.Where(t => t.Published).ToList();
 		var theme = ThemeResolver.Resolve(
-			ThemeResolver.Pick(published, _defaults, light, character?.ThemeId, character?.Vision), character?.Accent, character?.Vision);
+			ThemeResolver.Pick(published, _defaults, light, character?.ThemeId, character?.Vision), character?.Accent, character?.Vision, _catalog);
 		// Signed out, the browser keeps the last character's choice, so signing in again paints no filtered flash.
 		var filters = character?.ImageFilters ?? _resolved.Parts.GetValueOrDefault(ImageFiltersPart) != "off";
 		var still = character?.ReduceMotion ?? _resolved.Parts.GetValueOrDefault(ReduceMotionPart) == "on";

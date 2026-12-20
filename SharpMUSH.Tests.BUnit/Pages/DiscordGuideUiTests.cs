@@ -31,7 +31,7 @@ public class DiscordGuideUiTests : TrackingBunitContext
 			.AddSingleton<RoleRegistryClient>().AddSingleton<SecretsService>()
 			.AddSingleton<IStringLocalizer<SharedResource>>(PortalLocalizer.Create())
 			.AddSingleton<ServerInfoService>(new StubServerInfoService(true, features: [GameFeatures.Discord]));
-		var theme = Substitute.For<IThemeService>();
+		var theme = ThemeServiceSubstitute.Create();
 		theme.Current.Returns(ThemeResolver.Resolve(BuiltInThemes.Phosphor));
 		Services.AddSingleton(theme);
 		AddAuthorization().SetAuthorized("example administrator");

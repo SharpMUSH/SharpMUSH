@@ -21,6 +21,13 @@ public interface IThemeService
 	/// <summary>The game's default themes for a browser that prefers dark and one that prefers light.</summary>
 	PortalThemeDefaults Defaults { get; }
 
+	/// <summary>
+	/// The style choices themes on this game may use: the built-in ones and those its theme style packages add. Resolve a
+	/// theme with it (<see cref="ThemeResolver.Resolve(PortalTheme, string?, string?, ThemeStyleCatalog)"/>) so a package
+	/// choice reaches the page.
+	/// </summary>
+	ThemeStyleCatalog StyleCatalog => ThemeStyleCatalog.BuiltIn;
+
 	/// <summary>Whether this browser prefers a light colour scheme; the game default follows it.</summary>
 	bool PrefersLight { get; }
 

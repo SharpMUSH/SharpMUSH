@@ -60,7 +60,7 @@ public class SettingsRoutesTests : BunitContext
 	{
 		Services.AddSingleton(new AccountAuthService(Substitute.For<IHttpClientFactory>(), JSInterop.JSRuntime,
 			NullLogger<AccountAuthService>.Instance, []));
-		var themes = Substitute.For<IThemeService>();
+		var themes = ThemeServiceSubstitute.Create();
 		themes.Themes.Returns(BuiltInThemes.All);
 		themes.Defaults.Returns(new SharpMUSH.Library.API.PortalThemeDefaults(BuiltInThemes.PhosphorId, BuiltInThemes.DaylightId));
 		Services.AddSingleton(themes);

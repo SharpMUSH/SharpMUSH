@@ -50,7 +50,7 @@ public class SettingsThemeAccordionTests : TrackingBunitContext
 		var factory = Substitute.For<IHttpClientFactory>();
 		factory.CreateClient("api").Returns(client);
 
-		var themes = Substitute.For<IThemeService>();
+		var themes = ThemeServiceSubstitute.Create();
 		themes.Themes.Returns(BuiltInThemes.All);
 		themes.Defaults.Returns(new PortalThemeDefaults(BuiltInThemes.PhosphorId, BuiltInThemes.DaylightId));
 

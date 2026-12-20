@@ -33,6 +33,60 @@ file sealed class ThemesHandler(string themes) : HttpMessageHandler
 }
 
 /// <summary>
+/// The theme editor on a game with a theme style package: the package's choice joins its setting's menu, and a theme
+/// that uses it says which package the choice comes from.
+/// </summary>
+public class AdminThemesPackageChoiceTests : TrackingBunitContext
+{
+	private static readonly ThemeStyleChoice Sway = new(ThemeStyles.Motion, "sway", "Sway", "gentle-motion")
+	{
+		Description = "The current line's marker rocks gently.",
+		Css = ":scope { --select-mark-motion: none; }"
+	};
+
+	public AdminThemesPackageChoiceTests()
+	{
+		var own = BuiltInThemes.Fantasy with
+		{
+			Id = "own",
+			Name = "Own",
+			BuiltIn = false,
+			Tokens = new Dictionary<string, string>(BuiltInThemes.Fantasy.Tokens) { [ThemeStyles.Motion] = "sway" }
+		};
+		var json = JsonSerializer.Serialize(new PortalThemesResponse([own], "own", "own") { StyleChoices = [Sway] }, JsonSerializerOptions.Web);
+		var handler = new ThemesHandler(json);
+		var api = Track(new HttpClient(handler) { BaseAddress = new Uri("https://localhost:8081/") });
+		var files = Track(new HttpClient(handler) { BaseAddress = new Uri("https://localhost:8081/") });
+		var factory = Substitute.For<IHttpClientFactory>();
+		factory.CreateClient("api").Returns(api);
+		factory.CreateClient("help").Returns(files);
+		var themes = Substitute.For<IThemeService>();
+		themes.StyleCatalog.Returns(new ThemeStyleCatalog([Sway]));
+		themes.Current.Returns(ThemeResolver.Resolve(BuiltInThemes.Phosphor));
+		Services.AddMudServices()
+			.AddSingleton(factory)
+			.AddSingleton(themes)
+			.AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance)
+			.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>))
+			.AddEchoLocalizer()
+			.AddSingleton<PortalThemesAdminService>();
+		JSInterop.Mode = JSRuntimeMode.Loose;
+		AddAuthorization().SetAuthorized("staff");
+	}
+
+	[Test]
+	public async Task AThemeUsingAPackageChoiceNamesThePackage()
+	{
+		var cut = Render<MudHarness>(p => p.AddChildContent<AdminThemes>());
+
+		var note = cut.WaitForElement("#theme-package-choices li[data-setting='motion']");
+
+		await Assert.That(note.TextContent).Contains("The current line's marker rocks gently.");
+		await Assert.That(note.TextContent).Contains("AdmThemesPackageChoice");
+	}
+}
+
+/// <summary>
 /// The theme editor's three modes: Simple shows a menu per setting, Complex a menu per part with the decorative
 /// colours, Custom those and the stylesheet, its starter listing the rules the theme's parts apply.
 /// </summary>
@@ -48,7 +102,7 @@ public class AdminThemesModesTests : TrackingBunitContext
 		var factory = Substitute.For<IHttpClientFactory>();
 		factory.CreateClient("api").Returns(api);
 		factory.CreateClient("help").Returns(files);
-		var themes = Substitute.For<IThemeService>();
+		var themes = ThemeServiceSubstitute.Create();
 		themes.Current.Returns(ThemeResolver.Resolve(BuiltInThemes.Phosphor));
 		Services.AddMudServices()
 			.AddSingleton(factory)

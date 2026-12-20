@@ -142,7 +142,7 @@ public partial class PackageManifestService
 				tokens[key.ToString() ?? ""] = value?.ToString() ?? "";
 			}
 
-			foreach (var problem in ThemeResolver.Validate(tokens))
+			foreach (var problem in ThemeResolver.Validate(tokens, ThemeStyleCatalog.AnyAdded))
 			{
 				issues.Add(PackageManifestIssue.Error($"{path}.tokens", problem));
 				ok = false;

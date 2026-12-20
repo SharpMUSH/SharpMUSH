@@ -43,7 +43,7 @@ public class ThemeProviderTests : BunitContext
 
 	private readonly Holder _current = new();
 	private Action? _changed;
-	private readonly IThemeService _service = Substitute.For<IThemeService>();
+	private readonly IThemeService _service = ThemeServiceSubstitute.Create();
 
 	public ThemeProviderTests()
 	{

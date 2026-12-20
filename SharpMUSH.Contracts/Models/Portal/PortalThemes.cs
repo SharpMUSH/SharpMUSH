@@ -729,6 +729,11 @@ public sealed record ResolvedTheme(
 			}
 
 			css.Append('}');
+			if (!string.IsNullOrEmpty(ChoiceStylesheet))
+			{
+				css.Append('\n').Append(ChoiceStylesheet);
+			}
+
 			if (string.IsNullOrWhiteSpace(Stylesheet))
 			{
 				return css.ToString();
@@ -749,6 +754,13 @@ public sealed record ResolvedTheme(
 			return css.ToString();
 		}
 	}
+
+	/// <summary>
+	/// The CSS of the theme style package choices this theme uses (<see cref="ThemeStyleCatalog.CssFor"/>), laid in the
+	/// <c>themes</c> layer with the built-in choices' rules; empty when it uses none. It rides in <see cref="Css"/>, so a
+	/// reload paints those choices from the first frame.
+	/// </summary>
+	public string ChoiceStylesheet { get; init; } = string.Empty;
 
 	public string Token(string name) => Tokens[name];
 
@@ -780,10 +792,17 @@ public static class ThemeResolver
 	/// are the ones that stay apart for it.
 	/// </param>
 	public static ResolvedTheme Resolve(PortalTheme theme, string? accent = null, string? vision = null)
+		=> Resolve(theme, accent, vision, ThemeStyleCatalog.BuiltIn);
+
+	/// <summary>
+	/// <see cref="Resolve(PortalTheme, string?, string?)"/> on a game whose theme style packages add the choices in
+	/// <paramref name="catalog"/>: a choice the theme names that the catalog lacks falls back to the setting's default.
+	/// </summary>
+	public static ResolvedTheme Resolve(PortalTheme theme, string? accent, string? vision, ThemeStyleCatalog catalog)
 	{
 		var mode = ThemeStyles.ModeOf(theme.Tokens, theme.Stylesheet);
 		var stylesheet = mode == ThemeStyles.Custom && !string.IsNullOrWhiteSpace(theme.Stylesheet) ? theme.Stylesheet : null;
-		var (tokens, style) = Complete(ThemeStylesheet.WithColorOverrides(theme.Tokens, stylesheet));
+		var (tokens, style) = Complete(ThemeStylesheet.WithColorOverrides(theme.Tokens, stylesheet), catalog);
 		if (ThemeVision.Chosen(vision) is { } reader)
 		{
 			style[ThemeVision.Key] = reader;
@@ -802,8 +821,12 @@ public static class ThemeResolver
 
 		Derive(tokens, theme.Dark, accentColor, ThemeVision.Of(style));
 
+		var parts = ThemeStyles.Parts(style, mode, theme.Dark, catalog);
 		return new ResolvedTheme(theme.Id, theme.Name, theme.Dark, accentColor.Hex, requested?.Hex,
-			requested is { } asked && asked != accentColor, tokens, style, ThemeStyles.Parts(style, mode, theme.Dark), stylesheet);
+			requested is { } asked && asked != accentColor, tokens, style, parts, stylesheet)
+		{
+			ChoiceStylesheet = catalog.CssFor(parts)
+		};
 	}
 
 	/// <summary>
@@ -838,6 +861,10 @@ public static class ThemeResolver
 	/// choices. A style setting may be left out. Empty when the theme can be saved.
 	/// </summary>
 	public static IReadOnlyList<string> Validate(IReadOnlyDictionary<string, string>? tokens)
+		=> Validate(tokens, ThemeStyleCatalog.BuiltIn);
+
+	/// <summary><see cref="Validate(IReadOnlyDictionary{string, string}?)"/> with the choices in <paramref name="catalog"/>.</summary>
+	public static IReadOnlyList<string> Validate(IReadOnlyDictionary<string, string>? tokens, ThemeStyleCatalog catalog)
 	{
 		var problems = new List<string>();
 		foreach (var name in ThemeTokens.Editable)
@@ -856,9 +883,9 @@ public static class ThemeResolver
 		{
 			foreach (var (name, value) in tokens)
 			{
-				if (ThemeStyles.Choices.TryGetValue(name, out var choices))
+				if (catalog.Choices.TryGetValue(name, out var choices))
 				{
-					if (!choices.Contains(value))
+					if (!catalog.IsValid(name, value))
 					{
 						problems.Add($"Style '{name}' is one of {string.Join(", ", choices)}, not '{value}'.");
 					}
@@ -896,6 +923,11 @@ public static class ThemeResolver
 	/// and mode it sets itself.
 	/// </summary>
 	public static (Dictionary<string, string> Colors, Dictionary<string, string> Style) Complete(IReadOnlyDictionary<string, string> tokens)
+		=> Complete(tokens, ThemeStyleCatalog.BuiltIn);
+
+	/// <summary><see cref="Complete(IReadOnlyDictionary{string, string})"/> keeping the choices in <paramref name="catalog"/>.</summary>
+	public static (Dictionary<string, string> Colors, Dictionary<string, string> Style) Complete(IReadOnlyDictionary<string, string> tokens,
+		ThemeStyleCatalog catalog)
 	{
 		var colors = new Dictionary<string, string>(StringComparer.Ordinal);
 		foreach (var name in ThemeTokens.Editable)
@@ -914,10 +946,10 @@ public static class ThemeResolver
 		}
 
 		var style = ThemeStyles.Keys.ToDictionary(k => k,
-			k => tokens.TryGetValue(k, out var value) && ThemeStyles.IsValid(k, value) ? value : ThemeStyles.Defaults[k], StringComparer.Ordinal);
+			k => tokens.TryGetValue(k, out var value) && catalog.IsValid(k, value) ? value : ThemeStyles.Defaults[k], StringComparer.Ordinal);
 		foreach (var key in ThemeStyles.Choices.Keys.Except(ThemeStyles.Keys))
 		{
-			if (tokens.TryGetValue(key, out var value) && ThemeStyles.IsValid(key, value))
+			if (tokens.TryGetValue(key, out var value) && catalog.IsValid(key, value))
 			{
 				style[key] = value;
 			}

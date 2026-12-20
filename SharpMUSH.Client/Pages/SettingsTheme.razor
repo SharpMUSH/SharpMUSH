@@ -316,7 +316,7 @@
 
     private ResolvedTheme Resolve(AccountAuthService.CharacterSummary character) =>
         ThemeResolver.Resolve(ThemeResolver.Pick(Published.ToList(), Themes.Defaults, Themes.PrefersLight, character.ThemeId, character.Vision),
-            character.Accent, character.Vision);
+            character.Accent, character.Vision, Themes.StyleCatalog);
 
     private static bool IsCustom(AccountAuthService.CharacterSummary character) =>
         character.Accent is { } accent && !BuiltInThemes.AccentSwatches.Any(s => string.Equals(s.Hex, accent, StringComparison.OrdinalIgnoreCase));
@@ -328,7 +328,7 @@
     {
         var on = character.ThemeId == themeId;
         var theme = ThemeResolver.Resolve(ThemeResolver.Pick(Published.ToList(), Themes.Defaults, Themes.PrefersLight, themeId, character.Vision),
-            character.Accent, character.Vision);
+            character.Accent, character.Vision, Themes.StyleCatalog);
         var trying = _trying is { } t && t.Dbref == character.DbrefNumber && t.ThemeId == themeId;
         <div class="settings-theme-option @(trying ? "is-trying" : null)" data-theme="@(themeId ?? "default")">
             <button type="button" role="radio" class="settings-theme-choice @(on ? "is-on" : null)" aria-checked="@(on ? "true" : "false")"
@@ -373,7 +373,7 @@
     {
         if (_trying is not { } trying || AccountAuth.Characters.FirstOrDefault(c => c.DbrefNumber == trying.Dbref) is not { } character) return;
         var theme = ThemeResolver.Resolve(ThemeResolver.Pick(Published.ToList(), Themes.Defaults, Themes.PrefersLight, trying.ThemeId, character.Vision),
-            character.Accent, character.Vision);
+            character.Accent, character.Vision, Themes.StyleCatalog);
         if (_shown is { } shown && shown.ThemeId == theme.ThemeId && shown.Css == theme.Css) return;
         _shown = theme;
         Themes.Preview(theme);

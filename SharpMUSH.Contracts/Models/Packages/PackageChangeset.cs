@@ -47,6 +47,9 @@ public sealed record PackageChangeset(
 	/// <summary>What happens to the sound packs a sound pack package ships or shipped (format 1.30); a blocked one blocks the apply.</summary>
 	public IReadOnlyList<PackageSoundPackChange>? SoundPacks { get; init; }
 
+	/// <summary>What happens to the theme style choices a theme style package adds or added (format 1.32); a blocked one blocks the apply.</summary>
+	public IReadOnlyList<PackageThemeStyleChange>? StyleChoices { get; init; }
+
 	/// <summary>What happens to the pictures the package's wiki pages show or showed (<c>images:</c>, format 1.26); null for none.</summary>
 	public IReadOnlyList<PackageImageChange>? Images { get; init; }
 
@@ -89,6 +92,7 @@ public sealed record PackageChangeset(
 		|| (Themes?.Any(t => t.Action == PackageThemeAction.Blocked) ?? false)
 		|| (Layouts?.Any(l => l.Action == PackageThemeAction.Blocked) ?? false)
 		|| (SoundPacks?.Any(p => p.Action == PackageThemeAction.Blocked) ?? false)
+		|| (StyleChoices?.Any(c => c.Action == PackageThemeAction.Blocked) ?? false)
 		|| (Commands?.Any(c => c.Action == PackageCommandAction.Blocked) ?? false)
 		|| (Slots?.Any(s => s.Action == PackageSlotAction.Blocked) ?? false)
 		|| Compatibility?.Fit == PackageServerFit.BelowMinimum;

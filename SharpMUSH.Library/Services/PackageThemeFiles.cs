@@ -10,7 +10,8 @@ namespace SharpMUSH.Library.Services;
 
 /// <summary>
 /// Reads the stylesheets and pictures a theme package's themes name (format 1.22), the pictures a package's wiki
-/// pages show (<c>images:</c>, format 1.26), and the sounds a sound pack carries (format 1.30), once, before the manifest is planned: the plan carries them, so the review
+/// pages show (<c>images:</c>, format 1.26), the sounds a sound pack carries (format 1.30), and the stylesheets and
+/// pictures a theme style package's choices name (format 1.32), once, before the manifest is planned: the plan carries them, so the review
 /// screen and the apply see the same files. Each stylesheet is checked as a staff-written one is
 /// (<see cref="ThemeStylesheet.Validate"/>), with its pictures named by their path in the package.
 /// </summary>
@@ -34,7 +35,8 @@ public static partial class PackageThemeFiles
 	/// <summary>True when a theme's stylesheet or a picture has yet to be read.</summary>
 	public static bool NeedsFiles(PackageManifest manifest)
 		=> manifest.PortalThemes.Any(theme => !theme.Loaded) || manifest.WikiImages.Any(image => image.Content is null)
-			|| manifest.PortalLayouts.Any(layout => !layout.Loaded) || manifest.PackedSounds.Any(pack => !pack.Loaded);
+			|| manifest.PortalLayouts.Any(layout => !layout.Loaded) || manifest.PackedSounds.Any(pack => !pack.Loaded)
+			|| manifest.PackagedStyleChoices.Any(choice => !choice.Loaded);
 
 	/// <summary>
 	/// <paramref name="manifest"/> with every theme's stylesheet and pictures read from <paramref name="files"/>, or
@@ -51,7 +53,7 @@ public static partial class PackageThemeFiles
 
 		if (files is null)
 		{
-			return new Error<string>($"{manifest.Name} ships {(manifest.PortalThemes.Count > 0 ? "theme files" : manifest.PortalLayouts.Count > 0 ? "layout files" : manifest.PackedSounds.Count > 0 ? "sounds" : "pictures")}, and there is nothing to read them from.");
+			return new Error<string>($"{manifest.Name} ships {(manifest.PortalThemes.Count > 0 ? "theme files" : manifest.PortalLayouts.Count > 0 ? "layout files" : manifest.PackedSounds.Count > 0 ? "sounds" : manifest.PackagedStyleChoices.Count > 0 ? "theme style files" : "pictures")}, and there is nothing to read them from.");
 		}
 
 		var problems = new List<string>();
@@ -214,9 +216,73 @@ public static partial class PackageThemeFiles
 			packs.Add(pack with { Sounds = sounds });
 		}
 
+		var choices = new List<PackageThemeStyleSpec>();
+		foreach (var choice in manifest.PackagedStyleChoices)
+		{
+			cancellationToken.ThrowIfCancellationRequested();
+			var images = new List<PackageThemeImage>();
+			foreach (var image in choice.Images)
+			{
+				switch (await files.ReadFileAsync(image.File, Math.Min(MaxImageBytes, remaining), cancellationToken))
+				{
+					case byte[] bytes when Problem(image.File, bytes) is { } problem:
+						problems.Add($"{choice.Key}: {problem}");
+						break;
+					case byte[] bytes:
+						remaining -= bytes.LongLength;
+						images.Add(image with { Content = bytes });
+						break;
+					case NotFound:
+						problems.Add($"{choice.Key}: {image.File} is not in the package.");
+						break;
+					case PackageFileTooLarge large when large.Length > MaxImageBytes:
+						problems.Add($"{choice.Key}: {image.File} is larger than {MaxImageBytes / (1024 * 1024)} MB.");
+						break;
+					case PackageFileTooLarge:
+						return new Error<string>(
+							$"Theme style files cannot be read: the package's pictures are larger than {MaxTotalBytes / (1024 * 1024)} MB in all.");
+					case Error<string> error:
+						return new Error<string>($"Theme style files cannot be read: {error.Value}");
+				}
+			}
+
+			string? stylesheet = null;
+			switch (await files.ReadFileAsync(choice.StylesheetFile, ThemeStylesheet.MaxLength * 4L, cancellationToken))
+			{
+				case byte[] bytes:
+					switch (Decode(choice.StylesheetFile, bytes))
+					{
+						case string css:
+							stylesheet = css;
+							// The portal wraps the sheet in an @scope rule (ThemeStyleChoice.ScopedCss), so it is read as a
+							// browser tokenizes it too: nothing in it may close that rule early.
+							problems.AddRange(CheckStylesheet(css, choice.Images, "the choice").Concat(PackageStyles.Check(css, global: true).Errors)
+								.Distinct(StringComparer.Ordinal)
+								.Select(problem => $"{choice.Key}: {choice.StylesheetFile}: {problem}"));
+							break;
+						case Error<string> error:
+							problems.Add($"{choice.Key}: {error.Value}");
+							break;
+					}
+
+					break;
+				case NotFound:
+					problems.Add($"{choice.Key}: {choice.StylesheetFile} is not in the package.");
+					break;
+				case PackageFileTooLarge:
+					problems.Add($"{choice.Key}: {choice.StylesheetFile} is longer than a stylesheet may be ({ThemeStylesheet.MaxLength} characters).");
+					break;
+				case Error<string> error:
+					return new Error<string>($"Theme style files cannot be read: {error.Value}");
+			}
+
+			choices.Add(choice with { Images = images, Stylesheet = stylesheet });
+		}
+
 		var what = manifest.PortalThemes.Count > 0 ? "Theme files"
 			: manifest.PortalLayouts.Count > 0 ? "Layout files"
 			: manifest.PackedSounds.Count > 0 ? "Sounds"
+			: manifest.PackagedStyleChoices.Count > 0 ? "Theme style files"
 			: "Pictures";
 		return problems.Count > 0
 			? new Error<string>($"{what} cannot be used: {string.Join(" ", problems)}")
@@ -225,7 +291,8 @@ public static partial class PackageThemeFiles
 				Themes = manifest.Themes is null ? null : themes,
 				Images = manifest.Images is null ? null : wikiImages,
 				Layouts = manifest.Layouts is null ? null : layouts,
-				SoundPacks = manifest.SoundPacks is null ? null : packs
+				SoundPacks = manifest.SoundPacks is null ? null : packs,
+				StyleChoices = manifest.StyleChoices is null ? null : choices
 			};
 	}
 
@@ -235,36 +302,52 @@ public static partial class PackageThemeFiles
 			+ 2L * (theme.Stylesheet?.Length ?? 0))
 			+ manifest.WikiImages.Sum(image => (long)(image.Content?.Length ?? 0))
 			+ manifest.PortalLayouts.Sum(layout => 2L * (layout.Stylesheet?.Length ?? 0))
-			+ manifest.PackedSounds.Sum(pack => pack.Sounds.Sum(sound => (long)(sound.Content?.Length ?? 0)));
+			+ manifest.PackedSounds.Sum(pack => pack.Sounds.Sum(sound => (long)(sound.Content?.Length ?? 0)))
+			+ manifest.PackagedStyleChoices.Sum(choice => choice.Images.Sum(image => (long)(image.Content?.Length ?? 0))
+				+ 2L * (choice.Stylesheet?.Length ?? 0));
 
 	/// <summary>
 	/// <paramref name="css"/> with each picture <paramref name="theme"/> carries pointed at <paramref name="address"/>'s
 	/// answer for it; every other <c>url()</c> is left as written.
 	/// </summary>
 	public static string PointAt(string css, PackageThemeSpec theme, Func<PackageThemeImage, string> address)
-		=> ThemeStylesheet.RewriteUrls(css, target => Carried(theme, target) is { } image ? address(image) : null);
+		=> PointAt(css, theme.Images, address);
+
+	/// <summary>
+	/// <paramref name="css"/> with each of <paramref name="images"/> pointed at <paramref name="address"/>'s answer for
+	/// it; every other <c>url()</c> is left as written.
+	/// </summary>
+	public static string PointAt(string css, IReadOnlyList<PackageThemeImage> images, Func<PackageThemeImage, string> address)
+		=> ThemeStylesheet.RewriteUrls(css, target => Carried(images, target) is { } image ? address(image) : null);
 
 	/// <summary>The problems with a packaged stylesheet: a picture it names that the theme does not carry, then what <see cref="ThemeStylesheet.Validate"/> finds.</summary>
 	public static IReadOnlyList<string> CheckStylesheet(string css, PackageThemeSpec theme)
+		=> CheckStylesheet(css, theme.Images, "the theme");
+
+	/// <summary>
+	/// The problems with a packaged stylesheet that may show <paramref name="images"/>: a picture it names that
+	/// <paramref name="owner"/> (such as "the theme") does not carry, then what <see cref="ThemeStylesheet.Validate"/> finds.
+	/// </summary>
+	public static IReadOnlyList<string> CheckStylesheet(string css, IReadOnlyList<PackageThemeImage> images, string owner)
 	{
 		var problems = ThemeStylesheet.UrlTargets(css)
-			.Where(target => IsPackagePath(target) && Carried(theme, target) is null)
+			.Where(target => IsPackagePath(target) && Carried(images, target) is null)
 			.Distinct(StringComparer.Ordinal)
-			.Select(target => $"url({target}) names a picture the theme does not list in 'images'.")
+			.Select(target => $"url({target}) names a picture {owner} does not list in 'images'.")
 			.ToList();
-		// A path the theme does not carry is reported above, so it is checked as if it were stored, not again as a
+		// A path that is not carried is reported above, so it is checked as if it were stored, not again as a
 		// foreign address.
 		problems.AddRange(ThemeStylesheet.Validate(ThemeStylesheet.RewriteUrls(css,
-			target => Carried(theme, target) is { } image ? CheckedAddress + image.File
+			target => Carried(images, target) is { } image ? CheckedAddress + image.File
 				: IsPackagePath(target) && SafePath().IsMatch(target) ? CheckedAddress + target
 				: null)));
 		return problems;
 	}
 
-	/// <summary>The picture <paramref name="theme"/> carries at <paramref name="target"/> (a path in the package, <c>./</c> allowed), or null.</summary>
-	private static PackageThemeImage? Carried(PackageThemeSpec theme, string target)
+	/// <summary>The one of <paramref name="images"/> at <paramref name="target"/> (a path in the package, <c>./</c> allowed), or null.</summary>
+	private static PackageThemeImage? Carried(IReadOnlyList<PackageThemeImage> images, string target)
 		=> PackageFilePath.Normalize(target.StartsWith("./", StringComparison.Ordinal) ? target[2..] : target) is { } path
-			? theme.Images.FirstOrDefault(image => image.File == path)
+			? images.FirstOrDefault(image => image.File == path)
 			: null;
 
 	/// <summary>The characters a theme's file path may use: nothing that could end a quoted <c>url()</c> or start a comment.</summary>

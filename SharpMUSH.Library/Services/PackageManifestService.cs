@@ -28,7 +28,7 @@ public partial class PackageManifestService : IPackageManifestService
 		"category", "subcategory", "bridge", "wiki_collection_name", "wiki_landing_page",
 		"convention_prefix", "requires_server", "verified_server", "maximum_server", "replaces", "conflicts", "depends", "configure", "objects",
 		"kind", "application", "binaries", "categories", "permissions", "roles", "settings", "locale", "wiki", "plugins",
-		"attributes", "grants", "wiki_properties", "preferences", "themes", "layout_styles", "sound_packs", "commands", "pin_order", "images", "slots", "contributes", "styles", "global_styles"
+		"attributes", "grants", "wiki_properties", "preferences", "themes", "layout_styles", "sound_packs", "theme_styles", "commands", "pin_order", "images", "slots", "contributes", "styles", "global_styles"
 	};
 
 	private static readonly IReadOnlySet<string> KnownBinaryFileKeys = new HashSet<string>(StringComparer.Ordinal)
@@ -179,6 +179,7 @@ public partial class PackageManifestService : IPackageManifestService
 		var themes = ReadThemes(doc, kind, format, issues);
 		var layouts = ReadLayouts(doc, kind, format, issues);
 		var soundPacks = ReadSoundPacks(doc, kind, format, issues);
+		var styleChoices = ReadStyleChoices(doc, kind, format, issues);
 		CheckWikiKind(doc, kind, format, issues);
 
 		// A softcode package requires objects and forbids an application/binaries
@@ -283,6 +284,7 @@ public partial class PackageManifestService : IPackageManifestService
 			Themes = themes.Count == 0 ? null : themes,
 			Layouts = layouts.Count == 0 ? null : layouts,
 			SoundPacks = soundPacks.Count == 0 ? null : soundPacks,
+			StyleChoices = styleChoices.Count == 0 ? null : styleChoices,
 			PinOrder = pinOrder.Count == 0 ? null : pinOrder,
 			Images = images.Count == 0 ? null : images,
 			Styles = styles.Count == 0 ? null : styles
@@ -1040,6 +1042,7 @@ public partial class PackageManifestService : IPackageManifestService
 				PackageKind.Theme => "A theme package ships portal themes only — it owns no game objects. Remove 'objects'.",
 				PackageKind.LayoutStyle => "A layout style package ships portal layout styles only — it owns no game objects. Remove 'objects'.",
 				PackageKind.SoundPack => "A sound pack package ships sounds only — it owns no game objects. Remove 'objects'.",
+				PackageKind.ThemeStyle => "A theme style package ships theme style choices only — it owns no game objects. Remove 'objects'.",
 				PackageKind.Wiki => "A wiki package ships wiki pages only — it owns no game objects. Put the softcode in a separate package and 'depends' on it. Remove 'objects'.",
 				_ => "A plugin package carries only a compiled DLL — it owns no game objects. Remove 'objects'."
 			}));

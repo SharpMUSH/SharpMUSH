@@ -166,6 +166,7 @@ public sealed record PackageManifest(
 			PackageKind.Theme => PackageContents.Theme,
 			PackageKind.LayoutStyle => PackageContents.LayoutStyle,
 			PackageKind.SoundPack => PackageContents.SoundPack,
+			PackageKind.ThemeStyle => PackageContents.ThemeStyle,
 			_ => PackageContents.None
 		};
 
@@ -195,6 +196,15 @@ public sealed record PackageManifest(
 
 	/// <summary>The sound packs the package ships; never null.</summary>
 	public IReadOnlyList<PackageSoundPackSpec> PackedSounds => SoundPacks ?? [];
+
+	/// <summary>
+	/// The theme style choices the package adds (<c>theme_styles:</c>, format 1.32), when <see cref="Kind"/> is
+	/// <see cref="PackageKind.ThemeStyle"/>; otherwise null.
+	/// </summary>
+	public IReadOnlyList<PackageThemeStyleSpec>? StyleChoices { get; init; }
+
+	/// <summary>The theme style choices the package adds; never null.</summary>
+	public IReadOnlyList<PackageThemeStyleSpec> PackagedStyleChoices => StyleChoices ?? [];
 
 	/// <summary>What the package declares beyond its objects; never null.</summary>
 	public PackageDeclarations Declared => Declarations ?? PackageDeclarations.None;
@@ -249,7 +259,10 @@ public enum PackageContents
 	LayoutStyle = 64,
 
 	/// <summary>Sound packs for Play's sounds.</summary>
-	SoundPack = 128
+	SoundPack = 128,
+
+	/// <summary>Choices for the theme editor's style settings.</summary>
+	ThemeStyle = 256
 }
 
 /// <summary>
@@ -306,7 +319,16 @@ public enum PackageKind
 	/// sounds and alert rules. Requires <c>sound_packs:</c>; forbids <c>objects:</c>, <c>application:</c>,
 	/// <c>binaries:</c>, <c>themes:</c>, <c>layout_styles:</c> and the game-content blocks.
 	/// </summary>
-	SoundPack
+	SoundPack,
+
+	/// <summary>
+	/// Theme style choices (format 1.32), written <c>kind: theme_style</c>: new choices for the theme editor's one-part
+	/// style settings (motion, selection, buttons, texture and the rest of <c>ThemeStyles.Extensible</c>), each with the
+	/// CSS that applies while a theme has it. Requires <c>theme_styles:</c>; forbids <c>objects:</c>,
+	/// <c>application:</c>, <c>binaries:</c>, <c>themes:</c>, <c>layout_styles:</c>, <c>sound_packs:</c> and the
+	/// game-content blocks.
+	/// </summary>
+	ThemeStyle
 }
 
 /// <summary>How a manifest writes each <see cref="PackageKind"/>: one lower-case word, or snake_case for two.</summary>
@@ -317,6 +339,7 @@ public static class PackageKindNames
 	{
 		PackageKind.LayoutStyle => "layout_style",
 		PackageKind.SoundPack => "sound_pack",
+		PackageKind.ThemeStyle => "theme_style",
 		_ => kind.ToString().ToLowerInvariant()
 	};
 
@@ -425,7 +448,7 @@ public enum PackageApplicationDisplay
 public sealed record PackageFormatVersion(int Major, int Minor)
 {
 	/// <summary>The format version this parser implements.</summary>
-	public static PackageFormatVersion Supported { get; } = new(1, 31);
+	public static PackageFormatVersion Supported { get; } = new(1, 32);
 
 	public override string ToString() => Minor == 0 ? $"{Major}" : $"{Major}.{Minor}";
 }

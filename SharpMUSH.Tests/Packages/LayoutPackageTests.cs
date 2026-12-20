@@ -87,7 +87,7 @@ public class LayoutPackageTests
 	{
 		await Assert.That(PackageKindNames.Text(PackageKind.LayoutStyle)).IsEqualTo("layout_style");
 		await Assert.That(Errors(Manifest().Replace("kind: layout_style", "kind: layout")))
-			.Contains("kind: 'layout' is not a valid package kind (softcode, application, plugin, ui, theme, wiki, layout_style, sound_pack).");
+			.Contains("kind: 'layout' is not a valid package kind (softcode, application, plugin, ui, theme, wiki, layout_style, sound_pack, theme_style).");
 	}
 
 	[Test]
