@@ -102,14 +102,9 @@ public static class ThemeStyleChoiceCss
 
 			if (c == '!')
 			{
-				i++;
-				while (i < css.Length && char.IsWhiteSpace(css[i]))
-				{
-					i++;
-				}
-
+				i = SkipSpaceAndComments(css, i + 1);
 				var (start, length, _) = ReadIdent(css, ref i);
-				important |= string.Equals(css.Substring(start, length), "important", StringComparison.OrdinalIgnoreCase);
+				important |= string.Equals(Unescape(css.Substring(start, length)), "important", StringComparison.OrdinalIgnoreCase);
 				continue;
 			}
 
@@ -154,10 +149,25 @@ public static class ThemeStyleChoiceCss
 		while (i < css.Length)
 		{
 			var c = css[i];
-			if (c == '\\' && i + 1 < css.Length)
+			if (c == '\\' && i + 1 < css.Length && css[i + 1] != '\n')
 			{
 				escaped = true;
-				i += 2;
+				i++;
+				var digits = 0;
+				while (digits < 6 && i < css.Length && char.IsAsciiHexDigit(css[i]))
+				{
+					digits++;
+					i++;
+				}
+
+				if (digits == 0)
+				{
+					i++;
+				}
+				else if (i < css.Length && char.IsWhiteSpace(css[i]))
+				{
+					i++;
+				}
 			}
 			else if (c is '-' or '_' || char.IsAsciiLetterOrDigit(c) || c >= 0x80)
 			{
@@ -170,6 +180,75 @@ public static class ThemeStyleChoiceCss
 		}
 
 		return (start, i - start, escaped);
+	}
+
+	/// <summary>The first position at or after <paramref name="i"/> that is neither white space nor inside a comment.</summary>
+	private static int SkipSpaceAndComments(string css, int i)
+	{
+		while (i < css.Length)
+		{
+			if (char.IsWhiteSpace(css[i]))
+			{
+				i++;
+			}
+			else if (css[i] == '/' && At(css, i + 1) == '*')
+			{
+				var end = css.IndexOf("*/", i + 2, StringComparison.Ordinal);
+				i = end < 0 ? css.Length : end + 2;
+			}
+			else
+			{
+				break;
+			}
+		}
+
+		return i;
+	}
+
+	/// <summary>
+	/// The identifier a browser reads from <paramref name="ident"/>: <c>\69</c> (up to six hex digits and one white
+	/// space after them) is the character with that code, and a backslash before any other character is that character.
+	/// </summary>
+	private static string Unescape(string ident)
+	{
+		if (!ident.Contains('\\'))
+		{
+			return ident;
+		}
+
+		var result = new StringBuilder(ident.Length);
+		var i = 0;
+		while (i < ident.Length)
+		{
+			if (ident[i] != '\\' || i + 1 >= ident.Length)
+			{
+				result.Append(ident[i++]);
+				continue;
+			}
+
+			i++;
+			var digits = 0;
+			while (digits < 6 && i + digits < ident.Length && char.IsAsciiHexDigit(ident[i + digits]))
+			{
+				digits++;
+			}
+
+			if (digits == 0)
+			{
+				result.Append(ident[i++]);
+				continue;
+			}
+
+			var code = Convert.ToInt32(ident.Substring(i, digits), 16);
+			result.Append(code is 0 or > 0x10FFFF || code is >= 0xD800 and <= 0xDFFF ? "\uFFFD" : char.ConvertFromUtf32(code));
+			i += digits;
+			if (i < ident.Length && char.IsWhiteSpace(ident[i]))
+			{
+				i++;
+			}
+		}
+
+		return result.ToString();
 	}
 
 	private static bool IsIdentStart(string css, int i)

@@ -198,15 +198,30 @@ public class ThemeStylePackageTests
 	}
 
 	[Test]
-	public async Task AStylesheetWithImportantIsRefused()
+	[Arguments("!important")]
+	[Arguments("! IMPORTANT")]
+	[Arguments("!/**/important")]
+	[Arguments("! /* why */ important")]
+	[Arguments("!\\69 mportant")]
+	[Arguments("!\\000069mportant")]
+	[Arguments("!imp\\ortant")]
+	public async Task AStylesheetWithImportantIsRefused(string important)
 	{
 		var manifest = Parse(Manifest()).Expect<ParsedPackageManifest>().Manifest;
+		var css = $":scope {{ --ambient-play: running {important}; }}";
 
-		var error = (await PackageThemeFiles.LoadAsync(manifest, Source(":scope { --ambient-play: running !important; }")))
-			.Expect<Error<string>>();
+		var error = (await PackageThemeFiles.LoadAsync(manifest, Source(css))).Expect<Error<string>>();
 
 		await Assert.That(error.Value).Contains("!important is not allowed in a theme style choice: it would beat the portal's Reduce motion.");
+		await Assert.That(ThemeStyleChoiceCss.Problems(css)).Contains("!important is not allowed in a theme style choice: it would beat the portal's Reduce motion.");
 	}
+
+	[Test]
+	[Arguments(":scope { content: \"!important\"; }")]
+	[Arguments(":scope { --note: 1; } /* !important */")]
+	[Arguments(":scope { --mark: url(images/a!important.svg); }")]
+	public async Task ImportantOutsideADeclarationIsAllowed(string css)
+		=> await Assert.That(ThemeStyleChoiceCss.Problems(css)).IsEmpty();
 
 	[Test]
 	public async Task AChoicesAnimationsAreRenamedToItsOwn()
