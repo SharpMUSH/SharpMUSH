@@ -32,6 +32,12 @@ public static class ThemeStyleChoiceCss
 			.Where(rule => !PackageStyles.AllowedAtRules.Contains(rule) && rule is not ("keyframes" or "-webkit-keyframes"))
 			.Distinct()
 			.Select(rule => $"@{rule} is not allowed in a style choice: it applies to the whole page, not only to the themes that pick the choice."));
+		problems.AddRange(scanned.UnnamedKeyframes
+			.Distinct()
+			.Select(name => $"@keyframes {name} is not allowed in a style choice: name it with a plain word, such as @keyframes glow, so it stays the choice's own."));
+		problems.AddRange(scanned.Keyframes
+			.Where(name => ReservedKeyframeNames.Contains(name))
+			.Select(name => $"@keyframes {name} is not allowed in a style choice: '{name}' is also a word of the animation property, so name it another way."));
 		return problems;
 	}
 
@@ -67,10 +73,22 @@ public static class ThemeStyleChoiceCss
 		return result.Append(css, last, css.Length - last).ToString();
 	}
 
+	/// <summary>
+	/// Words an <c>animation</c> value reads as something other than a name (timing, direction, fill, play state and
+	/// the CSS-wide keywords), so a keyframes rule named one could not be renamed safely everywhere it appears.
+	/// </summary>
+	private static readonly HashSet<string> ReservedKeyframeNames = new(StringComparer.OrdinalIgnoreCase)
+	{
+		"none", "auto", "default", "initial", "inherit", "unset", "revert", "revert-layer",
+		"ease", "ease-in", "ease-out", "ease-in-out", "linear", "step-start", "step-end",
+		"infinite", "normal", "reverse", "alternate", "alternate-reverse",
+		"forwards", "backwards", "both", "running", "paused",
+	};
+
 	/// <summary>The prefix <see cref="OwnKeyframes"/> gives a choice's animations: its setting and name.</summary>
 	public static string PrefixFor(string setting, string name) => $"choice-{setting}-{name}--";
 
-	private sealed record Scanned(bool Important, IReadOnlyList<string> AtRules, IReadOnlySet<string> Keyframes, IReadOnlyList<(int Start, int Length)> Idents);
+	private sealed record Scanned(bool Important, IReadOnlyList<string> AtRules, IReadOnlySet<string> Keyframes, IReadOnlyList<string> UnnamedKeyframes, IReadOnlyList<(int Start, int Length)> Idents);
 
 	/// <summary>
 	/// Reads the sheet as a browser tokenizes it, far enough to find its at-rules, the names its <c>@keyframes</c> rules
@@ -84,6 +102,7 @@ public static class ThemeStyleChoiceCss
 		var keyframes = new HashSet<string>(StringComparer.Ordinal);
 		var idents = new List<(int, int)>();
 		var atRules = new List<string>();
+		var unnamedKeyframes = new List<string>();
 		var afterKeyframes = false;
 		string? lastIdent = null;
 		var animationValue = false;
@@ -100,7 +119,13 @@ public static class ThemeStyleChoiceCss
 
 			if (c is '"' or '\'')
 			{
+				var stringStart = i;
 				i = SkipString(css, i);
+				if (afterKeyframes)
+				{
+					unnamedKeyframes.Add(css[stringStart..i]);
+				}
+
 				afterKeyframes = false;
 				lastIdent = null;
 				continue;
@@ -143,6 +168,11 @@ public static class ThemeStyleChoiceCss
 					continue;
 				}
 
+				if (escaped && afterKeyframes)
+				{
+					unnamedKeyframes.Add(css.Substring(start, length));
+				}
+
 				var unit = start > 0 && (char.IsAsciiDigit(css[start - 1]) || css[start - 1] == '.');
 				if (!escaped && !unit && (afterKeyframes || animationValue))
 				{
@@ -178,7 +208,7 @@ public static class ThemeStyleChoiceCss
 			i++;
 		}
 
-		return new Scanned(important, atRules, keyframes, idents);
+		return new Scanned(important, atRules, keyframes, unnamedKeyframes, idents);
 	}
 
 	private static (int Start, int Length, bool Escaped) ReadIdent(string css, ref int i)

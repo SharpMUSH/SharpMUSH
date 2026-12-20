@@ -269,6 +269,23 @@ public class ThemeStylePackageTests
 		=> await Assert.That(ThemeStyleChoiceCss.Problems(css)).IsEmpty();
 
 	[Test]
+	[Arguments("@keyframes \"theme-rise\" { to { opacity: 0; } }", "\"theme-rise\"")]
+	[Arguments("@keyframes 'pulse' { to { opacity: 0; } }", "'pulse'")]
+	[Arguments("@keyframes theme\\-rise { to { opacity: 0; } }", "theme\\-rise")]
+	public async Task AQuotedOrEscapedKeyframesNameIsRefused(string css, string name)
+		=> await Assert.That(ThemeStyleChoiceCss.Problems(css))
+			.Contains($"@keyframes {name} is not allowed in a style choice: name it with a plain word, such as @keyframes glow, so it stays the choice's own.");
+
+	[Test]
+	[Arguments("ease")]
+	[Arguments("infinite")]
+	[Arguments("both")]
+	[Arguments("none")]
+	public async Task AKeyframesNamedForAnAnimationWordIsRefused(string name)
+		=> await Assert.That(ThemeStyleChoiceCss.Problems($"@keyframes {name} {{ to {{ opacity: 0; }} }} :scope {{ animation: theme-rise 1s ease; }}"))
+			.Contains($"@keyframes {name} is not allowed in a style choice: '{name}' is also a word of the animation property, so name it another way.");
+
+	[Test]
 	public async Task AStylesheetDeclaringNoAnimationIsUnchanged()
 		=> await Assert.That(ThemeStyleChoiceCss.OwnKeyframes(Sparks, "choice-selection-sparks--")).IsEqualTo(Sparks);
 
