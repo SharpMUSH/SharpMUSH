@@ -34,8 +34,8 @@ public class MailLinkTests
 	}
 
 	/// <summary>
-	/// A filtered list numbers each message by its place in its folder, and its number reads that message: the second
-	/// message is still 2 when <c>unread</c> leaves the first out.
+	/// A filtered list numbers each message by its place in its folder, and its number reads that message by id: the
+	/// second message is still 2 when <c>unread</c> leaves the first out.
 	/// </summary>
 	[Test]
 	public async ValueTask ListNumbersAreFolderPositionsThatReadTheMessage()
@@ -47,12 +47,14 @@ public class MailLinkTests
 		await parser.CommandParse(player.Handle, ConnectionService, MarkupText.Plain("@mail 0:1"));
 
 		var listed = string.Join("\n", await RenderedAfterAsync(player, parser, "@mail/list unread"));
+		var (first, second) = (await HeldAsync(player, "First link"), await HeldAsync(player, "Second link"));
 
 		await Assert.That(listed).Contains("Second link");
-		await Assert.That(listed).Contains("xch_cmd=\"@mail 0:2\"");
-		await Assert.That(listed).DoesNotContain("xch_cmd=\"@mail 0:1\"");
-		await Assert.That(listed).Contains("@mail/thread 0:2");
-		await Assert.That(listed).Contains("@mail/clear 0:2");
+		await Assert.That(listed).Contains(">2<");
+		await Assert.That(listed).Contains($"xch_cmd=\"@mail {second.Message}\"");
+		await Assert.That(listed).DoesNotContain($"@mail {first.Message}");
+		await Assert.That(listed).Contains($"@mail/thread {second.Thread}");
+		await Assert.That(listed).Contains($"@mail/clear {second.Message}");
 	}
 
 	/// <summary>A message the reader holds ends with Reply, Reply all and Forward on the input line, and Thread and Clear.</summary>
@@ -63,14 +65,42 @@ public class MailLinkTests
 		await parser.CommandParse(player.Handle, ConnectionService, MarkupText.Plain($"@mail #{player.DbRef.Number}=Act on me/Body."));
 
 		var read = string.Join("\n", await RenderedAfterAsync(player, parser, "@mail 0:1"));
+		var held = await HeldAsync(player, "Act on me");
 
 		await Assert.That(read).Contains("ms-prompt");
-		await Assert.That(read).Contains("@mail/reply 0:1=");
-		await Assert.That(read).Contains("@mail/replyall 0:1=");
-		await Assert.That(read).Contains("@mail/fwd 0:1=");
-		await Assert.That(read).Contains("xch_cmd=\"@mail/thread 0:1\"");
-		await Assert.That(read).Contains("xch_cmd=\"@mail/clear 0:1\"");
+		await Assert.That(read).Contains($"@mail/reply {held.Message}=");
+		await Assert.That(read).Contains($"@mail/replyall {held.Message}=");
+		await Assert.That(read).Contains($"@mail/fwd {held.Message}=");
+		await Assert.That(read).Contains($"xch_cmd=\"@mail/thread {held.Thread}\"");
+		await Assert.That(read).Contains($"xch_cmd=\"@mail/clear {held.Message}\"");
 	}
+
+	/// <summary>
+	/// A Clear link made before an earlier message is filed still clears its own message, which then sits one number up.
+	/// </summary>
+	[Test]
+	public async ValueTask ALinkStillReachesItsMessageAfterEarlierMailIsFiled()
+	{
+		var (player, parser) = await PlayerAsync("MailLinkFiled");
+		var self = $"#{player.DbRef.Number}";
+		await parser.CommandParse(player.Handle, ConnectionService, MarkupText.Plain($"@mail {self}=Filed away/One."));
+		await parser.CommandParse(player.Handle, ConnectionService, MarkupText.Plain($"@mail {self}=Kept here/Two."));
+		await parser.CommandParse(player.Handle, ConnectionService, MarkupText.Plain($"@mail {self}=Left alone/Three."));
+		var listed = string.Join("\n", await RenderedAfterAsync(player, parser, "@mail/list"));
+		var kept = await HeldAsync(player, "Kept here");
+		var clear = $"@mail/clear {kept.Message}";
+		await Assert.That(listed).Contains(clear);
+
+		await parser.CommandParse(player.Handle, ConnectionService, MarkupText.Plain("@mail/file 0:1=1"));
+		await parser.CommandParse(player.Handle, ConnectionService, MarkupText.Plain(clear));
+
+		await Assert.That((await HeldAsync(player, "Kept here")).Cleared).IsTrue();
+		await Assert.That((await HeldAsync(player, "Left alone")).Cleared).IsFalse();
+	}
+
+	private async ValueTask<SharpMail> HeldAsync(TestIsolationHelpers.TestPlayer player, string subject) =>
+		await Mediator.CreateStream(new GetAllMailListQuery((await Mediator.Send(new GetObjectNodeQuery(player.DbRef))).Expect<SharpPlayer>()))
+			.SingleAsync(held => held.Subject.ToPlainText() == subject);
 
 	/// <summary>
 	/// The new-mail notice links by the message's id, and <c>@mail &lt;id&gt;</c> reads the reader's copy wherever it
