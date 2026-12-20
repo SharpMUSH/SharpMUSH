@@ -33,6 +33,7 @@ Two version numbers matter:
 
 ### Fixed
 
+- SimpleMU no longer shows garbled text once compression (MCCP2) starts. The server now waits 150 ms after telling a client that compression is starting, for any client that has not yet named itself or names itself as SimpleMU (TelnetNegotiationCore 4.16.0).
 - `@mail/list` with a message list that picks some messages (`unread`, `*Alice`, a range) numbers each message by its place in its folder, the number `@mail` reads it by, instead of counting the rows shown.
 - Play and the portal's terminal connect on a phone without a reload. Chrome on Android can end the browser's shared worker, which holds the game connection for the tabs, while the browser is in the background; a page that came back went on asking it to connect and never heard back, and Try now asked it again. The page now checks the worker answers, and asks a new one, or opens the connection itself, when it does not.
 - With the Hand selection style (Materia Epic), the current line in a sidebar no longer makes the sidebar scroll sideways. The line steps in by narrowing, so it stays inside the sidebar and a long name ends in an ellipsis. In a sidebar collapsed to its icon strip, the current line shows no hand and does not step in.
