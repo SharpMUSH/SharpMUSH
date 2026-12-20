@@ -1,6 +1,7 @@
 .kit-link-card {
 	position: relative;
 	isolation: isolate;
+	border-image: var(--card-frame, none);
 	display: flex;
 	align-items: center;
 	gap: var(--space-4);

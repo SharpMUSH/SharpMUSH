@@ -122,7 +122,7 @@ public static partial class ThemeStylesheet
 			("card-border-style", "A card's border style."),
 			("card-border-width", "A card's border width."),
 			("card-shadow", "A card's shadow."),
-			("button-fill", "Background layers on primary filled buttons, over the accent: gradients or pictures."),
+			("button-fill", "Primary filled buttons' background, as a background value: a colour, gradients or pictures."),
 			("button-ink", "The words on primary filled buttons."),
 			("button-shadow", "Filled buttons' shadow and edge."),
 			("elev-1", "The shadow a lifted card stands on."),
@@ -268,10 +268,16 @@ public static partial class ThemeStylesheet
 
 		var declared = Unescape(bare);
 		var readable = Readable(declared);
+		// A status colour set outside :root (on body, say) is the stylesheet's own; one in a :root rule is meant for the
+		// report, so it is counted like any other colour token.
+		var inRoot = RootRulePattern().Matches(declared)
+			.SelectMany(root => TokenDeclarationPattern().Matches(root.Groups["body"].Value))
+			.Select(m => m.Groups["name"].Value)
+			.Where(ThemeTokens.Status.Contains);
 		var notChecked = TokenDeclarationPattern().Matches(declared)
 			.Select(m => m.Groups["name"].Value)
-			// A status colour set elsewhere (on body, say) is the stylesheet's own; only a :root one is read.
 			.Where(name => IsColorToken(name) && !ThemeTokens.Status.Contains(name))
+			.Concat(inRoot)
 			.GroupBy(name => name)
 			.Where(g => g.Count() > readable.GetValueOrDefault(g.Key))
 			.Select(g => $"--{g.Key}")
@@ -301,10 +307,12 @@ public static partial class ThemeStylesheet
 		return found;
 	}
 
-	/// <summary>Each colour token set to a <c>#rrggbb</c> or <c>#rgb</c> colour in a <c>:root</c> rule, in order.</summary>
+	/// <summary>Each colour token set to a <c>#rrggbb</c> or <c>#rgb</c> colour in a top-level <c>:root</c> rule, in order.</summary>
 	private static IEnumerable<(string Name, string Hex)> RootColors(string bare)
 	{
-		foreach (Match root in RootRulePattern().Matches(bare))
+		// Only a top-level :root rule: one inside @media or @supports holds only when its condition does, and the report
+		// cannot tell when that is.
+		foreach (Match root in RootRulePattern().Matches(bare).Where(root => TopLevel(bare, root.Index)))
 		{
 			foreach (Match declaration in ColorDeclarationPattern().Matches(root.Groups["body"].Value))
 			{
@@ -315,6 +323,18 @@ public static partial class ThemeStylesheet
 				}
 			}
 		}
+	}
+
+	/// <summary>Whether <paramref name="index"/> in <paramref name="bare"/> sits outside every block.</summary>
+	private static bool TopLevel(string bare, int index)
+	{
+		var depth = 0;
+		for (var i = 0; i < index; i++)
+		{
+			depth += bare[i] switch { '{' => 1, '}' => -1, _ => 0 };
+		}
+
+		return depth == 0;
 	}
 
 	/// <summary>A colour token the contrast report reads from a stylesheet: one of the theme's colours, grounds or status colours.</summary>

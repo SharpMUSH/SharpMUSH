@@ -877,15 +877,18 @@
 .mud-button-root.mud-button-outlined:not(.mud-icon-button) {
 	box-shadow: var(--button-plain-shadow, none);
 }
-/* A theme's button fill (--button-fill: gradient or picture layers over the primary colour) and ink (--button-ink) reach
+/* A theme's button fill (--button-fill: a background, as on the portal's capsule buttons) and ink (--button-ink) reach
    MudBlazor's primary filled buttons whatever the cut, as they do the portal's own capsule buttons; pressed, the fill
    is --button-press-fill where the theme sets one. Left unset, MudBlazor's own fill and ink show. */
 .mud-button-root.mud-button-filled.mud-button-filled-primary:not(.mud-icon-button, :disabled, .mud-disabled) {
-	background-image: var(--button-fill, none);
+	background: var(--button-fill, var(--mud-palette-primary));
 	color: var(--button-ink, var(--mud-palette-primary-text));
 }
+.mud-button-root.mud-button-filled.mud-button-filled-primary:not(.mud-icon-button, :disabled, .mud-disabled):hover {
+	background: var(--button-fill, var(--mud-palette-primary-darken));
+}
 .mud-button-root.mud-button-filled.mud-button-filled-primary:not(.mud-icon-button, :disabled, .mud-disabled):active {
-	background-image: var(--button-press-fill, var(--button-fill, none));
+	background: var(--button-press-fill, var(--button-fill, var(--mud-palette-primary-darken)));
 }
 /* A cut that clips the button (notch) would clip a focus ring drawn outside it too, so the ring moves inside. */
 .mud-button-root:is(.mud-button-filled, .mud-button-outlined):not(.mud-icon-button):focus-visible {

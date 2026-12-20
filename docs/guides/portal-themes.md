@@ -147,7 +147,7 @@ draws its own or none. Set, the
 portal draws the band in that colour and works out the title (`--card-title-ink`), the secondary text and buttons
 (`--card-head-ink`) and the links (`--card-head-link`) on it, each the theme's own colour where it already reads (7:1
 for the title, 6:1 for the rest, which leaves room for a texture drawn over the band) and otherwise moved toward white
-or black until it does. The page then carries `data-card-head="filled"`
+or black until it does. A mid-grey band that neither reaches gets whichever of white or black reads better. The page then carries `data-card-head="filled"`
 (`plain` otherwise), which re-inks the buttons in the band. The editor shows the band with its three inks.
 
 The status colours (`danger`, `success`, `info`, `special`, `secret`) are optional too, under **Status colours**. A
@@ -238,7 +238,7 @@ first choice of each, which is how the portal looked before they existed:
   that flares when pressed). The rules set the `--button-*` variables that
   `Kit/CapsuleButton.razor.css` and `shell.css` read, among them the capsule's fills (`--button-fill`,
   `--button-press-fill`, `--button-plain-fill`) and the mask of a stroke drawn behind its words (`--button-stroke`).
-  `--button-fill` (gradient or picture layers over the primary colour), `--button-press-fill` and `--button-ink` reach
+  `--button-fill` (the button's whole background, as a `background` value: a colour, gradients or pictures), `--button-press-fill` and `--button-ink` reach
   every primary filled button too, whatever the cut, so a stylesheet that sets them restyles both kinds of button.
 - **Card material** (`material`): what cards are made of, under their frame. `solid`, `glass` (blurs the page behind
   it), `hologram` (accent light and scanlines), `veil` (fades out at the sides), `cardstock`, `felt`, `wood`, `lcd` (a
@@ -346,7 +346,7 @@ the sign to double it.
 | Accent | `--accent`, `--accent-dim`, `--accent-on` (text on an accent fill), `--rail-accent` (the accent on the icon rail, derived so it stands out from the rail), `--accent-2`, `--accent-3` (decorative, drawings only) |
 | Status | `--warn`, `--link-missing`, `--danger`, `--success`, `--info`, `--special`, `--secret` (each optional; set in `:root`, the theme's starts from it) |
 | Syntax | `--syntax-command`, `--syntax-function`, `--syntax-substitution`, `--syntax-dbref`, `--syntax-reference`, `--syntax-at-command`, `--syntax-danger` (softcode); `--syntax-string`, `--syntax-link`, `--syntax-heading`, `--syntax-emphasis` (help) |
-| Shape | `--radius`, `--radius-lg`, `--radius-card`, `--radius-row`, `--card-border-style`, `--card-border-width`, `--card-shadow`, `--elev-1` (a lifted card's shadow), `--shadow`, `--button-fill`, `--button-ink`, `--button-shadow` (primary filled buttons' fill layers, words and edge) |
+| Shape | `--radius`, `--radius-lg`, `--radius-card`, `--radius-row`, `--card-border-style`, `--card-border-width`, `--card-shadow`, `--elev-1` (a lifted card's shadow), `--shadow`, `--button-fill`, `--button-ink`, `--button-shadow` (primary filled buttons' background, words and edge) |
 | Type | `--font-ui`, `--font-display`, `--font-mono`, `--font-kicker` (the small uppercase labels), `--kicker-tracking`, `--font-title-weight`, `--title-transform`, `--title-tracking`, `--title-style` |
 | Decoration | `--page-backdrop` (layers over the page, under everything), `--rail-fill` and `--rail-glass`, `--topbar-fill`, `--topbar-glass` and `--topbar-edge`, `--sidebar-fill` and `--sidebar-edge` (layers over the rail, the phone top bar and the phone sidebar, their backdrop-filter and their rule), `--card-frame` (a border-image framing every card), `--page-emblem` and `--page-emblem-room` (a picture at the right of page titles, left out on phones, and the room kept for it), `--divider` and `--divider-width` (a border-image along dividers and the rules in wiki pages and help, such as `linear-gradient(...) 100% 0 0` for a gradient across the rule's thickness, and how thick), `--texture`, `--texture-size`, `--texture-opacity`, `--texture-mask-<colour>` and `--texture-ink-<colour>` (colour: `text`, `accent`, `accent-2`, `accent-3`, `border`), `--letterbox-h` and `--letterbox-bg` (bars across the top and bottom of the window right of the rail that stay put while the page scrolls, under the section sidebar, and the background layers drawn in them; wide screens only), `--pagebar-bg` and `--pagebar-glass` (the section sidebar's background and the backdrop-filter behind it), `--card-marks`, `--hero-marks` (over the Home hero), `--card-mask-<colour>` and `--card-ink-<colour>` (also `grain`), `--logo-inner` (the SharpMUSH mark's inner strokes), `--ornament-before`, `--ornament-after`, `--title-underline`, `--title-underline-height`, `--title-underline-pad`, `--title-shadow`, `--image-filter` |
 

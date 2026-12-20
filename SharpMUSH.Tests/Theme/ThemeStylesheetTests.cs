@@ -68,6 +68,8 @@ public class ThemeStylesheetTests
 	[Arguments(":root:lang(zh) { --accent: #ff0000; }", "--accent")]
 	[Arguments(":root { --text: #ffffff; } body { --text: #000000; }", "--text")]
 	[Arguments(".kit-card { --card-head: #dcbd88; }", "--card-head")]
+	[Arguments(":root { --danger: red; }", "--danger")]
+	[Arguments("@media print { :root { --card-head: #dcbd88; } }", "--card-head")]
 	public async Task AColourTheContrastReportCannotReadIsAWarningNotARefusal(string css, string token)
 	{
 		await Assert.That(ThemeStylesheet.Validate(css)).IsEmpty();
@@ -291,5 +293,6 @@ public class ThemeStylesheetTests
 		await Assert.That(ThemeStylesheet.ColorOverrides(":root { --info: #2a4f78; }")["info"]).IsEqualTo("#2a4f78");
 		await Assert.That(ThemeStylesheet.Validate("body { --info: #2a4f78; }")).IsEmpty();
 		await Assert.That(ThemeStylesheet.Warnings("body { --info: #2a4f78; }")).IsEmpty();
+		await Assert.That(ThemeStylesheet.ColorOverrides("@media print { :root { --info: #2a4f78; } }")).IsEmpty();
 	}
 }
