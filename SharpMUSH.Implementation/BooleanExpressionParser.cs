@@ -137,7 +137,13 @@ public class BooleanExpressionParser(
 	/// <param name="expression"></param>
 	/// <param name="lockee">Person to lock.</param>
 	/// <returns>Valid or not.</returns>
-	public bool Validate(string expression, AnySharpObject lockee)
+	public bool Validate(string expression, AnySharpObject lockee) => IsWellFormed(expression);
+
+	/// <summary>
+	/// Whether <paramref name="expression"/> is a lock as <c>@lock</c> takes it, judged on its text alone: no object
+	/// it names is looked up, so <c>=me</c> is well formed whoever reads it.
+	/// </summary>
+	public static bool IsWellFormed(string expression)
 	{
 		var (sharpParser, errors) = CreateParser(expression, nameof(Validate));
 		var chatContext = sharpParser.@lock();

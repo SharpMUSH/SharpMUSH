@@ -1111,6 +1111,12 @@ player_flags ansi
 # See the explanation for rooms and no_command.
 player_flags no_command
 
+# -- Default basic lock for players
+# Set on each new player as if they had typed @lock me=<key>; me is the new
+# player. =me lets only the player pick themselves up. Leave the value empty
+# for no lock.
+player_basic_lock =me
+
 # -- Default flags for things
 
 # For example, you can't see through OPAQUE things.

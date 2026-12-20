@@ -290,7 +290,11 @@ public static partial class ReadPennMushConfig
 				ThingFlags: FlagOptions.Defaults.Split(RequiredString(Get(nameof(FlagOptions.ThingFlags)), FlagOptions.Defaults.Thing)),
 				ExitFlags: FlagOptions.Defaults.Split(RequiredString(Get(nameof(FlagOptions.ExitFlags)), FlagOptions.Defaults.Exit)),
 				ChannelFlags: FlagOptions.Defaults.Split(RequiredString(Get(nameof(FlagOptions.ChannelFlags)), FlagOptions.Defaults.Channel))
-			),
+			)
+			{
+				// A line with nothing after it leaves new players unlocked; only a missing line keeps the default.
+				PlayerBasicLock = LastLine(nameof(FlagOptions.PlayerBasicLock)) ?? d.Flag.PlayerBasicLock
+			},
 			Function = new FunctionOptions(
 				SaferUserFunctions: Boolean(Get(nameof(FunctionOptions.SaferUserFunctions)), d.Function.SaferUserFunctions),
 				FunctionSideEffects: Boolean(Get(nameof(FunctionOptions.FunctionSideEffects)), d.Function.FunctionSideEffects)
@@ -525,10 +529,14 @@ public static partial class ReadPennMushConfig
 		// A dump message line with nothing after it turns the message off, as in PennMUSH; only a missing line keeps
 		// the default. PennMUSH's messages carry their own "GAME:"; SharpMUSH shows each after the [GAME] lead.
 		string? Message(string property, string? fallback)
+			=> LastLine(property) is { } message ? WithoutGameLead(message) : fallback;
+
+		// The value of the option's last line, empty when nothing follows its name; null when no line names it.
+		string? LastLine(string property)
 		{
 			var key = propertyDictionary[property];
 			var lines = text.Where(line => line.Trim().Split([' ', '\t'], 2)[0] == key).ToArray();
-			return lines is [.., var last] ? WithoutGameLead(DirectiveValue(last)) : fallback;
+			return lines is [.., var last] ? DirectiveValue(last) : null;
 		}
 
 		static string WithoutGameLead(string message) =>

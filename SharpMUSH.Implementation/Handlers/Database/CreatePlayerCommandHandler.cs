@@ -1,7 +1,10 @@
 using Mediator;
+using Microsoft.Extensions.Logging;
 using SharpMUSH.Library;
 using SharpMUSH.Library.Commands.Database;
+using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
+using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services.Interfaces;
 
 namespace SharpMUSH.Implementation.Handlers.Database;
@@ -9,7 +12,10 @@ namespace SharpMUSH.Implementation.Handlers.Database;
 public class CreatePlayerCommandHandler(
 	IObjectStore database,
 	IFlagAndPowerStore flags,
-	IOptionsWrapper<SharpMUSH.Configuration.Options.SharpMUSHOptions> configuration)
+	IBooleanExpressionParser booleanParser,
+	ILockService lockService,
+	IOptionsWrapper<SharpMUSH.Configuration.Options.SharpMUSHOptions> configuration,
+	ILogger<CreatePlayerCommandHandler> logger)
 	: ICommandHandler<CreatePlayerCommand, DBRef>
 {
 	public async ValueTask<DBRef> Handle(CreatePlayerCommand request, CancellationToken cancellationToken)
@@ -19,10 +25,36 @@ public class CreatePlayerCommandHandler(
 
 		if (request.ApplyDefaultFlags)
 		{
-			await DefaultObjectFlags.ApplyAsync(flags, database, created,
-				configuration.CurrentValue.Flag.PlayerFlags, cancellationToken: cancellationToken);
+			var options = configuration.CurrentValue.Flag;
+			await DefaultObjectFlags.ApplyAsync(flags, database, created, options.PlayerFlags, cancellationToken: cancellationToken);
+			await ApplyDefaultBasicLockAsync(created, options.PlayerBasicLock, cancellationToken);
 		}
 
 		return created;
+	}
+
+	/// <summary>
+	/// Locks the new player with <c>player_basic_lock</c>, its names read with the player as <c>me</c>, and the
+	/// player as the lock's creator, as if they had typed <c>@lock me=&lt;key&gt;</c> themselves.
+	/// </summary>
+	private async ValueTask ApplyDefaultBasicLockAsync(DBRef created, string key, CancellationToken cancellationToken)
+	{
+		if (key.Length == 0
+				|| await database.GetObjectNodeAsync(created, cancellationToken) is not AnySharpObject player)
+		{
+			return;
+		}
+
+		// The option is validated as a lock when it is set, but a name in it can still find nothing from here.
+		if (await booleanParser.BindAsync(key, player, cancellationToken) is not string bound)
+		{
+			logger.LogWarning("player_basic_lock {Key} could not be set on new player {Player}: it names nothing it can find",
+				key, created);
+			return;
+		}
+
+		var name = nameof(LockType.Basic);
+		await database.SetLockAsync(player.Object(), name,
+			new SharpLockData(bound, lockService.SystemLocks.GetValueOrDefault(name), created), cancellationToken);
 	}
 }

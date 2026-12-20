@@ -48,6 +48,20 @@ public record FlagOptions(
 )
 {
 	/// <summary>
+	/// The basic lock a newly created player gets, written as <c>@lock</c> takes it and read with the new player
+	/// as <c>me</c>: the default <c>=me</c> lets nobody but the player pick them up. Empty leaves new players
+	/// unlocked. <c>ValidateDefaultLocks</c> refuses text that is not a lock.
+	/// </summary>
+	[SharpConfig(
+		Name = "player_basic_lock",
+		Category = "Flag",
+		Description = "Basic lock set on newly created players, read with the new player as me; empty sets none",
+		Group = "Default Locks",
+		Order = 1,
+		Example = "=me")]
+	public string PlayerBasicLock { get; init; } = Defaults.PlayerBasicLock;
+
+	/// <summary>
 	/// The flags each type is created with when nothing configures them, exactly as PennMUSH's
 	/// <c>game/mushcnf.dst</c> ships them.
 	/// <para>
@@ -71,6 +85,9 @@ public record FlagOptions(
 		public const string Thing = "no_command";
 		public const string Exit = "";
 		public const string Channel = "";
+
+		/// <summary>The basic lock new players are created with: only the player passes it.</summary>
+		public const string PlayerBasicLock = "=me";
 
 		/// <summary>The same lists, already split, for callers that build options directly.</summary>
 		public static string[] Split(string flags) =>
