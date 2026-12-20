@@ -80,7 +80,11 @@ public partial class Commands
 				new TableColumn(MarkupText.Plain("Category")) { Wrap = false, Priority = 2 },
 				new TableColumn(MarkupText.Plain("Name")) { Min = 10 },
 			],
-			roles.Select(role => new[] { role.Priority.ToString(CultureInfo.InvariantCulture), role.Slug, role.Category, role.IsSystem ? $"{role.Name} (system)" : role.Name }));
+			roles.Select(role => ImmutableArray.Create<Block>(
+				new TextBlock(MarkupText.Plain(role.Priority.ToString(CultureInfo.InvariantCulture))),
+				new TextBlock(ServerLayout.CommandLink(role.Slug, $"@role/info {role.Slug}")),
+				new TextBlock(MarkupText.Plain(role.Category)),
+				new TextBlock(MarkupText.Plain(role.IsSystem ? $"{role.Name} (system)" : role.Name)))));
 		return ServerLayout.Build(ServerLayout.Panel(MarkupText.Plain("Roles, highest first"), table), 78, parser.HouseLook());
 	}
 

@@ -6,6 +6,7 @@ using SharpMUSH.Library.Common;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Extensions;
+using SharpMUSH.Library.Markup;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Queries.Database;
@@ -468,6 +469,28 @@ public class LookService(
 		return (visibleContents, visibleExits);
 	}
 
+	/// <summary>
+	/// What the looker can do with a content by name: look at it, and pick up a thing beside them or drop one they carry.
+	/// Contents of anything else, seen from outside it, have none. The name is escaped, because <c>get</c> evaluates
+	/// its argument.
+	/// </summary>
+	private static CommandChoice[]? ContentChoices(Look look, AnySharpContent item)
+	{
+		var name = SoftcodeDecomposer.SoftcodeSpecial().Replace(item.Object().Name, @"\$0");
+		var lookAt = new CommandChoice("Look", $"look {name}");
+		if (look.ViewingFromInside)
+		{
+			return item.IsPlayer ? [lookAt] : [lookAt, new CommandChoice("Get", $"get {name}")];
+		}
+
+		return look.ViewingObject.DBRef == look.Looker.Object().DBRef
+			? [lookAt, new CommandChoice("Drop", $"drop {name}")]
+			: null;
+	}
+
+	private static MarkupText AsMenu(MarkupText name, CommandChoice[]? choices)
+		=> choices is null ? name : ServerLayout.CommandMenu(name, choices);
+
 	/// <summary>A content the looker can see, with its own flags as the visibility check read them.</summary>
 	private readonly record struct SeenContent(AnySharpContent Item, SharpObjectFlag[] Flags);
 
@@ -501,17 +524,18 @@ public class LookService(
 			contentNames.Append(obj.Name);
 
 			plain.Append('\n');
+			var choices = ContentChoices(look, seen.Item);
 			if (flagView is null)
 			{
 				var name = await Names.NameAsync(seen.Item.WithRoomOption(), MonikerPlace.Look);
-				if (name.Runs.Length == 0)
+				if (name.Runs.Length == 0 && choices is null)
 				{
 					plain.Append(obj.Name);
 					continue;
 				}
 
 				parts.Add(MarkupText.Plain(plain.ToString()));
-				parts.Add(name);
+				parts.Add(AsMenu(name.Runs.Length == 0 ? MarkupText.Plain(obj.Name) : name, choices));
 				plain.Clear();
 				continue;
 			}
@@ -519,7 +543,7 @@ public class LookService(
 			var flags = new ObjectFlagSet(obj.DBRef, seen.Flags, await obj.Grants.WithCancellation(ExecutionBudget.CurrentToken));
 			var symbols = await MessageFormatting.FlagSymbolsAsync(obj, flagView, flags);
 			parts.Add(MarkupText.Plain(plain.ToString()));
-			parts.Add(await Names.UnparseNameAsync(seen.Item.WithRoomOption(), MonikerPlace.Look));
+			parts.Add(AsMenu(await Names.UnparseNameAsync(seen.Item.WithRoomOption(), MonikerPlace.Look), choices));
 			plain.Clear().Append("(#").Append(obj.DBRef.Number).Append(symbols).Append(')');
 		}
 		parts.Add(MarkupText.Plain(plain.ToString()));

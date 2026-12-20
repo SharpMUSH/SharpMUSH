@@ -435,7 +435,7 @@ public partial class Commands
 			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.SearchRoomsHeader), executor);
 			foreach (var room in rooms)
 			{
-				await NotifyService.Notify(executor, await Owned(room), executor);
+				await NotifyService.Notify(executor, Examined(room, await Owned(room)), executor);
 			}
 		}
 
@@ -447,8 +447,8 @@ public partial class Commands
 				if (exit is not SharpExit sharpExit) continue;
 				var from = AnySharpContainer.RefOf(await sharpExit.Location.WithCancellation(CancellationToken.None));
 				var to = AnyOptionalSharpContainer.RefOf(await sharpExit.Home.WithCancellation(CancellationToken.None));
-				await NotifyService.Notify(executor, string.Format(ErrorMessages.Notifications.SearchExitEntryFormat,
-					await Header(exit), await HeaderOrNowhere(from), await HeaderOrNowhere(to)), executor);
+				await NotifyService.Notify(executor, Examined(exit, string.Format(ErrorMessages.Notifications.SearchExitEntryFormat,
+					await Header(exit), await HeaderOrNowhere(from), await HeaderOrNowhere(to))), executor);
 			}
 		}
 
@@ -457,7 +457,7 @@ public partial class Commands
 			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.SearchThingsHeader), executor);
 			foreach (var thing in things)
 			{
-				await NotifyService.Notify(executor, await Owned(thing), executor);
+				await NotifyService.Notify(executor, Examined(thing, await Owned(thing)), executor);
 			}
 		}
 
@@ -474,7 +474,7 @@ public partial class Commands
 					line = string.Format(ErrorMessages.Notifications.SearchPlayerLocationFormat, line, await HeaderOrNowhere(location));
 				}
 
-				await NotifyService.Notify(executor, line, executor);
+				await NotifyService.Notify(executor, Examined(player, line), executor);
 			}
 		}
 
@@ -482,6 +482,10 @@ public partial class Commands
 		await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.SearchTotalsFormat), executor,
 			rooms.Count, exits.Count, things.Count, players.Count);
 	}
+
+	/// <summary>A found object's line as a link that examines it.</summary>
+	private static MString Examined(AnySharpObject found, string line)
+		=> ServerLayout.CommandLink(line, $"examine #{found.Object().DBRef.Number}");
 
 	/// <summary>
 	/// Parses @search's own syntax, per PennMUSH's <c>do_search</c>:

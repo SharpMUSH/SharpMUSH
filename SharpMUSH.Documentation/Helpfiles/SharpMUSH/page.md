@@ -130,7 +130,7 @@ A bare `#<dbref>` is only ever the object that holds that dbref now: if it was r
 
 Each page reads as it did when it was delivered: your own pages as you saw them sending them (`You paged ...`, `Long distance to ...`), everyone else's as you received them, with the pager's page alias if the page carried one. Recall only shows: it does not run PAGEFORMAT or OUTPAGEFORMAT, and it triggers nothing. `/timestamps` puts the time each page was sent in front of it, as @channel/recall does.
 
-`page/conversations` lists your logged conversations, the most recent first: who each is with, how many pages it holds, and when the last one was sent.
+`page/conversations` lists your logged conversations, the most recent first: who each is with, how many pages it holds, and when the last one was sent. In a client that shows links, the names recall that conversation.
 
 You can only ever read your own pages. There is no way to name someone else's log, for staff either.
 

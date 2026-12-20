@@ -694,10 +694,12 @@ public partial class Commands
 		MString[] framed =
 		[
 			MarkupText.Plain(ErrorMessages.Notifications.PageConversationsHeader),
-			.. conversations.Select(conversation => MarkupText.Plain(
-				$"{PageRecall.Describe(conversation.Names, toSelf: conversation.With is [var only] && only == viewer)}: "
-				+ $"{conversation.Pages} page{(conversation.Pages == 1 ? string.Empty : "s")}, "
-				+ $"last {TimeFormatting.ShowTime(conversation.LastAt)}")),
+			.. conversations.Select(conversation => MarkupText.Concat([
+				ServerLayout.CommandLink(
+					PageRecall.Describe(conversation.Names, toSelf: conversation.With is [var only] && only == viewer),
+					RecallCommand(conversation.Names)),
+				MarkupText.Plain($": {conversation.Pages} page{(conversation.Pages == 1 ? string.Empty : "s")}, "
+					+ $"last {TimeFormatting.ShowTime(conversation.LastAt)}")])),
 			MarkupText.Plain(ErrorMessages.Notifications.PageConversationsEnd)
 		];
 
@@ -705,6 +707,14 @@ public partial class Commands
 		await NotifyService.Notify(executor, message, executor);
 		return new CallState(message);
 	}
+
+	/// <summary>
+	/// <c>page/recall</c> of one conversation, its partners by the names the log gave them, quoted when they hold a
+	/// space and escaped, because <c>page</c> evaluates its argument.
+	/// </summary>
+	private static string RecallCommand(IReadOnlyList<string> names)
+		=> $"page/recall {string.Join(" ", names.Select(name =>
+			SafeStringWithSpace(SoftcodeDecomposer.SoftcodeSpecial().Replace(name, @"\$0"))))}";
 
 	/// <summary>Tells the executor <paramref name="message"/>, and answers with it.</summary>
 	private async ValueTask<CallState> Told(AnySharpObject executor, string message)

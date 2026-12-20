@@ -44,6 +44,8 @@ When you type 'look' alone, you look at your current location. For a room, this 
 
 If a room is set DARK, when you look you will not see any of the exits or contents of the room, unless they are set LIGHT.
 
+In a client that shows links, each name in the contents of the room you are in opens a menu: Look, and Get for a thing. In what you carry (`look me`), the menu is Look and Drop.
+
 'look' may be abbreviated 'l', and is sometimes aliased as 'read'.
 
 

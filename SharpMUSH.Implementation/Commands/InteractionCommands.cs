@@ -1,3 +1,4 @@
+using SharpMUSH.Library.Markup;
 using SharpMUSH.Library.Authorization;
 using System.Globalization;
 using SharpMUSH.Implementation.Visitors;
@@ -1028,14 +1029,26 @@ public partial class Commands
 		else
 		{
 			await NotifyService.Notify(executor, "You are carrying:", executor);
-			foreach (var itemName in items)
+			foreach (var (item, itemName) in carried.Zip(items))
 			{
-				await NotifyService.Notify(executor, itemName, executor);
+				await NotifyService.Notify(executor, CarriedMenu(item, itemName), executor);
 			}
 		}
 
 		// What it carries, as lcon(me) lists it.
 		return new CallState(string.Join(" ", carried.Select(item => $"#{item.Object().DBRef.Number}")));
+	}
+
+	/// <summary>
+	/// A carried item's line as a menu: Look at it, or Drop it. The name is escaped, because both commands evaluate their
+	/// argument.
+	/// </summary>
+	private static MString CarriedMenu(AnySharpContent item, string shown)
+	{
+		var name = SoftcodeDecomposer.SoftcodeSpecial().Replace(item.Object().Name, @"\$0");
+		return ServerLayout.CommandMenu(MarkupText.Plain(shown),
+			new CommandChoice("Look", $"look {name}"),
+			new CommandChoice("Drop", $"drop {name}"));
 	}
 
 	[SharpCommand(Name = "SCORE", Switches = [], Behavior = CB.Default, MinArgs = 0, MaxArgs = 0, ParameterNames = [])]
