@@ -90,6 +90,7 @@ public static partial class SoftcodeDecomposer
 		Shaded shaded => ShadeCall(shaded, width, theme),
 		Disclosure disclosure => DetailsCall(disclosure),
 		Pictured pictured => Call("ifpicture", Child(pictured.Content), pictured.Otherwise is { } otherwise ? Child(otherwise) : string.Empty),
+		Linked linked => Call("iflink", Child(linked.Content), linked.Otherwise is { } otherwiseLink ? Child(otherwiseLink) : string.Empty),
 		Card card => CardCall(card, width, theme),
 		Stat stat => Call("stat", 2,
 			Peeled(stat.Value, layer => layer.Equals(AnsiMarkup.Create(bold: true))),

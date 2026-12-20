@@ -19,7 +19,8 @@ internal static class MailLayout
 	/// <summary>
 	/// <paramref name="mail"/> in a section titled <paramref name="title"/>: who sent it, when, its status and
 	/// subject over a divider, then the message itself. A message the reader holds (<paramref name="held"/>) ends with
-	/// links to answer, forward, follow and clear it (<see cref="MailLinks.Actions"/>).
+	/// links to answer, forward, follow and clear it (<see cref="MailLinks.Actions"/>), shown only to a client that follows
+	/// links: elsewhere they would be words that do nothing.
 	/// </summary>
 	public static async ValueTask<MString> Message(LayoutTheme look, SharpMail mail, string title, MailPosition? held = null)
 	{
@@ -35,7 +36,7 @@ internal static class MailLayout
 		}.OfType<string>());
 
 		Block[] actions = held is { } position
-			? [new Rule(), new TextBlock(MailLinks.Actions(position, answerable: sender is not null))]
+			? [new MarkupString.Layout.Linked(new Stack([new Rule(), new TextBlock(MailLinks.Actions(position, answerable: sender is not null))]))]
 			: [];
 
 		return ServerLayout.Build(ServerLayout.Section(MarkupText.Plain(title),

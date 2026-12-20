@@ -611,4 +611,36 @@ public class TerminalFeatureRenderingTests
 		await Assert.That(output).DoesNotContain("Picture").And.DoesNotContain("cat.png").And.DoesNotContain("(=^.^=)");
 		await Assert.That(output).Contains("Name: Ada").And.Contains("Age: 30");
 	}
+
+	/// <summary>A card whose last section, an <c>iflink()</c> holding a rule and a line of actions, is for a client that follows links.</summary>
+	private static string LinkCardMarkup() => MarkupTextSerializer.Serialize(ServerLayout.Build(
+		new Frame(new Stack([
+			MarkupText.Plain("Count me in."),
+			new MarkupString.Layout.Linked(new Stack([new Rule(), MarkupText.Plain("Reply · Forward")])),
+		])), 40, ServerLayout.DefaultLook));
+
+	[Test]
+	[Arguments(OutputFormat.Pueblo, null)]
+	[Arguments(OutputFormat.Mxp, "SEND")]
+	[Arguments(OutputFormat.Mxp, null)]
+	public async Task ALinkSection_IsShownToAClientThatFollowsLinks(OutputFormat format, string? mxpSupported)
+	{
+		var context = Context(new ProtocolCapabilities(Format: format, MxpSupported: mxpSupported));
+
+		var output = await RenderAsync(new MarkupOutputRenderer(), LinkCardMarkup(), context);
+
+		await Assert.That(output).Contains("Count me in.").And.Contains("Forward");
+	}
+
+	[Test]
+	[Arguments(OutputFormat.Ansi, null)]
+	[Arguments(OutputFormat.Mxp, "SOUND")]
+	public async Task ALinkSection_IsLeftOutForAClientThatFollowsNoLinks(OutputFormat format, string? mxpSupported)
+	{
+		var context = Context(new ProtocolCapabilities(Format: format, MxpSupported: mxpSupported));
+
+		var output = await RenderAsync(new MarkupOutputRenderer(), LinkCardMarkup(), context);
+
+		await Assert.That(output).Contains("Count me in.").And.DoesNotContain("Forward");
+	}
 }
