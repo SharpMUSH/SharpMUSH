@@ -256,7 +256,7 @@ public static partial class PackageThemeFiles
 							stylesheet = css;
 							// The portal wraps the sheet in an @scope rule (ThemeStyleChoice.ScopedCss), so it is read as a
 							// browser tokenizes it too: nothing in it may close that rule early.
-							problems.AddRange(CheckStylesheet(css, choice.Images, "the choice").Concat(PackageStyles.Check(css, global: true).Errors)
+							problems.AddRange(CheckStylesheet(css, choice.Images, "the choice").Concat(ThemeStyleChoiceCss.Problems(css))
 								.Distinct(StringComparer.Ordinal)
 								.Select(problem => $"{choice.Key}: {choice.StylesheetFile}: {problem}"));
 							break;

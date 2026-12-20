@@ -29,6 +29,9 @@ internal sealed class AdminPackagesApiHandler : HttpMessageHandler
 	/// <summary>Also lists an installed theme style package, <c>gentle-motion</c>, whose motion choice the Dusk theme uses.</summary>
 	public bool WithThemeStylePackage { get; set; }
 
+	/// <summary>Whether <c>api/themes</c> fails, as a server that cannot read its themes answers.</summary>
+	public bool ThemesFail { get; set; }
+
 	/// <summary>The orders the page asked for, by slot.</summary>
 	public List<(string Slot, IReadOnlyList<string> Packages)> Orders { get; } = [];
 
@@ -117,6 +120,11 @@ internal sealed class AdminPackagesApiHandler : HttpMessageHandler
 
 		if (request.Method == HttpMethod.Get && path == "api/themes")
 		{
+			if (ThemesFail)
+			{
+				return Task.FromResult(new HttpResponseMessage(HttpStatusCode.InternalServerError));
+			}
+
 			var phosphor = BuiltInThemes.Phosphor;
 			var response = new PortalThemesResponse([
 				phosphor,
@@ -529,6 +537,36 @@ public class AdminPackagesPageTests : BunitContext, IAsyncDisposable
 
 		cut.WaitForAssertion(() => cut.Find("#pkg-uninstall-theme-users"), TimeSpan.FromSeconds(5));
 		await Assert.That(cut.Find("#pkg-uninstall-theme-users").TextContent).IsEqualTo("PkgUninstallThemeStyleUsers(Dusk)");
+	}
+
+	[TUnit.Core.Test]
+	public async Task Uninstalling_a_theme_style_package_says_when_its_themes_cannot_be_read()
+	{
+		api.WithThemeStylePackage = true;
+		api.ThemesFail = true;
+		var cut = Render(builder =>
+		{
+			builder.OpenComponent<MudBlazor.MudDialogProvider>(0);
+			builder.CloseComponent();
+			builder.OpenComponent<MudHarness>(1);
+			builder.AddAttribute(2, nameof(MudHarness.ChildContent), (Microsoft.AspNetCore.Components.RenderFragment)(b =>
+			{
+				b.OpenComponent<SharpMUSH.Client.Pages.Admin.Packages.AdminPackages>(0);
+				b.CloseComponent();
+			}));
+			builder.CloseComponent();
+		});
+		var menu = "button[aria-label='NavRowMore(gentle-motion)']";
+		cut.WaitForAssertion(() => cut.Find(menu), TimeSpan.FromSeconds(5));
+
+		await cut.Find(menu).ClickAsync();
+		cut.WaitForAssertion(() => cut.FindAll(".kit-rowmenu-item").Single(i => i.TextContent.Contains("PkgUninstall", StringComparison.Ordinal)),
+			TimeSpan.FromSeconds(5));
+		await cut.FindAll(".kit-rowmenu-item").Single(i => i.TextContent.Contains("PkgUninstall", StringComparison.Ordinal)).ClickAsync();
+
+		cut.WaitForAssertion(() => cut.Find("#pkg-uninstall-theme-users-error"), TimeSpan.FromSeconds(5));
+		await Assert.That(cut.Find("#pkg-uninstall-theme-users-error").TextContent).StartsWith("PkgUninstallThemeStyleUsersFailed(");
+		await Assert.That(cut.FindAll("#pkg-uninstall-theme-users")).IsEmpty();
 	}
 
 	public new async ValueTask DisposeAsync()

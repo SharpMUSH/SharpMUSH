@@ -197,6 +197,33 @@ public class ThemeStylePackageTests
 		await Assert.That(error.Value).StartsWith("Theme style files cannot be used: motion/sway: styles/sway.css:");
 	}
 
+	[Test]
+	public async Task AStylesheetWithImportantIsRefused()
+	{
+		var manifest = Parse(Manifest()).Expect<ParsedPackageManifest>().Manifest;
+
+		var error = (await PackageThemeFiles.LoadAsync(manifest, Source(":scope { --ambient-play: running !important; }")))
+			.Expect<Error<string>>();
+
+		await Assert.That(error.Value).Contains("!important is not allowed in a theme style choice: it would beat the portal's Reduce motion.");
+	}
+
+	[Test]
+	public async Task AChoicesAnimationsAreRenamedToItsOwn()
+	{
+		const string css = ":scope { --card-enter: theme-rise 1s both; --select-mark-motion: pulse 2s infinite; --select-mark-mask: url(images/pulse.svg); content: \"pulse\"; }\n"
+			+ "@keyframes pulse { 50% { scale: 1.2; } }";
+
+		var own = ThemeStyleChoiceCss.OwnKeyframes(css, ThemeStyleChoiceCss.PrefixFor("motion", "glow"));
+
+		await Assert.That(own).IsEqualTo(":scope { --card-enter: theme-rise 1s both; --select-mark-motion: choice-motion-glow--pulse 2s infinite; --select-mark-mask: url(images/pulse.svg); content: \"pulse\"; }\n"
+			+ "@keyframes choice-motion-glow--pulse { 50% { scale: 1.2; } }");
+	}
+
+	[Test]
+	public async Task AStylesheetDeclaringNoAnimationIsUnchanged()
+		=> await Assert.That(ThemeStyleChoiceCss.OwnKeyframes(Sparks, "choice-selection-sparks--")).IsEqualTo(Sparks);
+
 	// ── The catalog ─────────────────────────────────────────────────────────
 
 	private static ThemeStyleChoice SwayChoice => new("motion", "sway", "Sway", "gentle-motion") { Css = Sway };
@@ -301,7 +328,7 @@ public class ThemeStylePackageTests
 		await Assert.That(applied.Notes).Contains("Added the motion choice Sway. The theme editor offers it now.");
 		var listed = (await world.Themes.GetThemesAsync(includeUnpublished: false)).StyleChoices.Single();
 		await Assert.That((listed.Setting, listed.Name, listed.Label, listed.Package)).IsEqualTo(("motion", "sway", "Sway", "gentle-motion"));
-		await Assert.That(listed.Css).IsEqualTo(Sway);
+		await Assert.That(listed.Css).IsEqualTo(Sway.Replace("sway-mark", "choice-motion-sway--sway-mark"));
 		await Assert.That(world.Installed["gentle-motion"].Kind).IsEqualTo(PackageKind.ThemeStyle);
 		await Assert.That(world.Revisions.Single().Kind).IsEqualTo(PackageRevisionKind.Install);
 	}

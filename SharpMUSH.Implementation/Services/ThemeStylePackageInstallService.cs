@@ -204,7 +204,7 @@ public sealed class ThemeStylePackageInstallService(
 		// the result, never a failure of the apply.
 		try
 		{
-			await registry.PrunePackageRevisionsAsync(manifest.Name, request.KeepRevisions);
+			await registry.PrunePackageRevisionsAsync(manifest.Name, Math.Max(1, request.KeepRevisions));
 		}
 		catch (Exception ex) when (ex is not OperationCanceledException)
 		{
@@ -298,8 +298,9 @@ public sealed class ThemeStylePackageInstallService(
 			}
 		}
 
-		var stylesheet = PackageThemeFiles.PointAt(css, choice.Images, image => addresses[image.File]);
-		if (ThemeStylesheet.Validate(stylesheet).Concat(PackageStyles.Check(stylesheet, global: true).Errors).ToList() is [_, ..] problems)
+		var stylesheet = ThemeStyleChoiceCss.OwnKeyframes(PackageThemeFiles.PointAt(css, choice.Images, image => addresses[image.File]),
+			ThemeStyleChoiceCss.PrefixFor(choice.Setting, choice.Name));
+		if (ThemeStylesheet.Validate(stylesheet).Concat(ThemeStyleChoiceCss.Problems(stylesheet)).ToList() is [_, ..] problems)
 		{
 			return new Error<string>($"Theme style files cannot be used: {choice.Key}: {string.Join(" ", problems)}");
 		}

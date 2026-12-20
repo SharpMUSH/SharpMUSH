@@ -16206,6 +16206,9 @@
   <data name="PkgUninstallThemeStyleUsers" xml:space="preserve">
     <value>Themes that use them: {0}.</value>
   </data>
+  <data name="PkgUninstallThemeStyleUsersFailed" xml:space="preserve">
+    <value>The themes that use them could not be read ({0}), so check Admin › Themes before you uninstall.</value>
+  </data>
   <data name="PkgStyleChoicesCount" xml:space="preserve">
     <value>Theme style choices ({0})</value>
   </data>

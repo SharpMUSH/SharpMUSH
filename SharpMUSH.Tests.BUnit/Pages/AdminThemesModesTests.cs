@@ -61,7 +61,8 @@ public class AdminThemesPackageChoiceTests : TrackingBunitContext
 		factory.CreateClient("api").Returns(api);
 		factory.CreateClient("help").Returns(files);
 		var themes = Substitute.For<IThemeService>();
-		themes.StyleCatalog.Returns(new ThemeStyleCatalog([Sway]));
+		// The portal's own reload has not brought the package's choices yet: the editor reads them from its own answer.
+		themes.StyleCatalog.Returns(ThemeStyleCatalog.BuiltIn);
 		themes.Current.Returns(ThemeResolver.Resolve(BuiltInThemes.Phosphor));
 		Services.AddMudServices()
 			.AddSingleton(factory)
@@ -83,6 +84,7 @@ public class AdminThemesPackageChoiceTests : TrackingBunitContext
 
 		await Assert.That(note.TextContent).Contains("The current line's marker rocks gently.");
 		await Assert.That(note.TextContent).Contains("AdmThemesPackageChoice");
+		await Assert.That(note.TextContent).Contains("gentle-motion");
 	}
 }
 

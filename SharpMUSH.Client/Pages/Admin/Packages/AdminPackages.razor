@@ -212,6 +212,10 @@
             {
                 <br /><span id="pkg-uninstall-theme-users">@Loc["PkgUninstallThemeStyleUsers", string.Join(", ", users)]</span>
             }
+            @if (_uninstallThemeUsersError is { } usersError)
+            {
+                <br /><span id="pkg-uninstall-theme-users-error">@Loc["PkgUninstallThemeStyleUsersFailed", usersError]</span>
+            }
         }
         else if (_uninstallTarget?.Package.Kind == PackageKind.Wiki)
         {
@@ -429,6 +433,7 @@
     private bool _showUninstall;
     private InstalledPackageDto? _uninstallTarget;
     private IReadOnlyList<string> _uninstallThemeUsers = [];
+    private string? _uninstallThemeUsersError;
 
     protected override async Task OnInitializedAsync()
     {
@@ -624,6 +629,7 @@
     {
         _uninstallTarget = target;
         _uninstallThemeUsers = [];
+        _uninstallThemeUsersError = null;
         _showUninstall = true;
         if (target.Package.Kind == PackageKind.ThemeStyle)
         {
@@ -634,7 +640,13 @@
     /// <summary>The names of the game's themes that pick a choice <paramref name="packageId"/> adds, which uninstalling changes.</summary>
     private async Task<IReadOnlyList<string>> ThemesUsingChoicesOfAsync(string packageId)
     {
-        if (await ThemesApi.GetAsync() is not PortalThemesResponse all)
+        var answer = await ThemesApi.GetAsync();
+        if (answer is ApiFailure failure)
+        {
+            _uninstallThemeUsersError = failure.Message;
+        }
+
+        if (answer is not PortalThemesResponse all)
         {
             return [];
         }
