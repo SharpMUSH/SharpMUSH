@@ -57,6 +57,17 @@
 	}
 }
 
+/* The theme editor's menus: a heading over the built-in choices and over each style pack's. Global because the menu
+   opens in MudBlazor's popover layer, outside the editor's scope. */
+.mud-list-subheader.adm-theme-choice-group {
+	padding: var(--space-4) var(--space-5) var(--space-1);
+	font-family: var(--font-kicker);
+	font-size: var(--text-xs);
+	letter-spacing: var(--kicker-tracking);
+	text-transform: uppercase;
+	color: var(--text-dim);
+}
+
 /* A user preference, not a viewport size, so it belongs to neither the shell's breakpoints nor a
    page's tiers. Zeroing the tokens rather than declaring `animation: none`: this sheet is layered
    and the scoped bundle is not, so a rule here could never win. Only movement goes: a colour fading

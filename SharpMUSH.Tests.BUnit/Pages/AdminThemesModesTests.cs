@@ -99,9 +99,12 @@ public class AdminThemesPackageChoiceTests : TrackingBunitContext
 
 		await Assert.That(motion.FindComponents<MudSelectItem<string>>().Select(item => item.Instance.Value))
 			.IsEquivalentTo((string[])[.. ThemeStyles.Choices[ThemeStyles.Motion], "gentle-motion/sway"]);
-		await Assert.That(motion.FindAll(".adm-theme-choice-group").Select(group => group.TextContent.Trim()))
-			.IsEquivalentTo(["AdmThemesBuiltInChoices", "gentle-motion"]);
-		await Assert.That(cut.FindAll(".adm-theme-choice-group[data-pack='gentle-motion']")).IsNotEmpty();
+		await Assert.That(cut.FindAll(".adm-theme-choice-group")).IsEmpty().Because("a closed menu shows no headings on the page");
+
+		await cut.InvokeAsync(() => motion.Instance.OpenMenu());
+
+		await Assert.That(cut.FindAll(".adm-theme-choice-group").Select(group => (group.GetAttribute("data-pack"), group.TextContent.Trim())))
+			.IsEquivalentTo([("", "AdmThemesBuiltInChoices"), ("gentle-motion", "gentle-motion")]);
 	}
 }
 

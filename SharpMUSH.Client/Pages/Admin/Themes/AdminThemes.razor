@@ -227,7 +227,7 @@
                                                Disabled="locked" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" id="@($"theme-style-{key}")">
                                         @if (Catalog.ByPackage(key) is { Count: > 0 } packs)
                                         {
-                                            <MudListSubheader Class="adm-theme-choice-group" data-pack="">@Loc["AdmThemesBuiltInChoices"]</MudListSubheader>
+                                            <ChoiceGroupHeading>@Loc["AdmThemesBuiltInChoices"]</ChoiceGroupHeading>
                                         }
                                         @foreach (var choice in ThemeStyles.Choices[key])
                                         {
@@ -244,7 +244,7 @@
                                         }
                                         @foreach (var pack in Catalog.ByPackage(key))
                                         {
-                                            <MudListSubheader Class="adm-theme-choice-group" data-pack="@pack.Key">@(pack.First().PackageTitle ?? pack.Key)</MudListSubheader>
+                                            <ChoiceGroupHeading Pack="@pack.Key">@(pack.First().PackageTitle ?? pack.Key)</ChoiceGroupHeading>
                                             @foreach (var added in pack)
                                             {
                                                 <MudSelectItem T="string" Value="@added.Value">@added.Label</MudSelectItem>
