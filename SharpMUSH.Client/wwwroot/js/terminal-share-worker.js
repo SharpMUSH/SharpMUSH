@@ -222,6 +222,10 @@ function handle(port, message) {
     ports.set(port, Date.now());
     if (!message) return;
     switch (message.op) {
+        case "ping":
+            // The page asks whether this worker is still there: a worker the browser ended answers nothing.
+            try { port.postMessage({ op: "pong" }); } catch (e) { /* the page is gone */ }
+            return;
         case "attach": {
             var session = sessions[message.key];
             if (session && session.url === message.url && (session.ws.readyState === 0 || session.ws.readyState === 1)) {
