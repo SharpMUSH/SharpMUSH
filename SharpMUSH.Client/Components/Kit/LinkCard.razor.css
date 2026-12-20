@@ -1,7 +1,6 @@
 .kit-link-card {
 	position: relative;
 	isolation: isolate;
-	border-image: var(--card-frame, none);
 	display: flex;
 	align-items: center;
 	gap: var(--space-4);
@@ -10,6 +9,7 @@
 	background: var(--card-bg);
 	backdrop-filter: var(--card-backdrop);
 	border: var(--card-border-width) var(--card-border-style) var(--border);
+	border-image: var(--card-frame, none);
 	border-radius: var(--radius-card);
 	box-shadow: var(--card-shadow);
 	animation: var(--card-enter);
