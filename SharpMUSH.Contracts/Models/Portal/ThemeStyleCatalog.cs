@@ -95,13 +95,10 @@ public sealed class ThemeStyleCatalog
 	{
 		_anyAdded = anyAdded;
 		_added = [];
-		foreach (var choice in added)
+		foreach (var choice in added.Where(c => ThemeStyles.Extensible.Contains(c.Setting) && ThemeStyleChoice.IsName(c.Name)
+			&& !ThemeStyles.Choices[c.Setting].Contains(c.Name)))
 		{
-			if (ThemeStyles.Extensible.Contains(choice.Setting) && ThemeStyleChoice.IsName(choice.Name)
-				&& !ThemeStyles.Choices[choice.Setting].Contains(choice.Name))
-			{
-				_added.TryAdd((choice.Setting, choice.Name), choice);
-			}
+			_added.TryAdd((choice.Setting, choice.Name), choice);
 		}
 
 		Added = [.. _added.Values];
