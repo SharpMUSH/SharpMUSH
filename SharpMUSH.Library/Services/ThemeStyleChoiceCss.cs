@@ -25,13 +25,13 @@ public static class ThemeStyleChoiceCss
 		var scanned = Scan(css);
 		if (scanned.Important)
 		{
-			problems.Add("!important is not allowed in a theme style choice: it would beat the portal's Reduce motion.");
+			problems.Add("!important is not allowed in a style choice: it would beat the portal's Reduce motion.");
 		}
 
 		problems.AddRange(scanned.AtRules
 			.Where(rule => !PackageStyles.AllowedAtRules.Contains(rule) && rule is not ("keyframes" or "-webkit-keyframes"))
 			.Distinct()
-			.Select(rule => $"@{rule} is not allowed in a theme style choice: it applies to the whole page, not only to the themes that pick the choice."));
+			.Select(rule => $"@{rule} is not allowed in a style choice: it applies to the whole page, not only to the themes that pick the choice."));
 		return problems;
 	}
 

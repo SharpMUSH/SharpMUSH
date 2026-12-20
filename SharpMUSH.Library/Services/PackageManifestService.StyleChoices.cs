@@ -46,12 +46,12 @@ public partial class PackageManifestService
 		foreach (var key in ThemeForbiddenKeys.Concat(["themes", "layout_styles", "sound_packs", "preferences", "commands", "slots", "contributes"])
 			.Where(doc.ContainsKey))
 		{
-			issues.Add(PackageManifestIssue.Error(key, $"A theme style package ships theme style choices only. Remove '{key}'."));
+			issues.Add(PackageManifestIssue.Error(key, $"A style pack ships style choices only. Remove '{key}'."));
 		}
 
 		if (!present)
 		{
-			issues.Add(PackageManifestIssue.Error("theme_styles", "A theme style package requires a 'theme_styles' list."));
+			issues.Add(PackageManifestIssue.Error("theme_styles", "A style pack requires a 'theme_styles' list."));
 			return [];
 		}
 

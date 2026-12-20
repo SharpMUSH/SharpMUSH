@@ -109,7 +109,7 @@ public class ThemeStylePackageTests
 	[Test]
 	public async Task AThemeStylePackageShipsChoicesOnly()
 		=> await Assert.That(Errors(Manifest(extra: "settings:\n  money_name: Coin")))
-			.Contains("settings: A theme style package ships theme style choices only. Remove 'settings'.");
+			.Contains("settings: A style pack ships style choices only. Remove 'settings'.");
 
 	[Test]
 	public async Task OnlyAOnePartSettingTakesAChoice()
@@ -215,8 +215,8 @@ public class ThemeStylePackageTests
 
 		var error = (await PackageThemeFiles.LoadAsync(manifest, Source(css))).Expect<Error<string>>();
 
-		await Assert.That(error.Value).Contains("!important is not allowed in a theme style choice: it would beat the portal's Reduce motion.");
-		await Assert.That(ThemeStyleChoiceCss.Problems(css)).Contains("!important is not allowed in a theme style choice: it would beat the portal's Reduce motion.");
+		await Assert.That(error.Value).Contains("!important is not allowed in a style choice: it would beat the portal's Reduce motion.");
+		await Assert.That(ThemeStyleChoiceCss.Problems(css)).Contains("!important is not allowed in a style choice: it would beat the portal's Reduce motion.");
 	}
 
 	[Test]
@@ -259,7 +259,7 @@ public class ThemeStylePackageTests
 	[Arguments("@layer top { :scope { color: red; } }", "layer")]
 	public async Task AGlobalAtRuleIsRefused(string css, string rule)
 		=> await Assert.That(ThemeStyleChoiceCss.Problems(css))
-			.Contains($"@{rule} is not allowed in a theme style choice: it applies to the whole page, not only to the themes that pick the choice.");
+			.Contains($"@{rule} is not allowed in a style choice: it applies to the whole page, not only to the themes that pick the choice.");
 
 	[Test]
 	[Arguments("@media (prefers-color-scheme: dark) { :scope { --x: 1; } }")]
@@ -472,7 +472,7 @@ public class ThemeStylePackageTests
 		var before = (await themeInstaller.PlanAsync(dusk)).Themes!.Single();
 		await Assert.That(before.Action).IsEqualTo(PackageThemeAction.Blocked);
 		await Assert.That(before.Detail).IsEqualTo(
-			"No installed theme style package adds the motion choice 'sway'. Install the package that adds it first, and name it under depends.");
+			"No installed style pack adds the motion choice 'sway'. Install the package that adds it first, and name it under depends.");
 
 		(await world.ApplyAsync(Manifest())).Expect<PackageApplyResult>();
 		var after = (await themeInstaller.PlanAsync(dusk)).Themes!.Single();

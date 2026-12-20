@@ -1042,7 +1042,7 @@ public partial class PackageManifestService : IPackageManifestService
 				PackageKind.Theme => "A theme package ships portal themes only — it owns no game objects. Remove 'objects'.",
 				PackageKind.LayoutStyle => "A layout style package ships portal layout styles only — it owns no game objects. Remove 'objects'.",
 				PackageKind.SoundPack => "A sound pack package ships sounds only — it owns no game objects. Remove 'objects'.",
-				PackageKind.ThemeStyle => "A theme style package ships theme style choices only — it owns no game objects. Remove 'objects'.",
+				PackageKind.ThemeStyle => "A style pack ships style choices only — it owns no game objects. Remove 'objects'.",
 				PackageKind.Wiki => "A wiki package ships wiki pages only — it owns no game objects. Put the softcode in a separate package and 'depends' on it. Remove 'objects'.",
 				_ => "A plugin package carries only a compiled DLL — it owns no game objects. Remove 'objects'."
 			}));

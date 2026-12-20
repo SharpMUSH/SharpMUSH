@@ -35,7 +35,7 @@ public partial class PackageManifestService
 				{
 					PackageKind.Theme => $"A theme package styles the portal through each theme's 'stylesheet'. Remove '{key}'.",
 					PackageKind.LayoutStyle => $"A layout style package styles the portal through each layout style's 'stylesheet'. Remove '{key}'.",
-					PackageKind.ThemeStyle => $"A theme style package styles the portal through each choice's 'stylesheet'. Remove '{key}'.",
+					PackageKind.ThemeStyle => $"A style pack styles the portal through each choice's 'stylesheet'. Remove '{key}'.",
 					_ => $"A sound pack package ships sounds only. Remove '{key}'."
 				}));
 				continue;

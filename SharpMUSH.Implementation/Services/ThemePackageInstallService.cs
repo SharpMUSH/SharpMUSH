@@ -385,8 +385,8 @@ public sealed class ThemePackageInstallService(
 			.ToList() switch
 		{
 			[] => null,
-			[var one] => $"No installed theme style package adds {one}. Install the package that adds it first, and name it under depends.",
-			var several => $"No installed theme style package adds {string.Join(" or ", several)}. Install the packages that add them first, "
+			[var one] => $"No installed style pack adds {one}. Install the package that adds it first, and name it under depends.",
+			var several => $"No installed style pack adds {string.Join(" or ", several)}. Install the packages that add them first, "
 				+ "and name them under depends."
 		};
 

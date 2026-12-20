@@ -86,7 +86,7 @@ public sealed class ThemeStylePackageInstallService(
 	/// <inheritdoc />
 	public async Task<Result<PackageRollbackResult>> RollbackAsync(string packageId, int revision, CancellationToken cancellationToken = default)
 		=> await registry.GetInstalledPackageAsync(packageId) is InstalledPackageRecord { Kind: PackageKind.ThemeStyle }
-			? new Error<string>($"Cannot roll back '{packageId}': a theme style package's revisions do not keep its stylesheets and pictures. "
+			? new Error<string>($"Cannot roll back '{packageId}': a style pack's revisions do not keep its stylesheets and pictures. "
 				+ "Install the version you want instead.")
 			: await inner.RollbackAsync(packageId, revision, cancellationToken);
 
@@ -194,7 +194,7 @@ public sealed class ThemeStylePackageInstallService(
 		{
 			var undo = await UndoApplyAsync(manifest.Name, installed, previousDependencies, previous, saved);
 			if (undo.Count == 0) throw;
-			throw new AggregateException("The theme style package was not recorded, and putting back what came before failed too.",
+			throw new AggregateException("The style pack was not recorded, and putting back what came before failed too.",
 				[failure, .. undo]);
 		}
 
@@ -257,7 +257,7 @@ public sealed class ThemeStylePackageInstallService(
 					await DeleteAsync(saved);
 					break;
 				case Error<string> error:
-					throw new InvalidOperationException($"The previous theme style choices could not be put back: {error.Value}");
+					throw new InvalidOperationException($"The previous style choices could not be put back: {error.Value}");
 			}
 		});
 		return failures;
@@ -403,7 +403,7 @@ public sealed class ThemeStylePackageInstallService(
 			}
 			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 			{
-				logger?.LogWarning(exception, "A theme style package's picture {AssetId} could not be deleted.", id);
+				logger?.LogWarning(exception, "A style pack's picture {AssetId} could not be deleted.", id);
 			}
 		}
 	}
