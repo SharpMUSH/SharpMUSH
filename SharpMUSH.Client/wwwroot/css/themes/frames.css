@@ -690,6 +690,12 @@
 	--tile-edge: var(--card-border-width) solid var(--text);
 	--tile-shadow: var(--card-shadow);
 }
+/* Field guide: the buttons a card sets in its head (Refresh, Edit) sit on the band too, so they take its ink rather
+   than the page's, which is chosen for the card's surface. */
+[data-frame-marks="field-guide"] .kit-card-head .mud-button-root:is(.mud-button-outlined, .mud-button-text, .mud-icon-button):not(:disabled, .mud-disabled) {
+	color: var(--card-head-ink);
+	border-color: color-mix(in srgb, var(--card-head-ink) 70%, transparent);
+}
 
 /* Device: three lights along the top of the bezel, the first one lit in the accent, as on a handheld partner device. */
 [data-frame-marks="device"] {
