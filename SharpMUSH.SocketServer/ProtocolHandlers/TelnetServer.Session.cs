@@ -31,6 +31,20 @@ public partial class TelnetServer
 	internal static bool KeepAliveDue(ProtocolCapabilities? capabilities, TimeSpan silent, TimeSpan timeout)
 		=> capabilities is { KeepAlive: true, Telnet: true } && silent >= timeout;
 
+	/// <summary>How long a connection's output waits after the MCCP2 start marker, when it waits at all.</summary>
+	internal static readonly TimeSpan MccpStartPause = TimeSpan.FromMilliseconds(150);
+
+	/// <summary>
+	/// Whether a client whose terminal types are <paramref name="terminalTypes"/> is given
+	/// <see cref="MccpStartPause"/> after the MCCP2 start marker. SimpleMU 4.4 shows the stream as garbage when
+	/// compressed bytes arrive with the marker or straight after it (#3166). A client answers DO MCCP2 before its
+	/// terminal type can arrive, and some never send one, so a client that has not named itself waits too: one
+	/// pause at connect, and one after a copyover. Only a client that has named itself as something else is spared.
+	/// </summary>
+	internal static bool PausesAfterMccpStart(IReadOnlyList<string> terminalTypes)
+		=> terminalTypes.Count == 0
+			|| terminalTypes.Any(type => type.StartsWith("SimpleMU", StringComparison.OrdinalIgnoreCase));
+
 	private sealed class TelnetSession(
 		TelnetServer server,
 		TelnetEndpoint endpoint,
@@ -178,7 +192,8 @@ public partial class TelnetServer
 					AllowedEncodings = () => Encoding.GetEncodings().Where(encoding => encoding.CodePage is 65001 or 28591 or 20127),
 					CharsetOrder = [Encoding.UTF8, Encoding.Latin1, Encoding.ASCII]
 				}.OnCharsetChange(OnCharsetChangeAsync))
-				.AddPlugin<MCCPProtocol>()
+				.AddPlugin(new MCCPProtocol().WithMCCP2StartPause(
+					() => PausesAfterMccpStart(_publishedTerminalTypes) ? MccpStartPause : TimeSpan.Zero))
 				// RFC 1091 terminal type: the only way a client names itself over plain telnet, and what
 				// terminfo() reports as the client. Without it every connection is "unknown".
 				.AddPlugin(terminalTypeProtocol)
