@@ -35,6 +35,7 @@ Two version numbers matter:
 
 ### Fixed
 
+- The portal's "The game was updated" notice sits on a solid background in the theme's text colour, so the page behind it no longer shows through.
 - SimpleMU no longer shows garbled text once compression (MCCP2) starts. The server now waits 150 ms after telling a client that compression is starting, for any client that has not yet named itself or names itself as SimpleMU (TelnetNegotiationCore 4.16.0).
 - `@mail/list` with a message list that picks some messages (`unread`, `*Alice`, a range) numbers each message by its place in its folder, the number `@mail` reads it by, instead of counting the rows shown.
 - Play and the portal's terminal connect on a phone without a reload. Chrome on Android can end the browser's shared worker, which holds the game connection for the tabs, while the browser is in the background; a page that came back went on asking it to connect and never heard back, and Try now asked it again. The page now checks the worker answers, and asks a new one, or opens the connection itself, when it does not.
