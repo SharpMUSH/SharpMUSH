@@ -137,4 +137,20 @@ public class AdminThemesModesTests : TrackingBunitContext
 				throw new InvalidOperationException("preview not redrawn");
 		});
 	}
+
+	[Test]
+	public async Task TheCardHeadingBandIsOffUntilSwitchedOnAndThenShowsItsInks()
+	{
+		var cut = RenderEditor();
+		await ChooseAsync(cut, ThemeStyles.Complex);
+		cut.WaitForElement("#theme-card-head");
+
+		await Assert.That(cut.FindAll($"#theme-card-head [data-token='{ThemeTokens.CardHead}']")).IsEmpty();
+
+		await cut.Find("#theme-card-head input[type='checkbox']").ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = true });
+
+		var band = cut.WaitForElement($"#theme-card-head [data-token='{ThemeTokens.CardHead}'] .adm-theme-hex");
+		await Assert.That(band.GetAttribute("value")).IsEqualTo(ThemeResolver.Resolve(BuiltInThemes.Fantasy).Token(ThemeTokens.Surface2));
+		await Assert.That(cut.Find("#theme-card-head [data-sample='card-head']").GetAttribute("style")).Contains("background:");
+	}
 }

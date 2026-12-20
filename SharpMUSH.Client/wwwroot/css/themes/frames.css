@@ -36,6 +36,12 @@
 	--tile-edge: initial;
 	--tile-shadow: initial;
 }
+/* A theme that colours its card heading band (the card-head token) gets the band from the portal (--card-head-bg) with
+   the title, text and links on it worked out to read on it (--card-title-ink, --card-head-ink, --card-head-link). Here
+   the band takes the card's top corners. A frame's own rules, below, may shape it otherwise. */
+[data-card-head="filled"] {
+	--card-head-radius: calc(var(--radius-card) - var(--card-border-width)) calc(var(--radius-card) - var(--card-border-width)) 0 0;
+}
 [data-frame-marks="none"] { --card-marks: none; }
 [data-frame-shadow="none"] { --card-shadow: none; }
 
@@ -690,11 +696,15 @@
 	--tile-edge: var(--card-border-width) solid var(--text);
 	--tile-shadow: var(--card-shadow);
 }
-/* Field guide: the buttons a card sets in its head (Refresh, Edit) sit on the band too, so they take its ink rather
-   than the page's, which is chosen for the card's surface. */
-[data-frame-marks="field-guide"] .kit-card-head .mud-button-root:is(.mud-button-outlined, .mud-button-text, .mud-icon-button):not(:disabled, .mud-disabled) {
+/* A coloured heading band (Field guide, or a theme's card-head colour): the buttons a card sets in its head (Refresh,
+   Edit) and its links sit on the band too, so they take its ink rather than the page's, which is chosen for the
+   card's surface. */
+:is([data-frame-marks="field-guide"], [data-card-head="filled"]) .kit-card-head .mud-button-root:is(.mud-button-outlined, .mud-button-text, .mud-icon-button):not(:disabled, .mud-disabled) {
 	color: var(--card-head-ink);
 	border-color: color-mix(in srgb, var(--card-head-ink) 70%, transparent);
+}
+[data-card-head="filled"] .kit-card-head a:not(.mud-button-root) {
+	color: var(--card-head-link);
 }
 
 /* Device: three lights along the top of the bezel, the first one lit in the accent, as on a handheld partner device. */

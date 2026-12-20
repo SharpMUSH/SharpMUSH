@@ -260,4 +260,20 @@ public class ThemeStylesheetTests
 
 		await Assert.That(theme.Token("code-bg")).IsEqualTo("#0c0b0a");
 	}
+
+	[Test]
+	public async Task AStylesheetMaySetTheCardHeadingBandInAPlainRootRule()
+	{
+		await Assert.That(ThemeStylesheet.ColorOverrides(":root { --card-head: #dcbd88; }")[ThemeTokens.CardHead]).IsEqualTo("#dcbd88");
+		await Assert.That(ThemeStylesheet.Validate(":root { --card-head: #dcbd88; --card-head-bg: url(/x.webp), var(--card-head); }")).IsEmpty();
+		await Assert.That(ThemeStylesheet.Validate(".kit-card { --card-head: #dcbd88; }"))
+			.Contains("Set --card-head only in a plain :root rule, as a #rrggbb colour, so the contrast report can check it.");
+
+		var theme = BuiltInThemes.Phosphor with
+		{
+			Tokens = new Dictionary<string, string>(BuiltInThemes.Phosphor.Tokens) { [ThemeStyles.Mode] = ThemeStyles.Custom },
+			Stylesheet = ":root { --card-head: #dcbd88; }",
+		};
+		await Assert.That(ThemeResolver.Resolve(theme).Parts[ThemeStyles.CardHead]).IsEqualTo(ThemeStyles.CardHeadFilled);
+	}
 }

@@ -18,7 +18,7 @@
 	font-size: var(--text-xs);
 	letter-spacing: var(--kicker-tracking);
 	text-transform: uppercase;
-	color: var(--text-faint);
+	color: var(--kicker-ink, var(--text-faint));
 }
 
 .kit-page-title {

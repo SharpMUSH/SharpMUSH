@@ -8477,6 +8477,27 @@
   <data name="AdmThemesDecorativeHint" xml:space="preserve">
     <value>Two more colours the drawings use. They never carry text, so they need no contrast.</value>
   </data>
+  <data name="AdmThemesCardHead" xml:space="preserve">
+    <value>Card heading</value>
+  </data>
+  <data name="AdmThemesCardHeadHint" xml:space="preserve">
+    <value>A colour for the band across the top of every card. The title, text, links and buttons on it are worked out to read on it.</value>
+  </data>
+  <data name="AdmThemesCardHeadOn" xml:space="preserve">
+    <value>Colour the card heading band</value>
+  </data>
+  <data name="AdmThemeTokenCardHead" xml:space="preserve">
+    <value>Card heading band</value>
+  </data>
+  <data name="AdmThemesCardHeadTitle" xml:space="preserve">
+    <value>Card title</value>
+  </data>
+  <data name="AdmThemesCardHeadSub" xml:space="preserve">
+    <value>A line under it</value>
+  </data>
+  <data name="AdmThemesCardHeadLink" xml:space="preserve">
+    <value>a link</value>
+  </data>
   <data name="AdmThemeTokenAccent2" xml:space="preserve">
     <value>Decorative 1</value>
   </data>

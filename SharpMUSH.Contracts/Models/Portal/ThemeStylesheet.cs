@@ -64,6 +64,8 @@ public static partial class ThemeStylesheet
 			(ThemeTokens.Surface3, "Sidebars and the top bar."),
 			(ThemeTokens.Rail, "The icon rail."),
 			("card-bg", "A card's background; may be a gradient or layered images."),
+			(ThemeTokens.CardHead, "The band across the top of a card, behind its title. Optional; set, the title, text, links and buttons on it are worked out to read on it."),
+			("card-head-bg", "The band's background layers; the card-head colour when that is set. May be a gradient or layered images over var(--card-head)."),
 			("code-bg", "Code blocks, help examples and the softcode console."),
 		]),
 		("Text", [
@@ -73,6 +75,10 @@ public static partial class ThemeStylesheet
 			("rail-ink", "Icons on the icon rail; derived from secondary text so it reads on the rail."),
 			("title-color", "Page and card titles."),
 			("code-text", "Text in code blocks."),
+			("card-title-ink", "A card's title; derived from body text so it reads on the card-head band when that is set."),
+			("card-head-ink", "Secondary text and buttons on the card-head band; derived from secondary text."),
+			("card-head-link", "Links on the card-head band; derived from the accent."),
+			("kicker-ink", "The small line above a page title; hints' colour by default."),
 		]),
 		("Lines", [
 			(ThemeTokens.Border, "Borders and table lines."),
@@ -116,6 +122,9 @@ public static partial class ThemeStylesheet
 			("card-border-style", "A card's border style."),
 			("card-border-width", "A card's border width."),
 			("card-shadow", "A card's shadow."),
+			("button-fill", "Background layers on primary filled buttons, over the accent: gradients or pictures."),
+			("button-ink", "The words on primary filled buttons."),
+			("button-shadow", "Filled buttons' shadow and edge."),
 			("elev-1", "The shadow a lifted card stands on."),
 			("shadow", "The general raised shadow."),
 		]),
@@ -165,6 +174,7 @@ public static partial class ThemeStylesheet
 		["font-title-weight"] = "700",
 		["font-kicker"] = "var(--font-ui)",
 		["kicker-tracking"] = "0.12em",
+		["kicker-ink"] = "var(--text-faint)",
 		["elev-1"] = "inset 0 1px 0 rgba(255, 240, 220, 0.05), 0 1px 2px rgba(0, 0, 0, 0.5), 0 10px 28px -8px rgba(0, 0, 0, 0.6)",
 		["logo-inner"] = "color-mix(in srgb, var(--accent) 70%, var(--text))",
 	};
@@ -234,7 +244,7 @@ public static partial class ThemeStylesheet
 		var readable = Readable(declared);
 		var unreadable = TokenDeclarationPattern().Matches(declared)
 			.Select(m => m.Groups["name"].Value)
-			.Where(ThemeTokens.Editable.Contains)
+			.Where(IsColorToken)
 			.GroupBy(name => name)
 			.Where(g => g.Count() > readable.GetValueOrDefault(g.Key))
 			.Select(g => $"--{g.Key}")
@@ -275,13 +285,16 @@ public static partial class ThemeStylesheet
 			foreach (Match declaration in ColorDeclarationPattern().Matches(root.Groups["body"].Value))
 			{
 				var name = declaration.Groups["name"].Value;
-				if (ThemeTokens.Editable.Contains(name) && ThemeColor.TryParse(declaration.Groups["value"].Value, out var color))
+				if (IsColorToken(name) && ThemeColor.TryParse(declaration.Groups["value"].Value, out var color))
 				{
 					yield return (name, color.Hex);
 				}
 			}
 		}
 	}
+
+	/// <summary>A colour token the contrast report reads from a stylesheet: one of the theme's colours or its grounds.</summary>
+	private static bool IsColorToken(string name) => ThemeTokens.Editable.Contains(name) || ThemeTokens.Grounds.Contains(name);
 
 	/// <summary>How many times each colour token is set where <see cref="ColorOverrides"/> reads it.</summary>
 	private static Dictionary<string, int> Readable(string bare)
@@ -349,7 +362,9 @@ public static partial class ThemeStylesheet
 					: SheetDefaults.GetValueOrDefault(name);
 				css.Append(CultureInfo.InvariantCulture, $"\t/* {what} */\n");
 				// A part's variables are set by the rules under the theme's parts, below; name them here.
-				css.Append(value is null || value.Length > 120 || value.Contains("*/", StringComparison.Ordinal)
+				css.Append(value is null && (ThemeTokens.Grounds.Contains(name) || name == "card-head-link")
+					? $"\t/* --{name}: (not set); */\n"
+					: value is null || value.Length > 120 || value.Contains("*/", StringComparison.Ordinal)
 					? $"\t/* --{name}: (set by the theme's parts); */\n"
 					: $"\t/* --{name}: {value}; */\n");
 			}

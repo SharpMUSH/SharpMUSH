@@ -252,6 +252,24 @@
                                                          OnChange="value => SetToken(token, value)" />
                                     }
                                 </div>
+                                <h4 class="adm-theme-subtitle">@Loc["AdmThemesCardHead"]</h4>
+                                <p class="adm-theme-hint">@Loc["AdmThemesCardHeadHint"]</p>
+                                <div class="adm-theme-tokens" id="theme-card-head">
+                                    <MudSwitch T="bool" Value="@_draft.Tokens.ContainsKey(ThemeTokens.CardHead)" ValueChanged="SetCardHeadOn"
+                                               Label="@Loc["AdmThemesCardHeadOn"]" Color="Color.Primary" Disabled="locked" id="theme-card-head-on" />
+                                    @if (_draft.Tokens.TryGetValue(ThemeTokens.CardHead, out var cardHead))
+                                    {
+                                        <ThemeTokenInput Token="@ThemeTokens.CardHead" Label="@Loc[TokenKey(ThemeTokens.CardHead)]" Value="@cardHead" Disabled="locked"
+                                                         OnChange="value => SetToken(ThemeTokens.CardHead, value)" />
+                                        var resolved = Draft;
+                                        <span class="adm-theme-contrast-sample adm-theme-card-head-sample" data-sample="card-head"
+                                              style="@($"background:{resolved.Token("card-head-bg")};border-color:{resolved.Token(ThemeTokens.Border)}")">
+                                            <span style="@($"color:{resolved.Token("card-title-ink")}")">@Loc["AdmThemesCardHeadTitle"]</span>
+                                            <span style="@($"color:{resolved.Token("card-head-ink")}")">@Loc["AdmThemesCardHeadSub"]</span>
+                                            <span style="@($"color:{resolved.Token("card-head-link")}")">@Loc["AdmThemesCardHeadLink"]</span>
+                                        </span>
+                                    }
+                                </div>
                             }
                         </section>
 
@@ -674,6 +692,21 @@
         if (SharpMUSH.Library.Models.Portal.ThemeColor.TryParse(value, out var color))
         {
             _draft!.Tokens[token] = color.Hex;
+        }
+
+        Edited();
+    }
+
+    /// <summary>On, the card heading band starts in the theme's raised-row colour; off, the theme leaves the band to its frame.</summary>
+    private void SetCardHeadOn(bool on)
+    {
+        if (on)
+        {
+            _draft!.Tokens.TryAdd(ThemeTokens.CardHead, Draft.Token(ThemeTokens.Surface2));
+        }
+        else
+        {
+            _draft!.Tokens.Remove(ThemeTokens.CardHead);
         }
 
         Edited();
