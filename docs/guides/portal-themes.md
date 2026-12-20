@@ -237,8 +237,7 @@ first choice of each, which is how the portal looked before they existed:
   ones glowing in the bar's colour).
 - **Motion** (`motion`): how cards and menu lines arrive and what loops. `calm` (fades only), `still` (nothing moves,
   not even the atmosphere), `snappy` (cards rise, menu lines slide in), `drift` (the background drifts slowly),
-  `wobble` (cards are dealt in, the current line floats and tilts), `bob` (the current line bobs), `unfurl` (cards open downward like a scroll), `nudge` (cards rise, and the
-  current line's marker nudges back and forth toward it, as a pointer does; made for the `hand` selection). Arrivals use
+  `wobble` (cards are dealt in, the current line floats and tilts), `bob` (the current line bobs), `unfurl` (cards open downward like a scroll). Theme style packages add more, such as Nudge in Wayfinder Styles. Arrivals use
   `--duration-enter`, which reduced motion zeroes; under reduced motion, or with the player's reduce-motion toggle,
   `globals.css` also stops every loop.
 - **Atmosphere** (`atmosphere`): a layer `ThemeTexture` draws over the texture and under the page. `none`,

@@ -118,8 +118,8 @@ public class ThemeStylePackageTests
 
 	[Test]
 	public async Task AChoiceCannotTakeABuiltInName()
-		=> await Assert.That(Errors(Manifest(choices: Choice("motion", "nudge", "My nudge", "styles/sway.css"))).Single())
-			.IsEqualTo("theme_styles[0].name: 'nudge' is already a built-in motion choice.");
+		=> await Assert.That(Errors(Manifest(choices: Choice("motion", "bob", "My bob", "styles/sway.css"))).Single())
+			.IsEqualTo("theme_styles[0].name: 'bob' is already a built-in motion choice.");
 
 	[Test]
 	public async Task AChoiceNameIsLowerCase()

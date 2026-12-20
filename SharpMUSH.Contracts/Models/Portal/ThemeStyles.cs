@@ -293,7 +293,7 @@ public static class ThemeStyles
 		[Buttons] = ["standard", "skew", "keycap", "notch", "bar", "brush", "capsule", "console", "plaque", "seal", "lacquer", "ink", "pill", "lightring", "blade", "neon"],
 		[Material] = ["solid", "glass", "hologram", "veil", "cardstock", "felt", "wood", "lcd", "silk", "bamboo", "lacquer", "washi", "lightline", "gradient"],
 		[Meters] = ["bar", "segmented", "slanted", "pips", "hairline", "vital", "abacus", "arrows", "brush", "route", "slats", "orbs"],
-		[Motion] = ["calm", "still", "snappy", "drift", "wobble", "bob", "unfurl", "nudge"],
+		[Motion] = ["calm", "still", "snappy", "drift", "wobble", "bob", "unfurl"],
 		[Atmosphere] = ["none", "vignette", "fog", "embers", "motes", "crt", "slashes", "datastream", "sky-lanterns", "smoke", "petals", "circuit", "heartbeat",
 			"neon-rain", "sweep", "glint", "radar", "orbit", "twinkle", "blink", "starlight", "stage-lights", "beacon", "rays"],
 		// Light on the page itself: the page title's loop and a still lit edge on cards; never motion on a card.

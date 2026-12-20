@@ -29,12 +29,6 @@
 	50% { rotate: 1.5deg; translate: 0 -3px; }
 }
 
-/* A pointer nudging back and forth at what it points to. */
-@keyframes theme-nudge {
-	0%, 100% { translate: 0 0; }
-	50% { translate: -2px 0; }
-}
-
 @keyframes theme-bob {
 	0%, 100% { translate: 0 0; }
 	50% { translate: 0 -3px; }
@@ -171,19 +165,6 @@
 	--select-mark-motion: none;
 	--texture-motion: none;
 	--ambient-play: running;
-}
-
-/* Nudge: cards rise, and the current line's marker nudges back and forth toward it, as a pointer showing what it points
-   at. Best with the hand, but any marker moves. */
-[data-motion="nudge"] {
-	--card-enter: theme-rise var(--duration-enter) var(--ease-enter) both;
-	--nav-enter: none;
-	--select-motion: none;
-	--select-mark-motion: theme-nudge 1.8s ease-in-out infinite;
-	--texture-motion: none;
-	--ambient-play: running;
-	--ambient-flow: initial;
-	--ambient-rest: var(--no-drawing);
 }
 
 /* ── Atmosphere ── */
