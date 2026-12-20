@@ -2337,6 +2337,15 @@ pre.ms-preformatted:has(> [style*="background-color"]) {
 	}
 }
 
+/* /client under touch chrome: the character theme area fills the window (the header and rail have stepped away),
+   so the page's own texture and atmosphere are covered everywhere. They go rather than animate unseen beneath the
+   area's own, so a phone repaints one full-window layer of moving light (neon rain) each frame, not two. */
+@media (max-width: 760px), (pointer: coarse) {
+	.phosphor-shell:has(> .phosphor-content-col > .phosphor-main > .phosphor-page > .character-theme-area > .play-route:not([hidden]) > .kit-section-body > .play) > :is(.theme-texture, .theme-atmosphere) {
+		display: none;
+	}
+}
+
 /* ══ SHORT LANDSCAPE: a phone held sideways is short of height, not width. The touch header turns into a
    rail down the left edge — the same buttons, stacked — so the page keeps the full height. Touch chrome
    only (the condition above, ANDed with the shape); a mouse desktop already has the rail. An upright phone
