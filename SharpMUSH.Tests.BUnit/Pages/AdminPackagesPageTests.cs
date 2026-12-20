@@ -128,7 +128,7 @@ internal sealed class AdminPackagesApiHandler : HttpMessageHandler
 			var phosphor = BuiltInThemes.Phosphor;
 			var response = new PortalThemesResponse([
 				phosphor,
-				new PortalTheme("dusk", "Dusk", true, true, new Dictionary<string, string>(phosphor.Tokens) { [ThemeStyles.Motion] = "sway" }),
+				new PortalTheme("dusk", "Dusk", true, true, new Dictionary<string, string>(phosphor.Tokens) { [ThemeStyles.Motion] = "gentle-motion/sway" }),
 				new PortalTheme("dawn", "Dawn", false, true, BuiltInThemes.Daylight.Tokens)
 			], "phosphor", "daylight")
 			{

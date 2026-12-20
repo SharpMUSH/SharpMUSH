@@ -16227,6 +16227,9 @@
   <data name="AdmThemesPackageChoice" xml:space="preserve">
     <value>{0}: {1}, from the {2} package.</value>
   </data>
+  <data name="AdmThemesBuiltInChoices" xml:space="preserve">
+    <value>Built-in</value>
+  </data>
   <data name="PkgKindLayoutStyle" xml:space="preserve">
     <value>Layout style</value>
   </data>

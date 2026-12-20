@@ -64,21 +64,14 @@ public class ThemeStyleChoiceService(IExpandedObjectDataService data)
 	/// <summary>
 	/// Replaces the choices <paramref name="packageId"/> installed with <paramref name="choices"/>, which keep their place
 	/// in the list when they were there before. Answers the asset ids the choices it drops or replaces no longer use, for
-	/// the caller to delete once the change is recorded; refused when another package's choice of the same setting has
-	/// one of their names or labels.
+	/// the caller to delete once the change is recorded. Each package's choices are its own (their values start with the
+	/// package id), so no other package's choice stands in their way.
 	/// </summary>
 	public async ValueTask<Result<IReadOnlyList<string>>> ReplacePackageChoicesAsync(string packageId, IReadOnlyList<StoredStyleChoice> choices)
 	{
 		Result<IReadOnlyList<string>> result = new Error<string>("Not saved.");
 		await ChangeAsync(stored =>
 		{
-			if (ThemeStyleChoicePlan.Compute(stored, packageId, choices.Select(Identity).ToList(), [])
-				.FirstOrDefault(change => change.Action == PackageThemeAction.Blocked) is { } blocked)
-			{
-				result = new Error<string>($"{blocked.Setting} choice {blocked.Name}: {blocked.Detail}");
-				return false;
-			}
-
 			var before = stored.Choices.Where(choice => choice.Package == packageId).ToList();
 			var kept = choices.SelectMany(choice => choice.Assets).ToHashSet(StringComparer.Ordinal);
 			var merged = new List<StoredStyleChoice>();
@@ -101,8 +94,6 @@ public class ThemeStyleChoiceService(IExpandedObjectDataService data)
 		});
 		return result;
 	}
-
-	private static (string Setting, string Name, string Label) Identity(StoredStyleChoice choice) => (choice.Setting, choice.Name, choice.Label);
 
 	private async ValueTask<ThemeStyleChoicesData> LoadAsync()
 		=> await data.GetExpandedServerDataAsync<ThemeStyleChoicesData>() ?? new ThemeStyleChoicesData();
@@ -134,28 +125,20 @@ public static class ThemeStyleChoicePlan
 {
 	/// <summary>
 	/// The changes that installing <paramref name="choices"/> as <paramref name="packageId"/>'s would make to
-	/// <paramref name="stored"/>. A choice is blocked when another package's choice of the same setting has its name or
-	/// its label. A removal names the themes in <paramref name="themes"/> that use the choice, which then show the
+	/// <paramref name="stored"/>. A choice's value starts with its package id, so another package's choices never block
+	/// it. A removal names the themes in <paramref name="themes"/> that use the choice, which then show the
 	/// setting's first choice.
 	/// </summary>
 	public static IReadOnlyList<PackageThemeStyleChange> Compute(ThemeStyleChoicesData stored, string packageId,
 		IReadOnlyList<(string Setting, string Name, string Label)> choices, IEnumerable<PortalTheme> themes)
 	{
-		var others = stored.Choices.Where(choice => choice.Package != packageId).ToList();
 		var owned = stored.Choices.Where(choice => choice.Package == packageId).ToList();
 		var changes = new List<PackageThemeStyleChange>();
 		foreach (var (setting, name, label) in choices)
 		{
-			var blocked = others.FirstOrDefault(choice => choice.Setting == setting && choice.Name == name) is { } sameName
-				? $"The {sameName.Package} package already adds the {setting} choice '{name}'."
-				: others.FirstOrDefault(choice => choice.Setting == setting && string.Equals(choice.Label, label, StringComparison.OrdinalIgnoreCase)) is { } sameLabel
-					? $"The {sameLabel.Package} package's {setting} choice is already labelled '{sameLabel.Label}'."
-					: null;
 			changes.Add(new PackageThemeStyleChange(setting, name, label,
-				blocked is not null ? PackageThemeAction.Blocked
-				: owned.Any(choice => choice.Setting == setting && choice.Name == name) ? PackageThemeAction.Update
-				: PackageThemeAction.Add,
-				blocked));
+				owned.Any(choice => choice.Setting == setting && choice.Name == name) ? PackageThemeAction.Update : PackageThemeAction.Add,
+				null));
 		}
 
 		var themeList = themes.ToList();
@@ -169,7 +152,8 @@ public static class ThemeStyleChoicePlan
 	public static string RemovalDetail(StoredStyleChoice choice, IReadOnlyList<PortalTheme> themes)
 	{
 		var fallback = ThemeStyles.Defaults[choice.Setting];
-		var users = themes.Where(theme => theme.Tokens.GetValueOrDefault(choice.Setting) == choice.Name).Select(theme => theme.Name).ToList();
+		var value = ThemeStyleChoice.ValueOf(choice.Package, choice.Name);
+		var users = themes.Where(theme => theme.Tokens.GetValueOrDefault(choice.Setting) == value).Select(theme => theme.Name).ToList();
 		return users.Count == 0
 			? "No theme uses it."
 			: $"{string.Join(", ", users)} {(users.Count == 1 ? "uses" : "use")} it and will show the {choice.Setting} choice '{fallback}' instead.";

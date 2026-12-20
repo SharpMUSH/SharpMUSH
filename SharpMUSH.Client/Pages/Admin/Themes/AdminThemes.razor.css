@@ -212,12 +212,7 @@
 	gap: var(--space-4);
 }
 
-/* A theme style package's choice: the package that adds it, after its label in the menu, and a line under the menus for
-   each one the theme uses. */
-.adm-theme-choice-package {
-	color: var(--text-dim);
-}
-
+/* A line under the menus for each style pack choice the theme uses. */
 .adm-theme-choice-notes {
 	margin: var(--space-3) 0 0;
 	padding: 0;

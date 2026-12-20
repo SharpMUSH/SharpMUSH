@@ -225,22 +225,30 @@
                                 {
                                     <MudSelect T="string" Value="@StyleValue(key)" ValueChanged="v => SetStyle(key, v)" Label="@Loc[StyleKey(key)]"
                                                Disabled="locked" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" id="@($"theme-style-{key}")">
-                                        @foreach (var choice in Catalog.Choices[key])
+                                        @if (Catalog.ByPackage(key) is { Count: > 0 } packs)
+                                        {
+                                            <MudListSubheader Class="adm-theme-choice-group" data-pack="">@Loc["AdmThemesBuiltInChoices"]</MudListSubheader>
+                                        }
+                                        @foreach (var choice in ThemeStyles.Choices[key])
                                         {
                                             <MudSelectItem T="string" Value="@choice">
                                                 @if (key == ThemeStyles.FontDisplay)
                                                 {
                                                     <span class="adm-theme-face" data-font-display="@choice">@FaceName(choice)</span>
                                                 }
-                                                else if (Catalog.Find(key, choice) is { } added)
-                                                {
-                                                    @added.Label <span class="adm-theme-choice-package">· @(added.PackageTitle ?? added.Package)</span>
-                                                }
                                                 else
                                                 {
                                                     @Loc[ChoiceKey(key, choice)]
                                                 }
                                             </MudSelectItem>
+                                        }
+                                        @foreach (var pack in Catalog.ByPackage(key))
+                                        {
+                                            <MudListSubheader Class="adm-theme-choice-group" data-pack="@pack.Key">@(pack.First().PackageTitle ?? pack.Key)</MudListSubheader>
+                                            @foreach (var added in pack)
+                                            {
+                                                <MudSelectItem T="string" Value="@added.Value">@added.Label</MudSelectItem>
+                                            }
                                         }
                                     </MudSelect>
                                 }

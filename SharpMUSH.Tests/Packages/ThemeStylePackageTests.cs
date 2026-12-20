@@ -117,9 +117,9 @@ public class ThemeStylePackageTests
 			.StartsWith("theme_styles[0].setting: 'frame' is not a setting a package can add to: one of corners, texture,");
 
 	[Test]
-	public async Task AChoiceCannotTakeABuiltInName()
-		=> await Assert.That(Errors(Manifest(choices: Choice("motion", "bob", "My bob", "styles/sway.css"))).Single())
-			.IsEqualTo("theme_styles[0].name: 'bob' is already a built-in motion choice.");
+	public async Task AChoiceMayShareABuiltInChoicesName()
+		=> await Assert.That(Errors(Manifest(choices: Choice("motion", "bob", "My bob", "styles/sway.css"))))
+			.IsEmpty().Because("themes name it gentle-motion/bob, which no built-in choice is");
 
 	[Test]
 	public async Task AChoiceNameIsLowerCase()
@@ -155,7 +155,7 @@ public class ThemeStylePackageTests
 			  - id: dusk
 			    name: Dusk
 			    dark: true
-			    tokens: { {{tokens}}, motion: sway }
+			    tokens: { {{tokens}}, motion: gentle-motion/sway }
 			""";
 
 		await Assert.That(Errors(yaml)).IsEmpty().Because("the installer checks the choice against the game's packages");
@@ -232,10 +232,10 @@ public class ThemeStylePackageTests
 		const string css = ":scope { --card-enter: theme-rise 1s both; --select-mark-motion: pulse 2s infinite; --select-mark-mask: url(images/pulse.svg); content: \"pulse\"; }\n"
 			+ "@keyframes pulse { 50% { scale: 1.2; } }";
 
-		var own = ThemeStyleChoiceCss.OwnKeyframes(css, ThemeStyleChoiceCss.PrefixFor("motion", "glow"));
+		var own = ThemeStyleChoiceCss.OwnKeyframes(css, ThemeStyleChoiceCss.PrefixFor("motion", "glow-pack", "glow"));
 
-		await Assert.That(own).IsEqualTo(":scope { --card-enter: theme-rise 1s both; --select-mark-motion: choice-motion-glow--pulse 2s infinite; --select-mark-mask: url(images/pulse.svg); content: \"pulse\"; }\n"
-			+ "@keyframes choice-motion-glow--pulse { 50% { scale: 1.2; } }");
+		await Assert.That(own).IsEqualTo(":scope { --card-enter: theme-rise 1s both; --select-mark-motion: choice-motion_glow-pack_glow--pulse 2s infinite; --select-mark-mask: url(images/pulse.svg); content: \"pulse\"; }\n"
+			+ "@keyframes choice-motion_glow-pack_glow--pulse { 50% { scale: 1.2; } }");
 	}
 
 	[Test]
@@ -311,31 +311,62 @@ public class ThemeStylePackageTests
 		var catalog = new ThemeStyleCatalog([SwayChoice]);
 
 		await Assert.That(catalog.Choices[ThemeStyles.Motion][0]).IsEqualTo(ThemeStyles.Defaults[ThemeStyles.Motion]);
-		await Assert.That(catalog.Choices[ThemeStyles.Motion][^1]).IsEqualTo("sway");
-		await Assert.That(catalog.IsValid(ThemeStyles.Motion, "sway")).IsTrue();
-		await Assert.That(ThemeStyleCatalog.BuiltIn.IsValid(ThemeStyles.Motion, "sway")).IsFalse();
+		await Assert.That(catalog.Choices[ThemeStyles.Motion][^1]).IsEqualTo("gentle-motion/sway");
+		await Assert.That(catalog.IsValid(ThemeStyles.Motion, "gentle-motion/sway")).IsTrue();
+		await Assert.That(catalog.IsValid(ThemeStyles.Motion, "sway")).IsFalse().Because("a pack's choice is named with its pack");
+		await Assert.That(ThemeStyleCatalog.BuiltIn.IsValid(ThemeStyles.Motion, "gentle-motion/sway")).IsFalse();
 	}
+
+	[Test]
+	public async Task TwoPacksMayEachHaveAChoiceOfTheSameName()
+	{
+		var other = new ThemeStyleChoice("motion", "sway", "Sway", "more-motion") { Css = Sway };
+		var catalog = new ThemeStyleCatalog([SwayChoice, other]);
+
+		await Assert.That(catalog.Choices[ThemeStyles.Motion].TakeLast(2)).IsEquivalentTo(["gentle-motion/sway", "more-motion/sway"]);
+		await Assert.That(catalog.Find(ThemeStyles.Motion, "more-motion/sway")).IsEqualTo(other);
+		await Assert.That(catalog.ByPackage(ThemeStyles.Motion).Select(pack => pack.Key)).IsEquivalentTo(["gentle-motion", "more-motion"]);
+	}
+
+	[Test]
+	public async Task AChoiceSharingABuiltInNameStaysApartFromIt()
+	{
+		var bob = new ThemeStyleChoice("motion", "bob", "My bob", "gentle-motion") { Css = Sway };
+		var catalog = new ThemeStyleCatalog([bob]);
+
+		await Assert.That(catalog.Find(ThemeStyles.Motion, "bob")).IsNull();
+		await Assert.That(catalog.Find(ThemeStyles.Motion, "gentle-motion/bob")).IsEqualTo(bob);
+	}
+
+	[Test]
+	[Arguments("sway")]
+	[Arguments("gentle-motion/")]
+	[Arguments("/sway")]
+	[Arguments("a/b/c")]
+	[Arguments("Gentle/sway")]
+	public async Task AThemePackageNamesAPackChoiceWithItsPack(string value)
+		=> await Assert.That(ThemeStyleCatalog.AnyAdded.IsValid(ThemeStyles.Motion, value)).IsFalse();
 
 	[Test]
 	public async Task AChoiceAppliesOnlyWhereItsAttributeIsAndStopsAtAnotherChoice()
 		=> await Assert.That(SwayChoice.ScopedCss).StartsWith(
-			"@layer themes{@scope ([data-motion=\"sway\"]) to ([data-motion]:not([data-motion=\"sway\"])){\n" + Sway);
+			"@layer themes{@scope ([data-motion=\"gentle-motion/sway\"]) to ([data-motion]:not([data-motion=\"gentle-motion/sway\"])){\n" + Sway);
 
 	[Test]
 	public async Task AThemeThatUsesAChoiceCarriesItsCssAndAttribute()
 	{
-		var theme = BuiltInThemes.Phosphor with { Tokens = new Dictionary<string, string>(BuiltInThemes.Phosphor.Tokens) { [ThemeStyles.Motion] = "sway" } };
+		var theme = BuiltInThemes.Phosphor with { Tokens = new Dictionary<string, string>(BuiltInThemes.Phosphor.Tokens) { [ThemeStyles.Motion] = "gentle-motion/sway" } };
 
 		var resolved = ThemeResolver.Resolve(theme, null, null, new ThemeStyleCatalog([SwayChoice]));
 
-		await Assert.That(resolved.Parts[ThemeStyles.Motion]).IsEqualTo("sway");
+		await Assert.That(resolved.Parts[ThemeStyles.Motion]).IsEqualTo("gentle-motion/sway");
 		await Assert.That(resolved.Css).Contains(SwayChoice.ScopedCss);
 	}
 
 	[Test]
 	public async Task AChoiceTheGameNoLongerHasFallsBackToTheDefault()
 	{
-		var theme = BuiltInThemes.Phosphor with { Tokens = new Dictionary<string, string>(BuiltInThemes.Phosphor.Tokens) { [ThemeStyles.Motion] = "sway" } };
+		var theme = BuiltInThemes.Phosphor with { Tokens = new Dictionary<string, string>(BuiltInThemes.Phosphor.Tokens) { [ThemeStyles.Motion] = "gentle-motion/sway" } };
 
 		var resolved = ThemeResolver.Resolve(theme);
 
@@ -405,7 +436,7 @@ public class ThemeStylePackageTests
 		await Assert.That(applied.Notes).Contains("Added the motion choice Sway. The theme editor offers it now.");
 		var listed = (await world.Themes.GetThemesAsync(includeUnpublished: false)).StyleChoices.Single();
 		await Assert.That((listed.Setting, listed.Name, listed.Label, listed.Package)).IsEqualTo(("motion", "sway", "Sway", "gentle-motion"));
-		await Assert.That(listed.Css).IsEqualTo(Sway.Replace("sway-mark", "choice-motion-sway--sway-mark"));
+		await Assert.That(listed.Css).IsEqualTo(Sway.Replace("sway-mark", "choice-motion_gentle-motion_sway--sway-mark"));
 		await Assert.That(world.Installed["gentle-motion"].Kind).IsEqualTo(PackageKind.ThemeStyle);
 		await Assert.That(world.Revisions.Single().Kind).IsEqualTo(PackageRevisionKind.Install);
 	}
@@ -428,25 +459,25 @@ public class ThemeStylePackageTests
 	public async Task AStaffThemeCanUseAnInstalledChoice()
 	{
 		using var world = new World();
-		var refused = (await world.Themes.CreateAsync(ThemeUsing("Rocking", "sway"))).Expect<Error<string>>();
+		var refused = (await world.Themes.CreateAsync(ThemeUsing("Rocking", "gentle-motion/sway"))).Expect<Error<string>>();
 		await world.ApplyAsync(Manifest());
 
-		var created = (await world.Themes.CreateAsync(ThemeUsing("Rocking", "sway"))).Expect<PortalTheme>();
+		var created = (await world.Themes.CreateAsync(ThemeUsing("Rocking", "gentle-motion/sway"))).Expect<PortalTheme>();
 
 		await Assert.That(refused.Value).StartsWith("Style 'motion' is one of");
-		await Assert.That(created.Tokens[ThemeStyles.Motion]).IsEqualTo("sway");
+		await Assert.That(created.Tokens[ThemeStyles.Motion]).IsEqualTo("gentle-motion/sway");
 	}
 
 	[Test]
-	public async Task AnotherPackagesChoiceOfTheSameNameBlocksThePlan()
+	public async Task AnotherPackagesChoiceOfTheSameNameInstallsBesideIt()
 	{
 		using var world = new World();
 		await world.ApplyAsync(Manifest());
 
-		var error = (await world.ApplyAsync(Manifest(), package: "more-motion")).Expect<Error<string>>();
+		(await world.ApplyAsync(Manifest(), package: "more-motion")).Expect<PackageApplyResult>();
 
-		await Assert.That(error.Value).StartsWith("Plan is blocked: motion choice sway: The gentle-motion package already adds the motion choice 'sway'.");
-		await Assert.That(world.Installed.ContainsKey("more-motion")).IsFalse();
+		var values = (await world.Choices.GetChoicesAsync()).Select(choice => choice.Value);
+		await Assert.That(values).IsEquivalentTo(["gentle-motion/sway", "more-motion/sway"]);
 	}
 
 	[Test]
@@ -454,7 +485,7 @@ public class ThemeStylePackageTests
 	{
 		using var world = new World();
 		await world.ApplyAsync(Manifest());
-		(await world.Themes.CreateAsync(ThemeUsing("Rocking", "sway"))).Expect<PortalTheme>();
+		(await world.Themes.CreateAsync(ThemeUsing("Rocking", "gentle-motion/sway"))).Expect<PortalTheme>();
 		var upgrade = (await PackageThemeFiles.LoadAsync(Parse(Manifest("1.1.0", choices: Choice("selection", "sparks", "Sparks",
 			"styles/sparks.css", images: "images/spark.svg"))).Expect<ParsedPackageManifest>().Manifest, Source())).Expect<PackageManifest>();
 
@@ -495,18 +526,18 @@ public class ThemeStylePackageTests
 			  - id: dusk
 			    name: Dusk
 			    dark: true
-			    tokens: { {{tokens}}, motion: sway }
+			    tokens: { {{tokens}}, motion: gentle-motion/sway }
 			""").Expect<ParsedPackageManifest>().Manifest;
 
 		var before = (await themeInstaller.PlanAsync(dusk)).Themes!.Single();
 		await Assert.That(before.Action).IsEqualTo(PackageThemeAction.Blocked);
 		await Assert.That(before.Detail).IsEqualTo(
-			"No installed style pack adds the motion choice 'sway'. Install the package that adds it first, and name it under depends.");
+			"No installed style pack adds the motion choice 'gentle-motion/sway'. Install the package that adds it first, and name it under depends.");
 
 		(await world.ApplyAsync(Manifest())).Expect<PackageApplyResult>();
 		var after = (await themeInstaller.PlanAsync(dusk)).Themes!.Single();
 		await Assert.That(after.Action).IsEqualTo(PackageThemeAction.Add);
-		await Assert.That(after.Tokens![ThemeStyles.Motion]).IsEqualTo("sway");
+		await Assert.That(after.Tokens![ThemeStyles.Motion]).IsEqualTo("gentle-motion/sway");
 	}
 
 	[Test]

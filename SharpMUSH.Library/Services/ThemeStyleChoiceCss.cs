@@ -85,8 +85,11 @@ public static class ThemeStyleChoiceCss
 		"forwards", "backwards", "both", "running", "paused",
 	};
 
-	/// <summary>The prefix <see cref="OwnKeyframes"/> gives a choice's animations: its setting and name.</summary>
-	public static string PrefixFor(string setting, string name) => $"choice-{setting}-{name}--";
+	/// <summary>
+	/// The prefix <see cref="OwnKeyframes"/> gives a choice's animations: its setting, package and name, apart by <c>_</c>,
+	/// which none of them may hold, so no two choices share one.
+	/// </summary>
+	public static string PrefixFor(string setting, string package, string name) => $"choice-{setting}_{package}_{name}--";
 
 	private sealed record Scanned(bool Important, IReadOnlyList<string> AtRules, IReadOnlySet<string> Keyframes, IReadOnlyList<string> UnnamedKeyframes, IReadOnlyList<(int Start, int Length)> Idents);
 

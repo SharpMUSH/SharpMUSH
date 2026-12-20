@@ -5,6 +5,7 @@ using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using MudBlazor;
 using MudBlazor.Services;
 using NSubstitute;
 using SharpMUSH.Client.Pages.Admin.Themes;
@@ -51,7 +52,7 @@ public class AdminThemesPackageChoiceTests : TrackingBunitContext
 			Id = "own",
 			Name = "Own",
 			BuiltIn = false,
-			Tokens = new Dictionary<string, string>(BuiltInThemes.Fantasy.Tokens) { [ThemeStyles.Motion] = "sway" }
+			Tokens = new Dictionary<string, string>(BuiltInThemes.Fantasy.Tokens) { [ThemeStyles.Motion] = "gentle-motion/sway" }
 		};
 		var json = JsonSerializer.Serialize(new PortalThemesResponse([own], "own", "own") { StyleChoices = [Sway] }, JsonSerializerOptions.Web);
 		var handler = new ThemesHandler(json);
@@ -85,6 +86,22 @@ public class AdminThemesPackageChoiceTests : TrackingBunitContext
 		await Assert.That(note.TextContent).Contains("The current line's marker rocks gently.");
 		await Assert.That(note.TextContent).Contains("AdmThemesPackageChoice");
 		await Assert.That(note.TextContent).Contains("gentle-motion");
+	}
+
+	[Test]
+	public async Task TheMenuListsBuiltInChoicesThenEachPacksUnderItsName()
+	{
+		var cut = Render<MudHarness>(p => p.AddChildContent<AdminThemes>());
+		cut.WaitForElement("#theme-package-choices");
+
+		var motion = cut.FindComponents<MudSelect<string>>()
+			.Single(select => select.FindComponents<MudSelectItem<string>>().Any(item => item.Instance.Value == "gentle-motion/sway"));
+
+		await Assert.That(motion.FindComponents<MudSelectItem<string>>().Select(item => item.Instance.Value))
+			.IsEquivalentTo((string[])[.. ThemeStyles.Choices[ThemeStyles.Motion], "gentle-motion/sway"]);
+		await Assert.That(motion.FindAll(".adm-theme-choice-group").Select(group => group.TextContent.Trim()))
+			.IsEquivalentTo(["AdmThemesBuiltInChoices", "gentle-motion"]);
+		await Assert.That(cut.FindAll(".adm-theme-choice-group[data-pack='gentle-motion']")).IsNotEmpty();
 	}
 }
 

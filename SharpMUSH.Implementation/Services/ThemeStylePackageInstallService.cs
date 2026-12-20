@@ -299,7 +299,7 @@ public sealed class ThemeStylePackageInstallService(
 		}
 
 		var stylesheet = ThemeStyleChoiceCss.OwnKeyframes(PackageThemeFiles.PointAt(css, choice.Images, image => addresses[image.File]),
-			ThemeStyleChoiceCss.PrefixFor(choice.Setting, choice.Name));
+			ThemeStyleChoiceCss.PrefixFor(choice.Setting, manifest.Name, choice.Name));
 		if (ThemeStylesheet.Validate(stylesheet).Concat(ThemeStyleChoiceCss.Problems(stylesheet)).ToList() is [_, ..] problems)
 		{
 			return new Error<string>($"Theme style files cannot be used: {choice.Key}: {string.Join(" ", problems)}");

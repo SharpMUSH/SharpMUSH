@@ -112,11 +112,6 @@ public partial class PackageManifestService
 				$"'{name}' is not a choice name: lower-case letters, digits and hyphens, starting with a letter, at most {ThemeStyleChoice.MaxNameLength} long."));
 			ok = false;
 		}
-		else if (setting is not null && ThemeStyles.Choices.TryGetValue(setting, out var builtIn) && builtIn.Contains(name!))
-		{
-			issues.Add(PackageManifestIssue.Error($"{path}.name", $"'{name}' is already a built-in {setting} choice."));
-			ok = false;
-		}
 
 		var label = string.Join(' ', ((entry.GetValueOrDefault("label") as string) ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 		if (label.Length is 0 or > ThemeStyleChoice.MaxLabelLength)
