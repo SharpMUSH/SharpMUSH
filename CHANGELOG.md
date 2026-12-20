@@ -28,6 +28,7 @@ Two version numbers matter:
 
 ### Fixed
 
+- With the Hand selection style (Materia Epic), the current line in a sidebar no longer makes the sidebar scroll sideways. The line steps in by narrowing, so it stays inside the sidebar and a long name ends in an ellipsis. In a sidebar collapsed to its icon strip, the current line shows no hand and does not step in.
 - Cyberpunk's neon rain no longer makes a phone flicker. The rain falls without the browser redrawing the window on every frame, and it looks the same as before. On a phone or tablet the multi-character client also stops drawing the page's own background, which Play covers completely.
 - Under the Field guide card frame (Wild Tamer), the buttons in a card's coloured heading band, such as Refresh on the account page, take the band's ink and read on it.
 - The installed portal app and its push notifications show the SharpMUSH logo; the portal no longer ships the Blazor template's icons.

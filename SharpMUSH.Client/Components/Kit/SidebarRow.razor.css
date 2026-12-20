@@ -61,6 +61,8 @@
 	border-radius: var(--select-radius, var(--radius-row));
 	box-shadow: var(--select-shadow, none);
 	transform: var(--select-lift, none);
+	margin-inline-start: var(--select-step, 0px);
+	width: calc(100% - var(--select-step, 0px));
 	text-shadow: var(--select-text-glow, none);
 	animation: var(--select-motion, none);
 	animation-play-state: var(--ambient-play, running);

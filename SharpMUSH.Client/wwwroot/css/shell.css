@@ -826,6 +826,7 @@
 	border-radius: var(--select-radius, var(--radius));
 	box-shadow: var(--select-shadow, none);
 	transform: var(--select-lift, none);
+	margin-inline-start: var(--select-step, 0px);
 	text-shadow: var(--select-text-glow, none);
 	animation: var(--nav-enter), var(--select-motion);
 	animation-play-state: running, var(--ambient-play);
