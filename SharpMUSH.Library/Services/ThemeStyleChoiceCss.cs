@@ -94,7 +94,7 @@ public static class ThemeStyleChoiceCss
 	/// Reads the sheet as a browser tokenizes it, far enough to find its at-rules, the names its <c>@keyframes</c> rules
 	/// declare, any <c>!important</c>, and the plain identifiers that could name an animation: those in the value of
 	/// <c>animation</c>, <c>animation-name</c> or a custom property (outside comments, strings, <c>url()</c>, <c>#</c>
-	/// hashes and a number's unit). An identifier with an escape in it is skipped, so it is never renamed.
+	/// hashes, a number's unit and a function's name, such as <c>steps(</c>). An identifier with an escape in it is skipped, so it is never renamed.
 	/// </summary>
 	private static Scanned Scan(string css)
 	{
@@ -174,7 +174,8 @@ public static class ThemeStyleChoiceCss
 				}
 
 				var unit = start > 0 && (char.IsAsciiDigit(css[start - 1]) || css[start - 1] == '.');
-				if (!escaped && !unit && (afterKeyframes || animationValue))
+				var function = At(css, i) == '(';
+				if (!escaped && !unit && (afterKeyframes || (animationValue && !function)))
 				{
 					idents.Add((start, length));
 					if (afterKeyframes)

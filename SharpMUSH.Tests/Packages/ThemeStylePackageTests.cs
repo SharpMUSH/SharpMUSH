@@ -286,6 +286,12 @@ public class ThemeStylePackageTests
 			.Contains($"@keyframes {name} is not allowed in a style choice: '{name}' is also a word of the animation property, so name it another way.");
 
 	[Test]
+	public async Task AFunctionWithTheSameNameAsAnAnimationIsLeftAlone()
+		=> await Assert.That(ThemeStyleChoiceCss.OwnKeyframes(
+				"@keyframes steps { to { opacity: .5; } } :scope { animation: steps 1s steps(2, end); }", "p--"))
+			.IsEqualTo("@keyframes p--steps { to { opacity: .5; } } :scope { animation: p--steps 1s steps(2, end); }");
+
+	[Test]
 	public async Task AStylesheetDeclaringNoAnimationIsUnchanged()
 		=> await Assert.That(ThemeStyleChoiceCss.OwnKeyframes(Sparks, "choice-selection-sparks--")).IsEqualTo(Sparks);
 
