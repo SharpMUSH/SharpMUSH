@@ -632,7 +632,17 @@
 	z-index: 1350;
 	width: max-content;
 	max-width: calc(100vw - 32px);
+	border-radius: var(--radius);
 	box-shadow: var(--shadow-pop);
+}
+
+/* MudAlert's text variant paints the info colour at hover opacity, which floats see-through over the page; the
+   banner lies on an opaque surface tinted with it instead, in the theme's body ink. */
+.game-update-banner .mud-alert {
+	background: color-mix(in srgb, var(--info) 14%, var(--surface-2));
+	color: var(--text);
+	border: 1px solid var(--info);
+	border-radius: var(--radius);
 }
 
 .game-update-banner .mud-alert-message {
