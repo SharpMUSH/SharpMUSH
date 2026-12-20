@@ -57,9 +57,11 @@ public class MailLinkTests
 		await Assert.That(listed).Contains($"@mail/clear {second.Message}");
 	}
 
-	/// <summary>A message the reader holds ends with Reply, Reply all and Forward on the input line, and Thread and Clear.</summary>
+	/// <summary>
+	/// A message the reader holds has its subject as a menu of Thread and Clear, and no line of links under it.
+	/// </summary>
 	[Test]
-	public async ValueTask ReadMessageEndsWithItsActions()
+	public async ValueTask ReadMessageSubjectIsItsMenu()
 	{
 		var (player, parser) = await PlayerAsync("MailLinkRead");
 		await parser.CommandParse(player.Handle, ConnectionService, MarkupText.Plain($"@mail #{player.DbRef.Number}=Act on me/Body."));
@@ -67,12 +69,11 @@ public class MailLinkTests
 		var read = string.Join("\n", await RenderedAfterAsync(player, parser, "@mail 0:1"));
 		var held = await HeldAsync(player, "Act on me");
 
-		await Assert.That(read).Contains("ms-prompt");
-		await Assert.That(read).Contains($"@mail/reply {held.Message}=");
-		await Assert.That(read).Contains($"@mail/replyall {held.Message}=");
-		await Assert.That(read).Contains($"@mail/fwd {held.Message}=");
-		await Assert.That(read).Contains($"xch_cmd=\"@mail/thread {held.Thread}\"");
-		await Assert.That(read).Contains($"xch_cmd=\"@mail/clear {held.Message}\"");
+		await Assert.That(read).Contains("ms-menu");
+		await Assert.That(read).Contains($"@mail/thread {held.Thread}");
+		await Assert.That(read).Contains($"@mail/clear {held.Message}");
+		await Assert.That(read).DoesNotContain("@mail/reply");
+		await Assert.That(read).DoesNotContain("@mail/fwd");
 	}
 
 	/// <summary>

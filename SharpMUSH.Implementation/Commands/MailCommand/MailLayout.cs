@@ -18,14 +18,12 @@ internal static class MailLayout
 
 	/// <summary>
 	/// <paramref name="mail"/> in a section titled <paramref name="title"/>: who sent it, when, its status and
-	/// subject over a divider, then the message itself. A message the reader holds (<paramref name="held"/>) ends with
-	/// links to answer, forward, follow and clear it (<see cref="MailLinks.Actions"/>), shown only to a client that follows
-	/// links: elsewhere they would be words that do nothing.
+	/// subject over a divider, then the message itself. In a message the reader holds (<paramref name="held"/>) the
+	/// subject is a menu (<see cref="MailLinks.MessageMenu"/>).
 	/// </summary>
 	public static async ValueTask<MString> Message(LayoutTheme look, SharpMail mail, string title, MailPosition? held = null)
 	{
-		var sender = mail.Anonymous ? null : (await mail.From.WithCancellation(CancellationToken.None)).Object();
-		var from = mail.Anonymous ? "Anonymous" : sender?.Name ?? "!Purged!";
+		var from = await SenderName(mail);
 		var status = string.Join(", ", new[]
 		{
 			mail.Read ? "Read" : "Unread",
@@ -35,9 +33,7 @@ internal static class MailLayout
 			mail.Tagged ? "Tagged" : null,
 		}.OfType<string>());
 
-		Block[] actions = held is { } position
-			? [new MarkupString.Layout.Linked(new Stack([new Rule(), new TextBlock(MailLinks.Actions(position, answerable: sender is not null))]))]
-			: [];
+		var subject = held is { } position ? MailLinks.MessageMenu(position, mail.Subject) : mail.Subject;
 
 		return ServerLayout.Build(ServerLayout.Section(MarkupText.Plain(title),
 			[
@@ -46,11 +42,10 @@ internal static class MailLayout
 					("From", MarkupText.Plain(from)),
 					("Date", MarkupText.Plain(mail.DateSent.ToString("ddd MMM dd HH:mm yyyy", CultureInfo.InvariantCulture))),
 					("Status", MarkupText.Plain(status)),
-					("Subject", mail.Subject),
+					("Subject", subject),
 				]),
 				new Rule(),
 				ServerLayout.Body(mail.Content),
-				.. actions,
 			]), 78, look);
 	}
 }

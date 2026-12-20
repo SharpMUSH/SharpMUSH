@@ -71,7 +71,7 @@ See [MAIL-LINKS] for reading mail by clicking.
 
 In a client that shows links (the website, MXP, Pueblo), mail can be read by clicking:
 * In a list, a message's number reads it. Its subject also reads it, and in a client with menus offers Thread and Clear (Restore for a cleared message).
-* A message ends with Reply, Reply all, Forward, Thread and Clear. Reply, Reply all and Forward put the command on your input line, such as `@mail/reply <id>=`, for you to type the rest. Anonymous mail, and mail whose sender no longer exists, has no Reply.
+* In a message you are reading, the subject is a menu with Thread and Clear (Restore for a cleared message).
 * In [@mail/thread], the number of a message you hold reads it.
 * In [@mail/folder], a folder's number makes it the current folder and its name lists its mail.
 * The new-mail notice reads the new message, and the mail check when you connect lists each folder.
