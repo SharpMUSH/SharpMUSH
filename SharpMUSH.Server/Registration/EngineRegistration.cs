@@ -494,6 +494,8 @@ internal static class EngineRegistration
 		// remarks for why that factory runs the validators itself. A scoped validator is a captive
 		// dependency of a singleton factory, and nothing noticed while nothing ran it.
 		services.AddSingleton<IValidateOptions<SharpMUSHOptions>, ValidateSharpOptions>();
+		// The default locks are checked against the lock grammar, which SharpMUSH.Configuration cannot reach.
+		services.AddSingleton<IValidateOptions<SharpMUSHOptions>, Implementation.Services.ValidateDefaultLocks>();
 		services.AddOptions<ColorsOptions>().ValidateOnStart();
 		services.AddSingleton<IOptionsWrapper<SharpMUSHOptions>, Library.Services.OptionsWrapper<SharpMUSHOptions>>();
 		services.AddSingleton<IOptionsWrapper<ColorsOptions>, Library.Services.OptionsWrapper<ColorsOptions>>();
