@@ -10534,6 +10534,12 @@
   <data name="RolStoryShowTimes" xml:space="preserve">
     <value>Időpontok</value>
   </data>
+  <data name="RolStoryTextSize" xml:space="preserve">
+    <value>Jelenet szövegmérete</value>
+  </data>
+  <data name="RolStoryTextSizePercent" xml:space="preserve">
+    <value>{0} %</value>
+  </data>
   <data name="NavPlayCommSays" xml:space="preserve">
     <value>{0} mondja: „{1}”</value>
   </data>

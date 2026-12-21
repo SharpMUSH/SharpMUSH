@@ -50,6 +50,18 @@ public static class PlayPreferences
 	/// <summary>Whether a story shows the time of each pose.</summary>
 	public const string StoryTimes = "story_times";
 
+	/// <summary>
+	/// How large a story writes its poses, as a percentage of the theme's text size: in Play's story, watching a scene
+	/// live and reading one. The terminal, the menus and the rest of the page keep their size.
+	/// </summary>
+	public const string StoryTextSize = "story_text_size";
+
+	/// <summary>The theme's own text size, which a story starts at.</summary>
+	public const int StoryTextSizeDefault = 100;
+
+	/// <summary>The sizes a reader picks from, smallest first; the account takes any whole percentage between the first and the last.</summary>
+	public static IReadOnlyList<int> StoryTextSizes { get; } = [80, 90, 100, 110, 125, 150];
+
 	/// <summary>Whether a channel's or a conversation's view shows the time of each line.</summary>
 	public const string CommTimes = "comm_times";
 
@@ -161,6 +173,8 @@ public static class PlayPreferences
 			Boolean(StoryPortraits, true, "Story portraits", "Show each pose's portrait in a scene's story."),
 			Boolean(StoryNames, true, "Story names", "Show each pose's author's name in a scene's story."),
 			Boolean(StoryTimes, true, "Story times", "Show the time of each pose in a scene's story."),
+			Integer(StoryTextSize, StoryTextSizeDefault, StoryTextSizes[0], StoryTextSizes[^1], "Scene text size",
+				"How large a scene's story writes its poses, as a percentage of the theme's text size. The terminal keeps its own size."),
 			Boolean(CommTimes, true, "Conversation times", "Show the time of each line in a channel or conversation."),
 			Boolean(CommClassic, false, "Classic conversation lines", "Show a channel or conversation the way the terminal does: one line each, with the name in it."),
 			Json(Highlights, "[]", HighlightsMaxLength, "Alerts",

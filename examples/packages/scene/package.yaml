@@ -1,7 +1,7 @@
 format: "1.28"
 package: scene
 title: "Scene System"
-version: 1.32.3
+version: 1.32.4
 authors: [SharpMUSH]
 description: "Scene Logger: pose/say/semipose capture into the Scene System, plus the +scene/* player verbs. Ships the game policy the C# engine deliberately omits, including who may be associated with a scene."
 license: MIT
@@ -1915,6 +1915,13 @@ objects:
         `+scene/show ooc=reading`
 
         Output: `\[SCENE\] Done: Out of character lines show while reading.`
+
+        ## Text size in the portal
+
+        The portal's Show menu also has **Scene text size**: how large the poses are written in Play's
+        story, watching a scene live and reading one, from 80%% to 150%% of the theme's size. It is kept on
+        your account, so it follows you to every character and browser, and Game preferences has it too.
+        It changes only the poses: the terminal and the rest of the page keep their size.
 
         ## Changing types
 

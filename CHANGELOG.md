@@ -9,6 +9,10 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Added
+
+- A scene's story has its own text size: Scene text size in the story's Show menu, and in Game preferences › Play, sets how large the poses are written in Play's story, watching a scene live and reading one, from 80% to 150% of the theme's size (100% by default). It is kept on the account, so it follows the player to every character and browser, and it changes only the poses: the terminal, the menus and the rest of the page keep their size. `+help scene types` describes it (scene 1.32.4).
+
 ### Fixed
 
 - In Play and the web terminal, a right-click on a command menu (such as a message's subject in `@mail`) opens the menu instead of the browser's own. A right-click or the menu key lists the menu even when it has one command, so it never runs a command by itself. A command menu now looks different from a command link: a solid underline and the menu pointer, where a link keeps its dotted underline.

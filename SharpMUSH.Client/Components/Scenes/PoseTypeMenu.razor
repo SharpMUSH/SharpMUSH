@@ -11,7 +11,8 @@
    that context and in its telnet view, the log or the recall (+scene/hide <type>=reading|playing as the
    character); with nobody acting, the choice lasts for the page. A game whose scene package defines no types
    has no type boxes. Then what every pose shows beside it, portraits, names and times (StoryDisplay), each an icon lit
-   while shown: the reader's choice for every story, kept with Play's settings and offered in Game preferences too. *@
+   while shown, and how large the poses are written: the reader's choice for every story, kept with Play's settings
+   and offered in Game preferences too. *@
 <div class="story-show @Class">
     <CapsuleButton Class="story-show-toggle" Icon="@Icons.Material.Outlined.FilterList" Expanded="@_open" OnClick="Toggle">@Loc["RolPoseTypesShow"]</CapsuleButton>
     @if (_open)
@@ -41,6 +42,19 @@
             @Display("names", PlayPreferences.StoryNames, Icons.Material.Outlined.Badge, Loc["RolStoryShowNames"])
             @Display("times", PlayPreferences.StoryTimes, Icons.Material.Outlined.Schedule, Loc["RolStoryShowTimes"])
         </fieldset>
+        <div class="story-show-menu story-show-size">
+            @{ var size = StoryDisplay.ClampTextSize(Settings.Get(PlayPreferences.StoryTextSize, PlayPreferences.StoryTextSizeDefault)); }
+            <label class="story-show-size-label">
+                <MudIcon Icon="@Icons.Material.Outlined.FormatSize" Style="font-size:var(--text-md);" aria-hidden="true" />
+                <span>@Loc["RolStoryTextSize"]</span>
+                <select name="story-text-size" class="story-show-size-select" @onchange="SetTextSizeAsync">
+                    @foreach (var choice in StoryDisplay.TextSizeChoices(size))
+                    {
+                        <option value="@choice" selected="@(choice == size)">@Loc["RolStoryTextSizePercent", choice]</option>
+                    }
+                </select>
+            </label>
+        </div>
         @if (_error is not null)
         {
             <div class="story-show-error" role="alert">@_error</div>
@@ -80,6 +94,14 @@
     {
         _error = null;
         if (!await Settings.SetAsync(key, shown)) _error = Loc["ResSaveFailedShort"];
+    }
+
+    /// <summary>Kept with Play's settings as the other choices are; said here when it was not kept.</summary>
+    private async Task SetTextSizeAsync(ChangeEventArgs e)
+    {
+        _error = null;
+        if (!int.TryParse(e.Value?.ToString(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var size)) return;
+        if (!await Settings.SetAsync(PlayPreferences.StoryTextSize, StoryDisplay.ClampTextSize(size))) _error = Loc["ResSaveFailedShort"];
     }
 
     private void Toggle()

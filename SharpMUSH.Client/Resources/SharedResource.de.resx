@@ -10534,6 +10534,12 @@
   <data name="RolStoryShowTimes" xml:space="preserve">
     <value>Uhrzeiten</value>
   </data>
+  <data name="RolStoryTextSize" xml:space="preserve">
+    <value>Textgröße der Szene</value>
+  </data>
+  <data name="RolStoryTextSizePercent" xml:space="preserve">
+    <value>{0} %</value>
+  </data>
   <data name="NavPlayCommSays" xml:space="preserve">
     <value>{0} sagt: „{1}“</value>
   </data>

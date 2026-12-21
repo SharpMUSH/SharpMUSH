@@ -300,6 +300,36 @@ public class SceneStoryTests : TrackingBunitContext
 	}
 
 	/// <summary>
+	/// The Show menu's Scene text size writes every pose at the size picked, keeps it with Play's settings, and offers the
+	/// theme's own size first chosen.
+	/// </summary>
+	[Test]
+	public async Task TheShowMenu_SetsTheSizeOfThePosesText_AndKeepsTheChoice()
+	{
+		using var culture = CultureScope.For("en");
+		var cut = RenderStory();
+		WaitForRows(cut, 3);
+		await Assert.That(cut.FindAll(".story-row").All(r => (r.GetAttribute("style") ?? "").Contains("--story-text-scale") is false)).IsTrue()
+			.Because("at the theme's size a pose carries nothing");
+		await cut.Find(".story-show-toggle").ClickAsync();
+		var select = cut.Find("select[name='story-text-size']");
+		await Assert.That(select.QuerySelectorAll("option").Select(o => o.TextContent))
+			.IsEquivalentTo(new[] { "80%", "90%", "100%", "110%", "125%", "150%" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+		await Assert.That(select.QuerySelector("option[selected]")?.TextContent).IsEqualTo("100%");
+		await Assert.That(cut.Find(".story-show-size-label").TextContent).Contains("Scene text size");
+
+		await select.ChangeAsync(new ChangeEventArgs { Value = "125" });
+
+		cut.WaitForAssertion(() =>
+		{
+			if (cut.FindAll(".story-row").Any(r => !(r.GetAttribute("style") ?? "").Contains("--story-text-scale: 1.25;")))
+				throw new InvalidOperationException("not sized yet");
+		}, TimeSpan.FromSeconds(5));
+		await Assert.That(Services.GetRequiredService<PlaySettings>().Get(PlayPreferences.StoryTextSize, 100)).IsEqualTo(125);
+		await Assert.That(cut.Find("select[name='story-text-size'] option[selected]").TextContent).IsEqualTo("125%");
+	}
+
+	/// <summary>
 	/// A story only reading the scene keeps its own choice: hiding OOC while playing leaves the reader's story whole,
 	/// and its Show menu says which choice it changes.
 	/// </summary>
