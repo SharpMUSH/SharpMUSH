@@ -46,12 +46,30 @@ public static class ServerLayout
 
 	/// <summary>
 	/// A table among a panel's or a section's parts reaches its width, so the rule under its headings meets the
-	/// frame: its last column takes the room left over, unless one of its columns already grows.
+	/// frame, unless one of its columns already grows. The column that takes the room left over is the one whose
+	/// text wraps: the last column when it wraps, else the most important column that wraps and has no
+	/// <see cref="TableColumn.Max"/> (a message's subject beside its date), else the last.
 	/// </summary>
+	/// <remarks>
+	/// The room goes where the text is because that is the column that gives way when a page or a client is
+	/// narrower than the listing. Given to a date or a dbref, it is room nothing can use, and the subject beside it
+	/// wraps first.
+	/// </remarks>
 	private static Block Filled(Block part) =>
-		part is Table { Columns: [.., var last] columns } table && !columns.Any(column => column.Grow > 0)
-			? table with { Columns = columns.SetItem(columns.Length - 1, last with { Grow = 1 }) }
+		part is Table { Columns: [.., _] columns } table && !columns.Any(column => column.Grow > 0)
+			? table with { Columns = columns.SetItem(Growing(columns), columns[Growing(columns)] with { Grow = 1 }) }
 			: part;
+
+	private static int Growing(ImmutableArray<TableColumn> columns)
+	{
+		var last = columns.Length - 1;
+		if (columns[last].Wrap) return last;
+		var text = Enumerable.Range(0, columns.Length)
+			.Where(c => columns[c] is { Wrap: true, Max: 0 })
+			.OrderBy(c => columns[c].Priority)
+			.FirstOrDefault(-1);
+		return text >= 0 ? text : last;
+	}
 
 	private static IEnumerable<Block> Filled(ReadOnlySpan<Block> parts)
 	{
