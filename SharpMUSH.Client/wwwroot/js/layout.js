@@ -626,6 +626,11 @@ window.sharpmushLayout = {
 		if (this._contextListening || typeof document === 'undefined' || !document.addEventListener) return;
 		this._contextListening = true;
 		document.addEventListener('contextmenu', event => this._contextMenu(event));
+		// The keys that open a menu, remembered for the contextmenu that follows: browsers give that one no sure mark
+		// of its own (Chrome sends the focused element's position and a mouse's button).
+		document.addEventListener('keydown', event => {
+			if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) this._contextKeyAt = Date.now();
+		}, true);
 	},
 
 	// The host and trigger a contextmenu event opens, or null where the browser's menu stays.
@@ -651,7 +656,9 @@ window.sharpmushLayout = {
 		event.preventDefault();
 		const { host, trigger } = found;
 		// The menu key and Shift+F10 come with no pointer (0, 0 in most browsers); the menu hangs from the element.
-		const keyboard = event.button !== 2 && (event.clientX === 0 && event.clientY === 0 || event.pointerType === '');
+		const keyed = this._contextKeyAt && Date.now() - this._contextKeyAt < 1000;
+		this._contextKeyAt = 0;
+		const keyboard = keyed || (event.button !== 2 && (event.clientX === 0 && event.clientY === 0 || event.pointerType === ''));
 		let x = event.clientX;
 		let y = event.clientY;
 		// What the menu was opened on: the focused row for the keys, the control under the pointer otherwise. Focus
@@ -670,6 +677,14 @@ window.sharpmushLayout = {
 		const pending = this._contextPending = { trigger, x, y, keyboard, back: host.contains(on) && focusable(on) ? on : null };
 		// A press the menu did not open from (its button's own press swallowed it) leaves nothing behind for a later click.
 		if (typeof window.setTimeout === 'function') window.setTimeout(() => { if (this._contextPending === pending) this._contextPending = null; }, 1000);
+		// A hover card's preview over the element (an exit's) gives way to the menu, and stays closed until the pointer
+		// comes back from outside, as after Escape (hover-card.js).
+		Array.from(host.querySelectorAll('[data-hover-host]')).forEach(hover => {
+			hover.__hoverDismissed = true;
+			Array.from(hover.querySelectorAll('[data-hover-card]')).forEach(card => {
+				try { if (card.matches(':popover-open')) card.hidePopover(); } catch (e) { /* already closed */ }
+			});
+		});
 		const open = (this._popovers || []).find(entry => entry.button === trigger);
 		if (open) {
 			// Already open from this element: it moves to the pointer.

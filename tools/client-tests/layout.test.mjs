@@ -1260,7 +1260,8 @@ function bootContext() {
         return prevented;
     };
     const fire = (name, init) => windowListeners.filter(entry => entry.name === name).forEach(entry => entry.handler({ ...init }));
-    return { layout, context, document, contextmenu, fire };
+    const keydown = init => listeners.get('keydown')({ ...init });
+    return { layout, context, document, contextmenu, fire, keydown };
 }
 
 // A row whose click does something else, with a hidden menu button beside it, and a word and a link inside the row.
@@ -1389,4 +1390,31 @@ test('a right-click its menu did not open from is forgotten, so a later click op
     trigger.onClick = null;
     ctx.layout.menuOpen(trigger.parent, panel, menu().dotnetRef);
     assert.equal(panel.style.props['position-anchor'], trigger.style.props['anchor-name']);
+});
+
+test('Shift+F10 is the keyboard even when the browser sends a position and a mouse button with it', () => {
+    const ctx = bootContext();
+    const { row, panel, item, wrap } = contextRow(ctx);
+    row.focus();
+    ctx.keydown({ key: 'F10', shiftKey: true });
+    assert.equal(ctx.contextmenu(row, { clientX: 130, clientY: 216, button: 0, pointerType: 'mouse' }), true);
+    const point = ctx.document.body.children.find(child => child.className === 'kit-context-point');
+    assert.equal(point.style.top, '232px');
+    assert.equal(ctx.document.activeElement, item);
+    ctx.layout.menuClose(wrap, panel);
+    assert.equal(ctx.document.activeElement, row);
+});
+
+test('an open hover preview in the element gives way to the menu and stays dismissed', () => {
+    const ctx = bootContext();
+    const { host, word } = contextRow(ctx);
+    const card = node('div', { 'data-hover-card': 'start' });
+    let hidden = 0;
+    card.matches = selector => selector === ':popover-open' || selector === '[data-hover-card]';
+    card.hidePopover = () => { hidden++; };
+    const hover = node('div', { 'data-hover-host': '' }, [card]).bind(ctx.context);
+    host.appendChild(hover);
+    ctx.contextmenu(word);
+    assert.equal(hidden, 1);
+    assert.equal(hover.__hoverDismissed, true);
 });
