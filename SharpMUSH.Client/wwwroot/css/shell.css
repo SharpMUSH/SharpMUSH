@@ -1326,19 +1326,17 @@ pre.ms-preformatted:has(> [style*="background-color"]) {
 }
 
 /* Command menus (cmdmenu()): the text opens a menu of commands. The popup sits on the body, over everything.
-   A menu reads apart from a command link: a tinted chip with no underline, and the context-menu pointer. The chip
-   adds no width, so a menu in a table or a padded column keeps its place. */
+   A menu reads apart from a command link's dotted underline: a solid one, thicker on hover, and the context-menu
+   pointer. */
 .ms-menu {
     color: var(--accent);
     cursor: context-menu;
-    text-decoration: none;
-    background: color-mix(in srgb, var(--accent) 14%, transparent);
-    border-radius: 3px;
-    box-decoration-break: clone;
-    -webkit-box-decoration-break: clone;
+    text-decoration: underline solid;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.15em;
 }
-.ms-menu:hover { background: color-mix(in srgb, var(--accent) 26%, transparent); }
-.ms-menu.ms-expired { cursor: default; background: none; }
+.ms-menu:hover { text-decoration-thickness: 2px; }
+.ms-menu.ms-expired { cursor: default; text-decoration: none; }
 .ms-menu:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;

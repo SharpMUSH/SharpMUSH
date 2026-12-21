@@ -11,7 +11,7 @@ Two version numbers matter:
 
 ### Fixed
 
-- In Play and the web terminal, a right-click on a command menu (such as a message's subject in `@mail`) opens the menu instead of the browser's own. A right-click or the menu key lists the menu even when it has one command, so it never runs a command by itself. A command menu now looks different from a command link: a tinted chip with no underline and the menu pointer, where a link keeps its dotted underline.
+- In Play and the web terminal, a right-click on a command menu (such as a message's subject in `@mail`) opens the menu instead of the browser's own. A right-click or the menu key lists the menu even when it has one command, so it never runs a command by itself. A command menu now looks different from a command link: a solid underline and the menu pointer, where a link keeps its dotted underline.
 
 ## [1.2.4] - 2026-12-21
 
