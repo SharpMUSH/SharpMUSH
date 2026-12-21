@@ -50,9 +50,12 @@ public partial class TelnetServer
 	/// which ends the MCCP2 stream and starts a new one. SimpleMU 4.4 sends that pair when it fails to inflate, at
 	/// the start of the stream on the connect screen, and recovers only if the server restarts compression (#3166).
 	/// Once logged in the lines go to the game, so a softcode <c>compress</c> keeps working: the login sequence
-	/// gives the connection its output preferences, and LOGOUT clears them.
+	/// gives the connection its output preferences, and LOGOUT clears them. The exception is a stream the command
+	/// stopped and has not restarted, which happens only when login lands between the two lines: the
+	/// <c>compress on</c> that completes the pair must still restart it.
 	/// </summary>
-	internal static bool TakesCompressCommand(PlayerOutputPreferences? preferences) => preferences is null;
+	internal static bool TakesCompressCommand(PlayerOutputPreferences? preferences, bool mccp2Running)
+		=> preferences is null || !mccp2Running;
 
 	private sealed class TelnetSession(
 		TelnetServer server,
@@ -166,6 +169,14 @@ public partial class TelnetServer
 				traffic.Written(bytes.Length);
 			};
 
+		private MCCPProtocol CreateMccp()
+		{
+			var mccp = new MCCPProtocol()
+				.WithMCCP2StartPause(() => PausesAfterMccpStart(_publishedTerminalTypes) ? MccpStartPause : TimeSpan.Zero);
+			return mccp.WithCompressCommand(() =>
+				TakesCompressCommand(server._connectionService.Get(handle)?.Preferences, mccp.IsMCCP2Enabled));
+		}
+
 		private TelnetInterpreterBuilder AddNegotiationPlugins(
 			TelnetInterpreterBuilder builder, TerminalTypeProtocol terminalTypeProtocol, GmcpServerSession gmcp) =>
 			builder
@@ -201,9 +212,7 @@ public partial class TelnetServer
 					AllowedEncodings = () => Encoding.GetEncodings().Where(encoding => encoding.CodePage is 65001 or 28591 or 20127),
 					CharsetOrder = [Encoding.UTF8, Encoding.Latin1, Encoding.ASCII]
 				}.OnCharsetChange(OnCharsetChangeAsync))
-				.AddPlugin(new MCCPProtocol()
-					.WithMCCP2StartPause(() => PausesAfterMccpStart(_publishedTerminalTypes) ? MccpStartPause : TimeSpan.Zero)
-					.WithCompressCommand(() => TakesCompressCommand(server._connectionService.Get(handle)?.Preferences)))
+				.AddPlugin(CreateMccp())
 				// RFC 1091 terminal type: the only way a client names itself over plain telnet, and what
 				// terminfo() reports as the client. Without it every connection is "unknown".
 				.AddPlugin(terminalTypeProtocol)
