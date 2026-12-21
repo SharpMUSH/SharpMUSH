@@ -123,7 +123,7 @@ else
         !o.You && OnPage.HasDelegate && o.Actions.Any(a => string.Equals(a.Label, "Page", StringComparison.OrdinalIgnoreCase));
 
     private bool HasMenu(RoomOccupant o) =>
-        !string.IsNullOrWhiteSpace(o.Cmd) || (o.Profile && !string.IsNullOrWhiteSpace(o.Name)) || CanPage(o);
+        !string.IsNullOrWhiteSpace(o.Cmd) || (o.Profile && (OnCharacter.HasDelegate || !string.IsNullOrWhiteSpace(o.Name))) || CanPage(o);
 
     private void GoToCharacter(RoomOccupant o) => Navigation.NavigateTo("/character/" + Uri.EscapeDataString(o.Name));
 

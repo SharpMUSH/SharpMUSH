@@ -1356,6 +1356,27 @@ test('a second right-click moves an open menu to the pointer rather than closing
     assert.equal(point.style.top, '120px');
 });
 
+test('the menu key on an open menu moves focus into it', () => {
+    const ctx = bootContext();
+    const { word, row, item } = contextRow(ctx);
+    ctx.contextmenu(word);
+    row.focus();
+    ctx.keydown({ key: 'ContextMenu' });
+    assert.equal(ctx.contextmenu(row, { clientX: 0, clientY: 0, button: 0 }), true);
+    assert.equal(ctx.document.activeElement, item);
+});
+
+test('a key the browser kept for a field is not taken for the next right-click', () => {
+    const ctx = bootContext();
+    const { field, word } = contextRow(ctx);
+    ctx.keydown({ key: 'ContextMenu' });
+    assert.equal(ctx.contextmenu(field), false);
+    ctx.contextmenu(word);
+    const point = ctx.document.body.children.find(child => child.className === 'kit-context-point');
+    assert.equal(point.style.left, '300px');
+    assert.equal(point.style.top, '400px');
+});
+
 test('a menu opened from its own button keeps hanging from the button, and a scroll leaves a pointer menu open', () => {
     const ctx = bootContext();
     const { trigger, panel, word } = contextRow(ctx);
@@ -1397,7 +1418,7 @@ test('Shift+F10 is the keyboard even when the browser sends a position and a mou
     const { row, panel, item, wrap } = contextRow(ctx);
     row.focus();
     ctx.keydown({ key: 'F10', shiftKey: true });
-    assert.equal(ctx.contextmenu(row, { clientX: 130, clientY: 216, button: 0, pointerType: 'mouse' }), true);
+    assert.equal(ctx.contextmenu(row, { clientX: 130, clientY: 216, button: 0, pointerType: 'mouse', shiftKey: true }), true);
     const point = ctx.document.body.children.find(child => child.className === 'kit-context-point');
     assert.equal(point.style.top, '232px');
     assert.equal(ctx.document.activeElement, item);

@@ -633,9 +633,10 @@ window.sharpmushLayout = {
 		}, true);
 	},
 
-	// The host and trigger a contextmenu event opens, or null where the browser's menu stays.
-	contextTarget: function (event, selection) {
-		if (!event || event.defaultPrevented || event.shiftKey) return null;
+	// The host and trigger a contextmenu event opens, or null where the browser's menu stays. Shift keeps the browser's
+	// menu for a right-click, but a contextmenu that follows Shift+F10 (keyed) can carry it too.
+	contextTarget: function (event, selection, keyed) {
+		if (!event || event.defaultPrevented || (event.shiftKey && !keyed)) return null;
 		const target = event.target;
 		if (!target || typeof target.closest !== 'function') return null;
 		const host = target.closest('[data-context-menu]');
@@ -651,13 +652,14 @@ window.sharpmushLayout = {
 
 	_contextMenu: function (event) {
 		const selection = typeof window.getSelection === 'function' ? window.getSelection() : null;
-		const found = this.contextTarget(event, selection);
+		// The menu key and Shift+F10 come with no pointer (0, 0 in most browsers); the menu hangs from the element. The
+		// mark is used up by this event, opened or not, so a later right-click is not taken for a key.
+		const keyed = !!this._contextKeyAt && Date.now() - this._contextKeyAt < 1000;
+		this._contextKeyAt = 0;
+		const found = this.contextTarget(event, selection, keyed);
 		if (!found) return;
 		event.preventDefault();
 		const { host, trigger } = found;
-		// The menu key and Shift+F10 come with no pointer (0, 0 in most browsers); the menu hangs from the element.
-		const keyed = this._contextKeyAt && Date.now() - this._contextKeyAt < 1000;
-		this._contextKeyAt = 0;
 		const keyboard = keyed || (event.button !== 2 && (event.clientX === 0 && event.clientY === 0 || event.pointerType === ''));
 		let x = event.clientX;
 		let y = event.clientY;
@@ -690,6 +692,12 @@ window.sharpmushLayout = {
 			// Already open from this element: it moves to the pointer.
 			this._contextPending = null;
 			this._contextPlace(open.panel, x, y);
+			if (pending.back) open.panel._contextBack = pending.back;
+			if (keyboard) {
+				const first = Array.from(open.panel.querySelectorAll('button:not([disabled]), a[href]'))
+					.find(control => !control.hasAttribute('popovertarget'));
+				if (first) first.focus();
+			}
 			return;
 		}
 		trigger.click();

@@ -419,6 +419,7 @@ else
             var messages = await MailApi.ListAsync(_folder);
             if (ticket != _folderTicket) return;
             if (messages is IReadOnlyList<MailService.MailSummary> rows) _messages = rows;
+            _loading = false;
         }
 
         StateHasChanged();
@@ -526,6 +527,8 @@ else
             // The open message and the list are the previous character's: they go before the new
             // character's folder is asked for, not when it answers.
             (_messages, _sent, _selected, _selectedSent, _selectedMessage, _body) = ([], [], null, null, null, null);
+            // A delete asked for under the previous character is not this one's to confirm.
+            _deleting = null;
             _loading = true;
             StateHasChanged();
             await LoadFolderAsync(_folder);

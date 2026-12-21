@@ -10,6 +10,7 @@
 @inject IServiceProvider Provider
 @inject PlaySettings Settings
 @inject ConversationArchive Archive
+@inject ISnackbar Snackbar
 @implements IDisposable
 
 @* D1 §5.1 Play page sidebar (boards 01, 07): "Play · ● Connected as {name}", then In scene (a row per scene
@@ -433,8 +434,8 @@
 
     private async Task ToggleArchivedAsync(CommConversation conversation, bool archived)
     {
-        if (archived) await Archive.RestoreAsync(conversation);
-        else await Archive.ArchiveAsync(conversation);
+        if (!await (archived ? Archive.RestoreAsync(conversation) : Archive.ArchiveAsync(conversation)))
+            Snackbar.Add(Loc["ResSaveFailedShort"], Severity.Error);
     }
 
     /// <summary>A fold under Pages: its label says what it holds and how many.</summary>
