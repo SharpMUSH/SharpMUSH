@@ -1,16 +1,16 @@
 <!-- help-article
 {
   "corpus": "help",
-  "id": "form-command",
-  "lookup": "@form",
+  "id": "fillform-command",
+  "lookup": "@fillform",
   "since": "unreleased",
   "aliases": [],
   "sections": []
 }
 -->
-# @form
+# @fillform
 
-`@form <id>`
+`@fillform <id>`
 
 Fills in a form made by [FORM()] or [FORMTRIGGER()] one question at a time, for a client that cannot draw it. The form shows its id under its fields; `There is no form <id>.` means no form has it.
 
@@ -19,7 +19,7 @@ Answer each question and press Enter. A choice takes its name or number, and `%r
 At the end you see every answer and what sending does; type `yes` to send it. A form left fifteen minutes without an answer is not sent.
 
 ```sharp
-> @form e13fff11
+> @fillform e13fff11
 Filling in a form. Type .back to go back a question, or @input/cancel to leave.
 Character name (1 of 2, required).
 > Wren

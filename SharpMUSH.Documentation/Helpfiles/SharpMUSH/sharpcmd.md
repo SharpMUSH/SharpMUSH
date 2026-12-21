@@ -51,8 +51,8 @@ These '@' commands are general utility and programming commands:
 | [@chat]      | [@clist]     | [@clock]     | [@coflags]   | [@command]   |
 | [@config]    | [@context]   | [@cpflags]   | [@cset]      | [@cwho]      |
 | [@decompile] | [@doing]     | [@dolist]    | [@drain]     | [@edit]      |
-| [@emit]      | [@entrances] | [@eval]      | [@find]      | [@folder]    |
-| [@force]     | [@form]      | [@function]  | [@gedit]     | [@grep]      |
+| [@emit]      | [@entrances] | [@eval]      | [@fillform]  | [@find]      |
+| [@folder]    | [@force]     | [@function]  | [@gedit]     | [@grep]      |
 | [@halt]      | [@if]        | [@include]   | [@input]     | [@job]       |
 | [@last]      | [@lemit]     | [@list]      | [@listmotd]  | [@locale]    |
 | [@ltag]      | [@mail]      | [@malias]    | [@map]       | [@message]   |

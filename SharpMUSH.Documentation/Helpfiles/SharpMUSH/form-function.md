@@ -25,15 +25,15 @@
 
 A form a player fills in and sends: an application, a board post, a shop order. Sending it runs *<command>* as if the player typed it, with `%0` to `%9` replaced by their answers in field order. Each field comes from [FIELD()]; a form takes 1 to 10.
 
-*<command>* is kept as written, not evaluated, so write `%0` in it as it is. Braces round the whole of it are removed. Sending a form runs a command the player could have typed themselves, with their own permissions, so it needs no permission of its own. Use [FORMTRIGGER()] to run code of yours instead.
+*<command>* is kept as written, not evaluated, so write `%0` in it as it is. Braces round the whole of it are removed. The command runs with the player's own permissions, so a form needs no permission of its own. Use [FORMTRIGGER()] to run code of yours instead.
 
 - The web portal draws the form, with a box for each field and a button labelled *<button>*.
 - A Pueblo client draws the form itself and sends it back.
-- Every other client, and a screen reader, gets each field in words and a link that starts [@FORM], which asks for each answer in turn. A client without links is told to type it.
+- Every other client, and a screen reader, gets each field in words and a [@FILLFORM] link, which asks for each answer in turn. A client without links is told to type it.
 
 The game checks every answer when the form comes back, whatever the client checked: a required field left empty, a number out of range or a choice the form did not offer is refused with a message saying which field, and nothing runs.
 
-A form is kept in the world under an id made from what it holds, so the same form() always gives the same id and an old copy still works. [@FORM] with an id no form holds says `There is no form <id>.`
+A form is kept in the world under an id made from what it holds, so the same form() always gives the same id and an old copy still works. [@FILLFORM] with an unknown id says `There is no form <id>.`
 
 - [form() options]: card, title, background, width and theme
 - [form() examples]: an application form, a form without a card
@@ -41,9 +41,8 @@ A form is kept in the world under an id made from what it holds, so the same for
 ::: seealso
 - [FIELD()]
 - [FORMTRIGGER()]
-- [@FORM]
+- [@FILLFORM]
 - [PUEBLOFORM]
-- [CARD()]
 - [LAYOUT FUNCTIONS]
 :::
 
@@ -63,11 +62,11 @@ Options (the third argument, which may be empty). A form sits on a [CARD()] unle
 +==================================< Apply >=================================+
 | * Character name (required)                                                |
 | * Faction: Crown, Guild or Free                                            |
-| Type @form e13fff11 to fill it in.                                         |
+| Type @fillform e13fff11 to fill it in.                                     |
 +============================================================================+
 > think form(+apply %0,Apply,{{"card":false}},field(text,Character name))
 * Character name
-Type @form 2f960558 to fill it in.
+Type @fillform 2f960558 to fill it in.
 > think form(+apply %0,Apply,,Just words)
 #-1 FORM FIELDS COME FROM FIELD()
 ```

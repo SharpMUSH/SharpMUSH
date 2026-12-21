@@ -5,7 +5,7 @@ using SharpMUSH.Library.ParserInterfaces;
 
 namespace SharpMUSH.Library.Services.Interfaces;
 
-/// <summary>Opens the input session that fills a form in one prompt at a time (<c>@form</c>).</summary>
+/// <summary>Opens the input session that fills a form in one prompt at a time (<c>@fillform</c>).</summary>
 public interface IFormInputSessions
 {
 	/// <summary>
@@ -16,7 +16,7 @@ public interface IFormInputSessions
 		TimeSpan timeout);
 }
 
-/// <summary>What a line typed into a form's input session does (<c>@form</c>).</summary>
+/// <summary>What a line typed into a form's input session does (<c>@fillform</c>).</summary>
 public interface IFormPromptHandler
 {
 	/// <summary>Takes <paramref name="input"/> as the answer <paramref name="fill"/> asks for, or the session's timeout.</summary>

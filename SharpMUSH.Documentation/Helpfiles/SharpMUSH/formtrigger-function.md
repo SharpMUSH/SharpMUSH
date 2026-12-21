@@ -33,7 +33,7 @@ You must control *<object>*, and still control it when the form is sent; otherwi
 ::: seealso
 - [FORM()]
 - [FIELD()]
-- [@FORM]
+- [@FILLFORM]
 - [@TRIGGER]
 - [LAYOUT FUNCTIONS]
 :::
@@ -54,7 +54,7 @@ Options (the third argument, which may be empty). A form sits on a [CARD()] unle
 +============================================================================+
 | * Subject                                                                  |
 | * Body (several lines)                                                     |
-| Type @form 68a050dc to fill it in.                                         |
+| Type @fillform 68a050dc to fill it in.                                     |
 +============================================================================+
 > think formtrigger(me/NOTHERE,Post,,field(text,Subject))
 #-1 NO SUCH ATTRIBUTE

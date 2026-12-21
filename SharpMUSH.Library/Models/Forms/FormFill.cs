@@ -3,7 +3,7 @@ using System.Collections.Immutable;
 namespace SharpMUSH.Library.Models.Forms;
 
 /// <summary>
-/// A form being filled in one prompt at a time (<c>@form</c>): the field it asks for next, or the confirmation once
+/// A form being filled in one prompt at a time (<c>@fillform</c>): the field it asks for next, or the confirmation once
 /// <paramref name="Index"/> reaches the field count, and the answers so far.
 /// </summary>
 /// <param name="Form">The form.</param>

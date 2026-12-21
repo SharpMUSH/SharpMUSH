@@ -24,7 +24,7 @@ One field of a [FORM()] or [FORMTRIGGER()], labelled *<label>*. *<kind>* is one 
 - `number` - a whole number.
 - `choice` - one of *<choices>*, given next and split on `|`.
 - `check` - a box ticked or not. Its answer is `1` when ticked and `0` when not.
-- `long` - several lines. Typed at an [@FORM] prompt, `%r` starts a new line.
+- `long` - several lines. Typed at an [@FILLFORM] prompt, `%r` starts a new line.
 
 It returns the field as JSON, for form() to read.
 
