@@ -265,4 +265,20 @@ public class ExitsCardTests : BunitContext
 		var cut = RenderExits([]);
 		await Assert.That(cut.Find(".exits-empty").TextContent).Contains("No exits");
 	}
+
+	[Test]
+	public async Task ARightClickOnAnExit_OffersGo_AndLook()
+	{
+		var sent = new List<string>();
+		var cut = RenderExits([Row], sent.Add);
+
+		await Assert.That(cut.Find(".exit").HasAttribute("data-context-menu")).IsTrue();
+		await Assert.That(cut.Find(".exit-preview").HasAttribute("data-context-skip")).IsTrue();
+		await cut.Find(".exit .kit-rowmenu-hidden").ClickAsync();
+		await Assert.That(cut.FindAll(".kit-rowmenu-item").Select(i => i.TextContent.Trim()).ToList()).IsEquivalentTo(["Go", "Look"]);
+		await cut.FindAll(".kit-rowmenu-item")[1].ClickAsync();
+		await cut.Find(".exit .kit-rowmenu-hidden").ClickAsync();
+		await cut.FindAll(".kit-rowmenu-item")[0].ClickAsync();
+		await Assert.That(sent).IsEquivalentTo(["look #1210", "goto #1210"]);
+	}
 }

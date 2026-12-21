@@ -10635,4 +10635,25 @@
   <data name="AdmDbSepNameApostrophe" xml:space="preserve">
     <value>Apostrof</value>
   </data>
+  <data name="NavClientSwitchTo" xml:space="preserve">
+    <value>Skift til</value>
+  </data>
+  <data name="NavMailDeleteConfirm" xml:space="preserve">
+    <value>Slet “{0}”?</value>
+  </data>
+  <data name="NavPlayChannelGag" xml:space="preserve">
+    <value>Dæmp</value>
+  </data>
+  <data name="NavPlayChannelLeave" xml:space="preserve">
+    <value>Forlad</value>
+  </data>
+  <data name="NavPlayChannelUngag" xml:space="preserve">
+    <value>Fjern dæmpning</value>
+  </data>
+  <data name="NavPlayChannelWho" xml:space="preserve">
+    <value>Hvem</value>
+  </data>
+  <data name="NavPlayOpen" xml:space="preserve">
+    <value>Åbn</value>
+  </data>
 </root>

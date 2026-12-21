@@ -151,8 +151,13 @@
                         @foreach (var channel in Channels.Where(c => named.Holds(c.Name)))
                         {
                             var name = channel.Name;
-                            <SidebarRow Lead="SidebarRow.SidebarLead.Channel" Label="@name" Unread="@channel.Unread" Class="play-side-in-group"
-                                        IsCurrent="@(Current == name)" Collapsed="@Collapsed" OnClick="@(() => OnOpen.InvokeAsync(name))" />
+                            <ContextMenu Label="@Loc["NavRowMore", name]">
+                                <ChildContent>
+                                    <SidebarRow Lead="SidebarRow.SidebarLead.Channel" Label="@name" Unread="@channel.Unread" Class="play-side-in-group"
+                                                IsCurrent="@(Current == name)" Collapsed="@Collapsed" OnClick="@(() => OnOpen.InvokeAsync(name))" />
+                                </ChildContent>
+                                <Items>@ChannelItems(channel)</Items>
+                            </ContextMenu>
                         }
                     </div>
                 }
@@ -160,8 +165,13 @@
             @foreach (var channel in Collapsed ? Channels : Channels.Where(c => !Groups.Groups.Any(g => g.Holds(c.Name))))
             {
                 var name = channel.Name;
-                <SidebarRow Lead="SidebarRow.SidebarLead.Channel" Label="@name" Unread="@channel.Unread"
-                            IsCurrent="@(Current == name)" Collapsed="@Collapsed" OnClick="@(() => OnOpen.InvokeAsync(name))" />
+                <ContextMenu Label="@Loc["NavRowMore", name]">
+                    <ChildContent>
+                        <SidebarRow Lead="SidebarRow.SidebarLead.Channel" Label="@name" Unread="@channel.Unread"
+                                    IsCurrent="@(Current == name)" Collapsed="@Collapsed" OnClick="@(() => OnOpen.InvokeAsync(name))" />
+                    </ChildContent>
+                    <Items>@ChannelItems(channel)</Items>
+                </ContextMenu>
             }
         </nav>
     }
@@ -277,6 +287,12 @@
     /// <summary>A channel's name or a conversation's key was chosen.</summary>
     [Parameter] public EventCallback<string> OnOpen { get; set; }
 
+    /// <summary>A command from a channel's right-click menu, for the game. Left out, the menu only opens the channel.</summary>
+    [Parameter] public EventCallback<string> OnCommand { get; set; }
+
+    /// <summary>Peek profile from a page row's right-click menu. Left out, the menu does not offer it.</summary>
+    [Parameter] public EventCallback<PortraitTarget> OnPeek { get; set; }
+
     private IReadOnlyList<CharacterDirectoryService.CharacterSummary> _directory = [];
 
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
@@ -371,14 +387,55 @@
     {
         var key = conversation.Key;
         var group = conversation.With.Count > 1;
-        <SidebarRow @key="key" Lead="SidebarRow.SidebarLead.Avatar"
-                    ImageUrl="@ImageOf(conversation, 0)" ImageUrl2="@(group ? ImageOf(conversation, 1) : null)"
-                    Name="@conversation.With.FirstOrDefault()" Name2="@(group ? conversation.With[1] : null)"
-                    Online="@OnlineAt(conversation, 0)" Online2="@(group ? OnlineAt(conversation, 1) : null)"
-                    PresenceText="@PresenceOf(conversation)"
-                    Label="@PageLabel(conversation)" Unread="@conversation.Unread" Dim="dim"
-                    IsCurrent="@(Current == key)" Collapsed="@Collapsed" OnClick="@(() => OnOpen.InvokeAsync(key))" />
+        var archived = Archive.IsArchived(conversation);
+        <ContextMenu @key="key" Label="@Loc["NavRowMore", PageLabel(conversation)]">
+            <ChildContent>
+                <SidebarRow Lead="SidebarRow.SidebarLead.Avatar"
+                            ImageUrl="@ImageOf(conversation, 0)" ImageUrl2="@(group ? ImageOf(conversation, 1) : null)"
+                            Name="@conversation.With.FirstOrDefault()" Name2="@(group ? conversation.With[1] : null)"
+                            Online="@OnlineAt(conversation, 0)" Online2="@(group ? OnlineAt(conversation, 1) : null)"
+                            PresenceText="@PresenceOf(conversation)"
+                            Label="@PageLabel(conversation)" Unread="@conversation.Unread" Dim="dim"
+                            IsCurrent="@(Current == key)" Collapsed="@Collapsed" OnClick="@(() => OnOpen.InvokeAsync(key))" />
+            </ChildContent>
+            <Items>
+                <RowMenuItem Icon="@Icons.Material.Outlined.Chat" OnClick="@(() => OnOpen.InvokeAsync(key))">@Loc["NavPlayOpen"]</RowMenuItem>
+                @if (!group && OnPeek.HasDelegate && conversation.With.Count == 1)
+                {
+                    var target = new PortraitTarget(conversation.With[0], conversation.WithObjIds.FirstOrDefault(), null);
+                    <RowMenuItem Icon="@Icons.Material.Outlined.Badge" OnClick="() => OnPeek.InvokeAsync(target)">@Loc["NavPlayPeekProfile"]</RowMenuItem>
+                }
+                <RowMenuItem Icon="@(archived ? Icons.Material.Outlined.Unarchive : Icons.Material.Outlined.Archive)"
+                             OnClick="() => ToggleArchivedAsync(conversation, archived)">@Loc[archived ? "NavPlayConversationRestore" : "NavPlayConversationArchive"]</RowMenuItem>
+            </Items>
+        </ContextMenu>
     };
+
+    /// <summary>
+    /// A joined channel's right-click menu: open it here, then the game's own choices for it, as <c>@channel/list</c>
+    /// offers them (who is on it, gagging or ungagging it, leaving it). Opening it shows what was said, so there is no
+    /// Recall of its own. The name is escaped as the game's menu escapes it: <c>@channel</c> evaluates its argument
+    /// and splits it at the first <c>=</c>.
+    /// </summary>
+    private RenderFragment ChannelItems(CommChannel channel) => __builder =>
+    {
+        var name = channel.Name;
+        var escaped = SharpMUSH.Library.Markup.SoftcodeDecomposer.SoftcodeSpecial().Replace(name, @"\$0").Replace("=", @"\=");
+        <RowMenuItem Icon="@Icons.Material.Outlined.Forum" OnClick="@(() => OnOpen.InvokeAsync(name))">@Loc["NavPlayOpen"]</RowMenuItem>
+        @if (OnCommand.HasDelegate)
+        {
+            <RowMenuItem Icon="@Icons.Material.Outlined.Groups" OnClick="@(() => OnCommand.InvokeAsync($"@channel/who {escaped}"))">@Loc["NavPlayChannelWho"]</RowMenuItem>
+            <RowMenuItem Icon="@(channel.Gagged ? Icons.Material.Outlined.VolumeUp : Icons.Material.Outlined.VolumeOff)"
+                         OnClick="@(() => OnCommand.InvokeAsync($"@channel/gag {escaped}={(channel.Gagged ? "no" : "yes")}"))">@Loc[channel.Gagged ? "NavPlayChannelUngag" : "NavPlayChannelGag"]</RowMenuItem>
+            <RowMenuItem Danger="true" Icon="@Icons.Material.Outlined.Logout" OnClick="@(() => OnCommand.InvokeAsync($"@channel/off {escaped}"))">@Loc["NavPlayChannelLeave"]</RowMenuItem>
+        }
+    };
+
+    private async Task ToggleArchivedAsync(CommConversation conversation, bool archived)
+    {
+        if (archived) await Archive.RestoreAsync(conversation);
+        else await Archive.ArchiveAsync(conversation);
+    }
 
     /// <summary>A fold under Pages: its label says what it holds and how many.</summary>
     private RenderFragment MoreToggle(string name, string label, bool shown, Action toggle) => __builder =>

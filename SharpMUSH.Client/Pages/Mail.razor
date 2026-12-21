@@ -4,12 +4,14 @@
 @attribute [Authorize]
 @using SharpMUSH.Client.Components.Mail
 @using SharpMUSH.Client.Services
+@using SharpMUSH.Library.DiscriminatedUnions
 @inject IStringLocalizer<SharedResource> Loc
 @inject ITerminalService Terminal
 @inject IAccountAuthState AccountAuth
 @inject MailService MailApi
 @inject NavigationManager Nav
 @inject MailWatch Watch
+@inject ISnackbar Snackbar
 @implements IDisposable
 
 <PageTitle>@Loc["Mail"] — <GameName /></PageTitle>
@@ -79,6 +81,8 @@ else
                     {
                         @foreach (var m in _messages)
                         {
+                            <ContextMenu Label="@Loc["NavRowMore", m.Subject]">
+                            <ChildContent>
                             <button type="button" class="mail-row @(IsSelected(m) ? "mail-row--selected" : null) @(m.Read ? null : "mail-row--unread")"
                                     aria-current="@(IsSelected(m) ? "true" : null)" @onclick="() => SelectMessageAsync(m)">
                                 <CharacterAvatar Class="mail-avatar mail-row-avatar" Name="@m.From" Character="@m.From" />
@@ -96,6 +100,13 @@ else
                                 </span>
                                 <span class="mail-row-subject">@m.Subject</span>
                             </button>
+                            </ChildContent>
+                            <Items>
+                                <RowMenuItem Icon="@Icons.Material.Outlined.MarkEmailRead" OnClick="() => SelectMessageAsync(m)">@Loc["NavPlayOpen"]</RowMenuItem>
+                                <RowMenuItem Icon="@Icons.Material.Outlined.OpenInFull" OnClick="@(() => Nav.NavigateTo(DetailHref(m)))">@Loc["NavMailReadFullMessage"]</RowMenuItem>
+                                <RowMenuItem Danger="true" Icon="@Icons.Material.Outlined.Delete" Disabled="@(m.Message is null)" OnClick="() => _deleting = m">@Loc["Delete"]</RowMenuItem>
+                            </Items>
+                            </ContextMenu>
                         }
                     }
                 </div>
@@ -197,9 +208,42 @@ else
             }
         </div>
     </div>
+    <ConfirmDialog Visible="_deleting is not null" VisibleChanged="v => { if (!v) _deleting = null; }"
+                   Title="@(_deleting is { } doomed ? Loc["NavMailDeleteConfirm", doomed.Subject].Value : null)"
+                   ConfirmText="@Loc["Delete"]" Busy="_deletingBusy" OnConfirm="DeleteAsync" CloseOnEscape="true" />
 }
 
 @code {
+    /// <summary>The message a row's right-click menu asked to delete, waiting for the reader to confirm.</summary>
+    private MailService.MailSummary? _deleting;
+    private bool _deletingBusy;
+
+    // By the message's id, as the full message page deletes it: a number that now names another is refused.
+    private async Task DeleteAsync()
+    {
+        if (_deleting is not { } doomed) return;
+        _deletingBusy = true;
+        try
+        {
+            switch (await MailApi.DeleteAsync(doomed.Folder, doomed.Number, doomed.Message))
+            {
+                case Success:
+                    Snackbar.Add(Loc["MailDeleted"], Severity.Success);
+                    if (IsSelected(doomed)) (_selected, _selectedMessage, _body) = (null, null, null);
+                    await ReloadListAsync();
+                    break;
+                case ApiFailure failure:
+                    Snackbar.Add(Loc["MailDeleteFailed", failure.Message], Severity.Error);
+                    break;
+            }
+        }
+        finally
+        {
+            _deletingBusy = false;
+            _deleting = null;
+        }
+    }
+
     [SupplyParameterFromQuery(Name = "folder")]
     public string? FolderQuery { get; set; }
 

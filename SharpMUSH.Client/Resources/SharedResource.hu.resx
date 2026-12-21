@@ -10635,4 +10635,25 @@
   <data name="AdmDbSepNameApostrophe" xml:space="preserve">
     <value>Aposztróf</value>
   </data>
+  <data name="NavClientSwitchTo" xml:space="preserve">
+    <value>Váltás erre</value>
+  </data>
+  <data name="NavMailDeleteConfirm" xml:space="preserve">
+    <value>Törlöd: „{0}”?</value>
+  </data>
+  <data name="NavPlayChannelGag" xml:space="preserve">
+    <value>Némítás</value>
+  </data>
+  <data name="NavPlayChannelLeave" xml:space="preserve">
+    <value>Kilépés</value>
+  </data>
+  <data name="NavPlayChannelUngag" xml:space="preserve">
+    <value>Némítás feloldása</value>
+  </data>
+  <data name="NavPlayChannelWho" xml:space="preserve">
+    <value>Ki van itt</value>
+  </data>
+  <data name="NavPlayOpen" xml:space="preserve">
+    <value>Megnyitás</value>
+  </data>
 </root>

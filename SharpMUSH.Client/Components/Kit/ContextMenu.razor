@@ -1,0 +1,23 @@
+@* A right-click menu for what it wraps, a row or a tile whose own click does something else: a right-click on it
+   (or the menu key, or a long press where the browser sends one) opens Items, hung from the pointer, in place of the
+   browser's menu. Items are RowMenuItems. The browser's menu stays with Shift held, with text selected, and on a
+   plain link (layout.js, contextMenus). The wrapper draws no box of its own, so the row stays where its list puts
+   it. With no items (Disabled), the browser's menu is left alone. *@
+<div class="kit-context" data-context-menu>
+    @ChildContent
+    <RowMenu Label="@Label" Hidden="true" Disabled="@Disabled">@Items</RowMenu>
+</div>
+
+@code {
+    /// <summary>The menu's accessible name, naming what it is for: "More for Scenes".</summary>
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+
+    /// <summary>The row or tile the menu belongs to.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The menu's RowMenuItems.</summary>
+    [Parameter] public RenderFragment? Items { get; set; }
+
+    /// <summary>Nothing to offer: a right-click shows the browser's menu.</summary>
+    [Parameter] public bool Disabled { get; set; }
+}

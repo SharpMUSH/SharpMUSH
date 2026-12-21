@@ -148,9 +148,12 @@ window.sharpmushLayout = {
 				return;
 			}
 		}
-		this._placeMenu(panel, button);
+		const context = this._takeContext(button);
+		if (context) this._contextPlace(panel, context.x, context.y);
+		else this._placeMenu(panel, button);
+		panel._contextBack = context ? context.back : null;
 		this._forgetPopover(panel);
-		this._popovers.push({ panel, button, unfit: this._fitPlaySettings(wrap, panel) });
+		this._popovers.push({ panel, button, context: !!context, unfit: this._fitPlaySettings(wrap, panel) });
 		if (!this._popoverKey) {
 			this._popoverKey = event => this._menuKey(event);
 			this._popoverScroll = event => this._menuScroll(event);
@@ -164,7 +167,8 @@ window.sharpmushLayout = {
 			window.addEventListener('pointerdown', this._popoverPress, true);
 			window.addEventListener('click', event => this._menuClick(event), true);
 		}
-		if (!wrap.contains(document.activeElement) || panel.contains(document.activeElement)) return;
+		if (panel.contains(document.activeElement)) return;
+		if (!wrap.contains(document.activeElement) && !(context && context.keyboard)) return;
 		// A tip's button (the (i) beside an option, popovertarget) is not where the menu starts.
 		const first = Array.from(panel.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled])'))
 			.find(control => !control.hasAttribute('popovertarget'));
@@ -181,7 +185,15 @@ window.sharpmushLayout = {
 			panel._menuClosing = false;
 		}
 		this._forgetPopover(panel);
-		if (!wrap || !lost) return;
+		// Opened by the menu key from a row, focus goes back to the row rather than to the menu's hidden button.
+		const back = panel._contextBack;
+		panel._contextBack = null;
+		if (!lost) return;
+		if (back && back.isConnected) {
+			back.focus();
+			return;
+		}
+		if (!wrap) return;
 		const button = this._menuButton(wrap, panel);
 		if (button) button.focus();
 	},
@@ -195,10 +207,10 @@ window.sharpmushLayout = {
 	// on the button the first names meets the panel's point the second names. With anchor positioning the browser
 	// follows the button and turns the panel round where the screen runs out (shell.css); without it the panel is
 	// placed once from the button's box, kept on the screen, and closes on a scroll or a resize (_menuScroll).
-	_placeMenu: function (panel, button) {
+	_placeMenu: function (panel, button, origin) {
 		if (!button) return;
-		const [ay, ax] = (panel.dataset.anchorOrigin || 'bottom-right').split('-');
-		const [ty, tx] = (panel.dataset.transformOrigin || 'top-right').split('-');
+		const [ay, ax] = ((origin && origin.anchor) || panel.dataset.anchorOrigin || 'bottom-right').split('-');
+		const [ty, tx] = ((origin && origin.transform) || panel.dataset.transformOrigin || 'top-right').split('-');
 		const vertical = { top: 'top', center: 'center', bottom: 'bottom' };
 		const horizontal = { left: 'left', center: 'center', right: 'right' };
 		const style = panel.style;
@@ -394,6 +406,15 @@ window.sharpmushLayout = {
 	},
 
 	_menuScroll: function (event) {
+		const target = event && event.target;
+		// A menu hung from the pointer does not follow what was under it: a scroll outside it closes it, as the
+		// browser's own menu closes.
+		(this._popovers || []).filter(entry => entry.context).forEach(entry => {
+			if (target && target.nodeType === 1 && entry.panel.contains(target)) return;
+			const pending = entry.panel._menuRef && entry.panel._menuRef.invokeMethodAsync('CloseFromBrowser');
+			if (pending && typeof pending.catch === 'function') pending.catch(() => { });
+			this.menuClose(null, entry.panel);
+		});
 		if (this.supportsAnchors()) {
 			// The browser keeps an open menu on its button; the nudge that kept it on the screen is worked out again.
 			if (this._menuRenudge) return;
@@ -405,7 +426,6 @@ window.sharpmushLayout = {
 			});
 			return;
 		}
-		const target = event && event.target;
 		(this._popovers || []).slice().forEach(entry => {
 			if (target && target.nodeType === 1 && entry.panel.contains(target)) return;
 			const pending = entry.panel._menuRef && entry.panel._menuRef.invokeMethodAsync('CloseFromBrowser');
@@ -603,6 +623,90 @@ window.sharpmushLayout = {
 	// ⌘K / Ctrl+K opens the command palette (README §10 Q1) from anywhere except a place the reader is
 	// typing: the terminal input and every text field keep their keys. One listener for the page; a
 	// later registration (a re-rendered shell) replaces the one it answers to.
+	// Right-click menus. An element marked data-context-menu opens its own menu in place of the browser's: the menu
+	// of the [data-context-trigger] button inside it (a row's "More" button, a portrait's button, or a hidden one for a
+	// row that has no button of its own), hung from the pointer rather than the button. The menu key and Shift+F10
+	// open it too (the browser sends them as a contextmenu as well), hung from the element; so does a long press
+	// where the browser fires contextmenu for one (iOS Safari does not). The browser's menu stays where it is more use:
+	// with Shift held, with text selected, in a field, on a plain link, and inside [data-context-skip] (a message's
+	// words). A handler that already took the event (the terminal's command menus) keeps it. Installed once, by the shell.
+	contextMenus: function () {
+		if (this._contextListening || typeof document === 'undefined' || !document.addEventListener) return;
+		this._contextListening = true;
+		document.addEventListener('contextmenu', event => this._contextMenu(event));
+	},
+
+	// The host and trigger a contextmenu event opens, or null where the browser's menu stays.
+	contextTarget: function (event, selection) {
+		if (!event || event.defaultPrevented || event.shiftKey) return null;
+		const target = event.target;
+		if (!target || typeof target.closest !== 'function') return null;
+		const host = target.closest('[data-context-menu]');
+		if (!host) return null;
+		if (target.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"], [data-context-skip]')) return null;
+		const link = target.closest('a[href]');
+		if (link && host.contains(link) && !link.hasAttribute('data-context-trigger')) return null;
+		if (selection && !selection.isCollapsed && String(selection).trim().length > 0) return null;
+		const trigger = host.hasAttribute('data-context-trigger') ? host : host.querySelector('[data-context-trigger]');
+		if (!trigger || trigger.disabled) return null;
+		return { host, trigger };
+	},
+
+	_contextMenu: function (event) {
+		const selection = typeof window.getSelection === 'function' ? window.getSelection() : null;
+		const found = this.contextTarget(event, selection);
+		if (!found) return;
+		event.preventDefault();
+		const { host, trigger } = found;
+		// The menu key and Shift+F10 come with no pointer (0, 0 in most browsers); the menu hangs from the element.
+		const keyboard = event.button !== 2 && (event.clientX === 0 && event.clientY === 0 || event.pointerType === '');
+		let x = event.clientX;
+		let y = event.clientY;
+		// What the menu was opened on: the focused row for the keys, the control under the pointer otherwise. Focus
+		// goes back there when the menu closes, not to a hidden button. (A host can be display: contents, with no box.)
+		const active = document.activeElement;
+		const on = keyboard && active && active !== document.body && host.contains(active)
+			? active
+			: event.target.closest('button, a[href], [tabindex]') || trigger;
+		if (keyboard || (x === 0 && y === 0)) {
+			const box = on.getBoundingClientRect();
+			x = box.left;
+			y = box.bottom;
+		}
+		this._contextPending = { trigger, x, y, keyboard, back: host.contains(on) ? on : null };
+		const open = (this._popovers || []).find(entry => entry.button === trigger);
+		if (open) {
+			// Already open from this element: it moves to the pointer.
+			this._contextPending = null;
+			this._contextPlace(open.panel, x, y);
+			return;
+		}
+		trigger.click();
+	},
+
+	// The point a right-click asked this menu to hang from, taken once, when the menu opens.
+	_takeContext: function (button) {
+		const pending = this._contextPending;
+		if (!pending || !button || pending.trigger !== button) return null;
+		this._contextPending = null;
+		return pending;
+	},
+
+	// Hangs the panel from a point: an empty fixed box there is its anchor, so the panel is turned over and kept on
+	// the screen as it is beside a button.
+	_contextPlace: function (panel, x, y) {
+		let point = this._contextPoint;
+		if (!point || !point.isConnected) {
+			point = this._contextPoint = document.createElement('div');
+			point.className = 'kit-context-point';
+			point.setAttribute('aria-hidden', 'true');
+			document.body.appendChild(point);
+		}
+		point.style.left = Math.round(x) + 'px';
+		point.style.top = Math.round(y) + 'px';
+		this._placeMenu(panel, point, { anchor: 'top-left', transform: 'top-left' });
+	},
+
 	registerPaletteHotkey: function (dotnetRef) {
 		this._paletteRef = dotnetRef;
 		if (this._paletteListening) {

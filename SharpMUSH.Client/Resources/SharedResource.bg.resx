@@ -10635,4 +10635,25 @@
   <data name="AdmDbSepNameApostrophe" xml:space="preserve">
     <value>Апостроф</value>
   </data>
+  <data name="NavClientSwitchTo" xml:space="preserve">
+    <value>Превключи към</value>
+  </data>
+  <data name="NavMailDeleteConfirm" xml:space="preserve">
+    <value>Да се изтрие ли „{0}“?</value>
+  </data>
+  <data name="NavPlayChannelGag" xml:space="preserve">
+    <value>Заглуши</value>
+  </data>
+  <data name="NavPlayChannelLeave" xml:space="preserve">
+    <value>Напусни</value>
+  </data>
+  <data name="NavPlayChannelUngag" xml:space="preserve">
+    <value>Включи звука</value>
+  </data>
+  <data name="NavPlayChannelWho" xml:space="preserve">
+    <value>Кой е тук</value>
+  </data>
+  <data name="NavPlayOpen" xml:space="preserve">
+    <value>Отвори</value>
+  </data>
 </root>

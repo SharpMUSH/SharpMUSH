@@ -9,6 +9,10 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Added
+
+- Right-click menus across the portal. A right-click (or the menu key, Shift+F10, or a long press where the browser sends one) opens a menu in place of the browser's on: a portrait or name in a channel or a conversation (Expand image, Go to character, Peek profile, Page); a row with a "More" button (installed, library and plugin packages, sign-in methods), which opens that row's menu; a character in Here (Look, Peek profile, Go to character, Page); an exit (Go, Look); a scene pose (Peek profile, Go to character, a package's pose buttons such as Highlight, and Edit on your own); a channel in the Play sidebar (Open, Who, Gag or Ungag, Leave); a conversation in the sidebar (Open, Peek profile, Archive or Move back to Pages); a message in the mail list (Open, Read full message, Delete); and a character on the client's rail (Switch to, Connect or Disconnect, Go to character). The menu opens at the pointer. The browser's own menu stays when Shift is held, when text is selected, in a text box, on a plain link, and on a channel message's words.
+
 ## [1.2.4] - 2026-12-21
 
 ### Added

@@ -79,6 +79,14 @@
 	--page-accent: var(--accent);
 }
 
+/* The point a right-click menu hangs from (layout.js, _contextPlace): an empty box at the pointer. */
+.kit-context-point {
+	position: fixed;
+	width: 0;
+	height: 0;
+	pointer-events: none;
+}
+
 .kit-popmenu-panel {
 	--text: var(--page-text);
 	--text-dim: var(--page-text-dim);
