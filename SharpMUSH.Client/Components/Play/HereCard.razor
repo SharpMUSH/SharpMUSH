@@ -1,10 +1,12 @@
 @using SharpMUSH.Client.Models
 @inject IStringLocalizer<SharedResource> Loc
+@inject NavigationManager Navigation
 
 @* D1 §5.6 Here: who and what is in the room, from room.contents. Characters as portrait tiles (the
    full name, and the status word when it is not "active"), then objects as square thumbnails. The
    viewer comes first, ringed in the accent and labelled "you". A character with a profile opens the
-   character sheet; anything else runs its cmd. *@
+   character sheet; anything else runs its cmd. A right-click on a character (or the menu key) offers Look, Peek
+   profile, Go to character and Page. *@
 @if (Bare)
 {
     @Body
@@ -44,8 +46,30 @@ else
                 }
                 else
                 {
-                    <PortraitTile Name="@o.Name" Label="@(string.IsNullOrWhiteSpace(o.Name) ? Loc["RolUntitled"].Value : null)" AriaLabel="@o.Name" ImageUrl="@o.Image?.Url" Alt="@o.Image?.Alt"
-                                  Status="@StatusOf(o)" Highlight="@o.You" OnClick="() => Activate(o)" />
+                    <ContextMenu Label="@Loc["NavPlayPortraitMenu", o.Name]" Disabled="@(!HasMenu(o))">
+                        <ChildContent>
+                            <PortraitTile Name="@o.Name" Label="@(string.IsNullOrWhiteSpace(o.Name) ? Loc["RolUntitled"].Value : null)" AriaLabel="@o.Name" ImageUrl="@o.Image?.Url" Alt="@o.Image?.Alt"
+                                          Status="@StatusOf(o)" Highlight="@o.You" OnClick="() => Activate(o)" />
+                        </ChildContent>
+                        <Items>
+                            @if (!string.IsNullOrWhiteSpace(o.Cmd))
+                            {
+                                <RowMenuItem Icon="@Icons.Material.Outlined.Visibility" OnClick="() => OnCommand.InvokeAsync(o.Cmd!)">@Loc["NavPlayLook"]</RowMenuItem>
+                            }
+                            @if (o.Profile && OnCharacter.HasDelegate)
+                            {
+                                <RowMenuItem Icon="@Icons.Material.Outlined.Badge" OnClick="() => OnCharacter.InvokeAsync(o)">@Loc["NavPlayPeekProfile"]</RowMenuItem>
+                            }
+                            @if (o.Profile && !string.IsNullOrWhiteSpace(o.Name))
+                            {
+                                <RowMenuItem Icon="@Icons.Material.Outlined.Person" OnClick="() => GoToCharacter(o)">@Loc["NavPlayGoToCharacter"]</RowMenuItem>
+                            }
+                            @if (CanPage(o))
+                            {
+                                <RowMenuItem Icon="@Icons.Material.Outlined.Send" OnClick="() => OnPage.InvokeAsync(o)">@Loc["NavCharPage"]</RowMenuItem>
+                            }
+                        </Items>
+                    </ContextMenu>
                 }
             }
         </div>
@@ -69,6 +93,9 @@ else
     /// <summary>A character with a profile was chosen: Play opens the sheet.</summary>
     [Parameter] public EventCallback<RoomOccupant> OnCharacter { get; set; }
 
+    /// <summary>Page from a character's right-click menu. Left out, the menu does not offer it.</summary>
+    [Parameter] public EventCallback<RoomOccupant> OnPage { get; set; }
+
     /// <summary>A row's cmd to send to the game.</summary>
     [Parameter] public EventCallback<string> OnCommand { get; set; }
 
@@ -90,6 +117,15 @@ else
         var you = Loc["NavCharYou"].Value;
         return status is null ? you : $"{you} · {status}";
     }
+
+    /// <summary>Someone else, who can be paged: the game's row offers Page.</summary>
+    private bool CanPage(RoomOccupant o) =>
+        !o.You && OnPage.HasDelegate && o.Actions.Any(a => string.Equals(a.Label, "Page", StringComparison.OrdinalIgnoreCase));
+
+    private bool HasMenu(RoomOccupant o) =>
+        !string.IsNullOrWhiteSpace(o.Cmd) || (o.Profile && (OnCharacter.HasDelegate || !string.IsNullOrWhiteSpace(o.Name))) || CanPage(o);
+
+    private void GoToCharacter(RoomOccupant o) => Navigation.NavigateTo("/character/" + Uri.EscapeDataString(o.Name));
 
     private Task Activate(RoomOccupant o)
     {

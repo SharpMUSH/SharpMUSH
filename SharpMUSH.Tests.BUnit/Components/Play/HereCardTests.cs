@@ -137,4 +137,49 @@ public class HereCardTests : TrackingBunitContext
 		await Assert.That(cut.Find(".kit-card-title").TextContent).IsEqualTo("Here · 0");
 		await Assert.That(cut.Find(".here-empty").TextContent).Contains("Connect to see who");
 	}
+
+	[Test]
+	public async Task ARightClickOnACharacter_OffersLook_PeekProfile_GoToCharacter_AndPage()
+	{
+		RoomOccupant? opened = null;
+		RoomOccupant? paged = null;
+		string? ran = null;
+		var tomas = Player("Tomas Reyes", "#312") with { Actions = [new OccupantAction("Page", "page #312=")] };
+		var cut = Render<HereCard>(p => p.Add(x => x.Occupants, [tomas])
+			.Add(x => x.OnCharacter, o => opened = o)
+			.Add(x => x.OnCommand, c => ran = c)
+			.Add(x => x.OnPage, o => paged = o));
+
+		await Assert.That(cut.Find(".kit-context").HasAttribute("data-context-menu")).IsTrue();
+		await cut.Find(".kit-rowmenu-hidden").ClickAsync();
+		var items = cut.FindAll(".kit-rowmenu-item");
+		await Assert.That(items.Select(i => i.TextContent.Trim()).ToList())
+			.IsEquivalentTo(["Look", "Peek profile", "Go to character", "Page"]);
+
+		await cut.FindAll(".kit-rowmenu-item")[0].ClickAsync();
+		await Assert.That(ran).IsEqualTo("look #312");
+		await cut.Find(".kit-rowmenu-hidden").ClickAsync();
+		await cut.FindAll(".kit-rowmenu-item")[1].ClickAsync();
+		await Assert.That(opened?.Name).IsEqualTo("Tomas Reyes");
+		await cut.Find(".kit-rowmenu-hidden").ClickAsync();
+		await cut.FindAll(".kit-rowmenu-item")[3].ClickAsync();
+		await Assert.That(paged?.Name).IsEqualTo("Tomas Reyes");
+		await cut.Find(".kit-rowmenu-hidden").ClickAsync();
+		await cut.FindAll(".kit-rowmenu-item")[2].ClickAsync();
+		await Assert.That(Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri).EndsWith("/character/Tomas%20Reyes");
+	}
+
+	[Test]
+	public async Task TheViewersOwnTile_OffersNoPage_AndAnObjectHasNoMenu()
+	{
+		var me = Player("Ash", "#5", you: true) with { Actions = [new OccupantAction("Page", "page #5=")] };
+		var cut = Render<HereCard>(p => p.Add(x => x.Occupants, [me, Bundle])
+			.Add(x => x.OnCharacter, _ => { })
+			.Add(x => x.OnPage, _ => { }));
+
+		await Assert.That(cut.FindAll(".kit-context").Count).IsEqualTo(1);
+		await cut.Find(".kit-rowmenu-hidden").ClickAsync();
+		await Assert.That(cut.FindAll(".kit-rowmenu-item").Select(i => i.TextContent.Trim()).ToList())
+			.IsEquivalentTo(["Look", "Peek profile", "Go to character"]);
+	}
 }
