@@ -95,4 +95,4 @@ A field's `value` is evaluated, so a form can start with what is stored and save
 +============================================================================+
 ```
 
-Output: what a telnet client without links sees, after attrib_set()'s own `Set.` line. The portal shows the box holding `A tall figure in a grey coat.`, and sending it runs `&SHORT-DESC me=<the new text>` as the player. To save somewhere the player cannot set, use [FORMTRIGGER()] on an object of yours that checks `%#` and sets it.
+Output: what a telnet client without links sees, after attrib_set()'s own `Set.` line. The portal shows the box holding `A tall figure in a grey coat.`, and sending it runs `&SHORT-DESC me=<the new text>` as the player. An object that builds the form for other players, in a `$`-command, can only start the box with what it may read: give the attribute the `visual` flag, or read it with an object that may. To save somewhere the player cannot set, use [FORMTRIGGER()] on an object of yours that checks `%#` and sets it.

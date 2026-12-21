@@ -222,7 +222,7 @@ public sealed class FormService(
 		var field = fill.Form.Fields[fill.Index];
 		var place = $"{fill.Index + 1} of {fill.Form.Fields.Length}";
 		var now = (field.Hint is { Length: > 0 } hint ? $" {hint}" : "")
-			+ (fill.Values[fill.Index] is { Length: > 0 } value ? $" Now: {Shown(field, value)}." : "");
+			+ (fill.Values[fill.Index] is { Length: > 0 } value ? $" Now: {Sentence(Shown(field, value))}" : "");
 		return field.Kind switch
 		{
 			FormFieldKind.Choice => $"{field.Label} ({place}{(field.Required ? ", required" : "")}). Choose {string.Join(", ", field.Choices.Select((choice, index) => $"{index + 1} {choice}"))}.{now}",
@@ -231,6 +231,9 @@ public sealed class FormService(
 			_ => $"{field.Label} ({place}{(field.Required ? ", required" : "")}){Rule(field) switch { { } rule => $", {rule}", _ => "" }}.{now}",
 		};
 	}
+
+	/// <summary><paramref name="text"/> ending a sentence: with a full stop, unless it ends in one of its own.</summary>
+	private static string Sentence(string text) => text.EndsWith('.') || text.EndsWith('!') || text.EndsWith('?') ? text : $"{text}.";
 
 	/// <summary>How an answer reads back: a tick box as yes or no, an empty answer as (none).</summary>
 	private static string Shown(FormField field, string? value) => field.Kind == FormFieldKind.Check

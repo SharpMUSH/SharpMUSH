@@ -202,6 +202,8 @@ public class FormFunctionTests
 
 		await Assert.That(FormService.Prompt(fill)).IsEqualTo("Post (1 of 1). Choose 1 Harbour Watch, 2 Guild Hall. Where you report.");
 		await Assert.That(FormService.Prompt(fill with { Index = 1, Values = ["Guild Hall"] })).StartsWith("Send it as: +post guild");
+		await Assert.That(FormService.Prompt(FormFill.Start(form with { Fields = [new FormField(FormFieldKind.Text, "Desc") { Value = "Tall." }] })))
+			.IsEqualTo("Desc (1 of 1). Now: Tall.");
 	}
 
 	[Test]
