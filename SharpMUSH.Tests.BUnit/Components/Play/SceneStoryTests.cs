@@ -322,7 +322,8 @@ public class SceneStoryTests : TrackingBunitContext
 
 		cut.WaitForAssertion(() =>
 		{
-			if (cut.FindAll(".story-row").Any(r => !(r.GetAttribute("style") ?? "").Contains("--story-text-scale: 1.25;")))
+			var rows = cut.FindAll(".story-row");
+			if (rows.Count != 3 || rows.Any(r => !(r.GetAttribute("style") ?? "").Contains("--story-text-scale: 1.25;")))
 				throw new InvalidOperationException("not sized yet");
 		}, TimeSpan.FromSeconds(5));
 		await Assert.That(Services.GetRequiredService<PlaySettings>().Get(PlayPreferences.StoryTextSize, 100)).IsEqualTo(125);
