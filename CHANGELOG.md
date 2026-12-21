@@ -9,6 +9,10 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Fixed
+
+- In Play and the web terminal, a right-click on a command menu (such as a message's subject in `@mail`) opens the menu instead of the browser's own; a long press does the same on a touch screen. A right-click or the menu key lists the menu even when it has one command, so it never runs a command by itself.
+
 ## [1.2.4] - 2026-12-21
 
 ### Added
