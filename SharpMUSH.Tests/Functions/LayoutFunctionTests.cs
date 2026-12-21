@@ -393,7 +393,7 @@ public class LayoutFunctionTests
 			"+=========================< Quote >========================+",
 			"| Hooooo?                                                  |",
 			"+==========================================================+"));
-		await Assert.That(result.Render(MarkupFormat.Html)).Contains("<dl class=\"ms-fields\"><div class=\"ms-field\"><dt>Sex:</dt>");
+		await Assert.That(result.Render(MarkupFormat.Html)).Contains("<dl class=\"ms-fields\"><div class=\"ms-field\"><dt class=\"ms-field-label\">Sex:</dt>");
 	}
 
 	[Test]
