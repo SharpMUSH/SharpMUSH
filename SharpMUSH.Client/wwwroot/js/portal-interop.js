@@ -784,8 +784,9 @@
         // role="button" tabindex="0" so they are keyboard-focusable. A command menu
         // (cmdmenu(), a .ms-menu whose data-commands holds its choices) opens a menu of them
         // on a click, Enter or Space, where a menu of one choice runs it at once. A right-click
-        // (a long press on a touch screen) or the menu key opens it in place of the browser's
-        // menu, and lists even one choice, so neither runs a command by itself.
+        // (and a long press where the browser fires contextmenu for one; iOS Safari does not) or
+        // the menu key opens it in place of the browser's menu, and lists even one choice, so
+        // neither runs a command by itself.
         // Plain <a href> links are left untouched so they open normally. Returns a disposable
         // for cleanup.
         attachCommandLinks: function (outputId, dotNetRef) {
