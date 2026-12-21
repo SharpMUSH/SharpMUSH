@@ -783,7 +783,10 @@
         // .NET (RunCommandLinkAsync) instead of navigating. Command links carry
         // role="button" tabindex="0" so they are keyboard-focusable. A command menu
         // (cmdmenu(), a .ms-menu whose data-commands holds its choices) opens a menu of them
-        // on a click, Enter, Space or the menu key; a menu of one choice runs it at once.
+        // on a click, Enter or Space, where a menu of one choice runs it at once. A right-click
+        // (and a long press where the browser fires contextmenu for one; iOS Safari does not) or
+        // the menu key opens it in place of the browser's menu, and lists even one choice, so
+        // neither runs a command by itself.
         // Plain <a href> links are left untouched so they open normally. Returns a disposable
         // for cleanup.
         attachCommandLinks: function (outputId, dotNetRef) {
@@ -817,11 +820,11 @@
                 if (popup && !popup.contains(e.target)) closeMenu();
             }
 
-            function openMenu(menu, x, y) {
+            function openMenu(menu, x, y, listsOne) {
                 var choices = choicesOf(menu);
                 if (choices.length === 0) return;
                 closeMenu();
-                if (choices.length === 1) { runCommand(choices[0].command); return; }
+                if (choices.length === 1 && !listsOne) { runCommand(choices[0].command); return; }
                 popup = document.createElement('div');
                 popup.className = 'ms-menu-popup';
                 popup.setAttribute('role', 'menu');
@@ -874,6 +877,16 @@
                 runCommand(a.getAttribute('xch_cmd'));
             }
 
+            function onContextMenu(e) {
+                var menu = e.target.closest('.ms-menu');
+                if (!menu || !el.contains(menu) || menu.classList.contains('ms-expired')) return;
+                if (choicesOf(menu).length === 0) return;
+                e.preventDefault();
+                // The menu key opened it already, on its keydown; the contextmenu after it leaves it open.
+                if (popup && popup._opener === menu) return;
+                openMenu(menu, e.clientX, e.clientY, true);
+            }
+
             function onKeyDown(e) {
                 var activate = e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar';
                 var menuKey = e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey);
@@ -882,7 +895,7 @@
                 if (menu && el.contains(menu)) {
                     e.preventDefault();
                     var box = menu.getBoundingClientRect();
-                    openMenu(menu, box.left, box.bottom);
+                    openMenu(menu, box.left, box.bottom, menuKey);
                     return;
                 }
                 if (!activate) return;
@@ -893,11 +906,13 @@
             }
 
             el.addEventListener('click', onClick);
+            el.addEventListener('contextmenu', onContextMenu);
             el.addEventListener('keydown', onKeyDown);
             return {
                 dispose: function () {
                     closeMenu();
                     el.removeEventListener('click', onClick);
+                    el.removeEventListener('contextmenu', onContextMenu);
                     el.removeEventListener('keydown', onKeyDown);
                 },
             };
