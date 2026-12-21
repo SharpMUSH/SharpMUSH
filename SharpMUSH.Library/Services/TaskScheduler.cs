@@ -1028,6 +1028,7 @@ public partial class TaskScheduler(
 			try
 			{
 				if (!string.IsNullOrEmpty(state.ConnectionSessionId) && connectionService.Get(handle)?.Metadata.GetValueOrDefault("SessionId") != state.ConnectionSessionId) return null;
+				if (state.ConnectionBinding is { } binding && !ReferenceEquals(connectionService.Get(handle)?.Binding, binding)) return null;
 				// Replies admitted before startup belong to the first capture that follows admission.
 				var session = capture ?? inputSessions?.GetCapturing(handle);
 				if (capture is null && session is not null)

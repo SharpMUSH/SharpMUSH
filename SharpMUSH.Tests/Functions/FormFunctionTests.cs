@@ -127,6 +127,46 @@ public class FormFunctionTests
 	}
 
 	[Test]
+	public async Task AFrameFromAnEarlierConnection_IsDropped()
+	{
+		var services = WebAppFactoryArg.Services;
+		var connections = services.GetRequiredService<IConnectionService>();
+		var player = await TestIsolationHelpers.CreateTestPlayerWithHandleAsync(services, services.GetRequiredService<IMediator>(),
+			connections, "FormStale");
+		var session = TestIsolationHelpers.GenerateUniqueName("Session");
+		connections.Get(player.Handle)!.Metadata["SessionId"] = session;
+		var word = TestIsolationHelpers.GenerateUniqueName("Frame");
+		var id = IdIn(await Eval($"form(@pemit me={word} %0,Send,,,field(text,Name))"));
+		var forms = services.GetRequiredService<FormService>();
+
+		await forms.SendAsync(player.Handle, $"{session}-old", id, ["stale"]);
+		await forms.SendAsync(player.Handle, session, id, ["current"]);
+
+		await WebAppFactoryArg.Notifications.WaitForAsync(player.DbRef, $"{word} current");
+		await Assert.That(WebAppFactoryArg.Notifications.For(player.DbRef)).DoesNotContain($"{word} stale");
+	}
+
+	[Test]
+	public async Task AFormSentUnderAnEarlierBinding_IsDropped()
+	{
+		var services = WebAppFactoryArg.Services;
+		var connections = services.GetRequiredService<IConnectionService>();
+		var player = await TestIsolationHelpers.CreateTestPlayerWithHandleAsync(services, services.GetRequiredService<IMediator>(),
+			connections, "FormBound");
+		var word = TestIsolationHelpers.GenerateUniqueName("Bound");
+		var id = IdIn(await Eval($"form(@pemit me={word} %0,Send,,,field(text,Name))"));
+		var form = (await services.GetRequiredService<IMediator>().Send(new GetFormQuery(id))).Expect<SharpForm>();
+		var character = (await services.GetRequiredService<IMediator>().Send(new GetObjectNodeQuery(player.DbRef))).Expect<AnySharpObject>();
+		var forms = services.GetRequiredService<FormService>();
+
+		await forms.SubmitAsync(player.Handle, null, new IConnectionService.BindingLifetime(), character, form, ["stale"]);
+		await forms.SubmitAsync(player.Handle, null, connections.Get(player.Handle)!.Binding, character, form, ["current"]);
+
+		await WebAppFactoryArg.Notifications.WaitForAsync(player.DbRef, $"{word} current");
+		await Assert.That(WebAppFactoryArg.Notifications.For(player.DbRef)).DoesNotContain($"{word} stale");
+	}
+
+	[Test]
 	public async Task AChoiceWithValues_SendsTheValue_AndShowsTheWords()
 	{
 		var services = WebAppFactoryArg.Services;

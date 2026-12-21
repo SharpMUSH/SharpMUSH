@@ -47,8 +47,11 @@ public sealed class FormService(
 	/// Sends <paramref name="form"/> back with <paramref name="values"/>, one per field (null for a field the client
 	/// left out, as a browser leaves out an unticked box), for the player on <paramref name="handle"/>.
 	/// </summary>
-	public async ValueTask SubmitAsync(long handle, string? transport, AnySharpObject player, SharpForm form, IReadOnlyList<string?> values)
+	public async ValueTask SubmitAsync(long handle, string? transport, IConnectionService.BindingLifetime binding, AnySharpObject player,
+		SharpForm form, IReadOnlyList<string?> values)
 	{
+		// Like an @input answer, a form belongs to the character binding it was sent under.
+		if (!Holds(handle, binding, player)) return;
 		if (await Refusal(player, form) is { } refused)
 		{
 			await Tell(handle, transport, refused);
@@ -65,7 +68,7 @@ public sealed class FormService(
 					await Tell(handle, transport, refusal);
 					return;
 				}
-				await RunAsync(handle, transport, player, form, answers);
+				await RunAsync(handle, transport, binding, player, form, answers);
 				return;
 		}
 	}
@@ -172,7 +175,7 @@ public sealed class FormService(
 			}
 			inputSessions.Value.Discard(session);
 			if (await mediator.Send(new GetObjectNodeQuery(session.Character), ExecutionBudget.CurrentToken) is AnySharpObject player)
-				await SubmitAsync(handle, transport, player, fill.Form, fill.Values);
+				await SubmitAsync(handle, transport, session.Connection.Binding, player, fill.Form, fill.Values);
 			return null;
 		}
 
@@ -362,17 +365,18 @@ public sealed class FormService(
 		return filled.ToString();
 	}
 
-	private async ValueTask RunAsync(long handle, string? transport, AnySharpObject player, SharpForm form, ImmutableArray<string> answers)
+	private async ValueTask RunAsync(long handle, string? transport, IConnectionService.BindingLifetime binding, AnySharpObject player,
+		SharpForm form, ImmutableArray<string> answers)
 	{
 		switch (form.Action)
 		{
 			case FormCommand command:
 				// The player typing the filled-in command: their own queue, limits and input session, if they open one.
 				await scheduler.Value.AdmitUserCommand(handle, MarkupText.Plain(Fill(command.Command, answers)),
-					ParserState.Empty with { Handle = handle, ConnectionSessionId = transport });
+					ParserState.Empty with { Handle = handle, ConnectionSessionId = transport, ConnectionBinding = binding });
 				return;
 			case FormTrigger trigger:
-				await TriggerAsync(handle, transport, player, form, trigger, answers);
+				if (Holds(handle, binding, player)) await TriggerAsync(handle, transport, player, form, trigger, answers);
 				return;
 		}
 	}
@@ -426,11 +430,14 @@ public sealed class FormService(
 	/// </summary>
 	public async ValueTask SendAsync(long handle, string? transport, string id, IReadOnlyList<string?> answers)
 	{
+		// A frame from a closed connection must not run as whoever holds its handle now.
+		if (connections.Get(handle) is not { } connection
+			|| transport is { Length: > 0 } && connection.Metadata.GetValueOrDefault("SessionId") != transport) return;
 		if (await FormFor(handle, transport, id.Trim()) is not ({ } player, { } form)) return;
 		var values = Enumerable.Range(0, form.Fields.Length)
 			.Select(index => index < answers.Count ? answers[index] : null)
 			.ToList();
-		await SubmitAsync(handle, transport, player, form, values);
+		await SubmitAsync(handle, transport, connection.Binding, player, form, values);
 	}
 
 	/// <summary><c>@fill &lt;id&gt;</c>: asks for the form's answers one prompt at a time.</summary>
@@ -454,6 +461,11 @@ public sealed class FormService(
 		}
 		return (player, form);
 	}
+
+	/// <summary>Whether <paramref name="handle"/> still holds <paramref name="player"/> under <paramref name="binding"/>.</summary>
+	private bool Holds(long handle, IConnectionService.BindingLifetime binding, AnySharpObject player)
+		=> connections.Get(handle) is { State: IConnectionService.ConnectionState.LoggedIn } current
+			&& ReferenceEquals(current.Binding, binding) && current.Ref == player.Object().DBRef;
 
 	/// <summary>Whether <paramref name="handle"/> is a connected character, and which.</summary>
 	public async ValueTask<AnySharpObject?> PlayerOn(long handle) =>
