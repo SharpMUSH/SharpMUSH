@@ -173,8 +173,10 @@ public partial class Functions
 				case SharpForm:
 					continue;
 				default:
+					// The save keeps whatever another caller stored first, so read the id again before using it.
 					await Mediator.Send(new SaveFormCommand(keyed), ExecutionBudget.CurrentToken);
-					return keyed;
+					attempt--;
+					continue;
 			}
 		}
 	}

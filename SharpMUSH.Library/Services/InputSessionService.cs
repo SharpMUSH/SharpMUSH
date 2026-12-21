@@ -307,6 +307,7 @@ public sealed class InputSessionService : IInputSessionService, IFormInputSessio
 			if (_sessions.TryGetValue(handle, out var previous) && BindingMatches(previous.Session)
 				&& (previous.TimeoutPending || previous.Session.ExpiresAt <= _time.GetUtcNow())) return PendingTimeout;
 			if (!_sessions.ContainsKey(handle) && _sessions.Count >= MaxSessions) return SessionLimit;
+			if (_sessions.Count(pair => pair.Key != handle && pair.Value.Session.Owner == owner) >= MaxOwnerSessions) return SessionLimit;
 			_sessions[handle] = new Entry(session);
 			for (var callback = _callbackOwnership.Value; callback is { Closed: false }; callback = callback.Parent)
 			{

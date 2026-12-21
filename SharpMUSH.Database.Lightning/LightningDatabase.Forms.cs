@@ -14,6 +14,12 @@ namespace SharpMUSH.Database.Lightning;
 /// </summary>
 public partial class LightningDatabase
 {
+	/// <summary>
+	/// Changes no row: the <c>form</c> table is new. The new world format makes an older server, which has no forms,
+	/// refuse the world rather than answer every kept form with "There is no form".
+	/// </summary>
+	internal const string FormMigrationId = "0015_forms";
+
 	private static readonly string[] FormFieldKinds = ["text", "number", "choice", "check", "long"];
 
 	public ValueTask<Found<SharpForm>> GetFormAsync(string id, CancellationToken cancellationToken = default)

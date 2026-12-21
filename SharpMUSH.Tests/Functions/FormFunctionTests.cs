@@ -132,6 +132,14 @@ public class FormFunctionTests
 	}
 
 	[Test]
+	public async Task ARequiredText_OfOnlyControlCharacters_IsMissing()
+	{
+		var form = new SharpForm("t", "Go", [new FormField(FormFieldKind.Text, "Name") { Required = true }], new FormCommand("+x"), new DBRef(1));
+
+		await Assert.That(FormService.Check(form, ["\u0000\u0007"]) is Error<string> { Value: "That form needs Name." }).IsTrue();
+	}
+
+	[Test]
 	public async Task AFilledCommand_WritesLineBreaksAsPercentR()
 		=> await Assert.That(FormService.Fill("+note %0=%1", ["Lamps", "one\ntwo"])).IsEqualTo("+note Lamps=one%rtwo");
 

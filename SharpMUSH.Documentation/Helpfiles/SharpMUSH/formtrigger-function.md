@@ -50,7 +50,7 @@ Options (the third argument, which may be empty). A form sits on a [CARD()] unle
 ## Examples
 
 ```sharp
-> think [attrib_set(me/POST,@pemit %#=Posted: %0)][formtrigger(me/POST,Post,,field(text,Subject),field(long,Body))]
+> think [attrib_set(me/POST,lit(@pemit %#=Posted: %0))][formtrigger(me/POST,Post,,field(text,Subject),field(long,Body))]
 +============================================================================+
 | * Subject                                                                  |
 | * Body (several lines)                                                     |

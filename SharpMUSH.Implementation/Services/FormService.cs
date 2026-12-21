@@ -199,7 +199,8 @@ public sealed class FormService(
 						: Must(field, Rule(field) ?? "a whole number");
 			default:
 				// Line breaks belong to a several-line answer only; anything else that is not text goes.
-				var kept = new string([.. (value ?? "").Trim().Where(c => !char.IsControl(c) || (c == '\n' && field.Kind == FormFieldKind.Long))]);
+				var kept = new string([.. (value ?? "").Where(c => !char.IsControl(c) || (c == '\n' && field.Kind == FormFieldKind.Long))]).Trim();
+				if (kept.Length == 0) return field.Required ? Needs(field) : "";
 				if (field.Min is { } fewest && kept.Length < fewest) return Must(field, $"at least {fewest} characters");
 				if (field.Max is { } most && kept.Length > most) return Must(field, $"at most {most} characters");
 				return kept;
@@ -306,7 +307,7 @@ public sealed class FormService(
 			Enactor = player.Object().DBRef,
 			Handle = handle,
 			ConnectionSessionId = transport,
-			CurrentEvaluation = new DBAttribute(self, trigger.Attribute),
+			CurrentEvaluation = DBAttribute.Of(self, chain[^1]),
 		};
 		await scheduler.Value.AdmitCommandList(chain[^1].Value, state);
 	}
