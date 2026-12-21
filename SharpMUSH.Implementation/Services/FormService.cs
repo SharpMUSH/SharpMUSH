@@ -419,9 +419,10 @@ public sealed class FormService(
 			Enactor = player.Object().DBRef,
 			Handle = handle,
 			ConnectionSessionId = transport,
+			ConnectionBinding = binding,
 			CurrentEvaluation = DBAttribute.Of(self, chain[^1]),
 		};
-		// Checked again after the lookups: the queued attribute runs as its object and never looks at the binding.
+		// Checked after the lookups, and again by the scheduler when the queued attribute starts.
 		if (!Holds(handle, binding, player)) return false;
 		return await Admitted(handle, form, await scheduler.Value.AdmitCommandList(chain[^1].Value, state));
 	}

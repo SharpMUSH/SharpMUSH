@@ -171,6 +171,30 @@ public class FormFunctionTests
 	}
 
 	[Test]
+	public async Task AQueuedFormAction_RunsOnlyIfItsSessionStillHoldsTheConnection()
+	{
+		var services = WebAppFactoryArg.Services;
+		var connections = services.GetRequiredService<IConnectionService>();
+		var player = await TestIsolationHelpers.CreateTestPlayerWithHandleAsync(services, services.GetRequiredService<IMediator>(),
+			connections, "FormQueued");
+		var word = TestIsolationHelpers.GenerateUniqueName("Queued");
+		var scheduler = services.GetRequiredService<ITaskScheduler>();
+		ParserState Bound(IConnectionService.BindingLifetime binding) => ParserState.RootFor(player.DbRef) with
+		{
+			Executor = player.DbRef,
+			Enactor = player.DbRef,
+			Handle = player.Handle,
+			ConnectionBinding = binding,
+		};
+
+		await scheduler.AdmitCommandList(MarkupText.Plain($"@pemit me={word} stale"), Bound(new IConnectionService.BindingLifetime()));
+		await scheduler.AdmitCommandList(MarkupText.Plain($"@wait 0=@pemit me={word} current"), Bound(connections.Get(player.Handle)!.Binding));
+
+		await WebAppFactoryArg.Notifications.WaitForAsync(player.DbRef, $"{word} current");
+		await Assert.That(WebAppFactoryArg.Notifications.For(player.DbRef)).DoesNotContain($"{word} stale");
+	}
+
+	[Test]
 	public async Task APortal_IsToldWhetherItsFormWasSentOrRefused()
 	{
 		var services = WebAppFactoryArg.Services;
