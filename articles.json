@@ -5167,7 +5167,7 @@
       }
     ],
     "file": "iflink-function.md",
-    "since": "unreleased"
+    "since": "1.2.4"
   },
   {
     "id": "ifpicture-function",
