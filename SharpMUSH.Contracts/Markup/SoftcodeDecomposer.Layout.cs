@@ -164,6 +164,7 @@ public static partial class SoftcodeDecomposer
 		if (ToneMarkup.NameOf(card?.Background) is { } background) options.Text("background", background);
 		if (ToneMarkup.NameOf(fillable.Accent) is { } button) options.Text("button", button);
 		if (fillable.Form.LabelsBeside) options.Text("labels", "beside");
+		if (fillable.Form.Status is { } status) options.Text("status", status);
 		if (width is { } cells) options.Number("width", cells);
 		options.Theme(theme);
 		var form = fillable.Form;

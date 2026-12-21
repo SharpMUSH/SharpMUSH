@@ -309,6 +309,17 @@ public class FormFunctionTests
 	}
 
 	[Test]
+	public async Task AStatus_MarksTheFormOnThePage_AndIsNotPartOfItsId()
+	{
+		var marked = await Eval("form(+x %0,Go,{{\"status\":\"completed\"}},,field(text,A))");
+		var plain = await Eval("form(+x %0,Go,,,field(text,A))");
+
+		await Assert.That(marked.Render(MarkupFormat.Html)).Contains("data-form-status=\"completed\"").And.Contains("ms-form-status-completed");
+		await Assert.That(marked.ToPlainText()).IsEqualTo(plain.ToPlainText());
+		await Assert.That((await Eval("decompose(form(+x %0,Go,{{\"status\":\"completed\"}},,field(text,A)))")).ToPlainText()).Contains("\"status\":\"completed\"");
+	}
+
+	[Test]
 	public async Task SendingAForm_TheGameChecksTheAnswers()
 	{
 		var form = new SharpForm("t", "Go", [

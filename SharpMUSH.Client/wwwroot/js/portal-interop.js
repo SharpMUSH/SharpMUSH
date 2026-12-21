@@ -949,8 +949,8 @@
             el.addEventListener('contextmenu', onContextMenu);
             el.addEventListener('keydown', onKeyDown);
             // A form's status as the player fills it in: incomplete while the browser's own checks fail
-            // (a required field empty, a number out of range), ready once they pass. A status the game gave
-            // (completed, or anything formstatus() set) and a form on its way are left alone.
+            // (a required field empty, a number out of range), ready once they pass. Any other status
+            // (such as completed, from the form's "status" option) and a form on its way are left alone.
             function onFormInput(e) {
                 var form = e.target.closest && e.target.closest('form.ms-form');
                 if (!form || !el.contains(form)) return;
