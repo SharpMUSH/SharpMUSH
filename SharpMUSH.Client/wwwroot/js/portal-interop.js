@@ -905,15 +905,30 @@
                 runCommand(a.getAttribute('xch_cmd'));
             }
 
+            // A form() the page drew: sent as the line a Pueblo client sends, PUEBLOFORM ?id=...&f1=...,
+            // after the browser has checked what the form asks for. The server checks the answers again.
+            function onSubmit(e) {
+                var form = e.target.closest && e.target.closest('form.ms-form');
+                if (!form || !el.contains(form)) return;
+                e.preventDefault();
+                var pairs = [];
+                new FormData(form).forEach(function (value, name) {
+                    pairs.push(encodeURIComponent(name) + '=' + encodeURIComponent(String(value)));
+                });
+                runCommand('PUEBLOFORM ?' + pairs.join('&'));
+            }
+
             el.addEventListener('click', onClick);
             el.addEventListener('contextmenu', onContextMenu);
             el.addEventListener('keydown', onKeyDown);
+            el.addEventListener('submit', onSubmit);
             return {
                 dispose: function () {
                     closeMenu();
                     el.removeEventListener('click', onClick);
                     el.removeEventListener('contextmenu', onContextMenu);
                     el.removeEventListener('keydown', onKeyDown);
+                    el.removeEventListener('submit', onSubmit);
                 },
             };
         },

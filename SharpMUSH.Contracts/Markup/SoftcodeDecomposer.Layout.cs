@@ -91,6 +91,8 @@ public static partial class SoftcodeDecomposer
 		Disclosure disclosure => DetailsCall(disclosure),
 		Pictured pictured => Call("ifpicture", Child(pictured.Content), pictured.Otherwise is { } otherwise ? Child(otherwise) : string.Empty),
 		Linked linked => Call("iflink", Child(linked.Content), linked.Otherwise is { } otherwiseLink ? Child(otherwiseLink) : string.Empty),
+		Card { Body: Fillable { Form.Hint: { } } fillable } card => FormCall(fillable, card, width, theme),
+		Fillable { Form.Hint: { } } fillable => FormCall(fillable, null, width, theme),
 		Card card => CardCall(card, width, theme),
 		Stat stat => Call("stat", 2,
 			Peeled(stat.Value, layer => layer.Equals(AnsiMarkup.Create(bold: true))),
@@ -147,6 +149,36 @@ public static partial class SoftcodeDecomposer
 		if (ToneMarkup.NameOf(card.Background) is { } background) options.Text("background", background);
 		if (card.Backdrop is { Length: > 0 } picture) options.Text("picture", picture);
 		return Call("card", Child(card.Body), Text(card.Title), card.Footer is { } footer ? Child(footer) : string.Empty, options.Write());
+	}
+
+	/// <summary>
+	/// A form() as its call: the command kept as its hint, in braces so its commas stay in it, and each field as field()
+	/// writes it. A formtrigger() keeps no command, so it is left as the text it draws.
+	/// </summary>
+	private static string FormCall(Fillable fillable, Card? card, int? width, LayoutTheme? theme)
+	{
+		var options = new Options();
+		if (card is null) options.Off("card");
+		if (card?.Title is { } title) options.Text("title", title);
+		if (ToneMarkup.NameOf(card?.Background) is { } background) options.Text("background", background);
+		if (width is { } cells) options.Number("width", cells);
+		options.Theme(theme);
+		var form = fillable.Form;
+		return Call("form", 3, [$"{{{form.Hint}}}", Escape(form.Button), options.Write(), .. form.Fields.Select(FieldCall)]);
+	}
+
+	private static string FieldCall(FormField field)
+	{
+		var options = new Options();
+		if (field.Required) options.Flag("required");
+		if (field.Min is { } min) options.Number("min", min);
+		if (field.Max is { } max) options.Number("max", max);
+		if (field.Placeholder is { } placeholder) options.Text("placeholder", placeholder);
+		if (field.Value is { } value) options.Text("value", value);
+		var kind = field.Kind.ToString().ToLowerInvariant();
+		return field.Kind == FormFieldKind.Choice
+			? Call("field", 3, kind, Escape(field.Label), string.Join("|", field.Choices.Select(Escape)), options.Write())
+			: Call("field", 2, kind, Escape(field.Label), options.Write());
 	}
 
 	private static string GalleryCall(Gallery gallery, int? width, LayoutTheme? theme)
@@ -549,6 +581,8 @@ public static partial class SoftcodeDecomposer
 		public void Number(string key, int value) => _members.Add((key, MarkupText.Plain(value.ToString(CultureInfo.InvariantCulture))));
 
 		public void Flag(string key) => _members.Add((key, MarkupText.Plain("true")));
+
+		public void Off(string key) => _members.Add((key, MarkupText.Plain("false")));
 
 		/// <summary>An array of titles, each its text, side and priority as far as they differ from a middle title's; nothing when there are none.</summary>
 		public void Titles(string key, ImmutableArray<EdgeTitle> titles)

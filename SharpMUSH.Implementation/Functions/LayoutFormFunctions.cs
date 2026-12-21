@@ -59,6 +59,9 @@ public partial class Functions
 		new("gallery", GallerySchema.Keys),
 		new("timeline", TimelineSchema.Keys),
 		new("tabs", TabsSchema.Keys),
+		new("form", FormSchema.Keys),
+		new("formtrigger", FormSchema.Keys),
+		new("field", FieldSchema.Keys),
 	];
 
 	/// <summary>

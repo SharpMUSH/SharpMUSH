@@ -53,12 +53,12 @@ Options (the first argument, which may be empty):
 
 ```sharp
 > think gallery(,image(https://example.com/wren.png,Wren at the lamp)Wren,image(https://example.com/tam.png,Tam on the pier)Tam)
-https://example.com/wren.png
+[Wren at the lamp]
 Wren
-https://example.com/tam.png
+[Tam on the pier]
 Tam
 > think gallery(,Just words)
 #-1 GALLERY ITEMS MUST HOLD A PICTURE
 ```
 
-Output: what a telnet client that draws no pictures sees, which is each address. A client set to show descriptions instead sees `[Wren at the lamp]` and `[Tam on the pier]`.
+Output: what a client set to show descriptions sees. A telnet client that draws no pictures sees each address instead, `https://example.com/wren.png` and `https://example.com/tam.png`.

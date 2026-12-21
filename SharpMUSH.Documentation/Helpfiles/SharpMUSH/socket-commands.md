@@ -21,6 +21,7 @@ These commands can only be entered through a client, on the connection they are 
 - [OUTPUTSUFFIX]
 - [PROMPT_NEWLINES]
 - [PUEBLOCLIENT]
+- [PUEBLOFORM]
 - [QUIT]
 - [SCREENREADER]
 - [SCREENWIDTH]

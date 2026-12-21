@@ -16,6 +16,11 @@ Two version numbers matter:
 - `card()` and `box()` take a `picture` option, a picture the portal lays behind them under a veil; `box()` also takes
   `background`, the tone tint `card()` has. `image()` takes a fifth argument, `left`, `right`, `top`, `middle` or
   `bottom`, which the portal, MXP and Pueblo follow.
+- `form()` and `formtrigger()` draw a form a player fills in and sends, its fields from `field()` (text, number,
+  choice, check or several lines). Sent, a form runs its command as the player typing it, or its attribute as
+  `@trigger` does, with `%0`-`%9` the answers. The portal and Pueblo clients draw the form; everyone else gets the
+  fields in words and `@form <id>`, which asks for each answer in turn. Forms are kept in the world, so an old copy
+  still works, and the game checks every answer when one comes back.
 
 ### Fixed
 

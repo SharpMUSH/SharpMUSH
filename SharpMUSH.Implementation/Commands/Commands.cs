@@ -35,6 +35,8 @@ public partial class Commands : ILibraryProvider<CommandDefinition>, IConfigured
 	private NativeLoginService NativeLogins { get; }
 	private ILoginFailureTracker LoginFailures { get; }
 	private Lazy<ICommandPermission> CommandPermission { get; }
+
+	private Implementation.Services.FormService Forms { get; }
 	private IAccountService AccountService { get; }
 	private IAccountSessionStore AccountSessionStore { get; }
 	private IExpandedObjectDataService ObjectDataService { get; }
@@ -207,9 +209,11 @@ public partial class Commands : ILibraryProvider<CommandDefinition>, IConfigured
 		IPipeOutputCapture pipeOutputCapture,
 		Lazy<ICommandPermission> commandPermission,
 		Implementation.Services.IOutOfBandDelivery outOfBand,
-		DebugTraces debugTraces)
+		DebugTraces debugTraces,
+		Implementation.Services.FormService forms)
 	{
 		DebugTraces = debugTraces;
+		Forms = forms;
 		Mediator = mediator;
 		OutOfBand = outOfBand;
 		RelationshipCycles = relationshipCycles;

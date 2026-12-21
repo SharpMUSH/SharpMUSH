@@ -119,6 +119,7 @@ The elements web pages are built from. The portal draws each as its web element;
 |---|---|
 | [CARD()] | a panel with a title, a footer, and an optional tinted background or picture behind it |
 | [GALLERY()] | pictures side by side, each with a caption |
+| [FORM()] and [FORMTRIGGER()] | a form a player fills in and sends, its fields from [FIELD()] |
 | [STAT()] | one figure with what it counts |
 | [STEPS()] | stages done, under way and to come |
 | [TIMELINE()] and [LTIMELINE()] | dated entries along a line |
@@ -153,6 +154,7 @@ Layouts nest. A `flex()`, `fields()` or `tree()` on a line of its own inside a `
 - [DETAILS()]
 - [CARD()]
 - [GALLERY()]
+- [FORM()]
 - [TABS()]
 - [LAYOUT BORDERS]
 - [LAYOUT THEMES]
