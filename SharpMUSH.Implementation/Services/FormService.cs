@@ -11,6 +11,8 @@ using SharpMUSH.Library.Models.InputSessions;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.Services;
+using SharpMUSH.Messaging.Abstractions;
+using SharpMUSH.Messaging.Messages;
 using SharpMUSH.Library.Services.Interfaces;
 
 namespace SharpMUSH.Implementation.Services;
@@ -32,6 +34,7 @@ public sealed class FormService(
 	ILockService locks,
 	Lazy<IMUSHCodeParser> parser,
 	IOptionsWrapper<SharpMUSHOptions> options,
+	IMessageBus bus,
 	ILogger<FormService> logger) : IFormPromptHandler
 {
 	/// <summary>What a player who does not pass a form's lock is told.</summary>
@@ -54,21 +57,22 @@ public sealed class FormService(
 		if (!Holds(handle, binding, player)) return;
 		if (await Refusal(player, form) is { } refused)
 		{
-			await Tell(handle, transport, refused);
+			await Refuse(handle, transport, form.Id, refused);
 			return;
 		}
 		switch (Check(form, values))
 		{
 			case Error<string> problem:
-				await Tell(handle, transport, problem.Value);
+				await Refuse(handle, transport, form.Id, problem.Value);
 				return;
 			case ImmutableArray<string> answers:
 				if (await Checked(player, form, answers) is { } refusal)
 				{
-					await Tell(handle, transport, refusal);
+					await Refuse(handle, transport, form.Id, refusal);
 					return;
 				}
-				await RunAsync(handle, transport, binding, player, form, answers);
+				if (await RunAsync(handle, transport, binding, player, form, answers))
+					await MarkAsync(handle, form.Id, SentStatus);
 				return;
 		}
 	}
@@ -365,7 +369,8 @@ public sealed class FormService(
 		return filled.ToString();
 	}
 
-	private async ValueTask RunAsync(long handle, string? transport, IConnectionService.BindingLifetime binding, AnySharpObject player,
+	/// <summary>Runs the form's command or queues its attribute; false when it could not.</summary>
+	private async ValueTask<bool> RunAsync(long handle, string? transport, IConnectionService.BindingLifetime binding, AnySharpObject player,
 		SharpForm form, ImmutableArray<string> answers)
 	{
 		switch (form.Action)
@@ -374,10 +379,11 @@ public sealed class FormService(
 				// The player typing the filled-in command: their own queue, limits and input session, if they open one.
 				await scheduler.Value.AdmitUserCommand(handle, MarkupText.Plain(Fill(command.Command, answers)),
 					ParserState.Empty with { Handle = handle, ConnectionSessionId = transport, ConnectionBinding = binding });
-				return;
+				return true;
 			case FormTrigger trigger:
-				if (Holds(handle, binding, player)) await TriggerAsync(handle, transport, player, form, trigger, answers);
-				return;
+				return Holds(handle, binding, player) && await TriggerAsync(handle, transport, player, form, trigger, answers);
+			default:
+				return false;
 		}
 	}
 
@@ -385,21 +391,21 @@ public sealed class FormService(
 	/// Queues the attribute on its object as <c>@trigger</c> does, %0-%9 the answers as given and %# the player, while
 	/// the form's author still controls the object and the object can read the attribute.
 	/// </summary>
-	private async ValueTask TriggerAsync(long handle, string? transport, AnySharpObject player, SharpForm form, FormTrigger trigger,
+	private async ValueTask<bool> TriggerAsync(long handle, string? transport, AnySharpObject player, SharpForm form, FormTrigger trigger,
 		ImmutableArray<string> answers)
 	{
 		if (await mediator.Send(new GetObjectNodeQuery(form.Author), ExecutionBudget.CurrentToken) is not AnySharpObject author
 			|| await mediator.Send(new GetObjectNodeQuery(trigger.Target), ExecutionBudget.CurrentToken) is not AnySharpObject target
 			|| !await permissions.Controls(author, target))
 		{
-			await Tell(handle, transport, "That form can no longer be sent.");
-			return;
+			await Refuse(handle, transport, form.Id, "That form can no longer be sent.");
+			return false;
 		}
 		if (await attributes.GetAttributeAsync(target, target, trigger.Attribute, IAttributeService.AttributeMode.Read, parent: true)
 			is not SharpAttribute[] chain || chain.Length == 0)
 		{
-			await Tell(handle, transport, "That form can no longer be sent.");
-			return;
+			await Refuse(handle, transport, form.Id, "That form can no longer be sent.");
+			return false;
 		}
 
 		var arguments = new Dictionary<string, CallState>();
@@ -416,6 +422,27 @@ public sealed class FormService(
 			CurrentEvaluation = DBAttribute.Of(self, chain[^1]),
 		};
 		await scheduler.Value.AdmitCommandList(chain[^1].Value, state);
+		return true;
+	}
+
+	/// <summary>The status a portal marks a form with once the game has taken it.</summary>
+	public const string SentStatus = "sent";
+
+	/// <summary>The status a portal marks a form with when the game turns it down.</summary>
+	public const string RefusedStatus = "refused";
+
+	private async ValueTask Refuse(long handle, string? transport, string id, string text)
+	{
+		await Tell(handle, transport, text);
+		await MarkAsync(handle, id, RefusedStatus);
+	}
+
+	/// <summary>Tells a portal on <paramref name="handle"/> to mark the forms it drew with <paramref name="id"/> as <paramref name="status"/>.</summary>
+	public async ValueTask MarkAsync(long handle, string id, string status)
+	{
+		if (connections.Get(handle) is not { ConnectionType: "websocket" }) return;
+		var data = new System.Text.Json.Nodes.JsonObject { ["id"] = id, ["status"] = status }.ToJsonString();
+		await bus.Publish(new WebSocketOutputMessage(handle, WebSocketOobEnvelope.Build(WebSocketOobEnvelope.FormPackage, data)));
 	}
 
 	private async ValueTask Tell(long handle, string? transport, string text)
@@ -433,7 +460,11 @@ public sealed class FormService(
 		// A frame from a closed connection must not run as whoever holds its handle now.
 		if (connections.Get(handle) is not { } connection
 			|| transport is { Length: > 0 } && connection.Metadata.GetValueOrDefault("SessionId") != transport) return;
-		if (await FormFor(handle, transport, id.Trim()) is not ({ } player, { } form)) return;
+		if (await FormFor(handle, transport, id.Trim()) is not ({ } player, { } form))
+		{
+			await MarkAsync(handle, id.Trim(), RefusedStatus);
+			return;
+		}
 		var values = Enumerable.Range(0, form.Fields.Length)
 			.Select(index => index < answers.Count ? answers[index] : null)
 			.ToList();

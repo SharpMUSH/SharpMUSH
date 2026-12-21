@@ -2,13 +2,17 @@ using System.Collections.Immutable;
 using MarkupString.Layout;
 using Mediator;
 using Microsoft.Extensions.DependencyInjection;
+using NATS.Client.Core;
 using SharpMUSH.Implementation.Services;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Models.Forms;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Queries.Database;
+using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
+using SharpMUSH.Messaging.Messages;
+using SharpMUSH.Messaging.NATS;
 
 namespace SharpMUSH.Tests.Functions;
 
@@ -164,6 +168,45 @@ public class FormFunctionTests
 
 		await WebAppFactoryArg.Notifications.WaitForAsync(player.DbRef, $"{word} current");
 		await Assert.That(WebAppFactoryArg.Notifications.For(player.DbRef)).DoesNotContain($"{word} stale");
+	}
+
+	[Test]
+	public async Task APortal_IsToldWhetherItsFormWasSentOrRefused()
+	{
+		var services = WebAppFactoryArg.Services;
+		var connections = services.GetRequiredService<IConnectionService>();
+		var player = await TestIsolationHelpers.CreateTestPlayerWithHandleAsync(services, services.GetRequiredService<IMediator>(),
+			connections, "FormStatus");
+		connections.Update(player.Handle, "ConnectionType", "websocket");
+		var word = TestIsolationHelpers.GenerateUniqueName("Status");
+		var id = IdIn(await Eval($"form(@pemit me={word} %0,Send,,,field(text,Name,{{{{\"required\":true}}}}))"));
+		var forms = services.GetRequiredService<FormService>();
+
+		await using var nats = new NatsConnection(new NatsOpts
+		{
+			Url = $"nats://localhost:{WebAppFactoryArg.NatsTestServer.Instance.GetMappedPublicPort(4222)}"
+		});
+		var subject = NatsSubjects.For(typeof(WebSocketOutputMessage), services.GetRequiredService<NatsOptions>().SubjectPrefix);
+		await using var published = await nats.SubscribeCoreAsync(subject, serializer: CompressingNatsSerializer<WebSocketOutputMessage>.Default);
+		await nats.PingAsync();
+
+		await forms.SendAsync(player.Handle, null, id, [""]);
+		await forms.SendAsync(player.Handle, null, id, ["Wren"]);
+
+		var frames = new List<string>();
+		using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+		await foreach (var message in published.Msgs.ReadAllAsync(timeout.Token))
+		{
+			if (message.Data is not { } output || output.Handle != player.Handle) continue;
+			frames.Add(output.Data);
+			if (frames.Count == 2) break;
+		}
+
+		await Assert.That(frames).IsEquivalentTo(new[]
+		{
+			WebSocketOobEnvelope.Build(WebSocketOobEnvelope.FormPackage, $"{{\"id\":\"{id}\",\"status\":\"refused\"}}"),
+			WebSocketOobEnvelope.Build(WebSocketOobEnvelope.FormPackage, $"{{\"id\":\"{id}\",\"status\":\"sent\"}}"),
+		}, TUnit.Assertions.Enums.CollectionOrdering.Matching);
 	}
 
 	[Test]

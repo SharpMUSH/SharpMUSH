@@ -21,6 +21,12 @@ public static class WebSocketOobEnvelope
 	/// <summary>The engine's own package that tells the connection a <c>dbg</c> trace it started has ended: <c>{"ended":…}</c>.</summary>
 	public const string DebugPackage = "sharp.debug";
 
+	/// <summary>
+	/// The engine's own package that tells a portal what became of a form it sent: <c>{"id":…,"status":"sent"}</c>, or
+	/// <c>"refused"</c>, or a word <c>formstatus()</c> gives.
+	/// </summary>
+	public const string FormPackage = "sharp.form";
+
 	/// <summary>The prefix of the engine's own packages, which softcode sends only with <c>oob.engine</c>.</summary>
 	public const string ReservedPrefix = "sharp.";
 

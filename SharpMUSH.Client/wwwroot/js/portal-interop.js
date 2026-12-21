@@ -790,6 +790,17 @@
         // Plain <a href> links are left untouched so they open normally. Returns a disposable
         // for cleanup.
         attachCommandLinks: function (outputId, dotNetRef) {
+            // A status as MarkupString writes it: data-form-status and one ms-form-status-<word> class.
+            function markForm(form, status) {
+                var word = String(status || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+                Array.prototype.slice.call(form.classList).forEach(function (name) {
+                    if (name.indexOf('ms-form-status-') === 0) form.classList.remove(name);
+                });
+                if (!word) { form.removeAttribute('data-form-status'); return; }
+                form.setAttribute('data-form-status', word);
+                form.classList.add('ms-form-status-' + word);
+            }
+
             var el = document.getElementById(outputId);
             if (!el) return { dispose: function () { } };
             var popup = null;
@@ -915,6 +926,7 @@
                 var data = new FormData(form);
                 var id = data.get('id');
                 if (!id) return;
+                markForm(form, 'sending');
                 var count = 0;
                 Array.prototype.forEach.call(form.elements, function (field) {
                     var match = /^f(\d+)$/.exec(field.name || '');
@@ -931,14 +943,37 @@
             el.addEventListener('click', onClick);
             el.addEventListener('contextmenu', onContextMenu);
             el.addEventListener('keydown', onKeyDown);
+            // A form's status as the player fills it in: incomplete while the browser's own checks fail
+            // (a required field empty, a number out of range), ready once they pass. A status the game gave
+            // (completed, or anything formstatus() set) and a form on its way are left alone.
+            function onFormInput(e) {
+                var form = e.target.closest && e.target.closest('form.ms-form');
+                if (!form || !el.contains(form)) return;
+                var now = form.getAttribute('data-form-status') || '';
+                if (now && ['incomplete', 'ready', 'sent', 'refused'].indexOf(now) < 0) return;
+                markForm(form, form.checkValidity() ? 'ready' : 'incomplete');
+            }
+
             el.addEventListener('submit', onSubmit);
+            el.addEventListener('input', onFormInput);
+            el.addEventListener('change', onFormInput);
+            el.addEventListener('focusin', onFormInput);
             return {
+                // The game's word on a form it was sent: every copy drawn here is marked with it.
+                status: function (id, status) {
+                    Array.prototype.forEach.call(el.querySelectorAll('form.ms-form'), function (form) {
+                        if (form.getAttribute('data-form') === id) markForm(form, status);
+                    });
+                },
                 dispose: function () {
                     closeMenu();
                     el.removeEventListener('click', onClick);
                     el.removeEventListener('contextmenu', onContextMenu);
                     el.removeEventListener('keydown', onKeyDown);
                     el.removeEventListener('submit', onSubmit);
+                    el.removeEventListener('input', onFormInput);
+                    el.removeEventListener('change', onFormInput);
+                    el.removeEventListener('focusin', onFormInput);
                 },
             };
         },

@@ -166,11 +166,11 @@ test('a form the page drew is sent as its id and one answer per field', () => {
     const calls = [];
     terminal.attachCommandLinks('output', { invokeMethodAsync: (...args) => calls.push(args) });
     // The second field is an unticked box: it sends nothing, so its answer is null.
-    const form = {
+    const form = Object.assign(pageForm('7f3a'), {
         command: '',
         pairs: new Map([['id', '7f3a'], ['f1', 'Wren & co'], ['f3', 'Line one\nline two']]),
         elements: [{ name: 'id' }, { name: 'f1' }, { name: 'f2' }, { name: 'f3' }, { name: '' }],
-    };
+    });
     let prevented = 0;
     listeners.get('submit')({ target: { closest: s => s === 'form.ms-form' ? form : null }, preventDefault: () => prevented++ });
     assert.equal(prevented, 1, 'the page does not navigate');
@@ -178,6 +178,55 @@ test('a form the page drew is sent as its id and one answer per field', () => {
     assert.equal(JSON.stringify(calls), JSON.stringify([['SendFormAsync', '7f3a', ['Wren & co', null, 'Line one\nline two']]]));
     listeners.get('submit')({ target: { closest: () => null }, preventDefault: () => prevented++ });
     assert.equal(prevented, 1, 'any other form is left alone');
+});
+
+/** A page form as the tests need it: its attributes, a class list, and whether the browser's checks pass. */
+function pageForm(id) {
+    const attributes = new Map([['data-form', id]]);
+    const classList = Object.assign([], {
+        add(name) { if (!this.includes(name)) this.push(name); },
+        remove(name) { const at = this.indexOf(name); if (at >= 0) this.splice(at, 1); },
+        has(name) { return this.includes(name); },
+    });
+    return {
+        valid: false,
+        classList,
+        getAttribute: name => attributes.has(name) ? attributes.get(name) : null,
+        setAttribute: (name, value) => attributes.set(name, String(value)),
+        removeAttribute: name => attributes.delete(name),
+        checkValidity() { return this.valid; },
+    };
+}
+
+test('a page form is marked incomplete, ready, sending, then what the game says', () => {
+    const FormData = class { constructor() { } get(name) { return name === 'id' ? '9c1d' : null; } };
+    const { terminal, listeners, output } = boot({ FormData });
+    const form = Object.assign(pageForm('9c1d'), { elements: [{ name: 'id' }, { name: 'f1' }] });
+    const other = pageForm('0000');
+    output.contains = () => true;
+    output.querySelectorAll = selector => selector === 'form.ms-form' ? [form, other] : [];
+    const handle = terminal.attachCommandLinks('output', { invokeMethodAsync: () => { } });
+    const at = { target: { closest: s => s === 'form.ms-form' ? form : null }, preventDefault: () => { } };
+
+    listeners.get('input')(at);
+    assert.equal(form.getAttribute('data-form-status'), 'incomplete');
+    assert.ok(form.classList.has('ms-form-status-incomplete'));
+    form.valid = true;
+    listeners.get('input')(at);
+    assert.equal(form.getAttribute('data-form-status'), 'ready');
+    assert.ok(!form.classList.has('ms-form-status-incomplete'), 'one status class at a time');
+    listeners.get('submit')(at);
+    assert.equal(form.getAttribute('data-form-status'), 'sending');
+    listeners.get('input')(at);
+    assert.equal(form.getAttribute('data-form-status'), 'sending', 'typing while it is on its way changes nothing');
+
+    handle.status('9c1d', 'sent');
+    assert.equal(form.getAttribute('data-form-status'), 'sent');
+    assert.equal(other.getAttribute('data-form-status'), null, 'another form keeps its own status');
+    handle.status('9c1d', 'Completed!');
+    assert.ok(form.classList.has('ms-form-status-completed'));
+    listeners.get('input')(at);
+    assert.equal(form.getAttribute('data-form-status'), 'completed', 'a status the game gave stays');
 });
 
 test('earlier lines put in above keep the view on the lines being read', () => {
