@@ -28,7 +28,7 @@ Pictures side by side, each with a caption under it: the cast of a scene, the ro
 - The web portal draws a grid of equal tiles. A tile opens its picture full size in a new tab.
 - A terminal that draws pictures puts as many tiles across as fit.
 - MXP and Pueblo clients get each picture with its caption under it, one after another.
-- A telnet client gets each description and caption. A screen reader hears each caption, then the description.
+- A telnet client that draws no pictures gets each address and caption, or each description and caption when set to show descriptions. A screen reader hears each caption, then the description.
 
 An item with no picture in it returns `#-1 GALLERY ITEMS MUST HOLD A PICTURE`. Since [IMAGE()] returns words for a host `image_hosts` refuses, such an item returns it too.
 
