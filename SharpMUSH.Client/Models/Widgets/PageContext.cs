@@ -37,4 +37,6 @@ public record ProfilePageContext(
 /// <param name="Send">Sends a command line through the play connection.</param>
 /// <param name="InSheet">Rendered in the phone Room sheet: no card chrome, exits as rows, and the page's
 /// exit keys stay with the aside.</param>
-public record PlayPageContext(Func<RoomOccupant, Task> OpenCharacter, Func<string, Task> Send, bool InSheet = false);
+/// <param name="Page">Pages a room row: their conversation, or a page started where the player types.</param>
+public record PlayPageContext(Func<RoomOccupant, Task> OpenCharacter, Func<string, Task> Send, bool InSheet = false,
+	Func<RoomOccupant, Task>? Page = null);

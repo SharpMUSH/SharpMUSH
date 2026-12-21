@@ -345,11 +345,13 @@ public partial class Play
 		Room = PlayTerminal.OobChannels.Room;
 		_pageContext = new PlayPageContext(
 			occupant => InvokeAsync(() => { OpenSheet(occupant); StateHasChanged(); }),
-			SendAsync);
+			SendAsync,
+			Page: PageOccupantAsync);
 		_sheetContext = new PlayPageContext(
 			occupant => InvokeAsync(() => { OpenSheetFromRoom(occupant); StateHasChanged(); }),
 			command => InvokeAsync(async () => { await SendFromSheetAsync(command); StateHasChanged(); }),
-			InSheet: true);
+			InSheet: true,
+			Page: occupant => InvokeAsync(async () => { _mobileSheet = null; await PageFromCommAsync(new PortraitTarget(occupant.Name, occupant.ObjId, null)); StateHasChanged(); }));
 		Layouts.OnLayoutChanged += OnLayoutChanged;
 		ServerInfo.Changed += OnServerInfoChanged;
 	}
@@ -1059,6 +1061,13 @@ public partial class Play
 		}
 	}
 
+	/// <summary>A Here portrait's Page, from its right-click menu: as a channel portrait's Page.</summary>
+	private Task PageOccupantAsync(RoomOccupant occupant) => InvokeAsync(async () =>
+	{
+		await PageFromCommAsync(new PortraitTarget(occupant.Name, occupant.ObjId, null));
+		StateHasChanged();
+	});
+
 	private void CloseSheet()
 	{
 		_sheetName = null;
@@ -1233,6 +1242,12 @@ public partial class Play
 	{
 		_mobileSheet = null;
 		OpenComm(key);
+	}
+
+	private void PeekFromSheet(PortraitTarget target)
+	{
+		_mobileSheet = null;
+		PeekFromComm(target);
 	}
 
 	private Task OpenSideSheetAsync() => OpenMobileSheetAsync(PlaySheet.Side);

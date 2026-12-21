@@ -16020,6 +16020,27 @@
   <data name="NavPlayPeekProfile" xml:space="preserve">
     <value>Peek profile</value>
   </data>
+  <data name="NavPlayOpen" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="NavPlayChannelWho" xml:space="preserve">
+    <value>Who</value>
+  </data>
+  <data name="NavPlayChannelGag" xml:space="preserve">
+    <value>Gag</value>
+  </data>
+  <data name="NavPlayChannelUngag" xml:space="preserve">
+    <value>Ungag</value>
+  </data>
+  <data name="NavPlayChannelLeave" xml:space="preserve">
+    <value>Leave</value>
+  </data>
+  <data name="NavMailDeleteConfirm" xml:space="preserve">
+    <value>Delete “{0}”?</value>
+  </data>
+  <data name="NavClientSwitchTo" xml:space="preserve">
+    <value>Switch to</value>
+  </data>
   <data name="PkgSlots" xml:space="preserve">
     <value>Slots</value>
   </data>

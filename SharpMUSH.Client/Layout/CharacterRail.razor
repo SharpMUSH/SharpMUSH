@@ -6,6 +6,7 @@
 @inject ClientCharacters ClientCharacters
 @inject ServerInfoService ServerInfo
 @inject ISnackbar Snackbar
+@inject NavigationManager Navigation
 @implements IDisposable
 
 @* The client's rail: the account's characters, the one in front ringed in the accent, each with a status dot and,
@@ -13,7 +14,8 @@
    click brings one to the front, connecting it first when it is not. Only the one in front connects by itself, and
    the ones this tab had connected before a reload (ClientCharacters); Connect all, while any has not, connects the
    rest. On a desktop it stands where the site rail stands, the client's only navigation (the logo still goes
-   home); on a phone (Strip) it is a row at the top of Play's menu. *@
+   home); on a phone (Strip) it is a row at the top of Play's menu. A right-click on a portrait (or the menu key)
+   offers Switch to, Connect or Disconnect, and Go to character. *@
 @if (Strip)
 {
     <div class="client-strip" role="group" aria-label="@Loc["NavClientCharacters"]">
@@ -98,6 +100,8 @@ else
         var connected = session?.Terminal.IsConnected ?? false;
         var unread = front || session is null ? 0 : Unread(session);
         var unseen = !front && unread == 0 && session is { Unseen: > 0 };
+        <ContextMenu Label="@Loc["NavRowMore", name]">
+        <ChildContent>
         <button type="button"
                 class="client-char @(front ? "client-char--on" : null) @(connected ? null : "client-char--off")"
                 aria-current="@(front ? "true" : null)" aria-label="@Label(name, connected, unread, unseen)" title="@name"
@@ -113,6 +117,26 @@ else
                 <span class="client-char-new" aria-hidden="true"></span>
             }
         </button>
+        </ChildContent>
+        <Items>
+            @if (!front)
+            {
+                <RowMenuItem Icon="@Icons.Material.Outlined.SwitchAccount" OnClick="() => FocusAsync(entry)">@Loc["NavClientSwitchTo"]</RowMenuItem>
+            }
+            @if (session is null && character is not null)
+            {
+                <RowMenuItem Icon="@Icons.Material.Outlined.Link" OnClick="() => ClientCharacters.ConnectAsync(character)">@Loc["Connect"]</RowMenuItem>
+            }
+            else if (session is not null && !front)
+            {
+                <RowMenuItem Icon="@Icons.Material.Outlined.LinkOff" OnClick="() => Sessions.CloseAsync(session)">@Loc["Disconnect"]</RowMenuItem>
+            }
+            @if (!string.IsNullOrWhiteSpace(character?.Name))
+            {
+                <RowMenuItem Icon="@Icons.Material.Outlined.Person" OnClick="@(() => Navigation.NavigateTo("/character/" + Uri.EscapeDataString(character!.Name)))">@Loc["NavPlayGoToCharacter"]</RowMenuItem>
+            }
+        </Items>
+        </ContextMenu>
     };
 
     /// <summary>Connects every character on the rail that has not connected, while any has not.</summary>

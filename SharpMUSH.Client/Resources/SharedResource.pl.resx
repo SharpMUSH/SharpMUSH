@@ -10647,4 +10647,25 @@
   <data name="AdmDbSepNameApostrophe" xml:space="preserve">
     <value>Apostrof</value>
   </data>
+  <data name="NavClientSwitchTo" xml:space="preserve">
+    <value>Przełącz na</value>
+  </data>
+  <data name="NavMailDeleteConfirm" xml:space="preserve">
+    <value>Usunąć „{0}”?</value>
+  </data>
+  <data name="NavPlayChannelGag" xml:space="preserve">
+    <value>Wycisz</value>
+  </data>
+  <data name="NavPlayChannelLeave" xml:space="preserve">
+    <value>Opuść</value>
+  </data>
+  <data name="NavPlayChannelUngag" xml:space="preserve">
+    <value>Wyłącz wyciszenie</value>
+  </data>
+  <data name="NavPlayChannelWho" xml:space="preserve">
+    <value>Kto</value>
+  </data>
+  <data name="NavPlayOpen" xml:space="preserve">
+    <value>Otwórz</value>
+  </data>
 </root>

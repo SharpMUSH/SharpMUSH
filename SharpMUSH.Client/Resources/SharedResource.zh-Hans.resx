@@ -10647,4 +10647,25 @@
   <data name="AdmDbSepNameApostrophe" xml:space="preserve">
     <value>撇号</value>
   </data>
+  <data name="NavClientSwitchTo" xml:space="preserve">
+    <value>切换到</value>
+  </data>
+  <data name="NavMailDeleteConfirm" xml:space="preserve">
+    <value>删除“{0}”？</value>
+  </data>
+  <data name="NavPlayChannelGag" xml:space="preserve">
+    <value>屏蔽</value>
+  </data>
+  <data name="NavPlayChannelLeave" xml:space="preserve">
+    <value>离开</value>
+  </data>
+  <data name="NavPlayChannelUngag" xml:space="preserve">
+    <value>取消屏蔽</value>
+  </data>
+  <data name="NavPlayChannelWho" xml:space="preserve">
+    <value>在线成员</value>
+  </data>
+  <data name="NavPlayOpen" xml:space="preserve">
+    <value>打开</value>
+  </data>
 </root>

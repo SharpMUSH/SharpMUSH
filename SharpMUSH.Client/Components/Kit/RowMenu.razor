@@ -1,10 +1,17 @@
 @* A row's "More" menu: the row's rarer actions, and every action that destroys or takes away, so none of
    them sits on the row as a button of its own. Items are RowMenuItems; choosing one closes the menu. A caller
    with a button of its own (a portrait) gives it as Activator, which toggles the menu with Toggle and says
-   whether it is open with Expanded. *@
-<PopoverMenu Open="_open" OpenChanged="SetOpen" ArrowKeys="true" Class="@Class" AnchorOrigin="AnchorOrigin" TransformOrigin="TransformOrigin">
+   whether it is open with Expanded. Inside an element marked data-context-menu, its button is what a right-click on
+   that element opens (layout.js, contextMenus); a Hidden menu has no button to see, only the one a right-click and
+   the menu key press (ContextMenu, for a row whose click does something else). *@
+<PopoverMenu Open="_open" OpenChanged="SetOpen" ArrowKeys="true" Class="@WrapClass" AnchorOrigin="AnchorOrigin" TransformOrigin="TransformOrigin">
     <Activator>
-        @if (Activator is not null)
+        @if (Hidden)
+        {
+            <button type="button" class="kit-rowmenu-hidden" tabindex="-1" aria-hidden="true" disabled="@Disabled"
+                    data-context-trigger @onclick="() => SetOpen(!_open)"></button>
+        }
+        else if (Activator is not null)
         {
             @Activator(this)
         }
@@ -12,7 +19,7 @@
         {
             <MudIconButton Icon="@Icons.Material.Outlined.MoreVert" Size="Size.Small" Disabled="@Disabled"
                            aria-label="@Label" aria-haspopup="menu" aria-expanded="@(_open ? "true" : "false")"
-                           OnClick="() => SetOpen(!_open)" @onkeydown="CloseOnEscape" />
+                           data-context-trigger="true" OnClick="() => SetOpen(!_open)" @onkeydown="CloseOnEscape" />
         }
     </Activator>
     <ChildContent>
@@ -28,6 +35,12 @@
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public bool Disabled { get; set; }
     [Parameter] public string? Class { get; set; }
+
+    /// <summary>No button of its own: the menu opens only from a right-click or the menu key on the element marked
+    /// data-context-menu around it (<see cref="ContextMenu"/>).</summary>
+    [Parameter] public bool Hidden { get; set; }
+
+    private string? WrapClass => Hidden ? $"kit-popmenu--hidden {Class}".TrimEnd() : Class;
 
     /// <summary>Where on the button the menu hangs from: its bottom right edge unless the caller says otherwise.</summary>
     [Parameter] public Origin AnchorOrigin { get; set; } = Origin.BottomRight;
