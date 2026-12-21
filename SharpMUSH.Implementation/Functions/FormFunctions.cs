@@ -213,7 +213,7 @@ public partial class Functions
 		return field.Kind switch
 		{
 			FormFieldKind.Choice => $"{field.Label}: {FormService.Joined(field.Choices)}{required}",
-			FormFieldKind.Check => $"{field.Label} (yes or no)",
+			FormFieldKind.Check => field.Required ? $"{field.Label} (must be yes)" : $"{field.Label} (yes or no)",
 			FormFieldKind.Number => $"{field.Label} (a number{required})",
 			FormFieldKind.Long => $"{field.Label} (several lines{required})",
 			_ => field.Required ? $"{field.Label} (required)" : field.Label,

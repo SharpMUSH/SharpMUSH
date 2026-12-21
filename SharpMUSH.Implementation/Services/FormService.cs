@@ -137,7 +137,7 @@ public sealed class FormService(
 		return field.Kind switch
 		{
 			FormFieldKind.Choice => $"{field.Label} ({place}{(field.Required ? ", required" : "")}). Choose {string.Join(", ", field.Choices.Select((choice, index) => $"{index + 1} {choice}"))}.{now}",
-			FormFieldKind.Check => $"{field.Label} ({place}). Yes or no?{now}",
+			FormFieldKind.Check => $"{field.Label} ({place}{(field.Required ? ", required" : "")}). Yes or no?{now}",
 			FormFieldKind.Long => $"{field.Label} ({place}{(field.Required ? ", required" : "")}). Type %r for a new line.{now}",
 			_ => $"{field.Label} ({place}{(field.Required ? ", required" : "")}){Rule(field) switch { { } rule => $", {rule}", _ => "" }}.{now}",
 		};
@@ -177,7 +177,7 @@ public sealed class FormService(
 		{
 			return text.ToLowerInvariant() switch
 			{
-				"" or "0" or "no" or "n" or "off" or "false" => field.Required ? Needs(field) : "0",
+				"" or "0" or "no" or "n" or "off" or "false" => field.Required ? new Error<string>($"That form needs a yes to {field.Label}.") : "0",
 				"1" or "yes" or "y" or "on" or "true" => "1",
 				_ => Must(field, "yes or no"),
 			};

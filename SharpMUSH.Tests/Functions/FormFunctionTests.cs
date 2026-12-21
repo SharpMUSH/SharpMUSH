@@ -122,6 +122,16 @@ public class FormFunctionTests
 	}
 
 	[Test]
+	public async Task ARequiredTickBox_MustBeTicked()
+	{
+		var form = new SharpForm("t", "Go", [new FormField(FormFieldKind.Check, "I agree") { Required = true }], new FormCommand("+x"), new DBRef(1));
+
+		await Assert.That(FormService.Check(form, [null]) is Error<string> { Value: "That form needs a yes to I agree." }).IsTrue();
+		await Assert.That(FormService.Check(form, ["1"]) is ImmutableArray<string> ticked && ticked.SequenceEqual(["1"])).IsTrue();
+		await Assert.That(Drawn(await Eval("form(+x %0,Go,,field(check,I agree,{{\"required\":true}}))"))).Contains("I agree (must be yes)");
+	}
+
+	[Test]
 	public async Task AFilledCommand_WritesLineBreaksAsPercentR()
 		=> await Assert.That(FormService.Fill("+note %0=%1", ["Lamps", "one\ntwo"])).IsEqualTo("+note Lamps=one%rtwo");
 
