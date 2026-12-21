@@ -10,7 +10,7 @@
    opens the page's sheet; placed anywhere else, a row runs its own cmd. *@
 @if (Page?.Page is { } page)
 {
-    <HereCard Occupants="@_occupants" OnCharacter="OpenAsync" OnCommand="SendAsync" OnPage="page" Bare="@(Page?.InSheet == true)" />
+    <HereCard Occupants="@_occupants" OnCharacter="OpenAsync" OnCommand="SendAsync" OnPage="page" Bare="@Page.InSheet" />
 }
 else
 {

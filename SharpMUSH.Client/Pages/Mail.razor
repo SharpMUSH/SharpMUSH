@@ -229,7 +229,11 @@ else
             {
                 case Success:
                     Snackbar.Add(Loc["MailDeleted"], Severity.Success);
-                    if (IsSelected(doomed)) (_selected, _selectedMessage, _body) = (null, null, null);
+                    if (IsSelected(doomed))
+                    {
+                        _readTicket++;
+                        (_selected, _selectedMessage, _body, _bodyError, _bodyLoading) = (null, null, null, null, false);
+                    }
                     await ReloadListAsync();
                     break;
                 case ApiFailure failure:
