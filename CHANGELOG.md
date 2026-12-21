@@ -15,7 +15,7 @@ Two version numbers matter:
 
 ### Fixed
 
-- Listings in a panel or section (`@mail`, mail aliases, `@snapshot`, `@recover/list`, `@storage`, `@feed` members, `@package/list`, the queue report and others) give their spare width to the column of text that wraps, such as a message's subject, rather than to a date or number after it. In the portal a subject or sender no longer wraps while there is room beside it; with the next MarkupString release, columns that do not grow keep the width their text needs.
+- Listings in a panel or section (`@mail`, mail aliases, `@snapshot`, `@recover/list`, `@storage`, `@feed` members, `@package/list`, the queue report and others) give their spare width to the column of text that wraps, such as a message's subject, rather than to a date or number after it. In the portal a subject or sender no longer wraps while there is room beside it; columns that do not grow keep the width their text needs (MarkupString 2.36.0).
 - In Play and the web terminal, a right-click on a command menu (such as a message's subject in `@mail`) opens the menu instead of the browser's own. A right-click or the menu key lists the menu even when it has one command, so it never runs a command by itself. A command menu now looks different from a command link: a solid underline and the menu pointer, where a link keeps its dotted underline.
 
 ## [1.2.4] - 2026-12-21
