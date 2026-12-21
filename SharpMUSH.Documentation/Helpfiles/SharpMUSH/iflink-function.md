@@ -3,7 +3,7 @@
   "corpus": "help",
   "id": "iflink-function",
   "lookup": "iflink()",
-  "since": "unreleased",
+  "since": "1.3.0",
   "aliases": [],
   "sections": [
     {

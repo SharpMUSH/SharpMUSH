@@ -9,6 +9,8 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-21
+
 ### Added
 
 - Style packs (`kind: theme_style`, package format 1.32) add choices to the theme editor's style settings: corners, texture, titles, imagery, selection, buttons, material, meters, motion, atmosphere and highlight. Each choice has a name, a label, an optional description and a stylesheet that applies only while a theme picks it; that stylesheet may not use `!important` or an at-rule that applies to the whole page, such as `@property` or `@font-face`, and its `@keyframes` are its own, each named with a plain word that is not one of the animation property's keywords. A theme names a pack's choice with the pack in front, such as `cursor-pack/star`, so two packs may each have a `star`. The theme editor's menus list the built-in choices first, then each pack's under its name, and the package review shows each choice and which themes use it. A theme package that names a choice no installed package adds is blocked until that package is installed. Uninstalling a style pack returns the themes that used its choices to the setting's default.
@@ -129,7 +131,8 @@ Two version numbers matter:
 - Reverse video on `tone()` text in the portal draws a block in the tone's theme colour, with the text in the terminal's background colour, as telnet does. It no longer draws a pale block with coloured text. This works whichever of `ansi(i,...)` and `tone()` is outside.
 - A pose button a package refuses without giving a reason now says the game did not allow it, instead of showing an empty warning or nothing. Moving to another scene while the last one's buttons are still loading no longer leaves the last scene's buttons in place.
 
-[Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.2.3...HEAD
+[Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.2.3...v1.3.0
 [1.2.3]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.2.0...v1.2.1
