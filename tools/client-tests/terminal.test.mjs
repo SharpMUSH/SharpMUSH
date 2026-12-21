@@ -257,6 +257,67 @@ test('a command menu opens its choices, and a menu of one choice runs it', () =>
     assert.deepEqual(calls[2], ['RunCommandLinkAsync', 'look']);
 });
 
+test('a right-click on a command menu opens it in place of the browser menu', () => {
+    const appended = [];
+    function element(tag) {
+        const children = [];
+        const own = new Map();
+        return {
+            tag, children, style: {}, attributes: {},
+            setAttribute(name, value) { this.attributes[name] = value; },
+            appendChild(child) { children.push(child); },
+            addEventListener(name, handler) { own.set(name, handler); },
+            fire(name, e) { own.get(name)?.(e); },
+            querySelector: () => children[0] ?? null,
+            querySelectorAll: () => children,
+            getBoundingClientRect: () => ({ width: 80, height: 40 }),
+            contains: () => false,
+            remove() { this.removed = true; },
+            focus() {},
+        };
+    }
+    const { terminal, listeners } = boot({
+        documentExtra: {
+            createElement: element,
+            body: { appendChild: child => appended.push(child) },
+            addEventListener: () => {},
+            removeEventListener: () => {},
+        },
+    });
+    const calls = [];
+    const handle = terminal.attachCommandLinks('output', { invokeMethodAsync: (...args) => calls.push(args) });
+    const menu = (commands, expired = false) => ({
+        command: '', classList: { contains: name => expired && name === 'ms-expired' },
+        getAttribute: name => name === 'data-commands' ? JSON.stringify(commands) : null,
+        getBoundingClientRect: () => ({ left: 5, bottom: 9 }),
+    });
+    const target = m => ({ closest: s => s === '.ms-menu' ? m : null });
+    const rightClick = m => {
+        let prevented = false;
+        listeners.get('contextmenu')({ clientX: 1, clientY: 2, target: target(m), preventDefault: () => { prevented = true; } });
+        return prevented;
+    };
+    const mail = menu([{ label: 'Read', command: '@mail 1' }, { label: 'Clear', command: '@mail/clear 1' }]);
+    assert.equal(rightClick(mail), true, 'the browser menu is not shown');
+    assert.equal(appended.length, 1);
+    assert.deepEqual(appended[0].children.map(b => b.textContent), ['Read', 'Clear']);
+    assert.deepEqual(calls, [], 'nothing runs until a choice is made');
+    assert.equal(rightClick(mail), true, 'a contextmenu on the menu already open keeps it open');
+    assert.equal(appended.length, 1);
+    const one = menu([{ label: 'Look', command: 'look' }]);
+    assert.equal(rightClick(one), true);
+    assert.equal(appended.length, 2, 'a menu of one choice is listed, not run');
+    assert.deepEqual(calls, []);
+    listeners.get('keydown')({ key: 'ContextMenu', target: target(one), preventDefault() {} });
+    assert.equal(appended.length, 3, 'the menu key lists one choice too');
+    assert.deepEqual(calls, []);
+    assert.equal(rightClick(menu([{ label: 'Read', command: '@mail 1' }], true)), false, 'an expired menu keeps the browser menu');
+    assert.equal(listeners.get('contextmenu')({ target: { closest: () => null }, preventDefault() { throw new Error('prevented'); } }), undefined,
+        'the browser menu stays everywhere else, plain command links included');
+    handle.dispose();
+    assert.equal(listeners.size, 0);
+});
+
 test('Page Up and Page Down in the input line page the output as the reader', () => {
     const { terminal, output, classes } = boot();
     terminal.scrollToBottom('output');
