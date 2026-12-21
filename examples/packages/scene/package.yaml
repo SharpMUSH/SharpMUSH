@@ -1919,7 +1919,8 @@ objects:
         ## Text size in the portal
 
         The portal's Show menu also has **Scene text size**: how large the poses are written in Play's
-        story, watching a scene live and reading one, from 80%% to 150%% of the theme's size. It is kept on
+        story, watching a scene live and reading one, from 80%% to 150%% of the theme's size. The smaller
+        and larger A step through the sizes, and the size between them puts it back to 100%%. It is kept on
         your account, so it follows you to every character and browser, and Game preferences has it too.
         It changes only the poses: the terminal and the rest of the page keep their size.
 

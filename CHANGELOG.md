@@ -11,7 +11,7 @@ Two version numbers matter:
 
 ### Added
 
-- A scene's story has its own text size: Scene text size in the story's Show menu, and in Game preferences › Play, sets how large the poses are written in Play's story, watching a scene live and reading one, from 80% to 150% of the theme's size (100% by default). It is kept on the account, so it follows the player to every character and browser, and it changes only the poses: the terminal, the menus and the rest of the page keep their size. `+help scene types` describes it (scene 1.32.4).
+- A scene's story has its own text size: Scene text size in the story's Show menu (a smaller and a larger A, with the size between them putting it back to the theme's), and in Game preferences › Play, sets how large the poses are written in Play's story, watching a scene live and reading one, from 80% to 150% of the theme's size (100% by default). It is kept on the account, so it follows the player to every character and browser, and it changes only the poses: the terminal, the menus and the rest of the page keep their size. `+help scene types` describes it (scene 1.32.4).
 
 ### Fixed
 
