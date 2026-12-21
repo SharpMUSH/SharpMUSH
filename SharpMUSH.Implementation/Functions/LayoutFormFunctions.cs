@@ -102,14 +102,14 @@ public partial class Functions
 
 	/// <summary>
 	/// <paramref name="item"/> as a gallery item: the first picture in it, and the rest of its text, trimmed, as the
-	/// caption; null when it holds no picture.
+	/// caption; null when it holds no picture, or only one whose address was left out (a sender who may not show it).
 	/// </summary>
 	private static GalleryItem? GalleryItemOf(MString item)
 	{
 		var runs = item.Runs.IsDefault ? [] : item.Runs;
 		var at = 0;
 		while (at < runs.Length && !runs[at].Markups.Any(markup => markup is ImageMarkup)) at++;
-		if (at == runs.Length || runs[at].Markups.First(markup => markup is ImageMarkup) is not ImageMarkup image) return null;
+		if (at == runs.Length || runs[at].Markups.First(markup => markup is ImageMarkup) is not ImageMarkup { Source.Length: > 0 } image) return null;
 
 		// The picture's own text is its description, which a client with no pictures shows; it is not the caption.
 		var start = runs[at].Start;

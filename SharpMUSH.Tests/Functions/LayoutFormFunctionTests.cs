@@ -99,6 +99,7 @@ public class LayoutFormFunctionTests
 
 	[Test]
 	[Arguments("gallery(,Just words)", "#-1 GALLERY ITEMS MUST HOLD A PICTURE")]
+	[Arguments("gallery(,figure(,A cat,=^.^=)Cat)", "#-1 GALLERY ITEMS MUST HOLD A PICTURE")]
 	[Arguments("gallery({{\"tile\":2}},image(a.png,A))", "#-1 LAYOUT OPTION TILE: ARGUMENT OUT OF RANGE")]
 	public async Task Gallery_RefusesWhatItCannotDraw(string code, string error)
 		=> await Assert.That((await Eval(code)).ToPlainText()).StartsWith(error);
