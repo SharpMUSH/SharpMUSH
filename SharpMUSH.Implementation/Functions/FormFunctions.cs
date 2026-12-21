@@ -40,17 +40,62 @@ public partial class Functions
 		.Custom("background", (laid, value) => !ToneMarkup.TryParse(value.ToPlainText(), out var tone)
 			? new Error<string>("#-1 UNKNOWN TONE")
 			: laid.Block is Card card ? laid with { Block = card with { Background = ToneMarkup.Tint(tone, fallback(tone.Role)) } } : laid)
+		.Custom("button", (laid, value) => !ToneMarkup.TryParse(value.ToPlainText(), out var tone)
+			? new Error<string>("#-1 UNKNOWN TONE")
+			: WithFillable(laid, fillable => fillable with { Accent = ToneMarkup.Colour(tone, fallback(tone.Role)) }))
+		.Choice("labels", LabelPlaces, (laid, beside) => WithFillable(laid, fillable => fillable with { Form = fillable.Form with { LabelsBeside = beside } }))
+		// Read before the form is kept (FormLock): who may send it is the game's to check, not the layout's.
+		.Text("lock", (laid, _) => laid)
 		.Width((laid, width) => laid with { Width = width })
 		.Theme(laid => laid.ReadTheme, (laid, theme) => laid with { Theme = theme });
 
+	private static readonly IReadOnlyDictionary<string, bool> LabelPlaces = new Dictionary<string, bool> { ["above"] = false, ["beside"] = true };
+
+	/// <summary><paramref name="laid"/> with its form changed by <paramref name="change"/>, on a card or not.</summary>
+	private static Laid<Block> WithFillable(Laid<Block> laid, Func<Fillable, Fillable> change) => laid.Block switch
+	{
+		Card { Body: Fillable fillable } card => laid with { Block = card with { Body = change(fillable) } },
+		Fillable fillable => laid with { Block = change(fillable) },
+		_ => laid,
+	};
+
+	/// <summary>A field as field() gives it, with what only the game checks: what its choices send, and its check.</summary>
+	private sealed record FieldDraft(FormField Field)
+	{
+		public ImmutableArray<string> Values { get; init; } = [];
+
+		/// <summary>The check's <c>&lt;object&gt;/&lt;attribute&gt;</c>, as written; found when the form is made.</summary>
+		public string? Check { get; init; }
+	}
+
 	private static OptionSchema<Laid<Block>> FormSchema { get; } = FormOptions(_ => null);
 
-	private static OptionSchema<FormField> FieldSchema { get; } = OptionSchema<FormField>.Empty
-		.Flag("required", (field, required) => field with { Required = required })
-		.Int("min", -1_000_000_000, 1_000_000_000, (field, min) => field with { Min = min })
-		.Int("max", -1_000_000_000, 1_000_000_000, (field, max) => field with { Max = max })
-		.Text("placeholder", (field, placeholder) => field with { Placeholder = placeholder.ToPlainText() })
-		.Text("value", (field, value) => field with { Value = value.ToPlainText() });
+	/// <summary>The widest a field's box may be drawn, in characters.</summary>
+	private const int MaxFieldWidth = 200;
+
+	private static OptionSchema<FieldDraft> FieldSchema { get; } = OptionSchema<FieldDraft>.Empty
+		.Flag("required", (draft, required) => draft with { Field = draft.Field with { Required = required } })
+		.Int("min", -1_000_000_000, 1_000_000_000, (draft, min) => draft with { Field = draft.Field with { Min = min } })
+		.Int("max", -1_000_000_000, 1_000_000_000, (draft, max) => draft with { Field = draft.Field with { Max = max } })
+		.Text("placeholder", (draft, placeholder) => draft with { Field = draft.Field with { Placeholder = placeholder.ToPlainText() } })
+		.Text("value", (draft, value) => draft with { Field = draft.Field with { Value = value.ToPlainText() } })
+		.Custom("hint", (draft, hint) => hint.ToPlainText().Trim() is var text && text.Any(char.IsControl)
+			? new Error<string>(ErrorMessages.Returns.InvalidArgument)
+			: draft with { Field = draft.Field with { Hint = text.Length == 0 ? null : text } })
+		.Int("width", 1, MaxFieldWidth, (draft, width) => draft with { Field = draft.Field with { Width = width } })
+		.Custom("values", (draft, values) => ReadValues(values.ToPlainText()) is { } read
+			? draft with { Values = read }
+			: new Error<string>(ErrorMessages.Returns.InvalidArgument))
+		.Custom("check", (draft, check) => HelperFunctions.SplitObjectAndAttr(check.ToPlainText().Trim()) is { Object.Length: > 0, Attribute.Length: > 0 }
+			? draft with { Check = check.ToPlainText().Trim() }
+			: new Error<string>("#-1 A CHECK IS AN OBJECT/ATTRIBUTE"));
+
+	/// <summary>Values split by <c>|</c>, as a choice field's choices are; null when one holds a control character.</summary>
+	private static ImmutableArray<string>? ReadValues(string text)
+	{
+		ImmutableArray<string> values = [.. text.Split('|').Select(value => value.Trim())];
+		return values.Any(value => value.Any(char.IsControl)) ? null : values;
+	}
 
 	/// <summary>
 	/// <c>field(&lt;kind&gt;, &lt;label&gt;[, &lt;choices&gt;][, &lt;options&gt;])</c> — one field of a form, for
@@ -82,7 +127,12 @@ public partial class Functions
 			return ValueTask.FromResult(new CallState("#-1 ONLY A CHOICE FIELD TAKES CHOICES"));
 		}
 
-		return ValueTask.FromResult(FieldSchema.Apply(options, field, applied => new CallState(FieldJson(applied)), error => new CallState(error.Value)));
+		return ValueTask.FromResult(FieldSchema.Apply(options, new FieldDraft(field), applied => applied switch
+		{
+			{ Values.IsEmpty: false, Field.Kind: not FormFieldKind.Choice } => new CallState("#-1 ONLY A CHOICE FIELD TAKES VALUES"),
+			{ Values.IsEmpty: false } when applied.Values.Length != applied.Field.Choices.Length => new CallState("#-1 VALUES MUST MATCH CHOICES"),
+			_ => new CallState(FieldJson(applied)),
+		}, error => new CallState(error.Value)));
 	}
 
 	/// <summary>
@@ -144,19 +194,83 @@ public partial class Functions
 		var fill = fillText.ToPlainText().Trim() is { Length: > 0 } written ? written : "@fill";
 		if (fill.Any(char.IsControl)) return new CallState("#-1 INVALID FILL COMMAND");
 		if (fieldArgs.Count is 0 or > MaxFormFields) return new CallState("#-1 A FORM TAKES 1 TO 10 FIELDS");
-		var fields = ImmutableArray.CreateBuilder<FormField>(fieldArgs.Count);
+		var drafts = new List<FieldDraft>(fieldArgs.Count);
 		foreach (var argument in fieldArgs)
 		{
-			if (ReadField(argument.ToPlainText()) is not { } field) return new CallState("#-1 FORM FIELDS COME FROM FIELD()");
-			fields.Add(field);
+			if (ReadField(argument.ToPlainText()) is not { } draft) return new CallState("#-1 FORM FIELDS COME FROM FIELD()");
+			drafts.Add(draft);
 		}
 
 		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
-		var form = await KeepForm(new SharpForm("", button, fields.ToImmutable(), action, executor.Object().DBRef));
+		var rules = ImmutableArray.CreateBuilder<FieldRule>(drafts.Count);
+		foreach (var draft in drafts)
+		{
+			switch (await FieldRuleOf(parser, executor, draft))
+			{
+				case Error<string> error: return new CallState(error.Value);
+				case FieldRule rule: rules.Add(rule); break;
+			}
+		}
+		switch (await FormLock(executor, options))
+		{
+			case Error<string> error:
+				return new CallState(error.Value);
+			case var found:
+				var form = await KeepForm(new SharpForm("", button, [.. drafts.Select(draft => draft.Field)], action, executor.Object().DBRef)
+				{
+					Rules = rules.All(rule => rule.IsNone) ? [] : rules.ToImmutable(),
+					Lock = found is string key ? key : null,
+				});
+				return LaidOutForm(parser, form, action, options, fill);
+		}
+	}
+
+	/// <summary>The form laid out: on a card unless its options say otherwise.</summary>
+	private CallState LaidOutForm(IMUSHCodeParser parser, SharpForm form, FormAction action, MString options, string fill)
+	{
 		var hint = action is FormCommand command ? command.Command : null;
 		var fillable = new Fillable(new FormMarkup(form.Id, form.Button, form.Fields) { Hint = hint }) { Otherwise = FormOtherwise(form, fill) };
 		var palette = HousePalette();
 		return Laidout(parser, FormOptions(role => palette?[role] ?? ToneMarkup.Standard(role)), options, new Card(fillable));
+	}
+
+	/// <summary>
+	/// What the game checks for <paramref name="draft"/>: its choices' values, and its check found as
+	/// <paramref name="executor"/>, who must control the check's object, as <c>formtrigger()</c> asks.
+	/// </summary>
+	private async ValueTask<Result<FieldRule>> FieldRuleOf(IMUSHCodeParser parser, AnySharpObject executor, FieldDraft draft)
+	{
+		if (draft.Check is not { } written) return new FieldRule { Values = draft.Values };
+		if (HelperFunctions.SplitObjectAndAttr(written) is not { Object: var name, Attribute: { Length: > 0 } attribute })
+			return new Error<string>("#-1 A CHECK IS AN OBJECT/ATTRIBUTE");
+		switch (await LocateService.LocateAndNotifyIfInvalidWithCallState(parser, executor, executor, name, LocateFlags.All))
+		{
+			case AnySharpObject holder:
+				if (!await PermissionService.Controls(executor, holder)) return new Error<string>(ErrorMessages.Returns.PermissionDenied);
+				if (await AttributeService.GetAttributeAsync(executor, holder, attribute, IAttributeService.AttributeMode.Read, parent: true) is not SharpAttribute[])
+					return new Error<string>(ErrorMessages.Returns.NoSuchAttribute);
+				return new FieldRule { Values = draft.Values, Check = new FormCheck(holder.Object().DBRef, attribute.ToUpperInvariant()) };
+			case Error<CallState> error:
+				return new Error<string>(error.Value.Message?.ToPlainText() ?? ErrorMessages.Returns.NotFound);
+			default:
+				return new Error<string>(ErrorMessages.Returns.NotFound);
+		}
+	}
+
+	/// <summary>
+	/// The <c>lock</c> written in a form's options, bound as <paramref name="executor"/> so <c>me</c> and names keep
+	/// meaning what they meant to the form's author; <see cref="NotFound"/> when there is none.
+	/// </summary>
+	private async ValueTask<FoundResult<string>> FormLock(AnySharpObject executor, MString options)
+	{
+		if (OptionObject.Read(options) is not IReadOnlyList<OptionObject.Member> members
+			|| members.FirstOrDefault(member => member.Key == "lock") is not { } member
+			|| member.Value.ToPlainText().Trim() is not { Length: > 0 } key) return new NotFound();
+		return await LockService.BindAsync(key, executor) switch
+		{
+			string bound => bound,
+			_ => new Error<string>(ErrorMessages.Returns.InvalidLock),
+		};
 	}
 
 	/// <summary>
@@ -193,7 +307,9 @@ public partial class Functions
 			Library.Models.Forms.FormTrigger trigger => $"trigger\0#{trigger.Target.Number}\0{trigger.Attribute}",
 			_ => "",
 		};
-		return string.Join('\0', [$"#{form.Author.Number}", action, form.Button, .. form.Fields.Select(FieldJson)]);
+		var rules = form.Rules.Select(rule => string.Join('\u0001', [rule.Check is { } check ? $"#{check.Object.Number}/{check.Attribute}" : "", .. rule.Values]));
+		return string.Join('\0', [$"#{form.Author.Number}", action, form.Button, .. form.Fields.Select(field => FieldJson(new FieldDraft(field))),
+			.. form.Lock is { } key ? [$"lock\0{key}"] : Array.Empty<string>(), .. rules]);
 	}
 
 	/// <summary>
@@ -231,8 +347,9 @@ public partial class Functions
 		text.Length >= 2 && text[0] == '{' && text[^1] == '}' ? text[1..^1].Trim() : text;
 
 	/// <summary>A field as field() writes it.</summary>
-	private static string FieldJson(FormField field)
+	private static string FieldJson(FieldDraft draft)
 	{
+		var field = draft.Field;
 		var buffer = new ArrayBufferWriter<byte>();
 		using (var writer = new Utf8JsonWriter(buffer))
 		{
@@ -250,13 +367,22 @@ public partial class Functions
 			if (field.Max is { } max) writer.WriteNumber("max", max);
 			if (field.Placeholder is not null) writer.WriteString("placeholder", field.Placeholder);
 			if (field.Value is not null) writer.WriteString("value", field.Value);
+			if (field.Hint is not null) writer.WriteString("hint", field.Hint);
+			if (field.Width is { } width) writer.WriteNumber("width", width);
+			if (!draft.Values.IsDefaultOrEmpty)
+			{
+				writer.WriteStartArray("values");
+				foreach (var value in draft.Values) writer.WriteStringValue(value);
+				writer.WriteEndArray();
+			}
+			if (draft.Check is not null) writer.WriteString("check", draft.Check);
 			writer.WriteEndObject();
 		}
 		return Encoding.UTF8.GetString(buffer.WrittenSpan);
 	}
 
 	/// <summary>A field from what field() writes, or null when it is not one.</summary>
-	private static FormField? ReadField(string json)
+	private static FieldDraft? ReadField(string json)
 	{
 		try
 		{
@@ -275,8 +401,19 @@ public partial class Functions
 				Max = root.TryGetProperty("max", out var max) && max.TryGetInt32(out var most) ? most : null,
 				Placeholder = root.TryGetProperty("placeholder", out var placeholder) ? placeholder.GetString() : null,
 				Value = root.TryGetProperty("value", out var value) ? value.GetString() : null,
+				Hint = root.TryGetProperty("hint", out var hint) ? hint.GetString() : null,
+				Width = root.TryGetProperty("width", out var width) && width.TryGetInt32(out var cells) && cells is >= 1 and <= MaxFieldWidth ? cells : null,
 			};
-			return field.Kind == FormFieldKind.Choice && field.Choices.IsEmpty ? null : field;
+			ImmutableArray<string> values = root.TryGetProperty("values", out var valueList) && valueList.ValueKind == JsonValueKind.Array
+				? [.. valueList.EnumerateArray().Select(item => item.GetString() ?? "")]
+				: [];
+			if (field.Kind == FormFieldKind.Choice && field.Choices.IsEmpty) return null;
+			if (!values.IsEmpty && values.Length != field.Choices.Length) return null;
+			return new FieldDraft(field)
+			{
+				Values = values,
+				Check = root.TryGetProperty("check", out var check) ? check.GetString() : null,
+			};
 		}
 		catch (Exception exception) when (exception is JsonException or InvalidOperationException)
 		{

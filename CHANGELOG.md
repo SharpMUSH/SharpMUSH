@@ -22,6 +22,9 @@ Two version numbers matter:
   and `@fill <id>`, which asks for each answer in turn, or a fill command of the game's own. Forms are kept in the
   world, so an old copy still works, and the game checks every answer when one comes back. World format 4: a 1.2
   server refuses a world that keeps forms.
+  A field can carry a hint and a width, a choice can send values other than its words, and an answer can be checked
+  by an attribute of the author's (`"check"`); a form can be locked to who may send it (`"lock"`), colour its button
+  with a tone and put its labels beside their boxes.
 
 ### Fixed
 

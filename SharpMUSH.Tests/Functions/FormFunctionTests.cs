@@ -39,6 +39,14 @@ public class FormFunctionTests
 	[Arguments("field(colour,Eyes)", "#-1 UNKNOWN FIELD KIND")]
 	[Arguments("field(text,)", "#-1 A FIELD NEEDS A LABEL")]
 	[Arguments("field(choice,Faction)", "#-1 A CHOICE FIELD NEEDS CHOICES")]
+	[Arguments("field(text,Code,{{\"hint\":\"Two letters.\",\"width\":4}})", "{\"kind\":\"text\",\"label\":\"Code\",\"hint\":\"Two letters.\",\"width\":4}")]
+	[Arguments("field(choice,Post,Harbour Watch|Guild Hall,{{\"values\":\"watch|guild\"}})",
+		"{\"kind\":\"choice\",\"label\":\"Post\",\"choices\":[\"Harbour Watch\",\"Guild Hall\"],\"values\":[\"watch\",\"guild\"]}")]
+	[Arguments("field(text,Name,{{\"check\":\"Desk/CHECK.NAME\"}})", "{\"kind\":\"text\",\"label\":\"Name\",\"check\":\"Desk/CHECK.NAME\"}")]
+	[Arguments("field(text,Name,{{\"values\":\"a\"}})", "#-1 ONLY A CHOICE FIELD TAKES VALUES")]
+	[Arguments("field(choice,Post,A|B,{{\"values\":\"a\"}})", "#-1 VALUES MUST MATCH CHOICES")]
+	[Arguments("field(text,Name,{{\"check\":\"Desk\"}})", "#-1 A CHECK IS AN OBJECT/ATTRIBUTE")]
+	[Arguments("field(text,Name,{{\"width\":0}})", "#-1 LAYOUT OPTION WIDTH: ARGUMENT OUT OF RANGE")]
 	public async Task Field_IsJsonOrAnError(string code, string expected)
 		=> await Assert.That((await Eval(code)).ToPlainText()).IsEqualTo(expected);
 
@@ -116,6 +124,103 @@ public class FormFunctionTests
 		await forms.SendAsync(player.Handle, null, id, [$"{word} & co", "docks"]);
 
 		await WebAppFactoryArg.Notifications.WaitForAsync(player.DbRef, $"Sent {word} & co from Docks");
+	}
+
+	[Test]
+	public async Task AChoiceWithValues_SendsTheValue_AndShowsTheWords()
+	{
+		var services = WebAppFactoryArg.Services;
+		var player = await TestIsolationHelpers.CreateTestPlayerWithHandleAsync(services, services.GetRequiredService<IMediator>(),
+			services.GetRequiredService<IConnectionService>(), "FormValue");
+		var word = TestIsolationHelpers.GenerateUniqueName("Post");
+		var form = await Eval($"form(@pemit me={word} %0,Send,,,field(choice,Post,Harbour Watch|Guild Hall,{{{{\"values\":\"watch|guild\"}}}}))");
+
+		await Assert.That(Drawn(form)).Contains("Post: Harbour Watch or Guild Hall");
+		await services.GetRequiredService<FormService>().SendAsync(player.Handle, null, IdIn(form), ["harbour watch"]);
+
+		await WebAppFactoryArg.Notifications.WaitForAsync(player.DbRef, $"{word} watch");
+	}
+
+	[Test]
+	public async Task AFieldsCheck_RefusesWhatItAnswers_AndLetsTheRestThrough()
+	{
+		var services = WebAppFactoryArg.Services;
+		var player = await TestIsolationHelpers.CreateTestPlayerWithHandleAsync(services, services.GetRequiredService<IMediator>(),
+			services.GetRequiredService<IConnectionService>(), "FormCheck");
+		var word = TestIsolationHelpers.GenerateUniqueName("Checked");
+		await Eval("attrib_set(#1/FORMTEST_CHECK,lit([if(strmatch(%0,Bad*),That name is taken.)]))");
+		var id = IdIn(await Eval($"form(@pemit me={word} %0,Send,,,field(text,Name,{{{{\"check\":\"#1/FORMTEST_CHECK\"}}}}))"));
+		var forms = services.GetRequiredService<FormService>();
+
+		await forms.SendAsync(player.Handle, null, id, ["Badger"]);
+		await Assert.That(() => WebAppFactoryArg.Notifications.ForHandle(player.Handle))
+			.WaitsFor(lines => lines.Contains("That name is taken."), timeout: TimeSpan.FromSeconds(5), pollingInterval: TimeSpan.FromMilliseconds(50));
+
+		await forms.SendAsync(player.Handle, null, id, ["Wren"]);
+		await WebAppFactoryArg.Notifications.WaitForAsync(player.DbRef, $"{word} Wren");
+		await Assert.That(WebAppFactoryArg.Notifications.For(player.DbRef)).DoesNotContain($"{word} Badger");
+	}
+
+	[Test]
+	public async Task AFormsCheck_NeedsControlOfItsObject()
+	{
+		var services = WebAppFactoryArg.Services;
+		var player = await TestIsolationHelpers.CreateTestPlayerAsync(services, services.GetRequiredService<IMediator>(), "FormCheckPerm");
+		await Eval("attrib_set(#1/FORMTEST_CHECK2,ok)");
+
+		var result = await WebAppFactoryArg.FunctionParserFor(player)
+			.FunctionParse(MarkupText.Plain("form(+x %0,Go,,,field(text,A,{{\"check\":\"#1/FORMTEST_CHECK2\"}}))"));
+
+		await Assert.That(result!.Message!.ToPlainText()).IsEqualTo("#-1 PERMISSION DENIED");
+	}
+
+	[Test]
+	public async Task AFormsLock_RefusesWhoeverFailsIt()
+	{
+		var services = WebAppFactoryArg.Services;
+		var player = await TestIsolationHelpers.CreateTestPlayerWithHandleAsync(services, services.GetRequiredService<IMediator>(),
+			services.GetRequiredService<IConnectionService>(), "FormLock");
+		var word = TestIsolationHelpers.GenerateUniqueName("Locked");
+		var id = IdIn(await Eval($"form(@pemit me={word} %0,Send,{{{{\"lock\":\"FLAG^WIZARD\"}}}},,field(text,Name))"));
+
+		await services.GetRequiredService<FormService>().SendAsync(player.Handle, null, id, ["Wren"]);
+
+		await Assert.That(() => WebAppFactoryArg.Notifications.ForHandle(player.Handle))
+			.WaitsFor(lines => lines.Contains(FormService.LockedOut), timeout: TimeSpan.FromSeconds(5), pollingInterval: TimeSpan.FromMilliseconds(50));
+		await Assert.That(WebAppFactoryArg.Notifications.For(player.DbRef)).DoesNotContain($"{word} Wren");
+		await Assert.That((await Eval("form(+x %0,Go,{{\"lock\":\"(((\"}},,field(text,A))")).ToPlainText()).IsEqualTo("#-1 INVALID LOCK");
+	}
+
+	[Test]
+	public async Task FillingInAForm_ShowsTheHint_AndSendsTheValues()
+	{
+		var form = new SharpForm("t", "Go", [
+			new FormField(FormFieldKind.Choice, "Post") { Choices = ["Harbour Watch", "Guild Hall"], Hint = "Where you report." },
+		], new FormCommand("+post %0"), new DBRef(1))
+		{ Rules = [new FieldRule { Values = ["watch", "guild"] }] };
+		var fill = FormFill.Start(form);
+
+		await Assert.That(FormService.Prompt(fill)).IsEqualTo("Post (1 of 1). Choose 1 Harbour Watch, 2 Guild Hall. Where you report.");
+		await Assert.That(FormService.Prompt(fill with { Index = 1, Values = ["Guild Hall"] })).StartsWith("Send it as: +post guild");
+	}
+
+	[Test]
+	public async Task AnEditForm_StartsWithWhatIsStored_QuotesAndAll()
+	{
+		await Eval("attrib_set(me/FORMTEST_DESC,A \"tall\" figure\\, in grey.)");
+		var form = await Eval("form(&FORMTEST_DESC me=%0,Save,,,field(text,Short description,json(object,value,json(string,get(me/FORMTEST_DESC)))))");
+
+		await Assert.That(form.Render(MarkupFormat.Html)).Contains("value=\"A &quot;tall&quot; figure, in grey.\"");
+	}
+
+	[Test]
+	public async Task FormLooks_ReachThePortal()
+	{
+		var html = (await Eval("form(+x %0,Go,{{\"button\":\"error\",\"labels\":\"beside\"}},,field(text,Code,{{\"hint\":\"Two letters.\",\"width\":4}}))"))
+			.Render(MarkupFormat.Html);
+
+		await Assert.That(html).Contains("ms-form-beside").And.Contains("tone-error").And.Contains("Two letters.").And.Contains("4ch");
+		await Assert.That((await Eval("form(+x %0,Go,{{\"button\":\"nope\"}},,field(text,A))")).ToPlainText()).IsEqualTo("#-1 UNKNOWN TONE");
 	}
 
 	[Test]

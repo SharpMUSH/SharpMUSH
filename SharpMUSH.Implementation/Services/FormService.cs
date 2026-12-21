@@ -2,6 +2,8 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Text;
 using Mediator;
+using Microsoft.Extensions.Logging;
+using SharpMUSH.Configuration.Options;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Models.Forms;
@@ -26,8 +28,15 @@ public sealed class FormService(
 	IAttributeService attributes,
 	IConnectionService connections,
 	Lazy<IFormInputSessions> sessions,
-	Lazy<IInputSessionService> inputSessions) : IFormPromptHandler
+	Lazy<IInputSessionService> inputSessions,
+	ILockService locks,
+	Lazy<IMUSHCodeParser> parser,
+	IOptionsWrapper<SharpMUSHOptions> options,
+	ILogger<FormService> logger) : IFormPromptHandler
 {
+	/// <summary>What a player who does not pass a form's lock is told.</summary>
+	public const string LockedOut = "Permission denied. You may not send this form.";
+
 	/// <summary>How long a form's prompt waits for an answer.</summary>
 	public static readonly TimeSpan PromptTimeout = TimeSpan.FromMinutes(15);
 
@@ -40,21 +49,100 @@ public sealed class FormService(
 	/// </summary>
 	public async ValueTask SubmitAsync(long handle, string? transport, AnySharpObject player, SharpForm form, IReadOnlyList<string?> values)
 	{
+		if (await Refusal(player, form) is { } refused)
+		{
+			await Tell(handle, transport, refused);
+			return;
+		}
 		switch (Check(form, values))
 		{
 			case Error<string> problem:
 				await Tell(handle, transport, problem.Value);
 				return;
 			case ImmutableArray<string> answers:
+				if (await Checked(player, form, answers) is { } refusal)
+				{
+					await Tell(handle, transport, refusal);
+					return;
+				}
 				await RunAsync(handle, transport, player, form, answers);
 				return;
 		}
+	}
+
+	/// <summary>Why <paramref name="player"/> may not send <paramref name="form"/> at all, or null when they may.</summary>
+	private async ValueTask<string?> Refusal(AnySharpObject player, SharpForm form)
+	{
+		if (form.Lock is not { } key) return null;
+		return await mediator.Send(new GetObjectNodeQuery(form.Author), ExecutionBudget.CurrentToken) is AnySharpObject author
+			&& await locks.Evaluate(key, author, player)
+				? null
+				: LockedOut;
+	}
+
+	/// <summary>
+	/// Each field's check run on its answer, as the form's author calling <c>u()</c>: the first refusal one gives, or
+	/// null when every answer stands.
+	/// </summary>
+	private async ValueTask<string?> Checked(AnySharpObject player, SharpForm form, ImmutableArray<string> answers)
+	{
+		if (form.Rules.All(rule => rule.Check is null)) return null;
+		if (await mediator.Send(new GetObjectNodeQuery(form.Author), ExecutionBudget.CurrentToken) is not AnySharpObject author)
+			return "That form can no longer be sent.";
+		for (var index = 0; index < answers.Length; index++)
+		{
+			if (form.RuleFor(index).Check is not { } check) continue;
+			if (await mediator.Send(new GetObjectNodeQuery(check.Object), ExecutionBudget.CurrentToken) is not AnySharpObject holder
+				|| !await permissions.Controls(author, holder))
+				return "That form can no longer be sent.";
+			if (await RunCheck(author, holder, check.Attribute, player, answers[index]) is { Length: > 0 } refusal) return refusal;
+		}
+		return null;
+	}
+
+	/// <summary>
+	/// <paramref name="attribute"/> on <paramref name="holder"/> run as <paramref name="author"/>'s <c>u()</c> would run it,
+	/// <c>%0</c> the answer and <c>%1</c> the sender, under a <c>queue_entry_cpu_time</c> limit of its own: a form is
+	/// sent outside any queue entry. Its result, trimmed; one that fails or runs out of time refuses the answer.
+	/// </summary>
+	private async ValueTask<string> RunCheck(AnySharpObject author, AnySharpObject holder, string attribute, AnySharpObject player, string answer)
+	{
+		var authorRef = author.Object().DBRef;
+		using var budget = ExecutionBudget.FromMilliseconds(options.CurrentValue.Limit.QueueEntryCpuTime,
+			ExecutionBudget.Current?.CancelledBy ?? CancellationToken.None);
+		using var scope = budget.Enter();
+		try
+		{
+			var context = parser.Value.FromState(ParserState.RootFor(authorRef) with
+			{
+				Enactor = player.Object().DBRef,
+				Caller = authorRef,
+				ExecutionBudget = budget,
+			});
+			var result = await attributes.EvaluateAttributeFunctionAsync(context, author, holder, attribute, new Dictionary<string, CallState>
+			{
+				["0"] = new(MarkupText.Plain(answer)),
+				["1"] = new(player.Object().DBRef.ToString()),
+			});
+			budget.ThrowIfExceeded();
+			return result.ToPlainText().Trim();
+		}
+		catch (OperationCanceledException) when (budget.IsExpired)
+		{
+			logger.LogWarning("The form check {Attribute} on {Holder} ran out of time", attribute, holder.Object().DBRef);
+		}
+		catch (Exception exception) when (exception is not OperationCanceledException)
+		{
+			logger.LogWarning(exception, "The form check {Attribute} on {Holder} failed", attribute, holder.Object().DBRef);
+		}
+		return "That answer could not be checked.";
 	}
 
 	/// <summary>Starts asking for <paramref name="form"/>'s answers one prompt at a time; the error to show, or null.</summary>
 	public async ValueTask<string?> BeginAsync(long handle, string? transport, AnySharpObject player, SharpForm form)
 	{
 		if (inputSessions.Value.GetCapturing(handle) is not null) return "Finish what you are typing first, or type @input/cancel.";
+		if (await Refusal(player, form) is { } refused) return refused;
 		await Tell(handle, transport, $"Filling in a form. Type {BackLine} to go back a question, or @input/cancel to leave.");
 		return await Ask(handle, transport, player.Object().DBRef, FormFill.Start(form));
 	}
@@ -128,12 +216,13 @@ public sealed class FormService(
 	{
 		if (fill.Confirming)
 			return fill.Form.Action is FormCommand command
-				? $"Send it as: {Fill(command.Command, [.. fill.Values.Select(value => value ?? "")])}  Type yes to send it."
+				? $"Send it as: {Fill(command.Command, [.. fill.Values.Select((value, index) => Sent(fill.Form, index, value ?? ""))])}  Type yes to send it."
 				: $"{fill.Form.Button}? Type yes to send it.";
 
 		var field = fill.Form.Fields[fill.Index];
 		var place = $"{fill.Index + 1} of {fill.Form.Fields.Length}";
-		var now = fill.Values[fill.Index] is { Length: > 0 } value ? $" Now: {Shown(field, value)}." : "";
+		var now = (field.Hint is { Length: > 0 } hint ? $" {hint}" : "")
+			+ (fill.Values[fill.Index] is { Length: > 0 } value ? $" Now: {Shown(field, value)}." : "");
 		return field.Kind switch
 		{
 			FormFieldKind.Choice => $"{field.Label} ({place}{(field.Required ? ", required" : "")}). Choose {string.Join(", ", field.Choices.Select((choice, index) => $"{index + 1} {choice}"))}.{now}",
@@ -160,11 +249,21 @@ public sealed class FormService(
 			switch (Answer(form.Fields[index], index < values.Count ? values[index] : null, numbered: false))
 			{
 				case Error<string> problem: return problem;
-				case string answer: answers.Add(answer); break;
+				case string answer: answers.Add(Sent(form, index, answer)); break;
 			}
 		}
 		return answers.ToImmutable();
 	}
+
+	/// <summary>
+	/// What field <paramref name="index"/>'s <paramref name="answer"/> sends: for a choice whose choices have values,
+	/// the chosen one's value; otherwise the answer.
+	/// </summary>
+	public static string Sent(SharpForm form, int index, string answer) =>
+		form.RuleFor(index).Values is { IsDefaultOrEmpty: false } values
+			&& form.Fields[index].Choices.IndexOf(answer) is var chosen and >= 0 && chosen < values.Length
+				? values[chosen]
+				: answer;
 
 	/// <summary>
 	/// <paramref name="value"/> as <paramref name="field"/>'s answer: a tick box as <c>1</c> or <c>0</c>, a choice as the

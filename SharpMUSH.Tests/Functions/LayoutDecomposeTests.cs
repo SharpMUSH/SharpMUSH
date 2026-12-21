@@ -63,6 +63,8 @@ public class LayoutDecomposeTests
 	[Arguments("form(@emit {Hi %0, %1},Send,{{\"title\":\"Hello\"}},,field(text,Name,{{\"required\":true}}),field(choice,Where,Guild|Docks))", "[form({@emit {Hi %0, %1}},Send,{{\"title\":\"Hello\"}},,[field(text,Name,{{\"required\":true}})],[field(choice,Where,Guild|Docks)])]")]
 	[Arguments("form(+x %0,Go,{{\"card\":false}},,field(check,Armed))", "[form({+x %0},Go,{{\"card\":false}},,[field(check,Armed)])]")]
 	[Arguments("form(+x %0,Go,,+x/fill,field(check,Armed))", "[form({+x %0},Go,,+x/fill,[field(check,Armed)])]")]
+	[Arguments("form(+x %0,Go,{{\"button\":\"error\",\"labels\":\"beside\"}},,field(text,Code,{{\"hint\":\"Two letters.\",\"width\":4}}))",
+		"[form({+x %0},Go,{{\"button\":\"error\",\"labels\":\"beside\"}},,[field(text,Code,{{\"hint\":\"Two letters.\",\"width\":4}})])]")]
 	[Arguments("stat(42,Players,up 3,success)", "[stat(42,Players,up 3,success)]")]
 	[Arguments("stat(42,Players)", "[stat(42,Players)]")]
 	[Arguments("steps(2,Name|Concept|Sheet,|)", "[steps(2,Name Concept Sheet)]")]

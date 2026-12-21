@@ -153,7 +153,8 @@ public static partial class SoftcodeDecomposer
 
 	/// <summary>
 	/// A form() as its call: the command kept as its hint, in braces so its commas stay in it, and each field as field()
-	/// writes it. A formtrigger() keeps no command, so it is left as the text it draws.
+	/// writes it. A formtrigger() keeps no command, so it is left as the text it draws. What only the game checks (a
+	/// lock, a field's check, what its choices send) is not in what is drawn, so the call leaves it out.
 	/// </summary>
 	private static string FormCall(Fillable fillable, Card? card, int? width, LayoutTheme? theme)
 	{
@@ -161,6 +162,8 @@ public static partial class SoftcodeDecomposer
 		if (card is null) options.Off("card");
 		if (card?.Title is { } title) options.Text("title", title);
 		if (ToneMarkup.NameOf(card?.Background) is { } background) options.Text("background", background);
+		if (ToneMarkup.NameOf(fillable.Accent) is { } button) options.Text("button", button);
+		if (fillable.Form.LabelsBeside) options.Text("labels", "beside");
 		if (width is { } cells) options.Number("width", cells);
 		options.Theme(theme);
 		var form = fillable.Form;
@@ -192,6 +195,8 @@ public static partial class SoftcodeDecomposer
 		if (field.Max is { } max) options.Number("max", max);
 		if (field.Placeholder is { } placeholder) options.Text("placeholder", placeholder);
 		if (field.Value is { } value) options.Text("value", value);
+		if (field.Hint is { } hint) options.Text("hint", hint);
+		if (field.Width is { } wide) options.Number("width", wide);
 		var kind = field.Kind.ToString().ToLowerInvariant();
 		return field.Kind == FormFieldKind.Choice
 			? Call("field", 3, kind, Escape(field.Label), string.Join("|", field.Choices.Select(Escape)), options.Write())

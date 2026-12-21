@@ -27,7 +27,7 @@ A form, as [FORM()] draws it, that runs *<attribute>* on *<object>* when it is s
 
 You must control *<object>*, and still control it when the form is sent; otherwise the player is told `That form can no longer be sent.` The same happens if the attribute has gone.
 
-- [formtrigger() options]: card, title, background, width and theme
+- [formtrigger() options]: card, title, colours, labels, lock, width and theme
 - [formtrigger() examples]: a board post
 
 ::: seealso
@@ -44,6 +44,9 @@ Options (the third argument, which may be empty). A form sits on a [CARD()] unle
 - `"card":false` - draw the form on its own, with no card round it.
 - `"title":"<text>"` - the card's title.
 - `"background":"<tone>"` - tint the card in a [TONE()] colour, as card() does.
+- `"button":"<tone>"` - colour the send button in the portal with a [TONE()] colour, such as `error` for a form that deletes something.
+- `"labels":"beside"` - put each label to the left of its box in the portal; `"above"`, the default, puts it over the box.
+- `"lock":"<key>"` - a lock key, as [@LOCK] takes, that whoever sends the form must pass, such as `FLAG^WIZARD`. It is read as the form's author reads it, so `me` is the author. Anyone else is told `Permission denied. You may not send this form.`
 - `"width":<n>` - the width to draw it at; the reader's by default.
 - `"theme":"<theme>"` - colours for the layout; see [LAYOUT THEMES].
 

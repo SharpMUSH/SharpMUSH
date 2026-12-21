@@ -40,7 +40,7 @@ public partial class LightningDatabase
 	private static FormRecord ToRecord(SharpForm form) => new()
 	{
 		Button = form.Button,
-		Fields = [.. form.Fields.Select(field => new FormFieldRecord
+		Fields = [.. form.Fields.Select((field, index) => new FormFieldRecord
 		{
 			Kind = FormFieldKinds[(int)field.Kind],
 			Label = field.Label,
@@ -50,11 +50,17 @@ public partial class LightningDatabase
 			Max = field.Max,
 			Placeholder = field.Placeholder,
 			Value = field.Value,
+			Hint = field.Hint,
+			Width = field.Width,
+			Values = form.RuleFor(index).Values is { IsDefaultOrEmpty: false } values ? [.. values] : null,
+			CheckObject = form.RuleFor(index).Check?.Object.ToString(),
+			CheckAttribute = form.RuleFor(index).Check?.Attribute,
 		})],
 		Command = form.Action is FormCommand command ? command.Command : null,
 		Target = form.Action is FormTrigger trigger ? trigger.Target.ToString() : null,
 		Attribute = form.Action is FormTrigger named ? named.Attribute : null,
 		Author = form.Author.ToString(),
+		Lock = form.Lock,
 	};
 
 	private static SharpForm ToForm(string id, FormRecord record)
@@ -72,8 +78,24 @@ public partial class LightningDatabase
 				Max = field.Max,
 				Placeholder = field.Placeholder,
 				Value = field.Value,
+				Hint = field.Hint,
+				Width = field.Width,
 			})],
 			action,
-			DBRef.TryParse(record.Author, out var author) && author is { } by ? by : default);
+			DBRef.TryParse(record.Author, out var author) && author is { } by ? by : default)
+		{
+			Rules = record.Fields.Any(field => field.Values is not null || field.CheckObject is not null)
+				? [.. record.Fields.Select(ToRule)]
+				: [],
+			Lock = record.Lock,
+		};
 	}
+
+	private static FieldRule ToRule(FormFieldRecord field) => new()
+	{
+		Values = field.Values is { } values ? [.. values] : [],
+		Check = field.CheckObject is { } checkObject && DBRef.TryParse(checkObject, out var parsed) && parsed is { } holder
+			? new FormCheck(holder, field.CheckAttribute ?? "")
+			: null,
+	};
 }
