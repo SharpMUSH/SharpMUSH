@@ -1153,3 +1153,289 @@ test('on an iPad in landscape the settings menu moves up above the keyboard, and
     // Only the page-long press and click listeners are left (_menuPress).
     assert.deepEqual([...listeners].sort(), ['window:click', 'window:pointerdown']);
 });
+
+// Right-click menus (layout.js, contextMenus): a contextmenu over an element marked data-context-menu presses the menu
+// button inside it and hangs the menu from the pointer, except where the browser's menu is more use.
+function node(tag, attrs = {}, children = []) {
+    const self = {
+        tagName: tag.toUpperCase(),
+        attrs,
+        children,
+        parent: null,
+        isConnected: true,
+        disabled: !!attrs.disabled,
+        clicks: 0,
+        focused: 0,
+        style: { props: {}, setProperty(name, value) { this.props[name] = value; }, removeProperty(name) { delete this.props[name]; } },
+        dataset: {},
+        hasAttribute: name => name in attrs,
+        getAttribute: name => attrs[name] ?? null,
+        setAttribute: (name, value) => { attrs[name] = value; },
+        matches(selector) {
+            return selector.split(',').map(part => part.trim()).some(part => {
+                if (part.endsWith(':not([disabled])')) {
+                    if (self.disabled) return false;
+                    part = part.slice(0, -':not([disabled])'.length);
+                }
+                const found = /^([a-z]*)(?:\[([a-z-]+)(?:="([^"]*)")?\])?$/.exec(part);
+                if (!found) return false;
+                const [, name, attr, value] = found;
+                if (name && name.toUpperCase() !== self.tagName) return false;
+                if (attr && !(attr in attrs)) return false;
+                if (attr && value !== undefined && attrs[attr] !== value) return false;
+                return true;
+            });
+        },
+        closest(selector) {
+            for (let at = self; at; at = at.parent) if (at.matches(selector)) return at;
+            return null;
+        },
+        contains(other) {
+            for (let at = other; at; at = at.parent) if (at === self) return true;
+            return false;
+        },
+        querySelector(selector) {
+            for (const child of self.children) {
+                if (child.matches(selector)) return child;
+                const deeper = child.querySelector(selector);
+                if (deeper) return deeper;
+            }
+            return null;
+        },
+        querySelectorAll(selector) {
+            const all = [];
+            const walk = at => at.children.forEach(child => { if (child.matches(selector)) all.push(child); walk(child); });
+            walk(self);
+            return all;
+        },
+        getBoundingClientRect: () => ({ top: 200, left: 40, width: 180, height: 32, bottom: 232, right: 220 }),
+        click() { self.clicks++; if (self.onClick) self.onClick(); },
+        focus() { self.focused++; context.document.activeElement = self; },
+        appendChild(child) { child.parent = self; self.children.push(child); }
+    };
+    let context;
+    self.bind = ctx => { context = ctx; children.forEach(child => child.bind(ctx)); return self; };
+    children.forEach(child => { child.parent = self; });
+    return self;
+}
+
+function bootContext() {
+    const listeners = new Map();
+    const windowListeners = [];
+    const body = node('body');
+    const document = {
+        body,
+        activeElement: body,
+        addEventListener: (name, handler) => listeners.set(name, handler),
+        createElement: tag => node(tag).bind(context)
+    };
+    const context = vm.createContext({
+        window: {
+            matchMedia: () => ({ matches: false }),
+            innerWidth: 1000,
+            innerHeight: 800,
+            CSS: { supports: () => true },
+            getSelection: () => context.selection,
+            addEventListener: (name, handler, capture) => windowListeners.push({ name, handler, capture }),
+            removeEventListener: (name, handler) => {
+                const at = windowListeners.findIndex(entry => entry.name === name && entry.handler === handler);
+                if (at >= 0) windowListeners.splice(at, 1);
+            }
+        },
+        document,
+        selection: null,
+        HTMLElement: class {}
+    });
+    body.bind(context);
+    vm.runInContext(readFileSync(new URL('js/layout.js', root), 'utf8'), context, { filename: 'js/layout.js' });
+    const layout = context.window.sharpmushLayout;
+    layout.contextMenus();
+    layout.contextMenus();
+    const contextmenu = (target, init = {}) => {
+        let prevented = false;
+        listeners.get('contextmenu')({
+            target, clientX: 300, clientY: 400, button: 2, pointerType: 'mouse', shiftKey: false, defaultPrevented: false,
+            ...init, preventDefault: () => { prevented = true; }
+        });
+        return prevented;
+    };
+    const fire = (name, init) => windowListeners.filter(entry => entry.name === name).forEach(entry => entry.handler({ ...init }));
+    const keydown = init => listeners.get('keydown')({ ...init });
+    return { layout, context, document, contextmenu, fire, keydown };
+}
+
+// A row whose click does something else, with a hidden menu button beside it, and a word and a link inside the row.
+function contextRow(ctx) {
+    const word = node('span');
+    const link = node('a', { href: '/wiki/x' });
+    const field = node('input');
+    const skipped = node('span');
+    const skip = node('div', { 'data-context-skip': '' }, [skipped]);
+    const row = node('button', {}, [word, link, field, skip]);
+    const trigger = node('button', { 'data-context-trigger': '', tabindex: '-1' });
+    const item = node('button');
+    const panel = node('div', {}, [item]);
+    panel.open = false;
+    panel.toggles = [];
+    panel.matches = selector => (selector === ':popover-open' ? panel.open : false);
+    panel.addEventListener = (name, handler) => { if (name === 'beforetoggle') panel.toggles.push(handler); };
+    panel.showPopover = () => { panel.open = true; };
+    panel.hidePopover = () => { panel.toggles.forEach(handler => handler({ newState: 'closed' })); panel.open = false; };
+    const wrap = node('div', {}, [trigger, panel]);
+    const host = node('div', { 'data-context-menu': '' }, [row, wrap]).bind(ctx.context);
+    ctx.document.body.appendChild(host);
+    trigger.onClick = () => ctx.layout.menuOpen(wrap, panel, menu().dotnetRef);
+    return { host, row, word, link, field, skipped, trigger, wrap, panel, item };
+}
+
+test('a right-click on a marked row opens its menu at the pointer instead of the browser menu', () => {
+    const ctx = bootContext();
+    const { word, trigger, panel } = contextRow(ctx);
+    assert.equal(ctx.contextmenu(word), true);
+    assert.equal(trigger.clicks, 1);
+    assert.equal(panel.open, true);
+    const point = ctx.document.body.children.find(child => child.className === 'kit-context-point');
+    assert.ok(point, 'a point is placed at the pointer');
+    assert.equal(point.style.left, '300px');
+    assert.equal(point.style.top, '400px');
+    assert.equal(panel.style.props['position-anchor'], point.style.props['anchor-name']);
+    assert.equal(panel.style.props.top, 'anchor(top)');
+    assert.equal(panel.style.props.left, 'anchor(left)');
+});
+
+test('the browser menu stays with Shift, selected text, a field, a link, a skipped region, or one already taken', () => {
+    const ctx = bootContext();
+    const { word, link, field, skipped, trigger } = contextRow(ctx);
+    assert.equal(ctx.contextmenu(word, { shiftKey: true }), false);
+    assert.equal(ctx.contextmenu(link), false);
+    assert.equal(ctx.contextmenu(field), false);
+    assert.equal(ctx.contextmenu(skipped), false);
+    assert.equal(ctx.contextmenu(word, { defaultPrevented: true }), false);
+    ctx.context.selection = { isCollapsed: false, toString: () => 'some words' };
+    assert.equal(ctx.contextmenu(word), false);
+    ctx.context.selection = { isCollapsed: true, toString: () => '' };
+    assert.equal(ctx.contextmenu(word), true);
+    assert.equal(trigger.clicks, 1);
+});
+
+test('outside a marked element, or with its menu disabled, the browser menu stays', () => {
+    const ctx = bootContext();
+    const loose = node('span').bind(ctx.context);
+    ctx.document.body.appendChild(loose);
+    assert.equal(ctx.contextmenu(loose), false);
+    const { word, trigger } = contextRow(ctx);
+    trigger.disabled = true;
+    assert.equal(ctx.contextmenu(word), false);
+    assert.equal(trigger.clicks, 0);
+});
+
+test('the menu key opens the menu below the focused row, moves focus into it, and gives focus back on close', () => {
+    const ctx = bootContext();
+    const { row, trigger, panel, item, wrap } = contextRow(ctx);
+    row.focus();
+    assert.equal(ctx.contextmenu(row, { clientX: 0, clientY: 0, button: 0, pointerType: '' }), true);
+    assert.equal(trigger.clicks, 1);
+    const point = ctx.document.body.children.find(child => child.className === 'kit-context-point');
+    assert.equal(point.style.left, '40px');
+    assert.equal(point.style.top, '232px');
+    assert.equal(ctx.document.activeElement, item);
+    ctx.layout.menuClose(wrap, panel);
+    assert.equal(ctx.document.activeElement, row);
+    assert.equal(trigger.focused, 0, 'the hidden button never takes focus');
+});
+
+test('a second right-click moves an open menu to the pointer rather than closing it', () => {
+    const ctx = bootContext();
+    const { word, trigger, panel } = contextRow(ctx);
+    ctx.contextmenu(word);
+    assert.equal(ctx.contextmenu(word, { clientX: 500, clientY: 120 }), true);
+    assert.equal(trigger.clicks, 1);
+    assert.equal(panel.open, true);
+    const point = ctx.document.body.children.find(child => child.className === 'kit-context-point');
+    assert.equal(point.style.left, '500px');
+    assert.equal(point.style.top, '120px');
+});
+
+test('the menu key on an open menu moves focus into it', () => {
+    const ctx = bootContext();
+    const { word, row, item } = contextRow(ctx);
+    ctx.contextmenu(word);
+    row.focus();
+    ctx.keydown({ key: 'ContextMenu' });
+    assert.equal(ctx.contextmenu(row, { clientX: 0, clientY: 0, button: 0 }), true);
+    assert.equal(ctx.document.activeElement, item);
+});
+
+test('a key the browser kept for a field is not taken for the next right-click', () => {
+    const ctx = bootContext();
+    const { field, word } = contextRow(ctx);
+    ctx.keydown({ key: 'ContextMenu' });
+    assert.equal(ctx.contextmenu(field), false);
+    ctx.contextmenu(word);
+    const point = ctx.document.body.children.find(child => child.className === 'kit-context-point');
+    assert.equal(point.style.left, '300px');
+    assert.equal(point.style.top, '400px');
+});
+
+test('a menu opened from its own button keeps hanging from the button, and a scroll leaves a pointer menu open', () => {
+    const ctx = bootContext();
+    const { trigger, panel, word } = contextRow(ctx);
+    trigger.click();
+    assert.equal(panel.style.props['position-anchor'], trigger.style.props['anchor-name']);
+    ctx.layout.menuClose(null, panel);
+    // New output scrolling Play's panes under it does not close it.
+    ctx.contextmenu(word);
+    ctx.fire('scroll', { target: {} });
+    assert.equal(panel.open, true);
+});
+
+test('closed after a choice, a menu opened on the words of a row gives focus to the row, not to the hidden button', () => {
+    const ctx = bootContext();
+    const { word, row, trigger, panel, wrap, item } = contextRow(ctx);
+    trigger.attrs['aria-hidden'] = 'true';
+    ctx.contextmenu(word);
+    item.focus();
+    ctx.layout.menuClose(wrap, panel);
+    assert.equal(ctx.document.activeElement, row);
+    assert.equal(trigger.focused, 0);
+});
+
+test('a right-click its menu did not open from is forgotten, so a later click opens the menu by its button', () => {
+    const ctx = bootContext();
+    const timers = [];
+    ctx.context.window.setTimeout = callback => timers.push(callback);
+    const { word, trigger, panel } = contextRow(ctx);
+    trigger.onClick = () => { };
+    ctx.contextmenu(word);
+    timers.forEach(callback => callback());
+    trigger.onClick = null;
+    ctx.layout.menuOpen(trigger.parent, panel, menu().dotnetRef);
+    assert.equal(panel.style.props['position-anchor'], trigger.style.props['anchor-name']);
+});
+
+test('Shift+F10 is the keyboard even when the browser sends a position and a mouse button with it', () => {
+    const ctx = bootContext();
+    const { row, panel, item, wrap } = contextRow(ctx);
+    row.focus();
+    ctx.keydown({ key: 'F10', shiftKey: true });
+    assert.equal(ctx.contextmenu(row, { clientX: 130, clientY: 216, button: 0, pointerType: 'mouse', shiftKey: true }), true);
+    const point = ctx.document.body.children.find(child => child.className === 'kit-context-point');
+    assert.equal(point.style.top, '232px');
+    assert.equal(ctx.document.activeElement, item);
+    ctx.layout.menuClose(wrap, panel);
+    assert.equal(ctx.document.activeElement, row);
+});
+
+test('an open hover preview in the element gives way to the menu and stays dismissed', () => {
+    const ctx = bootContext();
+    const { host, word } = contextRow(ctx);
+    const card = node('div', { 'data-hover-card': 'start' });
+    let hidden = 0;
+    card.matches = selector => selector === ':popover-open' || selector === '[data-hover-card]';
+    card.hidePopover = () => { hidden++; };
+    const hover = node('div', { 'data-hover-host': '' }, [card]).bind(ctx.context);
+    host.appendChild(hover);
+    ctx.contextmenu(word);
+    assert.equal(hidden, 1);
+    assert.equal(hover.__hoverDismissed, true);
+});

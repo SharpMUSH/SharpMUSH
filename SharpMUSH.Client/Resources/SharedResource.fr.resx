@@ -9949,4 +9949,25 @@
   <data name="AdmDbSepNameApostrophe" xml:space="preserve">
     <value>Apostrophe</value>
   </data>
+  <data name="NavClientSwitchTo" xml:space="preserve">
+    <value>Passer à</value>
+  </data>
+  <data name="NavMailDeleteConfirm" xml:space="preserve">
+    <value>Supprimer « {0} » ?</value>
+  </data>
+  <data name="NavPlayChannelGag" xml:space="preserve">
+    <value>Masquer</value>
+  </data>
+  <data name="NavPlayChannelLeave" xml:space="preserve">
+    <value>Quitter</value>
+  </data>
+  <data name="NavPlayChannelUngag" xml:space="preserve">
+    <value>Afficher</value>
+  </data>
+  <data name="NavPlayChannelWho" xml:space="preserve">
+    <value>Qui</value>
+  </data>
+  <data name="NavPlayOpen" xml:space="preserve">
+    <value>Ouvrir</value>
+  </data>
 </root>

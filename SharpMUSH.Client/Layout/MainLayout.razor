@@ -259,10 +259,12 @@
             try
             {
                 await JS.InvokeVoidAsync("sharpmushLayout.registerPaletteHotkey", _selfRef);
+                await JS.InvokeVoidAsync("sharpmushLayout.contextMenus");
             }
             catch (JSException)
             {
-                // No layout.js (prerender, tests): the rail's search button still opens the palette.
+                // No layout.js (prerender, tests): the rail's search button still opens the palette, and a right-click shows
+                // the browser's menu.
             }
         }
 

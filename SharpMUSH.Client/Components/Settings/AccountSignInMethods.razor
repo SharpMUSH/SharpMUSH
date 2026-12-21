@@ -33,18 +33,18 @@
                         </div>
                         @foreach (var identity in _identities.Where(identity => identity.Provider == provider.Id))
                         {
-                            <div class="signin-method signin-identity"><span>@identity.Label</span>@IdentityMenu(identity.Id, identity.Label)</div>
+                            <div class="signin-method signin-identity" data-context-menu><span>@identity.Label</span>@IdentityMenu(identity.Id, identity.Label)</div>
                         }
                     </div>
                 }
                 @* A link through a service staff have since turned off can still be removed. *@
                 @foreach (var identity in _identities.Where(identity => _providers.All(provider => provider.Id != identity.Provider)))
                 {
-                    <div class="signin-method"><span class="signin-provider-name"><ProviderLogo Provider="@(identity.Provider ?? "")" />@identity.Label</span>@IdentityMenu(identity.Id, identity.Label)</div>
+                    <div class="signin-method" data-context-menu><span class="signin-provider-name"><ProviderLogo Provider="@(identity.Provider ?? "")" />@identity.Label</span>@IdentityMenu(identity.Id, identity.Label)</div>
                 }
                 @if (_hasPassword)
                 {
-                    <div class="signin-method signin-password">
+                    <div class="signin-method signin-password" data-context-menu>
                         <span>@Loc["AuthAccountPasswordLabel"]</span>
                         <RowMenu Label="@Loc["NavRowMore", Loc["AuthAccountPasswordLabel"]]" Disabled="_busy">
                             <RowMenuItem Danger="true" Icon="@Icons.Material.Outlined.Delete" OnClick='() => Ask(AccountSecurityOperation.AccountPassword, "remove", null)'>@Loc["AuthRemoveAccountPassword"]</RowMenuItem>

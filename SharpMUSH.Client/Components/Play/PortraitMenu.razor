@@ -13,7 +13,7 @@
 @* Hangs below the portrait and opens toward the lines, away from the page's edge. *@
 <RowMenu Label="@Loc["NavPlayPortraitMenu", Shown]" Class="portrait-menu" AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft">
     <Activator Context="menu">
-        <button type="button" class="portrait-menu-button @ButtonClass" aria-label="@Loc["NavPlayPortraitMenu", Shown]"
+        <button type="button" class="portrait-menu-button @ButtonClass" aria-label="@Loc["NavPlayPortraitMenu", Shown]" data-context-trigger
                 aria-haspopup="menu" aria-expanded="@(menu.Expanded ? "true" : "false")"
                 @onclick="() => OpenAsync(menu)" @onkeydown="menu.EscapeOnActivator">
             <CharacterAvatar Class="@AvatarClass" Name="@Name" Character="@Character" />

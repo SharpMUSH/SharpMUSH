@@ -53,6 +53,10 @@ else
                 var e = exit;
                 var key = KeyOf(e);
                 var pictured = ImageUrlPolicy.IsRenderable(e.Dest?.Image?.Url);
+                @* A right-click on the exit (or the menu key) offers the preview's two choices. The menu stands beside the exit,
+                   not in it, so the preview does not take it for part of the exit and stay open over it. *@
+                <ContextMenu Label="@NameOf(e)">
+                <ChildContent>
                 <div class="exit exit--@StateName(e) @(pictured ? null : "exit--plain")" data-hover-host="@(!Rows)">
                     <button type="button" class="exit-go" data-keeps-input disabled="@string.IsNullOrWhiteSpace(e.Cmd)"
                             aria-keyshortcuts="@(KeysOn && IsSingleKey(key) ? key : null)" title="@(KeysOn && IsSingleKey(key) ? Loc["NavPlayExitKey", key!].Value : null)"
@@ -89,7 +93,7 @@ else
                     </button>
                     @if (!Rows)
                     {
-                        <div class="exit-preview" role="group" aria-label="@NameOf(e)" popover="manual" data-hover-card="start">
+                        <div class="exit-preview" role="group" aria-label="@NameOf(e)" popover="manual" data-hover-card="start" data-context-skip>
                             <div class="exit-preview-panel">
                                 @if (ImageUrlPolicy.IsRenderable(e.Dest?.Image?.Url))
                                 {
@@ -120,6 +124,12 @@ else
                         </div>
                     }
                 </div>
+                </ChildContent>
+                <Items>
+                    <RowMenuItem Icon="@Icons.Material.Outlined.DirectionsWalk" Disabled="@string.IsNullOrWhiteSpace(e.Cmd)" OnClick="() => TakeAsync(e)">@Loc["NavPlayGo"]</RowMenuItem>
+                    <RowMenuItem Icon="@Icons.Material.Outlined.Visibility" OnClick="() => OnCommand.InvokeAsync(LookAt(e))">@Loc["NavPlayLook"]</RowMenuItem>
+                </Items>
+                </ContextMenu>
             }
         </div>
     }
