@@ -10540,6 +10540,12 @@
   <data name="RolStoryTextSizePercent" xml:space="preserve">
     <value>{0} %</value>
   </data>
+  <data name="RolStoryTextSmaller" xml:space="preserve">
+    <value>Texto de escena más pequeño</value>
+  </data>
+  <data name="RolStoryTextLarger" xml:space="preserve">
+    <value>Texto de escena más grande</value>
+  </data>
   <data name="NavPlayCommSays" xml:space="preserve">
     <value>{0} dice: «{1}»</value>
   </data>

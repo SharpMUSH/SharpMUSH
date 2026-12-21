@@ -1,20 +1,35 @@
 .story-show {
 	display: flex;
-	flex-direction: column;
-	align-items: flex-end;
-	gap: var(--space-3);
+	justify-content: flex-end;
 }
 
-.story-show-menu {
+/* One panel, two rows: the pose types, then what each pose shows and how large. No boxes inside it; a hairline
+   parts the rows. On a narrow screen it takes the width the menu leaves it and each row wraps. */
+.story-show-panel {
+	width: max-content;
+	max-width: calc(100vw - 32px);
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-3);
+	padding: var(--space-3) var(--space-4);
+	color: var(--text);
+	font-size: var(--text-sm);
+}
+
+.story-show-row {
 	display: flex;
 	flex-wrap: wrap;
-	justify-content: flex-end;
+	align-items: center;
 	gap: var(--space-2) var(--space-5);
 	margin: 0;
-	padding: var(--space-3) var(--space-4);
-	border: 1px solid var(--border);
-	border-radius: 12px;
-	background: var(--surface-2);
+	padding: 0;
+	border: 0;
+	min-inline-size: 0;
+}
+
+.story-show-types + .story-show-look {
+	padding-top: var(--space-3);
+	border-top: 1px solid var(--border);
 }
 
 /* Read by assistive tech; the button already says what the boxes are for. */
@@ -31,7 +46,6 @@
 	display: inline-flex;
 	align-items: center;
 	gap: var(--space-3);
-	font-size: var(--text-sm);
 	color: var(--text);
 	cursor: pointer;
 }
@@ -46,33 +60,79 @@
 }
 
 .story-show-display {
+	display: inline-flex;
 	gap: var(--space-2);
+	margin: 0;
+	padding: 0;
+	border: 0;
+	min-inline-size: 0;
 }
 
-.story-show-size-label {
+/* A smaller A, the size (which puts it back to the theme's), a larger A; spaced apart so a tap lands on the one meant. */
+.story-show-size {
 	display: inline-flex;
 	align-items: center;
-	gap: var(--space-3);
-	font-size: var(--text-sm);
-	color: var(--text);
+	gap: var(--space-2);
+	padding-left: var(--space-5);
+	border-left: 1px solid var(--border);
 }
 
-.story-show-size-select {
-	padding: var(--space-1) var(--space-2);
+.story-show-step,
+.story-show-size-value {
+	height: 36px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
 	border: 1px solid var(--border);
-	border-radius: 8px;
-	background: var(--surface);
+	border-radius: 10px;
+	background: transparent;
 	color: var(--text);
 	font: inherit;
 	cursor: pointer;
 }
 
-.story-show-size-select:focus-visible {
+.story-show-step {
+	width: 36px;
+	font-weight: 600;
+	line-height: 1;
+}
+
+.story-show-smaller {
+	font-size: var(--text-xs);
+}
+
+.story-show-larger {
+	font-size: var(--text-lg);
+}
+
+.story-show-size-value {
+	min-width: 56px;
+	padding: 0 var(--space-2);
+	border-color: transparent;
+	font-variant-numeric: tabular-nums;
+}
+
+.story-show-step:hover:not(:disabled),
+.story-show-size-value:hover:not(:disabled) {
+	background: var(--surface-3);
+}
+
+.story-show-step:disabled {
+	cursor: default;
+	opacity: 0.35;
+}
+
+.story-show-size-value:disabled {
+	cursor: default;
+}
+
+.story-show-step:focus-visible,
+.story-show-size-value:focus-visible {
 	outline: 2px solid var(--accent);
 	outline-offset: 2px;
 }
 
 .story-show-error {
-	font-size: var(--text-sm);
 	color: var(--danger);
 }

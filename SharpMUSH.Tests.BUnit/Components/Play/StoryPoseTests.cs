@@ -523,6 +523,12 @@ public class StoryPoseTests : TrackingBunitContext
 		await Assert.That((StoryDisplay.All with { TextSize = 10 }).TextSize).IsEqualTo(80);
 		await Assert.That(StoryDisplay.TextSizeChoices(120)).IsEquivalentTo(new[] { 80, 90, 100, 110, 120, 125, 150 },
 			TUnit.Assertions.Enums.CollectionOrdering.Matching).Because("a size set as a raw value is offered in its place");
+		await Assert.That(StoryDisplay.LargerTextSize(100)).IsEqualTo(110);
+		await Assert.That(StoryDisplay.SmallerTextSize(100)).IsEqualTo(90);
+		await Assert.That(StoryDisplay.LargerTextSize(120)).IsEqualTo(125).Because("a raw size steps to the next size offered");
+		await Assert.That(StoryDisplay.SmallerTextSize(120)).IsEqualTo(110);
+		await Assert.That(StoryDisplay.LargerTextSize(150)).IsEqualTo(150).Because("the largest stays");
+		await Assert.That(StoryDisplay.SmallerTextSize(80)).IsEqualTo(80).Because("the smallest stays");
 	}
 
 	[Test]

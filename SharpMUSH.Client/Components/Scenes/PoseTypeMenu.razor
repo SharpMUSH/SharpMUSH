@@ -6,60 +6,75 @@
 @inject PlaySettings Settings
 @implements IDisposable
 
-@* The story's Show menu: every pose type with a box, unticked for the ones the reader hides in this story's context
-   (reading a scene, or playing in one, each its own choice). Unticking hides that type's poses in every story of
-   that context and in its telnet view, the log or the recall (+scene/hide <type>=reading|playing as the
-   character); with nobody acting, the choice lasts for the page. A game whose scene package defines no types
-   has no type boxes. Then what every pose shows beside it, portraits, names and times (StoryDisplay), each an icon lit
-   while shown, and how large the poses are written: the reader's choice for every story, kept with Play's settings
-   and offered in Game preferences too. *@
+@* The story's Show menu, one panel over the story (PopoverMenu) rather than rows pushing it down. Its first row is
+   every pose type with a box, unticked for the ones the reader hides in this story's context (reading a scene, or
+   playing in one, each its own choice). Unticking hides that type's poses in every story of that context and in its
+   telnet view, the log or the recall (+scene/hide <type>=reading|playing as the character); with nobody acting, the
+   choice lasts for the page. A game whose scene package defines no types has no type row. Its second row is what
+   every pose shows beside it, portraits, names and times (StoryDisplay), each an icon lit while shown, then how large
+   the poses are written: a smaller and a larger A with the size between them, which puts it back to the theme's size.
+   Those are the reader's choices for every story, kept with Play's settings and offered in Game preferences too. *@
 <div class="story-show @Class">
-    <CapsuleButton Class="story-show-toggle" Icon="@Icons.Material.Outlined.FilterList" Expanded="@_open" OnClick="Toggle">@Loc["RolPoseTypesShow"]</CapsuleButton>
-    @if (_open)
-    {
-        @if (PoseTypes.Types.Count > 0)
-        {
-            <fieldset class="story-show-menu">
-                <legend class="story-show-legend">@(Context == StoryContext.Playing ? Loc["RolPoseTypesShowPlaying"] : Loc["RolPoseTypesShowReading"])</legend>
-                @foreach (var type in PoseTypes.Types)
+    <PopoverMenu Open="_open" OpenChanged="OnOpenChanged">
+        <Activator>
+            <CapsuleButton Class="story-show-toggle" Icon="@Icons.Material.Outlined.FilterList" Expanded="@_open" OnClick="() => OnOpenChanged(!_open)">@Loc["RolPoseTypesShow"]</CapsuleButton>
+        </Activator>
+        <ChildContent>
+            <div class="story-show-panel" role="group" aria-label="@Loc["RolPoseTypesShow"]">
+                @if (PoseTypes.Types.Count > 0)
                 {
-                    var key = type.Key;
-                    <label class="story-show-item" data-pose-type="@key">
-                        <input name="pose-type" type="checkbox" checked="@(!PoseTypes.IsHidden(key, Context))" disabled="@_busy"
-                               @onchange="e => SetShownAsync(key, e.Value is true)" />
-                        @if (PoseTypeStyle.Icon(type.Icon) is { } icon)
+                    <fieldset class="story-show-row story-show-types">
+                        <legend class="story-show-legend">@(Context == StoryContext.Playing ? Loc["RolPoseTypesShowPlaying"] : Loc["RolPoseTypesShowReading"])</legend>
+                        @foreach (var type in PoseTypes.Types)
                         {
-                            <MudIcon Icon="@icon" Style="font-size:var(--text-md);" aria-hidden="true" />
+                            var key = type.Key;
+                            <label class="story-show-item" data-pose-type="@key">
+                                <input name="pose-type" type="checkbox" checked="@(!PoseTypes.IsHidden(key, Context))" disabled="@_busy"
+                                       @onchange="e => SetShownAsync(key, e.Value is true)" />
+                                @if (PoseTypeStyle.Icon(type.Icon) is { } icon)
+                                {
+                                    <MudIcon Icon="@icon" Style="font-size:var(--text-md);" aria-hidden="true" />
+                                }
+                                <span>@type.Label</span>
+                            </label>
                         }
-                        <span>@type.Label</span>
-                    </label>
+                    </fieldset>
                 }
-            </fieldset>
-        }
-        <fieldset class="story-show-menu story-show-display">
-            <legend class="story-show-legend">@Loc["RolStoryShowBeside"]</legend>
-            @Display("portraits", PlayPreferences.StoryPortraits, Icons.Material.Outlined.AccountCircle, Loc["RolStoryShowPortraits"])
-            @Display("names", PlayPreferences.StoryNames, Icons.Material.Outlined.Badge, Loc["RolStoryShowNames"])
-            @Display("times", PlayPreferences.StoryTimes, Icons.Material.Outlined.Schedule, Loc["RolStoryShowTimes"])
-        </fieldset>
-        <div class="story-show-menu story-show-size">
-            @{ var size = StoryDisplay.ClampTextSize(Settings.Get(PlayPreferences.StoryTextSize, PlayPreferences.StoryTextSizeDefault)); }
-            <label class="story-show-size-label">
-                <MudIcon Icon="@Icons.Material.Outlined.FormatSize" Style="font-size:var(--text-md);" aria-hidden="true" />
-                <span>@Loc["RolStoryTextSize"]</span>
-                <select name="story-text-size" class="story-show-size-select" @onchange="SetTextSizeAsync">
-                    @foreach (var choice in StoryDisplay.TextSizeChoices(size))
-                    {
-                        <option value="@choice" selected="@(choice == size)">@Loc["RolStoryTextSizePercent", choice]</option>
+                <div class="story-show-row story-show-look">
+                    <fieldset class="story-show-display">
+                        <legend class="story-show-legend">@Loc["RolStoryShowBeside"]</legend>
+                        @Display("portraits", PlayPreferences.StoryPortraits, Icons.Material.Outlined.AccountCircle, Loc["RolStoryShowPortraits"])
+                        @Display("names", PlayPreferences.StoryNames, Icons.Material.Outlined.Badge, Loc["RolStoryShowNames"])
+                        @Display("times", PlayPreferences.StoryTimes, Icons.Material.Outlined.Schedule, Loc["RolStoryShowTimes"])
+                    </fieldset>
+                    @{
+                        var size = StoryDisplay.ClampTextSize(Settings.Get(PlayPreferences.StoryTextSize, PlayPreferences.StoryTextSizeDefault));
+                        var smaller = StoryDisplay.SmallerTextSize(size);
+                        var larger = StoryDisplay.LargerTextSize(size);
+                        var reset = $"{Loc["RolStoryTextSize"]}: {Loc["RolStoryTextSizePercent", size]}. {Loc["ResetToDefault"]}";
                     }
-                </select>
-            </label>
-        </div>
-        @if (_error is not null)
-        {
-            <div class="story-show-error" role="alert">@_error</div>
-        }
-    }
+                    <div class="story-show-size" role="group" aria-label="@Loc["RolStoryTextSize"]" data-size="@size">
+                        <button type="button" class="story-show-step story-show-smaller" aria-label="@Loc["RolStoryTextSmaller"]" title="@Loc["RolStoryTextSmaller"]"
+                                disabled="@(smaller == size)" @onclick="() => SetTextSizeAsync(smaller)">
+                            <span aria-hidden="true">A</span>
+                        </button>
+                        <button type="button" class="story-show-size-value" aria-label="@reset" title="@reset"
+                                disabled="@(size == PlayPreferences.StoryTextSizeDefault)" @onclick="() => SetTextSizeAsync(PlayPreferences.StoryTextSizeDefault)">
+                            @Loc["RolStoryTextSizePercent", size]
+                        </button>
+                        <button type="button" class="story-show-step story-show-larger" aria-label="@Loc["RolStoryTextLarger"]" title="@Loc["RolStoryTextLarger"]"
+                                disabled="@(larger == size)" @onclick="() => SetTextSizeAsync(larger)">
+                            <span aria-hidden="true">A</span>
+                        </button>
+                    </div>
+                </div>
+                @if (_error is not null)
+                {
+                    <div class="story-show-error" role="alert">@_error</div>
+                }
+            </div>
+        </ChildContent>
+    </PopoverMenu>
 </div>
 
 @code {
@@ -97,16 +112,15 @@
     }
 
     /// <summary>Kept with Play's settings as the other choices are; said here when it was not kept.</summary>
-    private async Task SetTextSizeAsync(ChangeEventArgs e)
+    private async Task SetTextSizeAsync(int size)
     {
         _error = null;
-        if (!int.TryParse(e.Value?.ToString(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var size)) return;
         if (!await Settings.SetAsync(PlayPreferences.StoryTextSize, StoryDisplay.ClampTextSize(size))) _error = Loc["ResSaveFailedShort"];
     }
 
-    private void Toggle()
+    private void OnOpenChanged(bool open)
     {
-        _open = !_open;
+        _open = open;
         _error = null;
     }
 

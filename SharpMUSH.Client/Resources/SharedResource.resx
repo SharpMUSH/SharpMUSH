@@ -15897,6 +15897,12 @@
   <data name="RolStoryTextSizePercent" xml:space="preserve">
     <value>{0}%</value>
   </data>
+  <data name="RolStoryTextSmaller" xml:space="preserve">
+    <value>Smaller scene text</value>
+  </data>
+  <data name="RolStoryTextLarger" xml:space="preserve">
+    <value>Larger scene text</value>
+  </data>
   <data name="PrefPlayStoryTextSize" xml:space="preserve">
     <value>Scene text size</value>
   </data>

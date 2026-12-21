@@ -48,6 +48,14 @@ public sealed record StoryDisplay(bool Portraits, bool Names, bool Times)
 			? PlayPreferences.StoryTextSizes
 			: [.. PlayPreferences.StoryTextSizes.Append(current).Order()];
 
+	/// <summary>The next of <see cref="PlayPreferences.StoryTextSizes"/> below <paramref name="current"/>; the smallest stays.</summary>
+	public static int SmallerTextSize(int current)
+		=> PlayPreferences.StoryTextSizes.LastOrDefault(size => size < current, ClampTextSize(current));
+
+	/// <summary>The next of <see cref="PlayPreferences.StoryTextSizes"/> above <paramref name="current"/>; the largest stays.</summary>
+	public static int LargerTextSize(int current)
+		=> PlayPreferences.StoryTextSizes.FirstOrDefault(size => size > current, ClampTextSize(current));
+
 	/// <summary><paramref name="size"/> within the range a reader may pick from.</summary>
 	public static int ClampTextSize(int size)
 		=> Math.Clamp(size, PlayPreferences.StoryTextSizes[0], PlayPreferences.StoryTextSizes[^1]);
