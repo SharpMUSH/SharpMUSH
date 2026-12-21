@@ -60,6 +60,50 @@ public class LayoutFormFunctionTests
 	}
 
 	[Test]
+	public async Task Card_PictureLiesBehindItInThePortalOnly()
+	{
+		var card = await Eval("card(The tide is in.,Harbour,,{{\"picture\":\"https://example.test/coast.png\",\"border\":\"ascii\",\"width\":30}})");
+
+		await Assert.That(card.Render(MarkupFormat.Html)).Contains("<img class=\"ms-backdrop\" src=\"https://example.test/coast.png\" alt=\"\" aria-hidden=\"true\">");
+		await Assert.That(Drawn(card)).IsEqualTo(Lines(
+			"+---------< Harbour >--------+",
+			"| The tide is in.            |",
+			"+----------------------------+"));
+		await Assert.That(Heard(card)).IsEqualTo(Lines("Harbour", "The tide is in."));
+	}
+
+	[Test]
+	public async Task Card_LeavesOutAPictureItMayNotShow()
+		=> await Assert.That((await Eval("card(Hi,,,{{\"picture\":\"javascript:alert(1)\"}})")).Render(MarkupFormat.Html)).DoesNotContain("ms-backdrop");
+
+	[Test]
+	public async Task Box_TakesABackgroundAndAPicture()
+	{
+		var box = await Eval("box(Hi,Harbour,20,{{\"background\":\"success\",\"picture\":\"https://example.test/coast.png\"}})");
+		var html = box.Render(MarkupFormat.Html);
+
+		await Assert.That(html).Contains("ms-box-tinted");
+		await Assert.That(html).Contains("ms-backdropped");
+		await Assert.That((await Eval("box(Hi,,,{{\"background\":\"sparkly\"}})")).ToPlainText()).IsEqualTo("#-1 UNKNOWN TONE");
+	}
+
+	[Test]
+	public async Task Gallery_IsPicturesWithTheirCaptions()
+	{
+		var gallery = await Eval("gallery(,image(https://example.test/wren.png,Wren at the lamp)Wren,image(https://example.test/tam.png,Tam on the pier) Tam)");
+
+		await Assert.That(Drawn(gallery)).IsEqualTo(Lines("[Wren at the lamp]", "Wren", "[Tam on the pier]", "Tam"));
+		await Assert.That(Heard(gallery)).IsEqualTo(Lines("Wren", "Image: Wren at the lamp", "Tam", "Image: Tam on the pier"));
+		await Assert.That(gallery.Render(MarkupFormat.Html)).Contains("<img class=\"ms-gallery-image\" src=\"https://example.test/tam.png\" alt=\"Tam on the pier\" loading=\"lazy\">");
+	}
+
+	[Test]
+	[Arguments("gallery(,Just words)", "#-1 GALLERY ITEMS MUST HOLD A PICTURE")]
+	[Arguments("gallery({{\"tile\":2}},image(a.png,A))", "#-1 LAYOUT OPTION TILE: ARGUMENT OUT OF RANGE")]
+	public async Task Gallery_RefusesWhatItCannotDraw(string code, string error)
+		=> await Assert.That((await Eval(code)).ToPlainText()).StartsWith(error);
+
+	[Test]
 	[Arguments("card(Hi,,,{{\"background\":\"sparkly\"}})", "#-1 UNKNOWN TONE")]
 	[Arguments("card(Hi,,,{{\"kind\":\"info\"}})", "#-1 UNKNOWN LAYOUT OPTION KIND")]
 	[Arguments("stat(42,Online,up 3,sparkly)", "#-1 UNKNOWN TONE")]

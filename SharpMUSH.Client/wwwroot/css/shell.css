@@ -1055,6 +1055,35 @@
     max-height: var(--picture-size, none);
 }
 
+/* A picture image() aligns: left or right floats it, with the lines after it flowing beside it; top, middle and bottom
+   set it in its line at that height. */
+.terminal-line img.ms-image[data-align="left"],
+.sharp-terminal-prompt img.ms-image[data-align="left"] {
+    float: left;
+    margin: 0 1ch .25em 0;
+}
+
+.terminal-line img.ms-image[data-align="right"],
+.sharp-terminal-prompt img.ms-image[data-align="right"] {
+    float: right;
+    margin: 0 0 .25em 1ch;
+}
+
+.terminal-line img.ms-image[data-align="top"],
+.sharp-terminal-prompt img.ms-image[data-align="top"] {
+    vertical-align: top;
+}
+
+.terminal-line img.ms-image[data-align="middle"],
+.sharp-terminal-prompt img.ms-image[data-align="middle"] {
+    vertical-align: middle;
+}
+
+.terminal-line img.ms-image[data-align="bottom"],
+.sharp-terminal-prompt img.ms-image[data-align="bottom"] {
+    vertical-align: baseline;
+}
+
 /* A web link in game output reads as one: the accent, underlined. */
 .terminal-line a[href],
 .sharp-terminal-prompt a[href] {

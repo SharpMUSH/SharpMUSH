@@ -98,6 +98,7 @@ public static partial class SoftcodeDecomposer
 			stat.Note is { } note ? Peeled(note, layer => ToneMarkup.NameOf(layer) is not null) : string.Empty,
 			ToneMarkup.NameOf(stat.Note is { } toned ? Lone(toned) : null) ?? string.Empty),
 		Steps steps => StepsCall(steps, width, theme),
+		Gallery gallery => GalleryCall(gallery, width, theme),
 		Timeline timeline => TimelineCall(timeline, width, theme),
 		Crumbs crumbs => Call("crumbs", [.. crumbs.Items.Select(Decompose)]),
 		Pager pager => PagerCall(pager),
@@ -123,6 +124,8 @@ public static partial class SoftcodeDecomposer
 		options.Titles("titles", frame.Titles);
 		options.Titles("bottomtitles", frame.BottomTitles);
 		options.Theme(theme);
+		if (ToneMarkup.NameOf(frame.Background) is { } background) options.Text("background", background);
+		if (frame.Backdrop is { Length: > 0 } picture) options.Text("picture", picture);
 		return Call("box", Child(frame.Body), Text(frame.Title), Width(width), options.Write());
 	}
 
@@ -142,8 +145,27 @@ public static partial class SoftcodeDecomposer
 		if (border is not null) options.Border(border);
 		options.Theme(theme);
 		if (ToneMarkup.NameOf(card.Background) is { } background) options.Text("background", background);
+		if (card.Backdrop is { Length: > 0 } picture) options.Text("picture", picture);
 		return Call("card", Child(card.Body), Text(card.Title), card.Footer is { } footer ? Child(footer) : string.Empty, options.Write());
 	}
+
+	private static string GalleryCall(Gallery gallery, int? width, LayoutTheme? theme)
+	{
+		var options = new Options();
+		if (width is { } cells) options.Number("width", cells);
+		if (gallery.Tile != 20) options.Number("tile", gallery.Tile);
+		options.Theme(theme);
+		return Call("gallery", [options.Write(), .. (gallery.Items.IsDefault ? [] : gallery.Items).Select(item => ImageCall(item.Image) + Decompose(item.Caption))], keepEmpty: true);
+	}
+
+	/// <summary>The image() call for <paramref name="image"/>.</summary>
+	private static string ImageCall(ImageMarkup image) =>
+		Call("image", 1,
+			Escape(image.Source),
+			Escape(image.Description ?? string.Empty),
+			image.Width is { } pixelsWide ? Number(pixelsWide) : string.Empty,
+			image.Height is { } pixelsHigh ? Number(pixelsHigh) : string.Empty,
+			image.Align?.ToString().ToLowerInvariant() ?? string.Empty);
 
 	private static string StepsCall(Steps steps, int? width, LayoutTheme? theme)
 	{

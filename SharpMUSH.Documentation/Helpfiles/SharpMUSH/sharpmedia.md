@@ -252,9 +252,11 @@ Mudlet is sent Client.Media.Stop for sounds, for music, or with nothing named, f
 # image()
 <!-- since: 0.9.0 -->
 
-`image(<address>[, <description>[, <width>[, <height>]]])`
+`image(<address>[, <description>[, <width>[, <height>[, <align>]]]])`
 
 A picture. *<width>* and *<height>* are in pixels.
+
+*<align>* is `left` or `right` to float the picture to that side with the text after it flowing beside it, or `top`, `middle` or `bottom` to set it in its line at that height. The portal, MXP and Pueblo follow it; a terminal shows the words wherever they are. Any other word returns `#-1 INVALID ALIGNMENT`. For a picture with text art for terminals, use [FIGURE()] instead.
 
 *<description>* is what a client with no pictures shows instead (the address itself when none is given), so it is worth writing. MXP gets `<IMAGE>`, Pueblo and the portal `<img>`, and a terminal the words.
 
@@ -266,10 +268,12 @@ It needs a Wizard, the Send_OOB @power or the Send_Image @power (which the appro
 ```sharp
 > @pemit %#=image(map.png,A map of the city,200)
 > @pemit %#=cmdlink(image(map.png,A map),look map)
+> @pemit %#=image(lamp.png,The lamp room,96,,left)The keeper's log lies open.
 ```
 
 ::: seealso
 - [FIGURE()]
+- [GALLERY()]
 - [IFPICTURE()]
 - [CMDLINK()]
 - [IMAGE ATTRIBUTES]

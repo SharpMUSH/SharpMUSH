@@ -44,13 +44,20 @@ public partial class Functions
 		schema.Border(laid => laid.Border ?? laid.House, (laid, border) => laid with { Border = border })
 			.Theme(laid => laid.ReadTheme, (laid, theme) => laid with { Theme = theme });
 
-	private static OptionSchema<Laid<Frame>> BoxSchema { get; } = OptionSchema<Laid<Frame>>.Empty
+	/// <summary>box()'s options; a background is sent to a reader without a theme in <paramref name="fallback"/>'s colour.</summary>
+	private static OptionSchema<Laid<Frame>> BoxOptions(Func<ThemeRole, ThemeColor?> fallback) => OptionSchema<Laid<Frame>>.Empty
 		.Border(laid => laid.Block.Border ?? laid.House, (laid, border) => laid with { Block = laid.Block with { Border = border }, Border = border })
 		.Choice("title", LayoutOptionGroups.Alignments, (laid, alignment) => laid with { Block = laid.Block with { TitleAlignment = alignment } })
 		.Int("pad", 0, 10, (laid, pad) => laid with { Block = laid.Block with { Padding = pad } })
 		.Titles("titles", (laid, titles) => laid with { Block = laid.Block with { Titles = titles } })
 		.Titles("bottomtitles", (laid, titles) => laid with { Block = laid.Block with { BottomTitles = titles } })
-		.Theme(laid => laid.ReadTheme, (laid, theme) => laid with { Theme = theme });
+		.Theme(laid => laid.ReadTheme, (laid, theme) => laid with { Theme = theme })
+		.Custom("background", (laid, value) => ToneMarkup.TryParse(value.ToPlainText(), out var tone)
+			? laid with { Block = laid.Block with { Background = ToneMarkup.Tint(tone, fallback(tone.Role)) } }
+			: new Error<string>("#-1 UNKNOWN TONE"))
+		.Text("picture", (laid, picture) => laid with { Block = laid.Block with { Backdrop = picture.ToPlainText().Trim() } });
+
+	private static OptionSchema<Laid<Frame>> BoxSchema { get; } = BoxOptions(_ => null);
 
 	private static OptionSchema<Laid<Rule>> RuleSchema { get; } = OptionSchema<Laid<Rule>>.Empty
 		.Border(laid => laid.Block.Border ?? laid.House, (laid, border) => laid with { Block = laid.Block with { Border = border } })
@@ -122,12 +129,14 @@ public partial class Functions
 	/// divider meeting the sides; a <c>flex()</c> becomes columns.
 	/// </summary>
 	[SharpFunction(Name = "box", MinArgs = 1, MaxArgs = 4, Flags = FunctionFlags.Regular, ParameterNames = ["body", "title", "width", "options"])]
-	public ValueTask<CallState> Box(IMUSHCodeParser parser, SharpFunctionAttribute _2)
+	public async ValueTask<CallState> Box(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var args = parser.CurrentState.ArgumentsOrdered;
 		var title = Inline(Arg(args, 1));
 		var frame = new Frame(Body(Arg(args, 0))) { Title = title.Length == 0 ? null : title };
-		return ValueTask.FromResult(Laidout(parser, BoxSchema, Arg(args, 3), frame, Arg(args, 2)));
+		var palette = HousePalette();
+		return await LaidoutWithBackdrop(parser, BoxOptions(role => palette?[role] ?? ToneMarkup.Standard(role)), Arg(args, 3), frame,
+			box => box.Backdrop, (box, picture) => box with { Backdrop = picture }, Arg(args, 2));
 	}
 
 	/// <summary>
@@ -380,6 +389,27 @@ public partial class Functions
 		schema.Apply(options, new Laid<T>(block, width ?? MarkupText.Empty, DefaultBorder(), LayoutThemeService.Read),
 			laid => Finish(parser, laid.Block, laid.Width, laid.Border, laid.Theme, StripeOf(laid.Stripe)),
 			error => new CallState(error.Value));
+
+	/// <summary>
+	/// <see cref="Laidout{T}"/> for a block whose <c>picture</c> option lays a picture behind it: the picture is kept only
+	/// when the caller may show pictures (as <c>image()</c>: Send_Image or Send_OOB) and <c>image_hosts</c> allows its
+	/// host, and is otherwise dropped, as decoration with no words to stand in for it.
+	/// </summary>
+	private async ValueTask<CallState> LaidoutWithBackdrop<T>(IMUSHCodeParser parser, OptionSchema<Laid<T>> schema, MString options, T block,
+		Func<T, string?> backdrop, Func<T, string?, T> setBackdrop, MString? width = null) where T : Block =>
+		schema.Apply(options, new Laid<T>(block, width ?? MarkupText.Empty, DefaultBorder(), LayoutThemeService.Read)) switch
+		{
+			Laid<T> laid => Finish(parser, setBackdrop(laid.Block, await ShownPicture(parser, backdrop(laid.Block))), laid.Width, laid.Border, laid.Theme, StripeOf(laid.Stripe)),
+			Error<string> error => new CallState(error.Value),
+		};
+
+	/// <summary><paramref name="address"/> when the caller may show it as a picture, else null.</summary>
+	private async ValueTask<string?> ShownPicture(IMUSHCodeParser parser, string? address) =>
+		address is { Length: > 0 } && !address.Any(char.IsControl)
+			&& await CanSendImage(await parser.CurrentState.KnownExecutorObject(Mediator))
+			&& ImageAllowed(address)
+				? address
+				: null;
 
 	/// <summary>
 	/// <paramref name="block"/> laid out at the width <paramref name="widthArg"/> names, under

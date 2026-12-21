@@ -9,6 +9,14 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Added
+
+- `gallery()` shows pictures side by side, each `image()` with its caption: a grid of tiles in the portal, as many
+  tiles across as fit in a terminal that draws pictures, and each picture or description with its caption elsewhere.
+- `card()` and `box()` take a `picture` option, a picture the portal lays behind them under a veil; `box()` also takes
+  `background`, the tone tint `card()` has. `image()` takes a fifth argument, `left`, `right`, `top`, `middle` or
+  `bottom`, which the portal, MXP and Pueblo follow.
+
 ### Fixed
 
 - In Play and the web terminal, a right-click on a command menu (such as a message's subject in `@mail`) opens the menu instead of the browser's own. A right-click or the menu key lists the menu even when it has one command, so it never runs a command by itself. A command menu now looks different from a command link: a solid underline and the menu pointer, where a link keeps its dotted underline.

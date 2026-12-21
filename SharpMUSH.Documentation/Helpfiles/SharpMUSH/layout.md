@@ -117,7 +117,8 @@ The elements web pages are built from. The portal draws each as its web element;
 
 | Function | Draws |
 |---|---|
-| [CARD()] | a panel with a title, a footer and an optional tinted background |
+| [CARD()] | a panel with a title, a footer, and an optional tinted background or picture behind it |
+| [GALLERY()] | pictures side by side, each with a caption |
 | [STAT()] | one figure with what it counts |
 | [STEPS()] | stages done, under way and to come |
 | [TIMELINE()] and [LTIMELINE()] | dated entries along a line |
@@ -151,6 +152,7 @@ Layouts nest. A `flex()`, `fields()` or `tree()` on a line of its own inside a `
 - [CALLOUT()]
 - [DETAILS()]
 - [CARD()]
+- [GALLERY()]
 - [TABS()]
 - [LAYOUT BORDERS]
 - [LAYOUT THEMES]

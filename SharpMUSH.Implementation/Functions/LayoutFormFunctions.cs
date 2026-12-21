@@ -23,7 +23,8 @@ public partial class Functions
 		.Theme(laid => laid.ReadTheme, (laid, theme) => laid with { Theme = theme })
 		.Custom("background", (laid, value) => ToneMarkup.TryParse(value.ToPlainText(), out var tone)
 			? laid with { Block = laid.Block with { Background = ToneMarkup.Tint(tone, fallback(tone.Role)) } }
-			: new Error<string>("#-1 UNKNOWN TONE"));
+			: new Error<string>("#-1 UNKNOWN TONE"))
+		.Text("picture", (laid, picture) => laid with { Block = laid.Block with { Backdrop = picture.ToPlainText().Trim() } });
 
 	private static OptionSchema<Laid<Card>> CardSchema { get; } = CardOptions(_ => null);
 
@@ -31,6 +32,11 @@ public partial class Functions
 		.Width((laid, width) => laid with { Width = width })
 		.Theme(laid => laid.ReadTheme, (laid, theme) => laid with { Theme = theme })
 		.Flag("vertical", (laid, vertical) => laid with { Block = laid.Block with { Vertical = vertical } });
+
+	private static OptionSchema<Laid<Gallery>> GallerySchema { get; } = OptionSchema<Laid<Gallery>>.Empty
+		.Width((laid, width) => laid with { Width = width })
+		.Theme(laid => laid.ReadTheme, (laid, theme) => laid with { Theme = theme })
+		.Int("tile", 4, 200, (laid, tile) => laid with { Block = laid.Block with { Tile = tile } });
 
 	private static OptionSchema<Laid<Timeline>> TimelineSchema { get; } = OptionSchema<Laid<Timeline>>.Empty
 		.Width((laid, width) => laid with { Width = width })
@@ -50,6 +56,7 @@ public partial class Functions
 	[
 		new("card", CardSchema.Keys),
 		new("steps", StepsSchema.Keys),
+		new("gallery", GallerySchema.Keys),
 		new("timeline", TimelineSchema.Keys),
 		new("tabs", TabsSchema.Keys),
 	];
@@ -60,14 +67,52 @@ public partial class Functions
 	/// body across its full width.
 	/// </summary>
 	[SharpFunction(Name = "card", MinArgs = 1, MaxArgs = 4, Flags = FunctionFlags.Regular, ParameterNames = ["body", "title", "footer", "options"])]
-	public ValueTask<CallState> Card(IMUSHCodeParser parser, SharpFunctionAttribute _2)
+	public async ValueTask<CallState> Card(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var args = parser.CurrentState.ArgumentsOrdered;
 		var title = Inline(Arg(args, 1));
 		var footer = Arg(args, 2);
 		var card = new Card(Body(Arg(args, 0))) { Title = title.Length == 0 ? null : title, Footer = footer.Length == 0 ? null : Body(footer) };
 		var palette = HousePalette();
-		return ValueTask.FromResult(Laidout(parser, CardOptions(role => palette?[role] ?? ToneMarkup.Standard(role)), Arg(args, 3), card));
+		return await LaidoutWithBackdrop(parser, CardOptions(role => palette?[role] ?? ToneMarkup.Standard(role)), Arg(args, 3), card,
+			panel => panel.Backdrop, (panel, picture) => panel with { Backdrop = picture });
+	}
+
+	/// <summary>
+	/// <c>gallery(&lt;options&gt;, &lt;item1&gt;[, ... &lt;itemN&gt;])</c> — pictures side by side, each item an
+	/// <c>image()</c> with any text beside it as its caption. The portal draws a grid of equal tiles, each opening its
+	/// picture full size; a terminal that draws pictures as many tiles across as fit; every other client each picture, or
+	/// its description, with its caption under it.
+	/// </summary>
+	[SharpFunction(Name = "gallery", MinArgs = 2, MaxArgs = int.MaxValue, Flags = FunctionFlags.Regular, ParameterNames = ["options", "item..."])]
+	public ValueTask<CallState> GalleryFunction(IMUSHCodeParser parser, SharpFunctionAttribute _2)
+	{
+		var args = parser.CurrentState.ArgumentsOrdered;
+		var items = ImmutableArray.CreateBuilder<GalleryItem>();
+		foreach (var item in Rest(args, 1))
+		{
+			if (GalleryItemOf(item) is not { } picture) return ValueTask.FromResult(new CallState("#-1 GALLERY ITEMS MUST HOLD A PICTURE"));
+			items.Add(picture);
+		}
+		return ValueTask.FromResult(Laidout(parser, GallerySchema, Arg(args, 0), new Gallery(items.ToImmutable())));
+	}
+
+	/// <summary>
+	/// <paramref name="item"/> as a gallery item: the first picture in it, and the rest of its text, trimmed, as the
+	/// caption; null when it holds no picture.
+	/// </summary>
+	private static GalleryItem? GalleryItemOf(MString item)
+	{
+		var runs = item.Runs.IsDefault ? [] : item.Runs;
+		var at = 0;
+		while (at < runs.Length && !runs[at].Markups.Any(markup => markup is ImageMarkup)) at++;
+		if (at == runs.Length || runs[at].Markups.First(markup => markup is ImageMarkup) is not ImageMarkup image) return null;
+
+		// The picture's own text is its description, which a client with no pictures shows; it is not the caption.
+		var start = runs[at].Start;
+		var end = runs[at].End;
+		for (var next = at + 1; next < runs.Length && runs[next].Start == end && runs[next].Markups.Contains(image); next++) end = runs[next].End;
+		return new GalleryItem(image, item.Remove(start, end - start).Trim(TrimType.TrimBoth));
 	}
 
 	/// <summary>

@@ -924,6 +924,18 @@ public partial class MarkupOutputRendererTests
 	}
 
 	[Test]
+	public async Task ThePortal_KeepsAnAlignedPicturesAddress()
+	{
+		var portal = MarkupRegistry.Empty.WithAnsi().WithHtml(TagwrapPolicy.Portal);
+		var picture = MarkupText.Image("https://example.com/map.png", "A map", align: ImageAlign.Left);
+
+		var html = picture.Render(MarkupFormat.Html, portal);
+
+		await Assert.That(html).Contains("src=\"https://example.com/map.png\"");
+		await Assert.That(html).Contains("data-align=\"left\"");
+	}
+
+	[Test]
 	public async Task Tagwrap_StillRefusesTheMenusAttributes()
 		=> await Assert.That(TagwrapPolicy.Wrap("span", "data-commands=\"[]\"")?.Attributes).IsNull();
 }
