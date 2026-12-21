@@ -6238,8 +6238,8 @@
   <data name="WkSourceLabel" xml:space="preserve">
     <value>Texto de la página (Markdown)</value>
   </data>
-  <data name="RolPoseTypesShow" xml:space="preserve">
-    <value>Mostrar</value>
+  <data name="RolStoryDisplay" xml:space="preserve">
+    <value>Vista</value>
   </data>
   <data name="RolPoseTypesShowReading" xml:space="preserve">
     <value>Tipos de pose que se muestran al leer</value>
@@ -10533,6 +10533,18 @@
   </data>
   <data name="RolStoryShowTimes" xml:space="preserve">
     <value>Horas</value>
+  </data>
+  <data name="RolStoryTextSize" xml:space="preserve">
+    <value>Tamaño del texto de la escena</value>
+  </data>
+  <data name="RolStoryTextSizePercent" xml:space="preserve">
+    <value>{0} %</value>
+  </data>
+  <data name="RolStoryTextSmaller" xml:space="preserve">
+    <value>Texto de escena más pequeño</value>
+  </data>
+  <data name="RolStoryTextLarger" xml:space="preserve">
+    <value>Texto de escena más grande</value>
   </data>
   <data name="NavPlayCommSays" xml:space="preserve">
     <value>{0} dice: «{1}»</value>

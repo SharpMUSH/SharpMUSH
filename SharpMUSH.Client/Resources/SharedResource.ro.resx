@@ -6238,8 +6238,8 @@
   <data name="WkSourceLabel" xml:space="preserve">
     <value>Textul paginii (Markdown)</value>
   </data>
-  <data name="RolPoseTypesShow" xml:space="preserve">
-    <value>Afișează</value>
+  <data name="RolStoryDisplay" xml:space="preserve">
+    <value>Afișare</value>
   </data>
   <data name="RolPoseTypesShowReading" xml:space="preserve">
     <value>Tipuri de poze afișate la citire</value>
@@ -10533,6 +10533,18 @@
   </data>
   <data name="RolStoryShowTimes" xml:space="preserve">
     <value>Ore</value>
+  </data>
+  <data name="RolStoryTextSize" xml:space="preserve">
+    <value>Dimensiunea textului scenei</value>
+  </data>
+  <data name="RolStoryTextSizePercent" xml:space="preserve">
+    <value>{0} %</value>
+  </data>
+  <data name="RolStoryTextSmaller" xml:space="preserve">
+    <value>Text mai mic al scenei</value>
+  </data>
+  <data name="RolStoryTextLarger" xml:space="preserve">
+    <value>Text mai mare al scenei</value>
   </data>
   <data name="NavPlayCommSays" xml:space="preserve">
     <value>{0} spune: „{1}”</value>

@@ -6238,8 +6238,8 @@
   <data name="WkSourceLabel" xml:space="preserve">
     <value>页面文本（Markdown）</value>
   </data>
-  <data name="RolPoseTypesShow" xml:space="preserve">
-    <value>显示</value>
+  <data name="RolStoryDisplay" xml:space="preserve">
+    <value>显示设置</value>
   </data>
   <data name="RolPoseTypesShowReading" xml:space="preserve">
     <value>阅读时要显示的姿态类型</value>
@@ -10533,6 +10533,18 @@
   </data>
   <data name="RolStoryShowTimes" xml:space="preserve">
     <value>时间</value>
+  </data>
+  <data name="RolStoryTextSize" xml:space="preserve">
+    <value>场景文字大小</value>
+  </data>
+  <data name="RolStoryTextSizePercent" xml:space="preserve">
+    <value>{0}%</value>
+  </data>
+  <data name="RolStoryTextSmaller" xml:space="preserve">
+    <value>缩小场景文字</value>
+  </data>
+  <data name="RolStoryTextLarger" xml:space="preserve">
+    <value>放大场景文字</value>
   </data>
   <data name="NavPlayCommSays" xml:space="preserve">
     <value>{0}说：“{1}”</value>

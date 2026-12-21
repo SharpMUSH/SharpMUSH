@@ -20,12 +20,13 @@
    elsewhere. Resting the pointer on a prose pose's name opens its name card. Beside the time are the buttons packages
    add to every pose through the scene package's scene/pose-actions slot, such as the highlights package's star.
    The reader may leave out the portraits, the names or the times (StoryDisplay, cascaded by the story); a name left
-   out is still read to a screen reader. A band keeps its tile and its name, which stand for the "Name:" its text
+   out is still read to a screen reader. The reader's text size scales the pose's text (--story-text-scale), and
+   nothing else on the row. A band keeps its tile and its name, which stand for the "Name:" its text
    leaves out. *@
 @switch (Type.Layout)
 {
     case PoseTypeInfo.Band:
-        <div class="@RowClass("story-row--band", IsOoc ? "story-row--ooc" : null)" data-pose-type="@Type.Key" style="@ToneStyle" data-context-menu>
+        <div class="@RowClass("story-row--band", IsOoc ? "story-row--ooc" : null)" data-pose-type="@Type.Key" style="@RowStyle" data-context-menu>
             @PoseMenu
             <OocBand Name="@Pose.DisplayName" Tag="@BandTag" ImageUrl="@ImageUrl" Character="@Pose.DisplayName" Color="@SafeColor" Background="@BandBackground" Time="@(Shows.Times ? Time : null)">
                 @if (_editing)
@@ -43,7 +44,7 @@
         break;
 
     case PoseTypeInfo.Message:
-        <div class="@RowClass("story-row--message", Mine ? "story-row--mine" : null)" data-pose-type="@Type.Key" style="@ToneStyle" data-context-menu>
+        <div class="@RowClass("story-row--message", Mine ? "story-row--mine" : null)" data-pose-type="@Type.Key" style="@RowStyle" data-context-menu>
             @PoseMenu
             <div class="story-bubble">
                 <div class="story-head">
@@ -70,7 +71,7 @@
         break;
 
     case PoseTypeInfo.Aside:
-        <div class="@RowClass("story-row--aside")" data-pose-type="@Type.Key" style="@ToneStyle" data-context-menu>
+        <div class="@RowClass("story-row--aside")" data-pose-type="@Type.Key" style="@RowStyle" data-context-menu>
             @PoseMenu
             <div class="story-aside">
                 @BodyOrEditor
@@ -97,7 +98,7 @@
         break;
 
     case PoseTypeInfo.Notice:
-        <div class="@RowClass("story-row--notice")" data-pose-type="@Type.Key" style="@ToneStyle" data-context-menu>
+        <div class="@RowClass("story-row--notice")" data-pose-type="@Type.Key" style="@RowStyle" data-context-menu>
             @PoseMenu
             @TypeIcon
             @if (_editing)
@@ -117,7 +118,7 @@
         break;
 
     default:
-        <div class="@RowClass("story-row--prose")" data-pose-type="@Type.Key" style="@ToneStyle" data-context-menu>
+        <div class="@RowClass("story-row--prose")" data-pose-type="@Type.Key" style="@RowStyle" data-context-menu>
             @PoseMenu
             @if (Shows.Portraits && OnCharacter.HasDelegate)
             {
@@ -307,7 +308,13 @@
     /// <summary>The word on the band's tile: OOC for the ooc band, as it always read, else the type's label.</summary>
     private string BandTag => IsOoc ? "OOC" : Type.Label;
 
-    private string? ToneStyle => PoseTypeStyle.Style(Type);
+    /// <summary>The row's custom properties: its type's tone, and the reader's text size when it is not the theme's.</summary>
+    private string? RowStyle => (PoseTypeStyle.Style(Type), Shows.TextScaleStyle) switch
+    {
+        (null, var scale) => scale,
+        (var tone, null) => tone,
+        var (tone, scale) => tone + " " + scale,
+    };
 
     /// <summary>The <c>Meta</c> key a radio line records its frequency under.</summary>
     public const string FrequencyMeta = "frequency";

@@ -6238,8 +6238,8 @@
   <data name="WkSourceLabel" xml:space="preserve">
     <value>Sidetekst (Markdown)</value>
   </data>
-  <data name="RolPoseTypesShow" xml:space="preserve">
-    <value>Vis</value>
+  <data name="RolStoryDisplay" xml:space="preserve">
+    <value>Visning</value>
   </data>
   <data name="RolPoseTypesShowReading" xml:space="preserve">
     <value>Posetyper som vises ved lesing</value>
@@ -10533,6 +10533,18 @@
   </data>
   <data name="RolStoryShowTimes" xml:space="preserve">
     <value>Klokkeslett</value>
+  </data>
+  <data name="RolStoryTextSize" xml:space="preserve">
+    <value>Tekststørrelse i scenen</value>
+  </data>
+  <data name="RolStoryTextSizePercent" xml:space="preserve">
+    <value>{0} %</value>
+  </data>
+  <data name="RolStoryTextSmaller" xml:space="preserve">
+    <value>Mindre scenetekst</value>
+  </data>
+  <data name="RolStoryTextLarger" xml:space="preserve">
+    <value>Større scenetekst</value>
   </data>
   <data name="NavPlayCommSays" xml:space="preserve">
     <value>{0} sier: «{1}»</value>

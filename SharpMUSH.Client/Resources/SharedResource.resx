@@ -8663,8 +8663,8 @@
   <data name="PkgPlanUploaded" xml:space="preserve">
     <value>Uploaded package {0}</value>
   </data>
-  <data name="RolPoseTypesShow" xml:space="preserve">
-    <value>Show</value>
+  <data name="RolStoryDisplay" xml:space="preserve">
+    <value>Display</value>
   </data>
   <data name="RolPoseTypesShowReading" xml:space="preserve">
     <value>Pose types to show while reading</value>
@@ -15883,13 +15883,31 @@
     <value>Story portraits</value>
   </data>
   <data name="PrefPlayStoryPortraitsNote" xml:space="preserve">
-    <value>Shows each pose's portrait in a scene's story: on Play, reading a scene and watching one live. The Show menu above a story changes it too.</value>
+    <value>Shows each pose's portrait in a scene's story: on Play, reading a scene and watching one live. The Display menu above a story changes it too.</value>
   </data>
   <data name="PrefPlayStoryNames" xml:space="preserve">
     <value>Story names</value>
   </data>
   <data name="PrefPlayStoryNamesNote" xml:space="preserve">
     <value>Shows who wrote each pose beside it. Off, a screen reader still hears the name; an out-of-character band keeps its name.</value>
+  </data>
+  <data name="RolStoryTextSize" xml:space="preserve">
+    <value>Scene text size</value>
+  </data>
+  <data name="RolStoryTextSizePercent" xml:space="preserve">
+    <value>{0}%</value>
+  </data>
+  <data name="RolStoryTextSmaller" xml:space="preserve">
+    <value>Smaller scene text</value>
+  </data>
+  <data name="RolStoryTextLarger" xml:space="preserve">
+    <value>Larger scene text</value>
+  </data>
+  <data name="PrefPlayStoryTextSize" xml:space="preserve">
+    <value>Scene text size</value>
+  </data>
+  <data name="PrefPlayStoryTextSizeNote" xml:space="preserve">
+    <value>How large a scene's story writes its poses, in Play, watching a scene live and reading one: 100% is the theme's own size. The terminal and the rest of the page keep theirs.</value>
   </data>
   <data name="PrefPlayStoryTimes" xml:space="preserve">
     <value>Story times</value>
