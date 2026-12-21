@@ -222,6 +222,8 @@ test('a page form is marked incomplete, ready, sending, then what the game says'
 
     handle.status('9c1d', 'sent');
     assert.equal(form.getAttribute('data-form-status'), 'sent');
+    listeners.get('focusin')({ ...at, type: 'focusin' });
+    assert.equal(form.getAttribute('data-form-status'), 'sent', 'moving into a sent form keeps what the game said');
     assert.equal(other.getAttribute('data-form-status'), null, 'another form keeps its own status');
     handle.status('9c1d', 'Completed!');
     assert.ok(form.classList.has('ms-form-status-completed'));
@@ -568,4 +570,16 @@ test('a terminal disposed before the fonts load is not measured for afterwards',
     await new Promise(resolve => setImmediate(resolve));
 
     assert.deepEqual(calls, [], 'no call through a released reference');
+});
+
+test('a form the terminal could not send goes back to ready', async () => {
+    const FormData = class { constructor() { } get(name) { return name === 'id' ? '9c1d' : null; } };
+    const { terminal, listeners, output } = boot({ FormData });
+    const form = Object.assign(pageForm('9c1d'), { elements: [{ name: 'id' }], valid: true });
+    output.contains = () => true;
+    terminal.attachCommandLinks('output', { invokeMethodAsync: () => Promise.resolve(false) });
+    listeners.get('submit')({ target: { closest: s => s === 'form.ms-form' ? form : null }, preventDefault: () => { } });
+    assert.equal(form.getAttribute('data-form-status'), 'sending');
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.equal(form.getAttribute('data-form-status'), 'ready');
 });

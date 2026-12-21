@@ -583,14 +583,16 @@
 
     /// <summary>
     /// Invoked from JS when the player sends a <c>form()</c> the terminal drew: its id and one answer per field, sent as
-    /// a form frame. The game checks the answers and runs the form's command.
+    /// a form frame. The game checks the answers and runs the form's command. False when nothing was sent (no form id,
+    /// or a terminal that cannot type), so the page does not show the form as on its way.
     /// </summary>
     [JSInvokable]
-    public async Task SendFormAsync(string id, string?[] answers)
+    public async Task<bool> SendFormAsync(string id, string?[] answers)
     {
-        if (string.IsNullOrWhiteSpace(id) || !CanType) return;
+        if (string.IsNullOrWhiteSpace(id) || !CanType) return false;
         await Terminal.SendControlAsync(ControlFrames.Form(id, answers));
         await JumpToLatestAsync();
+        return true;
     }
 
     /// <summary>

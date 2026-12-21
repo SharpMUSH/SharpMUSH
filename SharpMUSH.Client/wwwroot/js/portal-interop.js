@@ -937,7 +937,12 @@
                     var value = data.get('f' + i);
                     answers.push(value === null ? null : String(value));
                 }
-                dotNetRef.invokeMethodAsync('SendFormAsync', String(id), answers);
+                // Nothing sent (a terminal that cannot type) leaves the form ready, not on its way.
+                Promise.resolve(dotNetRef.invokeMethodAsync('SendFormAsync', String(id), answers)).then(function (sent) {
+                    if (sent === false && form.getAttribute('data-form-status') === 'sending') markForm(form, 'ready');
+                }, function () {
+                    if (form.getAttribute('data-form-status') === 'sending') markForm(form, 'ready');
+                });
             }
 
             el.addEventListener('click', onClick);
@@ -950,7 +955,9 @@
                 var form = e.target.closest && e.target.closest('form.ms-form');
                 if (!form || !el.contains(form)) return;
                 var now = form.getAttribute('data-form-status') || '';
-                if (now && ['incomplete', 'ready', 'sent', 'refused'].indexOf(now) < 0) return;
+                // An edit starts the form over after the game's answer; moving into it alone does not.
+                var resettable = e.type === 'focusin' ? ['incomplete', 'ready'] : ['incomplete', 'ready', 'sent', 'refused'];
+                if (now && resettable.indexOf(now) < 0) return;
                 markForm(form, form.checkValidity() ? 'ready' : 'incomplete');
             }
 

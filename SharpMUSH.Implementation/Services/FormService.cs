@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using SharpMUSH.Configuration.Options;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
+using SharpMUSH.Library.Models.SchedulerModels;
 using SharpMUSH.Library.Models.Forms;
 using SharpMUSH.Library.Models.InputSessions;
 using SharpMUSH.Library.ParserInterfaces;
@@ -377,11 +378,10 @@ public sealed class FormService(
 		{
 			case FormCommand command:
 				// The player typing the filled-in command: their own queue, limits and input session, if they open one.
-				await scheduler.Value.AdmitUserCommand(handle, MarkupText.Plain(Fill(command.Command, answers)),
-					ParserState.Empty with { Handle = handle, ConnectionSessionId = transport, ConnectionBinding = binding });
-				return true;
+				return await Admitted(handle, form, await scheduler.Value.AdmitUserCommand(handle, MarkupText.Plain(Fill(command.Command, answers)),
+					ParserState.Empty with { Handle = handle, ConnectionSessionId = transport, ConnectionBinding = binding }));
 			case FormTrigger trigger:
-				return Holds(handle, binding, player) && await TriggerAsync(handle, transport, player, form, trigger, answers);
+				return await TriggerAsync(handle, transport, binding, player, form, trigger, answers);
 			default:
 				return false;
 		}
@@ -391,8 +391,8 @@ public sealed class FormService(
 	/// Queues the attribute on its object as <c>@trigger</c> does, %0-%9 the answers as given and %# the player, while
 	/// the form's author still controls the object and the object can read the attribute.
 	/// </summary>
-	private async ValueTask<bool> TriggerAsync(long handle, string? transport, AnySharpObject player, SharpForm form, FormTrigger trigger,
-		ImmutableArray<string> answers)
+	private async ValueTask<bool> TriggerAsync(long handle, string? transport, IConnectionService.BindingLifetime binding,
+		AnySharpObject player, SharpForm form, FormTrigger trigger, ImmutableArray<string> answers)
 	{
 		if (await mediator.Send(new GetObjectNodeQuery(form.Author), ExecutionBudget.CurrentToken) is not AnySharpObject author
 			|| await mediator.Send(new GetObjectNodeQuery(trigger.Target), ExecutionBudget.CurrentToken) is not AnySharpObject target
@@ -421,8 +421,17 @@ public sealed class FormService(
 			ConnectionSessionId = transport,
 			CurrentEvaluation = DBAttribute.Of(self, chain[^1]),
 		};
-		await scheduler.Value.AdmitCommandList(chain[^1].Value, state);
-		return true;
+		// Checked again after the lookups: the queued attribute runs as its object and never looks at the binding.
+		if (!Holds(handle, binding, player)) return false;
+		return await Admitted(handle, form, await scheduler.Value.AdmitCommandList(chain[^1].Value, state));
+	}
+
+	/// <summary>Whether the queue took the form's action; a portal is told the form was refused when it did not.</summary>
+	private async ValueTask<bool> Admitted(long handle, SharpForm form, QueueAdmissionResult admission)
+	{
+		if (admission.Accepted) return true;
+		await MarkAsync(handle, form.Id, RefusedStatus);
+		return false;
 	}
 
 	/// <summary>The status a portal marks a form with once the game has taken it.</summary>
