@@ -26,8 +26,7 @@ Two version numbers matter:
   by an attribute of the author's (`"check"`); a form can be locked to who may send it (`"lock"`), colour its button
   with a tone and put its labels beside their boxes.
   On Play a form is marked with its status for the theme to show: `incomplete` or `ready` as it is filled in,
-  `sending`, then `sent` or `refused` as the game answers; the `"status"` option starts it on a word of the author's,
-  such as `completed`.
+  `sending`, then `sent` or `refused` as the game answers.
 
 ### Fixed
 

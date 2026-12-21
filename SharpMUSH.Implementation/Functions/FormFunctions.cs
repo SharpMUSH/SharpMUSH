@@ -44,7 +44,6 @@ public partial class Functions
 			? new Error<string>("#-1 UNKNOWN TONE")
 			: WithFillable(laid, fillable => fillable with { Accent = ToneMarkup.Colour(tone, fallback(tone.Role)) }))
 		.Choice("labels", LabelPlaces, (laid, beside) => WithFillable(laid, fillable => fillable with { Form = fillable.Form with { LabelsBeside = beside } }))
-		.Text("status", (laid, status) => WithFillable(laid, fillable => fillable with { Form = fillable.Form with { Status = status.Length == 0 ? null : status.ToPlainText() } }))
 		// Read before the form is kept (FormLock): who may send it is the game's to check, not the layout's.
 		.Text("lock", (laid, _) => laid)
 		.Width((laid, width) => laid with { Width = width })

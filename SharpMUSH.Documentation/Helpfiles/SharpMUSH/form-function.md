@@ -39,7 +39,7 @@ The game checks every answer when the form comes back, whatever the client check
 
 A form is kept in the world under an id made from what it holds, so the same form() gives the same id.
 
-- [form() options]: card, title, colours, layout, lock, status and theme
+- [form() options]: card, title, colours, labels, lock, width and theme
 - [form() examples]: an application form, a form without a card
 - [form() edit forms]: start with what is stored and save it back
 
@@ -60,7 +60,6 @@ Options (the third argument, which may be empty). A form sits on a [CARD()] unle
 - `"button":"<tone>"` - colour the send button in the portal with a [TONE()] colour, such as `error` for a form that deletes something.
 - `"labels":"beside"` - put each label to the left of its box in the portal; `"above"`, the default, puts it over the box.
 - `"lock":"<key>"` - a lock key, as [@LOCK] takes, that whoever sends the form must pass, such as `FLAG^WIZARD`. It is read as the form's author reads it, so `me` is the author. Anyone else is told `Permission denied. You may not send this form.`
-- `"status":"<word>"` - mark the form in the portal with the class `ms-form-status-<word>`, such as `completed`, for CSS to style; the game keeps no status. Sending marks it `sending`, then `sent` or `refused`.
 - `"width":<n>` - the width to draw it at; the reader's by default.
 - `"theme":"<theme>"` - colours for the layout; see [LAYOUT THEMES].
 
