@@ -224,8 +224,7 @@
 	overflow-wrap: anywhere;
 }
 
-.story-row--band /* The reader's text size (StoryDisplay.TextSize) scales the pose's words, never its name, time or buttons. */
-.story-body {
+.story-row--band .story-body {
 	font-size: calc(var(--text-base) * var(--story-text-scale, 1));
 }
 
@@ -268,8 +267,7 @@
 	color: var(--text);
 }
 
-.story-row--message /* The reader's text size (StoryDisplay.TextSize) scales the pose's words, never its name, time or buttons. */
-.story-body {
+.story-row--message .story-body {
 	font-size: calc(var(--text-base) * var(--story-text-scale, 1));
 }
 
