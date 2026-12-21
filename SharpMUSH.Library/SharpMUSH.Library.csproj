@@ -80,7 +80,7 @@
 	</Target>
 
   <ItemGroup>
-    <PackageReference Include="AngleSharp" Version="1.11.1" />
+    <PackageReference Include="AngleSharp" Version="1.11.2" />
     <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />
     <PackageReference Include="DotNext" Version="6.17.1" />
     <PackageReference Include="Markdig" Version="1.6.0" />
