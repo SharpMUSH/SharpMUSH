@@ -6238,8 +6238,8 @@
   <data name="WkSourceLabel" xml:space="preserve">
     <value>Tekst stranice (Markdown)</value>
   </data>
-  <data name="RolPoseTypesShow" xml:space="preserve">
-    <value>Prikaži</value>
+  <data name="RolStoryDisplay" xml:space="preserve">
+    <value>Prikaz</value>
   </data>
   <data name="RolPoseTypesShowReading" xml:space="preserve">
     <value>Vrste poza za prikaz pri čitanju</value>

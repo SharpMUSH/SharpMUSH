@@ -246,7 +246,7 @@ public class SceneStoryTests : TrackingBunitContext
 	}
 
 	/// <summary>
-	/// The Show menu lists the types; unticking one folds its poses into a line saying how many, which opens them in
+	/// The Display menu lists the types; unticking one folds its poses into a line saying how many, which opens them in
 	/// this view. With nobody acting, the choice is the page's.
 	/// </summary>
 	[Test]
@@ -274,7 +274,7 @@ public class SceneStoryTests : TrackingBunitContext
 	}
 
 	/// <summary>
-	/// The Show menu's last boxes are what each pose shows beside it: unticking Times takes every pose's time away, and
+	/// The Display menu's last boxes are what each pose shows beside it: unticking Times takes every pose's time away, and
 	/// keeps the choice with Play's settings.
 	/// </summary>
 	[Test]
@@ -300,7 +300,7 @@ public class SceneStoryTests : TrackingBunitContext
 	}
 
 	/// <summary>
-	/// The Show menu's smaller and larger A step every pose through the sizes, keep the size with Play's settings, and the
+	/// The Display menu's smaller and larger A step every pose through the sizes, keep the size with Play's settings, and the
 	/// size between them puts it back to the theme's.
 	/// </summary>
 	[Test]
@@ -343,7 +343,7 @@ public class SceneStoryTests : TrackingBunitContext
 
 	/// <summary>
 	/// A story only reading the scene keeps its own choice: hiding OOC while playing leaves the reader's story whole,
-	/// and its Show menu says which choice it changes.
+	/// and its Display menu says which choice it changes.
 	/// </summary>
 	[Test]
 	public async Task AReadingStory_KeepsItsOwnChoice_ApartFromPlaying()

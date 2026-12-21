@@ -6238,8 +6238,8 @@
   <data name="WkSourceLabel" xml:space="preserve">
     <value>Textul paginii (Markdown)</value>
   </data>
-  <data name="RolPoseTypesShow" xml:space="preserve">
-    <value>Afișează</value>
+  <data name="RolStoryDisplay" xml:space="preserve">
+    <value>Afișare</value>
   </data>
   <data name="RolPoseTypesShowReading" xml:space="preserve">
     <value>Tipuri de poze afișate la citire</value>

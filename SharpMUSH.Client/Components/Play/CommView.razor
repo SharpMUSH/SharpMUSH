@@ -64,7 +64,7 @@
         }
         @if (OnShowTimesChanged.HasDelegate || OnClassicChanged.HasDelegate)
         {
-            <div class="comm-display" role="group" aria-label="@Loc["RolPoseTypesShow"]">
+            <div class="comm-display" role="group" aria-label="@Loc["RolStoryDisplay"]">
                 @if (OnShowTimesChanged.HasDelegate)
                 {
                     <DisplayToggle Name="times" Icon="@Icons.Material.Outlined.Schedule" Label="@Loc["PrefPlayCommTimes"]" On="ShowTimes" OnToggle="OnShowTimesChanged" />

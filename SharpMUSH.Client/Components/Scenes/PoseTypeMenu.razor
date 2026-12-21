@@ -6,7 +6,7 @@
 @inject PlaySettings Settings
 @implements IDisposable
 
-@* The story's Show menu, one panel over the story (PopoverMenu) rather than rows pushing it down. Its first row is
+@* The story's Display menu, one panel over the story (PopoverMenu) rather than rows pushing it down. Its first row is
    every pose type with a box, unticked for the ones the reader hides in this story's context (reading a scene, or
    playing in one, each its own choice). Unticking hides that type's poses in every story of that context and in its
    telnet view, the log or the recall (+scene/hide <type>=reading|playing as the character); with nobody acting, the
@@ -17,10 +17,10 @@
 <div class="story-show @Class">
     <PopoverMenu Open="_open" OpenChanged="OnOpenChanged">
         <Activator>
-            <CapsuleButton Class="story-show-toggle" Icon="@Icons.Material.Outlined.FilterList" Expanded="@_open" OnClick="() => OnOpenChanged(!_open)">@Loc["RolPoseTypesShow"]</CapsuleButton>
+            <CapsuleButton Class="story-show-toggle" Icon="@Icons.Material.Outlined.Tune" Expanded="@_open" OnClick="() => OnOpenChanged(!_open)">@Loc["RolStoryDisplay"]</CapsuleButton>
         </Activator>
         <ChildContent>
-            <div class="story-show-panel" role="group" aria-label="@Loc["RolPoseTypesShow"]">
+            <div class="story-show-panel" role="group" aria-label="@Loc["RolStoryDisplay"]">
                 @if (PoseTypes.Types.Count > 0)
                 {
                     <fieldset class="story-show-row story-show-types">

@@ -6238,8 +6238,8 @@
   <data name="WkSourceLabel" xml:space="preserve">
     <value>Texto da página (Markdown)</value>
   </data>
-  <data name="RolPoseTypesShow" xml:space="preserve">
-    <value>Mostrar</value>
+  <data name="RolStoryDisplay" xml:space="preserve">
+    <value>Exibição</value>
   </data>
   <data name="RolPoseTypesShowReading" xml:space="preserve">
     <value>Tipos de pose exibidos ao ler</value>
