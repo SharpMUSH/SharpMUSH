@@ -30,7 +30,7 @@ public class FormFunctionTests
 		string.Join("\n", BlockLayout.Relayout(text, 50, LayoutContext.Default).ToPlainText().Split('\n').Select(line => line.TrimEnd()));
 
 	private static string IdIn(MString form) =>
-		System.Text.RegularExpressions.Regex.Match(Drawn(form), "@fillform ([0-9a-f]{8})").Groups[1].Value;
+		System.Text.RegularExpressions.Regex.Match(Drawn(form), "@fill ([0-9a-f]{8})").Groups[1].Value;
 
 	[Test]
 	[Arguments("field(text,Name)", "{\"kind\":\"text\",\"label\":\"Name\"}")]
@@ -51,7 +51,7 @@ public class FormFunctionTests
 
 		await Assert.That(id).IsNotEmpty();
 		await Assert.That(drawn).Contains("Apply").And.Contains("Name (required)").And.Contains("Faction: Crown or Guild");
-		await Assert.That(drawn).Contains($"Type @fillform {id} to fill it in.");
+		await Assert.That(drawn).Contains($"Type @fill {id} to fill it in.");
 		await Assert.That(form.Render(MarkupFormat.Html)).Contains($"<form class=\"ms-form\" data-form=\"{id}\"");
 	}
 

@@ -93,7 +93,7 @@ public sealed class InputSessionService : IInputSessionService, IFormInputSessio
 	{
 	}
 
-	/// <summary>As the constructor without <paramref name="forms"/>, which takes the lines a form's session is given (<c>@fillform</c>).</summary>
+	/// <summary>As the constructor without <paramref name="forms"/>, which takes the lines a form's session is given (<c>@fill</c>).</summary>
 	public InputSessionService(IConnectionService connections, IMediator mediator, IAttributeService attributes,
 		IPermissionService permissions, INotifyService notify, Lazy<IFormPromptHandler>? forms, TimeProvider? timeProvider = null,
 		IOptionsWrapper<SharpMUSHOptions>? configuration = null, ContextUse? contextUse = null)

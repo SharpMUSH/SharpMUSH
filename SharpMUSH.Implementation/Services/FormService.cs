@@ -16,7 +16,7 @@ namespace SharpMUSH.Implementation.Services;
 /// <summary>
 /// Sends a form back (<c>form()</c>, <c>formtrigger()</c>): checks its answers on the server, whatever the client
 /// checked, then runs its command as the player typing it, or queues its attribute as <c>@trigger</c> does. It also
-/// asks for the answers one prompt at a time, for a client that cannot draw the form (<c>@fillform</c>).
+/// asks for the answers one prompt at a time, for a client that cannot draw the form (<c>@fill</c>).
 /// </summary>
 public sealed class FormService(
 	IMediator mediator,
@@ -337,7 +337,7 @@ public sealed class FormService(
 		await SubmitAsync(handle, transport, player, form, values);
 	}
 
-	/// <summary><c>@fillform &lt;id&gt;</c>: asks for the form's answers one prompt at a time.</summary>
+	/// <summary><c>@fill &lt;id&gt;</c>: asks for the form's answers one prompt at a time.</summary>
 	public async ValueTask FillAsync(long handle, string? transport, string id)
 	{
 		if (await FormFor(handle, transport, id.Trim()) is not ({ } player, { } form)) return;

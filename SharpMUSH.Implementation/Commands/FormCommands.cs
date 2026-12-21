@@ -7,7 +7,7 @@ namespace SharpMUSH.Implementation.Commands;
 
 /// <summary>
 /// Sending forms made by <c>form()</c> and <c>formtrigger()</c>: <c>PUEBLOFORM</c>, the line a client that draws the
-/// form sends, and <c>@fillform</c>, which asks for the answers one prompt at a time.
+/// form sends, and <c>@fill</c>, which asks for the answers one prompt at a time.
 /// </summary>
 public partial class Commands
 {
@@ -24,8 +24,8 @@ public partial class Commands
 		return new None();
 	}
 
-	/// <summary><c>@fillform &lt;id&gt;</c>: fills in a form one question at a time, for a client that cannot draw it.</summary>
-	[SharpCommand(Name = "@FILLFORM", Switches = [], Behavior = CB.Default | CB.NoParse, MinArgs = 1, MaxArgs = 1,
+	/// <summary><c>@fill &lt;id&gt;</c>: fills in a form one question at a time, for a client that cannot draw it.</summary>
+	[SharpCommand(Name = "@FILL", Switches = [], Behavior = CB.Default | CB.NoParse, MinArgs = 1, MaxArgs = 1,
 		ParameterNames = ["id"])]
 	public async ValueTask<Option<CallState>> FormFill(IMUSHCodeParser parser, SharpCommandAttribute _2)
 	{

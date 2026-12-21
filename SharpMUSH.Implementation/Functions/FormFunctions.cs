@@ -23,7 +23,7 @@ namespace SharpMUSH.Implementation.Functions;
 /// <summary>
 /// Forms: <c>form()</c>, <c>formtrigger()</c> and <c>field()</c>. A form is kept in the world under an id made from
 /// what it holds, and every client sends it back by that id: the portal and Pueblo draw it, everyone else fills it in
-/// with <c>@fillform &lt;id&gt;</c>. Sending it runs its command as the player typing it (<c>form()</c>) or queues an
+/// with <c>@fill &lt;id&gt;</c>. Sending it runs its command as the player typing it (<c>form()</c>) or queues an
 /// attribute as <c>@trigger</c> does (<c>formtrigger()</c>); the game checks every answer itself.
 /// </summary>
 public partial class Functions
@@ -193,12 +193,12 @@ public partial class Functions
 	}
 
 	/// <summary>
-	/// What a reader whose client draws no forms sees: each field in words, then a link that starts <c>@fillform</c>, or
+	/// What a reader whose client draws no forms sees: each field in words, then a link that starts <c>@fill</c>, or
 	/// for a client without links the line that says to type it.
 	/// </summary>
 	private static Block FormOtherwise(SharpForm form)
 	{
-		var type = $"@fillform {form.Id}";
+		var type = $"@fill {form.Id}";
 		return new Stack([
 			new Bullets([.. form.Fields.Select(field => (Block)new TextBlock(MarkupText.Plain(FieldInWords(field))))]),
 			new MarkupString.Layout.Linked(new TextBlock(MarkupText.Wrap(AnsiMarkup.Create(linkUrl: type, linkKind: LinkKind.Command, linkText: type), "Fill in this form")))
