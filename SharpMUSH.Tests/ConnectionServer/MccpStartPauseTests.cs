@@ -27,4 +27,12 @@ public class MccpStartPauseTests
 	[Test]
 	public async Task ThePauseIsWithinWhatTheLibraryAllows()
 		=> await Assert.That(TelnetServer.MccpStartPause).IsLessThanOrEqualTo(TelnetNegotiationCore.Protocols.MCCPProtocol.MaxMCCP2StartPause);
+
+	[Test]
+	public async Task TheCompressCommandIsTakenOnTheConnectScreen()
+		=> await Assert.That(TelnetServer.TakesCompressCommand(null)).IsTrue();
+
+	[Test]
+	public async Task TheCompressCommandGoesToTheGameOnceLoggedIn()
+		=> await Assert.That(TelnetServer.TakesCompressCommand(new SharpMUSH.SocketServer.Models.PlayerOutputPreferences())).IsFalse();
 }
