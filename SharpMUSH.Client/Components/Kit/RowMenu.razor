@@ -40,7 +40,7 @@
     /// data-context-menu around it (<see cref="ContextMenu"/>).</summary>
     [Parameter] public bool Hidden { get; set; }
 
-    private string? WrapClass => Hidden ? $"visually-hidden {Class}".TrimEnd() : Class;
+    private string? WrapClass => Hidden ? $"kit-popmenu--hidden {Class}".TrimEnd() : Class;
 
     /// <summary>Where on the button the menu hangs from: its bottom right edge unless the caller says otherwise.</summary>
     [Parameter] public Origin AnchorOrigin { get; set; } = Origin.BottomRight;

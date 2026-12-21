@@ -1355,16 +1355,38 @@ test('a second right-click moves an open menu to the pointer rather than closing
     assert.equal(point.style.top, '120px');
 });
 
-test('a menu opened from its own button keeps hanging from the button, and a scroll closes only a pointer menu', () => {
+test('a menu opened from its own button keeps hanging from the button, and a scroll leaves a pointer menu open', () => {
     const ctx = bootContext();
     const { trigger, panel, word } = contextRow(ctx);
     trigger.click();
     assert.equal(panel.style.props['position-anchor'], trigger.style.props['anchor-name']);
-    ctx.fire('scroll', { target: {} });
-    assert.equal(panel.open, true);
     ctx.layout.menuClose(null, panel);
+    // New output scrolling Play's panes under it does not close it.
     ctx.contextmenu(word);
-    assert.equal(panel.open, true);
     ctx.fire('scroll', { target: {} });
-    assert.equal(panel.open, false);
+    assert.equal(panel.open, true);
+});
+
+test('closed after a choice, a menu opened on the words of a row gives focus to the row, not to the hidden button', () => {
+    const ctx = bootContext();
+    const { word, row, trigger, panel, wrap, item } = contextRow(ctx);
+    trigger.attrs['aria-hidden'] = 'true';
+    ctx.contextmenu(word);
+    item.focus();
+    ctx.layout.menuClose(wrap, panel);
+    assert.equal(ctx.document.activeElement, row);
+    assert.equal(trigger.focused, 0);
+});
+
+test('a right-click its menu did not open from is forgotten, so a later click opens the menu by its button', () => {
+    const ctx = bootContext();
+    const timers = [];
+    ctx.context.window.setTimeout = callback => timers.push(callback);
+    const { word, trigger, panel } = contextRow(ctx);
+    trigger.onClick = () => { };
+    ctx.contextmenu(word);
+    timers.forEach(callback => callback());
+    trigger.onClick = null;
+    ctx.layout.menuOpen(trigger.parent, panel, menu().dotnetRef);
+    assert.equal(panel.style.props['position-anchor'], trigger.style.props['anchor-name']);
 });

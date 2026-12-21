@@ -53,7 +53,11 @@ else
                 var e = exit;
                 var key = KeyOf(e);
                 var pictured = ImageUrlPolicy.IsRenderable(e.Dest?.Image?.Url);
-                <div class="exit exit--@StateName(e) @(pictured ? null : "exit--plain")" data-hover-host="@(!Rows)" data-context-menu>
+                @* A right-click on the exit (or the menu key) offers the preview's two choices. The menu stands beside the exit,
+                   not in it, so the preview does not take it for part of the exit and stay open over it. *@
+                <ContextMenu Label="@NameOf(e)">
+                <ChildContent>
+                <div class="exit exit--@StateName(e) @(pictured ? null : "exit--plain")" data-hover-host="@(!Rows)">
                     <button type="button" class="exit-go" data-keeps-input disabled="@string.IsNullOrWhiteSpace(e.Cmd)"
                             aria-keyshortcuts="@(KeysOn && IsSingleKey(key) ? key : null)" title="@(KeysOn && IsSingleKey(key) ? Loc["NavPlayExitKey", key!].Value : null)"
                             @onclick="() => TakeAsync(e)">
@@ -119,12 +123,13 @@ else
                             </div>
                         </div>
                     }
-                    @* A right-click on the exit (or the menu key) offers the preview's two choices. *@
-                    <RowMenu Label="@NameOf(e)" Hidden="true">
-                        <RowMenuItem Icon="@Icons.Material.Outlined.DirectionsWalk" Disabled="@string.IsNullOrWhiteSpace(e.Cmd)" OnClick="() => TakeAsync(e)">@Loc["NavPlayGo"]</RowMenuItem>
-                        <RowMenuItem Icon="@Icons.Material.Outlined.Visibility" OnClick="() => OnCommand.InvokeAsync(LookAt(e))">@Loc["NavPlayLook"]</RowMenuItem>
-                    </RowMenu>
                 </div>
+                </ChildContent>
+                <Items>
+                    <RowMenuItem Icon="@Icons.Material.Outlined.DirectionsWalk" Disabled="@string.IsNullOrWhiteSpace(e.Cmd)" OnClick="() => TakeAsync(e)">@Loc["NavPlayGo"]</RowMenuItem>
+                    <RowMenuItem Icon="@Icons.Material.Outlined.Visibility" OnClick="() => OnCommand.InvokeAsync(LookAt(e))">@Loc["NavPlayLook"]</RowMenuItem>
+                </Items>
+                </ContextMenu>
             }
         </div>
     }

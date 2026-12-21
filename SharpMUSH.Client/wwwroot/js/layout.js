@@ -153,7 +153,7 @@ window.sharpmushLayout = {
 		else this._placeMenu(panel, button);
 		panel._contextBack = context ? context.back : null;
 		this._forgetPopover(panel);
-		this._popovers.push({ panel, button, context: !!context, unfit: this._fitPlaySettings(wrap, panel) });
+		this._popovers.push({ panel, button, unfit: this._fitPlaySettings(wrap, panel) });
 		if (!this._popoverKey) {
 			this._popoverKey = event => this._menuKey(event);
 			this._popoverScroll = event => this._menuScroll(event);
@@ -406,15 +406,6 @@ window.sharpmushLayout = {
 	},
 
 	_menuScroll: function (event) {
-		const target = event && event.target;
-		// A menu hung from the pointer does not follow what was under it: a scroll outside it closes it, as the
-		// browser's own menu closes.
-		(this._popovers || []).filter(entry => entry.context).forEach(entry => {
-			if (target && target.nodeType === 1 && entry.panel.contains(target)) return;
-			const pending = entry.panel._menuRef && entry.panel._menuRef.invokeMethodAsync('CloseFromBrowser');
-			if (pending && typeof pending.catch === 'function') pending.catch(() => { });
-			this.menuClose(null, entry.panel);
-		});
 		if (this.supportsAnchors()) {
 			// The browser keeps an open menu on its button; the nudge that kept it on the screen is worked out again.
 			if (this._menuRenudge) return;
@@ -426,6 +417,7 @@ window.sharpmushLayout = {
 			});
 			return;
 		}
+		const target = event && event.target;
 		(this._popovers || []).slice().forEach(entry => {
 			if (target && target.nodeType === 1 && entry.panel.contains(target)) return;
 			const pending = entry.panel._menuRef && entry.panel._menuRef.invokeMethodAsync('CloseFromBrowser');
@@ -665,15 +657,19 @@ window.sharpmushLayout = {
 		// What the menu was opened on: the focused row for the keys, the control under the pointer otherwise. Focus
 		// goes back there when the menu closes, not to a hidden button. (A host can be display: contents, with no box.)
 		const active = document.activeElement;
-		const on = keyboard && active && active !== document.body && host.contains(active)
-			? active
-			: event.target.closest('button, a[href], [tabindex]') || trigger;
+		const focusable = element => element && element.getAttribute('aria-hidden') !== 'true' ? element : null;
+		const on = (keyboard && active && active !== document.body && host.contains(active) ? active : null)
+			|| focusable(event.target.closest('button, a[href], [tabindex]'))
+			|| Array.from(host.querySelectorAll('button, a[href], [tabindex]')).find(element => focusable(element))
+			|| trigger;
 		if (keyboard || (x === 0 && y === 0)) {
 			const box = on.getBoundingClientRect();
 			x = box.left;
 			y = box.bottom;
 		}
-		this._contextPending = { trigger, x, y, keyboard, back: host.contains(on) ? on : null };
+		const pending = this._contextPending = { trigger, x, y, keyboard, back: host.contains(on) && focusable(on) ? on : null };
+		// A press the menu did not open from (its button's own press swallowed it) leaves nothing behind for a later click.
+		if (typeof window.setTimeout === 'function') window.setTimeout(() => { if (this._contextPending === pending) this._contextPending = null; }, 1000);
 		const open = (this._popovers || []).find(entry => entry.button === trigger);
 		if (open) {
 			// Already open from this element: it moves to the pointer.
