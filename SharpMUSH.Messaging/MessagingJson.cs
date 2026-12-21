@@ -51,6 +51,7 @@ public static class MessagingJson
 [JsonSerializable(typeof(ClearPlayerOutputPreferencesMessage))]
 [JsonSerializable(typeof(ClientIdentityMessage))]
 [JsonSerializable(typeof(ClientTimeZoneMessage))]
+[JsonSerializable(typeof(FormSentMessage))]
 [JsonSerializable(typeof(ConnectionClosedMessage))]
 [JsonSerializable(typeof(ConnectionEstablishedMessage))]
 [JsonSerializable(typeof(ConnectionTrafficReportMessage))]

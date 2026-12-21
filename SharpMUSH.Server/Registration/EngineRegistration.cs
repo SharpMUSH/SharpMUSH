@@ -560,6 +560,7 @@ internal static class EngineRegistration
 				x.AddConsumer<Consumers.GMCPSupportsConsumer, GMCPSupportsMessage>();
 				x.AddConsumer<Consumers.ClientIdentityConsumer, ClientIdentityMessage>();
 				x.AddConsumer<Consumers.ClientTimeZoneConsumer, ClientTimeZoneMessage>();
+				x.AddConsumer<Consumers.FormSentConsumer, FormSentMessage>();
 				x.AddConsumer<Consumers.MSDPUpdateConsumer, MSDPUpdateMessage>();
 				x.AddConsumer<Consumers.NAWSUpdateConsumer, NAWSUpdateMessage>();
 				x.AddConsumer<Consumers.ConnectionEstablishedConsumer, ConnectionEstablishedMessage>();

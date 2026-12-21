@@ -221,8 +221,7 @@ public sealed class MarkupOutputRenderer(TerminalPictureStore? pictureStore, Con
 	/// folded (<paramref name="fold"/>) for a client without UTF-8, the content alone in reading order for a
 	/// screen reader, and under the player's <c>@theme</c>, which sits over the game's look and under a
 	/// layout's own theme, and colours a gradient stop that names one of its colours. A Pueblo client, and an MXP client
-	/// that follows <c>&lt;SEND&gt;</c>, are shown what <c>iflink()</c> keeps for clients that follow links, and a Pueblo
-	/// client draws a <c>form()</c> itself. The browser
+	/// that follows <c>&lt;SEND&gt;</c>, are shown what <c>iflink()</c> keeps for clients that follow links. The browser
 	/// lays blocks out itself, so this is for every other connection.
 	/// </summary>
 	private static MarkupText Relayout(MarkupText text, ProtocolCapabilities capabilities, ReaderLook? reader,
@@ -231,8 +230,7 @@ public sealed class MarkupOutputRenderer(TerminalPictureStore? pictureStore, Con
 		if (text.Runs.IsDefaultOrEmpty) return text;
 
 		var links = FollowsLinks(capabilities);
-		var forms = capabilities.Format == OutputFormat.Pueblo;
-		var context = fold is not null || capabilities.ReadsAloud || reader is not null || pictures is not null || links || forms
+		var context = fold is not null || capabilities.ReadsAloud || reader is not null || pictures is not null || links
 			? new LayoutContext
 			{
 				AsciiOnly = fold is not null,
@@ -241,8 +239,7 @@ public sealed class MarkupOutputRenderer(TerminalPictureStore? pictureStore, Con
 				Theme = reader?.Look ?? LayoutTheme.Default,
 				Tones = reader?.Tones,
 				Pictures = pictures,
-				Links = links,
-				Forms = forms
+				Links = links
 			}
 			: LayoutContext.Default;
 		return BlockLayout.Relayout(text, capabilities.Width, context);

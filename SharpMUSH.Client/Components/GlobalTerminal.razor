@@ -579,6 +579,18 @@
     }
 
     /// <summary>
+    /// Invoked from JS when the player sends a <c>form()</c> the terminal drew: its id and one answer per field, sent as
+    /// a form frame. The game checks the answers and runs the form's command.
+    /// </summary>
+    [JSInvokable]
+    public async Task SendFormAsync(string id, string?[] answers)
+    {
+        if (string.IsNullOrWhiteSpace(id) || !CanType) return;
+        await Terminal.SendControlAsync(ControlFrames.Form(id, answers));
+        await JumpToLatestAsync();
+    }
+
+    /// <summary>
     /// Invoked from JS (via SharpMUSH.Metrics.observe) when the terminal output
     /// element is resized. Sends a NAWS control frame so the server knows the
     /// client's character-grid dimensions.

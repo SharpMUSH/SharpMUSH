@@ -905,17 +905,27 @@
                 runCommand(a.getAttribute('xch_cmd'));
             }
 
-            // A form() the page drew: sent as the line a Pueblo client sends, PUEBLOFORM ?id=...&f1=...,
-            // after the browser has checked what the form asks for. The server checks the answers again.
+            // A form() the page drew, after the browser has checked what the form asks for: its id and one
+            // answer per field (f1, f2, ...) in order, null for one left out (an unticked box). It goes to the
+            // game as a form frame, and the server checks the answers again.
             function onSubmit(e) {
                 var form = e.target.closest && e.target.closest('form.ms-form');
                 if (!form || !el.contains(form)) return;
                 e.preventDefault();
-                var pairs = [];
-                new FormData(form).forEach(function (value, name) {
-                    pairs.push(encodeURIComponent(name) + '=' + encodeURIComponent(String(value)));
+                var data = new FormData(form);
+                var id = data.get('id');
+                if (!id) return;
+                var count = 0;
+                Array.prototype.forEach.call(form.elements, function (field) {
+                    var match = /^f(\d+)$/.exec(field.name || '');
+                    if (match) count = Math.max(count, Number(match[1]));
                 });
-                runCommand('PUEBLOFORM ?' + pairs.join('&'));
+                var answers = [];
+                for (var i = 1; i <= count; i++) {
+                    var value = data.get('f' + i);
+                    answers.push(value === null ? null : String(value));
+                }
+                dotNetRef.invokeMethodAsync('SendFormAsync', String(id), answers);
             }
 
             el.addEventListener('click', onClick);

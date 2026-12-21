@@ -21,9 +21,9 @@
 -->
 # formtrigger()
 
-`formtrigger(<object>/<attribute>, <button>, <options>, <field1>[, ... <field10>])`
+`formtrigger(<object>/<attribute>, <button>, <options>, <fill command>, <field1>[, ... <field10>])`
 
-A form, as [FORM()] draws it, that runs *<attribute>* on *<object>* when it is sent, as [@TRIGGER] does: `%0` to `%9` are the answers in field order, as the player gave them and not evaluated, and `%#` is the player who sent it. The code runs as *<object>*.
+A form, as [FORM()] draws it, that runs *<attribute>* on *<object>* when it is sent, as [@TRIGGER] does: `%0` to `%9` are the answers in field order, as the player gave them and not evaluated, and `%#` is the player who sent it. The code runs as *<object>*. *<fill command>* is as for form(): empty for [@FILL].
 
 You must control *<object>*, and still control it when the form is sent; otherwise the player is told `That form can no longer be sent.` The same happens if the attribute has gone.
 
@@ -50,13 +50,13 @@ Options (the third argument, which may be empty). A form sits on a [CARD()] unle
 ## Examples
 
 ```sharp
-> think [attrib_set(me/POST,lit(@pemit %#=Posted: %0))][formtrigger(me/POST,Post,,field(text,Subject),field(long,Body))]
+> think [attrib_set(me/POST,lit(@pemit %#=Posted: %0))][formtrigger(me/POST,Post,,,field(text,Subject),field(long,Body))]
 +============================================================================+
 | * Subject                                                                  |
 | * Body (several lines)                                                     |
 | Type @fill 68a050dc to fill it in.                                         |
 +============================================================================+
-> think formtrigger(me/NOTHERE,Post,,field(text,Subject))
+> think formtrigger(me/NOTHERE,Post,,,field(text,Subject))
 #-1 NO SUCH ATTRIBUTE
 ```
 

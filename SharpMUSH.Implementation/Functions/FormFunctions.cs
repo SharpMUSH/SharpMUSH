@@ -22,8 +22,8 @@ namespace SharpMUSH.Implementation.Functions;
 
 /// <summary>
 /// Forms: <c>form()</c>, <c>formtrigger()</c> and <c>field()</c>. A form is kept in the world under an id made from
-/// what it holds, and every client sends it back by that id: the portal and Pueblo draw it, everyone else fills it in
-/// with <c>@fill &lt;id&gt;</c>. Sending it runs its command as the player typing it (<c>form()</c>) or queues an
+/// what it holds, and every client sends it back by that id: the portal draws it, everyone else fills it in with
+/// <c>@fill &lt;id&gt;</c> or the form's own fill command. Sending it runs its command as the player typing it (<c>form()</c>) or queues an
 /// attribute as <c>@trigger</c> does (<c>formtrigger()</c>); the game checks every answer itself.
 /// </summary>
 public partial class Functions
@@ -86,12 +86,13 @@ public partial class Functions
 	}
 
 	/// <summary>
-	/// <c>form(&lt;command&gt;, &lt;button&gt;, &lt;options&gt;, &lt;field1&gt;[, ... &lt;fieldN&gt;])</c> — a form that,
-	/// sent, runs &lt;command&gt; as the player typing it, <c>%0</c>-<c>%9</c> in it replaced by the answers. The
-	/// command is not evaluated here: it is kept as written.
+	/// <c>form(&lt;command&gt;, &lt;button&gt;, &lt;options&gt;, &lt;fill command&gt;, &lt;field1&gt;[, ... &lt;fieldN&gt;])</c>
+	/// — a form that, sent, runs &lt;command&gt; as the player typing it, <c>%0</c>-<c>%9</c> in it replaced by the
+	/// answers. The command is not evaluated here: it is kept as written. &lt;fill command&gt; is what a client that draws
+	/// no forms is pointed at, with the form's id after it; empty, it is <c>@fill</c>.
 	/// </summary>
-	[SharpFunction(Name = "form", MinArgs = 4, MaxArgs = 3 + MaxFormFields, Flags = FunctionFlags.NoParse,
-		ParameterNames = ["command", "button", "options", "field..."])]
+	[SharpFunction(Name = "form", MinArgs = 5, MaxArgs = 4 + MaxFormFields, Flags = FunctionFlags.NoParse,
+		ParameterNames = ["command", "button", "options", "fill command", "field..."])]
 	public async ValueTask<CallState> Form(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var raw = parser.CurrentState.ArgumentList;
@@ -103,16 +104,17 @@ public partial class Functions
 			var result = await raw[index].GetParsedResultAsync();
 			evaluated.Add(result.Message ?? MarkupText.Empty);
 		}
-		return await FormOf(parser, new FormCommand(command), evaluated[0], evaluated[1], evaluated.Skip(2).ToList());
+		return await FormOf(parser, new FormCommand(command), evaluated[0], evaluated[1], evaluated[2], evaluated.Skip(3).ToList());
 	}
 
 	/// <summary>
-	/// <c>formtrigger(&lt;object&gt;/&lt;attribute&gt;, &lt;button&gt;, &lt;options&gt;, &lt;field1&gt;[, ... &lt;fieldN&gt;])</c>
+	/// <c>formtrigger(&lt;object&gt;/&lt;attribute&gt;, &lt;button&gt;, &lt;options&gt;, &lt;fill command&gt;, &lt;field1&gt;[, ... &lt;fieldN&gt;])</c>
 	/// — a form that, sent, queues the attribute on its object as <c>@trigger</c> does: <c>%0</c>-<c>%9</c> the answers
-	/// as given, <c>%#</c> the player who sent it. Whoever calls it must control the object.
+	/// as given, <c>%#</c> the player who sent it. Whoever calls it must control the object. Its fill command is as
+	/// <c>form()</c>'s.
 	/// </summary>
-	[SharpFunction(Name = "formtrigger", MinArgs = 4, MaxArgs = 3 + MaxFormFields, Flags = FunctionFlags.Regular,
-		ParameterNames = ["object/attribute", "button", "options", "field..."])]
+	[SharpFunction(Name = "formtrigger", MinArgs = 5, MaxArgs = 4 + MaxFormFields, Flags = FunctionFlags.Regular,
+		ParameterNames = ["object/attribute", "button", "options", "fill command", "field..."])]
 	public async ValueTask<CallState> FormTrigger(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var args = parser.CurrentState.ArgumentsOrdered;
@@ -128,17 +130,19 @@ public partial class Functions
 				if (await AttributeService.GetAttributeAsync(executor, target, attribute, IAttributeService.AttributeMode.Read, parent: true) is not SharpAttribute[])
 					return new CallState(ErrorMessages.Returns.NoSuchAttribute);
 				return await FormOf(parser, new Library.Models.Forms.FormTrigger(target.Object().DBRef, attribute.ToUpperInvariant()),
-					Arg(args, 1), Arg(args, 2), [.. Rest(args, 3)]);
+					Arg(args, 1), Arg(args, 2), Arg(args, 3), [.. Rest(args, 4)]);
 			default:
 				return new CallState(ErrorMessages.Returns.NotFound);
 		}
 	}
 
 	/// <summary>The form kept and laid out: on a card unless its options say otherwise.</summary>
-	private async ValueTask<CallState> FormOf(IMUSHCodeParser parser, FormAction action, MString buttonText, MString options, IReadOnlyList<MString> fieldArgs)
+	private async ValueTask<CallState> FormOf(IMUSHCodeParser parser, FormAction action, MString buttonText, MString options, MString fillText, IReadOnlyList<MString> fieldArgs)
 	{
 		var button = buttonText.ToPlainText().Trim();
 		if (button.Length == 0 || button.Any(char.IsControl)) return new CallState("#-1 A FORM NEEDS A BUTTON");
+		var fill = fillText.ToPlainText().Trim() is { Length: > 0 } written ? written : "@fill";
+		if (fill.Any(char.IsControl)) return new CallState("#-1 INVALID FILL COMMAND");
 		if (fieldArgs.Count is 0 or > MaxFormFields) return new CallState("#-1 A FORM TAKES 1 TO 10 FIELDS");
 		var fields = ImmutableArray.CreateBuilder<FormField>(fieldArgs.Count);
 		foreach (var argument in fieldArgs)
@@ -150,7 +154,7 @@ public partial class Functions
 		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
 		var form = await KeepForm(new SharpForm("", button, fields.ToImmutable(), action, executor.Object().DBRef));
 		var hint = action is FormCommand command ? command.Command : null;
-		var fillable = new Fillable(new FormMarkup(form.Id, form.Button, form.Fields) { Hint = hint }) { Otherwise = FormOtherwise(form) };
+		var fillable = new Fillable(new FormMarkup(form.Id, form.Button, form.Fields) { Hint = hint }) { Otherwise = FormOtherwise(form, fill) };
 		var palette = HousePalette();
 		return Laidout(parser, FormOptions(role => palette?[role] ?? ToneMarkup.Standard(role)), options, new Card(fillable));
 	}
@@ -193,12 +197,12 @@ public partial class Functions
 	}
 
 	/// <summary>
-	/// What a reader whose client draws no forms sees: each field in words, then a link that starts <c>@fill</c>, or
-	/// for a client without links the line that says to type it.
+	/// What a reader whose client draws no forms sees: each field in words, then a link that runs
+	/// <paramref name="fill"/> with the form's id after it, or for a client without links the line that says to type it.
 	/// </summary>
-	private static Block FormOtherwise(SharpForm form)
+	private static Block FormOtherwise(SharpForm form, string fill)
 	{
-		var type = $"@fill {form.Id}";
+		var type = $"{fill} {form.Id}";
 		return new Stack([
 			new Bullets([.. form.Fields.Select(field => (Block)new TextBlock(MarkupText.Plain(FieldInWords(field))))]),
 			new MarkupString.Layout.Linked(new TextBlock(MarkupText.Wrap(AnsiMarkup.Create(linkUrl: type, linkKind: LinkKind.Command, linkText: type), "Fill in this form")))

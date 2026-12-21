@@ -164,7 +164,24 @@ public static partial class SoftcodeDecomposer
 		if (width is { } cells) options.Number("width", cells);
 		options.Theme(theme);
 		var form = fillable.Form;
-		return Call("form", 3, [$"{{{form.Hint}}}", Escape(form.Button), options.Write(), .. form.Fields.Select(FieldCall)]);
+		return Call("form", 4, [$"{{{form.Hint}}}", Escape(form.Button), options.Write(), Escape(FillCommand(fillable)), .. form.Fields.Select(FieldCall)]);
+	}
+
+	/// <summary>
+	/// The fill command a form was given, read back from the line it tells a client without links to type, or empty
+	/// for <c>@fill</c>.
+	/// </summary>
+	private static string FillCommand(Fillable fillable)
+	{
+		var typed = fillable.Otherwise is Stack { Children: var children }
+			&& children.OfType<Linked>().FirstOrDefault() is { Otherwise: TextBlock line }
+			? line.Content.ToPlainText()
+			: "";
+		var suffix = $" {fillable.Form.Id} to fill it in.";
+		return typed.StartsWith("Type ", StringComparison.Ordinal) && typed.EndsWith(suffix, StringComparison.Ordinal)
+			&& typed[5..^suffix.Length] is var fill && fill != "@fill"
+			? fill
+			: "";
 	}
 
 	private static string FieldCall(FormField field)

@@ -319,20 +319,14 @@ public sealed class FormService(
 	}
 
 	/// <summary>
-	/// <c>PUEBLOFORM ?id=&lt;id&gt;&amp;f1=...</c>, the line a Pueblo client or the portal sends for a filled-in form: its
-	/// answers, URL-encoded, one per field by name (<c>f1</c> to <c>f10</c>).
+	/// A form the web portal drew and the player filled in: its id and one answer per field in order, missing or
+	/// <see langword="null"/> for one left out.
 	/// </summary>
-	public async ValueTask SendLineAsync(long handle, string? transport, string query)
+	public async ValueTask SendAsync(long handle, string? transport, string id, IReadOnlyList<string?> answers)
 	{
-		var pairs = ReadQuery(query);
-		if (!pairs.TryGetValue(FormMarkup.IdName, out var id) || id.Length == 0)
-		{
-			await Tell(handle, transport, "That form did not say which form it is.");
-			return;
-		}
-		if (await FormFor(handle, transport, id) is not ({ } player, { } form)) return;
+		if (await FormFor(handle, transport, id.Trim()) is not ({ } player, { } form)) return;
 		var values = Enumerable.Range(0, form.Fields.Length)
-			.Select(index => pairs.GetValueOrDefault(FormMarkup.FieldName(index)))
+			.Select(index => index < answers.Count ? answers[index] : null)
 			.ToList();
 		await SubmitAsync(handle, transport, player, form, values);
 	}
@@ -357,26 +351,6 @@ public sealed class FormService(
 			return null;
 		}
 		return (player, form);
-	}
-
-	/// <summary>The pairs of a URL query (<c>?a=1&amp;b=2</c>), <c>+</c> a space as a form sends it; the first of a name wins.</summary>
-	public static Dictionary<string, string> ReadQuery(string query)
-	{
-		var pairs = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-		foreach (var part in query.Trim().TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
-		{
-			var equals = part.IndexOf('=');
-			var name = Decode(equals < 0 ? part : part[..equals]);
-			var value = equals < 0 ? string.Empty : Decode(part[(equals + 1)..]);
-			pairs.TryAdd(name, value);
-		}
-		return pairs;
-
-		static string Decode(string text)
-		{
-			try { return Uri.UnescapeDataString(text.Replace('+', ' ')); }
-			catch (UriFormatException) { return text; }
-		}
 	}
 
 	/// <summary>Whether <paramref name="handle"/> is a connected character, and which.</summary>

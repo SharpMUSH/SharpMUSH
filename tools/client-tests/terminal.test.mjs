@@ -160,17 +160,22 @@ test('an unmounted terminal is let go of by its resize observer', () => {
     assert.ok(resized[0].observer.disconnected);
 });
 
-test('a form the page drew is sent as the line a Pueblo client sends', () => {
-    const FormData = class { constructor(f) { this.f = f; } forEach(cb) { for (const [name, value] of this.f.pairs) cb(value, name); } };
+test('a form the page drew is sent as its id and one answer per field', () => {
+    const FormData = class { constructor(f) { this.f = f; } get(name) { return this.f.pairs.has(name) ? this.f.pairs.get(name) : null; } };
     const { terminal, listeners } = boot({ FormData });
     const calls = [];
     terminal.attachCommandLinks('output', { invokeMethodAsync: (...args) => calls.push(args) });
-    // The fake output holds whatever has a command; a form in it is given one.
-    const form = { command: '', pairs: [['id', '7f3a'], ['f1', 'Wren & co'], ['f2', 'Line one\nline two']] };
+    // The second field is an unticked box: it sends nothing, so its answer is null.
+    const form = {
+        command: '',
+        pairs: new Map([['id', '7f3a'], ['f1', 'Wren & co'], ['f3', 'Line one\nline two']]),
+        elements: [{ name: 'id' }, { name: 'f1' }, { name: 'f2' }, { name: 'f3' }, { name: '' }],
+    };
     let prevented = 0;
     listeners.get('submit')({ target: { closest: s => s === 'form.ms-form' ? form : null }, preventDefault: () => prevented++ });
     assert.equal(prevented, 1, 'the page does not navigate');
-    assert.deepEqual(calls, [['RunCommandLinkAsync', 'PUEBLOFORM ?id=7f3a&f1=Wren%20%26%20co&f2=Line%20one%0Aline%20two']]);
+    // The answers are made inside the page's own realm, so they are compared as JSON.
+    assert.equal(JSON.stringify(calls), JSON.stringify([['SendFormAsync', '7f3a', ['Wren & co', null, 'Line one\nline two']]]));
     listeners.get('submit')({ target: { closest: () => null }, preventDefault: () => prevented++ });
     assert.equal(prevented, 1, 'any other form is left alone');
 });

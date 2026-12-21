@@ -13,8 +13,8 @@ using SharpMUSH.Library.Services.Interfaces;
 namespace SharpMUSH.Tests.Functions;
 
 /// <summary>
-/// Forms: <c>field()</c>, <c>form()</c> and <c>formtrigger()</c>, the forms the world keeps, and sending one back as a
-/// Pueblo client or the portal does (<c>PUEBLOFORM</c>).
+/// Forms: <c>field()</c>, <c>form()</c> and <c>formtrigger()</c>, the forms the world keeps, and sending one back as the
+/// portal's form frame does.
 /// </summary>
 public class FormFunctionTests
 {
@@ -45,7 +45,7 @@ public class FormFunctionTests
 	[Test]
 	public async Task Form_IsACardOfItsFieldsInWords_AndAWayToFillItIn()
 	{
-		var form = await Eval("form(+apply %0=%1,Apply,{{\"title\":\"Apply\"}},field(text,Name,{{\"required\":true}}),field(choice,Faction,Crown|Guild))");
+		var form = await Eval("form(+apply %0=%1,Apply,{{\"title\":\"Apply\"}},,field(text,Name,{{\"required\":true}}),field(choice,Faction,Crown|Guild))");
 		var drawn = Drawn(form);
 		var id = IdIn(form);
 
@@ -56,11 +56,24 @@ public class FormFunctionTests
 	}
 
 	[Test]
+	public async Task Form_PointsAtItsOwnFillCommand_WithItsIdAfterIt()
+	{
+		var form = await Eval("form(+join %0,Join,,+join/fill,field(text,Name))");
+		var drawn = Drawn(form);
+		var id = System.Text.RegularExpressions.Regex.Match(drawn, "\\+join/fill ([0-9a-f]{8})").Groups[1].Value;
+
+		await Assert.That(id).IsNotEmpty();
+		await Assert.That(drawn).Contains($"Type +join/fill {id} to fill it in.").And.DoesNotContain("@fill");
+		await Assert.That(Drawn(await Eval("form(+join %0,Join,,,field(text,Name))"))).Contains($"@fill {id}")
+			.Because("the fill command is how the form is shown, not part of the form");
+	}
+
+	[Test]
 	public async Task Form_KeepsTheSameFormUnderTheSameId()
 	{
-		var first = IdIn(await Eval("form(+same %0,Go,,field(text,One))"));
-		var again = IdIn(await Eval("form(+same %0,Go,{{\"title\":\"Looks only\"}},field(text,One))"));
-		var other = IdIn(await Eval("form(+other %0,Go,,field(text,One))"));
+		var first = IdIn(await Eval("form(+same %0,Go,,,field(text,One))"));
+		var again = IdIn(await Eval("form(+same %0,Go,{{\"title\":\"Looks only\"}},,field(text,One))"));
+		var other = IdIn(await Eval("form(+other %0,Go,,,field(text,One))"));
 
 		await Assert.That(again).IsEqualTo(first);
 		await Assert.That(other).IsNotEqualTo(first);
@@ -69,10 +82,11 @@ public class FormFunctionTests
 	}
 
 	[Test]
-	[Arguments("form(+x,,,field(text,A))", "#-1 A FORM NEEDS A BUTTON")]
-	[Arguments("form(+x,Go,,plain)", "#-1 FORM FIELDS COME FROM FIELD()")]
-	[Arguments("form(,Go,,field(text,A))", "#-1 A FORM NEEDS A COMMAND")]
-	[Arguments("formtrigger(me/NOTHERE_FORMTEST,Go,,field(text,A))", "#-1 NO SUCH ATTRIBUTE")]
+	[Arguments("form(+x,,,,field(text,A))", "#-1 A FORM NEEDS A BUTTON")]
+	[Arguments("form(+x,Go,,,plain)", "#-1 FORM FIELDS COME FROM FIELD()")]
+	[Arguments("form(+x,Go,,,field(text,A),plain)", "#-1 FORM FIELDS COME FROM FIELD()")]
+	[Arguments("form(,Go,,,field(text,A))", "#-1 A FORM NEEDS A COMMAND")]
+	[Arguments("formtrigger(me/NOTHERE_FORMTEST,Go,,,field(text,A))", "#-1 NO SUCH ATTRIBUTE")]
 	public async Task Form_RefusesWhatItCannotKeep(string code, string expected)
 		=> await Assert.That((await Eval(code)).ToPlainText()).IsEqualTo(expected);
 
@@ -84,7 +98,7 @@ public class FormFunctionTests
 		await Eval("&FORMTEST_POST #1=@pemit %#=posted");
 
 		var result = await WebAppFactoryArg.FunctionParserFor(player)
-			.FunctionParse(MarkupText.Plain("formtrigger(#1/FORMTEST_POST,Go,,field(text,A))"));
+			.FunctionParse(MarkupText.Plain("formtrigger(#1/FORMTEST_POST,Go,,,field(text,A))"));
 
 		await Assert.That(result!.Message!.ToPlainText()).IsEqualTo("#-1 PERMISSION DENIED");
 	}
@@ -96,10 +110,10 @@ public class FormFunctionTests
 		var player = await TestIsolationHelpers.CreateTestPlayerWithHandleAsync(services, services.GetRequiredService<IMediator>(),
 			services.GetRequiredService<IConnectionService>(), "FormSend");
 		var word = TestIsolationHelpers.GenerateUniqueName("Answer");
-		var id = IdIn(await Eval("form(@pemit me=Sent %0 from %1,Send,,field(text,Name,{{\"required\":true}}),field(choice,Where,Guild|Docks))"));
+		var id = IdIn(await Eval("form(@pemit me=Sent %0 from %1,Send,,,field(text,Name,{{\"required\":true}}),field(choice,Where,Guild|Docks))"));
 		var forms = services.GetRequiredService<FormService>();
 
-		await forms.SendLineAsync(player.Handle, null, $"?id={id}&f1={word}+%26+co&f2=docks");
+		await forms.SendAsync(player.Handle, null, id, [$"{word} & co", "docks"]);
 
 		await WebAppFactoryArg.Notifications.WaitForAsync(player.DbRef, $"Sent {word} & co from Docks");
 	}
@@ -128,7 +142,7 @@ public class FormFunctionTests
 
 		await Assert.That(FormService.Check(form, [null]) is Error<string> { Value: "That form needs a yes to I agree." }).IsTrue();
 		await Assert.That(FormService.Check(form, ["1"]) is ImmutableArray<string> ticked && ticked.SequenceEqual(["1"])).IsTrue();
-		await Assert.That(Drawn(await Eval("form(+x %0,Go,,field(check,I agree,{{\"required\":true}}))"))).Contains("I agree (must be yes)");
+		await Assert.That(Drawn(await Eval("form(+x %0,Go,,,field(check,I agree,{{\"required\":true}}))"))).Contains("I agree (must be yes)");
 	}
 
 	[Test]
@@ -142,14 +156,4 @@ public class FormFunctionTests
 	[Test]
 	public async Task AFilledCommand_WritesLineBreaksAsPercentR()
 		=> await Assert.That(FormService.Fill("+note %0=%1", ["Lamps", "one\ntwo"])).IsEqualTo("+note Lamps=one%rtwo");
-
-	[Test]
-	public async Task AFormLine_ReadsAsAUrlQuery()
-	{
-		var pairs = FormService.ReadQuery("?id=7f3a&f1=Wren+Hale+%26+co&f2=Line%0Atwo&f1=ignored");
-
-		await Assert.That(pairs["id"]).IsEqualTo("7f3a");
-		await Assert.That(pairs["f1"]).IsEqualTo("Wren Hale & co");
-		await Assert.That(pairs["f2"]).IsEqualTo("Line\ntwo");
-	}
 }

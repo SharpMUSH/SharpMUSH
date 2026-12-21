@@ -589,6 +589,25 @@ public partial class MarkupOutputRendererTests
 		StripAnsi(Encoding.UTF8.GetString(new MarkupOutputRenderer().Render(markup, Connection() with { Capabilities = capabilities }).Data))
 			.Replace("\r\n", "\n");
 
+	/// <summary>
+	/// A Pueblo client is not sent a form to draw: what it would send back is not a game command. It gets what every
+	/// other client without the portal gets, the fields in words and how to fill it in.
+	/// </summary>
+	[Test]
+	public async Task AForm_ReachesPuebloAsItsFillInText()
+	{
+		var form = new Fillable(new FormMarkup("e13fff11", "Send", [new FormField(FormFieldKind.Text, "Name")]))
+		{
+			Otherwise = new TextBlock(MarkupText.Plain("Type @fill e13fff11 to fill it in.")),
+		};
+		var markup = MarkupTextSerializer.Serialize(BlockLayout.Build(form, 40));
+
+		var sent = Encoding.UTF8.GetString(new MarkupOutputRenderer().Render(markup, Connection(OutputFormat.Pueblo)).Data);
+
+		await Assert.That(sent).Contains("Type @fill e13fff11 to fill it in.");
+		await Assert.That(sent.Contains("<form", StringComparison.OrdinalIgnoreCase)).IsFalse();
+	}
+
 	/// <summary>A box drawn at the width of the connection that ran the command is sent to each reader at theirs.</summary>
 	[Test]
 	public async Task AFluidLayout_IsLaidOutAtTheClientsWidth()
