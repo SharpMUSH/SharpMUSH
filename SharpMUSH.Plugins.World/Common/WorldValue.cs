@@ -22,15 +22,16 @@ public union WorldValue(string, int, bool, WorldItems, WorldJson);
 /// <summary>Writes a <see cref="WorldValue"/>.</summary>
 public static class WorldValues
 {
-	private static readonly JsonSerializerOptions Relaxed = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+	/// <summary>A place's data may be as deep as a reader takes (64), and a window puts it three levels further in.</summary>
+	private static readonly JsonSerializerOptions Relaxed = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping, MaxDepth = 128 };
 
-	/// <summary>The value as text, <paramref name="separator"/> between a list's items when it is given.</summary>
-	public static MarkupText Text(this WorldValue value, MarkupText? separator = null) => value switch
+	/// <summary>The value as text.</summary>
+	public static MarkupText Text(this WorldValue value) => value switch
 	{
 		string text => MarkupText.Plain(text),
 		int number => MarkupText.Plain(number.ToString(CultureInfo.InvariantCulture)),
 		bool flag => MarkupText.Plain(flag ? "1" : "0"),
-		WorldItems list => MarkupText.Join(separator ?? MarkupText.Plain(list.Separator), list.Items.Select(MarkupText.Plain)),
+		WorldItems list => MarkupText.Join(MarkupText.Plain(list.Separator), list.Items.Select(MarkupText.Plain)),
 		WorldJson json => MarkupText.Plain(json.Text),
 	};
 

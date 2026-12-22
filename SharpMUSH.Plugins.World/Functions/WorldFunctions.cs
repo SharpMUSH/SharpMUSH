@@ -53,6 +53,15 @@ public static class WorldFunctions
 
 	private sealed record Reading(AnySharpObject Map, WorldMapRecord Record, WorldStore Store, WorldLegend Legend, bool Examine);
 
+	/// <summary>What a row or a window may still write before it passes the evaluation's output ceiling.</summary>
+	private sealed class OutputRoom(ParserState state)
+	{
+		private long _used;
+
+		/// <summary>Counts <paramref name="characters"/> more; false once they no longer fit.</summary>
+		public bool Take(long characters) => !FunctionLimits.ExceedsOutput(state, _used += characters);
+	}
+
 	private static string Arg(IMUSHCodeParser parser, int index) =>
 		parser.CurrentState.ArgumentList.TryGetValue(index.ToString(), out var arg) ? arg.Message?.ToPlainText().Trim() ?? "" : "";
 
@@ -150,29 +159,54 @@ public static class WorldFunctions
 	/// <c>|</c> when it is missing. That separator goes between the items of a field asked for alone.
 	/// </summary>
 	private static CallState Result<T>(IMUSHCodeParser parser, WorldFieldList<T> fields, IReadOnlyList<(T Field, WorldValue Value)> values, int osep)
-		where T : struct, Enum => new(fields switch
+		where T : struct, Enum => fields switch
 		{
-			{ Json: true } => MarkupText.Plain(WorldValues.Write(WorldValues.Object(values))),
-			{ Fields.Count: 1 } => values[0].Value.Text(GivenSeparator(parser, osep)),
-			_ => MarkupText.Join(Separator(parser, osep, "|"), values.Select(entry => entry.Value.Text())),
-		});
+			{ Json: true } => new CallState(WorldValues.Write(WorldValues.Object(values))),
+			{ Fields.Count: 1 } when values[0].Value is WorldItems list && GivenSeparator(parser, osep) is { } given =>
+				Joined(parser, given, [.. list.Items.Select(MarkupText.Plain)]),
+			{ Fields.Count: 1 } => new CallState(values[0].Value.Text()),
+			_ => Joined(parser, Separator(parser, osep, "|"), [.. values.Select(entry => entry.Value.Text())]),
+		};
+
+	/// <summary>The parts with <paramref name="separator"/> between them, unless that passes the output ceiling.</summary>
+	private static CallState Joined(IMUSHCodeParser parser, MarkupText separator, IReadOnlyList<MarkupText> parts) =>
+		FunctionLimits.ExceedsCombinedOutput(parser.CurrentState, parts, separator.Length)
+			? FunctionLimits.RejectOutput(parser.CurrentState)
+			: new CallState(MarkupText.Join(separator, parts));
 
 	/// <summary>
 	/// One place of a row as text: its fields with <paramref name="fieldSeparator"/> between them. With nothing painted, a
-	/// field asked for alone is <see cref="Blank"/> and several are nothing.
+	/// field asked for alone is <see cref="Blank"/> and several are nothing. Null when it does not fit in
+	/// <paramref name="left"/>.
 	/// </summary>
-	private static async ValueTask<MarkupText> ElementAsync(IMUSHCodeParser parser, Reading reading, WorldView view, WorldPosition? at,
-		WorldFieldList<WorldPlaceField> fields, MarkupText fieldSeparator)
+	private static async ValueTask<MarkupText?> ElementAsync(IMUSHCodeParser parser, Reading reading, WorldView view, WorldPosition? at,
+		WorldFieldList<WorldPlaceField> fields, MarkupText fieldSeparator, OutputRoom left)
 	{
 		if (at is not { } place) return MarkupText.Plain(fields.Fields.Count == 1 ? Blank(fields.Fields[0]) : "");
-		if (fields.Fields.Count == 1) return (await FieldAsync(parser, reading, view, place, fields.Fields[0])).Text();
-		return MarkupText.Join(fieldSeparator, (await ValuesAsync(parser, reading, view, place, fields)).Select(entry => entry.Value.Text()));
+		var texts = (await ValuesAsync(parser, reading, view, place, fields)).Select(entry => entry.Value.Text()).ToArray();
+		return left.Take(texts.Sum(text => (long)text.Length) + (long)fieldSeparator.Length * (texts.Length - 1))
+			? MarkupText.Join(fieldSeparator, texts)
+			: null;
 	}
 
-	/// <summary>One place of a row as JSON; null with nothing painted.</summary>
-	private static async ValueTask<JsonObject?> NodeAsync(IMUSHCodeParser parser, Reading reading, WorldView view, WorldPosition? at,
-		WorldFieldList<WorldPlaceField> fields) =>
-		at is { } place ? WorldValues.Object(await ValuesAsync(parser, reading, view, place, fields)) : null;
+	/// <summary>
+	/// Adds one place to a row of JSON: null with nothing painted, else its fields, and <paramref name="mark"/>, when there
+	/// is one, under <c>mark</c>. False when it does not fit in <paramref name="left"/>.
+	/// </summary>
+	private static async ValueTask<bool> AddNodeAsync(IMUSHCodeParser parser, Reading reading, WorldView view, WorldPosition? at,
+		WorldFieldList<WorldPlaceField> fields, OutputRoom left, JsonArray row, string mark = "")
+	{
+		JsonObject? node = null;
+		if (at is { } place)
+		{
+			var values = await ValuesAsync(parser, reading, view, place, fields);
+			if (!left.Take(values.Sum(entry => (long)entry.Value.Text().Length))) return false;
+			node = WorldValues.Object(values);
+		}
+		if (mark.Length > 0) (node ??= [])["mark"] = mark;
+		row.Add((JsonNode?)node);
+		return true;
+	}
 
 	/// <summary>What is wrong with an argument 3 that names no levels: a range, or the place's own level.</summary>
 	private static string LevelError(IMUSHCodeParser parser) => Arg(parser, 3).Contains(':') ? BadLevels : BadPlace;
@@ -225,17 +259,24 @@ public static class WorldFunctions
 				return new CallState(BadField);
 
 			var view = View(reading, levels, fields, start.X, start.Y, start.X + width - 1, start.Y);
+			var left = new OutputRoom(parser.CurrentState);
 			if (fields.Json)
 			{
 				var row = new JsonArray();
-				for (var x = start.X; x < start.X + width; x++) row.Add((JsonNode?)await NodeAsync(parser, reading, view, view.Top(x, start.Y), fields));
+				for (var x = start.X; x < start.X + width; x++)
+					if (!await AddNodeAsync(parser, reading, view, view.Top(x, start.Y), fields, left, row))
+						return FunctionLimits.RejectOutput(parser.CurrentState);
 				return new CallState(WorldValues.Write(row));
 			}
-			var fieldSeparator = Separator(parser, 7, FieldSeparator);
+			var (separator, fieldSeparator) = (Separator(parser, 6, "|"), Separator(parser, 7, FieldSeparator));
 			var values = new List<MarkupText>(width);
 			for (var x = start.X; x < start.X + width; x++)
-				values.Add(await ElementAsync(parser, reading, view, view.Top(x, start.Y), fields, fieldSeparator));
-			return new CallState(MarkupText.Join(Separator(parser, 6, "|"), values));
+			{
+				if (await ElementAsync(parser, reading, view, view.Top(x, start.Y), fields, fieldSeparator, left) is not { } element)
+					return FunctionLimits.RejectOutput(parser.CurrentState);
+				values.Add(element);
+			}
+			return Joined(parser, separator, values);
 		});
 
 	/// <summary>
@@ -379,8 +420,8 @@ public static class WorldFunctions
 			}
 
 			var view = View(reading, levels, fields, at.X - radius, at.Y - radius, at.X + radius, at.Y + radius);
-			if (fields is { Json: true }) return new CallState(await RowsJsonAsync(parser, reading, view, at, radius, mark, fields));
-			if (fields is not null) return new CallState(await RowsAsync(parser, reading, view, at, radius, mark, fields));
+			if (fields is { Json: true }) return await RowsJsonAsync(parser, reading, view, at, radius, mark, fields);
+			if (fields is not null) return await RowsAsync(parser, reading, view, at, radius, mark, fields);
 			if (reading.Record.Space == MapSpaces.Hex) return new CallState(await HexDrawingAsync(reading, view, at, radius, mark));
 			if (reading.Record.Space == MapSpaces.PointyHex) return new CallState(await PointyHexDrawingAsync(reading, view, at, radius, mark));
 			var drawing = new StringBuilder();
@@ -405,46 +446,49 @@ public static class WorldFunctions
 	/// On a hex map a place more than <paramref name="radius"/> steps away is empty, so an element's position always names
 	/// its place.
 	/// </summary>
-	private static async ValueTask<MarkupText> RowsAsync(IMUSHCodeParser parser, Reading reading, WorldView view, WorldPosition at,
+	private static async ValueTask<CallState> RowsAsync(IMUSHCodeParser parser, Reading reading, WorldView view, WorldPosition at,
 		int radius, string mark, WorldFieldList<WorldPlaceField> fields)
 	{
 		var separator = Separator(parser, 7, "|");
 		var fieldSeparator = Separator(parser, 9, FieldSeparator);
+		var left = new OutputRoom(parser.CurrentState);
 		var rows = new List<MarkupText>(2 * radius + 1);
 		for (var dy = radius; dy >= -radius; dy--)
 		{
 			var row = new List<MarkupText>(2 * radius + 1);
 			for (var dx = -radius; dx <= radius; dx++)
 			{
-				row.Add(dx == 0 && dy == 0 && mark.Length > 0
+				var element = dx == 0 && dy == 0 && mark.Length > 0
 					? MarkupText.Plain(mark)
-					: await ElementAsync(parser, reading, view, Drawn(reading, view, at, dx, dy, radius), fields, fieldSeparator));
+					: await ElementAsync(parser, reading, view, Drawn(reading, view, at, dx, dy, radius), fields, fieldSeparator, left);
+				if (element is null || (dx > -radius && !left.Take(separator.Length))) return FunctionLimits.RejectOutput(parser.CurrentState);
+				row.Add(element);
 			}
 			rows.Add(MarkupText.Join(separator, row));
 		}
-		return MarkupText.Join(Separator(parser, 8, "\n"), rows);
+		return Joined(parser, Separator(parser, 8, "\n"), rows);
 	}
 
 	/// <summary>
 	/// <see cref="RowsAsync"/> as JSON: an array of rows, each an array of places. The centre keeps its fields and has
 	/// <paramref name="mark"/>, when given, under <c>mark</c>.
 	/// </summary>
-	private static async ValueTask<string> RowsJsonAsync(IMUSHCodeParser parser, Reading reading, WorldView view, WorldPosition at,
+	private static async ValueTask<CallState> RowsJsonAsync(IMUSHCodeParser parser, Reading reading, WorldView view, WorldPosition at,
 		int radius, string mark, WorldFieldList<WorldPlaceField> fields)
 	{
+		var left = new OutputRoom(parser.CurrentState);
 		var rows = new JsonArray();
 		for (var dy = radius; dy >= -radius; dy--)
 		{
 			var row = new JsonArray();
 			for (var dx = -radius; dx <= radius; dx++)
 			{
-				var place = await NodeAsync(parser, reading, view, Drawn(reading, view, at, dx, dy, radius), fields);
-				if (dx == 0 && dy == 0 && mark.Length > 0) (place ??= [])["mark"] = mark;
-				row.Add((JsonNode?)place);
+				if (!await AddNodeAsync(parser, reading, view, Drawn(reading, view, at, dx, dy, radius), fields, left, row, dx == 0 && dy == 0 ? mark : ""))
+					return FunctionLimits.RejectOutput(parser.CurrentState);
 			}
 			rows.Add((JsonNode?)row);
 		}
-		return WorldValues.Write(rows);
+		return new CallState(WorldValues.Write(rows));
 	}
 
 	/// <summary>The place drawn (dx, dy) from the centre: none with nothing painted, or on a hex map out of the radius.</summary>

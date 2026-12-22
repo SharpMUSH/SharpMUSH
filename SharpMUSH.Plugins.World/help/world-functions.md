@@ -51,7 +51,7 @@ Returns what `<fields>` names of a world map. Name several as in [world output],
 - `space`: `square`, `hex`, `pointy-hex` or `graph` (the default)
 - `sides`: the sides of its places, by letter, separated by spaces. Empty on a graph map
 - `ways`: the directions [worldway()] takes on this map: the sides, then the corner steps. On a graph map, the name of every way out of any place
-- `names`: on a graph map, every name each of those ways goes by, with `|` between ways
+- `names`: on a graph map, every name each of those ways goes by, with `|` between ways. Asked for with other fields, it needs another `<osep>`, or `json`
 - `levels`: the levels painted, lowest first
 - `box`: the painted area as `<left> <bottom> <right> <top>`. Empty before anything is painted
 
@@ -82,7 +82,7 @@ Output: forest/Old Oak
 
 ## Fields of a place
 
-[worldcell()], [worldrow()] and [worlddraw()] take these. Any other is `#-1 BAD FIELD`.
+[worldcell()], [worldrow()] and [worlddraw()] take these. Any other is `#-1 BAD FIELD`, as is naming more fields than there are.
 
 - `type`: its terrain type (the default). Empty when nothing is painted
 - `label`: its type's label, from the map's legend
@@ -125,7 +125,7 @@ n/e/s/w/ne/nw/se/sw/u/d
 
 ## World maps as JSON
 
-With the word `json` among its fields, a function of [world output] gives JSON: an object for one thing, an array of places for a row, and an array of rows for a window. `json` alone gives every field, for a place all but `ways`. A field with nothing to say has no key, a place with nothing painted in a row is `null`, and separators are not used. `closed` and `permanent` are true or false, and `walls` is an object of side to state.
+With the word `json` among its fields, a function of [world output] gives JSON: an object for one thing, an array of places for a row, and an array of rows for a window. `json` alone gives every field, for a place all but `ways`. A field with nothing to say has no key, a place with nothing painted in a row is `null`, and separators are not used. `closed` and `permanent` are true or false, `walls` is an object of side to state, and `box` one of `left`, `bottom`, `right` and `top`.
 
 ```sharp
 > think worldcell(Wilds, 4, 4, 0, json name type walls)

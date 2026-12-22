@@ -1,6 +1,7 @@
 using Mediator;
 using Microsoft.Extensions.DependencyInjection;
 using SharpMUSH.Library.API;
+using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
@@ -217,6 +218,44 @@ public class WorldCommandIntegrationTests
 		await Assert.That(await Eval($"worldmap({map},json space levels box names)")).IsEqualTo(
 			"""{"space":"square","levels":[0],"box":{"left":0,"bottom":0,"right":1,"top":0}}""");
 		await Assert.That(await Eval($"worldway({map},0,0,0,n,json)")).IsEqualTo("""{"state":"wall","to":"0,1,0"}""");
+	}
+
+	/// <summary>A window's parts are counted while it is read, so one far over the output ceiling is refused, not built.</summary>
+	[Test]
+	public async Task AWindowOverTheOutputCeilingIsRefused()
+	{
+		var map = TestIsolationHelpers.GenerateUniqueName("Vast");
+		await God($"@create {map}", map);
+		await God($"@world/create {map}", map);
+		await God($"@world/paint {map}/0,0:40,40=grass", "places");
+
+		foreach (var call in new[]
+		{
+			$"worlddraw({map},20,20,0,20,,type,[repeat(x,5000)])",
+			$"worlddraw({map},20,20,0,20,,type level,|,%r,[repeat(x,5000)])",
+			$"worlddraw({map},20,20,0,20,,type,|,[repeat(x,200000)])",
+			$"worldrow({map},0,0,0,40,type,[repeat(x,200000)])",
+			$"worldrow({map},0,0,0,40,type level,|,[repeat(x,200000)])",
+			$"worldmap({map},ways,[repeat(x,800000)])",
+		})
+			await Assert.That(await Eval($"strlen({call})")).IsEqualTo(ErrorMessages.Returns.OutputTooLarge).Because(call);
+
+		await Assert.That(await Eval($"worldcell({map},0,0,0,[repeat(type%b,18)])")).StartsWith("grass|grass");
+		await Assert.That(await Eval($"worldcell({map},0,0,0,[repeat(type%b,19)])")).IsEqualTo("#-1 BAD FIELD");
+	}
+
+	/// <summary>Data as deep as JSON is read, 64 levels, still fits inside a window's rows.</summary>
+	[Test]
+	public async Task DeepDataIsGivenAsJson()
+	{
+		var map = TestIsolationHelpers.GenerateUniqueName("Deep");
+		await God($"@create {map}", map);
+		await God($"@world/create {map}", map);
+		await God($"@world/paint {map}/0,0=grass", "place");
+		var data = $$$"""{"a":{{{new string('[', 63)}}}{{{new string(']', 63)}}}}""";
+		await God($"@world/data {map}/0,0={data}", "0,0,0");
+
+		await Assert.That(await Eval($"worlddraw({map},0,0,0,0,,json data)")).IsEqualTo($$$"""[[{"data":{{{data}}}}]]""");
 	}
 
 	[Test]
