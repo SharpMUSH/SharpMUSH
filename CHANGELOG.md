@@ -51,6 +51,7 @@ Two version numbers matter:
 ### Changed
 
 - The softcode skill for AI coding agents is a short `SKILL.md` with a reference file for each kind of work, and covers `when()`, `tip()`, `copy()`, `chart()`, `graph()`, `areas()`, `video()`, world map reads, and package commands and slots. Tests check that every function, command and help topic it names exists. The copy SharpMUSH.Guide publishes comes from the help export.
+- Play's terminal keeps a map of picture tiles, or any line drawn with a hundred elements or more, as plain text while it is more than two screens from the view, and draws it again before it is scrolled back to, so calling up large maps over and over no longer slows each new line. A line holding a form, tabs, a sortable table, a video or a floating picture stays drawn, as does every line in Screen reader mode.
 
 - Here on the Play page takes less room: someone idle or away is shown by a dimmer name instead of a status line, and your own portrait is marked by its accent ring alone. Hovering a dimmed name gives the status, and screen readers still hear it and "you".
 
