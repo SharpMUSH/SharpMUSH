@@ -68,6 +68,21 @@ public class AsciiOutputTests
 		await Assert.That(lines.All(line => line.All(char.IsAscii))).IsTrue();
 	}
 
+	/// <summary>A chart in the middle of a sentence is drawn for the client, not folded to a row of one character.</summary>
+	[Test]
+	public async Task AChartInASentence_KeepsItsShapeOrIsRead()
+	{
+		var text = MarkupText.Concat([
+			MarkupText.Plain("Trade "),
+			BlockLayout.Build(new Chart(ChartKind.Spark, [3, 5, 9, 4, 7, 12, 6]), 78, fluid: true),
+			MarkupText.Plain(" this week"),
+		]);
+
+		await Assert.That(Render(text, Ascii)).IsEqualTo("Trade ,-+,=#= this week");
+		await Assert.That(Render(text, new ProtocolCapabilities())).IsEqualTo("Trade ▃▄▆▃▅█▅ this week");
+		await Assert.That(Render(text, new ProtocolCapabilities(SupportsUtf8: false, ScreenReader: true))).IsEqualTo("Trade 3, 5, 9, 4, 7, 12, 6 this week");
+	}
+
 	[Test]
 	public async Task StripAccents_SendsAsciiWhateverTheClientSaid()
 	{
