@@ -3,7 +3,7 @@
   "corpus": "help",
   "id": "fill-command",
   "lookup": "@fill",
-  "since": "unreleased",
+  "since": "1.3.0",
   "aliases": [],
   "sections": []
 }

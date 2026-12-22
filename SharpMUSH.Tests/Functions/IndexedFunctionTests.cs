@@ -109,7 +109,8 @@ public class IndexedFunctionTests
 		await Assert.That(await Eval($"indexed({name},=,x,0)")).IsEqualTo(ErrorMessages.Returns.PositiveInteger);
 	}
 
-	[Test]
+	/// <summary>Kept apart from the resume test, whose resume finishes every index still building in the shared world.</summary>
+	[Test, NotInParallel(nameof(IndexedFunctionTests))]
 	public async Task ABuildingIndexAnswersIndexBuilding()
 	{
 		var name = AttributeName("IdxBuilding");
@@ -296,7 +297,7 @@ public class IndexedFunctionTests
 	}
 
 	/// <summary>What the host does at startup for an index a restart left building.</summary>
-	[Test]
+	[Test, NotInParallel(nameof(IndexedFunctionTests))]
 	public async Task ResumingFinishesABuildingIndex()
 	{
 		var name = AttributeName("IdxResume");

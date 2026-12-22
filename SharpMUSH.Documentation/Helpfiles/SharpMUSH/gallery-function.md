@@ -3,7 +3,7 @@
   "corpus": "help",
   "id": "gallery-function",
   "lookup": "gallery()",
-  "since": "unreleased",
+  "since": "1.3.0",
   "aliases": [],
   "sections": [
     {

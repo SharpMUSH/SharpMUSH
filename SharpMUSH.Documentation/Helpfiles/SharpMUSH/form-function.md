@@ -3,7 +3,7 @@
   "corpus": "help",
   "id": "form-function",
   "lookup": "form()",
-  "since": "unreleased",
+  "since": "1.3.0",
   "aliases": [],
   "sections": [
     {
