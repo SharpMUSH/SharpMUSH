@@ -1458,7 +1458,8 @@ test('the theme painted while loading goes once the page has its own', () => {
 // index.html's boot script, run against the two stores a tab reads.
 function paintBoot({ tab = {}, browser = {}, light = false }) {
     const html = readFileSync(new URL('index.html', root), 'utf8');
-    const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match => match[1]).find(text => text.includes('sharp-theme-boot'));
+    const start = html.lastIndexOf('<script>', html.indexOf('sharp-theme-boot')) + '<script>'.length;
+    const script = html.slice(start, html.indexOf('</script>', start));
     const store = values => ({ getItem: key => key in values ? JSON.stringify({ Css: values[key], Parts: {} }) : null });
     const styles = [];
     vm.runInNewContext(script, {
