@@ -9,6 +9,8 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-22
+
 ### Added
 
 - `when()` writes a moment in the reader's own time zone (their `TZ`, else their account's, from login; the browser's
@@ -37,8 +39,7 @@ Two version numbers matter:
   fields from `field()` (text, number, choice, check or several lines). Sent, a form runs its command as the player typing it, or its attribute as
   `@trigger` does, with `%0`-`%9` the answers. The portal draws the form; everyone else gets the fields in words
   and `@fill <id>`, which asks for each answer in turn, or a fill command of the game's own. Forms are kept in the
-  world, so an old copy still works, and the game checks every answer when one comes back. World format 4: a 1.2
-  server refuses a world that keeps forms.
+  world, so an old copy still works, and the game checks every answer when one comes back.
   A field can carry a hint and a width, a choice can send values other than its words, and an answer can be checked
   by an attribute of the author's (`"check"`); a form can be locked to who may send it (`"lock"`), colour its button
   with a tone and put its labels beside their boxes.
@@ -58,9 +59,9 @@ Two version numbers matter:
 
 ### Changed
 
+- World format 4, which keeps forms. The first start on 1.3.0 upgrades a world to it, and a 1.2 or older server then refuses that world, forms or not. Take a backup (`@backup`) before updating if you may want to go back.
 - The softcode skill for AI coding agents is a short `SKILL.md` with a reference file for each kind of work, and covers `when()`, `tip()`, `copy()`, `chart()`, `graph()`, `areas()`, `video()`, world map reads, and package commands and slots. Tests check that every function, command and help topic it names exists. The copy SharpMUSH.Guide publishes comes from the help export.
 - Play's terminal keeps a map of picture tiles, or any line drawn with a hundred elements or more, as plain text while it is more than two screens from the view, and draws it again before it is scrolled back to, so calling up large maps over and over no longer slows each new line. A line holding a form, tabs, a sortable table, a video or a floating picture stays drawn, as does every line in Screen reader mode.
-
 - Here on the Play page takes less room: someone idle or away is shown by a dimmer name instead of a status line, and your own portrait is marked by its accent ring alone. Hovering a dimmed name gives the status, and screen readers still hear it and "you".
 
 ### Fixed
@@ -200,7 +201,8 @@ Two version numbers matter:
 - Reverse video on `tone()` text in the portal draws a block in the tone's theme colour, with the text in the terminal's background colour, as telnet does. It no longer draws a pale block with coloured text. This works whichever of `ansi(i,...)` and `tone()` is outside.
 - A pose button a package refuses without giving a reason now says the game did not allow it, instead of showing an empty warning or nothing. Moving to another scene while the last one's buttons are still loading no longer leaves the last scene's buttons in place.
 
-[Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.2.4...HEAD
+[Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.2.4...v1.3.0
 [1.2.4]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.2.3...v1.2.4
 [1.2.3]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.2.1...v1.2.2

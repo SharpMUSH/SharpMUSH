@@ -3,7 +3,7 @@
   "corpus": "help",
   "id": "formtrigger-function",
   "lookup": "formtrigger()",
-  "since": "unreleased",
+  "since": "1.3.0",
   "aliases": [],
   "sections": [
     {
