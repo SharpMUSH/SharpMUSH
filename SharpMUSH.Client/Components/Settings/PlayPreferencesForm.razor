@@ -20,7 +20,7 @@
 @implements IDisposable
 
 @* Play's group of Game preferences, in plain controls: switches that save as they change (how Play shows the output,
-   and how a scene's story and a channel or conversation show their lines), the notification sounds, the unread mark
+   and how a scene's story and a channel or conversation show their lines, with the size a story writes its poses), the notification sounds, the unread mark
    on the tab, and the editors Play opens
    for the alerts, the input shortcuts and the channel groups, each with what it holds now. Then what belongs to this
    browser alone: screen reader mode and the saved log. The page offers the group's raw values, JSON included, under
@@ -47,6 +47,21 @@
                 on => SaveAsync(PlayPreferences.StoryNames, on))
             @Switch("story-times", Loc["PrefPlayStoryTimes"], Loc["PrefPlayStoryTimesNote"], Settings.Get(PlayPreferences.StoryTimes, true),
                 on => SaveAsync(PlayPreferences.StoryTimes, on))
+            @{ var textSize = StoryDisplay.ClampTextSize(Settings.Get(PlayPreferences.StoryTextSize, PlayPreferences.StoryTextSizeDefault)); }
+            <li class="play-prefs-item" data-key="story-text-size">
+                <div class="play-prefs-text">
+                    <span class="play-prefs-name" id="play-prefs-story-text-size">@Loc["PrefPlayStoryTextSize"]</span>
+                    <span class="play-prefs-note">@Loc["PrefPlayStoryTextSizeNote"]</span>
+                </div>
+                <MudSelect T="int" Value="textSize" ValueChanged="@(v => SaveAsync(PlayPreferences.StoryTextSize, StoryDisplay.ClampTextSize(v)))"
+                           Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="play-prefs-control"
+                           UserAttributes="@(new Dictionary<string, object?> { ["name"] = "story-text-size", ["aria-labelledby"] = "play-prefs-story-text-size" })">
+                    @foreach (var choice in StoryDisplay.TextSizeChoices(textSize))
+                    {
+                        <MudSelectItem T="int" Value="choice">@Loc["RolStoryTextSizePercent", choice]</MudSelectItem>
+                    }
+                </MudSelect>
+            </li>
             @Switch("comm-times", Loc["PrefPlayCommTimes"], Loc["PrefPlayCommTimesNote"], Settings.Get(PlayPreferences.CommTimes, true),
                 on => SaveAsync(PlayPreferences.CommTimes, on))
             @Switch("comm-classic", Loc["PrefPlayCommClassic"], Loc["PrefPlayCommClassicNote"], Settings.Get(PlayPreferences.CommClassic, false),

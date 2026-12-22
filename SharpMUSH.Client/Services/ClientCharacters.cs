@@ -69,6 +69,13 @@ public sealed class ClientCharacters
 		}
 	}
 
+	/// <summary>Connects <paramref name="character"/> beside the one in front, when it has no session yet.</summary>
+	public async Task ConnectAsync(AccountAuthService.CharacterSummary character)
+	{
+		if (!await ReadyAsync()) return;
+		await ConnectIfAbsentAsync(character);
+	}
+
 	/// <summary>Connects every shown character that has no session yet.</summary>
 	public async Task ConnectAllAsync()
 	{

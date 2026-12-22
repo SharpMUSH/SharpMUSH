@@ -6238,8 +6238,8 @@
   <data name="WkSourceLabel" xml:space="preserve">
     <value>Текст страницы (Markdown)</value>
   </data>
-  <data name="RolPoseTypesShow" xml:space="preserve">
-    <value>Показать</value>
+  <data name="RolStoryDisplay" xml:space="preserve">
+    <value>Вид</value>
   </data>
   <data name="RolPoseTypesShowReading" xml:space="preserve">
     <value>Показываемые типы поз при чтении</value>
@@ -10534,6 +10534,18 @@
   <data name="RolStoryShowTimes" xml:space="preserve">
     <value>Время</value>
   </data>
+  <data name="RolStoryTextSize" xml:space="preserve">
+    <value>Размер текста сцены</value>
+  </data>
+  <data name="RolStoryTextSizePercent" xml:space="preserve">
+    <value>{0} %</value>
+  </data>
+  <data name="RolStoryTextSmaller" xml:space="preserve">
+    <value>Мельче текст сцены</value>
+  </data>
+  <data name="RolStoryTextLarger" xml:space="preserve">
+    <value>Крупнее текст сцены</value>
+  </data>
   <data name="NavPlayCommSays" xml:space="preserve">
     <value>{0} говорит: «{1}»</value>
   </data>
@@ -10634,5 +10646,26 @@
   </data>
   <data name="AdmDbSepNameApostrophe" xml:space="preserve">
     <value>Апостроф</value>
+  </data>
+  <data name="NavClientSwitchTo" xml:space="preserve">
+    <value>Переключиться</value>
+  </data>
+  <data name="NavMailDeleteConfirm" xml:space="preserve">
+    <value>Удалить «{0}»?</value>
+  </data>
+  <data name="NavPlayChannelGag" xml:space="preserve">
+    <value>Заглушить</value>
+  </data>
+  <data name="NavPlayChannelLeave" xml:space="preserve">
+    <value>Покинуть</value>
+  </data>
+  <data name="NavPlayChannelUngag" xml:space="preserve">
+    <value>Включить звук</value>
+  </data>
+  <data name="NavPlayChannelWho" xml:space="preserve">
+    <value>Кто</value>
+  </data>
+  <data name="NavPlayOpen" xml:space="preserve">
+    <value>Открыть</value>
   </data>
 </root>

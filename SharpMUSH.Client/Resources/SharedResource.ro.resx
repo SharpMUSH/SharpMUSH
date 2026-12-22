@@ -6238,8 +6238,8 @@
   <data name="WkSourceLabel" xml:space="preserve">
     <value>Textul paginii (Markdown)</value>
   </data>
-  <data name="RolPoseTypesShow" xml:space="preserve">
-    <value>Afișează</value>
+  <data name="RolStoryDisplay" xml:space="preserve">
+    <value>Afișare</value>
   </data>
   <data name="RolPoseTypesShowReading" xml:space="preserve">
     <value>Tipuri de poze afișate la citire</value>
@@ -10534,6 +10534,18 @@
   <data name="RolStoryShowTimes" xml:space="preserve">
     <value>Ore</value>
   </data>
+  <data name="RolStoryTextSize" xml:space="preserve">
+    <value>Dimensiunea textului scenei</value>
+  </data>
+  <data name="RolStoryTextSizePercent" xml:space="preserve">
+    <value>{0} %</value>
+  </data>
+  <data name="RolStoryTextSmaller" xml:space="preserve">
+    <value>Text mai mic al scenei</value>
+  </data>
+  <data name="RolStoryTextLarger" xml:space="preserve">
+    <value>Text mai mare al scenei</value>
+  </data>
   <data name="NavPlayCommSays" xml:space="preserve">
     <value>{0} spune: „{1}”</value>
   </data>
@@ -10634,5 +10646,26 @@
   </data>
   <data name="AdmDbSepNameApostrophe" xml:space="preserve">
     <value>Apostrof</value>
+  </data>
+  <data name="NavClientSwitchTo" xml:space="preserve">
+    <value>Comută la</value>
+  </data>
+  <data name="NavMailDeleteConfirm" xml:space="preserve">
+    <value>Ștergi „{0}”?</value>
+  </data>
+  <data name="NavPlayChannelGag" xml:space="preserve">
+    <value>Ignoră</value>
+  </data>
+  <data name="NavPlayChannelLeave" xml:space="preserve">
+    <value>Părăsește</value>
+  </data>
+  <data name="NavPlayChannelUngag" xml:space="preserve">
+    <value>Nu mai ignora</value>
+  </data>
+  <data name="NavPlayChannelWho" xml:space="preserve">
+    <value>Cine</value>
+  </data>
+  <data name="NavPlayOpen" xml:space="preserve">
+    <value>Deschide</value>
   </data>
 </root>

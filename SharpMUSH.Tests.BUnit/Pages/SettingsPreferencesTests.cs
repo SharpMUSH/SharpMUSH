@@ -165,7 +165,7 @@ public class SettingsPreferencesTests : BunitContext
 		cut.WaitForElement(".play-prefs");
 
 		await Assert.That(cut.FindAll(".play-prefs-item").Select(li => li.GetAttribute("data-key")).ToList())
-			.IsEquivalentTo(["echo", "hide-pages", "hide-channels", "input-examples", "story-portraits", "story-names", "story-times",
+			.IsEquivalentTo(["echo", "hide-pages", "hide-channels", "input-examples", "story-portraits", "story-names", "story-times", "story-text-size",
 				"comm-times", "comm-classic", "sounds", "sound-pages", "sound-channels", "sound-activity", "sound-quiet", "sound-volume",
 				"sound-background", "badge", "badge-sources", "highlights", "shortcuts", "commgroups", "screen-reader", "keep-logs"]);
 		await Assert.That(cut.Find("input[name=echo]").HasAttribute("checked")).IsFalse().Because("echo starts off");

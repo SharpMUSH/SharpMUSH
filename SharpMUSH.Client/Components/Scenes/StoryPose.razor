@@ -4,6 +4,7 @@
 @using SharpMUSH.Library.Models.Portal
 @using ThemeColor = SharpMUSH.Library.Models.Portal.ThemeColor
 @inject IStringLocalizer<SharedResource> Loc
+@inject NavigationManager Navigation
 
 @* D1 §5.4 one pose in the Story view, drawn as its type's presentation says (PoseTypeInfo):
    prose   - a 44px portrait (radius 12), the name in its colour (700) and the time (12px dim), then the pose
@@ -19,12 +20,14 @@
    elsewhere. Resting the pointer on a prose pose's name opens its name card. Beside the time are the buttons packages
    add to every pose through the scene package's scene/pose-actions slot, such as the highlights package's star.
    The reader may leave out the portraits, the names or the times (StoryDisplay, cascaded by the story); a name left
-   out is still read to a screen reader. A band keeps its tile and its name, which stand for the "Name:" its text
+   out is still read to a screen reader. The reader's text size scales the pose's text (--story-text-scale), and
+   nothing else on the row. A band keeps its tile and its name, which stand for the "Name:" its text
    leaves out. *@
 @switch (Type.Layout)
 {
     case PoseTypeInfo.Band:
-        <div class="@RowClass("story-row--band", IsOoc ? "story-row--ooc" : null)" data-pose-type="@Type.Key" style="@ToneStyle">
+        <div class="@RowClass("story-row--band", IsOoc ? "story-row--ooc" : null)" data-pose-type="@Type.Key" style="@RowStyle" data-context-menu>
+            @PoseMenu
             <OocBand Name="@Pose.DisplayName" Tag="@BandTag" ImageUrl="@ImageUrl" Character="@Pose.DisplayName" Color="@SafeColor" Background="@BandBackground" Time="@(Shows.Times ? Time : null)">
                 @if (_editing)
                 {
@@ -41,7 +44,8 @@
         break;
 
     case PoseTypeInfo.Message:
-        <div class="@RowClass("story-row--message", Mine ? "story-row--mine" : null)" data-pose-type="@Type.Key" style="@ToneStyle">
+        <div class="@RowClass("story-row--message", Mine ? "story-row--mine" : null)" data-pose-type="@Type.Key" style="@RowStyle" data-context-menu>
+            @PoseMenu
             <div class="story-bubble">
                 <div class="story-head">
                     @TypeIcon
@@ -67,7 +71,8 @@
         break;
 
     case PoseTypeInfo.Aside:
-        <div class="@RowClass("story-row--aside")" data-pose-type="@Type.Key" style="@ToneStyle">
+        <div class="@RowClass("story-row--aside")" data-pose-type="@Type.Key" style="@RowStyle" data-context-menu>
+            @PoseMenu
             <div class="story-aside">
                 @BodyOrEditor
                 <div class="story-aside-meta">
@@ -93,7 +98,8 @@
         break;
 
     case PoseTypeInfo.Notice:
-        <div class="@RowClass("story-row--notice")" data-pose-type="@Type.Key" style="@ToneStyle">
+        <div class="@RowClass("story-row--notice")" data-pose-type="@Type.Key" style="@RowStyle" data-context-menu>
+            @PoseMenu
             @TypeIcon
             @if (_editing)
             {
@@ -112,7 +118,8 @@
         break;
 
     default:
-        <div class="@RowClass("story-row--prose")" data-pose-type="@Type.Key" style="@ToneStyle">
+        <div class="@RowClass("story-row--prose")" data-pose-type="@Type.Key" style="@RowStyle" data-context-menu>
+            @PoseMenu
             @if (Shows.Portraits && OnCharacter.HasDelegate)
             {
                 @* The name beside it opens the same sheet: one stop per pose for the keyboard and the reader. *@
@@ -301,7 +308,13 @@
     /// <summary>The word on the band's tile: OOC for the ooc band, as it always read, else the type's label.</summary>
     private string BandTag => IsOoc ? "OOC" : Type.Label;
 
-    private string? ToneStyle => PoseTypeStyle.Style(Type);
+    /// <summary>The row's custom properties: its type's tone, and the reader's text size when it is not the theme's.</summary>
+    private string? RowStyle => (PoseTypeStyle.Style(Type), Shows.TextScaleStyle) switch
+    {
+        (null, var scale) => scale,
+        (var tone, null) => tone,
+        var (tone, scale) => tone + " " + scale,
+    };
 
     /// <summary>The <c>Meta</c> key a radio line records its frequency under.</summary>
     public const string FrequencyMeta = "frequency";
@@ -395,6 +408,40 @@
             </span>
         }
     };
+
+    /// <summary>
+    /// What a right-click on the pose (or the menu key) offers: the author's sheet and page, the buttons packages put
+    /// beside it (a highlight's star) and Edit on the reader's own. Selected words and links keep the browser's menu.
+    /// </summary>
+    private RenderFragment PoseMenu => __builder =>
+    {
+        if (_editing) return;
+        var offered = Actions?.States.Where(state => state.Offers(Pose.Id, Pose.IsDeleted, Mine)).ToList() ?? [];
+        var person = !string.IsNullOrWhiteSpace(CardName);
+        if (!OnCharacter.HasDelegate && !person && offered.Count == 0 && !CanEdit) return;
+        <RowMenu Label="@Loc["NavRowMore", Pose.DisplayName]" Hidden="true">
+            @if (OnCharacter.HasDelegate)
+            {
+                <RowMenuItem Icon="@Icons.Material.Outlined.Badge" OnClick="Open">@Loc["NavPlayPeekProfile"]</RowMenuItem>
+            }
+            @if (person)
+            {
+                <RowMenuItem Icon="@Icons.Material.Outlined.Person" OnClick="GoToCharacter">@Loc["NavPlayGoToCharacter"]</RowMenuItem>
+            }
+            @foreach (var state in offered)
+            {
+                var on = state.IsOn(Pose.Id);
+                <RowMenuItem Icon="@(on ? AppIcons.Fill(state.Action.Icon, Icons.Material.Filled.Bolt) : AppIcons.Outline(state.Action.OffIcon is { Length: > 0 } off ? off : state.Action.Icon, Icons.Material.Outlined.Bolt))"
+                             Disabled="@state.IsPending(Pose.Id)" OnClick="() => state.ToggleAsync(Pose.Id)">@(on ? state.Action.OnLabel : state.Action.Label)</RowMenuItem>
+            }
+            @if (CanEdit)
+            {
+                <RowMenuItem Icon="@Icons.Material.Outlined.Edit" OnClick="StartEdit">@Loc["RolEditPose"]</RowMenuItem>
+            }
+        </RowMenu>
+    };
+
+    private void GoToCharacter() => Navigation.NavigateTo("/character/" + Uri.EscapeDataString(CardName));
 
     private RenderFragment EditButton => __builder =>
     {

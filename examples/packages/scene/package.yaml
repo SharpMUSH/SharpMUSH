@@ -1,7 +1,7 @@
 format: "1.28"
 package: scene
 title: "Scene System"
-version: 1.32.3
+version: 1.32.4
 authors: [SharpMUSH]
 description: "Scene Logger: pose/say/semipose capture into the Scene System, plus the +scene/* player verbs. Ships the game policy the C# engine deliberately omits, including who may be associated with a scene."
 license: MIT
@@ -526,7 +526,7 @@ objects:
         flags: [REGEXP]
       # +scene/hide <type>[=reading|playing] and +scene/show <type>[=reading|playing]: which types this reader
       # leaves out while reading a scene and while playing in one, both when neither is named. Kept on the
-      # reader, as SCENE`HIDE`<CONTEXT> and SCENE`SHOW`<CONTEXT>, so the portal's Show menus read the same choices.
+      # reader, as SCENE`HIDE`<CONTEXT> and SCENE`SHOW`<CONTEXT>, so the portal's Display menus read the same choices.
       CMD`TYPE`HIDE:
         value: |-
           $(?is)^\+scene/hi(?\:d(?\:e)?)?(?\: +([^=]*)(?\:=(.*))?)?$: think setq(type_key,lcstr(trim(%1)))[setq(type_where,u(%!/FUN`CONTEXTS,%2))]; @assert strlen(%q<type_key>)=@pemit %#=notice(SCENE,u(%!/FUN`HIDDEN`NOW,%#)); @assert member(scenetype(),%q<type_key>)=@pemit %#=notice(SCENE,No pose type called %q<type_key>. +scene/types lists them.,warn); @assert strlen(%q<type_where>)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`CONTEXT),warn); @dolist/inline %q<type_where>={&SCENE`HIDE`## %#=setunion(get(%#/SCENE`HIDE`##),%q<type_key>); &SCENE`SHOW`## %#=setdiff(get(%#/SCENE`SHOW`##),%q<type_key>)}; @assert not(words(iter(%q<type_where>,if(member(get(%#/SCENE`HIDE`%i0),%q<type_key>),,%i0))))=@pemit %#=notice(SCENE,Your choice could not be saved on your character.,warn); @pemit %#=notice(SCENE,scenetype(%q<type_key>,label) lines are hidden while [itemize(%q<type_where>)]. +scene/show %q<type_key> shows them again.,ok)
@@ -1908,13 +1908,21 @@ objects:
         - `+scene/hide <type>=reading` or `=playing` — only there
         - `+scene/show <type>` — put it back in both places; `=reading` or `=playing` for only one
 
-        Your choices are kept on your character, and the portal's Show menus read the same ones.
+        Your choices are kept on your character, and the portal's Display menus read the same ones.
 
         For example:
 
         `+scene/show ooc=reading`
 
         Output: `\[SCENE\] Done: Out of character lines show while reading.`
+
+        ## Text size in the portal
+
+        The portal's Display menu also has **Scene text size**: how large the poses are written in Play's
+        story, watching a scene live and reading one, from 80%% to 150%% of the theme's size. The smaller
+        and larger A step through the sizes, and the size between them puts it back to 100%%. It is kept on
+        your account, so it follows you to every character and browser, and Game preferences has it too.
+        It changes only the poses: the terminal and the rest of the page keep their size.
 
         ## Changing types
 

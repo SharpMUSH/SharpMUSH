@@ -44,6 +44,8 @@ Two version numbers matter:
   with a tone and put its labels beside their boxes.
   On Play a form is marked with its status for the theme to show: `incomplete` or `ready` as it is filled in,
   `sending`, then `sent` or `refused` as the game answers.
+- A scene's story has its own text size: Scene text size in the story's Display menu (a smaller and a larger A, with the size between them putting it back to the theme's), and in Game preferences › Play, sets how large the poses are written in Play's story, watching a scene live and reading one, from 80% to 150% of the theme's size (100% by default). It is kept on the account, so it follows the player to every character and browser, and it changes only the poses: the terminal, the menus and the rest of the page keep their size. `+help scene types` describes it (scene 1.32.4).
+- Right-click menus across the portal. A right-click (or the menu key, Shift+F10, or a long press where the browser sends one) opens a menu in place of the browser's own: a portrait or name in a channel or a conversation (Expand image, Go to character, Peek profile, Page); a row with a "More" button (installed, library and plugin packages, sign-in methods), which opens that row's menu; a character in Here (Look, Peek profile, Go to character, Page); an exit (Go, Look); a scene pose (Peek profile, Go to character, a package's pose buttons such as Highlight, and Edit on your own); a channel in the Play sidebar (Open, Who, Gag or Ungag, Leave); a conversation in the sidebar (Open, Peek profile, Archive or Move back to Pages); a message in the mail list (Open, Read full message, Delete); and a character on the client's rail (Switch to, Connect or Disconnect, Go to character). The menu opens at the pointer. The browser's own menu stays when Shift is held, when text is selected, in a text box, on a plain link, and on a channel message's words.
 
 ### Fixed
 
@@ -51,6 +53,7 @@ Two version numbers matter:
   its row: it is drawn in a cell of the width the game counted for it, so maps, tables and ANSI art stay lined up.
 - An MXP client that answers the game's question about what it renders now gets the link side of `iflink()`; the game
   never asked it about `SEND`, so it always got the text for clients without links.
+- Listings in a panel or section (`@mail`, mail aliases, `@snapshot`, `@recover/list`, `@storage`, `@feed` members, `@package/list`, the queue report and others) give their spare width to the column of text that wraps, such as a message's subject, rather than to a date or number after it. In the portal a subject or sender no longer wraps while there is room beside it; columns that do not grow keep the width their text needs (MarkupString 2.36.0).
 - In Play and the web terminal, a right-click on a command menu (such as a message's subject in `@mail`) opens the menu instead of the browser's own. A right-click or the menu key lists the menu even when it has one command, so it never runs a command by itself. A command menu now looks different from a command link: a solid underline and the menu pointer, where a link keeps its dotted underline.
 
 ## [1.2.4] - 2026-12-21

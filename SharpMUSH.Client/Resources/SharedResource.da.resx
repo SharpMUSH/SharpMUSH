@@ -6238,8 +6238,8 @@
   <data name="WkSourceLabel" xml:space="preserve">
     <value>Sidetekst (Markdown)</value>
   </data>
-  <data name="RolPoseTypesShow" xml:space="preserve">
-    <value>Vis</value>
+  <data name="RolStoryDisplay" xml:space="preserve">
+    <value>Visning</value>
   </data>
   <data name="RolPoseTypesShowReading" xml:space="preserve">
     <value>Posetyper, der vises ved læsning</value>
@@ -10534,6 +10534,18 @@
   <data name="RolStoryShowTimes" xml:space="preserve">
     <value>Tidspunkter</value>
   </data>
+  <data name="RolStoryTextSize" xml:space="preserve">
+    <value>Tekststørrelse i scenen</value>
+  </data>
+  <data name="RolStoryTextSizePercent" xml:space="preserve">
+    <value>{0} %</value>
+  </data>
+  <data name="RolStoryTextSmaller" xml:space="preserve">
+    <value>Mindre scenetekst</value>
+  </data>
+  <data name="RolStoryTextLarger" xml:space="preserve">
+    <value>Større scenetekst</value>
+  </data>
   <data name="NavPlayCommSays" xml:space="preserve">
     <value>{0} siger: "{1}"</value>
   </data>
@@ -10634,5 +10646,26 @@
   </data>
   <data name="AdmDbSepNameApostrophe" xml:space="preserve">
     <value>Apostrof</value>
+  </data>
+  <data name="NavClientSwitchTo" xml:space="preserve">
+    <value>Skift til</value>
+  </data>
+  <data name="NavMailDeleteConfirm" xml:space="preserve">
+    <value>Slet “{0}”?</value>
+  </data>
+  <data name="NavPlayChannelGag" xml:space="preserve">
+    <value>Dæmp</value>
+  </data>
+  <data name="NavPlayChannelLeave" xml:space="preserve">
+    <value>Forlad</value>
+  </data>
+  <data name="NavPlayChannelUngag" xml:space="preserve">
+    <value>Fjern dæmpning</value>
+  </data>
+  <data name="NavPlayChannelWho" xml:space="preserve">
+    <value>Hvem</value>
+  </data>
+  <data name="NavPlayOpen" xml:space="preserve">
+    <value>Åbn</value>
   </data>
 </root>

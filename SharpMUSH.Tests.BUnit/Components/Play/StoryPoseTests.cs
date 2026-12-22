@@ -502,6 +502,36 @@ public class StoryPoseTests : TrackingBunitContext
 	}
 
 	[Test]
+	public async Task TheReadersTextSize_ScalesEveryPresentation_AndKeepsTheTypesTone()
+	{
+		IRenderedComponent<CascadingValue<StoryDisplay>> With(int size, ScenePoseView pose, PoseTypeInfo? type = null) =>
+			Render<CascadingValue<StoryDisplay>>(p => p
+				.Add(x => x.Value, StoryDisplay.All with { TextSize = size })
+				.AddChildContent<StoryPose>(row => row.Add(x => x.Pose, pose).Add(x => x.PoseType, type)));
+
+		await Assert.That(With(100, Pose()).Find(".story-row").GetAttribute("style")).IsNull()
+			.Because("the theme's size needs no property");
+		await Assert.That(With(90, Pose()).Find(".story-row").GetAttribute("style")).IsEqualTo("--story-text-scale: 0.9;");
+		var band = With(150, Pose(type: "ooc"), Ooc).Find(".story-row").GetAttribute("style") ?? "";
+		await Assert.That(band).Contains("--pose-tone:").And.Contains("--story-text-scale: 1.5;");
+	}
+
+	[Test]
+	public async Task ATextSizeOutsideTheRange_IsKeptWithinIt()
+	{
+		await Assert.That((StoryDisplay.All with { TextSize = 400 }).TextSize).IsEqualTo(150);
+		await Assert.That((StoryDisplay.All with { TextSize = 10 }).TextSize).IsEqualTo(80);
+		await Assert.That(StoryDisplay.TextSizeChoices(120)).IsEquivalentTo(new[] { 80, 90, 100, 110, 120, 125, 150 },
+			TUnit.Assertions.Enums.CollectionOrdering.Matching).Because("a size set as a raw value is offered in its place");
+		await Assert.That(StoryDisplay.LargerTextSize(100)).IsEqualTo(110);
+		await Assert.That(StoryDisplay.SmallerTextSize(100)).IsEqualTo(90);
+		await Assert.That(StoryDisplay.LargerTextSize(120)).IsEqualTo(125).Because("a raw size steps to the next size offered");
+		await Assert.That(StoryDisplay.SmallerTextSize(120)).IsEqualTo(110);
+		await Assert.That(StoryDisplay.LargerTextSize(150)).IsEqualTo(150).Because("the largest stays");
+		await Assert.That(StoryDisplay.SmallerTextSize(80)).IsEqualTo(80).Because("the smallest stays");
+	}
+
+	[Test]
 	public async Task ABand_KeepsItsTileAndName_WithTheTimeLeftOut()
 	{
 		var cut = Render<CascadingValue<StoryDisplay>>(p => p

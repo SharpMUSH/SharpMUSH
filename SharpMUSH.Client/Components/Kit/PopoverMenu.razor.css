@@ -2,3 +2,13 @@
     position: relative;
     display: inline-flex;
 }
+
+/* A RowMenu with no button of its own (Hidden): out of the flow, so a grid or a list around the row it serves keeps
+   its cells. The panel is in the top layer, which nothing here clips. */
+.kit-popmenu--hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}

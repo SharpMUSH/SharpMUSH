@@ -160,7 +160,7 @@
 	background: var(--surface-2);
 	color: var(--text);
 	font: inherit;
-	font-size: var(--text-base);
+	font-size: calc(var(--text-base) * var(--story-text-scale, 1));
 	line-height: 1.6;
 	resize: vertical;
 }
@@ -215,8 +215,9 @@
 }
 
 /* A pose keeps its line breaks and spacing (%r, %b): a multi-line pose is written that way on purpose. */
+/* The reader's text size (StoryDisplay.TextSize) scales the pose's words, never its name, time or buttons. */
 .story-body {
-	font-size: var(--text-base);
+	font-size: calc(var(--text-base) * var(--story-text-scale, 1));
 	line-height: 1.6;
 	color: var(--text);
 	white-space: pre-wrap;
@@ -224,7 +225,7 @@
 }
 
 .story-row--band .story-body {
-	font-size: var(--text-base);
+	font-size: calc(var(--text-base) * var(--story-text-scale, 1));
 }
 
 /* A prose type with a tone writes its words in it. */
@@ -267,7 +268,7 @@
 }
 
 .story-row--message .story-body {
-	font-size: var(--text-base);
+	font-size: calc(var(--text-base) * var(--story-text-scale, 1));
 }
 
 /* aside: a stage direction, no portrait: centred, italic, the name small beneath. */
@@ -312,7 +313,7 @@
 }
 
 .story-row--notice .story-body {
-	font-size: var(--text-sm);
+	font-size: calc(var(--text-sm) * var(--story-text-scale, 1));
 	line-height: 1.5;
 	color: var(--text-dim);
 	min-width: 0;

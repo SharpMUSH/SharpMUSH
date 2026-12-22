@@ -6238,8 +6238,8 @@
   <data name="WkSourceLabel" xml:space="preserve">
     <value>Tekst stranice (Markdown)</value>
   </data>
-  <data name="RolPoseTypesShow" xml:space="preserve">
-    <value>Prikaži</value>
+  <data name="RolStoryDisplay" xml:space="preserve">
+    <value>Prikaz</value>
   </data>
   <data name="RolPoseTypesShowReading" xml:space="preserve">
     <value>Vrste poza za prikaz pri čitanju</value>
@@ -10534,6 +10534,18 @@
   <data name="RolStoryShowTimes" xml:space="preserve">
     <value>Vremena</value>
   </data>
+  <data name="RolStoryTextSize" xml:space="preserve">
+    <value>Veličina teksta scene</value>
+  </data>
+  <data name="RolStoryTextSizePercent" xml:space="preserve">
+    <value>{0} %</value>
+  </data>
+  <data name="RolStoryTextSmaller" xml:space="preserve">
+    <value>Manji tekst scene</value>
+  </data>
+  <data name="RolStoryTextLarger" xml:space="preserve">
+    <value>Veći tekst scene</value>
+  </data>
   <data name="NavPlayCommSays" xml:space="preserve">
     <value>{0} kaže: „{1}”</value>
   </data>
@@ -10634,5 +10646,26 @@
   </data>
   <data name="AdmDbSepNameApostrophe" xml:space="preserve">
     <value>Apostrof</value>
+  </data>
+  <data name="NavClientSwitchTo" xml:space="preserve">
+    <value>Prebaci na</value>
+  </data>
+  <data name="NavMailDeleteConfirm" xml:space="preserve">
+    <value>Izbrisati „{0}”?</value>
+  </data>
+  <data name="NavPlayChannelGag" xml:space="preserve">
+    <value>Utišaj</value>
+  </data>
+  <data name="NavPlayChannelLeave" xml:space="preserve">
+    <value>Napusti</value>
+  </data>
+  <data name="NavPlayChannelUngag" xml:space="preserve">
+    <value>Poništi utišavanje</value>
+  </data>
+  <data name="NavPlayChannelWho" xml:space="preserve">
+    <value>Tko</value>
+  </data>
+  <data name="NavPlayOpen" xml:space="preserve">
+    <value>Otvori</value>
   </data>
 </root>

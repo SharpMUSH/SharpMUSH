@@ -64,7 +64,7 @@
         }
         @if (OnShowTimesChanged.HasDelegate || OnClassicChanged.HasDelegate)
         {
-            <div class="comm-display" role="group" aria-label="@Loc["RolPoseTypesShow"]">
+            <div class="comm-display" role="group" aria-label="@Loc["RolStoryDisplay"]">
                 @if (OnShowTimesChanged.HasDelegate)
                 {
                     <DisplayToggle Name="times" Icon="@Icons.Material.Outlined.Schedule" Label="@Loc["PrefPlayCommTimes"]" On="ShowTimes" OnToggle="OnShowTimesChanged" />
@@ -159,7 +159,7 @@
                     else if (StartsGroup(i))
                     {
                         var end = GroupEnd(i);
-                        <div class="comm-group @RunClass(line)" style="@RunStyle(line)">
+                        <div class="comm-group @RunClass(line)" style="@RunStyle(line)" data-context-menu>
                             <PortraitMenu Name="@line.From" Character="@line.FromObjId" AvatarClass="comm-avatar"
                                           OnExpand="ExpandPortrait" OnPeek="OnPeek" OnPage="OnPage" />
                             <div class="comm-body">
@@ -170,7 +170,7 @@
                                 </div>
                                 @for (var j = i; j <= end; j++)
                                 {
-                                    <div class="comm-text">@Body(_lines[j])</div>
+                                    <div class="comm-text" data-context-skip>@Body(_lines[j])</div>
                                 }
                             </div>
                         </div>
@@ -195,7 +195,7 @@
                     <ul class="comm-members-list">
                         @foreach (var member in members)
                         {
-                            <li class="comm-member" @key="member.ObjId">
+                            <li class="comm-member" @key="member.ObjId" data-context-menu>
                                 <PortraitMenu Name="@member.Name" Character="@member.ObjId" AvatarClass="comm-avatar comm-avatar--small"
                                               ButtonClass="comm-member-button" OnExpand="ExpandPortrait" OnPeek="OnPeek" OnPage="OnPage">
                                     <span class="comm-member-name">@member.Name</span>
