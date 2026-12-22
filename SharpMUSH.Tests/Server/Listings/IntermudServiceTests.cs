@@ -193,6 +193,42 @@ public class IntermudServiceTests
 		await Assert.That(saved).IsEqualTo(new IntermudListingData(true, "Example MUSH", harness.RouterText, 0));
 	}
 
+	/// <summary>
+	/// A join that lands while the service is still reading the settings, as at server start, is acted on: the read
+	/// here answers "not joined" only after the join was saved.
+	/// </summary>
+	[Test]
+	public async Task AJoinWhileTheSettingsAreBeingReadIsNotMissed()
+	{
+		await using var harness = new Harness();
+		IntermudListingData? saved = null;
+		var reading = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		var firstRead = new TaskCompletionSource<IntermudListingData?>(TaskCreationOptions.RunContinuationsAsynchronously);
+		harness.ServerData.SetExpandedServerDataAsync(Arg.Any<IntermudListingData>(), Arg.Any<bool>())
+			.Returns(call =>
+			{
+				saved = call.Arg<IntermudListingData>();
+				return ValueTask.CompletedTask;
+			});
+		harness.ServerData.GetExpandedServerDataAsync<IntermudListingData>().Returns(
+			_ =>
+			{
+				reading.SetResult();
+				return new ValueTask<IntermudListingData?>(firstRead.Task);
+			},
+			_ => ValueTask.FromResult(saved));
+
+		using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+		await harness.Service.StartAsync(CancellationToken.None);
+		await reading.Task.WaitAsync(timeout.Token);
+		await harness.Service.JoinAsync();
+		firstRead.SetResult(null);
+
+		using var client = await harness.Router.AcceptTcpClientAsync(timeout.Token);
+		var startup = (List<object?>)(await MudMode.ReadPacketAsync(client.GetStream(), timeout.Token))!;
+		await Assert.That(startup[2]).IsEqualTo("Example MUSH");
+	}
+
 	[Test]
 	public async Task AStartupReplyWithoutAPasswordIsNotAJoin()
 	{
