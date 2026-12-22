@@ -8,7 +8,8 @@ namespace SharpMUSH.Library.Markup;
 /// The part of Mermaid's flowchart syntax <c>graph()</c> and <c>mermaid_json()</c> read: the <c>flowchart</c> or
 /// <c>graph</c> header and its direction, nodes with a label in <c>[ ]</c>, <c>( )</c> or <c>{ }</c>, the edges
 /// <c>--&gt;</c>, <c>---</c>, <c>-.-&gt;</c> and <c>==&gt;</c>, and an edge label written <c>--&gt;|text|</c>.
-/// Statements end at <c>;</c> or a line break, and a statement starting <c>%%</c> is a comment. Anything else is
+/// Statements end at a <c>;</c> outside a label or at a line break, and a statement starting <c>%%</c> is a comment. Ids
+/// ignore case, as the graph functions' names do, so two that differ only by case are refused. Anything else is
 /// refused with the line it is on, rather than drawn with parts missing: <c>click</c> above all, since a link
 /// written by whoever sent the text would be a command link the author never wrote.
 /// </summary>
@@ -59,13 +60,34 @@ public static partial class MermaidFlowchart
 		var lines = text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
 		for (var i = 0; i < lines.Length; i++)
 		{
-			foreach (var piece in lines[i].Split(';'))
-			{
-				var statement = piece.Trim();
-				if (statement.Length == 0 || statement.StartsWith("%%", StringComparison.Ordinal)) continue;
+			foreach (var statement in Pieces(lines[i]).Select(piece => piece.Trim())
+				.Where(statement => statement.Length > 0 && !statement.StartsWith("%%", StringComparison.Ordinal)))
 				yield return (i + 1, statement);
+		}
+	}
+
+	/// <summary>A line cut at each <c>;</c> outside a label: one in <c>[ ]</c>, <c>( )</c>, <c>{ }</c>, <c>| |</c> or quotes is the label's.</summary>
+	private static IEnumerable<string> Pieces(string line)
+	{
+		var start = 0;
+		var depth = 0;
+		var quoted = false;
+		var piped = false;
+		for (var i = 0; i < line.Length; i++)
+		{
+			switch (line[i])
+			{
+				case '"': quoted = !quoted; break;
+				case '|' when !quoted && depth == 0: piped = !piped; break;
+				case '[' or '(' or '{' when !quoted && !piped: depth++; break;
+				case ']' or ')' or '}' when !quoted && !piped && depth > 0: depth--; break;
+				case ';' when !quoted && !piped && depth == 0:
+					yield return line[start..i];
+					start = i + 1;
+					break;
 			}
 		}
+		yield return line[start..];
 	}
 
 	/// <summary>A chain of nodes joined by edges, added to <paramref name="nodes"/> and <paramref name="edges"/>; false when it is not one.</summary>
@@ -109,7 +131,9 @@ public static partial class MermaidFlowchart
 			: match.Groups["diamond"].Success ? (match.Groups["diamond"].Value, GraphShape.Diamond)
 			: ((string?)null, GraphShape.Box);
 
-		var index = nodes.FindIndex(node => node.Id == id);
+		// A graph's names ignore case, so two ids that differ only by case would be one node: refused rather than merged.
+		var index = nodes.FindIndex(node => string.Equals(node.Id, id, StringComparison.OrdinalIgnoreCase));
+		if (index >= 0 && nodes[index].Id != id) return null;
 		if (index < 0) nodes.Add(new Node(id, label is null ? null : Unquote(label), shape));
 		else if (label is not null) nodes[index] = new Node(id, Unquote(label), shape);
 		return id;

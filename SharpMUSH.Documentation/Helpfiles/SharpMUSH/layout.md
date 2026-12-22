@@ -132,7 +132,7 @@ The elements web pages are built from. The portal draws each as its web element;
 | [VIDEO()] | a clip the portal plays |
 | [WHEN()], [TIP()] and [COPY()] | a moment in the reader's zone, an explanation on hover, a copy button |
 
-Every layout takes `"class"` and `"id"` options for a portal stylesheet; see [LAYOUT NAMES].
+Each layout with a JSON options argument takes `"class"` and `"id"` options for a portal stylesheet; see [LAYOUT NAMES].
 
 ## Text and nesting
 

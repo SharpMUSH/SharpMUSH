@@ -20,32 +20,16 @@ namespace SharpMUSH.Implementation.Functions;
 /// </summary>
 public partial class Functions
 {
-	/// <summary>when()'s settings: the moment and how it is written.</summary>
-	private sealed record WhenSettings(TimeStyle Style)
-	{
-		public bool Milliseconds { get; init; }
-		public string? Pattern { get; init; }
-		public string? Ahead { get; init; }
-		public string? Past { get; init; }
-	}
-
-	private static OptionSchema<WhenSettings> WhenSchema { get; } = OptionSchema<WhenSettings>.Empty
-		.Choice("unit", new Dictionary<string, bool> { ["s"] = false, ["ms"] = true }, (settings, ms) => settings with { Milliseconds = ms })
-		.Choice("style", Names<TimeStyle>(), (settings, style) => settings with { Style = style })
-		.Custom("format", (settings, value) => value.ToPlainText().Trim() is var format
-			&& (TimeMarkup.Forms.TryGetValue(format, out var named) ? named : format) is var pattern && TimeMarkup.IsPattern(pattern)
-				? settings with { Pattern = pattern }
-				: new Error<string>("#-1 INVALID TIME FORMAT"))
-		.NonEmptyText("ahead", (settings, words) => settings with { Ahead = words.ToPlainText().Trim() })
-		.NonEmptyText("past", (settings, words) => settings with { Past = words.ToPlainText().Trim() });
+	private static readonly IReadOnlyDictionary<string, TimeStyle> TimeStyles = Names<TimeStyle>();
 
 	/// <summary>
-	/// <c>when(&lt;time&gt;[, &lt;zone&gt;[, &lt;options&gt;]])</c> — a moment, which the portal shows in the reader's own
-	/// zone and a telnet reader in the zone they set (<c>TZ</c>), or else in <c>&lt;zone&gt;</c>. The time is Unix
-	/// seconds, milliseconds with <c>"unit":"ms"</c>, or a date and time, read in <c>&lt;zone&gt;</c> unless it names an
-	/// offset. <c>&lt;zone&gt;</c> is an IANA name or an offset; empty, the game's.
+	/// <c>when(&lt;time&gt;[, &lt;zone&gt;[, &lt;style&gt;[, &lt;format&gt;[, &lt;ahead&gt;[, &lt;past&gt;]]]]])</c> — a moment, which the
+	/// portal shows in the reader's own zone and a telnet reader in the zone they set (<c>TZ</c>), or else in
+	/// <c>&lt;zone&gt;</c>. The time is Unix seconds, milliseconds when it has 12 digits or more, or a date and time, read
+	/// in <c>&lt;zone&gt;</c> unless it names an offset. <c>&lt;zone&gt;</c> is an IANA name or an offset; empty, the game's.
+	/// Every argument after the time may be empty, for its default.
 	/// </summary>
-	[SharpFunction(Name = "when", MinArgs = 1, MaxArgs = 3, Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic, ParameterNames = ["time", "zone", "options"])]
+	[SharpFunction(Name = "when", MinArgs = 1, MaxArgs = 6, Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic, ParameterNames = ["time", "zone", "style", "format", "ahead", "past"])]
 	public ValueTask<CallState> When(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var args = parser.CurrentState.ArgumentsOrdered;
@@ -53,39 +37,57 @@ public partial class Functions
 		var zone = zoneText.Length == 0 ? TimeZoneInfo.Local : null;
 		if (zone is null && !TimeMarkup.TryParseZone(zoneText, out zone)) return ValueTask.FromResult(new CallState("#-1 UNKNOWN TIME ZONE"));
 
-		return ValueTask.FromResult(WhenSchema.Apply(Arg(args, 2), new WhenSettings(TimeStyle.Both)) switch
+		var styleText = Arg(args, 2).ToPlainText().Trim();
+		var style = TimeStyle.Both;
+		if (styleText.Length > 0 && !TimeStyles.TryGetValue(styleText, out style)) return ValueTask.FromResult(new CallState("#-1 INVALID TIME STYLE"));
+
+		var format = Arg(args, 3).ToPlainText().Trim();
+		var pattern = format.Length == 0 ? null : TimeMarkup.Forms.TryGetValue(format, out var named) ? named : format;
+		if (pattern is not null && !TimeMarkup.IsPattern(pattern)) return ValueTask.FromResult(new CallState("#-1 INVALID TIME FORMAT"));
+
+		var mark = new TimeMarkup(0, zoneText.Length == 0 ? zone.Id : zoneText, style)
 		{
-			WhenSettings settings => Moment(parser, Arg(args, 0).ToPlainText().Trim(), zoneText.Length == 0 ? zone.Id : zoneText, zone, settings),
-			Error<string> error => new CallState(error.Value),
-		});
+			Pattern = pattern,
+			Ahead = Words(Arg(args, 4)),
+			Past = Words(Arg(args, 5)),
+		};
+		return ValueTask.FromResult(Moment(parser, Arg(args, 0).ToPlainText().Trim(), zone, mark));
+
+		static string? Words(MString text) => text.ToPlainText().Trim() is { Length: > 0 } words ? words : null;
 	}
 
-	private static CallState Moment(IMUSHCodeParser parser, string time, string zoneName, TimeZoneInfo zone, WhenSettings settings)
+	private static CallState Moment(IMUSHCodeParser parser, string time, TimeZoneInfo zone, TimeMarkup mark)
 	{
-		if (InstantOf(time, zone, settings.Milliseconds) is not long milliseconds || milliseconds < TimeMarkup.MinMilliseconds || milliseconds > TimeMarkup.MaxMilliseconds)
+		if (InstantOf(time, zone) is not long milliseconds || milliseconds < TimeMarkup.MinMilliseconds || milliseconds > TimeMarkup.MaxMilliseconds)
 			return new CallState("#-1 INVALID TIME");
-		if (settings.Style is TimeStyle.Relative or TimeStyle.Countdown && SideEffectFreeEvaluation.RefuseNonDeterministic())
+		if (mark.Style is TimeStyle.Relative or TimeStyle.Countdown && SideEffectFreeEvaluation.RefuseNonDeterministic())
 			return new CallState(ErrorMessages.Returns.FunctionDisabled);
 
 		var now = parser.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow();
-		var mark = new TimeMarkup(milliseconds, zoneName, settings.Style) { Pattern = settings.Pattern, Ahead = settings.Ahead, Past = settings.Past };
-		return new CallState(MarkupText.When(mark, now));
+		return new CallState(MarkupText.When(mark with { Milliseconds = milliseconds }, now));
 	}
 
-	/// <summary>The moment <paramref name="time"/> names, in milliseconds since the Unix epoch, or null when it names none.</summary>
-	private static long? InstantOf(string time, TimeZoneInfo zone, bool milliseconds)
+	/// <summary>A whole number this many digits long or longer is milliseconds: seconds reach 12 digits only past the year 33,000.</summary>
+	private const int MillisecondDigits = 12;
+
+	/// <summary>The moment <paramref name="time"/> names, in milliseconds since the Unix epoch, or null when it names none a moment can be.</summary>
+	private static long? InstantOf(string time, TimeZoneInfo zone)
 	{
+		// Seconds are checked against the range in seconds before they are multiplied, so the product cannot overflow.
 		if (long.TryParse(time, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var whole))
-			return milliseconds ? whole : whole is > long.MaxValue / 1000 or < long.MinValue / 1000 ? null : whole * 1000;
-		if (!milliseconds && decimal.TryParse(time, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var fraction)
-			&& Math.Abs(fraction) < long.MaxValue / 1000)
-			return (long)Math.Round(fraction * 1000);
+			return time.TrimStart('-', '+').Length >= MillisecondDigits ? whole
+				: whole >= TimeMarkup.MinMilliseconds / 1000 && whole <= TimeMarkup.MaxMilliseconds / 1000 ? whole * 1000 : null;
+		if (decimal.TryParse(time, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var fraction))
+			return decimal.Round(fraction * 1000) is var rounded && rounded >= TimeMarkup.MinMilliseconds && rounded <= TimeMarkup.MaxMilliseconds ? (long)rounded : null;
 		if (!DateTime.TryParse(time, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces | DateTimeStyles.RoundtripKind, out var written))
 			return null;
+		if (written.Kind != DateTimeKind.Unspecified) return new DateTimeOffset(written.ToUniversalTime()).ToUnixTimeMilliseconds();
 
-		return written.Kind == DateTimeKind.Unspecified
-			? new DateTimeOffset(written, zone.GetUtcOffset(written)).ToUnixTimeMilliseconds()
-			: new DateTimeOffset(written.ToUniversalTime()).ToUnixTimeMilliseconds();
+		// A time written with no zone is in the zone given; near the ends of the calendar its UTC moment can fall outside it.
+		var utc = written.Ticks - zone.GetUtcOffset(written).Ticks;
+		return utc >= DateTime.MinValue.Ticks && utc <= DateTime.MaxValue.Ticks
+			? new DateTimeOffset(utc, TimeSpan.Zero).ToUnixTimeMilliseconds()
+			: null;
 	}
 
 	/// <summary>
@@ -252,18 +254,20 @@ public partial class Functions
 			Shape = settings.Shapes.GetValueOrDefault(id),
 			Highlight = settings.Highlight.Contains(id),
 		});
-		var edges = ids.SelectMany(from => graph.LinksOf(from).Select(to => new GraphEdge(from, to)
+		// A graph's names ignore case, as the graph functions do; each node is drawn under the spelling it was first named by.
+		var spelling = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+		foreach (var id in ids) spelling.TryAdd(id, id);
+		var edges = ids.SelectMany(from => graph.LinksOf(from).Select(link => spelling[link]).Select(to => new GraphEdge(from, to)
 		{
 			Label = settings.EdgeLabels.TryGetValue($"{from}>{to}", out var given) ? Inline(given)
 				: graph.EdgeText(from, to, "label") is { Length: > 0 } written ? MarkupText.Plain(written) : null,
 			Line = graph.EdgeText(from, to, "line") is { } line && Names<GraphLine>().TryGetValue(line.ToLowerInvariant(), out var style) ? style : GraphLine.Arrow,
 		}));
 
-		var known = new HashSet<string>(ids, StringComparer.OrdinalIgnoreCase);
 		var drawn = new Graph([.. nodes], [.. edges])
 		{
 			Direction = settings.Direction ?? GraphDirection.Down,
-			Start = [.. settings.Start.Where(known.Contains)],
+			Start = [.. settings.Start.Where(spelling.ContainsKey).Select(start => spelling[start])],
 		};
 		return Finish(parser, drawn, settings.Width, theme: settings.Theme, name: settings.Name);
 	}
@@ -338,7 +342,8 @@ public partial class Functions
 
 	private static OptionSchema<Laid<Areas>> AreasSchema { get; } = InnerBorder(Named(OptionSchema<Laid<Areas>>.Empty))
 		.Width((laid, width) => laid with { Width = width })
-		.Int("gap", 0, LayoutOptionGroups.MaxGap, (laid, gap) => laid with { Block = laid.Block with { Gap = gap } });
+		.Int("gap", 0, LayoutOptionGroups.MaxGap, (laid, gap) => laid with { Block = laid.Block with { Gap = gap } })
+		.Flag("joined", (laid, joined) => laid with { Block = laid.Block with { Joined = joined } });
 
 	/// <summary>
 	/// <c>areas(&lt;options&gt;, &lt;template&gt;, &lt;name1&gt;, &lt;block1&gt;[, ... &lt;nameN&gt;, &lt;blockN&gt;])</c> — blocks

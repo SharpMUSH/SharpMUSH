@@ -590,7 +590,8 @@
     public async Task<bool> SendFormAsync(string id, string?[] answers)
     {
         if (string.IsNullOrWhiteSpace(id) || !CanType) return false;
-        await Terminal.SendControlAsync(ControlFrames.Form(id, answers));
+        // A frame the socket server does not read, or that a full send buffer dropped, was not sent: the form is not "sending".
+        if (!await Terminal.SendControlAsync(ControlFrames.Form(id, answers))) return false;
         await JumpToLatestAsync();
         return true;
     }

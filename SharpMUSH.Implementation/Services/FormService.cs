@@ -54,8 +54,13 @@ public sealed class FormService(
 	public async ValueTask SubmitAsync(long handle, string? transport, IConnectionService.BindingLifetime binding, AnySharpObject player,
 		SharpForm form, IReadOnlyList<string?> values)
 	{
-		// Like an @input answer, a form belongs to the character binding it was sent under.
-		if (!Holds(handle, binding, player)) return;
+		// Like an @input answer, a form belongs to the character binding it was sent under. The tab that sent it is
+		// told it was refused, so it does not wait on "sending"; nothing is said, as the tab now plays someone else.
+		if (!Holds(handle, binding, player))
+		{
+			await MarkAsync(handle, form.Id, RefusedStatus);
+			return;
+		}
 		if (await Refusal(player, form) is { } refused)
 		{
 			await Refuse(handle, transport, form.Id, refused);
@@ -423,7 +428,11 @@ public sealed class FormService(
 			CurrentEvaluation = DBAttribute.Of(self, chain[^1]),
 		};
 		// Checked after the lookups, and again by the scheduler when the queued attribute starts.
-		if (!Holds(handle, binding, player)) return false;
+		if (!Holds(handle, binding, player))
+		{
+			await MarkAsync(handle, form.Id, RefusedStatus);
+			return false;
+		}
 		return await Admitted(handle, form, await scheduler.Value.AdmitCommandList(chain[^1].Value, state));
 	}
 

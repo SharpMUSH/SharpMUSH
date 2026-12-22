@@ -1,22 +1,23 @@
 # when()
 <!-- since: unreleased -->
 
-`when(<time>[, <zone>[, <options>]])`
+`when(<time>[, <zone>[, <style>[, <format>[, <ahead>[, <past>]]]]])`
 
-A moment, which each reader sees in their own time zone: the portal in the browser's, a telnet client in the one their `TZ` attribute names (else their account's), and anyone who set none in *<zone>*. *<time>* is Unix seconds, or a date and time such as `2026-12-24 20:00`, read in *<zone>* unless it names an offset. *<zone>* is a zone name (`America/Chicago`) or an offset (`+02:00`, `UTC-6`); empty, the game's. An unknown one is `#-1 UNKNOWN TIME ZONE`.
+A moment, which each reader sees in their own time zone: the portal in the browser's, a telnet client in the one their `TZ` attribute names (else their account's), and anyone who set none in *<zone>*. *<time>* is Unix seconds, or milliseconds when it has 12 digits or more (as JavaScript and Discord write them), or a date and time such as `2026-12-24 20:00`, read in *<zone>* unless it names an offset. *<zone>* is a zone name (`America/Chicago`) or an offset (`+02:00`, `UTC-6`); empty, the game's. An unknown one is `#-1 UNKNOWN TIME ZONE`.
 
-Options (the last argument, which may be empty):
-- `"style":"<style>"` - `both` (the default), `date`, `time`, `relative` (*in 3 days*) or `countdown` (*in 3 days 1 hour*, ticking in the portal; *started 5 minutes ago* once past).
-- `"format":"<pattern>"` - a [TIMEFMT()] pattern, or `iso`, `rfc`, `short` or `long`, for `date`, `time` and `both`. `$e` is the day without its 0, `$z` the offset as `-0600`, `$N` as `UTC-6`.
-- `"ahead":"<words>"`, `"past":"<words>"` - what a relative time says instead of *in* and *ago*: `due in`, `overdue by`.
-- `"unit":"ms"` - *<time>* is in milliseconds, as JavaScript and Discord write them.
+Every argument after *<time>* may be left empty for its default:
+- *<style>* - `both` (the default), `date`, `time`, `relative` (*in 3 days*) or `countdown` (*in 3 days 1 hour*, ticking in the portal; *started 5 minutes ago* once past). Any other is `#-1 INVALID TIME STYLE`.
+- *<format>* - a [TIMEFMT()] pattern, or `iso`, `rfc`, `short` or `long`, for `date`, `time` and `both`. `$e` is the day without its 0, `$z` the offset as `-0600`, `$N` as `UTC-6`. A comma in a pattern needs a `\`.
+- *<ahead>*, *<past>* - what a relative time says instead of *in* and *ago*: `due in`, `overdue by`.
 
 ### Examples
 ```sharp
 > think when(1798164000,America/Chicago)
 Thu 24 Dec 2026 20:00 UTC-6
-> think when(2026-12-24 20:00,America/Chicago,{{"format":"long"}})
+> think when(2026-12-24 20:00,America/Chicago,,long)
 Thursday 24 December 2026, 20:00 UTC-6
+> think when(1798164000000,UTC,time)
+02:00 UTC
 ```
 
 ::: seealso
@@ -177,6 +178,7 @@ Blocks in the named regions of *<template>*, as a page lays out a sheet: `|` spl
 
 Options (the first argument, which may be empty):
 - `"gap":<n>` - spaces between the columns; two by default.
+- `"joined":true` - the regions in one box with shared edges, each region's title in the line above it, in the portal and a telnet client alike; regions too narrow to sit side by side stack inside it.
 - `"border":"<style>"` and the border pieces - see [LAYOUT BORDERS]. They set the border of every box and rule inside that names none.
 - `"theme":"<theme>"` and `"width":<n>` - see [LAYOUT FUNCTIONS].
 - `"class":"<names>"` and `"id":"<name>"` - see [LAYOUT NAMES].
@@ -193,7 +195,7 @@ Str 15               Fighter 3
 # Layout Names
 <!-- since: unreleased -->
 
-Every layout function takes `"class"` and `"id"` options: names a stylesheet in the portal can find a block by: a Custom portal theme's, or a package's. `"class":"sheet wide"` gives it the classes `ms-c-sheet` and `ms-c-wide`, and `"id":"abilities"` the id `ms-id-abilities`, on the element the portal draws it as. Each name starts with a letter and holds letters, digits, `-` and `_`; a block takes eight classes at most. Telnet clients and screen readers ignore them.
+The layout functions that draw a block from JSON options take `"class"` and `"id"` options: box(), card(), rule(), flex(), fields(), tree(), grid(), areas(), bullets(), gauge(), details(), steps(), timeline(), tabs(), gallery(), datatable(), chart(), graph(), video() and form() (and their `l` forms). when(), tip() and copy() mark text rather than draw a block, and take none. They are names a stylesheet in the portal can find a block by: a Custom portal theme's, or a package's. `"class":"sheet wide"` gives it the classes `ms-c-sheet` and `ms-c-wide`, and `"id":"abilities"` the id `ms-id-abilities`, on the element the portal draws it as. Each name starts with a letter and holds letters, digits, `-` and `_`; a block takes eight classes at most. Telnet clients and screen readers ignore them.
 
 ```sharp
 > think card(15,Strength,,{{"class":"ability","id":"str","width":20}})

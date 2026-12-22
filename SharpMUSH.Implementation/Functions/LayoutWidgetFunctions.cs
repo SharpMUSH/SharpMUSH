@@ -88,7 +88,11 @@ public partial class Functions
 				? settings with { Table = settings.Table with { Sortable = true, SortedBy = column, Descending = descending } }
 				: new Error<string>(ErrorMessages.Returns.InvalidArgument),
 		})
-		.Flag("filter", (settings, filter) => settings with { Table = settings.Table with { Filterable = filter } });
+		.Flag("filter", (settings, filter) => settings with { Table = settings.Table with { Filterable = filter } })
+		.Int("sets", 1, MaxTableSets, (settings, sets) => settings with { Table = settings.Table with { Sets = sets } });
+
+	/// <summary>The most sets of rows a table may be drawn in side by side.</summary>
+	private const int MaxTableSets = 4;
 
 	/// <summary>The <c>sort</c> option's starting order: a column number, then <c>-</c> for descending or <c>+</c> (or nothing) for ascending.</summary>
 	private static (int Column, bool Descending)? SortOrder(string order) =>

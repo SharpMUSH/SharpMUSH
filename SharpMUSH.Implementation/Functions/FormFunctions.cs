@@ -119,6 +119,8 @@ public partial class Functions
 			ImmutableArray<string> choices = [.. options.ToPlainText().Split('|').Select(choice => choice.Trim()).Where(choice => choice.Length > 0)];
 			if (choices.IsEmpty || choices.Any(choice => choice.Any(char.IsControl)))
 				return ValueTask.FromResult(new CallState("#-1 A CHOICE FIELD NEEDS CHOICES"));
+			// A typed answer is matched to its choice ignoring case, so two choices that differ only by case could not be told apart.
+			if (!ChoicesDiffer(choices)) return ValueTask.FromResult(new CallState("#-1 CHOICES MUST DIFFER"));
 			field = field with { Choices = choices };
 			options = Arg(args, 3);
 		}
@@ -134,6 +136,10 @@ public partial class Functions
 			_ => new CallState(FieldJson(applied)),
 		}, error => new CallState(error.Value)));
 	}
+
+	/// <summary>Whether no two of <paramref name="choices"/> are the same once case is ignored.</summary>
+	private static bool ChoicesDiffer(ImmutableArray<string> choices) =>
+		choices.Distinct(StringComparer.OrdinalIgnoreCase).Count() == choices.Length;
 
 	/// <summary>
 	/// <c>form(&lt;command&gt;, &lt;button&gt;, &lt;options&gt;, &lt;fill command&gt;, &lt;field1&gt;[, ... &lt;fieldN&gt;])</c>
@@ -407,7 +413,7 @@ public partial class Functions
 			ImmutableArray<string> values = root.TryGetProperty("values", out var valueList) && valueList.ValueKind == JsonValueKind.Array
 				? [.. valueList.EnumerateArray().Select(item => item.GetString() ?? "")]
 				: [];
-			if (field.Kind == FormFieldKind.Choice && field.Choices.IsEmpty) return null;
+			if (field.Kind == FormFieldKind.Choice && (field.Choices.IsEmpty || !ChoicesDiffer(field.Choices))) return null;
 			if (!values.IsEmpty && values.Length != field.Choices.Length) return null;
 			return new FieldDraft(field)
 			{

@@ -412,6 +412,16 @@ public class LayoutFunctionTests
 	}
 
 	[Test]
+	public async Task NamedTreesAndItemsKeepTheirShapeInsideAnother()
+	{
+		// A nested tree's items join the outer tree; a named item is sized as the item says.
+		await Assert.That(TrimLines(await Eval("tree({{\"width\":30}},node(Mail,tree({{\"class\":\"child\"}},Inbox,Sent)))")))
+			.IsEqualTo(Lines("Mail", "├─ Inbox", "└─ Sent"));
+		await Assert.That(TrimLines(await Eval("flex({{\"sep\":\" | \",\"width\":40}},flex({{\"class\":\"left\"}},item(Left,20)),item(Right,15))")))
+			.IsEqualTo(TrimLines(await Eval("flex({{\"sep\":\" | \",\"width\":40}},item(Left,20),item(Right,15))")));
+	}
+
+	[Test]
 	public async Task Tree_TakesAGuideAndItsOwnPieces()
 	{
 		await Assert.That(TrimLines(await Eval("tree({{\"width\":30,\"guide\":\"ascii\"}},node(Mail,Inbox,Sent))")))

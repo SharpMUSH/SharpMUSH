@@ -63,13 +63,14 @@ Options (the first argument, which may be empty). The lists are split by `delim`
 - `"priority":"<list>"` - how important each column is, 1 the most (the default); among equals the rightmost goes first.
 - `"min":"<list>"` and `"max":"<list>"` - each column's least and greatest width; a wider cell wraps.
 - `"nowrap":"<list>"` - the numbers of the columns that never wrap.
-- `"grow":"<list>"` - each column's share of the width left over once every column fits, up to its greatest width. A table with a column that grows fills its width.
+- `"grow":"<list>"` - each column's share of the width left once all fit, up to its greatest; it fills the width.
 - `"gap":<n>` - spaces between the columns. Two by default.
 - `"sep":"<text>"` - drawn between the columns instead of spaces; it splits nothing.
 - `"rule":"<text>"` - the line under the headings. `-` by default; `"rule":""` for none.
-- `"stripe":true` - every second row on the theme's `surface` colour (dark grey without one); `"stripe":"<codes>"` in [ANSI()] codes, such as `/#203040`. Labelled values are not striped.
+- `"stripe":true` - every second row on the theme's `surface` colour (else dark grey); `"stripe":"<codes>"` in [ANSI()] codes, as `/#203040`. Labelled values are not striped.
 - `"delim":"<text>"` - what splits headings, cells and lists; `|` by default. See [datatable() delimiters].
-- `"sort":true`, `"filter":true` - portal sort buttons and filter box; `"sort":"2-"` opens sorted by column 2, down.
+- `"sort":true`, `"filter":true` - portal sort buttons, filter box; `"sort":"2-"`: by column 2, down.
+- `"sets":<n>` - up to *<n>* sets of rows side by side, as many as fit; 4 at most.
 - `"class":"<names>"` and `"id":"<name>"` - names the portal's stylesheet can find it by; see [LAYOUT NAMES].
 
 ## Delimiters

@@ -161,7 +161,6 @@ public partial class Functions
 		["graph"] = GraphSchema.Keys,
 		["areas"] = AreasSchema.Keys,
 		["video"] = VideoSchema.Keys,
-		["when"] = WhenSchema.Keys,
 	}.Concat(FormOptionKeys).ToDictionary();
 
 	/// <summary>The widest layout a function will draw.</summary>
@@ -508,11 +507,17 @@ public partial class Functions
 	private static IEnumerable<MString> Rest(IReadOnlyDictionary<string, CallState> args, int first) =>
 		args.Keys.Select(int.Parse).Where(i => i >= first).Order().Select(i => args[i.ToString()].Message);
 
-	/// <summary>An argument as tree items: the items a <c>node()</c> or <c>tree()</c> made, or the content as a leaf.</summary>
+	/// <summary>
+	/// An argument as tree items: the items a <c>node()</c> or <c>tree()</c> made, or the content as a leaf. A nested
+	/// tree's items join the outer tree, so its <c>class</c> and <c>id</c> name nothing there: they are for a whole tree.
+	/// </summary>
 	private IEnumerable<TreeItem> TreeItemsOf(MString content) =>
-		Adopt(BlockLayout.AsBlock(content)) is Tree { Items.IsDefaultOrEmpty: false } tree
-			? tree.Items
-			: [new TreeItem(Body(content))];
+		Adopt(BlockLayout.AsBlock(content)) switch
+		{
+			Tree { Items.IsDefaultOrEmpty: false } tree => tree.Items,
+			MarkupString.Layout.Styled { Content: Tree { Items.IsDefaultOrEmpty: false } tree } => tree.Items,
+			_ => [new TreeItem(Body(content))],
+		};
 
 	/// <summary>Whether <c>image_hosts</c> and <c>image_host_list</c> let the game show <paramref name="address"/>.</summary>
 	private bool ImageAllowed(string address)
@@ -525,7 +530,13 @@ public partial class Functions
 
 	/// <summary>An argument as a flex item: the sized item an <c>item()</c> made, or the content at an automatic width.</summary>
 	private Block FlexItemOf(MString content) =>
-		Adopt(BlockLayout.AsBlock(content)) is Flex { Items: [Sized single] } ? single : Body(content);
+		Adopt(BlockLayout.AsBlock(content)) switch
+		{
+			Flex { Items: [Sized single] } => single,
+			// A named item keeps its names on the sized block, which the row still sizes as it says.
+			MarkupString.Layout.Styled { Content: Flex { Items: [Sized single] } } styled => styled with { Content = single },
+			_ => Body(content),
+		};
 
 	/// <summary>A body as one block: its blocks and the text between them, in order.</summary>
 	private Block Body(MString content, Alignment? alignment = null)

@@ -42,7 +42,7 @@ It returns the field as JSON, for form() to read.
 #-1 UNKNOWN FIELD KIND
 ```
 
-Errors: `#-1 UNKNOWN FIELD KIND`, `#-1 A FIELD NEEDS A LABEL`, `#-1 A CHOICE FIELD NEEDS CHOICES`, `#-1 ONLY A CHOICE FIELD TAKES CHOICES`.
+Errors: `#-1 UNKNOWN FIELD KIND`, `#-1 A FIELD NEEDS A LABEL`, `#-1 A CHOICE FIELD NEEDS CHOICES`, `#-1 CHOICES MUST DIFFER` (two choices the same but for case), `#-1 ONLY A CHOICE FIELD TAKES CHOICES`.
 
 - [field() options]: required, limits, placeholder, starting value, hint and width
 - [field() checks]: what choices send, and an answer checked by your own code

@@ -30,15 +30,18 @@ public class LayoutWebFunctionTests
 	public async Task When_WritesTheMomentInItsZone()
 	{
 		await Assert.That((await Eval($"when({ChristmasEve},America/Chicago)")).ToPlainText()).IsEqualTo("Thu 24 Dec 2026 20:00 UTC-6");
-		await Assert.That((await Eval($"when({ChristmasEve},+00:00,{{{{\"style\":\"date\"}}}})")).ToPlainText()).IsEqualTo("Fri 25 Dec 2026");
-		await Assert.That((await Eval($"when({ChristmasEve}000,UTC,{{{{\"unit\":\"ms\",\"style\":\"time\"}}}})")).ToPlainText()).IsEqualTo("02:00 UTC");
+		await Assert.That((await Eval($"when({ChristmasEve},+00:00,date)")).ToPlainText()).IsEqualTo("Fri 25 Dec 2026");
+		await Assert.That((await Eval($"when({ChristmasEve}000,UTC,time)")).ToPlainText()).IsEqualTo("02:00 UTC");
+		// Twelve digits or more is milliseconds, as JavaScript and Discord write them; fewer is seconds.
+		await Assert.That((await Eval("when(100000000000,UTC,time)")).ToPlainText()).IsEqualTo("09:46 UTC");
+		await Assert.That((await Eval("when(99999999999,UTC,date)")).ToPlainText()).IsEqualTo("Wed 16 Nov 5138");
 	}
 
 	[Test]
 	public async Task When_ReadsADateInItsZone()
 	{
-		await Assert.That((await Eval("when(2026-12-24 20:00,America/Chicago,{{\"format\":\"iso\"}})")).ToPlainText()).IsEqualTo("2026-12-24T20:00:00-06:00");
-		await Assert.That((await Eval("when(2026-12-25T02:00:00Z,America/Chicago,{{\"format\":\"$H:$M\"}})")).ToPlainText()).IsEqualTo("20:00");
+		await Assert.That((await Eval("when(2026-12-24 20:00,America/Chicago,,iso)")).ToPlainText()).IsEqualTo("2026-12-24T20:00:00-06:00");
+		await Assert.That((await Eval("when(2026-12-25T02:00:00Z,America/Chicago,,$H:$M)")).ToPlainText()).IsEqualTo("20:00");
 	}
 
 	[Test]
@@ -46,15 +49,43 @@ public class LayoutWebFunctionTests
 	{
 		await Assert.That((await Eval("when(1,Mars/Olympus)")).ToPlainText()).IsEqualTo("#-1 UNKNOWN TIME ZONE");
 		await Assert.That((await Eval("when(soon)")).ToPlainText()).IsEqualTo("#-1 INVALID TIME");
-		await Assert.That((await Eval("when(1,UTC,{{\"format\":\"$Q\"}})")).ToPlainText()).StartsWith("#-1 INVALID TIME FORMAT");
+		// Near the ends of the calendar a time in a zone, or a count of seconds, can name no moment at all.
+		await Assert.That((await Eval("when(0001-01-01T00:00:00,+05:00)")).ToPlainText()).IsEqualTo("#-1 INVALID TIME");
+		await Assert.That((await Eval("when(9223372036854775807)")).ToPlainText()).IsEqualTo("#-1 INVALID TIME");
+		await Assert.That((await Eval("when(99999999999999999999.5)")).ToPlainText()).IsEqualTo("#-1 INVALID TIME");
+		await Assert.That((await Eval("when(1,UTC,,$Q)")).ToPlainText()).StartsWith("#-1 INVALID TIME FORMAT");
+		await Assert.That((await Eval("when(1,UTC,sometime)")).ToPlainText()).IsEqualTo("#-1 INVALID TIME STYLE");
 	}
 
 	[Test]
 	public async Task When_IsATimeElementOnAPage()
 	{
-		var html = (await Eval($"when({ChristmasEve},America/Chicago,{{{{\"style\":\"countdown\",\"ahead\":\"due in\"}}}})")).Render(MarkupFormat.Html);
+		var html = (await Eval($"when({ChristmasEve},America/Chicago,countdown,,due in)")).Render(MarkupFormat.Html);
 		await Assert.That(html).Contains("<time class=\"ms-time\" datetime=\"2026-12-25T02:00:00Z\" data-style=\"countdown\" data-zone=\"America/Chicago\"");
 		await Assert.That(html).Contains("data-ahead=\"due in\"");
+	}
+
+	[Test]
+	public async Task Areas_JoinedIsOneBoxWithSharedEdges()
+	{
+		var lines = (await Eval("areas({{\"width\":30,\"border\":\"single\",\"joined\":true}},head head|left right,head,Raya,left,Str 15,right,Fighter 3)")).ToPlainText().Split('\n');
+		await Assert.That(lines).IsEquivalentTo(new[]
+		{
+			"┌────────────────────────────┐",
+			"│ Raya                       │",
+			"├──────────────┬─────────────┤",
+			"│ Str 15       │ Fighter 3   │",
+			"└──────────────┴─────────────┘",
+		}, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+	}
+
+	[Test]
+	public async Task DataTable_SetsPutRowsSideBySide()
+	{
+		var lines = (await Eval("datatable({{\"width\":40,\"sets\":2}},Skill|Bonus,Arcana|+5,History|+3,Insight|+1,Stealth|+6)")).ToPlainText().Split('\n');
+		await Assert.That(lines[0].TrimEnd()).IsEqualTo("Skill    Bonus    Skill    Bonus");
+		await Assert.That(lines.Length).IsEqualTo(4);
+		await Assert.That((await Eval("datatable({{\"sets\":9}},A,b)")).ToPlainText()).StartsWith("#-1");
 	}
 
 	[Test]
@@ -96,6 +127,18 @@ public class LayoutWebFunctionTests
 			.IsEqualTo("{\"A\":{\"B\":{\"label\":\"needs\"}},\"B\":{\"C\":{\"line\":\"dotted\"}},\"C\":{}}");
 		await Assert.That((await Eval("mermaid_json(graph LR;A-->B,direction)")).ToPlainText()).IsEqualTo("right");
 		await Assert.That((await Eval("json_graph_reach(mermaid_json(graph TD;A-->B;B-->C),A)")).ToPlainText()).IsEqualTo("B C");
+		// A ; inside a label is the label's, not the end of the statement.
+		await Assert.That((await Eval("mermaid_json(graph LR;A-->|now; later|B)")).ToPlainText())
+			.IsEqualTo("{\"A\":{\"B\":{\"label\":\"now; later\"}},\"B\":{}}");
+	}
+
+	[Test]
+	public async Task Graph_NamesIgnoreCaseAsTheGraphFunctionsDo()
+	{
+		// A link spelled differently from its node is still drawn to it; Mermaid ids that differ only by case are refused.
+		var drawn = (await Eval("graph({{\"width\":60}},json(object,Alpha,json(array,json(string,beta)),Beta,json(array)))")).ToPlainText();
+		await Assert.That(drawn).Contains("▼");
+		await Assert.That((await Eval("mermaid_json(graph TD;A-->a)")).ToPlainText()).IsEqualTo("#-1 MERMAID: UNSUPPORTED AT LINE 1");
 	}
 
 	[Test]

@@ -96,7 +96,8 @@ public interface ITerminalService : IAsyncDisposable
 	/// line. Used for client→server control messages such as NAWS window-size reports. A frame the socket server
 	/// does not read (<see cref="IWebSocketClientService.ReadsControl"/>) is not sent.
 	/// </summary>
-	Task SendControlAsync(string controlJson);
+	/// <returns>Whether it went out or waits to; false when it was dropped.</returns>
+	Task<bool> SendControlAsync(string controlJson);
 
 	/// <summary>
 	/// Evaluate a softcode <paramref name="expression"/> and return its result as response lines.

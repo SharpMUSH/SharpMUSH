@@ -96,7 +96,7 @@ public sealed class FocusedPlayTerminal : IPlayTerminalService, ITerminalFacade
 	public Task ConnectAsGuestAsync(string serverUri) => _target.ConnectAsGuestAsync(serverUri);
 	public Task DisconnectAsync() => _target.DisconnectAsync();
 	public Task SendAsync(string command) => _target.SendAsync(command);
-	public Task SendControlAsync(string controlJson) => _target.SendControlAsync(controlJson);
+	public Task<bool> SendControlAsync(string controlJson) => _target.SendControlAsync(controlJson);
 	public void MarkEarlier(IReadOnlyList<TerminalLine> lines) => _target.MarkEarlier(lines);
 	public Task<string[]> SendCommandAsync(string expression, int timeoutMs = 5000)
 		=> _target.SendCommandAsync(expression, timeoutMs);

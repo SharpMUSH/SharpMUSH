@@ -165,7 +165,13 @@ public interface IWebSocketClientService : IAsyncDisposable
 	/// Send a control frame, <c>{"type":"&lt;kind&gt;",...}</c>, as it is: only to a socket server that reads its type
 	/// (<see cref="ReadsControl"/>), and only while connected, since one that does not would run it as a command.
 	/// </summary>
-	Task SendControlAsync(string frame) => SendAsync(frame);
+	/// <returns>Whether it went out or waits to: false when it was dropped (not a control frame, a type the socket
+	/// server does not read, or a full send buffer).</returns>
+	async Task<bool> SendControlAsync(string frame)
+	{
+		await SendAsync(frame);
+		return true;
+	}
 
 	/// <summary>
 	/// Disconnect from the server

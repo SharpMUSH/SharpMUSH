@@ -49,6 +49,7 @@ public class FormFunctionTests
 	[Arguments("field(text,Name,{{\"check\":\"Desk/CHECK.NAME\"}})", "{\"kind\":\"text\",\"label\":\"Name\",\"check\":\"Desk/CHECK.NAME\"}")]
 	[Arguments("field(text,Name,{{\"values\":\"a\"}})", "#-1 ONLY A CHOICE FIELD TAKES VALUES")]
 	[Arguments("field(choice,Post,A|B,{{\"values\":\"a\"}})", "#-1 VALUES MUST MATCH CHOICES")]
+	[Arguments("field(choice,Post,Red|red)", "#-1 CHOICES MUST DIFFER")]
 	[Arguments("field(text,Name,{{\"check\":\"Desk\"}})", "#-1 A CHECK IS AN OBJECT/ATTRIBUTE")]
 	[Arguments("field(text,Name,{{\"width\":0}})", "#-1 LAYOUT OPTION WIDTH: ARGUMENT OUT OF RANGE")]
 	public async Task Field_IsJsonOrAnError(string code, string expected)
