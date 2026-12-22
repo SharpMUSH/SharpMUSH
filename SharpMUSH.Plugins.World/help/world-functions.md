@@ -8,8 +8,11 @@
   "sections": [
     {"id": "worldmap", "heading": "worldmap()", "lookup": "worldmap()", "since": "0.9.0", "aliases": []},
     {"id": "worldcell", "heading": "worldcell()", "lookup": "worldcell()", "since": "0.9.0", "aliases": []},
+    {"id": "worldrow", "heading": "worldrow()", "lookup": "worldrow()", "since": "1.2.5", "aliases": []},
     {"id": "worldway", "heading": "worldway()", "lookup": "worldway()", "since": "0.9.0", "aliases": []},
     {"id": "worlddraw", "heading": "worlddraw()", "lookup": "worlddraw()", "since": "0.9.0", "aliases": []},
+    {"id": "drawing-maps", "heading": "Drawing maps in depth", "lookup": "drawing maps", "since": "1.2.5", "aliases": ["3d maps"]},
+    {"id": "drawing-blocks", "heading": "Drawing a map as blocks", "lookup": "drawing blocks", "since": "1.2.5", "aliases": []},
     {"id": "worldroom", "heading": "worldroom()", "lookup": "worldroom()", "since": "0.9.0", "aliases": []},
     {"id": "worldplace", "heading": "worldplace()", "lookup": "worldplace()", "since": "0.9.0", "aliases": []}
   ]
@@ -23,8 +26,11 @@ A place whose data hides it reads as bare terrain to anyone who may not examine 
 
 - [worldmap()]: a map's space, sides, ways, levels and painted box
 - [worldcell()]: a place's terrain, name, data or id
+- [worldrow()]: a field of each place in a row, in one read
 - [worldway()]: whether a mover can go one way out of a place
-- [worlddraw()]: the places around one, drawn as text
+- [worlddraw()]: the places around one, drawn as text, or a field of each
+- [drawing maps]: seen from above, from the side and in first person
+- [drawing blocks]: heights drawn as blocks
 - [worldroom()]: the room on a place, lending one if it has none
 - [worldplace()]: the place a room stands on
 
@@ -62,12 +68,18 @@ Returns one field of a place:
 
 - `type`: its terrain type (the default). Empty when nothing is painted there
 - `label`: its type's label, from the map's legend
+- `char`: the character [worlddraw()] draws it with. A space when nothing is painted there
+- `icon`: its own icon from its data's `render`, else its type's
+- `tone`: its own tone, else its type's
+- `image`: its own picture, from its data's `render`
 - `name`: the name [@world place] gave it
 - `data`: the JSON [@world data] keeps there
 - `closed`: 1 when its type is closed, else 0
 - `reason`: why its type is closed
 - `id`: an id that stays the same for that place, for a client's mapper
 - `room`: the room on the place, lent or placed. Empty when there is none; reading this field does not lend one
+- `walls`: its sides that are not open, as `<side>:<state>` with spaces between. The state is `wall`, `oneway` or `lock`, as [worldway()] gives it. Terrain is not counted
+- `level`: its level
 - `permanent`: 1 when that room was placed there to stay, else 0
 - `ways`: the ways out of it that [worldway()] takes. On a graph map, its own ways, by name
 
@@ -78,6 +90,31 @@ Any other field is `#-1 BAD FIELD`.
 ```
 
 Output: forest/Old Oak
+
+## worldrow()
+
+`worldrow(<map>, <x>, <y>, <z>, <width>[, <field>[, <osep>]])`
+
+Returns one field of each of `<width>` places, from a place eastward (x + 1 each time). `<width>` is at most 100. `<field>` is a field of `worldcell()`, except `data`, `permanent` and `ways`; it is `type` when left out. `<osep>` goes between the places: `|` when left out, nothing when empty.
+
+A place with nothing painted is an empty element, so the first element is always `<x>`, the second `<x>` + 1, and so on. For `char` it is a space, so a drawing keeps its columns with an empty `<osep>`.
+
+`<z>` can be a range of levels, `<low>:<high>`, at most 100 of them. Each place is then the highest one painted in the range, as seen from above, and `level` gives its height. An empty `<z>` is level 0.
+
+The row is one read of each level, so it is much faster than a `worldcell()` for each place. For a square of places, `worlddraw()` with a field is faster still.
+
+```sharp
+> think worldrow(Wilds, 8, 4, 0, 4)
+> think worldrow(Wilds, 3, 4, 0, 3, walls)
+> think worldrow(Wilds, 7, 4, 0, 3, char, )
+```
+
+Output:
+```
+forest|forest||
+|n:wall|
+OOO
+```
 
 ## worldway()
 
@@ -107,7 +144,7 @@ lock/open
 
 ## worlddraw()
 
-`worlddraw(<map>, <x>, <y>[, <z>[, <radius>[, <mark>]]])`
+`worlddraw(<map>, <x>, <y>[, <z>[, <radius>[, <mark>[, <field>[, <osep>]]]]])`
 
 Draws the places within `<radius>` steps of a place as text, one character each, with north at the top and one row per line. `<radius>` is 3 by default and at most 20. A place shows its type's ``MAP`LEGEND`<type>`CHAR``; without one, its icon if that is one or two characters; otherwise the first letter of its label. A place with nothing painted is a space. `<mark>`, if given, is drawn at the centre.
 
@@ -130,6 +167,100 @@ G   G
   @
 G   G
   G
+```
+
+`<z>` can be a range of levels, seen from above, as for [worldrow()].
+
+With a `<field>`, each line is a row of places as [worldrow()] gives one, north first, with `<osep>` between them. This holds on a hex map too, where a place more than `<radius>` steps away is an empty element. With `%r` for `<osep>`, the result is one list with a place on each line.
+
+```sharp
+> think worlddraw(Wilds, 9, 9, 0, 1, , type)
+```
+
+Output:
+```
+||
+forest|forest|
+forest|forest|
+```
+
+## Drawing maps in depth
+
+A map's levels give it height. On the map Hill, level 0 is grass, and rock is painted over part of it on levels 1 and 2:
+
+```sharp
+> @create Hill
+> @world/create Hill
+> @world/paint Hill/0,0:6,4=grass
+> @world/paint Hill/2,1,1:5,3=rock
+> @world/paint Hill/3,2,2:4,2=rock
+```
+
+Output:
+```
+Hill is now a world map.
+Painted 35 places as grass.
+Painted 12 places as rock.
+Painted 2 places as rock.
+```
+
+From above: a range of levels gives the highest place of each column, and `level` its height. The two lists line up, so a drawing can take a tile from one and its height from the other.
+
+```sharp
+> think iter(4 3 2 1 0, worldrow(Hill, 0, %i0, 0:2, 7, level, ), , %r)
+```
+
+Output:
+```
+0000000
+0011110
+0012210
+0011110
+0000000
+```
+
+From the side: one row on each level, highest first.
+
+```sharp
+> think iter(2 1 0, worldrow(Hill, 0, 2, %i0, 7, char, ), , %r)
+```
+
+Output:
+```
+   RR
+  RRRR
+GGGGGGG
+```
+
+In first person: `walls` says which sides of a place are shut. One `worlddraw()` of `walls` and one of `type` hold all a view down a corridor needs: the places ahead, and for each whether there is a wall to the left, to the right and in front.
+
+[Drawing blocks] draws the same hill with its height showing.
+
+## Drawing a map as blocks
+
+This draws the map Hill of [drawing maps] from the south and above. Each place is its character, raised a line for each level, with `:` for the side of the block under it.
+
+It works a column at a time, from the back row to the front. A nearer block covers all that is behind it from its own top down, so each step keeps the top of the column and writes the block below it.
+
+```sharp
+> &READ Hill=iter(4 3 2 1 0, worldrow(me, 0, %i0, 0:2, 7, %0, %r), , %r)
+> &BLOCK Hill=[setq(level, elements(%q<levels>, %1, %r))][setq(column, [left(%q<column>, sub(add(%0, 2), %q<level>))][elements(%q<chars>, %1, %r)][repeat(:, %q<level>)])]
+> &COLUMN Hill=[setq(column, space(2))][null(iter(lnum(5), u(BLOCK, %i0, add(mul(%i0, 7), %0))))]%q<column>
+> &BLOCKS Hill=[setq(levels, u(READ, level))][setq(chars, u(READ, char))][setq(columns, iter(lnum(1, 7), u(COLUMN, %i0), , |))][iter(lnum(2, 6), iter(%q<columns>, mid(%i0, %i1, 1), |, [null()]), , %r)]
+> think u(Hill/BLOCKS)
+```
+
+Output:
+```
+Hill/READ - Set.
+Hill/BLOCK - Set.
+Hill/COLUMN - Set.
+Hill/BLOCKS - Set.
+GGRRRRG
+GGR::RG
+GGRRRRG
+GG::::G
+GGGGGGG
 ```
 
 ## worldroom()

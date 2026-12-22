@@ -281,9 +281,9 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 	/// <summary>
 	/// The window from (left, bottom) to (right, top) of <paramref name="level"/>: its cells, with the row below and
 	/// the column left of it (whose edges border the window), and its place records with a border of one all round (the
-	/// places those edges lead to). Null for no stored map.
+	/// places those edges lead to), or none when <paramref name="records"/> is false. Null for no stored map.
 	/// </summary>
-	public WorldWindowRead? Window(DBRef map, int level, int left, int bottom, int right, int top) => _store.Read(tx =>
+	public WorldWindowRead? Window(DBRef map, int level, int left, int bottom, int right, int top, bool records = true) => _store.Read(tx =>
 	{
 		if (MapIn(tx, map) is not { } record) return null;
 		// Nothing is stored past reach, and clamping to it keeps every bound below and the column loop clear of overflow.
@@ -317,13 +317,16 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 		}
 
 		var places = new Dictionary<(int, int), WorldPlaceRecord>();
+		if (!records) return new WorldWindowRead(record, cells, places);
 		for (var x = left - 1; x <= right + 1; x++)
 		{
-			foreach (var (key, value) in tx.Range(_places, WorldGrid.PlaceColumn(map.Number, level, x)))
+			var column = WorldGrid.PlaceColumn(map.Number, level, x);
+			foreach (var (key, value) in tx.RangeFromKey(_places, WorldGrid.PlaceKey(map.Number, level, x, bottom - 1)))
 			{
+				if (!key.AsSpan().StartsWith(column)) break;
 				var (_, _, y) = WorldGrid.ReadPlaceKey(key);
-				if (y >= bottom - 1 && y <= top + 1 && JsonSerializer.Deserialize<WorldPlaceRecord>(value, Json) is { } place)
-					places[(x, y)] = place;
+				if (y > top + 1) break;
+				if (JsonSerializer.Deserialize<WorldPlaceRecord>(value, Json) is { } place) places[(x, y)] = place;
 			}
 		}
 		return new WorldWindowRead(record, cells, places);

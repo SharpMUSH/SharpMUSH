@@ -102,6 +102,86 @@ public class WorldCommandIntegrationTests
 	}
 
 	[Test]
+	public async Task ARowAndAWindowOfPlacesAreReadAtOnce()
+	{
+		var map = TestIsolationHelpers.GenerateUniqueName("Hill");
+		await God($"@create {map}", map);
+		await God($"@world/create {map}", map);
+		await God($"@world/paint {map}/0,0:6,4=grass", "places");
+		await God($"@world/paint {map}/2,1,1:5,3=rock", "places");
+		await God($"@world/paint {map}/3,2,2:4,2=rock", "places");
+		await God($"&MAP`LEGEND`GRASS`LABEL {map}=Long grass", map);
+		await God($"&MAP`LEGEND`GRASS`TONE {map}=green", map);
+		await God($"&MAP`LEGEND`GRASS`ICON {map}=meadow", map);
+		await God($"&MAP`LEGEND`ROCK`CLOSED {map}=Too steep.", map);
+		await God($"@world/place {map}/1,0=Old Oak", "1,0,0");
+		await God($$$"""@world/data {{{map}}}/1,0={"render":{"icon":"tree","tone":"Red","image":"/oak.png"}}""", "1,0,0");
+
+		// A place with nothing painted keeps its position.
+		await Assert.That(await Eval($"worldrow({map},-1,0,,3)")).IsEqualTo("|grass|grass");
+		await Assert.That(await Eval($"worldrow({map},5,0,0,4,char,)X")).IsEqualTo("LL  X");
+		await Assert.That(await Eval($"worldrow({map},0,0,0,2,label)/[worldrow({map},0,0,0,2,name)]/[worldrow({map},0,0,0,2,icon)]"))
+			.IsEqualTo("Long grass|Long grass/|Old Oak/meadow|tree");
+		await Assert.That(await Eval($"worldrow({map},0,0,0,2,tone)/[worldrow({map},0,0,0,2,image)]/[worldrow({map},1,1,1,2,closed)]/[worldrow({map},2,1,1,1,reason)]"))
+			.IsEqualTo("green|red/|/oak.png/|1/Too steep.");
+		await Assert.That(await Eval($"worldrow({map},0,0,0,2,room)")).IsEqualTo("|").Because("reading the room lends none");
+		await Assert.That(await Eval($"worldcell({map},1,0,0,icon)/[worldcell({map},1,0,0,char)]/[worldcell({map},9,9,0,closed)]")).IsEqualTo("tree/L/0");
+		await Assert.That(await Eval($"words(unmark(worldrow({map},0,0,0,3,type,%*<|>)),|)/[words(worldrow({map},0,0,0,3,type,%*<|>),%*<|>)]"))
+			.IsEqualTo("3/3").Because("a marked separator stays marked");
+
+		// A range of levels, in either order, is seen from above.
+		await Assert.That(await Eval($"iter(4 3 2 1 0,worldrow({map},0,%i0,0:2,7,level,),,/)")).IsEqualTo("0000000/0011110/0012210/0011110/0000000");
+		await Assert.That(await Eval($"worldrow({map},1,2,2:0,3)/[worldrow({map},1,2,1:9,3)]")).IsEqualTo("grass|rock|rock/|rock|rock");
+		await Assert.That(await Eval($"worlddraw({map},2,2,0:2,1)")).IsEqualTo("LRR\nLRR\nLRR");
+		await Assert.That(await Eval($"worlddraw({map},6,4,0,1,@,type)")).IsEqualTo("||\ngrass|@|\ngrass|grass|");
+		await Assert.That(await Eval($"elements(worlddraw({map},6,4,0,1,,type,%r),7,%r)")).IsEqualTo("grass");
+
+		// Walls are told from either side, across tiles and levels.
+		await God($"@world/wall {map}/0,0/e=wall", "0,0,0");
+		await God($"@world/wall {map}/1,0/n=oneway", "1,0,0");
+		await God($"@world/wall {map}/1,0/w=lock", "1,0,0");
+		await God($"@world/wall {map}/3,2,2/d=wall", "3,2,2");
+		await Assert.That(await Eval($"worldrow({map},0,0,0,3,walls)")).IsEqualTo("e:lock|n:oneway w:lock|");
+		await Assert.That(await Eval($"worldcell({map},1,1,0,walls)/[worldcell({map},3,2,1,walls)]/[worldrow({map},3,2,0:2,1,walls)]")).IsEqualTo("s:wall/u:wall/d:wall");
+
+		await Assert.That(await Eval($"worldrow({map},0,0,0,0)/[worldrow({map},0,0,0,101)]/[worldrow({map},0,0,0,x)]")).IsEqualTo("#-1 BAD WIDTH/#-1 BAD WIDTH/#-1 BAD WIDTH");
+		await Assert.That(await Eval($"worldrow({map},0,0,0:100,1)/[worldrow({map},0,0,1:2:3,1)]/[worlddraw({map},0,0,x)]")).IsEqualTo("#-1 BAD LEVELS/#-1 BAD LEVELS/#-1 BAD LEVELS");
+		await Assert.That(await Eval($"worldrow({map},0,0,0,1,data)/[worlddraw({map},0,0,0,1,,ways)]/[worldrow({map},x,0,0,1)]")).IsEqualTo("#-1 BAD FIELD/#-1 BAD FIELD/#-1 BAD PLACE");
+		await Assert.That(await Eval($"worldrow({map},999999,0,0,4)")).IsEqualTo("|||").Because("nothing is stored past reach");
+	}
+
+	[Test]
+	public async Task AHexWindowIsReadByRowWithItsCornersEmpty()
+	{
+		var map = TestIsolationHelpers.GenerateUniqueName("Moor");
+		await God($"@create {map}", map);
+		await God($"@world/create {map}=hex", map);
+		await God($"@world/paint {map}/-2,-2:2,2=heath", "places");
+		await God($"@world/wall {map}/0,0/nw=wall", "0,0,0");
+		await Assert.That(await Eval($"worlddraw({map},0,0,0,1,,type)")).IsEqualTo("heath|heath|\nheath|heath|heath\n|heath|heath");
+		await Assert.That(await Eval($"worlddraw({map},0,0,0,1,@,char,)")).IsEqualTo("HH \nH@H\n HH");
+		await Assert.That(await Eval($"worldcell({map},0,0,0,walls)/[worldrow({map},-1,1,0,2,walls)]")).IsEqualTo("nw:wall/se:wall|");
+	}
+
+	[Test]
+	public async Task AHiddenPlaceTellsARowOnlyItsTerrain()
+	{
+		var map = TestIsolationHelpers.GenerateUniqueName("Vault");
+		await God($"@create {map}", map);
+		await God($"@world/create {map}", map);
+		await God($"@world/paint {map}/0,0:2,0=stone", "places");
+		await God($"@world/place {map}/1,0=Hoard", "1,0,0");
+		await God($$$"""@world/data {{{map}}}/1,0={"render":{"hidden":true,"icon":"gem"}}""", "1,0,0");
+		await God($"@world/wall {map}/1,0/w=wall", "1,0,0");
+		var mapRef = await Eval($"num({map})");
+		var mediator = WebAppFactoryArg.Services.GetRequiredService<IMediator>();
+		var reader = await TestIsolationHelpers.CreateTestPlayerWithHandleAsync(WebAppFactoryArg.Services, mediator, ConnectionService, "Reader");
+		var read = $"[worldrow({mapRef},0,0,0,3)]/[worldrow({mapRef},0,0,0,3,name)]/[worldrow({mapRef},0,0,0,3,icon)]/[worldrow({mapRef},0,0,0,3,walls)]";
+		await Assert.That(await Eval(read)).IsEqualTo("stone|stone|stone/|Hoard|/|gem|/e:wall|w:wall|");
+		await Assert.That(await Eval($"objeval({reader.DbRef},{read})")).IsEqualTo("stone|stone|stone/||/||/||");
+	}
+
+	[Test]
 	public async Task APointyHexMapIsWalledDrawnAndReadOnItsSixSides()
 	{
 		var map = TestIsolationHelpers.GenerateUniqueName("Marsh");
