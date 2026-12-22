@@ -153,8 +153,7 @@ public class LayoutWebFunctionTests
 	public async Task Areas_PlacesBlocksInTheirRegions()
 	{
 		var text = TrimLines(await Eval("areas({{\"width\":40}},head head|side main,head,Title,side,Left,main,Right)"));
-		await Assert.That(text).StartsWith("Title");
-		await Assert.That(text).Contains("Left");
+		await Assert.That(text).IsEqualTo("Title\nLeft" + new string(' ', 17) + "Right");
 		await Assert.That((await Eval("areas(,a b|c,a,x)")).ToPlainText()).IsEqualTo("#-1 INVALID AREA TEMPLATE");
 		await Assert.That((await Eval("areas(,a b,c,x)")).ToPlainText()).IsEqualTo("#-1 NO SUCH AREA");
 		await Assert.That((await Eval("areas(,a b|b a,a,x)")).ToPlainText()).IsEqualTo("#-1 INVALID AREA TEMPLATE");
