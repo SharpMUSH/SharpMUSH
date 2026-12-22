@@ -1,0 +1,1139 @@
+// The 3D view of the World map: every level of the open map drawn as a slab, one above another, which the reader
+// spreads apart or closes up. WebGL2 with no library: a level is one buffer of instanced prisms, and spreading the
+// levels only changes where each buffer is drawn. Nothing runs between changes: a frame is drawn when something moved.
+//
+// Lengths are in cells: a square cell is 1 by 1, x to the east, z to the south, y up. A drawing unit of the flat map
+// is 1/96 of a cell.
+
+const HEX = Math.sqrt(3) / 2;
+const UNIT = 96;
+
+/** How far a level's top is above the next one's when the levels are closed up. */
+export const STEP = 0.5;
+
+/** How thick a level is drawn once the levels are spread. */
+const SLAB = 0.28;
+
+/** How tall a room stands on its level, and a wall on its edge. */
+const ROOM = 0.2;
+const WALL = 0.22;
+
+const FOV = 0.6;
+const MIN_PITCH = 0.14;
+const MAX_PITCH = Math.PI / 2 - 0.001;
+
+const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+const mix = (a, b, t) => a + (b - a) * t;
+const smooth = (low, high, value) => {
+	const t = clamp((value - low) / (high - low), 0, 1);
+	return t * t * (3 - 2 * t);
+};
+
+/** The middle of the place at (x, y) of a map whose places are `kind`, as the flat map puts it. */
+export function placeCentre(kind, x, y) {
+	switch (kind) {
+		case 'hex': return [0.75 * x, -(y + x / 2) * HEX];
+		case 'pointy-hex': return [(x + y / 2) * HEX, -0.75 * y];
+		default: return [x + 0.5, -(y + 0.5)];
+	}
+}
+
+/** The place under a point of a level, the inverse of `placeCentre`. */
+export function placeAt(kind, wx, wz) {
+	if (kind !== 'hex' && kind !== 'pointy-hex') return [Math.floor(wx), Math.floor(-wz)];
+	const [q, r] = kind === 'hex'
+		? [wx / 0.75, -wz / HEX - wx / 1.5]
+		: [wx / HEX + wz / 1.5, -wz / 0.75];
+	// To the nearest hexagon by its cube coordinates, whose three always sum to 0.
+	let [rq, rr, rs] = [Math.round(q), Math.round(r), Math.round(-q - r)];
+	const [dq, dr, ds] = [Math.abs(rq - q), Math.abs(rr - r), Math.abs(rs + q + r)];
+	if (dq > dr && dq > ds) rq = -rr - rs;
+	else if (dr > ds) rr = -rq - rs;
+	return [rq + 0, rr + 0];
+}
+
+/** The way out of a place across `side`, as an angle: 0 is east, a quarter turn is south; null for up and down. */
+export function sideAngle(kind, side) {
+	const turns = kind === 'hex' ? { n: -90, ne: -30, se: 30, s: 90, sw: 150, nw: -150 }
+		: kind === 'pointy-hex' ? { e: 0, se: 60, sw: 120, w: 180, nw: -120, ne: -60 }
+			: { e: 0, s: 90, w: 180, n: -90 };
+	return side in turns ? turns[side] * Math.PI / 180 : null;
+}
+
+/**
+ * How far apart the levels are when spread as far as they go: enough to see each one's ground, less for each the more
+ * there are, and never so little that a thin map does not open.
+ */
+export function fullGap(levels, width) {
+	if (levels < 2) return 0;
+	return clamp(2 * width / (levels - 1), 1.5, Math.max(1.5, 0.7 * width));
+}
+
+/** The height of the top of the level `index` places from the lowest, for a spread from 0 to 1. */
+export const levelHeight = (index, spread, gap) => index * (STEP + spread * gap);
+
+/** How much of a level above the chosen one shows: a ghost while the levels are closed, all of it once spread. */
+export const ghost = spread => mix(0.14, 1, smooth(0.12, 0.45, spread));
+
+/** How much of a level that is not the chosen one shows at a transparency from 0 to 1: at the most, a trace of it is left. */
+export const seen = clear => mix(1, 0.08, clear);
+
+/** Less of a level than this shows and it is only a trace: it is neither named nor clicked, and what is behind it is. */
+const TRACE = 0.4;
+
+/**
+ * The nearest thing a ray meets: `tops` are the planes to try, each `{ y, hit(x, z) }` with `hit` giving what stands
+ * there or null.
+ */
+export function nearest(eye, direction, tops) {
+	let best = null;
+	for (const top of tops) {
+		const t = (top.y - eye[1]) / direction[1];
+		if (!(t > 0) || (best && t >= best.t)) continue;
+		const found = top.hit(eye[0] + direction[0] * t, eye[2] + direction[2] * t);
+		if (found) best = { t, found };
+	}
+	return best?.found ?? null;
+}
+
+/** Which labels to show: in order, each that overlaps none already shown. */
+export function uncovered(boxes) {
+	const kept = [];
+	return boxes.map(box => {
+		const clear = kept.every(k => box.x >= k.x + k.w || box.x + box.w <= k.x || box.y >= k.y + k.h || box.y + box.h <= k.y);
+		if (clear) kept.push(box);
+		return clear;
+	});
+}
+
+const PRISM = `#version 300 es
+layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in float rim;
+layout(location=3) in vec4 at; layout(location=4) in vec4 size; layout(location=5) in vec4 colour;
+uniform mat4 view; uniform float y; uniform float thick; uniform float alpha;
+out vec4 vColour; out float vRim; out float vTop; out vec2 vPlace; flat out float vStriped;
+void main() {
+	float c = cos(at.w), s = sin(at.w);
+	vec2 flat2 = p.xz * size.xz;
+	flat2 = vec2(c * flat2.x - s * flat2.y, s * flat2.x + c * flat2.y) + at.xz;
+	bool slab = size.y < 0.0;
+	float base = slab ? -thick : at.y, tall = slab ? thick : size.y;
+	vec3 turned = vec3(c * n.x - s * n.z, n.y, s * n.x + c * n.z);
+	float light = n.y > 0.5 ? 1.0 : 0.66 + 0.14 * dot(turned, normalize(vec3(-0.6, 0.0, 1.0)));
+	vColour = vec4(colour.rgb * light, colour.a * alpha);
+	vRim = rim; vTop = n.y; vPlace = flat2; vStriped = size.w;
+	gl_Position = view * vec4(flat2.x, y + base + p.y * tall, flat2.y, 1.0);
+}`;
+
+const PRISM_INK = `#version 300 es
+precision highp float;
+in vec4 vColour; in float vRim; in float vTop; in vec2 vPlace; flat in float vStriped;
+uniform vec3 ink; out vec4 pixel;
+void main() {
+	vec3 colour = vColour.rgb;
+	if (vTop > 0.5) {
+		float width = fwidth(vRim);
+		float edge = smoothstep(0.955 - width, 0.955 + width, vRim) * clamp(0.09 / max(width, 0.0001), 0.0, 1.0);
+		colour = mix(colour, ink, 0.22 * edge);
+		if (vStriped > 0.5) {
+			float across = (vPlace.x + vPlace.y) * 5.0, soft = fwidth(across);
+			float stripe = abs(fract(across) - 0.5) * 2.0;
+			colour = mix(colour, ink, 0.3 * smoothstep(0.62 - soft, 0.62 + soft, stripe) * clamp(0.5 / max(soft, 0.0001), 0.0, 1.0));
+		}
+	}
+	pixel = vec4(colour * vColour.a, vColour.a);
+}`;
+
+const BEAM = `#version 300 es
+layout(location=0) in vec3 p; layout(location=1) in vec3 n;
+layout(location=3) in vec4 from; layout(location=4) in vec4 to; layout(location=5) in vec4 colour;
+uniform mat4 view; out vec4 vColour;
+void main() {
+	vec3 along = to.xyz - from.xyz;
+	vec3 ahead = normalize(along + vec3(0.0, 1e-6, 0.0));
+	vec3 side = normalize(abs(ahead.y) > 0.95 ? vec3(1.0, 0.0, 0.0) : cross(ahead, vec3(0.0, 1.0, 0.0)));
+	vec3 up = cross(side, ahead);
+	vec3 where = mix(from.xyz, to.xyz, p.x + 0.5) + side * p.z * from.w + up * (p.y - 0.5) * from.w;
+	vColour = vec4(colour.rgb * (0.82 + 0.18 * dot(up, vec3(0.0, 1.0, 0.0)) * n.y), 1.0) * colour.a;
+	gl_Position = view * vec4(where, 1.0);
+}`;
+
+const BEAM_INK = `#version 300 es
+precision mediump float; in vec4 vColour; out vec4 pixel; void main() { pixel = vColour; }`;
+
+const DECAL = `#version 300 es
+layout(location=0) in vec3 p;
+layout(location=3) in vec4 at; layout(location=4) in vec4 uv; layout(location=5) in vec4 colour;
+uniform mat4 view; uniform float y; uniform float alpha; out vec2 vUv; out vec4 vColour;
+void main() {
+	vUv = uv.xy + (p.xz + 0.5) * uv.zw; vColour = vec4(colour.rgb, colour.a * alpha);
+	gl_Position = view * vec4(at.x + p.x * at.w, y + at.y, at.z + p.z * at.w, 1.0);
+}`;
+
+const DECAL_INK = `#version 300 es
+precision mediump float; in vec2 vUv; in vec4 vColour; uniform sampler2D icons; out vec4 pixel;
+void main() { float a = texture(icons, vUv).a * vColour.a; pixel = vec4(vColour.rgb * a, a); }`;
+
+const PICTURE = `#version 300 es
+layout(location=0) in vec3 p; uniform mat4 view; uniform float y; uniform vec2 size; out vec2 vUv;
+void main() { vUv = p.xz + 0.5; gl_Position = view * vec4((p.x + 0.5) * size.x, y, (p.z + 0.5) * size.y, 1.0); }`;
+
+const PICTURE_INK = `#version 300 es
+precision mediump float; in vec2 vUv; uniform sampler2D picture; out vec4 pixel; void main() { pixel = texture(picture, vUv); }`;
+
+/** A prism one cell across and one high, its corners given in turn: position, normal, and how near the rim. */
+function prism(corners) {
+	const out = [];
+	const push = (x, y, z, nx, ny, nz, rim) => out.push(x, y, z, nx, ny, nz, rim);
+	corners.forEach(([ax, az], i) => {
+		const [bx, bz] = corners[(i + 1) % corners.length];
+		push(0, 1, 0, 0, 1, 0, 0); push(bx, 1, bz, 0, 1, 0, 1); push(ax, 1, az, 0, 1, 0, 1);
+		const [mx, mz] = [ax + bx, az + bz], length = Math.hypot(mx, mz);
+		const [nx, nz] = [mx / length, mz / length];
+		push(ax, 0, az, nx, 0, nz, 0); push(ax, 1, az, nx, 0, nz, 0); push(bx, 1, bz, nx, 0, nz, 0);
+		push(ax, 0, az, nx, 0, nz, 0); push(bx, 1, bz, nx, 0, nz, 0); push(bx, 0, bz, nx, 0, nz, 0);
+	});
+	return new Float32Array(out);
+}
+
+const corners = (count, radius, turn) =>
+	Array.from({ length: count }, (_, i) => {
+		const angle = turn + i * 2 * Math.PI / count;
+		return [radius * Math.cos(angle), radius * Math.sin(angle)];
+	});
+
+const BOX = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]];
+const outline = kind => kind === 'hex' ? corners(6, 0.5, 0) : kind === 'pointy-hex' ? corners(6, 0.5, Math.PI / 6) : BOX;
+
+/** Where the camera and the spread were left on each map, for as long as the tab lives: a walk reads the map again. */
+const left = new Map();
+
+export function open(host, canvas, overlay, dotnet, strings) {
+	const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true });
+	if (!gl) return null;
+	return new Map3D(host, canvas, overlay, gl, dotnet, strings);
+}
+
+class Map3D {
+	constructor(host, canvas, overlay, gl, dotnet, strings) {
+		Object.assign(this, { host, canvas, overlay, gl, dotnet, strings });
+		this.scene = null;
+		this.levels = [];
+		this.spread_ = 0.55;
+		this.clear = 0.5;
+		this.camera = { x: 0, z: 0, at: 0, yaw: -0.62, pitch: 0.72, far: 10 };
+		this.auto = true;
+		this.chosen = { level: 0, room: null, place: null, route: [] };
+		this.icons = new Map();
+		this.labels = new Map();
+		this.pointers = new Map();
+		this.hovered = null;
+		this.off = new AbortController();
+		this.still = matchMedia('(prefers-reduced-motion: reduce)');
+		this.prepare();
+		this.listen();
+	}
+
+	// ── What to draw ────────────────────────────────────────────────────────────────────────────────────────────
+
+	/** Another map, or the same one read again: its rooms and exits. Gives the spread and the transparency to start from. */
+	show(scene) {
+		const same = this.scene?.id === scene.id;
+		this.scene = scene;
+		const kept = new Map(same ? this.levels.map(level => [level.level, level]) : []);
+		this.levels = scene.levels.map((level, index) => ({
+			...level, index, cells: kept.get(level.level)?.cells ?? null, found: kept.get(level.level)?.found ?? new Map(),
+			rooms: scene.rooms.filter(room => room.level === level.level).map(room => ({
+				...room, cx: (room.x + room.w / 2) / UNIT, cz: (room.y + room.h / 2) / UNIT, sx: room.w / UNIT, sz: room.h / UNIT,
+			})),
+		}));
+		this.byRoom = new Map(this.levels.flatMap(level => level.rooms.map(room => [room.id, { room, level }])));
+		this.loadPicture();
+		if (!same) {
+			this.auto = true;
+			this.forgetLabels();
+			const before = left.get(scene.id);
+			if (before) {
+				Object.assign(this.camera, before.camera);
+				this.spread_ = before.spread;
+				this.clear = before.clear;
+				this.auto = before.auto;
+			}
+		}
+		this.measure();
+		this.build();
+		return [this.spread_, this.clear];
+	}
+
+	/** The places of one level. */
+	places(level) {
+		const target = this.levels.find(entry => entry.level === level.level);
+		if (!target) return;
+		target.cells = level;
+		target.found = new Map();
+		for (let i = 0; i < level.cells.length; i += 4) target.found.set(`${level.cells[i]},${level.cells[i + 1]}`, i);
+		this.measure();
+		this.buildLevel(target);
+		this.buildJoins();
+		this.draw();
+	}
+
+	/** What the page has chosen: its level comes to the middle, its room or place is ringed, its route is lit. */
+	choose(chosen) {
+		const moved = this.chosen.level !== chosen.level;
+		this.chosen = chosen;
+		if (!this.scene) return;
+		this.buildJoins();
+		if (moved && !this.auto) this.glide({ at: this.indexOf(chosen.level) });
+		this.draw();
+	}
+
+	centre(id) {
+		const found = this.byRoom?.get(id);
+		if (!found) return;
+		this.auto = false;
+		this.glide({ x: found.room.cx, z: found.room.cz, at: found.level.index, far: Math.min(this.camera.far, Math.max(12, this.frameAll().far * 0.45)) });
+	}
+
+	spread(value, slowly) {
+		if (!slowly || this.quiet) {
+			this.spread_ = value;
+			this.refit();
+			this.buildJoins();
+			this.draw();
+			this.keep();
+			return;
+		}
+		const from = this.spread_;
+		this.run(520, t => {
+			this.spread_ = mix(from, value, t);
+			this.refit();
+			this.buildJoins();
+		});
+	}
+
+	/** How far the levels other than the chosen one are seen through, from 0 to 1. */
+	fade(value) {
+		this.clear = value;
+		this.hover(null);
+		this.draw();
+		this.keep();
+	}
+
+	zoom(factor) {
+		this.auto = false;
+		this.glide({ far: this.reach(this.camera.far * factor) });
+	}
+
+	reset() {
+		this.auto = true;
+		const { yaw, pitch } = this.camera, front = { yaw: -0.62, pitch: 0.72 };
+		Object.assign(this.camera, front);
+		const all = this.frameAll();
+		Object.assign(this.camera, { yaw: Math.atan2(Math.sin(yaw), Math.cos(yaw)), pitch });
+		this.glide({ ...front, ...all });
+	}
+
+	close() {
+		this.keep();
+		this.off.abort();
+		this.watcher?.disconnect();
+		this.sizes?.disconnect();
+		cancelAnimationFrame(this.frame);
+		clearTimeout(this.settling);
+		this.overlay.replaceChildren();
+		this.gl.getExtension('WEBGL_lose_context')?.loseContext();
+	}
+
+	// ── Measures ────────────────────────────────────────────────────────────────────────────────────────────────
+
+	get quiet() {
+		return this.still.matches || document.documentElement.dataset.reduceMotion === 'on';
+	}
+
+	get kind() { return this.scene?.kind ?? 'square'; }
+	indexOf(level) { return Math.max(0, this.levels.findIndex(entry => entry.level === level)); }
+	height(index) { return levelHeight(index, this.spread_, this.gap); }
+
+	/** The box around everything drawn, in cells, and around what is on each level. */
+	measure() {
+		const none = () => ({ left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity });
+		const take = (box, x, z, w, h) => {
+			box.left = Math.min(box.left, x - w / 2); box.right = Math.max(box.right, x + w / 2);
+			box.top = Math.min(box.top, z - h / 2); box.bottom = Math.max(box.bottom, z + h / 2);
+		};
+		const all = none();
+		for (const level of this.levels) {
+			const box = none();
+			for (const room of level.rooms) take(box, room.cx, room.cz, room.sx, room.sz);
+			const cells = level.cells?.cells ?? [];
+			for (let i = 0; i < cells.length; i += 4) take(box, ...placeCentre(this.kind, cells[i], cells[i + 1]), 1, 1);
+			level.box = box.left < box.right ? box : null;
+			if (level.box) take(all, (box.left + box.right) / 2, (box.top + box.bottom) / 2, box.right - box.left, box.bottom - box.top);
+		}
+		if (this.scene.picture) take(all, this.scene.picture.w / UNIT / 2, this.scene.picture.h / UNIT / 2, this.scene.picture.w / UNIT, this.scene.picture.h / UNIT);
+		this.box = all.left < all.right ? all : { left: 0, right: 1, top: 0, bottom: 1 };
+		this.gap = fullGap(this.levels.length, Math.max(this.box.right - this.box.left, this.box.bottom - this.box.top));
+		this.refit();
+	}
+
+	/** Rooms alone, and the places of a graph, have no ground between them: a sheet as wide as the map says they are one level. */
+	sheeted(level) {
+		return !this.scene.picture && level.box !== null && (!level.cells || this.kind === 'graph');
+	}
+
+	/** The ground a level stands on: its own when it is painted, else as wide as the map. */
+	extent(level) {
+		if (level.box && !this.sheeted(level) && !this.scene.picture) return level.box;
+		const pad = this.scene.picture ? 0 : 0.35, { left, right, top, bottom } = this.box;
+		return { left: left - pad, right: right + pad, top: top - pad, bottom: bottom + pad };
+	}
+
+	/** The points a level's name may stand beside: where its places are when they are few, else the corners of its ground. */
+	edges(level) {
+		const cells = level.cells?.cells ?? [], b = this.spread_ < 0.25 ? this.box : this.extent(level);
+		if (this.spread_ >= 0.25 && cells.length > 0 && cells.length <= 1600 && !this.sheeted(level)) {
+			const half = 0.5, points = [];
+			for (let i = 0; i < cells.length; i += 4) {
+				const [x, z] = placeCentre(this.kind, cells[i], cells[i + 1]);
+				points.push([x - half, z - half], [x + half, z - half], [x - half, z + half], [x + half, z + half]);
+			}
+			return points;
+		}
+		return [[b.left, b.top], [b.right, b.top], [b.right, b.bottom], [b.left, b.bottom]];
+	}
+
+	/** Where the camera stands to have all of the map in view at its present turn, with room beside it for the levels' names. */
+	frameAll() {
+		const { right, up, ahead } = this.axes();
+		const tall = Math.tan(FOV / 2), wide = tall * this.aspect;
+		const [w, h] = [Math.max(1, this.canvas.clientWidth), Math.max(1, this.canvas.clientHeight)];
+		const [west, east] = [-1 + 2 * (this.levels.length > 1 ? Math.min(150, 0.26 * w) : 16) / w, 1 - 32 / w], [south, north] = [-1 + 40 / h, 1 - 72 / h];
+		const points = this.levels.flatMap(level => {
+			const b = this.extent(level), y = this.height(level.index);
+			return [b.left, b.right].flatMap(x => [b.top, b.bottom].flatMap(z => [[x, y - SLAB, z], [x, y + ROOM, z]]));
+		});
+		const b = this.box, step = STEP + this.spread_ * this.gap;
+		let target = [(b.left + b.right) / 2, this.height((this.levels.length - 1) / 2), (b.top + b.bottom) / 2];
+		let far = 2 * Math.max(b.right - b.left, b.bottom - b.top, this.height(this.levels.length - 1), 2);
+		// Perspective makes the near side larger, so the middle and the distance are found by coming closer to them.
+		for (let turn = 0; turn < 12; turn++) {
+			const across = [], upward = [];
+			for (const point of points) {
+				const d = point.map((part, i) => part - target[i]), deep = Math.max(0.1 * far, dot(d, ahead) + far);
+				across.push(dot(d, right) / (deep * wide));
+				upward.push(dot(d, up) / (deep * tall));
+			}
+			const [l, r, s, n] = [Math.min(...across), Math.max(...across), Math.min(...upward), Math.max(...upward)];
+			far = Math.max(3, far * Math.max((r - l) / (east - west), (n - s) / (north - south)));
+			const [aside, above] = [((l + r) - (west + east)) / 2 * far * wide, ((s + n) - (south + north)) / 2 * far * tall];
+			target = target.map((part, i) => part + right[i] * aside + up[i] * above);
+		}
+		return { x: target[0], z: target[2], at: target[1] / step, far };
+	}
+
+	refit() {
+		if (this.auto && this.levels.length > 0) Object.assign(this.camera, this.frameAll());
+	}
+
+	reach(far) { return clamp(far, 2.5, Math.max(6, this.frameAll().far * 2)); }
+	get aspect() { return Math.max(0.2, this.canvas.clientWidth / Math.max(1, this.canvas.clientHeight)); }
+
+	axes() {
+		const { yaw, pitch } = this.camera;
+		const [cp, sp, cy, sy] = [Math.cos(pitch), Math.sin(pitch), Math.cos(yaw), Math.sin(yaw)];
+		const ahead = [-sy * cp, -sp, -cy * cp];
+		const right = [cy, 0, -sy];
+		return { ahead, right, up: [-sy * sp, cp, -cy * sp] };
+	}
+
+	eye() {
+		const { ahead } = this.axes(), { x, z, at, far } = this.camera;
+		return [x - ahead[0] * far, this.height(at) - ahead[1] * far, z - ahead[2] * far];
+	}
+
+	/** The way from the camera through a point of the canvas. */
+	ray(px, py) {
+		const { ahead, right, up } = this.axes(), tall = Math.tan(FOV / 2);
+		const nx = (2 * px / this.canvas.clientWidth - 1) * tall * this.aspect, ny = (1 - 2 * py / this.canvas.clientHeight) * tall;
+		return [0, 1, 2].map(i => ahead[i] + right[i] * nx + up[i] * ny);
+	}
+
+	matrix() {
+		const { ahead, right, up } = this.axes(), eye = this.eye();
+		const near = Math.max(0.05, this.camera.far * 0.02), deep = this.camera.far * 4 + 200;
+		const f = 1 / Math.tan(FOV / 2), g = f / this.aspect, d = near - deep;
+		const [r, u, a] = [-dot(right, eye), -dot(up, eye), dot(ahead, eye)];
+		const [c, e] = [(near + deep) / d, 2 * near * deep / d];
+		return new Float32Array([
+			g * right[0], f * up[0], -c * ahead[0], ahead[0], g * right[1], f * up[1], -c * ahead[1], ahead[1],
+			g * right[2], f * up[2], -c * ahead[2], ahead[2], g * r, f * u, c * a + e, -a,
+		]);
+	}
+
+	project(m, x, y, z) {
+		const w = m[3] * x + m[7] * y + m[11] * z + m[15];
+		if (w <= 0) return null;
+		return [((m[0] * x + m[4] * y + m[8] * z + m[12]) / w + 1) / 2 * this.canvas.clientWidth,
+			(1 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w) / 2 * this.canvas.clientHeight];
+	}
+
+	/** What stands under a point of the canvas: a room, else a place, on the level nearest the reader that has one there. */
+	under(px, py) {
+		if (!this.scene) return null;
+		const solid = this.levels.filter(level => this.alpha(level) > TRACE);
+		const tops = solid.flatMap(level => [
+			{
+				y: this.height(level.index) + ROOM, hit: (x, z) => {
+					const room = level.rooms.findLast(r => Math.abs(x - r.cx) <= r.sx / 2 && Math.abs(z - r.cz) <= r.sz / 2);
+					return room && { room, level };
+				},
+			},
+			{
+				y: this.height(level.index), hit: (x, z) => {
+					const [cx, cy] = placeAt(this.kind, x, z), i = level.found.get(`${cx},${cy}`);
+					return i === undefined ? null : { place: { x: cx, y: cy }, kind: level.cells.palette[level.cells.cells[i + 2]], level };
+				},
+			},
+		]);
+		return nearest(this.eye(), this.ray(px, py), tops);
+	}
+
+	alpha(level) {
+		const on = this.indexOf(this.chosen.level);
+		return level.index === on ? 1 : Math.min(seen(this.clear), level.index > on ? ghost(this.spread_) : 1);
+	}
+
+	// ── Buffers ─────────────────────────────────────────────────────────────────────────────────────────────────
+
+	prepare() {
+		const gl = this.gl;
+		this.programs = {
+			prism: program(gl, PRISM, PRISM_INK), beam: program(gl, BEAM, BEAM_INK),
+			decal: program(gl, DECAL, DECAL_INK), picture: program(gl, PICTURE, PICTURE_INK),
+		};
+		this.shapes = {
+			box: shape(gl, prism(BOX)), hex: shape(gl, prism(outline('hex'))), 'pointy-hex': shape(gl, prism(outline('pointy-hex'))),
+			flat: shape(gl, new Float32Array([[-0.5, -0.5], [-0.5, 0.5], [0.5, 0.5], [-0.5, -0.5], [0.5, 0.5], [0.5, -0.5]].flatMap(([x, z]) => [x, 0, z, 0, 1, 0, 0]))),
+		};
+		this.sheet = Object.assign(document.createElement('canvas'), { width: 1024, height: 1024 });
+		this.sheetTexture = gl.createTexture();
+		this.icons.clear();
+		this.joins = null;
+		this.pictureTexture = null;
+	}
+
+	/** A theme's colours, as numbers. The page's own properties give them, so any theme and accent carries over. */
+	colour(css) {
+		if (!this.tones.has(css)) {
+			this.probe ??= this.overlay.parentElement.querySelector('.m3d-probe');
+			this.probe.style.color = '';
+			this.probe.style.color = css;
+			const pen = this.pen ??= Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+			pen.clearRect(0, 0, 1, 1);
+			pen.fillStyle = getComputedStyle(this.probe).color;
+			pen.fillRect(0, 0, 1, 1);
+			this.tones.set(css, [...pen.getImageData(0, 0, 1, 1).data].slice(0, 3).map(part => part / 255));
+		}
+		return this.tones.get(css);
+	}
+
+	ground(token) { return token ? this.colour(`color-mix(in srgb, var(${token}) 52%, var(--surface))`) : this.colour('color-mix(in srgb, var(--text) 14%, var(--surface-2))'); }
+	mark(token) { return this.colour(`color-mix(in srgb, var(${token ?? '--text-dim'}) 45%, var(--text))`); }
+
+	build() {
+		this.tones = new Map();
+		for (const level of this.levels) this.buildLevel(level);
+		this.buildJoins();
+		this.draw();
+	}
+
+	buildLevel(level) {
+		const [places, boxes, decals, sheet] = [[], [], [], []];
+		const kind = this.kind, cells = level.cells;
+		if (cells) {
+			// A graph map's places stand apart, joined only by its ways.
+			const size = kind === 'graph' ? 0.62 : 1;
+			const look = cells.palette.map(entry => ({ ground: this.ground(entry.token), mark: this.mark(entry.token), icon: this.icon(entry) }));
+			for (let i = 0; i < cells.cells.length; i += 4) {
+				const [x, z] = placeCentre(kind, cells.cells[i], cells.cells[i + 1]);
+				const { ground, mark, icon } = look[cells.cells[i + 2]], flags = cells.cells[i + 3];
+				places.push(x, 0, z, 0, size, -1, size, flags & 1, ...ground, 1);
+				// A room standing on the place carries the icon instead.
+				if (icon && !(flags & 2)) decals.push(x, 0.006, z, 0.46 * size, ...icon, ...mark, 0.8);
+			}
+			for (const wall of cells.walls) this.wall(boxes, kind, wall);
+		}
+		if (this.sheeted(level)) {
+			const b = this.extent(level);
+			sheet.push((b.left + b.right) / 2, -0.05, (b.top + b.bottom) / 2, 0, b.right - b.left, 0.04, b.bottom - b.top, 0,
+				...this.colour('color-mix(in srgb, var(--text) 30%, var(--surface))'), 0.22);
+		}
+		const hexes = [];
+		for (const room of level.rooms) {
+			const here = room.id === this.scene.here || room.id === this.scene.hereRegion;
+			const top = here ? this.colour('color-mix(in srgb, var(--accent) 60%, var(--surface-2))')
+				: room.token ? this.colour(`color-mix(in srgb, var(${room.token}) 40%, var(--surface-2))`)
+					: this.colour('color-mix(in srgb, var(--text) 24%, var(--surface-2))');
+			const on = kind === 'hex' || kind === 'pointy-hex';
+			const fit = on ? [0.76, 0.76] : [Math.max(0.1, room.sx - 0.24), Math.max(0.1, room.sz - 0.24)];
+			(on ? hexes : boxes).push(room.cx, 0, room.cz, 0, fit[0], ROOM, fit[1], 0, ...top, room.placed ? 1 : 0.6);
+			const icon = this.icon(room);
+			if (icon) decals.push(room.cx, ROOM + 0.006, room.cz, Math.min(0.42, fit[0], fit[1]), ...icon, ...this.mark(here ? '--accent' : room.token), 0.9);
+		}
+		const gl = this.gl;
+		level.places = instances(gl, this.shapes[kind] ?? this.shapes.box, places, level.places);
+		level.boxes = instances(gl, this.shapes.box, boxes, level.boxes);
+		level.sheet = instances(gl, this.shapes.box, sheet, level.sheet);
+		level.hexes = instances(gl, this.shapes[kind] ?? this.shapes.box, hexes, level.hexes);
+		level.decals = instances(gl, this.shapes.flat, decals, level.decals);
+		if (this.stale) this.upload();
+	}
+
+	/** An edge that is not open: a wall along it, a broken one where it is locked, a chevron out of it when one-way. */
+	wall(boxes, kind, { x, y, side, kind: sort }) {
+		const angle = sideAngle(kind, side);
+		if (angle === null) return;
+		const [px, pz] = placeCentre(kind, x, y), out = kind === 'hex' || kind === 'pointy-hex' ? HEX / 2 : 0.5;
+		const long = kind === 'hex' || kind === 'pointy-hex' ? 0.5 : 1;
+		const [dx, dz] = [Math.cos(angle), Math.sin(angle)];
+		// `along` runs beside the edge, `across` out of the place.
+		const piece = (along, across, length, width, turn, tall, colour) => boxes.push(px + dx * (out + across) - dz * along, 0, pz + dz * (out + across) + dx * along,
+			angle + Math.PI / 2 + turn, length, tall, width, 0, ...colour, 1);
+		if (sort === 'wall') piece(0, 0, long + 0.05, 0.08, 0, WALL, this.colour('var(--text)'));
+		else if (sort === 'lock') for (const along of [-0.34, 0, 0.34]) piece(along * long, 0, 0.2 * long, 0.08, 0, WALL, this.colour('var(--accent)'));
+		else for (const flip of [-1, 1]) piece(flip * 0.07, -0.04, 0.24, 0.06, flip * 0.8, 0.05, this.colour('var(--text-dim)'));
+	}
+
+	/** Everything that joins levels or marks what is chosen: exits, ways, the route, the ring and the pin. */
+	buildJoins() {
+		if (!this.scene || !this.tones) return;
+		const beams = [];
+		const beam = (a, b, width, colour, alpha = 1) => beams.push(...a, width, ...b, 0, ...colour, alpha);
+		const [plain, accent, dim] = ['color-mix(in srgb, var(--text) 45%, var(--surface))', 'var(--accent)', 'var(--text-faint)'].map(css => this.colour(css));
+		const spot = id => {
+			const found = this.byRoom.get(id);
+			return found && [found.room.cx, this.height(found.level.index) + ROOM / 2, found.room.cz];
+		};
+		const chevron = (a, b, colour) => {
+			const d = [0, 1, 2].map(i => b[i] - a[i]), length = Math.hypot(...d);
+			if (length < 0.4) return;
+			const n = d.map(part => part / length), tip = a.map((part, i) => part + d[i] * 0.56);
+			const across = Math.hypot(n[0], n[2]) < 0.05 ? [1, 0, 0] : [-n[2], 0, n[0]];
+			for (const side of [-1, 1]) beam(tip, tip.map((part, i) => part - n[i] * 0.16 + across[i] * 0.12 * side), 0.05, colour);
+		};
+		const lit = new Set(this.chosen.route.map(([a, b]) => `${a}>${b}`));
+		for (const { a, b, both } of this.scene.exits) {
+			const [from, to] = [spot(a), spot(b)];
+			if (!from || !to) continue;
+			const on = lit.has(`${a}>${b}`) || lit.has(`${b}>${a}`);
+			beam(from, to, on ? 0.11 : 0.055, on ? accent : plain);
+			if (!both) chevron(from, to, on ? accent : plain);
+		}
+		for (const level of this.levels) {
+			for (const { x, y, tx, ty, tz, kind } of level.cells?.links ?? []) {
+				const other = this.levels.find(entry => entry.level === tz);
+				if (!other) continue;
+				const [ax, az] = placeCentre(this.kind, x, y), [bx, bz] = placeCentre(this.kind, tx, ty);
+				const [from, to] = [[ax, this.height(level.index) + 0.03, az], [bx, this.height(other.index) + 0.03, bz]];
+				beam(from, to, kind ? 0.04 : 0.055, kind === 'lock' ? accent : kind === 'wall' ? dim : plain);
+			}
+		}
+		this.ring(beam);
+		const pin = this.pinned();
+		if (pin) beam(pin.foot, pin.head, 0.06, accent);
+		this.joins = instances(this.gl, this.shapes.box, beams, this.joins);
+	}
+
+	/** The outline of what is chosen, just over it. */
+	ring(beam) {
+		const { room, place } = this.chosen, colour = this.colour('var(--text)');
+		const hex = this.kind === 'hex' || this.kind === 'pointy-hex';
+		const trace = (points, y) => points.forEach((point, i) => {
+			const next = points[(i + 1) % points.length];
+			beam([point[0], y, point[1]], [next[0], y, next[1]], 0.07, colour);
+		});
+		const found = room && this.byRoom.get(room);
+		if (found) {
+			const { cx, cz, sx, sz } = found.room;
+			trace(outline(hex ? this.kind : 'box').map(([x, z]) => hex ? [cx + x * 0.8, cz + z * 0.8] : [cx + x * (sx - 0.2), cz + z * (sz - 0.2)]),
+				this.height(found.level.index) + ROOM);
+		}
+		else if (place) {
+			const [cx, cz] = placeCentre(this.kind, place.x, place.y), size = this.kind === 'graph' ? 0.62 : 1;
+			trace(outline(this.kind).map(([x, z]) => [cx + x * size, cz + z * size]), this.height(this.indexOf(place.level)) + 0.03);
+		}
+	}
+
+	/** The pin over the reader's own room, taller the further off the map is seen from. */
+	pinned() {
+		const found = this.byRoom?.get(this.scene.here ?? this.scene.hereRegion);
+		if (!found) return null;
+		const y = this.height(found.level.index) + ROOM;
+		return { foot: [found.room.cx, y, found.room.cz], head: [found.room.cx, y + clamp(this.camera.far * 0.045, 0.4, 1.6), found.room.cz] };
+	}
+
+	/** Where an icon is on the sheet, drawing it there the first time: null for none. */
+	icon({ svg, glyph }) {
+		const key = svg ?? glyph;
+		if (!key) return null;
+		if (!this.icons.has(key)) {
+			const slot = this.icons.size;
+			if (slot >= 256) return null;
+			const [x, y] = [slot % 16 * 64, Math.floor(slot / 16) * 64], pen = this.sheet.getContext('2d');
+			this.icons.set(key, [x / 1024, y / 1024, 1 / 16, 1 / 16]);
+			if (glyph) {
+				Object.assign(pen, { fillStyle: '#fff', textAlign: 'center', textBaseline: 'middle', font: `600 44px ${getComputedStyle(this.host).fontFamily}` });
+				pen.fillText(glyph, x + 32, y + 34, 60);
+				this.stale = true;
+			}
+			else {
+				const image = new Image(64, 64);
+				image.onload = () => {
+					pen.drawImage(image, x + 2, y + 2, 60, 60);
+					this.stale = true;
+					this.draw();
+				};
+				image.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="#fff">${svg}</svg>`)}`;
+			}
+		}
+		return this.icons.get(key);
+	}
+
+	upload() {
+		const gl = this.gl;
+		this.stale = false;
+		gl.bindTexture(gl.TEXTURE_2D, this.sheetTexture);
+		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.sheet);
+		gl.generateMipmap(gl.TEXTURE_2D);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+	}
+
+	/** The picture a graph map stands on. One its server will not lend to a drawing leaves the rooms on plain ground. */
+	loadPicture() {
+		const picture = this.scene.picture;
+		if (this.pictureUrl === picture?.url) return;
+		this.pictureUrl = picture?.url;
+		this.pictureTexture = null;
+		if (!picture?.url) return;
+		const image = new Image();
+		image.crossOrigin = 'anonymous';
+		image.onload = () => {
+			if (this.pictureUrl !== picture.url || this.off.signal.aborted) return;
+			const gl = this.gl;
+			this.pictureTexture = gl.createTexture();
+			gl.bindTexture(gl.TEXTURE_2D, this.pictureTexture);
+			gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+			gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+			gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+			gl.generateMipmap(gl.TEXTURE_2D);
+			this.draw();
+		};
+		image.src = picture.url;
+	}
+
+	// ── Drawing ─────────────────────────────────────────────────────────────────────────────────────────────────
+
+	draw() {
+		if (this.frame || this.off.signal.aborted) return;
+		this.frame = requestAnimationFrame(() => {
+			this.frame = 0;
+			this.render();
+		});
+	}
+
+	render() {
+		const { gl, canvas } = this;
+		if (!this.scene || !this.tones || gl.isContextLost()) return;
+		const sharp = Math.min(devicePixelRatio || 1, 2);
+		const [width, height] = [Math.round(canvas.clientWidth * sharp), Math.round(canvas.clientHeight * sharp)];
+		if (width === 0 || height === 0) return;
+		if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
+		if (this.stale) this.upload();
+		gl.viewport(0, 0, width, height);
+		gl.clearColor(0, 0, 0, 0);
+		gl.colorMask(true, true, true, true);
+		gl.depthMask(true);
+		gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+		gl.enable(gl.DEPTH_TEST);
+		gl.depthFunc(gl.LEQUAL);
+		gl.enable(gl.BLEND);
+		gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+		const m = this.matrix(), thick = mix(STEP, SLAB, smooth(0, 0.2, this.spread_));
+		if (this.pictureTexture) {
+			const p = this.use('picture', m);
+			gl.uniform1f(p.y, -0.01);
+			gl.uniform2f(p.size, this.scene.picture.w / UNIT, this.scene.picture.h / UNIT);
+			gl.bindTexture(gl.TEXTURE_2D, this.pictureTexture);
+			gl.bindVertexArray(this.shapes.flat.bare);
+			gl.drawArrays(gl.TRIANGLES, 0, this.shapes.flat.count);
+		}
+		// The joins stand among the levels, so they go in before any level that is seen through.
+		const solid = this.levels.filter(level => this.alpha(level) > 0.995), faint = this.levels.filter(level => !solid.includes(level));
+		for (const level of solid) this.renderLevel(level, m, thick, 1);
+		this.use('beam', m);
+		this.paint(this.joins);
+		// Lowest first: the camera is always above, so what is behind is drawn before what it is seen through.
+		for (const level of faint) this.renderLevel(level, m, thick, this.alpha(level));
+		// The sheets are glass: over everything drawn, hiding none of it.
+		const p = this.use('prism', m);
+		gl.depthMask(false);
+		for (const level of this.levels) {
+			gl.uniform1f(p.y, this.height(level.index));
+			gl.uniform1f(p.alpha, this.alpha(level));
+			this.paint(level.sheet);
+		}
+		gl.depthMask(true);
+		this.renderLabels(m);
+	}
+
+	renderLevel(level, m, thick, alpha) {
+		const { gl } = this, y = this.height(level.index);
+		const p = this.use('prism', m);
+		gl.uniform1f(p.y, y);
+		gl.uniform1f(p.thick, thick);
+		gl.uniform1f(p.alpha, alpha);
+		gl.uniform3fv(p.ink, this.colour('var(--text)'));
+		if (alpha < 1) {
+			// Its nearest faces first, by depth alone, so the faces behind them do not show through as well.
+			gl.colorMask(false, false, false, false);
+			for (const part of [level.places, level.hexes, level.boxes]) this.paint(part);
+			gl.colorMask(true, true, true, true);
+		}
+		for (const part of [level.places, level.hexes, level.boxes]) this.paint(part);
+		const d = this.use('decal', m);
+		gl.uniform1f(d.y, y);
+		gl.uniform1f(d.alpha, alpha);
+		gl.bindTexture(gl.TEXTURE_2D, this.sheetTexture);
+		gl.depthMask(false);
+		this.paint(level.decals);
+		gl.depthMask(true);
+	}
+
+	use(name, m) {
+		const p = this.programs[name];
+		this.gl.useProgram(p.program);
+		this.gl.uniformMatrix4fv(p.view, false, m);
+		return p;
+	}
+
+	paint(part) {
+		if (!part?.many) return;
+		this.gl.bindVertexArray(part.array);
+		this.gl.drawArraysInstanced(this.gl.TRIANGLES, 0, part.count, part.many);
+	}
+
+	// ── Labels ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+	/** The names over the drawing, most telling first: where you are, what is chosen, the levels, then rooms and places. */
+	wanted(m) {
+		const list = [], chosen = this.chosen;
+		const add = (key, text, look, point, shift = [-0.5, -1]) => point && list.push({ key, text, look, point, shift });
+		const hovered = this.hovered;
+		if (hovered) add('hover', hovered.text, 'hover', this.project(m, ...hovered.at));
+		const pin = this.pinned();
+		if (pin) add('here', this.strings.here, 'here', this.project(m, ...pin.head));
+		if (this.levels.length > 1) {
+			// Closed up, the names would lie on the ground of wider levels: beside the whole map there is room for the chosen one's.
+			const names = this.levels.toSorted((one, other) => (other.level === chosen.level) - (one.level === chosen.level));
+			for (const level of names) {
+				const y = this.height(level.index);
+				const ends = this.edges(level).map(([x, z]) => this.project(m, x, y, z)).filter(Boolean);
+				const end = ends.reduce((best, at) => !best || at[0] < best[0] ? at : best, null);
+				add(`level:${level.level}`, level.name, level.level === chosen.level ? 'level m3d-label--on' : 'level', end && [Math.max(end[0] - 10, 0), end[1]], [-1, -0.5]);
+			}
+		}
+		const near = this.camera.far < 60;
+		for (const level of [...this.levels].sort((a, b) => (b.level === chosen.level) - (a.level === chosen.level))) {
+			const front = level.level === chosen.level;
+			if (!front && (this.spread_ < 0.3 || !near || this.alpha(level) <= TRACE)) continue;
+			const y = this.height(level.index), look = front ? 'place' : 'place m3d-label--back';
+			for (const room of level.rooms) add(room.id, room.people ? `${room.name} · ${room.people}` : room.name, look, this.project(m, room.cx, y + ROOM, room.cz), [-0.5, -1.25]);
+			if (!near) continue;
+			for (const { x, y: py, text } of level.cells?.names ?? []) {
+				const [cx, cz] = placeCentre(this.kind, x, py);
+				add(`${level.level}:${x},${py}`, text, look, this.project(m, cx, y, cz), [-0.5, -1.1]);
+			}
+		}
+		const [w, h] = [this.canvas.clientWidth, this.canvas.clientHeight];
+		return list.filter(({ point: [x, y] }) => x > -40 && y > -20 && x < w + 40 && y < h + 20).slice(0, 160);
+	}
+
+	renderLabels(m) {
+		const wanted = this.wanted(m), used = new Set();
+		const boxes = wanted.map(({ key, text, look, point, shift }) => {
+			let label = this.labels.get(key);
+			if (!label) {
+				label = { element: document.createElement('span') };
+				this.overlay.append(label.element);
+				this.labels.set(key, label);
+			}
+			if (label.text !== text || label.look !== look) {
+				label.element.textContent = text;
+				label.element.className = `m3d-label m3d-label--${look}`;
+				Object.assign(label, { text, look, w: 0 });
+			}
+			used.add(key);
+			label.element.hidden = false;
+			return { label, point, shift };
+		});
+		// Every size is read before any is moved, so the page is laid out once.
+		for (const { label } of boxes) if (!label.w) Object.assign(label, { w: label.element.offsetWidth, h: label.element.offsetHeight });
+		const room = this.canvas.clientWidth;
+		const placed = boxes.map(({ label, point, shift }) => ({
+			label, x: clamp(point[0] + shift[0] * label.w, 0, Math.max(0, room - label.w)), y: point[1] + shift[1] * label.h, w: label.w, h: label.h,
+		}));
+		uncovered(placed).forEach((clear, i) => {
+			const { label, x, y } = placed[i];
+			label.element.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+			label.element.style.visibility = clear ? '' : 'hidden';
+		});
+		for (const [key, label] of this.labels) {
+			if (used.has(key)) continue;
+			label.element.remove();
+			this.labels.delete(key);
+		}
+	}
+
+	forgetLabels() {
+		this.labels.clear();
+		this.overlay.replaceChildren();
+	}
+
+	// ── Moving ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+	run(time, step) {
+		const turn = this.turn = (this.turn ?? 0) + 1, start = performance.now();
+		const tick = now => {
+			if (turn !== this.turn || this.off.signal.aborted) return;
+			const t = clamp((now - start) / time, 0, 1);
+			step(t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2);
+			this.render();
+			if (t < 1) requestAnimationFrame(tick);
+			else this.settle();
+		};
+		requestAnimationFrame(tick);
+	}
+
+	glide(to) {
+		const from = { ...this.camera };
+		const step = t => {
+			for (const key in to) this.camera[key] = mix(from[key], to[key], t);
+			this.buildJoins();
+		};
+		if (this.quiet) {
+			step(1);
+			this.draw();
+			this.settle();
+		}
+		else this.run(380, step);
+	}
+
+	/** The camera moved: remember where, and when only part of the map was read, say which place is now in the middle. */
+	settle() {
+		this.keep();
+		clearTimeout(this.settling);
+		if (!this.scene?.clipped) return;
+		this.settling = setTimeout(() => {
+			const [x, y] = placeAt(this.kind, this.camera.x, this.camera.z);
+			void this.dotnet.invokeMethodAsync('Moved', x, y);
+		}, 350);
+	}
+
+	keep() {
+		if (this.scene) left.set(this.scene.id, { camera: { ...this.camera }, spread: this.spread_, clear: this.clear, auto: this.auto });
+	}
+
+	/** Moves the middle of the view by pixels, along the level it is on. */
+	pan(dx, dy) {
+		const { right } = this.axes(), { yaw, pitch, far } = this.camera;
+		const scale = 2 * far * Math.tan(FOV / 2) / this.canvas.clientHeight, deep = scale / Math.max(0.35, Math.sin(pitch));
+		const ahead = [-Math.sin(yaw), -Math.cos(yaw)], loose = Math.max(this.box.right - this.box.left, this.box.bottom - this.box.top) / 2;
+		this.camera.x = clamp(this.camera.x - right[0] * dx * scale + ahead[0] * dy * deep, this.box.left - loose, this.box.right + loose);
+		this.camera.z = clamp(this.camera.z - right[2] * dx * scale + ahead[1] * dy * deep, this.box.top - loose, this.box.bottom + loose);
+	}
+
+	orbit(dx, dy) {
+		this.camera.yaw -= dx * 0.008;
+		this.camera.pitch = clamp(this.camera.pitch + dy * 0.008, MIN_PITCH, MAX_PITCH);
+	}
+
+	/** After a hand moved the camera: it stays where it was put. */
+	moved() {
+		this.turn = (this.turn ?? 0) + 1;
+		this.auto = false;
+		this.buildJoins();
+		this.draw();
+		this.settle();
+	}
+
+	listen() {
+		const { canvas, off: { signal } } = this, on = (target, type, act, options) => target.addEventListener(type, act, { signal, ...options });
+		const at = event => {
+			const box = canvas.getBoundingClientRect();
+			return [event.clientX - box.left, event.clientY - box.top];
+		};
+		let pressed = null;
+		on(canvas, 'contextmenu', event => event.preventDefault());
+		on(canvas, 'pointerdown', event => {
+			canvas.setPointerCapture(event.pointerId);
+			this.pointers.set(event.pointerId, at(event));
+			pressed = this.pointers.size === 1 ? { from: at(event), drags: false, pans: event.button === 2 || event.button === 1 || event.shiftKey } : null;
+			this.hover(null);
+		});
+		on(canvas, 'pointermove', event => {
+			const now = at(event), was = this.pointers.get(event.pointerId);
+			if (!was) {
+				if (event.pointerType === 'mouse') this.hover(this.under(...now));
+				return;
+			}
+			if (this.pointers.size === 2) {
+				const other = [...this.pointers].find(([id]) => id !== event.pointerId)[1];
+				const [before, after] = [Math.hypot(was[0] - other[0], was[1] - other[1]), Math.hypot(now[0] - other[0], now[1] - other[1])];
+				this.camera.far = this.reach(this.camera.far * before / Math.max(1, after));
+				this.pan((now[0] - was[0]) / 2, (now[1] - was[1]) / 2);
+				this.pointers.set(event.pointerId, now);
+				this.moved();
+				return;
+			}
+			if (!pressed) return;
+			if (!pressed.drags && Math.hypot(now[0] - pressed.from[0], now[1] - pressed.from[1]) < 5) return;
+			pressed.drags = true;
+			this.pointers.set(event.pointerId, now);
+			(pressed.pans ? this.pan : this.orbit).call(this, now[0] - was[0], now[1] - was[1]);
+			this.moved();
+		});
+		const lift = event => {
+			this.pointers.delete(event.pointerId);
+			if (event.type === 'pointerup' && pressed && !pressed.drags && event.button === 0) this.pick(this.under(...at(event)));
+			pressed = null;
+		};
+		on(canvas, 'pointerup', lift);
+		on(canvas, 'pointercancel', lift);
+		on(canvas, 'pointerleave', () => this.hover(null));
+		// The page keeps its own scrolling: the wheel zooms with Ctrl, as on the flat map, or once the drawing has the focus.
+		on(canvas, 'wheel', event => {
+			if (!event.ctrlKey && document.activeElement !== canvas) return;
+			event.preventDefault();
+			this.camera.far = this.reach(this.camera.far * Math.exp(clamp(event.deltaY, -80, 80) * 0.0035));
+			this.moved();
+		}, { passive: false });
+		on(canvas, 'keydown', event => this.key(event));
+		on(canvas, 'webglcontextlost', event => event.preventDefault());
+		on(canvas, 'webglcontextrestored', () => {
+			this.prepare();
+			this.pictureUrl = undefined;
+			for (const level of this.levels) level.places = level.boxes = level.hexes = level.decals = level.sheet = null;
+			if (!this.scene) return;
+			this.loadPicture();
+			this.build();
+		});
+		this.watcher = new MutationObserver(() => this.retheme());
+		this.watcher.observe(document.documentElement, { attributes: true });
+		this.watcher.observe(document.head, { childList: true });
+		this.sizes = new ResizeObserver(() => {
+			if (!this.scene) return;
+			this.refit();
+			this.draw();
+		});
+		this.sizes.observe(canvas);
+	}
+
+	/** The theme may have changed: read its colours again, once the page has them. */
+	retheme() {
+		clearTimeout(this.theming);
+		this.theming = setTimeout(() => {
+			if (!this.scene || this.off.signal.aborted) return;
+			const before = [...this.tones ?? []].map(([css, tone]) => [css, tone.join()]);
+			this.tones = new Map();
+			if (before.some(([css, tone]) => this.colour(css).join() !== tone)) this.build();
+		}, 120);
+	}
+
+	key(event) {
+		const step = 22, [dx, dy] = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[event.key] ?? [0, 0];
+		if (event.altKey || event.metaKey || event.ctrlKey) return;
+		if (dx || dy) {
+			if (event.shiftKey) this.pan(dx, dy);
+			else this.orbit(dx, -dy);
+			this.moved();
+		}
+		else if (event.key === '+' || event.key === '=') this.zoom(1 / 1.25);
+		else if (event.key === '-') this.zoom(1.25);
+		else if (event.key === 'Home') this.reset();
+		else if (event.key === 'PageUp' || event.key === 'PageDown') {
+			const next = this.levels[this.indexOf(this.chosen.level) + (event.key === 'PageUp' ? 1 : -1)];
+			if (next) void this.dotnet.invokeMethodAsync('Level', next.level);
+		}
+		else return;
+		event.preventDefault();
+	}
+
+	hover(found) {
+		const key = found && (found.room?.id ?? `${found.level.level}:${found.place.x},${found.place.y}`);
+		if (key === (this.hovered?.key ?? null)) return;
+		this.canvas.style.cursor = found ? 'pointer' : '';
+		if (!found) this.hovered = null;
+		else if (found.room) this.hovered = { key, text: found.room.name, at: [found.room.cx, this.height(found.level.index) + ROOM, found.room.cz] };
+		else {
+			const [x, z] = placeCentre(this.kind, found.place.x, found.place.y);
+			const named = found.level.cells.names.find(name => name.x === found.place.x && name.y === found.place.y);
+			this.hovered = { key, text: named?.text ?? found.kind.label, at: [x, this.height(found.level.index), z] };
+		}
+		this.draw();
+	}
+
+	pick(found) {
+		if (found?.room) void this.dotnet.invokeMethodAsync('Room', found.room.id);
+		else if (found) void this.dotnet.invokeMethodAsync('Place', found.place.x, found.place.y, found.level.level);
+	}
+}
+
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+function program(gl, vertex, fragment) {
+	const made = gl.createProgram();
+	for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
+		const shader = gl.createShader(type);
+		gl.shaderSource(shader, source);
+		gl.compileShader(shader);
+		if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(shader));
+		gl.attachShader(made, shader);
+	}
+	gl.linkProgram(made);
+	return Object.fromEntries([['program', made], ...['view', 'y', 'thick', 'alpha', 'ink', 'size'].map(name => [name, gl.getUniformLocation(made, name)])]);
+}
+
+/** A shape's own corners, and an array that draws it once with nothing beside them. */
+function shape(gl, data) {
+	const buffer = gl.createBuffer(), bare = gl.createVertexArray();
+	gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+	gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+	const made = { buffer, count: data.length / 7, bare };
+	gl.bindVertexArray(bare);
+	shapeAttributes(gl, made);
+	return made;
+}
+
+function shapeAttributes(gl, { buffer }) {
+	gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+	for (const [slot, size, offset] of [[0, 3, 0], [1, 3, 12], [2, 1, 24]]) {
+		gl.enableVertexAttribArray(slot);
+		gl.vertexAttribPointer(slot, size, gl.FLOAT, false, 28, offset);
+	}
+}
+
+/** Many of one shape, twelve numbers each: three groups of four, as the shaders read them. */
+function instances(gl, of, data, before) {
+	const array = before?.array ?? gl.createVertexArray(), buffer = before?.buffer ?? gl.createBuffer();
+	gl.bindVertexArray(array);
+	shapeAttributes(gl, of);
+	gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+	gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW);
+	for (let group = 0; group < 3; group++) {
+		gl.enableVertexAttribArray(3 + group);
+		gl.vertexAttribPointer(3 + group, 4, gl.FLOAT, false, 48, group * 16);
+		gl.vertexAttribDivisor(3 + group, 1);
+	}
+	gl.bindVertexArray(null);
+	return { array, buffer, count: of.count, many: data.length / 12 };
+}

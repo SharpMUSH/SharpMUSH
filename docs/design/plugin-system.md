@@ -595,6 +595,25 @@ schema/data endpoints (its controller via `AddApplicationPart`), and the NavBar 
 disappearing with load/unload. A plugin can also ship compiled Blazor components, behind
 `allow_browser_code`; see `plugin-wasm-components.md`.
 
+## Views of the World map (`IMapViewSource`)
+
+`/map` draws the open map flat. A plugin adds other ways of drawing it through the `engine/map-view` slot:
+
+- **`IMapViewSource`** gives `MapView` records: a key, a button label, and the assembly and type of a compiled Blazor
+  component. It is **load-once**. `MapViewCatalog` turns what the loaded plugins give into `GET api/maps/views`, and
+  the page shows a switch when there is at least one. The reader's choice is kept in the browser.
+- **The page stays the host.** The map list, levels, legend, credits, room and place panels, routes and builder mode
+  are the page's; a view replaces only the drawing. It gets an `IMapViewHost`: the state of the page, an event when that
+  changes, reads of a stored map's places, and the ways to choose a room, a place or a level. It never calls the API
+  itself, so it sees exactly what the reader may see.
+- **Trust.** A view of a plugin the server ships is the server's own code: it is always offered, and
+  `PluginsUiController` serves the one assembly it names. A view of an installed plugin needs `allow_browser_code` and
+  goes through the install-time hash check, as every other compiled component does.
+- **Failure.** `MapViewFrame` puts the view inside an error boundary. A view that does not load, or throws, leaves a
+  message and a button back to the flat map; the rest of the page goes on working.
+
+`SharpMUSH.Plugins.Map3D` is the shipped example: the 3D view, drawn with WebGL2 by a script inside the assembly.
+
 ## See also
 
 - `docs/guides/writing-a-plugin.md` — the worked author guide (the `SamplePlugin` fixture).

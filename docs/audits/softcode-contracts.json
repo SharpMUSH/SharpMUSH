@@ -1640,6 +1640,7 @@
   "shippedPluginModules": [
     {"module":"discord","assembly":"SharpMUSH.Plugins.Discord","functions":1,"commands":1,"switches":20,"status":"registration-reconciled-behavior-pending"},
     {"module":"lsp","assembly":"SharpMUSH.Plugins.Lsp","functions":0,"commands":0,"switches":0,"status":"registration-reconciled-behavior-pending"},
+    {"module":"map-3d","assembly":"SharpMUSH.Plugins.Map3D","functions":0,"commands":0,"switches":0,"status":"registration-reconciled-behavior-pending"},
     {"module":"mcp","assembly":"SharpMUSH.Plugins.Mcp","functions":0,"commands":0,"switches":0,"status":"registration-reconciled-behavior-pending"},
     {"module":"scene","assembly":"SharpMUSH.Plugins.Scene","functions":27,"commands":2,"switches":22,"status":"registration-reconciled-behavior-pending"},
     {"module":"world","assembly":"SharpMUSH.Plugins.World","functions":7,"commands":1,"switches":11,"status":"registration-reconciled-behavior-pending"}

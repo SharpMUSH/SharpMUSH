@@ -4,7 +4,7 @@ using SharpMUSH.Library.Models.Portal.Setup;
 namespace SharpMUSH.Client.Services;
 
 /// <summary>
-/// The World map's reads (<c>GET api/maps</c>, <c>GET api/maps/{dbref}</c>, <c>GET api/maps/{dbref}/cells</c>, <c>GET api/maps/route/{dbref}</c>, <c>GET api/maps/here</c>, <c>GET api/maps/description/{dbref}</c>), as the acting character. Nothing is kept:
+/// The World map's reads (<c>GET api/maps</c>, <c>GET api/maps/{dbref}</c>, <c>GET api/maps/{dbref}/cells</c>, <c>GET api/maps/route/{dbref}</c>, <c>GET api/maps/views</c>, <c>GET api/maps/here</c>, <c>GET api/maps/description/{dbref}</c>), as the acting character. Nothing is kept:
 /// a builder's change shows on the next read.
 /// </summary>
 public class WorldMapService(IHttpClientFactory httpClientFactory, ServerInfoService? serverInfo = null)
@@ -26,6 +26,15 @@ public class WorldMapService(IHttpClientFactory httpClientFactory, ServerInfoSer
 	public Task<ApiResult<MapCellsDto>> CellsAsync(int dbref, int level, int left, int bottom, int right, int top)
 		=> Client.GetFeatureApiAsync<MapCellsDto>(serverInfo, GameFeatures.WorldMap,
 			$"api/maps/{dbref}/cells?level={level}&left={left}&bottom={bottom}&right={right}&top={top}", "The server returned no places.");
+
+	/// <summary>The views plugins add to the page, beside the flat map.</summary>
+	public async Task<ApiResult<IReadOnlyList<MapViewDto>>> ViewsAsync()
+		=> await Client.GetFeatureApiAsync<List<MapViewDto>>(serverInfo, GameFeatures.WorldMap, "api/maps/views",
+				"The server returned no map views.") switch
+		{
+			List<MapViewDto> views => (IReadOnlyList<MapViewDto>)views,
+			ApiFailure failure => failure,
+		};
 
 	public Task<ApiResult<MapHereDto>> HereAsync()
 		=> Client.GetFeatureApiAsync<MapHereDto>(serverInfo, GameFeatures.WorldMap, "api/maps/here", "The server returned no location.");

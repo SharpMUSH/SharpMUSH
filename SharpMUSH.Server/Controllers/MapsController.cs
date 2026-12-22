@@ -21,6 +21,7 @@ namespace SharpMUSH.Server.Controllers;
 ///   GET api/maps/{dbref}  — one map's rooms and exits
 ///   GET api/maps/{dbref}/cells?level=&amp;left=&amp;bottom=&amp;right=&amp;top= — a window of a stored map's places (<see cref="IWorldMapSource"/>)
 ///   GET api/maps/route/{dbref} — the way from where the character stands to a room, across maps
+///   GET api/maps/views    — the views plugins add to the page (the <c>engine/map-view</c> slot)
 ///   GET api/maps/here     — where the character stands, and the map that is on
 ///   GET api/maps/description/{dbref} — the attribute a look shows as a room's description to the character
 ///
@@ -40,7 +41,8 @@ public class MapsController(
 	ILookService look,
 	IOptionsWrapper<SharpMUSHOptions> configuration,
 	ICommandPermission commands,
-	IEnumerable<IWorldMapSource> sources) : ControllerBase
+	IEnumerable<IWorldMapSource> sources,
+	MapViewCatalog views) : ControllerBase
 {
 	private WorldMapReader Reader => new(mediator, permissions, reality, attributes, connections, sources);
 
@@ -51,6 +53,9 @@ public class MapsController(
 		Response.Headers.CacheControl = "no-store";
 		return Ok(await Reader.ListAsync(viewer, ct));
 	}
+
+	[HttpGet("views")]
+	public ActionResult<IReadOnlyList<MapViewDto>> GetViews() => Ok(views.Offered);
 
 	[HttpGet("{dbref:int}")]
 	public async Task<IActionResult> Get(int dbref, CancellationToken ct)

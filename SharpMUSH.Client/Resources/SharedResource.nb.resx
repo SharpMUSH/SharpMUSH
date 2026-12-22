@@ -7048,6 +7048,15 @@
   <data name="NavMapZoomFit" xml:space="preserve">
     <value>Tilpass kartet</value>
   </data>
+  <data name="NavMapViewFlat" xml:space="preserve">
+    <value>Flatt</value>
+  </data>
+  <data name="NavMapViews" xml:space="preserve">
+    <value>Kartvisning</value>
+  </data>
+  <data name="NavMapViewFailed" xml:space="preserve">
+    <value>Denne visningen av kartet kunne ikke åpnes. Det flate kartet viser de samme stedene.</value>
+  </data>
   <data name="NavMapYouAreHere" xml:space="preserve">
     <value>Du er her</value>
   </data>

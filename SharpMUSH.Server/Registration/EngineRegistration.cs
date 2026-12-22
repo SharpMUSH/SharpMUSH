@@ -252,6 +252,7 @@ internal static class EngineRegistration
 			new FileSystemPluginUiAssemblyProvider(
 				sp.GetRequiredService<ILogger<FileSystemPluginUiAssemblyProvider>>(),
 				sp.GetRequiredService<PluginDirectories>().Installed));
+		services.AddSingleton<Services.MapViewCatalog>();
 		// One process-wide lock every package operation holds from its registry read to its last write (#1484).
 		services.AddSingleton<IPackageOperationGate, PackageOperationGate>();
 		// A package's roles, permissions, categories and @job schedules (manifest format 1.2).
