@@ -1439,3 +1439,43 @@ test('an open hover preview in the element gives way to the menu and stays dismi
     assert.equal(hidden, 1);
     assert.equal(hover.__hoverDismissed, true);
 });
+
+test('the theme painted while loading goes once the page has its own', () => {
+    const { layout, document } = boot();
+    const attributes = { 'data-texture': 'galaxy' };
+    let painted = { remove: () => { painted = null; } };
+    document.documentElement = { setAttribute: (name, value) => { attributes[name] = value; } };
+    document.getElementById = id => id === 'sharp-theme-boot' ? painted : null;
+
+    layout.applyThemeParts({ texture: 'grain', scheme: 'dark' });
+    assert.deepEqual(attributes, { 'data-texture': 'grain', 'data-scheme': 'dark' });
+    assert.equal(painted, null);
+
+    layout.applyThemeParts({ texture: 'none' });
+    assert.equal(attributes['data-texture'], 'none');
+});
+
+// index.html's boot script, run against the two stores a tab reads.
+function paintBoot({ tab = {}, browser = {}, light = false }) {
+    const html = readFileSync(new URL('index.html', root), 'utf8');
+    const start = html.lastIndexOf('<script>', html.indexOf('sharp-theme-boot')) + '<script>'.length;
+    const script = html.slice(start, html.indexOf('</script>', start));
+    const store = values => ({ getItem: key => key in values ? JSON.stringify({ Css: values[key], Parts: {} }) : null });
+    const styles = [];
+    vm.runInNewContext(script, {
+        window: { matchMedia: () => ({ matches: light }) },
+        sessionStorage: store(tab),
+        localStorage: store(browser),
+        document: { createElement: () => ({}), head: { appendChild: style => styles.push(style) }, documentElement: { setAttribute() {} } }
+    });
+    return styles.find(style => style.id === 'sharp-theme-boot')?.textContent;
+}
+
+test('a reloaded tab paints its own theme, and a new tab the one the browser used last', () => {
+    const browser = { 'sharp-theme': 'other tab', 'sharp-theme-light': 'other tab, light' };
+    assert.equal(paintBoot({ tab: { 'sharp-theme': 'mine' }, browser }), 'mine');
+    assert.equal(paintBoot({ tab: { 'sharp-theme': 'mine' }, browser, light: true }), 'mine');
+    assert.equal(paintBoot({ tab: { 'sharp-theme': 'mine', 'sharp-theme-light': 'mine, light' }, browser, light: true }), 'mine, light');
+    assert.equal(paintBoot({ browser }), 'other tab');
+    assert.equal(paintBoot({ browser, light: true }), 'other tab, light');
+});

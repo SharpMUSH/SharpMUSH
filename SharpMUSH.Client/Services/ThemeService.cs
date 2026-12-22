@@ -10,8 +10,10 @@ namespace SharpMUSH.Client.Services;
 
 /// <summary>
 /// Resolves the portal's theme: the acting character's chosen theme, or the theme for its colour vision or the game's
-/// default for the browser's light or dark preference, with the character's accent laid over it. The last theme applied is kept in localStorage,
-/// where <c>index.html</c> reads it before the runtime loads, so a reload paints the right look from the first frame.
+/// default for the browser's light or dark preference, with the character's accent laid over it. The last theme applied is
+/// kept in sessionStorage and localStorage, where <c>index.html</c> reads it before the runtime loads, so a reload
+/// paints the right look from the first frame. The tab's own copy is read first, since tabs may play characters with
+/// different themes; localStorage's is for a tab that has none yet.
 /// </summary>
 public sealed class ThemeService : IThemeService, IDisposable
 {
@@ -85,9 +87,9 @@ public sealed class ThemeService : IThemeService, IDisposable
 	public bool PrefersLight => _prefersLight;
 
 	/// <summary>
-	/// Restores the last applied theme from localStorage, starts following the browser's light or dark preference,
+	/// Restores the last applied theme from the browser's storage, starts following the browser's light or dark preference,
 	/// then reads the game's themes in the background. Program.cs awaits this before the first render; it touches no
-	/// network, so that wait is two storage reads and a media query.
+	/// network, so that wait is a few storage reads and a media query.
 	/// </summary>
 	public Task InitializeAsync() => _initialized ??= RestoreAsync();
 
@@ -105,8 +107,7 @@ public sealed class ThemeService : IThemeService, IDisposable
 
 		_pageCharacter = await _js.GetItemAsync(BrowserStore.Session, PageCharacterKey) is { Length: > 0 } held ? held : null;
 
-		var light = _prefersLight ? await CachedAsync(LightCacheKey) : null;
-		if ((light ?? await CachedAsync(CacheKey)) is { } cached)
+		if ((await CachedAsync(BrowserStore.Session) ?? await CachedAsync(BrowserStore.Local)) is { } cached)
 		{
 			_resolved = cached;
 		}
@@ -114,11 +115,15 @@ public sealed class ThemeService : IThemeService, IDisposable
 		_ = ReloadAsync();
 	}
 
-	private async Task<ResolvedTheme?> CachedAsync(string key)
+	/// <summary>The theme <paramref name="store"/> keeps for the browser's light or dark preference.</summary>
+	private async Task<ResolvedTheme?> CachedAsync(BrowserStore store)
+		=> (_prefersLight ? await CachedAsync(store, LightCacheKey) : null) ?? await CachedAsync(store, CacheKey);
+
+	private async Task<ResolvedTheme?> CachedAsync(BrowserStore store, string key)
 	{
 		try
 		{
-			return await _js.GetItemAsync(BrowserStore.Local, key) is { Length: > 0 } json
+			return await _js.GetItemAsync(store, key) is { Length: > 0 } json
 				&& JsonSerializer.Deserialize<ResolvedTheme>(json) is { Tokens: not null, Style: not null, Parts: not null } cached
 					? cached
 					: null;
@@ -260,14 +265,19 @@ public sealed class ThemeService : IThemeService, IDisposable
 
 	private async Task SaveAsync(ResolvedTheme theme, ResolvedTheme? light)
 	{
-		await _js.SetItemAsync(BrowserStore.Local, CacheKey, JsonSerializer.Serialize(theme));
-		if (light is null)
+		var json = JsonSerializer.Serialize(theme);
+		var lightJson = light is null ? null : JsonSerializer.Serialize(light);
+		foreach (var store in (BrowserStore[])[BrowserStore.Session, BrowserStore.Local])
 		{
-			await _js.RemoveItemAsync(BrowserStore.Local, LightCacheKey);
-		}
-		else
-		{
-			await _js.SetItemAsync(BrowserStore.Local, LightCacheKey, JsonSerializer.Serialize(light));
+			await _js.SetItemAsync(store, CacheKey, json);
+			if (lightJson is null)
+			{
+				await _js.RemoveItemAsync(store, LightCacheKey);
+			}
+			else
+			{
+				await _js.SetItemAsync(store, LightCacheKey, lightJson);
+			}
 		}
 	}
 

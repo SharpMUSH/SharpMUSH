@@ -3,8 +3,8 @@
 @inject Microsoft.Extensions.Logging.ILogger<ThemeProvider> Logger
 @implements IDisposable
 
-@* The theme's tokens as a :root rule. It sits after tokens.css (and after the copy index.html applies
-   from localStorage before the runtime starts), and is unlayered, so it overrides both. *@
+@* The theme's tokens as a :root rule. It sits after tokens.css and is unlayered, so it overrides it. The copy
+   index.html applies before the runtime starts goes once this one is on the page (applyThemeParts). *@
 <style id="sharp-theme">@_css</style>
 @* Every choice the game's theme style packages add, each scoped to the elements that carry it, so a preview of another
    theme (the theme chooser, the theme editor) shows its package choices too. The current theme's own are in _css. *@
