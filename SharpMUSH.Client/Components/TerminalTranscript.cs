@@ -68,6 +68,16 @@ public sealed class TerminalTranscript
 		_earlierCount += lines.Count;
 	}
 
+	/// <summary>
+	/// Empties or fills heavy lines as they leave the view's neighbourhood and come back to it. A line whose chunk is
+	/// gone by now is passed over.
+	/// </summary>
+	public void MoveFarLines(IEnumerable<FarLine> lines)
+	{
+		foreach (var chunk in lines.Select(line => line.Place).OfType<FarLinePlace>().GroupBy(place => place.Chunk))
+			_earlier.Concat(_live).FirstOrDefault(c => c.Id == chunk.Key)?.MoveFarLines(chunk.Select(place => (place.Index, place.Height)));
+	}
+
 	public void Clear()
 	{
 		_earlier.Clear();
@@ -121,12 +131,51 @@ public sealed class TerminalChunk(int id, IEnumerable<TerminalLine> lines)
 
 	public bool Full => _lines.Count >= Size;
 
+	// The heavy lines far from the view, each with the height it had.
+	private readonly Dictionary<int, double> _emptied = [];
+
+	/// <summary>Raised when a line of the chunk is emptied or filled again: only the chunk's own view changes.</summary>
+	public event Action? FarLinesMoved;
+
+	/// <summary>The height the line at <paramref name="index"/> had when it was emptied, or 0 while it is drawn in full.</summary>
+	public double EmptiedHeight(int index) => _emptied.GetValueOrDefault(index);
+
+	/// <summary>Empties lines far from the view, keeping the height given for each, and fills those given none.</summary>
+	internal void MoveFarLines(IEnumerable<(int Index, double Height)> lines)
+	{
+		var moved = false;
+		foreach (var (index, height) in lines)
+		{
+			if (height <= 0) moved |= _emptied.Remove(index);
+			else if (index >= 0 && index < _lines.Count && _lines[index].Heavy) moved |= _emptied.TryAdd(index, height);
+		}
+		if (moved) FarLinesMoved?.Invoke();
+	}
+
 	internal void Add(TerminalLine line)
 	{
 		_lines.Add(line);
 		Version++;
 	}
 }
+
+/// <summary>
+/// A heavy line that crossed the edge of the view's neighbourhood, as far-lines.js reports it: the line's
+/// <c>data-heavy</c>, and its height when it is to be emptied, or 0 when it is to be filled.
+/// </summary>
+public sealed record FarLine(string? Line, double Height)
+{
+	/// <summary>The <c>data-heavy</c> of a line: its chunk, and its place in it.</summary>
+	public static string Name(int chunk, int index) => $"{chunk}:{index}";
+
+	/// <summary>The line named, or none when the name is not one.</summary>
+	internal FarLinePlace? Place =>
+		Line?.Split(':') is [var chunk, var index] && int.TryParse(chunk, out var c) && int.TryParse(index, out var i)
+			? new FarLinePlace(c, i, Height)
+			: null;
+}
+
+internal sealed record FarLinePlace(int Chunk, int Index, double Height);
 
 /// <summary>What a terminal reads from, and writes to, the connection beyond the lines themselves.</summary>
 public static class TerminalInput

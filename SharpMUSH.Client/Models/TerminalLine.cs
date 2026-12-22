@@ -1,8 +1,9 @@
 using System.Net;
+using SharpMUSH.Client.Services;
 
 namespace SharpMUSH.Client.Models;
 
-public class TerminalLine
+public partial class TerminalLine
 {
 	/// <summary>
 	/// Creates a line whose HTML rendering is the HTML-encoded plain text (for system/local/plain
@@ -22,6 +23,7 @@ public class TerminalLine
 		Timestamp = timestamp;
 		Text = text;
 		Html = html;
+		Heavy = IsHeavy(html);
 		Source = source;
 	}
 
@@ -34,6 +36,31 @@ public class TerminalLine
 	public string Html { get; }
 
 	public TerminalLineSource Source { get; }
+
+	/// <summary>
+	/// The line is drawn with so many elements (a map of picture tiles, or of coloured characters) that a terminal
+	/// empties it while it is far from the view. Never a line that would lose something by being drawn again: one that
+	/// acts when it is drawn, or holds what the reader set (a form, a tab, a sorted table).
+	/// </summary>
+	public bool Heavy { get; }
+
+	/// <summary>The elements a line has to hold to be heavy: a map of ten tiles by ten.</summary>
+	public const int HeavyElements = 100;
+
+	private static bool IsHeavy(string html) =>
+		html.Length > HeavyElements * 3
+		&& OpeningTag().Count(html) >= HeavyElements
+		&& !ReaderState().IsMatch(html)
+		&& !TerminalScrollback.ActsWhenRendered(html);
+
+	[System.Text.RegularExpressions.GeneratedRegex("<[a-z]", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+	private static partial System.Text.RegularExpressions.Regex OpeningTag();
+
+	// A picture that floats (data-align left or right) stands beside the lines after it, so its own line's height is not
+	// all it takes up.
+	[System.Text.RegularExpressions.GeneratedRegex("<(?:input|form|select|textarea|details)\\b|\\bms-sortable\\b|\\bdata-align=\"(?:left|right)\"",
+		System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+	private static partial System.Text.RegularExpressions.Regex ReaderState();
 
 	/// <summary>
 	/// The line is a channel line or a page, as the engine marked it, which Play

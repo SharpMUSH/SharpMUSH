@@ -1160,6 +1160,13 @@
     contain-intrinsic-size: auto 2400px;
 }
 
+/* A heavy line far from the view, emptied to its plain text until it comes near again (far-lines.js): it keeps the
+   height it had, and its text is there to be found, not seen. */
+.terminal-line--emptied {
+    overflow: hidden;
+    color: transparent;
+}
+
 /* A layout block in the terminal's pre-wrap text. As a block it already ends its line, so the newline
    softcode writes after a box() (before its footer) left an empty line under it. Laid inline across the
    whole line, the box is still on a line of its own and that newline only ends it. */
