@@ -1074,17 +1074,10 @@
     height: auto;
 }
 
-/* Pictures side by side, linked or not, are a map's tiles: they fill their line, so the rows of a map meet. :where()
-   keeps this weaker than the alignment a picture asks for itself (data-align). */
-.terminal-line img.ms-image:where(
-    :has(+ img.ms-image),
-    img.ms-image + *,
-    :has(+ a > img.ms-image),
-    img.ms-image + a > *,
-    a:has(+ img.ms-image) > *,
-    a:has(> img.ms-image) + *,
-    a:has(+ a > img.ms-image) > *,
-    a:has(> img.ms-image) + a > *) {
+/* Pictures side by side, linked or not, are a map's tiles (marked ms-tile by TerminalTiles): they fill their line, so
+   the rows of a map meet. Weaker than the alignment a picture asks for itself (data-align). Kept a plain class: a
+   sibling :has() here restyles every tile near a new line each time one arrives. */
+.terminal-line img.ms-tile {
     vertical-align: bottom;
 }
 
@@ -1158,6 +1151,13 @@
 .sharp-terminal-chunk {
     content-visibility: auto;
     contain-intrinsic-size: auto 2400px;
+}
+
+/* A heavy line far from the view, emptied to its plain text until it comes near again (far-lines.js): it keeps the
+   height it had, and its text is there to be found, not seen. */
+.terminal-line--emptied {
+    overflow: hidden;
+    color: transparent;
 }
 
 /* A layout block in the terminal's pre-wrap text. As a block it already ends its line, so the newline

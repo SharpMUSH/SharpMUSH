@@ -1,12 +1,28 @@
+@using System.Globalization
 @using SharpMUSH.Client.Models
+@implements IDisposable
 
 @* One chunk of a terminal's lines. It renders again only when its chunk gained a line, so a new line costs
    one chunk's render however long the scrollback is; the browser skips laying out a chunk off screen
-   (content-visibility, shell.css). Lines are keyed, so a chunk that grows only adds its new line. *@
+   (content-visibility, shell.css). Lines are keyed, so a chunk that grows only adds its new line.
+   A heavy line far from the view (far-lines.js) is drawn as its plain text at the height it had, so find in page still
+   reaches its words. Emptied and full are two elements, never one redrawn: the page's scripts change what is inside
+   a full one (glyph-cells.js), which a redraw in place would trip over. A line filled again is not read out as new. *@
 <div class="sharp-terminal-chunk">
-    @foreach (var line in Chunk.Lines)
+    @for (var i = 0; i < Chunk.Lines.Count; i++)
     {
-        <div @key="line" class="@LineClass(line)" title="@line.Timestamp.ToString("T")">@((Microsoft.AspNetCore.Components.MarkupString)Shown(line))</div>
+        var line = Chunk.Lines[i];
+        var height = EmptiesFarLines ? Chunk.EmptiedHeight(i) : 0;
+        var heavy = EmptiesFarLines && line.Heavy ? FarLine.Name(Chunk.Id, i) : null;
+        if (height > 0)
+        {
+            <div @key="(line, true)" class="@LineClass(line) terminal-line--emptied" title="@line.Timestamp.ToString("T")" aria-live="off" data-heavy="@heavy" data-emptied
+                 style="height:@(height.ToString(CultureInfo.InvariantCulture))px">@line.Text</div>
+        }
+        else
+        {
+            <div @key="(line, false)" class="@LineClass(line)" title="@line.Timestamp.ToString("T")" aria-live="@(_onceEmptied.Contains(i) ? "off" : null)" data-heavy="@heavy">@((Microsoft.AspNetCore.Components.MarkupString)Shown(line))</div>
+        }
     }
 </div>
 
@@ -15,6 +31,14 @@
 
     /// <summary>The chunk's <see cref="TerminalChunk.Version"/> as the terminal last rendered it.</summary>
     [Parameter] public int Version { get; set; }
+
+    /// <summary>Heavy lines far from the view are emptied. Not for a screen reader, which reads lines out of view.</summary>
+    [Parameter] public bool EmptiesFarLines { get; set; }
+
+    // The lines that have been emptied at some time.
+    private readonly HashSet<int> _onceEmptied = [];
+    private bool _moved;
+    private bool _renderedEmpties;
 
     private TerminalChunk? _rendered;
 
@@ -41,12 +65,27 @@
     private static partial System.Text.RegularExpressions.Regex TabGroup();
     private int _renderedVersion = -1;
 
-    protected override void OnInitialized() => (_rendered, _renderedVersion) = (Chunk, Version);
+    protected override void OnInitialized()
+    {
+        (_rendered, _renderedVersion, _renderedEmpties) = (Chunk, Version, EmptiesFarLines);
+        Chunk.FarLinesMoved += OnFarLinesMoved;
+    }
+
+    private void OnFarLinesMoved()
+    {
+        for (var i = 0; i < Chunk.Lines.Count; i++)
+            if (Chunk.EmptiedHeight(i) > 0) _onceEmptied.Add(i);
+        _moved = true;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    // The terminal keys its chunk views by chunk, so a view keeps the chunk it started with.
+    public void Dispose() => Chunk.FarLinesMoved -= OnFarLinesMoved;
 
     protected override bool ShouldRender()
     {
-        if (ReferenceEquals(_rendered, Chunk) && _renderedVersion == Version) return false;
-        (_rendered, _renderedVersion) = (Chunk, Version);
+        if (ReferenceEquals(_rendered, Chunk) && _renderedVersion == Version && _renderedEmpties == EmptiesFarLines && !_moved) return false;
+        (_rendered, _renderedVersion, _renderedEmpties, _moved) = (Chunk, Version, EmptiesFarLines, false);
         return true;
     }
 
