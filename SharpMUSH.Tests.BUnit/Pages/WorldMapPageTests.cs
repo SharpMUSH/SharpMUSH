@@ -1340,7 +1340,7 @@ public class WorldMapPageTests : TrackingBunitContext
 	{
 		var drawing = JSInterop.SetupModule(_ => true).SetupModule("open", _ => true);
 		drawing.Mode = JSRuntimeMode.Loose;
-		drawing.Setup<double>("show", _ => true).SetResult(0.55);
+		drawing.Setup<double[]>("show", _ => true).SetResult([0.55, 0.2]);
 		return drawing;
 	}
 
@@ -1369,7 +1369,9 @@ public class WorldMapPageTests : TrackingBunitContext
 		cut.WaitForAssertion(() => cut.Find(".m3d canvas"));
 		cut.WaitForState(() => drawing.Invocations["places"].Count == 2, TimeSpan.FromSeconds(5));
 		await Assert.That(cut.FindAll(".map-room")).IsEmpty();
-		await Assert.That(cut.Find(".m3d-spread input").GetAttribute("value")).IsEqualTo("55");
+		await Assert.That(cut.FindAll(".m3d-spread input").Select(slider => slider.GetAttribute("value"))).IsEquivalentTo(["55", "20"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+		await cut.FindAll(".m3d-spread input")[1].InputAsync(new ChangeEventArgs { Value = "75" });
+		await Assert.That(drawing.Invocations["fade"].Single().Arguments).IsEquivalentTo(new object?[] { 0.75 });
 		await Assert.That(JSInterop.Invocations.Any(call => call.Arguments.Contains("map-view") && call.Arguments.Contains("map-3d/levels"))).IsTrue();
 		await Assert.That(cut.Find(".map-legend").TextContent).Contains("Deep water").Because("the view told the page which places it drew");
 	}
@@ -1416,7 +1418,7 @@ public class WorldMapPageTests : TrackingBunitContext
 	{
 		(_api.Views, _api.ViewAssembly) = ([View], await File.ReadAllBytesAsync(typeof(Map3DView).Assembly.Location));
 		Arrange();
-		JSInterop.SetupModule(_ => true).SetupModule("open", _ => true).Setup<double>("show", _ => true)
+		JSInterop.SetupModule(_ => true).SetupModule("open", _ => true).Setup<double[]>("show", _ => true)
 			.SetException(new Microsoft.JSInterop.JSException("the shader did not compile"));
 		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 50));
 		cut.WaitForAssertion(() => cut.Find(".map-room--here"));

@@ -75,6 +75,12 @@ export const levelHeight = (index, spread, gap) => index * (STEP + spread * gap)
 /** How much of a level above the chosen one shows: a ghost while the levels are closed, all of it once spread. */
 export const ghost = spread => mix(0.14, 1, smooth(0.12, 0.45, spread));
 
+/** How much of a level that is not the chosen one shows at a transparency from 0 to 1: at the most, a trace of it is left. */
+export const seen = clear => mix(1, 0.08, clear);
+
+/** Less of a level than this shows and it is only a trace: it is neither named nor clicked, and what is behind it is. */
+const TRACE = 0.4;
+
 /**
  * The nearest thing a ray meets: `tops` are the planes to try, each `{ y, hit(x, z) }` with `hit` giving what stands
  * there or null.
@@ -213,6 +219,7 @@ class Map3D {
 		this.scene = null;
 		this.levels = [];
 		this.spread_ = 0.55;
+		this.clear = 0;
 		this.camera = { x: 0, z: 0, at: 0, yaw: -0.62, pitch: 0.72, far: 10 };
 		this.auto = true;
 		this.chosen = { level: 0, room: null, place: null, route: [] };
@@ -228,7 +235,7 @@ class Map3D {
 
 	// ── What to draw ────────────────────────────────────────────────────────────────────────────────────────────
 
-	/** Another map, or the same one read again: its rooms and exits. Gives the spread to start from. */
+	/** Another map, or the same one read again: its rooms and exits. Gives the spread and the transparency to start from. */
 	show(scene) {
 		const same = this.scene?.id === scene.id;
 		this.scene = scene;
@@ -248,12 +255,13 @@ class Map3D {
 			if (before) {
 				Object.assign(this.camera, before.camera);
 				this.spread_ = before.spread;
+				this.clear = before.clear;
 				this.auto = before.auto;
 			}
 		}
 		this.measure();
 		this.build();
-		return this.spread_;
+		return [this.spread_, this.clear];
 	}
 
 	/** The places of one level. */
@@ -301,6 +309,14 @@ class Map3D {
 			this.refit();
 			this.buildJoins();
 		});
+	}
+
+	/** How far the levels other than the chosen one are seen through, from 0 to 1. */
+	fade(value) {
+		this.clear = value;
+		this.hover(null);
+		this.draw();
+		this.keep();
 	}
 
 	zoom(factor) {
@@ -464,7 +480,7 @@ class Map3D {
 	/** What stands under a point of the canvas: a room, else a place, on the level nearest the reader that has one there. */
 	under(px, py) {
 		if (!this.scene) return null;
-		const solid = this.levels.filter(level => this.alpha(level) > 0.4);
+		const solid = this.levels.filter(level => this.alpha(level) > TRACE);
 		const tops = solid.flatMap(level => [
 			{
 				y: this.height(level.index) + ROOM, hit: (x, z) => {
@@ -482,7 +498,10 @@ class Map3D {
 		return nearest(this.eye(), this.ray(px, py), tops);
 	}
 
-	alpha(level) { return level.index > this.indexOf(this.chosen.level) ? ghost(this.spread_) : 1; }
+	alpha(level) {
+		const on = this.indexOf(this.chosen.level);
+		return level.index === on ? 1 : Math.min(seen(this.clear), level.index > on ? ghost(this.spread_) : 1);
+	}
 
 	// ── Buffers ─────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -777,7 +796,7 @@ class Map3D {
 		if (alpha < 1) {
 			// Its nearest faces first, by depth alone, so the faces behind them do not show through as well.
 			gl.colorMask(false, false, false, false);
-			for (const part of [level.places, level.hexes]) this.paint(part);
+			for (const part of [level.places, level.hexes, level.boxes]) this.paint(part);
 			gl.colorMask(true, true, true, true);
 		}
 		for (const part of [level.places, level.hexes, level.boxes]) this.paint(part);
@@ -826,7 +845,7 @@ class Map3D {
 		const near = this.camera.far < 60;
 		for (const level of [...this.levels].sort((a, b) => (b.level === chosen.level) - (a.level === chosen.level))) {
 			const front = level.level === chosen.level;
-			if (!front && (this.spread_ < 0.3 || !near)) continue;
+			if (!front && (this.spread_ < 0.3 || !near || this.alpha(level) <= TRACE)) continue;
 			const y = this.height(level.index), look = front ? 'place' : 'place m3d-label--back';
 			for (const room of level.rooms) add(room.id, room.people ? `${room.name} · ${room.people}` : room.name, look, this.project(m, room.cx, y + ROOM, room.cz), [-0.5, -1.25]);
 			if (!near) continue;
@@ -921,7 +940,7 @@ class Map3D {
 	}
 
 	keep() {
-		if (this.scene) left.set(this.scene.id, { camera: { ...this.camera }, spread: this.spread_, auto: this.auto });
+		if (this.scene) left.set(this.scene.id, { camera: { ...this.camera }, spread: this.spread_, clear: this.clear, auto: this.auto });
 	}
 
 	/** Moves the middle of the view by pixels, along the level it is on. */

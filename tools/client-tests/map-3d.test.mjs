@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 // The arithmetic of the World map's 3D view (SharpMUSH.Plugins.Map3D/map3d.js), loaded as its component loads it.
 const source = readFileSync(new URL('../../SharpMUSH.Plugins.Map3D/map3d.js', import.meta.url));
-const { STEP, fullGap, ghost, levelHeight, nearest, open, placeAt, placeCentre, sideAngle, uncovered } =
+const { STEP, fullGap, ghost, levelHeight, nearest, open, placeAt, placeCentre, seen, sideAngle, uncovered } =
     await import(`data:text/javascript;base64,${source.toString('base64')}`);
 
 const kinds = ['square', 'graph', 'hex', 'pointy-hex'];
@@ -49,6 +49,12 @@ test('a map of one level has nothing to spread, and a small or very tall one sti
 test('the levels over the chosen one are faint when closed up and whole when spread', () => {
     assert.ok(ghost(0) < 0.2);
     assert.equal(ghost(0.55), 1);
+});
+
+test('the other levels are whole until they are made transparent, and never quite gone', () => {
+    assert.equal(seen(0), 1);
+    assert.ok(seen(0.5) < 0.6);
+    assert.ok(seen(1) > 0 && seen(1) < 0.1);
 });
 
 test('a ray meets the first level that has something there', () => {

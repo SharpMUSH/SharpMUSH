@@ -26,6 +26,7 @@
     .m3d-label--here { color: var(--accent-ink, var(--surface)); background: var(--accent); font-weight: 600; }
     .m3d-label--hover { background: var(--surface-2); outline: 1px solid var(--border); }
     .m3d-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); }
+    .m3d-buttons { display: flex; flex-wrap: wrap; gap: var(--space-3); }
     .m3d-spread { display: flex; align-items: center; gap: var(--space-3); flex: 1 1 16rem; min-width: 0; color: var(--text-dim); }
     .m3d-spread input { flex: 1; min-width: 6rem; accent-color: var(--accent); }
     .m3d-button { min-height: 32px; min-width: 32px; padding: 0 var(--space-4); border: 1px solid var(--border); border-radius: 16px; background: var(--surface-2); color: var(--text); font: inherit; cursor: pointer; }
@@ -48,13 +49,22 @@
             {
                 <label class="m3d-spread">
                     <span>@Text("spread")</span>
-                    <input type="range" min="0" max="100" step="1" value="@Percent" @oninput="SlideAsync" />
+                    <input type="range" min="0" max="100" step="1" value="@Whole(_spread)" @oninput="SlideAsync" />
                 </label>
-                <button type="button" class="m3d-button" @onclick="ToggleAsync">@Text(_spread > Half ? "together" : "apart")</button>
+                <label class="m3d-spread">
+                    <span>@Text("clear")</span>
+                    <input type="range" min="0" max="100" step="1" value="@Whole(_clear)" @oninput="FadeAsync" />
+                </label>
             }
-            <button type="button" class="m3d-button" aria-label="@Text("zoomOut")" title="@Text("zoomOut")" @onclick="() => CallAsync(Step, OutBy)">−</button>
-            <button type="button" class="m3d-button" aria-label="@Text("zoomIn")" title="@Text("zoomIn")" @onclick="() => CallAsync(Step, 1 / OutBy)">+</button>
-            <button type="button" class="m3d-button" @onclick="@(() => CallAsync("reset"))">@Text("reset")</button>
+            <div class="m3d-buttons">
+                @if (Host.State.Levels.Count > 1)
+                {
+                    <button type="button" class="m3d-button" @onclick="ToggleAsync">@Text(_spread > Half ? "together" : "apart")</button>
+                }
+                <button type="button" class="m3d-button" aria-label="@Text("zoomOut")" title="@Text("zoomOut")" @onclick="() => CallAsync(Step, OutBy)">−</button>
+                <button type="button" class="m3d-button" aria-label="@Text("zoomIn")" title="@Text("zoomIn")" @onclick="() => CallAsync(Step, 1 / OutBy)">+</button>
+                <button type="button" class="m3d-button" @onclick="@(() => CallAsync("reset"))">@Text("reset")</button>
+            </div>
         </div>
         <div class="m3d-stage">
             <canvas class="m3d-canvas" tabindex="0" role="application" aria-label="@string.Format(CultureInfo.CurrentCulture, Text("canvas"), Host.State.Map.Map.Name)"
@@ -105,12 +115,13 @@
     private (int X, int Y) _middle;
     private (int Left, int Bottom, int Right, int Top, bool Clipped)? _window;
     private double _spread;
+    private double _clear;
     private bool _clipped;
     private bool _missing;
     private bool _closed;
     private int _asked;
 
-    private int Percent => (int)Math.Round(_spread * 100);
+    private static int Whole(double part) => (int)Math.Round(part * 100);
 
     private string LevelName => Host.State.Levels.FirstOrDefault(level => level.Level == Host.State.Level)?.Name ?? "";
 
@@ -195,7 +206,8 @@
         {
             _levels = levels;
             if (another) _names.Clear();
-            _spread = await _drawing!.InvokeAsync<double>("show", MapDrawing.Of(state, Host, levels, _window?.Clipped == true));
+            var left = await _drawing!.InvokeAsync<double[]>("show", MapDrawing.Of(state, Host, levels, _window?.Clipped == true));
+            (_spread, _clear) = (left[0], left[1]);
         }
         await ChooseAsync();
         if (_window is not null && (another || others || before != _window)) await ReadAsync();
@@ -256,10 +268,18 @@
 
     private Task SlideAsync(ChangeEventArgs change)
     {
-        if (!double.TryParse(change.Value?.ToString(), CultureInfo.InvariantCulture, out var percent)) return Task.CompletedTask;
-        _spread = Math.Clamp(percent / 100, 0, 1);
+        _spread = Part(change) ?? _spread;
         return CallAsync("spread", _spread, false);
     }
+
+    private Task FadeAsync(ChangeEventArgs change)
+    {
+        _clear = Part(change) ?? _clear;
+        return CallAsync("fade", _clear);
+    }
+
+    private static double? Part(ChangeEventArgs change) =>
+        double.TryParse(change.Value?.ToString(), CultureInfo.InvariantCulture, out var percent) ? Math.Clamp(percent / 100, 0, 1) : null;
 
     private Task ToggleAsync()
     {
