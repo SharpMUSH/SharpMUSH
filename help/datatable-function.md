@@ -57,18 +57,21 @@ When the table is too wide, the columns that wrap give way first, widest first, 
 ## Options
 
 Options (the first argument, which may be empty). The lists are split by `delim`, like the cells, and a list may stop short or leave a column's place empty:
-- `"border":"<style>"` and the border pieces - see [LAYOUT BORDERS]. They set the border of every box and rule inside that names none.
+- `"border":"<style>"` and the border pieces - see [LAYOUT BORDERS]. They set every box and rule inside that names none.
 - `"theme":"<theme>"` - colours for the layout and everything inside it; see [LAYOUT THEMES].
 - `"width":<n>` - see [LAYOUT FUNCTIONS].
-- `"priority":"<list>"` - how important each column is: 1 is the most important. Every column is 1 by default, and among equals the rightmost is left out first.
-- `"min":"<list>"` and `"max":"<list>"` - each column's least and greatest width. A cell wider than its column's greatest width wraps.
+- `"priority":"<list>"` - how important each column is, 1 the most (the default); among equals the rightmost goes first.
+- `"min":"<list>"` and `"max":"<list>"` - each column's least and greatest width; a wider cell wraps.
 - `"nowrap":"<list>"` - the numbers of the columns that never wrap.
-- `"grow":"<list>"` - each column's share of the width left over once every column fits. A table with a column that grows fills its width; one without is as wide as its cells. No column grows past its greatest width.
+- `"grow":"<list>"` - each column's share of the width left once all fit, up to its greatest; it fills the width.
 - `"gap":<n>` - spaces between the columns. Two by default.
-- `"sep":"<text>"` - drawn between the columns instead of spaces. It does not split anything; `delim` does.
+- `"sep":"<text>"` - drawn between the columns instead of spaces; it splits nothing.
 - `"rule":"<text>"` - the line under the headings. `-` by default; `"rule":""` for none.
-- `"stripe":true` - lays every second row on a background of its own, to help the eye along a row: the theme's `surface` colour, or dark grey when the theme has none. `"stripe":"<codes>"` uses that colour instead, in [ANSI()] codes: `"stripe":"/#203040"`. Rows shown as labelled values are not striped.
-- `"delim":"<text>"` - what splits the headings, cells and lists. `|` by default; see [datatable() delimiters].
+- `"stripe":true` - every second row on the theme's `surface` colour (else dark grey); `"stripe":"<codes>"` in [ANSI()] codes, as `/#203040`. Labelled values are not striped.
+- `"delim":"<text>"` - what splits headings, cells and lists; `|` by default. See [datatable() delimiters].
+- `"sort":true`, `"filter":true` - portal sort buttons, filter box; `"sort":"2-"`: by column 2, down.
+- `"sets":<n>` - up to *<n>* sets of rows side by side, as many as fit; 4 at most.
+- `"class":"<names>"` and `"id":"<name>"` - names the portal's stylesheet can find it by; see [LAYOUT NAMES].
 
 ## Delimiters
 

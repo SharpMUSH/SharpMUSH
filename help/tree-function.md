@@ -52,6 +52,8 @@ Options (the first argument, which may be empty):
 - `"width":<n>` - see [LAYOUT FUNCTIONS].
 - `"guide":"<style>"` - `line` (the default), `rounded`, `heavy`, `double`, `ascii` or `none`. A client without Unicode is sent every guide but `none` as `|-` and `` `- ``, as the examples show.
 - `branch`, `last`, `pipe` and `blank` - replace one piece of the guide: before an item with more after it, before the last item, before the lines of a level that carries on, and before the lines of one that has ended. Each is padded to the width of `branch`.
+- `"layout":"<layout>"` - `outline` (the default), or `down` or `right` for an org chart: the root on top or at the left, joined by lines. A terminal gets the outline when the chart does not fit; a screen reader always does.
+- `"class":"<names>"` and `"id":"<name>"` - names the portal's stylesheet can find it by; see [LAYOUT NAMES].
 
 ## Examples
 

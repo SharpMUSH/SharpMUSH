@@ -3885,6 +3885,28 @@
     "file": "feed-functions.md"
   },
   {
+    "id": "field-function",
+    "lookup": "field()",
+    "title": "field()",
+    "aliases": [],
+    "sections": [
+      {
+        "id": "options",
+        "lookup": "field() options",
+        "heading": "Options",
+        "aliases": []
+      },
+      {
+        "id": "checks",
+        "lookup": "field() checks",
+        "heading": "Checks",
+        "aliases": []
+      }
+    ],
+    "file": "field-function.md",
+    "since": "unreleased"
+  },
+  {
     "id": "fields-function",
     "lookup": "fields()",
     "title": "fields()",
@@ -3939,6 +3961,15 @@
     ],
     "file": "figure-function.md",
     "since": "0.9.0"
+  },
+  {
+    "id": "fill-command",
+    "lookup": "@fill",
+    "title": "@fill",
+    "aliases": [],
+    "sections": [],
+    "file": "fill-command.md",
+    "since": "unreleased"
   },
   {
     "id": "filter-command",
@@ -4149,6 +4180,34 @@
     "since": "0.9.0"
   },
   {
+    "id": "form-function",
+    "lookup": "form()",
+    "title": "form()",
+    "aliases": [],
+    "sections": [
+      {
+        "id": "options",
+        "lookup": "form() options",
+        "heading": "Options",
+        "aliases": []
+      },
+      {
+        "id": "examples",
+        "lookup": "form() examples",
+        "heading": "Examples",
+        "aliases": []
+      },
+      {
+        "id": "edit-forms",
+        "lookup": "form() edit forms",
+        "heading": "Edit forms",
+        "aliases": []
+      }
+    ],
+    "file": "form-function.md",
+    "since": "unreleased"
+  },
+  {
     "id": "formdecode-function",
     "lookup": "formdecode()",
     "title": "formdecode()",
@@ -4179,6 +4238,28 @@
     ],
     "file": "formq-function.md",
     "since": "0.9.0"
+  },
+  {
+    "id": "formtrigger-function",
+    "lookup": "formtrigger()",
+    "title": "formtrigger()",
+    "aliases": [],
+    "sections": [
+      {
+        "id": "options",
+        "lookup": "formtrigger() options",
+        "heading": "Options",
+        "aliases": []
+      },
+      {
+        "id": "examples",
+        "lookup": "formtrigger() examples",
+        "heading": "Examples",
+        "aliases": []
+      }
+    ],
+    "file": "formtrigger-function.md",
+    "since": "unreleased"
   },
   {
     "id": "function-command",
@@ -4295,6 +4376,28 @@
     ],
     "file": "functions.md",
     "since": "0.9.0"
+  },
+  {
+    "id": "gallery-function",
+    "lookup": "gallery()",
+    "title": "gallery()",
+    "aliases": [],
+    "sections": [
+      {
+        "id": "options",
+        "lookup": "gallery() options",
+        "heading": "Options",
+        "aliases": []
+      },
+      {
+        "id": "examples",
+        "lookup": "gallery() examples",
+        "heading": "Examples",
+        "aliases": []
+      }
+    ],
+    "file": "gallery-function.md",
+    "since": "unreleased"
   },
   {
     "id": "gallery",
@@ -6066,6 +6169,15 @@
     "since": "0.9.0"
   },
   {
+    "id": "legacy:lgallery()",
+    "lookup": "lgallery()",
+    "title": "lgallery()",
+    "aliases": [],
+    "sections": [],
+    "file": "layout-functions.md",
+    "since": "unreleased"
+  },
+  {
     "id": "legacy:ltimeline()",
     "lookup": "ltimeline()",
     "title": "ltimeline()",
@@ -6174,6 +6286,96 @@
       }
     ],
     "file": "layout-themes.md"
+  },
+  {
+    "id": "legacy:when()",
+    "lookup": "when()",
+    "title": "when()",
+    "aliases": [],
+    "sections": [],
+    "file": "layout-web-functions.md",
+    "since": "unreleased"
+  },
+  {
+    "id": "legacy:tip()",
+    "lookup": "tip()",
+    "title": "tip()",
+    "aliases": [],
+    "sections": [],
+    "file": "layout-web-functions.md",
+    "since": "unreleased"
+  },
+  {
+    "id": "legacy:copy()",
+    "lookup": "copy()",
+    "title": "copy()",
+    "aliases": [],
+    "sections": [],
+    "file": "layout-web-functions.md",
+    "since": "unreleased"
+  },
+  {
+    "id": "legacy:chart()",
+    "lookup": "chart()",
+    "title": "chart()",
+    "aliases": [],
+    "sections": [],
+    "file": "layout-web-functions.md",
+    "since": "unreleased"
+  },
+  {
+    "id": "legacy:graph()",
+    "lookup": "graph()",
+    "title": "graph()",
+    "aliases": [],
+    "sections": [],
+    "file": "layout-web-functions.md",
+    "since": "unreleased"
+  },
+  {
+    "id": "legacy:Graph Drawings",
+    "lookup": "Graph Drawings",
+    "title": "Graph Drawings",
+    "aliases": [],
+    "sections": [],
+    "file": "layout-web-functions.md",
+    "since": "unreleased"
+  },
+  {
+    "id": "legacy:mermaid_json()",
+    "lookup": "mermaid_json()",
+    "title": "mermaid_json()",
+    "aliases": [],
+    "sections": [],
+    "file": "layout-web-functions.md",
+    "since": "unreleased"
+  },
+  {
+    "id": "legacy:video()",
+    "lookup": "video()",
+    "title": "video()",
+    "aliases": [],
+    "sections": [],
+    "file": "layout-web-functions.md",
+    "since": "unreleased"
+  },
+  {
+    "id": "legacy:areas()",
+    "lookup": "areas()",
+    "title": "areas()",
+    "aliases": [],
+    "sections": [],
+    "file": "layout-web-functions.md",
+    "since": "unreleased"
+  },
+  {
+    "id": "legacy:Layout Names",
+    "lookup": "Layout Names",
+    "title": "Layout Names",
+    "aliases": [],
+    "sections": [],
+    "file": "layout-web-functions.md",
+    "since": "unreleased"
   },
   {
     "id": "layout-functions",

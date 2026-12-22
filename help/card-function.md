@@ -29,11 +29,12 @@
 
 Keep commands and code a reader should copy outside a card: its sides are part of each line a terminal is sent.
 
-- [card() options]: width, border, theme and background
+- [card() options]: width, border, theme, background and picture
 - [card() examples]: a card with a footer, two cards side by side
 
 ::: seealso
 - [BOX()]
+- [GALLERY()]
 - [STAT()]
 - [LAYOUT FUNCTIONS]
 :::
@@ -45,6 +46,8 @@ Options (the last argument, which may be empty):
 - `"border":"<style>"` and the border pieces - see [LAYOUT BORDERS].
 - `"theme":"<theme>"` - colours for its border and title; see [LAYOUT THEMES].
 - `"background":"<tone>"` - any name [TONE()] takes, such as `success` or `purple`, as a soft tint behind the whole card in each reader's own theme. The portal tints the panel; a telnet client with 256 colours or more gets the tint behind every line of the card; a client with only 16 colours or none, and a screen reader, get no tint, since the nearest of 16 colours is too strong to read text over. An unknown name returns `#-1 UNKNOWN TONE`.
+- `"picture":"<address>"` - a picture the portal lays behind the whole card, under a veil that keeps the text readable. It is decoration: every other client, and a screen reader, gets the card without it. It is kept only when the caller may show pictures, as for [IMAGE()], and `image_hosts` allows its host; otherwise it is left out.
+- `"class":"<names>"` and `"id":"<name>"` - names the portal's stylesheet can find it by; see [LAYOUT NAMES].
 
 ### Example
 ```sharp

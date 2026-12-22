@@ -44,6 +44,7 @@ Options (the last argument, which may be empty):
 - `"style":"<style>"` - `bullet` (a round bullet, sent as `*` to a client without Unicode; the default), `dash`, `star`, `number`, `alpha`, `roman` or `none`.
 - `"start":<n>` - the first number, letter or numeral. 1 by default.
 - `"marker":"<text>"` - your own marker in front of every item.
+- `"class":"<names>"` and `"id":"<name>"` - names the portal's stylesheet can find it by; see [LAYOUT NAMES].
 
 ## Examples
 

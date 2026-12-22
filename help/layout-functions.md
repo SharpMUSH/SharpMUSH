@@ -203,6 +203,8 @@ Options (the last argument, which may be empty):
 - `"width":<n>` - see [LAYOUT FUNCTIONS].
 - `"gap":<n>` - spaces between the columns. Two by default.
 - `"across":true` - fill each row before the next.
+- `"template":"<rows>"` - regions to fill instead of columns, as [AREAS()] takes them: the items fill the regions in the order their names first appear. An item with no region left is `#-1 NO SUCH AREA`.
+- `"class":"<names>"` and `"id":"<name>"` - names the portal's stylesheet can find it by; see [LAYOUT NAMES].
 
 ### Examples
 ```sharp
@@ -279,6 +281,32 @@ Mannaz [Online] Raya [Away]
 - [TONE()]
 :::
 
+# lgallery()
+<!-- since: unreleased -->
+
+`lgallery(<options>, <list>[, <delimiter>])`
+
+[GALLERY()] with its items in one list, for code that only knows its pictures when it runs, such as one from each character in a room. *<delimiter>* splits the list; a space by default, so captions with spaces in them need another one. An empty list draws nothing.
+
+*<options>* are [gallery() options].
+
+### Examples
+```sharp
+> think lgallery(,[image(https://example.com/wren.png,Wren at the lamp)]Wren|[image(https://example.com/tam.png,Tam on the pier)]Tam,|)
+[Wren at the lamp]
+Wren
+[Tam on the pier]
+Tam
+```
+
+Output: what a client set to show descriptions sees, as for [GALLERY()].
+
+::: seealso
+- [GALLERY()]
+- [IMAGE()]
+- [LAYOUT FUNCTIONS]
+:::
+
 # ltimeline()
 <!-- since: 1.1.6 -->
 
@@ -305,9 +333,9 @@ Dec 12 o The duel
 # lcrumbs()
 <!-- since: 1.1.6 -->
 
-`lcrumbs(<list>[, <delimiter>])`
+`lcrumbs(<list>[, <delimiter>[, <options>]])`
 
-[CRUMBS()] with its items in one list, the last the page the reader is on. *<delimiter>* splits the list; a space by default.
+[CRUMBS()] with its items in one list, the last the page the reader is on. *<delimiter>* splits the list; a space by default. *<options>* takes `"width"`, `"theme"`, `"class"` and `"id"`; see [LAYOUT NAMES].
 
 ### Examples
 ```sharp
