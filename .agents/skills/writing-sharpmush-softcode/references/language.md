@@ -56,7 +56,7 @@ Write the test bare:
 
 | Not | But |
 |---|---|
-| `if(t(match(%0,yes no)),…)` | `if(match(%0,yes no),…)` |
+| `if(t(match(yes no,%0)),…)` | `if(match(yes no,%0),…)` |
 | `@assert t(member(%q<list>,%0))=…` | `@assert member(%q<list>,%0)=…` |
 | `not(t(get(%0/HIDDEN)))` | `not(get(%0/HIDDEN))` |
 | `cand(t(pos(=,%1)),…)` | `cand(pos(=,%1),…)` |

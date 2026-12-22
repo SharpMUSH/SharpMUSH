@@ -31,7 +31,7 @@ This page holds what every piece of softcode needs. Before you write one of thes
 
 - **Brackets only where a call follows something.** A call that starts an attribute body, a function argument or a command argument evaluates bare: `` if(%0,u(FUN`A)) ``, `think setq(total,0)`. A call after text, a substitution or another call needs them: `Total: [add(%0,%1)]`, `` %q<label>[u(FUN`A)] ``, `ibreak()[add(%0,1)]`.
 - **Literal `[ ] ( )` are `%[` `%]` `%(` `%)`.** A bare `(` in an argument ends the call early. A literal `;` in a command list is `%;`, and a literal `,` in an argument is `%,`.
-- **No `t()` in a condition.** `if()`, `cand()`, `not()`, `@assert` and the rest already test for truth: `if(match(%0,yes no),…)`. False is empty, `0` and anything starting `#-` (with `tiny_booleans` on, anything that does not start with a nonzero integer).
+- **No `t()` in a condition.** `if()`, `cand()`, `not()`, `@assert` and the rest already test for truth: `if(match(yes no,%0),…)`. False is empty, `0` and anything starting `#-` (with `tiny_booleans` on, anything that does not start with a nonzero integer).
 - **`cand()`/`cor()`, not `and()`/`or()`.** They stop at the argument that settles it.
 - **`&` stores, `@set` evaluates.** `&ATTR obj=<code>` typed at a client keeps the code as written; `@set obj=ATTR:<v>` evaluates it first, and `@set obj/ATTR=<flag>` sets a flag on the attribute. Run from inside an attribute, `&` evaluates too: brace what must survive.
 - **Clear with no `=`**: `&ATTR obj`.
@@ -88,7 +88,7 @@ Guard with `@assert`, one specific error for each check, real work last:
 ```sharp
 @permission/define guild.rank=Staff/Set guild ranks
 @role/allow <rank-manager role>=guild.rank
-&CMD`SETRANK obj=$+setrank *=*: @assert permission(%#,guild.rank)=@pemit %#=Permission denied.; @assert isdbref(setr(who, locate(%#, %0, PFym)))=@pemit %#=No such player: %0; @assert match(recruit member officer, lcstr(%1))=@pemit %#=Rank must be one of those.; @include me/INC`SETRANK=%q<who>,lcstr(%1)
+&CMD`SETRANK obj=$+setrank *=*: @assert permission(%#,guild.rank)=@pemit %#=Permission denied.; @assert isdbref(setr(who, locate(%#, %0, PFym)))=@pemit %#=No such player: %0; @assert member(recruit member officer, lcstr(%1))=@pemit %#=Rank must be one of those.; @include me/INC`SETRANK=%q<who>,lcstr(%1)
 ```
 
 - `@assert <bool>=<action>` stops the list unless true; `@break` is the inverse. Neither is an if-then: for a conditional effect, compute the value with `if()`.

@@ -39,7 +39,7 @@ Verb routers (`&GET`, `&POST`, …) are pre-installed. URLs live under `/http/` 
 |---|---|
 | Attribute flags, `@attribute/access`, `@flag/add`, `@power/add` | Yes |
 | `@function` globals, `@hook` | **No — re-register from `@startup`**, added to what `#1`'s `@startup` already runs (`@startup #1=` replaces it): ``@dolist lattr(#100/GLOBAL_FUNS`*)=@function [last(%i0,`)]=#100/%i0`` (the branch scopes what is exported; `last()` names the function, so `` GLOBAL_FUNS`ROSTER `` becomes `roster()`) |
-| `@config/set` | Session-only — `@config/save` |
+| `@config/set` | Yes |
 
 ## Command palette and contexts
 

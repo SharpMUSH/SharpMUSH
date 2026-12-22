@@ -9,6 +9,8 @@ public class SoftcodeSkillExampleTests : ServerTestBase
 	[Test]
 	[Arguments("cat(a%,b,c)", "a,b c")]
 	[Arguments("strlen(%[%]%(%))", "4")]
+	[Arguments("if(match(yes no,yes),yes,no)", "yes")]
+	[Arguments("t(member(recruit member officer,off*))", "0")]
 	[Arguments("tip(AC 15,Armour Class: 10 + Dex + armour)", "AC 15 (Armour Class: 10 + Dex + armour)")]
 	[Arguments("copy(+join 7f3a)", "+join 7f3a")]
 	[Arguments("when(2026-12-24 20:00,America/Chicago,,long)", "Thursday 24 December 2026, 20:00 UTC-6")]

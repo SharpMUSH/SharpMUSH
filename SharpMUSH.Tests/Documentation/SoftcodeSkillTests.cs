@@ -154,7 +154,7 @@ public partial class SoftcodeSkillTests
 		return helpfiles;
 	}
 
-	[GeneratedRegex(@"^```(?<language>\w*)\n(?<code>.*?)^```", RegexOptions.Singleline | RegexOptions.Multiline)]
+	[GeneratedRegex(@"^(?<fence>`{3,}|~{3,})(?<language>\w*)\n(?<code>.*?)^\k<fence>[`~]*[ \t]*$", RegexOptions.Singleline | RegexOptions.Multiline)]
 	private static partial Regex Fence();
 
 	/// <summary>As CommonMark has it: opened by a run of backticks, closed by the next run of the same length.</summary>
