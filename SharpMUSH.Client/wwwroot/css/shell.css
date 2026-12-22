@@ -81,7 +81,7 @@
 	border-radius: 0.4em;
 	background: var(--surface);
 	color: var(--text);
-	box-shadow: 0 0.3em 1em rgb(0 0 0 / 0.18);
+	box-shadow: var(--shadow-pop);
 	white-space: normal;
 }
 
