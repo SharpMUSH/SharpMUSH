@@ -22,7 +22,7 @@ public partial class TerminalLine
 	{
 		Timestamp = timestamp;
 		Text = text;
-		Html = html;
+		Html = TerminalTiles.Mark(html);
 		Heavy = IsHeavy(html);
 		Source = source;
 	}
@@ -32,7 +32,8 @@ public partial class TerminalLine
 	/// <summary>The plain (unstyled) text of the line — used for correlation, copy, and accessibility.</summary>
 	public string Text { get; }
 
-	/// <summary>Safe HTML for display. Always HTML-encoded or produced by a trusted markup renderer.</summary>
+	/// <summary>Safe HTML for display. Always HTML-encoded or produced by a trusted markup renderer,
+	/// with a map's tiles marked (<see cref="TerminalTiles"/>).</summary>
 	public string Html { get; }
 
 	public TerminalLineSource Source { get; }
