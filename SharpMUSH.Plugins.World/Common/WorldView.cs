@@ -45,33 +45,33 @@ public enum WorldPlaceField
 
 	/// <summary>The level it is on.</summary>
 	Level,
+
+	/// <summary>How far east it is.</summary>
+	X,
+
+	/// <summary>How far north it is.</summary>
+	Y,
+
+	/// <summary>What <c>@world/data</c> keeps there, as JSON.</summary>
+	Data,
+
+	/// <summary>Whether the room on it was placed there to stay.</summary>
+	Permanent,
+
+	/// <summary>The ways out of it <c>worldway()</c> takes.</summary>
+	Ways,
 }
 
-/// <summary>Reads a <see cref="WorldPlaceField"/> by name.</summary>
+/// <summary>What there is to know of a <see cref="WorldPlaceField"/>.</summary>
 public static class WorldPlaceFields
 {
-	/// <summary>The field <paramref name="name"/> names, in any case; null for none.</summary>
-	public static WorldPlaceField? Parse(string name) => name.ToLowerInvariant() switch
-	{
-		"type" => WorldPlaceField.Type,
-		"label" => WorldPlaceField.Label,
-		"char" => WorldPlaceField.Char,
-		"icon" => WorldPlaceField.Icon,
-		"tone" => WorldPlaceField.Tone,
-		"image" => WorldPlaceField.Image,
-		"name" => WorldPlaceField.Name,
-		"closed" => WorldPlaceField.Closed,
-		"reason" => WorldPlaceField.Reason,
-		"id" => WorldPlaceField.Id,
-		"room" => WorldPlaceField.Room,
-		"walls" => WorldPlaceField.Walls,
-		"level" => WorldPlaceField.Level,
-		_ => null,
-	};
+	/// <summary>What <c>json</c> alone gives of a place: every field but its ways, which are the same for most places of a map.</summary>
+	public static readonly IReadOnlyList<WorldPlaceField> All = [.. Enum.GetValues<WorldPlaceField>().Where(field => field != WorldPlaceField.Ways)];
 
 	/// <summary>Whether the field is read from, or hidden by, what is kept about a place beyond its terrain.</summary>
 	public static bool NeedsRecords(WorldPlaceField field) => field is WorldPlaceField.Icon or WorldPlaceField.Tone
-		or WorldPlaceField.Image or WorldPlaceField.Name or WorldPlaceField.Room or WorldPlaceField.Walls;
+		or WorldPlaceField.Image or WorldPlaceField.Name or WorldPlaceField.Room or WorldPlaceField.Walls or WorldPlaceField.Data
+		or WorldPlaceField.Permanent;
 }
 
 /// <summary>The levels a view looks down through, both ends included.</summary>
@@ -133,16 +133,16 @@ public sealed class WorldView(WorldStore store, DBRef map, WorldMapRecord record
 	public string? Render(WorldPosition at, string key) => WorldPlaceData.Render(WorldPlaceData.Parse(Place(at)?.Data), key);
 
 	/// <summary>
-	/// The place's sides that are not open, as it sees them, each as <c>&lt;side&gt;:&lt;state&gt;</c> with a space between:
-	/// <c>wall</c> (or a one-way side the wrong way round), <c>oneway</c> or <c>lock</c>. A side shared with a hidden place
-	/// is left out, and a hidden place has none.
+	/// The place's sides that are not open, as it sees them, with the state of each: <c>wall</c> (or a one-way side the
+	/// wrong way round), <c>oneway</c> or <c>lock</c>. A side shared with a hidden place is left out, and a hidden place
+	/// has none.
 	/// </summary>
-	public string Walls(WorldPosition at) => Hidden(at)
-		? ""
-		: string.Join(" ", WorldGrid.Sides(record.Space)
+	public IReadOnlyList<(string Side, string State)> Walls(WorldPosition at) => Hidden(at)
+		? []
+		: [.. WorldGrid.Sides(record.Space)
 			.Select(side => (Side: side, State: State(at, side)))
 			.Where(entry => entry.State is not null && !Hidden(at.Toward(entry.Side)))
-			.Select(entry => $"{WorldGrid.Letter(entry.Side)}:{entry.State}"));
+			.Select(entry => (WorldGrid.Letter(entry.Side), entry.State!))];
 
 	private string? State(WorldPosition at, WorldSide side)
 	{

@@ -9,10 +9,12 @@
     {"id": "worldmap", "heading": "worldmap()", "lookup": "worldmap()", "since": "0.9.0", "aliases": []},
     {"id": "worldcell", "heading": "worldcell()", "lookup": "worldcell()", "since": "0.9.0", "aliases": []},
     {"id": "place-fields", "heading": "Fields of a place", "lookup": "world fields", "since": "unreleased", "aliases": []},
+    {"id": "world-output", "heading": "Several fields and delimiters", "lookup": "world output", "since": "unreleased", "aliases": []},
+    {"id": "world-json", "heading": "World maps as JSON", "lookup": "world json", "since": "unreleased", "aliases": []},
     {"id": "worldrow", "heading": "worldrow()", "lookup": "worldrow()", "since": "unreleased", "aliases": []},
     {"id": "worldway", "heading": "worldway()", "lookup": "worldway()", "since": "0.9.0", "aliases": []},
     {"id": "worlddraw", "heading": "worlddraw()", "lookup": "worlddraw()", "since": "0.9.0", "aliases": []},
-    {"id": "worlddraw-fields", "heading": "worlddraw() with a field", "lookup": "worlddraw fields", "since": "unreleased", "aliases": []},
+    {"id": "worlddraw-fields", "heading": "worlddraw() with fields", "lookup": "worlddraw fields", "since": "unreleased", "aliases": []},
     {"id": "drawing-maps", "heading": "Drawing maps in depth", "lookup": "drawing maps", "since": "unreleased", "aliases": ["3d maps"]},
     {"id": "drawing-heights", "heading": "Drawing heights", "lookup": "drawing heights", "since": "unreleased", "aliases": []},
     {"id": "drawing-blocks", "heading": "Drawing a map as blocks", "lookup": "drawing blocks", "since": "unreleased", "aliases": []},
@@ -31,18 +33,20 @@ A place whose data hides it reads as bare terrain to anyone who may not examine 
 - [worldmap()]: a map's space, sides, ways, levels and painted box
 - [worldcell()]: a place's terrain, name, data or id
 - [world fields]: what can be read of a place
-- [worldrow()]: a field of each place in a row, in one read
+- [world output]: several fields in one call, and delimiters
+- [world json]: the same fields as JSON
+- [worldrow()]: the fields of each place in a row, in one read
 - [worldway()]: whether a mover can go one way out of a place
-- [worlddraw()]: the places around one, drawn as text, or a field of each
+- [worlddraw()]: the places around one, drawn as text, or the fields of each
 - [drawing maps]: seen from above, from the side, as blocks and in first person
 - [worldroom()]: the room on a place, lending one if it has none
 - [worldplace()]: the place a room stands on
 
 ## worldmap()
 
-`worldmap(<map>[, <field>])`
+`worldmap(<map>[, <fields>[, <osep>]])`
 
-Returns one field describing a world map:
+Returns what `<fields>` names of a world map. Name several as in [world output], or `json` as in [world json]:
 
 - `space`: `square`, `hex`, `pointy-hex` or `graph` (the default)
 - `sides`: the sides of its places, by letter, separated by spaces. Empty on a graph map
@@ -66,15 +70,9 @@ n e s w ne nw se sw u d
 
 ## worldcell()
 
-`worldcell(<map>, <x>, <y>[, <z>[, <field>]])`
+`worldcell(<map>, <x>, <y>[, <z>[, <fields>[, <osep>]]])`
 
-Returns one field of a place: any of the [world fields], `type` when left out, or one of these:
-
-- `data`: the JSON [@world data] keeps there
-- `permanent`: 1 when the room on it was placed there to stay, else 0
-- `ways`: the ways out of it that [worldway()] takes. On a graph map, its own ways, by name
-
-Any other field is `#-1 BAD FIELD`.
+Returns the [world fields] of a place that `<fields>` names, `type` when left out. Name several as in [world output], or `json` as in [world json].
 
 ```sharp
 > think worldcell(Wilds, 4, 4)/[worldcell(Wilds, 4, 4, , name)]
@@ -84,7 +82,7 @@ Output: forest/Old Oak
 
 ## Fields of a place
 
-[worldcell()], [worldrow()] and [worlddraw()] take these:
+[worldcell()], [worldrow()] and [worlddraw()] take these. Any other is `#-1 BAD FIELD`.
 
 - `type`: its terrain type (the default). Empty when nothing is painted
 - `label`: its type's label, from the map's legend
@@ -99,18 +97,60 @@ Output: forest/Old Oak
 - `room`: the room on the place, lent or placed; reading it lends none
 - `walls`: its sides that are not open, as `<side>:<state>` with spaces between. The state is `wall`, `oneway` or `lock`, as [worldway()] gives it. Terrain is not counted
 - `level`: its level
+- `x` and `y`: where it is
+- `data`: the JSON [@world data] keeps there
+- `permanent`: 1 when the room on it was placed there to stay, else 0
+- `ways`: the ways out of it that [worldway()] takes. On a graph map, its own ways, by name
+
+## Several fields and delimiters
+
+[worldmap()], [worldcell()], [worldrow()], [worldway()], [worlddraw()] and [worldplace()] take one field or several, with spaces between. The word `json` among them gives [world json]; otherwise these go between the parts:
+
+- `<osep>` (`|` when left out) goes between the fields, or in [worldrow()] and [worlddraw()] between the places. Given for one field that is a list, such as `ways`, it goes between its items
+- `<fsep>` (`^` when left out) goes between the fields of each place in [worldrow()] and [worlddraw()]
+- `<rsep>` (a new line when left out) goes between the rows of [worlddraw()]
+
+```sharp
+> think worldcell(Wilds, 4, 4, , name type level)
+> think worldrow(Wilds, 3, 4, 0, 3, type name)
+> think worldmap(Wilds, ways, /)
+```
+
+Output:
+```
+Old Oak|forest|0
+forest^|forest^Old Oak|forest^
+n/e/s/w/ne/nw/se/sw/u/d
+```
+
+## World maps as JSON
+
+With the word `json` among its fields, a function of [world output] gives JSON: an object for one thing, an array of places for a row, and an array of rows for a window. `json` alone gives every field, for a place all but `ways`. A field with nothing to say has no key, a place with nothing painted in a row is `null`, and separators are not used. `closed` and `permanent` are true or false, and `walls` is an object of side to state.
+
+```sharp
+> think worldcell(Wilds, 4, 4, 0, json name type walls)
+> think worldrow(Wilds, 8, 4, 0, 3, json type x y)
+> think json_query(worldcell(Wilds, 4, 4, 0, json), extract, $.walls.n)
+```
+
+Output:
+```
+{"name":"Old Oak","type":"forest","walls":{"n":"wall"}}
+[{"type":"forest","x":8,"y":4},{"type":"forest","x":9,"y":4},null]
+wall
+```
 
 ## worldrow()
 
-`worldrow(<map>, <x>, <y>, <z>, <width>[, <field>[, <osep>]])`
+`worldrow(<map>, <x>, <y>, <z>, <width>[, <fields>[, <osep>[, <fsep>]]])`
 
-Returns one field of each of `<width>` places, from a place eastward (x + 1 each time). `<width>` is at most 100. `<field>` is one of the [world fields], `type` when left out. `<osep>` goes between the places: `|` when left out, nothing when empty.
+Returns the [world fields] that `<fields>` names, `type` when left out, of each of `<width>` places, from a place eastward (x + 1 each time). `<width>` is at most 100. `<osep>` goes between the places: `|` when left out, nothing when empty. `<fsep>` goes between the fields of a place, as in [world output]. With `json` among the fields the result is an array: see [world json].
 
 A place with nothing painted is an empty element, so the first element is always `<x>`, the second `<x>` + 1, and so on. For `char` it is a space, so a drawing keeps its columns with an empty `<osep>`.
 
 `<z>` can be a range of levels, `<low>:<high>`, at most 100 of them. Each place is then the highest one painted in the range, as seen from above, and `level` gives its height. An empty `<z>` is level 0. A range that is wider or not one gives `#-1 BAD LEVELS`.
 
-The row is read at once, so it is much faster than a `worldcell()` for each place. For a square of places, `worlddraw()` with a field is faster still.
+The row is read at once, so it is much faster than a `worldcell()` for each place. For a square of places, `worlddraw()` with fields is faster still.
 
 ```sharp
 > think worldrow(Wilds, 8, 4, 0, 4)
@@ -127,9 +167,9 @@ OOO
 
 ## worldway()
 
-`worldway(<map>, <x>, <y>, <z>, <direction>[, <field>[, <mover>]])`
+`worldway(<map>, <x>, <y>, <z>, <direction>[, <fields>[, <mover>[, <osep>]]])`
 
-Returns one field of the way out of a place in `<direction>`: a side or corner step [worldmap()] lists, or on a graph map a way's name (see [@world link]). Any other gives `#-1 BAD DIRECTION`. The fields:
+Returns what `<fields>` names of the way out of a place in `<direction>`: a side or corner step [worldmap()] lists, or on a graph map a way's name (see [@world link]). Any other gives `#-1 BAD DIRECTION`. Name several fields as in [world output], or `json` as in [world json]:
 
 - `state`: how a mover fares (the default)
 - `reason`: why, when the way is not open
@@ -153,9 +193,9 @@ lock/open
 
 ## worlddraw()
 
-`worlddraw(<map>, <x>, <y>[, <z>[, <radius>[, <mark>[, <field>[, <osep>]]]]])`
+`worlddraw(<map>, <x>, <y>[, <z>[, <radius>[, <mark>[, <fields>[, <osep>[, <rsep>[, <fsep>]]]]]]])`
 
-Draws the places within `<radius>` steps of a place as text, one character each, with north at the top and one row per line. `<radius>` is 3 by default and at most 20. A place shows its type's ``MAP`LEGEND`<type>`CHAR``; without one, its icon if that is one or two characters; otherwise the first letter of its label. A place with nothing painted is a space. `<mark>`, if given, is drawn at the centre. With a `<field>`, it gives lists instead: see [worlddraw fields].
+Draws the places within `<radius>` steps of a place as text, one character each, with north at the top and one row per line. `<radius>` is 3 by default and at most 20. A place shows its type's ``MAP`LEGEND`<type>`CHAR``; without one, its icon if that is one or two characters; otherwise the first letter of its label. A place with nothing painted is a space. `<mark>`, if given, is drawn at the centre. With `<fields>`, it gives lists or JSON instead: see [worlddraw fields].
 
 A hex map draws its columns two characters apart, each half a row above the one to its left, so a row of places takes two lines. A pointy hex map draws one row per line, each row one character to the right of the row below it.
 
@@ -178,18 +218,22 @@ G   G
   G
 ```
 
-## worlddraw() with a field
+## worlddraw() with fields
 
-`worlddraw(<map>, <x>, <y>, <z>, <radius>, <mark>, <field>[, <osep>])`
+`worlddraw(<map>, <x>, <y>, <z>, <radius>, <mark>, <fields>[, <osep>[, <rsep>[, <fsep>]]])`
 
-Returns one of the [world fields] of every place [worlddraw()] would draw, read at once. Each line is a row of places as [worldrow()] gives one, north first, with `<osep>` between them: `|` when left out. With `%r` for `<osep>`, the result is one list with a place on each line.
+Returns the [world fields] that `<fields>` names of every place [worlddraw()] would draw, read at once. Each row is as [worldrow()] gives one, north first, and [world output] says where the separators go. With `%r` for `<osep>`, the result is one list with a place on each line.
 
-Lines and elements match the map on a hex map too. A hex place more than `<radius>` steps away is an empty element.
+`<mark>` takes the place of the centre. In [world json] the centre keeps its fields and has the mark under `mark`.
 
-`<z>` can be a range of levels, seen from above, as for [worldrow()]. This holds without a `<field>` as well.
+On a hex map, a place more than `<radius>` steps away is an empty element.
+
+`<z>` can be a range of levels, seen from above, as for [worldrow()]. This holds without `<fields>` as well.
 
 ```sharp
 > think worlddraw(Wilds, 9, 9, 0, 1, , type)
+> think worlddraw(Wilds, 8, 8, 0, 1, , type level, %b, /, :)
+> think worlddraw(Wilds, 9, 9, 0, 1, @, json type)
 ```
 
 Output:
@@ -197,6 +241,8 @@ Output:
 ||
 forest|forest|
 forest|forest|
+forest:0 forest:0 forest:0/forest:0 forest:0 forest:0/forest:0 forest:0 forest:0
+[[null,null,null],[{"type":"forest"},{"type":"forest","mark":"@"},null],[{"type":"forest"},{"type":"forest"},null]]
 ```
 
 ## Drawing maps in depth
@@ -223,7 +269,7 @@ Painted 2 places as rock.
 - As blocks, seen from the south: [drawing blocks]
 - As picture tiles, with text for clients that show none: [drawing tiles]
 
-In first person: `walls` says which sides of a place are shut. One `worlddraw()` of `walls` and one of `type` hold all a view down a corridor needs: the places ahead, and for each whether there is a wall to the left, to the right and in front.
+In first person: `walls` says which sides of a place are shut. One `worlddraw()` of `type walls` holds all a view down a corridor needs: the places ahead, and for each whether there is a wall to the left, to the right and in front.
 
 ## Drawing heights
 
@@ -324,9 +370,9 @@ Output: Old Oak
 
 ## worldplace()
 
-`worldplace(<room>[, <field>])`
+`worldplace(<room>[, <fields>[, <osep>]])`
 
-Returns where a room is on a world map, or nothing when it is on none:
+Returns where a room is on a world map, or nothing when it is on none (`null` as JSON). Name several fields as in [world output], or `json` as in [world json]:
 
 - `coords`: the place, as `x,y,z` (the default)
 - `x`, `y` or `z`: one of them

@@ -146,7 +146,7 @@ public class WorldCommandIntegrationTests
 
 		await Assert.That(await Eval($"worldrow({map},0,0,0,0)/[worldrow({map},0,0,0,101)]/[worldrow({map},0,0,0,x)]")).IsEqualTo("#-1 BAD WIDTH/#-1 BAD WIDTH/#-1 BAD WIDTH");
 		await Assert.That(await Eval($"worldrow({map},0,0,0:100,1)/[worldrow({map},0,0,1:2:3,1)]/[worlddraw({map},0,0,x)]/[worlddraw({map},1,lit(2,5))]")).IsEqualTo("#-1 BAD LEVELS/#-1 BAD LEVELS/#-1 BAD PLACE/#-1 BAD PLACE");
-		await Assert.That(await Eval($"worldrow({map},0,0,0,1,data)/[worlddraw({map},0,0,0,1,,ways)]/[worldrow({map},x,0,0,1)]")).IsEqualTo("#-1 BAD FIELD/#-1 BAD FIELD/#-1 BAD PLACE");
+		await Assert.That(await Eval($"worldrow({map},0,0,0,1,type size)/[worlddraw({map},0,0,0,1,,json size)]/[worldrow({map},x,0,0,1)]")).IsEqualTo("#-1 BAD FIELD/#-1 BAD FIELD/#-1 BAD PLACE");
 		// A place keeps its name while nothing is painted there, and an unpainted one has no room to tell of.
 		await God($"@world/place {map}/20,20=Camp", "20,20,0");
 		await Assert.That(await Eval($"worldcell({map},20,20,0,name)/[worldrow({map},20,20,0,1,name)]")).IsEqualTo("Camp/");
@@ -157,6 +157,66 @@ public class WorldCommandIntegrationTests
 		await God($"@world/paint {map}/6,4=", "Erased");
 		await Assert.That(await Eval($"worldcell({map},6,4,0,permanent)/[worldcell({map},6,4,0,room)]")).IsEqualTo("0/");
 		await Assert.That(await Eval($"worldrow({map},999999,0,0,4)")).IsEqualTo("|||").Because("nothing is stored past reach");
+	}
+
+	[Test]
+	public async Task SeveralFieldsAreReadAtOnceWithAnyDelimiters()
+	{
+		var map = TestIsolationHelpers.GenerateUniqueName("Isle");
+		await God($"@create {map}", map);
+		await God($"@world/create {map}", map);
+		await God($"@world/paint {map}/0,0:1,1=grass", "places");
+		await God($"@world/paint {map}/1,1,2=rock", "1,1,2");
+		await God($"@world/place {map}/0,0=Camp", "0,0,0");
+		await God($"@world/wall {map}/0,0/n=wall", "0,0,0");
+		await God($"@world/wall {map}/0,0/e=lock", "0,0,0");
+
+		await Assert.That(await Eval($"worldrow({map},0,1,0:2,3,type level)")).IsEqualTo("grass^0|rock^2|");
+		await Assert.That(await Eval($"worldrow({map},0,1,0:2,3,TYPE  x y level,/,:)")).IsEqualTo("grass:0:1:0/rock:1:1:2/");
+		await Assert.That(await Eval($"worlddraw({map},0,0,0:2,1,@,type level,/,;,:)")).IsEqualTo("/grass:0/rock:2;/@/grass:0;//");
+		await Assert.That(await Eval($"worlddraw({map},0,0,0:2,1,,type,%b,;)")).IsEqualTo(" grass rock; grass grass;  ");
+		await Assert.That(await Eval($"worldcell({map},0,0,0,name type walls)/[worldcell({map},0,0,0,name type,,)]/[worldcell({map},0,0,0,name type,~)]"))
+			.IsEqualTo("Camp|grass|n:wall e:lock/#-1 FUNCTION (WORLDCELL) EXPECTS BETWEEN 3 AND 6 ARGUMENTS BUT GOT 7/Camp~grass");
+		await Assert.That(await Eval($"worldcell({map},0,0,0,walls,%,)/[worldcell({map},0,0,0,ways,~)]")).IsEqualTo("n:wall,e:lock/n~e~s~w~ne~nw~se~sw~u~d");
+		await Assert.That(await Eval($"worldmap({map},space levels box)/[worldmap({map},levels,~)]/[worldmap({map},space box,~)]"))
+			.IsEqualTo("square|0 2|0 0 1 1/0~2/square~0 0 1 1");
+		await Assert.That(await Eval($"worldway({map},0,0,0,n,state to)/[worldway({map},0,0,0,s,state to,,~)]")).IsEqualTo("wall|0,1,0/none~0,-1,0");
+
+		await God($"@dig {map}Inn", map);
+		var inn = await Eval($"num(search(name={map}Inn))");
+		await Assert.That(await Eval($"worldplace({inn},json)/[worldplace({inn},x y)]")).IsEqualTo("null/");
+		await God($"@world/room {map}/1,0={inn}", map);
+		await Assert.That(await Eval($"worldplace({inn},x y z permanent,%b)/[worldplace({inn},json coords z permanent)]"))
+			.IsEqualTo("""1 0 0 1/{"coords":"1,0,0","z":0,"permanent":true}""");
+		await Assert.That(await Eval($"worldrow({map},0,0,0,2,room permanent)")).IsEqualTo($"^0|{inn}^1");
+	}
+
+	[Test]
+	public async Task PlacesAndMapsAreGivenAsJson()
+	{
+		var map = TestIsolationHelpers.GenerateUniqueName("Chart");
+		await God($"@create {map}", map);
+		await God($"@world/create {map}", map);
+		await God($"@world/paint {map}/0,0:1,0=grass", "places");
+		await God($"&MAP`LEGEND`GRASS`LABEL {map}=\"Long\" gräss", map);
+		await God($"@world/place {map}/0,0=Camp", "0,0,0");
+		await God($$$"""@world/data {{{map}}}/0,0={"render":{"icon":"tent"},"loot":[1,2]}""", "0,0,0");
+		await God($"@world/wall {map}/0,0/n=wall", "0,0,0");
+		await God($"@world/place {map}/9,9=Wreck", "9,9,0");
+
+		await Assert.That(await Eval($"worldrow({map},0,0,0,3,json type level walls closed name)")).IsEqualTo(
+			"""[{"type":"grass","level":0,"walls":{"n":"wall"},"closed":false,"name":"Camp"},{"type":"grass","level":0,"closed":false},null]""");
+		await Assert.That(await Eval($"worldrow({map},1,0,0,1,label json)")).IsEqualTo("""[{"label":"\"Long\" gräss"}]""");
+		await Assert.That(await Eval($"worlddraw({map},0,0,0,1,@,json type)")).IsEqualTo(
+			"""[[null,null,null],[null,{"type":"grass","mark":"@"},{"type":"grass"}],[null,null,null]]""");
+		await Assert.That(await Eval($"worlddraw({map},9,9,0,0,@,json)")).IsEqualTo("""[[{"mark":"@"}]]""");
+		await Assert.That(await Eval($"worldcell({map},0,0,0,json data ways)")).IsEqualTo(
+			"""{"data":{"render":{"icon":"tent"},"loot":[1,2]},"ways":["n","e","s","w","ne","nw","se","sw","u","d"]}""");
+		await Assert.That(await Eval($"worldcell({map},9,9,0,json)")).IsEqualTo("""{"name":"Wreck"}""");
+		await Assert.That(await Eval($"json_query(json_query(worldcell({map},0,0,0,json),get,icon),unescape)/[json_query(worldcell({map},0,0,0,json),exists,ways)]")).IsEqualTo("tent/0");
+		await Assert.That(await Eval($"worldmap({map},json space levels box names)")).IsEqualTo(
+			"""{"space":"square","levels":[0],"box":{"left":0,"bottom":0,"right":1,"top":0}}""");
+		await Assert.That(await Eval($"worldway({map},0,0,0,n,json)")).IsEqualTo("""{"state":"wall","to":"0,1,0"}""");
 	}
 
 	[Test]
@@ -188,6 +248,9 @@ public class WorldCommandIntegrationTests
 		var read = $"[worldrow({mapRef},0,0,0,3)]/[worldrow({mapRef},0,0,0,3,name)]/[worldrow({mapRef},0,0,0,3,icon)]/[worldrow({mapRef},0,0,0,3,walls)]";
 		await Assert.That(await Eval(read)).IsEqualTo("stone|stone|stone/|Hoard|/|gem|/e:wall|w:wall|");
 		await Assert.That(await Eval($"objeval({reader.DbRef},{read})")).IsEqualTo("stone|stone|stone/||/||/||");
+		var json = $"worldrow({mapRef},0,0,0,2,json type name icon walls data room permanent)";
+		await Assert.That(await Eval($"objeval({reader.DbRef},{json})")).IsEqualTo(
+			"""[{"type":"stone","permanent":false},{"type":"stone","permanent":false}]""");
 	}
 
 	[Test]
