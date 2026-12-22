@@ -47,6 +47,11 @@
 		<TrimmerRootAssembly Include="MarkupString.Ansi" />
 		<TrimmerRootAssembly Include="MarkupString.Html" />
 
+		<!-- The map view the server ships (SharpMUSH.Plugins.Map3D) is loaded the same way, but is ours to know about: the
+		     trimmer reads it (ReadShippedMapView below) and keeps the BCL members it calls. It is not part of the portal;
+		     the server serves it from plugins/map-3d/. -->
+		<TrimmerRootAssembly Include="SharpMUSH.Plugins.Map3D" />
+
 		<!-- Widget config models: reflected over by JsonSerializer and WidgetConfigSchema, including
 		     list element types the trimmer cannot follow. See the file's own comment. -->
 		<TrimmerRootDescriptor Include="ILLink.Descriptors.xml" />
@@ -98,10 +103,19 @@
 	<ItemGroup>
 		<ProjectReference Include="..\SharpMUSH.Configuration\SharpMUSH.Configuration.csproj" />
 		<ProjectReference Include="..\SharpMUSH.Contracts\SharpMUSH.Contracts.csproj" />
+		<!-- Built for the trimmer (ReadShippedMapView below); never referenced. -->
+		<ProjectReference Include="..\SharpMUSH.Plugins.Map3D\SharpMUSH.Plugins.Map3D.csproj" ReferenceOutputAssembly="false" Private="false"
+			OutputItemType="ShippedMapView" SkipGetTargetFrameworkProperties="true" />
 		<PackageReference Include="MarkupString" Version="$(MarkupStringVersion)" />
 		<PackageReference Include="MarkupString.Ansi" Version="$(MarkupStringVersion)" />
 		<PackageReference Include="MarkupString.Html" Version="$(MarkupStringVersion)" />
 	</ItemGroup>
+
+	<Target Name="ReadShippedMapView" DependsOnTargets="ResolveProjectReferences" BeforeTargets="PrepareForILLink">
+		<PropertyGroup>
+			<_ExtraTrimmerArgs>$(_ExtraTrimmerArgs) -reference "@(ShippedMapView->'%(FullPath)')"</_ExtraTrimmerArgs>
+		</PropertyGroup>
+	</Target>
 
 	<!-- The softcode editor's data files (data/mush-defs.json, data/mush-functions.json,
 	     data/mush-commands.json) and the MarkupString stylesheet (data/markup.css) are built by tools/ClientData from the [SharpFunction]/[SharpCommand]

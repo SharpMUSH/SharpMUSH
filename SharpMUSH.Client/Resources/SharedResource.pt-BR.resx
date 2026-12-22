@@ -7048,6 +7048,15 @@
   <data name="NavMapZoomFit" xml:space="preserve">
     <value>Ajustar o mapa</value>
   </data>
+  <data name="NavMapViewFlat" xml:space="preserve">
+    <value>Plano</value>
+  </data>
+  <data name="NavMapViews" xml:space="preserve">
+    <value>Visualização do mapa</value>
+  </data>
+  <data name="NavMapViewFailed" xml:space="preserve">
+    <value>Não foi possível abrir esta visualização do mapa. O mapa plano mostra os mesmos lugares.</value>
+  </data>
   <data name="NavMapYouAreHere" xml:space="preserve">
     <value>Você está aqui</value>
   </data>

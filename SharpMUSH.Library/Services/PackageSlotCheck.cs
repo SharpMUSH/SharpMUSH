@@ -19,7 +19,10 @@ public static class EngineSlots
 			Interface: "SharpMUSH.Library.Plugins.IConnectionHook"),
 		new("object", PackageSlotKind.Listener, PackageSlotForm.Type, new PackageVersion(4, 0, 0),
 			"Told when an object is created, and before it is destroyed.",
-			Interface: "SharpMUSH.Library.Plugins.IObjectLifecycleHook")
+			Interface: "SharpMUSH.Library.Plugins.IObjectLifecycleHook"),
+		new("map-view", PackageSlotKind.List, PackageSlotForm.Type, new PackageVersion(4, 2, 0),
+			"Ways of drawing the World map, each offered beside the flat map at /map.",
+			Interface: "SharpMUSH.Library.Plugins.IMapViewSource")
 	];
 }
 

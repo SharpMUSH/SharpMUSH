@@ -17,7 +17,7 @@ refuses (exit 2, with the reason fed back to the agent) while:
    Files a project links in from outside its own directory, such as help files, oracle fixtures
    and embedded package YAML, count for that project too.
    A change to `Directory.Build.*`, `global.json` or `.editorconfig` selects every test project.
-   `node --test tools/client-tests/*.test.mjs` runs when `SharpMUSH.Client/wwwroot/` or
+   `node --test tools/client-tests/*.test.mjs` runs when `SharpMUSH.Client/wwwroot/`, `SharpMUSH.Plugins.Map3D/map3d.js` or
    `tools/client-tests/` changes. The test runs set `TUNIT_DISABLE_HTML_REPORTER=true`, as CI does,
    unless the environment already sets it.
 

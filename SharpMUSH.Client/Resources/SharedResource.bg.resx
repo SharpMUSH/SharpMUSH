@@ -7048,6 +7048,15 @@
   <data name="NavMapZoomFit" xml:space="preserve">
     <value>Побери картата</value>
   </data>
+  <data name="NavMapViewFlat" xml:space="preserve">
+    <value>Плоска</value>
+  </data>
+  <data name="NavMapViews" xml:space="preserve">
+    <value>Изглед на картата</value>
+  </data>
+  <data name="NavMapViewFailed" xml:space="preserve">
+    <value>Този изглед на картата не може да се отвори. Плоската карта показва същите места.</value>
+  </data>
   <data name="NavMapYouAreHere" xml:space="preserve">
     <value>Вие сте тук</value>
   </data>

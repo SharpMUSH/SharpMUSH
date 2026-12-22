@@ -7048,6 +7048,15 @@
   <data name="NavMapZoomFit" xml:space="preserve">
     <value>Karte einpassen</value>
   </data>
+  <data name="NavMapViewFlat" xml:space="preserve">
+    <value>Flach</value>
+  </data>
+  <data name="NavMapViews" xml:space="preserve">
+    <value>Kartenansicht</value>
+  </data>
+  <data name="NavMapViewFailed" xml:space="preserve">
+    <value>Diese Kartenansicht konnte nicht geöffnet werden. Die flache Karte zeigt dieselben Orte.</value>
+  </data>
   <data name="NavMapYouAreHere" xml:space="preserve">
     <value>Du bist hier</value>
   </data>

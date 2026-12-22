@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<!-- The view runs in the browser, whose Mono runtime cannot run runtime-async methods (see SharpMUSH.Client.csproj). -->
+		<UseRuntimeAsync>false</UseRuntimeAsync>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<LangVersion>default</LangVersion>
+		<IsPackable>false</IsPackable>
+		<!-- A dynamically loaded plugin: emits a .deps.json and keeps the shared contract assemblies out of its bin. -->
+		<EnableDynamicLoading>true</EnableDynamicLoading>
+		<TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+		<!-- The script and the words travel inside the assembly; there are no files to serve. -->
+		<StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
+		<!-- A failed script call is left to throw: the page's boundary around the view catches it and offers the flat map. -->
+		<NoWarn>$(NoWarn);BL0016</NoWarn>
+		<RootNamespace>SharpMUSH.Plugins.Map3D</RootNamespace>
+	</PropertyGroup>
+
+	<!-- The server loads this assembly for Map3DPlugin and the browser for Map3DView, so the component uses only what the
+	     portal keeps whole when it is trimmed: Components, Components.Web, JSInterop and SharpMUSH.Contracts. Both hosts
+	     bring their own copies. -->
+	<ItemGroup>
+		<PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="$(DotNetPackageVersion)" ExcludeAssets="runtime" />
+		<ProjectReference Include="..\SharpMUSH.Library\SharpMUSH.Library.csproj">
+			<Private>false</Private>
+			<ExcludeAssets>runtime</ExcludeAssets>
+		</ProjectReference>
+		<ProjectReference Include="..\SharpMUSH.Configuration\SharpMUSH.Configuration.csproj">
+			<Private>false</Private>
+			<ExcludeAssets>runtime</ExcludeAssets>
+		</ProjectReference>
+		<ProjectReference Include="..\SharpMUSH.Contracts\SharpMUSH.Contracts.csproj">
+			<Private>false</Private>
+			<ExcludeAssets>runtime</ExcludeAssets>
+		</ProjectReference>
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Carried inside the assembly, so the browser reads one file. -->
+		<EmbeddedResource Include="map3d.js" LogicalName="map3d.js" />
+		<Content Remove="strings.json;plugin.json" />
+		<EmbeddedResource Include="strings.json" LogicalName="strings.json" />
+	</ItemGroup>
+
+</Project>
