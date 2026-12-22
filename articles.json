@@ -20528,6 +20528,43 @@
         "since": "0.9.0"
       },
       {
+        "id": "place-fields",
+        "lookup": "world fields",
+        "heading": "Fields of a place",
+        "aliases": [],
+        "since": "unreleased"
+      },
+      {
+        "id": "world-output",
+        "lookup": "world output",
+        "heading": "Several fields and delimiters",
+        "aliases": [],
+        "since": "unreleased"
+      },
+      {
+        "id": "world-json",
+        "lookup": "world json",
+        "heading": "World maps as JSON",
+        "aliases": [],
+        "since": "unreleased"
+      },
+      {
+        "id": "worldrow",
+        "lookup": "worldrow()",
+        "heading": "worldrow()",
+        "aliases": [],
+        "since": "unreleased"
+      },
+      {
+        "id": "world-layers",
+        "lookup": "world layers",
+        "heading": "Levels as layers",
+        "aliases": [
+          "map layers"
+        ],
+        "since": "unreleased"
+      },
+      {
         "id": "worldway",
         "lookup": "worldway()",
         "heading": "worldway()",
@@ -20540,6 +20577,43 @@
         "heading": "worlddraw()",
         "aliases": [],
         "since": "0.9.0"
+      },
+      {
+        "id": "worlddraw-fields",
+        "lookup": "worlddraw fields",
+        "heading": "worlddraw() with fields",
+        "aliases": [],
+        "since": "unreleased"
+      },
+      {
+        "id": "drawing-maps",
+        "lookup": "drawing maps",
+        "heading": "Drawing maps in depth",
+        "aliases": [
+          "3d maps"
+        ],
+        "since": "unreleased"
+      },
+      {
+        "id": "drawing-heights",
+        "lookup": "drawing heights",
+        "heading": "Drawing heights",
+        "aliases": [],
+        "since": "unreleased"
+      },
+      {
+        "id": "drawing-blocks",
+        "lookup": "drawing blocks",
+        "heading": "Drawing a map as blocks",
+        "aliases": [],
+        "since": "unreleased"
+      },
+      {
+        "id": "drawing-tiles",
+        "lookup": "drawing tiles",
+        "heading": "Drawing a map in pictures",
+        "aliases": [],
+        "since": "unreleased"
       },
       {
         "id": "worldroom",
