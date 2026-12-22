@@ -68,7 +68,8 @@ public static partial class MermaidFlowchart
 
 	/// <summary>
 	/// A line cut at each <c>;</c> outside a label: one in <c>[ ]</c>, <c>( )</c>, <c>{ }</c>, <c>| |</c> or quotes is the
-	/// label's. Only the bracket a label opened with closes it, so other brackets inside it are text.
+	/// label's. Only the bracket a label opened with closes it, so other brackets inside it are text, and so is a quote
+	/// that does not start the label's text.
 	/// </summary>
 	private static IEnumerable<string> Pieces(string line)
 	{
@@ -80,7 +81,8 @@ public static partial class MermaidFlowchart
 		for (var i = 0; i < line.Length; i++)
 		{
 			var c = line[i];
-			if (c == '"') quoted = !quoted;
+			// A quote is quoting only outside a label, or where it opens a label's text (A["x ] y"]); else it is text.
+			if (c == '"' && (quoted || (open is null && !piped) || line[i - 1] is '[' or '(' or '{' or '|')) quoted = !quoted;
 			else if (quoted) continue;
 			else if (open is { } opener)
 			{
