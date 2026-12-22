@@ -34,7 +34,7 @@ public partial class Functions
 	private static readonly string[] FieldKindNames = ["text", "number", "choice", "check", "long"];
 
 	/// <summary>form()'s and formtrigger()'s options; a background is sent to a reader without a theme in <paramref name="fallback"/>'s colour.</summary>
-	private static OptionSchema<Laid<Block>> FormOptions(Func<ThemeRole, ThemeColor?> fallback) => OptionSchema<Laid<Block>>.Empty
+	private static OptionSchema<Laid<Block>> FormOptions(Func<ThemeRole, ThemeColor?> fallback) => Named(OptionSchema<Laid<Block>>.Empty)
 		.Flag("card", (laid, card) => card || laid.Block is not Card { Body: var body } ? laid : laid with { Block = body })
 		.Text("title", (laid, title) => laid.Block is Card card ? laid with { Block = card with { Title = title.Length == 0 ? null : title } } : laid)
 		.Custom("background", (laid, value) => !ToneMarkup.TryParse(value.ToPlainText(), out var tone)

@@ -94,6 +94,7 @@ public static class MessagingJson
 [JsonSerializable(typeof(UpdateTelnetModeMessage))]
 [JsonSerializable(typeof(UpdateTerminalFeaturesMessage))]
 [JsonSerializable(typeof(UpdateThemeMessage))]
+[JsonSerializable(typeof(UpdateTimeZoneMessage))]
 [JsonSerializable(typeof(WebSocketInputMessage))]
 [JsonSerializable(typeof(WebSocketOutputMessage))]
 [JsonSerializable(typeof(WebSocketPromptMessage))]

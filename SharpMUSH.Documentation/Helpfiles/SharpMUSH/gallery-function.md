@@ -48,6 +48,7 @@ Options (the first argument, which may be empty):
 - `"width":<n>` - the width to draw it at; the reader's by default.
 - `"tile":<n>` - how many cells wide a tile is, 4 to 200. 20 by default.
 - `"theme":"<theme>"` - colours for the layout; see [LAYOUT THEMES].
+- `"class":"<names>"` and `"id":"<name>"` - names the portal's stylesheet can find it by; see [LAYOUT NAMES].
 
 ## Examples
 

@@ -34,7 +34,44 @@ public partial class Functions
 
 		/// <summary>The ansi() codes of the <c>stripe</c> option's colour, empty for the theme's.</summary>
 		public MString? Stripe { get; init; }
+
+		/// <summary>The classes and id the <c>class</c> and <c>id</c> options gave the block for a page's stylesheet.</summary>
+		public PageName Name { get; init; } = PageName.None;
+
+		/// <summary>The regions grid()'s <c>template</c> option named, or null for a plain grid.</summary>
+		public ImmutableArray<ImmutableArray<string>>? Template { get; init; }
 	}
+
+	/// <summary>
+	/// The <c>class</c> and <c>id</c> options: names a page's stylesheet can find the block by, written
+	/// <c>ms-c-&lt;class&gt;</c> and <c>ms-id-&lt;id&gt;</c> on the element the page draws it as. Every other reader
+	/// ignores them.
+	/// </summary>
+	private sealed record PageName(ImmutableArray<string> Classes, string? Id)
+	{
+		public static PageName None { get; } = new([], null);
+
+		/// <summary>The most classes one block may carry.</summary>
+		public const int MaxClasses = 8;
+
+		/// <summary><paramref name="block"/> carrying these names, or as it is when there are none.</summary>
+		public Block On(Block block) => Classes.IsDefaultOrEmpty && Id is null ? block : new MarkupString.Layout.Styled(block) { Classes = Classes, Id = Id };
+	}
+
+	/// <summary>The <c>class</c> and <c>id</c> options on settings <typeparamref name="TS"/>, which keep their names through <paramref name="get"/> and <paramref name="set"/>.</summary>
+	private static OptionSchema<TS> Naming<TS>(OptionSchema<TS> schema, Func<TS, PageName> get, Func<TS, PageName, TS> set) where TS : class =>
+		schema
+			.Custom("class", (settings, value) => value.ToPlainText().Split(' ', StringSplitOptions.RemoveEmptyEntries) is { Length: > 0 and <= PageName.MaxClasses } classes
+				&& classes.All(MarkupString.Layout.Styled.IsName)
+					? set(settings, get(settings) with { Classes = [.. classes.Distinct()] })
+					: new Error<string>(ErrorMessages.Returns.InvalidArgument))
+			.Custom("id", (settings, value) => value.ToPlainText().Trim() is var id && MarkupString.Layout.Styled.IsName(id)
+				? set(settings, get(settings) with { Id = id })
+				: new Error<string>(ErrorMessages.Returns.InvalidArgument));
+
+	/// <summary><paramref name="schema"/> with the <c>class</c> and <c>id</c> options.</summary>
+	private static OptionSchema<Laid<T>> Named<T>(OptionSchema<Laid<T>> schema) where T : Block =>
+		Naming(schema, laid => laid.Name, (laid, name) => laid with { Name = name });
 
 	/// <summary>
 	/// The border options on a layout that holds others: they set the border of the boxes and rules
@@ -45,7 +82,7 @@ public partial class Functions
 			.Theme(laid => laid.ReadTheme, (laid, theme) => laid with { Theme = theme });
 
 	/// <summary>box()'s options; a background is sent to a reader without a theme in <paramref name="fallback"/>'s colour.</summary>
-	private static OptionSchema<Laid<Frame>> BoxOptions(Func<ThemeRole, ThemeColor?> fallback) => OptionSchema<Laid<Frame>>.Empty
+	private static OptionSchema<Laid<Frame>> BoxOptions(Func<ThemeRole, ThemeColor?> fallback) => Named(OptionSchema<Laid<Frame>>.Empty)
 		.Border(laid => laid.Block.Border ?? laid.House, (laid, border) => laid with { Block = laid.Block with { Border = border }, Border = border })
 		.Choice("title", LayoutOptionGroups.Alignments, (laid, alignment) => laid with { Block = laid.Block with { TitleAlignment = alignment } })
 		.Int("pad", 0, 10, (laid, pad) => laid with { Block = laid.Block with { Padding = pad } })
@@ -59,13 +96,13 @@ public partial class Functions
 
 	private static OptionSchema<Laid<Frame>> BoxSchema { get; } = BoxOptions(_ => null);
 
-	private static OptionSchema<Laid<Rule>> RuleSchema { get; } = OptionSchema<Laid<Rule>>.Empty
+	private static OptionSchema<Laid<Rule>> RuleSchema { get; } = Named(OptionSchema<Laid<Rule>>.Empty)
 		.Border(laid => laid.Block.Border ?? laid.House, (laid, border) => laid with { Block = laid.Block with { Border = border } })
 		.Choice("title", LayoutOptionGroups.Alignments, (laid, alignment) => laid with { Block = laid.Block with { TitleAlignment = alignment } })
 		.Titles("titles", (laid, titles) => laid with { Block = laid.Block with { Titles = titles } })
 		.Theme(laid => laid.ReadTheme, (laid, theme) => laid with { Theme = theme });
 
-	private static OptionSchema<Laid<Flex>> FlexSchema { get; } = InnerBorder(OptionSchema<Laid<Flex>>.Empty)
+	private static OptionSchema<Laid<Flex>> FlexSchema { get; } = InnerBorder(Named(OptionSchema<Laid<Flex>>.Empty))
 		.Width((laid, width) => laid with { Width = width })
 		.Int("gap", 0, LayoutOptionGroups.MaxGap, (laid, gap) => laid with { Block = laid.Block with { Gap = gap } })
 		.Text("sep", (laid, separator) => laid with { Block = laid.Block with { Separator = separator } })
@@ -78,9 +115,10 @@ public partial class Functions
 			["bottom"] = FlexAlign.End,
 		}, (laid, align) => laid with { Block = laid.Block with { Align = align } })
 		.Flag("vertical", (laid, vertical) => laid with { Block = laid.Block with { Vertical = vertical } })
-		.Flag("join", (laid, join) => laid with { Block = laid.Block with { Join = join } });
+		.Flag("join", (laid, join) => laid with { Block = laid.Block with { Join = join } })
+		.Flag("wrap", (laid, wrap) => laid with { Block = laid.Block with { Wrap = wrap } });
 
-	private static OptionSchema<Laid<Fields>> FieldsSchema { get; } = InnerBorder(OptionSchema<Laid<Fields>>.Empty)
+	private static OptionSchema<Laid<Fields>> FieldsSchema { get; } = InnerBorder(Named(OptionSchema<Laid<Fields>>.Empty))
 		.Width((laid, width) => laid with { Width = width })
 		.Choice("align", new Dictionary<string, Alignment> { ["left"] = Alignment.Left, ["right"] = Alignment.Right },
 			(laid, alignment) => laid with { Block = laid.Block with { LabelAlignment = alignment } })
@@ -90,7 +128,7 @@ public partial class Functions
 		.Int("gap", 0, LayoutOptionGroups.MaxGap, (laid, gap) => laid with { Block = laid.Block with { Gap = gap } })
 		.Stripe((laid, codes) => laid with { Block = laid.Block with { Striped = codes is not null }, Stripe = codes });
 
-	private static OptionSchema<Laid<Tree>> TreeSchema { get; } = InnerBorder(OptionSchema<Laid<Tree>>.Empty)
+	private static OptionSchema<Laid<Tree>> TreeSchema { get; } = InnerBorder(Named(OptionSchema<Laid<Tree>>.Empty))
 		.Width((laid, width) => laid with { Width = width })
 		.Custom("guide", (laid, value) => TreeGuide.Preset(value.ToPlainText().Trim()) is { } preset
 			? laid with { Block = laid.Block with { Guide = preset } }
@@ -98,7 +136,8 @@ public partial class Functions
 		.Text("branch", (laid, piece) => WithGuide(laid, guide => guide with { Branch = piece }))
 		.Text("last", (laid, piece) => WithGuide(laid, guide => guide with { Last = piece }))
 		.Text("pipe", (laid, piece) => WithGuide(laid, guide => guide with { Pipe = piece }))
-		.Text("blank", (laid, piece) => WithGuide(laid, guide => guide with { Blank = piece }));
+		.Text("blank", (laid, piece) => WithGuide(laid, guide => guide with { Blank = piece }))
+		.Choice("layout", Names<TreeLayout>(), (laid, layout) => laid with { Block = laid.Block with { Layout = layout } });
 
 	private static Laid<Tree> WithGuide(Laid<Tree> laid, Func<TreeGuide, TreeGuide> change) =>
 		laid with { Block = laid.Block with { Guide = change(laid.Block.Guide ?? TreeGuide.Line) } };
@@ -118,6 +157,11 @@ public partial class Functions
 		["datacolumns"] = DataTableSchema.Keys,
 		["gradient"] = GradientSchema.Keys,
 		["details"] = DetailsSchema.Keys,
+		["chart"] = ChartSchema.Keys,
+		["graph"] = GraphSchema.Keys,
+		["areas"] = AreasSchema.Keys,
+		["video"] = VideoSchema.Keys,
+		["when"] = WhenSchema.Keys,
 	}.Concat(FormOptionKeys).ToDictionary();
 
 	/// <summary>The widest layout a function will draw.</summary>
@@ -176,7 +220,7 @@ public partial class Functions
 		var items = ListItems(Arg(args, 1), Arg(args, 2));
 		return ValueTask.FromResult(FlexSchema.Apply(Arg(args, 0), new Laid<Flex>(new Flex([.. items.Select(FlexItemOf)]), MarkupText.Empty, DefaultBorder(), LayoutThemeService.Read)) switch
 		{
-			Laid<Flex> laid => items.Length == 0 ? EmptyUnlessBadWidth(parser, laid.Width) : Finish(parser, laid.Block, laid.Width, laid.Border, laid.Theme),
+			Laid<Flex> laid => items.Length == 0 ? EmptyUnlessBadWidth(parser, laid.Width) : Finish(parser, laid.Block, laid.Width, laid.Border, laid.Theme, name: laid.Name),
 			Error<string> error => new CallState(error.Value),
 		});
 	}
@@ -314,7 +358,7 @@ public partial class Functions
 		var tree = new Tree([.. Rest(args, 1).SelectMany(TreeItemsOf)]);
 		return ValueTask.FromResult(TreeSchema.Apply(Arg(args, 0), new Laid<Tree>(tree, MarkupText.Empty, DefaultBorder(), LayoutThemeService.Read)) switch
 		{
-			Laid<Tree> laid => Finish(parser, laid.Block with { Guide = laid.Block.Guide is { } guide ? Even(guide) : null }, laid.Width, laid.Border, laid.Theme),
+			Laid<Tree> laid => Finish(parser, laid.Block with { Guide = laid.Block.Guide is { } guide ? Even(guide) : null }, laid.Width, laid.Border, laid.Theme, name: laid.Name),
 			Error<string> error => new CallState(error.Value),
 		});
 	}
@@ -332,7 +376,7 @@ public partial class Functions
 		{
 			Laid<Tree> laid => items.Length == 0
 				? EmptyUnlessBadWidth(parser, laid.Width)
-				: Finish(parser, laid.Block with { Guide = laid.Block.Guide is { } guide ? Even(guide) : null }, laid.Width, laid.Border, laid.Theme),
+				: Finish(parser, laid.Block with { Guide = laid.Block.Guide is { } guide ? Even(guide) : null }, laid.Width, laid.Border, laid.Theme, name: laid.Name),
 			Error<string> error => new CallState(error.Value),
 		});
 	}
@@ -387,7 +431,7 @@ public partial class Functions
 	/// </summary>
 	private CallState Laidout<T>(IMUSHCodeParser parser, OptionSchema<Laid<T>> schema, MString options, T block, MString? width = null) where T : Block =>
 		schema.Apply(options, new Laid<T>(block, width ?? MarkupText.Empty, DefaultBorder(), LayoutThemeService.Read),
-			laid => Finish(parser, laid.Block, laid.Width, laid.Border, laid.Theme, StripeOf(laid.Stripe)),
+			laid => Finish(parser, laid.Block, laid.Width, laid.Border, laid.Theme, StripeOf(laid.Stripe), laid.Name),
 			error => new CallState(error.Value));
 
 	/// <summary>
@@ -399,7 +443,7 @@ public partial class Functions
 		Func<T, string?> backdrop, Func<T, string?, T> setBackdrop, MString? width = null) where T : Block =>
 		schema.Apply(options, new Laid<T>(block, width ?? MarkupText.Empty, DefaultBorder(), LayoutThemeService.Read)) switch
 		{
-			Laid<T> laid => Finish(parser, setBackdrop(laid.Block, await ShownPicture(parser, backdrop(laid.Block))), laid.Width, laid.Border, laid.Theme, StripeOf(laid.Stripe)),
+			Laid<T> laid => Finish(parser, setBackdrop(laid.Block, await ShownPicture(parser, backdrop(laid.Block))), laid.Width, laid.Border, laid.Theme, StripeOf(laid.Stripe), laid.Name),
 			Error<string> error => new CallState(error.Value),
 		};
 
@@ -417,11 +461,11 @@ public partial class Functions
 	/// chose them: the boxes and rules inside it that name no border of their own take that one instead
 	/// of <c>layout_border</c>, and its parts take the theme's colours instead of <c>layout_theme</c>'s.
 	/// </summary>
-	private CallState Finish(IMUSHCodeParser parser, Block block, MString widthArg, BorderStyle? border = null, LayoutTheme? theme = null, IMarkup? stripe = null) =>
+	private CallState Finish(IMUSHCodeParser parser, Block block, MString widthArg, BorderStyle? border = null, LayoutTheme? theme = null, IMarkup? stripe = null, PageName? name = null) =>
 		LayoutWidth(parser, widthArg) is (int width, bool fluid)
-			? new CallState(Build(border is null && theme is null && stripe is null
+			? new CallState(Build((name ?? PageName.None).On(border is null && theme is null && stripe is null
 				? block
-				: block.Themed((theme ?? LayoutTheme.Default) with { Border = border ?? theme?.Border, StripeColor = stripe ?? theme?.StripeColor }), width, fluid, block is Table { Striped: true } or Fields { Striped: true }))
+				: block.Themed((theme ?? LayoutTheme.Default) with { Border = border ?? theme?.Border, StripeColor = stripe ?? theme?.StripeColor })), width, fluid, block is Table { Striped: true } or Fields { Striped: true }))
 			: new CallState(ErrorMessages.Returns.ArgRange);
 
 	/// <summary>The <c>stripe</c> option's colour, from its ansi() codes, or null for the theme's.</summary>

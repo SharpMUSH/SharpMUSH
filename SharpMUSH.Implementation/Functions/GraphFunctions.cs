@@ -1236,6 +1236,7 @@ public partial class Functions
 	{
 		private readonly Dictionary<string, List<MString>> _links = new(StringComparer.OrdinalIgnoreCase);
 		private readonly Dictionary<string, Dictionary<string, JsonElement>> _edges = new(StringComparer.OrdinalIgnoreCase);
+		private readonly List<string> _keys = [];
 
 		public static Result<JsonGraph> Parse(string text)
 		{
@@ -1265,7 +1266,11 @@ public partial class Functions
 
 		private Result<Success> Read(JsonProperty node)
 		{
-			if (!_links.TryGetValue(node.Name, out var links)) _links[node.Name] = links = [];
+			if (!_links.TryGetValue(node.Name, out var links))
+			{
+				_links[node.Name] = links = [];
+				_keys.Add(node.Name);
+			}
 
 			switch (node.Value.ValueKind)
 			{
@@ -1305,6 +1310,25 @@ public partial class Functions
 					return new Error<string>("links are not a list or an object");
 			}
 		}
+
+		/// <summary>Every node: the keys in the order written, then each node that is only linked to, in the order first linked.</summary>
+		public IEnumerable<string> Nodes()
+		{
+			var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+			foreach (var key in _keys.Where(seen.Add)) yield return key;
+			foreach (var link in _keys.SelectMany(key => _links[key]).Select(link => link.ToPlainText()).Where(seen.Add)) yield return link;
+		}
+
+		/// <summary>The nodes <paramref name="node"/> links to, in order.</summary>
+		public IEnumerable<string> LinksOf(string node) =>
+			_links.TryGetValue(node, out var links) ? links.Select(link => link.ToPlainText()) : [];
+
+		/// <summary>The link's string field <paramref name="field"/>, or null when it has none.</summary>
+		public string? EdgeText(string from, string to, string field) =>
+			_edges.TryGetValue(from, out var edges) && edges.TryGetValue(to, out var edge)
+				&& edge.ValueKind == JsonValueKind.Object && edge.TryGetProperty(field, out var value) && value.ValueKind == JsonValueKind.String
+					? value.GetString()
+					: null;
 
 		public ValueTask<Result<List<MString>>> LinksAsync(MString node)
 			=> ValueTask.FromResult<Result<List<MString>>>(_links.TryGetValue(node.ToPlainText(), out var links) ? links : []);

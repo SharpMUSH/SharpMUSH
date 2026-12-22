@@ -17,7 +17,7 @@ namespace SharpMUSH.Implementation.Functions;
 public partial class Functions
 {
 	/// <summary>card()'s options; a background is sent to a reader without a theme in <paramref name="fallback"/>'s colour.</summary>
-	private static OptionSchema<Laid<Card>> CardOptions(Func<ThemeRole, ThemeColor?> fallback) => OptionSchema<Laid<Card>>.Empty
+	private static OptionSchema<Laid<Card>> CardOptions(Func<ThemeRole, ThemeColor?> fallback) => Named(OptionSchema<Laid<Card>>.Empty)
 		.Width((laid, width) => laid with { Width = width })
 		.Border(laid => laid.Block.Border ?? laid.House, (laid, border) => laid with { Block = laid.Block with { Border = border }, Border = border })
 		.Theme(laid => laid.ReadTheme, (laid, theme) => laid with { Theme = theme })
@@ -28,23 +28,23 @@ public partial class Functions
 
 	private static OptionSchema<Laid<Card>> CardSchema { get; } = CardOptions(_ => null);
 
-	private static OptionSchema<Laid<Steps>> StepsSchema { get; } = OptionSchema<Laid<Steps>>.Empty
+	private static OptionSchema<Laid<Steps>> StepsSchema { get; } = Named(OptionSchema<Laid<Steps>>.Empty)
 		.Width((laid, width) => laid with { Width = width })
 		.Theme(laid => laid.ReadTheme, (laid, theme) => laid with { Theme = theme })
 		.Flag("vertical", (laid, vertical) => laid with { Block = laid.Block with { Vertical = vertical } });
 
-	private static OptionSchema<Laid<Gallery>> GallerySchema { get; } = OptionSchema<Laid<Gallery>>.Empty
+	private static OptionSchema<Laid<Gallery>> GallerySchema { get; } = Named(OptionSchema<Laid<Gallery>>.Empty)
 		.Width((laid, width) => laid with { Width = width })
 		.Theme(laid => laid.ReadTheme, (laid, theme) => laid with { Theme = theme })
 		.Int("tile", 4, 200, (laid, tile) => laid with { Block = laid.Block with { Tile = tile } });
 
-	private static OptionSchema<Laid<Timeline>> TimelineSchema { get; } = OptionSchema<Laid<Timeline>>.Empty
+	private static OptionSchema<Laid<Timeline>> TimelineSchema { get; } = Named(OptionSchema<Laid<Timeline>>.Empty)
 		.Width((laid, width) => laid with { Width = width })
 		.Theme(laid => laid.ReadTheme, (laid, theme) => laid with { Theme = theme })
 		.Choice("layout", Names<TimelineLayout>(), (laid, layout) => laid with { Block = laid.Block with { Layout = layout } })
 		.Choice("dates", Names<TimelineDates>(), (laid, dates) => laid with { Block = laid.Block with { Dates = dates } });
 
-	private static OptionSchema<Laid<Tabs>> TabsSchema { get; } = InnerBorder(OptionSchema<Laid<Tabs>>.Empty)
+	private static OptionSchema<Laid<Tabs>> TabsSchema { get; } = InnerBorder(Named(OptionSchema<Laid<Tabs>>.Empty))
 		.Width((laid, width) => laid with { Width = width })
 		.Custom("selected", (laid, value) => int.TryParse(value.ToPlainText().Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var selected)
 			&& selected >= 1 && selected <= (laid.Block.Panes.IsDefault ? 0 : laid.Block.Panes.Length)

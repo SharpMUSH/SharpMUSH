@@ -41,6 +41,7 @@ Write *<otherwise>* for the readers who cannot open it: a command that shows the
 
 Options (the last argument, which may be empty):
 - `"open":true` - the portal shows it open until the reader closes it.
+- `"class":"<names>"` and `"id":"<name>"` - names the portal's stylesheet can find it by; see [LAYOUT NAMES].
 
 ### Example
 ```sharp

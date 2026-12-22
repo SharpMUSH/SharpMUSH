@@ -61,6 +61,8 @@ Options (the first argument, which may be empty):
 - `"align":"<where>"` - `top`, `center` or `bottom`: where a shorter item sits against the tallest.
 - `"vertical":true` - always one under the other.
 - `"join":true` - inside a [BOX()], the items are panes that share the box's edges; see [flex() panes].
+- `"wrap":true` - items that do not fit move to the next row, each row as full as it can be and the rows even, instead of every item stacking. An item's `min` says how narrow it may get.
+- `"class":"<names>"` and `"id":"<name>"` - names the portal's stylesheet can find it by; see [LAYOUT NAMES].
 
 ## Examples
 

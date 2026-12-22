@@ -203,6 +203,8 @@ Options (the last argument, which may be empty):
 - `"width":<n>` - see [LAYOUT FUNCTIONS].
 - `"gap":<n>` - spaces between the columns. Two by default.
 - `"across":true` - fill each row before the next.
+- `"template":"<rows>"` - regions to fill instead of columns, as [AREAS()] takes them: the items fill the regions in the order their names first appear. An item with no region left is `#-1 NO SUCH AREA`.
+- `"class":"<names>"` and `"id":"<name>"` - names the portal's stylesheet can find it by; see [LAYOUT NAMES].
 
 ### Examples
 ```sharp

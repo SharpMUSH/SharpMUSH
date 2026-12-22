@@ -241,6 +241,7 @@ public class Program
 				x.AddConsumer<UpdatePlayerPreferencesConsumer, ClearPlayerOutputPreferencesMessage>();
 				x.AddConsumer<UpdatePlayerPreferencesConsumer, UpdateColorStyleMessage>();
 				x.AddConsumer<UpdatePlayerPreferencesConsumer, UpdateThemeMessage>();
+				x.AddConsumer<UpdatePlayerPreferencesConsumer, UpdateTimeZoneMessage>();
 				x.AddConsumer<UpdatePlayerPreferencesConsumer, UpdateTerminalFeaturesMessage>();
 				x.AddConsumer<UpdatePlayerPreferencesConsumer, UpdatePuebloModeMessage>();
 				x.AddConsumer<UpdatePlayerPreferencesConsumer, UpdateTelnetModeMessage>();

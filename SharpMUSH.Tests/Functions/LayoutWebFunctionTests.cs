@@ -1,0 +1,153 @@
+using MarkupString.Layout;
+using SharpMUSH.Library.Markup;
+using SharpMUSH.Library.ParserInterfaces;
+
+namespace SharpMUSH.Tests.Functions;
+
+/// <summary>
+/// <c>when()</c>, <c>tip()</c>, <c>copy()</c>, <c>chart()</c>, <c>graph()</c>, <c>mermaid_json()</c>, <c>video()</c>,
+/// <c>areas()</c>, and the <c>class</c>, <c>id</c>, <c>wrap</c>, <c>layout</c>, <c>sort</c> and <c>filter</c> options.
+/// </summary>
+public class LayoutWebFunctionTests
+{
+	[ClassDataSource<ServerWebAppFactory>(Shared = SharedType.PerTestSession)]
+	public required ServerWebAppFactory WebAppFactoryArg { get; init; }
+
+	private IMUSHCodeParser FunctionParser => WebAppFactoryArg.FunctionParser;
+
+	private async Task<MString> Eval(string code) =>
+		await FunctionParser.EvaluateAsync(MarkupText.Plain(code));
+
+	private static string Lines(params string[] lines) => string.Join("\n", lines);
+
+	private static string TrimLines(MString text) =>
+		string.Join("\n", text.ToPlainText().Split('\n').Select(line => line.TrimEnd()));
+
+	/// <summary>Christmas Eve 2026, 20:00 in Chicago: 2026-12-25T02:00:00Z.</summary>
+	private const long ChristmasEve = 1798164000;
+
+	[Test]
+	public async Task When_WritesTheMomentInItsZone()
+	{
+		await Assert.That((await Eval($"when({ChristmasEve},America/Chicago)")).ToPlainText()).IsEqualTo("Thu 24 Dec 2026 20:00 UTC-6");
+		await Assert.That((await Eval($"when({ChristmasEve},+00:00,{{{{\"style\":\"date\"}}}})")).ToPlainText()).IsEqualTo("Fri 25 Dec 2026");
+		await Assert.That((await Eval($"when({ChristmasEve}000,UTC,{{{{\"unit\":\"ms\",\"style\":\"time\"}}}})")).ToPlainText()).IsEqualTo("02:00 UTC");
+	}
+
+	[Test]
+	public async Task When_ReadsADateInItsZone()
+	{
+		await Assert.That((await Eval("when(2026-12-24 20:00,America/Chicago,{{\"format\":\"iso\"}})")).ToPlainText()).IsEqualTo("2026-12-24T20:00:00-06:00");
+		await Assert.That((await Eval("when(2026-12-25T02:00:00Z,America/Chicago,{{\"format\":\"$H:$M\"}})")).ToPlainText()).IsEqualTo("20:00");
+	}
+
+	[Test]
+	public async Task When_RefusesWhatItCannotRead()
+	{
+		await Assert.That((await Eval("when(1,Mars/Olympus)")).ToPlainText()).IsEqualTo("#-1 UNKNOWN TIME ZONE");
+		await Assert.That((await Eval("when(soon)")).ToPlainText()).IsEqualTo("#-1 INVALID TIME");
+		await Assert.That((await Eval("when(1,UTC,{{\"format\":\"$Q\"}})")).ToPlainText()).StartsWith("#-1 INVALID TIME FORMAT");
+	}
+
+	[Test]
+	public async Task When_IsATimeElementOnAPage()
+	{
+		var html = (await Eval($"when({ChristmasEve},America/Chicago,{{{{\"style\":\"countdown\",\"ahead\":\"due in\"}}}})")).Render(MarkupFormat.Html);
+		await Assert.That(html).Contains("<time class=\"ms-time\" datetime=\"2026-12-25T02:00:00Z\" data-style=\"countdown\" data-zone=\"America/Chicago\"");
+		await Assert.That(html).Contains("data-ahead=\"due in\"");
+	}
+
+	[Test]
+	public async Task Tip_AndCopy_AreWordsInATerminal()
+	{
+		await Assert.That((await Eval("tip(AC,Armour Class)")).ToPlainText()).IsEqualTo("AC (Armour Class)");
+		await Assert.That((await Eval("copy(+join 7f3a)")).ToPlainText()).IsEqualTo("+join 7f3a");
+		await Assert.That((await Eval("copy(+join 7f3a)")).Render(MarkupFormat.Html)).Contains("class=\"ms-copy-button\"");
+		await Assert.That((await Eval("tip(AC,ansi(h,Armour) Class)")).Render(MarkupFormat.Html)).Contains("class=\"ms-tip-note\"");
+	}
+
+	[Test]
+	public async Task Chart_DrawsBarsWithLabels()
+	{
+		var text = TrimLines(await Eval("chart(bar,{{\"labels\":\"Str Dex\",\"width\":30,\"max\":20}},14 10)"));
+		await Assert.That(text).IsEqualTo(Lines("Str ████████████████▏ 14", "Dex ███████████▌ 10"));
+	}
+
+	[Test]
+	public async Task Chart_RefusesWhatIsNotANumber()
+	{
+		await Assert.That((await Eval("chart(pie,,1 2)")).ToPlainText()).IsEqualTo("#-1 UNKNOWN CHART KIND");
+		await Assert.That((await Eval("chart(spark,,1 two)")).ToPlainText()).IsEqualTo("#-1 ARGUMENTS MUST BE NUMBERS");
+	}
+
+	[Test]
+	public async Task Graph_ReadsJsonAndMermaidAlike()
+	{
+		var json = TrimLines(await Eval("graph({{\"width\":60,\"labels\":{\"W\":\"Whirl\"}}},json(object,W,json(array,json(string,D),json(string,R))))"));
+		var mermaid = TrimLines(await Eval("graph({{\"width\":60,\"syntax\":\"mermaid\"}},flowchart TD; W\\[Whirl\\]-->D; W-->R)"));
+		await Assert.That(mermaid).IsEqualTo(json);
+		await Assert.That(json).Contains("Whirl");
+	}
+
+	[Test]
+	public async Task MermaidJson_IsTheGraphTheGraphFunctionsTake()
+	{
+		await Assert.That((await Eval("mermaid_json(graph LR;A-->|needs|B;B-.->C)")).ToPlainText())
+			.IsEqualTo("{\"A\":{\"B\":{\"label\":\"needs\"}},\"B\":{\"C\":{\"line\":\"dotted\"}},\"C\":{}}");
+		await Assert.That((await Eval("mermaid_json(graph LR;A-->B,direction)")).ToPlainText()).IsEqualTo("right");
+		await Assert.That((await Eval("json_graph_reach(mermaid_json(graph TD;A-->B;B-->C),A)")).ToPlainText()).IsEqualTo("B C");
+	}
+
+	[Test]
+	public async Task MermaidJson_RefusesWhatItDoesNotRead()
+	{
+		await Assert.That((await Eval("mermaid_json(graph TD;A-->B;click A call x)")).ToPlainText()).IsEqualTo("#-1 MERMAID: UNSUPPORTED AT LINE 1");
+		await Assert.That((await Eval("mermaid_json(graph TD%rA-->B%rsubgraph one)")).ToPlainText()).IsEqualTo("#-1 MERMAID: UNSUPPORTED AT LINE 3");
+		await Assert.That((await Eval("mermaid_json(sequenceDiagram)")).ToPlainText()).IsEqualTo("#-1 MERMAID: UNSUPPORTED AT LINE 1");
+	}
+
+	[Test]
+	public async Task Areas_PlacesBlocksInTheirRegions()
+	{
+		var text = TrimLines(await Eval("areas({{\"width\":40}},head head|side main,head,Title,side,Left,main,Right)"));
+		await Assert.That(text).StartsWith("Title");
+		await Assert.That(text).Contains("Left");
+		await Assert.That((await Eval("areas(,a b|c,a,x)")).ToPlainText()).IsEqualTo("#-1 INVALID AREA TEMPLATE");
+		await Assert.That((await Eval("areas(,a b,c,x)")).ToPlainText()).IsEqualTo("#-1 NO SUCH AREA");
+		await Assert.That((await Eval("areas(,a b|b a,a,x)")).ToPlainText()).IsEqualTo("#-1 INVALID AREA TEMPLATE");
+	}
+
+	[Test]
+	public async Task GridTemplate_FillsRegionsInOrder()
+	{
+		await Assert.That(TrimLines(await Eval("grid(Title|Left|Right,|,{{\"template\":\"head head|side main\",\"width\":40}})")))
+			.IsEqualTo(TrimLines(await Eval("areas({{\"width\":40}},head head|side main,head,Title,side,Left,main,Right)")));
+		await Assert.That((await Eval("grid(a|b|c,|,{{\"template\":\"x y\"}})")).ToPlainText()).IsEqualTo("#-1 NO SUCH AREA");
+	}
+
+	[Test]
+	public async Task ClassAndId_NameTheElementOnAPage()
+	{
+		var html = (await Eval("card(Body,Title,,{{\"class\":\"sheet wide\",\"id\":\"abilities\"}})")).Render(MarkupFormat.Html);
+		await Assert.That(html).Contains("id=\"ms-id-abilities\"");
+		await Assert.That(html).Contains("ms-c-sheet ms-c-wide");
+		await Assert.That((await Eval("card(Body,Title,,{{\"class\":\"<b>\"}})")).ToPlainText()).StartsWith("#-1");
+		await Assert.That(TrimLines(await Eval("box(Hi,,10,{{\"class\":\"x\"}})"))).IsEqualTo(TrimLines(await Eval("box(Hi,,10)")));
+	}
+
+	[Test]
+	public async Task DataTable_SortAndFilter_ArePageControls()
+	{
+		var html = (await Eval("datatable({{\"sort\":\"2-\",\"filter\":true}},Name|Level,Ash|3,Birch|9)")).Render(MarkupFormat.Html);
+		await Assert.That(html).Contains("class=\"ms-filter\"");
+		await Assert.That(html).Contains("aria-sort=\"descending\"");
+		await Assert.That(html.IndexOf("Birch", StringComparison.Ordinal)).IsLessThan(html.IndexOf("Ash", StringComparison.Ordinal));
+		await Assert.That((await Eval("datatable({{\"sort\":\"3\"}},Name|Level,Ash|3)")).ToPlainText()).StartsWith("#-1");
+	}
+
+	[Test]
+	public async Task Video_IsItsCaptionAndAddressInATerminal()
+	{
+		await Assert.That((await Eval("video(https://example.com/a.mp4,{{\"caption\":\"Trailer\"}})")).ToPlainText()).Contains("https://example.com/a.mp4");
+	}
+}

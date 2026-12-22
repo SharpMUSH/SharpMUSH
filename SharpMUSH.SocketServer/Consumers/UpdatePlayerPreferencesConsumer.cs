@@ -17,6 +17,7 @@ public class UpdatePlayerPreferencesConsumer(
 		IMessageConsumer<ClearPlayerOutputPreferencesMessage>,
 		IMessageConsumer<UpdateColorStyleMessage>,
 		IMessageConsumer<UpdateThemeMessage>,
+		IMessageConsumer<UpdateTimeZoneMessage>,
 		IMessageConsumer<UpdateTerminalFeaturesMessage>,
 		IMessageConsumer<UpdatePuebloModeMessage>,
 		IMessageConsumer<UpdateTelnetModeMessage>
@@ -93,6 +94,16 @@ public class UpdatePlayerPreferencesConsumer(
 		if (!connectionService.UpdateTheme(message.Handle, message.Theme))
 		{
 			logger.LogWarning("Could not set the theme for unknown connection handle: {Handle}", message.Handle);
+		}
+
+		return Task.CompletedTask;
+	}
+
+	public Task HandleAsync(UpdateTimeZoneMessage message, CancellationToken cancellationToken = default)
+	{
+		if (!connectionService.UpdateTimeZone(message.Handle, message.Zone))
+		{
+			logger.LogWarning("Could not set the time zone for unknown connection handle: {Handle}", message.Handle);
 		}
 
 		return Task.CompletedTask;

@@ -11,6 +11,15 @@ Two version numbers matter:
 
 ### Added
 
+- `when()` writes a moment in the reader's own time zone (their `TZ`, else their account's, from login; the browser's
+  zone in the portal), as a date, a relative "in 3 days", a ticking countdown, a `timefmt()` pattern or a named form,
+  with the words before a future and a past time of the author's choosing. `tip()` adds an explanation shown on hover
+  in the portal and after the text elsewhere; `copy()` adds a copy button in the portal.
+- `chart()` draws sparklines, bars and columns; `graph()` draws a JSON graph or a Mermaid flowchart as boxes and
+  arrows, and `mermaid_json()` reads a flowchart into JSON; `video()` plays a clip in the portal and shows its caption
+  and address elsewhere; `areas()` and grid()'s `template` option place blocks in named regions.
+- Every layout function takes `class` and `id`, names a portal stylesheet can find it by. `datatable()` takes `sort`
+  and `filter` (portal), `flex()` takes `wrap` and `tree()` takes `layout`.
 - `gallery()` shows pictures side by side, each `image()` with its caption: a grid of tiles in the portal, as many
   tiles across as fit in a terminal that draws pictures, and each picture or description with its caption elsewhere.
 - `card()` and `box()` take a `picture` option, a picture the portal lays behind them under a veil; `box()` also takes

@@ -212,7 +212,7 @@ public class ConnectionServerService(
 	{
 		if (_sessionState.TryGetValue(handle, out var connection))
 		{
-			var updated = connection with { Preferences = preferences with { Theme = connection.Preferences?.Theme } };
+			var updated = connection with { Preferences = preferences with { Theme = connection.Preferences?.Theme, TimeZone = connection.Preferences?.TimeZone } };
 			for (var attempt = 0; attempt < ConnectionRetryPolicy.MaxAttempts; attempt++)
 			{
 				if (_sessionState.TryUpdate(handle, updated, connection))
@@ -225,7 +225,7 @@ public class ConnectionServerService(
 					return false;
 				}
 
-				updated = connection with { Preferences = preferences with { Theme = connection.Preferences?.Theme } };
+				updated = connection with { Preferences = preferences with { Theme = connection.Preferences?.Theme, TimeZone = connection.Preferences?.TimeZone } };
 			}
 		}
 		return false;
@@ -248,6 +248,30 @@ public class ConnectionServerService(
 			}
 
 			var preferences = (connection.Preferences ?? new PlayerOutputPreferences()) with { Theme = theme };
+			if (_sessionState.TryUpdate(handle, connection with { Preferences = preferences }, connection))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/// <summary>Sets the zone the player reads times in on <paramref name="handle"/>, keeping the rest of its preferences.</summary>
+	public bool UpdateTimeZone(long handle, string? zone)
+	{
+		for (var attempt = 0; attempt < ConnectionRetryPolicy.MaxAttempts; attempt++)
+		{
+			if (!_sessionState.TryGetValue(handle, out var connection))
+			{
+				return false;
+			}
+
+			if (connection.Preferences is null && zone is null)
+			{
+				return true;
+			}
+
+			var preferences = (connection.Preferences ?? new PlayerOutputPreferences()) with { TimeZone = zone };
 			if (_sessionState.TryUpdate(handle, connection with { Preferences = preferences }, connection))
 			{
 				return true;
@@ -378,6 +402,9 @@ public interface IConnectionServerService
 	bool UpdatePreferences(long handle, SharpMUSH.SocketServer.Models.PlayerOutputPreferences preferences);
 
 	bool UpdateTheme(long handle, string? theme);
+
+	/// <summary>Sets the zone the player on <paramref name="handle"/> reads times in, or none.</summary>
+	bool UpdateTimeZone(long handle, string? zone);
 
 	bool ClearPreferences(long handle);
 

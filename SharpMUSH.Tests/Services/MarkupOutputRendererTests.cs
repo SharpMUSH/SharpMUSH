@@ -379,6 +379,22 @@ public partial class MarkupOutputRendererTests
 		Encoding.UTF8.GetString(new MarkupOutputRenderer().Render(MarkupTextSerializer.Serialize(text),
 			new RenderContext("telnet", capabilities, preferences)).Data);
 
+	/// <summary>A when() moment is written in the zone the reader set, in the text around a layout and inside one alike.</summary>
+	[Test]
+	public async Task Moment_IsWrittenInTheReadersZone()
+	{
+		// Christmas Eve 2026, 20:00 in Chicago, written by an author in UTC.
+		var moment = MarkupText.When(1798164000000, "UTC", TimeStyle.Both, DateTimeOffset.UnixEpoch);
+		var text = MarkupText.Concat(MarkupText.Plain("Party: "), moment);
+		var preferences = new PlayerOutputPreferences(AnsiEnabled: false, ColorEnabled: false, TimeZone: "America/Chicago");
+
+		await Assert.That(Render(text, new ProtocolCapabilities(), preferences)).IsEqualTo("Party: Thu 24 Dec 2026 20:00 UTC-6");
+		await Assert.That(Render(text, new ProtocolCapabilities(), preferences with { TimeZone = null })).IsEqualTo("Party: Fri 25 Dec 2026 02:00 UTC");
+
+		var laid = BlockLayout.Build(new Fields([new Field(MarkupText.Plain("Party"), new TextBlock(moment))]), 40, fluid: true);
+		await Assert.That(Render(laid, new ProtocolCapabilities(), preferences)).Contains("Thu 24 Dec 2026 20:00 UTC-6");
+	}
+
 	/// <summary>
 	/// The bug this ladder exists to prevent. Logging in publishes the character's colour flags, and a
 	/// character with neither ANSI nor COLOR published <c>false</c> for both, which read as "this player

@@ -49,6 +49,7 @@ Options (the third argument, which may be empty). A form sits on a [CARD()] unle
 - `"lock":"<key>"` - a lock key, as [@LOCK] takes, that whoever sends the form must pass, such as `FLAG^WIZARD`. It is read as the form's author reads it, so `me` is the author. Anyone else is told `Permission denied. You may not send this form.`
 - `"width":<n>` - the width to draw it at; the reader's by default.
 - `"theme":"<theme>"` - colours for the layout; see [LAYOUT THEMES].
+- `"class":"<names>"` and `"id":"<name>"` - names the portal's stylesheet can find it by; see [LAYOUT NAMES].
 
 ## Examples
 

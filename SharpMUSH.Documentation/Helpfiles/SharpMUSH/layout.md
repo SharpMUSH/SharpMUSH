@@ -126,6 +126,13 @@ The elements web pages are built from. The portal draws each as its web element;
 | [CRUMBS()] and [LCRUMBS()] | the path to the page a reader is on |
 | [PAGER()] | which page of a listing, between links to the pages either side |
 | [TABS()] and [LTABS()] | panes the portal shows one at a time |
+| [AREAS()] | blocks in the named regions of a sheet |
+| [CHART()] | numbers as a spark, bars or a line |
+| [GRAPH()] and [MERMAID_JSON()] | a graph of nodes and links, from JSON or a Mermaid flowchart |
+| [VIDEO()] | a clip the portal plays |
+| [WHEN()], [TIP()] and [COPY()] | a moment in the reader's zone, an explanation on hover, a copy button |
+
+Every layout takes `"class"` and `"id"` options for a portal stylesheet; see [LAYOUT NAMES].
 
 ## Text and nesting
 
@@ -156,6 +163,11 @@ Layouts nest. A `flex()`, `fields()` or `tree()` on a line of its own inside a `
 - [GALLERY()]
 - [FORM()]
 - [TABS()]
+- [AREAS()]
+- [CHART()]
+- [GRAPH()]
+- [WHEN()]
+- [LAYOUT NAMES]
 - [LAYOUT BORDERS]
 - [LAYOUT THEMES]
 - [ALIGN()]

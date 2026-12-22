@@ -65,6 +65,7 @@ Options (the last argument, which may be empty):
 - `"pad":<n>` - spaces between each side and the body, 0 to 10. One by default.
 - `"background":"<tone>"` - a soft tint behind the whole box, as for [CARD()]: the portal and telnet clients with 256 colours or more get it; 16-colour clients and screen readers do not. An unknown name returns `#-1 UNKNOWN TONE`.
 - `"picture":"<address>"` - a picture the portal lays behind the box, as for [CARD()]. Every other client gets the box without it.
+- `"class":"<names>"` and `"id":"<name>"` - names the portal's stylesheet can find it by; see [LAYOUT NAMES].
 
 ## Examples
 
