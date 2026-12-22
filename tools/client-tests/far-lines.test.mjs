@@ -21,21 +21,23 @@ function page(lines, selection = null) {
     const calls = [];
     const output = { nodeType: 1, clientHeight: 700, hasAttribute: () => false, closest: () => null, querySelectorAll: () => lines };
     const watched = new Set();
-    let cross, drawn;
+    let cross, drawn, resized;
+    const observed = [];
     const context = {
         window: { getSelection: () => selection },
         document: { activeElement: null, getElementById: () => output },
         IntersectionObserver: class {
             constructor(callback, options) { cross = callback; this.options = options; assert.equal(options.root, output); }
-            observe(l) { watched.add(l); }
+            observe(l) { watched.add(l); observed.push(l); }
             unobserve(l) { watched.delete(l); }
             disconnect() { watched.clear(); }
         },
+        ResizeObserver: class { constructor(callback) { resized = callback; } observe() { } disconnect() { } },
         MutationObserver: class { constructor(callback) { drawn = callback; } observe() { } disconnect() { } },
     };
     vm.runInNewContext(source, context);
     const handle = context.window.SharpMUSH.FarLines.watch('out', { invokeMethodAsync: (name, changes) => calls.push([name, JSON.parse(JSON.stringify(changes))]) });
-    return { calls, output, watched, handle, drawn: (r) => drawn(r), cross: (...entries) => cross(entries.map(([target, isIntersecting]) => ({ target, isIntersecting }))) };
+    return { calls, output, observed, resized: () => resized(), watched, handle, drawn: (r) => drawn(r), cross: (...entries) => cross(entries.map(([target, isIntersecting]) => ({ target, isIntersecting }))) };
 }
 
 test('lines that crossed go to .NET in one call, with the height an emptied one keeps', () => {
@@ -58,6 +60,29 @@ test('nothing is emptied while the output is hidden', () => {
     p.output.clientHeight = 0;
     p.cross([far, false]);
     assert.deepEqual(p.calls, []);
+});
+
+test('lines that went far while the output was hidden are looked at again once it is shown', () => {
+    const far = line('1:0');
+    const p = page([far]);
+    p.output.clientHeight = 0;
+    p.cross([far, false]);
+    p.resized();
+    assert.equal(p.observed.length, 1);
+    p.output.clientHeight = 700;
+    p.resized();
+    assert.equal(p.observed.length, 2);
+    p.cross([far, false]);
+    assert.equal(p.calls.length, 1);
+    p.resized();
+    assert.equal(p.observed.length, 2);
+});
+
+test('a chunk taken away takes its lines off the watch', () => {
+    const inside = line('1:0');
+    const p = page([inside]);
+    p.drawn([{ removedNodes: [{ nodeType: 1, hasAttribute: () => false, querySelectorAll: () => [inside] }], addedNodes: [] }]);
+    assert.equal(p.watched.size, 0);
 });
 
 test('a line with the selection in it, or a picture whose size is not known yet, stays', () => {
