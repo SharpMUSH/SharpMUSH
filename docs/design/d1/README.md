@@ -221,7 +221,8 @@ is 13px/700. Header row: a 15px/700 title and a 12px dim sub-line, with controls
 ### 4.5 Portrait tile
 People in a 2-column grid: image `width: 100%`, 64–76px tall, radius 10, `object-fit: cover`, label 12px
 below. No image: initials on a tinted fill at the same size, so the grid never jumps. A dim label means
-away or idle ("Wren · away"), and the word comes from softcode.
+away or idle ("Wren · away"), and the word comes from softcode. In the Here card the dim name stands alone:
+the word is in the tooltip and the accessible name, and the viewer is marked by the accent ring only.
 
 ### 4.6 Image tile
 Rooms, exits, pages and scenes: full-width image 52px tall (76 on category covers), radius 10, label 13px

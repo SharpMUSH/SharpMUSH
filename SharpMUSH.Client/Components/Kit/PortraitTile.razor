@@ -3,11 +3,11 @@
    away or idle, and the word comes from softcode. *@
 @if (Href is not null)
 {
-    <a class="@RootClass" href="@Href" aria-label="@AccessibleName">@Inner</a>
+    <a class="@RootClass" href="@Href" aria-label="@AccessibleName" title="@Tip">@Inner</a>
 }
 else
 {
-    <button type="button" class="@RootClass" aria-label="@AccessibleName" @onclick="OnClick">@Inner</button>
+    <button type="button" class="@RootClass" aria-label="@AccessibleName" title="@Tip" @onclick="OnClick">@Inner</button>
 }
 
 @code {
@@ -26,6 +26,9 @@ else
     /// <summary>A softcode status word ("away", "idle 14m"); appended after " · " and dims the label.</summary>
     [Parameter] public string? Status { get; set; }
 
+    /// <summary>Whether <see cref="Status"/> is written out. Off, it only dims the label, and the word is in the tooltip and the accessible name.</summary>
+    [Parameter] public bool StatusWord { get; set; } = true;
+
     /// <summary>Accent ring — the viewer's own tile.</summary>
     [Parameter] public bool Highlight { get; set; }
     [Parameter] public string? Href { get; set; }
@@ -36,7 +39,15 @@ else
     [Parameter] public string? AriaLabel { get; set; }
 
     /// <summary>The full name in place of a shortened label, still with its status: "idle 14m" is not only for the eye.</summary>
-    private string? AccessibleName => AriaLabel is null || Status is null ? AriaLabel : $"{AriaLabel} · {Status}";
+    private string? AccessibleName => (AriaLabel, Status) switch
+    {
+        (null, { } status) when !StatusWord => $"{Label ?? Name} · {status}",
+        ({ } name, { } status) => $"{name} · {status}",
+        _ => AriaLabel,
+    };
+
+    /// <summary>What the dimmed label stands for, when the word is not written out.</summary>
+    private string? Tip => Status is null || StatusWord ? null : AccessibleName;
 
     private string RootClass => Highlight ? "kit-portrait kit-portrait--highlight" : "kit-portrait";
 
@@ -46,7 +57,7 @@ else
                          Character="@Character" Alt="@Alt" Style="@($"height:{Height}px;")" Lazy="true" />
         <span class="kit-portrait-label @(Status is not null ? "kit-portrait-label--dim" : null)">
             <span class="kit-portrait-name">@(Label ?? Name)</span>
-            @if (Status is not null)
+            @if (Status is not null && StatusWord)
             {
                 <span class="kit-portrait-status"><span class="kit-portrait-sep"> · </span>@Status</span>
             }

@@ -48,6 +48,15 @@ public class TileTests : TrackingBunitContext
 	}
 
 	[Test]
+	public async Task PortraitTile_WithoutTheStatusWord_OnlyDims_AndNamesTheStatusInTheTooltip()
+	{
+		var cut = Render<PortraitTile>(p => p.Add(x => x.Name, "Wren").Add(x => x.Status, "away").Add(x => x.StatusWord, false));
+		await Assert.That(cut.Find(".kit-portrait-label--dim").TextContent.Trim()).IsEqualTo("Wren");
+		await Assert.That(cut.Find(".kit-portrait").GetAttribute("title")).IsEqualTo("Wren · away");
+		await Assert.That(cut.Find(".kit-portrait").GetAttribute("aria-label")).IsEqualTo("Wren · away");
+	}
+
+	[Test]
 	public async Task PortraitTile_ClickRunsCallback_AndButtonHasType()
 	{
 		var hit = false;

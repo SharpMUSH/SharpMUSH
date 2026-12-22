@@ -50,6 +50,6 @@
 	color: var(--text-dim);
 }
 
-.kit-portrait--highlight .kit-portrait-label {
+.kit-portrait--highlight .kit-portrait-label:not(.kit-portrait-label--dim) {
 	color: var(--accent);
 }
