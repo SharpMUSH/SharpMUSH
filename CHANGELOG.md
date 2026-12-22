@@ -52,6 +52,8 @@ Two version numbers matter:
 
 - The softcode skill for AI coding agents is a short `SKILL.md` with a reference file for each kind of work, and covers `when()`, `tip()`, `copy()`, `chart()`, `graph()`, `areas()`, `video()`, world map reads, and package commands and slots. Tests check that every function, command and help topic it names exists. The copy SharpMUSH.Guide publishes comes from the help export.
 
+- Here on the Play page takes less room: someone idle or away is shown by a dimmer name instead of a status line, and your own portrait is marked by its accent ring alone. Hovering a dimmed name gives the status, and screen readers still hear it and "you".
+
 ### Fixed
 
 - Portal tabs open on characters with different themes no longer mix them: a reloaded tab opens in its own theme, and
