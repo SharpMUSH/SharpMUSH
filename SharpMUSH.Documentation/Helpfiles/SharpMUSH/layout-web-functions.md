@@ -3,7 +3,7 @@
 
 `when(<time>[, <zone>[, <style>[, <format>[, <ahead>[, <past>]]]]])`
 
-A moment, which each reader sees in their own time zone: the portal in the browser's, a telnet client in the one their `TZ` attribute names (else their account's), and anyone who set none in *<zone>*. *<time>* is Unix seconds, or milliseconds when it has 12 digits or more (as JavaScript and Discord write them), or a date and time such as `2026-12-24 20:00`, read in *<zone>* unless it names an offset. *<zone>* is a zone name (`America/Chicago`) or an offset (`+02:00`, `UTC-6`); empty, the game's. An unknown one is `#-1 UNKNOWN TIME ZONE`.
+A moment, which each reader sees in their own time zone: the portal in the browser's, a telnet client in the one their `TZ` attribute names (else their account's), and anyone who set none in *<zone>*. *<time>* is Unix seconds, or milliseconds when it has 12 digits or more (as JavaScript and Discord write them), or a date and time such as `2026-12-24 20:00`, read in *<zone>* unless it names an offset. *<zone>* is a zone name (`America/Chicago`), an offset (`+02:00`, `UTC-6`), or anything else [TIMEFMT()] takes: `local`, hours east of UTC (`5.5`), or an object whose `TZ` attribute names one (`me`, `*Wren`); empty, the game's. One that names none is `#-1 INVALID TIME ZONE`.
 
 Every argument after *<time>* may be left empty for its default:
 - *<style>* - `both` (the default), `date`, `time`, `relative` (*in 3 days*) or `countdown` (*in 3 days 1 hour*, ticking in the portal; *started 5 minutes ago* once past). Any other is `#-1 INVALID TIME STYLE`.
@@ -64,25 +64,27 @@ Join with +join 7f3a.
 # chart()
 <!-- since: unreleased -->
 
-`chart(<kind>, <options>, <values>)`
+`chart(<kind>, <values>[, <labels>[, <delimiter>[, <options>]]])`
 
-Numbers as a picture: a `spark` (one line, no axes), `bar`s (one row each) or a `line`. The portal draws it in the theme's colours; a telnet client gets block characters (`#` without UTF-8), and a screen reader each label and value. A bar or line chart under 20 cells wide is drawn as a spark. *<values>* is a list of numbers.
+Numbers as a picture: a `spark` (one line, no axes), `bar`s (one row each) or a `line`. The portal draws it in the theme's colours; a telnet client gets block characters (`#` without UTF-8), and a screen reader each label and value. A bar or line chart under 20 cells wide is drawn as a spark. *<values>* is a list of numbers and *<labels>* a label for each, both split on *<delimiter>* (a space when empty), as a list function's are.
 
-Options (the second argument, which may be empty):
-- `"labels":"<list>"` - a label for each value.
+Options (the last argument, which may be left out):
 - `"caption":"<text>"` - what the chart shows.
 - `"max":<n>`, `"min":<n>` - the scale's ends; the values' own by default, from 0.
-- `"delim":"<text>"` - what splits *<values>* and the labels; a space by default.
 - `"width":<n>` and `"theme":"<theme>"` - see [LAYOUT FUNCTIONS].
 - `"class":"<names>"` and `"id":"<name>"` - see [LAYOUT NAMES].
 
-An unknown kind is `#-1 UNKNOWN CHART KIND`.
+An unknown kind is `#-1 UNKNOWN CHART KIND`, and a value that is not a number `#-1 ARGUMENTS MUST BE NUMBERS`.
 
 ### Examples
 ```sharp
-> think chart(spark,,3 5 9 4 7 12 6)
+> think chart(spark,3 5 9 4 7 12 6)
 ,-+,=#=
-> think chart(bar,{{"labels":"Str Dex Con","width":40,"max":20}},15 14 13)
+> think chart(bar,15 14 13,Str Dex Con,,{{"width":40,"max":20}})
+Str ######################### 15
+Dex ####################### 14
+Con ##################### 13
+> think chart(bar,15|14|13,Str|Dex|Con,|,{{"width":40,"max":20}})
 Str ######################### 15
 Dex ####################### 14
 Con ##################### 13

@@ -14,9 +14,11 @@ Two version numbers matter:
 - `when()` writes a moment in the reader's own time zone (their `TZ`, else their account's, from login; the browser's
   zone in the portal), as a date, a relative "in 3 days", a ticking countdown, a `timefmt()` pattern or a named form,
   with the words before a future and a past time of the author's choosing, all as plain arguments; a time of 12
-  digits or more is milliseconds. `tip()` adds an explanation shown on hover
-  in the portal and after the text elsewhere; `copy()` adds a copy button in the portal.
-- `chart()` draws sparklines, bars and columns; `graph()` draws a JSON graph or a Mermaid flowchart as boxes and
+  digits or more is milliseconds; its zone takes everything `timefmt()`'s does, an object's `TZ` included. `tip()`
+  adds an explanation shown on hover in the portal and after the text elsewhere; `copy()` adds a copy button in the
+  portal, which says it copied aloud and selects the text when the browser refuses the clipboard.
+- `chart(<kind>, <values>[, <labels>[, <delimiter>[, <options>]]])` draws sparklines, bars and columns, its lists
+  split on a delimiter as a list function's are; a table's filter box says how many rows it leaves; `graph()` draws a JSON graph or a Mermaid flowchart as boxes and
   arrows, and `mermaid_json()` reads a flowchart into JSON; `video()` plays a clip in the portal and shows its caption
   and address elsewhere; `areas()` and grid()'s `template` option place blocks in named regions, and areas()'s
   `joined` draws them in one box with shared edges.

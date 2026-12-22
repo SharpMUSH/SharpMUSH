@@ -38,6 +38,17 @@ public class LayoutWebFunctionTests
 	}
 
 	[Test]
+	public async Task When_ReadsAZoneAsTimefmtDoes()
+	{
+		await Assert.That((await Eval($"when({ChristmasEve},-6,time)")).ToPlainText()).IsEqualTo("20:00 UTC-6");
+		await Assert.That((await Eval($"when({ChristmasEve},5.5,time)")).ToPlainText()).IsEqualTo("07:30 UTC+5:30");
+		await Assert.That((await Eval($"when({ChristmasEve},local,time)")).ToPlainText()).IsNotEqualTo("#-1 INVALID TIME ZONE");
+		var holder = TestIsolationHelpers.GenerateUniqueName("TzHolder");
+		await Assert.That((await Eval($"[setq(0,create({holder}))][attrib_set(%q0/TZ,Asia/Tokyo)][when({ChristmasEve},%q0,time)]")).ToPlainText())
+			.IsEqualTo("11:00 UTC+9");
+	}
+
+	[Test]
 	public async Task When_ReadsADateInItsZone()
 	{
 		await Assert.That((await Eval("when(2026-12-24 20:00,America/Chicago,,iso)")).ToPlainText()).IsEqualTo("2026-12-24T20:00:00-06:00");
@@ -47,7 +58,7 @@ public class LayoutWebFunctionTests
 	[Test]
 	public async Task When_RefusesWhatItCannotRead()
 	{
-		await Assert.That((await Eval("when(1,Mars/Olympus)")).ToPlainText()).IsEqualTo("#-1 UNKNOWN TIME ZONE");
+		await Assert.That((await Eval("when(1,Mars/Olympus)")).ToPlainText()).IsEqualTo("#-1 INVALID TIME ZONE");
 		await Assert.That((await Eval("when(soon)")).ToPlainText()).IsEqualTo("#-1 INVALID TIME");
 		// Near the ends of the calendar a time in a zone, or a count of seconds, can name no moment at all.
 		await Assert.That((await Eval("when(0001-01-01T00:00:00,+05:00)")).ToPlainText()).IsEqualTo("#-1 INVALID TIME");
@@ -100,15 +111,15 @@ public class LayoutWebFunctionTests
 	[Test]
 	public async Task Chart_DrawsBarsWithLabels()
 	{
-		var text = TrimLines(await Eval("chart(bar,{{\"labels\":\"Str Dex\",\"width\":30,\"max\":20}},14 10)"));
+		var text = TrimLines(await Eval("chart(bar,14 10,Str Dex,,{{\"width\":30,\"max\":20}})"));
 		await Assert.That(text).IsEqualTo(Lines("Str ████████████████▏ 14", "Dex ███████████▌ 10"));
 	}
 
 	[Test]
 	public async Task Chart_RefusesWhatIsNotANumber()
 	{
-		await Assert.That((await Eval("chart(pie,,1 2)")).ToPlainText()).IsEqualTo("#-1 UNKNOWN CHART KIND");
-		await Assert.That((await Eval("chart(spark,,1 two)")).ToPlainText()).IsEqualTo("#-1 ARGUMENTS MUST BE NUMBERS");
+		await Assert.That((await Eval("chart(pie,1 2)")).ToPlainText()).IsEqualTo("#-1 UNKNOWN CHART KIND");
+		await Assert.That((await Eval("chart(spark,1 two)")).ToPlainText()).IsEqualTo("#-1 ARGUMENTS MUST BE NUMBERS");
 	}
 
 	[Test]

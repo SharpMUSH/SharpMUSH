@@ -26,35 +26,49 @@ public partial class Functions
 	/// <c>when(&lt;time&gt;[, &lt;zone&gt;[, &lt;style&gt;[, &lt;format&gt;[, &lt;ahead&gt;[, &lt;past&gt;]]]]])</c> — a moment, which the
 	/// portal shows in the reader's own zone and a telnet reader in the zone they set (<c>TZ</c>), or else in
 	/// <c>&lt;zone&gt;</c>. The time is Unix seconds, milliseconds when it has 12 digits or more, or a date and time, read
-	/// in <c>&lt;zone&gt;</c> unless it names an offset. <c>&lt;zone&gt;</c> is an IANA name or an offset; empty, the game's.
+	/// in <c>&lt;zone&gt;</c> unless it names an offset. <c>&lt;zone&gt;</c> is a zone name, an offset (<c>+02:00</c>,
+	/// <c>UTC-6</c>), or what timefmt() reads (<c>local</c>, hours east of UTC, an object whose <c>TZ</c> names one); empty, the game's.
 	/// Every argument after the time may be empty, for its default.
 	/// </summary>
 	[SharpFunction(Name = "when", MinArgs = 1, MaxArgs = 6, Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic, ParameterNames = ["time", "zone", "style", "format", "ahead", "past"])]
-	public ValueTask<CallState> When(IMUSHCodeParser parser, SharpFunctionAttribute _2)
+	public async ValueTask<CallState> When(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var args = parser.CurrentState.ArgumentsOrdered;
 		var zoneText = Arg(args, 1).ToPlainText().Trim();
-		var zone = zoneText.Length == 0 ? TimeZoneInfo.Local : null;
-		if (zone is null && !TimeMarkup.TryParseZone(zoneText, out zone)) return ValueTask.FromResult(new CallState("#-1 UNKNOWN TIME ZONE"));
+		var zone = zoneText.Length == 0
+			? TimeZoneInfo.Local
+			: TimeMarkup.TryParseZone(zoneText, out var written)
+				? written
+				: await GivenTimeZoneAsync(parser, await parser.CurrentState.KnownExecutorObject(Mediator), zoneText) switch
+				{
+					TimeZoneInfo found => found,
+					TimeSpan offset => TimeMarkup.TryParseZone(OffsetZoneName(offset), out var fixedZone) ? fixedZone : null,
+					_ => null
+				};
+		if (zone is null) return new CallState(ErrorMessages.Returns.InvalidTimezone);
 
 		var styleText = Arg(args, 2).ToPlainText().Trim();
 		var style = TimeStyle.Both;
-		if (styleText.Length > 0 && !TimeStyles.TryGetValue(styleText, out style)) return ValueTask.FromResult(new CallState("#-1 INVALID TIME STYLE"));
+		if (styleText.Length > 0 && !TimeStyles.TryGetValue(styleText, out style)) return new CallState("#-1 INVALID TIME STYLE");
 
 		var format = Arg(args, 3).ToPlainText().Trim();
 		var pattern = format.Length == 0 ? null : TimeMarkup.Forms.TryGetValue(format, out var named) ? named : format;
-		if (pattern is not null && !TimeMarkup.IsPattern(pattern)) return ValueTask.FromResult(new CallState("#-1 INVALID TIME FORMAT"));
+		if (pattern is not null && !TimeMarkup.IsPattern(pattern)) return new CallState("#-1 INVALID TIME FORMAT");
 
-		var mark = new TimeMarkup(0, zoneText.Length == 0 ? zone.Id : zoneText, style)
+		var mark = new TimeMarkup(0, zone.Id, style)
 		{
 			Pattern = pattern,
 			Ahead = Words(Arg(args, 4)),
 			Past = Words(Arg(args, 5)),
 		};
-		return ValueTask.FromResult(Moment(parser, Arg(args, 0).ToPlainText().Trim(), zone, mark));
+		return Moment(parser, Arg(args, 0).ToPlainText().Trim(), zone, mark);
 
 		static string? Words(MString text) => text.ToPlainText().Trim() is { Length: > 0 } words ? words : null;
 	}
+
+	/// <summary>A fixed offset as a zone <see cref="TimeMarkup"/> reads back: <c>+05:30</c>, <c>-03:00</c>.</summary>
+	private static string OffsetZoneName(TimeSpan offset)
+		=> string.Create(CultureInfo.InvariantCulture, $"{(offset < TimeSpan.Zero ? '-' : '+')}{offset.Duration():hh\\:mm}");
 
 	private static CallState Moment(IMUSHCodeParser parser, string time, TimeZoneInfo zone, TimeMarkup mark)
 	{
@@ -110,11 +124,9 @@ public partial class Functions
 		return ValueTask.FromResult(new CallState(text.Length == 0 ? text : MarkupText.Copyable(text)));
 	}
 
-	/// <summary>chart()'s settings: the chart, and its labels kept as written until the delimiter is known.</summary>
+	/// <summary>chart()'s settings, from its options.</summary>
 	private sealed record ChartSettings(Chart Chart, MString Width, Func<string, Result<ThemePalette>> ReadTheme)
 	{
-		public MString Delimiter { get; init; } = MarkupText.Space;
-		public MString? Labels { get; init; }
 		public LayoutTheme? Theme { get; init; }
 		public PageName Name { get; init; } = PageName.None;
 	}
@@ -122,8 +134,6 @@ public partial class Functions
 	private static OptionSchema<ChartSettings> ChartSchema { get; } = Naming(OptionSchema<ChartSettings>.Empty, settings => settings.Name, (settings, name) => settings with { Name = name })
 		.Width((settings, width) => settings with { Width = width })
 		.Theme(settings => settings.ReadTheme, (settings, theme) => settings with { Theme = theme })
-		.NonEmptyText("delim", (settings, delimiter) => settings with { Delimiter = delimiter })
-		.Text("labels", (settings, labels) => settings with { Labels = labels })
 		.Text("caption", (settings, caption) => settings with { Chart = settings.Chart with { Caption = caption.Length == 0 ? null : caption } })
 		.Custom("max", (settings, value) => TryNumber(value, out var max) ? settings with { Chart = settings.Chart with { Max = max } } : new Error<string>(ErrorMessages.Returns.Numbers))
 		.Custom("min", (settings, value) => TryNumber(value, out var min) ? settings with { Chart = settings.Chart with { Min = min } } : new Error<string>(ErrorMessages.Returns.Numbers));
@@ -131,24 +141,26 @@ public partial class Functions
 	private static readonly IReadOnlyDictionary<string, ChartKind> ChartKinds = Names<ChartKind>();
 
 	/// <summary>
-	/// <c>chart(&lt;kind&gt;, &lt;options&gt;, &lt;values&gt;)</c> — numbers as a <c>spark</c> (one line), <c>bar</c>s or a
-	/// <c>line</c>: SVG in the portal, block characters in a terminal (<c>#</c> without UTF-8), each label and value
-	/// read aloud. A bar or line chart under 20 cells wide is drawn as a spark.
+	/// <c>chart(&lt;kind&gt;, &lt;values&gt;[, &lt;labels&gt;[, &lt;delimiter&gt;[, &lt;options&gt;]]])</c> — numbers as a
+	/// <c>spark</c> (one line), <c>bar</c>s or a <c>line</c>: SVG in the portal, block characters in a terminal (<c>#</c>
+	/// without UTF-8), each label and value read aloud. The values and labels are lists split on the delimiter (a space
+	/// when empty), as a list function's are. A bar or line chart under 20 cells wide is drawn as a spark.
 	/// </summary>
-	[SharpFunction(Name = "chart", MinArgs = 3, MaxArgs = 3, Flags = FunctionFlags.Regular, ParameterNames = ["kind", "options", "values"])]
+	[SharpFunction(Name = "chart", MinArgs = 2, MaxArgs = 5, Flags = FunctionFlags.Regular, ParameterNames = ["kind", "values", "labels", "delimiter", "options"])]
 	public ValueTask<CallState> Chart(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var args = parser.CurrentState.ArgumentsOrdered;
 		if (!ChartKinds.TryGetValue(Arg(args, 0).ToPlainText().Trim().ToLowerInvariant(), out var kind)) return ValueTask.FromResult(new CallState("#-1 UNKNOWN CHART KIND"));
 
-		return ValueTask.FromResult(ChartSchema.Apply(Arg(args, 1), new ChartSettings(new Chart(kind, []), MarkupText.Empty, LayoutThemeService.Read)) switch
+		var delimiter = Arg(args, 3) is { Length: > 0 } given ? given : MarkupText.Space;
+		return ValueTask.FromResult(ChartSchema.Apply(Arg(args, 4), new ChartSettings(new Chart(kind, []), MarkupText.Empty, LayoutThemeService.Read)) switch
 		{
-			ChartSettings settings => ChartOf(parser, settings, ListItems(Arg(args, 2), settings.Delimiter)),
+			ChartSettings settings => ChartOf(parser, settings, ListItems(Arg(args, 1), delimiter), ListItems(Arg(args, 2), delimiter)),
 			Error<string> error => new CallState(error.Value),
 		});
 	}
 
-	private CallState ChartOf(IMUSHCodeParser parser, ChartSettings settings, MString[] items)
+	private CallState ChartOf(IMUSHCodeParser parser, ChartSettings settings, MString[] items, MString[] labels)
 	{
 		var values = new double[items.Length];
 		for (var i = 0; i < items.Length; i++)
@@ -156,10 +168,9 @@ public partial class Functions
 			if (!TryNumber(items[i], out values[i])) return new CallState(ErrorMessages.Returns.Numbers);
 		}
 
-		var labels = settings.Labels is { } written ? ListItems(written, settings.Delimiter).Select(Inline) : [];
 		return values.Length == 0
 			? EmptyUnlessBadWidth(parser, settings.Width)
-			: Finish(parser, settings.Chart with { Values = [.. values], Labels = [.. labels] }, settings.Width, theme: settings.Theme, name: settings.Name);
+			: Finish(parser, settings.Chart with { Values = [.. values], Labels = [.. labels.Select(Inline)] }, settings.Width, theme: settings.Theme, name: settings.Name);
 	}
 
 	/// <summary>graph()'s settings, read before the graph is: they say how it is read and drawn.</summary>

@@ -57,3 +57,18 @@ test('a cell holding a moment sorts by the moment, not its words', () => {
     const order = cells.map(c => ({ c, key: cellKey(c) })).sort((a, b) => compare(a.key, b.key)).map(x => x.c.textContent);
     assert.deepEqual(order, ['overdue by 2 hours', 'starts in 1 hour', 'Tuesday 5 January 2027']);
 });
+
+test('a filter says how many rows it leaves, and nothing while it is empty', () => {
+    const { filterStatus } = pieces();
+    assert.equal(filterStatus([], 3, 3), '');
+    assert.equal(filterStatus(['wr'], 1, 3), '1 of 3 rows');
+    assert.equal(filterStatus(['zz'], 0, 3), 'No rows match.');
+});
+
+test('rows are shared out evenly across a table\'s sets, the hidden ones last', () => {
+    const { shareRows } = pieces();
+    const body = () => ({ rows: [], appendChild(row) { this.rows.push(row); } });
+    const bodies = [body(), body()];
+    shareRows(bodies, ['a', 'b', 'c', 'x'], 3);
+    assert.deepEqual(bodies.map(each => each.rows), [['a', 'b'], ['c', 'x']]);
+});

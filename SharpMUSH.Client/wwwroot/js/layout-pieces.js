@@ -2,9 +2,12 @@
 //
 // - a moment (when(), <time class="ms-time">) is written in the reader's own zone, from its UTC datetime, in its style
 //   or timefmt() pattern; a relative time is kept current, and a countdown ticks each second;
-// - a copy button (copy(), .ms-copy-button) puts its data-copy text on the clipboard and says so for a moment;
+// - a copy button (copy(), .ms-copy-button) puts its data-copy text on the clipboard and says so for a moment, aloud
+//   too; where the clipboard is refused it selects the text instead;
 // - a sortable table's heading buttons (.ms-sort) sort its rows by that column, numbers before words, and a filter box
-//   (.ms-filter) hides the rows that lack any of the words typed in it.
+//   (.ms-filter) hides the rows that lack any of the words typed in it and says how many are left; a table in sets
+//   (.ms-sets) is sorted and filtered as one, its rows shared out again;
+// - a tip (tip()) is described by its note, for a screen reader.
 //
 // A tip's explanation (tip()) is a hover card, which hover-card.js opens. Nothing here sends anything to the game.
 (function () {
@@ -134,6 +137,8 @@
         if (!root || !root.querySelectorAll) return;
         if (root.matches && root.matches('time.ms-time')) show(root, now);
         root.querySelectorAll('time.ms-time').forEach(function (time) { show(time, now); });
+        if (root.matches && root.matches('.ms-tip')) describeTip(root);
+        root.querySelectorAll('.ms-tip').forEach(describeTip);
     }
 
     // A cell's sort key: a number when it reads as one (a sign, digits, a point, commas), else its words.
@@ -158,23 +163,58 @@
         return a.text < b.text ? -1 : a.text > b.text ? 1 : 0;
     }
 
+    // A table in sets is one table drawn several times, one per set: its rows are read and shared out together.
+    function tableSet(table) {
+        var wrap = table.parentElement;
+        if (!wrap || !wrap.classList.contains('ms-sets')) return [table];
+        return Array.prototype.filter.call(wrap.children, function (child) { return child.tagName === 'TABLE'; });
+    }
+
+    function bodiesOf(table) {
+        return tableSet(table).map(function (each) { return each.tBodies[0]; }).filter(Boolean);
+    }
+
+    function rowsOf(bodies) {
+        return bodies.reduce(function (all, body) { return all.concat(Array.prototype.slice.call(body.rows)); }, []);
+    }
+
+    // Puts rows into bodies in order, an even share of the first `shown` in each; the rest go in the last.
+    function shareRows(bodies, rows, shown) {
+        var each = Math.max(1, Math.ceil(shown / bodies.length));
+        rows.forEach(function (row, index) {
+            bodies[Math.min(bodies.length - 1, index < shown ? Math.floor(index / each) : bodies.length - 1)].appendChild(row);
+        });
+    }
+
     function sortBy(button) {
         var th = button.closest('th');
         var table = button.closest('table');
         if (!th || !table || !table.tBodies.length) return;
-        var headings = Array.prototype.slice.call(th.parentNode.children);
-        var column = headings.indexOf(th);
+        var column = Array.prototype.indexOf.call(th.parentNode.children, th);
         var descending = th.getAttribute('aria-sort') === 'ascending';
-        headings.forEach(function (heading) { if (heading.hasAttribute('aria-sort')) heading.setAttribute('aria-sort', 'none'); });
-        th.setAttribute('aria-sort', descending ? 'descending' : 'ascending');
-        var body = table.tBodies[0];
-        var rows = Array.prototype.slice.call(body.rows).map(function (row, index) {
-            var cell = row.cells[column];
-            return { row: row, index: index, key: cellKey(cell) };
+        // Every set's headings show the order.
+        tableSet(table).forEach(function (each) {
+            var headings = each.tHead && each.tHead.rows[0] ? Array.prototype.slice.call(each.tHead.rows[0].cells) : [];
+            headings.forEach(function (heading) { if (heading.hasAttribute('aria-sort')) heading.setAttribute('aria-sort', 'none'); });
+            if (headings[column]) headings[column].setAttribute('aria-sort', descending ? 'descending' : 'ascending');
+        });
+        var bodies = bodiesOf(table);
+        var rows = rowsOf(bodies).map(function (row, index) {
+            return { row: row, index: index, key: cellKey(row.cells[column]) };
         });
         // Rows that tie keep the order they had.
         rows.sort(function (a, b) { return (descending ? -compare(a.key, b.key) : compare(a.key, b.key)) || a.index - b.index; });
-        rows.forEach(function (entry) { body.appendChild(entry.row); });
+        rows.forEach(function (entry, at) { entry.row.setAttribute('data-ms-at', at); });
+        var ordered = rows.map(function (entry) { return entry.row; });
+        shareRows(bodies, ordered.filter(function (row) { return !row.hidden; }).concat(ordered.filter(function (row) { return row.hidden; })),
+            ordered.filter(function (row) { return !row.hidden; }).length);
+    }
+
+    // What a filter left: nothing while it is empty, so the status is quiet until someone types.
+    function filterStatus(words, shown, total) {
+        if (words.length === 0) return '';
+        if (shown === 0) return 'No rows match.';
+        return shown + ' of ' + total + ' rows';
     }
 
     function filter(input) {
@@ -182,24 +222,66 @@
         var table = wrap ? wrap.querySelector('table') : null;
         if (!table || !table.tBodies.length) return;
         var words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
-        Array.prototype.forEach.call(table.tBodies[0].rows, function (row) {
+        var bodies = bodiesOf(table);
+        // In the order the rows were last sorted into, not where an earlier filter moved them.
+        var rows = rowsOf(bodies).map(function (row, index) {
+            var at = row.getAttribute('data-ms-at');
+            return { row: row, at: at === null ? index : Number(at) };
+        }).sort(function (a, b) { return a.at - b.at; }).map(function (entry) { return entry.row; });
+        rows.forEach(function (row, at) { if (!row.hasAttribute('data-ms-at')) row.setAttribute('data-ms-at', at); });
+        rows.forEach(function (row) {
             var text = row.textContent.toLowerCase();
             row.hidden = !words.every(function (word) { return text.indexOf(word) >= 0; });
         });
+        var shown = rows.filter(function (row) { return !row.hidden; });
+        if (bodies.length > 1) shareRows(bodies, shown.concat(rows.filter(function (row) { return row.hidden; })), shown.length);
+        var status = wrap.querySelector(':scope > .ms-filter-status');
+        if (status) status.textContent = filterStatus(words, shown.length, rows.length);
     }
 
+    // Selects the text a copy button copies: everything in its .ms-copy before the button.
+    function selectCopyText(button) {
+        var holder = button.parentElement;
+        var selection = window.getSelection && window.getSelection();
+        if (!holder || !selection || !holder.firstChild) return;
+        var range = document.createRange();
+        range.setStartBefore(holder.firstChild);
+        range.setEndBefore(button);
+        selection.removeAllRanges();
+        selection.addRange(range);
+    }
+
+    // The button says it copied, and the status says so aloud. Where the clipboard is refused, the text is selected
+    // instead, so the reader can copy it themselves.
     function copy(button) {
         var text = button.getAttribute('data-copy') || '';
-        var done = function () {
-            button.setAttribute('data-copied', '');
-            button.setAttribute('aria-label', 'Copied');
+        var status = button.parentElement ? button.parentElement.querySelector(':scope > .ms-copy-status') : null;
+        var show = function (state, words) {
+            button.removeAttribute('data-copied');
+            button.removeAttribute('data-copy-failed');
+            button.setAttribute(state, '');
+            if (status) status.textContent = words;
             clearTimeout(button._copied);
             button._copied = setTimeout(function () {
-                button.removeAttribute('data-copied');
-                button.setAttribute('aria-label', 'Copy');
+                button.removeAttribute(state);
+                if (status) status.textContent = '';
             }, 1500);
         };
-        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { });
+        var failed = function () {
+            selectCopyText(button);
+            show('data-copy-failed', 'Could not copy. The text is selected.');
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { show('data-copied', 'Copied'); }, failed);
+        else failed();
+    }
+
+    // A tip is described by its note, so a screen reader gives the explanation with the text it explains.
+    var tipNotes = 0;
+    function describeTip(tip) {
+        var note = tip.querySelector(':scope > .ms-tip-note');
+        if (!note || tip.hasAttribute('aria-describedby')) return;
+        if (!note.id) note.id = 'ms-tip-note-' + (++tipNotes);
+        tip.setAttribute('aria-describedby', note.id);
     }
 
     function start() {
@@ -234,7 +316,7 @@
         }, 1000);
     }
 
-    window.SharpMUSH.layoutPieces = { format: format, relative: relative, describe: describe, partsAt: partsAt, sortKey: sortKey, cellKey: cellKey, compare: compare };
+    window.SharpMUSH.layoutPieces = { format: format, relative: relative, describe: describe, partsAt: partsAt, sortKey: sortKey, cellKey: cellKey, compare: compare, filterStatus: filterStatus, shareRows: shareRows };
 
     if (window.document && window.document.body) start();
     else if (window.document) window.document.addEventListener('DOMContentLoaded', start);
