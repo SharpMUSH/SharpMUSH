@@ -30,7 +30,7 @@ objects:
 
 A manifest holds no dbrefs. `{{name}}` is an object of this package, `{{pkg/name}}` one of a package in `depends:`, `{{$master_room}}` a well-known object, `{{?key}}` an answer the installing admin gives under `configure:`.
 
-- In code a ref installs as `` [v(PM`REFS`NAME)] ``, read from the object **running** the code. Another package that `@include`s or `u()`s yours holds none of your refs: use `%!`, or pass the object in.
+- In code a ref installs as `` [v(PM`REFS`NAME)] ``, read from the object **running** the code. `u()` runs code as the object holding it, so your refs work there. `@include` runs it as the including object, which holds none of them, and `%!` is that object too: have the caller pass yours as an argument.
 - To put attributes on an object the package doesn't create, such as the HTTP handler or a host package's object, give the entry `target:` in place of `type:` and `name:`.
 
 ## Commands

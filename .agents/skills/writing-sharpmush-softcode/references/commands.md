@@ -60,7 +60,7 @@ The same feature needs a different shape depending on who owns it.
 | Authorization | required in softcode: `permission(%#, …)`, see [roles.md](roles.md) | none while its owner carries it; a tool that can be given away checks `%#` against `owner(me)` or takes a `@lock/command` |
 | Reach | anyone | whoever carries it, normally the owner |
 
-- **A wizard object writing to players must target `%#` and never take a target argument** — the object authorizes nothing on its own, so an accepted target is a way to rewrite someone else's data.
+- **A wizard object writing to players targets `%#`, unless it has checked that `%#` may act on someone else** — the object authorizes nothing on its own, so a target taken without a `permission(%#, …)` check is a way to rewrite someone else's data.
 - Player-owned tools work because of **control rule 8**: an object and its owner share an owner, so the object controls the player and can set their `@describe` with no wizard bit. (Rule 8 needs the player not set `TRUST`.)
 - Attributes are owned by whoever set them, and **only players can own attributes** (`@atrchown`). A wizard global writing to a player leaves the attribute owned by the global's owner — harmless while unlocked, decisive once `@atrlock` is involved.
 

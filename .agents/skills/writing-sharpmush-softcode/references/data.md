@@ -34,7 +34,7 @@ A setting staff may change (a duration, a column count, a default view) is a `` 
 
 ## Flags and ownership
 
-Data kept on a player is data the player can rewrite — they control themselves — so flag the root: `@attribute/access <ROOT>=wizard no_command` (persists, wizard-only to set). Propagation is not uniform:
+Data kept on a player is data the player can rewrite — they control themselves — so flag the root: `@attribute/access <ROOT>=wizard no_command` (persists, wizard-only to set). That flags new copies only; `/access/retroactive` also flags those already set, and makes whoever runs it their owner. Propagation is not uniform:
 
 - `no_inherit`, `no_command`, `mortal_dark` propagate — flag the branch, every leaf inherits.
 - `wizard` propagates for **writes only** and gates no reads at any level. One `wizard` root blocks mortal writes to every leaf beneath, including leaves added later, while leaving the data readable — usually exactly right for a roster.

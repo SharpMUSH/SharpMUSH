@@ -45,7 +45,7 @@ Drawing output with the layout functions, and panels with command links. Picture
 - **Forms never invent actions.** A link or command a reader can use is one you wrote into the call, and the options only change the look. Everything inside `tabs()` and `details()` is sent to the reader, closed or not: keep out what they may not see.
 - **Keep text to copy outside `box()`, `card()` and `callout()`.** Their sides are part of every telnet line, so a copied command picks them up.
 - **Don't pick the game's border.** `layout_border` is the default style; pass `"border"` only where a box should differ from the rest.
-- `rendermarkdown(<md>[, <width>])` renders CommonMark to ANSI; a width outside 10–1000 is an error, not clamped, so guard a computed width with `max(10,…)`. Inside a box, render at `max(10,sub(width(%#,78),4))` (two borders, two pads). `rendermarkdowncustom(<md>, <obj>[, <width>])` adds `` RENDERMARKUP`<ELEMENT> `` templates held on `<obj>`.
+- `rendermarkdown(<md>[, <width>])` renders CommonMark to ANSI; a width outside 10–1000 is an error, not clamped, so guard a computed width with `bound(…,10,1000)`. Inside a box, render at `bound(sub(width(%#,78),4),10,1000)` (two borders, two pads). `rendermarkdowncustom(<md>, <obj>[, <width>])` adds `` RENDERMARKUP`<ELEMENT> `` templates held on `<obj>`.
 - `align(<widths>, <col>…)` remains for fixed-width text that must stay text (a log line, a channel message): ANSI belongs in the spec (`28X(hc)`), not round the content.
 
 ## Chat cards: panels with command links

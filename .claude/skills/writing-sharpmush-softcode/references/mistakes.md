@@ -39,7 +39,7 @@ Check finished code against this table.
 | Parallel trees keyed the same (`` TITLE`<k> `` + `` MOD`<k> ``) | One tree — containment makes the invariant structural |
 | Game data on a player left unflagged | They control themselves and can set it; flag the root |
 | `@wipe` on a protected tree from a wizard object | God-only for wizard-changeable attributes — clear the leaves |
-| A wizard global that accepts a target argument | Target `%#`; it authorizes nothing on its own |
+| A wizard global that takes a target without checking who asks | Target `%#`, or check `permission(%#, …)` first; the object authorizes nothing on its own |
 | `orflags(%#,Wr)`, `hasrole(%#,wizard)` or a `&STAFF` dbref list as the gate | `permission(%#, <perm>)`; define a custom one for the job |
 | `permission(me, …)` on a wizard global | Check `%#`; `me` is the global, not the player |
 | A Deny role to take a permission from one player | Any other role's Allow wins; `@permission/deny <player>=<perm>` |
