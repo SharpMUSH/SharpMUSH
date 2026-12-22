@@ -36,7 +36,16 @@ public class ThemeServiceTests : TrackingTestContext
 	}
 
 	private readonly FakeAccountAuthState _account = new();
+
+	/// <summary>localStorage, which every tab shares.</summary>
 	private readonly Dictionary<string, string?> _storage = [];
+
+	/// <summary>sessionStorage, this tab's own.</summary>
+	private readonly Dictionary<string, string?> _tabStorage = [];
+
+	private Dictionary<string, string?> Area(string identifier)
+		=> identifier.StartsWith("sessionStorage.", StringComparison.Ordinal) ? _tabStorage : _storage;
+
 	private readonly Browser _browser = new();
 
 	/// <summary>The browser's colour scheme, as the media query reports it.</summary>
@@ -57,18 +66,19 @@ public class ThemeServiceTests : TrackingTestContext
 		var js = Substitute.For<IJSRuntime>();
 		js.InvokeAsync<bool>("sharpmushLayout.watchLightScheme", Arg.Any<object?[]?>()).Returns(_ => new ValueTask<bool>(_browser.PrefersLight));
 		js.InvokeAsync<string?>(Arg.Any<string>(), Arg.Any<object?[]?>())
-			.Returns(call => new ValueTask<string?>(_storage.GetValueOrDefault((string)call.ArgAt<object?[]>(1)![0]!)));
+			.Returns(call => new ValueTask<string?>(Area(call.ArgAt<string>(0)).GetValueOrDefault((string)call.ArgAt<object?[]>(1)![0]!)));
 		js.InvokeAsync<Microsoft.JSInterop.Infrastructure.IJSVoidResult>(Arg.Any<string>(), Arg.Any<object?[]?>())
 			.Returns(call =>
 			{
 				var args = call.ArgAt<object?[]>(1)!;
+				var area = Area(call.ArgAt<string>(0));
 				if (call.ArgAt<string>(0).EndsWith(".removeItem", StringComparison.Ordinal))
 				{
-					_storage.Remove((string)args[0]!);
+					area.Remove((string)args[0]!);
 				}
 				else
 				{
-					_storage[(string)args[0]!] = (string?)args[1];
+					area[(string)args[0]!] = (string?)args[1];
 				}
 
 				return new ValueTask<Microsoft.JSInterop.Infrastructure.IJSVoidResult>(default(Microsoft.JSInterop.Infrastructure.IJSVoidResult)!);
@@ -104,7 +114,7 @@ public class ThemeServiceTests : TrackingTestContext
 
 		await Assert.That(service.Current.ThemeId).IsEqualTo("house");
 		await Assert.That(service.For(_account.ActiveCharacter).ThemeId).IsEqualTo("daylight");
-		await Assert.That(_storage[ThemeService.PageCharacterKey]).IsEqualTo("#7:1");
+		await Assert.That(_tabStorage[ThemeService.PageCharacterKey]).IsEqualTo("#7:1");
 	}
 
 	[Test]
@@ -121,7 +131,7 @@ public class ThemeServiceTests : TrackingTestContext
 		service.ReleasePage();
 
 		await Assert.That(service.Current.ThemeId).IsEqualTo("daylight");
-		await Assert.That(_storage.ContainsKey(ThemeService.PageCharacterKey)).IsFalse();
+		await Assert.That(_tabStorage.ContainsKey(ThemeService.PageCharacterKey)).IsFalse();
 
 		_account.ActiveCharacter = Brin with { ThemeId = "romance" };
 		_account.Characters = [Ash, _account.ActiveCharacter];
@@ -133,7 +143,7 @@ public class ThemeServiceTests : TrackingTestContext
 	[Test]
 	public async Task AReloadedClientTabKeepsThePageInTheThemeItHeld()
 	{
-		_storage[ThemeService.PageCharacterKey] = "#7:1";
+		_tabStorage[ThemeService.PageCharacterKey] = "#7:1";
 		SignIn(Brin, Ash, Brin);
 		var service = Build();
 		await service.InitializeAsync();
@@ -146,7 +156,7 @@ public class ThemeServiceTests : TrackingTestContext
 	[Test]
 	public async Task APageHeldForAnotherAccountsCharacterFollowsTheActingOne()
 	{
-		_storage[ThemeService.PageCharacterKey] = "#99:1";
+		_tabStorage[ThemeService.PageCharacterKey] = "#99:1";
 		SignIn(Brin, Brin);
 		var service = Build();
 		await service.InitializeAsync();
@@ -159,7 +169,7 @@ public class ThemeServiceTests : TrackingTestContext
 	[Test]
 	public async Task AHeldPageWaitsForTheCharactersAndPaintsOnceTheyArrive()
 	{
-		_storage[ThemeService.PageCharacterKey] = "#7:1";
+		_tabStorage[ThemeService.PageCharacterKey] = "#7:1";
 		SignIn(Brin);
 		var service = Build();
 		await service.InitializeAsync();
@@ -324,6 +334,23 @@ public class ThemeServiceTests : TrackingTestContext
 		await Assert.That(next.Current.ThemeId).IsEqualTo("daylight");
 		await Assert.That(JsonDocument.Parse(_storage[ThemeService.CacheKey]!).RootElement.GetProperty("Css").GetString())
 			.StartsWith(":root{color-scheme:light;");
+	}
+
+	[Test]
+	public async Task AReloadedTabStartsFromItsOwnThemeNotTheOneAnotherTabUsedLast()
+	{
+		_account.ActiveCharacter = Character("daylight");
+		await Build().ReloadAsync();
+		_storage[ThemeService.CacheKey] = JsonSerializer.Serialize(ThemeResolver.Resolve(BuiltInThemes.Fantasy));
+
+		var reloaded = Build(themesHeld: true);
+		await reloaded.InitializeAsync();
+		await Assert.That(reloaded.Current.ThemeId).IsEqualTo("daylight");
+
+		_tabStorage.Clear();
+		var newTab = Build(themesHeld: true);
+		await newTab.InitializeAsync();
+		await Assert.That(newTab.Current.ThemeId).IsEqualTo("fantasy").Because("a new tab has no theme of its own yet");
 	}
 
 	[Test]

@@ -49,6 +49,8 @@ Two version numbers matter:
 
 ### Fixed
 
+- Portal tabs open on characters with different themes no longer mix them: a reloaded tab opens in its own theme, and
+  nothing of another tab's theme (its borders, backgrounds or buttons) stays on the page.
 - In Play and the web terminal, a character the terminal font lacks (an emoji, `⚔`, `⇒`) no longer shifts the rest of
   its row: it is drawn in a cell of the width the game counted for it, so maps, tables and ANSI art stay lined up.
 - An MXP client that answers the game's question about what it renders now gets the link side of `iflink()`; the game

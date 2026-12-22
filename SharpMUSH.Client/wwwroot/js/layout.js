@@ -939,8 +939,6 @@ window.sharpmushLayout = {
 		this._unwatchScreen('_shortScreen');
 	},
 
-	// ThemeProvider: the theme's parts as data attributes on <html> (data-texture="galaxy", ...), which the rules in
-	// css/themes/ match. A theme sets every part, so each call replaces the last one's values.
 	// LayoutStyleService: the layout style's data attributes on <html>, which css/layouts.css matches, and its own
 	// stylesheet, which applies only while it is on. Laid after the theme's, so a layout style's rule wins.
 	applyLayoutStyle: function (attributes, css) {
@@ -1014,10 +1012,15 @@ window.sharpmushLayout = {
 		this._headingWatch = null;
 	},
 
+	// ThemeProvider: the theme's parts as data attributes on <html> (data-texture="galaxy", ...), which the rules in
+	// css/themes/ match. A theme sets every part, so each call replaces the last one's values.
+	// The theme index.html painted while the portal loaded goes: the provider's own <style> stands in its place, and a
+	// rule or token only the earlier theme had would otherwise stay on the page.
 	applyThemeParts: function (parts) {
 		for (const [name, value] of Object.entries(parts)) {
 			document.documentElement.setAttribute('data-' + name, value);
 		}
+		document.getElementById('sharp-theme-boot')?.remove();
 	},
 
 	// ThemeService: the game's default theme follows the browser's light or dark preference.
