@@ -106,7 +106,7 @@ Output: forest/Old Oak
 
 [worldmap()], [worldcell()], [worldrow()], [worldway()], [worlddraw()] and [worldplace()] take one field or several, with spaces between. The word `json` among them gives [world json]; otherwise these go between the parts:
 
-- `<osep>` (`|` when left out) goes between the fields, or in [worldrow()] and [worlddraw()] between the places. Given for one field that is a list, such as `ways`, it goes between its items
+- `<osep>` (`|` when left out) goes between the fields, or in [worldrow()] and [worlddraw()] between the places. In the others, given for one field that is a list, such as `ways`, it goes between its items
 - `<fsep>` (`^` when left out) goes between the fields of each place in [worldrow()] and [worlddraw()]
 - `<rsep>` (a new line when left out) goes between the rows of [worlddraw()]
 
