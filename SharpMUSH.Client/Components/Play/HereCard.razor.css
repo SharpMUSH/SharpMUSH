@@ -53,11 +53,8 @@
 	text-overflow: ellipsis;
 }
 
-/* the full name wraps to a second line before an ellipsis cuts it ("The Foo" in a narrow column), and the
-   status word keeps a line of its own so a long name never hides "away" */
+/* the full name wraps to a second line before an ellipsis cuts it ("The Foo" in a narrow column) */
 .here-grid ::deep .kit-portrait-label {
-	display: flex;
-	flex-direction: column;
 	white-space: normal;
 }
 
@@ -70,12 +67,7 @@
 	overflow-wrap: anywhere;
 }
 
-.here-grid ::deep .kit-portrait-status {
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
-}
-
-.here-grid ::deep .kit-portrait-sep {
-	display: none;
+/* dimness is the only thing here that says "away", so it takes the faintest readable ink */
+.here-grid ::deep .kit-portrait-label--dim {
+	color: var(--text-faint);
 }
