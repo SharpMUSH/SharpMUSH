@@ -143,6 +143,14 @@
         return /^[-+]?(\d+\.?\d*|\.\d+)$/.test(number) ? { number: parseFloat(number), text: trimmed } : { number: null, text: trimmed.toLowerCase() };
     }
 
+    // A cell holding a when() moment sorts by the moment, not by the words it is written in.
+    function cellKey(cell) {
+        if (!cell) return sortKey('');
+        var moment = cell.querySelector && cell.querySelector('time[datetime]');
+        var at = moment ? Date.parse(moment.getAttribute('datetime')) : NaN;
+        return isNaN(at) ? sortKey(cell.textContent) : { number: at, text: cell.textContent.trim().toLowerCase() };
+    }
+
     function compare(a, b) {
         if (a.number !== null && b.number !== null) return a.number - b.number;
         if (a.number !== null) return -1;
@@ -162,7 +170,7 @@
         var body = table.tBodies[0];
         var rows = Array.prototype.slice.call(body.rows).map(function (row, index) {
             var cell = row.cells[column];
-            return { row: row, index: index, key: sortKey(cell ? cell.textContent : '') };
+            return { row: row, index: index, key: cellKey(cell) };
         });
         // Rows that tie keep the order they had.
         rows.sort(function (a, b) { return (descending ? -compare(a.key, b.key) : compare(a.key, b.key)) || a.index - b.index; });
@@ -226,7 +234,7 @@
         }, 1000);
     }
 
-    window.SharpMUSH.layoutPieces = { format: format, relative: relative, describe: describe, partsAt: partsAt, sortKey: sortKey, compare: compare };
+    window.SharpMUSH.layoutPieces = { format: format, relative: relative, describe: describe, partsAt: partsAt, sortKey: sortKey, cellKey: cellKey, compare: compare };
 
     if (window.document && window.document.body) start();
     else if (window.document) window.document.addEventListener('DOMContentLoaded', start);

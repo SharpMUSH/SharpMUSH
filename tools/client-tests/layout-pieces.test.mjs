@@ -45,3 +45,15 @@ test('numbers sort before words, as numbers', () => {
     const keys = ['10', 'Ash', '9', '1,200', 'birch'].map(sortKey).sort(compare).map(key => key.text);
     assert.deepEqual(keys, ['9', '10', '1,200', 'ash', 'birch']);
 });
+
+test('a cell holding a moment sorts by the moment, not its words', () => {
+    const { cellKey, compare } = pieces();
+    const cell = (text, datetime) => ({ textContent: text, querySelector: () => datetime ? { getAttribute: () => datetime } : null });
+    const cells = [
+        cell('Tuesday 5 January 2027', '2027-01-05T00:00:00Z'),
+        cell('overdue by 2 hours', '2026-12-21T22:00:00Z'),
+        cell('starts in 1 hour', '2026-12-22T01:00:00Z'),
+    ];
+    const order = cells.map(c => ({ c, key: cellKey(c) })).sort((a, b) => compare(a.key, b.key)).map(x => x.c.textContent);
+    assert.deepEqual(order, ['overdue by 2 hours', 'starts in 1 hour', 'Tuesday 5 January 2027']);
+});

@@ -19,7 +19,8 @@ Two version numbers matter:
   arrows, and `mermaid_json()` reads a flowchart into JSON; `video()` plays a clip in the portal and shows its caption
   and address elsewhere; `areas()` and grid()'s `template` option place blocks in named regions.
 - Every layout function takes `class` and `id`, names a portal stylesheet can find it by. `datatable()` takes `sort`
-  and `filter` (portal), `flex()` takes `wrap` and `tree()` takes `layout`.
+  and `filter` (portal; a cell holding a moment sorts by the moment), `flex()` takes `wrap` and `tree()` takes
+  `layout`.
 - `gallery()` shows pictures side by side, each `image()` with its caption: a grid of tiles in the portal, as many
   tiles across as fit in a terminal that draws pictures, and each picture or description with its caption elsewhere.
 - `card()` and `box()` take a `picture` option, a picture the portal lays behind them under a veil; `box()` also takes

@@ -66,6 +66,25 @@
 	display: none;
 }
 
+/* A tip() in game output: its note hangs under the marked text and turns to the other side where the screen runs out. */
+.ms-tip-note[data-hover-card="below"] {
+	top: anchor(bottom);
+	left: anchor(left);
+	margin-top: 0.3em;
+	position-try-fallbacks: flip-block, flip-inline;
+}
+
+.ms-tip-note[data-hover-card] {
+	max-width: 40ch;
+	padding: 0.4em 1ch;
+	border: 1px solid var(--border);
+	border-radius: 0.4em;
+	background: var(--surface);
+	color: var(--text);
+	box-shadow: 0 0.3em 1em rgb(0 0 0 / 0.18);
+	white-space: normal;
+}
+
 /* Menus (PopoverMenu): a popover="auto" panel in the top layer, hung from its button with anchor positioning
    (layout.js sets the anchor and the sides from the menu's Origin pair) and turned to the other side where the
    screen runs out. It sits inside its button's wrapper, so it starts from the page's own text styles, not the bar's
