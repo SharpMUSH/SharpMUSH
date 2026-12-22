@@ -59,7 +59,7 @@ Two version numbers matter:
 
 - A layout of one line in the middle of a sentence, such as `Trade [chart(spark,3 5 9 4 7 12 6)] this week`, keeps its
   shape for a client without UTF-8, and a screen reader hears its values; both got a plain row of `#` (MarkupString
-  2.37.2).
+  2.37.3).
 - Portal tabs open on characters with different themes no longer mix them: a reloaded tab opens in its own theme, and
   nothing of another tab's theme (its borders, backgrounds or buttons) stays on the page.
 - In Play and the web terminal, a character the terminal font lacks (an emoji, `⚔`, `⇒`) no longer shifts the rest of
