@@ -4,7 +4,8 @@ name: Help export
 # (SharpMUSH.Docs and SharpMUSH.Guide) to read instead of the source folders: the engine's help files and every
 # shipped plugin's, with the plugin listings ("plugin help", and each topic's listedIn indexes) written in, and
 # articles.json, the manifest of every article. tools/HelpExport writes it; HelpExportTests proves it holds exactly
-# what the server serves. CHANGELOG.md goes with it, for the Docs site's changelog page.
+# what the server serves. CHANGELOG.md goes with it, for the Docs site's changelog page, and so does the softcode
+# skill, which SharpMUSH.Guide publishes; SoftcodeSkillTests checks it against the engine.
 #
 # The branch only ever gains commits, one per change, each naming the main commit it was exported from, so a site
 # that pins one (the Docs submodule) can always fetch it again.
@@ -18,6 +19,7 @@ on:
       - 'SharpMUSH.Plugins.*/plugin.json'
       - 'tools/HelpExport/**'
       - 'CHANGELOG.md'
+      - '.claude/skills/writing-sharpmush-softcode/**'
       - '.github/workflows/help-export.yml'
   workflow_dispatch:
 
@@ -46,6 +48,8 @@ jobs:
         run: |
           dotnet run --project tools/HelpExport -c Release -- . "$RUNNER_TEMP/help-export"
           cp CHANGELOG.md "$RUNNER_TEMP/help-export/"
+          mkdir "$RUNNER_TEMP/help-export/skills"
+          cp -R .claude/skills/writing-sharpmush-softcode "$RUNNER_TEMP/help-export/skills/"
 
       - name: Publish to the help-export branch
         run: |
@@ -60,7 +64,7 @@ jobs:
           fi
 
           cd "$RUNNER_TEMP/publish"
-          git rm -rq --ignore-unmatch -- help articles.json CHANGELOG.md
+          git rm -rq --ignore-unmatch -- help skills articles.json CHANGELOG.md
           cp -R "$RUNNER_TEMP/help-export/." .
           git add -A
           if git diff --cached --quiet; then
@@ -78,6 +82,7 @@ jobs:
           - \`articles.json\`: every article in them, with its id, lookup, title, aliases, sections, the file it is
             in, and the plugin it came from.
           - \`CHANGELOG.md\`: SharpMUSH's changelog as it stands on main, releases and Unreleased.
+          - \`skills/\`: the softcode skill for AI coding agents.
 
           Exported from $GITHUB_SHA.
           EOF

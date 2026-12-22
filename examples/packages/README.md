@@ -161,9 +161,9 @@ unless you want a trailing newline.
 ### Literal brackets and parentheses
 
 The escaping rules are the language's, not the package format's — see the
-`writing-sharpmush-softcode` skill under **Language › Evaluation**. In short:
+`writing-sharpmush-softcode` skill, in its `references/language.md`. In short:
 `%[` `%]` `%(` `%)`, and `[[]x[]]` is not an escape for anything — an empty
-`[]` is refused, sometimes silently.
+`[]` evaluates to nothing.
 
 Two places it bites a manifest in particular:
 
