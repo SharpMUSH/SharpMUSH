@@ -185,6 +185,8 @@ Options (the first argument, which may be empty):
 - `"theme":"<theme>"` and `"width":<n>` - see [LAYOUT FUNCTIONS].
 - `"class":"<names>"` and `"id":"<name>"` - see [LAYOUT NAMES].
 
+In the portal each region keeps its name: the region `side` is the grid area `side` with the class `ms-area-side`, so a stylesheet can lay the same regions out another way, such as `.ms-c-sheet .ms-areas { grid-template-areas: "head" "main" "side"; grid-template-columns: 1fr; }`. A name that starts with a letter and holds only letters, digits, `-` and `_` keeps it; any other is numbered.
+
 A region that is not a rectangle, or rows of different lengths, are `#-1 INVALID AREA TEMPLATE`; a name the template lacks is `#-1 NO SUCH AREA`.
 
 ### Example
