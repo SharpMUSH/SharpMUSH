@@ -282,7 +282,7 @@ Mannaz [Online] Raya [Away]
 :::
 
 # lgallery()
-<!-- since: unreleased -->
+<!-- since: 1.3.0 -->
 
 `lgallery(<options>, <list>[, <delimiter>])`
 

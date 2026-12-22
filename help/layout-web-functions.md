@@ -1,5 +1,5 @@
 # when()
-<!-- since: unreleased -->
+<!-- since: 1.3.0 -->
 
 `when(<time>[, <zone>[, <style>[, <format>[, <ahead>[, <past>]]]]])`
 
@@ -27,7 +27,7 @@ Thursday 24 December 2026, 20:00 UTC-6
 :::
 
 # tip()
-<!-- since: unreleased -->
+<!-- since: 1.3.0 -->
 
 `tip(<text>, <explanation>)`
 
@@ -45,7 +45,7 @@ AC 15 (Armour Class: 10 + Dex + armour)
 :::
 
 # copy()
-<!-- since: unreleased -->
+<!-- since: 1.3.0 -->
 
 `copy(<text>)`
 
@@ -62,7 +62,7 @@ Join with +join 7f3a.
 :::
 
 # chart()
-<!-- since: unreleased -->
+<!-- since: 1.3.0 -->
 
 `chart(<kind>, <values>[, <labels>[, <delimiter>[, <options>]]])`
 
@@ -91,7 +91,7 @@ Con ##################### 13
 ```
 
 # graph()
-<!-- since: unreleased -->
+<!-- since: 1.3.0 -->
 
 `graph(<options>, <graph>)`
 
@@ -111,7 +111,7 @@ Options (the first argument, which may be empty):
 See [GRAPH DRAWINGS].
 
 # Graph Drawings
-<!-- since: unreleased -->
+<!-- since: 1.3.0 -->
 
 ```sharp
 > think graph({{"width":40}},json(object,W,json(array,json(string,D),json(string,R))))
@@ -141,7 +141,7 @@ Whirl -> Riposte: needs
 ```
 
 # mermaid_json()
-<!-- since: unreleased -->
+<!-- since: 1.3.0 -->
 
 `mermaid_json(<text>[, <part>])`
 
@@ -158,7 +158,7 @@ It reads the `flowchart` or `graph` header and its direction (`TD`, `TB`, `LR`, 
 ```
 
 # video()
-<!-- since: unreleased -->
+<!-- since: 1.3.0 -->
 
 `video(<address>[, <options>])`
 
@@ -172,7 +172,7 @@ Options (the last argument, which may be empty):
 
 
 # areas()
-<!-- since: unreleased -->
+<!-- since: 1.3.0 -->
 
 `areas(<options>, <template>, <name1>, <block1>[, ... <nameN>, <blockN>])`
 
@@ -197,7 +197,7 @@ Str 15               Fighter 3
 ```
 
 # Layout Names
-<!-- since: unreleased -->
+<!-- since: 1.3.0 -->
 
 The layout functions that draw a block from JSON options take `"class"` and `"id"` options: box(), card(), rule(), flex(), fields(), tree(), grid(), areas(), bullets(), gauge(), details(), steps(), timeline(), tabs(), gallery(), datatable(), chart(), graph(), video(), form(), callout(), stat(), pager() and figure() (and their `l` forms, lcrumbs() included). image() takes them too, on the picture. when(), tip() and copy() mark text rather than draw a block, and take none. They are names a stylesheet in the portal can find a block by: a Custom portal theme's, or a package's. `"class":"sheet wide"` gives it the classes `ms-c-sheet` and `ms-c-wide`, and `"id":"abilities"` the id `ms-id-abilities`, on the element the portal draws it as. Each name starts with a letter and holds letters, digits, `-` and `_`; a block takes eight classes at most. Telnet clients and screen readers ignore them. An areas() region is also its grid area, so `.ms-c-sheet .ms-areas { grid-template-areas: "head" "main" "side"; grid-template-columns: 1fr; }` stacks a sheet's regions.
 
