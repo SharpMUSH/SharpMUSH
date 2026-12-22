@@ -136,6 +136,8 @@ public class LayoutWebFunctionTests
 		// A quote inside a label that does not start its text is text.
 		await Assert.That((await Eval("json_graph_reach(mermaid_json(graph LR;A\\[5\" screen; tall\\]-->B;B-->C),A)")).ToPlainText())
 			.IsEqualTo("B C");
+		await Assert.That((await Eval("json_graph_reach(mermaid_json(graph LR;A\\[use \\(\"x; y\\]-->B;B-->C),A)")).ToPlainText())
+			.IsEqualTo("B C");
 	}
 
 	[Test]

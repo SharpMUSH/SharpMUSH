@@ -76,25 +76,31 @@ public static partial class MermaidFlowchart
 		var start = 0;
 		char? open = null;
 		var depth = 0;
+		var textAt = -1; // where the open label's text starts
 		var quoted = false;
 		var piped = false;
 		for (var i = 0; i < line.Length; i++)
 		{
 			var c = line[i];
 			// A quote is quoting only outside a label, or where it opens a label's text (A["x ] y"]); else it is text.
-			if (c == '"' && (quoted || (open is null && !piped) || line[i - 1] is '[' or '(' or '{' or '|')) quoted = !quoted;
+			if (c == '"' && (quoted || (open is null && !piped) || i == textAt)) quoted = !quoted;
 			else if (quoted) continue;
 			else if (open is { } opener)
 			{
 				if (c == opener) depth++;
 				else if (c == Closer(opener) && --depth == 0) open = null;
 			}
-			else if (c == '|') piped = !piped;
+			else if (c == '|')
+			{
+				piped = !piped;
+				textAt = i + 1;
+			}
 			else if (piped) continue;
 			else if (c is '[' or '(' or '{')
 			{
 				open = c;
 				depth = 1;
+				textAt = i + 1;
 			}
 			else if (c == ';')
 			{
