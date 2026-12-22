@@ -305,7 +305,7 @@ GRRRR
 GGGGG
 ```
 
-In the web portal the tiles meet on every side when they are at least as tall as a line of text, about 26 pixels. The object that draws them must be allowed to use `image()`. Drawing a picture takes far longer than reading its place, so a map shown often is best kept small: 9 by 9 (a radius of 4) is a good minimap.
+In the web portal the tiles meet on every side when they are at least as tall as a line of text, about 26 pixels. Tiles keep their size on a phone, where text is drawn smaller, so give the map lines of its own there rather than a column beside text. The object that draws them must be allowed to use `image()`. Drawing a picture takes far longer than reading its place, so a map shown often is best kept small: 9 by 9 (a radius of 4) is a good minimap.
 
 ## worldroom()
 
