@@ -27,7 +27,20 @@ public class MapViewCatalogTests
 		}
 	}
 
-	private static DirectoryInfo NewDirectory() => Directory.CreateTempSubdirectory("sharpmush-map-view-");
+	private readonly List<DirectoryInfo> _directories = [];
+
+	[After(Test)]
+	public void RemoveDirectories()
+	{
+		foreach (var directory in _directories) directory.Delete(recursive: true);
+	}
+
+	private DirectoryInfo NewDirectory()
+	{
+		var directory = Directory.CreateTempSubdirectory("sharpmush-map-view-");
+		_directories.Add(directory);
+		return directory;
+	}
 
 	private static MapViewCatalog Load(DirectoryInfo root, bool shipped, bool browserCode)
 	{
