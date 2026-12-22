@@ -1074,15 +1074,17 @@
     height: auto;
 }
 
-/* Pictures side by side, linked or not, are a map's tiles: they fill their line, so the rows of a map meet. */
-.terminal-line img.ms-image:has(+ img.ms-image),
-.terminal-line img.ms-image + img.ms-image,
-.terminal-line img.ms-image:has(+ a > img.ms-image),
-.terminal-line img.ms-image + a > img.ms-image,
-.terminal-line a:has(+ img.ms-image) > img.ms-image,
-.terminal-line a:has(> img.ms-image) + img.ms-image,
-.terminal-line a:has(+ a > img.ms-image) > img.ms-image,
-.terminal-line a:has(> img.ms-image) + a > img.ms-image {
+/* Pictures side by side, linked or not, are a map's tiles: they fill their line, so the rows of a map meet. :where()
+   keeps this weaker than the alignment a picture asks for itself (data-align). */
+.terminal-line img.ms-image:where(
+    :has(+ img.ms-image),
+    img.ms-image + *,
+    :has(+ a > img.ms-image),
+    img.ms-image + a > *,
+    a:has(+ img.ms-image) > *,
+    a:has(> img.ms-image) + *,
+    a:has(+ a > img.ms-image) > *,
+    a:has(> img.ms-image) + a > *) {
     vertical-align: bottom;
 }
 

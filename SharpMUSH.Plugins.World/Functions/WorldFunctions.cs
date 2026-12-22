@@ -203,7 +203,7 @@ public static class WorldFunctions
 		if (at is { } place)
 		{
 			var values = await ValuesAsync(parser, reading, view, place, fields);
-			if (!left.Take(values.Sum(entry => (long)entry.Value.Text().Length))) return false;
+			if (!left.Take(values.DistinctBy(entry => entry.Field).Sum(entry => (long)entry.Value.Text().Length))) return false;
 			node = WorldValues.Object(values);
 		}
 		if (mark.Length > 0) (node ??= [])["mark"] = mark;
@@ -470,8 +470,9 @@ public static class WorldFunctions
 			if (TooMany(levels, (2 * radius + 1) * (2 * radius + 1))) return new CallState(BadLevels);
 			var view = View(reading, levels, fields, at.X - radius, at.Y - radius, at.X + radius, at.Y + radius);
 			if (fields is { Json: true })
-				return await LayersJsonAsync(parser, view, levels, (layer, left) => RowsJsonAsync(parser, reading, layer, at, radius, mark, fields, left));
-			return await LayersAsync(parser, view, levels, 10, "\n\n", async (layer, left) => fields is not null
+				return await LayersJsonAsync(parser, view, levels, async (layer, left) =>
+					left.Take(mark.Length) ? await RowsJsonAsync(parser, reading, layer, at, radius, mark, fields, left) : null);
+			return await LayersAsync(parser, view, levels, 10, "\n\n", async (layer, left) => !left.Take(mark.Length) ? null : fields is not null
 				? await RowsAsync(parser, reading, layer, at, radius, mark, fields, left)
 				: MarkupText.Plain(reading.Record.Space switch
 				{

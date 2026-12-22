@@ -259,11 +259,18 @@ public class WorldCommandIntegrationTests
 			$"worldrow({map},0,0,0,40,type,[repeat(x,200000)])",
 			$"worldrow({map},0,0,0,40,type level,|,[repeat(x,200000)])",
 			$"worldmap({map},ways,[repeat(x,800000)])",
+			$"worlddraw({map},0,0,0..99,0,[repeat(x,60000)])",
+			$"worlddraw({map},0,0,0..99,0,[repeat(x,60000)],type)",
+			$"worlddraw({map},0,0,0..99,0,[repeat(x,60000)],json type)",
 		})
 			await Assert.That(await Eval($"strlen({call})")).IsEqualTo(ErrorMessages.Returns.OutputTooLarge).Because(call);
 
 		await Assert.That(await Eval($"worldcell({map},0,0,0,[repeat(type%b,18)])")).StartsWith("grass|grass");
 		await Assert.That(await Eval($"worldcell({map},0,0,0,[repeat(type%b,19)])")).IsEqualTo("#-1 BAD FIELD");
+
+		// JSON gives a field named twice once, so it counts once.
+		await God($"&MAP`LEGEND`GRASS`LABEL {map}={new string('x', 10000)}", map);
+		await Assert.That(await Eval($"strlen(worldrow({map},0,0,0,40,json [repeat(label%b,17)]))")).IsEqualTo($"{40 * (10000 + 13) + 1}");
 	}
 
 	/// <summary>Data as deep as JSON is read, 64 levels, still fits inside a window's rows.</summary>
