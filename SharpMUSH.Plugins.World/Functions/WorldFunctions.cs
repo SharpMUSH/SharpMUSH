@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.Attributes;
@@ -14,13 +15,17 @@ namespace SharpMUSH.Plugins.World.Functions;
 
 /// <summary>
 /// The <c>world…</c> functions, named for <c>@world</c>: <c>worldcell()</c> reads a place, <c>worldway()</c> a way out
-/// of one, and <c>worlddraw()</c> draws the places around one as text. They read only. A place whose data hides it
+/// of one, <c>worlddraw()</c> draws the places around one as text or gives a field of each, and <c>worldrow()</c> gives a
+/// field of each place in a row. They read only. A place whose data hides it
 /// reads as bare terrain, and its data shows only <c>render</c> and <c>info</c>, to whoever may not examine the map.
 /// <c>worldroom()</c> gives the room standing on a place, lending it one, and <c>worldplace()</c> the place a room
-/// stands on.
+/// stands on. Each that takes a field takes several, with spaces between, and gives them as JSON when <c>json</c> is one
+/// of the words.
 /// </summary>
 public static class WorldFunctions
 {
+	public const string BadWidth = "#-1 BAD WIDTH";
+	public const string BadLevels = "#-1 BAD LEVELS";
 	public const string NotAWorldMap = "#-1 NOT A WORLD MAP";
 	public const string BadPlace = "#-1 BAD PLACE";
 	public const string BadField = "#-1 BAD FIELD";
@@ -31,7 +36,34 @@ public static class WorldFunctions
 	/// <summary>The furthest <c>worlddraw()</c> reaches from its centre.</summary>
 	public const int MaxRadius = 20;
 
+	/// <summary>The most places <c>worldrow()</c> gives.</summary>
+	public const int MaxWidth = 100;
+
+	/// <summary>The most places read when each level is a layer of its own.</summary>
+	public const int MaxLayeredPlaces = 20_000;
+
+	/// <summary>What goes between the fields of one place of a row.</summary>
+	private const string FieldSeparator = "^";
+
+	/// <summary>What <c>worldmap()</c> tells of a map.</summary>
+	private enum MapField { Space, Sides, Ways, Names, Levels, Box }
+
+	/// <summary>What <c>worldway()</c> tells of a way.</summary>
+	private enum WayField { State, Reason, To }
+
+	/// <summary>What <c>worldplace()</c> tells of where a room stands.</summary>
+	private enum StandField { Coords, X, Y, Z, Map, Id, Permanent }
+
 	private sealed record Reading(AnySharpObject Map, WorldMapRecord Record, WorldStore Store, WorldLegend Legend, bool Examine);
+
+	/// <summary>What a row or a window may still write before it passes the evaluation's output ceiling.</summary>
+	private sealed class OutputRoom(ParserState state)
+	{
+		private long _used;
+
+		/// <summary>Counts <paramref name="characters"/> more; false once they no longer fit.</summary>
+		public bool Take(long characters) => !FunctionLimits.ExceedsOutput(state, _used += characters);
+	}
 
 	private static string Arg(IMUSHCodeParser parser, int index) =>
 		parser.CurrentState.ArgumentList.TryGetValue(index.ToString(), out var arg) ? arg.Message?.ToPlainText().Trim() ?? "" : "";
@@ -56,72 +88,275 @@ public static class WorldFunctions
 		WorldPosition.Parse(Arg(parser, 3) is { Length: > 0 } z ? $"{Arg(parser, 1)},{Arg(parser, 2)},{z}" : $"{Arg(parser, 1)},{Arg(parser, 2)}");
 
 	/// <summary>
-	/// worldcell(&lt;map&gt;, &lt;x&gt;, &lt;y&gt;[, &lt;z&gt;[, &lt;field&gt;]]): the place's <c>type</c> (the default),
-	/// <c>label</c>, <c>name</c>, <c>data</c>, <c>closed</c> (1 or 0), <c>reason</c>, <c>id</c>, <c>room</c> (the room
-	/// standing there, lending none), <c>permanent</c> (1 when that room was placed there to stay) or <c>ways</c> (the
-	/// ways out of it worldway() takes: on a graph map its own, by name).
+	/// The places from (left, bottom) to (right, top) argument 3 names: on one level, or seen from above on the levels
+	/// <c>&lt;low&gt;:&lt;high&gt;</c>. Reads their records only when one of <paramref name="fields"/> needs them.
 	/// </summary>
-	[SharpFunction(Name = "worldcell", MinArgs = 3, MaxArgs = 5, Flags = FunctionFlags.Regular,
-		ParameterNames = ["map", "x", "y", "z", "field"])]
+	private static WorldView View(Reading reading, WorldLevels levels, WorldFieldList<WorldPlaceField>? fields, int left, int bottom, int right, int top) =>
+		new(reading.Store, reading.Map.Object().DBRef, reading.Record, reading.Examine, levels, left, bottom, right, top,
+			fields is not null && fields.Fields.Any(WorldPlaceFields.NeedsRecords));
+
+	/// <summary>What <paramref name="field"/> gives where nothing is painted: nothing, or for the character drawn, a space.</summary>
+	private static string Blank(WorldPlaceField field) => field == WorldPlaceField.Char ? " " : "";
+
+	/// <summary>One field of the place at <paramref name="at"/>, as the reader may see it; <see cref="Blank"/> when nothing is painted there.</summary>
+	private static async ValueTask<WorldValue> FieldAsync(IMUSHCodeParser parser, Reading reading, WorldView view, WorldPosition at,
+		WorldPlaceField field)
+	{
+		// A place may be named, or given data and ways, before it is painted.
+		if (field == WorldPlaceField.Name) return view.Place(at)?.Name ?? "";
+		if (field == WorldPlaceField.Ways) return PlaceWays(reading, at);
+		if (field == WorldPlaceField.Data)
+			return WorldPlaceData.Visible(view.Place(at)?.Data, reading.Examine) is { Length: > 0 } data ? new WorldJson(data) : "";
+		if (reading.Record.Type(view.Cell(at).Terrain) is not { } type) return Blank(field);
+		return field switch
+		{
+			WorldPlaceField.Type => type,
+			WorldPlaceField.Level => at.Z,
+			WorldPlaceField.X => at.X,
+			WorldPlaceField.Y => at.Y,
+			WorldPlaceField.Id => WorldPlaceId.Of(reading.Map.Object().DBRef, at.X, at.Y, at.Z),
+			WorldPlaceField.Label => (await reading.Legend.TerrainAsync(type)).Label,
+			WorldPlaceField.Char => (await reading.Legend.TerrainAsync(type)).Glyph,
+			WorldPlaceField.Closed => (await reading.Legend.TerrainAsync(type)).Closed is not null,
+			WorldPlaceField.Reason => (await reading.Legend.TerrainAsync(type)).Closed ?? "",
+			WorldPlaceField.Icon => view.Render(at, "icon") ?? (await reading.Legend.TerrainAsync(type)).Icon ?? "",
+			WorldPlaceField.Tone => view.Render(at, "tone")?.ToLowerInvariant() ?? (await reading.Legend.TerrainAsync(type)).Tone ?? "",
+			WorldPlaceField.Image => view.Render(at, "image") ?? "",
+			WorldPlaceField.Walls => Walls(view.Walls(at)),
+			WorldPlaceField.Permanent => await StandingAsync(parser, reading, view, at) is { } room && reading.Store.Room(room) is { Permanent: true },
+			_ => await StandingAsync(parser, reading, view, at) is { } room ? $"#{room.Number}" : "",
+		};
+	}
+
+	/// <summary>The room standing on a place; none for a hidden one.</summary>
+	private static async ValueTask<DBRef?> StandingAsync(IMUSHCodeParser parser, Reading reading, WorldView view, WorldPosition at) =>
+		view.Hidden(at) ? null : await parser.ServiceProvider.GetRequiredService<WorldRooms>().StandingAsync(reading.Map.Object().DBRef, at);
+
+	/// <summary>Sides as <c>&lt;side&gt;:&lt;state&gt;</c>, and as an object of side to state.</summary>
+	private static WorldItems Walls(IReadOnlyList<(string Side, string State)> walls) =>
+		new([.. walls.Select(wall => $"{wall.Side}:{wall.State}")],
+			() => new JsonObject(walls.Select(wall => KeyValuePair.Create(wall.Side, (JsonNode?)wall.State))));
+
+	/// <summary>The ways out of a place worldway() takes: on a graph map its own the reader may learn of, by name.</summary>
+	private static WorldItems PlaceWays(Reading reading, WorldPosition at)
+	{
+		if (reading.Record.Space != MapSpaces.Graph) return WorldItems.Of([.. WorldWays.Directions(reading.Record.Space)]);
+		var dbref = reading.Map.Object().DBRef;
+		return WorldItems.Of([.. reading.Store.Links(dbref, at.X, at.Y, at.Z)
+			.Where(link => WorldWays.Visible(reading.Store, dbref, reading.Examine, at, link))
+			.Select(link => link.Way)]);
+	}
+
+	/// <summary>Each of the <paramref name="fields"/> of a place.</summary>
+	private static async ValueTask<(WorldPlaceField Field, WorldValue Value)[]> ValuesAsync(IMUSHCodeParser parser, Reading reading,
+		WorldView view, WorldPosition at, WorldFieldList<WorldPlaceField> fields)
+	{
+		var values = new (WorldPlaceField, WorldValue)[fields.Fields.Count];
+		for (var index = 0; index < values.Length; index++)
+			values[index] = (fields.Fields[index], await FieldAsync(parser, reading, view, at, fields.Fields[index]));
+		return values;
+	}
+
+	/// <summary>
+	/// What was asked of one thing: JSON, or its fields with the separator at argument <paramref name="osep"/> between them,
+	/// <c>|</c> when it is missing. That separator goes between the items of a field asked for alone.
+	/// </summary>
+	private static CallState Result<T>(IMUSHCodeParser parser, WorldFieldList<T> fields, IReadOnlyList<(T Field, WorldValue Value)> values, int osep)
+		where T : struct, Enum => fields switch
+		{
+			{ Json: true } => new CallState(WorldValues.Write(WorldValues.Object(values))),
+			{ Fields.Count: 1 } when values[0].Value is WorldItems list && GivenSeparator(parser, osep) is { } given =>
+				Joined(parser, given, [.. list.Items.Select(MarkupText.Plain)]),
+			{ Fields.Count: 1 } => new CallState(values[0].Value.Text()),
+			_ => Joined(parser, Separator(parser, osep, "|"), [.. values.Select(entry => entry.Value.Text())]),
+		};
+
+	/// <summary>The parts with <paramref name="separator"/> between them, unless that passes the output ceiling.</summary>
+	private static CallState Joined(IMUSHCodeParser parser, MarkupText separator, IReadOnlyList<MarkupText> parts) =>
+		FunctionLimits.ExceedsCombinedOutput(parser.CurrentState, parts, separator.Length)
+			? FunctionLimits.RejectOutput(parser.CurrentState)
+			: new CallState(MarkupText.Join(separator, parts));
+
+	/// <summary>
+	/// One place of a row as text: its fields with <paramref name="fieldSeparator"/> between them. With nothing painted, a
+	/// field asked for alone is <see cref="Blank"/> and several are nothing. Null when it does not fit in
+	/// <paramref name="left"/>.
+	/// </summary>
+	private static async ValueTask<MarkupText?> ElementAsync(IMUSHCodeParser parser, Reading reading, WorldView view, WorldPosition? at,
+		WorldFieldList<WorldPlaceField> fields, MarkupText fieldSeparator, OutputRoom left)
+	{
+		if (at is not { } place) return MarkupText.Plain(fields.Fields.Count == 1 ? Blank(fields.Fields[0]) : "");
+		var texts = (await ValuesAsync(parser, reading, view, place, fields)).Select(entry => entry.Value.Text()).ToArray();
+		return left.Take(texts.Sum(text => (long)text.Length) + (long)fieldSeparator.Length * (texts.Length - 1))
+			? MarkupText.Join(fieldSeparator, texts)
+			: null;
+	}
+
+	/// <summary>
+	/// Adds one place to a row of JSON: null with nothing painted, else its fields, and <paramref name="mark"/>, when there
+	/// is one, under <c>mark</c>. False when it does not fit in <paramref name="left"/>.
+	/// </summary>
+	private static async ValueTask<bool> AddNodeAsync(IMUSHCodeParser parser, Reading reading, WorldView view, WorldPosition? at,
+		WorldFieldList<WorldPlaceField> fields, OutputRoom left, JsonArray row, string mark = "")
+	{
+		JsonObject? node = null;
+		if (at is { } place)
+		{
+			var values = await ValuesAsync(parser, reading, view, place, fields);
+			if (!left.Take(values.DistinctBy(entry => entry.Field).Sum(entry => (long)entry.Value.Text().Length))) return false;
+			node = WorldValues.Object(values);
+		}
+		if (mark.Length > 0) (node ??= [])["mark"] = mark;
+		row.Add((JsonNode?)node);
+		return true;
+	}
+
+	/// <summary>What is wrong with an argument 3 that names no levels: a range, or the place's own level.</summary>
+	private static string LevelError(IMUSHCodeParser parser) => Arg(parser, 3) is var z && (z.Contains(':') || z.Contains(WorldLevels.LayerMark)) ? BadLevels : BadPlace;
+
+	/// <summary>
+	/// What <paramref name="draw"/> gives of the view: once looking down through its levels, or once for each layer, with the
+	/// separator at argument <paramref name="lsep"/> between them.
+	/// </summary>
+	private static async ValueTask<CallState> LayersAsync(IMUSHCodeParser parser, WorldView view, WorldLevels levels, int lsep, string missing,
+		Func<WorldView, OutputRoom, ValueTask<MarkupText?>> draw)
+	{
+		var left = new OutputRoom(parser.CurrentState);
+		var layers = new List<MarkupText>();
+		foreach (var layer in Views(view, levels))
+		{
+			if (await draw(layer, left) is not { } drawn) return FunctionLimits.RejectOutput(parser.CurrentState);
+			layers.Add(drawn);
+		}
+		return Joined(parser, Separator(parser, lsep, missing), layers);
+	}
+
+	/// <summary><see cref="LayersAsync"/> as JSON: what is read, or for layers an array of one for each.</summary>
+	private static async ValueTask<CallState> LayersJsonAsync(IMUSHCodeParser parser, WorldView view, WorldLevels levels,
+		Func<WorldView, OutputRoom, ValueTask<JsonArray?>> read)
+	{
+		var left = new OutputRoom(parser.CurrentState);
+		var layers = new JsonArray();
+		foreach (var layer in Views(view, levels))
+		{
+			if (await read(layer, left) is not { } given) return FunctionLimits.RejectOutput(parser.CurrentState);
+			if (!levels.Layered) return new CallState(WorldValues.Write(given));
+			layers.Add((JsonNode?)given);
+		}
+		return new CallState(WorldValues.Write(layers));
+	}
+
+	private static IEnumerable<WorldView> Views(WorldView view, WorldLevels levels) =>
+		levels.Layered ? levels.Layers().Select(view.Layer) : [view];
+
+	/// <summary>Whether <paramref name="places"/> on every layer are too many to read at once.</summary>
+	private static bool TooMany(WorldLevels levels, int places) =>
+		levels.Layered && places * (levels.High - levels.Low + 1) > MaxLayeredPlaces;
+
+	/// <summary>The separator at argument <paramref name="index"/>, kept as given; null when it is missing.</summary>
+	private static MarkupText? GivenSeparator(IMUSHCodeParser parser, int index) =>
+		parser.CurrentState.ArgumentList.TryGetValue(index.ToString(), out var arg) ? arg.Message ?? MarkupText.Empty : null;
+
+	/// <summary>The separator at argument <paramref name="index"/>, kept as given; <paramref name="missing"/> when it is missing.</summary>
+	private static MarkupText Separator(IMUSHCodeParser parser, int index, string missing) =>
+		GivenSeparator(parser, index) ?? MarkupText.Plain(missing);
+
+	/// <summary>
+	/// worldcell(&lt;map&gt;, &lt;x&gt;, &lt;y&gt;[, &lt;z&gt;[, &lt;fields&gt;[, &lt;osep&gt;]]]): each
+	/// <see cref="WorldPlaceField"/> asked for of the place (its <c>type</c> by default).
+	/// </summary>
+	[SharpFunction(Name = "worldcell", MinArgs = 3, MaxArgs = 6, Flags = FunctionFlags.Regular,
+		ParameterNames = ["map", "x", "y", "z", "fields", "osep"])]
 	public static ValueTask<CallState> WorldCell(IMUSHCodeParser parser, SharpFunctionAttribute _2) =>
 		ReadAsync(parser, async reading =>
 		{
 			if (Position(parser) is not { } at) return new CallState(BadPlace);
-			var field = Arg(parser, 4) is { Length: > 0 } given ? given.ToLowerInvariant() : "type";
-			var dbref = reading.Map.Object().DBRef;
-			var type = reading.Record.Type(reading.Store.Cell(dbref, at.X, at.Y, at.Z).Terrain);
-			var place = reading.Store.Place(dbref, at.X, at.Y, at.Z);
-			// A hidden place reads as bare terrain: no name, data or room of its own.
-			var hidden = !reading.Examine && WorldPlaceData.Hidden(WorldPlaceData.Parse(place?.Data));
-			if (hidden) place = null;
-			var terrain = type is null ? null : await reading.Legend.TerrainAsync(type);
-			var rooms = parser.ServiceProvider.GetRequiredService<WorldRooms>();
-			var standing = type is null || hidden || field is not ("room" or "permanent") ? null : await rooms.StandingAsync(dbref, at);
-			return field switch
-			{
-				"type" => new CallState(type ?? ""),
-				"label" => new CallState(terrain?.Label ?? ""),
-				"name" => new CallState(place?.Name ?? ""),
-				"data" => new CallState(WorldPlaceData.Visible(place?.Data, reading.Examine) ?? ""),
-				"closed" => new CallState(terrain?.Closed is not null),
-				"reason" => new CallState(terrain?.Closed ?? ""),
-				"id" => new CallState(type is null ? "" : WorldPlaceId.Of(dbref, at.X, at.Y, at.Z)),
-				"room" => new CallState(standing is { } held ? $"#{held.Number}" : ""),
-				"permanent" => new CallState(standing is { } room && reading.Store.Room(room) is { Permanent: true }),
-				"ways" => new CallState(reading.Record.Space != MapSpaces.Graph
-					? string.Join(" ", WorldWays.Directions(reading.Record.Space))
-					: string.Join(" ", reading.Store.Links(dbref, at.X, at.Y, at.Z)
-						.Where(link => WorldWays.Visible(reading.Store, dbref, reading.Examine, at, link))
-						.Select(link => link.Way))),
-				_ => new CallState(BadField),
-			};
+			if (WorldFieldList<WorldPlaceField>.Parse(Arg(parser, 4), WorldPlaceField.Type, WorldPlaceFields.All) is not { } fields)
+				return new CallState(BadField);
+			var view = View(reading, new WorldLevels(at.Z, at.Z), fields, at.X, at.Y, at.X, at.Y);
+			var values = await ValuesAsync(parser, reading, view, at, fields);
+			// Nothing painted is not closed, and its room has no place to stay on.
+			var told = values.Select(entry => (entry.Field, !fields.Json && entry is { Field: WorldPlaceField.Closed or WorldPlaceField.Permanent, Value: string }
+				? false : entry.Value)).ToArray();
+			return Result(parser, fields, told, 5);
 		});
 
 	/// <summary>
-	/// worldmap(&lt;map&gt;[, &lt;field&gt;]): a world map's <c>space</c> (the default: <c>square</c>, <c>hex</c>, <c>pointy-hex</c>
+	/// worldrow(&lt;map&gt;, &lt;x&gt;, &lt;y&gt;, &lt;z&gt;, &lt;width&gt;[, &lt;fields&gt;[, &lt;osep&gt;[, &lt;fsep&gt;[, &lt;lsep&gt;]]]]): each
+	/// <see cref="WorldPlaceField"/> asked for (<c>type</c> by default) of each of the <c>width</c> places (at most 100) from a
+	/// place eastward, <c>osep</c> (<c>|</c> by default) between places and <c>fsep</c> (<c>^</c> by default) between a place's
+	/// fields. A place with nothing painted is an empty element (a space for <c>char</c>), so the first element is always the
+	/// place asked for; as JSON the row is an array, with null for such a place. Given <c>&lt;low&gt;:&lt;high&gt;</c> for z,
+	/// each is the highest place painted on those levels. Given <c>&lt;first&gt;..&lt;last&gt;</c>, there is a row for each
+	/// level, <c>lsep</c> (a new line by default) between them.
+	/// </summary>
+	[SharpFunction(Name = "worldrow", MinArgs = 5, MaxArgs = 9, Flags = FunctionFlags.Regular,
+		ParameterNames = ["map", "x", "y", "z", "width", "fields", "osep", "fsep", "lsep"])]
+	public static ValueTask<CallState> WorldRow(IMUSHCodeParser parser, SharpFunctionAttribute _2) =>
+		ReadAsync(parser, async reading =>
+		{
+			if (WorldLevels.Parse(Arg(parser, 3)) is not { } levels) return new CallState(LevelError(parser));
+			if (WorldPosition.Parse($"{Arg(parser, 1)},{Arg(parser, 2)},{levels.Low}") is not { } start) return new CallState(BadPlace);
+			if (!int.TryParse(Arg(parser, 4), out var width) || width is < 1 or > MaxWidth) return new CallState(BadWidth);
+			if (WorldFieldList<WorldPlaceField>.Parse(Arg(parser, 5), WorldPlaceField.Type, WorldPlaceFields.All) is not { } fields)
+				return new CallState(BadField);
+
+			if (TooMany(levels, width)) return new CallState(BadLevels);
+			var view = View(reading, levels, fields, start.X, start.Y, start.X + width - 1, start.Y);
+			var (y, columns) = (start.Y, Enumerable.Range(start.X, width));
+			if (fields.Json)
+				return await LayersJsonAsync(parser, view, levels, async (layer, left) =>
+				{
+					var row = new JsonArray();
+					foreach (var x in columns)
+						if (!await AddNodeAsync(parser, reading, layer, layer.Top(x, y), fields, left, row)) return null;
+					return row;
+				});
+			var (separator, fieldSeparator) = (Separator(parser, 6, "|"), Separator(parser, 7, FieldSeparator));
+			return await LayersAsync(parser, view, levels, 8, "\n", async (layer, left) =>
+			{
+				var values = new List<MarkupText>(width);
+				foreach (var x in columns)
+				{
+					if (await ElementAsync(parser, reading, layer, layer.Top(x, y), fields, fieldSeparator, left) is not { } element
+						|| (values.Count > 0 && !left.Take(separator.Length))) return null;
+					values.Add(element);
+				}
+				return MarkupText.Join(separator, values);
+			});
+		});
+
+	/// <summary>
+	/// worldmap(&lt;map&gt;[, &lt;fields&gt;[, &lt;osep&gt;]]): a world map's <c>space</c> (the default: <c>square</c>, <c>hex</c>, <c>pointy-hex</c>
 	/// or <c>graph</c>), <c>sides</c> (its places' sides, by letter), <c>ways</c> (the directions worldway() takes there; on a
 	/// graph map, every way of every place, by name), <c>names</c> (on a graph map, each of those ways' full names,
 	/// <c>|</c> between them), <c>levels</c> (the levels painted, lowest first) or <c>box</c> (the painted box as
 	/// <c>left bottom right top</c>, empty before anything is painted).
 	/// </summary>
-	[SharpFunction(Name = "worldmap", MinArgs = 1, MaxArgs = 2, Flags = FunctionFlags.Regular, ParameterNames = ["map", "field"])]
+	[SharpFunction(Name = "worldmap", MinArgs = 1, MaxArgs = 3, Flags = FunctionFlags.Regular, ParameterNames = ["map", "fields", "osep"])]
 	public static ValueTask<CallState> WorldMap(IMUSHCodeParser parser, SharpFunctionAttribute _2) =>
-		ReadAsync(parser, reading =>
+		ReadAsync(parser, reading => ValueTask.FromResult(
+			WorldFieldList<MapField>.Parse(Arg(parser, 1), MapField.Space) is { } fields
+				? Result(parser, fields, [.. fields.Fields.Select(field => (field, MapValue(reading, field)))], 2)
+				: new CallState(BadField)));
+
+	private static WorldValue MapValue(Reading reading, MapField field)
+	{
+		var record = reading.Record;
+		var graph = record.Space == MapSpaces.Graph;
+		return field switch
 		{
-			var record = reading.Record;
-			return ValueTask.FromResult((Arg(parser, 1) is { Length: > 0 } given ? given.ToLowerInvariant() : "space") switch
-			{
-				"space" => new CallState(record.Space),
-				"sides" => new CallState(string.Join(" ", WorldGrid.Sides(record.Space).Select(WorldGrid.Letter))),
-				"ways" => new CallState(record.Space == MapSpaces.Graph
-					? string.Join(" ", Ways(reading).Select(way => way.Way))
-					: string.Join(" ", WorldWays.Directions(record.Space))),
-				"names" => new CallState(record.Space == MapSpaces.Graph ? string.Join("|", Ways(reading).Select(way => way.Names)) : ""),
-				"levels" => new CallState(string.Join(" ", record.Levels)),
-				"box" => new CallState(record.Painted ? $"{record.Left} {record.Bottom} {record.Right} {record.Top}" : ""),
-				_ => new CallState(BadField),
-			});
-		});
+			MapField.Space => record.Space,
+			MapField.Sides => WorldItems.Of([.. WorldGrid.Sides(record.Space).Select(WorldGrid.Letter)]),
+			MapField.Ways => WorldItems.Of(graph ? [.. Ways(reading).Select(way => way.Way)] : [.. WorldWays.Directions(record.Space)]),
+			MapField.Names => WorldItems.Of(graph ? [.. Ways(reading).Select(way => way.Names)] : [], "|"),
+			MapField.Levels => new WorldItems([.. record.Levels.Select(level => level.ToString())],
+				() => new JsonArray([.. record.Levels.Select(level => (JsonNode?)level)])),
+			_ when !record.Painted => "",
+			_ => new WorldItems([$"{record.Left}", $"{record.Bottom}", $"{record.Right}", $"{record.Top}"],
+				() => new JsonObject { ["left"] = record.Left, ["bottom"] = record.Bottom, ["right"] = record.Right, ["top"] = record.Top }),
+		};
+	}
 
 	/// <summary>
 	/// A graph map's ways the reader may learn of, one for each way name, in order: the names every way by that name goes
@@ -140,14 +375,14 @@ public static class WorldFunctions
 	}
 
 	/// <summary>
-	/// worldway(&lt;map&gt;, &lt;x&gt;, &lt;y&gt;, &lt;z&gt;, &lt;direction&gt;[, &lt;field&gt;[, &lt;mover&gt;]]): the way out of a
+	/// worldway(&lt;map&gt;, &lt;x&gt;, &lt;y&gt;, &lt;z&gt;, &lt;direction&gt;[, &lt;fields&gt;[, &lt;mover&gt;[, &lt;osep&gt;]]]): the way out of a
 	/// place toward one of its sides, or on a square map a diagonal: its <c>state</c> (the default: open, oneway, lock, closed, wall or none),
 	/// <c>reason</c>, or <c>to</c>, the place it leads to. Given a mover, each lock on the way is evaluated for them, as an
 	/// exit's lock is, with the map as the locked object: a lock they pass is open. Naming a mover other than yourself
 	/// needs examine of the map.
 	/// </summary>
-	[SharpFunction(Name = "worldway", MinArgs = 5, MaxArgs = 7, Flags = FunctionFlags.Regular,
-		ParameterNames = ["map", "x", "y", "z", "direction", "field", "mover"])]
+	[SharpFunction(Name = "worldway", MinArgs = 5, MaxArgs = 8, Flags = FunctionFlags.Regular,
+		ParameterNames = ["map", "x", "y", "z", "direction", "fields", "mover", "osep"])]
 	public static ValueTask<CallState> WorldWay(IMUSHCodeParser parser, SharpFunctionAttribute _2) =>
 		ReadAsync(parser, async reading =>
 		{
@@ -159,8 +394,7 @@ public static class WorldFunctions
 				if (WorldWays.ParseDirection(Arg(parser, 4), reading.Record.Space) is not { } parsed) return new CallState(BadDirection);
 				direction = parsed;
 			}
-			var field = Arg(parser, 5) is { Length: > 0 } given ? given.ToLowerInvariant() : "state";
-			if (field is not ("state" or "reason" or "to")) return new CallState(BadField);
+			if (WorldFieldList<WayField>.Parse(Arg(parser, 5), WayField.State) is not { } fields) return new CallState(BadField);
 
 			Func<string, ValueTask<bool>>? unlock = null;
 			if (Arg(parser, 6) is { Length: > 0 } moverName)
@@ -178,14 +412,14 @@ public static class WorldFunctions
 			var way = direction is not null
 				? await WorldWays.WayAsync(reading.Store, reading.Record, reading.Legend, dbref, reading.Examine, at, direction, unlock)
 				: await WorldWays.LinkAsync(reading.Store, reading.Record, reading.Legend, dbref, reading.Examine, at, Arg(parser, 4), unlock);
-			return field switch
+			return Result(parser, fields, [.. fields.Fields.Select(field => (field, field switch
 			{
-				"state" => new CallState(way.StateWord),
-				"reason" => new CallState(way.Reason ?? ""),
+				WayField.State => (WorldValue)way.StateWord,
+				WayField.Reason => way.Reason ?? "",
 				// A graph map's way that leads nowhere the reader may know of has no place to name.
-				_ when graph && way.State == WorldWayState.None => new CallState(""),
-				_ => new CallState(way.To.ToString()),
-			};
+				_ when graph && way.State == WorldWayState.None => "",
+				_ => way.To.ToString(),
+			}))], 7);
 		});
 
 	/// <summary>
@@ -206,49 +440,120 @@ public static class WorldFunctions
 	}
 
 	/// <summary>
-	/// worlddraw(&lt;map&gt;, &lt;x&gt;, &lt;y&gt;[, &lt;z&gt;[, &lt;radius&gt;[, &lt;mark&gt;]]]): the places within
-	/// &lt;radius&gt; (3 by default, at most 20) of a place, one character each and north up, a row a line. A place
-	/// with nothing painted is a space; &lt;mark&gt;, when given, stands in the centre. A hex map draws each column two
-	/// characters apart and each column half a row above the one to its west, so a place's row takes two lines.
+	/// worlddraw(&lt;map&gt;, &lt;x&gt;, &lt;y&gt;[, &lt;z&gt;[, &lt;radius&gt;[, &lt;mark&gt;[, &lt;fields&gt;[, &lt;osep&gt;[, &lt;rsep&gt;[, &lt;fsep&gt;[, &lt;lsep&gt;]]]]]]]]): the
+	/// places within &lt;radius&gt; (3 by default, at most 20) of a place, one character each and north up, a row a line. A
+	/// place with nothing painted is a space; &lt;mark&gt;, when given, stands in the centre. A hex map draws each column two
+	/// characters apart and each column half a row above the one to its west, so a place's row takes two lines. Given
+	/// &lt;low&gt;:&lt;high&gt; for z, each place is the highest painted on those levels. Given fields, a line is a row of
+	/// places on any map, as worldrow() gives one, a hex place out of the radius being an empty element, and &lt;rsep&gt;
+	/// (a new line by default) goes between rows. Given &lt;first&gt;..&lt;last&gt; for z, there is a drawing for each level,
+	/// &lt;lsep&gt; (a blank line by default) between them.
 	/// </summary>
-	[SharpFunction(Name = "worlddraw", MinArgs = 3, MaxArgs = 6, Flags = FunctionFlags.Regular,
-		ParameterNames = ["map", "x", "y", "z", "radius", "mark"])]
+	[SharpFunction(Name = "worlddraw", MinArgs = 3, MaxArgs = 11, Flags = FunctionFlags.Regular,
+		ParameterNames = ["map", "x", "y", "z", "radius", "mark", "fields", "osep", "rsep", "fsep", "lsep"])]
 	public static ValueTask<CallState> WorldDraw(IMUSHCodeParser parser, SharpFunctionAttribute _2) =>
 		ReadAsync(parser, async reading =>
 		{
-			if (Position(parser) is not { } at) return new CallState(BadPlace);
+			if (WorldLevels.Parse(Arg(parser, 3)) is not { } levels) return new CallState(LevelError(parser));
+			if (WorldPosition.Parse($"{Arg(parser, 1)},{Arg(parser, 2)},{levels.Low}") is not { } at) return new CallState(BadPlace);
 			var radius = 3;
 			if (Arg(parser, 4) is { Length: > 0 } given && (!int.TryParse(given, out radius) || radius is < 0 or > MaxRadius))
 				return new CallState(BadRadius);
 			var mark = parser.CurrentState.ArgumentList.TryGet(5, out var markArg) ? markArg.Message?.ToPlainText() ?? "" : "";
-
-			var dbref = reading.Map.Object().DBRef;
-			var window = reading.Store.Window(dbref, at.Z, at.X - radius, at.Y - radius, at.X + radius, at.Y + radius);
-			if (reading.Record.Space == MapSpaces.Hex) return new CallState(await HexDrawingAsync(reading, window, at, radius, mark));
-			if (reading.Record.Space == MapSpaces.PointyHex) return new CallState(await PointyHexDrawingAsync(reading, window, at, radius, mark));
-			var drawing = new StringBuilder();
-			for (var y = at.Y + radius; y >= at.Y - radius; y--)
+			WorldFieldList<WorldPlaceField>? fields = null;
+			if (Arg(parser, 6) is { Length: > 0 } names)
 			{
-				if (y != at.Y + radius) drawing.Append('\n');
-				for (var x = at.X - radius; x <= at.X + radius; x++)
-				{
-					if (x == at.X && y == at.Y && mark.Length > 0)
-					{
-						drawing.Append(mark);
-						continue;
-					}
-					drawing.Append(await GlyphAsync(reading, window, x, y));
-				}
+				fields = WorldFieldList<WorldPlaceField>.Parse(names, WorldPlaceField.Type, WorldPlaceFields.All);
+				if (fields is null) return new CallState(BadField);
 			}
-			return new CallState(drawing.ToString());
+
+			if (TooMany(levels, (2 * radius + 1) * (2 * radius + 1))) return new CallState(BadLevels);
+			var view = View(reading, levels, fields, at.X - radius, at.Y - radius, at.X + radius, at.Y + radius);
+			if (fields is { Json: true })
+				return await LayersJsonAsync(parser, view, levels, async (layer, left) =>
+					left.Take(mark.Length) ? await RowsJsonAsync(parser, reading, layer, at, radius, mark, fields, left) : null);
+			return await LayersAsync(parser, view, levels, 10, "\n\n", async (layer, left) => !left.Take(mark.Length) ? null : fields is not null
+				? await RowsAsync(parser, reading, layer, at, radius, mark, fields, left)
+				: MarkupText.Plain(reading.Record.Space switch
+				{
+					MapSpaces.Hex => await HexDrawingAsync(reading, layer, at, radius, mark),
+					MapSpaces.PointyHex => await PointyHexDrawingAsync(reading, layer, at, radius, mark),
+					_ => await SquareDrawingAsync(reading, layer, at, radius, mark),
+				}));
 		});
+
+	/// <summary>
+	/// The fields of each place in the square of side 2·radius + 1 around <paramref name="at"/>, row by row, north first; null when they do not fit in <paramref name="left"/>.
+	/// On a hex map a place more than <paramref name="radius"/> steps away is empty, so an element's position always names
+	/// its place.
+	/// </summary>
+	private static async ValueTask<MarkupText?> RowsAsync(IMUSHCodeParser parser, Reading reading, WorldView view, WorldPosition at,
+		int radius, string mark, WorldFieldList<WorldPlaceField> fields, OutputRoom left)
+	{
+		var separator = Separator(parser, 7, "|");
+		var fieldSeparator = Separator(parser, 9, FieldSeparator);
+		var rows = new List<MarkupText>(2 * radius + 1);
+		for (var dy = radius; dy >= -radius; dy--)
+		{
+			var row = new List<MarkupText>(2 * radius + 1);
+			for (var dx = -radius; dx <= radius; dx++)
+			{
+				var element = dx == 0 && dy == 0 && mark.Length > 0
+					? MarkupText.Plain(mark)
+					: await ElementAsync(parser, reading, view, Drawn(reading, view, at, dx, dy, radius), fields, fieldSeparator, left);
+				if (element is null || (dx > -radius && !left.Take(separator.Length))) return null;
+				row.Add(element);
+			}
+			rows.Add(MarkupText.Join(separator, row));
+		}
+		var rowSeparator = Separator(parser, 8, "\n");
+		return left.Take((long)rowSeparator.Length * (rows.Count - 1)) ? MarkupText.Join(rowSeparator, rows) : null;
+	}
+
+	/// <summary>
+	/// <see cref="RowsAsync"/> as JSON: an array of rows, each an array of places. The centre keeps its fields and has
+	/// <paramref name="mark"/>, when given, under <c>mark</c>.
+	/// </summary>
+	private static async ValueTask<JsonArray?> RowsJsonAsync(IMUSHCodeParser parser, Reading reading, WorldView view, WorldPosition at,
+		int radius, string mark, WorldFieldList<WorldPlaceField> fields, OutputRoom left)
+	{
+		var rows = new JsonArray();
+		for (var dy = radius; dy >= -radius; dy--)
+		{
+			var row = new JsonArray();
+			for (var dx = -radius; dx <= radius; dx++)
+			{
+				if (!await AddNodeAsync(parser, reading, view, Drawn(reading, view, at, dx, dy, radius), fields, left, row, dx == 0 && dy == 0 ? mark : ""))
+					return null;
+			}
+			rows.Add((JsonNode?)row);
+		}
+		return rows;
+	}
+
+	/// <summary>The place drawn (dx, dy) from the centre: none with nothing painted, or on a hex map out of the radius.</summary>
+	private static WorldPosition? Drawn(Reading reading, WorldView view, WorldPosition at, int dx, int dy, int radius) =>
+		reading.Record.Space is MapSpaces.Hex or MapSpaces.PointyHex && Math.Abs(dx + dy) > radius ? null : view.Top(at.X + dx, at.Y + dy);
+
+	/// <summary>The places of the square of side 2·radius + 1 around <paramref name="at"/>, north up.</summary>
+	private static async ValueTask<string> SquareDrawingAsync(Reading reading, WorldView view, WorldPosition at, int radius, string mark)
+	{
+		var drawing = new StringBuilder();
+		for (var y = at.Y + radius; y >= at.Y - radius; y--)
+		{
+			if (y != at.Y + radius) drawing.Append('\n');
+			for (var x = at.X - radius; x <= at.X + radius; x++)
+				drawing.Append(x == at.X && y == at.Y && mark.Length > 0 ? mark : await GlyphAsync(reading, view, x, y));
+		}
+		return drawing.ToString();
+	}
 
 	/// <summary>
 	/// The hex places within <paramref name="radius"/> steps of <paramref name="at"/>: column x on character 2·(x − at.X + radius),
 	/// and place (x, y) on line 2·radius − (2·(y − at.Y) + x − at.X), so north is up and each column sits half a row
 	/// above the one to its left.
 	/// </summary>
-	private static async ValueTask<string> HexDrawingAsync(Reading reading, WorldWindowRead? window, WorldPosition at, int radius, string mark)
+	private static async ValueTask<string> HexDrawingAsync(Reading reading, WorldView view, WorldPosition at, int radius, string mark)
 	{
 		// A slot per character position, so a glyph of several UTF-16 units never shifts or splits another.
 		var lines = Enumerable.Range(0, 4 * radius + 1).Select(_ => Enumerable.Repeat(" ", 4 * radius + 1).ToArray()).ToArray();
@@ -257,7 +562,7 @@ public static class WorldFunctions
 			for (var dy = Math.Max(-radius, -dx - radius); dy <= Math.Min(radius, -dx + radius); dy++)
 			{
 				var (line, column) = (2 * radius - (2 * dy + dx), 2 * (dx + radius));
-				lines[line][column] = dx == 0 && dy == 0 && mark.Length > 0 ? mark : await GlyphAsync(reading, window, at.X + dx, at.Y + dy);
+				lines[line][column] = dx == 0 && dy == 0 && mark.Length > 0 ? mark : await GlyphAsync(reading, view, at.X + dx, at.Y + dy);
 			}
 		}
 		return string.Join("\n", lines.Select(line => string.Concat(line)));
@@ -268,7 +573,7 @@ public static class WorldFunctions
 	/// radius − (y − at.Y), and place (x, y) on character 2·(x − at.X) + (y − at.Y) + 2·radius, so north is up and each
 	/// row sits a place's half-width to the right of the one below it.
 	/// </summary>
-	private static async ValueTask<string> PointyHexDrawingAsync(Reading reading, WorldWindowRead? window, WorldPosition at, int radius, string mark)
+	private static async ValueTask<string> PointyHexDrawingAsync(Reading reading, WorldView view, WorldPosition at, int radius, string mark)
 	{
 		// A slot per character position, so a glyph of several UTF-16 units never shifts or splits another.
 		var lines = Enumerable.Range(0, 2 * radius + 1).Select(_ => Enumerable.Repeat(" ", 4 * radius + 1).ToArray()).ToArray();
@@ -277,17 +582,16 @@ public static class WorldFunctions
 			for (var dx = Math.Max(-radius, -dy - radius); dx <= Math.Min(radius, -dy + radius); dx++)
 			{
 				var (line, column) = (radius - dy, 2 * dx + dy + 2 * radius);
-				lines[line][column] = dx == 0 && dy == 0 && mark.Length > 0 ? mark : await GlyphAsync(reading, window, at.X + dx, at.Y + dy);
+				lines[line][column] = dx == 0 && dy == 0 && mark.Length > 0 ? mark : await GlyphAsync(reading, view, at.X + dx, at.Y + dy);
 			}
 		}
 		return string.Join("\n", lines.Select(line => string.Concat(line)));
 	}
 
-	private static async ValueTask<string> GlyphAsync(Reading reading, WorldWindowRead? window, int x, int y)
-	{
-		if (window is null || !window.Cells.TryGetValue((x, y), out var cell) || reading.Record.Type(cell.Terrain) is not { } type) return " ";
-		return (await reading.Legend.TerrainAsync(type)).Glyph;
-	}
+	private static async ValueTask<string> GlyphAsync(Reading reading, WorldView view, int x, int y) =>
+		view.Top(x, y) is { } at && reading.Record.Type(view.Cell(at).Terrain) is { } type
+			? (await reading.Legend.TerrainAsync(type)).Glyph
+			: " ";
 
 	/// <summary>
 	/// worldroom(&lt;map&gt;, &lt;x&gt;, &lt;y&gt;[, &lt;z&gt;]), or worldroom(&lt;map&gt;, &lt;x&gt;,&lt;y&gt;,&lt;z&gt;) with the
@@ -312,12 +616,12 @@ public static class WorldFunctions
 		});
 
 	/// <summary>
-	/// worldplace(&lt;room&gt;[, &lt;field&gt;]): where a room stands: <c>coords</c> (the default, as <c>x,y,z</c>),
+	/// worldplace(&lt;room&gt;[, &lt;fields&gt;[, &lt;osep&gt;]]): where a room stands: <c>coords</c> (the default, as <c>x,y,z</c>),
 	/// <c>x</c>, <c>y</c>, <c>z</c>, <c>map</c>, <c>id</c> or <c>permanent</c> (1 when it was placed there to stay). Empty
-	/// for a room on no world map. Needs to examine the room, or be in it.
+	/// (null as JSON) for a room on no world map. Needs to examine the room, or be in it.
 	/// </summary>
-	[SharpFunction(Name = "worldplace", MinArgs = 1, MaxArgs = 2, Flags = FunctionFlags.Regular,
-		ParameterNames = ["room", "field"])]
+	[SharpFunction(Name = "worldplace", MinArgs = 1, MaxArgs = 3, Flags = FunctionFlags.Regular,
+		ParameterNames = ["room", "fields", "osep"])]
 	public static async ValueTask<CallState> WorldPlace(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var executor = await WorldMaps.ExecutorAsync(parser);
@@ -326,25 +630,25 @@ public static class WorldFunctions
 			async room =>
 			{
 				if (!room.IsRoom) return new CallState(NotARoom);
-				var field = Arg(parser, 1) is { Length: > 0 } given ? given.ToLowerInvariant() : "coords";
-				if (field is not ("coords" or "x" or "y" or "z" or "map" or "id" or "permanent")) return new CallState(BadField);
+				if (WorldFieldList<StandField>.Parse(Arg(parser, 1), StandField.Coords) is not { } fields) return new CallState(BadField);
 				var dbref = room.Object().DBRef;
 				var inside = (await executor.Where()).Object().DBRef.Number == dbref.Number;
 				if (!inside && !await parser.ServiceProvider.GetRequiredService<IPermissionService>().CanExamine(executor, room))
 					return new CallState(ErrorMessages.Returns.PermissionDenied);
-				if (parser.ServiceProvider.GetRequiredService<WorldStore>().Room(dbref) is not { } stands) return new CallState("");
+				if (parser.ServiceProvider.GetRequiredService<WorldStore>().Room(dbref) is not { } stands)
+					return new CallState(fields.Json ? "null" : "");
 				var map = new DBRef((int)stands.Map, stands.MapCreated);
 				var at = new WorldPosition(stands.X, stands.Y, stands.Z);
-				return field switch
+				return Result(parser, fields, [.. fields.Fields.Select(field => (field, field switch
 				{
-					"x" => new CallState(at.X.ToString()),
-					"y" => new CallState(at.Y.ToString()),
-					"z" => new CallState(at.Z.ToString()),
-					"map" => new CallState(new DBRef(map.Number).ToString()),
-					"id" => new CallState(WorldPlaceId.Of(map, at.X, at.Y, at.Z)),
-					"permanent" => new CallState(stands.Permanent),
-					_ => new CallState(at.ToString()),
-				};
+					StandField.X => (WorldValue)at.X,
+					StandField.Y => at.Y,
+					StandField.Z => at.Z,
+					StandField.Map => new DBRef(map.Number).ToString(),
+					StandField.Id => WorldPlaceId.Of(map, at.X, at.Y, at.Z),
+					StandField.Permanent => stands.Permanent,
+					_ => at.ToString(),
+				}))], 2);
 			});
 	}
 }

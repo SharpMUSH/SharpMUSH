@@ -1074,6 +1074,20 @@
     height: auto;
 }
 
+/* Pictures side by side, linked or not, are a map's tiles: they fill their line, so the rows of a map meet. :where()
+   keeps this weaker than the alignment a picture asks for itself (data-align). */
+.terminal-line img.ms-image:where(
+    :has(+ img.ms-image),
+    img.ms-image + *,
+    :has(+ a > img.ms-image),
+    img.ms-image + a > *,
+    a:has(+ img.ms-image) > *,
+    a:has(> img.ms-image) + *,
+    a:has(+ a > img.ms-image) > *,
+    a:has(> img.ms-image) + a > *) {
+    vertical-align: bottom;
+}
+
 /* A character the terminal font lacks, in a cell of the width the server counted for it (glyph-cells.js), so a fallback
    font's wider or narrower glyph does not shift the rest of the row. The glyph sits in the middle; one wider than its
    cell is scaled down to fit by the script. */
