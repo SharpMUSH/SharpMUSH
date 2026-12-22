@@ -46,6 +46,8 @@ public partial class Functions
 		.Choice("labels", LabelPlaces, (laid, beside) => WithFillable(laid, fillable => fillable with { Form = fillable.Form with { LabelsBeside = beside } }))
 		// Read before the form is kept (FormLock): who may send it is the game's to check, not the layout's.
 		.Text("lock", (laid, _) => laid)
+		// Read before the form is laid out: the command a client without forms is pointed at.
+		.Text("fill", (laid, _) => laid)
 		.Width((laid, width) => laid with { Width = width })
 		.Theme(laid => laid.ReadTheme, (laid, theme) => laid with { Theme = theme });
 
@@ -142,40 +144,41 @@ public partial class Functions
 		choices.Distinct(StringComparer.OrdinalIgnoreCase).Count() == choices.Length;
 
 	/// <summary>
-	/// <c>form(&lt;command&gt;, &lt;button&gt;, &lt;options&gt;, &lt;fill command&gt;, &lt;field1&gt;[, ... &lt;fieldN&gt;])</c>
+	/// <c>form(&lt;options&gt;, &lt;command&gt;, &lt;button&gt;, &lt;field1&gt;[, ... &lt;fieldN&gt;])</c>
 	/// — a form that, sent, runs &lt;command&gt; as the player typing it, <c>%0</c>-<c>%9</c> in it replaced by the
-	/// answers. The command is not evaluated here: it is kept as written. &lt;fill command&gt; is what a client that draws
-	/// no forms is pointed at, with the form's id after it; empty, it is <c>@fill</c>.
+	/// answers. The command is not evaluated here: it is kept as written. The options' <c>fill</c> is what a client that
+	/// draws no forms is pointed at, with the form's id after it; unset, it is <c>@fill</c>.
 	/// </summary>
-	[SharpFunction(Name = "form", MinArgs = 5, MaxArgs = 4 + MaxFormFields, Flags = FunctionFlags.NoParse,
-		ParameterNames = ["command", "button", "options", "fill command", "field..."])]
+	[SharpFunction(Name = "form", MinArgs = 4, MaxArgs = 3 + MaxFormFields, Flags = FunctionFlags.NoParse,
+		ParameterNames = ["options", "command", "button", "field..."])]
 	public async ValueTask<CallState> Form(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var raw = parser.CurrentState.ArgumentList;
-		var command = Unbraced(raw[0].Message?.ToPlainText().Trim() ?? "");
+		var command = Unbraced(raw[1].Message?.ToPlainText().Trim() ?? "");
 		if (command.Length == 0 || command.Any(char.IsControl)) return new CallState("#-1 A FORM NEEDS A COMMAND");
 		var evaluated = new List<MString>();
-		for (var index = 1; index < raw.Count; index++)
+		for (var index = 0; index < raw.Count; index++)
 		{
+			if (index == 1) continue;
 			var result = await raw[index].GetParsedResultAsync();
 			evaluated.Add(result.Message ?? MarkupText.Empty);
 		}
-		return await FormOf(parser, new FormCommand(command), evaluated[0], evaluated[1], evaluated[2], evaluated.Skip(3).ToList());
+		return await FormOf(parser, new FormCommand(command), evaluated[0], evaluated[1], evaluated.Skip(2).ToList());
 	}
 
 	/// <summary>
-	/// <c>formtrigger(&lt;object&gt;/&lt;attribute&gt;, &lt;button&gt;, &lt;options&gt;, &lt;fill command&gt;, &lt;field1&gt;[, ... &lt;fieldN&gt;])</c>
+	/// <c>formtrigger(&lt;options&gt;, &lt;object&gt;/&lt;attribute&gt;, &lt;button&gt;, &lt;field1&gt;[, ... &lt;fieldN&gt;])</c>
 	/// — a form that, sent, queues the attribute on its object as <c>@trigger</c> does: <c>%0</c>-<c>%9</c> the answers
-	/// as given, <c>%#</c> the player who sent it. Whoever calls it must control the object. Its fill command is as
+	/// as given, <c>%#</c> the player who sent it. Whoever calls it must control the object. Its options are
 	/// <c>form()</c>'s.
 	/// </summary>
-	[SharpFunction(Name = "formtrigger", MinArgs = 5, MaxArgs = 4 + MaxFormFields, Flags = FunctionFlags.Regular,
-		ParameterNames = ["object/attribute", "button", "options", "fill command", "field..."])]
+	[SharpFunction(Name = "formtrigger", MinArgs = 4, MaxArgs = 3 + MaxFormFields, Flags = FunctionFlags.Regular,
+		ParameterNames = ["options", "object/attribute", "button", "field..."])]
 	public async ValueTask<CallState> FormTrigger(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var args = parser.CurrentState.ArgumentsOrdered;
 		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
-		if (HelperFunctions.SplitObjectAndAttr(Arg(args, 0).ToPlainText().Trim()) is not { Object: var name, Attribute: { Length: > 0 } attribute })
+		if (HelperFunctions.SplitObjectAndAttr(Arg(args, 1).ToPlainText().Trim()) is not { Object: var name, Attribute: { Length: > 0 } attribute })
 			return new CallState(string.Format(ErrorMessages.Returns.BadArgumentFormat, "FORMTRIGGER"));
 		switch (await LocateService.LocateAndNotifyIfInvalidWithCallState(parser, executor, executor, name, LocateFlags.All))
 		{
@@ -186,18 +189,18 @@ public partial class Functions
 				if (await AttributeService.GetAttributeAsync(executor, target, attribute, IAttributeService.AttributeMode.Read, parent: true) is not SharpAttribute[])
 					return new CallState(ErrorMessages.Returns.NoSuchAttribute);
 				return await FormOf(parser, new Library.Models.Forms.FormTrigger(target.Object().DBRef, attribute.ToUpperInvariant()),
-					Arg(args, 1), Arg(args, 2), Arg(args, 3), [.. Rest(args, 4)]);
+					Arg(args, 0), Arg(args, 2), [.. Rest(args, 3)]);
 			default:
 				return new CallState(ErrorMessages.Returns.NotFound);
 		}
 	}
 
 	/// <summary>The form kept and laid out: on a card unless its options say otherwise.</summary>
-	private async ValueTask<CallState> FormOf(IMUSHCodeParser parser, FormAction action, MString buttonText, MString options, MString fillText, IReadOnlyList<MString> fieldArgs)
+	private async ValueTask<CallState> FormOf(IMUSHCodeParser parser, FormAction action, MString options, MString buttonText, IReadOnlyList<MString> fieldArgs)
 	{
 		var button = buttonText.ToPlainText().Trim();
 		if (button.Length == 0 || button.Any(char.IsControl)) return new CallState("#-1 A FORM NEEDS A BUTTON");
-		var fill = fillText.ToPlainText().Trim() is { Length: > 0 } written ? written : "@fill";
+		var fill = OptionText(options, "fill") is { Length: > 0 } written ? written : "@fill";
 		if (fill.Any(char.IsControl)) return new CallState("#-1 INVALID FILL COMMAND");
 		if (fieldArgs.Count is 0 or > MaxFormFields) return new CallState("#-1 A FORM TAKES 1 TO 10 FIELDS");
 		var drafts = new List<FieldDraft>(fieldArgs.Count);
@@ -269,15 +272,19 @@ public partial class Functions
 	/// </summary>
 	private async ValueTask<FoundResult<string>> FormLock(AnySharpObject executor, MString options)
 	{
-		if (OptionObject.Read(options) is not IReadOnlyList<OptionObject.Member> members
-			|| members.FirstOrDefault(member => member.Key == "lock") is not { } member
-			|| member.Value.ToPlainText().Trim() is not { Length: > 0 } key) return new NotFound();
+		if (OptionText(options, "lock") is not { Length: > 0 } key) return new NotFound();
 		return await LockService.BindAsync(key, executor) switch
 		{
 			string bound => bound,
 			_ => new Error<string>(ErrorMessages.Returns.InvalidLock),
 		};
 	}
+
+	/// <summary>The text of option <paramref name="key"/> in <paramref name="options"/>, trimmed; null when it is not there.</summary>
+	private static string? OptionText(MString options, string key) =>
+		OptionObject.Read(options) is IReadOnlyList<OptionObject.Member> members && members.FirstOrDefault(member => member.Key == key) is { } member
+			? member.Value.ToPlainText().Trim()
+			: null;
 
 	/// <summary>
 	/// <paramref name="form"/> kept under its id: the first eight hex digits of a hash of what it holds and who wrote it,

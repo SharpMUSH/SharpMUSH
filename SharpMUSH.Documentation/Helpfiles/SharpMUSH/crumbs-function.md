@@ -22,6 +22,8 @@ Where a reader is, as the path to it: `Wiki > Rules > Combat`, the last item the
 
 A UTF-8 terminal and the portal separate the items with an angle quote. A trail too wide for the reader keeps its first and last items and draws the ones between as an ellipsis (`...` without UTF-8). A screen reader hears `Wiki, Rules, Combat, current page`. The web portal draws a breadcrumb bar.
 
+To give the trail options, such as a `"class"` for the portal's stylesheet, use [LCRUMBS()]: crumbs() takes any number of items, so it has no place for them.
+
 - [crumbs() examples]: plain items and items that are links
 
 ::: seealso

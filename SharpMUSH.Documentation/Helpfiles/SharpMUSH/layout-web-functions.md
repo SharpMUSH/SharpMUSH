@@ -176,7 +176,7 @@ Options (the last argument, which may be empty):
 
 `areas(<options>, <template>, <name1>, <block1>[, ... <nameN>, <blockN>])`
 
-Blocks in the named regions of *<template>*, as a page lays out a sheet: `|` splits the rows and spaces the regions, and a name repeated spans those cells. Each block may be any layout, a [CARD()] included. The portal draws a grid; a telnet client rows and columns, and the regions one under another in template order when too narrow, as a screen reader hears them. [GRID()] with `"template"` does the same for a list.
+Blocks in the named regions of *<template>*, as a page lays out a sheet: `|` splits the rows and spaces the regions; a repeated name spans those cells. Each block may be any layout, a [CARD()] included. The portal draws a grid; a telnet client rows and columns, or the regions in template order when too narrow, as a screen reader hears them. [GRID()] with `"template"` does the same for a list.
 
 Options (the first argument, which may be empty):
 - `"gap":<n>` - spaces between the columns; two by default.
@@ -185,7 +185,7 @@ Options (the first argument, which may be empty):
 - `"theme":"<theme>"` and `"width":<n>` - see [LAYOUT FUNCTIONS].
 - `"class":"<names>"` and `"id":"<name>"` - see [LAYOUT NAMES].
 
-In the portal each region keeps its name: the region `side` is the grid area `side` with the class `ms-area-side`, so a stylesheet can lay the same regions out another way, such as `.ms-c-sheet .ms-areas { grid-template-areas: "head" "main" "side"; grid-template-columns: 1fr; }`. A name that starts with a letter and holds only letters, digits, `-` and `_` keeps it; any other is numbered.
+In the portal the region `side` is the grid area `side` with the class `ms-area-side`, so a stylesheet can rearrange regions by name (see [LAYOUT NAMES]). A name of letters, digits, `-` and `_`, starting with a letter, is kept; any other is numbered.
 
 A region that is not a rectangle, or rows of different lengths, are `#-1 INVALID AREA TEMPLATE`; a name the template lacks is `#-1 NO SUCH AREA`.
 
@@ -199,7 +199,7 @@ Str 15               Fighter 3
 # Layout Names
 <!-- since: unreleased -->
 
-The layout functions that draw a block from JSON options take `"class"` and `"id"` options: box(), card(), rule(), flex(), fields(), tree(), grid(), areas(), bullets(), gauge(), details(), steps(), timeline(), tabs(), gallery(), datatable(), chart(), graph(), video() and form() (and their `l` forms). when(), tip() and copy() mark text rather than draw a block, and take none. They are names a stylesheet in the portal can find a block by: a Custom portal theme's, or a package's. `"class":"sheet wide"` gives it the classes `ms-c-sheet` and `ms-c-wide`, and `"id":"abilities"` the id `ms-id-abilities`, on the element the portal draws it as. Each name starts with a letter and holds letters, digits, `-` and `_`; a block takes eight classes at most. Telnet clients and screen readers ignore them.
+The layout functions that draw a block from JSON options take `"class"` and `"id"` options: box(), card(), rule(), flex(), fields(), tree(), grid(), areas(), bullets(), gauge(), details(), steps(), timeline(), tabs(), gallery(), datatable(), chart(), graph(), video(), form(), callout(), stat(), pager() and figure() (and their `l` forms, lcrumbs() included). image() takes them too, on the picture. when(), tip() and copy() mark text rather than draw a block, and take none. They are names a stylesheet in the portal can find a block by: a Custom portal theme's, or a package's. `"class":"sheet wide"` gives it the classes `ms-c-sheet` and `ms-c-wide`, and `"id":"abilities"` the id `ms-id-abilities`, on the element the portal draws it as. Each name starts with a letter and holds letters, digits, `-` and `_`; a block takes eight classes at most. Telnet clients and screen readers ignore them. An areas() region is also its grid area, so `.ms-c-sheet .ms-areas { grid-template-areas: "head" "main" "side"; grid-template-columns: 1fr; }` stacks a sheet's regions.
 
 ```sharp
 > think card(15,Strength,,{{"class":"ability","id":"str","width":20}})

@@ -22,17 +22,19 @@ Two version numbers matter:
   arrows, and `mermaid_json()` reads a flowchart into JSON; `video()` plays a clip in the portal and shows its caption
   and address elsewhere; `areas()` and grid()'s `template` option place blocks in named regions, and areas()'s
   `joined` draws them in one box with shared edges.
-- Every layout function takes `class` and `id`, names a portal stylesheet can find it by. `datatable()` takes `sort`
+- Every layout function takes `class` and `id`, names a portal stylesheet can find it by: `callout()`, `stat()`,
+  `pager()`, `figure()` and `lcrumbs()` through a new last `<options>` argument, which also takes `width` and `theme`,
+  and `image()` through a sixth. `datatable()` takes `sort`
   and `filter` (portal; a cell holding a moment sorts by the moment) and `sets` (a narrow table's rows side by side
   under repeated headings), `flex()` takes `wrap` and `tree()` takes
   `layout`.
 - `gallery()` shows pictures side by side, each `image()` with its caption: a grid of tiles in the portal, as many
-  tiles across as fit in a terminal that draws pictures, and each picture or description with its caption elsewhere.
+  tiles across as fit in a terminal that draws pictures, and each picture or description with its caption elsewhere. `lgallery()` takes the items in one list.
 - `card()` and `box()` take a `picture` option, a picture the portal lays behind them under a veil; `box()` also takes
   `background`, the tone tint `card()` has. `image()` takes a fifth argument, `left`, `right`, `top`, `middle` or
   `bottom`, which the portal, MXP and Pueblo follow.
-- `form()` and `formtrigger()` draw a form a player fills in and sends, its fields from `field()` (text, number,
-  choice, check or several lines). Sent, a form runs its command as the player typing it, or its attribute as
+- `form(<options>, <command>, <button>, <field>…)` and `formtrigger()` draw a form a player fills in and sends, its
+  fields from `field()` (text, number, choice, check or several lines). Sent, a form runs its command as the player typing it, or its attribute as
   `@trigger` does, with `%0`-`%9` the answers. The portal draws the form; everyone else gets the fields in words
   and `@fill <id>`, which asks for each answer in turn, or a fill command of the game's own. Forms are kept in the
   world, so an old copy still works, and the game checks every answer when one comes back. World format 4: a 1.2
@@ -45,6 +47,8 @@ Two version numbers matter:
 
 ### Fixed
 
+- In Play and the web terminal, a character the terminal font lacks (an emoji, `⚔`, `⇒`) no longer shifts the rest of
+  its row: it is drawn in a cell of the width the game counted for it, so maps, tables and ANSI art stay lined up.
 - An MXP client that answers the game's question about what it renders now gets the link side of `iflink()`; the game
   never asked it about `SEND`, so it always got the text for clients without links.
 - In Play and the web terminal, a right-click on a command menu (such as a message's subject in `@mail`) opens the menu instead of the browser's own. A right-click or the menu key lists the menu even when it has one command, so it never runs a command by itself. A command menu now looks different from a command link: a solid underline and the menu pointer, where a link keeps its dotted underline.

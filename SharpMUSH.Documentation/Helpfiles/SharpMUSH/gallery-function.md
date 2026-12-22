@@ -33,9 +33,12 @@ Pictures side by side, each with a caption under it: the cast of a scene, the ro
 An item with no picture in it returns `#-1 GALLERY ITEMS MUST HOLD A PICTURE`. Since [IMAGE()] returns words for a host `image_hosts` refuses, such an item returns it too.
 
 - [gallery() options]: width, tile size and theme
-- [gallery() examples]: two portraits, an item with no picture
+- [gallery() examples]: two portraits, an item with no picture, one list
+
+[LGALLERY()] takes the items in one list instead.
 
 ::: seealso
+- [LGALLERY()]
 - [IMAGE()]
 - [FIGURE()]
 - [CARD()]

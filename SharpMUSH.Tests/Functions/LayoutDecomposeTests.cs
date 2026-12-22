@@ -60,11 +60,11 @@ public class LayoutDecomposeTests
 	[Arguments("card(Body,,,{{\"picture\":\"https://example.test/c.png\"}})", "[card(Body,,,{{\"picture\":\"https://example.test/c.png\"}})]")]
 	[Arguments("box(Hi,,12,{{\"background\":\"info\",\"picture\":\"https://example.test/c.png\"}})", "[box(Hi,,12,{{\"background\":\"info\",\"picture\":\"https://example.test/c.png\"}})]")]
 	[Arguments("gallery({{\"tile\":12}},image(a.png,A gull)Gull,image(b.png,A tern,,,left))", "[gallery({{\"tile\":12}},[image(a.png,A gull)]Gull,[image(b.png,A tern,,,left)])]")]
-	[Arguments("form(@emit {Hi %0, %1},Send,{{\"title\":\"Hello\"}},,field(text,Name,{{\"required\":true}}),field(choice,Where,Guild|Docks))", "[form({@emit {Hi %0, %1}},Send,{{\"title\":\"Hello\"}},,[field(text,Name,{{\"required\":true}})],[field(choice,Where,Guild|Docks)])]")]
-	[Arguments("form(+x %0,Go,{{\"card\":false}},,field(check,Armed))", "[form({+x %0},Go,{{\"card\":false}},,[field(check,Armed)])]")]
-	[Arguments("form(+x %0,Go,,+x/fill,field(check,Armed))", "[form({+x %0},Go,,+x/fill,[field(check,Armed)])]")]
-	[Arguments("form(+x %0,Go,{{\"button\":\"error\",\"labels\":\"beside\"}},,field(text,Code,{{\"hint\":\"Two letters.\",\"width\":4}}))",
-		"[form({+x %0},Go,{{\"button\":\"error\",\"labels\":\"beside\"}},,[field(text,Code,{{\"hint\":\"Two letters.\",\"width\":4}})])]")]
+	[Arguments("form({{\"title\":\"Hello\"}},@emit {Hi %0, %1},Send,field(text,Name,{{\"required\":true}}),field(choice,Where,Guild|Docks))", "[form({{\"title\":\"Hello\"}},{@emit {Hi %0, %1}},Send,[field(text,Name,{{\"required\":true}})],[field(choice,Where,Guild|Docks)])]")]
+	[Arguments("form({{\"card\":false}},+x %0,Go,field(check,Armed))", "[form({{\"card\":false}},{+x %0},Go,[field(check,Armed)])]")]
+	[Arguments("form({{\"fill\":\"+x/fill\"}},+x %0,Go,field(check,Armed))", "[form({{\"fill\":\"+x/fill\"}},{+x %0},Go,[field(check,Armed)])]")]
+	[Arguments("form({{\"button\":\"error\",\"labels\":\"beside\"}},+x %0,Go,field(text,Code,{{\"hint\":\"Two letters.\",\"width\":4}}))",
+		"[form({{\"button\":\"error\",\"labels\":\"beside\"}},{+x %0},Go,[field(text,Code,{{\"hint\":\"Two letters.\",\"width\":4}})])]")]
 	[Arguments("stat(42,Players,up 3,success)", "[stat(42,Players,up 3,success)]")]
 	[Arguments("stat(42,Players)", "[stat(42,Players)]")]
 	[Arguments("steps(2,Name|Concept|Sheet,|)", "[steps(2,Name Concept Sheet)]")]

@@ -48,7 +48,7 @@ public static class TagwrapPolicy
 	public static readonly FrozenSet<string> PortalElementAttributes = FrozenSet.Create(StringComparer.OrdinalIgnoreCase,
 		"aria-haspopup", "data-align", "data-commands", "role", "tabindex",
 		"datetime", "data-style", "data-zone", "data-format", "data-ahead", "data-past",
-		"data-hover-host", "data-hover-card", "data-tip", "popover", "data-copy", "aria-label", "aria-live");
+		"data-hover-host", "data-hover-card", "data-tip", "popover", "data-copy", "aria-label", "aria-live", "id");
 
 	/// <summary>
 	/// The elements the portal also keeps, beyond <see cref="Tags"/>, for the marks the game writes itself: a moment

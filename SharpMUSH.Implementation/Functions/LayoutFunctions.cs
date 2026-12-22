@@ -243,13 +243,13 @@ public partial class Functions
 	}
 
 	/// <summary>
-	/// <c>figure(&lt;address&gt;[, &lt;description&gt;[, &lt;art&gt;[, &lt;float&gt;[, &lt;beside&gt;[, &lt;width&gt;]]]]])</c>
+	/// <c>figure(&lt;address&gt;[, &lt;description&gt;[, &lt;art&gt;[, &lt;float&gt;[, &lt;beside&gt;[, &lt;width&gt;[, &lt;options&gt;]]]]]])</c>
 	/// — a picture with the text art a terminal shows instead of it, and, floated <c>left</c> or
 	/// <c>right</c>, text that flows round it. The picture is shown only when the caller may show
 	/// pictures (as <c>image()</c>: Send_Image or Send_OOB) and <c>image_hosts</c> allows its host;
 	/// otherwise the art is.
 	/// </summary>
-	[SharpFunction(Name = "figure", MinArgs = 1, MaxArgs = 6, Flags = FunctionFlags.Regular, ParameterNames = ["address", "description", "art", "float", "beside", "width"])]
+	[SharpFunction(Name = "figure", MinArgs = 1, MaxArgs = 7, Flags = FunctionFlags.Regular, ParameterNames = ["address", "description", "art", "float", "beside", "width", "options"])]
 	public async ValueTask<CallState> Figure(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var args = parser.CurrentState.ArgumentsOrdered;
@@ -264,7 +264,6 @@ public partial class Functions
 			_ => null,
 		};
 		if (side is not { } floated) return new CallState(ErrorMessages.Returns.InvalidArgument);
-		if (LayoutWidth(parser, Arg(args, 5)) is not (int width, bool fluid)) return new CallState(ErrorMessages.Returns.ArgRange);
 
 		var shown = address.Length > 0
 			&& await CanSendImage(await parser.CurrentState.KnownExecutorObject(Mediator))
@@ -274,7 +273,7 @@ public partial class Functions
 		var beside = Arg(args, 4);
 
 		var figure = new Figure(image, Arg(args, 2)) { Float = floated, Beside = beside.Length == 0 ? null : Body(beside) };
-		return new CallState(Build(figure, width, fluid));
+		return Laidout(parser, PieceOptions<Figure>.Schema, Arg(args, 6), figure, Arg(args, 5));
 	}
 
 	/// <summary>

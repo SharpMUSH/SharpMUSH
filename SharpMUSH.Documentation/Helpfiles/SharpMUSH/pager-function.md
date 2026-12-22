@@ -16,11 +16,11 @@
 -->
 # pager()
 
-`pager(<page>, <pages>[, <previous>[, <next>[, <output delimiter>]]])`
+`pager(<page>, <pages>[, <previous>[, <next>[, <output delimiter>[, <options>]]]])`
 
 The line under a long listing: `Page 3 of 7` between *<previous>* and *<next>*, which are whatever the code writes for the pages either side, usually a [CMDLINK()] or the command to type. An empty one is left out, as on the first and last pages. *<page>* and *<pages>* are whole numbers from 1, *<page>* no more than *<pages>*, or it returns `#-1 ARGUMENT OUT OF RANGE`.
 
-Given *<output delimiter>*, even an empty one, it returns the three parts as a list split by it instead of a line, for the code to place with [ELEMENTS()] or [EXTRACT()].
+Given *<output delimiter>*, even an empty one, it returns the three parts as a list split by it instead of a line, for the code to place with [ELEMENTS()] or [EXTRACT()]. Left empty with *<options>* after it, it draws the line. *<options>* takes `"width"`, `"theme"`, `"class"` and `"id"`, as the other layout functions do; see [LAYOUT NAMES].
 
 A screen reader hears the count first, then each of the others on its own line. The web portal draws them as buttons either side of the count.
 

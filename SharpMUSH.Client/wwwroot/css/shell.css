@@ -1066,6 +1066,25 @@
     height: auto;
 }
 
+/* A character the terminal font lacks, in a cell of the width the server counted for it (glyph-cells.js), so a fallback
+   font's wider or narrower glyph does not shift the rest of the row. The glyph sits in the middle; one wider than its
+   cell is scaled down to fit by the script. */
+.terminal-line .ms-cell {
+    display: inline-block;
+    width: 1ch;
+    text-align: center;
+    white-space: pre;
+}
+
+.terminal-line .ms-cell[data-cells="2"] {
+    width: 2ch;
+}
+
+.terminal-line .ms-cell-glyph {
+    display: inline-block;
+    transform-origin: center;
+}
+
 /* One the game gives no size, as a Discord image has none, stops at Play's max picture size (--picture-size, in the
    output's font size). A sized picture keeps its size, and a box's picture (.ms-figure-image) its place in the box. */
 .terminal-line img.ms-image:not([width]):not([height]),

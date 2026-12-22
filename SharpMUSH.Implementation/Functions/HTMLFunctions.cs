@@ -305,9 +305,9 @@ public partial class Functions
 	///
 	/// <para>Put it inside <c>cmdlink()</c> to make it a picture that runs a command. <c>&lt;align&gt;</c> is <c>left</c> or
 	/// <c>right</c> to float it with the text after it beside it, or <c>top</c>, <c>middle</c> or <c>bottom</c> to set it in
-	/// its line at that height.</para>
+	/// its line at that height. &lt;options&gt; takes <c>class</c> and <c>id</c>, names the portal's stylesheet finds it by.</para>
 	/// </summary>
-	[SharpFunction(Name = "image", MinArgs = 1, MaxArgs = 5, Flags = FunctionFlags.Regular, Restrict = [PortalPermission.GameWizard, SendOob, SendImage], ParameterNames = ["address", "description", "width", "height", "align"])]
+	[SharpFunction(Name = "image", MinArgs = 1, MaxArgs = 6, Flags = FunctionFlags.Regular, Restrict = [PortalPermission.GameWizard, SendOob, SendImage], ParameterNames = ["address", "description", "width", "height", "align", "options"])]
 	public async ValueTask<CallState> Image(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var args = parser.CurrentState.ArgumentsOrdered;
@@ -332,14 +332,27 @@ public partial class Functions
 			align = named;
 		}
 
+		if (ImageNamesSchema.Apply(args.TryGetValue("5", out var optionsArg) ? optionsArg.Message ?? MarkupText.Empty : MarkupText.Empty, PageName.None) is not PageName names)
+		{
+			return new CallState(ErrorMessages.Returns.InvalidArgument);
+		}
+
 		// A host image_hosts refuses is written as a client with no pictures shows it: the words.
 		if (!ImageAllowed(address))
 		{
 			return new CallState(description is { Length: > 0 } ? description : address);
 		}
 
-		return new CallState(MarkupText.Image(address, description, width, height, align));
+		var picture = new ImageMarkup(address, description, width, height, align)
+		{
+			Classes = names.Classes.IsDefaultOrEmpty ? null : string.Join(' ', names.Classes),
+			Id = names.Id,
+		};
+		return new CallState(MarkupText.Wrap(picture, MarkupText.Plain(description is { Length: > 0 } ? description : address)));
 	}
+
+	/// <summary>image()'s options: the <c>class</c> and <c>id</c> a page's stylesheet finds the picture by.</summary>
+	private static OptionSchema<PageName> ImageNamesSchema { get; } = Naming(OptionSchema<PageName>.Empty, names => names, (_, names) => names);
 
 	/// <summary>image()'s alignments by name.</summary>
 	private static readonly IReadOnlyDictionary<string, ImageAlign> ImageAligns = new Dictionary<string, ImageAlign>(StringComparer.OrdinalIgnoreCase)

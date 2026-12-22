@@ -197,6 +197,64 @@ public class LayoutWebFunctionTests
 	}
 
 	[Test]
+	public async Task ClassAndId_ReachThePiecesThatTakeNoOtherOptions()
+	{
+		foreach (var call in new[]
+		{
+			"stat(16,Armour Class,chain mail,,{{\"class\":\"tile\",\"id\":\"ac\"}})",
+			"callout(tip,Body,Title,{{\"class\":\"tile\",\"id\":\"ac\"}})",
+			"lcrumbs(Home|Guild|Ledger,|,{{\"class\":\"tile\",\"id\":\"ac\"}})",
+			"pager(2,5,Back,Next,,{{\"class\":\"tile\",\"id\":\"ac\"}})",
+			"figure(,A map,\\[map\\],,,,{{\"class\":\"tile\",\"id\":\"ac\"}})",
+		})
+		{
+			var html = (await Eval(call)).Render(MarkupFormat.Html);
+			await Assert.That(html).Contains("ms-c-tile");
+			await Assert.That(html).Contains("id=\"ms-id-ac\"");
+		}
+		await Assert.That(TrimLines(await Eval("stat(16,AC,,,{{\"width\":20}})"))).IsEqualTo(Lines("         16", "         AC"));
+		await Assert.That((await Eval("stat(16,AC,,,{{\"nope\":1}})")).ToPlainText()).StartsWith("#-1");
+	}
+
+	[Test]
+	public async Task Pager_AnEmptyDelimiterBeforeOptionsStillDraws()
+	{
+		await Assert.That((await Eval("pager(2,5,Back,Next,|)")).ToPlainText()).IsEqualTo("Back|Page 2 of 5|Next");
+		await Assert.That(TrimLines(await Eval("pager(2,5,Back,Next,,{{\"width\":40}})"))).IsEqualTo(TrimLines(await Eval("pager(2,5,Back,Next)")));
+	}
+
+	[Test]
+	public async Task Image_TakesAClassAndId()
+	{
+		var html = (await Eval("image(https://example.test/grass.png,~,16,16,,{{\"class\":\"tile grass\",\"id\":\"here\"}})")).Render(MarkupFormat.Html);
+		await Assert.That(html).Contains("class=\"ms-image ms-c-tile ms-c-grass\"");
+		await Assert.That(html).Contains("id=\"ms-id-here\"");
+		await Assert.That((await Eval("image(https://example.test/grass.png,~,,,,{{\"class\":\"<b>\"}})")).ToPlainText()).IsEqualTo("#-1 INVALID ARGUMENT");
+	}
+
+	[Test]
+	public async Task ListGallery_IsGalleryFromOneList()
+	{
+		await Assert.That((await Eval("lgallery(,[image(https://example.test/wren.png,Wren at the lamp)]Wren|[image(https://example.test/tam.png,Tam on the pier)]Tam,|)")).ToPlainText())
+			.IsEqualTo((await Eval("gallery(,image(https://example.test/wren.png,Wren at the lamp)Wren,image(https://example.test/tam.png,Tam on the pier)Tam)")).ToPlainText());
+		await Assert.That((await Eval("lgallery(,Just words)")).ToPlainText()).IsEqualTo("#-1 GALLERY ITEMS MUST HOLD A PICTURE");
+		await Assert.That((await Eval("lgallery(,)")).ToPlainText()).IsEqualTo("");
+	}
+
+	[Test]
+	public async Task Pieces_ComposeInsideEachOther()
+	{
+		var moment = (await Eval($"when({ChristmasEve},UTC,date)")).ToPlainText();
+		var timeline = await Eval($"timeline(,when({ChristmasEve},UTC,date),Feast)");
+		await Assert.That(timeline.ToPlainText()).Contains(moment);
+		await Assert.That(timeline.Render(MarkupFormat.Html)).Contains("<time class=\"ms-time\"");
+
+		var fields = TrimLines(await Eval("fields({{\"width\":40}},HP,gauge(7,10))"));
+		// The gauge fills what the label leaves of the line.
+		await Assert.That(fields).IsEqualTo("HP: [█████████████████████░░░░░░░░░] 70%");
+	}
+
+	[Test]
 	public async Task DataTable_SortAndFilter_ArePageControls()
 	{
 		var html = (await Eval("datatable({{\"sort\":\"2-\",\"filter\":true}},Name|Level,Ash|3,Birch|9)")).Render(MarkupFormat.Html);

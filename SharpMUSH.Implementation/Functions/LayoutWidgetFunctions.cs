@@ -320,22 +320,21 @@ public partial class Functions
 	}
 
 	/// <summary>
-	/// <c>callout(&lt;kind&gt;, &lt;body&gt;[, &lt;title&gt;])</c> — the body under a title led by the kind's icon and
+	/// <c>callout(&lt;kind&gt;, &lt;body&gt;[, &lt;title&gt;[, &lt;options&gt;]])</c> — the body under a title led by the kind's icon and
 	/// word (<c>⚠ Warning: Title</c>), beside a bar in the kind's colour: <c>note</c> (or <c>info</c>), <c>tip</c>,
 	/// <c>important</c>, <c>warning</c> (or <c>caution</c>), <c>danger</c> or <c>secret</c>, the kinds a wiki page's
 	/// <c>:::note[Title]</c> boxes take.
 	/// </summary>
-	[SharpFunction(Name = "callout", MinArgs = 2, MaxArgs = 3, Flags = FunctionFlags.Regular, ParameterNames = ["kind", "body", "title"])]
+	[SharpFunction(Name = "callout", MinArgs = 2, MaxArgs = 4, Flags = FunctionFlags.Regular, ParameterNames = ["kind", "body", "title", "options"])]
 	public ValueTask<CallState> Callout(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var args = parser.CurrentState.ArgumentsOrdered;
 		if (CalloutMarkup.Kind(Arg(args, 0).ToPlainText()) is not { } kind) return ValueTask.FromResult(new CallState("#-1 UNKNOWN CALLOUT KIND"));
-		if (LayoutWidth(parser, MarkupText.Empty) is not (int width, bool fluid)) return ValueTask.FromResult(new CallState(ErrorMessages.Returns.ArgRange));
 
 		var role = CalloutMarkup.Role(kind);
 		var body = Arg(args, 1);
 		var callout = CalloutMarkup.Build(kind, Inline(Arg(args, 2)), body.Length == 0 ? null : Body(body), HousePalette()?[role] ?? ToneMarkup.Standard(role));
-		return ValueTask.FromResult(new CallState(Build(callout, width, fluid)));
+		return ValueTask.FromResult(Laidout(parser, PieceOptions<Block>.Schema, Arg(args, 3), callout));
 	}
 
 	private static OptionSchema<Laid<Disclosure>> DetailsSchema { get; } = Named(OptionSchema<Laid<Disclosure>>.Empty)

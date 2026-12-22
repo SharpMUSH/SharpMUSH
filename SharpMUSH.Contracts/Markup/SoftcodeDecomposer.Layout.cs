@@ -164,10 +164,11 @@ public static partial class SoftcodeDecomposer
 		if (ToneMarkup.NameOf(card?.Background) is { } background) options.Text("background", background);
 		if (ToneMarkup.NameOf(fillable.Accent) is { } button) options.Text("button", button);
 		if (fillable.Form.LabelsBeside) options.Text("labels", "beside");
+		if (FillCommand(fillable) is { Length: > 0 } fill) options.Text("fill", fill);
 		if (width is { } cells) options.Number("width", cells);
 		options.Theme(theme);
 		var form = fillable.Form;
-		return Call("form", 4, [$"{{{form.Hint}}}", Escape(form.Button), options.Write(), Escape(FillCommand(fillable)), .. form.Fields.Select(FieldCall)]);
+		return Call("form", 3, [options.Write(), $"{{{form.Hint}}}", Escape(form.Button), .. form.Fields.Select(FieldCall)]);
 	}
 
 	/// <summary>
