@@ -393,7 +393,7 @@ public class LayoutFunctionTests
 			"+=========================< Quote >========================+",
 			"| Hooooo?                                                  |",
 			"+==========================================================+"));
-		await Assert.That(result.Render(MarkupFormat.Html)).Contains("<dl class=\"ms-fields\"><div class=\"ms-field\"><dt>Sex:</dt>");
+		await Assert.That(result.Render(MarkupFormat.Html)).Contains("<dl class=\"ms-fields\"><div class=\"ms-field\"><dt class=\"ms-field-label\">Sex:</dt>");
 	}
 
 	[Test]
@@ -409,6 +409,16 @@ public class LayoutFunctionTests
 			"└─ Staff",
 			"   └─ +admin"));
 		await Assert.That(result.Render(MarkupFormat.Html)).StartsWith("<div class=\"ms-layout\" style=\"max-width:30ch\"><ul class=\"ms-tree ms-guide-line\">");
+	}
+
+	[Test]
+	public async Task NamedTreesAndItemsKeepTheirShapeInsideAnother()
+	{
+		// A nested tree's items join the outer tree; a named item is sized as the item says.
+		await Assert.That(TrimLines(await Eval("tree({{\"width\":30}},node(Mail,tree({{\"class\":\"child\"}},Inbox,Sent)))")))
+			.IsEqualTo(Lines("Mail", "├─ Inbox", "└─ Sent"));
+		await Assert.That(TrimLines(await Eval("flex({{\"sep\":\" | \",\"width\":40}},flex({{\"class\":\"left\"}},item(Left,20)),item(Right,15))")))
+			.IsEqualTo(TrimLines(await Eval("flex({{\"sep\":\" | \",\"width\":40}},item(Left,20),item(Right,15))")));
 	}
 
 	[Test]
@@ -604,9 +614,9 @@ public class LayoutFunctionTests
 	[
 		"layout.md", "layout-functions.md", "layout-borders.md", "layout-themes.md", "theme-command.md",
 		"box-function.md", "bullets-function.md", "datatable-function.md", "datacolumns-function.md", "fields-function.md", "figure-function.md",
-		"card-function.md", "steps-function.md", "tabs-function.md", "timeline-function.md",
+		"card-function.md", "gallery-function.md", "form-function.md", "formtrigger-function.md", "field-function.md", "steps-function.md", "tabs-function.md", "timeline-function.md",
 		"flex-function.md", "gauge-function.md", "gradient-function.md", "notice-function.md", "rule-function.md",
-		"swatch-function.md", "tone-function.md", "tree-function.md", "callout-function.md", "details-function.md"
+		"swatch-function.md", "tone-function.md", "tree-function.md", "callout-function.md", "details-function.md", "layout-web-functions.md"
 	];
 
 	private static string[] LayoutHelp() =>

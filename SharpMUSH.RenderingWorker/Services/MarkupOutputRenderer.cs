@@ -155,7 +155,10 @@ public sealed class MarkupOutputRenderer(TerminalPictureStore? pictureStore, Con
 		// still holds the tone's span.
 		// Notices, badges and callout icons are read after it for the same reason; read before it, their text would be
 		// rebuilt without the block it was laid out from.
-		var laid = Relayout(deserialized, connection.Capabilities, reader, cells, fold);
+		var clock = ReaderClockFor(connection.Preferences?.TimeZone);
+		var laid = Relayout(deserialized, connection.Capabilities, reader, cells, fold, clock);
+		// A moment in the text around the blocks; those inside them were written in the reader's zone as they were laid out.
+		if (clock is not null) laid = laid.WithTimesIn(clock.Zone, clock.Now);
 		var ms = ToneMarkup.ForTelnet(NoticeMarkup.ForTelnet(laid, connection.Capabilities.ReadsAloud), reader?.Palette,
 			tints: depth is AnsiColorDepth.Xterm256 or AnsiColorDepth.TrueColor);
 		// The blocks were folded as they were laid out; this is the text around them.
@@ -188,6 +191,13 @@ public sealed class MarkupOutputRenderer(TerminalPictureStore? pictureStore, Con
 
 		return new RenderedOutput(Encoding.UTF8.GetBytes(text), ApplyOutputTransform: true, media);
 	}
+
+	/// <summary>
+	/// The reader's zone and the time now, for writing each <c>when()</c> moment as they read it, or null when they set no
+	/// zone (or one that no longer reads), which leaves each moment in the zone its author gave.
+	/// </summary>
+	private static ReaderClock? ReaderClockFor(string? zone) =>
+		zone is { Length: > 0 } && TimeMarkup.TryParseZone(zone, out var found) ? new ReaderClock(found, DateTimeOffset.UtcNow) : null;
 
 	/// <summary>
 	/// For a connection not written in UTF-8, the fold that replaces each character it cannot show: the game's
@@ -225,12 +235,12 @@ public sealed class MarkupOutputRenderer(TerminalPictureStore? pictureStore, Con
 	/// lays blocks out itself, so this is for every other connection.
 	/// </summary>
 	private static MarkupText Relayout(MarkupText text, ProtocolCapabilities capabilities, ReaderLook? reader,
-		Func<ImageMarkup, int, PictureCells?>? pictures, AsciiFold? fold)
+		Func<ImageMarkup, int, PictureCells?>? pictures, AsciiFold? fold, ReaderClock? clock = null)
 	{
 		if (text.Runs.IsDefaultOrEmpty) return text;
 
 		var links = FollowsLinks(capabilities);
-		var context = fold is not null || capabilities.ReadsAloud || reader is not null || pictures is not null || links
+		var context = fold is not null || capabilities.ReadsAloud || reader is not null || pictures is not null || links || clock is not null
 			? new LayoutContext
 			{
 				AsciiOnly = fold is not null,
@@ -239,7 +249,8 @@ public sealed class MarkupOutputRenderer(TerminalPictureStore? pictureStore, Con
 				Theme = reader?.Look ?? LayoutTheme.Default,
 				Tones = reader?.Tones,
 				Pictures = pictures,
-				Links = links
+				Links = links,
+				Clock = clock
 			}
 			: LayoutContext.Default;
 		return BlockLayout.Relayout(text, capabilities.Width, context);

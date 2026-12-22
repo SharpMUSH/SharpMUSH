@@ -66,6 +66,25 @@
 	display: none;
 }
 
+/* A tip() in game output: its note hangs under the marked text and turns to the other side where the screen runs out. */
+.ms-tip-note[data-hover-card="below"] {
+	top: anchor(bottom);
+	left: anchor(left);
+	margin-top: 0.3em;
+	position-try-fallbacks: flip-block, flip-inline;
+}
+
+.ms-tip-note[data-hover-card] {
+	max-width: 40ch;
+	padding: 0.4em 1ch;
+	border: 1px solid var(--border);
+	border-radius: 0.4em;
+	background: var(--surface);
+	color: var(--text);
+	box-shadow: var(--shadow-pop);
+	white-space: normal;
+}
+
 /* Menus (PopoverMenu): a popover="auto" panel in the top layer, hung from its button with anchor positioning
    (layout.js sets the anchor and the sides from the menu's Origin pair) and turned to the other side where the
    screen runs out. It sits inside its button's wrapper, so it starts from the page's own text styles, not the bar's
@@ -1063,12 +1082,60 @@
     vertical-align: bottom;
 }
 
+/* A character the terminal font lacks, in a cell of the width the server counted for it (glyph-cells.js), so a fallback
+   font's wider or narrower glyph does not shift the rest of the row. The glyph sits in the middle; one wider than its
+   cell is scaled down to fit by the script. */
+.terminal-line .ms-cell {
+    display: inline-block;
+    width: 1ch;
+    text-align: center;
+    white-space: pre;
+}
+
+.terminal-line .ms-cell[data-cells="2"] {
+    width: 2ch;
+}
+
+.terminal-line .ms-cell-glyph {
+    display: inline-block;
+    transform-origin: center;
+}
+
 /* One the game gives no size, as a Discord image has none, stops at Play's max picture size (--picture-size, in the
    output's font size). A sized picture keeps its size, and a box's picture (.ms-figure-image) its place in the box. */
 .terminal-line img.ms-image:not([width]):not([height]),
 .sharp-terminal-prompt img.ms-image:not([width]):not([height]) {
     max-width: min(100%, var(--picture-size, 100%));
     max-height: var(--picture-size, none);
+}
+
+/* A picture image() aligns: left or right floats it, with the lines after it flowing beside it; top, middle and bottom
+   set it in its line at that height. */
+.terminal-line img.ms-image[data-align="left"],
+.sharp-terminal-prompt img.ms-image[data-align="left"] {
+    float: left;
+    margin: 0 1ch .25em 0;
+}
+
+.terminal-line img.ms-image[data-align="right"],
+.sharp-terminal-prompt img.ms-image[data-align="right"] {
+    float: right;
+    margin: 0 0 .25em 1ch;
+}
+
+.terminal-line img.ms-image[data-align="top"],
+.sharp-terminal-prompt img.ms-image[data-align="top"] {
+    vertical-align: top;
+}
+
+.terminal-line img.ms-image[data-align="middle"],
+.sharp-terminal-prompt img.ms-image[data-align="middle"] {
+    vertical-align: middle;
+}
+
+.terminal-line img.ms-image[data-align="bottom"],
+.sharp-terminal-prompt img.ms-image[data-align="bottom"] {
+    vertical-align: baseline;
 }
 
 /* A web link in game output reads as one: the accent, underlined. */
@@ -1420,6 +1487,8 @@ pre.ms-preformatted:has(> [style*="background-color"]) {
 .tone:not(.tone-highlight) { color: var(--tone-ink); }
 .tone:not(.tone-highlight, .tone-tint) { --ms-fg: var(--tone-ink); }
 .ms-invert .tone:not(.tone-highlight, .tone-tint) { color: var(--ms-bg, #000); background-color: var(--tone-ink); }
+/* form()'s "button" option: the send button inside a tone takes its colour for its border and wash. */
+.tone > .ms-form-send { --ms-form-accent: var(--tone-ink); }
 /* badge(): a pill in the badge's own colour; its brackets are for telnet and left out here (NoticeMarkup.Badge). */
 .badge {
     display: inline-block;

@@ -238,7 +238,7 @@ public partial class TelnetServer
 			!server._options.MxpEnabled
 				? builder
 				: builder.AddPlugin<MXPProtocol>()
-					.QuerySupportOnStart(MxpRegistration.Elements.ToArray())
+					.QuerySupportOnStart(MxpQueried)
 					// Registered with the plugin rather than when the question goes out: a client can answer
 					// the moment MXP mode starts, and the reply must never arrive before anything is listening.
 					.OnMxpSupports(_ => held.PublishAsync(() =>
@@ -482,7 +482,7 @@ public partial class TelnetServer
 			var capabilities = new ProtocolCapabilities(SupportsUtf8: false, Charset: _charset, Width: _width,
 				Format: _negotiatedFormat,
 				MxpSupported: _negotiatedFormat == OutputFormat.Mxp
-					? string.Join(' ', MxpRegistration.Elements.Where(element =>
+					? string.Join(' ', MxpQueried.Where(element =>
 						_telnet?.PluginManager?.GetPlugin<MXPProtocol>()?.Support.Supports(element) == true)) : null,
 				GmcpModules: _gmcpAgreed ? GmcpSupports.Format(_publishedGmcpSupports) : null,
 				Probe: _probe, CellWidth: _probe?.CellWidth ?? 0, CellHeight: _probe?.CellHeight ?? 0,

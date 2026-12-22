@@ -16,7 +16,7 @@ namespace SharpMUSH.Implementation.Functions;
 public partial class Functions
 {
 	/// <summary>gauge()'s options; its colours are read with the game's colour names.</summary>
-	private static OptionSchema<Laid<Gauge>> GaugeOptions(Func<string, IColorMarkup?> color) => OptionSchema<Laid<Gauge>>.Empty
+	private static OptionSchema<Laid<Gauge>> GaugeOptions(Func<string, IColorMarkup?> color) => Named(OptionSchema<Laid<Gauge>>.Empty)
 		.Width((laid, width) => laid with { Width = width })
 		.NonEmptyText("filled", (laid, piece) => laid with { Block = laid.Block with { Filled = piece } })
 		.NonEmptyText("empty", (laid, piece) => laid with { Block = laid.Block with { Empty = piece } })
@@ -30,17 +30,20 @@ public partial class Functions
 
 	private static OptionSchema<Laid<Gauge>> GaugeSchema { get; } = GaugeOptions(_ => null);
 
-	private static OptionSchema<Laid<Bullets>> BulletsSchema { get; } = InnerBorder(OptionSchema<Laid<Bullets>>.Empty)
+	private static OptionSchema<Laid<Bullets>> BulletsSchema { get; } = InnerBorder(Named(OptionSchema<Laid<Bullets>>.Empty))
 		.Width((laid, width) => laid with { Width = width })
 		.Choice("style", Names<BulletStyle>().Where(name => name.Value != BulletStyle.Custom).ToDictionary(),
 			(laid, style) => laid with { Block = laid.Block with { Style = style } })
 		.NonEmptyText("marker", (laid, marker) => laid with { Block = laid.Block with { Style = BulletStyle.Custom, Marker = marker } })
 		.Int("start", 1, 100000, (laid, start) => laid with { Block = laid.Block with { Start = start } });
 
-	private static OptionSchema<Laid<Grid>> GridSchema { get; } = InnerBorder(OptionSchema<Laid<Grid>>.Empty)
+	private static OptionSchema<Laid<Grid>> GridSchema { get; } = InnerBorder(Named(OptionSchema<Laid<Grid>>.Empty))
 		.Width((laid, width) => laid with { Width = width })
 		.Int("gap", 0, LayoutOptionGroups.MaxGap, (laid, gap) => laid with { Block = laid.Block with { Gap = gap } })
-		.Flag("across", (laid, across) => laid with { Block = laid.Block with { Across = across } });
+		.Flag("across", (laid, across) => laid with { Block = laid.Block with { Across = across } })
+		.Custom("template", (laid, template) => AreaTemplate(template.ToPlainText()) is { } rows
+			? laid with { Template = rows }
+			: new Error<string>("#-1 INVALID AREA TEMPLATE"));
 
 	/// <summary>
 	/// A table's options. The per-column lists are kept as written: they are read once the delimiter
@@ -58,9 +61,12 @@ public partial class Functions
 
 		/// <summary>The ansi() codes of the <c>stripe</c> option's colour, empty for the theme's.</summary>
 		public MString? Stripe { get; init; }
+
+		/// <summary>The classes and id the <c>class</c> and <c>id</c> options gave the table.</summary>
+		public PageName Name { get; init; } = PageName.None;
 	}
 
-	private static OptionSchema<TableSettings> DataTableSchema { get; } = OptionSchema<TableSettings>.Empty
+	private static OptionSchema<TableSettings> DataTableSchema { get; } = Naming(OptionSchema<TableSettings>.Empty, settings => settings.Name, (settings, name) => settings with { Name = name })
 		.Border(settings => settings.Border ?? settings.House, (settings, border) => settings with { Border = border })
 		.Width((settings, width) => settings with { Width = width })
 		.NonEmptyText("delim", (settings, delimiter) => settings with { Delimiter = delimiter })
@@ -73,7 +79,26 @@ public partial class Functions
 		.Text("nowrap", (settings, list) => settings with { ColumnLists = settings.ColumnLists.Add(("nowrap", list)) })
 		.Text("grow", (settings, list) => settings with { ColumnLists = settings.ColumnLists.Add(("grow", list)) })
 		.Theme(settings => settings.ReadTheme, (settings, theme) => settings with { Theme = theme })
-		.Stripe((settings, codes) => settings with { Table = settings.Table with { Striped = codes is not null }, Stripe = codes });
+		.Stripe((settings, codes) => settings with { Table = settings.Table with { Striped = codes is not null }, Stripe = codes })
+		.FlagOrValue("sort", (settings, order) => order switch
+		{
+			null => settings with { Table = settings.Table with { Sortable = false, SortedBy = 0 } },
+			{ Length: 0 } => settings with { Table = settings.Table with { Sortable = true } },
+			_ => SortOrder(order.ToPlainText().Trim()) is (int column, bool descending)
+				? settings with { Table = settings.Table with { Sortable = true, SortedBy = column, Descending = descending } }
+				: new Error<string>(ErrorMessages.Returns.InvalidArgument),
+		})
+		.Flag("filter", (settings, filter) => settings with { Table = settings.Table with { Filterable = filter } })
+		.Int("sets", 1, MaxTableSets, (settings, sets) => settings with { Table = settings.Table with { Sets = sets } });
+
+	/// <summary>The most sets of rows a table may be drawn in side by side.</summary>
+	private const int MaxTableSets = 4;
+
+	/// <summary>The <c>sort</c> option's starting order: a column number, then <c>-</c> for descending or <c>+</c> (or nothing) for ascending.</summary>
+	private static (int Column, bool Descending)? SortOrder(string order) =>
+		System.Text.RegularExpressions.Regex.Match(order, @"^([1-9][0-9]{0,3})([+-]?)$") is { Success: true } match
+			? (int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture), match.Groups[2].Value == "-")
+			: null;
 
 	/// <summary>A gradient's colours, the way it runs and what it falls on.</summary>
 	private sealed record Shading(ColorGradient Gradient, GradientFlow Flow, GradientTarget Target = GradientTarget.All);
@@ -111,7 +136,7 @@ public partial class Functions
 		var items = ListItems(Arg(args, 0), Arg(args, 1));
 		return ValueTask.FromResult(BulletsSchema.Apply(Arg(args, 2), new Laid<Bullets>(new Bullets([.. items.Select(item => Body(item))]), MarkupText.Empty, DefaultBorder(), LayoutThemeService.Read)) switch
 		{
-			Laid<Bullets> laid => items.Length == 0 ? EmptyUnlessBadWidth(parser, laid.Width) : Finish(parser, laid.Block, laid.Width, laid.Border, laid.Theme),
+			Laid<Bullets> laid => items.Length == 0 ? EmptyUnlessBadWidth(parser, laid.Width) : Finish(parser, laid.Block, laid.Width, laid.Border, laid.Theme, name: laid.Name),
 			Error<string> error => new CallState(error.Value),
 		});
 	}
@@ -127,9 +152,23 @@ public partial class Functions
 		var items = ListItems(Arg(args, 0), Arg(args, 1));
 		return ValueTask.FromResult(GridSchema.Apply(Arg(args, 2), new Laid<Grid>(new Grid([.. items.Select(Inline)]), MarkupText.Empty, DefaultBorder(), LayoutThemeService.Read)) switch
 		{
-			Laid<Grid> laid => items.Length == 0 ? EmptyUnlessBadWidth(parser, laid.Width) : Finish(parser, laid.Block, laid.Width, laid.Border, laid.Theme),
+			Laid<Grid> { Template: { } template } laid => items.Length == 0 ? EmptyUnlessBadWidth(parser, laid.Width) : TemplateGrid(parser, laid, template, items),
+			Laid<Grid> laid => items.Length == 0 ? EmptyUnlessBadWidth(parser, laid.Width) : Finish(parser, laid.Block, laid.Width, laid.Border, laid.Theme, name: laid.Name),
 			Error<string> error => new CallState(error.Value),
 		});
+	}
+
+	/// <summary>
+	/// A grid whose <c>template</c> names its regions: each item fills the next region in the order the names first
+	/// appear in the template, as <c>areas()</c> would place it. An item with no region left is <c>#-1 NO SUCH AREA</c>.
+	/// </summary>
+	private CallState TemplateGrid(IMUSHCodeParser parser, Laid<Grid> laid, ImmutableArray<ImmutableArray<string>> template, MString[] items)
+	{
+		var names = template.SelectMany(row => row).Distinct().ToArray();
+		if (items.Length > names.Length) return new CallState("#-1 NO SUCH AREA");
+
+		var areas = new Areas(template, [.. items.Select((item, i) => new AreaItem(names[i], Body(item)))]) { Gap = laid.Block.Gap };
+		return Finish(parser, areas, laid.Width, laid.Border, laid.Theme, name: laid.Name);
 	}
 
 	/// <summary>Nothing for an empty list, once its options have been checked as for a full one.</summary>
@@ -202,8 +241,10 @@ public partial class Functions
 				return new CallState(OptionObject.Named(key, new Error<string>(failure)).Value);
 		}
 
+		if (settings.Table.SortedBy > columns.Length) return new CallState(OptionObject.Named("sort", new Error<string>(ErrorMessages.Returns.ArgRange)).Value);
+
 		var rows = cells.Select(row => row.Select(cell => Body(cell)).ToImmutableArray()).ToImmutableArray();
-		return Finish(parser, settings.Table with { Columns = [.. columns], Rows = rows }, settings.Width, settings.Border, settings.Theme, StripeOf(settings.Stripe));
+		return Finish(parser, settings.Table with { Columns = [.. columns], Rows = rows }, settings.Width, settings.Border, settings.Theme, StripeOf(settings.Stripe), settings.Name);
 	}
 
 	/// <summary>
@@ -279,25 +320,24 @@ public partial class Functions
 	}
 
 	/// <summary>
-	/// <c>callout(&lt;kind&gt;, &lt;body&gt;[, &lt;title&gt;])</c> — the body under a title led by the kind's icon and
+	/// <c>callout(&lt;kind&gt;, &lt;body&gt;[, &lt;title&gt;[, &lt;options&gt;]])</c> — the body under a title led by the kind's icon and
 	/// word (<c>⚠ Warning: Title</c>), beside a bar in the kind's colour: <c>note</c> (or <c>info</c>), <c>tip</c>,
 	/// <c>important</c>, <c>warning</c> (or <c>caution</c>), <c>danger</c> or <c>secret</c>, the kinds a wiki page's
 	/// <c>:::note[Title]</c> boxes take.
 	/// </summary>
-	[SharpFunction(Name = "callout", MinArgs = 2, MaxArgs = 3, Flags = FunctionFlags.Regular, ParameterNames = ["kind", "body", "title"])]
+	[SharpFunction(Name = "callout", MinArgs = 2, MaxArgs = 4, Flags = FunctionFlags.Regular, ParameterNames = ["kind", "body", "title", "options"])]
 	public ValueTask<CallState> Callout(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var args = parser.CurrentState.ArgumentsOrdered;
 		if (CalloutMarkup.Kind(Arg(args, 0).ToPlainText()) is not { } kind) return ValueTask.FromResult(new CallState("#-1 UNKNOWN CALLOUT KIND"));
-		if (LayoutWidth(parser, MarkupText.Empty) is not (int width, bool fluid)) return ValueTask.FromResult(new CallState(ErrorMessages.Returns.ArgRange));
 
 		var role = CalloutMarkup.Role(kind);
 		var body = Arg(args, 1);
 		var callout = CalloutMarkup.Build(kind, Inline(Arg(args, 2)), body.Length == 0 ? null : Body(body), HousePalette()?[role] ?? ToneMarkup.Standard(role));
-		return ValueTask.FromResult(new CallState(Build(callout, width, fluid)));
+		return ValueTask.FromResult(Laidout(parser, PieceOptions<Block>.Schema, Arg(args, 3), callout));
 	}
 
-	private static OptionSchema<Laid<Disclosure>> DetailsSchema { get; } = OptionSchema<Laid<Disclosure>>.Empty
+	private static OptionSchema<Laid<Disclosure>> DetailsSchema { get; } = Named(OptionSchema<Laid<Disclosure>>.Empty)
 		.Flag("open", (laid, open) => laid with { Block = laid.Block with { Open = open } });
 
 	/// <summary>

@@ -33,7 +33,7 @@ public class WebSocketClientControlFrameTests
 		await using var _ = server;
 		await Eventually.TrueAsync(() => client.ReadsControl("oob"));
 
-		await client.SendControlAsync(Typing);
+		await Assert.That(await client.SendControlAsync(Typing)).IsTrue();
 		await client.SendAsync("{\"type\":\"oob\"} is what I typed");
 
 		await Assert.That(await Eventually.TrueAsync(() => server.LaterFrames.Count == 2)).IsTrue();
@@ -116,8 +116,8 @@ public class WebSocketClientControlFrameTests
 		await using var _ = server;
 		await Eventually.TrueAsync(() => client.ReadsControl("oob"));
 
-		await client.SendControlAsync("say hello");
-		await client.SendControlAsync("{\"package\":\"x\"}");
+		await Assert.That(await client.SendControlAsync("say hello")).IsFalse();
+		await Assert.That(await client.SendControlAsync("{\"package\":\"x\"}")).IsFalse();
 		await Task.Delay(100);
 
 		await Assert.That(server.LaterFrames).IsEmpty();

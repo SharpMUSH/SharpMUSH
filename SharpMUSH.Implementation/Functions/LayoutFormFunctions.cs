@@ -17,28 +17,42 @@ namespace SharpMUSH.Implementation.Functions;
 public partial class Functions
 {
 	/// <summary>card()'s options; a background is sent to a reader without a theme in <paramref name="fallback"/>'s colour.</summary>
-	private static OptionSchema<Laid<Card>> CardOptions(Func<ThemeRole, ThemeColor?> fallback) => OptionSchema<Laid<Card>>.Empty
+	private static OptionSchema<Laid<Card>> CardOptions(Func<ThemeRole, ThemeColor?> fallback) => Named(OptionSchema<Laid<Card>>.Empty)
 		.Width((laid, width) => laid with { Width = width })
 		.Border(laid => laid.Block.Border ?? laid.House, (laid, border) => laid with { Block = laid.Block with { Border = border }, Border = border })
 		.Theme(laid => laid.ReadTheme, (laid, theme) => laid with { Theme = theme })
 		.Custom("background", (laid, value) => ToneMarkup.TryParse(value.ToPlainText(), out var tone)
 			? laid with { Block = laid.Block with { Background = ToneMarkup.Tint(tone, fallback(tone.Role)) } }
-			: new Error<string>("#-1 UNKNOWN TONE"));
+			: new Error<string>("#-1 UNKNOWN TONE"))
+		.Text("picture", (laid, picture) => laid with { Block = laid.Block with { Backdrop = picture.ToPlainText().Trim() } });
 
 	private static OptionSchema<Laid<Card>> CardSchema { get; } = CardOptions(_ => null);
 
-	private static OptionSchema<Laid<Steps>> StepsSchema { get; } = OptionSchema<Laid<Steps>>.Empty
+	private static OptionSchema<Laid<Steps>> StepsSchema { get; } = Named(OptionSchema<Laid<Steps>>.Empty)
 		.Width((laid, width) => laid with { Width = width })
 		.Theme(laid => laid.ReadTheme, (laid, theme) => laid with { Theme = theme })
 		.Flag("vertical", (laid, vertical) => laid with { Block = laid.Block with { Vertical = vertical } });
 
-	private static OptionSchema<Laid<Timeline>> TimelineSchema { get; } = OptionSchema<Laid<Timeline>>.Empty
+	/// <summary>The options of a piece that has none of its own: <c>class</c>, <c>id</c>, <c>width</c> and <c>theme</c>.</summary>
+	private static class PieceOptions<T> where T : Block
+	{
+		public static OptionSchema<Laid<T>> Schema { get; } = Named(OptionSchema<Laid<T>>.Empty)
+			.Width((laid, width) => laid with { Width = width })
+			.Theme(laid => laid.ReadTheme, (laid, theme) => laid with { Theme = theme });
+	}
+
+	private static OptionSchema<Laid<Gallery>> GallerySchema { get; } = Named(OptionSchema<Laid<Gallery>>.Empty)
+		.Width((laid, width) => laid with { Width = width })
+		.Theme(laid => laid.ReadTheme, (laid, theme) => laid with { Theme = theme })
+		.Int("tile", 4, 200, (laid, tile) => laid with { Block = laid.Block with { Tile = tile } });
+
+	private static OptionSchema<Laid<Timeline>> TimelineSchema { get; } = Named(OptionSchema<Laid<Timeline>>.Empty)
 		.Width((laid, width) => laid with { Width = width })
 		.Theme(laid => laid.ReadTheme, (laid, theme) => laid with { Theme = theme })
 		.Choice("layout", Names<TimelineLayout>(), (laid, layout) => laid with { Block = laid.Block with { Layout = layout } })
 		.Choice("dates", Names<TimelineDates>(), (laid, dates) => laid with { Block = laid.Block with { Dates = dates } });
 
-	private static OptionSchema<Laid<Tabs>> TabsSchema { get; } = InnerBorder(OptionSchema<Laid<Tabs>>.Empty)
+	private static OptionSchema<Laid<Tabs>> TabsSchema { get; } = InnerBorder(Named(OptionSchema<Laid<Tabs>>.Empty))
 		.Width((laid, width) => laid with { Width = width })
 		.Custom("selected", (laid, value) => int.TryParse(value.ToPlainText().Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var selected)
 			&& selected >= 1 && selected <= (laid.Block.Panes.IsDefault ? 0 : laid.Block.Panes.Length)
@@ -50,8 +64,12 @@ public partial class Functions
 	[
 		new("card", CardSchema.Keys),
 		new("steps", StepsSchema.Keys),
+		new("gallery", GallerySchema.Keys),
 		new("timeline", TimelineSchema.Keys),
 		new("tabs", TabsSchema.Keys),
+		new("form", FormSchema.Keys),
+		new("formtrigger", FormSchema.Keys),
+		new("field", FieldSchema.Keys),
 	];
 
 	/// <summary>
@@ -60,21 +78,78 @@ public partial class Functions
 	/// body across its full width.
 	/// </summary>
 	[SharpFunction(Name = "card", MinArgs = 1, MaxArgs = 4, Flags = FunctionFlags.Regular, ParameterNames = ["body", "title", "footer", "options"])]
-	public ValueTask<CallState> Card(IMUSHCodeParser parser, SharpFunctionAttribute _2)
+	public async ValueTask<CallState> Card(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var args = parser.CurrentState.ArgumentsOrdered;
 		var title = Inline(Arg(args, 1));
 		var footer = Arg(args, 2);
 		var card = new Card(Body(Arg(args, 0))) { Title = title.Length == 0 ? null : title, Footer = footer.Length == 0 ? null : Body(footer) };
 		var palette = HousePalette();
-		return ValueTask.FromResult(Laidout(parser, CardOptions(role => palette?[role] ?? ToneMarkup.Standard(role)), Arg(args, 3), card));
+		return await LaidoutWithBackdrop(parser, CardOptions(role => palette?[role] ?? ToneMarkup.Standard(role)), Arg(args, 3), card,
+			panel => panel.Backdrop, (panel, picture) => panel with { Backdrop = picture });
 	}
 
 	/// <summary>
-	/// <c>stat(&lt;value&gt;, &lt;label&gt;[, &lt;note&gt;[, &lt;tone&gt;]])</c> — one figure, bold, with what it counts
-	/// under it and a note under that in the tone's colour.
+	/// <c>gallery(&lt;options&gt;, &lt;item1&gt;[, ... &lt;itemN&gt;])</c> — pictures side by side, each item an
+	/// <c>image()</c> with any text beside it as its caption. The portal draws a grid of equal tiles, each opening its
+	/// picture full size; a terminal that draws pictures as many tiles across as fit; every other client each picture, or
+	/// its description, with its caption under it.
 	/// </summary>
-	[SharpFunction(Name = "stat", MinArgs = 2, MaxArgs = 4, Flags = FunctionFlags.Regular, ParameterNames = ["value", "label", "note", "tone"])]
+	[SharpFunction(Name = "gallery", MinArgs = 2, MaxArgs = int.MaxValue, Flags = FunctionFlags.Regular, ParameterNames = ["options", "item..."])]
+	public ValueTask<CallState> GalleryFunction(IMUSHCodeParser parser, SharpFunctionAttribute _2)
+	{
+		var args = parser.CurrentState.ArgumentsOrdered;
+		return ValueTask.FromResult(GalleryOf(parser, Arg(args, 0), [.. Rest(args, 1)]));
+	}
+
+	/// <summary>
+	/// <c>lgallery(&lt;options&gt;, &lt;list&gt;[, &lt;delimiter&gt;])</c> — <c>gallery()</c> with its items in one list,
+	/// split on the delimiter (a space when none is given), for softcode that only knows its pictures when it runs.
+	/// </summary>
+	[SharpFunction(Name = "lgallery", MinArgs = 2, MaxArgs = 3, Flags = FunctionFlags.Regular, ParameterNames = ["options", "list", "delimiter"])]
+	public ValueTask<CallState> ListGallery(IMUSHCodeParser parser, SharpFunctionAttribute _2)
+	{
+		var args = parser.CurrentState.ArgumentsOrdered;
+		var items = ListItems(Arg(args, 1), Arg(args, 2));
+		return ValueTask.FromResult(items.Length == 0
+			? EmptyUnlessBadWidth(parser, MarkupText.Empty)
+			: GalleryOf(parser, Arg(args, 0), items));
+	}
+
+	private CallState GalleryOf(IMUSHCodeParser parser, MString options, IReadOnlyList<MString> items)
+	{
+		var pictures = ImmutableArray.CreateBuilder<GalleryItem>(items.Count);
+		foreach (var item in items)
+		{
+			if (GalleryItemOf(item) is not { } picture) return new CallState("#-1 GALLERY ITEMS MUST HOLD A PICTURE");
+			pictures.Add(picture);
+		}
+		return Laidout(parser, GallerySchema, options, new Gallery(pictures.ToImmutable()));
+	}
+
+	/// <summary>
+	/// <paramref name="item"/> as a gallery item: the first picture in it, and the rest of its text, trimmed, as the
+	/// caption; null when it holds no picture, or only one whose address was left out (a sender who may not show it).
+	/// </summary>
+	private static GalleryItem? GalleryItemOf(MString item)
+	{
+		var runs = item.Runs.IsDefault ? [] : item.Runs;
+		var at = 0;
+		while (at < runs.Length && !runs[at].Markups.Any(markup => markup is ImageMarkup)) at++;
+		if (at == runs.Length || runs[at].Markups.First(markup => markup is ImageMarkup) is not ImageMarkup { Source.Length: > 0 } image) return null;
+
+		// The picture's own text is its description, which a client with no pictures shows; it is not the caption.
+		var start = runs[at].Start;
+		var end = runs[at].End;
+		for (var next = at + 1; next < runs.Length && runs[next].Start == end && runs[next].Markups.Contains(image); next++) end = runs[next].End;
+		return new GalleryItem(image, item.Remove(start, end - start).Trim(TrimType.TrimBoth));
+	}
+
+	/// <summary>
+	/// <c>stat(&lt;value&gt;, &lt;label&gt;[, &lt;note&gt;[, &lt;tone&gt;[, &lt;options&gt;]]])</c> — one figure, bold, with what
+	/// it counts under it and a note under that in the tone's colour.
+	/// </summary>
+	[SharpFunction(Name = "stat", MinArgs = 2, MaxArgs = 5, Flags = FunctionFlags.Regular, ParameterNames = ["value", "label", "note", "tone", "options"])]
 	public ValueTask<CallState> Stat(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var args = parser.CurrentState.ArgumentsOrdered;
@@ -86,14 +161,13 @@ public partial class Functions
 			if (!ToneMarkup.TryParse(toneName, out var named)) return ValueTask.FromResult(new CallState("#-1 UNKNOWN TONE"));
 			tone = named;
 		}
-		if (LayoutWidth(parser, MarkupText.Empty) is not (int width, bool fluid)) return ValueTask.FromResult(new CallState(ErrorMessages.Returns.ArgRange));
 
 		var muted = ToneMarkup.Tones["muted"];
 		var stat = new Stat(MarkupText.Wrap(AnsiMarkup.Create(bold: true), Inline(Arg(args, 0))), Toned(muted, Inline(Arg(args, 1))))
 		{
 			Note = note.Length == 0 ? null : tone is { } kind ? Toned(kind, note) : note,
 		};
-		return ValueTask.FromResult(new CallState(Build(stat, width, fluid)));
+		return ValueTask.FromResult(Laidout(parser, PieceOptions<Stat>.Schema, Arg(args, 4), stat));
 	}
 
 	/// <summary><paramref name="text"/> in <paramref name="tone"/>, sent in <c>layout_theme</c>'s colour or a standard one to a reader without a theme.</summary>
@@ -169,29 +243,32 @@ public partial class Functions
 	/// </summary>
 	[SharpFunction(Name = "crumbs", MinArgs = 1, MaxArgs = int.MaxValue, Flags = FunctionFlags.Regular, ParameterNames = ["item..."])]
 	public ValueTask<CallState> Crumbs(IMUSHCodeParser parser, SharpFunctionAttribute _2) =>
-		ValueTask.FromResult(CrumbsOf(parser, [.. Rest(parser.CurrentState.ArgumentsOrdered, 0)]));
+		ValueTask.FromResult(CrumbsOf(parser, [.. Rest(parser.CurrentState.ArgumentsOrdered, 0)], MarkupText.Empty));
 
-	/// <summary><c>lcrumbs(&lt;list&gt;[, &lt;delimiter&gt;])</c> — <c>crumbs()</c> with its items in one list.</summary>
-	[SharpFunction(Name = "lcrumbs", MinArgs = 1, MaxArgs = 2, Flags = FunctionFlags.Regular, ParameterNames = ["list", "delimiter"])]
+	/// <summary>
+	/// <c>lcrumbs(&lt;list&gt;[, &lt;delimiter&gt;[, &lt;options&gt;]])</c> — <c>crumbs()</c> with its items in one list,
+	/// and the options crumbs() has no room for.
+	/// </summary>
+	[SharpFunction(Name = "lcrumbs", MinArgs = 1, MaxArgs = 3, Flags = FunctionFlags.Regular, ParameterNames = ["list", "delimiter", "options"])]
 	public ValueTask<CallState> ListCrumbs(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var args = parser.CurrentState.ArgumentsOrdered;
-		return ValueTask.FromResult(CrumbsOf(parser, ListItems(Arg(args, 0), Arg(args, 1))));
+		return ValueTask.FromResult(CrumbsOf(parser, ListItems(Arg(args, 0), Arg(args, 1)), Arg(args, 2)));
 	}
 
-	private CallState CrumbsOf(IMUSHCodeParser parser, IReadOnlyList<MString> items)
+	private CallState CrumbsOf(IMUSHCodeParser parser, IReadOnlyList<MString> items, MString options)
 	{
 		var kept = items.Select(Inline).Where(item => item.ToPlainText().Trim().Length > 0).ToImmutableArray();
-		if (LayoutWidth(parser, MarkupText.Empty) is not (int width, bool fluid)) return new CallState(ErrorMessages.Returns.ArgRange);
-		return kept.IsEmpty ? new CallState(MarkupText.Empty) : new CallState(Build(new Crumbs(kept), width, fluid));
+		return kept.IsEmpty ? EmptyUnlessBadWidth(parser, MarkupText.Empty) : Laidout(parser, PieceOptions<Crumbs>.Schema, options, new Crumbs(kept));
 	}
 
 	/// <summary>
-	/// <c>pager(&lt;page&gt;, &lt;pages&gt;[, &lt;previous&gt;[, &lt;next&gt;[, &lt;output delimiter&gt;]]])</c> —
+	/// <c>pager(&lt;page&gt;, &lt;pages&gt;[, &lt;previous&gt;[, &lt;next&gt;[, &lt;output delimiter&gt;[, &lt;options&gt;]]]])</c> —
 	/// <c>Page 3 of 7</c> between what leads to the pages either side, as the softcode wrote them. Given an output
-	/// delimiter it returns the three parts as a list split by it instead, for the softcode to place.
+	/// delimiter it returns the three parts as a list split by it instead, for the softcode to place; one left empty
+	/// before options draws the pager.
 	/// </summary>
-	[SharpFunction(Name = "pager", MinArgs = 2, MaxArgs = 5, Flags = FunctionFlags.Regular, ParameterNames = ["page", "pages", "previous", "next", "output delimiter"])]
+	[SharpFunction(Name = "pager", MinArgs = 2, MaxArgs = 6, Flags = FunctionFlags.Regular, ParameterNames = ["page", "pages", "previous", "next", "output delimiter", "options"])]
 	public ValueTask<CallState> Pager(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var args = parser.CurrentState.ArgumentsOrdered;
@@ -203,12 +280,11 @@ public partial class Functions
 		var count = MarkupText.Plain(string.Format(CultureInfo.InvariantCulture, "Page {0} of {1}", page, pages));
 		var previous = Inline(Arg(args, 2));
 		var next = Inline(Arg(args, 3));
-		if (args.ContainsKey("4"))
+		if (args.ContainsKey("4") && (!args.ContainsKey("5") || Arg(args, 4).Length > 0))
 			return ValueTask.FromResult(new CallState(MarkupText.Join(Arg(args, 4), [previous, count, next])));
-		if (LayoutWidth(parser, MarkupText.Empty) is not (int width, bool fluid)) return ValueTask.FromResult(new CallState(ErrorMessages.Returns.ArgRange));
 
 		var pager = new Pager(count) { Previous = previous.Length == 0 ? null : previous, Next = next.Length == 0 ? null : next };
-		return ValueTask.FromResult(new CallState(Build(pager, width, fluid)));
+		return ValueTask.FromResult(Laidout(parser, PieceOptions<Pager>.Schema, Arg(args, 5), pager));
 	}
 
 	/// <summary>

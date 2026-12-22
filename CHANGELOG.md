@@ -11,12 +11,49 @@ Two version numbers matter:
 
 ### Added
 
+- `when()` writes a moment in the reader's own time zone (their `TZ`, else their account's, from login; the browser's
+  zone in the portal), as a date, a relative "in 3 days", a ticking countdown, a `timefmt()` pattern or a named form,
+  with the words before a future and a past time of the author's choosing, all as plain arguments; a time of 12
+  digits or more is milliseconds; its zone takes everything `timefmt()`'s does, an object's `TZ` included. `tip()`
+  adds an explanation shown on hover in the portal and after the text elsewhere; `copy()` adds a copy button in the
+  portal, which says it copied aloud and selects the text when the browser refuses the clipboard.
+- `chart(<kind>, <values>[, <labels>[, <delimiter>[, <options>]]])` draws sparklines, bars and columns, its lists
+  split on a delimiter as a list function's are; a table's filter box says how many rows it leaves; `graph()` draws a JSON graph or a Mermaid flowchart as boxes and
+  arrows, and `mermaid_json()` reads a flowchart into JSON; `video()` plays a clip in the portal and shows its caption
+  and address elsewhere; `areas()` and grid()'s `template` option place blocks in named regions, and areas()'s
+  `joined` draws them in one box with shared edges.
+- Every layout function takes `class` and `id`, names a portal stylesheet can find it by: `callout()`, `stat()`,
+  `pager()`, `figure()` and `lcrumbs()` through a new last `<options>` argument, which also takes `width` and `theme`,
+  and `image()` through a sixth. `datatable()` takes `sort`
+  and `filter` (portal; a cell holding a moment sorts by the moment) and `sets` (a narrow table's rows side by side
+  under repeated headings), `flex()` takes `wrap` and `tree()` takes
+  `layout`.
+- `gallery()` shows pictures side by side, each `image()` with its caption: a grid of tiles in the portal, as many
+  tiles across as fit in a terminal that draws pictures, and each picture or description with its caption elsewhere. `lgallery()` takes the items in one list.
+- `card()` and `box()` take a `picture` option, a picture the portal lays behind them under a veil; `box()` also takes
+  `background`, the tone tint `card()` has. `image()` takes a fifth argument, `left`, `right`, `top`, `middle` or
+  `bottom`, which the portal, MXP and Pueblo follow.
+- `form(<options>, <command>, <button>, <field>…)` and `formtrigger()` draw a form a player fills in and sends, its
+  fields from `field()` (text, number, choice, check or several lines). Sent, a form runs its command as the player typing it, or its attribute as
+  `@trigger` does, with `%0`-`%9` the answers. The portal draws the form; everyone else gets the fields in words
+  and `@fill <id>`, which asks for each answer in turn, or a fill command of the game's own. Forms are kept in the
+  world, so an old copy still works, and the game checks every answer when one comes back. World format 4: a 1.2
+  server refuses a world that keeps forms.
+  A field can carry a hint and a width, a choice can send values other than its words, and an answer can be checked
+  by an attribute of the author's (`"check"`); a form can be locked to who may send it (`"lock"`), colour its button
+  with a tone and put its labels beside their boxes.
+  On Play a form is marked with its status for the theme to show: `incomplete` or `ready` as it is filled in,
+  `sending`, then `sent` or `refused` as the game answers.
 - A scene's story has its own text size: Scene text size in the story's Display menu (a smaller and a larger A, with the size between them putting it back to the theme's), and in Game preferences › Play, sets how large the poses are written in Play's story, watching a scene live and reading one, from 80% to 150% of the theme's size (100% by default). It is kept on the account, so it follows the player to every character and browser, and it changes only the poses: the terminal, the menus and the rest of the page keep their size. `+help scene types` describes it (scene 1.32.4).
 - Right-click menus across the portal. A right-click (or the menu key, Shift+F10, or a long press where the browser sends one) opens a menu in place of the browser's own: a portrait or name in a channel or a conversation (Expand image, Go to character, Peek profile, Page); a row with a "More" button (installed, library and plugin packages, sign-in methods), which opens that row's menu; a character in Here (Look, Peek profile, Go to character, Page); an exit (Go, Look); a scene pose (Peek profile, Go to character, a package's pose buttons such as Highlight, and Edit on your own); a channel in the Play sidebar (Open, Who, Gag or Ungag, Leave); a conversation in the sidebar (Open, Peek profile, Archive or Move back to Pages); a message in the mail list (Open, Read full message, Delete); and a character on the client's rail (Switch to, Connect or Disconnect, Go to character). The menu opens at the pointer. The browser's own menu stays when Shift is held, when text is selected, in a text box, on a plain link, and on a channel message's words.
 - `worldrow(<map>, <x>, <y>, <z>, <width>[, <fields>[, <osep>[, <fsep>]]])` gives the fields of each place in a row of a world map in one call, and `worlddraw()` takes fields and separators to give those of every place it would draw, so softcode that draws a map no longer calls `worldcell()` for each place. Both take a range of levels (`0:5`) for *<z>* and give the highest place painted in it, seen from above. `worldmap()`, `worldcell()`, `worldway()` and `worldplace()` take several fields too, with a separator of your choice between them, and `json` among the fields gives the result of any of the six as JSON (`help world output`). A place has eight more fields: `char`, `icon`, `tone`, `image`, `walls` (the sides that are not open, for first-person views), `level` (its height), `x` and `y`. `help drawing maps` shows a map drawn from above, from the side, as blocks and as picture tiles, and in the portal's terminal the rows of a map drawn with `image()` tiles meet. `+map` on a world map reads its key this way (world-map 1.4.6).
 
 ### Fixed
 
+- In Play and the web terminal, a character the terminal font lacks (an emoji, `⚔`, `⇒`) no longer shifts the rest of
+  its row: it is drawn in a cell of the width the game counted for it, so maps, tables and ANSI art stay lined up.
+- An MXP client that answers the game's question about what it renders now gets the link side of `iflink()`; the game
+  never asked it about `SEND`, so it always got the text for clients without links.
 - Listings in a panel or section (`@mail`, mail aliases, `@snapshot`, `@recover/list`, `@storage`, `@feed` members, `@package/list`, the queue report and others) give their spare width to the column of text that wraps, such as a message's subject, rather than to a date or number after it. In the portal a subject or sender no longer wraps while there is room beside it; columns that do not grow keep the width their text needs (MarkupString 2.36.0).
 - In Play and the web terminal, a right-click on a command menu (such as a message's subject in `@mail`) opens the menu instead of the browser's own. A right-click or the menu key lists the menu even when it has one command, so it never runs a command by itself. A command menu now looks different from a command link: a solid underline and the menu pointer, where a link keeps its dotted underline.
 

@@ -778,6 +778,32 @@ public partial class Commands
 	}
 
 	/// <summary>
+	/// The zone <paramref name="player"/> reads times in: its own <c>TZ</c>, else its account's, as <c>timezone()</c>
+	/// reads them; null when neither names a zone <c>when()</c> knows.
+	/// </summary>
+	private async ValueTask<string?> PlayerTimeZoneAsync(SharpPlayer player)
+	{
+		var self = new AnySharpObject(player);
+		var written = await AttributeService.GetAttributeAsync(self, self, "TZ", IAttributeService.AttributeMode.Read, true) switch
+		{
+			SharpAttribute[] tz => tz.Last().Value.ToPlainText().Trim(),
+			_ => await AccountTimeZoneAsync(player),
+		};
+		return written is { Length: > 0 } && TimeMarkup.TryParseZone(written, out _) ? written : null;
+	}
+
+	private async ValueTask<string?> AccountTimeZoneAsync(SharpPlayer player)
+	{
+		var token = ExecutionBudget.CurrentToken;
+		var self = new AnySharpObject(player);
+		return AccountHolders.ForAccount((await AccountService.GetAccountForCharacterAsync(player.Object.DBRef, token))?.Id) is DBRef reference
+			&& await Mediator.Send(new GetAccountHolderQuery(reference), token) is SharpAccountHolder account
+			&& await AttributeService.GetAttributeAsync(self, new AnySharpObject(account), "TZ", IAttributeService.AttributeMode.Read, false) is SharpAttribute[] tz
+				? tz.Last().Value.ToPlainText().Trim()
+				: null;
+	}
+
+	/// <summary>
 	/// Query player flags and send output preferences to ConnectionServer
 	/// </summary>
 	private async Task SyncPlayerOutputPreferences(long handle, SharpObject player)
@@ -888,6 +914,7 @@ public partial class Commands
 		var theme = await PlayerThemeAsync(parser, new AnySharpObject(player));
 		var unreadable = theme is Error<string> error ? error.Value : null;
 		await MessageBus.Publish(new UpdateThemeMessage(handle, theme is string spec ? spec : null));
+		await MessageBus.Publish(new UpdateTimeZoneMessage(handle, await PlayerTimeZoneAsync(player)));
 
 		// The portal's background terminal is not the player entering the game: it is bound quietly, with
 		// no messages, announcements, hooks, events, LAST bookkeeping or look.

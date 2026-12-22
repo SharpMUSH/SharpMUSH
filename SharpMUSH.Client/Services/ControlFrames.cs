@@ -21,6 +21,16 @@ public static class ControlFrames
 
 	private sealed record PingFrame(string Type, string Id);
 
+	private sealed record FormFrame(string Type, string Id, IReadOnlyList<string?> Answers);
+
+	/// <summary>
+	/// A filled-in <c>form()</c>, <c>{"type":"form","id":"...","answers":["...",null]}</c>: one answer per field in order,
+	/// null for one left out. Sent only to a socket server that lists <c>form</c> among what it reads; the game checks
+	/// the answers against the form it keeps.
+	/// </summary>
+	public static string Form(string id, IReadOnlyList<string?> answers) =>
+		JsonSerializer.Serialize(new FormFrame("form", id, answers), Json);
+
 	/// <summary>
 	/// Asks the socket server whether this socket still carries frames both ways, <c>{"type":"ping","id":"..."}</c>. It
 	/// answers with a <c>pong</c> at once. Sent only to a socket server that lists <c>ping</c> among what it reads.

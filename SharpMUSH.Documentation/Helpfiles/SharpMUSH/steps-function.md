@@ -41,6 +41,7 @@ A terminal gets the stages on one line, each marked done, current or to come: a 
 Options (the last argument, which may be empty):
 - `"vertical":true` - one stage on each line.
 - `"width":<n>` and `"theme":"<theme>"` - as [BOX()] takes them.
+- `"class":"<names>"` and `"id":"<name>"` - names the portal's stylesheet can find it by; see [LAYOUT NAMES].
 
 ### Example
 ```sharp

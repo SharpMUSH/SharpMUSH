@@ -7,6 +7,7 @@ using System.Text.RegularExpressions;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
+using SharpMUSH.Library.Models.Forms;
 using SharpMUSH.Library.Models.InputSessions;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Queries.Database;
@@ -23,7 +24,7 @@ namespace SharpMUSH.Library.Services;
 /// before anything published after that transition, when the notifier orders publications
 /// (<see cref="IOrderedHandlePublisher"/>); any other notifier publishes as the calls arrive.
 /// </remarks>
-public sealed class InputSessionService : IInputSessionService
+public sealed class InputSessionService : IInputSessionService, IFormInputSessions
 {
 	public const int MaxSessions = 1024;
 	public const int MaxOwnerSessions = 64;
@@ -83,11 +84,21 @@ public sealed class InputSessionService : IInputSessionService
 	private readonly HandlePublicationLane? _lane;
 	private readonly IOptionsWrapper<SharpMUSHOptions>? _configuration;
 	private readonly ContextUse? _contextUse;
+	private readonly Lazy<IFormPromptHandler>? _forms;
 
 	public InputSessionService(IConnectionService connections, IMediator mediator, IAttributeService attributes,
 		IPermissionService permissions, INotifyService notify, TimeProvider? timeProvider = null,
 		IOptionsWrapper<SharpMUSHOptions>? configuration = null, ContextUse? contextUse = null)
+		: this(connections, mediator, attributes, permissions, notify, null, timeProvider, configuration, contextUse)
 	{
+	}
+
+	/// <summary>As the constructor without <paramref name="forms"/>, which takes the lines a form's session is given (<c>@fill</c>).</summary>
+	public InputSessionService(IConnectionService connections, IMediator mediator, IAttributeService attributes,
+		IPermissionService permissions, INotifyService notify, Lazy<IFormPromptHandler>? forms, TimeProvider? timeProvider = null,
+		IOptionsWrapper<SharpMUSHOptions>? configuration = null, ContextUse? contextUse = null)
+	{
+		_forms = forms;
 		_configuration = configuration;
 		_contextUse = contextUse;
 		_connections = connections;
@@ -244,6 +255,51 @@ public sealed class InputSessionService : IInputSessionService
 		};
 		if (!session.Character.IsObjid || !session.Executor.IsObjid || !session.Owner.IsObjid
 			|| built.Any(route => !route.Target.IsObjid || !route.TargetOwner.IsObjid)) return InvalidContext;
+		lock (_gate)
+		{
+			if (!BindingMatches(session)) return InvalidContext;
+			if (HasCancelledOwnership(session)) return NotActive;
+			if (_sessions.TryGetValue(handle, out var previous) && BindingMatches(previous.Session)
+				&& (previous.TimeoutPending || previous.Session.ExpiresAt <= _time.GetUtcNow())) return PendingTimeout;
+			if (!_sessions.ContainsKey(handle) && _sessions.Count >= MaxSessions) return SessionLimit;
+			if (_sessions.Count(pair => pair.Key != handle && pair.Value.Session.Owner == owner) >= MaxOwnerSessions) return SessionLimit;
+			_sessions[handle] = new Entry(session);
+			for (var callback = _callbackOwnership.Value; callback is { Closed: false }; callback = callback.Parent)
+			{
+				if (ReferenceEquals(callback.Original.Connection, connection)
+					&& callback.Original.TransportSessionId == session.TransportSessionId)
+					callback.Replacement = session;
+			}
+			var generation = GenerationFor(connection);
+			generation.Ticket.ObserveStart(session.Id);
+			generation.Ticket = new InputCaptureTicket(session.Id);
+			place = _lane?.Reserve(handle, session.TransportSessionId);
+		}
+		try
+		{
+			using (Publishing(place)) await _notify.PromptToSession(handle, session.TransportSessionId ?? "", prompt, session.Id);
+		}
+		catch { Discard(session); throw; }
+		return null;
+	}
+
+	public async ValueTask<string?> StartFormAsync(long handle, string? transportSessionId, DBRef character, MString prompt,
+		FormFill fill, TimeSpan timeout)
+	{
+		if (_connections.Get(handle) is not { Ref: { } bound } connection || connection.State != IConnectionService.ConnectionState.LoggedIn
+			|| !TransportMatches(connection, transportSessionId)) return InvalidContext;
+		if (await _mediator.Send(new GetObjectNodeQuery(bound), ExecutionBudget.CurrentToken) is not AnySharpObject player
+			|| player.Object().DBRef.Number != character.Number) return InvalidContext;
+		var self = player.Object().DBRef;
+		var owner = (await player.Object().Owner.WithCancellation(ExecutionBudget.CurrentToken)).Object.DBRef;
+		// The only route is the way out; every other line is the form's answer.
+		var session = new InputSession(Guid.NewGuid(), connection, connection.Metadata.GetValueOrDefault("SessionId"),
+			self, self, owner, self, [new InputRoute(CancelLine, null, false, self, owner, "")], _time.GetUtcNow() + timeout)
+		{
+			Form = fill
+		};
+		if (!session.Character.IsObjid || !session.Owner.IsObjid) return InvalidContext;
+		HandlePublicationLane.Slot? place;
 		lock (_gate)
 		{
 			if (!BindingMatches(session)) return InvalidContext;
@@ -524,6 +580,16 @@ public sealed class InputSessionService : IInputSessionService
 	{
 		if (!IsCurrent(session, timeout)) return null;
 		ExecutionBudget.Current?.ThrowIfExceeded();
+		if (session.Form is { } fill)
+		{
+			// A form's session answers its own questions: a line is the next answer, and its timeout ends it.
+			if (_forms?.Value is not { } forms)
+			{
+				Discard(session);
+				return null;
+			}
+			return await forms.StepAsync(parser, session, fill, input, timeout);
+		}
 		if (timeout && session.Match == InputMatch.Program)
 		{
 			// An @program waits for its line and nothing else: it has no timeout branch to run, and like every

@@ -641,3 +641,17 @@ public class ConnectionTrafficReportConsumer(IConnectionTrafficService traffic) 
 		return Task.CompletedTask;
 	}
 }
+
+/// <summary>
+/// Consumes a form the web portal drew and the player filled in: checked against the form the game keeps, then sent
+/// as <c>@fill</c> sends one.
+/// </summary>
+public class FormSentConsumer(ILogger<FormSentConsumer> logger, SharpMUSH.Implementation.Services.FormService forms)
+	: IMessageConsumer<FormSentMessage>
+{
+	public async Task HandleAsync(FormSentMessage message, CancellationToken cancellationToken = default)
+	{
+		logger.LogTrace("[NATS-RECV] FormSentMessage - Handle: {Handle}", message.Handle);
+		await forms.SendAsync(message.Handle, message.SessionId, message.Id, message.Answers);
+	}
+}

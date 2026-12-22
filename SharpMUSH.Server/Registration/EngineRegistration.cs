@@ -126,7 +126,11 @@ internal static class EngineRegistration
 		services.AddSingleton<IConnectionService, ConnectionService>();
 		services.AddSingleton<IHostNameResolver, DnsHostNameResolver>();
 		services.AddSingleton<IHostNameLookup, HostNameLookup>();
-		services.AddSingleton<IInputSessionService, InputSessionService>();
+		services.AddSingleton<InputSessionService>();
+		services.AddSingleton<IInputSessionService>(sp => sp.GetRequiredService<InputSessionService>());
+		services.AddSingleton<IFormInputSessions>(sp => sp.GetRequiredService<InputSessionService>());
+		services.AddSingleton<SharpMUSH.Implementation.Services.FormService>();
+		services.AddSingleton<IFormPromptHandler>(sp => sp.GetRequiredService<SharpMUSH.Implementation.Services.FormService>());
 		services.AddSingleton<ApplicationDraftService>();
 		// The command palette: each character's context stack in memory, what a typed line used pushed
 		// onto it, and the entries the palette offers (docs/design/command-palette.md).
@@ -556,6 +560,7 @@ internal static class EngineRegistration
 				x.AddConsumer<Consumers.GMCPSupportsConsumer, GMCPSupportsMessage>();
 				x.AddConsumer<Consumers.ClientIdentityConsumer, ClientIdentityMessage>();
 				x.AddConsumer<Consumers.ClientTimeZoneConsumer, ClientTimeZoneMessage>();
+				x.AddConsumer<Consumers.FormSentConsumer, FormSentMessage>();
 				x.AddConsumer<Consumers.MSDPUpdateConsumer, MSDPUpdateMessage>();
 				x.AddConsumer<Consumers.NAWSUpdateConsumer, NAWSUpdateMessage>();
 				x.AddConsumer<Consumers.ConnectionEstablishedConsumer, ConnectionEstablishedMessage>();

@@ -83,6 +83,30 @@ public class WebSocketControlFrameTests
 	}
 
 	[Test]
+	public async Task FormFrameParsesIdAndAnswers()
+	{
+		var ok = WebSocketControlFrame.TryParseForm("{\"type\":\"form\",\"id\":\"e13fff11\",\"answers\":[\"Wren & co\",null,\"Line\\ntwo\"]}",
+			out var id, out var answers);
+
+		await Assert.That(ok).IsTrue();
+		await Assert.That(id).IsEqualTo("e13fff11");
+		await Assert.That(answers.SequenceEqual(["Wren & co", null, "Line\ntwo"])).IsTrue();
+	}
+
+	[Test]
+	[Arguments("PUEBLOFORM ?id=e13fff11&f1=Wren")]
+	[Arguments("{\"type\":\"form\",\"answers\":[\"Wren\"]}")]
+	[Arguments("{\"type\":\"form\",\"id\":\"\",\"answers\":[]}")]
+	[Arguments("{\"type\":\"form\",\"id\":\"e13fff11\"}")]
+	[Arguments("{\"type\":\"form\",\"id\":\"e13fff11\",\"answers\":[5]}")]
+	[Arguments("{\"type\":\"form\",\"id\":\"e13fff11\",\"answers\":[\"1\",\"2\",\"3\",\"4\",\"5\",\"6\",\"7\",\"8\",\"9\",\"10\",\"11\"]}")]
+	[Arguments("{\"type\":\"oob\",\"id\":\"e13fff11\",\"answers\":[]}")]
+	public async Task NonFormFrameReturnsFalse(string message)
+	{
+		await Assert.That(WebSocketControlFrame.TryParseForm(message, out _, out _)).IsFalse();
+	}
+
+	[Test]
 	public async Task OobFrameParsesPackageAndData()
 	{
 		var ok = WebSocketControlFrame.TryParseOob("{\"type\":\"oob\",\"package\":\"Client.Typing\",\"data\":{\"typing\":true}}",
@@ -179,7 +203,7 @@ public class WebSocketControlFrameTests
 	[Test]
 	public async Task Every_frame_this_server_reads_is_listed()
 	{
-		await Assert.That(WebSocketControlFrame.Reads).IsEquivalentTo(["line", "naws", "ttype", "environ", "oob", "ping"]);
+		await Assert.That(WebSocketControlFrame.Reads).IsEquivalentTo(["line", "naws", "ttype", "environ", "oob", "ping", "form"]);
 	}
 
 	[Test]

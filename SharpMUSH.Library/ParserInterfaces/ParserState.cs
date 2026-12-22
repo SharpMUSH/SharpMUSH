@@ -3,6 +3,7 @@ using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Queries.Database;
+using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Library.Utilities;
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
@@ -497,6 +498,9 @@ public sealed record EvaluationContext
 
 	/// <inheritdoc cref="ParserState.ConnectionSessionId"/>
 	public string? ConnectionSessionId { get; init; }
+
+	/// <inheritdoc cref="ParserState.ConnectionBinding"/>
+	public IConnectionService.BindingLifetime? ConnectionBinding { get; init; }
 
 	/// <inheritdoc cref="ParserState.QueuedOutput"/>
 	public MString? QueuedOutput { get; init; }
@@ -1082,6 +1086,16 @@ public partial record ParserState
 	{
 		get => _context.ConnectionSessionId;
 		init => _context = _context with { ConnectionSessionId = value };
+	}
+
+	/// <summary>
+	/// The character binding a queued line belongs to, when it must run only while that binding stands (a sent form,
+	/// like an <c>@input</c> answer); null for a line that runs as whoever the handle holds.
+	/// </summary>
+	public IConnectionService.BindingLifetime? ConnectionBinding
+	{
+		get => _context.ConnectionBinding;
+		init => _context = _context with { ConnectionBinding = value };
 	}
 
 	/// <summary>

@@ -120,7 +120,7 @@ public class StorageCommandTests : ServerTestBase
 	}
 
 	private static string HtmlField(MString report, string label)
-		=> Regex.Match(report.Render(MarkupFormat.Html), $"<dt>{label}:</dt><dd[^>]*>(.*?)</dd>",
+		=> Regex.Match(report.Render(MarkupFormat.Html), $"<dt[^>]*>{label}:</dt><dd[^>]*>(.*?)</dd>",
 			RegexOptions.Singleline).Groups[1].Value;
 
 	[Test]

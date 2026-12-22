@@ -197,6 +197,12 @@ public record UpdateColorStyleMessage(long Handle, string? Style) : IHandleMessa
 public record UpdateThemeMessage(long Handle, string? Theme) : IHandleMessage;
 
 /// <summary>
+/// Carries a player's time zone (their <c>TZ</c>, else their account's) to the socket owner, which writes every
+/// <c>when()</c> moment in it; null for none, which leaves each moment in the zone its author gave.
+/// </summary>
+public record UpdateTimeZoneMessage(long Handle, string? Zone) : IHandleMessage;
+
+/// <summary>
 /// Carries the <c>SOCKSET hyperlinks</c>, <c>commandlinks</c>, <c>graphics</c>, <c>animation</c>,
 /// <c>terminal</c> and <c>screenreader</c> settings to the socket owner.
 /// </summary>

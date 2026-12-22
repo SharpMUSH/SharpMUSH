@@ -40,6 +40,13 @@ public record ClientIdentityMessage(long Handle, string? Name, string? Version) 
 public record ClientTimeZoneMessage(long Handle, string Zone) : IHandleMessage;
 
 /// <summary>
+/// Message sent from ConnectionServer to MainProcess when the web portal sends a filled-in <c>form()</c>: the form's id
+/// and one answer per field in order (<see langword="null"/> for one left out), from the browser tab
+/// <paramref name="SessionId"/> names. The main process checks the answers before the form's command runs.
+/// </summary>
+public record FormSentMessage(long Handle, string Id, IReadOnlyList<string?> Answers, string? SessionId = null) : IHandleMessage;
+
+/// <summary>
 /// Message sent from ConnectionServer to MainProcess when a client sets an MSDP configurable variable
 /// (<c>CLIENT_NAME</c>, <c>CLIENT_VERSION</c>, <c>PLUGIN_ID</c>).
 /// </summary>

@@ -16,11 +16,11 @@
 -->
 # stat()
 
-`stat(<value>, <label>[, <note>[, <tone>]])`
+`stat(<value>, <label>[, <note>[, <tone>[, <options>]]])`
 
 One figure worth showing on its own: *<value>* in bold, *<label>* under it saying what it counts, and *<note>* under that, such as a change since yesterday, in the colour *<tone>* names (any name [TONE()] takes). The web portal draws a tile with the value large. A telnet client gets the lines centred, and a screen reader hears one line: `Players online: 42, up 3`. An unknown tone returns `#-1 UNKNOWN TONE`.
 
-A row of figures is a [FLEX()] of them.
+A row of figures is a [FLEX()] of them. *<options>* takes `"width"`, `"theme"`, `"class"` and `"id"`, as the other layout functions do; see [LAYOUT NAMES].
 
 - [stat() examples]: a figure with a note, a row of them, an unknown tone
 

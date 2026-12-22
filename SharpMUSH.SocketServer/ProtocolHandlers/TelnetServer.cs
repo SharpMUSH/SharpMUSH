@@ -300,6 +300,12 @@ public partial class TelnetServer : ConnectionHandler
 	}
 
 	/// <summary>
+	/// The MXP elements a client is asked about: those the markup writes, and <c>SEND</c>, which says whether it follows
+	/// command links (what <c>iflink()</c> and a form's way to fill it in are drawn for).
+	/// </summary>
+	internal static readonly string[] MxpQueried = [.. MxpRegistration.Elements, "SEND"];
+
+	/// <summary>
 	/// Writes what the client has said it renders onto the connection: the elements it named, of those
 	/// it was asked about. Updated whenever a reply arrives, including after registration.
 	/// </summary>
@@ -307,7 +313,7 @@ public partial class TelnetServer : ConnectionHandler
 	{
 		if (interpreter?.PluginManager?.GetPlugin<MXPProtocol>() is not { } mxp) return;
 
-		var supported = string.Join(' ', MxpRegistration.Elements.Where(mxp.Support.Supports));
+		var supported = string.Join(' ', MxpQueried.Where(mxp.Support.Supports));
 		_connectionService.UpdateCapabilities(handle, current => current with { MxpSupported = supported });
 		_logger.LogDebug("Handle {Handle} renders MXP: {Supported}",
 			handle, supported.Length == 0 ? "(nothing it was asked about)" : supported);

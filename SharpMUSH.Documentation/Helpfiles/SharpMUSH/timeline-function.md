@@ -42,6 +42,7 @@ Options (the first argument, which may be empty):
 - `"layout":"rows"` - `rows`, one line to an entry (the default); `spaced`, a line of the timeline between entries; or `across`, the dates along one line with each entry under its date, which falls back to rows when the entries do not fit the reader's width
 - `"dates":"beside"` - `beside`, in a column left of the line (the default), or `above`, each on a line of its own over its entry, which leaves the text the whole width
 - `"width":<n>` and `"theme":"<theme>"` - as [BOX()] takes them.
+- `"class":"<names>"` and `"id":"<name>"` - names the portal's stylesheet can find it by; see [LAYOUT NAMES].
 
 ### Example
 ```sharp

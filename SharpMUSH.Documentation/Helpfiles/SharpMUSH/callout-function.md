@@ -21,7 +21,7 @@
 -->
 # callout()
 
-`callout(<kind>, <body>[, <title>])`
+`callout(<kind>, <body>[, <title>[, <options>]])`
 
 *<body>* under a title, beside a bar in the kind's colour, for a note a reader should not miss. The title starts with the kind's icon and word, then *<title>* when there is one, so a reader without colour still knows what kind of note it is. *<kind>* is one of:
 
@@ -35,6 +35,8 @@
 These are the kinds a wiki page's `:::note[Title]` boxes take. *<body>* may hold line breaks and other layouts. An unknown kind returns `#-1 UNKNOWN CALLOUT KIND`.
 
 Keep commands and code a reader should copy outside a callout: the bar is part of each line a terminal is sent.
+
+*<options>* takes `"width"`, `"theme"`, `"class"` and `"id"`, as the other layout functions do; see [LAYOUT NAMES]. The kind comes first because a callout always needs one; [BADGE()] takes its kind last because it may be left out.
 
 - [callout() readers]: the bar, the icon and the colours on each client
 - [callout() examples]: a warning, a note without a title

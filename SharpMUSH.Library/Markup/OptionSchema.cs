@@ -83,6 +83,18 @@ public sealed class OptionSchema<T> where T : class
 			_ => set(settings, value),
 		});
 
+	/// <summary>
+	/// An option that takes <c>true</c> or <c>false</c>, or text or a number: what <paramref name="apply"/> makes of each,
+	/// given empty text for <c>true</c> and null for <c>false</c>, or the error it returns.
+	/// </summary>
+	public OptionSchema<T> FlagOrValue(string key, Func<T, MString?, Result<T>> apply) =>
+		Typed(key, ValueKind.Boolean | ValueKind.String | ValueKind.Number, (settings, value) => value.ToPlainText() switch
+		{
+			"true" => apply(settings, MarkupText.Empty),
+			"false" => apply(settings, null),
+			_ => apply(settings, value),
+		});
+
 	/// <summary>This schema's options followed by <paramref name="group"/>'s.</summary>
 	public OptionSchema<T> Including(Func<OptionSchema<T>, OptionSchema<T>> group) => group(this);
 
