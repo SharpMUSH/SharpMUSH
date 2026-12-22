@@ -171,6 +171,7 @@
 	color: var(--text);
 }
 
+.map-views,
 .map-levels {
 	display: flex;
 	flex-wrap: wrap;

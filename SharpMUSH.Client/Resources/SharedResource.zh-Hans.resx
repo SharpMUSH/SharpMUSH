@@ -7048,6 +7048,15 @@
   <data name="NavMapZoomFit" xml:space="preserve">
     <value>适应地图</value>
   </data>
+  <data name="NavMapViewFlat" xml:space="preserve">
+    <value>平面</value>
+  </data>
+  <data name="NavMapViews" xml:space="preserve">
+    <value>地图视图</value>
+  </data>
+  <data name="NavMapViewFailed" xml:space="preserve">
+    <value>无法打开此地图视图。平面地图显示相同的地点。</value>
+  </data>
   <data name="NavMapYouAreHere" xml:space="preserve">
     <value>你在这里</value>
   </data>

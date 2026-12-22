@@ -2,6 +2,7 @@
 @page "/map/{Id:int}"
 @using SharpMUSH.Client.Components.Map
 @using SharpMUSH.Library.API
+@using SharpMUSH.Library.Models.Portal.Maps
 @inject WorldMapService Maps
 @inject IAccountAuthState AccountAuth
 @inject NavigationManager Nav
@@ -30,13 +31,16 @@
     <PageHeader Title="@(_layout?.Map.Map.Name ?? Loc["NavWorldMap"].Value)" Kicker="@(_layout is null ? null : Loc["NavWorldMap"].Value)"
                 Description="@(_layout is null ? null : KindLabel(_layout.Map.Map.Kind))">
         <Actions>
-            @if (_layout is not null)
+            @if (_layout is not null && View is null)
             {
                 <CapsuleButton Icon="@Icons.Material.Outlined.ZoomOut" AriaLabel="@Loc["NavMapZoomOut"]" Disabled="@(_zoom <= MinZoom)"
                                OnClick="() => ZoomBy(1 / ZoomStep)" />
                 <CapsuleButton Icon="@Icons.Material.Outlined.ZoomIn" AriaLabel="@Loc["NavMapZoomIn"]" Disabled="@(_zoom >= MaxZoom)"
                                OnClick="() => ZoomBy(ZoomStep)" />
                 <CapsuleButton Icon="@Icons.Material.Outlined.FitScreen" AriaLabel="@Loc["NavMapZoomFit"]" OnClick="FitAsync" />
+            }
+            @if (_layout is not null)
+            {
                 @if (_layout.Map.CanEdit && !_editing)
                 {
                     <CapsuleButton Icon="@Icons.Material.Outlined.Edit" OnClick="StartEditing">@Loc["NavMapEdit"]</CapsuleButton>
@@ -145,6 +149,12 @@
                             </ol>
                         </KitCard>
                     }
+                    @if (_views.Count > 0 && !_editing)
+                    {
+                        <div class="map-views">
+                            <TypeChips Items="@ViewChips" Selected="@(View?.Key ?? "")" SelectedChanged="ShowViewAsync" AriaLabel="@Loc["NavMapViews"]" />
+                        </div>
+                    }
                     @if (Shown.Levels.Count > 1)
                     {
                         var at = Shown.Levels.ToList().IndexOf(_level);
@@ -164,6 +174,15 @@
                     @if (Shown.Rooms.Count == 0 && Shown.Space is null && !_editing)
                     {
                         <EmptyState Icon="@Icons.Material.Outlined.Map">@Loc["NavMapEmpty"]</EmptyState>
+                    }
+                    else if (View is { } view)
+                    {
+                        <MapViewFrame @ref="_viewFrame" @key="view.Key" View="view" Layout="_layout" LevelName="LevelName" Level="_level" Room="@_selected" Place="_place"
+                                      Route="_route?.Steps" OnRoom="ChooseInViewAsync" OnPlace="ChooseInViewAsync" OnLevel="ShowLevelAsync"
+                                      Read="ReadForViewAsync" OnCells="NoteCells" OnFlat="@(() => ShowViewAsync(""))" />
+                        @Legend()
+                        @RoomPanel()
+                        @PlacePanel()
                     }
                     else
                     {
@@ -296,6 +315,71 @@
         if (_layout.Space is not null) _cell = cell;
         _applied = applied;
     }
+
+    /// <summary>The views plugins add beside the flat map, and the key of the one this browser last chose; none is the flat map.</summary>
+    private IReadOnlyList<MapViewDto> _views = [];
+    private string? _viewKey;
+    private MapViewFrame? _viewFrame;
+
+    /// <summary>The terrain types and icons of the places the view has read, on any level, for the legend and its credits.</summary>
+    private readonly HashSet<string> _viewTypes = [];
+    private readonly HashSet<string> _viewIcons = [];
+
+    private const string ViewStorageKey = "map-view";
+
+    /// <summary>The plugin view on show; null for the flat map, which is also what a builder edits on.</summary>
+    private MapViewDto? View => _editing ? null : _views.FirstOrDefault(view => view.Key == _viewKey);
+
+    private IReadOnlyList<(string Key, string Label)> ViewChips =>
+        [("", Loc["NavMapViewFlat"].Value), .. _views.Select(view => (view.Key, view.Label))];
+
+    private async Task LoadViewsAsync()
+    {
+        if (await Maps.ViewsAsync() is not IReadOnlyList<MapViewDto> { Count: > 0 } views) return;
+        _viewKey = await JS.GetItemAsync(BrowserStore.Local, ViewStorageKey);
+        _views = views;
+    }
+
+    private async Task ShowViewAsync(string key)
+    {
+        _viewKey = key;
+        // The flat map comes back fitted to its frame, on whatever was chosen in the view.
+        (_fit, _centre) = (View is null, _selected ?? _centre);
+        if (View is null) await ReadCellsAsync();
+        await JS.SetItemAsync(BrowserStore.Local, ViewStorageKey, key);
+    }
+
+    /// <summary>A room chosen in a view: its level comes to the front with it. A region opens, as its link on the flat map does.</summary>
+    private async Task ChooseInViewAsync(string id)
+    {
+        if (_layout?.Rooms.TryGetValue(id, out var room) != true) return;
+        if (room!.Region)
+        {
+            Nav.NavigateTo($"/map/{id[1..]}");
+            return;
+        }
+        _level = room.Level;
+        await Select(id);
+    }
+
+    private async Task ChooseInViewAsync(MapViewPlace place)
+    {
+        ((_place, _selected), _level) = (((place.X, place.Y), null), place.Level);
+        ForgetRoute();
+        // Around the place, for its panel; the view reads the rest of what it draws itself.
+        _view = (place.X - 8, place.Y - 8, place.X + 8, place.Y + 8);
+        await ReadCellsAsync();
+    }
+
+    private async Task<MapCellsDto?> ReadForViewAsync(int level, int left, int bottom, int right, int top) =>
+        Id is { } id && await Maps.CellsAsync(id, level, left, bottom, right, top) is MapCellsDto cells ? cells : null;
+
+    private void NoteCells(MapCellsDto cells)
+    {
+        _viewTypes.UnionWith(cells.Cells.Select(place => place.Type));
+        _viewIcons.UnionWith(cells.Cells.Select(place => place.Icon).OfType<string>());
+    }
+
     private bool _loading;
     private bool _missing;
     private int _level;
@@ -327,7 +411,7 @@
         Hub.OnCharacterMoved += OnMoved;
         // Not awaited: the map does not wait for the live connection, which only tells it when the character moves.
         _ = Hub.ConnectAsync();
-        await Task.WhenAll(LoadListAsync(), LoadHereAsync());
+        await Task.WhenAll(LoadListAsync(), LoadHereAsync(), LoadViewsAsync());
     }
 
     protected override async Task OnParametersSetAsync()
@@ -366,6 +450,8 @@
     {
         (_layout, _selected, _missing, _applied) = (null, null, false, null);
         (_cells, _view, _place) = (null, null, null);
+        _viewTypes.Clear();
+        _viewIcons.Clear();
         ForgetRoute();
         StopEditing();
         if (Id is not { } id || AccountAuth.ActiveCharacter is null) return;
@@ -433,7 +519,11 @@
 
     private async Task SelectLevel(string key)
     {
-        if (!int.TryParse(key, System.Globalization.CultureInfo.InvariantCulture, out var level)) return;
+        if (int.TryParse(key, System.Globalization.CultureInfo.InvariantCulture, out var level)) await ShowLevelAsync(level);
+    }
+
+    private async Task ShowLevelAsync(int level)
+    {
         _level = level;
         await ReadCellsAsync();
     }
@@ -539,6 +629,15 @@
     /// </summary>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (View is not null)
+        {
+            if (_viewFrame is not null && _centre is { } chosen)
+            {
+                (_fit, _centre) = (false, null);
+                _viewFrame.Centre(chosen);
+            }
+            return;
+        }
         if (_canvas is null) return;
         if (_fit)
         {
@@ -689,7 +788,8 @@
         await ReadCellsAsync();
         StateHasChanged();
         await Task.Yield();
-        if (_canvas is not null) await _canvas.CentreAsync(id);
+        if (View is not null) _viewFrame?.Centre(id);
+        else if (_canvas is not null) await _canvas.CentreAsync(id);
         await LoadRouteAsync(id);
     }
 
@@ -865,7 +965,7 @@
     private RenderFragment Legend() => __builder =>
     {
         var used = Shown.Map.Rooms.Select(room => room.Environment)
-            .Concat(_cells?.Level == _level ? _cells.Cells.Select(place => place.Type) : []).ToHashSet();
+            .Concat(View is not null ? _viewTypes : _cells?.Level == _level ? _cells.Cells.Select(place => place.Type) : []).ToHashSet();
         var kinds = Shown.Map.Legend.Where(entry => used.Contains(entry.Type)).ToList();
         if (kinds.Count == 0) return;
         <ul class="map-legend" aria-label="@Loc["NavMapLegend"]">
@@ -888,7 +988,7 @@
         </ul>
         @* The map icons are CC BY 3.0: whoever drew the ones shown is credited beside them. *@
         var authors = MapLegendStyle.Authors(kinds.Select(kind => kind.Icon)
-            .Concat(_cells?.Level == _level ? _cells.Cells.Select(place => place.Icon) : []));
+            .Concat(View is not null ? _viewIcons : _cells?.Level == _level ? _cells.Cells.Select(place => place.Icon) : []));
         @if (authors.Count > 0)
         {
             <p class="map-credit">

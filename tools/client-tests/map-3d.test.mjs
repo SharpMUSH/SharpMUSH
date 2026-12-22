@@ -1,0 +1,70 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+// The arithmetic of the World map's 3D view (SharpMUSH.Plugins.Map3D/map3d.js), loaded as its component loads it.
+const source = readFileSync(new URL('../../SharpMUSH.Plugins.Map3D/map3d.js', import.meta.url));
+const { STEP, fullGap, ghost, levelHeight, nearest, open, placeAt, placeCentre, sideAngle, uncovered } =
+    await import(`data:text/javascript;base64,${source.toString('base64')}`);
+
+const kinds = ['square', 'graph', 'hex', 'pointy-hex'];
+const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} is not ${expected}`);
+
+test('the place under the middle of a place, and just beside it, is that place, whatever the shape', () => {
+    for (const kind of kinds) for (let x = -3; x <= 3; x++) for (let y = -3; y <= 3; y++) {
+        const [cx, cz] = placeCentre(kind, x, y);
+        for (const [dx, dz] of [[0, 0], [0.3, 0.1], [-0.3, 0.1], [0.1, -0.3], [0.1, 0.3]])
+            assert.deepEqual(placeAt(kind, cx + dx, cz + dz), [x, y], `${kind} ${x},${y} moved by ${dx},${dz}`);
+    }
+});
+
+test('a place\'s side faces its neighbour across that side', () => {
+    const square = { n: [0, 1], e: [1, 0], s: [0, -1], w: [-1, 0] };
+    const hex = { n: [0, 1], ne: [1, 0], se: [1, -1], s: [0, -1], sw: [-1, 0], nw: [-1, 1] };
+    const pointy = { ne: [0, 1], e: [1, 0], se: [1, -1], sw: [0, -1], w: [-1, 0], nw: [-1, 1] };
+    for (const [kind, sides] of [['square', square], ['hex', hex], ['pointy-hex', pointy]])
+        for (const [side, [x, y]] of Object.entries(sides)) {
+            const [from, to] = [placeCentre(kind, 0, 0), placeCentre(kind, x, y)], angle = sideAngle(kind, side);
+            const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+            near((to[0] - from[0]) / length, Math.cos(angle));
+            near((to[1] - from[1]) / length, Math.sin(angle));
+        }
+    for (const kind of kinds) for (const side of ['u', 'd']) assert.equal(sideAngle(kind, side), null);
+});
+
+test('spreading the levels moves each one further from the lowest, and closing them leaves a step', () => {
+    const gap = fullGap(5, 18);
+    assert.equal(levelHeight(0, 1, gap), 0);
+    near(levelHeight(3, 0, gap), 3 * STEP);
+    for (let spread = 0.1; spread <= 1; spread += 0.1) assert.ok(levelHeight(4, spread, gap) > levelHeight(4, spread - 0.1, gap));
+});
+
+test('a map of one level has nothing to spread, and a small or very tall one still opens', () => {
+    assert.equal(fullGap(1, 20), 0);
+    assert.ok(fullGap(3, 1) >= 1.5);
+    assert.ok(fullGap(64, 30) >= 1.5);
+    assert.ok(fullGap(2, 20) <= 14, 'two levels are not flung further apart than they are wide');
+});
+
+test('the levels over the chosen one are faint when closed up and whole when spread', () => {
+    assert.ok(ghost(0) < 0.2);
+    assert.equal(ghost(0.55), 1);
+});
+
+test('a ray meets the first level that has something there', () => {
+    const level = (y, has) => ({ y, hit: x => has(x) ? { y } : null });
+    const down = [0, -1, 0];
+    const tops = [level(0, () => true), level(2, x => x > 5), level(4, () => false)];
+    assert.deepEqual(nearest([6, 10, 0], down, tops), { y: 2 });
+    assert.deepEqual(nearest([1, 10, 0], down, tops), { y: 0 });
+    assert.equal(nearest([1, 10, 0], [0, 1, 0], tops), null, 'nothing is above the camera');
+});
+
+test('a label that would cover one already shown is left out', () => {
+    const box = (x, y) => ({ x, y, w: 10, h: 4 });
+    assert.deepEqual(uncovered([box(0, 0), box(5, 2), box(10, 0), box(12, 3), box(0, 4)]), [true, false, true, false, true]);
+});
+
+test('a browser without WebGL gets no drawing', () => {
+    assert.equal(open({}, { getContext: () => null }, {}, {}, {}), null);
+});

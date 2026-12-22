@@ -13,7 +13,9 @@ using SharpMUSH.Client.Services;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Library.Models.Portal;
+using SharpMUSH.Library.Models.Portal.Maps;
 using SharpMUSH.Library.Models.Portal.Setup;
+using SharpMUSH.Plugins.Map3D;
 using SharpMUSH.Tests.BUnit.Resources;
 
 namespace SharpMUSH.Tests.BUnit.Pages;
@@ -198,6 +200,12 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 	/// <summary>What an <c>@open</c>'s check reads: 1 when both exits were opened and linked.</summary>
 	public string OpenReads { get; set; } = "1";
 
+	/// <summary>The views <c>api/maps/views</c> answers; none until a test adds one.</summary>
+	public IReadOnlyList<MapViewDto> Views { get; set; } = [];
+
+	/// <summary>The assembly at a view's address; null answers 404.</summary>
+	public byte[]? ViewAssembly { get; set; }
+
 	/// <summary>What <c>api/maps/50</c> answers in place of the harbour, once the sailor walked.</summary>
 	public MapDto? HarbourNow { get; set; }
 
@@ -261,6 +269,9 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 			"api/maps/63" => Json(FenMap with { CanEdit = WildsEditable }),
 			"api/maps/64" => Json(DownsMap with { CanEdit = WildsEditable }),
 			"api/maps/65" => Json(IsleWorksMap),
+			"api/maps/views" => Json(Views),
+			"api/plugins/map-3d/ui/Map3D.dll" when ViewAssembly is { } assembly =>
+				new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(assembly) },
 			"api/maps/here" when Here is { } here => Json(here),
 			"api/maps/route/11" => Json(ToLighthouse),
 			"api/maps/route/10" => Json(new MapRouteDto([], null)),
@@ -311,6 +322,7 @@ public class WorldMapPageTests : TrackingBunitContext
 			.AddSingleton(sp => new WorldMapService(sp.GetRequiredService<IHttpClientFactory>(), serverInfo))
 			.AddSingleton(sp => new GameCommandService(sp.GetRequiredService<IHttpClientFactory>()))
 			.AddLogging()
+			.AddSingleton<PluginComponentLoader>()
 			.AddSingleton<WikiAssetService>();
 		JSInterop.Mode = JSRuntimeMode.Loose;
 	}
@@ -1316,6 +1328,103 @@ public class WorldMapPageTests : TrackingBunitContext
 
 		await Assert.That(cut.FindAll("image.map-backdrop")).IsEmpty();
 		await Assert.That(cut.FindAll(".map-room--pin")).IsEmpty();
+	}
+
+	private static readonly MapViewDto View = new("map-3d/levels", "3D", "api/plugins/map-3d/ui/Map3D.dll", typeof(Map3DView).FullName!);
+
+	private static AngleSharp.Dom.IElement Chip(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut, string label) =>
+		cut.FindAll(".map-views [role=radio]").Single(chip => chip.TextContent.Trim() == label);
+
+	/// <summary>The view's script, as the page calls it: the calls its drawing gets are recorded.</summary>
+	private BunitJSModuleInterop Drawing()
+	{
+		var drawing = JSInterop.SetupModule(_ => true).SetupModule("open", _ => true);
+		drawing.Mode = JSRuntimeMode.Loose;
+		drawing.Setup<double>("show", _ => true).SetResult(0.55);
+		return drawing;
+	}
+
+	[Test]
+	public async Task WithNoPluginViewsThereIsNothingToSwitch()
+	{
+		Arrange();
+
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 50));
+		cut.WaitForAssertion(() => cut.Find(".map-room--here"));
+
+		await Assert.That(cut.FindAll(".map-views")).IsEmpty();
+	}
+
+	[Test]
+	public async Task APluginsViewTakesTheFlatMapsPlaceAndIsRememberedInTheBrowser()
+	{
+		(_api.Views, _api.ViewAssembly) = ([View], await File.ReadAllBytesAsync(typeof(Map3DView).Assembly.Location));
+		Arrange();
+		var drawing = Drawing();
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+		cut.WaitForAssertion(() => cut.Find(".map-room"));
+
+		await Chip(cut, "3D").ClickAsync();
+
+		cut.WaitForAssertion(() => cut.Find(".m3d canvas"));
+		cut.WaitForState(() => drawing.Invocations["places"].Count == 2, TimeSpan.FromSeconds(5));
+		await Assert.That(cut.FindAll(".map-room")).IsEmpty();
+		await Assert.That(cut.Find(".m3d-spread input").GetAttribute("value")).IsEqualTo("55");
+		await Assert.That(JSInterop.Invocations.Any(call => call.Arguments.Contains("map-view") && call.Arguments.Contains("map-3d/levels"))).IsTrue();
+		await Assert.That(cut.Find(".map-legend").TextContent).Contains("Deep water").Because("the view told the page which places it drew");
+	}
+
+	[Test]
+	public async Task WhatIsChosenInAViewIsChosenOnThePage()
+	{
+		(_api.Views, _api.ViewAssembly) = ([View], await File.ReadAllBytesAsync(typeof(Map3DView).Assembly.Location));
+		Arrange();
+		var drawing = Drawing();
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+		cut.WaitForAssertion(() => cut.Find(".map-room"));
+		await Chip(cut, "3D").ClickAsync();
+		cut.WaitForState(() => drawing.Invocations["places"].Count == 2, TimeSpan.FromSeconds(5));
+
+		var frame = cut.FindComponent<MapViewFrame>().Instance;
+		await cut.InvokeAsync(() => frame.ChoosePlaceAsync(new MapViewPlace(0, 0, 1)));
+
+		cut.WaitForState(() => cut.Find(".map-room-panel").TextContent.Contains("Lookout"));
+		await Assert.That(frame.State.Level).IsEqualTo(1);
+		await Assert.That(frame.State.Place).IsEqualTo(new MapViewPlace(0, 0, 1));
+		await Assert.That(frame.State.Room).IsNull();
+	}
+
+	[Test]
+	public async Task AViewThatCannotBeLoadedSaysSoAndLeadsBackToTheFlatMap()
+	{
+		_api.Views = [View];
+		Arrange();
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 50));
+		cut.WaitForAssertion(() => cut.Find(".map-room--here"));
+
+		await Chip(cut, "3D").ClickAsync();
+		cut.WaitForAssertion(() => cut.Find(".map-view button"));
+		await Assert.That(cut.Find(".map-view").TextContent).Contains("NavMapViewFailed");
+
+		await cut.Find(".map-view button").ClickAsync();
+		cut.WaitForAssertion(() => cut.Find(".map-room--here"));
+		await Assert.That(cut.FindAll(".map-view")).IsEmpty();
+	}
+
+	[Test]
+	public async Task AViewThatThrowsSaysSoAndLeavesThePageStanding()
+	{
+		(_api.Views, _api.ViewAssembly) = ([View], await File.ReadAllBytesAsync(typeof(Map3DView).Assembly.Location));
+		Arrange();
+		JSInterop.SetupModule(_ => true).SetupModule("open", _ => true).Setup<double>("show", _ => true)
+			.SetException(new Microsoft.JSInterop.JSException("the shader did not compile"));
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 50));
+		cut.WaitForAssertion(() => cut.Find(".map-room--here"));
+
+		await Chip(cut, "3D").ClickAsync();
+
+		cut.WaitForState(() => cut.Find(".map-view").TextContent.Contains("NavMapViewFailed"));
+		await Assert.That(cut.Find(".map-tree").TextContent).Contains("Harbour");
 	}
 }
 

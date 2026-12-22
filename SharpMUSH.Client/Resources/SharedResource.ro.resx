@@ -7048,6 +7048,15 @@
   <data name="NavMapZoomFit" xml:space="preserve">
     <value>Încadrează harta</value>
   </data>
+  <data name="NavMapViewFlat" xml:space="preserve">
+    <value>Plan</value>
+  </data>
+  <data name="NavMapViews" xml:space="preserve">
+    <value>Vizualizarea hărții</value>
+  </data>
+  <data name="NavMapViewFailed" xml:space="preserve">
+    <value>Această vizualizare a hărții nu a putut fi deschisă. Harta plană arată aceleași locuri.</value>
+  </data>
   <data name="NavMapYouAreHere" xml:space="preserve">
     <value>Ești aici</value>
   </data>

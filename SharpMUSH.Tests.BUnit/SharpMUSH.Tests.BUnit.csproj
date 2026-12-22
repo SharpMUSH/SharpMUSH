@@ -28,6 +28,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\SharpMUSH.Client\SharpMUSH.Client.csproj" />
+    <ProjectReference Include="..\SharpMUSH.Plugins.Map3D\SharpMUSH.Plugins.Map3D.csproj" />
     <ProjectReference Include="..\SharpMUSH.Server\SharpMUSH.Server.csproj" />
     <ProjectReference Include="..\SharpMUSH.Tests.Shared\SharpMUSH.Tests.Shared.csproj" />
   </ItemGroup>

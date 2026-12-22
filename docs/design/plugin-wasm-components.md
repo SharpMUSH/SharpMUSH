@@ -23,6 +23,9 @@ application also carries `ComponentAssemblyUrl` (where the client fetches the as
   checking the bytes against the package's install-time SHA-256. An unknown, unlisted or altered
   assembly answers 404.
 
+- A view of the World map (`IMapViewSource`) from a plugin the server ships is exempt: it is part of the server's own
+  build, so it is offered and served whatever the setting says. An installed plugin's view is gated like the rest.
+
 ## Client loader
 
 `PluginComponentLoader` fetches an assembly once, `Assembly.Load`s it, resolves the type and hands it
@@ -47,4 +50,7 @@ The client is IL-trimmed. `SharpMUSH.Client.csproj` roots the surface a plugin c
 against (`TrimmerRootAssembly`: the component-model assemblies, JSInterop, MudBlazor, Contracts and the
 MarkupString assemblies), so trimming never removes members a runtime-loaded component uses. The BCL stays
 trimmed; a component that reflects into an otherwise unused BCL member can fail, and that risk is
-accepted. The client is not AOT-compiled.
+accepted. The shipped 3D map view is an input to the trimmer (`ReadShippedMapView`), so what it calls is kept.
+`ILLink.Descriptors.xml` keeps the attributes the compiler writes on ordinary code, which `[JSInvokable]` calls look up.
+The client is not AOT-compiled, and its runtime cannot run runtime-async methods: build a component's assembly without
+`runtime-async=on`.

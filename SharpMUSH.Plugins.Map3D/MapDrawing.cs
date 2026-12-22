@@ -1,0 +1,172 @@
+using SharpMUSH.Library.API;
+using SharpMUSH.Library.Models.Portal.Maps;
+
+namespace SharpMUSH.Plugins.Map3D;
+
+/// <summary>What <c>map3d.js</c> draws of a map before its places are read: its levels, its rooms and the ways between them.</summary>
+/// <param name="Kind">The shape of its places: one of <see cref="MapSpaces"/>, square for a map of rooms alone.</param>
+/// <param name="Clipped">Only a window of its places is read, so the drawing says when its middle moves.</param>
+public sealed record Drawing(string Id, string Kind, IReadOnlyList<MapViewLevel> Levels, IReadOnlyList<DrawnRoom> Rooms,
+	IReadOnlyList<DrawnExit> Exits, string? Here, string? HereRegion, DrawnPicture? Picture, bool Clipped);
+
+public sealed record DrawnRoom(string Id, string Name, double X, double Y, double W, double H, int Level, bool Placed, int People,
+	string? Token, string? Svg, string? Glyph);
+
+/// <param name="Both">An exit leads back the other way too; otherwise the line carries an arrow.</param>
+public sealed record DrawnExit(string A, string B, bool Both);
+
+public sealed record DrawnPicture(string? Url, double W, double H);
+
+/// <summary>How the places of one look are drawn: their tone's custom property, their icon, and what they are called.</summary>
+public sealed record DrawnKind(string Label, string? Token, string? Svg, string? Glyph);
+
+/// <summary>One level's places. A place is four numbers in <paramref name="Cells"/>: x, y, its look in <paramref name="Palette"/>, and <see cref="PlaceFlags"/>.</summary>
+public sealed record DrawnPlaces(int Level, IReadOnlyList<DrawnKind> Palette, IReadOnlyList<int> Cells, IReadOnlyList<DrawnName> Names,
+	IReadOnlyList<DrawnWall> Walls, IReadOnlyList<DrawnLink> Links);
+
+public sealed record DrawnName(int X, int Y, string Text);
+public sealed record DrawnWall(int X, int Y, string Side, string Kind);
+public sealed record DrawnLink(int X, int Y, int Tx, int Ty, int Tz, string? Kind);
+
+[Flags]
+public enum PlaceFlags
+{
+	None = 0,
+
+	/// <summary>It cannot be entered, so it is hatched.</summary>
+	Closed = 1,
+
+	/// <summary>A room is drawn standing on it.</summary>
+	Room = 2,
+}
+
+/// <summary>Turns the page's map into what the drawing needs, and decides how much of a stored map is read. No UI state.</summary>
+public static class MapDrawing
+{
+	/// <summary>The most places drawn at once, over every level.</summary>
+	public const int MostPlaces = 60_000;
+
+	/// <summary>The most levels drawn at once: those nearest the level on show.</summary>
+	public const int MostLevels = 64;
+
+	/// <summary>The least side of a level's window, however many levels there are.</summary>
+	private const int LeastSide = 16;
+
+	/// <summary>The levels drawn: all of them, or the <see cref="MostLevels"/> nearest the one on show.</summary>
+	public static IReadOnlyList<MapViewLevel> Levels(MapViewState state)
+	{
+		if (state.Levels.Count <= MostLevels) return state.Levels;
+		var at = 0;
+		while (at < state.Levels.Count - 1 && state.Levels[at].Level < state.Level) at++;
+		var first = Math.Clamp(at - MostLevels / 2, 0, state.Levels.Count - MostLevels);
+		return [.. state.Levels.Skip(first).Take(MostLevels)];
+	}
+
+	/// <summary>
+	/// The window of places read on every level, around <paramref name="x"/>, <paramref name="y"/>: the whole space when it
+	/// is small enough for <see cref="MostPlaces"/>, else a square that is, moved to stay on the stored places.
+	/// </summary>
+	public static (int Left, int Bottom, int Right, int Top, bool Clipped) Window(MapSpaceDto space, int levels, int x, int y)
+	{
+		var side = Math.Clamp((int)Math.Sqrt((double)MostPlaces / Math.Max(1, levels)), LeastSide, MapCellsDto.MaxSide);
+		var (left, right) = Span(space.Left, space.Right, x);
+		var (bottom, top) = Span(space.Bottom, space.Top, y);
+		return (left, bottom, right, top, (left, bottom, right, top) != (space.Left, space.Bottom, space.Right, space.Top));
+
+		(int, int) Span(int low, int high, int middle)
+		{
+			if ((long)high - low < side) return (low, high);
+			var start = (int)Math.Clamp((long)middle - side / 2, low, (long)high - side + 1);
+			return (start, start + side - 1);
+		}
+	}
+
+	/// <summary>Where the drawing opens on a stored map: the chosen place, the reader's room, or the middle.</summary>
+	public static (int X, int Y) Middle(MapViewState state, MapSpaceDto space)
+	{
+		if (state.Place is { } place) return (place.X, place.Y);
+		var standing = state.Map.Rooms.FirstOrDefault(room => room.Id == (state.Room ?? state.Map.Here));
+		return standing?.Position is [var x, var y, ..]
+			? ((int)Math.Round(x), (int)Math.Round(y))
+			: ((int)(((long)space.Left + space.Right) / 2), (int)(((long)space.Bottom + space.Top) / 2));
+	}
+
+	public static Drawing Of(MapViewState state, IMapViewHost host, IReadOnlyList<MapViewLevel> levels, bool clipped)
+	{
+		var map = state.Map;
+		var legend = map.Legend.ToDictionary(entry => entry.Type, StringComparer.OrdinalIgnoreCase);
+		var rooms = state.Rooms.Select(room =>
+		{
+			var kind = room.Room.Environment is { } type ? legend.GetValueOrDefault(type) : null;
+			var (svg, glyph) = Icon(host, kind?.Icon);
+			return new DrawnRoom(room.Room.Id, room.Room.Name, room.X, room.Y, room.Width, room.Height, room.Level, room.Placed,
+				room.Room.People.Count, host.ToneToken(kind?.Tone), svg, glyph);
+		}).ToList();
+		var picture = map.Map.Kind == MapKinds.Graph && map.Size is [> 0 and var width, > 0 and var height, ..]
+			? new DrawnPicture(PictureUrl(map.Backdrop), width, height)
+			: null;
+		return new Drawing(map.Map.Id, map.Space?.Kind ?? MapSpaces.Square, levels, rooms, Exits(map), map.Here, map.HereRegion, picture, clipped);
+	}
+
+	/// <summary>One line for each pair of rooms an exit joins, whichever way it leads.</summary>
+	private static List<DrawnExit> Exits(MapDto map)
+	{
+		var ways = map.Exits.Where(exit => exit.Destination is not null && exit.Destination != exit.Source)
+			.Select(exit => (A: exit.Source, B: exit.Destination!)).ToHashSet();
+		return [.. ways.Where(way => !ways.Contains((way.B, way.A)) || string.CompareOrdinal(way.A, way.B) < 0)
+			.Select(way => new DrawnExit(way.A, way.B, ways.Contains((way.B, way.A))))];
+	}
+
+	/// <summary>Only a site path or an https address is shown, as on the flat map.</summary>
+	private static string? PictureUrl(string? url) =>
+		url is not null && (url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+			|| (url.StartsWith('/') && !url.StartsWith("//", StringComparison.Ordinal) && !url.StartsWith("/\\", StringComparison.Ordinal)))
+			? url
+			: null;
+
+	public static DrawnPlaces Places(MapDto map, MapCellsDto cells, IMapViewHost host)
+	{
+		var legend = map.Legend.ToDictionary(entry => entry.Type, StringComparer.OrdinalIgnoreCase);
+		var rooms = map.Rooms.Select(room => room.Id).ToHashSet();
+		var looks = new Dictionary<(string, string?, string?, string?), int>();
+		var palette = new List<DrawnKind>();
+		var numbers = new List<int>(cells.Cells.Count * 4);
+		var names = new List<DrawnName>();
+		foreach (var cell in cells.Cells)
+		{
+			var look = (cell.Type, cell.Tone, cell.Icon, cell.Label);
+			if (!looks.TryGetValue(look, out var index))
+			{
+				index = looks[look] = palette.Count;
+				var kind = legend.GetValueOrDefault(cell.Type);
+				var (svg, glyph) = Icon(host, cell.Icon ?? kind?.Icon);
+				palette.Add(new DrawnKind(cell.Label ?? kind?.Label ?? cell.Type, host.ToneToken(cell.Tone ?? kind?.Tone), svg, glyph));
+			}
+
+			var stands = cell.Room is { } room && rooms.Contains(room);
+			numbers.AddRange(cell.X, cell.Y, index, (int)((cell.Closed ? PlaceFlags.Closed : PlaceFlags.None) | (stands ? PlaceFlags.Room : PlaceFlags.None)));
+			// A room standing here has a name of its own over it.
+			if (!stands && Name(cell) is { } name) names.Add(new DrawnName(cell.X, cell.Y, name));
+		}
+
+		return new DrawnPlaces(cells.Level, palette, numbers, names,
+			[.. cells.Walls.Select(wall => new DrawnWall(wall.X, wall.Y, wall.Side, wall.Kind))],
+			[.. cells.Links.Select(link => new DrawnLink(link.X, link.Y, link.ToX, link.ToY, link.ToZ, link.Kind))]);
+	}
+
+	/// <summary>What is written over a place: its name, with its badge and how many are there; null when it has none of them.</summary>
+	private static string? Name(MapCellDto cell)
+	{
+		string?[] parts = [cell.Name ?? cell.Label, cell.Badge, cell.People > 0 ? cell.People.ToString() : null];
+		var said = parts.Where(part => !string.IsNullOrWhiteSpace(part)).ToList();
+		return said.Count == 0 ? null : string.Join(" · ", said);
+	}
+
+	/// <summary>An icon as the drawing takes it: a map icon's SVG, or the character or two it is instead.</summary>
+	private static (string? Svg, string? Glyph) Icon(IMapViewHost host, string? icon) => host.IconSvg(icon) switch
+	{
+		{ } svg => (svg, null),
+		_ when icon?.Trim() is { Length: > 0 and <= 4 } glyph => (null, glyph),
+		_ => (null, null),
+	};
+}

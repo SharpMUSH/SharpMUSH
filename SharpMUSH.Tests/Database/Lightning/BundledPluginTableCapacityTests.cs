@@ -45,7 +45,7 @@ public class BundledPluginTableCapacityTests
 		services.AddLogging();
 		services.AddSingleton<ILightningStorageAccessor>(storage);
 		var catalog = PluginCatalog.Build(services, new PluginDirectories(builtIn, Path.Combine(path, "installed")), NullLogger.Instance);
-		await Assert.That(catalog.Plugins.Select(plugin => plugin.Id)).IsEquivalentTo(new[] { "discord", "lsp", "mcp", "scene", "world" });
+		await Assert.That(catalog.Plugins.Select(plugin => plugin.Id)).IsEquivalentTo(new[] { "discord", "lsp", "map-3d", "mcp", "scene", "world" });
 		// Resolve real registrations, rather than copying table names or manufacturing a threshold-sized schema.
 		var stores = catalog.Plugins.Select(plugin => plugin.GetType().Assembly).Distinct()
 			.SelectMany(assembly => assembly.GetTypes())
