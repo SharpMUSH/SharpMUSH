@@ -66,13 +66,12 @@ public static class ToneMarkup
 	public static MarkupText Build(ThemeRole role, MarkupText text, ThemeColor? fallback) => Build(Of(role), text, fallback);
 
 	/// <summary><paramref name="text"/> in <paramref name="tone"/>, sent as <paramref name="fallback"/> to a reader without a theme.</summary>
-	public static MarkupText Build(Tone tone, MarkupText text, ThemeColor? fallback)
-	{
-		var span = fallback is { } colour
-			? HtmlMarkup.Tag("span", new HtmlAttribute("class", $"tone {Prefix}{tone.Name}"), new HtmlAttribute("color", Write(colour)))
-			: HtmlMarkup.Tag("span", new HtmlAttribute("class", $"tone {Prefix}{tone.Name}"));
-		return MarkupText.Wrap(span, text);
-	}
+	public static MarkupText Build(Tone tone, MarkupText text, ThemeColor? fallback) => MarkupText.Wrap(Colour(tone, fallback), text);
+
+	/// <summary>The layer that paints what it covers in <paramref name="tone"/>, sent as <paramref name="fallback"/> to a reader without a theme.</summary>
+	public static IMarkup Colour(Tone tone, ThemeColor? fallback) => fallback is { } colour
+		? HtmlMarkup.Tag("span", new HtmlAttribute("class", $"tone {Prefix}{tone.Name}"), new HtmlAttribute("color", Write(colour)))
+		: HtmlMarkup.Tag("span", new HtmlAttribute("class", $"tone {Prefix}{tone.Name}"));
 
 	/// <summary>The class that marks a tone painted as a soft tint behind a whole block (<see cref="Tint"/>).</summary>
 	private const string TintClass = "tone-tint";

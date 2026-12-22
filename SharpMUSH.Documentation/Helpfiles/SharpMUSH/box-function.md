@@ -42,7 +42,7 @@ Draws a frame round *<body>*, with *<title>* set into the top edge. A [RULE()] o
 
 *<width>* is the whole box, borders included; see [LAYOUT FUNCTIONS] for an empty width.
 
-- [box() options]: borders, theme, title placement, more titles and padding
+- [box() options]: borders, theme, title placement, more titles, padding, background and picture
 - [box() examples]: a centred title, one on the left, and two columns
 - [box() nesting examples]: a centred body, and fields with a divider
 - [box() in a box]: a box inside another keeps its width
@@ -63,6 +63,9 @@ Options (the last argument, which may be empty):
 - `"titles":[...]` - more titles in the top edge, written as for [RULE()].
 - `"bottomtitles":[...]` - titles in the bottom edge, written the same way.
 - `"pad":<n>` - spaces between each side and the body, 0 to 10. One by default.
+- `"background":"<tone>"` - a soft tint behind the whole box, as for [CARD()]: the portal and telnet clients with 256 colours or more get it; 16-colour clients and screen readers do not. An unknown name returns `#-1 UNKNOWN TONE`.
+- `"picture":"<address>"` - a picture the portal lays behind the box, as for [CARD()]. Every other client gets the box without it.
+- `"class":"<names>"` and `"id":"<name>"` - names the portal's stylesheet can find it by; see [LAYOUT NAMES].
 
 ## Examples
 

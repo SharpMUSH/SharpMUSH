@@ -448,6 +448,21 @@ public class MarkupTagFunctionTests
 	}
 
 	[Test]
+	public async Task Image_AlignsInEveryDialect()
+	{
+		var result = await Eval("image(map.png,A map,,,left)");
+
+		await Assert.That(result.Render(MarkupFormat.Mxp)).IsEqualTo("<IMAGE map.png ALIGN=LEFT>");
+		await Assert.That(result.Render(MarkupFormat.Pueblo)).IsEqualTo("<img src=\"map.png\" alt=\"A map\" align=\"left\">");
+		await Assert.That(result.Render(MarkupFormat.Html)).Contains("data-align=\"left\"");
+		await Assert.That(result.Render(MarkupFormat.Ansi)).IsEqualTo("A map");
+	}
+
+	[Test]
+	public async Task Image_RefusesAnAlignmentItDoesNotKnow()
+		=> await Assert.That((await Eval("image(map.png,A map,,,sideways)")).ToPlainText()).IsEqualTo("#-1 INVALID ALIGNMENT");
+
+	[Test]
 	public async Task Image_WithNoDescriptionLeavesItsAddress()
 		=> await Assert.That((await Eval("image(map.png)")).Render(MarkupFormat.Ansi)).IsEqualTo("map.png");
 

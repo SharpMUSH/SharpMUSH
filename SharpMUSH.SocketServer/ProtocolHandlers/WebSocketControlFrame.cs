@@ -14,7 +14,7 @@ public static class WebSocketControlFrame
 	/// The control frames this socket server acts on, as the <c>type</c> each carries. The resume token frame
 	/// lists them, so a portal sends only these.
 	/// </summary>
-	public static readonly IReadOnlyList<string> Reads = ["line", "naws", "ttype", "environ", "oob", "ping"];
+	public static readonly IReadOnlyList<string> Reads = ["line", "naws", "ttype", "environ", "oob", "ping", "form"];
 
 	private static int Clamp(int v) => v < 1 ? 1 : v > 1000 ? 1000 : v;
 
@@ -277,6 +277,70 @@ public static class WebSocketControlFrame
 			return false;
 		}
 		return false;
+	}
+
+	/// <summary>The longest form id a <c>form</c> frame may carry, the most answers, and the longest answer.</summary>
+	public const int MaxFormIdLength = 64;
+
+	public const int MaxFormAnswers = 10;
+
+	public const int MaxFormAnswerLength = 64 * 1024;
+
+	/// <summary>
+	/// A form the portal drew, filled in and sent: <c>{"type":"form","id":"e13fff11","answers":["Wren",null]}</c>, one
+	/// answer per field in order, <see langword="null"/> for one left out (an unticked box). The game checks the answers
+	/// against the form it keeps; a frame without an id, with more than <see cref="MaxFormAnswers"/> answers, or with one
+	/// that is not a string or null is not one.
+	/// </summary>
+	public static bool TryParseForm(string message, out string id, out IReadOnlyList<string?> answers)
+	{
+		id = string.Empty;
+		answers = [];
+
+		var trimmed = message.AsSpan().TrimStart();
+		if (trimmed.Length == 0 || trimmed[0] != '{')
+			return false;
+
+		try
+		{
+			using var doc = JsonDocument.Parse(message);
+			var root = doc.RootElement;
+			if (root.ValueKind != JsonValueKind.Object
+				|| !root.TryGetProperty("type", out var typeEl)
+				|| typeEl.ValueKind != JsonValueKind.String
+				|| typeEl.GetString() != "form"
+				|| !root.TryGetProperty("id", out var idEl)
+				|| idEl.ValueKind != JsonValueKind.String
+				|| idEl.GetString()?.Trim() is not { Length: > 0 and <= MaxFormIdLength } name
+				|| !root.TryGetProperty("answers", out var answersEl)
+				|| answersEl.ValueKind != JsonValueKind.Array
+				|| answersEl.GetArrayLength() > MaxFormAnswers)
+				return false;
+
+			var read = new List<string?>(answersEl.GetArrayLength());
+			foreach (var answer in answersEl.EnumerateArray())
+			{
+				switch (answer.ValueKind)
+				{
+					case JsonValueKind.Null:
+						read.Add(null);
+						break;
+					case JsonValueKind.String when answer.GetString() is { Length: <= MaxFormAnswerLength } text:
+						read.Add(text);
+						break;
+					default:
+						return false;
+				}
+			}
+
+			id = name;
+			answers = read;
+			return true;
+		}
+		catch (JsonException)
+		{
+			return false;
+		}
 	}
 
 	/// <summary>The longest time zone name a frame may report.</summary>

@@ -10,6 +10,7 @@ namespace SharpMUSH.Database.Lightning.Store;
 	DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull, WriteIndented = false)]
 [JsonSerializable(typeof(ObjectRecord))]
 [JsonSerializable(typeof(RecoverRecord))]
+[JsonSerializable(typeof(FormRecord))]
 [JsonSerializable(typeof(ObjectHeaderRecord))]
 [JsonSerializable(typeof(LockRecord))]
 [JsonSerializable(typeof(AttrMetaRecord))]

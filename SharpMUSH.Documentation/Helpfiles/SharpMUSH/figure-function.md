@@ -26,7 +26,7 @@
 -->
 # figure()
 
-`figure(<address>[, <description>[, <art>[, <float>[, <beside>[, <width>]]]]])`
+`figure(<address>[, <description>[, <art>[, <float>[, <beside>[, <width>[, <options>]]]]]])`
 
 A picture, the text art a terminal shows instead of it, and the text that goes beside it.
 
@@ -48,9 +48,10 @@ A picture, the text art a terminal shows instead of it, and the text that goes b
 - *<address>* - the picture, as for [IMAGE()].
 - *<description>* - what it shows, for a reader who cannot see it.
 - *<art>* - the text art a telnet client sees; its lines keep their own spacing.
-- *<float>* - `none` (the default: the picture on its own lines, *<beside>* under it), `left` or `right`.
+- *<float>* - `none` (the default: the picture on its own lines, *<beside>* under it), `left` or `right`, the same words [IMAGE()] floats by.
 - *<beside>* - the text beside the picture. It can be a layout, such as [FIELDS()].
 - *<width>* - the width of the whole figure; see [LAYOUT FUNCTIONS] for leaving it out.
+- *<options>* - `"width"`, `"theme"`, `"class"` and `"id"`; see [LAYOUT NAMES]. A `"width"` here wins over *<width>*.
 
 Floated, *<beside>* flows down the other side of the art in a telnet client and wraps back to the full width once past it; in the web portal, it flows round the picture.
 

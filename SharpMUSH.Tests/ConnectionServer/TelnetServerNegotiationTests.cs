@@ -773,8 +773,10 @@ public partial class TelnetServerNegotiationTests
 			var asked = await ReadUntilAsync(fromServer, seen => Encoding.ASCII.GetString(seen).Contains("<SUPPORT "));
 			await Assert.That(Encoding.ASCII.GetString(asked)).Contains("IMAGE")
 				.Because("the question names the elements this server writes");
+			await Assert.That(Encoding.ASCII.GetString(asked)).Contains(" SEND")
+				.Because("the renderer reads SEND to tell whether the client follows command links");
 
-			await WriteAsync(toServer, Encoding.ASCII.GetBytes("\u001b[1z<SUPPORTS +SOUND +IMAGE -FRAME>\r\n"));
+			await WriteAsync(toServer, Encoding.ASCII.GetBytes("\u001b[1z<SUPPORTS +SOUND +IMAGE -FRAME +SEND>\r\n"));
 			await answered.Task.WaitAsync(Timeout);
 
 			string first;
@@ -782,6 +784,7 @@ public partial class TelnetServerNegotiationTests
 
 			await Assert.That(first).Contains("SOUND");
 			await Assert.That(first).Contains("IMAGE");
+			await Assert.That(first).Contains("SEND");
 			await Assert.That(first).DoesNotContain("FRAME")
 				.Because("an element the client refused is one the renderer must not write");
 		}

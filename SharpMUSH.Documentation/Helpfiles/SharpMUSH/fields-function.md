@@ -57,6 +57,7 @@ Options (the first argument, which may be empty):
 - `"cols":<n>` - deal the fields into that many columns side by side, down each column first. The columns stack when they do not fit.
 - `"gap":<n>` - spaces between those columns. Three by default.
 - `"stripe":true` - lays every second field on a background of its own, to help the eye along a row: the theme's `surface` colour, or dark grey when the theme has none. `"stripe":"<codes>"` uses that colour instead, in [ANSI()] codes: `"stripe":"/#203040"`.
+- `"class":"<names>"` and `"id":"<name>"` - names the portal's stylesheet can find it by; see [LAYOUT NAMES].
 
 ## Examples
 

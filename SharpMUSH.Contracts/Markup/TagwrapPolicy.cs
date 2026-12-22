@@ -42,10 +42,22 @@ public static class TagwrapPolicy
 	/// What the portal also keeps, beyond <see cref="Attributes"/>, for the elements the game writes itself: a
 	/// command menu (<c>cmdmenu()</c>) is a focusable button whose choices the terminal reads from
 	/// <c>data-commands</c>. A choice runs as whoever clicks it, as if they typed it, so a menu is no more than
-	/// anyone may already write; tagwrap() still keeps to <see cref="Attributes"/>.
+	/// anyone may already write; an aligned picture (<c>image()</c>) carries <c>data-align</c>, which the terminal's
+	/// stylesheet floats. tagwrap() still keeps to <see cref="Attributes"/>.
 	/// </summary>
 	public static readonly FrozenSet<string> PortalElementAttributes = FrozenSet.Create(StringComparer.OrdinalIgnoreCase,
-		"aria-haspopup", "data-commands", "role", "tabindex");
+		"aria-haspopup", "data-align", "data-commands", "role", "tabindex",
+		"datetime", "data-style", "data-zone", "data-format", "data-ahead", "data-past",
+		"data-hover-host", "data-hover-card", "data-tip", "popover", "data-copy", "aria-label", "aria-live", "id");
+
+	/// <summary>
+	/// The elements the portal also keeps, beyond <see cref="Tags"/>, for the marks the game writes itself: a moment
+	/// (<c>when()</c>) is a <c>&lt;time&gt;</c> the page writes in the reader's zone, and a copy mark (<c>copy()</c>)
+	/// a button that puts its text on the clipboard. A tip's explanation is a <c>popover</c> span the page opens on
+	/// hover. tagwrap() still keeps to <see cref="Tags"/>.
+	/// </summary>
+	public static readonly FrozenSet<string> PortalElementTags = FrozenSet.Create(StringComparer.OrdinalIgnoreCase,
+		"BUTTON", "TIME");
 
 	/// <summary>The attributes above whose value a client loads or navigates to.</summary>
 	public static readonly FrozenSet<string> AddressAttributes = FrozenSet.Create(StringComparer.OrdinalIgnoreCase,
@@ -81,7 +93,7 @@ public static class TagwrapPolicy
 	/// <summary>The policy the portal's HTML rendering is held to, whoever wrote the markup.</summary>
 	public static readonly HtmlTagPolicy Portal = HtmlTagPolicy.WellFormed with
 	{
-		AllowedTags = Tags,
+		AllowedTags = Tags.Union(PortalElementTags).ToFrozenSet(StringComparer.OrdinalIgnoreCase),
 		AllowedAttributes = Attributes.Union(PortalElementAttributes).ToFrozenSet(StringComparer.OrdinalIgnoreCase),
 		UrlAttributes = AddressAttributes,
 		OnViolation = HtmlAttributeViolation.DropAllAttributes,

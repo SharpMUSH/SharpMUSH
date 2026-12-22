@@ -193,6 +193,9 @@ public static class Tables
 	/// <summary>The categories pinned to the wiki home, keyed by category key. See <c>LightningDatabase.WikiPins.cs</c>.</summary>
 	public static readonly TableDef WikiPin = TableDef.Node("wiki.pin");
 	public static readonly TableDef Layout = TableDef.Node("layout");
+	/// <summary>The forms the game has shown, by id: <c>form()</c> and <c>formtrigger()</c>. See <c>LightningDatabase.Forms.cs</c>.</summary>
+	public static readonly RecordTable<FormRecord> Form = TableDef.Node("form").Holding(Codec.Types.FormRecord);
+
 	/// <summary>The portal navigation layout: one row, <c>main</c>. See <c>LightningDatabase.NavLayout.cs</c>.</summary>
 	public static readonly RecordTable<NavLayout> NavLayout = TableDef.Node("nav.layout").Holding(Codec.Types.NavLayout);
 	public static readonly RecordTable<ApplicationRecord> App = TableDef.Node("app").Holding(Codec.Types.ApplicationRecord);

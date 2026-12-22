@@ -666,20 +666,20 @@ public class WebSocketClientService : IWebSocketClientService
 	}
 
 	/// <inheritdoc/>
-	public async Task SendControlAsync(string frame)
+	public async Task<bool> SendControlAsync(string frame)
 	{
-		if (ControlFrames.TypeOf(frame) is null) return;
+		if (ControlFrames.TypeOf(frame) is null) return false;
 		await _sendLock.WaitAsync();
 		try
 		{
 			if (_webSocket is { State: WebSocketState.Open } socket && ReferenceEquals(socket, _ready)
 				&& !Waits(new Outgoing(frame, Control: true)) && _sendBuffer.IsEmpty && !Holds())
 			{
-				if (!ReadsControl(ControlFrames.TypeOf(frame)!)) return;
+				if (!ReadsControl(ControlFrames.TypeOf(frame)!)) return false;
 				try
 				{
 					await WriteFrameAsync(socket, frame);
-					return;
+					return true;
 				}
 				catch (WebSocketException ex)
 				{
@@ -688,7 +688,7 @@ public class WebSocketClientService : IWebSocketClientService
 			}
 
 			// Whether the next socket server reads it is known only once it says so: decided when it goes out.
-			Buffer(new Outgoing(frame, Control: true));
+			return Buffer(new Outgoing(frame, Control: true));
 		}
 		finally
 		{
@@ -696,13 +696,16 @@ public class WebSocketClientService : IWebSocketClientService
 		}
 	}
 
-	private void Buffer(Outgoing outgoing)
+	/// <summary>Keeps <paramref name="outgoing"/> to send later; false when the buffer is full and it was dropped.</summary>
+	private bool Buffer(Outgoing outgoing)
 	{
-		if (_sendBuffer.Count < MaxBufferedMessages)
+		var kept = _sendBuffer.Count < MaxBufferedMessages;
+		if (kept)
 			_sendBuffer.Enqueue(outgoing);
 		else
 			_logger.LogWarning("Send buffer full ({Max} messages), dropping message", MaxBufferedMessages);
 		if (!outgoing.Control) RaiseStatus();
+		return kept;
 	}
 
 	/// <summary>

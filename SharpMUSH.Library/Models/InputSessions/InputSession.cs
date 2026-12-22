@@ -31,6 +31,12 @@ public sealed record InputSession(
 	/// it runs; empty for every other session, whose callback starts with none.
 	/// </summary>
 	public IReadOnlyDictionary<string, MString> Registers { get; init; } = new Dictionary<string, MString>();
+
+	/// <summary>
+	/// The form this session fills in, one answer per line (<c>@fill</c>), or null for a session whose lines run its
+	/// routes. A form session has only its exit route, <c>@input/cancel</c>.
+	/// </summary>
+	public Models.Forms.FormFill? Form { get; init; }
 }
 
 /// <summary>

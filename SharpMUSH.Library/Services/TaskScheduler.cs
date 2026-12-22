@@ -802,6 +802,13 @@ public partial class TaskScheduler(
 			// its work was queued — by the rest of the list that queued it, say — runs none of it. Players are exempt.
 			if (executor is AnySharpObject { IsPlayer: false } thing && await thing.HasFlag("HALT", ExecutionBudget.CurrentToken)) return null;
 		}
+		// A form's queued action belongs to the session that sent it: a connection rebound since then runs none of it.
+		// The binding is dropped once checked, so what the action queues in turn is not tied to the session.
+		if (state.ConnectionBinding is { } binding)
+		{
+			if (state.Handle is not { } handle || !ReferenceEquals(connectionService.Get(handle)?.Binding, binding)) return null;
+			state = state with { ConnectionBinding = null };
+		}
 		// Deferred bodies cannot consume the submitting command list's break/include state.
 		return await parser.FromState(state with
 		{
@@ -1028,6 +1035,7 @@ public partial class TaskScheduler(
 			try
 			{
 				if (!string.IsNullOrEmpty(state.ConnectionSessionId) && connectionService.Get(handle)?.Metadata.GetValueOrDefault("SessionId") != state.ConnectionSessionId) return null;
+				if (state.ConnectionBinding is { } binding && !ReferenceEquals(connectionService.Get(handle)?.Binding, binding)) return null;
 				// Replies admitted before startup belong to the first capture that follows admission.
 				var session = capture ?? inputSessions?.GetCapturing(handle);
 				if (capture is null && session is not null)

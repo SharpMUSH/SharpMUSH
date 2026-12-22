@@ -313,10 +313,7 @@ public partial class TerminalService(IWebSocketClientService wsService, ILogger<
 	}
 
 	/// <inheritdoc/>
-	public async Task SendControlAsync(string controlJson)
-	{
-		await wsService.SendControlAsync(controlJson);
-	}
+	public Task<bool> SendControlAsync(string controlJson) => wsService.SendControlAsync(controlJson);
 
 	public async Task<string[]> SendCommandAsync(string expression, int timeoutMs = 5000)
 	{

@@ -117,13 +117,22 @@ The elements web pages are built from. The portal draws each as its web element;
 
 | Function | Draws |
 |---|---|
-| [CARD()] | a panel with a title, a footer and an optional tinted background |
+| [CARD()] | a panel with a title, a footer, and an optional tinted background or picture behind it |
+| [GALLERY()] and [LGALLERY()] | pictures side by side, each with a caption |
+| [FORM()] and [FORMTRIGGER()] | a form a player fills in and sends, its fields from [FIELD()] |
 | [STAT()] | one figure with what it counts |
 | [STEPS()] | stages done, under way and to come |
 | [TIMELINE()] and [LTIMELINE()] | dated entries along a line |
 | [CRUMBS()] and [LCRUMBS()] | the path to the page a reader is on |
 | [PAGER()] | which page of a listing, between links to the pages either side |
 | [TABS()] and [LTABS()] | panes the portal shows one at a time |
+| [AREAS()] | blocks in the named regions of a sheet |
+| [CHART()] | numbers as a spark, bars or a line |
+| [GRAPH()] and [MERMAID_JSON()] | a graph of nodes and links, from JSON or a Mermaid flowchart |
+| [VIDEO()] | a clip the portal plays |
+| [WHEN()], [TIP()] and [COPY()] | a moment in the reader's zone, an explanation on hover, a copy button |
+
+Each layout with a JSON options argument takes `"class"` and `"id"` options for a portal stylesheet; see [LAYOUT NAMES].
 
 ## Text and nesting
 
@@ -151,7 +160,14 @@ Layouts nest. A `flex()`, `fields()` or `tree()` on a line of its own inside a `
 - [CALLOUT()]
 - [DETAILS()]
 - [CARD()]
+- [GALLERY()]
+- [FORM()]
 - [TABS()]
+- [AREAS()]
+- [CHART()]
+- [GRAPH()]
+- [WHEN()]
+- [LAYOUT NAMES]
 - [LAYOUT BORDERS]
 - [LAYOUT THEMES]
 - [ALIGN()]
@@ -159,7 +175,7 @@ Layouts nest. A `flex()`, `fields()` or `tree()` on a line of its own inside a `
 
 ## Width
 
-Most layout functions take a width, as an argument or a `"width"` option. Leave it empty, or write `auto`, and the layout is drawn at the width of the connection that ran the command (78 if it never said). Each telnet reader is then sent it again at the width their own client reported. A number fixes the width for everyone. `stat()`, `crumbs()`, `pager()` and `callout()` take no width: they are always drawn as an empty width is.
+Most layout functions take a width, as an argument or a `"width"` option. Leave it empty, or write `auto`, and the layout is drawn at the width of the connection that ran the command (78 if it never said). Each telnet reader is then sent it again at the width their own client reported. A number fixes the width for everyone. `crumbs()` takes no width: it is always drawn as an empty width is. Give a trail a width with `lcrumbs()` and its `"width"` option.
 
 ## Readers
 
