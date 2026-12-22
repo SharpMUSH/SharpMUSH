@@ -219,7 +219,7 @@ class Map3D {
 		this.scene = null;
 		this.levels = [];
 		this.spread_ = 0.55;
-		this.clear = 0;
+		this.clear = 0.5;
 		this.camera = { x: 0, z: 0, at: 0, yaw: -0.62, pitch: 0.72, far: 10 };
 		this.auto = true;
 		this.chosen = { level: 0, room: null, place: null, route: [] };
