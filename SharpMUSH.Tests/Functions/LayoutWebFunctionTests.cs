@@ -130,6 +130,9 @@ public class LayoutWebFunctionTests
 		// A ; inside a label is the label's, not the end of the statement.
 		await Assert.That((await Eval("mermaid_json(graph LR;A-->|now; later|B)")).ToPlainText())
 			.IsEqualTo("{\"A\":{\"B\":{\"label\":\"now; later\"}},\"B\":{}}");
+		// Only the bracket a label opened with closes it.
+		await Assert.That((await Eval("json_graph_reach(mermaid_json(graph LR;A\\[use \\(x; y\\]-->B;B-->C),A)")).ToPlainText())
+			.IsEqualTo("B C");
 	}
 
 	[Test]

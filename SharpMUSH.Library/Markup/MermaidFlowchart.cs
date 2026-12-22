@@ -66,29 +66,44 @@ public static partial class MermaidFlowchart
 		}
 	}
 
-	/// <summary>A line cut at each <c>;</c> outside a label: one in <c>[ ]</c>, <c>( )</c>, <c>{ }</c>, <c>| |</c> or quotes is the label's.</summary>
+	/// <summary>
+	/// A line cut at each <c>;</c> outside a label: one in <c>[ ]</c>, <c>( )</c>, <c>{ }</c>, <c>| |</c> or quotes is the
+	/// label's. Only the bracket a label opened with closes it, so other brackets inside it are text.
+	/// </summary>
 	private static IEnumerable<string> Pieces(string line)
 	{
 		var start = 0;
+		char? open = null;
 		var depth = 0;
 		var quoted = false;
 		var piped = false;
 		for (var i = 0; i < line.Length; i++)
 		{
-			switch (line[i])
+			var c = line[i];
+			if (c == '"') quoted = !quoted;
+			else if (quoted) continue;
+			else if (open is { } opener)
 			{
-				case '"': quoted = !quoted; break;
-				case '|' when !quoted && depth == 0: piped = !piped; break;
-				case '[' or '(' or '{' when !quoted && !piped: depth++; break;
-				case ']' or ')' or '}' when !quoted && !piped && depth > 0: depth--; break;
-				case ';' when !quoted && !piped && depth == 0:
-					yield return line[start..i];
-					start = i + 1;
-					break;
+				if (c == opener) depth++;
+				else if (c == Closer(opener) && --depth == 0) open = null;
+			}
+			else if (c == '|') piped = !piped;
+			else if (piped) continue;
+			else if (c is '[' or '(' or '{')
+			{
+				open = c;
+				depth = 1;
+			}
+			else if (c == ';')
+			{
+				yield return line[start..i];
+				start = i + 1;
 			}
 		}
 		yield return line[start..];
 	}
+
+	private static char Closer(char opener) => opener switch { '[' => ']', '(' => ')', _ => '}' };
 
 	/// <summary>A chain of nodes joined by edges, added to <paramref name="nodes"/> and <paramref name="edges"/>; false when it is not one.</summary>
 	private static bool ReadStatement(string statement, List<Node> nodes, List<Edge> edges)
