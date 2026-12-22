@@ -8,5 +8,6 @@ The general help as the game serves it, exported from SharpMUSH main by
 - `articles.json`: every article in them, with its id, lookup, title, aliases, sections, the file it is
   in, and the plugin it came from.
 - `CHANGELOG.md`: SharpMUSH's changelog as it stands on main, releases and Unreleased.
+- `skills/`: the softcode skill for AI coding agents.
 
-Exported from 83ac18b773bb24d73572dacec12154394e3cad08.
+Exported from 0f0872d4810f7f9777d668b2e523beea8c8367e0.
