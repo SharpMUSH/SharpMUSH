@@ -220,6 +220,28 @@ public class WorldCommandIntegrationTests
 		await Assert.That(await Eval($"worldway({map},0,0,0,n,json)")).IsEqualTo("""{"state":"wall","to":"0,1,0"}""");
 	}
 
+	/// <summary>first..last gives each level on its own, in that order, with its own separator between layers.</summary>
+	[Test]
+	public async Task LevelsAreReadAsLayers()
+	{
+		var map = TestIsolationHelpers.GenerateUniqueName("Keep");
+		await God($"@create {map}", map);
+		await God($"@world/create {map}", map);
+		await God($"@world/paint {map}/0,0:1,1=grass", "places");
+		await God($"@world/paint {map}/1,0,2=rock", "1,0,2");
+
+		await Assert.That(await Eval($"worldrow({map},0,0,0..2,2,char)")).IsEqualTo("G|G\n | \n |R");
+		await Assert.That(await Eval($"worldrow({map},0,0,2..0,2,type level,/,:,;)")).IsEqualTo("/rock:2;/;grass:0/grass:0");
+		await Assert.That(await Eval($"worldrow({map},0,0,2..0,2,json level)")).IsEqualTo("""[[null,{"level":2}],[null,null],[{"level":0},{"level":0}]]""");
+		await Assert.That(await Eval($"worldrow({map},0,0,2..2,2,json level)")).IsEqualTo("""[[null,{"level":2}]]""");
+		await Assert.That(await Eval($"worlddraw({map},0,0,0..2,1,@)")).IsEqualTo(" GG\n @G\n   \n\n   \n @ \n   \n\n   \n @R\n   ");
+		await Assert.That(await Eval($"worlddraw({map},1,0,2..1,1,,char,,/,,~)")).IsEqualTo("   / R /   ~   /   /   ");
+		await Assert.That(await Eval($"worlddraw({map},1,0,0..2,0,@,json type)")).IsEqualTo(
+			"""[[[{"type":"grass","mark":"@"}]],[[{"mark":"@"}]],[[{"type":"rock","mark":"@"}]]]""");
+		await Assert.That(await Eval($"worldrow({map},0,0,0..100,2)/[worldrow({map},0,0,0..,2)]/[worlddraw({map},0,0,0..11,20,,type)]"))
+			.IsEqualTo("#-1 BAD LEVELS/#-1 BAD LEVELS/#-1 BAD LEVELS");
+	}
+
 	/// <summary>A window's parts are counted while it is read, so one far over the output ceiling is refused, not built.</summary>
 	[Test]
 	public async Task AWindowOverTheOutputCeilingIsRefused()

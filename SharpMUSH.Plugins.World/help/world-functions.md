@@ -12,6 +12,7 @@
     {"id": "world-output", "heading": "Several fields and delimiters", "lookup": "world output", "since": "unreleased", "aliases": []},
     {"id": "world-json", "heading": "World maps as JSON", "lookup": "world json", "since": "unreleased", "aliases": []},
     {"id": "worldrow", "heading": "worldrow()", "lookup": "worldrow()", "since": "unreleased", "aliases": []},
+    {"id": "world-layers", "heading": "Levels as layers", "lookup": "world layers", "since": "unreleased", "aliases": ["map layers"]},
     {"id": "worldway", "heading": "worldway()", "lookup": "worldway()", "since": "0.9.0", "aliases": []},
     {"id": "worlddraw", "heading": "worlddraw()", "lookup": "worlddraw()", "since": "0.9.0", "aliases": []},
     {"id": "worlddraw-fields", "heading": "worlddraw() with fields", "lookup": "worlddraw fields", "since": "unreleased", "aliases": []},
@@ -36,6 +37,7 @@ A place whose data hides it reads as bare terrain to anyone who may not examine 
 - [world output]: several fields in one call, and delimiters
 - [world json]: the same fields as JSON
 - [worldrow()]: the fields of each place in a row, in one read
+- [world layers]: every level on its own, and the separator between them
 - [worldway()]: whether a mover can go one way out of a place
 - [worlddraw()]: the places around one, drawn as text, or the fields of each
 - [drawing maps]: seen from above, from the side, as blocks and in first person
@@ -109,6 +111,7 @@ Output: forest/Old Oak
 - `<osep>` (`|` when left out) goes between the fields, or in [worldrow()] and [worlddraw()] between the places. In the others, given for one field that is a list, such as `ways`, it goes between its items
 - `<fsep>` (`^` when left out) goes between the fields of each place in [worldrow()] and [worlddraw()]
 - `<rsep>` (a new line when left out) goes between the rows of [worlddraw()]
+- `<lsep>` goes between the levels of [world layers]
 
 ```sharp
 > think worldcell(Wilds, 4, 4, , name type level)
@@ -142,27 +145,55 @@ wall
 
 ## worldrow()
 
-`worldrow(<map>, <x>, <y>, <z>, <width>[, <fields>[, <osep>[, <fsep>]]])`
+`worldrow(<map>, <x>, <y>, <z>, <width>[, <fields>[, <osep>[, <fsep>[, <lsep>]]]])`
 
 Returns the [world fields] that `<fields>` names, `type` when left out, of each of `<width>` places, from a place eastward (x + 1 each time). `<width>` is at most 100. `<osep>` goes between the places: `|` when left out, nothing when empty. `<fsep>` goes between the fields of a place, as in [world output]. With `json` among the fields the result is an array: see [world json].
 
 A place with nothing painted is an empty element, so the first element is always `<x>`, the second `<x>` + 1, and so on. For `char` it is a space, so a drawing keeps its columns with an empty `<osep>`.
 
-`<z>` can be a range of levels, `<low>:<high>`, at most 100 of them. Each place is then the highest one painted in the range, as seen from above, and `level` gives its height. An empty `<z>` is level 0. A range that is wider or not one gives `#-1 BAD LEVELS`.
+`<z>` can be a range of levels, `<low>:<high>`, at most 100 of them. Each place is then the highest one painted in the range, as seen from above, and `level` gives its height. An empty `<z>` is level 0. A range that is wider or not one gives `#-1 BAD LEVELS`. With `<first>..<last>` each level is a row of its own: see [world layers].
 
-The row is read at once, so it is much faster than a `worldcell()` for each place. For a square of places, `worlddraw()` with fields is faster still.
+The row is read at once, much faster than a `worldcell()` for each place. For a square, use [worlddraw fields].
 
 ```sharp
 > think worldrow(Wilds, 8, 4, 0, 4)
-> think worldrow(Wilds, 3, 4, 0, 3, walls)
 > think worldrow(Wilds, 7, 4, 0, 3, char, )
 ```
 
 Output:
 ```
 forest|forest||
-|n:wall|
 OOO
+```
+
+## Levels as layers
+
+With `<first>..<last>` for `<z>`, [worldrow()] and [worlddraw()] read every level from `<first>` to `<last>` on its own, where `<low>:<high>` looks down through them and keeps the highest place. `0..5` gives level 0 first, and `5..0` level 5.
+
+Each direction of the map then has its own separator:
+
+- West to east: `<osep>`, `|` when left out
+- North to south: `<rsep>` of [worlddraw()], a new line when left out
+- Level to level: `<lsep>`, a new line in [worldrow()] and a blank line in [worlddraw()] when left out
+- Within a place: `<fsep>`, `^` when left out
+
+A level with nothing painted is still given, so a layer's position names its level. With `json` the layers are an array: `worlddraw()` gives layers of rows of places. At most 20000 places are read at once, all layers together. More give `#-1 BAD LEVELS`.
+
+This is the map Hill of [drawing maps]:
+
+```sharp
+> think worldrow(Hill, 0, 2, 2..0, 7, char, )
+> think worlddraw(Hill, 3, 2, 0..2, 1, , level, |, /, , ~)
+> think worlddraw(Hill, 1, 2, 0..1, 0, , json type level)
+```
+
+Output:
+```
+   RR
+  RRRR
+GGGGGGG
+0|0|0/0|0|0/0|0|0~1|1|1/1|1|1/1|1|1~||/|2|2/||
+[[[{"type":"grass","level":0}]],[[null]]]
 ```
 
 ## worldway()
@@ -193,7 +224,7 @@ lock/open
 
 ## worlddraw()
 
-`worlddraw(<map>, <x>, <y>[, <z>[, <radius>[, <mark>[, <fields>[, <osep>[, <rsep>[, <fsep>]]]]]]])`
+`worlddraw(<map>, <x>, <y>[, <z>[, <radius>[, <mark>[, <fields>[, <osep>[, <rsep>[, <fsep>[, <lsep>]]]]]]]])`
 
 Draws the places within `<radius>` steps of a place as text, one character each, with north at the top and one row per line. `<radius>` is 3 by default and at most 20. A place shows its type's ``MAP`LEGEND`<type>`CHAR``; without one, its icon if that is one or two characters; otherwise the first letter of its label. A place with nothing painted is a space. `<mark>`, if given, is drawn at the centre. With `<fields>`, it gives lists or JSON instead: see [worlddraw fields].
 
@@ -220,7 +251,7 @@ G   G
 
 ## worlddraw() with fields
 
-`worlddraw(<map>, <x>, <y>, <z>, <radius>, <mark>, <fields>[, <osep>[, <rsep>[, <fsep>]]])`
+`worlddraw(<map>, <x>, <y>, <z>, <radius>, <mark>, <fields>[, <osep>[, <rsep>[, <fsep>[, <lsep>]]]])`
 
 Returns the [world fields] that `<fields>` names of every place [worlddraw()] would draw, read at once. Each row is as [worldrow()] gives one, north first, and [world output] says where the separators go. With `%r` for `<osep>`, the result is one list with a place on each line.
 
@@ -228,7 +259,7 @@ Returns the [world fields] that `<fields>` names of every place [worlddraw()] wo
 
 On a hex map, a place more than `<radius>` steps away is an empty element.
 
-`<z>` can be a range of levels, seen from above, as for [worldrow()]. This holds without `<fields>` as well.
+`<z>` can be a range of levels, seen from above, as for [worldrow()], or `<first>..<last>` for [world layers]. Both hold without `<fields>` as well.
 
 ```sharp
 > think worlddraw(Wilds, 9, 9, 0, 1, , type)
@@ -290,10 +321,10 @@ Output:
 0000000
 ```
 
-From the side: one row on each level, highest first.
+From the side: each level is a row of its own, highest first. See [world layers].
 
 ```sharp
-> think iter(2 1 0, worldrow(Hill, 0, 2, %i0, 7, char, ), , %r)
+> think worldrow(Hill, 0, 2, 2..0, 7, char, )
 ```
 
 Output:

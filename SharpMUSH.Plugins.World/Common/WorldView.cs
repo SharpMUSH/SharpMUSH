@@ -74,19 +74,39 @@ public static class WorldPlaceFields
 		or WorldPlaceField.Permanent;
 }
 
-/// <summary>The levels a view looks down through, both ends included.</summary>
-public readonly record struct WorldLevels(int Low, int High)
+/// <summary>
+/// The levels a view reads, both ends included: looked down through, or each as a <paramref name="Layered">layer</paramref>
+/// of its own, from <paramref name="First"/> to <paramref name="Last"/>.
+/// </summary>
+public readonly record struct WorldLevels(int First, int Last, bool Layered = false)
 {
+	/// <summary>What stands between the ends of a range of layers.</summary>
+	public const string LayerMark = "..";
+
+	public int Low => Math.Min(First, Last);
+
+	public int High => Math.Max(First, Last);
+
+	/// <summary>Each level on its own, from <see cref="First"/> to <see cref="Last"/>.</summary>
+	public IEnumerable<int> Layers()
+	{
+		for (var step = 0; step <= High - Low; step++) yield return First <= Last ? First + step : First - step;
+	}
+
 	/// <summary>The most levels one view looks through.</summary>
 	public const int Most = 100;
 
-	/// <summary><c>z</c>, <c>low:high</c> in either order, or nothing for level 0; null otherwise, or past reach or <see cref="Most"/>.</summary>
+	/// <summary>
+	/// <c>z</c>, <c>low:high</c> in either order to look down through, <c>first..last</c> for layers, or nothing for level 0;
+	/// null otherwise, or past reach or <see cref="Most"/>.
+	/// </summary>
 	public static WorldLevels? Parse(string text)
 	{
 		if (text.Length == 0) return new WorldLevels(0, 0);
-		var parts = text.Split(':', StringSplitOptions.TrimEntries);
+		var layered = text.Contains(LayerMark);
+		var parts = text.Split(layered ? LayerMark : ":", StringSplitOptions.TrimEntries);
 		if (parts.Length > 2 || Level(parts[0]) is not { } first || Level(parts[^1]) is not { } last) return null;
-		var levels = new WorldLevels(Math.Min(first, last), Math.Max(first, last));
+		var levels = new WorldLevels(first, last, layered);
 		return levels.High - levels.Low < Most ? levels : null;
 	}
 
@@ -106,8 +126,12 @@ public readonly record struct WorldLevels(int Low, int High)
 public sealed class WorldView(WorldStore store, DBRef map, WorldMapRecord record, bool examine, WorldLevels levels,
 	int left, int bottom, int right, int top, bool records)
 {
-	private readonly Dictionary<int, WorldWindowRead?> _levels = [];
+	private Dictionary<int, WorldWindowRead?> _levels = [];
 	private readonly int[] _painted = [.. record.Levels.Where(level => level >= levels.Low && level <= levels.High).OrderDescending()];
+
+	/// <summary>The same view of <paramref name="level"/> alone, sharing what is read.</summary>
+	public WorldView Layer(int level) =>
+		new(store, map, record, examine, new WorldLevels(level, level), left, bottom, right, top, records) { _levels = _levels };
 
 	/// <summary>The highest place painted at (x, y) on the levels looked through; null when none is.</summary>
 	public WorldPosition? Top(int x, int y)
