@@ -77,6 +77,8 @@ public static class WorldFunctions
 	private static async ValueTask<string> FieldAsync(IMUSHCodeParser parser, Reading reading, WorldView view, WorldPosition at,
 		WorldPlaceField field)
 	{
+		// A place may be named before it is painted.
+		if (field == WorldPlaceField.Name) return view.Place(at)?.Name ?? "";
 		if (reading.Record.Type(view.Cell(at).Terrain) is not { } type) return Blank(field);
 		return field switch
 		{
@@ -90,7 +92,6 @@ public static class WorldFunctions
 			WorldPlaceField.Icon => view.Render(at, "icon") ?? (await reading.Legend.TerrainAsync(type)).Icon ?? "",
 			WorldPlaceField.Tone => view.Render(at, "tone")?.ToLowerInvariant() ?? (await reading.Legend.TerrainAsync(type)).Tone ?? "",
 			WorldPlaceField.Image => view.Render(at, "image") ?? "",
-			WorldPlaceField.Name => view.Place(at)?.Name ?? "",
 			WorldPlaceField.Walls => view.Walls(at),
 			_ => !view.Hidden(at)
 				&& await parser.ServiceProvider.GetRequiredService<WorldRooms>().StandingAsync(reading.Map.Object().DBRef, at) is { } room
@@ -98,6 +99,9 @@ public static class WorldFunctions
 					: "",
 		};
 	}
+
+	/// <summary>What is wrong with an argument 3 that names no levels: a range, or the place's own level.</summary>
+	private static string LevelError(IMUSHCodeParser parser) => Arg(parser, 3).Contains(':') ? BadLevels : BadPlace;
 
 	/// <summary>The separator at argument <paramref name="index"/>, kept as given; <c>|</c> when it is missing.</summary>
 	private static MarkupText Separator(IMUSHCodeParser parser, int index) =>
@@ -128,7 +132,7 @@ public static class WorldFunctions
 			return name.ToLowerInvariant() switch
 			{
 				"data" => new CallState(hidden ? "" : WorldPlaceData.Visible(place?.Data, reading.Examine) ?? ""),
-				"permanent" => new CallState(!hidden
+				"permanent" => new CallState(!hidden && reading.Record.Type(reading.Store.Cell(dbref, at.X, at.Y, at.Z).Terrain) is not null
 					&& await parser.ServiceProvider.GetRequiredService<WorldRooms>().StandingAsync(dbref, at) is { } room
 					&& reading.Store.Room(room) is { Permanent: true }),
 				"ways" => new CallState(reading.Record.Space != MapSpaces.Graph
@@ -152,8 +156,8 @@ public static class WorldFunctions
 	public static ValueTask<CallState> WorldRow(IMUSHCodeParser parser, SharpFunctionAttribute _2) =>
 		ReadAsync(parser, async reading =>
 		{
-			if (WorldLevels.Parse(Arg(parser, 3)) is not { } levels) return new CallState(BadLevels);
-			if (WorldPosition.Parse($"{Arg(parser, 1)},{Arg(parser, 2)}") is not { } start) return new CallState(BadPlace);
+			if (WorldLevels.Parse(Arg(parser, 3)) is not { } levels) return new CallState(LevelError(parser));
+			if (WorldPosition.Parse($"{Arg(parser, 1)},{Arg(parser, 2)},{levels.Low}") is not { } start) return new CallState(BadPlace);
 			if (!int.TryParse(Arg(parser, 4), out var width) || width is < 1 or > MaxWidth) return new CallState(BadWidth);
 			if (WorldPlaceFields.Parse(Arg(parser, 5) is { Length: > 0 } given ? given : "type") is not { } field) return new CallState(BadField);
 
@@ -285,8 +289,8 @@ public static class WorldFunctions
 	public static ValueTask<CallState> WorldDraw(IMUSHCodeParser parser, SharpFunctionAttribute _2) =>
 		ReadAsync(parser, async reading =>
 		{
-			if (WorldLevels.Parse(Arg(parser, 3)) is not { } levels) return new CallState(BadLevels);
-			if (WorldPosition.Parse($"{Arg(parser, 1)},{Arg(parser, 2)}") is not { } at) return new CallState(BadPlace);
+			if (WorldLevels.Parse(Arg(parser, 3)) is not { } levels) return new CallState(LevelError(parser));
+			if (WorldPosition.Parse($"{Arg(parser, 1)},{Arg(parser, 2)},{levels.Low}") is not { } at) return new CallState(BadPlace);
 			var radius = 3;
 			if (Arg(parser, 4) is { Length: > 0 } given && (!int.TryParse(given, out radius) || radius is < 0 or > MaxRadius))
 				return new CallState(BadRadius);

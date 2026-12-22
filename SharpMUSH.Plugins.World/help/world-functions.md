@@ -107,9 +107,9 @@ Returns one field of each of `<width>` places, from a place eastward (x + 1 each
 
 A place with nothing painted is an empty element, so the first element is always `<x>`, the second `<x>` + 1, and so on. For `char` it is a space, so a drawing keeps its columns with an empty `<osep>`.
 
-`<z>` can be a range of levels, `<low>:<high>`, at most 100 of them. Each place is then the highest one painted in the range, as seen from above, and `level` gives its height. An empty `<z>` is level 0.
+`<z>` can be a range of levels, `<low>:<high>`, at most 100 of them. Each place is then the highest one painted in the range, as seen from above, and `level` gives its height. An empty `<z>` is level 0. A range that is wider or not one gives `#-1 BAD LEVELS`.
 
-The row is one read of each level, so it is much faster than a `worldcell()` for each place. For a square of places, `worlddraw()` with a field is faster still.
+The row is read at once, so it is much faster than a `worldcell()` for each place. For a square of places, `worlddraw()` with a field is faster still.
 
 ```sharp
 > think worldrow(Wilds, 8, 4, 0, 4)
@@ -181,7 +181,7 @@ G   G
 
 `worlddraw(<map>, <x>, <y>, <z>, <radius>, <mark>, <field>[, <osep>])`
 
-Returns one of the [world fields] of every place [worlddraw()] would draw, in one read of each level. Each line is a row of places as [worldrow()] gives one, north first, with `<osep>` between them: `|` when left out. With `%r` for `<osep>`, the result is one list with a place on each line.
+Returns one of the [world fields] of every place [worlddraw()] would draw, read at once. Each line is a row of places as [worldrow()] gives one, north first, with `<osep>` between them: `|` when left out. With `%r` for `<osep>`, the result is one list with a place on each line.
 
 Lines and elements match the map on a hex map too. A hex place more than `<radius>` steps away is an empty element.
 

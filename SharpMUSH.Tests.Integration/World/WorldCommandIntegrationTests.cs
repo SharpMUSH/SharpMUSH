@@ -145,8 +145,17 @@ public class WorldCommandIntegrationTests
 		await Assert.That(await Eval($"worldcell({map},1,1,0,walls)/[worldcell({map},3,2,1,walls)]/[worldrow({map},3,2,0:2,1,walls)]")).IsEqualTo("s:wall/u:wall/d:wall");
 
 		await Assert.That(await Eval($"worldrow({map},0,0,0,0)/[worldrow({map},0,0,0,101)]/[worldrow({map},0,0,0,x)]")).IsEqualTo("#-1 BAD WIDTH/#-1 BAD WIDTH/#-1 BAD WIDTH");
-		await Assert.That(await Eval($"worldrow({map},0,0,0:100,1)/[worldrow({map},0,0,1:2:3,1)]/[worlddraw({map},0,0,x)]")).IsEqualTo("#-1 BAD LEVELS/#-1 BAD LEVELS/#-1 BAD LEVELS");
+		await Assert.That(await Eval($"worldrow({map},0,0,0:100,1)/[worldrow({map},0,0,1:2:3,1)]/[worlddraw({map},0,0,x)]/[worlddraw({map},1,lit(2,5))]")).IsEqualTo("#-1 BAD LEVELS/#-1 BAD LEVELS/#-1 BAD PLACE/#-1 BAD PLACE");
 		await Assert.That(await Eval($"worldrow({map},0,0,0,1,data)/[worlddraw({map},0,0,0,1,,ways)]/[worldrow({map},x,0,0,1)]")).IsEqualTo("#-1 BAD FIELD/#-1 BAD FIELD/#-1 BAD PLACE");
+		// A place keeps its name while nothing is painted there, and an unpainted one has no room to tell of.
+		await God($"@world/place {map}/20,20=Camp", "20,20,0");
+		await Assert.That(await Eval($"worldcell({map},20,20,0,name)/[worldrow({map},20,20,0,1,name)]")).IsEqualTo("Camp/");
+		await God($"@dig {map}Inn", map);
+		var inn = await Eval($"num(search(name={map}Inn))");
+		await God($"@world/room {map}/6,4={inn}", map);
+		await Assert.That(await Eval($"worldcell({map},6,4,0,permanent)/[worldcell({map},6,4,0,room)]")).IsEqualTo($"1/{inn}");
+		await God($"@world/paint {map}/6,4=", "Erased");
+		await Assert.That(await Eval($"worldcell({map},6,4,0,permanent)/[worldcell({map},6,4,0,room)]")).IsEqualTo("0/");
 		await Assert.That(await Eval($"worldrow({map},999999,0,0,4)")).IsEqualTo("|||").Because("nothing is stored past reach");
 	}
 
