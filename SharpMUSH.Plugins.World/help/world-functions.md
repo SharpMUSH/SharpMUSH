@@ -16,6 +16,7 @@
     {"id": "drawing-maps", "heading": "Drawing maps in depth", "lookup": "drawing maps", "since": "unreleased", "aliases": ["3d maps"]},
     {"id": "drawing-heights", "heading": "Drawing heights", "lookup": "drawing heights", "since": "unreleased", "aliases": []},
     {"id": "drawing-blocks", "heading": "Drawing a map as blocks", "lookup": "drawing blocks", "since": "unreleased", "aliases": []},
+    {"id": "drawing-tiles", "heading": "Drawing a map in pictures", "lookup": "drawing tiles", "since": "unreleased", "aliases": []},
     {"id": "worldroom", "heading": "worldroom()", "lookup": "worldroom()", "since": "0.9.0", "aliases": []},
     {"id": "worldplace", "heading": "worldplace()", "lookup": "worldplace()", "since": "0.9.0", "aliases": []}
   ]
@@ -220,6 +221,7 @@ Painted 2 places as rock.
 
 - From above and from the side: [drawing heights]
 - As blocks, seen from the south: [drawing blocks]
+- As picture tiles, with text for clients that show none: [drawing tiles]
 
 In first person: `walls` says which sides of a place are shut. One `worlddraw()` of `walls` and one of `type` hold all a view down a corridor needs: the places ahead, and for each whether there is a wall to the left, to the right and in front.
 
@@ -281,6 +283,29 @@ GGRRRRG
 GG::::G
 GGGGGGG
 ```
+
+## Drawing a map in pictures
+
+This draws the map Hill of [drawing maps] as a picture for each place, named for its terrain type (`grass.png`, `rock.png`). A client that shows no pictures gets the text map instead.
+
+```sharp
+> &TILE Hill=if(%0, image(%0.png, %0 %1, 32, 32), %b)
+> &TILES Hill=iter(worlddraw(me, 3, 2, 0:2, 2, , type), iter(%i0, u(TILE, %i0, inum(0)), |, [null()]), %r, %r)
+> think ifpicture(u(Hill/TILES), worlddraw(Hill, 3, 2, 0:2, 2))
+```
+
+Output:
+```
+Hill/TILE - Set.
+Hill/TILES - Set.
+GGGGG
+GRRRR
+GRRRR
+GRRRR
+GGGGG
+```
+
+In the web portal the tiles meet on every side when they are at least as tall as a line of text, about 26 pixels. The object that draws them must be allowed to use `image()`. Drawing a picture takes far longer than reading its place, so a map shown often is best kept small: 9 by 9 (a radius of 4) is a good minimap.
 
 ## worldroom()
 
