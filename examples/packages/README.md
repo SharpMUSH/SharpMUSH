@@ -1016,9 +1016,11 @@ the named packages first, in that order, and the rest after them as they were:
 A package named before one it needs runs after it anyway, and the command
 says so.
 
-The engine declares three slots for plugins: `engine/command`
+The engine declares four slots for plugins: `engine/command`
 (`ICommandInterceptor`, pipeline), `engine/connection` (`IConnectionHook`,
-listener) and `engine/object` (`IObjectLifecycleHook`, listener).
+listener), `engine/object` (`IObjectLifecycleHook`, listener) and, since
+plugin contract 4.2.0, `engine/map-view` (`IMapViewSource`, list), which adds
+views to the World map page.
 
 ```yaml
 format: "1.28"

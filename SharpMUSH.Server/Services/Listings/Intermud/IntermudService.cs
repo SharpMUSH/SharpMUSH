@@ -175,12 +175,17 @@ public sealed class IntermudService(
 	{
 		while (!stoppingToken.IsCancellationRequested)
 		{
-			var settings = await SettingsAsync();
+			// The session is in place before the settings are read, so a join that saves new ones during the read cancels it.
 			using var session = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
-			bool idle;
 			lock (_gate)
 			{
 				_session = session;
+			}
+
+			var settings = await SettingsAsync();
+			bool idle;
+			lock (_gate)
+			{
 				idle = !settings.Enabled || _refusedFor == settings;
 				if (!settings.Enabled)
 				{

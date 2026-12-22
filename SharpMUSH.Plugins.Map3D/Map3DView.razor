@@ -1,0 +1,332 @@
+@using System.Globalization
+@using System.Text.Json
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.JSInterop
+@using SharpMUSH.Library.API
+@using SharpMUSH.Library.Models.Portal.Maps
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+@* The World map in 3D (map3d.js draws it): every level one above another, with a slider for the space between them. The
+   canvas is a picture a pointer or the keyboard turns; the same rooms and named places are buttons in the list below it,
+   for a screen reader and for whoever would rather read. *@
+<style>
+    .m3d { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+    .m3d-stage { position: relative; height: clamp(18rem, min(62vh, 100vw), 44rem); overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-3); }
+    .m3d-canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
+    .m3d-canvas:active { cursor: grabbing; }
+    .m3d-canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .m3d-overlay { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+    .m3d-probe { position: absolute; width: 0; height: 0; }
+    .m3d-label { position: absolute; left: 0; top: 0; max-width: 14rem; padding: 1px 7px; border-radius: 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); line-height: 1.5; color: var(--text); background: color-mix(in srgb, var(--surface) 82%, transparent); }
+    .m3d-label--level { color: var(--text-dim); background: none; font-weight: 600; }
+    .m3d-label--on { color: var(--accent); }
+    .m3d-label--back { color: var(--text-dim); }
+    .m3d-label--here { color: var(--accent-ink, var(--surface)); background: var(--accent); font-weight: 600; }
+    .m3d-label--hover { background: var(--surface-2); outline: 1px solid var(--border); }
+    .m3d-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); }
+    .m3d-buttons { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+    .m3d-spread { display: flex; align-items: center; gap: var(--space-3); flex: 1 1 16rem; min-width: 0; color: var(--text-dim); }
+    .m3d-spread input { flex: 1; min-width: 6rem; accent-color: var(--accent); }
+    .m3d-button { min-height: 32px; min-width: 32px; padding: 0 var(--space-4); border: 1px solid var(--border); border-radius: 16px; background: var(--surface-2); color: var(--text); font: inherit; cursor: pointer; }
+    .m3d-button[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--surface-2)); font-weight: 600; }
+    .m3d-button:hover { border-color: var(--accent); }
+    .m3d-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .m3d-note { margin: 0; color: var(--text-dim); font-size: var(--text-sm); }
+    .m3d-list summary { cursor: pointer; color: var(--text-dim); }
+    .m3d-list ul { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-3); margin: var(--space-3) 0 0; padding: 0; max-height: 14rem; overflow: auto; }
+</style>
+<div class="m3d" @ref="_root">
+    @if (_missing)
+    {
+        <p class="m3d-note" role="alert">@Text("missing")</p>
+    }
+    else
+    {
+        <div class="m3d-bar">
+            @if (Host.State.Levels.Count > 1)
+            {
+                <label class="m3d-spread">
+                    <span>@Text("spread")</span>
+                    <input type="range" min="0" max="100" step="1" value="@Whole(_spread)" @oninput="SlideAsync" />
+                </label>
+                <label class="m3d-spread">
+                    <span>@Text("clear")</span>
+                    <input type="range" min="0" max="100" step="1" value="@Whole(_clear)" @oninput="FadeAsync" />
+                </label>
+            }
+            <div class="m3d-buttons">
+                @if (Host.State.Levels.Count > 1)
+                {
+                    <button type="button" class="m3d-button" @onclick="ToggleAsync">@Text(_spread > Half ? "together" : "apart")</button>
+                }
+                <button type="button" class="m3d-button" aria-label="@Text("zoomOut")" title="@Text("zoomOut")" @onclick="() => CallAsync(Step, OutBy)">−</button>
+                <button type="button" class="m3d-button" aria-label="@Text("zoomIn")" title="@Text("zoomIn")" @onclick="() => CallAsync(Step, 1 / OutBy)">+</button>
+                <button type="button" class="m3d-button" @onclick="@(() => CallAsync("reset"))">@Text("reset")</button>
+            </div>
+        </div>
+        <div class="m3d-stage">
+            <canvas class="m3d-canvas" tabindex="0" role="application" aria-label="@string.Format(CultureInfo.CurrentCulture, Text("canvas"), Host.State.Map.Map.Name)"
+                    aria-describedby="m3d-hint" @ref="_canvas"></canvas>
+            <div class="m3d-overlay" aria-hidden="true" @ref="_overlay"></div>
+            <span class="m3d-probe" aria-hidden="true"></span>
+        </div>
+        <p class="m3d-note" id="m3d-hint">@Text("hint")</p>
+        @if (_clipped)
+        {
+            <p class="m3d-note" role="note">@Text("clipped")</p>
+        }
+        @if (Named() is { Count: > 0 } named)
+        {
+            <details class="m3d-list">
+                <summary>@string.Format(CultureInfo.CurrentCulture, Text("places"), LevelName) (@named.Count)</summary>
+                <ul>
+                    @foreach (var (key, name, chosen, choose) in named)
+                    {
+                        <li @key="key"><button type="button" class="m3d-button" aria-pressed="@(chosen ? "true" : "false")" @onclick="choose">@name</button></li>
+                    }
+                </ul>
+            </details>
+        }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IMapViewHost Host { get; set; } = default!;
+
+    private const string Step = "zoom";
+    private const double OutBy = 1.25;
+    private const double Half = 0.3;
+
+    /// <summary>How many levels are read at once.</summary>
+    private const int Readers = 3;
+
+    private JsonElement _words;
+    private readonly Dictionary<int, IReadOnlyList<DrawnName>> _names = [];
+    private ElementReference _root;
+    private ElementReference _canvas;
+    private ElementReference _overlay;
+    private DotNetObjectReference<Map3DView>? _self;
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _drawing;
+    private MapDto? _shown;
+    private IReadOnlyList<MapViewLevel> _levels = [];
+    private (int X, int Y) _middle;
+    private (int Left, int Bottom, int Right, int Top, bool Clipped)? _window;
+    private double _spread;
+    private double _clear;
+    private bool _clipped;
+    private bool _missing;
+    private bool _closed;
+    private int _asked;
+
+    private static int Whole(double part) => (int)Math.Round(part * 100);
+
+    private string LevelName => Host.State.Levels.FirstOrDefault(level => level.Level == Host.State.Level)?.Name ?? "";
+
+    private string Text(string name) => _words.GetProperty(name).GetString()!;
+
+    protected override void OnInitialized()
+    {
+        // Not in a field initialiser: the page's boundary cannot catch what a component's constructor throws.
+        _words = ViewStrings.For(CultureInfo.CurrentUICulture);
+        Host.Changed += OnChanged;
+        Host.Centring += OnCentring;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        _self = DotNetObjectReference.Create(this);
+        _module = await JS.InvokeAsync<IJSObjectReference>("import", ScriptUrl());
+        if (_closed) return;
+        _drawing = await _module.InvokeAsync<IJSObjectReference?>("open", _root, _canvas, _overlay, _self, _words);
+        if (_drawing is null)
+        {
+            _missing = true;
+            StateHasChanged();
+            return;
+        }
+        await ShowAsync();
+        StateHasChanged();
+    }
+
+    /// <summary>The script, from inside this assembly: the plugin serves nothing of its own.</summary>
+    private static string ScriptUrl()
+    {
+        using var stream = typeof(Map3DView).Assembly.GetManifestResourceStream("map3d.js")!;
+        var bytes = new byte[stream.Length];
+        stream.ReadExactly(bytes);
+        return "data:text/javascript;base64," + Convert.ToBase64String(bytes);
+    }
+
+    private void OnChanged() => Follow(async () =>
+    {
+        if (_drawing is null || _closed) return;
+        await ShowAsync();
+        StateHasChanged();
+    });
+
+    private void OnCentring(string room) => Follow(() => CallAsync("centre", room));
+
+    /// <summary>Acts on what the page said. What goes wrong is the component's to report, so the page can say the view failed.</summary>
+    private void Follow(Func<Task> act) => _ = InvokeAsync(async () =>
+    {
+        try
+        {
+            await act();
+        }
+        catch (Exception error)
+        {
+            await DispatchExceptionAsync(error);
+        }
+    });
+
+    /// <summary>
+    /// Draws the page's map as it now is. Its places are read again only for another map, for levels not drawn yet, or
+    /// when what was chosen is outside the window that was read.
+    /// </summary>
+    private async Task ShowAsync()
+    {
+        var state = Host.State;
+        var (another, fresh) = (_shown?.Map.Id != state.Map.Map.Id, !ReferenceEquals(_shown, state.Map));
+        var levels = MapDrawing.Levels(state);
+        var others = !levels.Select(level => level.Level).SequenceEqual(_levels.Select(level => level.Level));
+        _shown = state.Map;
+        if (another) (_window, _middle) = (null, state.Map.Space is { } opened ? MapDrawing.Middle(state, opened) : default);
+        var before = _window;
+        if (state.Map.Space is { } space)
+        {
+            if (state.Place is { } place && Outside(place.X, place.Y)) _middle = (place.X, place.Y);
+            _window = MapDrawing.Window(space, levels.Count, _middle.X, _middle.Y);
+        }
+        _clipped = _window?.Clipped == true || levels.Count < state.Levels.Count;
+        if (another || fresh || others)
+        {
+            _levels = levels;
+            if (another) _names.Clear();
+            var left = await _drawing!.InvokeAsync<double[]>("show", MapDrawing.Of(state, Host, levels, _window?.Clipped == true));
+            (_spread, _clear) = (left[0], left[1]);
+        }
+        await ChooseAsync();
+        if (_window is not null && (another || others || before != _window)) await ReadAsync();
+    }
+
+    private bool Outside(int x, int y) => _window is not var (left, bottom, right, top, _) || x < left || x > right || y < bottom || y > top;
+
+    private async Task ChooseAsync()
+    {
+        var state = Host.State;
+        if (_drawing is null) return;
+        await _drawing.InvokeVoidAsync("choose", new
+        {
+            level = state.Level,
+            room = state.Room,
+            place = state.Place,
+            route = state.Route.Select(step => new[] { step.Source, step.Destination }).ToArray(),
+        });
+    }
+
+    /// <summary>Reads the window on every level, the one on show first; a read for another map or window drops this one.</summary>
+    private async Task ReadAsync()
+    {
+        if (_window is not var (left, bottom, right, top, _)) return;
+        var (asked, map, on) = (++_asked, Host.State.Map, Host.State.Level);
+        // The renderer runs one continuation at a time, so the readers share the queue without a lock.
+        var waiting = new Queue<int>(_levels.Select(level => level.Level).Where(level => map.Space!.Levels.Contains(level)).OrderBy(level => Math.Abs((long)level - on)));
+        await Task.WhenAll(Enumerable.Range(0, Readers).Select(_ => ReadLevelsAsync()));
+
+        async Task ReadLevelsAsync()
+        {
+            while (waiting.TryDequeue(out var level))
+            {
+                var cells = await Host.ReadCellsAsync(level, left, bottom, right, top);
+                if (asked != _asked || _closed) return;
+                if (cells is null) continue;
+                var places = MapDrawing.Places(map, cells, Host);
+                _names[level] = places.Names;
+                await _drawing!.InvokeVoidAsync("places", places);
+                if (level == Host.State.Level) StateHasChanged();
+            }
+        }
+    }
+
+    /// <summary>The rooms and named places of the level on show, as the list below the drawing gives them.</summary>
+    private List<(string Key, string Name, bool Chosen, Func<Task> Choose)> Named()
+    {
+        var state = Host.State;
+        var named = state.Rooms.Where(room => room.Level == state.Level)
+            .OrderBy(room => room.Room.Name, StringComparer.CurrentCultureIgnoreCase)
+            .Select(room => (room.Room.Id, room.Room.Name, state.Room == room.Room.Id, (Func<Task>)(() => Host.ChooseRoomAsync(room.Room.Id))));
+        var places = (_names.GetValueOrDefault(state.Level) ?? [])
+            .OrderBy(name => name.Text, StringComparer.CurrentCultureIgnoreCase)
+            .Select(name => new { name.Text, At = new MapViewPlace(name.X, name.Y, state.Level) })
+            .Select(name => ($"{name.At.X},{name.At.Y}", name.Text, state.Place == name.At, (Func<Task>)(() => Host.ChoosePlaceAsync(name.At))));
+        return [.. named.Concat(places).Take(500)];
+    }
+
+    private Task SlideAsync(ChangeEventArgs change)
+    {
+        _spread = Part(change) ?? _spread;
+        return CallAsync("spread", _spread, false);
+    }
+
+    private Task FadeAsync(ChangeEventArgs change)
+    {
+        _clear = Part(change) ?? _clear;
+        return CallAsync("fade", _clear);
+    }
+
+    private static double? Part(ChangeEventArgs change) =>
+        double.TryParse(change.Value?.ToString(), CultureInfo.InvariantCulture, out var percent) ? Math.Clamp(percent / 100, 0, 1) : null;
+
+    private Task ToggleAsync()
+    {
+        _spread = _spread > Half ? 0 : 1;
+        return CallAsync("spread", _spread, true);
+    }
+
+    private async Task CallAsync(string name, params object?[] values)
+    {
+        if (_drawing is not null && !_closed) await _drawing.InvokeVoidAsync(name, values);
+    }
+
+    [JSInvokable] public Task Room(string id) => Host.ChooseRoomAsync(id);
+    [JSInvokable] public Task Place(int x, int y, int level) => Host.ChoosePlaceAsync(new MapViewPlace(x, y, level));
+    [JSInvokable] public Task Level(int level) => Host.ChooseLevelAsync(level);
+
+    /// <summary>The middle of the view of a map only part of which is read: once it is far enough from where the places were read around, reads around it.</summary>
+    [JSInvokable]
+    public async Task Moved(int x, int y)
+    {
+        if (_closed || Host.State.Map.Space is not { } space || _window is not var (left, bottom, right, top, _) || _drawing is null) return;
+        if (Math.Abs(x - _middle.X) * 4 < right - left && Math.Abs(y - _middle.Y) * 4 < top - bottom) return;
+        _middle = (x, y);
+        var window = MapDrawing.Window(space, _levels.Count, x, y);
+        if (window == _window) return;
+        _window = window;
+        await ReadAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _closed = true;
+        Host.Changed -= OnChanged;
+        Host.Centring -= OnCentring;
+        try
+        {
+            if (_drawing is not null)
+            {
+                await _drawing.InvokeVoidAsync("close");
+                await _drawing.DisposeAsync();
+            }
+            if (_module is not null) await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is gone, and the drawing with it.
+        }
+        _self?.Dispose();
+    }
+}

@@ -7048,6 +7048,15 @@
   <data name="NavMapZoomFit" xml:space="preserve">
     <value>Térkép igazítása</value>
   </data>
+  <data name="NavMapViewFlat" xml:space="preserve">
+    <value>Síkban</value>
+  </data>
+  <data name="NavMapViews" xml:space="preserve">
+    <value>Térképnézet</value>
+  </data>
+  <data name="NavMapViewFailed" xml:space="preserve">
+    <value>A térképnek ez a nézete nem nyitható meg. A síktérkép ugyanezeket a helyeket mutatja.</value>
+  </data>
   <data name="NavMapYouAreHere" xml:space="preserve">
     <value>Itt vagy</value>
   </data>

@@ -11026,6 +11026,15 @@
   <data name="NavMapZoomFit" xml:space="preserve">
     <value>Fit the map</value>
   </data>
+  <data name="NavMapViewFlat" xml:space="preserve">
+    <value>Flat</value>
+  </data>
+  <data name="NavMapViews" xml:space="preserve">
+    <value>Map view</value>
+  </data>
+  <data name="NavMapViewFailed" xml:space="preserve">
+    <value>This view of the map could not be opened. The flat map shows the same places.</value>
+  </data>
   <data name="NavMapYouAreHere" xml:space="preserve">
     <value>You are here</value>
   </data>

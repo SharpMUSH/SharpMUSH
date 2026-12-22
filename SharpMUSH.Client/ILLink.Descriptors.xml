@@ -10,9 +10,24 @@
   the trimmer cannot follow. It survives today by being statically reachable, silently: nothing warns
   if that stops being true, and the failure would be an empty nested schema in a published build
   only. Root the namespace so the guarantee is by construction rather than by luck.
+
+  A plugin's component is loaded at runtime from an assembly the trimmer never reads. The compiler writes the attributes
+  below on ordinary code (the stepping one on every async method of a Debug build), and looking up any attribute of a
+  method, as Blazor does for [JSInvokable], loads the types of all of them: one that is gone fails the call.
 -->
 <linker>
   <assembly fullname="SharpMUSH.Client">
     <type fullname="SharpMUSH.Client.Models.Widgets.*" preserve="all" />
+  </assembly>
+  <!-- By the name a plugin is compiled against: the types live in the core library, and what forwards them is trimmed too. -->
+  <assembly fullname="System.Runtime">
+    <type fullname="System.Diagnostics.DebuggerNonUserCodeAttribute" preserve="all" />
+    <type fullname="System.Diagnostics.DebuggerStepThroughAttribute" preserve="all" />
+    <type fullname="System.Diagnostics.CodeAnalysis.NotNullAttribute" preserve="all" />
+    <type fullname="System.Diagnostics.CodeAnalysis.NotNullWhenAttribute" preserve="all" />
+    <type fullname="System.Runtime.CompilerServices.AsyncIteratorStateMachineAttribute" preserve="all" />
+    <type fullname="System.Runtime.CompilerServices.AsyncStateMachineAttribute" preserve="all" />
+    <type fullname="System.Runtime.CompilerServices.IteratorStateMachineAttribute" preserve="all" />
+    <type fullname="System.Runtime.CompilerServices.TupleElementNamesAttribute" preserve="all" />
   </assembly>
 </linker>

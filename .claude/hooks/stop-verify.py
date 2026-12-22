@@ -60,7 +60,7 @@ GLOBAL_INPUTS = {
 }
 
 # The client scripts are exercised by node, not by any .NET test project.
-CLIENT_TEST_INPUTS = ("SharpMUSH.Client/wwwroot/", "tools/client-tests/")
+CLIENT_TEST_INPUTS = ("SharpMUSH.Client/wwwroot/", "SharpMUSH.Plugins.Map3D/map3d.js", "tools/client-tests/")
 
 # Test projects that start Testcontainers. Without a Docker daemon they cannot pass, which says
 # nothing about the change, so they are left to CI. SharpMUSH.Tests starts them through

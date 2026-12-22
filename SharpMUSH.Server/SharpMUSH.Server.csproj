@@ -84,6 +84,7 @@
          below drops it into the output's plugins/scene/ where PluginBootstrapService discovers it. -->
     <ProjectReference Include="..\SharpMUSH.Plugins.Scene\SharpMUSH.Plugins.Scene.csproj" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" />
     <ProjectReference Include="..\SharpMUSH.Plugins.World\SharpMUSH.Plugins.World.csproj" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="..\SharpMUSH.Plugins.Map3D\SharpMUSH.Plugins.Map3D.csproj" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" />
     <ProjectReference Include="..\SharpMUSH.Plugins.Lsp\SharpMUSH.Plugins.Lsp.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="..\SharpMUSH.Plugins.Mcp\SharpMUSH.Plugins.Mcp.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="..\SharpMUSH.Plugins.Discord\SharpMUSH.Plugins.Discord.csproj" ReferenceOutputAssembly="false" Private="false" />
@@ -241,6 +242,33 @@
       </ResolvedFileToPublish>
       <ResolvedFileToPublish Include="@(WorldPluginHelpFiles)">
         <RelativePath>plugins/world/help/%(Filename)%(Extension)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+  </Target>
+
+  <!-- The 3D map view ships in plugins/map-3d/. The server reads the plugin from the DLL and the browser reads the view from it. -->
+  <Target Name="ResolveMap3DPluginFiles">
+    <PropertyGroup>
+      <Map3DPluginOutDir>$(MSBuildThisFileDirectory)..\SharpMUSH.Plugins.Map3D\bin\$(Configuration)\net11.0</Map3DPluginOutDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <Map3DPluginFiles Include="$(Map3DPluginOutDir)\SharpMUSH.Plugins.Map3D.dll" />
+      <Map3DPluginFiles Include="$(Map3DPluginOutDir)\SharpMUSH.Plugins.Map3D.deps.json" />
+      <Map3DPluginFiles Include="$(MSBuildThisFileDirectory)..\SharpMUSH.Plugins.Map3D\plugin.json" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="CopyMap3DPlugin" AfterTargets="Build" DependsOnTargets="ResolveMap3DPluginFiles">
+    <MakeDir Directories="$(OutDir)plugins\map-3d" />
+    <Copy SourceFiles="@(Map3DPluginFiles)" DestinationFolder="$(OutDir)plugins\map-3d" SkipUnchangedFiles="false" />
+  </Target>
+
+  <Target Name="PublishMap3DPlugin" AfterTargets="ComputeResolvedFilesToPublishList"
+          DependsOnTargets="ResolveMap3DPluginFiles">
+    <ItemGroup>
+      <ResolvedFileToPublish Include="@(Map3DPluginFiles)">
+        <RelativePath>plugins/map-3d/%(Filename)%(Extension)</RelativePath>
         <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
       </ResolvedFileToPublish>
     </ItemGroup>

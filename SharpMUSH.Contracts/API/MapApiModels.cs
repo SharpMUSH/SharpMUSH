@@ -289,3 +289,10 @@ public sealed record MapLinkDto(int X, int Y, string Way, string Names, int ToX,
 /// <param name="Kind">One of <see cref="MapWallKinds"/>.</param>
 /// <param name="Reason">What a player who is refused is told; null when the map does not say.</param>
 public sealed record MapWallDto(int X, int Y, string Side, string Kind, string? Reason);
+
+/// <summary>A view a plugin adds to the World map page (<c>GET api/maps/views</c>).</summary>
+/// <param name="Key">The plugin's id and the view's key, <c>map-3d/layers</c>.</param>
+/// <param name="Label">What its button says.</param>
+/// <param name="AssemblyUrl">Where the browser reads the assembly holding the component.</param>
+/// <param name="ComponentType">The full name of the component that draws it.</param>
+public sealed record MapViewDto(string Key, string Label, string AssemblyUrl, string ComponentType);

@@ -45,7 +45,7 @@
             <div class="sharp-terminal-earlier" aria-live="off">
                 @foreach (var chunk in _transcript.Earlier)
                 {
-                    <TerminalChunkView @key="chunk.Id" Chunk="chunk" Version="chunk.Version" />
+                    <TerminalChunkView @key="chunk.Id" Chunk="chunk" Version="chunk.Version" EmptiesFarLines="@(!ScreenReader.On)" />
                 }
             </div>
             @* In chunks (TerminalTranscript): a new line renders its own chunk again, not the whole scrollback,
@@ -53,7 +53,7 @@
                which the log would read out again from the top. *@
             @foreach (var chunk in _transcript.Live)
             {
-                <TerminalChunkView @key="chunk.Id" Chunk="chunk" Version="chunk.Version" />
+                <TerminalChunkView @key="chunk.Id" Chunk="chunk" Version="chunk.Version" EmptiesFarLines="@(!ScreenReader.On)" />
             }
             <div id="@_bottomId"></div>
         </div>
@@ -480,6 +480,13 @@
                 await ReleaseAsync(_cmdLinkHandle);
                 return;
             }
+            try { _farLinesHandle = await JsRuntime.InvokeAsync<IJSObjectReference>("SharpMUSH.FarLines.watch", _outputId, _selfRef); }
+            catch (JSException) { /* no script for it: every line stays drawn in full */ }
+            if (_disposed)
+            {
+                await ReleaseAsync(_farLinesHandle);
+                return;
+            }
             _formFrames = Terminal.OobChannels;
             _formFrames.FrameReceived += OnFormFrame;
 
@@ -551,6 +558,15 @@
     }
 
     private bool _arrived;
+
+    /// <summary>
+    /// Invoked from JS (far-lines.js) when heavy lines went far from the view, to be emptied, or came back towards it,
+    /// to be filled. Only their chunks are drawn again, not the terminal.
+    /// </summary>
+    [JSInvokable]
+    public void MoveFarLines(FarLine[] lines) => _transcript.MoveFarLines(lines);
+
+    private IJSObjectReference? _farLinesHandle;
 
     /// <summary>
     /// A key the player bound in Play's input shortcuts, pressed: its command goes as written, a line at a time, as
@@ -1147,6 +1163,7 @@
 
         await ReleaseAsync(_cmdLinkHandle);
         await ReleaseAsync(_promptLinkHandle);
+        await ReleaseAsync(_farLinesHandle);
         _selfRef?.Dispose();
 
         await ReleaseAsync(_metricsHandle);

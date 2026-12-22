@@ -1,6 +1,7 @@
 extern alias ScenePlugin;
 extern alias DiscordPlugin;
 extern alias LspPlugin;
+extern alias Map3DPlugin;
 extern alias McpPlugin;
 extern alias WorldPlugin;
 
@@ -20,6 +21,7 @@ public class ShippedPluginContractInventoryTests
 			new ScenePlugin::SharpMUSH.Plugins.Scene.ScenePlugin(),
 			new DiscordPlugin::SharpMUSH.Plugins.Discord.DiscordPlugin(),
 			new LspPlugin::SharpMUSH.Plugins.Lsp.LspPlugin(),
+			new Map3DPlugin::SharpMUSH.Plugins.Map3D.Map3DPlugin(),
 			new McpPlugin::SharpMUSH.Plugins.Mcp.McpPlugin(),
 			new WorldPlugin::SharpMUSH.Plugins.World.WorldPlugin()
 		];

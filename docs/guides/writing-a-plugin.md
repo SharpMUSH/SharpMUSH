@@ -394,6 +394,51 @@ show up in the NavBar — under `World` here, or as their own section if `NavPla
 the plugin and they vanish. Access is filtered by `MinimumRole`. Compiled Blazor components are a separate,
 off-by-default path; see `docs/design/plugin-wasm-components.md`.
 
+### A view of the World map
+
+A plugin can add its own way of drawing the World map to `/map`, beside the flat map, through the `engine/map-view`
+slot (plugin contract 4.2.0, so `"minServerVersion": ">=4.2.0"` in `plugin.json`). The entry type names the view, and
+the view is a Blazor component in the plugin's assembly:
+
+```csharp
+[SharpPlugin]
+public sealed class Plugin : PluginBase, IMapViewSource
+{
+	public override string Id => "my-map";
+	public override string Version => "1.0.0";
+
+	public IEnumerable<MapView> GetMapViews() =>
+		[new("names", "Names", "MyMap.dll", "MyMap.NamesView")];
+}
+```
+
+```razor
+@using SharpMUSH.Library.Models.Portal.Maps
+@implements IDisposable
+
+<ul>
+    @foreach (var room in Host.State.Rooms.Where(room => room.Level == Host.State.Level))
+    {
+        <li><button type="button" @onclick="() => Host.ChooseRoomAsync(room.Room.Id)">@room.Room.Name</button></li>
+    }
+</ul>
+
+@code {
+    [Parameter, EditorRequired] public IMapViewHost Host { get; set; } = default!;
+
+    protected override void OnInitialized() => Host.Changed += Redraw;
+    private void Redraw() => InvokeAsync(StateHasChanged);
+    public void Dispose() => Host.Changed -= Redraw;
+}
+```
+
+`Host.State` holds the map, its rooms and where they stand, its levels, and what is chosen. A map made with
+`@world/create` has places as well: read a window of them with `Host.ReadCellsAsync`. `Host.ToneToken` and
+`Host.IconSvg` turn a tone and an icon's name into the portal's own, so the view follows the reader's theme.
+
+Installed plugins' views are offered while `allow_browser_code` is on. `SharpMUSH.Plugins.Map3D` is a complete view, with
+a script inside its assembly.
+
 ### Following the play connection
 
 A compiled component (`RenderKind = "Component"`) can follow the tab's play connection: who is playing, the

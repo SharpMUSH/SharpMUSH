@@ -1,0 +1,119 @@
+@using SharpMUSH.Client.Components.Scenes
+@using SharpMUSH.Library.API
+@using SharpMUSH.Library.Models.Portal.Maps
+@implements IMapViewHost
+@inject PluginComponentLoader Components
+@inject IStringLocalizer<SharedResource> Loc
+@inject ILogger<MapViewFrame> Logger
+
+@* A plugin's view of the open map (the engine/map-view slot), in the flat map's place. The frame is the view's host:
+   it holds what the page shows and passes what the reader chooses back to the page. A view that cannot be loaded, or
+   throws, leaves a message and the way back to the flat map. *@
+<div class="map-view">
+    @if (_failed)
+    {
+        <EmptyState Failed="true">
+            <ChildContent>@Loc["NavMapViewFailed"]</ChildContent>
+            <Action><CapsuleButton Icon="@Icons.Material.Outlined.Map" OnClick="OnFlat">@Loc["NavMapViewFlat"]</CapsuleButton></Action>
+        </EmptyState>
+    }
+    else if (_component is null)
+    {
+        <MudSkeleton Height="320px" />
+    }
+    else
+    {
+        <MapViewBoundary OnFailed="Failed">
+            <DynamicComponent Type="_component" Parameters="_parameters" />
+        </MapViewBoundary>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public MapViewDto View { get; set; } = default!;
+    [Parameter, EditorRequired] public MapLayout Layout { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<int, string> LevelName { get; set; } = default!;
+    [Parameter] public int Level { get; set; }
+    [Parameter] public string? Room { get; set; }
+    [Parameter] public (int X, int Y)? Place { get; set; }
+    [Parameter] public IReadOnlyList<MapStepDto>? Route { get; set; }
+    [Parameter] public EventCallback<string> OnRoom { get; set; }
+    [Parameter] public EventCallback<MapViewPlace> OnPlace { get; set; }
+    [Parameter] public EventCallback<int> OnLevel { get; set; }
+
+    /// <summary>The view read a window of places, so the page's legend and icon credits can name what it draws.</summary>
+    [Parameter] public EventCallback<MapCellsDto> OnCells { get; set; }
+
+    /// <summary>Reads a window of the open map's places; null when it could not be read.</summary>
+    [Parameter, EditorRequired] public Func<int, int, int, int, int, Task<MapCellsDto?>> Read { get; set; } = default!;
+
+    /// <summary>The reader asked for the flat map after the view failed.</summary>
+    [Parameter] public EventCallback OnFlat { get; set; }
+
+    private readonly Dictionary<string, object> _parameters = [];
+    private Type? _component;
+    private bool _failed;
+    private string? _loaded;
+    private MapLayout? _placed;
+    private MapViewState? _state;
+
+    public MapViewState State => _state!;
+    public event Action? Changed;
+    public event Action<string>? Centring;
+
+    /// <summary>Asks the view to bring a room to its middle.</summary>
+    public void Centre(string room) => Centring?.Invoke(room);
+
+    protected override void OnInitialized() => _parameters["Host"] = this;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        Refresh();
+        if (_loaded == View.Key) return;
+        var key = _loaded = View.Key;
+        (_component, _failed) = (null, false);
+        var component = await Components.ResolveComponentAsync(View.AssemblyUrl, View.ComponentType);
+        if (key != _loaded) return;
+        (_component, _failed) = (component, component is null || !typeof(IComponent).IsAssignableFrom(component));
+    }
+
+    private void Refresh()
+    {
+        var rooms = ReferenceEquals(_placed, Layout) && _state is not null ? _state.Rooms : Rooms(Layout);
+        var levels = ReferenceEquals(_placed, Layout) && _state is not null
+            ? _state.Levels
+            : [.. Layout.Levels.Select(level => new MapViewLevel(level, LevelName(level)))];
+        _placed = Layout;
+        var next = new MapViewState(Layout.Map, rooms, levels, Level, Room,
+            Place is var (x, y) ? new MapViewPlace(x, y, Level) : null, Route ?? _noSteps);
+        if (next == _state) return;
+        _state = next;
+        Changed?.Invoke();
+    }
+
+    private static readonly IReadOnlyList<MapStepDto> _noSteps = [];
+
+    private static IReadOnlyList<MapViewRoom> Rooms(MapLayout layout) =>
+        [.. layout.Rooms.Values.Where(room => room.Placed).Concat(layout.Levels.SelectMany(layout.Unplaced))
+            .Select(room => new MapViewRoom(room.Room, room.X, room.Y, room.Width, room.Height, room.Level, room.Region, room.Placed))];
+
+    private void Failed(Exception error)
+    {
+        Logger.LogWarning(error, "The World map view {View} threw.", View.Key);
+        _failed = true;
+        StateHasChanged();
+    }
+
+    public async Task<MapCellsDto?> ReadCellsAsync(int level, int left, int bottom, int right, int top)
+    {
+        var cells = await Read(level, left, bottom, right, top);
+        if (cells is not null) await InvokeAsync(() => OnCells.InvokeAsync(cells));
+        return cells;
+    }
+
+    public Task ChooseRoomAsync(string room) => InvokeAsync(() => OnRoom.InvokeAsync(room));
+    public Task ChoosePlaceAsync(MapViewPlace place) => InvokeAsync(() => OnPlace.InvokeAsync(place));
+    public Task ChooseLevelAsync(int level) => InvokeAsync(() => OnLevel.InvokeAsync(level));
+    public string? ToneToken(string? tone) => PoseTypeStyle.ToneToken(tone);
+    public string? IconSvg(string? icon) => MapLegendStyle.Svg(icon);
+}

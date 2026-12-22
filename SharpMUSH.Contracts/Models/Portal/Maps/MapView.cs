@@ -1,0 +1,91 @@
+using SharpMUSH.Library.API;
+
+namespace SharpMUSH.Library.Models.Portal.Maps;
+
+/// <summary>
+/// A way of drawing the World map that a plugin adds to <c>/map</c>, beside the portal's own flat map. The plugin's
+/// entry type gives it through <c>IMapViewSource</c>, the interface of the <c>engine/map-view</c> slot, and the page
+/// draws <paramref name="ComponentType"/> with the open map as its <see cref="IMapViewHost"/>.
+/// </summary>
+/// <param name="Key">The view's name within its plugin, in lower case (<c>layers</c>): what the portal remembers a reader's choice by.</param>
+/// <param name="Label">What the view's button says.</param>
+/// <param name="Assembly">The file name of the plugin's assembly holding the component, <c>MyPlugin.dll</c>.</param>
+/// <param name="ComponentType">
+/// The full name of the Blazor component that draws the view. It declares
+/// <c>[Parameter] public IMapViewHost Host { get; set; }</c>.
+/// </param>
+public sealed record MapView(string Key, string Label, string Assembly, string ComponentType);
+
+/// <summary>A place of a stored map: a cell and its level.</summary>
+public readonly record struct MapViewPlace(int X, int Y, int Level);
+
+/// <summary>
+/// A room or region where the World map draws it, in drawing units: a cell is <see cref="Cell"/> wide, x grows to the
+/// east and y to the south. On a picture map the units are the picture's pixels.
+/// </summary>
+/// <param name="Room">The room as the server sent it.</param>
+/// <param name="X">The west edge of its box.</param>
+/// <param name="Y">The north edge of its box.</param>
+/// <param name="Region">A map inside this one rather than a room; choosing it opens that map.</param>
+/// <param name="Placed">Whether the map says where it is. One it does not place stands in a row south of its level.</param>
+public sealed record MapViewRoom(MapRoomDto Room, double X, double Y, double Width, double Height, int Level, bool Region, bool Placed)
+{
+	/// <summary>
+	/// The side of a square cell, and the width of a flat-topped hexagon, in drawing units. The square cell at x, y is
+	/// centred at <c>((x + ½)·96, -(y + ½)·96)</c>, a flat-topped hexagon at <c>(72·x, -(y + x/2)·√3·48)</c> and a
+	/// pointy-topped one at <c>(√3·48·(x + y/2), -72·y)</c>.
+	/// </summary>
+	public const double Cell = 96;
+}
+
+/// <summary>
+/// The World map page as a plugin's view sees it: the map that is open, what is chosen on it, and the way to choose
+/// something else. The page keeps the map list, the legend, the panels beside the map and builder mode, so a view only
+/// draws. Its members never change; a later capability is a new interface the host also implements.
+/// </summary>
+public interface IMapViewHost
+{
+	/// <summary>The open map and what is chosen on it, as they are now.</summary>
+	MapViewState State { get; }
+
+	/// <summary><see cref="State"/> changed: another map, room, place, level or route.</summary>
+	event Action? Changed;
+
+	/// <summary>The page asks for a room to be brought to the middle of the view, by dbref.</summary>
+	event Action<string>? Centring;
+
+	/// <summary>
+	/// The places of a stored map in a window of one level, both corners included; at most
+	/// <see cref="MapCellsDto.MaxCells"/> cells. Null when they could not be read.
+	/// </summary>
+	Task<MapCellsDto?> ReadCellsAsync(int level, int left, int bottom, int right, int top);
+
+	/// <summary>Chooses a room, as a click on the flat map does: its panel opens and the way there is asked for. A region opens.</summary>
+	Task ChooseRoomAsync(string room);
+
+	/// <summary>Chooses a place, whose panel opens.</summary>
+	Task ChoosePlaceAsync(MapViewPlace place);
+
+	/// <summary>Brings a level to the front.</summary>
+	Task ChooseLevelAsync(int level);
+
+	/// <summary>The portal's custom property for a <c>tone()</c> colour's name (<c>--hue-green</c>), or null when it has none.</summary>
+	string? ToneToken(string? tone);
+
+	/// <summary>The SVG markup of a map icon's name, drawn in a 24-unit square, or null when it names none.</summary>
+	string? IconSvg(string? icon);
+}
+
+/// <summary>What the World map page is showing.</summary>
+/// <param name="Map">The map, with only what its reader may see.</param>
+/// <param name="Rooms">Every room and region of it, where the page places them: a compass map's by its exits.</param>
+/// <param name="Levels">The levels that hold a room or a place, lowest first, and what each is called.</param>
+/// <param name="Level">The level on show.</param>
+/// <param name="Room">The chosen room's dbref, or null.</param>
+/// <param name="Place">The chosen place, or null.</param>
+/// <param name="Route">The way to the chosen room, when one was asked for and found.</param>
+public sealed record MapViewState(MapDto Map, IReadOnlyList<MapViewRoom> Rooms, IReadOnlyList<MapViewLevel> Levels, int Level,
+	string? Room, MapViewPlace? Place, IReadOnlyList<MapStepDto> Route);
+
+/// <summary>A level of a map and its name in the reader's language.</summary>
+public sealed record MapViewLevel(int Level, string Name);

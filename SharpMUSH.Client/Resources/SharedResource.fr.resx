@@ -6362,6 +6362,15 @@
   <data name="NavMapZoomFit" xml:space="preserve">
     <value>Ajuster la carte</value>
   </data>
+  <data name="NavMapViewFlat" xml:space="preserve">
+    <value>À plat</value>
+  </data>
+  <data name="NavMapViews" xml:space="preserve">
+    <value>Vue de la carte</value>
+  </data>
+  <data name="NavMapViewFailed" xml:space="preserve">
+    <value>Cette vue de la carte n’a pas pu s’ouvrir. La carte à plat montre les mêmes lieux.</value>
+  </data>
   <data name="NavMapYouAreHere" xml:space="preserve">
     <value>Vous êtes ici</value>
   </data>

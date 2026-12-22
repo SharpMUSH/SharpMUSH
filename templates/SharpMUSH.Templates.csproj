@@ -12,7 +12,7 @@
        content/ and builds no assembly. NoDefaultExcludes keeps the .template.config and .github
        folders (NuGet strips dotfiles otherwise). Published via Trusted Publishing (see
        publish-templates.yml). The template pack has its own version; the plugin template references the
-       plugin contract packages at PluginContractVersion.Current (4.1.0). -->
+       plugin contract packages at PluginContractVersion.Current (4.2.0). -->
 
   <PropertyGroup>
     <PackageType>Template</PackageType>
@@ -20,7 +20,7 @@
     <Version>1.1.0</Version>
     <Title>SharpMUSH Extension Templates</Title>
     <Authors>SharpMUSH Contributors</Authors>
-    <Description>`dotnet new` templates for SharpMUSH extensions: a softcode package (sharpmush-softcode), a Dynamic Application (sharpmush-application), and a C# DLL plugin (sharpmush-plugin). The plugin template builds against plugin contract 4.1.0.</Description>
+    <Description>`dotnet new` templates for SharpMUSH extensions: a softcode package (sharpmush-softcode), a Dynamic Application (sharpmush-application), and a C# DLL plugin (sharpmush-plugin). The plugin template builds against plugin contract 4.2.0.</Description>
     <PackageTags>dotnet-new;templates;sharpmush;mush;plugin;softcode;dynamic-application</PackageTags>
     <PackageLicenseExpression>AGPL-3.0-or-later</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
