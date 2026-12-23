@@ -98,12 +98,15 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	/// Reads only what says where rooms are and how they are drawn in text: no regions, pictures, people, or what the viewer may edit.
 	/// </param>
 	/// <param name="kind">
-	/// Reads the map as this one of <see cref="MapKinds"/>, whatever its own is. An object with no kind of its own is then a map
-	/// to a viewer who may examine it: nobody has published it to anyone else.
+	/// Reads the map as this one of <see cref="MapKinds"/>, whatever its own is.
 	/// </param>
-	public async Task<Found<MapDto>> ReadAsync(AnySharpObject viewer, int number, CancellationToken ct, bool placesOnly = false, string? kind = null)
+	/// <param name="unpublished">
+	/// Also reads an object with no kind of its own, for a viewer who may examine it: nobody has published it to anyone else.
+	/// </param>
+	public async Task<Found<MapDto>> ReadAsync(AnySharpObject viewer, int number, CancellationToken ct, bool placesOnly = false, string? kind = null,
+		bool unpublished = false)
 	{
-		if ((await MapAsync(viewer, number, ct) ?? (kind is null ? null : await ExaminedAsync(viewer, number, ct))) is not { } map) return new NotFound();
+		if (await MapAsync(viewer, number, unpublished, ct) is not { } map) return new NotFound();
 		var publisher = new AnySharpObject(await map.Object().Owner.WithCancellation(ct));
 		var summary = await SummaryAsync(viewer, map, ct);
 		if (kind is not null) summary = summary with { Kind = kind };
@@ -212,9 +215,11 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	/// The places of <paramref name="window"/> on map <paramref name="number"/>, from the map source that stores them, as
 	/// <paramref name="viewer"/> may see them; NotFound when it is no map they may see, or no source stores its places.
 	/// </summary>
-	public async Task<Found<MapCellsDto>> CellsAsync(AnySharpObject viewer, int number, MapWindow window, CancellationToken ct)
+	/// <param name="unpublished">Also reads an object with no kind of its own, as <see cref="ReadAsync"/> does.</param>
+	public async Task<Found<MapCellsDto>> CellsAsync(AnySharpObject viewer, int number, MapWindow window, CancellationToken ct,
+		bool unpublished = false)
 	{
-		if (await MapAsync(viewer, number, ct) is not { } map || await SourceAsync(map, ct) is not var (source, _))
+		if (await MapAsync(viewer, number, unpublished, ct) is not { } map || await SourceAsync(map, ct) is not var (source, _))
 			return new NotFound();
 		return await source.CellsAsync(viewer, map, window, ct);
 	}
@@ -476,6 +481,10 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 			? map
 			: null;
 	}
+
+	/// <summary>The map <paramref name="number"/>, or with <paramref name="unpublished"/> an object with no kind that <paramref name="viewer"/> may examine.</summary>
+	private async Task<AnySharpObject?> MapAsync(AnySharpObject viewer, int number, bool unpublished, CancellationToken ct) =>
+		await MapAsync(viewer, number, ct) ?? (unpublished ? await ExaminedAsync(viewer, number, ct) : null);
 
 	/// <summary>Object <paramref name="number"/>, when <paramref name="viewer"/> may see it and examine it.</summary>
 	private async Task<AnySharpObject?> ExaminedAsync(AnySharpObject viewer, int number, CancellationToken ct) =>

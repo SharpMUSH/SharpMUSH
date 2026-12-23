@@ -199,7 +199,7 @@ public partial class Functions
 	{
 		var reader = ActivatorUtilities.CreateInstance<WorldMapReader>(parser.ServiceProvider);
 		var number = map.Object().DBRef.Number;
-		if (await reader.ReadAsync(viewer, number, ct, placesOnly: true, kind: MapKinds.Parse(told)) is not MapDto read) return new Error<string>(MapNone);
+		if (await reader.ReadAsync(viewer, number, ct, placesOnly: true, kind: MapKinds.Parse(told), unpublished: told is not null) is not MapDto read) return new Error<string>(MapNone);
 
 		var place = PlaceDrawing.Centre(read, centre);
 		if (told == PlaceDrawing.Places || (told is null && read.Space is not null && place is not null))
@@ -207,7 +207,7 @@ public partial class Functions
 			if (read.Space is null) return new Error<string>(MapNoWorld);
 			if (place is not { } at) return new Error<string>(MapNoPlace);
 			var view = PlaceDrawing.View.Of(read.Space, at, sheet.Width, sheet.Height);
-			var cells = !view.Empty && await reader.CellsAsync(viewer, number, view.Window, ct) is MapCellsDto window ? window.Cells : [];
+			var cells = !view.Empty && await reader.CellsAsync(viewer, number, view.Window, ct, unpublished: told is not null) is MapCellsDto window ? window.Cells : [];
 			return PlaceDrawing.Of(read, view, cells, sheet.Mark);
 		}
 		return RoomDrawing.Of(read, centre, sheet.Width, sheet.Height, sheet.Mark) is { } drawing ? drawing : new Error<string>(MapNoPlace);

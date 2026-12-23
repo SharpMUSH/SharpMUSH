@@ -164,6 +164,11 @@ public class WorldCommandIntegrationTests
 		// Coordinates of its own place its room, not its place.
 		await God($"&MAP`COORDS`X {inn}=0", inn);
 		await Assert.That(await Eval($"mapdraw(,{inn},3,3,,@)")).IsEqualTo("LL@\nLLL\nLLL");
+		// An unpublished map, one with no kind, is drawn by its places for who may examine it, once they are asked for.
+		await God($"&MAP`KIND {map}", map);
+		await Assert.That(await Eval($"mapdraw(,{inn},3,3,,@)")).IsEqualTo("#-1 NOT ON A MAP");
+		await Assert.That(await Eval($"mapdraw(,{inn},3,3,places,@)|[mapinfo(,{inn},3,3,places,kind)]")).IsEqualTo("LL@\nLLL\nLLL|places");
+		await God($"&MAP`KIND {map}=coordinates", map);
 		await Assert.That(await Eval($"mapinfo(,{map}/6 4,3,3,,json rooms)")).Contains($"\"x\":6,\"y\":4,\"type\":\"grass\",\"room\":\"{inn}\"");
 		await God($"@world/paint {map}/6,4=", "Erased");
 		await Assert.That(await Eval($"worldcell({map},6,4,0,permanent)/[worldcell({map},6,4,0,room)]")).IsEqualTo("0/");
