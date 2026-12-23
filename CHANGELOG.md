@@ -9,6 +9,11 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Added
+
+- The one-click installer has a short address: `curl -fsSL https://get.sharpmush.com | sudo bash`. Opened in a
+  browser it shows the install guide, and `https://get.sharpmush.com/install.sh` is always the script.
+
 ## [1.3.0] - 2026-12-22
 
 ### Added
