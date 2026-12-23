@@ -110,6 +110,52 @@ public class WorldGridIntegrationTests
 	}
 
 	[Test]
+	public async Task PlusMapNamesARoomWhoseCellIsTaken()
+	{
+		try
+		{
+			await InstallWorldMapAsync();
+			var map = TestIsolationHelpers.GenerateUniqueName("Town");
+			await God($"@create {map}");
+			var mapRef = await Eval($"num(search(name={map}))");
+			await God($"&MAP`KIND {mapRef}=compass");
+			var gate = await Dig("Gate", mapRef);
+			var square = await Dig("Square", mapRef);
+			var street = await Dig("Street", mapRef);
+			var lane = await Dig("Lane", mapRef);
+			var alley = await Dig("Alley", mapRef);
+			// North, east, south and west lead back to the gate's cell, which the alley would share.
+			await God($"@open North;n={square},South;s,{gate}");
+			await God($"@open East;e={street},West;w,{square}");
+			await God($"@open South;s={lane},North;n,{street}");
+			await God($"@open West;w={alley},East;e,{lane}");
+			var walker = await Player("Walker");
+			await God($"@tel {walker.DbRef}={gate}");
+			var alleyName = await Eval($"name({alley})");
+
+			await Assert.That(await As(walker, "+map")).Contains("[ ]-[ ]\n |   | \n{@} [ ]")
+				.And.Contains("Key: @ you · { } more than one room").And.Contains($"Not drawn: {alleyName}");
+
+			await God($"@set {alley}=DARK");
+			await Assert.That(await As(walker, "+map")).Contains("[@] [ ]").And.DoesNotContain("Not drawn")
+				.Because("a room the walker may not see is not named");
+
+			// Two rooms stored on one cell of a grid share it too.
+			await God($"&MAP`KIND {mapRef}=coordinates");
+			foreach (var room in (string[])[gate, square])
+			{
+				await God($"&MAP`COORDS`X {room}=0");
+				await God($"&MAP`COORDS`Y {room}=0");
+			}
+			await Assert.That(await As(walker, "+map")).Contains("{@}").And.Contains($"Not drawn: {await Eval($"name({square})")}");
+		}
+		finally
+		{
+			if (_installedWorldMap) await WebAppFactoryArg.Services.UninstallWithBridgesAsync("world-map");
+		}
+	}
+
+	[Test]
 	public async Task PlusMapDrawsTheRoomsOfACompassMapAroundThePlayer()
 	{
 		try

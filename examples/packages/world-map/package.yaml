@@ -1,7 +1,7 @@
 format: "1.25"
 package: world-map
 title: "World map"
-version: 1.4.6
+version: 1.5.0
 authors: [SharpMUSH]
 description: "The World map: every map in the game, drawn from its rooms and exits, in the portal and in the game with +map. A map is an object whose MAP`KIND says how it is drawn (coordinates, compass or graph); a room is on the map that is its zone."
 license: MIT
@@ -63,10 +63,10 @@ objects:
           think setqm(x,worldplace(%0,x),y,worldplace(%0,y),z,worldplace(%0,z),radius,v(DATA`RADIUS`[if(strmatch(worldmap(%1),hex),HEX,PLACES)])); @pemit %#=u(%!/FUN`TITLE,%1,%q<z>)%r[objeval(%#,worlddraw(%1,%q<x>,%q<y>,%q<z>,%q<radius>,@))]%r[u(%!/FUN`KEY,u(%!/FUN`PLACES`KEY,%1,%q<x>,%q<y>,%q<z>,%q<radius>,%#))]
         flags: [cmdsyntax]
       # %0 the room, %1 its map: the rooms within DATA`RADIUS cells the player may see, @ where they stand, the exits between
-      # rooms side by side as lines, and the key of the kinds drawn.
+      # rooms side by side as lines, the key of the kinds drawn, and the rooms left out because their cell is taken.
       INC`ROOMS:
         value: |-
-          think setqm(cells,u(%!/FUN`CELLS,%1,%0,%#,v(DATA`RADIUS))); @assert strlen(%q<cells>)=@pemit %#=notice(MAP,[name(%0)] has no place on [name(%1)].,warn); think setqm(links,u(%!/FUN`LINKS,%#)); @pemit %#=u(%!/FUN`TITLE,%1,get(%0/MAP`COORDS`Z))%r[u(%!/FUN`DRAW,%0)]%r[u(%!/FUN`KEY,u(%!/FUN`ROOMS`KEY,%1,%0))]
+          think setqm(cells,u(%!/FUN`CELLS,%1,%0,%#,v(DATA`RADIUS))); @assert strlen(%q<cells>)=@pemit %#=notice(MAP,[name(%0)] has no place on [name(%1)].,warn); think setqm(links,u(%!/FUN`LINKS,%#),missing,u(%!/FUN`MISSING)); @pemit %#=u(%!/FUN`TITLE,%1,get(%0/MAP`COORDS`Z))%r[u(%!/FUN`DRAW,%0)]%r[u(%!/FUN`KEY,u(%!/FUN`ROOMS`KEY,%1,%0))][u(%!/FUN`MISSING`LINE)]
         flags: [cmdsyntax]
       # ---- reads ----------------------------------------------------------------
       # %0 a room: the map it is on, its zone when that holds its own MAP`KIND.
@@ -109,10 +109,11 @@ objects:
           [setq(cx,get(%0/%2`X))][setq(cy,get(%0/%2`Y))][if(cand(isnum(%q<cx>),isnum(%q<cy>),eq(default(%0/%2`Z,0),%q<z0>)),[setq(dx,round(fdiv(sub(%q<cx>,%q<x0>),%3),0))][setq(dy,round(fdiv(sub(%q<cy>,%q<y0>),%3),0))][if(strmatch(%2,MAP`POS),setq(dy,mul(-1,%q<dy>)))][if(cand(lte(abs(%q<dx>),%1),lte(abs(%q<dy>),%1)),%0:%q<dx>:%q<dy>)])]
         flags: [funsyntax]
       # A compass map places the rooms its compass exits reach from the viewer's, a step at a time until no new room is
-      # placed (at most one step per cell); a cell already taken, or past the radius, stops that way.
+      # placed (at most one step per cell); a cell already taken, or past the radius, stops that way. q<taken> keeps the
+      # rooms a taken cell stopped, as <dbref>:<east>:<north>.
       FUN`CELLS`COMPASS:
         value: |-
-          [setq(cells,[num(%1)]:0:0)][setq(front,num(%1))][null(iter(lnum(power(inc(mul(2,%3)),2)),if(words(%q<front>),setq(front,u(%!/FUN`WALK,%0,%2,%3)))))]%q<cells>
+          [setq(cells,[num(%1)]:0:0)][setq(taken,)][setq(front,num(%1))][null(iter(lnum(power(inc(mul(2,%3)),2)),if(words(%q<front>),setq(front,u(%!/FUN`WALK,%0,%2,%3)))))]%q<cells>
         flags: [funsyntax]
       # %0 a map, %1 the viewer, %2 the radius: one step out from each room in q<front>; the rooms it reaches.
       FUN`WALK:
@@ -128,7 +129,18 @@ objects:
       # placed already, past the radius or in a taken cell.
       FUN`WALK`EXIT:
         value: |-
-          [setq(step,u(%!/FUN`STEP,%3))][setq(to,num(loc(%3)))][if(cand(strlen(%q<step>),hastype(%q<to>,ROOM),not(strlen(grab(%q<cells>,%q<to>:*))),strmatch(num(zone(%q<to>)),%0),u(%!/FUN`SEES,%q<to>,%1),u(%!/FUN`SEES,%3,%1)),[setq(nx,add(%4,elements(%q<step>,2,:)))][setq(ny,add(%5,elements(%q<step>,3,:)))][if(cand(lte(abs(%q<nx>),%2),lte(abs(%q<ny>),%2),not(strlen(grab(%q<cells>,*:%q<nx>:%q<ny>)))),[setq(cells,%q<cells> %q<to>:%q<nx>:%q<ny>)]%q<to>)])]
+          [setq(step,u(%!/FUN`STEP,%3))][setq(to,num(loc(%3)))][if(cand(strlen(%q<step>),hastype(%q<to>,ROOM),not(strlen(grab(%q<cells>,%q<to>:*))),strmatch(num(zone(%q<to>)),%0),u(%!/FUN`SEES,%q<to>,%1),u(%!/FUN`SEES,%3,%1)),[setq(nx,add(%4,elements(%q<step>,2,:)))][setq(ny,add(%5,elements(%q<step>,3,:)))][if(cand(lte(abs(%q<nx>),%2),lte(abs(%q<ny>),%2)),if(strlen(grab(%q<cells>,*:%q<nx>:%q<ny>)),setq(taken,%q<taken> %q<to>:%q<nx>:%q<ny>),[setq(cells,%q<cells> %q<to>:%q<nx>:%q<ny>)]%q<to>))])]
+        flags: [funsyntax]
+      # The rooms in reach that +map has no cell for, as <dbref>:<east>:<north> of the cell another room has: those the walk
+      # found taken and placed nowhere else, and those a grid puts on a cell with another.
+      FUN`MISSING:
+        value: |-
+          squish([iter(%q<taken>,if(not(strlen(grab(%q<cells>,[first(%i0,:)]:*))),%i0))] [iter(%q<cells>,if(comp(u(%!/FUN`AT,elements(%i0,2,:),elements(%i0,3,:)),first(%i0,:)),%i0))])
+        flags: [funsyntax]
+      # The line that names the rooms left out, each once: five of them, and how many more.
+      FUN`MISSING`LINE:
+        value: |-
+          [setq(out,setunion(iter(%q<missing>,first(%i0,:)),))][if(words(%q<out>),%rNot drawn: [iter(extract(%q<out>,1,5),name(%i0),%b,\,%b)][if(gt(words(%q<out>),5),%band [sub(words(%q<out>),5)] more)])]
         flags: [funsyntax]
       # %0 an exit: the DATA`STEPS entry for its first compass name or alias.
       FUN`STEP:
@@ -165,10 +177,11 @@ objects:
         value: |-
           iter(lnum(%q<left>,%q<right>),[u(%!/FUN`DRAW`CELL,%i0,%0,%1)][if(lt(%i0,%q<right>),if(u(%!/FUN`LINKED,u(%!/FUN`AT,%i0,%0),u(%!/FUN`AT,inc(%i0),%0)),-,%b))],%b,[null()])
         flags: [funsyntax]
-      # %0 east, %1 north, %2 the viewer's room: [@] there, [<character>] for another room's kind, three spaces for none.
+      # %0 east, %1 north, %2 the viewer's room: [@] there, [<character>] for another room's kind, three spaces for none; in
+      # braces where a room left out would be too.
       FUN`DRAW`CELL:
         value: |-
-          [setq(room,u(%!/FUN`AT,%0,%1))][if(strlen(%q<room>),\[[if(strmatch(%q<room>,%2),@,u(%!/FUN`CHAR,%q<map>,lcstr(get(%q<room>/ENVIRONMENT))))]\],%b%b%b)]
+          [setq(room,u(%!/FUN`AT,%0,%1))][setq(more,strlen(grab(%q<missing>,*:%0:%1)))][if(strlen(%q<room>),[if(%q<more>,\{,\[)][if(strmatch(%q<room>,%2),@,u(%!/FUN`CHAR,%q<map>,lcstr(get(%q<room>/ENVIRONMENT))))][if(%q<more>,\},\])],%b%b%b)]
         flags: [funsyntax]
       # %0 a row: under each cell a | to the one below where an exit joins them, and the diagonal between columns.
       FUN`DRAW`GAP:
@@ -196,10 +209,10 @@ objects:
         value: |-
           setunion(iter(%q<cells>,if(comp(first(%i0,:),num(%0)),lcstr(get(first(%i0,:)/ENVIRONMENT)))),)
         flags: [funsyntax]
-      # %0 a map, %1 the viewer's room: <character> <label> for each kind drawn, | between.
+      # %0 a map, %1 the viewer's room: <character> <label> for each kind drawn, | between, and what braces mean when any are.
       FUN`ROOMS`KEY:
         value: |-
-          iter(u(%!/FUN`KINDS,%1),[u(%!/FUN`CHAR,%0,%i0)] [strfirstof(u(%!/FUN`LEGEND,%0,%i0,LABEL),%i0)],%b,|)
+          [setq(kinds,u(%!/FUN`KINDS,%1))][if(words(%q<kinds>),iter(%q<kinds>,[u(%!/FUN`CHAR,%0,%i0)] [strfirstof(u(%!/FUN`LEGEND,%0,%i0,LABEL),%i0)],%b,|))][if(words(%q<missing>),[if(words(%q<kinds>),|)]\{ \} more than one room)]
         flags: [funsyntax]
       # %0 <character> <label> entries, | between: the key line.
       FUN`KEY:
@@ -251,6 +264,24 @@ objects:
         %b%b%b%b\[~\]
         Key: @ you · L Lighthouse · M Market · ~ Open water
         ```
+
+        Exits do not always fit a grid: two rooms may belong in one cell. `+map` then draws the first it reaches in braces, `\{ \}`, and names the others under the map. At the Town Gate, where three streets lead round to the alley behind it:
+
+        ```
+        +map
+        ```
+
+        Output:
+        ```
+        Old Town
+        \[ \]-\[S\]
+        %b|%b%b%b|
+        \{@\} \[S\]
+        Key: @ you · S Street · \{ \} more than one room
+        Not drawn: Tanner's Alley
+        ```
+
+        The portal's World map draws them all, with longer exits where rooms need the space.
 
         On a map of places, such as the wilds, `+map` draws a character for each place instead.
 
