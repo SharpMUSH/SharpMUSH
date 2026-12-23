@@ -113,6 +113,14 @@ public class RoomDrawingTests
 	}
 
 	[Test]
+	public async Task AContradictingExitBetweenRoomsThatAreJoinedIsListed()
+	{
+		var drawing = Draw(Map("Gate n Square, Square e> Gate"));
+		await Assert.That(drawing.Text().ToPlainText().WithAsciiLines()).IsEqualTo(Lines("[S]", " |", "[@]"));
+		await Assert.That(drawing.Missed).IsEquivalentTo(new[] { ("#2", "#1") });
+	}
+
+	[Test]
 	public async Task RoomsStoredOnOneCellShareIt()
 	{
 		var drawing = Draw(Map("", MapKinds.Coordinates, new() { ["Gate"] = [0, 0], ["Vault"] = [0, 0], ["Barn"] = [1, 1] }));

@@ -107,7 +107,12 @@ public sealed class RoomDrawing : IMapDrawing
 			.OrderBy(pair => pair.Strays).ThenBy(pair => Distance(pair.From, pair.To)).ThenBy(pair => Number(pair.From.Id)).ThenBy(pair => Number(pair.To.Id));
 		foreach (var (from, to, stray, id) in pairs)
 		{
-			if (!joined.Add(Number(from.Id) < Number(to.Id) ? (from.Id, to.Id) : (to.Id, from.Id))) continue;
+			if (!joined.Add(Number(from.Id) < Number(to.Id) ? (from.Id, to.Id) : (to.Id, from.Id)))
+			{
+				if (stray && !missed.Contains((from, to)) && !missed.Contains((to, from))) missed.Add((from, to));
+				continue;
+			}
+
 			if (stray || !Drawable(from, to) || !Ways(from, to).Any(way => canvas.Draw(way, cell => taken.ContainsKey(cell), id, back.GetValueOrDefault((to.Id, from.Id))))) missed.Add((from, to));
 		}
 

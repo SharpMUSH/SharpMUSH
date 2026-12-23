@@ -598,6 +598,7 @@ public static class TeleportHelpers
 		var telAnything = hasPrivs || await traveller.HasPowerOver("Tport_Anything", traveller);
 
 		if (!telAnywhere && !telAnything && !await traveller.CanOver(PortalPermission.PlayerTeleport, traveller)) return false;
+		if (!await TportControlOk(services, traveller, traveller, await traveller.Where(), telAnything)) return false;
 		if (!await TportDestOk(services, traveller, traveller, destination, telAnywhere)) return false;
 		if (!await FixedAllows(traveller, traveller, destination, telAnywhere, telAnything)) return false;
 
