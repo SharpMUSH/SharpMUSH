@@ -9,6 +9,13 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Changed
+
+- The World map's 3D view is easier to read. What is chosen has a clean outline and a soft glow in the theme's accent,
+  its name is marked and always shown, and what is under the pointer has a thin outline. Walls are lighter than an
+  outline, exits are round and stop at a room's side, rooms have rounded corners and a shadow, and what joins
+  transparent levels fades with them.
+
 ## [1.3.0] - 2026-12-22
 
 ### Added
