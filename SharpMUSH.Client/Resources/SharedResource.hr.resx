@@ -7342,6 +7342,18 @@
   <data name="NavMapSetPlace" xml:space="preserve">
     <value>Postavi položaj</value>
   </data>
+  <data name="NavMapStray" xml:space="preserve">
+    <value>Nacrtan drukčije, isprekidanom crtom: ostali izlazi ne ostavljaju mjesta za njega.</value>
+  </data>
+  <data name="NavMapPlaceKept" xml:space="preserve">
+    <value>Ova soba ima zadano mjesto pa je izlazi ne pomiču.</value>
+  </data>
+  <data name="NavMapPlaceByExits" xml:space="preserve">
+    <value>Smjesti prema izlazima</value>
+  </data>
+  <data name="NavMapPlanUnplace" xml:space="preserve">
+    <value>Smjesti {0} prema izlazima</value>
+  </data>
   <data name="NavMapSetSize" xml:space="preserve">
     <value>Postavi veličinu</value>
   </data>

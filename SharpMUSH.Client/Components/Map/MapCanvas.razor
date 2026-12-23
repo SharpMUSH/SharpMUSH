@@ -99,8 +99,17 @@
             }
             @foreach (var edge in _edges)
             {
-                <line class="map-edge @(edge.Route ? "map-edge--route" : null)" x1="@Num(edge.X1)" y1="@Num(edge.Y1)" x2="@Num(edge.X2)" y2="@Num(edge.Y2)"
-                      marker-end="@(edge.OneWay ? $"url(#{ArrowId})" : null)" />
+                @if (edge.Bend is var (bendX, bendY))
+                {
+                    <path class="map-edge map-edge--stray @(edge.Route ? "map-edge--route" : null)"
+                          d="M @Num(edge.X1) @Num(edge.Y1) Q @Num(bendX) @Num(bendY) @Num(edge.X2) @Num(edge.Y2)"
+                          marker-end="@(edge.OneWay ? $"url(#{ArrowId})" : null)" />
+                }
+                else
+                {
+                    <line class="map-edge @(edge.Route ? "map-edge--route" : null)" x1="@Num(edge.X1)" y1="@Num(edge.Y1)" x2="@Num(edge.X2)" y2="@Num(edge.Y2)"
+                          marker-end="@(edge.OneWay ? $"url(#{ArrowId})" : null)" />
+                }
             }
             @if (Cell is var (cellX, cellY) && Editing)
             {
@@ -366,7 +375,8 @@
     /// <summary>The places with something to say beyond their terrain, which are buttons; a room the map draws stands for its own.</summary>
     private List<MapCellDto> _marked = [];
 
-    private sealed record Edge(double X1, double Y1, double X2, double Y2, bool OneWay, bool Route);
+    /// <param name="Bend">What the line curves toward when the map could not draw the exit the way it leads; null for a straight one.</param>
+    private sealed record Edge(double X1, double Y1, double X2, double Y2, bool OneWay, bool Route, (double X, double Y)? Bend);
 
     /// <summary>A graph map's ways on the level on show, and each as from, to, to know which have a way back.</summary>
     private List<MapLinkDto> _links = [];
@@ -436,6 +446,10 @@
         _edges = [];
         _vertical.Clear();
         _doors.Clear();
+        // Two rooms joined by an exit drawn the way it leads have a straight line, whatever else joins them.
+        var straight = Layout.Map.Exits.Where(exit => exit.Destination is not null && MapLayout.Direction(exit, Layout.Space?.Kind) is not null && !Layout.Strays(exit))
+            .Select(exit => Pair(exit.Source, exit.Destination!)).ToHashSet();
+        var stray = Layout.Map.Exits.Where(Layout.Strays).Select(exit => Pair(exit.Source, exit.Destination!)).Where(pair => !straight.Contains(pair)).ToHashSet();
         var drawn = new HashSet<(string, string)>();
         foreach (var exit in Layout.Map.Exits)
         {
@@ -456,8 +470,9 @@
             var (x1, y1) = Centre(from);
             var (x2, y2) = Centre(end);
             // A one-way line stops at the edge of the room it points to, so the arrow shows.
-            if (oneWay) (x2, y2) = Toward(x1, y1, end);
-            _edges.Add(new(x1, y1, x2, y2, oneWay, route.Contains(pair)));
+            (double X, double Y)? bend = stray.Contains(pair) ? Bend(x1, y1, x2, y2) : null;
+            if (oneWay) (x2, y2) = Toward(bend?.X ?? x1, bend?.Y ?? y1, end);
+            _edges.Add(new(x1, y1, x2, y2, oneWay, route.Contains(pair), bend));
         }
         // The route is drawn last, so no other line crosses it.
         _edges = [.. _edges.OrderBy(edge => edge.Route)];
@@ -993,6 +1008,18 @@
     }.Where(c => c is not null));
 
     private static (double X, double Y) Centre(MapPlacement room) => (room.X + room.Width / 2, room.Y + room.Height / 2);
+
+    /// <summary>What a curve between two rooms bends toward: beside the middle of the line, on the side the middle of the drawing is.</summary>
+    private (double X, double Y) Bend(double x1, double y1, double x2, double y2)
+    {
+        var (dx, dy) = (x2 - x1, y2 - y1);
+        var length = Math.Max(Math.Sqrt(dx * dx + dy * dy), 1);
+        var (x, y) = ((x1 + x2) / 2, (y1 + y2) / 2);
+        var (nx, ny) = (-dy / length, dx / length);
+        var side = nx * (_left + _width / 2 - x) + ny * (_top + _height / 2 - y) < 0 ? -1 : 1;
+        var reach = side * Math.Min(length / 2, 1.5 * MapLayout.Cell);
+        return (x + nx * reach, y + ny * reach);
+    }
 
     /// <summary>Where the line from (x, y) to <paramref name="room"/>'s centre meets its box.</summary>
     private static (double X, double Y) Toward(double x, double y, MapPlacement room)

@@ -11320,6 +11320,18 @@
   <data name="NavMapSetPlace" xml:space="preserve">
     <value>Set place</value>
   </data>
+  <data name="NavMapStray" xml:space="preserve">
+    <value>Drawn another way, as a dashed line: the other exits leave no place for it.</value>
+  </data>
+  <data name="NavMapPlaceKept" xml:space="preserve">
+    <value>This room has a place set, so its exits do not move it.</value>
+  </data>
+  <data name="NavMapPlaceByExits" xml:space="preserve">
+    <value>Let its exits place it</value>
+  </data>
+  <data name="NavMapPlanUnplace" xml:space="preserve">
+    <value>Let its exits place {0}</value>
+  </data>
   <data name="NavMapSetSize" xml:space="preserve">
     <value>Set size</value>
   </data>

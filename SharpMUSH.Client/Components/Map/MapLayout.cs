@@ -20,8 +20,9 @@ public sealed record MapReshape(double X, double Y, int Z, double? Width = null,
 /// Where each room of a <see cref="MapDto"/> is drawn. No UI state, so the page and the tests share it.
 /// <list type="bullet">
 /// <item>A coordinate map puts a room at its <c>MAP`COORDS</c>, x to the east and y to the north, one level (z) at a time.</item>
-/// <item>A compass map keeps a room's stored <c>MAP`COORDS</c> and places the rest by walking compass exits from them:
-/// north is y + 1, up is z + 1. A room no compass exit reaches, or whose cell is taken, is unplaced.</item>
+/// <item>A compass map keeps a room's stored <c>MAP`COORDS</c> and places the rest by their compass exits: north is
+/// y + 1, up is z + 1. An exit grows longer than a cell where rooms would meet or cross (<see cref="CompassLayout"/>).
+/// Rooms no compass exit joins to the rest are drawn apart, to the east.</item>
 /// <item>A graph map puts a room at its <c>MAP`POS</c>, in the backdrop's pixels, on one level.</item>
 /// </list>
 /// A region (a map zoned to this one) is placed as a room is on a coordinate or graph map; on a compass map only by its
@@ -104,6 +105,14 @@ public sealed class MapLayout
 
 	/// <summary>Every room and region, placed or not, by dbref.</summary>
 	public IReadOnlyDictionary<string, MapPlacement> Rooms { get; }
+
+	/// <summary>
+	/// Whether <paramref name="exit"/> is named for a direction its rooms are not drawn in, because the exits of a
+	/// compass map contradict each other or its stored cells.
+	/// </summary>
+	public bool Strays(MapExitDto exit) => _strays.Contains(exit.Id);
+
+	private readonly HashSet<string> _strays = [];
 
 	/// <summary>The levels that have a placed room or a stored place, lowest first; 0 alone when none has.</summary>
 	public IReadOnlyList<int> Levels { get; }
@@ -568,68 +577,98 @@ public sealed class MapLayout
 		return new(room, x * Cell, -(y + 1) * Cell - (height - Cell), width, height, z, Placed: true);
 	}
 
+	/// <summary>
+	/// Rooms placed by their exits, one cell apart where that gives every exit its direction and every room a cell of its
+	/// own. Where it does not, a square map stretches its exits (<see cref="CompassLayout"/>); a hex map, whose rooms
+	/// stand on its places, draws a room whose place is taken in a part of its own.
+	/// </summary>
 	private Dictionary<string, MapPlacement> Compass(MapDto map)
 	{
 		var placed = Grid(map.Rooms);
-		var cells = new Dictionary<(int X, int Y, int Z), string>();
-		var cellOf = new Dictionary<string, (int X, int Y, int Z)>();
-		// Two stored rooms in one cell: the lower dbref keeps it.
-		foreach (var p in placed.Values.OrderBy(p => Number(p.Room.Id)).Where(p => cells.TryAdd(CellOf(p), p.Room.Id)))
-		{
-			cellOf[p.Room.Id] = CellOf(p);
-		}
-		var byId = map.Rooms.ToDictionary(room => room.Id);
-		// Each compass exit is a step both ways: north from A to B puts B north of A, and A south of B.
-		var steps = new Dictionary<string, List<(string To, (int X, int Y, int Z) Step)>>();
-		var compass = map.Exits.OrderBy(exit => Number(exit.Id))
-			.Select(exit => (From: exit.Source, To: exit.Destination ?? "", Step: Direction(exit, Space?.Kind)))
-			.Where(exit => exit.Step is not null && byId.ContainsKey(exit.From) && byId.ContainsKey(exit.To));
-		foreach (var (from, to, direction) in compass)
-		{
-			var step = direction.GetValueOrDefault();
-			Steps(from).Add((to, step));
-			Steps(to).Add((from, (-step.X, -step.Y, -step.Z)));
-		}
+		var rooms = map.Rooms.DistinctBy(room => room.Id).OrderBy(room => Number(room.Id)).ToList();
+		var index = rooms.Select((room, at) => (room.Id, at)).ToDictionary(room => room.Id, room => room.at);
+		var exits = map.Exits.OrderBy(exit => Number(exit.Id))
+			.Where(exit => exit.Destination is { } to && to != exit.Source && index.ContainsKey(exit.Source) && index.ContainsKey(to))
+			.Select(exit => (exit.Id, From: index[exit.Source], To: index[exit.Destination!], Step: Direction(exit, Space?.Kind)))
+			.Where(exit => exit.Step is not null)
+			.Select(exit => (exit.Id, Way: new CompassExit(exit.From, exit.To, exit.Step.GetValueOrDefault()))).ToList();
+		var ways = exits.Select(exit => exit.Way).ToList();
+		var sizes = rooms.Select(room => new CompassRoom(Cells(room, 0), Cells(room, 1),
+			placed.TryGetValue(room.Id, out var stored) ? CellOf(stored) : null)).ToList();
 
-		var walk = new Queue<string>(cellOf.Keys.OrderBy(Number));
-		Walk();
-		// A room no walk reached starts one of its own, east of everything drawn so far, so two wings never overlap.
-		// The viewer's room goes first, so the part of the map they stand in keeps its shape.
-		// Lazily filtered: each walk places more rooms, which the next test must see.
-		var unreached = map.Rooms.OrderBy(room => room.Id == map.Here ? 0 : 1).ThenBy(room => Number(room.Id))
-			.Where(room => !cellOf.ContainsKey(room.Id));
-		foreach (var room in unreached)
+		// A hex map with nothing stored starts from the viewer's room, so the part they stand in keeps its shape.
+		var cells = OneCellApart(sizes, ways, IsHex && map.Here is { } here && index.TryGetValue(here, out var start) ? start : 0);
+		if (!IsHex && !CompassLayout.Fits(sizes, ways, cells)) cells = CompassLayout.Place(sizes, ways);
+		foreach (var (id, way) in exits)
 		{
-			var cell = (X: cellOf.Count == 0 ? 0 : cellOf.Values.Max(c => c.X) + 2, Y: 0, Z: 0);
-			while (cells.ContainsKey(cell)) cell.X++;
-			cells[cell] = room.Id;
-			cellOf[room.Id] = cell;
-			walk.Enqueue(room.Id);
-			Walk();
+			if (!Leads(way.Step, cells[way.From], cells[way.To])) _strays.Add(id);
 		}
-
-		foreach (var (id, cell) in cellOf.Where(entry => !placed.ContainsKey(entry.Key)))
+		for (var at = 0; at < rooms.Count; at++)
 		{
-			placed[id] = Cellular(byId[id], cell.X, cell.Y, cell.Z);
+			var (id, cell) = (rooms[at].Id, cells[at]);
+			if (sizes[at].Stored != cell) placed[id] = Cellular(rooms[at], cell.X, cell.Y, cell.Z);
 		}
 		return placed;
 
-		List<(string To, (int X, int Y, int Z) Step)> Steps(string id) =>
-			steps.TryGetValue(id, out var list) ? list : steps[id] = [];
+		int Cells(MapRoomDto room, int axis) => IsHex ? 1 : (int)Math.Clamp(Math.Ceiling(Side(room, axis) / Cell), 1, MostCells);
+	}
+
+	/// <summary>The widest a room counts as when rooms are kept apart; one larger is still drawn at its size.</summary>
+	private const int MostCells = 64;
+
+	/// <summary>
+	/// Whether <paramref name="to"/> is the way <paramref name="step"/> says from <paramref name="from"/>, at any distance.
+	/// On a hex map a direction is one line of hexagons, a whole number of steps long.
+	/// </summary>
+	private bool Leads((int X, int Y, int Z) step, (int X, int Y, int Z) from, (int X, int Y, int Z) to)
+	{
+		if (!IsHex || step.Z != 0) return CompassLayout.Leads(step, from, to);
+		var (dx, dy) = (to.X - from.X, to.Y - from.Y);
+		var steps = step.X != 0 ? dx / step.X : dy / step.Y;
+		return from.Z == to.Z && steps > 0 && (dx, dy) == (steps * step.X, steps * step.Y);
+	}
+
+	/// <summary>
+	/// The cell of each room when every exit is one cell long: a walk from the stored rooms, then, for each room none
+	/// reached, one of its own east of everything so far, <paramref name="first"/> before the others. A room whose cell is
+	/// taken is not reached.
+	/// </summary>
+	private static (int X, int Y, int Z)[] OneCellApart(IReadOnlyList<CompassRoom> rooms, IReadOnlyList<CompassExit> exits, int first)
+	{
+		var at = new (int X, int Y, int Z)?[rooms.Count];
+		var taken = new HashSet<(int X, int Y, int Z)>();
+		var walk = new Queue<int>();
+		// Each compass exit is a step both ways: north from A to B puts B north of A, and A south of B.
+		var steps = exits.SelectMany(exit => new[] { exit, new CompassExit(exit.To, exit.From, (-exit.Step.X, -exit.Step.Y, -exit.Step.Z)) })
+			.ToLookup(exit => exit.From);
+		var east = -2;
+		// Two stored rooms in one cell: the lower dbref keeps it.
+		for (var room = 0; room < rooms.Count; room++) if (rooms[room].Stored is { } stored) Take(room, stored);
+		Walk();
+		foreach (var room in Enumerable.Range(0, rooms.Count).OrderBy(room => room == first ? 0 : 1))
+		{
+			if (at[room] is not null) continue;
+			Take(room, (east + 2, 0, 0));
+			Walk();
+		}
+		return [.. at.Select(cell => cell.GetValueOrDefault())];
+
+		void Take(int room, (int X, int Y, int Z) cell)
+		{
+			if (!taken.Add(cell)) return;
+			at[room] = cell;
+			east = taken.Count == 1 ? cell.X : Math.Max(east, cell.X);
+			walk.Enqueue(room);
+		}
 
 		void Walk()
 		{
-			while (walk.Count > 0)
+			while (walk.TryDequeue(out var from))
 			{
-				var from = walk.Dequeue();
-				var at = cellOf[from];
-				foreach (var (to, step) in steps.GetValueOrDefault(from) ?? [])
+				var cell = at[from].GetValueOrDefault();
+				foreach (var exit in steps[from].Where(exit => at[exit.To] is null))
 				{
-					var cell = (at.X + step.X, at.Y + step.Y, at.Z + step.Z);
-					if (cellOf.ContainsKey(to) || cells.ContainsKey(cell)) continue;
-					cells[cell] = to;
-					cellOf[to] = cell;
-					walk.Enqueue(to);
+					Take(exit.To, (cell.X + exit.Step.X, cell.Y + exit.Step.Y, cell.Z + exit.Step.Z));
 				}
 			}
 		}

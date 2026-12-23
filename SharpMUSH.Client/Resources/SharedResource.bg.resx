@@ -7342,6 +7342,18 @@
   <data name="NavMapSetPlace" xml:space="preserve">
     <value>Задай място</value>
   </data>
+  <data name="NavMapStray" xml:space="preserve">
+    <value>Начертан в друга посока, с прекъсната линия: другите изходи не оставят място за него.</value>
+  </data>
+  <data name="NavMapPlaceKept" xml:space="preserve">
+    <value>Тази стая има зададено място, затова изходите ѝ не я местят.</value>
+  </data>
+  <data name="NavMapPlaceByExits" xml:space="preserve">
+    <value>Постави според изходите</value>
+  </data>
+  <data name="NavMapPlanUnplace" xml:space="preserve">
+    <value>Постави {0} според изходите</value>
+  </data>
   <data name="NavMapSetSize" xml:space="preserve">
     <value>Задай размер</value>
   </data>

@@ -7342,6 +7342,18 @@
   <data name="NavMapSetPlace" xml:space="preserve">
     <value>Position festlegen</value>
   </data>
+  <data name="NavMapStray" xml:space="preserve">
+    <value>Anders eingezeichnet, als gestrichelte Linie: Die anderen Ausgänge lassen keinen Platz dafür.</value>
+  </data>
+  <data name="NavMapPlaceKept" xml:space="preserve">
+    <value>Für diesen Raum ist eine Position festgelegt, deshalb verschieben ihn seine Ausgänge nicht.</value>
+  </data>
+  <data name="NavMapPlaceByExits" xml:space="preserve">
+    <value>Durch seine Ausgänge platzieren</value>
+  </data>
+  <data name="NavMapPlanUnplace" xml:space="preserve">
+    <value>{0} durch seine Ausgänge platzieren</value>
+  </data>
   <data name="NavMapSetSize" xml:space="preserve">
     <value>Größe festlegen</value>
   </data>

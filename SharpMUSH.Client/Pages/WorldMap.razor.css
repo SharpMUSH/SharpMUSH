@@ -98,6 +98,13 @@
 	color: var(--text-dim);
 }
 
+/* A line of its own under the exit it is about. */
+.map-exit-stray {
+	flex-basis: 100%;
+	color: var(--text-dim);
+	font-size: var(--text-sm);
+}
+
 /* A description keeps its own line breaks, as a client shows it. */
 .map-room-desc {
 	margin: 0 0 8px;

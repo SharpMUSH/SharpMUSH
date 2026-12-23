@@ -300,11 +300,35 @@
     private async Task DigAsync(double x, double y, int z)
     {
         if (DigProblem() is not null || (_from is null && !Empty)) return;
-        var key = Plan.Dig(_name.Trim(), x, y, z, _from, _exitTo.Trim(), _wayBack ? _exitBack.Trim() : null);
+        var key = Plan.Dig(_name.Trim(), x, y, z, _from, _exitTo.Trim(), _wayBack ? _exitBack.Trim() : null, PlacedByExit(x, y, z));
         if (!string.IsNullOrWhiteSpace(_description)) Plan.Describe(key, _description);
         ResetDig();
         _vertical = 0;
         await OnChanged.InvokeAsync(key);
+    }
+
+    /// <summary>
+    /// Whether the exit the dig opens already puts the room at (x, y, z) of a compass map, one step from the room it is
+    /// dug from. A place stored as well would hold the room there when later rooms need the space between.
+    /// </summary>
+    private bool PlacedByExit(double x, double y, int z)
+    {
+        if (Layout.Map.Map.Kind != MapKinds.Compass) return false;
+        if (_from is not { } from || !Layout.Rooms.TryGetValue(from, out var source)) return true;
+        var (fx, fy, fz) = Layout.Spot(source);
+        if (z == fz && Neighbours(x, y).FirstOrDefault(room => room.Id == from) is { Id: not null } beside) (fx, fy) = (beside.X, beside.Y);
+        var step = Way(_exitTo) ?? (_wayBack && Way(_exitBack) is var (bx, by, bz) ? (-bx, -by, -bz) : null);
+        return step is var (dx, dy, dz) && (fx + dx, fy + dy, fz + dz) == (x, y, z);
+
+        (int X, int Y, int Z)? Way(string names) =>
+            MapLayout.Direction(new MapExitDto("", "", names.Split(';', StringSplitOptions.TrimEntries), from, null, null), Layout.Space?.Kind);
+    }
+
+    private async Task UnplaceAsync(string room)
+    {
+        _placeNote = null;
+        Plan.Unplace(room);
+        await OnChanged.InvokeAsync(room);
     }
 
     private async Task MoveHereAsync(string room, double x, double y)
@@ -440,6 +464,11 @@
                     }
                 </div>
                 <MudButton Variant="Variant.Outlined" Disabled="@(_x is null || _y is null)" OnClick="SavePlaceAsync">@Loc["NavMapSetPlace"]</MudButton>
+                @if (Layout.Map.Map.Kind == MapKinds.Compass && room.Room.Position is not null)
+                {
+                    <p class="map-note">@Loc["NavMapPlaceKept"]</p>
+                    <MudButton Variant="Variant.Outlined" OnClick="() => UnplaceAsync(room.Room.Id)">@Loc["NavMapPlaceByExits"]</MudButton>
+                }
                 <div class="map-builder-fields">
                     <MudNumericField T="double" @bind-Value="_width" Min="1" Label="@Loc["NavMapWidth"]" Variant="Variant.Outlined" />
                     <MudNumericField T="double" @bind-Value="_height" Min="1" Label="@Loc["NavMapHeight"]" Variant="Variant.Outlined" />
@@ -521,6 +550,10 @@
                             @if ((exit.Destination is { } to && Layout.Rooms.TryGetValue(to, out var there) ? there.Room.Name : exit.DestinationName) is { } leads)
                             {
                                 <span class="map-builder-dim map-builder-leads">@Loc["NavMapLeadsTo", leads]</span>
+                            }
+                            @if (Layout.Strays(exit))
+                            {
+                                <span class="map-builder-dim map-builder-leads">@Loc["NavMapStray"]</span>
                             }
                         </span>
                         @if (exit.Editable)

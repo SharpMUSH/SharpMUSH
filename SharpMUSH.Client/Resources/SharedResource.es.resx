@@ -7342,6 +7342,18 @@
   <data name="NavMapSetPlace" xml:space="preserve">
     <value>Fijar posición</value>
   </data>
+  <data name="NavMapStray" xml:space="preserve">
+    <value>Dibujada en otra dirección, con una línea discontinua: las demás salidas no le dejan sitio.</value>
+  </data>
+  <data name="NavMapPlaceKept" xml:space="preserve">
+    <value>Esta sala tiene una posición fijada, así que sus salidas no la mueven.</value>
+  </data>
+  <data name="NavMapPlaceByExits" xml:space="preserve">
+    <value>Colocarla según sus salidas</value>
+  </data>
+  <data name="NavMapPlanUnplace" xml:space="preserve">
+    <value>Colocar {0} según sus salidas</value>
+  </data>
   <data name="NavMapSetSize" xml:space="preserve">
     <value>Fijar tamaño</value>
   </data>

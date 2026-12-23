@@ -7342,6 +7342,18 @@
   <data name="NavMapSetPlace" xml:space="preserve">
     <value>Positie instellen</value>
   </data>
+  <data name="NavMapStray" xml:space="preserve">
+    <value>Anders getekend, als stippellijn: de andere uitgangen laten er geen plaats voor.</value>
+  </data>
+  <data name="NavMapPlaceKept" xml:space="preserve">
+    <value>Deze kamer heeft een vaste plaats, dus haar uitgangen verplaatsen haar niet.</value>
+  </data>
+  <data name="NavMapPlaceByExits" xml:space="preserve">
+    <value>Door haar uitgangen laten plaatsen</value>
+  </data>
+  <data name="NavMapPlanUnplace" xml:space="preserve">
+    <value>{0} door de uitgangen laten plaatsen</value>
+  </data>
   <data name="NavMapSetSize" xml:space="preserve">
     <value>Grootte instellen</value>
   </data>

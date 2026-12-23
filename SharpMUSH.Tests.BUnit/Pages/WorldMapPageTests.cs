@@ -724,6 +724,76 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(cut.Find(".map-applied-list li").ClassList).Contains("map-applied--done");
 	}
 
+	/// <summary>Editing a compass map: a gate stored at (0, 0), a road east of it, and an exit that contradicts that.</summary>
+	private async Task<IRenderedComponent<SharpMUSH.Client.Pages.WorldMap>> EditTownAsync()
+	{
+		Arrange();
+		_api.HarbourNow = new(new("#50", "Town", MapKinds.Compass, null), null,
+			[new("#10", "Gate", [0, 0, 0], null) { Editable = true }, new("#11", "Road", null, null) { Editable = true }],
+			[new("#20", "East", [], "#10", "#11", null), new("#21", "East", [], "#11", "#10", null)], "#10", false)
+		{ CanEdit = true };
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 50));
+		cut.WaitForAssertion(() => cut.Find(".map-room--here"));
+		return cut;
+	}
+
+	private static Task PressAsync(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut, string label) =>
+		cut.FindAll("button").First(button => button.TextContent.Trim() == label).ClickAsync();
+
+	[Test]
+	public async Task AnExitTheMapCannotDrawItsWaySaysSo()
+	{
+		var cut = await EditTownAsync();
+
+		await Assert.That(cut.FindAll(".map-exit-stray")).IsEmpty().Because("the gate's exit east is drawn east");
+		await Assert.That(cut.FindAll("path.map-edge--stray")).IsEmpty().Because("one exit between the two rooms leads its way");
+
+		await cut.FindAll(".map-room").First(room => room.TextContent.Trim() == "Road").ClickAsync();
+
+		await Assert.That(cut.Find(".map-exit-stray").TextContent).IsEqualTo("NavMapStray");
+	}
+
+	[Test]
+	public async Task TwoRoomsNoExitLeadsStraightBetweenAreJoinedByADashedCurve()
+	{
+		Arrange();
+		_api.HarbourNow = new(new("#50", "Cave", MapKinds.Compass, null), null,
+			[new("#1", "Mouth", null, null), new("#2", "Fork", null, null), new("#3", "Pool", null, null)],
+			[new("#10", "e", [], "#1", "#2", null), new("#11", "e", [], "#2", "#3", null), new("#12", "e", [], "#3", "#1", null)], "#1", false);
+
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 50));
+		cut.WaitForAssertion(() => cut.Find(".map-room--here"));
+
+		await Assert.That(cut.FindAll("path.map-edge--stray")).Count().IsEqualTo(1);
+		await Assert.That(cut.FindAll("line.map-edge")).Count().IsEqualTo(2);
+	}
+
+	[Test]
+	public async Task ACompassMapsDigLeavesTheRoomToItsExit()
+	{
+		var cut = await EditTownAsync();
+		await PressAsync(cut, "NavMapEdit");
+		await cut.Find("button.map-cell[aria-label='NavMapCell(0, 1)']").ClickAsync();
+		await cut.Find(".map-builder input").InputAsync("Chapel");
+		await PressAsync(cut, "NavMapAddToPlan");
+		await PressAsync(cut, "NavMapReview");
+
+		await Assert.That(cut.Find(".map-review-commands").TextContent).Contains("@open North;n=<Chapel>,South;s,#10").And.DoesNotContain("MAP`COORDS");
+	}
+
+	[Test]
+	public async Task ACompassMapsRoomWithAStoredPlaceMayGoBackToItsExits()
+	{
+		var cut = await EditTownAsync();
+		await PressAsync(cut, "NavMapEdit");
+		await cut.FindAll(".map-room").First(room => room.TextContent.Trim() == "Gate").ClickAsync();
+		await PressAsync(cut, "NavMapPlaceByExits");
+		await Assert.That(cut.Markup).DoesNotContain("NavMapPlaceKept");
+		await PressAsync(cut, "NavMapReview");
+
+		await Assert.That(cut.Find(".map-review").TextContent).Contains("NavMapPlanUnplace").And.Contains("&MAP`COORDS`X #10=");
+	}
+
 	[Test]
 	public async Task ADigWhoseWayBackWasNotOpenedFails()
 	{

@@ -7342,6 +7342,18 @@
   <data name="NavMapSetPlace" xml:space="preserve">
     <value>Setează poziția</value>
   </data>
+  <data name="NavMapStray" xml:space="preserve">
+    <value>Desenată altfel, cu linie întreruptă: celelalte ieșiri nu îi lasă loc.</value>
+  </data>
+  <data name="NavMapPlaceKept" xml:space="preserve">
+    <value>Această cameră are un loc stabilit, așa că ieșirile nu o mută.</value>
+  </data>
+  <data name="NavMapPlaceByExits" xml:space="preserve">
+    <value>Așaz-o după ieșiri</value>
+  </data>
+  <data name="NavMapPlanUnplace" xml:space="preserve">
+    <value>Așază {0} după ieșiri</value>
+  </data>
   <data name="NavMapSetSize" xml:space="preserve">
     <value>Setează dimensiunea</value>
   </data>

@@ -74,6 +74,45 @@ public class MapPlanTests
 			.IsEquivalentTo([("East", "#10", key), ("West", key, "#10")]);
 	}
 
+	private static MapDto Compass(params MapRoomDto[] rooms) => Grid(rooms) with { Map = new("#50", "Harbour", MapKinds.Compass, null) };
+
+	[Test]
+	public async Task ARoomItsExitPlacesIsDugWithNoPlace()
+	{
+		var plan = new MapPlan(Compass(Room("#10", "Quay", null)));
+
+		var key = plan.Dig("Boathouse", 1, 0, 0, "#10", "East;e", null, byExits: true);
+
+		await Assert.That(Commands(plan.Changes.Single())).IsEquivalentTo(
+			["@dig Boathouse", $"@chzone {{{key}}}=#50", $"@open East;e={{{key}}},,#10"]);
+
+		plan.Place(key, 4, 4);
+
+		await Assert.That(Commands(plan.Changes.Single())).Contains($"&MAP`COORDS`X {{{key}}}=4");
+
+		plan.Unplace(key);
+
+		await Assert.That(plan.Preview().Rooms.Single(room => room.Id == key).Position).IsNull();
+	}
+
+	[Test]
+	public async Task LettingItsExitsPlaceARoomClearsItsStoredPlace()
+	{
+		var plan = new MapPlan(Compass(Room("#10", "Quay", [3, 1, 0]), Room("#11", "Shed", null)));
+
+		plan.Place("#10", 5, 5);
+		plan.Unplace("#10");
+
+		await Assert.That(Commands(plan.Changes.Single())).IsEquivalentTo(["&MAP`COORDS`X #10=", "&MAP`COORDS`Y #10=", "&MAP`COORDS`Z #10="]);
+		await Assert.That(plan.Preview().Rooms.Single(room => room.Id == "#10").Position).IsNull();
+
+		plan.Drop("place:#10");
+		plan.Place("#11", 2, 2);
+		plan.Unplace("#11");
+
+		await Assert.That(plan.Changes).IsEmpty().Because("the shed had no place stored to clear");
+	}
+
 	[Test]
 	public async Task ARoomDugFromADugRoomIsJoinedToItOnceItExists()
 	{
