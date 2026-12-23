@@ -96,6 +96,28 @@ public class MapPlanTests
 	}
 
 	[Test]
+	public async Task MovingARoomOfAMapPlacedByItsExitsKeepsItsNeighbourWhereItIs()
+	{
+		var plan = new MapPlan(Compass(Room("#10", "Quay", null), Room("#11", "Shed", null), Room("#12", "Loft", null)) with
+		{
+			Exits = [new("#20", "East", ["e"], "#10", "#11", null), new("#21", "East", ["e"], "#11", "#12", null)],
+		});
+		var drawn = new MapLayout(plan.Preview());
+		var (x, y, z) = drawn.Spot(drawn.Rooms["#12"]);
+
+		plan.Move(drawn, "#12", x + 2, y, z);
+
+		var moved = new MapLayout(plan.Preview());
+		await Assert.That(plan.Changes.Select(change => change.Room)).IsEquivalentTo(["#11", "#12"]);
+		await Assert.That(moved.Spot(moved.Rooms["#11"])).IsEqualTo(drawn.Spot(drawn.Rooms["#11"]));
+		await Assert.That(moved.Spot(moved.Rooms["#12"])).IsEqualTo((x + 2, y, z));
+
+		plan.Move(moved, "#10", -5, y, z);
+
+		await Assert.That(plan.Changes).Count().IsEqualTo(3).Because("the map has places to hold it now");
+	}
+
+	[Test]
 	public async Task LettingItsExitsPlaceARoomClearsItsStoredPlace()
 	{
 		var plan = new MapPlan(Compass(Room("#10", "Quay", [3, 1, 0]), Room("#11", "Shed", null)));

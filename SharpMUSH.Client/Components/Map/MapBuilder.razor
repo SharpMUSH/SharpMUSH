@@ -338,7 +338,7 @@
             var (width, height) = Layout.Extent(placed);
             (x, y, _) = Layout.InsidePicture(x, y, width, height);
         }
-        Plan.Place(room, x, y, Level);
+        Plan.Move(Layout, room, x, y, Level);
         await OnChanged.InvokeAsync(room);
     }
 
@@ -1130,7 +1130,7 @@
             (x, y, var moved) = Layout.InsidePicture(x, y, width, height);
             if (moved) _placeNote = Loc["NavMapKeptInside", Num(x), Num(y)].Value;
         }
-        Plan.Place(_editing, x, y, _z);
+        Plan.Move(Layout, _editing, x, y, _z);
         await OnChanged.InvokeAsync(_editing);
     }
 

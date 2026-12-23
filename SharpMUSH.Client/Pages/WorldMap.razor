@@ -253,7 +253,7 @@
     {
         if (_plan is null) return;
         var (room, to) = change;
-        _plan.Place(room, to.X, to.Y, to.Z);
+        _plan.Move(_preview ?? new MapLayout(_plan.Preview()), room, to.X, to.Y, to.Z);
         if (to.Width is { } width && to.Height is { } height) _plan.Size(room, width, height);
         _cell = null;
         await PlanChangedAsync(room);

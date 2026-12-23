@@ -95,6 +95,37 @@ public sealed partial class MapPlan(MapDto map)
 		Upsert(new($"place:{room}", MapChangeKind.Place, room, Name(room), steps));
 	}
 
+	/// <summary>
+	/// Moves <paramref name="room"/> on the map as <paramref name="drawn"/>. A compass map's rooms follow the one that has
+	/// a place, so where no other room joined to it has one, the nearest of them keeps the cell it is drawn on: otherwise
+	/// they would all move along, and the map would look the same.
+	/// </summary>
+	public void Move(MapLayout drawn, string room, double x, double y, int z = 0)
+	{
+		if (Map.Map.Kind == MapKinds.Compass && drawn.Rooms.TryGetValue(room, out var from) && drawn.Spot(from) != (x, y, z))
+		{
+			var joined = Joined(drawn, room);
+			if (joined.All(other => other.Room.Position is null) && joined.Find(other => other.Room.Editable) is { } nearest)
+			{
+				var (keptX, keptY, keptZ) = drawn.Spot(nearest);
+				Place(nearest.Room.Id, keptX, keptY, keptZ);
+			}
+		}
+		Place(room, x, y, z);
+	}
+
+	/// <summary>The rooms <paramref name="room"/> is joined to by exits, however many away, nearest first.</summary>
+	private static List<MapPlacement> Joined(MapLayout drawn, string room)
+	{
+		var beside = drawn.Map.Exits.Where(exit => exit.Destination is not null)
+			.SelectMany(exit => new[] { (From: exit.Source, To: exit.Destination!), (From: exit.Destination!, To: exit.Source) })
+			.ToLookup(way => way.From, way => way.To);
+		var found = new List<string> { room };
+		var seen = new HashSet<string> { room };
+		for (var at = 0; at < found.Count; at++) found.AddRange(beside[found[at]].Where(to => drawn.Rooms.ContainsKey(to) && seen.Add(to)));
+		return [.. found.Skip(1).Select(id => drawn.Rooms[id]).Where(other => !other.Region)];
+	}
+
 	/// <summary>Takes away the cell stored for <paramref name="room"/> on a compass map, so its exits place it.</summary>
 	public void Unplace(string room)
 	{
