@@ -36,6 +36,8 @@ All four are seeded `no_command`, `visual`, `prefixmatch` and `public`, so the o
 
 There are no width or height attributes: every portal surface that shows a picture is a fixed-size box the picture is cropped into, so dimensions never affect layout. Only site-relative (`/...`) and `https:` URLs are rendered; anything else falls back to the no-image tile.
 
+The World map's 3D view colours a room by its picture when the map gives the room no colour: neither its kind in the map's legend nor the place it stands on has a tone. A grey picture gives no colour, nor does one on another site that does not allow cross-origin reads.
+
 ## The portal and the default flags
 
 For players the portal's gallery will keep `IMAGE`, ``IMAGE`BANNER`` and ``IMAGE`ALT`` in step with its avatar and banner entries (set from the gallery, or with Change avatar and Change banner on the profile page), so a hand-set value on a player will be overwritten by the next gallery change. Rooms, things and exits are only ever set by hand.

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 // The arithmetic of the World map's 3D view (SharpMUSH.Plugins.Map3D/map3d.js), loaded as its component loads it.
 const source = readFileSync(new URL('../../SharpMUSH.Plugins.Map3D/map3d.js', import.meta.url));
-const { STEP, fullGap, ghost, levelHeight, nearest, open, placeAt, placeCentre, seen, sideAngle, uncovered } =
+const { STEP, fullGap, ghost, leaves, levelHeight, nearest, open, pictureColour, placeAt, placeCentre, seen, sideAngle, uncovered } =
     await import(`data:text/javascript;base64,${source.toString('base64')}`);
 
 const kinds = ['square', 'graph', 'hex', 'pointy-hex'];
@@ -57,6 +57,29 @@ test('the other levels are whole until they are made transparent, and never quit
     assert.ok(seen(1) > 0 && seen(1) < 0.1);
 });
 
+test('a way out of a room begins where the room ends, whichever side it leaves by', () => {
+    const half = [0.4, 0.1, 0.3];
+    near(leaves(half, [2, 0, 0]), 0.2);
+    near(leaves(half, [0, 0, -3]), 0.1);
+    near(leaves(half, [0, 5, 0]), 0.02);
+    near(leaves(half, [1, 0, 1]), 0.3);
+    assert.ok(leaves(half, [0.2, 0, 0]) > 1, 'a way that ends inside the room never leaves it');
+    assert.equal(leaves([0, 0, 0], [1, 2, 3]), 0);
+});
+
+test('a way out by a round corner or a hexagon begins at what is drawn', () => {
+    const half = [0.4, 0.1, 0.4], round = 0.1;
+    near(leaves(half, [2, 0, 0], round), 0.2);
+    near(leaves(half, [1, 0, 1], round), 0.3 + 0.1 * Math.SQRT1_2);
+    near(leaves(half, [1, 0, -1], round), 0.3 + 0.1 * Math.SQRT1_2);
+    const [side, corner] = [0.4 * Math.sqrt(3) / 2, 0.4];
+    near(leaves(half, [0, 0, 1], 0, 1), side);
+    near(leaves(half, [1, 0, 0], 0, 1), corner);
+    near(leaves(half, [1, 0, 0], 0, 2), side);
+    near(leaves(half, [0, 0, 1], 0, 2), corner);
+    near(leaves(half, [0, 5, 0], 0, 1), 0.02);
+});
+
 test('a ray meets the first level that has something there', () => {
     const level = (y, has) => ({ y, hit: x => has(x) ? { y } : null });
     const down = [0, -1, 0];
@@ -73,4 +96,25 @@ test('a label that would cover one already shown is left out', () => {
 
 test('a browser without WebGL gets no drawing', () => {
     assert.equal(open({}, { getContext: () => null }, {}, {}, {}), null);
+});
+
+test('a picture gives the hue most of its colour is of, and a grey one none', () => {
+    const picture = (...parts) => parts.flatMap(([count, ...pixel]) => Array.from({ length: count }, () => pixel).flat());
+    const hue = colour => Number(/^oklch\(0\.65 [\d.]+ ([\d.]+)\)$/.exec(colour)[1]);
+    const [sea, brick, grey] = [[40, 110, 200, 255], [180, 70, 50, 255], [120, 122, 121, 255]];
+    const blue = hue(pictureColour(picture([10, ...sea])));
+    assert.ok(blue > 240 && blue < 270, `${blue} is not blue`);
+    near(hue(pictureColour(picture([60, ...grey], [30, ...sea], [10, ...brick]))), blue);
+    const red = hue(pictureColour(picture([60, ...grey], [10, ...sea], [30, ...brick])));
+    assert.ok(red > 20 && red < 50, `${red} is not brick red`);
+    assert.equal(pictureColour(picture([100, ...grey])), null);
+    assert.equal(pictureColour(picture([100, ...grey], [2, ...sea])), null, 'a speck of colour is not the picture\'s');
+    assert.equal(pictureColour(picture([10, 40, 110, 200, 0])), null, 'what is see-through is not there');
+});
+
+test('a colour whose hues lie either side of 0 is not split', () => {
+    const pink = i => i % 2 ? [220, 80, 130, 255] : [220, 80, 150, 255];
+    const mixed = Array.from({ length: 40 }, (_, i) => pink(i)).flat();
+    const hue = Number(/ ([\d.]+)\)$/.exec(pictureColour(mixed))[1]);
+    assert.ok(hue < 20 || hue > 340, `${hue} is not pink`);
 });
