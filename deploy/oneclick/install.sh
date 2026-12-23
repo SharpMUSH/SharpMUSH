@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SharpMUSH one-click installer: turns a fresh Ubuntu or Debian VPS into a running game.
 #
-#   curl -fsSL https://raw.githubusercontent.com/SharpMUSH/SharpMUSH/main/deploy/oneclick/install.sh | sudo bash
+#   curl -fsSL https://get.sharpmush.com | sudo bash
 #
 # Every answer is optional and comes from the environment (cloud-init, a StackScript, or typed in):
 #   SHARPMUSH_DOMAIN          The portal's domain. Left empty, the game is served at <ip>.sslip.io.
