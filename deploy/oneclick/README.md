@@ -14,8 +14,13 @@ the same installer, `install.sh`, which runs the stack in `compose.yml` from pub
 Over SSH:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/SharpMUSH/SharpMUSH/main/deploy/oneclick/install.sh | sudo bash
+curl -fsSL https://get.sharpmush.com | sudo bash
 ```
+
+`get.sharpmush.com` is a Cloudflare redirect to `install.sh` on `main`; a web browser is sent to the
+install guide instead. `https://get.sharpmush.com/install.sh` is always the script, to read before
+running it. The script can also be fetched straight from GitHub, at
+`https://raw.githubusercontent.com/SharpMUSH/SharpMUSH/main/deploy/oneclick/install.sh`.
 
 It needs Ubuntu 24.04 or later, or Debian 12, with 2 GB of memory (4 GB is comfortable).
 
