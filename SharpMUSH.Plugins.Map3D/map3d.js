@@ -789,13 +789,19 @@ class Map3D {
 		return start < stop ? [start, stop].map(t => from.at.map((part, i) => part + way[i] * t)) : null;
 	}
 
+	/** Where a room or a place stands on its level: its centre, its width and depth, and how round its corners are. */
+	footprint({ room, place }) {
+		if (room) return { cx: room.cx, cz: room.cz, size: this.fit(room), round: 0.25 };
+		const [cx, cz] = placeCentre(this.kind, place.x, place.y);
+		return this.kind === 'graph' ? { cx, cz, size: [GRAPH, GRAPH], round: 0.25 } : { cx, cz, size: [1, 1], round: 0 };
+	}
+
 	/** What is chosen and what is under the pointer, marked on their levels. */
 	buildMarks() {
 		if (!this.scene || !this.tones) return;
 		const marks = this.levels.map(() => []), line = this.colour('color-mix(in srgb, var(--accent) 82%, var(--text))');
 		const add = ({ level, room, place }, chosen) => {
-			const [cx, cz] = room ? [room.cx, room.cz] : placeCentre(this.kind, place.x, place.y), width = this.kind === 'graph' ? GRAPH : 1;
-			const [size, round] = room ? [this.fit(room), 0.25] : [[width, width], this.kind === 'graph' ? 0.25 : 0];
+			const { cx, cz, size, round } = this.footprint({ room, place });
 			const shape = [...size, Math.min(0.1, round * Math.min(...size))], list = marks[level.index];
 			if (chosen) list.push(cx, 0.008, cz, 0, ...shape, GLOW, ...this.colour('var(--accent)'), 0.45);
 			list.push(cx, room ? ROOM + 0.004 : 0.01, cz, 0, ...shape, chosen ? OUTLINE : UNDER, ...line, chosen ? 1 : 0.8);
@@ -977,12 +983,20 @@ class Map3D {
 
 	// ── Labels ──────────────────────────────────────────────────────────────────────────────────────────────────
 
+	/** Where the name of a marked room or place stands: over its middle, clear of its outline however near it is seen from. */
+	above(m, { level, room, place }) {
+		const { cx, cz, size: [w, d] } = this.footprint({ room, place }), y = this.height(level.index) + (room ? ROOM : 0);
+		const middle = this.project(m, cx, y, cz);
+		const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => this.project(m, cx + i * w / 2, y, cz + j * d / 2)).filter(Boolean);
+		return middle && [middle[0], Math.min(middle[1], ...corners.map(at => at[1])) - 7];
+	}
+
 	/** The names over the drawing, most telling first: where you are, what is chosen, the levels, then rooms and places. */
 	wanted(m) {
 		const list = [], chosen = this.chosen;
 		const add = (key, text, look, point, shift = [-0.5, -1]) => point && list.push({ key, text, look, point, shift });
 		const hovered = this.hovered;
-		if (hovered) add('hover', hovered.text, 'hover', this.project(m, ...hovered.at));
+		if (hovered) add('hover', hovered.text, 'hover', this.above(m, hovered.found));
 		const pin = this.pinned();
 		if (pin) add('here', this.strings.here, 'here', this.project(m, ...pin.head));
 		if (this.levels.length > 1) {
@@ -1000,13 +1014,14 @@ class Map3D {
 			const front = level.level === chosen.level;
 			if (!front && (this.spread_ < 0.3 || !near || this.alpha(level) <= TRACE)) continue;
 			const y = this.height(level.index), look = front ? 'place' : 'place m3d-label--back';
-			// The name of what is chosen comes first, so no other takes its room, and stands clear of the outline.
-			const first = (list, on) => list.toSorted((one, other) => on(other) - on(one)).map(entry => [entry, on(entry) ? `${look} m3d-label--chosen` : look, on(entry) ? 0.8 : 0]);
-			for (const [room, look, lift] of first(level.rooms, room => room.id === chosen.room)) add(room.id, room.people ? `${room.name} · ${room.people}` : room.name, look, this.project(m, room.cx, y + ROOM, room.cz), [-0.5, -1.25 - lift]);
+			const name = (key, text, on, found, [x, up, z], lift) => add(key, text, on ? `${look} m3d-label--chosen` : look, ...on ? [this.above(m, { level, ...found })] : [this.project(m, x, up, z), [-0.5, lift]]);
+			// The name of what is chosen comes first, so no other takes its room.
+			const first = (list, on) => list.map(entry => [entry, on(entry)]).sort(([, one], [, other]) => other - one);
+			for (const [room, on] of first(level.rooms, room => room.id === chosen.room)) name(room.id, room.people ? `${room.name} · ${room.people}` : room.name, on, { room }, [room.cx, y + ROOM, room.cz], -1.25);
 			if (!near) continue;
-			for (const [{ x, y: py, text }, look, lift] of first(level.cells?.names ?? [], ({ x, y }) => front && chosen.place?.x === x && chosen.place.y === y)) {
+			for (const [{ x, y: py, text }, on] of first(level.cells?.names ?? [], ({ x, y }) => front && chosen.place?.x === x && chosen.place.y === y)) {
 				const [cx, cz] = placeCentre(this.kind, x, py);
-				add(`${level.level}:${x},${py}`, text, look, this.project(m, cx, y, cz), [-0.5, -1.1 - lift]);
+				name(`${level.level}:${x},${py}`, text, on, { place: { x, y: py } }, [cx, y, cz], -1.1);
 			}
 		}
 		const [w, h] = [this.canvas.clientWidth, this.canvas.clientHeight];
@@ -1228,11 +1243,10 @@ class Map3D {
 		if (key === (this.hovered?.key ?? null)) return;
 		this.canvas.style.cursor = found ? 'pointer' : '';
 		if (!found) this.hovered = null;
-		else if (found.room) this.hovered = { key, found, text: found.room.name, at: [found.room.cx, this.height(found.level.index) + ROOM, found.room.cz] };
+		else if (found.room) this.hovered = { key, found, text: found.room.name };
 		else {
-			const [x, z] = placeCentre(this.kind, found.place.x, found.place.y);
 			const named = found.level.cells.names.find(name => name.x === found.place.x && name.y === found.place.y);
-			this.hovered = { key, found, text: named?.text ?? found.kind.label, at: [x, this.height(found.level.index), z] };
+			this.hovered = { key, found, text: named?.text ?? found.kind.label };
 		}
 		this.buildMarks();
 		this.draw();
