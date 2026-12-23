@@ -1,3 +1,4 @@
+using Mediator;
 using Microsoft.Extensions.DependencyInjection;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
@@ -61,7 +62,7 @@ public class MapFunctionTests
 			$$"""[{"id":"{{gate.Split(':')[0]}}","char":"@","x":0,"y":0},{"id":"{{shop.Split(':')[0]}}","char":"$","x":1,"y":0,"type":"shop"}]""");
 		await Assert.That(await Eval($"json_query({json},get,hidden)")).IsEqualTo("[]");
 		await Assert.That(await Eval($"json_query({json},get,exits)")).IsEqualTo("[]");
-		await Assert.That(await Eval($"json_query({json},get,kinds)")).IsEqualTo("""[{"type":"shop","char":"$","label":"Market stall"}]""");
+		await Assert.That(await Eval($"json_query({json},get,types)")).IsEqualTo("""[{"type":"shop","char":"$","label":"Market stall"}]""");
 	}
 
 	[Test]
@@ -72,9 +73,9 @@ public class MapFunctionTests
 
 		await Assert.That(await Eval($"mapdraw({gate},,,,rooms)")).IsEqualTo($"{gateId} {shopId}");
 		await Assert.That(await Eval($"mapdraw({gate},,,,rooms,/)")).IsEqualTo($"{gateId}/{shopId}");
-		await Assert.That(await Eval($"mapdraw({gate},,,@,level kinds text)")).IsEqualTo("0|shop|[@]-[$]");
-		await Assert.That(await Eval($"mapdraw({gate},,,@,json level kinds)")).IsEqualTo(
-			"""{"level":0,"kinds":[{"type":"shop","char":"$","label":"Market stall"}]}""");
+		await Assert.That(await Eval($"mapdraw({gate},,,@,level types text)")).IsEqualTo("0|shop|[@]-[$]");
+		await Assert.That(await Eval($"mapdraw({gate},,,@,json level types)")).IsEqualTo(
+			"""{"level":0,"types":[{"type":"shop","char":"$","label":"Market stall"}]}""");
 	}
 
 	[Test]
@@ -83,12 +84,44 @@ public class MapFunctionTests
 		var (map, gate, _, _) = await Town();
 		await God($"&FUN`WAY {map}=[if(%2,=,%1)]");
 
-		await Assert.That(await Eval($"mapdraw({gate},,,@,,,#lambda/<\\%1>)")).IsEqualTo("<@>-<$>");
-		await Assert.That(await Eval($"mapdraw({gate},,,,,,#lambda/\\%2\\%4\\%5\\%6,,!)")).IsEqualTo("31!-sho");
-		await Assert.That(await Eval($"mapdraw({gate},,,@,,,,{map}/FUN`WAY)")).IsEqualTo("[@]=[$]");
-		await Assert.That(await Eval($"mapdraw({gate},,,@,,,,#lambda/two)")).IsEqualTo("[@]-[$]")
+		await Assert.That(await Eval($"mapdraw({gate},,,@,,,,#lambda/<\\%1>)")).IsEqualTo("<@>-<$>");
+		await Assert.That(await Eval($"mapdraw({gate},,,,,,,#lambda/\\%2\\%4\\%5\\%6,,!)")).IsEqualTo("31!-sho");
+		await Assert.That(await Eval($"mapdraw({gate},,,@,,,,,{map}/FUN`WAY)")).IsEqualTo("[@]=[$]");
+		await Assert.That(await Eval($"mapdraw({gate},,,@,,,,,#lambda/two)")).IsEqualTo("[@]-[$]")
 			.Because("a character of a line stays one column wide");
-		await Assert.That(await Eval($"mapdraw({gate},,,@,,,#lambda/界)")).IsEqualTo("界 -界");
+		await Assert.That(await Eval($"mapdraw({gate},,,@,,,,#lambda/界)")).IsEqualTo("界 -界");
+	}
+
+	[Test]
+	public async Task APositionNamesItsMap()
+	{
+		var (map, _, _, _) = await Town();
+
+		await Assert.That(await Eval($"mapdraw({map}/1 0,,,@,text kind)")).IsEqualTo("[ ]-[@]|compass");
+		await Assert.That(await Eval($"mapdraw({map}/1\\,0\\,0,,,@)")).IsEqualTo("[ ]-[@]");
+		await Assert.That(await Eval($"mapdraw({map}/0 0 -1,,,@,level)")).IsEqualTo("-1");
+		foreach (var bad in new[] { "1", "1 x", "1 2 3 4", "20000000 0", "" })
+			await Assert.That(await Eval($"mapdraw({map}/{bad})")).IsEqualTo("#-1 BAD PLACE");
+	}
+
+	[Test]
+	public async Task TheKindCanBeTold()
+	{
+		var (map, gate, shop, _) = await Town();
+		await God($"&MAP`COORDS`X {gate}=0");
+		await God($"&MAP`COORDS`X {shop}=3");
+
+		await Assert.That(await Eval($"mapdraw({gate},,,@,text kind,|,coordinates)")).IsEqualTo("[@]---------[$]|coordinates");
+		await Assert.That(await Eval($"mapdraw({gate},,,,,,places)")).IsEqualTo("#-1 NOT A WORLD MAP");
+		await Assert.That(await Eval($"mapdraw({gate},,,,,,round)")).IsEqualTo("#-1 BAD KIND");
+
+		// A zone that is not published as a map is drawn for one who may examine it, and only when they say how.
+		await God($"&MAP`KIND {map}");
+		await Assert.That(await Eval($"mapdraw({gate})")).IsEqualTo("#-1 NOT ON A MAP");
+		await Assert.That(await Eval($"mapdraw({gate},,,@,,,compass)")).StartsWith("[@]-").And.EndsWith("-[$]");
+		var stranger = await TestIsolationHelpers.CreateTestPlayerAsync(WebAppFactoryArg.Services,
+			WebAppFactoryArg.Services.GetRequiredService<IMediator>(), "Stranger");
+		await Assert.That(await Eval($"objeval(#{stranger.Number},mapdraw({gate},,,@,,,compass))")).IsEqualTo("#-1 NOT ON A MAP");
 	}
 
 	[Test]

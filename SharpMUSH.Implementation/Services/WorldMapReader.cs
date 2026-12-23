@@ -97,11 +97,16 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	/// <param name="placesOnly">
 	/// Reads only what says where rooms are and how they are drawn in text: no regions, pictures, people, or what the viewer may edit.
 	/// </param>
-	public async Task<Found<MapDto>> ReadAsync(AnySharpObject viewer, int number, CancellationToken ct, bool placesOnly = false)
+	/// <param name="kind">
+	/// Reads the map as this one of <see cref="MapKinds"/>, whatever its own is. An object with no kind of its own is then a map
+	/// to a viewer who may examine it: nobody has published it to anyone else.
+	/// </param>
+	public async Task<Found<MapDto>> ReadAsync(AnySharpObject viewer, int number, CancellationToken ct, bool placesOnly = false, string? kind = null)
 	{
-		if (await MapAsync(viewer, number, ct) is not { } map) return new NotFound();
+		if ((await MapAsync(viewer, number, ct) ?? (kind is null ? null : await ExaminedAsync(viewer, number, ct))) is not { } map) return new NotFound();
 		var publisher = new AnySharpObject(await map.Object().Owner.WithCancellation(ct));
 		var summary = await SummaryAsync(viewer, map, ct);
+		if (kind is not null) summary = summary with { Kind = kind };
 		var position = summary.Kind == MapKinds.Graph ? ImagePosition : Coordinates;
 		var truncated = false;
 		// Only someone who controls the map may plan changes to it; they may change only the rooms they control.
@@ -471,6 +476,12 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 			? map
 			: null;
 	}
+
+	/// <summary>Object <paramref name="number"/>, when <paramref name="viewer"/> may examine it.</summary>
+	private async Task<AnySharpObject?> ExaminedAsync(AnySharpObject viewer, int number, CancellationToken ct) =>
+		await mediator.Send(new GetObjectNodeQuery(new DBRef(number)), ct) is AnySharpObject found && await permissions.CanExamine(viewer, found)
+			? found
+			: null;
 
 	private async Task<MapSummaryDto> SummaryAsync(AnySharpObject viewer, AnySharpObject map, CancellationToken ct)
 	{

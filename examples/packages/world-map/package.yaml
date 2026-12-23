@@ -79,7 +79,7 @@ objects:
       # %0 a mapdraw() drawing: <character> <label> for each kind drawn, | between, and what braces mean when any are.
       FUN`ROOMS`KEY:
         value: |-
-          [json_map(%!/FUN`ROOMS`KIND,json_query(%0,get,kinds),|)][if(json_query(json_query(%0,get,hidden),size),[if(json_query(json_query(%0,get,kinds),size),|)]\{ \} more than one room)]
+          [json_map(%!/FUN`ROOMS`KIND,json_query(%0,get,types),|)][if(json_query(json_query(%0,get,hidden),size),[if(json_query(json_query(%0,get,types),size),|)]\{ \} more than one room)]
         flags: [funsyntax]
       FUN`ROOMS`KIND:
         value: |-

@@ -116,9 +116,15 @@ internal sealed record CompassPlaces(IReadOnlyDictionary<string, (int X, int Y, 
 	/// <summary>The cell <paramref name="room"/>'s coordinates name; null when it has none.</summary>
 	public static (int X, int Y, int Z)? StoredCell(MapRoomDto room)
 	{
-		return room.Position is [var x, var y, ..] at ? (Cell(x), Cell(y), at.Length > 2 ? Cell(at[2]) : 0) : null;
+		return room.Position is [var x, var y, ..] at ? Cell((x, y, at.Length > 2 ? at[2] : 0)) : null;
+	}
 
-		static int Cell(double at) => (int)Math.Clamp(Math.Round(at), -Furthest, Furthest);
+	/// <summary>The cell a position is in.</summary>
+	public static (int X, int Y, int Z) Cell((double X, double Y, double Z) at)
+	{
+		return (Axis(at.X), Axis(at.Y), Axis(at.Z));
+
+		static int Axis(double at) => (int)Math.Clamp(Math.Round(at), -Furthest, Furthest);
 	}
 
 	/// <summary>

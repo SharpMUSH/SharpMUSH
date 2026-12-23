@@ -5,56 +5,42 @@ using SharpMUSH.Library.Markup;
 
 namespace SharpMUSH.Implementation.Common;
 
-/// <summary>A kind of room on a drawing: its type, the character it is drawn as, what the map calls it and its tone, if any.</summary>
-public sealed record DrawnKind(string Type, string Char, string Label, string? Tone);
-
-/// <summary>A room of a drawing.</summary>
-/// <param name="Char">The character inside it: the mark for the centre, when there is one, else its kind's.</param>
-/// <param name="X">Its south-west cell, x to the east and y to the north.</param>
-/// <param name="Width">How many characters wide it is drawn, and <paramref name="Lines"/> how many lines tall.</param>
-public sealed record DrawnRoom(string Id, DrawnKind? Kind, string Char, int X, int Y, int Width, int Lines);
-
-/// <summary>An exit of a drawing, the exit the same way back when there is one, and a character its line is made of.</summary>
-public sealed record DrawnExit(string Id, string? Back, char Char);
-
 /// <summary>
 /// A map of rooms drawn as text: a room is <c>[ ]</c> with its kind's character inside, four characters and two lines from
 /// the next, and an exit is a line of <c>-</c>, <c>|</c>, <c>/</c> and <c>\</c> as long as the way between its rooms. Lines
 /// that cross are <c>+</c>, or <c>X</c> when one is a diagonal. Braces, <c>{ }</c>, mark a cell more than one room is stored on.
 /// </summary>
-public sealed class RoomDrawing
+public sealed class RoomDrawing : IMapDrawing
 {
 	private readonly Canvas _canvas;
 	private readonly List<(DrawnRoom Room, Box Box, bool Stacked)> _boxes;
 
-	private RoomDrawing(Canvas canvas, List<(DrawnRoom Room, Box Box, bool Stacked)> boxes) => (_canvas, _boxes) = (canvas, boxes);
 
-	/// <summary>The level drawn: the one the centre room is on.</summary>
+	/// <summary>The mark, and the cell it stands on when no room does.</summary>
+	private readonly (string Mark, int X, int Y)? _bare;
+
+	private RoomDrawing(Canvas canvas, List<(DrawnRoom Room, Box Box, bool Stacked)> boxes, (string Mark, int X, int Y)? bare) =>
+		(_canvas, _boxes, _bare) = (canvas, boxes, bare);
+
+	public required string Kind { get; init; }
+
 	public required int Level { get; init; }
 
-	/// <summary>The rooms drawn, by dbref, the lowest first.</summary>
 	public IReadOnlyList<DrawnRoom> Rooms => [.. _boxes.Select(box => box.Room)];
 
-	/// <summary>The rooms in view that are not drawn, because another is stored on their cell.</summary>
 	public required IReadOnlyList<string> Hidden { get; init; }
 
-	/// <summary>The rooms at each end of an exit that could not be drawn, both of them being in view.</summary>
 	public required IReadOnlyList<(string From, string To)> Missed { get; init; }
 
-	/// <summary>The kinds of the rooms drawn, but for one under the mark, by label.</summary>
-	public required IReadOnlyList<DrawnKind> Kinds { get; init; }
+	public required IReadOnlyList<DrawnType> Types { get; init; }
 
-	/// <summary>The exits with a character in view, once for each character their line is made of.</summary>
 	public IReadOnlyList<DrawnExit> Strokes => _canvas.Strokes;
 
-	/// <summary>
-	/// The drawing, lines joined by a new line, no wider or taller than asked for. <paramref name="rooms"/> draws a room its
-	/// own way, fitted to its width and lines, and <paramref name="strokes"/> a character of an exit; one with none is plain.
-	/// </summary>
 	public MString Text(IReadOnlyDictionary<string, MString>? rooms = null, IReadOnlyDictionary<DrawnExit, MString>? strokes = null)
 	{
 		_canvas.Clear();
 		_canvas.DrawLines(strokes);
+		if (_bare is var (mark, x, y)) _canvas.Write(mark, x, y);
 		foreach (var (room, box, stacked) in _boxes) _canvas.Draw(box.X, box.Top, box.Width, box.Height, room.Char, stacked, rooms?.GetValueOrDefault(room.Id));
 		return _canvas.Text();
 	}
@@ -72,8 +58,8 @@ public sealed class RoomDrawing
 	/// <summary>The longest exit drawn, in cells: more than the largest drawing holds, so both ends of a longer one are never in view.</summary>
 	private const int LongestDrawn = 256;
 
-	/// <summary>A room to draw: the cells it covers from its south-west one, x to the east and y to the north.</summary>
-	private sealed record Box(MapRoomDto Room, int X, int Y, int Width, int Height)
+	/// <summary>A room to draw: the cells it covers from its south-west one, x to the east and y to the north, and where the map has it.</summary>
+	private sealed record Box(MapRoomDto Room, int X, int Y, int Width, int Height, (double X, double Y) At)
 	{
 		public string Id => Room.Id;
 		public int Right => X + Width - 1;
@@ -84,14 +70,14 @@ public sealed class RoomDrawing
 	}
 
 	/// <summary>
-	/// Draws the rooms of <paramref name="map"/> on the level of room <paramref name="centre"/>, in at most
+	/// Draws the rooms of <paramref name="map"/> on the level of <paramref name="centre"/>, in at most
 	/// <paramref name="width"/> by <paramref name="height"/> characters. A map that fits is drawn whole; a larger one is
-	/// drawn around the centre. The centre has <paramref name="mark"/> in it, unless that is empty. Null when the map does not
-	/// place that room.
+	/// drawn around the centre. The centre has <paramref name="mark"/> in it, unless that is empty. Null when the
+	/// centre is a room the map does not place.
 	/// </summary>
-	public static RoomDrawing? Of(MapDto map, string centre, int width, int height, string mark)
+	public static RoomDrawing? Of(MapDto map, MapCentre centre, int width, int height, string mark)
 	{
-		if (Place(map, centre) is not var (level, boxes, strays)) return null;
+		if (Place(map, centre) is not var (level, here, boxes, strays)) return null;
 		var taken = new Dictionary<(int X, int Y), Box>();
 		var hidden = new List<Box>();
 		foreach (var box in boxes)
@@ -100,10 +86,11 @@ public sealed class RoomDrawing
 			else foreach (var cell in box.Cells) taken[cell] = box;
 		}
 
-		var here = boxes[0];
+		if (taken.TryGetValue((here.X, here.Y), out var standing)) here = standing;
 		var (columns, rows) = (Math.Max(1, (width + 1) / CellWidth), Math.Max(1, (height + 1) / CellHeight));
-		var left = Edge(here.X, columns, boxes.Min(box => box.X), boxes.Max(box => box.Right));
-		var bottom = Edge(here.Y, rows, boxes.Min(box => box.Y), boxes.Max(box => box.Top));
+		var extent = boxes.Append(here).ToList();
+		var left = MapDrawings.Edge(here.X, columns, extent.Min(box => box.X), extent.Max(box => box.Right));
+		var bottom = MapDrawings.Edge(here.Y, rows, extent.Min(box => box.Y), extent.Max(box => box.Top));
 		var canvas = new Canvas(left, bottom + rows - 1, columns, rows);
 		bool InView(Box box) => box.X < left + columns && box.Right >= left && box.Y < bottom + rows && box.Top >= bottom;
 
@@ -123,44 +110,53 @@ public sealed class RoomDrawing
 			if (stray || !Drawable(from, to) || !Ways(from, to).Any(way => canvas.Draw(way, cell => taken.ContainsKey(cell), id, back.GetValueOrDefault((to.Id, from.Id))))) missed.Add((from, to));
 		}
 
-		var glyphs = map.Legend.ToDictionary(entry => entry.Type, entry => new DrawnKind(entry.Type, Glyph(entry), entry.Label, entry.Tone));
+		var types = map.Legend.ToDictionary(entry => entry.Type, DrawnType.Of);
 		var drawn = shown.Values.Where(InView).OrderBy(box => Number(box.Id)).ToList();
 		var stacked = hidden.SelectMany(box => box.Cells).Where(taken.ContainsKey).Select(cell => taken[cell].Id).ToHashSet();
-		var rooms = drawn.Select(box => (new DrawnRoom(box.Id, Kind(box), Marked(box) ? mark : Kind(box)?.Char ?? " ", box.X, box.Y,
+		var rooms = drawn.Select(box => (new DrawnRoom(box.Id, Type(box), Marked(box) ? mark : Type(box)?.Char ?? " ", box.At.X, box.At.Y,
 			box.Width * CellWidth - 1, box.Height * CellHeight - 1), box, stacked.Contains(box.Id))).ToList();
-		return new(canvas, rooms)
+		return new(canvas, rooms, mark.Length > 0 && !taken.ContainsKey((here.X, here.Y)) ? (mark, here.X, here.Y) : null)
 		{
+			Kind = map.Map.Kind,
 			Level = level,
 			Hidden = [.. hidden.Where(InView).Select(box => box.Id)],
 			Missed = [.. missed.Where(pair => InView(pair.From) && InView(pair.To)).Select(pair => (pair.From.Id, pair.To.Id))],
-			Kinds = [.. drawn.Where(box => !Marked(box)).Select(Kind).OfType<DrawnKind>().Distinct().OrderBy(kind => kind.Label, StringComparer.OrdinalIgnoreCase)],
+			Types = [.. drawn.Where(box => !Marked(box)).Select(Type).OfType<DrawnType>().Distinct().OrderBy(type => type.Label, StringComparer.OrdinalIgnoreCase)],
 		};
 
 		bool Marked(Box box) => box == here && mark.Length > 0;
 
 		bool Drawable(Box from, Box to) => shown.ContainsKey(from.Id) && shown.ContainsKey(to.Id) && Distance(from, to) <= LongestDrawn;
 
-		DrawnKind? Kind(Box box) => box.Room.Environment is not { } type ? null
-			: glyphs.TryGetValue(type, out var listed) ? listed
-			: new(type, type[..1].ToUpperInvariant(), type, null);
+		DrawnType? Type(Box box) => box.Room.Environment is not { } type ? null
+			: types.TryGetValue(type, out var listed) ? listed
+			: DrawnType.Unlisted(type);
 	}
 
-	/// <summary>The rooms on the centre's level, the centre first and then by dbref, and the exits that lead another way than their name says.</summary>
-	private static (int Level, List<Box> Boxes, IReadOnlySet<string> Strays)? Place(MapDto map, string centre)
+	/// <summary>
+	/// The centre, the rooms on its level by dbref, with the centre first when it is one, and the exits that lead another way
+	/// than their name says. A centre that is a position is a box no room is in.
+	/// </summary>
+	private static (int Level, Box Here, List<Box> Boxes, IReadOnlySet<string> Strays)? Place(MapDto map, MapCentre centre)
 	{
-		var rooms = map.Rooms.DistinctBy(room => room.Id).OrderBy(room => room.Id == centre ? 0 : 1).ThenBy(room => Number(room.Id)).ToList();
-		if (rooms.Count == 0 || rooms[0].Id != centre) return null;
-		if (map.Map.Kind == MapKinds.Graph) return OnPicture(rooms) is { } picture ? (0, picture, new HashSet<string>()) : null;
+		var rooms = map.Rooms.DistinctBy(room => room.Id).OrderBy(room => room.Id == centre.Room ? 0 : 1).ThenBy(room => Number(room.Id)).ToList();
+		var first = centre.Room is { } id ? rooms.FirstOrDefault(room => room.Id == id) : new MapRoomDto("", "", null, null);
+		if (first is null) return null;
+		if (map.Map.Kind == MapKinds.Graph)
+		{
+			if ((centre.Room is null ? [centre.At.X, centre.At.Y] : first.Position) is not [var x, var y, ..]) return null;
+			return (0, new(first, 0, 0, 1, 1, (x, y)), OnPicture(rooms, x, y), new HashSet<string>());
+		}
 
 		var places = map.Map.Kind == MapKinds.Compass ? CompassPlaces.Of(map) : null;
 		(int X, int Y, int Z)? Cell(MapRoomDto room) => places is null ? CompassPlaces.StoredCell(room) : places.Cells[room.Id];
-		if (Cell(rooms[0]) is not { } start) return null;
+		if ((centre.Room is null ? CompassPlaces.Cell(centre.At) : Cell(first)) is not { } start) return null;
 		var boxes = new List<Box>();
 		foreach (var room in rooms)
 		{
 			if (Cell(room) is { } cell && cell.Z == start.Z) boxes.Add(OnGrid(room, cell.X, cell.Y, map.Space?.Kind));
 		}
-		return (start.Z, boxes, places?.Strays ?? new HashSet<string>());
+		return (start.Z, OnGrid(first, start.X, start.Y, map.Space?.Kind), boxes, places?.Strays ?? new HashSet<string>());
 	}
 
 	/// <summary>
@@ -169,18 +165,17 @@ public sealed class RoomDrawing
 	/// </summary>
 	private static Box OnGrid(MapRoomDto room, int x, int y, string? space) => space switch
 	{
-		MapSpaces.Hex => new(room, x, 2 * y + x, 1, 1),
-		MapSpaces.PointyHex => new(room, 2 * x + y, y, 1, 1),
-		_ => new(room, x, y, CompassPlaces.CellsOf(room, 0), CompassPlaces.CellsOf(room, 1)),
+		MapSpaces.Hex => new(room, x, 2 * y + x, 1, 1, (x, y)),
+		MapSpaces.PointyHex => new(room, 2 * x + y, y, 1, 1, (x, y)),
+		_ => new(room, x, y, CompassPlaces.CellsOf(room, 0), CompassPlaces.CellsOf(room, 1), (x, y)),
 	};
 
 	/// <summary>
-	/// The rooms of a picture map, whose points are pixels down from the top, on a grid with the first in the middle of its
-	/// cell. A room whose cell is taken moves to the nearest free one: the builder placed it beside the other, not on it.
+	/// The rooms of a picture map, whose points are pixels down from the top, on a grid with the point
+	/// <paramref name="x0"/>, <paramref name="y0"/> in the middle of a cell. A room whose cell is taken moves to the nearest free one: the builder placed it beside the other, not on it.
 	/// </summary>
-	private static List<Box>? OnPicture(List<MapRoomDto> rooms)
+	private static List<Box> OnPicture(List<MapRoomDto> rooms, double x0, double y0)
 	{
-		if (rooms[0].Position is not [var x0, var y0, ..]) return null;
 		var taken = new HashSet<(int, int)>();
 		var boxes = new List<Box>();
 		foreach (var room in rooms)
@@ -196,14 +191,10 @@ public sealed class RoomDrawing
 									select cell;
 			var at = taken.Contains((column, row)) ? spots.FirstOrDefault((column, row)) : (column, row);
 			taken.Add(at);
-			boxes.Add(new(room, at.Item1, at.Item2, 1, 1));
+			boxes.Add(new(room, at.Item1, at.Item2, 1, 1, (px, py)));
 		}
 		return boxes;
 	}
-
-	/// <summary>The first cell shown on an axis: the lowest one when they all fit, else one that keeps the centre in the middle.</summary>
-	private static int Edge(int centre, int cells, int lowest, int highest) =>
-		highest - lowest < cells ? lowest : Math.Clamp(centre - cells / 2, lowest, highest - cells + 1);
 
 	private static int Distance(Box a, Box b) => Math.Max(Gap(a.X, a.Right, b.X, b.Right), Gap(a.Y, a.Top, b.Y, b.Top));
 
@@ -243,15 +234,6 @@ public sealed class RoomDrawing
 		otherLow > high ? (high, otherLow)
 		: otherHigh < low ? (low, otherHigh)
 		: (Math.Max(low, otherLow), Math.Max(low, otherLow));
-
-	/// <summary>
-	/// The character a kind is drawn as: its <c>CHAR</c>, else its icon when that is a character or two, else the first
-	/// letter of its label.
-	/// </summary>
-	private static string Glyph(MapLegendDto entry) =>
-		entry.Char is { Length: > 0 } set ? StringInfo.GetNextTextElement(set)
-		: entry.Icon is { Length: > 0 } icon && new StringInfo(icon).LengthInTextElements <= 2 ? StringInfo.GetNextTextElement(icon)
-		: entry.Label is { Length: > 0 } label ? label[..1].ToUpperInvariant() : " ";
 
 	private static int Number(string dbref) => int.TryParse(dbref.AsSpan(1), out var number) ? number : int.MaxValue;
 
@@ -316,6 +298,13 @@ public sealed class RoomDrawing
 				if (turn) _turns.Add((column, line));
 			}
 			return true;
+		}
+
+		/// <summary>Writes <paramref name="glyph"/> alone in the middle of a cell.</summary>
+		public void Write(string glyph, int x, int y)
+		{
+			var (column, line) = Middle((x, y));
+			Put(column, line, MarkupText.Plain(glyph));
 		}
 
 		/// <summary>Draws the lines laid, with the text <paramref name="strokes"/> has for a character when that is one column wide.</summary>
@@ -388,16 +377,6 @@ public sealed class RoomDrawing
 		}
 
 		/// <summary>What is drawn, without the empty lines and columns around it.</summary>
-		public MString Text()
-		{
-			var filled = _lines.Select(line => (First: Array.FindIndex(line, Drawn), Last: Array.FindLastIndex(line, Drawn))).ToList();
-			var (top, bottom) = (filled.FindIndex(line => line.First >= 0), filled.FindLastIndex(line => line.First >= 0));
-			if (top < 0) return MarkupText.Empty;
-			var indent = filled.Where(line => line.First >= 0).Min(line => line.First);
-			return MarkupText.Join(MarkupText.Plain("\n"), Enumerable.Range(top, bottom - top + 1).Select(line => MarkupText.Join(MarkupText.Empty,
-				_lines[line].Take(filled[line].Last + 1).Skip(indent).Select(piece => piece ?? MarkupText.Space))));
-
-			static bool Drawn(MString? piece) => piece is not null && !(piece.Text == " " && piece.Runs.Length == 0);
-		}
+		public MString Text() => MapDrawings.Trimmed(_lines);
 	}
 }

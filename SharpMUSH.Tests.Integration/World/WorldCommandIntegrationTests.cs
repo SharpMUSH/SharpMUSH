@@ -84,6 +84,7 @@ public class WorldCommandIntegrationTests
 		await Assert.That(await Eval($"worlddraw({map},1,1,0,1,@)")).IsEqualTo("OOO\nO@O\nOOO");
 		await Assert.That(await Eval($"worlddraw({map},0,0,0,1)")).IsEqualTo(" OO\n OO\n   ");
 		await Assert.That(await Eval($"worldcell(me,0,0)")).IsEqualTo("#-1 NOT A WORLD MAP");
+		await Assert.That(await Eval($"mapdraw({map}/1 1,3,3,@,text kind)")).IsEqualTo("OOO\nO@O\nOOO|places").Because("mapdraw() draws a world map's places as worlddraw() does");
 
 		// The World map reads the same places through the plugin's map source.
 		var mediator = WebAppFactoryArg.Services.GetRequiredService<IMediator>();
@@ -155,6 +156,11 @@ public class WorldCommandIntegrationTests
 		var inn = await Eval($"num(search(name={map}Inn))");
 		await God($"@world/room {map}/6,4={inn}", map);
 		await Assert.That(await Eval($"worldcell({map},6,4,0,permanent)/[worldcell({map},6,4,0,room)]")).IsEqualTo($"1/{inn}");
+		// A room that stands on a place is drawn among the places, unless the rooms are asked for.
+		await Assert.That(await Eval($"mapdraw({inn},3,3,@)")).IsEqualTo("LL@\nLLL\nLLL").Because("the edge of the map is the edge of the drawing");
+		await Assert.That(await Eval($"mapdraw({map}/%q<nowhere>)")).IsEqualTo("#-1 BAD PLACE");
+		await Assert.That(await Eval($"mapdraw({inn},9,9,@,text kind,|,coordinates)")).IsEqualTo("[@]|coordinates");
+		await Assert.That(await Eval($"mapdraw({inn},9,9,@,text kind,|,compass)")).IsEqualTo("[@]|compass");
 		await God($"@world/paint {map}/6,4=", "Erased");
 		await Assert.That(await Eval($"worldcell({map},6,4,0,permanent)/[worldcell({map},6,4,0,room)]")).IsEqualTo("0/");
 		await Assert.That(await Eval($"worldrow({map},999999,0,0,4)")).IsEqualTo("|||").Because("nothing is stored past reach");

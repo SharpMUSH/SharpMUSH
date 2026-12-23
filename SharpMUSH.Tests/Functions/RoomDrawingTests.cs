@@ -37,7 +37,10 @@ public class RoomDrawingTests
 	}
 
 	private static RoomDrawing Draw(MapDto map, string centre = "#1", int width = 79, int height = 21) =>
-		RoomDrawing.Of(map, centre, width, height, "@")!;
+		RoomDrawing.Of(map, MapCentre.OfRoom(centre), width, height, "@")!;
+
+	private static RoomDrawing At(MapDto map, double x, double y, double z = 0, string mark = "@", int width = 79) =>
+		RoomDrawing.Of(map, MapCentre.OfPosition(x, y, z), width, 21, mark)!;
 
 	private static string Lines(params string[] lines) => string.Join('\n', lines);
 
@@ -58,6 +61,34 @@ public class RoomDrawingTests
 		await Assert.That(drawing.Rooms.Count).IsEqualTo(9);
 		await Assert.That(drawing.Hidden).IsEmpty();
 		await Assert.That(drawing.Missed).IsEmpty();
+	}
+
+	[Test]
+	public async Task APositionIsMarkedWhetherOrNotARoomIsThere()
+	{
+		var map = Map("Gate e Hall", MapKinds.Coordinates, new() { ["Gate"] = [0, 0], ["Hall"] = [1, 0], ["Barn"] = [3, 1, 2] });
+		await Assert.That(At(map, 1, 0).Text().ToPlainText()).IsEqualTo("[G]-[@]");
+		await Assert.That(At(map, 3, 0).Text().ToPlainText()).IsEqualTo("[G]-[H]      @");
+		await Assert.That(At(map, 3, 0, mark: "").Text().ToPlainText()).IsEqualTo("[G]-[H]");
+		await Assert.That(At(map, 0, 0, 2).Text().ToPlainText()).IsEqualTo(Lines("            [B]", "", " @").Replace(" @", "@").Replace("            [", "           ["));
+		await Assert.That(At(map, 5000, 0, width: 11).Text().ToPlainText()).IsEqualTo("@");
+	}
+
+	[Test]
+	public async Task APositionOnACompassMapIsACellTheDrawingGives()
+	{
+		var map = Map("Gate n Square, Square e Market");
+		var market = At(map, 0, 0).Rooms.Single(room => room.Id == "#3");
+		await Assert.That(At(map, market.X, market.Y).Text().ToPlainText()).IsEqualTo(Lines("[S]-[@]", " |", "[G]"));
+	}
+
+	[Test]
+	public async Task APositionOnAPictureMapIsItsPoint()
+	{
+		var map = Map("Ford e Shed", MapKinds.Graph, new() { ["Ford"] = [400, 300], ["Shed"] = [500, 300] });
+		var drawing = At(map, 500, 300);
+		await Assert.That(drawing.Text().ToPlainText()).IsEqualTo("[F]-[@]");
+		await Assert.That(drawing.Rooms.Select(room => (room.X, room.Y))).IsEquivalentTo(new[] { (400.0, 300.0), (500.0, 300.0) });
 	}
 
 	[Test]
@@ -142,7 +173,7 @@ public class RoomDrawingTests
 	[Test]
 	public async Task ARoomTheMapDoesNotPlaceHasNoDrawing()
 	{
-		await Assert.That(RoomDrawing.Of(Map("Gate e Hall", MapKinds.Coordinates), "#1", 79, 21, "@")).IsNull();
+		await Assert.That(RoomDrawing.Of(Map("Gate e Hall", MapKinds.Coordinates), MapCentre.OfRoom("#1"), 79, 21, "@")).IsNull();
 	}
 
 	[Test]
@@ -159,7 +190,7 @@ public class RoomDrawingTests
 		};
 		var drawing = Draw(map);
 		await Assert.That(drawing.Text().ToPlainText()).IsEqualTo("[@]-[~]-[$]-[F]");
-		await Assert.That(drawing.Kinds.Select(kind => (kind.Char, kind.Label))).IsEquivalentTo(new[] { ("F", "Forest"), ("~", "Open water"), ("$", "Shop") });
+		await Assert.That(drawing.Types.Select(type => (type.Char, type.Label))).IsEquivalentTo(new[] { ("F", "Forest"), ("~", "Open water"), ("$", "Shop") });
 	}
 
 	[Test]
