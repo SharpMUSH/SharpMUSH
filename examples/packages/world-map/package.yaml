@@ -265,7 +265,7 @@ objects:
         Key: @ you · L Lighthouse · M Market · ~ Open water
         ```
 
-        Exits do not always fit a grid: two rooms may belong in one cell. `+map` then draws the first it reaches in braces, `\{ \}`, and names the others under the map. At the Town Gate, where three streets lead round to the alley behind it:
+        Every exit is one cell long, so in a crowded town two rooms can need the same cell. `+map` draws one of them in braces, `\{ \}`, and lists the others under the map. In Mason Yard, in a town of 40 rooms:
 
         ```
         +map
@@ -273,15 +273,23 @@ objects:
 
         Output:
         ```
-        Old Town
-        \[ \]-\[S\]
-        %b|%b%b%b|
-        \{@\} \[S\]
-        Key: @ you · S Street · \{ \} more than one room
-        Not drawn: Tanner's Alley
+        Harbour Town
+        %b%b%b%b\[~\]-\[H\]-\[~\]-\{~\}
+        %b%b%b%b%b|%b%b%b|
+        %b%b%b%b\[H\]-\[~\]-\{+\} \{+\}
+        %b%b%b%b%b%b%b%b%b|%b%b%b|%b%b%b|
+        \[$\]-\[H\]-\[$\]-\[~\]-\[H\]
+        %b|%b%b%b|%b%b%b|%b%b%b|
+        \[~\]-\[@\]-\[$\]-\[~\]
+        %b|%b%b%b%b%b%b%b|
+        \[$\]-\[+\] \{$\}-\[+\]
+        %b%b%b%b%b%b%b%b%b|%b%b%b|
+        %b%b%b%b%b%b%b%b\[H\]-\[H\]-\[~\]
+        Key: @ you · H House · $ Shop · + Street · ~ Waterside · \{ \} more than one room
+        Not drawn: Lantern Row, Weaver Lane, Candle Lane
         ```
 
-        The portal's World map draws them all, with longer exits where rooms need the space.
+        The portal's World map draws every room.
 
         On a map of places, such as the wilds, `+map` draws a character for each place instead.
 

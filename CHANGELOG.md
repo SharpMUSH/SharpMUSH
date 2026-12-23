@@ -16,8 +16,8 @@ Two version numbers matter:
 
 ### Changed
 
-- `+map` (world-map 1.5.0) shows when rooms share a cell: the one it draws is in braces, `{ }`, and the others are
-  named under the map after `Not drawn:`.
+- `+map` (world-map 1.5.0) marks a cell that more than one room needs with braces, `{ }`, and lists the rooms it left
+  out after `Not drawn:`.
 
 ## [1.3.0] - 2026-12-22
 
