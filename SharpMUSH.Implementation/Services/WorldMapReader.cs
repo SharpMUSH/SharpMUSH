@@ -139,16 +139,16 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 			// off the map with it when the place is hidden from the viewer.
 			var place = source is null ? null : PlacePosition(await OwnValueAsync(room, room, PlaceAttribute), map);
 			var at = await NumbersAsync(room, room, position, ct);
-			if (at is null && source is not null && place is not null)
-			{
-				if (await source.HiddenAsync(viewer, map, (int)place[0], (int)place[1], (int)place[2], ct)) continue;
-				at = place;
-			}
+			var hidden = source is not null && place is not null
+				&& await source.HiddenAsync(viewer, map, (int)place[0], (int)place[1], (int)place[2], ct);
+			if (at is null && hidden) continue;
+			at ??= place;
 			rooms.Add((room, new($"#{room.Object().DBRef.Number}", room.Object().Name, at,
 				Positive(await NumbersAsync(room, room, Size, ct)))
 			{
 				Editable = canEdit && await permissions.Controls(viewer, room),
 				OnPlace = place is not null,
+				Place = hidden ? null : place,
 				Environment = await OwnValueAsync(room, room, EnvironmentAttribute) is { Length: > 0 } environment
 					? environment.ToLowerInvariant()
 					: null,
@@ -477,9 +477,10 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 			: null;
 	}
 
-	/// <summary>Object <paramref name="number"/>, when <paramref name="viewer"/> may examine it.</summary>
+	/// <summary>Object <paramref name="number"/>, when <paramref name="viewer"/> may see it and examine it.</summary>
 	private async Task<AnySharpObject?> ExaminedAsync(AnySharpObject viewer, int number, CancellationToken ct) =>
-		await mediator.Send(new GetObjectNodeQuery(new DBRef(number)), ct) is AnySharpObject found && await permissions.CanExamine(viewer, found)
+		await mediator.Send(new GetObjectNodeQuery(new DBRef(number)), ct) is AnySharpObject found
+			&& await VisibleAsync(viewer, found, ct) && await permissions.CanExamine(viewer, found)
 			? found
 			: null;
 

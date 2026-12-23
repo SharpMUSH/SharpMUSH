@@ -108,6 +108,13 @@ public sealed record MapRoomDto(string Id, string Name, double[]? Position, doub
 	/// <summary>The room stands on a place of the map's <see cref="MapDto.Space"/>: the map's own ways lead to it.</summary>
 	public bool OnPlace { get; init; }
 
+	/// <summary>
+	/// That place, as x, y and z, when it is not hidden from the viewer; the room's <see cref="Position"/> may be elsewhere,
+	/// at coordinates of its own. For the server's own drawings, not sent.
+	/// </summary>
+	[System.Text.Json.Serialization.JsonIgnore]
+	public double[]? Place { get; init; }
+
 	/// <summary>The connected players the viewer may know are in the room, by name: as <c>loc()</c> would find them, and not DARK or hidden.</summary>
 	public IReadOnlyList<string> People { get; init; } = [];
 }

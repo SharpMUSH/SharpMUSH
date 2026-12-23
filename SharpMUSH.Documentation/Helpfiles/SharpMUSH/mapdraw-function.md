@@ -56,7 +56,7 @@ mapdraw() draws a map as text, north up, around a room or a position, with what 
 
 - `<where>`: the room to draw around, the one you are in by default, or `<map>/<x> <y> <z>`: a position on a map. `<z>` is 0 by default. A room's map is its zone. The drawing shows one level, that of `<where>`.
 - `<width>` and `<height>`: the most characters across and lines down, from 3 to 500 each. 79 and 21 by default. A map that fits is drawn whole; a larger one is cut around `<where>`.
-- `<mark>`: the character drawn at `<where>`. Without one it has its own.
+- `<mark>`: the character drawn at `<where>`. Without one, or with one not one column wide, it has its own.
 - `<fields>`: what to return: `text`, the drawing, by default. See [mapdraw() fields].
 - `<osep>`: what goes between fields, `|` by default. For one field that is a list, it goes between the items, a space by default.
 - `<kind>`: how to draw the map: `compass`, `coordinates`, `graph` or `places`. By default the map says. See [mapdraw() kinds].
@@ -146,7 +146,7 @@ Output of the first:
 0|home shop street water
 ```
 
-With the word `json` among them, the fields come as a JSON object; `json` alone gives them all. In it `text` has no colours, each room is an object with its `id`, `char`, `x`, `y` and `type` (a place also has the `room` on it), each exit is a list of two dbrefs, and each type is an object with its `type`, `char`, `label` and `tone`.
+With the word `json` among them, the fields come as a JSON object; `json` alone gives them all. In it `text` has no colours, each room is an object with its `id`, `char`, `x`, `y`, and its `type` when it has one (a place also has the `room` on it), each exit is a list of two dbrefs, and each type is an object with its `type`, `char`, `label`, and `tone` when one is set.
 
 ```sharp
 > think json_query(mapdraw(here,16,3,,json),get,types)
@@ -167,7 +167,7 @@ Output:
 - `%4` and `%5`: the characters across and lines down it fills.
 - `%6` and on: each `<arg>`.
 
-The result is centred and cut to the room's size, and keeps its colours and links. A room of one cell is 3 characters and 1 line; a place is 1 and 1. How many people are in each room:
+The result is centred and cut to the room's size, and keeps its colours and links. A room of one cell is 3 characters and 1 line; a place is 1 and 1, and keeps its own when the result is not one column wide. How many people are in each room:
 
 ```sharp
 > &FUN`ROOM me=if(setr(n,words(lcon(%0))),\(%qn\),\[%1\])

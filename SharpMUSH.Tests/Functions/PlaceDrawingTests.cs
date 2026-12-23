@@ -10,7 +10,7 @@ public class PlaceDrawingTests
 	private static PlaceDrawing Draw(string space, int side, (int X, int Y) at, int width, int height, string mark = "@", bool all = true)
 	{
 		var bounds = new MapSpaceDto(space, 0, 0, side - 1, side - 1, [0]);
-		var map = new MapDto(new("#900", "Wilds", MapKinds.Coordinates, null), null, [new("#5", "Inn", [1, 1, 0], null) { OnPlace = true }], [], null, false)
+		var map = new MapDto(new("#900", "Wilds", MapKinds.Coordinates, null), null, [new("#5", "Inn", [9, 9, 0], null) { OnPlace = true, Place = [1, 1, 0] }], [], null, false)
 		{
 			Space = bounds,
 			Legend = [.. Enumerable.Range(0, 10).Select(digit => new MapLegendDto($"t{digit}", $"{digit}", null, null))],
@@ -63,5 +63,15 @@ public class PlaceDrawingTests
 		await Assert.That(drawing.Text().ToPlainText()).IsEqualTo("  2\n 1\n0 @");
 		await Assert.That(drawing.Rooms.Single(room => room.Id == "1,1").Standing).IsEqualTo("#5");
 		await Assert.That(Draw("square", 3, (90, 0), 9, 9).Text().ToPlainText()).IsEqualTo("@");
+	}
+
+	[Test]
+	[Arguments("$", null, "Shop", "$")]
+	[Arguments(null, null, "\U0001D4D0lpha", "\U0001D4D0")]
+	[Arguments("界", null, "Bridge", "B")]
+	[Arguments(null, "😀", "界", "S")]
+	public async Task ATypeIsDrawnAsItsFirstCharacterOneColumnWide(string? character, string? icon, string label, string expected)
+	{
+		await Assert.That(DrawnType.Of(new("shop", label, null, icon) { Char = character }).Char).IsEqualTo(expected);
 	}
 }

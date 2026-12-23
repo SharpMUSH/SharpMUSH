@@ -93,15 +93,16 @@ public sealed class PlaceDrawing : IMapDrawing
 	/// The place <paramref name="centre"/> names: the one its room stands on, or its position. Null when the room stands on none.
 	/// </summary>
 	public static (int X, int Y, int Z)? Centre(MapDto map, MapCentre centre) => centre.Room is { } id
-		? map.Rooms.FirstOrDefault(room => room.Id == id) is { OnPlace: true } room ? CompassPlaces.StoredCell(room) : null
+		? map.Rooms.FirstOrDefault(room => room.Id == id) is { Place: { } place } ? CompassPlaces.Cell((place[0], place[1], place[2])) : null
 		: CompassPlaces.Cell(centre.At);
 
 	/// <summary>Draws <paramref name="cells"/>, the places of <paramref name="view"/>, with <paramref name="mark"/> at the centre unless it is empty.</summary>
 	public static PlaceDrawing Of(MapDto map, View view, IReadOnlyList<MapCellDto> cells, string mark)
 	{
 		var types = map.Legend.ToDictionary(entry => entry.Type, DrawnType.Of);
-		var standing = map.Rooms.Where(room => room.OnPlace).GroupBy(room => CompassPlaces.StoredCell(room))
-			.ToDictionary(rooms => rooms.Key.GetValueOrDefault(), rooms => rooms.First().Id);
+		var standing = map.Rooms.Where(room => room.Place is not null)
+			.GroupBy(room => CompassPlaces.Cell((room.Place![0], room.Place[1], room.Place[2])))
+			.ToDictionary(rooms => rooms.Key, rooms => rooms.First().Id);
 		var shown = cells.Where(cell => view.Shows(cell.X, cell.Y)).ToList();
 		var places = shown.Select(cell =>
 		{

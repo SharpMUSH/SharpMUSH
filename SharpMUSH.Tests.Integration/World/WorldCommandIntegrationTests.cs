@@ -161,6 +161,10 @@ public class WorldCommandIntegrationTests
 		await Assert.That(await Eval($"mapdraw({map}/%q<nowhere>)")).IsEqualTo("#-1 BAD PLACE");
 		await Assert.That(await Eval($"mapdraw({inn},9,9,@,text kind,|,coordinates)")).IsEqualTo("[@]|coordinates");
 		await Assert.That(await Eval($"mapdraw({inn},9,9,@,text kind,|,compass)")).IsEqualTo("[@]|compass");
+		// Coordinates of its own place its room, not its place.
+		await God($"&MAP`COORDS`X {inn}=0", inn);
+		await Assert.That(await Eval($"mapdraw({inn},3,3,@)")).IsEqualTo("LL@\nLLL\nLLL");
+		await Assert.That(await Eval($"mapdraw({map}/6 4,3,3,,json rooms)")).Contains($"\"x\":6,\"y\":4,\"type\":\"grass\",\"room\":\"{inn}\"");
 		await God($"@world/paint {map}/6,4=", "Erased");
 		await Assert.That(await Eval($"worldcell({map},6,4,0,permanent)/[worldcell({map},6,4,0,room)]")).IsEqualTo("0/");
 		await Assert.That(await Eval($"worldrow({map},999999,0,0,4)")).IsEqualTo("|||").Because("nothing is stored past reach");

@@ -8,15 +8,23 @@ public sealed record DrawnType(string Type, string Char, string Label, string? T
 {
 	/// <summary>
 	/// The type as <paramref name="entry"/> has it, drawn as its <c>CHAR</c>, else its icon when that is a character or two,
-	/// else the first letter of its label.
+	/// else the first letter of its label or of its name: the first of them that is one column wide.
 	/// </summary>
 	public static DrawnType Of(MapLegendDto entry) => new(entry.Type,
-		entry.Char is { Length: > 0 } set ? StringInfo.GetNextTextElement(set)
-		: entry.Icon is { Length: > 0 } icon && new StringInfo(icon).LengthInTextElements <= 2 ? StringInfo.GetNextTextElement(icon)
-		: entry.Label is { Length: > 0 } label ? label[..1].ToUpperInvariant() : " ", entry.Label, entry.Tone);
+		First(entry.Char, entry.Icon is { } icon && new StringInfo(icon).LengthInTextElements <= 2 ? icon : null,
+			entry.Label.ToUpperInvariant(), entry.Type.ToUpperInvariant()), entry.Label, entry.Tone);
 
 	/// <summary>A type the legend does not have.</summary>
-	public static DrawnType Unlisted(string type) => new(type, type[..1].ToUpperInvariant(), type, null);
+	public static DrawnType Unlisted(string type) => new(type, First(type.ToUpperInvariant()), type, null);
+
+	private static string First(params ReadOnlySpan<string?> texts)
+	{
+		foreach (var text in texts)
+		{
+			if (MapDrawings.Character(text) is { Length: > 0 } character) return character;
+		}
+		return " ";
+	}
 }
 
 /// <summary>A room of a drawing, or a place of a world map.</summary>
@@ -77,6 +85,10 @@ public interface IMapDrawing
 /// <summary>What the drawings share.</summary>
 internal static class MapDrawings
 {
+	/// <summary>The first character of <paramref name="text"/>; empty when there is none, or it is not one column wide.</summary>
+	public static string Character(string? text) =>
+		text is { Length: > 0 } && StringInfo.GetNextTextElement(text) is var first && MarkupText.Plain(first).DisplayWidth == 1 ? first : "";
+
 	/// <summary>The first cell shown on an axis: the lowest one when they all fit, else one that keeps the centre in the middle.</summary>
 	public static int Edge(int centre, int cells, int lowest, int highest) =>
 		highest - lowest < cells ? lowest : Math.Clamp(centre - cells / 2, lowest, highest - cells + 1);

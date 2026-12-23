@@ -62,7 +62,7 @@ public partial class Functions
 
 		if (Size(1, MapWidth) is not { } width) return new CallState(MapBadWidth);
 		if (Size(2, MapHeight) is not { } height) return new CallState(MapBadHeight);
-		var mark = GraphArgument(parser, 3) is { Length: > 0 } marked ? StringInfo.GetNextTextElement(marked) : "";
+		var mark = MapDrawings.Character(GraphArgument(parser, 3));
 		var words = GraphArgument(parser, 4).ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
 		var json = words.Contains("json");
 		var fields = words.Where(word => word != "json").ToList();
