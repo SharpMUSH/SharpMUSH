@@ -9,6 +9,11 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Added
+
+- The one-click installer has a short address: `curl -fsSL https://get.sharpmush.com | sudo bash`. Opened in a
+  browser it shows the install guide, and `https://get.sharpmush.com/install.sh` is always the script.
+
 ### Changed
 
 - The World map draws a compass map whose rooms would share a cell with longer exits instead: every exit keeps its
