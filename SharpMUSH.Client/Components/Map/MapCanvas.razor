@@ -470,9 +470,18 @@
             var (x1, y1) = Centre(from);
             var (x2, y2) = Centre(end);
             // A one-way line stops at the edge of the room it points to, so the arrow shows.
-            (double X, double Y)? bend = stray.Contains(pair) ? Bend(x1, y1, x2, y2) : null;
+            (double X, double Y)? bend = stray.Contains(pair) ? Bend(from, end) : null;
             if (oneWay) (x2, y2) = Toward(bend?.X ?? x1, bend?.Y ?? y1, end);
             _edges.Add(new(x1, y1, x2, y2, oneWay, route.Contains(pair), bend));
+        }
+        // A curve may reach past the outermost rooms.
+        foreach (var edge in _edges)
+        {
+            if (edge.Bend is not var (bendX, bendY)) continue;
+            var (reachX, reachY) = (Curve(edge.X1, bendX, edge.X2, 0.5), Curve(edge.Y1, bendY, edge.Y2, 0.5));
+            var (right, bottom) = (Math.Max(_left + _width, reachX + Margin), Math.Max(_top + _height, reachY + Margin));
+            (_left, _top) = (Math.Min(_left, reachX - Margin), Math.Min(_top, reachY - Margin));
+            (_width, _height) = (right - _left, bottom - _top);
         }
         // The route is drawn last, so no other line crosses it.
         _edges = [.. _edges.OrderBy(edge => edge.Route)];
@@ -1009,17 +1018,36 @@
 
     private static (double X, double Y) Centre(MapPlacement room) => (room.X + room.Width / 2, room.Y + room.Height / 2);
 
-    /// <summary>What a curve between two rooms bends toward: beside the middle of the line, on the side the middle of the drawing is.</summary>
-    private (double X, double Y) Bend(double x1, double y1, double x2, double y2)
+    /// <summary>
+    /// What a curve between two rooms bends toward: the point beside the middle of the line that takes the curve past the
+    /// fewest rooms, so it is not hidden under one. Of equals, the gentlest, on the side the middle of the drawing is.
+    /// </summary>
+    private (double X, double Y) Bend(MapPlacement from, MapPlacement to)
     {
+        var ((x1, y1), (x2, y2)) = (Centre(from), Centre(to));
         var (dx, dy) = (x2 - x1, y2 - y1);
         var length = Math.Max(Math.Sqrt(dx * dx + dy * dy), 1);
         var (x, y) = ((x1 + x2) / 2, (y1 + y2) / 2);
         var (nx, ny) = (-dy / length, dx / length);
         var side = nx * (_left + _width / 2 - x) + ny * (_top + _height / 2 - y) < 0 ? -1 : 1;
-        var reach = side * Math.Min(length / 2, 1.5 * MapLayout.Cell);
-        return (x + nx * reach, y + ny * reach);
+        var others = _rooms.Where(room => room != from && room != to).ToList();
+        return _bends.SelectMany(reach => new[] { reach * side, -reach * side })
+            .Select(reach => (X: x + nx * reach * MapLayout.Cell, Y: y + ny * reach * MapLayout.Cell))
+            .MinBy(bend => others.Count(room => Under(room, bend)));
+
+        bool Under(MapPlacement room, (double X, double Y) bend) => Enumerable.Range(1, 23).Select(step => step / 24.0).Any(at =>
+        {
+            var (px, py) = (Curve(x1, bend.X, x2, at), Curve(y1, bend.Y, y2, at));
+            return px > room.X && px < room.X + room.Width && py > room.Y && py < room.Y + room.Height;
+        });
     }
+
+    /// <summary>How far from the line a curve's bend may be, in cells: the curve itself reaches half as far.</summary>
+    private static readonly double[] _bends = [0.8, 1.3, 2, 3];
+
+    /// <summary>Where a curve from <paramref name="start"/> to <paramref name="end"/> is on one axis, <paramref name="at"/> of the way along.</summary>
+    private static double Curve(double start, double bend, double end, double at) =>
+        (1 - at) * (1 - at) * start + 2 * at * (1 - at) * bend + at * at * end;
 
     /// <summary>Where the line from (x, y) to <paramref name="room"/>'s centre meets its box.</summary>
     private static (double X, double Y) Toward(double x, double y, MapPlacement room)
