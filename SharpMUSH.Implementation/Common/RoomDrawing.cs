@@ -31,6 +31,9 @@ public sealed record RoomDrawing(string Text, int Level, IReadOnlyList<string> R
 	/// <summary>How far, in cells, a room of a picture map is moved to a free cell when another is drawn on its own.</summary>
 	private const int Aside = 2;
 
+	/// <summary>The longest exit drawn, in cells: more than the largest drawing holds, so both ends of a longer one are never in view.</summary>
+	private const int LongestDrawn = 256;
+
 	/// <summary>A room to draw: the cells it covers from its south-west one, x to the east and y to the north.</summary>
 	private sealed record Box(MapRoomDto Room, int X, int Y, int Width, int Height)
 	{
@@ -66,17 +69,18 @@ public sealed record RoomDrawing(string Text, int Level, IReadOnlyList<string> R
 		bool InView(Box box) => box.X < left + columns && box.Right >= left && box.Y < bottom + rows && box.Top >= bottom;
 
 		var shown = taken.Values.Distinct().ToDictionary(box => box.Id);
+		var known = boxes.ToDictionary(box => box.Id);
 		var joined = new HashSet<(string, string)>();
 		var missed = new List<(Box From, Box To)>();
 		var pairs = map.Exits
-			.Where(exit => exit.Destination is { } to && to != exit.Source && shown.ContainsKey(exit.Source) && shown.ContainsKey(to))
-			.Select(exit => (From: shown[exit.Source], To: shown[exit.Destination!], Strays: strays.Contains(exit.Id)))
+			.Where(exit => exit.Destination is { } to && to != exit.Source && known.ContainsKey(exit.Source) && known.ContainsKey(to))
+			.Select(exit => (From: known[exit.Source], To: known[exit.Destination!], Strays: strays.Contains(exit.Id)))
 			.Where(pair => InView(pair.From) || InView(pair.To))
 			.OrderBy(pair => pair.Strays).ThenBy(pair => Distance(pair.From, pair.To)).ThenBy(pair => Number(pair.From.Id)).ThenBy(pair => Number(pair.To.Id));
 		foreach (var (from, to, stray) in pairs)
 		{
 			if (!joined.Add(Number(from.Id) < Number(to.Id) ? (from.Id, to.Id) : (to.Id, from.Id))) continue;
-			if (stray || !Ways(from, to).Any(way => canvas.Draw(way, cell => taken.ContainsKey(cell)))) missed.Add((from, to));
+			if (stray || !Drawable(from, to) || !Ways(from, to).Any(way => canvas.Draw(way, cell => taken.ContainsKey(cell)))) missed.Add((from, to));
 		}
 
 		var glyphs = map.Legend.ToDictionary(entry => entry.Type, entry => new DrawnKind(Glyph(entry), entry.Label));
@@ -88,8 +92,10 @@ public sealed record RoomDrawing(string Text, int Level, IReadOnlyList<string> R
 			[.. missed.Where(pair => InView(pair.From) && InView(pair.To)).Select(pair => (pair.From.Id, pair.To.Id))],
 			[.. drawn.Where(box => box != here).Select(Kind).OfType<DrawnKind>().Distinct().OrderBy(kind => kind.Label, StringComparer.OrdinalIgnoreCase)]);
 
+		bool Drawable(Box from, Box to) => shown.ContainsKey(from.Id) && shown.ContainsKey(to.Id) && Distance(from, to) <= LongestDrawn;
+
 		DrawnKind? Kind(Box box) => box.Room.Environment is not { } type ? null
-			: glyphs.TryGetValue(type, out var known) ? known
+			: glyphs.TryGetValue(type, out var listed) ? listed
 			: new(type[..1].ToUpperInvariant(), type);
 	}
 
@@ -103,10 +109,24 @@ public sealed record RoomDrawing(string Text, int Level, IReadOnlyList<string> R
 		var places = map.Map.Kind == MapKinds.Compass ? CompassPlaces.Of(map) : null;
 		(int X, int Y, int Z)? Cell(MapRoomDto room) => places is null ? CompassPlaces.StoredCell(room) : places.Cells[room.Id];
 		if (Cell(rooms[0]) is not { } start) return null;
-		var boxes = rooms.Select(room => (Room: room, Cell: Cell(room))).Where(room => room.Cell?.Z == start.Z)
-			.Select(room => new Box(room.Room, room.Cell!.Value.X, room.Cell.Value.Y, CompassPlaces.CellsOf(room.Room, 0), CompassPlaces.CellsOf(room.Room, 1)));
-		return (start.Z, boxes.ToList(), places?.Strays ?? new HashSet<string>());
+		var boxes = new List<Box>();
+		foreach (var room in rooms)
+		{
+			if (Cell(room) is { } cell && cell.Z == start.Z) boxes.Add(OnGrid(room, cell.X, cell.Y, map.Space?.Kind));
+		}
+		return (start.Z, boxes, places?.Strays ?? new HashSet<string>());
 	}
+
+	/// <summary>
+	/// A room at a cell of the map, on the drawing's square grid. Hexagons go on every other cell of it: those of a
+	/// flat-topped map are two cells apart going north and touch corners going northeast; a pointy-topped map is that on its side.
+	/// </summary>
+	private static Box OnGrid(MapRoomDto room, int x, int y, string? space) => space switch
+	{
+		MapSpaces.Hex => new(room, x, 2 * y + x, 1, 1),
+		MapSpaces.PointyHex => new(room, 2 * x + y, y, 1, 1),
+		_ => new(room, x, y, CompassPlaces.CellsOf(room, 0), CompassPlaces.CellsOf(room, 1)),
+	};
 
 	/// <summary>
 	/// The rooms of a picture map, whose points are pixels down from the top, on a grid with the first in the middle of its
@@ -121,7 +141,7 @@ public sealed record RoomDrawing(string Text, int Level, IReadOnlyList<string> R
 		{
 			if (room.Position is not [var px, var py, ..]) continue;
 			var (x, y) = ((px - x0) / PixelsPerCell, (y0 - py) / PixelsPerCell);
-			var (column, row) = ((int)Math.Round(x), (int)Math.Round(y));
+			var (column, row) = ((int)Math.Clamp(Math.Round(x), -CompassPlaces.Furthest, CompassPlaces.Furthest), (int)Math.Clamp(Math.Round(y), -CompassPlaces.Furthest, CompassPlaces.Furthest));
 			var spots = from dx in Enumerable.Range(-Aside, 2 * Aside + 1)
 									from dy in Enumerable.Range(-Aside, 2 * Aside + 1)
 									let cell = (X: column + dx, Y: row + dy)
@@ -261,7 +281,8 @@ public sealed record RoomDrawing(string Text, int Level, IReadOnlyList<string> R
 				for (var each = start + 1; each < end; each++) Put(each, line, " ");
 				Put(end, line, stacked ? "}" : "]");
 			}
-			Put(middle, (first + last) / 2, glyph);
+			// A room cut off by the side of the drawing keeps its character on the part in view.
+			Put(Math.Clamp(middle, 0, _lines[0].Length - 1), Math.Clamp((first + last) / 2, 0, _lines.Length - 1), glyph);
 		}
 
 		private void Put(int column, int line, string text)

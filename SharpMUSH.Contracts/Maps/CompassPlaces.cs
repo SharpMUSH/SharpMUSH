@@ -110,10 +110,16 @@ internal sealed record CompassPlaces(IReadOnlyDictionary<string, (int X, int Y, 
 	public static int CellsOf(MapRoomDto room, int axis) =>
 		room.Size is { Length: > 1 } size ? (int)Math.Clamp(Math.Ceiling(size[axis]), 1, MostCells) : 1;
 
+	/// <summary>The furthest a stored cell counts as, either way: one further out is drawn there, so that sums of cells fit an <see cref="int"/>.</summary>
+	public const int Furthest = 10_000_000;
+
 	/// <summary>The cell <paramref name="room"/>'s coordinates name; null when it has none.</summary>
-	public static (int X, int Y, int Z)? StoredCell(MapRoomDto room) => room.Position is [var x, var y, ..] at
-		? ((int)Math.Round(x), (int)Math.Round(y), at.Length > 2 ? (int)Math.Round(at[2]) : 0)
-		: null;
+	public static (int X, int Y, int Z)? StoredCell(MapRoomDto room)
+	{
+		return room.Position is [var x, var y, ..] at ? (Cell(x), Cell(y), at.Length > 2 ? Cell(at[2]) : 0) : null;
+
+		static int Cell(double at) => (int)Math.Clamp(Math.Round(at), -Furthest, Furthest);
+	}
 
 	/// <summary>
 	/// Whether <paramref name="to"/> is the way <paramref name="step"/> says from <paramref name="from"/>, at any distance.

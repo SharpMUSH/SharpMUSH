@@ -245,9 +245,10 @@ internal sealed partial class CompassLayout
 	/// </summary>
 	private void MoveOut()
 	{
-		foreach (var (_, room, link) in Clashes([.. Enumerable.Range(0, _count)], []))
+		foreach (var (other, later, _) in Clashes([.. Enumerable.Range(0, _count)], []))
 		{
-			if (link is null && !_fixed[room]) _cell[X][room] = Enumerable.Range(0, _count).Max(other => _cell[X][other] + _width[other]) + PartGap;
+			var room = _fixed[later] ? other : later;
+			if (!_fixed[room]) _cell[X][room] = Enumerable.Range(0, _count).Max(each => _cell[X][each] + _width[each]) + PartGap;
 		}
 	}
 

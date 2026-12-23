@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
 using SharpMUSH.Implementation.Common;
@@ -40,7 +41,7 @@ public partial class Functions
 		if (located is not AnySharpObject { IsRoom: true } room) return new CallState(ErrorMessages.Returns.NotARoom);
 
 		if (Size(1, MapWidth) is not { } width || Size(2, MapHeight) is not { } height) return new CallState(MapSize);
-		var mark = Arg(3) is { Length: > 0 } given ? given[..1] : "@";
+		var mark = Arg(3) is { Length: > 0 } given ? StringInfo.GetNextTextElement(given) : "@";
 		var output = Arg(4).Trim().ToLowerInvariant();
 		if (output is not ("" or "text" or "json")) return new CallState(MapOutput);
 

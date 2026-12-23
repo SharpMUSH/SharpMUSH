@@ -108,6 +108,24 @@ public class CompassLayoutTests
 	}
 
 	[Test]
+	public async Task ARoomItsExitsPutOnAStoredOneMovesOut()
+	{
+		var layout = new MapLayout(Map("Attic out> Barn, Cellar e Attic, Attic e Dairy",
+			new() { ["Barn"] = [0, 0, 0], ["Cellar"] = [-1, 0, 0], ["Dairy"] = [1, 0, 0] }));
+
+		await NoRoomIsOnAnother(layout);
+		await Assert.That(Cells(layout)["Barn"]).IsEqualTo((0.0, 0.0, 0));
+	}
+
+	[Test]
+	public async Task RoomsStoredAtTheEdgeOfWhatANumberHoldsArePlaced()
+	{
+		var layout = new MapLayout(Map("Gate e Tower, Tower n Beacon", new() { ["Gate"] = [int.MaxValue - 2, 0, 0], ["Tower"] = [int.MaxValue, 0, 0] }));
+
+		await Assert.That(layout.Rooms.Count).IsEqualTo(3);
+	}
+
+	[Test]
 	public async Task ALargeRoomPushesItsNeighboursOut()
 	{
 		var layout = new MapLayout(Map("Arena e Tunnel, Arena n Stands, Tunnel e Street", sizes: new() { ["Arena"] = [2, 2] }));

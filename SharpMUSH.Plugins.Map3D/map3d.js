@@ -854,7 +854,9 @@ class Map3D {
 			if (!path) continue;
 			const on = lit.has(`${a}>${b}`) || lit.has(`${b}>${a}`), look = on ? [accent, 1, LIT_BEHIND] : [plain, between(from.level, to.level)];
 			for (let i = 1; i < path.length; i++) beam(path[i - 1], path[i], on ? 0.1 : 0.05, ...look);
-			if (!both) chevron(...path.slice(path.length / 2 - 1, path.length / 2 + 1), ...look);
+			// An arch's pieces are short, so its chevron lies along the middle three.
+			const middle = path.length / 2, each = over ? 1 : 0;
+			if (!both) chevron(path[middle - 1 - each], path[middle + each], ...look);
 		}
 		for (const level of this.levels) {
 			for (const { x, y, tx, ty, tz, kind } of level.cells?.links ?? []) {

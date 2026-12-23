@@ -161,4 +161,43 @@ public class RoomDrawingTests
 		await Assert.That(drawing.Text).IsEqualTo("[@]-[~]-[$]-[F]");
 		await Assert.That(drawing.Kinds).IsEquivalentTo(new[] { new DrawnKind("F", "Forest"), new DrawnKind("~", "Open water"), new DrawnKind("$", "Shop") });
 	}
+
+	[Test]
+	[Arguments(MapSpaces.Hex, "    [N];     |;[N]  |  [N];   \\ | /;    [@];   / | \\;[S]  |  [S];     |;    [S]")]
+	[Arguments(MapSpaces.PointyHex, "    [N]     [N];       \\   /;[W]-----[@]-----[E];       /   \\;    [S]     [S]")]
+	public async Task AHexMapsExitsLeadTheWayTheyAreNamed(string space, string expected)
+	{
+		var ways = space == MapSpaces.Hex
+			? "Middle n North, Middle ne Northeast, Middle se Southeast, Middle s South, Middle sw Southwest, Middle nw Northwest"
+			: "Middle ne Northeast, Middle e East, Middle se Southeast, Middle sw Southwest, Middle w West, Middle nw Northwest";
+		var drawing = Draw(Map(ways) with { Space = new(space, -5, -5, 5, 5, [0]) });
+		await Assert.That(drawing.Text).IsEqualTo(expected.Replace(';', '\n'));
+		await Assert.That(drawing.Exits).IsEmpty();
+	}
+
+	[Test]
+	public async Task AnExitToARoomHiddenUnderAnotherIsListed()
+	{
+		var drawing = Draw(Map("Gate e Cellar", MapKinds.Coordinates, new() { ["Gate"] = [0, 0], ["Shop"] = [1, 0], ["Cellar"] = [1, 0] }));
+		await Assert.That(drawing.Text).IsEqualTo("[@] {S}");
+		await Assert.That(drawing.Hidden).IsEquivalentTo(["#3"]);
+		await Assert.That(drawing.Exits).IsEquivalentTo([("#1", "#3")]);
+	}
+
+	[Test]
+	[Arguments(1_000_000)]
+	[Arguments(int.MaxValue)]
+	[Arguments(1e300)]
+	public async Task ARoomStoredVeryFarAwayDoesNotStopTheDrawing(double far)
+	{
+		var drawing = Draw(Map("Gate e Tower, Gate n Square, Tower e Beacon", at: new() { ["Gate"] = [0, 0], ["Tower"] = [far, 0], ["Beacon"] = [far, far] }));
+		await Assert.That(drawing.Text).Contains("[@]").And.Contains("[S]");
+	}
+
+	[Test]
+	public async Task ALargeRoomCutOffByTheDrawingKeepsItsCharacter()
+	{
+		var drawing = Draw(Map("", at: new() { ["Hall"] = [0, 0] }, sizes: new() { ["Hall"] = [2, 1] }), width: 3, height: 3);
+		await Assert.That(drawing.Text).IsEqualTo("[ @");
+	}
 }

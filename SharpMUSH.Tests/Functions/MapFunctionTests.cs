@@ -45,6 +45,7 @@ public class MapFunctionTests
 		await Assert.That(await Eval($"mapdraw({gate})")).IsEqualTo("[@]-[$]");
 		await Assert.That(await Eval($"mapdraw({shop},20,5,X)")).IsEqualTo("[ ]-[X]");
 		await Assert.That(await Eval($"mapdraw({cellar})")).IsEqualTo("[@]");
+		await Assert.That(await Eval($"mapdraw({cellar},,,😀😀)")).IsEqualTo("[😀]");
 		await Assert.That(await Eval($"mapdraw({gate},3,3)")).IsEqualTo("[@]");
 	}
 

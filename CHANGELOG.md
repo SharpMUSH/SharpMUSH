@@ -29,7 +29,7 @@ Two version numbers matter:
   exit that contradicts the others is a dashed curve, and goes over the rooms in the 3D view. A room dug on a compass map stores coordinates
   only when the map would otherwise draw it in another cell than the one chosen. **Clear place** removes the ones a room has.
 - `+map` (world-map 1.5.0) places the rooms of a compass map as the World map does, so none is left out for want of a
-  cell. A longer exit is a longer line. It draws up to 80 by 25 characters, fewer on a narrower client. Exits it cannot
+  cell. A longer exit is a longer line, and on a hex map exits slant as the hexagons do. It draws up to 80 by 25 characters, fewer on a narrower client. Exits it cannot
   draw, and rooms a builder stored on one cell, are listed under it.
 
 ## [1.3.0] - 2026-12-22
