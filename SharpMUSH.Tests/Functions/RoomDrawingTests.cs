@@ -45,7 +45,7 @@ public class RoomDrawingTests
 	public async Task RoomsThatWouldShareACellAreDrawnApart()
 	{
 		var drawing = Draw(Map("Gate n Square, Square e Market, Market s Mill, Mill w Alley, Alley w Yard, Yard n Forge, Alley s Dock, Dock e Pier"));
-		await Assert.That(drawing.Text).IsEqualTo(Lines(
+		await Assert.That(drawing.Text().ToPlainText()).IsEqualTo(Lines(
 			"[F]",
 			" |",
 			" |  [S]-----[M]",
@@ -57,14 +57,14 @@ public class RoomDrawingTests
 			"    [@]"));
 		await Assert.That(drawing.Rooms.Count).IsEqualTo(9);
 		await Assert.That(drawing.Hidden).IsEmpty();
-		await Assert.That(drawing.Exits).IsEmpty();
+		await Assert.That(drawing.Missed).IsEmpty();
 	}
 
 	[Test]
 	public async Task ALoopIsClosedByALongerExit()
 	{
 		var drawing = Draw(Map("Inn e Baker, Baker e Smith, Smith e Bank, Bank s Court, Court s Jail, Jail w Church, Church n Park, Park n Inn"));
-		await Assert.That(drawing.Text).IsEqualTo(Lines(
+		await Assert.That(drawing.Text().ToPlainText()).IsEqualTo(Lines(
 			"[@]-[B]-[S]-[B]",
 			" |           |",
 			"[P]         [C]",
@@ -76,15 +76,15 @@ public class RoomDrawingTests
 	public async Task AnExitThatContradictsTheOthersIsListedInsteadOfDrawn()
 	{
 		var drawing = Draw(Map("Gate n Square, Square e Market, Market s Mill, Gate e Mill, Mill s> Square"));
-		await Assert.That(drawing.Text).IsEqualTo(Lines("[S]-[M]", " |   |", "[@]-[M]"));
-		await Assert.That(drawing.Exits).IsEquivalentTo(new[] { ("#4", "#2") });
+		await Assert.That(drawing.Text().ToPlainText()).IsEqualTo(Lines("[S]-[M]", " |   |", "[@]-[M]"));
+		await Assert.That(drawing.Missed).IsEquivalentTo(new[] { ("#4", "#2") });
 	}
 
 	[Test]
 	public async Task RoomsStoredOnOneCellShareIt()
 	{
 		var drawing = Draw(Map("", MapKinds.Coordinates, new() { ["Gate"] = [0, 0], ["Vault"] = [0, 0], ["Barn"] = [1, 1] }));
-		await Assert.That(drawing.Text).IsEqualTo(Lines("    [B]", "", "{@}"));
+		await Assert.That(drawing.Text().ToPlainText()).IsEqualTo(Lines("    [B]", "", "{@}"));
 		await Assert.That(drawing.Hidden).IsEquivalentTo(new[] { "#2" });
 	}
 
@@ -92,16 +92,16 @@ public class RoomDrawingTests
 	public async Task ALargeRoomCoversEveryCellItHas()
 	{
 		var drawing = Draw(Map("Gate e Hall", MapKinds.Coordinates, new() { ["Gate"] = [0, 0], ["Hall"] = [1, 0] }, new() { ["Hall"] = [2, 2] }));
-		await Assert.That(drawing.Text).IsEqualTo(Lines("    [     ]", "    [  H  ]", "[@]-[     ]"));
+		await Assert.That(drawing.Text().ToPlainText()).IsEqualTo(Lines("    [     ]", "    [  H  ]", "[@]-[     ]"));
 	}
 
 	[Test]
 	public async Task OnlyTheLevelOfTheCentreIsDrawn()
 	{
 		var map = Map("Gate e Hall, Hall u Loft, Loft e Attic");
-		await Assert.That(Draw(map).Text).IsEqualTo("[@]-[H]");
+		await Assert.That(Draw(map).Text().ToPlainText()).IsEqualTo("[@]-[H]");
 		var above = Draw(map, "#3");
-		await Assert.That(above.Text).IsEqualTo("[@]-[A]");
+		await Assert.That(above.Text().ToPlainText()).IsEqualTo("[@]-[A]");
 		await Assert.That(above.Level).IsEqualTo(1);
 	}
 
@@ -111,10 +111,10 @@ public class RoomDrawingTests
 		var street = string.Join(", ", Enumerable.Range(0, 60).Select(at => $"R{at} e R{at + 1}"));
 		var drawing = Draw(Map(street), "#31", width: 40, height: 9);
 		// The exits that go on past the edge are drawn up to it.
-		await Assert.That(drawing.Text).Contains("[@]").And.EndsWith("[R]").And.StartsWith("[R]-");
-		await Assert.That(drawing.Text.Length).IsLessThanOrEqualTo(40);
+		await Assert.That(drawing.Text().ToPlainText()).Contains("[@]").And.EndsWith("[R]").And.StartsWith("[R]-");
+		await Assert.That(drawing.Text().ToPlainText().Length).IsLessThanOrEqualTo(40);
 		await Assert.That(drawing.Rooms.Count).IsEqualTo(10);
-		await Assert.That(drawing.Rooms).Contains("#31");
+		await Assert.That(drawing.Rooms.Select(room => room.Id)).Contains("#31");
 	}
 
 	[Test]
@@ -124,18 +124,18 @@ public class RoomDrawingTests
 		var turns = new[] { "n", "e", "s", "w", "w", "n", "e", "e", "s", "s", "w", "n" };
 		var ways = string.Join(", ", Enumerable.Range(0, 200).Select(at => $"R{at} {turns[at % turns.Length]} R{at + 1}"));
 		var drawing = Draw(Map(ways), "#100", width: 80, height: 21);
-		var lines = drawing.Text.Split('\n');
+		var lines = drawing.Text().ToPlainText().Split('\n');
 		await Assert.That(lines.Length).IsLessThanOrEqualTo(21);
 		await Assert.That(lines.Max(line => line.Length)).IsLessThanOrEqualTo(80);
 		await Assert.That(drawing.Hidden).IsEmpty();
-		await Assert.That(drawing.Text.Count(c => c == '[')).IsEqualTo(drawing.Rooms.Count);
+		await Assert.That(drawing.Text().ToPlainText().Count(c => c == '[')).IsEqualTo(drawing.Rooms.Count);
 	}
 
 	[Test]
 	public async Task ARoomOfAPictureMapMovesToAFreeCell()
 	{
 		var drawing = Draw(Map("Ford e Shed", MapKinds.Graph, new() { ["Ford"] = [400, 300], ["Shed"] = [420, 290] }));
-		await Assert.That(drawing.Text).IsEqualTo("[@]-[S]");
+		await Assert.That(drawing.Text().ToPlainText()).IsEqualTo("[@]-[S]");
 		await Assert.That(drawing.Hidden).IsEmpty();
 	}
 
@@ -158,8 +158,8 @@ public class RoomDrawingTests
 			],
 		};
 		var drawing = Draw(map);
-		await Assert.That(drawing.Text).IsEqualTo("[@]-[~]-[$]-[F]");
-		await Assert.That(drawing.Kinds).IsEquivalentTo(new[] { new DrawnKind("F", "Forest"), new DrawnKind("~", "Open water"), new DrawnKind("$", "Shop") });
+		await Assert.That(drawing.Text().ToPlainText()).IsEqualTo("[@]-[~]-[$]-[F]");
+		await Assert.That(drawing.Kinds.Select(kind => (kind.Char, kind.Label))).IsEquivalentTo(new[] { ("F", "Forest"), ("~", "Open water"), ("$", "Shop") });
 	}
 
 	[Test]
@@ -171,17 +171,17 @@ public class RoomDrawingTests
 			? "Middle n North, Middle ne Northeast, Middle se Southeast, Middle s South, Middle sw Southwest, Middle nw Northwest"
 			: "Middle ne Northeast, Middle e East, Middle se Southeast, Middle sw Southwest, Middle w West, Middle nw Northwest";
 		var drawing = Draw(Map(ways) with { Space = new(space, -5, -5, 5, 5, [0]) });
-		await Assert.That(drawing.Text).IsEqualTo(expected.Replace(';', '\n'));
-		await Assert.That(drawing.Exits).IsEmpty();
+		await Assert.That(drawing.Text().ToPlainText()).IsEqualTo(expected.Replace(';', '\n'));
+		await Assert.That(drawing.Missed).IsEmpty();
 	}
 
 	[Test]
 	public async Task AnExitToARoomHiddenUnderAnotherIsListed()
 	{
 		var drawing = Draw(Map("Gate e Cellar", MapKinds.Coordinates, new() { ["Gate"] = [0, 0], ["Shop"] = [1, 0], ["Cellar"] = [1, 0] }));
-		await Assert.That(drawing.Text).IsEqualTo("[@] {S}");
+		await Assert.That(drawing.Text().ToPlainText()).IsEqualTo("[@] {S}");
 		await Assert.That(drawing.Hidden).IsEquivalentTo(["#3"]);
-		await Assert.That(drawing.Exits).IsEquivalentTo([("#1", "#3")]);
+		await Assert.That(drawing.Missed).IsEquivalentTo([("#1", "#3")]);
 	}
 
 	[Test]
@@ -191,13 +191,13 @@ public class RoomDrawingTests
 	public async Task ARoomStoredVeryFarAwayDoesNotStopTheDrawing(double far)
 	{
 		var drawing = Draw(Map("Gate e Tower, Gate n Square, Tower e Beacon", at: new() { ["Gate"] = [0, 0], ["Tower"] = [far, 0], ["Beacon"] = [far, far] }));
-		await Assert.That(drawing.Text).Contains("[@]").And.Contains("[S]");
+		await Assert.That(drawing.Text().ToPlainText()).Contains("[@]").And.Contains("[S]");
 	}
 
 	[Test]
 	public async Task ALargeRoomCutOffByTheDrawingKeepsItsCharacter()
 	{
 		var drawing = Draw(Map("", at: new() { ["Hall"] = [0, 0] }, sizes: new() { ["Hall"] = [2, 1] }), width: 3, height: 3);
-		await Assert.That(drawing.Text).IsEqualTo("[ @");
+		await Assert.That(drawing.Text().ToPlainText()).IsEqualTo("[ @");
 	}
 }

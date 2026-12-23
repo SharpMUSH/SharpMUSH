@@ -42,11 +42,11 @@ public class MapFunctionTests
 	{
 		var (_, gate, shop, cellar) = await Town();
 
-		await Assert.That(await Eval($"mapdraw({gate})")).IsEqualTo("[@]-[$]");
+		await Assert.That(await Eval($"mapdraw({gate})")).IsEqualTo("[ ]-[$]");
 		await Assert.That(await Eval($"mapdraw({shop},20,5,X)")).IsEqualTo("[ ]-[X]");
-		await Assert.That(await Eval($"mapdraw({cellar})")).IsEqualTo("[@]");
+		await Assert.That(await Eval($"mapdraw({cellar},,,@)")).IsEqualTo("[@]");
 		await Assert.That(await Eval($"mapdraw({cellar},,,😀😀)")).IsEqualTo("[😀]");
-		await Assert.That(await Eval($"mapdraw({gate},3,3)")).IsEqualTo("[@]");
+		await Assert.That(await Eval($"mapdraw({gate},3,3,@)")).IsEqualTo("[@]");
 	}
 
 	[Test]
@@ -54,13 +54,41 @@ public class MapFunctionTests
 	{
 		var (_, gate, shop, _) = await Town();
 
-		var json = $"mapdraw({gate},,,,json)";
+		var json = $"mapdraw({gate},,,@,json)";
 		await Assert.That(await Eval($"json_query({json},extract,$.text)")).IsEqualTo("[@]-[$]");
 		await Assert.That(await Eval($"json_query({json},get,level)")).IsEqualTo("0");
-		await Assert.That(await Eval($"json_query({json},get,rooms)")).IsEqualTo($"[\"{gate.Split(':')[0]}\",\"{shop.Split(':')[0]}\"]");
+		await Assert.That(await Eval($"json_query({json},get,rooms)")).IsEqualTo(
+			$$"""[{"id":"{{gate.Split(':')[0]}}","char":"@","x":0,"y":0},{"id":"{{shop.Split(':')[0]}}","char":"$","x":1,"y":0,"type":"shop"}]""");
 		await Assert.That(await Eval($"json_query({json},get,hidden)")).IsEqualTo("[]");
 		await Assert.That(await Eval($"json_query({json},get,exits)")).IsEqualTo("[]");
-		await Assert.That(await Eval($"json_query({json},get,kinds)")).IsEqualTo("[{\"char\":\"$\",\"label\":\"Market stall\"}]");
+		await Assert.That(await Eval($"json_query({json},get,kinds)")).IsEqualTo("""[{"type":"shop","char":"$","label":"Market stall"}]""");
+	}
+
+	[Test]
+	public async Task FieldsAreReadAsTheWorldFunctionsReadThem()
+	{
+		var (_, gate, shop, _) = await Town();
+		var (gateId, shopId) = (gate.Split(':')[0], shop.Split(':')[0]);
+
+		await Assert.That(await Eval($"mapdraw({gate},,,,rooms)")).IsEqualTo($"{gateId} {shopId}");
+		await Assert.That(await Eval($"mapdraw({gate},,,,rooms,/)")).IsEqualTo($"{gateId}/{shopId}");
+		await Assert.That(await Eval($"mapdraw({gate},,,@,level kinds text)")).IsEqualTo("0|shop|[@]-[$]");
+		await Assert.That(await Eval($"mapdraw({gate},,,@,json level kinds)")).IsEqualTo(
+			"""{"level":0,"kinds":[{"type":"shop","char":"$","label":"Market stall"}]}""");
+	}
+
+	[Test]
+	public async Task AttributesDrawTheRoomsAndTheExits()
+	{
+		var (map, gate, _, _) = await Town();
+		await God($"&FUN`WAY {map}=[if(%2,=,%1)]");
+
+		await Assert.That(await Eval($"mapdraw({gate},,,@,,,#lambda/<\\%1>)")).IsEqualTo("<@>-<$>");
+		await Assert.That(await Eval($"mapdraw({gate},,,,,,#lambda/\\%2\\%4\\%5\\%6,,!)")).IsEqualTo("31!-sho");
+		await Assert.That(await Eval($"mapdraw({gate},,,@,,,,{map}/FUN`WAY)")).IsEqualTo("[@]=[$]");
+		await Assert.That(await Eval($"mapdraw({gate},,,@,,,,#lambda/two)")).IsEqualTo("[@]-[$]")
+			.Because("a character of a line stays one column wide");
+		await Assert.That(await Eval($"mapdraw({gate},,,@,,,#lambda/界)")).IsEqualTo("界 -界");
 	}
 
 	[Test]
@@ -71,9 +99,9 @@ public class MapFunctionTests
 
 		await Assert.That(await Eval($"mapdraw({loose})")).IsEqualTo("#-1 NOT ON A MAP");
 		await Assert.That(await Eval($"mapdraw({map})")).StartsWith("#-1");
-		await Assert.That(await Eval($"mapdraw({gate},2)")).IsEqualTo("#-1 SIZE MUST BE 3 TO 500");
-		await Assert.That(await Eval($"mapdraw({gate},80,wide)")).IsEqualTo("#-1 SIZE MUST BE 3 TO 500");
-		await Assert.That(await Eval($"mapdraw({gate},,,,xml)")).IsEqualTo("#-1 OUTPUT MUST BE TEXT OR JSON");
+		await Assert.That(await Eval($"mapdraw({gate},2)")).IsEqualTo("#-1 BAD WIDTH");
+		await Assert.That(await Eval($"mapdraw({gate},80,wide)")).IsEqualTo("#-1 BAD HEIGHT");
+		await Assert.That(await Eval($"mapdraw({gate},,,,xml)")).IsEqualTo("#-1 BAD FIELD");
 		await God($"&MAP`KIND {map}=coordinates");
 		await Assert.That(await Eval($"mapdraw({gate})")).IsEqualTo("#-1 NO PLACE ON THE MAP");
 	}

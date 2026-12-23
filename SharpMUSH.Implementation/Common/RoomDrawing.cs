@@ -1,26 +1,64 @@
 using System.Globalization;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.Maps;
+using SharpMUSH.Library.Markup;
 
 namespace SharpMUSH.Implementation.Common;
 
-/// <summary>A kind of room on a drawing: the character it is drawn as, and what the map calls it.</summary>
-public sealed record DrawnKind(string Char, string Label);
+/// <summary>A kind of room on a drawing: its type, the character it is drawn as, what the map calls it and its tone, if any.</summary>
+public sealed record DrawnKind(string Type, string Char, string Label, string? Tone);
+
+/// <summary>A room of a drawing.</summary>
+/// <param name="Char">The character inside it: the mark for the centre, when there is one, else its kind's.</param>
+/// <param name="X">Its south-west cell, x to the east and y to the north.</param>
+/// <param name="Width">How many characters wide it is drawn, and <paramref name="Lines"/> how many lines tall.</param>
+public sealed record DrawnRoom(string Id, DrawnKind? Kind, string Char, int X, int Y, int Width, int Lines);
+
+/// <summary>An exit of a drawing, the exit the same way back when there is one, and a character its line is made of.</summary>
+public sealed record DrawnExit(string Id, string? Back, char Char);
 
 /// <summary>
 /// A map of rooms drawn as text: a room is <c>[ ]</c> with its kind's character inside, four characters and two lines from
 /// the next, and an exit is a line of <c>-</c>, <c>|</c>, <c>/</c> and <c>\</c> as long as the way between its rooms. Lines
 /// that cross are <c>+</c>, or <c>X</c> when one is a diagonal. Braces, <c>{ }</c>, mark a cell more than one room is stored on.
 /// </summary>
-/// <param name="Text">The drawing, lines joined by a new line, no wider or taller than asked for.</param>
-/// <param name="Level">The level drawn: the one the centre room is on.</param>
-/// <param name="Rooms">The dbrefs of the rooms drawn, the lowest first.</param>
-/// <param name="Hidden">The rooms in view that are not drawn, because another is stored on their cell.</param>
-/// <param name="Exits">The rooms at each end of an exit that could not be drawn, both of them being in view.</param>
-/// <param name="Kinds">The kinds of the rooms drawn other than the centre, by label.</param>
-public sealed record RoomDrawing(string Text, int Level, IReadOnlyList<string> Rooms, IReadOnlyList<string> Hidden,
-	IReadOnlyList<(string From, string To)> Exits, IReadOnlyList<DrawnKind> Kinds)
+public sealed class RoomDrawing
 {
+	private readonly Canvas _canvas;
+	private readonly List<(DrawnRoom Room, Box Box, bool Stacked)> _boxes;
+
+	private RoomDrawing(Canvas canvas, List<(DrawnRoom Room, Box Box, bool Stacked)> boxes) => (_canvas, _boxes) = (canvas, boxes);
+
+	/// <summary>The level drawn: the one the centre room is on.</summary>
+	public required int Level { get; init; }
+
+	/// <summary>The rooms drawn, by dbref, the lowest first.</summary>
+	public IReadOnlyList<DrawnRoom> Rooms => [.. _boxes.Select(box => box.Room)];
+
+	/// <summary>The rooms in view that are not drawn, because another is stored on their cell.</summary>
+	public required IReadOnlyList<string> Hidden { get; init; }
+
+	/// <summary>The rooms at each end of an exit that could not be drawn, both of them being in view.</summary>
+	public required IReadOnlyList<(string From, string To)> Missed { get; init; }
+
+	/// <summary>The kinds of the rooms drawn, but for one under the mark, by label.</summary>
+	public required IReadOnlyList<DrawnKind> Kinds { get; init; }
+
+	/// <summary>The exits with a character in view, once for each character their line is made of.</summary>
+	public IReadOnlyList<DrawnExit> Strokes => _canvas.Strokes;
+
+	/// <summary>
+	/// The drawing, lines joined by a new line, no wider or taller than asked for. <paramref name="rooms"/> draws a room its
+	/// own way, fitted to its width and lines, and <paramref name="strokes"/> a character of an exit; one with none is plain.
+	/// </summary>
+	public MString Text(IReadOnlyDictionary<string, MString>? rooms = null, IReadOnlyDictionary<DrawnExit, MString>? strokes = null)
+	{
+		_canvas.Clear();
+		_canvas.DrawLines(strokes);
+		foreach (var (room, box, stacked) in _boxes) _canvas.Draw(box.X, box.Top, box.Width, box.Height, room.Char, stacked, rooms?.GetValueOrDefault(room.Id));
+		return _canvas.Text();
+	}
+
 	/// <summary>How many characters and lines there are from one cell to the next.</summary>
 	private const int CellWidth = 4;
 	private const int CellHeight = 2;
@@ -48,7 +86,8 @@ public sealed record RoomDrawing(string Text, int Level, IReadOnlyList<string> R
 	/// <summary>
 	/// Draws the rooms of <paramref name="map"/> on the level of room <paramref name="centre"/>, in at most
 	/// <paramref name="width"/> by <paramref name="height"/> characters. A map that fits is drawn whole; a larger one is
-	/// drawn around the centre. Null when the map does not place that room.
+	/// drawn around the centre. The centre has <paramref name="mark"/> in it, unless that is empty. Null when the map does not
+	/// place that room.
 	/// </summary>
 	public static RoomDrawing? Of(MapDto map, string centre, int width, int height, string mark)
 	{
@@ -72,31 +111,38 @@ public sealed record RoomDrawing(string Text, int Level, IReadOnlyList<string> R
 		var known = boxes.ToDictionary(box => box.Id);
 		var joined = new HashSet<(string, string)>();
 		var missed = new List<(Box From, Box To)>();
+		var back = map.Exits.Where(exit => exit.Destination is not null).GroupBy(exit => (exit.Source, exit.Destination!)).ToDictionary(way => way.Key, way => way.First().Id);
 		var pairs = map.Exits
 			.Where(exit => exit.Destination is { } to && to != exit.Source && known.ContainsKey(exit.Source) && known.ContainsKey(to))
-			.Select(exit => (From: known[exit.Source], To: known[exit.Destination!], Strays: strays.Contains(exit.Id)))
+			.Select(exit => (From: known[exit.Source], To: known[exit.Destination!], Strays: strays.Contains(exit.Id), exit.Id))
 			.Where(pair => InView(pair.From) || InView(pair.To))
 			.OrderBy(pair => pair.Strays).ThenBy(pair => Distance(pair.From, pair.To)).ThenBy(pair => Number(pair.From.Id)).ThenBy(pair => Number(pair.To.Id));
-		foreach (var (from, to, stray) in pairs)
+		foreach (var (from, to, stray, id) in pairs)
 		{
 			if (!joined.Add(Number(from.Id) < Number(to.Id) ? (from.Id, to.Id) : (to.Id, from.Id))) continue;
-			if (stray || !Drawable(from, to) || !Ways(from, to).Any(way => canvas.Draw(way, cell => taken.ContainsKey(cell)))) missed.Add((from, to));
+			if (stray || !Drawable(from, to) || !Ways(from, to).Any(way => canvas.Draw(way, cell => taken.ContainsKey(cell), id, back.GetValueOrDefault((to.Id, from.Id))))) missed.Add((from, to));
 		}
 
-		var glyphs = map.Legend.ToDictionary(entry => entry.Type, entry => new DrawnKind(Glyph(entry), entry.Label));
+		var glyphs = map.Legend.ToDictionary(entry => entry.Type, entry => new DrawnKind(entry.Type, Glyph(entry), entry.Label, entry.Tone));
 		var drawn = shown.Values.Where(InView).OrderBy(box => Number(box.Id)).ToList();
 		var stacked = hidden.SelectMany(box => box.Cells).Where(taken.ContainsKey).Select(cell => taken[cell].Id).ToHashSet();
-		foreach (var box in drawn) canvas.Draw(box.X, box.Top, box.Width, box.Height, box == here ? mark : Kind(box)?.Char ?? " ", stacked.Contains(box.Id));
-		return new(canvas.ToString(), level, [.. drawn.Select(box => box.Id)],
-			[.. hidden.Where(InView).Select(box => box.Id)],
-			[.. missed.Where(pair => InView(pair.From) && InView(pair.To)).Select(pair => (pair.From.Id, pair.To.Id))],
-			[.. drawn.Where(box => box != here).Select(Kind).OfType<DrawnKind>().Distinct().OrderBy(kind => kind.Label, StringComparer.OrdinalIgnoreCase)]);
+		var rooms = drawn.Select(box => (new DrawnRoom(box.Id, Kind(box), Marked(box) ? mark : Kind(box)?.Char ?? " ", box.X, box.Y,
+			box.Width * CellWidth - 1, box.Height * CellHeight - 1), box, stacked.Contains(box.Id))).ToList();
+		return new(canvas, rooms)
+		{
+			Level = level,
+			Hidden = [.. hidden.Where(InView).Select(box => box.Id)],
+			Missed = [.. missed.Where(pair => InView(pair.From) && InView(pair.To)).Select(pair => (pair.From.Id, pair.To.Id))],
+			Kinds = [.. drawn.Where(box => !Marked(box)).Select(Kind).OfType<DrawnKind>().Distinct().OrderBy(kind => kind.Label, StringComparer.OrdinalIgnoreCase)],
+		};
+
+		bool Marked(Box box) => box == here && mark.Length > 0;
 
 		bool Drawable(Box from, Box to) => shown.ContainsKey(from.Id) && shown.ContainsKey(to.Id) && Distance(from, to) <= LongestDrawn;
 
 		DrawnKind? Kind(Box box) => box.Room.Environment is not { } type ? null
 			: glyphs.TryGetValue(type, out var listed) ? listed
-			: new(type[..1].ToUpperInvariant(), type);
+			: new(type, type[..1].ToUpperInvariant(), type, null);
 	}
 
 	/// <summary>The rooms on the centre's level, the centre first and then by dbref, and the exits that lead another way than their name says.</summary>
@@ -212,11 +258,21 @@ public sealed record RoomDrawing(string Text, int Level, IReadOnlyList<string> R
 	/// <summary>The characters of a drawing whose top-left cell is (<paramref name="left"/>, <paramref name="top"/>).</summary>
 	private sealed class Canvas(int left, int top, int columns, int rows)
 	{
-		private readonly string[][] _lines =
-			[.. Enumerable.Range(0, rows * CellHeight - 1).Select(_ => Enumerable.Repeat(" ", columns * CellWidth - 1).ToArray())];
+		/// <summary>What stands at each character; null for none, and empty text after one two columns wide.</summary>
+		private readonly MString?[][] _lines = [.. Enumerable.Range(0, rows * CellHeight - 1).Select(_ => new MString?[columns * CellWidth - 1])];
 
-		/// <summary>The lines drawn so far, in view or not, so that one never runs along another.</summary>
-		private readonly Dictionary<(int Column, int Line), char> _marks = [];
+		/// <summary>The lines drawn so far, in view or not, so that one never runs along another, and the exit each is of.</summary>
+		private readonly Dictionary<(int Column, int Line), (char Char, DrawnExit? Exit)> _marks = [];
+
+		public IReadOnlyList<DrawnExit> Strokes =>
+			[.. _marks.Where(mark => InView(mark.Key.Column, mark.Key.Line)).Select(mark => mark.Value.Exit).OfType<DrawnExit>().Distinct()];
+
+		private bool InView(int column, int line) => line >= 0 && line < _lines.Length && column >= 0 && column < _lines[0].Length;
+
+		public void Clear()
+		{
+			foreach (var line in _lines) Array.Clear(line);
+		}
 
 		/// <summary>Where a line turns: one that crossed it there could not be told from it.</summary>
 		private readonly HashSet<(int Column, int Line)> _turns = [];
@@ -225,10 +281,10 @@ public sealed record RoomDrawing(string Text, int Level, IReadOnlyList<string> R
 		private (int Column, int Line) Middle((int X, int Y) cell) => ((cell.X - left) * CellWidth + 1, (top - cell.Y) * CellHeight);
 
 		/// <summary>
-		/// Draws a line through the middle of each of <paramref name="cells"/>. False, with nothing drawn, when a room stands
+		/// Lays a line through the middle of each of <paramref name="cells"/>. False, with nothing laid, when a room stands
 		/// on one between its ends or it would run along another line.
 		/// </summary>
-		public bool Draw(List<(int X, int Y)> cells, Func<(int X, int Y), bool> occupied)
+		public bool Draw(List<(int X, int Y)> cells, Func<(int X, int Y), bool> occupied, string exit, string? back)
 		{
 			var marks = new List<(int Column, int Line, char Mark, bool Turn)>();
 			for (var at = 1; at < cells.Count; at++)
@@ -251,15 +307,24 @@ public sealed record RoomDrawing(string Text, int Level, IReadOnlyList<string> R
 				else marks.Add(((column + endColumn) / 2, (line + endLine) / 2, mark, false));
 			}
 			if (marks.Any(mark => _marks.TryGetValue((mark.Column, mark.Line), out var other)
-				&& (other == mark.Mark || other is '+' or 'X' || mark.Turn || _turns.Contains((mark.Column, mark.Line))))) return false;
+				&& (other.Char == mark.Mark || other.Char is '+' or 'X' || mark.Turn || _turns.Contains((mark.Column, mark.Line))))) return false;
 			foreach (var (column, line, mark, turn) in marks)
 			{
-				var crossed = !_marks.TryGetValue((column, line), out var other) ? mark : (mark, other) is ('-', '|') or ('|', '-') ? '+' : 'X';
-				_marks[(column, line)] = crossed;
+				// Where two cross belongs to neither.
+				_marks[(column, line)] = !_marks.TryGetValue((column, line), out var other) ? (mark, new(exit, back, mark))
+					: ((mark, other.Char) is ('-', '|') or ('|', '-') ? '+' : 'X', null);
 				if (turn) _turns.Add((column, line));
-				Put(column, line, crossed.ToString());
 			}
 			return true;
+		}
+
+		/// <summary>Draws the lines laid, with the text <paramref name="strokes"/> has for a character when that is one column wide.</summary>
+		public void DrawLines(IReadOnlyDictionary<DrawnExit, MString>? strokes)
+		{
+			foreach (var ((column, line), (mark, exit)) in _marks)
+			{
+				Put(column, line, exit is not null && strokes?.GetValueOrDefault(exit) is { DisplayWidth: 1 } own ? own : MarkupText.Plain(mark.ToString()));
+			}
 		}
 
 		private static char Stroke((int X, int Y) from, (int X, int Y) to) => (to.X - from.X, to.Y - from.Y) switch
@@ -269,35 +334,70 @@ public sealed record RoomDrawing(string Text, int Level, IReadOnlyList<string> R
 			var (dx, dy) => dx == dy ? '/' : '\\',
 		};
 
-		/// <summary>Draws a room over the lines that reach it, <paramref name="glyph"/> in its middle; a large one is brackets around all its cells.</summary>
-		public void Draw(int x, int roomTop, int width, int height, string glyph, bool stacked)
+		/// <summary>
+		/// Draws a room over the lines that reach it, <paramref name="glyph"/> in its middle; a large one is brackets around all
+		/// its cells. With <paramref name="own"/>, that text fills the room instead, a line for a line, each in the middle.
+		/// </summary>
+		public void Draw(int x, int roomTop, int width, int height, string glyph, bool stacked, MString? own)
 		{
 			var (column, first) = Middle((x, roomTop));
 			var (start, end) = (column - 1, column + (width - 1) * CellWidth + 1);
 			var (last, middle) = (first + (height - 1) * CellHeight, (start + end) / 2);
 			for (var line = first; line <= last; line++)
 			{
-				Put(start, line, stacked ? "{" : "[");
-				for (var each = start + 1; each < end; each++) Put(each, line, " ");
-				Put(end, line, stacked ? "}" : "]");
+				for (var each = start; each <= end; each++) Put(each, line, MarkupText.Space);
+				if (own is not null) continue;
+				Put(start, line, MarkupText.Plain(stacked ? "{" : "["));
+				Put(end, line, MarkupText.Plain(stacked ? "}" : "]"));
 			}
-			// A room cut off by the side of the drawing keeps its character on the part in view.
-			Put(Math.Clamp(middle, 0, _lines[0].Length - 1), Math.Clamp((first + last) / 2, 0, _lines.Length - 1), glyph);
+			if (own is null)
+			{
+				// A room cut off by the side of the drawing keeps its character on the part in view.
+				Put(Math.Clamp(middle, 0, _lines[0].Length - 1), Math.Clamp((first + last) / 2, 0, _lines.Length - 1), MarkupText.Plain(glyph));
+				return;
+			}
+			var texts = MushText.Split(MarkupText.Plain("\n"), own);
+			var above = Math.Max(0, (last - first + 1 - texts.Length) / 2);
+			for (var each = 0; each < texts.Length && first + above + each <= last; each++) Write(texts[each], start, end, first + above + each);
 		}
 
-		private void Put(int column, int line, string text)
+		/// <summary>Writes <paramref name="text"/> in the middle of the columns from <paramref name="start"/> to <paramref name="end"/>, as much as fits.</summary>
+		private void Write(MString text, int start, int end, int line)
 		{
-			if (line >= 0 && line < _lines.Length && column >= 0 && column < _lines[line].Length) _lines[line][column] = text;
+			var column = start + Math.Max(0, (end - start + 1 - text.DisplayWidth) / 2);
+			for (var at = 0; at < text.Length;)
+			{
+				var length = StringInfo.GetNextTextElementLength(text.Text, at);
+				var piece = text.Substring(at, length);
+				var wide = piece.DisplayWidth;
+				at += length;
+				if (wide == 0) continue;
+				if (column + wide - 1 > end) return;
+				if (InView(column, line) && InView(column + wide - 1, line))
+				{
+					Put(column, line, piece);
+					for (var each = 1; each < wide; each++) Put(column + each, line, MarkupText.Empty);
+				}
+				column += wide;
+			}
 		}
 
-		public override string ToString()
+		private void Put(int column, int line, MString text)
 		{
-			var lines = _lines.Select(line => string.Concat(line).TrimEnd()).ToList();
-			var filled = lines.Where(line => line.Length > 0).ToList();
-			if (filled.Count == 0) return string.Empty;
-			var indent = filled.Min(line => line.Length - line.TrimStart().Length);
-			return string.Join('\n', lines.SkipWhile(line => line.Length == 0).Reverse().SkipWhile(line => line.Length == 0).Reverse()
-				.Select(line => line.Length > indent ? line[indent..] : string.Empty));
+			if (InView(column, line)) _lines[line][column] = text;
+		}
+
+		/// <summary>What is drawn, without the empty lines and columns around it.</summary>
+		public MString Text()
+		{
+			var filled = _lines.Select(line => (First: Array.FindIndex(line, Drawn), Last: Array.FindLastIndex(line, Drawn))).ToList();
+			var (top, bottom) = (filled.FindIndex(line => line.First >= 0), filled.FindLastIndex(line => line.First >= 0));
+			if (top < 0) return MarkupText.Empty;
+			var indent = filled.Where(line => line.First >= 0).Min(line => line.First);
+			return MarkupText.Join(MarkupText.Plain("\n"), Enumerable.Range(top, bottom - top + 1).Select(line => MarkupText.Join(MarkupText.Empty,
+				_lines[line].Take(filled[line].Last + 1).Skip(indent).Select(piece => piece ?? MarkupText.Space))));
+
+			static bool Drawn(MString? piece) => piece is not null && !(piece.Text == " " && piece.Runs.Length == 0);
 		}
 	}
 }

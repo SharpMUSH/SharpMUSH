@@ -13,8 +13,9 @@ Two version numbers matter:
 
 - The one-click installer has a short address: `curl -fsSL https://get.sharpmush.com | sudo bash`. Opened in a
   browser it shows the install guide, and `https://get.sharpmush.com/install.sh` is always the script.
-- `mapdraw()` draws a map of rooms as text around a room, or gives the drawing and what is on it as JSON. See
-  `help mapdraw()`.
+- `mapdraw()` draws a map of rooms as text around a room, to use alone or inside `card()`, `areas()` and the other
+  layout functions. It can give the rooms and kinds drawn as lists or JSON, and call attributes of yours to draw each
+  room and exit. See `help mapdraw()`.
 
 ### Changed
 
