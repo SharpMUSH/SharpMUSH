@@ -9,6 +9,11 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Added
+
+- The one-click installer has a short address: `curl -fsSL https://get.sharpmush.com | sudo bash`. Opened in a
+  browser it shows the install guide, and `https://get.sharpmush.com/install.sh` is always the script.
+
 ### Changed
 
 - `+map` (world-map 1.5.0) shows when rooms share a cell: the one it draws is in braces, `{ }`, and the others are
