@@ -99,6 +99,12 @@ public sealed record MapRoomDto(string Id, string Name, double[]? Position, doub
 	/// </summary>
 	public string? Environment { get; init; }
 
+	/// <summary>
+	/// The room's picture as the viewer may read it: its <c>IMAGE`BANNER</c>, else its <c>IMAGE</c>, as stored; null when
+	/// it has neither. The portal shows only a site path or an https URL.
+	/// </summary>
+	public string? Picture { get; init; }
+
 	/// <summary>The room stands on a place of the map's <see cref="MapDto.Space"/>: the map's own ways lead to it.</summary>
 	public bool OnPlace { get; init; }
 
