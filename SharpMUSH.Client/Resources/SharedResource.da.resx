@@ -7342,17 +7342,11 @@
   <data name="NavMapSetPlace" xml:space="preserve">
     <value>Angiv placering</value>
   </data>
-  <data name="NavMapStray" xml:space="preserve">
-    <value>Tegnet en anden vej, som en stiplet linje: de andre udgange efterlader ingen plads til den.</value>
-  </data>
-  <data name="NavMapPlaceKept" xml:space="preserve">
-    <value>Dette rum har en fast placering, så dets udgange flytter det ikke.</value>
-  </data>
-  <data name="NavMapPlaceByExits" xml:space="preserve">
-    <value>Lad dets udgange placere det</value>
+  <data name="NavMapClearPlace" xml:space="preserve">
+    <value>Fjern placering</value>
   </data>
   <data name="NavMapPlanUnplace" xml:space="preserve">
-    <value>Lad udgangene placere {0}</value>
+    <value>Fjern placeringen af {0}</value>
   </data>
   <data name="NavMapSetSize" xml:space="preserve">
     <value>Angiv størrelse</value>

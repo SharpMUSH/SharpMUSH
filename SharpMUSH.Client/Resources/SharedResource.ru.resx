@@ -7342,17 +7342,11 @@
   <data name="NavMapSetPlace" xml:space="preserve">
     <value>Задать место</value>
   </data>
-  <data name="NavMapStray" xml:space="preserve">
-    <value>Нарисован в другую сторону, пунктиром: другие выходы не оставляют для него места.</value>
-  </data>
-  <data name="NavMapPlaceKept" xml:space="preserve">
-    <value>У этой комнаты задано место, поэтому выходы её не сдвигают.</value>
-  </data>
-  <data name="NavMapPlaceByExits" xml:space="preserve">
-    <value>Разместить по выходам</value>
+  <data name="NavMapClearPlace" xml:space="preserve">
+    <value>Убрать место</value>
   </data>
   <data name="NavMapPlanUnplace" xml:space="preserve">
-    <value>Разместить {0} по выходам</value>
+    <value>Убрать место: {0}</value>
   </data>
   <data name="NavMapSetSize" xml:space="preserve">
     <value>Задать размер</value>

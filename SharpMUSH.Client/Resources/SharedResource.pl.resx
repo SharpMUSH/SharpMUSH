@@ -7342,17 +7342,11 @@
   <data name="NavMapSetPlace" xml:space="preserve">
     <value>Ustaw położenie</value>
   </data>
-  <data name="NavMapStray" xml:space="preserve">
-    <value>Narysowane inaczej, linią przerywaną: pozostałe wyjścia nie zostawiają na nie miejsca.</value>
-  </data>
-  <data name="NavMapPlaceKept" xml:space="preserve">
-    <value>To pomieszczenie ma ustalone miejsce, więc wyjścia go nie przesuwają.</value>
-  </data>
-  <data name="NavMapPlaceByExits" xml:space="preserve">
-    <value>Umieść według wyjść</value>
+  <data name="NavMapClearPlace" xml:space="preserve">
+    <value>Usuń położenie</value>
   </data>
   <data name="NavMapPlanUnplace" xml:space="preserve">
-    <value>Umieść {0} według wyjść</value>
+    <value>Usuń położenie: {0}</value>
   </data>
   <data name="NavMapSetSize" xml:space="preserve">
     <value>Ustaw rozmiar</value>

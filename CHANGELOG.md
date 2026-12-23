@@ -16,11 +16,9 @@ Two version numbers matter:
 
 ### Changed
 
-- The World map draws a compass map whose rooms would share a cell with longer exits instead: every exit keeps its
-  direction, no room is drawn over another, and the drawing is the same wherever the reader stands. An exit the others
-  contradict is a dashed curve, and the room's panel says so. A room dug on a compass map is placed by its exit rather
-  than given stored coordinates, and a room that has them can be handed back to its exits.
-  Moving a room of a map placed by its exits keeps the nearest room where it is, so the move shows.
+- The World map gives every room on a compass map its own cell, by making exits longer where rooms would overlap. An
+  exit that contradicts the others is a dashed curve. A room dug next to another on a compass map stores no coordinates,
+  and **Clear place** removes the ones a room has.
 
 ## [1.3.0] - 2026-12-22
 

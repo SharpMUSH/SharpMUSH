@@ -7342,17 +7342,11 @@
   <data name="NavMapSetPlace" xml:space="preserve">
     <value>设置位置</value>
   </data>
-  <data name="NavMapStray" xml:space="preserve">
-    <value>以虚线画在别的方向：其他出口没有给它留出位置。</value>
-  </data>
-  <data name="NavMapPlaceKept" xml:space="preserve">
-    <value>此房间已设定位置，因此出口不会移动它。</value>
-  </data>
-  <data name="NavMapPlaceByExits" xml:space="preserve">
-    <value>按出口放置</value>
+  <data name="NavMapClearPlace" xml:space="preserve">
+    <value>清除位置</value>
   </data>
   <data name="NavMapPlanUnplace" xml:space="preserve">
-    <value>按出口放置 {0}</value>
+    <value>清除 {0} 的位置</value>
   </data>
   <data name="NavMapSetSize" xml:space="preserve">
     <value>设置大小</value>

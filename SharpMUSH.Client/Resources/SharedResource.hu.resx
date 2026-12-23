@@ -7342,17 +7342,11 @@
   <data name="NavMapSetPlace" xml:space="preserve">
     <value>Hely beállítása</value>
   </data>
-  <data name="NavMapStray" xml:space="preserve">
-    <value>Másfelé rajzolva, szaggatott vonallal: a többi kijárat nem hagy neki helyet.</value>
-  </data>
-  <data name="NavMapPlaceKept" xml:space="preserve">
-    <value>Ennek a szobának megadott helye van, ezért a kijáratai nem mozdítják el.</value>
-  </data>
-  <data name="NavMapPlaceByExits" xml:space="preserve">
-    <value>Elhelyezés a kijáratai szerint</value>
+  <data name="NavMapClearPlace" xml:space="preserve">
+    <value>Hely törlése</value>
   </data>
   <data name="NavMapPlanUnplace" xml:space="preserve">
-    <value>{0} elhelyezése a kijáratai szerint</value>
+    <value>{0} helyének törlése</value>
   </data>
   <data name="NavMapSetSize" xml:space="preserve">
     <value>Méret beállítása</value>

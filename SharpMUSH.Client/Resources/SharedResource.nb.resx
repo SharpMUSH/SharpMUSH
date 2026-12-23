@@ -7342,17 +7342,11 @@
   <data name="NavMapSetPlace" xml:space="preserve">
     <value>Angi plassering</value>
   </data>
-  <data name="NavMapStray" xml:space="preserve">
-    <value>Tegnet en annen vei, som en stiplet linje: de andre utgangene gir ikke plass til den.</value>
-  </data>
-  <data name="NavMapPlaceKept" xml:space="preserve">
-    <value>Dette rommet har en fast plassering, så utgangene flytter det ikke.</value>
-  </data>
-  <data name="NavMapPlaceByExits" xml:space="preserve">
-    <value>La utgangene plassere det</value>
+  <data name="NavMapClearPlace" xml:space="preserve">
+    <value>Fjern plassering</value>
   </data>
   <data name="NavMapPlanUnplace" xml:space="preserve">
-    <value>La utgangene plassere {0}</value>
+    <value>Fjern plasseringen av {0}</value>
   </data>
   <data name="NavMapSetSize" xml:space="preserve">
     <value>Angi størrelse</value>

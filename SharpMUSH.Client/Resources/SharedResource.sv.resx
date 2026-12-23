@@ -7342,17 +7342,11 @@
   <data name="NavMapSetPlace" xml:space="preserve">
     <value>Ange plats</value>
   </data>
-  <data name="NavMapStray" xml:space="preserve">
-    <value>Ritad åt ett annat håll, som en streckad linje: de andra utgångarna lämnar ingen plats för den.</value>
-  </data>
-  <data name="NavMapPlaceKept" xml:space="preserve">
-    <value>Det här rummet har en bestämd plats, så dess utgångar flyttar det inte.</value>
-  </data>
-  <data name="NavMapPlaceByExits" xml:space="preserve">
-    <value>Låt utgångarna placera det</value>
+  <data name="NavMapClearPlace" xml:space="preserve">
+    <value>Ta bort plats</value>
   </data>
   <data name="NavMapPlanUnplace" xml:space="preserve">
-    <value>Låt utgångarna placera {0}</value>
+    <value>Ta bort platsen för {0}</value>
   </data>
   <data name="NavMapSetSize" xml:space="preserve">
     <value>Ange storlek</value>

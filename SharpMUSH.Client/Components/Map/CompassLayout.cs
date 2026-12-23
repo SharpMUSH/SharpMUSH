@@ -210,9 +210,10 @@ internal sealed partial class CompassLayout
 
 		void Close(int room, bool bothWays)
 		{
-			foreach (var index in _at[room])
+			foreach (var index in _at[room].Where(index =>
+				_links[index].BothWays == bothWays && !aside[index] && !used[index] && _placed[_links[index].Other(room)]))
 			{
-				if (_links[index].BothWays == bothWays && !aside[index] && !used[index] && _placed[_links[index].Other(room)]) Hold(index);
+				Hold(index);
 			}
 		}
 
@@ -292,9 +293,8 @@ internal sealed partial class CompassLayout
 			if (odd < 0) return aside;
 			aside[odd] = true;
 			Forget(odd);
-			foreach (var index in across[odd].ToArray())
+			foreach (var index in across[odd].ToArray().Where(index => !aside[index] && ways[index]?.Contains(odd) == true))
 			{
-				if (aside[index] || ways[index]?.Contains(odd) != true) continue;
 				Forget(index);
 				Find(index);
 			}

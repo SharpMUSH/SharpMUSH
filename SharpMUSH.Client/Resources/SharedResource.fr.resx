@@ -6656,17 +6656,11 @@
   <data name="NavMapSetPlace" xml:space="preserve">
     <value>Définir la position</value>
   </data>
-  <data name="NavMapStray" xml:space="preserve">
-    <value>Dessinée autrement, en pointillés : les autres sorties ne lui laissent pas de place.</value>
-  </data>
-  <data name="NavMapPlaceKept" xml:space="preserve">
-    <value>Cette salle a un emplacement fixé, ses sorties ne la déplacent donc pas.</value>
-  </data>
-  <data name="NavMapPlaceByExits" xml:space="preserve">
-    <value>La placer d'après ses sorties</value>
+  <data name="NavMapClearPlace" xml:space="preserve">
+    <value>Effacer la position</value>
   </data>
   <data name="NavMapPlanUnplace" xml:space="preserve">
-    <value>Placer {0} d'après ses sorties</value>
+    <value>Effacer la position de {0}</value>
   </data>
   <data name="NavMapSetSize" xml:space="preserve">
     <value>Définir la taille</value>
