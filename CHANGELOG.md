@@ -13,6 +13,8 @@ Two version numbers matter:
 
 - The one-click installer has a short address: `curl -fsSL https://get.sharpmush.com | sudo bash`. Opened in a
   browser it shows the install guide, and `https://get.sharpmush.com/install.sh` is always the script.
+- `mapdraw()` draws a map of rooms as text around a room, or gives the drawing and what is on it as JSON. See
+  `help mapdraw()`.
 
 ### Changed
 
@@ -26,6 +28,9 @@ Two version numbers matter:
 - The World map gives every room on a compass map its own cell, by making exits longer where rooms would overlap. An
   exit that contradicts the others is a dashed curve. A room dug next to another on a compass map stores no coordinates,
   and **Clear place** removes the ones a room has.
+- `+map` (world-map 1.5.0) places the rooms of a compass map as the World map does, so none is left out for want of a
+  cell. A longer exit is a longer line. It draws up to 80 by 25 characters, fewer on a narrower client. Exits it cannot
+  draw, and rooms a builder stored on one cell, are listed under it.
 
 ## [1.3.0] - 2026-12-22
 
