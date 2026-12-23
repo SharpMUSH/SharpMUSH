@@ -447,7 +447,7 @@
         _vertical.Clear();
         _doors.Clear();
         // Two rooms joined by an exit drawn the way it leads have a straight line, whatever else joins them.
-        var straight = Layout.Map.Exits.Where(exit => exit.Destination is not null && MapLayout.Direction(exit, Layout.Space?.Kind) is not null && !Layout.Strays(exit))
+        var straight = Layout.Map.Exits.Where(exit => exit.Destination is not null && CompassPlaces.Direction(exit, Layout.Space?.Kind) is not null && !Layout.Strays(exit))
             .Select(exit => Pair(exit.Source, exit.Destination!)).ToHashSet();
         var stray = Layout.Map.Exits.Where(Layout.Strays).Select(exit => Pair(exit.Source, exit.Destination!)).Where(pair => !straight.Contains(pair)).ToHashSet();
         var drawn = new HashSet<(string, string)>();

@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace SharpMUSH.Client.Components.Map;
+namespace SharpMUSH.Library.Maps;
 
 /// <summary>The order the exits and the pushes put the rooms in, and the moves that keep it.</summary>
 internal sealed partial class CompassLayout

@@ -1,4 +1,4 @@
-namespace SharpMUSH.Client.Components.Map;
+namespace SharpMUSH.Library.Maps;
 
 /// <summary>A room to place: the cells it covers and, when the builder stored one, its south-west cell.</summary>
 internal readonly record struct CompassRoom(int Width, int Height, (int X, int Y, int Z)? Stored);

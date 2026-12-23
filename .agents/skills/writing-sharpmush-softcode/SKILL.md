@@ -62,6 +62,7 @@ Substitutions: `%0`–`%9` args · `%#` enactor dbref · `%:` enactor objid · `
 | Players in a location | `lvplayers()` — connected, non-dark. `lplayers()` includes disconnected |
 | Contents, things, exits | `lcon()`, `lthings()`, `lexits()`; `lv*` forms drop dark objects |
 | Where someone is | `loc()` — honours `UNFINDABLE` |
+| A map of the rooms around someone | `mapdraw()`: the drawing, or with `json` what is on it too. Call it as the viewer, `objeval(%#,mapdraw(...))`: it draws what its caller may see |
 | Places on a world map | `worldcell()` for one, `worldrow()` for a row, `worlddraw()` with fields for a square: one read each, so never `iter()` over `worldcell()`. `json` among the fields gives JSON |
 | Objects matching a condition | `lsearch(all, <class>, <restriction>, …)` — attribute-lock `elock` is free, eval classes evaluate per object |
 

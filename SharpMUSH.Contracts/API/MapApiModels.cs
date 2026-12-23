@@ -119,6 +119,9 @@ public sealed record MapRoomDto(string Id, string Name, double[]? Position, doub
 /// <param name="Icon">An icon's name, or a character or two drawn as text; null when unset.</param>
 public sealed record MapLegendDto(string Type, string Label, string? Tone, string? Icon)
 {
+	/// <summary>The character a drawing in text shows the kind as: its <c>CHAR</c>; null when unset.</summary>
+	public string? Char { get; init; }
+
 	/// <summary>Whether the entry comes from a map this one is zoned to, rather than the map itself.</summary>
 	public bool Inherited { get; init; }
 

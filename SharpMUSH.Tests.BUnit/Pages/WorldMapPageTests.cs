@@ -11,6 +11,7 @@ using SharpMUSH.Client.Components.Map;
 using SharpMUSH.Client.Resources;
 using SharpMUSH.Client.Services;
 using SharpMUSH.Library.API;
+using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Library.Models.Portal;
 using SharpMUSH.Library.Models.Portal.Maps;
@@ -1628,13 +1629,13 @@ public class MapLayoutTests
 	[Test]
 	public async Task ExitNamesGiveAHexMapsAxialSteps()
 	{
-		await Assert.That(MapLayout.Direction(new("#1", "Northeast", [], "#1", "#2", null), MapSpaces.Hex)).IsEqualTo((1, 0, 0));
-		await Assert.That(MapLayout.Direction(new("#1", "Out", ["sw"], "#1", "#2", null), MapSpaces.Hex)).IsEqualTo((-1, 0, 0));
-		await Assert.That(MapLayout.Direction(new("#1", "East", [], "#1", "#2", null), MapSpaces.Hex)).IsEqualTo((2, -1, 0))
+		await Assert.That(CompassPlaces.Direction(new("#1", "Northeast", [], "#1", "#2", null), MapSpaces.Hex)).IsEqualTo((1, 0, 0));
+		await Assert.That(CompassPlaces.Direction(new("#1", "Out", ["sw"], "#1", "#2", null), MapSpaces.Hex)).IsEqualTo((-1, 0, 0));
+		await Assert.That(CompassPlaces.Direction(new("#1", "East", [], "#1", "#2", null), MapSpaces.Hex)).IsEqualTo((2, -1, 0))
 			.Because("east goes round a flat hex's corner");
-		await Assert.That(MapLayout.Direction(new("#1", "Northeast", [], "#1", "#2", null), MapSpaces.PointyHex)).IsEqualTo((0, 1, 0));
-		await Assert.That(MapLayout.Direction(new("#1", "East", [], "#1", "#2", null), MapSpaces.PointyHex)).IsEqualTo((1, 0, 0));
-		await Assert.That(MapLayout.Direction(new("#1", "n", [], "#1", "#2", null), MapSpaces.PointyHex)).IsEqualTo((-1, 2, 0))
+		await Assert.That(CompassPlaces.Direction(new("#1", "Northeast", [], "#1", "#2", null), MapSpaces.PointyHex)).IsEqualTo((0, 1, 0));
+		await Assert.That(CompassPlaces.Direction(new("#1", "East", [], "#1", "#2", null), MapSpaces.PointyHex)).IsEqualTo((1, 0, 0));
+		await Assert.That(CompassPlaces.Direction(new("#1", "n", [], "#1", "#2", null), MapSpaces.PointyHex)).IsEqualTo((-1, 2, 0))
 			.Because("north goes round a pointy hex's corner");
 	}
 
@@ -1702,9 +1703,9 @@ public class MapLayoutTests
 	[Test]
 	public async Task ExitNamesAndAliasesGiveTheirDirection()
 	{
-		await Assert.That(MapLayout.Direction(new("#1", "Out", ["o"], "#1", "#2", null))).IsNull();
-		await Assert.That(MapLayout.Direction(new("#1", "Ladder", ["U"], "#1", "#2", null))).IsEqualTo((0, 0, 1));
-		await Assert.That(MapLayout.Direction(new("#1", "Southwest", [], "#1", "#2", null))).IsEqualTo((-1, -1, 0));
+		await Assert.That(CompassPlaces.Direction(new("#1", "Out", ["o"], "#1", "#2", null))).IsNull();
+		await Assert.That(CompassPlaces.Direction(new("#1", "Ladder", ["U"], "#1", "#2", null))).IsEqualTo((0, 0, 1));
+		await Assert.That(CompassPlaces.Direction(new("#1", "Southwest", [], "#1", "#2", null))).IsEqualTo((-1, -1, 0));
 	}
 
 	[Test]

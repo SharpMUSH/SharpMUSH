@@ -18,11 +18,8 @@ attributes:
     index: true
 
 objects:
-  # The command object, in the master room. WIZARD because +map reads the rooms zoned to a map and their places,
-  # which the player may not examine; it shows only the rooms and exits the player may see (a DARK one only to who
-  # controls it or sees all, and only what the player perceives under @reality), and reads a World plugin map's
-  # places as the player. Under @reality it finds rooms as itself, so a game with layers gives it every layer
-  # (@reality/rx) for players on those layers to see their rooms.
+  # The command object, in the master room. WIZARD because +map reads a map's settings and legend, which the player may
+  # not examine; it draws the rooms, and reads a World plugin map's places, as the player.
   #
   # Trees: CMD` the command, INC` one routine each, FUN` the reads, DATA` the settings.
   - ref: command
@@ -33,18 +30,18 @@ objects:
     attributes:
       DATA: |-
         Settings. One leaf per setting.
-      # How far +map draws around you on a map of rooms, in cells.
-      DATA`RADIUS: |-
-        3
+      # The most characters across and lines down +map takes for a map of rooms, its title and key included. A narrower client
+      # gets a map as wide as its own window.
+      DATA`WIDTH: |-
+        80
+      DATA`HEIGHT: |-
+        25
       # How far +map draws around you on a World plugin map, in places; DATA`RADIUS`HEX on a (flat) hex map, whose rows
       # take two lines each.
       DATA`RADIUS`PLACES: |-
         5
       DATA`RADIUS`HEX: |-
         3
-      # The compass exit names a compass map walks, each as <name>:<east>:<north>, as the World map reads them.
-      DATA`STEPS: |-
-        north:0:1 n:0:1 south:0:-1 s:0:-1 east:1:0 e:1:0 west:-1:0 w:-1:0 northeast:1:1 ne:1:1 northwest:-1:1 nw:-1:1 southeast:1:-1 se:1:-1 southwest:-1:-1 sw:-1:-1
       # ---- commands -------------------------------------------------------------
       CMD`MAP:
         value: |-
@@ -62,11 +59,11 @@ objects:
         value: |-
           think setqm(x,worldplace(%0,x),y,worldplace(%0,y),z,worldplace(%0,z),radius,v(DATA`RADIUS`[if(strmatch(worldmap(%1),hex),HEX,PLACES)])); @pemit %#=u(%!/FUN`TITLE,%1,%q<z>)%r[objeval(%#,worlddraw(%1,%q<x>,%q<y>,%q<z>,%q<radius>,@))]%r[u(%!/FUN`KEY,u(%!/FUN`PLACES`KEY,%1,%q<x>,%q<y>,%q<z>,%q<radius>,%#))]
         flags: [cmdsyntax]
-      # %0 the room, %1 its map: the rooms within DATA`RADIUS cells the player may see, @ where they stand, the exits between
-      # rooms side by side as lines, the key of the kinds drawn, and the rooms left out because their cell is taken.
+      # %0 the room, %1 its map: the rooms the player may see, drawn as mapdraw() has them for the player, @ where they stand,
+      # the key of the kinds drawn, and what the drawing leaves out. The title, the key and what is left out take four lines.
       INC`ROOMS:
         value: |-
-          think setqm(cells,u(%!/FUN`CELLS,%1,%0,%#,v(DATA`RADIUS))); @assert strlen(%q<cells>)=@pemit %#=notice(MAP,[name(%0)] has no place on [name(%1)].,warn); think setqm(links,u(%!/FUN`LINKS,%#),missing,u(%!/FUN`MISSING)); @pemit %#=u(%!/FUN`TITLE,%1,get(%0/MAP`COORDS`Z))%r[u(%!/FUN`DRAW,%0)]%r[u(%!/FUN`KEY,u(%!/FUN`ROOMS`KEY,%1,%0))][u(%!/FUN`MISSING`LINE)]
+          think setqm(width,max(20,min(width(%#),v(DATA`WIDTH))),height,max(3,sub(v(DATA`HEIGHT),4))); think setqm(drawing,objeval(%#,mapdraw(%0,%q<width>,%q<height>,@,json))); @assert json_query(%q<drawing>,exists,text)=@pemit %#=notice(MAP,[name(%0)] has no place on [name(%1)].,warn); @pemit %#=u(%!/FUN`TITLE,%1,json_query(%q<drawing>,get,level))%r[json_query(%q<drawing>,extract,$.text)]%r[u(%!/FUN`KEY,u(%!/FUN`ROOMS`KEY,%q<drawing>))][u(%!/FUN`LEFT,json_query(%q<drawing>,get,hidden),ROOM,Not drawn)][if(strmatch(get(%1/MAP`KIND),compass),u(%!/FUN`LEFT,json_query(%q<drawing>,get,exits),EXIT,Exits not drawn))]
         flags: [cmdsyntax]
       # ---- reads ----------------------------------------------------------------
       # %0 a room: the map it is on, its zone when that holds its own MAP`KIND.
@@ -79,140 +76,28 @@ objects:
         value: |-
           [name(%0)][if(strlen(setr(level,if(isnum(%1),strfirstof(get(%0/MAP`LEVEL`%1),if(neq(%1,0),Level %1))))),%b·%b%q<level>)]
         flags: [funsyntax]
-      # %0 a room or exit, %1 the viewer: whether +map shows it to them. Only one they perceive under @reality (God,
-      # whom chkreality() can't be asked about, perceives all), and a DARK one only to who controls it or sees all.
-      FUN`SEES:
-        value: |-
-          cand(if(controls(me,%1),chkreality(%1,%0),1),cor(not(hasflag(%0,DARK)),controls(%1,%0),hasflag(%1,WIZARD),hasflag(%1,ROYALTY),haspower(%1,See_All)))
-        flags: [funsyntax]
-      # %0 a map, %1 the viewer: the rooms zoned to it they may see.
-      FUN`ROOMS:
-        value: |-
-          squish(iter(zfind(%0),if(cand(hastype(%i0,ROOM),u(%!/FUN`SEES,%i0,%1)),num(%i0))))
-        flags: [funsyntax]
-      # %0 a map, %1 the viewer's room, %2 the viewer, %3 the radius: each room drawn, as <dbref>:<east>:<north> from the
-      # viewer's room, theirs first. Empty when the map does not place their room.
-      FUN`CELLS:
-        value: |-
-          switch(get(%0/MAP`KIND),compass,u(%!/FUN`CELLS`COMPASS,%0,%1,%2,%3),graph,u(%!/FUN`CELLS`GRID,%0,%1,%2,%3,MAP`POS,96),u(%!/FUN`CELLS`GRID,%0,%1,%2,%3,MAP`COORDS,1))
-        flags: [funsyntax]
-      # %4 the attributes a room's place is in (MAP`COORDS, or MAP`POS on a graph map), %5 how many units make a cell: the
-      # rooms on the viewer's level placed within the radius. On a graph map y grows downward and a cell is 96 pixels, as
-      # the World map draws a room.
-      FUN`CELLS`GRID:
-        value: |-
-          [setq(x0,get(%1/%4`X))][setq(y0,get(%1/%4`Y))][setq(z0,default(%1/%4`Z,0))][if(cand(isnum(%q<x0>),isnum(%q<y0>)),squish([num(%1)]:0:0 [iter(setdiff(u(%!/FUN`ROOMS,%0,%2),num(%1)),u(%!/FUN`CELLS`GRID`ROOM,%i0,%3,%4,%5))]))]
-        flags: [funsyntax]
-      # %0 a room, %1 the radius, %2 and %3 as %4 and %5 above.
-      FUN`CELLS`GRID`ROOM:
-        value: |-
-          [setq(cx,get(%0/%2`X))][setq(cy,get(%0/%2`Y))][if(cand(isnum(%q<cx>),isnum(%q<cy>),eq(default(%0/%2`Z,0),%q<z0>)),[setq(dx,round(fdiv(sub(%q<cx>,%q<x0>),%3),0))][setq(dy,round(fdiv(sub(%q<cy>,%q<y0>),%3),0))][if(strmatch(%2,MAP`POS),setq(dy,mul(-1,%q<dy>)))][if(cand(lte(abs(%q<dx>),%1),lte(abs(%q<dy>),%1)),%0:%q<dx>:%q<dy>)])]
-        flags: [funsyntax]
-      # A compass map places the rooms its compass exits reach from the viewer's, a step at a time until no new room is
-      # placed (at most one step per cell); a cell already taken, or past the radius, stops that way. q<taken> keeps the
-      # rooms a taken cell stopped, as <dbref>:<east>:<north>.
-      FUN`CELLS`COMPASS:
-        value: |-
-          [setq(cells,[num(%1)]:0:0)][setq(taken,)][setq(front,num(%1))][null(iter(lnum(power(inc(mul(2,%3)),2)),if(words(%q<front>),setq(front,u(%!/FUN`WALK,%0,%2,%3)))))]%q<cells>
-        flags: [funsyntax]
-      # %0 a map, %1 the viewer, %2 the radius: one step out from each room in q<front>; the rooms it reaches.
-      FUN`WALK:
-        value: |-
-          squish(iter(%q<front>,u(%!/FUN`WALK`FROM,%0,%1,%2,%i0,after(grab(%q<cells>,%i0:*),:))))
-        flags: [funsyntax]
-      # %3 a room, %4 its <east>:<north>.
-      FUN`WALK`FROM:
-        value: |-
-          squish(iter(lexits(%3),u(%!/FUN`WALK`EXIT,%0,%1,%2,num(%i0),first(%4,:),rest(%4,:))))
-        flags: [funsyntax]
-      # %3 an exit, %4 and %5 where its room is: the room it leads to, placed one step its way, unless it is off the map,
-      # placed already, past the radius or in a taken cell.
-      FUN`WALK`EXIT:
-        value: |-
-          [setq(step,u(%!/FUN`STEP,%3))][setq(to,num(loc(%3)))][if(cand(strlen(%q<step>),hastype(%q<to>,ROOM),not(strlen(grab(%q<cells>,%q<to>:*))),strmatch(num(zone(%q<to>)),%0),u(%!/FUN`SEES,%q<to>,%1),u(%!/FUN`SEES,%3,%1)),[setq(nx,add(%4,elements(%q<step>,2,:)))][setq(ny,add(%5,elements(%q<step>,3,:)))][if(cand(lte(abs(%q<nx>),%2),lte(abs(%q<ny>),%2)),if(strlen(grab(%q<cells>,*:%q<nx>:%q<ny>)),setq(taken,%q<taken> %q<to>:%q<nx>:%q<ny>),[setq(cells,%q<cells> %q<to>:%q<nx>:%q<ny>)]%q<to>))])]
-        flags: [funsyntax]
-      # The rooms in reach that +map has no cell for, as <dbref>:<east>:<north> of the cell another room has: those the walk
-      # found taken and placed nowhere else, and those a grid puts on a cell with another.
-      FUN`MISSING:
-        value: |-
-          squish([iter(%q<taken>,if(not(strlen(grab(%q<cells>,[first(%i0,:)]:*))),%i0))] [iter(%q<cells>,if(comp(u(%!/FUN`AT,elements(%i0,2,:),elements(%i0,3,:)),first(%i0,:)),%i0))])
-        flags: [funsyntax]
-      # The line that names the rooms left out, each once: five of them, and how many more.
-      FUN`MISSING`LINE:
-        value: |-
-          [setq(out,setunion(iter(%q<missing>,first(%i0,:)),))][if(words(%q<out>),%rNot drawn: [iter(extract(%q<out>,1,5),name(%i0),%b,\,%b)][if(gt(words(%q<out>),5),%band [sub(words(%q<out>),5)] more)])]
-        flags: [funsyntax]
-      # %0 an exit: the DATA`STEPS entry for its first compass name or alias.
-      FUN`STEP:
-        value: |-
-          first(squish(iter(fullname(%0),grab(v(DATA`STEPS),[lcstr(trim(%i0))]:*),;,%b)))
-        flags: [funsyntax]
-      # %0 the viewer: <from>:<to> for each exit they may see between two rooms drawn.
-      FUN`LINKS:
-        value: |-
-          squish(iter(%q<cells>,u(%!/FUN`LINKS`FROM,first(%i0,:),%0)))
-        flags: [funsyntax]
-      FUN`LINKS`FROM:
-        value: |-
-          squish(iter(lexits(%0),if(cand(u(%!/FUN`SEES,%i0,%1),strlen(grab(%q<cells>,[num(loc(%i0))]:*))),%0:[num(loc(%i0))])))
-        flags: [funsyntax]
-      # %0 east, %1 north: the room drawn there.
-      FUN`AT:
-        value: |-
-          first(grab(%q<cells>,*:%0:%1),:)
-        flags: [funsyntax]
-      # %0 and %1 rooms: whether an exit joins them, either way.
-      FUN`LINKED:
-        value: |-
-          cand(strlen(%0),strlen(%1),cor(match(%q<links>,%0:%1),match(%q<links>,%1:%0)))
-        flags: [funsyntax]
-      # %0 the viewer's room: the rooms in q<cells>, cropped to the rows and columns that hold one, a line of cells and a line
-      # of the exits between rows in turn.
-      FUN`DRAW:
-        value: |-
-          [setq(xs,sort(iter(%q<cells>,elements(%i0,2,:)),n))][setq(ys,sort(iter(%q<cells>,elements(%i0,3,:)),n))][setq(left,first(%q<xs>))][setq(right,last(%q<xs>))][setq(bottom,first(%q<ys>))][iter(lnum(last(%q<ys>),%q<bottom>),u(%!/FUN`DRAW`ROW,%i0,num(%0))[if(gt(%i0,%q<bottom>),%r[u(%!/FUN`DRAW`GAP,%i0)])],%b,%r)]
-        flags: [funsyntax]
-      # %0 a row, %1 the viewer's room: each cell and a - to the next where an exit joins them.
-      FUN`DRAW`ROW:
-        value: |-
-          iter(lnum(%q<left>,%q<right>),[u(%!/FUN`DRAW`CELL,%i0,%0,%1)][if(lt(%i0,%q<right>),if(u(%!/FUN`LINKED,u(%!/FUN`AT,%i0,%0),u(%!/FUN`AT,inc(%i0),%0)),-,%b))],%b,[null()])
-        flags: [funsyntax]
-      # %0 east, %1 north, %2 the viewer's room: [@] there, [<character>] for another room's kind, three spaces for none; in
-      # braces where a room left out would be too.
-      FUN`DRAW`CELL:
-        value: |-
-          [setq(room,u(%!/FUN`AT,%0,%1))][setq(more,strlen(grab(%q<missing>,*:%0:%1)))][if(strlen(%q<room>),[if(%q<more>,\{,\[)][if(strmatch(%q<room>,%2),@,u(%!/FUN`CHAR,%q<map>,lcstr(get(%q<room>/ENVIRONMENT))))][if(%q<more>,\},\])],%b%b%b)]
-        flags: [funsyntax]
-      # %0 a row: under each cell a | to the one below where an exit joins them, and the diagonal between columns.
-      FUN`DRAW`GAP:
-        value: |-
-          iter(lnum(%q<left>,%q<right>),%b[if(u(%!/FUN`LINKED,u(%!/FUN`AT,%i0,%0),u(%!/FUN`AT,%i0,dec(%0))),|,%b)]%b[if(lt(%i0,%q<right>),u(%!/FUN`DRAW`CROSS,%i0,%0))],%b,[null()])
-        flags: [funsyntax]
-      # %0 a column, %1 a row: \ for an exit from it down to the right, / from the next column down to the left, X for both.
-      FUN`DRAW`CROSS:
-        value: |-
-          [setq(fall,u(%!/FUN`LINKED,u(%!/FUN`AT,%0,%1),u(%!/FUN`AT,inc(%0),dec(%1))))][setq(rise,u(%!/FUN`LINKED,u(%!/FUN`AT,inc(%0),%1),u(%!/FUN`AT,%0,dec(%1))))][switch(%q<fall>%q<rise>,11,X,10,\\,01,/,%b)]
-        flags: [funsyntax]
-      # %0 a map, %1 a kind, %2 a part: MAP`LEGEND`<kind>`<part>, from the map, else from the maps it is inside.
-      FUN`LEGEND:
-        value: |-
-          if(hasattr(%0,MAP`LEGEND`%1`%2),get(%0/MAP`LEGEND`%1`%2),if(cand(lt(%3,8),isdbref(setr(up,num(zone(%0)))),hasattr(%q<up>,MAP`KIND)),u(%!/FUN`LEGEND,%q<up>,%1,%2,inc(%3))))
-        flags: [funsyntax]
-      # %0 a map, %1 a kind: its CHAR, else its ICON when that is a character or two, else its label's first letter; a space
-      # for no kind.
-      FUN`CHAR:
-        value: |-
-          if(strlen(%1),[setq(icon,u(%!/FUN`LEGEND,%0,%1,ICON))][strfirstof(left(u(%!/FUN`LEGEND,%0,%1,CHAR),1),switch(strlen(%q<icon>),1,%q<icon>,2,if(regmatch(%q<icon>,^\[ -~\]+$),left(%q<icon>,1),%q<icon>)),ucstr(left(strfirstof(u(%!/FUN`LEGEND,%0,%1,LABEL),%1),1)))],%b)
-        flags: [funsyntax]
-      # %0 the viewer's room: the kinds (ENVIRONMENT) of the other rooms drawn.
-      FUN`KINDS:
-        value: |-
-          setunion(iter(%q<cells>,if(comp(first(%i0,:),num(%0)),lcstr(get(first(%i0,:)/ENVIRONMENT)))),)
-        flags: [funsyntax]
-      # %0 a map, %1 the viewer's room: <character> <label> for each kind drawn, | between, and what braces mean when any are.
+      # %0 a mapdraw() drawing: <character> <label> for each kind drawn, | between, and what braces mean when any are.
       FUN`ROOMS`KEY:
         value: |-
-          [setq(kinds,u(%!/FUN`KINDS,%1))][if(words(%q<kinds>),iter(%q<kinds>,[u(%!/FUN`CHAR,%0,%i0)] [strfirstof(u(%!/FUN`LEGEND,%0,%i0,LABEL),%i0)],%b,|))][if(words(%q<missing>),[if(words(%q<kinds>),|)]\{ \} more than one room)]
+          [json_map(%!/FUN`ROOMS`KIND,json_query(%0,get,kinds),|)][if(json_query(json_query(%0,get,hidden),size),[if(json_query(json_query(%0,get,kinds),size),|)]\{ \} more than one room)]
+        flags: [funsyntax]
+      FUN`ROOMS`KIND:
+        value: |-
+          [json_query(%1,extract,$.char)] [json_query(%1,extract,$.label)]
+        flags: [funsyntax]
+      # %0 a JSON list a drawing leaves out, %1 what each is (ROOM or EXIT), %2 what the line calls them: the line, with the
+      # first five and how many more; nothing for an empty list.
+      FUN`LEFT:
+        value: |-
+          [setq(count,json_query(%0,size))][if(%q<count>,%r%2: [elements(json_map(%!/FUN`LEFT`%1,%0,|),1 2 3 4 5,|,\,%b)][if(gt(%q<count>,5),%band [sub(%q<count>,5)] more)])]
+        flags: [funsyntax]
+      FUN`LEFT`ROOM:
+        value: |-
+          name(%1)
+        flags: [funsyntax]
+      FUN`LEFT`EXIT:
+        value: |-
+          [name(json_query(%1,extract,$\[0\]))] to [name(json_query(%1,extract,$\[1\]))]
         flags: [funsyntax]
       # %0 <character> <label> entries, | between: the key line.
       FUN`KEY:
@@ -246,7 +131,7 @@ objects:
       HELP`MAP: |-
         A map shows the rooms of a place and the ways between them. See one in the portal's **World map**, or in the game with `+map`. Everyone can look at a map; the room you are in is marked.
 
-        `+map` draws the map your room is on, around you, north up, with `@` where you stand. Each room is a cell, `\[ \]`, holding the first letter or character of its kind. The exits between rooms side by side are lines: `-`, `|`, `/` and `\\`. A key under the map names each kind, and the first line names the map and, below or above ground, the level.
+        `+map` draws the map your room is on, north up, with `@` where you stand. Each room is a cell, `\[ \]`, holding the first letter or character of its kind. The exits are lines: `-`, `|`, `/` and `\\`. A key under the map names each kind, and the first line names the map and, below or above ground, the level.
 
         In the Quay:
 
@@ -265,7 +150,7 @@ objects:
         Key: @ you · L Lighthouse · M Market · ~ Open water
         ```
 
-        Every exit is one cell long, so in a crowded town two rooms can need the same cell. `+map` draws one of them in braces, `\{ \}`, and lists the others under the map. In Mason Yard, in a town of 40 rooms:
+        Rooms stand where the World map has them, so an exit is as long as the way it leads. Exits that cross are `+`, or `X` when one slants. In Mason Yard, in a town of 40 rooms:
 
         ```
         +map
@@ -274,22 +159,29 @@ objects:
         Output:
         ```
         Harbour Town
-        %b%b%b%b\[~\]-\[H\]-\[~\]-\{~\}
-        %b%b%b%b%b|%b%b%b|
-        %b%b%b%b\[H\]-\[~\]-\{+\} \{+\}
-        %b%b%b%b%b%b%b%b%b|%b%b%b|%b%b%b|
-        \[$\]-\[H\]-\[$\]-\[~\]-\[H\]
-        %b|%b%b%b|%b%b%b|%b%b%b|
-        \[~\]-\[@\]-\[$\]-\[~\]
-        %b|%b%b%b%b%b%b%b|
-        \[$\]-\[+\] \{$\}-\[+\]
-        %b%b%b%b%b%b%b%b%b|%b%b%b|
-        %b%b%b%b%b%b%b%b\[H\]-\[H\]-\[~\]
-        Key: @ you · H House · $ Shop · + Street · ~ Waterside · \{ \} more than one room
-        Not drawn: Lantern Row, Weaver Lane, Candle Lane
+        \[H\]-\[$\]-\[H\]
+        %b%b%b%b%b%b%b%b%b|
+        %b%b%b%b%b%b%b%b\[~\]-\[H\]-----\[~\]-\[~\]
+        %b%b%b%b%b%b%b%b%b|%b%b%b|%b%b%b%b%b%b%b|%b%b%b|
+        %b%b%b%b%b%b%b%b\[H\]-\[~\]-\[+\]%b%b|%b%b\[~\]%b%b%b%b%b%b%b%b%b%b%b%b%b\[+\]
+        %b%b%b%b%b%b%b%b%b%b%b%b%b|%b%b%b|%b%b%b|%b%b%b|%b%b%b%b%b%b%b%b%b%b%b%b%b%b%b|
+        %b%b%b%b%b%b%b%b%b%b%b%b%b|%b%b%b|%b%b\[+\]-\[+\]%b%b%b%b%b\[+\]-\[~\]-\[H\]
+        %b%b%b%b%b%b%b%b%b%b%b%b%b|%b%b%b|%b%b%b%b%b%b%b|%b%b%b%b%b%b%b|%b%b%b|
+        %b%b%b%b\[$\]-\[H\]-\[$\]-\[~\]-----\[H\]-\[H\]-\[$\]-\[~\]-\[~\]
+        %b%b%b%b%b|%b%b%b|%b%b%b|%b%b%b|%b%b%b%b%b%b%b%b%b%b%b|
+        %b%b%b%b\[~\]-\[@\]-\[$\]-\[~\]%b%b%b%b%b%b%b%b%b\[~\]
+        %b%b%b%b%b|%b%b%b%b%b%b%b|%b%b%b|
+        %b%b%b%b\[$\]------+--\[+\]-----\[~\]
+        %b%b%b%b%b%b%b%b%b%b%b%b%b|%b%b%b|%b%b%b%b%b%b%b|
+        %b%b%b%b%b%b%b%b%b%b%b%b\[$\]-\[+\]%b%b%b%b%b%b|
+        %b%b%b%b%b%b%b%b%b%b%b%b%b|%b%b%b|%b%b%b%b%b%b%b|
+        %b%b%b%b%b%b%b%b%b%b%b%b\[H\]-\[H\]-\[~\]-\[H\]
+        Key: @ you · H House · $ Shop · + Street · ~ Waterside
         ```
 
-        The portal's World map draws every room.
+        The map takes up to 80 characters across and 25 lines, or as many characters as your window is wide. A larger map is cut around you.
+
+        When a builder stored two rooms on one cell, `+map` draws one of them in braces, `\{ \}`, and names the others under `Not drawn`. On a map placed by its exits, an exit that contradicts the others is named under `Exits not drawn`.
 
         On a map of places, such as the wilds, `+map` draws a character for each place instead.
 

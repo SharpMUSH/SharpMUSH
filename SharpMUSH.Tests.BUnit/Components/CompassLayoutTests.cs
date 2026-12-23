@@ -1,5 +1,6 @@
 using SharpMUSH.Client.Components.Map;
 using SharpMUSH.Library.API;
+using SharpMUSH.Library.Maps;
 
 namespace SharpMUSH.Tests.BUnit.Components;
 
@@ -60,7 +61,7 @@ public class CompassLayoutTests
 		foreach (var exit in layout.Map.Exits)
 		{
 			var (from, to) = (layout.Spot(layout.Rooms[exit.Source]), layout.Spot(layout.Rooms[exit.Destination!]));
-			var step = MapLayout.Direction(exit);
+			var step = CompassPlaces.Direction(exit);
 			await Assert.That(step).IsEqualTo((Math.Sign(to.X - from.X), Math.Sign(to.Y - from.Y), Math.Sign(to.Z - from.Z)));
 		}
 	}
@@ -149,5 +150,61 @@ public class CompassLayoutTests
 
 		var cells = layout.Rooms.Values.Select(layout.Spot).ToList();
 		await Assert.That(cells.Distinct().Count()).IsEqualTo(2000);
+	}
+
+	[Test]
+	public async Task InTownsWhoseExitsAgreeAlmostEveryExitLeadsItsWay()
+	{
+		var strays = 0;
+		var exits = 0;
+		foreach (var seed in Enumerable.Range(0, 30))
+		{
+			var layout = new MapLayout(Map(Town(rooms: 60, new Random(seed))));
+			await NoRoomIsOnAnother(layout);
+			strays += layout.Map.Exits.Count(layout.Strays);
+			exits += layout.Map.Exits.Count;
+		}
+
+		await Assert.That(exits).IsGreaterThan(3000);
+		await Assert.That(strays).IsLessThanOrEqualTo(exits / 200)
+			.Because("a street longer than one cell, or beside a slanting one, only needs more room");
+	}
+
+	/// <summary>A town built on a grid, its streets one to three cells long, so that all its exits can be drawn the way they lead.</summary>
+	private static string Town(int rooms, Random random)
+	{
+		(string Name, int X, int Y)[] directions = [("n", 0, 1), ("e", 1, 0), ("s", 0, -1), ("w", -1, 0), ("ne", 1, 1), ("nw", -1, 1), ("se", 1, -1), ("sw", -1, -1)];
+		var at = new List<(int X, int Y)> { (0, 0) };
+		var taken = new HashSet<(int, int)> { (0, 0) };
+		var used = new HashSet<(int Room, string Way)>();
+		var ways = new List<string>();
+		while (at.Count < rooms)
+		{
+			var from = random.Next(Math.Max(0, at.Count - 20), at.Count);
+			var (name, x, y) = directions[random.Next(random.Next(4) == 0 ? 8 : 4)];
+			var cells = Enumerable.Range(1, random.Next(1, 4)).Select(step => (at[from].X + x * step, at[from].Y + y * step)).ToList();
+			if (cells.Any(taken.Contains) || !used.Add((from, name))) continue;
+			taken.UnionWith(cells);
+			at.Add(cells[^1]);
+			Open(from, name, at.Count - 1);
+		}
+		// Streets between rooms already standing in line with nothing between them.
+		foreach (var (from, (name, x, y)) in Enumerable.Range(0, rooms).SelectMany(room => directions.Take(2).Select(way => (room, way))))
+		{
+			for (var step = 1; step < 4; step++)
+			{
+				var to = at.IndexOf((at[from].X + x * step, at[from].Y + y * step));
+				if (to >= 0 && !used.Contains((from, name)) && !used.Contains((to, Opposite[name])) && random.Next(2) == 0) Open(from, name, to);
+				if (to >= 0 || taken.Contains((at[from].X + x * step, at[from].Y + y * step))) break;
+			}
+		}
+		return string.Join(", ", ways);
+
+		void Open(int from, string name, int to)
+		{
+			used.Add((from, name));
+			used.Add((to, Opposite[name]));
+			ways.Add($"R{from} {name} R{to}");
+		}
 	}
 }

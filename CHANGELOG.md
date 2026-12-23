@@ -26,7 +26,7 @@ Two version numbers matter:
   to the theme. The tone of its kind in the map's legend, or of the place it stands on, comes first. A picture on another
   site gives its colour only where that site allows cross-origin reads.
 - The World map gives every room on a compass map its own cell, by making exits longer where rooms would overlap. An
-  exit that contradicts the others is a dashed curve. A room dug next to another on a compass map stores no coordinates,
+  exit that contradicts the others is a dashed curve, and goes over the rooms in the 3D view. A room dug next to another on a compass map stores no coordinates,
   and **Clear place** removes the ones a room has.
 - `+map` (world-map 1.5.0) places the rooms of a compass map as the World map does, so none is left out for want of a
   cell. A longer exit is a longer line. It draws up to 80 by 25 characters, fewer on a narrower client. Exits it cannot

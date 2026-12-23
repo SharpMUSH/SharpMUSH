@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using SharpMUSH.Library.API;
+using SharpMUSH.Library.Maps;
 
 namespace SharpMUSH.Client.Components.Map;
 
@@ -555,7 +556,7 @@ public sealed partial class MapPlan(MapDto map)
 		{
 			var backs = map.Exits.Where(back => back.Source == exit.Destination && back.Destination == exit.Source).ToList();
 			if (backs.Count == 0) missing.Add(new(exit, null));
-			else if (MapLayout.Direction(exit) is (var x, var y, var z) && !backs.Any(back => Names(back).Any(name => MapLayout.Direction(back with { Name = name, Aliases = [] }) == (-x, -y, -z))))
+			else if (CompassPlaces.Direction(exit) is (var x, var y, var z) && !backs.Any(back => Names(back).Any(name => CompassPlaces.Direction(back with { Name = name, Aliases = [] }) == (-x, -y, -z))))
 				missing.Add(new(exit, First(WayBackNames(exit))));
 		}
 		return missing;
@@ -568,7 +569,7 @@ public sealed partial class MapPlan(MapDto map)
 	/// <c>East</c>, when one of its names is a compass direction; empty when none is.
 	/// </summary>
 	public static string WayBackNames(MapExitDto exit) =>
-		MapLayout.Direction(exit) is (var dx, var dy, var dz) && DirectionNames(dx, dy, dz) is { Back: var back } ? back : "";
+		CompassPlaces.Direction(exit) is (var dx, var dy, var dz) && DirectionNames(dx, dy, dz) is { Back: var back } ? back : "";
 
 	/// <summary>
 	/// The exit names a dig in direction (dx, dy, dz) gets: <c>East;e</c> there and <c>West;w</c> back. Null when the

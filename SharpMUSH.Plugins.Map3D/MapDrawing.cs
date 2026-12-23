@@ -15,7 +15,7 @@ public sealed record DrawnRoom(string Id, string Name, double X, double Y, doubl
 	string? Token, string? Svg, string? Glyph, string? Picture = null);
 
 /// <param name="Both">An exit leads back the other way too; otherwise the line carries an arrow.</param>
-public sealed record DrawnExit(string A, string B, bool Both);
+public sealed record DrawnExit(string A, string B, bool Both, bool Over = false);
 
 public sealed record DrawnPicture(string? Url, double W, double H);
 
@@ -108,16 +108,21 @@ public static class MapDrawing
 		var picture = map.Map.Kind == MapKinds.Graph && map.Size is [> 0 and var width, > 0 and var height, ..]
 			? new DrawnPicture(PictureUrl(map.Backdrop), width, height)
 			: null;
-		return new Drawing(map.Map.Id, map.Space?.Kind ?? MapSpaces.Square, levels, rooms, Exits(map), map.Here, map.HereRegion, picture, clipped);
+		return new Drawing(map.Map.Id, map.Space?.Kind ?? MapSpaces.Square, levels, rooms, Exits(state), map.Here, map.HereRegion, picture, clipped);
 	}
 
-	/// <summary>One line for each pair of rooms an exit joins, whichever way it leads.</summary>
-	private static List<DrawnExit> Exits(MapDto map)
+	/// <summary>
+	/// One line for each pair of rooms an exit joins, whichever way it leads. It goes over the rooms between when every exit
+	/// that joins the two strays from its direction.
+	/// </summary>
+	private static List<DrawnExit> Exits(MapViewState state)
 	{
-		var ways = map.Exits.Where(exit => exit.Destination is not null && exit.Destination != exit.Source)
-			.Select(exit => (A: exit.Source, B: exit.Destination!)).ToHashSet();
+		var exits = state.Map.Exits.Where(exit => exit.Destination is not null && exit.Destination != exit.Source)
+			.ToLookup(exit => (A: exit.Source, B: exit.Destination!), exit => !state.Strays.Contains(exit.Id));
+		var ways = exits.Select(way => way.Key).ToHashSet();
 		return [.. ways.Where(way => !ways.Contains((way.B, way.A)) || string.CompareOrdinal(way.A, way.B) < 0)
-			.Select(way => new DrawnExit(way.A, way.B, ways.Contains((way.B, way.A))))];
+			.Select(way => new DrawnExit(way.A, way.B, ways.Contains((way.B, way.A)),
+				Over: !exits[way].Concat(exits[(way.B, way.A)]).Any(straight => straight)))];
 	}
 
 	/// <summary>Only a site path or an https address is shown, as on the flat map.</summary>

@@ -1,5 +1,6 @@
 using Mediator;
 using NSubstitute;
+using SharpMUSH.Implementation.Services;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;

@@ -321,7 +321,7 @@
         return step is var (dx, dy, dz) && (fx + dx, fy + dy, fz + dz) == (x, y, z);
 
         (int X, int Y, int Z)? Way(string names) =>
-            MapLayout.Direction(new MapExitDto("", "", names.Split(';', StringSplitOptions.TrimEntries), from, null, null), Layout.Space?.Kind);
+            CompassPlaces.Direction(new MapExitDto("", "", names.Split(';', StringSplitOptions.TrimEntries), from, null, null), Layout.Space?.Kind);
     }
 
     private async Task UnplaceAsync(string room)

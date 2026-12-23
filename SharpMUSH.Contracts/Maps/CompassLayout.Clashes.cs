@@ -1,11 +1,11 @@
 using System.Numerics;
 
-namespace SharpMUSH.Client.Components.Map;
+namespace SharpMUSH.Library.Maps;
 
 /// <summary>Rooms on one cell and exits that run through a room: finding them, pushing them apart, and closing up again.</summary>
 internal sealed partial class CompassLayout
 {
-	/// <summary>The steps <see cref="Separate"/> may take on one map. A map of 2,000 rooms with 40 wrong exits needs about two thirds of them.</summary>
+	/// <summary>The steps <see cref="Separate"/> may take on one map. A map of 2,000 rooms with 40 wrong exits needs about that many.</summary>
 	private const long SeparateWork = 15_000_000;
 
 	/// <summary>The steps <see cref="Tighten"/> may take on one part of a map: past it, the drawing is only a little wider.</summary>
@@ -20,8 +20,18 @@ internal sealed partial class CompassLayout
 	/// <summary>The longest exit, in cells, checked for rooms in its way: only stored cells can be further apart.</summary>
 	private const int LongestChecked = 256;
 
+	/// <summary>How many cells more than it needs a slanting exit may reach one way to clear a room beside it.</summary>
+	private const int MostSlant = 2;
+
+	/// <summary>How many times each clash may take back earlier pushes, so that two do not undo each other's for ever.</summary>
+	private const int Again = 3;
+
+	/// <summary>On one axis, what a push asks for: <paramref name="Beyond"/> at least <paramref name="Gap"/> cells past <paramref name="Room"/>.</summary>
+	private readonly record struct Ask(int Axis, int Room, int Beyond, int Gap);
+
 	private readonly CellIndex _cells = new();
 	private readonly List<long> _line = [];
+	private readonly Dictionary<(int, int, Link?), int> _again = [];
 
 	/// <summary>Pushes rooms apart until no two share a cell and no exit runs through one, or the steps run out.</summary>
 	private void Separate(int[] rooms)
@@ -38,26 +48,16 @@ internal sealed partial class CompassLayout
 				// An earlier push may have parted these already.
 				if (stuck.Contains(clash) || !(link is null ? Overlap(room, other) : !link.Broken && Crosses(link, room))) continue;
 				if (_work >= SeparateWork) return;
-				if (Part(clash) || LetOneLean(clash)) changed = true;
+				if (Part(clash) || PartAgain(clash) || LetOneLean(clash)) changed = true;
 				else stuck.Add(clash);
 			}
 		}
 	}
 
-	/// <summary>
-	/// Parts two rooms on one cell, or a room and the exit that runs through it, the cheapest way: either to either side
-	/// of the other, on either axis. False when the order allows none.
-	/// </summary>
+	/// <summary>Parts two rooms on one cell, or a room and the exit that runs through it, the cheapest way. False when the order allows none.</summary>
 	private bool Part((int Room, int Other, Link? Link) clash)
 	{
-		var (room, other, link) = clash;
-		(int Axis, int Room, int Beyond)[][] ways = link is null
-			? [[(X, room, other)], [(X, other, room)], [(Y, room, other)], [(Y, other, room)]]
-			:
-			[
-				[(X, room, link.From), (X, room, link.To)], [(X, link.From, room), (X, link.To, room)],
-				[(Y, room, link.From), (Y, room, link.To)], [(Y, link.From, room), (Y, link.To, room)],
-			];
+		var ways = Ways(clash);
 		// Most clashes part with a small push, and finding out what a large one costs is most of the work.
 		(_mostMoved, _stopped) = (SmallPush, false);
 		var parted = PartBy(ways);
@@ -65,25 +65,130 @@ internal sealed partial class CompassLayout
 		return parted || _stopped && PartBy(ways);
 	}
 
-	private bool PartBy((int Axis, int Room, int Beyond)[][] ways)
+	/// <summary>What would part a clash: either of the two to either side of the other, on either axis, or a slanting exit made steeper or flatter.</summary>
+	private Ask[][] Ways((int Room, int Other, Link? Link) clash)
+	{
+		var (room, other, link) = clash;
+		if (link is null) return [[Past(X, room, other)], [Past(X, other, room)], [Past(Y, room, other)], [Past(Y, other, room)]];
+		Ask[][] aside =
+		[
+			[Past(X, room, link.From), Past(X, room, link.To)], [Past(X, link.From, room), Past(X, link.To, room)],
+			[Past(Y, room, link.From), Past(Y, room, link.To)], [Past(Y, link.From, room), Past(Y, link.To, room)],
+		];
+		return link.Diagonal ? [.. aside, .. Steeper(X), .. Steeper(Y)] : aside;
+
+		Ask Past(int axis, int behind, int beyond) => new(axis, behind, beyond, Size(axis, behind));
+
+		// A slanting exit clears a room beside it by reaching further one way only.
+		IEnumerable<Ask[]> Steeper(int axis)
+		{
+			var (near, far) = link.Step(axis) > 0 ? (link.From, link.To) : (link.To, link.From);
+			var gap = _cell[axis][far] - _cell[axis][near] + 1;
+			if (gap <= Size(axis, near) + MostSlant) yield return [new(axis, near, far, gap)];
+		}
+	}
+
+	/// <summary>
+	/// Parts a clash that only earlier pushes keep from being parted: takes back the fewest of them that are in the way.
+	/// The rooms those kept apart are parted another way if they meet again. False when the exits themselves are in the way.
+	/// </summary>
+	private bool PartAgain((int Room, int Other, Link? Link) clash)
+	{
+		var times = _again.GetValueOrDefault(clash);
+		if (times >= Again) return false;
+		_again[clash] = times + 1;
+		var choices = new List<(Ask[] Way, List<Ask[]> Undone)>();
+		foreach (var way in Ways(clash))
+		{
+			var undone = new List<Ask[]>();
+			var open = way.All(ask => Clear(ask, undone));
+			foreach (var push in undone) Redo(push);
+			if (open && undone.Count > 0) choices.Add((way, undone));
+		}
+		foreach (var (way, undone) in choices.OrderBy(choice => choice.Undone.Count))
+		{
+			foreach (var push in undone) Undo(push);
+			if (PartBy([way])) return true;
+			foreach (var push in undone) Redo(push);
+		}
+		return false;
+
+		// Takes back pushes until nothing asks for the one room to stay short of the other.
+		bool Clear(Ask ask, List<Ask[]> undone)
+		{
+			while (InTheWay(ask.Axis, ask.Beyond, ask.Room) is var (blocked, push) && blocked)
+			{
+				if (push is null) return false;
+				Undo(push);
+				undone.Add(push);
+			}
+			return true;
+		}
+
+		void Undo(Ask[] push)
+		{
+			foreach (var ask in push) Untie(ask.Axis, ask.Room, ask.Beyond, push);
+		}
+
+		void Redo(Ask[] push)
+		{
+			foreach (var ask in push) Tie(ask.Axis, ask.Room, ask.Beyond, ask.Gap, push);
+		}
+	}
+
+	/// <summary>
+	/// Whether the order keeps <paramref name="to"/> from being short of <paramref name="from"/>, and a push that has a part
+	/// in it: null when the exits alone do.
+	/// </summary>
+	private (bool Blocked, Ask[]? Push) InTheWay(int axis, int from, int to)
+	{
+		// The way with the fewest pushes, so one of exits alone is found first.
+		var fewest = new Dictionary<int, int> { [from] = 0 };
+		var by = new Dictionary<int, (int Room, object Reason)>();
+		var walk = new LinkedList<(int Room, int Pushes)>([(from, 0)]);
+		while (walk.First is { Value: var (room, pushes) })
+		{
+			walk.RemoveFirst();
+			if (pushes > fewest[room]) continue;
+			if (room == to) break;
+			_work += _beyond[axis][room].Count + 1;
+			foreach (var arc in _beyond[axis][room])
+			{
+				var count = pushes + (arc.Reason is Link ? 0 : 1);
+				if (fewest.TryGetValue(arc.Room, out var known) && known <= count) continue;
+				fewest[arc.Room] = count;
+				by[arc.Room] = (room, arc.Reason);
+				if (count == pushes) walk.AddFirst((arc.Room, count));
+				else walk.AddLast((arc.Room, count));
+			}
+		}
+		if (!fewest.ContainsKey(to)) return (false, null);
+		for (var room = to; room != from; room = by[room].Room)
+		{
+			if (by[room].Reason is Ask[] push) return (true, push);
+		}
+		return (true, null);
+	}
+
+	private bool PartBy(Ask[][] ways)
 	{
 		var lowest = long.MaxValue;
-		(int Axis, int Room, int Beyond)[]? best = null;
+		Ask[]? best = null;
 		Shift[] bestShifts = [];
 		foreach (var way in ways)
 		{
 			var shifts = new List<Shift>();
 			var cost = 0L;
 			Shift? undo = null;
-			foreach (var (axis, room, beyond) in way)
+			foreach (var (axis, room, beyond, gap) in way)
 			{
-				if (Cheapest(axis, room, beyond, Size(axis, room)) is not { } shift || (cost += shift.Cost) >= lowest) break;
+				if (Cheapest(axis, room, beyond, gap) is not { } shift || (cost += shift.Cost) >= lowest) break;
 				shifts.Add(shift);
 				if (shifts.Count == way.Length) break;
 				// The second room is pushed as if the first already had been.
 				undo = Back(axis, shift);
 				Apply(axis, shift);
-				Tie(axis, room, beyond, Size(axis, room), way);
+				Tie(axis, room, beyond, gap, way);
 			}
 			if (undo is not null)
 			{
@@ -96,9 +201,9 @@ internal sealed partial class CompassLayout
 		if (best is null) return false;
 		for (var i = 0; i < best.Length; i++)
 		{
-			var (axis, room, beyond) = best[i];
+			var (axis, room, beyond, gap) = best[i];
 			Apply(axis, bestShifts[i]);
-			Tie(axis, room, beyond, Size(axis, room), best);
+			Tie(axis, room, beyond, gap, best);
 		}
 		return true;
 	}

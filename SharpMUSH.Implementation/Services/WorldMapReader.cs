@@ -9,7 +9,7 @@ using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.Reality;
 using SharpMUSH.Library.Services.Interfaces;
 
-namespace SharpMUSH.Server.Services;
+namespace SharpMUSH.Implementation.Services;
 
 /// <summary>
 /// The world-map package's maps, read for one viewer. A map is an object holding its own <c>MAP`KIND</c>; its rooms
@@ -94,7 +94,10 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	}
 
 	/// <summary>The map <paramref name="number"/>, with the rooms and exits <paramref name="viewer"/> may see; NotFound when it is no map they may see.</summary>
-	public async Task<Found<MapDto>> ReadAsync(AnySharpObject viewer, int number, CancellationToken ct)
+	/// <param name="placesOnly">
+	/// Reads only what says where rooms are and how they are drawn in text: no regions, pictures, people, or what the viewer may edit.
+	/// </param>
+	public async Task<Found<MapDto>> ReadAsync(AnySharpObject viewer, int number, CancellationToken ct, bool placesOnly = false)
 	{
 		if (await MapAsync(viewer, number, ct) is not { } map) return new NotFound();
 		var publisher = new AnySharpObject(await map.Object().Owner.WithCancellation(ct));
@@ -102,7 +105,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 		var position = summary.Kind == MapKinds.Graph ? ImagePosition : Coordinates;
 		var truncated = false;
 		// Only someone who controls the map may plan changes to it; they may change only the rooms they control.
-		var canEdit = await permissions.Controls(viewer, map);
+		var canEdit = !placesOnly && await permissions.Controls(viewer, map);
 		var (source, space) = await SourceAsync(map, ct) is var (found, stored) ? (found, stored) : (null, null);
 
 		var rooms = new List<(AnySharpObject Room, MapRoomDto Dto)>();
@@ -111,7 +114,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 		{
 			if (!string.Equals(member.Type, "ROOM", StringComparison.OrdinalIgnoreCase))
 			{
-				if (regions.Count < MaxMaps && member.DBRef != map.Object().DBRef
+				if (!placesOnly && regions.Count < MaxMaps && member.DBRef != map.Object().DBRef
 					&& await MapAsync(viewer, member.DBRef.Number, ct) is { } region)
 				{
 					regions.Add(new($"#{member.DBRef.Number}", region.Object().Name, await NumbersAsync(region, region, position, ct),
@@ -144,12 +147,12 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 				Environment = await OwnValueAsync(room, room, EnvironmentAttribute) is { Length: > 0 } environment
 					? environment.ToLowerInvariant()
 					: null,
-				Picture = await PictureAsync(viewer, room),
+				Picture = placesOnly ? null : await PictureAsync(viewer, room),
 			}));
 		}
 
 		var onMap = rooms.Select(entry => entry.Room.Object().DBRef.Number).ToHashSet();
-		var people = await PeopleAsync(viewer, onMap, ct);
+		var people = placesOnly ? [] : await PeopleAsync(viewer, onMap, ct);
 		rooms = [.. rooms.Select(entry => people.TryGetValue(entry.Room.Object().DBRef.Number, out var here)
 			? (entry.Room, entry.Dto with { People = [.. here.Order(StringComparer.OrdinalIgnoreCase)] })
 			: entry)];
@@ -416,8 +419,8 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	}
 
 	/// <summary>
-	/// The legend <paramref name="map"/> draws its rooms by: each <c>MAP`LEGEND`&lt;type&gt;`TONE</c>, <c>`ICON</c> and
-	/// <c>`LABEL</c> on it, then on the map it is zoned to, and so up; a type takes all three from the nearest map that
+	/// The legend <paramref name="map"/> draws its rooms by: each <c>MAP`LEGEND`&lt;type&gt;`TONE</c>, <c>`ICON</c>,
+	/// <c>`CHAR</c> and <c>`LABEL</c> on it, then on the map it is zoned to, and so up; a type takes all of them from the nearest map that
 	/// names it. Each map's legend is read as that map. A type the map names itself also carries the entry the nearest
 	/// map above it gives the type, which a client shows once the map's own is cleared.
 	/// </summary>
@@ -439,6 +442,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 				string? Field(string field) => type.FirstOrDefault(entry => entry.Name[3].Equals(field, StringComparison.OrdinalIgnoreCase)).Value;
 				var entry = new MapLegendDto(type.Key, Field("LABEL") ?? type.Key, Field("TONE")?.ToLowerInvariant(), Field("ICON"))
 				{
+					Char = Field("CHAR"),
 					Inherited = seen.Count > 1,
 				};
 				legend[type.Key] = legend.GetValueOrDefault(type.Key) switch
