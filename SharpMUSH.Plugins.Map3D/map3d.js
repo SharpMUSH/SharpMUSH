@@ -119,11 +119,26 @@ export function uncovered(boxes) {
 }
 
 /**
- * How far along the way from the middle of a box to one side of its middle the box ends: `half` is half its size each
- * way, `way` where the way goes. More than 1 when it ends inside.
+ * How far along the way from the middle of a room to one side of its middle the room ends: `half` is half its size each
+ * way, `way` where the way goes, `round` the radius of its corners, `six` which hexagon it is, as in `View.six`, or 0 for
+ * a box. More than 1 when it ends inside.
  */
-export function leaves(half, way) {
-	return Math.min(...way.map((part, i) => part === 0 ? Infinity : half[i] / Math.abs(part)));
+export function leaves(half, way, round = 0, six = 0) {
+	const [x, up, z] = way.map(Math.abs), [w, tall, d] = half;
+	const till = (size, part) => part === 0 ? Infinity : size / part;
+	if (six) {
+		const angle = six === 1 ? Math.PI / 6 : 0;
+		const reach = Math.max(...[0, 1, 2].map(i => Math.abs(way[0] * Math.cos(angle + i * Math.PI / 3) + way[2] * Math.sin(angle + i * Math.PI / 3))));
+		return Math.min(till(tall, up), till(w * Math.sqrt(3) / 2, reach));
+	}
+	let out = Math.min(till(w, x), till(d, z));
+	const [cx, cz] = [w - round, d - round];
+	if (round > 0 && x * out > cx && z * out > cz) {
+		// Out by a corner: where the way crosses its circle.
+		const length = Math.hypot(x, z), along = (x * cx + z * cz) / length, aside = (x * cz - z * cx) / length;
+		out = (along + Math.sqrt(Math.max(0, round * round - aside * aside))) / length;
+	}
+	return Math.min(out, till(tall, up));
 }
 
 /**
@@ -173,7 +188,7 @@ out vec4 vColour; out float vEdge; out float vTop; out float vTall; out vec2 vPl
 flat out vec3 vRoom; flat out float vIs;
 void main() {
 	float c = cos(at.w), s = sin(at.w);
-	// Round corners are as round whatever the size of what has them.
+	// Round corners are as round whatever the size of what has them. The function roundness is the same.
 	float round = min(0.1, 0.25 * min(size.x, size.z));
 	vec2 local = dot(bend, bend) > 0.0 ? sign(p.xz) * (0.5 * size.xz - round) + bend * round : p.xz * size.xz;
 	vec2 flat2 = vec2(c * local.x - s * local.y, s * local.x + c * local.y) + at.xz;
@@ -327,6 +342,9 @@ function prism(corners) {
 	});
 	return new Float32Array(out);
 }
+
+/** How round the corners of a room or a graph's place are, as its shader draws them. */
+const roundness = (w, d) => Math.min(0.1, 0.25 * Math.min(w, d));
 
 /** A box whose corners are round: each point says which corner it belongs to and which way it lies from its middle. */
 function rounded(steps) {
@@ -856,19 +874,19 @@ class Map3D {
 		const y = this.height(level.index);
 		if (room) {
 			const [w, d] = this.fit(room);
-			return { at: [room.cx, y + ROOM / 2, room.cz], half: [w / 2, ROOM / 2, d / 2] };
+			return { at: [room.cx, y + ROOM / 2, room.cz], half: [w / 2, ROOM / 2, d / 2], round: roundness(w, d), six: this.six };
 		}
 		const [x, z] = placeCentre(this.kind, ...place);
 		// Places that touch are joined from middle to middle, just over the ground; a graph's stand apart, as rooms do.
 		return this.kind === 'graph'
-			? { at: [x, y - this.thick / 2, z], half: [GRAPH / 2, this.thick / 2, GRAPH / 2] }
+			? { at: [x, y - this.thick / 2, z], half: [GRAPH / 2, this.thick / 2, GRAPH / 2], round: roundness(GRAPH, GRAPH) }
 			: { at: [x, y + 0.03, z], half: [0, 0, 0] };
 	}
 
 	/** Where the way between two of them shows: from the side, top or bottom of the one to that of the other. */
 	span(from, to) {
 		const way = to.at.map((part, i) => part - from.at[i]);
-		const [start, stop] = [leaves(from.half, way), 1 - leaves(to.half, way)];
+		const [start, stop] = [leaves(from.half, way, from.round, from.six), 1 - leaves(to.half, way, to.round, to.six)];
 		return start < stop ? [start, stop].map(t => from.at.map((part, i) => part + way[i] * t)) : null;
 	}
 
@@ -1115,8 +1133,9 @@ class Map3D {
 			// The name of what is chosen comes first, so no other takes its room.
 			const first = (list, on) => list.map(entry => [entry, on(entry)]).sort(([, one], [, other]) => other - one);
 			for (const [room, on] of first(level.rooms, room => room.id === chosen.room)) name(room.id, room.people ? `${room.name} · ${room.people}` : room.name, on, { room }, [room.cx, y + ROOM, room.cz], -1.25);
-			if (!near) continue;
 			for (const [{ x, y: py, text }, on] of first(level.cells?.names ?? [], ({ x, y }) => front && chosen.place?.x === x && chosen.place.y === y)) {
+				// From far off, only the name of what is chosen.
+				if (!near && !on) break;
 				const [cx, cz] = placeCentre(this.kind, x, py);
 				name(`${level.level}:${x},${py}`, text, on, { place: { x, y: py } }, [cx, y, cz], -1.1);
 			}

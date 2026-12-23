@@ -67,6 +67,19 @@ test('a way out of a room begins where the room ends, whichever side it leaves b
     assert.equal(leaves([0, 0, 0], [1, 2, 3]), 0);
 });
 
+test('a way out by a round corner or a hexagon begins at what is drawn', () => {
+    const half = [0.4, 0.1, 0.4], round = 0.1;
+    near(leaves(half, [2, 0, 0], round), 0.2);
+    near(leaves(half, [1, 0, 1], round), 0.3 + 0.1 * Math.SQRT1_2);
+    near(leaves(half, [1, 0, -1], round), 0.3 + 0.1 * Math.SQRT1_2);
+    const [side, corner] = [0.4 * Math.sqrt(3) / 2, 0.4];
+    near(leaves(half, [0, 0, 1], 0, 1), side);
+    near(leaves(half, [1, 0, 0], 0, 1), corner);
+    near(leaves(half, [1, 0, 0], 0, 2), side);
+    near(leaves(half, [0, 0, 1], 0, 2), corner);
+    near(leaves(half, [0, 5, 0], 0, 1), 0.02);
+});
+
 test('a ray meets the first level that has something there', () => {
     const level = (y, has) => ({ y, hit: x => has(x) ? { y } : null });
     const down = [0, -1, 0];
