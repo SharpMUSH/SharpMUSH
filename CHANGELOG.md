@@ -9,6 +9,11 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Added
+
+- The one-click installer has a short address: `curl -fsSL https://get.sharpmush.com | sudo bash`. Opened in a
+  browser it shows the install guide, and `https://get.sharpmush.com/install.sh` is always the script.
+
 ### Changed
 
 - The World map's 3D view is easier to read. What is chosen has a clean outline and a soft glow in the theme's accent,
