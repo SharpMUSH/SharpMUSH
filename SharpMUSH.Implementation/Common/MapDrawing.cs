@@ -69,7 +69,7 @@ public interface IMapDrawing
 	/// <summary>The rooms at each end of an exit that could not be drawn, both of them being in view.</summary>
 	IReadOnlyList<(string From, string To)> Missed { get; }
 
-	/// <summary>The types of what is drawn, but for one under the mark, by label.</summary>
+	/// <summary>The types of what is drawn, by label.</summary>
 	IReadOnlyList<DrawnType> Types { get; }
 
 	/// <summary>The exits with a character in view, once for each character their line is made of.</summary>

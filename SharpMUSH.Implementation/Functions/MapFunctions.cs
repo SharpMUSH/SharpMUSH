@@ -26,96 +26,162 @@ public partial class Functions
 	private const string MapBadPlace = "#-1 BAD PLACE";
 	private const string MapNoWorld = "#-1 NOT A WORLD MAP";
 
-	/// <summary>The size of a drawing no size is given for: a terminal's 80 columns, and 25 lines with a heading and a key.</summary>
-	private const int MapWidth = 79;
-	private const int MapHeight = 21;
+	/// <summary>The screen of a target nobody has told the server of, as <c>width()</c> and <c>height()</c> have it.</summary>
+	private const int MapWidth = 78;
+	private const int MapHeight = 24;
 
-	/// <summary>What <c>mapdraw()</c> tells of a drawing, in the order JSON has them.</summary>
-	private static readonly string[] MapFields = ["text", "kind", "level", "rooms", "hidden", "exits", "types"];
+	/// <summary>The fewest and the most characters across, and lines down, a drawing may take.</summary>
+	private const int MapLeast = 3;
+	private const int MapMost = 500;
+
+	/// <summary>What <c>mapinfo()</c> tells of a map, in the order JSON has it.</summary>
+	private static readonly string[] MapFields = ["map", "kind", "level", "rooms", "hidden", "exits", "types"];
 
 	/// <summary>
-	/// <c>mapdraw([&lt;where&gt;[, &lt;width&gt;[, &lt;height&gt;[, &lt;mark&gt;[, &lt;fields&gt;[, &lt;osep&gt;[, &lt;kind&gt;[,
-	/// &lt;room-attr&gt;[, &lt;exit-attr&gt;[, &lt;arg&gt;...]]]]]]]]]])</c>: a map drawn in text around a room or a position on it,
-	/// with what the executor may see, its rooms where the World map has them. How it is drawn follows from the map unless
-	/// <c>kind</c> says. <c>room-attr</c> draws each room or place and <c>exit-attr</c> each character of an exit's line; both
-	/// get the extra arguments after their own.
+	/// <c>mapdraw([&lt;target&gt;[, &lt;where&gt;[, &lt;width&gt;[, &lt;height&gt;[, &lt;kind&gt;[, &lt;mark&gt;[, &lt;room-attr&gt;[,
+	/// &lt;exit-attr&gt;[, &lt;arg&gt;...]]]]]]]]])</c>: a map drawn in text, with what the target may see, around where they are or
+	/// another room or position. <c>room-attr</c> draws each room or place and <c>exit-attr</c> each character of an exit's line,
+	/// both run as the executor; they get the extra arguments after their own.
 	/// </summary>
-	[SharpFunction(Name = "mapdraw", MinArgs = 0, MaxArgs = 34, Flags = FunctionFlags.Regular,
-		ParameterNames = ["where", "width", "height", "mark", "fields", "osep", "kind", "room-attr", "exit-attr", "arg..."])]
+	[SharpFunction(Name = "mapdraw", MinArgs = 0, MaxArgs = 33, Flags = FunctionFlags.Regular,
+		ParameterNames = ["target", "where", "width", "height", "kind", "mark", "room-attr", "exit-attr", "arg..."])]
 	public async ValueTask<CallState> MapDraw(IMUSHCodeParser parser, SharpFunctionAttribute _2)
-	{
-		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
-		var where = GraphArgument(parser, 0) is { Length: > 0 } given ? given : "here";
-		var slash = where.LastIndexOf('/');
-		var located = await LocateService.LocateAndNotifyIfInvalidWithCallState(parser, executor, executor,
-			slash < 0 ? where : where[..slash], LocateFlags.All);
-		if (located is Error<CallState> error) return error.Value;
-		if (located is not AnySharpObject found) return new CallState(ErrorMessages.Returns.NotARoom);
-		MapCentre centre;
-		if (slash >= 0)
+		=> await MapViewAsync(parser, MapDrawings.Character(GraphArgument(parser, 5))) switch
 		{
-			if (MapPosition(where[(slash + 1)..]) is not { } position) return new CallState(MapBadPlace);
-			centre = position;
-		}
-		else if (found.IsRoom) centre = MapCentre.OfRoom($"#{found.Object().DBRef.Number}");
-		else return new CallState(ErrorMessages.Returns.NotARoom);
+			CallState refusal => refusal,
+			MapView view => await MapDrawnAsync(parser, view.Drawing),
+			_ => new CallState(MapNone),
+		};
 
-		if (Size(1, MapWidth) is not { } width) return new CallState(MapBadWidth);
-		if (Size(2, MapHeight) is not { } height) return new CallState(MapBadHeight);
-		var mark = MapDrawings.Character(GraphArgument(parser, 3));
-		var words = GraphArgument(parser, 4).ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+	/// <summary>
+	/// <c>mapinfo([&lt;target&gt;[, &lt;where&gt;[, &lt;width&gt;[, &lt;height&gt;[, &lt;kind&gt;[, &lt;fields&gt;[, &lt;osep&gt;]]]]]]])</c>: what the map
+	/// <c>mapdraw()</c> draws from the same first five arguments has on it, as fields or as JSON.
+	/// </summary>
+	[SharpFunction(Name = "mapinfo", MinArgs = 0, MaxArgs = 7, Flags = FunctionFlags.Regular,
+		ParameterNames = ["target", "where", "width", "height", "kind", "fields", "osep"])]
+	public async ValueTask<CallState> MapInfo(IMUSHCodeParser parser, SharpFunctionAttribute _2)
+	{
+		var words = GraphArgument(parser, 5).ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
 		var json = words.Contains("json");
 		var fields = words.Where(word => word != "json").ToList();
 		if (fields.Count > MapFields.Length || fields.Except(MapFields).Any()) return new CallState(MapBadField);
-		if (fields.Count == 0) fields = json ? [.. MapFields] : ["text"];
+		if (fields.Count == 0) fields = json ? [.. MapFields] : ["map"];
 
-		var asked = GraphArgument(parser, 6);
-		var told = asked.Equals(PlaceDrawing.Places, StringComparison.OrdinalIgnoreCase) ? PlaceDrawing.Places : MapKinds.Parse(asked);
-		if (asked.Length > 0 && told is null) return new CallState(MapBadKind);
-
-		var errors = new ListEvaluationErrors();
-		var osep = await errors.OutputSeparatorAsync(parser, 5, MarkupText.Plain(fields.Count > 1 ? "|" : " "));
-		var (roomCall, exitCall) = ((GraphCall?)null, (GraphCall?)null);
-		if (GraphArgument(parser, 7).Length > 0)
+		return await MapViewAsync(parser, "") switch
 		{
-			switch (await GraphCallAsync(parser, executor, GraphArgumentMarkup(parser, 7)))
+			CallState refusal => refusal,
+			MapView view when json => new CallState(new JsonObject(fields.Distinct().Select(field => KeyValuePair.Create(field, MapNode(view, field))))
+				.ToJsonString(JsonHelpers.RelaxedJsonOptions)),
+			MapView view => await Told(view),
+			_ => new CallState(MapNone),
+		};
+
+		async ValueTask<CallState> Told(MapView view)
+		{
+			var errors = new ListEvaluationErrors();
+			var osep = await errors.OutputSeparatorAsync(parser, 6, MarkupText.Plain(fields.Count > 1 ? "|" : " "));
+			return errors.Complete(new CallState(MarkupText.Join(osep, fields.Count > 1
+				? fields.Select(field => MarkupText.Plain(string.Join(' ', MapList(view, field))))
+				: MapList(view, fields[0]).Select(item => MarkupText.Plain(item)))));
+		}
+	}
+
+	/// <summary>The drawing's text, its rooms and exits drawn by the attributes at <c>mapdraw()</c>'s arguments 6 and 7.</summary>
+	private async ValueTask<CallState> MapDrawnAsync(IMUSHCodeParser parser, IMapDrawing drawing)
+	{
+		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
+		var errors = new ListEvaluationErrors();
+		var calls = new GraphCall?[2];
+		for (var each = 0; each < calls.Length; each++)
+		{
+			if (GraphArgument(parser, 6 + each).Length == 0) continue;
+			switch (await GraphCallAsync(parser, executor, GraphArgumentMarkup(parser, 6 + each)))
 			{
-				case CallState refusal: return errors.Complete(refusal);
-				case GraphCall call: roomCall = call; break;
+				case CallState refusal: return refusal;
+				case GraphCall call: calls[each] = call; break;
 			}
 		}
-		if (GraphArgument(parser, 8).Length > 0)
+		return errors.Complete(new CallState(await MapTextAsync(drawing, calls[0], calls[1], GraphExtraArguments(parser, 8), errors)));
+	}
+
+	/// <summary>A drawing and the map it is of, by its dbref.</summary>
+	private sealed record MapView(string Map, IMapDrawing Drawing);
+
+	/// <summary>A map as asked for, or what the function answers instead.</summary>
+	private union ReadMap(MapView, CallState);
+
+	/// <summary>
+	/// The map the first five arguments name, with <paramref name="mark"/> at its centre: <c>target</c>, whose view it is,
+	/// the executor when left out; <c>where</c>, a room or <c>&lt;map&gt;/&lt;x&gt; &lt;y&gt; &lt;z&gt;</c>, else the room the target is
+	/// in; <c>width</c> and <c>height</c>, else the target's screen; and <c>kind</c>, else what the map says.
+	/// </summary>
+	private async ValueTask<ReadMap> MapViewAsync(IMUSHCodeParser parser, string mark)
+	{
+		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
+		var target = executor;
+		if (GraphArgument(parser, 0) is { Length: > 0 } named)
 		{
-			switch (await GraphCallAsync(parser, executor, GraphArgumentMarkup(parser, 8)))
+			switch (await LocateService.LocateAndNotifyIfInvalidWithCallState(parser, executor, executor, named, LocateFlags.All))
 			{
-				case CallState refusal: return errors.Complete(refusal);
-				case GraphCall call: exitCall = call; break;
+				case Error<CallState> error: return error.Value;
+				case AnySharpObject found: target = found; break;
+			}
+			// What another may see is told to who controls them, or sees everything.
+			if (!await PermissionService.Controls(executor, target) && !await executor.IsSee_All())
+			{
+				return new CallState(PermissionRefusal.NotControlled(target, SeeAllScopes).ReturnText);
 			}
 		}
 
 		var ct = ExecutionBudget.CurrentToken;
-		// A room is on the map it is zoned to; a position names its map.
-		var map = slash >= 0 ? found : await found.Object().Zone.WithCancellation(ct) is AnySharpObject zone ? zone : null;
-		if (map is null) return new CallState(MapNone);
-		IMapDrawing drawing;
-		switch (await DrawMapAsync(parser, executor, map, centre, new(width, height, mark), told, ct))
+		AnySharpObject? map;
+		MapCentre centre;
+		var where = GraphArgument(parser, 1);
+		var slash = where.LastIndexOf('/');
+		if (where.Length == 0)
 		{
-			case Error<string> refusal: return new CallState(refusal.Value);
-			case PlaceDrawing places: drawing = places; break;
-			case RoomDrawing rooms: drawing = rooms; break;
-			default: return new CallState(MapNone);
+			var room = (await LocateService.Room(target)).WithExitOption();
+			(map, centre) = (await ZoneAsync(room), MapCentre.OfRoom($"#{room.Object().DBRef.Number}"));
 		}
-		var text = fields.Contains("text")
-			? await MapTextAsync(drawing, roomCall, exitCall, GraphExtraArguments(parser, 9), errors)
-			: MarkupText.Empty;
-		return errors.Complete(json
-			? new CallState(new JsonObject(fields.Distinct().Select(field => KeyValuePair.Create(field, MapNode(drawing, field, text)))).ToJsonString(JsonHelpers.RelaxedJsonOptions))
-			: new CallState(MarkupText.Join(osep, fields.Count > 1
-				? fields.Select(field => MapValue(drawing, field, text) is { } value ? value : MarkupText.Plain(string.Join(' ', MapList(drawing, field))))
-				: MapValue(drawing, fields[0], text) is { } single ? [single] : MapList(drawing, fields[0]).Select(item => MarkupText.Plain(item)))));
+		else
+		{
+			var located = await LocateService.LocateAndNotifyIfInvalidWithCallState(parser, executor, executor,
+				slash < 0 ? where : where[..slash], LocateFlags.All);
+			if (located is Error<CallState> error) return error.Value;
+			if (located is not AnySharpObject found || (slash < 0 && !found.IsRoom)) return new CallState(ErrorMessages.Returns.NotARoom);
+			if (slash < 0) (map, centre) = (await ZoneAsync(found), MapCentre.OfRoom($"#{found.Object().DBRef.Number}"));
+			else if (MapPosition(where[(slash + 1)..]) is { } position) (map, centre) = (found, position);
+			else return new CallState(MapBadPlace);
+		}
 
-		int? Size(int argument, int unset) => GraphArgument(parser, argument) is not { Length: > 0 } text ? unset
-			: int.TryParse(text, out var size) && size is >= 3 and <= 500 ? size : null;
+		if (await SizeAsync(2, "WIDTH", MapWidth) is not { } width) return new CallState(MapBadWidth);
+		if (await SizeAsync(3, "HEIGHT", MapHeight) is not { } height) return new CallState(MapBadHeight);
+		var asked = GraphArgument(parser, 4);
+		var told = asked.Equals(PlaceDrawing.Places, StringComparison.OrdinalIgnoreCase) ? PlaceDrawing.Places : MapKinds.Parse(asked);
+		if (asked.Length > 0 && told is null) return new CallState(MapBadKind);
+		if (map is null) return new CallState(MapNone);
+
+		var name = $"#{map.Object().DBRef.Number}";
+		return await DrawMapAsync(parser, target, map, centre, new(width, height, mark), told, ct) switch
+		{
+			RoomDrawing rooms => new MapView(name, rooms),
+			PlaceDrawing places => new MapView(name, places),
+			Error<string> refusal => new CallState(refusal.Value),
+			_ => new CallState(MapNone),
+		};
+
+		// A room is on the map it is zoned to; a position names its map.
+		async ValueTask<AnySharpObject?> ZoneAsync(AnySharpObject room) =>
+			await room.Object().Zone.WithCancellation(ct) is AnySharpObject zone ? zone : null;
+
+		async ValueTask<int?> SizeAsync(int argument, string dimension, int unknown)
+		{
+			if (GraphArgument(parser, argument) is { Length: > 0 } text) return int.TryParse(text, out var size) && size is >= MapLeast and <= MapMost ? size : null;
+			var connection = await ArgHelpers.VisibleConnectionAsync(ConnectionService, executor, target.Object().DBRef);
+			return int.TryParse(connection?.Metadata.GetValueOrDefault(dimension), out var screen) && screen > 0
+				? Math.Clamp(screen, MapLeast, MapMost)
+				: unknown;
+		}
 	}
 
 	/// <summary>The most characters across and lines down a drawing may take, and the character that marks its centre, if any.</summary>
@@ -177,38 +243,32 @@ public partial class Functions
 		return drawing.Text(rooms, strokes);
 	}
 
-	/// <summary>A field that is one value; null for one that is a list.</summary>
-	private static MString? MapValue(IMapDrawing drawing, string field, MString text) => field switch
+	private static IEnumerable<string> MapList(MapView view, string field) => field switch
 	{
-		"text" => text,
-		"kind" => MarkupText.Plain(drawing.Kind),
-		"level" => MarkupText.Plain(drawing.Level.ToString(CultureInfo.InvariantCulture)),
-		_ => null,
+		"map" => [view.Map],
+		"kind" => [view.Drawing.Kind],
+		"level" => [view.Drawing.Level.ToString(CultureInfo.InvariantCulture)],
+		"rooms" => view.Drawing.Rooms.Select(room => room.Id),
+		"hidden" => view.Drawing.Hidden,
+		"exits" => view.Drawing.Missed.Select(exit => $"{exit.From}/{exit.To}"),
+		_ => view.Drawing.Types.Select(type => type.Type),
 	};
 
-	private static IEnumerable<string> MapList(IMapDrawing drawing, string field) => field switch
+	private static JsonNode? MapNode(MapView view, string field) => field switch
 	{
-		"rooms" => drawing.Rooms.Select(room => room.Id),
-		"hidden" => drawing.Hidden,
-		"exits" => drawing.Missed.Select(exit => $"{exit.From}/{exit.To}"),
-		_ => drawing.Types.Select(type => type.Type),
-	};
-
-	private static JsonNode? MapNode(IMapDrawing drawing, string field, MString text) => field switch
-	{
-		"text" => text.ToPlainText(),
-		"kind" => drawing.Kind,
-		"level" => drawing.Level,
-		"rooms" => new JsonArray([.. drawing.Rooms.Select(room =>
+		"map" => view.Map,
+		"kind" => view.Drawing.Kind,
+		"level" => view.Drawing.Level,
+		"rooms" => new JsonArray([.. view.Drawing.Rooms.Select(room =>
 		{
 			var node = new JsonObject { ["id"] = room.Id, ["char"] = room.Char, ["x"] = room.X, ["y"] = room.Y };
 			if (room.Type is { } type) node["type"] = type.Type;
 			if (room.Standing is { } standing) node["room"] = standing;
 			return node;
 		})]),
-		"hidden" => new JsonArray([.. drawing.Hidden.Select(room => JsonValue.Create(room))]),
-		"exits" => new JsonArray([.. drawing.Missed.Select(exit => new JsonArray(exit.From, exit.To))]),
-		_ => new JsonArray([.. drawing.Types.Select(type =>
+		"hidden" => new JsonArray([.. view.Drawing.Hidden.Select(room => JsonValue.Create(room))]),
+		"exits" => new JsonArray([.. view.Drawing.Missed.Select(exit => new JsonArray(exit.From, exit.To))]),
+		_ => new JsonArray([.. view.Drawing.Types.Select(type =>
 		{
 			var node = new JsonObject { ["type"] = type.Type, ["char"] = type.Char, ["label"] = type.Label };
 			if (type.Tone is { } tone) node["tone"] = tone;

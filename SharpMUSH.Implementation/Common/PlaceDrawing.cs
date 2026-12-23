@@ -115,7 +115,7 @@ public sealed class PlaceDrawing : IMapDrawing
 		}).ToList();
 		return new(places, view, mark)
 		{
-			Types = [.. shown.Where(cell => !Marked(cell)).Select(Type).Distinct().OrderBy(type => type.Label, StringComparer.OrdinalIgnoreCase)],
+			Types = [.. shown.Select(Type).Distinct().OrderBy(type => type.Label, StringComparer.OrdinalIgnoreCase)],
 		};
 
 		bool Marked(MapCellDto cell) => mark.Length > 0 && (cell.X, cell.Y) == (view.Centre.X, view.Centre.Y);

@@ -190,7 +190,7 @@ public class RoomDrawingTests
 		};
 		var drawing = Draw(map);
 		await Assert.That(drawing.Text().ToPlainText()).IsEqualTo("[@]-[~]-[$]-[F]");
-		await Assert.That(drawing.Types.Select(type => (type.Char, type.Label))).IsEquivalentTo(new[] { ("F", "Forest"), ("~", "Open water"), ("$", "Shop") });
+		await Assert.That(drawing.Types.Select(type => (type.Char, type.Label))).IsEquivalentTo(new[] { ("G", "gate"), ("F", "Forest"), ("~", "Open water"), ("$", "Shop") });
 	}
 
 	[Test]

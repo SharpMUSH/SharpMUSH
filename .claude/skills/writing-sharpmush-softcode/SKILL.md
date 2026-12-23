@@ -62,7 +62,7 @@ Substitutions: `%0`–`%9` args · `%#` enactor dbref · `%:` enactor objid · `
 | Players in a location | `lvplayers()` — connected, non-dark. `lplayers()` includes disconnected |
 | Contents, things, exits | `lcon()`, `lthings()`, `lexits()`; `lv*` forms drop dark objects |
 | Where someone is | `loc()` — honours `UNFINDABLE` |
-| A map of the rooms around someone, or of a position | `mapdraw()`: `mapdraw(here)` or `mapdraw(<map>/<x> <y>)`. It works out the kind of map unless told. It gives the drawing, or fields such as `rooms` and `types`, or `json`. An attribute can draw each room (`%0` room, `%1` character) and each exit. It goes into `card()`, `areas()` and `flex()` as it is. Call it as the viewer, `objeval(%#,mapdraw(...))`: it draws what its caller may see |
+| A map of the rooms around someone, or of a position | `mapdraw(%#)`: the map where the player is, as they see it, at their `width()` and `height()`. `mapdraw(%#,<map>/<x> <y>)` draws a position. An attribute can draw each room (`%0` room, `%1` character) and each exit. It goes into `card()`, `areas()` and `flex()` as it is. `mapinfo()`, with the same first five arguments, gives the map, `rooms`, `types` and more, or `json` |
 | Places on a world map | `worldcell()` for one, `worldrow()` for a row, `worlddraw()` with fields for a square: one read each, so never `iter()` over `worldcell()`. `json` among the fields gives JSON |
 | Objects matching a condition | `lsearch(all, <class>, <restriction>, …)` — attribute-lock `elock` is free, eval classes evaluate per object |
 

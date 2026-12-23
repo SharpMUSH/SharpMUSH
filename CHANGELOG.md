@@ -13,10 +13,10 @@ Two version numbers matter:
 
 - The one-click installer has a short address: `curl -fsSL https://get.sharpmush.com | sudo bash`. Opened in a
   browser it shows the install guide, and `https://get.sharpmush.com/install.sh` is always the script.
-- `mapdraw()` draws a map as text around a room or a position, to use alone or inside `card()`, `areas()` and the
-  other layout functions. It works out the kind of map, by its rooms or by a World map's places, unless you say. It can
-  give the rooms and types drawn as lists or JSON, and call attributes of yours to draw each room and exit. See
-  `help mapdraw()`.
+- `mapdraw()` draws a map as text for a player, with what they may see and as large as their screen, to use alone or
+  inside `card()`, `areas()` and the other layout functions. It draws around a room or a position, works out the kind of
+  map unless you say, and can call attributes of yours to draw each room and exit. `mapinfo()` gives the map, the rooms
+  and types drawn and what is left out, as lists or JSON. See `help mapdraw()` and `help mapinfo()`.
 
 ### Changed
 

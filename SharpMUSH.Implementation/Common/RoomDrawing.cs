@@ -15,7 +15,6 @@ public sealed class RoomDrawing : IMapDrawing
 	private readonly Canvas _canvas;
 	private readonly List<(DrawnRoom Room, Box Box, bool Stacked)> _boxes;
 
-
 	/// <summary>The mark, and the cell it stands on when no room does.</summary>
 	private readonly (string Mark, int X, int Y)? _bare;
 
@@ -121,7 +120,7 @@ public sealed class RoomDrawing : IMapDrawing
 			Level = level,
 			Hidden = [.. hidden.Where(InView).Select(box => box.Id)],
 			Missed = [.. missed.Where(pair => InView(pair.From) && InView(pair.To)).Select(pair => (pair.From.Id, pair.To.Id))],
-			Types = [.. drawn.Where(box => !Marked(box)).Select(Type).OfType<DrawnType>().Distinct().OrderBy(type => type.Label, StringComparer.OrdinalIgnoreCase)],
+			Types = [.. drawn.Select(Type).OfType<DrawnType>().Distinct().OrderBy(type => type.Label, StringComparer.OrdinalIgnoreCase)],
 		};
 
 		bool Marked(Box box) => box == here && mark.Length > 0;

@@ -63,7 +63,7 @@ objects:
       # the key of the kinds drawn, and what the drawing leaves out. The title, the key and what is left out take four lines.
       INC`ROOMS:
         value: |-
-          think setqm(width,max(3,min(width(%#),v(DATA`WIDTH))),height,max(3,sub(v(DATA`HEIGHT),4))); think setqm(drawing,objeval(%#,mapdraw(%0,%q<width>,%q<height>,@,json))); @assert json_query(%q<drawing>,exists,text)=@pemit %#=notice(MAP,[name(%0)] has no place on [name(%1)].,warn); @pemit %#=u(%!/FUN`TITLE,%1,json_query(%q<drawing>,get,level))%r[json_query(%q<drawing>,extract,$.text)]%r[u(%!/FUN`KEY,u(%!/FUN`ROOMS`KEY,%q<drawing>))][u(%!/FUN`LEFT,json_query(%q<drawing>,get,hidden),ROOM,Not drawn)][if(strmatch(get(%1/MAP`KIND),compass),u(%!/FUN`LEFT,json_query(%q<drawing>,get,exits),EXIT,Exits not drawn))]
+          think setqm(width,max(3,min(width(%#),v(DATA`WIDTH))),height,max(3,sub(v(DATA`HEIGHT),4))); think setqm(drawing,mapinfo(%#,%0,%q<width>,%q<height>,,json)); @assert json_query(%q<drawing>,exists,map)=@pemit %#=notice(MAP,[name(%0)] has no place on [name(%1)].,warn); @pemit %#=u(%!/FUN`TITLE,%1,json_query(%q<drawing>,get,level))%r[mapdraw(%#,%0,%q<width>,%q<height>,,@)]%r[u(%!/FUN`KEY,u(%!/FUN`ROOMS`KEY,%q<drawing>))][u(%!/FUN`LEFT,json_query(%q<drawing>,get,hidden),ROOM,Not drawn)][if(strmatch(get(%1/MAP`KIND),compass),u(%!/FUN`LEFT,json_query(%q<drawing>,get,exits),EXIT,Exits not drawn))]
         flags: [cmdsyntax]
       # ---- reads ----------------------------------------------------------------
       # %0 a room: the map it is on, its zone when that holds its own MAP`KIND.
@@ -76,7 +76,7 @@ objects:
         value: |-
           [name(%0)][if(strlen(setr(level,if(isnum(%1),strfirstof(get(%0/MAP`LEVEL`%1),if(neq(%1,0),Level %1))))),%b·%b%q<level>)]
         flags: [funsyntax]
-      # %0 a mapdraw() drawing: <character> <label> for each kind drawn, | between, and what braces mean when any are.
+      # %0 what mapinfo() tells as JSON: <character> <label> for each kind drawn, | between, and what braces mean when any are.
       FUN`ROOMS`KEY:
         value: |-
           [json_map(%!/FUN`ROOMS`KIND,json_query(%0,get,types),|)][if(json_query(json_query(%0,get,hidden),size),[if(json_query(json_query(%0,get,types),size),|)]\{ \} more than one room)]
