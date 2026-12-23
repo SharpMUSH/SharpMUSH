@@ -766,6 +766,10 @@ public class WorldMapPageTests : TrackingBunitContext
 
 		await Assert.That(cut.FindAll("path.map-edge--stray")).Count().IsEqualTo(1);
 		await Assert.That(cut.FindAll("line.map-edge")).Count().IsEqualTo(2);
+		var numbers = cut.Find("path.map-edge--stray").GetAttribute("d")!.Split(' ').Where(part => part is not ("M" or "Q"))
+			.Select(part => double.Parse(part, System.Globalization.CultureInfo.InvariantCulture)).ToList();
+		await Assert.That(Math.Abs((numbers[1] + numbers[5]) / 4 + numbers[3] / 2 - numbers[1])).IsGreaterThan(MapLayout.Cell / 2)
+			.Because("the curve goes past the room between the two, not under it");
 	}
 
 	[Test]
