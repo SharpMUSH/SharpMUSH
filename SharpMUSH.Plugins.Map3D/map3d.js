@@ -349,6 +349,9 @@ class Map3D {
 	show(scene) {
 		const same = this.scene?.id === scene.id;
 		this.scene = scene;
+		// What was under the pointer stood on a level this replaces; the next move finds it again.
+		this.hovered = null;
+		this.canvas.style.cursor = '';
 		const kept = new Map(same ? this.levels.map(level => [level.level, level]) : []);
 		this.levels = scene.levels.map((level, index) => ({
 			...level, index, cells: kept.get(level.level)?.cells ?? null, found: kept.get(level.level)?.found ?? new Map(),
