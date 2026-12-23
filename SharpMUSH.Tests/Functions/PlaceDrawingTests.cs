@@ -61,7 +61,7 @@ public class PlaceDrawingTests
 	{
 		var drawing = Draw("square", 3, (2, 0), 9, 9, all: false);
 		await Assert.That(drawing.Text().ToPlainText()).IsEqualTo("  2\n 1\n0 @");
-		await Assert.That(drawing.Rooms.Single(room => room.X == 1).Standing).IsEqualTo("#5");
+		await Assert.That(drawing.Rooms.Single(room => room.Id == "1,1").Standing).IsEqualTo("#5");
 		await Assert.That(Draw("square", 3, (90, 0), 9, 9).Text().ToPlainText()).IsEqualTo("@");
 	}
 }
