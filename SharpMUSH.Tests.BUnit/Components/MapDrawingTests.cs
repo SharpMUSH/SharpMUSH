@@ -82,6 +82,22 @@ public class MapDrawingTests
 	}
 
 	[Test]
+	[Arguments("/assets/camp.jpg", null, "/assets/camp.jpg")]
+	[Arguments("https://pictures.example/camp.jpg", "meadow", "https://pictures.example/camp.jpg")]
+	[Arguments("/assets/camp.jpg", "forest", null)]
+	[Arguments("//elsewhere.example/camp.jpg", null, null)]
+	[Arguments("javascript:alert(1)", null, null)]
+	public async Task ARoomTakesItsColourFromItsPictureOnlyWhereTheMapGivesItNone(string picture, string? environment, string? drawn)
+	{
+		var state = State(Wilds with { Rooms = [Wilds.Rooms[0] with { Picture = picture, Environment = environment }] });
+
+		var room = MapDrawing.Of(state, Host(), state.Levels, clipped: false).Rooms.Single();
+
+		await Assert.That(room.Picture).IsEqualTo(drawn);
+		await Assert.That(room.Token).IsEqualTo(environment == "forest" ? "--hue-green" : null);
+	}
+
+	[Test]
 	public async Task ARoadBothWaysIsOneLineAndAOneWayExitKeepsItsDirection()
 	{
 		var map = Wilds with

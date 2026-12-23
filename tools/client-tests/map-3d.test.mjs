@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 // The arithmetic of the World map's 3D view (SharpMUSH.Plugins.Map3D/map3d.js), loaded as its component loads it.
 const source = readFileSync(new URL('../../SharpMUSH.Plugins.Map3D/map3d.js', import.meta.url));
-const { STEP, fullGap, ghost, leaves, levelHeight, nearest, open, placeAt, placeCentre, seen, sideAngle, uncovered } =
+const { STEP, fullGap, ghost, leaves, levelHeight, nearest, open, pictureColour, placeAt, placeCentre, seen, sideAngle, uncovered } =
     await import(`data:text/javascript;base64,${source.toString('base64')}`);
 
 const kinds = ['square', 'graph', 'hex', 'pointy-hex'];
@@ -83,4 +83,25 @@ test('a label that would cover one already shown is left out', () => {
 
 test('a browser without WebGL gets no drawing', () => {
     assert.equal(open({}, { getContext: () => null }, {}, {}, {}), null);
+});
+
+test('a picture gives the hue most of its colour is of, and a grey one none', () => {
+    const picture = (...parts) => parts.flatMap(([count, ...pixel]) => Array.from({ length: count }, () => pixel).flat());
+    const hue = colour => Number(/^oklch\(0\.65 [\d.]+ ([\d.]+)\)$/.exec(colour)[1]);
+    const [sea, brick, grey] = [[40, 110, 200, 255], [180, 70, 50, 255], [120, 122, 121, 255]];
+    const blue = hue(pictureColour(picture([10, ...sea])));
+    assert.ok(blue > 240 && blue < 270, `${blue} is not blue`);
+    near(hue(pictureColour(picture([60, ...grey], [30, ...sea], [10, ...brick]))), blue);
+    const red = hue(pictureColour(picture([60, ...grey], [10, ...sea], [30, ...brick])));
+    assert.ok(red > 20 && red < 50, `${red} is not brick red`);
+    assert.equal(pictureColour(picture([100, ...grey])), null);
+    assert.equal(pictureColour(picture([100, ...grey], [2, ...sea])), null, 'a speck of colour is not the picture\'s');
+    assert.equal(pictureColour(picture([10, 40, 110, 200, 0])), null, 'what is see-through is not there');
+});
+
+test('a colour whose hues lie either side of 0 is not split', () => {
+    const pink = i => i % 2 ? [220, 80, 130, 255] : [220, 80, 150, 255];
+    const mixed = Array.from({ length: 40 }, (_, i) => pink(i)).flat();
+    const hue = Number(/ ([\d.]+)\)$/.exec(pictureColour(mixed))[1]);
+    assert.ok(hue < 20 || hue > 340, `${hue} is not pink`);
 });

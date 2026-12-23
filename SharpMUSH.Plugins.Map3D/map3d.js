@@ -27,6 +27,9 @@ const PLAIN = 0, STRIPED = 1, STANDING = 2, GLASS = 3;
 /** What a mark on a level is, as its shader reads it: a shadow, the outline of what is chosen, the glow around it, the outline under the pointer. */
 const SHADOW = 0, OUTLINE = 1, GLOW = 2, UNDER = 3;
 
+/** How much of a way shows where something stands in front of it, and of the lit one. */
+const BEHIND = 0.22, LIT_BEHIND = 0.45;
+
 const FOV = 0.6;
 const MIN_PITCH = 0.14;
 const MAX_PITCH = Math.PI / 2 - 0.001;
@@ -122,6 +125,44 @@ export function uncovered(boxes) {
 export function leaves(half, way) {
 	return Math.min(...way.map((part, i) => part === 0 ? Infinity : half[i] / Math.abs(part)));
 }
+
+/**
+ * The colour a picture is remembered by, as a CSS colour of middling lightness: the hue most of its colour is of, by how
+ * much of the picture has it and how strongly. `pixels` are red, green, blue and alpha, 0 to 255. Null for a grey one.
+ */
+export function pictureColour(pixels) {
+	const HUES = 36, bins = Array.from({ length: HUES }, () => [0, 0, 0]);
+	const linear = part => (part /= 255) <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+	let coloured = 0, whole = 0;
+	for (let i = 0; i < pixels.length; i += 4) {
+		if (pixels[i + 3] < 128) continue;
+		whole++;
+		const [r, g, b] = [linear(pixels[i]), linear(pixels[i + 1]), linear(pixels[i + 2])];
+		// To Oklab, where the same step looks as large in every hue.
+		const [l, m, s] = [
+			Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b),
+			Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b),
+			Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)];
+		const [x, y] = [1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s];
+		const chroma = Math.hypot(x, y);
+		if (chroma < 0.035) continue;
+		coloured++;
+		const bin = bins[Math.floor((Math.atan2(y, x) / (2 * Math.PI) + 1) * HUES) % HUES];
+		bin[0] += chroma; bin[1] += x * chroma; bin[2] += y * chroma;
+	}
+	if (coloured < Math.max(1, 0.04 * whole)) return null;
+	// A colour lies across neighbouring hues, so each counts with the two beside it.
+	const sums = bins.map((_, i) => [0, 1, 2].map(part => bins[(i + HUES - 1) % HUES][part] + bins[i][part] + bins[(i + 1) % HUES][part]));
+	const [weight, x, y] = sums.reduce((best, sum) => sum[0] > best[0] ? sum : best);
+	const hue = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+	return `oklch(0.65 ${clamp(Math.hypot(x, y) / weight, 0.07, 0.15).toFixed(3)} ${hue.toFixed(1)})`;
+}
+
+/** The colours of the pictures read so far, by address; null for a grey one, or one its server will not lend to a drawing. */
+const pictureColours = new Map();
+
+/** How many pictures are read at once. */
+const PICTURES = 4;
 
 const PRISM = `#version 300 es
 layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in float rim;
@@ -221,7 +262,7 @@ void main() {
 const BEAM = `#version 300 es
 layout(location=0) in vec3 p; layout(location=1) in vec3 n;
 layout(location=3) in vec4 from; layout(location=4) in vec4 to; layout(location=5) in vec4 colour;
-uniform mat4 view; out vec4 vColour;
+uniform mat4 view; uniform float hidden; out vec4 vColour;
 void main() {
 	vec3 along = to.xyz - from.xyz;
 	vec3 ahead = normalize(along + vec3(0.0, 1e-6, 0.0));
@@ -229,7 +270,7 @@ void main() {
 	vec3 up = cross(side, ahead);
 	vec3 where = mix(from.xyz, to.xyz, p.x + 0.5) + side * p.z * from.w + up * (p.y - 0.5) * from.w;
 	vec3 facing = up * n.y + side * n.z + ahead * n.x;
-	vColour = vec4(colour.rgb * (0.86 + 0.2 * dot(facing, normalize(vec3(-0.35, 0.9, 0.35)))), 1.0) * colour.a;
+	vColour = vec4(colour.rgb * (0.86 + 0.2 * dot(facing, normalize(vec3(-0.35, 0.9, 0.35)))), 1.0) * colour.a * mix(1.0, to.w, hidden);
 	gl_Position = view * vec4(where, 1.0);
 }`;
 
@@ -255,6 +296,19 @@ void main() { vUv = p.xz + 0.5; gl_Position = view * vec4((p.x + 0.5) * size.x, 
 
 const PICTURE_INK = `#version 300 es
 precision mediump float; in vec2 vUv; uniform sampler2D picture; out vec4 pixel; void main() { pixel = texture(picture, vUv); }`;
+
+/** The colour of the picture at an address, or null: read small, and only when its server lets a drawing read it. */
+async function colourOf(url) {
+	const image = Object.assign(new Image(), { crossOrigin: 'anonymous', referrerPolicy: 'no-referrer', src: url }), side = 48;
+	try {
+		await image.decode();
+		const pen = Object.assign(document.createElement('canvas'), { width: side, height: side }).getContext('2d', { willReadFrequently: true });
+		pen.drawImage(image, 0, 0, side, side);
+		return pictureColour(pen.getImageData(0, 0, side, side).data);
+	} catch {
+		return null;
+	}
+}
 
 /**
  * A prism one cell across and one high, its corners given in turn. Each point is a position, a normal, how near the rim
@@ -294,13 +348,13 @@ function rounded(steps) {
 	return new Float32Array(out);
 }
 
-/** A round bar one long and one thick, with its ends closed. */
+/** A round bar one long and one thick, with its ends closed. Its corners go round the same way seen from outside, so the far side can be left out. */
 function tube(count) {
 	const out = [], push = (x, [c, s], n) => out.push(x, 0.5 + c / 2, s / 2, ...n, 0, 0, 0, 0, 0);
 	for (let i = 0; i < count; i++) {
 		const [a, b] = [i, i + 1].map(k => [Math.cos(k * 2 * Math.PI / count), Math.sin(k * 2 * Math.PI / count)]);
-		for (const [x, way] of [[-0.5, a], [0.5, a], [0.5, b], [-0.5, a], [0.5, b], [-0.5, b]]) push(x, way, [0, ...way]);
-		for (const x of [-0.5, 0.5]) for (const way of [[0, 0], a, b]) push(x, way, [2 * x, 0, 0]);
+		for (const [x, way] of [[-0.5, a], [0.5, b], [0.5, a], [-0.5, a], [-0.5, b], [0.5, b]]) push(x, way, [0, ...way]);
+		for (const [x, ...ways] of [[-0.5, [0, 0], b, a], [0.5, [0, 0], a, b]]) for (const way of ways) push(x, way, [2 * x, 0, 0]);
 	}
 	return new Float32Array(out);
 }
@@ -374,6 +428,7 @@ class Map3D {
 		}
 		this.measure();
 		this.build();
+		this.readPictures();
 		return [this.spread_, this.clear];
 	}
 
@@ -691,14 +746,15 @@ class Map3D {
 		}
 		for (const room of level.rooms) {
 			const here = room.id === this.scene.here || room.id === this.scene.hereRegion;
+			const token = room.token ?? this.toneUnder(level, room), tint = token ? null : pictureColours.get(room.picture);
 			const top = here ? this.colour('color-mix(in srgb, var(--accent) 60%, var(--surface-2))')
-				: room.token ? this.colour(`color-mix(in srgb, var(${room.token}) 40%, var(--surface-2))`)
+				: token || tint ? this.colour(`color-mix(in srgb, ${tint ?? `var(${token})`} ${tint ? 50 : 40}%, var(--surface-2))`)
 					: this.colour('color-mix(in srgb, var(--text) 24%, var(--surface-2))');
 			const fit = this.fit(room);
 			rooms.push(room.cx, 0, room.cz, 0, fit[0], ROOM, fit[1], STANDING, ...top, room.placed ? 1 : 0.6);
 			shadows.push(room.cx + 0.03, 0.004, room.cz + 0.05, 0, ...fit, 0.1, SHADOW, 0, 0, 0, 0.2);
 			const icon = this.icon(room);
-			if (icon) decals.push(room.cx, ROOM + 0.006, room.cz, Math.min(0.42, fit[0], fit[1]), ...icon, ...this.mark(here ? '--accent' : room.token), 0.9);
+			if (icon) decals.push(room.cx, ROOM + 0.006, room.cz, Math.min(0.42, fit[0], fit[1]), ...icon, ...this.mark(here ? '--accent' : token), 0.9);
 		}
 		const gl = this.gl;
 		level.places = instances(gl, this.shapes[kind === 'graph' ? 'room' : kind] ?? this.shapes.box, places, level.places);
@@ -708,6 +764,32 @@ class Map3D {
 		level.shadows = instances(gl, this.shapes.flat, shadows, level.shadows);
 		level.decals = instances(gl, this.shapes.flat, decals, level.decals);
 		if (this.stale) this.upload();
+	}
+
+	/** The tone of the place a room stands on, when the map gives it one. */
+	toneUnder(level, room) {
+		const at = level.found.get(placeAt(this.kind, room.cx, room.cz).join());
+		return at === undefined ? null : level.cells.palette[level.cells.cells[at + 2]].token;
+	}
+
+	/** Reads the pictures of the rooms the map gives no colour, those of the level on show first, and colours the rooms by them. */
+	async readPictures() {
+		const on = this.chosen.level, wanted = this.wantedPictures = [...new Set(this.levels.toSorted((a, b) => Math.abs(a.level - on) - Math.abs(b.level - on))
+			.flatMap(level => level.rooms.map(room => room.picture)).filter(url => url && !pictureColours.has(url)))];
+		const read = async () => {
+			while (wanted.length > 0 && wanted === this.wantedPictures && !this.off.signal.aborted) {
+				const url = wanted.shift();
+				pictureColours.set(url, await colourOf(url));
+				if (pictureColours.get(url) && !this.off.signal.aborted) this.recolour(url);
+			}
+		};
+		await Promise.all(Array.from({ length: PICTURES }, read));
+	}
+
+	recolour(url) {
+		if (!this.tones) return;
+		for (const level of this.levels) if (level.rooms.some(room => room.picture === url)) this.buildLevel(level);
+		this.draw();
 	}
 
 	/** How wide and deep a room is drawn: a little less than its place, so rooms side by side stand apart. */
@@ -734,19 +816,17 @@ class Map3D {
 	buildJoins() {
 		if (!this.scene || !this.tones) return;
 		const beams = [];
-		const beam = (a, b, width, colour) => beams.push(...a, width, ...b, 0, ...colour, 1);
-		const [plain, accent, dim, behind] = ['color-mix(in srgb, var(--text) 45%, var(--surface))', 'var(--accent)', 'var(--text-faint)', 'var(--surface-3)'].map(css => this.colour(css));
-		// What joins faint levels is as faint: its colour nears the background's, since a bar is drawn before what is behind it.
-		const between = (colour, ...levels) => {
-			const shown = Math.max(0.2, Math.min(...levels.map(level => this.alpha(level))));
-			return colour.map((part, i) => mix(behind[i], part, shown));
-		};
-		const chevron = (a, b, colour) => {
+		// `shown` is how much of it shows, `behind` how much of that where something stands in front of it.
+		const beam = (a, b, width, colour, shown = 1, behind = BEHIND) => beams.push(...a, width, ...b, behind, ...colour, shown);
+		const [plain, accent, dim] = ['color-mix(in srgb, var(--text) 45%, var(--surface))', 'var(--accent)', 'var(--text-faint)'].map(css => this.colour(css));
+		// What joins faint levels is as faint.
+		const between = (...levels) => Math.max(0.2, Math.min(...levels.map(level => this.alpha(level))));
+		const chevron = (a, b, colour, shown, behind) => {
 			const d = [0, 1, 2].map(i => b[i] - a[i]), length = Math.hypot(...d), size = Math.min(1, length / 0.45);
 			if (length < 0.1) return;
 			const n = d.map(part => part / length), tip = a.map((part, i) => part + d[i] * 0.5 + n[i] * 0.08 * size);
 			const across = Math.hypot(n[0], n[2]) < 0.05 ? [1, 0, 0] : [-n[2], 0, n[0]];
-			for (const side of [-1, 1]) beam(tip, tip.map((part, i) => part - n[i] * 0.16 * size + across[i] * 0.12 * size * side), 0.05, colour);
+			for (const side of [-1, 1]) beam(tip, tip.map((part, i) => part - n[i] * 0.16 * size + across[i] * 0.12 * size * side), 0.05, colour, shown, behind);
 		};
 		const lit = new Set(this.chosen.route.map(([a, b]) => `${a}>${b}`));
 		for (const { a, b, both } of this.scene.exits) {
@@ -754,16 +834,16 @@ class Map3D {
 			if (!from || !to) continue;
 			const ends = this.span(this.stop(from), this.stop(to));
 			if (!ends) continue;
-			const on = lit.has(`${a}>${b}`) || lit.has(`${b}>${a}`), colour = on ? accent : between(plain, from.level, to.level);
-			beam(...ends, on ? 0.1 : 0.05, colour);
-			if (!both) chevron(...ends, colour);
+			const on = lit.has(`${a}>${b}`) || lit.has(`${b}>${a}`), look = on ? [accent, 1, LIT_BEHIND] : [plain, between(from.level, to.level)];
+			beam(...ends, on ? 0.1 : 0.05, ...look);
+			if (!both) chevron(...ends, ...look);
 		}
 		for (const level of this.levels) {
 			for (const { x, y, tx, ty, tz, kind } of level.cells?.links ?? []) {
 				const other = this.levels.find(entry => entry.level === tz);
 				if (!other) continue;
 				const ends = this.span(this.stop({ place: [x, y], level }), this.stop({ place: [tx, ty], level: other }));
-				if (ends) beam(...ends, kind ? 0.04 : 0.055, between(kind === 'lock' ? accent : kind === 'wall' ? dim : plain, level, other));
+				if (ends) beam(...ends, kind ? 0.04 : 0.055, kind === 'lock' ? accent : kind === 'wall' ? dim : plain, between(level, other));
 			}
 		}
 		const pin = this.pinned();
@@ -918,13 +998,11 @@ class Map3D {
 			gl.bindVertexArray(this.shapes.flat.bare);
 			gl.drawArrays(gl.TRIANGLES, 0, this.shapes.flat.count);
 		}
-		// The joins stand among the levels, so they go in before any level that is seen through.
 		const solid = this.levels.filter(level => this.alpha(level) > 0.995), faint = this.levels.filter(level => !solid.includes(level));
 		for (const level of solid) this.renderLevel(level, m, thick, 1);
-		this.use('beam', m);
-		this.paint(this.joins);
 		// Lowest first: the camera is always above, so what is behind is drawn before what it is seen through.
 		for (const level of faint) this.renderLevel(level, m, thick, this.alpha(level));
+		this.renderJoins(m);
 		// The sheets are glass: over everything drawn, hiding none of it.
 		const p = this.use('prism', m);
 		gl.depthMask(false);
@@ -935,6 +1013,22 @@ class Map3D {
 		}
 		gl.depthMask(true);
 		this.renderLabels(m);
+	}
+
+	/** The joins, over every level: first what of them something stands in front of, faintly, then the rest. */
+	renderJoins(m) {
+		const { gl } = this, p = this.use('beam', m);
+		// One side of a bar only, or the far one would show through the near.
+		gl.enable(gl.CULL_FACE);
+		gl.depthMask(false);
+		gl.depthFunc(gl.GREATER);
+		gl.uniform1f(p.hidden, 1);
+		this.paint(this.joins);
+		gl.depthMask(true);
+		gl.depthFunc(gl.LEQUAL);
+		gl.uniform1f(p.hidden, 0);
+		this.paint(this.joins);
+		gl.disable(gl.CULL_FACE);
 	}
 
 	renderLevel(level, m, thick, alpha) {
@@ -1273,7 +1367,7 @@ function program(gl, vertex, fragment) {
 		gl.attachShader(made, shader);
 	}
 	gl.linkProgram(made);
-	return Object.fromEntries([['program', made], ...['view', 'y', 'thick', 'alpha', 'ink', 'size', 'six'].map(name => [name, gl.getUniformLocation(made, name)])]);
+	return Object.fromEntries([['program', made], ...['view', 'y', 'thick', 'alpha', 'ink', 'size', 'six', 'hidden'].map(name => [name, gl.getUniformLocation(made, name)])]);
 }
 
 /** A shape's own corners, and an array that draws it once with nothing beside them. */

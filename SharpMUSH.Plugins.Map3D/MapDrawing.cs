@@ -9,8 +9,10 @@ namespace SharpMUSH.Plugins.Map3D;
 public sealed record Drawing(string Id, string Kind, IReadOnlyList<MapViewLevel> Levels, IReadOnlyList<DrawnRoom> Rooms,
 	IReadOnlyList<DrawnExit> Exits, string? Here, string? HereRegion, DrawnPicture? Picture, bool Clipped);
 
+/// <param name="Token">The custom property of the tone the map's legend gives its kind, or null.</param>
+/// <param name="Picture">The picture it takes its colour from where the map gives it none; null for a room with a tone.</param>
 public sealed record DrawnRoom(string Id, string Name, double X, double Y, double W, double H, int Level, bool Placed, int People,
-	string? Token, string? Svg, string? Glyph);
+	string? Token, string? Svg, string? Glyph, string? Picture = null);
 
 /// <param name="Both">An exit leads back the other way too; otherwise the line carries an arrow.</param>
 public sealed record DrawnExit(string A, string B, bool Both);
@@ -99,8 +101,9 @@ public static class MapDrawing
 		{
 			var kind = room.Room.Environment is { } type ? legend.GetValueOrDefault(type) : null;
 			var (svg, glyph) = Icon(host, kind?.Icon);
+			var token = host.ToneToken(kind?.Tone);
 			return new DrawnRoom(room.Room.Id, room.Room.Name, room.X, room.Y, room.Width, room.Height, room.Level, room.Placed,
-				room.Room.People.Count, host.ToneToken(kind?.Tone), svg, glyph);
+				room.Room.People.Count, token, svg, glyph, token is null ? PictureUrl(room.Room.Picture) : null);
 		}).ToList();
 		var picture = map.Map.Kind == MapKinds.Graph && map.Size is [> 0 and var width, > 0 and var height, ..]
 			? new DrawnPicture(PictureUrl(map.Backdrop), width, height)
