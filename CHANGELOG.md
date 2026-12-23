@@ -16,6 +16,13 @@ Two version numbers matter:
 
 ### Changed
 
+- The World map's 3D view is easier to read. What is chosen has a clean outline and a soft glow in the theme's accent,
+  its name is marked and always shown, and what is under the pointer has a thin outline. Walls are lighter than an
+  outline, exits are round and stop at a room's side, rooms have rounded corners and a shadow, and what joins
+  transparent levels fades with them. A way is faint where something stands in front of it.
+- In that view a room the map gives no colour takes one from its picture (its ``IMAGE`BANNER``, else its `IMAGE`), fitted
+  to the theme. The tone of its kind in the map's legend, or of the place it stands on, comes first. A picture on another
+  site gives its colour only where that site allows cross-origin reads.
 - The World map gives every room on a compass map its own cell, by making exits longer where rooms would overlap. An
   exit that contradicts the others is a dashed curve. A room dug next to another on a compass map stores no coordinates,
   and **Clear place** removes the ones a room has.

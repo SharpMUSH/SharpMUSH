@@ -426,6 +426,25 @@ public class WorldMapReaderTests
 	}
 
 	[Test]
+	public async Task ARoomGivesItsBannerElseItsPictureWhenTheViewerMayReadIt()
+	{
+		var harbour = Map(50, "Harbour", MapKinds.Coordinates);
+		foreach (var (number, name) in new[] { (10, "Quay"), (11, "Lane"), (12, "Cellar"), (13, "Yard") }) Room(number, name, harbour);
+		_values[(10, "IMAGE")] = "/assets/quay.jpg";
+		_values[(10, "IMAGE`BANNER")] = "/assets/quay-wide.jpg";
+		_values[(11, "IMAGE")] = "/assets/lane.jpg";
+		_values[(12, "IMAGE")] = "/assets/cellar.jpg";
+		// The cellar's owner keeps its picture to themselves.
+		_attributes.GetAttributeAsync(_viewer, Arg.Is<AnySharpObject>(target => target.Object().DBRef.Number == 12), "IMAGE",
+			IAttributeService.AttributeMode.Read, false).Returns(ValueTask.FromResult<OptionalSharpAttributeOrError>(new None()));
+
+		var map = (await Reader.ReadAsync(_viewer, 50, default)).Expect<MapDto>();
+
+		await Assert.That(map.Rooms.Select(room => (room.Id, room.Picture))).IsEquivalentTo(
+			[("#10", (string?)"/assets/quay-wide.jpg"), ("#11", "/assets/lane.jpg"), ("#12", null), ("#13", null)]);
+	}
+
+	[Test]
 	public async Task ARoomListsTheConnectedPlayersTheViewerMayLocateThere()
 	{
 		var harbour = Map(50, "Harbour", MapKinds.Coordinates);

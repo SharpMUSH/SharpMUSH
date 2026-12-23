@@ -16,7 +16,19 @@ const SLAB = 0.28;
 
 /** How tall a room stands on its level, and a wall on its edge. */
 const ROOM = 0.2;
-const WALL = 0.22;
+const WALL = 0.26;
+
+/** How wide a place of a graph map is drawn: they stand apart, joined only by its ways. */
+const GRAPH = 0.62;
+
+/** What an instance of a prism is, as its shader reads it: plain ground, ground a lock closes, a room, a pane of glass. */
+const PLAIN = 0, STRIPED = 1, STANDING = 2, GLASS = 3;
+
+/** What a mark on a level is, as its shader reads it: a shadow, the outline of what is chosen, the glow around it, the outline under the pointer. */
+const SHADOW = 0, OUTLINE = 1, GLOW = 2, UNDER = 3;
+
+/** How much of a way shows where something stands in front of it, and of the lit one. */
+const BEHIND = 0.22, LIT_BEHIND = 0.45;
 
 const FOV = 0.6;
 const MIN_PITCH = 0.14;
@@ -106,54 +118,174 @@ export function uncovered(boxes) {
 	});
 }
 
+/**
+ * How far along the way from the middle of a room to one side of its middle the room ends: `half` is half its size each
+ * way, `way` where the way goes, `round` the radius of its corners, `six` which hexagon it is, as in `View.six`, or 0 for
+ * a box. More than 1 when it ends inside.
+ */
+export function leaves(half, way, round = 0, six = 0) {
+	const [x, up, z] = way.map(Math.abs), [w, tall, d] = half;
+	const till = (size, part) => part === 0 ? Infinity : size / part;
+	if (six) {
+		const angle = six === 1 ? Math.PI / 6 : 0;
+		const reach = Math.max(...[0, 1, 2].map(i => Math.abs(way[0] * Math.cos(angle + i * Math.PI / 3) + way[2] * Math.sin(angle + i * Math.PI / 3))));
+		return Math.min(till(tall, up), till(w * Math.sqrt(3) / 2, reach));
+	}
+	let out = Math.min(till(w, x), till(d, z));
+	const [cx, cz] = [w - round, d - round];
+	if (round > 0 && x * out > cx && z * out > cz) {
+		// Out by a corner: where the way crosses its circle.
+		const length = Math.hypot(x, z), along = (x * cx + z * cz) / length, aside = (x * cz - z * cx) / length;
+		out = (along + Math.sqrt(Math.max(0, round * round - aside * aside))) / length;
+	}
+	return Math.min(out, till(tall, up));
+}
+
+/**
+ * The colour a picture is remembered by, as a CSS colour of middling lightness: the hue most of its colour is of, by how
+ * much of the picture has it and how strongly. `pixels` are red, green, blue and alpha, 0 to 255. Null for a grey one.
+ */
+export function pictureColour(pixels) {
+	const HUES = 36, bins = Array.from({ length: HUES }, () => [0, 0, 0]);
+	const linear = part => (part /= 255) <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+	let coloured = 0, whole = 0;
+	for (let i = 0; i < pixels.length; i += 4) {
+		if (pixels[i + 3] < 128) continue;
+		whole++;
+		const [r, g, b] = [linear(pixels[i]), linear(pixels[i + 1]), linear(pixels[i + 2])];
+		// To Oklab, where the same step looks as large in every hue.
+		const [l, m, s] = [
+			Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b),
+			Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b),
+			Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)];
+		const [x, y] = [1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s];
+		const chroma = Math.hypot(x, y);
+		if (chroma < 0.035) continue;
+		coloured++;
+		const bin = bins[Math.floor((Math.atan2(y, x) / (2 * Math.PI) + 1) * HUES) % HUES];
+		bin[0] += chroma; bin[1] += x * chroma; bin[2] += y * chroma;
+	}
+	if (coloured < Math.max(1, 0.04 * whole)) return null;
+	// A colour lies across neighbouring hues, so each counts with the two beside it.
+	const sums = bins.map((_, i) => [0, 1, 2].map(part => bins[(i + HUES - 1) % HUES][part] + bins[i][part] + bins[(i + 1) % HUES][part]));
+	const [weight, x, y] = sums.reduce((best, sum) => sum[0] > best[0] ? sum : best);
+	const hue = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+	return `oklch(0.65 ${clamp(Math.hypot(x, y) / weight, 0.07, 0.15).toFixed(3)} ${hue.toFixed(1)})`;
+}
+
+/** The colours of the pictures read so far, by address; null for a grey one, or one its server will not lend to a drawing. */
+const pictureColours = new Map();
+
+/** How many pictures are read at once. */
+const PICTURES = 4;
+
 const PRISM = `#version 300 es
 layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in float rim;
 layout(location=3) in vec4 at; layout(location=4) in vec4 size; layout(location=5) in vec4 colour;
+layout(location=6) in vec2 side; layout(location=7) in vec2 bend;
 uniform mat4 view; uniform float y; uniform float thick; uniform float alpha;
-out vec4 vColour; out float vRim; out float vTop; out vec2 vPlace; flat out float vStriped;
+out vec4 vColour; out float vEdge; out float vTop; out float vTall; out vec2 vPlace; out vec2 vLocal;
+flat out vec3 vRoom; flat out float vIs;
 void main() {
 	float c = cos(at.w), s = sin(at.w);
-	vec2 flat2 = p.xz * size.xz;
-	flat2 = vec2(c * flat2.x - s * flat2.y, s * flat2.x + c * flat2.y) + at.xz;
+	// Round corners are as round whatever the size of what has them. The function roundness is the same.
+	float round = min(0.1, 0.25 * min(size.x, size.z));
+	vec2 local = dot(bend, bend) > 0.0 ? sign(p.xz) * (0.5 * size.xz - round) + bend * round : p.xz * size.xz;
+	vec2 flat2 = vec2(c * local.x - s * local.y, s * local.x + c * local.y) + at.xz;
 	bool slab = size.y < 0.0;
 	float base = slab ? -thick : at.y, tall = slab ? thick : size.y;
 	vec3 turned = vec3(c * n.x - s * n.z, n.y, s * n.x + c * n.z);
-	float light = n.y > 0.5 ? 1.0 : 0.66 + 0.14 * dot(turned, normalize(vec3(-0.6, 0.0, 1.0)));
+	float light = n.y > 0.5 ? 1.0 : 0.68 + 0.14 * dot(turned, normalize(vec3(-0.6, 0.0, 1.0)));
 	vColour = vec4(colour.rgb * light, colour.a * alpha);
-	vRim = rim; vTop = n.y; vPlace = flat2; vStriped = size.w;
+	vEdge = (1.0 - rim) * length(side * size.xz);
+	vTop = n.y; vTall = p.y; vPlace = flat2; vLocal = local; vRoom = vec3(0.5 * size.xz, round); vIs = size.w;
 	gl_Position = view * vec4(flat2.x, y + base + p.y * tall, flat2.y, 1.0);
 }`;
 
+// Lines are as wide as they are in cells, and fainter rather than thinner once that is less than a pixel.
 const PRISM_INK = `#version 300 es
 precision highp float;
-in vec4 vColour; in float vRim; in float vTop; in vec2 vPlace; flat in float vStriped;
+in vec4 vColour; in float vEdge; in float vTop; in float vTall; in vec2 vPlace; in vec2 vLocal;
+flat in vec3 vRoom; flat in float vIs;
 uniform vec3 ink; out vec4 pixel;
+float line(float edge, float width) {
+	float soft = fwidth(edge);
+	return (1.0 - smoothstep(width - soft, width + soft, edge)) * clamp(2.0 * width / max(soft, 0.0001), 0.0, 1.0);
+}
 void main() {
-	vec3 colour = vColour.rgb;
-	if (vTop > 0.5) {
-		float width = fwidth(vRim);
-		float edge = smoothstep(0.955 - width, 0.955 + width, vRim) * clamp(0.09 / max(width, 0.0001), 0.0, 1.0);
-		colour = mix(colour, ink, 0.22 * edge);
-		if (vStriped > 0.5) {
+	vec3 colour = vColour.rgb; float alpha = vColour.a;
+	if (vTop < 0.5) colour *= mix(0.88, 1.04, vTall);
+	else if (vIs == 3.0) alpha *= mix(1.0, 3.2, line(vEdge, 0.02));
+	else {
+		vec2 q = abs(vLocal) - vRoom.xy + vRoom.z;
+		float edge = vEdge < 0.0 ? vRoom.z - length(max(q, 0.0)) - min(max(q.x, q.y), 0.0) : vEdge;
+		colour = vIs == 2.0 ? mix(colour, vec3(1.0), 0.3 * line(edge, 0.03)) : mix(colour, ink, 0.2 * line(edge, 0.018));
+		if (vIs == 1.0) {
 			float across = (vPlace.x + vPlace.y) * 5.0, soft = fwidth(across);
 			float stripe = abs(fract(across) - 0.5) * 2.0;
 			colour = mix(colour, ink, 0.3 * smoothstep(0.62 - soft, 0.62 + soft, stripe) * clamp(0.5 / max(soft, 0.0001), 0.0, 1.0));
 		}
 	}
-	pixel = vec4(colour * vColour.a, vColour.a);
+	pixel = vec4(min(colour, 1.0) * alpha, alpha);
+}`;
+
+const MARK = `#version 300 es
+layout(location=0) in vec3 p;
+layout(location=3) in vec4 at; layout(location=4) in vec4 size; layout(location=5) in vec4 colour;
+uniform mat4 view; uniform float y; uniform float alpha;
+out vec2 vLocal; flat out vec4 vSize; out vec4 vColour;
+void main() {
+	vLocal = p.xz * (size.xy + 1.2); vSize = size; vColour = vec4(colour.rgb, colour.a * alpha);
+	gl_Position = view * vec4(at.x + vLocal.x, y + at.y, at.z + vLocal.y, 1.0);
+}`;
+
+// Everything is measured from the outline itself, so a corner is as clean as a side and a line is never thinner than
+// two pixels however far away the map is.
+const MARK_INK = `#version 300 es
+precision highp float;
+in vec2 vLocal; flat in vec4 vSize; in vec4 vColour;
+uniform float six; uniform vec3 ink; out vec4 pixel;
+float outside() {
+	if (six > 0.5) {
+		const vec3 k = vec3(-0.8660254, 0.5, 0.5773503);
+		vec2 q = abs(six > 1.5 ? vLocal.yx : vLocal); float r = vSize.x * 0.4330127;
+		q -= 2.0 * min(dot(k.xy, q), 0.0) * k.xy;
+		q -= vec2(clamp(q.x, -k.z * r, k.z * r), r);
+		return length(q) * sign(q.y);
+	}
+	vec2 q = abs(vLocal) - 0.5 * vSize.xy + vSize.z;
+	return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - vSize.z;
+}
+void main() {
+	float d = outside(), soft = max(fwidth(d), 0.0001), is = vSize.w;
+	vec3 colour = vColour.rgb; float a;
+	if (is == 0.0) a = 1.0 - smoothstep(-0.06, 0.24, d);
+	else if (is == 2.0) a = d < 0.0 ? 1.0 : exp(-d * 7.0) * (1.0 - smoothstep(0.35, 0.55, d));
+	else {
+		float width = max(is == 1.0 ? 0.055 : 0.035, (is == 1.0 ? 2.5 : 1.5) * soft);
+		float in1 = 1.0 - smoothstep(-soft, 0.0, d), band = in1 * smoothstep(-width - soft, -width, d);
+		// Inside the line a thin light one, so it stands out from ground of its own colour.
+		float hair = is == 1.0 ? in1 * smoothstep(-1.45 * width - soft, -1.45 * width, d) * (1.0 - band) : 0.0;
+		float fill = is == 1.0 ? 0.14 * in1 : 0.0;
+		a = max(band, max(0.85 * hair, fill));
+		colour = mix(colour, ink, hair);
+	}
+	a *= vColour.a;
+	pixel = vec4(colour * a, a);
 }`;
 
 const BEAM = `#version 300 es
 layout(location=0) in vec3 p; layout(location=1) in vec3 n;
 layout(location=3) in vec4 from; layout(location=4) in vec4 to; layout(location=5) in vec4 colour;
-uniform mat4 view; out vec4 vColour;
+uniform mat4 view; uniform float hidden; out vec4 vColour;
 void main() {
 	vec3 along = to.xyz - from.xyz;
 	vec3 ahead = normalize(along + vec3(0.0, 1e-6, 0.0));
 	vec3 side = normalize(abs(ahead.y) > 0.95 ? vec3(1.0, 0.0, 0.0) : cross(ahead, vec3(0.0, 1.0, 0.0)));
 	vec3 up = cross(side, ahead);
 	vec3 where = mix(from.xyz, to.xyz, p.x + 0.5) + side * p.z * from.w + up * (p.y - 0.5) * from.w;
-	vColour = vec4(colour.rgb * (0.82 + 0.18 * dot(up, vec3(0.0, 1.0, 0.0)) * n.y), 1.0) * colour.a;
+	vec3 facing = up * n.y + side * n.z + ahead * n.x;
+	vColour = vec4(colour.rgb * (0.86 + 0.2 * dot(facing, normalize(vec3(-0.35, 0.9, 0.35)))), 1.0) * colour.a * mix(1.0, to.w, hidden);
 	gl_Position = view * vec4(where, 1.0);
 }`;
 
@@ -180,18 +312,68 @@ void main() { vUv = p.xz + 0.5; gl_Position = view * vec4((p.x + 0.5) * size.x, 
 const PICTURE_INK = `#version 300 es
 precision mediump float; in vec2 vUv; uniform sampler2D picture; out vec4 pixel; void main() { pixel = texture(picture, vUv); }`;
 
-/** A prism one cell across and one high, its corners given in turn: position, normal, and how near the rim. */
+/** The colour of the picture at an address, or null: read small, and only when its server lets a drawing read it. */
+async function colourOf(url) {
+	const image = Object.assign(new Image(), { crossOrigin: 'anonymous', referrerPolicy: 'no-referrer', src: url }), side = 48;
+	try {
+		await image.decode();
+		const pen = Object.assign(document.createElement('canvas'), { width: side, height: side }).getContext('2d', { willReadFrequently: true });
+		pen.drawImage(image, 0, 0, side, side);
+		return pictureColour(pen.getImageData(0, 0, side, side).data);
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * A prism one cell across and one high, its corners given in turn. Each point is a position, a normal, how near the rim
+ * it is, and for the top the way to the side it belongs to, as long as that side is far.
+ */
 function prism(corners) {
 	const out = [];
-	const push = (x, y, z, nx, ny, nz, rim) => out.push(x, y, z, nx, ny, nz, rim);
+	const push = (x, y, z, nx, ny, nz, rim, sx = 0, sz = 0) => out.push(x, y, z, nx, ny, nz, rim, sx, sz, 0, 0);
 	corners.forEach(([ax, az], i) => {
 		const [bx, bz] = corners[(i + 1) % corners.length];
-		push(0, 1, 0, 0, 1, 0, 0); push(bx, 1, bz, 0, 1, 0, 1); push(ax, 1, az, 0, 1, 0, 1);
-		const [mx, mz] = [ax + bx, az + bz], length = Math.hypot(mx, mz);
+		const [mx, mz] = [(ax + bx) / 2, (az + bz) / 2], length = Math.hypot(mx, mz);
+		push(0, 1, 0, 0, 1, 0, 0, mx, mz); push(bx, 1, bz, 0, 1, 0, 1, mx, mz); push(ax, 1, az, 0, 1, 0, 1, mx, mz);
 		const [nx, nz] = [mx / length, mz / length];
 		push(ax, 0, az, nx, 0, nz, 0); push(ax, 1, az, nx, 0, nz, 0); push(bx, 1, bz, nx, 0, nz, 0);
 		push(ax, 0, az, nx, 0, nz, 0); push(bx, 1, bz, nx, 0, nz, 0); push(bx, 0, bz, nx, 0, nz, 0);
 	});
+	return new Float32Array(out);
+}
+
+/** How round the corners of a room or a graph's place are, as its shader draws them. */
+const roundness = (w, d) => Math.min(0.1, 0.25 * Math.min(w, d));
+
+/** A box whose corners are round: each point says which corner it belongs to and which way it lies from its middle. */
+function rounded(steps) {
+	const out = [], rim = [];
+	[[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(([x, z], corner) => {
+		for (let i = 0; i <= steps; i++) {
+			const angle = (corner + i / steps) * Math.PI / 2;
+			rim.push([x / 2, z / 2, Math.cos(angle), Math.sin(angle)]);
+		}
+	});
+	// A rim over 1 makes the shader measure the edge itself, round corners and all.
+	const push = ([x, z, bx, bz], y, top) => out.push(x, y, z, top ? 0 : bx, top ? 1 : 0, top ? 0 : bz, top ? 2 : 0, 1, 1, bx, bz);
+	rim.forEach((a, i) => {
+		const b = rim[(i + 1) % rim.length];
+		push([0, 0, 0, 0], 1, true); push(b, 1, true); push(a, 1, true);
+		push(a, 0); push(a, 1); push(b, 1);
+		push(a, 0); push(b, 1); push(b, 0);
+	});
+	return new Float32Array(out);
+}
+
+/** A round bar one long and one thick, with its ends closed. Its corners go round the same way seen from outside, so the far side can be left out. */
+function tube(count) {
+	const out = [], push = (x, [c, s], n) => out.push(x, 0.5 + c / 2, s / 2, ...n, 0, 0, 0, 0, 0);
+	for (let i = 0; i < count; i++) {
+		const [a, b] = [i, i + 1].map(k => [Math.cos(k * 2 * Math.PI / count), Math.sin(k * 2 * Math.PI / count)]);
+		for (const [x, way] of [[-0.5, a], [0.5, b], [0.5, a], [-0.5, a], [-0.5, b], [0.5, b]]) push(x, way, [0, ...way]);
+		for (const [x, ...ways] of [[-0.5, [0, 0], b, a], [0.5, [0, 0], a, b]]) for (const way of ways) push(x, way, [2 * x, 0, 0]);
+	}
 	return new Float32Array(out);
 }
 
@@ -239,6 +421,9 @@ class Map3D {
 	show(scene) {
 		const same = this.scene?.id === scene.id;
 		this.scene = scene;
+		// What was under the pointer stood on a level this replaces; the next move finds it again.
+		this.hovered = null;
+		this.canvas.style.cursor = '';
 		const kept = new Map(same ? this.levels.map(level => [level.level, level]) : []);
 		this.levels = scene.levels.map((level, index) => ({
 			...level, index, cells: kept.get(level.level)?.cells ?? null, found: kept.get(level.level)?.found ?? new Map(),
@@ -261,6 +446,7 @@ class Map3D {
 		}
 		this.measure();
 		this.build();
+		this.readPictures();
 		return [this.spread_, this.clear];
 	}
 
@@ -283,6 +469,7 @@ class Map3D {
 		this.chosen = chosen;
 		if (!this.scene) return;
 		this.buildJoins();
+		this.buildMarks();
 		if (moved && !this.auto) this.glide({ at: this.indexOf(chosen.level) });
 		this.draw();
 	}
@@ -315,6 +502,7 @@ class Map3D {
 	fade(value) {
 		this.clear = value;
 		this.hover(null);
+		this.buildJoins();
 		this.draw();
 		this.keep();
 	}
@@ -351,7 +539,12 @@ class Map3D {
 	}
 
 	get kind() { return this.scene?.kind ?? 'square'; }
+
+	/** Whether places have six sides: 1 with a corner to the east, 2 with a side there, 0 when they are square. */
+	get six() { return { hex: 1, 'pointy-hex': 2 }[this.kind] ?? 0; }
+
 	indexOf(level) { return Math.max(0, this.levels.findIndex(entry => entry.level === level)); }
+	get thick() { return mix(STEP, SLAB, smooth(0, 0.2, this.spread_)); }
 	height(index) { return levelHeight(index, this.spread_, this.gap); }
 
 	/** The box around everything drawn, in cells, and around what is on each level. */
@@ -508,12 +701,13 @@ class Map3D {
 	prepare() {
 		const gl = this.gl;
 		this.programs = {
-			prism: program(gl, PRISM, PRISM_INK), beam: program(gl, BEAM, BEAM_INK),
+			prism: program(gl, PRISM, PRISM_INK), mark: program(gl, MARK, MARK_INK), beam: program(gl, BEAM, BEAM_INK),
 			decal: program(gl, DECAL, DECAL_INK), picture: program(gl, PICTURE, PICTURE_INK),
 		};
 		this.shapes = {
 			box: shape(gl, prism(BOX)), hex: shape(gl, prism(outline('hex'))), 'pointy-hex': shape(gl, prism(outline('pointy-hex'))),
-			flat: shape(gl, new Float32Array([[-0.5, -0.5], [-0.5, 0.5], [0.5, 0.5], [-0.5, -0.5], [0.5, 0.5], [0.5, -0.5]].flatMap(([x, z]) => [x, 0, z, 0, 1, 0, 0]))),
+			room: shape(gl, rounded(5)), tube: shape(gl, tube(10)),
+			flat: shape(gl, new Float32Array([[-0.5, -0.5], [-0.5, 0.5], [0.5, 0.5], [-0.5, -0.5], [0.5, 0.5], [0.5, -0.5]].flatMap(([x, z]) => [x, 0, z, 0, 1, 0, 0, 0, 0, 0, 0]))),
 		};
 		this.sheet = Object.assign(document.createElement('canvas'), { width: 1024, height: 1024 });
 		this.sheetTexture = gl.createTexture();
@@ -544,20 +738,20 @@ class Map3D {
 		this.tones = new Map();
 		for (const level of this.levels) this.buildLevel(level);
 		this.buildJoins();
+		this.buildMarks();
 		this.draw();
 	}
 
 	buildLevel(level) {
-		const [places, boxes, decals, sheet] = [[], [], [], []];
+		const [places, boxes, decals, sheet, shadows, rooms] = [[], [], [], [], [], []];
 		const kind = this.kind, cells = level.cells;
 		if (cells) {
-			// A graph map's places stand apart, joined only by its ways.
-			const size = kind === 'graph' ? 0.62 : 1;
+			const size = kind === 'graph' ? GRAPH : 1;
 			const look = cells.palette.map(entry => ({ ground: this.ground(entry.token), mark: this.mark(entry.token), icon: this.icon(entry) }));
 			for (let i = 0; i < cells.cells.length; i += 4) {
 				const [x, z] = placeCentre(kind, cells.cells[i], cells.cells[i + 1]);
 				const { ground, mark, icon } = look[cells.cells[i + 2]], flags = cells.cells[i + 3];
-				places.push(x, 0, z, 0, size, -1, size, flags & 1, ...ground, 1);
+				places.push(x, 0, z, 0, size, -1, size, flags & 1 ? STRIPED : kind === 'graph' ? STANDING : PLAIN, ...ground, 1);
 				// A room standing on the place carries the icon instead.
 				if (icon && !(flags & 2)) decals.push(x, 0.006, z, 0.46 * size, ...icon, ...mark, 0.8);
 			}
@@ -565,28 +759,60 @@ class Map3D {
 		}
 		if (this.sheeted(level)) {
 			const b = this.extent(level);
-			sheet.push((b.left + b.right) / 2, -0.05, (b.top + b.bottom) / 2, 0, b.right - b.left, 0.04, b.bottom - b.top, 0,
+			sheet.push((b.left + b.right) / 2, -0.05, (b.top + b.bottom) / 2, 0, b.right - b.left, 0.04, b.bottom - b.top, GLASS,
 				...this.colour('color-mix(in srgb, var(--text) 30%, var(--surface))'), 0.22);
 		}
-		const hexes = [];
 		for (const room of level.rooms) {
 			const here = room.id === this.scene.here || room.id === this.scene.hereRegion;
+			const token = room.token ?? this.toneUnder(level, room), tint = token ? null : pictureColours.get(room.picture);
 			const top = here ? this.colour('color-mix(in srgb, var(--accent) 60%, var(--surface-2))')
-				: room.token ? this.colour(`color-mix(in srgb, var(${room.token}) 40%, var(--surface-2))`)
+				: token || tint ? this.colour(`color-mix(in srgb, ${tint ?? `var(${token})`} ${tint ? 50 : 40}%, var(--surface-2))`)
 					: this.colour('color-mix(in srgb, var(--text) 24%, var(--surface-2))');
-			const on = kind === 'hex' || kind === 'pointy-hex';
-			const fit = on ? [0.76, 0.76] : [Math.max(0.1, room.sx - 0.24), Math.max(0.1, room.sz - 0.24)];
-			(on ? hexes : boxes).push(room.cx, 0, room.cz, 0, fit[0], ROOM, fit[1], 0, ...top, room.placed ? 1 : 0.6);
+			const fit = this.fit(room);
+			rooms.push(room.cx, 0, room.cz, 0, fit[0], ROOM, fit[1], STANDING, ...top, room.placed ? 1 : 0.6);
+			shadows.push(room.cx + 0.03, 0.004, room.cz + 0.05, 0, ...fit, 0.1, SHADOW, 0, 0, 0, 0.2);
 			const icon = this.icon(room);
-			if (icon) decals.push(room.cx, ROOM + 0.006, room.cz, Math.min(0.42, fit[0], fit[1]), ...icon, ...this.mark(here ? '--accent' : room.token), 0.9);
+			if (icon) decals.push(room.cx, ROOM + 0.006, room.cz, Math.min(0.42, fit[0], fit[1]), ...icon, ...this.mark(here ? '--accent' : token), 0.9);
 		}
 		const gl = this.gl;
-		level.places = instances(gl, this.shapes[kind] ?? this.shapes.box, places, level.places);
+		level.places = instances(gl, this.shapes[kind === 'graph' ? 'room' : kind] ?? this.shapes.box, places, level.places);
 		level.boxes = instances(gl, this.shapes.box, boxes, level.boxes);
 		level.sheet = instances(gl, this.shapes.box, sheet, level.sheet);
-		level.hexes = instances(gl, this.shapes[kind] ?? this.shapes.box, hexes, level.hexes);
+		level.stands = instances(gl, this.shapes[kind] ?? this.shapes.room, rooms, level.stands);
+		level.shadows = instances(gl, this.shapes.flat, shadows, level.shadows);
 		level.decals = instances(gl, this.shapes.flat, decals, level.decals);
 		if (this.stale) this.upload();
+	}
+
+	/** The tone of the place a room stands on, when the map gives it one. */
+	toneUnder(level, room) {
+		const at = level.found.get(placeAt(this.kind, room.cx, room.cz).join());
+		return at === undefined ? null : level.cells.palette[level.cells.cells[at + 2]].token;
+	}
+
+	/** Reads the pictures of the rooms the map gives no colour, those of the level on show first, and colours the rooms by them. */
+	async readPictures() {
+		const on = this.chosen.level, wanted = this.wantedPictures = [...new Set(this.levels.toSorted((a, b) => Math.abs(a.level - on) - Math.abs(b.level - on))
+			.flatMap(level => level.rooms.map(room => room.picture)).filter(url => url && !pictureColours.has(url)))];
+		const read = async () => {
+			while (wanted.length > 0 && wanted === this.wantedPictures && !this.off.signal.aborted) {
+				const url = wanted.shift();
+				pictureColours.set(url, await colourOf(url));
+				if (pictureColours.get(url) && !this.off.signal.aborted) this.recolour(url);
+			}
+		};
+		await Promise.all(Array.from({ length: PICTURES }, read));
+	}
+
+	recolour(url) {
+		if (!this.tones) return;
+		for (const level of this.levels) if (level.rooms.some(room => room.picture === url)) this.buildLevel(level);
+		this.draw();
+	}
+
+	/** How wide and deep a room is drawn: a little less than its place, so rooms side by side stand apart. */
+	fit(room) {
+		return this.six ? [0.76, 0.76] : [Math.max(0.1, room.sx - 0.24), Math.max(0.1, room.sz - 0.24)];
 	}
 
 	/** An edge that is not open: a wall along it, a broken one where it is locked, a chevron out of it when one-way. */
@@ -599,69 +825,92 @@ class Map3D {
 		// `along` runs beside the edge, `across` out of the place.
 		const piece = (along, across, length, width, turn, tall, colour) => boxes.push(px + dx * (out + across) - dz * along, 0, pz + dz * (out + across) + dx * along,
 			angle + Math.PI / 2 + turn, length, tall, width, 0, ...colour, 1);
-		if (sort === 'wall') piece(0, 0, long + 0.05, 0.08, 0, WALL, this.colour('var(--text)'));
-		else if (sort === 'lock') for (const along of [-0.34, 0, 0.34]) piece(along * long, 0, 0.2 * long, 0.08, 0, WALL, this.colour('var(--accent)'));
+		if (sort === 'wall') piece(0, 0, long + 0.06, 0.06, 0, WALL, this.colour('color-mix(in srgb, var(--text) 42%, var(--surface-2))'));
+		else if (sort === 'lock') for (const along of [-0.34, 0, 0.34]) piece(along * long, 0, 0.2 * long, 0.06, 0, WALL, this.colour('var(--accent)'));
 		else for (const flip of [-1, 1]) piece(flip * 0.07, -0.04, 0.24, 0.06, flip * 0.8, 0.05, this.colour('var(--text-dim)'));
 	}
 
-	/** Everything that joins levels or marks what is chosen: exits, ways, the route, the ring and the pin. */
+	/** Everything that joins rooms and levels: exits, ways, the route and the pin. */
 	buildJoins() {
 		if (!this.scene || !this.tones) return;
 		const beams = [];
-		const beam = (a, b, width, colour, alpha = 1) => beams.push(...a, width, ...b, 0, ...colour, alpha);
+		// `shown` is how much of it shows, `behind` how much of that where something stands in front of it.
+		const beam = (a, b, width, colour, shown = 1, behind = BEHIND) => beams.push(...a, width, ...b, behind, ...colour, shown);
 		const [plain, accent, dim] = ['color-mix(in srgb, var(--text) 45%, var(--surface))', 'var(--accent)', 'var(--text-faint)'].map(css => this.colour(css));
-		const spot = id => {
-			const found = this.byRoom.get(id);
-			return found && [found.room.cx, this.height(found.level.index) + ROOM / 2, found.room.cz];
-		};
-		const chevron = (a, b, colour) => {
-			const d = [0, 1, 2].map(i => b[i] - a[i]), length = Math.hypot(...d);
-			if (length < 0.4) return;
-			const n = d.map(part => part / length), tip = a.map((part, i) => part + d[i] * 0.56);
+		// What joins faint levels is as faint.
+		const between = (...levels) => Math.max(0.2, Math.min(...levels.map(level => this.alpha(level))));
+		const chevron = (a, b, colour, shown, behind) => {
+			const d = [0, 1, 2].map(i => b[i] - a[i]), length = Math.hypot(...d), size = Math.min(1, length / 0.45);
+			if (length < 0.1) return;
+			const n = d.map(part => part / length), tip = a.map((part, i) => part + d[i] * 0.5 + n[i] * 0.08 * size);
 			const across = Math.hypot(n[0], n[2]) < 0.05 ? [1, 0, 0] : [-n[2], 0, n[0]];
-			for (const side of [-1, 1]) beam(tip, tip.map((part, i) => part - n[i] * 0.16 + across[i] * 0.12 * side), 0.05, colour);
+			for (const side of [-1, 1]) beam(tip, tip.map((part, i) => part - n[i] * 0.16 * size + across[i] * 0.12 * size * side), 0.05, colour, shown, behind);
 		};
 		const lit = new Set(this.chosen.route.map(([a, b]) => `${a}>${b}`));
 		for (const { a, b, both } of this.scene.exits) {
-			const [from, to] = [spot(a), spot(b)];
+			const [from, to] = [this.byRoom.get(a), this.byRoom.get(b)];
 			if (!from || !to) continue;
-			const on = lit.has(`${a}>${b}`) || lit.has(`${b}>${a}`);
-			beam(from, to, on ? 0.11 : 0.055, on ? accent : plain);
-			if (!both) chevron(from, to, on ? accent : plain);
+			const ends = this.span(this.stop(from), this.stop(to));
+			if (!ends) continue;
+			const on = lit.has(`${a}>${b}`) || lit.has(`${b}>${a}`), look = on ? [accent, 1, LIT_BEHIND] : [plain, between(from.level, to.level)];
+			beam(...ends, on ? 0.1 : 0.05, ...look);
+			if (!both) chevron(...ends, ...look);
 		}
 		for (const level of this.levels) {
 			for (const { x, y, tx, ty, tz, kind } of level.cells?.links ?? []) {
 				const other = this.levels.find(entry => entry.level === tz);
 				if (!other) continue;
-				const [ax, az] = placeCentre(this.kind, x, y), [bx, bz] = placeCentre(this.kind, tx, ty);
-				const [from, to] = [[ax, this.height(level.index) + 0.03, az], [bx, this.height(other.index) + 0.03, bz]];
-				beam(from, to, kind ? 0.04 : 0.055, kind === 'lock' ? accent : kind === 'wall' ? dim : plain);
+				const ends = this.span(this.stop({ place: [x, y], level }), this.stop({ place: [tx, ty], level: other }));
+				if (ends) beam(...ends, kind ? 0.04 : 0.055, kind === 'lock' ? accent : kind === 'wall' ? dim : plain, between(level, other));
 			}
 		}
-		this.ring(beam);
 		const pin = this.pinned();
-		if (pin) beam(pin.foot, pin.head, 0.06, accent);
-		this.joins = instances(this.gl, this.shapes.box, beams, this.joins);
+		if (pin) beam(pin.foot, pin.head, 0.05, accent);
+		this.joins = instances(this.gl, this.shapes.tube, beams, this.joins);
 	}
 
-	/** The outline of what is chosen, just over it. */
-	ring(beam) {
-		const { room, place } = this.chosen, colour = this.colour('var(--text)');
-		const hex = this.kind === 'hex' || this.kind === 'pointy-hex';
-		const trace = (points, y) => points.forEach((point, i) => {
-			const next = points[(i + 1) % points.length];
-			beam([point[0], y, point[1]], [next[0], y, next[1]], 0.07, colour);
-		});
-		const found = room && this.byRoom.get(room);
-		if (found) {
-			const { cx, cz, sx, sz } = found.room;
-			trace(outline(hex ? this.kind : 'box').map(([x, z]) => hex ? [cx + x * 0.8, cz + z * 0.8] : [cx + x * (sx - 0.2), cz + z * (sz - 0.2)]),
-				this.height(found.level.index) + ROOM);
+	/** What a way ends at: the middle of a room or of a place, and half its size each way. */
+	stop({ room, place, level }) {
+		const y = this.height(level.index);
+		if (room) {
+			const [w, d] = this.fit(room);
+			return { at: [room.cx, y + ROOM / 2, room.cz], half: [w / 2, ROOM / 2, d / 2], round: roundness(w, d), six: this.six };
 		}
-		else if (place) {
-			const [cx, cz] = placeCentre(this.kind, place.x, place.y), size = this.kind === 'graph' ? 0.62 : 1;
-			trace(outline(this.kind).map(([x, z]) => [cx + x * size, cz + z * size]), this.height(this.indexOf(place.level)) + 0.03);
-		}
+		const [x, z] = placeCentre(this.kind, ...place);
+		// Places that touch are joined from middle to middle, just over the ground; a graph's stand apart, as rooms do.
+		return this.kind === 'graph'
+			? { at: [x, y - this.thick / 2, z], half: [GRAPH / 2, this.thick / 2, GRAPH / 2], round: roundness(GRAPH, GRAPH) }
+			: { at: [x, y + 0.03, z], half: [0, 0, 0] };
+	}
+
+	/** Where the way between two of them shows: from the side, top or bottom of the one to that of the other. */
+	span(from, to) {
+		const way = to.at.map((part, i) => part - from.at[i]);
+		const [start, stop] = [leaves(from.half, way, from.round, from.six), 1 - leaves(to.half, way, to.round, to.six)];
+		return start < stop ? [start, stop].map(t => from.at.map((part, i) => part + way[i] * t)) : null;
+	}
+
+	/** Where a room or a place stands on its level: its centre, its width and depth, and how round its corners are. */
+	footprint({ room, place }) {
+		if (room) return { cx: room.cx, cz: room.cz, size: this.fit(room), round: 0.25 };
+		const [cx, cz] = placeCentre(this.kind, place.x, place.y);
+		return this.kind === 'graph' ? { cx, cz, size: [GRAPH, GRAPH], round: 0.25 } : { cx, cz, size: [1, 1], round: 0 };
+	}
+
+	/** What is chosen and what is under the pointer, marked on their levels. */
+	buildMarks() {
+		if (!this.scene || !this.tones) return;
+		const marks = this.levels.map(() => []), line = this.colour('color-mix(in srgb, var(--accent) 82%, var(--text))');
+		const add = ({ level, room, place }, chosen) => {
+			const { cx, cz, size, round } = this.footprint({ room, place });
+			const shape = [...size, Math.min(0.1, round * Math.min(...size))], list = marks[level.index];
+			if (chosen) list.push(cx, 0.008, cz, 0, ...shape, GLOW, ...this.colour('var(--accent)'), 0.45);
+			list.push(cx, room ? ROOM + 0.004 : 0.01, cz, 0, ...shape, chosen ? OUTLINE : UNDER, ...line, chosen ? 1 : 0.8);
+		};
+		const { room, place } = this.chosen, found = room ? this.byRoom.get(room) : place && { place, level: this.levels[this.indexOf(place.level)] };
+		if (found?.level) add(found, true);
+		if (this.hovered) add(this.hovered.found, false);
+		for (const level of this.levels) level.marks = instances(this.gl, this.shapes.flat, marks[level.index], level.marks);
 	}
 
 	/** The pin over the reader's own room, taller the further off the map is seen from. */
@@ -758,7 +1007,7 @@ class Map3D {
 		gl.depthFunc(gl.LEQUAL);
 		gl.enable(gl.BLEND);
 		gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-		const m = this.matrix(), thick = mix(STEP, SLAB, smooth(0, 0.2, this.spread_));
+		const m = this.matrix(), { thick } = this;
 		if (this.pictureTexture) {
 			const p = this.use('picture', m);
 			gl.uniform1f(p.y, -0.01);
@@ -767,13 +1016,11 @@ class Map3D {
 			gl.bindVertexArray(this.shapes.flat.bare);
 			gl.drawArrays(gl.TRIANGLES, 0, this.shapes.flat.count);
 		}
-		// The joins stand among the levels, so they go in before any level that is seen through.
 		const solid = this.levels.filter(level => this.alpha(level) > 0.995), faint = this.levels.filter(level => !solid.includes(level));
 		for (const level of solid) this.renderLevel(level, m, thick, 1);
-		this.use('beam', m);
-		this.paint(this.joins);
 		// Lowest first: the camera is always above, so what is behind is drawn before what it is seen through.
 		for (const level of faint) this.renderLevel(level, m, thick, this.alpha(level));
+		this.renderJoins(m);
 		// The sheets are glass: over everything drawn, hiding none of it.
 		const p = this.use('prism', m);
 		gl.depthMask(false);
@@ -786,6 +1033,22 @@ class Map3D {
 		this.renderLabels(m);
 	}
 
+	/** The joins, over every level: first what of them something stands in front of, faintly, then the rest. */
+	renderJoins(m) {
+		const { gl } = this, p = this.use('beam', m);
+		// One side of a bar only, or the far one would show through the near.
+		gl.enable(gl.CULL_FACE);
+		gl.depthMask(false);
+		gl.depthFunc(gl.GREATER);
+		gl.uniform1f(p.hidden, 1);
+		this.paint(this.joins);
+		gl.depthMask(true);
+		gl.depthFunc(gl.LEQUAL);
+		gl.uniform1f(p.hidden, 0);
+		this.paint(this.joins);
+		gl.disable(gl.CULL_FACE);
+	}
+
 	renderLevel(level, m, thick, alpha) {
 		const { gl } = this, y = this.height(level.index);
 		const p = this.use('prism', m);
@@ -796,15 +1059,26 @@ class Map3D {
 		if (alpha < 1) {
 			// Its nearest faces first, by depth alone, so the faces behind them do not show through as well.
 			gl.colorMask(false, false, false, false);
-			for (const part of [level.places, level.hexes, level.boxes]) this.paint(part);
+			for (const part of [level.places, level.stands, level.boxes]) this.paint(part);
 			gl.colorMask(true, true, true, true);
 		}
-		for (const part of [level.places, level.hexes, level.boxes]) this.paint(part);
+		for (const part of [level.places, level.stands, level.boxes]) this.paint(part);
+		gl.depthMask(false);
+		const k = this.use('mark', m);
+		gl.uniform1f(k.y, y);
+		gl.uniform1f(k.alpha, alpha);
+		gl.uniform1f(k.six, this.six);
+		gl.uniform3fv(k.ink, this.colour('var(--surface)'));
+		// A mark lies on the ground: nearer by a hair, or the two would flicker where the map is far.
+		gl.enable(gl.POLYGON_OFFSET_FILL);
+		gl.polygonOffset(-1, -2);
+		this.paint(level.shadows);
+		this.paint(level.marks);
+		gl.disable(gl.POLYGON_OFFSET_FILL);
 		const d = this.use('decal', m);
 		gl.uniform1f(d.y, y);
 		gl.uniform1f(d.alpha, alpha);
 		gl.bindTexture(gl.TEXTURE_2D, this.sheetTexture);
-		gl.depthMask(false);
 		this.paint(level.decals);
 		gl.depthMask(true);
 	}
@@ -824,12 +1098,20 @@ class Map3D {
 
 	// ── Labels ──────────────────────────────────────────────────────────────────────────────────────────────────
 
+	/** Where the name of a marked room or place stands: over its middle, clear of its outline however near it is seen from. */
+	above(m, { level, room, place }) {
+		const { cx, cz, size: [w, d] } = this.footprint({ room, place }), y = this.height(level.index) + (room ? ROOM : 0);
+		const middle = this.project(m, cx, y, cz);
+		const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => this.project(m, cx + i * w / 2, y, cz + j * d / 2)).filter(Boolean);
+		return middle && [middle[0], Math.min(middle[1], ...corners.map(at => at[1])) - 7];
+	}
+
 	/** The names over the drawing, most telling first: where you are, what is chosen, the levels, then rooms and places. */
 	wanted(m) {
 		const list = [], chosen = this.chosen;
 		const add = (key, text, look, point, shift = [-0.5, -1]) => point && list.push({ key, text, look, point, shift });
 		const hovered = this.hovered;
-		if (hovered) add('hover', hovered.text, 'hover', this.project(m, ...hovered.at));
+		if (hovered) add('hover', hovered.text, 'hover', this.above(m, hovered.found));
 		const pin = this.pinned();
 		if (pin) add('here', this.strings.here, 'here', this.project(m, ...pin.head));
 		if (this.levels.length > 1) {
@@ -847,11 +1129,15 @@ class Map3D {
 			const front = level.level === chosen.level;
 			if (!front && (this.spread_ < 0.3 || !near || this.alpha(level) <= TRACE)) continue;
 			const y = this.height(level.index), look = front ? 'place' : 'place m3d-label--back';
-			for (const room of level.rooms) add(room.id, room.people ? `${room.name} · ${room.people}` : room.name, look, this.project(m, room.cx, y + ROOM, room.cz), [-0.5, -1.25]);
-			if (!near) continue;
-			for (const { x, y: py, text } of level.cells?.names ?? []) {
+			const name = (key, text, on, found, [x, up, z], lift) => add(key, text, on ? `${look} m3d-label--chosen` : look, ...on ? [this.above(m, { level, ...found })] : [this.project(m, x, up, z), [-0.5, lift]]);
+			// The name of what is chosen comes first, so no other takes its room.
+			const first = (list, on) => list.map(entry => [entry, on(entry)]).sort(([, one], [, other]) => other - one);
+			for (const [room, on] of first(level.rooms, room => room.id === chosen.room)) name(room.id, room.people ? `${room.name} · ${room.people}` : room.name, on, { room }, [room.cx, y + ROOM, room.cz], -1.25);
+			for (const [{ x, y: py, text }, on] of first(level.cells?.names ?? [], ({ x, y }) => front && chosen.place?.x === x && chosen.place.y === y)) {
+				// From far off, only the name of what is chosen.
+				if (!near && !on) break;
 				const [cx, cz] = placeCentre(this.kind, x, py);
-				add(`${level.level}:${x},${py}`, text, look, this.project(m, cx, y, cz), [-0.5, -1.1]);
+				name(`${level.level}:${x},${py}`, text, on, { place: { x, y: py } }, [cx, y, cz], -1.1);
 			}
 		}
 		const [w, h] = [this.canvas.clientWidth, this.canvas.clientHeight];
@@ -1022,7 +1308,7 @@ class Map3D {
 		on(canvas, 'webglcontextrestored', () => {
 			this.prepare();
 			this.pictureUrl = undefined;
-			for (const level of this.levels) level.places = level.boxes = level.hexes = level.decals = level.sheet = null;
+			for (const level of this.levels) level.places = level.boxes = level.stands = level.shadows = level.marks = level.decals = level.sheet = null;
 			if (!this.scene) return;
 			this.loadPicture();
 			this.build();
@@ -1073,12 +1359,12 @@ class Map3D {
 		if (key === (this.hovered?.key ?? null)) return;
 		this.canvas.style.cursor = found ? 'pointer' : '';
 		if (!found) this.hovered = null;
-		else if (found.room) this.hovered = { key, text: found.room.name, at: [found.room.cx, this.height(found.level.index) + ROOM, found.room.cz] };
+		else if (found.room) this.hovered = { key, found, text: found.room.name };
 		else {
-			const [x, z] = placeCentre(this.kind, found.place.x, found.place.y);
 			const named = found.level.cells.names.find(name => name.x === found.place.x && name.y === found.place.y);
-			this.hovered = { key, text: named?.text ?? found.kind.label, at: [x, this.height(found.level.index), z] };
+			this.hovered = { key, found, text: named?.text ?? found.kind.label };
 		}
+		this.buildMarks();
 		this.draw();
 	}
 
@@ -1100,7 +1386,7 @@ function program(gl, vertex, fragment) {
 		gl.attachShader(made, shader);
 	}
 	gl.linkProgram(made);
-	return Object.fromEntries([['program', made], ...['view', 'y', 'thick', 'alpha', 'ink', 'size'].map(name => [name, gl.getUniformLocation(made, name)])]);
+	return Object.fromEntries([['program', made], ...['view', 'y', 'thick', 'alpha', 'ink', 'size', 'six', 'hidden'].map(name => [name, gl.getUniformLocation(made, name)])]);
 }
 
 /** A shape's own corners, and an array that draws it once with nothing beside them. */
@@ -1108,7 +1394,7 @@ function shape(gl, data) {
 	const buffer = gl.createBuffer(), bare = gl.createVertexArray();
 	gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
 	gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-	const made = { buffer, count: data.length / 7, bare };
+	const made = { buffer, count: data.length / 11, bare };
 	gl.bindVertexArray(bare);
 	shapeAttributes(gl, made);
 	return made;
@@ -1116,9 +1402,9 @@ function shape(gl, data) {
 
 function shapeAttributes(gl, { buffer }) {
 	gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-	for (const [slot, size, offset] of [[0, 3, 0], [1, 3, 12], [2, 1, 24]]) {
+	for (const [slot, size, offset] of [[0, 3, 0], [1, 3, 12], [2, 1, 24], [6, 2, 28], [7, 2, 36]]) {
 		gl.enableVertexAttribArray(slot);
-		gl.vertexAttribPointer(slot, size, gl.FLOAT, false, 28, offset);
+		gl.vertexAttribPointer(slot, size, gl.FLOAT, false, 44, offset);
 	}
 }
 

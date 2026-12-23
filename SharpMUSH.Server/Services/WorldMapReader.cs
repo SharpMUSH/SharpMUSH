@@ -33,6 +33,9 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 
 	/// <summary>The kind of place a room is: the attribute gmcp sends a MUD client's mapper by default.</summary>
 	public const string EnvironmentAttribute = "ENVIRONMENT";
+
+	/// <summary>The attributes a room's picture is read from, the first that is set, as the Play page's banner is.</summary>
+	public static readonly IReadOnlyList<string> PictureAttributes = ["IMAGE`BANNER", "IMAGE"];
 	public const int MaxMaps = 500;
 	public const int MaxRooms = 2000;
 	public const int MaxExits = 8000;
@@ -141,6 +144,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 				Environment = await OwnValueAsync(room, room, EnvironmentAttribute) is { Length: > 0 } environment
 					? environment.ToLowerInvariant()
 					: null,
+				Picture = await PictureAsync(viewer, room),
 			}));
 		}
 
@@ -528,6 +532,20 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 			is SharpAttribute[] { Length: > 0 } chain
 			? chain[^1].Value.ToPlainText().Trim()
 			: string.Empty;
+
+	/// <summary>
+	/// A room's banner, else its picture, as <paramref name="viewer"/> may read them: an owner who makes one private keeps
+	/// it off the map. Null when there is neither.
+	/// </summary>
+	private async Task<string?> PictureAsync(AnySharpObject viewer, AnySharpObject room)
+	{
+		foreach (var name in PictureAttributes)
+		{
+			if (await OwnValueAsync(viewer, room, name) is { Length: > 0 } url) return url;
+		}
+
+		return null;
+	}
 
 	/// <summary>
 	/// The numbers in <paramref name="names"/> on <paramref name="target"/>, as gmcp reads coordinates: a missing one
