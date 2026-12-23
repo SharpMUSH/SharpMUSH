@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
+using MarkupString.Ansi;
+using MarkupString.Html;
 using Microsoft.Extensions.DependencyInjection;
 using SharpMUSH.Implementation.Common;
 using SharpMUSH.Implementation.Services;
@@ -9,7 +11,9 @@ using SharpMUSH.Library.Attributes;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Maps;
+using SharpMUSH.Library.Markup;
 using SharpMUSH.Library.Models;
+using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services.Interfaces;
 
@@ -49,7 +53,7 @@ public partial class Functions
 		=> await MapViewAsync(parser, MapDrawings.Character(GraphArgument(parser, 5))) switch
 		{
 			CallState refusal => refusal,
-			MapView view => await MapDrawnAsync(parser, view.Drawing),
+			MapView view => await MapDrawnAsync(parser, view),
 			_ => new CallState(MapNone),
 		};
 
@@ -86,8 +90,11 @@ public partial class Functions
 		}
 	}
 
-	/// <summary>The drawing's text, its rooms and exits drawn by the attributes at <c>mapdraw()</c>'s arguments 6 and 7.</summary>
-	private async ValueTask<CallState> MapDrawnAsync(IMUSHCodeParser parser, IMapDrawing drawing)
+	/// <summary>
+	/// The drawing's text, its rooms and exits drawn by the attributes at <c>mapdraw()</c>'s arguments 6 and 7. Without the
+	/// first, a room has its type's tone and its name, and is a link for a target who may go there.
+	/// </summary>
+	private async ValueTask<CallState> MapDrawnAsync(IMUSHCodeParser parser, MapView view)
 	{
 		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
 		var errors = new ListEvaluationErrors();
@@ -101,11 +108,54 @@ public partial class Functions
 				case GraphCall call: calls[each] = call; break;
 			}
 		}
-		return errors.Complete(new CallState(await MapTextAsync(drawing, calls[0], calls[1], GraphExtraArguments(parser, 8), errors)));
+		return errors.Complete(new CallState(MarkupText.Wrap(MapMarkup, await MapTextAsync(view.Drawing, calls[0], calls[1],
+			GraphExtraArguments(parser, 8), errors, calls[0] is null ? await MapLooksAsync(view) : null))));
 	}
 
-	/// <summary>A drawing and the map it is of, by its dbref.</summary>
-	private sealed record MapView(string Map, IMapDrawing Drawing);
+	/// <summary>What the portal knows a drawn map by, to set its lines so that they meet.</summary>
+	private static readonly IMarkup MapMarkup = HtmlMarkup.Tag("span", new HtmlAttribute("class", "map-drawing"));
+
+	/// <summary>How each room of <paramref name="view"/> looks when no attribute draws it.</summary>
+	private async ValueTask<Dictionary<DrawnRoom, RoomLook>> MapLooksAsync(MapView view)
+	{
+		var looks = new Dictionary<DrawnRoom, RoomLook>();
+		var from = $"#{(await view.Target.Where()).Object().DBRef.Number}";
+		var ways = view.Exits.Where(exit => exit.Source == from && exit.Destination is not null).ToLookup(exit => exit.Destination!);
+		foreach (var room in view.Drawing.Rooms)
+		{
+			var tone = room.Type?.Tone is { } name && ToneMarkup.TryParse(name, out var found)
+				? ToneMarkup.Colour(found, HousePalette()?[found.Role] ?? ToneMarkup.Standard(found.Role))
+				: null;
+			// A place is somewhere to go when a room stands on it.
+			var there = view.Drawing.Kind == PlaceDrawing.Places ? room.Standing : room.Id;
+			looks[room] = new(tone, there is not null && there != from && await MapWayAsync(view.Target, there, ways[there]) is { } command
+				? Ansi.Create(linkUrl: command, linkKind: LinkKind.Command, linkText: room.Name)
+				: HtmlMarkup.Tag("span", new HtmlAttribute("title", room.Name)));
+		}
+		return looks;
+	}
+
+	/// <summary>
+	/// The command that takes <paramref name="traveller"/> to the room <paramref name="there"/>: through the first of
+	/// <paramref name="exits"/>, those that lead there from where they are, whose lock they pass, else by teleport. Null when
+	/// they may do neither.
+	/// </summary>
+	private async ValueTask<string?> MapWayAsync(AnySharpObject traveller, string there, IEnumerable<MapExitDto> exits)
+	{
+		if (traveller.AsOptionalContent is not AnySharpContent || traveller.IsExit) return null;
+		foreach (var way in exits)
+		{
+			if (await Find(way.Id) is AnySharpObject exit && await PermissionService.PassesLock(traveller, exit, LockType.Basic)) return $"goto {way.Id}";
+		}
+		return await Find(there) is AnySharpObject { AsOptionalContainer: AnySharpContainer room }
+			&& await TeleportHelpers.MayTeleportAsync(TeleportServices, traveller, room) ? $"@tel {there}" : null;
+
+		async ValueTask<AnyOptionalSharpObject> Find(string dbref) =>
+			await Mediator.Send(new GetObjectNodeQuery(new DBRef(int.Parse(dbref.AsSpan(1), CultureInfo.InvariantCulture))));
+	}
+
+	/// <summary>A drawing, the map it is of by its dbref, whose view it is, and the exits they see on the map.</summary>
+	private sealed record MapView(string Map, IMapDrawing Drawing, AnySharpObject Target, IReadOnlyList<MapExitDto> Exits);
 
 	/// <summary>A map as asked for, or what the function answers instead.</summary>
 	private union ReadMap(MapView, CallState);
@@ -161,11 +211,9 @@ public partial class Functions
 		if (asked.Length > 0 && told is null) return new CallState(MapBadKind);
 		if (map is null) return new CallState(MapNone);
 
-		var name = $"#{map.Object().DBRef.Number}";
 		return await DrawMapAsync(parser, target, map, centre, new(width, height, mark), told, ct) switch
 		{
-			RoomDrawing rooms => new MapView(name, rooms),
-			PlaceDrawing places => new MapView(name, places),
+			MapView view => view,
 			Error<string> refusal => new CallState(refusal.Value),
 			_ => new CallState(MapNone),
 		};
@@ -187,8 +235,8 @@ public partial class Functions
 	/// <summary>The most characters across and lines down a drawing may take, and the character that marks its centre, if any.</summary>
 	private readonly record struct MapSheet(int Width, int Height, string Mark);
 
-	/// <summary>A map drawn by its rooms or by its places, or why it is not.</summary>
-	private union DrawnMap(RoomDrawing, PlaceDrawing, Error<string>);
+	/// <summary>A map drawn, or why it is not.</summary>
+	private union DrawnMap(MapView, Error<string>);
 
 	/// <summary>
 	/// Draws <paramref name="map"/> around <paramref name="centre"/>, as <paramref name="told"/> says or else as the map is: its
@@ -208,9 +256,11 @@ public partial class Functions
 			if (place is not { } at) return new Error<string>(MapNoPlace);
 			var view = PlaceDrawing.View.Of(read.Space, at, sheet.Width, sheet.Height);
 			var cells = !view.Empty && await reader.CellsAsync(viewer, number, view.Window, ct, unpublished: told is not null) is MapCellsDto window ? window.Cells : [];
-			return PlaceDrawing.Of(read, view, cells, sheet.Mark);
+			return Seen(PlaceDrawing.Of(read, view, cells, sheet.Mark));
 		}
-		return RoomDrawing.Of(read, centre, sheet.Width, sheet.Height, sheet.Mark) is { } drawing ? drawing : new Error<string>(MapNoPlace);
+		return RoomDrawing.Of(read, centre, sheet.Width, sheet.Height, sheet.Mark) is { } drawing ? Seen(drawing) : new Error<string>(MapNoPlace);
+
+		MapView Seen(IMapDrawing drawn) => new($"#{number}", drawn, viewer, read.Exits);
 	}
 
 	/// <summary>
@@ -227,7 +277,7 @@ public partial class Functions
 
 	/// <summary>The drawing's text, each room as <paramref name="room"/> draws it and each exit's characters as <paramref name="exit"/> does.</summary>
 	private static async ValueTask<MString> MapTextAsync(IMapDrawing drawing, GraphCall? room, GraphCall? exit, List<CallState> extra,
-		ListEvaluationErrors errors)
+		ListEvaluationErrors errors, IReadOnlyDictionary<DrawnRoom, RoomLook>? looks)
 	{
 		var rooms = new Dictionary<string, MString>();
 		foreach (var each in room is null ? [] : drawing.Rooms)
@@ -240,7 +290,7 @@ public partial class Functions
 		{
 			strokes[each] = errors.Record(await exit!(GraphArguments(extra, new CallState(each.Id), new CallState(each.Char.ToString()), new CallState(each.Back ?? ""))));
 		}
-		return drawing.Text(rooms, strokes);
+		return drawing.Text(rooms, strokes, looks);
 	}
 
 	private static IEnumerable<string> MapList(MapView view, string field) => field switch

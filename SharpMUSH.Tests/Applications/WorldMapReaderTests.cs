@@ -300,14 +300,14 @@ public class WorldMapReaderTests
 	public async Task AZoneThatIsNoMapIsReadByAKindOnlyForWhoSeesAndExaminesIt()
 	{
 		Room(10, "Quay", _objects.CreateThing(50, "Harbour", _start, _builder));
-		await Assert.That(await Reader.ReadAsync(_viewer, 50, default, kind: MapKinds.Compass) is NotFound).IsTrue();
+		await Assert.That(await Reader.ReadAsync(_viewer, 50, default, kind: MapKinds.Compass, unpublished: true) is NotFound).IsTrue();
 
 		_permissions.CanExamine(Arg.Any<AnySharpObject>(), Arg.Any<AnySharpObject>()).Returns(true);
 		await Assert.That(await Reader.ReadAsync(_viewer, 50, default) is NotFound).IsTrue();
-		await Assert.That((await Reader.ReadAsync(_viewer, 50, default, kind: MapKinds.Compass)).Expect<MapDto>().Map.Kind).IsEqualTo(MapKinds.Compass);
+		await Assert.That((await Reader.ReadAsync(_viewer, 50, default, kind: MapKinds.Compass, unpublished: true)).Expect<MapDto>().Map.Kind).IsEqualTo(MapKinds.Compass);
 
 		_reality.CanPerceiveAsync(Arg.Any<DBRef>(), Arg.Is<DBRef>(target => target.Number == 50), Arg.Any<CancellationToken>()).Returns(false);
-		await Assert.That(await Reader.ReadAsync(_viewer, 50, default, kind: MapKinds.Compass) is NotFound).IsTrue();
+		await Assert.That(await Reader.ReadAsync(_viewer, 50, default, kind: MapKinds.Compass, unpublished: true) is NotFound).IsTrue();
 	}
 
 	[Test]

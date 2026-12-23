@@ -34,12 +34,18 @@ public sealed record DrawnType(string Type, string Char, string Label, string? T
 /// <param name="Width">How many characters wide it is drawn, and <paramref name="Lines"/> how many lines tall.</param>
 public sealed record DrawnRoom(string Id, DrawnType? Type, string Char, double X, double Y, int Width, int Lines)
 {
+	/// <summary>What it is called: the room's name; a place's own, that of the room standing on it, or its type's label.</summary>
+	public required string Name { get; init; }
+
 	/// <summary>The room that stands on a place, when one does.</summary>
 	public string? Standing { get; init; }
 }
 
 /// <summary>An exit of a drawing, the exit the same way back when there is one, and a character its line is made of.</summary>
 public sealed record DrawnExit(string Id, string? Back, char Char);
+
+/// <summary>The markup of a room that no attribute draws: on its character, and on all of it.</summary>
+public sealed record RoomLook(IMarkup? Character, IMarkup Room);
 
 /// <summary>What a drawing is drawn around: a room of the map by its dbref, or a position on it.</summary>
 public sealed record MapCentre
@@ -77,9 +83,11 @@ public interface IMapDrawing
 
 	/// <summary>
 	/// The drawing, lines joined by a new line, no wider or taller than asked for. <paramref name="rooms"/> draws a room its
-	/// own way, fitted to its width and lines, and <paramref name="strokes"/> a character of an exit; one with none is plain.
+	/// own way, fitted to its width and lines, and <paramref name="strokes"/> a character of an exit. A room with none has
+	/// the markup <paramref name="looks"/> has for it.
 	/// </summary>
-	MString Text(IReadOnlyDictionary<string, MString>? rooms = null, IReadOnlyDictionary<DrawnExit, MString>? strokes = null);
+	MString Text(IReadOnlyDictionary<string, MString>? rooms = null, IReadOnlyDictionary<DrawnExit, MString>? strokes = null,
+		IReadOnlyDictionary<DrawnRoom, RoomLook>? looks = null);
 }
 
 /// <summary>What the drawings share.</summary>
@@ -88,6 +96,14 @@ internal static class MapDrawings
 	/// <summary>The first character of <paramref name="text"/>; empty when there is none, or it is not one column wide.</summary>
 	public static string Character(string? text) =>
 		text is { Length: > 0 } && StringInfo.GetNextTextElement(text) is var first && MarkupText.Plain(first).DisplayWidth == 1 ? first : "";
+
+	/// <summary>A room's character, with the markup <paramref name="looks"/> has for the room.</summary>
+	public static MString Dressed(DrawnRoom room, IReadOnlyDictionary<DrawnRoom, RoomLook>? looks) =>
+		looks?.GetValueOrDefault(room) is { } look ? MarkupText.Wrap(look.Room, Toned(room, look)) : MarkupText.Plain(room.Char);
+
+	/// <summary>A room's character in the markup <paramref name="look"/> has for that alone.</summary>
+	public static MString Toned(DrawnRoom room, RoomLook? look) =>
+		look?.Character is { } tone ? MarkupText.Wrap(tone, MarkupText.Plain(room.Char)) : MarkupText.Plain(room.Char);
 
 	/// <summary>The first cell shown on an axis: the lowest one when they all fit, else one that keeps the centre in the middle.</summary>
 	public static int Edge(int centre, int cells, int lowest, int highest) =>

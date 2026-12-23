@@ -14,7 +14,9 @@ public class MapFunctionTests
 	[ClassDataSource<ServerWebAppFactory>(Shared = SharedType.PerTestSession)]
 	public required ServerWebAppFactory WebAppFactoryArg { get; init; }
 
-	private async Task<string> Eval(string text) => (await WebAppFactoryArg.FunctionParser.FunctionParse(MarkupText.Plain(text)))!.Message!.ToPlainText();
+	private async Task<string> Eval(string text) => (await WebAppFactoryArg.FunctionParser.FunctionParse(MarkupText.Plain(text)))!.Message!.ToPlainText().WithAsciiLines();
+
+	private async Task<string> Html(string text) => (await WebAppFactoryArg.FunctionParser.FunctionParse(MarkupText.Plain(text)))!.Message!.Render(MarkupFormat.Html);
 
 	private async Task God(string text) => await WebAppFactoryArg.CommandParser.CommandParse(1,
 		WebAppFactoryArg.Services.GetRequiredService<IConnectionService>(), MarkupText.Plain(text));
@@ -169,5 +171,32 @@ public class MapFunctionTests
 		await Assert.That(await Eval($"mapinfo(,{gate},,,,xml)")).IsEqualTo("#-1 BAD FIELD");
 		await God($"&MAP`KIND {map}=coordinates");
 		await Assert.That(await Eval($"mapdraw(,{gate})")).IsEqualTo("#-1 NO PLACE ON THE MAP");
+	}
+
+	[Test]
+	public async Task ARoomHasItsTypesToneItsNameAndALinkForWhoMayGoThere()
+	{
+		var (map, gate, shop, _) = await Town();
+		await God($"&MAP`LEGEND`SHOP`TONE {map}=green");
+		var inn = await Dig("Inn", map);
+		await God($"@open East;e={inn},West;w,{shop}");
+		var (gateName, shopName, innName) = (await Eval($"name({gate})"), await Eval($"name({shop})"), await Eval($"name({inn})"));
+		var east = await Eval($"num(locate({gate},east,Ex))");
+		var walker = $"#{(await TestIsolationHelpers.CreateTestPlayerAsync(WebAppFactoryArg.Services,
+			WebAppFactoryArg.Services.GetRequiredService<IMediator>(), "Walker")).Number}";
+		await God($"@tel {walker}={gate}");
+
+		var drawn = await Html($"mapdraw({walker},,,,,@)");
+		await Assert.That(drawn).Contains($"title=\"{gateName}\"").And.Contains($"title=\"{innName}\"")
+			.And.Contains($"xch_cmd=\"goto {east}\"").And.Contains($"\"{shopName}\"").And.Contains("tone-green");
+		await Assert.That(drawn).DoesNotContain("@tel").Because("a player may not teleport to a room of another's");
+
+		await God($"@lock {east}=#0");
+		await Assert.That(await Html($"mapdraw({walker},,,,,@)")).DoesNotContain("xch_cmd").Because("the exit is locked to them");
+		await God($"@set {inn}=JUMP_OK");
+		await Assert.That(await Html($"mapdraw({walker},,,,,@)")).Contains($"xch_cmd=\"@tel {inn.Split(':')[0]}\"");
+		await God($"@set {gate}=NO_TEL");
+		await Assert.That(await Html($"mapdraw({walker},,,,,@)")).DoesNotContain("xch_cmd").Because("nobody teleports out of a NO_TEL room");
+		await Assert.That(await Html($"mapdraw({walker},,,,,@,#lambda/x)")).DoesNotContain("title=").Because("the attribute draws the room");
 	}
 }

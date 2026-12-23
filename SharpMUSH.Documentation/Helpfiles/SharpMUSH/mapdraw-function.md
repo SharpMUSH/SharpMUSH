@@ -14,6 +14,11 @@
       "lookup": "mapdraw() drawing"
     },
     {
+      "id": "clients",
+      "heading": "What each client gets",
+      "lookup": "mapdraw() clients"
+    },
+    {
       "id": "kinds",
       "heading": "Kinds of map",
       "lookup": "mapdraw() kinds",
@@ -58,6 +63,7 @@ mapdraw() draws a map as text, north up, with what `<target>` may see. `mapdraw(
 ::: seealso
 - [mapinfo()]
 - [mapdraw() drawing]
+- [mapdraw() clients]
 - [mapdraw() layouts]
 - [graph_reach()]
 - [ZONE()]
@@ -92,6 +98,16 @@ Errors:
 - `#-1 BAD WIDTH`, `#-1 BAD HEIGHT`: not a number from 3 to 500.
 - `#-1 BAD KIND`: a word that is not a kind.
 - `#-1 NOT A WORLD MAP`: `places` on a map without painted places.
+
+## What each client gets
+
+- Without UTF-8: lines of `-`, `|`, `/`, `\`, `+` and `X`, as in the examples here.
+- With UTF-8: the same lines as box-drawing characters, which join up.
+- With colour: each room's character in the tone the legend gives its type.
+- With command links, and on the portal: a room `<target>` may go to is a link. It goes through an exit of the room they are in when one leads there and they pass its lock, and by [@teleport] otherwise.
+- On the portal: a room shows its name when it is pointed at.
+
+The characters stand in the same places for everyone. A `<room-attr>` replaces the tone, link and name of its rooms with what it returns.
 
 ## Kinds of map
 
@@ -152,18 +168,17 @@ For the first three letters of each name, `<room-attr>` is `#lambda/left\(name\(
 `<exit-attr>` is called once for each character of an exit's line, and returns the character to draw there. It gets:
 
 - `%0`: the exit.
-- `%1`: the character.
+- `%1`: the character, a box-drawing one. A client without UTF-8 is sent `-`, `|`, `/` or `\` for it.
 - `%2`: the exit that leads back, or nothing for a one-way exit.
 - `%3` and on: each `<arg>`.
 
 A result that is not one column wide is left out and the character stays. So do the places where two lines cross.
 
-Rooms in the tones of the legend, each a link that goes there, with muted lines between them:
+Muted lines between the rooms:
 
 ```sharp
-> &FUN`ROOM me=cmdlink(tone(if(%3,%3,muted),\[%1\]),@tel %0,name(%0))
 > &FUN`EXIT me=tone(muted,%1)
-> think mapdraw(%#,,40,7,,@,me/FUN`ROOM,me/FUN`EXIT)
+> think mapdraw(%#,,40,7,,@,,me/FUN`EXIT)
 ```
 
 ## In a layout

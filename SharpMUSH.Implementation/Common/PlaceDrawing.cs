@@ -30,7 +30,8 @@ public sealed class PlaceDrawing : IMapDrawing
 	public IReadOnlyList<DrawnExit> Strokes => [];
 	public required IReadOnlyList<DrawnType> Types { get; init; }
 
-	public MString Text(IReadOnlyDictionary<string, MString>? rooms = null, IReadOnlyDictionary<DrawnExit, MString>? strokes = null)
+	public MString Text(IReadOnlyDictionary<string, MString>? rooms = null, IReadOnlyDictionary<DrawnExit, MString>? strokes = null,
+		IReadOnlyDictionary<DrawnRoom, RoomLook>? looks = null)
 	{
 		var lines = Enumerable.Range(0, _view.Lines).Select(_ => new MString?[_view.Columns]).ToArray();
 		if (_mark.Length > 0)
@@ -40,7 +41,7 @@ public sealed class PlaceDrawing : IMapDrawing
 		}
 		foreach (var (room, column, line) in _places)
 		{
-			lines[line][column] = rooms?.GetValueOrDefault(room.Id) is { DisplayWidth: 1 } own ? own : MarkupText.Plain(room.Char);
+			lines[line][column] = rooms?.GetValueOrDefault(room.Id) is { DisplayWidth: 1 } own ? own : MapDrawings.Dressed(room, looks);
 		}
 		return MapDrawings.Trimmed(lines);
 	}
@@ -102,15 +103,17 @@ public sealed class PlaceDrawing : IMapDrawing
 		var types = map.Legend.ToDictionary(entry => entry.Type, DrawnType.Of);
 		var standing = map.Rooms.Where(room => room.Place is not null)
 			.GroupBy(room => CompassPlaces.Cell((room.Place![0], room.Place[1], room.Place[2])))
-			.ToDictionary(rooms => rooms.Key, rooms => rooms.First().Id);
+			.ToDictionary(rooms => rooms.Key, rooms => rooms.First());
 		var shown = cells.Where(cell => view.Shows(cell.X, cell.Y)).ToList();
 		var places = shown.Select(cell =>
 		{
 			var type = Type(cell);
 			var (column, line) = view.Of(cell.X, cell.Y);
+			var room = standing.GetValueOrDefault((cell.X, cell.Y, view.Centre.Z));
 			return (new DrawnRoom(cell.Id ?? "", type, Marked(cell) ? mark : type.Char, cell.X, cell.Y, 1, 1)
 			{
-				Standing = standing.GetValueOrDefault((cell.X, cell.Y, view.Centre.Z)),
+				Name = cell.Name ?? room?.Name ?? type.Label,
+				Standing = room?.Id,
 			}, column, line);
 		}).ToList();
 		return new(places, view, mark)

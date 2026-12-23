@@ -7,8 +7,9 @@ namespace SharpMUSH.Implementation.Common;
 
 /// <summary>
 /// A map of rooms drawn as text: a room is <c>[ ]</c> with its kind's character inside, four characters and two lines from
-/// the next, and an exit is a line of <c>-</c>, <c>|</c>, <c>/</c> and <c>\</c> as long as the way between its rooms. Lines
-/// that cross are <c>+</c>, or <c>X</c> when one is a diagonal. Braces, <c>{ }</c>, mark a cell more than one room is stored on.
+/// the next, and an exit is a line of <c>─</c>, <c>│</c>, <c>╱</c> and <c>╲</c> as long as the way between its rooms. Lines
+/// that cross are <c>┼</c>, or <c>╳</c> when one is a diagonal. A client without UTF-8 is sent these as <c>-</c>, <c>|</c>,
+/// <c>/</c>, <c>\</c>, <c>+</c> and <c>X</c>, as any box drawing. Braces, <c>{ }</c>, mark a cell more than one room is stored on.
 /// </summary>
 public sealed class RoomDrawing : IMapDrawing
 {
@@ -35,12 +36,13 @@ public sealed class RoomDrawing : IMapDrawing
 
 	public IReadOnlyList<DrawnExit> Strokes => _canvas.Strokes;
 
-	public MString Text(IReadOnlyDictionary<string, MString>? rooms = null, IReadOnlyDictionary<DrawnExit, MString>? strokes = null)
+	public MString Text(IReadOnlyDictionary<string, MString>? rooms = null, IReadOnlyDictionary<DrawnExit, MString>? strokes = null,
+		IReadOnlyDictionary<DrawnRoom, RoomLook>? looks = null)
 	{
 		_canvas.Clear();
 		_canvas.DrawLines(strokes);
 		if (_bare is var (mark, x, y)) _canvas.Write(mark, x, y);
-		foreach (var (room, box, stacked) in _boxes) _canvas.Draw(box.X, box.Top, box.Width, box.Height, room.Char, stacked, rooms?.GetValueOrDefault(room.Id));
+		foreach (var (room, box, stacked) in _boxes) _canvas.Draw(box.X, box.Top, box.Width, box.Height, room, stacked, looks?.GetValueOrDefault(room), rooms?.GetValueOrDefault(room.Id));
 		return _canvas.Text();
 	}
 
@@ -113,7 +115,8 @@ public sealed class RoomDrawing : IMapDrawing
 		var drawn = shown.Values.Where(InView).OrderBy(box => Number(box.Id)).ToList();
 		var stacked = hidden.SelectMany(box => box.Cells).Where(taken.ContainsKey).Select(cell => taken[cell].Id).ToHashSet();
 		var rooms = drawn.Select(box => (new DrawnRoom(box.Id, Type(box), Marked(box) ? mark : Type(box)?.Char ?? " ", box.At.X, box.At.Y,
-			box.Width * CellWidth - 1, box.Height * CellHeight - 1), box, stacked.Contains(box.Id))).ToList();
+			box.Width * CellWidth - 1, box.Height * CellHeight - 1)
+		{ Name = box.Room.Name }, box, stacked.Contains(box.Id))).ToList();
 		return new(canvas, rooms, mark.Length > 0 && !taken.ContainsKey((here.X, here.Y)) ? (mark, here.X, here.Y) : null)
 		{
 			Kind = map.Map.Kind,
@@ -279,21 +282,21 @@ public sealed class RoomDrawing : IMapDrawing
 					if (occupied(from)) return false;
 					var before = Stroke(cells[at - 2], from);
 					// A turn is drawn level or upright, whichever of its two halves is.
-					marks.Add((column, line, mark is '-' or '|' ? mark : before, before != mark));
+					marks.Add((column, line, mark is '─' or '│' ? mark : before, before != mark));
 				}
-				if (mark == '-')
+				if (mark == '─')
 				{
 					for (var each = Math.Min(column, endColumn) + 1; each < Math.Max(column, endColumn); each++) marks.Add((each, line, mark, false));
 				}
 				else marks.Add(((column + endColumn) / 2, (line + endLine) / 2, mark, false));
 			}
 			if (marks.Any(mark => _marks.TryGetValue((mark.Column, mark.Line), out var other)
-				&& (other.Char == mark.Mark || other.Char is '+' or 'X' || mark.Turn || _turns.Contains((mark.Column, mark.Line))))) return false;
+				&& (other.Char == mark.Mark || other.Char is '┼' or '╳' || mark.Turn || _turns.Contains((mark.Column, mark.Line))))) return false;
 			foreach (var (column, line, mark, turn) in marks)
 			{
 				// Where two cross belongs to neither.
 				_marks[(column, line)] = !_marks.TryGetValue((column, line), out var other) ? (mark, new(exit, back, mark))
-					: ((mark, other.Char) is ('-', '|') or ('|', '-') ? '+' : 'X', null);
+					: ((mark, other.Char) is ('─', '│') or ('│', '─') ? '┼' : '╳', null);
 				if (turn) _turns.Add((column, line));
 			}
 			return true;
@@ -317,36 +320,38 @@ public sealed class RoomDrawing : IMapDrawing
 
 		private static char Stroke((int X, int Y) from, (int X, int Y) to) => (to.X - from.X, to.Y - from.Y) switch
 		{
-			(_, 0) => '-',
-			(0, _) => '|',
-			var (dx, dy) => dx == dy ? '/' : '\\',
+			(_, 0) => '─',
+			(0, _) => '│',
+			var (dx, dy) => dx == dy ? '╱' : '╲',
 		};
 
 		/// <summary>
-		/// Draws a room over the lines that reach it, <paramref name="glyph"/> in its middle; a large one is brackets around all
-		/// its cells. With <paramref name="own"/>, that text fills the room instead, a line for a line, each in the middle.
+		/// Draws a room over the lines that reach it, its character in its middle; a large one is brackets around all
+		/// its cells, and it all has the markup of <paramref name="look"/>. With <paramref name="own"/>, that text fills the room instead, a line for a line, each in the middle.
 		/// </summary>
-		public void Draw(int x, int roomTop, int width, int height, string glyph, bool stacked, MString? own)
+		public void Draw(int x, int roomTop, int width, int height, DrawnRoom room, bool stacked, RoomLook? look, MString? own)
 		{
 			var (column, first) = Middle((x, roomTop));
 			var (start, end) = (column - 1, column + (width - 1) * CellWidth + 1);
 			var (last, middle) = (first + (height - 1) * CellHeight, (start + end) / 2);
 			for (var line = first; line <= last; line++)
 			{
-				for (var each = start; each <= end; each++) Put(each, line, MarkupText.Space);
+				for (var each = start; each <= end; each++) Put(each, line, own is null ? Look(MarkupText.Space) : MarkupText.Space);
 				if (own is not null) continue;
-				Put(start, line, MarkupText.Plain(stacked ? "{" : "["));
-				Put(end, line, MarkupText.Plain(stacked ? "}" : "]"));
+				Put(start, line, Look(MarkupText.Plain(stacked ? "{" : "[")));
+				Put(end, line, Look(MarkupText.Plain(stacked ? "}" : "]")));
 			}
 			if (own is null)
 			{
 				// A room cut off by the side of the drawing keeps its character on the part in view.
-				Put(Math.Clamp(middle, 0, _lines[0].Length - 1), Math.Clamp((first + last) / 2, 0, _lines.Length - 1), MarkupText.Plain(glyph));
+				Put(Math.Clamp(middle, 0, _lines[0].Length - 1), Math.Clamp((first + last) / 2, 0, _lines.Length - 1), Look(MapDrawings.Toned(room, look)));
 				return;
 			}
 			var texts = MushText.Split(MarkupText.Plain("\n"), own);
 			var above = Math.Max(0, (last - first + 1 - texts.Length) / 2);
 			for (var each = 0; each < texts.Length && first + above + each <= last; each++) Write(texts[each], start, end, first + above + each);
+
+			MString Look(MString text) => look is null ? text : MarkupText.Wrap(look.Room, text);
 		}
 
 		/// <summary>Writes <paramref name="text"/> in the middle of the columns from <paramref name="start"/> to <paramref name="end"/>, as much as fits.</summary>

@@ -497,28 +497,52 @@ public static class TeleportHelpers
 		}
 
 		var absoluteRoomObject = absoluteRoom.WithExitOption();
+		switch (await SourceRefusalAsync(services, executor, absoluteRoomObject, destinationContainer, telAnywhere))
+		{
+			case SourceRefusal.NoTeleport:
+				await services.NotifyService.NotifyLocalized(executor,
+					nameof(ErrorMessages.Notifications.TeleportsNotAllowed), executor);
+				return false;
+			case SourceRefusal.LeaveLock:
+				await services.DidItService.FailLock(parser, executor, absoluteRoomObject, LockType.Leave,
+					MarkupText.Plain(ErrorMessages.Notifications.TeleportsNotAllowed));
+				return false;
+			case SourceRefusal.Zone:
+				await services.NotifyService.NotifyLocalized(executor,
+					nameof(ErrorMessages.Notifications.NoZoneTeleport), executor);
+				return false;
+			default:
+				return true;
+		}
+	}
+
+	/// <summary>Why the room something stands in does not let it be teleported out.</summary>
+	private enum SourceRefusal { None, NoTeleport, LeaveLock, Zone }
+
+	/// <summary>
+	/// Whether <paramref name="absoluteRoomObject"/>, the room at the end of the containment walk, lets
+	/// <paramref name="executor"/> teleport something out of it to <paramref name="destinationContainer"/>. Tells nobody.
+	/// </summary>
+	private static async ValueTask<SourceRefusal> SourceRefusalAsync(TeleportServices services, AnySharpObject executor,
+		AnySharpObject absoluteRoomObject, AnySharpContainer destinationContainer, bool telAnywhere)
+	{
 		var sourceExempt = telAnywhere || await services.PermissionService.Controls(executor, absoluteRoomObject);
 
 		if (sourceExempt)
 		{
-			return true;
+			return SourceRefusal.None;
 		}
 
 		// wiz.c:543.
 		if (await absoluteRoomObject.HasFlag("NO_TEL"))
 		{
-			await services.NotifyService.NotifyLocalized(executor,
-				nameof(ErrorMessages.Notifications.TeleportsNotAllowed), executor);
-			return false;
+			return SourceRefusal.NoTeleport;
 		}
 
-		// wiz.c:549: the room's LEAVE lock, evaluated against the teleporter, with its failure
-		// triad run once.
+		// wiz.c:549: the room's LEAVE lock, evaluated against the teleporter.
 		if (!await services.PermissionService.PassesLock(executor, absoluteRoomObject, LockType.Leave))
 		{
-			await services.DidItService.FailLock(parser, executor, absoluteRoomObject, LockType.Leave,
-				MarkupText.Plain(ErrorMessages.Notifications.TeleportsNotAllowed));
-			return false;
+			return SourceRefusal.LeaveLock;
 		}
 
 		// wiz.c:561: Z_TEL on the room, or on the room's zone object, pins the victim inside
@@ -538,7 +562,7 @@ public static class TeleportHelpers
 		var sourceZones = await services.Mediator.ZonesOfAsync(absoluteRoomObject);
 		if (sourceZones.Count == 0)
 		{
-			return true;
+			return SourceRefusal.None;
 		}
 
 		var roomPins = await absoluteRoomObject.HasFlag("Z_TEL");
@@ -556,13 +580,30 @@ public static class TeleportHelpers
 			var destinationZones = await services.Mediator.ZonesOfAsync(destinationContainer.WithExitOption());
 			if (!destinationZones.Any(zone => pinning.Contains(zone.Object().DBRef)))
 			{
-				await services.NotifyService.NotifyLocalized(executor,
-					nameof(ErrorMessages.Notifications.NoZoneTeleport), executor);
-				return false;
+				return SourceRefusal.Zone;
 			}
 		}
 
-		return true;
+		return SourceRefusal.None;
+	}
+
+	/// <summary>
+	/// Whether <c>@teleport</c> would take <paramref name="traveller"/> to <paramref name="destination"/>, a room, at their
+	/// own word: the rules of <see cref="TeleportOneAsync"/>, with nobody moved or told.
+	/// </summary>
+	public static async ValueTask<bool> MayTeleportAsync(TeleportServices services, AnySharpObject traveller, AnySharpContainer destination)
+	{
+		var hasPrivs = await traveller.IsWizard() || await traveller.IsRoyalty();
+		var telAnywhere = hasPrivs || await traveller.HasPowerOver("Tport_Anywhere", destination.WithExitOption());
+		var telAnything = hasPrivs || await traveller.HasPowerOver("Tport_Anything", traveller);
+
+		if (!telAnywhere && !telAnything && !await traveller.CanOver(PortalPermission.PlayerTeleport, traveller)) return false;
+		if (!await TportDestOk(services, traveller, traveller, destination, telAnywhere)) return false;
+		if (!await FixedAllows(traveller, traveller, destination, telAnywhere, telAnything)) return false;
+
+		var walk = await services.MoveService.AbsoluteRoom(traveller);
+		return !walk.TooManyContainers && (walk.Room is not { } from
+			|| await SourceRefusalAsync(services, traveller, from.WithExitOption(), destination, telAnywhere) == SourceRefusal.None);
 	}
 
 	/// <summary>

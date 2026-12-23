@@ -132,17 +132,17 @@ public class WorldGridIntegrationTests
 			var walker = await Player("Walker");
 			await God($"@tel {walker.DbRef}={gate}");
 
-			await Assert.That(await As(walker, "+map")).Contains("    [ ]-[ ]\n     |   |\n[ ]--+--[ ]\n     |\n    [@]")
+			await Assert.That((await As(walker, "+map")).WithAsciiLines()).Contains("    [ ]-[ ]\n     |   |\n[ ]--+--[ ]\n     |\n    [@]")
 				.And.DoesNotContain("Not drawn");
 
 			await God($"@set {alley}=DARK");
-			await Assert.That(await As(walker, "+map")).Contains("[ ]-[ ]\n |   |\n[@] [ ]")
+			await Assert.That((await As(walker, "+map")).WithAsciiLines()).Contains("[ ]-[ ]\n |   |\n[@] [ ]")
 				.Because("a room the walker may not see is not drawn, and takes no space");
 			await God($"@set {alley}=!DARK");
 
 			// The other exits put the square north of the alley, so an exit south to it fits nowhere.
 			await God($"@open South;s={square},,{alley}");
-			await Assert.That(await As(walker, "+map")).Contains($"Exits not drawn: {await Eval($"name({alley})")} to {await Eval($"name({square})")}");
+			await Assert.That((await As(walker, "+map")).WithAsciiLines()).Contains($"Exits not drawn: {await Eval($"name({alley})")} to {await Eval($"name({square})")}");
 
 			// Two rooms stored on one cell of a grid share it too.
 			await God($"&MAP`KIND {mapRef}=coordinates");
@@ -151,7 +151,7 @@ public class WorldGridIntegrationTests
 				await God($"&MAP`COORDS`X {room}=0");
 				await God($"&MAP`COORDS`Y {room}=0");
 			}
-			await Assert.That(await As(walker, "+map")).Contains("{@}").And.Contains($"Not drawn: {await Eval($"name({square})")}");
+			await Assert.That((await As(walker, "+map")).WithAsciiLines()).Contains("{@}").And.Contains($"Not drawn: {await Eval($"name({square})")}");
 		}
 		finally
 		{
@@ -186,24 +186,24 @@ public class WorldGridIntegrationTests
 			var walker = await Player("Sailor");
 			await God($"@tel {walker.DbRef}={quay}");
 			// The DARK cave and the way to it are not drawn for the walker, so the map is two rows high.
-			await Assert.That(await As(walker, "+map")).Contains($"{map}\n    [@]-[M]\n   /\n[~]")
+			await Assert.That((await As(walker, "+map")).WithAsciiLines()).Contains($"{map}\n    [@]-[M]\n   /\n[~]")
 				.And.Contains("Key: @ you · M Market · ~ Open water").And.DoesNotContain("|");
 			var keeper = await Player("Keeper");
 			await God($"@set {keeper.DbRef}=WIZARD");
 			await God($"@tel {keeper.DbRef}={quay}");
-			await Assert.That(await As(keeper, "+map")).Contains("    [ ]\n     |\n    [@]-[M]");
+			await Assert.That((await As(keeper, "+map")).WithAsciiLines()).Contains("    [ ]\n     |\n    [@]-[M]");
 
 			// A coordinate map places a room by its MAP`COORDS; a room without them has no place on it.
 			await God($"&MAP`KIND {mapRef}=coordinates");
-			await Assert.That(await As(walker, "+map")).Contains("has no place on");
+			await Assert.That((await As(walker, "+map")).WithAsciiLines()).Contains("has no place on");
 			await God($"&MAP`COORDS`X {quay}=0");
 			await God($"&MAP`COORDS`Y {quay}=0");
 			await God($"&MAP`COORDS`X {pier}=-1");
 			await God($"&MAP`COORDS`Y {pier}=-2");
-			await Assert.That(await As(walker, "+map")).Contains("    [@]\n   /\n |\n |\n[~]");
+			await Assert.That((await As(walker, "+map")).WithAsciiLines()).Contains("    [@]\n   /\n |\n |\n[~]");
 
 			await God($"@tel {walker.DbRef}={await Dig("Shed", "none")}");
-			await Assert.That(await As(walker, "+map")).Contains("You are not on a map.");
+			await Assert.That((await As(walker, "+map")).WithAsciiLines()).Contains("You are not on a map.");
 		}
 		finally
 		{
@@ -253,9 +253,9 @@ public class WorldGridIntegrationTests
 			await Assert.That(await As(walker, "look")).Contains("w, Southwest").And.Contains("and North").And.DoesNotContain("West");
 
 			await Assert.That(await As(walker, "e")).Contains("You can't go that way.");
-			await Assert.That(await As(walker, "+map")).Contains("   OO@").And.Contains("Key: @ you · O Old forest");
+			await Assert.That((await As(walker, "+map")).WithAsciiLines()).Contains("   OO@").And.Contains("Key: @ you · O Old forest");
 			await God($"&MAP`LEGEND`FOREST`CHAR {mapRef}=f");
-			await Assert.That(await As(walker, "+map")).Contains("   ff@").And.Contains("Key: @ you · f Old forest");
+			await Assert.That((await As(walker, "+map")).WithAsciiLines()).Contains("   ff@").And.Contains("Key: @ you · f Old forest");
 			await Assert.That(await As(walker, "+map/keep")).Contains($"You do not control {map}.");
 
 			// A locked side opens for whoever passes its key, as an exit's lock does.
@@ -302,7 +302,7 @@ public class WorldGridIntegrationTests
 			// From 1,0 the map goes on north, south, southwest and northwest; it ends northeast and southeast.
 			await Assert.That(walked).Contains("North").And.Contains("South").And.Contains("Southwest").And.Contains("Northwest")
 				.And.DoesNotContain("Northeast").And.DoesNotContain("Southeast");
-			await Assert.That(await As(walker, "+map")).Contains("@");
+			await Assert.That((await As(walker, "+map")).WithAsciiLines()).Contains("@");
 
 			// West faces a corner: it leads round it to the place two columns over.
 			await As(walker, "west");
