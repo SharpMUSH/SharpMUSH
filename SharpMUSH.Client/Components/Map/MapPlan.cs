@@ -786,7 +786,7 @@ public sealed partial class MapPlan(MapDto map)
 
 	private static IReadOnlyList<string> Rest(string names) => [.. names.Split(';', StringSplitOptions.TrimEntries).Skip(1)];
 
-	private static string Num(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+	private static string Num(double value) => (value == 0 ? 0 : value).ToString("0.##", CultureInfo.InvariantCulture);
 
 	/// <summary>A description as one command line takes it: trimmed, each line break as <c>%r</c>.</summary>
 	private static string Description(string text) =>

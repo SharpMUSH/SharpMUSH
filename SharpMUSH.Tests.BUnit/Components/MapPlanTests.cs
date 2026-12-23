@@ -109,6 +109,7 @@ public class MapPlanTests
 
 		var moved = new MapLayout(plan.Preview());
 		await Assert.That(plan.Changes.Select(change => change.Room)).IsEquivalentTo(["#11", "#12"]);
+		await Assert.That(Commands(plan.Changes[0])).IsEquivalentTo(["&MAP`COORDS`X #11=1", "&MAP`COORDS`Y #11=0"]);
 		await Assert.That(moved.Spot(moved.Rooms["#11"])).IsEqualTo(drawn.Spot(drawn.Rooms["#11"]));
 		await Assert.That(moved.Spot(moved.Rooms["#12"])).IsEqualTo((x + 2, y, z));
 
