@@ -123,7 +123,7 @@ public readonly record struct WorldLevels(int First, int Last, bool Layered = fa
 /// </summary>
 /// <param name="examine">Whether the reader may examine the map, and so sees the places its data hides.</param>
 /// <param name="records">Whether to read what is kept about the places beyond their terrain and edges.</param>
-public sealed class WorldView(WorldStore store, DBRef map, WorldMapRecord record, bool examine, WorldLevels levels,
+public sealed class WorldView(WorldStore store, WorldLand map, WorldMapRecord record, bool examine, WorldLevels levels,
 	int left, int bottom, int right, int top, bool records)
 {
 	private Dictionary<int, WorldWindowRead?> _levels = [];

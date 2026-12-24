@@ -1,0 +1,185 @@
+using Mediator;
+using Microsoft.Extensions.DependencyInjection;
+using SharpMUSH.Implementation.Services;
+using SharpMUSH.Library.API;
+using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Models;
+using SharpMUSH.Library.ParserInterfaces;
+using SharpMUSH.Library.Queries.Database;
+using SharpMUSH.Library.Services.Interfaces;
+
+namespace SharpMUSH.Tests.Integration.World;
+
+/// <summary>A host on a world of its own: reality is switched on for a whole game.</summary>
+public class RealityWorldFactory : ServerWebAppFactory
+{
+	protected override bool UsesOwnWorld => true;
+}
+
+/// <summary>
+/// A world map in several realities, on a real server: what is painted and set for one of them, who is told of it, where
+/// they may walk, and what the World map draws.
+/// </summary>
+[NotInParallel(nameof(RealityWorldFactory))]
+public class WorldRealityIntegrationTests
+{
+	[ClassDataSource<RealityWorldFactory>(Shared = SharedType.PerTestSession)]
+	public required RealityWorldFactory Factory { get; init; }
+
+	private T Get<T>() where T : notnull => Factory.Services.GetRequiredService<T>();
+	private IConnectionService Connections => Get<IConnectionService>();
+
+	[Before(Test)]
+	public async Task SwitchRealityOn()
+	{
+		foreach (var command in (string[])["@reality/add umbra", "@reality/add dream", "@reality/enable", "@reality/rx #1=normal umbra"]) await God(command);
+	}
+
+	private async Task<string> Eval(string expression, DBRef? who = null) =>
+		(await (who is { } someone ? Factory.FunctionParserFor(someone) : Factory.FunctionParser).EvaluateAsync(MarkupText.Plain(expression))).ToPlainText();
+
+	/// <summary>Runs a command as God and answers what God was told meanwhile that mentions <paramref name="match"/>.</summary>
+	private async Task<string[]> God(string command, string match = "")
+	{
+		var god = Connections.Get(1)!.Ref!.Value;
+		await Factory.QueueBarrierAsync();
+		var before = Factory.Notifications.CountFor(god);
+		await Factory.CommandParser.CommandParse(1, Connections, MarkupText.Plain(command));
+		await Factory.QueueBarrierAsync();
+		return [.. Factory.Notifications.For(god).Skip(before).Where(line => line.Contains(match, StringComparison.Ordinal))];
+	}
+
+	private async Task<AnySharpObject> Object(int number) =>
+		(await Get<IMediator>().Send(new GetObjectNodeQuery(new DBRef(number)))).Expect<AnySharpObject>();
+
+	/// <summary>A map of 5 by 5 forest that is in the ordinary world and the umbra, with a mire and an open wall there.</summary>
+	private async Task<(string Name, int Number)> WildsAsync()
+	{
+		var map = TestIsolationHelpers.GenerateUniqueName("Wilds");
+		await God($"@create {map}");
+		await God($"@world/create {map}");
+		var number = int.Parse((await Eval($"num({map})")).TrimStart('#'));
+		await God($"@reality/tx #{number}=normal umbra");
+		await God($"@world/paint {map}/0,0:4,4=forest");
+		await God($"@world/wall {map}/2,2/n=wall,A stone wall.");
+		await God($"&MAP`LEGEND`FOREST`LABEL {map}=Forest");
+		await God($"&MAP`REALITY`UMBRA {map}=The Umbra");
+		await God($"&MAP`REALITY`UMBRA`LEGEND`FOREST`LABEL {map}=Spirit wood");
+		await God($"@world/paint {map}/umbra/1,1=mire");
+		await God($"@world/wall {map}/umbra/2,2/n=open");
+		return (map, number);
+	}
+
+	private async Task<DBRef> PlayerAsync(string receive, string transmit)
+	{
+		var player = await TestIsolationHelpers.CreateTestPlayerAsync(Factory.Services, Get<IMediator>(), "Walker");
+		await God($"@reality/rx #{player.Number}={receive}");
+		await God($"@reality/tx #{player.Number}={transmit}");
+		return player;
+	}
+
+	[Test]
+	public async Task APlaceIsPaintedAndDescribedForOneReality()
+	{
+		var (map, _) = await WildsAsync();
+
+		await Assert.That(await God($"@world/paint {map}/Umbra/3,3=mire", "Painted")).Contains("Painted 1 place as mire in umbra.");
+		await Assert.That(await Eval($"worldcell({map}/umbra,3,3)/[worldcell({map},3,3)]/[worldcell({map}/umbra,0,0,,label)]/[worldcell({map},0,0,,label)]"))
+			.IsEqualTo("mire/forest/Spirit wood/Forest");
+		await Assert.That(await God($"@world/paint {map}/umbra/3,3", "Erased")).Contains("Erased 1 place in umbra. The ordinary land shows there again.");
+		await Assert.That(await Eval($"worldcell({map}/umbra,3,3)")).IsEqualTo("forest");
+		await Assert.That(await God($"@world/wall {map}/umbra/2,2/n=", "north")).Contains("The north side of 2,2,0 in umbra is as it ordinarily is.");
+		await Assert.That(await Eval($"worldway({map}/umbra,2,2,0,n)")).IsEqualTo("wall");
+		await Assert.That(await God($"@world/paint {map}/shadow/3,3=mire", "no reality")).Contains(
+			"There is no reality named shadow: @reality/list names them. A place is <x>,<y> or <x>,<y>,<z>.");
+		var number = await Eval($"num({map})");
+		await Assert.That(await God($"@world/paint {map}/dream/3,3=cloud", "dream")).Contains(
+			$"Painted 1 place as cloud in dream. {map} is not in dream yet: @reality/tx {number}=normal umbra dream puts it there.");
+		await Assert.That(string.Join('\n', await God($"@world {map}", "world map"))).Contains("Only in dream, painted from 3,3 to 3,3 on level 0; the map is not in it.");
+		await Assert.That(await Eval($"worldmap({map},realities)")).IsEqualTo("normal umbra");
+	}
+
+	[Test]
+	public async Task SomeoneWalksInTheRealitiesTheyArePresentIn()
+	{
+		var (map, _) = await WildsAsync();
+		var mortal = await PlayerAsync("normal", "normal");
+		var seer = await PlayerAsync("normal umbra", "normal");
+		var spirit = await PlayerAsync("normal umbra", "umbra");
+		var both = await PlayerAsync("normal umbra", "normal umbra");
+
+		async Task<string> North(DBRef mover) => await Eval($"worldway({map},2,2,0,n,state,#{mover.Number})");
+		await Assert.That(await North(mortal)).IsEqualTo("wall");
+		await Assert.That(await North(seer)).IsEqualTo("wall").Because("seeing the umbra is not being in it");
+		await Assert.That(await North(spirit)).IsEqualTo("open");
+		await Assert.That(await North(both)).IsEqualTo("open");
+		await Assert.That(await Eval($"worldway({map}/umbra,2,2,0,n,state,#{mortal.Number})")).IsEqualTo("open").Because("a reality named is the one asked about");
+	}
+
+	[Test]
+	public async Task SomeoneWhoDoesNotPerceiveARealityIsToldOfNone()
+	{
+		var (map, number) = await WildsAsync();
+		var mortal = await PlayerAsync("normal", "normal");
+		var seer = await PlayerAsync("normal umbra", "normal");
+
+		await Assert.That(await Eval($"worldcell(#{number}/umbra,1,1)", mortal)).IsEqualTo("#-1 NO SUCH REALITY");
+		await Assert.That(await Eval($"worldcell(#{number}/umbra,1,1)", seer)).IsEqualTo("mire");
+		await Assert.That(await Eval($"mapdraw(,#{number}/umbra/1 1,3,3)", mortal)).IsEqualTo("#-1 NO SUCH REALITY");
+		await Assert.That(await Eval($"mapdraw(,#{number}/umbra/1 1,3,3)", seer)).IsEqualTo("SSS\nSMS\nSSS");
+		await Assert.That(await Eval($"mapdraw(,#{number}/1 1,3,3)", seer)).IsEqualTo("FFF\nFFF\nFFF");
+
+		var reader = ActivatorUtilities.CreateInstance<WorldMapReader>(Factory.Services);
+		var plain = (await reader.ReadAsync(await Object(mortal.Number), number, default)).Expect<MapDto>();
+		await Assert.That((plain.Realities.Count, plain.Reality)).IsEqualTo((0, null));
+		var window = new MapWindow(0, 0, 0, 4, 4);
+		await Assert.That((await reader.CellsAsync(await Object(mortal.Number), number, window, default)).Expect<MapCellsDto>().Elsewhere).IsEmpty();
+
+		var seen = (await reader.ReadAsync(await Object(seer.Number), number, default)).Expect<MapDto>();
+		await Assert.That(seen.Realities).IsEquivalentTo([new MapRealityDto("normal", "normal"), new MapRealityDto("umbra", "The Umbra")]);
+		await Assert.That((seen.Reality, seen.Legend.Single(entry => entry.Type == "forest").Label)).IsEqualTo(("normal", "Forest"));
+		var cells = (await reader.CellsAsync(await Object(seer.Number), number, window, default)).Expect<MapCellsDto>();
+		await Assert.That(cells.Elsewhere.Select(place => (place.X, place.Y, string.Join(' ', place.Realities)))).IsEquivalentTo([(2, 2, "umbra"), (1, 1, "umbra")]);
+
+		var umbra = (await reader.ReadAsync(await Object(seer.Number), number, default, asked: "umbra")).Expect<MapDto>();
+		await Assert.That((umbra.Reality, umbra.Legend.Single(entry => entry.Type == "forest").Label)).IsEqualTo(("umbra", "Spirit wood"));
+	}
+
+	[Test]
+	public async Task TheRealitySomeoneLastChoseIsTheOneDrawn()
+	{
+		var (_, number) = await WildsAsync();
+		var seer = await PlayerAsync("normal umbra", "normal");
+		await God($"&PREF`PORTAL`MAP`REALITY #{seer.Number}=umbra");
+
+		await Assert.That(await Eval($"mapdraw(,#{number}/1 1,3,3)|[mapinfo(,#{number}/1 1,3,3,,reality)]", seer)).IsEqualTo("SSS\nSMS\nSSS|umbra");
+		await Assert.That(await Eval($"worldmap(#{number},reality,,#{seer.Number})", seer)).IsEqualTo("umbra");
+
+		await God($"@reality/rx #{seer.Number}=normal");
+		await Assert.That(await Eval($"mapdraw(,#{number}/1 1,3,3)", seer)).IsEqualTo("FFF\nFFF\nFFF").Because("a choice they no longer perceive is passed over");
+	}
+
+	[Test]
+	public async Task ARoomAPlaceIsLentIsInTheRealitiesOfItsMap()
+	{
+		var (map, number) = await WildsAsync();
+		var room = await Eval($"worldroom({map},1,1)");
+		await Assert.That(await Eval($"txlevel({room})")).IsEqualTo("normal umbra");
+		await God($"@reality/tx #{number}=umbra");
+		await Assert.That(await Eval($"worldroom(#{number},1,1)")).IsEqualTo(room);
+		await Assert.That(await Eval($"txlevel({room})")).IsEqualTo("umbra").Because("a room follows its map");
+	}
+
+	[Test]
+	public async Task NothingOfRealitiesIsDrawnWhileRealityIsOff()
+	{
+		var (map, number) = await WildsAsync();
+		var both = await PlayerAsync("normal umbra", "normal umbra");
+		await God("@reality/disable");
+
+		var reader = ActivatorUtilities.CreateInstance<WorldMapReader>(Factory.Services);
+		var read = (await reader.ReadAsync(await Object(both.Number), number, default, asked: "umbra")).Expect<MapDto>();
+		await Assert.That((read.Reality, read.Realities.Count, read.Legend.Single(entry => entry.Type == "forest").Label)).IsEqualTo((null, 0, "Forest"));
+		await Assert.That(await Eval($"worldway({map},2,2,0,n,state,#{both.Number})")).IsEqualTo("wall");
+	}
+}

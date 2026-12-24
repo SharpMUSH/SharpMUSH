@@ -29,6 +29,9 @@ namespace SharpMUSH.Server.Controllers;
 ///   GET api/maps/here     — where the character stands, and the map that is on
 ///   GET api/maps/description/{dbref} — the attribute a look shows as a room's description to the character
 ///
+/// A map, its cells, its pictures and trial layers take a <c>reality</c>, a layer the character perceives the map in, to draw it
+/// in that one rather than the one they last chose.
+///
 /// An app the player allowed (<c>api/oauth</c>) may read them with its access token when it holds the <c>commands</c>
 /// scope: a map shows only what the character could find by walking the rooms.
 /// </summary>
@@ -46,11 +49,12 @@ public class MapsController(
 	IOptionsWrapper<SharpMUSHOptions> configuration,
 	ICommandPermission commands,
 	IEnumerable<IWorldMapSource> sources,
+	IRealityLayers realities,
 	MapViewCatalog views,
 	MapLayerCatalog layers,
 	MapPictureService pictures) : ControllerBase
 {
-	private WorldMapReader Reader => new(mediator, permissions, reality, attributes, connections, sources);
+	private WorldMapReader Reader => new(mediator, permissions, reality, attributes, connections, sources, realities);
 
 	[HttpGet]
 	public async Task<IActionResult> List(CancellationToken ct)
@@ -64,11 +68,11 @@ public class MapsController(
 	public ActionResult<IReadOnlyList<MapViewDto>> GetViews() => Ok(views.Offered);
 
 	[HttpGet("{dbref:int}")]
-	public async Task<IActionResult> Get(int dbref, CancellationToken ct)
+	public async Task<IActionResult> Get(int dbref, [FromQuery] string? reality = null, CancellationToken ct = default)
 	{
 		if (await User.ResolveExecutorAsync(projection, ct) is not { } viewer) return Unauthorized();
 		Response.Headers.CacheControl = "no-store";
-		return await Reader.ReadAsync(viewer, dbref, ct) switch
+		return await Reader.ReadAsync(viewer, dbref, ct, asked: reality) switch
 		{
 			MapDto { CanEdit: true } map => Ok(map with
 			{
@@ -82,14 +86,14 @@ public class MapsController(
 
 	[HttpGet("{dbref:int}/cells")]
 	public async Task<IActionResult> GetCells(int dbref, [FromQuery] int level, [FromQuery] int left, [FromQuery] int bottom,
-		[FromQuery] int right, [FromQuery] int top, CancellationToken ct)
+		[FromQuery] int right, [FromQuery] int top, [FromQuery] string? reality = null, CancellationToken ct = default)
 	{
 		if (await User.ResolveExecutorAsync(projection, ct) is not { } viewer) return Unauthorized();
 		var window = new MapWindow(level, left, bottom, right, top);
 		if (right < left || top < bottom || window.Cells > MapWindow.MaxCells)
 			return BadRequest(new ApiErrorDto($"A window is at most {MapWindow.MaxCells} cells, with right at least left and top at least bottom."));
 		Response.Headers.CacheControl = "no-store";
-		return await Reader.CellsAsync(viewer, dbref, window, ct) switch
+		return await Reader.CellsAsync(viewer, dbref, window, ct, asked: reality) switch
 		{
 			MapCellsDto cells => Ok(cells),
 			SharpMUSH.Library.DiscriminatedUnions.NotFound => NotFound(new ApiErrorDto($"#{dbref} is not a map of places you may see."))
@@ -137,13 +141,14 @@ public class MapsController(
 	/// </summary>
 	[HttpGet("{dbref:int}/pictures")]
 	public async Task<IActionResult> GetPictures(int dbref, [FromQuery] int level, [FromQuery] int left, [FromQuery] int bottom,
-		[FromQuery] int right, [FromQuery] int top, [FromQuery] int detail = 0, [FromQuery] string? tiles = null, [FromQuery] int? seed = null, [FromQuery] bool apart = false, [FromQuery] string? edge = null, CancellationToken ct = default)
+		[FromQuery] int right, [FromQuery] int top, [FromQuery] int detail = 0, [FromQuery] string? tiles = null, [FromQuery] int? seed = null, [FromQuery] bool apart = false, [FromQuery] string? edge = null,
+		[FromQuery] string? reality = null, CancellationToken ct = default)
 	{
 		if (await User.ResolveExecutorAsync(projection, ct) is not { } viewer) return Unauthorized();
 		var window = new MapWindow(level, left, bottom, right, top);
 		if (!Drawn(window)) return BadRequest(WindowError);
 		Response.Headers.CacheControl = "no-store";
-		return await pictures.ListAsync(Reader, viewer, dbref, window, detail, new(tiles, seed, Edge: edge), apart, ct) switch
+		return await pictures.ListAsync(Reader, viewer, dbref, window, detail, new(tiles, seed, Edge: edge), apart, ct, reality) switch
 		{
 			MapPicturesDto found => Ok(found),
 			SharpMUSH.Library.DiscriminatedUnions.NotFound => NotFound(new ApiErrorDto($"#{dbref} is not a map you may see that a tile set draws."))

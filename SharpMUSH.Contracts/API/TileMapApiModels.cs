@@ -189,4 +189,6 @@ public sealed record MapSpriteDto(string Sheet, MapCutDto Cut, int Variants, str
 /// <param name="Tiles">The tile set the pictures are of; null for the map's own.</param>
 /// <param name="Layers">Every layer the plan leaves on the map, by name, as written.</param>
 /// <param name="Seed">The seed the pictures are drawn with; null for the map's own.</param>
-public sealed record MapLayersRequest(int Level, int Left, int Bottom, int Right, int Top, int Detail, string? Tiles, IReadOnlyDictionary<string, string> Layers, int? Seed = null);
+/// <param name="Reality">The reality the map is drawn in; null for the one the viewer last chose.</param>
+public sealed record MapLayersRequest(int Level, int Left, int Bottom, int Right, int Top, int Detail, string? Tiles, IReadOnlyDictionary<string, string> Layers, int? Seed = null,
+	string? Reality = null);

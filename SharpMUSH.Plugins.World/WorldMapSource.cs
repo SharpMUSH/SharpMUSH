@@ -11,35 +11,102 @@ namespace SharpMUSH.Plugins.World;
 /// them. Reads only. A place whose data hides it (<c>render.hidden</c>) is drawn as its bare terrain, with none of its
 /// walls, for a viewer who may not examine the map.
 /// </summary>
-public sealed class WorldMapSource(WorldStore store, IAttributeService attributes, IPermissionService permissions) : IWorldMapSource
+public sealed class WorldMapSource(WorldStore store, IAttributeService attributes, IPermissionService permissions) : IWorldMapRealitySource
 {
-	public ValueTask<Found<MapSpaceDto>> SpaceAsync(AnySharpObject map, CancellationToken ct) =>
-		ValueTask.FromResult<Found<MapSpaceDto>>(store.Map(map.Object().DBRef) is { } record
-			? Leaning(map, new MapSpaceDto(record.Space, record.Left, record.Bottom, record.Right, record.Top, record.Levels))
-			: new NotFound());
+	public ValueTask<Found<MapSpaceDto>> SpaceAsync(AnySharpObject map, CancellationToken ct) => SpaceAsync(map, null, ct);
 
-	private MapSpaceDto Leaning(AnySharpObject map, MapSpaceDto space) =>
-		MapSpaces.IsHex(space.Kind) && store.Lean(map.Object().DBRef, space.Kind) is var (least, most)
+	public ValueTask<Found<MapSpaceDto>> SpaceAsync(AnySharpObject map, string? reality, CancellationToken ct)
+	{
+		var land = new WorldLand(map.Object().DBRef, reality);
+		return ValueTask.FromResult<Found<MapSpaceDto>>(store.Map(land) is { } record
+			? Leaning(land, new MapSpaceDto(record.Space, record.Left, record.Bottom, record.Right, record.Top, record.Levels))
+			: new NotFound());
+	}
+
+	private MapSpaceDto Leaning(WorldLand land, MapSpaceDto space) =>
+		MapSpaces.IsHex(space.Kind) && store.Lean(land, space.Kind) is var (least, most)
 			? space with { LeanLeast = least, LeanMost = most }
 			: space;
 
-	public async ValueTask<bool> HiddenAsync(AnySharpObject viewer, AnySharpObject map, int x, int y, int level, CancellationToken ct) =>
-		store.Window(map.Object().DBRef, level, x, y, x, y) is { } read
+	public ValueTask<bool> HiddenAsync(AnySharpObject viewer, AnySharpObject map, int x, int y, int level, CancellationToken ct) =>
+		HiddenAsync(viewer, map, x, y, level, null, ct);
+
+	public async ValueTask<bool> HiddenAsync(AnySharpObject viewer, AnySharpObject map, int x, int y, int level, string? reality, CancellationToken ct) =>
+		store.Window(new WorldLand(map.Object().DBRef, reality), level, x, y, x, y) is { } read
 		&& WorldPlaceData.Hidden(WorldPlaceData.Parse(read.Places.GetValueOrDefault((x, y))?.Data))
 		&& !await permissions.CanExamine(viewer, map);
 
-	public async ValueTask<MapCellsDto> CellsAsync(AnySharpObject viewer, AnySharpObject map, MapWindow window, CancellationToken ct)
+	public ValueTask<MapCellsDto> CellsAsync(AnySharpObject viewer, AnySharpObject map, MapWindow window, CancellationToken ct) =>
+		CellsAsync(viewer, map, window, null, [], ct);
+
+	public async ValueTask<MapCellsDto> CellsAsync(AnySharpObject viewer, AnySharpObject map, MapWindow window, string? reality,
+		IReadOnlyList<string> others, CancellationToken ct)
+	{
+		var examine = await permissions.CanExamine(viewer, map);
+		var shown = await ReadAsync(map, window, reality, examine);
+		if (shown.Truncated || store.Map(map.Object().DBRef)?.Realities is not { Count: > 0 } painted) return shown;
+
+		// Two realities with nothing painted for either alone have the same land.
+		bool Own(string? layer) => layer is not null && painted.Any(own => own.Layer == layer);
+		var elsewhere = new Dictionary<(int X, int Y), List<string>>();
+		foreach (var other in others.Where(layer => layer != reality && (Own(layer) || Own(reality))))
+		{
+			foreach (var place in Differing(shown, await ReadAsync(map, window, other, examine)))
+			{
+				if (!elsewhere.TryGetValue(place, out var layers)) elsewhere[place] = layers = [];
+				layers.Add(other);
+			}
+		}
+
+		return shown with
+		{
+			Elsewhere =
+			[
+				.. elsewhere.OrderByDescending(entry => entry.Key.Y).ThenBy(entry => entry.Key.X)
+					.Select(entry => new MapElsewhereDto(entry.Key.X, entry.Key.Y, entry.Value)),
+			],
+		};
+	}
+
+	/// <summary>
+	/// The places one drawing of a window has otherwise than another. What a legend says of a type differs wherever the type
+	/// stands, so it marks no place; what is painted on a place does.
+	/// </summary>
+	private static HashSet<(int X, int Y)> Differing(MapCellsDto one, MapCellsDto other)
+	{
+		var places = Changed(one.Cells, other.Cells, cell => (cell.X, cell.Y, ""),
+			(a, b) => a with { Closed = false, Reason = null, Info = [] } == b with { Closed = false, Reason = null, Info = [] } && a.Info.SequenceEqual(b.Info));
+		places.UnionWith(Changed(one.Walls, other.Walls, wall => (wall.X, wall.Y, wall.Side), (a, b) => a.Kind == b.Kind));
+		places.UnionWith(Changed(one.Links, other.Links, link => (link.X, link.Y, link.Way), (a, b) => a with { Reason = null } == b with { Reason = null }));
+		return places;
+	}
+
+	private static HashSet<(int X, int Y)> Changed<T>(IReadOnlyList<T> one, IReadOnlyList<T> other, Func<T, (int X, int Y, string Of)> key,
+		Func<T, T, bool> same) where T : class
+	{
+		var left = other.ToDictionary(key);
+		var changed = new HashSet<(int X, int Y)>();
+		foreach (var item in one)
+		{
+			var (x, y, _) = key(item);
+			if (!left.Remove(key(item), out var twin) || !same(item, twin)) changed.Add((x, y));
+		}
+		changed.UnionWith(left.Keys.Select(at => (at.X, at.Y)));
+		return changed;
+	}
+
+	private async ValueTask<MapCellsDto> ReadAsync(AnySharpObject map, MapWindow window, string? reality, bool examine)
 	{
 		var (level, left, bottom, right, top) = (window.Level, window.Left, window.Bottom, window.Right, window.Top);
 		var empty = new MapCellsDto(level, left, bottom, right, top, [], [], false);
 		if (window.Cells > MapWindow.MaxCells) return empty with { Truncated = true };
 		var dbref = map.Object().DBRef;
+		var land = new WorldLand(dbref, reality);
 		// The window reads a row more above it: a hex place's northwest edge is stored on the place up and to the left.
-		if (store.Window(dbref, level, left, bottom, right, top + 1) is not { } read) return empty;
+		if (store.Window(land, level, left, bottom, right, top + 1) is not { } read) return empty;
 		var space = read.Map.Space;
 
-		var examine = await permissions.CanExamine(viewer, map);
-		var legend = new WorldLegend(attributes, map);
+		var legend = new WorldLegend(attributes, map, reality);
 		bool Inside(int x, int y) => x >= left && x <= right && y >= bottom && y <= top;
 
 		var cells = new List<MapCellDto>();
@@ -106,7 +173,7 @@ public sealed class WorldMapSource(WorldStore store, IAttributeService attribute
 		}
 
 		// A place's down side is the up side of the place below it, which the level below holds.
-		if (store.Window(dbref, level - 1, left, bottom, right, top) is { } below)
+		if (store.Window(land, level - 1, left, bottom, right, top) is { } below)
 		{
 			foreach (var ((x, y), cell) in below.Cells)
 			{
@@ -131,7 +198,7 @@ public sealed class WorldMapSource(WorldStore store, IAttributeService attribute
 			foreach (var cell in cells)
 			{
 				var at = new WorldPosition(cell.X, cell.Y, level);
-				foreach (var link in store.Links(dbref, cell.X, cell.Y, level).Where(link => WorldWays.Visible(store, dbref, examine, at, link)))
+				foreach (var link in store.Links(land, cell.X, cell.Y, level).Where(link => WorldWays.Visible(store, land, examine, at, link)))
 				{
 					var kind = link.Edge switch
 					{

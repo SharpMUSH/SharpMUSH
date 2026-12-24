@@ -93,10 +93,11 @@ public sealed class MapPictureService(
 	/// </param>
 	/// <param name="look">What a builder is trying on the map before setting it.</param>
 	/// <param name="apart">Lists what stands on the ground beside the pictures, instead of drawing it in them.</param>
+	/// <param name="reality">The reality to draw it in, as <see cref="WorldMapReader.ReadAsync"/> has it.</param>
 	public async Task<Found<MapPicturesDto>> ListAsync(WorldMapReader reader, AnySharpObject viewer, int number, MapWindow window, int detail,
-		MapLook look, bool apart, CancellationToken ct)
+		MapLook look, bool apart, CancellationToken ct, string? reality = null)
 	{
-		if (await reader.TiledAsync(viewer, number, look, ct) is not TiledMap map || await tiles.FindAsync(map.Set) is not TileSet found) return new NotFound();
+		if (await reader.TiledAsync(viewer, number, look, ct, reality) is not TiledMap map || await tiles.FindAsync(map.Set) is not TileSet found) return new NotFound();
 		var layers = await LayersAsync(map, window.Level, viewer, ct);
 		var edge = map.TriedEdge is not { } tried ? MapEdge.Of(layers) : MapLayerSpec.Read(tried, await catalog.KindsAsync()) is MapLayerSpec trying ? MapEdge.Of([trying]) : null;
 		if (Fitted(found, map.Space.Kind, window, detail, edge?.Reach + 1 ?? 0) is not var (set, lattice, box)) return new NotFound();
@@ -144,7 +145,7 @@ public sealed class MapPictureService(
 	public async Task<Found<MapLayersDto>> TryLayersAsync(WorldMapReader reader, AnySharpObject viewer, int number, MapLayersRequest tried, CancellationToken ct)
 	{
 		var window = new MapWindow(tried.Level, tried.Left, tried.Bottom, tried.Right, tried.Top);
-		if (await reader.TiledAsync(viewer, number, new(tried.Tiles, tried.Seed, tried.Layers), ct) is not TiledMap { Tried: true } map
+		if (await reader.TiledAsync(viewer, number, new(tried.Tiles, tried.Seed, tried.Layers), ct, tried.Reality) is not TiledMap { Tried: true } map
 			|| await tiles.FindAsync(map.Set) is not TileSet found || Fitted(found, map.Space.Kind, window, tried.Detail, 0) is not var (set, lattice, box)) return new NotFound();
 		var given = new Given();
 		var (land, places) = await LandAsync(map, set, lattice, viewer, window.Level, box, null, ct);
@@ -183,7 +184,7 @@ public sealed class MapPictureService(
 		foreach (var layer in map.Layers)
 		{
 			var text = MapLayerSpec.IsWritten(layer.Text) ? layer.Text
-				: layer.Stored ? await EvaluateAsync(layer.Holder, viewer, $"{WorldMapReader.LayersAttribute}`{layer.Id.ToUpperInvariant()}", level.ToString(CultureInfo.InvariantCulture)) : null;
+				: layer.Stored ? await EvaluateAsync(layer.Holder, viewer, layer.Attribute, level.ToString(CultureInfo.InvariantCulture)) : null;
 			if (text is not null && MapLayerSpec.Read(text, kinds) is MapLayerSpec spec && (spec.Levels?.Holds(level) ?? true)) layers.Add(spec);
 		}
 
@@ -287,7 +288,7 @@ public sealed class MapPictureService(
 
 		foreach (var window in Outermost(space, level, set.Tallest / set.Side + 1))
 		{
-			foreach (var place in (await map.Source.CellsAsync(viewer, map.Map, window, ct)).Cells)
+			foreach (var place in (await map.Land.CellsAsync(viewer, window, [], ct)).Cells)
 			{
 				// A way has a number past the grounds', and nothing stands on it.
 				if (set.Code(place.Type, map.Legend.GetValueOrDefault(place.Type)) is not (>= 0 and var code) || code >= set.Grounds.Count) continue;
@@ -342,7 +343,7 @@ public sealed class MapPictureService(
 		var grid = fill is null ? TileGrid.Empty(window.Left, window.Bottom, window.Right, window.Top) : TileGrid.Empty(left, bottom, right, top);
 		if (fill is { } filled) Array.Fill(grid.Codes, (short)filled.Code);
 		var places = new List<LayerPlace>();
-		foreach (var place in (await map.Source.CellsAsync(viewer, map.Map, window, ct)).Cells)
+		foreach (var place in (await map.Land.CellsAsync(viewer, window, [], ct)).Cells)
 		{
 			var code = set.Code(place.Type, map.Legend.GetValueOrDefault(place.Type));
 			places.Add(new(place.X, place.Y, place.Type, code));
@@ -391,7 +392,7 @@ public sealed class MapPictureService(
 	private async Task<string> PaletteAsync(TiledMap map, List<MapPaletteDto> palettes, AnySharpObject viewer)
 	{
 		if (map.PaletteFrom is not { } holder) return palettes[0].Id;
-		var asked = await EvaluateAsync(holder, viewer, WorldMapReader.PaletteAttribute);
+		var asked = await EvaluateAsync(holder, viewer, map.PaletteAttribute);
 		return palettes.FirstOrDefault(palette => string.Equals(palette.Id, asked, StringComparison.OrdinalIgnoreCase))?.Id ?? palettes[0].Id;
 	}
 

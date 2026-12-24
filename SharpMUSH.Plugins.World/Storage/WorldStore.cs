@@ -19,7 +19,7 @@ public sealed record WorldWindowRead(WorldMapRecord Map, IReadOnlyDictionary<(in
 ///   <item><term><c>world.tile</c></term><description><see cref="WorldGrid.TileKey"/> → 32 by 32 cells (<see cref="WorldGrid"/>).</description></item>
 ///   <item><term><c>world.place</c></term><description><see cref="WorldGrid.PlaceKey"/> → <see cref="WorldPlaceRecord"/> JSON.</description></item>
 /// </list>
-/// four for the rooms standing on them, in <c>WorldStore.Rooms.cs</c>, and one for a graph map's ways, in
+/// the same three for the places painted for one reality alone, in <c>WorldStore.Realities.cs</c>, four for the rooms standing on them, in <c>WorldStore.Rooms.cs</c>, and one for a graph map's ways, in
 /// <c>WorldStore.Links.cs</c>.
 /// Each change is one write job, which does its own reads through the transaction it is handed; tables are opened
 /// once, here, never inside a job.
@@ -47,6 +47,9 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 		_releases = store.OpenTable("world.release", duplicates: false);
 		_spares = store.OpenTable("world.spare", duplicates: false);
 		_links = store.OpenTable("world.link", duplicates: false);
+		_realityTiles = store.OpenTable("world.reality.tile", duplicates: false);
+		_realityPlaces = store.OpenTable("world.reality.place", duplicates: false);
+		_realityLinks = store.OpenTable("world.reality.link", duplicates: false);
 	}
 
 	/// <summary>The record of <paramref name="map"/>, when it is a stored map; null otherwise.</summary>
@@ -76,12 +79,13 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 
 	/// <summary>
 	/// Paints every place from (x1, y1) to (x2, y2) on <paramref name="level"/> as <paramref name="type"/>, or erases
-	/// their terrain when it is null. Edges stay. Answers how many places it covered, or null when
+	/// their terrain when it is null, which in a reality lets the ordinary terrain show again. Edges stay. Answers how many places it covered, or null when
 	/// <paramref name="map"/> is no stored map or the palette is full.
 	/// </summary>
-	public ValueTask<long?> PaintAsync(DBRef map, int level, int x1, int y1, int x2, int y2, string? type) => _store.WriteAsync(tx =>
+	public ValueTask<long?> PaintAsync(WorldLand map, int level, int x1, int y1, int x2, int y2, string? type) => _store.WriteAsync(tx =>
 	{
-		if (MapIn(tx, map) is not { } record) return (long?)null;
+		if (type is null && !KnownIn(tx, map)) return ((long)Math.Abs((long)x2 - x1) + 1) * ((long)Math.Abs((long)y2 - y1) + 1);
+		if (StoreIn(tx, map) is not var (record, plane)) return (long?)null;
 		var (left, right) = (Math.Min(x1, x2), Math.Max(x1, x2));
 		var (bottom, top) = (Math.Min(y1, y2), Math.Max(y1, y2));
 		ushort terrain = 0;
@@ -105,8 +109,8 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 		{
 			for (var tileY = fromTileY; tileY <= toTileY; tileY++)
 			{
-				var key = WorldGrid.TileKey(map.Number, level, tileX, tileY);
-				var tile = tx.TryGet(_tiles, key, out var stored) ? stored : new byte[WorldGrid.TileBytes];
+				var key = WorldGrid.TileKey(plane.Key, level, tileX, tileY);
+				var tile = tx.TryGet(plane.Tiles, key, out var stored) ? stored : new byte[WorldGrid.TileBytes];
 				for (var column = 0; column < WorldGrid.TileSide; column++)
 				{
 					var x = tileX * WorldGrid.TileSide + column;
@@ -117,39 +121,26 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 						if (y >= bottom && y <= top) WorldGrid.SetTerrain(tile, column, row, terrain);
 					}
 				}
-				PutTile(tx, key, tile);
+				PutTile(tx, plane, key, tile);
 			}
 		}
 
-		if (type is null) record = Extent(tx, map.Number, record);
-		else
-		{
-			record = record.Painted
-				? record with
-				{
-					Left = Math.Min(record.Left, left),
-					Bottom = Math.Min(record.Bottom, bottom),
-					Right = Math.Max(record.Right, right),
-					Top = Math.Max(record.Top, top),
-				}
-				: record with { Painted = true, Left = left, Bottom = bottom, Right = right, Top = top };
-			if (!record.Levels.Contains(level)) record = record with { Levels = [.. record.Levels.Append(level).Order()] };
-		}
-		Put(tx, map.Number, record);
+		var reach = type is null ? ReachIn(tx, plane) : WorldReach.Of(record, map.Reality).With(new WorldReach(left, bottom, right, top, [level]));
+		Put(tx, map.Map.Number, WorldReach.Set(record, map.Reality, reach));
 		return ((long)right - left + 1) * ((long)top - bottom + 1);
 	});
 
 	/// <summary>
-	/// <paramref name="record"/> with the box and levels of what is still painted, read from every tile of the map, after
-	/// an erase that may have taken the outermost places or a whole level.
+	/// How far what is still painted reaches, read from every tile of <paramref name="plane"/>, after an erase that may
+	/// have taken the outermost places or a whole level; null when nothing is.
 	/// </summary>
-	private WorldMapRecord Extent(ITx tx, long map, WorldMapRecord record)
+	private static WorldReach? ReachIn(ITx tx, WorldPlane plane)
 	{
 		var (left, bottom, right, top) = (int.MaxValue, int.MaxValue, int.MinValue, int.MinValue);
 		var levels = new SortedSet<int>();
-		foreach (var (key, tile) in tx.Range(_tiles, Keys.Dbref(map)))
+		foreach (var (key, tile) in tx.Range(plane.Tiles, plane.Key))
 		{
-			var (level, tileX, tileY) = WorldGrid.ReadTileKey(key);
+			var (level, tileX, tileY) = WorldGrid.ReadTileKey(key, plane.Key.Length);
 			for (var column = 0; column < WorldGrid.TileSide; column++)
 			{
 				for (var row = 0; row < WorldGrid.TileSide; row++)
@@ -161,22 +152,20 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 				}
 			}
 		}
-		return levels.Count == 0
-			? record with { Painted = false, Left = 0, Bottom = 0, Right = 0, Top = 0, Levels = [] }
-			: record with { Painted = true, Left = left, Bottom = bottom, Right = right, Top = top, Levels = [.. levels] };
+		return levels.Count == 0 ? null : new WorldReach(left, bottom, right, top, [.. levels]);
 	}
 
 	/// <summary>
 	/// The least and greatest <see cref="MapSpaceDto.Lean"/> of the painted places of <paramref name="map"/>, a hex map;
 	/// null when nothing is painted. Only a tile that could reach past what is already found is read through.
 	/// </summary>
-	public (int Least, int Most)? Lean(DBRef map, string space) => _store.Read(tx =>
+	public (int Least, int Most)? Lean(WorldLand map, string space) => _store.Read(tx =>
 	{
 		const int last = WorldGrid.TileSide - 1;
 		var (least, most) = (int.MaxValue, int.MinValue);
-		foreach (var (key, tile) in tx.Range(_tiles, Keys.Dbref(map.Number)))
+		foreach (var (plane, key, tile) in PlanesIn(tx, map).SelectMany(plane => tx.Range(plane.Tiles, plane.Key).Select(entry => (plane, entry.Key, entry.Value))))
 		{
-			var (_, tileX, tileY) = WorldGrid.ReadTileKey(key);
+			var (_, tileX, tileY) = WorldGrid.ReadTileKey(key, plane.Key.Length);
 			var (x, y) = (tileX * WorldGrid.TileSide, tileY * WorldGrid.TileSide);
 			if (MapSpaceDto.Lean(space, x, y) >= least && MapSpaceDto.Lean(space, x + last, y + last) <= most) continue;
 			for (var column = 0; column <= last; column++)
@@ -193,20 +182,23 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 	});
 
 	/// <summary>Stores a tile, or drops it when no place in it has a terrain or an edge.</summary>
-	private void PutTile(ITx tx, byte[] key, byte[] tile)
+	private static void PutTile(ITx tx, WorldPlane plane, byte[] key, byte[] tile)
 	{
-		if (tile.AsSpan().ContainsAnyExcept((byte)0)) tx.Put(_tiles, key, tile);
-		else tx.Delete(_tiles, key);
+		if (tile.AsSpan().ContainsAnyExcept((byte)0)) tx.Put(plane.Tiles, key, tile);
+		else tx.Delete(plane.Tiles, key);
 	}
 
 	/// <summary>The place at (x, y, z) of <paramref name="map"/>; empty when nothing is there.</summary>
-	public WorldCell Cell(DBRef map, int x, int y, int z) => _store.Read(tx => CellIn(tx, map.Number, x, y, z));
+	public WorldCell Cell(WorldLand map, int x, int y, int z) => _store.Read(tx => PlanesIn(tx, map)
+		.Aggregate(default(WorldCell), (under, plane) => Over(under, CellIn(tx, plane, x, y, z))));
 
-	private WorldCell CellIn(ITx tx, long map, int x, int y, int z)
+	WorldCell IWorldMaps.Cell(DBRef map, int x, int y, int z) => Cell(map, x, y, z);
+
+	private static WorldCell CellIn(ITx tx, WorldPlane plane, int x, int y, int z)
 	{
 		var (tileX, column) = WorldGrid.Split(x);
 		var (tileY, row) = WorldGrid.Split(y);
-		return tx.TryGet(_tiles, WorldGrid.TileKey(map, z, tileX, tileY), out var tile)
+		return tx.TryGet(plane.Tiles, WorldGrid.TileKey(plane.Key, z, tileX, tileY), out var tile)
 			? new WorldCell(WorldGrid.Terrain(tile, column, row), WorldGrid.Edges(tile, column, row))
 			: default;
 	}
@@ -215,11 +207,11 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 	/// The edge on <paramref name="side"/> of (x, y, z), as that place sees it, why it refuses a mover, and the key a
 	/// locked edge opens for.
 	/// </summary>
-	public (WorldEdge Edge, string? Reason, string? Key) Edge(DBRef map, int x, int y, int z, WorldSide side) => _store.Read(tx =>
+	public (WorldEdge Edge, string? Reason, string? Key) Edge(WorldLand map, int x, int y, int z, WorldSide side) => _store.Read(tx =>
 	{
 		var (ox, oy, oz, owned, flipped) = WorldGrid.Owner(x, y, z, side);
-		var edge = WorldGrid.Edge(CellIn(tx, map.Number, ox, oy, oz).Edges, owned);
-		var place = PlaceIn(tx, map.Number, ox, oy, oz);
+		var (cell, place) = StandsIn(tx, map, ox, oy, oz);
+		var edge = WorldGrid.Edge(cell.Edges, owned);
 		var reason = place?.Reasons?.GetValueOrDefault(WorldGrid.Letter(owned));
 		var key = edge == WorldEdge.Lock ? place?.Keys?.GetValueOrDefault(WorldGrid.Letter(owned)) : null;
 		return (flipped ? WorldGrid.Flip(edge) : edge, edge == WorldEdge.Open ? null : reason, key);
@@ -227,13 +219,14 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 
 	/// <summary>
 	/// Sets the edge on <paramref name="side"/> of (x, y, z), as that place sees it, and why it refuses a mover (null
-	/// for no reason). A locked edge keeps its key; any other loses it. False when <paramref name="map"/> is no stored map.
+	/// for no reason). A locked edge keeps its key; any other loses it. A null edge is open, or in a reality what it
+	/// ordinarily is. False when <paramref name="map"/> is no stored map.
 	/// </summary>
-	public ValueTask<bool> SetEdgeAsync(DBRef map, int x, int y, int z, WorldSide side, WorldEdge edge, string? reason) =>
+	public ValueTask<bool> SetEdgeAsync(WorldLand map, int x, int y, int z, WorldSide side, WorldEdge? edge, string? reason) =>
 		_store.WriteAsync(tx => SetEdgeIn(tx, map, x, y, z, side, edge, (place, letter) =>
 		{
 			var reasons = new Dictionary<string, string>(place.Reasons ?? []);
-			if (edge == WorldEdge.Open || string.IsNullOrWhiteSpace(reason)) reasons.Remove(letter);
+			if (edge is null or WorldEdge.Open || string.IsNullOrWhiteSpace(reason)) reasons.Remove(letter);
 			else reasons[letter] = reason.Trim();
 			var keys = new Dictionary<string, string>(place.Keys ?? []);
 			if (edge != WorldEdge.Lock) keys.Remove(letter);
@@ -242,10 +235,10 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 
 	/// <summary>
 	/// Locks the edge on <paramref name="side"/> of (x, y, z) with <paramref name="key"/>, keeping its reason; a null key
-	/// opens it. False when <paramref name="map"/> is no stored map.
+	/// opens it, or in a reality leaves it as it ordinarily is. False when <paramref name="map"/> is no stored map.
 	/// </summary>
-	public ValueTask<bool> SetLockAsync(DBRef map, int x, int y, int z, WorldSide side, string? key) =>
-		_store.WriteAsync(tx => SetEdgeIn(tx, map, x, y, z, side, key is null ? WorldEdge.Open : WorldEdge.Lock, (place, letter) =>
+	public ValueTask<bool> SetLockAsync(WorldLand map, int x, int y, int z, WorldSide side, string? key) =>
+		_store.WriteAsync(tx => SetEdgeIn(tx, map, x, y, z, side, key is null ? null : WorldEdge.Lock, (place, letter) =>
 		{
 			var reasons = new Dictionary<string, string>(place.Reasons ?? []);
 			var keys = new Dictionary<string, string>(place.Keys ?? []);
@@ -262,46 +255,67 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 	/// Stores <paramref name="edge"/> on the place that owns the edge on <paramref name="side"/> of (x, y, z), and that
 	/// place's record as <paramref name="change"/> leaves it, handed the record and the owned edge's letter.
 	/// </summary>
-	private bool SetEdgeIn(ITx tx, DBRef map, int x, int y, int z, WorldSide side, WorldEdge edge,
+	private bool SetEdgeIn(ITx tx, WorldLand map, int x, int y, int z, WorldSide side, WorldEdge? edge,
 		Func<WorldPlaceRecord, string, WorldPlaceRecord> change)
 	{
-		if (MapIn(tx, map) is null) return false;
+		if (StoreIn(tx, map) is not var (_, plane)) return false;
 		var (ox, oy, oz, owned, flipped) = WorldGrid.Owner(x, y, z, side);
 		var (tileX, column) = WorldGrid.Split(ox);
 		var (tileY, row) = WorldGrid.Split(oy);
-		var key = WorldGrid.TileKey(map.Number, oz, tileX, tileY);
-		var tile = tx.TryGet(_tiles, key, out var stored) ? stored : new byte[WorldGrid.TileBytes];
-		var stores = flipped ? WorldGrid.Flip(edge) : edge;
+		var key = WorldGrid.TileKey(plane.Key, oz, tileX, tileY);
+		var tile = tx.TryGet(plane.Tiles, key, out var stored) ? stored : new byte[WorldGrid.TileBytes];
+		var set = edge switch
+		{
+			null => WorldEdge.Open,
+			WorldEdge.Open when map.Reality is not null => WorldEdge.Cleared,
+			{ } given => given,
+		};
+		var stores = flipped ? WorldGrid.Flip(set) : set;
 		WorldGrid.SetEdges(tile, column, row, WorldGrid.WithEdge(WorldGrid.Edges(tile, column, row), owned, stores));
-		PutTile(tx, key, tile);
-		PutPlace(tx, map.Number, ox, oy, oz, change(PlaceIn(tx, map.Number, ox, oy, oz) ?? WorldPlaceRecord.Empty, WorldGrid.Letter(owned)));
+		PutTile(tx, plane, key, tile);
+		PutPlace(tx, plane, ox, oy, oz, change(PlaceIn(tx, plane, ox, oy, oz) ?? WorldPlaceRecord.Empty, WorldGrid.Letter(owned)));
 		return true;
 	}
 
 	/// <summary>The record of the place at (x, y, z); null when it has none.</summary>
-	public WorldPlaceRecord? Place(DBRef map, int x, int y, int z) => _store.Read(tx => PlaceIn(tx, map.Number, x, y, z));
+	public WorldPlaceRecord? Place(WorldLand map, int x, int y, int z) => _store.Read(tx => StandsIn(tx, map, x, y, z).Place);
 
-	private WorldPlaceRecord? PlaceIn(ITx tx, long map, int x, int y, int z) =>
-		tx.TryGet(_places, WorldGrid.PlaceKey(map, z, x, y), out var bytes)
+	WorldPlaceRecord? IWorldMaps.Place(DBRef map, int x, int y, int z) => Place(map, x, y, z);
+
+	/// <summary>A place and its record as <paramref name="map"/> has them, what is set for its reality over the ordinary.</summary>
+	private (WorldCell Cell, WorldPlaceRecord? Place) StandsIn(ITx tx, WorldLand map, int x, int y, int z)
+	{
+		var (cell, place) = (default(WorldCell), (WorldPlaceRecord?)null);
+		foreach (var plane in PlanesIn(tx, map))
+		{
+			var own = CellIn(tx, plane, x, y, z);
+			(cell, place) = (Over(cell, own), Over(place, PlaceIn(tx, plane, x, y, z), WorldGrid.Set(own.Edges, plane.Space)));
+		}
+		return (cell, place);
+	}
+
+	private static WorldPlaceRecord? PlaceIn(ITx tx, WorldPlane plane, int x, int y, int z) =>
+		tx.TryGet(plane.Places, WorldGrid.PlaceKey(plane.Key, z, x, y), out var bytes)
 			? JsonSerializer.Deserialize<WorldPlaceRecord>(bytes, Json)
 			: null;
 
-	private void PutPlace(ITx tx, long map, int x, int y, int z, WorldPlaceRecord place)
+	private static void PutPlace(ITx tx, WorldPlane plane, int x, int y, int z, WorldPlaceRecord place)
 	{
-		var key = WorldGrid.PlaceKey(map, z, x, y);
-		if (place.IsEmpty) tx.Delete(_places, key);
-		else tx.Put(_places, key, JsonSerializer.SerializeToUtf8Bytes(place, Json));
+		var key = WorldGrid.PlaceKey(plane.Key, z, x, y);
+		if (place.IsEmpty) tx.Delete(plane.Places, key);
+		else tx.Put(plane.Places, key, JsonSerializer.SerializeToUtf8Bytes(place, Json));
 	}
 
 	/// <summary>
 	/// Changes the record of the place at (x, y, z) with <paramref name="change"/>, which sees the record as it stands
-	/// (empty when there is none). A record left empty is removed. False when <paramref name="map"/> is no stored map.
+	/// (empty when there is none), in a reality only what is set for it. A record left empty is removed. False when
+	/// <paramref name="map"/> is no stored map.
 	/// </summary>
-	public ValueTask<bool> ChangePlaceAsync(DBRef map, int x, int y, int z, Func<WorldPlaceRecord, WorldPlaceRecord> change) =>
+	public ValueTask<bool> ChangePlaceAsync(WorldLand map, int x, int y, int z, Func<WorldPlaceRecord, WorldPlaceRecord> change) =>
 		_store.WriteAsync(tx =>
 		{
-			if (MapIn(tx, map) is null) return false;
-			PutPlace(tx, map.Number, x, y, z, change(PlaceIn(tx, map.Number, x, y, z) ?? WorldPlaceRecord.Empty));
+			if (StoreIn(tx, map) is not var (_, plane)) return false;
+			PutPlace(tx, plane, x, y, z, change(PlaceIn(tx, plane, x, y, z) ?? WorldPlaceRecord.Empty));
 			return true;
 		});
 
@@ -310,15 +324,33 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 	/// the column left of it (whose edges border the window), and its place records with a border of one all round (the
 	/// places those edges lead to), or none when <paramref name="records"/> is false. Null for no stored map.
 	/// </summary>
-	public WorldWindowRead? Window(DBRef map, int level, int left, int bottom, int right, int top, bool records = true) => _store.Read(tx =>
+	public WorldWindowRead? Window(WorldLand map, int level, int left, int bottom, int right, int top, bool records = true) => _store.Read(tx =>
 	{
-		if (MapIn(tx, map) is not { } record) return null;
+		if (LandIn(tx, map) is not { } record) return null;
 		// Nothing is stored past reach, and clamping to it keeps every bound below and the column loop clear of overflow.
 		(left, bottom) = (Math.Max(left, -WorldGrid.Reach), Math.Max(bottom, -WorldGrid.Reach));
 		(right, top) = (Math.Min(right, WorldGrid.Reach), Math.Min(top, WorldGrid.Reach));
 		if (left > right || bottom > top || Math.Abs((long)level) > WorldGrid.Reach)
 			return new WorldWindowRead(record, new Dictionary<(int, int), WorldCell>(), new Dictionary<(int, int), WorldPlaceRecord>());
-		var cells = new Dictionary<(int, int), WorldCell>();
+		var read = PlanesIn(tx, map).Select(plane => PlaneWindow(tx, plane, level, left, bottom, right, top, records)).ToList();
+		var (cells, places) = read[0];
+		foreach (var (ownCells, ownPlaces) in read.Skip(1))
+		{
+			foreach (var at in ownPlaces.Keys.Union(ownCells.Where(entry => entry.Value.Edges != 0).Select(entry => entry.Key)).ToList())
+			{
+				if (Over(places.GetValueOrDefault(at), ownPlaces.GetValueOrDefault(at), WorldGrid.Set(ownCells.GetValueOrDefault(at).Edges, record.Space)) is { } place)
+					places[at] = place;
+			}
+			foreach (var (at, own) in ownCells) cells[at] = Over(cells.GetValueOrDefault(at), own);
+		}
+		return new WorldWindowRead(record, cells, places);
+	});
+
+	/// <summary>What one plane holds of a window: <see cref="Window"/>, before one plane is laid over another.</summary>
+	private static (Dictionary<(int X, int Y), WorldCell> Cells, Dictionary<(int X, int Y), WorldPlaceRecord> Places) PlaneWindow(ITx tx,
+		WorldPlane plane, int level, int left, int bottom, int right, int top, bool records)
+	{
+		var cells = new Dictionary<(int X, int Y), WorldCell>();
 		var (fromTileX, _) = WorldGrid.Split(left - 1);
 		var (toTileX, _) = WorldGrid.Split(right);
 		var (fromTileY, _) = WorldGrid.Split(bottom - 1);
@@ -327,7 +359,7 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 		{
 			for (var tileY = fromTileY; tileY <= toTileY; tileY++)
 			{
-				if (!tx.TryGet(_tiles, WorldGrid.TileKey(map.Number, level, tileX, tileY), out var tile)) continue;
+				if (!tx.TryGet(plane.Tiles, WorldGrid.TileKey(plane.Key, level, tileX, tileY), out var tile)) continue;
 				for (var column = 0; column < WorldGrid.TileSide; column++)
 				{
 					var x = tileX * WorldGrid.TileSide + column;
@@ -343,21 +375,21 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 			}
 		}
 
-		var places = new Dictionary<(int, int), WorldPlaceRecord>();
-		if (!records) return new WorldWindowRead(record, cells, places);
+		var places = new Dictionary<(int X, int Y), WorldPlaceRecord>();
+		if (!records) return (cells, places);
 		for (var x = left - 1; x <= right + 1; x++)
 		{
-			var column = WorldGrid.PlaceColumn(map.Number, level, x);
-			foreach (var (key, value) in tx.RangeFromKey(_places, WorldGrid.PlaceKey(map.Number, level, x, bottom - 1)))
+			var column = WorldGrid.PlaceColumn(plane.Key, level, x);
+			foreach (var (key, value) in tx.RangeFromKey(plane.Places, WorldGrid.PlaceKey(plane.Key, level, x, bottom - 1)))
 			{
 				if (!key.AsSpan().StartsWith(column)) break;
-				var (_, _, y) = WorldGrid.ReadPlaceKey(key);
+				var (_, _, y) = WorldGrid.ReadPlaceKey(key, plane.Key.Length);
 				if (y > top + 1) break;
 				if (JsonSerializer.Deserialize<WorldPlaceRecord>(value, Json) is { } place) places[(x, y)] = place;
 			}
 		}
-		return new WorldWindowRead(record, cells, places);
-	});
+		return (cells, places);
+	}
 
 	/// <summary>Forgets everything stored for map number <paramref name="map"/>.</summary>
 	public ValueTask DeleteAsync(long map) => new(_store.WriteAsync(tx =>
@@ -373,6 +405,9 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 		tx.DeletePrefix(_tiles, Keys.Dbref(map));
 		tx.DeletePrefix(_places, Keys.Dbref(map));
 		tx.DeletePrefix(_links, Keys.Dbref(map));
+		tx.DeletePrefix(_realityTiles, Keys.Dbref(map));
+		tx.DeletePrefix(_realityPlaces, Keys.Dbref(map));
+		tx.DeletePrefix(_realityLinks, Keys.Dbref(map));
 	}
 
 	/// <summary>

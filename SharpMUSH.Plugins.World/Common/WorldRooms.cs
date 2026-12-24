@@ -4,6 +4,7 @@ using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Queries.Database;
+using SharpMUSH.Library.Reality;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Plugins.World.Storage;
 
@@ -20,6 +21,7 @@ public sealed class WorldRooms(
 	IMediator mediator,
 	WorldStore store,
 	IAttributeService attributes,
+	IRealityLayers realities,
 	IObjectDestructionService destruction,
 	IEnumerable<IFreedObjectCleanup> cleanups,
 	TimeProvider time)
@@ -46,18 +48,25 @@ public sealed class WorldRooms(
 
 	/// <summary>
 	/// The room standing at <paramref name="at"/> on <paramref name="map"/>: the one placed or lent there, else one
-	/// lent there now. An error when nothing is painted there.
+	/// lent there now, which people perceive in the realities the map is in. An error when nothing is painted there in any
+	/// reality.
 	/// </summary>
 	public async ValueTask<Result<DBRef>> RoomAsync(AnySharpObject map, WorldMapRecord record, WorldPosition at)
 	{
 		var dbref = map.Object().DBRef;
-		if (await StandingAsync(dbref, at) is { } standing) return standing;
-		if (record.Type(store.Cell(dbref, at.X, at.Y, at.Z).Terrain) is not { } type)
+		if (await StandingAsync(dbref, at) is { } standing)
+		{
+			if (store.Room(standing) is { Permanent: false }) await realities.TransmitAsAsync(standing, dbref);
+			return standing;
+		}
+		WorldLand[] lands = [dbref, .. (record.Realities ?? []).Select(own => new WorldLand(dbref, own.Layer))];
+		var land = Array.Find(lands, land => store.Cell(land, at.X, at.Y, at.Z).Terrain != 0);
+		if (record.Type(store.Cell(land, at.X, at.Y, at.Z).Terrain) is not { } type)
 			return new Error<string>("#-1 NOTHING THERE");
 
 		var owner = await map.Object().Owner.WithCancellation(CancellationToken.None);
-		var name = store.Place(dbref, at.X, at.Y, at.Z)?.Name
-			?? $"{(await new WorldLegend(attributes, map).TerrainAsync(type)).Label} ({at})";
+		var name = store.Place(land, at.X, at.Y, at.Z)?.Name
+			?? $"{(await new WorldLegend(attributes, map, land.Reality).TerrainAsync(type)).Label} ({at})";
 		var room = await SpareAsync(owner.Object.DBRef) ?? await mediator.Send(new CreateRoomCommand(name, owner));
 		if (await store.LendAsync(dbref, at.X, at.Y, at.Z, room) is not { } lent) return new Error<string>("#-1 NOT A WORLD MAP");
 		if (lent.Number != room.Number)
@@ -76,6 +85,7 @@ public sealed class WorldRooms(
 			: new UnsetObjectParentCommand(lentRoom));
 		if (await mediator.Send(new GetObjectFlagQuery("FLOATING")) is { } floating)
 			await mediator.Send(new SetObjectFlagCommand(lentRoom, floating));
+		await realities.TransmitAsAsync(room, dbref);
 		await MarkAsync(lentRoom, owner, map, at);
 		return room;
 	}

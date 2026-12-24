@@ -4,7 +4,7 @@ using SharpMUSH.Library.ParserInterfaces;
 
 namespace SharpMUSH.Library.Reality;
 
-public sealed class RealityPolicy(IExpandedDataStore store, IObjectStore objects) : IRealityPolicy, IRealityObservationProvider
+public sealed class RealityPolicy(IExpandedDataStore store, IObjectStore objects) : IRealityPolicy, IRealityObservationProvider, IRealityLayers
 {
 	public const string ConfigurationKey = "sharpmush.reality.config.v1";
 	public const string ObjectKey = "sharpmush.reality.object.v1";
@@ -57,6 +57,40 @@ public sealed class RealityPolicy(IExpandedDataStore store, IObjectStore objects
 	public static IEnumerable<string> SharedLayers(RealityConfiguration config, ObjectReality receiver, ObjectReality target)
 		=> config.Layers.Where(layer => receiver.Receive.Contains(layer, StringComparer.OrdinalIgnoreCase)
 			&& target.Transmit.Contains(layer, StringComparer.OrdinalIgnoreCase));
+
+	public async ValueTask<string?> LayerAsync(string name, CancellationToken ct = default)
+		=> (await ConfigurationAsync(ct)).Layer(name);
+
+	public async ValueTask<IReadOnlyList<string>> PerceivedAsync(DBRef receiver, DBRef target, CancellationToken ct = default)
+		=> await SharedAsync(receiver, target, present: false, ct);
+
+	public async ValueTask<IReadOnlyList<string>> PresentAsync(DBRef receiver, DBRef target, CancellationToken ct = default)
+		=> await SharedAsync(receiver, target, present: true, ct);
+
+	private async ValueTask<IReadOnlyList<string>> SharedAsync(DBRef receiver, DBRef target, bool present, CancellationToken ct)
+	{
+		var config = await ConfigurationAsync(ct);
+		if (!config.Enabled || await ReadObjectCoreAsync(receiver, false, ct) is not { } receiving
+			|| await ReadObjectCoreAsync(target, false, ct) is not { } transmitting) return [];
+		return [.. SharedLayers(config, receiving, transmitting)
+			.Where(layer => !present || receiving.Transmit.Contains(layer, StringComparer.OrdinalIgnoreCase))];
+	}
+
+	public async ValueTask<IReadOnlyList<string>> TransmittedAsync(DBRef target, CancellationToken ct = default)
+	{
+		var config = await ConfigurationAsync(ct);
+		return await ReadObjectCoreAsync(target, false, ct) is { } reality
+			? [.. config.Layers.Where(layer => reality.Transmit.Contains(layer, StringComparer.OrdinalIgnoreCase))]
+			: [];
+	}
+
+	public async ValueTask TransmitAsAsync(DBRef target, DBRef source, CancellationToken ct = default)
+	{
+		if (await ReadObjectCoreAsync(source, false, ct) is not { } from || await ReadObjectCoreAsync(target, false, ct) is not { } to
+			|| from.Transmit.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(to.Transmit)
+			|| await objects.GetObjectNodeAsync(target, ReadToken(ct)) is not AnySharpObject found || found.Object().Id is not { } id) return;
+		await SaveObjectAsync(id, to with { Transmit = from.Transmit }, ReadToken(ct));
+	}
 
 	public async ValueTask<RealityConfiguration> ConfigurationAsync(CancellationToken ct = default)
 	{

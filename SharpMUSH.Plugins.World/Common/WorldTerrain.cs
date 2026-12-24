@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Services.Interfaces;
 
@@ -29,7 +30,8 @@ public sealed record WorldTerrainLock(string Key, string? Reason);
 /// <summary>
 /// The legend of a stored map: <c>MAP`LEGEND`&lt;type&gt;`LABEL</c>, <c>`TONE</c>, <c>`ICON</c>, <c>`CHAR</c> and <c>`CLOSED</c> on
 /// the map, read as the map, as the World map reads them, and <c>`LOCK</c> and <c>`FAILURE</c>, which gate moving
-/// into a type. A type the legend does not name is labelled by itself.
+/// into a type. In a reality each is read from its <c>MAP`REALITY`&lt;layer&gt;</c> branch first, where <c>none</c>
+/// takes the ordinary one away. A type the legend does not name is labelled by itself.
 /// </summary>
 public sealed class WorldLegend
 {
@@ -39,16 +41,24 @@ public sealed class WorldLegend
 	private readonly Func<string, ValueTask<string?>> _read;
 	private readonly Dictionary<string, WorldTerrain> _terrain = new(StringComparer.Ordinal);
 
-	public WorldLegend(IAttributeService attributes, AnySharpObject map) : this(async name =>
+	/// <param name="reality">The reality whose branch comes before the map's ordinary legend; null for the ordinary one alone.</param>
+	public WorldLegend(IAttributeService attributes, AnySharpObject map, string? reality = null) : this(async name =>
 		await attributes.GetAttributeAsync(map, map, name, IAttributeService.AttributeMode.Read, parent: false)
 			is SharpAttribute[] { Length: > 0 } chain && chain[^1].Value.ToPlainText().Trim() is { Length: > 0 } value
 			? value
-			: null)
+			: null, reality)
 	{
 	}
 
 	/// <param name="read">The text of a legend attribute on the map by its name, or null when it has none.</param>
-	public WorldLegend(Func<string, ValueTask<string?>> read) => _read = read;
+	/// <param name="reality">The reality whose branch comes before the map's ordinary legend; null for the ordinary one alone.</param>
+	public WorldLegend(Func<string, ValueTask<string?>> read, string? reality = null) => _read = reality is null ? read : async name =>
+		await read(MapRealities.Branch(reality, name)) switch
+		{
+			null => await read(name),
+			var own when MapRealities.IsNone(own) => null,
+			var own => own,
+		};
 
 	public async ValueTask<WorldTerrain> TerrainAsync(string type)
 	{
