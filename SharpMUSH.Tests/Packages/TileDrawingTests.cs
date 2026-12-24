@@ -194,7 +194,7 @@ public class TileDrawingTests
 	[Arguments(MapSpaces.Square, 16)]
 	public async Task SmoothPicturesSideBySideMeetWithoutASeam(string space, int side)
 	{
-		var set = (await TileMapFixture.SmoothAsync()).At(side);
+		var set = (await TileMapFixture.SmoothAsync("stray: 9, soft: 50,")).At(side);
 		const int half = 192;
 		static string Terrain(int x, int y) => (Math.Abs(x * 3 + y * 5) % 11) switch { < 4 => "water", 9 => "village", _ => "grass" };
 		var whole = Draw(set, space, -half, -half, 2 * half, 2 * half, 7, Terrain);
@@ -288,8 +288,77 @@ public class TileDrawingTests
 		await Assert.That(Painted(ground, middleX, middleY).Colour).IsNotEqualTo(TileMapFixture.House);
 		await Assert.That(thing.Light).IsGreaterThan(0);
 		await Assert.That((cut.Width, cut.Height, cut.Frames)).IsEqualTo((24, 24, 1));
-		await Assert.That((int)Painted(sheet, cut.Left, cut.Top + 12).Alpha).IsEqualTo(0).Because("less than half of that pixel is there");
-		await Assert.That((int)Painted(sheet, cut.Left + 1, cut.Top + 12).Alpha).IsGreaterThanOrEqualTo(155).Because("alpha holds the light, not how solid it is");
+		await Assert.That((int)Painted(sheet, cut.Left, cut.Top + 12).Alpha).IsGreaterThanOrEqualTo(155).Because("alpha holds the light, not how solid it is");
+		await Assert.That(new[] { 0, 1, 2 }.Select(x => Painted(sheet, sheet.Width / 2 + cut.Left + x, cut.Top + 12).Colour).ToArray())
+			.IsEquivalentTo([0x404040u, 0xC0C0C0u, 0xFFFFFFu]).Because("how solid each pixel is stands in the sheet's other half");
+	}
+
+	[Test]
+	[Arguments("grass", false)]
+	[Arguments("water", false)]
+	[Arguments("grass", true)]
+	[Arguments("water", true)]
+	public async Task GroundFillsItsPlacesToTheEndOfTheMap(string ground, bool smooth)
+	{
+		var set = smooth ? await TileMapFixture.SmoothAsync() : await TileMapFixture.CompiledAsync();
+		var side = 12 * set.Side;
+
+		var drawn = Draw(set, MapSpaces.Square, 0, 0, side, side, land: (x, y) => x is > 1 and < 9 && y is < -1 and > -9 && (x, y) is not (3, -3) ? ground : null);
+
+		var wrong = 0;
+		for (var y = 0; y < side; y++)
+		{
+			for (var x = 0; x < side; x++)
+			{
+				var (placeX, placeY) = ((x + set.Side / 2) / set.Side, (y + set.Side / 2) / set.Side);
+				var there = placeX is > 1 and < 9 && placeY is > 1 and < 9 && (placeX, placeY) is not (3, 3);
+				if (there != (smooth ? Painted(drawn, x, y).Alpha > 0 : drawn.Pixels[(y * drawn.Width + x) * 4] > 0)) wrong++;
+			}
+		}
+
+		await Assert.That(wrong).IsEqualTo(0);
+	}
+
+	[Test]
+	public async Task ARoadPassesARowOfHousesAndLeadsIntoTheOneAtItsEnd()
+	{
+		var set = await TileMapFixture.CompiledAsync();
+		static string? Street(int x, int y) => (x, y) switch { ( < 5, 0) => "road", ( >= 5, 0) or (_, 1) or (8, _) => "village", _ => "grass" };
+
+		// Between the street and the next row up, and between its end and the house there.
+		var beside = Shown(set, Draw(set, MapSpaces.Square, -4, -11, 8, 6, land: Street), 8, 6).ToList();
+		var ahead = Shown(set, Draw(set, MapSpaces.Square, 70, -2, 3, 4, land: Street), 3, 4).ToList();
+
+		await Assert.That(beside).DoesNotContain(TileMapFixture.Road);
+		await Assert.That(ahead).Contains(TileMapFixture.Road);
+	}
+
+	[Test]
+	public async Task WhatStandsOnAGroundStraysFromTheMiddleOfItsPlaces()
+	{
+		var set = await TileMapFixture.CompiledAsync();
+		var lattice = TileLattice.Square(set.Side);
+		var grid = TileGrid.Around(set, lattice, 0, -320, 320, 320);
+		Array.Fill(grid.Codes, (short)set.Code("forest"));
+
+		var things = TileDrawing.Things(set, lattice, grid, 0, 0, -320, 320, 320).ToList();
+
+		var strays = things.Select(thing => Within(thing.X, 16)).ToHashSet();
+		await Assert.That(strays.Count).IsEqualTo(11).Because("up to 5 pixels to each side");
+
+		static int Within(int value, int side) => (value % side + side) % side;
+	}
+
+	[Test]
+	public async Task ASoftPictureMeltsTowardItsFoot()
+	{
+		var (hard, soft) = (await TileMapFixture.SmoothAsync(), await TileMapFixture.SmoothAsync("soft: 100,"));
+		var (before, after) = (hard.Sheet.Draw(true), soft.Sheet.Draw(true));
+		int Solid(TilePicture sheet, int y) => Enumerable.Range(0, 24).Sum(x => (int)(Painted(sheet, 24 + x, y).Colour & 255));
+
+		await Assert.That(Solid(after, 0)).IsEqualTo(Solid(before, 0));
+		await Assert.That(Solid(after, 12)).IsLessThan(Solid(after, 2));
+		await Assert.That(Solid(after, 21)).IsLessThan(Solid(after, 12));
 	}
 
 	[Test]

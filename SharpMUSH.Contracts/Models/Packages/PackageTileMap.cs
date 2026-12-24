@@ -133,6 +133,15 @@ public sealed record TileCoverSpec(string File)
 	/// <summary>Whether it also stands in the gap between four places it stands on, or between two groups; square maps only.</summary>
 	public bool Between { get; init; }
 
+	/// <summary>How far from the middle of its places it may stand, across and down, in pixels; each place's own distance is fixed by the map's seed.</summary>
+	public int Stray { get; init; }
+
+	/// <summary>
+	/// How much of its sides melts into what is behind it, 0 to 100: none at its top and the most at its foot, so hills and
+	/// mountains that overlap run together. A pixel set's sides are broken up into single pixels instead.
+	/// </summary>
+	public int Soft { get; init; }
+
 	/// <summary>How far its shadow reaches to each side, in pixels; 0 for none.</summary>
 	public int Shadow { get; init; }
 

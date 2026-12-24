@@ -106,17 +106,17 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 	}
 
 	/// <summary>Whether a layer is the shallows over a liquid's deep middle.</summary>
-	private bool Under(int layer, int below) => below >= 0 && _set.Layers[below].DeepOf == layer;
+	private bool Under(int layer, int below) => _set.Layers[below].DeepOf == layer;
 
-	/// <summary>How far a layer's edge strays: a deep middle's not at all, and neither does water's at the end of the map, where it would only leave notches.</summary>
-	private float Stray(int layer, int below) => !_set.Layers[layer].Liquid ? LandStray : below < 0 || Under(layer, below) ? 0 : LiquidStray;
+	/// <summary>How far a layer's edge strays: a deep middle's not at all.</summary>
+	private float Stray(int layer, int below) => !_set.Layers[layer].Liquid ? LandStray : Under(layer, below) ? 0 : LiquidStray;
 
 	/// <summary>Half the band a layer's edge blends over, in tiles.</summary>
 	private float Band(int layer, int below)
 	{
 		if (Under(layer, below)) return 0.5f;
 		var upper = _set.Layers[layer];
-		var sharp = below < 0 || upper.Straight || upper.Cliff is not null || (upper.Bank is not null && _set.Layers[below].Liquid);
+		var sharp = upper.Straight || upper.Cliff is not null || (upper.Bank is not null && _set.Layers[below].Liquid);
 		return Math.Max(Sharp / _side, sharp ? 0 : upper.Soft / 2);
 	}
 

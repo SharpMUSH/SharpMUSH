@@ -32,7 +32,7 @@ public partial class PackageManifestService
 	private static readonly IReadOnlySet<string> KnownTileGroundKeys = Keys("id", "types", "on", "tiles", "texture", "frames", "weights", "liquid", "deep",
 		"bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "patch", "cover", "light");
 	private static readonly IReadOnlySet<string> KnownTilePatchKeys = Keys("tiles", "size", "chance");
-	private static readonly IReadOnlySet<string> KnownTileCoverKeys = Keys("file", "variants", "frames", "chance", "group", "between", "shadow", "light", "flame");
+	private static readonly IReadOnlySet<string> KnownTileCoverKeys = Keys("file", "variants", "frames", "chance", "group", "between", "stray", "soft", "shadow", "light", "flame");
 	private static readonly IReadOnlySet<string> KnownTileGlowKeys = Keys("colour", "reach", "strength", "flicker");
 	private static readonly IReadOnlySet<string> KnownTileFlameKeys = Keys("colour", "strength", "flicker");
 	private static readonly IReadOnlySet<string> KnownTileSkyKeys = Keys("id", "name", "file", "variants", "frames", "motion", "speed", "height");
@@ -240,6 +240,8 @@ public partial class PackageManifestService
 			Chance = Share(entry, path, 1),
 			Group = Switch(entry, "group", path),
 			Between = Switch(entry, "between", path),
+			Stray = Number(entry, "stray", path, 0, 0, _size / 2),
+			Soft = Number(entry, "soft", path, 0, 0, 100),
 			Shadow = Number(entry, "shadow", path, 0, 0, _size * 3 / 2),
 			Light = Lights(entry, path),
 			Flame = Flame(entry, path),

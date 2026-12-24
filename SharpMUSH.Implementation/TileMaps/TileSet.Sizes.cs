@@ -17,9 +17,9 @@ public sealed partial class TileSet
 		var reach = set.Side + set.Side / 4;
 		foreach (var cover in set.Grounds.SelectMany(ground => ground.Cover))
 		{
-			reach = Math.Max(reach, Math.Max(cover.Width / 2, cover.Height) + set.Side);
+			reach = Math.Max(reach, Math.Max(cover.Width / 2, cover.Height) + cover.Spec.Stray + set.Side);
 			foreach (var light in cover.Spec.Painted)
-				reach = Math.Max(reach, Math.Max(Math.Abs(light.X), Math.Abs(light.Y)) + light.Reach + set.Side);
+				reach = Math.Max(reach, Math.Max(Math.Abs(light.X), Math.Abs(light.Y)) + light.Reach + cover.Spec.Stray + set.Side);
 		}
 
 		return reach;
@@ -53,6 +53,7 @@ public sealed partial class TileSet
 		})];
 		half.Grounds = [.. Grounds.Select(ground => new Ground(ground.Layer, [.. ground.Cover.Select(cover => new Cover(cover.Spec with
 		{
+			Stray = cover.Spec.Stray / 2,
 			Shadow = (cover.Spec.Shadow + 1) / 2,
 			Light = [.. cover.Spec.Light.Select(light => new Library.Models.Packages.TileLight(light.X / 2, light.Y / 2, (light.Reach + 1) / 2))],
 		}, Half(cover.Picture, cover.Width, cover.Height)))]))];

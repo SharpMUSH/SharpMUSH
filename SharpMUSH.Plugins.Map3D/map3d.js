@@ -202,7 +202,7 @@ layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) i
 layout(location=3) in vec4 at; layout(location=4) in vec4 size; layout(location=5) in vec4 colour;
 layout(location=6) in vec2 side; layout(location=7) in vec2 bend;
 uniform mat4 view; uniform float y; uniform float thick; uniform float alpha;
-out vec4 vColour; out float vEdge; out float vTop; out float vTall; out vec2 vPlace; out vec2 vLocal;
+out vec4 vColour; out float vLight; out float vEdge; out float vTop; out float vTall; out vec2 vPlace; out vec2 vLocal;
 flat out vec3 vRoom; flat out float vIs;
 void main() {
 	float c = cos(at.w), s = sin(at.w);
@@ -214,7 +214,7 @@ void main() {
 	float base = slab ? -thick : at.y, tall = slab ? thick : size.y;
 	vec3 turned = vec3(c * n.x - s * n.z, n.y, s * n.x + c * n.z);
 	float light = n.y > 0.5 ? 1.0 : 0.68 + 0.14 * dot(turned, normalize(vec3(-0.6, 0.0, 1.0)));
-	vColour = vec4(colour.rgb * light, colour.a * alpha);
+	vColour = vec4(colour.rgb * light, colour.a * alpha); vLight = light;
 	vEdge = (1.0 - rim) * length(side * size.xz);
 	vTop = n.y; vTall = p.y; vPlace = flat2; vLocal = local; vRoom = vec3(0.5 * size.xz, round); vIs = size.w;
 	gl_Position = view * vec4(flat2.x, y + base + p.y * tall, flat2.y, 1.0);
@@ -223,15 +223,20 @@ void main() {
 // Lines are as wide as they are in cells, and fainter rather than thinner once that is less than a pixel.
 const PRISM_INK = `#version 300 es
 precision highp float;
-in vec4 vColour; in float vEdge; in float vTop; in float vTall; in vec2 vPlace; in vec2 vLocal;
+in vec4 vColour; in float vLight; in float vEdge; in float vTop; in float vTall; in vec2 vPlace; in vec2 vLocal;
 flat in vec3 vRoom; flat in float vIs;
-uniform vec3 ink; out vec4 pixel;
+uniform vec3 ink; uniform sampler2D above; uniform float laid; out vec4 pixel;
 float line(float edge, float width) {
 	float soft = fwidth(edge);
 	return (1.0 - smoothstep(width - soft, width + soft, edge)) * clamp(2.0 * width / max(soft, 0.0001), 0.0, 1.0);
 }
 void main() {
 	vec3 colour = vColour.rgb; float alpha = vColour.a;
+	if (laid > 0.5) {
+		// Under tile pictures the ground is as dark as they are, on the whole: the smallest copy of one is its mean colour.
+		vec4 mean = textureLod(above, vec2(0.5), 16.0);
+		if (mean.a > 0.0) colour = mean.rgb / mean.a * vLight * (vTop < 0.5 ? 0.8 : 1.0);
+	}
 	if (vTop < 0.5) colour *= mix(0.88, 1.04, vTall);
 	else if (vIs == 3.0) alpha *= mix(1.0, 3.2, line(vEdge, 0.02));
 	else {
@@ -389,7 +394,7 @@ void main() {
 	vec4 lamp = lampAt(vFoot, 1.0);
 	float lamps = max(vLamps, lamp.a);
 	vec4 c = mix(seen(at, part, lamps), seen(next, partNext, lamps), melt);
-	float cover = clamp((c.a - 0.5) / max(fwidth(c.a), 0.004) + 0.5, 0.0, 1.0);
+	float cover = smoothed > 0.5 ? c.a : clamp((c.a - 0.5) / max(fwidth(c.a), 0.004) + 0.5, 0.0, 1.0);
 	if (cover < 0.02) discard;
 	pixel = vec4(layered(aired(c.rgb / max(c.a, 0.004), vFoot, 1.0), vFoot, 1.0, lamp, vHeight), 1.0) * cover * alpha;
 }`;
@@ -663,10 +668,10 @@ class Map3D {
 	dyer(smoothed) {
 		const name = smoothed ? 'smooth' : 'pixel';
 		if (this.dyers[name] === undefined) {
-			const { gl } = this, { AIR, LAYERS, LAYER_UNIFORMS } = this.tools;
+			const { gl } = this, { AIR, LAYERS } = this.tools;
 			this.dyers[name] = this.tools.dyer(gl, smoothed);
-			this.programs.ground ??= program(gl, GROUND, groundInk(AIR + LAYERS), LAYER_UNIFORMS);
-			this.programs.sprite ??= program(gl, SPRITE, spriteInk(AIR + LAYERS), LAYER_UNIFORMS);
+			this.programs.ground ??= program(gl, GROUND, groundInk(AIR + LAYERS));
+			this.programs.sprite ??= program(gl, SPRITE, spriteInk(AIR + LAYERS));
 			if (this.shade?.smoothed === smoothed) this.dyers[name]?.palette(this.shade.before, this.shade.after);
 		}
 		return this.dyers[name];
@@ -1373,14 +1378,14 @@ class Map3D {
 			}
 			if (tiles.air && tiles.air.stamp !== colours) {
 				tiles.air.stamp = colours;
-				tiles.air.cloth ??= dyer.cloth(tiles.air.sheet.width, tiles.air.sheet.height, 3);
+				tiles.air.cloth ??= dyer.cut(tiles.air.sheet);
 				dyer.dye(tiles.air.cloth, tiles.air.sheet, { fade });
 			}
 			const { standing } = tiles;
 			if (standing) moves ||= tiles.standingMoves ??= tiles.things.some(thing => thing[6] > 1);
 			if (!standing || standing.stamp === colours) continue;
 			standing.stamp = colours;
-			standing.cloths ??= [0, 1].map(() => dyer.cloth(standing.sheet.width, standing.sheet.height, 3));
+			standing.cloths ??= [0, 1].map(() => dyer.cut(standing.sheet));
 			standing.cloths.forEach((cloth, lamps) => dyer.dye(cloth, standing.sheet, { fade, lamps }));
 		}
 		const light = tools.lightBetween(shade.lightBefore, shade.light, part), air = !this.quiet && (airs || tools.drifts(light)), flies = Math.min(bolt, this.fly(shown, now));
@@ -1552,10 +1557,17 @@ class Map3D {
 			gl.colorMask(true, true, true, true);
 		}
 		// Under tile pictures the plain ground is further by a hair, most of all the sides seen edge-on, which would show as slivers.
-		if (this.laid(level)) gl.enable(gl.POLYGON_OFFSET_FILL);
+		const dyed = this.laid(level) ? level.tiles.pictures.filter(one => one.cloth) : [], cloth = dyed[dyed.length >> 1]?.cloth;
+		if (cloth) {
+			gl.enable(gl.POLYGON_OFFSET_FILL);
+			gl.uniform1i(p.above, 0);
+			gl.uniform1f(p.laid, 1);
+			gl.bindTexture(gl.TEXTURE_2D, cloth.texture);
+		}
 		gl.polygonOffset(1, 1);
 		this.paint(level.places);
 		gl.disable(gl.POLYGON_OFFSET_FILL);
+		gl.uniform1f(p.laid, 0);
 		for (const part of [level.stands, level.boxes]) this.paint(part);
 		gl.depthMask(false);
 		const k = this.use('mark', m);
@@ -1887,7 +1899,6 @@ class Map3D {
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
-const UNIFORMS = ['view', 'y', 'thick', 'alpha', 'ink', 'size', 'six', 'hidden', 'box', 'side', 'smoothed', 'frame', 'melt', 'right', 'up', 'picture', 'lit', 'air', 'haze', 'airTime', 'lamplit'];
 
 /** What a shader reads for a level with no light, fog or darkness of its own. Two kinds of texture may not share a unit. */
 const none4 = (gl, at) => gl.uniform4f(at, 0, 0, 0, 0);
@@ -1896,7 +1907,7 @@ const CLEAR = {
 	fogInk: (gl, at) => gl.uniform4fv(at, new Float32Array(16)), veils: (gl, at) => gl.uniform4fv(at, new Float32Array(16)), flash: (gl, at) => gl.uniform1f(at, 0),
 };
 
-function program(gl, vertex, fragment, more = []) {
+function program(gl, vertex, fragment) {
 	const made = gl.createProgram();
 	for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
 		const shader = gl.createShader(type);
@@ -1906,7 +1917,8 @@ function program(gl, vertex, fragment, more = []) {
 		gl.attachShader(made, shader);
 	}
 	gl.linkProgram(made);
-	return Object.fromEntries([['program', made], ...[...UNIFORMS, ...more].map(name => [name, gl.getUniformLocation(made, name)])]);
+	const uniforms = Array.from({ length: gl.getProgramParameter(made, gl.ACTIVE_UNIFORMS) ?? 0 }, (_, at) => gl.getActiveUniform(made, at).name.replace('[0]', ''));
+	return Object.fromEntries([['program', made], ...uniforms.map(name => [name, gl.getUniformLocation(made, name)])]);
 }
 
 /** A shape's own corners, and an array that draws it once with nothing beside them. */

@@ -37,11 +37,15 @@ public sealed class TileSheet
 
 	internal int Number(TileSet.Cover cover) => _covers.IndexOf(cover);
 
-	/// <summary>The sheet: its pixels are as those of the set's pictures of the ground, lit by each thing's own lamps.</summary>
+	/// <summary>
+	/// The sheet: its pixels are as those of the set's pictures of the ground, lit by each thing's own lamps. A smooth set's
+	/// alpha is that light, so its sheet is twice as wide: the right half is grey, as light as the left half's pixel is solid.
+	/// </summary>
 	public TilePicture Draw(bool smooth)
 	{
-		var sheet = new TilePicture(_width, _height, new byte[_width * _height * 4]);
-		if (!smooth) for (var at = 3; at < sheet.Pixels.Length; at += 4) sheet.Pixels[at] = 255;
+		var across = smooth ? 2 * _width : _width;
+		var sheet = new TilePicture(across, _height, new byte[across * _height * 4]);
+		for (var at = 3; at < sheet.Pixels.Length; at += 4) sheet.Pixels[at] = 255;
 		for (var number = 0; number < _covers.Count; number++)
 		{
 			var (cover, cut) = (_covers[number], Cuts[number]);
@@ -50,16 +54,15 @@ public sealed class TileSheet
 				for (var x = 0; x < cover.Picture.Width; x++)
 				{
 					if (cover.Picture.At(x, y) == 0) continue;
-					var at = ((cut.Top + y) * _width + cut.Left + x) * 4;
+					var at = ((cut.Top + y) * across + cut.Left + x) * 4;
 					var (pixel, inX, inY) = (cover.Picture.At(x, y), x % cover.Width, y % cover.Height);
 					var lamps = cover.Spec.Painted.Select(lamp => (lamp.Reach, X: inX - cover.Width / 2 - lamp.X, Y: inY - cover.Height - lamp.Y));
 					if (smooth)
 					{
-						// The picture's alpha is the light, so what is less than half there is left out.
-						if (pixel >>> 24 < 128) continue;
 						var light = lamps.Select(lamp => SmoothDrawing.Shine(lamp.Reach, lamp.X, lamp.Y)).DefaultIfEmpty(0f).Max();
 						(sheet.Pixels[at], sheet.Pixels[at + 1], sheet.Pixels[at + 2]) = ((byte)(pixel >> 16), (byte)(pixel >> 8), (byte)pixel);
 						sheet.Pixels[at + 3] = (byte)(SmoothDrawing.Unlit - (int)(light * SmoothDrawing.LightSteps + 0.5f));
+						sheet.Pixels.AsSpan(at + 4 * _width, 3).Fill((byte)(pixel >>> 24));
 						continue;
 					}
 

@@ -98,8 +98,6 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 
 		// Beside straight ground an edge runs straight too, so the two meet.
 		var ragged = built ? 0 : Ragged(_x0 + px, _y0 + py);
-		// Water strays so little that past the end of the map it would leave single pixels.
-		var liquid = lowest < 0 ? 0 : LiquidStray;
 		var shown = lowest;
 		while (true)
 		{
@@ -108,7 +106,7 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 				if (kind > lowest && kind < next) next = kind;
 			if (next == int.MaxValue) return shown;
 			lowest = next;
-			if (Takes(kinds, shares, next, nearest, fu, fv, ragged * (_set.Layers[next].Liquid ? liquid : LandStray), straight)) shown = next;
+			if (Takes(kinds, shares, next, nearest, fu, fv, ragged * (_set.Layers[next].Liquid ? LiquidStray : LandStray), straight)) shown = next;
 		}
 	}
 

@@ -26,7 +26,7 @@ void main() {
 
 const SMOOTH = `#version 300 es
 precision highp float; precision highp sampler3D;
-uniform sampler2D sheet; uniform sampler3D colours; uniform ivec4 frame; uniform float fade, melt, lamps; out vec4 shown;
+uniform sampler2D sheet; uniform sampler3D colours; uniform ivec4 frame; uniform int beside; uniform float fade, melt, lamps; out vec4 shown;
 vec3 graded(vec3 c, float row) {
     vec3 p = c.bgr * ${STEPS - 1}. + .5;
     return texture(colours, vec3(p.xy, p.z + row * ${STEPS}.) / vec3(${STEPS}., ${STEPS}., ${STEPS * 4}.)).rgb;
@@ -39,7 +39,7 @@ void main() {
     if (c.a < ${DRAWN}. / 255.) { shown = vec4(0.); return; }
     float light = max(lamps, clamp((1. - c.a) * 2.55, 0., 1.));
     vec3 before = mix(graded(c.rgb, 0.), graded(c.rgb, 1.), light), after = mix(graded(c.rgb, 2.), graded(c.rgb, 3.), light);
-    shown = vec4(mix(before, after, fade), 1.);
+    shown = vec4(mix(before, after, fade), 1.) * (beside > 0 ? texelFetch(sheet, at + frame.xy + ivec2(beside, 0), 0).r : 1.);
 }`;
 
 /**
@@ -47,6 +47,7 @@ void main() {
  *
  * - `sheet(bitmap)` is a picture as the game sent it, from createImageBitmap with premultiplyAlpha and
  *   colorSpaceConversion 'none'.
+ * - `cut(sheet, copies)` is a cloth for a sheet of things cut out, which a smooth set's has beside them how solid each pixel is.
  * - `cloth(width, height, copies)` is a texture to dye, with that many smaller copies of itself at the most.
  * - `palette(before, after)` takes two palettes' rows, from paletteRows(palette, smooth).
  * - `dye(cloth, sheet, { from, next, melt, fade, lamps })` colours the part of the sheet at `from`, `melt` of the way to the
@@ -56,7 +57,7 @@ void main() {
  * dye() leaves its own program, framebuffer, viewport and vertex array bound, and blending and the depth test off.
  */
 export function dyer(gl, smooth) {
-    const made = compile(gl, WHOLE, smooth ? SMOOTH : PIXEL, ['sheet', 'colours', 'frame', 'fade', 'melt', 'lamps']);
+    const made = compile(gl, WHOLE, smooth ? SMOOTH : PIXEL, ['sheet', 'colours', 'frame', 'fade', 'melt', 'lamps', 'beside']);
     if (!made) return null;
     const kind = smooth ? gl.TEXTURE_3D : gl.TEXTURE_2D, empty = gl.createVertexArray(), colours = texture(1, kind, smooth ? gl.LINEAR : gl.NEAREST);
     const finest = gl.getExtension('EXT_texture_filter_anisotropic');
@@ -90,6 +91,10 @@ export function dyer(gl, smooth) {
             exactly(() => gl.texImage2D(gl.TEXTURE_2D, 0, inner, format, gl.UNSIGNED_BYTE, bitmap));
             return { texture: one, width: bitmap.width, height: bitmap.height };
         },
+        cut(sheet, copies = 3) {
+            const width = smooth ? sheet.width / 2 : sheet.width;
+            return { ...this.cloth(width, sheet.height, copies), beside: smooth ? width : 0 };
+        },
         cloth(width, height, copies = 16) {
             const one = texture(0, gl.TEXTURE_2D, gl.LINEAR), buffer = gl.createFramebuffer();
             gl.texStorage2D(gl.TEXTURE_2D, Math.min(copies + 1, 1 + Math.floor(Math.log2(Math.max(width, height)))), gl.RGBA8, width, height);
@@ -119,6 +124,7 @@ export function dyer(gl, smooth) {
             gl.disable(gl.BLEND);
             gl.disable(gl.DEPTH_TEST);
             gl.uniform4i(made.frame, ...from, ...next);
+            if (smooth) gl.uniform1i(made.beside, cloth.beside ?? 0);
             gl.uniform1f(made.fade, fade);
             gl.uniform1f(made.melt, melt);
             gl.uniform1f(made.lamps, lamps);

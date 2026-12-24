@@ -40,7 +40,7 @@ internal static class TileMapFixture
 		        types: [forest]
 		        on: grass
 		        cover:
-		          - { file: t/trees.png, variants: 2, frames: 2, shadow: 5, chance: 0.8 }
+		          - { file: t/trees.png, variants: 2, frames: 2, shadow: 5, stray: 5, chance: 0.8 }
 		      - id: village
 		        types: [village]
 		        on: grass
@@ -101,8 +101,8 @@ internal static class TileMapFixture
 		["s/house.png"] = Png(24, 24, (_, _) => House, (x, y) => x is 0 or 23 ? (byte)0x40 : x is 1 or 22 ? (byte)0xC0 : (byte)0xFF),
 	};
 
-	public static async Task<TileSet> SmoothAsync() =>
-		TileSet.Compile((await LoadedAsync(Manifest(sets: SmoothSet), SmoothPictures())).PackagedTileMaps.Single(), new TilePictureCodec()).Expect<TileSet>();
+	public static async Task<TileSet> SmoothAsync(string house = "") =>
+		TileSet.Compile((await LoadedAsync(Manifest(sets: SmoothSet.Replace("file: s/house.png,", $"file: s/house.png, {house}")), SmoothPictures())).PackagedTileMaps.Single(), new TilePictureCodec()).Expect<TileSet>();
 
 	public static Dictionary<string, byte[]> Pictures() => new()
 	{

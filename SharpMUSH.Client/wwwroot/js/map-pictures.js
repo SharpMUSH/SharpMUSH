@@ -322,7 +322,7 @@ function shaded(canvas) {
             const dye = made.dyers[smooth];
             for (const one of [made.sheet, made.cloth]) if (one) dye.free(one);
             made.sheet = bitmap && dye.sheet(bitmap);
-            made.cloth = bitmap && dye.cloth(bitmap.width, bitmap.height, 3);
+            made.cloth = bitmap && dye.cut(made.sheet);
             made.stamp = null;
         },
         colour(before, after, smooth) {
@@ -418,7 +418,7 @@ function shaded(canvas) {
         setAir(gl, made, light, now);
         over(made, light);
         gl.uniform1i(made.colours, 0);
-        gl.uniform2f(made.whole, made.sheet.width, made.sheet.height);
+        gl.uniform2f(made.whole, made.cloth.width, made.cloth.height);
         gl.uniform1f(made.soft, smooth ? 1 : 0);
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, made.cloth.texture);

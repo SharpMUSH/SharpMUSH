@@ -154,6 +154,9 @@ public sealed partial class TileSet
 
 	private sealed class Builder(PackageTileMapSpec spec, ITilePictureCodec codec)
 	{
+		/// <summary>The most of a picture's width that melts away from each side, at its foot.</summary>
+		private const float MaxSoft = 0.45f;
+
 		private readonly int _side = spec.Size;
 		private readonly Dictionary<string, TilePicture> _pictures = new(StringComparer.Ordinal);
 		private readonly Dictionary<int, byte> _numbers = [];
@@ -251,7 +254,64 @@ public sealed partial class TileSet
 				Problems.Add($"{cover.File} does not divide into {cover.Variants} across and {cover.Frames} down.");
 			else if (art.Width / cover.Variants > 3 * _side || art.Height / cover.Frames > 4 * _side)
 				Problems.Add($"{cover.File}: each picture may be at most {3 * _side} by {4 * _side} pixels.");
-			return new(cover, art);
+			return new(cover, cover.Soft > 0 && Problems.Count == 0 ? Softened(art, cover) : art);
+		}
+
+		/// <summary>
+		/// The picture with its sides melting away, further in the nearer they are to its foot: see-through in a smooth set,
+		/// and in a pixel set fewer and fewer pixels.
+		/// </summary>
+		private Art Softened(Art art, TileCoverSpec cover)
+		{
+			var (width, height) = (art.Width / cover.Variants, art.Height / cover.Frames);
+			var pixels = new int[art.Pixels.Length];
+			for (var top = 0; top < art.Height; top += height)
+			{
+				for (var left = 0; left < art.Width; left += width)
+				{
+					var deep = Depth(left, top);
+					var peak = Enumerable.Range(0, height).FirstOrDefault(y => Enumerable.Range(0, width).Any(x => art.At(left + x, top + y) != 0));
+					for (var y = peak; y < height; y++)
+					{
+						var down = (y - peak + 1f) / (height - peak);
+						var band = cover.Soft / 100f * MaxSoft * width * down * MathF.Sqrt(down);
+						for (var x = 0; x < width; x++)
+						{
+							if (art.At(left + x, top + y) is not (not 0 and var pixel)) continue;
+							var part = band < 1 ? 1 : Math.Clamp(deep[y * width + x] / band + 0.5f * TileNoise.Ragged(0, x * 3 * TileSet.LeastSide / _side, y * 2 * TileSet.LeastSide / _side), 0, 1);
+							part *= part * (3 - 2 * part);
+							pixels[(top + y) * art.Width + left + x] = spec.Smooth ? (int)((pixel >>> 24) * part + 0.5f) << 24 | (pixel & 0xffffff)
+								: part * 16 > TileDrawing.Dither[(y & 3) * 4 + (x & 3)] + 0.5f ? pixel : 0;
+						}
+					}
+				}
+			}
+
+			return new(art.Width, art.Height, pixels);
+
+			// How far each pixel is from the nearest outside the picture's outline, to its sides, above and at its foot.
+			float[] Depth(int left, int top)
+			{
+				var far = new float[width * height];
+				for (var y = 0; y < height; y++)
+					for (var x = 0; x < width; x++)
+						far[y * width + x] = art.At(left + x, top + y) == 0 ? 0 : Math.Min(Math.Min(From(x - 1, y, 1), From(x, y - 1, 1)), Math.Min(From(x - 1, y - 1, 1.414f), From(x + 1, y - 1, 1.414f)));
+				for (var y = height - 1; y >= 0; y--)
+				{
+					for (var x = width - 1; x >= 0; x--)
+					{
+						var at = y * width + x;
+						far[at] = Math.Min(far[at], From(x + 1, y, 1));
+						// Its foot melts too, half as far up.
+						far[at] = Math.Min(far[at], 2 * (height - y) - 1);
+						if (y < height - 1) far[at] = Math.Min(far[at], Math.Min(From(x, y + 1, 1), Math.Min(From(x - 1, y + 1, 1.414f), From(x + 1, y + 1, 1.414f))));
+					}
+				}
+
+				return far;
+
+				float From(int x, int y, float step) => x < 0 || x >= width || y < 0 ? step : far[y * width + x] + step;
+			}
 		}
 
 		private Art Tiles(string? file, int frames, bool texture = false, bool one = false)
