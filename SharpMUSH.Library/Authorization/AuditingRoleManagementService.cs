@@ -152,10 +152,12 @@ public sealed class AuditingRoleManagementService(
 		=> new(AuditTargetKinds.Category, $"{kind.ToString().ToLowerInvariant()}:{name}", name);
 
 	private static string Describe(RoleDraft draft)
-		=> $"priority {draft.Priority}; "
-			+ string.Join(", ", draft.Permissions.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => $"{p.Key}={p.Value}"))
-			+ (draft.Limits is not { Count: > 0 } limits ? ""
-				: "; " + string.Join(", ", limits.OrderBy(l => l.Key, StringComparer.Ordinal).Select(l => $"{l.Key}={ThrottleLimits.Format(l.Value)}")));
+	{
+		var permissions = string.Join(", ", draft.Permissions.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => $"{p.Key}={p.Value}"));
+		var limits = string.Join(", ", (draft.Limits ?? new Dictionary<string, uint>())
+			.OrderBy(l => l.Key, StringComparer.Ordinal).Select(l => $"{l.Key}={ThrottleLimits.Format(l.Value)}"));
+		return string.Join("; ", new[] { $"priority {draft.Priority}", permissions, limits }.Where(part => part.Length > 0));
+	}
 
 	private static string Describe(IReadOnlyCollection<string> scopes, PermissionState state, string? reach)
 		=> $"{state}: {string.Join(", ", scopes)}{(string.IsNullOrWhiteSpace(reach) ? "" : $" (reach {reach.Trim().ToLowerInvariant()})")}";

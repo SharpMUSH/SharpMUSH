@@ -108,6 +108,16 @@ public class ThrottleServiceTests
 	}
 
 	[Test]
+	public async Task WithNoLimitTheRecordNamesTheGamesCeiling()
+	{
+		var service = Service();
+		var throttle = await service.ForPlayerAsync(Player(7, (Role("storyteller", (ThrottleLimit.OutputLimit, 0)), RoleSource.Object)));
+		throttle.OutputTooLong();
+
+		await Assert.That(service.Recent().Single().Value).IsEqualTo((uint)ThrottleLimits.MaximumLength);
+	}
+
+	[Test]
 	public async Task ARecordIsForgottenAfterADay()
 	{
 		var service = Service();

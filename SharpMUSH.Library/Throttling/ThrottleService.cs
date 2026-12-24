@@ -176,7 +176,7 @@ public sealed class ThrottleService(
 
 	private void Refused(PlayerThrottle throttle, ThrottleLimit limit)
 	{
-		var value = throttle.Limits[limit].Value;
+		var value = throttle.Limits.Enforced(limit);
 		var now = clock.GetUtcNow();
 		bool tell;
 		var raise = 0;

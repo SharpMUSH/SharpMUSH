@@ -122,7 +122,7 @@ public sealed class PortalCommandService(
 		return throttle.TryLine(length) switch
 		{
 			null => null,
-			{ } limit => new InputThrottled(limit, throttle.Limits[limit].Value)
+			{ } limit => new InputThrottled(limit, throttle.Limits.Enforced(limit))
 		};
 	}
 
@@ -231,7 +231,7 @@ public sealed class PortalCommandService(
 				var throttle = await ThrottleOfAsync(actor);
 				var value = await parser.Push(ParserState.RootFor(actor) with
 				{
-					OutputLimit = throttle.Limits.OutputCeiling,
+					OutputLimit = throttle?.Limits.OutputCeiling ?? FunctionLimits.MaxOutputCodeUnits,
 					Throttle = throttle,
 					QueuedOutput = ran.Message
 				})
@@ -272,7 +272,7 @@ public sealed class PortalCommandService(
 			{
 				// The character's output ceiling, whoever the code runs as: it is the character's request.
 				var throttle = await ThrottleOfAsync(actor);
-				var asCharacter = ParserState.RootFor(actor) with { OutputLimit = throttle.Limits.OutputCeiling, Throttle = throttle };
+				var asCharacter = ParserState.RootFor(actor) with { OutputLimit = throttle?.Limits.OutputCeiling ?? FunctionLimits.MaxOutputCodeUnits, Throttle = throttle };
 				var arguments = new List<CallState>();
 				foreach (var argument in request.Arguments ?? [])
 				{
@@ -305,10 +305,9 @@ public sealed class PortalCommandService(
 		&& await mediator.Send(new GetObjectNodeQuery(self)) is AnySharpObject target
 		&& await permissions.Controls(character, target);
 
-	private async ValueTask<PlayerThrottle> ThrottleOfAsync(DBRef actor)
-		=> await mediator.Send(new GetObjectNodeQuery(actor)) is AnySharpObject character
-			? await throttles.ForPlayerAsync(character)
-			: throw new InvalidOperationException($"{actor} no longer exists.");
+	/// <summary>The character's throttle, or null when their own command destroyed them.</summary>
+	private async ValueTask<PlayerThrottle?> ThrottleOfAsync(DBRef actor)
+		=> await mediator.Send(new GetObjectNodeQuery(actor)) is AnySharpObject character ? await throttles.ForPlayerAsync(character) : null;
 
 	private static bool BudgetExpired() => ExecutionBudget.Current?.IsExpired == true;
 }

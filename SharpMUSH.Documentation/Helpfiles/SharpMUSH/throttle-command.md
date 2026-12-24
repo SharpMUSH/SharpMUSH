@@ -78,7 +78,7 @@ Output: guests may send 60 lines a minute, newcomers may send others 20000 chara
 
 A line that is too long, or one too many, is not run. A message past `output_rate` reaches no one. A function past `output_limit` returns `#-1 OUTPUT EXCEEDED MAXIMUM SIZE`, and the rest of the command stops. The player is told why, at most every ten seconds.
 
-Each time also shows in `@throttle/recent` and on the portal's Moderation page, and triggers `PLAYER\`THROTTLE` (see [player events]) at most once a minute for each player and limit.
+Each time also shows in `@throttle/recent` and on the portal's Moderation page, and triggers PLAYER\`THROTTLE (see [player events]) at most once a minute for each player and limit.
 
 ::: seealso
 - [throttle()]

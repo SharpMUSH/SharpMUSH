@@ -285,11 +285,11 @@
     private string InheritedLimit(ThrottleLimit limit)
         => _limits.FirstOrDefault(row => row.Limit == ThrottleLimits.NameOf(limit)) is { Source: not "player" } row ? ThrottleLimits.Format(row.Value) : "";
 
-    private string LimitSource(ThrottleLimit limit)
+    private string? LimitSource(ThrottleLimit limit)
         => _limits.FirstOrDefault(row => row.Limit == ThrottleLimits.NameOf(limit)) switch
         {
             { Source: "role" } row => Loc["ThrFromRole", row.Role ?? ""].Value,
-            { Source: "player" } => ThrottleLimits.NameOf(limit),
+            { Source: "player" } => null,
             _ => Loc["ThrFromConfig"].Value
         };
 

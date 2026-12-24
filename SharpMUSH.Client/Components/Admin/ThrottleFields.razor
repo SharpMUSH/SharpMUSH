@@ -13,7 +13,7 @@
             <input name="throttle-@name" class="throttle-input @(Values.IsValid(limit) ? "" : "is-invalid")" type="text" autocomplete="off"
                    value="@Values[limit]" placeholder="@Placeholder(limit)" aria-invalid="@(Values.IsValid(limit) ? "false" : "true")"
                    @oninput="@(e => Changed(limit, e.Value?.ToString()))" />
-            <span class="throttle-hint">@Loc["ThrRange", Number(ThrottleLimits.Minimum(limit)), Number(ThrottleLimits.Maximum(limit))]@(Source is null ? null : $" · {Source(limit)}")</span>
+            <span class="throttle-hint">@Loc["ThrRange", Number(ThrottleLimits.Minimum(limit)), Number(ThrottleLimits.Maximum(limit))]@(Source?.Invoke(limit) is { } source ? $" · {source}" : null)</span>
         </label>
     }
 </div>
@@ -25,8 +25,8 @@
     /// <summary>What an empty box shows: the value that applies when this one sets none.</summary>
     [Parameter] public Func<ThrottleLimit, string>? Inherited { get; set; }
 
-    /// <summary>Where the value that applies comes from, shown after the range.</summary>
-    [Parameter] public Func<ThrottleLimit, string>? Source { get; set; }
+    /// <summary>Where the value that applies comes from, shown after the range; null when it is the box's own.</summary>
+    [Parameter] public Func<ThrottleLimit, string?>? Source { get; set; }
 
     [Parameter] public EventCallback OnChanged { get; set; }
 

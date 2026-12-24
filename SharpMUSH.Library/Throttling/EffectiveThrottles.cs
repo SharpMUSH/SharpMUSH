@@ -48,5 +48,13 @@ public sealed record EffectiveThrottles(ThrottleSetting InputLimit, ThrottleSett
 	/// <summary>The most characters a function may produce: the limit, or the game's ceiling when there is none.</summary>
 	public int OutputCeiling => Ceiling(OutputLimit.Value);
 
+	/// <summary>The number <paramref name="limit"/> is held to: its value, or the game's ceiling for a length with no limit.</summary>
+	public uint Enforced(ThrottleLimit limit) => limit switch
+	{
+		ThrottleLimit.InputLimit => (uint)InputCeiling,
+		ThrottleLimit.OutputLimit => (uint)OutputCeiling,
+		_ => this[limit].Value
+	};
+
 	private static int Ceiling(uint value) => (int)(value == 0 ? ThrottleLimits.MaximumLength : Math.Min(value, ThrottleLimits.MaximumLength));
 }

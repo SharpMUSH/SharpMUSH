@@ -46,8 +46,7 @@ public sealed class ThrottleNoticeService(IThrottleService throttles, INotifySer
 
 	private async ValueTask DeliverAsync(ThrottleNotice notice)
 	{
-		// A function over output_limit has already returned its error where the player can see it.
-		if (notice.Tell && notice.Limit != ThrottleLimit.OutputLimit)
+		if (notice.Tell)
 		{
 			var text = NoticeMarkup.Message("GAME", TextFor(notice.Limit, notice.Value), NoticeKind.Warn);
 			if (notice.Player is { } player) await notify.Notify(player, text, sender: null);
