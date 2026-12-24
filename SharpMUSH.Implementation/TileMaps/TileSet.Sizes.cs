@@ -1,0 +1,124 @@
+namespace SharpMUSH.Implementation.TileMaps;
+
+public sealed partial class TileSet
+{
+	/// <summary>
+	/// The set at the smallest size whose tiles are at least <paramref name="detail"/> pixels: its own, or half that as often
+	/// as it can be. A map seen from far off needs no more, and takes fewer pictures.
+	/// </summary>
+	public TileSet At(int detail) => Halves && Side / 2 >= detail ? _half.Value.At(detail) : this;
+
+	/// <summary>Whether half this size keeps the middle of every place on a whole pixel.</summary>
+	private bool Halves => Side % 16 == 0 && Side / 2 >= LeastSide;
+
+	/// <summary>How far outside a picture a place of <paramref name="set"/> may reach into it: its edges, and what stands on it.</summary>
+	private static int ReachOf(TileSet set)
+	{
+		var reach = set.Side + set.Side / 4;
+		foreach (var cover in set.Grounds.SelectMany(ground => ground.Cover))
+		{
+			reach = Math.Max(reach, Math.Max(cover.Width / 2, cover.Height) + set.Side);
+			foreach (var light in cover.Spec.Light)
+				reach = Math.Max(reach, Math.Max(Math.Abs(light.X), Math.Abs(light.Y)) + light.Reach + set.Side);
+		}
+
+		return reach;
+	}
+
+	private TileSet Halved()
+	{
+		var half = new TileSet(Spec, $"{Version}/{Side / 2}", Side / 2) { Frames = Frames, Palettes = Palettes, WayKinds = WayKinds };
+		foreach (var (type, code) in _codes) half._codes[type] = code;
+		foreach (var (id, code) in _ids) half._ids[id] = code;
+		Shade.CopyTo(half.Shade, 0);
+		half.Layers = [.. Layers.Select(layer => new Layer
+		{
+			Tiles = Half(layer.Tiles, Side, Side),
+			Variants = layer.Variants,
+			Texture = layer.Texture,
+			Frames = layer.Frames,
+			Weights = layer.Weights,
+			Liquid = layer.Liquid,
+			Straight = layer.Straight,
+			Soft = layer.Soft,
+			Bank = Strip(layer.Bank),
+			Cliff = Strip(layer.Cliff),
+			Rim = Strip(layer.Rim),
+			RimShade = Strip(layer.RimShade),
+			Foam = Strip(layer.Foam, layer.Frames),
+			PatchTiles = layer.PatchTiles is { } patch ? Half(patch, Side, Side) : null,
+			Patch = layer.Patch,
+			DeepOf = layer.DeepOf,
+			Deep = layer.Deep,
+		})];
+		half.Grounds = [.. Grounds.Select(ground => new Ground(ground.Layer, [.. ground.Cover.Select(cover => new Cover(cover.Spec with
+		{
+			Shadow = (cover.Spec.Shadow + 1) / 2,
+			Light = [.. cover.Spec.Light.Select(light => new Library.Models.Packages.TileLight(light.X / 2, light.Y / 2, (light.Reach + 1) / 2))],
+		}, Half(cover.Picture, cover.Width, cover.Height)))]))];
+		half.Ways = [.. Ways.Select(way => way with
+		{
+			Spec = way.Spec with { Width = (way.Spec.Width + 1) / 2 },
+			Tile = Half(way.Tile, Side, Side),
+			Rim = Strip(way.Rim),
+		})];
+		half.Sheet = new(half.Grounds.SelectMany(ground => ground.Cover));
+		half.Reach = ReachOf(half);
+		return half;
+
+		Art? Strip(Art? strip, int frames = 1) => strip is null ? null : Half(strip, strip.Width, strip.Height / frames);
+	}
+
+	/// <summary>A picture at half its size. Each of the pictures in it, <paramref name="width"/> by <paramref name="height"/>, is halved apart from the rest and keeps its bottom row.</summary>
+	private Art Half(Art art, int width, int height)
+	{
+		var (columns, rows) = (art.Width / width, art.Height / height);
+		var (halfWidth, halfHeight) = ((width + 1) / 2, (height + 1) / 2);
+		var half = new Art(halfWidth * columns, halfHeight * rows, new int[halfWidth * columns * halfHeight * rows]);
+		Span<int> four = stackalloc int[4];
+		for (var y = 0; y < half.Height; y++)
+		{
+			for (var x = 0; x < half.Width; x++)
+			{
+				var (left, top) = (x % halfWidth * 2, y % halfHeight * 2 - height % 2);
+				for (var i = 0; i < 4; i++)
+				{
+					var (inX, inY) = (left + i % 2, top + i / 2);
+					four[i] = inX < width && inY >= 0 ? art.At(x / halfWidth * width + inX, y / halfHeight * height + inY) : 0;
+				}
+
+				half.Pixels[y * half.Width + x] = Smooth ? Mean(four) : Commonest(four);
+			}
+		}
+
+		return half;
+	}
+
+	private static int Mean(ReadOnlySpan<int> four)
+	{
+		var (alpha, red, green, blue) = (0, 0, 0, 0);
+		foreach (var pixel in four)
+		{
+			var weight = pixel >>> 24;
+			alpha += weight;
+			red += (pixel >> 16 & 255) * weight;
+			green += (pixel >> 8 & 255) * weight;
+			blue += (pixel & 255) * weight;
+		}
+
+		return alpha < 4 ? 0 : (alpha / 4) << 24 | red / alpha << 16 | green / alpha << 8 | blue / alpha;
+	}
+
+	private static int Commonest(ReadOnlySpan<int> four)
+	{
+		var (most, best) = (0, four[0]);
+		foreach (var pixel in four)
+		{
+			var count = four.Count(pixel);
+			// Half a picture's edge pixel is enough to show, so thin things do not vanish.
+			if (count > most || (count == most && best == 0)) (most, best) = (count, pixel);
+		}
+
+		return best;
+	}
+}

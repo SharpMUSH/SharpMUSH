@@ -29,13 +29,14 @@ public partial class PackageManifestService
 				continue;
 			}
 
-			if (kind is PackageKind.Theme or PackageKind.LayoutStyle or PackageKind.SoundPack or PackageKind.ThemeStyle)
+			if (PackageKindNames.ShipsOneBlock(kind))
 			{
 				issues.Add(PackageManifestIssue.Error(key, kind switch
 				{
 					PackageKind.Theme => $"A theme package styles the portal through each theme's 'stylesheet'. Remove '{key}'.",
 					PackageKind.LayoutStyle => $"A layout style package styles the portal through each layout style's 'stylesheet'. Remove '{key}'.",
 					PackageKind.ThemeStyle => $"A style pack styles the portal through each choice's 'stylesheet'. Remove '{key}'.",
+					PackageKind.TileMap => $"A tile map package ships tile sets only. Remove '{key}'.",
 					_ => $"A sound pack package ships sounds only. Remove '{key}'."
 				}));
 				continue;

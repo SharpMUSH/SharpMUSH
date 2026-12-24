@@ -15,8 +15,13 @@ public sealed class WorldMapSource(WorldStore store, IAttributeService attribute
 {
 	public ValueTask<Found<MapSpaceDto>> SpaceAsync(AnySharpObject map, CancellationToken ct) =>
 		ValueTask.FromResult<Found<MapSpaceDto>>(store.Map(map.Object().DBRef) is { } record
-			? new MapSpaceDto(record.Space, record.Left, record.Bottom, record.Right, record.Top, record.Levels)
+			? Leaning(map, new MapSpaceDto(record.Space, record.Left, record.Bottom, record.Right, record.Top, record.Levels))
 			: new NotFound());
+
+	private MapSpaceDto Leaning(AnySharpObject map, MapSpaceDto space) =>
+		MapSpaces.IsHex(space.Kind) && store.Lean(map.Object().DBRef, space.Kind) is var (least, most)
+			? space with { LeanLeast = least, LeanMost = most }
+			: space;
 
 	public async ValueTask<bool> HiddenAsync(AnySharpObject viewer, AnySharpObject map, int x, int y, int level, CancellationToken ct) =>
 		store.Window(map.Object().DBRef, level, x, y, x, y) is { } read

@@ -10683,4 +10683,154 @@
   <data name="NavPlayOpen" xml:space="preserve">
     <value>打开</value>
   </data>
+  <data name="NavMapTiles" xml:space="preserve">
+    <value>图块集</value>
+  </data>
+  <data name="NavMapTilesHelp" xml:space="preserve">
+    <value>图块集把地图上的地点画成图片。选择一个即可在应用之前先在地图上查看效果。</value>
+  </data>
+  <data name="NavMapTilesNone" xml:space="preserve">
+    <value>尚未安装图块集。安装图块地图软件包后，可把这张地图的地点画成图片。</value>
+  </data>
+  <data name="NavMapTilesInherited" xml:space="preserve">
+    <value>与所在的上级地图相同</value>
+  </data>
+  <data name="NavMapTilesPlain" xml:space="preserve">
+    <value>简洁</value>
+  </data>
+  <data name="NavMapPalette" xml:space="preserve">
+    <value>颜色</value>
+  </data>
+  <data name="NavMapPaletteOwn" xml:space="preserve">
+    <value>图块集自带</value>
+  </data>
+  <data name="NavMapPaletteCode" xml:space="preserve">
+    <value>由软代码决定</value>
+  </data>
+  <data name="NavMapPaletteCodeLabel" xml:space="preserve">
+    <value>软代码</value>
+  </data>
+  <data name="NavMapPaletteCodeHelp" xml:space="preserve">
+    <value>为每位查看者给出调色板的标识，例如 night。%# 是查看者。</value>
+  </data>
+  <data name="NavMapPalettes" xml:space="preserve">
+    <value>自定义配色</value>
+  </data>
+  <data name="NavMapPalettesHelp" xml:space="preserve">
+    <value>更改图块集的颜色和地图上的光照，并以一个名称保存在此地图上。</value>
+  </data>
+  <data name="NavMapPaletteName" xml:space="preserve">
+    <value>新配色的名称</value>
+  </data>
+  <data name="NavMapPaletteNew" xml:space="preserve">
+    <value>创建</value>
+  </data>
+  <data name="NavMapPaletteTaken" xml:space="preserve">
+    <value>已有名为 {0} 的配色。</value>
+  </data>
+  <data name="NavMapPaletteClose" xml:space="preserve">
+    <value>关闭</value>
+  </data>
+  <data name="NavMapPaletteUnread" xml:space="preserve">
+    <value>无法读取 {0}：{1}</value>
+  </data>
+  <data name="NavMapPaletteCalled" xml:space="preserve">
+    <value>软代码用 {0} 称呼此配色。</value>
+  </data>
+  <data name="NavMapPaletteFrom" xml:space="preserve">
+    <value>基于</value>
+  </data>
+  <data name="NavMapPaletteBrightness" xml:space="preserve">
+    <value>亮度</value>
+  </data>
+  <data name="NavMapPaletteContrast" xml:space="preserve">
+    <value>对比度</value>
+  </data>
+  <data name="NavMapPaletteSaturation" xml:space="preserve">
+    <value>饱和度</value>
+  </data>
+  <data name="NavMapPaletteHue" xml:space="preserve">
+    <value>色相偏移</value>
+  </data>
+  <data name="NavMapPaletteShadows" xml:space="preserve">
+    <value>暗部着色</value>
+  </data>
+  <data name="NavMapPaletteHighlights" xml:space="preserve">
+    <value>亮部着色</value>
+  </data>
+  <data name="NavMapPaletteNoLean" xml:space="preserve">
+    <value>不着色</value>
+  </data>
+  <data name="NavMapPaletteStrength" xml:space="preserve">
+    <value>着色强度</value>
+  </data>
+  <data name="NavMapPaletteLight" xml:space="preserve">
+    <value>光照</value>
+  </data>
+  <data name="NavMapPaletteGlow" xml:space="preserve">
+    <value>灯光和亮处的辉光</value>
+  </data>
+  <data name="NavMapPaletteClouds" xml:space="preserve">
+    <value>云影</value>
+  </data>
+  <data name="NavMapPaletteMist" xml:space="preserve">
+    <value>薄雾</value>
+  </data>
+  <data name="NavMapPaletteBlur" xml:space="preserve">
+    <value>近处和远处虚化（3D 视图）</value>
+  </data>
+  <data name="NavMapPaletteSwap" xml:space="preserve">
+    <value>更改单个颜色</value>
+  </data>
+  <data name="NavMapPaletteSwapHelp" xml:space="preserve">
+    <value>点击一种颜色即可另选。它的阴影随之改变，滑块不影响它。</value>
+  </data>
+  <data name="NavMapPalettePutBack" xml:space="preserve">
+    <value>恢复 {0}</value>
+  </data>
+  <data name="NavMapPaletteOnly" xml:space="preserve">
+    <value>仅使用一组颜色</value>
+  </data>
+  <data name="NavMapPaletteOnlyLabel" xml:space="preserve">
+    <value>颜色，例如 #0f380f #8bac0f</value>
+  </data>
+  <data name="NavMapPaletteOnlyHelp" xml:space="preserve">
+    <value>地图上的每种颜色都变为列表中最接近的颜色。留空则可使用任何颜色。</value>
+  </data>
+  <data name="NavMapPaletteOnlyWrong" xml:space="preserve">
+    <value>{0} 不是像 #3a5f8c 这样的颜色。</value>
+  </data>
+  <data name="NavMapPaletteOnlyMany" xml:space="preserve">
+    <value>列表最多可有 {0} 种颜色。</value>
+  </data>
+  <data name="NavMapPaletteDelete" xml:space="preserve">
+    <value>删除此配色</value>
+  </data>
+  <data name="NavMapNewLook" xml:space="preserve">
+    <value>换个样子</value>
+  </data>
+  <data name="NavMapNewLookHelp" xml:space="preserve">
+    <value>“换个样子”会重新绘制同样的地点，树木、房屋和花朵会出现在别的位置。</value>
+  </data>
+  <data name="NavMapSettingsTile" xml:space="preserve">
+    <value>绘制为</value>
+  </data>
+  <data name="NavMapSettingsNoTile" xml:space="preserve">
+    <value>由图块集决定</value>
+  </data>
+  <data name="PkgKindTileMap" xml:space="preserve">
+    <value>图块地图</value>
+  </data>
+  <data name="PkgUninstallTileMapBody" xml:space="preserve">
+    <value>它的图块集会从地图设置中移除，使用它们的地图将以简洁方式绘制。</value>
+  </data>
+  <data name="PkgTileMapsCount" xml:space="preserve">
+    <value>图块集（{0}）</value>
+  </data>
+  <data name="PkgTileMapsSub" xml:space="preserve">
+    <value>软件包安装的图块集。地图设置会提供它们来绘制地点。</value>
+  </data>
+  <data name="PkgTileMapBlocked" xml:space="preserve">
+    <value>图块集</value>
+  </data>
 </root>

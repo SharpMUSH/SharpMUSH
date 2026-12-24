@@ -1,0 +1,130 @@
+using SharpMUSH.Implementation.TileMaps;
+using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Models.Packages;
+using SharpMUSH.Library.Services;
+using SharpMUSH.Library.Services.Interfaces;
+using SharpMUSH.Server.Services;
+using SkiaSharp;
+
+namespace SharpMUSH.Tests.Packages;
+
+/// <summary>A small tile map package with pictures made here, each ground and way in colours of its own so a test can tell them apart.</summary>
+internal static class TileMapFixture
+{
+	public const uint Water = 0x2040A0, Deep = 0x102060, Grass = 0x40A040, Flower = 0xF0E060, Rock = 0x807870, Road = 0xC0A060, Plank = 0x705030,
+		Trunk = 0x104010, House = 0xA04030, Window = 0x203050, Bank = 0x604020;
+
+	public static string Manifest(string version = "1.0.0", string format = "\"1.33\"", string? sets = null, string extra = "") => $"""
+		format: {format}
+		package: small-land
+		title: Small land
+		version: {version}
+		kind: tile_map
+		license: CC0-1.0
+		{extra}
+		tile_maps:
+		{sets ?? Set("land", "Land")}
+		""";
+
+	public static string Set(string id, string name) => $$"""
+		  - id: {{id}}
+		    name: {{name}}
+		    ground:
+		      - { id: water, types: [water, sea], tiles: t/water.png, frames: 2, liquid: true, deep: t/deep.png }
+		      - id: grass
+		        types: [grass]
+		        tiles: t/grass.png
+		        bank: t/bank.png
+		        patch: { tiles: t/flowers.png, size: 4, chance: 0.3 }
+		      - id: forest
+		        types: [forest]
+		        on: grass
+		        cover:
+		          - { file: t/trees.png, variants: 2, frames: 2, shadow: 5, chance: 0.8 }
+		      - id: village
+		        types: [village]
+		        on: grass
+		        cover:
+		          - { file: t/house.png, light: [[0, -4, 24]] }
+		      - { id: rock, types: [mountain], tiles: t/rock.png }
+		    ways:
+		      - { id: road, types: [road], joins: [village], tiles: t/road.png, width: 8 }
+		      - { id: bridge, types: [road], over: [water], tiles: t/bridge.png, width: 8 }
+		    palettes:
+		      - { id: autumn, name: Autumn, colours: t/autumn.png }
+		      - { id: night, name: Night, colours: t/windows.png, night: true }
+		""";
+
+	/// <summary>A smooth set, 32 pixels to a tile: water that moves, grass with a soft edge, and a house with a soft edge and a lamp.</summary>
+	public const string SmoothSet = """
+		  - id: painted
+		    name: Painted
+		    style: smooth
+		    size: 32
+		    light: { clouds: 20 }
+		    ground:
+		      - { id: water, types: [water], tiles: s/water.png, texture: true, frames: 2, liquid: true }
+		      - { id: grass, types: [grass], tiles: s/grass.png, texture: true, soft: 60 }
+		      - id: village
+		        types: [village]
+		        on: grass
+		        cover:
+		          - { file: s/house.png, light: [[0, -8, 40]] }
+		    palettes:
+		      - { id: dusk, name: Dusk, grade: { brightness: -40 }, light: { glow: 50 } }
+		      - { id: night, name: Night, night: true }
+		""";
+
+	/// <summary>Pictures of <see cref="SmoothSet"/>.</summary>
+	public static Dictionary<string, byte[]> SmoothPictures() => new()
+	{
+		["s/water.png"] = Png(32, 64, (_, y) => y < 32 ? Water : 0x3050B0),
+		["s/grass.png"] = Png(64, 64, (x, y) => (x / 8 + y / 8) % 2 == 0 ? Grass : 0x389038),
+		["s/house.png"] = Png(24, 24, (_, _) => House, (x, y) => x is 0 or 23 ? (byte)0x40 : x is 1 or 22 ? (byte)0xC0 : (byte)0xFF),
+	};
+
+	public static async Task<TileSet> SmoothAsync() =>
+		TileSet.Compile((await LoadedAsync(Manifest(sets: SmoothSet), SmoothPictures())).PackagedTileMaps.Single(), new TilePictureCodec()).Expect<TileSet>();
+
+	public static Dictionary<string, byte[]> Pictures() => new()
+	{
+		["t/water.png"] = Png(16, 32, (x, y) => (x + y) % 7 == 0 ? 0x3050B0 : Water),
+		["t/deep.png"] = Png(16, 32, (_, _) => Deep),
+		["t/grass.png"] = Png(32, 16, (x, y) => (x * 3 + y) % 11 == 0 ? 0x389038 : Grass),
+		["t/bank.png"] = Png(8, 3, (_, _) => Bank),
+		["t/flowers.png"] = Png(16, 16, (x, y) => x % 4 == 0 && y % 4 == 0 ? Flower : Grass),
+		["t/trees.png"] = Png(32, 40, (x, y) => x % 16 is > 3 and < 12 && y % 20 > 3 ? Trunk : null),
+		["t/house.png"] = Png(14, 14, (x, y) => x is > 5 and < 8 && y is > 5 and < 9 ? Window : House),
+		["t/rock.png"] = Png(16, 16, (_, _) => Rock),
+		["t/road.png"] = Png(16, 16, (_, _) => Road),
+		["t/bridge.png"] = Png(16, 16, (_, _) => Plank),
+		["t/autumn.png"] = Png(1, 2, (_, y) => y == 0 ? Grass : 0xB08030),
+		["t/windows.png"] = Png(1, 2, (_, y) => y == 0 ? Window : 0xFFE080),
+	};
+
+	/// <summary>A PNG of the colour <paramref name="at"/> gives each pixel, <c>0xrrggbb</c>, see-through where it gives none, and as solid as <paramref name="alpha"/> says.</summary>
+	public static byte[] Png(int width, int height, Func<int, int, uint?> at, Func<int, int, byte>? alpha = null)
+	{
+		using var bitmap = new SKBitmap(width, height, SKColorType.Rgba8888, SKAlphaType.Unpremul);
+		for (var y = 0; y < height; y++)
+			for (var x = 0; x < width; x++)
+				bitmap.SetPixel(x, y, at(x, y) is { } colour ? new SKColor((uint)(alpha?.Invoke(x, y) ?? 0xFF) << 24 | colour) : SKColors.Empty);
+		using var data = bitmap.Encode(SKEncodedImageFormat.Png, 100);
+		return data.ToArray();
+	}
+
+	public static PackageManifestResult<ParsedPackageManifest> Parse(string yaml) => new PackageManifestService().ParseManifest(yaml);
+
+	public static async Task<PackageManifest> LoadedAsync(string? yaml = null, Dictionary<string, byte[]>? pictures = null) =>
+		(await PackageThemeFiles.LoadAsync(Parse(yaml ?? Manifest()).Expect<ParsedPackageManifest>().Manifest, new Files(pictures ?? Pictures())))
+			.Expect<PackageManifest>();
+
+	public static async Task<TileSet> CompiledAsync() =>
+		TileSet.Compile((await LoadedAsync()).PackagedTileMaps.Single(), new TilePictureCodec()).Expect<TileSet>();
+
+	internal sealed class Files(Dictionary<string, byte[]> files) : IPackageFileSource
+	{
+		public Task<byte[]?> ReadFileAsync(string path, CancellationToken cancellationToken = default) =>
+			Task.FromResult(files.TryGetValue(path, out var bytes) ? bytes : null);
+	}
+}

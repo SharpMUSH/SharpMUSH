@@ -447,6 +447,36 @@ public class MapPlanTests
 	}
 
 	[Test]
+	public async Task ATileSetIsAnAttributeOfTheMapAndClearingItShowsTheOneAround()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])) with { Tiles = new("land/snow") { OwnSet = "land/snow", InheritedSet = "land/overworld" } });
+
+		plan.SetTiles("");
+		await Assert.That(plan.Preview().Tiles!.Set).IsEqualTo("land/overworld");
+		plan.SetTiles(MapPlan.NoTiles);
+		await Assert.That(plan.Preview().Tiles!.Set).IsNull();
+		plan.SetTiles("land/sand");
+		plan.SetPalette("night");
+		plan.SetSeed(41);
+
+		await Assert.That(plan.Preview().Tiles).IsEqualTo(new MapTilesDto("land/sand") { OwnSet = "land/sand", InheritedSet = "land/overworld", OwnPalette = "night", Seed = 41 });
+		await Assert.That(plan.Changes.SelectMany(Commands)).IsEquivalentTo(["&MAP`TILES #50=land/sand", "&MAP`PALETTE #50=night", "&MAP`SEED #50=41"]);
+	}
+
+	[Test]
+	public async Task ALegendTypeIsDrawnAsAGroundOfTheTileSetAndKeepsItWhenNoneIsOffered()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])) with { Legend = [new("jungle", "Jungle", null, null) { Tile = "forest" }] });
+
+		plan.SetLegend("jungle", "Deep jungle", "", "");
+		await Assert.That(plan.Preview().Legend.Single().Tile).IsEqualTo("forest");
+		plan.SetLegend("jungle", "", "", "", "Swamp");
+
+		await Assert.That(plan.Preview().Legend.Single().Tile).IsEqualTo("swamp");
+		await Assert.That(Commands(plan.Changes.Single())).Contains("&MAP`LEGEND`JUNGLE`TILE #50=Swamp");
+	}
+
+	[Test]
 	public async Task TheMapsOwnSettingsAreItsAttributesAndShowInThePreview()
 	{
 		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])) with { Legend = [new("water", "Water", "blue", "~")] });

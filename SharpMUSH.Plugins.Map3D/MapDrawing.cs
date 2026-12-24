@@ -20,7 +20,16 @@ public sealed record DrawnExit(string A, string B, bool Both, bool Over = false)
 public sealed record DrawnPicture(string? Url, double W, double H);
 
 /// <summary>How the places of one look are drawn: their tone's custom property, their icon, and what they are called.</summary>
-public sealed record DrawnKind(string Label, string? Token, string? Svg, string? Glyph);
+/// <param name="Type">The terrain type, by which a tile set says which places it draws.</param>
+public sealed record DrawnKind(string Type, string Label, string? Token, string? Svg, string? Glyph);
+
+/// <summary>
+/// One level's tile pictures in the palette its map asks for. Their corner 0, 0 is at <paramref name="X"/>, <paramref name="Y"/>
+/// in drawing units, and one of their pixels is <paramref name="Across"/> by <paramref name="Down"/> of them.
+/// </summary>
+/// <param name="Types">The terrain types they draw.</param>
+public sealed record DrawnPictures(double X, double Y, double Across, double Down, int Side, bool Smooth, MapPaletteDto Palette,
+	IReadOnlyList<string> Types, IReadOnlyList<MapPictureDto> Pictures, MapStandingDto? Standing);
 
 /// <summary>One level's places. A place is four numbers in <paramref name="Cells"/>: x, y, its look in <paramref name="Palette"/>, and <see cref="PlaceFlags"/>.</summary>
 public sealed record DrawnPlaces(int Level, IReadOnlyList<DrawnKind> Palette, IReadOnlyList<int> Cells, IReadOnlyList<DrawnName> Names,
@@ -148,7 +157,7 @@ public static class MapDrawing
 				index = looks[look] = palette.Count;
 				var kind = legend.GetValueOrDefault(cell.Type);
 				var (svg, glyph) = Icon(host, cell.Icon ?? kind?.Icon);
-				palette.Add(new DrawnKind(cell.Label ?? kind?.Label ?? cell.Type, host.ToneToken(cell.Tone ?? kind?.Tone), svg, glyph));
+				palette.Add(new DrawnKind(cell.Type, cell.Label ?? kind?.Label ?? cell.Type, host.ToneToken(cell.Tone ?? kind?.Tone), svg, glyph));
 			}
 
 			var stands = cell.Room is { } room && rooms.Contains(room);
@@ -161,6 +170,29 @@ public static class MapDrawing
 			[.. cells.Walls.Select(wall => new DrawnWall(wall.X, wall.Y, wall.Side, wall.Kind))],
 			[.. cells.Links.Select(link => new DrawnLink(link.X, link.Y, link.ToX, link.ToY, link.ToZ, link.Kind))]);
 	}
+
+	/// <summary>The most tile pictures of the level on show, and of all the others together: what a phone's graphics memory holds.</summary>
+	public const int MostPictures = 48, MostOthers = 48;
+
+	/// <summary>
+	/// The size to ask a level's tile pictures for, in pixels of a place: <paramref name="wanted"/>, halved until a window
+	/// <paramref name="width"/> by <paramref name="height"/> places takes no more pictures than the level may have.
+	/// </summary>
+	public static int Detail(int wanted, int width, int height, bool chosen, int levels)
+	{
+		var most = chosen ? MostPictures : Math.Max(1, MostOthers / Math.Max(1, levels - 1));
+		while (wanted > 16 && Side(width) * Side(height) > most) wanted /= 2;
+		return wanted;
+
+		double Side(int places) => Math.Ceiling((double)places * wanted / MapPicturesDto.PictureSide);
+	}
+
+	public static DrawnPictures Pictures(MapViewPictures read) => new(read.X, read.Y, read.Across, read.Down, read.Pictures.Side, read.Pictures.Smooth,
+		Palette(read.Pictures), read.Pictures.Types, read.Pictures.Pictures, read.Pictures.Standing);
+
+	/// <summary>The palette the map asks for, for this reader.</summary>
+	public static MapPaletteDto Palette(MapPicturesDto pictures) =>
+		pictures.Palettes.FirstOrDefault(palette => palette.Id == pictures.Palette) ?? pictures.Palettes[0];
 
 	/// <summary>What is written over a place: its name, with its badge and how many are there; null when it has none of them.</summary>
 	private static string? Name(MapCellDto cell)

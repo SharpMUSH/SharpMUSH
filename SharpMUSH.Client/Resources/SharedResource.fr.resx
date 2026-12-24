@@ -9997,4 +9997,154 @@
   <data name="NavPlayOpen" xml:space="preserve">
     <value>Ouvrir</value>
   </data>
+  <data name="NavMapTiles" xml:space="preserve">
+    <value>Jeu de tuiles</value>
+  </data>
+  <data name="NavMapTilesHelp" xml:space="preserve">
+    <value>Un jeu de tuiles dessine les lieux de la carte en images. Choisissez-en un pour le voir sur la carte avant de l'appliquer.</value>
+  </data>
+  <data name="NavMapTilesNone" xml:space="preserve">
+    <value>Aucun jeu de tuiles n'est installé. Installez un paquet de carte en tuiles pour dessiner les lieux de cette carte en images.</value>
+  </data>
+  <data name="NavMapTilesInherited" xml:space="preserve">
+    <value>Comme la carte qui l'entoure</value>
+  </data>
+  <data name="NavMapTilesPlain" xml:space="preserve">
+    <value>Simple</value>
+  </data>
+  <data name="NavMapPalette" xml:space="preserve">
+    <value>Couleurs</value>
+  </data>
+  <data name="NavMapPaletteOwn" xml:space="preserve">
+    <value>Celles du jeu</value>
+  </data>
+  <data name="NavMapPaletteCode" xml:space="preserve">
+    <value>Décidées par softcode</value>
+  </data>
+  <data name="NavMapPaletteCodeLabel" xml:space="preserve">
+    <value>Softcode</value>
+  </data>
+  <data name="NavMapPaletteCodeHelp" xml:space="preserve">
+    <value>Donne l'identifiant d'une palette pour chaque personne, par exemple night. %# est la personne qui regarde.</value>
+  </data>
+  <data name="NavMapPalettes" xml:space="preserve">
+    <value>Vos propres couleurs</value>
+  </data>
+  <data name="NavMapPalettesHelp" xml:space="preserve">
+    <value>Modifiez les couleurs du jeu de tuiles et la lumière sur la carte, et gardez le résultat sur cette carte sous un nom.</value>
+  </data>
+  <data name="NavMapPaletteName" xml:space="preserve">
+    <value>Nom des nouvelles couleurs</value>
+  </data>
+  <data name="NavMapPaletteNew" xml:space="preserve">
+    <value>Créer</value>
+  </data>
+  <data name="NavMapPaletteTaken" xml:space="preserve">
+    <value>Des couleurs nommées {0} existent déjà.</value>
+  </data>
+  <data name="NavMapPaletteClose" xml:space="preserve">
+    <value>Fermer</value>
+  </data>
+  <data name="NavMapPaletteUnread" xml:space="preserve">
+    <value>{0} est illisible : {1}</value>
+  </data>
+  <data name="NavMapPaletteCalled" xml:space="preserve">
+    <value>Le softcode appelle ces couleurs {0}.</value>
+  </data>
+  <data name="NavMapPaletteFrom" xml:space="preserve">
+    <value>Partir de</value>
+  </data>
+  <data name="NavMapPaletteBrightness" xml:space="preserve">
+    <value>Luminosité</value>
+  </data>
+  <data name="NavMapPaletteContrast" xml:space="preserve">
+    <value>Contraste</value>
+  </data>
+  <data name="NavMapPaletteSaturation" xml:space="preserve">
+    <value>Saturation</value>
+  </data>
+  <data name="NavMapPaletteHue" xml:space="preserve">
+    <value>Décaler toutes les teintes</value>
+  </data>
+  <data name="NavMapPaletteShadows" xml:space="preserve">
+    <value>Teinter les parties sombres</value>
+  </data>
+  <data name="NavMapPaletteHighlights" xml:space="preserve">
+    <value>Teinter les parties claires</value>
+  </data>
+  <data name="NavMapPaletteNoLean" xml:space="preserve">
+    <value>Sans teinte</value>
+  </data>
+  <data name="NavMapPaletteStrength" xml:space="preserve">
+    <value>Force de la teinte</value>
+  </data>
+  <data name="NavMapPaletteLight" xml:space="preserve">
+    <value>Lumière</value>
+  </data>
+  <data name="NavMapPaletteGlow" xml:space="preserve">
+    <value>Halo des lampes et points clairs</value>
+  </data>
+  <data name="NavMapPaletteClouds" xml:space="preserve">
+    <value>Ombres des nuages</value>
+  </data>
+  <data name="NavMapPaletteMist" xml:space="preserve">
+    <value>Brume</value>
+  </data>
+  <data name="NavMapPaletteBlur" xml:space="preserve">
+    <value>Flou du proche et du lointain (vue 3D)</value>
+  </data>
+  <data name="NavMapPaletteSwap" xml:space="preserve">
+    <value>Changer des couleurs une à une</value>
+  </data>
+  <data name="NavMapPaletteSwapHelp" xml:space="preserve">
+    <value>Cliquez sur une couleur pour en choisir une autre. Son ombre la suit, et les curseurs n’y touchent pas.</value>
+  </data>
+  <data name="NavMapPalettePutBack" xml:space="preserve">
+    <value>Rétablir {0}</value>
+  </data>
+  <data name="NavMapPaletteOnly" xml:space="preserve">
+    <value>N’utiliser qu’une liste de couleurs</value>
+  </data>
+  <data name="NavMapPaletteOnlyLabel" xml:space="preserve">
+    <value>Couleurs, par exemple #0f380f #8bac0f</value>
+  </data>
+  <data name="NavMapPaletteOnlyHelp" xml:space="preserve">
+    <value>Chaque couleur de la carte devient la plus proche de la liste. Laissez vide pour toutes les couleurs.</value>
+  </data>
+  <data name="NavMapPaletteOnlyWrong" xml:space="preserve">
+    <value>{0} n’est pas une couleur comme #3a5f8c.</value>
+  </data>
+  <data name="NavMapPaletteOnlyMany" xml:space="preserve">
+    <value>Une liste compte {0} couleurs au plus.</value>
+  </data>
+  <data name="NavMapPaletteDelete" xml:space="preserve">
+    <value>Supprimer ces couleurs</value>
+  </data>
+  <data name="NavMapNewLook" xml:space="preserve">
+    <value>Nouvel aspect</value>
+  </data>
+  <data name="NavMapNewLookHelp" xml:space="preserve">
+    <value>Nouvel aspect redessine les mêmes lieux avec les arbres, les maisons et les fleurs à d'autres endroits.</value>
+  </data>
+  <data name="NavMapSettingsTile" xml:space="preserve">
+    <value>Dessiné comme</value>
+  </data>
+  <data name="NavMapSettingsNoTile" xml:space="preserve">
+    <value>Le jeu décide</value>
+  </data>
+  <data name="PkgKindTileMap" xml:space="preserve">
+    <value>Carte en tuiles</value>
+  </data>
+  <data name="PkgUninstallTileMapBody" xml:space="preserve">
+    <value>Ses jeux de tuiles quittent les réglages des cartes, et les cartes qui les utilisent sont dessinées simplement.</value>
+  </data>
+  <data name="PkgTileMapsCount" xml:space="preserve">
+    <value>Jeux de tuiles ({0})</value>
+  </data>
+  <data name="PkgTileMapsSub" xml:space="preserve">
+    <value>Jeux de tuiles installés par le paquet. Les réglages d'une carte les proposent pour dessiner ses lieux.</value>
+  </data>
+  <data name="PkgTileMapBlocked" xml:space="preserve">
+    <value>Jeu de tuiles</value>
+  </data>
 </root>

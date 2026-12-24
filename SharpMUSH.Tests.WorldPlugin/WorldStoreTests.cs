@@ -131,6 +131,23 @@ public class WorldStoreTests
 	}
 
 	[Test]
+	[Arguments("hex", false)]
+	[Arguments("pointy-hex", true)]
+	public async Task AHexMapSaysHowFarItsPlacesReachTheWayItLeans(string space, bool pointy)
+	{
+		await _store.CreateAsync(Map, space);
+		await Assert.That(_store.Lean(Map, space)).IsNull().Because("nothing is painted");
+		// Upright on the screen: every column (or row) of a leaning grid starts half a hexagon further back.
+		for (var across = 0; across < 80; across += 2)
+		{
+			if (pointy) await _store.PaintAsync(Map, 0, -across / 2, across, 40 - across / 2, across, "grass");
+			else await _store.PaintAsync(Map, 0, across, -across / 2, across, 40 - across / 2, "grass");
+		}
+
+		await Assert.That(_store.Lean(Map, space)).IsEqualTo((0, 80));
+	}
+
+	[Test]
 	public async Task AGraphPlaceKeepsItsWaysByNameAndTheyGoWithTheMap()
 	{
 		await _store.CreateAsync(Map, "graph");

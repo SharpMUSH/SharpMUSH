@@ -240,6 +240,61 @@ public class WorldMapReaderTests
 		}
 	}
 
+	private WorldMapReader Stored(int mapNumber) => new(_mediator, _permissions, _reality, _attributes, _connections,
+		[new StoredPlaces(mapNumber, MapSpaces.Square)]);
+
+	[Test]
+	public async Task AMapTakesItsTileSetFromTheNearestMapAroundIt()
+	{
+		var world = Map(50, "World", MapKinds.Coordinates);
+		var wilds = Map(51, "Wilds", MapKinds.Coordinates);
+		Zone(wilds, world);
+		_values[(50, WorldMapReader.TilesAttribute)] = "small-land/land";
+		_values[(50, WorldMapReader.PaletteAttribute)] = "night";
+		_values[(50, WorldMapReader.SeedAttribute)] = "12";
+		_values[(51, "MAP`LEGEND`SWAMP`TILE")] = "Forest";
+		_values[(51, "MAP`LEGEND`SWAMP`TONE")] = "ok";
+
+		var tiled = (await Stored(51).TiledAsync(_viewer, 51, default, default)).Expect<TiledMap>();
+
+		await Assert.That(tiled.Set).IsEqualTo("small-land/land");
+		await Assert.That(tiled.PaletteFrom!.Object().DBRef.Number).IsEqualTo(50);
+		await Assert.That(tiled.Seed).IsEqualTo(0).Because("a seed is each map's own");
+
+		_values[(51, WorldMapReader.TilesAttribute)] = WorldMapReader.NoTiles;
+		await Assert.That(await Stored(51).TiledAsync(_viewer, 51, default, default) is NotFound).IsTrue().Because("'none' draws this map plain whatever is around it");
+	}
+
+	[Test]
+	public async Task AMapNoSourceStoresIsNotDrawnWithTiles()
+	{
+		Map(50, "World", MapKinds.Coordinates);
+		_values[(50, WorldMapReader.TilesAttribute)] = "small-land/land";
+
+		await Assert.That(await Reader.TiledAsync(_viewer, 50, default, default) is NotFound).IsTrue();
+		await Assert.That((await Reader.ReadAsync(_viewer, 50, default)).Expect<MapDto>().Tiles).IsNull();
+	}
+
+	[Test]
+	public async Task OnlyWhoEditsAMapIsToldItsTileSettings()
+	{
+		var map = Map(50, "World", MapKinds.Coordinates);
+		_values[(50, WorldMapReader.TilesAttribute)] = "small-land/land";
+		_values[(50, WorldMapReader.PaletteAttribute)] = "[u(here/season)]";
+		_values[(50, WorldMapReader.SeedAttribute)] = "7";
+
+		var seen = (await Stored(50).ReadAsync(_viewer, 50, default)).Expect<MapDto>().Tiles!;
+		_permissions.Controls(_viewer, map).Returns(true);
+		var edited = (await Stored(50).ReadAsync(_viewer, 50, default)).Expect<MapDto>().Tiles!;
+
+		var tried = (await Stored(50).TiledAsync(_viewer, 50, new("small-land/isles", 9), default)).Expect<TiledMap>();
+		await Assert.That((tried.Set, tried.Seed)).IsEqualTo(("small-land/isles", 9)).Because("a builder may try a look before setting it");
+		_permissions.Controls(_viewer, map).Returns(false);
+		await Assert.That((await Stored(50).TiledAsync(_viewer, 50, new("small-land/isles", 9), default)).Expect<TiledMap>().Set).IsEqualTo("small-land/land");
+		await Assert.That((seen.Set, seen.OwnPalette)).IsEqualTo(("small-land/land", null));
+		await Assert.That((edited.OwnSet, edited.OwnPalette, edited.Seed)).IsEqualTo(("small-land/land", "[u(here/season)]", 7));
+	}
+
 	[Test]
 	public async Task AMapASourceStoresSaysItsSpace()
 	{

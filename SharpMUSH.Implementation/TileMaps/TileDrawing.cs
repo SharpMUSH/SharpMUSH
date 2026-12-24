@@ -1,0 +1,465 @@
+namespace SharpMUSH.Implementation.TileMaps;
+
+/// <summary>
+/// Draws a rectangle of a map with a tile set. Every pixel is worked out from the places near it alone, so two pictures
+/// that meet always match, and a picture may be drawn again at any time and come out the same.
+/// </summary>
+/// <remarks>
+/// The ground at a pixel is shared between the places whose centres surround it: four on a square map, three on a hex one.
+/// What stands where, and where ways run, is settled here; <see cref="PixelDrawing"/> and <see cref="SmoothDrawing"/> each
+/// paint it in their own style.
+/// </remarks>
+public abstract class TileDrawing
+{
+	/// <summary>How far ragged edges stray, on land and on liquid.</summary>
+	private protected const float LandStray = 0.16f, LiquidStray = 0.10f;
+
+	private static readonly byte[] Dither = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+
+	private protected readonly TileSet _set;
+	private protected readonly TileLattice _lattice;
+	private readonly TileGrid _grid;
+	private protected readonly int _seed, _left, _top, _width, _height;
+
+	/// <summary>The side of a tile, and how far outside the picture the ground is worked out, for the edges that reach in.</summary>
+	private protected readonly int _side, _pad;
+
+	/// <summary>The width and height of the ground worked out, padding included, and its left and top.</summary>
+	private protected readonly int _w, _h, _x0, _y0;
+
+	/// <summary>The layer at each pixel, padding included; -1 where there is none.</summary>
+	private protected readonly short[] _layer;
+
+	/// <summary>The layer of each place the ground takes from, a row at a time from the bottom left.</summary>
+	private readonly int[] _places;
+	private readonly int _placesLeft, _placesBottom, _placesAcross;
+
+	/// <summary>How many places share a pixel.</summary>
+	private protected readonly int _corners;
+
+	private protected TileDrawing(TileSet set, TileLattice lattice, TileGrid grid, int seed, int left, int top, int width, int height)
+	{
+		(_set, _lattice, _grid, _seed, _left, _top, _width, _height) = (set, lattice, grid, seed, left, top, width, height);
+		(_side, _pad, _corners) = (set.Side, set.Side + 2, lattice.Hex ? 3 : 4);
+		(_w, _h, _x0, _y0) = (width + 2 * _pad, height + 2 * _pad, left - _pad, top - _pad);
+		_layer = new short[_w * _h];
+		var box = _lattice.Box(_x0, _y0, _w, _h);
+		(_placesLeft, _placesBottom, _placesAcross) = (box.Left - 1, box.Bottom - 1, box.Right - box.Left + 3);
+		_places = new int[_placesAcross * (box.Top - box.Bottom + 3)];
+		for (var i = 0; i < _places.Length; i++) _places[i] = LayerAt(_placesLeft + i % _placesAcross, _placesBottom + i / _placesAcross);
+	}
+
+	private static TileDrawing Of(TileSet set, TileLattice lattice, TileGrid grid, int seed, int left, int top, int width, int height) => set.Smooth
+		? new SmoothDrawing(set, lattice, grid, seed, left, top, width, height)
+		: new PixelDrawing(set, lattice, grid, seed, left, top, width, height);
+
+	/// <summary>
+	/// The picture of a rectangle, its frames laid out two to a row. In a pixel set red is each pixel's palette number and
+	/// green how much lamp light reaches it, from 0 to 4. In a smooth set a pixel is its colour, its alpha is
+	/// <see cref="SmoothDrawing.Unlit"/> less the lamp light that reaches it, or 0 where nothing is drawn, and a picture in
+	/// which nothing moves has one frame.
+	/// </summary>
+	/// <param name="apart">Leaves out what stands on the ground, but not its shadows and light: <see cref="Things"/> gives it.</param>
+	public static TilePicture Draw(TileSet set, TileLattice lattice, TileGrid grid, int seed, int left, int top, int width, int height, bool apart = false) =>
+		Of(set, lattice, grid, seed, left, top, width, height).Run(apart);
+
+	private protected abstract TilePicture Run(bool apart);
+
+	/// <summary>What stands on the ground inside a rectangle, each thing listed by the one rectangle its foot is in.</summary>
+	public static IEnumerable<TileThing> Things(TileSet set, TileLattice lattice, TileGrid grid, int seed, int left, int top, int width, int height)
+	{
+		var drawing = Of(set, lattice, grid, seed, left, top, width, height);
+		var standing = drawing.Standing(new Ways(drawing));
+		return standing.Where(thing => thing.X >= left && thing.X < left + width && thing.Y >= top && thing.Y < top + height)
+			.Select(thing => new TileThing(set.Sheet.Number(thing.Cover), thing.Variant, thing.X, thing.Y, thing.Phase, drawing.LightAt(standing, thing.X, thing.Y)));
+	}
+
+	/// <summary>The most lamp light, 0 to 4, that reaches a pixel of the map.</summary>
+	private byte LightAt(List<Thing> standing, int x, int y) => standing
+		.SelectMany(thing => thing.Cover.Spec.Light.Select(lamp => Shine(lamp.Reach, x - thing.X - lamp.X, y - thing.Y - lamp.Y, x, y)))
+		.DefaultIfEmpty((byte)0).Max();
+
+	/// <summary>The first frame of a picture <see cref="Draw"/> made, <paramref name="width"/> by <paramref name="height"/>, in the colours of a palette.</summary>
+	public static TilePicture Colour(TilePicture sheet, int width, int height, TileSet set, TilePalette palette)
+	{
+		var pixels = new byte[width * height * 4];
+		for (var i = 0; i < width * height; i++)
+		{
+			var from = (i / width * sheet.Width + i % width) * 4;
+			var given = sheet.Pixels.AsSpan(from, 4);
+			if (set.Smooth ? given[3] == 0 : given[0] == 0) continue;
+			var light = palette.Lit is null ? 0 : set.Smooth ? (SmoothDrawing.Unlit - given[3]) / (float)SmoothDrawing.LightSteps : given[1] / 4f;
+			var dark = set.Smooth ? SmoothDrawing.Graded(palette.Colours, given) : SmoothDrawing.Channels(palette.Colours[given[0]]);
+			var shown = light <= 0 ? dark
+				: System.Numerics.Vector3.Lerp(dark, set.Smooth ? SmoothDrawing.Graded(palette.Lit!, given) : SmoothDrawing.Channels(palette.Lit![given[0]]), light);
+			for (var channel = 0; channel < 3; channel++) pixels[i * 4 + channel] = (byte)shown[channel];
+			pixels[i * 4 + 3] = 255;
+		}
+
+		return new(width, height, pixels);
+	}
+
+	/// <summary>How many frames of <paramref name="width"/> pixels a picture has room for across.</summary>
+	private protected static int Across(int frames) => Math.Min(2, frames);
+
+	private protected bool Moves(List<Thing> standing) =>
+		_set.Frames > 1 && (standing.Any(thing => thing.Cover.Spec.Frames > 1) || _layer.Any(layer => layer >= 0 && _set.Layers[layer].Frames > 1));
+
+	/// <summary>A distance given for tiles 16 pixels each way, in this set's pixels.</summary>
+	private protected int Scaled(int pixels) => pixels * _side / TileSet.LeastSide;
+
+	/// <summary>How far an edge strays at a pixel, about -0.5 to 0.5, bending as often for each tile whatever its size.</summary>
+	private protected float Ragged(int x, int y) => _side == TileSet.LeastSide
+		? TileNoise.Ragged(_seed, x, y)
+		: TileNoise.Ragged(_seed, (float)x * TileSet.LeastSide / _side, (float)y * TileSet.LeastSide / _side);
+
+	// ---- what each place is
+
+	/// <summary>The layer a place's ground is, its liquid's deep middle where everything around it is that liquid; -1 for none.</summary>
+	private int LayerAt(int x, int y)
+	{
+		var layer = BaseLayer(x, y);
+		if (layer < 0 || _set.Layers[layer].Deep is var deep && deep < 0) return layer;
+		foreach (var (dx, dy) in _lattice.Around)
+			if (BaseLayer(x + dx, y + dy) != layer) return layer;
+		return deep;
+	}
+
+	private int BaseLayer(int x, int y)
+	{
+		var code = _grid[x, y];
+		return code < 0 ? -1 : code < _set.Grounds.Count ? _set.Grounds[code].Layer : UnderWay(x, y);
+	}
+
+	/// <summary>
+	/// The ground a way crosses: a liquid with some on both sides of it, else the ground most of its neighbours have, else
+	/// the set's first dry ground.
+	/// </summary>
+	private int UnderWay(int x, int y)
+	{
+		int Beside((int X, int Y) step) => _grid[x + step.X, y + step.Y] is var code && code >= 0 && code < _set.Grounds.Count ? _set.Grounds[code].Layer : -1;
+		var sides = _lattice.Sides;
+		Span<int> counts = stackalloc int[_set.Layers.Count];
+		for (var i = 0; i < _lattice.Around.Count; i++)
+		{
+			var (dx, dy) = _lattice.Around[i];
+			var layer = Beside((dx, dy));
+			if (layer < 0) continue;
+			if (i < sides && _set.Layers[layer].Liquid && Beside((-dx, -dy)) == layer) return layer;
+			// Across a side counts for more than across a corner.
+			counts[layer] += _set.Layers[layer].Liquid ? 0 : i < sides ? 3 : 1;
+		}
+
+		var most = -1;
+		for (var layer = 0; layer < counts.Length; layer++)
+			if (counts[layer] > 0 && (most < 0 || counts[layer] > counts[most])) most = layer;
+		if (most >= 0) return most;
+		for (var layer = 0; layer < _set.Layers.Count; layer++)
+			if (!_set.Layers[layer].Liquid) return layer;
+		return 0;
+	}
+
+	// ---- where the grounds meet
+
+	/// <summary>
+	/// The layers of the places around a pixel, padding counted, and how much of it each has, all together 1; and how far
+	/// across and down between their centres it is.
+	/// </summary>
+	private protected (float Across, float Down) Shares(int px, int py, Span<int> kinds, Span<float> shares)
+	{
+		var (u, v) = _lattice.Place(_x0 + px + 0.5, _y0 + py + 0.5);
+		var (i, j) = ((int)Math.Floor(u), (int)Math.Floor(v));
+		var (fu, fv) = ((float)(u - i), (float)(v - j));
+		var at = (j - _placesBottom) * _placesAcross + i - _placesLeft;
+		if (_lattice.Hex)
+		{
+			var near = fu + fv < 1;
+			kinds[0] = near ? _places[at] : _places[at + _placesAcross + 1];
+			kinds[1] = _places[at + 1];
+			kinds[2] = _places[at + _placesAcross];
+			shares[0] = near ? 1 - fu - fv : fu + fv - 1;
+			shares[1] = near ? fu : 1 - fv;
+			shares[2] = near ? fv : 1 - fu;
+		}
+		else
+		{
+			(kinds[0], kinds[1], kinds[2], kinds[3]) = (_places[at], _places[at + 1], _places[at + _placesAcross], _places[at + _placesAcross + 1]);
+			(shares[0], shares[1], shares[2], shares[3]) = ((1 - fu) * (1 - fv), fu * (1 - fv), (1 - fu) * fv, fu * fv);
+		}
+
+		return (fu, fv);
+	}
+
+	/// <summary>The part of a pixel that <paramref name="layer"/> and those above it have, and how many of the places around it that is.</summary>
+	private protected (int Count, float Share) From(int layer, ReadOnlySpan<int> kinds, ReadOnlySpan<float> shares)
+	{
+		var (count, share) = (0, 0f);
+		for (var k = 0; k < kinds.Length; k++)
+		{
+			if (kinds[k] < layer) continue;
+			count++;
+			share += shares[k];
+		}
+
+		// On hexagons the lone corner of a triangle bulges, so one place on its own is round rather than a small hexagon.
+		if (_lattice.Hex && count is 1 or 2)
+		{
+			for (var k = 0; k < 3; k++)
+			{
+				if (kinds[k] >= layer != (count == 1)) continue;
+				share += (count == 1 ? 1.24f : -1.24f) * shares[(k + 1) % 3] * shares[(k + 2) % 3];
+			}
+		}
+
+		return (count, share);
+	}
+
+	// ---- which tile
+
+	private protected int Floor(int pixels) => (int)Math.Floor((double)pixels / _side);
+
+	/// <summary>The tile a square of ground has: its number, or that of a patch's tile, as its complement.</summary>
+	/// <param name="patched">Whether a square in a patch has one of the patch's.</param>
+	private protected int Pick(int number, int tx, int ty, bool patched = true)
+	{
+		var layer = _set.Layers[number];
+		if (patched && layer.Patch is { } patch && TileNoise.InPatch(_seed, tx, ty, patch.Size, patch.Chance, TileNoise.Patch + 1000 * (number + 1)))
+			return ~Patch(number, tx, ty);
+		if (layer.Texture) return Laid(layer.Tiles, layer.Frames, tx, ty);
+		var chance = TileNoise.At(_seed, tx, ty, TileNoise.Tile);
+		if (layer.Weights.Length == 0) return chance % layer.Variants;
+		chance %= layer.Weights.Sum();
+		for (var i = 0; i < layer.Weights.Length; i++)
+			if ((chance -= layer.Weights[i]) < 0) return i;
+		return 0;
+	}
+
+	/// <summary>The tile of a layer's patch a square inside it has.</summary>
+	private protected int Patch(int number, int tx, int ty)
+	{
+		var layer = _set.Layers[number];
+		var others = layer.PatchTiles!;
+		return layer.Texture ? Laid(others, 1, tx, ty) : TileNoise.At(_seed, tx, ty, TileNoise.PatchTile) % (others.Width / _side);
+	}
+
+	/// <summary>The tile of a picture that repeats over the land.</summary>
+	private int Laid(TileSet.Art art, int frames, int tx, int ty) =>
+		TileNoise.Mod(ty, art.Height / _side / frames) * (art.Width / _side) + TileNoise.Mod(tx, art.Width / _side);
+
+	/// <summary>The pixel of a picture of tiles at <paramref name="inX"/>, <paramref name="inY"/> of tile number <paramref name="tile"/>, in the frame that is <paramref name="frame"/> of <paramref name="frames"/>.</summary>
+	private protected int Texel(TileSet.Art art, int tile, int inX, int inY, int frame = 0, int frames = 1)
+	{
+		var across = art.Width / _side;
+		return art.At(tile % across * _side + inX, frame % frames * (art.Height / frames) + tile / across * _side + inY);
+	}
+
+	// ---- roads, paths and bridges
+
+	/// <summary>The ways in and around the picture: how far each pixel near one is from its middle, and which it is.</summary>
+	private protected sealed class Ways
+	{
+		private readonly TileDrawing _d;
+		private readonly Dictionary<(int X, int Y), int> _drawn = [];
+
+		/// <summary>How far each pixel, padding included, is from the middle of a way; null when none is near.</summary>
+		public float[]? Distance { get; }
+
+		/// <summary>The way nearest each pixel.</summary>
+		public short[] Way { get; } = [];
+
+		/// <summary>How far along that way, and across it from its left side, the pixel is.</summary>
+		public (float Along, float Across)[] Turned { get; } = [];
+
+		public Ways(TileDrawing d)
+		{
+			_d = d;
+			if (d._set.Ways.Count == 0) return;
+			var (left, bottom, right, top) = d._lattice.Box(d._x0 - 2 * d._side, d._y0 - 2 * d._side, d._w + 4 * d._side, d._h + 4 * d._side);
+			for (var y = bottom; y <= top; y++)
+				for (var x = left; x <= right; x++)
+					if (Which(x, y) is >= 0 and var way) _drawn[(x, y)] = way;
+			if (_drawn.Count == 0) return;
+			Distance = new float[d._w * d._h];
+			Way = new short[Distance.Length];
+			Turned = new (float, float)[Distance.Length];
+			Array.Fill(Distance, float.MaxValue);
+			foreach (var ((x, y), way) in _drawn) Lay(x, y, way);
+		}
+
+		public bool At(int x, int y) => _drawn.ContainsKey((x, y)) || Which(x, y) >= 0;
+
+		/// <summary>The way a place is drawn as: the one of its kind for the ground it crosses, else one for any; -1 when it is no way.</summary>
+		private int Which(int x, int y)
+		{
+			var kind = _d._grid[x, y] - _d._set.Grounds.Count;
+			if (kind < 0 || kind >= _d._set.WayKinds.Count) return -1;
+			var under = _d.BaseLayer(x, y);
+			var any = -1;
+			foreach (var way in _d._set.WayKinds[kind])
+			{
+				if (_d._set.Ways[way].Over.Contains(under)) return way;
+				if (any < 0 && _d._set.Ways[way].Over.Count == 0) any = way;
+			}
+
+			return any >= 0 ? any : _d._set.WayKinds[kind][0];
+		}
+
+		/// <summary>Whether a way at a place runs on to the one a step away.</summary>
+		private bool Joins(int way, int x, int y)
+		{
+			var code = _d._grid[x, y];
+			if (code < 0) return false;
+			if (code < _d._set.Grounds.Count) return _d._set.Ways[way].Joins.Contains(code);
+			return _d._set.WayKinds[code - _d._set.Grounds.Count].Any(other => _d._set.Ways[other].Spec.Types.Intersect(_d._set.Ways[way].Spec.Types).Any());
+		}
+
+		private void Lay(int x, int y, int way)
+		{
+			var (cx, cy) = _d._lattice.Centre(x, y);
+			var joined = 0;
+			for (var i = 0; i < _d._lattice.Around.Count; i++)
+			{
+				var (dx, dy) = _d._lattice.Around[i];
+				if (!Joins(way, x + dx, y + dy)) continue;
+				// Across a corner only where the two are not already joined around it.
+				if (i >= _d._lattice.Sides && (Joins(way, x + dx, y) || Joins(way, x, y + dy))) continue;
+				var (tx, ty) = _d._lattice.Centre(dx, dy);
+				// Half way to another way, which comes the other half; nearly all the way into a place it leads to.
+				var part = _d._grid[x + dx, y + dy] < _d._set.Grounds.Count ? 0.8f : 0.5f;
+				Segment(cx, cy, tx, ty, part, way);
+				joined++;
+			}
+
+			if (joined == 0) Segment(cx, cy, 1, 0, 0, way);
+		}
+
+		private void Segment(int cx, int cy, int dx, int dy, float part, int way)
+		{
+			var length = MathF.Sqrt(dx * dx + dy * dy);
+			var (ux, uy) = (dx / length, dy / length);
+			var reach = _d._side + _d.Scaled(4);
+			var (left, top) = (Math.Min(cx, cx + dx) - reach - _d._x0, Math.Min(cy, cy + dy) - reach - _d._y0);
+			var (right, bottom) = (Math.Max(cx, cx + dx) + reach - _d._x0, Math.Max(cy, cy + dy) + reach - _d._y0);
+			// Measured the same way from both ends, so the two halves of a way line up.
+			var (ax, ay) = ux > 0 || (ux == 0 && uy > 0) ? (ux, uy) : (-ux, -uy);
+			for (var py = Math.Max(0, top); py < Math.Min(_d._h, bottom); py++)
+			{
+				for (var px = Math.Max(0, left); px < Math.Min(_d._w, right); px++)
+				{
+					var (x, y) = (_d._x0 + px + 0.5f, _d._y0 + py + 0.5f);
+					var along = Math.Clamp((x - cx) * ux + (y - cy) * uy, 0, length * part);
+					var (ox, oy) = (x - cx - along * ux, y - cy - along * uy);
+					var distance = MathF.Sqrt(ox * ox + oy * oy);
+					var at = py * _d._w + px;
+					if (distance >= Distance![at]) continue;
+					Distance[at] = distance;
+					Way[at] = (short)way;
+					if (!_d._set.Ways[way].Spec.Turn) continue;
+					Turned[at] = (x * ax + y * ay, (x - cx) * -ay + (y - cy) * ax + _d._side / 2f);
+				}
+			}
+		}
+	}
+
+	// ---- what stands on the ground
+
+	/// <summary>A picture standing on a place, its bottom middle at X, Y.</summary>
+	private protected readonly record struct Thing(TileSet.Cover Cover, int Variant, int X, int Y, int Phase);
+
+	/// <summary>Everything standing in or near the picture, furthest back first.</summary>
+	private protected List<Thing> Standing(Ways ways)
+	{
+		var things = new List<Thing>();
+		if (_set.Grounds.All(ground => ground.Cover.Count == 0)) return things;
+		var (left, bottom, right, top) = _lattice.Box(_left - _set.Reach, _top - _set.Reach, _width + 2 * _set.Reach, _height + 2 * _set.Reach);
+		for (var y = top; y >= bottom; y--)
+			for (var x = left; x <= right; x++) Stand(things, ways, x, y);
+		things.Sort((a, b) => (a.Y, a.X, a.Cover.Width).CompareTo((b.Y, b.X, b.Cover.Width)));
+		return things;
+	}
+
+	private void Stand(List<Thing> things, Ways ways, int x, int y)
+	{
+		var code = _grid[x, y];
+		if (code < 0 || code >= _set.Grounds.Count || ways.At(x, y)) return;
+		var cover = _set.Grounds[code].Cover;
+		var (cx, cy) = _lattice.Centre(x, y);
+		for (var i = 0; i < cover.Count; i++)
+		{
+			if (cover[i].Spec.Group)
+			{
+				if (GroupOf(cover[i], i, code, x, y) is not var (gx, gy)) continue;
+				if ((gx, gy) == (x, y))
+				{
+					var (bx, by) = GroupBase(cx, cy);
+					Add(cover[i], i, x, y, bx, by);
+				}
+
+				// The gap between two groups side by side takes one of the pictures that stand alone.
+				if (!_lattice.Hex && (gx, gy) == (x, y) && GroupOf(cover[i], i, code, x + 2, y) == (x + 2, y)
+					&& cover.Skip(i + 1).Select((other, at) => (other, at: at + i + 1)).FirstOrDefault(entry => entry.other.Spec.Between) is ({ } gap, var number))
+					Add(gap, number, x, y, cx + Scaled(24), cy - Scaled(8));
+				return;
+			}
+
+			if (!Stands(cover[i], i, x, y)) continue;
+			Add(cover[i], i, x, y, cx, cy + Scaled(7));
+			if (!_lattice.Hex && cover[i].Spec.Between && Same(x + 1, y) && Same(x, y - 1) && Same(x + 1, y - 1)) Add(cover[i], i, x + 7919, y, cx + Scaled(8), cy + Scaled(15));
+			return;
+		}
+
+		bool Same(int ox, int oy) => _grid[ox, oy] == code;
+
+		void Add(TileSet.Cover what, int number, int ox, int oy, int bx, int by) =>
+			things.Add(new(what, TileNoise.At(_seed, ox, oy, TileNoise.Variant + 100 * number) % what.Spec.Variants, bx, by,
+				// Neighbours move one after another, as wind goes through them.
+				TileNoise.Mod(x + TileNoise.At(_seed, ox, oy, TileNoise.Phase) % 2, 4)));
+	}
+
+	private static readonly (int X, int Y)[] HexGroup = [(0, 0), (1, 0), (0, 1)], SquareGroup = [(0, 0), (1, 0), (0, 1), (1, 1)];
+
+	private bool Stands(TileSet.Cover cover, int number, int x, int y) =>
+		cover.Spec.Chance >= 1 || TileNoise.Share(_seed, x, y, TileNoise.Cover + number) < cover.Spec.Chance;
+
+	/// <summary>
+	/// The first place of the group a place is in, when the picture stands on that group: all of it is this ground, and its
+	/// chance came up. Groups are fixed on the map, so every place agrees which it is in.
+	/// </summary>
+	private (int X, int Y)? GroupOf(TileSet.Cover cover, int number, int code, int x, int y)
+	{
+		(int X, int Y) first;
+		if (_lattice.Hex)
+		{
+			first = TileNoise.Mod(x - y, 3) switch
+			{
+				0 => (x, y),
+				1 => (x - 1, y),
+				_ => (x, y - 1),
+			};
+		}
+		else
+		{
+			// Two rows at a time, some pairs of rows set over by one, so groups do not line up in columns.
+			var bottom = (int)Math.Floor(y / 2.0) * 2;
+			var over = TileNoise.At(_seed, 0, bottom, TileNoise.Rows) & 1;
+			first = ((int)Math.Floor((x + over) / 2.0) * 2 - over, bottom);
+		}
+
+		foreach (var (dx, dy) in _lattice.Hex ? HexGroup : SquareGroup)
+			if (_grid[first.X + dx, first.Y + dy] != code) return null;
+		return Stands(cover, number, first.X, first.Y) ? first : null;
+	}
+
+	/// <summary>Where a group's picture stands: under the middle of its places.</summary>
+	private (int X, int Y) GroupBase(int cx, int cy) => _lattice.Hex
+		? (cx + _lattice.Ax / 2, cy + (_lattice.Ay + _lattice.By) / 3 + Scaled(11))
+		: (cx + Scaled(8), cy + Scaled(7));
+
+	/// <summary>The light, 0 to 4, that reaches a pixel <paramref name="dx"/>, <paramref name="dy"/> from a lamp.</summary>
+	internal static byte Shine(int reach, int dx, int dy, int x, int y)
+	{
+		var down = dy * 1.25;
+		var near = 1 - Math.Sqrt(dx * dx + down * down) / reach;
+		return near <= 0 ? (byte)0 : (byte)Math.Clamp(near * 4 + Dither[(y & 3) * 4 + (x & 3)] / 16.0, 0, 4);
+	}
+}

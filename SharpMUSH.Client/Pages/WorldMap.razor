@@ -3,6 +3,7 @@
 @using SharpMUSH.Client.Components.Map
 @using SharpMUSH.Library.API
 @using SharpMUSH.Library.Models.Portal.Maps
+@using SharpMUSH.Library.Maps
 @inject WorldMapService Maps
 @inject IAccountAuthState AccountAuth
 @inject NavigationManager Nav
@@ -179,7 +180,7 @@
                     {
                         <MapViewFrame @ref="_viewFrame" @key="view.Key" View="view" Layout="_layout" LevelName="LevelName" Level="_level" Room="@_selected" Place="_place"
                                       Route="_route?.Steps" OnRoom="ChooseInViewAsync" OnPlace="ChooseInViewAsync" OnLevel="ShowLevelAsync"
-                                      Read="ReadForViewAsync" OnCells="NoteCells" OnFlat="@(() => ShowViewAsync(""))" />
+                                      Read="ReadForViewAsync" ReadPictures="ReadPicturesForViewAsync" OnCells="NoteCells" OnFlat="@(() => ShowViewAsync(""))" />
                         @Legend()
                         @RoomPanel()
                         @PlacePanel()
@@ -189,13 +190,14 @@
                         <MapCanvas @ref="_canvas" Layout="Shown" Level="_level" Zoom="_zoom" Selected="@_selected" OnSelect="Select"
                                    Route="@(!_editing && _route?.Steps is { Count: > 0 } steps ? steps : null)"
                                    Editing="_editing" Cell="_cell" OnCell="SelectCell" OnZoomAt="ZoomBy"
-                                   Cells="_cells" OnView="ViewAsync" SelectedPlace="_place" OnPlace="SelectPlace" OnReshape="ReshapeAsync" />
+                                   Cells="_cells" Pictures="_pictures" Palette="ShownPalette()" OnPicturesGone="@(() => ReadPicturesAsync(again: true))" OnView="ViewAsync" SelectedPlace="_place" OnPlace="SelectPlace" OnReshape="ReshapeAsync" />
                         @Legend()
                         @if (_editing && _plan is not null)
                         {
                             <KitCard Class="map-room-panel" Title="@Loc["NavMapBuilder"]">
                                 <MapBuilder @ref="_builder" Plan="_plan" Layout="Shown" Level="_level" Selected="@_selected" Cell="_cell" Cells="_cells"
-                                            Character="@CharacterId" Maps="@(_maps ?? [])" OnChanged="PlanChangedAsync" OnApplied="AppliedAsync" />
+                                            Character="@CharacterId" Maps="@(_maps ?? [])" Palettes="@(_pictures?.Palettes ?? [])"
+                                            OnTry="palette => _tried = palette" OnChanged="PlanChangedAsync" OnApplied="AppliedAsync" />
                             </KitCard>
                         }
                         else
@@ -219,7 +221,7 @@
     [Parameter] public int? Id { get; set; }
 
     private const double ZoomStep = 1.25;
-    private const double MinZoom = 0.1;
+    private const double MinZoom = 0.04;
     private const double MaxZoom = 4;
 
     /// <summary>The most a map is enlarged to fit its frame, so a map of two rooms is not drawn as two posters.</summary>
@@ -246,6 +248,7 @@
         (_editing, _plan, _cell, _applied) = (true, new MapPlan(_layout.Map), null, null);
         ForgetRoute();
         _preview = new MapLayout(_plan.Preview());
+        FreshenPictures();
     }
 
     /// <summary>A builder dragged a room or its corner, or moved it by keys: the plan takes its new place, and size if that changed.</summary>
@@ -259,7 +262,11 @@
         await PlanChangedAsync(room);
     }
 
-    private void StopEditing() => (_editing, _plan, _preview, _cell) = (false, null, null, null);
+    private void StopEditing()
+    {
+        (_editing, _plan, _preview, _cell, _tried) = (false, null, null, null, null);
+        FreshenPictures();
+    }
 
     private MapBuilder? _builder;
 
@@ -299,6 +306,7 @@
             (_selected, _level) = (room, placed.Placed ? placed.Level : _level);
         }
         if (!_preview.Levels.Contains(_level) && _preview.Rooms.Count > 0) _level = _preview.Levels[0];
+        FreshenPictures();
         return Task.CompletedTask;
     }
 
@@ -374,6 +382,9 @@
     private async Task<MapCellsDto?> ReadForViewAsync(int level, int left, int bottom, int right, int top) =>
         Id is { } id && await Maps.CellsAsync(id, level, left, bottom, right, top) is MapCellsDto cells ? cells : null;
 
+    private async Task<MapPicturesDto?> ReadPicturesForViewAsync(int level, (int Left, int Bottom, int Right, int Top) window, int detail) =>
+        Id is { } id && _layout?.Map.Tiles?.Set is not null && await Maps.PicturesAsync(id, level, window, detail, apart: true) is MapPicturesDto pictures ? pictures : null;
+
     private void NoteCells(MapCellsDto cells)
     {
         _viewTypes.UnionWith(cells.Cells.Select(place => place.Type));
@@ -405,12 +416,24 @@
     private (int X, int Y)? _place;
     private int _cellsAsked;
 
+    /// <summary>The pictures the map's tile set draws those places with, and what they were asked for with; null when it is drawn plain.</summary>
+    private MapPicturesDto? _pictures;
+    private PictureRead? _picturesOf;
+    private int _picturesAsked;
+
+    private sealed record PictureRead(int Map, int Level, (int Left, int Bottom, int Right, int Top) Window, int Detail, string Set, int? Seed);
+
+    /// <summary>How often the map asks which palette it should show, so evening falls on a page left open.</summary>
+    private static readonly TimeSpan PaletteWait = TimeSpan.FromMinutes(1);
+    private readonly CancellationTokenSource _closed = new();
+
     protected override async Task OnInitializedAsync()
     {
         AccountAuth.ActiveCharacterChanged += OnActingChanged;
         Hub.OnCharacterMoved += OnMoved;
         // Not awaited: the map does not wait for the live connection, which only tells it when the character moves.
         _ = Hub.ConnectAsync();
+        _ = FollowPaletteAsync();
         await Task.WhenAll(LoadListAsync(), LoadHereAsync(), LoadViewsAsync());
     }
 
@@ -450,6 +473,7 @@
     {
         (_layout, _selected, _missing, _applied) = (null, null, false, null);
         (_cells, _view, _place) = (null, null, null);
+        (_pictures, _picturesOf) = (null, null);
         _viewTypes.Clear();
         _viewIcons.Clear();
         ForgetRoute();
@@ -556,8 +580,102 @@
     {
         if (_layout is null || Id is not { } id || _view is not { } view) return;
         var (asked, level) = (++_cellsAsked, _level);
-        if (Shown.Holds(_cells, level, view) || Shown.Window(view) is not var (left, bottom, right, top)) return;
-        if (await Maps.CellsAsync(id, level, left, bottom, right, top) is MapCellsDto cells && asked == _cellsAsked) _cells = cells;
+        if (!Shown.Holds(_cells, level, view) && Shown.Window(view) is var (left, bottom, right, top)
+            && await Maps.CellsAsync(id, level, left, bottom, right, top) is MapCellsDto cells && asked == _cellsAsked) _cells = cells;
+        FreshenPictures();
+    }
+
+    /// <summary>The map's tile settings on show: as a builder's plan will leave them, else as they are.</summary>
+    private MapTilesDto? Tiles => _layout is null ? null : Shown.Map.Tiles;
+
+    /// <summary>The palette a builder has open, as its editor has it; null when none is.</summary>
+    private MapPaletteDto? _tried;
+
+    /// <summary>The palette to show the pictures in: the one being edited, else the one planned, else the one the map asks for. Softcode is worked out once it is applied.</summary>
+    private MapPaletteDto? ShownPalette()
+    {
+        if (_pictures?.Palettes is not { Count: > 0 } palettes) return null;
+        var asked = palettes.FirstOrDefault(palette => palette.Id == _pictures.Palette) ?? palettes[0];
+        if (!_editing || Tiles is not { } planned) return asked;
+        if (_tried is not null) return _tried;
+        var id = planned.OwnPalette == _layout!.Map.Tiles?.OwnPalette ? asked.Id : planned.OwnPalette ?? palettes[0].Id;
+        return planned.OwnPalettes.FirstOrDefault(own => string.Equals(own.Id, id, StringComparison.OrdinalIgnoreCase)) is { } own
+            && MapPaletteSpec.Read(own.Text) is MapPaletteSpec spec
+            ? spec.Of(own.Id, [.. palettes.Where(palette => !palette.Defined)])
+            : palettes.FirstOrDefault(palette => string.Equals(palette.Id, id, StringComparison.OrdinalIgnoreCase)) ?? asked;
+    }
+
+    /// <summary>Reads the pictures over the places on show, without holding up what asked: the map is drawn plain until they come.</summary>
+    private void FreshenPictures() => _ = InvokeAsync(() => ReadPicturesAsync());
+
+    /// <param name="again">Read them even when they are the ones already here: the game has dropped some since, or their places changed.</param>
+    private async Task ReadPicturesAsync(bool again = false)
+    {
+        if (View is not null || Id is not { } id || _layout is null || _cells is not { } cells || cells.Level != _level) return;
+        if (Tiles?.Set is not { } set)
+        {
+            // Pictures still on their way are dropped too, or they would come back over the plain map.
+            _picturesAsked++;
+            if (_pictures is null && _picturesOf is null) return;
+            (_pictures, _picturesOf) = (null, null);
+            StateHasChanged();
+            return;
+        }
+        var stored = _layout.Map.Tiles!;
+        var read = new PictureRead(id, cells.Level, (cells.Left, cells.Bottom, cells.Right, cells.Top), Detail(_density ??= await DensityAsync()), set,
+            Tiles.Seed == stored.Seed ? null : Tiles.Seed);
+        if (read == _picturesOf && !again) return;
+        (_picturesOf, var asked) = (read, ++_picturesAsked);
+        var result = await Maps.PicturesAsync(id, read.Level, read.Window, read.Detail, set == stored.Set ? null : set, read.Seed);
+        if (asked != _picturesAsked) return;
+        _pictures = result is MapPicturesDto pictures ? pictures : null;
+        StateHasChanged();
+    }
+
+    /// <summary>The pixels of the screen to each of the page's; the canvas draws at most two.</summary>
+    private double? _density;
+
+    private async Task<double> DensityAsync()
+    {
+        try
+        {
+            return Math.Clamp(await JS.GetValueAsync<double>("devicePixelRatio"), 1, 2);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or NotImplementedException)
+        {
+            return 2;
+        }
+    }
+
+    /// <summary>The sizes pictures are asked for at. A few, so that a small step of zoom does not read them again.</summary>
+    private static readonly int[] Details = [16, 24, 32, 48, 64, 96, 128];
+
+    /// <summary>How many pixels of the screen a place takes, nearly: a set's tile a little smaller than that is as sharp to the eye.</summary>
+    private int Detail(double density)
+    {
+        var wanted = Shown.TileWidth * _zoom * density * 0.85;
+        return Details.FirstOrDefault(detail => detail >= wanted, Details[^1]);
+    }
+
+    /// <summary>Asks for the palette alone, over a single picture, while pictures are on show.</summary>
+    private async Task FollowPaletteAsync()
+    {
+        using var timer = new PeriodicTimer(PaletteWait);
+        try
+        {
+            while (await timer.WaitForNextTickAsync(_closed.Token))
+            {
+                if (_editing || Id is not { } id || _pictures is not { } shown) continue;
+                if (await Maps.PicturesAsync(id, shown.Level, (0, 0, 0, 0)) is not MapPicturesDto { Palette: var palette }
+                    || _pictures != shown || shown.Palette == palette) continue;
+                _pictures = shown with { Palette = palette };
+                StateHasChanged();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The page was left.
+        }
     }
 
     private void SelectPlace(MapCellDto place)
@@ -621,7 +739,11 @@
         </KitCard>
     };
 
-    private void ZoomBy(double factor) => _zoom = Math.Clamp(_zoom * factor, MinZoom, MaxZoom);
+    private void ZoomBy(double factor)
+    {
+        _zoom = Math.Clamp(_zoom * factor, MinZoom, MaxZoom);
+        FreshenPictures();
+    }
 
     /// <summary>
     /// A map just opened is drawn to fit its frame, which it has only once it is drawn; then the room the character
@@ -655,7 +777,11 @@
 
     private async Task FitAsync()
     {
-        if (_canvas is not null && await _canvas.FitAsync() is { } fit) _zoom = Math.Clamp(fit, MinZoom, MaxFit);
+        if (_canvas is not null && await _canvas.FitAsync() is { } fit) 
+        {
+            _zoom = Math.Clamp(fit, MinZoom, MaxFit);
+            FreshenPictures();
+        }
     }
 
     private async Task Select(string id)
@@ -1091,6 +1217,7 @@
             (_level, _centre) = (placed.Level, here);
             if (followSelection) await Select(here);
         }
+        FreshenPictures();
         StateHasChanged();
 
         async Task<MapDto?> ReadMapAsync() => await Maps.GetAsync(Id!.Value) switch
@@ -1102,6 +1229,8 @@
 
     public void Dispose()
     {
+        _closed.Cancel();
+        _closed.Dispose();
         AccountAuth.ActiveCharacterChanged -= OnActingChanged;
         Hub.OnCharacterMoved -= OnMoved;
     }

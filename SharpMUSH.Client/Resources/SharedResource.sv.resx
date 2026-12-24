@@ -10683,4 +10683,154 @@
   <data name="NavPlayOpen" xml:space="preserve">
     <value>Öppna</value>
   </data>
+  <data name="NavMapTiles" xml:space="preserve">
+    <value>Rutuppsättning</value>
+  </data>
+  <data name="NavMapTilesHelp" xml:space="preserve">
+    <value>En rutuppsättning ritar kartans platser som bilder. Välj en för att se den på kartan innan du använder den.</value>
+  </data>
+  <data name="NavMapTilesNone" xml:space="preserve">
+    <value>Ingen rutuppsättning är installerad. Installera ett rutkartspaket för att rita den här kartans platser som bilder.</value>
+  </data>
+  <data name="NavMapTilesInherited" xml:space="preserve">
+    <value>Som kartan runt omkring</value>
+  </data>
+  <data name="NavMapTilesPlain" xml:space="preserve">
+    <value>Enkel</value>
+  </data>
+  <data name="NavMapPalette" xml:space="preserve">
+    <value>Färger</value>
+  </data>
+  <data name="NavMapPaletteOwn" xml:space="preserve">
+    <value>Uppsättningens egna</value>
+  </data>
+  <data name="NavMapPaletteCode" xml:space="preserve">
+    <value>Bestäms av softcode</value>
+  </data>
+  <data name="NavMapPaletteCodeLabel" xml:space="preserve">
+    <value>Softcode</value>
+  </data>
+  <data name="NavMapPaletteCodeHelp" xml:space="preserve">
+    <value>Ger en paletts id för varje person, till exempel night. %# är den som tittar.</value>
+  </data>
+  <data name="NavMapPalettes" xml:space="preserve">
+    <value>Egna färger</value>
+  </data>
+  <data name="NavMapPalettesHelp" xml:space="preserve">
+    <value>Ändra rutuppsättningens färger och ljuset över kartan, och behåll resultatet på den här kartan under ett namn.</value>
+  </data>
+  <data name="NavMapPaletteName" xml:space="preserve">
+    <value>Namn på de nya färgerna</value>
+  </data>
+  <data name="NavMapPaletteNew" xml:space="preserve">
+    <value>Skapa</value>
+  </data>
+  <data name="NavMapPaletteTaken" xml:space="preserve">
+    <value>Det finns redan färger som heter {0}.</value>
+  </data>
+  <data name="NavMapPaletteClose" xml:space="preserve">
+    <value>Stäng</value>
+  </data>
+  <data name="NavMapPaletteUnread" xml:space="preserve">
+    <value>{0} går inte att läsa: {1}</value>
+  </data>
+  <data name="NavMapPaletteCalled" xml:space="preserve">
+    <value>Softcode kallar de här färgerna {0}.</value>
+  </data>
+  <data name="NavMapPaletteFrom" xml:space="preserve">
+    <value>Utgå från</value>
+  </data>
+  <data name="NavMapPaletteBrightness" xml:space="preserve">
+    <value>Ljusstyrka</value>
+  </data>
+  <data name="NavMapPaletteContrast" xml:space="preserve">
+    <value>Kontrast</value>
+  </data>
+  <data name="NavMapPaletteSaturation" xml:space="preserve">
+    <value>Färgmättnad</value>
+  </data>
+  <data name="NavMapPaletteHue" xml:space="preserve">
+    <value>Vrid alla nyanser</value>
+  </data>
+  <data name="NavMapPaletteShadows" xml:space="preserve">
+    <value>Tona mörka delar</value>
+  </data>
+  <data name="NavMapPaletteHighlights" xml:space="preserve">
+    <value>Tona ljusa delar</value>
+  </data>
+  <data name="NavMapPaletteNoLean" xml:space="preserve">
+    <value>Ingen toning</value>
+  </data>
+  <data name="NavMapPaletteStrength" xml:space="preserve">
+    <value>Toningens styrka</value>
+  </data>
+  <data name="NavMapPaletteLight" xml:space="preserve">
+    <value>Ljus</value>
+  </data>
+  <data name="NavMapPaletteGlow" xml:space="preserve">
+    <value>Sken runt lampor och ljusa ställen</value>
+  </data>
+  <data name="NavMapPaletteClouds" xml:space="preserve">
+    <value>Molnskuggor</value>
+  </data>
+  <data name="NavMapPaletteMist" xml:space="preserve">
+    <value>Dimma</value>
+  </data>
+  <data name="NavMapPaletteBlur" xml:space="preserve">
+    <value>Nära och långt bort ur fokus (3D-vy)</value>
+  </data>
+  <data name="NavMapPaletteSwap" xml:space="preserve">
+    <value>Byt enstaka färger</value>
+  </data>
+  <data name="NavMapPaletteSwapHelp" xml:space="preserve">
+    <value>Klicka på en färg för att välja en annan. Skuggan följer med, och reglagen lämnar den i fred.</value>
+  </data>
+  <data name="NavMapPalettePutBack" xml:space="preserve">
+    <value>Återställ {0}</value>
+  </data>
+  <data name="NavMapPaletteOnly" xml:space="preserve">
+    <value>Använd bara färger ur en lista</value>
+  </data>
+  <data name="NavMapPaletteOnlyLabel" xml:space="preserve">
+    <value>Färger, till exempel #0f380f #8bac0f</value>
+  </data>
+  <data name="NavMapPaletteOnlyHelp" xml:space="preserve">
+    <value>Varje färg på kartan blir den närmaste i listan. Lämna tomt för alla färger.</value>
+  </data>
+  <data name="NavMapPaletteOnlyWrong" xml:space="preserve">
+    <value>{0} är ingen färg som #3a5f8c.</value>
+  </data>
+  <data name="NavMapPaletteOnlyMany" xml:space="preserve">
+    <value>En lista får ha högst {0} färger.</value>
+  </data>
+  <data name="NavMapPaletteDelete" xml:space="preserve">
+    <value>Ta bort de här färgerna</value>
+  </data>
+  <data name="NavMapNewLook" xml:space="preserve">
+    <value>Nytt utseende</value>
+  </data>
+  <data name="NavMapNewLookHelp" xml:space="preserve">
+    <value>Nytt utseende ritar samma platser igen med träd, hus och blommor på andra ställen.</value>
+  </data>
+  <data name="NavMapSettingsTile" xml:space="preserve">
+    <value>Ritad som</value>
+  </data>
+  <data name="NavMapSettingsNoTile" xml:space="preserve">
+    <value>Uppsättningen avgör</value>
+  </data>
+  <data name="PkgKindTileMap" xml:space="preserve">
+    <value>Rutkarta</value>
+  </data>
+  <data name="PkgUninstallTileMapBody" xml:space="preserve">
+    <value>Dess rutuppsättningar försvinner från kartinställningarna, och kartor som använder dem ritas enkelt.</value>
+  </data>
+  <data name="PkgTileMapsCount" xml:space="preserve">
+    <value>Rutuppsättningar ({0})</value>
+  </data>
+  <data name="PkgTileMapsSub" xml:space="preserve">
+    <value>Rutuppsättningar som paketet installerar. En kartas inställningar erbjuder dem för att rita dess platser.</value>
+  </data>
+  <data name="PkgTileMapBlocked" xml:space="preserve">
+    <value>Rutuppsättning</value>
+  </data>
 </root>

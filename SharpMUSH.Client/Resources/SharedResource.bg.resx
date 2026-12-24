@@ -10683,4 +10683,154 @@
   <data name="NavPlayOpen" xml:space="preserve">
     <value>Отвори</value>
   </data>
+  <data name="NavMapTiles" xml:space="preserve">
+    <value>Набор плочки</value>
+  </data>
+  <data name="NavMapTilesHelp" xml:space="preserve">
+    <value>Наборът плочки рисува местата на картата като картинки. Изберете един, за да го видите на картата, преди да го приложите.</value>
+  </data>
+  <data name="NavMapTilesNone" xml:space="preserve">
+    <value>Няма инсталиран набор плочки. Инсталирайте пакет с карта от плочки, за да се рисуват местата на тази карта като картинки.</value>
+  </data>
+  <data name="NavMapTilesInherited" xml:space="preserve">
+    <value>Като картата около нея</value>
+  </data>
+  <data name="NavMapTilesPlain" xml:space="preserve">
+    <value>Опростен</value>
+  </data>
+  <data name="NavMapPalette" xml:space="preserve">
+    <value>Цветове</value>
+  </data>
+  <data name="NavMapPaletteOwn" xml:space="preserve">
+    <value>Собствените на набора</value>
+  </data>
+  <data name="NavMapPaletteCode" xml:space="preserve">
+    <value>Определят се от софткод</value>
+  </data>
+  <data name="NavMapPaletteCodeLabel" xml:space="preserve">
+    <value>Софткод</value>
+  </data>
+  <data name="NavMapPaletteCodeHelp" xml:space="preserve">
+    <value>Връща идентификатора на палитра за всеки зрител, например night. %# е зрителят.</value>
+  </data>
+  <data name="NavMapPalettes" xml:space="preserve">
+    <value>Собствени цветове</value>
+  </data>
+  <data name="NavMapPalettesHelp" xml:space="preserve">
+    <value>Променете цветовете на набора плочки и светлината над картата и запазете резултата в тази карта под име.</value>
+  </data>
+  <data name="NavMapPaletteName" xml:space="preserve">
+    <value>Име на новите цветове</value>
+  </data>
+  <data name="NavMapPaletteNew" xml:space="preserve">
+    <value>Създай</value>
+  </data>
+  <data name="NavMapPaletteTaken" xml:space="preserve">
+    <value>Вече има цветове с име {0}.</value>
+  </data>
+  <data name="NavMapPaletteClose" xml:space="preserve">
+    <value>Затвори</value>
+  </data>
+  <data name="NavMapPaletteUnread" xml:space="preserve">
+    <value>{0} не може да се прочете: {1}</value>
+  </data>
+  <data name="NavMapPaletteCalled" xml:space="preserve">
+    <value>Софткодът нарича тези цветове {0}.</value>
+  </data>
+  <data name="NavMapPaletteFrom" xml:space="preserve">
+    <value>Започни от</value>
+  </data>
+  <data name="NavMapPaletteBrightness" xml:space="preserve">
+    <value>Яркост</value>
+  </data>
+  <data name="NavMapPaletteContrast" xml:space="preserve">
+    <value>Контраст</value>
+  </data>
+  <data name="NavMapPaletteSaturation" xml:space="preserve">
+    <value>Наситеност</value>
+  </data>
+  <data name="NavMapPaletteHue" xml:space="preserve">
+    <value>Завърти всички тонове</value>
+  </data>
+  <data name="NavMapPaletteShadows" xml:space="preserve">
+    <value>Оцвети тъмните части</value>
+  </data>
+  <data name="NavMapPaletteHighlights" xml:space="preserve">
+    <value>Оцвети светлите части</value>
+  </data>
+  <data name="NavMapPaletteNoLean" xml:space="preserve">
+    <value>Без оттенък</value>
+  </data>
+  <data name="NavMapPaletteStrength" xml:space="preserve">
+    <value>Сила на оттенъка</value>
+  </data>
+  <data name="NavMapPaletteLight" xml:space="preserve">
+    <value>Светлина</value>
+  </data>
+  <data name="NavMapPaletteGlow" xml:space="preserve">
+    <value>Сияние около лампи и светли места</value>
+  </data>
+  <data name="NavMapPaletteClouds" xml:space="preserve">
+    <value>Сенки на облаци</value>
+  </data>
+  <data name="NavMapPaletteMist" xml:space="preserve">
+    <value>Мъгла</value>
+  </data>
+  <data name="NavMapPaletteBlur" xml:space="preserve">
+    <value>Близкото и далечното не на фокус (3D изглед)</value>
+  </data>
+  <data name="NavMapPaletteSwap" xml:space="preserve">
+    <value>Промяна на отделни цветове</value>
+  </data>
+  <data name="NavMapPaletteSwapHelp" xml:space="preserve">
+    <value>Щракнете върху цвят, за да изберете друг. Сянката му го следва, а плъзгачите не го променят.</value>
+  </data>
+  <data name="NavMapPalettePutBack" xml:space="preserve">
+    <value>Върни {0}</value>
+  </data>
+  <data name="NavMapPaletteOnly" xml:space="preserve">
+    <value>Само цветове от списък</value>
+  </data>
+  <data name="NavMapPaletteOnlyLabel" xml:space="preserve">
+    <value>Цветове, например #0f380f #8bac0f</value>
+  </data>
+  <data name="NavMapPaletteOnlyHelp" xml:space="preserve">
+    <value>Всеки цвят на картата става най-близкият от списъка. Оставете празно за всички цветове.</value>
+  </data>
+  <data name="NavMapPaletteOnlyWrong" xml:space="preserve">
+    <value>{0} не е цвят като #3a5f8c.</value>
+  </data>
+  <data name="NavMapPaletteOnlyMany" xml:space="preserve">
+    <value>Списъкът може да има най-много {0} цвята.</value>
+  </data>
+  <data name="NavMapPaletteDelete" xml:space="preserve">
+    <value>Изтрий тези цветове</value>
+  </data>
+  <data name="NavMapNewLook" xml:space="preserve">
+    <value>Нов вид</value>
+  </data>
+  <data name="NavMapNewLookHelp" xml:space="preserve">
+    <value>„Нов вид“ рисува същите места отново, с дървета, къщи и цветя на други места.</value>
+  </data>
+  <data name="NavMapSettingsTile" xml:space="preserve">
+    <value>Рисува се като</value>
+  </data>
+  <data name="NavMapSettingsNoTile" xml:space="preserve">
+    <value>Наборът решава</value>
+  </data>
+  <data name="PkgKindTileMap" xml:space="preserve">
+    <value>Карта от плочки</value>
+  </data>
+  <data name="PkgUninstallTileMapBody" xml:space="preserve">
+    <value>Наборите му плочки изчезват от настройките на картата, а картите, които ги използват, се рисуват опростено.</value>
+  </data>
+  <data name="PkgTileMapsCount" xml:space="preserve">
+    <value>Набори плочки ({0})</value>
+  </data>
+  <data name="PkgTileMapsSub" xml:space="preserve">
+    <value>Набори плочки, които пакетът инсталира. Настройките на картата ги предлагат за рисуване на местата ѝ.</value>
+  </data>
+  <data name="PkgTileMapBlocked" xml:space="preserve">
+    <value>Набор плочки</value>
+  </data>
 </root>

@@ -90,6 +90,27 @@ public class PackageBatchReviewTests : BunitContext, IAsyncDisposable
 	}
 
 	[Test]
+	public async Task A_tile_map_package_shows_land_drawn_with_each_set_and_why_one_is_blocked()
+	{
+		var intent = new PackageBatchIntent("land", PackageBatchAction.Install, new("official", "land"), "row");
+		packages.Batch.Queue(intent);
+		var changes = new PackageChangeset("land", null, "1.0", PackageRevisionKind.Install, [], [], [], [], [], [])
+		{
+			TileMaps = [new("overworld", "Overworld", PackageThemeAction.Add, "data:image/png;base64,AAAA"), new("moon", "Moon", PackageThemeAction.Blocked, null, "tiles/dust.png is missing")],
+		};
+		var plan = new PackageBatchPlanResponse([new("install-step", intent, "Requested", Review: new("land", "1.0", "abc", changes, [], [], []))],
+			[], [], "token", DateTimeOffset.UtcNow.AddMinutes(5));
+		packages.Batch.SetPlan(plan);
+		handler.Plan = _ => plan;
+		Services.GetRequiredService<NavigationManager>().NavigateTo("/admin/packages/review?remote=official&path=land&batchStep=install-step");
+		var host = Render<MudHarness>(p => p.AddChildContent<AdminPackageReview>());
+		host.WaitForAssertion(() => host.Find("#pkg-tile-maps"));
+
+		await Assert.That(host.Find("#pkg-tile-maps img").GetAttribute("src")).IsEqualTo("data:image/png;base64,AAAA");
+		await Assert.That(host.Find(".pkg-tile-map-blocked").TextContent).Contains("tiles/dust.png is missing");
+	}
+
+	[Test]
 	[Arguments(true)]
 	[Arguments(false)]
 	public async Task Only_install_steps_needing_choices_require_a_final_review(bool settingsChange)

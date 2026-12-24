@@ -10683,4 +10683,154 @@
   <data name="NavPlayOpen" xml:space="preserve">
     <value>Openen</value>
   </data>
+  <data name="NavMapTiles" xml:space="preserve">
+    <value>Tegelset</value>
+  </data>
+  <data name="NavMapTilesHelp" xml:space="preserve">
+    <value>Een tegelset tekent de plaatsen van de kaart als plaatjes. Kies er een om die op de kaart te zien voordat je hem toepast.</value>
+  </data>
+  <data name="NavMapTilesNone" xml:space="preserve">
+    <value>Er is geen tegelset geïnstalleerd. Installeer een tegelkaartpakket om de plaatsen van deze kaart als plaatjes te tekenen.</value>
+  </data>
+  <data name="NavMapTilesInherited" xml:space="preserve">
+    <value>Zoals de kaart eromheen</value>
+  </data>
+  <data name="NavMapTilesPlain" xml:space="preserve">
+    <value>Eenvoudig</value>
+  </data>
+  <data name="NavMapPalette" xml:space="preserve">
+    <value>Kleuren</value>
+  </data>
+  <data name="NavMapPaletteOwn" xml:space="preserve">
+    <value>Die van de set</value>
+  </data>
+  <data name="NavMapPaletteCode" xml:space="preserve">
+    <value>Bepaald door softcode</value>
+  </data>
+  <data name="NavMapPaletteCodeLabel" xml:space="preserve">
+    <value>Softcode</value>
+  </data>
+  <data name="NavMapPaletteCodeHelp" xml:space="preserve">
+    <value>Geeft voor elke kijker het id van een palet, zoals night. %# is de kijker.</value>
+  </data>
+  <data name="NavMapPalettes" xml:space="preserve">
+    <value>Eigen kleuren</value>
+  </data>
+  <data name="NavMapPalettesHelp" xml:space="preserve">
+    <value>Verander de kleuren van de tegelset en het licht over de kaart, en bewaar het resultaat onder een naam op deze kaart.</value>
+  </data>
+  <data name="NavMapPaletteName" xml:space="preserve">
+    <value>Naam van de nieuwe kleuren</value>
+  </data>
+  <data name="NavMapPaletteNew" xml:space="preserve">
+    <value>Maken</value>
+  </data>
+  <data name="NavMapPaletteTaken" xml:space="preserve">
+    <value>Er zijn al kleuren die {0} heten.</value>
+  </data>
+  <data name="NavMapPaletteClose" xml:space="preserve">
+    <value>Sluiten</value>
+  </data>
+  <data name="NavMapPaletteUnread" xml:space="preserve">
+    <value>{0} is niet te lezen: {1}</value>
+  </data>
+  <data name="NavMapPaletteCalled" xml:space="preserve">
+    <value>Softcode noemt deze kleuren {0}.</value>
+  </data>
+  <data name="NavMapPaletteFrom" xml:space="preserve">
+    <value>Uitgaan van</value>
+  </data>
+  <data name="NavMapPaletteBrightness" xml:space="preserve">
+    <value>Helderheid</value>
+  </data>
+  <data name="NavMapPaletteContrast" xml:space="preserve">
+    <value>Contrast</value>
+  </data>
+  <data name="NavMapPaletteSaturation" xml:space="preserve">
+    <value>Kleurverzadiging</value>
+  </data>
+  <data name="NavMapPaletteHue" xml:space="preserve">
+    <value>Alle tinten draaien</value>
+  </data>
+  <data name="NavMapPaletteShadows" xml:space="preserve">
+    <value>Donkere delen tinten</value>
+  </data>
+  <data name="NavMapPaletteHighlights" xml:space="preserve">
+    <value>Lichte delen tinten</value>
+  </data>
+  <data name="NavMapPaletteNoLean" xml:space="preserve">
+    <value>Geen tint</value>
+  </data>
+  <data name="NavMapPaletteStrength" xml:space="preserve">
+    <value>Sterkte van de tint</value>
+  </data>
+  <data name="NavMapPaletteLight" xml:space="preserve">
+    <value>Licht</value>
+  </data>
+  <data name="NavMapPaletteGlow" xml:space="preserve">
+    <value>Gloed om lampen en lichte plekken</value>
+  </data>
+  <data name="NavMapPaletteClouds" xml:space="preserve">
+    <value>Wolkenschaduwen</value>
+  </data>
+  <data name="NavMapPaletteMist" xml:space="preserve">
+    <value>Nevel</value>
+  </data>
+  <data name="NavMapPaletteBlur" xml:space="preserve">
+    <value>Dichtbij en ver weg onscherp (3D-weergave)</value>
+  </data>
+  <data name="NavMapPaletteSwap" xml:space="preserve">
+    <value>Losse kleuren veranderen</value>
+  </data>
+  <data name="NavMapPaletteSwapHelp" xml:space="preserve">
+    <value>Klik op een kleur om een andere te kiezen. De schaduw volgt en de schuiven laten haar met rust.</value>
+  </data>
+  <data name="NavMapPalettePutBack" xml:space="preserve">
+    <value>{0} terugzetten</value>
+  </data>
+  <data name="NavMapPaletteOnly" xml:space="preserve">
+    <value>Alleen kleuren uit een lijst</value>
+  </data>
+  <data name="NavMapPaletteOnlyLabel" xml:space="preserve">
+    <value>Kleuren, zoals #0f380f #8bac0f</value>
+  </data>
+  <data name="NavMapPaletteOnlyHelp" xml:space="preserve">
+    <value>Elke kleur op de kaart wordt de dichtstbijzijnde uit de lijst. Laat leeg voor alle kleuren.</value>
+  </data>
+  <data name="NavMapPaletteOnlyWrong" xml:space="preserve">
+    <value>{0} is geen kleur zoals #3a5f8c.</value>
+  </data>
+  <data name="NavMapPaletteOnlyMany" xml:space="preserve">
+    <value>Een lijst mag hooguit {0} kleuren hebben.</value>
+  </data>
+  <data name="NavMapPaletteDelete" xml:space="preserve">
+    <value>Deze kleuren verwijderen</value>
+  </data>
+  <data name="NavMapNewLook" xml:space="preserve">
+    <value>Nieuw uiterlijk</value>
+  </data>
+  <data name="NavMapNewLookHelp" xml:space="preserve">
+    <value>Nieuw uiterlijk tekent dezelfde plaatsen opnieuw, met bomen, huizen en bloemen op andere plekken.</value>
+  </data>
+  <data name="NavMapSettingsTile" xml:space="preserve">
+    <value>Getekend als</value>
+  </data>
+  <data name="NavMapSettingsNoTile" xml:space="preserve">
+    <value>De set bepaalt het</value>
+  </data>
+  <data name="PkgKindTileMap" xml:space="preserve">
+    <value>Tegelkaart</value>
+  </data>
+  <data name="PkgUninstallTileMapBody" xml:space="preserve">
+    <value>De tegelsets verdwijnen uit de kaartinstellingen, en kaarten die ze gebruiken worden eenvoudig getekend.</value>
+  </data>
+  <data name="PkgTileMapsCount" xml:space="preserve">
+    <value>Tegelsets ({0})</value>
+  </data>
+  <data name="PkgTileMapsSub" xml:space="preserve">
+    <value>Tegelsets die het pakket installeert. De instellingen van een kaart bieden ze aan om de plaatsen mee te tekenen.</value>
+  </data>
+  <data name="PkgTileMapBlocked" xml:space="preserve">
+    <value>Tegelset</value>
+  </data>
 </root>

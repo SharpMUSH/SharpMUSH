@@ -2,6 +2,8 @@
 @using SharpMUSH.Library.API
 @using SharpMUSH.Library.Models.Portal.Maps
 @implements IMapViewHost
+@implements IMapPicturesHost
+@inject NavigationManager Navigation
 @inject PluginComponentLoader Components
 @inject IStringLocalizer<SharedResource> Loc
 @inject ILogger<MapViewFrame> Logger
@@ -46,6 +48,9 @@
 
     /// <summary>Reads a window of the open map's places; null when it could not be read.</summary>
     [Parameter, EditorRequired] public Func<int, int, int, int, int, Task<MapCellsDto?>> Read { get; set; } = default!;
+
+    /// <summary>Reads the open map's tile pictures over a window, what stands on the ground apart; null when it has none.</summary>
+    [Parameter] public Func<int, (int Left, int Bottom, int Right, int Top), int, Task<MapPicturesDto?>>? ReadPictures { get; set; }
 
     /// <summary>The reader asked for the flat map after the view failed.</summary>
     [Parameter] public EventCallback OnFlat { get; set; }
@@ -109,6 +114,21 @@
         var cells = await Read(level, left, bottom, right, top);
         if (cells is not null) await InvokeAsync(() => OnCells.InvokeAsync(cells));
         return cells;
+    }
+
+    public string PicturesScript => Navigation.ToAbsoluteUri("js/map-view.js").ToString();
+
+    public async Task<MapViewPictures?> ReadPicturesAsync(int level, int left, int bottom, int right, int top, int detail)
+    {
+        var layout = Layout;
+        if (ReadPictures is null || await ReadPictures(level, (left, bottom, right, top), detail) is not { } read) return null;
+        var (x, y, across, down) = layout.Pictures(read.Size);
+        var pictures = read with
+        {
+            Pictures = [.. read.Pictures.Select(picture => picture with { Address = ApiUrl.Resolve(picture.Address) })],
+            Standing = read.Standing is { } standing ? standing with { Address = ApiUrl.Resolve(standing.Address) } : null,
+        };
+        return new MapViewPictures(pictures, x, y, across, down);
     }
 
     public Task ChooseRoomAsync(string room) => InvokeAsync(() => OnRoom.InvokeAsync(room));

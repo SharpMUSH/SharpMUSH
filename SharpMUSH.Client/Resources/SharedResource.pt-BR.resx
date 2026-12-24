@@ -10683,4 +10683,154 @@
   <data name="NavPlayOpen" xml:space="preserve">
     <value>Abrir</value>
   </data>
+  <data name="NavMapTiles" xml:space="preserve">
+    <value>Conjunto de blocos</value>
+  </data>
+  <data name="NavMapTilesHelp" xml:space="preserve">
+    <value>Um conjunto de blocos desenha os lugares do mapa como imagens. Escolha um para vê-lo no mapa antes de aplicar.</value>
+  </data>
+  <data name="NavMapTilesNone" xml:space="preserve">
+    <value>Nenhum conjunto de blocos está instalado. Instale um pacote de mapa de blocos para desenhar os lugares deste mapa como imagens.</value>
+  </data>
+  <data name="NavMapTilesInherited" xml:space="preserve">
+    <value>Igual ao mapa em volta</value>
+  </data>
+  <data name="NavMapTilesPlain" xml:space="preserve">
+    <value>Simples</value>
+  </data>
+  <data name="NavMapPalette" xml:space="preserve">
+    <value>Cores</value>
+  </data>
+  <data name="NavMapPaletteOwn" xml:space="preserve">
+    <value>As do conjunto</value>
+  </data>
+  <data name="NavMapPaletteCode" xml:space="preserve">
+    <value>Decididas por softcode</value>
+  </data>
+  <data name="NavMapPaletteCodeLabel" xml:space="preserve">
+    <value>Softcode</value>
+  </data>
+  <data name="NavMapPaletteCodeHelp" xml:space="preserve">
+    <value>Dá o id de uma paleta para cada pessoa, como night. %# é quem está vendo.</value>
+  </data>
+  <data name="NavMapPalettes" xml:space="preserve">
+    <value>Suas próprias cores</value>
+  </data>
+  <data name="NavMapPalettesHelp" xml:space="preserve">
+    <value>Mude as cores do conjunto de blocos e a luz sobre o mapa, e guarde o resultado neste mapa com um nome.</value>
+  </data>
+  <data name="NavMapPaletteName" xml:space="preserve">
+    <value>Nome das novas cores</value>
+  </data>
+  <data name="NavMapPaletteNew" xml:space="preserve">
+    <value>Criar</value>
+  </data>
+  <data name="NavMapPaletteTaken" xml:space="preserve">
+    <value>Já existem cores chamadas {0}.</value>
+  </data>
+  <data name="NavMapPaletteClose" xml:space="preserve">
+    <value>Fechar</value>
+  </data>
+  <data name="NavMapPaletteUnread" xml:space="preserve">
+    <value>Não foi possível ler {0}: {1}</value>
+  </data>
+  <data name="NavMapPaletteCalled" xml:space="preserve">
+    <value>O softcode chama estas cores de {0}.</value>
+  </data>
+  <data name="NavMapPaletteFrom" xml:space="preserve">
+    <value>Partir de</value>
+  </data>
+  <data name="NavMapPaletteBrightness" xml:space="preserve">
+    <value>Brilho</value>
+  </data>
+  <data name="NavMapPaletteContrast" xml:space="preserve">
+    <value>Contraste</value>
+  </data>
+  <data name="NavMapPaletteSaturation" xml:space="preserve">
+    <value>Saturação</value>
+  </data>
+  <data name="NavMapPaletteHue" xml:space="preserve">
+    <value>Girar todos os tons</value>
+  </data>
+  <data name="NavMapPaletteShadows" xml:space="preserve">
+    <value>Tingir partes escuras</value>
+  </data>
+  <data name="NavMapPaletteHighlights" xml:space="preserve">
+    <value>Tingir partes claras</value>
+  </data>
+  <data name="NavMapPaletteNoLean" xml:space="preserve">
+    <value>Sem tinta</value>
+  </data>
+  <data name="NavMapPaletteStrength" xml:space="preserve">
+    <value>Força da tinta</value>
+  </data>
+  <data name="NavMapPaletteLight" xml:space="preserve">
+    <value>Luz</value>
+  </data>
+  <data name="NavMapPaletteGlow" xml:space="preserve">
+    <value>Brilho em volta de lâmpadas e pontos claros</value>
+  </data>
+  <data name="NavMapPaletteClouds" xml:space="preserve">
+    <value>Sombras de nuvens</value>
+  </data>
+  <data name="NavMapPaletteMist" xml:space="preserve">
+    <value>Névoa</value>
+  </data>
+  <data name="NavMapPaletteBlur" xml:space="preserve">
+    <value>Perto e longe fora de foco (vista 3D)</value>
+  </data>
+  <data name="NavMapPaletteSwap" xml:space="preserve">
+    <value>Mudar cores individuais</value>
+  </data>
+  <data name="NavMapPaletteSwapHelp" xml:space="preserve">
+    <value>Clique em uma cor para escolher outra. A sombra acompanha, e os controles não a alteram.</value>
+  </data>
+  <data name="NavMapPalettePutBack" xml:space="preserve">
+    <value>Restaurar {0}</value>
+  </data>
+  <data name="NavMapPaletteOnly" xml:space="preserve">
+    <value>Usar só uma lista de cores</value>
+  </data>
+  <data name="NavMapPaletteOnlyLabel" xml:space="preserve">
+    <value>Cores, como #0f380f #8bac0f</value>
+  </data>
+  <data name="NavMapPaletteOnlyHelp" xml:space="preserve">
+    <value>Cada cor do mapa vira a mais próxima da lista. Deixe vazio para usar qualquer cor.</value>
+  </data>
+  <data name="NavMapPaletteOnlyWrong" xml:space="preserve">
+    <value>{0} não é uma cor como #3a5f8c.</value>
+  </data>
+  <data name="NavMapPaletteOnlyMany" xml:space="preserve">
+    <value>Uma lista pode ter no máximo {0} cores.</value>
+  </data>
+  <data name="NavMapPaletteDelete" xml:space="preserve">
+    <value>Excluir estas cores</value>
+  </data>
+  <data name="NavMapNewLook" xml:space="preserve">
+    <value>Novo visual</value>
+  </data>
+  <data name="NavMapNewLookHelp" xml:space="preserve">
+    <value>Novo visual desenha os mesmos lugares outra vez, com árvores, casas e flores em outros pontos.</value>
+  </data>
+  <data name="NavMapSettingsTile" xml:space="preserve">
+    <value>Desenhado como</value>
+  </data>
+  <data name="NavMapSettingsNoTile" xml:space="preserve">
+    <value>O conjunto decide</value>
+  </data>
+  <data name="PkgKindTileMap" xml:space="preserve">
+    <value>Mapa de blocos</value>
+  </data>
+  <data name="PkgUninstallTileMapBody" xml:space="preserve">
+    <value>Os conjuntos de blocos saem das configurações do mapa, e os mapas que os usam são desenhados de forma simples.</value>
+  </data>
+  <data name="PkgTileMapsCount" xml:space="preserve">
+    <value>Conjuntos de blocos ({0})</value>
+  </data>
+  <data name="PkgTileMapsSub" xml:space="preserve">
+    <value>Conjuntos de blocos que o pacote instala. As configurações de um mapa os oferecem para desenhar seus lugares.</value>
+  </data>
+  <data name="PkgTileMapBlocked" xml:space="preserve">
+    <value>Conjunto de blocos</value>
+  </data>
 </root>

@@ -161,11 +161,35 @@ public class MapDrawingTests
 
 		var places = MapDrawing.Places(Wilds, cells, Host());
 
-		await Assert.That(places.Palette).IsEquivalentTo([new DrawnKind("Forest", "--hue-green", "<path/>", null), new DrawnKind("Deep water", "--hue-blue", null, "~")]);
+		await Assert.That(places.Palette).IsEquivalentTo([new DrawnKind("forest", "Forest", "--hue-green", "<path/>", null), new DrawnKind("water", "Deep water", "--hue-blue", null, "~")]);
 		await Assert.That(places.Cells).IsEquivalentTo([0, 0, 0, (int)PlaceFlags.Room, 1, 0, 0, 0, 2, 0, 1, (int)PlaceFlags.Closed, 3, 0, 0, 0]);
 		await Assert.That(places.Names).IsEquivalentTo([new DrawnName(2, 0, "Ford · 2"), new DrawnName(3, 0, "Hidden hut")])
 			.Because("a room the reader may not see is not drawn, so its place keeps the name it was given");
 		await Assert.That(places.Walls).IsEquivalentTo([new DrawnWall(0, 0, "n", MapWallKinds.Wall)]);
+	}
+
+	[Test]
+	[Arguments(128, 64, 44, true, 1, 64)]
+	[Arguments(32, 64, 44, true, 1, 32)]
+	[Arguments(128, 244, 244, true, 1, 16)]
+	[Arguments(128, 20, 20, true, 1, 128)]
+	[Arguments(128, 64, 44, false, 3, 32)]
+	[Arguments(16, 1000, 1000, false, 60, 16)]
+	public async Task TilePicturesAreAskedForInNoMoreThanTheGraphicsMemoryHolds(int wanted, int width, int height, bool chosen, int levels, int asked)
+		=> await Assert.That(MapDrawing.Detail(wanted, width, height, chosen, levels)).IsEqualTo(asked);
+
+	[Test]
+	public async Task ALevelsPicturesComeInThePaletteTheMapAsksFor()
+	{
+		var pictures = new MapPicturesDto("land/painted", 0, MapPicturesDto.PictureSide, 4, [new("day", "", "000000", null), new("night", "Night", "000000", null)], "night",
+			["forest"], [new(0, -1, "/api/map-pictures/abc.webp")])
+		{ Size = 32, Smooth = true };
+
+		var drawn = MapDrawing.Pictures(new MapViewPictures(pictures, 48, -48, 3, 3));
+
+		await Assert.That((drawn.X, drawn.Y, drawn.Across, drawn.Down, drawn.Side, drawn.Smooth)).IsEqualTo((48, -48, 3, 3, 512, true));
+		await Assert.That(drawn.Palette.Id).IsEqualTo("night");
+		await Assert.That(MapDrawing.Palette(pictures with { Palette = "gone" }).Id).IsEqualTo("day");
 	}
 
 	[Test]

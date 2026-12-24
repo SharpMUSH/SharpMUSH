@@ -13,14 +13,19 @@
    name carries it on a label below, as a pin does, and one smaller still keeps it for its tooltip and screen reader.
    A map whose places a map source stores draws the window of them it was given (Cells) under its rooms: each place
    in its terrain's tone, hatched when closed, and walls, one-way edges and locked ways on their sides. A place with
-   something to say (a name, a room, a panel) is a button too.
+   something to say (a name, a room, a panel) is a button too. Where the map has a tile set, its pictures (MapPictures)
+   stand behind the places it draws, which are then outlines only.
    Arrow keys on a room go to the nearest room that way. While editing, a room the builder may move is dragged to
    where it goes (to the nearest cell or hexagon, or on a picture to the point, kept on the picture), the chosen one
    is resized by its corners, and the arrow keys move it (Ctrl+Shift resizes it); each change goes to the page as
    OnReshape and is read out. The builder's fields do the same without a drag (portal-interop.js, mapEdit). *@
-<div class="map-frame @(Layout.IsGraph && _backdrop is null ? "map-frame--blank" : null)" tabindex="-1" @ref="_frame">
+<div class="map-frame @(Editing ? "map-frame--editing" : null) @(Layout.IsGraph && _backdrop is null ? "map-frame--blank" : null)" tabindex="-1" @ref="_frame">
     <figure class="map-figure" style="width: @Px(_width * Zoom); height: @Px(_height * Zoom); --map-zoom: @Num(Zoom); --map-dots: @Px(DotSpacing);"
             data-snap="@Num(Snap)" data-picture="@PictureBox()" data-inset="@Num(Inset * Zoom)" data-origin="@($"{Num(_left)},{Num(_top)},{Num(Zoom)}")">
+        @if (_pictured.Count > 0)
+        {
+            <MapPictures Layout="Layout" Pictures="Pictures!" Palette="Palette" Left="_left" Top="_top" Zoom="Zoom" OnGone="OnPicturesGone" />
+        }
         <svg viewBox="@Num(_left) @Num(_top) @Num(_width) @Num(_height)" class="map-svg" preserveAspectRatio="none" aria-hidden="true" focusable="false">
             <defs>
                 <marker id="@ArrowId" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -52,7 +57,7 @@
             @foreach (var place in _places)
             {
                 var (px, py, pw, ph) = Layout.PlaceBox(place.X, place.Y);
-                var placeClass = $"map-place {(PlaceStyle(place) is null ? null : "map-place--toned")} {(SelectedPlace == (place.X, place.Y) ? "map-place--selected" : null)}";
+                var placeClass = $"map-place {(PlaceStyle(place) is null ? null : "map-place--toned")} {(_pictured.Contains(place.Type) ? "map-place--pictured" : null)} {(SelectedPlace == (place.X, place.Y) ? "map-place--selected" : null)}";
                 @if (Layout.IsHex)
                 {
                     <polygon class="@placeClass" style="@PlaceStyle(place)" points="@Points(Layout.HexCorners(place.X, place.Y))" />
@@ -76,12 +81,12 @@
                     @* A place with no button of its own shows its icon on the ground, small and in its terrain's tone, so a painted area
                        reads as textured ground rather than a field of symbols. *@
                     var side = Math.Min(pw, ph) * 0.45;
-                    <svg class="map-place-icon" style="@PlaceStyle(place)" x="@Num(px + (pw - side) / 2)" y="@Num(py + (ph - side) / 2)"
+                    <svg class="map-place-icon @(_pictured.Contains(place.Type) ? "map-place-icon--pictured" : null)" style="@PlaceStyle(place)" x="@Num(px + (pw - side) / 2)" y="@Num(py + (ph - side) / 2)"
                          width="@Num(side)" height="@Num(side)" viewBox="0 0 24 24">@((MarkupString)placeIcon)</svg>
                 }
                 else if (!_marked.Contains(place) && MapLegendStyle.Glyph(Icon(place)) is { } glyph)
                 {
-                    @SvgText("map-place-glyph", px + pw / 2, py + ph / 2, glyph)
+                    @SvgText(_pictured.Contains(place.Type) ? "map-place-glyph map-place-icon--pictured" : "map-place-glyph", px + pw / 2, py + ph / 2, glyph)
                 }
                 @if (place.Badge is { Length: > 0 } badge)
                 {
@@ -307,6 +312,15 @@
     /// <summary>The stored places read around the view; drawn when they are of this level. Null for a map of rooms alone.</summary>
     [Parameter] public MapCellsDto? Cells { get; set; }
 
+    /// <summary>The pictures a tile set draws those places with, when the map has one; places of a kind it does not draw stay plain.</summary>
+    [Parameter] public MapPicturesDto? Pictures { get; set; }
+
+    /// <summary>The palette to show the pictures in; null shows them in the tile set's own colours.</summary>
+    [Parameter] public MapPaletteDto? Palette { get; set; }
+
+    /// <summary>The game has dropped a picture it listed: <see cref="Pictures"/> is read again.</summary>
+    [Parameter] public EventCallback OnPicturesGone { get; set; }
+
     /// <summary>The view settled after a scroll or resize: the cells it shows, as (left, bottom, right, top).</summary>
     [Parameter] public EventCallback<(int Left, int Bottom, int Right, int Top)> OnView { get; set; }
 
@@ -372,6 +386,9 @@
     private IReadOnlyList<MapCellDto> _places = [];
     private IReadOnlyList<MapWallDto> _walls = [];
 
+    /// <summary>The terrain types the pictures draw on the level on show.</summary>
+    private IReadOnlySet<string> _pictured = new HashSet<string>();
+
     /// <summary>The places with something to say beyond their terrain, which are buttons; a room the map draws stands for its own.</summary>
     private List<MapCellDto> _marked = [];
 
@@ -396,6 +413,7 @@
         _rooms = [.. Layout.On(Level), .. Layout.Unplaced(Level)];
         _legend = Layout.Map.Legend.ToDictionary(entry => entry.Type);
         (_places, _walls) = Layout.Space is not null && Cells is { } cells && cells.Level == Level ? (cells.Cells, cells.Walls) : ([], []);
+        _pictured = _places.Count > 0 && Pictures is { Pictures.Count: > 0 } pictures && pictures.Level == Level ? pictures.Types.ToHashSet(StringComparer.Ordinal) : new HashSet<string>();
         var ways = Layout.HasWays && Cells is { } read && read.Level == Level ? read.Links : [];
         _links = [.. ways.Where(link => link.ToZ == Level)];
         _climbs = [.. ways.Where(link => link.ToZ != Level)];

@@ -11,6 +11,9 @@
 		"canvas": "{0} in 3D",
 		"hint": "Drag to turn. Shift and drag, or two fingers, to move. The arrow keys turn, + and - zoom, Page Up and Page Down change the level, Home shows the whole map.",
 		"clipped": "This map is larger than one drawing holds: only the places around the middle of the view are drawn, and more are read as you move.",
+		"tiles": "Tile pictures",
+		"slant": "2.5D",
+		"slantHint": "Seen from the south at a fixed slant; dragging moves the map.",
 		"missing": "This browser cannot draw in 3D. The flat map shows the same places.",
 		"places": "Rooms and named places on {0}"
 	},
@@ -26,6 +29,9 @@
 		"canvas": "{0} в 3D",
 		"hint": "Плъзнете, за да завъртите. Shift с плъзгане или два пръста местят. Стрелките въртят, + и - мащабират, Page Up и Page Down сменят нивото, Home показва цялата карта.",
 		"clipped": "Тази карта е по-голяма от един чертеж: показани са само местата около средата на изгледа, а останалите се зареждат, докато се движите.",
+		"tiles": "Картини с плочки",
+		"slant": "2.5D",
+		"slantHint": "Поглед от юг под постоянен наклон; плъзгането мести картата.",
 		"missing": "Този браузър не може да рисува в 3D. Плоската карта показва същите места.",
 		"places": "Стаи и именувани места на {0}"
 	},
@@ -41,6 +47,9 @@
 		"canvas": "{0} i 3D",
 		"hint": "Træk for at dreje. Shift og træk, eller to fingre, flytter. Piletasterne drejer, + og - zoomer, Page Up og Page Down skifter niveau, Home viser hele kortet.",
 		"clipped": "Kortet er større, end én tegning kan rumme: kun stederne omkring midten af visningen er tegnet, og flere læses, når du flytter dig.",
+		"tiles": "Felter som billeder",
+		"slant": "2.5D",
+		"slantHint": "Set fra syd med fast hældning; træk flytter kortet.",
 		"missing": "Denne browser kan ikke tegne i 3D. Det flade kort viser de samme steder.",
 		"places": "Rum og navngivne steder på {0}"
 	},
@@ -56,6 +65,9 @@
 		"canvas": "{0} in 3D",
 		"hint": "Ziehen dreht. Umschalt und Ziehen oder zwei Finger verschieben. Die Pfeiltasten drehen, + und - zoomen, Bild auf und Bild ab wechseln die Ebene, Pos1 zeigt die ganze Karte.",
 		"clipped": "Diese Karte ist größer, als eine Zeichnung fasst: Gezeichnet sind nur die Orte um die Mitte der Ansicht, weitere werden beim Bewegen geladen.",
+		"tiles": "Kachelbilder",
+		"slant": "2.5D",
+		"slantHint": "Von Süden mit fester Neigung gesehen; Ziehen bewegt die Karte.",
 		"missing": "Dieser Browser kann nicht in 3D zeichnen. Die flache Karte zeigt dieselben Orte.",
 		"places": "Räume und benannte Orte auf {0}"
 	},
@@ -71,6 +83,9 @@
 		"canvas": "{0} en 3D",
 		"hint": "Arrastra para girar. Mayús y arrastrar, o dos dedos, para mover. Las flechas giran, + y - cambian el zoom, Re Pág y Av Pág cambian de nivel, Inicio muestra todo el mapa.",
 		"clipped": "Este mapa es más grande de lo que cabe en un dibujo: solo se dibujan los lugares alrededor del centro de la vista, y se leen más al moverte.",
+		"tiles": "Imágenes de casillas",
+		"slant": "2.5D",
+		"slantHint": "Vista desde el sur con inclinación fija; arrastrar mueve el mapa.",
 		"missing": "Este navegador no puede dibujar en 3D. El mapa plano muestra los mismos lugares.",
 		"places": "Salas y lugares con nombre en {0}"
 	},
@@ -86,6 +101,9 @@
 		"canvas": "{0} en 3D",
 		"hint": "Faites glisser pour tourner. Maj et glisser, ou deux doigts, pour déplacer. Les flèches tournent, + et - zooment, Page préc. et Page suiv. changent de niveau, Début montre toute la carte.",
 		"clipped": "Cette carte est plus grande que ce qu’un dessin peut contenir : seuls les lieux autour du centre de la vue sont dessinés, et d’autres sont lus quand vous vous déplacez.",
+		"tiles": "Images de tuiles",
+		"slant": "2.5D",
+		"slantHint": "Vue du sud avec une inclinaison fixe ; glisser déplace la carte.",
 		"missing": "Ce navigateur ne peut pas dessiner en 3D. La carte à plat montre les mêmes lieux.",
 		"places": "Salles et lieux nommés sur {0}"
 	},
@@ -101,6 +119,9 @@
 		"canvas": "{0} u 3D-u",
 		"hint": "Povucite za okretanje. Shift i povlačenje ili dva prsta pomiču. Strelice okreću, + i - zumiraju, Page Up i Page Down mijenjaju razinu, Home prikazuje cijelu kartu.",
 		"clipped": "Ova je karta veća nego što stane u jedan crtež: nacrtana su samo mjesta oko sredine prikaza, a ostala se učitavaju dok se krećete.",
+		"tiles": "Slike pločica",
+		"slant": "2.5D",
+		"slantHint": "Pogled s juga pod stalnim nagibom; povlačenje pomiče kartu.",
 		"missing": "Ovaj preglednik ne može crtati u 3D-u. Plošna karta prikazuje ista mjesta.",
 		"places": "Sobe i imenovana mjesta na {0}"
 	},
@@ -116,6 +137,9 @@
 		"canvas": "{0} 3D-ben",
 		"hint": "Húzással forgathatod. Shift és húzás vagy két ujj mozgatja. A nyilak forgatnak, a + és a - nagyít, a Page Up és a Page Down szintet vált, a Home a teljes térképet mutatja.",
 		"clipped": "Ez a térkép nagyobb, mint amennyi egy rajzra fér: csak a nézet közepe körüli helyek látszanak, a többi mozgás közben töltődik be.",
+		"tiles": "Csempeképek",
+		"slant": "2.5D",
+		"slantHint": "Délről, állandó dőléssel; húzással mozog a térkép.",
 		"missing": "Ez a böngésző nem tud 3D-ben rajzolni. A síktérkép ugyanezeket a helyeket mutatja.",
 		"places": "Szobák és elnevezett helyek: {0}"
 	},
@@ -131,6 +155,9 @@
 		"canvas": "{0} i 3D",
 		"hint": "Dra for å snu. Shift og dra, eller to fingre, flytter. Piltastene snur, + og - zoomer, Page Up og Page Down bytter nivå, Home viser hele kartet.",
 		"clipped": "Kartet er større enn én tegning rommer: bare stedene rundt midten av visningen er tegnet, og flere leses når du flytter deg.",
+		"tiles": "Flisbilder",
+		"slant": "2.5D",
+		"slantHint": "Sett fra sør med fast helling; dra for å flytte kartet.",
 		"missing": "Denne nettleseren kan ikke tegne i 3D. Det flate kartet viser de samme stedene.",
 		"places": "Rom og navngitte steder på {0}"
 	},
@@ -146,6 +173,9 @@
 		"canvas": "{0} in 3D",
 		"hint": "Sleep om te draaien. Shift en slepen, of twee vingers, verschuift. De pijltoetsen draaien, + en - zoomen, Page Up en Page Down wisselen van niveau, Home toont de hele kaart.",
 		"clipped": "Deze kaart is groter dan in één tekening past: alleen de plaatsen rond het midden van de weergave zijn getekend, en er worden er meer gelezen als je beweegt.",
+		"tiles": "Tegelafbeeldingen",
+		"slant": "2.5D",
+		"slantHint": "Vanuit het zuiden onder een vaste hoek; slepen verplaatst de kaart.",
 		"missing": "Deze browser kan niet in 3D tekenen. De platte kaart toont dezelfde plaatsen.",
 		"places": "Kamers en plaatsen met een naam op {0}"
 	},
@@ -161,6 +191,9 @@
 		"canvas": "{0} w 3D",
 		"hint": "Przeciągnij, aby obrócić. Shift i przeciąganie lub dwa palce przesuwają. Strzałki obracają, + i - zmieniają powiększenie, Page Up i Page Down zmieniają poziom, Home pokazuje całą mapę.",
 		"clipped": "Ta mapa jest większa, niż mieści jeden rysunek: narysowane są tylko miejsca wokół środka widoku, a kolejne są wczytywane w miarę przesuwania.",
+		"tiles": "Obrazy kafelków",
+		"slant": "2.5D",
+		"slantHint": "Widok od południa pod stałym kątem; przeciąganie przesuwa mapę.",
 		"missing": "Ta przeglądarka nie potrafi rysować w 3D. Płaska mapa pokazuje te same miejsca.",
 		"places": "Pokoje i nazwane miejsca na {0}"
 	},
@@ -176,6 +209,9 @@
 		"canvas": "{0} em 3D",
 		"hint": "Arraste para girar. Shift e arrastar, ou dois dedos, move. As setas giram, + e - mudam o zoom, Page Up e Page Down mudam de nível, Home mostra o mapa inteiro.",
 		"clipped": "Este mapa é maior do que cabe em um desenho: só os lugares ao redor do centro da vista são desenhados, e outros são lidos conforme você se move.",
+		"tiles": "Imagens de blocos",
+		"slant": "2.5D",
+		"slantHint": "Vista do sul com inclinação fixa; arrastar move o mapa.",
 		"missing": "Este navegador não consegue desenhar em 3D. O mapa plano mostra os mesmos lugares.",
 		"places": "Salas e lugares com nome em {0}"
 	},
@@ -191,6 +227,9 @@
 		"canvas": "{0} în 3D",
 		"hint": "Trage pentru a roti. Shift și tragere, sau două degete, mută. Săgețile rotesc, + și - schimbă mărimea, Page Up și Page Down schimbă nivelul, Home arată toată harta.",
 		"clipped": "Această hartă este mai mare decât încape într-un desen: sunt desenate doar locurile din jurul mijlocului vederii, iar altele se citesc pe măsură ce te miști.",
+		"tiles": "Imagini cu dale",
+		"slant": "2.5D",
+		"slantHint": "Văzută din sud, cu înclinare fixă; tragerea mută harta.",
 		"missing": "Acest browser nu poate desena în 3D. Harta plană arată aceleași locuri.",
 		"places": "Camere și locuri cu nume pe {0}"
 	},
@@ -206,6 +245,9 @@
 		"canvas": "{0} в 3D",
 		"hint": "Перетаскивание поворачивает. Shift с перетаскиванием или два пальца сдвигают. Стрелки поворачивают, + и - меняют масштаб, Page Up и Page Down меняют уровень, Home показывает всю карту.",
 		"clipped": "Эта карта больше, чем вмещает один рисунок: показаны только места вокруг середины вида, остальные загружаются по мере движения.",
+		"tiles": "Картинки плиток",
+		"slant": "2.5D",
+		"slantHint": "Вид с юга под постоянным наклоном; перетаскивание двигает карту.",
 		"missing": "Этот браузер не умеет рисовать в 3D. На плоской карте показаны те же места.",
 		"places": "Комнаты и названные места: {0}"
 	},
@@ -221,6 +263,9 @@
 		"canvas": "{0} i 3D",
 		"hint": "Dra för att vrida. Skift och dra, eller två fingrar, flyttar. Piltangenterna vrider, + och - zoomar, Page Up och Page Down byter nivå, Home visar hela kartan.",
 		"clipped": "Kartan är större än en ritning rymmer: bara platserna runt vyns mitt är ritade, och fler läses in när du flyttar dig.",
+		"tiles": "Rutbilder",
+		"slant": "2.5D",
+		"slantHint": "Sett från söder med fast lutning; dra för att flytta kartan.",
 		"missing": "Den här webbläsaren kan inte rita i 3D. Den platta kartan visar samma platser.",
 		"places": "Rum och namngivna platser på {0}"
 	},
@@ -236,6 +281,9 @@
 		"canvas": "{0} 的 3D 视图",
 		"hint": "拖动可旋转。按住 Shift 拖动或用两指可移动。方向键旋转，+ 和 - 缩放，Page Up 和 Page Down 切换楼层，Home 显示整张地图。",
 		"clipped": "此地图超出单幅图的容量：只绘制视图中心附近的地点，移动时会读取更多地点。",
+		"tiles": "图块图片",
+		"slant": "2.5D",
+		"slantHint": "从南面以固定角度观看；拖动可移动地图。",
 		"missing": "此浏览器无法绘制 3D。平面地图显示相同的地点。",
 		"places": "{0} 上的房间和有名称的地点"
 	}

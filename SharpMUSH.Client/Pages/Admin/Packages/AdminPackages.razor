@@ -205,6 +205,10 @@
         {
             @Loc["PkgUninstallSoundPackBody"]
         }
+        else if (_uninstallTarget?.Package.Kind == PackageKind.TileMap)
+        {
+            @Loc["PkgUninstallTileMapBody"]
+        }
         else if (_uninstallTarget?.Package.Kind == PackageKind.ThemeStyle)
         {
             @Loc["PkgUninstallThemeStyleBody"]
@@ -586,7 +590,7 @@
     {
         _historyPackage = id;
         // The server refuses to roll back a theme, layout style, sound pack or theme style package: its revisions keep no stylesheets, pictures or audio.
-        _historyRollsBack = kind is not (PackageKind.Theme or PackageKind.LayoutStyle or PackageKind.SoundPack or PackageKind.ThemeStyle);
+        _historyRollsBack = !PackageKindNames.ShipsOneBlock(kind);
         _revisions = null;
         _showHistory = true;
         _revisions = await Packages.GetRevisionsAsync(id) switch

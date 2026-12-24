@@ -62,6 +62,11 @@
                 {
                     <button type="button" class="m3d-button" @onclick="ToggleAsync">@Text(_spread > Half ? "together" : "apart")</button>
                 }
+                @if (_pictured)
+                {
+                    <button type="button" class="m3d-button" aria-pressed="@(_tiled ? "true" : "false")" @onclick="TilesAsync">@Text("tiles")</button>
+                }
+                <button type="button" class="m3d-button" aria-pressed="@(_slanted ? "true" : "false")" title="@Text("slantHint")" @onclick="SlantAsync">@Text("slant")</button>
                 <button type="button" class="m3d-button" aria-label="@Text("zoomOut")" title="@Text("zoomOut")" @onclick="() => CallAsync(Step, OutBy)">−</button>
                 <button type="button" class="m3d-button" aria-label="@Text("zoomIn")" title="@Text("zoomIn")" @onclick="() => CallAsync(Step, 1 / OutBy)">+</button>
                 <button type="button" class="m3d-button" @onclick="@(() => CallAsync("reset"))">@Text("reset")</button>
@@ -73,7 +78,7 @@
             <div class="m3d-overlay" aria-hidden="true" @ref="_overlay"></div>
             <span class="m3d-probe" aria-hidden="true"></span>
         </div>
-        <p class="m3d-note" id="m3d-hint">@Text("hint")</p>
+        <p class="m3d-note" id="m3d-hint">@Text(_slanted ? "slantHint" : "hint")</p>
         @if (_clipped)
         {
             <p class="m3d-note" role="note">@Text("clipped")</p>
@@ -100,6 +105,9 @@
     private const double OutBy = 1.25;
     private const double Half = 0.3;
 
+    /// <summary>How often a map whose palette softcode chooses is asked which it is.</summary>
+    private static readonly TimeSpan PaletteWait = TimeSpan.FromMinutes(1);
+
     /// <summary>How many levels are read at once.</summary>
     private const int Readers = 3;
 
@@ -118,6 +126,16 @@
     private double _spread;
     private double _clear;
     private bool _clipped;
+    private bool _slanted;
+    private bool _tiled = true;
+
+    /// <summary>The map has tile pictures, how large they were asked for, and the read that is newest.</summary>
+    private bool _pictured;
+    private int _detail = 32;
+    private int _picturesAsked;
+    private MapPicturesDto? _pictures;
+    private readonly CancellationTokenSource _gone = new();
+
     private bool _missing;
     private bool _closed;
     private int _asked;
@@ -208,10 +226,15 @@
             _levels = levels;
             if (another) _names.Clear();
             var left = await _drawing!.InvokeAsync<double[]>("show", MapDrawing.Of(state, Host, levels, _window?.Clipped == true));
-            (_spread, _clear) = (left[0], left[1]);
+            (_spread, _clear, _slanted, _tiled) = (left[0], left[1], left[2] > 0, left[3] > 0);
         }
+        if (another) (_pictured, _pictures) = (false, null);
         await ChooseAsync();
-        if (_window is not null && (another || others || before != _window)) await ReadAsync();
+        if (_window is null) return;
+        var moved = another || others || before != _window;
+        if (moved) await ReadAsync();
+        // The level on show has the largest pictures, and the map's tile set or palettes may be others when it was read again.
+        if (moved || fresh || _picturesOn != state.Level) await ReadPicturesAsync();
     }
 
     private bool Outside(int x, int y) => _window is not var (left, bottom, right, top, _) || x < left || x > right || y < bottom || y > top;
@@ -253,6 +276,62 @@
         }
     }
 
+    private int? _picturesOn;
+
+    /// <summary>
+    /// Reads the tile pictures of every level drawn, the one on show first and largest. A map with no tile set gives none,
+    /// and is drawn plain.
+    /// </summary>
+    private async Task ReadPicturesAsync()
+    {
+        if (Host is not IMapPicturesHost host || Host.State.Map is not { Tiles.Set: not null, Space: { } space } map || _window is not var (left, bottom, right, top, _)) return;
+        var (asked, on) = (++_picturesAsked, Host.State.Level);
+        _picturesOn = on;
+        foreach (var level in _levels.Select(level => level.Level).Where(space.Levels.Contains).OrderBy(level => Math.Abs((long)level - on)))
+        {
+            var read = await host.ReadPicturesAsync(level, left, bottom, right, top, MapDrawing.Detail(_detail, right - left + 1, top - bottom + 1, level == on, _levels.Count));
+            if (asked != _picturesAsked || _closed) return;
+            if (read is null) continue;
+            if (!_pictured)
+            {
+                await _drawing!.InvokeVoidAsync("lend", host.PicturesScript);
+                (_pictured, _) = (true, FollowPaletteAsync());
+            }
+            _pictures = read.Pictures;
+            StateHasChanged();
+            await _drawing!.InvokeVoidAsync("pictures", level, MapDrawing.Pictures(read));
+            if (asked != _picturesAsked || _closed) return;
+        }
+    }
+
+    private bool _following;
+
+    /// <summary>Asks once a minute which palette the map wants now, over a single place.</summary>
+    private async Task FollowPaletteAsync()
+    {
+        if (_following) return;
+        _following = true;
+        using var timer = new PeriodicTimer(PaletteWait);
+        try
+        {
+            while (await timer.WaitForNextTickAsync(_gone.Token))
+            {
+                if (_pictures is not { } shown || Host is not IMapPicturesHost host) continue;
+                if (await host.ReadPicturesAsync(shown.Level, 0, 0, 0, 0, 0) is not { Pictures: { Palette: var asked } } || _pictures != shown || asked == shown.Palette) continue;
+                _pictures = shown with { Palette = asked };
+                await CallAsync("palette", MapDrawing.Palette(_pictures), shown.Smooth);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The view was closed.
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is gone.
+        }
+    }
+
     /// <summary>The rooms and named places of the level on show, as the list below the drawing gives them.</summary>
     private List<(string Key, string Name, bool Chosen, Func<Task> Choose)> Named()
     {
@@ -288,6 +367,18 @@
         return CallAsync("spread", _spread, true);
     }
 
+    private Task SlantAsync()
+    {
+        _slanted = !_slanted;
+        return CallAsync("slant", _slanted);
+    }
+
+    private Task TilesAsync()
+    {
+        _tiled = !_tiled;
+        return CallAsync("tiles", _tiled);
+    }
+
     private async Task CallAsync(string name, params object?[] values)
     {
         if (_drawing is not null && !_closed) await _drawing.InvokeVoidAsync(name, values);
@@ -296,6 +387,18 @@
     [JSInvokable] public Task Room(string id) => Host.ChooseRoomAsync(id);
     [JSInvokable] public Task Place(int x, int y, int level) => Host.ChoosePlaceAsync(new MapViewPlace(x, y, level));
     [JSInvokable] public Task Level(int level) => Host.ChooseLevelAsync(level);
+
+    /// <summary>The view came nearer, or went further off: a place takes this many pixels.</summary>
+    [JSInvokable]
+    public async Task Detail(int pixels)
+    {
+        if (_closed || pixels <= _detail) return;
+        _detail = pixels;
+        await ReadPicturesAsync();
+    }
+
+    /// <summary>The browser took the drawing's pictures away and gave it back empty.</summary>
+    [JSInvokable] public Task Restored() => _closed ? Task.CompletedTask : ReadPicturesAsync();
 
     /// <summary>The middle of the view of a map only part of which is read: once it is far enough from where the places were read around, reads around it.</summary>
     [JSInvokable]
@@ -308,11 +411,14 @@
         if (window == _window) return;
         _window = window;
         await ReadAsync();
+        await ReadPicturesAsync();
     }
 
     public async ValueTask DisposeAsync()
     {
         _closed = true;
+        await _gone.CancelAsync();
+        _gone.Dispose();
         Host.Changed -= OnChanged;
         Host.Centring -= OnCentring;
         try

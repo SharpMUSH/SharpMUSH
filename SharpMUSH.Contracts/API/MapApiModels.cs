@@ -69,6 +69,9 @@ public sealed record MapDto(MapSummaryDto Map, double[]? Size, IReadOnlyList<Map
 	/// </summary>
 	public MapSpaceDto? Space { get; init; }
 
+	/// <summary>How a tile set draws the places of <see cref="Space"/>; null for a map of rooms alone.</summary>
+	public MapTilesDto? Tiles { get; init; }
+
 	/// <summary>
 	/// For a viewer who <see cref="CanEdit"/>: the rooms this map's exits lead to that are on no map and that they
 	/// control, which they may add to it. Empty for anyone else.
@@ -128,6 +131,9 @@ public sealed record MapLegendDto(string Type, string Label, string? Tone, strin
 {
 	/// <summary>The character a drawing in text shows the kind as: its <c>CHAR</c>; null when unset.</summary>
 	public string? Char { get; init; }
+
+	/// <summary>The ground or way of the map's tile set the kind is drawn as: its <c>TILE</c>; null when the set decides by the kind's name.</summary>
+	public string? Tile { get; init; }
 
 	/// <summary>Whether the entry comes from a map this one is zoned to, rather than the map itself.</summary>
 	public bool Inherited { get; init; }
@@ -212,7 +218,24 @@ public static class MapSpaces
 /// </summary>
 /// <param name="Kind">One of <see cref="MapSpaces"/>.</param>
 /// <param name="Levels">The levels that hold a place, lowest first.</param>
-public sealed record MapSpaceDto(string Kind, int Left, int Bottom, int Right, int Top, IReadOnlyList<int> Levels);
+public sealed record MapSpaceDto(string Kind, int Left, int Bottom, int Right, int Top, IReadOnlyList<int> Levels)
+{
+	/// <summary>
+	/// On a hex space, the least value of any place's <see cref="Lean"/>. A hex map's x and y lean, so the box of them
+	/// reaches far past the places at two of its corners; this and <see cref="LeanMost"/> say where the places end. Null
+	/// for the other spaces, and from a source that does not say.
+	/// </summary>
+	public int? LeanLeast { get; init; }
+
+	/// <summary>On a hex space, the greatest value of any place's <see cref="Lean"/>.</summary>
+	public int? LeanMost { get; init; }
+
+	/// <summary>
+	/// How far along the direction a hex map leans in the place at (x, y) is, in halves of a hexagon: north on a
+	/// flat-topped one, east on a pointy one.
+	/// </summary>
+	public static int Lean(string kind, int x, int y) => kind == MapSpaces.PointyHex ? 2 * x + y : 2 * y + x;
+}
 
 /// <summary>
 /// The places of one level of a stored map inside a window, from <see cref="Left"/>, <see cref="Bottom"/> to
@@ -312,3 +335,26 @@ public sealed record MapWallDto(int X, int Y, string Side, string Kind, string? 
 /// <param name="AssemblyUrl">Where the browser reads the assembly holding the component.</param>
 /// <param name="ComponentType">The full name of the component that draws it.</param>
 public sealed record MapViewDto(string Key, string Label, string AssemblyUrl, string ComponentType);
+
+/// <summary>A map's tile set settings.</summary>
+/// <param name="Set">The set its places are drawn with, <c>package/set</c>, from the map or the nearest one around it; null when they are drawn plain.</param>
+public sealed record MapTilesDto(string? Set)
+{
+	/// <summary>For a viewer who may edit the map: its own <c>MAP`TILES</c>; null when unset.</summary>
+	public string? OwnSet { get; init; }
+
+	/// <summary>For a viewer who may edit the map: what it uses with no <c>MAP`TILES</c> of its own.</summary>
+	public string? InheritedSet { get; init; }
+
+	/// <summary>For a viewer who may edit the map: its own <c>MAP`PALETTE</c>, as written; null when unset.</summary>
+	public string? OwnPalette { get; init; }
+
+	/// <summary>For a viewer who may edit the map: the palettes it defines, <c>MAP`PALETTES`&lt;NAME&gt;</c>, as written, by name in lower case.</summary>
+	public IReadOnlyList<MapOwnPaletteDto> OwnPalettes { get; init; } = [];
+
+	/// <summary>For a viewer who may edit the map: its <c>MAP`SEED</c>, 0 when unset.</summary>
+	public int Seed { get; init; }
+}
+
+/// <summary>A palette a map defines, as written on it: the JSON <c>MapPaletteSpec</c> reads, or something it cannot.</summary>
+public sealed record MapOwnPaletteDto(string Id, string Text);

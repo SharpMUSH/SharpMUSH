@@ -1,0 +1,422 @@
+using System.Globalization;
+using System.Text.Json.Nodes;
+using SharpMUSH.Library.API;
+using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Maps;
+using SharpMUSH.Library.Models.Packages;
+
+namespace SharpMUSH.Library.Services;
+
+/// <summary>Reads the <c>tile_maps:</c> block of a <c>kind: tile_map</c> package (format 1.33).</summary>
+public partial class PackageManifestService
+{
+	/// <summary>The first format with <c>kind: tile_map</c> and <c>tile_maps:</c>.</summary>
+	public static PackageFormatVersion TileMapFormat { get; } = new(1, 33);
+
+	/// <summary>The most tile sets one package may ship.</summary>
+	public const int MaxPackageTileMaps = 10;
+
+	/// <summary>The most grounds, and the most ways, one set may have.</summary>
+	public const int MaxTileGrounds = 60;
+
+	/// <summary>The most kinds of picture that may stand on one ground.</summary>
+	public const int MaxTileCover = 12;
+
+	/// <summary>The most palettes one set may have, besides its own.</summary>
+	public const int MaxTilePalettes = 12;
+
+	private static readonly IReadOnlySet<string> KnownTileMapKeys = Keys("id", "name", "size", "style", "ground", "ways", "palettes", "light");
+	private static readonly IReadOnlySet<string> KnownTileGroundKeys = Keys("id", "types", "on", "tiles", "texture", "frames", "weights", "liquid", "deep",
+		"bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "patch", "cover");
+	private static readonly IReadOnlySet<string> KnownTilePatchKeys = Keys("tiles", "size", "chance");
+	private static readonly IReadOnlySet<string> KnownTileCoverKeys = Keys("file", "variants", "frames", "chance", "group", "between", "shadow", "light");
+	private static readonly IReadOnlySet<string> KnownTileWayKeys = Keys("id", "types", "over", "joins", "tiles", "width", "rim", "turn");
+	private static readonly IReadOnlySet<string> KnownTilePaletteKeys = Keys("id", "name", "colours", "night", "grade", "light");
+	private static readonly IReadOnlySet<string> KnownTileLightKeys = Keys("glow", "clouds", "mist", "blur");
+
+	private static readonly IReadOnlySet<string> KnownTileGradeKeys =
+		Keys("brightness", "contrast", "saturation", "hue", "shadows", "highlights", "strength");
+
+	private static readonly string[] TilePictureEndings = [".png", ".webp"];
+
+	private static HashSet<string> Keys(params string[] keys) => new(keys, StringComparer.Ordinal);
+
+	/// <summary>
+	/// Reads <c>tile_maps:</c>: required for a tile map package, forbidden otherwise. Each set names its grounds, lowest
+	/// first, its ways and its palettes. The pictures it names are read later (<see cref="PackageThemeFiles"/>), and what
+	/// is in them is checked when the package is planned.
+	/// </summary>
+	private static IReadOnlyList<PackageTileMapSpec> ReadTileMaps(
+		Dictionary<string, object?> doc, PackageKind kind, PackageFormatVersion format, List<PackageManifestIssue> issues)
+	{
+		var present = doc.TryGetValue("tile_maps", out var node) && node is not null;
+		if (kind != PackageKind.TileMap)
+		{
+			if (present) issues.Add(PackageManifestIssue.Error("tile_maps", "'tile_maps' is only valid when 'kind: tile_map'."));
+			return [];
+		}
+
+		if (format.Major == TileMapFormat.Major && format.Minor < TileMapFormat.Minor)
+		{
+			issues.Add(PackageManifestIssue.Error("kind",
+				$"'kind: tile_map' needs format {TileMapFormat} or later; set format: \"{TileMapFormat}\"."));
+		}
+
+		foreach (var key in ThemeForbiddenKeys
+			.Concat(["themes", "layout_styles", "sound_packs", "theme_styles", "preferences", "commands", "slots", "contributes"])
+			.Where(doc.ContainsKey))
+		{
+			issues.Add(PackageManifestIssue.Error(key, $"A tile map package ships tile sets only. Remove '{key}'."));
+		}
+
+		if (!present)
+		{
+			issues.Add(PackageManifestIssue.Error("tile_maps", "A tile map package requires a 'tile_maps' list."));
+			return [];
+		}
+
+		if (node is not List<object> { Count: > 0 and <= MaxPackageTileMaps })
+		{
+			issues.Add(PackageManifestIssue.Error("tile_maps", $"'tile_maps' must be a list of 1 to {MaxPackageTileMaps} tile sets."));
+			return [];
+		}
+
+		var sets = new List<PackageTileMapSpec>();
+		foreach (var (entry, path) in Entries(doc, "tile_maps", "tile_maps", KnownTileMapKeys, issues))
+		{
+			var before = issues.Count(issue => issue.Severity == PackageManifestIssueSeverity.Error);
+			var set = new TileMapReader(issues).Read(entry, path);
+			if (sets.Any(s => s.Id == set.Id))
+			{
+				issues.Add(PackageManifestIssue.Error($"{path}.id", $"Tile set '{set.Id}' is listed twice."));
+			}
+			else if (issues.Count(issue => issue.Severity == PackageManifestIssueSeverity.Error) == before)
+			{
+				sets.Add(set);
+			}
+		}
+
+		return sets;
+	}
+
+	/// <summary>Reads one tile set, noting each picture it names and every mistake.</summary>
+	private sealed class TileMapReader(List<PackageManifestIssue> issues)
+	{
+		/// <summary>The side of the set's tiles, which every other size in it is measured against, and whether its pictures keep every colour.</summary>
+		private int _size = 16;
+		private bool _smooth;
+
+		private readonly List<string> _files = [];
+
+		public PackageTileMapSpec Read(Dictionary<string, object?> entry, string path)
+		{
+			var id = Id(entry, path);
+			var name = Name(entry, path);
+			_size = Number(entry, "size", path, 16, 16, MaxTileSize);
+			if (_size % 8 != 0) Error($"{path}.size", $"'size' is a multiple of 8, from 16 to {MaxTileSize}.");
+			_smooth = Style(entry, path);
+			var grounds = new List<TileGroundSpec>();
+			foreach (var (ground, at) in List(entry, "ground", $"{path}.ground", KnownTileGroundKeys, MaxTileGrounds, required: true))
+			{
+				grounds.Add(Ground(ground, at, grounds));
+			}
+
+			var ways = List(entry, "ways", $"{path}.ways", KnownTileWayKeys, MaxTileGrounds).Select(way => Way(way.Entry, way.Path, grounds)).ToList();
+			var palettes = List(entry, "palettes", $"{path}.palettes", KnownTilePaletteKeys, MaxTilePalettes)
+				.Select(palette => Palette(palette.Entry, palette.Path)).ToList();
+
+			Unique(grounds.Select(ground => ground.Id).Concat(ways.Select(way => way.Id)), $"{path}.ground", "ground or way");
+			Unique(palettes.Select(palette => palette.Id).Prepend(TilePaletteIds.Own), $"{path}.palettes", "palette");
+			foreach (var type in grounds.SelectMany(ground => ground.Types).Concat(ways.SelectMany(way => way.Types).Distinct())
+				.GroupBy(type => type).Where(group => group.Count() > 1))
+			{
+				Error($"{path}.ground", $"The type '{type.Key}' is drawn as two things.");
+			}
+
+			return new PackageTileMapSpec(id, name, grounds)
+			{
+				Size = _size,
+				Smooth = _smooth,
+				Ways = ways,
+				Palettes = palettes,
+				Light = Light(entry, path),
+				Files = _files.Distinct(StringComparer.Ordinal).Select(file => new PackageTileFile(file)).ToList(),
+			};
+		}
+
+		private TileGroundSpec Ground(Dictionary<string, object?> entry, string path, IReadOnlyList<TileGroundSpec> before)
+		{
+			var on = Text(entry, "on");
+			if (on is not null)
+			{
+				if (before.FirstOrDefault(ground => ground.Id == on) is not { On: null })
+				{
+					Error($"{path}.on", $"'{on}' is not a ground with tiles of its own, listed before this one.");
+				}
+
+				foreach (var key in new[] { "tiles", "texture", "frames", "weights", "liquid", "deep", "bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "patch" }
+					.Where(entry.ContainsKey))
+				{
+					Error($"{path}.{key}", $"A ground that is 'on' another has that one's tiles and edges. Remove '{key}'.");
+				}
+			}
+
+			var liquid = Switch(entry, "liquid", path);
+			foreach (var key in liquid ? new[] { "bank", "cliff", "rim", "rim_shade", "straight" } : ["deep", "foam"])
+			{
+				if (entry.ContainsKey(key)) Error($"{path}.{key}", $"'{key}' is for ground that {(liquid ? "is not" : "is")} 'liquid'.");
+			}
+
+			if (!_smooth && entry.ContainsKey("soft")) Error($"{path}.soft", "Only a set with 'style: smooth' blends its grounds. Remove 'soft'.");
+			var texture = Switch(entry, "texture", path);
+			if (texture && entry.ContainsKey("weights")) Error($"{path}.weights", "A texture's tiles lie in order, so none is picked. Remove 'weights'.");
+			var tiles = Picture(entry, "tiles", path);
+			if (tiles is null && on is null) Error($"{path}.tiles", "A ground needs 'tiles', or another ground it is 'on'.");
+			var patch = entry.GetValueOrDefault("patch") is null ? null : Patch(Map(entry, "patch", $"{path}.patch", KnownTilePatchKeys), $"{path}.patch");
+			return new TileGroundSpec(Id(entry, path), Types(entry, "types", path))
+			{
+				On = on,
+				Tiles = tiles,
+				Texture = texture,
+				Frames = Frames(entry, path),
+				Weights = Strings(entry, "weights").Select(weight => Whole(weight, $"{path}.weights", 0, 1000)).ToList(),
+				Liquid = liquid,
+				Deep = Picture(entry, "deep", path),
+				Bank = Picture(entry, "bank", path),
+				Cliff = Picture(entry, "cliff", path),
+				Rim = Picture(entry, "rim", path),
+				RimShade = Picture(entry, "rim_shade", path),
+				Foam = Picture(entry, "foam", path),
+				Soft = Number(entry, "soft", path, TileGroundSpec.DefaultSoft, 0, 100),
+				Straight = Switch(entry, "straight", path),
+				Patch = patch,
+				Cover = List(entry, "cover", $"{path}.cover", KnownTileCoverKeys, MaxTileCover).Select(cover => Cover(cover.Entry, cover.Path)).ToList(),
+			};
+		}
+
+		private TilePatchSpec Patch(Dictionary<string, object?> entry, string path) =>
+			new(Required(Picture(entry, "tiles", path), $"{path}.tiles"), Number(entry, "size", path, 4, 1, 32), Share(entry, path, 0.2));
+
+		private TileCoverSpec Cover(Dictionary<string, object?> entry, string path) => new(Required(Picture(entry, "file", path), $"{path}.file"))
+		{
+			Variants = Number(entry, "variants", path, 1, 1, 32),
+			Frames = Frames(entry, path),
+			Chance = Share(entry, path, 1),
+			Group = Switch(entry, "group", path),
+			Between = Switch(entry, "between", path),
+			Shadow = Number(entry, "shadow", path, 0, 0, _size * 3 / 2),
+			Light = Lights(entry, path),
+		};
+
+		private List<TileLight> Lights(Dictionary<string, object?> entry, string path)
+		{
+			if (entry.GetValueOrDefault("light") is not { } node) return [];
+			var lights = new List<TileLight>();
+			foreach (var item in node as List<object> ?? [node])
+			{
+				if (item is List<object> { Count: 3 } lamp)
+				{
+					lights.Add(new(Whole(lamp[0].ToString(), $"{path}.light", -2 * _size, 2 * _size), Whole(lamp[1].ToString(), $"{path}.light", -4 * _size, _size),
+						Whole(lamp[2].ToString(), $"{path}.light", 1, 3 * _size)));
+				}
+				else
+				{
+					Error($"{path}.light", "Each light is [across, down, reach], in pixels from the picture's bottom middle.");
+				}
+			}
+
+			return lights;
+		}
+
+		private TileWaySpec Way(Dictionary<string, object?> entry, string path, IReadOnlyList<TileGroundSpec> grounds)
+		{
+			var types = Types(entry, "types", path);
+			if (types.Count == 0) Error($"{path}.types", "A way needs the terrain 'types' that are drawn as it.");
+			var over = Types(entry, "over", path);
+			foreach (var unknown in over.Where(id => grounds.All(ground => ground.Id != id || ground.On is not null)))
+			{
+				Error($"{path}.over", $"'{unknown}' is not a ground of this set with tiles of its own.");
+			}
+
+			var joins = Types(entry, "joins", path);
+			foreach (var unknown in joins.Where(id => grounds.All(ground => ground.Id != id)))
+			{
+				Error($"{path}.joins", $"'{unknown}' is not a ground of this set.");
+			}
+
+			return new TileWaySpec(Id(entry, path), types, Required(Picture(entry, "tiles", path), $"{path}.tiles"))
+			{
+				Over = over,
+				Joins = joins,
+				Width = Number(entry, "width", path, _size / 2, 2, _size),
+				Rim = Picture(entry, "rim", path),
+				Turn = Switch(entry, "turn", path),
+			};
+		}
+
+		private TilePaletteSpec Palette(Dictionary<string, object?> entry, string path)
+		{
+			var palette = new TilePaletteSpec(Id(entry, path), Name(entry, path))
+			{
+				Colours = Picture(entry, "colours", path),
+				Night = Switch(entry, "night", path),
+				Grade = Grade(entry, path),
+				Light = Light(entry, path),
+			};
+			if (_smooth && entry.ContainsKey("colours")) Error($"{path}.colours", "A smooth set has too many colours to list. Use 'grade'.");
+			else if (palette is { Colours: null, Night: false, Grade: null }) Error(path, "A palette needs 'colours', 'grade' or 'night: true'.");
+			return palette;
+		}
+
+		/// <summary>Changes to every colour, read as a map's own palette is.</summary>
+		private MapPaletteSpec? Grade(Dictionary<string, object?> entry, string path)
+		{
+			if (entry.GetValueOrDefault("grade") is null) return null;
+			var grade = Map(entry, "grade", $"{path}.grade", KnownTileGradeKeys);
+			var json = new JsonObject(grade.Where(part => part.Value is not null).Select(part => KeyValuePair.Create(part.Key,
+				(JsonNode?)(int.TryParse(part.Value!.ToString(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number)
+					&& part.Key is not ("shadows" or "highlights") ? number : part.Value.ToString()))));
+			var read = MapPaletteSpec.Read(json.ToJsonString());
+			if (read is Error<string> error) Error($"{path}.grade", error.Value);
+			return read is MapPaletteSpec spec ? spec : null;
+		}
+
+		/// <summary>Whether the set is smooth.</summary>
+		private bool Style(Dictionary<string, object?> entry, string path)
+		{
+			var style = Text(entry, "style")?.ToLowerInvariant() ?? "pixel";
+			if (style is not ("pixel" or "smooth")) Error($"{path}.style", $"'{style}' is not a style: it is 'pixel' or 'smooth'.");
+			return style == "smooth";
+		}
+
+		private MapLightDto? Light(Dictionary<string, object?> entry, string path)
+		{
+			if (entry.GetValueOrDefault("light") is null) return null;
+			var light = Map(entry, "light", $"{path}.light", KnownTileLightKeys);
+			int Part(string key) => Number(light, key, $"{path}.light", 0, 0, 100);
+			return new(Part("glow"), Part("clouds"), Part("mist"), Part("blur"));
+		}
+
+		private IEnumerable<(Dictionary<string, object?> Entry, string Path)> List(Dictionary<string, object?> entry, string key, string path,
+			IReadOnlySet<string> known, int most, bool required = false)
+		{
+			var node = entry.GetValueOrDefault(key);
+			if (node is List<object> list && list.Count <= most && (list.Count > 0 || !required)) return Entries(entry, key, path, known, issues);
+			if (node is not null || required) Error(path, $"'{key}' must be a list of {(required ? 1 : 0)} to {most}.");
+			return [];
+		}
+
+		private Dictionary<string, object?> Map(Dictionary<string, object?> entry, string key, string path, IReadOnlySet<string> known)
+		{
+			// Read through the list reader, so an unknown key is reported the same way.
+			var list = new Dictionary<string, object?> { [key] = new List<object> { entry[key]! } };
+			return Entries(list, key, path, known, issues).Select(found => found.Entry).FirstOrDefault() ?? [];
+		}
+
+		private string Id(Dictionary<string, object?> entry, string path)
+		{
+			var id = Text(entry, "id") ?? "";
+			if (!IsSoundId(id))
+			{
+				Error($"{path}.id", $"'{id}' is not an id: lower-case letters, digits and hyphens, starting with a letter, at most {MaxThemeIdLength} long.");
+			}
+
+			return id;
+		}
+
+		private string Name(Dictionary<string, object?> entry, string path)
+		{
+			var name = Collapse(Text(entry, "name"));
+			if (name.Length is 0 or > PortalThemeNameLimit) Error($"{path}.name", $"A name is 1 to {PortalThemeNameLimit} characters.");
+			return name;
+		}
+
+		private string? Picture(Dictionary<string, object?> entry, string key, string path)
+		{
+			if (Text(entry, key) is not { } given) return null;
+			if (PackageFilePath.Normalize(given) is not { } file || !TilePictureEndings.Any(ending => file.EndsWith(ending, StringComparison.OrdinalIgnoreCase))
+				|| !PackageThemeFiles.SafePath().IsMatch(file))
+			{
+				Error($"{path}.{key}", $"'{given}' is not a picture in the package: a relative path of {SafePathCharacters} ending in .png or .webp.");
+				return null;
+			}
+
+			_files.Add(file);
+			return file;
+		}
+
+		private string Required(string? file, string path)
+		{
+			if (file is null && issues.All(issue => issue.Path != path)) Error(path, "A picture is needed here.");
+			return file ?? "";
+		}
+
+		private static string? Text(Dictionary<string, object?> entry, string key) =>
+			entry.GetValueOrDefault(key)?.ToString()?.Trim() is { Length: > 0 } text ? text : null;
+
+		private static IEnumerable<string> Strings(Dictionary<string, object?> entry, string key) => entry.GetValueOrDefault(key) switch
+		{
+			null => [],
+			List<object> list => list.Select(item => item?.ToString()?.Trim() ?? ""),
+			var one => [one.ToString()!.Trim()],
+		};
+
+		private List<string> Types(Dictionary<string, object?> entry, string key, string path)
+		{
+			var types = Strings(entry, key).Select(type => type.ToLowerInvariant()).ToList();
+			if (types.Any(type => type.Length is 0 or > 64)) Error($"{path}.{key}", "Each is 1 to 64 characters.");
+			return types;
+		}
+
+		private bool Switch(Dictionary<string, object?> entry, string key, string path)
+		{
+			switch (Text(entry, key)?.ToLowerInvariant())
+			{
+				case null or "false" or "no" or "off": return false;
+				case "true" or "yes" or "on": return true;
+				default:
+					Error($"{path}.{key}", $"'{key}' is true or false.");
+					return false;
+			}
+		}
+
+		private int Number(Dictionary<string, object?> entry, string key, string path, int otherwise, int least, int most) =>
+			Text(entry, key) is { } text ? Whole(text, $"{path}.{key}", least, most) : otherwise;
+
+		private int Whole(string? text, string path, int least, int most)
+		{
+			if (int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number) && number >= least && number <= most)
+				return number;
+			Error(path, $"'{text}' is not a whole number from {least} to {most}.");
+			return least;
+		}
+
+		private int Frames(Dictionary<string, object?> entry, string path)
+		{
+			var frames = Number(entry, "frames", path, 1, 1, 4);
+			if (frames == 3) Error($"{path}.frames", "'frames' is 1, 2 or 4.");
+			return frames;
+		}
+
+		private double Share(Dictionary<string, object?> entry, string path, double otherwise)
+		{
+			if (Text(entry, "chance") is not { } text) return otherwise;
+			if (double.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var share) && share is >= 0 and <= 1) return share;
+			Error($"{path}.chance", $"'{text}' is not a chance: a number from 0 to 1, such as 0.25.");
+			return otherwise;
+		}
+
+		private void Unique(IEnumerable<string> ids, string path, string what)
+		{
+			foreach (var id in ids.GroupBy(id => id).Where(group => group.Key.Length > 0 && group.Count() > 1))
+			{
+				Error(path, $"Two entries have the {what} id '{id.Key}'.");
+			}
+		}
+
+		private void Error(string path, string message) => issues.Add(PackageManifestIssue.Error(path, message));
+	}
+
+	/// <summary>The largest a set's tiles may be, in pixels.</summary>
+	public const int MaxTileSize = 128;
+}

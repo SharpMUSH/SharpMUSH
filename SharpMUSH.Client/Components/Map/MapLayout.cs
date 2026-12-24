@@ -194,12 +194,14 @@ public sealed class MapLayout
 			? (Left: double.MaxValue, Top: double.MaxValue, Right: double.MinValue, Bottom: double.MinValue)
 			: (Left: rooms.Min(r => r.X), Top: rooms.Min(r => r.Y), Right: Right(rooms), Bottom: Bottom(rooms));
 		if (Space is not { } space || !includePlaces) return box;
+		var (least, most) = (space.LeanLeast ?? MapSpaceDto.Lean(space.Kind, space.Left, space.Bottom),
+			space.LeanMost ?? MapSpaceDto.Lean(space.Kind, space.Right, space.Top));
 		var places = IsPointy
-			? (Left: (space.Left + Math.Min(space.Bottom, space.Top) / 2d) * HexHeight - HexHeight / 2, Top: -1.5 * HexSide * space.Top - HexSide,
-				Right: (space.Right + Math.Max(space.Bottom, space.Top) / 2d) * HexHeight + HexHeight / 2, Bottom: -1.5 * HexSide * space.Bottom + HexSide)
+			? (Left: (least - 1) / 2d * HexHeight, Top: -1.5 * HexSide * space.Top - HexSide,
+				Right: (most + 1) / 2d * HexHeight, Bottom: -1.5 * HexSide * space.Bottom + HexSide)
 			: IsHex
-			? (Left: 1.5 * HexSide * space.Left - HexSide, Top: -(space.Top + Math.Max(space.Left, space.Right) / 2d) * HexHeight - HexHeight / 2,
-				Right: 1.5 * HexSide * space.Right + HexSide, Bottom: -(space.Bottom + Math.Min(space.Left, space.Right) / 2d) * HexHeight + HexHeight / 2)
+			? (Left: 1.5 * HexSide * space.Left - HexSide, Top: -(most + 1) / 2d * HexHeight,
+				Right: 1.5 * HexSide * space.Right + HexSide, Bottom: -(least - 1) / 2d * HexHeight)
 			: (Left: space.Left * Cell, Top: -(space.Top + 1d) * Cell, Right: (space.Right + 1d) * Cell, Bottom: -space.Bottom * Cell);
 		return (Math.Min(box.Left, places.Left), Math.Min(box.Top, places.Top), Math.Max(box.Right, places.Right), Math.Max(box.Bottom, places.Bottom));
 	}
@@ -232,6 +234,20 @@ public sealed class MapLayout
 		: IsHex
 		? (1.5 * HexSide * x, -(y + x / 2d) * HexHeight)
 		: ((x + 0.5) * Cell, -(y + 0.5) * Cell);
+
+	/// <summary>
+	/// Where a tile set's pictures fall in the drawing: the point their pixel 0, 0 is at, which is the middle of place 0, 0,
+	/// and how many drawing units one of their pixels takes each way. A tile is <paramref name="size"/> pixels, and a hex map's
+	/// rows and columns seven eighths of that apart, so each is stretched by a hundredth or so to the hexagons drawn here.
+	/// </summary>
+	public (double X, double Y, double Across, double Down) Pictures(int size) => IsPointy
+		? (0, 0, HexHeight / size, 1.5 * HexSide * 8 / (7 * size))
+		: IsHex
+		? (0, 0, 1.5 * HexSide * 8 / (7 * size), HexHeight / size)
+		: (Cell / 2, -Cell / 2, Cell / size, Cell / size);
+
+	/// <summary>How many drawing units a tile set's tile takes across a place.</summary>
+	public double TileWidth => IsHex ? HexHeight : Cell;
 
 	/// <summary>The box around the place at (x, y), in drawing units: its cell, or the box its hexagon fits in.</summary>
 	public (double Left, double Top, double Width, double Height) PlaceBox(int x, int y)

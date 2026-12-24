@@ -265,10 +265,11 @@ internal static class EngineRegistration
 		services.AddSingleton<PackageInstallService>();
 		services.AddSingleton<IPackagePrivilegeService>(sp => sp.GetRequiredService<PackageInstallService>());
 		services.AddSingleton<IPackageSlotOrderService>(sp => sp.GetRequiredService<PackageInstallService>());
-		// Theme style packages (kind: theme_style) add choices to the theme editor's style settings. Sound pack packages (kind: sound_pack), layout style packages (kind: layout_style) and theme packages (kind: theme) install
+		// Tile map packages (kind: tile_map) add the tile sets the World map is drawn with. Theme style packages (kind: theme_style) add choices to the theme editor's style settings. Sound pack packages (kind: sound_pack), layout style packages (kind: layout_style) and theme packages (kind: theme) install
 		// their sound packs, layout styles and themes beside the game's; every other kind goes on to the installer,
 		// through the step that stores the pictures a package's wiki pages show (images:).
 		services.AddSingleton<IPackageInstallService>(sp => new PermissionNoticePackageInstallService(
+			new Implementation.Services.TileMapPackageInstallService(
 			new Implementation.Services.ThemeStylePackageInstallService(
 			new Implementation.Services.SoundPackPackageInstallService(
 			new Implementation.Services.LayoutPackageInstallService(
@@ -307,6 +308,10 @@ internal static class EngineRegistration
 				sp.GetRequiredService<EngineVersion>(),
 				sp.GetRequiredService<IOptionsWrapper<SharpMUSHOptions>>(),
 				sp.GetRequiredService<ILogger<Implementation.Services.ThemeStylePackageInstallService>>()),
+				sp.GetRequiredService<IPackageRegistryService>(),
+				sp.GetRequiredService<IPackageOperationGate>(),
+				sp.GetRequiredService<Implementation.Services.TileMapService>(),
+				sp.GetRequiredService<EngineVersion>()),
 			sp.GetRequiredService<PortalPermissionNotices>()));
 		// Portal package operations run as queue entries, after a pre-operation backup (#1332, #1333).
 		services.AddSingleton<IPackageOperationRunner, PackageOperationRunner>();
@@ -332,6 +337,10 @@ internal static class EngineRegistration
 		services.AddSingleton<Implementation.Services.PortalLayoutStyleService>();
 		services.AddSingleton<IPortalLayoutStyleService>(sp => sp.GetRequiredService<Implementation.Services.PortalLayoutStyleService>());
 		services.AddSingleton<Implementation.Services.SoundPackService>();
+		services.AddSingleton<Implementation.TileMaps.ITilePictureCodec, Services.TilePictureCodec>();
+		services.AddSingleton<Implementation.Services.TileMapService>();
+		services.AddSingleton<Implementation.Services.MapPictureStore>();
+		services.AddSingleton<Implementation.Services.MapPictureService>();
 		services.AddSingleton<ILayoutThemeService, Implementation.Services.LayoutThemeService>();
 		services.AddSingleton<IHouseLookService, Implementation.Services.HouseLookService>();
 		services.AddSingleton<IConfigOptionWriter, ConfigOptionWriter>();
