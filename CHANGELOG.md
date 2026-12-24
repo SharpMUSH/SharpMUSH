@@ -80,6 +80,8 @@ Two version numbers matter:
 - Bulletin boards (bboards 1.14.0) keep what each reader has read, and what they follow, in id sets instead of an
   attribute per post, so `+bbread`, `+bblist` and `+bbnext` stay quick on boards with hundreds of posts. Updating the
   package moves everyone's marks over in the background, once.
+- The Packages page shows when it is checking for updates: "Check for updates" and the Check button of each package still
+  waiting carry a spinner until the answer is in.
 
 ### Fixed
 
