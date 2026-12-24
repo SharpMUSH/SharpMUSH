@@ -596,7 +596,7 @@ objects:
       # What %q<marks_self> has read, follows, left and chose, copied to %q<marks_account> when that is due. What
       # the account chose itself stays.
       INC`MARKS`COPY: |-
-        @assert cand(strlen(%q<marks_account>),u({{bboards}}/FUN`MARKS`COPIES));@dolist/inline bboards_seen bboards_followed={@ids/add/quiet %q<marks_account>/##=ids(%q<marks_self>/##)};@dolist/inline BBOARD`NOTIFY BBOARD`FORMAT [lattr(%q<marks_self>/BBOARD`B*)] [lattr(%q<marks_self>/BBOARD`B*`LEFT)] [lattr(%q<marks_self>/BBOARD`B*`NOTIFY)]={@if cand(strlen(get(%q<marks_self>/##)),not(strlen(get(%q<marks_account>/##))))={&## %q<marks_account>=get(%q<marks_self>/##)}}
+        @assert cand(strlen(%q<marks_account>),u({{bboards}}/FUN`MARKS`COPIES));@dolist/inline u({{bboards}}/FUN`STORE`SPANS,get({{store}}/SEQ))={@ids/add/quiet %q<marks_account>/bboards_seen=ids(%q<marks_self>/bboards_seen,##);@ids/add/quiet %q<marks_account>/bboards_followed=ids(%q<marks_self>/bboards_followed,##)};@dolist/inline BBOARD`NOTIFY BBOARD`FORMAT [lattr(%q<marks_self>/BBOARD`B*)] [lattr(%q<marks_self>/BBOARD`B*`LEFT)] [lattr(%q<marks_self>/BBOARD`B*`NOTIFY)]={@if cand(strlen(get(%q<marks_self>/##)),not(strlen(get(%q<marks_account>/##))))={&## %q<marks_account>=get(%q<marks_self>/##)}}
       # Every player is done: records it, and clears what the move needed (INC`TICK`POST, INC`TICK`BOARD).
       INC`MARKS`DONE: |-
         @if u({{bboards}}/FUN`MARKS`COPIES)={&DATA`MARKS`COPIED {{bboards}}=secs()};&DATA`MARKS`MOVED {{bboards}}=secs();@dolist/inline AT POST BOARD=@wipe {{bboards}}/DATA`MARKS`##
@@ -1699,10 +1699,10 @@ objects:
       INC`TICK`POST: |-
         think setqm(tick_post,objid(%0),
         tick_board,u({{bboards}}/FUN`STORE`PARENT,%0));@assert not(cand(strmatch(%q<tick_board>,{{bboards}}),gt(sub(secs(),firstof(get(%0/AT),0)),3600)))={@nuke %0; @nuke %0};@assert u({{bboards}}/FUN`IS`BOARD,%q<tick_board>);@ids/quiet %0/bboards_comments=u({{bboards}}/FUN`STORE`COMMENTKEYS,%0);@ids/add/quiet %q<tick_board>/bboards_posts=get(%0/SEQ);@ids/add/quiet %q<tick_board>/bboards_comments=ids(%0/bboards_comments);@if not(strlen(get({{bboards}}/DATA`MARKS`MOVED)))={@include/args {{bboards}}/INC`MARKS`POST=post,%q<tick_post>};think setq(post_timeout_at,u({{bboards}}/FUN`STORE`TIMEOUTAT,%0));@assert cand(strlen(%q<post_timeout_at>),lt(%q<post_timeout_at>,secs()));think setq(tick_title,get(%0/TITLE));@include/args {{bboards}}/INC`DO`DESTROYPOST=post,%q<tick_post>,board,%q<tick_board>;@trigger/args %q<tick_board>/ON`REMOVE=0,%q<tick_post>,1,{{bboards}},2,,3,%q<tick_title>,post,%q<tick_post>,actor,{{bboards}},comment,,title,%q<tick_title>
-      # One board %0 for the pass, after its posts have put themselves in its sets: when those hold more than is on
-      # the board, they are set to what is.
+      # One board %0 for the pass, after its posts have put themselves in its sets: a set that holds more than is on
+      # the board is set to what is.
       INC`TICK`BOARD: |-
-        @assert u({{bboards}}/FUN`IS`BOARD,%0);@if not(strlen(get({{bboards}}/DATA`MARKS`MOVED)))={&DATA`MARKS`BOARD`[get(%0/KEY)] {{bboards}}=objid(%0)};think setq(tick_posts,u({{bboards}}/FUN`STORE`POSTS,%0));@break eq(ids(%0/bboards_posts,,count),words(%q<tick_posts>));@ids/quiet %0/bboards_posts=iter(%q<tick_posts>,get(%i0/SEQ));@ids/quiet %0/bboards_comments=iter(%q<tick_posts>,ids(%i0/bboards_comments))
+        @assert u({{bboards}}/FUN`IS`BOARD,%0);@if not(strlen(get({{bboards}}/DATA`MARKS`MOVED)))={&DATA`MARKS`BOARD`[get(%0/KEY)] {{bboards}}=objid(%0)};think setq(tick_posts,u({{bboards}}/FUN`STORE`POSTS,%0));@if neq(ids(%0/bboards_posts,,count),words(%q<tick_posts>))={@ids/quiet %0/bboards_posts=iter(%q<tick_posts>,get(%i0/SEQ))};@if neq(ids(%0/bboards_comments,,count),ladd(iter(%q<tick_posts>,ids(%i0/bboards_comments,,count))))={@ids/quiet %0/bboards_comments=iter(%q<tick_posts>,ids(%i0/bboards_comments))}
       # Path %<path> must name a board viewer %q<viewer_objid> reads. Sets the path_ registers.
       INC`NEED`BOARD: |-
         think u({{bboards}}/FUN`PATH`RESOLVE,%<path>,%q<viewer_objid>);@assert not(strlen(%q<path_error>))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,%q<path_error>);@assert strmatch(%q<path_kind>,board)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,if(strlen(%q<path_label>),%q<path_label> is not a board.,Name a board%, such as 5 or public.))

@@ -702,6 +702,12 @@ public partial class BBoardsIntegrationTests
 
 		await Assert.That(await God($"think [ids({key}/bboards_posts)]")).IsEqualTo("800001:800120");
 		await Assert.That(await God($"think [hasflag({commands},HALT)]")).IsEqualTo("0");
+
+		await God($"@ids/add/quiet {key}/bboards_comments=800600");
+		await God($"@wipe {commands}/DATA`MARKS`MOVED");
+		await Update(commands);
+		await Assert.That(await God($"think [ids({key}/bboards_comments)]")).IsEmpty()
+			.Because("no post has that comment, though the board's posts are all in its set");
 		await God($"@dolist/inline lcon({key})={{@nuke ##;@nuke ##}}");
 	}
 
