@@ -449,6 +449,39 @@ public sealed class MapPictureTests : IDisposable
 	}
 
 	[Test]
+	public async Task APictureTheBuilderDeletesIsGoneFromTheMapBeforeItIsApplied()
+	{
+		var scene = await SceneAsync();
+		var file = TileMapFixture.Png(20, 40, (_, _) => 0xD04040);
+		scene.Assets.OpenAsync("abc", Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult<Found<OpenedWikiAsset>>(
+			new OpenedWikiAsset(new WikiAsset("abc", "balloon.png", "image/png", file.Length, "", "#2", DateTimeOffset.UnixEpoch), new MemoryStream(file))));
+		scene.Attributes.GetAttributePatternAsync(Arg.Any<AnySharpObject>(), Arg.Any<AnySharpObject>(), $"{WorldMapReader.PicturesAttribute}`*", false, Arg.Any<IAttributeService.AttributePatternMode>())
+			.Returns(ValueTask.FromResult<SharpAttributesOrError>(new[]
+			{
+				new SharpAttribute("a", "a", "BALLOON", [], null, $"{WorldMapReader.PicturesAttribute}`BALLOON", null!, null!, null!) { Value = MarkupText.Plain("""{"picture":"/api/wiki-assets/abc/balloon.png"}""") },
+			}));
+		var without = (await StandingAsync(scene, scene.Builder)).Count;
+		scene.Land.Item = "own/balloon";
+
+		await Assert.That((await StandingAsync(scene, scene.Builder)).Count).IsEqualTo(without + 1);
+		await Assert.That((await StandingAsync(scene, scene.Builder, new(null, null, Pictures: new Dictionary<string, string> { ["balloon"] = "" }))).Count).IsEqualTo(without);
+	}
+
+	[Test]
+	public async Task AVeryLargePictureKeepsItsColoursWhenItIsDrawnSmall()
+	{
+		var painted = TileSet.Of("land", new(32, 32, new byte[32 * 32 * 4]), new("land.png"));
+		var bytes = new byte[2048 * 2048 * 4];
+		Array.Fill(bytes, (byte)255);
+		var huge = TileSet.Of("huge", new(2048, 2048, bytes), new("huge.png"));
+
+		var drawn = huge.Lend(new(TilePictureName.Own, "huge"), painted, 1, 0.25, item: true).Expect<TileLoan>().Covers.Single().Picture;
+
+		await Assert.That((drawn.Width, drawn.Height)).IsEqualTo((8, 8));
+		await Assert.That(drawn.Pixels.Distinct()).IsEquivalentTo([-1]).Because("white, and nothing see-through");
+	}
+
+	[Test]
 	public async Task EveryPictureASetHasForPlacesIsListedOnOneSheet()
 	{
 		var scene = await TwoSetsAsync();

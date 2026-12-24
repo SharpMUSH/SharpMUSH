@@ -100,7 +100,8 @@ public sealed partial class TileSet
 
 	private static int Mean(ReadOnlySpan<int> pixels)
 	{
-		var (alpha, red, green, blue) = (0, 0, 0, 0);
+		// An uploaded picture may put hundreds of thousands of pixels under one, more than an int adds up.
+		var (alpha, red, green, blue) = (0L, 0L, 0L, 0L);
 		foreach (var pixel in pixels)
 		{
 			var weight = pixel >>> 24;
@@ -110,7 +111,7 @@ public sealed partial class TileSet
 			blue += (pixel & 255) * weight;
 		}
 
-		return alpha < pixels.Length ? 0 : (alpha / pixels.Length) << 24 | red / alpha << 16 | green / alpha << 8 | blue / alpha;
+		return alpha < pixels.Length ? 0 : (int)(alpha / pixels.Length) << 24 | (int)(red / alpha) << 16 | (int)(green / alpha) << 8 | (int)(blue / alpha);
 	}
 
 	private static int Commonest(ReadOnlySpan<int> pixels)

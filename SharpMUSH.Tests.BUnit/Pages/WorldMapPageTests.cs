@@ -1258,10 +1258,10 @@ public class WorldMapPageTests : TrackingBunitContext
 	}
 
 	/// <summary>The wilds being edited, with their pictures here and the list of pictures open.</summary>
-	private async Task<IRenderedComponent<SharpMUSH.Client.Pages.WorldMap>> ItemsAsync()
+	private async Task<IRenderedComponent<SharpMUSH.Client.Pages.WorldMap>> ItemsAsync(MapTilesDto? tiles = null)
 	{
 		Arrange();
-		(_api.WildsEditable, _api.WildsTiles) = (true, Tiles("land/overworld"));
+		(_api.WildsEditable, _api.WildsTiles) = (true, tiles ?? Tiles("land/overworld"));
 		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
 		cut.WaitForAssertion(() => cut.Find("canvas.map-pictures"));
 		await Press(cut, "NavMapEdit");
@@ -1296,6 +1296,19 @@ public class WorldMapPageTests : TrackingBunitContext
 		cut.WaitForAssertion(() =>
 		{
 			if (!Uri.UnescapeDataString(_api.PicturesAsked[^1]).Contains("""types={"forest":"land/overworld/mill"}""")) throw new InvalidOperationException("not asked yet");
+		});
+	}
+
+	[Test]
+	public async Task ADeletedPictureOfTheMapsOwnIsAskedForAsGoneBeforeItIsApplied()
+	{
+		var cut = await ItemsAsync(Tiles("land/overworld") with { OwnPictures = [new("balloon", """{"picture":"/api/wiki-assets/abc/balloon.png"}""")] });
+
+		await Press(cut, "NavMapItemOwnDelete");
+
+		cut.WaitForAssertion(() =>
+		{
+			if (!Uri.UnescapeDataString(_api.PicturesAsked[^1]).Contains("""own={"balloon":""}""")) throw new InvalidOperationException("not asked yet");
 		});
 	}
 

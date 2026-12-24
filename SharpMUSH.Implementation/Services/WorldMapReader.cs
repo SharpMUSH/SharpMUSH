@@ -316,17 +316,20 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	}
 
 	/// <summary>The pictures <paramref name="map"/> and the maps around it bring, the nearest map's of each id, in order of id; one that cannot be read is left out.</summary>
-	/// <param name="tried">What a builder is trying beside them; one of the same id is shown in its place.</param>
+	/// <param name="tried">What a builder is trying in place of the map's own of the same id; empty text takes that away, so the one of a map around it shows.</param>
 	private async Task<IReadOnlyList<MapOwnPicture>> PicturesAsync(AnySharpObject map, IReadOnlyDictionary<string, string>? tried, CancellationToken ct)
 	{
 		var pictures = new SortedDictionary<string, MapOwnPicture>(StringComparer.Ordinal);
-		foreach (var (id, text) in (tried ?? new Dictionary<string, string>()).Where(picture => MapPaletteSpec.IsId(picture.Key)).Take(MapPictureSpec.Most))
-			if (MapPictureSpec.Read(text ?? "") is MapPictureSpec spec) pictures.TryAdd(id.ToLowerInvariant(), new(id.ToLowerInvariant(), spec));
+		var changed = (tried ?? new Dictionary<string, string>()).Where(picture => MapPaletteSpec.IsId(picture.Key)).Take(MapPictureSpec.Most * 2)
+			.DistinctBy(picture => picture.Key.ToLowerInvariant()).ToDictionary(picture => picture.Key.ToLowerInvariant(), picture => picture.Value);
+		foreach (var (id, text) in changed)
+			if (MapPictureSpec.Read(text ?? "") is MapPictureSpec spec) pictures.TryAdd(id, new(id, spec));
 		var seen = new HashSet<int>();
 		for (AnySharpObject? at = map; at is not null && seen.Count < MaxDepth && seen.Add(at.Object().DBRef.Number); at = await ParentMapAsync(at, ct))
 		{
+			var own = seen.Count == 1;
 			foreach (var (id, text) in await OwnTextsAsync(at, PicturesAttribute, MapPictureSpec.Most))
-				if (MapPictureSpec.Read(text) is MapPictureSpec spec) pictures.TryAdd(id, new(id, spec));
+				if (!(own && changed.ContainsKey(id)) && MapPictureSpec.Read(text) is MapPictureSpec spec) pictures.TryAdd(id, new(id, spec));
 		}
 
 		return [.. pictures.Values.Take(MapPictureSpec.Most)];

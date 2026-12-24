@@ -718,9 +718,11 @@
     private async ValueTask<MapEffectKinds> KindsAsync() =>
         _kinds ??= MapEffectKinds.BuiltIn.With(await Maps.TileSetsAsync() is TileMapsResponse installed ? installed.EffectKinds : []);
 
-    /// <summary>The pictures the plan adds to the map's own or changes, as a JSON object of what is written by id; empty when it does neither.</summary>
+    /// <summary>The pictures the plan adds to the map's own, changes or deletes, as a JSON object of what is written by id, empty text for a deleted one; empty when it does none of these.</summary>
     private static string PlannedPictures(MapTilesDto planned, MapTilesDto stored) =>
-        planned.OwnPictures.Except(stored.OwnPictures).ToDictionary(own => own.Id, own => own.Text) is { Count: > 0 } changed ? JsonSerializer.Serialize(changed) : "";
+        planned.OwnPictures.Except(stored.OwnPictures)
+            .Concat(stored.OwnPictures.ExceptBy(planned.OwnPictures.Select(own => own.Id), own => own.Id).Select(gone => gone with { Text = "" }))
+            .ToDictionary(own => own.Id, own => own.Text) is { Count: > 0 } changed ? JsonSerializer.Serialize(changed) : "";
 
     /// <summary>What the plan draws terrain types as where that is not as stored, as a JSON object by type, empty text for as the set decides; empty when nothing differs.</summary>
     private static string PlannedTypes(IReadOnlyList<MapLegendDto> planned, IReadOnlyList<MapLegendDto> stored)
