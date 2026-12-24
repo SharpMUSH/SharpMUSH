@@ -11001,4 +11001,19 @@
   <data name="PkgTileMapBlocked" xml:space="preserve">
     <value>图块集</value>
   </data>
+  <data name="PkgKindMapLayers" xml:space="preserve">
+    <value>地图图层</value>
+  </data>
+  <data name="PkgMapLayersCount" xml:space="preserve">
+    <value>地图图层（{0}）</value>
+  </data>
+  <data name="PkgMapLayersSub" xml:space="preserve">
+    <value>地图设置中可铺在各地点之上的图层种类。</value>
+  </data>
+  <data name="PkgMapLayerSettings" xml:space="preserve">
+    <value>设置：{0}</value>
+  </data>
+  <data name="NavMapLayerPackage" xml:space="preserve">
+    <value>来自软件包</value>
+  </data>
 </root>

@@ -439,6 +439,60 @@ public sealed class Plugin : PluginBase, IMapViewSource
 Installed plugins' views are offered while `allow_browser_code` is on. `SharpMUSH.Plugins.Map3D` is a complete view, with
 a script inside its assembly.
 
+### An effect over the World map
+
+A map with tile pictures can have layers: light, fog, rain. A plugin adds a kind of layer that a script of its own
+draws through the `engine/map-effect` slot (plugin contract 4.3.0, so `"minServerVersion": ">=4.3.0"` in `plugin.json`).
+A package without code can already bring kinds made of the drawings the portal has, with its own pictures; write a plugin
+when none of those will do.
+
+```csharp
+[SharpPlugin]
+public sealed class Plugin : PluginBase, IMapEffectSource
+{
+	public override string Id => "map-aurora";
+	public override string Version => "1.0.0";
+
+	public IEnumerable<MapEffect> GetMapEffects() =>
+	[
+		new(new MapLayerKind("lights", MapLayerGround.Level,
+			[MapField.Colour("colour", "#50ffb0"), MapField.Number("strength", 0, 100, 60)],
+			[new MapLayerPart(MapDrawing.Script)]) { Name = "Northern lights" },
+			"aurora.js"),
+	];
+}
+```
+
+The fields are the controls a builder gets in the map's settings. The map keeps the layer as
+`{"kind":"map-aurora/lights","strength":80}`. A kind may have other parts beside the script, such as a `MapDrawing.Tint`.
+
+The script is a module in the plugin's folder, listed under the package's `binaries` for an installed plugin. Its default
+export gets the map's WebGL 2 context and gives two functions back:
+
+```js
+export default function start(gl) {
+    const program = build(gl);          // your shaders and buffers
+    return {
+        draw({ matrix, base, middle, reach, bounds, canvas, alpha, now, settings, places }) { /* one frame */ },
+        end() { gl.deleteProgram(program); },
+    };
+}
+```
+
+- `matrix` takes a point in tiles, east, up and south, to the canvas, in the flat map, in 3D and in 2.5D alike.
+  `base` is how high the ground of the level is.
+- `middle` and `reach` are what is in view: its middle, east and south, and how many tiles it is across or down.
+  `bounds` is the land: left, top, right and bottom.
+- `settings` has every field of the layer by its id. `places` has the middles of the places the layer names, two numbers
+  each, or is null when it is on the whole level.
+- `now` is the time in milliseconds, `canvas` the size in pixels and `alpha` how solid the level is drawn.
+
+Blending is on and set for premultiplied colour. Change any state you need: it is put back after each call. A script that
+throws is switched off with a line in the browser's console, and the rest of the map goes on. A script is not run for a
+reader who has Reduce motion on.
+
+Installed plugins' effects are offered while `allow_browser_code` is on. `examples/plugins/map-aurora` is a complete one.
+
 ### Following the play connection
 
 A compiled component (`RenderKind = "Component"`) can follow the tab's play connection: who is playing, the

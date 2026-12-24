@@ -77,7 +77,7 @@ lines, and crucially **no dbrefs**. Object identity is expressed through
 `{{ref}}` tokens that the install engine resolves to real dbrefs at apply time.
 
 ```yaml
-format: 1                       # manifest format version (omit = 1; 1.2 adds roles, 1.3 settings, 1.4 wiki pages, 1.5 attribute entries, 1.6 the engine range, 1.7 plugins, 1.8 attribute indexes, 1.9 attribute watches, 1.10 category, 1.15 grants, 1.16 title, 1.17 wiki properties, 1.18 text, decimal and date wiki properties, 1.19 function invocation limits, 1.20 subcategory and bridge, 1.21 preferences, 1.22 theme packages, 1.23 a json preference's version, 1.24 commands, 1.25 an object's privilege, 1.26 wiki packages, private pages and images, 1.27 a private page's listed flag, 1.28 slots and contributions, 1.31 an application's unread count, 1.32 theme styles, 1.33 tile maps)
+format: 1                       # manifest format version (omit = 1; 1.2 adds roles, 1.3 settings, 1.4 wiki pages, 1.5 attribute entries, 1.6 the engine range, 1.7 plugins, 1.8 attribute indexes, 1.9 attribute watches, 1.10 category, 1.15 grants, 1.16 title, 1.17 wiki properties, 1.18 text, decimal and date wiki properties, 1.19 function invocation limits, 1.20 subcategory and bridge, 1.21 preferences, 1.22 theme packages, 1.23 a json preference's version, 1.24 commands, 1.25 an object's privilege, 1.26 wiki packages, private pages and images, 1.27 a private page's listed flag, 1.28 slots and contributions, 1.31 an application's unread count, 1.32 theme styles, 1.33 tile maps, 1.34 kinds of map layer)
 package: myrddins-bbs           # required — id slug: lowercase, digits, hyphens, ≤64 chars
 title: "Bulletin Boards"        # required from format "1.16" — the name people choose the package by; ≤60 chars
 version: 2.4.1                  # required — semantic version
@@ -1016,11 +1016,18 @@ the named packages first, in that order, and the rest after them as they were:
 A package named before one it needs runs after it anyway, and the command
 says so.
 
-The engine declares four slots for plugins: `engine/command`
-(`ICommandInterceptor`, pipeline), `engine/connection` (`IConnectionHook`,
-listener), `engine/object` (`IObjectLifecycleHook`, listener) and, since
-plugin contract 4.2.0, `engine/map-view` (`IMapViewSource`, list), which adds
-views to the World map page.
+The engine declares slots of its own. Plugins fill these:
+
+- `engine/command` (`ICommandInterceptor`, pipeline)
+- `engine/connection` (`IConnectionHook`, listener)
+- `engine/object` (`IObjectLifecycleHook`, listener)
+- `engine/map-view` (`IMapViewSource`, list; plugin contract 4.2.0) adds views
+  to the World map page.
+- `engine/map-effect` (`IMapEffectSource`, list; plugin contract 4.3.0) adds
+  kinds of map layer that a script of the plugin draws.
+
+A softcode package fills `engine/map-layer` (list) with an attribute that puts
+layers on maps; see [Map layers](#map-layers-format-134).
 
 ```yaml
 format: "1.28"
@@ -1052,6 +1059,112 @@ contributes:
   - slot: scene/service
     type: SceneBehavior.UntitledSceneBehavior
 ```
+
+## Map layers (format 1.34)
+
+A World map with tile pictures can have layers over it: light, fog, rain, birds
+(`help world tile layers`). A softcode or tile map package can bring kinds of
+layer of its own in `map_layers:`, and a package may be nothing else.
+
+```yaml
+format: "1.34"
+package: blossom
+title: Cherry Blossom
+version: 1.0.0
+map_layers:
+  - id: petals
+    name: Cherry blossom
+    lies: anywhere
+    fields:
+      - strength
+      - wind
+      - { id: flutter, name: Flutter, type: number, least: 0, most: 2, step: 0.1, default: 0.8 }
+    parts:
+      - draw: tint
+        set: { colour: "#ffd8e6", strength: 18 }
+      - draw: particles
+        picture: { file: art/petal.png, frames: 6, speed: 5 }
+        set: { count: 900, size: 4, fall: 0.9, sway: { from: flutter } }
+```
+
+A builder finds "Cherry blossom" among the kinds in a map's settings, with the
+three fields as its controls. The map keeps it as
+`{"kind":"blossom/petals","wind":40}`.
+
+- **`id`** - lower-case letters, digits and hyphens. On a map it follows the
+  package's name and a slash.
+- **`name`** - what the map settings call it; the id when left out.
+- **`lies`** - where it may be: `anywhere` (the default; the whole level, or the
+  places a builder names), `places` (only places named), or `level` (always the
+  whole level).
+- **`fields`** - at most 16 settings a builder has. One that a part has too, such
+  as `strength`, `colour` or `wind`, is its name alone and is as that part has
+  it. Others give a `type` (`number`, `colour`, `choice`, `switch`, `terrain`,
+  `sprite`, `picture`), a `default`, and `least`, `most` and `step` or `choices`.
+- **`parts`** - one to eight things to draw. `draw` says which, `set` gives its
+  settings: a value, or `{ from: <field> }` for one the builder chooses. A
+  setting that is not in `set` takes the field of its own name when there is
+  one. The layer's `strength` scales the `strength` of each part.
+
+What a part can draw, and what `set` can hold:
+
+| `draw` | What it is | Settings |
+|---|---|---|
+| `glow` | light on the ground around places | `colour`, `strength`, `reach`, `flicker` |
+| `haze` | fog on the ground | `colour`, `strength`, `drift` |
+| `tint` | a colour over the land | `colour`, `strength` |
+| `particles` | many small things in the air | `shape` (`streak`, `flake`, `ball`, `spark`), `colour`, `strength`, `size`, `length`, `fall`, `height`, `sway`, `carry`, `wind`, `count`, `splash` |
+| `flock` | one of the tile set's sky pictures | `sprite`, `count` |
+| `flash` | lightning | `strength` |
+| `backdrop` | what is behind the map | `top`, `bottom`, `picture` |
+| `ground` | ground past the map's edge | `ground`, `reach` |
+
+`size` and `length` are in sixteenths of a tile; `fall` and `height` in tiles.
+A negative `fall` rises.
+
+`particles` can be a picture of the package's own instead of a `shape`:
+`picture:` is the path of a PNG, or a mapping with its `file`, its `frames` (one
+below another, at most 16) and its `speed` in frames a second. A frame is at
+most 128 by 128 pixels and a file 32 KB. A `backdrop` takes a picture too, PNG
+or WebP, of at most 192 KB. All of a package's layer pictures are at most 384 KB.
+
+The files are data and pictures only, never code for the browser. An effect that
+needs a script of its own is a plugin's; see "An effect over the World map" in
+`docs/guides/writing-a-plugin.md`.
+
+### Layers a package puts on every map
+
+An attribute in the slot `engine/map-layer` puts layers on maps by itself, such
+as one weather for the whole game:
+
+```yaml
+format: "1.34"
+package: map-weather
+title: Map Weather
+version: 1.0.0
+objects:
+  - ref: sky
+    type: thing
+    name: Map Weather
+    attributes:
+      DATA`WEATHER: |-
+        rain
+      LAYER`WEATHER: |-
+        if(gte(%0,0),json(object,kind,json(string,v(DATA`WEATHER)),strength,json(number,80)))
+contributes:
+  - slot: engine/map-layer
+    object: sky
+    attribute: LAYER`WEATHER
+```
+
+It is evaluated for each player who looks at a map with tile pictures, as the
+package's object. `%#` is that player, `%0` the level and `%1` the map. It gives
+one layer as JSON, a JSON list of them, or nothing. Its layers lie under the
+map's own. Anything else it gives is passed over.
+
+A map leaves a package's layers out with a layer of its own that has the
+package's name: ``&MAP`LAYERS`MAP-WEATHER <map>=none``. The map settings list
+the package with a button that does this.
 
 ## Stylesheets (format 1.28)
 

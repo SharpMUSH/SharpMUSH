@@ -16,10 +16,11 @@ public static class MapLayers
 	/// <param name="places">The places of the level in and near the pictures, as the viewer may see them.</param>
 	/// <param name="flames">The flames of what stands there.</param>
 	/// <param name="sheet">Gives the address of the set's sheet of what is in the air.</param>
+	/// <param name="picture">Gives a picture that a package brings, as the browser may ask for it; null when it cannot be read.</param>
 	public static MapLayersDto Of(IReadOnlyList<MapLayerSpec> layers, TileSet set, TileLattice lattice, IReadOnlyList<LayerPlace> places,
-		IEnumerable<(TileGlowSpec Glow, int X, int Y)> flames, Func<string> sheet)
+		IEnumerable<(TileGlowSpec Glow, int X, int Y)> flames, Func<string> sheet, Func<MapLayerPart, MapPartPictureDto?> picture)
 	{
-		var laid = new Laying(set, places, sheet);
+		var laid = new Laying(set, places, sheet, picture);
 		foreach (var layer in layers) laid.Lay(layer);
 		laid.Shine(lattice, flames);
 		return new([lattice.Ax, lattice.Ay, lattice.Bx, lattice.By], laid.Layers);
@@ -27,10 +28,10 @@ public static class MapLayers
 
 	/// <summary>A name for what the layers say, whatever land they are over.</summary>
 	public static string Stamp(IEnumerable<MapLayerSpec> layers) =>
-		Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n', layers.Select(layer => layer.Write())))))[..16];
+		Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n', layers.Select(layer => $"{layer.Write()} {(layer.Kind.Package is null ? "" : MapLayerKindJson.Write(layer.Kind, pictures: true).ToJsonString())}")))))[..16];
 
 	/// <summary>Lays one layer after another, up to the most a level may have of each.</summary>
-	private sealed class Laying(TileSet set, IReadOnlyList<LayerPlace> places, Func<string> sheet)
+	private sealed class Laying(TileSet set, IReadOnlyList<LayerPlace> places, Func<string> sheet, Func<MapLayerPart, MapPartPictureDto?> picture)
 	{
 		private readonly Dictionary<MapDrawing, int> _drawn = [];
 		private int _covers, _lights;
@@ -91,8 +92,17 @@ public static class MapLayers
 			var settings = part.Of(layer);
 			if (settings.TryGetValue(MapDrawing.Strength, out var strength) && strength.Number <= 0) return null;
 			var drawn = new MapPartDto(part.Drawing.Id, settings);
-			if (part.Drawing != MapDrawing.Flock) return drawn;
-			return Sprite(settings["sprite"].Text) is { } sprite ? drawn with { Sprite = sprite } : null;
+			if (part.Drawing == MapDrawing.Flock) return Sprite(settings["sprite"].Text) is { } sprite ? drawn with { Sprite = sprite } : null;
+			if (part.Drawing == MapDrawing.Script)
+			{
+				var told = layer.Kind.Fields.ToDictionary(field => field.Id, field => layer.Value(field.Id) ?? "");
+				told[MapDrawing.Strength] = strength;
+				return part.Script is { } script ? drawn with { Settings = told, Script = script } : null;
+			}
+
+			if (part.Picture is null) return drawn;
+			if (picture(part) is not { } brought) return null;
+			return part.Drawing == MapDrawing.Backdrop ? drawn with { Settings = new Dictionary<string, MapSetting>(settings) { ["picture"] = brought.Address } } : drawn with { Picture = brought };
 		}
 
 		private MapSpriteDto? Sprite(string id)

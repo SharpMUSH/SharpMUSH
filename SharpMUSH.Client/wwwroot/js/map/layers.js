@@ -1,7 +1,7 @@
 // The layers over a map's tile pictures, for every view that draws them with WebGL 2. The game says what each layer draws and
 // which places it lies on (MapLayersDto). A layer is made of parts, and each kind of part is drawn one way: `glow` lights the
 // places it is on, `haze` lies on the ground as fog does, `tint` gives the land a colour, `particles` and `flock` are in the
-// air (particles.js, flock.js), `flash` is lightning, and `backdrop` is behind the whole drawing.
+// air (particles.js, flock.js), `flash` is lightning, `backdrop` is behind the whole drawing, and `script` is a plugin's (scripts.js).
 //
 // Light, and how much of each layer lies on a place, are drawn small into two textures over the part of the map that has any,
 // and the shader that draws the land looks them up there, so a hundred torches cost no more than one. Places are in
@@ -12,7 +12,8 @@ import { lightning } from './lightning.js';
 
 /**
  * @typedef {{ sheet: string, cut: { left: number, top: number, width: number, height: number, frames: number }, variants: number, motion: string, speed: number, height: number }} Sprite
- * @typedef {{ draw: string, settings: Record<string, any>, sprite?: Sprite | null }} Part
+ * @typedef {{ address: string, width: number, height: number, frames: number, speed: number }} Picture
+ * @typedef {{ draw: string, settings: Record<string, any>, sprite?: Sprite | null, picture?: Picture | null, script?: string | null }} Part
  * @typedef {{ parts: Part[], places?: number[] | null, points?: number[] | null }} Layer
  * @typedef {{ step: number[], layers: Layer[] }} Layers
  */
@@ -108,7 +109,7 @@ function spots({ places, points }, step) {
  */
 export function laid({ step, layers }, { x = 0, y = 0, across, down }) {
     const box = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity }, lights = [], covers = [];
-    const made = { tint: [1, 1, 1], tints: [], hazes: [], particles: [], flocks: [], flash: 0, wavers: false, backdrop: false };
+    const made = { tint: [1, 1, 1], tints: [], hazes: [], particles: [], scripts: [], flocks: [], flash: 0, wavers: false, backdrop: false };
     let coverMany = 0;
     const take = (px, py, reach) => {
         box.left = Math.min(box.left, px - reach); box.right = Math.max(box.right, px + reach);
@@ -127,7 +128,7 @@ export function laid({ step, layers }, { x = 0, y = 0, across, down }) {
             }
             return cover = coverMany++;
         };
-        for (const { draw, settings, sprite } of layer.parts) {
+        for (const { draw, settings, sprite, picture, script } of layer.parts) {
             const strength = settings.strength / 100;
             switch (draw) {
                 case 'glow':
@@ -147,7 +148,10 @@ export function laid({ step, layers }, { x = 0, y = 0, across, down }) {
                     made.hazes.push({ ink: [...ink(settings.colour), strength], move: settings.drift / 100, on: on() });
                     break;
                 case 'particles':
-                    made.particles.push({ ...settings, wind: settings.carry * settings.wind / 100, count: settings.count * strength, ink: ink(settings.colour), on: on() });
+                    made.particles.push({ ...settings, picture, wind: settings.carry * settings.wind / 100, count: settings.count * strength, ink: ink(settings.colour), on: on() });
+                    break;
+                case 'script':
+                    if (script) made.scripts.push({ address: script, settings, places: lying && new Float32Array(lying.flatMap(([px, py]) => [(x + px * across) / 16, (y + py * down) / 16])) });
                     break;
                 case 'flock':
                     if (sprite) made.flocks.push({ ...sprite, count: Math.max(1, Math.round(settings.count * strength)) });
@@ -172,6 +176,9 @@ export function laid({ step, layers }, { x = 0, y = 0, across, down }) {
         },
     };
 }
+
+/** Whether a level's layers have anything that particles.js draws. */
+export const falls = made => made !== null && made.particles.length + made.scripts.length > 0;
 
 /** Whether a level's layers have lightning in them. */
 export const flashes = made => made !== null && made.flash > 0;

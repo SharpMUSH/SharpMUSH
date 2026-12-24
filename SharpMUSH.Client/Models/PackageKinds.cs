@@ -9,12 +9,13 @@ public static class PackageKinds
 {
 	/// <summary>The order the tags are listed in.</summary>
 	public static IReadOnlyList<PackageContents> Order { get; } =
-		[PackageContents.Softcode, PackageContents.Wiki, PackageContents.Application, PackageContents.Plugin, PackageContents.Ui, PackageContents.Theme, PackageContents.LayoutStyle, PackageContents.SoundPack, PackageContents.ThemeStyle, PackageContents.TileMap];
+		[PackageContents.Softcode, PackageContents.Wiki, PackageContents.Application, PackageContents.Plugin, PackageContents.Ui, PackageContents.Theme, PackageContents.LayoutStyle, PackageContents.SoundPack, PackageContents.ThemeStyle, PackageContents.TileMap, PackageContents.MapLayers];
 
 	/// <summary>What an installed package ships, from its kind and what it installed: objects or attributes are softcode.</summary>
-	public static PackageContents Of(PackageKind kind, int objectCount, int attributeCount, int wikiPageCount) =>
+	public static PackageContents Of(PackageKind kind, int objectCount, int attributeCount, int wikiPageCount, int mapLayerCount = 0) =>
 		(objectCount > 0 || attributeCount > 0 ? PackageContents.Softcode : PackageContents.None)
 		| (wikiPageCount > 0 ? PackageContents.Wiki : PackageContents.None)
+		| (mapLayerCount > 0 ? PackageContents.MapLayers : PackageContents.None)
 		| kind switch
 		{
 			PackageKind.Application => PackageContents.Application,
@@ -30,7 +31,7 @@ public static class PackageKinds
 
 	/// <summary>The one kind a package's icon shows: what it mainly is.</summary>
 	public static PackageContents Primary(PackageContents contents) =>
-		new[] { PackageContents.Plugin, PackageContents.Application, PackageContents.Ui, PackageContents.Theme, PackageContents.LayoutStyle, PackageContents.SoundPack, PackageContents.ThemeStyle, PackageContents.TileMap, PackageContents.Softcode, PackageContents.Wiki }
+		new[] { PackageContents.Plugin, PackageContents.Application, PackageContents.Ui, PackageContents.Theme, PackageContents.LayoutStyle, PackageContents.SoundPack, PackageContents.ThemeStyle, PackageContents.TileMap, PackageContents.Softcode, PackageContents.Wiki, PackageContents.MapLayers }
 			.FirstOrDefault(kind => contents.HasFlag(kind), PackageContents.Softcode);
 
 	public static string Icon(PackageContents kind) => kind switch
@@ -44,6 +45,7 @@ public static class PackageKinds
 		PackageContents.SoundPack => Icons.Material.Outlined.LibraryMusic,
 		PackageContents.ThemeStyle => Icons.Material.Outlined.AutoAwesome,
 		PackageContents.TileMap => Icons.Material.Outlined.Landscape,
+		PackageContents.MapLayers => Icons.Material.Outlined.Layers,
 		_ => Icons.Material.Outlined.Code
 	};
 
@@ -58,6 +60,7 @@ public static class PackageKinds
 		PackageContents.SoundPack => localizer["PkgKindSoundPack"],
 		PackageContents.ThemeStyle => localizer["PkgKindThemeStyle"],
 		PackageContents.TileMap => localizer["PkgKindTileMap"],
+		PackageContents.MapLayers => localizer["PkgKindMapLayers"],
 		_ => localizer["PkgKindSoftcode"]
 	};
 }

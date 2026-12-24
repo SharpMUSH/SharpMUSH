@@ -215,6 +215,7 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 
 	/// <summary>The layers a builder's page asked to see over the wilds' pictures.</summary>
 	public List<MapLayersRequest> LayersTried { get; } = [];
+	public IReadOnlyList<MapLayerKind> LayerKinds { get; set; } = [];
 
 	/// <summary>Holds the wilds' pictures back until it completes, once a test sets it.</summary>
 	public TaskCompletionSource? PicturesHeld { get; set; }
@@ -284,7 +285,7 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 		}
 		return path switch
 		{
-			"api/tile-maps" => Json(new TileMapsResponse([Overworld])),
+			"api/tile-maps" => Json(new TileMapsResponse([Overworld]) { LayerKinds = LayerKinds }),
 			"api/maps" => Json(new[] { City, Harbour, Caves }),
 			"api/maps/50" => Json(HarbourNow ?? HarbourMap),
 			"api/maps/51" => Json(CityMap),
@@ -1109,6 +1110,25 @@ public class WorldMapPageTests : TrackingBunitContext
 		var night = cut.FindAll(".map-builder-row").First(row => row.TextContent.Contains("night") && row.TextContent.Contains("NavMapLayerCode"));
 		await night.QuerySelector("button")!.ClickAsync();
 		await Assert.That(cut.Find(".map-palette textarea").GetAttribute("value")).IsEqualTo("u(me/night)");
+	}
+
+	[Test]
+	public async Task AKindFromAPackageIsOfferedWithItsOwnSettingsAndAPackagesLayersCanBeLeftOut()
+	{
+		Arrange();
+		_api.LayerKinds = [new("spring/petals", MapLayerGround.Anywhere, [MapField.Number("strength", 0, 100, 70), MapField.Number("pace", 1, 3, 1) with { Name = "Pace" }], [new(SharpMUSH.Library.Maps.MapDrawing.Particles) { From = new Dictionary<string, string> { ["fall"] = "pace" } }]) { Name = "Cherry blossom" }];
+		(_api.WildsEditable, _api.WildsTiles) = (true, Tiles("land/overworld") with { OwnLayers = [new("fall", """{"kind":"spring/petals"}""")], PackageLayers = ["tides"] });
+		var cut = await SettingsAsync();
+
+		cut.WaitForAssertion(() => cut.FindAll(".map-builder-row").First(row => row.TextContent.Contains("Cherry blossom")));
+		await cut.FindAll(".map-builder-row").First(row => row.TextContent.Contains("Cherry blossom")).QuerySelector("button")!.ClickAsync();
+		await cut.Find("input[name=layer-pace]").ChangeAsync("2");
+		var tides = cut.FindAll(".map-builder-row").First(row => row.TextContent.Contains("NavMapLayerPackage"));
+		await Assert.That(tides.TextContent).Contains("tides");
+		await tides.QuerySelector("button")!.ClickAsync();
+		await Press(cut, "NavMapReview");
+
+		await Assert.That(cut.Find(".map-review").TextContent).Contains("&MAP`LAYERS`FALL #59={\"kind\":\"spring/petals\",\"pace\":2}").And.Contains("&MAP`LAYERS`TIDES #59=none");
 	}
 
 	/// <summary>The wilds with the builder's settings open.</summary>

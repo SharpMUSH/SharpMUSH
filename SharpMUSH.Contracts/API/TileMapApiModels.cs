@@ -30,7 +30,11 @@ public sealed record TileGroundDto(string Id, IReadOnlyList<string> Types)
 public sealed record TilePaletteNameDto(string Id, string Name);
 
 /// <summary>Every tile set the game has installed, in the order they were installed.</summary>
-public sealed record TileMapsResponse(IReadOnlyList<TileMapSummaryDto> Sets);
+public sealed record TileMapsResponse(IReadOnlyList<TileMapSummaryDto> Sets)
+{
+	/// <summary>The kinds of layer that packages and plugins bring, besides <see cref="MapLayerKinds.BuiltIn"/>.</summary>
+	public IReadOnlyList<MapLayerKind> LayerKinds { get; init; } = [];
+}
 
 /// <summary>
 /// The pictures that cover a window of a painted map, as the viewer may see it (<c>GET api/maps/{dbref}/pictures</c>).
@@ -147,7 +151,20 @@ public sealed record MapPartDto(string Draw, IReadOnlyDictionary<string, MapSett
 {
 	/// <summary>The picture its <c>sprite</c> names.</summary>
 	public MapSpriteDto? Sprite { get; init; }
+
+	/// <summary>The picture a package brings for each of many particles; null for the shape the settings name.</summary>
+	public MapPartPictureDto? Picture { get; init; }
+
+	/// <summary>Where the game serves the script that draws it, when that is a plugin's.</summary>
+	public string? Script { get; init; }
 }
+
+/// <summary>What each of many particles looks like.</summary>
+/// <param name="Address">Where the game serves it.</param>
+/// <param name="Width">The width of one frame, in pixels.</param>
+/// <param name="Height">The height of one frame; each is below the one before it.</param>
+/// <param name="Speed">Frames a second.</param>
+public sealed record MapPartPictureDto(string Address, int Width, int Height, int Frames, double Speed);
 
 /// <summary>A picture of something in the air.</summary>
 /// <param name="Sheet">Where the game serves the sheet it is cut from.</param>

@@ -16692,4 +16692,19 @@
   <data name="PkgTileMapBlocked" xml:space="preserve">
     <value>Tile set</value>
   </data>
+  <data name="PkgKindMapLayers" xml:space="preserve">
+    <value>Map layers</value>
+  </data>
+  <data name="PkgMapLayersCount" xml:space="preserve">
+    <value>Map layers ({0})</value>
+  </data>
+  <data name="PkgMapLayersSub" xml:space="preserve">
+    <value>Kinds of layer a map's settings offer to lay over its places.</value>
+  </data>
+  <data name="PkgMapLayerSettings" xml:space="preserve">
+    <value>Settings: {0}</value>
+  </data>
+  <data name="NavMapLayerPackage" xml:space="preserve">
+    <value>From a package</value>
+  </data>
 </root>

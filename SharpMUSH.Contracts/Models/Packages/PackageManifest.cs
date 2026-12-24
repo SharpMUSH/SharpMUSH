@@ -1,3 +1,5 @@
+using SharpMUSH.Library.Maps;
+
 namespace SharpMUSH.Library.Models.Packages;
 
 /// <summary>
@@ -158,6 +160,7 @@ public sealed record PackageManifest(
 	public PackageContents Contents =>
 		(Objects.Count > 0 ? PackageContents.Softcode : PackageContents.None)
 		| (WikiPages.Count > 0 ? PackageContents.Wiki : PackageContents.None)
+		| (PackagedMapLayers.Count > 0 ? PackageContents.MapLayers : PackageContents.None)
 		| Kind switch
 		{
 			PackageKind.Application => PackageContents.Application,
@@ -215,6 +218,15 @@ public sealed record PackageManifest(
 
 	/// <summary>The tile sets the package ships; never null.</summary>
 	public IReadOnlyList<PackageTileMapSpec> PackagedTileMaps => TileMaps ?? [];
+
+	/// <summary>
+	/// The kinds of layer the package brings for the World map (<c>map_layers:</c>, format 1.34), each known on a map as
+	/// <c>package/id</c>; null for none (see <see cref="PackagedMapLayers"/>).
+	/// </summary>
+	public IReadOnlyList<MapLayerKind>? MapLayers { get; init; }
+
+	/// <summary>The kinds of layer the package brings; never null.</summary>
+	public IReadOnlyList<MapLayerKind> PackagedMapLayers => MapLayers ?? [];
 
 	/// <summary>What the package declares beyond its objects; never null.</summary>
 	public PackageDeclarations Declared => Declarations ?? PackageDeclarations.None;
@@ -275,7 +287,10 @@ public enum PackageContents
 	ThemeStyle = 256,
 
 	/// <summary>Tile sets for the World map.</summary>
-	TileMap = 512
+	TileMap = 512,
+
+	/// <summary>Kinds of layer for the World map: weather, light and the like.</summary>
+	MapLayers = 1024
 }
 
 /// <summary>
@@ -292,7 +307,7 @@ public enum PackageContents
 public enum PackageKind
 {
 	/// <summary>
-	/// Objects and attributes (the default). Requires <c>objects:</c>, unless it ships wiki pages (a content pack);
+	/// Objects and attributes (the default). Requires <c>objects:</c>, unless it ships wiki pages (a content pack) or kinds of map layer;
 	/// forbids <c>application:</c>/<c>binaries:</c>.
 	/// </summary>
 	Softcode,
@@ -476,7 +491,7 @@ public enum PackageApplicationDisplay
 public sealed record PackageFormatVersion(int Major, int Minor)
 {
 	/// <summary>The format version this parser implements.</summary>
-	public static PackageFormatVersion Supported { get; } = new(1, 33);
+	public static PackageFormatVersion Supported { get; } = new(1, 34);
 
 	public override string ToString() => Minor == 0 ? $"{Major}" : $"{Major}.{Minor}";
 }

@@ -195,6 +195,8 @@
     <!-- Build the examples/plugins/hello-ui worked example (a UI plugin shipped as a managed package) so the
          HelloUiManagedPackageExampleTests can load its DLL from disk, exactly as the booting server would. -->
     <ProjectReference Include="..\examples\plugins\hello-ui\HelloUiPlugin.csproj" ReferenceOutputAssembly="false" Private="false" PrivateAssets="all" />
+    <!-- And examples/plugins/map-aurora, a map effect with a script beside its DLL. -->
+    <ProjectReference Include="..\examples\plugins\map-aurora\MapAuroraPlugin.csproj" ReferenceOutputAssembly="false" Private="false" PrivateAssets="all" />
     <!-- Build the examples/plugins/scene-behavior worked example (a plugin that adds a Scene behavior from
          outside the Scene plugin) so a change to the Scene plugin's surface that breaks it fails the build. -->
     <ProjectReference Include="..\examples\plugins\scene-behavior\SceneBehaviorPlugin.csproj" ReferenceOutputAssembly="false" Private="false" PrivateAssets="all" />
@@ -303,6 +305,21 @@
     </ItemGroup>
     <MakeDir Directories="$(HelloUiPluginTargetDir)" />
     <Copy SourceFiles="@(HelloUiPluginFiles)" DestinationFolder="$(HelloUiPluginTargetDir)" SkipUnchangedFiles="false" />
+  </Target>
+
+  <Target Name="CopyMapAuroraPlugin" AfterTargets="Build">
+    <PropertyGroup>
+      <MapAuroraPluginOutDir>$(MSBuildThisFileDirectory)..\examples\plugins\map-aurora\bin\$(Configuration)\net11.0</MapAuroraPluginOutDir>
+      <MapAuroraPluginTargetDir>$(OutDir)plugins-unit\map-aurora</MapAuroraPluginTargetDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <MapAuroraPluginFiles Include="$(MapAuroraPluginOutDir)\MapAuroraPlugin.dll" />
+      <MapAuroraPluginFiles Include="$(MapAuroraPluginOutDir)\MapAuroraPlugin.deps.json" />
+      <MapAuroraPluginFiles Include="$(MSBuildThisFileDirectory)..\examples\plugins\map-aurora\plugin.json" />
+      <MapAuroraPluginFiles Include="$(MSBuildThisFileDirectory)..\examples\plugins\map-aurora\aurora.js" />
+    </ItemGroup>
+    <MakeDir Directories="$(MapAuroraPluginTargetDir)" />
+    <Copy SourceFiles="@(MapAuroraPluginFiles)" DestinationFolder="$(MapAuroraPluginTargetDir)" SkipUnchangedFiles="false" />
   </Target>
 
 </Project>

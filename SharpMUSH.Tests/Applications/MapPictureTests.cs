@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Mediator;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -7,14 +8,18 @@ using SharpMUSH.Implementation.Services;
 using SharpMUSH.Implementation.TileMaps;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Extensions;
 using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Models;
+using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.ParserInterfaces;
+using SharpMUSH.Library.Plugins;
 using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.Reality;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Server.Services;
 using SharpMUSH.Tests.Packages;
+using SharpMUSH.Tests.Server;
 using SharpMUSH.Tests.Services;
 
 namespace SharpMUSH.Tests.Applications;
@@ -149,8 +154,26 @@ public sealed class MapPictureTests : IDisposable
 
 	private Task<Scene> SceneAsync(params (string Id, string Text)[] palettes) => SceneAsync(palettes, null);
 
+	/// <summary>What the game knows of map layers with <paramref name="installed"/>, whose objects are all #60.</summary>
+	private static MapLayerCatalog Catalog(IReadOnlyList<InstalledPackageRecord> installed, params IPlugin[] plugins)
+	{
+		var registry = Substitute.For<IPackageRegistryService>();
+		registry.GetInstalledPackagesAsync().Returns(Task.FromResult(installed));
+		registry.GetPackageRevisionAsync(Arg.Any<string>(), Arg.Any<int>()).Returns(call => Task.FromResult<Found<PackageRevisionRecord>>(new PackageRevisionRecord(
+			call.ArgAt<string>(0), 1, PackageRevisionKind.Install, "1.0.0", "abc",
+			"""{"Version":"1.0.0","Objects":[{"Ref":"store","Objid":"#60:1","Type":"THING","Relation":"Owned"}],"Attributes":[]}""", "{}", "{}", DateTimeOffset.UnixEpoch)));
+		registry.GetPackageDependenciesAsync(Arg.Any<string>()).Returns(Task.FromResult<IReadOnlyList<PackageDependencyRecord>>([]));
+		var objects = new TestObjectFactory();
+		AnySharpObject holder = objects.CreateThing(60, "Store", objects.CreateRoom(1, "Elsewhere"));
+		var mediator = Substitute.For<IMediator>();
+		mediator.Send(Arg.Any<GetObjectNodeQuery>(), Arg.Any<CancellationToken>()).Returns(ValueTask.FromResult<AnyOptionalSharpObject>(holder));
+		var options = Substitute.For<IOptionsWrapper<SharpMUSHOptions>>();
+		options.CurrentValue.Returns(ReadPennMushConfig.Create("Configuration/Testfile/mushcnf.dst"));
+		return new(registry, mediator, new(PluginCatalog.ForPlugins(plugins), options, NullLogger<MapEffectCatalog>.Instance));
+	}
+
 	/// <param name="layers">The map's layers. With any, its tile set has light and birds of its own.</param>
-	private async Task<Scene> SceneAsync((string Id, string Text)[] palettes, (string Id, string Text)[]? layers)
+	private async Task<Scene> SceneAsync((string Id, string Text)[] palettes, (string Id, string Text)[]? layers, MapLayerCatalog? brought = null)
 	{
 		var objects = new TestObjectFactory();
 		var start = objects.CreateRoom(1, "Elsewhere");
@@ -190,7 +213,7 @@ public sealed class MapPictureTests : IDisposable
 		options.CurrentValue.Returns(ReadPennMushConfig.Create("Configuration/Testfile/mushcnf.dst"));
 		return new()
 		{
-			Pictures = new(tiles, Store(), attributes, new(Substitute.For<IMUSHCodeParser>()), options, NullLogger<MapPictureService>.Instance),
+			Pictures = new(tiles, Store(), attributes, brought ?? Catalog([]), new(Substitute.For<IMUSHCodeParser>()), options, NullLogger<MapPictureService>.Instance),
 			Reader = new(mediator, permissions, reality, attributes, Substitute.For<IConnectionService>(), [new Land()]),
 			Attributes = attributes,
 			Builder = builder,
@@ -442,6 +465,92 @@ public sealed class MapPictureTests : IDisposable
 	}
 
 	/// <summary>What the map's layers written as softcode answer.</summary>
+	private static InstalledPackageRecord Package(string id) =>
+		new(id, "1.0.0", "https://example.org/repo", null, "abc", null, DateTimeOffset.UnixEpoch, 1);
+
+	private static InstalledPackageRecord Filler(string id) => Package(id) with
+	{
+		Contributions = [new(MapLayerCatalog.LayerSlot, PackageSlotForm.Attribute, "store", $"LAYER`{id}")],
+	};
+
+	/// <summary>What each package's own attribute gives.</summary>
+	private static void Gives(Scene scene, Func<string, Dictionary<string, CallState>, string> answer) =>
+		scene.Attributes.EvaluateAttributeFunctionAsync(Arg.Any<IMUSHCodeParser>(), Arg.Any<AnySharpObject>(), Arg.Is<AnySharpObject>(holder => holder.Object().DBRef.Number == 60),
+			Arg.Is<string>(name => name.StartsWith("LAYER`")), Arg.Any<Dictionary<string, CallState>>())
+			.Returns(call => ValueTask.FromResult(MarkupText.Plain(answer(call.ArgAt<string>(3)["LAYER`".Length..], call.ArgAt<Dictionary<string, CallState>>(4)))));
+
+	[Test]
+	public async Task AKindFromAPackageIsDrawnWithItsOwnPicture()
+	{
+		var petals = MapLayerKindJson.Read((JsonObject)JsonNode.Parse($$$"""
+			{"id":"petals","lies":"anywhere","fields":["strength"],"parts":[{"draw":"particles","set":{"size":4},
+				"picture":{"file":"art/petal.png","frames":2,"speed":3,"content":"{{{Convert.ToBase64String(TileMapFixture.Png(8, 12, (_, _) => 0xF0A0B0))}}}"}}]}
+			""")!).Expect<MapLayerKind>();
+		var catalog = Catalog([Package("spring") with { MapLayers = PackageMapLayersJson.ToJson([petals]) }]);
+		var scene = await SceneAsync([], [("fall", """{"kind":"spring/petals","strength":80}"""), ("other", """{"kind":"spring/leaves"}""")], catalog);
+
+		var part = Drawn((await ListAsync(scene, scene.Viewer)).Layers!, MapDrawing.Particles).Single().Part;
+
+		await Assert.That((part.Picture!.Width, part.Picture.Height, part.Picture.Frames, part.Picture.Speed, Number(part, "strength"))).IsEqualTo((8, 6, 2, 3, 80));
+		await Assert.That((await scene.Pictures.PictureAsync(Path.GetFileNameWithoutExtension(part.Picture.Address), default)) is byte[]).IsTrue();
+		await Assert.That((await catalog.ExtraAsync()).Single().Parts.Single().Picture?.Content).IsNull().Because("a browser is told of the kind, not given its bytes twice");
+	}
+
+	[Test]
+	public async Task SoftcodeOfAPackagePutsLayersOnEveryMapUnlessTheMapLeavesItOut()
+	{
+		var scene = await SceneAsync([], [("quiet", "none"), ("own", """{"kind":"dark","strength":20}""")], Catalog([Filler("quiet"), Filler("tides"), Filler("broken")]));
+		(string? Level, string? Map) told = default;
+		Gives(scene, (package, args) =>
+		{
+			if (package == "TIDES") told = (args["0"].Message!.ToPlainText(), args["1"].Message!.ToPlainText());
+			return package switch
+			{
+				"TIDES" => """[{"kind":"fog","strength":33},{"kind":"rain","levels":-1}]""",
+				"QUIET" => """{"kind":"fog","strength":99}""",
+				_ => "#-1 NO TIDE",
+			};
+		});
+
+		var layers = (await ListAsync(scene, scene.Viewer)).Layers!;
+
+		await Assert.That(told).IsEqualTo(("0", "#50:0"));
+		await Assert.That(Number(Drawn(layers, MapDrawing.Haze).Single().Part, "strength")).IsEqualTo(33).Because("the map leaves out the package it names");
+		await Assert.That(Drawn(layers, MapDrawing.Particles)).IsEmpty().Because("the rain is on another level");
+		await Assert.That(Drawn(layers, MapDrawing.Tint).Count).IsEqualTo(1);
+	}
+
+	private sealed class Aurora : PluginBase, IMapEffectSource
+	{
+		public override string Id => "aurora";
+		public override string Version => "1.2.0";
+
+		public IEnumerable<MapEffect> GetMapEffects() =>
+		[
+			new(new("veil", MapLayerGround.Anywhere, [MapField.Number("strength", 0, 100, 60)], [new(MapDrawing.Script)]) { Name = "Aurora" }, "aurora.js"),
+			new(new("away", MapLayerGround.Anywhere, [], [new(MapDrawing.Script)]), "../aurora.js"),
+			new(new("plain", MapLayerGround.Anywhere, [], [new(MapDrawing.Tint)]), "aurora.js"),
+		];
+	}
+
+	[Test]
+	public async Task AnEffectOfAPluginIsSentAsTheAddressOfItsScriptAndItsSettings()
+	{
+		var plugins = PluginCatalog.ForPlugins([new Aurora()]);
+		MapEffectCatalog Effects(bool browserCode) => new(plugins, new TestSharpMushOptions.FixedWrapper(TestSharpMushOptions.Create(allowBrowserCode: browserCode)), NullLogger<MapEffectCatalog>.Instance);
+		var registry = Substitute.For<IPackageRegistryService>();
+		registry.GetInstalledPackagesAsync().Returns(Task.FromResult<IReadOnlyList<InstalledPackageRecord>>([]));
+		var scene = await SceneAsync([], [("lights", """{"kind":"aurora/veil","strength":25,"at":[3,4]}""")], new(registry, Substitute.For<IMediator>(), Effects(true)));
+
+		await Assert.That(Effects(true).Offered.Select(kind => (kind.Id, kind.Name))).IsEquivalentTo(new (string, string?)[] { ("aurora/veil", "Aurora") }).Because("the others name no script of the plugin's, or draw nothing with it");
+		var (laid, part) = Drawn((await ListAsync(scene, scene.Viewer)).Layers!, MapDrawing.Script).Single();
+
+		await Assert.That((part.Script, Number(part, "strength"))).IsEqualTo(("/api/plugins/aurora/map/aurora.js?v=1.2.0", 25));
+		await Assert.That(laid.Places!).IsEquivalentTo([3, 4, 1]);
+		await Assert.That(Effects(false).Offered).IsEmpty();
+		await Assert.That(Effects(true).ShippedScript("aurora", "aurora.js")).IsNull();
+	}
+
 	private static void Answers(Scene scene, Func<NSubstitute.Core.CallInfo, string> answer) =>
 		scene.Attributes.EvaluateAttributeFunctionAsync(Arg.Any<IMUSHCodeParser>(), Arg.Any<AnySharpObject>(), Arg.Any<AnySharpObject>(),
 			Arg.Is<string>(name => name.StartsWith(WorldMapReader.LayersAttribute)), Arg.Any<Dictionary<string, CallState>>()).Returns(call => ValueTask.FromResult(MarkupText.Plain(answer(call))));

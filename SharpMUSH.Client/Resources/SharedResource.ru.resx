@@ -11001,4 +11001,19 @@
   <data name="PkgTileMapBlocked" xml:space="preserve">
     <value>Набор тайлов</value>
   </data>
+  <data name="PkgKindMapLayers" xml:space="preserve">
+    <value>Слои карты</value>
+  </data>
+  <data name="PkgMapLayersCount" xml:space="preserve">
+    <value>Слои карты ({0})</value>
+  </data>
+  <data name="PkgMapLayersSub" xml:space="preserve">
+    <value>Виды слоёв, которые настройки карты предлагают наложить на её места.</value>
+  </data>
+  <data name="PkgMapLayerSettings" xml:space="preserve">
+    <value>Настройки: {0}</value>
+  </data>
+  <data name="NavMapLayerPackage" xml:space="preserve">
+    <value>Из пакета</value>
+  </data>
 </root>

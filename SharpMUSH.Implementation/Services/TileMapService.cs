@@ -97,6 +97,9 @@ public class TileMapService(IMediator mediator, ITilePictureCodec codec)
 	/// <summary>The set <paramref name="spec"/> describes, ready to draw with, or every mistake in its pictures.</summary>
 	public Result<TileSet> Compile(PackageTileMapSpec spec) => TileSet.Compile(spec, codec);
 
+	/// <inheritdoc cref="ITilePictureCodec.Read"/>
+	public Result<TilePicture> Read(byte[] file) => codec.Read(file);
+
 	/// <inheritdoc cref="ITilePictureCodec.Write"/>
 	public byte[] Write(TilePicture picture, bool painted) => codec.Write(picture, painted);
 

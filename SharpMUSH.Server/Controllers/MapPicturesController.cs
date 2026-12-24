@@ -10,7 +10,7 @@ namespace SharpMUSH.Server.Controllers;
 ///
 /// Routes:
 ///   GET api/map-pictures/{name}.webp — a picture <c>api/maps/{dbref}/pictures</c> listed
-///   GET api/tile-maps — the tile sets the game has installed
+///   GET api/tile-maps — the tile sets the game has installed, and the kinds of layer packages and plugins bring
 ///   GET api/tile-maps/{package}/{set}/preview.webp — a small picture of made-up land drawn with one
 ///
 /// Reading is anonymous: a picture's name cannot be guessed, is given only to someone who may see that part of the map, and
@@ -18,7 +18,7 @@ namespace SharpMUSH.Server.Controllers;
 /// </summary>
 [ApiController]
 [AllowAnonymous]
-public class MapPicturesController(MapPictureService pictures, TileMapService tiles) : ControllerBase
+public class MapPicturesController(MapPictureService pictures, TileMapService tiles, MapLayerCatalog layers) : ControllerBase
 {
 	private const string Webp = "image/webp";
 	private const string Forever = "public, max-age=31536000, immutable";
@@ -27,7 +27,7 @@ public class MapPicturesController(MapPictureService pictures, TileMapService ti
 	public async Task<IActionResult> GetPicture(string name, CancellationToken ct) => Picture(await pictures.PictureAsync(name, ct));
 
 	[HttpGet("api/tile-maps")]
-	public async Task<ActionResult<TileMapsResponse>> GetSets() => Ok(await tiles.ListAsync());
+	public async Task<ActionResult<TileMapsResponse>> GetSets() => Ok(await tiles.ListAsync() with { LayerKinds = await layers.ExtraAsync() });
 
 	[HttpGet("api/tile-maps/{package}/{set}/preview.webp")]
 	public async Task<IActionResult> GetPreview(string package, string set) => Picture(await tiles.PreviewAsync($"{package}/{set}"));

@@ -4,8 +4,8 @@ using SharpMUSH.Library.Models.Packages;
 namespace SharpMUSH.Library.Services;
 
 /// <summary>
-/// The slots the engine declares for plugins (<c>engine.*</c>): its C# hooks, each filled by classes that implement
-/// the hook's interface. Their <see cref="PackageSlotSpec.Since"/> is a plugin contract version.
+/// The slots the engine declares (<c>engine/*</c>): its C# hooks, each filled by a plugin's classes that implement the hook's
+/// interface, and those an attribute of a softcode package fills. Their <see cref="PackageSlotSpec.Since"/> is a plugin contract version.
 /// </summary>
 public static class EngineSlots
 {
@@ -22,7 +22,12 @@ public static class EngineSlots
 			Interface: "SharpMUSH.Library.Plugins.IObjectLifecycleHook"),
 		new("map-view", PackageSlotKind.List, PackageSlotForm.Type, new PackageVersion(4, 2, 0),
 			"Ways of drawing the World map, each offered beside the flat map at /map.",
-			Interface: "SharpMUSH.Library.Plugins.IMapViewSource")
+			Interface: "SharpMUSH.Library.Plugins.IMapViewSource"),
+		new("map-effect", PackageSlotKind.List, PackageSlotForm.Type, new PackageVersion(4, 3, 0),
+			"Kinds of map layer that a script of the plugin draws, over every view of a map with tile pictures.",
+			Interface: "SharpMUSH.Library.Plugins.IMapEffectSource"),
+		new("map-layer", PackageSlotKind.List, PackageSlotForm.Attribute, new PackageVersion(4, 3, 0),
+			"Layers for maps with tile pictures, run for each viewer: %0 is the level and %1 the map. Give one layer as JSON, a list of them, or nothing.")
 	];
 }
 

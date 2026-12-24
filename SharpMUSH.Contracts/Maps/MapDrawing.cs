@@ -60,7 +60,10 @@ public sealed record MapDrawing(string Id, int Most, IReadOnlyList<MapField> Fie
 	/// </summary>
 	public static MapDrawing Ground { get; } = new("ground", 1, [new("ground", MapFieldType.Terrain), MapField.Number("reach", 0, 20, 1)]);
 
-	public static IReadOnlyList<MapDrawing> All { get; } = [Glow, Haze, Tint, Flock, Particles, Flash, Backdrop, Ground];
+	/// <summary>Whatever a plugin's own script draws. It is told every setting of the layer, whatever they are called.</summary>
+	public static MapDrawing Script { get; } = new("script", 4, [Full()]);
+
+	public static IReadOnlyList<MapDrawing> All { get; } = [Glow, Haze, Tint, Flock, Particles, Flash, Backdrop, Ground, Script];
 
 	/// <summary>The setting called <paramref name="id"/>, or null.</summary>
 	public MapField? Field(string id) => Fields.FirstOrDefault(field => field.Id == id);

@@ -614,6 +614,24 @@ disappearing with load/unload. A plugin can also ship compiled Blazor components
 
 `SharpMUSH.Plugins.Map3D` is the shipped example: the 3D view, drawn with WebGL2 by a script inside the assembly.
 
+## Effects over the World map (`IMapEffectSource`)
+
+A layer over a map's tile pictures is data: a `MapLayerKind` has fields a builder sets and parts, each drawn in one of the
+ways every view knows (`MapDrawing`). Three things bring kinds and layers beyond the engine's own, and all end in the same
+`MapLayersDto` that the flat map, 3D and 2.5D draw:
+
+- **Data in a package** (`map_layers:`, format 1.34). `MapLayerKindJson` is the one form for the manifest, the registry
+  and the browser. A package brings kinds and small pictures, never code.
+- **Softcode** (`engine/map-layer`). `MapLayerCatalog` runs each package's attribute for the viewer; what it gives is read
+  as a map's own layer is.
+- **A plugin's script** (`engine/map-effect`). `MapEffectCatalog` holds each kind to the same rules, and gives a
+  `MapDrawing.Script` part the address of its module. `scripts.js` runs it in the map's WebGL context and puts the state
+  back after each call. **Load-once**, as the views are.
+
+**Trust.** A script of a shipped plugin is served as the server's own; an installed plugin's needs `allow_browser_code` and
+passes the install-time hash check on every request. **Failure.** A layer whose kind is gone, whose picture cannot be read
+or whose script throws is left out, and the rest of the map is drawn.
+
 ## See also
 
 - `docs/guides/writing-a-plugin.md` — the worked author guide (the `SamplePlugin` fixture).

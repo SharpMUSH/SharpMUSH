@@ -19,6 +19,7 @@
     {"id": "sky-layers", "heading": "Birds, bats and snow", "lookup": "world sky"},
     {"id": "edge-layers", "heading": "Past the edge", "lookup": "world tile edge", "aliases": ["world backdrop"]},
     {"id": "code-layers", "heading": "Layers from softcode", "lookup": "world tile layers softcode"},
+    {"id": "package-layers", "heading": "Layers from packages", "lookup": "world tile layers packages"},
     {"id": "views", "heading": "3D and 2.5D", "lookup": "world tiles 3d", "aliases": ["world 3d", "2.5d"]},
     {"id": "sets", "heading": "Kinds of tile set", "lookup": "world tile sets"}
   ]
@@ -165,7 +166,7 @@ Clouds and mist stand still for a player who has Reduce motion on, as water and 
 
 ## Layers
 
-A layer lies over the tile pictures, past their edge or behind them. In the portal, open Map settings and find Light, weather and sky. Each layer is kept in `` MAP`LAYERS`<name> `` as a JSON object with a `kind`:
+A layer lies over the tile pictures. In the portal, open Map settings and find Light, weather and sky. Each layer is kept in `` MAP`LAYERS`<name> `` as a JSON object with a `kind`:
 
 - `light`: places that give off light, see [world tile light]
 - `dark`: darkness, over a level or some places, see [world tile light]
@@ -173,6 +174,7 @@ A layer lies over the tile pictures, past their edge or behind them. In the port
 - `rain`, `snow`, `sand` and others: the weather, see [world weather]
 - `sky`: birds, bats, leaves or snow, see [world sky]
 - `edge`, `backdrop`: what lies past the map, see [world tile edge]
+- `<package>/<kind>`: a kind that a package brings, see [world tile layers packages]
 
 Each kind may have:
 
@@ -187,7 +189,7 @@ Output: ``Isle/MAP`LAYERS`DEEP - Set.``
 
 A map has the layers of the map around it too. A layer of its own with the same name takes the place of that one, and `none` takes it away. Text that starts with anything else than `{` is softcode, see [world tile layers softcode]. A layer with a mistake is not drawn, and Map settings says what is wrong.
 
-Layers show in the flat map, in 3D and in 2.5D. For a player who has Reduce motion on, light and fog stand still and there is nothing in the air; the land keeps the tint of its weather.
+With Reduce motion on, light and fog stand still and nothing is in the air.
 
 ## Light and darkness
 
@@ -336,6 +338,26 @@ Isle/MAP`LAYERS`WEATHER - Set.
 ```
 
 Open maps ask again every minute.
+
+## Layers from packages
+
+A package can bring kinds of layer of its own, with settings of their own. Map settings lists them with the others. In JSON a kind is the package's name, a slash and the kind's name. When the package is gone the layer is not drawn, and Map settings says so.
+
+```sharp
+> &MAP`LAYERS`SPRING Isle={"kind":"blossom/petals","strength":80}
+```
+
+Output: ``Isle/MAP`LAYERS`SPRING - Set.``
+
+A package can also put layers on every map by itself, such as one weather for the whole game. Map settings lists it as From a package. To leave it out on one map, set a layer with the package's name to `none`. A layer of that name takes its place.
+
+```sharp
+> &MAP`LAYERS`MAP-WEATHER Isle=none
+```
+
+Output: ``Isle/MAP`LAYERS`MAP-WEATHER - Set.``
+
+The package format reference in the SharpMUSH docs says how to write either.
 
 ## 3D and 2.5D
 

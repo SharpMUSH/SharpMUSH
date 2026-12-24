@@ -1018,7 +1018,7 @@ class Map3D {
 		const { x, z } = this.camera, reach = Math.max(6, 0.6 * this.across() * Math.max(1, this.aspect));
 		for (const level of shown) {
 			level.flying = [];
-			if (!this.quiet && this.alpha(level) >= TRACE && level.tiles.over?.particles.length) wait = FLY_MS;
+			if (!this.quiet && this.alpha(level) >= TRACE && this.tools.falls(level.tiles.over)) wait = FLY_MS;
 			if (!level.flock || !level.tiles.air || this.quiet || this.alpha(level) < TRACE) continue;
 			const b = level.box ?? this.box;
 			const view = { left: Math.max(b.left, x - reach), right: Math.min(b.right, x + reach), top: Math.max(b.top, z - reach), bottom: Math.min(b.bottom, z + reach), upright: true };
@@ -1031,7 +1031,7 @@ class Map3D {
 
 	/** Rain, snow or whatever falls over a level, behind what stands in front of it. */
 	renderParticles({ index, tiles, box }, m, alpha) {
-		if (!tiles.over?.particles.length || !tiles.field || this.quiet) return;
+		if (!this.tools.falls(tiles.over) || !tiles.field || this.quiet) return;
 		const { gl, camera } = this, base = this.height(index), above = this.levels[index + 1], b = box ?? this.box;
 		const seen = Math.max(6, 1.2 * this.across() * Math.max(1, this.aspect)), land = 1.5 * Math.max(b.right - b.left, b.bottom - b.top);
 		tiles.falling ??= this.tools.particles(gl);

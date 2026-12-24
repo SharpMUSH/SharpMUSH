@@ -42,6 +42,11 @@ Two version numbers matter:
   or a picture can show behind it. Each can keep to some levels, and softcode can give one for each player. The
   map's settings have an editor for them; they are kept in ``MAP`LAYERS`<name>``. A tile set can bring torches, glowing
   ground and creatures. See `help world tile layers`.
+- Packages can bring map effects. A softcode or tile map package lists kinds of layer of its own under `map_layers:`
+  (package format 1.34), made of light, fog, tints and particles, which can be small moving pictures. An attribute in the
+  slot `engine/map-layer` puts layers on every map, for each player. A plugin draws with a script of its own through
+  `engine/map-effect`. Map settings offers all of them, and a map can leave a package's layers out. See
+  `help world tile layers packages`.
 - The World map's 3D view draws tile pictures, with trees, houses and mountains standing on the ground. Its 2.5D button
   looks from the south at a fixed slant.
 

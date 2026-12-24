@@ -22,7 +22,9 @@ public partial class PackageInstallService
 			|| host.Slots?.FirstOrDefault(s => s.Name == slot[(dot + 1)..]) is not { } spec)
 		{
 			return dot > 0 && slot[..dot] == PackageSlotNames.Engine
-				? new Error<string>($"{slot} takes plugin classes, which run in the order their dependencies give; there is nothing to order.")
+				? EngineSlots.All.Any(own => own.Accepts == PackageSlotForm.Attribute && own.Name == slot[(dot + 1)..])
+					? new Error<string>($"{slot} runs its packages in the order their dependencies give, then by name; there is nothing to order.")
+					: new Error<string>($"{slot} takes plugin classes, which run in the order their dependencies give; there is nothing to order.")
 				: new Error<string>($"There is no slot named '{slot}'. See @package/slots.");
 		}
 

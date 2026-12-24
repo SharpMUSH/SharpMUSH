@@ -1,9 +1,10 @@
 // Rain, snow and whatever else is made of many small things in the air over a level, for every view that draws a map with
-// WebGL 2. Each is numbers alone, the settings of a layer's `particles`, so one shader draws them all. Nothing is kept from one frame to the
+// WebGL 2. Each is numbers alone, the settings of a layer's `particles`, and maybe a small picture, so one shader draws them all. Nothing is kept from one frame to the
 // next: where a drop is follows from its number and the time, over ground that it stays with as the view moves.
 
-import { program } from './gl.js';
+import { program, texture } from './gl.js';
 import { LYING } from './layers.js';
+import { scripts } from './scripts.js';
 
 /** The tiles across and down that drops are strewn over before they repeat, at their own size, and the least the view leaves of them. */
 const FIELD = 64, ROOM = 46;
@@ -13,18 +14,20 @@ const COUNTED = 48 * 32;
 const NEAREST = 0.5;
 /** The most tiles high that weather over a few places starts, so it is seen to be over them. */
 const OVER = 3;
-const SHAPES = { streak: 0, grain: 1, flake: 2, spark: 3 };
+const SHAPES = { streak: 0, grain: 1, flake: 2, spark: 3, picture: 4 };
+/** The texture unit that a picture is on: the first are the pictures', the palette's and the layers'. */
+const UNIT = 4;
 
 /** How much larger than their own size drops are over a view this many tiles across or down, so they are as many and as large on the screen however far it is. */
 export const strewn = tiles => Math.max(NEAREST, 2 ** Math.ceil(Math.log2(Math.max(tiles, 1) / ROOM)));
 
 // `size` is a drop's width and length in tiles and how far it sways; `goes` its wind, its fall, how high it starts and how long it
-// takes to come down. `strewn` is the middle of the view, how far drops are strewn and how much larger they are.
+// takes to come down; `cut` a picture's height for its width, its frames and how many of them a second. `strewn` is the middle of the view, how far drops are strewn and how much larger they are.
 const DROP = `#version 300 es
 precision highp float; precision highp int;
 uniform mat4 view; uniform float base, time, seed, ring, scale, round, pale; uniform int shape, on;
-uniform vec2 canvas; uniform vec3 size, strewn, colour; uniform vec4 goes, bounds;${LYING}
-out vec2 way; flat out vec4 ink; flat out float wide;
+uniform vec2 canvas; uniform vec3 size, strewn, colour; uniform vec4 goes, bounds; uniform vec3 cut;${LYING}
+out vec2 way; flat out vec4 ink; flat out float wide; flat out float frame;
 vec4 chance(uint one, uint turn) {
     uvec4 v = uvec4(one, turn, uint(seed), 77u) * 1664525u + 1013904223u;
     v += v.yzwx * v.wxyz; v ^= v >> 16u; v += v.yzwx * v.wxyz;
@@ -33,7 +36,7 @@ vec4 chance(uint one, uint turn) {
 void hide() { gl_Position = vec4(2., 2., 2., 1.); }
 void main() {
     vec2 corner = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.;
-    way = corner; ink = vec4(0.); wide = 1.;
+    way = corner; ink = vec4(0.); wide = 1.; frame = 0.;
     uint one = uint(gl_InstanceID);
     vec4 own = chance(one, 0u);
     float turns = time / goes.w + own.x, turn = floor(turns), gone = turns - turn, age = gone * goes.w;
@@ -74,7 +77,14 @@ void main() {
         } else {
             float reach = shape == 3 ? 2.6 : 1.;
             if (goes.y == 0.) ink.a *= pow(.5 + .5 * sin(time * (.9 + .8 * own.z) + own.w * 6.28), 2.);
-            gl_Position = at + vec4(corner * thin * reach / canvas * at.w, 0., 0.);
+            vec2 tall = vec2(1.);
+            if (shape == 4) {
+                tall.y = cut.x;
+                frame = mod(floor(time * cut.z * (.8 + .4 * own.w) + own.y * cut.y), cut.y);
+                // Half of them are seen from the other side.
+                if (own.z > .5) way.x = -way.x;
+            }
+            gl_Position = at + vec4(corner * tall * thin * reach / canvas * at.w, 0., 0.);
         }
     }
     // Lamps light only what is near the ground.
@@ -84,9 +94,14 @@ void main() {
 }`;
 
 const DROP_INK = `#version 300 es
-precision highp float; precision highp int; uniform int shape; uniform float ring, soft, alpha;
-in vec2 way; flat in vec4 ink; flat in float wide; out vec4 shown;
+precision highp float; precision highp int; precision highp sampler2DArray; uniform int shape; uniform float ring, soft, alpha; uniform sampler2DArray art;
+in vec2 way; flat in vec4 ink; flat in float wide; flat in float frame; out vec4 shown;
 void main() {
+    if (shape == 4 && ring < .5) {
+        shown = texture(art, vec3(way.x * .5 + .5, .5 - way.y * .5, frame)) * vec4(ink.rgb, 1.) * ink.a * alpha;
+        if (shown.a < .004) discard;
+        return;
+    }
     float part, r = length(way);
     if (ring > .5) part = smoothstep(.55, .8, r) * (1. - smoothstep(.85, 1., r));
     else if (shape == 0) part = .85 * (way.y * .5 + .5) * (soft > .5 ? 1. - way.x * way.x : 1.);
@@ -101,7 +116,7 @@ void main() {
 }`;
 
 /**
- * What draws a level's particles: `draw(made, at)` with what laid() gives, and where: `view` the matrix from tiles east, up and south to
+ * What draws a level's particles, and over them what plugins draw: `draw(made, at)` with what laid() gives, and where: `view` the matrix from tiles east, up and south to
  * the canvas, `base` how high the ground is, `canvas` its size in pixels, `scale` the pixels of a tile one away, `middle` of the view and
  * its `reach` across or down in tiles, `room` how high the air is, `bounds` of the land, `round` how round a ring on the ground looks,
  * `alpha`, `smooth`, `light` the palette's, `field` the level's from fields(), `now` in milliseconds. It leaves blending as it was given, for
@@ -110,9 +125,39 @@ void main() {
 export function particles(gl) {
     const drop = program(gl, DROP, DROP_INK);
     if (!drop) return null;
-    const empty = gl.createVertexArray();
+    const empty = gl.createVertexArray(), arts = new Map(), drawing = scripts(gl);
+    let gone = false;
+
+    /** A picture's frames, each a sheet of its own so that none shows at another's edge; null until they are here. */
+    function art({ address, width, height, frames }) {
+        if (!arts.has(address)) {
+            arts.set(address, null);
+            fetch(address).then(answer => answer.ok ? answer.blob() : Promise.reject(new Error(String(answer.status))))
+                .then(blob => Promise.all(Array.from({ length: frames }, (_, at) => createImageBitmap(blob, 0, at * height, width, height, { premultiplyAlpha: 'premultiply' }))))
+                .then(sheets => {
+                    if (!gone && !gl.isContextLost()) arts.set(address, upload(sheets, width, height));
+                    for (const sheet of sheets) sheet.close();
+                }).catch(error => console.error(`The picture ${address} of a map layer cannot be read:`, error));
+        }
+        return arts.get(address);
+    }
+
+    function upload(sheets, width, height) {
+        const kind = gl.TEXTURE_2D_ARRAY, made = texture(gl, { unit: UNIT, kind });
+        gl.texStorage3D(kind, Math.floor(Math.log2(Math.max(width, height))) + 1, gl.RGBA8, width, height, sheets.length);
+        sheets.forEach((sheet, at) => gl.texSubImage3D(kind, 0, 0, 0, at, width, height, 1, gl.RGBA, gl.UNSIGNED_BYTE, sheet));
+        gl.generateMipmap(kind);
+        gl.texParameteri(kind, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.activeTexture(gl.TEXTURE0);
+        return made;
+    }
+
     return {
         draw(made, { view, base = 0, canvas, scale, middle, reach, room = Infinity, bounds = null, round, alpha = 1, smooth, light, field, now }) {
+            if (made.particles.length > 0) this.strew(made, { view, base, canvas, scale, middle, reach, room, bounds, round, alpha, smooth, light, field, now });
+            if (made.scripts.length > 0) drawing.draw(made.scripts, { matrix: view, base, canvas, middle, reach, bounds, alpha, now });
+        },
+        strew(made, { view, base, canvas, scale, middle, reach, room, bounds, round, alpha, smooth, light, field, now }) {
             const larger = strewn(reach), wide = FIELD * larger;
             gl.useProgram(drop.program);
             gl.bindVertexArray(empty);
@@ -128,9 +173,19 @@ export function particles(gl) {
             gl.uniform3f(drop.strewn, ...middle, wide);
             gl.uniform4f(drop.bounds, ...(bounds ?? [-1e6, -1e6, 1e6, 1e6]));
             field.set(drop, light.haze[2]);
-            made.particles.forEach(({ shape, ink, on, size, length, fall, sway, wind, count, splash, ...one }, i) => {
+            gl.uniform1i(drop.art, UNIT);
+            made.particles.forEach(({ shape, ink, on, size, length, fall, sway, wind, count, splash, picture, ...one }, i) => {
+                const sheet = picture && art(picture);
+                if (picture && !sheet) return;
+                if (sheet) {
+                    gl.activeTexture(gl.TEXTURE0 + UNIT);
+                    gl.bindTexture(gl.TEXTURE_2D_ARRAY, sheet);
+                    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, smooth ? gl.LINEAR : gl.NEAREST);
+                    gl.activeTexture(gl.TEXTURE0);
+                    gl.uniform3f(drop.cut, picture.height / picture.width, picture.frames, picture.speed);
+                }
                 const height = Math.max(0.05, Math.min(one.height * larger, room, on < 0 ? Infinity : OVER)), life = fall === 0 ? 8 : height / (Math.abs(fall) * larger);
-                gl.uniform1i(drop.shape, SHAPES[shape] ?? SHAPES.flake);
+                gl.uniform1i(drop.shape, sheet ? SHAPES.picture : SHAPES[shape] ?? SHAPES.flake);
                 gl.uniform1i(drop.on, on);
                 gl.uniform1f(drop.seed, i + 1);
                 gl.uniform3f(drop.size, size / 16 * larger, length / 16 * larger, sway * larger);
@@ -145,6 +200,9 @@ export function particles(gl) {
             gl.bindVertexArray(null);
         },
         free() {
+            gone = true;
+            drawing.free();
+            for (const sheet of arts.values()) if (sheet) gl.deleteTexture(sheet);
             gl.deleteVertexArray(empty);
             gl.deleteProgram(drop.program);
         },

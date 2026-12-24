@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace SharpMUSH.Library.Maps;
 
 /// <summary>What a layer of a kind lies on.</summary>
@@ -19,13 +21,39 @@ public sealed record MapLayerPart(MapDrawing Drawing, IReadOnlyDictionary<string
 {
 	public MapLayerPart(MapDrawing drawing) : this(drawing, new Dictionary<string, MapSetting>()) { }
 
+	/// <summary>The drawing's settings that are the layer's under another name: which field each is from.</summary>
+	public IReadOnlyDictionary<string, string> From { get; init; } = new Dictionary<string, string>();
+
+	/// <summary>The picture a package brings for it; null for none.</summary>
+	public MapPartPicture? Picture { get; init; }
+
+	/// <summary>Where the game serves the script of a <see cref="MapDrawing.Script"/>, which the plugin that brings the kind names.</summary>
+	public string? Script { get; init; }
+
+	/// <summary>The field that <paramref name="setting"/> of the drawing is the layer's from, whether or not the kind has it; null when the part sets it.</summary>
+	public string? Source(MapField setting) => From.TryGetValue(setting.Id, out var name) ? name : Settings.ContainsKey(setting.Id) && setting.Id != MapDrawing.Strength ? null : setting.Id;
+
 	/// <summary>Every setting of the drawing as <paramref name="layer"/> has it. The layer's strength scales the part's own.</summary>
 	public IReadOnlyDictionary<string, MapSetting> Of(MapLayerSpec layer) => Drawing.Fields.ToDictionary(field => field.Id, field =>
 	{
 		var own = Settings.TryGetValue(field.Id, out var set) ? set : (MapSetting?)null;
-		if (field.Id == MapDrawing.Strength) return Math.Round((own?.Number ?? 100) * (layer.Value(field.Id)?.Number ?? 100) / 100, 2);
-		return own ?? layer.Value(field.Id) ?? field.Default ?? "";
+		if (field.Id == MapDrawing.Strength) return Math.Round((own?.Number ?? 100) * (layer.Value(From.GetValueOrDefault(field.Id, field.Id))?.Number ?? 100) / 100, 2);
+		return own ?? layer.Value(From.GetValueOrDefault(field.Id, field.Id)) ?? field.Default ?? "";
 	});
+}
+
+/// <summary>A picture a package brings for a part of a kind of layer: one of many particles, or what a backdrop shows.</summary>
+/// <param name="File">Its path in the package.</param>
+/// <param name="Frames">How many frames it has, one below another.</param>
+public sealed record MapPartPicture(string File, int Frames = 1)
+{
+	public const double UsualSpeed = 6;
+
+	/// <summary>Frames a second.</summary>
+	public double Speed { get; init; } = UsualSpeed;
+
+	/// <summary>Its bytes, once read from the package.</summary>
+	public byte[]? Content { get; init; }
 }
 
 /// <summary>
@@ -35,6 +63,7 @@ public sealed record MapLayerPart(MapDrawing Drawing, IReadOnlyDictionary<string
 /// <param name="Id">What a layer calls it (<c>kind</c>).</param>
 /// <param name="Fields">What a layer of it may set, in the order the map settings list them.</param>
 /// <param name="Parts">What it draws, from the ground up.</param>
+[JsonConverter(typeof(MapLayerKindConverter))]
 public sealed record MapLayerKind(string Id, MapLayerGround Ground, IReadOnlyList<MapField> Fields, IReadOnlyList<MapLayerPart> Parts)
 {
 	/// <summary>What the map settings call it; null for the portal's own word for <see cref="Id"/>.</summary>
@@ -42,6 +71,12 @@ public sealed record MapLayerKind(string Id, MapLayerGround Ground, IReadOnlyLis
 
 	/// <summary>The setting called <paramref name="id"/>, or null.</summary>
 	public MapField? Field(string id) => Fields.FirstOrDefault(field => field.Id == id);
+
+	/// <summary>The package that brings it, from its <c>package/id</c>; null for one of the game's own.</summary>
+	public string? Package => Id.IndexOf('/') is > 0 and var end ? Id[..end] : null;
+
+	/// <summary>The kind without the bytes of its pictures, as a browser is told of it.</summary>
+	public MapLayerKind Bare() => this with { Parts = [.. Parts.Select(part => part.Picture is { } picture ? part with { Picture = picture with { Content = null } } : part)] };
 }
 
 /// <summary>The kinds of layer a map may use.</summary>
@@ -52,6 +87,10 @@ public sealed class MapLayerKinds(IEnumerable<MapLayerKind> kinds)
 	/// <summary>Every kind, in the order they are offered.</summary>
 	public IReadOnlyList<MapLayerKind> All => [.. _byId.Values];
 
+	/// <summary>These kinds and <paramref name="more"/>, leaving out any whose id is taken.</summary>
+	public MapLayerKinds With(IEnumerable<MapLayerKind> more) => new(All.Concat(more).DistinctBy(kind => kind.Id, StringComparer.OrdinalIgnoreCase));
+
+	/// <summary>The kind called <paramref name="id"/>, or null.</summary>
 	public MapLayerKind? Find(string? id) => id is not null && _byId.TryGetValue(id, out var kind) ? kind : null;
 
 	private const string Colour = "colour", Wind = "wind";

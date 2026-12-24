@@ -641,22 +641,26 @@
         StateHasChanged();
     }
 
+    private MapLayerKinds? _kinds;
+
+    /// <summary>Every kind of layer the game has.</summary>
+    private async ValueTask<MapLayerKinds> KindsAsync() =>
+        _kinds ??= MapLayerKinds.BuiltIn.With(await Maps.TileSetsAsync() is TileMapsResponse installed ? installed.LayerKinds : []);
+
     /// <summary>
     /// The layer that puts ground past the edge of a level, as the plan and the layer being edited have it, or <c>none</c>; null
     /// when that is as the map itself has it.
     /// </summary>
-    private string? PlannedEdge(MapTilesDto planned, MapTilesDto stored, int level)
+    private static string? PlannedEdge(MapTilesDto planned, MapOwnLayerDto? tried, MapTilesDto stored, int level, MapLayerKinds kinds)
     {
-        if (!_editing) return null;
-        var tried = planned.OwnLayers.Where(layer => layer.Id != _triedLayer?.Id).Concat(_triedLayer is { } open ? [open] : []);
-        var (next, before) = (Edge(tried), Edge(stored.OwnLayers));
+        var (next, before) = (Edge(planned.OwnLayers.Where(layer => layer.Id != tried?.Id).Concat(tried is { } open ? [open] : [])), Edge(stored.OwnLayers));
         return next == before ? null : next ?? MapLayerSpec.None;
 
         string? Edge(IEnumerable<MapOwnLayerDto> own)
         {
             var layers = own.ToList();
             return layers.Concat(stored.InheritedLayers.Where(layer => layers.All(other => other.Id != layer.Id))).OrderBy(layer => layer.Id, StringComparer.Ordinal)
-                .FirstOrDefault(layer => MapLayerSpec.IsWritten(layer.Text) && MapLayerSpec.Read(layer.Text, MapLayerKinds.BuiltIn) is MapLayerSpec spec
+                .FirstOrDefault(layer => MapLayerSpec.IsWritten(layer.Text) && MapLayerSpec.Read(layer.Text, kinds) is MapLayerSpec spec
                     && (spec.Levels?.Holds(level) ?? true) && MapEdge.Of([spec]) is not null)?.Text;
         }
     }
@@ -679,7 +683,7 @@
         }
         var stored = _layout.Map.Tiles!;
         var read = new PictureRead(id, cells.Level, (cells.Left, cells.Bottom, cells.Right, cells.Top), Detail(_density ??= await DensityAsync()), set,
-            Tiles.Seed == stored.Seed ? null : Tiles.Seed, PlannedEdge(Tiles, stored, cells.Level));
+            Tiles.Seed == stored.Seed ? null : Tiles.Seed, _editing ? PlannedEdge(Tiles, _triedLayer, stored, cells.Level, await KindsAsync()) : null);
         if (read == _picturesOf && !again)
         {
             if (_editing) await ReadLayersAsync();

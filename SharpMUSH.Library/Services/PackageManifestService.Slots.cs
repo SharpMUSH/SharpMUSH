@@ -311,9 +311,9 @@ public partial class PackageManifestService
 
 		var ok = true;
 		var form = kind == PackageKind.Plugin ? PackageSlotForm.Type : PackageSlotForm.Attribute;
-		if (form == PackageSlotForm.Attribute && slot.StartsWith(PackageSlotNames.Engine + PackageSlotNames.Separator, StringComparison.Ordinal))
+		if (EngineSlots.All.FirstOrDefault(own => PackageSlotNames.Full(PackageSlotNames.Engine, own.Name) == slot) is { } engine && engine.Accepts != form)
 		{
-			issues.Add(PackageManifestIssue.Error($"{path}.slot", "The engine's slots take a plugin's types."));
+			issues.Add(PackageManifestIssue.Error($"{path}.slot", form == PackageSlotForm.Attribute ? $"{slot} takes a plugin's types." : $"{slot} takes an attribute of a softcode package."));
 			return new NotFound();
 		}
 

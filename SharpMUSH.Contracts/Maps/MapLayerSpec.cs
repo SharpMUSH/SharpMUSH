@@ -74,6 +74,37 @@ public sealed record MapLayerSpec(MapLayerKind Kind)
 			Error<string> error => error,
 		};
 
+	/// <summary>The layers <paramref name="text"/> describes: one, or a JSON list of them.</summary>
+	public static Result<IReadOnlyList<MapLayerSpec>> ReadSome(string text, MapLayerKinds kinds)
+	{
+		if (!text.TrimStart().StartsWith('['))
+		{
+			return Read(text, kinds) switch
+			{
+				MapLayerSpec only => new Result<IReadOnlyList<MapLayerSpec>>([only]),
+				Error<string> error => error,
+			};
+		}
+
+		switch (MapJsonReader.Parse($"{{\"layers\":{text}}}", "Layers are a JSON list."))
+		{
+			case Error<string> error: return error;
+			case JsonObject whole when whole["layers"] is JsonArray { Count: <= Most } list:
+				var layers = new List<MapLayerSpec>();
+				foreach (var node in list)
+				{
+					switch (node is JsonObject given ? new Reader().Read(given, kinds) : new Error<string>("A layer is a JSON object."))
+					{
+						case MapLayerSpec layer: layers.Add(layer); break;
+						case Error<string> error: return error;
+					}
+				}
+
+				return layers;
+			default: return new Error<string>($"Layers are a JSON list of at most {Most}.");
+		}
+	}
+
 	/// <summary>The layer as <see cref="Read"/> takes it, on one line, naming only what is not as it would be anyway.</summary>
 	public string Write()
 	{
@@ -98,7 +129,8 @@ public sealed record MapLayerSpec(MapLayerKind Kind)
 
 		public Result<MapLayerSpec> Read(JsonObject given, MapLayerKinds kinds)
 		{
-			if (kinds.Find(Text(given, "kind", LongestName)) is not { } kind) return new Error<string>($"'kind' is one of {string.Join(", ", kinds.All.Select(known => known.Id))}.");
+			var named = Text(given, "kind", 129)?.Trim();
+			if (kinds.Find(named) is not { } kind) return new Error<string>(Unknown(named, kinds));
 			Known(given, [.. Common, .. kind.Ground is MapLayerGround.Level ? [] : Placing, .. kind.Fields.Select(field => field.Id)], $"a '{kind.Id}' layer");
 			var read = new MapLayerSpec(kind)
 			{
@@ -111,6 +143,10 @@ public sealed record MapLayerSpec(MapLayerKind Kind)
 			};
 			return Problem is { } problem ? new Error<string>(problem) : read;
 		}
+
+		private static string Unknown(string? kind, MapLayerKinds kinds) => kind?.Split('/') is [{ Length: > 0 } package, { Length: > 0 }]
+			? kinds.All.Any(known => known.Package == package) ? $"The package '{package}' has no kind '{kind}'." : $"The kind '{kind}' needs the package '{package}', which is not installed."
+			: $"'kind' is one of {string.Join(", ", kinds.All.Select(known => known.Id))}.";
 
 		private Dictionary<string, MapSetting> Set(JsonObject given, MapLayerKind kind)
 		{

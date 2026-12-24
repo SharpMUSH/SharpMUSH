@@ -11001,4 +11001,19 @@
   <data name="PkgTileMapBlocked" xml:space="preserve">
     <value>Juego de teselas</value>
   </data>
+  <data name="PkgKindMapLayers" xml:space="preserve">
+    <value>Capas de mapa</value>
+  </data>
+  <data name="PkgMapLayersCount" xml:space="preserve">
+    <value>Capas de mapa ({0})</value>
+  </data>
+  <data name="PkgMapLayersSub" xml:space="preserve">
+    <value>Tipos de capa que los ajustes de un mapa ofrecen para poner sobre sus lugares.</value>
+  </data>
+  <data name="PkgMapLayerSettings" xml:space="preserve">
+    <value>Ajustes: {0}</value>
+  </data>
+  <data name="NavMapLayerPackage" xml:space="preserve">
+    <value>De un paquete</value>
+  </data>
 </root>

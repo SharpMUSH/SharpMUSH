@@ -47,6 +47,7 @@ public class MapsController(
 	ICommandPermission commands,
 	IEnumerable<IWorldMapSource> sources,
 	MapViewCatalog views,
+	MapLayerCatalog layers,
 	MapPictureService pictures) : ControllerBase
 {
 	private WorldMapReader Reader => new(mediator, permissions, reality, attributes, connections, sources);
@@ -69,7 +70,11 @@ public class MapsController(
 		Response.Headers.CacheControl = "no-store";
 		return await Reader.ReadAsync(viewer, dbref, ct) switch
 		{
-			MapDto { CanEdit: true } map => Ok(map with { BuildsLeft = await BuildingHelpers.BuildsLeftAsync(mediator, configuration, viewer) }),
+			MapDto { CanEdit: true } map => Ok(map with
+			{
+				BuildsLeft = await BuildingHelpers.BuildsLeftAsync(mediator, configuration, viewer),
+				Tiles = map.Tiles is { } set ? set with { PackageLayers = await layers.PackagesAsync() } : null,
+			}),
 			MapDto map => Ok(map),
 			SharpMUSH.Library.DiscriminatedUnions.NotFound => NotFound(new ApiErrorDto($"#{dbref} is not a map you may see."))
 		};
@@ -115,7 +120,7 @@ public class MapsController(
 		if (tried.Layers.Values.Any(text => (string?)text is null)) return BadRequest(new ApiErrorDto("A layer needs text."));
 		return await pictures.TryLayersAsync(Reader, viewer, dbref, tried, ct) switch
 		{
-			MapLayersDto layers => Ok(layers),
+			MapLayersDto laid => Ok(laid),
 			SharpMUSH.Library.DiscriminatedUnions.NotFound => NotFound(new ApiErrorDto($"#{dbref} is not a map you may edit that a tile set draws."))
 		};
 	}

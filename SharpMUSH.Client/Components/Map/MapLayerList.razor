@@ -6,7 +6,7 @@
 @* The layers over a map's pictures, in its settings: light, fog, darkness and what is in the air. Each change joins the plan. *@
 <h4 class="map-builder-subtitle" id="map-layers-title">@Loc["NavMapLayers"]</h4>
 <p class="map-note">@Loc["NavMapLayersHelp"]</p>
-@if (Own.Count + Inherited.Count > 0)
+@if (Own.Count + Inherited.Count + FromPackages.Count > 0)
 {
     <ul class="map-builder-list" aria-labelledby="map-layers-title">
         @foreach (var layer in Own)
@@ -67,6 +67,13 @@
                 <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="() => SetAsync(layer.Id, MapLayerSpec.None)">@Loc["NavMapLayerLeaveOut"]</MudButton>
             </li>
         }
+        @foreach (var package in FromPackages.Where(package => Own.Concat(Inherited).All(layer => layer.Id != package)))
+        {
+            <li class="map-builder-row" @key="@($"package/{package}")">
+                <span>@package <span class="map-builder-dim">@Loc["NavMapLayerPackage"]</span></span>
+                <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="() => SetAsync(package, MapLayerSpec.None)">@Loc["NavMapLayerLeaveOut"]</MudButton>
+            </li>
+        }
     </ul>
 }
 <div class="map-builder-fields">
@@ -104,6 +111,12 @@
     /// <summary>Those of the maps around it.</summary>
     [Parameter] public IReadOnlyList<MapOwnLayerDto> Inherited { get; set; } = [];
 
+    /// <summary>The packages whose softcode puts layers on maps.</summary>
+    [Parameter] public IReadOnlyList<string> FromPackages { get; set; } = [];
+
+    /// <summary>Every kind of layer the game has, its packages' too.</summary>
+    [Parameter] public MapLayerKinds Kinds { get; set; } = MapLayerKinds.BuiltIn;
+
     /// <summary>What the tile set has to put in the air.</summary>
     [Parameter] public IReadOnlyList<TilePaletteNameDto> Sky { get; set; } = [];
 
@@ -119,13 +132,13 @@
     private string _kind = "light", _name = "", _code = "";
 
     /// <summary>The kinds there are, without those that need a picture or a terrain type when there is none to give them.</summary>
-    private IReadOnlyList<MapLayerKind> Offered => [.. MapLayerKinds.BuiltIn.All.Where(kind => kind.Fields.All(setting => setting.Default is not null
+    private IReadOnlyList<MapLayerKind> Offered => [.. Kinds.All.Where(kind => kind.Fields.All(setting => setting.Default is not null
         || (setting.Type is MapFieldType.Sprite ? Sky.Count : Types.Count) > 0))];
 
     private static bool LeftOut(MapOwnLayerDto layer) => string.Equals(layer.Text.Trim(), MapLayerSpec.None, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The layer, what is wrong with it, or null for softcode.</summary>
-    private static object? Read(MapOwnLayerDto layer) => !MapLayerSpec.IsWritten(layer.Text) ? null : MapLayerSpec.Read(layer.Text, MapLayerKinds.BuiltIn) switch
+    private object? Read(MapOwnLayerDto layer) => !MapLayerSpec.IsWritten(layer.Text) ? null : MapLayerSpec.Read(layer.Text, Kinds) switch
     {
         MapLayerSpec spec => spec,
         Error<string> error => error,
@@ -138,7 +151,7 @@
     {
         if (NewId is not { } id) return;
         var name = _name.Trim();
-        var text = MapLayerKinds.BuiltIn.Find(_kind) is { } kind
+        var text = Kinds.Find(_kind) is { } kind
             ? MapLayerWords.Filled(new MapLayerSpec(kind)
             {
                 Name = name == id ? null : name[..Math.Min(name.Length, MapLayerSpec.LongestName)],

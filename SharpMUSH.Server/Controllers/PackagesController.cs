@@ -182,7 +182,7 @@ public class PackagesController(
 				title,
 				wikiPages.GetValueOrDefault(package.Id),
 				bridge)
-			{ Description = description });
+			{ Description = description, MapLayerCount = PackageMapLayersJson.FromJson(package.MapLayers).Count });
 		}
 
 		return Ok(result);

@@ -11001,4 +11001,19 @@
   <data name="PkgTileMapBlocked" xml:space="preserve">
     <value>Csempekészlet</value>
   </data>
+  <data name="PkgKindMapLayers" xml:space="preserve">
+    <value>Térképrétegek</value>
+  </data>
+  <data name="PkgMapLayersCount" xml:space="preserve">
+    <value>Térképrétegek ({0})</value>
+  </data>
+  <data name="PkgMapLayersSub" xml:space="preserve">
+    <value>Rétegfajták, amelyeket a térkép beállításai a helyei fölé kínálnak.</value>
+  </data>
+  <data name="PkgMapLayerSettings" xml:space="preserve">
+    <value>Beállítások: {0}</value>
+  </data>
+  <data name="NavMapLayerPackage" xml:space="preserve">
+    <value>Csomagból</value>
+  </data>
 </root>

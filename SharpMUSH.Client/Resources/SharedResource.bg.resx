@@ -11001,4 +11001,19 @@
   <data name="PkgTileMapBlocked" xml:space="preserve">
     <value>Набор плочки</value>
   </data>
+  <data name="PkgKindMapLayers" xml:space="preserve">
+    <value>Слоеве на картата</value>
+  </data>
+  <data name="PkgMapLayersCount" xml:space="preserve">
+    <value>Слоеве на картата ({0})</value>
+  </data>
+  <data name="PkgMapLayersSub" xml:space="preserve">
+    <value>Видове слоеве, които настройките на картата предлагат върху местата ѝ.</value>
+  </data>
+  <data name="PkgMapLayerSettings" xml:space="preserve">
+    <value>Настройки: {0}</value>
+  </data>
+  <data name="NavMapLayerPackage" xml:space="preserve">
+    <value>От пакет</value>
+  </data>
 </root>

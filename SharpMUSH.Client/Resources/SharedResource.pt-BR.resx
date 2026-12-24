@@ -11001,4 +11001,19 @@
   <data name="PkgTileMapBlocked" xml:space="preserve">
     <value>Conjunto de blocos</value>
   </data>
+  <data name="PkgKindMapLayers" xml:space="preserve">
+    <value>Camadas de mapa</value>
+  </data>
+  <data name="PkgMapLayersCount" xml:space="preserve">
+    <value>Camadas de mapa ({0})</value>
+  </data>
+  <data name="PkgMapLayersSub" xml:space="preserve">
+    <value>Tipos de camada que as configurações de um mapa oferecem para pôr sobre seus lugares.</value>
+  </data>
+  <data name="PkgMapLayerSettings" xml:space="preserve">
+    <value>Configurações: {0}</value>
+  </data>
+  <data name="NavMapLayerPackage" xml:space="preserve">
+    <value>De um pacote</value>
+  </data>
 </root>

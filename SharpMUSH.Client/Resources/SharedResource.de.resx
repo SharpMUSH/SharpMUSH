@@ -11001,4 +11001,19 @@
   <data name="PkgTileMapBlocked" xml:space="preserve">
     <value>Kachelsatz</value>
   </data>
+  <data name="PkgKindMapLayers" xml:space="preserve">
+    <value>Kartenebenen</value>
+  </data>
+  <data name="PkgMapLayersCount" xml:space="preserve">
+    <value>Kartenebenen ({0})</value>
+  </data>
+  <data name="PkgMapLayersSub" xml:space="preserve">
+    <value>Arten von Ebenen, die die Einstellungen einer Karte für ihre Orte anbieten.</value>
+  </data>
+  <data name="PkgMapLayerSettings" xml:space="preserve">
+    <value>Einstellungen: {0}</value>
+  </data>
+  <data name="NavMapLayerPackage" xml:space="preserve">
+    <value>Aus einem Paket</value>
+  </data>
 </root>

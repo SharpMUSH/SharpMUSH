@@ -10315,4 +10315,19 @@
   <data name="PkgTileMapBlocked" xml:space="preserve">
     <value>Jeu de tuiles</value>
   </data>
+  <data name="PkgKindMapLayers" xml:space="preserve">
+    <value>Calques de carte</value>
+  </data>
+  <data name="PkgMapLayersCount" xml:space="preserve">
+    <value>Calques de carte ({0})</value>
+  </data>
+  <data name="PkgMapLayersSub" xml:space="preserve">
+    <value>Types de calques que les réglages d’une carte proposent de poser sur ses lieux.</value>
+  </data>
+  <data name="PkgMapLayerSettings" xml:space="preserve">
+    <value>Réglages : {0}</value>
+  </data>
+  <data name="NavMapLayerPackage" xml:space="preserve">
+    <value>D’un paquet</value>
+  </data>
 </root>

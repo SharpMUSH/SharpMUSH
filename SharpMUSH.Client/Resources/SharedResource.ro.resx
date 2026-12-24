@@ -11001,4 +11001,19 @@
   <data name="PkgTileMapBlocked" xml:space="preserve">
     <value>Set de dale</value>
   </data>
+  <data name="PkgKindMapLayers" xml:space="preserve">
+    <value>Straturi de hartă</value>
+  </data>
+  <data name="PkgMapLayersCount" xml:space="preserve">
+    <value>Straturi de hartă ({0})</value>
+  </data>
+  <data name="PkgMapLayersSub" xml:space="preserve">
+    <value>Tipuri de straturi pe care setările unei hărți le oferă peste locurile ei.</value>
+  </data>
+  <data name="PkgMapLayerSettings" xml:space="preserve">
+    <value>Setări: {0}</value>
+  </data>
+  <data name="NavMapLayerPackage" xml:space="preserve">
+    <value>Dintr-un pachet</value>
+  </data>
 </root>

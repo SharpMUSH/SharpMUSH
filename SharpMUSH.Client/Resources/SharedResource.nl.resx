@@ -11001,4 +11001,19 @@
   <data name="PkgTileMapBlocked" xml:space="preserve">
     <value>Tegelset</value>
   </data>
+  <data name="PkgKindMapLayers" xml:space="preserve">
+    <value>Kaartlagen</value>
+  </data>
+  <data name="PkgMapLayersCount" xml:space="preserve">
+    <value>Kaartlagen ({0})</value>
+  </data>
+  <data name="PkgMapLayersSub" xml:space="preserve">
+    <value>Soorten lagen die de instellingen van een kaart aanbieden voor over haar plaatsen.</value>
+  </data>
+  <data name="PkgMapLayerSettings" xml:space="preserve">
+    <value>Instellingen: {0}</value>
+  </data>
+  <data name="NavMapLayerPackage" xml:space="preserve">
+    <value>Uit een pakket</value>
+  </data>
 </root>

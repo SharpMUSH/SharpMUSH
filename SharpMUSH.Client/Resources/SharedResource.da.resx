@@ -11001,4 +11001,19 @@
   <data name="PkgTileMapBlocked" xml:space="preserve">
     <value>Feltsæt</value>
   </data>
+  <data name="PkgKindMapLayers" xml:space="preserve">
+    <value>Kortlag</value>
+  </data>
+  <data name="PkgMapLayersCount" xml:space="preserve">
+    <value>Kortlag ({0})</value>
+  </data>
+  <data name="PkgMapLayersSub" xml:space="preserve">
+    <value>Slags lag, som et korts indstillinger tilbyder over dets steder.</value>
+  </data>
+  <data name="PkgMapLayerSettings" xml:space="preserve">
+    <value>Indstillinger: {0}</value>
+  </data>
+  <data name="NavMapLayerPackage" xml:space="preserve">
+    <value>Fra en pakke</value>
+  </data>
 </root>

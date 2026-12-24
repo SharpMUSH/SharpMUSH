@@ -66,6 +66,9 @@ public sealed record InstalledPackageDto(
 {
 	/// <summary>What the package does, from its manifest, when the server knows it (a bundled package); else null.</summary>
 	public string? Description { get; init; }
+
+	/// <summary>How many kinds of map layer it brings.</summary>
+	public int MapLayerCount { get; init; }
 }
 
 /// <summary>One revision in a package's history (snapshot payloads omitted).</summary>

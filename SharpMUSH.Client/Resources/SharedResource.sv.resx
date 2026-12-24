@@ -11001,4 +11001,19 @@
   <data name="PkgTileMapBlocked" xml:space="preserve">
     <value>Rutuppsättning</value>
   </data>
+  <data name="PkgKindMapLayers" xml:space="preserve">
+    <value>Kartlager</value>
+  </data>
+  <data name="PkgMapLayersCount" xml:space="preserve">
+    <value>Kartlager ({0})</value>
+  </data>
+  <data name="PkgMapLayersSub" xml:space="preserve">
+    <value>Sorters lager som en kartas inställningar erbjuder över dess platser.</value>
+  </data>
+  <data name="PkgMapLayerSettings" xml:space="preserve">
+    <value>Inställningar: {0}</value>
+  </data>
+  <data name="NavMapLayerPackage" xml:space="preserve">
+    <value>Från ett paket</value>
+  </data>
 </root>
