@@ -173,7 +173,7 @@ Output:
 
 ## Who controls a set
 
-A set belongs to an object, and whoever controls that object may read and change the set. Nobody else may do either. Attributes, their flags and their locks have no say in it, even one with the same name.
+A set belongs to an object, and whoever controls that object may read and change the set. Nobody else may do either. Attributes, their flags and their locks have no say in it, even one with the same name. While `protection_flags` is on, the sets of an object set NOMODIFY can be read but not changed.
 
 A set belongs to the object it is on until it is given to another with `@ids/owner`. You need control of the set and of the object it goes to. Nothing after the `=` gives it back. It stays given when it is emptied, and goes back to the object it is on if its owner is destroyed.
 
@@ -196,7 +196,7 @@ A character's sets are on that character. For one set across all of an account's
 
 ## Limits and errors
 
-One command can put in at most 1,048,576 ids or places, so `/add` does not take `all` or `5:`. A set can hold any number, and `/remove` takes out any number. A set's name is at most 256 characters. The functions write at most 10,000 ranges, boxes or listed ids; ask for part of the set, or for `count`, when there are more.
+One command can put in at most 1,048,576 ids or places, so `/add` does not take `all` or `5:`. A set can hold any number, and `/remove` takes out any number. A set's name is at most 256 bytes: 256 plain letters, or fewer with accents. The functions write at most 10,000 ranges, boxes or listed ids; ask for part of the set, or for `count`, when there are more.
 
 - `#-1 INVALID IDS`: ids that are not as in [id syntax], such as `5:1`
 - `#-1 INVALID OUTPUT`: an output that is not in [id output]

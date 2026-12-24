@@ -4,11 +4,11 @@ namespace SharpMUSH.Database.Lightning.Store;
 
 /// <summary>
 /// Turns blocks, handed over in <see cref="IdBlockKey"/> order, back into ranges and boxes, joined across the blocks they
-/// were cut into, and counts every id. Keeps at most <paramref name="most"/> of them.
+/// were cut into, and counts every id. Keeps the first <paramref name="most"/> of them, by their lowest corners.
 /// </summary>
 internal sealed class IdBoxCollector(int most)
 {
-	private readonly List<IdBox> _boxes = [];
+	private readonly SortedSet<IdBox> _boxes = new(Comparer<IdBox>.Create(ByCorner));
 	private readonly List<(IdBlockKey Key, IdBlock Block)> _band = [];
 	private readonly Dictionary<IdRange, long> _tall = [];
 	private IdRange? _run;
@@ -41,8 +41,7 @@ internal sealed class IdBoxCollector(int most)
 		CloseRun();
 		CloseBand();
 		CloseLevel();
-		_boxes.Sort(ByCorner);
-		return new IdSetScanResult(_boxes, _count, _first, _last, _truncated);
+		return new IdSetScanResult([.. _boxes], _count, _first, _last, _truncated);
 	}
 
 	/// <summary>Ids before points, fewer axes before more, then by the lowest corner, the last axis counting most.</summary>
@@ -140,9 +139,12 @@ internal sealed class IdBoxCollector(int most)
 		}
 	}
 
+	/// <summary>A tall box closes after shorter ones that start above it, so a full collection gives up its last box for an earlier one.</summary>
 	private void Keep(IdBox box)
 	{
-		if (_boxes.Count < most) _boxes.Add(box);
-		else _truncated = true;
+		_boxes.Add(box);
+		if (_boxes.Count <= most) return;
+		_boxes.Remove(_boxes.Max);
+		_truncated = true;
 	}
 }

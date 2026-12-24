@@ -202,6 +202,14 @@ public class IdSetStoreTests : LightningDatabaseFixture
 	}
 
 	[Test]
+	public async Task ACutShortScan_KeepsTheBoxesWithTheLowestCorners()
+	{
+		await ChangeAsync(Set("SEEN"), "0/0:5 10/1 20/3", IdSetChange.Add);
+		var found = await Db.ScanIdSetsAsync(IdSetScan.Of(Set("SEEN"), IdSelection.All, 2));
+		await Assert.That((IdText.Format(found.Boxes), found.Truncated, found.Count)).IsEqualTo(("0/0:5 10/1", true, 8L));
+	}
+
+	[Test]
 	public async Task ASetStaysOnTheRecoverList_AndGoesWithItsObject()
 	{
 		var god = (await Db.GetObjectNodeAsync(Holder)).Expect<SharpPlayer>();

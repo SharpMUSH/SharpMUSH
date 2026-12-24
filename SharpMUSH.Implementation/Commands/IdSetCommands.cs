@@ -73,7 +73,7 @@ public partial class Commands
 	private async ValueTask<CallState> IdSetDeniedAsync(IMUSHCodeParser parser, AnySharpObject executor, AnySharpObject holder, string name,
 		Error<string> error)
 		=> await IdSetRefusedAsync(executor, error.Value == IdSets.InvalidSetName
-			? $"A set's name has no spaces or slashes in it, and is at most {IIdSetStore.MaxNameBytes} characters."
+			? $"A set's name has no spaces or slashes in it, and is at most {IIdSetStore.MaxNameBytes} bytes."
 			: $"Permission denied. {holder.Object().Name}/{name} belongs to {(await IdSets.OwnerAsync(parser, holder, name)).Object().Name}, which you do not control.",
 			error.Value);
 
