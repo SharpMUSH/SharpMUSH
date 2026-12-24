@@ -78,9 +78,8 @@ public partial class Functions
 	{
 		var sets = new List<IdSetRef>();
 		var holders = new Dictionary<string, AnySharpObject>(StringComparer.OrdinalIgnoreCase);
-		foreach (var item in list.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+		foreach (var target in list.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(IdSets.Split))
 		{
-			var target = IdSets.Split(item);
 			if (target.Set is not { } name) return new Error<string>(IdSets.InvalidSetName);
 
 			if (!holders.TryGetValue(target.Object, out var holder))
