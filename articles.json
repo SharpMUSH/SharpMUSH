@@ -20846,6 +20846,57 @@
         "aliases": []
       },
       {
+        "id": "layers",
+        "lookup": "world tile layers",
+        "heading": "Layers",
+        "aliases": [
+          "map\u0060layers"
+        ]
+      },
+      {
+        "id": "light-layers",
+        "lookup": "world tile light",
+        "heading": "Light and darkness",
+        "aliases": [
+          "world darkness"
+        ]
+      },
+      {
+        "id": "fog-layers",
+        "lookup": "world fog",
+        "heading": "Fog",
+        "aliases": []
+      },
+      {
+        "id": "weather-layers",
+        "lookup": "world weather",
+        "heading": "Weather",
+        "aliases": [
+          "world rain",
+          "world snow"
+        ]
+      },
+      {
+        "id": "sky-layers",
+        "lookup": "world sky",
+        "heading": "Birds, bats and snow",
+        "aliases": []
+      },
+      {
+        "id": "edge-layers",
+        "lookup": "world tile edge",
+        "heading": "Past the edge",
+        "aliases": [
+          "world backdrop"
+        ]
+      },
+      {
+        "id": "code-layers",
+        "lookup": "world tile layers softcode",
+        "heading": "Layers from softcode",
+        "aliases": []
+      },
+      {
         "id": "views",
         "lookup": "world tiles 3d",
         "heading": "3D and 2.5D",
