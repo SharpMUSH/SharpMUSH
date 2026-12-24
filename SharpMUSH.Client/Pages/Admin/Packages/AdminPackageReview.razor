@@ -509,7 +509,7 @@ else
                     <li>
                         @if (set.Preview is { } preview)
                         {
-                            <img class="pkg-tile-map-preview" src="@preview" alt="" />
+                            <img class="pkg-tile-map-preview" src="@ApiUrl.Resolve(preview)" alt="" />
                         }
                         <div>
                             <b>@set.Name</b> <code>@set.Id</code>
