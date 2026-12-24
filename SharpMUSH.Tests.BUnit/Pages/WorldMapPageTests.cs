@@ -11,6 +11,7 @@ using SharpMUSH.Client.Components.Map;
 using SharpMUSH.Client.Resources;
 using SharpMUSH.Client.Services;
 using SharpMUSH.Library.API;
+using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Library.Models.Portal;
 using SharpMUSH.Library.Models.Portal.Maps;
@@ -722,6 +723,125 @@ public class WorldMapPageTests : TrackingBunitContext
 			"@open East;e=#90:1793148715366,West;w,#10",
 		]);
 		await Assert.That(cut.Find(".map-applied-list li").ClassList).Contains("map-applied--done");
+	}
+
+	/// <summary>Editing a compass map: a gate stored at (0, 0), a road east of it, and an exit that contradicts that.</summary>
+	private async Task<IRenderedComponent<SharpMUSH.Client.Pages.WorldMap>> EditTownAsync()
+	{
+		Arrange();
+		_api.HarbourNow = new(new("#50", "Town", MapKinds.Compass, null), null,
+			[new("#10", "Gate", [0, 0, 0], null) { Editable = true }, new("#11", "Road", null, null) { Editable = true }],
+			[new("#20", "East", [], "#10", "#11", null), new("#21", "East", [], "#11", "#10", null)], "#10", false)
+		{ CanEdit = true };
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 50));
+		cut.WaitForAssertion(() => cut.Find(".map-room--here"));
+		return cut;
+	}
+
+	private static Task PressAsync(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut, string label) =>
+		cut.FindAll("button").First(button => button.TextContent.Trim() == label).ClickAsync();
+
+	[Test]
+	public async Task TwoRoomsOneExitLeadsStraightBetweenAreJoinedByAPlainLine()
+	{
+		var cut = await EditTownAsync();
+
+		await Assert.That(cut.FindAll("path.map-edge--stray")).IsEmpty().Because("one exit between the two rooms leads its way");
+		await Assert.That(cut.FindAll("line.map-edge")).Count().IsEqualTo(1);
+	}
+
+	[Test]
+	public async Task TwoRoomsNoExitLeadsStraightBetweenAreJoinedByADashedCurve()
+	{
+		Arrange();
+		_api.HarbourNow = new(new("#50", "Cave", MapKinds.Compass, null), null,
+			[new("#1", "Mouth", null, null), new("#2", "Fork", null, null), new("#3", "Pool", null, null)],
+			[new("#10", "e", [], "#1", "#2", null), new("#11", "e", [], "#2", "#3", null), new("#12", "e", [], "#3", "#1", null)], "#1", false);
+
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 50));
+		cut.WaitForAssertion(() => cut.Find(".map-room--here"));
+
+		await Assert.That(cut.FindAll("path.map-edge--stray")).Count().IsEqualTo(1);
+		await Assert.That(cut.FindAll("line.map-edge")).Count().IsEqualTo(2);
+		var numbers = cut.Find("path.map-edge--stray").GetAttribute("d")!.Split(' ').Where(part => part is not ("M" or "Q"))
+			.Select(part => double.Parse(part, System.Globalization.CultureInfo.InvariantCulture)).ToList();
+		await Assert.That(Math.Abs((numbers[1] + numbers[5]) / 4 + numbers[3] / 2 - numbers[1])).IsGreaterThan(MapLayout.Cell / 2)
+			.Because("the curve goes past the room between the two, not under it");
+	}
+
+	[Test]
+	public async Task ACompassMapsDigLeavesTheRoomToItsExit()
+	{
+		var cut = await EditTownAsync();
+		await PressAsync(cut, "NavMapEdit");
+		await cut.Find("button.map-cell[aria-label='NavMapCell(0, 1)']").ClickAsync();
+		await cut.Find(".map-builder input").InputAsync("Chapel");
+		await PressAsync(cut, "NavMapAddToPlan");
+		await PressAsync(cut, "NavMapReview");
+
+		await Assert.That(cut.Find(".map-review-commands").TextContent).Contains("@open North;n=<Chapel>,South;s,#10").And.DoesNotContain("MAP`COORDS");
+	}
+
+	[Test]
+	[Arguments(2, 0, true)]
+	[Arguments(2, 1, true)]
+	[Arguments(-1, 2, true)]
+	[Arguments(-1, 0, false)]
+	[Arguments(-1, -1, false)]
+	public async Task ARoomDugBesideALargeOneIsDrawnInTheCellChosen(int x, int y, bool stored)
+	{
+		var cut = await DigOnAsync([new("#10", "Hall", [0, 0, 0], [2, 2]) { Editable = true }], x, y);
+
+		await Assert.That(PlaceOf(cut, "Chapel")).IsEqualTo((x, y));
+		await PressAsync(cut, "NavMapReview");
+		await Assert.That(cut.Find(".map-review-commands").TextContent.Contains("MAP`COORDS")).IsEqualTo(stored);
+	}
+
+	[Test]
+	[Arguments(0, 0, false)]
+	[Arguments(1, 1, true)]
+	public async Task TheFirstRoomOfACompassMapIsDrawnInTheCellChosen(int x, int y, bool stored)
+	{
+		var cut = await DigOnAsync([], x, y);
+
+		await Assert.That(PlaceOf(cut, "Chapel")).IsEqualTo((x, y));
+		await PressAsync(cut, "NavMapReview");
+		await Assert.That(cut.Find(".map-review-commands").TextContent.Contains("MAP`COORDS")).IsEqualTo(stored);
+	}
+
+	/// <summary>Plans a room called Chapel in cell (x, y) of a compass map that has <paramref name="rooms"/>.</summary>
+	private async Task<IRenderedComponent<SharpMUSH.Client.Pages.WorldMap>> DigOnAsync(IReadOnlyList<MapRoomDto> rooms, int x, int y)
+	{
+		Arrange();
+		_api.HarbourNow = new(new("#50", "Town", MapKinds.Compass, null), null, [.. rooms], [], rooms.FirstOrDefault()?.Id, false) { CanEdit = true };
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 50));
+		cut.WaitForAssertion(() => cut.FindAll("button").First(button => button.TextContent.Trim() == "NavMapEdit"));
+		await PressAsync(cut, "NavMapEdit");
+		await cut.Find($"button.map-cell[aria-label='NavMapCell({x}, {y})']").ClickAsync();
+		await cut.Find(".map-builder input").InputAsync("Chapel");
+		await PressAsync(cut, "NavMapAddToPlan");
+		return cut;
+	}
+
+	/// <summary>The cell the map draws the room called <paramref name="name"/> in.</summary>
+	private static (int X, int Y) PlaceOf(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut, string name)
+	{
+		var canvas = cut.FindComponent<SharpMUSH.Client.Components.Map.MapCanvas>().Instance;
+		var spot = canvas.Layout.Spot(canvas.Layout.Rooms.Values.Single(room => room.Room.Name == name));
+		return ((int)spot.X, (int)spot.Y);
+	}
+
+	[Test]
+	public async Task ACompassMapsRoomWithAStoredPlaceMayGoBackToItsExits()
+	{
+		var cut = await EditTownAsync();
+		await PressAsync(cut, "NavMapEdit");
+		await cut.FindAll(".map-room").First(room => room.TextContent.Trim() == "Gate").ClickAsync();
+		await PressAsync(cut, "NavMapClearPlace");
+		await Assert.That(cut.Markup).DoesNotContain("NavMapClearPlace").Because("the room has no place left to clear");
+		await PressAsync(cut, "NavMapReview");
+
+		await Assert.That(cut.Find(".map-review").TextContent).Contains("NavMapPlanUnplace").And.Contains("&MAP`COORDS`X #10=");
 	}
 
 	[Test]
@@ -1509,13 +1629,13 @@ public class MapLayoutTests
 	[Test]
 	public async Task ExitNamesGiveAHexMapsAxialSteps()
 	{
-		await Assert.That(MapLayout.Direction(new("#1", "Northeast", [], "#1", "#2", null), MapSpaces.Hex)).IsEqualTo((1, 0, 0));
-		await Assert.That(MapLayout.Direction(new("#1", "Out", ["sw"], "#1", "#2", null), MapSpaces.Hex)).IsEqualTo((-1, 0, 0));
-		await Assert.That(MapLayout.Direction(new("#1", "East", [], "#1", "#2", null), MapSpaces.Hex)).IsEqualTo((2, -1, 0))
+		await Assert.That(CompassPlaces.Direction(new("#1", "Northeast", [], "#1", "#2", null), MapSpaces.Hex)).IsEqualTo((1, 0, 0));
+		await Assert.That(CompassPlaces.Direction(new("#1", "Out", ["sw"], "#1", "#2", null), MapSpaces.Hex)).IsEqualTo((-1, 0, 0));
+		await Assert.That(CompassPlaces.Direction(new("#1", "East", [], "#1", "#2", null), MapSpaces.Hex)).IsEqualTo((2, -1, 0))
 			.Because("east goes round a flat hex's corner");
-		await Assert.That(MapLayout.Direction(new("#1", "Northeast", [], "#1", "#2", null), MapSpaces.PointyHex)).IsEqualTo((0, 1, 0));
-		await Assert.That(MapLayout.Direction(new("#1", "East", [], "#1", "#2", null), MapSpaces.PointyHex)).IsEqualTo((1, 0, 0));
-		await Assert.That(MapLayout.Direction(new("#1", "n", [], "#1", "#2", null), MapSpaces.PointyHex)).IsEqualTo((-1, 2, 0))
+		await Assert.That(CompassPlaces.Direction(new("#1", "Northeast", [], "#1", "#2", null), MapSpaces.PointyHex)).IsEqualTo((0, 1, 0));
+		await Assert.That(CompassPlaces.Direction(new("#1", "East", [], "#1", "#2", null), MapSpaces.PointyHex)).IsEqualTo((1, 0, 0));
+		await Assert.That(CompassPlaces.Direction(new("#1", "n", [], "#1", "#2", null), MapSpaces.PointyHex)).IsEqualTo((-1, 2, 0))
 			.Because("north goes round a pointy hex's corner");
 	}
 
@@ -1583,9 +1703,9 @@ public class MapLayoutTests
 	[Test]
 	public async Task ExitNamesAndAliasesGiveTheirDirection()
 	{
-		await Assert.That(MapLayout.Direction(new("#1", "Out", ["o"], "#1", "#2", null))).IsNull();
-		await Assert.That(MapLayout.Direction(new("#1", "Ladder", ["U"], "#1", "#2", null))).IsEqualTo((0, 0, 1));
-		await Assert.That(MapLayout.Direction(new("#1", "Southwest", [], "#1", "#2", null))).IsEqualTo((-1, -1, 0));
+		await Assert.That(CompassPlaces.Direction(new("#1", "Out", ["o"], "#1", "#2", null))).IsNull();
+		await Assert.That(CompassPlaces.Direction(new("#1", "Ladder", ["U"], "#1", "#2", null))).IsEqualTo((0, 0, 1));
+		await Assert.That(CompassPlaces.Direction(new("#1", "Southwest", [], "#1", "#2", null))).IsEqualTo((-1, -1, 0));
 	}
 
 	[Test]

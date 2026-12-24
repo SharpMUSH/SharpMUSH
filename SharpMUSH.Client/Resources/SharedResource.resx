@@ -11320,6 +11320,12 @@
   <data name="NavMapSetPlace" xml:space="preserve">
     <value>Set place</value>
   </data>
+  <data name="NavMapClearPlace" xml:space="preserve">
+    <value>Clear place</value>
+  </data>
+  <data name="NavMapPlanUnplace" xml:space="preserve">
+    <value>Clear {0}'s place</value>
+  </data>
   <data name="NavMapSetSize" xml:space="preserve">
     <value>Set size</value>
   </data>

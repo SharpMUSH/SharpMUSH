@@ -7342,6 +7342,12 @@
   <data name="NavMapSetPlace" xml:space="preserve">
     <value>Postavi položaj</value>
   </data>
+  <data name="NavMapClearPlace" xml:space="preserve">
+    <value>Ukloni položaj</value>
+  </data>
+  <data name="NavMapPlanUnplace" xml:space="preserve">
+    <value>Ukloni položaj: {0}</value>
+  </data>
   <data name="NavMapSetSize" xml:space="preserve">
     <value>Postavi veličinu</value>
   </data>

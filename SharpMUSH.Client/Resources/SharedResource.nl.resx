@@ -7342,6 +7342,12 @@
   <data name="NavMapSetPlace" xml:space="preserve">
     <value>Positie instellen</value>
   </data>
+  <data name="NavMapClearPlace" xml:space="preserve">
+    <value>Positie wissen</value>
+  </data>
+  <data name="NavMapPlanUnplace" xml:space="preserve">
+    <value>Positie van {0} wissen</value>
+  </data>
   <data name="NavMapSetSize" xml:space="preserve">
     <value>Grootte instellen</value>
   </data>

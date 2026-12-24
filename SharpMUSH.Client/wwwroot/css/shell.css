@@ -1414,6 +1414,17 @@ pre.ms-preformatted:has(> [style*="background-color"]) {
     text-decoration-style: solid;
 }
 
+/* A map mapdraw() drew: its lines are as tall as the font's own, so the upright ones meet. A room that is a link
+   is underlined only when pointed at: a line under each room would read as part of the map. */
+.map-drawing {
+    display: inline-block;
+    vertical-align: top;
+    line-height: normal;
+}
+.map-drawing .ms-cmd-link:not(:hover, :focus-visible) {
+    text-decoration: none;
+}
+
 /* Command menus (cmdmenu()): the text opens a menu of commands. The popup sits on the body, over everything.
    A menu reads apart from a command link's dotted underline: a solid one, thicker on hover, and the context-menu
    pointer. */

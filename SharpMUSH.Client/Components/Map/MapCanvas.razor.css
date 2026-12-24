@@ -288,6 +288,12 @@ span.map-room-icon {
 	overflow-wrap: break-word;
 }
 
+/* An exit the map could not draw the way it leads. */
+.map-edge--stray {
+	fill: none;
+	stroke-dasharray: 7 7;
+}
+
 .map-edge--route {
 	stroke: var(--hue-orange);
 	stroke-width: 4;

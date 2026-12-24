@@ -7342,6 +7342,12 @@
   <data name="NavMapSetPlace" xml:space="preserve">
     <value>Setează poziția</value>
   </data>
+  <data name="NavMapClearPlace" xml:space="preserve">
+    <value>Șterge poziția</value>
+  </data>
+  <data name="NavMapPlanUnplace" xml:space="preserve">
+    <value>Șterge poziția: {0}</value>
+  </data>
   <data name="NavMapSetSize" xml:space="preserve">
     <value>Setează dimensiunea</value>
   </data>

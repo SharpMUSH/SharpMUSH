@@ -7342,6 +7342,12 @@
   <data name="NavMapSetPlace" xml:space="preserve">
     <value>Ange plats</value>
   </data>
+  <data name="NavMapClearPlace" xml:space="preserve">
+    <value>Ta bort plats</value>
+  </data>
+  <data name="NavMapPlanUnplace" xml:space="preserve">
+    <value>Ta bort platsen för {0}</value>
+  </data>
   <data name="NavMapSetSize" xml:space="preserve">
     <value>Ange storlek</value>
   </data>

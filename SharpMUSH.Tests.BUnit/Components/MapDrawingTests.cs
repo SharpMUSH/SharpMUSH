@@ -98,6 +98,24 @@ public class MapDrawingTests
 	}
 
 	[Test]
+	public async Task AnExitThatStraysGoesOverTheRoomsUnlessAnotherBetweenTheTwoIsStraight()
+	{
+		var map = Wilds with
+		{
+			Exits =
+			[
+				new("#1", "North", [], "#85", "#86", null), new("#2", "West", [], "#86", "#85", null),
+				new("#3", "Slide", [], "#87", "#85", null), new("#4", "East", [], "#86", "#87", null),
+			],
+		};
+		var state = State(map) with { Strays = new HashSet<string> { "#2", "#3" } };
+
+		var exits = MapDrawing.Of(state, Host(), state.Levels, clipped: false).Exits;
+
+		await Assert.That(exits.Where(exit => exit.Over).Select(exit => (exit.A, exit.B))).IsEquivalentTo([("#87", "#85")]);
+	}
+
+	[Test]
 	public async Task ARoadBothWaysIsOneLineAndAOneWayExitKeepsItsDirection()
 	{
 		var map = Wilds with

@@ -7342,6 +7342,12 @@
   <data name="NavMapSetPlace" xml:space="preserve">
     <value>Definir posição</value>
   </data>
+  <data name="NavMapClearPlace" xml:space="preserve">
+    <value>Remover posição</value>
+  </data>
+  <data name="NavMapPlanUnplace" xml:space="preserve">
+    <value>Remover a posição de {0}</value>
+  </data>
   <data name="NavMapSetSize" xml:space="preserve">
     <value>Definir tamanho</value>
   </data>

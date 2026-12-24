@@ -17,6 +17,12 @@ Two version numbers matter:
   which parts of a map they have seen. `@ids` changes them, `ids()` reads one and `idscan()` compares several, with
   ranges (`1:5`), boxes (`60:80/30:40/0`), surroundings (`70~10/37~8/0`) and `all`. They are stored apart from attributes
   and guarded as an attribute of the same name is. World format 5: an older server refuses a world this one has opened.
+- `mapdraw()` draws a map as text for a player, with what they may see and as large as their screen, to use alone or
+  inside `card()`, `areas()` and the other layout functions. Clients with UTF-8 get joined lines, others `-` and `|`.
+  Rooms have the colours of the map's legend, show their names on the portal when pointed at, and are links where the
+  player may go. It draws around a room or a position, works out the kind of
+  map unless you say, and can call attributes of yours to draw each room and exit. `mapinfo()` gives the map, the rooms
+  and types drawn and what is left out, as lists or JSON. See `help mapdraw()` and `help mapinfo()`.
 
 ### Changed
 
@@ -27,6 +33,12 @@ Two version numbers matter:
 - In that view a room the map gives no colour takes one from its picture (its ``IMAGE`BANNER``, else its `IMAGE`), fitted
   to the theme. The tone of its kind in the map's legend, or of the place it stands on, comes first. A picture on another
   site gives its colour only where that site allows cross-origin reads.
+- The World map gives every room on a compass map its own cell, by making exits longer where rooms would overlap. An
+  exit that contradicts the others is a dashed curve, and goes over the rooms in the 3D view. A room dug on a compass map stores coordinates
+  only when the map would otherwise draw it in another cell than the one chosen. **Clear place** removes the ones a room has.
+- `+map` (world-map 1.5.0) places the rooms of a compass map as the World map does, so none is left out for want of a
+  cell. A longer exit is a longer line, and on a hex map exits slant as the hexagons do. It draws up to 80 by 25 characters, fewer on a narrower client. Exits it cannot
+  draw, and rooms a builder stored on one cell, are listed under it.
 
 ## [1.3.0] - 2026-12-22
 
