@@ -22,18 +22,20 @@ public class AdminCharactersPagesTests : TrackingBunitContext
 	{
 		public Dictionary<string, string> Bodies { get; } = new(StringComparer.Ordinal);
 		public List<string> Requested { get; } = [];
+		public List<string> Sent { get; } = [];
 		private readonly List<HttpResponseMessage> _responses = [];
 
-		protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+		protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
 		{
 			var full = request.RequestUri!.PathAndQuery.TrimStart('/');
 			var path = request.RequestUri.AbsolutePath.TrimStart('/');
 			Requested.Add($"{request.Method} {full}");
+			if (request.Content is { } content) Sent.Add(await content.ReadAsStringAsync(cancellationToken));
 			var response = Bodies.TryGetValue(full, out var body) || Bodies.TryGetValue(path, out body)
 				? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") }
 				: new HttpResponseMessage(HttpStatusCode.NotFound);
 			_responses.Add(response);
-			return Task.FromResult(response);
+			return response;
 		}
 
 		/// <summary>Disposed with the tracked client, which owns this handler.</summary>
@@ -344,5 +346,37 @@ public class AdminCharactersPagesTests : TrackingBunitContext
 		await Assert.That(cut.Find(".adm-mod-ban").HasAttribute("disabled")).IsTrue();
 		await Assert.That(cut.Find(".adm-mod-unlink").HasAttribute("disabled")).IsTrue();
 		await Assert.That(cut.Find(".adm-mod-boot").HasAttribute("disabled")).IsTrue().Because("Bob is offline");
+	}
+
+	[Test]
+	public async Task Moderation_SavesOnlyTheLimitsThatChanged()
+	{
+		Auth.SetPolicies("players.view", "players.moderate");
+		Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>()
+			.NavigateTo("/admin/moderation?character=7");
+		_api.Bodies["api/admin/characters/7"] = AliceDetail;
+		_api.Bodies["api/admin/bans"] = NoBans;
+		_api.Bodies["api/admin/characters/throttled"] = """[{"dbrefNumber":7,"name":"Alice","limit":"input_rate","value":20,"count":12,"lastAt":"2026-10-05T12:00:00+00:00"}]""";
+		_api.Bodies["api/admin/characters/7/throttle"] = """
+			{"limits":[{"limit":"input_limit","value":5242880,"source":"config","role":null},{"limit":"input_rate","value":20,"source":"player","role":null},
+			 {"limit":"output_limit","value":2048,"source":"role","role":"newcomer"},{"limit":"output_rate","value":0,"source":"config","role":null}]}
+			""";
+		var cut = RenderPage<Moderation>();
+
+		cut.WaitForAssertion(() => cut.Find("input[name=throttle-input_rate]"), TimeSpan.FromSeconds(5));
+		await Assert.That(cut.Find("input[name=throttle-input_rate]").GetAttribute("value")).IsEqualTo("20");
+		await Assert.That(cut.Find("input[name=throttle-output_limit]").GetAttribute("placeholder")).IsEqualTo("2048");
+		await Assert.That(cut.Markup).Contains("ThrFromRole(newcomer)");
+		await Assert.That(cut.Find(".adm-mod-throttled").TextContent).Contains("Alice").And.Contains("12");
+
+		await cut.Find("input[name=throttle-input_limit]").InputAsync("5");
+		await Assert.That(cut.Find(".adm-mod-save-limits").HasAttribute("disabled")).IsTrue().Because("5 is below the least input_limit takes");
+		await cut.Find("input[name=throttle-input_limit]").InputAsync("4096");
+		await cut.Find(".adm-mod-save-limits").ClickAsync();
+
+		cut.WaitForAssertion(() =>
+		{
+			if (!_api.Sent.Contains("""{"limits":{"input_limit":4096}}""")) throw new InvalidOperationException(string.Join(' ', _api.Sent));
+		}, TimeSpan.FromSeconds(5));
 	}
 }

@@ -15,6 +15,7 @@ using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
+using SharpMUSH.Library.Throttling;
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
 
@@ -588,11 +589,21 @@ public record MUSHCodeParser(ILogger<MUSHCodeParser> Logger,
 		};
 	}
 
-	/// <summary>A handle not yet logged in has no player, and gets the full ceiling.</summary>
-	private async ValueTask<int> OutputLimitForAsync(DBRef? player)
-		=> await FunctionLimits.OutputLimitForAsync(
-			player is { } dbref && await _services.Value.Mediator.Send(new GetObjectNodeQuery(dbref)) is AnySharpObject actor ? actor : null,
-			Configuration.CurrentValue.Limit.GuestOutputLimit);
+	/// <summary>The throttle of the player typing, or of the connection when nobody is logged in on it.</summary>
+	private async ValueTask<PlayerThrottle?> ThrottleForAsync(DBRef? player, IConnectionService.ConnectionData? connection)
+	{
+		if (Services.Throttles is not { } throttles) return null;
+		if (player is not { } dbref) return connection is null ? null : throttles.ForConnection(connection);
+		return await _services.Value.Mediator.Send(new GetObjectNodeQuery(dbref)) is AnySharpObject actor
+			? await throttles.ForPlayerAsync(actor)
+			: null;
+	}
+
+	/// <summary>The state a line typed by <paramref name="player"/> starts from, under their throttle.</summary>
+	private static ParserState TypedLine(DBRef? player, long? handle, string? session, PlayerThrottle? throttle, MString text)
+		=> ParserState.ForTypedLine(player, handle, session, throttle?.Limits.OutputCeiling ?? FunctionLimits.MaxOutputCodeUnits,
+			text.ToPlainText()) with
+		{ Throttle = throttle };
 
 	/// <summary>
 	/// This is the main entry point for commands run by a player.
@@ -608,12 +619,12 @@ public record MUSHCodeParser(ILogger<MUSHCodeParser> Logger,
 			handleId?.Metadata.GetValueOrDefault("SessionId") != expectedSession) return CallState.Empty;
 		var player = handleId?.Ref;
 		var session = handleId?.Metadata.GetValueOrDefault("SessionId");
-		var outputLimit = await OutputLimitForAsync(player);
+		var throttle = await ThrottleForAsync(player, handleId);
 		// The lookup awaited. A login, logout or reconnect on the handle meanwhile makes this someone
 		// else's command, which must not run with the player read above.
 		var current = connectionService.Get(handle);
 		if (current?.Ref != player || current?.Metadata.GetValueOrDefault("SessionId") != session) return CallState.Empty;
-		var newParser = Push(ParserState.ForTypedLine(player, handle, expectedSession, outputLimit, text.ToPlainText()));
+		var newParser = Push(TypedLine(player, handle, expectedSession, throttle, text));
 
 		var result = await ParseInternal(text, p => p.StartSingleCommandString(), nameof(CommandParse), newParser);
 		// Nothing in a line that does not parse ran, so nothing else answers it: say why, as Huh? would be
@@ -636,8 +647,8 @@ public record MUSHCodeParser(ILogger<MUSHCodeParser> Logger,
 	/// </summary>
 	public async ValueTask<CallState> CommandParse(DBRef player, MString text)
 	{
-		var outputLimit = await OutputLimitForAsync(player);
-		var newParser = Push(ParserState.ForTypedLine(player, handle: null, session: null, outputLimit, text.ToPlainText()));
+		var throttle = await ThrottleForAsync(player, null);
+		var newParser = Push(TypedLine(player, handle: null, session: null, throttle, text));
 		var result = await ParseInternal(text, p => p.StartSingleCommandString(), nameof(CommandParse), newParser);
 		if (result is { IsParseFailure: true, Message: { } failure })
 		{

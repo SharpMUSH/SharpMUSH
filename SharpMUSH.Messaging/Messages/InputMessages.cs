@@ -6,6 +6,12 @@ namespace SharpMUSH.Messaging.Messages;
 public record TelnetInputMessage(long Handle, string Input, string? SessionId = null) : IHandleMessage;
 
 /// <summary>
+/// Message sent from ConnectionServer to MainProcess in place of a line, or a client's data, longer than the connection's
+/// input limit (<see cref="UpdateInputLimitMessage"/>): <paramref name="Length"/> characters, which are not sent on.
+/// </summary>
+public record InputRefusedMessage(long Handle, int Length, string? SessionId = null) : IHandleMessage;
+
+/// <summary>
 /// Message sent from ConnectionServer to MainProcess for GMCP signals
 /// </summary>
 public record GMCPSignalMessage(long Handle, string Package, string Info) : IHandleMessage;

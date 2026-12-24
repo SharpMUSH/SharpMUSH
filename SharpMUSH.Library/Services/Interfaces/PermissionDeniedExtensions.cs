@@ -105,6 +105,7 @@ public sealed record PermissionRefusal(string Key, string Format, params object[
 		nameof(ErrorMessages.Notifications.PermissionDeniedGagWizard) => "WIZARD",
 		nameof(ErrorMessages.Notifications.PermissionDeniedShielded) => $"TARGET HOLDS {Arg(1)}",
 		nameof(ErrorMessages.Notifications.PermissionDeniedNotReceiving) => "NOT RECEIVING",
+		nameof(ErrorMessages.Notifications.PermissionDeniedOutranked) => "NOT RANKED BELOW YOU",
 		nameof(ErrorMessages.Notifications.PermissionDeniedLinkedExit) => "NOT CONTROLLED, ALREADY LINKED",
 		nameof(ErrorMessages.Notifications.PermissionDeniedNoModify) => "NOMODIFY",
 		nameof(ErrorMessages.Notifications.PermissionDeniedExamine) => "CANNOT EXAMINE",
@@ -131,6 +132,11 @@ public sealed record PermissionRefusal(string Key, string Format, params object[
 	public static PermissionRefusal NotReceiving(AnySharpObject recipient)
 		=> new(nameof(ErrorMessages.Notifications.PermissionDeniedNotReceiving), ErrorMessages.Notifications.PermissionDeniedNotReceiving,
 			recipient.Object().Name);
+
+	/// <summary>The actor's highest role is not above <paramref name="target"/>'s.</summary>
+	public static PermissionRefusal Outranked(AnySharpObject target)
+		=> new(nameof(ErrorMessages.Notifications.PermissionDeniedOutranked), ErrorMessages.Notifications.PermissionDeniedOutranked,
+			target.Object().Name);
 
 	public static PermissionRefusal GodOnly()
 		=> new(nameof(ErrorMessages.Notifications.PermissionDeniedGodOnly), ErrorMessages.Notifications.PermissionDeniedGodOnly);

@@ -13,7 +13,8 @@ public static class FunctionLimits
 
 	/// <summary>
 	/// Ceiling for evaluation a player's input starts, whether typed as a command or as a reply to
-	/// <c>@input</c>: <paramref name="guestOutputLimit"/> for a guest, the full ceiling otherwise.
+	/// <c>@input</c>: <paramref name="guestOutputLimit"/> for a guest, the full ceiling otherwise. The engine itself takes the
+	/// player's own limit from <see cref="Throttling.IThrottleService"/>; this stays for plugins that call it.
 	/// </summary>
 	public static async ValueTask<int> OutputLimitForAsync(AnySharpObject? player, uint guestOutputLimit)
 		=> player is not null && await player.IsGuest()
@@ -42,6 +43,7 @@ public static class FunctionLimits
 			exceeded.IsExceeded = true;
 			exceeded.ErrorMessage ??= ErrorMessages.Returns.OutputTooLarge;
 		}
+		state.Throttle?.OutputTooLong();
 		return new CallState(ErrorMessages.Returns.OutputTooLarge);
 	}
 }

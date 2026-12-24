@@ -11118,4 +11118,55 @@
   <data name="NavMapPlanClearItem" xml:space="preserve">
     <value>移除地点 {0} 上的物件</value>
   </data>
+  <data name="ThrTitle" xml:space="preserve">
+    <value>输入和输出限制</value>
+  </data>
+  <data name="ThrInputLimit" xml:space="preserve">
+    <value>每行发送的字符数</value>
+  </data>
+  <data name="ThrInputRate" xml:space="preserve">
+    <value>每分钟发送的行数</value>
+  </data>
+  <data name="ThrOutputLimit" xml:space="preserve">
+    <value>单个函数可产生的字符数</value>
+  </data>
+  <data name="ThrOutputRate" xml:space="preserve">
+    <value>每分钟发给其他人的字符数</value>
+  </data>
+  <data name="ThrRange" xml:space="preserve">
+    <value>{0} 到 {1}，或 none</value>
+  </data>
+  <data name="ThrRoleNote" xml:space="preserve">
+    <value>适用于被分配此角色的所有人。留空则由其其他角色和游戏选项决定。多个角色设置同一限制时，以最低者为准。</value>
+  </data>
+  <data name="ThrImplicitNote" xml:space="preserve">
+    <value>所有人的限制在游戏选项中设置。</value>
+  </data>
+  <data name="ThrPlayerNote" xml:space="preserve">
+    <value>留空则由该角色的身份组和游戏选项决定，灰色数值即为届时生效的值。</value>
+  </data>
+  <data name="ThrFromRole" xml:space="preserve">
+    <value>由角色 {0} 设置</value>
+  </data>
+  <data name="ThrFromConfig" xml:space="preserve">
+    <value>由游戏选项设置</value>
+  </data>
+  <data name="ThrSaved" xml:space="preserve">
+    <value>已保存 {0} 的限制</value>
+  </data>
+  <data name="ThrRecentTitle" xml:space="preserve">
+    <value>最近一天超出限制的情况</value>
+  </data>
+  <data name="ThrRecentEmpty" xml:space="preserve">
+    <value>最近一天没有人超出限制。</value>
+  </data>
+  <data name="ThrTimes" xml:space="preserve">
+    <value>次数</value>
+  </data>
+  <data name="ThrLast" xml:space="preserve">
+    <value>最近一次</value>
+  </data>
+  <data name="ThrLimit" xml:space="preserve">
+    <value>限制</value>
+  </data>
 </root>

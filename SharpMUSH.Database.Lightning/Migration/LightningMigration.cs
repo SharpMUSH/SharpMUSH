@@ -24,6 +24,9 @@ public partial class LightningDatabase
 	internal const string SessionDigestMigrationId = "0003_session_digest_authority";
 	internal const string ArrivalOrderMigrationId = "0006_arrival_order";
 
+	/// <summary>Roles may carry input and output limits, which an older server would drop when it saves a role.</summary>
+	internal const string RoleLimitMigrationId = "0017_role_limits";
+
 	/// <summary>The <c>meta</c> key holding the world format, a 4-byte big-endian integer.</summary>
 	internal static ReadOnlySpan<byte> WorldFormatKey => "world_format"u8;
 
@@ -53,6 +56,7 @@ public partial class LightningDatabase
 		CoreMigration.InOneWriteJob(3, MailThreadMigrationId, (db, tx) => db.MigrateMailThreads(tx)),
 		CoreMigration.FormatOnly(4, FormMigrationId),
 		CoreMigration.FormatOnly(5, IdSetMigrationId),
+		CoreMigration.FormatOnly(5, RoleLimitMigrationId),
 	];
 
 	/// <summary>The world format this server writes and the newest it opens: the last core migration's.</summary>

@@ -25,6 +25,11 @@ public static class SharpEvents
 	public const string PlayerConnect = "PLAYER`CONNECT";
 	public const string PlayerDisconnect = "PLAYER`DISCONNECT";
 	public const string PlayerWarn = "PLAYER`WARN";
+	/// <summary>
+	/// Fired when a player, or a connection nobody is logged in on, goes over an input or output limit, at most once a
+	/// minute for each of them and each limit. Args: (player objid or empty, descriptor or empty, limit, value, times).
+	/// </summary>
+	public const string PlayerThrottle = "PLAYER`THROTTLE";
 	public const string PlayerLink = "PLAYER`LINK";
 	public const string PlayerUnlink = "PLAYER`UNLINK";
 	public const string RoleAssign = "ROLE`ASSIGN";

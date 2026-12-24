@@ -142,6 +142,7 @@ public class RegistriesTests
 			Name = "Role A",
 			Priority = 10,
 			Permissions = new Dictionary<string, PermissionState> { [PortalPermission.WikiAdmin] = PermissionState.Allow },
+			Limits = new Dictionary<string, uint> { ["input_rate"] = 60, ["output_rate"] = 0 },
 			CreatedAt = 1,
 			UpdatedAt = 1
 		};
@@ -149,6 +150,8 @@ public class RegistriesTests
 		await registry.UpsertRoleAsync(role);
 		var fetched = await registry.GetRoleAsync("role-a");
 		await Assert.That(fetched.Expect<SharpRole>().Permissions[PortalPermission.WikiAdmin]).IsEqualTo(PermissionState.Allow);
+		await Assert.That(fetched.Expect<SharpRole>().Limits["input_rate"]).IsEqualTo(60u);
+		await Assert.That(fetched.Expect<SharpRole>().Limits["output_rate"]).IsEqualTo(0u);
 
 		await registry.AssignRoleToAccountAsync("acct-1", "role-a");
 		await registry.AssignRoleToAccountAsync("acct-1", "role-a"); // idempotent

@@ -85,6 +85,25 @@ public sealed record AdminBanRequest(string AccountKey, string Reason, DateTimeO
 /// <param name="Reason">Why; required, passed to the game's <c>PLAYER`WARN</c> handler and kept in the audit log.</param>
 public sealed record AdminWarnRequest(string Reason);
 
+/// <summary>One input or output limit as it applies to a character.</summary>
+/// <param name="Limit">Its name, <c>input_limit</c> say (<c>ThrottleLimits</c>).</param>
+/// <param name="Value">The value; 0 is no limit.</param>
+/// <param name="Source">What set it: <c>player</c>, <c>role</c>, <c>config</c>, <c>guestconfig</c> or <c>owner</c> (#1, which has none).</param>
+/// <param name="Role">The role that set it, when one did.</param>
+public sealed record AdminThrottleRow(string Limit, uint Value, string Source, string? Role);
+
+/// <summary>Every input and output limit on a character (<c>GET api/admin/characters/{dbref}/throttle</c>).</summary>
+public sealed record AdminThrottlesResponse(IReadOnlyList<AdminThrottleRow> Limits);
+
+/// <summary>Sets a character's own limits (<c>PUT api/admin/characters/{dbref}/throttle</c>).</summary>
+/// <param name="Limits">The value of each limit named, 0 for no limit, or null to leave it to their roles and the game's options.</param>
+public sealed record AdminThrottleRequest(IReadOnlyDictionary<string, uint?> Limits);
+
+/// <summary>Someone who went over a limit in the last day (<c>GET api/admin/characters/throttled</c>).</summary>
+/// <param name="DbrefNumber">The character, or null for a connection nobody was logged in on.</param>
+/// <param name="Name">The character's name, or the connection's descriptor.</param>
+public sealed record AdminThrottledRow(int? DbrefNumber, string Name, string Limit, uint Value, int Count, DateTimeOffset LastAt);
+
 /// <summary>Links a character to an account (<c>POST api/admin/characters/{dbref}/link</c>).</summary>
 /// <param name="Account">The account's username.</param>
 public sealed record AdminLinkCharacterRequest(string Account);

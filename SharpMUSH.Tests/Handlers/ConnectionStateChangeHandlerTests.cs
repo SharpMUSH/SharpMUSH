@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text;
+using Mediator;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using SharpMUSH.Library;
@@ -8,7 +9,9 @@ using SharpMUSH.Library.Notifications;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Messaging.Abstractions;
 using SharpMUSH.Messaging.Messages;
+using SharpMUSH.Library.Throttling;
 using SharpMUSH.Server.Handlers;
+using SharpMUSH.Server.Services;
 
 namespace SharpMUSH.Tests.Handlers;
 
@@ -32,7 +35,9 @@ public class ConnectionStateChangeHandlerTests
 			NullLogger<ConnectionStateChangeHandler>.Instance,
 			connectionService,
 			Substitute.For<IAttributeStore>(),
-			messageBus);
+			messageBus,
+			new ConnectionThrottle(Throttling.ThrottleStub.With(EffectiveThrottles.Unlimited), connectionService,
+				Substitute.For<IMediator>(), Substitute.For<INotifyService>(), messageBus));
 
 		await handler.Handle(new ConnectionStateChangeNotification(
 			handle,

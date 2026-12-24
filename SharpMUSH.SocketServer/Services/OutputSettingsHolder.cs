@@ -21,6 +21,7 @@ public sealed class OutputSettingsHolder
 	public int MaxPictureRows => _maxPictureRows;
 
 	private volatile bool _pueblo;
+	private volatile int _guestInputLimit;
 	private volatile uint _negotiationWaitMilliseconds = 400;
 
 	private readonly TaskCompletionSource _received = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -43,6 +44,12 @@ public sealed class OutputSettingsHolder
 	/// <summary>The game's <c>negotiation_wait_ms</c> setting; 400 ms until settings arrive.</summary>
 	public uint NegotiationWaitMilliseconds => _negotiationWaitMilliseconds;
 
+	/// <summary>
+	/// <c>guest_input_limit</c>: the most characters one line may have before anyone logs in; 0 is no limit, as it is
+	/// until the main process says.
+	/// </summary>
+	public int GuestInputLimit => _guestInputLimit;
+
 	/// <summary>Completes when the first settings from the main process arrive.</summary>
 	public Task Received => _received.Task;
 
@@ -51,6 +58,7 @@ public sealed class OutputSettingsHolder
 	{
 		_asciiTranslations = message.AsciiTranslations ?? new Dictionary<string, string>();
 		_pueblo = message.Pueblo;
+		_guestInputLimit = message.GuestInputLimit;
 		_maxPictureColumns = message.MaxPictureColumns;
 		_maxPictureRows = message.MaxPictureRows;
 		_negotiationWaitMilliseconds = message.NegotiationWaitMilliseconds;

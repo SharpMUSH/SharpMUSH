@@ -18,6 +18,7 @@ public class UpdatePlayerPreferencesConsumer(
 		IMessageConsumer<UpdateColorStyleMessage>,
 		IMessageConsumer<UpdateThemeMessage>,
 		IMessageConsumer<UpdateTimeZoneMessage>,
+		IMessageConsumer<UpdateInputLimitMessage>,
 		IMessageConsumer<UpdateTerminalFeaturesMessage>,
 		IMessageConsumer<UpdatePuebloModeMessage>,
 		IMessageConsumer<UpdateTelnetModeMessage>
@@ -104,6 +105,16 @@ public class UpdatePlayerPreferencesConsumer(
 		if (!connectionService.UpdateTimeZone(message.Handle, message.Zone))
 		{
 			logger.LogWarning("Could not set the time zone for unknown connection handle: {Handle}", message.Handle);
+		}
+
+		return Task.CompletedTask;
+	}
+
+	public Task HandleAsync(UpdateInputLimitMessage message, CancellationToken cancellationToken = default)
+	{
+		if (!connectionService.UpdateInputLimit(message.Handle, message.Limit))
+		{
+			logger.LogDebug("Could not set the input limit for unknown connection handle: {Handle}", message.Handle);
 		}
 
 		return Task.CompletedTask;

@@ -11,6 +11,12 @@ Two version numbers matter:
 
 ### Added
 
+- Limits on how much a player may send into the game, or have it produce: characters in a line, lines a minute,
+  characters from one function, and characters a minute sent to other people. They are set for everyone and for guests in
+  `@config`, for a role with `@role/limit`, and for one player with `@throttle`; the portal has them under Configuration,
+  Roles and Moderation. Guests, and connections nobody is logged in on, start with a line of 8,192 characters, 120 lines
+  a minute and 50,000 characters a minute to other people. `@throttle/recent` and the Moderation page list who went over
+  a limit, `throttle()` reads them, and the event ``PLAYER`THROTTLE`` lets softcode act on it. See `help @throttle`.
 - The one-click installer has a short address: `curl -fsSL https://get.sharpmush.com | sudo bash`. Opened in a
   browser it shows the install guide, and `https://get.sharpmush.com/install.sh` is always the script.
 - Id sets keep many whole numbers, or places such as x/y/z, on an object under a name: which posts a player has read,

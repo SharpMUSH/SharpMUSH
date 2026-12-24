@@ -33,6 +33,9 @@
 - **player\`warn** (*objid*, *reason*, *account*)
 - Stoppable. Triggered when staff warn a character from the web portal's moderation page. %# is the staff member's character, *<objid>* the warned character, *<reason>* what staff wrote, and *<account>* the staff member's account name. SharpMUSH keeps no warning itself beyond the audit log entry: the handler decides what a warning does, such as sending mail, opening a job or keeping a count. Nothing happens when the handler has no PLAYER\`WARN attribute.
 
+- **player\`throttle** (*objid*, *descriptor*, *limit*, *value*, *times*)
+- Triggered when a player goes over an input or output limit (see [@throttle]), at most once a minute for each player and limit. *<limit>* is input_limit, input_rate, output_limit or output_rate, *<value>* what it is set to, and *<times>* how often they went over it since the last time this was triggered. %# is the player. For a connection nobody is logged in on, *<objid>* is empty, *<descriptor>* names it and %# is #1; otherwise *<descriptor>* is empty.
+
 - **player\`link** (*objid*, *account*)
 - Triggered when a character is linked to an account, however it happened: @account/link, @account/claim or claim at the connect screen, the web portal, or a package. *<account>* is the account's `#acct:<key>`, as account() returns it. A character moved from one account to another triggers player\`unlink for the old account, then player\`link for the new one. %# is #1.
 

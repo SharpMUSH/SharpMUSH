@@ -1,7 +1,9 @@
 @page "/admin/moderation"
 @attribute [Authorize(Policy = "players.moderate")]
 @using System.Globalization
+@using SharpMUSH.Client.Components.Admin
 @using SharpMUSH.Library.DiscriminatedUnions
+@using SharpMUSH.Library.Models
 @inject AdminCharactersService CharactersService
 @inject AdminAccountsService AccountsService
 @inject AdminBansService BansService
@@ -93,12 +95,63 @@
                         }
                     </div>
                     <p class="adm-mod-note">@Loc["AdmModerationWarnNote"]</p>
+
+                    @if (_limits.Count > 0 && picked.DbrefNumber != 1)
+                    {
+                        <section class="adm-mod-limits" aria-label="@Loc["ThrTitle"]">
+                            <h3 class="adm-mod-limits-title">@Loc["ThrTitle"]</h3>
+                            <p class="adm-mod-note">@Loc["ThrPlayerNote"]</p>
+                            <ThrottleFields Values="_draft" Inherited="InheritedLimit" Source="LimitSource" OnChanged="StateHasChanged" />
+                            <div class="adm-mod-actions">
+                                <CapsuleButton Icon="@Icons.Material.Outlined.Save" Class="adm-mod-save-limits"
+                                               Disabled="@(_busy || !_draft.AllValid)" OnClick="SaveLimitsAsync">@Loc["Save"]</CapsuleButton>
+                            </div>
+                        </section>
+                    }
                 </div>
             }
             else if (_matches.Count == 0)
             {
                 <p class="adm-mod-note">@Loc["AdmModerationPickHint"]</p>
             }
+        </div>
+    </KitCard>
+
+    <KitCard Title="@Loc["ThrRecentTitle"]">
+        <div class="adm-mod-body">
+            <LoadState TValue="List<AdminThrottledRow>" Value="_throttled" Loading="@(_throttled is null)" Error="@_throttledError" IsEmpty="rows => rows.Count == 0" Context="rows">
+                <Empty>
+                    <EmptyState Compact="true" Icon="@Icons.Material.Outlined.Speed">@Loc["ThrRecentEmpty"]</EmptyState>
+                </Empty>
+                <ChildContent>
+                    <MudTable Items="rows" Dense="true" Hover="true" Elevation="0" Class="adm-mod-table adm-mod-throttled">
+                        <HeaderContent>
+                            <MudTh>@Loc["AdmCharactersName"]</MudTh>
+                            <MudTh>@Loc["ThrLimit"]</MudTh>
+                            <MudTh>@Loc["ThrTimes"]</MudTh>
+                            <MudTh>@Loc["ThrLast"]</MudTh>
+                        </HeaderContent>
+                        <RowTemplate>
+                            <MudTd data-label="@Loc["AdmCharactersName"]">
+                                @if (context.DbrefNumber is { } dbref)
+                                {
+                                    <button type="button" class="adm-mod-link adm-mod-pick" @onclick="() => PickAsync(dbref)">@context.Name</button>
+                                }
+                                else
+                                {
+                                    <span>@context.Name</span>
+                                }
+                            </MudTd>
+                            <MudTd data-label="@Loc["ThrLimit"]">
+                                <span>@(ThrottleLimits.TryParseName(context.Limit, out var limit) ? Loc[ThrottleFields.LabelKey(limit)].Value : context.Limit)</span>
+                                <span class="adm-mod-dim">@context.Value.ToString("N0", CultureInfo.CurrentCulture)</span>
+                            </MudTd>
+                            <MudTd data-label="@Loc["ThrTimes"]">@context.Count.ToString("N0", CultureInfo.CurrentCulture)</MudTd>
+                            <MudTd data-label="@Loc["ThrLast"]">@Loc.Format(context.LastAt)</MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                </ChildContent>
+            </LoadState>
         </div>
     </KitCard>
 
@@ -187,16 +240,80 @@
     private AdminBansResponse? _bans;
     private bool _busy;
     private string? _error;
+    private IReadOnlyList<AdminThrottleRow> _limits = [];
+    private readonly ThrottleDraft _draft = new();
+    private List<AdminThrottledRow>? _throttled;
+    private string? _throttledError;
 
     private bool HasReason => !string.IsNullOrWhiteSpace(_reason);
     private string? Reason => HasReason ? _reason!.Trim() : null;
 
     protected override async Task OnInitializedAsync()
     {
-        var bans = LoadBansAsync();
-        if (CharacterQuery is { } dbref && await CharactersService.GetAsync(dbref) is AdminCharacterDetail detail)
-            _picked = detail.Character;
-        await bans;
+        var lists = Task.WhenAll(LoadBansAsync(), LoadThrottledAsync());
+        if (CharacterQuery is { } dbref) await PickAsync(dbref);
+        await lists;
+    }
+
+    private async Task PickAsync(int dbref)
+    {
+        if (await CharactersService.GetAsync(dbref) is AdminCharacterDetail detail) await Pick(detail.Character);
+    }
+
+    private async Task LoadThrottledAsync()
+    {
+        switch (await CharactersService.ThrottledAsync())
+        {
+            case List<AdminThrottledRow> rows:
+                _throttled = rows;
+                _throttledError = null;
+                break;
+            case ApiFailure failure:
+                _throttled = [];
+                _throttledError = failure.Message;
+                break;
+        }
+    }
+
+    private void ShowLimits(IReadOnlyList<AdminThrottleRow> limits)
+    {
+        _limits = limits;
+        _draft.Load(limits.Where(row => row.Source == "player").ToDictionary(row => row.Limit, row => row.Value));
+    }
+
+    /// <summary>The value an empty box leaves in place, when it is known: a limit set on the character hides the one beneath it.</summary>
+    private string InheritedLimit(ThrottleLimit limit)
+        => _limits.FirstOrDefault(row => row.Limit == ThrottleLimits.NameOf(limit)) is { Source: not "player" } row ? ThrottleLimits.Format(row.Value) : "";
+
+    private string LimitSource(ThrottleLimit limit)
+        => _limits.FirstOrDefault(row => row.Limit == ThrottleLimits.NameOf(limit)) switch
+        {
+            { Source: "role" } row => Loc["ThrFromRole", row.Role ?? ""].Value,
+            { Source: "player" } => ThrottleLimits.NameOf(limit),
+            _ => Loc["ThrFromConfig"].Value
+        };
+
+    private async Task SaveLimitsAsync()
+    {
+        if (_picked is not { } picked) return;
+        _busy = true;
+        // Only what the boxes changed: a limit left as it was is not written, nor recorded in the audit log.
+        var changes = ThrottleLimits.All
+            .Select(limit => (Name: ThrottleLimits.NameOf(limit), Value: _draft.ValueOf(limit)))
+            .Where(change => change.Value != _limits.FirstOrDefault(row => row.Limit == change.Name && row.Source == "player")?.Value)
+            .ToDictionary(change => change.Name, change => change.Value);
+        switch (await CharactersService.SetThrottlesAsync(picked.DbrefNumber, picked.CreationTime, changes))
+        {
+            case AdminThrottlesResponse saved:
+                ShowLimits(saved.Limits);
+                Snackbar.Add(Loc["ThrSaved", picked.Name].Value, Severity.Success);
+                break;
+            case ApiFailure failure:
+                Snackbar.Add(failure.Message is { Length: > 0 } message ? message : Loc["AdmOperationFailed"].Value, Severity.Error);
+                break;
+        }
+
+        _busy = false;
     }
 
     private async Task LoadBansAsync()
@@ -229,11 +346,12 @@
         };
     }
 
-    private void Pick(AdminCharacterRow row)
+    private async Task Pick(AdminCharacterRow row)
     {
         _picked = row;
         _matches = [];
         _search = null;
+        ShowLimits(await CharactersService.ThrottlesAsync(row.DbrefNumber) is AdminThrottlesResponse limits ? limits.Limits : []);
     }
 
     private AdminBanRow? BanOf(AdminCharacterRow row) =>

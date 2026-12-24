@@ -217,6 +217,7 @@ public static partial class PackageDeclarationPlanner
 				Priority = merged.Priority,
 				IsSystem = false,
 				Permissions = new Dictionary<string, PermissionState>(merged.Permissions),
+				Limits = current?.Limits ?? [],
 				CreatedAt = current?.CreatedAt ?? now,
 				UpdatedAt = now
 			};

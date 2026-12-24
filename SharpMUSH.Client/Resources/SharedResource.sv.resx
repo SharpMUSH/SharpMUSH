@@ -11118,4 +11118,55 @@
   <data name="NavMapPlanClearItem" xml:space="preserve">
     <value>Ta bort föremålet från plats {0}</value>
   </data>
+  <data name="ThrTitle" xml:space="preserve">
+    <value>Gränser för in- och utdata</value>
+  </data>
+  <data name="ThrInputLimit" xml:space="preserve">
+    <value>Tecken i en skickad rad</value>
+  </data>
+  <data name="ThrInputRate" xml:space="preserve">
+    <value>Skickade rader per minut</value>
+  </data>
+  <data name="ThrOutputLimit" xml:space="preserve">
+    <value>Tecken en funktion får skapa</value>
+  </data>
+  <data name="ThrOutputRate" xml:space="preserve">
+    <value>Tecken per minut till andra</value>
+  </data>
+  <data name="ThrRange" xml:space="preserve">
+    <value>{0} till {1}, eller none</value>
+  </data>
+  <data name="ThrRoleNote" xml:space="preserve">
+    <value>De gäller alla som har rollen. Ett tomt fält lämnar gränsen till deras andra roller och spelets inställningar. Om flera roller sätter en gräns gäller den lägsta.</value>
+  </data>
+  <data name="ThrImplicitNote" xml:space="preserve">
+    <value>Allas gränser ställs in i spelets inställningar.</value>
+  </data>
+  <data name="ThrPlayerNote" xml:space="preserve">
+    <value>Ett tomt fält lämnar gränsen till rollfigurens roller och spelets inställningar. Det grå värdet gäller då.</value>
+  </data>
+  <data name="ThrFromRole" xml:space="preserve">
+    <value>Satt av rollen {0}</value>
+  </data>
+  <data name="ThrFromConfig" xml:space="preserve">
+    <value>Satt av spelets inställningar</value>
+  </data>
+  <data name="ThrSaved" xml:space="preserve">
+    <value>Gränser sparade för {0}</value>
+  </data>
+  <data name="ThrRecentTitle" xml:space="preserve">
+    <value>Över en gräns det senaste dygnet</value>
+  </data>
+  <data name="ThrRecentEmpty" xml:space="preserve">
+    <value>Ingen har gått över en gräns det senaste dygnet.</value>
+  </data>
+  <data name="ThrTimes" xml:space="preserve">
+    <value>Antal gånger</value>
+  </data>
+  <data name="ThrLast" xml:space="preserve">
+    <value>Senast</value>
+  </data>
+  <data name="ThrLimit" xml:space="preserve">
+    <value>Gräns</value>
+  </data>
 </root>

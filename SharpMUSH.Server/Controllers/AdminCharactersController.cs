@@ -13,6 +13,7 @@ using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
+using SharpMUSH.Library.Throttling;
 using SharpMUSH.Server.Authentication;
 using SharpMUSH.Server.Services;
 
@@ -27,6 +28,9 @@ namespace SharpMUSH.Server.Controllers;
 ///   GET  api/admin/characters/{dbref}         — detail
 ///   POST api/admin/characters/{dbref}/boot    — boot  ?created=&amp;reason=
 ///   POST api/admin/characters/{dbref}/warn    — warn  ?created=, the reason in the body
+///   GET  api/admin/characters/{dbref}/throttle — its input and output limits, and what sets each
+///   PUT  api/admin/characters/{dbref}/throttle — set or clear its own limits  ?created=
+///   GET  api/admin/characters/throttled       — who went over a limit in the last day
 ///   POST api/admin/characters/{dbref}/link    — link to an account ?created=, the account's username in the body
 ///
 /// Unlinking a character from its account is <c>DELETE api/admin/accounts/{key}/characters/{dbref}</c>.
@@ -42,7 +46,8 @@ public class AdminCharactersController(
 	IVisibleWorldProjection projection,
 	IEngineCommandInvoker commandInvoker,
 	IEventService events,
-	IAuditLog audit) : ControllerBase
+	IAuditLog audit,
+	IThrottleService throttles) : ControllerBase
 {
 	/// <summary>The most rows one page holds.</summary>
 	public const int MaxPageSize = 200;
@@ -183,6 +188,76 @@ public class AdminCharactersController(
 		await audit.RecordPortalAsync(User, AuditActions.PlayerWarn, AuditTargets.Of(player),
 			AuditLog.WithReason(null, reason), ct);
 		return NoContent();
+	}
+
+	[HttpGet("{dbref:int}/throttle")]
+	[Authorize(Policy = PortalPermission.PlayersModerate)]
+	public async Task<IActionResult> Throttles(int dbref, CancellationToken ct)
+	{
+		if (await mediator.Send(new GetObjectNodeQuery(new DBRef(dbref)), ct) is not (AnySharpObject target and SharpPlayer))
+			return NotFound();
+		return await ThrottlesOfAsync(target, ct);
+	}
+
+	private async Task<IActionResult> ThrottlesOfAsync(AnySharpObject target, CancellationToken ct)
+	{
+		var limits = await throttles.ResolveAsync(target, ct);
+		return Ok(new AdminThrottlesResponse(ThrottleLimits.All
+			.Select(limit => (Name: ThrottleLimits.NameOf(limit), Setting: limits[limit]))
+			.Select(row => new AdminThrottleRow(row.Name, row.Setting.Value, row.Setting.Source.ToString().ToLowerInvariant(), row.Setting.Role))
+			.ToList()));
+	}
+
+	/// <summary>Sets the character's own limits as <c>@throttle</c> does, which checks the permission and rank and keeps the audit entry.</summary>
+	[HttpPut("{dbref:int}/throttle")]
+	[Authorize(Policy = PortalPermission.PlayersModerate)]
+	public async Task<IActionResult> SetThrottles(int dbref, [FromQuery] long? created, [FromBody] AdminThrottleRequest request,
+		CancellationToken ct)
+	{
+		foreach (var (name, value) in request.Limits)
+		{
+			if (!ThrottleLimits.TryParseName(name, out var limit)) return BadRequest(new ApiErrorDto(ThrottleLimits.UnknownName(name)));
+			if (value is { } number && !ThrottleLimits.IsValid(limit, number)) return BadRequest(new ApiErrorDto(ThrottleLimits.ValueRule(limit)));
+		}
+
+		if (await User.ResolveExecutorAsync(projection, ct) is not { } executor)
+			return Conflict(new ApiErrorDto("Choose a character to act as before limiting anyone."));
+		if (await mediator.Send(new GetObjectNodeQuery(new DBRef(dbref)), ct) is not (AnySharpObject and SharpPlayer player))
+			return NotFound();
+		if (created is { } stamp && player.Object.CreationTime != stamp)
+			return Conflict(new ApiErrorDto($"#{dbref} is now a different character. Reload and try again."));
+
+		using var portal = audit.BeginPortal(User, null);
+		foreach (var (name, value) in request.Limits)
+		{
+			var result = await commandInvoker.InvokeAsync("@THROTTLE", executor.Object().DBRef,
+				new Dictionary<string, CallState>
+				{
+					["0"] = new(player.Object.DBRef.ToString()),
+					["1"] = new(value is { } number ? $"{name} {ThrottleLimits.Format(number)}" : name)
+				},
+				value is null ? ["CLEAR"] : null);
+			if (result?.Message.ToPlainText() is { } message && message.StartsWith("#-1", StringComparison.Ordinal))
+				return StatusCode(StatusCodes.Status403Forbidden, new ApiErrorDto($"You can limit only characters that rank below you, and {player.Object.Name} does not."));
+		}
+
+		return await ThrottlesOfAsync(player, ct);
+	}
+
+	[HttpGet("throttled")]
+	[Authorize(Policy = PortalPermission.PlayersModerate)]
+	public async Task<IActionResult> Throttled(CancellationToken ct)
+	{
+		var rows = new List<AdminThrottledRow>();
+		foreach (var record in throttles.Recent().Take(MaxPageSize))
+		{
+			var name = record.Player is not { } player ? $"descriptor {record.Handle}"
+				: await mediator.Send(new GetObjectNodeQuery(player), ct) is AnySharpObject found ? found.Object().Name
+				: $"#{player.Number}";
+			rows.Add(new AdminThrottledRow(record.Player?.Number, name, ThrottleLimits.NameOf(record.Limit), record.Value, record.Count, record.LastAt));
+		}
+
+		return Ok(rows);
 	}
 
 	/// <summary>

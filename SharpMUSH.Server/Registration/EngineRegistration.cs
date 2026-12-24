@@ -26,6 +26,7 @@ using SharpMUSH.Library.Behaviors;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Plugins;
+using SharpMUSH.Library.Throttling;
 using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.DatabaseConversion;
 using SharpMUSH.Library.Services.Interfaces;
@@ -91,6 +92,11 @@ internal static class EngineRegistration
 
 		services.AddSingleton<ILocalizationService, LocalizationService>();
 		services.AddSingleton<IPuppetRelay, PuppetRelay>();
+		services.AddSingleton<IThrottleService>(sp => new ThrottleService(sp.GetRequiredService<Mediator.IMediator>(),
+			sp.GetRequiredService<IOptionsWrapper<SharpMUSHOptions>>(),
+			sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<ThrottleService>>(),
+			sp.GetService<TimeProvider>() ?? TimeProvider.System));
+		services.AddSingleton<Services.ConnectionThrottle>();
 		services.AddSingleton<INotifyService, NotifyService>();
 		services.AddSingleton<ILocateService, LocateService>();
 		services.AddSingleton<IMoveService, MoveService>();
@@ -567,6 +573,7 @@ internal static class EngineRegistration
 			{
 				x.AddConsumer<Consumers.TelnetInputConsumer, TelnetInputMessage>();
 				x.AddConsumer<Consumers.WebSocketInputConsumer, WebSocketInputMessage>();
+				x.AddConsumer<Consumers.InputRefusedConsumer, InputRefusedMessage>();
 				x.AddConsumer<Consumers.GMCPSignalConsumer, GMCPSignalMessage>();
 				x.AddConsumer<Consumers.GMCPNegotiatedConsumer, GMCPNegotiatedMessage>();
 				x.AddConsumer<Consumers.GMCPSupportsConsumer, GMCPSupportsMessage>();

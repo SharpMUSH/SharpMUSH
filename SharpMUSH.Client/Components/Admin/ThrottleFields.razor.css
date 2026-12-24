@@ -1,0 +1,47 @@
+.throttle-fields {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+	gap: var(--space-4);
+}
+
+.throttle-field {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2);
+	min-width: 0;
+}
+
+.throttle-label {
+	font-size: var(--text-sm);
+	color: var(--text-dim);
+}
+
+.throttle-input {
+	width: 100%;
+	padding: var(--space-3) var(--space-4);
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+}
+
+.throttle-input::placeholder {
+	color: var(--text-faint);
+}
+
+.throttle-input:focus-visible {
+	border-color: var(--accent);
+	outline: none;
+}
+
+.throttle-input.is-invalid,
+.throttle-input.is-invalid + .throttle-hint {
+	border-color: var(--danger);
+	color: var(--danger);
+}
+
+.throttle-hint {
+	font-size: var(--text-sm);
+	color: var(--text-faint);
+}

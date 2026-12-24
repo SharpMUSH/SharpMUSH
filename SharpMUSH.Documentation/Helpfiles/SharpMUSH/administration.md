@@ -17,6 +17,7 @@ These topics are for the people who run the game: wizards, royalty and anyone a 
 |           | [@dbconfig]                   | [@disable]         | [@motd]          |
 | Players:  | [@pcreate]                    | [@newpassword]     | [@boot]          |
 |           | [@account]                    | [@quota]           | [accounts staff] |
+|           | [@throttle]                   |                    |                  |
 | Roles:    | [roles]                       | [@role]            | [@permission]    |
 |           | [administrative capabilities] |                    |                  |
 | Data:     | [@backup]                     | [@storage]         | [@dump]          |

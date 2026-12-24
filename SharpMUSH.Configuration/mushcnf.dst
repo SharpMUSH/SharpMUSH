@@ -373,9 +373,28 @@ max_logins 0
 # Any other number = the number of guest connections allowed at once.
 max_guests -1
 
-# The most characters one function may produce while a guest's input is being
-# evaluated, including code it queues. Everyone else is held to 5242880.
+# How much a player may send into the game, or have it produce. A rate of 0 is
+# no limit.
+# A role sets its own with @role/limit, and one player's are set with @throttle.
+# The guest_ options are for guests and connections nobody is logged in on.
+#
+# The most characters in one line a player sends, from 128 to 5242880.
+input_limit 5242880
+guest_input_limit 8192
+
+# The most lines a player sends in a minute.
+input_rate 0
+guest_input_rate 120
+
+# The most characters one function may produce for a player, from 1024 to
+# 5242880, including in code they queue.
+output_limit 5242880
 guest_output_limit 65536
+
+# The most characters a minute a player's commands and code send to other
+# people. The same text to many people counts once.
+output_rate 0
+guest_output_rate 50000
 
 # The most images one character's profile gallery may hold. An upload past it
 # is refused until an image is removed.

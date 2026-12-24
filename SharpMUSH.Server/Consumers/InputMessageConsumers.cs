@@ -4,6 +4,7 @@ using SharpMUSH.Library.Common;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services.Interfaces;
+using SharpMUSH.Server.Services;
 using SharpMUSH.Library.Utilities;
 using SharpMUSH.Messaging.Messages;
 using SharpMUSH.Messaging.Abstractions;
@@ -15,7 +16,7 @@ namespace SharpMUSH.Server.Consumers;
 /// Consumes telnet input messages from NATS JetStream and processes them
 /// </summary>
 public class TelnetInputConsumer(ILogger<TelnetInputConsumer> logger, ITaskScheduler scheduler, IConnectionService? connectionService = null, IInputSessionService? inputSessions = null,
-	IEventService? eventService = null)
+	IEventService? eventService = null, ConnectionThrottle? throttle = null)
 	: IMessageConsumer<TelnetInputMessage>
 {
 	public async Task HandleAsync(TelnetInputMessage message, CancellationToken cancellationToken = default)
@@ -26,6 +27,7 @@ public class TelnetInputConsumer(ILogger<TelnetInputConsumer> logger, ITaskSched
 		try
 		{
 			if (!await ConnectionIncarnation.WaitForRegistrationAsync(connectionService, message.Handle, message.SessionId, cancellationToken)) return;
+			if (throttle is not null && !await throttle.AdmitAsync(message.Handle, message.Input?.Length ?? 0, cancellationToken)) return;
 
 			// Mudlet's editor types *s, *q and the answer after *q; they are its own, not commands.
 			var connection = connectionService?.Get(message.Handle);
@@ -60,7 +62,8 @@ public class TelnetInputConsumer(ILogger<TelnetInputConsumer> logger, ITaskSched
 /// WebSocket connections publish <see cref="WebSocketInputMessage"/> rather than
 /// <see cref="TelnetInputMessage"/>; both are processed identically by the MUSH engine.
 /// </summary>
-public class WebSocketInputConsumer(ILogger<WebSocketInputConsumer> logger, ITaskScheduler scheduler, IConnectionService? connectionService = null, IInputSessionService? inputSessions = null)
+public class WebSocketInputConsumer(ILogger<WebSocketInputConsumer> logger, ITaskScheduler scheduler, IConnectionService? connectionService = null, IInputSessionService? inputSessions = null,
+	ConnectionThrottle? throttle = null)
 	: IMessageConsumer<WebSocketInputMessage>
 {
 	public async Task HandleAsync(WebSocketInputMessage message, CancellationToken cancellationToken = default)
@@ -71,6 +74,7 @@ public class WebSocketInputConsumer(ILogger<WebSocketInputConsumer> logger, ITas
 		try
 		{
 			if (!await ConnectionIncarnation.WaitForRegistrationAsync(connectionService, message.Handle, message.SessionId, cancellationToken)) return;
+			if (throttle is not null && !await throttle.AdmitAsync(message.Handle, message.Input?.Length ?? 0, cancellationToken)) return;
 
 			if (string.IsNullOrWhiteSpace(message.Input) && inputSessions is null)
 			{
@@ -86,6 +90,26 @@ public class WebSocketInputConsumer(ILogger<WebSocketInputConsumer> logger, ITas
 		catch (Exception ex)
 		{
 			logger.LogCritical(ex, "Error processing WebSocket input from handle {Handle}", message.Handle);
+		}
+	}
+}
+
+/// <summary>
+/// Hears of a line the connection server refused for its length, and counts it as one the player sent.
+/// </summary>
+public class InputRefusedConsumer(ILogger<InputRefusedConsumer> logger, IConnectionService connectionService, ConnectionThrottle throttle)
+	: IMessageConsumer<InputRefusedMessage>
+{
+	public async Task HandleAsync(InputRefusedMessage message, CancellationToken cancellationToken = default)
+	{
+		try
+		{
+			if (!await ConnectionIncarnation.WaitForRegistrationAsync(connectionService, message.Handle, message.SessionId, cancellationToken)) return;
+			await throttle.RefusedAsync(message.Handle, message.Length, cancellationToken);
+		}
+		catch (Exception ex) when (ex is not OperationCanceledException)
+		{
+			logger.LogError(ex, "Error handling refused input from handle {Handle}", message.Handle);
 		}
 	}
 }

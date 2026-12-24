@@ -14,6 +14,8 @@ public sealed record RoleRecord
 	public int Priority { get; init; }
 	public bool IsSystem { get; init; }
 	public Dictionary<string, int> Permissions { get; init; } = new();
+	/// <summary>The input and output limits the role sets, by name; null when it sets none.</summary>
+	public Dictionary<string, uint>? Limits { get; init; }
 	public long CreatedAt { get; init; }
 	public long UpdatedAt { get; init; }
 }

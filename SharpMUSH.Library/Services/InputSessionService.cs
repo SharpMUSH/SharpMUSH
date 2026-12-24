@@ -12,6 +12,7 @@ using SharpMUSH.Library.Models.InputSessions;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.Services.Interfaces;
+using SharpMUSH.Library.Throttling;
 using SharpMUSH.Library.Utilities;
 
 namespace SharpMUSH.Library.Services;
@@ -633,6 +634,9 @@ public sealed class InputSessionService : IInputSessionService, IFormInputSessio
 		// A named argument, as a regexp's named group is, so it lives only as long as this run; it
 		// replaces a group of the same name.
 		arguments[ReasonArgument] = new CallState(MString.Plain(timeout ? "timeout" : exit ? "exit" : "input"), 0);
+		var throttle = parser.ServiceProvider?.GetService(typeof(IThrottleService)) is IThrottleService throttles
+			? await throttles.ForPlayerAsync(character, ExecutionBudget.CurrentToken)
+			: null;
 		var state = ParserState.RootFor(session.Executor).ForAttributeArguments(ArgumentList.From(arguments)) with
 		{
 			Executor = session.Executor,
@@ -641,8 +645,8 @@ public sealed class InputSessionService : IInputSessionService, IFormInputSessio
 			Handle = session.Connection.Handle,
 			ConnectionSessionId = session.TransportSessionId,
 			CurrentEvaluation = new DBAttribute(route.Target, route.Attribute) { Dialect = SoftcodeDialects.Of(callback.Last()) },
-			OutputLimit = await FunctionLimits.OutputLimitForAsync(character,
-				_configuration?.CurrentValue.Limit.GuestOutputLimit ?? LimitOptions.DefaultGuestOutputLimit)
+			OutputLimit = throttle?.Limits.OutputCeiling ?? FunctionLimits.MaxOutputCodeUnits,
+			Throttle = throttle
 		};
 		if (session.Registers.Count > 0)
 			state = state with { Registers = new([new Dictionary<string, MString>(session.Registers, StringComparer.OrdinalIgnoreCase)]) };

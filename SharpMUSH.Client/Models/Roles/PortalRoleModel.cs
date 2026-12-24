@@ -15,4 +15,8 @@ public sealed record PortalRoleModel(
 	bool IsSystem,
 	Dictionary<string, string> Permissions,
 	long CreatedAt,
-	long UpdatedAt);
+	long UpdatedAt)
+{
+	/// <summary>The input and output limits the role sets, by name, 0 for no limit; null in a save leaves them as they are.</summary>
+	public Dictionary<string, uint>? Limits { get; init; }
+}

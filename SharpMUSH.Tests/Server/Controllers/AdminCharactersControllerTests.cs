@@ -1,3 +1,4 @@
+using SharpMUSH.Library.Throttling;
 using System.Security.Claims;
 using Mediator;
 using Microsoft.AspNetCore.Authorization;
@@ -32,7 +33,8 @@ public class AdminCharactersControllerTests : ServerTestBase
 			Substitute.For<IVisibleWorldProjection>(),
 			Substitute.For<IEngineCommandInvoker>(),
 			Substitute.For<IEventService>(),
-			Substitute.For<IAuditLog>())
+			Substitute.For<IAuditLog>(),
+			services.GetRequiredService<IThrottleService>())
 		{
 			ControllerContext = new ControllerContext
 			{

@@ -6,6 +6,7 @@ using SharpMUSH.Library.Plugins;
 using SharpMUSH.Library.Reality;
 using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
+using SharpMUSH.Library.Throttling;
 
 namespace SharpMUSH.Implementation.Visitors;
 
@@ -36,6 +37,7 @@ internal sealed class EvaluationServices
 	private ExecutorDebugFlags? _debugFlags;
 	private SoftcodeParseCache? _parseCache;
 	private ContextUse? _contextUse;
+	private IThrottleService? _throttles;
 
 	/// <param name="provider">Where the optional services are located.</param>
 	/// <param name="locateOptional">
@@ -152,6 +154,10 @@ internal sealed class EvaluationServices
 	/// <summary>Counts poses for the staff activity reports; absent in hosts that do not register it.</summary>
 	public IActivityLedger? Activity
 		=> _activity ??= LocatesOptional ? Provider.GetService<IActivityLedger>() : null;
+
+	/// <summary>The limits on what a player's line may produce and send; absent in hosts that do not register it.</summary>
+	public IThrottleService? Throttles
+		=> _throttles ??= LocatesOptional ? Provider.GetService<IThrottleService>() : null;
 
 	public EvaluationDiagnostics Diagnostics { get; }
 	public FunctionInvocationPipeline Functions { get; }

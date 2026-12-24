@@ -597,6 +597,7 @@ public static partial class ErrorMessages
 		public const string PermissionDeniedNeedsPermission = "Permission denied. You need the {0} permission.";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
 		public const string PermissionDeniedNeedsAnyPermission = "Permission denied. You need one of these permissions: {0}.";
+		public const string PermissionDeniedOutranked = "Permission denied. {0} does not rank below you.";
 		public const string PermissionDeniedGodOnly = "Permission denied. Only God can do that.";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
 		public const string PermissionDeniedNotControlled = "Permission denied. You do not control {0}.";

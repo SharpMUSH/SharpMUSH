@@ -86,7 +86,8 @@ public class ModerationControllerTests : ServerTestBase
 		WebAppFactoryArg.Services.GetRequiredService<IVisibleWorldProjection>(),
 		WebAppFactoryArg.Services.GetRequiredService<IEngineCommandInvoker>(),
 		events,
-		WebAppFactoryArg.Services.GetRequiredService<IAuditLog>())
+		WebAppFactoryArg.Services.GetRequiredService<IAuditLog>(),
+		WebAppFactoryArg.Services.GetRequiredService<SharpMUSH.Library.Throttling.IThrottleService>())
 	{
 		ControllerContext = await SignedInAs(staff)
 	};
@@ -363,5 +364,54 @@ public class ModerationControllerTests : ServerTestBase
 	private sealed class FixedClock(DateTimeOffset now) : TimeProvider
 	{
 		public override DateTimeOffset GetUtcNow() => now;
+	}
+
+	[Test]
+	public async Task LimitsAreSetAndClearedForACharacterBelowTheStaffMember_AndAudited()
+	{
+		var staff = await PersonAsync("ModLimitStaff", wizard: true);
+		var victim = await PersonAsync("ModLimitVictim");
+		try
+		{
+			var controller = await CharactersAs(staff, Substitute.For<IEventService>());
+			var number = victim.Player.DbRef.Number;
+
+			var set = (await controller.SetThrottles(number, null, new AdminThrottleRequest(new Dictionary<string, uint?> { ["input_rate"] = 20, ["output_rate"] = 0 }),
+				CancellationToken.None)) as OkObjectResult;
+			var limits = ((AdminThrottlesResponse)set!.Value!).Limits;
+			await Assert.That(limits.Single(row => row.Limit == "input_rate")).IsEqualTo(new AdminThrottleRow("input_rate", 20, "player", null));
+			await Assert.That(limits.Single(row => row.Limit == "output_rate").Source).IsEqualTo("player");
+			var entry = (await AuditAbout(await Objid(victim.Player.DbRef))).First(e => e.Action == AuditActions.PlayerThrottle);
+			await Assert.That(entry.Source).IsEqualTo(AuditSource.Portal);
+
+			var cleared = (await controller.SetThrottles(number, null, new AdminThrottleRequest(new Dictionary<string, uint?> { ["input_rate"] = null }),
+				CancellationToken.None)) as OkObjectResult;
+			await Assert.That(((AdminThrottlesResponse)cleared!.Value!).Limits.Single(row => row.Limit == "input_rate").Source).IsEqualTo("config");
+
+			await Assert.That(await controller.SetThrottles(number, null, new AdminThrottleRequest(new Dictionary<string, uint?> { ["input_limit"] = 5 }),
+				CancellationToken.None)).IsTypeOf<BadRequestObjectResult>();
+		}
+		finally
+		{
+			await CleanupAsync(staff, victim);
+		}
+	}
+
+	[Test]
+	public async Task LimitsAreRefusedForACharacterTheStaffMemberDoesNotOutrank()
+	{
+		var staff = await PersonAsync("ModLimitWizA", wizard: true);
+		var peer = await PersonAsync("ModLimitWizB", wizard: true);
+		try
+		{
+			var result = await (await CharactersAs(staff, Substitute.For<IEventService>())).SetThrottles(peer.Player.DbRef.Number, null,
+				new AdminThrottleRequest(new Dictionary<string, uint?> { ["input_rate"] = 20 }), CancellationToken.None);
+
+			await Assert.That((result as ObjectResult)?.StatusCode).IsEqualTo(StatusCodes.Status403Forbidden);
+		}
+		finally
+		{
+			await CleanupAsync(staff, peer);
+		}
 	}
 }

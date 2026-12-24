@@ -4,6 +4,7 @@ using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.Services.Interfaces;
+using SharpMUSH.Library.Throttling;
 using SharpMUSH.Library.Utilities;
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
@@ -511,6 +512,9 @@ public sealed record EvaluationContext
 	/// <inheritdoc cref="ParserState.OutputLimit"/>
 	public int OutputLimit { get; init; } = OutputCeiling.CurrentLimit;
 
+	/// <inheritdoc cref="ParserState.Throttle"/>
+	public PlayerThrottle? Throttle { get; init; } = OutputCeiling.Current?.Throttle;
+
 	/// <inheritdoc cref="ParserState.AttributeChangeDepth"/>
 	public int AttributeChangeDepth { get; init; }
 }
@@ -956,6 +960,16 @@ public partial record ParserState
 	{
 		get => _context.OutputLimit;
 		init => _context = _context with { OutputLimit = value };
+	}
+
+	/// <summary>
+	/// The throttle of the player whose line started this evaluation, carried by every copy of the state as
+	/// <see cref="OutputLimit"/> is; null when no player's line did, which limits nothing.
+	/// </summary>
+	public PlayerThrottle? Throttle
+	{
+		get => _context.Throttle;
+		init => _context = _context with { Throttle = value };
 	}
 
 	/// <summary>The attribute being evaluated.</summary>

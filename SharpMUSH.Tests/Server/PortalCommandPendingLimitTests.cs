@@ -1,3 +1,4 @@
+using SharpMUSH.Library.Throttling;
 using Mediator;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -66,9 +67,9 @@ public class PortalCommandPendingLimitTests
 		new CommandOutputCapture(),
 		Substitute.For<IMediator>(),
 		Substitute.For<IPermissionService>(),
-		Substitute.For<IOptionsWrapper<SharpMUSHOptions>>(),
 		Options.Create(new PortalCommandOptions { MaxPendingPerAccount = Limit }),
-		NullLogger<PortalCommandService>.Instance);
+		NullLogger<PortalCommandService>.Instance,
+		Throttling.ThrottleStub.With(EffectiveThrottles.Unlimited));
 
 	private static SharpPlayer Player(int key) =>
 		new TestObjectFactory().CreatePlayer(key, $"Busy{key}") is SharpPlayer player
@@ -142,8 +143,9 @@ public class PortalCommandPendingLimitTests
 		scheduler.AdmitSocketWork(Arg.Any<Func<ValueTask<CallState?>>>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<Action?>())
 			.Returns(ValueTask.FromResult(new QueueAdmissionResult(null, QueueRejectionReason.GlobalLimit)));
 		var service = new PortalCommandService(Substitute.For<IMUSHCodeParser>(), scheduler, new CommandOutputCapture(),
-			Substitute.For<IMediator>(), Substitute.For<IPermissionService>(), Substitute.For<IOptionsWrapper<SharpMUSHOptions>>(),
-			Options.Create(new PortalCommandOptions { MaxPendingPerAccount = Limit }), NullLogger<PortalCommandService>.Instance);
+			Substitute.For<IMediator>(), Substitute.For<IPermissionService>(),
+			Options.Create(new PortalCommandOptions { MaxPendingPerAccount = Limit }), NullLogger<PortalCommandService>.Instance,
+			Throttling.ThrottleStub.With(EffectiveThrottles.Unlimited));
 		var player = Player(44);
 
 		for (var i = 0; i < Limit + 2; i++)
@@ -151,5 +153,20 @@ public class PortalCommandPendingLimitTests
 			var outcome = await service.RunAsync("account-e", player, null, new PortalCommandRequest("think"));
 			await Assert.That(outcome is Error<string>).IsTrue();
 		}
+	}
+
+	[Test]
+	public async Task ACommandOverTheCharactersLimits_IsRefusedWithoutQueueing()
+	{
+		var scheduler = Substitute.For<ITaskScheduler>();
+		var limits = EffectiveThrottles.Of(limit => new ThrottleSetting(limit == ThrottleLimit.InputLimit ? 200u : 0u, ThrottleSource.Player));
+		var service = new PortalCommandService(Substitute.For<IMUSHCodeParser>(), scheduler, new CommandOutputCapture(),
+			Substitute.For<IMediator>(), Substitute.For<IPermissionService>(),
+			Options.Create(new PortalCommandOptions()), NullLogger<PortalCommandService>.Instance, Throttling.ThrottleStub.With(limits));
+
+		var command = await service.RunAsync("account-f", Player(45), null, new PortalCommandRequest("think " + new string('x', 200)));
+
+		await Assert.That(command is InputThrottled { Limit: ThrottleLimit.InputLimit, Value: 200 }).IsTrue();
+		await Assert.That(scheduler.ReceivedCalls()).IsEmpty();
 	}
 }

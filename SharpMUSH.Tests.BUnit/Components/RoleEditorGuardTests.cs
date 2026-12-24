@@ -63,4 +63,31 @@ public class RoleEditorGuardTests : TrackingBunitContext
 
 		await Assert.That(Scopes(editor)).Contains(PortalPermission.ControlRole("curator"));
 	}
+
+	[Test]
+	public async Task ARoleThatIsAssignedTakesLimits_AndASavedDraftKeepsThem()
+	{
+		var newcomer = Role("newcomer", 5, guarded: false) with { Limits = new Dictionary<string, uint> { ["input_rate"] = 60, ["output_rate"] = 0 } };
+		var draft = new RoleDraft();
+		draft.Load(newcomer);
+		var editor = Render(newcomer, draft, newcomer);
+
+		await Assert.That(editor.Find("input[name=throttle-input_rate]").GetAttribute("value")).IsEqualTo("60");
+		await Assert.That(editor.Find("input[name=throttle-output_rate]").GetAttribute("value")).IsEqualTo("none");
+		await editor.Find("input[name=throttle-input_rate]").InputAsync("");
+
+		await Assert.That(draft.Limits.Set()).IsEquivalentTo(new Dictionary<string, uint> { ["output_rate"] = 0 });
+	}
+
+	[Test]
+	public async Task ARoleNobodyIsAssignedPointsToTheGamesOptions()
+	{
+		var everyone = Role(BuiltInRoles.EveryoneSlug, 0, guarded: false);
+		var draft = new RoleDraft();
+		draft.Load(everyone);
+		var editor = Render(everyone, draft, everyone);
+
+		await Assert.That(editor.FindAll("input[name=throttle-input_rate]")).IsEmpty();
+		await Assert.That(editor.Find("#role-limits a").GetAttribute("href")).IsEqualTo("/admin/config/limit");
+	}
 }

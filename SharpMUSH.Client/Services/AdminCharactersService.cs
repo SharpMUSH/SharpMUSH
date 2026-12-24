@@ -36,6 +36,19 @@ public class AdminCharactersService(IHttpClientFactory httpClientFactory)
 	public Task<ApiResult<Success>> WarnAsync(int dbrefNumber, long created, string reason) =>
 		Client.PostApiAsync($"api/admin/characters/{dbrefNumber}/warn?created={created}", new AdminWarnRequest(reason));
 
+	/// <summary>The input and output limits on the character, and what sets each.</summary>
+	public Task<ApiResult<AdminThrottlesResponse>> ThrottlesAsync(int dbrefNumber) =>
+		Client.GetApiAsync<AdminThrottlesResponse>($"api/admin/characters/{dbrefNumber}/throttle", "The server returned no limits.");
+
+	/// <summary>Sets the character's own limits: a value, 0 for no limit, or null to take one off.</summary>
+	public Task<ApiResult<AdminThrottlesResponse>> SetThrottlesAsync(int dbrefNumber, long created, IReadOnlyDictionary<string, uint?> limits) =>
+		Client.PutApiAsync<AdminThrottleRequest, AdminThrottlesResponse>($"api/admin/characters/{dbrefNumber}/throttle?created={created}",
+			new AdminThrottleRequest(limits), "The server returned no limits.");
+
+	/// <summary>Who went over a limit in the last day, latest first.</summary>
+	public Task<ApiResult<List<AdminThrottledRow>>> ThrottledAsync() =>
+		Client.GetApiAsync<List<AdminThrottledRow>>("api/admin/characters/throttled", "The server returned no list.");
+
 	/// <summary>Links the character to the account named <paramref name="account"/>, without its password.</summary>
 	public Task<ApiResult<Success>> LinkAsync(int dbrefNumber, long created, string account) =>
 		Client.PostApiAsync($"api/admin/characters/{dbrefNumber}/link?created={created}", new AdminLinkCharacterRequest(account));

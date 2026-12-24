@@ -17,7 +17,7 @@ namespace SharpMUSH.Implementation.Commands;
 public partial class Commands
 {
 	private static readonly string[] RoleOperations =
-		["LIST", "INFO", "PLAYER", "CREATE", "DELETE", "RENAME", "COLOR", "PRIORITY", "ALLOW", "DENY", "CLEAR", "ASSIGN", "UNASSIGN", "CATEGORY", "CATEGORIES", "DESCRIBE"];
+		["LIST", "INFO", "PLAYER", "CREATE", "DELETE", "RENAME", "COLOR", "PRIORITY", "ALLOW", "DENY", "CLEAR", "LIMIT", "ASSIGN", "UNASSIGN", "CATEGORY", "CATEGORIES", "DESCRIBE"];
 
 	/// <summary>The operations <c>@role/category/&lt;operation&gt;</c> and <c>@permission/category/&lt;operation&gt;</c> run on a category itself.</summary>
 	private static readonly string[] CategoryOperations = ["CREATE", "DESCRIBE", "RENAME", "DELETE"];
@@ -28,7 +28,7 @@ public partial class Commands
 	/// <c>@permission</c>. Every change goes through <see cref="IRoleManagementService"/>, the same rules the
 	/// portal applies, with the executor as the actor: an object needs no account to manage roles.
 	/// </summary>
-	[SharpCommand(Name = "@ROLE", Switches = ["LIST", "INFO", "PLAYER", "CREATE", "DELETE", "RENAME", "COLOR", "PRIORITY", "ALLOW", "DENY", "CLEAR", "ASSIGN", "UNASSIGN", "CATEGORY", "CATEGORIES", "DESCRIBE", "ACCOUNT"],
+	[SharpCommand(Name = "@ROLE", Switches = ["LIST", "INFO", "PLAYER", "CREATE", "DELETE", "RENAME", "COLOR", "PRIORITY", "ALLOW", "DENY", "CLEAR", "LIMIT", "ASSIGN", "UNASSIGN", "CATEGORY", "CATEGORIES", "DESCRIBE", "ACCOUNT"],
 		Behavior = CB.Default | CB.EqSplit | CB.NoGagged, MinArgs = 0, MaxArgs = 2,
 		ParameterNames = ["role or object", "value"])]
 	public async ValueTask<Option<CallState>> Role(IMUSHCodeParser parser, SharpCommandAttribute _)
@@ -110,6 +110,7 @@ public partial class Commands
 			.. system is null ? [] : new[] { ("System", MarkupText.Plain(system)) },
 			("Allows", MarkupText.Plain(ScopeList(role.Permissions, PermissionState.Allow))),
 			("Denies", MarkupText.Plain(ScopeList(role.Permissions, PermissionState.Deny))),
+			.. role.Limits.Count == 0 ? [] : new[] { ("Limits", MarkupText.Plain(LimitList(role))) },
 		];
 		return ServerLayout.Build(ServerLayout.Section(MarkupText.Plain(role.Name), ServerLayout.KeyValues(fields)), 78, parser.HouseLook());
 	}
@@ -233,6 +234,8 @@ public partial class Commands
 						return Draft(role) with { Permissions = permissions };
 					}, ct),
 					role => $"Role {role.Name}: {StateWord(state)} {string.Join(", ", scopes)}.");
+			case "LIMIT":
+				return await RoleLimitAsync(management, actor, left, right, ct);
 			default:
 				var assign = operation == "ASSIGN";
 				if (onAccount)
@@ -255,6 +258,31 @@ public partial class Commands
 				};
 		}
 	}
+
+	/// <summary><c>@role/limit &lt;role&gt;=&lt;limit&gt; &lt;value|none|clear&gt;</c>: one of the input and output limits everyone assigned the role has.</summary>
+	private static async ValueTask<string> RoleLimitAsync(IRoleManagementService management, RoleActor actor, string slug, string text, CancellationToken ct)
+	{
+		var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+		if (words.Length != 2) return $"Usage: @role/limit {RoleUsage("LIMIT")}. See help @role.";
+		if (!ThrottleLimits.TryParseName(words[0], out var limit)) return ThrottleLimits.UnknownName(words[0]);
+		var clear = words[1].Equals("clear", StringComparison.OrdinalIgnoreCase);
+		uint value = 0;
+		if (!clear && !ThrottleLimits.TryParseValue(limit, words[1], out value)) return ThrottleLimits.ValueRule(limit);
+
+		var name = ThrottleLimits.NameOf(limit);
+		return Done(await management.EditRoleAsync(actor, slug, role =>
+			{
+				var limits = new Dictionary<string, uint>(role.Limits, StringComparer.OrdinalIgnoreCase);
+				if (clear) limits.Remove(name);
+				else limits[name] = value;
+				return Draft(role) with { Limits = limits };
+			}, ct),
+			role => clear ? $"Role {role.Name} no longer sets {name}." : $"Role {role.Name}: {ThrottleLimits.Describe(limit, value)}.");
+	}
+
+	private static string LimitList(SharpRole role) => string.Join(", ", ThrottleLimits.All
+		.Where(limit => role.Limits.ContainsKey(ThrottleLimits.NameOf(limit)))
+		.Select(limit => ThrottleLimits.Describe(limit, role.Limits[ThrottleLimits.NameOf(limit)])));
 
 	private async ValueTask<Result<AnySharpObject>> RoleTargetAsync(IMUSHCodeParser parser, AnySharpObject executor, string name)
 		=> await LocateService.LocateAndNotifyIfInvalidWithCallState(parser, executor, executor, name, LocateFlags.All) switch
@@ -314,6 +342,7 @@ public partial class Commands
 		"COLOR" => "<role>=<#rrggbb|none>",
 		"PRIORITY" => "<role>=<number>",
 		"ALLOW" or "DENY" or "CLEAR" => "<role>=<permission> [<permission> ...]",
+		"LIMIT" => "<role>=<limit> <value|none|clear>",
 		"ASSIGN" or "UNASSIGN" => "[/account] <object>=<role>",
 		"CREATE" => "<role>=<category>[/<display name>]",
 		"CATEGORY" => "<role>=<category>",

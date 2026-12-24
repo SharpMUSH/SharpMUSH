@@ -142,6 +142,9 @@ public record OutputSettingsMessage(IReadOnlyDictionary<string, string> AsciiTra
 	uint KeepAliveSeconds = 0, bool Pueblo = false, uint NegotiationWaitMilliseconds = 400,
 	int MaxPictureColumns = 200, int MaxPictureRows = 100)
 {
+	/// <summary>The most characters one line may have on a connection nobody is logged in on; 0 is no limit.</summary>
+	public int GuestInputLimit { get; init; }
+
 	/// <summary>The constructor published with plugin contract 3.0.0.</summary>
 	public OutputSettingsMessage(IReadOnlyDictionary<string, string> AsciiTranslations, string? MediaBaseUrl,
 		uint KeepAliveSeconds, bool Pueblo)
@@ -179,6 +182,12 @@ public record UpdatePlayerPreferencesMessage(
 /// Terminal negotiation remains attached to the connection and becomes authoritative again.
 /// </summary>
 public record ClearPlayerOutputPreferencesMessage(long Handle) : IHandleMessage;
+
+/// <summary>
+/// Carries the most characters one line may have from the player on a connection, so a longer one is refused where it
+/// arrives; null when nobody is logged in on it, which leaves <see cref="OutputSettingsMessage.GuestInputLimit"/>.
+/// </summary>
+public record UpdateInputLimitMessage(long Handle, int? Limit) : IHandleMessage;
 
 /// <summary>
 /// Carries a <c>SOCKSET colorstyle</c> pin to the socket owner, which is where output is actually

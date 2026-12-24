@@ -191,7 +191,9 @@ public partial class TelnetServer
 				{
 					await AnnounceTelnetIfNegotiatedAsync();
 					await held.PublishAsync(
-						() => server._publishEndpoint.Publish(new GMCPSignalMessage(handle, data.Package, data.Info), ct));
+						() => Refuses(data.Info.Length)
+							? PublishRefusalAsync(data.Info.Length)
+							: server._publishEndpoint.Publish(new GMCPSignalMessage(handle, data.Package, data.Info), ct));
 				})
 				.OnGMCPNegotiated(OnGmcpNegotiatedAsync)
 				.AddPlugin<MSSPProtocol>().WithMSSPConfig(() => server._mssp.Current)
@@ -286,12 +288,21 @@ public partial class TelnetServer
 			// deliver a line before RegisterAsync, and published then it carries no SessionId, so the
 			// engine skips its registration wait and parses it for a handle it does not know yet — the
 			// line is lost. The SessionId is read when the message goes out, after registration.
-			await held.PublishAsync(() => ConnectionInputPublisher.PublishAsync(server._publishEndpoint,
-				server._connectionService, server._logger, handle,
-				new TelnetInputMessage(handle, input, server._connectionService.Get(handle)?.SessionId), ct),
+			await held.PublishAsync(() => Refuses(input.Length)
+				? PublishRefusalAsync(input.Length)
+				: ConnectionInputPublisher.PublishAsync(server._publishEndpoint, server._connectionService, server._logger, handle,
+					new TelnetInputMessage(handle, input, server._connectionService.Get(handle)?.SessionId), ct),
 				// A blank line is still a queued message, so it counts too.
 				Math.Max(input.Length, 1));
 		}
+
+		private bool Refuses(int length)
+			=> server._connectionService.Get(handle)?.RefusesInput(length, server._settings?.GuestInputLimit ?? 0) == true;
+
+		/// <summary>Tells the game that something longer than the connection's input limit was not sent on.</summary>
+		private Task PublishRefusalAsync(int length)
+			=> ConnectionInputPublisher.PublishAsync(server._publishEndpoint, server._connectionService, server._logger, handle,
+				new InputRefusedMessage(handle, length, server._connectionService.Get(handle)?.SessionId), ct);
 
 		private async ValueTask OnTerminalTypesAsync(IReadOnlyList<string> terminalTypes)
 		{

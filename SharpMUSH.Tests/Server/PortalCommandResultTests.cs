@@ -1,3 +1,4 @@
+using SharpMUSH.Library.Throttling;
 using Mediator;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -48,8 +49,8 @@ public class PortalCommandResultTests
 		var options = Substitute.For<IOptionsWrapper<SharpMUSHOptions>>();
 		options.CurrentValue.Returns(ReadPennMushConfig.Create("Configuration/Testfile/mushcnf.dst"));
 		var service = new PortalCommandService(parser, scheduler, new CommandOutputCapture(), Substitute.For<IMediator>(),
-			Substitute.For<IPermissionService>(), options,
-			Options.Create(new PortalCommandOptions()), NullLogger<PortalCommandService>.Instance);
+			Substitute.For<IPermissionService>(), Options.Create(new PortalCommandOptions()), NullLogger<PortalCommandService>.Instance,
+			Throttling.ThrottleStub.With(EffectiveThrottles.Unlimited));
 
 		var outcome = await service.RunAsync("account-r", player, null, new PortalCommandRequest("@dig Signal hut", "%>"));
 

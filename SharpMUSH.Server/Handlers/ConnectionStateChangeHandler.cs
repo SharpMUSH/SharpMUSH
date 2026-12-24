@@ -15,7 +15,8 @@ public class ConnectionStateChangeHandler(
 	ILogger<ConnectionStateChangeHandler> logger,
 	IConnectionService connectionService,
 	IAttributeStore attributes,
-	IMessageBus messageBus)
+	IMessageBus messageBus,
+	Services.ConnectionThrottle throttle)
 	: INotificationHandler<ConnectionStateChangeNotification>
 {
 	public async ValueTask Handle(ConnectionStateChangeNotification notification, CancellationToken cancellationToken)
@@ -45,6 +46,7 @@ public class ConnectionStateChangeHandler(
 						// rendering the connect screen so negotiated terminal capabilities take over again.
 						await messageBus.Publish(
 							new ClearPlayerOutputPreferencesMessage(notification.Handle), cancellationToken);
+						await throttle.TellConnectionAsync(notification.Handle, null, cancellationToken);
 					}
 					break;
 
@@ -54,6 +56,7 @@ public class ConnectionStateChangeHandler(
 
 					if (notification.PlayerRef.HasValue)
 					{
+						await throttle.SyncAsync(notification.Handle, cancellationToken);
 						var localeAttrs = attributes.GetAttributeAsync(notification.PlayerRef.Value, ["LOCALE"], cancellationToken);
 						await foreach (var attr in localeAttrs)
 						{
