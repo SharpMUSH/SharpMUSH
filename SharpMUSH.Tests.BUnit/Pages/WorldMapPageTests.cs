@@ -215,6 +215,15 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 			false)
 		: new(1, left, bottom, right, top, [new(0, 0, "forest") { Name = "Lookout" }], [], false);
 
+	/// <summary>What the sailor has seen of the wilds; null when they are shown all of it.</summary>
+	public MapExploredDto? WildsExplored { get; set; }
+
+	/// <summary>What is marked as seen on the wilds, by character, empty for everyone; a character who is not here answers 404.</summary>
+	public Dictionary<string, MapMarksDto> WildsMarks { get; } = [];
+
+	/// <summary>How far characters see on the wilds, as whoever may edit it is told; null when it shows everyone every place.</summary>
+	public int? WildsExplore { get; set; }
+
 	/// <summary>Whether the viewer controls the wilds, so may plan changes to its places.</summary>
 	public bool WildsEditable { get; set; }
 
@@ -312,7 +321,13 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 			var query = System.Web.HttpUtility.ParseQueryString(request.RequestUri.Query);
 			if (query["level"] == "1" && LevelOneHeld is { } held) await held.Task;
 			return Json(WildsCells(int.Parse(query["level"]!), int.Parse(query["left"]!), int.Parse(query["bottom"]!),
-				int.Parse(query["right"]!), int.Parse(query["top"]!)));
+				int.Parse(query["right"]!), int.Parse(query["top"]!)) with
+			{ Explored = WildsExplored });
+		}
+		if (path == "api/maps/59/seen")
+		{
+			var character = System.Web.HttpUtility.ParseQueryString(request.RequestUri.Query)["character"] ?? "";
+			return WildsMarks.TryGetValue(character, out var marks) ? Json(marks) : new(HttpStatusCode.NotFound);
 		}
 		if (path == "api/maps/59/pictures")
 		{
@@ -343,7 +358,7 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 			"api/maps/56" => Json(FarMap),
 			"api/maps/57" => Json(ShoreMap),
 			"api/maps/58" => Json(PierMap),
-			"api/maps/59" => Json(WildsMap with { CanEdit = WildsEditable, Tiles = WildsTiles }),
+			"api/maps/59" => Json(WildsMap with { CanEdit = WildsEditable, Tiles = WildsTiles, Sight = WildsEditable ? new(null, null) { Explore = WildsExplore } : null }),
 			"api/maps/62" => Json(SteppeMap with { CanEdit = WildsEditable }),
 			"api/maps/63" => Json(FenMap with { CanEdit = WildsEditable }),
 			"api/maps/64" => Json(DownsMap with { CanEdit = WildsEditable }),
@@ -1412,6 +1427,68 @@ public class WorldMapPageTests : TrackingBunitContext
 			"""@world/data/merge #59/0,1,0={"render":{"hidden":true}}""",
 			"@world/paint #59/0,1,0=forest",
 		]).Because("the paint box starts on the place chosen, with its terrain");
+	}
+
+	[Test]
+	public async Task ACharacterIsShownWhichPlacesTheyHaveNotSeenAndWhichAreOutOfView()
+	{
+		Arrange();
+		_api.WildsExplored = new([new(3, -2, 2), new(2, 0, 0)], [new(1, 0, 0)]);
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+		cut.WaitForAssertion(() => cut.Find(".map-room--place"));
+
+		await Assert.That(cut.Find(".map-unexplored").GetAttribute("d")!.Count(letter => letter == 'M')).IsEqualTo(2).Because("a row of places is one shape");
+		await Assert.That(cut.FindAll(".map-remembered").Count).IsEqualTo(1);
+		await Assert.That(cut.Find(".map-legend").TextContent).Contains("NavMapUnexplored").And.Contains("NavMapRemembered");
+
+		await cut.Find(".map-room--place").ClickAsync();
+		await Assert.That(cut.Find(".map-place-remembered").TextContent).IsEqualTo("NavMapRememberedHere");
+	}
+
+	[Test]
+	public async Task AMapThatShowsAllItsPlacesSaysNothingOfExploring()
+	{
+		Arrange();
+		_api.WildsEditable = true;
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+		cut.WaitForAssertion(() => cut.Find(".map-room--place"));
+		await Press(cut, "NavMapEdit");
+
+		await Assert.That(cut.FindAll(".map-unexplored, .map-remembered, #map-seen-title")).IsEmpty();
+	}
+
+	[Test]
+	public async Task ABuilderShadesAndChangesWhatACharacterHasSeen()
+	{
+		Arrange();
+		(_api.WildsEditable, _api.WildsExplore) = (true, 3);
+		(_api.WildsMarks[""], _api.WildsMarks["Ash"]) = (new([]), new([new(0, 0, 1)]));
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+		cut.WaitForAssertion(() => cut.Find(".map-room--place"));
+		await Press(cut, "NavMapEdit");
+		cut.WaitForAssertion(() => cut.Find("#map-seen-title"));
+		await Assert.That(cut.FindAll(".map-unexplored")).IsEmpty();
+
+		async Task Name(string name)
+		{
+			var field = cut.FindComponents<MudBlazor.MudTextField<string>>().Single(each => each.Instance.Label == "NavMapSeenCharacter");
+			await cut.InvokeAsync(() => field.Instance.ValueChanged.InvokeAsync(name));
+		}
+		bool Unseen(int x, int y) => cut.FindComponent<MapCanvas>().Instance.Explored!.Unexplored.Any(run => run.Y == y && x >= run.From && x <= run.To);
+
+		await Name("Ash");
+		var shade = cut.FindComponents<MudBlazor.MudCheckBox<bool>>().Single(field => field.Instance.Label!.StartsWith("NavMapSeenShade", StringComparison.Ordinal));
+		await shade.Find("input").ChangeAsync(true);
+		cut.WaitForAssertion(() => cut.Find(".map-unexplored--shaded"));
+		await Assert.That((Unseen(1, 0), Unseen(2, 0))).IsEqualTo((false, true));
+
+		await Press(cut, "NavMapSeenMark");
+		await Assert.That(cut.FindAll(".map-unexplored")).IsEmpty().Because("the plan marks the whole map as seen");
+		await Assert.That(await CommandsAsync(cut)).IsEquivalentTo(["@world/reveal #59=Ash"]);
+		await Press(cut, "NavMapBackToMap");
+
+		await Name("Nobody");
+		cut.WaitForAssertion(() => { if (!cut.Markup.Contains("NavMapSeenNoOne")) throw new InvalidOperationException("The field does not say there is no such character."); });
 	}
 
 	[Test]

@@ -269,6 +269,22 @@ public class TileDrawingTests
 	}
 
 	[Test]
+	public async Task NothingStandsOnAPlaceDrawnBare()
+	{
+		var set = await TileMapFixture.SmoothAsync();
+		var lattice = TileLattice.For(MapSpaces.Square, set.Side)!;
+		var grid = TileGrid.Around(set, lattice, -64, -64, 128, 128);
+		grid[0, 0] = grid[2, 0] = set.Code("village");
+		grid.Bare.Add((0, 0));
+
+		var ground = TileDrawing.Draw(set, lattice, grid, 0, -64, -64, 128, 128);
+		var (x, y) = lattice.Centre(0, 0);
+		await Assert.That(TileDrawing.Things(set, lattice, grid, 0, -128, -128, 256, 256).Count()).IsEqualTo(1);
+		await Assert.That(Painted(ground, x + 64, y + 64).Alpha).IsEqualTo((byte)255).Because("its ground is still drawn");
+		await Assert.That(Painted(ground, x + 64, y + 64).Colour).IsNotEqualTo(TileMapFixture.House);
+	}
+
+	[Test]
 	public async Task WhatStandsOnTheGroundMayComeApartFromIt()
 	{
 		var set = await TileMapFixture.SmoothAsync();

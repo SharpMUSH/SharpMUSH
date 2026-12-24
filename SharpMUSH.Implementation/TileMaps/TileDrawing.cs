@@ -512,16 +512,16 @@ public abstract class TileDrawing
 				TileNoise.Mod(x + TileNoise.At(_seed, ox, oy, TileNoise.Phase) % 2, 4)));
 	}
 
-	/// <summary>What a place is, or -1 for one that an item stands on.</summary>
+	/// <summary>What a place is, or -1 for one that an item stands on or that is drawn as ground alone.</summary>
 	private int Bare(int x, int y) => Taken().Contains((x, y)) ? -1 : _grid[x, y];
 
 	private HashSet<(int X, int Y)>? _taken;
 
-	/// <summary>The places items stand on: each its own, and those to its sides that a wide one covers more than a little of.</summary>
+	/// <summary>The places nothing of their ground's stands on: those drawn bare, those with an item, and those to its sides that a wide one covers more than a little of.</summary>
 	private HashSet<(int X, int Y)> Taken()
 	{
 		if (_taken is not null) return _taken;
-		_taken = [.. _grid.Items.Keys];
+		_taken = [.. _grid.Items.Keys, .. _grid.Bare];
 		foreach (var ((x, y), item) in _grid.Items)
 		{
 			var half = _set.Loans[item].Covers[0].Width / 2 - _side / 4;

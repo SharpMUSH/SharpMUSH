@@ -11316,6 +11316,81 @@
   <data name="NavMapWallsHintNone" xml:space="preserve">
     <value>Klik på et sted for at redigere det, eller vælg et ikon for at tegne vægge.</value>
   </data>
+  <data name="NavMapRememberedHere" xml:space="preserve">
+    <value>Din figur har set dette sted, men kan ikke se det herfra. Kortet viser ikke, hvem der er der.</value>
+  </data>
+  <data name="NavMapUnexplored" xml:space="preserve">
+    <value>Aldrig set</value>
+  </data>
+  <data name="NavMapRemembered" xml:space="preserve">
+    <value>Set før, ikke synligt nu</value>
+  </data>
+  <data name="NavMapSeen" xml:space="preserve">
+    <value>Udforsket land</value>
+  </data>
+  <data name="NavMapSeenNote" xml:space="preserve">
+    <value>Dette kort viser kun hver figur de steder, de har set. Her kan du ændre, hvilke steder det er. Folk, der kan redigere kortet, ser altid det hele.</value>
+  </data>
+  <data name="NavMapSeenCharacter" xml:space="preserve">
+    <value>Figur</value>
+  </data>
+  <data name="NavMapSeenCharacterHelp" xml:space="preserve">
+    <value>Lad feltet være tomt for at ændre, hvad der vises for alle.</value>
+  </data>
+  <data name="NavMapSeenShade" xml:space="preserve">
+    <value>Skyg de steder, {0} ikke har set</value>
+  </data>
+  <data name="NavMapSeenShadeAll" xml:space="preserve">
+    <value>Skyg de steder, der ikke vises for alle</value>
+  </data>
+  <data name="NavMapSeenPlaces" xml:space="preserve">
+    <value>Steder</value>
+  </data>
+  <data name="NavMapSeenWhole" xml:space="preserve">
+    <value>Hele kortet</value>
+  </data>
+  <data name="NavMapSeenPart" xml:space="preserve">
+    <value>Et rektangel af steder på dette niveau</value>
+  </data>
+  <data name="NavMapSeenMark" xml:space="preserve">
+    <value>Markér som set</value>
+  </data>
+  <data name="NavMapSeenUnmark" xml:space="preserve">
+    <value>Markér som ikke set</value>
+  </data>
+  <data name="NavMapSeenFrom" xml:space="preserve">
+    <value>Kopiér fra</value>
+  </data>
+  <data name="NavMapSeenFromHelp" xml:space="preserve">
+    <value>Angiv en figur. {0} ser så også alle de steder, den figur har set.</value>
+  </data>
+  <data name="NavMapSeenCopy" xml:space="preserve">
+    <value>Kopiér</value>
+  </data>
+  <data name="NavMapSeenNoOne" xml:space="preserve">
+    <value>Der er ingen figur ved navn {0}.</value>
+  </data>
+  <data name="NavMapSettingsExplore" xml:space="preserve">
+    <value>Hvor langt figurer ser</value>
+  </data>
+  <data name="NavMapSettingsExploreHelp" xml:space="preserve">
+    <value>Antallet af steder, en figur kan se i hver retning, fra 1 til 20. Når det er angivet, viser kortet kun hver figur de steder, de har set. Lad feltet være tomt for at vise alle hele kortet.</value>
+  </data>
+  <data name="NavMapPlanReveal" xml:space="preserve">
+    <value>Markér som set af {0}: {1}</value>
+  </data>
+  <data name="NavMapPlanRevealAll" xml:space="preserve">
+    <value>Vis for alle: {1}</value>
+  </data>
+  <data name="NavMapPlanForget" xml:space="preserve">
+    <value>Markér som ikke set af {0}: {1}</value>
+  </data>
+  <data name="NavMapPlanForgetAll" xml:space="preserve">
+    <value>Vis ikke længere for alle: {1}</value>
+  </data>
+  <data name="NavMapPlanShare" xml:space="preserve">
+    <value>Kopiér det, {1} har set, til {0}</value>
+  </data>
   <data name="NavMapWallsHintLine" xml:space="preserve">
     <value>{0}: træk langs linjerne mellem stederne, eller klik på en linje.</value>
   </data>

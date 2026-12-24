@@ -70,6 +70,10 @@ Two version numbers matter:
   with a switch between those the player sees, outlines places that differ in another, and fades people who are only
   there. Players walk in the realities they are present in. Map editing says which reality changes go to, `+map` and
   `mapdraw()` draw the one the player chose, and the world functions take `<map>/<reality>`. See `help world realities`.
+- Explored land on World maps. With ``MAP`EXPLORE`` set on it, a map shows each character only the places they have seen, in
+  the portal and in the world functions. Places are marked as seen as characters walk. `@world/reveal`, `@world/forget` and
+  `@world/share` change the marks, for characters or for everyone, and `worldexplored()` tells what a character has seen. Edit
+  map has all of this too. See `help world explored`.
 - Line of sight on World maps. Terrain types can block the view and have a ground height, and walls block the view by
   default. `@world/sight` makes a window or a curtain on one side of a place. Each reality can have its own settings.
   `worldsight()` lists the places that can be seen from a place, and `worldline()` checks whether one place can be seen from

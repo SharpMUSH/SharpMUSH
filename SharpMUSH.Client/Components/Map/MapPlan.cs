@@ -28,6 +28,18 @@ public sealed record MapChange(string Key, MapChangeKind Kind, string Room, stri
 
 	/// <summary>What it does to the sides of places.</summary>
 	public IReadOnlyList<MapSideChange> Sides { get; init; } = [];
+
+	/// <summary>For places marked as seen or not seen, which: a box on one level, or null for the whole map.</summary>
+	public MapSeenBox? Seen { get; init; }
+}
+
+/// <summary>The places from (<paramref name="Left"/>, <paramref name="Bottom"/>) to (<paramref name="Right"/>, <paramref name="Top"/>) on one level.</summary>
+public sealed record MapSeenBox(int Level, int Left, int Bottom, int Right, int Top)
+{
+	public bool Holds(int level, int x, int y) => level == Level && x >= Left && x <= Right && y >= Bottom && y <= Top;
+
+	/// <summary>The box as <c>@world</c> takes it.</summary>
+	public string Text => Left == Right && Bottom == Top ? $"{Left},{Bottom},{Level}" : $"{Left},{Bottom},{Level}:{Right},{Top}";
 }
 
 /// <summary>A change to one side of a place.</summary>
@@ -66,6 +78,9 @@ public enum MapChangeKind
 	Link,
 	Unlink,
 	Item,
+	Reveal,
+	Forget,
+	Share,
 }
 
 /// <summary>
@@ -456,6 +471,75 @@ public sealed partial class MapPlan(MapDto map)
 
 	/// <summary>Whether the map's locked sides can be seen through, <see cref="MapSight.Clear"/> or <see cref="MapSight.Blocked"/>.</summary>
 	public void SetLockSight(string sight) => SetMap("sight:lock", MapSight.LockAttribute, sight);
+
+	/// <summary>
+	/// How many places far characters see, on a map that shows each of them only the places they have seen; null shows everyone every place.
+	/// </summary>
+	public void SetExplore(int? places) =>
+		SetMap("explore", MapSight.ExploreAttribute, places is { } far ? Math.Clamp(far, 1, MapSight.MostExplore).ToString(CultureInfo.InvariantCulture) : Cleared(""));
+
+	/// <summary>
+	/// Marks <paramref name="places"/> (null for the whole map) as seen or not seen by <paramref name="character"/>, or for everyone when that is empty.
+	/// </summary>
+	public void Mark(string character, MapSeenBox? places, bool seen)
+	{
+		var (land, who) = (places is null ? Land : $"{Land}/{places.Text}", character.Length == 0 ? "" : $"pmatch({character})");
+		var one = places is null ? null : $"worldexplored({Land},{who},{places.Left} {places.Bottom} {places.Level})";
+		// A place that is no longer marked still counts as seen while the character sees it, or when it is marked for everyone.
+		var check = (seen, one) switch
+		{
+			(true, { } place) => place,
+			(true, null) => $"eq(worldexplored({Land},{who},count),worldexplored({Land},{who},total))",
+			(false, { } place) => $"t(member(0 1,{place}))",
+			_ => $"isint(worldexplored({Land},{who}))",
+		};
+		Upsert(new($"seen:{++_next}", seen ? MapChangeKind.Reveal : MapChangeKind.Forget, Map.Map.Id, character,
+			[new($"@world/{(seen ? "reveal" : "forget")} {land}{(character.Length == 0 ? "" : $"={character}")}", check, "1")])
+		{ Other = places?.Text, Seen = places, Reality = Reality });
+	}
+
+	/// <summary>Marks every place <paramref name="from"/> has seen as seen by <paramref name="to"/> too.</summary>
+	public void ShareSeen(string from, string to) =>
+		Upsert(new($"seen:{++_next}", MapChangeKind.Share, Map.Map.Id, to,
+			[new($"@world/share {Land}={from},{to}", $"isint(worldexplored({Land},pmatch({to})))", "1")])
+		{ Other = from, Reality = Reality });
+
+	/// <summary>
+	/// The places of <paramref name="cells"/> that <paramref name="character"/> (empty for everyone) will not have seen once the plan has run, from the places
+	/// marked for them, <paramref name="own"/>, and for everyone, <paramref name="common"/>. What another character shares is known only once it is applied.
+	/// </summary>
+	public MapExploredDto Unseen(MapCellsDto cells, string character, MapMarksDto own, MapMarksDto common)
+	{
+		var (theirs, all) = (Places(own), Places(common));
+		foreach (var change in _changes.Where(change => change.Kind is MapChangeKind.Reveal or MapChangeKind.Forget && (change.Reality is null || change.Reality == Reality)))
+		{
+			var marks = change.Name.Length == 0 ? all : string.Equals(change.Name, character, StringComparison.OrdinalIgnoreCase) ? theirs : null;
+			if (marks is null) continue;
+			for (var y = cells.Bottom; y <= cells.Top; y++)
+			{
+				for (var x = cells.Left; x <= cells.Right; x++)
+				{
+					if (change.Seen is { } box && !box.Holds(cells.Level, x, y)) continue;
+					if (change.Kind == MapChangeKind.Reveal) marks.Add((x, y));
+					else marks.Remove((x, y));
+				}
+			}
+		}
+		var unseen = new List<MapRunDto>();
+		for (var y = cells.Top; y >= cells.Bottom; y--)
+		{
+			for (var x = cells.Left; x <= cells.Right; x++)
+			{
+				if (theirs.Contains((x, y)) || all.Contains((x, y))) continue;
+				if (unseen.Count > 0 && unseen[^1] is var last && last.Y == y && last.To == x - 1) unseen[^1] = last with { To = x };
+				else unseen.Add(new(y, x, x));
+			}
+		}
+		return new(unseen, []);
+
+		static HashSet<(int X, int Y)> Places(MapMarksDto marks) =>
+			[.. marks.Seen.SelectMany(run => Enumerable.Range(run.From, run.To - run.From + 1).Select(x => (x, run.Y)))];
+	}
 
 	private const string OwnPaletteKey = "palettes:", EffectKey = "effects:", OwnPictureKey = "pictures:";
 
@@ -1013,6 +1097,7 @@ public sealed partial class MapPlan(MapDto map)
 			Sight = Map.Sight is { } sight
 				? new(Changed("map:sight:wall") is { } wall ? NullIfEmpty(Own(Value(wall))) : sight.Wall,
 					Changed("map:sight:lock") is { } locked ? NullIfEmpty(Own(Value(locked))) : sight.Lock)
+				{ Explore = Changed("map:explore") is { } explore ? MapSight.Explore(Own(Value(explore))) : sight.Explore }
 				: null,
 		};
 	}

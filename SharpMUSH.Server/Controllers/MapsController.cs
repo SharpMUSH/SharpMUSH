@@ -101,6 +101,22 @@ public class MapsController(
 		};
 	}
 
+	/// <summary>Which places of a window one character has seen, or are marked as seen for everyone when none is named, for whoever controls the map.</summary>
+	[HttpGet("{dbref:int}/seen")]
+	public async Task<IActionResult> GetSeen(int dbref, [FromQuery] int level, [FromQuery] int left, [FromQuery] int bottom,
+		[FromQuery] int right, [FromQuery] int top, [FromQuery] string? character = null, [FromQuery] string? reality = null, CancellationToken ct = default)
+	{
+		if (await User.ResolveExecutorAsync(projection, ct) is not { } viewer) return Unauthorized();
+		var window = new MapWindow(level, left, bottom, right, top);
+		if (right < left || top < bottom || window.Cells > MapWindow.MaxCells) return BadRequest(WindowError);
+		Response.Headers.CacheControl = "no-store";
+		return await Reader.MarksAsync(viewer, dbref, window, character?.Trim() ?? "", ct, asked: reality) switch
+		{
+			MapMarksDto marks => Ok(marks),
+			SharpMUSH.Library.DiscriminatedUnions.NotFound => NotFound(new ApiErrorDto($"#{dbref} is not a map you control, or there is no such character."))
+		};
+	}
+
 	/// <summary>Whether a window's pictures can be drawn: a place a million and more out is a pixel no number holds, at some sizes.</summary>
 	private static bool Drawn(MapWindow window)
 	{

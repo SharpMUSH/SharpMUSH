@@ -121,9 +121,25 @@ public static class WorldFunctions
 	/// The places from (left, bottom) to (right, top) argument 3 names: on one level, or seen from above on the levels
 	/// <c>&lt;low&gt;:&lt;high&gt;</c>. Reads their records only when one of <paramref name="fields"/> needs them.
 	/// </summary>
-	private static WorldView View(Reading reading, WorldLevels levels, WorldFieldList<WorldPlaceField>? fields, int left, int bottom, int right, int top) =>
+	private static async ValueTask<WorldView> ViewAsync(IMUSHCodeParser parser, Reading reading, WorldLevels levels, WorldFieldList<WorldPlaceField>? fields,
+		int left, int bottom, int right, int top) =>
 		new(reading.Store, reading.Land, reading.Record, reading.Examine, levels, left, bottom, right, top,
-			fields is not null && fields.Fields.Any(WorldPlaceFields.NeedsRecords));
+			fields is not null && fields.Fields.Any(WorldPlaceFields.NeedsRecords), await KnownAsync(parser, reading, levels, left, bottom, right, top));
+
+	/// <summary>What the executor knows of a window of a map they explore, by level; null when it shows them everything.</summary>
+	private static async ValueTask<IReadOnlyDictionary<int, WorldKnown>?> KnownAsync(IMUSHCodeParser parser, Reading reading, WorldLevels levels,
+		int left, int bottom, int right, int top)
+	{
+		var explored = parser.ServiceProvider.GetRequiredService<WorldExplored>();
+		if (reading.Examine || await explored.RadiusAsync(reading.Map, reading.Land.Reality) is null) return null;
+		var executor = await WorldMaps.ExecutorAsync(parser);
+		var known = new Dictionary<int, WorldKnown>();
+		foreach (var level in reading.Record.Levels.Where(level => level >= levels.Low && level <= levels.High))
+		{
+			if (await explored.KnownAsync(executor, reading.Map, reading.Land.Reality, level, left, bottom, right, top) is { } on) known[level] = on;
+		}
+		return known;
+	}
 
 	/// <summary>What <paramref name="field"/> gives where nothing is painted: nothing, or for the character drawn, a space.</summary>
 	private static string Blank(WorldPlaceField field) => field == WorldPlaceField.Char ? " " : "";
@@ -132,6 +148,7 @@ public static class WorldFunctions
 	private static async ValueTask<WorldValue> FieldAsync(IMUSHCodeParser parser, Reading reading, WorldView view, WorldPosition at,
 		WorldPlaceField field)
 	{
+		if (!view.Knows(at)) return Blank(field);
 		// A place may be named, or given data and ways, before it is painted.
 		if (field == WorldPlaceField.Name) return view.Place(at)?.Name ?? "";
 		if (field == WorldPlaceField.Ways) return PlaceWays(reading, at);
@@ -307,7 +324,7 @@ public static class WorldFunctions
 			if (Position(parser) is not { } at) return new CallState(BadPlace);
 			if (WorldFieldList<WorldPlaceField>.Parse(Arg(parser, 4), WorldPlaceField.Type, WorldPlaceFields.All) is not { } fields)
 				return new CallState(BadField);
-			var view = View(reading, new WorldLevels(at.Z, at.Z), fields, at.X, at.Y, at.X, at.Y);
+			var view = await ViewAsync(parser, reading, new WorldLevels(at.Z, at.Z), fields, at.X, at.Y, at.X, at.Y);
 			var values = await ValuesAsync(parser, reading, view, at, fields);
 			// Nothing painted is not closed, and its room has no place to stay on.
 			var told = values.Select(entry => (entry.Field, !fields.Json && entry is { Field: WorldPlaceField.Closed or WorldPlaceField.Permanent, Value: string }
@@ -336,7 +353,7 @@ public static class WorldFunctions
 				return new CallState(BadField);
 
 			if (TooMany(levels, width)) return new CallState(BadLevels);
-			var view = View(reading, levels, fields, start.X, start.Y, start.X + width - 1, start.Y);
+			var view = await ViewAsync(parser, reading, levels, fields, start.X, start.Y, start.X + width - 1, start.Y);
 			var (y, columns) = (start.Y, Enumerable.Range(start.X, width));
 			if (fields.Json)
 				return await LayersJsonAsync(parser, view, levels, async (layer, left) =>
@@ -502,9 +519,18 @@ public static class WorldFunctions
 				_ => way.To.ToString(),
 			}))], 7);
 
-			ValueTask<WorldWay> WayAsync(Reading land) => direction is not null
-				? WorldWays.WayAsync(land.Store, land.Record, land.Legend, land.Land, land.Examine, at, direction, unlock)
-				: WorldWays.LinkAsync(land.Store, land.Record, land.Legend, land.Land, land.Examine, at, Arg(parser, 4), unlock);
+			async ValueTask<WorldWay> WayAsync(Reading land)
+			{
+				var way = direction is not null
+					? await WorldWays.WayAsync(land.Store, land.Record, land.Legend, land.Land, land.Examine, at, direction, unlock)
+					: await WorldWays.LinkAsync(land.Store, land.Record, land.Legend, land.Land, land.Examine, at, Arg(parser, 4), unlock);
+				// The ways out of a place the reader has never seen are not told, nor a graph map's way to one.
+				return await KnowsAsync(land, at) && (!graph || await KnowsAsync(land, way.To)) ? way : way with { State = WorldWayState.None, Reason = null };
+			}
+
+			async ValueTask<bool> KnowsAsync(Reading land, WorldPosition place) =>
+				await KnownAsync(parser, land, new WorldLevels(place.Z, place.Z), place.X, place.Y, place.X, place.Y) is not { } known
+				|| (known.GetValueOrDefault(place.Z)?.Holds(place.X, place.Y) ?? false);
 		});
 
 	/// <summary>
@@ -566,7 +592,7 @@ public static class WorldFunctions
 			}
 
 			if (TooMany(levels, (2 * radius + 1) * (2 * radius + 1))) return new CallState(BadLevels);
-			var view = View(reading, levels, fields, at.X - radius, at.Y - radius, at.X + radius, at.Y + radius);
+			var view = await ViewAsync(parser, reading, levels, fields, at.X - radius, at.Y - radius, at.X + radius, at.Y + radius);
 			if (fields is { Json: true })
 				return await LayersJsonAsync(parser, view, levels, async (layer, left) =>
 					left.Take(mark.Length) ? await RowsJsonAsync(parser, reading, layer, at, radius, mark, fields, left) : null);
@@ -722,9 +748,10 @@ public static class WorldFunctions
 		var seen = new Dictionary<(int X, int Y), (Reading Land, WorldView View)>();
 		foreach (var land in lands)
 		{
-			var view = SightView(land, at.Z, at.X - radius, at.Y - radius, at.X + radius, at.Y + radius);
+			var view = await SightViewAsync(parser, land, at.Z, at.X - radius, at.Y - radius, at.X + radius, at.Y + radius);
+			if (!view.Knows(at)) continue;
 			var sight = await view.SightAsync(land.Legend, at.Z);
-			foreach (var place in sight.From(at.X, at.Y, radius).Where(place => land.Record.Type(view.Cell(new WorldPosition(place.X, place.Y, at.Z)).Terrain) is not null))
+			foreach (var place in sight.From(at.X, at.Y, radius).Where(place => view.Knows(new(place.X, place.Y, at.Z)) && land.Record.Type(view.Cell(new WorldPosition(place.X, place.Y, at.Z)).Terrain) is not null))
 				seen.TryAdd(place, (land, view));
 		}
 
@@ -774,7 +801,8 @@ public static class WorldFunctions
 			MapSightLine? found = null;
 			foreach (var land in from.Z == to.Z ? lands : [])
 			{
-				var view = SightView(land, from.Z, Math.Min(from.X, to.X), Math.Min(from.Y, to.Y), Math.Max(from.X, to.X), Math.Max(from.Y, to.Y));
+				var view = await SightViewAsync(parser, land, from.Z, Math.Min(from.X, to.X), Math.Min(from.Y, to.Y), Math.Max(from.X, to.X), Math.Max(from.Y, to.Y));
+				if (!view.Knows(from) || !view.Knows(to)) continue;
 				var line = (await view.SightAsync(land.Legend, from.Z)).Line(from.X, from.Y, to.X, to.Y);
 				if (line.Clear || found is null) found = line;
 				if (line.Clear) break;
@@ -789,8 +817,12 @@ public static class WorldFunctions
 		});
 
 	/// <summary>The places a line or a look needs, with their records, and one more all round: the front of a wood may be just outside.</summary>
-	private static WorldView SightView(Reading land, int level, int left, int bottom, int right, int top) =>
-		new(land.Store, land.Land, land.Record, land.Examine, new WorldLevels(level, level), left - 1, bottom - 1, right + 1, top + 1, records: true);
+	private static async ValueTask<WorldView> SightViewAsync(IMUSHCodeParser parser, Reading land, int level, int left, int bottom, int right, int top)
+	{
+		var levels = new WorldLevels(level, level);
+		return new(land.Store, land.Land, land.Record, land.Examine, levels, left - 1, bottom - 1, right + 1, top + 1, records: true,
+			await KnownAsync(parser, land, levels, left, bottom, right, top));
+	}
 
 	/// <summary>A place in one argument: <c>x y</c> or <c>x y z</c>, or with commas as <c>worldplace()</c> gives it.</summary>
 	private static WorldPosition? GivenPlace(IMUSHCodeParser parser, int index) =>
@@ -820,6 +852,50 @@ public static class WorldFunctions
 			default: return new Seen(given);
 		}
 	}
+
+	/// <summary>What <c>worldexplored()</c> tells of how much of a map someone has seen.</summary>
+	private enum ExploredField { Count, Total, Percent }
+
+	/// <summary>
+	/// worldexplored(&lt;map&gt;[, &lt;character&gt;[, &lt;place or fields&gt;[, &lt;osep&gt;]]]): of a map its characters explore, whether one (the
+	/// executor when left out) knows a place, in any reality they perceive the map in: 1 or 0. Without a place, how many of its painted places they have
+	/// explored (<c>count</c>, the default), how many there are (<c>total</c>) or how much that is, in whole percent (<c>percent</c>), in the reality given with the map
+	/// or the one drawn for them. A map that shows all its land is known whole.
+	/// </summary>
+	[SharpFunction(Name = "worldexplored", MinArgs = 1, MaxArgs = 4, Flags = FunctionFlags.Regular,
+		ParameterNames = ["map", "character", "place|fields", "osep"])]
+	public static ValueTask<CallState> WorldExploredBy(IMUSHCodeParser parser, SharpFunctionAttribute _2) =>
+		ReadAsync(parser, async reading =>
+		{
+			var someone = await SomeoneAsync(parser, reading, 1);
+			if (someone is CallState refusal) return refusal;
+			if (someone is not AnySharpObject character) return new CallState(ErrorMessages.Returns.PermissionDenied);
+			var explored = parser.ServiceProvider.GetRequiredService<WorldExplored>();
+			if (GivenPlace(parser, 2) is { } at)
+			{
+				var realities = reading.Land.Reality is { } one ? [one] : await explored.SeenInAsync(character.Object().DBRef, reading.Map.Object().DBRef);
+				foreach (var reality in realities)
+				{
+					if (await explored.KnownAsync(character, reading.Map, reality, at.Z, at.X, at.Y, at.X, at.Y) is not { } known || known.Holds(at.X, at.Y))
+						return new CallState("1");
+				}
+				return new CallState("0");
+			}
+			if (WorldFieldList<ExploredField>.Parse(Arg(parser, 2), ExploredField.Count) is not { } fields) return new CallState(BadField);
+			var land = reading.Land.Reality is not null ? reading.Land : reading.Land with
+			{
+				Reality = (await MapRealityChoice.OfAsync(parser.ServiceProvider.GetRequiredService<IRealityLayers>(),
+					parser.ServiceProvider.GetRequiredService<IAttributeService>(), character, reading.Map)).Shown,
+			};
+			var total = reading.Store.CountPainted(land);
+			var count = await explored.RadiusAsync(reading.Map, land.Reality) is null ? total : await explored.CountAsync(character, land);
+			return Result(parser, fields, [.. fields.Fields.Select(field => (field, (WorldValue)(int)(field switch
+			{
+				ExploredField.Count => count,
+				ExploredField.Total => total,
+				_ => total == 0 ? 0 : count * 100L / total,
+			})))], 3);
+		});
 
 	/// <summary>
 	/// worldroom(&lt;map&gt;, &lt;x&gt;, &lt;y&gt;[, &lt;z&gt;]), or worldroom(&lt;map&gt;, &lt;x&gt;,&lt;y&gt;,&lt;z&gt;) with the

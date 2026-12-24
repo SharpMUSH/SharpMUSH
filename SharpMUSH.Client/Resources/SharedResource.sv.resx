@@ -11316,6 +11316,81 @@
   <data name="NavMapWallsHintNone" xml:space="preserve">
     <value>Klicka på en plats för att redigera den eller välj en ikon för att rita väggar.</value>
   </data>
+  <data name="NavMapRememberedHere" xml:space="preserve">
+    <value>Din rollfigur har sett den här platsen men ser den inte härifrån. Kartan visar inte vem som är där.</value>
+  </data>
+  <data name="NavMapUnexplored" xml:space="preserve">
+    <value>Aldrig sedd</value>
+  </data>
+  <data name="NavMapRemembered" xml:space="preserve">
+    <value>Sedd tidigare, inte synlig nu</value>
+  </data>
+  <data name="NavMapSeen" xml:space="preserve">
+    <value>Utforskat land</value>
+  </data>
+  <data name="NavMapSeenNote" xml:space="preserve">
+    <value>Den här kartan visar varje rollfigur bara de platser den har sett. Här kan du ändra vilka det är. De som får redigera kartan ser alltid hela.</value>
+  </data>
+  <data name="NavMapSeenCharacter" xml:space="preserve">
+    <value>Rollfigur</value>
+  </data>
+  <data name="NavMapSeenCharacterHelp" xml:space="preserve">
+    <value>Lämna tomt för att ändra vad som visas för alla.</value>
+  </data>
+  <data name="NavMapSeenShade" xml:space="preserve">
+    <value>Skugga platserna som {0} inte har sett</value>
+  </data>
+  <data name="NavMapSeenShadeAll" xml:space="preserve">
+    <value>Skugga platserna som inte visas för alla</value>
+  </data>
+  <data name="NavMapSeenPlaces" xml:space="preserve">
+    <value>Platser</value>
+  </data>
+  <data name="NavMapSeenWhole" xml:space="preserve">
+    <value>Hela kartan</value>
+  </data>
+  <data name="NavMapSeenPart" xml:space="preserve">
+    <value>En rektangel av platser på den här nivån</value>
+  </data>
+  <data name="NavMapSeenMark" xml:space="preserve">
+    <value>Markera som sedda</value>
+  </data>
+  <data name="NavMapSeenUnmark" xml:space="preserve">
+    <value>Markera som inte sedda</value>
+  </data>
+  <data name="NavMapSeenFrom" xml:space="preserve">
+    <value>Kopiera från</value>
+  </data>
+  <data name="NavMapSeenFromHelp" xml:space="preserve">
+    <value>Ange en rollfigur. {0} ser då också alla platser som den rollfiguren har sett.</value>
+  </data>
+  <data name="NavMapSeenCopy" xml:space="preserve">
+    <value>Kopiera</value>
+  </data>
+  <data name="NavMapSeenNoOne" xml:space="preserve">
+    <value>Det finns ingen rollfigur som heter {0}.</value>
+  </data>
+  <data name="NavMapSettingsExplore" xml:space="preserve">
+    <value>Hur långt rollfigurer ser</value>
+  </data>
+  <data name="NavMapSettingsExploreHelp" xml:space="preserve">
+    <value>Antalet platser en rollfigur ser åt varje håll, från 1 till 20. När det är angivet visar kartan varje rollfigur bara de platser den har sett. Lämna tomt för att visa hela kartan för alla.</value>
+  </data>
+  <data name="NavMapPlanReveal" xml:space="preserve">
+    <value>Markera som sedda av {0}: {1}</value>
+  </data>
+  <data name="NavMapPlanRevealAll" xml:space="preserve">
+    <value>Visa för alla: {1}</value>
+  </data>
+  <data name="NavMapPlanForget" xml:space="preserve">
+    <value>Markera som inte sedda av {0}: {1}</value>
+  </data>
+  <data name="NavMapPlanForgetAll" xml:space="preserve">
+    <value>Sluta visa för alla: {1}</value>
+  </data>
+  <data name="NavMapPlanShare" xml:space="preserve">
+    <value>Kopiera det {1} har sett till {0}</value>
+  </data>
   <data name="NavMapWallsHintLine" xml:space="preserve">
     <value>{0}: dra längs linjerna mellan platserna eller klicka på en linje.</value>
   </data>

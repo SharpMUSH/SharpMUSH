@@ -6,6 +6,9 @@ public sealed record TileGrid(int Left, int Bottom, int Width, int Height, short
 	/// <summary>What stands on single places instead of what their ground has, by the number of its loan (<see cref="TileSet.Loans"/>).</summary>
 	public Dictionary<(int X, int Y), int> Items { get; } = [];
 
+	/// <summary>The places drawn as ground alone, with nothing standing on them.</summary>
+	public HashSet<(int X, int Y)> Bare { get; } = [];
+
 	public static TileGrid Empty(int left, int bottom, int right, int top)
 	{
 		var codes = new short[(right - left + 1) * (top - bottom + 1)];

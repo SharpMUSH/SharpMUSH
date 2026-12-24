@@ -193,8 +193,22 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 			}));
 		}
 
+		// On a map they explore, a viewer is not told of a room on a place they have never seen.
+		var unseen = new HashSet<int>();
+		if (land is not null && await land.SeenAsync(viewer, [.. rooms.Select(entry => Level(entry.Dto.Place)).OfType<(int X, int Y, int Level)>()], ct)
+			is IReadOnlySet<(int X, int Y, int Level)> seen)
+		{
+			unseen.UnionWith(rooms.Where(entry => entry.Dto.OnPlace && !(Level(entry.Dto.Place) is { } on && seen.Contains(on)))
+				.Select(entry => entry.Room.Object().DBRef.Number));
+			rooms.RemoveAll(entry => unseen.Contains(entry.Room.Object().DBRef.Number));
+		}
+
 		var onMap = rooms.Select(entry => entry.Room.Object().DBRef.Number).ToHashSet();
-		var people = placesOnly ? [] : await PeopleAsync(viewer, onMap, shown, ct);
+		// On a map they explore, a viewer sees people only where they see now.
+		var inSight = placesOnly || land is null ? null : await land.InSightAsync(viewer, perceived, ct) is IReadOnlySet<(int X, int Y, int Level)> now ? now : null;
+		var peopled = inSight is null ? onMap : [.. rooms.Where(entry => !entry.Dto.OnPlace || (Level(entry.Dto.Place) is { } on && inSight.Contains(on)))
+			.Select(entry => entry.Room.Object().DBRef.Number)];
+		var people = placesOnly ? [] : await PeopleAsync(viewer, peopled, shown, ct);
 		rooms = [.. rooms.Select(entry => people.TryGetValue(entry.Room.Object().DBRef.Number, out var here)
 			? (entry.Room, entry.Dto with
 			{
@@ -220,7 +234,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 				if (await exit.Object.IsGoingAsync()) continue;
 				// A stale list entry must not draw an exit moved out of the room.
 				if ((await exit.Location.WithCancellation(ct)).Object().DBRef != room.Object().DBRef) continue;
-				var (destination, destinationName, destinationMap) = await DestinationAsync(viewer, publisher, exit, map, onMap, otherMaps, ct);
+				var (destination, destinationName, destinationMap) = await DestinationAsync(viewer, publisher, exit, map, onMap, unseen, otherMaps, ct);
 				exits.Add(new($"#{exit.Object.DBRef.Number}", exit.Object.Name, [.. target.Aliases ?? []], dto.Id, destination,
 					destinationMap)
 				{
@@ -252,6 +266,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 			Sight = canEdit && land is not null
 				? new(await OwnSettingAsync(map, MapSight.WallAttribute, shown) is { Length: > 0 } wall ? wall : null,
 					await OwnSettingAsync(map, MapSight.LockAttribute, shown) is { Length: > 0 } locked ? locked : null)
+				{ Explore = MapSight.Explore(await OwnSettingAsync(map, MapSight.ExploreAttribute, shown)) }
 				: null,
 			OwnSettings = canEdit && Edited(shown, perceived) is { } edited ? await BranchAsync(map, edited) : [],
 		};
@@ -269,6 +284,25 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 		if (await MapAsync(viewer, number, unpublished, ct) is not { } map) return new NotFound();
 		var (shown, perceived) = await ChoiceAsync(viewer, map, asked, ct);
 		return await LandAsync(map, shown, ct) is { } land ? await land.CellsAsync(viewer, window, perceived, ct) : new NotFound();
+	}
+
+	/// <summary>
+	/// The places of <paramref name="window"/> marked as seen by the character called <paramref name="character"/>, or for everyone when that is empty, as
+	/// whoever controls the map is told; NotFound for anyone else, and when there is no such character.
+	/// </summary>
+	public async Task<Found<MapMarksDto>> MarksAsync(AnySharpObject viewer, int number, MapWindow window, string character, CancellationToken ct, string? asked = null)
+	{
+		if (await MapAsync(viewer, number, unpublished: false, ct) is not { } map || !await permissions.Controls(viewer, map)) return new NotFound();
+		AnySharpObject? found = null;
+		if (character.Length > 0)
+		{
+			if (await mediator.CreateStream(new GetPlayerQuery(character), ct).FirstOrDefaultAsync(ct) is not { } player) return new NotFound();
+			found = player;
+		}
+		var (shown, _) = await ChoiceAsync(viewer, map, asked, ct);
+		return await LandAsync(map, shown, ct) is { Source: IWorldMapRealitySource source } land
+			? await source.MarksAsync(map, found, land.Reality, window, ct)
+			: new NotFound();
 	}
 
 	/// <summary>The realities <paramref name="viewer"/> perceives <paramref name="map"/> in, and the one it is drawn in.</summary>
@@ -818,13 +852,14 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	/// on the map, and the destination relation is never resolved for it.
 	/// </summary>
 	private async Task<(string? Room, string? Name, MapSummaryDto? Map)> DestinationAsync(AnySharpObject viewer,
-		AnySharpObject publisher, SharpExit exit, AnySharpObject map, HashSet<int> onMap, Dictionary<int, MapSummaryDto?> otherMaps,
+		AnySharpObject publisher, SharpExit exit, AnySharpObject map, HashSet<int> onMap, HashSet<int> unseen, Dictionary<int, MapSummaryDto?> otherMaps,
 		CancellationToken ct)
 	{
 		if (await LinkedRoomAsync(publisher, exit, ct) is not { } room) return (null, null, null);
 		var number = room.Object().DBRef.Number;
 		var name = room.Object().Name;
 		if (onMap.Contains(number)) return ($"#{number}", name, null);
+		if (unseen.Contains(number)) return (null, null, null);
 		if (!await VisibleAsync(viewer, room, ct)) return (null, null, null);
 		if (await room.Object().Zone.WithCancellation(ct) is not AnySharpObject zone
 			|| zone.Object().DBRef.Number == map.Object().DBRef.Number) return ($"#{number}", name, null);
@@ -836,6 +871,9 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 		}
 		return ($"#{number}", name, other);
 	}
+
+	/// <summary>A place as the store counts it; null for none.</summary>
+	private static (int X, int Y, int Level)? Level(double[]? place) => place is [var x, var y, var level, ..] ? ((int)x, (int)y, (int)level) : null;
 
 	/// <summary>
 	/// The room <paramref name="exit"/> is linked to, as <paramref name="reader"/> may know it; null for a variable or HOME
@@ -980,6 +1018,14 @@ public sealed record MapLand(IWorldMapSource Source, AnySharpObject Map, string?
 	/// <summary>What the room lent to a place is called there, where that is not its own name; NotFound when it is.</summary>
 	public ValueTask<Found<string>> LentNameAsync(int x, int y, int level, CancellationToken ct) =>
 		Source is IWorldMapRealitySource realities ? realities.LentNameAsync(Map, x, y, level, Reality, ct) : new(new NotFound());
+
+	/// <summary>Those of <paramref name="places"/> the viewer has seen on a map they explore; NotFound when it shows them everything.</summary>
+	public ValueTask<Found<IReadOnlySet<(int X, int Y, int Level)>>> SeenAsync(AnySharpObject viewer, IReadOnlyCollection<(int X, int Y, int Level)> places, CancellationToken ct) =>
+		Source is IWorldMapRealitySource realities ? realities.SeenAsync(viewer, Map, Reality, places, ct) : new(new NotFound());
+
+	/// <summary>The places <paramref name="viewer"/> sees now on a map they explore, in any of <paramref name="perceived"/>; NotFound when it shows them everything.</summary>
+	public ValueTask<Found<IReadOnlySet<(int X, int Y, int Level)>>> InSightAsync(AnySharpObject viewer, IReadOnlyList<string> perceived, CancellationToken ct) =>
+		Source is IWorldMapRealitySource realities ? realities.InSightAsync(viewer, Map, perceived, ct) : new(new NotFound());
 
 	/// <summary>Whether a place is hidden from <paramref name="viewer"/>.</summary>
 	public ValueTask<bool> HiddenAsync(AnySharpObject viewer, int x, int y, int level, CancellationToken ct) =>

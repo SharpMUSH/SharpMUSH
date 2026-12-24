@@ -93,7 +93,7 @@ public sealed record MapDto(MapSummaryDto Map, double[]? Size, IReadOnlyList<Map
 	/// </summary>
 	public IReadOnlyList<MapRoomDto> Nearby { get; init; } = [];
 
-	/// <summary>For a viewer who <see cref="CanEdit"/>: the map's settings for seeing through walls and locked sides.</summary>
+	/// <summary>For a viewer who <see cref="CanEdit"/>: the map's settings for what characters see.</summary>
 	public MapSightRulesDto? Sight { get; init; }
 
 	/// <summary>
@@ -302,17 +302,35 @@ public sealed record MapCellsDto(int Level, int Left, int Bottom, int Right, int
 
 	/// <summary>The places that are painted, walled, named or joined otherwise in another reality the viewer perceives the map in, by row from the north.</summary>
 	public IReadOnlyList<MapElsewhereDto> Elsewhere { get; init; } = [];
+
+	/// <summary>On a map that shows a character only what they have seen: which places of the window that leaves out. Null when nothing is.</summary>
+	public MapExploredDto? Explored { get; init; }
 }
+
+/// <summary>What a character knows of a window of a map they explore, as runs along its rows. The places in neither list they see now.</summary>
+/// <param name="Unexplored">The places they have never seen, whether anything is there or not: nothing of these is among the cells.</param>
+/// <param name="Remembered">The places they have seen and do not see now.</param>
+public sealed record MapExploredDto(IReadOnlyList<MapRunDto> Unexplored, IReadOnlyList<MapRunDto> Remembered);
+
+/// <summary>The places of a window that are marked as seen, by one character or for everyone, as runs along its rows.</summary>
+public sealed record MapMarksDto(IReadOnlyList<MapRunDto> Seen);
+
+/// <summary>The places of row <see cref="Y"/> from column <see cref="From"/> to <see cref="To"/>, both included.</summary>
+public sealed record MapRunDto(int Y, int From, int To);
 
 /// <summary>A side of the place at <see cref="X"/>, <see cref="Y"/> that has a view setting of its own.</summary>
 /// <param name="Side">The side, by the letters of <see cref="MapWallDto.Side"/>, on the place that owns it.</param>
 /// <param name="Sight"><c>clear</c> or <c>blocked</c>.</param>
 public sealed record MapPaneDto(int X, int Y, string Side, string Sight);
 
-/// <summary>A map's settings for seeing through walls and locked sides, as written.</summary>
+/// <summary>A map's settings for what characters see, as written.</summary>
 /// <param name="Wall">Its <c>MAP`SIGHT`WALL</c>; null when unset.</param>
 /// <param name="Lock">Its <c>MAP`SIGHT`LOCK</c>; null when unset.</param>
-public sealed record MapSightRulesDto(string? Wall, string? Lock);
+public sealed record MapSightRulesDto(string? Wall, string? Lock)
+{
+	/// <summary>How many places far a character sees, on a map that shows them only the places they have seen: its <c>MAP`EXPLORE</c>; null when it shows everyone every place.</summary>
+	public int? Explore { get; init; }
+}
 
 /// <summary>A place that is otherwise in other realities than the one on show; nothing may be there in this one.</summary>
 /// <param name="Realities">Their layers, of <see cref="MapDto.Realities"/>.</param>

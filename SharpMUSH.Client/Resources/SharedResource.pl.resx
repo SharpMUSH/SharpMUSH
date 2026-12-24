@@ -11316,6 +11316,81 @@
   <data name="NavMapWallsHintNone" xml:space="preserve">
     <value>Kliknij miejsce, aby je edytować, albo wybierz ikonę, aby rysować ściany.</value>
   </data>
+  <data name="NavMapRememberedHere" xml:space="preserve">
+    <value>Twoja postać widziała to miejsce, ale nie widzi go stąd. Mapa nie pokazuje, kto tam jest.</value>
+  </data>
+  <data name="NavMapUnexplored" xml:space="preserve">
+    <value>Nigdy niewidziane</value>
+  </data>
+  <data name="NavMapRemembered" xml:space="preserve">
+    <value>Widziane wcześniej, teraz poza zasięgiem wzroku</value>
+  </data>
+  <data name="NavMapSeen" xml:space="preserve">
+    <value>Zbadany teren</value>
+  </data>
+  <data name="NavMapSeenNote" xml:space="preserve">
+    <value>Ta mapa pokazuje każdej postaci tylko miejsca, które widziała. Tutaj możesz zmienić, które to są. Osoby, które mogą edytować mapę, zawsze widzą ją całą.</value>
+  </data>
+  <data name="NavMapSeenCharacter" xml:space="preserve">
+    <value>Postać</value>
+  </data>
+  <data name="NavMapSeenCharacterHelp" xml:space="preserve">
+    <value>Zostaw puste, aby zmienić to, co jest pokazywane wszystkim.</value>
+  </data>
+  <data name="NavMapSeenShade" xml:space="preserve">
+    <value>Zacieniuj miejsca, których {0} nie widziała</value>
+  </data>
+  <data name="NavMapSeenShadeAll" xml:space="preserve">
+    <value>Zacieniuj miejsca, które nie są pokazywane wszystkim</value>
+  </data>
+  <data name="NavMapSeenPlaces" xml:space="preserve">
+    <value>Miejsca</value>
+  </data>
+  <data name="NavMapSeenWhole" xml:space="preserve">
+    <value>Cała mapa</value>
+  </data>
+  <data name="NavMapSeenPart" xml:space="preserve">
+    <value>Prostokąt miejsc na tym poziomie</value>
+  </data>
+  <data name="NavMapSeenMark" xml:space="preserve">
+    <value>Oznacz jako widziane</value>
+  </data>
+  <data name="NavMapSeenUnmark" xml:space="preserve">
+    <value>Oznacz jako niewidziane</value>
+  </data>
+  <data name="NavMapSeenFrom" xml:space="preserve">
+    <value>Kopiuj od</value>
+  </data>
+  <data name="NavMapSeenFromHelp" xml:space="preserve">
+    <value>Podaj postać. {0} zobaczy też każde miejsce, które ta postać widziała.</value>
+  </data>
+  <data name="NavMapSeenCopy" xml:space="preserve">
+    <value>Kopiuj</value>
+  </data>
+  <data name="NavMapSeenNoOne" xml:space="preserve">
+    <value>Nie ma postaci o nazwie {0}.</value>
+  </data>
+  <data name="NavMapSettingsExplore" xml:space="preserve">
+    <value>Jak daleko widzą postacie</value>
+  </data>
+  <data name="NavMapSettingsExploreHelp" xml:space="preserve">
+    <value>Ile miejsc postać widzi w każdym kierunku, od 1 do 20. Gdy to ustawisz, mapa pokazuje każdej postaci tylko miejsca, które widziała. Zostaw puste, aby pokazać wszystkim całą mapę.</value>
+  </data>
+  <data name="NavMapPlanReveal" xml:space="preserve">
+    <value>Oznacz jako widziane przez {0}: {1}</value>
+  </data>
+  <data name="NavMapPlanRevealAll" xml:space="preserve">
+    <value>Pokaż wszystkim: {1}</value>
+  </data>
+  <data name="NavMapPlanForget" xml:space="preserve">
+    <value>Oznacz jako niewidziane przez {0}: {1}</value>
+  </data>
+  <data name="NavMapPlanForgetAll" xml:space="preserve">
+    <value>Przestań pokazywać wszystkim: {1}</value>
+  </data>
+  <data name="NavMapPlanShare" xml:space="preserve">
+    <value>Skopiuj do {0} to, co widziała {1}</value>
+  </data>
   <data name="NavMapWallsHintLine" xml:space="preserve">
     <value>{0}: przeciągnij wzdłuż linii między miejscami albo kliknij jedną linię.</value>
   </data>

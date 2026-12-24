@@ -12,6 +12,7 @@ using SharpMUSH.Library.Commands.Database;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
+using SharpMUSH.Library.Models.IdSets;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.Reality;
@@ -32,13 +33,16 @@ namespace SharpMUSH.Plugins.World.Commands;
 /// </summary>
 public static partial class WorldCommand
 {
+	/// <summary>The most boxes of explored places shared at once.</summary>
+	private const int MaxShared = 100_000;
+
 	/// <summary>The most characters a terrain type has.</summary>
 	public const int MaxTypeLength = 32;
 
 	[GeneratedRegex("^[a-z0-9_-]+$")]
 	private static partial Regex TypePattern();
 
-	[SharpCommand(Name = "@WORLD", Switches = ["CREATE", "PAINT", "WALL", "LOCK", "SIGHT", "LINK", "PLACE", "DATA", "MERGE", "CLEAR", "ROOM", "SWEEP"],
+	[SharpCommand(Name = "@WORLD", Switches = ["CREATE", "PAINT", "WALL", "LOCK", "SIGHT", "LINK", "PLACE", "DATA", "MERGE", "CLEAR", "ROOM", "SWEEP", "REVEAL", "FORGET", "SHARE"],
 		Behavior = CB.Default | CB.EqSplit | CB.NoParse, MinArgs = 0, MaxArgs = 2, ParameterNames = ["target", "value"])]
 	public static async ValueTask<Option<CallState>> World(IMUSHCodeParser parser, SharpCommandAttribute _2)
 	{
@@ -100,6 +104,9 @@ public static partial class WorldCommand
 		if (store.Map(land) is not { } record) return await Say($"{name} is not a world map.", "#-1 NOT A WORLD MAP");
 
 		if (switches.Contains("PAINT")) return await PaintAsync();
+		if (switches.Contains("REVEAL")) return await ExploredAsync(IdSetChange.Add);
+		if (switches.Contains("FORGET")) return await ExploredAsync(IdSetChange.Remove);
+		if (switches.Contains("SHARE")) return await ShareAsync();
 		if (parts.Length < 2)
 		{
 			return reading
@@ -236,6 +243,120 @@ public static partial class WorldCommand
 				_ when reality is null => $"The map's own setting now decides whether people can see through {where}.",
 				_ => $"Removed the view setting of {where}. The setting for every reality applies there.",
 			}, "");
+		}
+
+		// The land a change of what is explored is for: one reality's, or that of each the map is in.
+		async ValueTask<IReadOnlyList<WorldLand>> ExploredLandsAsync()
+		{
+			if (reality is not null || !await parser.ServiceProvider.GetRequiredService<IRealityPolicy>().IsEnabledAsync()) return [land];
+			return [.. (await realities.TransmittedAsync(dbref)).Select(each => new WorldLand(dbref, each))];
+		}
+
+		// The characters a list with commas names; null once told that one is nobody.
+		async ValueTask<IReadOnlyList<AnySharpObject>?> CharactersAsync(string names)
+		{
+			var locate = parser.ServiceProvider.GetRequiredService<ILocateService>();
+			var found = new List<AnySharpObject>();
+			foreach (var each in names.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+			{
+				if (await locate.LocatePlayerAndNotifyIfInvalidWithCallState(parser, executor, executor, each) is not AnySharpObject character) return null;
+				if (found.All(already => already.Object().DBRef != character.Object().DBRef)) found.Add(character);
+			}
+			return found;
+		}
+
+		// What is said of a map that shows everyone all its land anyway.
+		async ValueTask<string> ExploringAsync(string said)
+		{
+			var explored = parser.ServiceProvider.GetRequiredService<WorldExplored>();
+			foreach (var each in await ExploredLandsAsync())
+				if (await explored.RadiusAsync(map, each.Reality) is not null) return said;
+			return $"{said} {name} still shows everyone every place. To show characters only the places they have seen, set {MapSight.ExploreAttribute} on it to the number of places a character can see in each direction, from 1 to {MapSight.MostExplore}.";
+		}
+
+		static string Named(IReadOnlyList<AnySharpObject> characters) => string.Join(", ", characters.Select(character => character.Object().Name));
+
+		async ValueTask<Option<CallState>> ExploredAsync(IdSetChange change)
+		{
+			WorldBox? box = null;
+			if (parts.Length > 1 && (box = await BoxAsync()) is null) return new CallState("#-1 BAD PLACE");
+			if (await CharactersAsync(value ?? "") is not { } characters) return new CallState(ErrorMessages.Returns.NoMatch);
+			if (!string.IsNullOrWhiteSpace(value) && characters.Count == 0) return await Say("Which characters?", ErrorMessages.Returns.NoMatch);
+
+			var explored = parser.ServiceProvider.GetRequiredService<WorldExplored>();
+			// With nobody named it is for everyone: the map itself holds what they all know.
+			IReadOnlyList<DBRef> holders = characters.Count == 0 ? [dbref] : [.. characters.Select(character => character.Object().DBRef)];
+			var changed = 0L;
+			foreach (var each in await ExploredLandsAsync())
+			{
+				if (Chosen(each) is not { } places) continue;
+				foreach (var holder in holders)
+				{
+					switch (await explored.ChangeAsync(holder, each, places, change))
+					{
+						case Error<string> error: return await TooMuchAsync(error.Value);
+						case IdSetChanged done: changed += done.Added + done.Removed; break;
+					}
+				}
+			}
+			var where = box switch
+			{
+				null => $"all of {name}{only}",
+				{ Count: 1 } one => $"{one.From} on {name}{only}",
+				{ } several => $"{several.Count} places on {name}{only}",
+			};
+			return await Say((change, characters.Count) switch
+			{
+				(IdSetChange.Add, 0) => await ExploringAsync($"Marked {where} as seen by everyone."),
+				(IdSetChange.Add, _) => await ExploringAsync($"Marked {where} as seen by {Named(characters)}."),
+				(_, 0) => $"Stopped showing {where} to everyone. Characters still see the places they have seen themselves.",
+				_ => $"Marked {where} as not seen by {Named(characters)}.",
+			}, changed.ToString());
+
+			// Without places, all that is painted; taking away needs no bounds.
+			IdSelection? Chosen(WorldLand each) => (box, change, store.Map(each)) switch
+			{
+				({ } within, _, _) => IdSelection.Of(Of(within)),
+				(_, IdSetChange.Remove, _) => IdSelection.All,
+				(_, _, { Painted: true } painted) => IdSelection.Of([.. painted.Levels.Select(level =>
+					new IdBox(new(painted.Left, painted.Right), new(painted.Bottom, painted.Top), new(level, level)))]),
+				_ => null,
+			};
+		}
+
+		static IdBox Of(WorldBox box) => new(new(Math.Min(box.From.X, box.To.X), Math.Max(box.From.X, box.To.X)),
+			new(Math.Min(box.From.Y, box.To.Y), Math.Max(box.From.Y, box.To.Y)), new(box.From.Z, box.From.Z));
+
+		async ValueTask<Option<CallState>> TooMuchAsync(string error) => error == IIdSetStore.TooManyIds
+			? await Say("That is too many places at once. Give a part of the map as <map>/<x>,<y>[,<z>]:<x2>,<y2>.", "#-1 TOO MANY PLACES")
+			: await Say(error, error);
+
+		async ValueTask<Option<CallState>> ShareAsync()
+		{
+			WorldBox? box = null;
+			if (parts.Length > 1 && (box = await BoxAsync()) is null) return new CallState("#-1 BAD PLACE");
+			if (await CharactersAsync(value ?? "") is not { } characters) return new CallState(ErrorMessages.Returns.NoMatch);
+			if (characters is not [var from, _, ..])
+				return await Say("Name the character to copy from, then those to copy to: <from>,<to>[,<to> ...].", ErrorMessages.Returns.NoMatch);
+
+			IReadOnlyList<AnySharpObject> others = [.. characters.Skip(1)];
+			var explored = parser.ServiceProvider.GetRequiredService<WorldExplored>();
+			var shared = 0L;
+			foreach (var each in await ExploredLandsAsync())
+			{
+				var marks = await explored.MarksAsync(from.Object().DBRef, each, box is { } within ? IdSelection.Of(Of(within)) : IdSelection.All, MaxShared);
+				if (marks.Truncated) return await TooMuchAsync(IIdSetStore.TooManyIds);
+				if (marks.Boxes.Count == 0) continue;
+				foreach (var other in others)
+				{
+					switch (await explored.ChangeAsync(other.Object().DBRef, each, IdSelection.Of(marks.Boxes), IdSetChange.Add))
+					{
+						case Error<string> error: return await TooMuchAsync(error.Value);
+						case IdSetChanged done: shared += done.Added; break;
+					}
+				}
+			}
+			return await Say(await ExploringAsync($"Marked the places {from.Object().Name} has seen on {name}{only} as seen by {Named(others)}."), shared.ToString());
 		}
 
 		async ValueTask<Option<CallState>> LinkAsync(WorldPosition place)

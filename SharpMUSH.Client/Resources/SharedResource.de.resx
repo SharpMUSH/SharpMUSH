@@ -11316,6 +11316,81 @@
   <data name="NavMapWallsHintNone" xml:space="preserve">
     <value>Klicke auf einen Ort, um ihn zu bearbeiten, oder wähle ein Symbol, um Wände zu zeichnen.</value>
   </data>
+  <data name="NavMapRememberedHere" xml:space="preserve">
+    <value>Deine Figur hat diesen Ort gesehen, sieht ihn von hier aber nicht. Die Karte zeigt nicht, wer dort ist.</value>
+  </data>
+  <data name="NavMapUnexplored" xml:space="preserve">
+    <value>Nie gesehen</value>
+  </data>
+  <data name="NavMapRemembered" xml:space="preserve">
+    <value>Früher gesehen, jetzt außer Sicht</value>
+  </data>
+  <data name="NavMapSeen" xml:space="preserve">
+    <value>Erkundetes Land</value>
+  </data>
+  <data name="NavMapSeenNote" xml:space="preserve">
+    <value>Diese Karte zeigt jeder Figur nur die Orte, die sie gesehen hat. Hier änderst du, welche das sind. Wer die Karte bearbeiten darf, sieht immer alles.</value>
+  </data>
+  <data name="NavMapSeenCharacter" xml:space="preserve">
+    <value>Figur</value>
+  </data>
+  <data name="NavMapSeenCharacterHelp" xml:space="preserve">
+    <value>Leer lassen, um zu ändern, was allen gezeigt wird.</value>
+  </data>
+  <data name="NavMapSeenShade" xml:space="preserve">
+    <value>Orte abdunkeln, die {0} nicht gesehen hat</value>
+  </data>
+  <data name="NavMapSeenShadeAll" xml:space="preserve">
+    <value>Orte abdunkeln, die nicht allen gezeigt werden</value>
+  </data>
+  <data name="NavMapSeenPlaces" xml:space="preserve">
+    <value>Orte</value>
+  </data>
+  <data name="NavMapSeenWhole" xml:space="preserve">
+    <value>Die ganze Karte</value>
+  </data>
+  <data name="NavMapSeenPart" xml:space="preserve">
+    <value>Ein Rechteck von Orten auf dieser Ebene</value>
+  </data>
+  <data name="NavMapSeenMark" xml:space="preserve">
+    <value>Als gesehen markieren</value>
+  </data>
+  <data name="NavMapSeenUnmark" xml:space="preserve">
+    <value>Als nicht gesehen markieren</value>
+  </data>
+  <data name="NavMapSeenFrom" xml:space="preserve">
+    <value>Kopieren von</value>
+  </data>
+  <data name="NavMapSeenFromHelp" xml:space="preserve">
+    <value>Nenne eine Figur. {0} sieht dann auch jeden Ort, den diese Figur gesehen hat.</value>
+  </data>
+  <data name="NavMapSeenCopy" xml:space="preserve">
+    <value>Kopieren</value>
+  </data>
+  <data name="NavMapSeenNoOne" xml:space="preserve">
+    <value>Es gibt keine Figur namens {0}.</value>
+  </data>
+  <data name="NavMapSettingsExplore" xml:space="preserve">
+    <value>Wie weit Figuren sehen</value>
+  </data>
+  <data name="NavMapSettingsExploreHelp" xml:space="preserve">
+    <value>Wie viele Orte weit eine Figur in jede Richtung sieht, von 1 bis 20. Ist das gesetzt, zeigt die Karte jeder Figur nur die Orte, die sie gesehen hat. Leer lassen, um allen die ganze Karte zu zeigen.</value>
+  </data>
+  <data name="NavMapPlanReveal" xml:space="preserve">
+    <value>Als von {0} gesehen markieren: {1}</value>
+  </data>
+  <data name="NavMapPlanRevealAll" xml:space="preserve">
+    <value>Allen zeigen: {1}</value>
+  </data>
+  <data name="NavMapPlanForget" xml:space="preserve">
+    <value>Als von {0} nicht gesehen markieren: {1}</value>
+  </data>
+  <data name="NavMapPlanForgetAll" xml:space="preserve">
+    <value>Nicht mehr allen zeigen: {1}</value>
+  </data>
+  <data name="NavMapPlanShare" xml:space="preserve">
+    <value>Was {1} gesehen hat, auf {0} übertragen</value>
+  </data>
   <data name="NavMapWallsHintLine" xml:space="preserve">
     <value>{0}: Ziehe an den Linien zwischen den Orten entlang oder klicke auf eine Linie.</value>
   </data>

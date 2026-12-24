@@ -43,7 +43,8 @@ A place whose data hides it reads as bare terrain to anyone who may not examine 
 - [drawing maps]: seen from above, from the side, as blocks and in first person
 - [worldroom()]: the room on a place, lending one if it has none
 - [worldplace()]: the place a room stands on
-- [worldsight()] and [worldline()]: which places can be seen from a place (see [world sight])
+- [worldsight()] and [worldline()]: what can be seen from a place
+- [worldexplored()]: which places a character has seen
 
 ## worldmap()
 

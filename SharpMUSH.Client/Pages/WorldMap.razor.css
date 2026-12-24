@@ -209,7 +209,8 @@
 	font: var(--text-sm)/1.2 var(--font-ui);
 }
 
-.map-place-elsewhere {
+.map-place-elsewhere,
+.map-place-remembered {
 	margin: 0;
 	color: var(--text-dim);
 }
@@ -338,6 +339,16 @@
 	border-color: var(--room-tone);
 	color: color-mix(in srgb, var(--room-tone) 70%, var(--text));
 	background: color-mix(in srgb, var(--room-tone) 22%, var(--surface));
+}
+
+.map-legend-swatch--unexplored {
+	border-color: var(--text-dim);
+	background: color-mix(in srgb, var(--bg) 92%, var(--text));
+}
+
+.map-legend-swatch--remembered {
+	border-color: var(--text-dim);
+	background: color-mix(in srgb, var(--accent) 45%, var(--surface-3));
 }
 
 .map-legend-swatch--elsewhere {

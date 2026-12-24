@@ -42,6 +42,9 @@ public sealed class MapPictureService(
 	/// <summary>How many listed pictures are remembered for the browser to ask for; past it, the oldest are listed again.</summary>
 	private const int MaxRecipes = 4096;
 
+	/// <summary>How many places far the land a viewer has seen is drawn on past where it stops, under what covers the rest: a shore reaches no further.</summary>
+	private const int Onward = 2;
+
 	private readonly ConcurrentDictionary<string, Func<byte[]>> _recipes = new(StringComparer.Ordinal);
 	private readonly ConcurrentQueue<string> _listed = new();
 
@@ -341,7 +344,11 @@ public sealed class MapPictureService(
 		static int At(int pixels) => (int)Math.Floor((double)pixels / Side);
 	}
 
-	/// <summary>Each place in and near a box of pictures, as <paramref name="viewer"/> may see it, and what they are drawn as; no grid when the map has none there.</summary>
+	/// <summary>
+	/// Each place in and near a box of pictures, as <paramref name="viewer"/> may see it, and what they are drawn as; no grid when the map has none there.
+	/// Where they have not seen what comes next, the land goes on as it was for <see cref="Onward"/> places, or a shore would be drawn where only their
+	/// knowledge ends. Nothing stands on those places.
+	/// </summary>
 	private static async Task<(TileGrid? Land, IReadOnlyList<EffectPlace> Places)> LandAsync(TiledMap map, TileSet set, TileLattice lattice, MapLending lending, AnySharpObject viewer, int level,
 		(int Left, int Top, int Right, int Bottom) box, Fill? fill, CancellationToken ct)
 	{
@@ -360,7 +367,8 @@ public sealed class MapPictureService(
 		var grid = fill is null ? TileGrid.Empty(window.Left, window.Bottom, window.Right, window.Top) : TileGrid.Empty(left, bottom, right, top);
 		if (fill is { } filled) Array.Fill(grid.Codes, (short)filled.Code);
 		var places = new List<EffectPlace>();
-		foreach (var place in (await map.Land.CellsAsync(viewer, window, [], ct)).Cells)
+		var seen = await map.Land.CellsAsync(viewer, window, [], ct);
+		foreach (var place in seen.Cells)
 		{
 			var code = await lending.CodeAsync(place.Type);
 			places.Add(new(place.X, place.Y, place.Type, code));
@@ -368,11 +376,40 @@ public sealed class MapPictureService(
 			if (await lending.ItemAsync(place) is >= 0 and var item) grid.Items[(place.X, place.Y)] = item;
 		}
 
+		if (seen.Explored is { } explored) GoOn(grid, lattice, window, explored);
 		return (grid, places);
 
 		(int Left, int Bottom, int Right, int Top) Near(int reach) =>
 			lattice.Near(reach, box.Left * Side, box.Top * Side, (box.Right - box.Left + 1) * Side, (box.Bottom - box.Top + 1) * Side);
 		MapWindow Inside() => new(level, Math.Max(left, space.Left), Math.Max(bottom, space.Bottom), Math.Min(right, space.Right), Math.Min(top, space.Top));
+	}
+
+	/// <summary>Draws the places of <paramref name="window"/> next to those the viewer knows as the ground of the nearest of these.</summary>
+	private static void GoOn(TileGrid grid, TileLattice lattice, MapWindow window, MapExploredDto explored)
+	{
+		var unknown = explored.Unexplored.SelectMany(run => Enumerable.Range(run.From, run.To - run.From + 1).Select(x => (X: x, run.Y))).ToHashSet();
+		bool Known((int X, int Y) place) => !unknown.Contains(place)
+			&& place.X >= window.Left && place.X <= window.Right && place.Y >= window.Bottom && place.Y <= window.Top;
+
+		for (var step = 0; step < Onward; step++)
+		{
+			var next = new List<((int X, int Y) Place, short Code)>();
+			foreach (var place in unknown)
+			{
+				foreach (var (dx, dy) in lattice.Around)
+				{
+					if (!Known((place.X + dx, place.Y + dy))) continue;
+					next.Add((place, (short)grid[place.X + dx, place.Y + dy]));
+					break;
+				}
+			}
+			foreach (var (place, code) in next)
+			{
+				grid[place.X, place.Y] = code;
+				unknown.Remove(place);
+				grid.Bare.Add(place);
+			}
+		}
 	}
 
 	/// <summary>
@@ -400,6 +437,7 @@ public sealed class MapPictureService(
 				if (code < 0) continue;
 				grid[placeX, placeY] = code;
 				if (land.Items.TryGetValue((placeX, placeY), out var item)) grid.Items[(placeX, placeY)] = item;
+				if (land.Bare.Contains((placeX, placeY))) grid.Bare.Add((placeX, placeY));
 				var (x, y) = lattice.Centre(placeX, placeY);
 				any |= x > left - set.Reach && x < left + Side + set.Reach && y > top - set.Reach && y < top + Side + set.Reach;
 			}
@@ -412,7 +450,7 @@ public sealed class MapPictureService(
 	private static byte[] Contents(Recipe recipe)
 	{
 		var head = Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture,
-			$"{DrawingVersion}|{recipe.Set.Version}|{recipe.Lattice}|{recipe.Seed}|{recipe.X},{recipe.Y}|{recipe.Grid.Left},{recipe.Grid.Bottom},{recipe.Grid.Width}|{(recipe.Apart ? "ground|" : "")}{(recipe.Cut is { } cut ? $"{cut}|" : "")}"));
+			$"{DrawingVersion}|{recipe.Set.Version}|{recipe.Lattice}|{recipe.Seed}|{recipe.X},{recipe.Y}|{recipe.Grid.Left},{recipe.Grid.Bottom},{recipe.Grid.Width}|{(recipe.Apart ? "ground|" : "")}{(recipe.Cut is { } cut ? $"{cut}|" : "")}{(recipe.Grid.Bare.Count > 0 ? $"bare {string.Join('|', recipe.Grid.Bare.Order())}|" : "")}"));
 		if (recipe.Set.Loans.Count == 0) return [.. head, .. MemoryMarshal.AsBytes<short>(recipe.Grid.Codes)];
 
 		// Which number a loan has depends on what else is in view, so those here are numbered again in the order they are met.

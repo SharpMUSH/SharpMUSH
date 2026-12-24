@@ -48,6 +48,19 @@ public sealed class MapSight(string space, Func<int, int, MapSightPlace> place, 
 	/// <summary>Whether locked sides can be seen through: <c>clear</c> or <c>blocked</c> (the default).</summary>
 	public const string LockAttribute = "MAP`SIGHT`LOCK";
 
+	/// <summary>
+	/// How many places far a character sees on the map, 1 to <see cref="MostExplore"/>: it then shows them only what they have
+	/// seen. Unset, it shows everyone all its land.
+	/// </summary>
+	public const string ExploreAttribute = "MAP`EXPLORE";
+
+	/// <summary>The furthest a character sees on a map they explore.</summary>
+	public const int MostExplore = 20;
+
+	/// <summary>How far <paramref name="text"/> lets a character see; null when it is no whole number above 0, which shows all the land.</summary>
+	public static int? Explore(string? text) =>
+		int.TryParse(text?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var radius) && radius > 0 ? Math.Min(radius, MostExplore) : null;
+
 	/// <summary>The values of a view setting for a side.</summary>
 	public const string Clear = "clear", Near = "near", Blocked = "blocked";
 

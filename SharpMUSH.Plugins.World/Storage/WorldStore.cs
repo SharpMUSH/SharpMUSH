@@ -396,6 +396,24 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 		return new WorldWindowRead(record, cells, places);
 	});
 
+	/// <summary>How many places are painted on <paramref name="map"/>, on every level.</summary>
+	public long CountPainted(WorldLand map) => _store.Read(tx =>
+	{
+		// A reality's places lie over the ordinary ones, so where both are painted there is one place.
+		var painted = new Dictionary<(int Level, int X, int Y), bool[]>();
+		foreach (var plane in PlanesIn(tx, map))
+		{
+			foreach (var (key, tile) in tx.Range(plane.Tiles, plane.Key))
+			{
+				var at = WorldGrid.ReadTileKey(key, plane.Key.Length);
+				if (!painted.TryGetValue(at, out var places)) painted[at] = places = new bool[WorldGrid.TileSide * WorldGrid.TileSide];
+				for (var place = 0; place < places.Length; place++)
+					places[place] |= WorldGrid.Terrain(tile, place % WorldGrid.TileSide, place / WorldGrid.TileSide) != 0;
+			}
+		}
+		return painted.Values.Sum(places => (long)places.Count(place => place));
+	});
+
 	/// <summary>What one plane holds of a window: <see cref="Window"/>, before one plane is laid over another.</summary>
 	private static (Dictionary<(int X, int Y), WorldCell> Cells, Dictionary<(int X, int Y), WorldPlaceRecord> Places) PlaneWindow(ITx tx,
 		WorldPlane plane, int level, int left, int bottom, int right, int top, bool records)
