@@ -63,9 +63,13 @@
         }
         @if (Update is null)
         {
-            <MudButton Variant="Variant.Outlined" Size="Size.Small"
-                       Disabled="@Busy"
+            <MudButton Variant="Variant.Outlined" Size="Size.Small" Class="pkg-row-check"
+                       Disabled="@(Busy || Checking)" aria-busy="@(Checking ? "true" : null)"
                        OnClick="@OnCheck">
+                @if (Checking)
+                {
+                    <MudProgressCircular Indeterminate="true" Size="Size.Small" Color="Color.Primary" Class="mr-2" Style="width:16px;height:16px" aria-hidden="true" />
+                }
                 @Loc["PkgCheck"]
             </MudButton>
         }
@@ -85,6 +89,9 @@
     [Parameter] public PackageUpdateInfo? Update { get; set; }
 
     [Parameter] public bool Busy { get; set; }
+
+    /// <summary>True while this package's update check is waiting or running; the Check button shows a spinner.</summary>
+    [Parameter] public bool Checking { get; set; }
 
     [Parameter] public EventCallback OnCheck { get; set; }
 

@@ -31,7 +31,7 @@
                 </MudFileUpload>
             }
             <CapsuleButton Icon="@Icons.Material.Outlined.SystemUpdate" OnClick="CheckAllForUpdatesAsync"
-                           Disabled="@(_busy || _checking > 0 || _installed is null)">@Loc["PkgCheckAll"]</CapsuleButton>
+                           Busy="@(_checking > 0)" Disabled="@(_busy || _installed is null)">@Loc["PkgCheckAll"]</CapsuleButton>
             <CapsuleButton Icon="@Icons.Material.Outlined.Upgrade" OnClick="UpdateAll"
                            Disabled="@(_busy || _checking > 0 || !Updatable().Any())">@Loc["PkgUpdateAll"]</CapsuleButton>
             <CapsuleButton Icon="@Icons.Material.Outlined.Refresh" AriaLabel="@Loc["Refresh"]" OnClick="ReloadAsync" Disabled="_busy" />
@@ -134,7 +134,7 @@
                     {
                         _updates.TryGetValue(p.Package.Id, out var update);
                         var updateSource = UpdateSource(p);
-                        <InstalledPackageRow Package="p" Update="update" Busy="_busy"
+                        <InstalledPackageRow Package="p" Update="update" Busy="_busy" Checking="@_checkingIds.Contains(p.Package.Id)"
                                              UpdateQueued="@(updateSource is not null && Queued(p.Package.Id, updateSource))"
                                              OnUpdate="@(updateSource is null ? default : EventCallback.Factory.Create(this, () => QueueUpdate(p.Package.Id, updateSource)))"
                                              OnCheck="@(() => CheckUpdateAsync(p.Package.Id))"
@@ -381,6 +381,9 @@
     /// <summary>How many update checks are still out; the count above stays partial until this is zero.</summary>
     private int _checking;
 
+    /// <summary>The packages whose own check is waiting or running, from the page's round or a row's Check button.</summary>
+    private readonly HashSet<string> _checkingIds = new(StringComparer.Ordinal);
+
     /// <summary>Bumped by each read of the installed list, so a check from an earlier read does not land in this one.</summary>
     private int _checkRound;
 
@@ -461,6 +464,10 @@
             ApiFailure failure => Failed(failure)
         };
 
+        // Started before the rest is read, so the rows show their checks running from the moment they appear.
+        var checks = CheckAllForUpdatesAsync();
+        StateHasChanged();
+
         // The remotes tile used to read "—" whatever was configured: nothing ever asked. A failed read
         // leaves it at "—" without a snackbar; the installed list above is what the page is for.
         _remotes = await Packages.GetRemotesAsync() switch
@@ -469,8 +476,6 @@
             ApiFailure => []
         };
         _remoteCount = _remotes.Count == 0 ? null : _remotes.Count;
-
-        var checks = CheckAllForUpdatesAsync();
 
         await ReloadPluginsAsync();
         await ReadSlotsAsync();
@@ -495,6 +500,8 @@
         _checkFailed.Clear();
         var ids = _installed?.Select(p => p.Package.Id).ToList() ?? [];
         _checking = ids.Count;
+        _checkingIds.Clear();
+        _checkingIds.UnionWith(ids);
         if (ids.Count == 0) return;
 
         using var slots = new SemaphoreSlim(ConcurrentUpdateChecks);
@@ -516,6 +523,7 @@
                         _checkFailed.Add(id);
                 }
                 _checking--;
+                _checkingIds.Remove(id);
                 StateHasChanged();
             }
             finally { slots.Release(); }
@@ -571,6 +579,7 @@
     private async Task CheckUpdateAsync(string id)
     {
         _busy = true;
+        _checkingIds.Add(id);
         try
         {
             if (await Packages.CheckForUpdateAsync(id) is not PackageUpdateInfo update)
@@ -583,7 +592,11 @@
                     Snackbar.Add(Loc["PkgTrustWarningTagMoved", id, update.InstalledVersion], Severity.Error);
             }
         }
-        finally { _busy = false; }
+        finally
+        {
+            _busy = false;
+            _checkingIds.Remove(id);
+        }
     }
 
     private async Task OpenHistoryAsync(string id, PackageKind kind)

@@ -26,6 +26,9 @@ internal sealed class AdminPackagesApiHandler : HttpMessageHandler
 	/// <summary>What <c>api/packages/{id}/update</c> answers, by package; a package not listed gets a 502.</summary>
 	public Dictionary<string, PackageUpdateInfo> Updates { get; } = new(StringComparer.Ordinal);
 
+	/// <summary>Holds the update answer of a package listed here until its source completes.</summary>
+	public Dictionary<string, TaskCompletionSource> HeldUpdates { get; } = new(StringComparer.Ordinal);
+
 	/// <summary>Also lists an installed theme style package, <c>gentle-motion</c>, whose motion choice the Dusk theme uses.</summary>
 	public bool WithThemeStylePackage { get; set; }
 
@@ -53,6 +56,14 @@ internal sealed class AdminPackagesApiHandler : HttpMessageHandler
 		}
 
 		return await SendOtherAsync(request, path);
+	}
+
+	private async Task<HttpResponseMessage> UpdateAnswerAsync(string id)
+	{
+		if (HeldUpdates.TryGetValue(id, out var held)) await held.Task;
+		return Updates.TryGetValue(id, out var update)
+			? new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(update) }
+			: new HttpResponseMessage(HttpStatusCode.BadGateway);
 	}
 
 	private Task<HttpResponseMessage> SendOtherAsync(HttpRequestMessage request, string path)
@@ -113,9 +124,7 @@ internal sealed class AdminPackagesApiHandler : HttpMessageHandler
 		if (request.Method == HttpMethod.Get && path.StartsWith("api/packages/", StringComparison.Ordinal) && path.EndsWith("/update", StringComparison.Ordinal))
 		{
 			var id = Uri.UnescapeDataString(path["api/packages/".Length..^"/update".Length]);
-			return Task.FromResult(Updates.TryGetValue(id, out var update)
-				? new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(update) }
-				: new HttpResponseMessage(HttpStatusCode.BadGateway));
+			return UpdateAnswerAsync(id);
 		}
 
 		if (request.Method == HttpMethod.Get && path == "api/themes")
@@ -322,6 +331,51 @@ public class AdminPackagesPageTests : BunitContext, IAsyncDisposable
 		});
 		await Assert.That(host.FindAll("[data-stat='updates'] .adm-stat-sub")).IsEmpty();
 		await Assert.That(host.Find("[data-stat='updates']").ClassList).DoesNotContain("adm-stat--warn");
+	}
+
+	[TUnit.Core.Test]
+	public async Task Running_checks_show_a_spinner_on_the_header_button_and_on_each_row_still_waiting()
+	{
+		api.Updates["plus-help"] = new("1.0.0", "1.0.0", "abc123", UpdateAvailable: false, PathChangedAtHead: false, InstalledTagMoved: false);
+		var help = api.HeldUpdates["plus-help"] = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		var who = api.HeldUpdates["who-where"] = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		var host = Render<MudHarness>(p => p.AddChildContent<SharpMUSH.Client.Pages.Admin.Packages.AdminPackages>());
+
+		WaitForBusyRows(2);
+		await Assert.That(CheckAllIsBusy()).IsTrue();
+
+		help.SetResult();
+		WaitForBusyRows(1);
+		await Assert.That(host.FindAll(".pkg-row-check").Count).IsEqualTo(1);
+		await Assert.That(CheckAllIsBusy()).IsTrue();
+
+		// A check that fails hands its row the button back.
+		who.SetResult();
+		WaitForBusyRows(0);
+		await Assert.That(CheckAllIsBusy()).IsFalse();
+		await Assert.That(host.Find(".pkg-row-check").HasAttribute("disabled")).IsFalse();
+
+		// The row's own Check spins on that row, not on the page's button.
+		var again = api.HeldUpdates["who-where"] = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		var pressed = host.Find(".pkg-row-check").ClickAsync();
+		WaitForBusyRows(1);
+		await Assert.That(CheckAllIsBusy()).IsFalse();
+		again.SetResult();
+		await pressed;
+		WaitForBusyRows(0);
+
+		bool CheckAllIsBusy()
+		{
+			var button = host.FindAll("button").Single(b => b.TextContent.Contains("PkgCheckAll"));
+			return button.GetAttribute("aria-busy") == "true" && button.QuerySelector(".mud-progress-circular") is not null;
+		}
+
+		void WaitForBusyRows(int count) => host.WaitForAssertion(() =>
+		{
+			if (host.FindAll(".pkg-row").Count != 2
+				|| host.FindAll(".pkg-row-check[aria-busy='true'][disabled] .mud-progress-circular").Count != count)
+				throw new InvalidOperationException($"not {count} rows checking yet");
+		});
 	}
 
 	[TUnit.Core.Test]

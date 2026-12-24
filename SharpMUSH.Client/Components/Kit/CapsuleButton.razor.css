@@ -47,6 +47,11 @@
 	cursor: default;
 }
 
+/* Working, not unavailable: the spinner stays easy to see. */
+.kit-capsule[aria-busy="true"]:disabled {
+	opacity: 0.85;
+}
+
 .kit-capsule--icon {
 	width: 36px;
 	padding: 0;
