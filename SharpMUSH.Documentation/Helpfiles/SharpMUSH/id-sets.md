@@ -20,7 +20,7 @@
 -->
 # Id Sets
 
-An id set is a named set of whole numbers, or of places such as x/y/z, kept on an object. It answers questions such as "has Mira read this post" and "which of these places has she seen", and stays small and quick with a great many ids in it.
+An id set is a named set of whole numbers, or of places such as x/y/z, kept on an object. It answers questions such as "has Mira read this post" and "which of these places have they seen", and stays small and quick with a great many ids in it.
 
 An object can have any number of sets. They are not attributes, so they do not count against attribute limits and `@decompile` does not show them. A set goes with its object when that is destroyed. Copies made with [@clone] have none, and children do not inherit them.
 
@@ -37,9 +37,8 @@ An object can have any number of sets. They are not attributes, so they do not c
 ## @ids
 
 `@ids <object>`
-`@ids <object>/<set>[=<ids>]`
-`@ids/add <object>/<set>=<ids>`
-`@ids/remove <object>/<set>=<ids>`
+
+`@ids[/add | /remove][/quiet] <object>/<set>[=<ids>]`
 
 `@ids` with an object lists its sets, and with a set shows what is in it. A set begins with the first ids put in it, and is gone when the last one is taken out.
 
@@ -66,6 +65,7 @@ Mira/SEEN (3): 1 4:5
 ## ids()
 
 `ids(<object>)`
+
 `ids(<object>/<set>[, <ids>[, <output>]])`
 
 With an object, returns the names of its sets that you may read.
